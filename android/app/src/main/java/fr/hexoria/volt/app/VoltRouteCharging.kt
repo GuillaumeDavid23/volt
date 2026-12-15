@@ -21,7 +21,6 @@ import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.TripEnergyMonitor
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
-import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -72,20 +71,22 @@ object VoltRouteCharging {
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
     }
 
-    /** Reloads stations after [IrvePackStore] downloaded a new pack. Background thread only. */
-    fun reloadPack() {
-        appContext?.let { loadPack(it) }
+    /** Installs stations from a pack already read and checked (after an in-app update). Any thread. */
+    fun usePack(pack: IrvePack.Result) {
+        index = GridStationIndex(pack.stations)
+        packDate = IrvePack.sourceDate(pack.header)
+        Log.i(TAG, "Using ${pack.stations.size} stations; ${pack.header.joinToString(" | ")}")
     }
 
     private fun loadPack(context: Context) {
-        try {
-            val pack = IrvePackStore.open(context).use { IrvePack.readGzip(it) }
-            index = GridStationIndex(pack.stations)
-            packDate = IrvePack.sourceDate(pack.header)
-            Log.i(TAG, "Loaded ${pack.stations.size} stations; ${pack.header.joinToString(" | ")}")
-        } catch (e: IOException) {
-            Log.e(TAG, "Cannot read the station pack", e)
+        // Downloaded pack if usable and newest, else the one in the APK.
+        val loaded = IrvePackStore.load(context)
+        if (loaded == null) {
+            Log.e(TAG, "No usable station pack")
+            return
         }
+        Log.i(TAG, "Station pack: ${loaded.name}")
+        usePack(loaded.pack)
     }
 
     private fun onRouteBuilt() {

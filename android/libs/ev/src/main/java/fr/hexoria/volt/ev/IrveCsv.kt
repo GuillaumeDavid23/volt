@@ -3,6 +3,9 @@ package fr.hexoria.volt.ev
 import java.io.IOException
 import java.io.OutputStream
 import java.io.Reader
+import java.io.Writer
+import java.math.BigDecimal
+import java.math.MathContext
 import java.util.Locale
 import java.util.zip.GZIPOutputStream
 
@@ -33,24 +36,25 @@ object IrveCsv {
     )
 
     /**
-     * Converts [csv] into a gzip pack written to [out] (not closed). [generated] is today's date (yyyy-MM-dd),
-     * passed in so tests are reproducible.
+     * Converts [csv] into a gzip pack written to [out], then closes [out] (this releases the native deflater).
+     * [generated] is today's date (yyyy-MM-dd), passed in so tests are reproducible.
+     *
+     * Throws on a structurally broken file: missing columns, a row with fewer fields than the header
+     * (the Python script fails on those too) or end of file inside quotes. Both usually mean a cut download.
      */
     @Throws(IOException::class)
     fun toPack(csv: Reader, out: OutputStream, generated: String): Stats {
         val reader = CsvReader(csv)
-        val header = reader.readRecord()?.map { it.trim().removePrefix("") }
-            ?: throw IOException("IRVE: empty file")
-        val columns = header.withIndex().associate { (i, name) -> name to i }
-        val missing = REQUIRED.filterNot { it in columns }
-        if (missing.isNotEmpty()) throw IOException("IRVE: missing columns $missing")
-
+        val columns = readColumns(reader)
         val stations = HashMap<String, Station>()
         var rows = 0
         var newest = ""
         val records = generateSequence { reader.readRecord() }.filterNot { it.size == 1 && it[0].isBlank() }
         for (record in records) {
             rows++
+            if (record.size < columns.size) {
+                throw IOException("IRVE: row $rows has ${record.size} fields instead of ${columns.size}")
+            }
             val row = Row(columns, record)
             val station = accept(row, stations)
             if (station != null) {
@@ -59,8 +63,19 @@ object IrveCsv {
             }
         }
         val sourceDate = newest.take(DATE_LENGTH)
-        val kept = write(stations, out, sourceDate, generated)
+        val kept = GZIPOutputStream(out).bufferedWriter(Charsets.UTF_8).use {
+            write(stations, it, sourceDate, generated)
+        }
         return Stats(rows, kept, sourceDate)
+    }
+
+    private fun readColumns(reader: CsvReader): Map<String, Int> {
+        val header = reader.readRecord()?.map { it.trim().removePrefix("\uFEFF") }
+            ?: throw IOException("IRVE: empty file")
+        val columns = header.withIndex().associate { (i, name) -> name to i }
+        val missing = REQUIRED.filterNot { it in columns }
+        if (missing.isNotEmpty()) throw IOException("IRVE: missing columns $missing")
+        return columns
     }
 
     /** Public stations with a position only; the station aggregate for this row, or null to skip it. */
@@ -75,7 +90,7 @@ object IrveCsv {
                 lon = lon,
                 network = clean(row["nom_enseigne"].ifEmpty { row["nom_operateur"] }),
                 name = clean(row["nom_station"]),
-                pricing = clean(row["tarification"]).take(PRICING_MAX),
+                pricing = takeCodePoints(clean(row["tarification"]), PRICING_MAX),
             )
         }
     }
@@ -84,9 +99,7 @@ object IrveCsv {
         row["condition_acces"].lowercase() == "accès libre" && id.isNotEmpty() &&
             lat in -90.0..90.0 && lon in -180.0..180.0 && (lat != 0.0 || lon != 0.0)
 
-    private fun write(stations: Map<String, Station>, out: OutputStream, sourceDate: String, generated: String): Int {
-        val gzip = GZIPOutputStream(out)
-        val writer = gzip.bufferedWriter(Charsets.UTF_8)
+    private fun write(stations: Map<String, Station>, writer: Writer, sourceDate: String, generated: String): Int {
         writer.write("# Volt IRVE pack v1\n")
         writer.write("# Source: fichier consolidé des bornes de recharge IRVE, transport.data.gouv.fr\n")
         writer.write("# Licence Ouverte / Open Licence 2.0 (Etalab)\n")
@@ -116,22 +129,40 @@ object IrveCsv {
             writer.write("\n")
             kept++
         }
-        // Finish the gzip stream without closing [out], which belongs to the caller.
-        writer.flush()
-        gzip.finish()
         return kept
     }
 
-    internal fun clean(text: String): String = text.split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
+    /** Python's `" ".join(text.split())`: any Unicode space, including no-break spaces, collapses to one. */
+    internal fun clean(text: String): String {
+        val out = StringBuilder(text.length)
+        var pendingSpace = false
+        for (c in text) {
+            if (c.isWhitespace() || c == NEXT_LINE) {
+                pendingSpace = out.isNotEmpty()
+            } else {
+                if (pendingSpace) out.append(' ')
+                pendingSpace = false
+                out.append(c)
+            }
+        }
+        return out.toString()
+    }
+
+    /** Python's `text[:n]`, which counts code points, not UTF-16 units. */
+    internal fun takeCodePoints(text: String, n: Int): String =
+        if (text.codePointCount(0, text.length) <= n) text else text.substring(0, text.offsetByCodePoints(0, n))
 
     internal fun powerKw(raw: String): Double? {
         val value = raw.trim().toDoubleOrNull() ?: return null
         return if (value >= WATTS_THRESHOLD) value / WATTS_THRESHOLD else value
     }
 
-    private fun formatKw(kw: Double): String = if (kw == Math.floor(kw)) kw.toLong().toString() else kw.toString()
+    /** Python's `f"{kw:g}"`: 6 significant digits, no trailing zeros (kW values never reach exponent form). */
+    internal fun formatKw(kw: Double): String =
+        BigDecimal(kw).round(MathContext(SIGNIFICANT_DIGITS)).stripTrailingZeros().toPlainString()
 
-    private val WHITESPACE = Regex("\\s+")
+    private const val NEXT_LINE = '\u0085'
+    private const val SIGNIFICANT_DIGITS = 6
 
     private class Row(private val columns: Map<String, Int>, private val record: List<String>) {
         operator fun get(name: String): String = columns[name]?.let { record.getOrNull(it) }?.trim().orEmpty()

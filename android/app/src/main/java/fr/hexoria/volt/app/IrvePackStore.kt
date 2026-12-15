@@ -4,22 +4,28 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import fr.hexoria.volt.ev.IrveCsv
 import fr.hexoria.volt.ev.IrvePack
+import fr.hexoria.volt.ev.IrvePackChecks
+import fr.hexoria.volt.ev.IrvePackUpdater
+import fr.hexoria.volt.ev.LoadedPack
+import fr.hexoria.volt.ev.PackCandidate
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
 
 /**
  * Where the IRVE station pack comes from: the one bundled in the APK, or a newer one the user downloaded
  * from Réglages > Véhicule électrique. The download streams the consolidated CSV (about 130 MB) through
- * [IrveCsv] and keeps only the pack (about 1 MB); the CSV is never stored.
+ * [IrvePackUpdater] and keeps only the pack (about 1 MB); the CSV is never stored.
+ *
+ * The update state lives here, not in a screen, so any screen instance can observe an update started by
+ * another one (rotation, leaving and coming back).
  */
 object IrvePackStore {
     private const val TAG = "VoltIrve"
@@ -30,76 +36,113 @@ object IrvePackStore {
     private const val DOWNLOAD_URL = "https://transport.data.gouv.fr/resources/84013/download"
     private const val CONNECT_TIMEOUT_MS = 30_000
     private const val READ_TIMEOUT_MS = 60_000
-    private const val MIN_KEPT_SHARE = 0.8
 
-    fun interface Callback {
-        /** Main thread. [error] is null on success. */
-        fun onDone(error: String?)
+    /** Snapshot of the update, delivered on the main thread. */
+    data class State(
+        val running: Boolean = false,
+        val phase: IrvePackUpdater.Phase? = null,
+        val bytesRead: Long = 0,
+        val totalBytes: Long? = null,
+        /** Message of the last failed update, null after a success or before any update. */
+        val lastError: String? = null,
+        val lastCancelled: Boolean = false,
+    )
+
+    fun interface Listener {
+        fun onChange(state: State)
     }
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    private val listeners = CopyOnWriteArraySet<Listener>()
 
     @Volatile
-    var isUpdating = false
+    private var updater: IrvePackUpdater? = null
+
+    /** Main thread only. */
+    var state = State()
         private set
+
+    /** Main thread. Delivers the current state at once. */
+    fun addListener(listener: Listener) {
+        listeners += listener
+        listener.onChange(state)
+    }
+
+    fun removeListener(listener: Listener) {
+        listeners -= listener
+    }
+
+    /** Main thread. */
+    private fun setState(newState: State) {
+        state = newState
+        listeners.forEach { it.onChange(newState) }
+    }
 
     private fun downloaded(context: Context) = File(context.filesDir, FILE)
 
     /**
-     * Opens the newest pack by source date: the downloaded one, unless an app update bundled a newer one.
-     * A downloaded pack that cannot be read is ignored.
+     * Newest usable pack by source date: the downloaded one, unless it is damaged or an app update bundled a
+     * newer one. Falls back to the APK pack. Background thread.
      */
-    fun open(context: Context): InputStream {
+    fun load(context: Context): LoadedPack? {
         val file = downloaded(context)
-        if (file.exists()) {
-            try {
-                val fileDate = file.inputStream().use { IrvePack.sourceDate(IrvePack.readHeaderGzip(it)) }
-                val assetDate = context.assets.open(ASSET).use { IrvePack.sourceDate(IrvePack.readHeaderGzip(it)) }
-                if (fileDate != null && fileDate >= (assetDate ?: "")) return file.inputStream()
-            } catch (e: IOException) {
-                Log.w(TAG, "Ignoring unreadable downloaded pack", e)
-            }
+        val candidates = buildList {
+            if (file.exists()) add(PackCandidate("downloaded") { file.inputStream() })
+            add(PackCandidate("bundled") { context.assets.open(ASSET) })
         }
-        return context.assets.open(ASSET)
-    }
-
-    /** Downloads and converts the latest IRVE file, then reloads stations. Ignored while one is running. */
-    fun update(context: Context, callback: Callback) {
-        if (isUpdating) return
-        isUpdating = true
-        val app = context.applicationContext
-        worker.execute {
-            // Any failure (network, bad file, low memory) must end the update and reach the UI.
-            val failure = runCatching { download(downloaded(app)) }.exceptionOrNull()
-            failure?.let { Log.w(TAG, "IRVE update failed", it) }
-            if (failure == null) VoltRouteCharging.reloadPack()
-            isUpdating = false
-            main.post { callback.onDone(failure?.let { it.message ?: it.javaClass.simpleName }) }
+        return IrvePackChecks.loadNewest(candidates) { name, error ->
+            Log.w(TAG, "Skipping the $name station pack", error)
         }
     }
 
-    private fun download(target: File) {
+    /** Main thread. Starts an update unless one is running. */
+    fun update(context: Context) {
+        if (state.running) return
+        val updater = updater ?: IrvePackUpdater(downloaded(context.applicationContext)).also { updater = it }
+        setState(State(running = true, phase = IrvePackUpdater.Phase.DOWNLOADING))
+        worker.execute { runUpdate(updater) }
+    }
+
+    /** Main thread. Stops the running update at its next read; the installed pack is kept. */
+    fun cancel() {
+        updater?.cancel()
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun runUpdate(updater: IrvePackUpdater) {
+        var result = State()
+        try {
+            VoltRouteCharging.usePack(download(updater))
+        } catch (e: IrvePackUpdater.CancelledException) {
+            Log.i(TAG, "IRVE update cancelled", e)
+            result = State(lastCancelled = true)
+        } catch (e: Throwable) {
+            // Network, bad file, low memory: whatever happens, the update must end and the screen must know.
+            Log.w(TAG, "IRVE update failed", e)
+            result = State(lastError = e.message ?: e.javaClass.simpleName)
+        } finally {
+            main.post { setState(result) }
+        }
+    }
+
+    private fun download(updater: IrvePackUpdater): IrvePack.Result {
         val connection = URL(DOWNLOAD_URL).openConnection() as HttpURLConnection
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS
-        target.parentFile?.mkdirs()
-        val tmp = File(target.path + ".tmp")
+        // A compressed transfer would make Content-Length differ from the bytes read.
+        connection.setRequestProperty("Accept-Encoding", "identity")
         try {
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
+            val total = connection.contentLength.toLong().takeIf { it > 0 }
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
-            val stats = connection.inputStream.bufferedReader(Charsets.UTF_8).use { csv ->
-                tmp.outputStream().use { IrveCsv.toPack(csv, it, today) }
+            val current = IrvePackUpdater.Current(VoltRouteCharging.packDate, VoltRouteCharging.stationCount)
+            return updater.update(connection.inputStream, total, today, current) { phase, read, length ->
+                main.post { setState(State(running = true, phase = phase, bytesRead = read, totalBytes = length)) }
             }
-            Log.i(TAG, "IRVE converted: $stats")
-            // A truncated answer must not replace a working pack: the station count cannot drop by much.
-            val count = tmp.inputStream().use { IrvePack.readGzip(it) }.stations.size
-            val minimum = maxOf(1, (VoltRouteCharging.stationCount * MIN_KEPT_SHARE).toInt())
-            if (count < minimum || !tmp.renameTo(target)) throw IOException("Unusable pack ($count stations)")
         } finally {
             connection.disconnect()
-            tmp.delete()
         }
     }
 }

@@ -21,6 +21,11 @@
   <string name="volt_stations_attribution">Charging stations: IRVE consolidated file, transport.data.gouv.fr, Licence Ouverte 2.0 (data of %1$s). Real-time availability is not known.</string>
   <string name="volt_stations_count">%1$d stations loaded.</string>
   <string name="volt_stations_update">Update charging stations (downloads about 130 MB, prefer Wi‑Fi)</string>
-  <string name="volt_stations_updating">Downloading and converting stations, this can take a few minutes…</string>
+  <string name="volt_stations_cancel">Cancel the update</string>
+  <string name="volt_stations_progress">Downloading and converting: %1$d of %2$d MB</string>
+  <string name="volt_stations_progress_unknown">Downloading and converting: %1$d MB</string>
+  <string name="volt_stations_checking">Checking the new stations…</string>
+  <string name="volt_stations_installing">Installing the new stations…</string>
+  <string name="volt_stations_cancelled">Update cancelled, previous stations kept.</string>
   <string name="volt_stations_failed">Update failed, previous stations kept: %1$s</string>
 </resources>

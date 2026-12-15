@@ -25,7 +25,7 @@ curl -L -o irve.csv https://transport.data.gouv.fr/resources/84013/download
 python3 -I tools/volt/irve_pack.py irve.csv android/app/src/main/assets/volt/irve_stations.pack
 ```
 
-Depuis l'app : Réglages > Véhicule électrique > « Mettre à jour les bornes ». `IrvePackStore` télécharge le même CSV, le convertit en flux avec `IrveCsv` (portage Kotlin du script, mêmes règles et même format ; garder les deux synchronisés) et enregistre le pack dans le stockage de l'app. Au démarrage, Volt prend le pack le plus récent (date « Source last modified ») entre celui de l'APK et celui téléchargé. Un pack qui perd plus de 20 % des stations par rapport au pack chargé est refusé (téléchargement tronqué probable).
+Depuis l'app : Réglages > Véhicule électrique > « Mettre à jour les bornes ». `IrvePackStore` télécharge le même CSV, `IrvePackUpdater` le convertit en flux avec `IrveCsv` (portage Kotlin du script, mêmes règles et même sortie ; `IrvePackUpdateTest` compare les deux sur `src/test/resources/irve_sample.csv`) et installe le pack dans le stockage de l'app après l'avoir relu en entier. Refus : fichier coupé (fin dans des guillemets, ligne trop courte, taille différente de Content-Length), pack abîmé, date source absente, invalide, future ou plus ancienne que le pack chargé, moins de 80 % des stations du pack chargé. Au démarrage, Volt prend le pack utilisable le plus récent entre celui de l'APK et celui téléchargé ; un pack téléchargé abîmé est ignoré. Détails et mesures : `IRVE_REVIEW_REPORT.md`.
 
 Les bornes OSM du fond de carte restent affichées.
 

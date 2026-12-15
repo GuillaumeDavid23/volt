@@ -125,6 +125,15 @@ class IrveCsvTest {
     @Test
     fun valueHelpers() {
         assertEquals("a b c", IrveCsv.clean("  a\tb \n c "))
+        // Same as Python's str.split(): no-break and narrow no-break spaces count as spaces.
+        assertEquals("0,25 € TTC", IrveCsv.clean("0,25\u00a0€\u202fTTC\u0085"))
+        assertEquals("ab\uD83D\uDD0C", IrveCsv.takeCodePoints("ab\uD83D\uDD0Ccd", 3))
+        assertEquals("ab", IrveCsv.takeCodePoints("ab", 80))
+        // Same as Python's "%g".
+        assertEquals("7.4", IrveCsv.formatKw(7.400000095367432))
+        assertEquals("150", IrveCsv.formatKw(150.0))
+        assertEquals("22.08", IrveCsv.formatKw(22.08))
+        assertEquals("0.5", IrveCsv.formatKw(0.5))
         assertEquals(22.0, IrveCsv.powerKw("22000")!!, 1e-9)
         assertEquals(999.0, IrveCsv.powerKw("999")!!, 1e-9)
         assertNull(IrveCsv.powerKw(""))

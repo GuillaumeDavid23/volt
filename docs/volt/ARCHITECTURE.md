@@ -29,7 +29,7 @@ Les noms du cahier des charges correspondent à ces classes :
 | ChargingCurve | `ChargingCurve` | Fait, testé |
 | EVRoutePlanner / ChargingOptimizer | `EVRoutePlanner` (Dijkstra sur (arrêt, SoC)) + `VoltRouteCharging` (app) | Testé ; branché sur le calcul d'itinéraire, **jamais essayé sur un vrai trajet** |
 | ChargingStationProvider | `IrvePack`, `GridStationIndex`, `CompositeStationProvider` | Pack IRVE embarqué, testé |
-| — | `IrveCsv` (ev) + `IrvePackStore` (app) | Mise à jour du pack depuis l'app, testée sur échantillons, jamais sur le vrai fichier |
+| — | `IrveCsv`, `IrvePackUpdater`, `IrvePackChecks` (ev) + `IrvePackStore` (app) | Mise à jour du pack depuis l'app ; conversion identique au script sur le fichier national (JVM), jamais lancée sur un téléphone |
 | — | `RouteCorridor` | Découpe la route en tronçons de 1 km, projette les bornes, testé |
 | TripEnergyMonitor | `TripEnergyMonitor` | Testé ; branché sur la navigation, facteur persistant |
 | AndroidAutoIntegration | `VoltCarUi` + 2 lignes dans les écrans | Batterie affichée ; non testé sur DHU ni voiture |

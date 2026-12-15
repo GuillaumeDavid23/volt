@@ -15,8 +15,11 @@ object IrvePack {
     const val SOURCE = "IRVE"
     private const val FIELDS = 10
 
-    /** Header comment lines ("# ..."), kept for attribution and data date. */
-    class Result(val header: List<String>, val stations: List<ChargingStation>)
+    /**
+     * Header comment lines ("# ..."), kept for attribution and data date.
+     * [brokenLines] counts station lines that could not be parsed: a sign of a damaged pack.
+     */
+    class Result(val header: List<String>, val stations: List<ChargingStation>, val brokenLines: Int = 0)
 
     fun readGzip(input: InputStream): Result = read(GZIPInputStream(input))
 
@@ -34,15 +37,16 @@ object IrvePack {
     fun read(input: InputStream): Result {
         val header = ArrayList<String>()
         val stations = ArrayList<ChargingStation>()
+        var broken = 0
         BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { lines ->
             for (line in lines) {
                 when {
                     line.startsWith("#") -> header.add(line.removePrefix("#").trim())
-                    line.isNotBlank() -> parse(line)?.let(stations::add)
+                    line.isNotBlank() -> parse(line)?.let(stations::add) ?: broken++
                 }
             }
         }
-        return Result(header, stations)
+        return Result(header, stations, broken)
     }
 
     internal fun parse(line: String): ChargingStation? {

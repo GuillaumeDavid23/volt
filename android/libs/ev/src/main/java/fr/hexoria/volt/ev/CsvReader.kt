@@ -1,10 +1,12 @@
 package fr.hexoria.volt.ev
 
+import java.io.IOException
 import java.io.Reader
 
 /**
  * Streaming RFC 4180 CSV reader: quoted fields, doubled quotes, line breaks inside quotes, CRLF or LF.
  * The IRVE file is about 130 MB, so records are read one at a time and never kept.
+ * End of input inside a quoted field throws: the file was cut off.
  */
 class CsvReader(private val reader: Reader, private val delimiter: Char = ',') {
     private val buffer = CharArray(BUFFER_SIZE)
@@ -12,6 +14,7 @@ class CsvReader(private val reader: Reader, private val delimiter: Char = ',') {
     private var position = 0
 
     /** Next record, or null at end of input. A blank line gives a single empty field. */
+    @Throws(IOException::class)
     fun readRecord(): List<String>? {
         if (peek() == EOF) return null
         val fields = ArrayList<String>()
@@ -47,7 +50,7 @@ class CsvReader(private val reader: Reader, private val delimiter: Char = ',') {
     /** Handles one char inside quotes; returns whether the field is still quoted. */
     private fun readQuoted(c: Int, field: StringBuilder): Boolean {
         when {
-            c == EOF -> return false
+            c == EOF -> throw IOException("CSV ends inside a quoted field: truncated file")
             c != '"'.code -> field.append(c.toChar())
             peek() == '"'.code -> field.append(next().toChar())
             else -> return false

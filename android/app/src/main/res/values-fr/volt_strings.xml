@@ -21,6 +21,11 @@
   <string name="volt_stations_attribution">Bornes de recharge : fichier consolidé IRVE, transport.data.gouv.fr, Licence Ouverte 2.0 (données du %1$s). La disponibilité en temps réel n\'est pas connue.</string>
   <string name="volt_stations_count">%1$d stations chargées.</string>
   <string name="volt_stations_update">Mettre à jour les bornes (télécharge environ 130 Mo, privilégier le Wi‑Fi)</string>
-  <string name="volt_stations_updating">Téléchargement et conversion des bornes, quelques minutes…</string>
+  <string name="volt_stations_cancel">Annuler la mise à jour</string>
+  <string name="volt_stations_progress">Téléchargement et conversion : %1$d sur %2$d Mo</string>
+  <string name="volt_stations_progress_unknown">Téléchargement et conversion : %1$d Mo</string>
+  <string name="volt_stations_checking">Vérification des nouvelles bornes…</string>
+  <string name="volt_stations_installing">Installation des nouvelles bornes…</string>
+  <string name="volt_stations_cancelled">Mise à jour annulée, anciennes bornes conservées.</string>
   <string name="volt_stations_failed">Échec de la mise à jour, anciennes bornes conservées : %1$s</string>
 </resources>

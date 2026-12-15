@@ -107,6 +107,7 @@ private:
   bool m_obsoletePosition = false;
 
   dp::RenderState m_state;
+  dp::RenderState m_untexturedState;
 
   glsl::vec3 m_meshOffset{0.0f, 0.0f, 0.0f};
   glsl::vec3 m_meshEulerAngles{0.0f, 0.0f, 0.0f};

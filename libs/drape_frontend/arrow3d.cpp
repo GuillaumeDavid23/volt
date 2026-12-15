@@ -291,6 +291,7 @@ Arrow3d::Arrow3d(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManage
             ? make_unique_dp<dp::MeshObject>(context, dp::MeshObject::DrawPrimitive::Triangles, "Arrow3dShadow")
             : nullptr)
   , m_state(CreateRenderState(gpu::Program::Arrow3d, DepthLayer::OverlayLayer))
+  , m_untexturedState(CreateRenderState(gpu::Program::Arrow3d, DepthLayer::OverlayLayer))
   , m_meshOffset(std::move(preloadedData.m_meshOffset))
   , m_meshEulerAngles(std::move(preloadedData.m_meshEulerAngles))
   , m_meshScale(std::move(preloadedData.m_meshScale))
@@ -300,6 +301,7 @@ Arrow3d::Arrow3d(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManage
   , m_haloColor(preloadedData.m_haloColor)
 {
   m_state.SetDepthTestEnabled(true);
+  m_untexturedState.SetDepthTestEnabled(true);
 
   m_isValid = preloadedData.m_meshData.has_value();
 
@@ -474,7 +476,10 @@ void Arrow3d::RenderArrow(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::Pro
   params.m_texCoordFlipping = m_texCoordFlipping;
 
   auto gpuProgram = mng->GetProgram(program);
-  mesh.Render(context, gpuProgram, m_state, mng->GetParamsSetter(), params);
+  // Vulkan binds every texture of the state and requires the program to declare it: the shadow, halo and outline
+  // programs have no texture, so they must not get the textured arrow's state.
+  auto const & state = program == gpu::Program::Arrow3dTextured ? m_state : m_untexturedState;
+  mesh.Render(context, gpuProgram, state, mng->GetParamsSetter(), params);
 }
 
 std::pair<glsl::mat4, glsl::mat4> Arrow3d::CalculateTransform(ScreenBase const & screen, float dz, float scaleFactor,

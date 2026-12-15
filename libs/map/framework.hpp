@@ -168,6 +168,8 @@ protected:
 
   drape_ptr<df::DrapeEngine> m_drapeEngine;
   double m_fontScaleFactor = 1.0;
+  // Kept here so a recreated drape engine starts with the same position marker.
+  std::optional<df::Arrow3dCustomDecl> m_arrow3dCustomDecl;
 
   // POC source of raster background tiles (see tileBackgroundReadFn in CreateDrapeEngine).
   std::unique_ptr<RasterTileProvider> m_rasterTileProvider;
@@ -746,6 +748,8 @@ public:
   static void SaveTransliteration(bool allowTranslit);
 
   void Allow3dMode(bool allow3d, bool allow3dBuildings);
+  // Replaces the my-position arrow mesh; std::nullopt restores the default arrow.
+  void SetCustomArrow3d(std::optional<df::Arrow3dCustomDecl> decl);
   static void Save3dMode(bool allow3d, bool allow3dBuildings);
   static void Load3dMode(bool & allow3d, bool & allow3dBuildings);
 

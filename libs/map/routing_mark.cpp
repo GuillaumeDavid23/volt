@@ -44,20 +44,21 @@ float constexpr kSpeedCameraOutlineWidth = 2.0f;
 int constexpr kMinSpeedCameraZoom = 13;
 int constexpr kMinSpeedCameraTitleZoom = 13;
 
-// RouteAltMark constants — ETA balloon (rounded rect) drawn on each route variant. Sized to be
-// legible at typical zoom levels; white background with dark text for readability over the route line.
-float constexpr kRouteAltMarkTextSize = 10.0f;
-float constexpr kRouteAltMarkTextMargin = 6.0f;
+// RouteAltMark constants — ETA balloon (pill) drawn on each route variant.
+float constexpr kRouteAltMarkTextSize = 11.0f;
+float constexpr kRouteAltMarkTextMargin = 6.5f;
 float constexpr kRouteAltMarkRadius = 12.0f;
-float constexpr kRouteAltMarkOutlineWidth = 2.0f;
+float constexpr kRouteAltMarkOutlineWidth = 1.5f;
 int constexpr kMinRouteAltMarkZoom = 7;
 
-// Direct colors — theme color constants (e.g. "RouteMarkInterBg") resolve unpredictably across themes
-// so we hard-code the balloon palette to keep the ETA text readable on any background.
-dp::Color const kRouteAltMarkBg{255, 255, 255, 255};            // white
-dp::Color const kRouteAltMarkText{34, 34, 34, 255};             // near-black
-dp::Color const kRouteAltMarkActiveOutline{36, 116, 233, 255};  // route-blue
-dp::Color const kRouteAltMarkAltOutline{160, 160, 160, 255};    // muted gray
+// Volt: theme-independent pills, readable on day and night maps. The followed route gets the
+// brand blue with white text; alternatives a dark slate pill with a thin light keyline.
+dp::Color const kRouteAltMarkActiveBg{10, 114, 232, 255};
+dp::Color const kRouteAltMarkActiveText{255, 255, 255, 255};
+dp::Color const kRouteAltMarkActiveOutline{255, 255, 255, 235};
+dp::Color const kRouteAltMarkAltBg{20, 28, 42, 240};
+dp::Color const kRouteAltMarkAltText{230, 236, 244, 255};
+dp::Color const kRouteAltMarkAltOutline{120, 136, 158, 255};
 }  // namespace
 
 RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg, Type type) : UserMark(ptOrg, type)
@@ -700,8 +701,6 @@ RouteAltMark::RouteAltMark(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROU
   auto const vs = static_cast<float>(df::VisualParams::Instance().GetVisualScale());
 
   m_titleDecl.m_anchor = dp::Center;
-  // Near-black text on a white background — readable over any route color.
-  m_titleDecl.m_primaryTextFont.m_color = kRouteAltMarkText;
   m_titleDecl.m_primaryTextFont.m_size = kRouteAltMarkTextSize;
 
   df::ColoredSymbolViewParams params;
@@ -716,7 +715,7 @@ RouteAltMark::RouteAltMark(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROU
   m_textBg.m_zoomInfo[kMinRouteAltMarkZoom] = params;
   m_textBg.m_addTextSize = true;
 
-  // Initial palette = alternative (gray outline); flipped via SetIsActive() for the followed route.
+  // Initial palette = alternative (slate pill); flipped via SetIsActive() for the followed route.
   RefreshBackground();
 }
 
@@ -799,14 +798,11 @@ drape_ptr<df::UserPointMark::ColoredSymbolZoomInfo> RouteAltMark::GetColoredSymb
 
 void RouteAltMark::RefreshBackground()
 {
-  // White fill (always) keeps the dark ETA text readable regardless of the route's color.
-  // Outline distinguishes active vs alternative: active gets route-blue, alternatives get muted gray.
-  dp::Color const outline = m_isActive ? kRouteAltMarkActiveOutline : kRouteAltMarkAltOutline;
-
+  m_titleDecl.m_primaryTextFont.m_color = m_isActive ? kRouteAltMarkActiveText : kRouteAltMarkAltText;
   for (auto & kv : m_textBg.m_zoomInfo)
   {
-    kv.second.m_color = kRouteAltMarkBg;
-    kv.second.m_outlineColor = outline;
+    kv.second.m_color = m_isActive ? kRouteAltMarkActiveBg : kRouteAltMarkAltBg;
+    kv.second.m_outlineColor = m_isActive ? kRouteAltMarkActiveOutline : kRouteAltMarkAltOutline;
   }
 }
 

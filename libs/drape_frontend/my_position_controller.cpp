@@ -330,6 +330,12 @@ void MyPositionController::SetRenderShape(ref_ptr<dp::GraphicsContext> context, 
   }
 }
 
+void MyPositionController::SetArrow3dColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor)
+{
+  if (m_shape != nullptr)
+    m_shape->SetArrow3dColors(color, haloColor);
+}
+
 void MyPositionController::ResetRenderShape()
 {
   m_shape.reset();

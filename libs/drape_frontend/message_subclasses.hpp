@@ -1516,6 +1516,24 @@ private:
   std::optional<Arrow3dCustomDecl> m_arrow3dCustomDecl;
 };
 
+class UpdateArrow3dColorsMessage : public Message
+{
+public:
+  UpdateArrow3dColorsMessage(std::optional<dp::Color> color, std::optional<dp::Color> haloColor)
+    : m_color(color)
+    , m_haloColor(haloColor)
+  {}
+
+  Type GetType() const override { return Type::UpdateArrow3dColors; }
+
+  std::optional<dp::Color> const & GetColor() const { return m_color; }
+  std::optional<dp::Color> const & GetHaloColor() const { return m_haloColor; }
+
+private:
+  std::optional<dp::Color> m_color;
+  std::optional<dp::Color> m_haloColor;
+};
+
 class AddTileBackgroundImageMessage : public Message
 {
 public:

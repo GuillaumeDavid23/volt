@@ -449,6 +449,11 @@
         android:windowSoftInputMode="adjustResize" />
 
     <activity
+        android:name="fr.hexoria.volt.app.VehicleAppearanceActivity"
+        android:label="@string/volt_nav_appearance_title"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.VoltVehicleActivity"
         android:label="@string/volt_vehicle_title"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />

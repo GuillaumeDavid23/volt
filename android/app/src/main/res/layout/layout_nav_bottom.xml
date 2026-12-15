@@ -21,15 +21,62 @@
     <include layout="@layout/bottom_sheet_handle" />
     <include layout="@layout/layout_nav_bottom_numbers" />
 
+    <!-- Volt: estimated battery at arrival. Hidden without a fresh battery reading. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_battery"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_battery_row_height"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_battery"
+      android:foreground="?selectableItemBackground"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingTop="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_m"
+      android:paddingBottom="@dimen/volt_space_s"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <ImageView
+        android:id="@+id/volt_nav_battery_icon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_battery"
+        app:tint="@color/volt_success" />
+
+      <TextView
+        android:id="@+id/volt_nav_battery_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:layout_weight="1"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        tools:text="48 % at arrival (estimate)" />
+
+      <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_chevron"
+        app:tint="@color/volt_on_surface_secondary" />
+    </LinearLayout>
+
     <com.google.android.material.progressindicator.LinearProgressIndicator
       android:id="@+id/navigation_progress"
       style="@style/Widget.MaterialComponents.LinearProgressIndicator"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      app:indicatorColor="?colorAccent"
+      app:indicatorColor="@color/volt_brand"
       app:trackCornerRadius="@dimen/nav_progress_head"
       app:trackThickness="@dimen/nav_progress"
-      app:trackColor="@color/bg_routing_progress" />
+      app:trackColor="@color/volt_divider" />
   </LinearLayout>
 
   <LinearLayout

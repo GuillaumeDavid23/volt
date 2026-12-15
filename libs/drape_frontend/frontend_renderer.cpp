@@ -408,6 +408,13 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
+  case Message::Type::UpdateArrow3dColors:
+  {
+    ref_ptr<UpdateArrow3dColorsMessage> msg = message;
+    m_myPositionController->SetArrow3dColors(msg->GetColor(), msg->GetHaloColor());
+    break;
+  }
+
   case Message::Type::MapShapes:
   {
     ref_ptr<MapShapesMessage> msg = message;
@@ -2602,7 +2609,8 @@ void FrontendRenderer::Routine::Do()
 
   m_renderer.CreateContext();
 
-#if defined(DEBUG) || defined(DEBUG_DRAPE_XCODE) || defined(SCENARIO_ENABLE)
+  // Volt: the scale/FPS label stays hidden in debug builds too (testers install debug APKs); "?debug-info" shows it.
+#if defined(SCENARIO_ENABLE)
   gui::DrapeGui::Instance().GetScaleFpsHelper().SetVisible(true);
 #endif
 

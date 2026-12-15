@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <bool name="volt_show_maneuver_text">true</bool>
+</resources>

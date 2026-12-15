@@ -138,6 +138,7 @@ public class MwmApplication extends Application implements Application.ActivityL
                                    BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME);
     getMapsReadiness().runWhenReady(() -> {
       ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
+      fr.hexoria.volt.app.VehicleAppearanceStore.apply(this);
       ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
     });
 

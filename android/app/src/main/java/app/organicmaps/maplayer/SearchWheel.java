@@ -1,36 +1,33 @@
 package app.organicmaps.maplayer;
 
-import android.animation.Animator;
-import android.animation.AnimatorInflater;
-import android.content.Context;
 import android.text.TextUtils;
-import android.util.DisplayMetrics;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.ImageView;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import app.organicmaps.R;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.search.SearchEngine;
-import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.search.SearchPageViewModel;
 import app.organicmaps.util.Graphics;
 import app.organicmaps.util.UiUtils;
 
+/// Volt: navigation search bar. A vertical pill of category shortcuts stays above the search button
+/// while navigating (it replaces the circular wheel that had to be opened first). Tapping the active
+/// category, or the search button, clears the results.
 public class SearchWheel implements View.OnClickListener
 {
   private final View mFrame;
 
+  @Nullable
   private View mSearchLayout;
   private final ImageView mSearchButton;
-  @Nullable
-  private final View mTouchInterceptor;
 
-  private boolean mIsExpanded;
   @NonNull
   private final View.OnClickListener mOnSearchPressedListener;
   @NonNull
@@ -38,42 +35,27 @@ public class SearchWheel implements View.OnClickListener
   private final MapButtonsViewModel mMapButtonsViewModel;
   private final SearchPageViewModel mSearchPageViewModel;
 
-  private static final long CLOSE_DELAY_MILLIS = 5000L;
-  private final Runnable mCloseRunnable = new Runnable() {
-    @Override
-    public void run()
-    {
-      // if the search bar is already closed, i.e. nothing should be done here.
-      if (!mIsExpanded)
-        return;
-
-      toggleSearchLayout();
-    }
-  };
-
   public enum SearchOption
   {
-    FUEL(R.id.search_fuel, R.drawable.ic_routing_fuel_off, R.string.category_fuel),
-    PARKING(R.id.search_parking, R.drawable.ic_routing_parking_off, R.string.category_parking),
-    EAT(R.id.search_eat, R.drawable.ic_routing_eat_off, R.string.category_eat),
-    FOOD(R.id.search_food, R.drawable.ic_routing_food_off, R.string.category_food),
-    ATM(R.id.search_atm, R.drawable.ic_routing_atm_off, R.string.category_atm);
+    CHARGING(R.id.search_charging, R.drawable.ic_volt_charging, R.string.volt_category_charging),
+    PARKING(R.id.search_parking, R.drawable.ic_volt_parking, R.string.category_parking),
+    EAT(R.id.search_eat, R.drawable.ic_volt_food, R.string.category_eat);
 
     @IdRes
     private final int mResId;
     @DrawableRes
-    private final int mDrawableOff;
+    private final int mDrawable;
     @StringRes
     private final int mQueryId;
 
-    SearchOption(@IdRes int resId, @DrawableRes int drawableOff, @StringRes int queryId)
+    SearchOption(@IdRes int resId, @DrawableRes int drawable, @StringRes int queryId)
     {
       this.mResId = resId;
-      this.mDrawableOff = drawableOff;
+      this.mDrawable = drawable;
       this.mQueryId = queryId;
     }
 
-    @NonNull
+    @Nullable
     public static SearchOption fromResId(@IdRes int resId)
     {
       for (SearchOption searchOption : SearchOption.values())
@@ -81,7 +63,7 @@ public class SearchWheel implements View.OnClickListener
         if (searchOption.mResId == resId)
           return searchOption;
       }
-      throw new IllegalArgumentException("No navigation search for id " + resId);
+      return null;
     }
   }
 
@@ -94,12 +76,9 @@ public class SearchWheel implements View.OnClickListener
     mSearchPageViewModel = searchPageViewModel;
     mOnSearchPressedListener = onSearchPressedListener;
     mOnSearchCanceledListener = onSearchCanceledListener;
-    mTouchInterceptor = mFrame.findViewById(R.id.touch_interceptor);
-    if (mTouchInterceptor != null)
-      mTouchInterceptor.setOnClickListener(this);
     mSearchButton = mFrame.findViewById(R.id.btn_search);
     mSearchButton.setOnClickListener(this);
-    refreshSearchVisibility();
+    initSearchLayout();
   }
 
   private boolean initSearchLayout()
@@ -111,22 +90,9 @@ public class SearchWheel implements View.OnClickListener
     if (mSearchLayout == null)
       return false;
 
-    DisplayMetrics displayMetrics = new DisplayMetrics();
-    WindowManager windowmanager = (WindowManager) mFrame.getContext().getSystemService(Context.WINDOW_SERVICE);
-    windowmanager.getDefaultDisplay().getMetrics(displayMetrics);
-    // Get available screen height in DP
-    int height = Math.round(displayMetrics.heightPixels / displayMetrics.density);
-    // If height is less than 400dp, the search wheel in a straight line
-    // In this case, move the pivot for the animation
-    if (height < 400)
-    {
-      UiUtils.waitLayout(mSearchLayout, () -> {
-        mSearchLayout.setPivotX(0);
-        mSearchLayout.setPivotY(mSearchLayout.getMeasuredHeight() / 2f);
-      });
-    }
     for (SearchOption searchOption : SearchOption.values())
-      mFrame.findViewById(searchOption.mResId).setOnClickListener(this);
+      mSearchLayout.findViewById(searchOption.mResId).setOnClickListener(this);
+    refreshOptions();
     return true;
   }
 
@@ -134,13 +100,13 @@ public class SearchWheel implements View.OnClickListener
   {
     UiUtils.showIf(show, mSearchButton);
     if (initSearchLayout())
-      UiUtils.showIf(show && mIsExpanded, mSearchLayout);
+      UiUtils.showIf(show, mSearchLayout);
   }
 
   public void reset()
   {
-    mIsExpanded = false;
     resetSearchButtonImage();
+    refreshOptions();
   }
 
   public void onResume()
@@ -164,51 +130,20 @@ public class SearchWheel implements View.OnClickListener
       resetSearchButtonImage();
   }
 
-  private void toggleSearchLayout()
+  private void refreshOptions()
   {
-    if (initSearchLayout())
+    if (mSearchLayout == null)
+      return;
+    final SearchOption active = mMapButtonsViewModel.getSearchOption().getValue();
+    for (SearchOption searchOption : SearchOption.values())
     {
-      final int animRes;
-      if (mIsExpanded)
-      {
-        animRes = R.animator.show_zoom_out_alpha;
-      }
-      else
-      {
-        animRes = R.animator.show_zoom_in_alpha;
-        UiUtils.show(mSearchLayout);
-      }
-      mIsExpanded = !mIsExpanded;
-      final Animator animator = AnimatorInflater.loadAnimator(mSearchLayout.getContext(), animRes);
-      animator.setTarget(mSearchLayout);
-      animator.start();
-      if (mTouchInterceptor != null)
-        UiUtils.visibleIf(mIsExpanded, mTouchInterceptor);
-      animator.addListener(new UiUtils.SimpleAnimatorListener() {
-        @Override
-        public void onAnimationEnd(Animator animation)
-        {
-          refreshSearchVisibility();
-        }
-      });
-    }
-  }
-
-  private void refreshSearchVisibility()
-  {
-    if (initSearchLayout())
-    {
-      for (SearchOption searchOption : SearchOption.values())
-        UiUtils.visibleIf(mIsExpanded, mSearchLayout.findViewById(searchOption.mResId));
-
-      if (mTouchInterceptor != null)
-        UiUtils.visibleIf(mIsExpanded, mSearchLayout, mTouchInterceptor);
-
-      if (mIsExpanded)
-      {
-        UiThread.cancelDelayedTasks(mCloseRunnable);
-        UiThread.runLater(mCloseRunnable, CLOSE_DELAY_MILLIS);
-      }
+      final ImageView button = mSearchLayout.findViewById(searchOption.mResId);
+      final boolean isActive = searchOption == active;
+      button.setSelected(isActive);
+      // Volt: the charging shortcut always wears the energy green.
+      final int tint = searchOption == SearchOption.CHARGING ? R.color.volt_energy
+                                                             : (isActive ? R.color.volt_brand : R.color.volt_icon);
+      ImageViewCompat.setImageTintList(button, ContextCompat.getColorStateList(button.getContext(), tint));
     }
   }
 
@@ -221,8 +156,9 @@ public class SearchWheel implements View.OnClickListener
   {
     final SearchOption searchOption = mMapButtonsViewModel.getSearchOption().getValue();
     mSearchButton.setImageDrawable(Graphics.tint(
-        mSearchButton.getContext(), searchOption == null ? R.drawable.ic_routing_search_off : searchOption.mDrawableOff,
+        mSearchButton.getContext(), searchOption == null ? R.drawable.ic_routing_search_off : searchOption.mDrawable,
         androidx.appcompat.R.attr.colorAccent));
+    refreshOptions();
   }
 
   @Override
@@ -230,18 +166,23 @@ public class SearchWheel implements View.OnClickListener
   {
     final int id = v.getId();
     if (id == R.id.btn_search)
+    {
       onSearchButtonClick(v);
-    else if (id == R.id.touch_interceptor)
-      toggleSearchLayout();
-    else if (id == R.id.search_fuel || id == R.id.search_parking || id == R.id.search_eat || id == R.id.search_food
-             || id == R.id.search_atm)
-      startSearch(SearchOption.fromResId(id));
+      return;
+    }
+    final SearchOption option = SearchOption.fromResId(id);
+    if (option == null)
+      return;
+    if (option == mMapButtonsViewModel.getSearchOption().getValue())
+      mOnSearchCanceledListener.onClick(v);
+    else
+      startSearch(option);
   }
 
   private void onSearchButtonClick(View v)
   {
-    Boolean searchEnabled = mSearchPageViewModel.getSearchEnabled().getValue();
-    boolean enabled = searchEnabled != null && searchEnabled;
+    final Boolean searchEnabled = mSearchPageViewModel.getSearchEnabled().getValue();
+    final boolean enabled = searchEnabled != null && searchEnabled;
     if (!RoutingController.get().isNavigating())
     {
       if (!enabled)
@@ -252,30 +193,18 @@ public class SearchWheel implements View.OnClickListener
     }
 
     if (mMapButtonsViewModel.getSearchOption().getValue() != null
-        || !TextUtils.isEmpty(SearchEngine.INSTANCE.getQuery()))
+        || !TextUtils.isEmpty(SearchEngine.INSTANCE.getQuery()) || enabled)
     {
       mOnSearchCanceledListener.onClick(v);
-      refreshSearchVisibility();
       return;
     }
 
-    if (mIsExpanded)
-    {
-      showSearchInParent();
-      return;
-    }
-
-    if (!enabled)
-      toggleSearchLayout();
-    else
-      mOnSearchCanceledListener.onClick(v);
+    showSearchInParent();
   }
 
   private void showSearchInParent()
   {
     mOnSearchPressedListener.onClick(mSearchButton);
-    mIsExpanded = false;
-    refreshSearchVisibility();
     mMapButtonsViewModel.setSearchOption(null);
   }
 
@@ -283,10 +212,9 @@ public class SearchWheel implements View.OnClickListener
   {
     mMapButtonsViewModel.setSearchOption(searchOption);
     final String query = mFrame.getContext().getString(searchOption.mQueryId);
-    // Category request from navigation search wheel.
+    // Category request from the navigation search bar.
     SearchEngine.INSTANCE.searchInteractive(mFrame.getContext(), query, true, System.nanoTime(), false);
     SearchEngine.INSTANCE.setQuery(query);
     refreshSearchButtonImage();
-    toggleSearchLayout();
   }
 }

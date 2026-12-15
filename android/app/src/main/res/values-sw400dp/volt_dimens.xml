@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="volt_turn_icon">52dp</dimen>
+  <dimen name="volt_text_display">32sp</dimen>
+</resources>

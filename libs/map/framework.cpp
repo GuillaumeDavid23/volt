@@ -2021,7 +2021,7 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
       std::move(myPositionModeChangedFn), allow3dBuildings, trafficEnabled, isolinesEnabled,
       params.m_isChoosePositionMode, params.m_isChoosePositionMode, GetSelectedFeatureTriangles(),
       m_routingManager.IsRoutingActive() && m_routingManager.IsRoutingFollowing(), isAutozoomEnabled,
-      simplifiedTrafficColors, tileBackgroundMode, satelliteAreaOpacity, std::nullopt /* arrow3dCustomDecl */,
+      simplifiedTrafficColors, tileBackgroundMode, satelliteAreaOpacity, m_arrow3dCustomDecl,
       std::move(overlaysShowStatsFn), std::move(onGraphicsContextInitialized),
       std::move(params.m_renderInjectionHandler));
 
@@ -3165,6 +3165,13 @@ void Framework::ApplyMapLanguageCode(std::string const & langCode)
     langIndex = StringUtf8Multilang::kDefaultCode;
 
   m_drapeEngine->SetMapLangIndex(langIndex);
+}
+
+void Framework::SetCustomArrow3d(std::optional<df::Arrow3dCustomDecl> decl)
+{
+  m_arrow3dCustomDecl = std::move(decl);
+  if (m_drapeEngine != nullptr)
+    m_drapeEngine->SetCustomArrow3d(m_arrow3dCustomDecl);
 }
 
 void Framework::Allow3dMode(bool allow3d, bool allow3dBuildings)

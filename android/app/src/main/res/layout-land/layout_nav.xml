@@ -26,6 +26,8 @@
     <FrameLayout
       android:id="@+id/nav_bottom_sheet"
       style="?attr/bottomSheetStyle"
+      android:background="@drawable/bg_volt_sheet"
+      android:elevation="@dimen/volt_elevation_map"
       android:layout_width="@dimen/nav_menu_landscape_width"
       android:layout_height="wrap_content"
       android:layout_gravity="start"

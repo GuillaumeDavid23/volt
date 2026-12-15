@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt design tokens, night theme (navigation default at night). -->
+<resources>
+  <color name="volt_brand">#FF2E9BFF</color>
+  <color name="volt_brand_pressed">#FF1F7FD6</color>
+  <color name="volt_brand_transparent">#262E9BFF</color>
+  <color name="volt_cyan">#FF22D3EE</color>
+  <color name="volt_cyan_stroke">#5922D3EE</color>
+  <!-- Maneuver arrows: the most important glyph while driving. -->
+  <color name="volt_maneuver">#FF3FC8F5</color>
+  <color name="volt_on_brand">#FF04101F</color>
+
+  <color name="volt_success">#FF34D399</color>
+  <color name="volt_success_container">#1F34D399</color>
+  <color name="volt_success_stroke">#5934D399</color>
+  <color name="volt_warning">#FFFBBF24</color>
+  <color name="volt_warning_container">#26FBBF24</color>
+  <color name="volt_warning_stroke">#66FBBF24</color>
+  <color name="volt_danger">#FFF87171</color>
+  <color name="volt_danger_container">#33F87171</color>
+  <color name="volt_danger_stroke">#99F87171</color>
+  <color name="volt_on_danger_container">#FFFCA5A5</color>
+
+  <color name="volt_toolbar">#FF0A111C</color>
+  <color name="volt_toolbar_dark">#FF060B13</color>
+  <color name="volt_bg">#FF0A111C</color>
+  <color name="volt_surface">#FF131C2A</color>
+  <color name="volt_surface_high">#FF1A2537</color>
+  <color name="volt_surface_map">#F2131C2A</color>
+  <color name="volt_stroke">#A6304259</color>
+  <color name="volt_divider">#FF223046</color>
+  <color name="volt_scrim">#99000000</color>
+
+  <color name="volt_on_surface">#FFF2F6FB</color>
+  <color name="volt_on_surface_secondary">#FF9AA8BB</color>
+  <color name="volt_on_surface_disabled">#61F2F6FB</color>
+  <color name="volt_icon">#FFE2E8F0</color>
+</resources>

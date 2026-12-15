@@ -44,7 +44,7 @@ class VehicleMarkerPainter {
     }
 
     private fun drawHalo(canvas: Canvas, cx: Float, cy: Float, length: Float, haloArgb: Int) {
-        val r = length * 0.62f
+        val r = length * 0.5f
         paint.style = Paint.Style.FILL
         paint.shader = RadialGradient(
             cx,
@@ -89,8 +89,8 @@ class VehicleMarkerPainter {
 
     private fun drawCar(canvas: Canvas, color: Int) {
         val w = CAR_WIDTH
-        val edge = shade(color, 0.7f)
-        // Body with rounded nose and tail, darker towards the sides for depth.
+        val edge = shade(color, 0.72f)
+        // Body with rounded corners, darker towards the sides for depth.
         rect.set(-w / 2, -0.5f, w / 2, 0.5f)
         paint.style = Paint.Style.FILL
         paint.shader = LinearGradient(
@@ -102,34 +102,32 @@ class VehicleMarkerPainter {
             floatArrayOf(0f, 0.22f, 0.5f, 0.78f, 1f),
             Shader.TileMode.CLAMP,
         )
-        canvas.drawRoundRect(rect, w * 0.46f, 0.15f, paint)
+        canvas.drawRoundRect(rect, w * 0.40f, 0.12f, paint)
         paint.shader = null
 
-        // Panel line keeps the silhouette crisp on any background.
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 0.012f
-        paint.color = shade(color, 0.55f)
-        canvas.drawRoundRect(rect, w * 0.46f, 0.15f, paint)
-        paint.style = Paint.Style.FILL
-
-        // Windshield, rear window, side windows.
+        // Windshield, panoramic glass roof, hatch window and side windows (same layout as car_*.png).
         paint.color = GLASS
-        trapezoid(canvas, -0.235f, 0.168f, -0.085f, 0.122f)
-        trapezoid(canvas, 0.21f, 0.126f, 0.32f, 0.147f)
-        rect.set(-0.168f, -0.11f, -0.139f, 0.25f)
-        canvas.drawRoundRect(rect, 0.01f, 0.01f, paint)
-        rect.set(0.139f, -0.11f, 0.168f, 0.25f)
-        canvas.drawRoundRect(rect, 0.01f, 0.01f, paint)
+        trapezoid(canvas, -0.23f, 0.155f, -0.075f, 0.123f)
+        rect.set(-0.123f, -0.062f, 0.123f, 0.31f)
+        canvas.drawRoundRect(rect, 0.02f, 0.02f, paint)
+        trapezoid(canvas, 0.328f, 0.118f, 0.42f, 0.097f)
+        rect.set(-0.164f, -0.2f, -0.134f, 0.34f)
+        canvas.drawRoundRect(rect, 0.012f, 0.012f, paint)
+        rect.set(0.134f, -0.2f, 0.164f, 0.34f)
+        canvas.drawRoundRect(rect, 0.012f, 0.012f, paint)
 
-        // Lights.
-        paint.color = blend(color, Color.WHITE, 0.75f)
-        rect.set(-0.18f, -0.475f, -0.06f, -0.45f)
-        canvas.drawRoundRect(rect, 0.012f, 0.012f, paint)
-        rect.set(0.06f, -0.475f, 0.18f, -0.45f)
-        canvas.drawRoundRect(rect, 0.012f, 0.012f, paint)
+        // White LED headlights joined by a light bar, red light bar across the tail.
+        paint.color = Color.WHITE
+        rect.set(-0.185f, -0.475f, -0.09f, -0.445f)
+        canvas.drawRoundRect(rect, 0.01f, 0.01f, paint)
+        rect.set(0.09f, -0.475f, 0.185f, -0.445f)
+        canvas.drawRoundRect(rect, 0.01f, 0.01f, paint)
+        paint.color = LED_SOFT
+        rect.set(-0.09f, -0.465f, 0.09f, -0.457f)
+        canvas.drawRect(rect, paint)
         paint.color = TAIL_LIGHT
-        rect.set(-0.18f, 0.452f, 0.18f, 0.474f)
-        canvas.drawRoundRect(rect, 0.011f, 0.011f, paint)
+        rect.set(-0.19f, 0.468f, 0.19f, 0.487f)
+        canvas.drawRoundRect(rect, 0.009f, 0.009f, paint)
     }
 
     private fun trapezoid(canvas: Canvas, y0: Float, halfW0: Float, y1: Float, halfW1: Float) {
@@ -176,13 +174,14 @@ class VehicleMarkerPainter {
     companion object {
         /** Width / length ratio of the mesh (1.32 / 3.15). */
         const val CAR_WIDTH = 0.42f
-        private const val KEYLINE_WIDTH = 0.045f
+        private const val KEYLINE_WIDTH = 0.03f
 
         /** Same contour colors as the map engine (libs/drape_frontend/arrow3d.cpp). */
-        const val KEYLINE_DAY = 0xDC141C28.toInt()
-        const val KEYLINE_NIGHT = 0xE6E8F0FA.toInt()
-        private const val GLASS = 0xFF151C27.toInt()
-        private const val TAIL_LIGHT = 0xFF7A1F27.toInt()
+        const val KEYLINE_DAY = 0xBE141C28.toInt()
+        const val KEYLINE_NIGHT = 0xC8E8F0FA.toInt()
+        private const val GLASS = 0xFF121720.toInt()
+        private const val LED_SOFT = 0xFFDBEAFF.toInt()
+        private const val TAIL_LIGHT = 0xFFDB0F1F.toInt()
 
         fun shade(color: Int, k: Float): Int = Color.argb(
             Color.alpha(color),

@@ -1420,27 +1420,29 @@ dp::Color ArgbToColor(jint argb)
 
 // Volt: position marker. car selects the textured car mesh (tinted by color), otherwise the default arrow is
 // recolored. haloColor == 0 disables the halo; with a halo the routing outline is not drawn.
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv *, jclass, jboolean car, jint color,
-                                                                         jint haloColor)
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv * env, jclass, jboolean car,
+                                                                         jstring carTexture, jint color, jint haloColor)
 {
   df::Arrow3dCustomDecl decl;
   decl.m_loadFromDefaultResourceFolder = true;
   if (car)
   {
     decl.m_arrowMeshPath = "car.obj";
-    decl.m_arrowMeshTexturePath = "car.png";
+    decl.m_arrowMeshTexturePath = jni::ToNativeString(env, carTexture);
     decl.m_shadowMeshPath = "car_shadow.obj";
+    // The texture is painted per color (with real light colors): draw it untinted.
+    decl.m_color = dp::Color::White();
   }
   else
   {
     decl.m_arrowMeshPath = "arrow.obj";
     decl.m_shadowMeshPath = "arrow_shadow.obj";
+    decl.m_color = ArgbToColor(color);
   }
   decl.m_enableShadow = true;
-  // The engine draws a theme-aware keyline around custom colors, so the style outline stays off and a halo or
-  // color change never reloads the mesh.
+  // The engine draws a theme-aware keyline around custom colors, so the style outline stays off and a halo
+  // change never reloads the mesh.
   decl.m_enableOutline = false;
-  decl.m_color = ArgbToColor(color);
   if (haloColor != 0)
     decl.m_haloColor = ArgbToColor(haloColor);
   frm()->SetCustomArrow3d(std::move(decl));

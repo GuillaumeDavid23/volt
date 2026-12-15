@@ -12,15 +12,15 @@ enum class MarkerStyle(val key: String) {
  */
 @Suppress("MagicNumber")
 enum class VehicleColor(val key: String, val argb: Int, val haloArgb: Int) {
-    ELECTRIC_BLUE("electric_blue", 0xFF1E8BFF.toInt(), 0x7322A6FF),
-    WHITE("white", 0xFFF2F4F7.toInt(), 0x66BFE4FF),
-    BLACK("black", 0xFF353A42.toInt(), 0x66BFE4FF),
-    GRAY("gray", 0xFF8C95A1.toInt(), 0x66BFE4FF),
-    RED("red", 0xFFE3262F.toInt(), 0x73FF4B55),
-    GREEN("green", 0xFF22C98A.toInt(), 0x7330E0A0),
-    YELLOW("yellow", 0xFFFFC21A.toInt(), 0x73FFD24D),
-    ORANGE("orange", 0xFFFF7A1A.toInt(), 0x73FF9040),
-    VIOLET("violet", 0xFF8B5CF6.toInt(), 0x73A07CFF),
+    ELECTRIC_BLUE("electric_blue", 0xFF1E8BFF.toInt(), 0x3822A6FF),
+    WHITE("white", 0xFFF2F4F7.toInt(), 0x30BFE4FF),
+    BLACK("black", 0xFF353A42.toInt(), 0x30BFE4FF),
+    GRAY("gray", 0xFF8C95A1.toInt(), 0x30BFE4FF),
+    RED("red", 0xFFE3262F.toInt(), 0x38FF4B55),
+    GREEN("green", 0xFF22C98A.toInt(), 0x3830E0A0),
+    YELLOW("yellow", 0xFFFFC21A.toInt(), 0x38FFD24D),
+    ORANGE("orange", 0xFFFF7A1A.toInt(), 0x38FF9040),
+    VIOLET("violet", 0xFF8B5CF6.toInt(), 0x38A07CFF),
     ;
 
     companion object {

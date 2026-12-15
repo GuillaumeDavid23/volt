@@ -36,6 +36,7 @@ object VehicleAppearanceStore {
     private fun applyToMap(appearance: VehicleAppearance) {
         Framework.nativeSetVehicleMarker(
             appearance.style == MarkerStyle.CAR,
+            "car_${appearance.color.key}.png",
             appearance.color.argb,
             appearance.haloArgb,
         )

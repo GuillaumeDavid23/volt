@@ -44,7 +44,7 @@ class VehicleAppearanceTest {
         for (c in VehicleColor.entries) {
             assertEquals(0xFF, c.argb ushr 24)
             val haloAlpha = c.haloArgb ushr 24
-            assertTrue("${c.key} halo must stay discreet", haloAlpha in 0x20..0x80)
+            assertTrue("${c.key} halo must stay discreet", haloAlpha in 0x20..0x48)
             assertNotEquals(0, c.haloArgb)
         }
     }

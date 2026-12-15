@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_battery_data_unavailable">Battery data unavailable</string>
+  <string name="volt_estimated_range">Estimated range: about %1$d km</string>
+</resources>

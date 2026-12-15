@@ -27,6 +27,9 @@
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
   <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS" />
   <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Volt: OBD2 adapter over Bluetooth Classic. No scan: the user pairs it in Android settings. -->
+  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <!--
     https://developer.android.com/reference/androidx/core/app/JobIntentService:
@@ -444,6 +447,11 @@
         android:label="@string/download_maps"
         android:parentActivityName="app.organicmaps.MwmActivity"
         android:windowSoftInputMode="adjustResize" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.VoltVehicleActivity"
+        android:label="@string/volt_vehicle_title"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
         android:name="app.organicmaps.settings.SettingsActivity"

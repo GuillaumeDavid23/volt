@@ -5,6 +5,12 @@
   xmlns:tools="http://schemas.android.com/tools">
 
   <Preference
+    android:key="volt_vehicle"
+    android:title="@string/volt_vehicle_title"
+    android:summary="@string/volt_vehicle_summary"
+    app:singleLineTitle="false"
+    android:order="0" />
+  <Preference
     android:key="@string/pref_osm_profile"
     android:title="@string/profile"
     tools:summary="LongLongUsernameHere"

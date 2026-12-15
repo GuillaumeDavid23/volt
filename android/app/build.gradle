@@ -224,6 +224,7 @@ dependencies {
   implementation project(':libs:api')
   implementation project(':libs:branding')
   implementation project(':libs:downloader')
+  implementation project(':libs:ev')
   implementation project(':libs:car')
   implementation project(':libs:googleassistant')
   implementation project(':libs:routing')
@@ -289,6 +290,9 @@ def allowedPermissions = [
     // network
     "name='android.permission.INTERNET'",
     "name='android.permission.ACCESS_NETWORK_STATE'",
+    // Volt: OBD2 adapter over Bluetooth Classic
+    "name='android.permission.BLUETOOTH' maxSdkVersion='30'",
+    "name='android.permission.BLUETOOTH_CONNECT'",
     // foreground services
     "name='android.permission.FOREGROUND_SERVICE'",
     "name='android.permission.FOREGROUND_SERVICE_LOCATION'",

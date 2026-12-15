@@ -61,6 +61,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
   @NonNull
   private Trip mTrip = new Trip.Builder().setLoading(true).build();
+  @Nullable
+  private RoutingInfo mLastRoutingInfo;
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -235,7 +237,11 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     });
 
     final ActionStrip.Builder builder = new ActionStrip.Builder();
-    if (mIsDebug)
+    // The host allows 4 actions: when the battery is known it takes the debug-only simulation slot.
+    final Action batteryAction = VoltCarUi.createBatteryAction(getCarContext(), mLastRoutingInfo);
+    if (batteryAction != null)
+      builder.addAction(batteryAction);
+    else if (mIsDebug)
       builder.addAction(createSimulateRouteAction());
     builder.addAction(createTtsAction());
     builder.addAction(UiHelpers.createSettingsActionForResult(this, getSurfaceRenderer(), this::onSettingsResult));
@@ -345,6 +351,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     if (mRoutingController.isFollowingTrack())
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
+    mLastRoutingInfo = info;
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE);
     mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);

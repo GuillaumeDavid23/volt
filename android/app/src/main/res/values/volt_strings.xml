@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_vehicle_title">Electric vehicle</string>
+  <string name="volt_vehicle_summary">OBD2 adapter, battery, simulation</string>
+  <string name="volt_allow_bluetooth">Allow Bluetooth access</string>
+  <string name="volt_simulation_mode">Simulation mode (fake data, for tests)</string>
+  <string name="volt_choose_adapter">OBD2 adapter (pair it first in Android Bluetooth settings):</string>
+  <string name="volt_origin_measured">measured</string>
+  <string name="volt_origin_simulated">SIMULATED</string>
+  <string name="volt_soc_line">Battery %1$d %% (%2$s, %3$d s ago)</string>
+  <string name="volt_range_line">Estimated range: about %1$d km</string>
+  <string name="volt_state_no_source">No data source configured</string>
+  <string name="volt_state_disconnected">Adapter disconnected, retrying</string>
+  <string name="volt_state_connecting">Connecting to the adapter…</string>
+  <string name="volt_state_connected">Connected to the vehicle</string>
+  <string name="volt_state_asleep">Adapter connected, vehicle asleep (switch the car on)</string>
+</resources>

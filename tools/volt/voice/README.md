@@ -15,3 +15,5 @@ python3 run_tokens.py tokens               # Sherpa 2.x + phonèmes d'un espeak-
 - `corpus.py` : 22 phrases (navigation, noms de rues et de villes, annonces VE).
 - `run_engine.py` : latence par phrase, RTF, mémoire de pointe, taille des modèles.
 - `asr.py` : indicateur indirect d'intelligibilité, pas une écoute humaine.
+- `CORPUS_TEXTS=phr-norm.txt` : remplace les phrases par leur version passée dans `SpeechNormalizer` (format `id<TAB>texte`), pour mesurer l'effet des respellings.
+- `blind_test.py` : prépare une écoute à l'aveugle (numéros aléatoires, feuille de notes, clé à part).

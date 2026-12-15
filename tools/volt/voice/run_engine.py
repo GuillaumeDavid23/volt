@@ -13,6 +13,9 @@ ENGINES = {
  "kokoro-fp32-siwis": ("kokoro", "kokoro-multi-lang-v1_0", "model.onnx", 30),
  "kokoro-int8-siwis": ("kokoro", "kokoro-int8-multi-lang-v1_0", "model.int8.onnx", 30),
 }
+# Optional "id<TAB>text" file: same phrases after SpeechNormalizer, to measure its effect.
+TEXTS = dict(l.split('\t', 1) for l in open(os.environ["CORPUS_TEXTS"], encoding="utf-8").read().splitlines()) \
+    if os.environ.get("CORPUS_TEXTS") else {}
 kind, d, model, sid = ENGINES[name]; d = f"{M}/{d}"
 mc = so.OfflineTtsModelConfig(num_threads=threads, provider="cpu")
 if kind == "vits":
@@ -24,6 +27,7 @@ t0 = time.perf_counter(); tts = so.OfflineTts(so.OfflineTtsConfig(model=mc, max_
 tts.generate("Bonjour.", sid=sid)  # warm-up
 rows = []
 for pid, text, _ in PHRASES:
+    text = TEXTS.get(pid, text)
     t0 = time.perf_counter(); a = tts.generate(text, sid=sid, speed=1.0); gen = time.perf_counter() - t0
     s = np.asarray(a.samples, dtype=np.float32); dur = len(s) / a.sample_rate
     with wave.open(f"{outdir}/{pid}.wav", "wb") as w:

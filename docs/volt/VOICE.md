@@ -1,137 +1,197 @@
 # VoltNav Voice : étude et preuve de concept
 
-État au 15/12/2026 : **étude et cœur logique seulement**. Rien n'est branché sur la navigation, aucune voix neuronale n'est dans l'APK, rien n'a été écouté ni mesuré sur le téléphone ou dans Android Auto. La voix Android actuelle reste la seule utilisée.
+État au 16/12/2026 : **chantier expérimental, PR #6 en brouillon, aucune fusion prévue**. Rien n'est branché sur la navigation : la voix Android actuelle reste la seule utilisée. Un écran « Laboratoire vocal » permet de comparer sur le téléphone les moteurs vocaux installés ; il n'a encore été essayé ni sur le S26 Ultra ni dans Android Auto. Rapport des corrections demandées par la contre-expertise : [VOICE_REVIEW_REPORT.md](VOICE_REVIEW_REPORT.md).
 
 ## Objectif
 
-Remplacer la voix robotique héritée d'Organic Maps par une voix naturelle, hors ligne après téléchargement, sans abonnement ni appel réseau pendant la navigation, sans dégrader le moment où les instructions tombent, avec des licences redistribuables.
+Donner à VoltNav une identité sonore (voix naturelle, formulations propres, signaux sonores) au lieu d'une voix GPS robotique : hors ligne après téléchargement, sans facturation par annonce, faible latence, compatible Android Auto, retour automatique à la voix Android standard en cas d'échec, licences vérifiées, **sans changer la licence Apache 2.0 de VoltNav** sans décision explicite de Guillaume.
 
 ## Ce qui existe aujourd'hui
 
-- `NavigationService.onLocationUpdated` appelle `Framework.nativeGenerateNotifications()` (texte produit par le cœur C++) puis `TtsPlayer.playTurnNotifications()` (`TextToSpeech` Android).
+- `NavigationService.onLocationUpdated` appelle `Framework.nativeGenerateNotifications()` (texte produit par le cœur C++) puis `TtsPlayer.playTurnNotifications()` (`TextToSpeech` Android, moteur par défaut du téléphone).
 - `AudioFocusManager` demande un focus `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` avec `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` : la musique baisse, Bluetooth et Android Auto routent ce flux comme une consigne de navigation. Toute nouvelle voix doit **réutiliser exactement ces attributs**.
-- Les noms de rues sont annoncés si l'option « Annoncer les noms de rues » est active (`Config.TTS.getAnnounceStreets()`), en assemblant « distance + manœuvre + sur + rue ».
-- Les phrases françaises (`data/sound-strings/fr.json`) ont des tournures maladroites : « Dans un virgule cinq kilomètre », « Dans cents mètres ». À corriger dans `data/strings/sound.txt` puis régénération (fichiers générés, à ne pas éditer à la main), indépendamment du moteur. En attendant, `FrenchSpeechNormalizer` corrige « virgule cinq ».
+- Les noms de rues sont annoncés si l'option « Annoncer les noms de rues » est active, en assemblant « distance + manœuvre + sur + rue ».
+- Le bouton « couper la voix » de la notification de navigation (PR #4) passe par `TtsPlayer.setEnabled` : toute autre voix doit lire le même réglage.
+- Tournures françaises maladroites dans `data/sound-strings/fr.json` (« Dans un virgule cinq kilomètre », « Dans cents mètres ») : à corriger dans `data/strings/sound.txt` puis régénération. En attendant, `SpeechNormalizer` corrige « virgule cinq ».
 
-## Moteurs étudiés
+## Options étudiées
 
-| | Licence moteur | Voix françaises | Phonétisation du français | Android |
+| | Principe | Licence pour VoltNav | Français | Hors ligne |
 |---|---|---|---|---|
-| **Piper** (`OHF-Voice/piper1-gpl`) | GPL-3.0 (l'ancien `rhasspy/piper`, MIT, est archivé) | siwis (F), upmc Jessica/Pierre (F/H), gilles (H), mls, tom | espeak-ng intégré (GPL-3.0) | Pas de bibliothèque Android officielle ; on exécute ses modèles ONNX avec Sherpa-ONNX |
-| **Kokoro-82M** | Apache-2.0 (poids) | une seule : `ff_siwis`, note B- de l'auteur, < 11 h de données | espeak-ng (`fr-fr`) en repli de misaki | Via Sherpa-ONNX |
-| **Sherpa-ONNX** (k2-fsa) | Apache-2.0 ; ONNX Runtime MIT | exécute Piper (VITS), Kokoro, Matcha… | **la 2.x a retiré espeak-ng et piper-phonemize** pour rester sans GPL ; il faut fournir les phonèmes (lexique ou phonétiseur externe) | AAR officiel (50 Mo, 4 ABI), API Kotlin |
-| **Packs préenregistrés** | selon l'enregistrement | à produire | aucune | Lecture `MediaPlayer`/`AudioTrack` |
+| A | Sherpa-ONNX 1.13 (espeak-ng intégré) dans l'APK | APK GPLv3 | Piper, Kokoro | Oui |
+| B | Sherpa-ONNX 2.x + espeak-ng compilé à part dans l'APK | APK GPLv3 | Piper, Kokoro | Oui |
+| C | Sherpa-ONNX 2.x + phonétiseur français sans GPL à écrire | Apache 2.0 intacte | à prouver | Oui |
+| D | Phonèmes précalculés hors du téléphone | Apache 2.0 (à confirmer juridiquement) | phrases fixes seulement | Oui |
+| **E** | **Moteur vocal installé à part, piloté par l'API Android `TextToSpeech`** | **Apache 2.0 intacte** | selon le moteur | selon le moteur |
+| F | Google ML Kit GenAI Text-to-Speech (SDK dans l'APK) | Apache 2.0 + conditions Google | oui (fr-FR, fr-CA) | modèles sur l'appareil, alpha |
+| — | Pack de phrases enregistrées par un comédien | selon contrat | — | Oui |
 
-Licences des voix (fiches `MODEL_CARD` du dépôt `rhasspy/piper-voices`) :
+Le pack enregistré est écarté comme solution principale : les phrases se combinent (distance × manœuvre × « puis » × rue), les noms de rues sont infinis, et une voix humaine enregistrée à côté d'une voix synthétique casse le timbre.
 
-| Voix | Données | Licence | Redistribuable dans VoltNav |
-|---|---|---|---|
-| fr_FR-siwis | SIWIS (Univ. Édimbourg), affiné depuis Hi-Fi TTS 92 | CC BY 4.0 | Oui, avec attribution |
-| fr_FR-upmc (Jessica, Pierre) | MaryTTS UPMC | CC BY-SA 4.0 | Oui, avec attribution ; le modèle reste sous CC BY-SA |
-| fr_FR-gilles | Kaggle « French single speaker » | CC0 | Oui |
-| fr_FR-mls | Multilingual LibriSpeech | CC BY 4.0 | Oui |
-| fr_FR-tom | — | AGPLv3 | **Non retenu** |
-| Kokoro ff_siwis | SIWIS | Apache-2.0 (poids) + CC BY (données) | Oui, avec attribution |
+### Option E : moteurs installés indépendamment
 
-## Mesures
+VoltNav les utilise déjà sans le savoir : `TtsPlayer` parle par le moteur par défaut du téléphone. L'option E consiste à laisser le conducteur choisir **dans VoltNav** le moteur et la voix (constructeur `TextToSpeech(context, listener, enginePackage)`, `setVoice`, `setSpeechRate`), avec retour automatique au moteur par défaut si le moteur choisi ne démarre pas, ne parle pas français ou échoue.
 
-Banc : `tools/volt/voice/` (Sherpa-ONNX en Python), 22 phrases de navigation dont 12 avec noms de rues ou de villes et 3 annonces VE. **Processeur cloud x86 à 4 cœurs, pas le S26 Ultra** : les chiffres donnent un ordre de grandeur et un classement, pas la latence réelle sur le téléphone.
+| Moteur | Paquet | Licence | Français | Hors ligne | Distribution | Remarques |
+|---|---|---|---|---|---|---|
+| Google Speech Services | `com.google.android.tts` | propriétaire, gratuit | oui, plusieurs voix | oui pour les voix téléchargées | Play Store | Souvent déjà installé ; base de comparaison |
+| Samsung TTS | `com.samsung.SMT` | propriétaire | oui | oui | préinstallé | Moteur par défaut probable du S26 Ultra |
+| HayaiTTS | `dev.ahmedmohamed.hayaitts` (déduit du code, à confirmer) | GPL-3.0 | non confirmé (Piper ≈ 70 langues annoncées) | oui | GitHub seulement (pas Play) | Sherpa-ONNX : Piper, Kokoro, Matcha, Kitten… ; « moins d'une seconde » annoncé ; audio mis en mémoire avant lecture |
+| Marmalade TTS | `app.marmalade.tts` | code MIT, APK GPL-3.0+ (espeak-ng) | oui (Pocket TTS de Kyutai) | oui après téléchargement du moteur | F-Droid, GitHub | Pocket TTS : poids CC BY 4.0, ≈ 100 M paramètres, ≈ 200 ms avant le premier son annoncé sur CPU de bureau |
+| SherpaTTS | `org.woheller69.ttsengine` | GPL-3.0 | voix Piper (français non vérifié) | oui | F-Droid | Sherpa-ONNX, voix téléchargées depuis Hugging Face |
+| SC Kokoro | `com.labsii.voices` | GPL-3.0+ | **non** (anglais seulement) | oui | Play Store | Kokoro sur GPU via OpenCL (Adreno) ; **écarté** faute de français |
 
-Durée de génération d'une phrase complète (2 fils), mémoire de pointe du processus moins l'interpréteur (≈ 50 Mo) :
+**Point juridique.** Un moteur installé à part est un programme distinct qui communique avec VoltNav par l'interface système `TextToSpeech` (IPC Binder). VoltNav n'embarque, ne lie et ne distribue aucun de leurs fichiers : leur GPL ne s'étend pas à VoltNav, qui reste sous Apache 2.0. Conditions : ne pas inclure leurs APK dans celui de VoltNav ni dans la même archive de release, renvoyer vers leur page officielle pour l'installation, ne pas présenter leurs noms ou logos comme ceux de VoltNav. Analyse à faire relire avant une diffusion publique.
 
-| Voix | Modèle ONNX | Pack complet | Fréq. | Médiane | Pire | RTF | RAM |
+**Android Auto.** Le service `TextToSpeech` joue l'audio avec les attributs demandés par l'application (`setAudioAttributes`), et le focus audio reste demandé par VoltNav : le comportement devrait être celui de la voix actuelle. Un moteur qui jouerait l'audio lui-même pourrait les ignorer : **à vérifier moteur par moteur sur DHU puis dans la voiture**.
+
+**Limites.** Pas de garantie de latence (HayaiTTS et SherpaTTS synthétisent toute la phrase avant de jouer) ; dépendance à une application tierce que le conducteur installe et met à jour ; certains moteurs sont freinés par l'optimisation batterie (SC Kokoro le signale sur Samsung).
+
+### Option F : Google ML Kit GenAI Text-to-Speech
+
+`com.google.mlkit:genai-text-to-speech:1.0.0-alpha2`. Huit voix, 21 langues dont fr-FR, modèles téléchargés sur l'appareil, audio par morceaux. Appareils pris en charge : Pixel 8 à 11 et **Samsung Galaxy S25, S26**, Z Fold8 et Z Flip8 ; nécessite `com.google.android.tts` à jour. Conditions : alpha sans engagement de service, politique d'usage interdit de Google, information des utilisateurs sur les métriques envoyées à Google, pas de rétro-ingénierie. Aucune clause ne vise la navigation ; la documentation ne dit pas explicitement que la synthèse marche sans réseau. SDK propriétaire : possible dans la variante Google de VoltNav, pas dans une variante F-Droid. À essayer sur le S26 Ultra dans un second temps, toujours avec repli sur `TextToSpeech`.
+
+## Mesures sur PC (Piper et Kokoro)
+
+Banc : `tools/volt/voice/`, Sherpa-ONNX en Python, 32 phrases dont 22 avec noms de rues ou de villes (10 des Hauts-de-France) et 3 annonces VE. **Processeur cloud x86 à 4 cœurs, pas le S26 Ultra** : un ordre de grandeur et un classement, pas la latence réelle. Kokoro n'est pas écarté sur cette base : à remesurer sur le téléphone.
+
+Durée de génération d'une phrase complète (2 fils) et mémoire de pointe hors interpréteur :
+
+| Voix | Archive | Installé | Fréq. | Médiane | Pire | RTF | RAM |
 |---|---|---|---|---|---|---|---|
-| Piper siwis low | 21 Mo | 39 Mo | 16 kHz | 75 ms | 130 ms | 0,03 | 130 Mo |
-| Piper siwis medium | 63 Mo | 81 Mo | 22 kHz | 122 ms | 215 ms | 0,05 | 190 Mo |
-| Piper upmc medium (Pierre) | 77 Mo | 95 Mo | 22 kHz | 117 ms | 233 ms | 0,05 | 210 Mo |
-| Piper gilles low | 63 Mo | 81 Mo | 16 kHz | 124 ms | 202 ms | 0,05 | 190 Mo |
-| Kokoro fp32 (ff_siwis) | 326 Mo | 401 Mo | 24 kHz | 1 067 ms | 1 991 ms | 0,48 | 525 Mo |
-| Kokoro int8 (ff_siwis) | 114 Mo | 190 Mo | 24 kHz | 2 259 ms | 3 740 ms | 0,97 | 340 Mo |
+| Piper siwis medium | 67,2 Mo | 81,1 Mo | 22 kHz | 122 ms | 215 ms | 0,05 | 190 Mo |
+| Piper upmc medium (Jessica, Pierre) | 80,4 Mo | 94,7 Mo | 22 kHz | 117 ms | 233 ms | 0,05 | 210 Mo |
+| Kokoro v1.0 fp32 (ff_siwis) | 349,9 Mo | 401,2 Mo | 24 kHz | 1 067 ms | 1 991 ms | 0,48 | 525 Mo |
+| Kokoro v1.0 int8 (ff_siwis) | 132,4 Mo | 189,9 Mo | 24 kHz | 2 259 ms | 3 740 ms | 0,97 | 340 Mo |
 
-Sur un seul fil : Piper medium ≈ 200 ms (pire 440 ms), Kokoro fp32 ≈ 1,6 s (pire 3,3 s). Chargement : 0,6 à 0,9 s pour Piper, 1,5 s pour Kokoro. La version int8 de Kokoro est plus lente que la fp32 sur ce processeur (quantification dynamique) : à remesurer sur ARM.
+Sur un seul fil : Piper ≈ 200 ms (pire 440 ms), Kokoro fp32 ≈ 1,6 s (pire 3,3 s). Kokoro int8 est plus lent que fp32 sur ce processeur (quantification dynamique) : à remesurer sur ARM.
 
-Qualité du français : transcription automatique des fichiers générés (Whisper medium, français) puis taux d'erreur de mots (WER) et noms reconnus. C'est un **indicateur indirect** : les chiffres sont écrits en lettres dans le texte et en chiffres par Whisper, ce qui gonfle le WER de toutes les voix de la même façon. Aucune écoute humaine n'a été faite.
+Intelligibilité : transcription automatique (Whisper medium, français), **chiffres et unités écrits en lettres des deux côtés avant le calcul** (« 300 m » → « trois cents mètres »), puis taux d'erreur de mots (WER) et noms reconnus. C'est un indicateur indirect : il ne remplace pas une écoute humaine. « Normalisé » = même phrase passée par `SpeechNormalizer` (respellings espeak-ng) avant synthèse.
 
-| Voix | WER moyen | Noms reconnus (17) | Erreurs notables |
+| Voix | WER moyen | Noms reconnus (34) | dont Paris et France (15) | dont Hauts-de-France (17) |
+|---|---|---|---|---|
+| Kokoro fp32 (ff_siwis) | 0,15 | 16 | 11 | 4 |
+| Kokoro int8 (ff_siwis) | 0,16 | 15 | 10 | 4 |
+| Piper siwis medium | 0,16 | 15 | 9 | 5 |
+| Piper upmc Pierre | 0,24 | 11 | 8 | 2 |
+| Piper upmc Jessica | 0,24 | 11 | 8 | 2 |
+| Piper siwis medium, normalisé | 0,16 | 17 | 10 | 6 |
+| Kokoro fp32, normalisé | 0,16 | 17 | 10 | 6 |
+| Piper upmc Pierre, normalisé | 0,26 | 13 | 8 | 4 |
+
+Lecture : Kokoro et Piper siwis sont au même niveau et nettement devant les voix upmc (Atlas et Pulse candidats). Les respellings font gagner 2 noms par voix (Tourcoing, Saint-Omer, Metz, Saint-Antoine), sans dégrader le reste. Les noms des Hauts-de-France restent mal reconnus par toutes les voix, mais **Whisper lui-même les connaît mal** (Wattrelos devient « Waterloo », un Lens bien prononcé /lɑ̃s/ est écrit « Lance ») : ce score sous-estime la prononciation, d'où l'écoute à l'aveugle obligatoire. Transcriptions complètes dans les fichiers `asr*.json` produits par le banc.
+
+Sherpa-ONNX 2.x sans espeak-ng, testé : sans phonèmes il refuse de parler ; avec un lexique mot à mot, le son est inintelligible (WER 0,93) ; avec la suite de phonèmes de la phrase entière (`GenerationConfig.tokens`), le résultat équivaut à l'espeak intégré. Les options C et D demandent donc un phonétiseur de phrase, pas un simple lexique.
+
+Phonétisation vérifiée avec espeak-ng 1.51 : Laon, Oberkampf, Haussmann, Roubaix, Dunkerque, Bailleul sont corrects ; Metz, Auxerre, Rueil, Lens, Hellemmes, la liaison de Saint-Antoine et Saint-Omer sont faux ; Tourcoing, Steenvoorde, Wambrechies, Hondschoote et « Tailly » basculent en prononciation anglaise. Les respellings de `SpeechNormalizer` ne s'appliquent qu'aux moteurs à base d'espeak-ng ; Rueil reste faux faute de graphie qui donne /ʁɥɛj/ (il faudra un lexique de phonèmes).
+
+## Banc sur le téléphone
+
+Réglages > Laboratoire vocal (`VoiceLabActivity`, code Volt, aucun moteur embarqué) :
+
+- liste les moteurs installés avec leur licence quand elle est connue, puis les voix françaises (hors ligne d'abord, voix « réseau » signalées) ;
+- débit 80 à 130 %, bouton Aperçu joué avec les attributs audio de navigation et le focus « baisser la musique » ;
+- Mesurer : démarrage à froid du moteur, puis 14 phrases synthétisées une à une : durée de la première phrase, P50 / P95 / P99 des suivantes, premier morceau audio, facteur temps réel ; CSV et fichiers audio dans `Android/data/fr.hexoria.volt/files/voice-bench/` ;
+- si le moteur choisi ne démarre pas en 10 s ou renvoie une erreur, retour automatique au moteur Android par défaut.
+
+Piper et Kokoro se mesurent sur le S26 Ultra **à travers HayaiTTS ou SherpaTTS**, sans rien embarquer dans VoltNav. Ce que l'écran ne mesure pas, à relever par ADB pendant une boucle de mesures de 30 minutes :
+
+```bash
+adb shell dumpsys meminfo <paquet du moteur>        # RAM du moteur
+adb shell dumpsys batterystats --reset              # avant la boucle, puis après :
+adb shell dumpsys batterystats <paquet du moteur>   # énergie attribuée
+adb shell dumpsys thermalservice | head -30         # état thermique
+adb shell top -m 5 -n 1                             # CPU
+```
+
+Anticipation : Organic Maps prévient plusieurs centaines de mètres avant une manœuvre en ville et jusqu'à quelques kilomètres sur autoroute ; à 130 km/h, 200 ms représentent 7 m. Une latence P99 sous 500 ms est sans conséquence ; au-delà d'une seconde, la synthèse doit être lancée à l'avance (`SpeechQueue`) ou l'annonce passe sur la voix système.
+
+## Écoute à l'aveugle
+
+`tools/volt/voice/blind_test.py` copie les mêmes phrases de plusieurs voix sous des numéros aléatoires, avec une feuille à remplir (naturel de 1 à 5, noms compris oui/non) et la clé à garder cachée. Protocole : à l'arrêt puis en roulant, sur les haut-parleurs de la e-208 via Android Auto, volume habituel, au moins deux auditeurs.
+
+## Identité sonore
+
+Trois axes indépendants (`VoiceSettings`) :
+
+- **voix acoustique** (`AcousticVoice`) : modèle, locuteur, débit et hauteur de base ;
+- **personnalité rédactionnelle** (`Persona`) : la façon de dire ;
+- **niveau d'assistance** (`AssistanceLevel`) : combien parler.
+
+| Profil | Voix envisagée (candidate, à confirmer à l'aveugle) | Personnalité | Exemple VE |
 |---|---|---|---|
-| Kokoro fp32 | 0,18 | 11 | Rueil, Beaune-Tailly, Châtaigniers |
-| Kokoro int8 | 0,18 | 11 | idem |
-| Piper siwis medium (espeak intégré, Sherpa 1.13) | 0,21 | 7 | Saint-Antoine → « Saint-Ouen », Haussmann, Oberkampf, Rueil |
-| Piper siwis medium (Sherpa 2.0.4 + phonèmes externes) | 0,21 | 11 | Oberkampf, Rueil |
-| Piper siwis low | 0,22 | 7 | |
-| Piper upmc Pierre | 0,26 | 11 | « quai » → « kit », « recharge » → « recherche » |
-| Piper upmc Jessica | 0,35 | 7 | |
-| Piper gilles low | 0,37 | 7 | |
+| Nova | féminine, naturelle : Piper siwis, Kokoro ff_siwis ou meilleure voix française d'un moteur E | phrases complètes, chaleureuses | « Arrêt recharge dans 12 kilomètres, Aire de Beaune. » |
+| Atlas | masculine, posée : Piper upmc Pierre, débit 0,95, hauteur 0,95 | sujet d'abord, ton rassurant | « Prochain arrêt recharge : Aire de Beaune, dans 12 kilomètres. » |
+| Pulse | autre timbre féminin (upmc Jessica), débit 1,08 | court et rythmé | « Recharge dans 12 kilomètres. » |
+| Système | moteur Android choisi | formulations d'Organic Maps | — |
 
-Écart de 7 à 11 noms entre deux rendus quasi identiques de la même voix siwis : la mesure est bruitée sur un si petit corpus. Ce qui ressort de façon stable : Kokoro et Piper siwis sont les plus intelligibles, Kokoro un peu mieux sur les noms propres ; upmc et gilles sont nettement en dessous. Échantillons à écouter : dossier `voltnav-voice/echantillons` des fichiers du projet.
+Signal sonore court propre à chaque profil (`earcon`) avant une manœuvre urgente, à composer pour VoltNav (aucun son tiers). Les personnalités ne s'appliquent aujourd'hui qu'aux annonces VE ; pour les manœuvres, il faudra construire la phrase à partir de `RoutingInfo` (`carDirection`, `distToTurn`, `nextStreet`, `exitNum`, `lanes`) au lieu du texte C++, en gardant le texte d'Organic Maps en secours.
 
-Phonétisation, vérifiée avec espeak-ng 1.51 : Laon, Oberkampf, Haussmann sont corrects ; **Metz** (mɛts), **Auxerre** (oksɛʁ), **Rueil** (ʁœj) et la liaison de **Saint-Antoine** sont faux ; « Tailly » bascule en anglais. Les erreurs de noms viennent donc à la fois de la phonétisation et du modèle acoustique.
+## Niveaux d'assistance
 
-### Sherpa-ONNX 2.x sans espeak-ng
+| | Complète | Essentielle | Silencieuse |
+|---|---|---|---|
+| Annonce anticipée d'un virage simple | oui | non | non |
+| Annonce anticipée : sortie d'autoroute, rond-point, virage léger ou serré, demi-tour, changement de voie demandé, type inconnu | oui | **oui** | non |
+| Manœuvre imminente, arrivée | oui | oui | non |
+| Recalcul | oui | non | non |
+| Arrêt de recharge, batterie faible | oui | oui | non |
+| Batterie estimée à l'arrivée | oui | non | non |
 
-Testé : la 2.0.4 refuse de parler avec un modèle Piper sans lexique (« no frontend available »). Avec un lexique mot à mot (généré par espeak-ng), le modèle reçoit des phonèmes sans le découpage attendu par Piper et produit un son inintelligible (WER 0,93) : **inutilisable tel quel**. En passant la suite de phonèmes de la phrase entière (`GenerationConfig.tokens`), le résultat est équivalent à l'espeak intégré (WER 0,21). Il faut donc un phonétiseur de phrase, pas un simple lexique.
+Le type vient de `CarDirection` (miroir `ManeuverType`) et le changement de voie des `lanes` de `RoutingInfo`. Organic Maps ne signale pas les « intersections complexes » en tant que telles : elles sont couvertes par les virages légers ou serrés et les changements de voie.
 
-## Recommandation
+## File d'annonces (`SpeechQueue`)
 
-1. **Moteur : Sherpa-ONNX + voix Piper medium.** Seule option assez rapide pour une consigne qui tombe au bon moment, même sur un seul cœur ; 80 à 95 Mo par voix ; 200 Mo de RAM pendant la navigation. Kokoro prononce un peu mieux mais coûte 5 à 10 fois plus de calcul et 400 Mo : à réévaluer sur le S26 Ultra comme voix « premium » optionnelle, pas comme base.
-2. **Pas de pack préenregistré par des comédiens** : les phrases d'Organic Maps se combinent (distance × manœuvre × « puis » × rue), les noms de rues sont infinis, et une voix humaine enregistrée à côté d'une voix synthétique casse forcément le timbre.
-3. **Hybride sans rupture** : toutes les phrases, fixes ou non, viennent du **même modèle et de la même voix**. Les phrases fixes (≈ 110 en français) sont générées une fois au téléchargement de la voix et mises en cache ; les phrases avec nom de rue sont générées à l'avance dès que la manœuvre suivante est connue (souvent plusieurs centaines de mètres avant l'annonce). Une phrase n'est **jamais coupée en morceaux de sources différentes** : coller un fragment en cache et un fragment généré ferait entendre une rupture d'intonation.
-4. **Le minutage passe avant la voix** : si la voix neuronale ne peut pas être prête avant l'échéance (prédiction apprise sur le téléphone, marge × 1,5), toute la phrase part sur la voix Android. C'est `SpeechRouter` + `SynthesisLatencyModel`.
+Logique pure, testée (`SpeechQueueTest`), pas encore branchée :
 
-### Décision de licence à prendre (bloquante)
-
-Les deux moteurs ont besoin d'espeak-ng (GPL-3.0) pour lire du français. Options :
-
-| Option | Conséquence |
-|---|---|
-| A. Sherpa-ONNX 1.13.x (dernière branche avec espeak-ng intégré) | Le plus simple. L'APK distribué devient une œuvre combinée GPLv3 : code source publié (déjà le cas sur GitHub), pas de version fermée possible plus tard. Branche 1.x sans évolution. |
-| B. Sherpa-ONNX 2.x + espeak-ng compilé à part et appelé pour les phonèmes | Même conséquence GPLv3 tant qu'espeak-ng est dans l'APK ; demande de compiler espeak-ng (NDK, que l'environnement cloud n'a pas). |
-| C. Sherpa-ONNX 2.x + phonétiseur français sans GPL | Licence Apache intacte. Il faut un phonétiseur de phrase français (règles + lexique sous licence libre compatible, gestion des liaisons) : chantier de plusieurs jours, qualité à prouver. |
-| D. Phonèmes précalculés hors du téléphone | Possible pour les ≈ 110 phrases fixes et pour les noms de rues d'une région (générés avec espeak-ng sur un serveur ; la sortie d'un programme GPL n'est en général pas couverte par la GPL, à faire confirmer). Ne couvre pas les phrases dynamiques complètes. |
-
-Avis : A pour une preuve de concept sur le téléphone, C (éventuellement aidé par D) si VoltNav doit rester sous Apache 2.0. Ce choix revient à Guillaume.
-
-## Architecture prévue
-
-Code pur déjà écrit et testé dans `android/libs/ev/.../ev/voice/` :
-
-| Classe | Rôle |
-|---|---|
-| `VoiceProfile`, `VoicePack`, `VoiceSettings` | Nova (siwis), Atlas (upmc Pierre, locuteur 1), Pulse (siwis, débit 1,12, phrases courtes), Voix système Android. Débit 0,8 à 1,3, volume 0 à 1. Licence et attribution par pack. |
-| `AssistanceLevel`, `AnnouncementPolicy` | Complète : tout. Essentielle : manœuvre proche, arrivée, arrêt de recharge, batterie faible ; pas d'annonce lointaine, de recalcul ni de batterie à l'arrivée. Silencieuse : rien. Classement des phrases françaises d'Organic Maps (aperçu « Dans… »/« Puis… » ou manœuvre). |
-| `FrenchSpeechNormalizer` | Abréviations OSM, tournures d'Organic Maps, %, km, liaison « Saint- », respellings (Metz, Auxerre, Tailly). |
-| `EvAnnouncements` | Phrases VE prudentes (voir plus bas). |
-| `SpeechRouter`, `SynthesisLatencyModel`, `UtteranceCache` | Choix cache / neuronal / système par phrase entière, latence apprise, cache LRU borné en octets. |
-
-À écrire côté Android (non commencé) :
-
-- `NeuralTtsEngine` (Sherpa-ONNX `OfflineTts`) sur un fil dédié, chargé au début de la navigation et libéré à la fin ; `AudioTrack` avec les **mêmes `AudioAttributes`** et le même `AudioFocusManager` que `TtsPlayer` pour garder baisse de la musique, Bluetooth et Android Auto.
-- Point d'accroche unique dans `TtsPlayer.playTurnNotifications` (upstream) qui délègue à un `VoltSpeech` si une voix neuronale est choisie, sinon comportement actuel inchangé.
-- Le bouton « couper la voix » de la notification de navigation (PR #4) passe par `TtsPlayer.setEnabled` : la voix neuronale doit lire le même réglage.
-- `VoicePackStore` : téléchargement (HTTPS, SHA-256 vérifié, reprise), suppression, espace occupé ; jamais pendant la navigation.
-- Écran Réglages > Voix : liste des profils, taille, licence, bouton Aperçu (phrase type générée localement), Télécharger, Supprimer, curseurs Débit et Volume, choix du niveau d'assistance.
-
-Android Auto : la voix passe par le flux audio du téléphone, Android Auto ne fournit pas de moteur vocal ; tant que le focus audio et les attributs sont identiques, le comportement doit être le même que la voix actuelle. **Non vérifié** : à tester sur DHU puis dans la e-208.
+- une annonce à la fois, priorité la plus haute d'abord ;
+- clé (version d'itinéraire, manœuvre, type) : jamais dite deux fois ; un son neuronal arrivé après le repli est ignoré ;
+- synthèse neuronale non prête à l'échéance : annulée, phrase entière sur la voix système ;
+- échec de lecture : une seule nouvelle tentative sur la voix système ;
+- nouvelle manœuvre : les annonces en attente des manœuvres précédentes sont supprimées ; manœuvre dépassée : arrêt et suppression ;
+- recalcul ou nouvel itinéraire : arrêt de l'annonce en cours, suppression de tout ce qui attend, refus des demandes de l'ancien itinéraire ;
+- appel téléphonique ou perte du focus audio : arrêt immédiat ; une annonce urgente est rejouée une fois à la reprise si elle n'a pas expiré, une information est abandonnée.
 
 ## Annonces propres aux véhicules électriques
 
 Règles appliquées dans `EvAnnouncements` (tests dans `VoiceTest`) :
 
+- entrée invalide (NaN, infini, négatif, hors 0 à 100 %, lecture datée dans le futur) : aucune annonce ;
 - aucune annonce à partir d'une lecture batterie de plus de 2 minutes ;
-- batterie à l'arrivée toujours dite « estimée » et « environ », arrondie au multiple de 5 inférieur ;
+- batterie à l'arrivée toujours dite « estimée », quelle que soit la personnalité, arrondie au multiple de 5 inférieur ;
 - batterie faible seulement sur une lecture du véhicule (ou du simulateur, annoncée comme telle), jamais sur une estimation ;
-- une donnée simulée est toujours précédée de « Simulation. » ;
-- disponibilité des bornes dite seulement si un relevé temps réel a moins de 10 minutes, toujours au conditionnel de fait (« signalées libres récemment »), jamais « disponible » tout court. Aujourd'hui Volt n'a aucune source temps réel : la phrase n'apparaît donc jamais.
+- disponibilité des bornes dite seulement si un relevé temps réel a moins de 10 minutes, toujours « signalées … récemment », jamais « disponible » tout court ; Volt n'a aujourd'hui aucune source temps réel.
 
-Futures annonces possibles, une fois la donnée fiable : recalcul d'arrêt si la batterie baisse plus vite que prévu, fin de recharge conseillée, température batterie (PID non validé : interdit tant que `OBD2.md` ne le valide pas).
+Futures annonces, une fois la donnée fiable : recalcul d'arrêt si la batterie baisse plus vite que prévu, fin de recharge conseillée, température batterie (PID non validé : interdit tant que `OBD2.md` ne le valide pas).
+
+## Code
+
+| Emplacement | Rôle |
+|---|---|
+| `ev/voice/VoiceIdentity.kt` | Moteurs, packs (tailles mesurées, version, licence, attribution), `AcousticVoice`, `Persona`, `VoiceProfile`, `VoiceSettings` |
+| `ev/voice/AssistanceLevel.kt` | Niveaux, types d'annonce, `ManeuverType`, politique |
+| `ev/voice/SpeechNormalizer.kt` | Règles par langue, respellings par phonétiseur, `VERSION` dans la clé de cache |
+| `ev/voice/EvAnnouncements.kt` | Phrases VE prudentes par personnalité |
+| `ev/voice/SpeechQueue.kt` | Échéances, annulation, repli, sans doublon, interruptions, recalculs |
+| `ev/voice/SpeechRouter.kt` | Choix de la source, latence apprise, cache LRU (clé : pack, version, locuteur, débit, normaliseur, texte) |
+| `ev/voice/VoiceBench.kt` | Phrases du banc, percentiles, moteurs connus et chaîne de repli |
+| `app/.../voice/VoiceLabActivity.kt` | Laboratoire vocal (option E) |
+
+Points d'accroche upstream ajoutés : une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, une activité dans `AndroidManifest.xml`.
+
+## Décisions restantes (Guillaume)
+
+1. Voie principale : E (moteur installé à part, Apache 2.0 intacte), recommandée pour commencer ; A ou B seulement avec accord explicite pour un APK GPLv3 ; F en complément sur S26.
+2. Moteur et voix de chaque profil, après le banc sur le S26 Ultra et l'écoute à l'aveugle.
+3. Brancher ou non `SpeechQueue` et le choix de moteur sur la navigation réelle (modifie `TtsPlayer`, upstream).
 
 ## Validations restantes
 
-1. Choix de licence (A, B ou C ci-dessus).
-2. Mesure sur le S26 Ultra : latence par phrase sur 1 et 2 cœurs, RAM, consommation sur 1 h de navigation, chauffe.
-3. Écoute humaine des échantillons et d'un trajet réel ; liste de noms de rues difficiles de la région de Guillaume.
-4. Bluetooth (voiture, casque), baisse puis reprise de la musique, appel téléphonique en cours, Android Auto filaire.
-5. Minutage : comparer l'instant de début de chaque annonce avec la voix Android sur un même trajet rejoué.
+1. Laboratoire vocal sur le S26 Ultra : Google, Samsung, HayaiTTS (Piper, Kokoro), Marmalade (Pocket TTS), SherpaTTS ; RAM, batterie, chauffe par ADB.
+2. Écoute à l'aveugle, à l'arrêt puis en roulant.
+3. Android Auto (DHU puis e-208) : routage audio, baisse et reprise de la musique, Bluetooth, appel en cours, pour chaque moteur retenu.
+4. Minutage : instant de début de chaque annonce comparé à la voix actuelle sur un même trajet rejoué.
+5. Relecture juridique de l'option E avant diffusion publique.
 6. Correction des tournures françaises d'Organic Maps dans `data/strings/sound.txt`.
 
 ## Sources
@@ -139,3 +199,5 @@ Futures annonces possibles, une fois la donnée fiable : recalcul d'arrêt si la
 - Piper : [OHF-Voice/piper1-gpl](https://github.com/OHF-Voice/piper1-gpl), fiches des voix [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)
 - Kokoro : [hexgrad/Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), [VOICES.md](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md)
 - Sherpa-ONNX : [releases](https://github.com/k2-fsa/sherpa-onnx/releases), [retrait d'espeak-ng (#3731)](https://github.com/k2-fsa/sherpa-onnx/issues/3731), [question de licence (#4257)](https://github.com/k2-fsa/sherpa-onnx/issues/4257), [liste des modèles](https://k2-fsa.github.io/sherpa/onnx/tts/all/)
+- Moteurs Android : [SC Kokoro](https://github.com/speech-central/sc-voices-android), [HayaiTTS](https://github.com/HayaiApp/HayaiTTS), [Marmalade TTS (F-Droid)](https://f-droid.org/packages/app.marmalade.tts/), [Marmalade (GitHub)](https://github.com/maxwhipw/marmalade-tts-android), [Pocket TTS](https://huggingface.co/kyutai/pocket-tts), [SherpaTTS (F-Droid)](https://f-droid.org/en/packages/org.woheller69.ttsengine/)
+- ML Kit : [GenAI Text to Speech](https://developers.google.com/ml-kit/genai/text-to-speech/android), [conditions GenAI](https://developers.google.com/ml-kit/genai-terms)

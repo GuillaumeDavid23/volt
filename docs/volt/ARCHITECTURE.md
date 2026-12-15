@@ -72,3 +72,7 @@ SimulatedVehicleDataProvider ─────────────────
 ## Modèle énergétique
 
 Consommation de référence (160 Wh/km à 90 km/h pour l'e-208) découpée en 45 % de pertes constantes et 55 % d'aérodynamique proportionnelle à v². S'y ajoutent m·g·h en montée (rendement 88 %), 60 % de récupération en descente, et une surconsommation par degré sous 15 °C ou au-dessus de 25 °C avec climatisation. Un facteur de correction unique apprend des trajets réels (moyenne glissante, bornée entre 0,6 et 1,6, trajets de moins de 5 km ignorés).
+
+## Notifications
+
+Notification de navigation VoltNav : `fr.hexoria.volt.ev.notification` (règles d'affichage, limitation des rafraîchissements, politique des données électriques, testées en JVM) et `fr.hexoria.volt.app.notification.VoltNavigationNotification` (rendu Android, Live Updates sur Android 16+). Points d'accroche upstream supplémentaires : `NavigationService.java` (interface `NotificationRenderer`, actions voix et arrêt), manifeste de `libs/routing` (permission `POST_PROMOTED_NOTIFICATIONS`), `MwmApplication.java` (installation), `DownloaderNotifier.java` et `TrackRecordingService.java` (icône). Détails : [NOTIFICATIONS.md](NOTIFICATIONS.md).

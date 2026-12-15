@@ -45,3 +45,10 @@
 
 - ⬜ Disponibilité temps réel (IRVE dynamique, indicative)
 - ⬜ Météo, tarifs, multi-véhicules
+
+## Notifications
+
+- 🟡 Notification de navigation VoltNav : icône, manœuvre + distance + rue, arrivée / durée / distance restantes, actions voix, ouvrir, arrêter, rafraîchissement limité (compilé et testé en JVM, non essayé sur téléphone)
+- 🟡 Live Update Android 16 (puce de barre d'état, Now Bar Samsung) avec barre de progression (non vérifié sur One UI)
+- ⬜ Arrêts de recharge sur la barre de progression, alertes batterie (contrat `EvNotificationPolicy` prêt, rien de branché)
+- ⬜ Nom « VoltNav » dans l'en-tête (chantier branding Android)

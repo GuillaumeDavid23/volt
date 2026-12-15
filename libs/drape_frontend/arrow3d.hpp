@@ -53,6 +53,9 @@ public:
 
     bool m_enableShadow = true;
     bool m_enableOutline = true;
+
+    std::optional<dp::Color> m_color;
+    std::optional<dp::Color> m_haloColor;
   };
 
   static PreloadedData PreloadMesh(std::optional<Arrow3dCustomDecl> const & customDecl,
@@ -109,5 +112,8 @@ private:
 
   bool m_enableShadow = true;
   bool m_enableOutline = true;
+
+  std::optional<dp::Color> m_color;
+  std::optional<dp::Color> m_haloColor;
 };
 }  // namespace df

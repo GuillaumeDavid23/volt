@@ -37,6 +37,7 @@ int constexpr kArrow3dMinZoom = 16;
 namespace
 {
 float constexpr kOutlineScale = 1.2f;
+float constexpr kHaloScale = 1.15f;
 
 int constexpr kComponentsInVertex = 3;
 int constexpr kComponentsInNormal = 3;
@@ -268,6 +269,8 @@ Arrow3d::PreloadedData Arrow3d::PreloadMesh(std::optional<Arrow3dCustomDecl> con
     data.m_meshScale = glsl::vec3{customDecl->m_scale.x, customDecl->m_scale.y, customDecl->m_scale.z};
     data.m_enableShadow = customDecl->m_enableShadow;
     data.m_enableOutline = customDecl->m_enableOutline;
+    data.m_color = customDecl->m_color;
+    data.m_haloColor = customDecl->m_haloColor;
   }
 
   return data;
@@ -288,6 +291,8 @@ Arrow3d::Arrow3d(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManage
   , m_meshScale(std::move(preloadedData.m_meshScale))
   , m_enableShadow(preloadedData.m_enableShadow)
   , m_enableOutline(preloadedData.m_enableOutline)
+  , m_color(preloadedData.m_color)
+  , m_haloColor(preloadedData.m_haloColor)
 {
   m_state.SetDepthTestEnabled(true);
 
@@ -406,6 +411,13 @@ void Arrow3d::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramM
                 routingMode ? kOutlineScale : 1.0f /* scaleFactor */);
   }
 
+  // Render halo.
+  if (m_shadowMesh && m_haloColor)
+  {
+    RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dShadow, *m_haloColor, 0.0f /* dz */,
+                kHaloScale /* scaleFactor */);
+  }
+
   // Render outline.
   if (m_shadowMesh && m_enableOutline && routingMode)
   {
@@ -414,21 +426,22 @@ void Arrow3d::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramM
                 kOutlineScale /* scaleFactor */);
   }
 
+  // A stale position keeps the style's obsolete color, so it never looks like a fresh fix.
+  dp::Color const baseColor = m_obsoletePosition ? df::GetColorConstant(df::kArrow3DObsoleteColor)
+                                                 : m_color.value_or(df::GetColorConstant(df::kArrow3DColor));
+
   // Render arrow.
   if (m_arrowMeshTexturingEnabled)
   {
-    // Use only alpha channel from arrow color for textured meshes.
-    auto const color = dp::Color(255, 255, 255,
-                                 m_obsoletePosition ? df::GetColorConstant(df::kArrow3DObsoleteColor).GetAlpha()
-                                                    : df::GetColorConstant(df::kArrow3DColor).GetAlpha());
-
+    // Without a custom color only the alpha channel is used, so the texture keeps its own colors.
+    auto const color = m_color ? baseColor : dp::Color(255, 255, 255, baseColor.GetAlpha());
     RenderArrow(context, mng, m_arrowMesh, screen, gpu::Program::Arrow3dTextured, color, 0.0f /* dz */,
                 1.0f /* scaleFactor */);
   }
   else
   {
-    dp::Color const color = df::GetColorConstant(m_obsoletePosition ? df::kArrow3DObsoleteColor : df::kArrow3DColor);
-    RenderArrow(context, mng, m_arrowMesh, screen, gpu::Program::Arrow3d, color, 0.0f /* dz */, 1.0f /* scaleFactor */);
+    RenderArrow(context, mng, m_arrowMesh, screen, gpu::Program::Arrow3d, baseColor, 0.0f /* dz */,
+                1.0f /* scaleFactor */);
   }
 }
 

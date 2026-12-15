@@ -140,9 +140,10 @@ public class SearchWheel implements View.OnClickListener
       final ImageView button = mSearchLayout.findViewById(searchOption.mResId);
       final boolean isActive = searchOption == active;
       button.setSelected(isActive);
-      ImageViewCompat.setImageTintList(
-          button,
-          ContextCompat.getColorStateList(button.getContext(), isActive ? R.color.volt_brand : R.color.volt_icon));
+      // Volt: the charging shortcut always wears the energy green.
+      final int tint = searchOption == SearchOption.CHARGING ? R.color.volt_energy
+                                                             : (isActive ? R.color.volt_brand : R.color.volt_icon);
+      ImageViewCompat.setImageTintList(button, ContextCompat.getColorStateList(button.getContext(), tint));
     }
   }
 

@@ -5,7 +5,7 @@
   <color name="volt_brand_pressed">#FF1F7FD6</color>
   <color name="volt_brand_transparent">#262E9BFF</color>
   <color name="volt_cyan">#FF22D3EE</color>
-  <color name="volt_cyan_stroke">#8022D3EE</color>
+  <color name="volt_cyan_stroke">#5922D3EE</color>
   <!-- Maneuver arrows: the most important glyph while driving. -->
   <color name="volt_maneuver">#FF3FC8F5</color>
   <color name="volt_on_brand">#FF04101F</color>
@@ -27,7 +27,7 @@
   <color name="volt_surface">#FF131C2A</color>
   <color name="volt_surface_high">#FF1A2537</color>
   <color name="volt_surface_map">#F2131C2A</color>
-  <color name="volt_stroke">#FF26354A</color>
+  <color name="volt_stroke">#A6304259</color>
   <color name="volt_divider">#FF223046</color>
   <color name="volt_scrim">#99000000</color>
 

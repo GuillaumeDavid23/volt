@@ -18,6 +18,7 @@
       android:id="@+id/search_charging"
       style="@style/Volt.MapButton.Grouped"
       android:contentDescription="@string/volt_category_charging"
+      app:tint="@color/volt_energy"
       app:srcCompat="@drawable/ic_volt_charging" />
     <View style="@style/Volt.MapButton.Divider" />
     <ImageButton

@@ -188,3 +188,8 @@ Résultats après corrections :
 | Syntaxe C++ (`arrow3d`, `backend_renderer`, `frontend_renderer`, `my_position*`, `message`) | ✅ |
 | APK complet (NDK) et tests Robolectric | CI de la PR, résultat reporté dans la PR |
 | Téléphone, Android Auto, voiture | ❌ Pas fait. Checklist : [`DEVICE_TEST_CHECKLIST.md`](DEVICE_TEST_CHECKLIST.md) |
+
+### 10.5 Plantage au lancement du premier APK de la PR
+
+Guillaume a installé l'APK du premier build de la PR sur son téléphone : l'app se fermait à l'ouverture de la carte. Cause, trouvée par relecture du code : le marqueur voiture est le premier marqueur **texturé** jamais utilisé sur Android (Organic Maps ne s'en sert que sur iOS, en Metal). L'ombre, le halo et le contour réutilisaient l'état de rendu de la carrosserie, qui porte la texture `u_colorTex`. Sous Vulkan, `ApplyTextures` lie toutes les textures de l'état et vérifie par `CHECK` que le programme les déclare ; `Arrow3dShadow` et `Arrow3dOutline` n'en déclarent aucune, d'où l'arrêt au premier rendu. Correctif : un état sans texture pour ces trois passes (`arrow3d.cpp`, commit `3771137d`). La CI ne pouvait pas le voir (pas de rendu Vulkan en CI). À confirmer sur le téléphone.
+

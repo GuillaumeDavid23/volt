@@ -25,6 +25,7 @@
 | 15/12/2026 | Couleurs OM redirigées vers des jetons `volt_*` | Palette centralisée, peu de lignes upstream modifiées |
 | 15/12/2026 | Police système, pas de police embarquée | APK plus léger ; chiffres tabulaires pour la stabilité des valeurs |
 | 15/12/2026 | Barre de catégories permanente au lieu du menu circulaire | Un geste au lieu de deux en conduisant ; bornes de recharge en premier |
+| 15/12/2026 | Nom affiché « VoltNav », icône adaptative VoltNav, APK `VoltNav-<versionCode>-…apk` | Cohérence avec le dépôt pour v0.1.0-alpha.1 ; `fr.hexoria.volt`, signatures et packages Java inchangés (une mise à jour s'installe par-dessus) |
 | 15/12/2026 | VoltNav Voice : Sherpa-ONNX + voix Piper medium recommandés, Kokoro en option à remesurer, pas de pack enregistré | Piper ≈ 120 à 200 ms par phrase sur CPU cloud contre 1 à 3 s pour Kokoro ; une seule voix pour les phrases fixes et dynamiques évite toute rupture ; choix de licence espeak-ng (GPL) en attente, voir `VOICE.md` |
 
 ## Limites connues
@@ -40,4 +41,3 @@
 - Sur le téléphone, la batterie n'apparaît que pendant la navigation (estimation à l'arrivée dans le panneau inférieur) ; pas encore de pastille sur la carte hors navigation.
 - La refonte visuelle (marqueur voiture, panneaux, carte nocturne) est compilée mais **n'a pas encore été vue sur un téléphone** ni dans Android Auto.
 - Adresses de support et liens « noter l'app » renvoient encore vers Organic Maps.
-- Nom du fichier APK : `OrganicMaps-<version>-google-debug.apk`.

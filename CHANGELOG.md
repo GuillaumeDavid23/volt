@@ -2,17 +2,23 @@
 
 All notable changes to VoltNav are listed here. Changes inherited from Organic Maps are not repeated: see the [Organic Maps releases](https://github.com/organicmaps/organicmaps/releases).
 
-Versions follow the date-based scheme inherited from Organic Maps (`YYYY.MM.DD`). Status words are deliberate: **untested** means not yet validated on a phone, in a car or with a real OBD2 adapter.
+Release tags follow semantic versioning from v0.1.0-alpha.1 (the first pre-release used the date-based tag `v2026.12.15-debug`); the in-app version name stays date-based, inherited from Organic Maps. Status words are deliberate: **untested** means not yet validated on a phone, in a car or with a real OBD2 adapter.
 
 ## [Unreleased]
+
+## [0.1.0-alpha.1] - 2026-12-15
+
+First alpha for road tests: debug APK (arm64) built by CI with every merged feature. **Not yet tried in a car or in Android Auto.** Tested so far on a Samsung Galaxy S26 Ultra: app start of the new interface, and the in-app IRVE update (9 functional tests).
 
 ### Added
 - VoltNav identity for the repository: logo, banner, social preview, brand guidelines (`docs/branding/`).
 - English README with a French version, VoltNav contributing guide, issue templates (bug, feature, vehicle / OBD2 report, charging data), pull request template and release-notes categories.
 - In-app update of the IRVE station pack from *Settings › Electric vehicle* ([#1](https://github.com/GuillaumeDavid23/volt/pull/1)). 9 functional tests passed on a Samsung Galaxy S26 Ultra; energy planning on real trips is still not validated.
+- Visual redesign ([#2](https://github.com/GuillaumeDavid23/volt/pull/2)): 3D car position marker with color and halo (*Settings › Navigation appearance*), VoltNav day/night palette, navigation panels with written instructions, battery-at-arrival line, permanent category bar (charging, parking, food). App start confirmed on the S26 Ultra; the rest is untested on a phone.
+- Navigation notification rebuilt on native templates ([#4](https://github.com/GuillaumeDavid23/volt/pull/4)): maneuver, distance, arrival time, Open / Voice / Stop actions, Android 16 Live Update request. Untested on a phone, on One UI's Now Bar and in Android Auto.
 
-### In review
-- Visual redesign: 3D vehicle marker, night palette, navigation panels ([#2](https://github.com/GuillaumeDavid23/volt/pull/2)).
+### Changed
+- App name "VoltNav" ("VoltNav Debug" for debug builds), adaptive VoltNav launcher icon, APK named `VoltNav-<versionCode>-google-debug.apk`. Application id `fr.hexoria.volt` and signing are unchanged, so it installs over earlier builds.
 
 ## [2026.12.15-debug] - 2026-12-15
 
@@ -32,5 +38,6 @@ First pre-release: debug APK (arm64) built by CI, **not tried in a car**. A firs
 ### Changed
 - Application id `fr.hexoria.volt`, app name "Volt", so it installs next to Organic Maps.
 
-[Unreleased]: https://github.com/GuillaumeDavid23/volt/compare/v2026.12.15-debug...main
+[Unreleased]: https://github.com/GuillaumeDavid23/volt/compare/v0.1.0-alpha.1...main
+[0.1.0-alpha.1]: https://github.com/GuillaumeDavid23/volt/releases/tag/v0.1.0-alpha.1
 [2026.12.15-debug]: https://github.com/GuillaumeDavid23/volt/releases/tag/v2026.12.15-debug

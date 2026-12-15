@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+}
+
+apply from: "${rootProject.rootDir}/groovy/common-config.gradle"
+
+// Volt EV logic: battery data, OBD2 protocol, energy model, charging planner.
+// Kept free of Android framework calls so it runs in plain JVM unit tests.
+android {
+  namespace 'fr.hexoria.volt.ev'
+  enableKotlin = true
+}
+
+dependencies {
+  testImplementation libs.androidx.junit
+}

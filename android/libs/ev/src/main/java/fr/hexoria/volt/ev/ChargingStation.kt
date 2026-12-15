@@ -1,0 +1,43 @@
+package fr.hexoria.volt.ev
+
+/** Real-time state of a station. UNKNOWN is the default and must never be shown as "available". */
+enum class Availability { UNKNOWN, AVAILABLE, OCCUPIED, OUT_OF_SERVICE }
+
+/**
+ * A charging station as Volt sees it, whatever the provider (IRVE, OSM, Open Charge Map...).
+ * Static fields come from open data; [availability] comes from a real-time feed if any.
+ */
+data class ChargingStation(
+    val id: String,
+    val name: String,
+    val lat: Double,
+    val lon: Double,
+    val maxPowerKw: Double,
+    val connectors: Set<Connector>,
+    val pointCount: Int? = null,
+    val network: String? = null,
+    val pricing: String? = null,
+    val cardPayment: Boolean? = null,
+    val source: String,
+    val availability: Availability = Availability.UNKNOWN,
+    val availabilityTimestampMs: Long? = null,
+)
+
+/** A station projected on a route: where along it, and how far off it. */
+data class StationOnRoute(
+    val station: ChargingStation,
+    val routeKm: Double,
+    /** Extra distance to reach the station and come back to the route (round trip). */
+    val detourKm: Double,
+)
+
+/** Any source of stations. Implementations: IRVE file, OSM map data, test fixtures. */
+fun interface ChargingStationProvider {
+    fun stationsNear(lat: Double, lon: Double, radiusKm: Double): List<ChargingStation>
+}
+
+/** Merges several providers; the first provider wins on duplicate ids. */
+class CompositeStationProvider(private val providers: List<ChargingStationProvider>) : ChargingStationProvider {
+    override fun stationsNear(lat: Double, lon: Double, radiusKm: Double): List<ChargingStation> =
+        providers.flatMap { it.stationsNear(lat, lon, radiusKm) }.distinctBy { it.id }
+}

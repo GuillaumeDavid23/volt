@@ -454,6 +454,12 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.voice.VoiceLabActivity"
+        android:label="@string/volt_voice_lab_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.VoltVehicleActivity"
         android:label="@string/volt_vehicle_title"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />

@@ -74,4 +74,17 @@
   <string name="volt_stations_installing">Installing the new stations…</string>
   <string name="volt_stations_cancelled">Update cancelled, previous stations kept.</string>
   <string name="volt_stations_failed">Update failed, previous stations kept: %1$s</string>
+  <string name="volt_voice_lab_title">Voice lab (experimental)</string>
+  <string name="volt_voice_lab_summary">Compare the voice engines installed on this phone</string>
+  <string name="volt_voice_lab_intro">Experimental. Uses the speech engines installed on this phone; navigation keeps its current voice. Offline voices first; voices marked network need a connection.</string>
+  <string name="volt_voice_lab_engine">Engine</string>
+  <string name="volt_voice_lab_voice">French voice</string>
+  <string name="volt_voice_lab_rate">Speech rate: %1$d %%</string>
+  <string name="volt_voice_lab_preview">Play a preview</string>
+  <string name="volt_voice_lab_bench">Measure (14 phrases)</string>
+  <string name="volt_voice_lab_running">Measuring…</string>
+  <string name="volt_voice_lab_network_voice">%1$s · network</string>
+  <string name="volt_voice_lab_ready">Engine %1$s ready in %2$d ms, %3$d French voices.</string>
+  <string name="volt_voice_lab_fallback">Engine %1$s did not start: back to the default Android engine.</string>
+  <string name="volt_voice_lab_result">Engine %1$s, voice %2$s\nCold start: %3$d ms\nFirst phrase: %4$d ms\nNext phrases, full synthesis P50 / P95 / P99: %5$d / %6$d / %7$d ms\nFirst audio chunk P50: %8$d ms\nReal-time factor (median): %9$.2f\nCSV and audio: %10$s</string>
 </resources>

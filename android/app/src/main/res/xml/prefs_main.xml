@@ -17,6 +17,12 @@
     app:singleLineTitle="false"
     android:order="0" />
   <Preference
+    android:key="volt_voice_lab"
+    android:title="@string/volt_voice_lab_title"
+    android:summary="@string/volt_voice_lab_summary"
+    app:singleLineTitle="false"
+    android:order="0" />
+  <Preference
     android:key="@string/pref_osm_profile"
     android:title="@string/profile"
     tools:summary="LongLongUsernameHere"

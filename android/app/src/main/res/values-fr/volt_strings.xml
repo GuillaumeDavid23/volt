@@ -74,4 +74,17 @@
   <string name="volt_stations_installing">Installation des nouvelles bornes…</string>
   <string name="volt_stations_cancelled">Mise à jour annulée, anciennes bornes conservées.</string>
   <string name="volt_stations_failed">Échec de la mise à jour, anciennes bornes conservées : %1$s</string>
+  <string name="volt_voice_lab_title">Laboratoire vocal (expérimental)</string>
+  <string name="volt_voice_lab_summary">Comparer les moteurs vocaux installés sur ce téléphone</string>
+  <string name="volt_voice_lab_intro">Expérimental. Utilise les moteurs vocaux installés sur ce téléphone ; la navigation garde sa voix actuelle. Voix hors ligne en premier ; les voix marquées réseau demandent une connexion.</string>
+  <string name="volt_voice_lab_engine">Moteur</string>
+  <string name="volt_voice_lab_voice">Voix française</string>
+  <string name="volt_voice_lab_rate">Débit : %1$d %%</string>
+  <string name="volt_voice_lab_preview">Écouter un aperçu</string>
+  <string name="volt_voice_lab_bench">Mesurer (14 phrases)</string>
+  <string name="volt_voice_lab_running">Mesure en cours…</string>
+  <string name="volt_voice_lab_network_voice">%1$s · réseau</string>
+  <string name="volt_voice_lab_ready">Moteur %1$s prêt en %2$d ms, %3$d voix françaises.</string>
+  <string name="volt_voice_lab_fallback">Le moteur %1$s n\'a pas démarré : retour au moteur Android par défaut.</string>
+  <string name="volt_voice_lab_result">Moteur %1$s, voix %2$s\nDémarrage à froid : %3$d ms\nPremière phrase : %4$d ms\nPhrases suivantes, synthèse complète P50 / P95 / P99 : %5$d / %6$d / %7$d ms\nPremier morceau audio P50 : %8$d ms\nFacteur temps réel (médiane) : %9$.2f\nCSV et audio : %10$s</string>
 </resources>

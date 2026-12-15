@@ -38,11 +38,15 @@ int constexpr kArrow3dMinZoom = 16;
 namespace
 {
 float constexpr kOutlineScale = 1.2f;
-float constexpr kHaloScale = 1.15f;
+float constexpr kHaloScale = 1.0f;
 // Thin contour around a custom-colored marker, so any body color stands out on both day and night maps.
-float constexpr kKeylineScale = 1.06f;
-dp::Color const kKeylineDay(20, 28, 40, 220);
-dp::Color const kKeylineNight(232, 240, 250, 230);
+float constexpr kKeylineScale = 1.035f;
+dp::Color const kKeylineDay(20, 28, 40, 190);
+dp::Color const kKeylineNight(232, 240, 250, 200);
+// Custom (Volt) markers: smaller when zoomed out in 2D, and a lower maximum in perspective than the arrow.
+int constexpr kCustomMinZoom2d = 10;
+double constexpr kCustomScaleMin2d = 0.75;
+double constexpr kCustomScaleMax3d = 1.9;
 
 int constexpr kComponentsInVertex = 3;
 int constexpr kComponentsInNormal = 3;
@@ -489,7 +493,13 @@ std::pair<glsl::mat4, glsl::mat4> Arrow3d::CalculateTransform(ScreenBase const &
   if (screen.isPerspective())
   {
     double const t = GetNormalizedZoomLevel(screen.GetScale(), arrow3d::kArrow3dMinZoom);
-    arrowScale *= (arrow3d::kArrow3dScaleMin * (1.0 - t) + arrow3d::kArrow3dScaleMax * t);
+    double const scaleMax = m_color ? kCustomScaleMax3d : arrow3d::kArrow3dScaleMax;
+    arrowScale *= (arrow3d::kArrow3dScaleMin * (1.0 - t) + scaleMax * t);
+  }
+  else if (m_color)
+  {
+    double const t = GetNormalizedZoomLevel(screen.GetScale(), kCustomMinZoom2d);
+    arrowScale *= kCustomScaleMin2d * (1.0 - t) + t;
   }
 
   glm::quat const qx = glm::angleAxis(m_meshEulerAngles.x, glm::vec3{1.0f, 0.0f, 0.0f});

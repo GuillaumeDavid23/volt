@@ -26,7 +26,7 @@
 
 /* 1.BASEMAP */
 
-@background: #E3E1D2;
+@background: #EDF0F3;
 
 /* 2.BOUNDARY */
 
@@ -37,108 +37,108 @@
 /* 3.NATURAL */
 /* 3.1 Main natural */
 
-@glacier: #FFFFFF;
-@water: #8BD3E0;
-@water_bad: #9dc7c1;
-@water_intermittent: #C4E9EF;
-@river: #36B0BF;
-@wetland: #7093a5;
-@beach: #FCEC7E;
-@barerock: #D9D2BF;
-@scree: #CCC7BA;
-@desert: #EEE5B2;
+@glacier: #FAFCFE;
+@water: #A9D4EA;
+@water_bad: #B8D3DF;
+@water_intermittent: #CFE6F2;
+@river: #5AAED6;
+@wetland: #CBDDE0;
+@beach: #EDE6CF;
+@barerock: #DDDDD8;
+@scree: #D6D6D2;
+@desert: #ECE6D2;
 
 /*3.2 Vegetation*/
 
-@green0: #CFD5A8;
-@green1: #C6CF93;
-@green1b: #C1CC89;
-@green2: #BCC87E;
-@green3: #B3C471;
-@green4: #AEC26B;
-@green5: #B0C270;
-@forest: #AABF65;
-@green6: #888C38;
-@flowers: #B3C471;
+@green0: #DCE6D6;
+@green1: #D6E2CF;
+@green1b: #D2DFCB;
+@green2: #CEDCC6;
+@green3: #C9D8C0;
+@green4: #C5D5BB;
+@green5: #C7D6BD;
+@forest: #C3D4B8;
+@green6: #9CAE90;
+@flowers: #C9D8C0;
 
 /* 4.LANDUSE */
 /*4.1 Main landuse*/
 
-@pedestrian_area: #E0D8BE;
-@pedestrian_area_light: #E8E0C8;
-@platform: #E0D5C0;
-@leisure: #F0E2CE;
-@university: #F8E4BA;
-@hospital: #F8D9D9;
-@industrial: #E4E2EB;
-@sport0: #DDD9B0;
-@sport1: #D7D3AC;
-@sport2: #D1CDA7;
-@parking: #F2F2BC;
+@pedestrian_area: #E4E7EC;
+@pedestrian_area_light: #E9ECF0;
+@platform: #E2E5EA;
+@leisure: #E7ECE6;
+@university: #EFE8DC;
+@hospital: #F2E1E3;
+@industrial: #E4E5EC;
+@sport0: #DCE6D6;
+@sport1: #D8E3D1;
+@sport2: #D4E0CD;
+@parking: #E6E9EE;
 @military: #E53935;
 @prison: #727272;
-@farmland: #E4DEAD;
-@farmyard: #E5D6AC;
+@farmland: #E8EBDA;
+@farmyard: #E6E4D6;
 
 /*4.2 Aerodrome*/
 
-@aerodrome0: #D4BFF2;
-@aerodrome1: #D4BFF2;
-@aerodrome2: #D1C0EB;
-@aerodrome3: #CFC1E8;
-@aerodrome4: #CDC0E3;
-@aerodrome5: #C8BCDE;
+@aerodrome0: #DDDCEA;
+@aerodrome1: #DDDCEA;
+@aerodrome2: #DCDBE8;
+@aerodrome3: #DBDAE7;
+@aerodrome4: #DAD9E6;
+@aerodrome5: #D8D7E4;
 
 /* 4.3 Barriers */
-@fence: #888888;
-@hedge: #8DB880;
-@cliff: #8C5826;
+@fence: #9AA0A8;
+@hedge: #9BB98E;
+@cliff: #8A8F99;
 
 /* 4.4 Buildings */
 
-@building0: #C9C8BB;
-@building1: #C2C0B3;
-@building_border0: #A1A096;
-@building_border1: #9B9A8F;
+@building0: #D9DCE2;
+@building1: #D2D6DD;
+@building_border0: #BFC4CD;
+@building_border1: #B8BDC7;
 
 /* 5.ROADS */
 /* 5.1 All roads */
 
-@trunk0: #FF7326;
-@trunk1: #FF7A26;
-@primary0:  #FF8726;
-@primary1: #FF9440;
-@primary2: #FFA14C;
-@secondary0: #FFB226;
-@secondary1: #FFBF52;
+@trunk0: #F5C46B;
+@trunk1: #F5C870;
+@primary0:  #F8D27F;
+@primary1: #F9D98F;
+@primary2: #FADD9A;
+@secondary0: #FCE7B0;
+@secondary1: #FDECBE;
 @tertiary: #f7f7f7;
 @residential: #f2f2f2;
 @pedestrian: #f2f2f2;
 @footway: #f2f2f2;
 @cycleway: #5654FF;
 @construction: #BBBBAA;
-@track: #635730;
-@path: #A05012;
+@track: #7A7060;
+@path: #8A7560;
 @path_expert: #3D2617;
 @bridleway: #3D361E;
 
 /* 5.2 Bridges */
 
-@bridge_background: #EDEBDB;
-@bridge_casing: #808080;
+@bridge_background: #E6E9EE;
+@bridge_casing: #9AA0A8;
 
 /* 5.3 Tunnels */
 
-@trunk_tunnel: #FCA462;
-@trunk_tunnel_casing: #808080;
-@primary_tunnel: #FCA462;
-@primary_tunnel_casing: #808080;
-@secondary_tunnel: #FFBF52;
-@secondary_tunnel_casing:  #808080;
+@trunk_tunnel: #F8D79B;
+@trunk_tunnel_casing: #9AA0A8;
+@primary_tunnel: #F8D79B;
+@primary_tunnel_casing: #9AA0A8;
+@secondary_tunnel: #FDF1D2;
+@secondary_tunnel_casing:  #9AA0A8;
 @tertiary_tunnel: #FFFFFF;
-@tertiary_tunnel_casing:  #808080;
+@tertiary_tunnel_casing:  #9AA0A8;
 @residential_tunnel: #FFFFFF;
-@residential_tunnel_casing: #808080;
+@residential_tunnel_casing: #9AA0A8;
 
 /* 5.4 Piste */
 
@@ -152,11 +152,11 @@
 
 /* 5.5 Transport */
 
-@railway_light: #B2B1A2;
-@railway: #969586;
+@railway_light: #BCC0C7;
+@railway: #A0A5AE;
 @railway_tourism: #9C7D65;
 @railway_dash: #EEEEEE;
-@railway_tunnel: #808080;
+@railway_tunnel: #9AA0A8;
 @aerialway: #444444;
 @powerline: #969586;
 @tram: #7A7A7A;
@@ -167,7 +167,7 @@
 @label_dark: #222222;
 @label_medium: #333333;
 @label_light: #444444;
-@label_halo_medium: #EDEBDB;
+@label_halo_medium: #EDF0F3;
 @label_halo_light: #FFFFFF;
 
 /* 6.2 Natural labels */

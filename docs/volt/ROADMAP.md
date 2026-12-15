@@ -10,7 +10,7 @@
 - ✅ APK compilé
 - ✅ CI GitHub Actions (`volt-android.yaml`) : tests, lint, APK debug arm64
 - ✅ Fork GitHub `GuillaumeDavid23/volt` et push
-- ⬜ Installation sur le S26 Ultra
+- ✅ Installation sur le S26 Ultra (APK debug de la CI, commit `33905b18`, 15/12/2026)
 - ⬜ Vérification Android Auto (DHU puis voiture)
 
 ## Phase 2 : données du véhicule
@@ -27,7 +27,7 @@
 
 - ✅ Courbe de charge, modèle énergétique, planificateur (tests unitaires)
 - ✅ Pack IRVE compact embarqué (`tools/volt/irve_pack.py`, 44 484 stations, 1,1 Mo), lecture et index testés
-- 🟡 Mise à jour du pack à la demande depuis l'app (Réglages > Véhicule électrique) : sortie identique au script sur le fichier national complet (JVM) ; progression, annulation, repli sur le pack de l'APK ; jamais lancée sur un téléphone
+- ✅ Mise à jour du pack à la demande depuis l'app (Réglages > Véhicule électrique) : sortie identique au script sur le fichier national complet ; 9 tests fonctionnels réussis sur le S26 Ultra le 15/12/2026 (voir `IRVE_REVIEW_REPORT.md`)
 - 🟡 Profil de route côté Java (`nativeGetRouteEnergyProfile` : points, distance, temps, altitude) et projection des bornes
 - 🟡 Insertion automatique des arrêts comme points intermédiaires (au calcul d'itinéraire, une fois par destination)
 - 🟡 TripEnergyMonitor : apprend la consommation réelle par tronçon entre deux recharges, facteur persistant

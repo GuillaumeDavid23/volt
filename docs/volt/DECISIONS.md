@@ -28,7 +28,7 @@
 - L'insertion automatique des arrêts n'a été vérifiée que par les tests et la compilation, jamais sur un vrai trajet ni dans Android Auto.
 - Pas de recalcul des arrêts en cours de navigation : la pastille batterie d'Android Auto montre le SoC d'arrivée estimé, mais Volt ne déplace pas les arrêts si la batterie baisse plus vite que prévu.
 - Bornes : IRVE seulement (France, quelques stations belges). Une borne d'autoroute sur la chaussée d'en face compte comme proche. Disponibilité inconnue.
-- Mise à jour IRVE depuis l'app : conversion vérifiée sur le fichier national complet en JVM (2 s, tient dans 48 Mo de tas), **jamais exécutée sur un téléphone** (durée réelle, mémoire, données mobiles, interruption réseau à mesurer). Sans elle, le pack reste celui de l'APK.
+- Mise à jour IRVE depuis l'app : conversion vérifiée sur le fichier national complet en JVM, puis 9 tests fonctionnels réussis sur le S26 Ultra (15/12/2026). Seule cette mise à jour est validée sur téléphone : le calcul des arrêts de recharge et la planification énergétique ne le sont pas.
 - Le modèle énergétique ignore la météo (température non renseignée) ; la vitesse vient des temps du routeur, pas du trafic.
 - L'estimation de batterie à l'arrivée dans Android Auto utilise encore la vitesse moyenne du trajet restant.
 - Pas d'indicateur batterie sur l'écran carte du téléphone (seulement dans Réglages > Véhicule électrique et Android Auto).

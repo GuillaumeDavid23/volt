@@ -2,7 +2,7 @@
 
 15/12/2026. Réponse point par point à la contre-expertise « GO sous conditions » de la mise à jour du pack IRVE depuis l'app. Chaque constat a été vérifié dans le code de la PR avant correction.
 
-**Aucun test sur téléphone ni sur Android Auto.** Les mesures ci-dessous viennent d'une JVM (Linux, conteneur de développement) avec un tas limité pour approcher un téléphone.
+Les mesures ci-dessous viennent d'une JVM (Linux, conteneur de développement) avec un tas limité pour approcher un téléphone. La validation sur téléphone est en fin de document.
 
 ## Constats et corrections
 
@@ -75,7 +75,7 @@ Le fichier national complet repasse par le nouveau chemin (`prepare` compris) : 
 
 Limite : l'atomicité du `rename` vient du système de fichiers Linux d'Android, pas d'une API Java (`Files.move` avec `ATOMIC_MOVE` demande l'API 26, Volt vise l'API 21). Elle n'a pas été vérifiée sur un téléphone en tuant le processus.
 
-## Ce qui n'est pas testé
+## Ce qui n'était pas testé avant l'essai sur téléphone
 
 - Rien sur un téléphone physique ni sur l'émulateur : durée, mémoire réelle, comportement en 4G, rotation de l'écran pendant la mise à jour, processus tué pendant l'installation, Annuler pendant la connexion.
 - L'écran Réglages > Véhicule électrique n'a été vérifié que par la compilation de la CI.
@@ -88,3 +88,13 @@ cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev
 ```
 
 En local (pas de SDK Android dans l'environnement de développement), les tests de `libs/ev` ont tourné dans un projet Gradle JVM pointant sur les mêmes sources, avec ktlint 1.8.0 et detekt 1.23.8 : 50 tests, 0 échec, 0 ignoré. La compilation de l'app et l'APK sont vérifiés par la CI `volt-android`.
+
+## Validation sur téléphone et fusion
+
+- Troisième contre-expertise : GO pour les essais sur téléphone (note indicative 9,5/10), aucune refonte demandée.
+- APK testé : `volt-google-debug-arm64`, CI `Volt Android` run 49655856746, commit `33905b184c3c1d16b826d01efd9c9ed8fd3409d2`.
+- 15/12/2026 : Guillaume a réalisé **9 tests fonctionnels de la mise à jour IRVE** sur son Samsung Galaxy S26 Ultra, tous réussis. Le détail des 9 tests n'est pas consigné ici ; il est à compléter par Guillaume si besoin.
+- Contre-expertise finale : fusion validée.
+
+**Portée de la validation** : seule la mise à jour IRVE depuis l'app est validée sur téléphone. L'insertion des arrêts de recharge, la planification énergétique, l'apprentissage de la consommation, l'OBD2 et Android Auto **ne sont pas validés en conditions réelles** par ces essais.
+

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Navigation bottom sheet: rounded top only. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/volt_surface" />
+  <corners
+    android:topLeftRadius="@dimen/volt_radius_l"
+    android:topRightRadius="@dimen/volt_radius_l" />
+</shape>

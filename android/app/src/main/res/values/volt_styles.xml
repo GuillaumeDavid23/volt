@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt typography. Numbers use tabular figures so values do not jitter while driving. -->
+<resources>
+  <style name="Volt.TextAppearance" parent="">
+    <item name="android:fontFamily">sans-serif</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+  </style>
+
+  <!-- Distance to the next maneuver. -->
+  <style name="Volt.TextAppearance.Display">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">32sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:letterSpacing">-0.01</item>
+  </style>
+
+  <!-- Arrival time, duration and distance. -->
+  <style name="Volt.TextAppearance.Value">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">24sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Value.Accent">
+    <item name="android:textColor">@color/volt_brand</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Unit">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Label">
+    <item name="android:textSize">13sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Street">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">18sp</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Title">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">18sp</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Body">
+    <item name="android:textSize">15sp</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Body.Secondary">
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Battery">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">17sp</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+  </style>
+
+  <!-- Square-ish icon button of a grouped map control (zoom, POI bar). -->
+  <style name="Volt.MapButton.Grouped" parent="">
+    <item name="android:layout_width">@dimen/volt_map_button</item>
+    <item name="android:layout_height">@dimen/volt_map_button</item>
+    <item name="android:background">?selectableItemBackgroundBorderless</item>
+    <item name="android:scaleType">center</item>
+    <item name="tint">@color/volt_icon</item>
+  </style>
+
+  <!-- Selectable tile used in settings (style, color). -->
+  <style name="Volt.Option" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:minHeight">56dp</item>
+    <item name="android:background">@drawable/bg_volt_option</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+    <item name="android:foreground">?selectableItemBackground</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:orientation">horizontal</item>
+    <item name="android:paddingStart">@dimen/volt_space_m</item>
+    <item name="android:paddingEnd">@dimen/volt_space_m</item>
+  </style>
+
+  <style name="Volt.Option.Text" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginStart">@dimen/volt_space_m</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Body</item>
+  </style>
+
+  <!-- Navigation panel column: value on top, small icon + label below. -->
+  <style name="Volt.NavColumn" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:gravity">center_horizontal</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:paddingTop">@dimen/volt_space_xs</item>
+    <item name="android:paddingBottom">@dimen/volt_space_xs</item>
+  </style>
+
+  <style name="Volt.NavColumn.Label" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">@dimen/volt_space_xs</item>
+    <item name="android:drawablePadding">@dimen/volt_space_xs</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:lines">1</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Label</item>
+  </style>
+
+  <style name="Volt.NavColumn.Divider" parent="">
+    <item name="android:layout_width">@dimen/volt_stroke</item>
+    <item name="android:layout_height">36dp</item>
+    <item name="android:background">@color/volt_divider</item>
+  </style>
+
+  <style name="Volt.MapButton.Divider" parent="">
+    <item name="android:layout_width">24dp</item>
+    <item name="android:layout_height">@dimen/volt_stroke</item>
+    <item name="android:background">@color/volt_divider</item>
+  </style>
+</resources>

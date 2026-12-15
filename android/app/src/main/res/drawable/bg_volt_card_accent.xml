@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Next maneuver card: the most important panel gets the accent outline. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/volt_surface_map" />
+  <corners android:radius="@dimen/volt_radius_m" />
+  <stroke android:width="@dimen/volt_stroke_accent" android:color="@color/volt_cyan_stroke" />
+</shape>

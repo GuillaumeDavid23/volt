@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt spacing, radius and size scale. Use these instead of raw dp values in Volt layouts. -->
+<resources>
+  <dimen name="volt_space_xxs">2dp</dimen>
+  <dimen name="volt_space_xs">4dp</dimen>
+  <dimen name="volt_space_s">8dp</dimen>
+  <dimen name="volt_space_m">12dp</dimen>
+  <dimen name="volt_space_l">16dp</dimen>
+  <dimen name="volt_space_xl">24dp</dimen>
+
+  <dimen name="volt_radius_s">12dp</dimen>
+  <dimen name="volt_radius_m">18dp</dimen>
+  <dimen name="volt_radius_l">24dp</dimen>
+  <dimen name="volt_radius_pill">28dp</dimen>
+  <dimen name="volt_stroke">1dp</dimen>
+  <dimen name="volt_stroke_accent">1.5dp</dimen>
+
+  <dimen name="volt_elevation_map">6dp</dimen>
+  <!-- Touch targets: 48dp minimum, larger on the map for use while driving. -->
+  <dimen name="volt_map_button">52dp</dimen>
+  <dimen name="volt_map_button_icon">24dp</dimen>
+  <dimen name="volt_turn_icon">52dp</dimen>
+  <dimen name="volt_nav_panel_min_height">76dp</dimen>
+  <dimen name="volt_battery_row_height">52dp</dimen>
+  <dimen name="volt_preview_height">200dp</dimen>
+  <dimen name="volt_swatch_height">96dp</dimen>
+</resources>

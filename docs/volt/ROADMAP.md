@@ -8,8 +8,8 @@
 - ✅ Audit des points d'accroche (Android Auto, routage, recherche, réglages)
 - ✅ Identité Volt, id `fr.hexoria.volt`
 - ✅ APK compilé
-- 🟡 CI GitHub Actions (`volt-android.yaml`) écrite, jamais exécutée (fork pas encore poussé)
-- ⬜ Fork GitHub `GuillaumeDavid23/volt` et push
+- ✅ CI GitHub Actions (`volt-android.yaml`) : tests, lint, APK debug arm64
+- ✅ Fork GitHub `GuillaumeDavid23/volt` et push
 - ⬜ Installation sur le S26 Ultra
 - ⬜ Vérification Android Auto (DHU puis voiture)
 
@@ -26,11 +26,12 @@
 ## Phase 3 : planification électrique
 
 - ✅ Courbe de charge, modèle énergétique, planificateur (tests unitaires)
-- ⬜ Import IRVE statique en fichier compact embarqué / mis à jour à la demande
-- ⬜ Géométrie de la route côté Java (points + altitude) et projection des bornes
-- ⬜ Insertion automatique des arrêts comme points intermédiaires
-- ⬜ TripEnergyMonitor : comparer prévu et mesuré, recalculer si l'écart dépasse un seuil
-- ⬜ Persistance de l'apprentissage
+- ✅ Pack IRVE compact embarqué (`tools/volt/irve_pack.py`, 44 484 stations, 1,1 Mo), lecture et index testés
+- ⬜ Mise à jour du pack à la demande depuis l'app (aujourd'hui : régénérer et recompiler)
+- 🟡 Profil de route côté Java (`nativeGetRouteEnergyProfile` : points, distance, temps, altitude) et projection des bornes
+- 🟡 Insertion automatique des arrêts comme points intermédiaires (au calcul d'itinéraire, une fois par destination)
+- 🟡 TripEnergyMonitor : apprend la consommation réelle par tronçon entre deux recharges, facteur persistant
+- ⬜ Recalcul des arrêts pendant la navigation si la batterie baisse plus vite que prévu
 
 ## Phase 4 : interface
 

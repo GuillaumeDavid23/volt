@@ -62,6 +62,12 @@ class VoltVehicleFragment : Fragment() {
             addView(TextView(ctx).apply { setText(R.string.volt_choose_adapter) })
             addView(permissionButton)
             addView(devices)
+            addView(
+                TextView(ctx).apply {
+                    text = getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?")
+                    setTextAppearance(android.R.style.TextAppearance_Small)
+                },
+            )
         }
     }
 

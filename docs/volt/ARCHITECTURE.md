@@ -12,7 +12,7 @@ Volt est un fork d'Organic Maps. Le moteur C++ (cartes, recherche, routage, rend
 | `docs/volt/` | Documentation Volt |
 | `.github/workflows/volt-android.yaml` | CI Volt |
 
-Fichiers upstream modifiés (points d'accroche, à surveiller lors des fusions) : `android/build.gradle` (appId), `android/settings.gradle`, `android/app/build.gradle`, `AndroidManifest.xml`, `MwmApplication.java` (une ligne), `SettingsPrefsFragment.java`, `prefs_main.xml`, `MapScreen.java`, `NavigationScreen.java`, `libs/branding` (nom, couleur d'icône).
+Fichiers upstream modifiés (points d'accroche, à surveiller lors des fusions) : `android/build.gradle` (appId), `android/settings.gradle`, `android/app/build.gradle`, `AndroidManifest.xml`, `MwmApplication.java` (deux lignes), `SettingsPrefsFragment.java`, `prefs_main.xml`, `MapScreen.java`, `NavigationScreen.java`, `libs/branding` (nom, couleur d'icône), `RoutingController.java` (écouteur `RouteBuiltListener`), `Framework.java` et `Framework.cpp` (JNI `nativeGetRouteEnergyProfile`).
 
 ## Composants
 
@@ -27,9 +27,10 @@ Les noms du cahier des charges correspondent à ces classes :
 | BatteryState | `BatteryState` + `DataOrigin` (mesuré / estimé / simulé) | Fait, testé |
 | EnergyConsumptionEstimator | `EnergyConsumptionEstimator` | Modèle simple + apprentissage, testé |
 | ChargingCurve | `ChargingCurve` | Fait, testé |
-| EVRoutePlanner / ChargingOptimizer | `EVRoutePlanner` (Dijkstra sur (arrêt, SoC)) | Algorithme testé, **pas encore relié au routage réel** |
-| ChargingStationProvider | `ChargingStationProvider`, `CompositeStationProvider` | Interface seulement ; source IRVE à écrire |
-| TripEnergyMonitor | — | À faire (phase 3) |
+| EVRoutePlanner / ChargingOptimizer | `EVRoutePlanner` (Dijkstra sur (arrêt, SoC)) + `VoltRouteCharging` (app) | Testé ; branché sur le calcul d'itinéraire, **jamais essayé sur un vrai trajet** |
+| ChargingStationProvider | `IrvePack`, `GridStationIndex`, `CompositeStationProvider` | Pack IRVE embarqué, testé |
+| — | `RouteCorridor` | Découpe la route en tronçons de 1 km, projette les bornes, testé |
+| TripEnergyMonitor | `TripEnergyMonitor` | Testé ; branché sur la navigation, facteur persistant |
 | AndroidAutoIntegration | `VoltCarUi` + 2 lignes dans les écrans | Batterie affichée ; non testé sur DHU ni voiture |
 | État partagé | `VoltVehicle` | Fait, testé |
 
@@ -58,7 +59,14 @@ SimulatedVehicleDataProvider ─────────────────
 - bornes hors service, incompatibles ou sous la puissance minimale écartées ; disponibilité `UNKNOWN` acceptée mais jamais présentée comme sûre ;
 - SoC d'arrivée arrondi à l'entier inférieur : le plan reste prudent.
 
-Il reste à brancher : la géométrie de la route (le JNI d'Organic Maps n'expose pas de polyligne côté Java ; `nativeGetRouteJunctionPoints` et `nativeGetRouteAltitudeData` sont les pistes), la projection des bornes sur la route et l'insertion des arrêts avec `RoutingController.addStop`.
+## Branchement sur le routage
+
+`VoltRouteCharging` (app) écoute `RoutingController` :
+
+1. **Itinéraire calculé** (`RouteBuiltListener`). Volt n'agit que si : préparation d'un trajet en voiture, départ = ma position, aucun point intermédiaire, lecture batterie fraîche, destination pas déjà traitée. Les arrêts ajoutés par l'utilisateur ne sont jamais touchés.
+2. `Framework.nativeGetRouteEnergyProfile()` renvoie, pour chaque point de la route, position, distance et temps cumulés du routeur et altitude. `RouteCorridor` en tire des tronçons d'environ 1 km avec leur vitesse propre (autoroute et ville ne consomment pas pareil) et leur dénivelé, puis cherche les bornes à moins de 3 km du tracé. Détour estimé = 2 × distance à vol d'oiseau × 1,3.
+3. Le planificateur tourne sur un fil de fond. Si des arrêts sont nécessaires, Volt les ajoute comme points intermédiaires (`nativeAddRoutePoint` avec optimisation de l'ordre, puis `addStop` pour un seul recalcul) et affiche un message avec le nombre d'arrêts, la durée de charge et le SoC d'arrivée. Avec une batterie simulée, le message commence par « [SIMULATION] ».
+4. **Navigation** (`NavigationStateListener`). `TripEnergyMonitor` reçoit les lectures batterie et la distance parcourue (`completionPercent`). À la fin, il compare la consommation mesurée à la prévision, tronçon par tronçon entre deux recharges, et ajuste le facteur de correction, enregistré dans les préférences.
 
 ## Modèle énergétique
 

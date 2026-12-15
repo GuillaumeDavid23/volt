@@ -14,7 +14,18 @@ Vérifié le 15/12/2026.
 
 ## Choix
 
-**V1, hors ligne.** Volt télécharge l'IRVE statique dédoublonnée, regroupe les lignes par `id_station_itinerance` et en tire un fichier compact : position (`consolidated_longitude/latitude`, lignes `consolidated_is_lon_lat_correct=false` écartées), puissance max, prises (`prise_type_combo_ccs`, `prise_type_2`…), nombre de points, opérateur, `paiement_cb`, `tarification` (texte libre). Les bornes OSM du fond de carte restent affichées.
+**V1, hors ligne (fait).** `tools/volt/irve_pack.py` lit l'IRVE statique consolidée, regroupe les lignes par `id_station_itinerance` et écrit `android/app/src/main/assets/volt/irve_stations.pack` (TSV compressé en gzip, extension `.pack` car `aapt` décompresse et renomme les assets `.gz` ; une station par ligne, en-tête avec source, licence et date) : position (`consolidated_latitude/longitude`), puissance max (valeurs ≥ 1000 lues comme des watts), prises (C = CCS, T = Type 2, H = CHAdeMO), nombre de points, enseigne ou opérateur, `paiement_cb`, `tarification` tronquée à 80 caractères. Les stations « Accès réservé » et celles sans puissance ou sans prise connue sont écartées. Les lignes `consolidated_is_lon_lat_correct=false` sont gardées : sur un échantillon, leurs coordonnées sont bonnes (le drapeau porte sur la cohérence avec la commune).
+
+Pack du 15/12/2026 : 182 932 points de charge, 44 484 stations retenues, dont 10 506 en CCS à 40 kW ou plus ; 1,1 Mo.
+
+Mise à jour :
+
+```bash
+curl -L -o irve.csv https://transport.data.gouv.fr/resources/84013/download
+python3 -I tools/volt/irve_pack.py irve.csv android/app/src/main/assets/volt/irve_stations.pack
+```
+
+Les bornes OSM du fond de carte restent affichées.
 
 **V2, temps réel indicatif.** À la demande, Volt récupère le CSV dynamique et le joint par `id_pdc_itinerance`. L'écran affiche l'âge de l'information. `inconnu` reste « inconnu », jamais « libre ».
 
@@ -32,7 +43,7 @@ Le schéma v3 (tarifs structurés) est attendu vers juin 2027. Le parseur doit l
 
 ## Attribution
 
-Volt doit afficher, en plus des mentions OpenStreetMap et Organic Maps : « Bornes : transport.data.gouv.fr, Licence Ouverte 2.0 ».
+Réglages > Véhicule électrique affiche la source, la licence et la date des données (en-tête du pack), en plus des mentions OpenStreetMap et Organic Maps.
 
 ## Piste écartée pour l'instant
 

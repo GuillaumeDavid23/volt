@@ -14,4 +14,9 @@
   <string name="volt_state_connecting">Connecting to the adapter…</string>
   <string name="volt_state_connected">Connected to the vehicle</string>
   <string name="volt_state_asleep">Adapter connected, vehicle asleep (switch the car on)</string>
+  <string name="volt_sim_prefix">[SIMULATION] </string>
+  <string name="volt_plan_infeasible">Volt: no known charging stations make this trip possible. Check the route before leaving.</string>
+  <string name="volt_plan_added">Volt: %1$d charging stop(s) added, about %2$d min of charging, arrival around %3$d %%. Charger availability is not known.</string>
+  <string name="volt_stop_subtitle">%1$s %2$d kW · %3$d %% → %4$d %%</string>
+  <string name="volt_stations_attribution">Charging stations: IRVE consolidated file, transport.data.gouv.fr, Licence Ouverte 2.0 (data of %1$s). Real-time availability is not known.</string>
 </resources>

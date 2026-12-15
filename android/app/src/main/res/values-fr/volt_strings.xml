@@ -14,4 +14,9 @@
   <string name="volt_state_connecting">Connexion à l’adaptateur…</string>
   <string name="volt_state_connected">Connecté au véhicule</string>
   <string name="volt_state_asleep">Adaptateur connecté, véhicule en veille (démarrer la voiture)</string>
+  <string name="volt_sim_prefix">[SIMULATION] </string>
+  <string name="volt_plan_infeasible">Volt : aucune borne connue ne permet ce trajet. Vérifiez l\'itinéraire avant de partir.</string>
+  <string name="volt_plan_added">Volt : %1$d arrêt(s) de recharge ajouté(s), environ %2$d min de charge, arrivée vers %3$d %%. La disponibilité des bornes n\'est pas connue.</string>
+  <string name="volt_stop_subtitle">%1$s %2$d kW · %3$d %% → %4$d %%</string>
+  <string name="volt_stations_attribution">Bornes de recharge : fichier consolidé IRVE, transport.data.gouv.fr, Licence Ouverte 2.0 (données du %1$s). La disponibilité en temps réel n\'est pas connue.</string>
 </resources>

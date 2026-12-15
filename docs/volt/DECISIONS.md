@@ -14,17 +14,22 @@
 | 15/12/2026 | Donnée « fraîche » = moins de 2 min | Au-delà, l'affichage marque l'incertitude et coupe les estimations |
 | 15/12/2026 | Planificateur Dijkstra (arrêt, SoC entier) | Optimise le temps total, explore « charger plus et sauter une borne », reste explicable |
 | 15/12/2026 | IRVE statique (Licence Ouverte 2.0) pour la V1 des bornes | Gratuit, hors ligne, complet en France, sans clé |
+| 15/12/2026 | Pack IRVE versionné dans le dépôt (gzip, 1,1 Mo), régénéré par script | Hors ligne, reproductible, pas de téléchargement de 131 Mo sur le téléphone |
+| 15/12/2026 | Arrêts ajoutés automatiquement une seule fois par destination, jamais si l'utilisateur a mis ses propres étapes | Éviter la boucle de recalcul et ne pas écraser un choix de l'utilisateur |
+| 15/12/2026 | Nouvelle fonction JNI pour le profil de route plutôt que la vitesse moyenne | La moyenne sous-estime de 20 à 30 % la consommation sur autoroute (aéro en v²) |
+| 15/12/2026 | Apprentissage seulement sur des lectures MESURÉES | Une donnée simulée ne doit jamais entraîner le modèle |
 | 15/12/2026 | Courbe DC prudente (test Fastned) | Le modèle donne 34 min pour 10→80 % contre 28 annoncées : préférer arriver avec de la marge |
 
 ## Limites connues
 
 - **Rien n'a été testé sur la voiture ni sur un adaptateur réel.** Le transport Bluetooth, les PID et l'affichage Android Auto sont vérifiés par des tests unitaires et la compilation seulement.
 - Batterie lisible uniquement voiture allumée (READY). Pendant une recharge voiture éteinte, Volt n'a pas de données.
-- Le planificateur n'est pas relié au calcul d'itinéraire : aucune borne n'est encore insérée automatiquement dans un trajet.
-- Pas encore de source de bornes (IRVE) intégrée.
-- Le modèle énergétique ignore encore la météo, le dénivelé réel de l'itinéraire et les limitations de vitesse : il utilise la vitesse moyenne du trajet restant.
-- L'apprentissage (`learn`) existe mais rien ne l'appelle encore ni ne persiste le facteur.
+- L'insertion automatique des arrêts n'a été vérifiée que par les tests et la compilation, jamais sur un vrai trajet ni dans Android Auto.
+- Pas de recalcul des arrêts en cours de navigation : la pastille batterie d'Android Auto montre le SoC d'arrivée estimé, mais Volt ne déplace pas les arrêts si la batterie baisse plus vite que prévu.
+- Bornes : IRVE seulement (France, quelques stations belges). Une borne d'autoroute sur la chaussée d'en face compte comme proche. Disponibilité inconnue.
+- Pack IRVE figé à sa date de génération : le mettre à jour impose de relancer `tools/volt/irve_pack.py` et de recompiler.
+- Le modèle énergétique ignore la météo (température non renseignée) ; la vitesse vient des temps du routeur, pas du trafic.
+- L'estimation de batterie à l'arrivée dans Android Auto utilise encore la vitesse moyenne du trajet restant.
 - Pas d'indicateur batterie sur l'écran carte du téléphone (seulement dans Réglages > Véhicule électrique et Android Auto).
 - Adresses de support et liens « noter l'app » renvoient encore vers Organic Maps.
 - Nom du fichier APK : `OrganicMaps-<version>-google-debug.apk`.
-- Fork GitHub pas encore créé : `gh` n'est pas authentifié sur ce poste.

@@ -82,14 +82,33 @@
         android:layout_marginEnd="@dimen/volt_space_m"
         android:background="@color/volt_divider" />
 
-      <TextView
-        android:id="@+id/distance"
+      <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:includeFontPadding="false"
-        android:lines="1"
-        android:textAppearance="@style/Volt.TextAppearance.Display"
-        tools:text="2,5 km"/>
+        android:orientation="vertical">
+        <TextView
+          android:id="@+id/distance"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:includeFontPadding="false"
+          android:lines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Display"
+          tools:text="2,5 km"/>
+
+        <!-- Volt: written instruction, shown only where the screen is tall enough. -->
+        <TextView
+          android:id="@+id/volt_maneuver_text"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_xxs"
+          android:ellipsize="end"
+          android:maxWidth="@dimen/volt_maneuver_text_max_width"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          android:visibility="gone"
+          tools:text="Prendre la 2e sortie"
+          tools:visibility="visible"/>
+      </LinearLayout>
     </LinearLayout>
 
     <!-- Maneuver right after the next one. -->
@@ -140,6 +159,7 @@
   <!-- The only current-speed display: speed and limit together. -->
   <app.organicmaps.sdk.widgets.speedlimit.CombinedSpeedView
     android:id="@+id/nav_speed_limit"
+    style="@style/Volt.CombinedSpeedView"
     android:layout_width="wrap_content"
     android:layout_height="68dp"
     android:layout_marginTop="@dimen/volt_space_s"

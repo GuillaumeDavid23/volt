@@ -12,14 +12,17 @@
   <dimen name="volt_radius_m">18dp</dimen>
   <dimen name="volt_radius_l">24dp</dimen>
   <dimen name="volt_radius_pill">28dp</dimen>
-  <dimen name="volt_stroke">1dp</dimen>
-  <dimen name="volt_stroke_accent">1.5dp</dimen>
+  <dimen name="volt_stroke">0.75dp</dimen>
+  <dimen name="volt_stroke_accent">1dp</dimen>
 
   <dimen name="volt_elevation_map">6dp</dimen>
   <!-- Touch targets: 48dp minimum, larger on the map for use while driving. -->
   <dimen name="volt_map_button">52dp</dimen>
   <dimen name="volt_map_button_icon">24dp</dimen>
-  <dimen name="volt_turn_icon">52dp</dimen>
+  <!-- Compact on narrow phones so the maneuver card and the speedometer never overlap. -->
+  <dimen name="volt_turn_icon">44dp</dimen>
+  <dimen name="volt_text_display">28sp</dimen>
+  <dimen name="volt_maneuver_text_max_width">200dp</dimen>
   <dimen name="volt_nav_panel_min_height">76dp</dimen>
   <dimen name="volt_battery_row_height">52dp</dimen>
   <dimen name="volt_preview_height">200dp</dimen>

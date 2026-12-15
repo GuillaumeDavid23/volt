@@ -51,6 +51,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   private final TextView mNextStreet;
   @Nullable
   private String mManeuverText;
+  @NonNull
+  private final TextView mManeuverTextView;
 
   @NonNull
   private final LanesView mLanesView;
@@ -85,6 +87,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     View turnFrame = mTopFrame.findViewById(R.id.nav_next_turn_frame);
     mNextTurnImage = turnFrame.findViewById(R.id.turn);
     mNextTurnDistance = turnFrame.findViewById(R.id.distance);
+    mManeuverTextView = turnFrame.findViewById(R.id.volt_maneuver_text);
 
     mNextNextTurnFrame = mTopFrame.findViewById(R.id.nav_next_next_turn_frame);
     mNextNextTurnImage = mNextNextTurnFrame.findViewById(R.id.turn);
@@ -211,6 +214,12 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
                                                                       mNextStreet.getTextSize()));
     else if (hasStreet)
       mNextStreet.setText(mManeuverText);
+    // Volt: written instruction under the distance, unless the street card already shows it.
+    final boolean showManeuverText = !TextUtils.isEmpty(mManeuverText) && !TextUtils.isEmpty(info.nextStreet)
+                                  && mFrame.getResources().getBoolean(R.bool.volt_show_maneuver_text);
+    UiUtils.showIf(showManeuverText, mManeuverTextView);
+    if (showManeuverText)
+      mManeuverTextView.setText(mManeuverText);
     int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding);
     if (hasStreet)
       margin += mStreetFrame.getHeight();

@@ -9,7 +9,7 @@
   <!-- Distance to the next maneuver. -->
   <style name="Volt.TextAppearance.Display">
     <item name="android:fontFamily">sans-serif-medium</item>
-    <item name="android:textSize">32sp</item>
+    <item name="android:textSize">@dimen/volt_text_display</item>
     <item name="android:textStyle">bold</item>
     <item name="android:fontFeatureSettings">tnum</item>
     <item name="android:letterSpacing">-0.01</item>
@@ -130,5 +130,53 @@
   <style name="Volt.MapButton.Divider.Vertical">
     <item name="android:layout_width">@dimen/volt_stroke</item>
     <item name="android:layout_height">24dp</item>
+  </style>
+
+  <!-- Speedometer: the current-speed half follows the theme (dark slate at night). The speed-limit
+       sign keeps the library's regulatory white disc, red ring and black digits in every theme. -->
+  <style name="Volt.CurrentSpeed.Colors" parent="">
+    <item name="om_widget_background_color">@color/volt_surface_high</item>
+    <item name="om_widget_frame_color">@color/volt_surface_high</item>
+    <item name="om_widget_outline_color">@color/volt_surface_high</item>
+    <item name="om_widget_text_color">@color/volt_on_surface</item>
+  </style>
+
+  <style name="Volt.CurrentSpeed.Colors.Normal" />
+
+  <style name="Volt.CurrentSpeed.Colors.Warning">
+    <item name="om_widget_text_color">@color/volt_warning</item>
+  </style>
+
+  <style name="Volt.CurrentSpeed.Colors.Alert" parent="OmWidget.CurrentSpeed.Combined.Colors.Alert" />
+
+  <style name="Volt.CurrentSpeed.Palette" parent="">
+    <item name="om_widget_colors_normal">@style/Volt.CurrentSpeed.Colors.Normal</item>
+    <item name="om_widget_colors_warning">@style/Volt.CurrentSpeed.Colors.Warning</item>
+    <item name="om_widget_colors_alert">@style/Volt.CurrentSpeed.Colors.Alert</item>
+  </style>
+
+  <style name="Volt.CombinedSpeed.Colors" parent="">
+    <item name="om_widget_background_color">@color/volt_surface_high</item>
+  </style>
+
+  <style name="Volt.CombinedSpeed.Colors.Normal" />
+
+  <style name="Volt.CombinedSpeed.Colors.Warning" />
+
+  <style name="Volt.CombinedSpeed.Colors.Alert" parent="OmWidget.CombinedSpeed.Colors.Alert" />
+
+  <style name="Volt.CombinedSpeed.Palette" parent="">
+    <item name="om_widget_colors_normal">@style/Volt.CombinedSpeed.Colors.Normal</item>
+    <item name="om_widget_colors_warning">@style/Volt.CombinedSpeed.Colors.Warning</item>
+    <item name="om_widget_colors_alert">@style/Volt.CombinedSpeed.Colors.Alert</item>
+  </style>
+
+  <style name="Volt.CurrentSpeedView" parent="OmWidget.CurrentSpeedView.Combined">
+    <item name="om_widget_square_palette">@style/Volt.CurrentSpeed.Palette</item>
+  </style>
+
+  <style name="Volt.CombinedSpeedView" parent="OmWidget.CombinedSpeedView">
+    <item name="om_widget_background_palette">@style/Volt.CombinedSpeed.Palette</item>
+    <item name="om_widget_current_speed_view_style">@style/Volt.CurrentSpeedView</item>
   </style>
 </resources>

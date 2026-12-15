@@ -48,4 +48,21 @@
   <string name="volt_nav_battery_insufficient">%1$sRange too short: %2$d %% missing (estimate)</string>
   <string name="volt_nav_battery_charging_planned">%1$sCharging stop planned on the way</string>
   <string name="volt_category_charging">Charging station</string>
+  <!-- Maneuvers: read by TalkBack, shown when the next street has no name -->
+  <string name="volt_maneuver_straight">Continue straight</string>
+  <string name="volt_maneuver_right">Turn right</string>
+  <string name="volt_maneuver_sharp_right">Turn sharp right</string>
+  <string name="volt_maneuver_slight_right">Bear right</string>
+  <string name="volt_maneuver_left">Turn left</string>
+  <string name="volt_maneuver_sharp_left">Turn sharp left</string>
+  <string name="volt_maneuver_slight_left">Bear left</string>
+  <string name="volt_maneuver_u_turn">Make a U-turn</string>
+  <string name="volt_maneuver_roundabout">Enter the roundabout</string>
+  <string name="volt_maneuver_roundabout_exit">At the roundabout, take exit %1$d</string>
+  <string name="volt_maneuver_leave_roundabout">Exit the roundabout</string>
+  <string name="volt_maneuver_stay_roundabout">Stay on the roundabout</string>
+  <string name="volt_maneuver_arrived">Destination reached</string>
+  <string name="volt_maneuver_exit_left">Take the exit on the left</string>
+  <string name="volt_maneuver_exit_right">Take the exit on the right</string>
+  <string name="volt_maneuver_in">%1$s, in %2$s</string>
 </resources>

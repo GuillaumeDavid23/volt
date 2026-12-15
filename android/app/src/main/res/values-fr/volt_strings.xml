@@ -48,4 +48,21 @@
   <string name="volt_nav_battery_insufficient">%1$sAutonomie insuffisante : il manque %2$d %% (estimation)</string>
   <string name="volt_nav_battery_charging_planned">%1$sRecharge prévue sur le trajet</string>
   <string name="volt_category_charging">Borne de recharge</string>
+  <!-- Manœuvres : lues par TalkBack, affichées quand la prochaine rue n’a pas de nom -->
+  <string name="volt_maneuver_straight">Continuez tout droit</string>
+  <string name="volt_maneuver_right">Tournez à droite</string>
+  <string name="volt_maneuver_sharp_right">Tournez franchement à droite</string>
+  <string name="volt_maneuver_slight_right">Serrez à droite</string>
+  <string name="volt_maneuver_left">Tournez à gauche</string>
+  <string name="volt_maneuver_sharp_left">Tournez franchement à gauche</string>
+  <string name="volt_maneuver_slight_left">Serrez à gauche</string>
+  <string name="volt_maneuver_u_turn">Faites demi-tour</string>
+  <string name="volt_maneuver_roundabout">Entrez dans le rond-point</string>
+  <string name="volt_maneuver_roundabout_exit">Au rond-point, prenez la sortie %1$d</string>
+  <string name="volt_maneuver_leave_roundabout">Sortez du rond-point</string>
+  <string name="volt_maneuver_stay_roundabout">Restez sur le rond-point</string>
+  <string name="volt_maneuver_arrived">Destination atteinte</string>
+  <string name="volt_maneuver_exit_left">Prenez la sortie à gauche</string>
+  <string name="volt_maneuver_exit_right">Prenez la sortie à droite</string>
+  <string name="volt_maneuver_in">%1$s, dans %2$s</string>
 </resources>

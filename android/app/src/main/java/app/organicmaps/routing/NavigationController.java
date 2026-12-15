@@ -49,6 +49,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
   private final View mStreetFrame;
   private final TextView mNextStreet;
+  @Nullable
+  private String mManeuverText;
 
   @NonNull
   private final LanesView mLanesView;
@@ -157,6 +159,10 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   {
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
     mNextTurnImage.setImageResource(info.carDirection.getTurnRes(info.exitNum));
+    mManeuverText = fr.hexoria.volt.app.VoltManeuverText.of(mFrame.getContext(), info.carDirection, info.exitNum);
+    ((View) mNextTurnImage.getParent())
+        .setContentDescription(mFrame.getContext().getString(
+            R.string.volt_maneuver_in, mManeuverText, Utils.formatDistance(mFrame.getContext(), info.distToTurn)));
 
     final boolean showNextNextTurn = info.hasNextNextTurn();
     UiUtils.showIf(showNextNextTurn, mNextNextTurnFrame);
@@ -172,6 +178,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   {
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
     mNextTurnImage.setImageResource(info.pedestrianDirection.getTurnRes());
+    mManeuverText = null;
   }
 
   public void update(@Nullable RoutingInfo info)
@@ -194,13 +201,16 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
   private void updateStreetView(@NonNull RoutingInfo info)
   {
-    boolean hasStreet = !TextUtils.isEmpty(info.nextStreet);
+    // Volt: an unnamed road still gets a readable instruction.
+    boolean hasStreet = !TextUtils.isEmpty(info.nextStreet) || !TextUtils.isEmpty(mManeuverText);
     // Sic: don't use UiUtils.showIf() here because View.GONE breaks layout
     // https://github.com/organicmaps/organicmaps/issues/3732
     UiUtils.visibleIf(hasStreet, mStreetFrame);
     if (!TextUtils.isEmpty(info.nextStreet))
       mNextStreet.setText(RoadShieldUtils.createStreetTextWithShields(info.nextStreet, info.nextStreetRoadShields,
                                                                       mNextStreet.getTextSize()));
+    else if (hasStreet)
+      mNextStreet.setText(mManeuverText);
     int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding);
     if (hasStreet)
       margin += mStreetFrame.getHeight();

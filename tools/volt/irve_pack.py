@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Build Volt's charging-station pack from the consolidated French IRVE file.
+
+Source: https://transport.data.gouv.fr/datasets/fichier-consolide-des-bornes-de-recharge-pour-vehicules-electriques
+Licence: Licence Ouverte / Open Licence 2.0 (Etalab). Attribution is written in the pack header.
+
+Usage: python3 -I tools/volt/irve_pack.py irve.csv android/app/src/main/assets/volt/irve_stations.pack
+
+The pack is gzip-compressed TSV. It is not named .gz because aapt would unpack and rename it in the APK.
+
+One row per station (id_station_itinerance), points of charge aggregated:
+id, lat, lon, max_kw, connectors (C=CCS, T=Type 2, H=CHAdeMO), points, network, name, card (1/0/empty), pricing
+Stations with "Accès réservé" are dropped: they are not open to the public.
+"""
+
+import csv
+import gzip
+import sys
+from datetime import date
+
+PRICING_MAX = 80
+
+
+def clean(text):
+    return " ".join(text.replace("\t", " ").split())
+
+
+def power_kw(raw):
+    try:
+        value = float(raw)
+    except ValueError:
+        return None
+    # A few operators publish watts instead of kilowatts.
+    return value / 1000 if value >= 1000 else value
+
+
+def main(src, dst):
+    stations = {}
+    newest = ""
+    with open(src, newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["condition_acces"].strip().lower() != "accès libre":
+                continue
+            sid = row["id_station_itinerance"].strip()
+            try:
+                lat = float(row["consolidated_latitude"])
+                lon = float(row["consolidated_longitude"])
+            except ValueError:
+                continue
+            if not sid or not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+                continue
+            newest = max(newest, row["datagouv_last_modified"])
+            s = stations.setdefault(sid, {
+                "lat": lat, "lon": lon, "kw": 0.0, "conn": set(), "pdc": set(),
+                "network": clean(row["nom_enseigne"] or row["nom_operateur"]),
+                "name": clean(row["nom_station"]), "card": None, "pricing": clean(row["tarification"])[:PRICING_MAX],
+            })
+            kw = power_kw(row["puissance_nominale"])
+            if kw:
+                s["kw"] = max(s["kw"], kw)
+            for col, letter in (("prise_type_combo_ccs", "C"), ("prise_type_2", "T"), ("prise_type_chademo", "H")):
+                if row[col].strip().lower() == "true":
+                    s["conn"].add(letter)
+            s["pdc"].add(row["id_pdc_itinerance"].strip() or str(len(s["pdc"])))
+            card = row["paiement_cb"].strip().lower()
+            if card in ("true", "false"):
+                s["card"] = (s["card"] or False) or card == "true"
+
+    with gzip.open(dst, "wt", encoding="utf-8", compresslevel=9) as out:
+        out.write("# Volt IRVE pack v1\n")
+        out.write("# Source: fichier consolidé des bornes de recharge IRVE, transport.data.gouv.fr\n")
+        out.write("# Licence Ouverte / Open Licence 2.0 (Etalab)\n")
+        out.write(f"# Source last modified: {newest[:10]}; generated: {date.today().isoformat()}\n")
+        for sid in sorted(stations):
+            s = stations[sid]
+            if s["kw"] <= 0 or not s["conn"]:
+                continue
+            card = "" if s["card"] is None else ("1" if s["card"] else "0")
+            conn = "".join(sorted(s["conn"]))
+            out.write(f"{sid}\t{s['lat']:.5f}\t{s['lon']:.5f}\t{s['kw']:g}\t{conn}\t{len(s['pdc'])}\t"
+                      f"{s['network']}\t{s['name']}\t{card}\t{s['pricing']}\n")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    main(sys.argv[1], sys.argv[2])

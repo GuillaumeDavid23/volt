@@ -199,8 +199,11 @@ internal class RouteProfile(
     fun secondsBetween(from: Double, to: Double) = at(seconds, to) - at(seconds, from)
 
     private fun at(values: DoubleArray, x: Double): Double {
-        val i = km.indexOfFirst { it >= x }
+        // Binary search: the planner calls this millions of times on long routes.
+        val found = km.binarySearch(x)
+        val i = if (found >= 0) found else -found - 1
         if (i <= 0) return values[0]
+        if (i >= km.size) return values.last()
         val span = km[i] - km[i - 1]
         val t = if (span > 0) min((x - km[i - 1]) / span, 1.0) else 1.0
         return values[i - 1] + (values[i] - values[i - 1]) * t

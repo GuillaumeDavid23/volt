@@ -30,6 +30,12 @@ object VoltVehicle {
         newProvider?.start()
     }
 
+    /** Restores the learned consumption factor saved from earlier trips. */
+    @JvmStatic
+    fun restoreCorrectionFactor(factor: Double) {
+        estimator = EnergyConsumptionEstimator(profile, factor)
+    }
+
     /** Last battery reading, or null when none or older than [BatteryState.DEFAULT_MAX_AGE_MS]. */
     @JvmStatic
     @JvmOverloads

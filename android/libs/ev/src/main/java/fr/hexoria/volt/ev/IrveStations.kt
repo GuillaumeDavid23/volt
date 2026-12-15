@@ -1,0 +1,101 @@
+package fr.hexoria.volt.ev
+
+import java.io.BufferedReader
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.util.zip.GZIPInputStream
+import kotlin.math.cos
+import kotlin.math.floor
+
+/**
+ * Reads the station pack built by `tools/volt/irve_pack.py` (gzip TSV, one station per line).
+ * Source data: French IRVE consolidated file, Licence Ouverte 2.0; the header lines carry the attribution.
+ */
+object IrvePack {
+    const val SOURCE = "IRVE"
+    private const val FIELDS = 10
+
+    /** Header comment lines ("# ..."), kept for attribution and data date. */
+    class Result(val header: List<String>, val stations: List<ChargingStation>)
+
+    fun readGzip(input: InputStream): Result = read(GZIPInputStream(input))
+
+    fun read(input: InputStream): Result {
+        val header = ArrayList<String>()
+        val stations = ArrayList<ChargingStation>()
+        BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { lines ->
+            for (line in lines) {
+                when {
+                    line.startsWith("#") -> header.add(line.removePrefix("#").trim())
+                    line.isNotBlank() -> parse(line)?.let(stations::add)
+                }
+            }
+        }
+        return Result(header, stations)
+    }
+
+    internal fun parse(line: String): ChargingStation? {
+        val f = line.split('\t')
+        if (f.size < FIELDS) return null
+        val lat = f[1].toDoubleOrNull() ?: return null
+        val lon = f[2].toDoubleOrNull() ?: return null
+        val kw = f[3].toDoubleOrNull() ?: return null
+        val connectors = f[4].mapNotNull {
+            when (it) {
+                'C' -> Connector.CCS
+                'T' -> Connector.TYPE2
+                'H' -> Connector.CHADEMO
+                else -> null
+            }
+        }.toSet()
+        return ChargingStation(
+            id = f[0],
+            name = f[7],
+            lat = lat,
+            lon = lon,
+            maxPowerKw = kw,
+            connectors = connectors,
+            pointCount = f[5].toIntOrNull(),
+            network = f[6].ifBlank { null },
+            pricing = f[9].ifBlank { null },
+            cardPayment = when (f[8]) {
+                "1" -> true
+                "0" -> false
+                else -> null
+            },
+            source = SOURCE,
+        )
+    }
+}
+
+/** Fixed-size lat/lon grid over a station list; good enough for a country-sized set. */
+class GridStationIndex(stations: List<ChargingStation>, private val cellDeg: Double = 0.05) :
+    ChargingStationProvider {
+    private val cells = HashMap<Long, MutableList<ChargingStation>>()
+
+    val size = stations.size
+
+    init {
+        stations.forEach { cells.getOrPut(key(cell(it.lat), cell(it.lon))) { ArrayList() }.add(it) }
+    }
+
+    override fun stationsNear(lat: Double, lon: Double, radiusKm: Double): List<ChargingStation> {
+        val dLat = radiusKm / Geo.KM_PER_DEGREE_LAT
+        val dLon = radiusKm / (Geo.KM_PER_DEGREE_LAT * cos(Math.toRadians(lat)).coerceAtLeast(MIN_COS))
+        val result = ArrayList<ChargingStation>()
+        for (y in cell(lat - dLat)..cell(lat + dLat)) {
+            for (x in cell(lon - dLon)..cell(lon + dLon)) {
+                cells[key(y, x)]?.filterTo(result) { Geo.distanceKm(lat, lon, it.lat, it.lon) <= radiusKm }
+            }
+        }
+        return result
+    }
+
+    private fun cell(deg: Double) = floor(deg / cellDeg).toInt()
+
+    private fun key(y: Int, x: Int) = (y.toLong() shl 32) or (x.toLong() and 0xFFFFFFFFL)
+
+    private companion object {
+        const val MIN_COS = 0.01
+    }
+}

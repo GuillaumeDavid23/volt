@@ -309,6 +309,10 @@ public class Framework
   /// @param[in] maxDistM Max distance between points in meters.
   public static native JunctionInfo[] nativeGetRouteJunctionPoints(double maxDistM);
 
+  /** Volt: flat [lat, lon, distM, timeS, altM] per route point (altM NaN when unknown), or null without a route. */
+  @Nullable
+  public static native double[] nativeGetRouteEnergyProfile();
+
   /**
    * The elevation profile of the current route. A track preview charts the whole followed track instead, so its
    * distances, including the ones passed to {@link #nativeRouteSetElevationActivePoint}, count from the track start.

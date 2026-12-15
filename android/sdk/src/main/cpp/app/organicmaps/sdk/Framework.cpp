@@ -63,6 +63,7 @@
 #include "ge0/url_generator.hpp"
 
 #include <functional>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -1405,6 +1406,35 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteJunction
   }
 
   return routing_jni::CreateJunctionInfoArray(env, result);
+}
+
+// Volt: flat [lat, lon, distM, timeS, altM] per route point, for the EV energy model. altM is NaN when unknown.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyProfile(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  auto const & route = *session.GetRoute();
+  auto const & segments = route.GetRouteSegments();
+  std::vector<jdouble> values;
+  values.reserve((segments.size() + 1) * 5);
+  auto const push = [&](m2::PointD const & pt, double distM, double timeS, geometry::Altitude alt)
+  {
+    auto const ll = mercator::ToLatLon(pt);
+    double const altM =
+        alt == geometry::kInvalidAltitude ? std::numeric_limits<double>::quiet_NaN() : static_cast<double>(alt);
+    values.insert(values.end(), {ll.m_lat, ll.m_lon, distM, timeS, altM});
+  };
+  auto const firstAlt = segments.empty() ? geometry::kInvalidAltitude : segments.front().GetJunction().GetAltitude();
+  push(route.GetPoly().Front(), 0.0, 0.0, firstAlt);
+  for (auto const & s : segments)
+    push(s.GetJunction().GetPoint(), s.GetDistFromBeginningMeters(), s.GetTimeFromBeginningSec(),
+         s.GetJunction().GetAltitude());
+
+  jdoubleArray result = env->NewDoubleArray(static_cast<jsize>(values.size()));
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
+  return result;
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)

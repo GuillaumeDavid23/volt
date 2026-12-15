@@ -125,6 +125,12 @@ public class RoutingController
     void onNavigationStateChanged(boolean active);
   }
 
+  /** Process-scoped observer of successful route builds, independent of the UI {@link Container}. Used by Volt. */
+  public interface RouteBuiltListener
+  {
+    void onRouteBuilt();
+  }
+
   private static final RoutingController sInstance = new RoutingController();
 
   @Nullable
@@ -135,6 +141,7 @@ public class RoutingController
 
   @NonNull
   private final ObserverList<NavigationStateListener> mNavigationStateListeners = new ObserverList<>();
+  private final ObserverList<RouteBuiltListener> mRouteBuiltListeners = new ObserverList<>();
 
   private BuildState mBuildState = BuildState.NONE;
   private State mState = State.NONE;
@@ -204,6 +211,8 @@ public class RoutingController
     mLastBuildProgress = 100;
     if (mContainer != null)
       mContainer.onBuiltRoute();
+    for (final RouteBuiltListener listener : mRouteBuiltListeners)
+      listener.onRouteBuilt();
   }
 
   private final RoutingProgressListener mRoutingProgressListener = progress ->
@@ -318,6 +327,11 @@ public class RoutingController
   public void removeNavigationStateListener(@NonNull NavigationStateListener listener)
   {
     mNavigationStateListeners.removeObserver(listener);
+  }
+
+  public void addRouteBuiltListener(@NonNull RouteBuiltListener listener)
+  {
+    mRouteBuiltListeners.addObserver(listener);
   }
 
   private void setBuildState(BuildState newState)

@@ -19,6 +19,11 @@
 | 15/12/2026 | Nouvelle fonction JNI pour le profil de route plutôt que la vitesse moyenne | La moyenne sous-estime de 20 à 30 % la consommation sur autoroute (aéro en v²) |
 | 15/12/2026 | Apprentissage seulement sur des lectures MESURÉES | Une donnée simulée ne doit jamais entraîner le modèle |
 | 15/12/2026 | Courbe DC prudente (test Fastned) | Le modèle donne 34 min pour 10→80 % contre 28 annoncées : préférer arriver avec de la marge |
+| 15/12/2026 | Marqueur voiture = maillage 3D texturé en gris, teinté par le moteur | Une seule ressource pour 9 couleurs ; réutilise `Arrow3d` (ombre, perspective, orientation) sans nouveau shader |
+| 15/12/2026 | Couleur et halo ajoutés à `Arrow3dCustomDecl` plutôt qu'un nouveau rendu | Trois petits points d'accroche dans drape, aucun changement de shader sur GL, Vulkan et Metal |
+| 15/12/2026 | Couleurs OM redirigées vers des jetons `volt_*` | Palette centralisée, peu de lignes upstream modifiées |
+| 15/12/2026 | Police système, pas de police embarquée | APK plus léger ; chiffres tabulaires pour la stabilité des valeurs |
+| 15/12/2026 | Barre de catégories permanente au lieu du menu circulaire | Un geste au lieu de deux en conduisant ; bornes de recharge en premier |
 
 ## Limites connues
 
@@ -30,6 +35,7 @@
 - Pack IRVE figé à sa date de génération : le mettre à jour impose de relancer `tools/volt/irve_pack.py` et de recompiler.
 - Le modèle énergétique ignore la météo (température non renseignée) ; la vitesse vient des temps du routeur, pas du trafic.
 - L'estimation de batterie à l'arrivée dans Android Auto utilise encore la vitesse moyenne du trajet restant.
-- Pas d'indicateur batterie sur l'écran carte du téléphone (seulement dans Réglages > Véhicule électrique et Android Auto).
+- Sur le téléphone, la batterie n'apparaît que pendant la navigation (estimation à l'arrivée dans le panneau inférieur) ; pas encore de pastille sur la carte hors navigation.
+- La refonte visuelle (marqueur voiture, panneaux, carte nocturne) est compilée mais **n'a pas encore été vue sur un téléphone** ni dans Android Auto.
 - Adresses de support et liens « noter l'app » renvoient encore vers Organic Maps.
 - Nom du fichier APK : `OrganicMaps-<version>-google-debug.apk`.

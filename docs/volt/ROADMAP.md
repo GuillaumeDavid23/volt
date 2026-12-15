@@ -36,10 +36,15 @@
 ## Phase 4 : interface
 
 - ⬜ Pastille batterie et autonomie sur la carte du téléphone
-- ⬜ Panneau de navigation : batterie à l'arrivée, prochain arrêt, durée de recharge
+- 🟡 Panneau de navigation : arrivée, durée, distance, vitesse affichée une seule fois, batterie estimée à l'arrivée si lecture fraîche (compilé, non essayé sur téléphone)
+- ⬜ Panneau de navigation : prochain arrêt de recharge, durée de recharge
 - 🟡 Android Auto : batterie dans les barres d'actions
 - ⬜ Android Auto : arrêts de recharge dans le trajet, icônes de bornes sur la carte
-- ⬜ Direction visuelle Volt (palette, thème sombre)
+- 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, carte nocturne contrastée (compilé, non essayé sur téléphone)
+- 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé, non essayé sur téléphone)
+- 🟡 Barre de catégories (bornes, parking, restauration) à la place du menu circulaire
+- ⬜ Pictogrammes de manœuvre redessinés au style Volt
+- ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
 
 ## Phase 5 : améliorations
 

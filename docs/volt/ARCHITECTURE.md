@@ -9,10 +9,15 @@ Volt est un fork d'Organic Maps. Le moteur C++ (cartes, recherche, routage, rend
 | `android/libs/ev/` (`fr.hexoria.volt.ev`) | Logique pure, sans API Android : testable en JVM |
 | `android/app/src/main/java/fr/hexoria/volt/app/` | Code Android : Bluetooth, démarrage, écran véhicule |
 | `android/libs/car/.../screens/VoltCarUi.java` | Affichage batterie dans Android Auto |
-| `docs/volt/` | Documentation Volt |
+| `android/app/src/main/java/fr/hexoria/volt/app/Vehicle*` | Apparence du marqueur : préférences, aperçu, écran de réglages |
+| `android/libs/ev/.../ui/VehicleAppearance.kt` | Modèle des préférences du marqueur (testé en JVM) |
+| `tools/volt/vehicle_marker.py` | Génère `car.obj`, `car_shadow.obj`, `car.png` |
+| `docs/volt/`, `docs/design/` | Documentation Volt, identité visuelle |
 | `.github/workflows/volt-android.yaml` | CI Volt |
 
-Fichiers upstream modifiés (points d'accroche, à surveiller lors des fusions) : `android/build.gradle` (appId), `android/settings.gradle`, `android/app/build.gradle`, `AndroidManifest.xml`, `MwmApplication.java` (deux lignes), `SettingsPrefsFragment.java`, `prefs_main.xml`, `MapScreen.java`, `NavigationScreen.java`, `libs/branding` (nom, couleur d'icône), `RoutingController.java` (écouteur `RouteBuiltListener`), `Framework.java` et `Framework.cpp` (JNI `nativeGetRouteEnergyProfile`).
+Fichiers upstream modifiés (points d'accroche, à surveiller lors des fusions) : `android/build.gradle` (appId), `android/settings.gradle`, `android/app/build.gradle`, `AndroidManifest.xml`, `MwmApplication.java` (deux lignes), `SettingsPrefsFragment.java`, `prefs_main.xml`, `MapScreen.java`, `NavigationScreen.java`, `libs/branding` (nom, couleur d'icône), `RoutingController.java` (écouteur `RouteBuiltListener`), `Framework.java` et `Framework.cpp` (JNI `nativeGetRouteEnergyProfile`, `nativeSetVehicleMarker`).
+
+Refonte visuelle (voir `docs/design/`) : `libs/drape_frontend/arrow3d.*` et `drape_engine_params.hpp` (couleur et halo du marqueur), `libs/map/framework.*` (`SetCustomArrow3d` conservé entre deux moteurs), `values*/colors.xml` (couleurs OM redirigées vers les jetons `volt_*`), `layout_nav*.xml`, `layout_nav_bottom_numbers.xml`, `map_buttons_zoom.xml`, `map_buttons_search_frame.xml` et les quatre `map_buttons_layout_navigation.xml`, `NavMenu.java` (vitesse retirée, ligne batterie), `SearchWheel.java` (barre de catégories), `data/styles/vehicle/dark/*` et fichiers générés `drules_vehicle.*`, `colors.txt`.
 
 ## Composants
 

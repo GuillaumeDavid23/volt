@@ -4,11 +4,13 @@
 Outputs into data/symbols/default/ (or the folder given as the first argument):
   car.obj         textured top-view car mesh (positions, normals, planar UVs)
   car_shadow.obj  flat silhouette + soft ring; u = intensity (used for shadow, outline and halo)
-  car.png         albedo texture in neutral greys; the engine multiplies it by the vehicle color
+  car_<color>.png one painted texture per Volt vehicle color (body, glass, white LED light bars, red
+                  tail bar). The engine draws it with a white tint, so the lights keep their own colors
+                  while the obsolete-position tint, keyline and halo still apply.
 
 Coordinate system expected by Arrow3d: x right, y forward, -z towards the viewer. One unit is
-kArrowSize (12 dp) before zoom scaling. The default arrow spans y in [-1.0, 2.27]; the car keeps a
-similar extent so the routing offsets computed for the arrow stay valid.
+kArrowSize (12 dp) before zoom scaling. The default arrow spans y in [-1.0, 2.27]; the car keeps its rear
+close to -1.0 so the routing offset computed for the arrow stays valid.
 
 Only the Python standard library is used, so the assets can be regenerated anywhere:
   python3 tools/volt/vehicle_marker.py
@@ -20,18 +22,31 @@ import struct
 import sys
 import zlib
 
-# Footprint.
+# Footprint of an electric crossover (about 4.75 m x 1.92 m, ratio 2.45).
 HALF_WIDTH = 0.66
 Y_REAR = -1.10
-Y_FRONT = 2.05
+Y_FRONT = 2.13
 HALF_LENGTH = (Y_FRONT - Y_REAR) / 2.0
 Y_CENTER = (Y_FRONT + Y_REAR) / 2.0
-END_ROUNDNESS = 5.0  # Superellipse exponent of the nose and tail.
+END_ROUNDNESS = 4.2  # Superellipse exponent of the nose and tail: rounded corners, flat ends.
 
 # Heights (positive = towards the viewer, written as -z).
-SILL_HEIGHT = 0.10
-BODY_HEIGHT = 0.30
-CABIN_HEIGHT = 0.26
+SILL_HEIGHT = 0.12
+BODY_HEIGHT = 0.40
+CABIN_HEIGHT = 0.22
+
+# Vehicle colors, same keys and values as VehicleColor in android/libs/ev (ui/VehicleAppearance.kt).
+COLORS = {
+  'electric_blue': 0x1E8BFF,
+  'white': 0xF2F4F7,
+  'black': 0x353A42,
+  'gray': 0x8C95A1,
+  'red': 0xE3262F,
+  'green': 0x22C98A,
+  'yellow': 0xFFC21A,
+  'orange': 0xFF7A1A,
+  'violet': 0x8B5CF6,
+}
 
 # Grid resolution of the top surface.
 ROWS = 56
@@ -51,22 +66,23 @@ def half_width(yn):
   """Half width of the footprint at normalized length yn in [-1, 1] (front = +1)."""
   a = min(1.0, abs(yn))
   w = HALF_WIDTH * (1.0 - a**END_ROUNDNESS) ** (1.0 / END_ROUNDNESS)
-  # The nose is slightly narrower than the tail.
-  return w * (1.0 - 0.05 * max(0.0, yn) ** 2)
+  # Soft wheel-arch flares and a nose a little narrower than the tail.
+  flare = 0.025 * (math.exp(-((yn - 0.56) / 0.16) ** 2) + math.exp(-((yn + 0.62) / 0.16) ** 2))
+  return w * (1.0 + flare) * (1.0 - 0.06 * max(0.0, yn) ** 2)
 
 
 def cabin_profile(yn):
-  # Rear window slope, roof, windshield slope.
-  return smoothstep(-0.66, -0.40, yn) * (1.0 - smoothstep(0.16, 0.50, yn))
+  # Short steep hatch, long roof, raked windshield.
+  return smoothstep(-0.86, -0.64, yn) * (1.0 - smoothstep(0.16, 0.46, yn))
 
 
 def height(xn, yn):
   ax = min(1.0, abs(xn))
-  shoulder = (1.0 - ax**3) ** (1.0 / 3.0)
-  ends = (1.0 - min(1.0, abs(yn)) ** 6) ** (1.0 / 6.0)
+  shoulder = (1.0 - ax**2.4) ** (1.0 / 2.4)
+  ends = (1.0 - min(1.0, abs(yn)) ** 4) ** (1.0 / 4.0)
   body = SILL_HEIGHT + (BODY_HEIGHT - SILL_HEIGHT) * shoulder * ends
-  body -= 0.05 * smoothstep(0.45, 1.0, yn)  # Hood dips towards the nose.
-  cabin_x = 1.0 - smoothstep(0.60, 0.86, ax)
+  body -= 0.07 * smoothstep(0.48, 1.0, yn)  # Short hood dips towards the nose.
+  cabin_x = 1.0 - smoothstep(0.58, 0.84, ax)  # Tumblehome: the greenhouse is narrower than the body.
   return body + CABIN_HEIGHT * cabin_profile(yn) * cabin_x
 
 
@@ -205,57 +221,79 @@ def write_shadow_obj(path, verts, faces):
       f.write('f ' + ' '.join('%d/%d' % fv for fv in face) + '\n')
 
 
-# Albedo in linear-ish 0..1 grey levels; multiplied by the vehicle color at render time.
-BODY = (0.93, 0.93, 0.95)
-GLASS = (0.10, 0.12, 0.16)
-GLASS_HIGHLIGHT = (0.22, 0.26, 0.32)
-LIGHT_FRONT = (1.0, 1.0, 1.0)
-LIGHT_REAR = (0.55, 0.20, 0.22)
-TRIM = (0.55, 0.56, 0.60)
+# Paint, as 0..1 RGB. The texture is drawn with a white tint, so these are the final colors before lighting.
+GLASS = (0.07, 0.09, 0.12)
+GLASS_EDGE = (0.16, 0.19, 0.24)
+GLASS_SHEEN = (0.24, 0.29, 0.36)
+TRIM = (0.10, 0.11, 0.13)
+LED = (1.0, 1.0, 0.98)
+LED_SOFT = (0.86, 0.92, 1.0)
+TAIL = (0.86, 0.06, 0.12)
+TAIL_CORE = (1.0, 0.30, 0.32)
+
+
+def rgb(hex_color):
+  return tuple(((hex_color >> s) & 0xFF) / 255.0 for s in (16, 8, 0))
 
 
 def scale(c, k):
   return tuple(min(1.0, v * k) for v in c)
 
 
-def albedo(xn, yn):
-  """Albedo for normalized footprint coordinates, None outside the car."""
+def mix(a, b, t):
+  return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def albedo(xn, yn, body):
+  """Paint for normalized footprint coordinates, None outside the car."""
   if abs(yn) > 1.0 or abs(xn) > 1.0:
     return None
   ax = abs(xn)
   ay = abs(yn)
-  # Panel line along the outline gives a crisp silhouette on any map color.
-  if ax > 0.955 or ay > 0.99:
+  # Dark rubbing strip along the outline: a crisp edge on any map.
+  if ax > 0.965 or ay > 0.992:
     return TRIM
-  # Baked occlusion towards the edges adds depth in the flat 2D view.
-  shade = 1.0 - 0.20 * smoothstep(0.72, 0.96, ax) - 0.15 * smoothstep(0.82, 0.99, ay)
-  # Windshield: wider at its base, rounded upper corners.
-  if 0.17 < yn < 0.47:
-    t = (yn - 0.17) / 0.30
-    if ax < 0.58 + 0.22 * t - 0.10 * (1.0 - t) ** 4:
-      streak = xn + 0.7 * (yn - 0.17)
-      return GLASS_HIGHLIGHT if 0.30 < streak < 0.40 else GLASS
-  # Rear window: wider towards the tail.
-  if -0.64 < yn < -0.42:
-    t = (yn + 0.64) / 0.22
-    if ax < 0.70 - 0.10 * t:
-      return GLASS
-  # Side windows along the greenhouse.
-  if -0.50 < yn < 0.22 and 0.66 < ax < 0.80:
+  # Rear light bar across the whole tail, brighter at the corners.
+  if -0.975 < yn < -0.935 and ax < 0.90:
+    return TAIL_CORE if ax > 0.70 else TAIL
+  # Front: slanted LED headlights at the corners joined by a thin light bar.
+  if 0.865 < yn < 0.95 and 0.42 + 0.9 * (0.95 - yn) < ax < 0.90:
+    return LED if yn > 0.885 else LED_SOFT
+  if 0.912 < yn < 0.930 and ax <= 0.52:
+    return LED_SOFT
+  # Mirrors with dark caps.
+  if 0.34 < yn < 0.41 and ax > 0.86:
+    return TRIM
+  # Windshield: wide at the base, rounded upper corners, a diagonal sheen.
+  if 0.15 < yn < 0.46:
+    t = (yn - 0.15) / 0.31
+    edge = 0.58 + 0.16 * t - 0.14 * (1.0 - t) ** 6
+    if ax < edge:
+      streak = xn + 0.8 * (yn - 0.15)
+      if 0.30 < streak < 0.37:
+        return GLASS_SHEEN
+      return GLASS_EDGE if ax > edge - 0.05 else GLASS
+  # Panoramic glass roof, separated from the windshield by a slim body-colored header.
+  if -0.62 < yn < 0.125 and ax < 0.585:
+    if ax > 0.55 or yn < -0.595 or yn > 0.10:
+      return GLASS_EDGE
+    return mix(GLASS, GLASS_EDGE, 0.6 * (yn + 0.62) / 0.745)
+  # Rear window of the hatch.
+  if -0.84 < yn < -0.655 and ax < 0.56 - 0.10 * (yn + 0.655) / -0.185:
     return GLASS
-  # Headlights.
-  if 0.86 < yn < 0.95 and 0.28 < ax < 0.84:
-    return LIGHT_FRONT
-  # Tail light bar.
-  if -0.955 < yn < -0.905 and ax < 0.86:
-    return LIGHT_REAR
-  # Mirrors.
-  if 0.12 < yn < 0.19 and 0.82 < ax:
-    return TRIM
-  # Roof is slightly brighter than the hood and trunk.
-  if -0.42 < yn < 0.17 and ax < 0.66:
-    return scale(BODY, 1.03 * shade)
-  return scale(BODY, shade)
+  # Side windows along the greenhouse, rounded ends, broken by the B-pillar.
+  if -0.68 < yn < 0.40 and 0.64 < ax < 0.78 and not -0.17 < yn < -0.11:
+    if yn > 0.30 and ax > 0.64 + (yn - 0.30) * 1.4:
+      pass
+    else:
+      return GLASS
+  # Body: baked occlusion towards the edges, hood creases, slightly brighter roof rails.
+  shade = 1.0 - 0.22 * smoothstep(0.74, 0.97, ax) - 0.16 * smoothstep(0.84, 0.99, ay)
+  if yn > 0.48 and 0.30 < ax < 0.34:
+    shade *= 0.93
+  if 0.55 < ax < 0.63 and -0.66 < yn < 0.14:
+    shade *= 1.06
+  return scale(body, shade)
 
 
 def write_png(path, width, height, rows):
@@ -272,7 +310,7 @@ def write_png(path, width, height, rows):
     f.write(png)
 
 
-def build_texture():
+def build_texture(body):
   rows = []
   for py in range(TEX_H):
     row = []
@@ -289,7 +327,7 @@ def build_texture():
           yn = (y - Y_CENTER) / HALF_LENGTH
           w = half_width(yn)
           xn = x / w if w > 1e-6 else 2.0
-          a = albedo(xn, yn)
+          a = albedo(xn, yn, body)
           if a is None:
             a = TRIM  # Bleed for texture filtering; never visible.
           for k in range(3):
@@ -308,8 +346,9 @@ def main():
   write_obj(os.path.join(out_dir, 'car.obj'), verts, uvs, normals, faces)
   sverts, sfaces = build_shadow()
   write_shadow_obj(os.path.join(out_dir, 'car_shadow.obj'), sverts, sfaces)
-  write_png(os.path.join(out_dir, 'car.png'), TEX_W, TEX_H, build_texture())
-  print('car.obj: %d triangles, car_shadow.obj: %d triangles' % (len(faces), len(sfaces)))
+  for key, value in COLORS.items():
+    write_png(os.path.join(out_dir, 'car_%s.png' % key), TEX_W, TEX_H, build_texture(rgb(value)))
+  print('car.obj: %d triangles, car_shadow.obj: %d triangles, %d textures' % (len(faces), len(sfaces), len(COLORS)))
 
 
 if __name__ == '__main__':

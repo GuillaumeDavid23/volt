@@ -16,6 +16,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [OBD2.md](OBD2.md) : PID de l'e-208, sources, sécurité, validation à faire
 - [CHARGING_DATA.md](CHARGING_DATA.md) : sources de bornes, licences
 - [ANDROID_AUTO.md](ANDROID_AUTO.md) : limites des templates, tests DHU, installation
+- [VOICE.md](VOICE.md) : VoltNav Voice, étude des voix neuronales hors ligne (Piper, Kokoro, Sherpa-ONNX), licences, architecture
 - [BUILD.md](BUILD.md) : compilation, tests, fusion upstream
 - [NOTIFICATIONS.md](NOTIFICATIONS.md) : notification de navigation, Live Updates, futures alertes électriques
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues

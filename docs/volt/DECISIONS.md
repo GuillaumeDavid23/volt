@@ -25,6 +25,7 @@
 | 15/12/2026 | Couleurs OM redirigées vers des jetons `volt_*` | Palette centralisée, peu de lignes upstream modifiées |
 | 15/12/2026 | Police système, pas de police embarquée | APK plus léger ; chiffres tabulaires pour la stabilité des valeurs |
 | 15/12/2026 | Barre de catégories permanente au lieu du menu circulaire | Un geste au lieu de deux en conduisant ; bornes de recharge en premier |
+| 15/12/2026 | VoltNav Voice : Sherpa-ONNX + voix Piper medium recommandés, Kokoro en option à remesurer, pas de pack enregistré | Piper ≈ 120 à 200 ms par phrase sur CPU cloud contre 1 à 3 s pour Kokoro ; une seule voix pour les phrases fixes et dynamiques évite toute rupture ; choix de licence espeak-ng (GPL) en attente, voir `VOICE.md` |
 
 ## Limites connues
 

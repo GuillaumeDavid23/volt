@@ -37,6 +37,7 @@ Les noms du cahier des charges correspondent à ces classes :
 | — | `IrveCsv`, `IrvePackUpdater`, `IrvePackChecks` (ev) + `IrvePackStore` (app) | Mise à jour du pack depuis l'app ; conversion identique au script sur le fichier national, validée sur le S26 Ultra |
 | — | `RouteCorridor` | Découpe la route en tronçons de 1 km, projette les bornes, testé |
 | TripEnergyMonitor | `TripEnergyMonitor` | Testé ; branché sur la navigation, facteur persistant |
+| VoltNav Voice (étude) | `ev/voice/` : `VoiceProfile`, `AnnouncementPolicy`, `FrenchSpeechNormalizer`, `EvAnnouncements`, `SpeechRouter` | Logique testée, **non branchée** ; voir `VOICE.md` |
 | AndroidAutoIntegration | `VoltCarUi` + 2 lignes dans les écrans | Batterie affichée ; non testé sur DHU ni voiture |
 | État partagé | `VoltVehicle` | Fait, testé |
 

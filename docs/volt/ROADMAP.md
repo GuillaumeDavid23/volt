@@ -47,6 +47,8 @@
 - 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - 🟡 Pictogrammes de manœuvre redessinés au style Volt, instruction écrite sous la distance, compteur sombre la nuit, bulles d'alternatives en pastilles (compilé, non essayé sur téléphone)
 - ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
+- 🟡 VoltNav Voice : étude, mesures sur CPU cloud et logique testée (profils, niveaux d'assistance, annonces VE prudentes) ; rien de branché ni d'essayé sur le téléphone (voir `VOICE.md`)
+- ⬜ VoltNav Voice : choix de licence espeak-ng, moteur Sherpa-ONNX dans l'app, écran de sélection des voix, essais S26 Ultra et Android Auto
 
 ## Phase 5 : améliorations
 

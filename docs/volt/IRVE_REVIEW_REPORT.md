@@ -10,7 +10,7 @@
 |---|---|---|---|
 | 1 | `isUpdating` pouvait rester vrai | **Confirmé** : `reloadPack()` était hors du `runCatching`, une exception non `IOException` laissait l'état bloqué et ne prévenait pas l'écran | `IrvePackStore.runUpdate` : `try`/`catch`/`finally`, l'état final est publié dans `finally` quoi qu'il arrive |
 | 2 | Pas de repli si le pack téléchargé est abîmé | **Confirmé** : `open()` choisissait sur l'en-tête seul ; un corps illisible laissait l'app sans aucune borne | `IrvePackChecks.loadNewest` : lit les candidats du plus récent au plus ancien et garde le premier utilisable (lecture complète, stations > 0, moins de 1 % de lignes cassées, date valide) ; sinon le pack de l'APK |
-| 3 | Remplacement du pack | **Partiel** : le pack était déjà relu avant le `rename`, mais un échec du rechargement pouvait vider l'index | `IrvePackUpdater.install` garde l'ancien fichier en `.bak` jusqu'à ce que le nouveau soit en place et le restaure si le remplacement échoue. Le pack vérifié est passé directement à `VoltRouteCharging.usePack` : plus de relecture qui puisse échouer après l'installation |
+| 3 | Remplacement du pack | **Partiel** : le pack était déjà relu avant le `rename`, mais un échec du rechargement pouvait vider l'index | Pack relu en entier avant installation, index construit avant installation, puis un seul `rename` atomique (voir deuxième passe) |
 | 4 | Cycle de vie Android | **Confirmé** : le rappel visait l'ancienne instance du fragment ; une nouvelle instance ne voyait jamais la fin | État observable `IrvePackStore.State` + `Listener` (même modèle que `VehicleDataProvider.Listener`), abonné dans `onStart`, désabonné dans `onStop`, état courant livré à l'abonnement |
 | 5 | Lancement non atomique | **Confirmé** : test puis affectation sur un `@Volatile` | `AtomicBoolean.compareAndSet` dans `IrvePackUpdater.update` ; un second appel lève `AlreadyRunningException` |
 | 6 | Intégrité du CSV | **Confirmé** : une fin de fichier dans des guillemets était acceptée en silence | `CsvReader` lève une erreur sur fin de fichier entre guillemets ; `IrveCsv` refuse une ligne plus courte que l'en-tête ; le nombre d'octets lus doit égaler `Content-Length` (transfert demandé sans compression). Le seuil de 80 % reste, documenté comme garde-fou contre une source presque vide, pas comme preuve d'intégrité |
@@ -53,9 +53,31 @@ Le fichier était lu depuis le disque : la durée réelle sur téléphone sera d
 - **Pas de `WorkManager` ni de service** : la mise à jour vit dans le processus de l'app. Si Android tue le processus, la mise à jour est perdue mais l'ancien pack reste valide (fichier temporaire, remplacement atomique). Ajouter une dépendance pour ce cas a été jugé disproportionné pour l'instant.
 - **Pas de reprise de téléchargement** : une coupure réseau fait échouer la mise à jour, qu'il faut relancer. Le serveur redirige par trois hôtes, la reprise serait fragile.
 
+## Deuxième contre-expertise (note 9,1/10)
+
+| # | Constat | Vérifié dans le code | Correction |
+|---|---|---|---|
+| A | Deux `rename` successifs dans `install()` : un processus tué entre les deux laissait seulement le `.bak` | **Confirmé** : la fenêtre existait, et rien ne relisait le `.bak` au démarrage | Plus de sauvegarde : un seul `rename(2)` du fichier temporaire sur le pack. Sur les systèmes de fichiers d'Android (ext4, f2fs), il remplace la destination de façon atomique : à tout instant, le pack sur disque est l'ancien ou le nouveau, entier. Au démarrage, `cleanLeftovers()` supprime un `.tmp` laissé par un processus tué (et un éventuel `.bak` de la version précédente de la PR) |
+| B | `cancelRequested` remis à `false` au début de `update()` : un Annuler pendant la connexion HTTP était perdu | **Confirmé** : la connexion était ouverte avant `update()`, et le drapeau était effacé à l'entrée | Chaque mise à jour a son propre `IrvePackUpdater.Run`, créé au clic sur le thread principal, avant toute connexion. Annuler agit sur ce `Run` : vérifié avant la connexion, à chaque lecture et avant l'installation. La connexion est ouverte dans `update()` et `Run.whenCancelled` la coupe (`disconnect`) au lieu d'attendre le délai réseau. Un ancien Annuler ne peut plus toucher une nouvelle mise à jour |
+| C | Cohérence disque / mémoire si la construction de `GridStationIndex` échoue | **Confirmé** : le pack était installé sur disque avant de construire l'index ; un échec laissait le nouveau pack sur disque et l'ancien en mémoire | `update()` prend une étape `prepare` exécutée après la vérification et **avant** le `rename` : l'index (`VoltRouteCharging.Stations`) y est construit. S'il échoue, rien n'est installé. Ensuite, l'index et sa date sont publiés ensemble par une seule affectation, qui ne peut pas échouer. Le chargement au démarrage n'écrase jamais des bornes qu'une mise à jour a installées entre-temps |
+
+Tests de régression ajoutés dans `IrvePackUpdateTest` :
+
+- `cancelBeforeTheWorkerStartsIsNotLost` : Annuler avant le démarrage, aucune connexion ouverte ;
+- `cancelWhileConnectingAbortsTheConnection` : Annuler pendant la connexion coupe la connexion et garde le pack ;
+- `cancelStopsAndKeepsThePack` : un nouveau `Run` n'hérite pas d'un ancien Annuler ;
+- `failingIndexBuildInstallsNothing` : `OutOfMemoryError` simulée pendant la construction de l'index, ancien pack intact ;
+- `failedRenameKeepsThePreviousPack` : échec du `rename`, ancien pack intact ;
+- `oldPackStaysInPlaceUntilTheSingleRename` : jusqu'au `rename`, le pack sur disque est l'ancien, entier, sans `.bak` ;
+- `leftoversOfAKilledUpdateAreRemoved` : `.tmp` et `.bak` laissés par un processus tué sont supprimés, le pack reste.
+
+Le fichier national complet repasse par le nouveau chemin (`prepare` compris) : sortie toujours identique au script Python, 44 480 stations.
+
+Limite : l'atomicité du `rename` vient du système de fichiers Linux d'Android, pas d'une API Java (`Files.move` avec `ATOMIC_MOVE` demande l'API 26, Volt vise l'API 21). Elle n'a pas été vérifiée sur un téléphone en tuant le processus.
+
 ## Ce qui n'est pas testé
 
-- Rien sur un téléphone physique ni sur l'émulateur : durée, mémoire réelle, comportement en 4G, rotation de l'écran pendant la mise à jour, processus tué.
+- Rien sur un téléphone physique ni sur l'émulateur : durée, mémoire réelle, comportement en 4G, rotation de l'écran pendant la mise à jour, processus tué pendant l'installation, Annuler pendant la connexion.
 - L'écran Réglages > Véhicule électrique n'a été vérifié que par la compilation de la CI.
 - Les redirections HTTP (`transport.data.gouv.fr` → `www.data.gouv.fr` → `proxy.transport.data.gouv.fr`) ont été suivies par `curl`, pas par `HttpURLConnection` sur Android.
 
@@ -65,4 +87,4 @@ Le fichier était lu depuis le disque : la durée réelle sur téléphone sera d
 cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck
 ```
 
-En local (pas de SDK Android dans l'environnement de développement), les tests de `libs/ev` ont tourné dans un projet Gradle JVM pointant sur les mêmes sources, avec ktlint 1.8.0 et detekt 1.23.8 : 45 tests, 0 échec, 0 ignoré. La compilation de l'app et l'APK sont vérifiés par la CI `volt-android`.
+En local (pas de SDK Android dans l'environnement de développement), les tests de `libs/ev` ont tourné dans un projet Gradle JVM pointant sur les mêmes sources, avec ktlint 1.8.0 et detekt 1.23.8 : 50 tests, 0 échec, 0 ignoré. La compilation de l'app et l'APK sont vérifiés par la CI `volt-android`.

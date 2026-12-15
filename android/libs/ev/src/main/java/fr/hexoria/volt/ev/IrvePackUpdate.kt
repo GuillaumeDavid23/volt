@@ -60,9 +60,15 @@ object IrvePackChecks {
 
 /**
  * Downloads-and-converts pipeline for the in-app IRVE update, without Android: the app gives it the HTTP
- * stream. One update at a time; the installed pack is only replaced by a fully checked one.
+ * connection. One update at a time; the installed pack is only replaced by a fully checked one, in a single
+ * atomic rename, so a killed process leaves either the old pack or the new one, never none.
+ *
+ * @param rename replaces the second file by the first; tests inject failures here.
  */
-class IrvePackUpdater(private val target: File) {
+class IrvePackUpdater(
+    private val target: File,
+    private val rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+) {
     enum class Phase { DOWNLOADING, CHECKING, INSTALLING }
 
     fun interface Progress {
@@ -73,60 +79,102 @@ class IrvePackUpdater(private val target: File) {
     /** What the currently loaded pack looks like, to refuse going backwards. */
     data class Current(val sourceDate: String?, val stationCount: Int)
 
+    /** An opened download: the CSV body and its Content-Length, if sent. */
+    class Download(val body: InputStream, val totalBytes: Long?)
+
+    /**
+     * One update, from the click to the end, and where it reports [progress]. Created before anything starts,
+     * so a cancel arriving while the connection is still opening, or before the worker thread picks the job,
+     * is not lost.
+     */
+    class Run(val progress: Progress = Progress { _, _, _ -> }) {
+        @Volatile
+        var isCancelled = false
+            private set
+        private var onCancel: (() -> Unit)? = null
+
+        /** Any thread. Stops the update at its next step; the installed pack stays untouched. */
+        fun cancel() {
+            val action = synchronized(this) {
+                isCancelled = true
+                onCancel.also { onCancel = null }
+            }
+            action?.invoke()
+        }
+
+        /** Runs [action] on cancel (at once if already cancelled), e.g. to abort a blocked connection. */
+        fun whenCancelled(action: () -> Unit) {
+            val now = synchronized(this) {
+                if (!isCancelled) onCancel = action
+                isCancelled
+            }
+            if (now) action()
+        }
+
+        internal fun throwIfCancelled() {
+            if (isCancelled) throw CancelledException()
+        }
+    }
+
     class CancelledException : IOException("Update cancelled")
 
     class AlreadyRunningException : IOException("An update is already running")
 
     private val running = AtomicBoolean(false)
 
-    @Volatile
-    private var cancelRequested = false
-
     val isRunning: Boolean get() = running.get()
 
-    /** Asks the running update to stop at its next read; the installed pack stays untouched. */
-    fun cancel() {
-        cancelRequested = true
-    }
-
     /**
-     * Converts [csv] (closed here) into a new pack, checks it fully and installs it at [target].
-     * Returns the checked pack so the caller can use it without reading the file again.
+     * Opens the download with [open], converts it into a new pack, checks it fully, builds what the caller
+     * needs from it with [prepare] (the station index) and only then installs it at [target]. If [prepare]
+     * fails, nothing is installed: the file on disk and the index in memory stay consistent.
      *
-     * @param totalBytes expected length of [csv] (Content-Length), checked at the end when known.
      * @param today yyyy-MM-dd, the latest acceptable source date.
      */
     @Throws(IOException::class)
-    fun update(
-        csv: InputStream,
-        totalBytes: Long?,
+    fun <T> update(
+        run: Run,
+        open: () -> Download,
         today: String,
         current: Current,
-        progress: Progress,
-    ): IrvePack.Result {
+        prepare: (IrvePack.Result) -> T,
+    ): T {
         if (!running.compareAndSet(false, true)) throw AlreadyRunningException()
-        cancelRequested = false
         val tmp = File(target.path + ".tmp")
         try {
+            run.throwIfCancelled()
             target.parentFile?.mkdirs()
-            val counting = CountingStream(csv, totalBytes, progress)
+            val download = open()
+            // The first read checks for cancel again, inside use {} so the connection is closed.
+            val counting = CountingStream(download.body, download.totalBytes, run)
             counting.bufferedReader(Charsets.UTF_8).use { reader ->
                 tmp.outputStream().use { IrveCsv.toPack(reader, it, today) }
             }
-            if (totalBytes != null && counting.count != totalBytes) {
-                throw IOException("Truncated download: ${counting.count} of $totalBytes bytes")
-            }
-            progress.onProgress(Phase.CHECKING, counting.count, totalBytes)
+            checkLength(counting.count, download.totalBytes)
+            run.progress.onProgress(Phase.CHECKING, counting.count, download.totalBytes)
             val pack = tmp.inputStream().use { IrvePack.readGzip(it) }
             check(pack, today, current)
-            checkCancelled()
-            progress.onProgress(Phase.INSTALLING, counting.count, totalBytes)
-            install(tmp)
-            return pack
+            val prepared = prepare(pack)
+            run.throwIfCancelled()
+            run.progress.onProgress(Phase.INSTALLING, counting.count, download.totalBytes)
+            // Last point of no return: rename(2) replaces the old pack atomically on Android's file systems.
+            if (!rename(tmp, target)) throw IOException("Cannot install the new pack")
+            return prepared
         } finally {
             tmp.delete()
             running.set(false)
         }
+    }
+
+    private fun checkLength(read: Long, expected: Long?) {
+        if (expected != null && read != expected) throw IOException("Truncated download: $read of $expected bytes")
+    }
+
+    /** Removes what a killed update may leave behind. Call before the first update of the process. */
+    fun cleanLeftovers() {
+        File(target.path + ".tmp").delete()
+        // Written by an earlier version of this class, which swapped through a backup.
+        File(target.path + ".bak").delete()
     }
 
     private fun check(pack: IrvePack.Result, today: String, current: Current) {
@@ -148,37 +196,21 @@ class IrvePackUpdater(private val target: File) {
         if (problem != null) throw IOException("New pack refused: $problem")
     }
 
-    /** Moves [tmp] over [target], keeping the old pack until the new one is in place. */
-    private fun install(tmp: File) {
-        val backup = File(target.path + ".bak")
-        backup.delete()
-        if (target.exists() && !target.renameTo(backup)) throw IOException("Cannot back up $target")
-        if (!tmp.renameTo(target)) {
-            backup.renameTo(target)
-            throw IOException("Cannot install the new pack")
-        }
-        backup.delete()
-    }
-
-    private fun checkCancelled() {
-        if (cancelRequested) throw CancelledException()
-    }
-
-    private inner class CountingStream(input: InputStream, private val total: Long?, private val progress: Progress) :
+    private class CountingStream(input: InputStream, private val total: Long?, private val run: Run) :
         FilterInputStream(input) {
         var count = 0L
             private set
         private var reported = 0L
 
         override fun read(): Int {
-            checkCancelled()
+            run.throwIfCancelled()
             val b = super.read()
             if (b >= 0) advance(1)
             return b
         }
 
         override fun read(b: ByteArray, off: Int, len: Int): Int {
-            checkCancelled()
+            run.throwIfCancelled()
             val n = super.read(b, off, len)
             if (n > 0) advance(n.toLong())
             return n
@@ -188,7 +220,7 @@ class IrvePackUpdater(private val target: File) {
             count += n
             if (count - reported >= REPORT_EVERY_BYTES) {
                 reported = count
-                progress.onProgress(Phase.DOWNLOADING, count, total)
+                run.progress.onProgress(Phase.DOWNLOADING, count, total)
             }
         }
     }

@@ -36,25 +36,32 @@ class IrvePackUpdateTest {
 
     private val today = "2026-12-15"
     private val none = IrvePackUpdater.Current(null, 0)
-    private val noProgress = IrvePackUpdater.Progress { _, _, _ -> }
 
     private fun target() = File(tmp.root, "volt/irve_stations.pack")
+
+    private fun download(text: String, total: Long? = text.toByteArray().size.toLong()) =
+        IrvePackUpdater.Download(text.byteInputStream(), total)
+
+    private fun IrvePackUpdater.convert(
+        text: String,
+        run: IrvePackUpdater.Run = IrvePackUpdater.Run(),
+        current: IrvePackUpdater.Current = none,
+        total: Long? = text.toByteArray().size.toLong(),
+    ): IrvePack.Result = update(run, { download(text, total) }, today, current) { it }
 
     private fun update(
         text: String,
         current: IrvePackUpdater.Current = none,
         total: Long? = text.toByteArray().size.toLong(),
-        target: File = target(),
-    ) = IrvePackUpdater(target).update(text.byteInputStream(), total, today, current, noProgress)
+    ) = IrvePackUpdater(target()).convert(text, current = current, total = total)
 
     private fun leftovers() = tmp.root.walk().filter { it.name.endsWith(".tmp") || it.name.endsWith(".bak") }.toList()
 
     @Test
     fun installsACheckedPackAndLeavesNoTemporaryFile() {
         val phases = mutableListOf<IrvePackUpdater.Phase>()
-        val pack = IrvePackUpdater(target()).update(csv(10).byteInputStream(), null, today, none) { phase, _, _ ->
-            phases += phase
-        }
+        val run = IrvePackUpdater.Run { phase, _, _ -> phases += phase }
+        val pack = IrvePackUpdater(target()).update(run, { download(csv(10), null) }, today, none) { it }
         assertEquals(10, pack.stations.size)
         assertEquals(10, target().inputStream().use { IrvePack.readGzip(it) }.stations.size)
         assertEquals(listOf(IrvePackUpdater.Phase.CHECKING, IrvePackUpdater.Phase.INSTALLING), phases)
@@ -90,21 +97,59 @@ class IrvePackUpdateTest {
         update(csv(10))
         val before = target().readBytes()
         val updater = IrvePackUpdater(target())
+        val run = IrvePackUpdater.Run()
         val input = object : InputStream() {
             val data = ByteArrayInputStream(csv(10).toByteArray())
 
             override fun read(): Int {
-                updater.cancel()
+                run.cancel()
                 return data.read()
             }
         }
         assertThrows(IrvePackUpdater.CancelledException::class.java) {
-            updater.update(input, null, today, none, noProgress)
+            updater.update(run, { IrvePackUpdater.Download(input, null) }, today, none) { it }
         }
         assertArrayEquals(before, target().readBytes())
         assertFalse(updater.isRunning)
-        // The next update works again.
-        assertEquals(10, updater.update(csv(10).byteInputStream(), null, today, none, noProgress).stations.size)
+        // A new run is not affected by the old cancel.
+        assertEquals(10, updater.convert(csv(10)).stations.size)
+    }
+
+    @Test
+    fun cancelBeforeTheWorkerStartsIsNotLost() {
+        val run = IrvePackUpdater.Run()
+        run.cancel()
+        var opened = false
+        assertThrows(IrvePackUpdater.CancelledException::class.java) {
+            IrvePackUpdater(target()).update(run, {
+                opened = true
+                download(csv(3))
+            }, today, none) { it }
+        }
+        assertFalse("must not even connect", opened)
+        assertFalse(target().exists())
+    }
+
+    @Test
+    fun cancelWhileConnectingAbortsTheConnection() {
+        update(csv(10))
+        val before = target().readBytes()
+        val run = IrvePackUpdater.Run()
+        var aborted = 0
+        val open = {
+            run.whenCancelled { aborted++ }
+            // The user presses Cancel while the server has not answered yet.
+            run.cancel()
+            download(csv(10))
+        }
+        assertThrows(IrvePackUpdater.CancelledException::class.java) {
+            IrvePackUpdater(target()).update(run, open, today, none) { it }
+        }
+        assertEquals(1, aborted)
+        assertArrayEquals(before, target().readBytes())
+        // Registered after the cancel: runs at once.
+        run.whenCancelled { aborted++ }
+        assertEquals(2, aborted)
     }
 
     @Test
@@ -122,13 +167,16 @@ class IrvePackUpdateTest {
             }
         }
         var first: Result<IrvePack.Result>? = null
-        val thread = Thread { first = runCatching { updater.update(slow, null, today, none, noProgress) } }
+        val slowRun = IrvePackUpdater.Run()
+        val thread = Thread {
+            first = runCatching {
+                updater.update(slowRun, { IrvePackUpdater.Download(slow, null) }, today, none) { it }
+            }
+        }
         thread.start()
         assertTrue(started.await(5, TimeUnit.SECONDS))
         assertTrue(updater.isRunning)
-        assertThrows(IrvePackUpdater.AlreadyRunningException::class.java) {
-            updater.update(csv(3).byteInputStream(), null, today, none, noProgress)
-        }
+        assertThrows(IrvePackUpdater.AlreadyRunningException::class.java) { updater.convert(csv(3)) }
         release.countDown()
         thread.join(10_000)
         assertEquals(3, first!!.getOrThrow().stations.size)
@@ -136,12 +184,50 @@ class IrvePackUpdateTest {
     }
 
     @Test
-    fun failedInstallRestoresThePreviousPack() {
+    fun failedRenameKeepsThePreviousPack() {
         update(csv(10))
         val before = target().readBytes()
-        // A non-empty directory where the backup goes makes the swap fail.
-        File(target().path + ".bak", "blocker").apply { parentFile.mkdirs() }.writeText("x")
-        assertThrows(java.io.IOException::class.java) { update(csv(12), IrvePackUpdater.Current("2026-12-10", 10)) }
+        val failing = IrvePackUpdater(target()) { _, _ -> false }
+        assertThrows(java.io.IOException::class.java) {
+            failing.convert(csv(12), current = IrvePackUpdater.Current("2026-12-10", 10))
+        }
+        assertArrayEquals(before, target().readBytes())
+        assertTrue(leftovers().isEmpty())
+    }
+
+    @Test
+    fun failingIndexBuildInstallsNothing() {
+        update(csv(10))
+        val before = target().readBytes()
+        assertThrows(OutOfMemoryError::class.java) {
+            IrvePackUpdater(target()).update(IrvePackUpdater.Run(), { download(csv(12)) }, today, none) {
+                throw OutOfMemoryError("simulated while building the station index")
+            }
+        }
+        assertArrayEquals(before, target().readBytes())
+        assertTrue(leftovers().isEmpty())
+    }
+
+    @Test
+    fun oldPackStaysInPlaceUntilTheSingleRename() {
+        update(csv(10))
+        val before = target().readBytes()
+        // Whenever the process could be killed before the rename, the installed pack is the old one, whole.
+        IrvePackUpdater(target()).update(IrvePackUpdater.Run(), { download(csv(12)) }, today, none) {
+            assertArrayEquals(before, target().readBytes())
+            assertFalse(File(target().path + ".bak").exists())
+        }
+        assertEquals(12, target().inputStream().use { IrvePack.readGzip(it) }.stations.size)
+    }
+
+    @Test
+    fun leftoversOfAKilledUpdateAreRemoved() {
+        update(csv(10))
+        val before = target().readBytes()
+        File(target().path + ".tmp").writeText("half written")
+        File(target().path + ".bak").writeBytes(before)
+        IrvePackUpdater(target()).cleanLeftovers()
+        assertTrue(leftovers().isEmpty())
         assertArrayEquals(before, target().readBytes())
     }
 

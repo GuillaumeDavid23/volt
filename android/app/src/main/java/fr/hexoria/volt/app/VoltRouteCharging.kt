@@ -39,16 +39,34 @@ object VoltRouteCharging {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    /** Index and its pack date, swapped together so readers never see one without the other. */
+    class Stations private constructor(val index: GridStationIndex, val date: String?) {
+        /** Makes [VoltRouteCharging] use these stations. Cannot fail: everything was built before. */
+        fun install() {
+            synchronized(Stations) { stations = this }
+        }
+
+        /** Startup load: never overwrites stations an update installed meanwhile. */
+        fun installIfNone() {
+            synchronized(Stations) { if (stations == null) stations = this }
+        }
+
+        companion object {
+            fun of(pack: IrvePack.Result) = Stations(GridStationIndex(pack.stations), IrvePack.sourceDate(pack.header))
+        }
+    }
+
     @Volatile
-    private var index: GridStationIndex? = null
+    private var stations: Stations? = null
+
+    private val index: GridStationIndex? get() = stations?.index
 
     /** Number of loaded stations, 0 before the pack is read. */
-    val stationCount: Int get() = index?.size ?: 0
+    val stationCount: Int get() = stations?.index?.size ?: 0
 
     /** "Source last modified" date of the loaded IRVE pack, for the licence attribution. */
-    @Volatile
-    var packDate: String? = null
-        private set
+    val packDate: String? get() = stations?.date
+
     private var appContext: Context? = null
     private var plannedFor: String? = null
     private var monitor: TripEnergyMonitor? = null
@@ -71,13 +89,6 @@ object VoltRouteCharging {
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
     }
 
-    /** Installs stations from a pack already read and checked (after an in-app update). Any thread. */
-    fun usePack(pack: IrvePack.Result) {
-        index = GridStationIndex(pack.stations)
-        packDate = IrvePack.sourceDate(pack.header)
-        Log.i(TAG, "Using ${pack.stations.size} stations; ${pack.header.joinToString(" | ")}")
-    }
-
     private fun loadPack(context: Context) {
         // Downloaded pack if usable and newest, else the one in the APK.
         val loaded = IrvePackStore.load(context)
@@ -85,8 +96,8 @@ object VoltRouteCharging {
             Log.e(TAG, "No usable station pack")
             return
         }
-        Log.i(TAG, "Station pack: ${loaded.name}")
-        usePack(loaded.pack)
+        Stations.of(loaded.pack).installIfNone()
+        Log.i(TAG, "Station pack: ${loaded.name}, ${loaded.pack.stations.size} stations, ${loaded.pack.header}")
     }
 
     private fun onRouteBuilt() {

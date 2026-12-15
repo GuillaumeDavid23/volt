@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.IrvePackChecks
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.LoadedPack
@@ -59,6 +58,9 @@ object IrvePackStore {
     @Volatile
     private var updater: IrvePackUpdater? = null
 
+    /** The update the Cancel button acts on. Main thread. */
+    private var currentRun: IrvePackUpdater.Run? = null
+
     /** Main thread only. */
     var state = State()
         private set
@@ -81,12 +83,17 @@ object IrvePackStore {
 
     private fun downloaded(context: Context) = File(context.filesDir, FILE)
 
+    private fun updater(context: Context): IrvePackUpdater =
+        updater ?: IrvePackUpdater(downloaded(context.applicationContext)).also { updater = it }
+
     /**
      * Newest usable pack by source date: the downloaded one, unless it is damaged or an app update bundled a
      * newer one. Falls back to the APK pack. Background thread.
      */
     fun load(context: Context): LoadedPack? {
         val file = downloaded(context)
+        // A process killed during an update may leave a temporary file; the installed pack is intact.
+        updater(context).cleanLeftovers()
         val candidates = buildList {
             if (file.exists()) add(PackCandidate("downloaded") { file.inputStream() })
             add(PackCandidate("bundled") { context.assets.open(ASSET) })
@@ -99,50 +106,76 @@ object IrvePackStore {
     /** Main thread. Starts an update unless one is running. */
     fun update(context: Context) {
         if (state.running) return
-        val updater = updater ?: IrvePackUpdater(downloaded(context.applicationContext)).also { updater = it }
+        val updater = updater(context)
+        // Created here, before the worker starts, so a cancel during the connection is never lost.
+        val run = IrvePackUpdater.Run { phase, read, length ->
+            main.post { setState(State(running = true, phase = phase, bytesRead = read, totalBytes = length)) }
+        }
+        currentRun = run
         setState(State(running = true, phase = IrvePackUpdater.Phase.DOWNLOADING))
-        worker.execute { runUpdate(updater) }
+        worker.execute { runUpdate(updater, run) }
     }
 
-    /** Main thread. Stops the running update at its next read; the installed pack is kept. */
+    /** Main thread. Stops the running update, even while connecting; the installed pack is kept. */
     fun cancel() {
-        updater?.cancel()
+        currentRun?.cancel()
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun runUpdate(updater: IrvePackUpdater) {
+    private fun runUpdate(updater: IrvePackUpdater, run: IrvePackUpdater.Run) {
         var result = State()
         try {
-            VoltRouteCharging.usePack(download(updater))
-        } catch (e: IrvePackUpdater.CancelledException) {
-            Log.i(TAG, "IRVE update cancelled", e)
-            result = State(lastCancelled = true)
+            download(updater, run).install()
         } catch (e: Throwable) {
             // Network, bad file, low memory: whatever happens, the update must end and the screen must know.
-            Log.w(TAG, "IRVE update failed", e)
-            result = State(lastError = e.message ?: e.javaClass.simpleName)
+            // A cancel during the connection surfaces as a closed socket: the run says what really happened.
+            if (run.isCancelled) {
+                Log.i(TAG, "IRVE update cancelled", e)
+                result = State(lastCancelled = true)
+            } else {
+                Log.w(TAG, "IRVE update failed", e)
+                result = State(lastError = e.message ?: e.javaClass.simpleName)
+            }
         } finally {
-            main.post { setState(result) }
+            main.post {
+                if (currentRun === run) currentRun = null
+                setState(result)
+            }
         }
     }
 
-    private fun download(updater: IrvePackUpdater): IrvePack.Result {
+    private fun download(updater: IrvePackUpdater, run: IrvePackUpdater.Run): VoltRouteCharging.Stations {
+        var connection: HttpURLConnection? = null
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
+        val current = IrvePackUpdater.Current(VoltRouteCharging.packDate, VoltRouteCharging.stationCount)
+        try {
+            return updater.update(
+                run = run,
+                open = { open(run).also { connection = it.second }.first },
+                today = today,
+                current = current,
+                // Built before the pack is installed: if this fails, disk and memory keep the old pack.
+                prepare = { VoltRouteCharging.Stations.of(it) },
+            )
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    private fun open(run: IrvePackUpdater.Run): Pair<IrvePackUpdater.Download, HttpURLConnection> {
         val connection = URL(DOWNLOAD_URL).openConnection() as HttpURLConnection
+        // Cancel aborts a connection blocked on the network instead of waiting for its timeout.
+        run.whenCancelled { connection.disconnect() }
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS
         // A compressed transfer would make Content-Length differ from the bytes read.
         connection.setRequestProperty("Accept-Encoding", "identity")
-        try {
-            val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
-            val total = connection.contentLength.toLong().takeIf { it > 0 }
-            val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
-            val current = IrvePackUpdater.Current(VoltRouteCharging.packDate, VoltRouteCharging.stationCount)
-            return updater.update(connection.inputStream, total, today, current) { phase, read, length ->
-                main.post { setState(State(running = true, phase = phase, bytesRead = read, totalBytes = length)) }
-            }
-        } finally {
+        val code = connection.responseCode
+        if (code != HttpURLConnection.HTTP_OK) {
             connection.disconnect()
+            throw IOException("HTTP $code")
         }
+        val total = connection.contentLength.toLong().takeIf { it > 0 }
+        return IrvePackUpdater.Download(connection.inputStream, total) to connection
     }
 }

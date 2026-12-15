@@ -48,7 +48,7 @@ VoltNav est un fork d'[Organic Maps](https://organicmaps.app). Le moteur de cart
 
 ## Fonctionnalités
 
-<!-- Mainteneurs : la PR #1 est fusionnée. Après la fusion de la PR #2, passer sa ligne 🔍 en 🧪 (ou ✅ une fois validée), remplacer les maquettes par de vraies captures et mettre README.md à jour de la même façon. -->
+<!-- Mainteneurs : les PR #1, #2 et #4 sont fusionnées. Passer une ligne 🧪 en ✅ seulement une fois validée, remplacer les maquettes par de vraies captures et mettre README.md à jour de la même façon. -->
 
 Légende : ✅ repris sans modification d'Organic Maps, couvert par des tests unitaires, ou validé sur téléphone quand c'est précisé · 🧪 implémenté, **pas encore validé sur téléphone, jamais essayé dans une voiture ni avec un vrai adaptateur** · 🔍 en revue (pull request ouverte, non fusionnée)
 
@@ -76,7 +76,8 @@ Une version de débogage de VoltNav (CI, commit `33905b18`) tourne sur le télé
 | 🧪 | Apprentissage de la consommation | Compare l'énergie mesurée et prévue pendant la navigation et ajuste un facteur de correction. N'apprend que sur des mesures, jamais sur des données simulées. |
 | 🧪 | Batterie dans Android Auto | Batterie actuelle et estimée à l'arrivée dans la barre d'actions. Pas encore lancé sur la Desktop Head Unit ni dans une voiture. |
 | ✅ | Mise à jour du pack de bornes depuis l'application | *Réglages › Véhicule électrique*, en Wi‑Fi. Sortie identique au script de génération sur le fichier national complet ; 9 tests fonctionnels réussis sur un Samsung Galaxy S26 Ultra ([rapport](docs/volt/IRVE_REVIEW_REPORT.md)). Cela valide la mise à jour des bornes seulement, pas la planification énergétique sur un vrai trajet. |
-| 🔍 | Refonte visuelle VoltNav | Marqueur véhicule 3D, palette de nuit, panneaux de navigation : [pull request #2](https://github.com/GuillaumeDavid23/volt/pull/2) |
+| 🧪 | Refonte visuelle VoltNav | Marqueur véhicule 3D, palette de nuit, panneaux de navigation ([#2](https://github.com/GuillaumeDavid23/volt/pull/2), [notes de conception](docs/design/README.md)). Démarrage confirmé sur un Samsung Galaxy S26 Ultra ; le reste n'est pas testé |
+| 🧪 | Notification de navigation | Manœuvre, heure d'arrivée, actions Ouvrir / Voix / Arrêter, demande de Live Update Android 16 ([#4](https://github.com/GuillaumeDavid23/volt/pull/4), [notes](docs/volt/NOTIFICATIONS.md)) |
 
 Une donnée de plus de 2 minutes s'affiche avec un `?` et les estimations qui en dépendent disparaissent. VoltNav ne présente jamais une donnée simulée, périmée ou estimée comme une mesure.
 

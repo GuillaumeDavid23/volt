@@ -20,8 +20,11 @@ class VehicleMarkerPainter {
     private val path = Path()
     private val rect = RectF()
 
-    /** What to draw: [haloArgb] 0 means no halo. */
-    data class Look(val style: MarkerStyle, val color: Int, val haloArgb: Int)
+    /**
+     * What to draw: [haloArgb] 0 means no halo. [keylineArgb] is the thin contour the map engine draws around the
+     * marker ([KEYLINE_DAY] or [KEYLINE_NIGHT], matching the background).
+     */
+    data class Look(val style: MarkerStyle, val color: Int, val haloArgb: Int, val keylineArgb: Int)
 
     /** Draws [look] centered on ([cx], [cy]), [length] pixels long, front pointing up. */
     fun draw(canvas: Canvas, cx: Float, cy: Float, length: Float, look: Look) {
@@ -30,7 +33,12 @@ class VehicleMarkerPainter {
         canvas.save()
         canvas.translate(cx, cy)
         canvas.scale(length, length)
-        if (look.style == MarkerStyle.CAR) drawCar(canvas, look.color) else drawArrow(canvas, look.color)
+        if (look.style == MarkerStyle.CAR) {
+            drawCarKeyline(canvas, look.keylineArgb)
+            drawCar(canvas, look.color)
+        } else {
+            drawArrow(canvas, look.color, look.keylineArgb)
+        }
         canvas.restore()
         paint.shader = null
     }
@@ -67,6 +75,16 @@ class VehicleMarkerPainter {
         canvas.drawCircle(0f, 0f, r, paint)
         canvas.restore()
         paint.shader = null
+    }
+
+    private fun drawCarKeyline(canvas: Canvas, keyline: Int) {
+        val w = CAR_WIDTH
+        rect.set(-w / 2, -0.5f, w / 2, 0.5f)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = KEYLINE_WIDTH
+        paint.color = keyline
+        canvas.drawRoundRect(rect, w * 0.46f, 0.15f, paint)
+        paint.style = Paint.Style.FILL
     }
 
     private fun drawCar(canvas: Canvas, color: Int) {
@@ -124,7 +142,7 @@ class VehicleMarkerPainter {
         canvas.drawPath(path, paint)
     }
 
-    private fun drawArrow(canvas: Canvas, color: Int) {
+    private fun drawArrow(canvas: Canvas, color: Int, keyline: Int) {
         // Two facets, like the 3D arrow lit from the left.
         paint.style = Paint.Style.FILL
         path.reset()
@@ -148,9 +166,9 @@ class VehicleMarkerPainter {
         path.lineTo(-0.36f, 0.33f)
         path.close()
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 0.03f
+        paint.strokeWidth = KEYLINE_WIDTH
         paint.strokeJoin = Paint.Join.ROUND
-        paint.color = Color.WHITE
+        paint.color = keyline
         canvas.drawPath(path, paint)
         paint.style = Paint.Style.FILL
     }
@@ -158,6 +176,11 @@ class VehicleMarkerPainter {
     companion object {
         /** Width / length ratio of the mesh (1.32 / 3.15). */
         const val CAR_WIDTH = 0.42f
+        private const val KEYLINE_WIDTH = 0.045f
+
+        /** Same contour colors as the map engine (libs/drape_frontend/arrow3d.cpp). */
+        const val KEYLINE_DAY = 0xDC141C28.toInt()
+        const val KEYLINE_NIGHT = 0xE6E8F0FA.toInt()
         private const val GLASS = 0xFF151C27.toInt()
         private const val TAIL_LIGHT = 0xFF7A1F27.toInt()
 

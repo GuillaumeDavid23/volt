@@ -3,6 +3,7 @@ package fr.hexoria.volt.app
 import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -75,7 +76,20 @@ class VehicleMarkerView @JvmOverloads constructor(context: Context, attrs: Attri
         if (showMap) drawMap(canvas, w, h)
         val length = if (showMap) 64 * density else h * 0.78f
         val halo = scaleAlpha(appearance.color.haloArgb, haloAlpha)
-        painter.draw(canvas, w / 2, h / 2, length, VehicleMarkerPainter.Look(appearance.style, bodyColor, halo))
+        val keyline = if (showMap ||
+            isNightMode()
+        ) {
+            VehicleMarkerPainter.KEYLINE_NIGHT
+        } else {
+            VehicleMarkerPainter.KEYLINE_DAY
+        }
+        val look = VehicleMarkerPainter.Look(appearance.style, bodyColor, halo, keyline)
+        painter.draw(canvas, w / 2, h / 2, length, look)
+    }
+
+    private fun isNightMode(): Boolean {
+        val mode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return mode == Configuration.UI_MODE_NIGHT_YES
     }
 
     private fun drawMap(canvas: Canvas, w: Float, h: Float) {

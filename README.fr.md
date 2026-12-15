@@ -108,7 +108,7 @@ L'état détaillé se trouve dans [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md). 
 
 Ces versions servent uniquement aux essais : voir la note sur les serveurs de cartes dans [Sources de données](#sources-de-données) avant de diffuser un APK publiquement.
 
-L'application s'installe à côté d'Organic Maps (identifiant `fr.hexoria.volt.debug`) et s'appelle encore « Volt » sur l'écran d'accueil. La version minimale d'Android est celle d'Organic Maps (API 21).
+L'application s'installe à côté d'Organic Maps (identifiant `fr.hexoria.volt.debug`) et s'appelle « VoltNav Debug » sur l'écran d'accueil, avec l'icône VoltNav. La version minimale d'Android est celle d'Organic Maps (API 21).
 
 ## Compiler
 

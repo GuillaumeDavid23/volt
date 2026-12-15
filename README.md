@@ -108,7 +108,7 @@ The detailed, honest status lives in [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md
 
 Builds are for testing only: see the note on map servers under [Data sources](#data-sources) before sharing an APK publicly.
 
-The app installs next to Organic Maps (application id `fr.hexoria.volt.debug`) and is still labelled "Volt" on the home screen. Minimum Android version is inherited from Organic Maps (API 21).
+The app installs next to Organic Maps (application id `fr.hexoria.volt.debug`) and is labelled "VoltNav Debug" on the home screen, with the VoltNav icon. Minimum Android version is inherited from Organic Maps (API 21).
 
 ## Build from source
 

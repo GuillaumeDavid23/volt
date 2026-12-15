@@ -14,7 +14,7 @@
 
 Points déjà sains, conservés : canal à importance basse (ni son ni vibration), `setOnlyAlertOnce`, catégorie `navigation`, visibilité publique sur l'écran verrouillé, arrêt propre du service si la permission de localisation manque ou si le démarrage en arrière-plan est refusé (Android 14+), aucune mise à jour si `POST_NOTIFICATIONS` est refusée.
 
-Nom de l'application (en-tête des notifications) : `app_name` vaut « Volt » en release, « Volt Debug » en debug, « Volt Beta » en beta, « Volt Profile » en profileable (`android/libs/branding/src/*/res/values/donottranslate.xml`, `app/src/profileable`). Le passage à « VoltNav » est **volontairement laissé au chantier de branding Android** prévu après la PR #2 (`docs/branding/BRANDING_REPORT.md` §7) : le changer ici toucherait les mêmes fichiers.
+Nom de l'application (en-tête des notifications) : `app_name` vaut « VoltNav » en release, « VoltNav Debug » en debug, « VoltNav Beta » en beta, « VoltNav Profile » en profileable depuis v0.1.0-alpha.1. Avant cela il valait « Volt » (`android/libs/branding/src/*/res/values/donottranslate.xml`, `app/src/profileable`).
 
 ## 2. Ce qui change
 

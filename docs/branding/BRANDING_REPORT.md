@@ -138,10 +138,10 @@ Ce chantier ne touche ni au code ni aux ressources Android. Restent à traiter, 
 
 | Élément | Emplacement | État actuel |
 |---|---|---|
-| Nom affiché | `android/libs/branding/src/main/res/values/` (`app_name`) | « Volt » ; passer à « VoltNav » |
-| Icône de lancement | `android/libs/branding/src/*/res/mipmap-*/ic_launcher*.png`, `ic_launcher_background` (`#0A84FF`) | Icône Organic Maps recolorée ; à refaire à partir de `voltnav-mark.svg` (icône adaptative) |
+| Nom affiché | `android/libs/branding/src/main/res/values/` (`app_name`) | ✅ « VoltNav » (« VoltNav Debug », « VoltNav Beta », « VoltNav Profile ») depuis v0.1.0-alpha.1 |
+| Icône de lancement | `android/libs/branding/src/*/res/mipmap-*/ic_launcher*.png`, `ic_launcher_background` (`#0A84FF`) | ✅ Icône adaptative vectorielle (`drawable/ic_volt_launcher_foreground.xml`, fond `#0B1220`, calque monochrome pour les icônes à thème) depuis v0.1.0-alpha.1. Les PNG `mipmap-*` (Android 7 et moins) restent ceux d'Organic Maps |
 | Couleurs de marque | `android/libs/branding/.../colors` (`logo` `#006C35`, `base_accent`) | Vert Organic Maps pour `logo` ; à aligner avec les jetons de la PR #2 |
-| Nom du fichier APK | Build Gradle hérité | `OrganicMaps-<version>-google-debug.apk` ; la release a été renommée à la main |
+| Nom du fichier APK | Build Gradle hérité | ✅ `VoltNav-<versionCode>-google-debug.apk` (`base.archivesName`) depuis v0.1.0-alpha.1 |
 | Support, « Report a bug », dons, « Noter l'app » | Code hérité (`Utils.java` et ressources) | Écrivent ou renvoient encore à Organic Maps ; à rediriger vers ce dépôt |
 | Fiches magasins | `android/app/src/fdroid/play/`, `android/app/src/google/play/` | Textes, captures, e-mail et site d'Organic Maps |
 | À propos | Écran hérité | Garder la mention « Organic Maps Project » et le lien exigés par `NOTICE`, ajouter VoltNav |

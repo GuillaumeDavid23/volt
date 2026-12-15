@@ -193,3 +193,40 @@ Résultats après corrections :
 
 Guillaume a installé l'APK du premier build de la PR sur son téléphone : l'app se fermait à l'ouverture de la carte. Cause, trouvée par relecture du code : le marqueur voiture est le premier marqueur **texturé** jamais utilisé sur Android (Organic Maps ne s'en sert que sur iOS, en Metal). L'ombre, le halo et le contour réutilisaient l'état de rendu de la carrosserie, qui porte la texture `u_colorTex`. Sous Vulkan, `ApplyTextures` lie toutes les textures de l'état et vérifie par `CHECK` que le programme les déclare ; `Arrow3dShadow` et `Arrow3dOutline` n'en déclarent aucune, d'où l'arrêt au premier rendu. Correctif : un état sans texture pour ces trois passes (`arrow3d.cpp`, commit `3771137d`). La CI ne pouvait pas le voir (pas de rendu Vulkan en CI). À confirmer sur le téléphone.
 
+
+## 11. Passe de finitions visuelles (retour d'essai sur le S26 Ultra)
+
+Contexte : Guillaume a confirmé que l'interface démarre correctement sur le Samsung Galaxy S26 Ultra après le correctif Vulkan, puis a demandé 11 finitions. L'architecture n'a pas changé : mêmes programmes graphiques, même chemin de rendu du marqueur, aucun shader modifié (donc pas de régénération des paquets SPIR-V ni Metal), tout reste hors ligne.
+
+| # | Demande | Ce qui a été fait | Fichiers |
+|---|---|---|---|
+| 1 | Voiture 3D modernisée | Nouveau maillage « crossover électrique » (2 240 triangles) : carrosserie arrondie, passages de roue marqués, cabine en retrait, pare-brise et toit vitré panoramique, lunette, montant B. Une texture peinte par couleur (`car_<couleur>.png`, 9 fichiers) avec phares LED blancs en biseau, barre lumineuse avant, feu arrière rouge traversant. | `tools/volt/vehicle_marker.py`, `data/symbols/default/car*` (obj, png), JNI `nativeSetVehicleMarker` |
+| 2 | Halo réduit, contour fin, taille selon le zoom | Halo à l'échelle 1,0 (au lieu de 1,15) et alpha 0x38/0x30 (au lieu de 0x73/0x66). Contour à 1,035 au lieu de 1,06, un peu plus transparent. En 2D, la voiture passe de 75 % de sa taille au zoom 10 à 100 % au zoom de navigation ; en perspective, plafond 1,9× au lieu de 2,2×. La flèche classique n'est pas concernée. | `arrow3d.cpp`, `VehicleAppearance.kt`, `VehicleMarkerPainter.kt` |
+| 3 | Styles jour et nuit harmonisés | Une palette nuit commune aux styles « défaut » et « véhicule » : fond marine #0B1220, routes en gris ardoise (#5E6B7E pour les grands axes jusqu'à #343D4C pour les rues), végétation vert sombre désaturé, bâtiments bleu nuit ; plus aucune teinte brune ou orange. Palette jour commune : fond gris froid #EDF0F3, verts tilleul, grands axes jaune doré. Itinéraire nocturne #1E9BFF. | `data/styles/{default,vehicle}/{light,dark}/colors.mapcss`, `default/dark/style.mapcss`, fichiers régénérés (commit séparé) |
+| 4 | Compteur de vitesse sombre | La moitié « vitesse actuelle » et le fond commun suivent les jetons Volt (`volt_surface_high`, `volt_on_surface`, `volt_warning`) : ardoise #1A2537 et texte clair la nuit, blanc le jour. L'alerte de dépassement garde le fond rouge. Le panneau de limitation (disque blanc, couronne rouge, chiffres noirs, carré américain) n'est pas touché. | `volt_styles.xml` (`Volt.CombinedSpeedView`), `layout*/layout_nav_top.xml` |
+| 5 | Instruction écrite sous la distance | Ligne « Tournez à droite », « Prenez la 2e sortie »… sous la distance, une ligne, 200 dp maximum, coupée par « … ». Affichée seulement si l'écran fait au moins 560 dp de haut (portrait de téléphone, tablettes), et masquée quand la route n'a pas de nom puisque la carte de rue montre déjà cette instruction. | `layout*/layout_nav_top.xml`, `values*/volt_bools.xml`, `NavigationController.java` |
+| 6 | Pictogrammes de manœuvre | 12 pictogrammes vectoriels redessinés (tout droit, gauche/droite légère, normale, serrée, demi-tour, sorties d'autoroute, arrivée en drapeau) : traits arrondis, pointe pleine adoucie, même grille et même graisse que les ronds-points existants. Générés par script dans `drawable-anydpi`, ils remplacent les bitmaps du SDK dans l'app et la notification de navigation. Ronds-points : dessins vectoriels existants conservés. Aperçu : [`renders/maneuver-icons.png`](renders/maneuver-icons.png). | `tools/volt/maneuver_icons.py`, `android/app/src/main/res/drawable-anydpi/` |
+| 7 | Contours plus fins | Bordure des cartes et boutons 0,75 dp (au lieu de 1 dp), bordure d'accent 1 dp (au lieu de 1,5 dp), couleurs de bordure moins opaques (nuit : #A6304259 au lieu de #FF26354A). | `volt_dimens.xml`, `values*/volt_colors.xml` |
+| 8 | Bornes en vert énergie | Le raccourci bornes est toujours teinté `volt_energy` (vert batterie), actif ou non. | `SearchWheel.java`, `map_buttons_search_frame.xml`, `volt_map_buttons_search_row.xml` |
+| 9 | Bulles de durée des alternatives | Pastilles arrondies : itinéraire suivi en bleu Volt avec texte blanc et fin liseré blanc ; alternatives en ardoise sombre avec texte clair et liseré gris bleu ; texte 11 au lieu de 10, liseré 1,5 au lieu de 2. Couleurs indépendantes du thème, lisibles sur la carte de jour comme de nuit. | `libs/map/routing_mark.cpp` |
+| 10 | FPS et V.Scale masqués | Le libellé n'est plus affiché par défaut dans les builds de débogage ; `?debug-info` l'affiche toujours. | `frontend_renderer.cpp` |
+| 11 | Lisibilité paysage et petits écrans | Revue statique des gabarits : sur un téléphone de 360 dp de large, carte de manœuvre (pictogramme 52 dp, distance 32 sp) et compteur pouvaient se chevaucher avec une distance longue (« 12,5 km »). Sous 400 dp de plus petite largeur, pictogramme 44 dp et distance 28 sp. En paysage de téléphone, l'instruction écrite reste masquée pour garder la hauteur de carte. | `values*/volt_dimens.xml`, `volt_styles.xml` |
+
+Écarts et limites, à dire clairement :
+
+- **Changement de couleur de la voiture** : les feux distinctifs sont peints dans la texture, donc une texture par couleur. Changer de couleur recharge désormais la texture (comme un changement de modèle) ; activer ou couper le halo reste une mise à jour de couleur sans rechargement. Une teinte par shader aurait évité ce rechargement mais aurait demandé de modifier les shaders et de régénérer les paquets Vulkan et Metal, ce que la consigne excluait.
+- **Style « randonnée » (outdoors)** : régénéré mais pas re-teinté ; il n'est pas utilisé en navigation voiture.
+- **Android Auto** : le marqueur, les styles de carte et les bulles passent par le même moteur et devraient suivre ; les pictogrammes et le compteur sont propres à l'écran du téléphone. Rien n'a été vérifié sur DHU ni en voiture.
+- **Lisibilité (point 11)** : revue des gabarits et calcul des largeurs, pas de capture sur appareil. Les écrans de 320 dp de large restent serrés.
+- **Captures** : le rendu hors ligne de la voiture est mis à jour ([`renders/car-marker-offline.png`](renders/car-marker-offline.png)) ; il n'y a pas de capture de l'app, faute de NDK dans l'environnement cloud.
+
+Vérifications :
+
+| Vérification | Résultat |
+|---|---|
+| `:libs:ev:testDebugUnitTest`, ktlint et detekt (`libs:ev`, `app`) | ✅ |
+| `:app:compileGoogleDebugJavaWithJavac` | ✅ |
+| Syntaxe C++ (`arrow3d.cpp`, `routing_mark.cpp`) et clang-format | ✅ |
+| Génération des styles (`generate_drules.sh`) | ✅ |
+| APK complet (NDK) et tests Robolectric | CI de la PR |
+| Téléphone, Android Auto, voiture | ❌ Pas fait. Points ajoutés à [`DEVICE_TEST_CHECKLIST.md`](DEVICE_TEST_CHECKLIST.md) §6 |

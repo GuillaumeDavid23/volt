@@ -56,3 +56,17 @@ Préparation : activer le simulateur de batterie (écran « Véhicule électriqu
 
 - [ ] Navigation de 30 min : pas d'échauffement inhabituel, fluidité de la carte comparable à la flèche classique.
 - [ ] Changement de couleur répété dans les paramètres : pas de fuite visible (mémoire stable dans « Options pour les développeurs > Processus en cours »).
+
+## 6. Passe de finitions visuelles
+
+- [ ] Voiture : nouvelle silhouette crossover, phares blancs à l'avant et feu rouge à l'arrière visibles en perspective ; 9 couleurs ; changement de couleur sans plantage (la texture est rechargée).
+- [ ] Halo discret, contour fin ; voiture plus petite en vue d'ensemble (zoom ville) et normale en navigation.
+- [ ] Carte de nuit (navigation et consultation) : plus de teintes brunes ou orange, routes ardoise, fonds marine ; carte de jour cohérente.
+- [ ] Compteur la nuit : fond ardoise, chiffres clairs ; dépassement en ambre puis rouge ; panneau de limitation inchangé (blanc, couronne rouge).
+- [ ] Instruction écrite sous la distance en portrait ; absente en paysage de téléphone ; pas de doublon quand la route n'a pas de nom.
+- [ ] Nouveaux pictogrammes : gauche, droite, légère, serrée, demi-tour, sortie d'autoroute, arrivée ; aussi dans la notification de navigation.
+- [ ] Bordures des panneaux et boutons fines mais visibles de jour et de nuit.
+- [ ] Raccourci bornes en vert.
+- [ ] Bulles de durée des itinéraires alternatifs : lisibles de jour et de nuit, la bulle de l'itinéraire choisi en bleu ; toucher une bulle change d'itinéraire.
+- [ ] Plus de FPS ni de V.Scale à l'écran ; `?debug-info` les fait réapparaître.
+- [ ] Petit écran ou affichage « Grand » : carte de manœuvre et compteur ne se chevauchent pas avec une distance longue.

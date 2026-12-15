@@ -19,4 +19,8 @@
   <string name="volt_plan_added">Volt: %1$d charging stop(s) added, about %2$d min of charging, arrival around %3$d %%. Charger availability is not known.</string>
   <string name="volt_stop_subtitle">%1$s %2$d kW · %3$d %% → %4$d %%</string>
   <string name="volt_stations_attribution">Charging stations: IRVE consolidated file, transport.data.gouv.fr, Licence Ouverte 2.0 (data of %1$s). Real-time availability is not known.</string>
+  <string name="volt_stations_count">%1$d stations loaded.</string>
+  <string name="volt_stations_update">Update charging stations (downloads about 130 MB, prefer Wi‑Fi)</string>
+  <string name="volt_stations_updating">Downloading and converting stations, this can take a few minutes…</string>
+  <string name="volt_stations_failed">Update failed, previous stations kept: %1$s</string>
 </resources>

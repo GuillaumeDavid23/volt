@@ -35,7 +35,6 @@ import kotlin.math.roundToInt
  */
 object VoltRouteCharging {
     private const val TAG = "VoltRouteCharging"
-    private const val PACK_ASSET = "volt/irve_stations.pack"
     private const val KEY_CORRECTION = "volt_correction_factor"
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -44,7 +43,10 @@ object VoltRouteCharging {
     @Volatile
     private var index: GridStationIndex? = null
 
-    /** "Source last modified" date of the bundled IRVE pack, for the licence attribution. */
+    /** Number of loaded stations, 0 before the pack is read. */
+    val stationCount: Int get() = index?.size ?: 0
+
+    /** "Source last modified" date of the loaded IRVE pack, for the licence attribution. */
     @Volatile
     var packDate: String? = null
         private set
@@ -70,13 +72,16 @@ object VoltRouteCharging {
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
     }
 
+    /** Reloads stations after [IrvePackStore] downloaded a new pack. Background thread only. */
+    fun reloadPack() {
+        appContext?.let { loadPack(it) }
+    }
+
     private fun loadPack(context: Context) {
         try {
-            val pack = context.assets.open(PACK_ASSET).use { IrvePack.readGzip(it) }
+            val pack = IrvePackStore.open(context).use { IrvePack.readGzip(it) }
             index = GridStationIndex(pack.stations)
-            packDate = pack.header.firstNotNullOfOrNull {
-                it.substringAfter("Source last modified: ", "").substringBefore(";").ifBlank { null }
-            }
+            packDate = IrvePack.sourceDate(pack.header)
             Log.i(TAG, "Loaded ${pack.stations.size} stations; ${pack.header.joinToString(" | ")}")
         } catch (e: IOException) {
             Log.e(TAG, "Cannot read the station pack", e)

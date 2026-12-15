@@ -1,0 +1,132 @@
+package fr.hexoria.volt.ev
+
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.StringReader
+import java.util.zip.GZIPInputStream
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class IrveCsvTest {
+    // Columns of the consolidated file used by the converter, shuffled, plus an unknown one: read by name.
+    private val header = listOf(
+        "nom_enseigne", "nom_operateur", "id_station_itinerance", "nom_station", "condition_acces",
+        "id_pdc_itinerance", "puissance_nominale", "prise_type_2", "prise_type_combo_ccs", "prise_type_chademo",
+        "paiement_cb", "tarification", "colonne_future", "consolidated_longitude", "consolidated_latitude",
+        "datagouv_last_modified",
+    ).joinToString(",")
+
+    @Suppress("LongParameterList")
+    private fun row(
+        station: String,
+        point: String,
+        kw: String,
+        t2: String = "false",
+        ccs: String = "false",
+        chademo: String = "false",
+        lat: String = "48.85",
+        lon: String = "2.35",
+        access: String = "Accès libre",
+        cb: String = "",
+        pricing: String = "",
+        brand: String = "Réseau A",
+        modified: String = "2026-12-01T10:00:00+00:00",
+    ) = listOf(
+        brand, "Opérateur", station, "Station  $station", access, point, kw, t2, ccs, chademo, cb, pricing, "x",
+        lon, lat, modified,
+    ).joinToString(",")
+
+    private fun convert(vararg rows: String): Pair<IrveCsv.Stats, IrvePack.Result> {
+        val out = ByteArrayOutputStream()
+        val csv = (listOf(header) + rows).joinToString("\r\n")
+        val stats = IrveCsv.toPack(StringReader(csv), out, "2026-12-15")
+        return stats to IrvePack.readGzip(out.toByteArray().inputStream())
+    }
+
+    @Test
+    fun csvReaderHandlesQuotesEmbeddedNewlinesAndCrlf() {
+        val csv = CsvReader(StringReader("a,\"b,c\",\"d \"\"e\"\"\"\r\n\"multi\nline\",,x\n\nlast"))
+        assertEquals(listOf("a", "b,c", "d \"e\""), csv.readRecord())
+        assertEquals(listOf("multi\nline", "", "x"), csv.readRecord())
+        assertEquals(listOf(""), csv.readRecord())
+        assertEquals(listOf("last"), csv.readRecord())
+        assertNull(csv.readRecord())
+    }
+
+    @Test
+    fun groupsPointsIntoStationsReadableByIrvePack() {
+        val (stats, pack) = convert(
+            row("FRB", "FRB1", "22", t2 = "true", lat = "45.0", lon = "5.0", cb = "false"),
+            row("FRA", "FRA1", "150", ccs = "true", cb = "false", pricing = "\"0,49 €/kWh\ttarif\"", brand = ""),
+            row("FRA", "FRA2", "50", ccs = "True", chademo = "true", cb = "true", modified = "2026-12-10T08:00:00"),
+            row("FRA", "FRA3", "22000", t2 = "true", cb = "false"),
+        )
+        assertEquals(IrveCsv.Stats(rows = 4, stations = 2, sourceDate = "2026-12-10"), stats)
+        assertEquals("2026-12-10", IrvePack.sourceDate(pack.header))
+        assertEquals(listOf("FRA", "FRB"), pack.stations.map { it.id })
+        val a = pack.stations[0]
+        assertEquals(150.0, a.maxPowerKw, 1e-9)
+        assertEquals(setOf(Connector.CCS, Connector.CHADEMO, Connector.TYPE2), a.connectors)
+        assertEquals(3, a.pointCount)
+        assertEquals(true, a.cardPayment)
+        assertEquals("0,49 €/kWh tarif", a.pricing)
+        assertEquals("Opérateur", a.network)
+        assertEquals("Station FRA", a.name)
+        val b = pack.stations[1]
+        assertEquals(45.0, b.lat, 1e-9)
+        assertEquals(5.0, b.lon, 1e-9)
+        assertEquals(22.0, b.maxPowerKw, 1e-9)
+        assertEquals(false, b.cardPayment)
+        assertNull(b.pricing)
+    }
+
+    @Test
+    fun skipsPrivateUnlocatedAndUnusableStations() {
+        val (stats, pack) = convert(
+            row("", "X1", "22", t2 = "true"),
+            row("PRIV", "PRIV1", "22", t2 = "true", access = "Accès réservé"),
+            row("NOPOS", "NOPOS1", "22", t2 = "true", lat = "", lon = ""),
+            row("ZERO", "ZERO1", "22", t2 = "true", lat = "0", lon = "0"),
+            row("NOPLUG", "NOPLUG1", "22"),
+            row("NOKW", "NOKW1", "n/a", t2 = "true"),
+            row("OK", "OK1", "7.4", t2 = "true"),
+        )
+        assertEquals(listOf("OK"), pack.stations.map { it.id })
+        assertEquals(7.4, pack.stations[0].maxPowerKw, 1e-9)
+        assertNull(pack.stations[0].cardPayment)
+        assertEquals(7, stats.rows)
+        assertEquals(1, stats.stations)
+    }
+
+    @Test
+    fun headerOnlyRead() {
+        val out = ByteArrayOutputStream()
+        IrveCsv.toPack(StringReader(header + "\n" + row("A", "A1", "50", ccs = "true")), out, "2026-12-15")
+        val header = IrvePack.readHeaderGzip(out.toByteArray().inputStream())
+        assertEquals(4, header.size)
+        assertEquals("Source last modified: 2026-12-01; generated: 2026-12-15", header[3])
+        // The pack itself is plain gzip TSV, same as tools/volt/irve_pack.py writes.
+        val text = GZIPInputStream(out.toByteArray().inputStream()).bufferedReader().readText()
+        assertEquals(
+            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\n",
+            text.lines().drop(4).joinToString("\n"),
+        )
+    }
+
+    @Test
+    fun rejectsFilesWithoutRequiredColumns() {
+        val out = ByteArrayOutputStream()
+        assertThrows(IOException::class.java) { IrveCsv.toPack(StringReader("a,b\n1,2"), out, "2026-12-15") }
+        assertThrows(IOException::class.java) { IrveCsv.toPack(StringReader(""), out, "2026-12-15") }
+    }
+
+    @Test
+    fun valueHelpers() {
+        assertEquals("a b c", IrveCsv.clean("  a\tb \n c "))
+        assertEquals(22.0, IrveCsv.powerKw("22000")!!, 1e-9)
+        assertEquals(999.0, IrveCsv.powerKw("999")!!, 1e-9)
+        assertNull(IrveCsv.powerKw(""))
+    }
+}

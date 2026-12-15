@@ -27,7 +27,7 @@
 
 - ✅ Courbe de charge, modèle énergétique, planificateur (tests unitaires)
 - ✅ Pack IRVE compact embarqué (`tools/volt/irve_pack.py`, 44 484 stations, 1,1 Mo), lecture et index testés
-- ⬜ Mise à jour du pack à la demande depuis l'app (aujourd'hui : régénérer et recompiler)
+- 🟡 Mise à jour du pack à la demande depuis l'app (Réglages > Véhicule électrique) : `IrveCsv`, même résultat que le script sur un échantillon de 5 000 lignes ; jamais lancée sur le vrai fichier ni sur un téléphone
 - 🟡 Profil de route côté Java (`nativeGetRouteEnergyProfile` : points, distance, temps, altitude) et projection des bornes
 - 🟡 Insertion automatique des arrêts comme points intermédiaires (au calcul d'itinéraire, une fois par destination)
 - 🟡 TripEnergyMonitor : apprend la consommation réelle par tronçon entre deux recharges, facteur persistant

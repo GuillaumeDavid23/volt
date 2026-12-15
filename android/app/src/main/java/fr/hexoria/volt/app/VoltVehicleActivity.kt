@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
@@ -35,6 +36,9 @@ class VoltVehicleFragment : Fragment() {
     private lateinit var status: TextView
     private lateinit var devices: RadioGroup
     private lateinit var permissionButton: Button
+    private lateinit var stationsInfo: TextView
+    private lateinit var stationsButton: Button
+    private var stationsError: String? = null
     private val main = Handler(Looper.getMainLooper())
     private val listener = VehicleDataProvider.Listener { _, _ -> main.post { if (isAdded) renderStatus() } }
     private val requestPermission =
@@ -54,7 +58,12 @@ class VoltVehicleFragment : Fragment() {
             setOnCheckedChangeListener { _, checked -> applySettings(VoltSetup.obdAddress(ctx), checked) }
         }
         devices = RadioGroup(ctx)
-        return LinearLayout(ctx).apply {
+        stationsInfo = TextView(ctx).apply { setTextAppearance(android.R.style.TextAppearance_Small) }
+        stationsButton = Button(ctx).apply {
+            setText(R.string.volt_stations_update)
+            setOnClickListener { updateStations() }
+        }
+        val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
             addView(status)
@@ -62,19 +71,17 @@ class VoltVehicleFragment : Fragment() {
             addView(TextView(ctx).apply { setText(R.string.volt_choose_adapter) })
             addView(permissionButton)
             addView(devices)
-            addView(
-                TextView(ctx).apply {
-                    text = getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?")
-                    setTextAppearance(android.R.style.TextAppearance_Small)
-                },
-            )
+            addView(stationsInfo)
+            addView(stationsButton)
         }
+        return ScrollView(ctx).apply { addView(content) }
     }
 
     override fun onStart() {
         super.onStart()
         renderDevices()
         renderStatus()
+        renderStations()
         VoltVehicle.provider?.addListener(listener)
     }
 
@@ -137,6 +144,27 @@ class VoltVehicleFragment : Fragment() {
         }
         VoltVehicle.rangeKm()?.let { lines += getString(R.string.volt_range_line, it.roundToInt()) }
         status.text = lines.joinToString("\n")
+    }
+
+    private fun updateStations() {
+        stationsError = null
+        IrvePackStore.update(requireContext()) { error ->
+            stationsError = error
+            if (isAdded) renderStations()
+        }
+        renderStations()
+    }
+
+    private fun renderStations() {
+        val lines = mutableListOf(getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?"))
+        lines += if (IrvePackStore.isUpdating) {
+            getString(R.string.volt_stations_updating)
+        } else {
+            getString(R.string.volt_stations_count, VoltRouteCharging.stationCount)
+        }
+        stationsError?.let { lines += getString(R.string.volt_stations_failed, it) }
+        stationsInfo.text = lines.joinToString("\n")
+        stationsButton.isEnabled = !IrvePackStore.isUpdating
     }
 
     private fun stateText(state: ConnectionState?): Int = when (state) {

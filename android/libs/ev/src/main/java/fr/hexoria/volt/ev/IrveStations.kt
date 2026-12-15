@@ -20,6 +20,17 @@ object IrvePack {
 
     fun readGzip(input: InputStream): Result = read(GZIPInputStream(input))
 
+    /** Header lines only, without reading the stations: enough to compare two packs. */
+    fun readHeaderGzip(input: InputStream): List<String> =
+        BufferedReader(InputStreamReader(GZIPInputStream(input), Charsets.UTF_8)).useLines { lines ->
+            lines.takeWhile { it.startsWith("#") }.map { it.removePrefix("#").trim() }.toList()
+        }
+
+    /** "Source last modified" date (yyyy-MM-dd) of a pack header, or null. */
+    fun sourceDate(header: List<String>): String? = header.firstNotNullOfOrNull {
+        it.substringAfter("Source last modified: ", "").substringBefore(";").trim().ifBlank { null }
+    }
+
     fun read(input: InputStream): Result {
         val header = ArrayList<String>()
         val stations = ArrayList<ChargingStation>()

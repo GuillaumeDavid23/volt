@@ -11,6 +11,8 @@ The pack is gzip-compressed TSV. It is not named .gz because aapt would unpack a
 One row per station (id_station_itinerance), points of charge aggregated:
 id, lat, lon, max_kw, connectors (C=CCS, T=Type 2, H=CHAdeMO), points, network, name, card (1/0/empty), pricing
 Stations with "Accès réservé" are dropped: they are not open to the public.
+
+The app converts the same CSV on the phone with IrveCsv.kt (android/libs/ev): keep both in sync.
 """
 
 import csv

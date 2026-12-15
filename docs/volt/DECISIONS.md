@@ -15,6 +15,7 @@
 | 15/12/2026 | Planificateur Dijkstra (arrêt, SoC entier) | Optimise le temps total, explore « charger plus et sauter une borne », reste explicable |
 | 15/12/2026 | IRVE statique (Licence Ouverte 2.0) pour la V1 des bornes | Gratuit, hors ligne, complet en France, sans clé |
 | 15/12/2026 | Pack IRVE versionné dans le dépôt (gzip, 1,1 Mo), régénéré par script | Hors ligne, reproductible, pas de téléchargement de 131 Mo sur le téléphone |
+| 15/12/2026 | Mise à jour du pack dans l'app par un portage Kotlin du script (`IrveCsv`), même format de sortie | Pas de recompilation pour rafraîchir les bornes ; le CSV est lu en flux et jamais stocké ; un seul lecteur (`IrvePack`) pour les deux origines |
 | 15/12/2026 | Arrêts ajoutés automatiquement une seule fois par destination, jamais si l'utilisateur a mis ses propres étapes | Éviter la boucle de recalcul et ne pas écraser un choix de l'utilisateur |
 | 15/12/2026 | Nouvelle fonction JNI pour le profil de route plutôt que la vitesse moyenne | La moyenne sous-estime de 20 à 30 % la consommation sur autoroute (aéro en v²) |
 | 15/12/2026 | Apprentissage seulement sur des lectures MESURÉES | Une donnée simulée ne doit jamais entraîner le modèle |
@@ -27,7 +28,7 @@
 - L'insertion automatique des arrêts n'a été vérifiée que par les tests et la compilation, jamais sur un vrai trajet ni dans Android Auto.
 - Pas de recalcul des arrêts en cours de navigation : la pastille batterie d'Android Auto montre le SoC d'arrivée estimé, mais Volt ne déplace pas les arrêts si la batterie baisse plus vite que prévu.
 - Bornes : IRVE seulement (France, quelques stations belges). Une borne d'autoroute sur la chaussée d'en face compte comme proche. Disponibilité inconnue.
-- Pack IRVE figé à sa date de génération : le mettre à jour impose de relancer `tools/volt/irve_pack.py` et de recompiler.
+- Mise à jour IRVE depuis l'app écrite et testée sur des échantillons, **jamais exécutée sur le vrai fichier de 130 Mo ni sur un téléphone** (durée, mémoire et consommation de données à mesurer). Sans elle, le pack reste celui de l'APK.
 - Le modèle énergétique ignore la météo (température non renseignée) ; la vitesse vient des temps du routeur, pas du trafic.
 - L'estimation de batterie à l'arrivée dans Android Auto utilise encore la vitesse moyenne du trajet restant.
 - Pas d'indicateur batterie sur l'écran carte du téléphone (seulement dans Réglages > Véhicule électrique et Android Auto).

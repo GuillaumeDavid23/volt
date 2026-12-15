@@ -74,7 +74,8 @@ android {
     buildConfigField 'String', 'REVIEW_URL', '""'
     resourceConfigurations += [project.ext.supportedLocalizations]
 
-    base.archivesName = rootProject.name.replaceAll('\\s', '') + '-' + defaultConfig.versionCode
+    // Volt: APK file name (the Gradle project name stays upstream's).
+    base.archivesName = 'VoltNav-' + defaultConfig.versionCode
 
     ndk.debugSymbolLevel = 'full'
   }

@@ -48,7 +48,7 @@ VoltNav is a fork of [Organic Maps](https://organicmaps.app). The map engine, of
 
 ## Features
 
-<!-- Maintainers: #1 is merged. When #2 is merged, move its 🔍 row to 🧪 (or ✅ once validated), replace the mockups with real screenshots and update README.fr.md the same way. -->
+<!-- Maintainers: #1, #2 and #4 are merged. Move 🧪 rows to ✅ only once validated, replace the mockups with real screenshots and update README.fr.md the same way. -->
 
 Status legend: ✅ inherited unchanged from Organic Maps, covered by unit tests, or validated on a phone where stated · 🧪 implemented, **not yet validated on a phone, never tested in a car or on a real adapter** · 🔍 in review (open pull request, not merged)
 
@@ -76,7 +76,8 @@ A VoltNav debug build (CI, commit `33905b18`) runs on the maintainer's phone (Sa
 | 🧪 | Consumption learning | Compares measured and predicted energy during navigation and adjusts a correction factor. Learns from measured data only, never from simulated data. |
 | 🧪 | Battery in Android Auto | Current and estimated-at-arrival battery in the action strip. Not yet run on the Desktop Head Unit or a car. |
 | ✅ | In-app update of the station pack | *Settings › Electric vehicle*, over Wi-Fi. Output identical to the generation script on the full national file; 9 functional tests passed on a Samsung Galaxy S26 Ultra ([report](docs/volt/IRVE_REVIEW_REPORT.md)). This validates the station update only, not energy planning on real trips. |
-| 🔍 | VoltNav visual redesign | 3D vehicle marker, night palette, navigation panels: [pull request #2](https://github.com/GuillaumeDavid23/volt/pull/2) |
+| 🧪 | VoltNav visual redesign | 3D vehicle marker, night palette, navigation panels ([#2](https://github.com/GuillaumeDavid23/volt/pull/2), [design notes](docs/design/README.md)). App start confirmed on a Samsung Galaxy S26 Ultra; the rest is untested |
+| 🧪 | Navigation notification | Maneuver, arrival time, Open / Voice / Stop actions, Android 16 Live Update request ([#4](https://github.com/GuillaumeDavid23/volt/pull/4), [notes](docs/volt/NOTIFICATIONS.md)) |
 
 Data older than 2 minutes is shown with a `?` and the estimates that depend on it are hidden. VoltNav never presents simulated, stale or estimated data as measured.
 
@@ -108,7 +109,7 @@ The detailed, honest status lives in [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md
 
 Builds are for testing only: see the note on map servers under [Data sources](#data-sources) before sharing an APK publicly.
 
-The app installs next to Organic Maps (application id `fr.hexoria.volt.debug`) and is still labelled "Volt" on the home screen. Minimum Android version is inherited from Organic Maps (API 21).
+The app installs next to Organic Maps (application id `fr.hexoria.volt.debug`) and is labelled "VoltNav Debug" on the home screen, with the VoltNav icon. Minimum Android version is inherited from Organic Maps (API 21).
 
 ## Build from source
 

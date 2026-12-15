@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav launcher symbol (docs/branding/assets/voltnav-mark.svg), sized for the 66dp adaptive-icon safe zone.
+     The dark bolt stroke reproduces the mark's cut-out on the bleu-nuit background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <group
+      android:scaleX="0.577"
+      android:scaleY="0.577"
+      android:translateX="17.1"
+      android:translateY="13.9">
+    <path
+        android:strokeLineJoin="round"
+        android:pathData="M64,14 L104,108 L64,89 L24,108 Z">
+      <aapt:attr name="android:fillColor">
+        <gradient
+            android:type="linear"
+            android:startX="64"
+            android:startY="14"
+            android:endX="64"
+            android:endY="108">
+          <item android:offset="0" android:color="#FF00C8FF" />
+          <item android:offset="1" android:color="#FF53D8A1" />
+        </gradient>
+      </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FF0B1220"
+        android:strokeColor="#FF0B1220"
+        android:strokeWidth="7"
+        android:strokeLineJoin="round"
+        android:pathData="M71,34 L50,68 L62,68 L56,94 L80,56 L67,56 Z" />
+    <path
+        android:fillColor="#FFF4F7FA"
+        android:pathData="M71,34 L50,68 L62,68 L56,94 L80,56 L67,56 Z" />
+  </group>
+</vector>

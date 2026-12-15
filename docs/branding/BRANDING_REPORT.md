@@ -129,7 +129,7 @@ Badges : tous dynamiques ou factuels, vérifiés le 15/12/2026 via shields.io (`
 
 Plus tard, dans d'autres chantiers :
 
-- `docs/volt/ROADMAP.md` indique encore « ⬜ Installation sur le S26 Ultra ». Non modifié ici parce que les PR #1 et #2 modifient ce fichier : à cocher après leur fusion.
+- ~~`docs/volt/ROADMAP.md` indique encore « ⬜ Installation sur le S26 Ultra »~~ : coché par la fusion de la PR #1.
 - Remplacer les maquettes du README par de vraies captures de l'app (aucune capture de l'application n'est disponible dans le projet à ce jour ; les images partagées montrent la CI GitHub).
 
 ### Branding Android restant (futur chantier, hors périmètre ici)
@@ -178,3 +178,12 @@ Un commentaire HTML en tête de la section Features des deux README le rappelle.
 | Cohérence avec `main` | `main` est toujours à `2ff1c07f` ; chaque ligne du §6 correspond à la ROADMAP de ce commit, sauf l'installation sur téléphone, plus récente que la ROADMAP (voir §7). |
 | Branding Android restant | Tableau au §7. |
 | Actualisation après #1 et #2 | Liste au §7 et commentaire HTML dans les deux README. |
+
+## 10. Après la fusion de la PR #1 (15/12/2026)
+
+`main` (fusion `2cfc2f80`) a été fusionné dans la branche de la PR #3, sans conflit.
+
+- Ligne « mise à jour du pack depuis l'app » : 🔍 → ✅, avec la portée exacte de la validation (9 tests fonctionnels sur le S26 Ultra, `docs/volt/IRVE_REVIEW_REPORT.md`) et la mention que la planification énergétique en conditions réelles **n'est pas** validée.
+- Pack embarqué : ✅ inchangé. Planificateur, arrêts automatiques, apprentissage : 🧪 inchangés (🟡 dans la ROADMAP).
+- Légende ✅ élargie à « validé sur téléphone quand c'est précisé » ; feuille de route et avertissement de téléchargement des deux README ajustés ; CHANGELOG : la PR #1 passe de « In review » à « Added ».
+- Restent après la PR #2 : ligne refonte visuelle, lien `docs/design/README.md`, et maquettes gardées jusqu'à de vraies captures de la nouvelle interface.

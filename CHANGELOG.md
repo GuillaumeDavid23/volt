@@ -10,8 +10,9 @@ Versions follow the date-based scheme inherited from Organic Maps (`YYYY.MM.DD`)
 - VoltNav identity for the repository: logo, banner, social preview, brand guidelines (`docs/branding/`).
 - English README with a French version, VoltNav contributing guide, issue templates (bug, feature, vehicle / OBD2 report, charging data), pull request template and release-notes categories.
 
+- In-app update of the IRVE station pack from *Settings › Electric vehicle* ([#1](https://github.com/GuillaumeDavid23/volt/pull/1)). 9 functional tests passed on a Samsung Galaxy S26 Ultra; energy planning on real trips is still not validated.
+
 ### In review
-- In-app update of the IRVE station pack ([#1](https://github.com/GuillaumeDavid23/volt/pull/1)).
 - Visual redesign: 3D vehicle marker, night palette, navigation panels ([#2](https://github.com/GuillaumeDavid23/volt/pull/2)).
 
 ## [2026.12.15-debug] - 2026-12-15

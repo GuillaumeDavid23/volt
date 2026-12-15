@@ -48,9 +48,9 @@ VoltNav est un fork d'[Organic Maps](https://organicmaps.app). Le moteur de cart
 
 ## Fonctionnalités
 
-<!-- Mainteneurs : après la fusion des PR #1 et #2, passer leurs lignes 🔍 en 🧪 (ou ✅ une fois validées), remplacer les maquettes par de vraies captures et mettre README.md à jour de la même façon. -->
+<!-- Mainteneurs : la PR #1 est fusionnée. Après la fusion de la PR #2, passer sa ligne 🔍 en 🧪 (ou ✅ une fois validée), remplacer les maquettes par de vraies captures et mettre README.md à jour de la même façon. -->
 
-Légende : ✅ repris sans modification d'Organic Maps, ou couvert par des tests unitaires · 🧪 implémenté, **pas encore validé sur téléphone, jamais essayé dans une voiture ni avec un vrai adaptateur** · 🔍 en revue (pull request ouverte, non fusionnée)
+Légende : ✅ repris sans modification d'Organic Maps, couvert par des tests unitaires, ou validé sur téléphone quand c'est précisé · 🧪 implémenté, **pas encore validé sur téléphone, jamais essayé dans une voiture ni avec un vrai adaptateur** · 🔍 en revue (pull request ouverte, non fusionnée)
 
 ### Hérité d'Organic Maps
 
@@ -61,7 +61,7 @@ Légende : ✅ repris sans modification d'Organic Maps, ou couvert par des tests
 | ✅ | Ni publicité, ni pistage, ni compte |
 | 🧪 | Android Auto : l'implémentation d'Organic Maps, avec deux petits points d'accroche VoltNav ; pas encore lancée avec la version VoltNav |
 
-Une première version de débogage de VoltNav a été installée et lancée sur le téléphone du mainteneur (Samsung Galaxy S26 Ultra). Les fonctionnalités électriques et la nouvelle interface restent à valider séparément sur le téléphone, puis dans la voiture.
+Une version de débogage de VoltNav (CI, commit `33905b18`) tourne sur le téléphone du mainteneur (Samsung Galaxy S26 Ultra), où la mise à jour du pack de bornes depuis l'application a réussi 9 tests fonctionnels. Les autres fonctionnalités électriques et la nouvelle interface restent à valider séparément sur le téléphone, puis dans la voiture.
 
 ### Couche véhicule électrique (VoltNav)
 
@@ -75,7 +75,7 @@ Une première version de débogage de VoltNav a été installée et lancée sur 
 | 🧪 | Arrêts de recharge automatiques | Quand un itinéraire voiture part de votre position avec une lecture batterie récente, les arrêts sont ajoutés comme étapes, une fois par destination. Vos propres étapes ne sont jamais modifiées. |
 | 🧪 | Apprentissage de la consommation | Compare l'énergie mesurée et prévue pendant la navigation et ajuste un facteur de correction. N'apprend que sur des mesures, jamais sur des données simulées. |
 | 🧪 | Batterie dans Android Auto | Batterie actuelle et estimée à l'arrivée dans la barre d'actions. Pas encore lancé sur la Desktop Head Unit ni dans une voiture. |
-| 🔍 | Mise à jour du pack de bornes depuis l'application | [Pull request #1](https://github.com/GuillaumeDavid23/volt/pull/1) |
+| ✅ | Mise à jour du pack de bornes depuis l'application | *Réglages › Véhicule électrique*, en Wi‑Fi. Sortie identique au script de génération sur le fichier national complet ; 9 tests fonctionnels réussis sur un Samsung Galaxy S26 Ultra ([rapport](docs/volt/IRVE_REVIEW_REPORT.md)). Cela valide la mise à jour des bornes seulement, pas la planification énergétique sur un vrai trajet. |
 | 🔍 | Refonte visuelle VoltNav | Marqueur véhicule 3D, palette de nuit, panneaux de navigation : [pull request #2](https://github.com/GuillaumeDavid23/volt/pull/2) |
 
 Une donnée de plus de 2 minutes s'affiche avec un `?` et les estimations qui en dépendent disparaissent. VoltNav ne présente jamais une donnée simulée, périmée ou estimée comme une mesure.
@@ -88,6 +88,7 @@ L'état détaillé se trouve dans [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md). 
 - [x] Pile OBD2 en lecture seule, paramètres e-208 sourcés, simulateur
 - [x] Modèle énergétique, courbe de charge, planificateur d'arrêts, pack de bornes hors ligne
 - [x] Première installation d'une version de débogage sur téléphone (Samsung Galaxy S26 Ultra)
+- [x] Mise à jour du pack de bornes depuis l'application, validée sur le téléphone
 - [ ] Validation des fonctionnalités électriques et de la nouvelle interface sur le téléphone, puis dans la voiture (adaptateur OBD2 à choisir : OBDLink MX+ ou vLinker MC+)
 - [ ] Validation des paramètres e-208 sur le véhicule réel
 - [ ] Validation Android Auto sur la Desktop Head Unit, puis dans la voiture
@@ -100,7 +101,7 @@ L'état détaillé se trouve dans [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md). 
 ## Téléchargement et installation
 
 > [!CAUTION]
-> Seules des versions de débogage existent. Elles sont signées avec une clé de débogage et ne sont sur aucun magasin d'applications. Pour l'instant, une version n'a été installée que sur un téléphone (Samsung Galaxy S26 Ultra) ; les fonctionnalités électriques n'y ont pas encore été validées.
+> Seules des versions de débogage existent. Elles sont signées avec une clé de débogage et ne sont sur aucun magasin d'applications. Pour l'instant, une version n'a été installée que sur un téléphone (Samsung Galaxy S26 Ultra), où seule la mise à jour du pack de bornes a été validée.
 
 - **APK de préversion** (arm64) : [Releases](https://github.com/GuillaumeDavid23/volt/releases). Les notes de version indiquent le commit d'origine et l'empreinte SHA-256 de l'APK.
 - **Dernière compilation CI** : l'artefact `volt-google-debug-arm64` du [workflow Volt Android](https://github.com/GuillaumeDavid23/volt/actions/workflows/volt-android.yaml) (connexion GitHub nécessaire, conservé 30 jours).

@@ -48,9 +48,9 @@ VoltNav is a fork of [Organic Maps](https://organicmaps.app). The map engine, of
 
 ## Features
 
-<!-- Maintainers: when #1 and #2 are merged, move their 🔍 rows to 🧪 (or ✅ once validated), replace the mockups with real screenshots and update README.fr.md the same way. -->
+<!-- Maintainers: #1 is merged. When #2 is merged, move its 🔍 row to 🧪 (or ✅ once validated), replace the mockups with real screenshots and update README.fr.md the same way. -->
 
-Status legend: ✅ inherited unchanged from Organic Maps, or covered by unit tests · 🧪 implemented, **not yet validated on a phone, never tested in a car or on a real adapter** · 🔍 in review (open pull request, not merged)
+Status legend: ✅ inherited unchanged from Organic Maps, covered by unit tests, or validated on a phone where stated · 🧪 implemented, **not yet validated on a phone, never tested in a car or on a real adapter** · 🔍 in review (open pull request, not merged)
 
 ### Inherited from Organic Maps
 
@@ -61,7 +61,7 @@ Status legend: ✅ inherited unchanged from Organic Maps, or covered by unit tes
 | ✅ | No ads, no tracking, no account |
 | 🧪 | Android Auto: the Organic Maps implementation, with two small VoltNav hooks; not yet run with the VoltNav build |
 
-A first VoltNav debug build has been installed and started on the maintainer's phone (Samsung Galaxy S26 Ultra). The electric-vehicle features and the new interface still have to be validated separately on the phone, then in the car.
+A VoltNav debug build (CI, commit `33905b18`) runs on the maintainer's phone (Samsung Galaxy S26 Ultra), where the in-app station-pack update passed 9 functional tests. The other electric-vehicle features and the new interface still have to be validated separately on the phone, then in the car.
 
 ### Electric-vehicle layer (VoltNav)
 
@@ -75,7 +75,7 @@ A first VoltNav debug build has been installed and started on the maintainer's p
 | 🧪 | Automatic charging stops | When a car route is built from your position with a fresh battery reading, stops are added as waypoints once per destination. Your own waypoints are never touched. |
 | 🧪 | Consumption learning | Compares measured and predicted energy during navigation and adjusts a correction factor. Learns from measured data only, never from simulated data. |
 | 🧪 | Battery in Android Auto | Current and estimated-at-arrival battery in the action strip. Not yet run on the Desktop Head Unit or a car. |
-| 🔍 | In-app update of the station pack | [Pull request #1](https://github.com/GuillaumeDavid23/volt/pull/1) |
+| ✅ | In-app update of the station pack | *Settings › Electric vehicle*, over Wi-Fi. Output identical to the generation script on the full national file; 9 functional tests passed on a Samsung Galaxy S26 Ultra ([report](docs/volt/IRVE_REVIEW_REPORT.md)). This validates the station update only, not energy planning on real trips. |
 | 🔍 | VoltNav visual redesign | 3D vehicle marker, night palette, navigation panels: [pull request #2](https://github.com/GuillaumeDavid23/volt/pull/2) |
 
 Data older than 2 minutes is shown with a `?` and the estimates that depend on it are hidden. VoltNav never presents simulated, stale or estimated data as measured.
@@ -88,6 +88,7 @@ The detailed, honest status lives in [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md
 - [x] Read-only OBD2 stack, e-208 parameters with cited sources, simulator
 - [x] Energy model, charging curve, charging-stop planner, offline station pack
 - [x] First install of a debug build on a phone (Samsung Galaxy S26 Ultra)
+- [x] In-app update of the station pack, validated on the phone
 - [ ] Validate the electric-vehicle features and the new interface on the phone, then in the car (OBD2 adapter to choose: OBDLink MX+ or vLinker MC+)
 - [ ] Validate the e-208 parameters on the real vehicle
 - [ ] Android Auto validation on the Desktop Head Unit, then in the car
@@ -100,7 +101,7 @@ The detailed, honest status lives in [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md
 ## Download and install
 
 > [!CAUTION]
-> Only debug builds exist. They are signed with a debug key and are not on any app store. So far a build has only been installed on one phone (Samsung Galaxy S26 Ultra); the electric-vehicle features have not been validated there yet.
+> Only debug builds exist. They are signed with a debug key and are not on any app store. So far a build has only been installed on one phone (Samsung Galaxy S26 Ultra), where only the station-pack update has been validated.
 
 - **Pre-release APK** (arm64): [Releases](https://github.com/GuillaumeDavid23/volt/releases). Each release lists the commit it was built from and the APK's SHA-256.
 - **Latest CI build**: the `volt-google-debug-arm64` artifact of the [Volt Android workflow](https://github.com/GuillaumeDavid23/volt/actions/workflows/volt-android.yaml) (GitHub sign-in required, kept 30 days).

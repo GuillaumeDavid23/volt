@@ -1,4 +1,6 @@
-# Volt
+# VoltNav : documentation technique
+
+Présentation publique du projet : [README.md](../../README.md) (anglais) et [README.fr.md](../../README.fr.md). Identité graphique : [docs/branding](../branding/BRAND_GUIDELINES.md). « Volt » reste le nom de travail dans le code et dans ces documents.
 
 GPS pour véhicules électriques, construit sur [Organic Maps](https://github.com/organicmaps/organicmaps). Volt lit la batterie de la voiture par un adaptateur OBD2 Bluetooth, estime la consommation et prépare les arrêts de recharge. Tout reste sur le téléphone : pas de compte, pas d'abonnement, pas de serveur.
 
@@ -6,7 +8,7 @@ Premier véhicule visé : Peugeot e-208 2020, avec Android Auto filaire.
 
 ## État
 
-Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android Auto, avec un simulateur pour tester sans voiture. La planification des recharges existe comme algorithme testé mais n'est pas encore reliée aux itinéraires. Rien n'a encore été essayé dans la voiture. Détail : [ROADMAP.md](ROADMAP.md).
+Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android Auto, avec un simulateur pour tester sans voiture. La planification des recharges est testée unitairement et branchée sur le calcul d'itinéraire voiture (arrêts ajoutés comme étapes), sans essai sur un vrai trajet. Pack de bornes IRVE hors ligne embarqué. Rien n'a encore été essayé dans la voiture. Détail : [ROADMAP.md](ROADMAP.md).
 
 ## Documents
 

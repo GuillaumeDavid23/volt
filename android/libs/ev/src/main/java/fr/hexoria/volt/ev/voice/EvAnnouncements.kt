@@ -11,24 +11,35 @@ data class Announcement(val kind: AnnouncementKind, val text: String)
 
 /**
  * Builds the EV-specific phrases. Rules (see docs/volt/VOICE.md):
+ * - invalid input (NaN, infinite, negative, out of range, reading from the future) gives no phrase;
  * - no phrase from stale battery data; simulated data is always introduced as a simulation;
- * - estimates are said as estimates and rounded down to 5 %;
- * - charger availability is only mentioned when a real-time report exists, never as certain.
+ * - an estimate is always worded as an estimate, whatever the persona, and rounded down to 5 %;
+ * - charger availability is only mentioned from a fresh real-time report, never as certain.
  */
 class EvAnnouncements(private val nowMs: () -> Long) {
-    fun arrivalBattery(battery: BatteryState?, estimatedArrivalSoc: Double?, concise: Boolean): Announcement? {
-        if (battery == null || estimatedArrivalSoc == null || battery.isStale(nowMs())) return null
+    fun arrivalBattery(battery: BatteryState?, estimatedArrivalSoc: Double?, persona: Persona): Announcement? {
+        if (!usable(battery) || estimatedArrivalSoc == null || !estimatedArrivalSoc.isFinite()) return null
+        if (estimatedArrivalSoc !in 0.0..100.0) return null
         val pct = floorTo5(estimatedArrivalSoc)
-        val label = if (concise) "Batterie à l'arrivée" else "Batterie estimée à l'arrivée"
-        val body = "$label : environ $pct pour cent."
-        return Announcement(AnnouncementKind.EV_ARRIVAL_BATTERY, prefix(battery) + body)
+        val body = when (persona) {
+            Persona.ATLAS -> "À l'arrivée, la batterie est estimée à environ $pct pour cent."
+            Persona.PULSE -> "Batterie estimée à l'arrivée : $pct pour cent environ."
+            Persona.NOVA, Persona.NEUTRAL -> "Batterie estimée à l'arrivée : environ $pct pour cent."
+        }
+        return Announcement(AnnouncementKind.EV_ARRIVAL_BATTERY, prefix(battery!!) + body)
     }
 
-    fun lowBattery(battery: BatteryState?, reservePercent: Double): Announcement? {
-        if (battery == null || battery.isStale(nowMs()) || battery.origin == DataOrigin.ESTIMATED) return null
+    fun lowBattery(battery: BatteryState?, reservePercent: Double, persona: Persona): Announcement? {
+        if (!usable(battery) || battery!!.origin == DataOrigin.ESTIMATED) return null
+        if (!reservePercent.isFinite() || reservePercent !in 0.0..100.0) return null
         if (battery.socPercent >= reservePercent) return null
         val pct = battery.socPercent.toInt()
-        return Announcement(AnnouncementKind.EV_LOW_BATTERY, prefix(battery) + "Batterie faible : $pct pour cent.")
+        val body = when (persona) {
+            Persona.ATLAS -> "Attention, la batterie est à $pct pour cent."
+            Persona.PULSE -> "Batterie à $pct pour cent."
+            Persona.NOVA, Persona.NEUTRAL -> "Batterie faible : $pct pour cent."
+        }
+        return Announcement(AnnouncementKind.EV_LOW_BATTERY, prefix(battery) + body)
     }
 
     fun chargeStop(
@@ -36,25 +47,46 @@ class EvAnnouncements(private val nowMs: () -> Long) {
         stationName: String?,
         availability: Availability,
         availabilityAgeMs: Long?,
-        concise: Boolean,
-    ): Announcement {
+        persona: Persona,
+    ): Announcement? {
+        if (!distanceKm.isFinite() || distanceKm < 0.0) return null
         val km = if (distanceKm < 1.0) null else distanceKm.roundToInt()
-        val where = if (km == null) "Arrêt recharge à proximité" else "Arrêt recharge dans $km kilomètres"
-        val name = stationName?.takeIf { it.isNotBlank() && !concise }?.let { ", $it" }.orEmpty()
-        val fresh = availabilityAgeMs != null && availabilityAgeMs <= AVAILABILITY_MAX_AGE_MS
-        val status = when {
-            concise || !fresh -> ""
-            availability == Availability.AVAILABLE -> " Bornes signalées libres récemment."
-            availability == Availability.OCCUPIED -> " Bornes signalées occupées récemment."
-            availability == Availability.OUT_OF_SERVICE -> " Station signalée hors service."
-            else -> ""
+        val name = stationName?.trim()?.takeIf { it.isNotEmpty() && persona != Persona.PULSE }
+        val text = stopPhrase(km, name, persona) + availabilityNote(availability, availabilityAgeMs, persona)
+        return Announcement(AnnouncementKind.EV_CHARGE_STOP, text)
+    }
+
+    private fun stopPhrase(km: Int?, name: String?, persona: Persona): String {
+        val distance = km?.let { "dans $it kilomètres" } ?: "à proximité"
+        return when {
+            persona == Persona.ATLAS && name != null -> "Prochain arrêt recharge : $name, $distance."
+            persona == Persona.PULSE -> "Recharge $distance."
+            name != null -> "Arrêt recharge $distance, $name."
+            else -> "Arrêt recharge $distance."
         }
-        return Announcement(AnnouncementKind.EV_CHARGE_STOP, "$where$name.$status")
+    }
+
+    private fun availabilityNote(availability: Availability, ageMs: Long?, persona: Persona): String {
+        val fresh = ageMs != null && ageMs in 0..AVAILABILITY_MAX_AGE_MS
+        if (!fresh || persona == Persona.PULSE) return ""
+        return when (availability) {
+            Availability.AVAILABLE -> " Bornes signalées libres récemment."
+            Availability.OCCUPIED -> " Bornes signalées occupées récemment."
+            Availability.OUT_OF_SERVICE -> " Station signalée hors service."
+            Availability.UNKNOWN -> ""
+        }
+    }
+
+    /** Fresh, and not stamped in the future (clock jump or bad adapter time). */
+    private fun usable(b: BatteryState?): Boolean {
+        if (b == null || !b.socPercent.isFinite()) return false
+        val age = b.ageMs(nowMs())
+        return age >= 0 && !b.isStale(nowMs())
     }
 
     private fun prefix(b: BatteryState) = if (b.origin == DataOrigin.SIMULATED) "Simulation. " else ""
 
-    private fun floorTo5(v: Double): Int = (floor(v.coerceIn(0.0, 100.0) / 5.0) * 5).toInt()
+    private fun floorTo5(v: Double): Int = (floor(v / 5.0) * 5).toInt()
 
     companion object {
         const val AVAILABILITY_MAX_AGE_MS = 10 * 60 * 1000L

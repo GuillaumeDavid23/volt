@@ -1,23 +1,25 @@
 package fr.hexoria.volt.ev.voice
 
+import java.util.Locale
+
 /** Where an utterance's audio comes from. One utterance never mixes two sources. */
 enum class SpeechSource { CACHE, NEURAL, SYSTEM, NONE }
 
 /**
  * Learns how long the neural engine takes per character on this phone and predicts the next
  * synthesis with a safety factor. Starts pessimistic so the first instructions fall back to the
- * system voice instead of arriving late.
+ * system voice instead of arriving late. Invalid samples are ignored.
  */
 class SynthesisLatencyModel(initialMsPerChar: Double = 25.0, private val alpha: Double = 0.2) {
     var msPerChar: Double = initialMsPerChar
         private set
 
     fun record(chars: Int, elapsedMs: Long) {
-        if (chars <= 0) return
+        if (chars <= 0 || elapsedMs < 0) return
         msPerChar = (1 - alpha) * msPerChar + alpha * (elapsedMs.toDouble() / chars)
     }
 
-    fun predictMs(chars: Int): Long = (msPerChar * chars * SAFETY_FACTOR + FIXED_OVERHEAD_MS).toLong()
+    fun predictMs(chars: Int): Long = (msPerChar * chars.coerceAtLeast(0) * SAFETY_FACTOR + FIXED_OVERHEAD_MS).toLong()
 
     fun fits(chars: Int, msUntilDeadline: Long): Boolean = predictMs(chars) <= msUntilDeadline
 
@@ -34,24 +36,25 @@ class SynthesisLatencyModel(initialMsPerChar: Double = 25.0, private val alpha: 
 object SpeechRouter {
     fun choose(
         settings: VoiceSettings,
-        kind: AnnouncementKind,
+        speak: Boolean,
         neuralReady: Boolean,
         cached: Boolean,
         synthFitsDeadline: Boolean,
     ): SpeechSource = when {
-        !AnnouncementPolicy.shouldSpeak(kind, settings.level) -> SpeechSource.NONE
+        !speak -> SpeechSource.NONE
         !settings.profile.needsDownload -> SpeechSource.SYSTEM
         cached -> SpeechSource.CACHE
         neuralReady && synthFitsDeadline -> SpeechSource.NEURAL
         else -> SpeechSource.SYSTEM
     }
 
-    /** Cache key: same text, voice and rate give the same audio. */
-    fun cacheKey(settings: VoiceSettings, normalizedText: String): String =
-        "${settings.profile.id}|${settings.profile.speakerId}|${"%.2f".format(
-            java.util.Locale.ROOT,
-            settings.rate,
-        )}|$normalizedText"
+    /** Same model version, speaker, rate, normaliser version and text give the same audio. */
+    fun cacheKey(settings: VoiceSettings, normalizedText: String): String {
+        val a = settings.profile.acoustic
+        val pack = a.pack?.let { "${it.id}@${it.version}" } ?: "system"
+        val rate = "%.2f".format(Locale.ROOT, settings.effectiveRate)
+        return "$pack|${a.speakerId}|$rate|n${SpeechNormalizer.VERSION}|$normalizedText"
+    }
 }
 
 /** Least-recently-used audio cache bounded by total bytes. Not thread-safe: guard it from one thread. */

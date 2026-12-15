@@ -19,27 +19,65 @@ enum class AnnouncementKind(val priority: Int) {
     /** Estimated battery at destination. Informational only. */
     EV_ARRIVAL_BATTERY(1),
 
-    /** Measured battery below the reserve: the driver must act. */
+    /** Battery reading below the reserve: the driver must act. */
     EV_LOW_BATTERY(3),
 }
 
+/**
+ * Mirror of the Organic Maps `CarDirection` values (same names). [needsEarlyNotice] marks manoeuvres
+ * a driver must prepare for (lane change, exit, roundabout, sharp or U-turn): ESSENTIAL keeps their preview.
+ */
+enum class ManeuverType(val needsEarlyNotice: Boolean) {
+    NoTurn(false),
+    GoStraight(false),
+    TurnRight(false),
+    TurnSharpRight(true),
+    TurnSlightRight(true),
+    TurnLeft(false),
+    TurnSharpLeft(true),
+    TurnSlightLeft(true),
+    UTurnLeft(true),
+    UTurnRight(true),
+    EnterRoundAbout(true),
+    LeaveRoundAbout(true),
+    StayOnRoundAbout(true),
+    StartAtEndOfStreet(false),
+    ReachedYourDestination(false),
+    ExitHighwayToLeft(true),
+    ExitHighwayToRight(true),
+    ;
+
+    companion object {
+        /** Null for an unknown name; [AnnouncementPolicy] then keeps the preview: when unsure, say more. */
+        fun fromCarDirection(name: String?): ManeuverType? = entries.firstOrNull { it.name == name }
+    }
+}
+
 object AnnouncementPolicy {
-    fun shouldSpeak(kind: AnnouncementKind, level: AssistanceLevel): Boolean = when (level) {
+    /**
+     * @param maneuver type of the manoeuvre announced, null if unknown or not a manoeuvre.
+     * @param laneChange true when the lane guidance asks to change lanes before the manoeuvre.
+     */
+    fun shouldSpeak(
+        kind: AnnouncementKind,
+        level: AssistanceLevel,
+        maneuver: ManeuverType? = null,
+        laneChange: Boolean = false,
+    ): Boolean = when (level) {
         AssistanceLevel.SILENT -> false
+
         AssistanceLevel.FULL -> true
-        AssistanceLevel.ESSENTIAL -> kind in ESSENTIAL
+
+        AssistanceLevel.ESSENTIAL -> when (kind) {
+            AnnouncementKind.MANEUVER_PREVIEW -> laneChange || maneuver?.needsEarlyNotice ?: true
+            AnnouncementKind.RECALCULATING, AnnouncementKind.EV_ARRIVAL_BATTERY -> false
+            else -> true
+        }
     }
 
-    private val ESSENTIAL = setOf(
-        AnnouncementKind.MANEUVER_NOW,
-        AnnouncementKind.ARRIVAL,
-        AnnouncementKind.EV_CHARGE_STOP,
-        AnnouncementKind.EV_LOW_BATTERY,
-    )
-
     /**
-     * Classifies an Organic Maps French turn notification. The core sends a distance-prefixed
-     * string for the preview and a bare one when the manoeuvre is near; "Puis" chains are previews.
+     * Classifies an Organic Maps French turn notification when the structured turn is not at hand.
+     * Distance-prefixed strings and "Puis" chains are previews.
      */
     fun classifyTurnNotification(text: String): AnnouncementKind {
         val t = text.trim().lowercase()

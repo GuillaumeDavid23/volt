@@ -17,6 +17,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [CHARGING_DATA.md](CHARGING_DATA.md) : sources de bornes, licences
 - [ANDROID_AUTO.md](ANDROID_AUTO.md) : limites des templates, tests DHU, installation
 - [BUILD.md](BUILD.md) : compilation, tests, fusion upstream
+- [NOTIFICATIONS.md](NOTIFICATIONS.md) : notification de navigation, Live Updates, futures alertes électriques
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues
 - [ROADMAP.md](ROADMAP.md)
 

@@ -1,0 +1,65 @@
+# Architecture de Volt
+
+Volt est un fork d'Organic Maps. Le moteur C++ (cartes, recherche, routage, rendu) reste celui d'upstream. Volt ajoute une couche électrique en Kotlin et touche le moins possible au code existant, pour que les fusions depuis upstream restent faciles.
+
+## Où vit le code Volt
+
+| Emplacement | Rôle |
+|---|---|
+| `android/libs/ev/` (`fr.hexoria.volt.ev`) | Logique pure, sans API Android : testable en JVM |
+| `android/app/src/main/java/fr/hexoria/volt/app/` | Code Android : Bluetooth, démarrage, écran véhicule |
+| `android/libs/car/.../screens/VoltCarUi.java` | Affichage batterie dans Android Auto |
+| `docs/volt/` | Documentation Volt |
+| `.github/workflows/volt-android.yaml` | CI Volt |
+
+Fichiers upstream modifiés (points d'accroche, à surveiller lors des fusions) : `android/build.gradle` (appId), `android/settings.gradle`, `android/app/build.gradle`, `AndroidManifest.xml`, `MwmApplication.java` (une ligne), `SettingsPrefsFragment.java`, `prefs_main.xml`, `MapScreen.java`, `NavigationScreen.java`, `libs/branding` (nom, couleur d'icône).
+
+## Composants
+
+Les noms du cahier des charges correspondent à ces classes :
+
+| Composant demandé | Implémentation | État |
+|---|---|---|
+| VehicleDataProvider | `VehicleDataProvider`, `BaseVehicleDataProvider` | Fait, testé |
+| ObdConnectionManager | `ObdVehicleDataProvider` (boucle, reconnexion, veille) + `ObdTransport` | Fait, testé avec un faux transport |
+| — | `BluetoothSppTransport` (app) | Écrit, **jamais essayé sur un vrai adaptateur** |
+| VehicleProfile | `VehicleProfile.PEUGEOT_E208_2020` | Fait ; ajouter un véhicule = ajouter une instance |
+| BatteryState | `BatteryState` + `DataOrigin` (mesuré / estimé / simulé) | Fait, testé |
+| EnergyConsumptionEstimator | `EnergyConsumptionEstimator` | Modèle simple + apprentissage, testé |
+| ChargingCurve | `ChargingCurve` | Fait, testé |
+| EVRoutePlanner / ChargingOptimizer | `EVRoutePlanner` (Dijkstra sur (arrêt, SoC)) | Algorithme testé, **pas encore relié au routage réel** |
+| ChargingStationProvider | `ChargingStationProvider`, `CompositeStationProvider` | Interface seulement ; source IRVE à écrire |
+| TripEnergyMonitor | — | À faire (phase 3) |
+| AndroidAutoIntegration | `VoltCarUi` + 2 lignes dans les écrans | Batterie affichée ; non testé sur DHU ni voiture |
+| État partagé | `VoltVehicle` | Fait, testé |
+
+## Flux de données
+
+```
+Adaptateur ELM327 ──SPP──> BluetoothSppTransport ──> ObdVehicleDataProvider
+                                                       │  (garde-fou Elm327.isAllowed,
+                                                       │   1 lecture / 10 s)
+SimulatedVehicleDataProvider ──────────────────────────┤
+                                                       ▼
+                                                  VoltVehicle  ◄── VoltSetup (réglages)
+                                                   │      │
+                         écran « Véhicule électrique »    Android Auto (MapScreen, NavigationScreen)
+```
+
+`VoltVehicle` ne fournit une valeur « fraîche » que si la mesure a moins de 2 minutes. Au-delà, l'affichage ajoute « ? » et les estimations (autonomie, batterie à l'arrivée) disparaissent. La navigation continue sans elles.
+
+## Planificateur
+
+`EVRoutePlanner.plan(route, socDépart, bornesSurLaRoute, préférences)` :
+
+- état = (nœud, SoC entier) ; nœuds = départ, bornes triées le long de la route, arrivée ;
+- depuis une borne, Volt recharge juste assez pour atteindre le nœud suivant choisi avec sa marge ; comme ce nœud peut être n'importe quelle borne plus loin, « recharger plus ici et en sauter une » est exploré ;
+- coût = conduite + moitié des détours aller et retour + recharge (courbe du véhicule plafonnée par la borne) + 5 min de branchement + pénalité réseau non préféré ;
+- bornes hors service, incompatibles ou sous la puissance minimale écartées ; disponibilité `UNKNOWN` acceptée mais jamais présentée comme sûre ;
+- SoC d'arrivée arrondi à l'entier inférieur : le plan reste prudent.
+
+Il reste à brancher : la géométrie de la route (le JNI d'Organic Maps n'expose pas de polyligne côté Java ; `nativeGetRouteJunctionPoints` et `nativeGetRouteAltitudeData` sont les pistes), la projection des bornes sur la route et l'insertion des arrêts avec `RoutingController.addStop`.
+
+## Modèle énergétique
+
+Consommation de référence (160 Wh/km à 90 km/h pour l'e-208) découpée en 45 % de pertes constantes et 55 % d'aérodynamique proportionnelle à v². S'y ajoutent m·g·h en montée (rendement 88 %), 60 % de récupération en descente, et une surconsommation par degré sous 15 °C ou au-dessus de 25 °C avec climatisation. Un facteur de correction unique apprend des trajets réels (moyenne glissante, bornée entre 0,6 et 1,6, trajets de moins de 5 km ignorés).

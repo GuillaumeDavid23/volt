@@ -1,3 +1,5 @@
+> **Volt** : ce dépôt est un fork d'Organic Maps orienté véhicules électriques. Documentation Volt : [docs/volt/README.md](docs/volt/README.md). Le reste de ce fichier décrit Organic Maps.
+
 <div align="center">
   <img src="qt/res/logo.png" height="100"/>
 </div>

@@ -1,5 +1,15 @@
 # Agent Instructions for Organic Maps
 
+## Volt fork (read first)
+This checkout is **Volt**, an EV-navigation fork. Docs: `docs/volt/` (start with README.md, ARCHITECTURE.md, DECISIONS.md).
+- Branches: `main` = Volt, `master` = untouched mirror of `upstream/master`. Merge upstream into `main`, never rebase it.
+- Put Volt code in `android/libs/ev` (pure Kotlin, JVM tests) or `android/app/src/main/java/fr/hexoria/volt/`; keep edits to upstream files to small hooks and list them in ARCHITECTURE.md.
+- OBD2: only read commands pass `Elm327.isAllowed` (services 01/09/22, adapter AT). Never widen it to session/write/actuation/routine/reset services. Never add a PID without a cited source in `docs/volt/OBD2.md`.
+- Never present simulated, stale or estimated data as measured; never present unverified charger availability as certain.
+- Do not claim a feature works on the car or Android Auto unless it was tested there; update `docs/volt/ROADMAP.md` status honestly.
+- Volt checks: `cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck`.
+- Volt commits: same `[subsystem]` format; no AI attribution trailers.
+
 Organic Maps (OM) is an open-source, privacy-focused offline maps & GPS app built on OpenStreetMap data.
 OM works on iOS, Android, and desktop (Windows, macOS, Linux using Qt 6).
 The codebase is mostly C++23 with platform-specific code in Swift 5, Objective-C/C++, Java 17 and tools in bash and Python 3.11+

@@ -1,0 +1,80 @@
+name: Volt Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ev-checks:
+    name: EV module tests and style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Tests, ktlint, detekt
+        working-directory: android
+        run: >
+          ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck
+          :app:ktlintCheck :app:detektCheck
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ev-test-report
+          path: android/libs/ev/build/reports/tests
+          retention-days: 14
+
+  apk:
+    name: Debug APK (google, arm64)
+    runs-on: ubuntu-latest
+    needs: ev-checks
+    steps:
+      - name: Install build tools
+        run: sudo apt-get update -y && sudo apt-get install -y ninja-build
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 200 # version.sh counts today's commits
+
+      - name: Set up Gradle
+        uses: ./.github/actions/setup-gradle
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Submodules
+        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 20))
+
+      - name: Configure ccache
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: volt-google-debug-arm64
+          save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build
+        working-directory: android
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+        run: ./gradlew -Parm64 assembleGoogleDebug :libs:car:testDebugUnitTest app:testGoogleDebugUnitTest
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: volt-google-debug-arm64
+          path: android/app/build/outputs/apk/google/debug/*.apk
+          retention-days: 30

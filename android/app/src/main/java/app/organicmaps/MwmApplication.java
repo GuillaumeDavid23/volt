@@ -299,5 +299,6 @@ public class MwmApplication extends Application implements Application.ActivityL
     final PendingIntent pendingIntent =
         PendingIntent.getActivity(this, 0, contentIntent, PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
     NavigationService.setOpenAppPendingIntent(pendingIntent);
+    fr.hexoria.volt.app.notification.VoltNavigationNotification.install();
   }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- VoltNav blue darkened to keep at least 4:1 contrast on both light (#FFF) and dark (#1F1F1F) shades. -->
+  <color name="volt_notification_accent">#FF0088B8</color>
+  <!-- VoltNav energy green, for charging stops on the Live Update progress bar. -->
+  <color name="volt_notification_energy">#FF53D8A1</color>
+</resources>

@@ -65,4 +65,13 @@
   <string name="volt_maneuver_exit_left">Prenez la sortie à gauche</string>
   <string name="volt_maneuver_exit_right">Prenez la sortie à droite</string>
   <string name="volt_maneuver_in">%1$s, dans %2$s</string>
+  <string name="volt_stations_count">%1$d stations chargées.</string>
+  <string name="volt_stations_update">Mettre à jour les bornes (télécharge environ 130 Mo, privilégier le Wi‑Fi)</string>
+  <string name="volt_stations_cancel">Annuler la mise à jour</string>
+  <string name="volt_stations_progress">Téléchargement et conversion : %1$d sur %2$d Mo</string>
+  <string name="volt_stations_progress_unknown">Téléchargement et conversion : %1$d Mo</string>
+  <string name="volt_stations_checking">Vérification des nouvelles bornes…</string>
+  <string name="volt_stations_installing">Installation des nouvelles bornes…</string>
+  <string name="volt_stations_cancelled">Mise à jour annulée, anciennes bornes conservées.</string>
+  <string name="volt_stations_failed">Échec de la mise à jour, anciennes bornes conservées : %1$s</string>
 </resources>

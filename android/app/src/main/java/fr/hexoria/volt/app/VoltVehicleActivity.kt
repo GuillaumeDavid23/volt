@@ -12,6 +12,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
@@ -20,6 +21,7 @@ import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import kotlin.math.roundToInt
@@ -35,6 +37,10 @@ class VoltVehicleFragment : Fragment() {
     private lateinit var status: TextView
     private lateinit var devices: RadioGroup
     private lateinit var permissionButton: Button
+    private lateinit var stationsInfo: TextView
+    private lateinit var stationsButton: Button
+    private lateinit var stationsCancel: Button
+    private val stationsListener = IrvePackStore.Listener { if (isAdded) renderStations(it) }
     private val main = Handler(Looper.getMainLooper())
     private val listener = VehicleDataProvider.Listener { _, _ -> main.post { if (isAdded) renderStatus() } }
     private val requestPermission =
@@ -54,7 +60,16 @@ class VoltVehicleFragment : Fragment() {
             setOnCheckedChangeListener { _, checked -> applySettings(VoltSetup.obdAddress(ctx), checked) }
         }
         devices = RadioGroup(ctx)
-        return LinearLayout(ctx).apply {
+        stationsInfo = TextView(ctx).apply { setTextAppearance(android.R.style.TextAppearance_Small) }
+        stationsButton = Button(ctx).apply {
+            setText(R.string.volt_stations_update)
+            setOnClickListener { IrvePackStore.update(requireContext()) }
+        }
+        stationsCancel = Button(ctx).apply {
+            setText(R.string.volt_stations_cancel)
+            setOnClickListener { IrvePackStore.cancel() }
+        }
+        val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
             addView(status)
@@ -62,23 +77,23 @@ class VoltVehicleFragment : Fragment() {
             addView(TextView(ctx).apply { setText(R.string.volt_choose_adapter) })
             addView(permissionButton)
             addView(devices)
-            addView(
-                TextView(ctx).apply {
-                    text = getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?")
-                    setTextAppearance(android.R.style.TextAppearance_Small)
-                },
-            )
+            addView(stationsInfo)
+            addView(stationsButton)
+            addView(stationsCancel)
         }
+        return ScrollView(ctx).apply { addView(content) }
     }
 
     override fun onStart() {
         super.onStart()
         renderDevices()
         renderStatus()
+        IrvePackStore.addListener(stationsListener)
         VoltVehicle.provider?.addListener(listener)
     }
 
     override fun onStop() {
+        IrvePackStore.removeListener(stationsListener)
         VoltVehicle.provider?.removeListener(listener)
         super.onStop()
     }
@@ -139,6 +154,32 @@ class VoltVehicleFragment : Fragment() {
         status.text = lines.joinToString("\n")
     }
 
+    private fun renderStations(state: IrvePackStore.State) {
+        val lines = mutableListOf(getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?"))
+        lines += getString(R.string.volt_stations_count, VoltRouteCharging.stationCount)
+        when {
+            state.running -> lines += progressText(state)
+            state.lastCancelled -> lines += getString(R.string.volt_stations_cancelled)
+            state.lastError != null -> lines += getString(R.string.volt_stations_failed, state.lastError)
+        }
+        stationsInfo.text = lines.joinToString("\n")
+        stationsButton.visibility = if (state.running) View.GONE else View.VISIBLE
+        stationsCancel.visibility = if (state.running) View.VISIBLE else View.GONE
+    }
+
+    private fun progressText(state: IrvePackStore.State): String {
+        val readMb = (state.bytesRead / BYTES_PER_MB).toInt()
+        return when (state.phase) {
+            IrvePackUpdater.Phase.CHECKING -> getString(R.string.volt_stations_checking)
+
+            IrvePackUpdater.Phase.INSTALLING -> getString(R.string.volt_stations_installing)
+
+            else -> state.totalBytes?.let {
+                getString(R.string.volt_stations_progress, readMb, (it / BYTES_PER_MB).toInt())
+            } ?: getString(R.string.volt_stations_progress_unknown, readMb)
+        }
+    }
+
     private fun stateText(state: ConnectionState?): Int = when (state) {
         null -> R.string.volt_state_no_source
         ConnectionState.DISCONNECTED -> R.string.volt_state_disconnected
@@ -147,3 +188,5 @@ class VoltVehicleFragment : Fragment() {
         ConnectionState.VEHICLE_ASLEEP -> R.string.volt_state_asleep
     }
 }
+
+private const val BYTES_PER_MB = 1024.0 * 1024.0

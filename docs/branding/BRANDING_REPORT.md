@@ -1,6 +1,6 @@
 # Rapport du chantier « Branding & Repository Cleanup »
 
-Date : 15/12/2026. Branche : `claude/project-thread-wgxya8`, partie de `main` au commit `2ff1c07f`. Rapport destiné à une contre-expertise (ChatGPT) : chaque affirmation renvoie à un fichier ou à une vérification refaisable.
+Date : 15/12/2026, mis à jour après la contre-expertise ChatGPT (GO, 9,1/10). Branche : `claude/project-thread-wgxya8`, partie de `main` au commit `2ff1c07f`. Rapport destiné à une contre-expertise (ChatGPT) : chaque affirmation renvoie à un fichier ou à une vérification refaisable.
 
 ## 1. Audit de l'identité initiale
 
@@ -98,7 +98,7 @@ Sources : `docs/volt/ROADMAP.md`, `docs/volt/DECISIONS.md` (limites connues), `d
 
 | Présenté comme | Fonctionnalité | État réel vérifié |
 |---|---|---|
-| ✅ hérité | Cartes et recherche hors ligne, guidage vocal, sans pistage | Code Organic Maps inchangé. L'APK VoltNav n'a jamais été installé : le README le dit juste en dessous. |
+| ✅ hérité | Cartes et recherche hors ligne, guidage vocal, sans pistage | Code Organic Maps inchangé. Une première version de débogage a été installée et lancée par Guillaume sur son Samsung Galaxy S26 Ultra ; les fonctions électriques et la nouvelle interface restent à y valider (dit juste sous le tableau). |
 | 🧪 | Android Auto | Implémentation Organic Maps + 2 accroches VoltNav ; jamais lancé avec l'APK VoltNav. |
 | ✅ tests | Garde-fou OBD2 lecture seule | `Elm327.isAllowed`, testé unitairement (ROADMAP phase 2). |
 | ✅ | Simulateur `SIM` | Fait (ROADMAP phase 2). |
@@ -110,9 +110,9 @@ Sources : `docs/volt/ROADMAP.md`, `docs/volt/DECISIONS.md` (limites connues), `d
 | 🧪 | Batterie dans Android Auto | 🟡 ; ni DHU ni voiture. |
 | 🔍 | Mise à jour du pack depuis l'app | PR #1 ouverte. |
 | 🔍 | Refonte visuelle | PR #2 ouverte. |
-| Feuille de route (cases vides) | Essais téléphone / voiture, validation PID, Android Auto, pastille batterie, arrêts dans Android Auto, recalcul en route, temps réel, météo / tarifs | ⬜ dans la ROADMAP. |
+| Feuille de route | Première installation sur téléphone cochée ; restent : validation sur téléphone puis en voiture, validation PID, Android Auto, pastille batterie, arrêts dans Android Auto, recalcul en route, temps réel, météo / tarifs | ⬜ dans la ROADMAP. |
 
-Avertissements visibles : prototype jamais essayé en voiture (haut du README), maquettes et non captures (section Preview), APK de débogage jamais essayé sur téléphone (section Download).
+Avertissements visibles : prototype jamais essayé en voiture (haut du README), maquettes et non captures (section Preview), APK de débogage installé sur un seul téléphone sans validation des fonctions électriques (section Download), serveurs de cartes d'Organic Maps à régler avant diffusion publique (sections Download et Data sources).
 
 Badges : tous dynamiques ou factuels, vérifiés le 15/12/2026 via shields.io (`build: passing` sur `volt-android.yaml`, `release: v2026.12.15-debug`). Les badges statiques (statut prototype, Android, Apache-2.0, basé sur Organic Maps) décrivent des faits vérifiables. Aucun badge de magasin, de téléchargements ou de couverture.
 
@@ -129,17 +129,52 @@ Badges : tous dynamiques ou factuels, vérifiés le 15/12/2026 via shields.io (`
 
 Plus tard, dans d'autres chantiers :
 
-- Nom de l'app (« Volt »), icône de lancement (`android/libs/branding`), nom du fichier APK (`OrganicMaps-…`), adresses de support et « Report a bug » qui écrivent encore à Organic Maps, fiches magasins (`android/app/src/*/play/`) : tous encore Organic Maps ou « Volt ». Exclus ici (code et identifiants Android).
-- Après fusion des PR #1 et #2 : passer leurs lignes 🔍 du README en 🧪, remplacer le lien « docs/design » par `docs/design/README.md`, et remplacer les maquettes par de vraies captures dès qu'un APK aura tourné sur un téléphone.
+- `docs/volt/ROADMAP.md` indique encore « ⬜ Installation sur le S26 Ultra ». Non modifié ici parce que les PR #1 et #2 modifient ce fichier : à cocher après leur fusion.
+- Remplacer les maquettes du README par de vraies captures de l'app (aucune capture de l'application n'est disponible dans le projet à ce jour ; les images partagées montrent la CI GitHub).
+
+### Branding Android restant (futur chantier, hors périmètre ici)
+
+Ce chantier ne touche ni au code ni aux ressources Android. Restent à traiter, en gardant `fr.hexoria.volt`, les signatures et les mécanismes de mise à jour inchangés :
+
+| Élément | Emplacement | État actuel |
+|---|---|---|
+| Nom affiché | `android/libs/branding/src/main/res/values/` (`app_name`) | « Volt » ; passer à « VoltNav » |
+| Icône de lancement | `android/libs/branding/src/*/res/mipmap-*/ic_launcher*.png`, `ic_launcher_background` (`#0A84FF`) | Icône Organic Maps recolorée ; à refaire à partir de `voltnav-mark.svg` (icône adaptative) |
+| Couleurs de marque | `android/libs/branding/.../colors` (`logo` `#006C35`, `base_accent`) | Vert Organic Maps pour `logo` ; à aligner avec les jetons de la PR #2 |
+| Nom du fichier APK | Build Gradle hérité | `OrganicMaps-<version>-google-debug.apk` ; la release a été renommée à la main |
+| Support, « Report a bug », dons, « Noter l'app » | Code hérité (`Utils.java` et ressources) | Écrivent ou renvoient encore à Organic Maps ; à rediriger vers ce dépôt |
+| Fiches magasins | `android/app/src/fdroid/play/`, `android/app/src/google/play/` | Textes, captures, e-mail et site d'Organic Maps |
+| À propos | Écran hérité | Garder la mention « Organic Maps Project » et le lien exigés par `NOTICE`, ajouter VoltNav |
+
+### Actualisation après fusion des PR #1 et #2
+
+Un commentaire HTML en tête de la section Features des deux README le rappelle. À faire :
+
+1. Passer les lignes 🔍 (mise à jour du pack IRVE, refonte visuelle) en 🧪, ou ✅ une fois validées sur le téléphone.
+2. Remplacer le lien vers la PR #2 par `docs/design/README.md`, et la mention « in review » de la section Preview.
+3. Remplacer les maquettes par de vraies captures dès que la nouvelle interface tourne sur le téléphone, en indiquant la version.
+4. Cocher l'installation sur téléphone dans `docs/volt/ROADMAP.md` et mettre `CHANGELOG.md` à jour (section Unreleased → In review).
+5. Faire les mêmes changements dans `README.md` et `README.fr.md`.
 - Mettre en forme les notes de la release existante avec `RELEASE_TEMPLATE.md` (non modifiées ici).
 - Traduire la documentation technique `docs/volt/` en anglais si une audience internationale arrive.
 
 ## 8. Risques identifiés
 
-- **Serveurs de cartes d'Organic Maps** : l'APK télécharge les cartes depuis `cdn*.organicmaps.app` (`private.h`). Le README d'Organic Maps demande de les contacter avant d'utiliser leurs serveurs pour un autre produit (`legal@organicmaps.app`). Négligeable pour un prototype personnel, **à régler avant toute diffusion publique** (accord ou serveurs propres). Le README VoltNav le signale.
+- **Serveurs de cartes d'Organic Maps** : l'APK télécharge les cartes depuis `cdn*.organicmaps.app` (`private.h`). Le README d'Organic Maps demande de les contacter avant d'utiliser leurs serveurs pour un autre produit (`legal@organicmaps.app`). Négligeable pour un prototype personnel, **à régler avant toute diffusion publique** (accord ou serveurs propres). Les deux README le disent dans un encadré « Important » (Data sources) et le rappellent dans la section Download.
 - **Conflits avec les PR #1 et #2** : aucun fichier en commun (vérifié par `git merge-tree` sur les deux branches). Les maquettes sont copiées en JPEG réduit sous `docs/branding/previews/`, pas sous `docs/design/mockups/`, pour ne pas toucher aux fichiers de la PR #2.
 - **Conflits avec upstream** : `README.md`, `CONTRIBUTING.md` (lien symbolique remplacé par un fichier), `bug_report.md`, `feature_request.md`, `config.yml`. Faibles et faciles : garder la version VoltNav.
 - **Rendu GitHub** : vérifié par un rendu local (markdown-it + github-markdown-css, thèmes clair et sombre, Chromium) : toutes les images se chargent, aucun lien relatif cassé. Les blocs `[!WARNING]`, `[!NOTE]`, `[!CAUTION]` et le diagramme Mermaid n'ont pas été vus dans le vrai rendu GitHub (github.com n'est pas joignable depuis cette session) : à regarder sur la PR.
 - **Maquettes générées par IA** : présentées comme telles. Le statut juridique des images générées est flou ; elles ne servent qu'à illustrer une direction.
 - **Écart de nom** : l'app s'appelle encore « Volt » ; le README le dit pour éviter la confusion.
 - **Badges** : `status: prototype` est statique et devra être changé à la main.
+
+## 9. Suites de la contre-expertise ChatGPT (15/12/2026)
+
+| Demande | Réponse |
+|---|---|
+| Corriger « jamais installé sur un téléphone » | Corrigé dans les deux README, le CHANGELOG et ce rapport : première version installée et lancée sur le Samsung Galaxy S26 Ultra de Guillaume ; fonctions électriques et nouvelle interface à valider séparément. La légende 🧪 dit « pas encore validé sur téléphone ». |
+| Serveurs Organic Maps dans les deux README | Encadré « Important » dans Data sources / Sources de données, et renvoi depuis Download / Téléchargement. |
+| Revérifier attributions, licences, liens | Refait : liens relatifs et images vérifiés par script (aucun cassé), liens externes hors github.com en HTTP 200, mentions OSM / IRVE / Organic Maps / Inter présentes dans les deux README, `LICENSE`, `NOTICE`, `DATA_LICENSE.txt` intacts (`git diff origin/main --stat`). |
+| Cohérence avec `main` | `main` est toujours à `2ff1c07f` ; chaque ligne du §6 correspond à la ROADMAP de ce commit, sauf l'installation sur téléphone, plus récente que la ROADMAP (voir §7). |
+| Branding Android restant | Tableau au §7. |
+| Actualisation après #1 et #2 | Liste au §7 et commentaire HTML dans les deux README. |

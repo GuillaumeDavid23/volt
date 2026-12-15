@@ -48,7 +48,9 @@ VoltNav is a fork of [Organic Maps](https://organicmaps.app). The map engine, of
 
 ## Features
 
-Status legend: ✅ inherited unchanged from Organic Maps, or covered by unit tests · 🧪 implemented, **never tested on a phone, in a car or on a real adapter** · 🔍 in review (open pull request, not merged)
+<!-- Maintainers: when #1 and #2 are merged, move their 🔍 rows to 🧪 (or ✅ once validated), replace the mockups with real screenshots and update README.fr.md the same way. -->
+
+Status legend: ✅ inherited unchanged from Organic Maps, or covered by unit tests · 🧪 implemented, **not yet validated on a phone, never tested in a car or on a real adapter** · 🔍 in review (open pull request, not merged)
 
 ### Inherited from Organic Maps
 
@@ -59,7 +61,7 @@ Status legend: ✅ inherited unchanged from Organic Maps, or covered by unit tes
 | ✅ | No ads, no tracking, no account |
 | 🧪 | Android Auto: the Organic Maps implementation, with two small VoltNav hooks; not yet run with the VoltNav build |
 
-The VoltNav build itself has only been compiled by CI so far; it has not been installed on a phone yet.
+A first VoltNav debug build has been installed and started on the maintainer's phone (Samsung Galaxy S26 Ultra). The electric-vehicle features and the new interface still have to be validated separately on the phone, then in the car.
 
 ### Electric-vehicle layer (VoltNav)
 
@@ -85,7 +87,8 @@ The detailed, honest status lives in [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md
 - [x] Fork, VoltNav module, CI and debug APK
 - [x] Read-only OBD2 stack, e-208 parameters with cited sources, simulator
 - [x] Energy model, charging curve, charging-stop planner, offline station pack
-- [ ] Install and test on a phone, then in the car (OBD2 adapter to choose: OBDLink MX+ or vLinker MC+)
+- [x] First install of a debug build on a phone (Samsung Galaxy S26 Ultra)
+- [ ] Validate the electric-vehicle features and the new interface on the phone, then in the car (OBD2 adapter to choose: OBDLink MX+ or vLinker MC+)
 - [ ] Validate the e-208 parameters on the real vehicle
 - [ ] Android Auto validation on the Desktop Head Unit, then in the car
 - [ ] Battery and range on the phone map, arrival battery and next stop in the navigation panel
@@ -97,10 +100,12 @@ The detailed, honest status lives in [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md
 ## Download and install
 
 > [!CAUTION]
-> Only debug builds exist. They are signed with a debug key, are not on any app store and have never been tested on a phone.
+> Only debug builds exist. They are signed with a debug key and are not on any app store. So far a build has only been installed on one phone (Samsung Galaxy S26 Ultra); the electric-vehicle features have not been validated there yet.
 
 - **Pre-release APK** (arm64): [Releases](https://github.com/GuillaumeDavid23/volt/releases). Each release lists the commit it was built from and the APK's SHA-256.
 - **Latest CI build**: the `volt-google-debug-arm64` artifact of the [Volt Android workflow](https://github.com/GuillaumeDavid23/volt/actions/workflows/volt-android.yaml) (GitHub sign-in required, kept 30 days).
+
+Builds are for testing only: see the note on map servers under [Data sources](#data-sources) before sharing an APK publicly.
 
 The app installs next to Organic Maps (application id `fr.hexoria.volt.debug`) and is still labelled "Volt" on the home screen. Minimum Android version is inherited from Organic Maps (API 21).
 
@@ -167,7 +172,8 @@ Map data issues belong to [OpenStreetMap](https://www.openstreetmap.org/fixthema
 | Terrain, Wikipedia and other map data | See [DATA_LICENSE.txt](DATA_LICENSE.txt) | Various |
 | OBD2 parameters (e-208) | Public community research, each source cited in [docs/volt/OBD2.md](docs/volt/OBD2.md) | — |
 
-Map files are currently downloaded from the Organic Maps servers, as in the upstream app.
+> [!IMPORTANT]
+> Map files are currently downloaded from the Organic Maps servers, as in the upstream app. **Before any public distribution of VoltNav, this must be settled**: either an agreement with Organic Maps (they ask to be contacted at `legal@organicmaps.app` before their servers are used by another product) or VoltNav's own map servers.
 
 The app shows the station data source, license and date in *Settings › Electric vehicle*, next to the OpenStreetMap and Organic Maps notices. Station coverage is France (plus a few Belgian stations); availability is not known.
 

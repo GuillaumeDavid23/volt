@@ -48,7 +48,9 @@ VoltNav est un fork d'[Organic Maps](https://organicmaps.app). Le moteur de cart
 
 ## Fonctionnalités
 
-Légende : ✅ repris sans modification d'Organic Maps, ou couvert par des tests unitaires · 🧪 implémenté, **jamais essayé sur un téléphone, dans une voiture ni avec un vrai adaptateur** · 🔍 en revue (pull request ouverte, non fusionnée)
+<!-- Mainteneurs : après la fusion des PR #1 et #2, passer leurs lignes 🔍 en 🧪 (ou ✅ une fois validées), remplacer les maquettes par de vraies captures et mettre README.md à jour de la même façon. -->
+
+Légende : ✅ repris sans modification d'Organic Maps, ou couvert par des tests unitaires · 🧪 implémenté, **pas encore validé sur téléphone, jamais essayé dans une voiture ni avec un vrai adaptateur** · 🔍 en revue (pull request ouverte, non fusionnée)
 
 ### Hérité d'Organic Maps
 
@@ -59,7 +61,7 @@ Légende : ✅ repris sans modification d'Organic Maps, ou couvert par des tests
 | ✅ | Ni publicité, ni pistage, ni compte |
 | 🧪 | Android Auto : l'implémentation d'Organic Maps, avec deux petits points d'accroche VoltNav ; pas encore lancée avec la version VoltNav |
 
-La version VoltNav n'a pour l'instant été que compilée par la CI ; elle n'a pas encore été installée sur un téléphone.
+Une première version de débogage de VoltNav a été installée et lancée sur le téléphone du mainteneur (Samsung Galaxy S26 Ultra). Les fonctionnalités électriques et la nouvelle interface restent à valider séparément sur le téléphone, puis dans la voiture.
 
 ### Couche véhicule électrique (VoltNav)
 
@@ -85,7 +87,8 @@ L'état détaillé se trouve dans [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md). 
 - [x] Fork, module VoltNav, CI et APK de débogage
 - [x] Pile OBD2 en lecture seule, paramètres e-208 sourcés, simulateur
 - [x] Modèle énergétique, courbe de charge, planificateur d'arrêts, pack de bornes hors ligne
-- [ ] Installation et essai sur téléphone, puis dans la voiture (adaptateur OBD2 à choisir : OBDLink MX+ ou vLinker MC+)
+- [x] Première installation d'une version de débogage sur téléphone (Samsung Galaxy S26 Ultra)
+- [ ] Validation des fonctionnalités électriques et de la nouvelle interface sur le téléphone, puis dans la voiture (adaptateur OBD2 à choisir : OBDLink MX+ ou vLinker MC+)
 - [ ] Validation des paramètres e-208 sur le véhicule réel
 - [ ] Validation Android Auto sur la Desktop Head Unit, puis dans la voiture
 - [ ] Batterie et autonomie sur la carte du téléphone, batterie à l'arrivée et prochain arrêt dans le panneau de navigation
@@ -97,10 +100,12 @@ L'état détaillé se trouve dans [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md). 
 ## Téléchargement et installation
 
 > [!CAUTION]
-> Seules des versions de débogage existent. Elles sont signées avec une clé de débogage, ne sont sur aucun magasin d'applications et n'ont jamais été essayées sur un téléphone.
+> Seules des versions de débogage existent. Elles sont signées avec une clé de débogage et ne sont sur aucun magasin d'applications. Pour l'instant, une version n'a été installée que sur un téléphone (Samsung Galaxy S26 Ultra) ; les fonctionnalités électriques n'y ont pas encore été validées.
 
 - **APK de préversion** (arm64) : [Releases](https://github.com/GuillaumeDavid23/volt/releases). Les notes de version indiquent le commit d'origine et l'empreinte SHA-256 de l'APK.
 - **Dernière compilation CI** : l'artefact `volt-google-debug-arm64` du [workflow Volt Android](https://github.com/GuillaumeDavid23/volt/actions/workflows/volt-android.yaml) (connexion GitHub nécessaire, conservé 30 jours).
+
+Ces versions servent uniquement aux essais : voir la note sur les serveurs de cartes dans [Sources de données](#sources-de-données) avant de diffuser un APK publiquement.
 
 L'application s'installe à côté d'Organic Maps (identifiant `fr.hexoria.volt.debug`) et s'appelle encore « Volt » sur l'écran d'accueil. La version minimale d'Android est celle d'Organic Maps (API 21).
 
@@ -167,7 +172,8 @@ Les erreurs de carte se corrigent sur [OpenStreetMap](https://www.openstreetmap.
 | Relief, Wikipédia et autres données | Voir [DATA_LICENSE.txt](DATA_LICENSE.txt) | Diverses |
 | Paramètres OBD2 (e-208) | Recherches communautaires publiques, chaque source citée dans [docs/volt/OBD2.md](docs/volt/OBD2.md) | — |
 
-Les fichiers de carte sont aujourd'hui téléchargés depuis les serveurs d'Organic Maps, comme dans l'application d'origine.
+> [!IMPORTANT]
+> Les fichiers de carte sont aujourd'hui téléchargés depuis les serveurs d'Organic Maps, comme dans l'application d'origine. **Ce point doit être réglé avant toute diffusion publique de VoltNav** : soit un accord avec Organic Maps (qui demande à être contacté à `legal@organicmaps.app` avant toute utilisation de ses serveurs par un autre produit), soit des serveurs de cartes propres à VoltNav.
 
 L'application affiche la source, la licence et la date des données de bornes dans *Réglages › Véhicule électrique*, à côté des mentions OpenStreetMap et Organic Maps. Couverture : France (et quelques stations belges) ; disponibilité inconnue.
 

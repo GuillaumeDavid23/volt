@@ -2,7 +2,7 @@
 
 All notable changes to VoltNav are listed here. Changes inherited from Organic Maps are not repeated: see the [Organic Maps releases](https://github.com/organicmaps/organicmaps/releases).
 
-Versions follow the date-based scheme inherited from Organic Maps (`YYYY.MM.DD`). Status words are deliberate: **untested** means not yet tried on a phone, in a car or with a real OBD2 adapter.
+Versions follow the date-based scheme inherited from Organic Maps (`YYYY.MM.DD`). Status words are deliberate: **untested** means not yet validated on a phone, in a car or with a real OBD2 adapter.
 
 ## [Unreleased]
 
@@ -16,7 +16,7 @@ Versions follow the date-based scheme inherited from Organic Maps (`YYYY.MM.DD`)
 
 ## [2026.12.15-debug] - 2026-12-15
 
-First pre-release: debug APK (arm64) built by CI, **never installed on a phone or tried in a car**.
+First pre-release: debug APK (arm64) built by CI, **not tried in a car**. A first debug build was later installed and started on a Samsung Galaxy S26 Ultra; the electric-vehicle features remain to be validated there.
 
 ### Added
 - Pure Kotlin EV module (`android/libs/ev`): battery state with data origin (measured, estimated, simulated), read-only OBD2 guard and ELM327 parser, Peugeot e-208 (2020) parameters with cited sources, energy model, charging curve, charging-stop planner. Unit-tested.

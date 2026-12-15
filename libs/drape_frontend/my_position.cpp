@@ -99,6 +99,12 @@ void MyPosition::SetPositionObsolete(bool obsolete)
   m_arrow3d->SetPositionObsolete(obsolete);
 }
 
+void MyPosition::SetArrow3dColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor)
+{
+  CHECK(m_arrow3d != nullptr, ());
+  m_arrow3d->SetColors(color, haloColor);
+}
+
 void MyPosition::RenderAccuracy(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng,
                                 ScreenBase const & screen, int zoomLevel, FrameValues const & frameValues)
 {

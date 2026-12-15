@@ -408,6 +408,13 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
     break;
   }
 
+  case Message::Type::UpdateArrow3dColors:
+  {
+    ref_ptr<UpdateArrow3dColorsMessage> msg = message;
+    m_myPositionController->SetArrow3dColors(msg->GetColor(), msg->GetHaloColor());
+    break;
+  }
+
   case Message::Type::MapShapes:
   {
     ref_ptr<MapShapesMessage> msg = message;

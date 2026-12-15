@@ -100,6 +100,7 @@ public:
 
   void SetRenderShape(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManager> texMng,
                       drape_ptr<MyPosition> && shape, Arrow3d::PreloadedData && preloadedData);
+  void SetArrow3dColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor);
   void ResetRenderShape();
 
   void ActivateRouting(int zoomLevel, bool enableAutoZoom, bool isArrowGlued);

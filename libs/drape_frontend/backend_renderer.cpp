@@ -34,6 +34,19 @@
 
 namespace df
 {
+namespace
+{
+bool HasSameArrow3dGeometry(Arrow3dCustomDecl const & a, Arrow3dCustomDecl const & b)
+{
+  return a.m_arrowMeshPath == b.m_arrowMeshPath && a.m_arrowMeshTexturePath == b.m_arrowMeshTexturePath &&
+         a.m_shadowMeshPath == b.m_shadowMeshPath &&
+         a.m_loadFromDefaultResourceFolder == b.m_loadFromDefaultResourceFolder && a.m_offset == b.m_offset &&
+         a.m_eulerAngles == b.m_eulerAngles && a.m_scale == b.m_scale && a.m_flipTexCoordU == b.m_flipTexCoordU &&
+         a.m_flipTexCoordV == b.m_flipTexCoordV && a.m_enableShadow == b.m_enableShadow &&
+         a.m_enableOutline == b.m_enableOutline;
+}
+}  // namespace
+
 using namespace std::placeholders;
 
 BackendRenderer::BackendRenderer(Params && params)
@@ -684,7 +697,21 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
   {
     ref_ptr<Arrow3dRecacheMessage> msg = message;
 
-    m_arrow3dCustomDecl = msg->GetArrow3dCustomDecl();
+    // A color-only change keeps the loaded mesh and texture: recolor the live arrow instead.
+    auto const & newDecl = msg->GetArrow3dCustomDecl();
+    if (m_arrow3dCustomDecl && newDecl && m_arrow3dPreloadedData.m_meshData.has_value() &&
+        HasSameArrow3dGeometry(*m_arrow3dCustomDecl, *newDecl))
+    {
+      m_arrow3dCustomDecl = newDecl;
+      m_arrow3dPreloadedData.m_color = newDecl->m_color;
+      m_arrow3dPreloadedData.m_haloColor = newDecl->m_haloColor;
+      m_commutator->PostMessage(ThreadsCommutator::RenderThread,
+                                make_unique_dp<UpdateArrow3dColorsMessage>(newDecl->m_color, newDecl->m_haloColor),
+                                MessagePriority::Normal);
+      break;
+    }
+
+    m_arrow3dCustomDecl = newDecl;
 
     // Invalidate Arrow3d texture.
     CHECK(m_context != nullptr, ());

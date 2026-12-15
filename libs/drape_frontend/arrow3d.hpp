@@ -80,6 +80,8 @@ public:
 
   void SetShadowEnabled(bool enabled);
   void SetOutlineEnabled(bool enabled);
+  // Recolors the current mesh without reloading it.
+  void SetColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor);
 
   void Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
               bool routingMode);

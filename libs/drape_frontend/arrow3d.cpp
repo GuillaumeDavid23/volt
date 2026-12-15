@@ -10,6 +10,7 @@
 #include "drape/static_texture.hpp"
 #include "drape/texture_manager.hpp"
 
+#include "indexer/map_style.hpp"
 #include "indexer/map_style_reader.hpp"
 
 #include "platform/platform.hpp"
@@ -38,6 +39,10 @@ namespace
 {
 float constexpr kOutlineScale = 1.2f;
 float constexpr kHaloScale = 1.15f;
+// Thin contour around a custom-colored marker, so any body color stands out on both day and night maps.
+float constexpr kKeylineScale = 1.06f;
+dp::Color const kKeylineDay(20, 28, 40, 220);
+dp::Color const kKeylineNight(232, 240, 250, 230);
 
 int constexpr kComponentsInVertex = 3;
 int constexpr kComponentsInNormal = 3;
@@ -400,6 +405,12 @@ void Arrow3d::SetOutlineEnabled(bool enabled)
   m_enableOutline = enabled;
 }
 
+void Arrow3d::SetColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor)
+{
+  m_color = color;
+  m_haloColor = haloColor;
+}
+
 void Arrow3d::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
                      bool routingMode)
 {
@@ -411,15 +422,21 @@ void Arrow3d::Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramM
                 routingMode ? kOutlineScale : 1.0f /* scaleFactor */);
   }
 
-  // Render halo.
-  if (m_shadowMesh && m_haloColor)
+  // Render halo. A stale position loses it, so the marker no longer looks live.
+  if (m_shadowMesh && m_haloColor && !m_obsoletePosition)
   {
     RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dShadow, *m_haloColor, 0.0f /* dz */,
                 kHaloScale /* scaleFactor */);
   }
 
-  // Render outline.
-  if (m_shadowMesh && m_enableOutline && routingMode)
+  // Render outline: a theme-aware keyline for custom colors, the style outline otherwise.
+  if (m_shadowMesh && m_color)
+  {
+    bool const isDark = MapStyleIsDark(GetStyleReader().GetCurrentStyle());
+    RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dOutline, isDark ? kKeylineNight : kKeylineDay,
+                0.0f /* dz */, kKeylineScale /* scaleFactor */);
+  }
+  else if (m_shadowMesh && m_enableOutline && routingMode)
   {
     dp::Color const outlineColor = df::GetColorConstant(df::kArrow3DOutlineColor);
     RenderArrow(context, mng, *m_shadowMesh, screen, gpu::Program::Arrow3dOutline, outlineColor, 0.0f /* dz */,

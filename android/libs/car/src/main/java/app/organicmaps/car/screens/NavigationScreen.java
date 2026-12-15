@@ -185,6 +185,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     if (LocationUtils.checkFineLocationPermission(getCarContext()))
       NavigationService.startForegroundService(getCarContext());
     updateTrip(/* location */ null);
+    mBatteryRefreshHandler = new Handler(Looper.getMainLooper());
     mBatteryRefreshHandler.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
   }
 
@@ -204,7 +205,9 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   public void onDestroy(@NonNull LifecycleOwner owner)
   {
     super.onDestroy(owner);
-    mBatteryRefreshHandler.removeCallbacks(mBatteryRefresh);
+    // Null when the screen is destroyed without having been created (rejected during phone takeover).
+    if (mBatteryRefreshHandler != null)
+      mBatteryRefreshHandler.removeCallbacks(mBatteryRefresh);
     if (mRouteSimulationEnabled)
       onAutodriveDisabled();
     getLocationHelper().removeListener(mLocationListener);
@@ -351,13 +354,15 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
   // Volt: rebuilds the action strip while no location arrives (car stopped), so a stale battery reading is marked.
   private static final long BATTERY_REFRESH_MS = 30_000;
-  private final Handler mBatteryRefreshHandler = new Handler(Looper.getMainLooper());
+  @Nullable
+  private Handler mBatteryRefreshHandler;
   private final Runnable mBatteryRefresh = new Runnable() {
     @Override
     public void run()
     {
       invalidate();
-      mBatteryRefreshHandler.postDelayed(this, BATTERY_REFRESH_MS);
+      if (mBatteryRefreshHandler != null)
+        mBatteryRefreshHandler.postDelayed(this, BATTERY_REFRESH_MS);
     }
   };
 

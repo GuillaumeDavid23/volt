@@ -1,26 +1,19 @@
 package app.organicmaps.widget.menu;
 
+import android.content.Intent;
 import android.graphics.drawable.Drawable;
-import android.location.Location;
-import android.util.Pair;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
-import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.sound.TtsPlayer;
-import app.organicmaps.sdk.util.StringUtils;
-import app.organicmaps.sdk.widgets.speedlimit.Mode;
-import app.organicmaps.sdk.widgets.speedlimit.SpeedThresholds;
 import app.organicmaps.util.Graphics;
-import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -34,9 +27,6 @@ public class NavMenu implements DefaultLifecycleObserver
   private final View mHeaderFrame;
 
   private final ImageView mTts;
-  private final View mSpeedViewContainer;
-  private final TextView mSpeedValue;
-  private final TextView mSpeedUnits;
   private final TextView mTimeHourValue;
   private final TextView mTimeHourUnits;
   private final TextView mTimeMinuteValue;
@@ -45,14 +35,14 @@ public class NavMenu implements DefaultLifecycleObserver
   private final TextView mDistanceValue;
   private final TextView mDistanceUnits;
   private final LinearProgressIndicator mRouteProgress;
+  private final View mBatteryRow;
+  private final TextView mBatteryText;
 
   private final AppCompatActivity mActivity;
   private final NavMenuListener mNavMenuListener;
   private final Runnable mTtsStateListener = this::refreshTts;
 
   private int currentPeekHeight = 0;
-  private Mode mSpeedMode = Mode.Normal;
-  private int mSpeedLimit = 0;
 
   public interface OnMenuSizeChangedListener
   {
@@ -99,9 +89,6 @@ public class NavMenu implements DefaultLifecycleObserver
     });
 
     // Bottom frame
-    mSpeedViewContainer = bottomFrame.findViewById(R.id.speed_view_container);
-    mSpeedValue = bottomFrame.findViewById(R.id.speed_value);
-    mSpeedUnits = bottomFrame.findViewById(R.id.speed_dimen);
     mTimeHourValue = bottomFrame.findViewById(R.id.time_hour_value);
     mTimeHourUnits = bottomFrame.findViewById(R.id.time_hour_dimen);
     mTimeMinuteValue = bottomFrame.findViewById(R.id.time_minute_value);
@@ -110,6 +97,10 @@ public class NavMenu implements DefaultLifecycleObserver
     mDistanceValue = bottomFrame.findViewById(R.id.distance_value);
     mDistanceUnits = bottomFrame.findViewById(R.id.distance_dimen);
     mRouteProgress = bottomFrame.findViewById(R.id.navigation_progress);
+    mBatteryRow = bottomFrame.findViewById(R.id.volt_nav_battery);
+    mBatteryText = bottomFrame.findViewById(R.id.volt_nav_battery_text);
+    mBatteryRow.setOnClickListener(
+        v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
 
     // Bottom frame buttons
     ImageView mSettings = bottomFrame.findViewById(R.id.settings);
@@ -234,52 +225,25 @@ public class NavMenu implements DefaultLifecycleObserver
     mTimeEstimate.setText(Utils.formatArrivalTime(mActivity, seconds));
   }
 
-  private void updateSpeedView(@NonNull RoutingInfo info)
-  {
-    final Location last = MwmApplication.from(mActivity).getLocationHelper().getSavedLocation();
-    if (last == null)
-      return;
-
-    final double speedMps = last.hasSpeed() ? last.getSpeed() : 0;
-    final Pair<String, String> speedAndUnits = StringUtils.nativeFormatSpeedAndUnits(speedMps);
-    mSpeedValue.setText(speedAndUnits.first);
-
-    final int speed = StringUtils.nativeFormatSpeed(speedMps);
-    final int speedLimit = info.speedLimitMps > 0 ? StringUtils.nativeFormatSpeed(info.speedLimitMps) : 0;
-    if (mSpeedLimit != speedLimit || !speedAndUnits.second.contentEquals(mSpeedUnits.getText()))
-      mSpeedMode = Mode.Normal;
-    mSpeedLimit = speedLimit;
-    mSpeedMode = SpeedThresholds.DEFAULT.modeFor(speed, speedLimit, mSpeedMode);
-
-    switch (info.isSpeedCamLimitExceeded() ? Mode.Alert : mSpeedMode)
-    {
-    case Normal ->
-    {
-      mSpeedViewContainer.setActivated(false);
-      mSpeedValue.setTextColor(ThemeUtils.getColor(mActivity, android.R.attr.textColorPrimary));
-    }
-    case Warning ->
-    {
-      mSpeedViewContainer.setActivated(false);
-      mSpeedValue.setTextColor(ContextCompat.getColor(mActivity, R.color.base_yellow));
-    }
-    case Alert ->
-    {
-      mSpeedViewContainer.setActivated(true);
-      mSpeedValue.setTextColor(ContextCompat.getColor(mActivity, R.color.white_primary));
-    }
-    }
-
-    mSpeedUnits.setText(speedAndUnits.second);
-  }
-
   public void update(@NonNull RoutingInfo info)
   {
-    updateSpeedView(info);
     updateTime(info.totalTimeInSeconds);
     mDistanceValue.setText(info.distToTarget.mDistanceStr);
     mDistanceUnits.setText(info.distToTarget.getUnitsStr(mActivity.getApplicationContext()));
     mRouteProgress.setProgressCompat((int) info.completionPercent, true);
+    updateBattery(info);
+  }
+
+  private void updateBattery(@NonNull RoutingInfo info)
+  {
+    final String label = fr.hexoria.volt.app.VoltNavBattery.arrivalLabel(mActivity, info);
+    if (label == null)
+    {
+      UiUtils.hide(mBatteryRow);
+      return;
+    }
+    UiUtils.setTextAndShow(mBatteryText, label);
+    UiUtils.show(mBatteryRow);
   }
 
   public interface NavMenuListener

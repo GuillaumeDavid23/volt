@@ -7,7 +7,7 @@ Volt est un fork d'Organic Maps. Le moteur C++ (cartes, recherche, routage, rend
 | Emplacement | Rôle |
 |---|---|
 | `android/libs/ev/` (`fr.hexoria.volt.ev`) | Logique pure, sans API Android : testable en JVM |
-| `android/app/src/main/java/fr/hexoria/volt/app/` | Code Android : Bluetooth, démarrage, écran véhicule |
+| `android/app/src/main/java/fr/hexoria/volt/app/` | Code Android : Bluetooth, démarrage, écran véhicule, arrêts de recharge, mise à jour IRVE |
 | `android/libs/car/.../screens/VoltCarUi.java` | Affichage batterie dans Android Auto |
 | `docs/volt/` | Documentation Volt |
 | `.github/workflows/volt-android.yaml` | CI Volt |
@@ -29,6 +29,7 @@ Les noms du cahier des charges correspondent à ces classes :
 | ChargingCurve | `ChargingCurve` | Fait, testé |
 | EVRoutePlanner / ChargingOptimizer | `EVRoutePlanner` (Dijkstra sur (arrêt, SoC)) + `VoltRouteCharging` (app) | Testé ; branché sur le calcul d'itinéraire, **jamais essayé sur un vrai trajet** |
 | ChargingStationProvider | `IrvePack`, `GridStationIndex`, `CompositeStationProvider` | Pack IRVE embarqué, testé |
+| — | `IrveCsv`, `IrvePackUpdater`, `IrvePackChecks` (ev) + `IrvePackStore` (app) | Mise à jour du pack depuis l'app ; conversion identique au script sur le fichier national, validée sur le S26 Ultra |
 | — | `RouteCorridor` | Découpe la route en tronçons de 1 km, projette les bornes, testé |
 | TripEnergyMonitor | `TripEnergyMonitor` | Testé ; branché sur la navigation, facteur persistant |
 | AndroidAutoIntegration | `VoltCarUi` + 2 lignes dans les écrans | Batterie affichée ; non testé sur DHU ni voiture |

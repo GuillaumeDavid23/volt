@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: navigation notification. Kept apart from volt_strings.xml to avoid merge conflicts. -->
+<resources>
+  <string name="volt_notif_navigating">Navigation in progress</string>
+  <string name="volt_notif_action_open">Open</string>
+  <string name="volt_notif_action_mute">Mute voice</string>
+  <string name="volt_notif_action_unmute">Voice on</string>
+  <string name="volt_notif_action_stop">Stop</string>
+  <string name="volt_notif_arrival">Arrival %1$s</string>
+  <string name="volt_notif_duration_min">%1$d min</string>
+  <string name="volt_notif_duration_h_min">%1$d h %2$02d</string>
+  <string name="volt_notif_on_street">On %1$s</string>
+  <string name="volt_notif_then">Then %1$s</string>
+  <string name="volt_notif_then_street">Then %1$s onto %2$s</string>
+  <string name="volt_notif_straight">Continue straight</string>
+  <string name="volt_notif_turn_right">Turn right</string>
+  <string name="volt_notif_sharp_right">Sharp right</string>
+  <string name="volt_notif_slight_right">Keep right</string>
+  <string name="volt_notif_turn_left">Turn left</string>
+  <string name="volt_notif_sharp_left">Sharp left</string>
+  <string name="volt_notif_slight_left">Keep left</string>
+  <string name="volt_notif_u_turn">Make a U-turn</string>
+  <string name="volt_notif_roundabout">Roundabout</string>
+  <string name="volt_notif_roundabout_exit">Roundabout, exit %1$d</string>
+  <string name="volt_notif_exit_left">Take the exit on the left</string>
+  <string name="volt_notif_exit_right">Take the exit on the right</string>
+  <string name="volt_notif_arrive">Arrive at destination</string>
+</resources>

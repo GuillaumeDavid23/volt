@@ -139,7 +139,7 @@ public class TrackRecordingService
             .setOngoing(true)
             .setShowWhen(true)
             .setOnlyAlertOnce(true)
-            .setSmallIcon(app.organicmaps.branding.R.drawable.ic_splash)
+            .setSmallIcon(app.organicmaps.branding.R.drawable.ic_volt_notification)
             .setContentTitle(context.getString(R.string.track_recording))
             .addAction(0, context.getString(R.string.track_recording_stop_and_save), getExitPendingIntent(context))
             .setContentIntent(getPendingIntent(context))

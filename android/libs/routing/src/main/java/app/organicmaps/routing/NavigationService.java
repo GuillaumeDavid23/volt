@@ -5,6 +5,7 @@ import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static app.organicmaps.sdk.util.Constants.Vendor.XIAOMI;
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -49,8 +50,11 @@ public class NavigationService extends Service implements LocationListener
 {
   private static final String TAG = NavigationService.class.getSimpleName();
   private static final String STOP_NAVIGATION = "STOP_NAVIGATION";
+  // Volt: notification actions handled by this service.
+  public static final String ACTION_STOP_NAVIGATION = STOP_NAVIGATION;
+  public static final String ACTION_TOGGLE_VOICE = "fr.hexoria.volt.TOGGLE_VOICE";
 
-  private static final String CHANNEL_ID = "NAVIGATION";
+  public static final String CHANNEL_ID = "NAVIGATION";
   private static final int NOTIFICATION_ID = 12345678;
 
   private static OrganicMaps sOrganicMaps;
@@ -58,6 +62,28 @@ public class NavigationService extends Service implements LocationListener
   private static NotificationCompat.Extender sCarNotificationExtender;
   @Nullable
   private static PendingIntent sOpenAppPendingIntent;
+  @Nullable
+  private static NotificationRenderer sNotificationRenderer;
+
+  /**
+   * Volt: builds the navigation notification instead of the legacy builder below.
+   * Implemented in the app module (fr.hexoria.volt.app.notification), see docs/volt/NOTIFICATIONS.md.
+   */
+  public interface NotificationRenderer
+  {
+    @NonNull
+    Notification buildInitial(@NonNull Context context, @Nullable NotificationCompat.Extender carExtender);
+
+    /**
+     * @param force true after a user action, to show its effect even if nothing else changed.
+     * @return null when the shown notification is still up to date.
+     */
+    @Nullable
+    Notification buildUpdate(@NonNull Context context, @NonNull RoutingInfo info,
+                             @Nullable NotificationCompat.Extender carExtender, boolean force);
+
+    void reset();
+  }
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -85,6 +111,28 @@ public class NavigationService extends Service implements LocationListener
   public static void setOpenAppPendingIntent(@NonNull PendingIntent openAppPendingIntent)
   {
     sOpenAppPendingIntent = openAppPendingIntent;
+  }
+
+  @Nullable
+  public static PendingIntent getOpenAppPendingIntent()
+  {
+    return sOpenAppPendingIntent;
+  }
+
+  public static void setNotificationRenderer(@Nullable NotificationRenderer renderer)
+  {
+    sNotificationRenderer = renderer;
+  }
+
+  /** Pending intent delivering {@code action} to this service, for notification buttons. */
+  @NonNull
+  public static PendingIntent getActionPendingIntent(@NonNull Context context, @NonNull String action)
+  {
+    final int FLAG_IMMUTABLE = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ? 0 : PendingIntent.FLAG_IMMUTABLE;
+    final Context appContext = context.getApplicationContext();
+    final Intent intent = new Intent(appContext, NavigationService.class).setAction(action);
+    return PendingIntent.getService(appContext, action.hashCode(), intent,
+                                    PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
   }
 
   /**
@@ -160,7 +208,7 @@ public class NavigationService extends Service implements LocationListener
                                .setOngoing(true)
                                .setShowWhen(false)
                                .setOnlyAlertOnce(true)
-                               .setSmallIcon(app.organicmaps.branding.R.drawable.ic_splash)
+                               .setSmallIcon(app.organicmaps.branding.R.drawable.ic_volt_notification)
                                .addAction(0, context.getString(R.string.navigation_stop_button), exitPendingIntent)
                                .setColorized(isColorizedSupported())
                                .setColor(ContextCompat.getColor(context, R.color.notification));
@@ -189,6 +237,8 @@ public class NavigationService extends Service implements LocationListener
     Logger.i(TAG);
 
     mNotificationBuilder = null;
+    if (sNotificationRenderer != null)
+      sNotificationRenderer.reset();
     WearBridge.invalidateDetails();
     sOrganicMaps.getLocationHelper().removeListener(this);
     TtsPlayer.INSTANCE.stop();
@@ -214,6 +264,17 @@ public class NavigationService extends Service implements LocationListener
       stopSelf();
       return START_NOT_STICKY;
     }
+    if (ACTION_TOGGLE_VOICE.equals(action))
+    {
+      // The button only exists while navigating; a stale tap must not leave a started service behind.
+      if (!sOrganicMaps.arePlatformAndCoreInitialized() || !RoutingController.get().isNavigating())
+      {
+        stopSelf();
+        return START_NOT_STICKY;
+      }
+      toggleVoice();
+      return START_NOT_STICKY;
+    }
 
     if (!sOrganicMaps.arePlatformAndCoreInitialized())
     {
@@ -236,7 +297,10 @@ public class NavigationService extends Service implements LocationListener
 
     try
     {
-      ServiceCompat.startForeground(this, NavigationService.NOTIFICATION_ID, getNotificationBuilder(this).build(),
+      final Notification notification = sNotificationRenderer != null
+                                          ? sNotificationRenderer.buildInitial(this, sCarNotificationExtender)
+                                          : getNotificationBuilder(this).build();
+      ServiceCompat.startForeground(this, NavigationService.NOTIFICATION_ID, notification,
                                     ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
     }
     catch (SecurityException e)
@@ -347,6 +411,12 @@ public class NavigationService extends Service implements LocationListener
         && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
       return;
 
+    if (sNotificationRenderer != null)
+    {
+      postRendered(routingInfo, false);
+      return;
+    }
+
     final NotificationCompat.Builder notificationBuilder = getNotificationBuilder(this)
                                                                .setContentTitle(routingInfo.distToTurn.toString(this))
                                                                .setContentText(routingInfo.nextStreet);
@@ -372,5 +442,30 @@ public class NavigationService extends Service implements LocationListener
 
     // The notification object must be re-created for every update.
     NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notificationBuilder.build());
+  }
+
+  // Volt: voice instructions on/off from the notification.
+  private void toggleVoice()
+  {
+    final boolean enable = !TtsPlayer.isEnabled();
+    TtsPlayer.setEnabled(enable);
+    if (!enable)
+      TtsPlayer.INSTANCE.stop();
+    final RoutingInfo routingInfo = Framework.nativeGetRouteFollowingInfo();
+    if (routingInfo != null)
+      postRendered(routingInfo, true);
+  }
+
+  private void postRendered(@NonNull RoutingInfo routingInfo, boolean force)
+  {
+    if (sNotificationRenderer == null)
+      return;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
+      return;
+    final Notification notification =
+        sNotificationRenderer.buildUpdate(this, routingInfo, sCarNotificationExtender, force);
+    if (notification != null)
+      NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification);
   }
 }

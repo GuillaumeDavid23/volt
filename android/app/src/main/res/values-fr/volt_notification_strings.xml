@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_notif_navigating">Navigation en cours</string>
+  <string name="volt_notif_action_open">Ouvrir</string>
+  <string name="volt_notif_action_mute">Couper la voix</string>
+  <string name="volt_notif_action_unmute">Activer la voix</string>
+  <string name="volt_notif_action_stop">Arrêter</string>
+  <string name="volt_notif_arrival">Arrivée %1$s</string>
+  <string name="volt_notif_duration_min">%1$d min</string>
+  <string name="volt_notif_duration_h_min">%1$d h %2$02d</string>
+  <string name="volt_notif_on_street">Sur %1$s</string>
+  <string name="volt_notif_then">Puis %1$s</string>
+  <string name="volt_notif_then_street">Puis %1$s vers %2$s</string>
+  <string name="volt_notif_straight">Continuez tout droit</string>
+  <string name="volt_notif_turn_right">Tournez à droite</string>
+  <string name="volt_notif_sharp_right">Tournez franchement à droite</string>
+  <string name="volt_notif_slight_right">Serrez à droite</string>
+  <string name="volt_notif_turn_left">Tournez à gauche</string>
+  <string name="volt_notif_sharp_left">Tournez franchement à gauche</string>
+  <string name="volt_notif_slight_left">Serrez à gauche</string>
+  <string name="volt_notif_u_turn">Faites demi-tour</string>
+  <string name="volt_notif_roundabout">Rond-point</string>
+  <string name="volt_notif_roundabout_exit">Rond-point, sortie %1$d</string>
+  <string name="volt_notif_exit_left">Prenez la sortie à gauche</string>
+  <string name="volt_notif_exit_right">Prenez la sortie à droite</string>
+  <string name="volt_notif_arrive">Arrivée à destination</string>
+</resources>

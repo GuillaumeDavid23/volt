@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="0dp"
+  android:layout_height="wrap_content"
+  android:layout_columnWeight="1"
+  android:layout_margin="@dimen/volt_space_xs"
+  android:background="@drawable/bg_volt_option"
+  android:clickable="true"
+  android:focusable="true"
+  android:foreground="?selectableItemBackground">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/volt_space_s"
+    android:paddingBottom="@dimen/volt_space_s">
+
+    <fr.hexoria.volt.app.VehicleMarkerView
+      android:id="@+id/volt_swatch"
+      android:layout_width="match_parent"
+      android:layout_height="64dp"
+      android:importantForAccessibility="no" />
+
+    <TextView
+      android:id="@+id/volt_swatch_name"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:gravity="center"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Body" />
+  </LinearLayout>
+
+  <ImageView
+    android:id="@+id/volt_swatch_check"
+    android:layout_width="22dp"
+    android:layout_height="22dp"
+    android:layout_gravity="top|end"
+    android:layout_margin="@dimen/volt_space_xs"
+    android:importantForAccessibility="no"
+    android:visibility="invisible"
+    app:srcCompat="@drawable/ic_check"
+    app:tint="@color/volt_cyan" />
+</FrameLayout>

@@ -309,6 +309,12 @@ public class Framework
   /// @param[in] maxDistM Max distance between points in meters.
   public static native JunctionInfo[] nativeGetRouteJunctionPoints(double maxDistM);
 
+  /**
+   * Volt: replaces the my-position marker. {@code car} selects the 3D car, otherwise the classic arrow is recolored.
+   * Colors are ARGB; {@code haloColor} 0 disables the halo.
+   */
+  public static native void nativeSetVehicleMarker(boolean car, int color, int haloColor);
+
   /** Volt: flat [lat, lon, distM, timeS, altM] per route point (altM NaN when unknown), or null without a route. */
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();

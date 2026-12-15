@@ -21,7 +21,6 @@ import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.TripEnergyMonitor
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
-import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -35,19 +34,39 @@ import kotlin.math.roundToInt
  */
 object VoltRouteCharging {
     private const val TAG = "VoltRouteCharging"
-    private const val PACK_ASSET = "volt/irve_stations.pack"
     private const val KEY_CORRECTION = "volt_correction_factor"
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    @Volatile
-    private var index: GridStationIndex? = null
+    /** Index and its pack date, swapped together so readers never see one without the other. */
+    class Stations private constructor(val index: GridStationIndex, val date: String?) {
+        /** Makes [VoltRouteCharging] use these stations. Cannot fail: everything was built before. */
+        fun install() {
+            synchronized(Stations) { stations = this }
+        }
 
-    /** "Source last modified" date of the bundled IRVE pack, for the licence attribution. */
+        /** Startup load: never overwrites stations an update installed meanwhile. */
+        fun installIfNone() {
+            synchronized(Stations) { if (stations == null) stations = this }
+        }
+
+        companion object {
+            fun of(pack: IrvePack.Result) = Stations(GridStationIndex(pack.stations), IrvePack.sourceDate(pack.header))
+        }
+    }
+
     @Volatile
-    var packDate: String? = null
-        private set
+    private var stations: Stations? = null
+
+    private val index: GridStationIndex? get() = stations?.index
+
+    /** Number of loaded stations, 0 before the pack is read. */
+    val stationCount: Int get() = stations?.index?.size ?: 0
+
+    /** "Source last modified" date of the loaded IRVE pack, for the licence attribution. */
+    val packDate: String? get() = stations?.date
+
     private var appContext: Context? = null
     private var plannedFor: String? = null
     private var monitor: TripEnergyMonitor? = null
@@ -71,16 +90,14 @@ object VoltRouteCharging {
     }
 
     private fun loadPack(context: Context) {
-        try {
-            val pack = context.assets.open(PACK_ASSET).use { IrvePack.readGzip(it) }
-            index = GridStationIndex(pack.stations)
-            packDate = pack.header.firstNotNullOfOrNull {
-                it.substringAfter("Source last modified: ", "").substringBefore(";").ifBlank { null }
-            }
-            Log.i(TAG, "Loaded ${pack.stations.size} stations; ${pack.header.joinToString(" | ")}")
-        } catch (e: IOException) {
-            Log.e(TAG, "Cannot read the station pack", e)
+        // Downloaded pack if usable and newest, else the one in the APK.
+        val loaded = IrvePackStore.load(context)
+        if (loaded == null) {
+            Log.e(TAG, "No usable station pack")
+            return
         }
+        Stations.of(loaded.pack).installIfNone()
+        Log.i(TAG, "Station pack: ${loaded.name}, ${loaded.pack.stations.size} stations, ${loaded.pack.header}")
     }
 
     private fun onRouteBuilt() {

@@ -1437,7 +1437,9 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv 
     decl.m_shadowMeshPath = "arrow_shadow.obj";
   }
   decl.m_enableShadow = true;
-  decl.m_enableOutline = haloColor == 0;
+  // The engine draws a theme-aware keyline around custom colors, so the style outline stays off and a halo or
+  // color change never reloads the mesh.
+  decl.m_enableOutline = false;
   decl.m_color = ArgbToColor(color);
   if (haloColor != 0)
     decl.m_haloColor = ArgbToColor(haloColor);

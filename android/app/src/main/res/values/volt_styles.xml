@@ -126,4 +126,9 @@
     <item name="android:layout_height">@dimen/volt_stroke</item>
     <item name="android:background">@color/volt_divider</item>
   </style>
+
+  <style name="Volt.MapButton.Divider.Vertical">
+    <item name="android:layout_width">@dimen/volt_stroke</item>
+    <item name="android:layout_height">24dp</item>
+  </style>
 </resources>

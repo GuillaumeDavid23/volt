@@ -32,16 +32,16 @@
       android:layout_alignParentBottom="true"
       android:layout_marginStart="@dimen/margin_half"
       app:layout_constraintBottom_toBottomOf="parent"
-      app:layout_constraintStart_toEndOf="@+id/btn_search" />
+      app:layout_constraintStart_toEndOf="@+id/search_button_frame" />
+    <!-- Volt: a row next to the search button, so it never reaches the turn card on short screens. -->
     <include
-      layout="@layout/map_buttons_search_frame"
+      layout="@layout/volt_map_buttons_search_row"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_alignParentBottom="true"
-      android:layout_marginBottom="@dimen/margin_half"
-      app:layout_constraintBottom_toTopOf="@+id/btn_search"
-      app:layout_constraintStart_toStartOf="@+id/btn_search"
-      app:layout_constraintEnd_toEndOf="@+id/btn_search" />
+      android:layout_marginStart="@dimen/margin_half"
+      app:layout_constraintBottom_toBottomOf="@+id/btn_search"
+      app:layout_constraintStart_toEndOf="@+id/btn_search"
+      app:layout_constraintTop_toTopOf="@+id/btn_search" />
     <include
       layout="@layout/map_buttons_search"
       android:layout_width="wrap_content"

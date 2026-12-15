@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: horizontal variant of map_buttons_search_frame for short landscape screens, where a vertical pill
+     would climb into the turn card. Same ids, so SearchWheel works with either. -->
+<FrameLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:id="@+id/search_button_frame"
+  android:layout_width="wrap_content"
+  android:layout_height="wrap_content">
+  <LinearLayout
+    android:id="@+id/search_frame"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_volt_pill"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <ImageButton
+      android:id="@+id/search_charging"
+      style="@style/Volt.MapButton.Grouped"
+      android:contentDescription="@string/volt_category_charging"
+      app:srcCompat="@drawable/ic_volt_charging" />
+    <View style="@style/Volt.MapButton.Divider.Vertical" />
+    <ImageButton
+      android:id="@+id/search_parking"
+      style="@style/Volt.MapButton.Grouped"
+      android:contentDescription="@string/category_parking"
+      app:srcCompat="@drawable/ic_volt_parking" />
+    <View style="@style/Volt.MapButton.Divider.Vertical" />
+    <ImageButton
+      android:id="@+id/search_eat"
+      style="@style/Volt.MapButton.Grouped"
+      android:contentDescription="@string/category_eat"
+      app:srcCompat="@drawable/ic_volt_food" />
+  </LinearLayout>
+</FrameLayout>

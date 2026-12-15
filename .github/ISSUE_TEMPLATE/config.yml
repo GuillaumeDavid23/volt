@@ -1,11 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Discussions
-    url: https://github.com/organicmaps/organicmaps/discussions
-    about: Discuss the usage of Organic Maps, ask questions, or talk about ideas that aren't yet actionable.
-  - name: Translations
-    url: https://github.com/organicmaps/organicmaps/blob/master/docs/TRANSLATIONS.md
-    about: Translate Organic Maps into your language
-  - name: News
-    url: https://organicmaps.app/news/
-    about: Check the latest project news
+  - name: Map errors (roads, places, addresses)
+    url: https://www.openstreetmap.org/fixthemap
+    about: VoltNav maps come from OpenStreetMap. Fix the data there and every app benefits.
+  - name: Map engine bugs that also happen in Organic Maps
+    url: https://github.com/organicmaps/organicmaps/issues
+    about: VoltNav is a fork of Organic Maps. Bugs in the shared map engine are best reported upstream.
+  - name: VoltNav documentation
+    url: https://github.com/GuillaumeDavid23/volt/tree/main/docs/volt
+    about: Architecture, OBD2 research, charging data, Android Auto notes and roadmap.

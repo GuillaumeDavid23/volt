@@ -1,27 +1,28 @@
 ---
-name: Feature Request
-about: Suggest an idea for Organic Maps
+name: Feature request
+about: Suggest an idea for VoltNav
 title: ''
-labels: []
+labels: ['enhancement']
 assignees: ''
 
 ---
 
-⚠ Have you searched for similar, already existing issues?
+<!--
+Please search existing issues and docs/volt/ROADMAP.md first.
+General map or search features that are not specific to electric vehicles are usually better proposed to Organic Maps:
+https://github.com/organicmaps/organicmaps/issues
+-->
 
-**Is your feature request related to a problem? Please describe.**
-A clear and concise description of what the problem is. For example:
-I'm always frustrated when [...]
+**Problem**
+What are you trying to do, and what gets in the way? For example: "On long trips I can't tell whether I'll reach the next charger when ..."
+
+**Proposed solution**
 
 
-**Describe the ideal solution**
-A clear and concise description of what you want to see in Organic Maps.
+**Alternatives considered**
+How do you handle this today (another app, the car's own navigation)?
 
-
-**Describe alternatives you have considered**
-- How do you solve this issue now with Organic Maps or other apps?
-- Attach any examples, screenshots, or screen recordings from other apps that help us to better understand the idea.
-
+**Data and safety**
+Does this need new vehicle data (OBD2), charging data or a network connection? VoltNav only reads from the car and works offline by default.
 
 **Additional context**
-Add any other context or screenshots about the feature request here.

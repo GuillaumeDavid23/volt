@@ -1,0 +1,18 @@
+# Categories for GitHub's auto-generated release notes. See docs/branding/RELEASE_TEMPLATE.md for the full layout.
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Electric vehicle
+      labels: [vehicle, obd2, charging-data, planner]
+    - title: Interface
+      labels: [ui, android-auto]
+    - title: Fixes
+      labels: [bug]
+    - title: Upstream (Organic Maps)
+      labels: [upstream]
+    - title: Documentation and project
+      labels: [documentation, branding]
+    - title: Other changes
+      labels: ["*"]

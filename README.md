@@ -1,216 +1,192 @@
-> **Volt** : ce dépôt est un fork d'Organic Maps orienté véhicules électriques. Documentation Volt : [docs/volt/README.md](docs/volt/README.md). Le reste de ce fichier décrit Organic Maps.
-
-<div align="center">
-  <img src="qt/res/logo.png" height="100"/>
-</div>
-<h1 align="center">Organic Maps</h1>
-
-**Organic Maps** is a privacy-first offline maps & GPS app for hiking, cycling, biking, and driving. Absolutely free. No ads. No tracking. Created and maintained by MapsWithMe (MAPS.ME) founders, developed with love by the open-source community. Powered by [OpenStreetMap](https://www.openstreetmap.org) data. Installed by [over 6 million users worldwide](https://organicmaps.app/news/2025-12-31/organic-maps-2025-year-in-review/).
-
-[<img src="docs/badges/apple-appstore.png" alt="App Store" width="140">](https://apps.apple.com/app/organic-maps/id1567437057)
-[<img src="docs/badges/google-play.png" alt="Google Play" width="140">](https://play.google.com/store/apps/details?id=app.organicmaps)
-[<img src="docs/badges/huawei-appgallery.png" alt="AppGallery" width="140">](https://appgallery.huawei.com/#/app/C104325611)
-[<img src="docs/badges/obtainium.png" alt="Obtainium" width="140">](https://github.com/organicmaps/organicmaps/wiki/Installing-Organic-Maps-from-GitHub-using-Obtainium)
-[<img src="docs/badges/fdroid.png" alt="F-Droid" width="140">](https://f-droid.org/en/packages/app.organicmaps/)
-[<img src="docs/badges/accrescent.png" alt="Accrescent" width="140">](https://accrescent.app/app/app.organicmaps)
-
-<p float="left">
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/1.jpg" width="400" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/2.jpg" width="400" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/3.jpg" width="400" />
-  <img src="android/app/src/fdroid/play/listings/en-US/graphics/phone-screenshots/4.jpg" width="400" />
+<p align="center">
+  <a href="#readme"><img src="docs/branding/assets/voltnav-banner.svg" alt="VoltNav - Built for electric journeys." width="100%"></a>
 </p>
+
+<p align="center">
+  <a href="https://github.com/GuillaumeDavid23/volt/actions/workflows/volt-android.yaml"><img src="https://img.shields.io/github/actions/workflow/status/GuillaumeDavid23/volt/volt-android.yaml?branch=main&label=CI&logo=githubactions&logoColor=white" alt="CI status"></a>
+  <a href="https://github.com/GuillaumeDavid23/volt/releases"><img src="https://img.shields.io/github/v/release/GuillaumeDavid23/volt?include_prereleases&label=pre-release&color=00C8FF" alt="Latest pre-release"></a>
+  <img src="https://img.shields.io/badge/status-prototype-F59E0B" alt="Status: prototype">
+  <img src="https://img.shields.io/badge/platform-Android-53D8A1?logo=android&logoColor=white" alt="Platform: Android">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-0079A3" alt="License: Apache 2.0"></a>
+  <a href="https://github.com/organicmaps/organicmaps"><img src="https://img.shields.io/badge/based%20on-Organic%20Maps-006C35" alt="Based on Organic Maps"></a>
+</p>
+
+<p align="center">
+  <b>English</b> · <a href="README.fr.md">Français</a>
+</p>
+
+**VoltNav** is an open-source, offline-first navigation app for electric vehicles on Android. It reads the car's battery through a Bluetooth OBD2 adapter, estimates energy use along the route and plans charging stops, all on the phone: no account, no subscription, no server.
+
+VoltNav is a fork of [Organic Maps](https://organicmaps.app). The map engine, offline maps, search and turn-by-turn navigation come from the Organic Maps Project; VoltNav adds an electric-vehicle layer on top and keeps the upstream code as untouched as possible.
+
+> [!WARNING]
+> **VoltNav is a prototype.** Nothing has been tried in a car yet: the OBD2 link, the charging-stop planner and the Android Auto display are verified by unit tests and CI builds only. Do not rely on it to reach a charger. The first target vehicle is a 2020 Peugeot e-208.
+
+## Contents
+
+- [Preview](#preview)
+- [Features](#features)
+- [Roadmap](#roadmap)
+- [Download and install](#download-and-install)
+- [Build from source](#build-from-source)
+- [Architecture](#architecture)
+- [Contributing](#contributing)
+- [Data sources](#data-sources)
+- [Credits and licenses](#credits-and-licenses)
+
+## Preview
+
+> [!NOTE]
+> These are **design mockups**, not screenshots. They set the visual direction for the app ([docs/design](https://github.com/GuillaumeDavid23/volt/pull/2), in review) and were produced with an image-generation tool. The current app does not look like this yet.
+
+<p align="center">
+  <img src="docs/branding/previews/mockup-navigation-dark.jpg" width="300" alt="Design mockup: night navigation with battery at arrival">
+  &nbsp;&nbsp;
+  <img src="docs/branding/previews/mockup-vehicle-customization.jpg" width="300" alt="Design mockup: vehicle marker customization">
+</p>
+<p align="center"><sub>Mockup: night navigation · Mockup: navigation appearance settings</sub></p>
 
 ## Features
 
-Organic Maps is the ultimate companion app for travellers, tourists, hikers, and cyclists:
+<!-- Maintainers: #1 is merged. When #2 is merged, move its 🔍 row to 🧪 (or ✅ once validated), replace the mockups with real screenshots and update README.fr.md the same way. -->
 
-- Detailed offline maps with places that don't exist on other maps, thanks to [OpenStreetMap](https://openstreetmap.org)
-- Cycling routes, hiking trails, and walking paths
-- Contour lines, elevation profiles, peaks, and slopes
-- Turn-by-turn walking, cycling, and car navigation with voice guidance
-- Subway maps and public transport routes
-- Fast offline search on the map
-- Bookmarks and tracks import and export in KML, KMZ, GPX, GeoJSON formats
-- Dark Mode to protect your eyes
-- Countries and regions don't take a lot of space
-- Wikipedia articles for places of interest
-- Free and open-source
+Status legend: ✅ inherited unchanged from Organic Maps, covered by unit tests, or validated on a phone where stated · 🧪 implemented, **not yet validated on a phone, never tested in a car or on a real adapter** · 🔍 in review (open pull request, not merged)
 
-## Why Organic?
+### Inherited from Organic Maps
 
-Organic Maps is pure and organic, made with love:
+| | Feature |
+|---|---|
+| ✅ | Offline maps based on OpenStreetMap, offline search |
+| ✅ | Turn-by-turn car navigation with voice guidance |
+| ✅ | No ads, no tracking, no account |
+| 🧪 | Android Auto: the Organic Maps implementation, with two small VoltNav hooks; not yet run with the VoltNav build |
 
-- Respects your privacy
-- Saves your battery
-- No unexpected mobile data charges
-- Offline and fast
-- Open-source alternative to Google Maps, Apple Maps, and MAPS.ME
+A VoltNav debug build (CI, commit `33905b18`) runs on the maintainer's phone (Samsung Galaxy S26 Ultra), where the in-app station-pack update passed 9 functional tests. The other electric-vehicle features and the new interface still have to be validated separately on the phone, then in the car.
 
-Organic Maps is free from trackers and other bad stuff:
+### Electric-vehicle layer (VoltNav)
 
-- No ads
-- No tracking
-- No data collection
-- No phoning home
-- No annoying registration
-- No mandatory tutorials
-- No noisy email spam
-- No push notifications
-- No crapware
-- ~~No pesticides~~ Purely organic!
+| | Feature | Notes |
+|---|---|---|
+| ✅ | Read-only OBD2 safety guard | Only read services (`01`, `09`, `22`) and local `AT` commands can be sent; everything else is refused before it leaves the phone. Unit-tested. |
+| ✅ | Battery simulator | Lets you try the app without a car. Simulated values are always labelled `SIM`. |
+| ✅ | Offline charging-station pack | 44,484 French stations from the IRVE open dataset (snapshot of 15 Dec 2026), shipped in the APK. Station availability is **not known**. |
+| 🧪 | Battery level over Bluetooth OBD2 | State of charge and pack voltage for the Peugeot e-208 (2020), with reconnection and sleep detection. Never run against a real adapter. |
+| 🧪 | Charging-stop planner | Optimises total trip time over a route corridor with the vehicle's charging curve. Unit-tested; wired to car routing but never tried on a real trip. |
+| 🧪 | Automatic charging stops | When a car route is built from your position with a fresh battery reading, stops are added as waypoints once per destination. Your own waypoints are never touched. |
+| 🧪 | Consumption learning | Compares measured and predicted energy during navigation and adjusts a correction factor. Learns from measured data only, never from simulated data. |
+| 🧪 | Battery in Android Auto | Current and estimated-at-arrival battery in the action strip. Not yet run on the Desktop Head Unit or a car. |
+| ✅ | In-app update of the station pack | *Settings › Electric vehicle*, over Wi-Fi. Output identical to the generation script on the full national file; 9 functional tests passed on a Samsung Galaxy S26 Ultra ([report](docs/volt/IRVE_REVIEW_REPORT.md)). This validates the station update only, not energy planning on real trips. |
+| 🔍 | VoltNav visual redesign | 3D vehicle marker, night palette, navigation panels: [pull request #2](https://github.com/GuillaumeDavid23/volt/pull/2) |
 
-The Android application is verified by the <a href="https://reports.exodus-privacy.eu.org/en/reports/app.organicmaps/latest/">Exodus Privacy Project:
-<img src="docs/privacy/exodus.png" width="400"></a>
+Data older than 2 minutes is shown with a `?` and the estimates that depend on it are hidden. VoltNav never presents simulated, stale or estimated data as measured.
 
-The iOS application is verified by <a href="https://ios.trackercontrol.org/analysis/app.organicmaps">TrackerControl for iOS:
-<img src="docs/privacy/trackercontrol-ios.png" width="400"></a>
+## Roadmap
 
-<br/>
+The detailed, honest status lives in [docs/volt/ROADMAP.md](docs/volt/ROADMAP.md) (French). In short:
 
-Organic Maps doesn't request excessive permissions to spy on you:
+- [x] Fork, VoltNav module, CI and debug APK
+- [x] Read-only OBD2 stack, e-208 parameters with cited sources, simulator
+- [x] Energy model, charging curve, charging-stop planner, offline station pack
+- [x] First install of a debug build on a phone (Samsung Galaxy S26 Ultra)
+- [x] In-app update of the station pack, validated on the phone
+- [ ] Validate the electric-vehicle features and the new interface on the phone, then in the car (OBD2 adapter to choose: OBDLink MX+ or vLinker MC+)
+- [ ] Validate the e-208 parameters on the real vehicle
+- [ ] Android Auto validation on the Desktop Head Unit, then in the car
+- [ ] Battery and range on the phone map, arrival battery and next stop in the navigation panel
+- [ ] Charging stops and station icons in Android Auto
+- [ ] Re-plan stops during navigation when the battery drops faster than expected
+- [ ] Indicative real-time availability (IRVE dynamic data), always shown with its age
+- [ ] Weather, prices, multiple vehicles
 
-<p float="left">
-  <img src="docs/privacy/om.jpg" width="400">
-  <img src="docs/privacy/mm.jpg" width="400">
-</p>
+## Download and install
 
-At Organic Maps, we believe that privacy is a fundamental human right:
+> [!CAUTION]
+> Only debug builds exist. They are signed with a debug key and are not on any app store. So far a build has only been installed on one phone (Samsung Galaxy S26 Ultra), where only the station-pack update has been validated.
 
-- Organic Maps is an indie community-driven open-source project
-- We protect your privacy from Big Tech's prying eyes
-- Stay safe no matter where you are
+- **Pre-release APK** (arm64): [Releases](https://github.com/GuillaumeDavid23/volt/releases). Each release lists the commit it was built from and the APK's SHA-256.
+- **Latest CI build**: the `volt-google-debug-arm64` artifact of the [Volt Android workflow](https://github.com/GuillaumeDavid23/volt/actions/workflows/volt-android.yaml) (GitHub sign-in required, kept 30 days).
 
-Reject surveillance - embrace your freedom.
+Builds are for testing only: see the note on map servers under [Data sources](#data-sources) before sharing an APK publicly.
 
-[**Give Organic Maps a try!**](#install)
+The app installs next to Organic Maps (application id `fr.hexoria.volt.debug`) and is still labelled "Volt" on the home screen. Minimum Android version is inherited from Organic Maps (API 21).
 
-## Who is paying for the development?
+## Build from source
 
-The app is free for everyone, so we rely on your donations. Please donate at [organicmaps.app/donate](https://organicmaps.app/donate/) to support the project!
+Requirements: JDK 21, Android SDK, NDK 29.0.14206865, CMake 3.31.6, Python 3.11+. Details and troubleshooting: [docs/volt/BUILD.md](docs/volt/BUILD.md) (French).
 
-Beloved institutional sponsors below have provided targeted grants to cover some infrastructure costs and fund development of new selected features:
+```bash
+git clone https://github.com/GuillaumeDavid23/volt.git && cd volt
+git submodule update --init --recursive
 
-<table>
-  <tr>
-    <td>
-      <a href="https://nlnet.nl/"><img src="docs/sponsors/nlnet.svg" alt="The NLnet Foundation" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://github.com/organicmaps/organicmaps/milestone/7">The Search & Fonts improvement project</a> has been <a href="https://nlnet.nl/project/OrganicMaps/">funded</a> through NGI0 Entrust Fund. <a href="https://nlnet.nl/entrust/">NGI0 Entrust Fund</a> is established by the <a href="https://nlnet.nl/">NLnet Foundation</a> with financial support from the European Commission's <a href="https://www.ngi.eu/">Next Generation Internet programme</a>, under the aegis of DG Communications Networks, Content and Technology under grant agreement No 101069594.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://summerofcode.withgoogle.com/"><img src="docs/sponsors/gsoc.svg" alt="Google Summer of Code" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://summerofcode.withgoogle.com/">Google</a> backed 5 student's projects in the Google Summer of Code program during <a href="https://summerofcode.withgoogle.com/programs/2022/organizations/organic-maps">2022</a> and <a href="https://summerofcode.withgoogle.com/programs/2023/organizations/organic-maps">2023</a> programs. Noteworthy projects included Android Auto and Wikipedia Dump Extractor.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://www.mythic-beasts.com/"><img src="docs/sponsors/mythic-beasts.png" alt="Mythic Beasts" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://www.mythic-beasts.com/">Mythic Beasts</a> ISP <a href="https://www.mythic-beasts.com/blog/2021/10/06/improving-the-world-bit-by-expensive-bit/">provides us</a> two virtual servers with 400 TB/month of free bandwidth to host and serve maps downloads and updates.
-    </td>
-  </tr>
-  <tr>
-    <td>
-      <a href="https://futo.org"><img src="docs/sponsors/futo.svg" alt="FUTO" width="200px"></a>
-    </td>
-    <td>
-      <a href="https://futo.org">FUTO</a> has <a href="https://www.youtube.com/watch?v=fJJclgBHrEw">awarded $1000 micro-grant</a> to Organic Maps in February 2023.
-    </td>
-  </tr>
-</table>
+cd android
+./gradlew assembleGoogleDebug -Parm64          # debug APK
+./gradlew :libs:ev:testDebugUnitTest \
+          :libs:ev:ktlintCheck :libs:ev:detektCheck \
+          :app:ktlintCheck :app:detektCheck     # VoltNav checks (same as CI)
+```
 
-The majority of all expenses have been funded by founders of the project since its inception. The project is far from achieving any sort of financial sustainability. The current level of voluntary donations falls significantly short of covering efforts needed to sustain the app. Any new developments of features are beyond the scope of possibility due to the absence of the necessary financial resources.
+The VoltNav logic in `android/libs/ev` is pure Kotlin and its tests run on the JVM, without the NDK.
 
-Please consider [donating using cards or Apple/Google Pay](https://organicmaps.app/donate/) if you want to see this open-source project thriving, not dying.
-Other ways to donate:
-- [GitHub Sponsors](https://github.com/sponsors/organicmaps) (zero fees)
-- [Open Collective](https://opencollective.com/organicmaps)
-- [LiberaPay](https://liberapay.com/OrganicMaps)
-- [Patreon](https://www.patreon.com/cw/OrganicMaps)
-- [Wise](https://wise.com/pay/business/organicmapsou?Donate%20to%20support%20Organic%20Maps%20project)
-- [Bank transfer](https://organicmaps.app/donate/#bank-transfer)
-- [Crypto](https://organicmaps.app/donate/#crypto)
+## Architecture
 
-There are also [other ways how to support the project](#contributing). No coding skills required.
+```mermaid
+flowchart LR
+  OBD["OBD2 adapter<br/>(Bluetooth SPP)"] --> Guard["Read-only guard<br/>Elm327.isAllowed"]
+  Guard --> Provider["Vehicle data provider"]
+  Sim["Simulator (SIM)"] --> Provider
+  Provider --> State["VoltVehicle<br/>shared state"]
+  IRVE["Offline IRVE pack"] --> Planner
+  Route["Organic Maps router<br/>(C++ core)"] --> Corridor["Route corridor<br/>and energy profile"]
+  Corridor --> Planner["Charging-stop planner"]
+  State --> Planner
+  Planner --> Stops["Waypoints"] --> Route
+  State --> UI["Phone UI and Android Auto"]
+```
 
-## Governance
+| Location | Role |
+|---|---|
+| `android/libs/ev/` | VoltNav logic in pure Kotlin (OBD2, energy model, planner, stations), JVM tests |
+| `android/app/src/main/java/fr/hexoria/volt/` | Android glue: Bluetooth, settings screen, routing hooks |
+| `docs/volt/` | VoltNav technical documentation (French) |
+| `docs/branding/` | Brand guidelines, logo and banner sources |
+| everything else | Organic Maps, kept close to upstream |
 
-See [docs/GOVERNANCE.md](docs/GOVERNANCE.md).
-
-<a name="contributing">
+Upstream files touched by VoltNav are small hooks, listed in [docs/volt/ARCHITECTURE.md](docs/volt/ARCHITECTURE.md). The `master` branch mirrors Organic Maps; `main` is VoltNav and merges upstream regularly.
 
 ## Contributing
 
-If you want to build the project, check [docs/INSTALL.md](docs/INSTALL.md). If you want to help the project,
-see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). You can [help in many ways](https://organicmaps.app/support-us/), the ability to code is not necessary.
+Contributions are welcome, especially OBD2 logs from real vehicles and testing reports. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it covers the branch model, the safety rules for OBD2 code and how to report what was actually tested.
 
-## Beta
+Two rules matter more than any other:
 
-Please join our beta program, suggest your features, and report bugs:
+1. **OBD2 stays read-only.** No write, actuation, routine, session or reset service, ever. Every new parameter needs a cited source in [docs/volt/OBD2.md](docs/volt/OBD2.md).
+2. **Be honest about status.** A feature is not "working" until it has been tested where it runs (phone, car, Android Auto).
 
-- [iOS Beta (TestFlight)](https://testflight.apple.com/join/lrKCl08I)
-- [Android Beta (Firebase)](https://appdistribution.firebase.dev/i/f3e918f9abc40c9c)
+Map data issues belong to [OpenStreetMap](https://www.openstreetmap.org/fixthemap). Bugs in the inherited map engine are best reported to [Organic Maps](https://github.com/organicmaps/organicmaps/issues) if they also happen there.
 
-## Feedback
+## Data sources
 
-- **Rate us on the [App Store](https://apps.apple.com/app/organic-maps/id1567437057)
-and [Google Play](https://play.google.com/store/apps/details?id=app.organicmaps)**.
-- **Star us on Github**.
-- Report bugs or issues to [the issue tracker](https://github.com/organicmaps/organicmaps/issues).
-- Subscribe to our [Telegram Channel](https://t.me/OrganicMapsApp) for news and updates.
-- Join our [English Telegram Group](https://t.me/OrganicMaps) or [[matrix] space](https://matrix.to/#/#organicmaps:matrix.org) to discuss or get support.
-  - [العربية](https://t.me/OrganicMapsAR)
-  - [Deutsch](https://t.me/OrganicMapsDeutsch)
-  - [Español](https://t.me/OrganicMapsES)
-  - [فارسی](https://t.me/OrganicMapsPersian)
-  - [Italiano](https://t.me/OrganicMapsIT)
-  - [Português](https://t.me/OrganicMapsPT)
-  - [Українська](https://t.me/OrganicMapsUA)
-  - [中文](https://t.me/OrganicMapsZH)
-  - [Telegram на русском](https://t.me/OrganicMapsRu)
-  - [Türkçe Telegram](https://t.me/OrganicMapsTR)
-  - [Telegram en français](https://t.me/OrganicMapsFR)
-- Contact us by [email](mailto:hello@organicmaps.app).
-- Follow our updates in social media:
-  - [Mastodon](https://fosstodon.org/@organicmaps)
-  - [Facebook](https://facebook.com/OrganicMaps)
-  - [X (Twitter)](https://x.com/OrganicMapsApp)
-  - [Instagram](https://instagram.com/organicmaps.app/)
-  - [Bluesky](https://bsky.app/profile/organicmaps.bsky.social)
-  - [Threads](https://www.threads.net/@organicmaps)
-  - [Reddit](https://www.reddit.com/r/organicmaps/)
-  - [LinkedIn](https://www.linkedin.com/company/organic-maps/)
-  - [TikTok](https://www.tiktok.com/@organicmaps)
-  - [YouTube](https://www.youtube.com/@OrganicMaps)
+| Data | Source | License |
+|---|---|---|
+| Maps | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), compiled and hosted by Organic Maps | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/) · see [DATA_LICENSE.txt](DATA_LICENSE.txt) |
+| Charging stations | [IRVE consolidated dataset](https://transport.data.gouv.fr/datasets/fichier-consolide-des-bornes-de-recharge-pour-vehicules-electriques), transport.data.gouv.fr | [Licence Ouverte 2.0 (Etalab)](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) |
+| Terrain, Wikipedia and other map data | See [DATA_LICENSE.txt](DATA_LICENSE.txt) | Various |
+| OBD2 parameters (e-208) | Public community research, each source cited in [docs/volt/OBD2.md](docs/volt/OBD2.md) | — |
 
-The Organic Maps community abides by the CNCF [code of conduct](https://github.com/organicmaps/organicmaps/blob/master/docs/CODE_OF_CONDUCT.md).
+> [!IMPORTANT]
+> Map files are currently downloaded from the Organic Maps servers, as in the upstream app. **Before any public distribution of VoltNav, this must be settled**: either an agreement with Organic Maps (they ask to be contacted at `legal@organicmaps.app` before their servers are used by another product) or VoltNav's own map servers.
 
-## License and Copyrights
+The app shows the station data source, license and date in *Settings › Electric vehicle*, next to the OpenStreetMap and Organic Maps notices. Station coverage is France (plus a few Belgian stations); availability is not known.
 
-The code is Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE),
-[data/copyright.html](http://htmlpreview.github.io/?https://github.com/organicmaps/organicmaps/blob/master/data/copyright.html) and [.reuse/dep5](https://github.com/organicmaps/organicmaps/blob/master/.reuse/dep5) for more information.
+## Credits and licenses
 
-Binary data files (including, but not limited to `.mwm` map files) are provided under a separate license.
-See [DATA_LICENSE.txt](https://github.com/organicmaps/organicmaps/blob/master/DATA_LICENSE.txt) for details.
+<img src="docs/branding/assets/voltnav-mark.svg" width="56" align="right" alt="VoltNav mark">
 
-[![REUSE status](https://api.reuse.software/badge/github.com/organicmaps/organicmaps)](https://api.reuse.software/info/github.com/organicmaps/organicmaps)
+VoltNav is built on the **[Organic Maps Project](https://organicmaps.app)** and would not exist without the work of its contributors and of the OpenStreetMap community. If you enjoy the maps, please consider [supporting Organic Maps](https://organicmaps.app/donate/).
 
-### Attribution for forks and derivative apps based on Organic Maps
+- Source code: [Apache License 2.0](LICENSE). Copyright notices of Organic Maps and earlier authors are kept in [NOTICE](NOTICE), [data/copyright.html](data/copyright.html) and [.reuse/dep5](.reuse/dep5). Third-party libraries in `3party/` keep their own licenses ([LICENSES/](LICENSES)).
+- Map and other binary data: see [DATA_LICENSE.txt](DATA_LICENSE.txt).
+- VoltNav logo and banner: original work for this project, see [docs/branding](docs/branding/BRAND_GUIDELINES.md). The wordmark is drawn from Inter Display (SIL Open Font License 1.1).
+- Contributors: [CONTRIBUTORS](CONTRIBUTORS) (Organic Maps) and the [commit history](https://github.com/GuillaumeDavid23/volt/commits/main).
 
-If you use Organic Maps binary data (e.g. maps), source code, or its user interface in your project, include a visible, human-readable mention of the “Organic Maps Project” and a clickable link to https://organicmaps.app.
-To respect the work of all project contributors and to comply with license attribution terms, this notice should appear in user-visible locations, such as the product’s “About” and “Main Menu” screens.
-
-### 🤝 White-label
-
-For inquiries about white-labeling or using our servers for your products, please contact us in advance at:
-
-**legal@organicmaps.app**
-
-Thank you!
+VoltNav is an independent project. It is not affiliated with, endorsed by or supported by Organic Maps, OpenStreetMap, Stellantis, Peugeot or Google. Android and Android Auto are trademarks of Google LLC.

@@ -2,27 +2,71 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.Distance
-import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.ArrivalEstimate
+import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.VoltVehicle
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Battery line of the phone navigation panel. */
 object VoltNavBattery {
+    /** How the line is drawn: an insufficient range is an alert, a low arrival a warning. */
+    enum class Level { NORMAL, WARNING, ALERT }
+
+    data class Line(val text: String, val level: Level)
+
     /**
-     * "48 % at arrival (estimate)", prefixed when the reading is simulated. Null without a fresh battery
-     * reading, so the panel never shows an invented or outdated value.
+     * The battery line, or null without a fresh battery reading or usable route numbers, so the panel never shows an
+     * invented or outdated value. A deficit is spelled out, never rounded to 0 %.
      */
     @JvmStatic
-    fun arrivalLabel(context: Context, info: RoutingInfo): String? {
+    fun arrivalLine(context: Context, info: RoutingInfo): Line? {
+        val estimate = estimate(info) ?: return null
+        val tag = if (estimate.simulated) context.getString(R.string.volt_sim_prefix) else ""
+        return when (estimate) {
+            is ArrivalEstimate.Ok -> Line(
+                context.getString(R.string.volt_nav_battery_arrival, tag, estimate.socPercent.roundToInt()),
+                Level.NORMAL,
+            )
+
+            is ArrivalEstimate.Low -> Line(
+                context.getString(R.string.volt_nav_battery_low, tag, estimate.socPercent.roundToInt()),
+                Level.WARNING,
+            )
+
+            is ArrivalEstimate.Insufficient -> Line(
+                context.getString(R.string.volt_nav_battery_insufficient, tag, missingPercent(estimate)),
+                Level.ALERT,
+            )
+
+            is ArrivalEstimate.ChargingPlanned -> Line(
+                context.getString(R.string.volt_nav_battery_charging_planned, tag),
+                Level.NORMAL,
+            )
+        }
+    }
+
+    /** Arrival estimate for the current route, also used by Android Auto. */
+    @JvmStatic
+    fun estimate(info: RoutingInfo): ArrivalEstimate? {
         val distance = info.distToTarget ?: return null
         if (!distance.isValid) return null
-        val battery = VoltVehicle.freshBattery() ?: return null
-        val arrival = VoltVehicle.arrivalSocPercent(toKm(distance), info.totalTimeInSeconds.toDouble()) ?: return null
-        val tag = if (battery.origin == DataOrigin.SIMULATED) context.getString(R.string.volt_sim_prefix) else ""
-        return context.getString(R.string.volt_nav_battery_arrival, tag, arrival.coerceAtLeast(0.0).roundToInt())
+        return VoltVehicle.arrivalEstimate(toKm(distance), info.totalTimeInSeconds.toDouble(), chargingStopsAhead())
     }
+
+    /** True while a charging stop added by Volt is still ahead on the route. */
+    @JvmStatic
+    fun chargingStopsAhead(): Boolean = Framework.nativeGetRoutePoints().any {
+        it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed && ChargingStopMarks.isChargingStop(it.mTitle)
+    }
+
+    /** Rounded up, and at least 1 %, so a small deficit is not shown as nothing. */
+    private fun missingPercent(estimate: ArrivalEstimate.Insufficient): Int =
+        ceil(estimate.missingPercent).toInt().coerceAtLeast(1)
 
     @Suppress("MagicNumber")
     private fun toKm(distance: Distance): Double = when (distance.mUnits) {
@@ -30,6 +74,6 @@ object VoltNavBattery {
         Distance.Units.Kilometers -> distance.mDistance
         Distance.Units.Feet -> distance.mDistance * 0.0003048
         Distance.Units.Miles -> distance.mDistance * 1.609344
-        null -> 0.0
+        null -> Double.NaN
     }
 }

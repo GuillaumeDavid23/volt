@@ -13,6 +13,7 @@ import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.GridStationIndex
@@ -122,7 +123,7 @@ object VoltRouteCharging {
         if (plan.stops.isEmpty()) return
         val objects = plan.stops.map { stop ->
             val s = stop.stationOnRoute.station
-            val title = "⚡ " + s.name
+            val title = ChargingStopMarks.title(s.name)
             val subtitle = context.getString(
                 R.string.volt_stop_subtitle,
                 s.network ?: "",

@@ -7,10 +7,14 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.R;
+import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.sound.TtsPlayer;
 import app.organicmaps.util.Graphics;
@@ -18,6 +22,7 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import fr.hexoria.volt.app.VoltNavBattery;
 import java.util.concurrent.TimeUnit;
 
 public class NavMenu implements DefaultLifecycleObserver
@@ -37,6 +42,18 @@ public class NavMenu implements DefaultLifecycleObserver
   private final LinearProgressIndicator mRouteProgress;
   private final View mBatteryRow;
   private final TextView mBatteryText;
+  private final ImageView mBatteryIcon;
+  // Re-checks the battery line while no route update arrives (car stopped), so a stale reading disappears.
+  private static final long BATTERY_REFRESH_MS = 15_000;
+  @Nullable
+  private RoutingInfo mLastInfo;
+  @Nullable
+  private VoltNavBattery.Level mBatteryLevel;
+  private final Runnable mBatteryRefresh = () ->
+  {
+    if (mLastInfo != null && RoutingController.get().isNavigating())
+      updateBattery(mLastInfo);
+  };
 
   private final AppCompatActivity mActivity;
   private final NavMenuListener mNavMenuListener;
@@ -99,6 +116,7 @@ public class NavMenu implements DefaultLifecycleObserver
     mRouteProgress = bottomFrame.findViewById(R.id.navigation_progress);
     mBatteryRow = bottomFrame.findViewById(R.id.volt_nav_battery);
     mBatteryText = bottomFrame.findViewById(R.id.volt_nav_battery_text);
+    mBatteryIcon = bottomFrame.findViewById(R.id.volt_nav_battery_icon);
     mBatteryRow.setOnClickListener(
         v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
 
@@ -236,14 +254,51 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void updateBattery(@NonNull RoutingInfo info)
   {
-    final String label = fr.hexoria.volt.app.VoltNavBattery.arrivalLabel(mActivity, info);
-    if (label == null)
+    mLastInfo = info;
+    mBatteryRow.removeCallbacks(mBatteryRefresh);
+    final VoltNavBattery.Line line = VoltNavBattery.arrivalLine(mActivity, info);
+    if (line == null)
     {
       UiUtils.hide(mBatteryRow);
       return;
     }
-    UiUtils.setTextAndShow(mBatteryText, label);
+    UiUtils.setTextAndShow(mBatteryText, line.getText());
     UiUtils.show(mBatteryRow);
+    mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
+    if (line.getLevel() != mBatteryLevel)
+      applyBatteryLevel(line.getLevel());
+  }
+
+  private void applyBatteryLevel(@NonNull VoltNavBattery.Level level)
+  {
+    mBatteryLevel = level;
+    final int background;
+    final int iconColor;
+    final int textColor;
+    switch (level)
+    {
+    case ALERT ->
+    {
+      background = R.drawable.bg_volt_battery_alert;
+      iconColor = R.color.volt_danger;
+      textColor = R.color.volt_on_danger_container;
+    }
+    case WARNING ->
+    {
+      background = R.drawable.bg_volt_battery_low;
+      iconColor = R.color.volt_warning;
+      textColor = R.color.volt_on_surface;
+    }
+    default ->
+    {
+      background = R.drawable.bg_volt_battery;
+      iconColor = R.color.volt_success;
+      textColor = R.color.volt_on_surface;
+    }
+    }
+    mBatteryRow.setBackgroundResource(background);
+    ImageViewCompat.setImageTintList(mBatteryIcon, ContextCompat.getColorStateList(mActivity, iconColor));
+    mBatteryText.setTextColor(ContextCompat.getColor(mActivity, textColor));
   }
 
   public interface NavMenuListener

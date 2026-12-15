@@ -17,7 +17,12 @@
   <color name="volt_success_container">#1A16A34A</color>
   <color name="volt_success_stroke">#4D16A34A</color>
   <color name="volt_warning">#FFB45309</color>
+  <color name="volt_warning_container">#1FF59E0B</color>
+  <color name="volt_warning_stroke">#66D97706</color>
   <color name="volt_danger">#FFDC2626</color>
+  <color name="volt_danger_container">#1FDC2626</color>
+  <color name="volt_danger_stroke">#80DC2626</color>
+  <color name="volt_on_danger_container">#FFB91C1C</color>
 
   <!-- Surfaces -->
   <color name="volt_toolbar">#FF0D1726</color>

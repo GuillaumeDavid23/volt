@@ -22,7 +22,9 @@ from fontTools.ttLib import TTFont
 NIGHT = "#0B1220"
 NIGHT_2 = "#121C2E"
 ELECTRIC = "#00C8FF"
-ELECTRIC_INK = "#0079A3"  # Electric blue darkened for text on light backgrounds (4.9:1 on white).
+ELECTRIC_INK = (
+    "#0079A3"  # Electric blue darkened for text on light backgrounds (4.9:1 on white).
+)
 ENERGY = "#53D8A1"
 SOFT_WHITE = "#F4F7FA"
 MUTED = "#8FA3BC"
@@ -48,10 +50,16 @@ class Font:
         for char in text:
             name = self.cmap[ord(char)]
             pen = SVGPathPen(self.glyphs)
-            self.glyphs[name].draw(TransformPen(pen, (scale, 0, 0, -scale, cursor, baseline)))
+            self.glyphs[name].draw(
+                TransformPen(pen, (scale, 0, 0, -scale, cursor, baseline))
+            )
             parts.append(pen.getCommands())
             cursor += self.hmtx[name][0] * scale + tracking * size
-        path = re.sub(r"-?\d+\.\d+", lambda m: f"{float(m.group()):.1f}".rstrip("0").rstrip("."), " ".join(parts))
+        path = re.sub(
+            r"-?\d+\.\d+",
+            lambda m: f"{float(m.group()):.1f}".rstrip("0").rstrip("."),
+            " ".join(parts),
+        )
         return path, cursor - x - tracking * size
 
 
@@ -124,21 +132,25 @@ def logo(bold, on_dark):
 """
 
 
-def map_backdrop(width, height, seed_offset=0):
+def map_backdrop(width, height):
     """Abstract night map: a few roads and one glowing route. No real geography."""
     roads = [
-        f"M-20 {height * .78} C {width * .2} {height * .70}, {width * .35} {height * .95}, {width * .62} {height * .80} "
-        f"S {width * .9} {height * .55}, {width + 20} {height * .62}",
-        f"M{width * .55} -20 C {width * .60} {height * .3}, {width * .50} {height * .55}, {width * .58} {height + 20}",
-        f"M{width * .80} -20 L{width * .74} {height * .4} L{width * .86} {height + 20}",
-        f"M-20 {height * .25} C {width * .25} {height * .32}, {width * .45} {height * .12}, {width * .70} {height * .22} "
-        f"S {width * .95} {height * .10}, {width + 20} {height * .18}",
-        f"M{width * .66} {height * .22} L{width * .97} {height * .92}",
+        (
+            f"M-20 {height * 0.78} C {width * 0.2} {height * 0.70}, {width * 0.35} {height * 0.95}, "
+            f"{width * 0.62} {height * 0.80} S {width * 0.9} {height * 0.55}, {width + 20} {height * 0.62}"
+        ),
+        f"M{width * 0.55} -20 C {width * 0.60} {height * 0.3}, {width * 0.50} {height * 0.55}, {width * 0.58} {height + 20}",
+        f"M{width * 0.80} -20 L{width * 0.74} {height * 0.4} L{width * 0.86} {height + 20}",
+        (
+            f"M-20 {height * 0.25} C {width * 0.25} {height * 0.32}, {width * 0.45} {height * 0.12}, "
+            f"{width * 0.70} {height * 0.22} S {width * 0.95} {height * 0.10}, {width + 20} {height * 0.18}"
+        ),
+        f"M{width * 0.66} {height * 0.22} L{width * 0.97} {height * 0.92}",
     ]
     road_paths = "\n    ".join(f'<path d="{d}"/>' for d in roads)
     route = (
-        f"M{width * .47} {height + 20} C {width * .52} {height * .72}, {width * .60} {height * .62}, "
-        f"{width * .70} {height * .50} S {width * .86} {height * .30}, {width + 20} {height * .26}"
+        f"M{width * 0.47} {height + 20} C {width * 0.52} {height * 0.72}, {width * 0.60} {height * 0.62}, "
+        f"{width * 0.70} {height * 0.50} S {width * 0.86} {height * 0.30}, {width + 20} {height * 0.26}"
     )
     return f"""
   <g fill="none" stroke="#1C2A40" stroke-width="3" stroke-linecap="round">
@@ -152,9 +164,15 @@ def map_backdrop(width, height, seed_offset=0):
 
 def banner(bold, medium, width, height, tagline_size, sub_size, radius):
     volt, w1 = bold.text_path("Volt", 0, 0, height * 0.24, -0.01)
-    nav, w2 = bold.text_path("Nav", 0, 0, height * 0.24, -0.01)
+    nav, _ = bold.text_path("Nav", 0, 0, height * 0.24, -0.01)
     tagline, _ = medium.text_path("Built for electric journeys.", 0, 0, tagline_size)
-    sub, _ = medium.text_path("Open-source EV navigation for Android  ·  based on Organic Maps", 0, 0, sub_size, 0.01)
+    sub, _ = medium.text_path(
+        "Open-source EV navigation for Android  ·  based on Organic Maps",
+        0,
+        0,
+        sub_size,
+        0.01,
+    )
     left = width * 0.065
     symbol_h = height * 0.30
     scale = symbol_h / 102
@@ -184,8 +202,8 @@ def banner(bold, medium, width, height, tagline_size, sub_size, radius):
     <rect width="{width}" height="{height}" fill="url(#bg)"/>
     {map_backdrop(width, height)}
     <g transform="translate({charger_x} {charger_y})">
-      <circle r="{height * .05}" fill="{NIGHT}" stroke="{ENERGY}" stroke-width="3"/>
-      <path transform="scale({height * .0011})" d="M6 -26 L-12 4 L-1 4 L-6 26 L13 -6 L2 -6 Z" fill="{ENERGY}"/>
+      <circle r="{height * 0.05}" fill="{NIGHT}" stroke="{ENERGY}" stroke-width="3"/>
+      <path transform="scale({height * 0.0011})" d="M6 -26 L-12 4 L-1 4 L-6 26 L13 -6 L2 -6 Z" fill="{ENERGY}"/>
     </g>
     <rect width="{width}" height="{height}" fill="url(#fade)"/>
     <rect x="1" y="1" width="{width - 2}" height="{height - 2}" rx="{radius}" fill="none" stroke="{ELECTRIC}" stroke-opacity=".22" stroke-width="2"/>
@@ -201,10 +219,17 @@ def banner(bold, medium, width, height, tagline_size, sub_size, radius):
 
 def palette(medium):
     swatches = [
-        ("Electric blue", ELECTRIC), ("Night blue", NIGHT), ("Energy green", ENERGY), ("Soft white", SOFT_WHITE),
-        ("Electric ink", ELECTRIC_INK), ("Muted steel", MUTED), ("Night surface", NIGHT_2),
+        ("Electric blue", ELECTRIC),
+        ("Night blue", NIGHT),
+        ("Energy green", ENERGY),
+        ("Soft white", SOFT_WHITE),
+        ("Electric ink", ELECTRIC_INK),
+        ("Muted steel", MUTED),
+        ("Night surface", NIGHT_2),
     ]
-    label_color = "#71849C"  # Readable on both GitHub themes (3.8:1 on white, 4.9:1 on #0D1117).
+    label_color = (
+        "#71849C"  # Readable on both GitHub themes (3.8:1 on white, 4.9:1 on #0D1117).
+    )
     cell = 168
     width = cell * len(swatches)
     parts = []

@@ -43,6 +43,8 @@
 - 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, carte nocturne contrastée (compilé, non essayé sur téléphone)
 - 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé, non essayé sur téléphone)
 - 🟡 Barre de catégories (bornes, parking, restauration) à la place du menu circulaire
+- 🟡 Alerte d'autonomie insuffisante et « recharge prévue » dans le panneau et sur Android Auto (testé en unitaire, non essayé sur téléphone)
+- 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - ⬜ Pictogrammes de manœuvre redessinés au style Volt
 - ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
 

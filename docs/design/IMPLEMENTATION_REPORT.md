@@ -91,6 +91,8 @@ Upstream modifiés (points d'accroche) :
 
 ## 8. Résultats des tests
 
+Première version (PR initiale) :
+
 | Vérification | Résultat |
 |---|---|
 | `:libs:ev:testDebugUnitTest` (dont 5 nouveaux tests `VehicleAppearanceTest`) | ✅ |
@@ -98,16 +100,91 @@ Upstream modifiés (points d'accroche) :
 | `:app:compileGoogleDebugJavaWithJavac` (Java + Kotlin + ressources) | ✅ |
 | `:app:testGoogleDebugUnitTest` sur `routing.*`, `widget.menu.*`, `maplayer.*` | 39/40 ✅ ; 1 échec réseau Robolectric (voir §7) |
 | Syntaxe C++ (drape, map) | ✅ |
-| APK complet `assembleGoogleDebug` (NDK) | Confié à la CI de la PR |
+| APK complet `assembleGoogleDebug` (NDK), CI « Debug APK (google, arm64) » | ✅ sur `e049bc9f` |
 | Essai sur téléphone (S26 Ultra), Android Auto, voiture | ❌ Pas encore fait |
+
+Après les corrections de la contre-expertise : voir §10.4.
 
 ## 9. Tâches restantes
 
-1. Installer l'APK de la CI et vérifier sur téléphone : orientation et taille de la voiture à tous les zooms, en 2D et en perspective, halo jour/nuit, chaque couleur, position périmée.
-2. Captures jour/nuit, portrait/paysage, petit et grand écran, RTL ; vérifier que la barre de catégories ne chevauche rien sur les écrans de moins de 400 dp de haut.
-3. Android Auto (DHU puis voiture) : marqueur, couleurs, lisibilité de la carte nocturne.
-4. Redessiner les pictogrammes de manœuvre (`ic_turn_*`, `ic_roundabout_exit_*`) au trait Volt.
-5. Libellé texte de la manœuvre (« Tourner à gauche ») si la contre-expertise le juge utile.
-6. Pastille batterie et autonomie hors navigation ; prochain arrêt de recharge dans le panneau.
-7. Style véhicule jour et styles « default » nuit à harmoniser avec la palette (seul le style véhicule nuit a été retravaillé).
-8. Éventuellement une lueur réelle sur l'itinéraire (nouveau shader, à peser contre le coût de maintenance).
+1. Dérouler la checklist [`DEVICE_TEST_CHECKLIST.md`](DEVICE_TEST_CHECKLIST.md) sur téléphone, DHU puis voiture.
+2. Redessiner les pictogrammes de manœuvre (`ic_turn_*`, `ic_roundabout_exit_*`) au trait Volt.
+3. Batterie au prochain arrêt de recharge : il faut la distance jusqu'au prochain point intermédiaire, que `RoutingInfo` ne donne pas (nouvelle donnée à exposer par le moteur).
+4. Pastille batterie et autonomie hors navigation.
+5. Style véhicule jour et styles « default » nuit à harmoniser avec la palette (seul le style véhicule nuit a été retravaillé).
+6. Éventuellement une lueur réelle sur l'itinéraire (nouveau shader, à peser contre le coût de maintenance).
+
+## 10. Corrections après la contre-expertise ChatGPT (verdict « GO sous conditions », 8,3/10)
+
+L'architecture validée n'a pas été remise en cause : mêmes points d'accroche, même `Arrow3dCustomDecl`, même design system. Chaque point est repris ci-dessous avec ce qui a été fait, ce qui reste à vérifier sur appareil et, le cas échéant, le désaccord argumenté.
+
+### 10.1 P1 : fiabilité des informations énergétiques
+
+| Point | Correction | Fichiers |
+|---|---|---|
+| Estimation négative arrondie à 0 % | Le déficit n'est plus jamais ramené à 0 %. Nouveau type `ArrivalEstimate` : `Ok` (≥ 15 %), `Low` (0 à 15 %), `Insufficient` (valeur négative conservée), `ChargingPlanned`. Le seuil de 15 % est celui de la réserve à destination du planificateur (`PlannerPreferences.arrivalMinSocPercent`), pour que l'alerte et le planificateur disent la même chose. | `libs/ev/.../ArrivalEstimate.kt`, `VoltVehicle.kt` |
+| Alerte d'autonomie insuffisante | Téléphone : la ligne batterie passe en rouge (fond, icône, texte) avec « Autonomie insuffisante : il manque N % (estimation) », N arrondi au supérieur et au moins 1 %. Ambre pour une arrivée sous 15 %. Android Auto : « 62 % → ⚠ −12 % » avec un vrai signe moins. | `VoltNavBattery.kt`, `NavMenu.java`, `bg_volt_battery_{low,alert}.xml`, `VoltCarUi.java` |
+| Cohérence avec les arrêts de recharge planifiés | L'ancienne estimation ignorait les recharges : avec des arrêts Volt devant soi, elle annonçait un déficit alors que le plan était faisable. Désormais, tant qu'un arrêt Volt non franchi reste sur l'itinéraire, le panneau affiche « Recharge prévue sur le trajet » (Android Auto : « → ⚡ ») et aucun chiffre. Les arrêts Volt sont reconnus par leur préfixe « ⚡ » (`ChargingStopMarks`), les arrêts ajoutés par l'utilisateur ne sont pas touchés. | `ChargingStopMarks.kt`, `VoltRouteCharging.kt`, `VoltNavBattery.kt`, `VoltCarUi.java` |
+| Valeurs non finies, hors limites, simulation | Distance ou durée NaN, infinie ou négative : aucune estimation. Résultat non fini : rien. Valeur d'arrivée supérieure au SoC actuel (impossible avec le modèle) : plafonnée. Le SoC hors 0 à 100 était déjà refusé par `BatteryState`. Données simulées : préfixe « [SIMULATION] » / « SIM » conservé sur toutes les variantes, y compris l'alerte. | `VoltVehicle.arrivalSocPercent`, tests |
+
+Désaccord partiel : un pourcentage « au prochain arrêt de recharge » serait plus utile que « Recharge prévue », mais il demande la distance jusqu'au prochain point intermédiaire, que le moteur n'expose pas à Android. Plutôt qu'une approximation à vol d'oiseau présentée comme une estimation de trajet, aucun chiffre n'est affiché (tâche 3 du §9).
+
+Limite connue : si l'utilisateur ajoute lui-même une borne comme étape, Volt ne sait pas qu'il compte y recharger et peut afficher « Autonomie insuffisante » vers la destination. C'est le comportement prudent.
+
+### 10.2 P2 : rendu cartographique et robustesse
+
+| Point | Correction ou vérification |
+|---|---|
+| Halo si position GPS périmée | Le halo n'est plus dessiné quand la position est périmée ; la carrosserie prend déjà la couleur « obsolète » du style. `arrow3d.cpp`. |
+| Contraste de toutes les couleurs, jour et nuit, avec ou sans halo | Ajout d'un contour fin (« keyline ») autour de tout marqueur à couleur personnalisée, choisi par le moteur selon le thème de la carte : bleu nuit `#141C28` sur la carte de jour, blanc bleuté `#E8F0FA` sur la carte de nuit. Il remplace le contour blanc d'origine, qui ne s'affichait qu'en navigation et disparaissait sur fond clair. Contrastes calculés (WCAG) ci-dessous. L'aperçu des paramètres dessine le même contour. |
+| Pas de reconstruction du maillage au changement de couleur | Avant : tout changement de couleur ou de halo relisait l'OBJ et le PNG, invalidait la texture et recréait le maillage. Maintenant le backend compare la géométrie (`HasSameArrow3dGeometry`) ; si seuls couleur et halo changent, il envoie `UpdateArrow3dColorsMessage` au thread de rendu, qui recolore l'`Arrow3d` existant. Le drapeau de contour ne dépend plus du halo (JNI), donc activer ou couper le halo est aussi une simple recoloration. |
+| Rotation, orientation, ancrage, stabilité au zoom | Vérifié dans le code : la voiture passe par la même `CalculateTransform` que la flèche d'origine (azimut + angle de la carte, échelle interpolée entre les zooms), l'avant du maillage est +y comme la flèche. L'arrière de la voiture descend à −1,10 unité contre −1,00 pour la flèche ; le décalage de position en navigation réserve 1,2 unité (`GetMaxBottomSize`), la voiture et son contour y tiennent. Constat en passant : `m_offset` de `Arrow3dCustomDecl` est appliqué après la rotation (donc en repère écran, contrairement au commentaire) ; il n'est pas utilisé pour recentrer la voiture. À confirmer à l'écran (checklist). |
+| Persistance après recréation du moteur | `Framework` conserve la déclaration et la passe à `DrapeEngine::Params` à chaque création du moteur. Le chemin rapide met aussi à jour les données préchargées du backend, si bien qu'un `RecacheMapShapes` ultérieur (changement de style, perte de contexte) garde la couleur choisie. Le message de recoloration suit le `MapShapes` éventuellement en attente dans la même file, donc pas de course. |
+| Batterie périmée sans déplacement | Le panneau n'était mis à jour qu'à chaque information de guidage. La ligne batterie se réévalue toutes les 15 s tant que la navigation est active ; Android Auto reconstruit sa barre d'actions toutes les 30 s (« 62 % ? » sans flèche d'arrivée dès que la lecture a plus de 2 min). |
+
+Contraste (rapport WCAG) avec les fonds de carte véhicule `#E3E1D2` (jour) et `#0B1220` (nuit) :
+
+| Couleur | Carrosserie / fond jour | Carrosserie / fond nuit | Carrosserie / contour jour | Carrosserie / contour nuit |
+|---|---|---|---|---|
+| Bleu électrique | 2,58 | 5,52 | 5,05 | 2,95 |
+| Blanc | 1,19 | 16,99 | 15,54 | 1,04 |
+| Noir | 8,70 | 1,64 | 1,50 | 9,96 |
+| Gris | 2,30 | 6,18 | 5,65 | 2,64 |
+| Rouge | 3,48 | 4,09 | 3,74 | 3,99 |
+| Vert | 1,63 | 8,73 | 7,98 | 1,87 |
+| Jaune | 1,23 | 11,58 | 10,59 | 1,41 |
+| Orange | 1,98 | 7,18 | 6,56 | 2,27 |
+| Violet | 3,22 | 4,42 | 4,04 | 3,69 |
+
+Le contour lui-même contraste à 13,0 (jour) et 16,3 (nuit) avec le fond, quelle que soit la couleur, halo ou non. Pour chaque couleur et chaque thème, la carrosserie se détache d'au moins 3,48:1 soit du fond, soit du contour. Le cas le plus faible, le rouge, reste au-dessus de 3:1 des deux côtés.
+
+### 10.3 P2 : UX et accessibilité
+
+| Point | Constat et correction |
+|---|---|
+| Chevauchements panneaux / catégories / commandes | Calcul : la pastille verticale (3 × 52 dp + séparateurs) au-dessus du bouton de recherche demande environ 220 dp, plus la marge haute (72 dp) et le panneau bas (80 sp). Sur un téléphone en paysage (hauteur < 400 dp), elle montait dans la carte de manœuvre. En paysage court, les catégories passent en ligne à droite du bouton de recherche (`volt_map_buttons_search_row.xml`, mêmes identifiants). Le portrait et les grands paysages gardent la colonne. |
+| Grandes polices | La ligne batterie avait une hauteur fixe : elle a maintenant une hauteur minimale, des marges verticales et deux lignes possibles (le message d'alerte français est long). Les valeurs du panneau (arrivée, durée, distance) restent en `sp` sur une ligne : à 1,3× elles tiennent sur 360 dp de large selon le calcul, au-delà c'est à vérifier à l'écran. Pas de passage en `dp` : ce serait ignorer le réglage d'accessibilité du conducteur. |
+| Zones sécurisées | Inchangé depuis la PR : le cadre de rue reçoit les insets système, les colonnes de boutons gardent leurs marges. À vérifier sur écran à encoche et en navigation gestuelle. |
+| Zones tactiles et accessibilité | Boutons de carte et de catégories 52 dp, tuiles de couleur 64 dp, réglages ≥ 72 dp, ligne batterie ≥ 52 dp : tous au-dessus de 48 dp. Les catégories ont une description et l'état « sélectionné » (lu par TalkBack). La carte de manœuvre porte maintenant une description lue par TalkBack (« Tournez à droite, dans 300 m »). |
+| Recherche de bornes | Le bouton envoie « Charging station » / « Borne de recharge », synonymes exacts du groupe `@charging_station` de `data/categories.txt` ; l'anglais est toujours reconnu par le moteur (`Processor::GetCategoryLocales`), donc la catégorie marche quelle que soit la langue. Elle interroge les **données OpenStreetMap des cartes téléchargées**, pas le pack IRVE. Ce groupe comprend aussi les bornes pour vélos. Le pack IRVE ne sert qu'au planificateur d'arrêts ; l'afficher dans la recherche relève du chantier IRVE parallèle, non touché ici. |
+
+### 10.4 P3 et validation
+
+- **Instructions textuelles localisées** : faites (anglais, français ; les autres langues retombent sur l'anglais). Lues par TalkBack sur la carte de manœuvre et affichées à la place de la rue quand la prochaine route n'a pas de nom. Je n'ai pas ajouté de ligne de texte permanente : la carte de manœuvre et la rue disent déjà l'essentiel, et une ligne de plus réduirait la carte.
+- **Carte de jour et pictogrammes de manœuvre** : reportés (§9). Désaccord de priorité : ce sont des changements visuels larges (style généré, 30 pictogrammes) qui méritent leur propre PR et des captures sur appareil, alors que les corrections ci-dessus touchent la sécurité de l'information.
+- **Priorité à la carte** : aucune nouvelle surface permanente ; la ligne d'alerte remplace la ligne batterie existante.
+- **Chantier IRVE** : non touché (`IrvePack`, `IrveCsv`, `IrvePackStore`, `tools/volt/irve_pack.py` inchangés). Seul le titre des arrêts ajoutés passe par `ChargingStopMarks.title`, au texte identique.
+- **Fusion** : la PR n'est pas fusionnée.
+
+Résultats après corrections :
+
+| Vérification | Résultat |
+|---|---|
+| `:libs:ev:testDebugUnitTest` dont 8 nouveaux tests `ArrivalEstimateTest` | ✅ |
+| ktlint et detekt (`libs:ev`, `app`) | ✅ |
+| `:app:compileGoogleDebugJavaWithJavac`, `:libs:car:compileDebugJavaWithJavac` | ✅ |
+| `:libs:car:testDebugUnitTest` | 4/5 ✅ ; 1 échec de téléchargement Robolectric (réseau). Les tests de cycle de vie ont détecté une régression (gestionnaire non créé quand l'écran est rejeté), corrigée. |
+| `:app:testGoogleDebugUnitTest` (suite complète) | 156/162 ✅ ; les 6 échecs sont tous `MavenArtifactFetcher` (téléchargement Robolectric), à confirmer par la CI |
+| Syntaxe C++ (`arrow3d`, `backend_renderer`, `frontend_renderer`, `my_position*`, `message`) | ✅ |
+| APK complet (NDK) et tests Robolectric | CI de la PR, résultat reporté dans la PR |
+| Téléphone, Android Auto, voiture | ❌ Pas fait. Checklist : [`DEVICE_TEST_CHECKLIST.md`](DEVICE_TEST_CHECKLIST.md) |

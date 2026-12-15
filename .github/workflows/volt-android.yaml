@@ -70,7 +70,7 @@ jobs:
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: ./gradlew -Parm64 assembleGoogleDebug :libs:car:testDebugUnitTest app:testGoogleDebugUnitTest
+        run: ./gradlew -Parm64 assembleGoogleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
@@ -78,3 +78,8 @@ jobs:
           name: volt-google-debug-arm64
           path: android/app/build/outputs/apk/google/debug/*.apk
           retention-days: 30
+
+      # After the upload: Robolectric downloads from Maven Central can hit 429 rate limits.
+      - name: Android Auto and app unit tests
+        working-directory: android
+        run: ./gradlew -Parm64 :libs:car:testDebugUnitTest app:testGoogleDebugUnitTest

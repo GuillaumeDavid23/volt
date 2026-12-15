@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt typography. Numbers use tabular figures so values do not jitter while driving. -->
+<resources>
+  <style name="Volt.TextAppearance" parent="">
+    <item name="android:fontFamily">sans-serif</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+  </style>
+
+  <!-- Distance to the next maneuver. -->
+  <style name="Volt.TextAppearance.Display">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">@dimen/volt_text_display</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:letterSpacing">-0.01</item>
+  </style>
+
+  <!-- Arrival time, duration and distance. -->
+  <style name="Volt.TextAppearance.Value">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">24sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Value.Accent">
+    <item name="android:textColor">@color/volt_brand</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Unit">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Label">
+    <item name="android:textSize">13sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Street">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">18sp</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Title">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">18sp</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Body">
+    <item name="android:textSize">15sp</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Body.Secondary">
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Battery">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">17sp</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+  </style>
+
+  <!-- Square-ish icon button of a grouped map control (zoom, POI bar). -->
+  <style name="Volt.MapButton.Grouped" parent="">
+    <item name="android:layout_width">@dimen/volt_map_button</item>
+    <item name="android:layout_height">@dimen/volt_map_button</item>
+    <item name="android:background">?selectableItemBackgroundBorderless</item>
+    <item name="android:scaleType">center</item>
+    <item name="tint">@color/volt_icon</item>
+  </style>
+
+  <!-- Selectable tile used in settings (style, color). -->
+  <style name="Volt.Option" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:minHeight">56dp</item>
+    <item name="android:background">@drawable/bg_volt_option</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+    <item name="android:foreground">?selectableItemBackground</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:orientation">horizontal</item>
+    <item name="android:paddingStart">@dimen/volt_space_m</item>
+    <item name="android:paddingEnd">@dimen/volt_space_m</item>
+  </style>
+
+  <style name="Volt.Option.Text" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginStart">@dimen/volt_space_m</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Body</item>
+  </style>
+
+  <!-- Navigation panel column: value on top, small icon + label below. -->
+  <style name="Volt.NavColumn" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:gravity">center_horizontal</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:paddingTop">@dimen/volt_space_xs</item>
+    <item name="android:paddingBottom">@dimen/volt_space_xs</item>
+  </style>
+
+  <style name="Volt.NavColumn.Label" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">@dimen/volt_space_xs</item>
+    <item name="android:drawablePadding">@dimen/volt_space_xs</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:lines">1</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Label</item>
+  </style>
+
+  <style name="Volt.NavColumn.Divider" parent="">
+    <item name="android:layout_width">@dimen/volt_stroke</item>
+    <item name="android:layout_height">36dp</item>
+    <item name="android:background">@color/volt_divider</item>
+  </style>
+
+  <style name="Volt.MapButton.Divider" parent="">
+    <item name="android:layout_width">24dp</item>
+    <item name="android:layout_height">@dimen/volt_stroke</item>
+    <item name="android:background">@color/volt_divider</item>
+  </style>
+
+  <style name="Volt.MapButton.Divider.Vertical">
+    <item name="android:layout_width">@dimen/volt_stroke</item>
+    <item name="android:layout_height">24dp</item>
+  </style>
+
+  <!-- Speedometer: the current-speed half follows the theme (dark slate at night). The speed-limit
+       sign keeps the library's regulatory white disc, red ring and black digits in every theme. -->
+  <style name="Volt.CurrentSpeed.Colors" parent="">
+    <item name="om_widget_background_color">@color/volt_surface_high</item>
+    <item name="om_widget_frame_color">@color/volt_surface_high</item>
+    <item name="om_widget_outline_color">@color/volt_surface_high</item>
+    <item name="om_widget_text_color">@color/volt_on_surface</item>
+  </style>
+
+  <style name="Volt.CurrentSpeed.Colors.Normal" />
+
+  <style name="Volt.CurrentSpeed.Colors.Warning">
+    <item name="om_widget_text_color">@color/volt_warning</item>
+  </style>
+
+  <style name="Volt.CurrentSpeed.Colors.Alert" parent="OmWidget.CurrentSpeed.Combined.Colors.Alert" />
+
+  <style name="Volt.CurrentSpeed.Palette" parent="">
+    <item name="om_widget_colors_normal">@style/Volt.CurrentSpeed.Colors.Normal</item>
+    <item name="om_widget_colors_warning">@style/Volt.CurrentSpeed.Colors.Warning</item>
+    <item name="om_widget_colors_alert">@style/Volt.CurrentSpeed.Colors.Alert</item>
+  </style>
+
+  <style name="Volt.CombinedSpeed.Colors" parent="">
+    <item name="om_widget_background_color">@color/volt_surface_high</item>
+  </style>
+
+  <style name="Volt.CombinedSpeed.Colors.Normal" />
+
+  <style name="Volt.CombinedSpeed.Colors.Warning" />
+
+  <style name="Volt.CombinedSpeed.Colors.Alert" parent="OmWidget.CombinedSpeed.Colors.Alert" />
+
+  <style name="Volt.CombinedSpeed.Palette" parent="">
+    <item name="om_widget_colors_normal">@style/Volt.CombinedSpeed.Colors.Normal</item>
+    <item name="om_widget_colors_warning">@style/Volt.CombinedSpeed.Colors.Warning</item>
+    <item name="om_widget_colors_alert">@style/Volt.CombinedSpeed.Colors.Alert</item>
+  </style>
+
+  <style name="Volt.CurrentSpeedView" parent="OmWidget.CurrentSpeedView.Combined">
+    <item name="om_widget_square_palette">@style/Volt.CurrentSpeed.Palette</item>
+  </style>
+
+  <style name="Volt.CombinedSpeedView" parent="OmWidget.CombinedSpeedView">
+    <item name="om_widget_background_palette">@style/Volt.CombinedSpeed.Palette</item>
+    <item name="om_widget_current_speed_view_style">@style/Volt.CurrentSpeedView</item>
+  </style>
+</resources>

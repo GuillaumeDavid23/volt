@@ -111,6 +111,7 @@ public:
     EnableIsolines,
     OnEnterBackground,
     Arrow3dRecache,
+    UpdateArrow3dColors,
     VisualScaleChanged,
     AddTileBackgroundImage,
     SetTileBackgroundData,

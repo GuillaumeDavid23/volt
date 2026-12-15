@@ -26,119 +26,119 @@
 
 /* 1.BASEMAP */
 
-@background: #0f0f0f;
+@background: #0B1220;
 
 /* 2.BOUNDARY */
 
-@border_country: #555555;
-@border_region: #666666;
-@indigenous_lands: #734D26;
+@border_country: #4A5568;
+@border_region: #3A4454;
+@indigenous_lands: #3A4452;
 
 /* 3.NATURAL */
 /* 3.1 Main natural */
 
-@glacier: #111111;
-@water: #003636;
-@water_bad: #00261e;
-@water_intermittent: #001818;
-@river: #004545;
-@wetland: #5C747F;
-@beach: #28281A;
-@barerock: #302A2A;
-@scree: #242020;
-@desert: #191007;
+@glacier: #121A26;
+@water: #0B2A40;
+@water_bad: #0A2436;
+@water_intermittent: #0A1E30;
+@river: #2B6A90;
+@wetland: #0D1E26;
+@beach: #1A1D22;
+@barerock: #1A1F27;
+@scree: #161B22;
+@desert: #141820;
 
 /*3.2 Vegetation*/
 
-@forest: #363d19;
-@green0: #1f2310;
-@green1: #262a13;
-@green1b: #2a2f14;
-@green2: #2d3216;
-@green3: #313715;
-@green4: #383e19;
-@green5: #39401c;
-@green6: #47491d;
-@flowers: #3d451c;
+@forest: #102019;
+@green0: #0F1C18;
+@green1: #101E19;
+@green1b: #11201A;
+@green2: #12221B;
+@green3: #13241C;
+@green4: #14261D;
+@green5: #15281E;
+@green6: #182B21;
+@flowers: #16291F;
 
 /* 4.LANDUSE */
 /*4.1 Main landuse*/
 
-@pedestrian_area: #262222;
-@pedestrian_area_light: #262222;
-@platform: #262222;
-@leisure: #262222;
-@university: #2e1f05;
-@hospital: #2b0808;
-@industrial: #17151e;
-@sport0: #24220f;
-@sport1: #292814;
-@sport2: #2f2c19;
-@parking: #232306;
+@pedestrian_area: #151C28;
+@pedestrian_area_light: #161E2B;
+@platform: #18202D;
+@leisure: #111D1C;
+@university: #161B2A;
+@hospital: #1E1620;
+@industrial: #121926;
+@sport0: #10201D;
+@sport1: #11221E;
+@sport2: #12241F;
+@parking: #141B27;
 @military: #B71C1C;
-@prison: #7f7f7f;
-@farmland: #2e2b0f;
-@farmyard: #2e260f; 
+@prison: #4A5260;
+@farmland: #121C19;
+@farmyard: #141E1A; 
 
 /*4.2 Aerodrome*/
 
- @aerodrome0: #382D45;
- @aerodrome1: #342A40;
- @aerodrome2: #30263B;
- @aerodrome3: #30263B;
- @aerodrome4: #2B2336;
- @aerodrome5: #292133;
+ @aerodrome0: #181C2A;
+ @aerodrome1: #171B28;
+ @aerodrome2: #161A27;
+ @aerodrome3: #161A27;
+ @aerodrome4: #151925;
+ @aerodrome5: #141824;
 
 /* 4.3 Barriers */
-@fence: #444444;
-@hedge: #183218;
-@cliff: #7D4F23;
+@fence: #2E3644;
+@hedge: #13281E;
+@cliff: #3A4452;
 
 /* 4.4 Buildings */
 
-@building0: #3B3B3B;
-@building1: #424242;
-@building_border0: #616161;
-@building_border1: #696969;
+@building0: #182233;
+@building1: #1B2638;
+@building_border0: #243149;
+@building_border1: #283550;
 
 /* 5.ROADS */
 /* 5.1 All roads */
 
-@trunk0: #752900;
-@trunk1: #752d00;
-@primary0: #753400;
-@primary1: #753300;
-@primary2: #753800;
-@secondary0: #754b00;
-@secondary1: #754900;
-@tertiary: #4d4d4d;
-@residential: #454545;
-@pedestrian: #454545;
-@footway: #454545;
-@cycleway: #6E3D47;
-@construction: #332F2D;
-@track: #5F532D;
-@path: #944A12;
-@path_expert: #523E33;
-@bridleway: #2B2827;
+@trunk0: #5E6B7E;
+@trunk1: #5A677A;
+@primary0: #4F5B6D;
+@primary1: #4D596B;
+@primary2: #4B5769;
+@secondary0: #434E5F;
+@secondary1: #414C5D;
+@tertiary: #3A4454;
+@residential: #343D4C;
+@pedestrian: #2C3442;
+@footway: #2A3240;
+@cycleway: #2C4A52;
+@construction: #2A303B;
+@track: #3A3F48;
+@path: #4A5260;
+@path_expert: #3E4552;
+@bridleway: #2E3440;
 
 /* 5.2 Bridges */
 
-@bridge_background: #2C2C1A;
-@bridge_casing: #505050;
+@bridge_background: #0F1828;
+@bridge_casing: #2A3448;
 
 /* 5.3 Tunnels */
 
-@trunk_tunnel: #4d1b00;
-@trunk_tunnel_casing: #000000;
-@primary_tunnel: #4d2100;
-@primary_tunnel_casing: #000000;
-@secondary_tunnel: #4d3100;
-@secondary_tunnel_casing:  #000000;
-@tertiary_tunnel: #383838;
-@tertiary_tunnel_casing:  #000000;
-@residential_tunnel: #303030;
-@residential_tunnel_casing: #000000;
+@trunk_tunnel: #3A4352;
+@trunk_tunnel_casing: #070B12;
+@primary_tunnel: #343C4A;
+@primary_tunnel_casing: #070B12;
+@secondary_tunnel: #2E3542;
+@secondary_tunnel_casing:  #070B12;
+@tertiary_tunnel: #2A303C;
+@tertiary_tunnel_casing:  #070B12;
+@residential_tunnel: #262C37;
+@residential_tunnel_casing: #070B12;
 
 /* 5.4 Piste */
 
@@ -152,43 +152,43 @@
 
 /* 5.5 Transport */
 
-@railway_light: #38303D;
-@railway: #44374A;
-@railway_tourism: #45372D;
-@railway_tunnel: #222222;
-@railway_dash: #050505;
-@aerialway: #4E4E3D;
-@powerline: #333333;
-@tram: #5C5C51;
-@ferry: #2A4541;
+@railway_light: #2A3140;
+@railway: #333B4C;
+@railway_tourism: #353B47;
+@railway_tunnel: #1D222B;
+@railway_dash: #0B1220;
+@aerialway: #3A4150;
+@powerline: #2A303B;
+@tram: #4A5262;
+@ferry: #1E4058;
 
 /* 6.LABELS COLORS */
 /* 6.1 Main labels */
 
-@label_dark: #a1a1a1;
-@label_medium: #919191;
-@label_light: #808080;
-@label_halo_medium: #111100;
-@label_halo_light: #060600;
+@label_dark: #B4BFCC;
+@label_medium: #9AA5B4;
+@label_light: #7D8896;
+@label_halo_medium: #0B1220;
+@label_halo_light: #0B1220;
 
 /* 6.2 Natural labels */
 
-@water_label: #005768;
-@water_label_halo: #000000;
-@park_label: #2B4918;
-@halo_park_label: #111;
+@water_label: #4F86A8;
+@water_label_halo: #0B1220;
+@park_label: #5E8A70;
+@halo_park_label: #0B1220;
 
 /* 6.3 Place labels */
 
-@city_label: #999999;
-@country_label: #5e5e5e;
-@state_label: #5e5e5e;
-@district_label: #6e6e6e;
-@housenumber: #8f8f8f;
-@building_label: #8c8c8c;
-@poi_label: #a6a6a6;
-@subway_label: #b2b2b2;
-@indigenous_label: #6A512F;
+@city_label: #C7D0DB;
+@country_label: #6B7686;
+@state_label: #6B7686;
+@district_label: #7D8896;
+@housenumber: #7D8896;
+@building_label: #7D8896;
+@poi_label: #8E99A8;
+@subway_label: #9AA5B4;
+@indigenous_label: #6B7686;
 
 /* 6.4 Road labels */
 
@@ -199,14 +199,14 @@
 
 /* 7.ISOLINES COLORS */
 
-@isoline1000: #496149;
-@isoline500: #496149;
-@isoline100: #496149;
-@isoline50: #496149;
-@isoline10: #496149;
+@isoline1000: #2A4A3C;
+@isoline500: #2A4A3C;
+@isoline100: #2A4A3C;
+@isoline50: #2A4A3C;
+@isoline10: #2A4A3C;
 
-@label_isoline1000: #496149;
-@label_isoline500: #496149;
-@label_isoline100: #496149;
-@label_isoline50: #496149;
-@label_isoline10: #496149;
+@label_isoline1000: #3E6A55;
+@label_isoline500: #3E6A55;
+@label_isoline100: #3E6A55;
+@label_isoline50: #3E6A55;
+@label_isoline10: #3E6A55;

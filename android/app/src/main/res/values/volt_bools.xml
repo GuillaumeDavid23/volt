@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Written maneuver under the distance: off on short screens (phones in landscape). -->
+  <bool name="volt_show_maneuver_text">false</bool>
+</resources>

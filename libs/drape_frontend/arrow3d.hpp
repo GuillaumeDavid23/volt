@@ -53,6 +53,9 @@ public:
 
     bool m_enableShadow = true;
     bool m_enableOutline = true;
+
+    std::optional<dp::Color> m_color;
+    std::optional<dp::Color> m_haloColor;
   };
 
   static PreloadedData PreloadMesh(std::optional<Arrow3dCustomDecl> const & customDecl,
@@ -77,6 +80,8 @@ public:
 
   void SetShadowEnabled(bool enabled);
   void SetOutlineEnabled(bool enabled);
+  // Recolors the current mesh without reloading it.
+  void SetColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor);
 
   void Render(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
               bool routingMode);
@@ -102,6 +107,7 @@ private:
   bool m_obsoletePosition = false;
 
   dp::RenderState m_state;
+  dp::RenderState m_untexturedState;
 
   glsl::vec3 m_meshOffset{0.0f, 0.0f, 0.0f};
   glsl::vec3 m_meshEulerAngles{0.0f, 0.0f, 0.0f};
@@ -109,5 +115,8 @@ private:
 
   bool m_enableShadow = true;
   bool m_enableOutline = true;
+
+  std::optional<dp::Color> m_color;
+  std::optional<dp::Color> m_haloColor;
 };
 }  // namespace df

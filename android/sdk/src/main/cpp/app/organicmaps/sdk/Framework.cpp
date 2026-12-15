@@ -23,6 +23,7 @@
 #include "drape_frontend/user_event_stream.hpp"
 #include "drape_frontend/visual_params.hpp"
 
+#include "drape/color.hpp"
 #include "drape/pointers.hpp"
 #include "drape/support_manager.hpp"
 
@@ -1406,6 +1407,45 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteJunction
   }
 
   return routing_jni::CreateJunctionInfoArray(env, result);
+}
+
+namespace
+{
+dp::Color ArgbToColor(jint argb)
+{
+  auto const c = static_cast<uint32_t>(argb);
+  return dp::Color((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, (c >> 24) & 0xFF);
+}
+}  // namespace
+
+// Volt: position marker. car selects the textured car mesh (tinted by color), otherwise the default arrow is
+// recolored. haloColor == 0 disables the halo; with a halo the routing outline is not drawn.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv * env, jclass, jboolean car,
+                                                                         jstring carTexture, jint color, jint haloColor)
+{
+  df::Arrow3dCustomDecl decl;
+  decl.m_loadFromDefaultResourceFolder = true;
+  if (car)
+  {
+    decl.m_arrowMeshPath = "car.obj";
+    decl.m_arrowMeshTexturePath = jni::ToNativeString(env, carTexture);
+    decl.m_shadowMeshPath = "car_shadow.obj";
+    // The texture is painted per color (with real light colors): draw it untinted.
+    decl.m_color = dp::Color::White();
+  }
+  else
+  {
+    decl.m_arrowMeshPath = "arrow.obj";
+    decl.m_shadowMeshPath = "arrow_shadow.obj";
+    decl.m_color = ArgbToColor(color);
+  }
+  decl.m_enableShadow = true;
+  // The engine draws a theme-aware keyline around custom colors, so the style outline stays off and a halo
+  // change never reloads the mesh.
+  decl.m_enableOutline = false;
+  if (haloColor != 0)
+    decl.m_haloColor = ArgbToColor(haloColor);
+  frm()->SetCustomArrow3d(std::move(decl));
 }
 
 // Volt: flat [lat, lon, distM, timeS, altM] per route point, for the EV energy model. altM is NaN when unknown.

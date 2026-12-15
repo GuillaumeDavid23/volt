@@ -21,8 +21,8 @@ class VoltVehicleTest {
     @Test
     fun labelsTagSimulationAndStaleness() {
         VoltVehicle.use(SimulatedVehicleDataProvider(socPercent = 62.0, clock = { 0L }))
-        assertEquals("SIM 62 % → 18 %", VoltVehicle.shortLabel(18.2, nowMs = 1_000))
-        assertEquals("SIM 62 % ?", VoltVehicle.shortLabel(18.2, nowMs = 10 * 60_000))
+        assertEquals("SIM 62 % → 18 %", VoltVehicle.shortLabel(ArrivalEstimate.Ok(18.2, true), nowMs = 1_000))
+        assertEquals("SIM 62 % ?", VoltVehicle.shortLabel(ArrivalEstimate.Ok(18.2, true), nowMs = 10 * 60_000))
         assertNull(VoltVehicle.rangeKm(nowMs = 10 * 60_000))
     }
 

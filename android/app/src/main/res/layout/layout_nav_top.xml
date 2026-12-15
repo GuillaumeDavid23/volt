@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Volt navigation header: street card, next maneuver card, lanes and a single speed widget. -->
 <androidx.constraintlayout.widget.ConstraintLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -8,76 +9,120 @@
   android:layout_height="match_parent"
   tools:background="#20FF0000"
   tools:showIn="@layout/layout_nav">
+  <!-- Receives the system bar insets as padding; the card inside keeps its margins. -->
   <FrameLayout
     android:id="@+id/street_frame"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:elevation="@dimen/nav_elevation"
-    app:layout_constraintTop_toTopOf="parent"
-    android:clickable="true"
-    android:background="?cardBackground">
-    <TextView
+    app:layout_constraintTop_toTopOf="parent">
+    <FrameLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:layout_marginEnd="@dimen/volt_space_s"
+      android:background="@drawable/bg_volt_card"
+      android:clickable="true"
+      android:elevation="@dimen/volt_elevation_map"
+      android:focusable="false">
+      <TextView
         android:id="@+id/street"
         style="@style/MwmWidget.TextView.NavStreet"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/nav_street_height"
-        android:layout_marginStart="@dimen/nav_street_left"
-        android:maxLines="2"
         android:layout_gravity="center_vertical"
         android:gravity="center"
-        tools:text="Sample street name.\nLong looooooooong!!!!"/>
+        android:maxLines="2"
+        android:minHeight="48dp"
+        android:paddingStart="@dimen/volt_space_l"
+        android:paddingTop="@dimen/volt_space_xs"
+        android:paddingEnd="@dimen/volt_space_l"
+        android:paddingBottom="@dimen/volt_space_xs"
+        android:textAppearance="@style/Volt.TextAppearance.Street"
+        tools:text="D 928 Route Nationale"/>
+    </FrameLayout>
   </FrameLayout>
 
   <RelativeLayout
     android:id="@+id/nav_next_turn_container"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    app:layout_constraintTop_toBottomOf="@id/street_frame"
-    app:layout_constraintStart_toStartOf="parent"
-    android:layout_marginTop="-40dp"
     android:clickable="true"
-    android:elevation="@dimen/nav_elevation">
+    android:clipToPadding="false"
+    android:elevation="@dimen/volt_elevation_map"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toBottomOf="@id/street_frame">
     <LinearLayout
       android:id="@+id/nav_next_turn_frame"
-      android:layout_width="@dimen/nav_next_turn_frame"
+      android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_margin="@dimen/margin_half"
-      android:orientation="vertical"
-      android:background="?navNextTurnFrame"
-      android:elevation="@dimen/nav_elevation">
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:background="@drawable/bg_volt_card_accent"
+      android:elevation="@dimen/volt_elevation_map"
+      android:gravity="center_vertical"
+      android:minWidth="160dp"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_m"
+      android:paddingTop="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_l"
+      android:paddingBottom="@dimen/volt_space_s">
       <ImageView
           android:id="@+id/turn"
-          android:theme="?navigationTheme"
-          android:layout_width="@dimen/nav_next_turn_sign"
-          android:layout_height="@dimen/nav_next_turn_sign"
-          android:layout_marginTop="@dimen/nav_next_turn_top"
-          android:layout_marginBottom="@dimen/nav_next_turn_space"
-          android:layout_gravity="center_horizontal"
-          app:tint="?iconTint"
+          android:layout_width="@dimen/volt_turn_icon"
+          android:layout_height="@dimen/volt_turn_icon"
+          android:importantForAccessibility="no"
+          app:tint="@color/volt_maneuver"
           tools:src="@drawable/ic_roundabout_exit_12"/>
 
-      <TextView
-        android:id="@+id/distance"
-        style="@style/MwmWidget.TextView.NavNextTurn"
+      <View
+        android:layout_width="@dimen/volt_stroke"
+        android:layout_height="40dp"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:layout_marginEnd="@dimen/volt_space_m"
+        android:background="@color/volt_divider" />
+
+      <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/nav_next_turn_bottom"
-        android:layout_gravity="center_horizontal"
-        android:gravity="center_horizontal"
-        tools:text="9999 ft"/>
+        android:orientation="vertical">
+        <TextView
+          android:id="@+id/distance"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:includeFontPadding="false"
+          android:lines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Display"
+          tools:text="2,5 km"/>
+
+        <!-- Volt: written instruction, shown only where the screen is tall enough. -->
+        <TextView
+          android:id="@+id/volt_maneuver_text"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_xxs"
+          android:ellipsize="end"
+          android:maxWidth="@dimen/volt_maneuver_text_max_width"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          android:visibility="gone"
+          tools:text="Prendre la 2e sortie"
+          tools:visibility="visible"/>
+      </LinearLayout>
     </LinearLayout>
 
+    <!-- Maneuver right after the next one. -->
     <FrameLayout
       android:id="@+id/nav_next_next_turn_frame"
       android:layout_width="wrap_content"
       android:layout_height="@dimen/nav_next_next_turn_frame"
-      android:layout_marginBottom="@dimen/margin_base"
       android:layout_below="@id/nav_next_turn_frame"
       android:layout_alignStart="@id/nav_next_turn_frame"
-      android:layout_alignEnd="@id/nav_next_turn_frame"
-      android:background="?navNextNextTurnFrame"
-      android:elevation="@dimen/nav_elevation"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:background="@drawable/bg_volt_card"
+      android:elevation="@dimen/volt_elevation_map"
+      android:paddingStart="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_s"
       android:visibility="gone"
       tools:visibility="visible">
       <ImageView
@@ -85,8 +130,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:importantForAccessibility="no"
         android:padding="@dimen/margin_eighth"
-        app:tint="?iconTint"
+        app:tint="@color/volt_on_surface_secondary"
         tools:src="@drawable/ic_turn_left_sharp"/>
     </FrameLayout>
   </RelativeLayout>
@@ -94,27 +140,31 @@
   <app.organicmaps.sdk.widgets.lanes.LanesView
       android:id="@+id/lanes"
       android:layout_width="0dp"
-      android:layout_height="68dp"
-      android:layout_marginEnd="@dimen/margin_half"
-      android:layout_marginTop="@dimen/margin_half"
+      android:layout_height="60dp"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:layout_marginEnd="@dimen/volt_space_s"
       android:padding="@dimen/margin_half"
       android:visibility="gone"
-      app:layout_constraintEnd_toEndOf="parent"
-      app:layout_constraintStart_toEndOf="@id/nav_next_turn_container"
-      app:layout_constraintTop_toBottomOf="@id/street_frame"
-      app:lanesActiveLaneTintColor="?navLaneArrowActiveColor"
-      app:lanesInactiveLaneTintColor="?navLaneArrowInactiveColor"
-      app:lanesBackgroundColor="?navLanesBackgroundColor"
-      app:lanesCornerRadius="@dimen/margin_quarter"
+      app:layout_constraintStart_toStartOf="parent"
+      app:layout_constraintEnd_toStartOf="@id/nav_speed_limit"
+      app:layout_constraintTop_toBottomOf="@id/nav_next_turn_container"
+      app:lanesActiveLaneTintColor="@color/volt_on_surface"
+      app:lanesInactiveLaneTintColor="@color/volt_on_surface_disabled"
+      app:lanesBackgroundColor="@color/volt_surface_map"
+      app:lanesCornerRadius="@dimen/volt_radius_s"
       app:lanesEditModeLanesCount="5"
-      tools:visibility="gone" />
+      tools:visibility="visible" />
 
+  <!-- The only current-speed display: speed and limit together. -->
   <app.organicmaps.sdk.widgets.speedlimit.CombinedSpeedView
     android:id="@+id/nav_speed_limit"
+    style="@style/Volt.CombinedSpeedView"
     android:layout_width="wrap_content"
-    android:layout_height="60dp"
-    android:layout_margin="@dimen/margin_half"
+    android:layout_height="64dp"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:layout_marginEnd="@dimen/volt_space_s"
     app:om_widget_current_speed_position="end"
     app:layout_constraintEnd_toEndOf="parent"
-    app:layout_constraintTop_toBottomOf="@id/lanes" />
+    app:layout_constraintTop_toBottomOf="@id/street_frame" />
 </androidx.constraintlayout.widget.ConstraintLayout>

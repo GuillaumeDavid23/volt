@@ -34,6 +34,7 @@ public:
   void SetAccuracy(float accuracy);
   void SetRoutingMode(bool routingMode);
   void SetPositionObsolete(bool obsolete);
+  void SetArrow3dColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor);
 
   void RenderAccuracy(ref_ptr<dp::GraphicsContext> context, ref_ptr<gpu::ProgramManager> mng, ScreenBase const & screen,
                       int zoomLevel, FrameValues const & frameValues);

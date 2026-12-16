@@ -22,6 +22,7 @@ import kotlin.math.roundToInt
  */
 object VoltChargerCard {
     private const val DISTANCE_STEP_METERS = 5
+    private const val MAX_OTHERS = 3
 
     /** Shows the card for [mapObject], or hides it when no station is at or near the place. */
     @JvmStatic
@@ -39,13 +40,14 @@ object VoltChargerCard {
         val ctx = card.context
         card.findViewById<TextView>(R.id.volt_charger_title).text = title(ctx, summary)
         card.findViewById<TextView>(R.id.volt_charger_network).text =
-            summary.networks.joinToString(" · ").ifEmpty { ctx.getString(R.string.volt_charger_network_unknown) }
+            summary.network ?: ctx.getString(R.string.volt_charger_network_unknown)
         card.findViewById<TextView>(R.id.volt_charger_power).text = power(ctx, summary)
         card.findViewById<TextView>(R.id.volt_charger_power_class).setText(powerClassLabel(summary.powerClass))
         card.findViewById<TextView>(R.id.volt_charger_points).text =
             summary.pointCount?.toString() ?: ctx.getString(R.string.volt_value_unknown)
         renderConnectors(card.findViewById(R.id.volt_charger_connectors), summary.connectors)
         renderCompatibility(card.findViewById(R.id.volt_charger_compatibility), summary)
+        renderOthers(card.findViewById(R.id.volt_charger_others), summary.others)
         val details = card.findViewById<TextView>(R.id.volt_charger_details)
         details.text = details(ctx, summary)
         details.isVisible = details.text.isNotEmpty()
@@ -56,11 +58,32 @@ object VoltChargerCard {
         }
     }
 
+    /** Neighbouring stations, each with its own operator, power and distance; never merged into the card. */
+    private fun renderOthers(view: TextView, others: List<ChargerSummary.Nearby>) {
+        view.isVisible = others.isNotEmpty()
+        if (others.isEmpty()) return
+        val ctx = view.context
+        val lines = others.take(MAX_OTHERS).map {
+            val name = it.station.network?.trim()?.takeIf(String::isNotEmpty) ?: it.station.name
+            val kw = if (it.station.maxPowerKw >
+                0
+            ) {
+                formatKw(it.station.maxPowerKw)
+            } else {
+                ctx.getString(R.string.volt_value_unknown)
+            }
+            ctx.getString(R.string.volt_charger_other_line, name, kw, roundMeters(it.distanceMeters))
+        }
+        val header = ctx.resources.getQuantityString(R.plurals.volt_charger_others, others.size, others.size)
+        view.text = (listOf(header) + lines).joinToString("\n")
+    }
+
+    private fun roundMeters(meters: Double): Int = (meters / DISTANCE_STEP_METERS).roundToInt() * DISTANCE_STEP_METERS
+
     private fun title(ctx: Context, summary: ChargerSummary): String = if (summary.isAtPlace) {
         ctx.getString(R.string.volt_charger_here)
     } else {
-        val meters = (summary.nearestMeters / DISTANCE_STEP_METERS).roundToInt() * DISTANCE_STEP_METERS
-        ctx.getString(R.string.volt_charger_nearby, meters)
+        ctx.getString(R.string.volt_charger_nearby, roundMeters(summary.distanceMeters))
     }
 
     private fun power(ctx: Context, summary: ChargerSummary): String =

@@ -6,7 +6,7 @@ import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.GridStationIndex
 
-/** Sample charging site for the screenshots: two records of the same site, as in the IRVE file. */
+/** Sample charging site for the screenshots: the nearest station and a neighbour 40 m away. */
 object VoltChargerSample {
     private const val LAT = 48.2671
     private const val LON = 2.6939
@@ -16,7 +16,7 @@ object VoltChargerSample {
         GridStationIndex(
             listOf(
                 station("FRIONE1", 150.0, setOf(Connector.CCS), 4, "0,49 €/kWh"),
-                station("FRIONE2", 22.0, setOf(Connector.TYPE2), 2, null),
+                station("FRIZI1", 22.0, setOf(Connector.TYPE2), 2, null).copy(network = "Izivia", lat = LAT + 0.00036),
             ),
         ),
         LAT,

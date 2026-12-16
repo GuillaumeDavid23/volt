@@ -98,9 +98,9 @@
   <string name="volt_charger_nearby">Charging stations %1$d m away</string>
   <string name="volt_charger_network_unknown">Operator not given</string>
   <string name="volt_charger_power_kw">%1$s kW</string>
-  <string name="volt_charger_class_normal">Normal charging</string>
-  <string name="volt_charger_class_fast">Fast charging</string>
-  <string name="volt_charger_class_ultra">Ultra-fast charging</string>
+  <string name="volt_charger_class_normal">Normal charging, station maximum</string>
+  <string name="volt_charger_class_fast">Fast charging, station maximum</string>
+  <string name="volt_charger_class_ultra">Ultra-fast charging, station maximum</string>
   <string name="volt_charger_class_unknown">Power not given</string>
   <string name="volt_charger_points_label">Charge points</string>
   <string name="volt_value_unknown">–</string>
@@ -115,6 +115,11 @@
   <string name="volt_charger_availability_unknown">Real-time availability unknown: check on site or in the operator’s app.</string>
   <string name="volt_charger_source">Source: IRVE open data, transport.data.gouv.fr</string>
   <string name="volt_charger_source_dated">Source: IRVE open data, transport.data.gouv.fr (data of %1$s)</string>
+  <string name="volt_charger_other_line">%1$s · %2$s kW · %3$d m</string>
+  <plurals name="volt_charger_others">
+    <item quantity="one">%1$d other station nearby</item>
+    <item quantity="other">%1$d other stations nearby</item>
+  </plurals>
   <plurals name="volt_route_charging_stops">
     <item quantity="one">%1$d charging stop on the way</item>
     <item quantity="other">%1$d charging stops on the way</item>

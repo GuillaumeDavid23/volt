@@ -3,28 +3,33 @@ package fr.hexoria.volt.ev
 /**
  * What the place page says about the charging stations at a place, built from static open data only.
  *
- * Several records of the same site (one per operator entry or per pool) are merged. Real-time availability
- * is not part of the summary: the open data has none, so the page always says it is unknown.
+ * The card describes ONE station, the nearest: its power, connectors, price and payment are never mixed with
+ * those of a neighbouring station. Other stations within the radius are only listed, each with its own data.
+ * Real-time availability is not part of the summary: the open data has none, so the page always says it is unknown.
  */
 data class ChargerSummary(
-    /** Stations within the search radius, nearest first. */
-    val stations: List<ChargingStation>,
-    /** Distance from the place to the nearest station, in meters. */
-    val nearestMeters: Double,
-    val maxPowerKw: Double,
-    val connectors: Set<Connector>,
-    /** Sum of charge points, or null when a station does not say how many it has. */
-    val pointCount: Int?,
-    val networks: List<String>,
-    /** True if one station accepts a card, false if all say no, null when unknown. */
-    val cardPayment: Boolean?,
-    val pricing: String?,
-    val source: String,
+    /** The station the card describes: the nearest one. */
+    val station: ChargingStation,
+    /** Distance from the place to [station], in meters. */
+    val distanceMeters: Double,
+    /** Other stations within the radius, nearest first, never merged into [station]. */
+    val others: List<Nearby>,
 ) {
+    data class Nearby(val station: ChargingStation, val distanceMeters: Double)
+
+    /** Highest power of the station's charge points (the open data does not give it per connector). */
+    val maxPowerKw: Double get() = station.maxPowerKw
+    val connectors: Set<Connector> get() = station.connectors
+    val pointCount: Int? get() = station.pointCount
+    val network: String? get() = station.network?.trim()?.takeIf(String::isNotEmpty)
+    val cardPayment: Boolean? get() = station.cardPayment
+    val pricing: String? get() = station.pricing?.trim()?.takeIf(String::isNotEmpty)
+    val source: String get() = station.source
+
     val powerClass: PowerClass get() = PowerClass.of(maxPowerKw)
 
     /** True when the stations are at the place itself, not merely nearby. */
-    val isAtPlace: Boolean get() = nearestMeters <= AT_PLACE_METERS
+    val isAtPlace: Boolean get() = distanceMeters <= AT_PLACE_METERS
 
     /**
      * Whether the vehicle can plug in: null when the open data lists no connector at all,
@@ -77,31 +82,14 @@ data class ChargerSummary(
             val withDistance = provider.stationsNear(lat, lon, radiusMeters / METERS_PER_KM)
                 .map { it to Geo.distanceKm(lat, lon, it.lat, it.lon) * METERS_PER_KM }
                 .filter { it.second <= radiusMeters }
-                .sortedBy { it.second }
+                .sortedWith(compareBy({ it.second }, { it.first.id }))
             if (withDistance.isEmpty()) return null
-            val stations = withDistance.map { it.first }
+            val (nearest, distance) = withDistance.first()
             return ChargerSummary(
-                stations = stations,
-                nearestMeters = withDistance.first().second,
-                maxPowerKw = stations.maxOf { it.maxPowerKw },
-                connectors = stations.flatMapTo(sortedSetOf()) { it.connectors },
-                pointCount = stations.map { it.pointCount }.let { counts ->
-                    if (counts.any { it == null }) null else counts.sumOf { it ?: 0 }
-                },
-                networks = stations.mapNotNull { it.network?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
-                cardPayment = cardPayment(stations),
-                pricing = stations.firstNotNullOfOrNull { it.pricing?.trim()?.takeIf(String::isNotEmpty) },
-                source = stations.first().source,
+                station = nearest,
+                distanceMeters = distance,
+                others = withDistance.drop(1).map { Nearby(it.first, it.second) },
             )
-        }
-
-        private fun cardPayment(stations: List<ChargingStation>): Boolean? {
-            val answers = stations.mapNotNull { it.cardPayment }
-            return when {
-                answers.any { it } -> true
-                answers.size == stations.size -> false
-                else -> null
-            }
         }
     }
 }

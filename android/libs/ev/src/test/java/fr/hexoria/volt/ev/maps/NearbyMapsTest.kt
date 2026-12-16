@@ -97,17 +97,29 @@ class NearbyMapsTest {
     }
 
     @Test
-    fun blocksOfflineAndOversizedBatches() {
+    fun blocksOfflineButOnlyFlagsOversizedBatches() {
         assertEquals(
             MapBatchPlan.Blocker.OFFLINE,
             MapBatchPlanner.plan(around, setOf("Nord"), 5_000_000_000, NetworkKind.OFFLINE).blocker,
         )
         val many = (1..11).map { candidate("R$it", it.toDouble(), RegionState.ABSENT, 10) }
         val tooMany = MapBatchPlanner.plan(many, many.map { it.id }.toSet(), 9_000_000_000, NetworkKind.WIFI)
-        assertEquals(MapBatchPlan.Blocker.TOO_MANY_REGIONS, tooMany.blocker)
+        assertTrue(tooMany.canDownload)
+        assertEquals(setOf(MapBatchPlan.OverLimit.REGIONS), tooMany.overLimits)
         val big = (1..3).map { candidate("B$it", it.toDouble(), RegionState.ABSENT, 400) }
         val tooBig = MapBatchPlanner.plan(big, big.map { it.id }.toSet(), 9_000_000_000, NetworkKind.WIFI)
-        assertEquals(MapBatchPlan.Blocker.TOO_LARGE, tooBig.blocker)
-        assertNull(MapBatchPlanner.plan(big, setOf("B1", "B2"), 9_000_000_000, NetworkKind.WIFI).blocker)
+        assertTrue(tooBig.canDownload)
+        assertEquals(setOf(MapBatchPlan.OverLimit.SIZE), tooBig.overLimits)
+        val ok = MapBatchPlanner.plan(big, setOf("B1", "B2"), 9_000_000_000, NetworkKind.WIFI)
+        assertNull(ok.blocker)
+        assertTrue(ok.overLimits.isEmpty())
+    }
+
+    @Test
+    fun storageMarginStillWinsOverAnOversizedBatch() {
+        val big = (1..3).map { candidate("B$it", it.toDouble(), RegionState.ABSENT, 400) }
+        val plan = MapBatchPlanner.plan(big, big.map { it.id }.toSet(), 1_500_000_000, NetworkKind.WIFI)
+        assertEquals(MapBatchPlan.Blocker.NOT_ENOUGH_SPACE, plan.blocker)
+        assertFalse(plan.canDownload)
     }
 }

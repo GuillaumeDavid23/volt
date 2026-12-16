@@ -1,21 +1,21 @@
 # Alpha consolidée du 17/12/2026 (APK de test unifié)
 
-> Build de test **debug**, non publié, non fusionné dans `main`. Rien n'y est validé sur téléphone, dans Android Auto ni sur la voiture tant que les essais du 17/12 ne l'ont pas montré.
+> Build de test **debug**, privé, non publié. Construit depuis `main` après fusion des PR validées (autorisation de Guillaume du 16/12, 9h15) ; `main` d'avant reste au tag `v0.1.0-alpha.1` (`3dff4b98`). Rien n'y est validé sur téléphone, dans Android Auto ni sur la voiture tant que les essais du 17/12 ne l'ont pas montré.
 
 ## Identité de l'APK
 
 | Élément | Valeur |
 |---|---|
-| Branche | `claude/project-thread-cy78aw` |
-| Commit | `<sha>` (affiché aussi dans Réglages › À propos) |
-| Version | `<versionName>` / versionCode `<versionCode>` |
-| Fichier | `VoltNav-<versionCode>-google-debug-<sha8>.apk` (arm64-v8a) |
-| SHA-256 | `<sha256>` |
-| CI | run `<id>` : tests ev, ktlint, detekt, APK, tests Robolectric app et Android Auto |
+| Branche | `main` (fusion de `claude/project-thread-cy78aw`) |
+| Commit | commit de `main` qui a produit l'APK, affiché dans Réglages › À propos à côté de la version et dans le nom du fichier |
+| Version | `AAAA.MM.JJ-N` / versionCode `AAMMJJNN` (nombre de commits du jour plafonné à 99) |
+| Fichier | `VoltNav-<versionCode>-google-debug-<commit>.apk` (arm64-v8a) |
+| SHA-256, run CI | dans le message de livraison (valeurs calculées sur l'artefact téléchargé, pas recopiées à la main dans ce dépôt pour ne pas créer un commit de plus) |
+| CI | tests ev, ktlint, detekt, APK, vérification des permissions, tests Robolectric app et Android Auto, sur le commit exact |
 | Identifiant d'application | `fr.hexoria.volt.debug` (inchangé depuis v0.1.0-alpha.1) |
 | Signature | clé debug du dépôt (`android/app/debug.keystore`, SHA-256 du certificat `96:D6:28:81:…:59:F4`), la même que v0.1.0-alpha.1 |
 
-PR incluses : #8 (UI 2.0), #6 (voix, version 0eae5da0), #7 (Android Auto), #9 (OBD2), #10 (alertes de conduite), #12 (Car App Library rc01, minSdk 23). Têtes exactes : `../INTEGRATION_17DEC.md`.
+PR incluses : #8 (UI 2.0), #6 (voix, `9036339e`), #7 (Android Auto), #9 (OBD2), #10 (alertes de conduite), #12 (Car App Library rc01, minSdk 23). Têtes exactes : `../INTEGRATION_17DEC.md`.
 
 ## Activé, désactivé, isolé
 
@@ -52,7 +52,7 @@ PR incluses : #8 (UI 2.0), #6 (voix, version 0eae5da0), #7 (Android Auto), #9 (O
 
 Backlog des contre-expertises (non bloquant pour l'alpha) :
 - Interface (#8) : espacement « Aucune donnée » / « Aucune » sur l'écran Véhicule électrique ; textes anglais résiduels sur certaines captures françaises (fixtures ou ressources, à vérifier) ; texte secondaire coupé sur la recherche sans résultat ; écran Alertes de conduite pas encore à l'habillage 2.0 ; paysage qui centre au lieu d'exploiter la largeur.
-- Voix (#6) : identifiants uniques pour les annonces système au lieu du texte ; priorité des manœuvres voix expérimentale éteinte ; chevauchements audio malgré la temporisation de 200 ms à vérifier physiquement. La version suivante de #6 (file VoltNav par défaut) n'est pas dans cet APK.
+- Voix (#6) : identifiants uniques pour les annonces système au lieu du texte ; priorité des manœuvres voix expérimentale éteinte ; chevauchements audio malgré la temporisation de 200 ms à vérifier physiquement. File complète seulement avec la voix expérimentale allumée ; éteinte, guidage Organic Maps inchangé.
 - Android Auto (#7) : distance native jusqu'aux étapes de recharge, recherche IRVE commune avec le téléphone, affichage des alertes de conduite dans la voiture.
 
 - Rien n'a été vu sur téléphone, dans Android Auto ou sur la voiture avec cet APK.

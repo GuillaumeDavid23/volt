@@ -4,20 +4,20 @@ Document unique pour la relecture indépendante (ChatGPT) : partie A, assemblage
 
 # Partie A : assemblage et alpha consolidée
 
-Livrable de l'alpha (version, SHA, SHA-256, mise à jour, retour arrière, limites) : `releases/alpha-17dec.md`.
+Livrable de l'alpha (version, SHA, SHA-256, mise à jour, retour arrière, limites) : `releases/alpha-17dec.md`. Synthèse de la phase de stabilisation (statut par chantier, licences, vie privée, énergie, services externes, fusion dans `main`) : `GLOBAL_INTEGRATION_REVIEW.md`.
 
 Rédigé le 16/12/2026 pour une relecture indépendante (ChatGPT). Branche `claude/project-thread-cy78aw`. Liste courte de ce qui est intégré : `INTEGRATION_17DEC.md`. Procédure d'essai : `ROAD_TEST_17DEC.md`.
 
 ## 1. Résumé
 
-Les quatre chantiers en cours sont assemblés dans une branche d'intégration. Rien n'est fusionné dans `main`, aucune PR n'est fermée. La branche est refaite à chaque push d'une PR. La version consolidée passe par la CI complète : tests JVM de `libs/ev`, tests Robolectric de l'app et d'Android Auto, ktlint, detekt, puis APK arm64. Cette CI a trouvé deux défauts que les branches seules ne montraient pas (§5), tous deux corrigés.
+Les chantiers validés pour l'alpha (#6, #7, #8, #9, #10, #12) sont assemblés dans une branche d'intégration, refaite à chaque push d'une PR. Après les GO de Guillaume et son autorisation du 16/12 (9h15), cette branche est fusionnée dans `main` d'un seul bloc (`GLOBAL_INTEGRATION_REVIEW.md` §2). #11 et #13 restent hors alpha. La version consolidée passe par la CI complète : tests JVM de `libs/ev`, tests Robolectric de l'app et d'Android Auto, ktlint, detekt, puis APK arm64. Cette CI a trouvé deux défauts que les branches seules ne montraient pas (§5), tous deux corrigés.
 
 **Rien n'a été essayé sur téléphone, en voiture ni dans Android Auto.** Les vérifications sont la compilation, les tests automatiques et la relecture du code.
 
 ## 2. Méthode
 
 - Point de départ : `main` à `3dff4b98` (v0.1.0-alpha.1).
-- Ordre : #8 (UI 2.0, référence commune des écrans), puis #6, #7, #9, puis #10 (alertes, dépend de la notification et de la télémétrie). Fusions `--no-ff`, une par PR, pour qu'on voie ce que chaque PR apporte et comment ses conflits ont été résolus.
+- Ordre : #8 (UI 2.0, référence commune des écrans), puis #6, #7, #9, puis #10 (alertes, dépend de la notification et de la télémétrie), puis #12. Les PR qui ont poussé après coup ont été refusionnées par-dessus (même méthode). Fusions `--no-ff`, une par PR, pour qu'on voie ce que chaque PR apporte et comment ses conflits ont été résolus.
 - Têtes intégrées : voir le tableau de `INTEGRATION_17DEC.md` (mis à jour à chaque reprise).
 - Corrections propres à l'intégration : commits séparés, à reporter dans la PR concernée quand elles la concernent (§6).
 
@@ -76,7 +76,13 @@ Commande de la CI (identique aux vérifications Volt de `CLAUDE.md`, plus l'APK 
 | CI n° 1 (`e7d0e662`) | Tests ev, ktlint, detekt : OK. **APK : échec** `checkGoogleDebugApkPermissions` : `BLUETOOTH_SCAN` et `BLUETOOTH_ADMIN` (ajoutés par #9 pour le BLE) absents de la liste blanche. Défaut aussi présent dans #9 seule, corrigé depuis dans #9 de la même façon |
 | CI n° 2 (`9abe66e8`) | **Échec ktlint** sur une ligne écrite pendant l'intégration (écran Véhicule). Corrigé ; ktlint et detekt repassés en local sur `app` et `libs/ev` |
 | CI n° 3 (`6629e892`) | Tests ev, ktlint, detekt : OK. **APK : échec** `checkGoogleDebugApkPermissions` : `CAR_FUEL` (#7) perdu dans une résolution de conflit (§7 bis). Rétabli |
-| CI n° 4 (`1f19f90d`) | _en cours_ |
+| CI n° 4 (`1f19f90d`) | Tout vert |
+| CI n° 5 (`7aeaf5a6`) | Tout vert (APK candidat livré, versionCode 26121668) |
+| CI n° 6 (`7acfcd78`) | Annulée par le push suivant (la CI annule un run en cours) |
+| CI n° 7 (`5a098643`) | Tout vert, Robolectric compris (#10, #12, patch Android Auto du fil #7) |
+| CI n° 8 (`846bb3f2`) | Tests ev, ktlint, detekt : OK. **APK : échec** à la configuration du module `:wear` : versionCode négatif. Cause : 102 commits datés du jour, `version.sh` produisait `261216102` (9 chiffres), multiplié par 10 par `wear`, au-delà de 2³¹. Corrigé dans `tools/unix/version.sh` (compte du jour plafonné à 99). Défaut d'origine upstream, révélé par le volume de commits du jour |
+| CI n° 9 (`d60f74a9`) | Tout vert |
+| CI n° 10 (#6 à `9036339e`) | voir `GLOBAL_INTEGRATION_REVIEW.md` §3 |
 
 Aucun test n'a été désactivé ni contourné.
 
@@ -86,6 +92,8 @@ Aucun test n'a été désactivé ni contourné.
 - Carte Laboratoire OBD2 dans l'écran Adaptateur OBD2, deux chaînes en/fr. À reprendre dans #9 (ou #8).
 - `EvAnnouncements.speakable` : branche `DataOrigin.MANUAL -> false` (#6 × #9), à reporter dans #6 quand #9 sera dans `main`.
 - Liste blanche des permissions : union de #7 (`CAR_FUEL`) et #9 (`BLUETOOTH_SCAN`, `BLUETOOTH_ADMIN`).
+- Plafond du versionCode (CI n° 8) : hook upstream `tools/unix/version.sh`, deux lignes.
+- Voix des alertes (#10 × #6) : `VoltDriverAnnouncer` branche `DriverAnnouncements` sur `VoltNavVoice.announce`.
 - Identification de l'APK : `BuildConfig.VOLT_COMMIT` (commit court) affiché dans À propos à côté de la version ; la CI suffixe le fichier APK et l'artefact par ce commit. Hook upstream : `android/app/build.gradle` (une ligne `buildConfigField`).
 
 ## 7. À valider physiquement
@@ -113,11 +121,11 @@ Chaque chantier dépose son rapport sur sa propre PR, dans `docs/volt/reviews/` 
 
 | Chantier | PR | Rapport | Code audité | Tête intégrée | Écart |
 |---|---|---|---|---|---|
-| Voix (VoltNav Voice) | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | [GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md), protocole [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md) | `b7c764f2` | `0eae5da0` | docs seulement |
+| Voix (VoltNav Voice) | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | [GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md), protocole [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md) | `6c990800` | `9036339e` | docs seulement |
 | Android Auto | [#7](https://github.com/GuillaumeDavid23/volt/pull/7) | [GLOBAL_REVIEW_PR7.md](reviews/GLOBAL_REVIEW_PR7.md) | `e686a40d` | `0ee0c07c` | docs seulement |
 | Interface 2.0 | [#8](https://github.com/GuillaumeDavid23/volt/pull/8) | [GLOBAL_REVIEW_PR8.md](reviews/GLOBAL_REVIEW_PR8.md), captures `reviews/pr8-captures/` | `8e87e8d1` | `e35ea994` | docs seulement |
-| OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `2775ca39` | `c61291a9` | docs seulement |
-| Alertes de conduite (notifications) | [#10](https://github.com/GuillaumeDavid23/volt/pull/10) | [GLOBAL_REVIEW_NOTIFICATIONS.md](reviews/GLOBAL_REVIEW_NOTIFICATIONS.md) | `749cc4ec` | `db1f5594` | docs seulement |
+| OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `20910f3c` | `7759f752` | docs seulement |
+| Alertes de conduite (notifications) | [#10](https://github.com/GuillaumeDavid23/volt/pull/10) | [GLOBAL_REVIEW_NOTIFICATIONS.md](reviews/GLOBAL_REVIEW_NOTIFICATIONS.md) | `538f4cc5` | `391991a5` | docs seulement |
 | Car App Library rc01, minSdk 23 | [#12](https://github.com/GuillaumeDavid23/volt/pull/12) | description de la PR | `53cb911a` | `53cb911a` | — |
 
 Contrats communs : télémétrie (sources, origines, fraîcheur, instantané) dans `TELEMETRY.md`, porté par #9 ; Android Auto, interface, notifications et futur moteur de routage lisent `VoltVehicle` et n'inventent pas d'autre source.

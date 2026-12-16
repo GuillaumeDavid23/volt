@@ -3,7 +3,7 @@
 Rapport destiné à la contre-expertise. Chantier expérimental décidé par Guillaume le 16/12/2026, **indépendant de l'alpha** et **mis en pause le 16/12 à 10 h** (phase de stabilisation). Rien n'est activé : aucun code de l'app n'appelle encore ce moteur.
 
 - Branche : `claude/project-thread-jlj440`, partie de la PR #6 (`claude/project-thread-tj67lt` @ `9036339e`), sans rien y modifier.
-- Code audité : voir le SHA du commit qui ajoute ce rapport (indiqué dans la PR brouillon).
+- Code audité : `8626a6ef` (export, boucle Kotlin, tests). Le commit du rapport le suit.
 
 ## Statut, sans ambiguïté
 

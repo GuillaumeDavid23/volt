@@ -172,7 +172,8 @@ public final class Config
 
   public static boolean isAutodownloadEnabled()
   {
-    return getBool(KEY_DOWNLOADER_AUTO, true);
+    // Volt: off by default, no silent download until the map server question is settled.
+    return getBool(KEY_DOWNLOADER_AUTO, false);
   }
 
   public static void setAutodownloadEnabled(boolean enabled)

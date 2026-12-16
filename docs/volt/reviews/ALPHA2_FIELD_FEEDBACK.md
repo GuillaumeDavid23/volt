@@ -79,6 +79,60 @@ Aussi corrigé : `RouteSpeedCameras_InterpolatesAlongItsSegment` (#27) avortait 
 
 Reste à faire avant l'APK : rejouer les mêmes traces sur l'émulateur avec l'APK de la branche (listes d'annonces avant / après, captures du zoom et de l'arrivée).
 
+## 1 ter. Contre-expertise de la PR 44 (16/12, soir)
+
+Deux points P1 relevés par la contre-expertise ChatGPT, traités avant toute fusion.
+
+### Arrivée (FB-029) : détection trop permissive
+
+Avant : 40 m à vol d'oiseau suffisaient, à n'importe quelle vitesse, ou 120 m sous 7 km/h. Après : `volt::ArrivalDetector` (`libs/routing/volt_arrival.*`, C++ commun, donc réutilisable sur iOS), appelé seulement pendant le guidage et sur le dernier tronçon. Toutes ces conditions doivent être réunies :
+
+| Condition | Seuil | Ce qu'elle écarte |
+| --- | --- | --- |
+| Itinéraire presque terminé : distance restante sur l'itinéraire, depuis la dernière position calée dessus | ≤ 300 m | Autoroute, route parallèle, pont ou tunnel qui passent près de la destination avant la fin de l'itinéraire |
+| Position précise | ≤ 30 m (sinon le point est ignoré, sans casser un arrêt en cours) | Tunnel, GPS imprécis, saut de position |
+| Voiture vraiment partie | au moins un point à 11 km/h ou plus depuis le choix de la destination | Guidage lancé à côté de la destination |
+| Puis l'un des trois cas ci-dessous | | |
+
+| Cas | Règle |
+| --- | --- |
+| Arrêt juste avant la destination (cas de l'émulateur à 51 m) | immobile (moins de 15 m de déplacement, sous 7 km/h) depuis 30 s, à 60 m au plus |
+| Garé dans une rue voisine, hors de l'itinéraire | immobile depuis 60 s, à 150 m au plus |
+| Garé, mais encore calé sur l'itinéraire (par exemple après un recalcul vers la destination) | immobile depuis 120 s, à 150 m au plus |
+| Destination dépassée pour chercher une place, hors de l'itinéraire | passé à 50 m au plus, puis éloigné de 40 m de plus, sous 50 km/h |
+
+Le dépassement sur l'itinéraire lui-même reste géré par le routeur d'origine (inchangé). Les étapes intermédiaires et les arrêts de recharge (points intermédiaires de l'itinéraire) ne passent jamais par ce détecteur. Le repère de destination remis sur la carte à l'arrivée est retiré dès que l'itinéraire suivant est calculé : il ne gêne ni le trajet suivant, ni ses étapes, ni ses recharges.
+
+Tests (`routing_tests`, tous verts) : 14 tests du détecteur, dont 10 cas négatifs (autoroute à 20 m puis bouchon de 10 min dessus, route parallèle avec arrêt de 5 min, pont au-dessus de la destination, tunnel et précision inconnue, feu rouge de 90 s à 100 m et de 25 s à 50 m, bouchon au pas puis arrêt de 110 s à 140 m, guidage lancé sans rouler, route traversante à 60 km/h, point aberrant pendant un arrêt, changement de destination). S'y ajoutent 3 tests de session : arrêt à 51 m qui se termine après 30 s et pas avant, aucune arrivée sans progression sur l'itinéraire, aucune arrivée avant une étape intermédiaire.
+
+Limites acceptées et argumentées :
+- Un feu rouge de plus de 30 s à moins de 60 m de la destination termine le guidage. On ne peut pas le distinguer d'un arrêt devant la destination. La destination reste affichée avec sa fiche, donc l'effet est faible.
+- Un arrêt complet de plus de 120 s à moins de 150 m, encore sur l'itinéraire (bouchon à l'arrêt total), termine aussi le guidage. Même argument.
+- La durée d'immobilisation repose sur l'horodatage des positions. Ce n'est pas une mesure physique de stationnement.
+
+### Recherche dynamique (FB-024) : résultats obsolètes
+
+Avant : le `SearchThrottle` (800 ms) laissait une recherche vivre assez longtemps pour afficher des résultats, mais le volet affichait tout ce qui arrivait. Après :
+- les résultats d'une recherche remplacée sont ignorés (horodatage de la requête comparé, comme le prévoit `SearchEngine`) ;
+- les résultats restent affichés seulement si le texte actuel les prolonge (« boul » pendant qu'on tape « boulangerie ») ; après une suppression de caractères ou une autre requête, ils sont retirés et le squelette de chargement revient jusqu'aux nouveaux ;
+- l'effacement complet arrête tout, comme avant ;
+- la validation au clavier lance aussitôt le texte validé, sans attendre la fin des 800 ms ;
+- à la fermeture du volet, le texte est effacé et la recherche en attente annulée ; une recherche en cours au moment de la réouverture est reprise.
+- La dernière requête est toujours lancée : le délai ne fait que la décaler, au plus 800 ms après le début de la précédente.
+
+Tests unitaires : `SearchThrottleTest` (délai et correspondance des résultats au texte). La contre-expertise a raison : ils ne valident pas l'expérience. Les mesures sur émulateur (saisie rapide et lente, suppression, effacement, changement brutal, validation pendant une recherche, fermeture et réouverture, avec et sans pack Places, émulateur bridé pour simuler un appareil moins puissant) sont demandées au fil des tests Android. Elles doivent donner le délai avant les premiers résultats pertinents et le délai après la dernière frappe.
+
+### Validations encore à faire
+
+| Point | Où | État |
+| --- | --- | --- |
+| Zoom sur traces GPS simulées | émulateur | rejeu en cours sur 6e7d6589, à refaire sur la nouvelle tête |
+| Ronds-points successifs et après recalcul | émulateur (trace-dury : 2 annonces au lieu de 3 sur 6e7d6589) | recalcul à rejouer |
+| Arrivée (trois cas + feu rouge proche) | émulateur | à rejouer sur la nouvelle tête |
+| Recherche vocale avec un vrai moteur de reconnaissance | S26 Ultra | à faire par Guillaume |
+| Voix Natural | Android (`NaturalTextOnAndroidTest`, PR 41/42) puis téléphone | test instrumenté en CI, écoute réelle à faire |
+| Android Auto | voiture | non testé |
+
 ## 2. Nouvelles fonctions (Alpha 3, étude d'abord)
 
 | Retour | Ce qui existe | Proposition |

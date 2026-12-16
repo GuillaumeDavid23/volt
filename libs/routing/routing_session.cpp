@@ -1,5 +1,7 @@
 #include "routing/routing_session.hpp"
 
+#include "routing/volt_arrival.hpp"
+
 #include "platform/distance.hpp"
 #include "platform/location.hpp"
 #include "platform/measurement_utils.hpp"
@@ -292,6 +294,16 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   // Preview and uncertain fixes must not establish source progress, visits or arrivals.
   if (IsTrackRoute() && (!m_isFollowing || info.m_horizontalAccuracy > m_routingSettings.m_matchingThresholdM))
     return m_state;
+
+  // VoltNav (FB-029): finish near the final destination even when the position no longer matches the route
+  // (destination passed, parked nearby, parallel road), instead of rebuilding a route back to it.
+  if (!IsTrackRoute() && m_checkpoints.GetPassedIdx() + 1 >= m_checkpoints.GetNumSubroutes() &&
+      volt::IsArrivedNearDestination(mercator::FromLatLon(info.m_latitude, info.m_longitude),
+                                     m_checkpoints.GetFinish(), info.HasSpeed() ? info.m_speed : -1.0))
+  {
+    SetState(SessionState::RouteFinished);
+    return m_state;
+  }
 
   m_turnNotificationsMgr.SetSpeedMetersPerSecond(info.m_speed);
 

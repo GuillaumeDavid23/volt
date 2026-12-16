@@ -26,6 +26,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [ROADMAP.md](ROADMAP.md)
 - [USER_FEEDBACK.md](USER_FEEDBACK.md) : registre des retours utilisateurs (identifiants, chantiers, critères d'acceptation, non-régression)
 - [ALPHA2_PLAN.md](ALPHA2_PLAN.md) : plan de l'Alpha 2 (chantiers, dépendances, vagues, critères)
+- [ALPHA2_TEST_PROTOCOL.md](ALPHA2_TEST_PROTOCOL.md) : protocole d'essais unique de l'Alpha 2 (téléphone, Android Auto, OBD2) ; livraison : [reviews/GLOBAL_ALPHA_2_REVIEW.md](reviews/GLOBAL_ALPHA_2_REVIEW.md)
 
 ## Licences et attributions
 

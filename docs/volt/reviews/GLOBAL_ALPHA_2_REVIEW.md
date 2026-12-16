@@ -27,8 +27,8 @@ Toutes les PR sont fusionnées dans `integration/alpha-2` par des fusions `--no-
 | A2-2 / A2-11 recherche | #21 (`b9c51f2f`), #28 (`aa10411f`), #37 (`4a335c9a`) | volet de résultats, banc de recherche, St/Ste → Saint/Sainte, fautes de frappe tolérées pour les communes |
 | A2-3 radars | #27 (`03289b47`) | zones de danger en France, aucune alerte ailleurs, panneau et icônes de radars coupés, lecture des radars en C++ commun, Android Auto |
 | A2-5 cartes | #19 (`30bb382f`), #26 (`79e46c0f`) | « Cartes autour de vous » (25, 50, 100 km), plafonds 10 régions / 1 Go avec deuxième confirmation, proposition au premier démarrage, téléchargement automatique éteint |
-| A2-6 interface | #20 (`a279e53f`), #33 (`a001c5b8`) | volet unique, menu Plus, Domicile, Travail, Récents, Mes lieux |
-| A2-7 / A2-8 routage | #13 (`ff832dc7`), #38 (`7057154a`) | moteur d'itinéraires expérimental (éteint), profils Intelligent, Confort, Économique ; ajout d'étape qui garde le trajet ; zones à éviter ; gabarit du véhicule (rapport : `ROUTING_ENGINE_REVIEW.md` §15) |
+| A2-6 interface | #20 (`a279e53f`), #33 (`a001c5b8`), commit `23cae5b7` | volet unique, menu Plus, Domicile, Travail, Récents, Mes lieux ; entrées « Zones à éviter » |
+| A2-7 / A2-8 routage | #13 (`ff832dc7`), #38 (`550c16c9`) | moteur d'itinéraires expérimental (éteint), profils Intelligent, Confort, Économique ; ajout d'étape qui garde le trajet ; zones à éviter ; gabarit du véhicule (rapport : `ROUTING_ENGINE_REVIEW.md` §15) |
 | A2-9 trafic | #11 (`6c05bb48`) dans #27 | infos trafic Bison Futé en affichage seul, éteintes par défaut |
 | A2-10 Natural | #14 (`325ec3b8`) | voix Pocket TTS hors ligne, interrupteur éteint, gestion du modèle dans les réglages |
 | A2-14 Places Engine | #34 (`f1159acf`) | moteur C++ SQLite FTS5 fusionné dans la recherche native, écran « Commerces hors ligne » |
@@ -53,7 +53,7 @@ Toutes les PR sont fusionnées dans `integration/alpha-2` par des fusions `--no-
 |---|---|---|
 | Moteur d'itinéraires 2.0 et profils | Réglages › Navigation › « Moteur d'itinéraires expérimental » | calcul de l'Alpha 1 (profil fast) |
 | Ajout d'étape qui garde le trajet (boîte « Garder / Retirer l'étape » si l'écart est important) | même interrupteur | ajout d'étape de l'Alpha 1 |
-| Zones à éviter (cercle, rayon, durée, interdite ou à éviter) | Réglages › Navigation › Zones à éviter | aucune zone appliquée |
+| Zones à éviter (cercle, rayon, durée, interdite ou à éviter) | Réglages › Navigation › Zones à éviter, menu Plus › Zones à éviter, fiche lieu › « Éviter ce secteur » (1 km) ; actives seulement avec le moteur expérimental | aucune zone appliquée |
 | Gabarit du véhicule (hauteur, largeur, longueur, poids, remorque) | Réglages › Navigation › Gabarit du véhicule | aucun ; l'avertissement dit toujours « pas de données », car les cartes ne contiennent encore aucune restriction : la compatibilité n'est jamais garantie |
 | Infos trafic (affichage seul) | Réglages › Notifications › Alertes de conduite › « Afficher les infos trafic » | aucun affichage ; l'itinéraire n'est jamais modifié par le trafic |
 | VoltNav Natural | Réglages › Voix et annonces › Voix de navigation | voix système |

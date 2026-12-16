@@ -58,7 +58,8 @@ Par défaut, l'Alpha 2 calcule comme l'Alpha 1.
 - [ ] Préparation : itinéraires alternatifs proposés, avec durée, distance et estimation de batterie à l'arrivée (libellée « estimation »).
 - [ ] Réglages › Navigation › « Moteur d'itinéraires expérimental » : l'allumer, choisir le profil Intelligent, puis Confort, puis Économique. Pour un même trajet, noter durée et distance de chaque profil.
 - [ ] Moteur allumé, ajouter une étape : l'itinéraire choisi est conservé ; si l'écart est important, une boîte propose « Garder » ou « Retirer l'étape » (FB-019).
-- [ ] Réglages › Navigation › Zones à éviter : créer une zone (cercle, rayon, durée) sur un trajet connu, en « à éviter » puis « interdite ». L'itinéraire la contourne ; la supprimer rétablit le trajet.
+- [ ] Réglages › Navigation › Zones à éviter : créer une zone (cercle, rayon, durée) sur un trajet connu, en « à éviter » puis « interdite ». L'itinéraire la contourne ; la supprimer rétablit le trajet. Même écran depuis le menu Plus › « Zones à éviter ».
+- [ ] Fiche d'un lieu (hors navigation) › « Éviter ce secteur » : zone de 1 km ajoutée. Moteur expérimental éteint : un message le signale.
 - [ ] Réglages › Navigation › Gabarit du véhicule : saisir une hauteur. Après calcul, l'avertissement dit « pas de données » : c'est attendu, aucune restriction n'est encore dans les cartes.
 - [ ] Éteindre le moteur expérimental : retour au calcul de l'Alpha 1.
 

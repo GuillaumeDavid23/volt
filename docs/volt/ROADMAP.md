@@ -1,6 +1,6 @@
 # Feuille de route Volt
 
-✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · ⬜ à faire
+✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · 🧪 expérimental, éteint par défaut, non vérifié · 🛠️ en cours · ⬜ à faire
 
 ## Alpha 2 (en préparation)
 
@@ -8,21 +8,21 @@ Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2,
 
 | Lot | Chantier | Retours | Prio | État |
 |---|---|---|---|---|
-| A2-0 | Branche d'intégration, CI optimisée (PR #17), registre des retours (PR #18) | — | P0 | ⬜ |
-| A2-1 | Corrections OBD2, Android Auto et navigation issues des essais physiques | à venir (essais du 17/12, Vgate) | P0 | ⬜ |
-| A2-2 | Bugs de recherche (touche Rechercher, commerce introuvable) | FB-009, FB-010 | P0 | 🛠️ correction de FB-009 décidée (résultats visibles après validation au clavier), FB-010 en diagnostic |
-| A2-3 | Alertes radars conformes aux règles de chaque pays | FB-017, FB-005 | P0 | ⬜ étude faite (PR #11) |
-| A2-4 | Identité VoltNav complète (PR #16), mentions des données cartographiques | FB-013 | P1 | 🟡 PR #16 compilée, CI verte |
-| A2-5 | Cartes hors ligne intelligentes (régions voisines, itinéraire, espace, réseau) | FB-006, FB-007, FB-008 | P0 | 🟡 PR #19 (planificateur, JNI, écran « Cartes autour de vous ») validée pour l'Alpha 2, non essayée sur téléphone ; à venir : proposition au premier démarrage, cartes manquantes le long d'un itinéraire, dépassement des plafonds 10 régions / 1 Go sur confirmation explicite ; serveurs et droits des cartes à résoudre avant toute automatisation à grande échelle |
-| A2-6 | Refonte UX/UI 2.1 (navigation principale, Mes lieux, guidage) | FB-001, FB-012, FB-013, FB-014 | P1 | ⬜ option A validée : volet unique multi-niveaux, recherche en bas, « Mes lieux », À propos dans les réglages |
-| A2-7 | Routing Engine 2.0 (PR #13) ; études de faisabilité (implémentation après validation) gabarit du véhicule et étapes sans bouleverser l'itinéraire (« Conserver cet itinéraire ») | FB-004, FB-018, FB-019 | P1 | 🟡 prototype et benchmark, hors Alpha 1 |
-| A2-8 | Évitement personnalisé des villes, routes et zones (aussi pour les thermiques) | FB-003, FB-015 | P1/P2 | ⬜ étude PR #13 §11 |
-| A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 PR #11 intégrée dans `integration/alpha-2`, non branchée dans l'app ; moteur indépendant des fournisseurs, désactivable, sans Internet obligatoire ; `TrafficRoutingGate` éteint par défaut : aucune modification d'itinéraire sur données insuffisantes ou périmées |
-| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 moteur Android, gestion de la voix dans Paramètres › Voix de navigation et laboratoire développés, éteints par défaut (voix système par défaut) ; non essayés sur téléphone ; modèles publiés en pré-release `voltnav-natural-fr6-1` (empreintes vérifiées) ; droits sur la voix Estelle à faire confirmer par Kyutai (`licenses/VOLTNAV_NATURAL.md`) |
-| A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | ⬜ diagnostic fait (PR #21) : « My Kebab House » absent d'OpenStreetMap ; requêtes de référence puis « Lieu introuvable ? » |
-| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt, coordonnés avec les cartes hors ligne | FB-010, FB-011 | P2 | 🟡 PR #34 : moteur C++ (SQLite FTS5) fusionné dans la recherche native, écran Réglages > Hors ligne > « Commerces hors ligne » (import local d'un fichier de pack, aucun serveur), packs Somme et Pas-de-Calais générés ; tests C++ et banc de 67 requêtes sur ordinateur, **non essayé sur téléphone ni dans Android Auto** |
-| A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 PR #17 verte |
-| A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | ⬜ |
+| A2-0 | Branche d'intégration, CI optimisée (PR #17), registre des retours (PR #18) | — | P0 | 🟡 intégré (#17, #18, #29, #35) ; CI complète sur le commit livré |
+| A2-1 | Corrections OBD2, Android Auto et navigation issues des essais physiques | à venir (essais du 17/12, Vgate) | P0 | ⬜ essais de l'Alpha 2 à faire (`ALPHA2_TEST_PROTOCOL.md`) |
+| A2-2 | Bugs de recherche (touche Rechercher, commerce introuvable) | FB-009, FB-010 | P0 | 🟡 intégré (#21 volet, FB-009 corrigé ; #37 St/Saint, fautes de frappe) ; non essayé sur téléphone |
+| A2-3 | Alertes radars conformes aux règles de chaque pays | FB-017, FB-005 | P0 | 🟡 intégré (#27 : zones de danger en France, rien ailleurs, Android Auto) ; non essayé sur téléphone ni en voiture |
+| A2-4 | Identité VoltNav complète (PR #16), mentions des données cartographiques | FB-013 | P1 | 🟡 intégré (#16) ; non essayé sur téléphone |
+| A2-5 | Cartes hors ligne intelligentes (régions voisines, itinéraire, espace, réseau) | FB-006, FB-007, FB-008 | P0 | 🟡 intégré (#19, #26 : Cartes autour de vous, plafonds, premier démarrage) ; couloir de 10 km reporté ; non essayé sur téléphone |
+| A2-6 | Refonte UX/UI 2.1 (navigation principale, Mes lieux, guidage) | FB-001, FB-012, FB-013, FB-014 | P1 | 🟡 intégré (lots A à C, #20, #33, entrées Zones à éviter) ; onglets Lieux / Parcours, lots D et E reportés ; non essayé sur téléphone |
+| A2-7 | Routing Engine 2.0 (PR #13) ; études de faisabilité (implémentation après validation) gabarit du véhicule et étapes sans bouleverser l'itinéraire (« Conserver cet itinéraire ») | FB-004, FB-018, FB-019 | P1 | 🧪 intégré, expérimental, éteint par défaut (#13, #38 : profils, étape qui garde le trajet, gabarit avec avertissement « pas de données ») ; non essayé sur route |
+| A2-8 | Évitement personnalisé des villes, routes et zones (aussi pour les thermiques) | FB-003, FB-015 | P1/P2 | 🧪 intégré, expérimental (#38 : zones circulaires à éviter ou interdites) ; polygones, villes et routes reportés ; non essayé sur route |
+| A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🧪 intégré en affichage seul, éteint par défaut (#11, #27) ; aucune influence sur l'itinéraire ; non essayé sur route |
+| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🧪 intégré, éteint par défaut, modèle publié (pré-release `voltnav-natural-fr6-1`) ; non essayé sur téléphone |
+| A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | 🟡 St/Saint et fautes de frappe intégrés (#37), commerces par Places (A2-14) ; non essayé sur téléphone |
+| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt, coordonnés avec les cartes hors ligne | FB-010, FB-011 | P2 | 🟡 intégré (#34) : moteur C++ dans la recherche native, écran « Commerces hors ligne », packs Somme et Pas-de-Calais à importer ; non essayé sur téléphone |
+| A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 intégré (#17, #29, #35 dans la branche ; #35 vers `main` en attente) |
+| A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | 🛠️ APK de l'Alpha 2 livré pour les essais (`reviews/GLOBAL_ALPHA_2_REVIEW.md`) ; `v0.2.0-alpha.1` après les essais |
 
 ### Points restant à valider par Guillaume (Alpha 2)
 

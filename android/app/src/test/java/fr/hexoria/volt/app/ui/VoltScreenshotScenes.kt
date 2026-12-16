@@ -19,7 +19,9 @@ object VoltScreenshotScenes {
         "13-settings-connectivity" to category("volt_cat_connectivity", R.string.volt_cat_connectivity),
         "14-vehicle" to { a -> VoltScreenshots.fragmentScreen(a, R.string.volt_vehicle_title, VoltVehicleFragment()) },
         "15-obd" to { a -> VoltScreenshots.fragmentScreen(a, R.string.volt_obd_title, VoltObdFragment()) },
-        "16-charging" to { a -> VoltScreenshots.fragmentScreen(a, R.string.volt_charging_title, VoltChargingFragment()) },
+        "16-charging" to { a ->
+            VoltScreenshots.fragmentScreen(a, R.string.volt_charging_title, VoltChargingFragment())
+        },
         "17-about" to { a -> VoltScreenshots.fragmentScreen(a, R.string.volt_cat_about, VoltAboutFragment()) },
     )
 }

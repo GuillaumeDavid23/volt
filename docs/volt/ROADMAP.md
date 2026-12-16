@@ -47,6 +47,9 @@
 - 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - 🟡 Pictogrammes de manœuvre redessinés au style Volt, instruction écrite sous la distance, compteur sombre la nuit, bulles d'alternatives en pastilles (compilé, non essayé sur téléphone)
 - ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
+- 🟡 Interface VoltNav 2.0, lot 1 : système de design global, splash natif animé, paramètres en 10 catégories, écrans Véhicule / OBD2 / Recharge / À propos, menu et dialogues, logos Organic Maps remplacés (captures Robolectric ; non essayé sur téléphone)
+- 🟡 Cap stabilisé à l'arrêt pendant le guidage voiture, libellés de routes plus lisibles la nuit et sur le tracé, bouton favoris masqué en guidage (compilé et testé en JVM, non essayé en voiture)
+- ⬜ Interface VoltNav 2.0, lot 2 : recherche, fiches de lieux et de bornes, favoris et historique, téléchargement des cartes, panneau d'arrivée, états vides (voir `docs/design/UI_2_0.md` §8)
 
 ## Phase 5 : améliorations
 

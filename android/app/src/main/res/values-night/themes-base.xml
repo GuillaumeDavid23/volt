@@ -125,5 +125,16 @@
 
     <item name="bottomSheetStyle">@style/MwmWidget.BottomSheet</item>
     <item name="bottomSheetDialogTheme">@style/MwmTheme.BottomSheetDialog</item>
+    <!-- VoltNav UI 2.0 design system (values/volt_theme.xml). -->
+    <item name="colorSecondary">@color/volt_brand</item>
+    <item name="colorOnSecondary">@color/volt_on_brand</item>
+    <item name="colorControlActivated">@color/volt_brand</item>
+    <item name="colorSurface">@color/volt_surface</item>
+    <item name="colorOnSurface">@color/volt_on_surface</item>
+    <item name="materialButtonStyle">@style/Volt.Button</item>
+    <item name="materialButtonOutlinedStyle">@style/Volt.Button.Outlined</item>
+    <item name="borderlessButtonStyle">@style/Volt.Button.Text</item>
+    <item name="switchStyle">@style/Volt.Switch</item>
+    <item name="preferenceTheme">@style/Volt.PreferenceTheme</item>
   </style>
 </resources>

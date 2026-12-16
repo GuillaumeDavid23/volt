@@ -12,6 +12,8 @@
   <dimen name="volt_radius_m">18dp</dimen>
   <dimen name="volt_radius_l">24dp</dimen>
   <dimen name="volt_radius_pill">28dp</dimen>
+  <dimen name="volt_radius_dialog">28dp</dimen>
+  <dimen name="volt_radius_tile">12dp</dimen>
   <dimen name="volt_stroke">0.75dp</dimen>
   <dimen name="volt_stroke_accent">1dp</dimen>
 
@@ -27,4 +29,13 @@
   <dimen name="volt_battery_row_height">52dp</dimen>
   <dimen name="volt_preview_height">200dp</dimen>
   <dimen name="volt_swatch_height">96dp</dimen>
+
+  <!-- UI 2.0: lists, buttons and icon tiles. -->
+  <dimen name="volt_button_height">52dp</dimen>
+  <dimen name="volt_row_height">60dp</dimen>
+  <dimen name="volt_row_height_large">72dp</dimen>
+  <dimen name="volt_icon_tile">40dp</dimen>
+  <dimen name="volt_icon_tile_icon">22dp</dimen>
+  <dimen name="volt_card_inset">16dp</dimen>
+  <dimen name="volt_splash_logo">112dp</dimen>
 </resources>

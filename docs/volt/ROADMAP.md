@@ -88,6 +88,38 @@ Limites connues de l'APK livré :
 - `lintGoogleDebug` : erreurs préexistantes (BLE, RestrictedApi), non lancé par la CI.
 - Rien de l'Alpha 2 n'est validé sur téléphone ni dans Android Auto.
 
+## Alpha 3 : VoltNav Predictive Traffic
+
+Chantier prévu pour l'Alpha 3, demandé par Guillaume le 16/12/2026 (retour FB-020, `USER_FEEDBACK.md`). **Inscrit seulement** : ni étude de sources ni implémentation tant que l'Alpha 2 est en stabilisation ; ouverture sur décision de Guillaume.
+
+Constat : les prévisions de trafic des GPS actuels ne tiennent pas toujours assez compte des conditions à l'heure réelle de passage sur chaque portion. Exemple : partir à 14 h et traverser Paris vers 17 h, aux sorties de bureaux. Le chantier complète le Traffic Engine (temps réel, ce qui se passe maintenant) et le Routing Engine 2.0 (choix de l'itinéraire) ; il ne les remplace pas.
+
+| | À étudier | État |
+|---|---|---|
+| P1 | Historique de circulation par segment routier, jour de la semaine et heure | ⬜ |
+| P2 | Calcul d'itinéraire dépendant de l'heure de passage sur chaque segment | ⬜ |
+| P3 | Anticipation des heures de pointe | ⬜ |
+| P4 | Vacances scolaires, jours fériés et événements programmés | ⬜ |
+| P5 | Combinaison du trafic historique et du trafic en temps réel | ⬜ |
+| P6 | Planification d'un départ différé | ⬜ |
+| P7 | Prise en compte des pauses et des recharges électriques dans l'heure de passage | ⬜ |
+| P8 | Comparaison des heures de départ | ⬜ |
+| P9 | Estimation de la fiabilité des prévisions | ⬜ |
+| P10 | Sources historiques ouvertes disponibles, et constitution progressive de notre propre historique à partir des flux de trafic autorisés (licence vérifiée flux par flux, comme pour le Traffic Engine) | ⬜ |
+
+Contraintes, valables dès la première ligne de code :
+
+- **Aucune donnée inventée.** Sans historique sur une portion, la prévision est « inconnue », l'écran le dit, et le moteur garde la vitesse de son modèle. « Pas d'historique » n'est jamais présenté comme « pas de bouchon ». Chaque prévision affiche sa source et sa fiabilité.
+- **Pas de détour abusif par de petites routes.** Les règles anti-détour du trafic temps réel s'appliquent aussi à la prévision (`reviews/GLOBAL_REVIEW_PR11.md` §4.3 : facteurs anti-raccourcis par-dessus le trafic, plus de 500 m de petites routes en plus seulement si le gain atteint max(5 min, 10 %)).
+- Navigation jamais dépendante d'un serveur ; aucune position GPS envoyée pour constituer l'historique ; aucune dépense ni déploiement (relais VPS compris) sans accord de Guillaume ; licences compatibles avec une version payante.
+- Logique métier indépendante de la plateforme (portabilité iOS / CarPlay).
+
+Points de rattachement prévus (aucun n'est modifié aujourd'hui) :
+
+- **Traffic Engine (PR #11, #27)** : `TrafficOverlay.edgeTraffic(key, nowMs, freeFlowKmh, passageMs)` reçoit déjà l'heure estimée de passage, utilisée aujourd'hui pour la validité des événements programmés. La prévision s'y branche comme une source de plus sur la même clé `EdgeKey` (carte et version comprises), avec sa propre fraîcheur et sa fiabilité ; `RouteEdge.passageMs` et `RouteTrafficSummary` portent la même heure jusqu'au résumé de l'itinéraire. `TrafficRoutingGate` reste la seule porte vers le coût : prévision ignorée tant que l'interrupteur est éteint, que l'appariement n'est pas validé (`matchingValidated`) ou que la couverture est insuffisante (`minCoverageForCost`).
+- **Routing Engine 2.0 (PR #13, #38)** : `RoadGraphView` (candidats proches, chemin orienté, fourni par le moteur en JNI) sert à apparier l'historique sur le graphe hors ligne, comme le temps réel. La **séparation ETA / coût** est conservée : la vitesse prévue entre dans la durée affichée (`Purpose::ETA`), la marge de prudence seulement dans le coût de sélection (`Purpose::Weight`), sans le ×1,8 upstream. L'heure de passage d'un segment se déduit de l'ETA cumulée depuis le départ (pauses et recharges comprises, P7). L'hystérésis `DecideSwitch` garde la main sur les changements d'itinéraire en navigation.
+- Ordre envisagé à l'ouverture : brancher d'abord le trafic temps réel sur le moteur (étape 3 du Routing Engine 2.0), puis la prévision sur ce même chemin.
+
 ## Phase 1 : fondations
 
 - ✅ Clone, sous-modules, compilation d'Organic Maps sans modification (googleDebug arm64)

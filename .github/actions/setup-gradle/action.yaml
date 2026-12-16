@@ -5,6 +5,9 @@ inputs:
   cache-read-only:
     description: Only restore caches; WebDebug on master populates them
     default: 'true'
+  cache-build-outputs:
+    description: Also cache the local Gradle build cache (task outputs); saved only where the cache is writable
+    default: 'false'
 
 runs:
   using: composite
@@ -14,7 +17,9 @@ runs:
         cache-read-only: ${{ inputs.cache-read-only }}
         # setup-gradle caches wrapper distributions and dependency artifacts separately.
         # Limit the remaining state to dependency metadata to preserve the shared quota.
-        gradle-home-cache-includes: caches/modules-2
+        gradle-home-cache-includes: |
+          caches/modules-2
+          ${{ inputs.cache-build-outputs == 'true' && 'caches/build-cache-1' || '' }}
         # Exclude generated jars, scripts and transforms from the separate caches too.
         gradle-home-cache-excludes: |
           caches/[0-9]*

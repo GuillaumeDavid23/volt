@@ -96,6 +96,11 @@
   <string name="volt_storage_error_message">External storage is not accessible. The SD card may have been removed, damaged, or the file system is read-only. Please check your SD card.</string>
   <string name="volt_car_used_on_car_screen">VoltNav is now shown on the car screen.</string>
   <string name="volt_background_recording_warning">To keep track recording running when the screen is off, exclude VoltNav from battery optimization. On Samsung devices, add it to the \"Never sleeping apps\" list.</string>
+  <string name="volt_editor_note_hint">Describe errors on the map or things that cannot be edited with VoltNav</string>
+  <string name="volt_editor_category_unsuitable_text">VoltNav can only add simple point categories, that means no towns, roads, lakes, building outlines, etc. Please add such categories directly to <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. The Organic Maps <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guide</a> gives detailed step by step instructions.</string>
+  <string name="volt_login_osm_presentation">OpenStreetMap.org (OSM) is a community project to build a free and open map. It\'s the main source of map data in VoltNav and works similar to Wikipedia. You can add or edit places and they become available to millions of users all over the World.\nJoin the community and help to make a better map for everyone!</string>
+  <!-- Overrides the sdk string of the same name, also given to the core for shared messages. -->
+  <string name="share_my_position">I am here on VoltNav</string>
   <!-- Place page charging card -->
   <string name="volt_charger_here">IRVE station less than 25 m away</string>
   <string name="volt_charger_nearby">Nearest IRVE station, %1$d m away</string>

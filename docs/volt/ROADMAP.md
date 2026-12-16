@@ -2,6 +2,48 @@
 
 ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · ⬜ à faire
 
+## Alpha 2 (en préparation)
+
+Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2, 2 et 3. L'Alpha 1 (`main` à `ad48bc9f`, PR #15) reste la référence stable et la solution de retour arrière. Intégration progressive dans la branche `integration/alpha-2`. Plan complet, dépendances, vagues et critères d'acceptation : [`ALPHA2_PLAN.md`](ALPHA2_PLAN.md). Retours utilisateurs : `USER_FEEDBACK.md` (PR #18).
+
+| Lot | Chantier | Retours | Prio | État |
+|---|---|---|---|---|
+| A2-0 | Branche d'intégration, CI optimisée (PR #17), registre des retours (PR #18) | — | P0 | ⬜ |
+| A2-1 | Corrections OBD2, Android Auto et navigation issues des essais physiques | à venir (essais du 17/12, Vgate) | P0 | ⬜ |
+| A2-2 | Bugs de recherche (touche Rechercher, commerce introuvable) | FB-009, FB-010 | P0 | 🛠️ correction de FB-009 décidée (résultats visibles après validation au clavier), FB-010 en diagnostic |
+| A2-3 | Alertes radars conformes aux règles de chaque pays | FB-017, FB-005 | P0 | ⬜ étude faite (PR #11) |
+| A2-4 | Identité VoltNav complète (PR #16), mentions des données cartographiques | FB-013 | P1 | 🟡 PR #16 compilée, CI verte |
+| A2-5 | Cartes hors ligne intelligentes (régions voisines, itinéraire, espace, réseau) | FB-006, FB-007, FB-008 | P0 | 🟡 PR #19 (planificateur, JNI, écran « Cartes autour de vous ») validée pour l'Alpha 2, non essayée sur téléphone ; à venir : proposition au premier démarrage, cartes manquantes le long d'un itinéraire, dépassement des plafonds 10 régions / 1 Go sur confirmation explicite ; serveurs et droits des cartes à résoudre avant toute automatisation à grande échelle |
+| A2-6 | Refonte UX/UI 2.1 (navigation principale, Mes lieux, guidage) | FB-001, FB-012, FB-013, FB-014 | P1 | ⬜ option A validée : volet unique multi-niveaux, recherche en bas, « Mes lieux », À propos dans les réglages |
+| A2-7 | Routing Engine 2.0 (PR #13) | FB-004 | P1 | 🟡 prototype et benchmark, hors Alpha 1 |
+| A2-8 | Évitement personnalisé des villes, routes et zones (aussi pour les thermiques) | FB-003, FB-015 | P1/P2 | ⬜ étude PR #13 §11 |
+| A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 PR #11 intégrée dans `integration/alpha-2`, non branchée dans l'app ; moteur indépendant des fournisseurs, désactivable, sans Internet obligatoire ; `TrafficRoutingGate` éteint par défaut : aucune modification d'itinéraire sur données insuffisantes ou périmées |
+| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 cœur Kotlin et modèles prêts, rien de branché |
+| A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | ⬜ diagnostic fait (PR #21) : « My Kebab House » absent d'OpenStreetMap ; requêtes de référence puis « Lieu introuvable ? » |
+| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt, coordonnés avec les cartes hors ligne | FB-010, FB-011 | P2 | ⬜ nouveau chantier |
+| A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 PR #17 verte |
+| A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | ⬜ |
+
+### Points restant à valider par Guillaume (Alpha 2)
+
+Liste unique, tenue à jour par le fil d'intégration. Rien ici n'est fait sans son accord.
+
+| # | Point | Bloque | Proposition |
+|---|---|---|---|
+| V1 | Droits d'utilisation et infrastructure des cartes Organic Maps (`DATA_LICENSE.txt`) | téléchargement automatique à grande échelle, toute diffusion publique | mentions tout de suite ; demande d'autorisation envoyée par Guillaume (`reviews/GLOBAL_REVIEW_MAPS.md` §2) ; hébergement propre = dépense à valider |
+| V2 | Correctif radars (mode « Jamais » dans les pays restreints) aussi dans l'Alpha 1, ou seulement dans l'Alpha 2 | A2-3 | correctif prêt (fil trafic), sans compilation native |
+| V3 | Publication des poids VoltNav Natural (release `voltnav-natural-fr6-1`) | A2-10 | depuis le PC de Guillaume, à l'entrée de #14 |
+| V4 | Source de données du VoltNav Places Engine (ex. Overture Maps) : licence, taille des packs, hébergement | A2-14 | étude du fil Places Engine avant tout code ou service |
+| V5 | Seuils proposés : routage (Intelligent ≤ +3 % de durée, calcul ≤ +15 %) et trafic (vitesses < 15 min, couverture ≥ 50 % pour influencer l'itinéraire) | A2-7, A2-9 | valeurs de `ALPHA2_PLAN.md` §4 |
+| V6 | Protection de `main` (ruleset : contrôle « Ready to merge », branche à jour) et, si voulu, de `integration/**` | livraison | réglage GitHub à faire à la main |
+| V7 | Tag `alpha-1` sur `ad48bc9f` | retour arrière | depuis le PC (les tags ne se créent pas depuis le cloud) ; la branche `release/alpha-1` existe déjà |
+| V8 | Correction du nom du commerce dans OpenStreetMap (FB-010) | FB-010 | contribution publique depuis le compte OSM de Guillaume |
+| V9 | Demande d'accès Bison Futé Action b/c et relais VPS | influence complète du trafic | brouillons prêts, rien envoyé ni déployé |
+
+Hors Alpha 2 sauf décision de Guillaume : **précision du positionnement** (fusion GPS, accéléromètre, gyroscope, éventuellement OBD2), chantier dédié à ouvrir plus tard ; aucun chantier de l'Alpha 2 ne la développe.
+
+Trafic communautaire : étude de faisabilité seulement, aucun développement. Aucune dépense, aucun déploiement externe ni diffusion publique sans accord de Guillaume.
+
 ## Phase 1 : fondations
 
 - ✅ Clone, sous-modules, compilation d'Organic Maps sans modification (googleDebug arm64)
@@ -69,6 +111,7 @@
 
 - ⬜ Disponibilité temps réel (IRVE dynamique, indicative)
 - ⬜ Météo, tarifs, multi-véhicules
+- 🟡 Trafic temps réel : étude des flux ouverts Bison Futé / DIR et moteur Kotlin indépendant des fournisseurs, durci après la contre-expertise du 16/12 (testé en JVM sur extraits réels, non branché dans l'app ni le routage, fermetures automatiques interdites tant que l'appariement n'est pas validé sur la carte réelle ; aucune couverture des autoroutes Sanef, aucune vitesse plaçable dans la Somme et le Pas-de-Calais). Relais mutualisé sur le VPS conçu, non déployé. Voir `reviews/GLOBAL_REVIEW_PR11.md`
 
 ## Notifications
 

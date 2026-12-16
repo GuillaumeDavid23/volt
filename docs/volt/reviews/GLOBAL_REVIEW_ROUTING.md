@@ -48,3 +48,20 @@ Points délicats :
 - le recalage des routes évitées après une mise à jour des cartes.
 
 Découpage en 6 étapes (E1 moteur → E6 écrans), avec critères d'acceptation. Le premier est « sans évitement, routes identiques à aujourd'hui ».
+
+### Préparation Alpha 2 (16/12)
+
+Rapport §12. La PR #13 est re-ciblée vers `integration/alpha-2` et à jour par fusion (seul conflit : ARCHITECTURE.md).
+
+Prérequis d'entrée remplis :
+- profil Rapide par défaut, identique à l'Alpha 1 sur les 57 routes du benchmark rejoué ;
+- interrupteur « Moteur d'itinéraires expérimental », éteint par défaut ;
+- Économique corrigé : 90 s/kWh, pire écart +13 %.
+
+Évitement E1 :
+- zones en cercle ou en polygone, « interdit » ou « à éviter si possible », appliquées au coût de sélection seulement ;
+- départ ou arrivée dans une zone gérés ;
+- pas encore branché dans l'app ;
+- benchmark : 0 km dans la zone interdite quand un contournement existe, routes identiques quand la zone n'est pas traversée.
+
+Tests : `routing_tests` 430 tests verts ; contrôles Kotlin du module ev et de l'app verts. APK : voir la CI de la PR.

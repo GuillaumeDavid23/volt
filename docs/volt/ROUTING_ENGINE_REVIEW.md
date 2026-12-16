@@ -8,7 +8,7 @@ Rapport destiné à la contre-expertise (ChatGPT). Rédigé le 16/12/2026. Branc
 - **Livré dans cette PR, sans rien fusionner :**
   1. Quatre profils centralisés (`Rapide` = moteur upstream à l'identique, `Intelligent` par défaut, `Économique`, `Confort`) dans `libs/routing/volt_weighting.{hpp,cpp}`. Ils ne modifient que le **coût de sélection** (`Purpose::Weight`) : la durée affichée (`Purpose::ETA`) et la distance restent physiques. Toute pondération est ≥ au poids upstream, donc l'heuristique A* reste admissible.
   2. Anti-raccourcis : multiplicateurs sur les rues résidentielles, de desserte, chemins, routes non revêtues et petites routes en agglomération, plus un coût par changement de direction ≥ 30°. Les routes primaires et secondaires ne sont jamais pénalisées (destinations rurales accessibles).
-  3. Coût énergétique de sélection : un modèle générique Wh/km(vitesse) valorisé en secondes par kWh (30 s/kWh en Intelligent, 180 en Économique).
+  3. Coût énergétique de sélection : un modèle générique Wh/km(vitesse) valorisé en secondes par kWh (30 s/kWh en Intelligent, 90 en Économique depuis le 16/12, 180 auparavant, voir §12).
   4. Choix des trois itinéraires (meilleur sans péage, deuxième sans péage réellement différent, péage s'il fait gagner ≥ 5 min et ≥ 5 % ou s'il est nettement plus confortable à durée comparable), avec une mesure de recouvrement : `libs/routing/volt_route_choice.{hpp,cpp}`.
   5. Hystérésis de recalcul (`DecideSwitch`) : gain minimal max(3 min, 8 % du temps restant), doublé si la nouvelle route coûte ≥ 5 % d'énergie en plus, 5 min entre deux propositions, bascule immédiate sur fermeture confirmée.
   6. Distance restante jusqu'à chaque point intermédiaire le long du trajet (`Route::GetRemainingDistancesToCheckpointsM`), demandée par le fil Android Auto pour remplacer l'approximation géographique `RouteCorridor.kmAhead`.
@@ -105,9 +105,9 @@ Admissibilité : l'heuristique est la distance à vol d'oiseau divisée par la v
 | Tertiaire / non classée en agglomération | 1 | ×1,1 | ×1,1 | ×1,2 |
 | Non revêtue | 1 | ×1,5 | ×1,5 | ×2,5 |
 | Virage ≥ 30° entre deux routes | 0 s | 4 s | 4 s | 8 s |
-| Valeur de l'énergie | 0 | 30 s/kWh | 180 s/kWh | 30 s/kWh |
+| Valeur de l'énergie | 0 | 30 s/kWh | 90 s/kWh (180 jusqu'au 16/12, §12) | 30 s/kWh |
 
-Rationnel : une rue résidentielle à 1,3 n'est prise que si elle fait gagner plus de 30 % du temps du tronçon ; une destination dans une rue résidentielle reste atteinte (chaque route candidate paie le même dernier tronçon). 30 s/kWh revient à valoriser l'heure à environ 60 € si le kWh rapide coûte 0,5 € : l'énergie départage les routes de durée voisine sans dominer le temps. 180 s/kWh (Économique) accepte environ 3 min de plus pour économiser 1 kWh. Le modèle générique vaut 80 + 90·(v/100)² Wh/km (≈ 153 Wh/km à 90 km/h, 232 à 130), ordre de grandeur e-208 / Zoe. **Ces valeurs sont des points de départ à régler par le benchmark et les essais, pas des valeurs validées.**
+Rationnel : une rue résidentielle à 1,3 n'est prise que si elle fait gagner plus de 30 % du temps du tronçon ; une destination dans une rue résidentielle reste atteinte (chaque route candidate paie le même dernier tronçon). 30 s/kWh revient à valoriser l'heure à environ 60 € si le kWh rapide coûte 0,5 € : l'énergie départage les routes de durée voisine sans dominer le temps. 90 s/kWh (Économique) accepte environ 1,5 min de plus pour économiser 1 kWh (180 au départ : trop, voir §12). Le modèle générique vaut 80 + 90·(v/100)² Wh/km (≈ 153 Wh/km à 90 km/h, 232 à 130), ordre de grandeur e-208 / Zoe. **Ces valeurs sont des points de départ à régler par le benchmark et les essais, pas des valeurs validées.**
 
 Rapide = upstream exactement (test `Volt_Profiles_FastIsUpstream`, et identité vérifiée sur le benchmark : section 6). Le profil par défaut, si le réglage est absent, est Intelligent.
 
@@ -223,7 +223,7 @@ Alternative upstream (péages évités), nombre de routes et recouvrement, sur l
 - **Coût de calcul** : facteurs ≥ 1 = heuristique moins serrée = plus de nœuds explorés ; deux appels pour le choix péage/sans péage. Voir les temps mesurés.
 - **Valeurs des profils non calibrées** : point de départ argumenté, à ajuster par le benchmark étendu et les trajets réels de Guillaume.
 - **Données OSM** : la classe de route et l'étiquette `toll` font foi ; une route mal classée trompe le profil (ex. un `unclassified` qui est un vrai axe). Le prix du péage n'est pas connu (jamais inventé).
-- **Changement de comportement par défaut** : sans réglage, la voiture passe en Intelligent. Si la contre-expertise le préfère, il suffit de mettre `kDefaultProfile = Fast` pour livrer le code sans changer les routes.
+- **Comportement par défaut** : depuis le 16/12 (§12), `kDefaultProfile = Fast` : sans réglage, les routes sont celles de l'Alpha 1 ; les autres profils passent par l'interrupteur expérimental.
 - **Fichiers upstream touchés** (petits accroches, à surveiller aux fusions) : `edge_estimator.{hpp,cpp}`, `index_graph.cpp`, `index_router.{hpp,cpp}`, `route.{hpp,cpp}`, `CMakeLists.txt` de `libs/routing`, `routing_tests` et `routes_builder`, `routing_tests/route_tests.cpp`.
 
 ## 8. Licences
@@ -388,3 +388,69 @@ Points techniques :
 - Pas de service de géocodage ou de contours en ligne : le contour hors ligne suffit pour commencer, et il n'y a ni dépense ni dépendance.
 - Pas d'évitement « automatique » des villes, déduit du trafic : ce serait un effet Waze, contraire aux règles déjà fixées.
 - Pas de partage des zones entre utilisateurs (relève de l'étude communautaire du fil trafic, plus tard).
+
+## 12. Préparation de l'Alpha 2 (16/12/2026)
+
+Gel levé par Guillaume : la PR #13 rejoint l'Alpha 2 (plan `docs/volt/ALPHA2_PLAN.md`, lots A2-7 et A2-8). Pas de nouvel audit : seulement la mise à jour, les prérequis d'entrée, l'étape E1 de l'évitement, la compilation et le benchmark rejoué.
+
+### 12.1 Mise à jour et prérequis d'entrée (A2-7)
+
+| Prérequis | Fait | Preuve |
+|---|---|---|
+| PR re-ciblée vers `integration/alpha-2` | oui | base de la PR #13 |
+| Branche à jour, fusion sans rebase | oui | fusion de `integration/alpha-2` (120 commits) ; seul conflit `docs/volt/ARCHITECTURE.md`, les deux sections gardées. L'Alpha 2 ne touche aucun fichier C++ : les mesures C++ restent comparables |
+| Profil `fast` par défaut | oui | `kDefaultProfile = Fast` (C++) et `NavigationProfile.DEFAULT = FAST` (Kotlin) |
+| `fast` identique à l'Alpha 1 | oui | benchmark rejoué : les 57 routes (principales et alternatives, avec et sans péage, voiture, piéton, vélo) identiques à la référence upstream relancée le même jour |
+| Réglage de profil derrière un interrupteur | oui | Réglages → Navigation → Itinéraire : « Moteur d'itinéraires expérimental », éteint par défaut ; allumé, choix Intelligent / Confort / Économique. L'état vit dans le seul réglage C++ `VoltNavigationProfile` : éteint = `fast`. Pris en compte au calcul suivant |
+| Défaut Économique (Arras → Calais) | corrigé | 90 s/kWh au lieu de 180 : Arras → Calais sans péage 96 min (125 avant). Pire écart Économique sur le benchmark : +13 % (Amiens → Longueau, la même que l'anti-raccourci d'Intelligent), critère ≤ +15 % tenu |
+| Défaut « 2e route sans péage » | sans effet dans l'app | `ChooseRoutes` n'est pas appelé par l'app : l'Alpha 2 garde l'alternative upstream, comme l'Alpha 1. À traiter avec l'écran de préparation (§9 étapes 2 et 6) |
+
+Benchmark rejoué (cartes OM 261110, sans trafic, `results-2026-12-16-alpha2/`) :
+
+| Profil | Durée totale | Énergie (modèle) | Petites routes | Pire trajet | Péage sur routes « sans péage » | Piéton / vélo |
+|---|---|---|---|---|---|---|
+| Rapide (défaut) | identique | identique | 26,6 km | 0 % | 0 m | identiques |
+| Intelligent | +0,9 % | −7,5 % | 16,4 km | +13 % (Amiens → Longueau, +1,5 min) | 0 m | identiques |
+| Économique | +1,7 % | −12,3 % | 17,3 km | +13 % (idem) | 0 m | identiques |
+| Confort | +0,9 % | −6,8 % | 16,4 km | +12 % (idem) | 0 m | identiques |
+
+Temps de calcul : la référence upstream et Rapide, lancés l'un après l'autre, diffèrent de −1 %. Entre deux séries lancées à des moments différents sur cette machine partagée, les temps varient de ±15 %. Les écarts de calcul des autres profils (−13 % à +17 % selon la série) sont donc dans le bruit, et ne prouvent ni gain ni perte. Mémoire maximale : 236 Mo. Seuil du plan (≤ +15 %) : non contredit, à confirmer sur téléphone.
+
+### 12.2 Évitement, étape E1 (A2-8)
+
+Implémenté : `libs/routing/volt_avoid.{hpp,cpp}`.
+
+- Une zone est un **cercle** (centre, rayon) ou un **polygone** simple. Elle a deux modes : **interdit** (facteur 10⁴ sur le coût de sélection, comme le blocage hérité du trafic) ou **à éviter si possible** (facteur 3).
+- Seul le coût de sélection change : **la durée affichée reste la durée réelle**, et A* reste admissible (facteurs ≥ 1).
+- **Il n'y a pas de vraie exclusion**, c'est voulu. Quand aucune route ne contourne la zone, le calcul aboutit quand même et la longueur parcourue dans la zone est mesurable : c'est la base du repli expliqué (E3). Une vraie exclusion aurait donné un « itinéraire introuvable ».
+- **Départ, arrivée ou étape dans une zone interdite** : la zone passe d'elle-même en « à éviter si possible » pour ce calcul.
+- Appliqué dans `CarEstimator::CalcSegmentWeight`. Il couvre tous les chemins du moteur voiture (graphe détaillé, jonctions, ajustement de route, alternatives) et **tous les types d'énergie** : le moteur ne distingue pas électrique et thermique. Piéton et vélo ne sont pas concernés.
+- Point d'entrée : `IndexRouter::SetVoltAvoidAreas`. **Rien n'est encore branché dans l'app** (stockage, JNI, écran : E6). Aucune zone = routes inchangées.
+- Le changement de zones vide le cache de la route précédente, comme un changement d'options.
+
+Tests :
+- 4 nouveaux tests unitaires (cercle, polygone concave, facteur et priorité du mode le plus strict, assouplissement aux points de passage) ;
+- `routing_tests` complet vert (430 tests).
+
+Benchmark (`scenarios_avoid.tsv`, mesure `zone_m`, longueur parcourue dans la zone) :
+
+| Trajet | Sans évitement | Interdit | À éviter si possible |
+|---|---|---|---|
+| Poix-de-Picardie → Albert, zone Amiens (cercle 4 km) | 48,6 min, 64,7 km, 4,5 km dans la zone | 57,0 min, 66,3 km, **0 km** | 51,0 min, 69,1 km, 1,1 km |
+| Béthune → Douai, zone Lens (polygone) | 40,3 min, 49,5 km, 6,4 km dans la zone | 43,6 min, 53,4 km, **0 km** | |
+| Abbeville → Amiens centre, arrivée dans la zone interdite | 34,7 min, 3,75 km dans la zone | identique : zone assouplie, route trouvée | |
+| Saint-Pol → Douai (zone Arras) ; Berck → Le Touquet (zone Étaples) | ne traversent pas la zone | **identiques** (non-régression) | |
+
+Ces valeurs sont avec le profil Rapide. Avec Intelligent, elles sont équivalentes à ±0,6 min.
+
+Limites connues, laissées pour les étapes suivantes :
+- au-delà de 300 km (mode « leaps »), les poids précalculés entre cartes ignorent les zones (E2, P2) ;
+- le surcoût n'est pas encore calculé pour l'utilisateur (E3) ;
+- éviter une route précise (E4) et une ville par son contour (E5) ne sont pas faits ;
+- le test « dans la zone » porte sur les deux bouts et le milieu de chaque tronçon : un long tronçon qui ne fait qu'effleurer une petite zone peut passer inaperçu.
+
+### 12.3 Ce qui reste hors de l'Alpha 2 tant que non validé
+
+- Les profils autres que Rapide restent derrière l'interrupteur, et ne seront activés par défaut qu'après des essais sur route (protocole §10.5).
+- Le choix des 3 routes, le recalcul intelligent et le trafic ne sont pas branchés (§9 et §10.3).
+- Aucun essai téléphone ni voiture de ce code.

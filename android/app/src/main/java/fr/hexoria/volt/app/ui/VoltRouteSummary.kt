@@ -16,11 +16,21 @@ import fr.hexoria.volt.app.VoltNavBattery
  * (VoltNavBattery) so that planning, guidance and the notification never disagree.
  */
 object VoltRouteSummary {
+    /** Same pace as the navigation panel: a new or expired battery reading shows up without rebuilding the route. */
+    private const val REFRESH_MS = 15_000L
+
     /** [anchor] is any view of the planning panel; null [info] hides the line. */
     @JvmStatic
     fun bind(anchor: View, info: RoutingInfo?) {
         val row = anchor.rootView.findViewById<View>(R.id.volt_route_ev) ?: return
+        (row.getTag(R.id.volt_route_ev) as? Runnable)?.let(row::removeCallbacks)
+        row.setTag(R.id.volt_route_ev, null)
         val controller = RoutingController.get()
+        if (info != null && controller.isPlanning) {
+            val refresh = Runnable { if (RoutingController.get().isPlanning) bind(anchor, info) }
+            row.setTag(R.id.volt_route_ev, refresh)
+            row.postDelayed(refresh, REFRESH_MS)
+        }
         val line = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(anchor.context, it) }
         row.isVisible = line != null

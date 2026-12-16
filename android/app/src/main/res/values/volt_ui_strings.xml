@@ -64,6 +64,8 @@
   <string name="volt_charging_availability">Real-time availability is not known: check on site or with the operator.</string>
   <string name="volt_charging_count">%1$d stations</string>
   <string name="volt_charging_date">Data of %1$s</string>
+  <string name="volt_charging_date_unknown">Data date unknown</string>
+  <string name="volt_stations_attribution_undated">Charging stations: IRVE consolidated file, transport.data.gouv.fr, Licence Ouverte 2.0. Real-time availability is not known.</string>
   <string name="volt_charging_update">Update</string>
   <string name="volt_charging_update_hint">Downloads about 130 MB: prefer Wi‑Fi.</string>
   <string name="volt_about_version">Version %1$s</string>
@@ -94,8 +96,8 @@
   <string name="volt_car_used_on_car_screen">VoltNav is now shown on the car screen.</string>
   <string name="volt_background_recording_warning">To keep track recording running when the screen is off, exclude VoltNav from battery optimization. On Samsung devices, add it to the \"Never sleeping apps\" list.</string>
   <!-- Place page charging card -->
-  <string name="volt_charger_here">Charging station here</string>
-  <string name="volt_charger_nearby">Charging stations %1$d m away</string>
+  <string name="volt_charger_here">IRVE station less than 25 m away</string>
+  <string name="volt_charger_nearby">Nearest IRVE station, %1$d m away</string>
   <string name="volt_charger_network_unknown">Operator not given</string>
   <string name="volt_charger_power_kw">%1$s kW</string>
   <string name="volt_charger_class_normal">Normal charging, station maximum</string>
@@ -115,6 +117,8 @@
   <string name="volt_charger_availability_unknown">Real-time availability unknown: check on site or in the operator’s app.</string>
   <string name="volt_charger_source">Source: IRVE open data, transport.data.gouv.fr</string>
   <string name="volt_charger_source_dated">Source: IRVE open data, transport.data.gouv.fr (data of %1$s)</string>
+  <string name="volt_charger_vehicle_limit">Your %1$s takes at most %2$s</string>
+  <string name="volt_charger_vehicle_limit_item">%1$s kW (%2$s)</string>
   <string name="volt_charger_other_line">%1$s · %2$s kW · %3$d m</string>
   <plurals name="volt_charger_others">
     <item quantity="one">%1$d other station nearby</item>

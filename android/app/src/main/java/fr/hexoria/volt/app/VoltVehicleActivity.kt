@@ -304,8 +304,11 @@ class VoltChargingFragment : Fragment() {
 
     private fun render(state: IrvePackStore.State) {
         count.text = getString(R.string.volt_charging_count, VoltRouteCharging.stationCount)
-        date.text = getString(R.string.volt_charging_date, VoltRouteCharging.packDate ?: "?")
-        attribution.text = getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?")
+        val packDate = VoltRouteCharging.packDate
+        date.text = packDate?.let { getString(R.string.volt_charging_date, it) }
+            ?: getString(R.string.volt_charging_date_unknown)
+        attribution.text = packDate?.let { getString(R.string.volt_stations_attribution, it) }
+            ?: getString(R.string.volt_stations_attribution_undated)
         val message = when {
             state.running -> progressText(state)
             state.lastCancelled -> getString(R.string.volt_stations_cancelled)

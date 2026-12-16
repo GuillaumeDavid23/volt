@@ -47,6 +47,7 @@ object VoltChargerCard {
             summary.pointCount?.toString() ?: ctx.getString(R.string.volt_value_unknown)
         renderConnectors(card.findViewById(R.id.volt_charger_connectors), summary.connectors)
         renderCompatibility(card.findViewById(R.id.volt_charger_compatibility), summary)
+        renderVehicleLimit(card.findViewById(R.id.volt_charger_vehicle_limit), summary)
         renderOthers(card.findViewById(R.id.volt_charger_others), summary.others)
         val details = card.findViewById<TextView>(R.id.volt_charger_details)
         details.text = details(ctx, summary)
@@ -153,6 +154,23 @@ object VoltChargerCard {
             view,
             ContextCompat.getColorStateList(ctx, tint),
         )
+    }
+
+    /** What the car itself accepts on each shared connector: the station maximum is not what the car gets. */
+    private fun renderVehicleLimit(view: TextView, summary: ChargerSummary) {
+        val vehicle = VoltVehicle.profile
+        val limits = summary.vehicleLimitsKw(vehicle)
+        view.isVisible = limits.isNotEmpty()
+        if (limits.isEmpty()) return
+        val ctx = view.context
+        val items = limits.entries.sortedByDescending { it.value }.joinToString(" · ") {
+            ctx.getString(
+                R.string.volt_charger_vehicle_limit_item,
+                formatKw(it.value),
+                ctx.getString(connectorName(it.key)),
+            )
+        }
+        view.text = ctx.getString(R.string.volt_charger_vehicle_limit, vehicle.displayName, items)
     }
 
     private fun details(ctx: Context, summary: ChargerSummary): String = listOfNotNull(

@@ -20,6 +20,7 @@
   <color name="volt_danger_container">#33F87171</color>
   <color name="volt_danger_stroke">#99F87171</color>
   <color name="volt_on_danger_container">#FFFCA5A5</color>
+  <color name="volt_on_danger">#FF0B1220</color>
 
   <color name="volt_toolbar">#FF0A111C</color>
   <color name="volt_toolbar_dark">#FF060B13</color>

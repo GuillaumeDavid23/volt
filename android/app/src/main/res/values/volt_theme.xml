@@ -78,6 +78,12 @@
     <item name="iconTint">@color/volt_danger</item>
   </style>
 
+  <!-- Solid stop action of the navigation panel: high contrast in both themes. -->
+  <style name="Volt.Button.Stop">
+    <item name="backgroundTint">@color/volt_danger</item>
+    <item name="android:textColor">@color/volt_on_danger</item>
+  </style>
+
   <style name="Volt.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
     <item name="android:minHeight">@dimen/volt_button_height</item>
     <item name="android:insetTop">0dp</item>

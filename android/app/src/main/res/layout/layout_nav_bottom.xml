@@ -111,7 +111,7 @@
 
     <com.google.android.material.button.MaterialButton
       android:id="@+id/stop"
-      style="@style/Volt.Button.Danger"
+      style="@style/Volt.Button.Stop"
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="0.4"

@@ -152,4 +152,58 @@ class ObdRobustnessTest {
             if (drain) assertEquals(ConnectionState.CONNECTED, p.connectionState)
         }
     }
+
+    @Test
+    fun longSleepSpacesProbesToSpareThe12VBattery() {
+        val profile = ObdProfiles.PEUGEOT_E208_2020
+        val sim = sim(profile).apply { scenario = SimulatedElm327.Scenario.ASLEEP }
+        val p = provider(sim, profile, DataOrigin.SIMULATED)
+        p.pollOnce()
+        assertEquals(ConnectionState.VEHICLE_ASLEEP, p.connectionState)
+        val start = now
+        assertEquals(30_000L, p.probeInterval(start + 60_000))
+        assertEquals(120_000L, p.probeInterval(start + 10 * 60_000))
+        assertEquals(600_000L, p.probeInterval(start + 60 * 60_000))
+        // Count exchanges over 2 h asleep: far fewer than one every 30 s.
+        val sent = mutableListOf<String>()
+        val counting = object : ObdTransport by sim {
+            override fun exchange(command: String, timeoutMs: Long): String {
+                sent += command
+                return sim.exchange(command, timeoutMs)
+            }
+        }
+        val q = provider(counting, profile, DataOrigin.SIMULATED)
+        val end = now + 2 * 3_600_000L
+        while (now < end) {
+            val wait = q.pollOnce()
+            now += wait
+        }
+        val reads = sent.count { it.startsWith("22") }
+        assertTrue("reads=$reads", reads < 40)
+        sim.scenario = SimulatedElm327.Scenario.NORMAL
+        now += 600_000
+        q.pollOnce()
+        assertEquals(ConnectionState.CONNECTED, q.connectionState)
+    }
+
+    @Test
+    fun aSuddenJumpIsHeldUntilASecondReadConfirmsIt() {
+        val profile = ObdProfiles.PEUGEOT_E208_2020
+        val sim = sim(profile).apply { state.socPercent = 60.0 }
+        val p = provider(sim, profile, DataOrigin.SIMULATED)
+        p.pollOnce()
+        assertEquals(60.0, p.lastBattery!!.socPercent, 0.01)
+        sim.state.socPercent = 30.0
+        now += 11_000
+        p.pollOnce()
+        assertEquals(60.0, p.lastBattery!!.socPercent, 0.01) // held back
+        now += 11_000
+        p.pollOnce()
+        assertEquals(30.0, p.lastBattery!!.socPercent, 0.01) // confirmed
+        // Small changes pass at once.
+        sim.state.socPercent = 29.0
+        now += 11_000
+        p.pollOnce()
+        assertEquals(29.0, p.lastBattery!!.socPercent, 0.01)
+    }
 }

@@ -91,4 +91,7 @@
   <string name="volt_obd_approval_outdated">Your earlier validation no longer applies (adapter or decoding changed): compare with the dashboard again.</string>
   <string name="volt_obd_add_comparison">Add a comparison with the dashboard</string>
   <string name="volt_battery_source_obd_approved">OBD2 reading validated by you (provisional)</string>
+  <string name="volt_battery_nav_estimated">Estimated from the last reliable level and the distance driven since. Corrected by the next OBD2 reading or typed level.</string>
+  <string name="volt_battery_source_estimated">estimate</string>
+  <string name="volt_battery_uncertainty">Uncertainty: ±%1$d points</string>
 </resources>

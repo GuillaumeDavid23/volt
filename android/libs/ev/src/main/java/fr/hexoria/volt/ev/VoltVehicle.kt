@@ -19,7 +19,10 @@ enum class TelemetryStatus {
     /** Value typed by the driver, less than [BatteryState.MANUAL_MAX_AGE_MS] old. */
     MANUAL,
 
-    /** Last value too old: shown with its age and a "?", estimates that depend on it are hidden. */
+    /** Computed from the last reliable level and the distance driven since ([SocEstimator]), never a measure. */
+    ESTIMATED,
+
+    /** Last known value too old or too uncertain: shown with its age and a "?", estimates that depend on it hidden. */
     STALE,
 }
 
@@ -115,6 +118,7 @@ object VoltVehicle {
             battery.isStale(nowMs) -> TelemetryStatus.STALE
             battery.origin == DataOrigin.SIMULATED -> TelemetryStatus.LIVE_SIMULATED
             battery.origin == DataOrigin.MANUAL -> TelemetryStatus.MANUAL
+            battery.origin == DataOrigin.ESTIMATED -> TelemetryStatus.ESTIMATED
             else -> TelemetryStatus.LIVE_MEASURED
         }
         val fresh = battery?.takeIf { usable }
@@ -211,36 +215,31 @@ object VoltVehicle {
      */
     @JvmStatic
     @JvmOverloads
-    fun shortLabel(arrival: ArrivalEstimate? = null, nowMs: Long = System.currentTimeMillis()): String? {
-        provider?.refresh()
-        val battery = provider?.lastBattery ?: return null
-        val stale = !battery.usableAt(nowMs)
-        val now = "${battery.socPercent.roundToInt()} %" + if (stale) " ?" else ""
+    fun shortLabel(arrival: ArrivalEstimate? = null, nowMs: Long = System.currentTimeMillis()): String? =
+        shortLabelOf(snapshot(nowMs = nowMs).copy(arrival = arrival))
+
+    /** [shortLabel] from one [snapshot]: the tag, the "?" and the arrival come from the same reading. */
+    @JvmStatic
+    fun shortLabelOf(t: VehicleTelemetry): String? {
+        val battery = t.battery ?: return null
+        val now = "${battery.socPercent.roundToInt()} %" + if (t.usable) "" else " ?"
         val tag = when (battery.origin) {
             DataOrigin.SIMULATED -> "SIM "
             DataOrigin.MANUAL -> "✎ "
+            DataOrigin.ESTIMATED -> "≈ "
             else -> ""
         }
-        val suffix = if (stale || arrival == null) "" else arrivalSuffix(arrival)
+        val arrival = t.arrival
+        val suffix = if (!t.usable || arrival == null) "" else arrivalSuffix(arrival)
         return tag + now + suffix
     }
 
     /**
-     * [shortLabel] from one [snapshot]: the level, its tag and the arrival estimate all come from the same reading.
-     * Same texts: "62 %", "SIM 62 % → ≈ 18 %", "✎ 62 % → ⚡", "62 % ?" when not usable, null without a reading.
+     * Android Auto name (PR #7) of [shortLabelOf] (PR #9): one implementation, so the "≈" tag of an estimated level
+     * is never lost on the car screen.
      */
     @JvmStatic
-    fun shortLabel(telemetry: VehicleTelemetry): String? {
-        val battery = telemetry.battery ?: return null
-        val now = "${battery.socPercent.roundToInt()} %" + if (telemetry.usable) "" else " ?"
-        val tag = when (battery.origin) {
-            DataOrigin.SIMULATED -> "SIM "
-            DataOrigin.MANUAL -> "✎ "
-            else -> ""
-        }
-        val arrival = telemetry.arrival?.takeIf { telemetry.usable }
-        return tag + now + (arrival?.let(::arrivalSuffix) ?: "")
-    }
+    fun shortLabel(telemetry: VehicleTelemetry): String? = shortLabelOf(telemetry)
 
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"

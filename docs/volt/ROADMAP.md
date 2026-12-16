@@ -22,6 +22,8 @@
 - 🟡 Transport BLE (Vgate iCar Pro), recherche et permissions : écrit, jamais essayé sur le boîtier
 - 🟡 Laboratoire OBD2 (valeurs brutes et décodées, confiance, simulateur, journal exportable, relevés CSV, approbation du SoC par le conducteur) : écrit, non essayé sur téléphone
 - 🟡 Saisie manuelle du niveau de batterie (repli, périmée après 30 min) et provenance affichée : écrit, testé en JVM, non essayé sur téléphone
+- 🟡 Estimation continue du niveau entre deux mesures (GPS + modèle, incertitude affichée, recalage sur mesure) : écrit, testé en JVM, non essayé en voiture
+- ⬜ Campagne d'essais e-208 puis Kona (`OBD2_TEST_PROTOCOL.md`) : compatibilité réelle **expérimentale** d'ici là
 - ✅ Profils e-208 2019-2023 et 2023+, Kona 1re et 2e génération, sourcés (tests JVM) ; générations sans source tenues hors navigation
 - 🟡 Écran Réglages > Véhicule électrique
 - ✅ Adaptateur acheté : Vgate iCar Pro BLE 4.0, reçu le 17/12/2026

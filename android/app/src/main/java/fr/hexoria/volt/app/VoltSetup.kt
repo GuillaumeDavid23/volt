@@ -22,6 +22,7 @@ import fr.hexoria.volt.ev.DrivingDetector
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.ObdApproval
@@ -73,6 +74,12 @@ object VoltSetup {
     @JvmField
     val manual = ManualVehicleDataProvider()
 
+    /** Battery level carried forward between reliable readings, from GPS distance and the consumption model. */
+    val estimate = SocEstimator(
+        { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
+        { VoltVehicle.profile.usableCapacityKwh },
+    )
+
     private var readings: ObdReadingsStore? = null
     private var lifecycleInstalled = false
     private var appVisible = true
@@ -97,11 +104,13 @@ object VoltSetup {
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
+        // OBD2 first, then the typed level, then the estimate carried forward from whichever was last reliable.
         val provider: VehicleDataProvider? = when {
-            obd != null -> PriorityVehicleDataProvider(listOf(obd, manual))
-            manual.lastBattery != null -> manual
+            obd != null -> PriorityVehicleDataProvider(listOf(obd, manual, estimate))
+            manual.lastBattery != null -> PriorityVehicleDataProvider(listOf(manual, estimate))
             else -> null
         }
+        provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
         VoltVehicle.use(provider, profile.energyProfile ?: VoltVehicle.profile)
         installLifecycle(app)
     }
@@ -131,7 +140,8 @@ object VoltSetup {
         manual.enter(socPercent)
         saveManual(context)
         obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
-        if (VoltVehicle.provider == null) VoltVehicle.use(manual, VoltVehicle.profile)
+        if (VoltVehicle.provider == null) start(context)
+        manual.lastBattery?.let(estimate::anchor)
     }
 
     /** Saves the typed level with its time and validity, so a restart never lengthens it. */
@@ -232,7 +242,12 @@ object VoltSetup {
         )
         // A typed level holds less while the car moves: with navigation, or when GPS speed says so without it.
         MwmApplication.from(app).locationHelper.addListener { location ->
-            if (location.hasSpeed() && motion.onFix(location.speed.toDouble(), location.time)) updateDriving(app)
+            if (location.hasSpeed()) {
+                // Monotonic time: a clock change cannot create or erase distance.
+                val t = location.elapsedRealtimeNanos / NANOS_PER_MS
+                estimate.onFix(location.speed.toDouble(), t)
+                if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
+            }
         }
         RoutingController.get().addNavigationStateListener { active ->
             navigating = active
@@ -338,6 +353,7 @@ object VoltSetup {
         }
         if (previous != null && previous.energyProfile != profile.energyProfile) {
             manual.clear()
+            estimate.clear()
             saveManual(context)
             obdLog.event("vehicle changed: manual battery level cleared")
         }
@@ -383,4 +399,5 @@ object VoltSetup {
     /** Simulated car drains as if driving at about 90 km/h. */
     private const val SIM_DRIVE_KW = 14.0
     private const val BUDGET_SPEED_KMH = 90.0
+    private const val NANOS_PER_MS = 1_000_000L
 }

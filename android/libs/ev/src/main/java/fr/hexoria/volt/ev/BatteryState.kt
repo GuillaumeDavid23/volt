@@ -26,6 +26,9 @@ enum class DataTrust {
     /** Typed by the driver. */
     TYPED_BY_DRIVER,
 
+    /** Computed by VoltNav from the last reliable level and the distance driven since: never a measure. */
+    ESTIMATED,
+
     /** Simulator. */
     SIMULATED,
 
@@ -47,6 +50,12 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
     MANUAL(true, BatteryState.MANUAL_MAX_AGE_MS),
     SIMULATOR(true, BatteryState.DEFAULT_MAX_AGE_MS),
 
+    /**
+     * [SocEstimator]: last reliable level minus the energy of the distance driven since. Its validity ends when its
+     * uncertainty grows too large ([BatteryState.validUntilMs]), not after a fixed age.
+     */
+    ESTIMATE(true, BatteryState.ESTIMATE_MAX_AGE_MS),
+
     /** Source not declared by its producer: shown, never used in calculations. Every Volt provider sets its own. */
     UNKNOWN(false, BatteryState.DEFAULT_MAX_AGE_MS),
 }
@@ -58,6 +67,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  * @param validUntilMs optional earlier end of validity set by the producer (a manual entry while driving).
  * @param trust how far the value was checked; [DataTrust.APPROVED_BY_DRIVER] values disappear when approval is revoked.
  * @param vehicleId producer's vehicle setup (OBD profile and decoder version), or null.
+ * @param uncertaintyPoints estimated error of [socPercent] in SoC points (estimates only); grows with time and
+ * distance.
  */
 data class BatteryState(
     val socPercent: Double,
@@ -73,6 +84,7 @@ data class BatteryState(
     val validUntilMs: Long? = null,
     val trust: DataTrust = DataTrust.UNVERIFIED,
     val vehicleId: String? = null,
+    val uncertaintyPoints: Double? = null,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }
@@ -103,6 +115,9 @@ data class BatteryState(
          * ([ManualVehicleDataProvider.setDriving]).
          */
         const val MANUAL_MAX_AGE_MS = 30 * 60 * 1000L
+
+        /** Hard cap for an estimate; its uncertainty usually ends it earlier. */
+        const val ESTIMATE_MAX_AGE_MS = 6 * 60 * 60 * 1000L
 
         /** Tolerated difference between the producer's clock and ours (the phone clock is the only one today). */
         const val CLOCK_SKEW_MS = 5_000L

@@ -43,7 +43,11 @@ class PriorityVehicleDataProvider(
     var activeSource: VehicleDataProvider? = null
         private set
 
-    override fun refresh() = recompute()
+    override fun refresh() {
+        if (!running) return
+        sources.forEach { it.refresh() } // an estimate's uncertainty grows with time
+        recompute()
+    }
 
     @Synchronized
     private fun recompute() {

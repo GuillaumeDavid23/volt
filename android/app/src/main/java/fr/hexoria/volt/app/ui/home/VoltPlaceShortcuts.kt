@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.ui.home
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.text.format.DateFormat
 import android.view.View
 import android.widget.Toast
@@ -52,9 +53,34 @@ object VoltPlaceShortcuts {
         }
     }
 
+    const val EXTRA_ROUTE_TO = "fr.hexoria.volt.ROUTE_TO"
+    const val EXTRA_OPEN_SEARCH = "fr.hexoria.volt.OPEN_SEARCH"
+
+    fun mapIntent(context: Context): Intent =
+        Intent(context, MwmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+    /** Route from the current position; from another screen, the map opens first. */
     fun routeTo(activity: Activity, place: PlaceShortcut) {
-        val point = MapObject.createMapObject(MapObject.API_POINT, place.name, "", place.lat, place.lon)
-        (activity as? MwmActivity)?.startLocationToPoint(point)
+        if (activity is MwmActivity) {
+            activity.startLocationToPoint(
+                MapObject.createMapObject(MapObject.API_POINT, place.name, "", place.lat, place.lon),
+            )
+        } else {
+            activity.startActivity(mapIntent(activity).putExtra(EXTRA_ROUTE_TO, place.kind.key))
+        }
+    }
+
+    /** Requests of My places to the map. Returns true when the intent was one of them. */
+    @JvmStatic
+    fun handleIntent(activity: MwmActivity, intent: Intent): Boolean {
+        if (intent.getBooleanExtra(EXTRA_OPEN_SEARCH, false)) {
+            activity.showSearch("")
+            return true
+        }
+        val key = intent.getStringExtra(EXTRA_ROUTE_TO) ?: return false
+        val kind = ShortcutKind.entries.firstOrNull { it.key == key } ?: return true
+        VoltPlaceStore.get(activity, kind)?.let { routeTo(activity, it) }
+        return true
     }
 
     /** Not set yet: the current position, or a hint to pick the place from its card. */

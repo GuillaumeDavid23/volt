@@ -12,6 +12,7 @@
   <dimen name="volt_home_tile_text_max">96dp</dimen>
   <dimen name="volt_home_list_card_width">112dp</dimen>
   <dimen name="volt_menu_tile_height">108dp</dimen>
+  <dimen name="volt_list_tile">44dp</dimen>
   <!-- Swipe distance that opens the half level from the collapsed bar. -->
   <dimen name="volt_home_swipe_open">24dp</dimen>
 </resources>

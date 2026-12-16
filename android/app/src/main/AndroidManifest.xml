@@ -523,7 +523,7 @@
         android:theme="@style/MwmTheme.CardBg"
         android:configChanges="orientation|screenLayout|screenSize"
         android:screenOrientation="fullUser"
-        android:label="@string/bookmarks_and_tracks"
+        android:label="@string/volt_my_places"
         android:parentActivityName="app.organicmaps.MwmActivity"
         android:windowSoftInputMode="adjustResize" />
 

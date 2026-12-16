@@ -34,4 +34,5 @@
   <string name="volt_place_saved">%1$s enregistré sur ce téléphone</string>
   <string name="volt_place_position_of">Position du %1$s</string>
   <string name="volt_place_save_as">Enregistrer comme</string>
+  <string name="volt_places_history">Historique</string>
 </resources>

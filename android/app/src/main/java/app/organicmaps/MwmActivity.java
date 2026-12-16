@@ -289,6 +289,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
       return;
     }
 
+    // VoltNav UI 2.1: route to Home or Work, or open the search history, from My places.
+    if (fr.hexoria.volt.app.ui.home.VoltPlaceShortcuts.handleIntent(this, intent))
+      return;
+
     final long categoryId = intent.getLongExtra(EXTRA_CATEGORY_ID, -1);
     final long bookmarkId = intent.getLongExtra(EXTRA_BOOKMARK_ID, -1);
     final long trackId = intent.getLongExtra(EXTRA_TRACK_ID, -1);

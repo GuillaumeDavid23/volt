@@ -26,6 +26,7 @@ import app.organicmaps.sdk.util.ConnectionState
 import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.ev.maps.GeoPoint
 import fr.hexoria.volt.ev.maps.MapBatchPlan
@@ -50,8 +51,22 @@ class VoltNearbyMapsActivity : BaseToolbarActivity() {
     override fun getToolbarTitle(): Int = R.string.volt_nearby_title
 
     companion object {
+        private const val KEY_OFFERED = "volt_nearby_offered"
+
         @JvmStatic
         fun intent(context: Context): Intent = Intent(context, VoltNearbyMapsActivity::class.java)
+
+        /**
+         * First launch proposal: true until the screen was offered once. The caller (UX 2.1) decides where
+         * and when to show the proposal, then calls [markOffered]; the screen itself never downloads alone.
+         */
+        @JvmStatic
+        fun shouldOffer(context: Context): Boolean =
+            !PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OFFERED, false)
+
+        @JvmStatic
+        fun markOffered(context: Context) =
+            PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OFFERED, true) }
     }
 }
 
@@ -91,6 +106,8 @@ class VoltNearbyMapsFragment : Fragment() {
             VoltHaptics.confirm(it)
             startDownload()
         }
+        // Once the screen was seen, from any entry, the first launch proposal is not needed any more.
+        VoltNearbyMapsActivity.markOffered(requireContext())
         search(savedRadius())
     }
 
@@ -205,20 +222,41 @@ class VoltNearbyMapsFragment : Fragment() {
     }
 
     private fun summaryText(p: MapBatchPlan): String = when (p.blocker) {
-        MapBatchPlan.Blocker.TOO_MANY_REGIONS -> getString(R.string.volt_nearby_too_many, MapBatchPlanner.MAX_REGIONS)
-
-        MapBatchPlan.Blocker.TOO_LARGE -> getString(R.string.volt_nearby_too_large, size(MapBatchPlanner.MAX_BYTES))
-
         MapBatchPlan.Blocker.NOT_ENOUGH_SPACE ->
             getString(R.string.volt_nearby_no_space, size(MapBatchPlanner.FREE_SPACE_MARGIN_BYTES))
 
         MapBatchPlan.Blocker.OFFLINE -> getString(R.string.volt_nearby_offline)
 
-        MapBatchPlan.Blocker.NOTHING_SELECTED, null -> getString(
-            if (p.usesMobileData) R.string.volt_nearby_summary_mobile else R.string.volt_nearby_summary_wifi,
-            size(p.totalBytes),
-            size(p.freeBytesAfter.coerceAtLeast(0)),
-        )
+        MapBatchPlan.Blocker.NOTHING_SELECTED, null -> {
+            val base = getString(
+                if (p.usesMobileData) R.string.volt_nearby_summary_mobile else R.string.volt_nearby_summary_wifi,
+                size(p.totalBytes),
+                size(p.freeBytesAfter.coerceAtLeast(0)),
+            )
+            if (p.overLimits.isEmpty()) base else base + "\n" + getString(R.string.volt_nearby_over_limit_hint)
+        }
+    }
+
+    /** Past 10 maps or 1 GB the user confirms once more, with the numbers; storage and network rules still apply. */
+    private fun confirmOverLimits(p: MapBatchPlan, onConfirm: () -> Unit) {
+        if (p.overLimits.isEmpty()) {
+            onConfirm()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
+            .setTitle(R.string.volt_nearby_over_limit_title)
+            .setMessage(
+                getString(
+                    R.string.volt_nearby_over_limit_message,
+                    p.selected.size,
+                    size(p.totalBytes),
+                    MapBatchPlanner.MAX_REGIONS,
+                    size(MapBatchPlanner.MAX_BYTES),
+                ),
+            )
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.volt_nearby_over_limit_confirm) { _, _ -> onConfirm() }
+            .show()
     }
 
     private fun startDownload() {
@@ -226,12 +264,14 @@ class VoltNearbyMapsFragment : Fragment() {
         val context = requireContext()
         val absent = p.selected.filter { it.state == RegionState.ABSENT }.map { it.id }.toTypedArray()
         val outdated = p.selected.filter { it.state == RegionState.OUTDATED }.map { it.id }
-        // Same checks as the downloader: free space, then the mobile data question when not on Wi-Fi.
-        MapManagerHelper.warnOn3g(context, p.totalBytes) {
-            if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, false)
-            outdated.forEach { MapManagerHelper.startUpdate(context, it) }
-            startActivity(Intent(context, DownloaderActivity::class.java))
-            activity?.finish()
+        confirmOverLimits(p) {
+            // Same checks as the downloader: free space, then the mobile data question when not on Wi-Fi.
+            MapManagerHelper.warnOn3g(context, p.totalBytes) {
+                if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, false)
+                outdated.forEach { MapManagerHelper.startUpdate(context, it) }
+                startActivity(Intent(context, DownloaderActivity::class.java))
+                activity?.finish()
+            }
         }
     }
 

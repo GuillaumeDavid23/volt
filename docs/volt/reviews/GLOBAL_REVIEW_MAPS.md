@@ -172,3 +172,10 @@ Ordre proposé : M5 et M1 d'abord (sans risque pour l'alpha), puis M2 en une seu
 | M4 | Vague 3 | Dialogue des cartes manquantes enrichi. |
 
 Choix technique : plutôt que de calculer la distance aux polygones en C++, on échantillonne le disque et on demande la région de chaque point. Le natif reste une simple recherche de point (déjà utilisée par upstream), et toute la logique est testable en JVM. Précision : un pas de grille (1 km à 25 km, 4 km à 100 km), plus un cercle de 72 points au bord pour ne pas manquer une région qui ne touche que la limite.
+
+### 10.1 Compléments du 16/12 midi (Guillaume)
+
+- **Plafonds dépassables** : au-delà de 10 cartes ou 1 Go, le lot n'est plus bloqué ; une seconde confirmation explicite rappelle le nombre de cartes et le total (« Télécharger quand même »), utile pour un long trajet de vacances. La marge de 500 Mo, l'absence de connexion et la politique données mobiles / itinérance (`warnOn3g`, `NetworkPolicy`) restent bloquantes. Planificateur : `MapBatchPlan.overLimits` (REGIONS, SIZE) au lieu de deux blocages ; 10 tests JVM.
+- **Proposition au premier démarrage** : `VoltNearbyMapsActivity.shouldOffer(context)` / `markOffered(context)` exposés ; le placement (quand, où) appartient au chantier UX 2.1 (#20).
+- **Roadmap** : cartes autour de vous au premier démarrage ; détection et téléchargement des cartes manquantes le long d'un itinéraire (M4, vague 3) ; coordination future avec VoltNav Places Engine pour des packs régionaux de commerces et points d'intérêt, qui suivraient le même découpage en régions, la même confirmation et les mêmes protections d'espace et de réseau.
+- **Toujours ouvert** : infrastructure et droits d'utilisation des cartes (§2), à régler avant toute automatisation à grande échelle ou diffusion publique.

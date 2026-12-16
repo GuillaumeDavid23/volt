@@ -26,13 +26,21 @@ data class MapBatchPlan(
     val blocker: Blocker?,
     /** True when the batch would use mobile data: the confirmation repeats the total. */
     val usesMobileData: Boolean,
+    /**
+     * Limits the batch goes past. They are not blockers: a long holiday trip may need more, so the user
+     * confirms them explicitly in a second step. Storage and network checks are never overridable.
+     */
+    val overLimits: Set<OverLimit>,
 ) {
-    enum class Blocker { NOTHING_SELECTED, TOO_MANY_REGIONS, TOO_LARGE, NOT_ENOUGH_SPACE, OFFLINE }
+    enum class Blocker { NOTHING_SELECTED, NOT_ENOUGH_SPACE, OFFLINE }
+
+    enum class OverLimit { REGIONS, SIZE }
 
     val canDownload: Boolean get() = blocker == null
 }
 
 object MapBatchPlanner {
+    /** Above these, a second explicit confirmation is required (not a hard cap). */
     const val MAX_REGIONS = 10
     const val MAX_BYTES = 1_000_000_000L
 
@@ -59,8 +67,6 @@ object MapBatchPlanner {
         val freeAfter = freeBytes - total
         val blocker = when {
             selected.isEmpty() -> MapBatchPlan.Blocker.NOTHING_SELECTED
-            selected.size > MAX_REGIONS -> MapBatchPlan.Blocker.TOO_MANY_REGIONS
-            total > MAX_BYTES -> MapBatchPlan.Blocker.TOO_LARGE
             freeAfter < FREE_SPACE_MARGIN_BYTES -> MapBatchPlan.Blocker.NOT_ENOUGH_SPACE
             network == NetworkKind.OFFLINE -> MapBatchPlan.Blocker.OFFLINE
             else -> null
@@ -73,6 +79,10 @@ object MapBatchPlanner {
             blocker = blocker,
             // Mobile data and roaming are not decided here: the app's data policy asks or refuses next.
             usesMobileData = network == NetworkKind.MOBILE,
+            overLimits = buildSet {
+                if (selected.size > MAX_REGIONS) add(MapBatchPlan.OverLimit.REGIONS)
+                if (total > MAX_BYTES) add(MapBatchPlan.OverLimit.SIZE)
+            },
         )
     }
 }

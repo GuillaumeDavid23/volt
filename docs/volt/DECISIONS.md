@@ -25,11 +25,19 @@
 | 15/12/2026 | Couleurs OM redirigées vers des jetons `volt_*` | Palette centralisée, peu de lignes upstream modifiées |
 | 15/12/2026 | Police système, pas de police embarquée | APK plus léger ; chiffres tabulaires pour la stabilité des valeurs |
 | 15/12/2026 | Barre de catégories permanente au lieu du menu circulaire | Un geste au lieu de deux en conduisant ; bornes de recharge en premier |
+| 16/12/2026 | Profils OBD séparés des transports ; quatre niveaux de confiance par valeur | Ajouter une voiture ou un boîtier sans toucher à l'autre ; ne jamais présenter un décodage non sourcé comme sûr |
+| 16/12/2026 | Navigation alimentée seulement par des valeurs recoupées (ou validées sur la voiture) | Les générations sans source (e-208 51 kWh, Kona SX2) restent dans le laboratoire jusqu'à un essai réel |
+| 16/12/2026 | Tension e-208 rétrogradée en « une source » | Ses deux références WiCAN ont la même origine |
+| 16/12/2026 | BLE : UUID connus puis découverte générique, chaque canal sondé par `ATI` | Pas de service série BLE standard ; le Vgate iCar Pro est BLE seul |
+| 16/12/2026 | Source OBD en pause quand l'app est en arrière-plan sans navigation | Économie de batterie du téléphone et du 12 V |
+| 16/12/2026 | Laboratoire OBD2 en activité séparée avec une seule entrée | Ne pas concurrencer les écrans Véhicule / Adaptateur de la PR #8, limiter les conflits |
+| 16/12/2026 | `TelemetrySource` + combinateur de sources, données Android Auto exclues des calculs | Préparer OBD2, Android Auto, saisie manuelle et simulateur sans brancher de source non validée |
 | 15/12/2026 | Nom affiché « VoltNav », icône adaptative VoltNav, APK `VoltNav-<versionCode>-…apk` | Cohérence avec le dépôt pour v0.1.0-alpha.1 ; `fr.hexoria.volt`, signatures et packages Java inchangés (une mise à jour s'installe par-dessus) |
 
 ## Limites connues
 
 - **Rien n'a été testé sur la voiture ni sur un adaptateur réel.** Le transport Bluetooth, les PID et l'affichage Android Auto sont vérifiés par des tests unitaires et la compilation seulement.
+- OBD2 : transport BLE, laboratoire et profils Kona écrits et testés en JVM seulement ; premier essai réel prévu le 17/12 avec un Vgate iCar Pro BLE (voir `OBD2_FIRST_TEST.md`).
 - Batterie lisible uniquement voiture allumée (READY). Pendant une recharge voiture éteinte, Volt n'a pas de données.
 - L'insertion automatique des arrêts n'a été vérifiée que par les tests et la compilation, jamais sur un vrai trajet ni dans Android Auto.
 - Pas de recalcul des arrêts en cours de navigation : la pastille batterie d'Android Auto montre le SoC d'arrivée estimé, mais Volt ne déplace pas les arrêts si la batterie baisse plus vite que prévu.

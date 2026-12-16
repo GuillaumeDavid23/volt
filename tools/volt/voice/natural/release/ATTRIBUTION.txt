@@ -1,0 +1,15 @@
+VoltNav Natural, French voice pack pocket-tts-fr6 v1 (int8)
+
+Model: Pocket TTS by Kyutai (https://kyutai.org), French 6-layer model, weights from
+huggingface.co/kyutai/pocket-tts-without-voice-cloning, licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).
+Changes: converted by VoltNav to ONNX (tools/volt/voice/natural/export_onnx.py) and
+quantized to int8 (tools/volt/voice/natural/quantize.py). No voice cloning encoder.
+Voice "Estelle": precomputed state from Kyutai recordings released as CC0
+(kyutai/tts-voices, unmute-prod-website). Downloaded by the app from Hugging Face.
+
+Source revisions: model.safetensors SHA-256 56366cfed6c25bfcd3bf4c61e66e06efaf52e78a5d06e1dcade1c588495bc699
+(languages/french, unchanged up to revision 0fc18535ef60b43603130f82832a2b6dbbe6b04b).
+Kyutai's usage policy for Pocket TTS forbids, among others, voice impersonation or cloning
+without consent and presenting generated audio as genuine recordings of real people.
+No warranty. These files are not covered by VoltNav's Apache 2.0 licence: CC BY 4.0 applies.

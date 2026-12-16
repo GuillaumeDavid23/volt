@@ -97,6 +97,7 @@ Piste ouverte le 16/12/2026 après l'essai de Marmalade par Guillaume (rendu jug
 | `french_24l`, 2 cœurs | 642 Mo | 312 ms | 2 679 / 4 271 ms | 1,14 | 0,190 | 18/34 |
 
   Référence, même corpus et même transcription : Piper siwis 0,161 et 15/34, Kokoro fp32 0,149 et 16/34. Pocket TTS diffuse l'audio pendant le calcul : la parole peut commencer environ 0,1 s après la demande, mieux que Piper, qui doit finir la phrase avant de la jouer. Échantillons : project-files `voltnav-voice/pocket-tts/`.
+- **VoltNav Natural (16/12, chantier expérimental en pause)** : export ONNX du modèle français réussi (parité 1e-6 avec PyTorch), int8 120 Mo téléchargés, premier morceau 28 ms et RTF 0,20 sur le CPU cloud, socle Kotlin dans `libs/ev/.../voice/natural/`. Moteur Android pas encore écrit. Détails : `docs/volt/reviews/GLOBAL_REVIEW_NATURAL.md`, scripts `tools/volt/voice/natural/`.
 - **Reste à prouver** : export ONNX du modèle français et boucle d'inférence (modèle de langue en flux + décodeur Mimi) en Kotlin, latence et chauffe sur le S26 Ultra, consommation, mémoire (~250 Mo chargés pendant la navigation), téléchargement du modèle dans l'app (données, pas de code exécutable). Plusieurs jours de travail : c'est l'option recommandée si Guillaume veut une voix intégrée.
 
 ## Mesures sur PC (Piper et Kokoro)

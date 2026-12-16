@@ -177,4 +177,30 @@ Changement du moteur partagé avec Organic Maps : à proposer aussi en amont (le
 
 **R2, synonymes d'enseignes.** Ajouter « Mac Donald », « MacDo » à `data/categories_brands.txt` a été essayé : sans effet. Les synonymes de marques sont écrits dans l'index de recherche **au moment où la carte est générée** (`generator/search_index_builder.cpp`), pas lus par l'app. Ils n'arriveront donc qu'avec des cartes régénérées : contribution en amont à Organic Maps ou cartes produites par VoltNav (chantier cartes #19). Rien n'est changé dans la PR.
 
-**R4, commune après ses rues homonymes (« St Riquier »).** Essayé puis abandonné (consigne : ne garder qu'un correctif sans recul). Diagnostic avec `volt_search_bench --ranking`, qui affiche le score de classement de chaque résultat : avec « Saint-Riquier », le village sort 1er (score 0,541 contre 0,513 pour la meilleure rue). Avec « St Riquier », le village **n'est pas récupéré du tout** dans les 30 résultats : seules les rues et lieux « Saint-Riquier » le sont, via le synonyme « st » → « saint ». Même effet pour « St Valery » (Saint-Valery-sur-Somme absent, son canal et son port présents). Ce n'est donc pas un problème de classement mais de récupération des communes avec une abréviation. Deux essais sans effet sur le banc : ne plus traiter « st » comme mot de rue courant (`query_params.cpp`), et ajouter « ste » → « sainte » (« Ste Catherine » 9e → 8e seulement). La cause est plus profonde dans l'appariement des localités (`locality_scorer.cpp`, `geocoder.cpp`) : non engagé, à reprendre seulement si Guillaume le juge prioritaire. En attendant, « Saint-Riquier » écrit en entier fonctionne.
+**R4, commune après ses rues homonymes (« St Riquier »).** Premier essai abandonné, puis résolu le 16/12 à la demande de Guillaume : voir §10. (consigne : ne garder qu'un correctif sans recul). Diagnostic avec `volt_search_bench --ranking`, qui affiche le score de classement de chaque résultat : avec « Saint-Riquier », le village sort 1er (score 0,541 contre 0,513 pour la meilleure rue). Avec « St Riquier », le village **n'est pas récupéré du tout** dans les 30 résultats : seules les rues et lieux « Saint-Riquier » le sont, via le synonyme « st » → « saint ». Même effet pour « St Valery » (Saint-Valery-sur-Somme absent, son canal et son port présents). Ce n'est donc pas un problème de classement mais de récupération des communes avec une abréviation. Deux essais sans effet sur le banc : ne plus traiter « st » comme mot de rue courant (`query_params.cpp`), et ajouter « ste » → « sainte » (« Ste Catherine » 9e → 8e seulement). La cause est plus profonde dans l'appariement des localités (`locality_scorer.cpp`, `geocoder.cpp`) : non engagé, à reprendre seulement si Guillaume le juge prioritaire. En attendant, « Saint-Riquier » écrit en entier fonctionne.
+
+## 10. Abréviations St/Saint et fautes de frappe : fait (16/12)
+
+Demande de Guillaume (11h17) : St/Saint, Ste/Sainte, accents, traits d'union, variantes orthographiques ; « St Riquier » en test de non-régression. Tout est dans le moteur C++ (`libs/search`, `libs/indexer`), donc commun à Android, Android Auto et à un futur iOS ; aucun code Android.
+
+**Ce qui marchait déjà**, vérifié sur le banc : accents (« Crecy en Ponthieu » → Crécy-en-Ponthieu 1er), traits d'union ou non (« Mers les Bains », « St Valery s/ Somme »), faute de frappe sur un mot seul (« Abbevile », « Riquir »).
+
+**Cause de l'échec de « St Riquier ».** La présélection des communes (`locality_scorer.cpp`) compare les mots tapés au nom de la commune **sans** les synonymes : « st » ne ressemble pas à « saint », le village obtient un score de 0,15 au lieu de 0,51 et passe derrière les autres « Saint-… » (5 villages gardés au plus). Même chose pour un mot mal tapé : « riquir » ≠ « riquier ».
+
+**Correctifs.**
+1. Abréviations : en saisie française, « st », « ste », « sts », « stes » suivis d'un autre mot deviennent « saint », « sainte », « saints », « saintes » avant la recherche (`search::ExpandSaintAbbreviation`, `indexer/search_string_utils`, appelée par `Processor::SetQuery`). Un « St » final reste une rue (« Main St »). « st » reste un synonyme de « saint » pour trouver les noms abrégés dans OSM (« Boulangerie St Michel »). Fonction publique, réutilisable par Places Engine.
+2. Fautes de frappe : la présélection des communes accepte, mot par mot, les mêmes fautes que la recherche elle-même (0 sous 4 lettres, 1 de 4 à 7, 2 dès 8 ; `doc_vec.cpp`).
+
+**Mesures** (banc passé à 83 requêtes : V20 « Saint Riquir », V21 « St-Riquier », V22 « Crecy-en-Pontieu », V23 « St Valery ») :
+
+| | Top 1 | Top 5 | Trouvés |
+|---|---|---|---|
+| Avant (R1, 79 requêtes) | 64 (81 %) | 70 (89 %) | 72 (91 %) |
+| Après (83 requêtes) | 70 (84 %) | 75 (90 %) | 76 (92 %) |
+
+Gagnés : « St Riquier » 10e (rue, pas le village) → 1er, « Saint Riquir » 1er, « St-Riquier » 1er, « Crecy-en-Pontieu » 1er, « St Valery » 1er (Saint-Valery-sur-Somme), « gare » 4e → 1er, « cathédrale Amiens » 5e → 4e. Aucune requête n'a reculé. Résultats bruts : `tools/volt/search_bench/results-261110-st-saint.txt`.
+
+**Tests.** Nouveau test moteur `ProcessorTest.SaintAbbreviationAndMisprints` : « St Riquier », « st riquier », « St-Riquier » doivent donner au village le même score que « Saint-Riquier », et « Saint Riquir » / « St Riquir » doivent le trouver ; « Main St » trouve toujours Main Street. Sans les correctifs, il échoue (0,146 contre 0,508). `search_tests` et `search_integration_tests` passent en entier.
+
+**Limites.** Expansion seulement si la langue de saisie du téléphone est le français. Mots collés (« Lecrotoy ») non gérés. Rien d'essayé sur téléphone.
+

@@ -32,6 +32,12 @@ class SimulatedElm327(
 
         /** The link drops every 37 exchanges. */
         DROPS,
+
+        /**
+         * Every 4th read times out and its answer arrives late, in place of the next answer, until [drain] is
+         * called: a desynchronised adapter.
+         */
+        LATE,
     }
 
     /** Values the fake car reports. Edit them from tests or let [drive] change them. */
@@ -53,6 +59,7 @@ class SimulatedElm327(
     private var count = 0
 
     override fun open() {
+        pendingLate = null // a new link starts clean
         sleeper(latencyMs * 5)
         open = true
         count = 0
@@ -94,7 +101,28 @@ class SimulatedElm327(
         val request = profile.requests.firstOrNull { cmd.startsWith("22" + it.did) } ?: return "NO DATA\r\r>"
         val payload = intArrayOf(0x62, request.did.substring(0, 2).toInt(16), request.did.substring(2).toInt(16)) +
             data(request)
-        return frames(request.rxHeader, payload) + "\r>"
+        val answer = frames(request.rxHeader, payload) + "\r>"
+        return if (scenario == Scenario.LATE) late(answer, command) else answer
+    }
+
+    /** [Scenario.LATE]: returns the answer left over from the previous command, keeps this one for later. */
+    private fun late(answer: String, command: String): String {
+        val late = pendingLate
+        pendingLate = answer
+        if (count % LATE_EVERY == 0) throw ObdTimeoutException("Simulated timeout after $command, answer comes late")
+        if (late == null) pendingLate = null
+        return late ?: answer
+    }
+
+    private var pendingLate: String? = null
+
+    /** Number of [drain] calls, for tests. */
+    var drains = 0
+        private set
+
+    override fun drain(maxMs: Long) {
+        drains++
+        pendingLate = null
     }
 
     private var rx = ""
@@ -157,6 +185,7 @@ class SimulatedElm327(
     companion object {
         private const val DROP_EVERY = 37
         private const val FLAKY_EVERY = 3
+        private const val LATE_EVERY = 4
         private const val HKMC_0101_LEN = 59
         private const val HKMC_0105_LEN = 42
         private const val DEFAULT_USABLE_KWH = 50.0

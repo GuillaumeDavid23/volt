@@ -7,6 +7,7 @@ import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VoltVehicle
@@ -20,8 +21,10 @@ object VoltBatteryUi {
     /** Lines such as "62 % · OBD2 measure · 14 s ago · used by navigation". Empty without any reading. */
     @JvmStatic
     fun provenanceLines(context: Context, nowMs: Long = System.currentTimeMillis()): List<String> {
-        val status = VoltVehicle.telemetryStatus(nowMs)
-        val battery = VoltVehicle.provider?.lastBattery
+        // One snapshot: the line and the status below describe the same reading.
+        val telemetry = VoltVehicle.snapshot(nowMs = nowMs)
+        val status = telemetry.status
+        val battery = telemetry.battery
         val lines = mutableListOf<String>()
         if (battery != null) {
             lines += context.getString(
@@ -52,8 +55,14 @@ object VoltBatteryUi {
 
     private fun sourceLabel(battery: BatteryState): Int = when {
         battery.origin == DataOrigin.SIMULATED -> R.string.volt_battery_source_sim
+
         battery.origin == DataOrigin.MANUAL -> R.string.volt_battery_source_manual
+
+        battery.source == TelemetrySource.OBD2 && battery.trust == DataTrust.APPROVED_BY_DRIVER ->
+            R.string.volt_battery_source_obd_approved
+
         battery.source == TelemetrySource.OBD2 -> R.string.volt_battery_source_obd
+
         else -> R.string.volt_battery_source_other
     }
 

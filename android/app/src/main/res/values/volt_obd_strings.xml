@@ -23,6 +23,7 @@
     <item>Car asleep (NO DATA)</item>
     <item>Unreliable answers</item>
     <item>Link drops</item>
+    <item>Late answers (desynchronised adapter)</item>
   </string-array>
   <string name="volt_obd_lab_state">Connection</string>
   <string name="volt_obd_lab_adapter_version">Adapter: %1$s · 12 V: %2$s</string>
@@ -67,7 +68,7 @@
   <string name="volt_obd_approve_yes">Yes, same value</string>
   <string name="volt_obd_approve_no">No, it differs</string>
   <string name="volt_obd_approve_need_reading">Wait for a battery level read less than 30 s ago, then compare it with the dashboard.</string>
-  <string name="volt_obd_approved_since">OBD2 battery level approved by you for this profile on %1$s.</string>
+  <string name="volt_obd_approved_since">Battery level validated by you on %1$s, with this adapter and this decoding version. Compared at: %2$s. Provisional: compare again at other levels.</string>
   <string name="volt_obd_not_approved">OBD2 battery level not approved: it is shown here only, navigation does not use it.</string>
   <string name="volt_obd_export_readings">Export timestamped readings (CSV)</string>
   <string name="volt_obd_export_none">No reading recorded yet.</string>
@@ -85,4 +86,7 @@
   <string name="volt_age_minutes">%1$d min</string>
   <string name="volt_obd_lab_profile_choose">Choose your vehicle…</string>
   <string name="volt_obd_lab_profile_none">No vehicle chosen: VoltNav does not query the car until you pick its profile. The simulator uses the Peugeot e-208 profile.</string>
+  <string name="volt_obd_approval_outdated">Your earlier validation no longer applies (adapter or decoding changed): compare with the dashboard again.</string>
+  <string name="volt_obd_add_comparison">Add a comparison with the dashboard</string>
+  <string name="volt_battery_source_obd_approved">OBD2 reading validated by you (provisional)</string>
 </resources>

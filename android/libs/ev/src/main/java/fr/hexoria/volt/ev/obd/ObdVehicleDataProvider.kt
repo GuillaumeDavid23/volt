@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.TelemetrySource
 import java.io.IOException
 import java.util.Locale
@@ -24,6 +25,12 @@ interface ObdTransport {
      * @throws ObdTimeoutException when no prompt arrives in time, [IOException] on link loss.
      */
     fun exchange(command: String, timeoutMs: Long): String
+
+    /**
+     * Resynchronises after a timeout or an interrupted command: discards whatever the adapter still sends (a late
+     * answer, the end of a fragment) for up to [maxMs], so it cannot be read as the answer to the next command.
+     */
+    fun drain(maxMs: Long) = Unit
 
     fun close()
 }
@@ -98,9 +105,21 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     var stats = ObdStats()
         private set
 
-    /** Set when the driver confirmed in the OBD lab that this profile's battery level matches the dashboard. */
+    /**
+     * Set when the driver confirmed in the OBD lab that this profile's battery level matches the dashboard.
+     * Revoking takes effect at once: a battery level published on the strength of the approval is withdrawn.
+     */
     @Volatile
     var navigationApproved: Boolean = false
+        set(value) {
+            synchronized(this) {
+                field = value
+                if (!value && lastBattery?.trust == DataTrust.APPROVED_BY_DRIVER) {
+                    log.event("approval revoked: battery level withdrawn from navigation")
+                    invalidate(connectionState)
+                }
+            }
+        }
 
     /** Receives one CSV line ([ObdCsv]) per decoded value and per link event. Called on the OBD thread. */
     @Volatile
@@ -241,9 +260,12 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             log.error("timeout: ${e.message}", request.command)
             stats = stats.copy(timeouts = stats.timeouts + 1, lastError = "timeout ${request.command}")
             consecutiveFailures++
+            transport.drain(DRAIN_MS)
             return Outcome.INVALID
         }
-        return when (val kind = Elm327.classify(raw)) {
+        val kind = Elm327.classify(raw)
+        if (kind == ResponseKind.INTERRUPTED) transport.drain(DRAIN_MS)
+        return when (kind) {
             ResponseKind.NO_DATA, ResponseKind.BUS_ERROR -> {
                 stats = stats.copy(noData = stats.noData + 1)
                 log.exchange(request.command, raw, kind.name)
@@ -307,7 +329,8 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             return
         }
         if (connectionState == ConnectionState.VEHICLE_ASLEEP) nextDue.clear() // woke up: read everything now
-        publish(ConnectionState.CONNECTED, navigationBattery())
+        // Same lock as a revocation, so a level computed just before it is never published after it.
+        synchronized(this) { publish(ConnectionState.CONNECTED, navigationBattery()) }
     }
 
     /** Battery for navigation, only from trusted values read in this cycle. */
@@ -331,6 +354,12 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             // Current stays out until its sign is checked on the car.
             batteryTempC = trusted(Signal.BATTERY_TEMP_AVG),
             source = if (origin == DataOrigin.SIMULATED) TelemetrySource.SIMULATOR else TelemetrySource.OBD2,
+            trust = when {
+                origin == DataOrigin.SIMULATED -> DataTrust.SIMULATED
+                soc.confidence.validatedOnVehicle -> DataTrust.VALIDATED_ON_VEHICLE
+                else -> DataTrust.APPROVED_BY_DRIVER
+            },
+            vehicleId = profile.vehicleId,
         )
     }
 
@@ -366,5 +395,8 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
 
         /** Longer than any request interval ([ObdProfiles.POLL_RARE_MS]) and the asleep probe. */
         private const val MAX_INTERVAL_MS = 15 * 60_000L
+
+        /** Longest wait for leftovers after a timeout: a late multi-frame answer ends well within it. */
+        private const val DRAIN_MS = 500L
     }
 }

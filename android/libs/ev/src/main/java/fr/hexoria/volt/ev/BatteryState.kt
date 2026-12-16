@@ -15,6 +15,24 @@ enum class DataOrigin {
     MANUAL,
 }
 
+/** How far a reading has been checked. Shown to the driver; only [UNVERIFIED] never reaches calculations. */
+enum class DataTrust {
+    /** Decoding validated on the car and documented (`PidConfidence.VEHICLE_VALIDATED`). */
+    VALIDATED_ON_VEHICLE,
+
+    /** Driver compared it with the dashboard in the OBD lab: provisional, for this vehicle setup only. */
+    APPROVED_BY_DRIVER,
+
+    /** Typed by the driver. */
+    TYPED_BY_DRIVER,
+
+    /** Simulator. */
+    SIMULATED,
+
+    /** Nothing checked. */
+    UNVERIFIED,
+}
+
 /**
  * Which kind of source produced a reading. Several can coexist; [PriorityVehicleDataProvider] picks one.
  *
@@ -38,6 +56,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  *
  * @param timestampMs wall-clock time of the reading, used to detect stale data.
  * @param validUntilMs optional earlier end of validity set by the producer (a manual entry while driving).
+ * @param trust how far the value was checked; [DataTrust.APPROVED_BY_DRIVER] values disappear when approval is revoked.
+ * @param vehicleId producer's vehicle setup (OBD profile and decoder version), or null.
  */
 data class BatteryState(
     val socPercent: Double,
@@ -51,6 +71,8 @@ data class BatteryState(
     val outsideTempC: Double? = null,
     val source: TelemetrySource = TelemetrySource.UNKNOWN,
     val validUntilMs: Long? = null,
+    val trust: DataTrust = DataTrust.UNVERIFIED,
+    val vehicleId: String? = null,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }

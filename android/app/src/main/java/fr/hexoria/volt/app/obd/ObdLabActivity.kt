@@ -206,7 +206,8 @@ class ObdLabFragment : Fragment() {
         approveButton = button(R.string.volt_obd_approve) { askApproval() }
         content.addView(approveButton)
         revokeButton = button(R.string.volt_obd_revoke) {
-            VoltSetup.setApproved(requireContext(), VoltSetup.profile(requireContext()), false, "revoked in lab")
+            val profile = VoltSetup.obdProvider?.profile ?: VoltSetup.selectedProfile(requireContext())
+            if (profile != null) VoltSetup.setApproved(requireContext(), profile, null, "revoked in lab")
         }
         content.addView(revokeButton)
         content.addView(button(R.string.volt_manual_button) { VoltBatteryUi.askManualLevel(requireContext()) })
@@ -383,19 +384,33 @@ class ObdLabFragment : Fragment() {
         return lines
     }
 
+    private fun renderApproval(obd: ObdVehicleDataProvider?, now: Long) {
+        val ctx = requireContext()
+        val profile = obd?.profile ?: VoltSetup.selectedProfile(ctx)
+        val saved = profile?.let { VoltSetup.approval(ctx, it) }
+        val approved = profile != null && VoltSetup.isApproved(ctx, profile)
+        val approval = when {
+            approved && saved != null -> getString(
+                R.string.volt_obd_approved_since,
+                DATE_FORMAT.format(Date(saved.approvedAtMs)),
+                saved.comparisonsSoc.joinToString(" · ") { "$it %" },
+            )
+
+            saved != null -> getString(R.string.volt_obd_approval_outdated)
+
+            else -> getString(R.string.volt_obd_not_approved)
+        }
+        navigation.text = (VoltBatteryUi.provenanceLines(ctx, now) + approval).joinToString("\n")
+        val measured = obd != null && VoltSetup.simulator == null
+        approveButton.visibility = if (measured) View.VISIBLE else View.GONE
+        approveButton.setText(if (approved) R.string.volt_obd_add_comparison else R.string.volt_obd_approve)
+        revokeButton.visibility = if (approved) View.VISIBLE else View.GONE
+    }
+
     private fun renderRest(obd: ObdVehicleDataProvider?, now: Long) {
         values.text = obd?.let { renderReadings(it.readings, now) } ?: getString(R.string.volt_obd_lab_no_values)
 
-        val profile = VoltSetup.profile(requireContext())
-        val approvedAt = VoltSetup.approvalTime(requireContext(), profile)
-        val approval = if (approvedAt != null) {
-            getString(R.string.volt_obd_approved_since, DATE_FORMAT.format(Date(approvedAt)))
-        } else {
-            getString(R.string.volt_obd_not_approved)
-        }
-        navigation.text = (VoltBatteryUi.provenanceLines(requireContext(), now) + approval).joinToString("\n")
-        approveButton.visibility = if (approvedAt == null && obd != null) View.VISIBLE else View.GONE
-        revokeButton.visibility = if (approvedAt != null) View.VISIBLE else View.GONE
+        renderApproval(obd, now)
 
         val entries = VoltSetup.obdLog.snapshot().takeLast(RAW_LINES)
         val fmt = SimpleDateFormat("HH:mm:ss", Locale.ROOT)
@@ -508,7 +523,7 @@ class ObdLabFragment : Fragment() {
             .setTitle(R.string.volt_obd_approve)
             .setMessage(getString(R.string.volt_obd_approve_question, value) + warning)
             .setPositiveButton(R.string.volt_obd_approve_yes) { _, _ ->
-                VoltSetup.setApproved(ctx, profile, true, "obd=${"%.1f".format(Locale.ROOT, soc.value)} % confirmed")
+                VoltSetup.setApproved(ctx, profile, value, "obd=${"%.1f".format(Locale.ROOT, soc.value)} % confirmed")
             }
             .setNegativeButton(R.string.volt_obd_approve_no) { _, _ ->
                 VoltSetup.obdLog.event("driver says dashboard differs from obd=${soc.value}")

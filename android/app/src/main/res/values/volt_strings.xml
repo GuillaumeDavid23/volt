@@ -110,6 +110,8 @@
   <string name="volt_voice_settings_get_voices">Download voices for this engine</string>
   <string name="volt_voice_settings_install_intro">Natural voice engines to try (separate apps, installed from their store, VoltNav does not include them):</string>
   <string name="volt_voice_settings_install">Install %1$s (%2$s)</string>
+  <string name="volt_voice_settings_installed_selected">%1$s is installed and chosen as the natural voice.</string>
+  <string name="volt_voice_settings_installed_no_voice">%1$s is installed but has no offline French voice yet: open it to download one, then come back.</string>
   <string name="volt_voice_settings_android_tts">Android speech settings</string>
   <string name="volt_voice_settings_no_app">No app can open this link.</string>
   <string name="volt_voice_settings_last_trip">Last navigation with this setting: %1$s</string>

@@ -53,6 +53,9 @@ class VoiceSettingsActivity : Activity() {
     private var probeQueue = ArrayDeque<Pair<String, String>>()
     private var previewSession: TtsEngineSession? = null
 
+    // Engine whose store page was opened: checked again, and chosen, when the driver comes back.
+    private var awaitingInstall: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setTitle(R.string.volt_voice_settings_title)
@@ -111,6 +114,11 @@ class VoiceSettingsActivity : Activity() {
         startProbe()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (awaitingInstall != null && probe == null) startProbe()
+    }
+
     override fun onStop() {
         previewSession?.cancelAll()
         focus.abandon()
@@ -164,6 +172,10 @@ class VoiceSettingsActivity : Activity() {
     // --- Engine detection: connect to each installed engine in turn and list its French voices.
 
     private fun startProbe() {
+        probe?.close()
+        engines.clear()
+        engineVoices.clear()
+        status.setText(R.string.volt_voice_settings_scanning)
         probe = TtsEngineSession(
             this,
             null,
@@ -220,6 +232,22 @@ class VoiceSettingsActivity : Activity() {
         status.text = getString(R.string.volt_voice_settings_found, engines.size)
         fillEngines()
         fillInstall()
+        awaitingInstall?.let { onInstallChecked(it) }
+    }
+
+    private fun onInstallChecked(pkg: String) {
+        val engine = engines.firstOrNull { it.packageName == pkg } ?: return // not installed yet: check on next return
+        awaitingInstall = null
+        if (engine.offlineFrenchVoices == 0) {
+            status.text = getString(R.string.volt_voice_settings_installed_no_voice, engine.label)
+            return
+        }
+        if (choice.mode != NavVoiceMode.CUSTOM) {
+            update(choice.copy(mode = NavVoiceMode.NATURAL, enginePackage = pkg, voiceName = bestVoice(pkg)))
+            modes.check(modes.findViewWithTag<RadioButton>(NavVoiceMode.NATURAL).id)
+            fillEngines()
+        }
+        status.text = getString(R.string.volt_voice_settings_installed_selected, engine.label)
     }
 
     private abstract class ProbeListener : TtsEngineSession.Listener {
@@ -345,12 +373,27 @@ class VoiceSettingsActivity : Activity() {
         for (e in missing) {
             val url = e.installUrl ?: continue
             install.addView(
-                button(getString(R.string.volt_voice_settings_install, e.label, e.distribution)) { open(url) },
+                button(getString(R.string.volt_voice_settings_install, e.label, e.distribution)) {
+                    awaitingInstall = e.packageName
+                    openStore(e.packageName, url)
+                },
             )
         }
     }
 
-    private fun open(url: String) = tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    /** Opens the app in the F-Droid client when there is one (one tap to install), else its web page. */
+    private fun openStore(pkg: String, url: String) {
+        if (url.startsWith(FDROID_WEB)) {
+            val client = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).setPackage(FDROID_CLIENT)
+            try {
+                startActivity(client)
+                return
+            } catch (e: ActivityNotFoundException) {
+                Log.i("VoltVoice", "No F-Droid client, opening the web page", e)
+            }
+        }
+        tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    }
 
     private fun installVoices(pkg: String) =
         tryStart(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).setPackage(pkg))
@@ -428,6 +471,8 @@ class VoiceSettingsActivity : Activity() {
 
     private companion object {
         const val PREVIEW_ID = "volt-settings-preview"
+        const val FDROID_WEB = "https://f-droid.org/"
+        const val FDROID_CLIENT = "org.fdroid.fdroid"
         const val START_MS = 5_000L
         const val TOTAL_MS = 20_000L
     }

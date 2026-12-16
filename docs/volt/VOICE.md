@@ -289,6 +289,13 @@ Sur cette branche, sans la PR #9 : `EvAnnouncements` n'annonce que les données 
 
 ## Validations restantes
 
+Backlog de la dernière relecture (GO pour l'intégration expérimentale dans l'alpha à `0eae5da0`, sous réserve de la CI) :
+
+1. Identifiants uniques pour les annonces dites par la voix système, au lieu de leur texte (`TtsPlayer` utilise le texte comme identifiant).
+2. Priorité des manœuvres garantie aussi avec la voix expérimentale éteinte : faire passer les consignes d'Organic Maps par la file commune.
+3. Vérification physique des chevauchements audio aux basculements de moteur, malgré la pause de 200 ms.
+4. Annonces batterie sur `VoltVehicle.snapshot()` (PR #9) et alertes de la PR #10 sur `VoltNavVoice.announce()`.
+
 1. Laboratoire vocal sur le S26 Ultra : Google, Samsung, HayaiTTS (Piper, Kokoro), Marmalade (Pocket TTS), SherpaTTS ; RAM, batterie, chauffe par ADB.
 2. Écoute à l'aveugle, à l'arrêt puis en roulant.
 3. Android Auto (DHU puis e-208) : routage audio, baisse et reprise de la musique, Bluetooth, appel en cours, pour chaque moteur retenu.

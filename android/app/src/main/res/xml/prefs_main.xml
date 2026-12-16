@@ -76,6 +76,11 @@
         android:key="volt_voice_main"
         android:title="@string/volt_cat_voice">
         <Preference
+          android:key="volt_nav_voice"
+          android:title="@string/volt_voice_settings_title"
+          android:summary="@string/volt_voice_settings_summary"
+          android:widgetLayout="@layout/volt_preference_chevron" />
+        <Preference
           android:key="@string/pref_tts_screen"
           android:title="@string/pref_tts_enable_title"
           android:persistent="false"

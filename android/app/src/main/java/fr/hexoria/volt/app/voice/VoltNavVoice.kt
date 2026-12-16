@@ -1,0 +1,391 @@
+package fr.hexoria.volt.app.voice
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
+import android.util.Log
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.sound.TtsPlayer
+import app.organicmaps.sdk.util.Config
+import fr.hexoria.volt.ev.voice.AnnouncementKey
+import fr.hexoria.volt.ev.voice.DropReason
+import fr.hexoria.volt.ev.voice.EngineCircuitBreaker
+import fr.hexoria.volt.ev.voice.NavAnnouncementPlanner
+import fr.hexoria.volt.ev.voice.NavVoiceChoice
+import fr.hexoria.volt.ev.voice.Phonemizer
+import fr.hexoria.volt.ev.voice.SpeechAction
+import fr.hexoria.volt.ev.voice.SpeechNormalizer
+import fr.hexoria.volt.ev.voice.SpeechQueue
+import fr.hexoria.volt.ev.voice.SpeechRequest
+import fr.hexoria.volt.ev.voice.SpeechSource
+import fr.hexoria.volt.ev.voice.SynthesisOutcome
+import fr.hexoria.volt.ev.voice.TurnContext
+import java.util.Locale
+
+/**
+ * Experimental navigation voice (docs/volt/VOICE.md, option E), off by default. When the driver turns it on
+ * in Settings > Voix de navigation, Organic Maps turn notifications go through [TtsPlayer.Delegate] to the
+ * chosen installed engine, scheduled by [SpeechQueue] (priorities, expiry, recalculations, calls).
+ *
+ * Whatever fails, the instruction is still spoken by the unchanged system path: engine not ready, language
+ * missing, engine error, no start within [START_TIMEOUT_MS]; after two failures in a row the engine is set
+ * aside for 10 minutes ([EngineCircuitBreaker]). Everything runs on the main thread.
+ */
+object VoltNavVoice :
+    TtsPlayer.Delegate,
+    TtsEngineSession.Listener {
+    const val KEY_MODE = "volt_voice_mode"
+    const val KEY_ENGINE = "volt_voice_engine"
+    const val KEY_VOICE = "volt_voice_name"
+    const val KEY_RATE = "volt_voice_rate"
+    const val KEY_LEVEL = "volt_voice_level"
+    const val KEY_IN_NAVIGATION = "volt_voice_in_navigation"
+    const val KEY_LAST_TRIP = "volt_voice_last_trip"
+    private val KEYS = setOf(KEY_MODE, KEY_ENGINE, KEY_VOICE, KEY_RATE, KEY_LEVEL, KEY_IN_NAVIGATION)
+
+    private const val TAG = "VoltNavVoice"
+    private const val START_TIMEOUT_MS = 2_500L
+    private const val SILENCE_MS = 50L
+    private const val TICK_MS = 1_000L
+    private const val IDLE_CLOSE_MS = 10 * 60_000L
+    private const val MS_PER_CHAR = 90L
+    private const val FOCUS_ECHO_MS = 1_000L
+
+    private val main = Handler(Looper.getMainLooper())
+    private var app: Context? = null
+    private var focus: NavAudioFocus? = null
+    private var choice = NavVoiceChoice()
+    private var session: TtsEngineSession? = null
+    private var normalizer: SpeechNormalizer? = null
+    private val queue = SpeechQueue { SystemClock.elapsedRealtime() }
+    private val breaker = EngineCircuitBreaker()
+    private val utterances = HashMap<String, SpeechRequest>()
+    private var routeVersion = 0
+    private var sequence = 0
+    private var utteranceSeq = 0
+    private var heldForCall = false
+    private var lastFocusRequestAt = Long.MIN_VALUE / 2
+    private val trip = TripStats()
+
+    // Strong reference: SharedPreferences keeps its listeners weakly.
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key in KEYS) reload()
+    }
+    private val tick = object : Runnable {
+        override fun run() = onTick()
+    }
+
+    @JvmStatic
+    fun init(context: Context) {
+        if (app != null) return
+        val ctx = context.applicationContext
+        app = ctx
+        focus = NavAudioFocus(ctx, onRegained = { resume() }, onLost = { execute(queue.hold()) })
+        prefs(ctx).registerOnSharedPreferenceChangeListener(prefsListener)
+        RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
+        RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
+        reload()
+    }
+
+    fun load(context: Context): NavVoiceChoice {
+        val p = prefs(context)
+        return NavVoiceChoice.parse(
+            p.getString(KEY_MODE, null),
+            p.getString(KEY_ENGINE, null),
+            p.getString(KEY_VOICE, null),
+            p.getFloat(KEY_RATE, 1f),
+            p.getString(KEY_LEVEL, null),
+        ).copy(inNavigation = p.getBoolean(KEY_IN_NAVIGATION, false))
+    }
+
+    fun save(context: Context, c: NavVoiceChoice) = prefs(context).edit {
+        putString(KEY_MODE, c.mode.name)
+        putString(KEY_ENGINE, c.enginePackage)
+        putString(KEY_VOICE, c.voiceName)
+        putFloat(KEY_RATE, c.rate)
+        putString(KEY_LEVEL, c.level.name)
+        putBoolean(KEY_IN_NAVIGATION, c.inNavigation)
+    }
+
+    /** Summary of the last navigation with the experimental voice, for the settings screen. */
+    fun lastTrip(context: Context): String? = prefs(context).getString(KEY_LAST_TRIP, null)
+
+    private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
+
+    private fun reload() {
+        val ctx = app ?: return
+        choice = load(ctx)
+        TtsPlayer.sDelegate = if (choice.inNavigation) this else null
+        closeSession()
+        val routing = RoutingController.get()
+        if (choice.inNavigation && (routing.isNavigating || routing.isPlanning)) openSession()
+    }
+
+    private fun openSession() {
+        val ctx = app ?: return
+        val engine = choice.engine ?: return // system voice: the Organic Maps path speaks
+        if (session?.enginePackage == engine && session?.state != TtsEngineSession.State.FAILED) return
+        closeSession()
+        session = TtsEngineSession(ctx, engine, this)
+    }
+
+    private fun closeSession() {
+        flush()
+        session?.close()
+        session = null
+    }
+
+    override fun onReady(session: TtsEngineSession) {
+        if (session !== this.session) return
+        val t = session.tts
+        t.setAudioAttributes(NavAudioFocus.ATTRIBUTES)
+        t.setSpeechRate(choice.rate)
+        val lang = Config.TTS.getLanguage().takeIf { it.isNotEmpty() } ?: Locale.getDefault().language
+        val locale = Locale.forLanguageTag(lang)
+        val voice = choice.voice?.let { name ->
+            runCatching { t.voices.orEmpty() }.getOrDefault(emptySet()).firstOrNull { it.name == name }
+        }
+        val ok = if (voice != null && voice.locale.language == locale.language) {
+            t.setVoice(voice) == TextToSpeech.SUCCESS
+        } else {
+            t.setLanguage(locale) >= TextToSpeech.LANG_AVAILABLE
+        }
+        if (!ok) {
+            // The engine cannot speak the instructions' language: stay on the system voice.
+            Log.w(TAG, "${session.enginePackage} cannot speak $lang")
+            trip.note("langue $lang absente de ${session.enginePackage}")
+            closeSession()
+            return
+        }
+        normalizer = SpeechNormalizer(locale.language, Phonemizer.SYSTEM_ENGINE)
+        trip.engine = session.enginePackage
+        trip.coldStartMs = session.coldStartMs
+    }
+
+    override fun onInitFailed(session: TtsEngineSession) {
+        if (session !== this.session) return
+        trip.note("${session.enginePackage} n'a pas démarré")
+        breaker.onFailure(SystemClock.elapsedRealtime())
+        this.session = null
+        session.close()
+    }
+
+    override fun playTurnNotifications(turnNotifications: Array<String>): Boolean {
+        if (Looper.myLooper() != Looper.getMainLooper()) return false
+        val now = SystemClock.elapsedRealtime()
+        val turn = turnContext()
+        val request = NavAnnouncementPlanner.plan(turnNotifications.toList(), turn, choice.level, now, normalizer)
+        if (request == null) {
+            trip.skipped++
+            return true // assistance level: deliberately silent
+        }
+        val s = session
+        val engineUsable = s != null && s.isReady && breaker.allows(now)
+        if (choice.engine == null || !engineUsable) {
+            if (choice.engine != null) {
+                trip.system++
+                if (s == null) openSession() // retry for the next instruction
+            }
+            return false
+        }
+        execute(queue.submit(request, SpeechSource.NEURAL))
+        scheduleTick()
+        return true
+    }
+
+    override fun stop() {
+        // Organic Maps stops speech on mute, when navigation ends, and when its own audio focus is lost. Our
+        // focus request can take the focus from it just after a system voice fallback: ignore that echo.
+        if (SystemClock.elapsedRealtime() - lastFocusRequestAt < FOCUS_ECHO_MS) return
+        flush()
+    }
+
+    private fun flush() {
+        utterances.clear()
+        session?.cancelAll()
+        routeVersion++
+        execute(queue.onRouteChanged(routeVersion))
+        focus?.abandon()
+    }
+
+    private fun turnContext(): TurnContext {
+        val info = runCatching { Framework.nativeGetRouteFollowingInfo() }.getOrNull()
+        return TurnContext(
+            routeVersion = routeVersion,
+            sequence = ++sequence,
+            carDirection = info?.carDirection?.name,
+            hasLanes = !info?.lanes.isNullOrEmpty(),
+        )
+    }
+
+    private fun execute(actions: List<SpeechAction>) {
+        val synthesized = mutableListOf<AnnouncementKey>()
+        for (a in actions) {
+            when (a) {
+                // Installed engines synthesize while speaking: the request is ready at once.
+                is SpeechAction.Synthesize -> synthesized += a.request.key
+
+                is SpeechAction.CancelSynthesis -> Unit
+
+                is SpeechAction.Play -> play(a.request, a.source)
+
+                is SpeechAction.Stop -> stopPlaying(a.request)
+
+                is SpeechAction.Dropped -> trip.dropped(a.reason)
+            }
+        }
+        for (key in synthesized) execute(queue.onSynthesized(key, true))
+        if (queue.playing == null && queue.pendingCount == 0) focus?.abandon()
+    }
+
+    private fun play(request: SpeechRequest, source: SpeechSource) {
+        val f = focus ?: return
+        val s = session
+        if (source != SpeechSource.NEURAL || s == null || !s.isReady) {
+            // Organic Maps takes its own focus: ours would otherwise see it as an interruption.
+            f.abandon()
+            playWithSystemVoice(request)
+            return
+        }
+        lastFocusRequestAt = SystemClock.elapsedRealtime()
+        if (f.inCall || !f.request()) {
+            // Phone call or focus refused: wait, the tick resumes when the call is over.
+            heldForCall = true
+            execute(queue.hold())
+            scheduleTick()
+            return
+        }
+        val id = "volt-nav-${++utteranceSeq}"
+        utterances[id] = request
+        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume()) }
+        // Same trick as Organic Maps: a short silence wakes a Bluetooth sink that music put to sleep.
+        if (f.isMusicActive) s.playSilence(SILENCE_MS, "volt-silence")
+        val total = START_TIMEOUT_MS + request.text.length * MS_PER_CHAR * 2
+        if (!s.speak(
+                request.text,
+                id,
+                params,
+                START_TIMEOUT_MS,
+                total,
+            )
+        ) {
+            onUtteranceFailed(id, SynthesisOutcome.REJECTED)
+        }
+    }
+
+    private fun playWithSystemVoice(request: SpeechRequest) {
+        trip.fallbacks++
+        TtsPlayer.INSTANCE.playTurnNotificationsWithSystemVoice(arrayOf(request.text))
+        // That path reports no end: keep the queue busy for about the time it takes to say it.
+        val key = request.key
+        main.postDelayed({ execute(queue.onPlaybackDone(key)) }, request.text.length * MS_PER_CHAR)
+    }
+
+    private fun stopPlaying(request: SpeechRequest) {
+        val ids = utterances.filterValues { it.key == request.key }.keys
+        if (ids.isEmpty()) return
+        ids.forEach { utterances.remove(it) }
+        session?.cancelAll()
+    }
+
+    override fun onUtteranceDone(id: String) {
+        val request = utterances.remove(id) ?: return
+        breaker.onSuccess()
+        trip.engineSpoken++
+        execute(queue.onPlaybackDone(request.key))
+    }
+
+    override fun onUtteranceFailed(id: String, outcome: SynthesisOutcome) {
+        val request = utterances.remove(id) ?: return
+        Log.w(TAG, "Utterance failed ($outcome) on ${session?.enginePackage}, system voice takes over")
+        breaker.onFailure(SystemClock.elapsedRealtime())
+        trip.failures++
+        execute(queue.onPlaybackFailed(request.key))
+    }
+
+    private fun resume() {
+        heldForCall = false
+        execute(queue.resume())
+    }
+
+    private fun scheduleTick() {
+        main.removeCallbacks(tick)
+        main.postDelayed(tick, TICK_MS)
+    }
+
+    private fun onTick() {
+        if (heldForCall && focus?.inCall == false) resume()
+        execute(queue.tick())
+        if (queue.pendingCount > 0) scheduleTick()
+    }
+
+    private fun onRouteBuilt() {
+        // New route or recalculation: what was queued may now be wrong.
+        utterances.clear()
+        session?.cancelAll()
+        routeVersion++
+        execute(queue.onRouteChanged(routeVersion))
+        if (choice.inNavigation) {
+            openSession()
+            main.postDelayed({ if (!RoutingController.get().isNavigating) closeSession() }, IDLE_CLOSE_MS)
+        }
+    }
+
+    private fun onNavigation(active: Boolean) {
+        if (active) {
+            trip.reset()
+            if (choice.inNavigation) openSession()
+            return
+        }
+        app?.let { ctx -> if (choice.inNavigation) prefs(ctx).edit { putString(KEY_LAST_TRIP, trip.summary()) } }
+        closeSession()
+    }
+
+    /** Counters of one navigation, saved at its end so the driver can check what was really used. */
+    private class TripStats {
+        var engine: String? = null
+        var coldStartMs = -1L
+        var engineSpoken = 0
+        var failures = 0
+        var fallbacks = 0
+        var system = 0
+        var skipped = 0
+        private var expired = 0
+        private var interrupted = 0
+        private val notes = mutableListOf<String>()
+
+        fun dropped(reason: DropReason) {
+            when (reason) {
+                DropReason.EXPIRED -> expired++
+                DropReason.INTERRUPTED -> interrupted++
+                else -> Unit
+            }
+        }
+
+        fun note(text: String) {
+            if (notes.size < 3) notes += text
+        }
+
+        fun reset() {
+            engineSpoken = 0
+            failures = 0
+            fallbacks = 0
+            system = 0
+            skipped = 0
+            expired = 0
+            interrupted = 0
+            notes.clear()
+        }
+
+        fun summary() = "moteur=${engine ?: "-"} démarrage=${coldStartMs}ms dites_par_le_moteur=$engineSpoken " +
+            "échecs=$failures replis_voix_système=${fallbacks + system} non_dites_niveau=$skipped " +
+            "périmées=$expired interrompues=$interrupted" + notes.joinToString("") { " ; $it" }
+    }
+}

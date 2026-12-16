@@ -29,6 +29,8 @@
 | 16/12/2026 | Interface VoltNav 2.0 : thème global plutôt que des styles par écran ; réglages en hub de 10 catégories dans un seul `prefs_main.xml` (écrans imbriqués) | Toutes les fonctions et clés existantes conservées, aucun écran upstream à réécrire ; les écrans Organic Maps non refaits héritent quand même des boutons, interrupteurs, dialogues et rayons Volt |
 | 16/12/2026 | Pendant le guidage voiture, plus de cap GPS sous 5 km/h ni si sa précision dépasse 35° | Le cap Android est du bruit à l'arrêt : la carte tournait aux feux. Le moteur garde alors le dernier cap ou celui de la route ; filtre côté Java, moteur C++ inchangé |
 | 16/12/2026 | Entrée « Faire un don » retirée du menu, bouton logo de la carte vers « À propos de VoltNav » | Ces entrées menaient aux dons et à la présentation d'Organic Maps ; les attributions (Organic Maps, OpenStreetMap, IRVE, licences) sont dans À propos |
+| 16/12/2026 | VoltNav Voice : commencer par un moteur vocal installé à part (API `TextToSpeech`), pas de moteur GPL dans l'APK ; Kokoro et Piper à mesurer sur le S26 via ces moteurs | Garde la licence Apache 2.0 ; Piper ≈ 120 à 200 ms et Kokoro 1 à 3 s par phrase sur CPU cloud, à confirmer sur ARM ; voir `VOICE.md` |
+| 16/12/2026 | Option E validée par Guillaume comme architecture de VoltNav Voice ; voix naturelle utilisable en navigation derrière un interrupteur expérimental éteint par défaut, voix système en repli ; aucune voix choisie avant les essais sur le S26 Ultra | Permet de tester en conduite réelle sans régression quand l'interrupteur est éteint ; garde Apache 2.0 et aucun service cloud obligatoire |
 
 ## Limites connues
 

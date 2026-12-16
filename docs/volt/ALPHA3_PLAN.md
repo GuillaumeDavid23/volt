@@ -1,0 +1,160 @@
+# Plan de l'Alpha 3
+
+Plan consolidé du 16/12/2026. Vision et principes : [`VISION_PRODUCT.md`](VISION_PRODUCT.md). État réel : [`ROADMAP.md`](ROADMAP.md), section Alpha 3. Légende des états : ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · 🧪 expérimental · 🛠️ en cours · ⬜ à faire.
+
+## 1. Branches et règles d'intégration
+
+- `integration/alpha-3` part de `integration/alpha-2` au commit `10b5d82a` (Alpha 2 livrée + diagnostic des essais FB-021…FB-029).
+- **L'Alpha 2 continue sa stabilisation sur `integration/alpha-2`, sans attendre l'Alpha 3.** Ses correctifs arrivent dans l'Alpha 3 par **fusion** régulière de `integration/alpha-2` dans `integration/alpha-3` (jamais de cherry-pick ni de copie : une seule version de chaque correctif). Fréquence : après chaque vague de correctifs Alpha 2 validée par la CI.
+- Chaque chantier : une branche, une PR brouillon vers `integration/alpha-3`, un rapport court dans `docs/volt/reviews/` pour la contre-expertise. Pas de fusion automatique.
+- La CI `volt-android.yaml` couvre déjà `integration/**` (PR #17, #35) : rien à changer. Règles d'économie inchangées (`ALPHA2_PLAN.md` §5).
+- Un seul coordinateur ; pas de nouveau fil par chantier tant que deux chantiers ne tournent pas réellement en parallèle.
+
+## 2. Inventaire : ce qui existe, partiellement ou pas du tout
+
+Relevé sur `integration/alpha-2` (`10b5d82a`).
+
+| Domaine | Existant | État | Manque pour la vision |
+|---|---|---|---|
+| Véhicule | `VehicleProfile` (3 profils électriques), `VoltVehicle` (un seul véhicule global), `VehicleSize` (gabarit saisi), apparence du marqueur | 🟡 | garage multi-véhicules, thermique/hybride, provenance par valeur, tarifs, choix avant trajet → **démarré** (§10) |
+| Batterie sans OBD2 | `ManualVehicleDataProvider` (saisie), `SocEstimator` (estimation depuis la dernière valeur fiable avec incertitude), `PriorityVehicleDataProvider` | 🟡 | correction à la borne, apprentissage par type de route, météo |
+| Modèle énergétique | `EnergyConsumptionEstimator` (vitesse, dénivelé, température, un facteur appris) ; profil d'énergie de l'itinéraire par JNI (`nativeGetRouteEnergyProfile`) | 🟡 | facteurs ville/route/autoroute, vent, historique ; utilisation des routes réellement parcourues |
+| Planification de recharge | `EVRoutePlanner` (Dijkstra sur bornes IRVE du couloir, courbe de charge, marges), `VoltRouteCharging` | 🟡, jamais validé sur route | session de recharge sans OBD2, imprévus, recalcul sans changer l'itinéraire, coût par arrêt |
+| Bornes | Pack IRVE embarqué + mise à jour (`IrveCsv`, `IrvePackUpdate`), `ChargerSummary` | ✅ import, 🟡 usage | tarifs par borne (champ texte libre dans l'IRVE statique), disponibilité temps réel |
+| Coût | rien | ⬜ | **démarré** : `cost/` (§10) |
+| Péages | `TollInfo` (péage présent ou non, jamais le prix), choix « sans péage / avec péage » du Routing Engine 2.0 | 🧪 | tarifs, appariement des gares, classes → **démarré** côté moteur (§10) |
+| Itinéraires | Routing Engine 2.0 : profils Intelligent / Confort / Économique / Rapide, 3 itinéraires, étapes qui gardent le trajet, hystérésis `RouteChange`, zones à éviter | 🧪, éteint par défaut | validation route, alternatives sans péage réellement distinctes (2/17 aujourd'hui), coût dans le choix |
+| Restrictions | `VehicleSizeCheck` + avertissement « pas de données » | 🧪 | données : aucune restriction dans les cartes OM |
+| Trafic | Traffic Engine (DIR, Bison Futé, DATEX II), affichage seul, `TrafficRoutingGate` | 🧪 | influence sur l'itinéraire, prédictif (§3) |
+| Guidage | voix système + VoltNav Natural, `AssistanceLevel`, notifications, alertes conformes | 🟡 / 🧪 | niveaux essentiel/normal/détaillé (FB-026), vue d'embranchement (FB-028), arrivée (FB-029), caméra (FB-025) |
+| Recherche | Places Engine (packs Somme, Pas-de-Calais), St/Saint, fautes de frappe, volet | 🟡 | recherche « sur mon trajet », vocale (FB-027 cassée), suggestions pendant la saisie (FB-024 lente) |
+| Retours | registre `USER_FEEDBACK.md` (FB-001…FB-029), diagnostic des essais | ✅ processus | retour dans l'app |
+| Historique | rien (seul le facteur appris est gardé) | ⬜ | carnet de trajets local |
+| Android Auto | écrans OM + batterie, texte d'arrivée VE, zones de danger | 🟡 | véhicule, coût, recharge guidée |
+| iOS / CarPlay | étude, PoC KMP de `libs/ev` | étude | rien avant validation de l'architecture commune |
+| Tests | tests JVM `libs/ev`, Robolectric, CI, banc d'émulateur (PR #41 brouillon) | 🛠️ | scénarios de référence §6, Maestro, DHU |
+
+Limites connues du moteur Organic Maps qui pèsent sur l'Alpha 3 :
+
+- Les cartes `.mwm` ne portent ni prix de péage, ni gares de péage exploitables comme couples entrée-sortie (seulement le tag `toll` sur les routes et les nœuds `barrier=toll_booth`) : l'appariement aux tarifs est à construire.
+- Aucune restriction de gabarit (`maxheight`, `maxweight`, `hgv`) dans les cartes servies par OM.
+- Le routage est statique (pas de dépendance à l'heure) : le prédictif demande une évolution du moteur.
+- Les cartes viennent des serveurs d'OM : pas de diffusion publique sans infrastructure propre (V1).
+
+## 3. Périmètre proposé
+
+Les éléments marqués **A3** forment la boucle « préparer, rouler, recharger, payer ». Le reste ne bloque pas la livraison (règle de la note : pas de dépendance à des données non disponibles).
+
+| Lot | Contenu | Version |
+|---|---|---|
+| A3-0 | Socle : branche, plan, fusion régulière de l'Alpha 2, scénarios de référence | A3 |
+| A3-1 | **Garage** : modèle multi-motorisations, provenance, fichier versionné, migration du profil actuel, écran simple, choix avant trajet, suggestion par adaptateur OBD2 | A3 |
+| A3-2 | **Catalogue** : électriques (open-ev-data) et thermiques (ADEME Car Labelling) ; repli saisie manuelle | A3 (catalogue réduit), 3.x (complet) |
+| A3-3 | **Smart Range sans OBD2** : niveau au départ, estimation sur la route réellement parcourue, correction à l'arrêt, incertitude | A3 |
+| A3-4 | **Charge** : arrêts planifiés avec durée, niveau à l'arrivée et au départ ; session de recharge sans OBD2 (démarrage proposé, jamais supposé), estimation progressive, correction avant de repartir, recalcul sans changer l'itinéraire ; imprévus (borne indisponible, puissance faible) | A3 |
+| A3-5 | **Coût** : électrique (origine de l'énergie, pertes, arrêts, énergie conservée), thermique, hybride rechargeable ; tarifs par véhicule | A3 |
+| A3-6 | **Péages** : moteur + tables datées ; données APRR/AREA en premier (§5), « péage, prix inconnu » ailleurs | A3 (moteur + premier réseau), 3.x (autres réseaux) |
+| A3-7 | **Comparaison d'itinéraires** : cartes durée totale / coût / recharges / batterie à l'arrivée / péages, phrase d'intérêt (« 33 min gagnées pour 19,60 € ») ; téléphone et Android Auto | A3 |
+| A3-8 | **Routing Engine** : validation des profils sur route, alternatives sans péage distinctes, pas de détours pour quelques secondes, conservation de l'itinéraire choisi | A3 (validation + correctifs), 3.x (coût dans le choix) |
+| A3-9 | **Guidage** : niveaux de verbosité commun voix système / Natural, arrivée propre, caméra | A3 si non fait en Alpha 2 ; vue d'embranchement en 3.x |
+| A3-10 | Recherche « sur mon trajet » / « avant d'arriver » (requêtes simples, sans IA payante) | 3.x |
+| A3-11 | Carnet de trajets local + apprentissage par type de route | 3.x |
+| A3-12 | Retour d'expérience dans l'app (local, exporté par l'utilisateur) | 3.x |
+| A3-13 | Comparaison entre véhicules du garage | 3.x (facile une fois A3-5 fait) |
+| S-1…S-6 | Chantiers stratégiques : infrastructure cartographique, sources de trafic et prédictif, données automobiles, tarifs péages et bornes, portabilité iOS, architecture communautaire | études, sans dépense |
+
+## 4. Dépendances et critères d'acceptation
+
+```
+A3-1 Garage ──┬─> A3-3 Smart Range ──> A3-4 Charge ──┐
+              ├─> A3-5 Coût <── A3-6 Péages          ├─> A3-7 Comparaison ──> Android Auto
+A3-2 Catalogue┘                  A3-8 Routing ───────┘
+```
+
+Parallélisables dès maintenant : A3-1/A3-5/A3-6 (moteurs purs, déjà démarrés), A3-2 (données), A3-8 (C++), A3-9 (guidage). A3-7 attend A3-1, A3-4, A3-5.
+
+| Lot | Critères d'acceptation (tous obligatoires) |
+|---|---|
+| A3-1 | App pleinement utilisable avec un garage vide ; migration du profil et du gabarit existants sans perte (test) ; aucun changement de véhicule pendant une navigation sans confirmation à l'arrêt (test) ; chaque valeur affiche sa provenance ; fichier `volt_garage.json` versionné, lu par une version future sans perte (test) |
+| A3-2 | Licence de chaque source vérifiée et notée dans `docs/volt/licenses/` ; préremplissage marqué « constructeur » ou « fournisseur » ; véhicule absent → saisie manuelle en moins de 6 champs |
+| A3-3 | Sans OBD2, niveau estimé à ±5 points après 100 km sur le banc de trajets enregistrés ; incertitude affichée ; correction en un geste à l'arrêt ; scénarios 7, 8, 15 verts |
+| A3-4 | Aucune session de recharge démarrée sans action de l'utilisateur ; énergie délivrée ≠ énergie stockée ; courbe prudente si inconnue ; recalcul après correction sans changer l'itinéraire choisi ; scénarios 6, 9, 16 verts |
+| A3-5 | Aucun double comptage (identité testée : énergie utilisée = énergie de départ utilisée + payé en route − conservé) ; aucun tarif inconnu compté zéro ; seuls les réglages utiles à la motorisation sont montrés |
+| A3-6 | Un tarif inconnu n'est jamais gratuit ; tables datées et sourcées ; écart ≤ 0,10 € avec la grille officielle sur 20 trajets APRR de référence |
+| A3-7 | Parcours §6 de la vision en ≤ 5 gestes ; phrase d'intérêt seulement si l'écart est significatif (≥ 3 min ou ≥ 0,50 €) ; détails techniques sur demande ; rendu Android Auto conforme aux gabarits Car App |
+| A3-8 | Seuils V5 de l'Alpha 2 tenus sur le banc Somme/Pas-de-Calais ; plus de 500 m de petites routes en plus seulement si gain ≥ max(5 min, 10 %) ; essai routier documenté avant activation par défaut |
+| Tous | Tests unitaires métier, scénario de référence correspondant, mesure de performance avant/après, ROADMAP honnête, rapport de contre-expertise |
+
+## 5. Sources de données, licences et limites
+
+Vérifiées en ligne le 16/12/2026. Rien n'est intégré à l'APK avant contrôle de la licence exacte du fichier téléchargé.
+
+| Besoin | Source | Licence | Limites | Statut |
+|---|---|---|---|---|
+| Caractéristiques des électriques (batterie, recharge, courbes) | [OpenEV Data](https://open-ev-data.github.io/1.4.x/governance) | données CDLA-Permissive-2.0, code Apache 2.0 | couverture et qualité des courbes à mesurer sur nos modèles cibles | à étudier (A3-2) ; licence compatible avec une version payante |
+| Consommation et CO2 des véhicules vendus en France | [ADEME Car Labelling](https://www.data.gouv.fr/datasets/ademe-car-labelling) | Licence Ouverte 2.0 | valeurs WLTP (optimistes) ; champs à lire dans le lexique | à étudier (A3-2) |
+| Prix des carburants par station | [Prix des carburants, flux instantané v2](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (DGCCRF) | Licence Ouverte 2.0 | mise à jour toutes les 10 min ; connecté seulement | 3.x (comparaison des stations) ; tarif moyen prérempli possible en A3 |
+| Péages APRR et AREA (couples entrée-sortie, par classe) | [Tarifs autoroutes APRR](https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr), extraction des grilles PDF officielles par un particulier | Licence Ouverte 2.0 | fichiers 2023 à 2026 ; extraction non officielle, à recouper avec les PDF ; autres réseaux absents | premier réseau du Toll Engine (A3-6) |
+| Péages en flux libre (portiques) | [Autoroutes et péages en flux libre](https://www.data.gouv.fr/datasets/autoroutes-et-peages-en-flux-libre) | Licence Ouverte 2.0, attribution nominative | liste non exhaustive | A3-6 |
+| Autres réseaux (Sanef, Vinci…) | grilles tarifaires PDF publiées par les concessionnaires | à vérifier réseau par réseau | extraction à écrire ; conditions de réutilisation à lire | S-4 |
+| Bornes | IRVE statique consolidée (déjà intégrée) | Licence Ouverte 2.0 | tarifs en texte libre, souvent absents ou ambigus | tarif de borne utilisé seulement s'il est lisible et marqué fiable |
+| Disponibilité des bornes | IRVE dynamique | à vérifier | couverture partielle | S-4 ; jamais présentée comme certaine |
+| Gabarit | OSM (`maxheight`, `maxweight`) dans nos propres cartes | ODbL | absent des cartes OM | dépend de S-1 |
+| Immatriculation | aucune source ouverte et gratuite connue | — | API commerciales payantes | écarté sans validation |
+
+## 6. Scénarios de référence
+
+Chaque scénario a une version automatisée (JVM ou Robolectric, données figées) et, quand c'est possible, une version émulateur (trace GPS rejouée, PR #41). Les trajets réels utilisent la zone déjà mesurée (Somme, Pas-de-Calais) pour comparer avec le banc du Routing Engine.
+
+| # | Scénario | Données figées | Automatisable |
+|---|---|---|---|
+| 1 | Petit trajet urbain (Amiens centre) | trace GPS + carte | émulateur |
+| 2 | Trajet rural (Abbeville → Le Crotoy) | idem | émulateur |
+| 3 | Autoroute (Amiens → Lille, A1) | idem | émulateur |
+| 4 | Avec péage (Arras → Calais, A26) | table de péage de test | JVM + émulateur |
+| 5 | Électrique sans recharge | profil e-208, 80 % | JVM |
+| 6 | Électrique avec plusieurs recharges (Amiens → Lyon) | bornes IRVE figées | JVM |
+| 7 | Électrique sans OBD2 | niveau saisi | JVM + émulateur |
+| 8 | Correction manuelle de batterie | session de recharge simulée | JVM |
+| 9 | Borne indisponible | borne marquée hors service | JVM |
+| 10 | Trafic important | flux DATEX II figé | JVM |
+| 11 | Ajout d'une étape | itinéraire choisi + étape | émulateur |
+| 12 | Changement de véhicule | garage électrique + thermique | JVM |
+| 13 | Sans Internet | réseau coupé | émulateur |
+| 14 | Arrivée dépassée, stationnement | trace qui dépasse la destination | émulateur |
+| 15 | Perte du GPS ou de l'OBD2 | trace avec trou, simulateur OBD | JVM + émulateur |
+| 16 | Trajet impossible énergétiquement | batterie 10 %, pas de borne compatible | JVM |
+| 17 | Tarifs inconnus (péage, borne) | tables vides | JVM |
+
+Tests manuels obligatoires avant de déclarer une fonction opérationnelle : téléphone (S26 Ultra), Android Auto (voiture ou DHU), avec et sans OBD2.
+
+## 7. Tests « première ouverture »
+
+Trois à six personnes réelles, pseudonymisées comme dans `USER_FEEDBACK.md` : une habituée de Waze, une débutante en électrique, un conducteur thermique, une personne avec deux véhicules, une sans OBD2, une peu à l'aise avec le numérique. Cinq tâches chronométrées (ajouter son véhicule, préparer un trajet, comprendre le coût, corriger la batterie, relancer un guidage), sans aide. On note les blocages réels, pas les opinions. Rien n'est envoyé hors du téléphone.
+
+## 8. Performances
+
+Mesures avant/après pour toute PR concernée, sur l'APK x86_64 (émulateur, rapide) puis arm64 (téléphone) : démarrage à froid, première réponse de recherche, calcul d'itinéraire (série Somme/Pas-de-Calais, comparer des séries lancées l'une après l'autre : bruit ±15 %), recalcul, images perdues sur la carte, mémoire, taille de l'APK et des données. Une régression de plus de 5 % doit être justifiée dans la PR.
+
+## 9. Décisions demandées à Guillaume
+
+| # | Décision | Proposition |
+|---|---|---|
+| D1 | Périmètre de l'Alpha 3 | boucle « préparer, rouler, recharger, payer » (§3) ; le reste en 3.x |
+| D2 | Étape « Votre véhicule » facultative au premier lancement (changement d'expérience) | oui, ignorable, app complète sans véhicule |
+| D3 | Sources catalogue : OpenEV Data (CDLA-Permissive-2.0) et ADEME (Licence Ouverte 2.0) | oui, après lecture des fichiers exacts |
+| D4 | Tarifs APRR/AREA extraits par un particulier (Licence Ouverte 2.0) | oui comme premier réseau, recoupés avec les grilles officielles, mention de la source à l'écran |
+| D5 | Immatriculation, communauté en ligne, prédictif | pas en Alpha 3 (raisons dans `VISION_PRODUCT.md` §5) |
+
+## 10. Démarré le 16/12/2026
+
+Moteurs purs dans `android/libs/ev`, sans interface ni branchement dans l'app (donc rien n'est « terminé » au sens de la note) :
+
+- `garage/Provenance.kt` : provenance commune (mesurée, constructeur, fournisseur, manuelle, estimée, simulée, inconnue), valeur sourcée, ordre de préférence.
+- `garage/GarageVehicle.kt`, `garage/Garage.kt` : véhicule multi-motorisations (électrique, essence, diesel, hybride, hybride rechargeable ; voiture, utilitaire, camping-car), batterie, carburant, gabarit, classe de péage (déduite seulement quand les règles ne laissent aucun doute), tarifs, adaptateur OBD2 ; sélection sans changement silencieux en navigation ; courbe de charge prudente si inconnue ; passage vers `VehicleProfile` pour les moteurs existants.
+- `garage/GarageFile.kt` : fichier `volt_garage.json` versionné et migration depuis le profil actuel.
+- `cost/` : `Money` (connu ou inconnu, jamais zéro par défaut), tarifs par véhicule, coût électrique premier entré premier sorti (énergie utilisée, payé en route, conservé à l'arrivée), coût carburant, `TradeOff` (minutes gagnées contre euros).
+- `toll/TollEngine.kt` : tables datées par réseau, classes, barrières ouvertes et systèmes fermés, estimation partielle jamais présentée comme un total.
+- 33 tests JVM ; `:libs:ev:testDebugUnitTest`, `ktlintCheck`, `detektCheck` verts en local.
+
+Prochaines étapes, dans l'ordre : brancher le garage à la place de `VoltVehicle.profile` (A3-1, app), lecture des fichiers OpenEV Data et ADEME (A3-2), appariement des gares de péage sur l'itinéraire (A3-6, C++), coût dans `RouteOption` (A3-5 → A3-7).

@@ -88,7 +88,27 @@ Limites connues de l'APK livré :
 - `lintGoogleDebug` : erreurs préexistantes (BLE, RestrictedApi), non lancé par la CI.
 - Rien de l'Alpha 2 n'est validé sur téléphone ni dans Android Auto.
 
-## Alpha 3 : VoltNav Predictive Traffic
+## Alpha 3 : préparer, rouler, recharger, payer
+
+Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/alpha-2`, `10b5d82a`). Vision : [`VISION_PRODUCT.md`](VISION_PRODUCT.md). Plan, inventaire, sources, scénarios et décisions attendues : [`ALPHA3_PLAN.md`](ALPHA3_PLAN.md). L'Alpha 2 continue sa stabilisation de son côté ; ses correctifs arrivent ici par fusion.
+
+| Lot | Chantier | Retours | État |
+|---|---|---|---|
+| A3-0 | Socle : branche, plan, scénarios de référence | — | 🛠️ |
+| A3-1 | Garage multi-véhicules et provenance des données | FB-021, FB-022 | 🛠️ modèle, fichier et tests JVM ; pas encore branché dans l'app |
+| A3-2 | Catalogue automobile, configuration simplifiée | FB-021 | ⬜ étude des sources (OpenEV Data, ADEME) |
+| A3-3 | Smart Range sans OBD2 (estimation, correction) | — | 🟡 base existante (`SocEstimator`, saisie) ; extension ⬜ |
+| A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🟡 planificateur existant, jamais validé sur route ; session de recharge ⬜ |
+| A3-5 | Coût réel (énergie, recharges, carburant) | FB-023 | 🛠️ moteur et tests JVM ; pas encore affiché |
+| A3-6 | Péages | FB-023 | 🛠️ moteur de tables et tests JVM ; aucune donnée tarifaire intégrée, appariement ⬜ |
+| A3-7 | Comparaison d'itinéraires (téléphone, Android Auto) | FB-023 | ⬜ |
+| A3-8 | Routing Engine : validation et alternatives distinctes | FB-004 | 🧪 (Alpha 2) |
+| A3-9 | Guidage : verbosité, arrivée, caméra ; embranchements en 3.x | FB-025, FB-026, FB-028, FB-029 | ⬜ (FB-025/026/029 d'abord en stabilisation Alpha 2) |
+| 3.x | Recherche sur le trajet, carnet de trajets, retours dans l'app, comparaison entre véhicules | — | ⬜ |
+
+Rien de l'Alpha 3 n'est utilisable dans l'app à ce jour.
+
+### Alpha 3 : VoltNav Predictive Traffic
 
 Chantier prévu pour l'Alpha 3, demandé par Guillaume le 16/12/2026 (retour FB-020, `USER_FEEDBACK.md`). **Inscrit seulement** : ni étude de sources ni implémentation tant que l'Alpha 2 est en stabilisation ; ouverture sur décision de Guillaume.
 

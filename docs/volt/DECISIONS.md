@@ -50,6 +50,9 @@
 | 16/12/2026 | La touche Rechercher du clavier laisse les résultats visibles (comportement Organic Maps modifié) | Retour FB-009 |
 | 16/12/2026 | Portabilité iOS et CarPlay comme contrainte d'architecture de tous les chantiers, sans développement iOS pendant l'Alpha 2 (`reviews/PORTABILITY_IOS.md`) | Pouvoir sortir VoltNav iOS sans réécrire les moteurs : logique dans `libs/ev` ou `libs/` C++, JNI mince, fichiers C++ déclarés aussi dans Xcode, formats de données neutres ; aucune dépense ni compte Apple sans Guillaume |
 | 16/12/2026 | Kotlin Multiplatform retenu pour partager `libs/ev` avec la future version iOS ; préparation seulement pendant l'Alpha 2 (preuve de concept `android/libs/ev-kmp-poc`, inventaire et étapes dans `KMP.md`) | Réutiliser les moteurs sans réécriture ; la preuve de concept compile le modèle énergétique pour la JVM et iOS depuis Linux sans toucher l'APK |
+| 16/12/2026 | Alpha 3 : provenance commune (`Provenance` : mesurée, constructeur, fournisseur, manuelle, estimée, simulée, inconnue) portée par chaque valeur du garage, des tarifs et des coûts ; `DataOrigin` et `DataTrust` restent pour la télémétrie et se convertissent | Principe 7 de `VISION_PRODUCT.md` : une estimation n'est jamais affichée comme une mesure ; pas de réécriture du contrat de télémétrie existant |
+| 16/12/2026 | Coût électrique selon la convention « premier entré, premier sorti » : l'énergie de départ est consommée d'abord, puis celle de chaque arrêt ; on distingue énergie utilisée, payé en route et énergie achetée conservée à l'arrivée | Comparer des itinéraires sans double comptage (identité testée dans `TripCostEngineTest`) |
+| 16/12/2026 | Un prix inconnu (péage, borne, électricité, carburant) rend le total inconnu, jamais nul ; un tarif de péage n'est jamais déduit du sens inverse | Principe 8 : pas de fausse certitude sur le coût |
 
 ## Limites connues
 

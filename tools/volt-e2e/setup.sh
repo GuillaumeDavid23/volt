@@ -29,5 +29,12 @@ if [ ! -x "$VOLT_TOOLS/maestro/bin/maestro" ]; then
   rm -rf "$tmp"
 fi
 
+# libc++ for the Android Auto DHU, unpacked from the distribution packages without sudo (Debian/Ubuntu).
+if [ ! -f "$VOLT_TOOLS/dhu-libs/root/usr/lib/llvm-18/lib/libc++abi.so.1" ] && command -v apt-get > /dev/null; then
+  mkdir -p "$VOLT_TOOLS/dhu-libs/deb"
+  (cd "$VOLT_TOOLS/dhu-libs/deb" && apt-get download libc++1-18 libc++abi1-18 libunwind-18 \
+    && for d in *.deb; do dpkg-deb -x "$d" ../root; done) || echo "WARN libc++ for the DHU not installed"
+fi
+
 emulator -accel-check | tail -2
 echo "Setup OK: AVD $VOLT_AVD, $(maestro --version 2>/dev/null | tail -1 | sed 's/^/Maestro /')"

@@ -61,6 +61,7 @@ KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` 
 - `env.sh` : chemins, AVD, paquet `fr.hexoria.volt.debug`. Chaque valeur se surcharge par l'environnement.
 - `setup.sh` : installe sans sudo JDK, paquets SDK, AVD et Maestro (somme SHA-256 vérifiée). Relançable.
 - `emulator.sh start [--window] [--cold] | stop | status`.
+- `dhu.sh start | cmd "<commande>" | stop` : Android Auto Desktop Head Unit, voir plus bas.
 - `smoke.sh`, `e2e.sh`, `audit.sh` : les trois niveaux. `flows/*.yaml` : flows Maestro (émulateur en anglais, identifiants de vues de préférence).
 
 ```bash
@@ -76,6 +77,17 @@ Sorties dans `$VOLT_OUT` (défaut `~/voltnav-test/runs/<date>`) : `summary.txt` 
 Délais : chaque appel `adb` a une limite (120 s, 300 s pour l'installation), chaque attente est conditionnelle avec un maximum (carte : 90 s, rotation : 10 s), et tout `smoke.sh` s'arrête au bout de 600 s (`VOLT_MAX_S`). Seules durées fixes voulues : les 10 s pendant lesquelles l'app doit rester vivante (`VOLT_STAY_S`) et le temps passé en arrière-plan (`VOLT_BG_S`, 30 s).
 
 Détection : processus mort ou redémarré, carte jamais au premier plan, moteur de rendu jamais initialisé (`support_manager.cpp … Init(): Renderer` du processus courant), crash Java ou natif (buffer `crash`), ANR.
+
+## Android Auto (DHU)
+
+Le DHU (`extras;google;auto`, 2.0) parle à l'app Android Auto du téléphone, pas à VoltNav directement. Or l'image Google APIs ne contient qu'un Android Auto « stub » sans serveur de tête d'unité. Il faut donc une AVD avec Play Store (`voltnav-api37-play`, image `android-37.0;google_apis_playstore;x86_64`) et une préparation manuelle, une seule fois :
+
+1. `VOLT_AVD=voltnav-api37-play tools/volt-e2e/emulator.sh start --window` ;
+2. se connecter à un compte Google dans l'émulateur, mettre à jour Android Auto depuis le Play Store ;
+3. dans Android Auto, toucher dix fois la version pour les paramètres développeur, puis « Start head unit server » ;
+4. installer VoltNav, puis `tools/volt-e2e/dhu.sh start`.
+
+`dhu.sh cmd "screenshot fichier.png"` et les autres commandes de la console du DHU (`tap x y`, `day`, `night`) servent ensuite à piloter et capturer. Le DHU demande libc++, que `setup.sh` extrait des paquets Ubuntu sans sudo. Pas de DHU en CI : il faut un compte Google, et les tests JVM du Car App Library (`libs/car`, `app-testing`) couvrent déjà les écrans sans lui.
 
 ## Résultats du 16/12/2026 (émulateur local, APK de la CI)
 
@@ -128,5 +140,5 @@ Niveaux 2 et 3 : pas à chaque commit. À lancer sur le PC pour les candidats à
 | OBD2 simulé | fait (`flows/obd-sim.yaml`) : simulation activée, SoC, source « Simulation » et origine « SIMULATED » affichées, puis retour à « None » |
 | Téléchargement et utilisation de la voix | fait (`flows/voice.yaml`) : téléchargement de VoltNav Natural, choix pour la navigation, aperçu synthétisé dans le laboratoire, retour à la voix système. Le son lui-même n'est pas écouté |
 | Fonctions expérimentales | moteur d'itinéraire expérimental (`flows/experimental.yaml`) : activé, itinéraire Amiens → Abbeville calculé, désactivé. Alertes, info trafic et gabarit du véhicule : à faire |
-| Android Auto (DHU) | à faire |
+| Android Auto (DHU) | outillé (`dhu.sh`, AVD `voltnav-api37-play`), pas encore exécuté : il faut une fois le vrai Android Auto dans l'émulateur |
 | Fluidité de la carte | à faire : `gfxinfo` ne voit que l'interface, la carte est dessinée dans une SurfaceView |

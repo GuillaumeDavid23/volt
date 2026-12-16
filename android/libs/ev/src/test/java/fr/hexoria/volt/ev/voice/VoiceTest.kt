@@ -131,6 +131,21 @@ class VoiceTest {
     }
 
     @Test
+    fun originsAreWordedExplicitly() {
+        val ev = EvAnnouncements { 0 }
+        val byOrigin = DataOrigin.entries.associateWith { origin ->
+            ev.lowBattery(BatteryState(9.6, 0, origin), 10.0, Persona.NOVA) to
+                ev.arrivalBattery(BatteryState(40.0, 0, origin), 19.9, Persona.NOVA)
+        }
+        // Only vehicle readings (or the simulator, said as such) may warn; an estimate only feeds an estimate.
+        assertEquals(setOf(DataOrigin.MEASURED, DataOrigin.SIMULATED), byOrigin.filterValues { it.first != null }.keys)
+        assertEquals(
+            setOf(DataOrigin.MEASURED, DataOrigin.SIMULATED, DataOrigin.ESTIMATED),
+            byOrigin.filterValues { it.second != null }.keys,
+        )
+    }
+
+    @Test
     fun lowBatteryOnlyFromReadings() {
         val ev = EvAnnouncements { 0 }
         assertEquals(

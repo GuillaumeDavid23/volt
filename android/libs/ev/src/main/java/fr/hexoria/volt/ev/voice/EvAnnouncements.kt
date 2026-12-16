@@ -18,7 +18,8 @@ data class Announcement(val kind: AnnouncementKind, val text: String)
  */
 class EvAnnouncements(private val nowMs: () -> Long) {
     fun arrivalBattery(battery: BatteryState?, estimatedArrivalSoc: Double?, persona: Persona): Announcement? {
-        if (!usable(battery) || estimatedArrivalSoc == null || !estimatedArrivalSoc.isFinite()) return null
+        if (!usable(battery) || !speakable(battery!!, forArrival = true)) return null
+        if (estimatedArrivalSoc == null || !estimatedArrivalSoc.isFinite()) return null
         if (estimatedArrivalSoc !in 0.0..100.0) return null
         val pct = floorTo5(estimatedArrivalSoc)
         val body = when (persona) {
@@ -26,11 +27,11 @@ class EvAnnouncements(private val nowMs: () -> Long) {
             Persona.PULSE -> "Batterie estimée à l'arrivée : $pct pour cent environ."
             Persona.NOVA, Persona.NEUTRAL -> "Batterie estimée à l'arrivée : environ $pct pour cent."
         }
-        return Announcement(AnnouncementKind.EV_ARRIVAL_BATTERY, prefix(battery!!) + body)
+        return Announcement(AnnouncementKind.EV_ARRIVAL_BATTERY, prefix(battery) + body)
     }
 
     fun lowBattery(battery: BatteryState?, reservePercent: Double, persona: Persona): Announcement? {
-        if (!usable(battery) || battery!!.origin == DataOrigin.ESTIMATED) return null
+        if (!usable(battery) || !speakable(battery!!, forArrival = false)) return null
         if (!reservePercent.isFinite() || reservePercent !in 0.0..100.0) return null
         if (battery.socPercent >= reservePercent) return null
         val pct = battery.socPercent.toInt()
@@ -82,6 +83,17 @@ class EvAnnouncements(private val nowMs: () -> Long) {
         if (b == null || !b.socPercent.isFinite()) return false
         val age = b.ageMs(nowMs())
         return age >= 0 && !b.isStale(nowMs())
+    }
+
+    /**
+     * Origins a phrase may be built on. Exhaustive on purpose: a new origin (e.g. a level typed by the driver)
+     * does not compile until someone decides how it is worded, so it is never spoken as a measure.
+     */
+    private fun speakable(b: BatteryState, forArrival: Boolean): Boolean = when (b.origin) {
+        DataOrigin.MEASURED, DataOrigin.SIMULATED -> true
+
+        // An estimate can feed the arrival estimate (said "estimée"), never a low battery warning.
+        DataOrigin.ESTIMATED -> forArrival
     }
 
     private fun prefix(b: BatteryState) = if (b.origin == DataOrigin.SIMULATED) "Simulation. " else ""

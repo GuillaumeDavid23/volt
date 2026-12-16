@@ -161,6 +161,13 @@ APK de debug google arm64 construits par la CI (`volt-android.yaml`) :
 
 Aucune permission ajoutée (vérifié avec `aapt2 dump permissions` sur l'APK `66108ed1`, SHA-256 `1bfbfd8a…6732e`). Coût réel pour un téléphone arm64 : **≈ 28,7 Mo** (bibliothèques non compressées dans l'APK, chargées en mémoire seulement quand la voix est utilisée). Les modèles (120 Mo) restent hors APK. Piste si c'est trop : build d'ONNX Runtime réduit aux opérateurs des 4 graphes (quelques Mo d'après la documentation ORT, non mesuré).
 
+## Portabilité iOS (contrainte du 16/12, sans travail iOS)
+
+- **Formats communs** : graphes ONNX (ONNX Runtime existe pour iOS, même API C), `model.json`, `tokenizer.json` HuggingFace, état de voix safetensors, `SHA256SUMS`. Aucun format propre à Android.
+- **Logique hors Android** : tokeniseur, préparation du texte, nombres en toutes lettres, boucle d'échantillonnage, cache, lecture de la voix, installateur vérifié et gestion des versions sont dans `android/libs/ev` en Kotlin pur sans dépendance Android (tests JVM) : candidats directs à Kotlin Multiplatform. La file d'annonces et ses règles (`SpeechQueue`, `NavAnnouncementPlanner`, `UtteranceTracker`, `SpeechNormalizer`) y sont aussi.
+- **Spécifique Android, à réécrire pour iOS** : `OrtNaturalBackend` (≈ 100 lignes, appels ONNX Runtime), `NaturalEngine` (AudioTrack → AVAudioEngine), téléchargement en arrière-plan (WorkManager → URLSession), écrans de réglages.
+- **Écart restant** : la liste des fichiers du paquet et leurs empreintes sont dans `NaturalPacks.kt`. Un manifeste JSON publié avec la release, lu par les deux plateformes, serait plus neutre ; à faire avec la prochaine version du paquet (ne change rien aux fichiers publiés).
+
 ## Réponses aux points de la décision du 16/12
 
 | Point | État |

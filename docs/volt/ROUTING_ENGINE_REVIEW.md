@@ -312,3 +312,79 @@ Calculées sur les fichiers de `tools/volt/routing_bench/results-2026-12-16/`.
 **C. Sur la route.** Seulement après B, avec la même liste. Un moteur par trajet (jamais de manipulation en roulant), en alternant les jours et les heures pour ne pas comparer un trajet fluide à un trajet chargé. Relever : temps réel porte à porte, distance, passages par des rues résidentielles ou des chemins jugés inadaptés, ressenti (virages, ralentisseurs), recalculs, consommation lue sur l'ordinateur de bord de la voiture (l'OBD2 seulement une fois validé). Ce qui compte : Intelligent ne doit jamais faire passer par une rue que Guillaume juge inadaptée au transit, ni allonger un trajet rural.
 
 **D. Restitution.** Tableau par trajet (historique / nouveau), avec la source de chaque valeur (mesurée, estimée, lue sur la voiture), ajouté à ce rapport. Aucune conclusion sur le trafic tant qu'il n'est pas branché.
+
+## 11. Évitement personnalisé : étude et propositions (16/12/2026, rien n'est développé)
+
+Demande issue des premiers retours utilisateurs (un proche veut éviter une ville entière, par exemple Paris au départ en vacances) et rattachée par Guillaume à ce chantier. On veut pouvoir éviter une ville, une zone dessinée sur la carte, ou une route précise, de façon temporaire ou permanente. Il faut une solution de repli quand l'évitement rend le trajet impossible, et une explication du surcoût en temps, distance et énergie. Le tout doit aussi marcher pour les véhicules thermiques. **Phase d'étude seulement** : le gel du reste de la PR tient, aucun code n'est écrit avant l'accord de Guillaume.
+
+### 11.1 Ce que le moteur sait déjà faire
+
+- **Exclusions strictes par type de route** : `RoutingOptions` (péage, autoroute, ferry, chemin non revêtu). Le mécanisme est déjà le bon : un tronçon exclu est simplement ignoré par A* (`IndexGraph::GetNeighboringEdges` → `SuitableForOptions`). Il est aussi filtré aux frontières de cartes, y compris en mode longue distance (`LeapsGraph` → `IsRoutingOptionsGood`). L'écran Android « Éviter » existe déjà (`RoutingOptions.java`, JNI `RoutingJni.cpp`).
+- **Blocage d'un tronçon** : il n'existe que via le trafic hérité (`SpeedGroup::TempBlock`, facteur 10⁴), et ce trafic est désactivé. Ce n'est pas un vrai interdit : le tronçon reste utilisable si rien d'autre n'existe.
+- **Contours de villes** : la carte du monde embarque, pour la recherche, une approximation de chaque ville (`indexer::CityBoundary` : intersection d'un rectangle, d'un losange et d'un rectangle orienté). Elle est disponible hors ligne, mais grossière : elle est convexe et déborde sur les communes voisines.
+- **Aucun évitement géographique** (zone, cercle, polygone) n'existe dans Organic Maps.
+- **Identifiant de tronçon stable** : déjà défini avec le fil trafic (`EdgeKey(mwmName, mwmVersion, featureId, segmentIdx, forward)`). Il est réutilisable pour « éviter cette route ».
+
+### 11.2 Proposition technique
+
+Un seul objet, `AvoidArea`, couvre les trois cas. Il est appliqué au même endroit que les exclusions existantes, sans nouvelle dépendance ni service en ligne.
+
+| Cas | Représentation | Origine de la géométrie |
+|---|---|---|
+| Ville entière | polygone + marge en mètres | contour approximatif hors ligne de la carte du monde, résolu côté app (`map`) : le routage n'a pas le droit de dépendre de `search`, couche du même niveau. Montré à l'utilisateur avant validation, avec une marge réglable |
+| Zone dessinée | cercle (centre + rayon) ou polygone simple (≤ 64 sommets) | carte : appui long + curseur de rayon, ou points posés |
+| Route ou tronçon | liste d'`EdgeKey` + tracé enregistré (coordonnées) | appui sur la route dans l'aperçu d'itinéraire |
+
+Pour chaque évitement :
+
+- **Mode** : « interdit » (exclusion stricte, comme le péage) ou « à éviter si possible » (multiplicateur ≥ 1 sur le coût de sélection seulement, donc A* reste admissible et la durée affichée reste réelle).
+- **Durée** : ce trajet seulement, jusqu'à une date, ou permanente. Une plage horaire est possible plus tard.
+- **Véhicules** : voiture (électrique ou thermique), éventuellement vélo et piéton. L'évitement ne dépend pas de l'énergie.
+
+Points techniques :
+
+1. **Moteur** : un tronçon dont un point tombe dans une zone « interdite » est refusé au même endroit que `SuitableForOptions`, y compris aux transitions entre cartes. Pour la vitesse, il y a un premier test sur le rectangle englobant de la zone, et le résultat est gardé par tronçon pendant le calcul. Les cartes entièrement contenues dans une zone sont écartées d'emblée.
+2. **Longue distance (> 300 km, mode « leaps »)** : les poids entre frontières de cartes sont précalculés et ignorent la zone. Une zone au milieu d'une carte (Paris dans l'Île-de-France) peut donc mener au mauvais passage puis à un échec, ou à un détour, lors du détail du trajet. Parade proposée : filtrer les transitions situées dans la zone (gratuit) ; si le détail échoue, recalculer ce morceau en mode détaillé. C'est le risque principal, il sera mesuré avant de promettre quoi que ce soit.
+3. **Départ, arrivée ou étape dans une zone interdite** : sans précaution, il n'y aurait aucune route. Proposition : la zone passe automatiquement en « à éviter si possible » pour ce trajet, et l'app le dit (« votre arrivée est dans la zone évitée »).
+4. **Trajet impossible** (zone qui coupe toute route, île, pont unique) :
+   - on ne renvoie jamais un simple « aucun itinéraire » ;
+   - on recalcule en « à éviter si possible » et on propose cette route en disant combien de kilomètres elle passe dans la zone ;
+   - en dernier recours, on propose la route sans évitement, présentée comme telle.
+5. **Explication du surcoût** :
+   - Le calcul est fait deux fois, avec et sans évitement. On réutilise le même principe que pour péage / sans péage (`ChooseRoutes`).
+   - On affiche le surcoût en durée (ETA réelle, pas le coût de sélection) et en distance.
+   - L'énergie est affichée seulement pour un véhicule électrique, et marquée « estimée ». Pour un thermique : durée et distance seulement, car aucune consommation de carburant n'est inventée. Le litre sera ajouté si l'utilisateur saisit un jour sa consommation.
+   - Ces valeurs vont dans `RouteOption`, avec une raison `AvoidanceApplied` et les zones effectivement contournées.
+6. **Mise à jour des cartes** : un `EdgeKey` lié à une version de carte périmée est recalé sur le tracé enregistré (rapprochement géométrique, avec la même règle de confiance que le trafic). S'il n'est pas retrouvé, l'évitement est désactivé et signalé, jamais appliqué au hasard.
+7. **Véhicule thermique** : l'évitement lui-même ne dépend d'aucune donnée de batterie. Il faut en revanche un réglage « type d'énergie » pour que le profil Intelligent n'ajoute pas un coût d'énergie électrique à un véhicule thermique. Ce coût est faible (30 s/kWh), mais c'est faux en principe. C'est une petite modification du profil, à faire avec cette étape.
+8. **Stockage et vie privée** : les zones restent sur le téléphone (un fichier local, sauvegardé comme les signets), sans envoi ni compte. Une zone permanente autour d'un domicile est une donnée sensible, et elle n'est jamais partagée.
+9. **Interface** (à caler sur la refonte UX 2.1, sans la devancer) :
+   - un bouton « Éviter… » dans la préparation d'itinéraire (ville / zone / cette route) ;
+   - la liste des évitements actifs dans l'écran « Éviter » existant ;
+   - dans Android Auto, seulement activer ou désactiver un évitement déjà créé : on ne dessine rien en conduisant.
+
+### 11.3 Découpage proposé (chaque étape indépendante, testable, réversible)
+
+| Étape | Contenu | Test sans téléphone | Dépend de |
+|---|---|---|---|
+| E1 | `AvoidArea` cercle / polygone en C++, mode « interdit » et « à éviter », départ / arrivée dans la zone | tests unitaires + benchmark avec une nouvelle mesure `zone_m` (mètres parcourus dans la zone) | rien |
+| E2 | Longue distance : filtre des transitions + recalcul en mode détaillé si échec | benchmark sur un trajet > 300 km traversant une zone (cartes Île-de-France à télécharger) | E1 |
+| E3 | Trajet impossible → repli expliqué ; calcul du surcoût (durée, distance, énergie si électrique) dans `RouteOption` | tests + benchmark | E1, réglage type d'énergie |
+| E4 | Éviter une route : `EdgeKey` + tracé, recalage après mise à jour des cartes | tests de recalage sur deux versions de cartes | E1, contrat trafic |
+| E5 | Ville : contour hors ligne + marge, prévisualisation | tests sur quelques villes (Amiens, Arras, Lille) | E1 |
+| E6 | JNI, stockage local, écrans | téléphone (Guillaume) | E1 à E5, UX 2.1 |
+
+### 11.4 Critères d'acceptation et non-régression
+
+- Sans évitement : itinéraires **strictement identiques** à aujourd'hui sur tout le benchmark, tous profils, piéton et vélo compris.
+- En mode « interdit » : `zone_m = 0` sur chaque trajet du benchmark où une route existe hors zone, hors tolérance autour d'un départ, d'une arrivée ou d'une étape située dans la zone.
+- Aucun « itinéraire introuvable » sans proposition de repli expliquée.
+- Surcoût affiché = différence d'ETA et de distance réelles entre les deux calculs (vérifiable dans le benchmark). Énergie affichée seulement pour un véhicule électrique, et marquée « estimée ».
+- Temps de calcul : ≤ +20 % avec 3 zones actives ; mémoire du cache des tronçons bornée.
+- Les exclusions existantes (péage, etc.) restent strictes et cumulables avec les zones.
+
+### 11.5 Ce qui n'est pas proposé
+
+- Pas de service de géocodage ou de contours en ligne : le contour hors ligne suffit pour commencer, et il n'y a ni dépense ni dépendance.
+- Pas d'évitement « automatique » des villes, déduit du trafic : ce serait un effet Waze, contraire aux règles déjà fixées.
+- Pas de partage des zones entre utilisateurs (relève de l'étude communautaire du fil trafic, plus tard).

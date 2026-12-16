@@ -34,3 +34,17 @@ Voir §9 du rapport : réglage des profils et écran de choix, vraie deuxième r
 ### Clôture de phase (16/12, gel fonctionnel)
 
 Rapport §10 : compilation ARM64 confirmée, aucune erreur à corriger ; moteur historique conservé à l'identique en profil Rapide (repli : réglage `fast`, ou `kDefaultProfile = Fast` en une ligne, ou ne pas fusionner) ; tableau opérationnel / modèle / non branché / en attente de fournisseurs (trafic absent du calcul) ; vérifications péage / sans péage / énergie / petites routes ; protocole de comparaison en 4 temps (benchmark hors ligne, téléphone à l'arrêt, route, restitution). Documentation seulement, aucun code modifié.
+
+### Évitement personnalisé (étude, 16/12, rien développé)
+
+Rapport §11. Aujourd'hui, le moteur sait seulement exclure des types de route (péage, autoroute, ferry, chemin). Il n'a aucun évitement géographique.
+
+Proposition : un objet unique `AvoidArea` (ville via le contour hors ligne de la carte du monde, cercle ou polygone dessiné, route via `EdgeKey`). Il a deux modes, « interdit » ou « à éviter si possible », et une durée : ce trajet, une date de fin, ou permanente. Il est appliqué là où le moteur applique déjà ses exclusions. Il fonctionne aussi pour les thermiques.
+
+Points délicats :
+- les trajets > 300 km, dont les poids sont précalculés (risque principal, à mesurer) ;
+- un départ ou une arrivée dans la zone ;
+- les trajets devenus impossibles (repli expliqué, jamais un simple échec) ;
+- le recalage des routes évitées après une mise à jour des cartes.
+
+Découpage en 6 étapes (E1 moteur → E6 écrans), avec critères d'acceptation. Le premier est « sans évitement, routes identiques à aujourd'hui ».

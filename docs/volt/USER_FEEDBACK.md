@@ -35,8 +35,8 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 
 | ID | Résumé | Type | Prio | Chantier | Source | Statut |
 |---|---|---|---|---|---|---|
-| FB-009 | La touche Rechercher du clavier replie le volet de recherche | Bug | P0 | 2 | Mainteneur | 🔎 cause identifiée |
-| FB-010 | « My Kebab House » (Crécy-en-Ponthieu) introuvable | Bug (à qualifier) | P0 | 2 | Mainteneur | 🔎 |
+| FB-009 | La touche Rechercher du clavier replie le volet de recherche | Bug | P0 | 2 | Mainteneur | 🟡 corrigé PR #21, à vérifier sur téléphone |
+| FB-010 | « My Kebab House » (Crécy-en-Ponthieu) introuvable | Bug (à qualifier) | P0 | 2 | Mainteneur | 🔎 cause : donnée OSM absente |
 | FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
 | FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
 | FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
@@ -44,7 +44,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | FB-012 | Signets et parcours trop génériques (bleu « Bootstrap ») | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
 | FB-014 | Refonte ergonomique globale (carte, volets, une main, conduite) | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
 | FB-001 | Routes moins lisibles que dans Waze | Ergonomie | P1 | 3 | Testeur A | 📐 proposition PR #20 |
-| FB-011 | Moderniser la recherche (fautes, accents, suggestions, classement) | Fonctionnalité | P2 | 2 | Mainteneur | 📐 |
+| FB-011 | Moderniser la recherche (fautes, accents, suggestions, classement) | Fonctionnalité | P2 | 2 | Mainteneur | 📐 proposition PR #21 |
 | FB-003 | Éviter une ville entière (ex. Paris en départ de vacances) | Fonctionnalité | P2 | 4 | Testeur A | ⏸️ |
 | FB-015 | Évitement personnalisé (zone, route, segment, temporaire/permanent) | Fonctionnalité | P2 | 4 | Mainteneur | ⏸️ |
 | FB-002 | Signalements des autres conducteurs, travaux, accidents | Fonctionnalité | P2 | 5 | Testeur A | ⏸️ |
@@ -62,6 +62,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 - **Constat** : saisir « Amiens », appuyer sur la touche Rechercher du clavier Android : le volet de recherche se replie au lieu de montrer la liste des résultats.
 - **Cause identifiée (lecture du code, non reproduite sur téléphone)** : ce n'est pas une régression VoltNav, c'est le comportement hérité d'Organic Maps. `SearchToolbarController` transmet `IME_ACTION_SEARCH` à `SearchFragment.onStartSearchClick()`, qui appelle `deactivate()` puis `onQuerySubmitted()` ; `SearchFragmentController.onQuerySubmitted()` met le volet en `STATE_COLLAPSED`, et `SearchEngine.updateViewportWithLastResults()` cadre la carte sur les résultats. Upstream, la touche signifie « afficher les résultats sur la carte » ; la liste n'est accessible qu'en rouvrant le volet, ce qui n'est pas découvrable.
 - **Doublons** : aucun. L'UI 2.0 lot 2 a restylé la recherche sans toucher ce comportement.
+- **Correction** : PR #21 (brouillon) : le volet passe en `STATE_HALF_EXPANDED` au lieu de `STATE_COLLAPSED` ; test Robolectric qui échoue sans le correctif. Reste à vérifier sur le téléphone.
 - **Critères d'acceptation**
   - Après la touche Rechercher, le volet reste ouvert (au moins à mi-hauteur) et montre la liste des résultats ; le clavier se ferme.
   - Les résultats restent dessinés sur la carte ; un bouton explicite « Voir sur la carte » garde l'ancien comportement.
@@ -78,6 +79,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
   3. **Indexation** : le point est-il dans le `.mwm` (outil de génération ou test `search_tests` sur la carte téléchargée) ? Un type OSM non classé par le classificateur n'est pas indexé.
   4. **Correspondance du texte** : rechercher « My Kebab House », « kebab house », « Kebab Crécy », avec et sans accents. Vérifier la normalisation et les mots vides.
   5. **Classement / filtrage** : le résultat existe-t-il mais hors de la fenêtre visible ou au-delà du nombre de résultats affichés ? Essayer avec la carte centrée sur Crécy-en-Ponthieu puis depuis Amiens.
+- **Résultat du diagnostic (16/12/2026, fil recherche)** : la cause est la **donnée OpenStreetMap** (étape 1), pas le moteur. Aucun « My Kebab House » n'existe dans OSM (API OSM, Nominatim France). Le seul kebab de Crécy-en-Ponthieu dans OSM est le nœud 13362302046 « Le Royal Kébab » (import DATAtourisme 2020), bien présent et indexé dans `France_Picardy_Somme.mwm` 261110. Il s'agit probablement du même établissement sous un ancien nom : à confirmer par le Mainteneur sur place. Si c'est le cas, la correction est une modification du nom dans OSM, visible dans VoltNav à la carte suivante.
 - **Doublons** : FB-011 si la cause est l'étape 4 ou 5.
 - **Critères d'acceptation** : la cause est documentée avec la preuve de chaque étape (capture, extrait OSM, version de carte). Si elle relève du code VoltNav : correction et test. Si elle relève de la donnée : procédure de signalement ou contribution expliquée, et le cas reste un test manuel de référence.
 - **Tests de non-régression** : ajouter ce cas (ou un cas équivalent construit en test) à une liste de requêtes de référence rejouée à chaque changement de recherche : « Amiens », « Abbeville », une adresse de Crécy-en-Ponthieu, une borne IRVE, un nom commercial, une requête sans accent.
@@ -86,6 +88,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 
 - **Demande** : recherche approximative, tolérance aux fautes, noms commerciaux, accents et variantes, classement géographique pertinent, suggestions instantanées, adresses et catégories, éventuel fournisseur en ligne complémentaire.
 - **Existant à mesurer avant toute proposition** : le moteur Organic Maps gère déjà en partie les fautes de frappe, les accents, les catégories, les adresses et les suggestions au fil de la frappe. L'étude doit chiffrer ce qui manque réellement sur la liste de requêtes de référence (FB-010), avant de proposer un changement.
+- **Propositions** : `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` (PR #21), rien de codé, en attente de décision.
 - **Contraintes** : la recherche hors ligne reste disponible et reste le mode par défaut ; un fournisseur en ligne serait optionnel, désactivable, sans envoi de position précise sans consentement, avec licence compatible et coût nul ou validé. Aucun branchement sans validation du Mainteneur.
 - **Critères d'acceptation** : rapport d'étude (gains mesurés, options, licences, coût, confidentialité), validé avant développement.
 - **Tests de non-régression** : liste de requêtes de référence ; recherche en mode avion ; temps de réponse sur le S26 Ultra.
@@ -197,6 +200,7 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | FB-009 corrigé (PR #21, non vérifié sur téléphone) ; FB-010 : donnée OSM absente, nom probablement changé ; FB-011 : propositions (PR #21). |
 | 16/12/2026 | FB-001, FB-012 à FB-014 : propositions UX 2.1 livrées (PR #20), en attente de validation. |
 | 16/12/2026 | FB-006 à FB-008 : étude livrée (PR #19), bloquée par la licence des données Organic Maps. |
 | 16/12/2026 | Création du registre : 17 retours (lot 1, trois sources). Causes : FB-009 identifiée dans le code (comportement upstream) ; FB-010 à diagnostiquer. |

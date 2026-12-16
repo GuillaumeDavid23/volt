@@ -1,28 +1,73 @@
 #!/usr/bin/env bash
-# emulator.sh start [--window] | stop. Starts the VoltNav AVD headless (or in a WSLg window) from a
-# clean state and waits for the boot to finish.
+# emulator.sh start [--window] [--cold] | stop | status
+# Starts the VoltNav AVD once and leaves it running between tests. The first start boots cold and
+# saves a "clean" snapshot (booted, animations off, nothing installed); later starts load it in a few
+# seconds and never write it back, so every session starts from the same state. --cold ignores it.
+# VOLT_GPU: auto (default: the PC's GPU when WSL exposes one, else SwiftShader), host, swiftshader.
+#   host: OpenGL ES on the real GPU (RTX through Mesa D3D12 on WSL2), guest Vulkan off.
+#   swiftshader: CPU rendering, the app picks Vulkan: keep it to cover the Vulkan renderer (CI uses it).
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
+LOG="$HOME/voltnav-test/logs/emulator.log"
+BOOT_TIMEOUT_S="${VOLT_BOOT_TIMEOUT_S:-300}"
+
+booted() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+running() { adb devices | grep -q '^emulator-.*device$'; }
+
+gpu_mode() {
+  local g="${VOLT_GPU:-auto}"
+  if [ "$g" = auto ]; then
+    # WSL2 with a GPU driver: /dev/dxg and the D3D12 libraries. Elsewhere (CI), software rendering.
+    if [ -e /dev/dxg ] && [ -e /usr/lib/wsl/lib/libd3d12.so ]; then g=host; else g=swiftshader; fi
+  fi
+  echo "$g"
+}
 
 case "${1:-start}" in
   start)
-    if adb devices | grep -q '^emulator-'; then echo "Emulator already running"; exit 0; fi
-    window=-no-window; [ "${2:-}" = --window ] && window=
-    mkdir -p "$HOME/voltnav-test/logs"
-    # -no-snapshot: every run starts from a cold boot, never from a state left by a previous test.
-    nohup emulator -avd "$VOLT_AVD" $window -no-audio -no-boot-anim -no-snapshot \
-      -gpu swiftshader_indirect -memory 4096 -cores 4 > "$HOME/voltnav-test/logs/emulator.log" 2>&1 &
-    adb wait-for-device
-    for _ in $(seq 1 150); do
-      [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
-      sleep 2
+    if running && booted; then echo "Emulator already running: $(adb devices | grep -m1 '^emulator-' | cut -f1)"; exit 0; fi
+    window=-no-window; cold=0
+    for a in "${@:2}"; do
+      case "$a" in --window) window= ;; --cold) cold=1 ;; esac
     done
-    [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { echo "Boot timeout"; exit 1; }
+    gpu=$(gpu_mode)
+    snap="clean-$gpu"   # a snapshot only loads with the GPU mode it was taken with
+    opts=(-avd "$VOLT_AVD" $window -no-audio -no-boot-anim -memory 4096 -cores 4 -no-snapshot-save)
+    env=()
+    if [ "$gpu" = host ]; then
+      opts+=(-gpu host -feature -Vulkan)
+      env=(GALLIUM_DRIVER=d3d12 LD_LIBRARY_PATH=/usr/lib/wsl/lib)
+    else
+      opts+=(-gpu swiftshader_indirect)
+    fi
+    have_snap=0
+    [ "$cold" = 0 ] && [ -d "$ANDROID_AVD_HOME/$VOLT_AVD.avd/snapshots/$snap" ] && have_snap=1
+    if [ "$have_snap" = 1 ]; then opts+=(-snapshot "$snap"); else opts+=(-no-snapshot-load); fi
+
+    mkdir -p "$(dirname "$LOG")"
+    cmd=$(printf '%q ' env "${env[@]}" emulator "${opts[@]}")
+    # Group kvm added after this login (usermod): sg gives it without a new session or sudo.
+    if [ -w /dev/kvm ]; then
+      setsid nohup bash -c "$cmd" > "$LOG" 2>&1 < /dev/null &
+    else
+      sg kvm -c "setsid nohup bash -c $(printf '%q' "$cmd") > $(printf '%q' "$LOG") 2>&1 < /dev/null &"
+    fi
+    t0=$(date +%s)
+    timeout "$BOOT_TIMEOUT_S" adb wait-for-device || { echo "No device after ${BOOT_TIMEOUT_S}s"; tail -20 "$LOG"; exit 1; }
+    until booted; do
+      [ $(( $(date +%s) - t0 )) -gt "$BOOT_TIMEOUT_S" ] && { echo "Boot timeout"; tail -20 "$LOG"; exit 1; }
+      sleep 1
+    done
     adb shell settings put global window_animation_scale 0
     adb shell settings put global transition_animation_scale 0
     adb shell settings put global animator_duration_scale 0
-    echo "Booted: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), ABIs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+    if [ "$have_snap" = 0 ] && [ "$cold" = 0 ]; then
+      adb emu avd snapshot save "$snap" >/dev/null && echo "Saved snapshot $snap"
+    fi
+    echo "Booted in $(( $(date +%s) - t0 ))s ($([ "$have_snap" = 1 ] && echo "snapshot $snap" || echo cold), GPU $gpu):" \
+      "Android $(adb shell getprop ro.build.version.release | tr -d '\r'), ABIs $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
     ;;
   stop) adb emu kill 2>/dev/null || true ;;
-  *) echo "usage: $0 start [--window] | stop"; exit 2 ;;
+  status) running && booted && echo running || { echo stopped; exit 1; } ;;
+  *) echo "usage: $0 start [--window] [--cold] | stop | status"; exit 2 ;;
 esac

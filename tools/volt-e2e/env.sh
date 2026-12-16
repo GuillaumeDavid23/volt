@@ -2,6 +2,8 @@
 # Every value can be overridden from the environment (CI sets ANDROID_HOME itself).
 
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+# avdmanager and the emulator must look in the same place (they disagree on CI runners otherwise).
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
 VOLT_TOOLS="${VOLT_TOOLS:-$HOME/voltnav-test/tools}"
 # Local JDK installed by setup.sh when the machine has none.
 if ! command -v java >/dev/null 2>&1 && [ -z "${JAVA_HOME:-}" ] && [ -x "$VOLT_TOOLS/jdk21/bin/java" ]; then

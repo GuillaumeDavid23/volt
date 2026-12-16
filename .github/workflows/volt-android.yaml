@@ -256,7 +256,7 @@ jobs:
           echo no | avdmanager create avd -n "$VOLT_AVD" -k "$VOLT_IMAGE" -d pixel_8
 
       - name: Boot the emulator
-        run: tools/volt-e2e/emulator.sh start
+        run: tools/volt-e2e/emulator.sh start --cold
 
       - name: Smoke test
         env:

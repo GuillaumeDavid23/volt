@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_obd_lab_title">Laboratoire OBD2 (expérimental)</string>
+  <string name="volt_obd_lab_open">Laboratoire OBD2 (expérimental) : recherche du boîtier, valeurs en direct, journal</string>
+  <string name="volt_obd_lab_warning">Expérimental. Diagnostic en lecture seule : VoltNav n’écrit jamais dans la voiture et n’efface aucun défaut. À utiliser à l’arrêt, pas en roulant.</string>
+  <string name="volt_obd_lab_profile">Profil du véhicule</string>
+  <string name="volt_obd_lab_profile_nav_ok">La batterie lue avec ce profil est utilisée par la navigation (décodage recoupé par plusieurs sources publiques, pas encore validé sur votre voiture).</string>
+  <string name="volt_obd_lab_profile_nav_blocked">Profil non vérifié : les valeurs s’affichent seulement ici. La navigation garde ses estimations jusqu’à ce qu’un essai sur la voiture confirme le décodage.</string>
+  <string name="volt_obd_lab_profile_no_energy">Pas de modèle énergétique VoltNav pour cette voiture : autonomie et planification gardent le véhicule précédent.</string>
+  <string name="volt_obd_lab_adapter">Boîtier</string>
+  <string name="volt_obd_lab_adapter_none">Aucun boîtier sélectionné.</string>
+  <string name="volt_obd_lab_adapter_simulated">Simulateur actif : aucun vrai boîtier n’est utilisé.</string>
+  <string name="volt_obd_lab_adapter_selected">Sélectionné : %1$s (%2$s, %3$s)</string>
+  <string name="volt_obd_lab_scan">Rechercher les boîtiers Bluetooth (12 s)</string>
+  <string name="volt_obd_lab_scan_stop">Arrêter la recherche</string>
+  <string name="volt_obd_lab_forget">Oublier le boîtier (OBD2 désactivé)</string>
+  <string name="volt_obd_lab_paired">appairé</string>
+  <string name="volt_obd_lab_bluetooth_off">Le Bluetooth est désactivé.</string>
+  <string name="volt_obd_lab_simulator">Simulateur</string>
+  <string name="volt_obd_lab_simulator_switch">Boîtier et voiture simulés (valeurs marquées SIM)</string>
+  <string-array name="volt_obd_lab_scenarios">
+    <item>Voiture allumée</item>
+    <item>Voiture en veille (NO DATA)</item>
+    <item>Réponses peu fiables</item>
+    <item>Coupures de liaison</item>
+  </string-array>
+  <string name="volt_obd_lab_state">Connexion</string>
+  <string name="volt_obd_lab_adapter_version">Boîtier : %1$s · 12 V : %2$s</string>
+  <string name="volt_obd_lab_counters">Échanges %1$d · valides %2$d · sans donnée %3$d · invalides %4$d · délais dépassés %5$d · reconnexions %6$d</string>
+  <string name="volt_obd_lab_last_error">Dernière erreur : %1$s</string>
+  <string name="volt_obd_lab_values">Valeurs décodées</string>
+  <string name="volt_obd_lab_no_values">Aucune valeur reçue pour l’instant.</string>
+  <string name="volt_obd_lab_measured">mesuré</string>
+  <string name="volt_obd_lab_confidence_legend">Confiance : « voiture ✓ » vérifié sur votre voiture ; « recoupé » même formule dans plusieurs sources publiques ; « 1 source » une seule source publique ; « supposé » aucune source pour cette génération. Âges en secondes.</string>
+  <string name="volt_obd_lab_power">Puissance U×I</string>
+  <string name="volt_obd_lab_power_note">(calculée, signe non validé)</string>
+  <string name="volt_obd_lab_capacity">Capacité utile</string>
+  <string name="volt_obd_lab_capacity_note">(estimation : énergie ÷ SoC)</string>
+  <string name="volt_obd_lab_navigation">Ce qu’utilise la navigation</string>
+  <string name="volt_obd_lab_nav_none">Aucune source : la navigation n’utilise aucun niveau de batterie.</string>
+  <string name="volt_obd_lab_nav_waiting">Source configurée, pas encore de niveau fiable : la navigation garde ses estimations.</string>
+  <string name="volt_obd_lab_nav_measured">Niveau de batterie mesuré et récent (moins de 2 min).</string>
+  <string name="volt_obd_lab_nav_simulated">Niveau de batterie SIMULÉ, marqué SIM partout.</string>
+  <string name="volt_obd_lab_nav_stale">Dernière lecture de plus de 2 min : affichée avec « ? », les estimations qui en dépendent sont masquées.</string>
+  <string name="volt_obd_lab_read_now">Lire maintenant</string>
+  <string name="volt_obd_lab_export">Exporter le journal</string>
+  <string name="volt_obd_lab_clear">Effacer le journal</string>
+  <string name="volt_obd_lab_raw">Échanges bruts (plus récents en haut)</string>
+  <string name="volt_obd_signal_soc_display">SoC affiché</string>
+  <string name="volt_obd_signal_soc_bms">SoC BMS</string>
+  <string name="volt_obd_signal_soh">SoH</string>
+  <string name="volt_obd_signal_voltage">Tension pack</string>
+  <string name="volt_obd_signal_current">Courant pack</string>
+  <string name="volt_obd_signal_temp_avg">Temp. batterie</string>
+  <string name="volt_obd_signal_temp_min">Temp. batt. min</string>
+  <string name="volt_obd_signal_temp_max">Temp. batt. max</string>
+  <string name="volt_obd_signal_energy">Énergie restante</string>
+  <string name="volt_obd_conf_validated">voiture ✓</string>
+  <string name="volt_obd_conf_cross_checked">recoupé</string>
+  <string name="volt_obd_conf_single">1 source</string>
+  <string name="volt_obd_conf_assumed">supposé</string>
+</resources>

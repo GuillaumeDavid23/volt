@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +20,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.IrvePackUpdater
@@ -73,6 +75,12 @@ class VoltVehicleFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
             addView(status)
+            addView(
+                Button(ctx).apply {
+                    setText(R.string.volt_obd_lab_open)
+                    setOnClickListener { startActivity(Intent(ctx, ObdLabActivity::class.java)) }
+                },
+            )
             addView(simulation)
             addView(TextView(ctx).apply { setText(R.string.volt_choose_adapter) })
             addView(permissionButton)

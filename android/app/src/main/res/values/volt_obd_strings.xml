@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_obd_lab_title">OBD2 lab (experimental)</string>
+  <string name="volt_obd_lab_open">OBD2 lab (experimental): adapter search, live values, log</string>
+  <string name="volt_obd_lab_warning">Experimental. Read-only diagnostics: VoltNav never writes to the car, never clears fault codes. Use it parked, not while driving.</string>
+  <string name="volt_obd_lab_profile">Vehicle profile</string>
+  <string name="volt_obd_lab_profile_nav_ok">Battery level from this profile is used by navigation (decoding cross-checked by several public sources, not yet validated on your car).</string>
+  <string name="volt_obd_lab_profile_nav_blocked">Unverified profile: values are shown here only. Navigation keeps its estimates until a test on the car confirms the decoding.</string>
+  <string name="volt_obd_lab_profile_no_energy">No VoltNav energy model for this car: range and planning keep the previous vehicle.</string>
+  <string name="volt_obd_lab_adapter">Adapter</string>
+  <string name="volt_obd_lab_adapter_none">No adapter selected.</string>
+  <string name="volt_obd_lab_adapter_simulated">Simulator active: no real adapter is used.</string>
+  <string name="volt_obd_lab_adapter_selected">Selected: %1$s (%2$s, %3$s)</string>
+  <string name="volt_obd_lab_scan">Search for Bluetooth adapters (12 s)</string>
+  <string name="volt_obd_lab_scan_stop">Stop searching</string>
+  <string name="volt_obd_lab_forget">Forget the adapter (OBD2 off)</string>
+  <string name="volt_obd_lab_paired">paired</string>
+  <string name="volt_obd_lab_bluetooth_off">Bluetooth is off.</string>
+  <string name="volt_obd_lab_simulator">Simulator</string>
+  <string name="volt_obd_lab_simulator_switch">Simulated adapter and car (values marked SIM)</string>
+  <string-array name="volt_obd_lab_scenarios">
+    <item>Car on</item>
+    <item>Car asleep (NO DATA)</item>
+    <item>Unreliable answers</item>
+    <item>Link drops</item>
+  </string-array>
+  <string name="volt_obd_lab_state">Connection</string>
+  <string name="volt_obd_lab_adapter_version">Adapter: %1$s · 12 V: %2$s</string>
+  <string name="volt_obd_lab_counters">Exchanges %1$d · valid %2$d · no data %3$d · invalid %4$d · timeouts %5$d · reconnections %6$d</string>
+  <string name="volt_obd_lab_last_error">Last error: %1$s</string>
+  <string name="volt_obd_lab_values">Decoded values</string>
+  <string name="volt_obd_lab_no_values">No value received yet.</string>
+  <string name="volt_obd_lab_measured">measured</string>
+  <string name="volt_obd_lab_confidence_legend">Confidence: \"car ✓\" checked on your car; \"cross-checked\" same formula in several public sources; \"1 source\" one public source; \"assumed\" no source for this generation. Ages in seconds.</string>
+  <string name="volt_obd_lab_power">Power U×I</string>
+  <string name="volt_obd_lab_power_note">(computed, sign not validated)</string>
+  <string name="volt_obd_lab_capacity">Usable capacity</string>
+  <string name="volt_obd_lab_capacity_note">(estimate: energy ÷ SoC)</string>
+  <string name="volt_obd_lab_navigation">What navigation uses</string>
+  <string name="volt_obd_lab_nav_none">No source: navigation uses no battery level.</string>
+  <string name="volt_obd_lab_nav_waiting">Source configured, no trusted battery level yet: navigation keeps its estimates.</string>
+  <string name="volt_obd_lab_nav_measured">Fresh measured battery level (less than 2 min).</string>
+  <string name="volt_obd_lab_nav_simulated">SIMULATED battery level, marked SIM everywhere.</string>
+  <string name="volt_obd_lab_nav_stale">Last reading older than 2 min: shown with \"?\", estimates that depend on it are hidden.</string>
+  <string name="volt_obd_lab_read_now">Read now</string>
+  <string name="volt_obd_lab_export">Export log</string>
+  <string name="volt_obd_lab_clear">Clear log</string>
+  <string name="volt_obd_lab_raw">Raw exchanges (newest first)</string>
+  <string name="volt_obd_signal_soc_display">SoC dashboard</string>
+  <string name="volt_obd_signal_soc_bms">SoC BMS</string>
+  <string name="volt_obd_signal_soh">SoH</string>
+  <string name="volt_obd_signal_voltage">Pack voltage</string>
+  <string name="volt_obd_signal_current">Pack current</string>
+  <string name="volt_obd_signal_temp_avg">Battery temp</string>
+  <string name="volt_obd_signal_temp_min">Battery temp min</string>
+  <string name="volt_obd_signal_temp_max">Battery temp max</string>
+  <string name="volt_obd_signal_energy">Energy left</string>
+  <string name="volt_obd_conf_validated">car ✓</string>
+  <string name="volt_obd_conf_cross_checked">cross-checked</string>
+  <string name="volt_obd_conf_single">1 source</string>
+  <string name="volt_obd_conf_assumed">assumed</string>
+</resources>

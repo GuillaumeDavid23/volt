@@ -140,6 +140,61 @@
       </RadioGroup>
     </LinearLayout>
 
+    <!-- VoltNav Natural: the built-in voice, downloaded on request. The system voice stays the default. -->
+    <LinearLayout
+      android:id="@+id/volt_natural_card"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_natural_settings_title"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <TextView
+        android:id="@+id/volt_natural_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+
+      <ProgressBar
+        android:id="@+id/volt_natural_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:max="1000"
+        android:visibility="gone" />
+
+      <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/volt_natural_use"
+        style="@style/Volt.Switch"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_natural_use_in_navigation" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_natural_action"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_natural_delete"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_natural_delete" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_voice_open_natural"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_natural_lab" />
+    </LinearLayout>
+
     <LinearLayout
       android:id="@+id/volt_voice_install"
       style="@style/Volt.Card"
@@ -173,13 +228,6 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:text="@string/volt_voice_lab_title" />
-
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_voice_open_natural"
-      style="@style/Volt.Button.Outlined"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:text="@string/volt_natural_title" />
 
     <TextView
       android:id="@+id/volt_voice_last_trip"

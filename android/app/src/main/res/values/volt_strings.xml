@@ -124,7 +124,7 @@
   <string name="volt_voice_settings_last_trip">Last navigation with this setting: %1$s</string>
   <!-- VoltNav Natural (experimental built-in voice) -->
   <string name="volt_natural_title">VoltNav Natural (experimental)</string>
-  <string name="volt_natural_intro">Experimental built-in French voice (Pocket TTS by Kyutai), works offline once downloaded. Off by default: navigation keeps the system voice until you turn on the switch below, and falls back to it on any error. Not yet validated on the road.</string>
+  <string name="volt_natural_intro">Tests of the experimental built-in French voice (Pocket TTS by Kyutai). Download, update, deletion and the switch that uses it for navigation are in Settings › Navigation voice; the system voice stays the default. Here: import the model files from the phone, listen, measure. Not yet validated on the road.</string>
   <string name="volt_natural_unsupported">Needs Android 7 or later.</string>
   <string name="volt_natural_state_missing">Voice not installed.</string>
   <string name="volt_natural_state_downloading">Installing…</string>
@@ -148,4 +148,11 @@
   <string name="volt_natural_bench">Measure the synthesis (%1$d phrases, silent)</string>
   <string name="volt_natural_bench_result">Model loading: %1$d ms\nFirst phrase: %2$d ms\nNext phrases, first audio chunk P50 / P95 / P99: %3$d / %4$d / %5$d ms\nFull synthesis P50 / P95 / P99: %6$d / %7$d / %8$d ms\nReal-time factor (median): %9$.2f\nCSV: %10$s</string>
   <string name="volt_natural_credits">Credits: %1$s</string>
+  <string name="volt_natural_settings_title">VoltNav Natural voice (built in, experimental)</string>
+  <string name="volt_natural_lab">Tests and measures (import, preview, bench)</string>
+  <string name="volt_natural_status_missing">Not installed. Download on request only (%1$d MB, Wi-Fi recommended); offline afterwards. Navigation keeps the system voice.</string>
+  <string name="volt_natural_status_update">A newer version of the voice is available (%1$d MB). The older one is not used until you update.</string>
+  <string name="volt_natural_status_ready">Installed and checked (%1$d MB on the phone).</string>
+  <string name="volt_natural_status_queued">Waiting for a network connection…</string>
+  <string name="volt_natural_update">Update the voice (%1$d MB)</string>
 </resources>

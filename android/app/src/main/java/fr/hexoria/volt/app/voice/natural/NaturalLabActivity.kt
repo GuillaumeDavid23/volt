@@ -7,16 +7,12 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.widget.Button
-import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import app.organicmaps.R
 import fr.hexoria.volt.app.voice.NavAudioFocus
-import fr.hexoria.volt.app.voice.VoltNavVoice
 import fr.hexoria.volt.ev.voice.BenchSummary
-import fr.hexoria.volt.ev.voice.NavVoiceMode
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
 import fr.hexoria.volt.ev.voice.SynthesisSample
 import fr.hexoria.volt.ev.voice.VoiceBenchCorpus
@@ -28,23 +24,19 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
 /**
- * VoltNav Natural lab (docs/volt/reviews/GLOBAL_REVIEW_NATURAL.md): download or import the voice pack (size and
- * SHA-256 checked file by file), the experimental switch (off by default), an audible preview that reports when
- * the sound really started, and a synthesis bench (first chunk, total, real-time factor, P50/P95/P99).
- * Nothing is downloaded without a tap here; navigation keeps the system voice until the switch is on.
+ * VoltNav Natural tests (docs/volt/reviews/GLOBAL_REVIEW_NATURAL.md): import the voice pack from files on the
+ * phone (size and SHA-256 checked file by file), an audible preview that reports when the sound really started,
+ * and a synthesis bench (first chunk, total, real-time factor, P50/P95/P99). Download, update, deletion and the
+ * experimental switch live in Settings › Navigation voice ([NaturalVoiceCard]).
  */
-@Suppress("DEPRECATION") // android.widget.Switch: the lab is a plain Activity without AppCompat theming.
 class NaturalLabActivity :
     Activity(),
     NaturalEngine.Listener {
     private lateinit var status: TextView
     private lateinit var output: TextView
-    private lateinit var download: Button
     private lateinit var import: Button
-    private lateinit var delete: Button
     private lateinit var preview: Button
     private lateinit var bench: Button
-    private lateinit var useInNavigation: Switch
     private lateinit var focus: NavAudioFocus
 
     private var engine: NaturalEngine? = null
@@ -60,28 +52,17 @@ class NaturalLabActivity :
         val pad = (16 * resources.displayMetrics.density).roundToInt()
         status = TextView(this)
         output = TextView(this).apply { setTextIsSelectable(true) }
-        val mb = (NaturalVoice.pack.totalBytes / BYTES_PER_MB).toInt()
-        download = button(getString(R.string.volt_natural_download, mb)) { toggleDownload(null) }
         import = button(getString(R.string.volt_natural_import)) { pickFiles() }
-        delete = button(getString(R.string.volt_natural_delete)) { deletePack() }
         preview = button(getString(R.string.volt_voice_lab_preview)) { preview() }
         bench = button(getString(R.string.volt_natural_bench, VoiceBenchCorpus.PHRASES.size)) { startBench() }
-        useInNavigation = Switch(this).apply {
-            setText(R.string.volt_natural_use_in_navigation)
-            isChecked = NaturalVoice.isEnabled(this@NaturalLabActivity)
-            setOnCheckedChangeListener { _: CompoundButton, on: Boolean -> setUseInNavigation(on) }
-        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
             addView(TextView(this@NaturalLabActivity).apply { setText(R.string.volt_natural_intro) })
             addView(status)
-            addView(download)
             addView(import)
-            addView(useInNavigation)
             addView(preview)
             addView(bench)
-            addView(delete)
             addView(output)
             addView(
                 TextView(this@NaturalLabActivity).apply {
@@ -126,28 +107,20 @@ class NaturalLabActivity :
                 else -> R.string.volt_natural_state_missing
             },
         )
-        download.text = if (busy) {
-            getString(R.string.volt_natural_cancel)
-        } else {
-            getString(R.string.volt_natural_download, (NaturalVoice.pack.totalBytes / BYTES_PER_MB).toInt())
-        }
         refreshButtons(ready, busy)
     }
 
     private fun refreshButtons(ready: Boolean, busy: Boolean) {
         val supported = NaturalVoice.supported
-        download.isEnabled = supported && (busy || !ready)
         import.isEnabled = supported && !busy && !ready
-        delete.isEnabled = !busy && ready
         val engineIdle = engine.let { it == null || it.isReady }
         preview.isEnabled = ready && benchSamples == null && engineIdle
         bench.isEnabled = preview.isEnabled
-        useInNavigation.isEnabled = ready || useInNavigation.isChecked
     }
 
-    // --- Install: from the VoltNav release (HTTPS) or from files chosen on the phone; both checked by SHA-256.
+    // --- Import: files chosen on the phone (missing ones from their source), checked by SHA-256 like a download.
 
-    private fun toggleDownload(local: Map<String, Uri>?) {
+    private fun importFrom(local: Map<String, Uri>) {
         installing?.let {
             it.set(true)
             return
@@ -155,13 +128,10 @@ class NaturalLabActivity :
         val cancel = AtomicBoolean(false)
         installing = cancel
         refresh()
-        val installer = if (local == null) {
-            NaturalVoice.installer(this)
-        } else {
-            NaturalVoice.installer(this, UriFetcher(local, NaturalVoice.httpFetcher))
-        }
+        val installer = NaturalVoice.installer(this, UriFetcher(local, NaturalVoice.httpFetcher))
         Thread({
-            installer.install(NaturalVoice.pack, { state -> runOnUiThread { showInstall(state) } }, { cancel.get() })
+            val result = installer.install(NaturalVoice.pack, { runOnUiThread { showInstall(it) } }, { cancel.get() })
+            if (result == InstallState.Ready) installer.deleteOthers(NaturalVoice.pack)
             runOnUiThread {
                 installing = null
                 refresh()
@@ -204,7 +174,7 @@ class NaturalLabActivity :
         }
         val byName = uris.mapNotNull { uri -> displayName(uri)?.let { it to uri } }.toMap()
         // Files not chosen (tokenizer, voice) come from their public source; every file is checked the same way.
-        toggleDownload(byName)
+        importFrom(byName)
     }
 
     private fun displayName(uri: Uri): String? =
@@ -231,42 +201,6 @@ class NaturalLabActivity :
                 }
             }
         }
-    }
-
-    private fun deletePack() {
-        setUseInNavigation(false)
-        useInNavigation.isChecked = false
-        engine?.close()
-        engine = null
-        NaturalVoice.installer(this).delete(NaturalVoice.pack)
-        output.setText(R.string.volt_natural_deleted)
-        refresh()
-    }
-
-    // --- Experimental switch: the navigation voice becomes VoltNav Natural, with the system voice as fallback.
-
-    private fun setUseInNavigation(on: Boolean) {
-        val enabled = on && installedDir() != null && NaturalVoice.supported
-        if (on && !enabled) useInNavigation.isChecked = false
-        NaturalVoice.setEnabled(this, enabled)
-        val choice = VoltNavVoice.load(this)
-        val updated = when {
-            enabled -> choice.copy(
-                mode = NavVoiceMode.NATURAL,
-                enginePackage = NaturalEngine.ENGINE_ID,
-                voiceName = null,
-            )
-
-            choice.enginePackage == NaturalEngine.ENGINE_ID -> choice.copy(
-                mode = NavVoiceMode.SYSTEM,
-                enginePackage = null,
-            )
-
-            else -> choice
-        }
-        if (updated != choice) VoltNavVoice.save(this, updated)
-        if (enabled && !choice.inNavigation) output.setText(R.string.volt_natural_needs_navigation_switch)
-        refresh()
     }
 
     // --- Engine, preview and bench.

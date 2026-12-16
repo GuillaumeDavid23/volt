@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import fr.hexoria.volt.app.voice.VoltNavVoice
+import fr.hexoria.volt.ev.voice.NavVoiceMode
 import fr.hexoria.volt.ev.voice.natural.Fetcher
 import fr.hexoria.volt.ev.voice.natural.InstallState
 import fr.hexoria.volt.ev.voice.natural.NaturalInstaller
@@ -44,6 +46,54 @@ object NaturalVoice {
     fun installedDir(context: Context): File? {
         val installer = installer(context)
         return if (installer.state(pack) == InstallState.Ready) installer.dir(pack) else null
+    }
+
+    enum class PackStatus { MISSING, UPDATE_AVAILABLE, READY }
+
+    /** READY: this app's pack is installed and checked. UPDATE_AVAILABLE: only an older version is on the phone. */
+    fun packStatus(context: Context): PackStatus {
+        val installer = installer(context)
+        return when {
+            installer.state(pack) == InstallState.Ready -> PackStatus.READY
+            installer.others(pack).isNotEmpty() -> PackStatus.UPDATE_AVAILABLE
+            else -> PackStatus.MISSING
+        }
+    }
+
+    fun bytesOnDisk(context: Context): Long = installer(context).bytesOnDisk(pack)
+
+    /**
+     * The experimental switch. On (pack ready, Android 7+): the navigation voice becomes VoltNav Natural, the
+     * system voice staying the fallback. Off: back to the system voice if VoltNav Natural was chosen.
+     * Returns whether VoltNav Natural is now used.
+     */
+    fun setUseInNavigation(context: Context, on: Boolean): Boolean {
+        val enabled = on && supported && installedDir(context) != null
+        setEnabled(context, enabled)
+        val choice = VoltNavVoice.load(context)
+        val updated = when {
+            enabled -> choice.copy(
+                mode = NavVoiceMode.NATURAL,
+                enginePackage = NaturalEngine.ENGINE_ID,
+                voiceName = null,
+            )
+
+            choice.enginePackage == NaturalEngine.ENGINE_ID -> choice.copy(
+                mode = NavVoiceMode.SYSTEM,
+                enginePackage = null,
+            )
+
+            else -> choice
+        }
+        if (updated != choice) VoltNavVoice.save(context, updated)
+        return enabled
+    }
+
+    /** Deletes every version of the pack; navigation goes back to the system voice. */
+    fun deleteAll(context: Context) {
+        setUseInNavigation(context, false)
+        installer(context).delete(pack)
+        installer(context).deleteOthers(pack)
     }
 
     /** Plain HTTPS download, no header beyond the defaults, no identifier sent. */

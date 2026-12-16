@@ -23,6 +23,7 @@ import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.app.voice.natural.NaturalEngine
 import fr.hexoria.volt.app.voice.natural.NaturalLabActivity
+import fr.hexoria.volt.app.voice.natural.NaturalVoiceCard
 import fr.hexoria.volt.ev.voice.AssistanceLevel
 import fr.hexoria.volt.ev.voice.ExternalTtsEngines
 import fr.hexoria.volt.ev.voice.InstalledEngine
@@ -58,6 +59,10 @@ class VoiceSettingsFragment : Fragment() {
     private lateinit var install: View
     private lateinit var installButtons: LinearLayout
     private lateinit var focus: NavAudioFocus
+    private var naturalCard: NaturalVoiceCard? = null
+    private val modeListener = RadioGroup.OnCheckedChangeListener { _, id ->
+        onMode(MODE_IDS.entries.first { it.value == id }.key)
+    }
 
     private val engines = mutableListOf<InstalledEngine>()
     private val engineVoices = HashMap<String, List<Voice>>()
@@ -90,7 +95,7 @@ class VoiceSettingsFragment : Fragment() {
             setOnCheckedChangeListener { _, on -> update(choice.copy(inNavigation = on)) }
         }
         modes.check(modeId(choice.mode))
-        modes.setOnCheckedChangeListener { _, id -> onMode(MODE_IDS.entries.first { it.value == id }.key) }
+        modes.setOnCheckedChangeListener(modeListener)
         bindRate(view)
         bindLevels(view)
         view.findViewById<Button>(R.id.volt_voice_preview).setOnClickListener { preview() }
@@ -100,8 +105,13 @@ class VoiceSettingsFragment : Fragment() {
         view.findViewById<Button>(R.id.volt_voice_open_lab).setOnClickListener {
             startActivity(Intent(ctx, VoiceLabActivity::class.java))
         }
-        view.findViewById<Button>(R.id.volt_voice_open_natural).setOnClickListener {
-            startActivity(Intent(ctx, NaturalLabActivity::class.java))
+        naturalCard = NaturalVoiceCard(this, view) {
+            // The VoltNav Natural switch saved another navigation voice: reload it.
+            choice = VoltNavVoice.load(ctx)
+            modes.setOnCheckedChangeListener(null)
+            modes.check(modeId(choice.mode))
+            modes.setOnCheckedChangeListener(modeListener)
+            refreshVisibility()
         }
         VoltNavVoice.lastTrip(ctx)?.let {
             view.findViewById<TextView>(R.id.volt_voice_last_trip).apply {
@@ -137,6 +147,7 @@ class VoiceSettingsFragment : Fragment() {
         choice = c
         VoltNavVoice.save(requireContext(), c)
         refreshVisibility()
+        naturalCard?.refresh()
     }
 
     private fun refreshVisibility() {

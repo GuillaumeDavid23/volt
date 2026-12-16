@@ -203,6 +203,32 @@ class NaturalGeneratorTest {
         root.deleteRecursively()
     }
 
+    @Test
+    fun installerFindsOlderVersionsForUpdateAndCleanUp() {
+        val root = File.createTempFile("natural", "").apply {
+            delete()
+            mkdirs()
+        }
+        val content = "bonjour".toByteArray()
+        val file = PackFile("a.bin", "u/a", sha(content), content.size.toLong())
+        val v1 = NaturalPack("voice", "1", NaturalVariant.INT8, listOf(file), "CC0", "x")
+        val v2 = v1.copy(version = "2")
+        val installer = NaturalInstaller(root) { _, dest, progress, _ ->
+            dest.writeBytes(content)
+            progress(content.size.toLong())
+        }
+        File(root, "other-1-int8").mkdirs() // another voice is never touched
+        assertEquals(InstallState.Ready, installer.install(v1, {}, { false }))
+        assertEquals(listOf(installer.dir(v1)), installer.others(v2)) // update available
+        assertTrue(installer.bytesOnDisk(v2) >= content.size) // the older install counts until it is removed
+        assertEquals(InstallState.Ready, installer.install(v2, {}, { false }))
+        installer.deleteOthers(v2)
+        assertTrue(installer.others(v2).isEmpty())
+        assertEquals(InstallState.Ready, installer.state(v2))
+        assertTrue(File(root, "other-1-int8").isDirectory)
+        root.deleteRecursively()
+    }
+
     private fun sha(b: ByteArray) =
         java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 }

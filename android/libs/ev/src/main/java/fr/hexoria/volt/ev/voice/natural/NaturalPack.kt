@@ -96,6 +96,24 @@ class NaturalInstaller(private val root: File, private val fetcher: Fetcher) {
 
     fun delete(pack: NaturalPack): Boolean = dir(pack).deleteRecursively()
 
+    /**
+     * Installs of the same voice other than [pack] (an older version or another variant), complete or not.
+     * A non-empty list with [pack] missing means an update is available.
+     */
+    fun others(pack: NaturalPack): List<File> {
+        val current = dir(pack).name
+        return root.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("${pack.id}-") && it.name != current }
+            .sortedBy { it.name }
+    }
+
+    /** Removes [others]: called once [pack] is ready, and when the driver deletes the voice. */
+    fun deleteOthers(pack: NaturalPack) = others(pack).forEach { it.deleteRecursively() }
+
+    /** Bytes used by every install of this voice, current and older. */
+    fun bytesOnDisk(pack: NaturalPack): Long =
+        (others(pack) + dir(pack)).sumOf { d -> d.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+
     companion object {
         const val READY = "READY"
         private const val FREE_SPACE_MARGIN_DIVISOR = 10

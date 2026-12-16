@@ -8,6 +8,7 @@ This checkout is **Volt**, an EV-navigation fork. Docs: `docs/volt/` (start with
 - OBD2: only read commands pass `Elm327.isAllowed` (services 01/09/22, adapter AT). Never widen it to session/write/actuation/routine/reset services. Never add a PID without a cited source in `docs/volt/OBD2.md`.
 - Never present simulated, stale or estimated data as measured; never present unverified charger availability as certain.
 - Do not claim a feature works on the car or Android Auto unless it was tested there; update `docs/volt/ROADMAP.md` status honestly.
+- Volt CI economy (`docs/volt/ALPHA2_PLAN.md` §5): keep PRs draft while developing, batch commits before pushing, no redundant `workflow_dispatch`, at most one re-run after reading the log; integration merges go in coherent waves. Never lower the pre-merge requirements.
 - Volt checks: `cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck`.
 - Volt commits: same `[subsystem]` format; no AI attribution trailers.
 

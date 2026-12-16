@@ -140,6 +140,16 @@ Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.
 - **Avant la livraison** : CI complète sur la tête de `integration/alpha-2`, APK final nommé d'après le commit, puis seulement la PR vers `main`.
 - Regrouper les changements natifs d'une même vague pour éviter des compilations redondantes.
 
+**Économie des ressources GitHub Actions (décision du 16/12/2026), pour tous les fils :**
+
+- Une PR reste en **brouillon** pendant tout son développement ; elle passe « prête » une seule fois, quand elle est complète (c'est ce passage qui lance l'APK).
+- **Regrouper** les commits cohérents en local et pousser une fois ; pas de poussée par petite retouche.
+- **Pas de `workflow_dispatch` redondant** : jamais pour un commit qui a déjà un APK réussi ou en cours (le workflow le refuse sans `force`), et pas pour relancer un brouillon.
+- Une seule relance d'un job en échec, et seulement après avoir lu le journal.
+- Le fil d'intégration fusionne **par vagues cohérentes** : plusieurs PR vertes dans une seule poussée sur `integration/alpha-2`, une seule CI complète ; les commits de documentation attendent la poussée de code suivante.
+- À l'étude (fil CI) : ne rien construire pour une poussée exclusivement documentaire sur `integration/**`.
+- Aucune de ces règles ne réduit les exigences avant fusion : « Ready to merge » vert, APK sur le commit fusionné pour toute intégration importante et avant la livraison.
+
 ## 6. Décisions attendues du Mainteneur
 
 La liste à jour des points à valider est dans `ROADMAP.md` (section Alpha 2, V1 à V9). Le tableau ci-dessous garde l'état du 16/12 au matin.

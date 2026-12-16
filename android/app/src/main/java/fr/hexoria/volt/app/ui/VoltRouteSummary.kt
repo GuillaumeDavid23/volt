@@ -31,6 +31,9 @@ object VoltRouteSummary {
             row.setTag(R.id.volt_route_ev, refresh)
             row.postDelayed(refresh, REFRESH_MS)
         }
+        val carPlanning = info != null && controller.isPlanning && controller.isVehicleRouterType &&
+            !controller.isFollowingTrack
+        VoltRouteVehicle.bind(anchor, carPlanning)
         val line = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(anchor.context, it) }
         row.isVisible = line != null

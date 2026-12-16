@@ -36,7 +36,9 @@
         android:layout_marginTop="@dimen/margin_half"
         android:visibility="gone" />
 
-      <!-- VoltNav: battery at arrival and charging stops of a car route. -->
+      <!-- VoltNav: vehicle of the trip, battery at arrival and charging stops of a car route. -->
+      <include layout="@layout/volt_route_vehicle" />
+
       <include layout="@layout/volt_route_ev_summary" />
 
       <androidx.constraintlayout.widget.ConstraintLayout

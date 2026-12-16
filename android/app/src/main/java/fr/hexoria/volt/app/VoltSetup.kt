@@ -407,6 +407,10 @@ object VoltSetup {
             putString(KEY_OBD_NAME, name)
             putString(KEY_OBD_TRANSPORT, transport.name)
         }
+        // The adapter belongs to the car it was set up in: remembered on the active garage vehicle.
+        VoltGarage.selected(context)?.takeIf { address != null && it.obdAdapter != address }?.let { vehicle ->
+            VoltGarage.update(context) { it.put(vehicle.copy(obdAdapter = address)) }
+        }
         start(context)
     }
 

@@ -168,6 +168,8 @@ Jalon J1 (même PR, en cours) :
 - `VoltSetup` : le véhicule actif alimente les estimations (`GarageEntries.energyProfile`) ; un véhicule sans batterie n'a aucune donnée de batterie ; changer de véhicule efface le niveau saisi pour l'ancien ; en navigation, changement seulement après confirmation ; choisir un profil OBD2 au laboratoire choisit aussi ce véhicule dans le garage.
 - `VoltVehicleSize` lit et écrit le gabarit du véhicule actif (l'ancien fichier reste écrit).
 - Tests : `GarageEntriesTest`, `GarageMigrationTest` (JVM), `VoltGarageTest` (Robolectric, sans le cœur natif).
-- Reste pour clore J1 : véhicule visible et changeable sur l'écran de préparation du trajet (et option « demander avant chaque trajet »), suggestion du véhicule associé à l'adaptateur OBD2, essai téléphone.
+- Préparation du trajet : ligne « véhicule » au-dessus de la batterie à l'arrivée (`VoltRouteVehicle`), changement en un geste qui recalcule l'itinéraire planifié (autonomie, recharges) ; masquée pendant le guidage.
+- L'adaptateur OBD2 choisi est associé au véhicule actif (`obdAdapter`).
+- Reste pour clore J1 : option « demander le véhicule avant chaque trajet » ; suggestion du véhicule associé quand son adaptateur se connecte (à concevoir : aujourd'hui l'adaptateur n'est interrogé que si le véhicule actif est électrique, donc il faut une détection légère qui ne vide pas la batterie 12 V) ; essai téléphone.
 
 Prochaines étapes, dans l'ordre : brancher le garage à la place de `VoltVehicle.profile` (A3-1, app), lecture des fichiers OpenEV Data et ADEME (A3-2), appariement des gares de péage sur l'itinéraire (A3-6, C++), coût dans `RouteOption` (A3-5 → A3-7).

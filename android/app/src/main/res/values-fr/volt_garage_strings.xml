@@ -32,6 +32,10 @@
   <string name="volt_garage_ev_consumption_line">%1$s kWh/100 km (%2$s)</string>
   <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
   <string name="volt_garage_no_figures">caractéristiques à compléter</string>
+  <string name="volt_route_vehicle_change">Changer</string>
+  <string name="volt_route_vehicle_manage">Gérer mes véhicules</string>
+  <string name="volt_route_vehicle_choose">Véhicule pour ce trajet</string>
+  <string name="volt_route_vehicle_content_description">Véhicule pour ce trajet : %1$s. Changer.</string>
   <string name="volt_provenance_measured">mesurée</string>
   <string name="volt_provenance_manufacturer">constructeur</string>
   <string name="volt_provenance_provider">source de données</string>

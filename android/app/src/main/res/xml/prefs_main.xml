@@ -33,6 +33,19 @@
           android:key="@string/prefs_routing"
           android:title="@string/driving_options_title"
           android:widgetLayout="@layout/volt_preference_chevron" />
+        <SwitchPreferenceCompat
+          android:key="volt_route_engine2"
+          android:persistent="false"
+          android:title="@string/volt_route_engine2_title"
+          android:summary="@string/volt_route_engine2_summary" />
+        <ListPreference
+          android:key="volt_route_profile"
+          android:persistent="false"
+          android:dependency="volt_route_engine2"
+          android:title="@string/volt_route_profile_title"
+          android:entries="@array/volt_route_profile_entries"
+          android:entryValues="@array/volt_route_profile_values"
+          app:useSimpleSummaryProvider="true" />
       </androidx.preference.PreferenceCategory>
 
       <androidx.preference.PreferenceCategory

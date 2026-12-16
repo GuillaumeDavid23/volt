@@ -5,3 +5,5 @@ Un rapport par chantier, déposé par son fil sur sa propre PR, pour que la cont
 Convention : `GLOBAL_REVIEW_PR<n>.md` et ses captures dans `pr<n>-captures/` (webp, quelques centaines de Ko au plus).
 
 Rapports par thème sans PR de code : `GLOBAL_REVIEW_<THEME>.md` (ex. `GLOBAL_REVIEW_MAPS.md`, cartes hors ligne).
+
+Études d'architecture : `PORTABILITY_IOS.md` (portabilité iOS et CarPlay, règles §11 applicables à tous les chantiers).

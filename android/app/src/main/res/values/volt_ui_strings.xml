@@ -134,4 +134,10 @@
     <item quantity="one">%1$d charging stop on the way</item>
     <item quantity="other">%1$d charging stops on the way</item>
   </plurals>
+  <string name="volt_route_engine2_title">Experimental routing engine</string>
+  <string name="volt_route_engine2_summary">Off: the Alpha 1 engine. On: the profile below, still being validated on the road.</string>
+  <string name="volt_route_profile_title">Routing profile</string>
+  <string name="volt_route_profile_intelligent">Smart: avoids rat runs</string>
+  <string name="volt_route_profile_comfort">Comfort: main roads first</string>
+  <string name="volt_route_profile_economic">Economical: less energy, slightly longer</string>
 </resources>

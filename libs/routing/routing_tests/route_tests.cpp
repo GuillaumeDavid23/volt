@@ -130,6 +130,36 @@ UNIT_TEST(FinshRouteOnSomeDistanceToTheFinishPointTest)
   }
 }
 
+UNIT_TEST(Volt_RemainingDistancesToCheckpoints)
+{
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+  FillSegmentInfo(kTestTimes, routeSegments);
+  double const toIntermediate = routeSegments[1].GetDistFromBeginningMeters();
+  double const toFinish = routeSegments.back().GetDistFromBeginningMeters();
+  route.SetRouteSegments(std::move(routeSegments));
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+
+  auto const at = [](m2::PointD const & p) { return geometry::PointWithAltitude(p, geometry::kDefaultAltitudeMeters); };
+  // An intermediate point after the second segment, then the finish.
+  route.SetSubroutes(vector<Route::SubrouteAttrs>{{at(kTestGeometry[0]), at(kTestGeometry[2]), 0, 2},
+                                                   {at(kTestGeometry[2]), at(kTestGeometry.back()), 2,
+                                                    kTestSegments.size()}});
+
+  auto distances = route.GetRemainingDistancesToCheckpointsM();
+  TEST_EQUAL(distances.size(), 2, ());
+  TEST_ALMOST_EQUAL_ABS(distances[0], toIntermediate, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(distances[1], toFinish, 1e-6, ());
+
+  // Once the intermediate point is passed, only the finish is left.
+  route.PassNextSubroute();
+  distances = route.GetRemainingDistancesToCheckpointsM();
+  TEST_EQUAL(distances.size(), 1, ());
+  TEST_LESS_OR_EQUAL(distances[0], toFinish, ());
+}
+
 UNIT_TEST(DistanceAndTimeToCurrentTurnTest)
 {
   // |curTurn.m_index| is an index of the point of |curTurn| at polyline |route.m_poly|.

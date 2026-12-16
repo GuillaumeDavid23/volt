@@ -1,0 +1,161 @@
+#include "routing/volt_weighting.hpp"
+
+#include "platform/settings.hpp"
+
+#include "base/assert.hpp"
+
+#include <array>
+#include <string>
+
+namespace routing::volt
+{
+namespace
+{
+// Rationale for the values: docs/volt/ROUTING_ENGINE_REVIEW.md, section "Profils".
+CarWeightProfile MakeIntelligent()
+{
+  CarWeightProfile p;
+  p.m_residential = 1.3;
+  p.m_livingStreet = 1.6;
+  p.m_service = 1.3;
+  p.m_unclassified = 1.15;
+  p.m_track = 2.0;
+  p.m_unknownRoad = 1.5;
+  p.m_minorInCity = 1.1;
+  p.m_unpaved = 1.5;
+  p.m_turnCostS = 4.0;
+  p.m_energyValueSPerKwh = 30.0;
+  return p;
+}
+
+CarWeightProfile MakeEconomic()
+{
+  CarWeightProfile p = MakeIntelligent();
+  p.m_energyValueSPerKwh = 90.0;
+  return p;
+}
+
+CarWeightProfile MakeComfort()
+{
+  CarWeightProfile p;
+  p.m_residential = 1.5;
+  p.m_livingStreet = 2.0;
+  p.m_service = 1.5;
+  p.m_unclassified = 1.3;
+  p.m_track = 3.0;
+  p.m_unknownRoad = 2.0;
+  p.m_minorInCity = 1.2;
+  p.m_unpaved = 2.5;
+  p.m_turnCostS = 8.0;
+  p.m_energyValueSPerKwh = 30.0;
+  return p;
+}
+
+bool IsValid(CarWeightProfile const & p)
+{
+  return p.m_residential >= 1.0 && p.m_livingStreet >= 1.0 && p.m_service >= 1.0 && p.m_unclassified >= 1.0 &&
+         p.m_track >= 1.0 && p.m_unknownRoad >= 1.0 && p.m_minorInCity >= 1.0 && p.m_unpaved >= 1.0 &&
+         p.m_turnCostS >= 0.0 && p.m_energyValueSPerKwh >= 0.0;
+}
+
+// Generic model constants, see GenericCarWhPerKm().
+double constexpr kConstantWhPerKm = 80.0;
+double constexpr kAeroWhPerKmAt100 = 90.0;
+
+// Upstream behaviour until the profiles are validated on the road (Alpha 2 plan, A2-7).
+NavigationProfile constexpr kDefaultProfile = NavigationProfile::Fast;
+}  // namespace
+
+std::string_view ToString(NavigationProfile profile)
+{
+  switch (profile)
+  {
+  case NavigationProfile::Fast: return "fast";
+  case NavigationProfile::Intelligent: return "intelligent";
+  case NavigationProfile::Economic: return "economic";
+  case NavigationProfile::Comfort: return "comfort";
+  }
+  UNREACHABLE();
+}
+
+std::optional<NavigationProfile> NavigationProfileFromString(std::string_view name)
+{
+  for (auto const p : {NavigationProfile::Fast, NavigationProfile::Intelligent, NavigationProfile::Economic,
+                       NavigationProfile::Comfort})
+    if (ToString(p) == name)
+      return p;
+  return {};
+}
+
+std::string DebugPrint(NavigationProfile profile)
+{
+  return std::string(ToString(profile));
+}
+
+CarWeightProfile const & GetCarWeightProfile(NavigationProfile profile)
+{
+  static std::array<CarWeightProfile, 4> const kProfiles = []
+  {
+    std::array<CarWeightProfile, 4> profiles = {CarWeightProfile{}, MakeIntelligent(), MakeEconomic(), MakeComfort()};
+    for (auto const & p : profiles)
+      CHECK(IsValid(p), ("A VoltNav weight below the upstream one breaks the A* heuristic"));
+    return profiles;
+  }();
+  return kProfiles[static_cast<size_t>(profile)];
+}
+
+double CalcCarWeightFactor(CarWeightProfile const & profile, std::optional<HighwayType> type, bool inCity,
+                           RoutingOptions roadTypes)
+{
+  double factor = 1.0;
+  if (type)
+  {
+    switch (*type)
+    {
+    case HighwayType::HighwayResidential: factor = profile.m_residential; break;
+    case HighwayType::HighwayLivingStreet: factor = profile.m_livingStreet; break;
+    case HighwayType::HighwayService: factor = profile.m_service; break;
+    case HighwayType::HighwayUnclassified: factor = profile.m_unclassified; break;
+    case HighwayType::HighwayTrack: factor = profile.m_track; break;
+    case HighwayType::HighwayRoad: factor = profile.m_unknownRoad; break;
+    default: break;
+    }
+
+    if (inCity && (*type == HighwayType::HighwayTertiary || *type == HighwayType::HighwayUnclassified))
+      factor *= profile.m_minorInCity;
+  }
+
+  if (roadTypes.Has(RoutingOptions::Road::Dirty))
+    factor *= profile.m_unpaved;
+
+  return factor;
+}
+
+double GenericCarWhPerKm(double speedKMpH)
+{
+  double const ratio = speedKMpH / 100.0;
+  return kConstantWhPerKm + kAeroWhPerKmAt100 * ratio * ratio;
+}
+
+double CalcCarEnergyCostS(CarWeightProfile const & profile, double distanceM, double etaSpeedMpS)
+{
+  if (profile.m_energyValueSPerKwh == 0.0)
+    return 0.0;
+  double const kwh = GenericCarWhPerKm(etaSpeedMpS * 3.6) * distanceM / 1e6;
+  return kwh * profile.m_energyValueSPerKwh;
+}
+
+NavigationProfile LoadNavigationProfileFromSettings()
+{
+  std::string name;
+  if (settings::Get(kNavigationProfileSetting, name))
+    if (auto const profile = NavigationProfileFromString(name))
+      return *profile;
+  return kDefaultProfile;
+}
+
+void SaveNavigationProfileToSettings(NavigationProfile profile)
+{
+  settings::Set(kNavigationProfileSetting, std::string(ToString(profile)));
+}
+}  // namespace routing::volt

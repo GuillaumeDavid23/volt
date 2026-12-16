@@ -9,14 +9,17 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
+import androidx.preference.SwitchPreferenceCompat
 import androidx.preference.TwoStatePreference
 import app.organicmaps.R
 import app.organicmaps.downloader.DownloaderActivity
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +76,49 @@ class SettingsInteractionTest {
         assertEquals(chosen, tree().findPreference<ListPreference>(k)!!.value)
     }
 
+    private class FakeRoutingProfile(var value: String) : VoltSettings.RoutingProfileSetting {
+        override fun get() = value
+
+        override fun set(value: String) {
+            this.value = value
+        }
+    }
+
+    private fun boundHub(routingProfile: VoltSettings.RoutingProfileSetting): HubFragment {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).also {
+            it.get().setTheme(R.style.MwmTheme)
+        }.setup().get()
+        val hub = HubFragment()
+        activity.supportFragmentManager.beginTransaction().add(android.R.id.content, hub).commitNow()
+        VoltSettings.bind(hub, routingProfile)
+        return hub
+    }
+
+    @Test
+    fun experimentalRoutingSwitchWritesTheProfileTheRouterReads() {
+        val setting = FakeRoutingProfile("fast")
+        val hub = boundHub(setting)
+        val engine = hub.findPreference<SwitchPreferenceCompat>("volt_route_engine2")!!
+        val profile = hub.findPreference<ListPreference>("volt_route_profile")!!
+        assertFalse("Alpha 1 engine by default", engine.isChecked)
+        assertFalse(profile.isEnabled)
+
+        engine.performClick()
+        assertTrue(engine.isChecked)
+        assertEquals("intelligent", setting.value)
+
+        profile.callChangeListener("comfort")
+        assertEquals("comfort", setting.value)
+
+        profile.value = "comfort"
+        engine.performClick()
+        assertEquals("fast", setting.value)
+
+        val reopened = boundHub(FakeRoutingProfile("economic"))
+        assertTrue(reopened.findPreference<SwitchPreferenceCompat>("volt_route_engine2")!!.isChecked)
+        assertEquals("economic", reopened.findPreference<ListPreference>("volt_route_profile")!!.value)
+    }
+
     @Test
     fun voltRowsOpenTheirScreens() {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java).also {
@@ -80,7 +126,7 @@ class SettingsInteractionTest {
         }.setup().get()
         val hub = HubFragment()
         activity.supportFragmentManager.beginTransaction().add(android.R.id.content, hub).commitNow()
-        VoltSettings.bind(hub)
+        VoltSettings.bind(hub, FakeRoutingProfile("fast"))
 
         fun target(key: String) = hub.findPreference<Preference>(key)!!.intent?.component?.className
         assertEquals(VoltVehicleActivity::class.java.name, target("volt_vehicle"))

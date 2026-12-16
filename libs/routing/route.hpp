@@ -502,6 +502,10 @@ public:
 
   double GetCurrentDistanceFromBeginMeters() const;
   double GetCurrentDistanceToEndMeters() const;
+  /// VoltNav: remaining distance along the route, in meters, to the end of each subroute not passed yet,
+  /// that is to each intermediate point still ahead and then to the finish, in route order. A point the
+  /// route passes near twice is counted at its place in the route, not by geographic proximity.
+  std::vector<double> GetRemainingDistancesToCheckpointsM() const;
   double GetMercatorDistanceFromBegin() const;
 
   /// \brief Extracts information about the nearest turn from the remaining part of the route.

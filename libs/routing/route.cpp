@@ -347,6 +347,24 @@ double Route::GetCurrentDistanceToEndMeters() const
   return m_poly.GetDistanceToEndMeters();
 }
 
+std::vector<double> Route::GetRemainingDistancesToCheckpointsM() const
+{
+  std::vector<double> distances;
+  if (!IsValid())
+    return distances;
+
+  auto const & segments = GetRouteSegments();
+  double const current = GetCurrentDistanceFromBeginMeters();
+  auto const & subroutes = GetSubroutes();
+  for (size_t i = GetCurrentSubrouteIdx(); i < subroutes.size(); ++i)
+  {
+    size_t const end = subroutes[i].GetEndSegmentIdx();
+    double const endDistance = end == 0 ? 0.0 : segments[end - 1].GetDistFromBeginningMeters();
+    distances.push_back(std::max(0.0, endDistance - current));
+  }
+  return distances;
+}
+
 double Route::GetMercatorDistanceFromBegin() const
 {
   ASSERT(IsValid(), ());

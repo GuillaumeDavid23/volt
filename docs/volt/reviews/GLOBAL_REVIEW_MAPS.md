@@ -4,6 +4,8 @@ Base auditée : `main` à `ad48bc9f` (alpha privée consolidée). Ce document ne
 
 Retour d'origine (Guillaume, 16/12/2026) : il habite à la limite Somme / Pas-de-Calais ; télécharger la seule carte de la position actuelle ne suffit pas.
 
+Retours couverts (registre `docs/volt/USER_FEEDBACK.md`, PR #18) : FB-006 régions voisines (§6.1), FB-007 cartes manquantes sur l'itinéraire (§6.2), FB-008 espace, Wi-Fi/données, pas de téléchargement silencieux (§6.3 à 6.5).
+
 ## 1. Résumé
 
 1. **Bloquant avant toute automatisation : la licence des fichiers de carte.** Les `.mwm` téléchargés par VoltNav viennent des serveurs Organic Maps et sont couverts par la « Organic Maps Binary Data License » (fichier `DATA_LICENSE.txt` du dépôt). Elle interdit tout usage sous une autre marque sans autorisation écrite de l'équipe Organic Maps, et impose une mention précise. VoltNav est une application renommée, avec une version payante prévue. Ce point dépasse l'automatisation : il concerne déjà l'alpha diffusée aux proches. Voir §2.

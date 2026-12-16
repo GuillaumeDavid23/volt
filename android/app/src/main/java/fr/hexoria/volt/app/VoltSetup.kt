@@ -96,9 +96,11 @@ object VoltSetup {
 
     /**
      * Organic Maps camera warnings give exact camera positions, illegal in France and Germany
-     * (décret 2012-3, StVO §23); other countries are not verified. Forced off at every start.
+     * (décret 2012-3, StVO §23); other countries are not verified. Forced off at every start, once the native
+     * core exists (VoltAppStart.onCoreReady).
      */
-    private fun disableCoreCameraWarnings(app: Context) {
+    @JvmStatic
+    fun disableCoreCameraWarnings(app: Context) {
         Framework.setSpeedCamerasMode(SpeedCameraMode.NEVER)
         if (cameraModeListener != null) return
         val key = app.getString(R.string.pref_tts_speed_cameras)
@@ -113,7 +115,6 @@ object VoltSetup {
     fun start(context: Context) {
         fr.hexoria.volt.app.ui.VoltHeading.install()
         val app = context.applicationContext
-        disableCoreCameraWarnings(app)
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val profile = profile(app)
         if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {

@@ -47,3 +47,4 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 | 16/12/2026 | #28 banc de recherche (outil de bureau) | `aa10411f` (CI verte sur la PR) | `2564ee87` | idem |
 | 16/12/2026 | #13 routage (Routing Engine 2.0, interrupteur éteint, profil fast par défaut) | `ff832dc7` (CI complète verte sur `c27023e0`, puis documentation et projet Xcode) | `358f6e79` | CI complète de la tête de la poussée suivante ; conflit `ARCHITECTURE.md` résolu (deux sections gardées) ; `prefs_main.xml`, `Config.java`, `VoltSettings.kt` fusionnés automatiquement avec #20/#26 |
 | 16/12/2026 | #32 étude de portabilité iOS / CarPlay | `560613f0` (documentation) | voir l'historique | CI complète de la poussée |
+| 16/12/2026 | #29 CI : caches écrits sur `integration/**` | `183c1a2a` (CI verte sur la PR après une relance du test instable `ObdRobustnessTest`) | `37a1432c` | CI complète de la poussée |

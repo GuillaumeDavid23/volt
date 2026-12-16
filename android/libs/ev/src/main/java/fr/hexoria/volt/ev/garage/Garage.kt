@@ -70,6 +70,22 @@ data class Garage(
     }
 }
 
+/** Which garage vehicle the phone's OBD2 adapter may be read for. */
+object ObdOwnership {
+    /**
+     * Whether the adapter at [adapterAddress], set up in the lab with the OBD2 profile of catalogue entry
+     * [labCatalogId], may be queried while [active] is the selected vehicle. Reading one car's battery while another
+     * is selected would show a wrong level as measured, so the adapter is only read for the vehicle it belongs to:
+     * the one it was paired with, or, for an adapter set up before the garage, the vehicle of the lab's profile. The
+     * lab's PIDs must also be those of that vehicle. An empty garage ([active] null) keeps the pre-garage behaviour.
+     */
+    fun mayRead(active: GarageVehicle?, adapterAddress: String, labCatalogId: String?): Boolean {
+        if (active == null) return true
+        if (!active.powertrain.hasBattery || labCatalogId == null || active.catalogId != labCatalogId) return false
+        return active.obdAdapter?.equals(adapterAddress, ignoreCase = true) ?: true
+    }
+}
+
 /** Vehicle state of the trip preparation screen. */
 sealed interface TripVehicle {
     /** No vehicle configured: routes work, energy and cost figures are not shown. */

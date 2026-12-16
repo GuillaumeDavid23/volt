@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.routing.VehicleSize
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -42,6 +43,19 @@ class GarageTest {
         val garage = Garage().put(e208).put(clio)
         assertSame(garage, garage.select("clio", navigating = true))
         assertEquals("clio", garage.select("clio", navigating = true, confirmedWhileNavigating = true).selectedId)
+    }
+
+    @Test
+    fun obdAdapterIsOnlyReadForTheVehicleItBelongsTo() {
+        val lab = e208.catalogId
+        val paired = e208.copy(obdAdapter = "11:22:33:44:55:66")
+        assertTrue(ObdOwnership.mayRead(null, "11:22:33:44:55:66", lab))
+        assertTrue(ObdOwnership.mayRead(e208, "11:22:33:44:55:66", lab))
+        assertTrue(ObdOwnership.mayRead(paired, "11:22:33:44:55:66", lab))
+        assertFalse(ObdOwnership.mayRead(paired, "99:99:99:99:99:99", lab))
+        assertFalse(ObdOwnership.mayRead(e208, "11:22:33:44:55:66", "hyundai-kona-48"))
+        assertFalse(ObdOwnership.mayRead(e208, "11:22:33:44:55:66", null))
+        assertFalse(ObdOwnership.mayRead(clio, "AA:BB:CC:DD:EE:FF", lab))
     }
 
     @Test

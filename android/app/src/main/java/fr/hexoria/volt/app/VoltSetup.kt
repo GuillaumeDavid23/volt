@@ -28,6 +28,7 @@ import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.ObdOwnership
 import fr.hexoria.volt.ev.obd.ObdApproval
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdProfiles
@@ -148,7 +149,8 @@ object VoltSetup {
             }
 
             // A real car is only queried with a profile the driver picked: never a default one.
-            address != null && chosen != null && hasConnectPermission(app) ->
+            address != null && chosen != null && hasConnectPermission(app) &&
+                ObdOwnership.mayRead(VoltGarage.selected(app), address, chosen.energyProfile?.id) ->
                 ObdVehicleDataProvider(transport(app, address), chosen, DataOrigin.MEASURED, obdLog)
 
             else -> null

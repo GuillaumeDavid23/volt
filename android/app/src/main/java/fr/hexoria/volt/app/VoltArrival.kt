@@ -11,10 +11,13 @@ import fr.hexoria.volt.ev.nav.ArrivalMark
 /**
  * FB-029: when the router finishes the trip, the navigation service cancels routing, which also removes the
  * destination flag. The destination is then shown again as a pin with its place page (map back in exploration,
- * "Route" button to start again).
+ * "Route" button to start again). The pin is removed as soon as another route is built, so it never sits on the
+ * map during the next trip, its intermediate stops or its charging stops.
  */
 object VoltArrival {
     private val main = Handler(Looper.getMainLooper())
+    private var markShown = false
+    private var listening = false
 
     /** Called just before the navigation service cancels routing on arrival. */
     fun onRouteFinished() {
@@ -23,7 +26,22 @@ object VoltArrival {
         // After the cancel that follows this call in the same main-thread task.
         main.post {
             if (RoutingController.get().isNavigating || RoutingController.get().isPlanning) return@post
-            if (Framework.nativeParseAndSetApiUrl(url) == RequestType.MAP) Map.executeMapApiRequest()
+            if (Framework.nativeParseAndSetApiUrl(url) == RequestType.MAP) {
+                Map.executeMapApiRequest()
+                markShown = true
+                listenForNextRoute()
+            }
+        }
+    }
+
+    private fun listenForNextRoute() {
+        if (listening) return
+        listening = true
+        RoutingController.get().addRouteBuiltListener {
+            if (markShown) {
+                markShown = false
+                Framework.nativeClearApiPoints()
+            }
         }
     }
 }

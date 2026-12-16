@@ -1,0 +1,204 @@
+# places_bench.py, 16/12/2026 (Overture 2026-11-18.0, OSM 15/12/2026, SIRENE 01/12/2026, Foursquare 2025-02-06)
+
+## counts_by_source_dep
+   ('fsq', '62', 46703, 28495)
+   ('fsq', '80', 23409, 13686)
+   ('osm', '62', 17737, 10537)
+   ('osm', '80', 8189, 4659)
+   ('overture', '62', 69181, 42718)
+   ('overture', '80', 28812, 17451)
+   ('overture_nav', '62', 31089, 31089)
+   ('overture_nav', '80', 12976, 12976)
+   ('sirene', '62', 24653, 24653)
+   ('sirene', '80', 10091, 10091)
+
+## counts_by_group
+   ('autre', 10730, 37824, 0, 27931, 0)
+   ('commerce', 3475, 11527, 8977, 9816, 5901)
+   ('restauration', 3170, 7781, 6334, 6236, 6818)
+   ('alimentation', 2141, 3573, 2935, 3400, 4187)
+   ('services', 1910, 7889, 6216, 5371, 6532)
+   ('santé', 1273, 12504, 5258, 5955, 1832)
+   ('auto', 1213, 4778, 3999, 3289, 4648)
+   ('loisirs', 1137, 7198, 6234, 6014, 2639)
+   ('hébergement', 877, 4919, 4112, 2100, 2187)
+
+## counts_by_zone_per_1000_inhabitants
+   ('intermédiaire', 157, 700114, 8.0, 23.4, 21.5, 18.5)
+   ('rural', 1474, 671283, 4.5, 16.1, 14.7, 11.8)
+   ('urbain', 27, 651921, 10.1, 26.0, 26.4, 21.2)
+
+## osm_nav_found_in_overture_by_zone
+   ('urbain', 6581, 4399, 66.8)
+   ('intermédiaire', 5605, 3575, 63.8)
+   ('rural', 3010, 1701, 56.5)
+
+## osm_nav_found_in_fsq_by_zone
+   ('urbain', 6581, 3690, 56.1)
+   ('intermédiaire', 5605, 2920, 52.1)
+   ('rural', 3010, 1451, 48.2)
+
+## osm_nav_found_in_sirene_by_zone
+   ('urbain', 6581, 3007, 45.7)
+   ('intermédiaire', 5605, 2393, 42.7)
+   ('rural', 3010, 1234, 41.0)
+
+## overture_nav_corroboration
+   (44065, 9688, 11289, 16370, 34377, 13315, 21062, 3554)
+
+## overture_nav_by_dataset
+   ('BrightQuery', 17600, 24.2, 7.3, 0.5)
+   ('meta', 14828, 42.7, 7.2, 0.87)
+   ('BrightQuery+meta', 5913, 47.3, 10.3, 0.95)
+   ('Foursquare', 2299, 29.1, 17.8, 0.77)
+   ('AllThePlaces', 2137, 48.3, 6.4, 0.8)
+   ('Uberall', 818, 41.9, 3.2, 0.98)
+   ('Uberall+meta', 325, 75.7, 3.1, 1.0)
+   ('AllThePlaces+BrightQuery', 83, 62.7, 3.6, 0.96)
+   ('DAC', 42, 88.1, 11.9, 1.0)
+   ('PinMeTo', 16, 31.3, 0.0, 0.9)
+   ('PinMeTo+meta', 4, 100.0, 0.0, 1.0)
+
+## overture_v2
+   (28470, 8403, 20067, 10655, 894, 3484)
+
+## overture_v2_by_zone_per_1000
+   ('urbain', 16.7)
+   ('intermédiaire', 15.5)
+   ('rural', 10.0)
+
+## osm_nav_found_in_overture_v2_or_sirene_by_zone
+   ('urbain', 6581, 48.6, 60.2)
+   ('intermédiaire', 5605, 47.3, 59.4)
+   ('rural', 3010, 40.8, 53.3)
+
+## overture_raw_filters
+   (97993, 37824, 4873, 9290, 13283, 47898)
+
+## sirene_new_vs_osm
+   ('restauration', 6818, 4882, 1612)
+   ('services', 6532, 5581, 1891)
+   ('commerce', 5901, 4648, 1384)
+   ('auto', 4648, 4307, 1113)
+   ('alimentation', 4187, 2896, 824)
+   ('loisirs', 2639, 2427, 318)
+   ('hébergement', 2187, 1792, 391)
+   ('santé', 1832, 1186, 339)
+
+## osm_matched_to_closed_sirene_only
+   (1703,)
+
+## fsq_overture_overlap
+   (42181, 20394, 1756, 1430, 18601, 37035)
+
+## overture_with_foursquare_source
+   (4285, 2299)
+
+## distance_overture_to_osm
+   (10660, 10.0, 54.0)
+
+## distance_fsq_to_osm
+   (9032, 10.0, 58.0)
+
+## distance_sirene_to_osm
+   (7025, 13.0, 76.0)
+
+## freshness
+   ('fsq', 44251, datetime.date(2010, 2, 23), datetime.date(2015, 9, 15), datetime.date(2025, 2, 4), 0.0)
+   ('sirene', 34744, datetime.date(2025, 8, 28), datetime.date(2025, 12, 5), datetime.date(2026, 11, 30), 17.3)
+   ('osm', 15196, datetime.date(2008, 4, 7), datetime.date(2025, 7, 29), datetime.date(2026, 12, 15), 34.3)
+   ('overture_nav', 44065, datetime.date(2021, 1, 28), datetime.date(2026, 11, 11), datetime.date(2026, 11, 11), 96.3)
+
+## sirene_created_since_osm_extract
+   (2915, 2657)
+
+## duplicates_osm
+   (25926, 505, 1.95)
+
+## duplicates_overture_nav
+   (44065, 286, 0.65)
+
+## duplicates_fsq
+   (70112, 1209, 1.72)
+
+## duplicates_sirene
+   (34744, 966, 2.78)
+
+## crecy_kebab
+   ('osm', 'Le Royal Kébab', 'amenity=restaurant', 1.88252, 50.25233, datetime.date(2026, 12, 2))
+   ('overture', 'My Kebab House', 'doner_kebab_restaurant', 1.88252, 50.25233, datetime.date(2026, 11, 2))
+   ('sirene', 'MY KEBAB HOUSE', '56.10C', 1.88255, 50.25234, datetime.date(2025, 12, 5))
+
+## crecy_counts
+   (21, 99, 47, 34, 40, 41)
+
+# search_pack.py --bench scenarios_places.tsv
+C01	commerce	Pharmacie de la Maye	1	Pharmacie De La Maye	58.8 ms
+C02	commerce	Boulangerie Emmanuel Cochin	1	Boulangerie Cochin Emmanuel	125.2 ms
+C03	commerce	Royal Kebab	1	My Kebab House	17.9 ms
+C04	commerce	Le Cyrano	1	Cinéma Le Cyrano	39.6 ms
+C05	commerce	Chez Maya	-	Audition de la Maye	6.9 ms
+C06	commerce	Antalya	1	Restaurant Antalya Abbeville	37.5 ms
+C07	commerce	La Craquante	1	La Craquante	54.7 ms
+C08	commerce	Crustum	1	Crustum	27.4 ms
+C09	commerce	Watterlot	1	Watterlot Pâtisserie Boulangerie	41.9 ms
+C10	commerce	Manhattan	-	Bar Le Manhattan	37.3 ms
+C11	commerce	Izmir	-	Izmir Kebab	3.7 ms
+C12	commerce	Marmaris	-	Margris Pigeons	40.7 ms
+C13	commerce	chichis	1	Aux Chichis D'Auxi	32.4 ms
+C14	commerce	esprit passion	1	Esprit Passion Du Goût	10.0 ms
+C15	commerce	la grange	1	La Grange de Saint Riquier	3.7 ms
+C16	commerce	Thillard	1	S.a.r.l. Thillard	43.1 ms
+C17	commerce	Efes	1	Efes Rue	11.5 ms
+C18	commerce	Yuzu	1	Yuzu	2.0 ms
+C19	commerce	Picanordie	-	Musée de Picardie	47.7 ms
+E01	enseigne	Carrefour Contact	1	Carrefour Contact	65.1 ms
+E02	enseigne	Intermarché	1	Intermarché SUPER Auxi le Château	14.6 ms
+E03	enseigne	Leclerc	-	E.Leclerc Express Fruges	14.6 ms
+E04	enseigne	Lidl	1	Lidl Abbeville	3.1 ms
+E05	enseigne	McDo	1	McDonald's	20.6 ms
+E06	enseigne	Mac Donald	1	McDonald's	28.5 ms
+E07	enseigne	KFC	1	Kfc	1.3 ms
+E08	enseigne	Starbucks	1	Starbucks	40.3 ms
+E09	enseigne	Monoprix	1	Monoprix Abbeville	37.6 ms
+E10	enseigne	Auchan	1	Auchan Station Service RUE	6.2 ms
+K01	categorie	pharmacie	1	Pharmacie De La Maye	36.7 ms
+K02	categorie	boulangerie	1	Boulangerie Cochin Emmanuel	53.2 ms
+K03	categorie	cinéma	1	Cinéma Le Cyrano	6.0 ms
+K04	categorie	gare	1	Aux Caves De La Gare	5.1 ms
+K05	categorie	hôpital	-	Hopital Local d'hesdin	36.3 ms
+K06	categorie	station service	1	Intermarché station-service Auxi le Château	21.6 ms
+K07	categorie	banque	-	Banque Populaire	42.0 ms
+K08	categorie	musée	1	Musée des Frères Caudron	10.7 ms
+K09	categorie	poste	1	La Poste	14.0 ms
+K10	categorie	kebab	1	My Kebab House	7.5 ms
+T01	tourisme	cathédrale Amiens	3	Cathedrale De Notre-Dame D'amiens	6.9 ms
+T02	tourisme	Château de Rambures	1	Château de Rambures	35.2 ms
+T03	tourisme	citadelle Montreuil	1	Citadelle de Montreuil-sur-Mer	35.7 ms
+T04	tourisme	hortillonnages	1	Odalys Campus Amiens les Hortillonnages	59.6 ms
+T05	tourisme	abbatiale Saint-Riquier	1	Abbatiale de Saint-Riquier	126.6 ms
+T06	tourisme	beffroi Rue	1	Beffroi de Rue	17.7 ms
+N01	mots_en_trop	My Kebab House	1	My Kebab House	29.6 ms
+N02	mots_en_trop	Kebab House Crécy	1	My Kebab House	41.2 ms
+N03	mots_en_trop	pharmacie maye	1	Pharmacie De La Maye	57.2 ms
+N04	mots_en_trop	boulangerie cochin	1	Boulangerie Cochin Emmanuel	72.4 ms
+N05	faute	kébabe	1	My Kebab House	27.4 ms
+N06	faute	pharmasie	1	Pharmacie De La Maye	40.5 ms
+N07	faute	boulengerie	1	Boulangerie Cochin Emmanuel	51.6 ms
+N08	faute	carefour	1	Carrefour Contact	78.7 ms
+N09	faute	intermarcher	1	Intermarché SUPER Auxi le Château	103.1 ms
+N10	mots_en_trop	cyrano crecy	1	Cinéma Le Cyrano	36.2 ms
+P01	pack	My Kebab House	1	My Kebab House	25.4 ms
+P02	pack_faute	mi kebab hause	1	My Kebab House	11.9 ms
+P03	pack	kebab crecy	1	My Kebab House	16.5 ms
+P04	pack	My Kekbab House	1	My Kebab House	15.7 ms
+P05	pack	grignotine	1	La Grignottine	42.6 ms
+P06	pack	Crecy Pizza	1	Crecy Pizza	44.0 ms
+P07	pack	audition maye	1	Audition de la Maye	13.9 ms
+P08	pack_synonyme	macdo abbeville	2	Mac do Abbeville	117.2 ms
+P09	pack_synonyme	mac donald	1	McDonald's	19.0 ms
+P10	pack_accent	creperie	1	Les Remparts - Café et Crêperie	21.2 ms
+P11	absent	Le 13-46	1	Studio 13	0.8 ms
+P12	absent	Chez Maya	1	Audition de la Maye	5.4 ms
+
+67 scenarios: top1 57 (85 %), top5 59 (88 %), latency p50 29.6 ms, p95 78.7 ms, max 126.6 ms

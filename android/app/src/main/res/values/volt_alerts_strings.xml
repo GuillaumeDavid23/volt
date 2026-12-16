@@ -7,16 +7,20 @@
   <string name="volt_alerts_enabled_summary">Battery, charging and arrival notifications during navigation</string>
   <string name="volt_alerts_kinds">Alerts</string>
   <string name="volt_alerts_battery">Low and critical battery</string>
-  <string name="volt_alerts_charge_needed">Charging needed to reach the destination</string>
+  <string name="volt_alerts_charge_needed">Charging planning</string>
+  <string name="volt_alerts_charge_needed_summary">Information, recommendation, then urgency as the estimated battery at the next stop or at the destination nears your reserve</string>
   <string name="volt_alerts_charger_ahead">Planned charging stop ahead</string>
   <string name="volt_alerts_telemetry">Battery reading lost</string>
   <string name="volt_alerts_arrival">Arrival</string>
   <string name="volt_alerts_voice">Speak important alerts</string>
-  <string name="volt_alerts_voice_summary">Low battery, charging needed and lost reading only, never close to a turn</string>
-  <string name="volt_alert_channel_urgent">Important driving alerts</string>
-  <string name="volt_alert_channel_urgent_desc">Battery critical, charging needed</string>
+  <string name="volt_alerts_voice_summary">Warnings and urgent alerts only, through the VoltNav voice, which never talks over a turn instruction</string>
+  <string name="volt_alerts_voice_unavailable">Needs the VoltNav voice, not available in this version</string>
+  <string name="volt_alert_channel_critical">Critical driving alerts</string>
+  <string name="volt_alert_channel_critical_desc">Battery critical, charging needed to reach the next stop or the destination</string>
+  <string name="volt_alert_channel_warning">Driving warnings</string>
+  <string name="volt_alert_channel_warning_desc">Battery low, charging recommended, battery reading lost. Without sound</string>
   <string name="volt_alert_channel_info">Trip information</string>
-  <string name="volt_alert_channel_info_desc">Charging stop ahead, arrival</string>
+  <string name="volt_alert_channel_info_desc">Charging to plan, charging stop ahead, arrival. Silent</string>
   <string name="volt_alert_battery_critical">Battery critical</string>
   <string name="volt_alert_battery_low">Battery low</string>
   <string name="volt_alert_charge_needed">Charging needed</string>
@@ -30,4 +34,10 @@
   <string name="volt_alert_measured">%1$s (measured)</string>
   <string name="volt_alert_estimated">%1$s (estimated)</string>
   <string name="volt_alert_simulated_tag">[SIMULATION] </string>
+  <string name="volt_alerts_reserve">Reserve at destination</string>
+  <string name="volt_alert_charge_recommended">Charging recommended</string>
+  <string name="volt_alert_charge_advised">Plan a charge</string>
+  <string name="volt_alert_stop_out_of_reach">Charging stop out of reach</string>
+  <string name="volt_alert_stop_tight">Tight to the charging stop</string>
+  <string name="volt_alert_stop_soc">Estimated battery at %1$s: %2$s</string>
 </resources>

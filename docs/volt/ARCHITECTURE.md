@@ -97,3 +97,5 @@ Lot 2 ([rapport](../design/UI_2_0_LOT2_REPORT.md)) : `PlacePageView.java` (encar
 
 Alertes de conduite : `fr.hexoria.volt.ev.alerts` (`DrivingAlertEngine`, `DrivingAlertBoard`, testés en JVM) et `fr.hexoria.volt.app.alerts` (instantané, notification, voix, réglages `VoltAlertsActivity`). Aucun nouveau point d'accroche upstream : elles passent par le rendu de la notification de navigation. Désactivées par défaut. Détails : [NOTIFICATIONS.md](NOTIFICATIONS.md) §6.
 
+Alertes de conduite : `fr.hexoria.volt.ev.alerts` (`DrivingAlertEngine`, `DrivingAlertBoard`, testés en JVM) et `fr.hexoria.volt.app.alerts` (instantané, notification, voix, réglages `VoltAlertsActivity`). Un seul ajout upstream : `NavigationService.NotificationRenderer.onRouteFinished` (méthode par défaut, appelée juste avant `routingController.cancel()` quand le routeur termine l'itinéraire). Voix par le contrat `fr.hexoria.volt.ev.announce` (`DriverAnnouncements`), implémenté par la voix VoltNav. Désactivées par défaut. Détails : [NOTIFICATIONS.md](NOTIFICATIONS.md) §6.
+

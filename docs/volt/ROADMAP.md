@@ -71,7 +71,7 @@
 
 - 🟡 Notification de navigation VoltNav : icône, manœuvre + distance + rue, arrivée / durée / distance restantes, actions voix, ouvrir, arrêter, rafraîchissement limité (compilé et testé en JVM, non essayé sur téléphone)
 - 🟡 Live Update Android 16 (puce de barre d'état, Now Bar Samsung) avec barre de progression (non vérifié sur One UI)
-- 🟡 Alertes de conduite (batterie faible et critique, recharge nécessaire, borne proche, lecture perdue, arrivée), une seule source pour notification, voix et Android Auto, désactivées par défaut (testé en JVM, non essayé sur téléphone)
+- 🟡 Alertes de conduite (batterie faible et critique, recharge anticipée en trois niveaux selon la réserve, arrêt hors de portée, borne proche sur l'itinéraire, lecture perdue, arrivée), trois canaux, voix par la file VoltNav, désactivées par défaut (testé en JVM, non essayé sur téléphone)
 - ⬜ Affichage des alertes dans Android Auto (`DrivingAlertBoard`, PR #7) et entrée dans le hub de réglages (PR #8)
 - ⬜ Arrêts de recharge sur la barre de progression
 - ⬜ Nom « VoltNav » dans l'en-tête (chantier branding Android)

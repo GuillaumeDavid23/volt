@@ -9,7 +9,7 @@ Branche d'intégration `claude/project-thread-cy78aw` : `main` + les quatre PR e
 | #8 UI 2.0 (lots 1 et 2) | `claude/project-thread-h9b4u4` | `7a99658e` | Lot 1 + lot 2 (recherche, encart bornes IRVE des fiches, batterie dans la préparation d'itinéraire, cartes hors ligne, états vides), cap avec hystérésis. Thème global, réglages en 10 catégories, écrans Véhicule / Adaptateur OBD2 / Recharge / À propos, splash, HeadingPolicy |
 | #6 Voix | `claude/project-thread-tj67lt` | `3ece6265` | Écran « Voix de navigation » (installation du moteur via F-Droid puis détection au retour), Laboratoire vocal, hook `TtsPlayer.Delegate`, interrupteur **éteint par défaut** |
 | #7 Android Auto | `claude/project-thread-8pigaj` | `e113befd` | Texte VE près de l'heure d'arrivée, catégorie bornes, couleurs VoltNav, diagnostic « Données fournies par la voiture » |
-| #9 OBD2 | `claude/project-thread-4wz4z6` | `155b33f1` | Transport BLE (Vgate iCar Pro), profils e-208 / Kona avec niveaux de confiance, Laboratoire OBD2, simulateur, journal exportable |
+| #9 OBD2 | `claude/project-thread-4wz4z6` | `4b6a788e` | Transport BLE (Vgate iCar Pro), profils e-208 / Kona avec niveaux de confiance, Laboratoire OBD2, simulateur, journal exportable, relevés CSV horodatés, saisie manuelle du SoC (périmée après 30 min), approbation du conducteur avant tout usage OBD2 par la navigation, reconnexion au retour du Bluetooth |
 
 Ordre de fusion : #8, puis #6, #7, #9 (l'UI sert de référence commune).
 
@@ -17,6 +17,7 @@ Ordre de fusion : #8, puis #6, #7, #9 (l'UI sert de référence commune).
 
 - **Voix** : l'entrée « Voix de navigation » (`volt_nav_voice`) est dans la catégorie **Voix** de l'UI 2.0 (`volt_cat_voice`), au-dessus des réglages de voix existants ; son ouverture passe par `VoltSettings.bind`. Plus d'entrées Volt en vrac en haut des réglages.
 - **OBD2** : le Laboratoire OBD2 s'ouvre depuis **Réglages › Connectivité › Adaptateur OBD2** (carte « Laboratoire OBD2 » en tête d'écran). Le bouton que #9 ajoutait à l'ancien écran Véhicule n'existe plus. Le message « aucun appareil appairé » renvoie les boîtiers BLE (Vgate) vers la recherche du laboratoire, car ils ne s'appairent pas dans Android.
+- **Écran Véhicule électrique (#8) avec les données de #9** : la ligne sous le pourcentage reprend le texte commun du laboratoire (`VoltBatteryUi.provenanceLines` : source, âge, usage par la navigation, attente d'approbation), en orange dès que la valeur n'est pas mesurée (simulée ou saisie). Bouton « Saisir le niveau du tableau de bord ». L'état de liaison vient de la source OBD2 seule, pas du combinateur. Source « saisie manuelle » ajoutée.
 - **`VoltSetup.start`** : version de #9 (BLE, profils, pause en arrière-plan) + installation du filtre de cap de #8.
 - **Manifeste** : `VoltAboutActivity` (#8) et `ObdLabActivity` (#9) toutes les deux déclarées.
 - **Docs** : `ARCHITECTURE.md`, `ROADMAP.md`, `DECISIONS.md` gardent les lignes des quatre PR.

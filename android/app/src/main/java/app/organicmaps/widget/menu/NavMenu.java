@@ -14,6 +14,7 @@ import androidx.core.widget.ImageViewCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.R;
+import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.sound.TtsPlayer;
@@ -48,6 +49,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private final View mDangerZoneRow;
   private final TextView mDangerZoneText;
   private final View mTrafficRow;
+  private final View mArrivalRow;
   private final TextView mTrafficText;
   // Re-checks the battery line while no route update arrives (car stopped), so a stale reading disappears.
   private static final long BATTERY_REFRESH_MS = 15_000;
@@ -126,6 +128,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mDangerZoneRow = bottomFrame.findViewById(R.id.volt_nav_danger_zone);
     mDangerZoneText = bottomFrame.findViewById(R.id.volt_nav_danger_zone_text);
     mTrafficRow = bottomFrame.findViewById(R.id.volt_nav_traffic);
+    mArrivalRow = bottomFrame.findViewById(R.id.volt_nav_arrival);
+    bottomFrame.findViewById(R.id.volt_nav_arrival_end).setOnClickListener(v -> onEndAtDestinationClicked());
     mTrafficText = bottomFrame.findViewById(R.id.volt_nav_traffic_text);
     mBatteryRow.setOnClickListener(
         v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
@@ -152,6 +156,18 @@ public class NavMenu implements DefaultLifecycleObserver
   private void onStopClicked()
   {
     mNavMenuListener.onStopClicked();
+  }
+
+  /** Volt (FB-029): the user confirms a probable arrival; the destination stays on the map as after an arrival. */
+  private void onEndAtDestinationClicked()
+  {
+    fr.hexoria.volt.app.VoltArrival.INSTANCE.onRouteFinished();
+    mNavMenuListener.onStopClicked();
+  }
+
+  private void updateArrival()
+  {
+    UiUtils.showIf(Framework.nativeIsArrivalProbable(), mArrivalRow);
   }
 
   private void onSettingsClicked()
@@ -262,6 +278,7 @@ public class NavMenu implements DefaultLifecycleObserver
     updateBattery(info);
     updateDangerZone();
     updateTraffic();
+    updateArrival();
   }
 
   private void updateDangerZone()

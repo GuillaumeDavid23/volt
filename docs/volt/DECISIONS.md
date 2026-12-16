@@ -48,6 +48,7 @@
 | 16/12/2026 | UX 2.1 option A : volet unique rétractable sur plusieurs niveaux, plus de barre inférieure permanente, recherche en bas, « Mes lieux » au lieu de « Signets et parcours », À propos seulement dans les réglages (remplace « bouton logo de la carte vers À propos ») ; exploration, recherche, préparation et navigation active nettement distinctes | Retours FB-012, FB-013, FB-014 ; interface centrée sur la carte (`ALPHA2_PLAN.md` §6.1) |
 | 16/12/2026 | Cartes hors ligne : rayon 25 km par défaut (50 ou 100 km au choix), taille et confirmation avant téléchargement, plafond 10 régions / 1 Go par lot, téléchargement automatique éteint par défaut tant que la question des serveurs Organic Maps n'est pas réglée | Retours FB-006 à FB-008 ; aucun téléchargement massif silencieux |
 | 16/12/2026 | La touche Rechercher du clavier laisse les résultats visibles (comportement Organic Maps modifié) | Retour FB-009 |
+| 16/12/2026 | Portabilité iOS et CarPlay comme contrainte d'architecture de tous les chantiers, sans développement iOS pendant l'Alpha 2 (`reviews/PORTABILITY_IOS.md`) | Pouvoir sortir VoltNav iOS sans réécrire les moteurs : logique dans `libs/ev` ou `libs/` C++, JNI mince, fichiers C++ déclarés aussi dans Xcode, formats de données neutres ; aucune dépense ni compte Apple sans Guillaume |
 
 ## Limites connues
 

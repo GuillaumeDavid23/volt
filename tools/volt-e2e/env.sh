@@ -1,0 +1,21 @@
+# Shared settings for the VoltNav emulator scripts. Sourced, not run.
+# Every value can be overridden from the environment (CI sets ANDROID_HOME itself).
+
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+VOLT_TOOLS="${VOLT_TOOLS:-$HOME/voltnav-test/tools}"
+# Local JDK installed by setup.sh when the machine has none.
+if ! command -v java >/dev/null 2>&1 && [ -z "${JAVA_HOME:-}" ] && [ -x "$VOLT_TOOLS/jdk21/bin/java" ]; then
+  export JAVA_HOME="$VOLT_TOOLS/jdk21"
+fi
+[ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$VOLT_TOOLS/maestro/bin:$PATH"
+export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
+
+# Android 17 Google APIs x86_64: carries libndk_translation, so the arm64-only APK runs on it.
+VOLT_API="${VOLT_API:-37.0}"
+VOLT_IMAGE="${VOLT_IMAGE:-system-images;android-$VOLT_API;google_apis;x86_64}"
+VOLT_AVD="${VOLT_AVD:-voltnav-api37}"
+VOLT_PKG="${VOLT_PKG:-fr.hexoria.volt.debug}"
+VOLT_LAUNCHER="app.organicmaps.DownloadResourcesActivity"
+VOLT_MAIN="app.organicmaps.MwmActivity"
+VOLT_OUT="${VOLT_OUT:-$HOME/voltnav-test/runs/$(date +%Y%m%d-%H%M%S)}"

@@ -178,6 +178,8 @@ jobs:
     needs: plan
     if: needs.plan.outputs.apk == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.name.outputs.sha }}
     steps:
       - name: Install build tools
         run: sudo apt-get update -y && sudo apt-get install -y ninja-build
@@ -209,10 +211,12 @@ jobs:
         run: ./gradlew -Parm64 assembleGoogleDebug
 
       - name: Name APK after its commit
+        id: name
         run: |
           SHA=$(git rev-parse --short=8 HEAD)
           for f in android/app/build/outputs/apk/google/debug/*.apk; do mv "$f" "${f%.apk}-$SHA.apk"; done
           echo "VOLT_SHA=$SHA" >> "$GITHUB_ENV"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
@@ -221,10 +225,58 @@ jobs:
           path: android/app/build/outputs/apk/google/debug/*.apk
           retention-days: 30
 
+  # An APK that builds but does not start is not ready: every APK the change needs is started on an
+  # emulator (tools/volt-e2e/smoke.sh, the same script as on the PC). See docs/volt/E2E_TESTS.md.
+  smoke:
+    name: Start on emulator (smoke)
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: tools/volt-e2e
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-google-debug-arm64-${{ needs.apk.outputs.sha }}
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the emulator and the Android 17 image
+        run: |
+          . tools/volt-e2e/env.sh
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install platform-tools emulator "$VOLT_IMAGE" | grep -v '^\[' || true
+          echo no | avdmanager create avd -n "$VOLT_AVD" -k "$VOLT_IMAGE" -d pixel_8
+
+      - name: Boot the emulator
+        run: tools/volt-e2e/emulator.sh start
+
+      - name: Smoke test
+        env:
+          VOLT_OUT: ${{ github.workspace }}/smoke
+        run: tools/volt-e2e/smoke.sh apk/*.apk
+
+      - name: Upload screenshots, logcat and report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-smoke-${{ needs.apk.outputs.sha }}
+          path: |
+            smoke
+            ~/voltnav-test/logs/emulator.log
+          retention-days: 14
+
   # The only check to require on main: it passes when every job the change needs has passed.
   gate:
     name: Ready to merge
-    needs: [plan, checks, apk]
+    needs: [plan, checks, apk, smoke]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -236,6 +288,7 @@ jobs:
           WANT_APK: ${{ needs.plan.outputs.apk }}
           CHECKS: ${{ needs.checks.result }}
           APK: ${{ needs.apk.result }}
+          SMOKE: ${{ needs.smoke.result }}
           EVENT: ${{ github.event_name }}
           DRAFT: ${{ github.event.pull_request.draft }}
         run: |
@@ -246,6 +299,9 @@ jobs:
           fi
           if [ "$WANT_APK" = true ] && [ "$APK" != success ]; then
             echo "::error::Debug APK: $APK"; exit 1
+          fi
+          if [ "$WANT_APK" = true ] && [ "$SMOKE" != success ]; then
+            echo "::error::Start on emulator: $SMOKE (the APK builds but did not pass the start test)"; exit 1
           fi
           # A draft has not had its full build yet: it becomes mergeable once marked ready.
           if [ "$EVENT" = pull_request ] && [ "$WANT_CHECKS" = true ] && [ "$WANT_APK" != true ]; then

@@ -19,7 +19,6 @@ import fr.hexoria.volt.ev.voice.Announcement
 import fr.hexoria.volt.ev.voice.AnnouncementKey
 import fr.hexoria.volt.ev.voice.AnnouncementKind
 import fr.hexoria.volt.ev.voice.AnnouncementVerdict
-import fr.hexoria.volt.ev.voice.AssistanceLevel
 import fr.hexoria.volt.ev.voice.AudioContext
 import fr.hexoria.volt.ev.voice.DropReason
 import fr.hexoria.volt.ev.voice.EngineCircuitBreaker
@@ -164,8 +163,8 @@ object VoltNavVoice :
     private fun reload() {
         val ctx = app ?: return
         choice = load(ctx)
-        // Always installed: every spoken message goes through the same queue. With the experimental voice off,
-        // the queue only orders them and the unchanged system voice path says them.
+        // Always installed. Experimental voice on: every spoken message goes through the queue. Off (default):
+        // the guidance keeps the Organic Maps path and only VoltNav announcements are queued, never over it.
         closeSession()
         val routing = RoutingController.get()
         if (choice.inNavigation && (routing.isNavigating || routing.isPlanning)) openSession()
@@ -226,7 +225,9 @@ object VoltNavVoice :
     }
 
     override fun playTurnNotifications(turnNotifications: Array<String>): Boolean {
-        if (Looper.myLooper() != Looper.getMainLooper()) return false
+        // Experimental voice off (default): the guidance keeps the unchanged Organic Maps path; VoltNav
+        // announcements still wait for it (system voice events). On: every message goes through the queue.
+        if (!choice.inNavigation || Looper.myLooper() != Looper.getMainLooper()) return false
         // Any failure here hands the instruction back to the unchanged Organic Maps path.
         return runCatching { queueGuidance(turnNotifications) }
             .onFailure { Log.e(TAG, "Guidance not queued, system path speaks it", it) }
@@ -236,14 +237,13 @@ object VoltNavVoice :
     private fun queueGuidance(turnNotifications: Array<String>): Boolean {
         val now = SystemClock.elapsedRealtime()
         val turn = turnContext()
-        val level = if (choice.inNavigation) choice.level else AssistanceLevel.FULL
-        val request = NavAnnouncementPlanner.plan(turnNotifications.toList(), turn, level, now, normalizer)
+        val request = NavAnnouncementPlanner.plan(turnNotifications.toList(), turn, choice.level, now, normalizer)
         if (request == null) {
             trip.skipped++
             return true // assistance level: deliberately silent
         }
         val neural = engineUsable(now)
-        if (choice.inNavigation && choice.engine != null && !neural) {
+        if (choice.engine != null && !neural) {
             trip.system++
             if (session == null) openSession() // retry for the next instruction
         }
@@ -254,7 +254,7 @@ object VoltNavVoice :
 
     /** Other producers still calling [TtsPlayer.speak] go through the queue too (never over the guidance). */
     override fun speak(text: String): Boolean {
-        if (Looper.myLooper() != Looper.getMainLooper()) return false
+        if (!choice.inNavigation || Looper.myLooper() != Looper.getMainLooper()) return false
         val notice = Announcement(AnnouncementKind.NOTICE, text, id = "speak:$text", validForMs = NOTICE_VALIDITY_MS)
         submit(notice) // a refusal (repeat, mute) is final: never bypass the queue
         return true
@@ -570,8 +570,9 @@ object VoltNavVoice :
         playStartedAt.clear()
         audibleIds.clear()
         engine?.cancelAll()
-        // Our queue says every instruction, so whatever the system voice is still saying is obsolete.
-        stopSystemVoice()
+        // Experimental voice on: our queue says every instruction, so what the system voice still says is
+        // obsolete. Off: only our own announcements are cut, Organic Maps keeps its default behaviour.
+        if (choice.inNavigation || ownSystem != null) stopSystemVoice()
         routeVersion++
         execute(queue.onRouteChanged(routeVersion))
         if (choice.inNavigation) {

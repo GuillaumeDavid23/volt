@@ -41,6 +41,7 @@
 
 #include "routing/following_info.hpp"
 #include "routing/routing_options.hpp"
+#include "routing/route_speed_cameras.hpp"
 #include "routing/speed_camera_manager.hpp"
 
 #include "platform/country_file.hpp"
@@ -1485,28 +1486,12 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSpeedCam
   auto const & session = frm()->GetRoutingManager().RoutingSession();
   if (!session.IsRouteValid())
     return nullptr;
-  auto const & route = *session.GetRoute();
-  auto const & segments = route.GetRouteSegments();
-  auto const now = std::time(nullptr);
   std::vector<jdouble> values;
-  m2::PointD prevPoint = route.GetPoly().Front();
-  double prevDistM = 0.0;
-  for (auto const & s : segments)
+  for (auto const & cam : routing::GetRouteSpeedCameras(*session.GetRoute(), std::time(nullptr)))
   {
-    m2::PointD const point = s.GetJunction().GetPoint();
-    double const distM = s.GetDistFromBeginningMeters();
-    for (auto const & cam : s.GetSpeedCams())
-    {
-      auto const ll = mercator::ToLatLon(prevPoint + (point - prevPoint) * cam.m_coef);
-      auto const limit = s.GetSpeedLimit(now);
-      double const limitKmh = limit.IsNumeric() ? static_cast<double>(limit.GetSpeedKmPH())
-                                                : std::numeric_limits<double>::quiet_NaN();
-      bool const motorway = s.GetRoadTypes().Has(routing::RoutingOptions::Road::Motorway);
-      values.insert(values.end(),
-                    {prevDistM + (distM - prevDistM) * cam.m_coef, ll.m_lat, ll.m_lon, motorway ? 1.0 : 0.0, limitKmh});
-    }
-    prevPoint = point;
-    prevDistM = distM;
+    double const limitKmH = cam.m_roadLimitKmH.value_or(std::numeric_limits<double>::quiet_NaN());
+    values.insert(values.end(),
+                  {cam.m_distFromBeginM, cam.m_latLon.m_lat, cam.m_latLon.m_lon, cam.m_motorway ? 1.0 : 0.0, limitKmH});
   }
   jdoubleArray result = env->NewDoubleArray(static_cast<jsize>(values.size()));
   CHECK(result, ());

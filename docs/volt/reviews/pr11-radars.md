@@ -63,7 +63,8 @@ Point à mesurer : combien des radars officiels de la Somme et du Pas-de-Calais 
 
 ## 8. Modifications de fichiers Organic Maps (petits crochets)
 
-- `Framework.cpp` / `Framework.java` : `nativeGetRouteSpeedCameras` et `nativeGetRouteDistanceFromBeginM` (une compilation native).
+- `libs/routing/route_speed_cameras.{hpp,cpp}` (nouveau, C++ commun à toutes les plateformes) : `GetRouteSpeedCameras(route, now)` place chaque radar de l'itinéraire (distance, coordonnées, autoroute, limite de la route). Tests : `routing_tests/route_speed_cameras_tests.cpp`.
+- `Framework.cpp` / `Framework.java` : `nativeGetRouteSpeedCameras` (simple emballage JNI de la fonction ci-dessus) et `nativeGetRouteDistanceFromBeginM`.
 - `NavMenu.java` + `layout_nav_bottom.xml` : bandeau de zone, sur le modèle de la ligne batterie.
 - `VoiceInstructionsSettingsFragment.java` : réglage radars d'Organic Maps masqué.
 - `RoutingJni.cpp` : alerte « vitesse radar » du panneau de vitesse liée au mode radars (donc éteinte).
@@ -98,7 +99,8 @@ Coût : environ 15 lignes plus les fichiers de styles régénérés, un nouvel A
 | Règles par pays, zones de danger, moteur d'alertes (`ev/radar`) ; moteur trafic, parseurs DATEX II, résumé d'itinéraire, garde-fou (`ev/traffic`) | Kotlin pur JVM, aucune dépendance Android | Logique oui, binaire non : réutilisable sur iOS via Kotlin Multiplatform (module commun), ou à porter. Aucun appel Android à retirer |
 | Formats | DATEX II 2.0/3 (normes européennes), `EdgeKey` = mwm + feature + segment (identique sur iOS) | Oui |
 | Retrait des icônes radars | Style véhicule commun (`data/styles`) | Oui, iOS en profite directement |
-| Lecture des radars de l'itinéraire (`nativeGetRouteSpeedCameras`) et alerte du panneau (`RoutingJni.cpp`) | JNI Android | Non : à déplacer dans `libs/map` (C++ commun) le jour du portage, pour que iOS l'appelle par `iphone/CoreApi` |
+| Lecture des radars de l'itinéraire | `libs/routing/route_speed_cameras` (C++ commun), appelée par le JNI | Oui : iOS l'appellera par `iphone/CoreApi` |
+| Alerte du panneau de vitesse liée au mode radars | `RoutingJni.cpp` (une ligne Android) | Non : iOS devra appliquer la même règle (une ligne aussi, côté `CoreApi`) |
 | Affichage, voix, Android Auto, préférences, recherche du pays | `app/radar`, `libs/car`, `NavMenu` | Non (interface et services système), à refaire en SwiftUI / CarPlay |
 
-Aucun travail iOS n'est lancé. Les modifications C++ de cette PR se limitent au JNI Android et ne touchent pas le cœur partagé.
+Aucun travail iOS n'est lancé. Le seul ajout au cœur C++ (`route_speed_cameras`) ne dépend que de `routing` et `geometry` : il compile sur toutes les plateformes. Il est vérifié par le build bureau Linux, pas par un build iOS (pas de CI iOS).

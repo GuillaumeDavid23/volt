@@ -81,6 +81,7 @@ class VoltVehicleFragment : Fragment() {
     private lateinit var source: TextView
     private lateinit var obdSummary: TextView
     private lateinit var simulation: SwitchCompat
+    private lateinit var charge: android.widget.Button
     private val main = Handler(Looper.getMainLooper())
     private val listener = VehicleDataProvider.Listener { _, _ -> main.post { if (isAdded) render() } }
 
@@ -103,6 +104,8 @@ class VoltVehicleFragment : Fragment() {
         view.findViewById<View>(R.id.volt_manual_level).setOnClickListener {
             VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() }
         }
+        charge = view.findViewById(R.id.volt_start_charge)
+        charge.setOnClickListener { startActivity(VoltChargeActivity.intent(requireContext())) }
         simulation.isChecked = VoltSetup.isSimulation(requireContext())
         simulation.setOnCheckedChangeListener { button, checked ->
             VoltHaptics.toggle(button)
@@ -124,8 +127,24 @@ class VoltVehicleFragment : Fragment() {
         super.onStop()
     }
 
+    /** Charging is offered for an electric car only (no garage = the historical electric profile). */
+    private fun renderCharge(ctx: Context) {
+        val electric = VoltGarage.selected(ctx)?.let { it.battery != null } ?: true
+        charge.visibility = if (electric) View.VISIBLE else View.GONE
+        charge.setText(
+            if (VoltChargeStore.active(ctx) !=
+                null
+            ) {
+                R.string.volt_vehicle_charge_running
+            } else {
+                R.string.volt_vehicle_charge
+            },
+        )
+    }
+
     private fun render() {
         val ctx = requireContext()
+        renderCharge(ctx)
         state.setText(stateText(VoltSetup.obdProvider?.connectionState))
         // One read (PR #9): percentage, colour and range all come from the same reading.
         val telemetry = VoltVehicle.snapshot()

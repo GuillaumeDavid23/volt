@@ -71,6 +71,14 @@
         android:layout_marginTop="@dimen/volt_space_l"
         android:text="@string/volt_manual_button" />
 
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_start_charge"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_vehicle_charge" />
+
       <View
         style="@style/Volt.Row.Divider"
         android:layout_marginStart="0dp"

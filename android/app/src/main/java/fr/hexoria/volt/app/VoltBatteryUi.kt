@@ -81,7 +81,7 @@ object VoltBatteryUi {
     /** Asks for the level shown on the dashboard. Called from any screen. */
     @JvmStatic
     fun askManualLevel(context: Context, onDone: () -> Unit = {}) =
-        fr.hexoria.volt.app.ui.VoltBatteryPicker.show(context, onDone)
+        fr.hexoria.volt.app.ui.VoltBatteryPicker.show(context) { onDone() }
 
     private const val MS_PER_S = 1000L
     private const val SECONDS_PER_MIN = 60L

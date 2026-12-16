@@ -137,6 +137,7 @@ object VoltRouteCharging {
         val objects = plan.stops.map { stop ->
             val s = stop.stationOnRoute.station
             val title = ChargingStopMarks.title(s.name)
+            VoltChargeOffer.remember(title, s.maxPowerKw, stop.departureSocPercent)
             val subtitle = context.getString(
                 R.string.volt_stop_subtitle,
                 s.network ?: "",

@@ -500,6 +500,11 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.VoltChargeActivity"
+        android:label="@string/volt_charge_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+    <activity
         android:name="fr.hexoria.volt.app.VoltGarageActivity"
         android:label="@string/volt_garage_title"
         android:exported="false"

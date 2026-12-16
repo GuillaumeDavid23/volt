@@ -22,6 +22,7 @@ import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import fr.hexoria.volt.app.VoltChargeOffer;
 import fr.hexoria.volt.app.VoltNavBattery;
 import fr.hexoria.volt.app.radar.SpeedAssistCenter;
 import fr.hexoria.volt.app.traffic.TrafficCenter;
@@ -291,6 +292,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private void updateBattery(@NonNull RoutingInfo info)
   {
     mLastInfo = info;
+    VoltChargeOffer.onRouteProgress(mActivity);
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     final VoltNavBattery.Line line = VoltNavBattery.arrivalLine(mActivity, info);
     if (line == null)

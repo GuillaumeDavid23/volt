@@ -24,7 +24,14 @@ object VoltBatteryPicker {
 
     @JvmStatic
     @JvmOverloads
-    fun show(context: Context, onDone: () -> Unit = {}) {
+    fun show(context: Context, onDone: (Int) -> Unit = {}) = show(context, null, null, onDone)
+
+    /**
+     * [preset] starts the slider elsewhere than VoltNav's current level (a charging estimate), described by
+     * [presetSource]. [onDone] receives the confirmed level, already recorded as typed by the driver.
+     */
+    @JvmStatic
+    fun show(context: Context, preset: Int?, presetSource: String?, onDone: (Int) -> Unit) {
         val dialog = BottomSheetDialog(context)
         val view = LayoutInflater.from(context).inflate(R.layout.volt_battery_picker, null)
         dialog.setContentView(view)
@@ -34,14 +41,10 @@ object VoltBatteryPicker {
 
         val now = System.currentTimeMillis()
         val known = VoltVehicle.snapshot(nowMs = now).battery
-        val start = known?.socPercent?.roundToInt()?.coerceIn(0, MAX_LEVEL) ?: DEFAULT_LEVEL
-        source.isVisible = known != null
-        if (known != null) {
-            source.text = context.getString(
-                R.string.volt_battery_picker_current,
-                VoltBatteryUi.provenanceLines(context, now).firstOrNull().orEmpty(),
-            )
-        }
+        val start = (preset ?: known?.socPercent?.roundToInt())?.coerceIn(0, MAX_LEVEL) ?: DEFAULT_LEVEL
+        val believed = presetSource ?: known?.let { VoltBatteryUi.provenanceLines(context, now).firstOrNull() }
+        source.isVisible = believed != null
+        believed?.let { source.text = context.getString(R.string.volt_battery_picker_current, it) }
 
         fun show(level: Int) {
             value.text = context.getString(R.string.volt_battery_picker_value, level)
@@ -55,9 +58,10 @@ object VoltBatteryPicker {
             show((slider.value.roundToInt() + 1).coerceAtMost(MAX_LEVEL))
         }
         view.findViewById<Button>(R.id.volt_battery_picker_ok).setOnClickListener {
-            VoltSetup.enterManual(context, slider.value.roundToInt().toDouble())
+            val level = slider.value.roundToInt()
+            VoltSetup.enterManual(context, level.toDouble())
             dialog.dismiss()
-            onDone()
+            onDone(level)
         }
         show(start)
         dialog.show()

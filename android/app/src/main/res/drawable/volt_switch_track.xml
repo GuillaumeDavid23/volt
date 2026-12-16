@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 52 x 32dp pill; the thumb (volt_switch_thumb) keeps a 4dp margin inside it. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_enabled="false" android:state_checked="true">
+    <shape android:shape="rectangle">
+      <corners android:radius="16dp" />
+      <solid android:color="@color/volt_brand_transparent" />
+      <size android:width="52dp" android:height="32dp" />
+    </shape>
+  </item>
+  <item android:state_checked="true">
+    <shape android:shape="rectangle">
+      <corners android:radius="16dp" />
+      <solid android:color="@color/volt_brand" />
+      <size android:width="52dp" android:height="32dp" />
+    </shape>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <corners android:radius="16dp" />
+      <solid android:color="@color/volt_track_off" />
+      <size android:width="52dp" android:height="32dp" />
+    </shape>
+  </item>
+</selector>

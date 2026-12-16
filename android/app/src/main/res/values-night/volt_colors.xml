@@ -35,4 +35,11 @@
   <color name="volt_on_surface_secondary">#FF9AA8BB</color>
   <color name="volt_on_surface_disabled">#61F2F6FB</color>
   <color name="volt_icon">#FFE2E8F0</color>
+
+  <color name="volt_stroke_strong">#4DF2F6FB</color>
+  <color name="volt_track_off">#FF334155</color>
+  <color name="volt_thumb">#FFF2F6FB</color>
+  <color name="volt_ripple_on_brand">#33000000</color>
+  <color name="volt_icon_tile">#262E9BFF</color>
+  <color name="volt_splash_bg">#FF0B1220</color>
 </resources>

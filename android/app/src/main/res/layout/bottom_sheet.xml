@@ -19,15 +19,19 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/margin_base"
     android:layout_marginBottom="@dimen/margin_base"
-    android:layout_marginStart="@dimen/margin_base"
+    android:layout_marginStart="@dimen/volt_space_xl"
+    android:layout_marginEnd="@dimen/volt_space_xl"
     android:maxLines="3"
     android:ellipsize="end"
-    android:textAppearance="?fontHeadline6"
+    android:textAppearance="@style/Volt.TextAppearance.Title"
+    android:textSize="20sp"
     tools:text="Title" />
 
   <androidx.recyclerview.widget.RecyclerView
     android:id="@+id/bottomSheetMenuContainer"
     android:layout_width="match_parent"
-    android:layout_height="match_parent" />
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:paddingBottom="@dimen/volt_space_s" />
 
 </LinearLayout>

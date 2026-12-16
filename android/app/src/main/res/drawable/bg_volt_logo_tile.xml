@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher-like tile carrying the VoltNav mark on its night blue background. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/volt_brand_night" />
+  <corners android:radius="22dp" />
+</shape>

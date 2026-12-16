@@ -209,8 +209,9 @@ public class MapButtonsController extends Fragment
         mNavMyPosition.showButton(show);
       break;
     case search: mSearchWheel.show(show);
-    case bookmarks:
     case menu: UiUtils.showIf(show, buttonView); break;
+    // VoltNav: no bookmarks button during guidance, to keep the map side clear.
+    case bookmarks: UiUtils.showIf(show && !RoutingController.get().isNavigating(), buttonView); break;
     case trackRecordingStatus:
       UiUtils.showIf(show, buttonView);
       animateIconBlinking(show, (FloatingActionButton) buttonView);

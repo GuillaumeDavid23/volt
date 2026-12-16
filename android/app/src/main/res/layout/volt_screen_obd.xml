@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Connectivity and OBD2 > OBD2 adapter. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <TextView
+      android:id="@+id/volt_state"
+      style="@style/Volt.Notice"
+      app:drawableStartCompat="@drawable/ic_volt_set_connectivity"
+      app:drawableTint="@color/volt_brand"
+      tools:text="Connected to the vehicle" />
+
+    <LinearLayout
+      android:id="@+id/volt_permission"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_obd_permission"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_permission_button"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_allow_bluetooth" />
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/volt_paired_header"
+      style="@style/Volt.SectionHeader"
+      android:text="@string/volt_obd_paired" />
+
+    <LinearLayout
+      android:id="@+id/volt_paired_card"
+      style="@style/Volt.Card.Flush">
+
+      <RadioGroup
+        android:id="@+id/volt_devices"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+      <TextView
+        android:id="@+id/volt_none_paired"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="@dimen/volt_space_l"
+        android:text="@string/volt_obd_none_paired"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_bluetooth_settings"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_obd_bluetooth_settings" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xl"
+      android:paddingStart="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_s"
+      android:text="@string/volt_obd_read_only"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+  </LinearLayout>
+</ScrollView>

@@ -18,6 +18,7 @@ object VoltSetup {
 
     @JvmStatic
     fun start(context: Context) {
+        fr.hexoria.volt.app.ui.VoltHeading.install()
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val address = prefs.getString(KEY_OBD_ADDRESS, null)
         val provider = when {

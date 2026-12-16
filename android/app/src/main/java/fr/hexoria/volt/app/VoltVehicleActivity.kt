@@ -2,23 +2,27 @@ package fr.hexoria.volt.app
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
-import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.IrvePackUpdater
@@ -26,145 +30,303 @@ import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import kotlin.math.roundToInt
 
-/** Vehicle settings: OBD2 adapter choice, simulation mode, live readout. */
+/**
+ * VoltNav vehicle screens opened from the settings hub: Electric vehicle (live battery, data source),
+ * OBD2 adapter (choice of the paired adapter) and Charging (station database update).
+ */
 class VoltVehicleActivity : BaseToolbarActivity() {
-    override fun getFragmentClass(): Class<out Fragment> = VoltVehicleFragment::class.java
+    enum class Section(val title: Int) {
+        VEHICLE(R.string.volt_vehicle_title),
+        OBD(R.string.volt_obd_title),
+        CHARGING(R.string.volt_charging_title),
+    }
 
-    override fun getToolbarTitle(): Int = R.string.volt_vehicle_title
+    private val section: Section
+        get() = (intent.getStringExtra(EXTRA_SECTION) ?: "").let { name ->
+            Section.entries.firstOrNull { it.name == name } ?: Section.VEHICLE
+        }
+
+    override fun getFragmentClass(): Class<out Fragment> = when (section) {
+        Section.VEHICLE -> VoltVehicleFragment::class.java
+        Section.OBD -> VoltObdFragment::class.java
+        Section.CHARGING -> VoltChargingFragment::class.java
+    }
+
+    override fun getToolbarTitle(): Int = section.title
+
+    companion object {
+        private const val EXTRA_SECTION = "volt_section"
+
+        @JvmStatic
+        fun intent(context: Context, section: Section): Intent =
+            Intent(context, VoltVehicleActivity::class.java).putExtra(EXTRA_SECTION, section.name)
+    }
 }
 
-class VoltVehicleFragment : Fragment() {
-    private lateinit var status: TextView
-    private lateinit var devices: RadioGroup
-    private lateinit var permissionButton: Button
-    private lateinit var stationsInfo: TextView
-    private lateinit var stationsButton: Button
-    private lateinit var stationsCancel: Button
-    private val stationsListener = IrvePackStore.Listener { if (isAdded) renderStations(it) }
-    private val main = Handler(Looper.getMainLooper())
-    private val listener = VehicleDataProvider.Listener { _, _ -> main.post { if (isAdded) renderStatus() } }
-    private val requestPermission =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { renderDevices() }
+internal fun stateText(state: ConnectionState?): Int = when (state) {
+    null -> R.string.volt_state_no_source
+    ConnectionState.DISCONNECTED -> R.string.volt_state_disconnected
+    ConnectionState.CONNECTING -> R.string.volt_state_connecting
+    ConnectionState.CONNECTED -> R.string.volt_state_connected
+    ConnectionState.VEHICLE_ASLEEP -> R.string.volt_state_asleep
+}
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val ctx = requireContext()
-        val pad = (16 * resources.displayMetrics.density).roundToInt()
-        status = TextView(ctx).apply { setTextAppearance(android.R.style.TextAppearance_Medium) }
-        permissionButton = Button(ctx).apply {
-            setText(R.string.volt_allow_bluetooth)
-            setOnClickListener { requestPermission.launch(VoltSetup.bluetoothPermissions()) }
+/** Live battery card and data source. Shows nothing it does not measure: no data means "No data". */
+class VoltVehicleFragment : Fragment() {
+    private lateinit var state: TextView
+    private lateinit var soc: TextView
+    private lateinit var socBar: ProgressBar
+    private lateinit var origin: TextView
+    private lateinit var range: TextView
+    private lateinit var source: TextView
+    private lateinit var obdSummary: TextView
+    private lateinit var simulation: SwitchCompat
+    private val main = Handler(Looper.getMainLooper())
+    private val listener = VehicleDataProvider.Listener { _, _ -> main.post { if (isAdded) render() } }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        inflater.inflate(R.layout.volt_screen_vehicle, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        state = view.findViewById(R.id.volt_state)
+        soc = view.findViewById(R.id.volt_soc)
+        socBar = view.findViewById(R.id.volt_soc_bar)
+        origin = view.findViewById(R.id.volt_soc_origin)
+        range = view.findViewById(R.id.volt_range)
+        source = view.findViewById(R.id.volt_source)
+        obdSummary = view.findViewById(R.id.volt_obd_summary)
+        simulation = view.findViewById(R.id.volt_simulation)
+        view.findViewById<View>(R.id.volt_open_obd).setOnClickListener {
+            startActivity(VoltVehicleActivity.intent(requireContext(), VoltVehicleActivity.Section.OBD))
         }
-        val simulation = SwitchCompat(ctx).apply {
-            setText(R.string.volt_simulation_mode)
-            isChecked = VoltSetup.isSimulation(ctx)
-            setOnCheckedChangeListener { _, checked -> applySettings(VoltSetup.obdAddress(ctx), checked) }
+        simulation.isChecked = VoltSetup.isSimulation(requireContext())
+        simulation.setOnCheckedChangeListener { button, checked ->
+            VoltHaptics.toggle(button)
+            VoltVehicle.provider?.removeListener(listener)
+            VoltSetup.save(requireContext(), VoltSetup.obdAddress(requireContext()), checked)
+            VoltVehicle.provider?.addListener(listener)
+            render()
         }
-        devices = RadioGroup(ctx)
-        stationsInfo = TextView(ctx).apply { setTextAppearance(android.R.style.TextAppearance_Small) }
-        stationsButton = Button(ctx).apply {
-            setText(R.string.volt_stations_update)
-            setOnClickListener { IrvePackStore.update(requireContext()) }
-        }
-        stationsCancel = Button(ctx).apply {
-            setText(R.string.volt_stations_cancel)
-            setOnClickListener { IrvePackStore.cancel() }
-        }
-        val content = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
-            addView(status)
-            addView(simulation)
-            addView(TextView(ctx).apply { setText(R.string.volt_choose_adapter) })
-            addView(permissionButton)
-            addView(devices)
-            addView(stationsInfo)
-            addView(stationsButton)
-            addView(stationsCancel)
-        }
-        return ScrollView(ctx).apply { addView(content) }
     }
 
     override fun onStart() {
         super.onStart()
-        renderDevices()
-        renderStatus()
-        IrvePackStore.addListener(stationsListener)
         VoltVehicle.provider?.addListener(listener)
+        render()
     }
 
     override fun onStop() {
-        IrvePackStore.removeListener(stationsListener)
         VoltVehicle.provider?.removeListener(listener)
         super.onStop()
     }
 
-    private fun applySettings(address: String?, simulation: Boolean) {
-        VoltVehicle.provider?.removeListener(listener)
-        VoltSetup.save(requireContext(), address, simulation)
+    private fun render() {
+        val ctx = requireContext()
+        val provider = VoltVehicle.provider
+        state.setText(stateText(provider?.connectionState))
+        val battery = provider?.lastBattery
+        if (battery == null) {
+            soc.setText(R.string.volt_vehicle_no_data)
+            socBar.progress = 0
+            origin.text = ""
+        } else {
+            val ageS = (battery.ageMs(System.currentTimeMillis()) / MS_PER_S).toInt()
+            val simulated = battery.origin == DataOrigin.SIMULATED
+            soc.text = getString(R.string.volt_percent, battery.socPercent.roundToInt())
+            socBar.progress = battery.socPercent.roundToInt()
+            val age =
+                getString(
+                    if (simulated) R.string.volt_vehicle_simulated_age else R.string.volt_vehicle_measured_age,
+                    ageS,
+                )
+            val voltage = battery.packVoltageV?.let { " · ${it.roundToInt()} V" } ?: ""
+            origin.text = if (simulated) getString(R.string.volt_sim_prefix) + age + voltage else age + voltage
+            origin.setTextColor(
+                ContextCompat.getColor(ctx, if (simulated) R.color.volt_warning else R.color.volt_on_surface_secondary),
+            )
+        }
+        range.text = VoltVehicle.rangeKm()?.let { getString(R.string.volt_range_short, it.roundToInt()) }
+            ?: getString(R.string.volt_vehicle_no_data)
+        val address = VoltSetup.obdAddress(ctx)
+        source.setText(
+            when {
+                VoltSetup.isSimulation(ctx) -> R.string.volt_vehicle_source_simulation
+                address != null -> R.string.volt_vehicle_source_obd
+                else -> R.string.volt_vehicle_source_none
+            },
+        )
+        obdSummary.text = address ?: getString(R.string.volt_vehicle_configure_obd)
+    }
+}
+
+/** Choice of the paired OBD2 adapter. Pairing itself stays in the Android Bluetooth settings. */
+class VoltObdFragment : Fragment() {
+    private lateinit var state: TextView
+    private lateinit var permission: View
+    private lateinit var devices: RadioGroup
+    private lateinit var nonePaired: View
+    private lateinit var pairedHeader: View
+    private lateinit var pairedCard: View
+    private val main = Handler(Looper.getMainLooper())
+    private val listener = VehicleDataProvider.Listener { _, _ -> main.post { if (isAdded) renderState() } }
+    private val requestPermission =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { renderDevices() }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        inflater.inflate(R.layout.volt_screen_obd, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        state = view.findViewById(R.id.volt_state)
+        permission = view.findViewById(R.id.volt_permission)
+        devices = view.findViewById(R.id.volt_devices)
+        nonePaired = view.findViewById(R.id.volt_none_paired)
+        pairedHeader = view.findViewById(R.id.volt_paired_header)
+        pairedCard = view.findViewById(R.id.volt_paired_card)
+        view.findViewById<Button>(R.id.volt_permission_button).setOnClickListener {
+            requestPermission.launch(VoltSetup.bluetoothPermissions())
+        }
+        view.findViewById<Button>(R.id.volt_bluetooth_settings).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
         VoltVehicle.provider?.addListener(listener)
-        renderStatus()
+        renderDevices()
+        renderState()
+    }
+
+    override fun onStop() {
+        VoltVehicle.provider?.removeListener(listener)
+        super.onStop()
+    }
+
+    private fun renderState() {
+        state.setText(stateText(VoltVehicle.provider?.connectionState))
+    }
+
+    private fun select(address: String?) {
+        val ctx = requireContext()
+        VoltVehicle.provider?.removeListener(listener)
+        VoltSetup.save(ctx, address, VoltSetup.isSimulation(ctx))
+        VoltVehicle.provider?.addListener(listener)
+        renderState()
     }
 
     @SuppressLint("MissingPermission") // Guarded by hasBluetoothPermission().
     private fun renderDevices() {
         val ctx = requireContext()
         val granted = VoltSetup.hasBluetoothPermission(ctx)
-        permissionButton.visibility = if (granted) View.GONE else View.VISIBLE
+        permission.visibility = if (granted) View.GONE else View.VISIBLE
+        pairedHeader.visibility = if (granted) View.VISIBLE else View.GONE
+        pairedCard.visibility = if (granted) View.VISIBLE else View.GONE
         devices.setOnCheckedChangeListener(null)
         devices.removeAllViews()
         if (!granted) return
         val bonded = BluetoothAdapter.getDefaultAdapter()?.bondedDevices.orEmpty()
+        nonePaired.visibility = if (bonded.isEmpty()) View.VISIBLE else View.GONE
         val selected = VoltSetup.obdAddress(ctx)
+        val inflater = LayoutInflater.from(ctx)
         bonded.sortedBy { it.name ?: it.address }.forEachIndexed { i, device ->
             devices.addView(
-                RadioButton(ctx).apply {
-                    id = i + 1
-                    text = "${device.name ?: "?"}  (${device.address})"
-                    tag = device.address
-                    isChecked = device.address == selected
-                },
+                deviceRow(inflater, i + 1, "${device.name ?: "?"}\n${device.address}", device.address, selected),
+            )
+        }
+        if (bonded.isNotEmpty()) {
+            devices.addView(
+                deviceRow(inflater, bonded.size + 1, getString(R.string.volt_obd_disconnect), null, selected),
             )
         }
         devices.setOnCheckedChangeListener { group, id ->
-            val address = group.findViewById<RadioButton>(id)?.tag as? String
-            applySettings(address, VoltSetup.isSimulation(ctx))
+            VoltHaptics.toggle(group)
+            select(group.findViewById<RadioButton>(id)?.tag as? String)
         }
     }
 
-    private fun renderStatus() {
-        val provider = VoltVehicle.provider
-        val battery = provider?.lastBattery
-        val lines = mutableListOf<String>()
-        lines += getString(stateText(provider?.connectionState))
-        if (battery != null) {
-            val ageS = battery.ageMs(System.currentTimeMillis()) / 1000
-            val origin = getString(
-                if (battery.origin ==
-                    DataOrigin.SIMULATED
-                ) {
-                    R.string.volt_origin_simulated
-                } else {
-                    R.string.volt_origin_measured
-                },
-            )
-            lines += getString(R.string.volt_soc_line, battery.socPercent.roundToInt(), origin, ageS)
-            battery.packVoltageV?.let { lines += "${it.roundToInt()} V" }
+    private fun deviceRow(
+        inflater: LayoutInflater,
+        id: Int,
+        label: String,
+        address: String?,
+        selected: String?,
+    ): RadioButton = (inflater.inflate(R.layout.volt_item_radio, devices, false) as RadioButton).apply {
+        this.id = id
+        text = label
+        tag = address
+        isChecked = address == selected
+    }
+}
+
+/** Charging station database: size, date, update with progress, and the limits of the data. */
+class VoltChargingFragment : Fragment() {
+    private lateinit var count: TextView
+    private lateinit var date: TextView
+    private lateinit var progressText: TextView
+    private lateinit var progress: ProgressBar
+    private lateinit var update: Button
+    private lateinit var cancel: Button
+    private lateinit var hint: View
+    private lateinit var attribution: TextView
+    private val stationsListener = IrvePackStore.Listener { if (isAdded) render(it) }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        inflater.inflate(R.layout.volt_screen_charging, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        count = view.findViewById(R.id.volt_count)
+        date = view.findViewById(R.id.volt_date)
+        progressText = view.findViewById(R.id.volt_progress_text)
+        progress = view.findViewById(R.id.volt_progress)
+        update = view.findViewById(R.id.volt_update)
+        cancel = view.findViewById(R.id.volt_cancel)
+        hint = view.findViewById(R.id.volt_update_hint)
+        attribution = view.findViewById(R.id.volt_attribution)
+        update.setOnClickListener {
+            VoltHaptics.confirm(it)
+            IrvePackStore.update(requireContext())
         }
-        VoltVehicle.rangeKm()?.let { lines += getString(R.string.volt_range_line, it.roundToInt()) }
-        status.text = lines.joinToString("\n")
+        cancel.setOnClickListener { IrvePackStore.cancel() }
     }
 
-    private fun renderStations(state: IrvePackStore.State) {
-        val lines = mutableListOf(getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?"))
-        lines += getString(R.string.volt_stations_count, VoltRouteCharging.stationCount)
-        when {
-            state.running -> lines += progressText(state)
-            state.lastCancelled -> lines += getString(R.string.volt_stations_cancelled)
-            state.lastError != null -> lines += getString(R.string.volt_stations_failed, state.lastError)
+    override fun onStart() {
+        super.onStart()
+        IrvePackStore.addListener(stationsListener)
+    }
+
+    override fun onStop() {
+        IrvePackStore.removeListener(stationsListener)
+        super.onStop()
+    }
+
+    private fun render(state: IrvePackStore.State) {
+        count.text = getString(R.string.volt_charging_count, VoltRouteCharging.stationCount)
+        date.text = getString(R.string.volt_charging_date, VoltRouteCharging.packDate ?: "?")
+        attribution.text = getString(R.string.volt_stations_attribution, VoltRouteCharging.packDate ?: "?")
+        val message = when {
+            state.running -> progressText(state)
+            state.lastCancelled -> getString(R.string.volt_stations_cancelled)
+            state.lastError != null -> getString(R.string.volt_stations_failed, state.lastError)
+            else -> null
         }
-        stationsInfo.text = lines.joinToString("\n")
-        stationsButton.visibility = if (state.running) View.GONE else View.VISIBLE
-        stationsCancel.visibility = if (state.running) View.VISIBLE else View.GONE
+        progressText.text = message
+        progressText.visibility = if (message == null) View.GONE else View.VISIBLE
+        renderProgress(state)
+        update.visibility = if (state.running) View.GONE else View.VISIBLE
+        hint.visibility = update.visibility
+        cancel.visibility = if (state.running) View.VISIBLE else View.GONE
+    }
+
+    private fun renderProgress(state: IrvePackStore.State) {
+        progress.visibility = if (state.running) View.VISIBLE else View.GONE
+        val total = state.totalBytes
+        progress.isIndeterminate = state.phase != IrvePackUpdater.Phase.DOWNLOADING || total == null || total <= 0
+        if (!progress.isIndeterminate && total != null) {
+            progress.progress = (state.bytesRead * PROGRESS_MAX / total).toInt()
+        }
     }
 
     private fun progressText(state: IrvePackStore.State): String {
@@ -179,14 +341,8 @@ class VoltVehicleFragment : Fragment() {
             } ?: getString(R.string.volt_stations_progress_unknown, readMb)
         }
     }
-
-    private fun stateText(state: ConnectionState?): Int = when (state) {
-        null -> R.string.volt_state_no_source
-        ConnectionState.DISCONNECTED -> R.string.volt_state_disconnected
-        ConnectionState.CONNECTING -> R.string.volt_state_connecting
-        ConnectionState.CONNECTED -> R.string.volt_state_connected
-        ConnectionState.VEHICLE_ASLEEP -> R.string.volt_state_asleep
-    }
 }
 
 private const val BYTES_PER_MB = 1024.0 * 1024.0
+private const val MS_PER_S = 1000
+private const val PROGRESS_MAX = 1000

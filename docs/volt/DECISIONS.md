@@ -26,6 +26,9 @@
 | 15/12/2026 | Police système, pas de police embarquée | APK plus léger ; chiffres tabulaires pour la stabilité des valeurs |
 | 15/12/2026 | Barre de catégories permanente au lieu du menu circulaire | Un geste au lieu de deux en conduisant ; bornes de recharge en premier |
 | 15/12/2026 | Nom affiché « VoltNav », icône adaptative VoltNav, APK `VoltNav-<versionCode>-…apk` | Cohérence avec le dépôt pour v0.1.0-alpha.1 ; `fr.hexoria.volt`, signatures et packages Java inchangés (une mise à jour s'installe par-dessus) |
+| 16/12/2026 | Interface VoltNav 2.0 : thème global plutôt que des styles par écran ; réglages en hub de 10 catégories dans un seul `prefs_main.xml` (écrans imbriqués) | Toutes les fonctions et clés existantes conservées, aucun écran upstream à réécrire ; les écrans Organic Maps non refaits héritent quand même des boutons, interrupteurs, dialogues et rayons Volt |
+| 16/12/2026 | Pendant le guidage voiture, plus de cap GPS sous 5 km/h ni si sa précision dépasse 35° | Le cap Android est du bruit à l'arrêt : la carte tournait aux feux. Le moteur garde alors le dernier cap ou celui de la route ; filtre côté Java, moteur C++ inchangé |
+| 16/12/2026 | Entrée « Faire un don » retirée du menu, bouton logo de la carte vers « À propos de VoltNav » | Ces entrées menaient aux dons et à la présentation d'Organic Maps ; les attributions (Organic Maps, OpenStreetMap, IRVE, licences) sont dans À propos |
 
 ## Limites connues
 

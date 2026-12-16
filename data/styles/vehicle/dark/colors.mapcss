@@ -147,9 +147,9 @@
 /* 6.LABELS COLORS */
 /* 6.1 Main labels */
 
-@label_dark: #B4BFCC;
-@label_medium: #9AA5B4;
-@label_light: #7D8896;
+@label_dark: #D3DAE3;
+@label_medium: #BAC4D0;
+@label_light: #95A0AE;
 @label_halo_medium: #0B1220;
 @label_halo_light: #0B1220;
 

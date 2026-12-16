@@ -2,6 +2,8 @@
 
 Ce dossier contient la référence visuelle de VoltNav et la description du système de design appliqué à l'application Android.
 
+Refonte globale de l'interface (système de design, paramètres, splash, écrans VoltNav) : [UI_2_0.md](UI_2_0.md).
+
 ## Maquettes de référence
 
 | Fichier | Écran |

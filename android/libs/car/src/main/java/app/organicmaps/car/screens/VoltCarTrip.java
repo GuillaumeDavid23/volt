@@ -1,8 +1,10 @@
 package app.organicmaps.car.screens;
 
+import android.content.Context;
 import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.model.CarText;
 import app.organicmaps.car.R;
@@ -11,6 +13,7 @@ import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import fr.hexoria.volt.ev.ArrivalEstimate;
+import fr.hexoria.volt.ev.CarTripText;
 import fr.hexoria.volt.ev.ChargingStopMarks;
 import fr.hexoria.volt.ev.RouteCorridor;
 import fr.hexoria.volt.ev.VoltVehicle;
@@ -26,7 +29,8 @@ final class VoltCarTrip
   private RouteCorridor mCorridor;
   private long mCorridorAtMs = Long.MIN_VALUE;
 
-  /// @return null without fresh battery data, so nothing estimated is ever shown as current.
+  /// @return null without fresh battery data, so nothing estimated is ever shown as current. Long text first,
+  /// then a short variant the host picks on narrow screens.
   @Nullable
   CarText createTripText(@NonNull CarContext context, @Nullable RoutingInfo info)
   {
@@ -35,28 +39,40 @@ final class VoltCarTrip
     final double remainingKm = VoltCarUi.toKm(info.distToTarget);
     final RouteMarkData nextStop = nextChargingStop();
     final ArrivalEstimate arrival = VoltVehicle.arrivalEstimate(remainingKm, info.totalTimeInSeconds, nextStop != null);
-    if (arrival == null)
-      return null;
+    final CarTripText text = CarTripText.of(
+        arrival,
+        arrival instanceof ArrivalEstimate.ChargingPlanned && nextStop != null ? kmTo(nextStop, remainingKm) : null);
+    return text == null ? null : toCarText(context, text);
+  }
 
-    final String tag = arrival.getSimulated() ? "SIM " : "";
-    final String text;
-    if (arrival instanceof ArrivalEstimate.ChargingPlanned)
+  @VisibleForTesting
+  @NonNull
+  static CarText toCarText(@NonNull Context context, @NonNull CarTripText text)
+  {
+    final String tag = text.getSimulated() ? "SIM " : "";
+    final String longText;
+    final String shortText;
+    if (text instanceof CarTripText.Arrival arrival)
     {
-      final Double km = nextStop == null ? null : kmTo(nextStop, remainingKm);
-      text = km == null ? context.getString(R.string.volt_car_charging_planned)
-                        : context.getString(R.string.volt_car_next_charging_stop, Math.round(km));
+      final String soc = VoltVehicle.percent(arrival.getSocPercent());
+      final String warn = arrival.getLow() ? "⚠ " : "";
+      longText = warn + context.getString(R.string.volt_car_arrival_soc, soc);
+      shortText = warn + soc;
     }
-    else if (arrival instanceof ArrivalEstimate.Ok ok)
-      text = context.getString(R.string.volt_car_arrival_soc, VoltVehicle.percent(ok.getSocPercent()));
-    else if (arrival instanceof ArrivalEstimate.Low low)
-      text = "⚠ " + context.getString(R.string.volt_car_arrival_soc, VoltVehicle.percent(low.getSocPercent()));
-    else if (arrival instanceof ArrivalEstimate.Insufficient insufficient)
-      text = "⚠ "
-           + context.getString(R.string.volt_car_arrival_insufficient,
-                               VoltVehicle.percent(insufficient.getSocPercent()));
+    else if (text instanceof CarTripText.Shortfall shortfall)
+    {
+      final String soc = VoltVehicle.percent(shortfall.getSocPercent());
+      longText = "⚠ " + context.getString(R.string.volt_car_arrival_insufficient, soc);
+      shortText = "⚠ " + soc;
+    }
     else
-      return null;
-    return CarText.create(tag + text);
+    {
+      final Long km = ((CarTripText.ChargingStop) text).getKm();
+      longText = km == null ? context.getString(R.string.volt_car_charging_planned)
+                            : context.getString(R.string.volt_car_next_charging_stop, km);
+      shortText = km == null ? "⚡" : context.getString(R.string.volt_car_next_charging_stop_short, km);
+    }
+    return new CarText.Builder(tag + longText).addVariant(tag + shortText).build();
   }
 
   /// Drops the cached route profile, e.g. after a reroute.

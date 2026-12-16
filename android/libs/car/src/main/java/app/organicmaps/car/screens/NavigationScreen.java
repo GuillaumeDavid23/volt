@@ -360,7 +360,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     return simulateRouteActionBuilder.build();
   }
 
-  // Volt: rebuilds the action strip while no location arrives (car stopped), so a stale battery reading is marked.
+  // Volt: rebuilds the trip and the action strip while no location arrives (car stopped, no GPS fix), so a stale
+  // battery reading is marked and the arrival estimate next to the arrival time disappears.
   private static final long BATTERY_REFRESH_MS = 30_000;
   @Nullable
   private Handler mBatteryRefreshHandler;
@@ -368,7 +369,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     @Override
     public void run()
     {
-      invalidate();
+      updateTrip(/* location */ null);
       if (mBatteryRefreshHandler != null)
         mBatteryRefreshHandler.postDelayed(this, BATTERY_REFRESH_MS);
     }

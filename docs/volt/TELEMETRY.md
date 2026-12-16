@@ -8,12 +8,15 @@ Tous les consommateurs lisent `VoltVehicle`, jamais une source directement :
 
 | Besoin | Appel | Garantie |
 |---|---|---|
+| **Tout à la fois, cohérent** (recommandé) | `VoltVehicle.snapshot(remainingKm, remainingS, chargingStopsAhead, now)` → `VehicleTelemetry` | Une seule lecture du fournisseur : `battery`, `usable`, `status`, `origin`, `ageMs`, `measured`, `arrival`, `rangeKm` viennent de la même valeur. Objet immuable |
 | Niveau utilisable pour un calcul | `VoltVehicle.freshBattery(now)` | `null` si aucune donnée, donnée périmée, ou source non autorisée aux calculs |
 | Situation à afficher | `VoltVehicle.telemetryStatus(now)` | `NO_SOURCE`, `WAITING`, `LIVE_MEASURED`, `LIVE_SIMULATED`, `MANUAL`, `STALE` |
 | Texte court (Android Auto, notification) | `VoltVehicle.shortLabel(arrival, now)` | « SIM » si simulé, « ✎ » si saisi, « ? » si inutilisable, pas d'arrivée affichée alors |
 | Autonomie, SoC à l'arrivée | `rangeKm`, `arrivalSocPercent`, `arrivalEstimate` | Toujours des **estimations** ; `null` sans `freshBattery` |
 | Lien du boîtier (UI OBD2) | `VoltSetup.obdProvider?.connectionState` | État du boîtier, pas de la saisie manuelle |
 | Provenance détaillée (UI téléphone) | `VoltBatteryUi.provenanceLines(context, now)` | Source, âge, état, raison si OBD2 non validé |
+
+Un écran qui affiche à la fois l'origine et l'estimation (texte d'arrivée Android Auto, notification) utilise `snapshot` : appeler `freshBattery` puis `arrivalEstimate` peut mélanger deux sources si la télémétrie change entre les deux lectures. Les fonctions séparées restent pour les usages simples.
 
 Une estimation construite sur un niveau mesuré reste une estimation : afficher « ≈ » ou « estimé » pour l'arrivée et l'autonomie, quel que soit `telemetryStatus`.
 

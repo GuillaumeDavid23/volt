@@ -1,6 +1,6 @@
 # Revue PR #9 — OBD2 et télémétrie véhicule
 
-**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `b52b0f5e` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
+**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `1c54d512` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
 
 Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT.md), [`docs/volt/OBD2.md`](../OBD2.md) (PID, sources, licences), [`docs/volt/TELEMETRY.md`](../TELEMETRY.md) (contrat commun pour AA, UI, notifications, routage). Procédure d'essai à l'arrêt : [`docs/volt/OBD2_FIRST_TEST.md`](../OBD2_FIRST_TEST.md).
 
@@ -18,7 +18,7 @@ Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT
 | Laboratoire OBD2, relevés CSV, journal anonymisé | oui | oui | format CSV et anonymisation | oui | non | — | non |
 | Android Auto comme source (`CAR_HOST`) | non (contrat prêt, exclu des calculs) | — | `TelemetryContractTest` | — | — | non | — |
 
-Vérifié sur `b52b0f5e` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **110 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
+Vérifié sur `1c54d512` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **111 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
 
 ### Corrections demandées (contre-expertise, section 5) et faites
 
@@ -38,12 +38,13 @@ Vérifié sur `b52b0f5e` dans l'environnement cloud : `./gradlew :libs:ev:testDe
 | `TelemetrySource.UNKNOWN` | Plus autorisée aux calculs ; `freshBattery` vérifie la source | `BatteryState.kt` l. 33, `VoltVehicle.freshBattery` | `unknownAndCarHostSourcesNeverReachCalculations` |
 | Ne jamais confondre simulé, manuel, estimé, mesuré | « SIM », « ✎ », « ? » dans `shortLabel` ; provenance détaillée dans l'UI | `VoltVehicle`, `VoltBatteryUi` | `ManualAndPriorityTest`, `TelemetryContractTest` |
 | Architecture commune de télémétrie | Contrat écrit pour AA, UI, notifications, routage | `docs/volt/TELEMETRY.md` | — |
+| Instantané immuable (demande de la revue PR #7) | `VoltVehicle.snapshot(...)` → `VehicleTelemetry` : donnée, origine, fraîcheur, statut et estimations tirés d'une seule lecture | `ev/.../VehicleTelemetry.kt`, `VoltVehicle.snapshot` | `snapshotDerivesEverythingFromOneReading` |
 | Android Auto diagnostique seulement | `CAR_HOST` exclu des calculs | `TelemetrySource` | `unknownAndCarHostSourcesNeverReachCalculations` |
 
 ### Points qui dépendent d'autres fils
 
 - **UI (PR #8)** : l'écran Véhicule (`VoltVehicleFragment`) lit `provider?.lastBattery` et ne distingue que `SIMULATED` ; il doit afficher `VoltBatteryUi.provenanceLines` et proposer `VoltBatteryUi.askManualLevel`. Le labo est déjà ouvert depuis `VoltObdFragment` sur la branche d'intégration ; garder la carte « Choisir votre véhicule » du labo comme seul choix de profil.
-- **Android Auto (PR #7)** : lire `VoltVehicle` ; garder « SIM », « ✎ », « ? » dans toutes les variantes courtes ; `VoltCarDataProbe` → source `CAR_HOST` plus tard.
+- **Android Auto (PR #7)** : `VoltCarTrip.createTripText` doit lire `VoltVehicle.snapshot(...)` une seule fois au lieu de `arrivalEstimate` puis `freshBattery` ; garder « SIM », « ✎ », « ? » dans toutes les variantes courtes ; `VoltCarDataProbe` → source `CAR_HOST` plus tard.
 - **Notifications, voix** : alerter seulement sur `freshBattery` ; une perte OBD2 n'alerte que si elle fait perdre la dernière source utilisable pendant un trajet.
 - **Intégration** : `android/app/build.gradle` doit autoriser `BLUETOOTH_SCAN` (neverForLocation) et `BLUETOOTH_ADMIN` (maxSdk 30) dans la liste des permissions (commit `4b6a788e`). Fichiers en conflit probable : `VoltSetup.kt`, `VoltVehicleActivity.kt`, `AndroidManifest.xml`, `volt_obd_strings.xml`, docs `ARCHITECTURE`/`DECISIONS`/`ROADMAP`.
 

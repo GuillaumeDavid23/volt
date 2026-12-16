@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VehicleProfile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -21,8 +22,9 @@ class RouteOptionTest {
         val names = NavigationProfile.entries.map { it.settingsValue }
         assertEquals(listOf("intelligent", "economic", "fast", "comfort"), names)
         assertEquals(NavigationProfile.COMFORT, NavigationProfile.fromSettings("comfort"))
-        assertEquals(NavigationProfile.INTELLIGENT, NavigationProfile.fromSettings(null))
-        assertEquals(NavigationProfile.INTELLIGENT, NavigationProfile.fromSettings("waze"))
+        assertEquals(NavigationProfile.FAST, NavigationProfile.fromSettings(null))
+        assertEquals(NavigationProfile.FAST, NavigationProfile.fromSettings("waze"))
+        assertFalse(NavigationProfile.FAST in NavigationProfile.EXPERIMENTAL)
     }
 
     @Test

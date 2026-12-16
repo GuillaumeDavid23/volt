@@ -18,7 +18,12 @@ enum class NavigationProfile(val settingsValue: String) {
 
     companion object {
         const val SETTINGS_KEY = "VoltNavigationProfile"
-        val DEFAULT = INTELLIGENT
+
+        /** Historical engine until the other profiles are validated on the road (Alpha 2 plan, A2-7). */
+        val DEFAULT = FAST
+
+        /** Profiles offered behind the experimental routing switch, in display order. */
+        val EXPERIMENTAL = listOf(INTELLIGENT, COMFORT, ECONOMIC)
 
         @JvmStatic
         fun fromSettings(value: String?): NavigationProfile {

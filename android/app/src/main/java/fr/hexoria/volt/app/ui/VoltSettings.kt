@@ -3,12 +3,16 @@ package fr.hexoria.volt.app.ui
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.preference.ListPreference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.downloader.DownloaderActivity
+import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
+import fr.hexoria.volt.ev.routing.NavigationProfile
 
 /** Wires the VoltNav rows of the settings hub (res/xml/prefs_main.xml) to their screens. */
 object VoltSettings {
@@ -28,6 +32,30 @@ object VoltSettings {
         )
         intents.forEach { (key, intent) ->
             fragment.findPreference<androidx.preference.Preference>(key)?.intent = intent
+        }
+        bindRoutingProfile(fragment)
+    }
+
+    /**
+     * Experimental routing switch. The C++ setting read by the router is the only state: off writes
+     * "fast" (the Alpha 1 engine), on writes the chosen experimental profile.
+     */
+    private fun bindRoutingProfile(fragment: PreferenceFragmentCompat) {
+        val engine = fragment.findPreference<SwitchPreferenceCompat>("volt_route_engine2") ?: return
+        val profile = fragment.findPreference<ListPreference>("volt_route_profile") ?: return
+        val current = NavigationProfile.fromSettings(Config.getVoltNavigationProfile())
+        val experimental = current in NavigationProfile.EXPERIMENTAL
+        profile.value = (if (experimental) current else NavigationProfile.EXPERIMENTAL.first()).settingsValue
+        engine.isChecked = experimental
+        engine.setOnPreferenceChangeListener { _, on ->
+            Config.setVoltNavigationProfile(
+                if (on == true) profile.value else NavigationProfile.FAST.settingsValue,
+            )
+            true
+        }
+        profile.setOnPreferenceChangeListener { _, value ->
+            Config.setVoltNavigationProfile(value as String)
+            true
         }
     }
 

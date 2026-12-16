@@ -128,4 +128,10 @@
     <item quantity="many">%1$d arrêts de recharge sur le trajet</item>
     <item quantity="other">%1$d arrêts de recharge sur le trajet</item>
   </plurals>
+  <string name="volt_route_engine2_title">Moteur d\'itinéraires expérimental</string>
+  <string name="volt_route_engine2_summary">Éteint : le moteur de l\'Alpha 1. Allumé : le profil ci-dessous, encore en cours de validation sur route.</string>
+  <string name="volt_route_profile_title">Profil d\'itinéraire</string>
+  <string name="volt_route_profile_intelligent">Intelligent : évite les raccourcis par les petites rues</string>
+  <string name="volt_route_profile_comfort">Confort : grands axes en priorité</string>
+  <string name="volt_route_profile_economic">Économique : moins d\'énergie, un peu plus long</string>
 </resources>

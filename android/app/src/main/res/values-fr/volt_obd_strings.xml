@@ -89,4 +89,7 @@
   <string name="volt_obd_approval_outdated">Votre validation précédente ne s’applique plus (boîtier ou décodage modifié) : comparez de nouveau au tableau de bord.</string>
   <string name="volt_obd_add_comparison">Ajouter une comparaison avec le tableau de bord</string>
   <string name="volt_battery_source_obd_approved">mesure OBD2 validée par vous (provisoire)</string>
+  <string name="volt_battery_nav_estimated">Estimé à partir du dernier niveau fiable et de la distance parcourue depuis. Corrigé par la prochaine mesure OBD2 ou saisie.</string>
+  <string name="volt_battery_source_estimated">estimation</string>
+  <string name="volt_battery_uncertainty">Incertitude : ±%1$d points</string>
 </resources>

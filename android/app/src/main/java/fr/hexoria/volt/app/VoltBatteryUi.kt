@@ -41,9 +41,13 @@ object VoltBatteryUi {
                 TelemetryStatus.LIVE_MEASURED -> R.string.volt_obd_lab_nav_measured
                 TelemetryStatus.LIVE_SIMULATED -> R.string.volt_obd_lab_nav_simulated
                 TelemetryStatus.MANUAL -> R.string.volt_battery_nav_manual
+                TelemetryStatus.ESTIMATED -> R.string.volt_battery_nav_estimated
                 TelemetryStatus.STALE -> R.string.volt_obd_lab_nav_stale
             },
         )
+        telemetry.uncertaintyPoints?.let {
+            lines += context.getString(R.string.volt_battery_uncertainty, it.roundToInt().coerceAtLeast(1))
+        }
         if (obdWaitsForApproval()) lines += context.getString(R.string.volt_battery_obd_not_approved)
         return lines
     }
@@ -57,6 +61,8 @@ object VoltBatteryUi {
         battery.origin == DataOrigin.SIMULATED -> R.string.volt_battery_source_sim
 
         battery.origin == DataOrigin.MANUAL -> R.string.volt_battery_source_manual
+
+        battery.origin == DataOrigin.ESTIMATED -> R.string.volt_battery_source_estimated
 
         battery.source == TelemetrySource.OBD2 && battery.trust == DataTrust.APPROVED_BY_DRIVER ->
             R.string.volt_battery_source_obd_approved

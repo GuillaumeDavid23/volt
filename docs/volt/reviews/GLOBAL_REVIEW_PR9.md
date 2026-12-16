@@ -15,10 +15,11 @@ Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT
 | Validation du SoC par le conducteur avant calcul | oui | oui | oui | oui | non | — | non |
 | Saisie manuelle (30 min à l'arrêt, budget 5 % en roulant) | oui | oui | oui | — | non | non | — |
 | Hub multi-sources (`PriorityVehicleDataProvider`, instantanés) | oui | oui | oui (dont accès concurrents) | — | non | non | — |
+| Estimation continue (`SocEstimator`) | oui | oui | oui | — | non | non | non |
 | Laboratoire OBD2, relevés CSV, journal anonymisé | oui | oui | format CSV et anonymisation | oui | non | — | non |
 | Android Auto comme source (`CAR_HOST`) | non (contrat prêt, exclu des calculs) | — | `TelemetryContractTest` | — | — | non | — |
 
-Vérifié sur `2775ca39` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **118 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
+Vérifié sur `2775ca39` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **125 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
 
 ### Corrections demandées (contre-expertise, section 5) et faites
 
@@ -54,6 +55,24 @@ Vérifié sur `2775ca39` dans l'environnement cloud : `./gradlew :libs:ev:testDe
 | Estimation énergétique continue | Non faite ; prévue comme `ESTIMATED`, jamais comme mesure | `TELEMETRY.md` « À faire » | — |
 
 Le SoC OBD2 reste hors navigation tant que Guillaume ne l'a pas validé sur sa voiture ; la liste blanche lecture seule est inchangée.
+
+### Finalisation (demande du 16/12, 10 h)
+
+| Point demandé | État | Où | Test |
+|---|---|---|---|
+| Estimation continue, même sans navigation | Fait : `SocEstimator`, dernier niveau fiable moins l'énergie de la distance GPS (vitesse × temps, modèle de consommation) ; troisième source du hub | `ev/.../SocEstimator.kt`, `VoltSetup` (écouteur de localisation, temps monotone) | `SocEstimatorTest` (5) |
+| Recalage dès qu'une mesure OBD2 valide arrive | Fait : chaque valeur fiable publiée par le hub ré-ancre l'estimation ; la mesure fraîche reprend la main | `VoltSetup.start` (écouteur du hub) | `aNewMeasureRecalibratesAtOnce`, `hubFallsBackToTheEstimateThenBackToTheMeasure` |
+| Reconnexion après coupure Bluetooth | Fait (passes précédentes) : backoff 2-60 s, réveil au retour du Bluetooth, perte GATT détectée tout de suite | `ObdVehicleDataProvider.loop`, `VoltSetup` (récepteur), `BleObdTransport` | `linkLossThrowsAndReconnects` ; sur téléphone : essai A1 |
+| Mesuré / estimé / manuel / dernière mesure connue | Fait : statuts `LIVE_MEASURED`, `ESTIMATED`, `MANUAL`, `STALE` ; étiquettes « ≈ », « ✎ », « SIM », « ? » ; `DataTrust` | `VoltVehicle`, `VehicleTelemetry`, `VoltBatteryUi` | `TelemetryContractTest`, `SocEstimatorTest` |
+| Dégradation progressive de la confiance | Fait : `uncertaintyPoints` (énergie, temps sans GPS, temps garé) et `confidence` HIGH/MEDIUM/LOW/NONE ; au-delà de 8 points, `STALE` | `SocEstimator`, `VehicleTelemetry.confidence` | `confidenceFallsWithoutGpsUntilTheEstimateIsStale`, `parkedWithGpsDriftsSlowly` |
+| Changement de véhicule, profils constructeurs | Profils e-CMP et Hyundai séparés, aucun d'office ; changement de véhicule = saisie et estimation effacées ; validation par empreinte de profil | `VoltSetup.saveProfile`, `ObdApproval` | `hubDropsReadingWhenSourcesHaveNone`, `fingerprintTracksWhatTheApprovalWasGivenFor` |
+| Réponses invalides, incohérentes, retardées, incomplètes | En-tête + identifiant vérifiés, bornes physiques, multi-trames incomplètes rejetées, resynchronisation, **saut de SoC > 5 points retenu jusqu'à confirmation** | `ObdVehicleDataProvider.consistent`, `Elm327.parsePayload` | `aSuddenJumpIsHeldUntilASecondReadConfirmsIt`, `lateAnswers…`, `flakyAnswers…` |
+| Lecture seule | Inchangé : liste blanche services 01/09/22 + AT listées | `Elm327.isAllowed` | `Elm327Test`, `onlyReadCommandsReachTheAdapter` |
+| Arrêt intelligent des interrogations | Voiture endormie : sonde 30 s (5 min) → 2 min (30 min) → 10 min ; app en arrière-plan sans navigation : source arrêtée | `ObdVehicleDataProvider.probeInterval`, `VoltSetup.pause` | `longSleepSpacesProbesToSpareThe12VBattery` (moins de 40 lectures en 2 h) |
+| Consommation en arrière-plan | Vérifiée par lecture du code seulement : pas de service ni de wakelock propres à l'OBD2 ; fil arrêté en arrière-plan hors navigation ; la localisation ne tourne que si l'app ou la navigation la demandent. **Non mesurée sur téléphone** | `VoltSetup.installLifecycle` | essai B7 (Réglages Android > Batterie) |
+| Journal exportable depuis le laboratoire | Fait (journal anonymisé + CSV horodatés) | `ObdLabActivity` | `ObdLogTest`, `csvRowsAreWellFormed` |
+| Tous les chantiers lisent l'instantané commun | Branche d'intégration : écran Véhicule, navigation, préparation d'itinéraire, Android Auto (`VoltCarUi`, `CarTripText`), alertes (`DrivingAlertCenter`) lisent `snapshot`. PR #9 convertit `VoltNavBattery`, `VoltRouteCharging`, `VoltCarUi` et ajoute `shortLabelOf` (même signature que l'intégration). PR #10 lit `provider.lastBattery` sur main et passera à `snapshot` après fusion (prévu par son fil) | `git grep` sur toutes les branches, 16/12 | — |
+| Protocole e-208 et Kona | Fait | [`OBD2_TEST_PROTOCOL.md`](../OBD2_TEST_PROTOCOL.md), [`OBD2_FIRST_TEST.md`](../OBD2_FIRST_TEST.md) | — |
 
 ### Points qui dépendent d'autres fils
 

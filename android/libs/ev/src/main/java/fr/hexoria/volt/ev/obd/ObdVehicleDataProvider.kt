@@ -69,8 +69,9 @@ data class ObdStats(
  * Requests run one at a time from a single thread (the adapter cannot interleave them), each at its own interval.
  * Only service 0x22 reads and adapter-local AT commands are sent, all checked by [Elm327.requireAllowed].
  *
- * - Car asleep (every answer is NO DATA or a bus error): state [ConnectionState.VEHICLE_ASLEEP], one probe every
- *   [ASLEEP_PROBE_MS], last reading kept with its age.
+ * - Car asleep (every answer is NO DATA or a bus error): state [ConnectionState.VEHICLE_ASLEEP], last reading kept
+ *   with its age, one probe every [ASLEEP_PROBE_MS], then further apart the longer the car sleeps ([probeInterval]):
+ *   frequent requests could keep the car's ECUs awake and drain the 12 V battery.
  * - Timeouts and garbage: logged and counted; [MAX_CONSECUTIVE_FAILURES] in a row reopen the link.
  * - Link loss: reconnect with an exponential backoff, from 2 s to 60 s.
  *
@@ -87,6 +88,22 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     private val sleeper: ((Long) -> Unit)? = null,
 ) : BaseVehicleDataProvider() {
     private val asleepProbeMs = ASLEEP_PROBE_MS
+
+    @Volatile
+    private var asleepSinceMs: Long? = null
+
+    /**
+     * Probe spacing while the car sleeps: 30 s for 5 min (short stop), 2 min until 30 min, then 10 min. A woken car
+     * is still seen within one interval; the 12 V battery is spared on long stops.
+     */
+    internal fun probeInterval(now: Long): Long {
+        val asleepFor = asleepSinceMs?.let { now - it } ?: 0L
+        return when {
+            asleepFor < SHORT_SLEEP_MS -> asleepProbeMs
+            asleepFor < LONG_SLEEP_MS -> MEDIUM_PROBE_MS
+            else -> LONG_PROBE_MS
+        }
+    }
 
     @Volatile
     private var running = false
@@ -219,7 +236,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         val due = candidates.filter { (nextDue[it.id] ?: 0L).let { at -> at <= now || at - now > MAX_INTERVAL_MS } }
         val outcomes = due.map { request ->
             val outcome = execute(request)
-            val interval = if (outcome == Outcome.SILENT) asleepProbeMs else request.intervalMs
+            val interval = if (outcome == Outcome.SILENT) probeInterval(clock()) else request.intervalMs
             nextDue[request.id] = clock() + interval
             outcome
         }
@@ -322,13 +339,17 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     private fun updateState(outcomes: List<Outcome>) {
         if (outcomes.all { it == Outcome.SILENT }) {
             if (connectionState != ConnectionState.VEHICLE_ASLEEP) {
+                asleepSinceMs = clock()
                 log.event("vehicle silent: asleep or off")
                 record(ObdCsv.event(clock(), session, profile.id, "vehicle_asleep", null))
             }
             publish(ConnectionState.VEHICLE_ASLEEP)
             return
         }
-        if (connectionState == ConnectionState.VEHICLE_ASLEEP) nextDue.clear() // woke up: read everything now
+        if (connectionState == ConnectionState.VEHICLE_ASLEEP) {
+            nextDue.clear() // woke up: read everything now
+            asleepSinceMs = null
+        }
         // Same lock as a revocation, so a level computed just before it is never published after it.
         synchronized(this) { publish(ConnectionState.CONNECTED, navigationBattery()) }
     }
@@ -337,6 +358,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     private fun navigationBattery(): BatteryState? {
         val soc = readingsMap[profile.navigationSoc] ?: return null
         if (!feedsNavigation(soc) || soc.timestampMs < clock() - FRESH_IN_CYCLE_MS) return null
+        if (!consistent(soc)) return null
         // Other values only once validated in the code: approving the battery level does not approve them.
         fun trusted(signal: Signal) = readingsMap[signal]
             ?.takeIf {
@@ -363,6 +385,31 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         )
     }
 
+    private var jumpCandidate: Double? = null
+
+    /**
+     * A battery level that jumps by more than [MAX_SOC_JUMP_POINTS] from the last published one within a minute is
+     * held back until a second read confirms it: a corrupt or misrouted answer must not move the navigation.
+     * Charging adds about 1 point a minute at most on these cars, so a real change is confirmed on the next read.
+     */
+    private fun consistent(soc: ObdReading): Boolean {
+        val last = lastBattery
+        if (last == null || soc.timestampMs - last.timestampMs > JUMP_WINDOW_MS ||
+            kotlin.math.abs(soc.value - last.socPercent) <= MAX_SOC_JUMP_POINTS
+        ) {
+            jumpCandidate = null
+            return true
+        }
+        val candidate = jumpCandidate
+        if (candidate != null && kotlin.math.abs(candidate - soc.value) <= CONFIRM_POINTS) {
+            jumpCandidate = null
+            return true
+        }
+        log.error("battery level jump ${last.socPercent} -> ${soc.value}: held until confirmed")
+        jumpCandidate = soc.value
+        return false
+    }
+
     /** Whether [reading] may reach range, planning and arrival estimates. */
     fun feedsNavigation(reading: ObdReading): Boolean = reading.signal == profile.navigationSoc &&
         (origin == DataOrigin.SIMULATED || reading.confidence.validatedOnVehicle || navigationApproved)
@@ -387,6 +434,10 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         const val TIMEOUT_MS = 2_000L
         const val MULTI_FRAME_TIMEOUT_MS = 4_000L
         const val ASLEEP_PROBE_MS = 30_000L
+        private const val MEDIUM_PROBE_MS = 2 * 60_000L
+        private const val LONG_PROBE_MS = 10 * 60_000L
+        private const val SHORT_SLEEP_MS = 5 * 60_000L
+        private const val LONG_SLEEP_MS = 30 * 60_000L
         const val MIN_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 60_000L
         const val MIN_WAIT_MS = 200L
@@ -395,6 +446,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
 
         /** Longer than any request interval ([ObdProfiles.POLL_RARE_MS]) and the asleep probe. */
         private const val MAX_INTERVAL_MS = 15 * 60_000L
+        private const val MAX_SOC_JUMP_POINTS = 5.0
+        private const val CONFIRM_POINTS = 1.0
+        private const val JUMP_WINDOW_MS = 60_000L
 
         /** Longest wait for leftovers after a timeout: a late multi-frame answer ends well within it. */
         private const val DRAIN_MS = 500L

@@ -1,0 +1,153 @@
+package fr.hexoria.volt.ev
+
+/**
+ * Keeps a battery level between two reliable readings, with or without navigation: the last level that was usable
+ * (OBD2 measure validated, simulator or typed value), minus the energy of the distance driven since, from GPS fixes
+ * and the consumption model. Tagged [DataOrigin.ESTIMATED] / [DataTrust.ESTIMATED], never shown as a measure.
+ *
+ * Confidence falls as data ages: the uncertainty starts from the anchor's, grows with the energy used
+ * ([MODEL_ERROR]), with time without GPS ([UNKNOWN_POINTS_PER_MIN]: the car may be moving unseen) and slowly while
+ * parked ([PARKED_POINTS_PER_HOUR]). Beyond [MAX_UNCERTAINTY_POINTS] the estimate becomes stale. Each new reliable
+ * reading re-anchors it ([anchor]), so an OBD2 measure corrects the estimate as soon as it arrives.
+ *
+ * @param kwhFor energy for a stretch of [km] at [speedKmh], from the vehicle model.
+ * @param capacityKwh usable capacity of the current vehicle.
+ */
+class SocEstimator(
+    private val kwhFor: (km: Double, speedKmh: Double) -> Double,
+    private val capacityKwh: () -> Double,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : BaseVehicleDataProvider() {
+    private var anchorSoc = Double.NaN
+    private var anchorUncertainty = 0.0
+    private var anchorMs = 0L
+    private var usedKwh = 0.0
+    private var km = 0.0
+    private var unknownMs = 0L
+    private var lastFixMs: Long? = null
+
+    override fun start() = Unit
+
+    override fun stop() = Unit
+
+    // Listeners (the priority hub) run outside this object's lock: each public call computes under the lock, then
+    // publishes, so a hub calling back into [anchor] cannot deadlock with a GPS fix arriving at the same time.
+
+    /** Restarts from a reliable [reading]. Estimates, stale or display-only readings are ignored. */
+    fun anchor(reading: BatteryState) = emit(synchronized(this) { anchorLocked(reading) })
+
+    /** One GPS fix. Gaps longer than [MAX_FIX_GAP_MS] add uncertainty instead of distance. */
+    fun onFix(speedMps: Double, timeMs: Long) = emit(synchronized(this) { fixLocked(speedMps, timeMs) })
+
+    /** Re-evaluates the uncertainty (time without GPS counts too). */
+    override fun refresh() = emit(synchronized(this) { if (anchorSoc.isFinite()) update(clock()) else null })
+
+    /** Forgets everything (another vehicle). */
+    fun clear() {
+        synchronized(this) { anchorSoc = Double.NaN }
+        invalidate()
+    }
+
+    private fun emit(reading: BatteryState?) {
+        if (reading != null) publish(ConnectionState.CONNECTED, reading)
+    }
+
+    private fun anchorLocked(reading: BatteryState): BatteryState? {
+        val now = clock()
+        if (reading.origin == DataOrigin.ESTIMATED || !reading.usableAt(now)) return null
+        if (anchorSoc.isFinite() && reading.timestampMs <= anchorMs) return null
+        anchorSoc = reading.socPercent
+        anchorUncertainty = when (reading.trust) {
+            DataTrust.VALIDATED_ON_VEHICLE, DataTrust.SIMULATED -> MEASURED_POINTS
+            DataTrust.APPROVED_BY_DRIVER -> APPROVED_POINTS
+            else -> TYPED_POINTS
+        }
+        anchorMs = reading.timestampMs
+        usedKwh = 0.0
+        km = 0.0
+        unknownMs = maxOf(0L, now - reading.timestampMs)
+        lastFixMs = null
+        lastPublished = null
+        return update(now)
+    }
+
+    private fun fixLocked(speedMps: Double, timeMs: Long): BatteryState? {
+        if (!anchorSoc.isFinite() || !speedMps.isFinite() || speedMps < 0) return null
+        val last = lastFixMs
+        lastFixMs = timeMs
+        if (last != null && timeMs > last) {
+            val dt = timeMs - last
+            if (dt <= MAX_FIX_GAP_MS) {
+                val stepKm = speedMps * dt / MS_PER_S / M_PER_KM
+                km += stepKm
+                if (stepKm > 0) usedKwh += kwhFor(stepKm, speedMps * KMH_PER_MPS).coerceAtLeast(0.0)
+            } else {
+                unknownMs += dt
+            }
+        }
+        return update(clock())
+    }
+
+    private var lastPublished: BatteryState? = null
+
+    /** The new estimate, or null when nothing visible changed (refresh() runs on every read). */
+    private fun update(now: Long): BatteryState? {
+        val capacity = capacityKwh()
+        if (!(capacity > 0)) return null
+        val usedPoints = usedKwh / capacity * 100
+        val since = lastFixMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - anchorMs)
+        val unseen = (unknownMs + if (since > MAX_FIX_GAP_MS) since else 0L) / MS_PER_MIN
+        val parkedHours = maxOf(0L, now - anchorMs) / MS_PER_HOUR
+        val uncertainty = anchorUncertainty + usedPoints * MODEL_ERROR + unseen * UNKNOWN_POINTS_PER_MIN +
+            parkedHours * PARKED_POINTS_PER_HOUR
+        val soc = (anchorSoc - usedPoints).coerceIn(0.0, 100.0)
+        val reading = BatteryState(
+            socPercent = soc,
+            timestampMs = now,
+            origin = DataOrigin.ESTIMATED,
+            source = TelemetrySource.ESTIMATE,
+            // Too uncertain: kept for display with its age, out of calculations.
+            validUntilMs = if (uncertainty > MAX_UNCERTAINTY_POINTS) anchorMs else null,
+            trust = DataTrust.ESTIMATED,
+            uncertaintyPoints = uncertainty,
+        )
+        val previous = lastPublished
+        if (previous != null && sameAs(previous, reading)) return null
+        lastPublished = reading
+        return reading
+    }
+
+    private fun sameAs(a: BatteryState, b: BatteryState): Boolean {
+        val sameValidity = (a.validUntilMs != null) == (b.validUntilMs != null)
+        val sameSoc = kotlin.math.abs(a.socPercent - b.socPercent) < PUBLISH_STEP_POINTS
+        val sameError =
+            kotlin.math.abs((a.uncertaintyPoints ?: 0.0) - (b.uncertaintyPoints ?: 0.0)) < PUBLISH_STEP_POINTS
+        return sameValidity && sameSoc && sameError
+    }
+
+    companion object {
+        const val MEASURED_POINTS = 1.0
+        const val APPROVED_POINTS = 1.5
+        const val TYPED_POINTS = 2.0
+
+        /** Share of the estimated energy the model may be wrong by (temperature, wind, driving style). */
+        const val MODEL_ERROR = 0.25
+
+        /** Time without GPS: the car may be moving, about 1 point every 2 min on a motorway. */
+        const val UNKNOWN_POINTS_PER_MIN = 0.5
+
+        /** Parked: BMS, 12 V and calibration drift. */
+        const val PARKED_POINTS_PER_HOUR = 0.5
+
+        /** Beyond this, the estimate is shown with its uncertainty but not used. */
+        const val MAX_UNCERTAINTY_POINTS = 8.0
+
+        const val MAX_FIX_GAP_MS = 30_000L
+        private const val PUBLISH_STEP_POINTS = 0.1
+        private const val MS_PER_S = 1000.0
+        private const val MS_PER_MIN = 60_000.0
+        private const val MS_PER_HOUR = 3_600_000.0
+        private const val M_PER_KM = 1000.0
+        private const val KMH_PER_MPS = 3.6
+    }
+}

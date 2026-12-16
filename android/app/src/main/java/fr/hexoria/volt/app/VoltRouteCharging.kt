@@ -113,13 +113,14 @@ object VoltRouteCharging {
         val finish = points.last()
         val key = String.format(Locale.ROOT, "%.5f,%.5f", finish.mLat, finish.mLon)
         if (key == plannedFor) return
-        val battery = VoltVehicle.freshBattery() ?: return
+        val telemetry = VoltVehicle.snapshot()
+        val battery = telemetry.battery?.takeIf { telemetry.usable } ?: return
         val stations = index ?: return
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
         plannedFor = key
         val simulated = battery.origin == DataOrigin.SIMULATED
         worker.execute {
-            val planner = EVRoutePlanner(VoltVehicle.profile, VoltVehicle.estimator)
+            val planner = EVRoutePlanner(telemetry.vehicle, VoltVehicle.estimator)
             val plan = planner.plan(corridor.segments, battery.socPercent, corridor.stationsAlong(stations))
             main.post { apply(plan, key, simulated) }
         }

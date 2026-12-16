@@ -34,6 +34,31 @@ data class VehicleTelemetry(
     /** Age of [battery] at [atMs], or null without a reading. */
     val ageMs: Long? get() = battery?.ageMs(atMs)
 
+    /** Error of [battery] in SoC points when VoltNav knows it (estimates), or null. */
+    val uncertaintyPoints: Double? get() = battery?.uncertaintyPoints
+
+    /**
+     * Confidence that falls as data ages: [Confidence.HIGH] for a fresh validated or simulated measure,
+     * [Confidence.MEDIUM] for a driver-validated measure, a typed value or a tight estimate, [Confidence.LOW] for a
+     * loose estimate, [Confidence.NONE] when nothing is usable.
+     */
+    val confidence: Confidence
+        get() {
+            val b = battery
+            return when {
+                b == null || !usable -> Confidence.NONE
+                b.trust == DataTrust.VALIDATED_ON_VEHICLE || b.trust == DataTrust.SIMULATED -> Confidence.HIGH
+                b.trust == DataTrust.ESTIMATED && (b.uncertaintyPoints ?: 0.0) > TIGHT_ESTIMATE_POINTS -> Confidence.LOW
+                else -> Confidence.MEDIUM
+            }
+        }
+
+    enum class Confidence { HIGH, MEDIUM, LOW, NONE }
+
     /** Whether [battery] is a live value read from the car (not simulated, typed, stale or display-only). */
     val measured: Boolean get() = usable && battery?.origin == DataOrigin.MEASURED
+
+    private companion object {
+        const val TIGHT_ESTIMATE_POINTS = 3.0
+    }
 }

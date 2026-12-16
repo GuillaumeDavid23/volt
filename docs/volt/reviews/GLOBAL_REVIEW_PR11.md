@@ -8,7 +8,7 @@ Rapport destiné à la contre-expertise, mis à jour le 16/12/2026 après la rev
 | Deuxième revue | `ad139601` (code), `7d9387d0` (rapport, dossier d'accès) | Corrections P1/P2 de la revue |
 | **Version à auditer** | commit qui contient ce paragraphe (voir la PR #11) | Décisions de Guillaume du 16/12 10 h 25 : licences flux par flux, demande au nom d'Hexoria (non envoyée), conception du relais VPS (non déployé), règles anti-détour, résumé de route « pas de données » |
 
-Documents liés : dossier d'accès aux flux restreints [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md), licences flux par flux [`pr11-licences-sources.md`](pr11-licences-sources.md), conception du relais [`pr11-relais-vps.md`](pr11-relais-vps.md).
+Documents liés : dossier d'accès aux flux restreints [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md), licences flux par flux [`pr11-licences-sources.md`](pr11-licences-sources.md), conception du relais [`pr11-relais-vps.md`](pr11-relais-vps.md), étude du chantier 5 « informations routières » (accidents, travaux, dangers, radars, communautaire) [`pr11-infos-routieres.md`](pr11-infos-routieres.md).
 
 ## 1. État réel
 

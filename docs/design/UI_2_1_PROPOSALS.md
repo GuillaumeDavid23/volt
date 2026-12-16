@@ -166,7 +166,7 @@ Ordre conseillé : A puis B (gain quotidien), C, D, E. Les bugs de recherche (ch
 
 ## 8. Décisions demandées à Guillaume
 
-1. **Navigation principale** : option A (volet unique, recommandée), B (3 onglets) ou C (barre nettoyée).
+1. **Navigation principale** : option A (volet unique, recommandée), B (3 onglets) ou C (barre nettoyée). **Décidé le 16/12/2026 : option A.**
 2. **Position du champ de recherche** : en bas dans le volet (recommandé, une main) ou en haut comme sur la plupart des applications.
 3. **Mes lieux** : renommer « Signets et parcours » en « Mes lieux » (recommandé) ou garder le nom.
 

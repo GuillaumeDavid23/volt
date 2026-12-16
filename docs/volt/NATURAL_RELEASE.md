@@ -1,6 +1,6 @@
 # VoltNav Natural : publication des poids (préparée, non publiée)
 
-La publication est **une décision de Guillaume**. Rien n'est publié à ce jour. Le dépôt `GuillaumeDavid23/volt` est **public** : une release GitHub y est une diffusion publique des graphes ONNX (œuvre dérivée CC BY 4.0 de Kyutai, redistribution permise avec attribution).
+Publication **autorisée par Guillaume le 16/12** (après audit). À la date de ce document, rien n'est encore publié. Le dépôt `GuillaumeDavid23/volt` est **public** : une release GitHub y est une diffusion publique des graphes ONNX (œuvre dérivée CC BY 4.0 de Kyutai, redistribution permise avec attribution).
 
 ## Ce que l'app attend
 
@@ -22,23 +22,24 @@ Les fichiers, `SHA256SUMS` et `ATTRIBUTION.txt` sont prêts dans les fichiers du
 
 Copier les 5 fichiers du tableau sur le téléphone (câble USB, dossier Téléchargements), puis Paramètres › Voix de navigation › **VoltNav Natural (expérimental)** › *Importer les fichiers du modèle depuis le téléphone…* et les sélectionner. Les contrôles sont les mêmes que pour le téléchargement. Seuls le tokeniseur et la voix (7,8 Mo) sont alors téléchargés chez Hugging Face.
 
-## Publier (si Guillaume le décide), depuis son PC
+## Publier, depuis le PC de Guillaume
 
-Les tags et releases ne peuvent pas être créés depuis le cloud.
+**Autorisée par Guillaume le 16/12 à 11 h 23**, après l'audit des licences, des droits et des empreintes (`reviews/GLOBAL_REVIEW_NATURAL.md`). Les releases ne peuvent pas être créées depuis le cloud (refus 403 vérifié).
+
+1. Obtenir les 5 fichiers dans un dossier, au choix :
+   - les télécharger depuis les fichiers du projet (`voltnav-natural/fr6-int8/`) ;
+   - ou les régénérer avec `tools/volt/voice/natural/README.md` (versions épinglées ; l'export est identique octet pour octet).
+2. Lancer, depuis le dépôt à jour de la branche de la PR #14 :
 
 ```bash
-cd <dossier contenant les fichiers de voltnav-natural/fr6-int8/>
-sha256sum -c SHA256SUMS            # les 5 lignes doivent finir par OK
-gh release create voltnav-natural-fr6-1 \
-  --repo GuillaumeDavid23/volt --prerelease \
-  --target main \
-  --title "VoltNav Natural, voix française fr6 int8 (expérimental)" \
-  --notes-file ATTRIBUTION.txt \
-  model.json text_embed.int8.onnx lm_step.int8.onnx flow.int8.onnx mimi_decoder.int8.onnx \
-  SHA256SUMS ATTRIBUTION.txt
+git fetch origin claude/project-thread-jlj440
+git checkout origin/claude/project-thread-jlj440 -- tools/volt/voice/natural/release
+tools/volt/voice/natural/release/publish.sh <dossier des 5 fichiers>
 ```
 
-Après publication : bouton *Télécharger la voix* du laboratoire Natural, qui doit finir sur « Voix installée ».
+Le script refuse tout fichier dont l'empreinte diffère de `SHA256SUMS`, refuse de remplacer une release existante, crée la pré-release `voltnav-natural-fr6-1` (cible `main`) avec les notes `RELEASE_NOTES.md` (crédits Kyutai CC BY 4.0, conversion ONNX et int8 par VoltNav, CC0 d'Estelle, tableau des SHA-256), joint `SHA256SUMS` et `ATTRIBUTION.txt`, puis retélécharge les fichiers publiés et revérifie leurs empreintes.
+
+Après publication : Paramètres › Voix de navigation › Voix VoltNav Natural › *Télécharger*, qui doit finir sur « Voix installée ».
 
 ## Points à trancher avant une diffusion large
 

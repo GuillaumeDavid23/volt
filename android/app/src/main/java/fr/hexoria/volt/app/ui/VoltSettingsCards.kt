@@ -20,6 +20,9 @@ import app.organicmaps.R
 class VoltSettingsCards private constructor(fragment: PreferenceFragmentCompat) : RecyclerView.ItemDecoration() {
     private val res = fragment.resources
     private val inset = res.getDimensionPixelSize(R.dimen.volt_card_inset)
+
+    /** Wide screens widen the inset (values-w720dp); section headers move by the same amount. */
+    private val headerShift = inset - res.getDimensionPixelSize(R.dimen.volt_space_l)
     private val radius = res.getDimension(R.dimen.volt_radius_m)
     private val endSpace = res.getDimensionPixelSize(R.dimen.volt_space_xl)
     private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -34,7 +37,12 @@ class VoltSettingsCards private constructor(fragment: PreferenceFragmentCompat) 
 
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         val position = parent.getChildAdapterPosition(view)
-        if (position == RecyclerView.NO_POSITION || isHeader(parent, position)) return
+        if (position == RecyclerView.NO_POSITION) return
+        if (isHeader(parent, position)) {
+            outRect.left = headerShift
+            outRect.right = headerShift
+            return
+        }
         outRect.left = inset
         outRect.right = inset
         if (position == 0) outRect.top = inset

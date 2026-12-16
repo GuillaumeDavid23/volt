@@ -25,7 +25,47 @@ object VoltLot2Scenes {
         "23-nav-panel" to ::navPanel,
         "24-offline-maps" to ::offlineMaps,
         "25-empty-state" to ::emptyState,
+        "26-favorites" to ::favorites,
     )
+
+    private fun drawable(a: AppCompatActivity, name: String): Int =
+        a.resources.getIdentifier(name, "drawable", a.packageName)
+
+    private fun favorites(a: AppCompatActivity): Bitmap {
+        val col = column(a).apply { setPadding(0, 0, 0, 0) }
+        fun card(v: View, position: String) = v.apply {
+            setBackgroundResource(drawable(a, "bg_card_item_$position"))
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                it.marginStart = 40
+                it.marginEnd = 40
+            }
+        }
+        inflate(a, "item_bookmark_group_list_header", col)?.let { col.addView(it.text("text_message", "Lists")) }
+        listOf("Trips" to "12 bookmarks", "Charging stops" to "8 bookmarks", "Restaurants" to "5 bookmarks")
+            .forEachIndexed { i, (name, size) ->
+                inflate(a, "item_bookmark_category", col)?.let {
+                    col.addView(card(it.text("name", name).text("size", size), listOf("top", "middle", "bottom")[i]))
+                }
+            }
+        inflate(a, "item_bookmark_section_title", col)?.let { col.addView(it.text("text", "Bookmarks")) }
+        listOf("Ionity Aire de Nemours" to "12 km · Charging stops", "Home" to "3.3 km · Trips").forEachIndexed {
+                i,
+                b,
+            ->
+            inflate(a, "item_bookmark", col)?.let {
+                col.addView(
+                    card(
+                        it.text("tv__bookmark_name", b.first).text("tv__bookmark_distance", b.second),
+                        listOf("top", "bottom")[i],
+                    ),
+                )
+            }
+        }
+        inflate(a, "item_bookmark_button", col)?.let {
+            col.addView(card(it.text("text", "Import bookmarks and tracks"), "single"))
+        }
+        return page(a, col)
+    }
 
     private fun layout(a: AppCompatActivity, name: String): Int =
         a.resources.getIdentifier(name, "layout", a.packageName)

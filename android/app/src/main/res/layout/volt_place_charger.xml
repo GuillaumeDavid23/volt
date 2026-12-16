@@ -5,9 +5,9 @@
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/volt_charger_card"
   style="@style/Volt.Card"
-  android:layout_marginStart="@dimen/volt_card_inset"
+  android:layout_marginStart="@dimen/volt_space_l"
   android:layout_marginTop="@dimen/volt_space_m"
-  android:layout_marginEnd="@dimen/volt_card_inset"
+  android:layout_marginEnd="@dimen/volt_space_l"
   android:layout_marginBottom="@dimen/volt_space_s"
   android:visibility="gone"
   tools:visibility="visible">

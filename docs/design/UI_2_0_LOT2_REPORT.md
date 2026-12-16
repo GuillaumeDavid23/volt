@@ -7,14 +7,14 @@ Rien de ce lot n'a été vu sur un téléphone, dans une voiture ni dans Android
 
 | Demande | État | Où |
 |---|---|---|
-| Recherche : suggestions, historique, favoris | Fait pour la recherche (champ en pilule, lignes 60 dp, icônes d'historique, résultats). Favoris : non touchés | `toolbar_search_controls.xml`, `item_search_*.xml`, style `MwmWidget.TextView.Search` |
+| Recherche : suggestions, historique, favoris | Fait pour la recherche (champ en pilule, lignes 60 dp, icônes d'historique, résultats). Favoris : faits en deuxième passe (§8) | `toolbar_search_controls.xml`, `item_search_*.xml`, style `MwmWidget.TextView.Search` |
 | Fiches de lieux | Fait en partie : titre 22 sp, sous-titres et adresse au style VoltNav, boutons Partager/Fermer en pastilles, libellés de la barre d'actions sans majuscules forcées | `place_page_preview.xml`, `styles-place_page.xml` |
 | Fiches de bornes : puissance, prises, opérateur, distance, infos disponibles | Fait : nouvel encart « Borne de recharge ici » / « Bornes à 45 m » sur la fiche lieu | `ChargerSummary` (libs/ev), `VoltChargerCard`, `volt_place_charger.xml` |
 | Panneau de préparation d'itinéraire | Fait : ligne batterie estimée à l'arrivée et nombre d'arrêts de recharge sous la durée et la distance | `VoltRouteSummary`, `volt_route_ev_summary.xml` |
 | Panneau d'arrivée (distance, durée, heure, batterie, arrêts) | Déjà présent depuis la PR #2 ; ajouté : bouton Arrêter au style VoltNav, nombre d'arrêts réutilisable | `layout_nav_bottom.xml`, `VoltNavBattery` |
 | Gestion des cartes hors ligne | Fait : lignes 72 dp, en-têtes de section, bouton principal en pilule, anneau de progression couleur marque | `downloader_item*.xml`, `fragment_downloader.xml` |
 | États vides, chargements, erreurs | Fait pour le composant commun `PlaceholderView` (recherche, favoris, cartes) et le chargement KMZ | `placeholder_*.xml` |
-| Paysage, tablette, grandes polices | Vérifié en capture (412×892, 892×412, 800×1280, police 130 %) ; pas de mise en page dédiée | `VoltScreenshots` (`landscape`, `tablet`, `largeFont`) |
+| Paysage, tablette, grandes polices | Vérifié en capture (412×892, 892×412, 800×1280, police 130 %) ; colonne centrée dès 720 dp (§8) | `VoltScreenshots` (`landscape`, `tablet`, `largeFont`) |
 | FR/EN | Toutes les nouvelles chaînes existent en anglais et en français | `values*/volt_ui_strings.xml` |
 | Préférences déplacées : callbacks, valeurs, visibilité | Test de non-régression ajouté | `SettingsTreeTest` (5 tests) |
 | Restauration des sous-écrans après rotation | Corrigé : le titre suit l'écran affiché à chaque retour, sur 3 niveaux | `SettingsActivity.syncTitleWithScreen` |
@@ -71,15 +71,21 @@ Limites : pas d'écran avec la carte, la fiche lieu complète ni la recherche r�
 
 `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:testGoogleDebugUnitTest` : 286 tests, tous verts. Nouveaux : `HeadingPolicyTest` (12), `ChargerSummaryTest` (9), `SettingsTreeTest` (5), captures `landscape`, `tablet`, `largeFont`. Un test upstream (`MapPlaceholderActivityReadinessTest`) a été adapté au nouveau texte VoltNav.
 
-## 8. Pas fait dans ce lot
+## 8. Finitions (16/12, deuxième passe)
 
-- Favoris et historique (listes de favoris), sélection d'itinéraire alternatif, dialogues de l'éditeur.
+- **Favoris** : listes et favoris en cartes VoltNav (fond `volt_surface`, rayon 18 dp comme les réglages), lignes 72 dp, titres et sous-titres au style des réglages, en-têtes « LISTES » / « FAVORIS » au style section, bouton « Importer » avec tuile d'icône. Changé au niveau des styles communs (`BookmarkListRow*`, `bg_card_item_*`), donc les traces suivent aussi. Capture `ui2/26-favorites.webp`.
+- **Paysage et tablette** : à partir de 720 dp de large, les écrans VoltNav (réglages, véhicule, OBD2, recharge, À propos) gardent une colonne lisible au lieu d'étirer les cartes (`values-w720dp` : marge 96 dp, `values-w1000dp` : 200 dp) ; les en-têtes de section des réglages suivent la même marge. Captures `adaptatif-paysage*.webp`, `adaptatif-tablette.webp`.
+- **Splash** : rendu vérifié en portrait, paysage et police 130 % (`03-splash-legacy`), comportement à froid/à chaud/sans animations décrit au §4.
+- **Cohérence graphique** : écrans encore au style Organic Maps d'origine (mais avec les couleurs, boutons, interrupteurs et dialogues VoltNav hérités du thème) : éditeur OSM et ses listes, horaires, fiche lieu détaillée (lignes de métadonnées), étapes de l'itinéraire (`manage_route_*`), choix de langue, téléchargement initial des ressources, connexion OSM. Ce sont des écrans secondaires pour la conduite ; à reprendre si l'essai en voiture les fait remonter.
+
+## 9. Pas fait dans ce lot
+
+- Sélection d'itinéraire alternatif, dialogues de l'éditeur, écrans listés au §8.
 - Bouton « Démarrer » de la préparation d'itinéraire (vue `RoutingProgressButton` à reprendre).
-- Mises en page dédiées paysage et tablette (les écrans s'étirent et défilent correctement, sans colonne double).
 - Disponibilité en temps réel des bornes (aucune source ouverte branchée).
 - Essais sur S26 Ultra et Android Auto.
 
-## 9. À vérifier sur le S26 Ultra
+## 10. À vérifier sur le S26 Ultra
 
 1. Fiche d'une borne connue (par exemple une aire Ionity) : puissance, prises, compatibilité, source ; puis un supermarché avec bornes sur son parking (« Bornes à … m »).
 2. Itinéraire voiture avec batterie connue (simulation) : ligne batterie et « 1 arrêt de recharge » dans la préparation, mêmes valeurs dans le panneau de navigation et la notification.
@@ -88,3 +94,4 @@ Limites : pas d'écran avec la carte, la fiche lieu complète ni la recherche r�
 5. Réglages : Paramètres › Navigation › Itinéraires, tourner l'écran, revenir deux fois : titres corrects.
 6. Options développeur › échelles d'animation à 0 : lancement sans blocage du splash.
 7. En voiture : arrêt au feu puis file à 5 km/h, la carte ne doit ni tourner ni osciller.
+8. Favoris : listes, favoris, import, en clair et sombre ; réglages et véhicule en paysage.

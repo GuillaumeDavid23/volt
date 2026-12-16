@@ -8,12 +8,12 @@ Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`
 
 | Lot | PR | Rapport (chemin sur la branche de la PR) | SHA audité | Tête de la PR (16/12) | Dans `integration/alpha-2` |
 |---|---|---|---|---|---|
-| A2-0 plan | #22 | `docs/volt/ALPHA2_PLAN.md`, ce fichier | — | à jour | non |
-| A2-0 / A2-12 CI | #17 | `docs/volt/CI.md` | — | `e2eb0eae` | non |
-| A2-0 retours | #18 | `docs/volt/USER_FEEDBACK.md` (FB-001 à FB-017) | — | `4ad47f39` | non |
+| A2-0 plan | #22 | `docs/volt/ALPHA2_PLAN.md`, ce fichier | — | `e00030f4` | oui |
+| A2-0 / A2-12 CI | #17 | `docs/volt/CI.md` | — | `f47d0466` | oui |
+| A2-0 retours | #18 | `docs/volt/USER_FEEDBACK.md` (FB-001 à FB-017) | — | `4ad47f39` | oui |
 | A2-2 recherche | #21 | `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` | `ad48bc9f` | `b862d568` | non |
 | A2-3 radars | #11 | `docs/volt/reviews/pr11-infos-routieres.md` §2 à §4 | — | `e4abede1` | non |
-| A2-4 identité | #16 | `docs/volt/reviews/GLOBAL_REVIEW_BRANDING.md` | `7a6601f5` | `65edfab1` | non |
+| A2-4 identité | #16 | `docs/volt/reviews/GLOBAL_REVIEW_BRANDING.md` | `7a6601f5` | `65edfab1` | oui |
 | A2-5 cartes | #19 | `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md` | `ad48bc9f` | `2a482b3f` | non |
 | A2-6 interface | #20 | `docs/design/UI_2_1_PROPOSALS.md`, maquettes `docs/design/ui21/` | — | `d87bb5f1` | non |
 | A2-7 routage | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md`, résumé `docs/volt/reviews/GLOBAL_REVIEW_ROUTING.md` | `fc26ab77` (code) sur base `3dff4b98` | `224fa3a8` | non |
@@ -31,3 +31,7 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 
 | Date | PR | Tête | Commit de fusion | CI / APK |
 |---|---|---|---|---|
+| 16/12/2026 | #17 CI | `f47d0466` (CI verte : Plan, Tests and style, Debug APK, Ready to merge) | `e025d219` | CI complète sur la tête d'intégration (vague 0) |
+| 16/12/2026 | #16 identité | `65edfab1` (CI verte sur la PR) | `eb1a74da` | idem |
+| 16/12/2026 | #18 registre | `4ad47f39` (documentation) | `91396f2b` | idem |
+| 16/12/2026 | #22 plan | `e00030f4` (documentation) | `f9b55bdb` | idem ; conflit `docs/volt/README.md` résolu (deux liens gardés) |

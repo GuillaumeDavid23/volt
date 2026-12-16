@@ -236,6 +236,7 @@ void RoutingSession::Reset()
 
   RemoveRoute();
   m_voltArrival.Reset();
+  m_voltArrivalProbable = false;
   SetState(SessionState::NoValidRoute);
   m_router->ClearState();
   m_routePlanningOptions.reset();
@@ -541,6 +542,7 @@ double RoutingSession::GetCompletionPercent() const
 
 bool RoutingSession::IsVoltArrival(location::GpsInfo const & info, bool matched)
 {
+  m_voltArrivalProbable = false;
   // Final leg of a followed route only: intermediate and charging stops keep the router's checkpoint passing.
   if (IsTrackRoute() || !m_isFollowing || m_checkpoints.GetPassedIdx() + 1 < m_checkpoints.GetNumSubroutes())
     return false;
@@ -552,11 +554,19 @@ bool RoutingSession::IsVoltArrival(location::GpsInfo const & info, bool matched)
   fix.m_timestampSec = info.m_timestamp;
   fix.m_remainingRouteM = m_route->GetCurrentDistanceToEndMeters();
   fix.m_onRoute = matched;
-  auto const reason = m_voltArrival.OnFix(fix, m_checkpoints.GetFinish());
-  if (reason == volt::ArrivalReason::None)
+  auto const status = m_voltArrival.OnFix(fix, m_checkpoints.GetFinish());
+  // Only a confirmed arrival ends guidance; a probable one is offered to the user (IsVoltArrivalProbable).
+  m_voltArrivalProbable = status == volt::ArrivalStatus::Probable;
+  if (status != volt::ArrivalStatus::Confirmed)
     return false;
-  LOG(LINFO, ("VoltNav arrival:", reason));
+  LOG(LINFO, ("VoltNav arrival confirmed"));
   return true;
+}
+
+bool RoutingSession::IsVoltArrivalProbable() const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  return m_voltArrivalProbable && m_state != SessionState::RouteFinished;
 }
 
 void RoutingSession::PassCheckpoints()

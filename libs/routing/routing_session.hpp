@@ -113,6 +113,9 @@ public:
   /// Returns true when following is active.
   bool EnableFollowMode();
   bool HasReachedFollowedTrack() const { return m_reachedFollowedTrack; }
+  /// VoltNav (FB-029): stopped at (or parked near) the destination, but not confirmed: guidance goes on and the
+  /// app may offer to end it.
+  bool IsVoltArrivalProbable() const;
 
   void SetRoutingSettings(RoutingSettings const & routingSettings);
   void SetRoutingCallbacks(ReadyCallback const & buildReadyCallback, ReadyCallback const & rebuildReadyCallback,
@@ -203,6 +206,7 @@ private:
   int m_moveAwayCounter = 0;
   /// VoltNav (FB-029): arrival near the final destination, kept across rebuilds to the same destination.
   volt::ArrivalDetector m_voltArrival;
+  bool m_voltArrivalProbable = false;
   m2::PointD m_lastGoodPosition;
 
   m2::PointD m_userCurrentPosition;

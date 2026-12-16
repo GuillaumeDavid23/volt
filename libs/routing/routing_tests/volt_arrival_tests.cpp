@@ -8,16 +8,16 @@ namespace volt_arrival_tests
 {
 using routing::volt::ArrivalDetector;
 using routing::volt::ArrivalFix;
-using routing::volt::ArrivalReason;
+using routing::volt::ArrivalStatus;
 
 m2::PointD const kDestination = mercator::FromLatLon(49.88894, 2.300954);
 
 // A fix `metersEast` east of the destination.
 ArrivalFix Fix(double metersEast, double speedMpS, double timeSec, double remainingRouteM, bool onRoute,
-               double accuracyM = 5.0)
+               double accuracyM = 5.0, double metersNorth = 0.0)
 {
   ArrivalFix fix;
-  fix.m_position = mercator::GetSmPoint(kDestination, metersEast, 0.0 /* dY */);
+  fix.m_position = mercator::GetSmPoint(kDestination, metersEast, metersNorth);
   fix.m_accuracyM = accuracyM;
   fix.m_speedMpS = speedMpS;
   fix.m_timestampSec = timeSec;
@@ -26,104 +26,170 @@ ArrivalFix Fix(double metersEast, double speedMpS, double timeSec, double remain
   return fix;
 }
 
-// Drives towards the destination on the route at 8 m/s, from 400 m to `untilM` (remaining route = distance).
-double DriveIn(ArrivalDetector & detector, double untilM, double timeSec = 1000.0)
+struct Outcome
 {
-  for (double d = 400.0; d > untilM; d -= 8.0, timeSec += 1.0)
-    TEST_EQUAL(detector.OnFix(Fix(d, 8.0, timeSec, d, true), kDestination), ArrivalReason::None, (d));
-  return timeSec;
-}
+  bool m_confirmed = false;
+  bool m_probable = false;
+  // Seconds from the first fix to the first Probable, or -1.
+  double m_probableAfterSec = -1.0;
+  ArrivalStatus m_last = ArrivalStatus::None;
+  double m_timeSec = 0.0;
+};
 
-// Stays at `metersEast` for `seconds`, one fix per second. Returns the first non-None reason and when.
-std::pair<ArrivalReason, double> Stay(ArrivalDetector & detector, double metersEast, double remainingRouteM,
-                                      bool onRoute, double fromSec, double seconds, double speedMpS = 0.0,
-                                      double accuracyM = 5.0)
+void Record(Outcome & out, ArrivalStatus status, double sinceStartSec)
 {
-  for (double t = fromSec; t <= fromSec + seconds; t += 1.0)
+  out.m_last = status;
+  out.m_confirmed |= status == ArrivalStatus::Confirmed;
+  if (status == ArrivalStatus::Probable && !out.m_probable)
   {
-    auto const reason = detector.OnFix(Fix(metersEast, speedMpS, t, remainingRouteM, onRoute, accuracyM), kDestination);
-    if (reason != ArrivalReason::None)
-      return {reason, t - fromSec};
+    out.m_probable = true;
+    out.m_probableAfterSec = sinceStartSec;
   }
-  return {ArrivalReason::None, seconds};
 }
 
-// --- Arrivals that must finish the trip (FB-029). ---
-
-UNIT_TEST(VoltArrival_StoppedJustBeforeDestinationOnRoute)
+// Drives on the route at `speedMpS`, one fix per second, from `fromM` to `toM` east of the destination;
+// the route left is the distance (the route ends at the destination).
+Outcome Drive(ArrivalDetector & detector, double fromM, double toM, double speedMpS, double timeSec,
+              bool onRoute = true, double remainingRouteM = -1.0, double northM = 0.0)
 {
-  // Emulator case: stopped 51 m before the destination, on the route.
-  ArrivalDetector detector;
-  double const t = DriveIn(detector, 51.0);
-  auto const [reason, after] = Stay(detector, 51.0, 51.0, true /* onRoute */, t, 300.0);
-  TEST_EQUAL(reason, ArrivalReason::StoppedAtDestination, ());
-  TEST_EQUAL(after, routing::volt::kArrivalStopDwellSec, ());
+  Outcome out;
+  double const step = fromM > toM ? -speedMpS : speedMpS;
+  double const start = timeSec;
+  for (double d = fromM; fromM > toM ? d > toM : d < toM; d += step, timeSec += 1.0)
+  {
+    double const left = remainingRouteM >= 0.0 ? remainingRouteM : std::abs(d);
+    Record(out, detector.OnFix(Fix(d, speedMpS, timeSec, left, onRoute, 5.0, northM), kDestination), timeSec - start);
+  }
+  out.m_timeSec = timeSec;
+  return out;
 }
 
-UNIT_TEST(VoltArrival_ParkedInNearbyStreetOffRoute)
+// Stays at `metersEast` for `seconds`, one fix per second.
+Outcome Stay(ArrivalDetector & detector, double metersEast, double remainingRouteM, bool onRoute, double fromSec,
+             double seconds, double speedMpS = 0.0, double accuracyM = 5.0)
 {
-  ArrivalDetector detector;
-  double const t = DriveIn(detector, 120.0);
-  auto const [reason, after] = Stay(detector, 84.0, 120.0, false /* onRoute */, t, 300.0);
-  TEST_EQUAL(reason, ArrivalReason::ParkedNearby, ());
-  TEST_EQUAL(after, routing::volt::kArrivalParkedDwellSec, ());
+  Outcome out;
+  double t = fromSec;
+  for (; t <= fromSec + seconds; t += 1.0)
+  {
+    Record(out, detector.OnFix(Fix(metersEast, speedMpS, t, remainingRouteM, onRoute, accuracyM), kDestination),
+           t - fromSec);
+  }
+  out.m_timeSec = t;
+  return out;
 }
 
-UNIT_TEST(VoltArrival_ParkedAfterRebuildToTheDestination)
+// Approach on the route from 400 m at 8 m/s; nothing may happen on the way.
+double DriveIn(ArrivalDetector & detector, double untilM)
 {
-  // Emulator case: a rebuild gives a 100 m route starting where the car is parked, 84 m from the destination.
-  ArrivalDetector detector;
-  double const t = DriveIn(detector, 120.0);
-  auto const [reason, after] = Stay(detector, 84.0, 100.0, true /* onRoute */, t, 300.0);
-  TEST_EQUAL(reason, ArrivalReason::ParkedNearby, ());
-  TEST_EQUAL(after, routing::volt::kArrivalParkedOnRouteDwellSec, ());
+  auto const out = Drive(detector, 400.0, untilM, 8.0, 1000.0);
+  TEST(!out.m_confirmed && !out.m_probable, ());
+  return out.m_timeSec;
 }
+
+// --- Confirmed: guidance ends. ---
 
 UNIT_TEST(VoltArrival_PassedDestinationToLookForParking)
 {
-  // Off the route (destination on the other side of a square), 30 m at the closest, then driving on.
+  // Off the route (destination on the other side of a square), 28 m at the closest, then driving on.
   ArrivalDetector detector;
-  double t = DriveIn(detector, 100.0);
-  for (double d = 100.0; d >= 30.0; d -= 7.0, t += 1.0)
-    TEST_EQUAL(detector.OnFix(Fix(d, 7.0, t, 90.0, false), kDestination), ArrivalReason::None, (d));
-  ArrivalReason reason = ArrivalReason::None;
-  double d = 30.0;
-  for (; d < 200.0 && reason == ArrivalReason::None; d += 7.0, t += 1.0)
-    reason = detector.OnFix(Fix(-d, 7.0, t, 90.0, false), kDestination);
-  TEST_EQUAL(reason, ArrivalReason::PassedDestination, ());
-  TEST_LESS(d, 90.0, ());
+  double const t = DriveIn(detector, 100.0);
+  auto const in = Drive(detector, 100.0, 28.0, 6.0, t, false /* onRoute */, 90.0);
+  TEST(!in.m_confirmed, ());
+  auto const out = Drive(detector, -28.0, -200.0, 6.0, in.m_timeSec, false /* onRoute */, 90.0);
+  TEST(out.m_confirmed, ());
 }
 
-// --- Situations that must not finish the trip. ---
+// --- Probable: guidance goes on, ending it is only offered. ---
+
+UNIT_TEST(VoltArrival_StoppedJustBeforeDestinationIsOnlyProbable)
+{
+  // Emulator case: stopped 51 m before the destination, on the route, for 5 minutes.
+  ArrivalDetector detector;
+  double const t = DriveIn(detector, 51.0);
+  auto const out = Stay(detector, 51.0, 51.0, true /* onRoute */, t, 300.0);
+  TEST(!out.m_confirmed, ());
+  TEST(out.m_probable, ());
+  TEST_EQUAL(out.m_probableAfterSec, routing::volt::kArrivalProbableDwellSec, ());
+}
+
+UNIT_TEST(VoltArrival_ParkedNearbyIsOnlyProbable)
+{
+  // Nearby street off the route, and the same place after a rebuild has put the car back on a 100 m route.
+  for (bool const onRoute : {false, true})
+  {
+    ArrivalDetector detector;
+    double const t = DriveIn(detector, 120.0);
+    auto const out = Stay(detector, 84.0, onRoute ? 100.0 : 120.0, onRoute, t, 300.0);
+    TEST(!out.m_confirmed, (onRoute));
+    TEST(out.m_probable, (onRoute));
+  }
+}
+
+UNIT_TEST(VoltArrival_ImpreciseFixKeepsTheOffer)
+{
+  ArrivalDetector detector;
+  double const t = DriveIn(detector, 51.0);
+  TEST_EQUAL(Stay(detector, 51.0, 51.0, true, t, 30.0).m_last, ArrivalStatus::Probable, ());
+  // One wild fix 200 m away does not withdraw the offer or confirm anything.
+  TEST_EQUAL(detector.OnFix(Fix(250.0, 0.0, t + 31.0, 51.0, true, 80.0), kDestination), ArrivalStatus::Probable, ());
+  TEST_EQUAL(Stay(detector, 51.0, 51.0, true, t + 32.0, 5.0).m_last, ArrivalStatus::Probable, ());
+}
+
+// --- Red light then the trip goes on (Guillaume's case). ---
+
+UNIT_TEST(VoltArrival_RedLightOf90sNearDestinationThenDrivingOn)
+{
+  for (double const lightM : {50.0, 100.0})
+  {
+    ArrivalDetector detector;
+    double const t = DriveIn(detector, lightM);
+    auto const stop = Stay(detector, lightM, lightM, true /* onRoute */, t, 90.0);
+    TEST(!stop.m_confirmed, (lightM));
+    // Driving on withdraws the offer at once, and the trip is never confirmed on the way to the destination.
+    auto const on = Drive(detector, lightM, 0.0, 8.0, stop.m_timeSec);
+    TEST(!on.m_confirmed && !on.m_probable, (lightM));
+    TEST_EQUAL(on.m_last, ArrivalStatus::None, (lightM));
+  }
+}
+
+// --- Simple stops and passages: nothing at all. ---
 
 UNIT_TEST(VoltArrival_MotorwayPassingNextToDestination)
 {
   // The motorway runs 20 m from the destination; the route still has 5 km (exit further on).
   ArrivalDetector detector;
-  double t = 0.0;
-  for (double d = -500.0; d <= 500.0; d += 30.0, t += 1.0)
-    TEST_EQUAL(detector.OnFix(Fix(d, 30.0, t, 5000.0, true), kDestination), ArrivalReason::None, (d));
+  auto const pass = Drive(detector, -500.0, 500.0, 30.0, 0.0, true, 5000.0, 20.0);
+  TEST(!pass.m_confirmed && !pass.m_probable, ());
   // Then a jam on that motorway, right next to the destination, for 10 minutes.
-  TEST_EQUAL(Stay(detector, 20.0, 5000.0, true, t, 600.0).first, ArrivalReason::None, ());
+  auto const jam = Stay(detector, 20.0, 5000.0, true, pass.m_timeSec, 600.0);
+  TEST(!jam.m_confirmed && !jam.m_probable, ());
 }
 
 UNIT_TEST(VoltArrival_ParallelRoadFarFromRouteEnd)
 {
   // Off the route on a parallel road 80 m away, while the route still has 2 km; stopped 5 minutes.
   ArrivalDetector detector;
-  double t = 0.0;
-  for (double d = -300.0; d <= 80.0; d += 14.0, t += 1.0)
-    TEST_EQUAL(detector.OnFix(Fix(d, 14.0, t, 2000.0, false), kDestination), ArrivalReason::None, (d));
-  TEST_EQUAL(Stay(detector, 80.0, 2000.0, false, t, 300.0).first, ArrivalReason::None, ());
+  auto const pass = Drive(detector, -300.0, 80.0, 14.0, 0.0, false, 2000.0);
+  auto const stop = Stay(detector, 80.0, 2000.0, false, pass.m_timeSec, 300.0);
+  TEST(!pass.m_confirmed && !pass.m_probable && !stop.m_confirmed && !stop.m_probable, ());
+}
+
+UNIT_TEST(VoltArrival_ParallelStreetNearRouteEnd)
+{
+  // Off the route, a parallel street 60 m from the destination near the end of the route: not "passed".
+  ArrivalDetector detector;
+  double const t = DriveIn(detector, 250.0);
+  auto const pass = Drive(detector, 250.0, -250.0, 8.0, t, false, 250.0, 60.0);
+  TEST(!pass.m_confirmed, ());
 }
 
 UNIT_TEST(VoltArrival_BridgeOverDestination)
 {
   // The route crosses over the destination on a bridge, then loops back to it (250 m left on the route).
   ArrivalDetector detector;
-  double t = 0.0;
-  for (double d = -300.0; d <= 300.0; d += 12.0, t += 1.0)
-    TEST_EQUAL(detector.OnFix(Fix(d, 12.0, t, 250.0, true), kDestination), ArrivalReason::None, (d));
+  auto const out = Drive(detector, -300.0, 300.0, 12.0, 0.0, true, 250.0);
+  TEST(!out.m_confirmed && !out.m_probable, ());
 }
 
 UNIT_TEST(VoltArrival_TunnelOrImpreciseGps)
@@ -131,74 +197,64 @@ UNIT_TEST(VoltArrival_TunnelOrImpreciseGps)
   // In a tunnel or between tall buildings, imprecise fixes land on the destination: they prove nothing.
   ArrivalDetector detector;
   double const t = DriveIn(detector, 200.0);
-  TEST_EQUAL(Stay(detector, 0.0, 200.0, false, t, 600.0, 0.0, 60.0 /* accuracy */).first, ArrivalReason::None, ());
-  // Unknown accuracy either.
-  TEST_EQUAL(Stay(detector, 0.0, 200.0, false, t + 601.0, 600.0, 0.0, 0.0).first, ArrivalReason::None, ());
+  auto const bad = Stay(detector, 0.0, 200.0, false, t, 600.0, 0.0, 60.0 /* accuracy */);
+  auto const unknown = Stay(detector, 0.0, 200.0, false, bad.m_timeSec, 600.0, 0.0, 0.0 /* unknown */);
+  TEST(!bad.m_confirmed && !bad.m_probable && !unknown.m_confirmed && !unknown.m_probable, ());
 }
 
-UNIT_TEST(VoltArrival_RedLightNearDestination)
+UNIT_TEST(VoltArrival_JamBeforeTheEnd)
 {
-  // Red light on the route, 100 m before the destination, 90 s.
+  // Crawling jam on the route from 290 m to 160 m before the destination, then stopped 5 minutes there.
   ArrivalDetector detector;
-  double t = DriveIn(detector, 100.0);
-  TEST_EQUAL(Stay(detector, 100.0, 100.0, true, t, 90.0).first, ArrivalReason::None, ());
-  // Red light 50 m before the destination, 25 s.
-  ArrivalDetector other;
-  t = DriveIn(other, 50.0);
-  TEST_EQUAL(Stay(other, 50.0, 50.0, true, t, 25.0).first, ArrivalReason::None, ());
-}
-
-UNIT_TEST(VoltArrival_JamNearDestination)
-{
-  // Crawling jam on the route from 290 m to 70 m before the destination: 1 m/s, never 15 m still.
-  ArrivalDetector detector;
-  double t = DriveIn(detector, 290.0);
-  for (double d = 290.0; d > 70.0; d -= 1.0, t += 1.0)
-    TEST_EQUAL(detector.OnFix(Fix(d, 1.0, t, d, true), kDestination), ArrivalReason::None, (d));
-  // Then fully stopped 110 s, 140 m before it, still on the route.
-  ArrivalDetector other;
-  t = DriveIn(other, 140.0);
-  TEST_EQUAL(Stay(other, 140.0, 140.0, true, t, 110.0).first, ArrivalReason::None, ());
+  double const t = DriveIn(detector, 290.0);
+  auto const crawl = Drive(detector, 290.0, 160.0, 1.0, t);
+  auto const stop = Stay(detector, 160.0, 160.0, true, crawl.m_timeSec, 300.0);
+  TEST(!crawl.m_confirmed && !crawl.m_probable && !stop.m_confirmed && !stop.m_probable, ());
 }
 
 UNIT_TEST(VoltArrival_NotBeforeHavingDriven)
 {
   // Guidance started 80 m from the destination, car not moved yet.
   ArrivalDetector detector;
-  TEST_EQUAL(Stay(detector, 80.0, 100.0, true, 0.0, 600.0).first, ArrivalReason::None, ());
+  auto const out = Stay(detector, 80.0, 100.0, true, 0.0, 600.0);
+  TEST(!out.m_confirmed && !out.m_probable, ());
 }
 
 UNIT_TEST(VoltArrival_FastThroughRoadOffRoute)
 {
   // Off the route, a through road passes 25 m from the destination at 60 km/h.
   ArrivalDetector detector;
-  double t = DriveIn(detector, 250.0);
-  for (double d = 250.0; d >= -250.0; d -= 17.0, t += 1.0)
-    TEST_EQUAL(detector.OnFix(Fix(d, 17.0, t, 250.0, false), kDestination), ArrivalReason::None, (d));
+  double const t = DriveIn(detector, 250.0);
+  auto const out = Drive(detector, 250.0, -250.0, 17.0, t, false, 250.0, 25.0);
+  TEST(!out.m_confirmed && !out.m_probable, ());
 }
 
-UNIT_TEST(VoltArrival_ImpreciseFixDoesNotBreakAStop)
+UNIT_TEST(VoltArrival_GpsNoiseAroundAParkedCarIsNotAPass)
 {
+  // Parked 25 m from the destination off the route; noisy fixes jump 70 m away without speed.
   ArrivalDetector detector;
-  double t = DriveIn(detector, 51.0);
-  TEST_EQUAL(Stay(detector, 51.0, 51.0, true, t, 20.0).first, ArrivalReason::None, ());
-  // One wild fix 200 m away, then back.
-  TEST_EQUAL(detector.OnFix(Fix(250.0, 0.0, t + 21.0, 51.0, true, 80.0), kDestination), ArrivalReason::None, ());
-  TEST_EQUAL(Stay(detector, 51.0, 51.0, true, t + 22.0, 20.0).first, ArrivalReason::StoppedAtDestination, ());
+  double const t = DriveIn(detector, 100.0);
+  Stay(detector, 25.0, 100.0, false, t, 10.0);
+  for (double s = 0.0; s < 60.0; s += 1.0)
+  {
+    auto const status =
+        detector.OnFix(Fix(s == 30.0 ? 95.0 : 25.0, -1.0 /* unknown */, t + 11.0 + s, 100.0, false, 25.0), kDestination);
+    TEST_NOT_EQUAL(status, ArrivalStatus::Confirmed, (s));
+  }
 }
 
 UNIT_TEST(VoltArrival_NewDestinationStartsAgain)
 {
   ArrivalDetector detector;
   double const t = DriveIn(detector, 51.0);
-  TEST_EQUAL(Stay(detector, 51.0, 51.0, true, t, 20.0).first, ArrivalReason::None, ());
+  TEST_EQUAL(Stay(detector, 51.0, 51.0, true, t, 30.0).m_last, ArrivalStatus::Probable, ());
   // Another destination: the stop and the "has driven" observation do not carry over.
   m2::PointD const other = mercator::GetSmPoint(kDestination, 51.0, 0.0);
-  ArrivalFix fix = Fix(51.0, 0.0, t + 21.0, 10.0, true);
+  ArrivalFix fix = Fix(51.0, 0.0, t + 31.0, 10.0, true);
   for (double s = 0.0; s < 120.0; s += 1.0)
   {
-    fix.m_timestampSec = t + 21.0 + s;
-    TEST_EQUAL(detector.OnFix(fix, other), ArrivalReason::None, (s));
+    fix.m_timestampSec = t + 31.0 + s;
+    TEST_EQUAL(detector.OnFix(fix, other), ArrivalStatus::None, (s));
   }
 }
 }  // namespace volt_arrival_tests

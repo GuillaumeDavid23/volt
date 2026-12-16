@@ -10,14 +10,13 @@ namespace routing
 {
 namespace volt
 {
-std::string DebugPrint(ArrivalReason reason)
+std::string DebugPrint(ArrivalStatus status)
 {
-  switch (reason)
+  switch (status)
   {
-  case ArrivalReason::None: return "None";
-  case ArrivalReason::StoppedAtDestination: return "StoppedAtDestination";
-  case ArrivalReason::ParkedNearby: return "ParkedNearby";
-  case ArrivalReason::PassedDestination: return "PassedDestination";
+  case ArrivalStatus::None: return "None";
+  case ArrivalStatus::Probable: return "Probable";
+  case ArrivalStatus::Confirmed: return "Confirmed";
   }
   UNREACHABLE();
 }
@@ -33,9 +32,10 @@ void ArrivalDetector::ResetApproach()
 {
   m_still = false;
   m_hasClosest = false;
+  m_probable = false;
 }
 
-ArrivalReason ArrivalDetector::OnFix(ArrivalFix const & fix, m2::PointD const & destination)
+ArrivalStatus ArrivalDetector::OnFix(ArrivalFix const & fix, m2::PointD const & destination)
 {
   if (!m_hasDestination || !m_destination.EqualDxDy(destination, mercator::kPointEqualityEps))
   {
@@ -46,7 +46,15 @@ ArrivalReason ArrivalDetector::OnFix(ArrivalFix const & fix, m2::PointD const & 
 
   // An imprecise fix proves nothing, and must not break a stop either (GPS jumps while parked).
   if (fix.m_accuracyM <= 0.0 || fix.m_accuracyM > kArrivalMaxAccuracyM)
-    return ArrivalReason::None;
+    return m_probable ? ArrivalStatus::Probable : ArrivalStatus::None;
+
+  auto const status = Evaluate(fix, destination);
+  m_probable = status == ArrivalStatus::Probable;
+  return status;
+}
+
+ArrivalStatus ArrivalDetector::Evaluate(ArrivalFix const & fix, m2::PointD const & destination)
+{
 
   bool const speedKnown = fix.m_speedMpS >= 0.0;
   if (speedKnown && fix.m_speedMpS >= kArrivalMovingSpeedMpS)
@@ -56,12 +64,12 @@ ArrivalReason ArrivalDetector::OnFix(ArrivalFix const & fix, m2::PointD const & 
   if (fix.m_remainingRouteM > kArrivalApproachRouteM)
   {
     ResetApproach();
-    return ArrivalReason::None;
+    return ArrivalStatus::None;
   }
 
   // Not yet driven: the trip has just been started near the destination.
   if (!m_seenMoving)
-    return ArrivalReason::None;
+    return ArrivalStatus::None;
 
   double const distM = mercator::DistanceOnEarth(fix.m_position, destination);
 
@@ -79,19 +87,14 @@ ArrivalReason ArrivalDetector::OnFix(ArrivalFix const & fix, m2::PointD const & 
   }
   double const stillSec = m_still ? fix.m_timestampSec - m_stillSinceSec : 0.0;
 
-  if (m_still && distM <= kArrivalStopRadiusM && stillSec >= kArrivalStopDwellSec)
-    return ArrivalReason::StoppedAtDestination;
-
-  double const parkedDwellSec = fix.m_onRoute ? kArrivalParkedOnRouteDwellSec : kArrivalParkedDwellSec;
-  if (m_still && distM <= kArrivalParkedRadiusM && stillSec >= parkedDwellSec)
-    return ArrivalReason::ParkedNearby;
-
   // Passed on the route itself, the router finishes the trip. Off the route, the closest approach is tracked.
   if (!fix.m_onRoute)
   {
-    bool const slow = !speedKnown || fix.m_speedMpS <= kArrivalPassedMaxSpeedMpS;
-    if (slow && m_hasClosest && m_closestM <= kArrivalPassedClosestM && distM >= m_closestM + kArrivalPassedMarginM)
-      return ArrivalReason::PassedDestination;
+    // Driving on (a known speed, so GPS noise around a parked car cannot fake it), but not on a through road.
+    bool const drivingSlowly =
+        speedKnown && fix.m_speedMpS >= kArrivalStillSpeedMpS && fix.m_speedMpS <= kArrivalPassedMaxSpeedMpS;
+    if (drivingSlowly && m_hasClosest && m_closestM <= kArrivalPassedClosestM && distM >= m_closestM + kArrivalPassedMarginM)
+      return ArrivalStatus::Confirmed;
     if (!m_hasClosest || distM < m_closestM)
     {
       m_hasClosest = true;
@@ -99,7 +102,13 @@ ArrivalReason ArrivalDetector::OnFix(ArrivalFix const & fix, m2::PointD const & 
     }
   }
 
-  return ArrivalReason::None;
+  if (m_still && stillSec >= kArrivalProbableDwellSec && distM <= kArrivalProbableRadiusM &&
+      (!fix.m_onRoute || fix.m_remainingRouteM <= kArrivalProbableRouteLeftM))
+  {
+    return ArrivalStatus::Probable;
+  }
+
+  return ArrivalStatus::None;
 }
 }  // namespace volt
 }  // namespace routing

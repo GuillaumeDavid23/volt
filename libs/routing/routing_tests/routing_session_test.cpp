@@ -675,7 +675,7 @@ m2::PointD BeforeEnd(double metersBefore)
 }
 }  // namespace
 
-UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalStoppedBeforeDestination)
+UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalStopNearDestinationKeepsGuidance)
 {
   TimedSignal alongTimedSignal;
   size_t counter = 0;
@@ -697,14 +697,16 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalStoppedBefo
     double t = 1000.0;
     for (double d = 300.0; d > 51.0; d -= 10.0, t += 1.0)
       TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(d), 10.0, t)), SessionState::OnRoute, (d));
+    TEST(!m_session->IsVoltArrivalProbable(), ());
 
-    // Stopped 51 m before the destination, on the route: finished after the stop delay, not before.
-    double const stopStart = t;
-    SessionState state = SessionState::OnRoute;
-    for (; t < stopStart + 120.0 && state != SessionState::RouteFinished; t += 1.0)
-      state = m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(51.0), 0.0, t));
-    TEST_EQUAL(state, SessionState::RouteFinished, ());
-    TEST_GREATER_OR_EQUAL(t - stopStart, routing::volt::kArrivalStopDwellSec, ());
+    // A 90 s red light 51 m before the destination: guidance goes on; ending it is only offered.
+    for (double const stop = t; t < stop + 90.0; t += 1.0)
+      TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(51.0), 0.0, t)), SessionState::OnRoute, (t));
+    TEST(m_session->IsVoltArrivalProbable(), ());
+
+    // The light turns green: the offer goes away and the trip goes on.
+    TEST_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(45.0), 6.0, t)), SessionState::OnRoute, ());
+    TEST(!m_session->IsVoltArrivalProbable(), ());
     checkTimedSignal.Signal();
   });
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
@@ -736,6 +738,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalNeedsRouteP
     auto const beside = mercator::GetSmPoint(kTestRoute.back(), 60.0, 0.0);
     for (double t = 1001.0; t < 1300.0; t += 1.0)
       TEST_NOT_EQUAL(m_session->OnLocationPositionChanged(VoltFix(beside, 0.0, t)), SessionState::RouteFinished, (t));
+    TEST(!m_session->IsVoltArrivalProbable(), ());
     checkTimedSignal.Signal();
   });
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));
@@ -768,6 +771,7 @@ UNIT_CLASS_TEST(AsyncGuiThreadTestWithRoutingSession, TestVoltArrivalIgnoresInte
     for (double const stop = t; t < stop + 300.0; t += 1.0)
       TEST_NOT_EQUAL(m_session->OnLocationPositionChanged(VoltFix(BeforeEnd(51.0), 0.0, t)),
                      SessionState::RouteFinished, (t));
+    TEST(!m_session->IsVoltArrivalProbable(), ());
     checkTimedSignal.Signal();
   });
   TEST(checkTimedSignal.WaitUntil(steady_clock::now() + kRouteBuildingMaxDuration), ("Route checking timeout."));

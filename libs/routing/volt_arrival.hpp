@@ -8,12 +8,15 @@ namespace routing
 {
 namespace volt
 {
-// VoltNav (FB-029): arrival at the final destination when the router's own end-of-route matching never fires
-// (stopped just before the destination, parked in a nearby street, destination passed off the route).
-// A straight-line distance alone is not enough: a motorway, a parallel road, a bridge or a tunnel can pass close
-// to the destination long before the route reaches it, and a red light or a jam can stop the car nearby. So a fix
-// only counts when the route itself is almost over, the GPS is precise, the car has really driven, and either it
-// has stayed still long enough or it has clearly passed the destination.
+// VoltNav (FB-029): arrival at the final destination when the router's own end-of-route matching never fires.
+// Three outcomes are kept apart:
+// - Confirmed: the trajectory shows the destination was reached and passed (looking for a parking space off the
+//   route). Guidance ends.
+// - Probable: the car is stopped right at the end of the route, or parked close to it off the route. Guidance
+//   goes on; the app only offers, discreetly, to end it.
+// - Nothing: any other stop (red light, jam), even close to the destination.
+// A straight-line distance or a stop alone never ends guidance: a motorway, a parallel road, a bridge or a tunnel
+// can pass close to the destination long before the route reaches it, and a red light can stop the car nearby.
 
 /// The route left to drive (from the last position matched on it) must be at most this long.
 double constexpr kArrivalApproachRouteM = 300.0;
@@ -26,30 +29,27 @@ double constexpr kArrivalStillSpeedMpS = 2.0;
 /// A stop ends when the position moves further than this (or than the fix accuracy) from where it began.
 double constexpr kArrivalStillRadiusM = 15.0;
 
-/// Stopped right at the destination (e.g. 50 m before it, on the route).
-double constexpr kArrivalStopRadiusM = 60.0;
-double constexpr kArrivalStopDwellSec = 30.0;
-/// Parked in a nearby street, off the route.
-double constexpr kArrivalParkedRadiusM = 150.0;
-double constexpr kArrivalParkedDwellSec = 60.0;
-/// Same, but still matched on the route: longer, so a jam or a red light close to the end does not finish the trip.
-double constexpr kArrivalParkedOnRouteDwellSec = 120.0;
-/// Destination passed off the route (to look for a parking space): it was approached this close...
-double constexpr kArrivalPassedClosestM = 50.0;
+/// Probable: stopped this long, this close to the destination, and either off the route or with at most this
+/// much route left. Only an offer to end guidance is shown, so a red light there costs nothing.
+double constexpr kArrivalProbableDwellSec = 20.0;
+double constexpr kArrivalProbableRadiusM = 150.0;
+double constexpr kArrivalProbableRouteLeftM = 150.0;
+
+/// Confirmed (destination passed off the route): it was approached this close...
+double constexpr kArrivalPassedClosestM = 35.0;
 /// ...and the car then got this much further away from it...
 double constexpr kArrivalPassedMarginM = 40.0;
 /// ...without driving faster than this (about 50 km/h), which rules out a through road.
 double constexpr kArrivalPassedMaxSpeedMpS = 14.0;
 
-enum class ArrivalReason
+enum class ArrivalStatus
 {
   None,
-  StoppedAtDestination,
-  ParkedNearby,
-  PassedDestination,
+  Probable,
+  Confirmed,
 };
 
-std::string DebugPrint(ArrivalReason reason);
+std::string DebugPrint(ArrivalStatus status);
 
 struct ArrivalFix
 {
@@ -70,10 +70,11 @@ struct ArrivalFix
 class ArrivalDetector
 {
 public:
-  ArrivalReason OnFix(ArrivalFix const & fix, m2::PointD const & destination);
+  ArrivalStatus OnFix(ArrivalFix const & fix, m2::PointD const & destination);
   void Reset();
 
 private:
+  ArrivalStatus Evaluate(ArrivalFix const & fix, m2::PointD const & destination);
   void ResetApproach();
 
   bool m_hasDestination = false;
@@ -86,6 +87,8 @@ private:
 
   bool m_hasClosest = false;
   double m_closestM = 0.0;
+
+  bool m_probable = false;
 };
 }  // namespace volt
 }  // namespace routing

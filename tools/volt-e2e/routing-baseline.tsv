@@ -1,0 +1,8 @@
+# Reference medians, 16/12/2026: Guigui-pc emulator (API 37 x86_64, 4 cores), x86_64 debug APK of integration/alpha-2 8fbce668 + 707b321f, Alpha 1 routing engine, map 261110. Debug build: only compare with the same setup.
+route	median_ms
+amiens-gare-chu	1344
+abbeville-gare-hopital	798
+abbeville-boufflers	1189
+amiens-abbeville	2336
+amiens-peronne	2989
+boufflers-amiens	2830

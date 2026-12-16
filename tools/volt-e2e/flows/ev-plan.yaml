@@ -1,0 +1,60 @@
+# Electric route plan: a low battery level typed by hand (12 %, Peugeot e-208 profile by default),
+# then Amiens - Abbeville (50 km) from the simulated position: VoltNav must plan a charging stop and
+# say the battery at arrival is an estimate. Charger availability is never claimed.
+appId: fr.hexoria.volt.debug
+name: EV route with a charging stop
+tags: [e2e, maps]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+# Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
+- runFlow: sub/locate.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Vehicle
+- scrollUntilVisible:
+    element:
+      id: volt_manual_level
+- tapOn:
+    id: volt_manual_level
+- tapOn: 0-100
+- inputText: "12"
+- tapOn: OK
+- scrollUntilVisible:
+    element:
+      id: volt_soc
+    direction: UP
+- assertVisible:
+    id: volt_soc
+    text: 12 %
+- back
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: Abbeville
+- extendedWaitUntil:
+    visible: Abbeville
+    timeout: 20000
+- tapOn:
+    text: Abbeville
+    index: 1
+- tapOn: Route to
+- extendedWaitUntil:
+    visible:
+      id: time_vehicle
+      text: .*km
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: volt_route_ev_stops
+      text: \d+ charging stops? on the way
+    timeout: 30000
+- assertVisible:
+    id: volt_route_ev_battery
+    text: .*estimate.*|Charging stop planned on the way
+- takeScreenshot: ev-plan-charging-stop
+- tapOn:
+    id: back

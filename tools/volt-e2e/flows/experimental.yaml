@@ -1,0 +1,38 @@
+# Experimental routing engine: switch it on, route Amiens - Abbeville with it, switch it off.
+# The switch writes the C++ routing setting; "Routing profile" follows it (dependency).
+appId: fr.hexoria.volt.debug
+name: Experimental routing engine on and off
+tags: [e2e, maps]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: ^Navigation$
+- assertVisible:
+    text: Routing profile
+    enabled: false
+- tapOn: Experimental routing engine
+- assertVisible:
+    text: Routing profile
+    enabled: true
+- takeScreenshot: experimental-engine-on
+- back
+- back
+- runFlow: route.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: ^Navigation$
+- tapOn: Experimental routing engine
+- assertVisible:
+    text: Routing profile
+    enabled: false
+- back
+- back
+- assertVisible:
+    id: volt_home_search

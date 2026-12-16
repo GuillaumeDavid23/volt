@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > My vehicles: the garage. One active vehicle drives every estimate. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <LinearLayout style="@style/Volt.Card">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_garage_intro"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <Button
+        android:id="@+id/volt_garage_add"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_garage_add" />
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/volt_garage_empty"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_garage_empty"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <LinearLayout
+      android:id="@+id/volt_garage_list"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical" />
+  </LinearLayout>
+</ScrollView>

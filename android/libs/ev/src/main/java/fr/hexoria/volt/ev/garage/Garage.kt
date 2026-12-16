@@ -1,5 +1,8 @@
 package fr.hexoria.volt.ev.garage
 
+import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.routing.VehicleSize
+
 /**
  * The driver's vehicles and which one the next trip uses. Immutable: every change returns a new garage, which the
  * app stores ([GarageFile]). The app stays usable with an empty garage.
@@ -77,4 +80,20 @@ sealed interface TripVehicle {
 
     /** Ask the driver; [suggested] is highlighted when known. */
     data class Ask(val choices: List<GarageVehicle>, val suggested: GarageVehicle?) : TripVehicle
+}
+
+/** Builds the first garage of a driver who used VoltNav before the garage existed. */
+object GarageMigration {
+    /**
+     * @param obdProfile energy profile of the OBD2 profile the driver picked in the lab, if any.
+     * @param usedBefore the driver already relied on the default vehicle (typed a battery level, set a size): their
+     * car is then the historical default, kept as their vehicle so nothing changes for them.
+     * @param size vehicle size typed before the garage existed.
+     * @return an empty garage for a new driver: VoltNav asks nothing and keeps working.
+     */
+    @JvmStatic
+    fun firstGarage(obdProfile: VehicleProfile?, usedBefore: Boolean, size: VehicleSize): Garage {
+        val profile = obdProfile ?: VehicleProfile.PEUGEOT_E208_2020.takeIf { usedBefore || size.isSet }
+        return profile?.let { GarageFile.migrate(it, size) } ?: Garage()
+    }
 }

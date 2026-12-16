@@ -95,7 +95,7 @@ Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/
 | Lot | Chantier | Retours | État |
 |---|---|---|---|
 | A3-0 | Socle : branche, plan, scénarios de référence | — | 🛠️ |
-| A3-1 | Garage multi-véhicules et provenance des données | FB-021, FB-022 | 🛠️ modèle, fichier et tests JVM ; pas encore branché dans l'app |
+| A3-1 | Garage multi-véhicules et provenance des données | FB-021, FB-022 | 🛠️ J1 : écran « Mes véhicules » (catalogue, saisie manuelle, véhicule actif, provenance affichée), reprise du véhicule et du gabarit existants, véhicule actif branché sur les estimations ; tests JVM et Robolectric ; non essayé sur téléphone ; choix du véhicule à la préparation du trajet et association à l'adaptateur OBD2 à venir |
 | A3-2 | Catalogue automobile, configuration simplifiée | FB-021 | ⬜ étude des sources (OpenEV Data, ADEME) |
 | A3-3 | Smart Range sans OBD2 (estimation, correction) | — | 🟡 base existante (`SocEstimator`, saisie) ; extension ⬜ |
 | A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🟡 planificateur existant, jamais validé sur route ; session de recharge ⬜ |
@@ -106,7 +106,7 @@ Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/
 | A3-12 | Retours utilisateurs locaux dans l'app (sans serveur) | — | ⬜ |
 | 3.x | Vue d'embranchement, recherche sur le trajet, carnet de trajets, comparaison entre véhicules | FB-028 | ⬜ |
 
-Rien de l'Alpha 3 n'est utilisable dans l'app à ce jour.
+Seul l'écran « Mes véhicules » (J1) est dans l'app, non essayé sur téléphone ; le reste de l'Alpha 3 n'est pas encore utilisable.
 
 ### Alpha 3 : VoltNav Predictive Traffic
 

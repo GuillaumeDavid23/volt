@@ -12,6 +12,14 @@
     android:title="@string/volt_settings_group_drive">
 
     <Preference
+      android:key="volt_garage"
+      android:icon="@drawable/ic_volt_set_vehicle"
+      android:title="@string/volt_garage_title"
+      android:summary="@string/volt_garage_summary"
+      android:widgetLayout="@layout/volt_preference_chevron"
+      app:iconSpaceReserved="true" />
+
+    <Preference
       android:key="volt_vehicle"
       android:icon="@drawable/ic_volt_set_vehicle"
       android:title="@string/volt_vehicle_title"

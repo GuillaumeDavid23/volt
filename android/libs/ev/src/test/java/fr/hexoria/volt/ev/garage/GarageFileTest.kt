@@ -86,3 +86,29 @@ class GarageFileTest {
         assertEquals(garage, GarageFile.read(file))
     }
 }
+
+class GarageMigrationTest {
+    @Test
+    fun newDriverGetsAnEmptyGarage() {
+        assertTrue(GarageMigration.firstGarage(null, usedBefore = false, size = VehicleSize()).vehicles.isEmpty())
+    }
+
+    @Test
+    fun obdProfileBecomesTheFirstVehicle() {
+        val g = GarageMigration.firstGarage(
+            VehicleProfile.HYUNDAI_KONA_SX2_48,
+            usedBefore = false,
+            size = VehicleSize(),
+        )
+        assertEquals("hyundai-kona-sx2-48", g.selectedId)
+    }
+
+    @Test
+    fun driverOfTheHistoricalDefaultKeepsItWithTheirSize() {
+        val size = VehicleSize(heightCm = 150)
+        val g = GarageMigration.firstGarage(null, usedBefore = false, size = size)
+        assertEquals("peugeot-e208-2020", g.selectedId)
+        assertEquals(size, g.selected!!.size)
+        assertEquals("peugeot-e208-2020", GarageMigration.firstGarage(null, true, VehicleSize()).selectedId)
+    }
+}

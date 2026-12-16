@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_garage_title">Mes véhicules</string>
+  <string name="volt_garage_summary">Le véhicule utilisé pour l\'autonomie, les recharges et les coûts</string>
+  <string name="volt_garage_intro">Le véhicule actif sert à toutes les estimations. Vous pouvez ajouter plusieurs véhicules, électriques ou non. VoltNav fonctionne aussi sans véhicule.</string>
+  <string name="volt_garage_add">Ajouter un véhicule</string>
+  <string name="volt_garage_empty">Aucun véhicule pour l\'instant. La navigation fonctionne normalement ; la batterie et l\'autonomie demandent un véhicule électrique.</string>
+  <string name="volt_garage_active">Véhicule actif</string>
+  <string name="volt_garage_use">Utiliser</string>
+  <string name="volt_garage_rename">Renommer</string>
+  <string name="volt_garage_delete">Supprimer</string>
+  <string name="volt_garage_delete_confirm">Supprimer %1$s de vos véhicules ?</string>
+  <string name="volt_garage_add_title">Quel véhicule ?</string>
+  <string name="volt_garage_other">Un autre véhicule…</string>
+  <string name="volt_garage_name_hint">Nom (par exemple : Ma voiture)</string>
+  <string name="volt_garage_default_name">Mon véhicule</string>
+  <string name="volt_garage_energy">Énergie</string>
+  <string name="volt_garage_battery_hint">Capacité utile de la batterie (kWh), obligatoire en électrique</string>
+  <string name="volt_garage_consumption_ev_hint">Consommation (kWh ou l aux 100 km), facultatif</string>
+  <string name="volt_garage_dc_hint">Puissance maximale de recharge rapide (kW), facultatif</string>
+  <string name="volt_garage_manual_note">Les valeurs laissées vides sont remplacées par des estimations prudentes, indiquées comme telles.</string>
+  <string name="volt_garage_battery_required">Indiquez la capacité utile de la batterie d\'un véhicule électrique.</string>
+  <string name="volt_garage_switch_title">Changer de véhicule pendant la navigation ?</string>
+  <string name="volt_garage_switch_text">Le niveau de batterie, l\'autonomie et les recharges du trajet en cours seront recalculés. À faire seulement véhicule à l\'arrêt.</string>
+  <string name="volt_garage_switch_confirm">Changer</string>
+  <string name="volt_garage_kind_electric">Électrique</string>
+  <string name="volt_garage_kind_petrol">Essence</string>
+  <string name="volt_garage_kind_diesel">Diesel</string>
+  <string name="volt_garage_kind_hybrid">Hybride</string>
+  <string name="volt_garage_kind_plugin">Hybride rechargeable</string>
+  <string name="volt_garage_battery_line">batterie %1$s kWh (%2$s)</string>
+  <string name="volt_garage_ev_consumption_line">%1$s kWh/100 km (%2$s)</string>
+  <string name="volt_garage_fuel_consumption_line">%1$s l/100 km (%2$s)</string>
+  <string name="volt_garage_no_figures">caractéristiques à compléter</string>
+  <string name="volt_provenance_measured">mesurée</string>
+  <string name="volt_provenance_manufacturer">constructeur</string>
+  <string name="volt_provenance_provider">source de données</string>
+  <string name="volt_provenance_manual">saisie par vous</string>
+  <string name="volt_provenance_estimated">estimation</string>
+  <string name="volt_provenance_simulated">simulée</string>
+  <string name="volt_provenance_unknown">inconnue</string>
+</resources>

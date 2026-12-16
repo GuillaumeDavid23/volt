@@ -45,6 +45,10 @@ class ChargingCurve(val points: List<Pair<Double, Double>>) {
         return seconds
     }
 
+    override fun equals(other: Any?): Boolean = other is ChargingCurve && other.points == points
+
+    override fun hashCode(): Int = points.hashCode()
+
     private companion object {
         const val STEP = 0.5
         const val MIN_POWER_KW = 0.5

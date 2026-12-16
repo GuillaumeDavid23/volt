@@ -58,7 +58,7 @@ object VoltRouteChanges {
         val context = appContext ?: return
         val finish = current.stops.lastOrNull() ?: return
         if (sizeNoticeFinish?.sameAs(finish) == true) return
-        val size = VoltVehicleSize.load()
+        val size = VoltVehicleSize.load(context)
         if (!size.isSet) return
         sizeNoticeFinish = finish
         VoltVehicleSize.showRouteNotice(context, size)

@@ -161,4 +161,13 @@ Moteurs purs dans `android/libs/ev`, sans interface ni branchement dans l'app (d
 - `toll/TollEngine.kt` : tables datées par réseau, classes, barrières ouvertes et systèmes fermés, estimation partielle jamais présentée comme un total.
 - 33 tests JVM ; `:libs:ev:testDebugUnitTest`, `ktlintCheck`, `detektCheck` verts en local.
 
+Jalon J1 (même PR, en cours) :
+
+- Écran « Mes véhicules » (Réglages > Conduite) : liste, véhicule actif, ajout depuis le catalogue (3 profils VoltNav en attendant OpenEV Data) ou à la main (nom, énergie, capacité utile obligatoire en électrique, consommation en kWh ou l aux 100 km et puissance DC facultatives, remplacées par des estimations prudentes marquées « estimation »), renommer, supprimer ; provenance affichée à côté de chaque valeur.
+- `VoltGarage` : fichier dans les fichiers de l'app ; premier garage construit à partir de l'existant (profil OBD2 choisi au laboratoire, ou e-208 2020 historique si le conducteur avait saisi un niveau ou un gabarit), gabarit repris une fois le cœur prêt ; un nouvel utilisateur garde un garage vide et VoltNav fonctionne comme avant.
+- `VoltSetup` : le véhicule actif alimente les estimations (`GarageEntries.energyProfile`) ; un véhicule sans batterie n'a aucune donnée de batterie ; changer de véhicule efface le niveau saisi pour l'ancien ; en navigation, changement seulement après confirmation ; choisir un profil OBD2 au laboratoire choisit aussi ce véhicule dans le garage.
+- `VoltVehicleSize` lit et écrit le gabarit du véhicule actif (l'ancien fichier reste écrit).
+- Tests : `GarageEntriesTest`, `GarageMigrationTest` (JVM), `VoltGarageTest` (Robolectric, sans le cœur natif).
+- Reste pour clore J1 : véhicule visible et changeable sur l'écran de préparation du trajet (et option « demander avant chaque trajet »), suggestion du véhicule associé à l'adaptateur OBD2, essai téléphone.
+
 Prochaines étapes, dans l'ordre : brancher le garage à la place de `VoltVehicle.profile` (A3-1, app), lecture des fichiers OpenEV Data et ADEME (A3-2), appariement des gares de péage sur l'itinéraire (A3-6, C++), coût dans `RouteOption` (A3-5 → A3-7).

@@ -26,6 +26,8 @@ import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.garage.GarageEntries
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.obd.ObdApproval
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdProfiles
@@ -93,18 +95,14 @@ object VoltSetup {
     fun start(context: Context) {
         fr.hexoria.volt.app.ui.VoltHeading.install()
         val app = context.applicationContext
-        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val profile = profile(app)
-        if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {
-            manual.restore(
-                prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(),
-                prefs.getLong(KEY_MANUAL_TIME, 0L),
-                prefs.getLong(KEY_MANUAL_UNTIL, -1L).takeIf { it >= 0 },
-            )
-        }
+        restoreManual(app)
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
         obdLog.sink = if (isDiagnosticJournal(app)) diagnosticJournal(app)::append else null
-        val obd = createObdProvider(app, profile)
+        // The garage's active vehicle drives every estimate; a vehicle without a battery gets no battery figures.
+        val energy = GarageEntries.energyProfile(VoltGarage.get(app), profile.energyProfile ?: VoltVehicle.profile)
+        simulator = null
+        val obd = energy?.let { createObdProvider(app, profile) }
         obd?.let {
             it.navigationApproved = isApproved(app, it.profile)
             it.active = navigating || motion.driving
@@ -114,13 +112,24 @@ object VoltSetup {
         paused = false
         // OBD2 first, then the typed level, then the estimate carried forward from whichever was last reliable.
         val provider: VehicleDataProvider? = when {
+            energy == null -> null
             obd != null -> PriorityVehicleDataProvider(listOf(obd, manual, estimate))
             manual.lastBattery != null -> PriorityVehicleDataProvider(listOf(manual, estimate))
             else -> null
         }
         provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
-        VoltVehicle.use(provider, profile.energyProfile ?: VoltVehicle.profile)
+        VoltVehicle.use(provider, energy ?: VoltVehicle.profile)
         installLifecycle(app)
+    }
+
+    private fun restoreManual(app: Context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        if (manual.lastBattery != null || !prefs.contains(KEY_MANUAL_SOC)) return
+        manual.restore(
+            prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(),
+            prefs.getLong(KEY_MANUAL_TIME, 0L),
+            prefs.getLong(KEY_MANUAL_UNTIL, -1L).takeIf { it >= 0 },
+        )
     }
 
     private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
@@ -153,6 +162,24 @@ object VoltSetup {
         obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
         if (VoltVehicle.provider == null) start(context)
         manual.lastBattery?.let(estimate::anchor)
+    }
+
+    /** Whether the driver ever typed a battery level (the garage migration keeps their vehicle then). */
+    fun hasTypedLevel(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_MANUAL_SOC)
+
+    /**
+     * The garage's active vehicle changed ([clearBattery]) or its figures did: restart the sources with it. A level
+     * typed or estimated for another vehicle never carries over.
+     */
+    fun onVehicleChanged(context: Context, clearBattery: Boolean) {
+        if (clearBattery) {
+            manual.clear()
+            estimate.clear()
+            saveManual(context)
+            obdLog.event("garage: active vehicle changed, battery level cleared")
+        }
+        start(context)
     }
 
     /** Saves the typed level with its time and validity, so a restart never lengthens it. */
@@ -391,6 +418,14 @@ object VoltSetup {
             if (previous != null && previous.energyProfile != profile.energyProfile) {
                 remove(KEY_MANUAL_SOC)
                 remove(KEY_MANUAL_TIME)
+            }
+        }
+        // Picking the car's OBD2 profile in the lab also picks that car in the garage (added if missing).
+        profile.energyProfile?.let { energy ->
+            VoltGarage.update(context) { garage ->
+                val vehicle = garage.vehicles.firstOrNull { it.catalogId == energy.id }
+                    ?: GarageVehicle.fromProfile(energy, VoltGarage.newId(garage, energy.id))
+                garage.put(vehicle).select(vehicle.id, navigating)
             }
         }
         if (previous != null && previous.energyProfile != profile.energyProfile) {

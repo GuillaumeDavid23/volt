@@ -26,6 +26,7 @@ object VoltAppStart {
     @JvmStatic
     fun onCoreReady(app: Application) {
         VehicleAppearanceStore.apply(app)
+        VoltGarage.onCoreReady(app)
         VoltPlacesStore.loadInBackground(app)
         SpeedAssistCenter.disableCoreCameraWarnings(app)
     }

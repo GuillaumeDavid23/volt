@@ -55,7 +55,7 @@
           android:layout_marginStart="@dimen/margin_base"
           android:autoLink="web"
           android:fontFamily="@string/robotoRegular"
-          android:text="@string/login_osm_presentation"
+          android:text="@string/volt_login_osm_presentation"
           android:textAppearance="@style/MwmTextAppearance.Body3"
           android:textColor="?android:textColorPrimary"
           app:layout_constraintBottom_toBottomOf="parent"

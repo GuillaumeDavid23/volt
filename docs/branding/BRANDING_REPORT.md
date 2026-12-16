@@ -139,10 +139,10 @@ Ce chantier ne touche ni au code ni aux ressources Android. Restent à traiter, 
 | Élément | Emplacement | État actuel |
 |---|---|---|
 | Nom affiché | `android/libs/branding/src/main/res/values/` (`app_name`) | ✅ « VoltNav » (« VoltNav Debug », « VoltNav Beta », « VoltNav Profile ») depuis v0.1.0-alpha.1 |
-| Icône de lancement | `android/libs/branding/src/*/res/mipmap-*/ic_launcher*.png`, `ic_launcher_background` (`#0A84FF`) | ✅ Icône adaptative vectorielle (`drawable/ic_volt_launcher_foreground.xml`, fond `#0B1220`, calque monochrome pour les icônes à thème) depuis v0.1.0-alpha.1. Les PNG `mipmap-*` (Android 7 et moins) restent ceux d'Organic Maps |
-| Couleurs de marque | `android/libs/branding/.../colors` (`logo` `#006C35`, `base_accent`) | Vert Organic Maps pour `logo` ; à aligner avec les jetons de la PR #2 |
+| Icône de lancement | `android/libs/branding/src/*/res/mipmap-*/ic_launcher*.png`, `ic_launcher_background` (`#0A84FF`) | ✅ Icône adaptative vectorielle (`drawable/ic_volt_launcher_foreground.xml`, fond `#0B1220`, calque monochrome pour les icônes à thème) depuis v0.1.0-alpha.1. PNG `mipmap-*` (Android 7.1 et moins) VoltNav depuis le chantier branding (`tools/volt/legacy_launcher_icons.py`) |
+| Couleurs de marque | `android/libs/branding/.../colors` (`logo` `#006C35`, `base_accent`) | ✅ `logo` (accent des notifications) = `#0079A3` jour, `#00C8FF` nuit ; `base_accent` relève du thème UI 2.0 |
 | Nom du fichier APK | Build Gradle hérité | ✅ `VoltNav-<versionCode>-google-debug.apk` (`base.archivesName`) depuis v0.1.0-alpha.1 |
-| Support, « Report a bug », dons, « Noter l'app » | Code hérité (`Utils.java` et ressources) | Écrivent ou renvoient encore à Organic Maps ; à rediriger vers ce dépôt |
+| Support, « Report a bug », dons, « Noter l'app » | Code hérité (`Utils.java` et ressources) | ✅ Rapports de bug sans destinataire (plus d'envoi à Organic Maps), « Faire un don » retiré (UI 2.0). Pas encore d'adresse de support VoltNav |
 | Fiches magasins | `android/app/src/fdroid/play/`, `android/app/src/google/play/` | Textes, captures, e-mail et site d'Organic Maps |
 | À propos | Écran hérité | Garder la mention « Organic Maps Project » et le lien exigés par `NOTICE`, ajouter VoltNav |
 

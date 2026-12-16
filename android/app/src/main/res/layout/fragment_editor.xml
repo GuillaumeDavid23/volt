@@ -393,7 +393,7 @@
             android:id="@+id/input"
             style="@style/MwmWidget.Editor.FieldLayout.EditText"
             android:inputType="textMultiLine"
-            android:hint="@string/editor_note_hint"/>
+            android:hint="@string/volt_editor_note_hint"/>
         </com.google.android.material.textfield.TextInputLayout>
       </LinearLayout>
     </androidx.cardview.widget.CardView>

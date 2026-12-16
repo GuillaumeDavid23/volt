@@ -51,6 +51,11 @@
           android:title="@string/volt_avoid_title"
           android:summary="@string/volt_avoid_summary"
           android:widgetLayout="@layout/volt_preference_chevron" />
+        <Preference
+          android:key="volt_vehicle_size"
+          android:title="@string/volt_size_title"
+          android:summary="@string/volt_size_summary"
+          android:widgetLayout="@layout/volt_preference_chevron" />
       </androidx.preference.PreferenceCategory>
 
       <androidx.preference.PreferenceCategory

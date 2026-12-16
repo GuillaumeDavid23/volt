@@ -171,4 +171,25 @@
   <string name="volt_avoid_expired">expirée</string>
   <string name="volt_avoid_added">Zone ajoutée : %1$s</string>
   <string name="volt_avoid_engine_off">Ces zones ne s\'appliquent que si le moteur d\'itinéraires expérimental est allumé (Réglages > Navigation > Itinéraire).</string>
+  <!-- Gabarit du véhicule (expérimental) -->
+  <string name="volt_size_title">Gabarit du véhicule (expérimental)</string>
+  <string name="volt_size_summary">Hauteur, largeur, longueur, poids et remorque, pour avertir seulement</string>
+  <string name="volt_size_intro">Expérimental. VoltNav signale une restriction connue (pont bas, limite de poids, remorques interdites) seulement si les cartes la contiennent. L\'itinéraire n\'est pas modifié, et sa compatibilité avec votre véhicule n\'est jamais garantie.</string>
+  <string name="volt_size_height">Hauteur (cm)</string>
+  <string name="volt_size_width">Largeur (cm)</string>
+  <string name="volt_size_length">Longueur (cm)</string>
+  <string name="volt_size_weight">Poids total (kg)</string>
+  <string name="volt_size_trailer">Avec remorque</string>
+  <string name="volt_size_no_data">Les cartes actuelles ne contiennent aucune restriction de hauteur, largeur, longueur, poids ou remorque. Tant que ces données ne sont pas ajoutées, chaque trajet est indiqué « pas de données ».</string>
+  <string name="volt_size_route_title">Gabarit : pas de données</string>
+  <string name="volt_size_route_no_data">Les cartes ne contiennent aucune restriction de gabarit ou de poids pour ce trajet. VoltNav ne peut pas dire si votre véhicule passe : suivez la signalisation.</string>
+  <string name="volt_size_route_no_conflict">Aucune restriction connue n\'est inférieure à votre véhicule sur ce trajet. Des restrictions absentes de la carte peuvent exister : suivez la signalisation.</string>
+  <string name="volt_size_route_conflicts">Restrictions connues inférieures à votre véhicule sur ce trajet : %1$s. Suivez la signalisation.</string>
+  <string name="volt_size_route_title_conflict">Gabarit : restriction sur le trajet</string>
+  <string name="volt_size_route_title_ok">Gabarit : aucune restriction connue</string>
+  <string name="volt_size_limit_height">hauteur</string>
+  <string name="volt_size_limit_width">largeur</string>
+  <string name="volt_size_limit_length">longueur</string>
+  <string name="volt_size_limit_weight">poids</string>
+  <string name="volt_size_limit_trailer">remorque interdite</string>
 </resources>

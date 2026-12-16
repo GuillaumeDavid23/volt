@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
 object VoltRouteChanges {
     private var last: RouteSnapshot? = null
     private var appContext: Context? = null
+    private var sizeNoticeFinish: RouteStop? = null
 
     /** Call once at app start (main thread). */
     @JvmStatic
@@ -45,10 +46,22 @@ object VoltRouteChanges {
         val current = snapshot() ?: return
         val before = last
         last = current
+        noticeVehicleSize(current)
         if (before == null) return
         val added = RouteChange.addedStops(before.stops, current.stops) ?: return
         val delta = RouteChange.delta(before, current)
         if (RouteChange.isImportant(before, delta)) show(delta, added)
+    }
+
+    /** Experimental vehicle size: one notice per new destination, only when the driver entered a size. */
+    private fun noticeVehicleSize(current: RouteSnapshot) {
+        val context = appContext ?: return
+        val finish = current.stops.lastOrNull() ?: return
+        if (sizeNoticeFinish?.sameAs(finish) == true) return
+        val size = VoltVehicleSize.load()
+        if (!size.isSet) return
+        sizeNoticeFinish = finish
+        VoltVehicleSize.showRouteNotice(context, size)
     }
 
     private fun snapshot(): RouteSnapshot? {

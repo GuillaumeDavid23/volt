@@ -173,4 +173,25 @@
   <string name="volt_avoid_expired">expired</string>
   <string name="volt_avoid_added">Area added: %1$s</string>
   <string name="volt_avoid_engine_off">These areas apply only when the experimental routing engine is on (Settings > Navigation > Route).</string>
+  <!-- Vehicle size (experimental) -->
+  <string name="volt_size_title">Vehicle size (experimental)</string>
+  <string name="volt_size_summary">Height, width, length, weight and trailer, for warnings only</string>
+  <string name="volt_size_intro">Experimental. VoltNav warns about a known restriction (low bridge, weight limit, no trailers) only when the maps contain it. Routes are not changed, and a route is never guaranteed to fit your vehicle.</string>
+  <string name="volt_size_height">Height (cm)</string>
+  <string name="volt_size_width">Width (cm)</string>
+  <string name="volt_size_length">Length (cm)</string>
+  <string name="volt_size_weight">Maximum weight (kg)</string>
+  <string name="volt_size_trailer">Towing a trailer</string>
+  <string name="volt_size_no_data">The current maps contain no height, width, length, weight or trailer restriction. Until restriction data is added, every route is shown as "no data".</string>
+  <string name="volt_size_route_title">Vehicle size: no data</string>
+  <string name="volt_size_route_no_data">The maps contain no size or weight restriction for this route. VoltNav cannot tell whether your vehicle fits: check the road signs.</string>
+  <string name="volt_size_route_no_conflict">No known restriction is below your vehicle on this route. Restrictions missing from the map may still exist: check the road signs.</string>
+  <string name="volt_size_route_conflicts">Known restrictions below your vehicle on this route: %1$s. Check the road signs.</string>
+  <string name="volt_size_route_title_conflict">Vehicle size: restriction on the route</string>
+  <string name="volt_size_route_title_ok">Vehicle size: no known restriction</string>
+  <string name="volt_size_limit_height">height</string>
+  <string name="volt_size_limit_width">width</string>
+  <string name="volt_size_limit_length">length</string>
+  <string name="volt_size_limit_weight">weight</string>
+  <string name="volt_size_limit_trailer">no trailers</string>
 </resources>

@@ -11,6 +11,7 @@ import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltAvoidAreasActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
+import fr.hexoria.volt.app.VoltVehicleSizeActivity
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
@@ -45,6 +46,7 @@ object VoltSettings {
             "volt_about" to Intent(context, VoltAboutActivity::class.java),
             "volt_nearby_maps" to VoltNearbyMapsActivity.intent(context),
             "volt_avoid_areas" to VoltAvoidAreasActivity.intent(context),
+            "volt_vehicle_size" to VoltVehicleSizeActivity.intent(context),
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
         )

@@ -12,7 +12,9 @@ Recherche du 15/12/2026, complétée le 16/12/2026 pour le Vgate iCar Pro BLE 4.
   - `CROSS_CHECKED` : même requête et même formule dans au moins deux sources publiques indépendantes ;
   - `SINGLE_SOURCE` : une seule source, ou plusieurs copiées d'une même origine ;
   - `ASSUMED` : aucune source pour cette génération, reprise de la génération voisine.
-- Seules les valeurs `CROSS_CHECKED` ou `VEHICLE_VALIDATED` vont à la navigation (autonomie, planificateur, SoC à l'arrivée, Android Auto). Les autres s'affichent dans le laboratoire OBD2 avec leur étiquette.
+- `CROSS_CHECKED`, `SINGLE_SOURCE` et `ASSUMED` sont des niveaux **documentaires**. Une mesure OBD2 ne va à la navigation (autonomie, planificateur, SoC à l'arrivée, Android Auto) que si elle est `VEHICLE_VALIDATED`, ou, pour le SoC seulement, si le conducteur l'a approuvée dans le laboratoire après comparaison au tableau de bord (par profil, daté, révocable). Le reste s'affiche dans le laboratoire avec son étiquette.
+- Repli : estimations classiques, ou saisie manuelle du niveau (`DataOrigin.MANUAL`, « ✎ »), périmée après 30 min. Une mesure périmée s'affiche avec son âge et « ? », jamais comme actuelle.
+- Relevés : chaque lecture et événement de liaison va dans `files/obd/voltnav-obd-AAAA-MM-JJ.csv` (horodatage UTC, confiance, origine, `feeds_navigation`), exportable depuis le laboratoire.
 - Le courant n'est jamais transmis à la navigation tant que son signe n'a pas été vérifié (roulage contre recharge).
 
 ## Architecture
@@ -28,7 +30,7 @@ SimulatedElm327 (faux boîtier + fausse voiture) ──┘     (profil, file, ga
 - `ObdVehicleProfile` / `ObdProfiles` (ev) : ce qu'on demande à une famille de voitures et comment on décode, indépendamment du boîtier. Ajouter une voiture = ajouter un profil et sa section sourcée ici.
 - `ObdVehicleDataProvider` (ev) : une requête à la fois sur un seul fil, chacune à sa fréquence ; délais par requête (2 s, 4 s en multi-trames) ; réponses classées (`Elm327.classify`) ; 5 échecs consécutifs rouvrent la liaison ; perte de liaison → reconnexion de 2 s à 60 s ; voiture muette → `VEHICLE_ASLEEP` et sonde lente ; dernière mesure gardée avec son âge.
 - `ObdLog` (ev) : journal en mémoire (2 000 lignes) des commandes, réponses brutes, octets et valeurs décodées. Export anonymisé : adresses Bluetooth et tout ce qui ressemble à un VIN masqués, temps relatifs.
-- `TelemetrySource` et `PriorityVehicleDataProvider` (ev) : prévus pour plusieurs sources (OBD2, données de la voiture via Android Auto, saisie manuelle, simulateur). Les données Android Auto (`CAR_HOST`) ne sont jamais transmises aux calculs tant qu'elles ne sont pas validées. Le combinateur n'est pas encore branché : l'app utilise une seule source à la fois.
+- `TelemetrySource` et `PriorityVehicleDataProvider` (ev) : prévus pour plusieurs sources (OBD2, données de la voiture via Android Auto, saisie manuelle, simulateur). Les données Android Auto (`CAR_HOST`) ne sont jamais transmises aux calculs tant qu'elles ne sont pas validées. Dans l'app, la chaîne branchée est [OBD2, saisie manuelle] ; Android Auto n'y entre pas encore.
 - Cycle de vie (app, `VoltSetup`) : la source s'arrête quand l'app passe en arrière-plan sans navigation et reprend au retour ou au démarrage d'une navigation. L'OBD2 reste facultatif : sans boîtier ni simulateur, rien ne tourne.
 
 ## Adaptateur BLE (Vgate iCar Pro Bluetooth 4.0)
@@ -53,10 +55,10 @@ Commandes ELM327 utilisées : `ATWS` (réinitialisation douce), `ATE0`, `ATL0`, 
 
 | Profil | Génération | Énergie VoltNav | SoC pour la navigation |
 |---|---|---|---|
-| Peugeot e-208 50 kWh 136 ch (2019-2023) | e-CMP, voiture de Guillaume | `PEUGEOT_E208_2020` | Oui (recoupé) |
-| Peugeot e-208 51 kWh 156 ch (2023+) | e-CMP, batterie et moteur nouveaux | `PEUGEOT_E208_2023` | **Non** : PID supposés identiques, aucune source |
-| Hyundai Kona Electric 2e gén. 48 kWh (2023+) | SX2 | `HYUNDAI_KONA_SX2_48` | **Non** : PID supposés identiques à la 1re génération |
-| Hyundai Kona Electric 1re gén. 39/64 kWh (2018-2023) | OS | aucun (la navigation garde le véhicule précédent) | Oui (recoupé) |
+| Peugeot e-208 50 kWh 136 ch (2019-2023) | e-CMP, voiture de Guillaume | `PEUGEOT_E208_2020` | Après approbation (décodage recoupé) |
+| Peugeot e-208 51 kWh 156 ch (2023+) | e-CMP, batterie et moteur nouveaux | `PEUGEOT_E208_2023` | Après approbation seulement (PID supposés identiques, aucune source) |
+| Hyundai Kona Electric 2e gén. 48 kWh (2023+) | SX2 | `HYUNDAI_KONA_SX2_48` | Après approbation seulement (PID supposés identiques à la 1re génération) |
+| Hyundai Kona Electric 1re gén. 39/64 kWh (2018-2023) | OS | aucun (la navigation garde le véhicule précédent) | Après approbation (décodage recoupé) |
 
 ### Peugeot e-208 (e-CMP), BMS 6B4 → 694
 
@@ -97,10 +99,10 @@ Pas encore lus : indicateurs de charge (`0101` octet 7, bits 5 à 7 selon JejuSo
 
 | Donnée | e-208 2020 | Kona 1re gén. | Comment |
 |---|---|---|---|
-| SoC réel | Lu, recoupé | Lu (BMS et affiché), recoupé | Navigation |
-| SoH | Lu, 1 source | Lu, recoupé | Laboratoire ; navigation pour la Kona 1re gén. |
+| SoC réel | Lu, recoupé | Lu (BMS et affiché), recoupé | Navigation après approbation |
+| SoH | Lu, 1 source | Lu, recoupé | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
 | Température batterie | Lue (moyenne), 1 source | Lue (min/max), recoupée | Laboratoire |
-| Tension, courant | Lus, 1 source | Lus, recoupés | Laboratoire ; tension à la navigation pour la Kona 1re gén. |
+| Tension, courant | Lus, 1 source | Lus, recoupés | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
 | Puissance instantanée | Calculée U×I dans le laboratoire, signe non validé | idem | Jamais transmise à la navigation |
 | Consommation réelle | Déduite des baisses de SoC mesuré par `TripEnergyMonitor` en navigation | idem | Pas de consommation instantanée |
 | Puissance de recharge | Non disponible voiture éteinte ; voiture allumée, U×I | idem | Non implémenté comme valeur dédiée |

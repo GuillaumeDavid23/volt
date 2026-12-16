@@ -2,7 +2,7 @@
 
 ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · 🧪 expérimental, éteint par défaut, non vérifié · 🛠️ en cours · ⬜ à faire
 
-## Alpha 2 (en préparation)
+## Alpha 2 (livrée pour essais le 16/12/2026)
 
 Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2, 2 et 3. L'Alpha 1 (`main` à `ad48bc9f`, PR #15) reste la référence stable et la solution de retour arrière. Intégration progressive dans la branche `integration/alpha-2`. Plan complet, dépendances, vagues et critères d'acceptation : [`ALPHA2_PLAN.md`](ALPHA2_PLAN.md). Retours utilisateurs : `USER_FEEDBACK.md` (PR #18).
 
@@ -48,6 +48,45 @@ Contrainte de portabilité pour tous les chantiers (16/12) : logique métier ind
 Hors Alpha 2 sauf décision de Guillaume : **précision du positionnement** (fusion GPS, accéléromètre, gyroscope, éventuellement OBD2), chantier dédié à ouvrir plus tard ; aucun chantier de l'Alpha 2 ne la développe.
 
 Trafic communautaire : étude de faisabilité seulement, aucun développement. Aucune dépense, aucun déploiement externe ni diffusion publique sans accord de Guillaume.
+
+### Reporté après l'Alpha 2 et limites connues
+
+Liste unique, tenue par le fil de stabilisation de l'Alpha 2. Source : §3 et §5 de [`reviews/GLOBAL_ALPHA_2_REVIEW.md`](reviews/GLOBAL_ALPHA_2_REVIEW.md) et les rapports de chaque chantier. Rien ici n'est en développement : chaque point attend les essais de l'Alpha 2 et une décision de Guillaume.
+
+Reporté :
+
+| Domaine | Point | Raison | Source |
+|---|---|---|---|
+| Interface | Onglets Lieux / Parcours dans Mes lieux | après les essais | `docs/design/UI_2_1_PROPOSALS.md` §10 |
+| Interface | Lot D, guidage : quatre commandes, bouton bornes unique | vague 3, après les essais | idem |
+| Interface | Lot E, lisibilité des routes (styles de carte) | après les essais ; styles à régénérer | idem |
+| Routage | Restrictions réelles de gabarit : section `vehicle_restrictions` des cartes et avertissement par point | données à générer par le chantier cartes ; d'ici là l'avertissement dit « pas de données » | `ROUTING_ENGINE_REVIEW.md` §15 |
+| Routage | Zones à éviter dessinées : polygone, ville, route | il faut un écran de carte | idem |
+| Routage | Zones à éviter au-delà de 300 km (mode leaps) | mesure à faire | idem |
+| Routage | Aperçu comparatif avant l'ajout d'une étape | refonte de l'écran de préparation | idem |
+| Routage | « Conserver cet itinéraire » strict face au trafic | attend l'influence du trafic | idem |
+| Trafic | Influence du trafic sur l'itinéraire | critères §4 de `ALPHA2_PLAN.md` non remplis | `reviews/GLOBAL_REVIEW_PR11.md` |
+| Trafic | Trafic dans Android Auto, annonces vocales trafic, couche trafic sur la carte | hors périmètre figé | `reviews/pr11-radars.md` |
+| Trafic | Relais mutualisé sur le VPS | conçu, non déployé (aucun déploiement sans accord) | `reviews/pr11-relais-vps.md` |
+| Trafic | Trafic communautaire | étude seulement, pas avant une base d'utilisateurs | `reviews/pr11-infos-routieres.md` |
+| Cartes | Couloir de 10 km autour de l'itinéraire | après l'Alpha 2 ; les cartes manquantes restent signalées par le dialogue d'origine | `reviews/GLOBAL_REVIEW_MAPS.md` |
+| Cartes | Infrastructure cartographique indépendante d'Organic Maps | étude faite (#36), rien déployé ni payé | `reviews/GLOBAL_REVIEW_MAPS_INFRA.md` |
+| Recherche | Mots collés (« Lecrotoy » pour « Le Crotoy ») | non géré par la normalisation St/Saint | `reviews/GLOBAL_REVIEW_SEARCH.md` §10 |
+| Recherche | Abréviations quand le téléphone n'est pas en français | l'expansion dépend de la langue de saisie | idem |
+| iOS / CarPlay | Version iOS, CarPlay, Kotlin Multiplatform | étude de portabilité et preuve de concept KMP seulement (hors build de l'app) ; aucune inscription Apple ni dépense | `reviews/PORTABILITY_IOS.md`, `KMP.md` |
+| Positionnement | Fusion de capteurs, précision du positionnement | chantier dédié futur | ci-dessus |
+
+Limites connues de l'APK livré :
+
+- Cartes téléchargées depuis les serveurs d'Organic Maps, sous leur licence de données : acceptable pour des essais privés, pas pour une diffusion publique (V1).
+- Trafic : réseau DIR non concédé seulement, pas d'autoroutes concédées, données parfois anciennes de plus de 30 minutes ; aucune vitesse plaçable dans la Somme et le Pas-de-Calais.
+- Places : 85 % de bonnes réponses en première place sur le banc de 67 scénarios ; packs Somme et Pas-de-Calais seulement, à importer à la main, usage privé.
+- VoltNav Natural : +28,9 Mo d'APK ; droits sur la voix Estelle à faire confirmer par Kyutai (courriel en brouillon, non envoyé).
+- Gabarit : aucune compatibilité garantie ; aucune restriction dans les cartes actuelles.
+- APK `bc0ad2c6` : plantage au démarrage corrigé par la PR #39, en attente de la validation physique de Guillaume.
+- Alpha 1 : radars non conformes ; contournement (« Radars de vitesse » = « Jamais ») et correctif PR #30, en attente de la validation physique.
+- `lintGoogleDebug` : erreurs préexistantes (BLE, RestrictedApi), non lancé par la CI.
+- Rien de l'Alpha 2 n'est validé sur téléphone ni dans Android Auto.
 
 ## Phase 1 : fondations
 
@@ -138,7 +177,7 @@ Détail et mesures : [ROUTING_ENGINE_REVIEW.md](ROUTING_ENGINE_REVIEW.md).
 - 🟡 Hystérésis de recalcul (fonction testée, pas encore branchée)
 - 🟡 Distance le long du trajet jusqu'aux étapes (C++ testé, JNI à faire par le fil Android Auto)
 - ✅ Benchmark reproductible Somme / Pas-de-Calais / Lille, moteur upstream contre profils VoltNav (`tools/volt/routing_bench/`)
-- ⬜ Choix du profil dans les réglages
+- 🧪 Choix du profil dans les réglages (Navigation › Moteur d'itinéraires expérimental, éteint par défaut ; PR #13, #38)
 - ⬜ Vraie deuxième route sans péage (méthode de pénalité)
 - ⬜ Trafic branché sur le moteur (avec la PR #11)
 - ⬜ Recherche périodique d'une meilleure route pendant la navigation

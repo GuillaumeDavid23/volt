@@ -150,4 +150,43 @@ class TelemetryContractTest {
         assertSame(a.lastBattery, hub.lastBattery)
         assertEquals(a.connectionState, hub.connectionState)
     }
+
+    @Test
+    fun snapshotDerivesEverythingFromOneReading() {
+        val src = Fake()
+        VoltVehicle.use(src)
+        try {
+            assertEquals(TelemetryStatus.WAITING, VoltVehicle.snapshot(nowMs = now).status)
+            src.emit(ConnectionState.CONNECTED, obd(60.0))
+            val t = VoltVehicle.snapshot(100.0, 3_600.0, false, now)
+            assertTrue(t.usable)
+            assertTrue(t.measured)
+            assertEquals(DataOrigin.MEASURED, t.origin)
+            assertEquals(0L, t.ageMs)
+            assertEquals(VoltVehicle.arrivalEstimate(100.0, 3_600.0, false, now), t.arrival)
+            assertEquals(VoltVehicle.rangeKm(now)!!, t.rangeKm!!, 1e-9)
+            // A later reading does not change a snapshot already taken.
+            src.emit(
+                ConnectionState.CONNECTED,
+                BatteryState(20.0, now, DataOrigin.SIMULATED, source = TelemetrySource.SIMULATOR),
+            )
+            assertEquals(60.0, t.battery!!.socPercent, 1e-9)
+            val sim = VoltVehicle.snapshot(100.0, 3_600.0, false, now)
+            assertEquals(TelemetryStatus.LIVE_SIMULATED, sim.status)
+            assertTrue(sim.arrival!!.simulated)
+            assertFalse(sim.measured)
+            // Stale: the reading is kept for display, nothing is estimated from it.
+            val stale = VoltVehicle.snapshot(100.0, 3_600.0, false, now + 10 * 60_000L)
+            assertEquals(TelemetryStatus.STALE, stale.status)
+            assertFalse(stale.usable)
+            assertNull(stale.origin)
+            assertNull(stale.arrival)
+            assertNull(stale.rangeKm)
+            assertNotNull(stale.battery)
+            // Outside navigation: no arrival.
+            assertNull(VoltVehicle.snapshot(nowMs = now).arrival)
+        } finally {
+            VoltVehicle.use(null)
+        }
+    }
 }

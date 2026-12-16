@@ -63,18 +63,7 @@ object VoltVehicle {
      */
     @JvmStatic
     @JvmOverloads
-    fun telemetryStatus(nowMs: Long = System.currentTimeMillis()): TelemetryStatus {
-        val source = provider ?: return TelemetryStatus.NO_SOURCE
-        source.refresh()
-        val battery = source.lastBattery ?: return TelemetryStatus.WAITING
-        if (!battery.source.usableForCalculations) return TelemetryStatus.WAITING
-        return when {
-            battery.isStale(nowMs) -> TelemetryStatus.STALE
-            battery.origin == DataOrigin.SIMULATED -> TelemetryStatus.LIVE_SIMULATED
-            battery.origin == DataOrigin.MANUAL -> TelemetryStatus.MANUAL
-            else -> TelemetryStatus.LIVE_MEASURED
-        }
-    }
+    fun telemetryStatus(nowMs: Long = System.currentTimeMillis()): TelemetryStatus = snapshot(nowMs = nowMs).status
 
     /**
      * Last battery reading usable for calculations, or null when none, stale ([BatteryState.isStale]) or from a
@@ -89,19 +78,48 @@ object VoltVehicle {
     }
 
     /**
+     * Everything a screen needs about the battery, read **once** from the provider: the reading, whether it may be
+     * used, the status and the estimates computed from that same reading. Prefer it to several calls to
+     * [freshBattery], [arrivalEstimate] or [telemetryStatus], whose source may change between two reads.
+     *
+     * @param remainingKm remaining route length, or null outside navigation (no arrival estimate then).
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun snapshot(
+        remainingKm: Double? = null,
+        remainingS: Double? = null,
+        chargingStopsAhead: Boolean = false,
+        nowMs: Long = System.currentTimeMillis(),
+    ): VehicleTelemetry {
+        val source = provider ?: return VehicleTelemetry(nowMs, TelemetryStatus.NO_SOURCE, null, false, null, null)
+        source.refresh()
+        val battery = source.lastBattery
+        val usable = battery?.usableAt(nowMs) == true
+        val status = when {
+            battery == null || !battery.source.usableForCalculations -> TelemetryStatus.WAITING
+            battery.isStale(nowMs) -> TelemetryStatus.STALE
+            battery.origin == DataOrigin.SIMULATED -> TelemetryStatus.LIVE_SIMULATED
+            battery.origin == DataOrigin.MANUAL -> TelemetryStatus.MANUAL
+            else -> TelemetryStatus.LIVE_MEASURED
+        }
+        val fresh = battery?.takeIf { usable }
+        val arrival = if (fresh != null && remainingKm != null && remainingS != null) {
+            arrivalFor(fresh, remainingKm, remainingS, chargingStopsAhead)
+        } else {
+            null
+        }
+        return VehicleTelemetry(nowMs, status, battery, usable, arrival, fresh?.let(::rangeFor))
+    }
+
+    /**
      * Estimated SoC at arrival for the remaining part of a route, or null without fresh battery data or with
      * inputs that are not usable numbers. The result is negative when the battery runs out before arrival.
      */
     @JvmStatic
     @JvmOverloads
-    fun arrivalSocPercent(remainingKm: Double, remainingS: Double, nowMs: Long = System.currentTimeMillis()): Double? {
-        val battery = freshBattery(nowMs) ?: return null
-        if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
-        if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent
-        val avgSpeed = remainingKm / (remainingS / 3600)
-        val kwh = estimator.segmentKwh(RouteSegment(remainingKm, avgSpeed))
-        return (battery.socPercent - kwh / profile.usableCapacityKwh * 100).takeIf { it.isFinite() }
-    }
+    fun arrivalSocPercent(remainingKm: Double, remainingS: Double, nowMs: Long = System.currentTimeMillis()): Double? =
+        freshBattery(nowMs)?.let { arrivalSocFor(it, remainingKm, remainingS) }
 
     /**
      * What the navigation screens may show about the destination, or null without fresh battery data.
@@ -116,19 +134,34 @@ object VoltVehicle {
         remainingS: Double,
         chargingStopsAhead: Boolean,
         nowMs: Long = System.currentTimeMillis(),
-    ): ArrivalEstimate? {
-        val battery = freshBattery(nowMs) ?: return null
-        val simulated = battery.origin == DataOrigin.SIMULATED
-        if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
-        val arrival = arrivalSocPercent(remainingKm, remainingS, nowMs) ?: return null
-        return ArrivalEstimate.of(arrival, battery.socPercent, simulated)
-    }
+    ): ArrivalEstimate? = freshBattery(nowMs)?.let { arrivalFor(it, remainingKm, remainingS, chargingStopsAhead) }
 
     /** Estimated range in km at a typical mixed speed, or null without fresh battery data. */
     @JvmStatic
     @JvmOverloads
-    fun rangeKm(nowMs: Long = System.currentTimeMillis()): Double? {
-        val battery = freshBattery(nowMs) ?: return null
+    fun rangeKm(nowMs: Long = System.currentTimeMillis()): Double? = freshBattery(nowMs)?.let(::rangeFor)
+
+    private fun arrivalSocFor(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? {
+        if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
+        if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent
+        val avgSpeed = remainingKm / (remainingS / 3600)
+        val kwh = estimator.segmentKwh(RouteSegment(remainingKm, avgSpeed))
+        return (battery.socPercent - kwh / profile.usableCapacityKwh * 100).takeIf { it.isFinite() }
+    }
+
+    private fun arrivalFor(
+        battery: BatteryState,
+        remainingKm: Double,
+        remainingS: Double,
+        chargingStopsAhead: Boolean,
+    ): ArrivalEstimate? {
+        val simulated = battery.origin == DataOrigin.SIMULATED
+        if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
+        val arrival = arrivalSocFor(battery, remainingKm, remainingS) ?: return null
+        return ArrivalEstimate.of(arrival, battery.socPercent, simulated)
+    }
+
+    private fun rangeFor(battery: BatteryState): Double {
         val kwhPer100 = estimator.segmentKwh(RouteSegment(100.0, RANGE_SPEED_KMH))
         return battery.availableEnergyKwh(profile.usableCapacityKwh) / kwhPer100 * 100
     }

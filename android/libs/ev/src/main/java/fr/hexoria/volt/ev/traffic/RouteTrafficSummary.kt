@@ -20,6 +20,8 @@ data class RouteTrafficSummary(
     val confirmedClosures: Int,
     val unconfirmedClosures: Int,
     val conflictingEdges: Int,
+    /** Edges with a fresh observation (anything but NO_DATA or STALE). */
+    val observedEdges: Int,
     val oldestDataAgeMs: Long?,
 ) {
     /** Share of the route length for which a fresh observation exists, from 0 to 1. */
@@ -36,6 +38,7 @@ data class RouteTrafficSummary(
             var confirmed = 0
             var unconfirmed = 0
             var conflicting = 0
+            var observed = 0
             var oldest: Long? = null
             for (edge in route) {
                 val traffic = overlay.edgeTraffic(edge.key, nowMs, edge.freeFlowKmh, edge.passageMs)
@@ -46,6 +49,11 @@ data class RouteTrafficSummary(
                     ClosureState.NONE -> Unit
                 }
                 if (traffic.conflicting) conflicting++
+                if (traffic.condition != TrafficCondition.NO_DATA &&
+                    traffic.condition != TrafficCondition.STALE
+                ) {
+                    observed++
+                }
                 traffic.dataAgeMs?.let { age -> oldest = maxOf(oldest ?: age, age) }
             }
             fun len(condition: TrafficCondition) = lengths[condition.ordinal]
@@ -59,6 +67,7 @@ data class RouteTrafficSummary(
                 confirmedClosures = confirmed,
                 unconfirmedClosures = unconfirmed,
                 conflictingEdges = conflicting,
+                observedEdges = observed,
                 oldestDataAgeMs = oldest,
             )
         }

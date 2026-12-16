@@ -190,7 +190,7 @@ public class MapPlaceholderActivityReadinessTest
   private static void assertHandoffStatus(MapPlaceholderActivity placeholder, boolean waiting)
   {
     final TextView status = placeholder.findViewById(R.id.map_placeholder_status);
-    assertEquals(placeholder.getString(waiting ? R.string.please_wait : R.string.car_used_on_the_car_screen),
+    assertEquals(placeholder.getString(waiting ? R.string.please_wait : R.string.volt_car_used_on_car_screen),
                  status.getText().toString());
     assertEquals(!waiting, placeholder.findViewById(R.id.btn_continue).isEnabled());
   }

@@ -84,4 +84,39 @@
   <string name="volt_state_loading">Loading…</string>
   <string name="volt_percent">%1$d %%</string>
   <string name="volt_range_short">≈ %1$d km</string>
+  <!-- Replacements for upstream strings that name Organic Maps in visible UI. -->
+  <string name="volt_share_place_subject">%1$s on VoltNav</string>
+  <string name="volt_share_place_subject_default">A place on VoltNav</string>
+  <string name="volt_share_bookmarks_subject">VoltNav bookmarks were shared with you</string>
+  <string name="volt_share_bookmarks_body">Hello!\n\nAttached are my bookmarks. They open in VoltNav and in any map app that reads KML or KMZ files.</string>
+  <string name="volt_disconnect_usb_cable">Please disconnect the USB cable or insert a memory card to use VoltNav.</string>
+  <string name="volt_storage_error_message">External storage is not accessible. The SD card may have been removed, damaged, or the file system is read-only. Please check your SD card.</string>
+  <string name="volt_car_used_on_car_screen">VoltNav is now shown on the car screen.</string>
+  <string name="volt_background_recording_warning">To keep track recording running when the screen is off, exclude VoltNav from battery optimization. On Samsung devices, add it to the \"Never sleeping apps\" list.</string>
+  <!-- Place page charging card -->
+  <string name="volt_charger_here">Charging station here</string>
+  <string name="volt_charger_nearby">Charging stations %1$d m away</string>
+  <string name="volt_charger_network_unknown">Operator not given</string>
+  <string name="volt_charger_power_kw">%1$s kW</string>
+  <string name="volt_charger_class_normal">Normal charging</string>
+  <string name="volt_charger_class_fast">Fast charging</string>
+  <string name="volt_charger_class_ultra">Ultra-fast charging</string>
+  <string name="volt_charger_class_unknown">Power not given</string>
+  <string name="volt_charger_points_label">Charge points</string>
+  <string name="volt_value_unknown">–</string>
+  <string name="volt_connector_ccs" translatable="false">CCS Combo 2</string>
+  <string name="volt_connector_type2" translatable="false">Type 2</string>
+  <string name="volt_connector_chademo" translatable="false">CHAdeMO</string>
+  <string name="volt_charger_compatible">Compatible with your %1$s</string>
+  <string name="volt_charger_incompatible">No connector for your %1$s</string>
+  <string name="volt_charger_connectors_unknown">Connectors not given in the open data</string>
+  <string name="volt_charger_card_yes">Card payment accepted</string>
+  <string name="volt_charger_card_no">No card payment</string>
+  <string name="volt_charger_availability_unknown">Real-time availability unknown: check on site or in the operator’s app.</string>
+  <string name="volt_charger_source">Source: IRVE open data, transport.data.gouv.fr</string>
+  <string name="volt_charger_source_dated">Source: IRVE open data, transport.data.gouv.fr (data of %1$s)</string>
+  <plurals name="volt_route_charging_stops">
+    <item quantity="one">%1$d charging stop on the way</item>
+    <item quantity="other">%1$d charging stops on the way</item>
+  </plurals>
 </resources>

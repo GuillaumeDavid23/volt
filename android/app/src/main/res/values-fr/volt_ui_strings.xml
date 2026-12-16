@@ -84,4 +84,37 @@
   <string name="volt_state_loading">Chargement…</string>
   <string name="volt_percent">%1$d %%</string>
   <string name="volt_range_short">≈ %1$d km</string>
+  <!-- Remplacements des textes upstream qui nomment Organic Maps à l’écran. -->
+  <string name="volt_share_place_subject">%1$s sur VoltNav</string>
+  <string name="volt_share_place_subject_default">Un lieu sur VoltNav</string>
+  <string name="volt_share_bookmarks_subject">Des favoris VoltNav ont été partagés avec vous</string>
+  <string name="volt_share_bookmarks_body">Bonjour,\n\nVoici mes favoris en pièce jointe. Ils s’ouvrent dans VoltNav et dans toute application de cartes qui lit les fichiers KML ou KMZ.</string>
+  <string name="volt_disconnect_usb_cable">Débranchez le câble USB ou insérez une carte mémoire pour utiliser VoltNav.</string>
+  <string name="volt_storage_error_message">Le stockage externe est inaccessible. La carte SD a peut-être été retirée ou endommagée, ou le système de fichiers est en lecture seule. Vérifiez votre carte SD.</string>
+  <string name="volt_car_used_on_car_screen">VoltNav est maintenant affiché sur l’écran de la voiture.</string>
+  <string name="volt_background_recording_warning">Pour que l’enregistrement du trajet continue écran éteint, excluez VoltNav de l’optimisation de la batterie. Sur Samsung, ajoutez-la à la liste « Applications jamais en veille ».</string>
+  <!-- Encart borne de la fiche lieu -->
+  <string name="volt_charger_here">Borne de recharge ici</string>
+  <string name="volt_charger_nearby">Bornes à %1$d m</string>
+  <string name="volt_charger_network_unknown">Opérateur non renseigné</string>
+  <string name="volt_charger_power_kw">%1$s kW</string>
+  <string name="volt_charger_class_normal">Recharge normale</string>
+  <string name="volt_charger_class_fast">Recharge rapide</string>
+  <string name="volt_charger_class_ultra">Recharge ultra-rapide</string>
+  <string name="volt_charger_class_unknown">Puissance non renseignée</string>
+  <string name="volt_charger_points_label">Points de charge</string>
+  <string name="volt_value_unknown">–</string>
+  <string name="volt_charger_compatible">Compatible avec votre %1$s</string>
+  <string name="volt_charger_incompatible">Aucune prise pour votre %1$s</string>
+  <string name="volt_charger_connectors_unknown">Prises non renseignées dans les données ouvertes</string>
+  <string name="volt_charger_card_yes">Paiement par carte accepté</string>
+  <string name="volt_charger_card_no">Pas de paiement par carte</string>
+  <string name="volt_charger_availability_unknown">Disponibilité en temps réel inconnue : vérifiez sur place ou dans l’application de l’opérateur.</string>
+  <string name="volt_charger_source">Source : données ouvertes IRVE, transport.data.gouv.fr</string>
+  <string name="volt_charger_source_dated">Source : données ouvertes IRVE, transport.data.gouv.fr (données du %1$s)</string>
+  <plurals name="volt_route_charging_stops">
+    <item quantity="one">%1$d arrêt de recharge sur le trajet</item>
+    <item quantity="many">%1$d arrêts de recharge sur le trajet</item>
+    <item quantity="other">%1$d arrêts de recharge sur le trajet</item>
+  </plurals>
 </resources>

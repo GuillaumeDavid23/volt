@@ -141,6 +141,11 @@ public class SearchFragmentController extends Fragment implements SearchFragment
   private float mInitialY = 0f;
   private int mTouchSlop = 0;
 
+  // VoltNav: the keyboard Search key keeps the results list on screen (half the sheet, the map with the
+  // result marks above it). Collapsing to the peek height left only the search bar, which read as the
+  // sheet closing.
+  private static final int SUBMITTED_SHEET_STATE = BottomSheetBehavior.STATE_HALF_EXPANDED;
+
   private int mMinCollapsedPeekHeight = 0;
   private final Observer<Integer> mTopHeaderHeightObserver = height ->
   {
@@ -375,7 +380,7 @@ public class SearchFragmentController extends Fragment implements SearchFragment
   @Override
   public void onQuerySubmitted()
   {
-    showSearchSheet(BottomSheetBehavior.STATE_COLLAPSED);
+    showSearchSheet(SUBMITTED_SHEET_STATE);
   }
 
   @Override

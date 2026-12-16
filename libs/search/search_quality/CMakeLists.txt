@@ -26,5 +26,7 @@ endif()
 omim_add_tool_subdirectory(features_collector_tool)
 omim_add_tool_subdirectory(samples_generation_tool)
 omim_add_tool_subdirectory(search_quality_tool)
+# VoltNav: real-life query benchmark (tools/volt/search_bench).
+omim_add_tool_subdirectory(volt_search_bench)
 
 omim_add_test_subdirectory(search_quality_tests)

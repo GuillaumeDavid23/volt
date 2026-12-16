@@ -10,6 +10,7 @@ import androidx.car.app.model.ListTemplate;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
+import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.Framework;
@@ -20,10 +21,28 @@ import app.organicmaps.sdk.util.DateUtils;
 
 public class HelpScreen extends BaseMapScreen
 {
+  @NonNull
+  private final VoltCarDataProbe mCarData;
+
   public HelpScreen(@NonNull CarContext carContext, @NonNull OrganicMaps organicMapsContext,
                     @NonNull Renderer surfaceRenderer)
   {
     super(carContext, organicMapsContext, surfaceRenderer);
+    mCarData = new VoltCarDataProbe(carContext, this::invalidate);
+  }
+
+  @Override
+  public void onCreate(@NonNull LifecycleOwner owner)
+  {
+    super.onCreate(owner);
+    mCarData.start();
+  }
+
+  @Override
+  public void onDestroy(@NonNull LifecycleOwner owner)
+  {
+    mCarData.stop();
+    super.onDestroy(owner);
   }
 
   @NonNull
@@ -51,6 +70,12 @@ public class HelpScreen extends BaseMapScreen
     final ItemList.Builder builder = new ItemList.Builder();
     builder.addItem(createVersionInfo());
     builder.addItem(createDataVersionInfo());
+    // Volt: what the car reports through Android Auto, to check on a road test whether it exposes its battery.
+    builder.addItem(new Row.Builder()
+                        .setTitle(getCarContext().getString(R.string.volt_car_data_title))
+                        .addText(mCarData.modelText())
+                        .addText(mCarData.energyText())
+                        .build());
     return new ListTemplate.Builder().setHeader(createHeader()).setSingleList(builder.build()).build();
   }
 

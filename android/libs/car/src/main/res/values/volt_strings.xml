@@ -2,4 +2,20 @@
 <resources>
   <string name="volt_battery_data_unavailable">Battery data unavailable</string>
   <string name="volt_estimated_range">Estimated range: about %1$d km</string>
+  <!-- Android Auto, next to the arrival time. %1$s is a percentage such as "18 %". -->
+  <string name="volt_car_arrival_soc">Arrival ≈ %1$s</string>
+  <string name="volt_car_arrival_insufficient">Battery short: %1$s at arrival</string>
+  <string name="volt_car_next_charging_stop">⚡ Charging stop in %1$d km</string>
+  <string name="volt_car_charging_planned">⚡ Charging stop planned</string>
+  <string name="volt_car_category_charging">Charging station</string>
+  <string name="volt_aa_request_permission_activity_text">VoltNav on Android Auto needs the location permission to guide you</string>
+  <!-- Help screen: data the car itself reports through Android Auto (diagnostic, not used for planning). -->
+  <string name="volt_car_data_title">Data reported by the car</string>
+  <string name="volt_car_data_battery">Battery: %1$s</string>
+  <string name="volt_car_data_range">range: %1$s</string>
+  <string name="volt_car_data_waiting">waiting</string>
+  <string name="volt_car_data_not_provided">not provided</string>
+  <string name="volt_car_data_unavailable">unavailable</string>
+  <string name="volt_car_data_unknown">unknown</string>
+  <string name="volt_car_data_not_supported">not supported (%1$s)</string>
 </resources>

@@ -65,6 +65,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private Trip mTrip = new Trip.Builder().setLoading(true).build();
   @Nullable
   private RoutingInfo mLastRoutingInfo;
+  private final VoltCarTrip mVoltTrip = new VoltCarTrip();
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -153,6 +154,13 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     Logger.i(TAG);
     getLocationHelper().stopNavigationSimulation();
     mRouteSimulationEnabled = false;
+  }
+
+  @Override
+  public void onBuiltRoute()
+  {
+    // Volt: a reroute changes the route profile used for the distance to the next charging stop.
+    mVoltTrip.reset();
   }
 
   @Override
@@ -373,7 +381,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
-    mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE);
+    mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
+                                    mVoltTrip.createTripText(getCarContext(), info));
     mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);
     invalidate();

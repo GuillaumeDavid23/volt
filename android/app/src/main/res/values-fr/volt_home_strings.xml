@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_home_where_to">Où allez-vous ?</string>
+  <string name="volt_home_more">Plus</string>
+  <string name="volt_home_expand">Afficher les raccourcis, les recherches récentes et mes lieux</string>
+  <string name="volt_my_places">Mes lieux</string>
+  <string name="volt_home_chargers">Bornes</string>
+  <string name="volt_home_chargers_nearby">autour</string>
+  <string name="volt_home_recent">récent</string>
+  <string name="volt_home_section_recent">Récents</string>
+  <string name="volt_home_section_places">Mes lieux</string>
+  <string name="volt_home_clear">Effacer</string>
+  <string name="volt_home_see_all">Tout voir</string>
+  <string name="volt_home_recent_empty">Vos recherches récentes apparaîtront ici.</string>
+  <string name="volt_home_places_empty">Aucune liste pour l\'instant. Enregistrez un lieu avec l\'étoile de sa fiche.</string>
+  <plurals name="volt_home_places_count">
+    <item quantity="one">%d lieu</item>
+    <item quantity="other">%d lieux</item>
+  </plurals>
+  <plurals name="volt_home_tracks_count">
+    <item quantity="one">%d parcours</item>
+    <item quantity="other">%d parcours</item>
+  </plurals>
+  <string name="volt_home_clear_recent_title">Effacer les recherches récentes ?</string>
+  <string name="volt_home_vehicle">Véhicule</string>
+  <string name="volt_place_home">Domicile</string>
+  <string name="volt_place_work">Travail</string>
+  <string name="volt_place_set">Définir</string>
+  <string name="volt_place_set_title">Définir %1$s</string>
+  <string name="volt_place_set_hint">Utilisez votre position actuelle, ou ouvrez un lieu (recherche ou appui long sur la carte) et choisissez « %1$s » dans sa fiche.</string>
+  <string name="volt_place_use_position">Utiliser ma position</string>
+  <string name="volt_place_change">Modifier</string>
+  <string name="volt_place_clear">Retirer</string>
+  <string name="volt_place_saved">%1$s enregistré sur ce téléphone</string>
+  <string name="volt_place_position_of">Position du %1$s</string>
+  <string name="volt_place_save_as">Enregistrer comme</string>
+  <string name="volt_places_history">Historique</string>
+  <string name="volt_nearby_summary">Télécharger les régions à moins de 25, 50 ou 100 km</string>
+</resources>

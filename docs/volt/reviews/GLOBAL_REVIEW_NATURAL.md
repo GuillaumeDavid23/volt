@@ -15,7 +15,8 @@ Rapport destiné à la contre-expertise. Chantier expérimental décidé par Gui
 | Moteur Android `NaturalEngine` (ONNX Runtime Android 1.28, AudioTrack en flux, focus et attributs de navigation, début et fin lus sur la tête de lecture) | oui | compilation, ktlint, detekt ; APK CI (ci-dessous) | **non** |
 | Branchement dans `VoltNavVoice` (mode `NATURAL`, identifiant `voltnav-natural`, repli voix système) | oui | compilation | **non** |
 | Laboratoire Natural (téléchargement ou import vérifié, interrupteur, aperçu, banc de synthèse) | oui | compilation | **non** |
-| Publication des fichiers ONNX (release GitHub) | préparée (`docs/volt/NATURAL_RELEASE.md`) | — | **non publiée : décision de Guillaume** |
+| Publication des fichiers ONNX (release GitHub) | **publiée** le 16/12 : pré-release `voltnav-natural-fr6-1` | empreintes servies revérifiées (`sha256sum -c` OK) | — |
+| Gestion de la voix dans Paramètres › Voix de navigation (télécharger, mettre à jour, supprimer, interrupteur) | oui | compilation, test JVM des versions | **non** |
 
 ## Licences (vérifiées le 16/12/2026)
 
@@ -184,7 +185,7 @@ Aucune permission ajoutée (vérifié avec `aapt2 dump permissions` sur l'APK `6
 ## Reste à faire
 
 1. Essais sur le S26 Ultra (Guillaume) : import ou téléchargement, aperçu, banc, puis navigation avec l'interrupteur allumé ; noter premier son, RTF, chauffe ; essai avec Android Auto et l'OBD2 actifs. Protocole : `docs/volt/VOICE_TEST_PROTOCOL.md`, section à compléter avec le laboratoire Natural.
-2. Validation finale de Guillaume pour publier la release `voltnav-natural-fr6-1` (`docs/volt/NATURAL_RELEASE.md`) ; audit de licences et d'empreintes fait (ci-dessus).
+2. Envoi par Guillaume de la demande de confirmation à Kyutai sur la voix Estelle (brouillon et trace des échanges : `docs/volt/licenses/VOLTNAV_NATURAL.md`).
 3. Écoute à l'aveugle (Estelle int8 contre Google, Samsung, Piper) et dictionnaire des noms.
 4. Si le poids d'ONNX Runtime gêne : build réduit aux opérateurs utilisés.
 5. Avant une version publique ou payante : build ONNX Runtime minimal sans télémétrie ; confirmation des droits sur la voix Estelle.

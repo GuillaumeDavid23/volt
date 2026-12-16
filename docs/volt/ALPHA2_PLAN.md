@@ -34,11 +34,12 @@ Natif = demande une compilation C++ (APK complet). Kotlin = contrôles rapides s
 | A2-4 | Identité VoltNav complète, mentions légales des cartes | PR #16 (CI verte), `GLOBAL_REVIEW_BRANDING.md`, `GLOBAL_REVIEW_MAPS.md` §2 | FB-013 (À propos) | P1 | non | A2-0, décision licence |
 | A2-5 | Cartes hors ligne intelligentes | Étude PR #19 (`GLOBAL_REVIEW_MAPS.md`, lots M1 à M5) | FB-006, FB-007, FB-008 | P0 (M1-M3), P1 (M4-M5) | M1 non ; JNI ensuite | décision licence ; A2-7 pour FB-007 |
 | A2-6 | Refonte UX/UI 2.1 : navigation principale, Mes lieux, guidage | Propositions PR #20 (`UI_2_1_PROPOSALS.md`, lots 2.1-A à E) | FB-001, FB-012, FB-013, FB-014 | P1 | non (E : styles) | choix A/B/C ; A2-2 avant le lot A ; A2-7 avant le lot D |
-| A2-7 | Routing Engine 2.0 | PR #13 (`ROUTING_ENGINE_REVIEW.md` §9-§10, benchmark) | FB-004 (à préserver) | P1 | **oui** | A2-0 |
+| A2-7 | Routing Engine 2.0 | PR #13 (`ROUTING_ENGINE_REVIEW.md` §9-§10, benchmark) | FB-004 (à préserver), FB-018 (gabarit, étude), FB-019 (étapes, étude) | P1 | **oui** | A2-0 |
 | A2-8 | Évitement personnalisé (villes, routes, zones) | Étude PR #13 §11 (étapes E1 à E6) | FB-003, FB-015 | P1 (E1, E3, E5), P2 (E2, E4) | **oui** | A2-7 ; A2-6 pour E6 |
 | A2-9 | Traffic Engine : informations routières | PR #11 (`GLOBAL_REVIEW_PR11.md`, sources, relais) | FB-002, FB-016 | P1 (affichage), P2 (influence sur l'itinéraire) | non (affichage) | A2-0 ; A2-7 pour l'influence |
 | A2-10 | VoltNav Natural | PR #14 (`GLOBAL_REVIEW_NATURAL.md`), poids int8 prêts | — | P2 | non (ORT en AAR) | A2-0 |
 | A2-11 | Modernisation et pertinence de la recherche (commerces introuvables, classement) | `GLOBAL_REVIEW_SEARCH.md` §2-§3 (PR #21) : P1 requêtes de référence, P2 « Lieu introuvable ? », P3 moteur, P4 en ligne (validation) | FB-010, FB-011 | P1 (P1, P2), P2 (P3, P4) | P3 oui | A2-2 |
+| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt (coordination) | fil « Construire VoltNav Places Engine » ; s'appuie sur A2-5 (régions) et A2-11 (recherche) | FB-010, FB-011 | P2 | à définir | A2-5, A2-11 |
 | A2-12 | Optimisation CI (suite) | PR #17, `docs/volt/CI.md` | — | P0 (#17), P1 (suite) | non | — |
 | A2-13 | Stabilisation et livraison | `ROAD_TEST_CHECKLIST.md`, `INTEGRATION_17DEC.md` | tous | P0 en fin | oui (APK final) | tous les lots retenus |
 
@@ -119,6 +120,16 @@ Les critères détaillés des retours sont dans `USER_FEEDBACK.md` ; ceux des ch
 | A2-10 | poids d'ORT mesuré dans l'APK ; premier son et RTF mesurés sur le S26 Ultra ; repli voix système à chaque erreur | interrupteur éteint par défaut |
 | A2-11 | rapport chiffré sur la liste de référence avant tout code ; hors ligne reste le défaut ; aucun service en ligne sans validation | — |
 
+### 4.1 Contrainte de portabilité (iOS et CarPlay à terme), décidée le 16/12/2026
+
+Aucun chantier iOS dans l'Alpha 2, mais chaque PR intégrée respecte ces règles (critère d'entrée commun) :
+
+- Logique métier (calculs, décisions, formats, filtres) dans `android/libs/ev` en Kotlin pur sans dépendance Android, ou en C++ dans `libs/` ; l'app Android ne garde que l'interface, le Bluetooth, les services système et le branchement.
+- Formats communs et documentés pour les cartes, les packs Places, le trafic, les profils véhicules et les modèles vocaux (aucun format lisible seulement par du code Android).
+- Toute modification C++ reste compilable pour iOS : pas d'API Android ni de JNI hors des fichiers `*_android.cpp` ou `android/sdk`, conditions CMake respectées.
+- Le fil d'intégration signale toute logique métier ajoutée dans du code Android sans raison ; l'étude de portabilité (fil dédié) établit la matrice et la piste d'une CI iOS.
+- Aucune dépense ni inscription Apple Developer sans validation.
+
 ## 5. Règles CI
 
 Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.
@@ -130,6 +141,8 @@ Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.
 - Regrouper les changements natifs d'une même vague pour éviter des compilations redondantes.
 
 ## 6. Décisions attendues du Mainteneur
+
+La liste à jour des points à valider est dans `ROADMAP.md` (section Alpha 2, V1 à V9). Le tableau ci-dessous garde l'état du 16/12 au matin.
 
 | Décision | Bloque | Recommandation |
 |---|---|---|
@@ -156,6 +169,15 @@ Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.
 - Rayon par défaut 25 km autour de la position, réglable à 50 ou 100 km.
 - Taille affichée et confirmation avant tout téléchargement.
 - Téléchargement automatique **désactivé par défaut**, et soumis à la résolution de la question des serveurs cartographiques Organic Maps.
+
+**Cartes hors ligne, compléments du 16/12 (intégration de #19 validée)**
+
+- Proposition des cartes environnantes dès le premier démarrage (une seule proposition, avec taille et confirmation).
+- Détection et téléchargement des cartes manquantes le long d'un itinéraire (M4, vague 3), avec la même confirmation.
+- Plafonds 10 régions et 1 Go : dépassables par une confirmation explicite supplémentaire (ex. long trajet de vacances) ; marge d'espace libre et préférences réseau (Wi-Fi seulement, confirmation en données mobiles) toujours appliquées, sans exception.
+- Accès à la fonction placé par #20 (Plus, Réglages > Cartes, premier démarrage).
+- Coordination future avec VoltNav Places Engine (A2-14) : les packs régionaux de commerces et points d'intérêt suivront le même découpage par région et les mêmes protections.
+- Infrastructure et droits d'utilisation des cartes Organic Maps : à résoudre avant toute automatisation à grande échelle ou diffusion publique.
 
 **Recherche (A2-2)**
 

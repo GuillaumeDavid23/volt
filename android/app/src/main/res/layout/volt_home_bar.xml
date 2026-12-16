@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home sheet, collapsed level (UI 2.1): "Where to?" field, Plus button, shortcut chips. Swipe up or tap the
+     handle for the half and full levels (VoltHomeSheet). Bound by VoltHomeBar. -->
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_home_bar"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/bg_volt_home_bar"
+  android:elevation="@dimen/volt_home_bar_elevation"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_m"
+  android:paddingBottom="@dimen/volt_space_m">
+
+  <FrameLayout
+    android:id="@+id/volt_home_handle"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/volt_home_handle_area"
+    android:contentDescription="@string/volt_home_expand"
+    android:focusable="true"
+    android:clickable="true">
+    <View
+      android:layout_width="40dp"
+      android:layout_height="5dp"
+      android:layout_gravity="center"
+      android:background="@drawable/bg_volt_handle" />
+  </FrameLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+      android:id="@+id/volt_home_search"
+      android:layout_width="0dp"
+      android:layout_height="@dimen/volt_home_field_height"
+      android:layout_weight="1"
+      android:background="@drawable/bg_volt_home_field"
+      android:clickable="true"
+      android:focusable="true"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_l">
+      <ImageView
+        android:id="@+id/btn_search"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:duplicateParentState="true"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_search"
+        app:tint="@color/volt_on_surface_secondary" />
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:text="@string/volt_home_where_to"
+        android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+        android:textColor="@color/volt_on_surface_secondary" />
+    </LinearLayout>
+
+    <ImageButton
+      android:id="@+id/menu_button"
+      android:layout_width="@dimen/volt_home_field_height"
+      android:layout_height="@dimen/volt_home_field_height"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:background="@drawable/bg_volt_home_plus"
+      android:contentDescription="@string/volt_home_more"
+      app:srcCompat="@drawable/ic_volt_grid"
+      app:tint="@color/volt_brand" />
+  </LinearLayout>
+
+  <HorizontalScrollView
+    android:id="@+id/volt_home_chips_scroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:clipToPadding="false"
+    android:scrollbars="none"
+    android:visibility="@integer/volt_home_chips_visibility">
+    <LinearLayout
+      android:id="@+id/volt_home_chips"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal">
+      <!-- Fixed chip: keeps the btn_bookmarks id of the former bottom bar. -->
+      <LinearLayout
+        android:id="@+id/btn_bookmarks"
+        style="@style/Volt.HomeChip"
+        tools:ignore="UseCompoundDrawables">
+        <ImageView
+          style="@style/Volt.HomeChip.Icon"
+          android:importantForAccessibility="no"
+          app:srcCompat="@drawable/ic_volt_star" />
+        <TextView
+          style="@style/Volt.HomeChip.Title"
+          android:text="@string/volt_my_places" />
+      </LinearLayout>
+    </LinearLayout>
+  </HorizontalScrollView>
+</LinearLayout>

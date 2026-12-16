@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav UI 2.1 home sheet (collapsed bar, half and full levels). -->
+<resources>
+  <style name="Volt.HomeChip" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginEnd">@dimen/volt_space_s</item>
+    <item name="android:minHeight">@dimen/volt_home_chip_height</item>
+    <item name="android:background">@drawable/bg_volt_home_tile</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:orientation">horizontal</item>
+    <item name="android:paddingStart">@dimen/volt_space_m</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
+  </style>
+
+  <style name="Volt.HomeChip.Icon" parent="">
+    <item name="android:layout_width">20dp</item>
+    <item name="android:layout_height">20dp</item>
+    <item name="android:layout_marginEnd">@dimen/volt_space_s</item>
+    <item name="tint">@color/volt_brand</item>
+  </style>
+
+  <style name="Volt.HomeChip.Title" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:maxWidth">@dimen/volt_home_chip_text_max</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:singleLine">true</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+  </style>
+
+  <style name="Volt.HomeChip.Subtitle" parent="">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:maxWidth">@dimen/volt_home_chip_text_max</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:singleLine">true</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+    <item name="android:textSize">12sp</item>
+  </style>
+
+  <style name="Volt.HomeTile" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:minHeight">@dimen/volt_home_tile_height</item>
+    <item name="android:background">@drawable/bg_volt_home_tile</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+    <item name="android:gravity">center</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:padding">@dimen/volt_space_s</item>
+  </style>
+
+  <style name="Volt.HomeTile.Icon" parent="">
+    <item name="android:layout_width">24dp</item>
+    <item name="android:layout_height">24dp</item>
+    <item name="android:layout_marginBottom">@dimen/volt_space_xs</item>
+    <item name="tint">@color/volt_brand</item>
+  </style>
+
+  <style name="Volt.HomeTile.Title" parent="Volt.HomeChip.Title">
+    <item name="android:maxWidth">@dimen/volt_home_tile_text_max</item>
+  </style>
+
+  <style name="Volt.HomeTile.Subtitle" parent="Volt.HomeChip.Subtitle">
+    <item name="android:maxWidth">@dimen/volt_home_tile_text_max</item>
+  </style>
+</resources>

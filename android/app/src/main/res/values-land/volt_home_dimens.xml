@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Landscape bar: field and Plus only (no chips). -->
+  <dimen name="volt_home_bar_clearance">108dp</dimen>
+</resources>

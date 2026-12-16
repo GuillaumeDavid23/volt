@@ -28,9 +28,11 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
+import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.downloader.CountrySuggestFragment;
+import app.organicmaps.downloader.DownloaderActivity;
 import app.organicmaps.maplayer.MapButtonsViewModel;
 import app.organicmaps.routing.RoutePointLabels;
 import app.organicmaps.sdk.Framework;
@@ -48,13 +50,14 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.Language;
 import app.organicmaps.sdk.util.SharedPropertiesUtils;
 import app.organicmaps.util.UiUtils;
-import app.organicmaps.widget.PlaceholderView;
 import app.organicmaps.widget.SearchShimmerView;
 import app.organicmaps.widget.SearchToolbarController;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
+import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 
 public class SearchFragment extends Fragment implements SearchListener, CategoriesAdapter.CategoriesUiListener
@@ -77,7 +80,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   @Nullable
   private ValueAnimator mPickerActionsAnimator;
   private boolean mPickerActionsShown;
-  private PlaceholderView mResultsPlaceholder;
+  // VoltNav: "Place not found?" state instead of the plain placeholder.
+  private VoltSearchNotFoundView mResultsPlaceholder;
   private SearchShimmerView mShimmerView;
   private SearchPageViewModel mSearchViewModel;
   private MapButtonsViewModel mMapButtonsViewModel;
@@ -384,8 +388,44 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     final boolean show = !mSearchRunning && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
 
+    if (show)
+      mResultsPlaceholder.bind(getQuery(), mapsDate(), !RoutingController.get().isNavigating());
     UiUtils.showIf(show, mResultsPlaceholder);
   }
+
+  @Nullable
+  private static Date mapsDate()
+  {
+    try
+    {
+      return Framework.getDataVersion();
+    }
+    catch (AssertionError e)
+    {
+      return null;
+    }
+  }
+
+  private final VoltSearchNotFoundView.Listener mNotFoundListener = new VoltSearchNotFoundView.Listener() {
+    @Override
+    public void onRetry(@NonNull String query)
+    {
+      mToolbarController.setQuery(query);
+    }
+
+    @Override
+    public void onDownloadMaps()
+    {
+      startActivity(new Intent(requireContext(), DownloaderActivity.class));
+    }
+
+    @Override
+    public void onAddPlace()
+    {
+      if (requireActivity() instanceof MwmActivity activity)
+        activity.showPositionChooserForEditor(true /* isBusiness */, false /* applyPosition */);
+    }
+  };
 
   private void hideShimmer()
   {
@@ -453,7 +493,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       updateAllRecyclerBottomPadding();
     });
     mResultsPlaceholder = mResultsFrame.findViewById(R.id.placeholder);
-    mResultsPlaceholder.setContent(R.string.search_not_found, R.string.search_not_found_query);
+    mResultsPlaceholder.setListener(mNotFoundListener);
     mShimmerView = mResultsFrame.findViewById(R.id.search_shimmer);
     mSearchAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
       @Override

@@ -21,6 +21,9 @@
     <!-- VoltNav: charging stations from the IRVE open data (VoltChargerCard). -->
     <include layout="@layout/volt_place_charger" />
 
+    <!-- VoltNav UI 2.1: save the place as Home or Work (VoltPlaceShortcuts). -->
+    <include layout="@layout/volt_place_shortcuts" />
+
     <LinearLayout
       android:id="@+id/plus_details"
       android:layout_width="match_parent"

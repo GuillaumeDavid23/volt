@@ -1,6 +1,6 @@
 # VoltNav Natural : publication des poids (préparée, non publiée)
 
-Publication **autorisée par Guillaume le 16/12** (après audit). À la date de ce document, rien n'est encore publié. Le dépôt `GuillaumeDavid23/volt` est **public** : une release GitHub y est une diffusion publique des graphes ONNX (œuvre dérivée CC BY 4.0 de Kyutai, redistribution permise avec attribution).
+Publication **autorisée par Guillaume le 16/12** (après audit) et **faite le 16/12** depuis son PC : pré-release `voltnav-natural-fr6-1`, fichiers servis revérifiés depuis le cloud (`sha256sum -c` OK). Licences et échanges avec Kyutai : `licenses/VOLTNAV_NATURAL.md`. Le dépôt `GuillaumeDavid23/volt` est **public** : une release GitHub y est une diffusion publique des graphes ONNX (œuvre dérivée CC BY 4.0 de Kyutai, redistribution permise avec attribution).
 
 ## Ce que l'app attend
 

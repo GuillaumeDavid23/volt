@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: maps around you (offline regions within a radius). -->
+<resources>
+  <string name="volt_nearby_title">Maps around you</string>
+  <string name="volt_nearby_radius">Radius around your position</string>
+  <string name="volt_nearby_25">25 km</string>
+  <string name="volt_nearby_50">50 km</string>
+  <string name="volt_nearby_100">100 km</string>
+  <string name="volt_nearby_searching">Looking for map regions…</string>
+  <string name="volt_nearby_no_location">Your position is not known yet. Turn on location, then come back.</string>
+  <string name="volt_nearby_none">No map region within %1$d km.</string>
+  <string name="volt_nearby_all_present">All %1$d regions within %2$d km are already on this phone.</string>
+  <string name="volt_nearby_found">%1$d regions within %2$d km, %3$d already on this phone.</string>
+  <string name="volt_nearby_row">%1$s · %2$s · %3$s</string>
+  <string name="volt_nearby_here">here</string>
+  <string name="volt_nearby_km">%1$d km</string>
+  <string name="volt_nearby_update">update, %1$s</string>
+  <string name="volt_nearby_installed">on this phone</string>
+  <string name="volt_nearby_queued">downloading</string>
+  <string name="volt_nearby_download_none">Nothing to download</string>
+  <plurals name="volt_nearby_download">
+    <item quantity="one">Download %1$d map (%2$s)</item>
+    <item quantity="other">Download %1$d maps (%2$s)</item>
+  </plurals>
+  <string name="volt_nearby_summary_wifi">%1$s to download over Wi-Fi, %2$s free afterwards.</string>
+  <string name="volt_nearby_summary_mobile">%1$s to download over mobile data, %2$s free afterwards. Your mobile data setting applies.</string>
+  <string name="volt_nearby_no_space">Not enough storage: VoltNav keeps at least %1$s free.</string>
+  <string name="volt_nearby_offline">No connection. Connect to download.</string>
+  <string name="volt_nearby_hint">Nothing is downloaded until you press the button. Maps come from the Organic Maps servers, with OpenStreetMap data.</string>
+  <string name="volt_nearby_over_limit_hint">More than 10 maps or 1 GB: you will be asked to confirm.</string>
+  <string name="volt_nearby_over_limit_title">Large download</string>
+  <string name="volt_nearby_over_limit_message">You are about to download %1$d maps, %2$s in total. VoltNav normally stops at %3$d maps or %4$s at once. Storage and mobile data checks still apply.</string>
+  <string name="volt_nearby_over_limit_confirm">Download anyway</string>
+</resources>

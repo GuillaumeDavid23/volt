@@ -13,15 +13,39 @@ Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2,
 | A2-2 | Bugs de recherche (touche Rechercher, commerce introuvable) | FB-009, FB-010 | P0 | 🛠️ correction de FB-009 décidée (résultats visibles après validation au clavier), FB-010 en diagnostic |
 | A2-3 | Alertes radars conformes aux règles de chaque pays | FB-017, FB-005 | P0 | ⬜ étude faite (PR #11) |
 | A2-4 | Identité VoltNav complète (PR #16), mentions des données cartographiques | FB-013 | P1 | 🟡 PR #16 compilée, CI verte |
-| A2-5 | Cartes hors ligne intelligentes (régions voisines, itinéraire, espace, réseau) | FB-006, FB-007, FB-008 | P0 | ⬜ principe validé (rayon 25 km, 50 ou 100 km, taille + confirmation, automatique éteint) ; serveurs et licence des cartes à trancher |
+| A2-5 | Cartes hors ligne intelligentes (régions voisines, itinéraire, espace, réseau) | FB-006, FB-007, FB-008 | P0 | 🟡 PR #19 (planificateur, JNI, écran « Cartes autour de vous ») validée pour l'Alpha 2, non essayée sur téléphone ; à venir : proposition au premier démarrage, cartes manquantes le long d'un itinéraire, dépassement des plafonds 10 régions / 1 Go sur confirmation explicite ; serveurs et droits des cartes à résoudre avant toute automatisation à grande échelle |
 | A2-6 | Refonte UX/UI 2.1 (navigation principale, Mes lieux, guidage) | FB-001, FB-012, FB-013, FB-014 | P1 | ⬜ option A validée : volet unique multi-niveaux, recherche en bas, « Mes lieux », À propos dans les réglages |
-| A2-7 | Routing Engine 2.0 (PR #13) | FB-004 | P1 | 🟡 prototype et benchmark, hors Alpha 1 |
+| A2-7 | Routing Engine 2.0 (PR #13) ; études de faisabilité (implémentation après validation) gabarit du véhicule et étapes sans bouleverser l'itinéraire (« Conserver cet itinéraire ») | FB-004, FB-018, FB-019 | P1 | 🟡 prototype et benchmark, hors Alpha 1 |
 | A2-8 | Évitement personnalisé des villes, routes et zones (aussi pour les thermiques) | FB-003, FB-015 | P1/P2 | ⬜ étude PR #13 §11 |
-| A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 prototype non branché ; influence sur l'itinéraire seulement si couverture, fraîcheur et fiabilité suffisantes |
-| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 moteur Android et laboratoire développés, éteints par défaut ; non essayés sur téléphone ; poids non publiés |
+| A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 PR #11 intégrée dans `integration/alpha-2`, non branchée dans l'app ; moteur indépendant des fournisseurs, désactivable, sans Internet obligatoire ; `TrafficRoutingGate` éteint par défaut : aucune modification d'itinéraire sur données insuffisantes ou périmées |
+| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 moteur Android, gestion de la voix dans Paramètres › Voix de navigation et laboratoire développés, éteints par défaut (voix système par défaut) ; non essayés sur téléphone ; modèles publiés en pré-release `voltnav-natural-fr6-1` (empreintes vérifiées) ; droits sur la voix Estelle à faire confirmer par Kyutai (`licenses/VOLTNAV_NATURAL.md`) |
 | A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | ⬜ diagnostic fait (PR #21) : « My Kebab House » absent d'OpenStreetMap ; requêtes de référence puis « Lieu introuvable ? » |
+| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt, coordonnés avec les cartes hors ligne | FB-010, FB-011 | P2 | ⬜ nouveau chantier |
 | A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 PR #17 verte |
 | A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | ⬜ |
+
+### Points restant à valider par Guillaume (Alpha 2)
+
+Liste unique, tenue à jour par le fil d'intégration. Rien ici n'est fait sans son accord.
+
+| # | Point | Bloque | Décision ou proposition |
+|---|---|---|---|
+| V1 | Infrastructure cartographique | téléchargement automatique à grande échelle, diffusion publique | **orientation du 16/12** : à terme, infrastructure indépendante d'Organic Maps ; étude des ressources, licences et coûts avant tout déploiement (aucune dépense sans validation) |
+| V2 | Radars | A2-3 | **décidé** : alertes conformes dans l'Alpha 2 (#27). L'Alpha 1 annonce encore chaque radar fixe à son emplacement exact : en attendant, régler « Radars de vitesse » sur « Jamais » sur les téléphones de test ; **correctif de l'Alpha 1 validé** (16/12 12h23) : PR #30 vers `release/alpha-1` et nouvel APK Alpha 1 |
+| V3 | VoltNav Natural, publication des modèles | A2-10 | **publication validée** dans une release GitHub dédiée, sous réserve de la vérification effective des licences, des droits de redistribution commerciale, des attributions et des SHA-256 (et de la sécurité d'ONNX Runtime 1.28) ; téléchargement, installation, mise à jour et suppression des modèles depuis les réglages ; voix système par défaut |
+| V4 | Source du Places Engine | A2-14 | **orientation** : Overture Maps si le banc confirme sa pertinence, autres sources en complément |
+| V5 | Seuils proposés : routage (Intelligent ≤ +3 % de durée, calcul ≤ +15 %) et trafic (vitesses < 15 min, couverture ≥ 50 %) | A2-7, A2-9 | à confirmer à la lecture des résultats ; le trafic ne modifie jamais l'itinéraire sur données peu fiables ou périmées |
+| V6 | Protection de `main` | livraison | **validé** : contrôle « Ready to merge » obligatoire ; ruleset à créer depuis le PC (commande préparée) |
+| V7 | Tag de l'Alpha 1 | retour arrière | **validé** : tag sur `ad48bc9f` (APK livré), sans déplacer `v0.1.0-alpha.1` ni aucun autre tag ; à poser depuis le PC |
+| V8 | Correction OSM (FB-010) | FB-010 | **validé sous condition** : seulement à partir d'informations vérifiées et de sources autorisées |
+| V9 | Trafic : sources | A2-9 | **décidé** : flux publics autorisés en priorité, sans démarche administrative inutile ; relais VPS non déployé |
+| V10 | Recherche : abréviations et variantes | A2-11 | **décidé** : St/Saint, Ste/Sainte, accents, traits d'union, variantes ; normalisation ou recherche de secours si le moteur natif est trop risqué ; « St Riquier » en test de non-régression |
+
+Aucune fonction n'est validée physiquement tant qu'elle n'a pas été essayée sur téléphone ou dans Android Auto. Rapport global pour la contre-expertise : `reviews/ALPHA2_GLOBAL_REPORT.md`.
+
+Contrainte de portabilité pour tous les chantiers (16/12) : logique métier indépendante de la plateforme, formats communs, C++ compatible iOS, en vue d'une version iOS et CarPlay à terme (`ALPHA2_PLAN.md` §4.1). Étude de portabilité en cours ; aucun développement iOS ni inscription Apple Developer dans l'Alpha 2.
+
+Hors Alpha 2 sauf décision de Guillaume : **précision du positionnement** (fusion GPS, accéléromètre, gyroscope, éventuellement OBD2), chantier dédié à ouvrir plus tard ; aucun chantier de l'Alpha 2 ne la développe.
 
 Trafic communautaire : étude de faisabilité seulement, aucun développement. Aucune dépense, aucun déploiement externe ni diffusion publique sans accord de Guillaume.
 
@@ -86,13 +110,14 @@ Trafic communautaire : étude de faisabilité seulement, aucun développement. A
 - 🟡 Interface VoltNav 2.0, lot 2 : recherche, encart borne IRVE des fiches, batterie et arrêts dans la préparation d'itinéraire, cartes hors ligne, états vides (codé et testé hors téléphone, favoris et bouton Démarrer compris, corrections du verdict GO faites ; essais réels restent à faire, voir `docs/design/UI_2_0_LOT2_REPORT.md`)
 - 🟡 VoltNav Voice : option E validée ; écran « Voix de navigation » et branchement sur la navigation derrière un interrupteur expérimental éteint par défaut, repli sur la voix système, Laboratoire vocal corrigé ; compilé et testé en JVM, **jamais essayé sur téléphone ni en voiture** (voir `VOICE.md`)
 - ⬜ VoltNav Voice, backlog de la relecture du 16/12 (GO alpha expérimental à 0eae5da0) : vérification physique des chevauchements audio malgré la pause de 200 ms ; annonces batterie sur `VoltVehicle.snapshot()` après fusion de la PR #9 ; alertes de la PR #10 sur `VoltNavVoice.announce()`
-- 🟡 VoltNav Natural (Pocket TTS intégré, Alpha 2, interrupteur éteint par défaut) : export ONNX, socle Kotlin testé en JVM, moteur Android (ONNX Runtime 1.28) et laboratoire développés ; rien d'essayé sur téléphone, en voiture ni dans Android Auto ; release des modèles préparée, non publiée (voir `reviews/GLOBAL_REVIEW_NATURAL.md`, `NATURAL_RELEASE.md`)
+- 🟡 VoltNav Natural (Pocket TTS intégré, Alpha 2, interrupteur éteint par défaut) : export ONNX, socle Kotlin testé en JVM, moteur Android (ONNX Runtime 1.28), gestion dans les réglages et laboratoire développés ; rien d'essayé sur téléphone, en voiture ni dans Android Auto ; modèles publiés en pré-release `voltnav-natural-fr6-1` le 16/12 (voir `reviews/GLOBAL_REVIEW_NATURAL.md`, `NATURAL_RELEASE.md`, `licenses/VOLTNAV_NATURAL.md`)
 - ⬜ VoltNav Voice : mesures sur le S26 Ultra, écoute à l'aveugle, choix de la voix recommandée, essais routiers et Android Auto, activation par défaut
 
 ## Phase 5 : améliorations
 
 - ⬜ Disponibilité temps réel (IRVE dynamique, indicative)
 - ⬜ Météo, tarifs, multi-véhicules
+- 🟡 Trafic temps réel : étude des flux ouverts Bison Futé / DIR et moteur Kotlin indépendant des fournisseurs, durci après la contre-expertise du 16/12 (testé en JVM sur extraits réels, non branché dans l'app ni le routage, fermetures automatiques interdites tant que l'appariement n'est pas validé sur la carte réelle ; aucune couverture des autoroutes Sanef, aucune vitesse plaçable dans la Somme et le Pas-de-Calais). Relais mutualisé sur le VPS conçu, non déployé. Voir `reviews/GLOBAL_REVIEW_PR11.md`
 
 ## Notifications
 

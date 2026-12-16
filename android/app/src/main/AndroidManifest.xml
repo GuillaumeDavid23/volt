@@ -500,6 +500,12 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.maps.VoltNearbyMapsActivity"
+        android:label="@string/volt_nearby_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.ui.VoltAboutActivity"
         android:label="@string/volt_cat_about"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
@@ -532,7 +538,7 @@
         android:theme="@style/MwmTheme.CardBg"
         android:configChanges="orientation|screenLayout|screenSize"
         android:screenOrientation="fullUser"
-        android:label="@string/bookmarks_and_tracks"
+        android:label="@string/volt_my_places"
         android:parentActivityName="app.organicmaps.MwmActivity"
         android:windowSoftInputMode="adjustResize" />
 

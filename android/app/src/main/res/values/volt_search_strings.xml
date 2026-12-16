@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav search strings (empty results state). -->
+<resources>
+  <string name="volt_search_not_found_title">Place not found?</string>
+  <!-- %1$s: date of the offline maps, e.g. "10 November 2026". -->
+  <string name="volt_search_not_found_body">Search works offline on the OpenStreetMap maps of %1$s. A shop that opened or changed its name since then, or that was never added to OpenStreetMap, is not in them.</string>
+  <string name="volt_search_not_found_body_no_date">Search works offline on OpenStreetMap maps. A shop that opened or changed its name recently, or that was never added to OpenStreetMap, is not in them.</string>
+  <!-- %1$s: a shorter version of the query, e.g. "Kebab". -->
+  <string name="volt_search_not_found_retry">Search “%1$s”</string>
+  <string name="volt_search_not_found_download">Download more maps</string>
+  <string name="volt_search_not_found_add_place">Add this place to OpenStreetMap</string>
+</resources>

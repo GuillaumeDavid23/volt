@@ -1,0 +1,305 @@
+package fr.hexoria.volt.app.maps
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.edit
+import androidx.fragment.app.Fragment
+import androidx.preference.PreferenceManager
+import app.organicmaps.MwmApplication
+import app.organicmaps.R
+import app.organicmaps.base.BaseToolbarActivity
+import app.organicmaps.downloader.DownloaderActivity
+import app.organicmaps.downloader.MapManagerHelper
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.downloader.CountryItem
+import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.util.ConnectionState
+import app.organicmaps.sdk.util.StringUtils
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltHaptics
+import fr.hexoria.volt.ev.maps.GeoPoint
+import fr.hexoria.volt.ev.maps.MapBatchPlan
+import fr.hexoria.volt.ev.maps.MapBatchPlanner
+import fr.hexoria.volt.ev.maps.NearbyRadius
+import fr.hexoria.volt.ev.maps.NearbyRegions
+import fr.hexoria.volt.ev.maps.NetworkKind
+import fr.hexoria.volt.ev.maps.RegionCandidate
+import fr.hexoria.volt.ev.maps.RegionState
+import java.io.File
+import java.util.concurrent.Executors
+import kotlin.math.roundToInt
+
+/**
+ * "Maps around you": regions within 25, 50 or 100 km, their size, and one confirmed download.
+ * Nothing is downloaded before the user presses the button; the app's mobile data rules apply after it.
+ * The entry points (menu, settings) belong to the UX 2.1 work; [intent] is the only way in.
+ */
+class VoltNearbyMapsActivity : BaseToolbarActivity() {
+    override fun getFragmentClass(): Class<out Fragment> = VoltNearbyMapsFragment::class.java
+
+    override fun getToolbarTitle(): Int = R.string.volt_nearby_title
+
+    companion object {
+        private const val KEY_OFFERED = "volt_nearby_offered"
+
+        @JvmStatic
+        fun intent(context: Context): Intent = Intent(context, VoltNearbyMapsActivity::class.java)
+
+        /**
+         * First launch proposal: true until the screen was offered once. The caller (UX 2.1) decides where
+         * and when to show the proposal, then calls [markOffered]; the screen itself never downloads alone.
+         */
+        @JvmStatic
+        fun shouldOffer(context: Context): Boolean =
+            !PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OFFERED, false)
+
+        @JvmStatic
+        fun markOffered(context: Context) =
+            PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OFFERED, true) }
+    }
+}
+
+class VoltNearbyMapsFragment : Fragment() {
+    private lateinit var radiusGroup: MaterialButtonToggleGroup
+    private lateinit var status: TextView
+    private lateinit var list: LinearLayout
+    private lateinit var summary: TextView
+    private lateinit var download: Button
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var candidates: List<RegionCandidate> = emptyList()
+    private val selected = LinkedHashSet<String>()
+    private var plan: MapBatchPlan? = null
+    private var generation = 0
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        inflater.inflate(R.layout.volt_screen_nearby_maps, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        radiusGroup = view.findViewById(R.id.volt_nearby_radius)
+        status = view.findViewById(R.id.volt_nearby_status)
+        list = view.findViewById(R.id.volt_nearby_list)
+        summary = view.findViewById(R.id.volt_nearby_summary)
+        download = view.findViewById(R.id.volt_nearby_download)
+
+        radiusGroup.check(buttonFor(savedRadius()))
+        radiusGroup.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            val radius = radiusFor(id)
+            prefs().edit { putInt(KEY_RADIUS, radius.km) }
+            search(radius)
+        }
+        download.setOnClickListener {
+            VoltHaptics.confirm(it)
+            startDownload()
+        }
+        // Once the screen was seen, from any entry, the first launch proposal is not needed any more.
+        VoltNearbyMapsActivity.markOffered(requireContext())
+        search(savedRadius())
+    }
+
+    override fun onDestroy() {
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun search(radius: NearbyRadius) {
+        val location = MwmApplication.from(requireContext()).locationHelper.savedLocation
+        if (location == null) {
+            show(getString(R.string.volt_nearby_no_location), emptyList())
+            return
+        }
+        val center = GeoPoint(location.latitude, location.longitude)
+        val token = ++generation
+        show(getString(R.string.volt_nearby_searching), emptyList())
+        worker.execute {
+            val points = NearbyRegions.samplePoints(center, radius.km.toDouble())
+            val ids = MapManager.nativeFindCountries(
+                DoubleArray(points.size) { points[it].lat },
+                DoubleArray(points.size) { points[it].lon },
+            )
+            val regions = NearbyRegions.rank(center, points, ids.toList())
+            main.post {
+                if (token != generation || !isAdded) return@post
+                val found = regions.map { candidate(it.id, it.distanceKm) }
+                val offered = MapBatchPlanner.offer(found)
+                selected.clear()
+                selected += MapBatchPlanner.defaultSelection(offered)
+                show(statusText(radius, found, offered), found)
+            }
+        }
+    }
+
+    /** Reads the region's state from the map storage; this runs on the main thread like the downloader. */
+    private fun candidate(id: String, distanceKm: Double): RegionCandidate {
+        val item = CountryItem.fill(id)
+        val state = when (item.status) {
+            CountryItem.STATUS_DOWNLOADABLE, CountryItem.STATUS_FAILED -> RegionState.ABSENT
+
+            // UPDATABLE also covers a missing terrain layer; only a newer map counts as outdated here.
+            CountryItem.STATUS_UPDATABLE ->
+                if (MapManager.nativeHasLatestVersion(id)) RegionState.INSTALLED else RegionState.OUTDATED
+
+            CountryItem.STATUS_PROGRESS, CountryItem.STATUS_ENQUEUED, CountryItem.STATUS_APPLYING ->
+                RegionState.IN_QUEUE
+
+            else -> RegionState.INSTALLED
+        }
+        val bytes = if (state == RegionState.ABSENT || state == RegionState.OUTDATED) {
+            MapManager.nativeGetDownloadSize(arrayOf(id), false)
+        } else {
+            0L
+        }
+        return RegionCandidate(id, item.name ?: id, distanceKm, state, bytes)
+    }
+
+    private fun statusText(radius: NearbyRadius, found: List<RegionCandidate>, offered: List<RegionCandidate>): String =
+        when {
+            found.isEmpty() -> getString(R.string.volt_nearby_none, radius.km)
+            offered.isEmpty() -> getString(R.string.volt_nearby_all_present, found.size, radius.km)
+            else -> getString(R.string.volt_nearby_found, found.size, radius.km, found.size - offered.size)
+        }
+
+    private fun show(message: String, found: List<RegionCandidate>) {
+        candidates = found
+        status.text = message
+        list.removeAllViews()
+        for (c in found) list.addView(row(c))
+        refreshPlan()
+    }
+
+    private fun row(c: RegionCandidate): View {
+        val box = MaterialCheckBox(requireContext())
+        val km = c.distanceKm.roundToInt()
+        val where = if (km == 0) getString(R.string.volt_nearby_here) else getString(R.string.volt_nearby_km, km)
+        val detail = when (c.state) {
+            RegionState.ABSENT -> size(c.downloadBytes)
+            RegionState.OUTDATED -> getString(R.string.volt_nearby_update, size(c.downloadBytes))
+            RegionState.INSTALLED -> getString(R.string.volt_nearby_installed)
+            RegionState.IN_QUEUE -> getString(R.string.volt_nearby_queued)
+        }
+        box.text = getString(R.string.volt_nearby_row, c.name, where, detail)
+        val selectable = c.state == RegionState.ABSENT || c.state == RegionState.OUTDATED
+        box.isEnabled = selectable
+        box.isChecked = if (selectable) c.id in selected else c.state == RegionState.INSTALLED
+        box.setOnCheckedChangeListener { _, checked ->
+            if (checked) selected += c.id else selected -= c.id
+            refreshPlan()
+        }
+        return box
+    }
+
+    private fun refreshPlan() {
+        val free = File(Framework.nativeGetWritableDir()).usableSpace
+        val p = MapBatchPlanner.plan(candidates, selected, free, network())
+        plan = p
+        download.isEnabled = p.canDownload
+        download.text = if (p.selected.isEmpty()) {
+            getString(R.string.volt_nearby_download_none)
+        } else {
+            resources.getQuantityString(
+                R.plurals.volt_nearby_download,
+                p.selected.size,
+                p.selected.size,
+                size(p.totalBytes),
+            )
+        }
+        summary.visibility = if (candidates.isEmpty()) View.GONE else View.VISIBLE
+        summary.text = summaryText(p)
+    }
+
+    private fun summaryText(p: MapBatchPlan): String = when (p.blocker) {
+        MapBatchPlan.Blocker.NOT_ENOUGH_SPACE ->
+            getString(R.string.volt_nearby_no_space, size(MapBatchPlanner.FREE_SPACE_MARGIN_BYTES))
+
+        MapBatchPlan.Blocker.OFFLINE -> getString(R.string.volt_nearby_offline)
+
+        MapBatchPlan.Blocker.NOTHING_SELECTED, null -> {
+            val base = getString(
+                if (p.usesMobileData) R.string.volt_nearby_summary_mobile else R.string.volt_nearby_summary_wifi,
+                size(p.totalBytes),
+                size(p.freeBytesAfter.coerceAtLeast(0)),
+            )
+            if (p.overLimits.isEmpty()) base else base + "\n" + getString(R.string.volt_nearby_over_limit_hint)
+        }
+    }
+
+    /** Past 10 maps or 1 GB the user confirms once more, with the numbers; storage and network rules still apply. */
+    private fun confirmOverLimits(p: MapBatchPlan, onConfirm: () -> Unit) {
+        if (p.overLimits.isEmpty()) {
+            onConfirm()
+            return
+        }
+        MaterialAlertDialogBuilder(requireContext(), R.style.MwmTheme_AlertDialog)
+            .setTitle(R.string.volt_nearby_over_limit_title)
+            .setMessage(
+                getString(
+                    R.string.volt_nearby_over_limit_message,
+                    p.selected.size,
+                    size(p.totalBytes),
+                    MapBatchPlanner.MAX_REGIONS,
+                    size(MapBatchPlanner.MAX_BYTES),
+                ),
+            )
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.volt_nearby_over_limit_confirm) { _, _ -> onConfirm() }
+            .show()
+    }
+
+    private fun startDownload() {
+        val p = plan?.takeIf { it.canDownload } ?: return
+        val context = requireContext()
+        val absent = p.selected.filter { it.state == RegionState.ABSENT }.map { it.id }.toTypedArray()
+        val outdated = p.selected.filter { it.state == RegionState.OUTDATED }.map { it.id }
+        confirmOverLimits(p) {
+            // Same checks as the downloader: free space, then the mobile data question when not on Wi-Fi.
+            MapManagerHelper.warnOn3g(context, p.totalBytes) {
+                if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, false)
+                outdated.forEach { MapManagerHelper.startUpdate(context, it) }
+                startActivity(Intent(context, DownloaderActivity::class.java))
+                activity?.finish()
+            }
+        }
+    }
+
+    private fun network(): NetworkKind = when {
+        ConnectionState.INSTANCE.isWifiConnected -> NetworkKind.WIFI
+        ConnectionState.INSTANCE.isMobileConnected -> NetworkKind.MOBILE
+        else -> NetworkKind.OFFLINE
+    }
+
+    private fun size(bytes: Long): String = StringUtils.getFileSizeString(requireContext(), bytes)
+
+    private fun prefs() = PreferenceManager.getDefaultSharedPreferences(requireContext())
+
+    private fun savedRadius(): NearbyRadius = NearbyRadius.ofKm(prefs().getInt(KEY_RADIUS, NearbyRadius.DEFAULT.km))
+
+    private fun buttonFor(r: NearbyRadius): Int = when (r) {
+        NearbyRadius.KM_25 -> R.id.volt_nearby_25
+        NearbyRadius.KM_50 -> R.id.volt_nearby_50
+        NearbyRadius.KM_100 -> R.id.volt_nearby_100
+    }
+
+    private fun radiusFor(id: Int): NearbyRadius = when (id) {
+        R.id.volt_nearby_50 -> NearbyRadius.KM_50
+        R.id.volt_nearby_100 -> NearbyRadius.KM_100
+        else -> NearbyRadius.KM_25
+    }
+
+    private companion object {
+        const val KEY_RADIUS = "volt_nearby_radius_km"
+    }
+}

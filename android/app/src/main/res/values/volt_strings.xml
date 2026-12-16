@@ -122,4 +122,30 @@
   <string name="volt_voice_settings_android_tts">Android speech settings</string>
   <string name="volt_voice_settings_no_app">No app can open this link.</string>
   <string name="volt_voice_settings_last_trip">Last navigation with this setting: %1$s</string>
+  <!-- VoltNav Natural (experimental built-in voice) -->
+  <string name="volt_natural_title">VoltNav Natural (experimental)</string>
+  <string name="volt_natural_intro">Experimental built-in French voice (Pocket TTS by Kyutai), works offline once downloaded. Off by default: navigation keeps the system voice until you turn on the switch below, and falls back to it on any error. Not yet validated on the road.</string>
+  <string name="volt_natural_unsupported">Needs Android 7 or later.</string>
+  <string name="volt_natural_state_missing">Voice not installed.</string>
+  <string name="volt_natural_state_downloading">Installing…</string>
+  <string name="volt_natural_state_ready">Voice installed and checked (SHA-256).</string>
+  <string name="volt_natural_download">Download the voice (%1$d MB, Wi-Fi recommended)</string>
+  <string name="volt_natural_cancel">Cancel the download</string>
+  <string name="volt_natural_import">Import the model files from the phone…</string>
+  <string name="volt_natural_delete">Delete the voice</string>
+  <string name="volt_natural_deleted">Voice deleted. Navigation uses the system voice.</string>
+  <string name="volt_natural_progress">%1$d / %2$d MB</string>
+  <string name="volt_natural_failed">Installation failed: %1$s</string>
+  <string name="volt_natural_installed">Voice installed. Every file matched its expected size and SHA-256.</string>
+  <string name="volt_natural_use_in_navigation">Use VoltNav Natural for navigation (experimental)</string>
+  <string name="volt_natural_needs_navigation_switch">Also turn on Settings › Navigation voice › experimental voice in navigation, otherwise the guidance stays with the system voice.</string>
+  <string name="volt_natural_loading">Loading the model…</string>
+  <string name="volt_natural_loaded">Model loaded in %1$d ms.</string>
+  <string name="volt_natural_init_failed">The voice did not start (%1$s). Navigation keeps the system voice.</string>
+  <string name="volt_natural_first_sound">Sound started %1$d ms after the request (audio output position).</string>
+  <string name="volt_natural_preview_stats">First audio chunk computed in %1$d ms, synthesis in %2$d ms for %3$.1f s of speech (synthesis is paced by playback here; use the measure for the real-time factor).</string>
+  <string name="volt_natural_preview_failed">Preview failed (%1$s).</string>
+  <string name="volt_natural_bench">Measure the synthesis (%1$d phrases, silent)</string>
+  <string name="volt_natural_bench_result">Model loading: %1$d ms\nFirst phrase: %2$d ms\nNext phrases, first audio chunk P50 / P95 / P99: %3$d / %4$d / %5$d ms\nFull synthesis P50 / P95 / P99: %6$d / %7$d / %8$d ms\nReal-time factor (median): %9$.2f\nCSV: %10$s</string>
+  <string name="volt_natural_credits">Credits: %1$s</string>
 </resources>

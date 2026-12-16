@@ -77,6 +77,9 @@
       android:xlargeScreens="true"/>
 
   <!-- "android:resizeableActivity" allows free-form and split-screen modes -->
+  <!-- Volt: ONNX Runtime (VoltNav Natural) declares minSdk 24; it is only loaded on API 24+ (NaturalVoice.supported). -->
+  <uses-sdk tools:overrideLibrary="ai.onnxruntime"/>
+
   <application
       android:appCategory="maps"
       android:name=".MwmApplication"
@@ -482,6 +485,12 @@
     <activity
         android:name="fr.hexoria.volt.app.voice.VoiceLabActivity"
         android:label="@string/volt_voice_lab_title"
+        android:exported="false"
+        android:parentActivityName="fr.hexoria.volt.app.voice.VoiceSettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.voice.natural.NaturalLabActivity"
+        android:label="@string/volt_natural_title"
         android:exported="false"
         android:parentActivityName="fr.hexoria.volt.app.voice.VoiceSettingsActivity" />
 

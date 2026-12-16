@@ -35,3 +35,7 @@
 
 # Firebase: keep no-arg constructors for component registrars (fixed in firebase-components:19.0.0, needed for 18.0.0)
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+
+# Volt: ONNX Runtime (VoltNav Natural). Its JNI layer looks up Java classes, fields and methods by name
+# and the AAR ships no consumer rules.
+-keep class ai.onnxruntime.** { *; }

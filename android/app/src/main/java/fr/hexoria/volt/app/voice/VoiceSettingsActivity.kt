@@ -21,6 +21,8 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.voice.natural.NaturalEngine
+import fr.hexoria.volt.app.voice.natural.NaturalLabActivity
 import fr.hexoria.volt.ev.voice.AssistanceLevel
 import fr.hexoria.volt.ev.voice.ExternalTtsEngines
 import fr.hexoria.volt.ev.voice.InstalledEngine
@@ -97,6 +99,9 @@ class VoiceSettingsFragment : Fragment() {
         }
         view.findViewById<Button>(R.id.volt_voice_open_lab).setOnClickListener {
             startActivity(Intent(ctx, VoiceLabActivity::class.java))
+        }
+        view.findViewById<Button>(R.id.volt_voice_open_natural).setOnClickListener {
+            startActivity(Intent(ctx, NaturalLabActivity::class.java))
         }
         VoltNavVoice.lastTrip(ctx)?.let {
             view.findViewById<TextView>(R.id.volt_voice_last_trip).apply {
@@ -383,7 +388,14 @@ class VoiceSettingsFragment : Fragment() {
 
     // --- Preview with the voice navigation would use, falling back to the system voice like navigation does.
 
-    private fun preview() = connectPreview(choice.engine, fallback = true)
+    private fun preview() {
+        // The built-in voice is not an Android TTS engine: its preview lives in its own lab.
+        if (choice.engine == NaturalEngine.ENGINE_ID) {
+            startActivity(Intent(requireContext(), NaturalLabActivity::class.java))
+            return
+        }
+        connectPreview(choice.engine, fallback = true)
+    }
 
     private fun connectPreview(engine: String?, fallback: Boolean) {
         previewSession?.close()

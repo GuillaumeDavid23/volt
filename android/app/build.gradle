@@ -279,6 +279,8 @@ dependencies {
   implementation libs.androidx.lifecycle
   implementation libs.google.material
   implementation libs.devnullorthrow.mpandroidchart
+  // Volt: VoltNav Natural (experimental voice, off by default), MIT
+  implementation libs.onnxruntime.android
 
   // Test Dependencies
   testImplementation libs.androidx.junit

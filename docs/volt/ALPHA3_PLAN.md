@@ -41,27 +41,31 @@ Limites connues du moteur Organic Maps qui pèsent sur l'Alpha 3 :
 - Le routage est statique (pas de dépendance à l'heure) : le prédictif demande une évolution du moteur.
 - Les cartes viennent des serveurs d'OM : pas de diffusion publique sans infrastructure propre (V1).
 
-## 3. Périmètre proposé
+## 3. Périmètre (décidé par Guillaume le 16/12/2026, 22h)
 
-Les éléments marqués **A3** forment la boucle « préparer, rouler, recharger, payer ». Le reste ne bloque pas la livraison (règle de la note : pas de dépendance à des données non disponibles).
+L'Alpha 3 est la boucle complète **« préparer, rouler, recharger, payer »**, sans la réduire pour livrer vite. Elle comprend : garage multi-véhicules ; catalogue et configuration initiale simple ; sélection du véhicule avant le trajet ; estimation énergétique avec ou sans OBD2 ; correction intuitive du niveau de batterie ; planification automatique des recharges ; accompagnement pendant la recharge (durée, puissance de la borne, caractéristiques du véhicule) ; confirmation du niveau avant de repartir ; coût de l'énergie, des recharges publiques et des péages ; comparaison intelligente des itinéraires ; choix des routes sans détours inutiles par les petites routes ; interface moderne, simple et cohérente ; intégration progressive des retours utilisateurs (locaux).
 
-| Lot | Contenu | Version |
+Limitations validées : pas d'immatriculation (catalogue marque, modèle, année, motorisation) ; dimensions enregistrées mais aucun guidage spécifique promis tant que les données manquent ; trafic prédictif en étude sans bloquer la livraison ; aucune fonction qui demande une infrastructure communautaire, mais retours locaux conservés et améliorés.
+
+**Définition de « terminé »** : un moteur n'est terminé que lorsqu'il est intégré à l'application, utilisé par l'interface et validé par les scénarios fonctionnels complets du §6 (et par un essai téléphone ou Android Auto quand le scénario le demande). La simplicité et la modernité de l'interface sont des critères d'acceptation à part entière. Positionnement : plus simple qu'ABRP, itinéraires plus intelligents que Waze.
+
+| Lot | Contenu | Jalon |
 |---|---|---|
-| A3-0 | Socle : branche, plan, fusion régulière de l'Alpha 2, scénarios de référence | A3 |
-| A3-1 | **Garage** : modèle multi-motorisations, provenance, fichier versionné, migration du profil actuel, écran simple, choix avant trajet, suggestion par adaptateur OBD2 | A3 |
-| A3-2 | **Catalogue** : électriques (open-ev-data) et thermiques (ADEME Car Labelling) ; repli saisie manuelle | A3 (catalogue réduit), 3.x (complet) |
-| A3-3 | **Smart Range sans OBD2** : niveau au départ, estimation sur la route réellement parcourue, correction à l'arrêt, incertitude | A3 |
-| A3-4 | **Charge** : arrêts planifiés avec durée, niveau à l'arrivée et au départ ; session de recharge sans OBD2 (démarrage proposé, jamais supposé), estimation progressive, correction avant de repartir, recalcul sans changer l'itinéraire ; imprévus (borne indisponible, puissance faible) | A3 |
-| A3-5 | **Coût** : électrique (origine de l'énergie, pertes, arrêts, énergie conservée), thermique, hybride rechargeable ; tarifs par véhicule | A3 |
-| A3-6 | **Péages** : moteur + tables datées ; données APRR/AREA en premier (§5), « péage, prix inconnu » ailleurs | A3 (moteur + premier réseau), 3.x (autres réseaux) |
-| A3-7 | **Comparaison d'itinéraires** : cartes durée totale / coût / recharges / batterie à l'arrivée / péages, phrase d'intérêt (« 33 min gagnées pour 19,60 € ») ; téléphone et Android Auto | A3 |
-| A3-8 | **Routing Engine** : validation des profils sur route, alternatives sans péage distinctes, pas de détours pour quelques secondes, conservation de l'itinéraire choisi | A3 (validation + correctifs), 3.x (coût dans le choix) |
-| A3-9 | **Guidage** : niveaux de verbosité commun voix système / Natural, arrivée propre, caméra | A3 si non fait en Alpha 2 ; vue d'embranchement en 3.x |
-| A3-10 | Recherche « sur mon trajet » / « avant d'arriver » (requêtes simples, sans IA payante) | 3.x |
-| A3-11 | Carnet de trajets local + apprentissage par type de route | 3.x |
-| A3-12 | Retour d'expérience dans l'app (local, exporté par l'utilisateur) | 3.x |
-| A3-13 | Comparaison entre véhicules du garage | 3.x (facile une fois A3-5 fait) |
+| A3-0 | Socle : branche, plan, fusion régulière de l'Alpha 2, scénarios de référence | J0 |
+| A3-1 | **Garage** : modèle multi-motorisations, provenance, fichier versionné, migration du profil actuel, écran simple, choix avant trajet, suggestion par adaptateur OBD2 | J1 |
+| A3-2 | **Catalogue et configuration initiale** : électriques (OpenEV Data) et thermiques (ADEME Car Labelling) ; étape facultative au premier lancement ; repli saisie manuelle | J2 |
+| A3-3 | **Smart Range avec ou sans OBD2** : niveau au départ, estimation sur la route réellement parcourue, correction en un geste à l'arrêt, incertitude, apprentissage prudent | J3 |
+| A3-4 | **Charge** : arrêts planifiés (durée, niveau à l'arrivée et au départ) ; session de recharge proposée, jamais supposée ; estimation progressive selon la durée, la borne et la courbe du véhicule ; confirmation avant de repartir ; recalcul sans changer l'itinéraire ; imprévus | J4 |
+| A3-5 | **Coût** : électrique (origine de l'énergie, pertes, arrêts, énergie conservée), thermique, hybride rechargeable ; tarifs par véhicule | J5 |
+| A3-6 | **Péages** : moteur + tables datées, appariement des gares sur l'itinéraire ; APRR/AREA puis autres réseaux, « péage, prix inconnu » ailleurs | J5 |
+| A3-7 | **Comparaison d'itinéraires** : durée totale / coût / recharges / batterie à l'arrivée / péages, phrase d'intérêt ; téléphone et Android Auto | J6 |
+| A3-8 | **Choix des routes** : validation des profils sur route, alternatives sans péage distinctes, pas de détours pour quelques secondes, conservation de l'itinéraire choisi, coût dans le choix | J6 |
+| A3-12 | **Retours utilisateurs locaux** : « Comment s'est passé votre trajet ? » (rarement, choix rapides, commentaire facultatif), signalement d'itinéraire, export par l'utilisateur vers le registre `USER_FEEDBACK.md` ; rien n'est envoyé automatiquement | J7 |
+| A3-UI | **Interface** : design system appliqué à tous les nouveaux écrans, parcours en ≤ 5 gestes, tests « première ouverture » | tous les jalons, recette en J7 |
+| Hors Alpha 3 | Vue d'embranchement (FB-028), recherche « sur mon trajet », carnet de trajets, comparaison entre véhicules ; niveaux de verbosité, arrivée et caméra restent dans la stabilisation de l'Alpha 2 (FB-025, FB-026, FB-029) | 3.x |
 | S-1…S-6 | Chantiers stratégiques : infrastructure cartographique, sources de trafic et prédictif, données automobiles, tarifs péages et bornes, portabilité iOS, architecture communautaire | études, sans dépense |
+
+Jalons : chacun est une ou plusieurs PR indépendantes vers `integration/alpha-3`, avec APK, scénarios du §6 qui le concernent et rapport de contre-expertise. J7 = recette complète de la boucle, tests « première ouverture », livraison de l'APK Alpha 3.
 
 ## 4. Dépendances et critères d'acceptation
 
@@ -71,7 +75,7 @@ A3-1 Garage ──┬─> A3-3 Smart Range ──> A3-4 Charge ──┐
 A3-2 Catalogue┘                  A3-8 Routing ───────┘
 ```
 
-Parallélisables dès maintenant : A3-1/A3-5/A3-6 (moteurs purs, déjà démarrés), A3-2 (données), A3-8 (C++), A3-9 (guidage). A3-7 attend A3-1, A3-4, A3-5.
+Parallélisables dès maintenant : A3-1/A3-5/A3-6 (moteurs purs, déjà démarrés), A3-2 (données), A3-8 (C++), A3-12 (retours locaux). A3-7 attend A3-1, A3-4, A3-5.
 
 | Lot | Critères d'acceptation (tous obligatoires) |
 |---|---|
@@ -140,11 +144,11 @@ Mesures avant/après pour toute PR concernée, sur l'APK x86_64 (émulateur, rap
 
 | # | Décision | Proposition |
 |---|---|---|
-| D1 | Périmètre de l'Alpha 3 | boucle « préparer, rouler, recharger, payer » (§3) ; le reste en 3.x |
-| D2 | Étape « Votre véhicule » facultative au premier lancement (changement d'expérience) | oui, ignorable, app complète sans véhicule |
+| D1 | Périmètre de l'Alpha 3 | **décidé le 16/12** : boucle complète (§3), sans réduction pour livrer vite |
+| D2 | Étape « Votre véhicule » facultative au premier lancement (changement d'expérience) | **décidé** (configuration initiale simple demandée) : ignorable, app complète sans véhicule ; maquette montrée avant intégration |
 | D3 | Sources catalogue : OpenEV Data (CDLA-Permissive-2.0) et ADEME (Licence Ouverte 2.0) | oui, après lecture des fichiers exacts |
 | D4 | Tarifs APRR/AREA extraits par un particulier (Licence Ouverte 2.0) | oui comme premier réseau, recoupés avec les grilles officielles, mention de la source à l'écran |
-| D5 | Immatriculation, communauté en ligne, prédictif | pas en Alpha 3 (raisons dans `VISION_PRODUCT.md` §5) |
+| D5 | Immatriculation, communauté en ligne, prédictif, guidage gabarit | **décidé le 16/12** : limitations validées (§3) |
 
 ## 10. Démarré le 16/12/2026
 

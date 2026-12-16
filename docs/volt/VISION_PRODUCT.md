@@ -60,7 +60,7 @@ Pas sur tout. Sur ces cinq points, aucune référence ne fait l'ensemble :
 
 ## 5. Points où je propose autre chose que la note de départ
 
-Guillaume a demandé une lecture critique. Voici les désaccords, chacun avec une proposition.
+Guillaume a demandé une lecture critique. Voici les désaccords, chacun avec une proposition. **Arbitrage du 16/12/2026** : limitations 2 à 6 validées (catalogue au lieu de l'immatriculation, gabarit enregistré sans guidage promis, prédictif en étude, communauté en ligne reportée mais retours locaux gardés) ; point 1 refusé dans sa forme réduite : l'Alpha 3 couvre toute la boucle « préparer, rouler, recharger, payer », en jalons, sans sacrifier de fonction pour livrer vite (`ALPHA3_PLAN.md` §3).
 
 1. **Périmètre de l'Alpha 3 trop large.** La priorité 1 compte onze chantiers, dont plusieurs dépendent de données qui n'existent pas encore (tarifs de péage nationaux, restrictions de gabarit, historique de trafic). Proposition : une Alpha 3 centrée sur une seule boucle complète, **« préparer, rouler, recharger, payer »**, pour l'électrique et le thermique : garage, niveau de batterie, plan de recharge, accompagnement à la borne, coût complet, comparaison des itinéraires. Le reste passe en Alpha 3.x ou 4 (détail au §3 du plan).
 2. **Camping-cars et utilitaires.** Le modèle de véhicule les prévoit (gabarit, classe de péage), mais aucune restriction de hauteur ou de poids n'existe dans les cartes Organic Maps (étude FB-018, `ROUTING_ENGINE_REVIEW.md` §13). Promettre un itinéraire « camping-car » serait dangereux. Proposition : saisie du gabarit oui, mention « restrictions non vérifiées » systématique, itinéraire adapté seulement après génération de nos propres cartes.

@@ -90,7 +90,7 @@ Limites connues de l'APK livré :
 
 ## Alpha 3 : préparer, rouler, recharger, payer
 
-Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/alpha-2`, `10b5d82a`). Vision : [`VISION_PRODUCT.md`](VISION_PRODUCT.md). Plan, inventaire, sources, scénarios et décisions attendues : [`ALPHA3_PLAN.md`](ALPHA3_PLAN.md). L'Alpha 2 continue sa stabilisation de son côté ; ses correctifs arrivent ici par fusion.
+Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/alpha-2`, `10b5d82a`). Vision : [`VISION_PRODUCT.md`](VISION_PRODUCT.md). Plan, inventaire, sources, scénarios et décisions attendues : [`ALPHA3_PLAN.md`](ALPHA3_PLAN.md). Périmètre décidé par Guillaume le 16/12 : la boucle complète « préparer, rouler, recharger, payer », retours utilisateurs locaux compris, organisée en jalons J1 à J7 ; un moteur n'est terminé qu'une fois intégré à l'app et validé par les scénarios complets. L'Alpha 2 continue sa stabilisation de son côté ; ses correctifs arrivent ici par fusion.
 
 | Lot | Chantier | Retours | État |
 |---|---|---|---|
@@ -103,8 +103,8 @@ Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/
 | A3-6 | Péages | FB-023 | 🛠️ moteur de tables et tests JVM ; aucune donnée tarifaire intégrée, appariement ⬜ |
 | A3-7 | Comparaison d'itinéraires (téléphone, Android Auto) | FB-023 | ⬜ |
 | A3-8 | Routing Engine : validation et alternatives distinctes | FB-004 | 🧪 (Alpha 2) |
-| A3-9 | Guidage : verbosité, arrivée, caméra ; embranchements en 3.x | FB-025, FB-026, FB-028, FB-029 | ⬜ (FB-025/026/029 d'abord en stabilisation Alpha 2) |
-| 3.x | Recherche sur le trajet, carnet de trajets, retours dans l'app, comparaison entre véhicules | — | ⬜ |
+| A3-12 | Retours utilisateurs locaux dans l'app (sans serveur) | — | ⬜ |
+| 3.x | Vue d'embranchement, recherche sur le trajet, carnet de trajets, comparaison entre véhicules | FB-028 | ⬜ |
 
 Rien de l'Alpha 3 n'est utilisable dans l'app à ce jour.
 

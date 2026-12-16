@@ -15,6 +15,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Config
 import app.organicmaps.sdk.util.Distance
+import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.voice.Announcement
 import fr.hexoria.volt.ev.voice.AnnouncementKey
 import fr.hexoria.volt.ev.voice.AnnouncementVerdict
@@ -115,6 +116,8 @@ object VoltNavVoice :
         // Muting (navigation menu, Android Auto, assistant) does not call stop(): drop what is queued.
         TtsPlayer.addStateChangedListener { main.post { if (!Config.TTS.isEnabled()) flush() } }
         TtsPlayer.sDelegate = this
+        // Driving alerts (PR #10) speak only through this queue, never through TtsPlayer.speak.
+        DriverAnnouncements.register(VoltDriverAnnouncer)
         prefs(ctx).registerOnSharedPreferenceChangeListener(prefsListener)
         RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }

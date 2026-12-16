@@ -180,13 +180,9 @@ object DrivingAlertCenter {
     )
 
     /**
-     * The only read of the vehicle source for alerts: one reading per decision, every estimate is computed by the
-     * engine from it. Once PR #9 is merged this becomes
-     * `VoltVehicle.snapshot(nowMs = wallMs).let { TelemetryInput(wallMs, it.battery, it.usable,
-     * it.status != TelemetryStatus.NO_SOURCE, margin(it.battery?.origin == DataOrigin.MANUAL)) }`,
-     * which also excludes display-only sources (Android Auto host data).
+     * The only read of the vehicle source for alerts (PR #9 snapshot): one reading per decision, every estimate is
+     * computed by the engine from it; display-only sources (Android Auto host data) are excluded.
      */
-    /** One read of the vehicle (PR #9): reading, usability and source come from the same snapshot. */
     private fun readTelemetry(wallMs: Long): TelemetryInput = VoltVehicle.snapshot(nowMs = wallMs).let {
         TelemetryInput(
             wallMs,

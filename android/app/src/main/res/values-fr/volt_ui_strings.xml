@@ -99,9 +99,9 @@
   <string name="volt_charger_nearby">Bornes à %1$d m</string>
   <string name="volt_charger_network_unknown">Opérateur non renseigné</string>
   <string name="volt_charger_power_kw">%1$s kW</string>
-  <string name="volt_charger_class_normal">Recharge normale</string>
-  <string name="volt_charger_class_fast">Recharge rapide</string>
-  <string name="volt_charger_class_ultra">Recharge ultra-rapide</string>
+  <string name="volt_charger_class_normal">Recharge normale, maximum de la station</string>
+  <string name="volt_charger_class_fast">Recharge rapide, maximum de la station</string>
+  <string name="volt_charger_class_ultra">Recharge ultra-rapide, maximum de la station</string>
   <string name="volt_charger_class_unknown">Puissance non renseignée</string>
   <string name="volt_charger_points_label">Points de charge</string>
   <string name="volt_value_unknown">–</string>
@@ -113,6 +113,12 @@
   <string name="volt_charger_availability_unknown">Disponibilité en temps réel inconnue : vérifiez sur place ou dans l’application de l’opérateur.</string>
   <string name="volt_charger_source">Source : données ouvertes IRVE, transport.data.gouv.fr</string>
   <string name="volt_charger_source_dated">Source : données ouvertes IRVE, transport.data.gouv.fr (données du %1$s)</string>
+  <string name="volt_charger_other_line">%1$s · %2$s kW · %3$d m</string>
+  <plurals name="volt_charger_others">
+    <item quantity="one">%1$d autre station à proximité</item>
+    <item quantity="many">%1$d autres stations à proximité</item>
+    <item quantity="other">%1$d autres stations à proximité</item>
+  </plurals>
   <plurals name="volt_route_charging_stops">
     <item quantity="one">%1$d arrêt de recharge sur le trajet</item>
     <item quantity="many">%1$d arrêts de recharge sur le trajet</item>

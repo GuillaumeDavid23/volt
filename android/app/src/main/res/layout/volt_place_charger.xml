@@ -122,6 +122,18 @@
     android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
     tools:text="Card payment accepted · €0.49/kWh" />
 
+  <!-- Other stations nearby, listed with their own data only. -->
+  <TextView
+    android:id="@+id/volt_charger_others"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:lineSpacingExtra="2dp"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:visibility="gone"
+    tools:text="1 other station nearby\nIzivia · 22 kW · 40 m"
+    tools:visibility="visible" />
+
   <TextView
     style="@style/Volt.Notice.Warning"
     android:layout_marginTop="@dimen/volt_space_m"

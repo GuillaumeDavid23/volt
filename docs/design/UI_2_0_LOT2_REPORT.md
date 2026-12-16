@@ -26,18 +26,20 @@ Rien de ce lot n'a été vu sur un téléphone, dans une voiture ni dans Android
 
 ## 2. Fiche borne de recharge
 
-Source unique : le fichier IRVE consolidé déjà embarqué (pas de nouvelle source, pas de réseau). Quand une fiche lieu s'ouvre, `ChargerSummary.near` cherche les points IRVE à moins de 60 m du lieu et les regroupe :
+Source unique : le fichier IRVE consolidé déjà embarqué (pas de nouvelle source, pas de réseau). Le pack contient une ligne par station IRVE (`id_station_itinerance`), ses points de charge regroupés (`tools/volt/irve_pack.py`).
 
-- puissance maximale et classe (normale ≤ 22 kW, rapide, ultra-rapide ≥ 150 kW, « Puissance non renseignée » si 0 ou invalide) ;
-- prises (CCS Combo 2, Type 2, CHAdeMO) en pastilles ; celles que le véhicule ne peut pas utiliser sont grisées ;
-- compatibilité avec le véhicule configuré : « Compatible avec votre Peugeot e-208 (2020) » / « Aucune prise pour votre … » ; **si le fichier ne liste aucune prise, rien n'est déduit** (« Prises non renseignées ») ;
-- nombre de points de charge : additionné seulement si chaque station le donne, sinon « – » ;
-- opérateurs distincts, paiement par carte (« oui » si une station l'accepte, « non » seulement si toutes disent non, sinon rien), tarif tel qu'écrit dans le fichier ;
-- toujours : « Disponibilité en temps réel inconnue : vérifiez sur place ou dans l'application de l'opérateur » et la source avec la date du fichier.
+**Correction après contre-expertise (16/12)** : la première version fusionnait les stations à moins de 60 m en une fiche composite (puissance de l'une, prises et tarif d'une autre). C'est retiré. `ChargerSummary` décrit maintenant **une seule station, la plus proche** (ex aequo départagés par identifiant pour un affichage stable) : puissance, prises, points, opérateur, paiement, tarif viennent tous de cette station. Les autres stations du rayon sont seulement listées en dessous, chacune avec son propre opérateur, sa puissance et sa distance (« 1 autre station à proximité · Izivia · 22 kW · 40 m »), au plus 3. Une donnée manquante de la station décrite n'est jamais complétée par celle d'une voisine (test `aNeighboursDataNeverFillsAGap`).
 
-Titre : « Borne de recharge ici » à moins de 25 m, sinon « Bornes à 45 m » (arrondi à 5 m). Un lieu qui n'est pas une borne mais en a une à côté (parking de supermarché) affiche donc l'encart avec la distance, ce qui est voulu.
+Ce que montre l'encart :
 
-Désaccord possible : le rayon de 60 m peut rattacher une borne à un commerce voisin en centre-ville. Je l'ai gardé parce que le point IRVE et l'objet OSM d'une même borne sont souvent à 20–50 m l'un de l'autre ; le titre affiche la distance pour que ce ne soit jamais trompeur.
+- puissance maximale de la station et classe (normale ≤ 22 kW, rapide, ultra-rapide ≥ 150 kW), libellée « maximum de la station » parce que le pack ne donne pas la puissance par prise : une station CCS 150 kW + Type 2 22 kW affiche 150 kW, jamais « Type 2 à 150 kW » ;
+- prises en pastilles, celles que le véhicule ne peut pas utiliser grisées ; compatibilité « Compatible avec votre … » / « Aucune prise pour votre … », rien si le fichier ne liste aucune prise ;
+- nombre de points de charge ou « – », opérateur ou « Opérateur non renseigné », paiement par carte seulement s'il est renseigné, tarif tel qu'écrit ;
+- toujours : « Disponibilité en temps réel inconnue » et la source avec la date du fichier.
+
+Titre : « Borne de recharge ici » à moins de 25 m, sinon « Bornes à 45 m ». Le rayon de 60 m reste parce que le point IRVE et l'objet OSM d'une même borne sont souvent à 20–50 m ; la distance affichée évite de faire passer un commerce voisin pour une borne.
+
+Limite : la puissance par prise demanderait un pack v2 (une ligne par point de charge) ; non fait, à décider avec le chantier IRVE.
 
 ## 3. Préparation d'itinéraire et panneau de navigation
 
@@ -69,7 +71,7 @@ Limites : pas d'écran avec la carte, la fiche lieu complète ni la recherche r�
 
 ## 7. Tests
 
-`./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:testGoogleDebugUnitTest` : 286 tests, tous verts. Nouveaux : `HeadingPolicyTest` (12), `ChargerSummaryTest` (9), `SettingsTreeTest` (5), captures `landscape`, `tablet`, `largeFont`. Un test upstream (`MapPlaceholderActivityReadinessTest`) a été adapté au nouveau texte VoltNav.
+`./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:testGoogleDebugUnitTest` : 286 tests, tous verts. Nouveaux : `HeadingPolicyTest` (12), `ChargerSummaryTest` (9, réécrits pour la fiche à station unique), `SettingsTreeTest` (5), captures `landscape`, `tablet`, `largeFont`. Un test upstream (`MapPlaceholderActivityReadinessTest`) a été adapté au nouveau texte VoltNav.
 
 ## 8. Finitions (16/12, deuxième passe)
 

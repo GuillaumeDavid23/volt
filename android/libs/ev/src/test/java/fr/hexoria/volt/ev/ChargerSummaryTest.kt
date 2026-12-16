@@ -52,30 +52,61 @@ class ChargerSummaryTest {
     }
 
     @Test
-    fun mergesTheStationsOfOneSiteNearestFirst() {
+    fun describesOnlyTheNearestStationNeverAMix() {
         val summary = ChargerSummary.near(
             provider(
-                station("b", 40.0, kw = 22.0, connectors = setOf(Connector.TYPE2), points = 4, network = "Izivia"),
-                station("a", 5.0, kw = 150.0, points = 2, network = "Ionity"),
+                station(
+                    "b",
+                    40.0,
+                    kw = 22.0,
+                    connectors = setOf(Connector.TYPE2),
+                    points = 4,
+                    network = "Izivia",
+                    card = false,
+                ),
+                station("a", 5.0, kw = 150.0, points = 2, network = "Ionity", card = true, pricing = "0,49 €/kWh"),
                 station("far", 300.0, kw = 350.0),
             ),
             lat,
             lon,
         )!!
-        assertEquals(listOf("a", "b"), summary.stations.map { it.id })
-        assertEquals(5.0, summary.nearestMeters, 0.5)
+        assertEquals("a", summary.station.id)
+        assertEquals(5.0, summary.distanceMeters, 0.5)
         assertEquals(150.0, summary.maxPowerKw, 0.0)
-        assertEquals(setOf(Connector.CCS, Connector.TYPE2), summary.connectors)
-        assertEquals(6, summary.pointCount)
-        assertEquals(listOf("Ionity", "Izivia"), summary.networks)
+        assertEquals(setOf(Connector.CCS), summary.connectors)
+        assertEquals(2, summary.pointCount)
+        assertEquals("Ionity", summary.network)
+        assertEquals(true, summary.cardPayment)
+        assertEquals("0,49 €/kWh", summary.pricing)
         assertTrue(summary.isAtPlace)
         assertEquals(PowerClass.ULTRA_FAST, summary.powerClass)
+        // The neighbour keeps its own data and is only listed.
+        assertEquals(listOf("b"), summary.others.map { it.station.id })
+        assertEquals(22.0, summary.others.single().station.maxPowerKw, 0.0)
+        assertEquals(40.0, summary.others.single().distanceMeters, 0.5)
     }
 
     @Test
-    fun unknownPointCountIsNotGuessed() {
-        val summary = ChargerSummary.near(provider(station("a", 0.0), station("b", 1.0, points = null)), lat, lon)!!
+    fun aNeighboursDataNeverFillsAGap() {
+        val summary = ChargerSummary.near(
+            provider(
+                station("a", 0.0, points = null, network = null, card = null, pricing = null, connectors = emptySet()),
+                station("b", 10.0, points = 8, network = "Ionity", card = true, pricing = "0,40 €/kWh"),
+            ),
+            lat,
+            lon,
+        )!!
         assertNull(summary.pointCount)
+        assertNull(summary.network)
+        assertNull(summary.cardPayment)
+        assertNull(summary.pricing)
+        assertNull(summary.compatibleWith(setOf(Connector.CCS)))
+    }
+
+    @Test
+    fun tiesAreBrokenByIdSoTheCardIsStable() {
+        val summary = ChargerSummary.near(provider(station("z", 10.0), station("m", 10.0)), lat, lon)!!
+        assertEquals("m", summary.station.id)
     }
 
     @Test
@@ -99,29 +130,10 @@ class ChargerSummaryTest {
     }
 
     @Test
-    fun cardPaymentIsOnlyNoWhenEveryStationSaysNo() {
-        fun card(vararg answers: Boolean?) = ChargerSummary.near(
-            provider(*answers.mapIndexed { i, a -> station("s$i", i.toDouble(), card = a) }.toTypedArray()),
-            lat,
-            lon,
-        )!!.cardPayment
-        assertEquals(true, card(false, true))
-        assertEquals(false, card(false, false))
-        assertNull(card(false, null))
-    }
-
-    @Test
-    fun blankNetworkAndPricingAreDropped() {
-        val summary = ChargerSummary.near(
-            provider(
-                station("a", 0.0, network = " ", pricing = ""),
-                station("b", 1.0, network = null, pricing = "0,40 €/kWh"),
-            ),
-            lat,
-            lon,
-        )!!
-        assertTrue(summary.networks.isEmpty())
-        assertEquals("0,40 €/kWh", summary.pricing)
+    fun blankNetworkAndPricingAreUnknown() {
+        val summary = ChargerSummary.near(provider(station("a", 0.0, network = " ", pricing = "")), lat, lon)!!
+        assertNull(summary.network)
+        assertNull(summary.pricing)
     }
 
     @Test

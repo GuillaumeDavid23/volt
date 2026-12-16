@@ -1,0 +1,32 @@
+# Revue Routing Engine 2.0 : moteur d'itinéraires
+
+**Branche** `claude/project-thread-v3b370` · **PR** https://github.com/GuillaumeDavid23/volt/pull/13 (brouillon) · **Version auditée** `fc26ab77` (code ; `6b3e4410` ajoute le rapport, ce fichier ne contient que de la documentation) · base `main` 3dff4b98 · ne pas fusionner sans accord de Guillaume.
+
+Rapport complet : [`docs/volt/ROUTING_ENGINE_REVIEW.md`](../ROUTING_ENGINE_REVIEW.md) (audit du moteur C++, comparaison Valhalla / OSRM / GraphHopper / BRouter, architecture, profils, benchmark, licences, étapes). Résultats bruts : [`tools/volt/routing_bench/results-2026-12-16/`](../../../tools/volt/routing_bench/results-2026-12-16/).
+
+### État par niveau de preuve
+
+| Élément | Implémenté | Compilé | Testé auto | Benchmark | Téléphone | Android Auto | Véhicule |
+|---|---|---|---|---|---|---|---|
+| Profils Rapide / Intelligent / Économique / Confort (coût de sélection seulement) | oui | oui (Linux) | oui | oui | non | non | non |
+| Choix des 3 itinéraires, recouvrement | oui | oui | oui | oui (hors app) | non | non | non |
+| Hystérésis de recalcul | oui | oui | oui | non | non | non | non |
+| Distance jusqu'aux étapes le long du trajet | oui (C++) | oui | oui | non | non (JNI à faire) | non | non |
+| `RouteOption` (Kotlin) | oui | oui | oui | non | non | non | non |
+
+Vérifié dans l'environnement cloud : `routing_tests` (426 tests, dont 16 nouveaux) vert sur cette branche et sur la référence upstream ; `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck` vert (82 tests JVM, 6 nouveaux). Compilation Android avec NDK : seulement par la CI. Aucune CI verte ne vaut validation sur route.
+
+### Résultats mesurés (21 trajets Somme / Pas-de-Calais / Lille, cartes OM 261110, sans trafic)
+
+- Rapide = upstream à l'identique sur les 38 calculs (routes principales et alternatives).
+- Intelligent : durée +0,9 %, distance −4 %, petites routes −38 %, énergie estimée (modèle e-208) −7,5 %, temps de calcul +7 %.
+- Piéton et vélo : identiques.
+- Défauts trouvés : Économique accepte +29 min pour 15 kWh (Arras → Calais sans péage) ; l'alternative upstream ne donne une deuxième route sans péage vraiment différente que dans 2 trajets sur 17.
+
+### Décisions d'architecture
+
+Garder et étendre le moteur Organic Maps ; séparer coût de sélection, ETA et énergie ; facteurs ≥ 1 pour l'admissibilité ; choix des routes et hystérésis en fonctions pures ; contrats avec le trafic (PR #11) et la télémétrie (PR #9) décrits au §5.5 du rapport.
+
+### Prochaines étapes
+
+Voir §9 du rapport : réglage des profils et écran de choix, vraie deuxième route sans péage (méthode de pénalité), trafic, recherche périodique d'une meilleure route, énergie apprise par véhicule, nouvel écran de préparation d'itinéraire.

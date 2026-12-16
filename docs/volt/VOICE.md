@@ -82,6 +82,23 @@ VoltNav les utilise déjà sans le savoir : `TtsPlayer` parle par le moteur par 
 
 `com.google.mlkit:genai-text-to-speech:1.0.0-alpha2`. Huit voix, 21 langues dont fr-FR, modèles téléchargés sur l'appareil, audio par morceaux. Appareils pris en charge : Pixel 8 à 11 et **Samsung Galaxy S25, S26**, Z Fold8 et Z Flip8 ; nécessite `com.google.android.tts` à jour. Conditions : alpha sans engagement de service, politique d'usage interdit de Google, information des utilisateurs sur les métriques envoyées à Google, pas de rétro-ingénierie. Aucune clause ne vise la navigation ; la documentation ne dit pas explicitement que la synthèse marche sans réseau. SDK propriétaire : possible dans la variante Google de VoltNav, pas dans une variante F-Droid. À essayer sur le S26 Ultra dans un second temps, toujours avec repli sur `TextToSpeech`.
 
+### Option G : Pocket TTS (Kyutai) intégré, sans GPL
+
+Piste ouverte le 16/12/2026 après l'essai de Marmalade par Guillaume (rendu jugé bon, mais l'app tierce gêne) et l'annonce d'une future version payante (pas de GPL ni de licence « non commerciale »).
+
+- **Licences** : poids `kyutai/pocket-tts` et `kyutai/pocket-tts-without-voice-cloning` en CC BY 4.0 (usage commercial permis, crédit à Kyutai obligatoire, usages interdits : imitation d'une personne sans consentement, tromperie). Voix française « Estelle » = embedding calculé à partir de `unmute-prod-website/developpeuse-3.wav` du dépôt `kyutai/tts-voices`, rangé parmi les enregistrements des mainteneurs publiés en CC0 (à reconfirmer avant diffusion). Ne jamais utiliser les voix `expresso/` et `ears/` (CC BY-NC). Tokeniseur SentencePiece, **aucun espeak-ng** : rien de GPL. Moteur Android visé : ONNX Runtime (MIT) avec un export ONNX du modèle, ou sherpa-onnx 2.x (Apache 2.0) s'il prend en charge le modèle français.
+- **Mesures sur le CPU cloud** (bibliothèque Python `pocket-tts` 4.0.1, PyTorch CPU, 32 phrases du corpus, `tools/volt/voice/run_pocket.py`) :
+
+| Variante | Taille | 1er son P50 | Phrase complète P50 / max | RTF | WER | Noms HdF |
+|---|---|---|---|---|---|---|
+| `french` (6 couches), 2 cœurs | 209 Mo + 7 Mo voix | 111 ms | 913 / 1 526 ms | 0,38 | **0,150** | **19/34** |
+| `french` quantifié, 2 cœurs | idem (quantifié au chargement) | 70 ms | 684 / 1 090 ms | 0,27 | 0,186 | 17/34 |
+| `french` (6 couches), 1 cœur | 209 Mo | 162 ms | 1 403 / 2 299 ms | 0,59 | | |
+| `french_24l`, 2 cœurs | 642 Mo | 312 ms | 2 679 / 4 271 ms | 1,14 | 0,190 | 18/34 |
+
+  Référence, même corpus et même transcription : Piper siwis 0,161 et 15/34, Kokoro fp32 0,149 et 16/34. Pocket TTS diffuse l'audio pendant le calcul : la parole peut commencer environ 0,1 s après la demande, mieux que Piper, qui doit finir la phrase avant de la jouer. Échantillons : project-files `voltnav-voice/pocket-tts/`.
+- **Reste à prouver** : export ONNX du modèle français et boucle d'inférence (modèle de langue en flux + décodeur Mimi) en Kotlin, latence et chauffe sur le S26 Ultra, consommation, mémoire (~250 Mo chargés pendant la navigation), téléchargement du modèle dans l'app (données, pas de code exécutable). Plusieurs jours de travail : c'est l'option recommandée si Guillaume veut une voix intégrée.
+
 ## Mesures sur PC (Piper et Kokoro)
 
 Banc : `tools/volt/voice/`, Sherpa-ONNX en Python, 32 phrases dont 22 avec noms de rues ou de villes (10 des Hauts-de-France) et 3 annonces VE. **Processeur cloud x86 à 4 cœurs, pas le S26 Ultra** : un ordre de grandeur et un classement, pas la latence réelle. Kokoro n'est pas écarté sur cette base : à remesurer sur le téléphone.
@@ -219,7 +236,8 @@ Points d'accroche upstream : `TtsPlayer.java` (interface `Delegate`, champ `sDel
 
 1. ~~Voie principale~~ : option E validée par Guillaume le 16/12/2026 (Apache 2.0 intacte, aucune dépendance cloud obligatoire). A ou B seulement avec accord explicite pour un APK GPLv3 ; F en complément éventuel.
 2. Moteur et voix recommandés, après le banc sur le S26 Ultra, l'écoute à l'aveugle et la comparaison avec Samsung et Google.
-3. Fusion de la PR #6 (interrupteur éteint par défaut) dans un APK de test commun, puis activation par défaut seulement après les essais routiers.
+3. Option G (Pocket TTS intégré, Apache 2.0 intacte) : à lancer ou non, carte de décision du 16/12.
+4. Fusion de la PR #6 (interrupteur éteint par défaut) dans un APK de test commun, puis activation par défaut seulement après les essais routiers.
 
 ## Validations restantes
 

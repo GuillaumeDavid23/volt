@@ -16,7 +16,7 @@ Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`
 | A2-4 identité | #16 | `docs/volt/reviews/GLOBAL_REVIEW_BRANDING.md` | `7a6601f5` | `65edfab1` | oui |
 | A2-5 cartes | #19 | `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md` | `ad48bc9f` | `30bb382f` | oui |
 | A2-6 interface | #20 | `docs/design/UI_2_1_PROPOSALS.md`, maquettes `docs/design/ui21/` | — | `a279e53f` | oui (lot A) |
-| A2-7 routage | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md`, résumé `docs/volt/reviews/GLOBAL_REVIEW_ROUTING.md` | `fc26ab77` (code) sur base `3dff4b98` | `224fa3a8` | non |
+| A2-7 routage | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md`, résumé `docs/volt/reviews/GLOBAL_REVIEW_ROUTING.md` | `fc26ab77` (code) sur base `3dff4b98` | `ff832dc7` | oui |
 | A2-8 évitement | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md` §11 | étude seule | `224fa3a8` | non |
 | A2-9 trafic | #11 | `docs/volt/reviews/GLOBAL_REVIEW_PR11.md` ; `pr11-licences-sources.md`, `pr11-relais-vps.md`, `pr11-acces-bison-fute.md` | `698fc18d` (contre-expertise), corrections `ad139601` | `6c05bb48` | oui |
 | A2-14 Places Engine | — | à venir (fil « Construire VoltNav Places Engine ») | — | — | non |
@@ -44,3 +44,4 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 | 16/12/2026 | #20 interface, lot A | `a279e53f` (CI verte sur la PR) | `3f9c52fb` | CI complète de la tête de cette poussée |
 | 16/12/2026 | #26 cartes : plafonds, premier démarrage | `79e46c0f` (CI verte sur la PR) | `2992f202` | idem |
 | 16/12/2026 | #28 banc de recherche (outil de bureau) | `aa10411f` (CI verte sur la PR) | `2564ee87` | idem |
+| 16/12/2026 | #13 routage (Routing Engine 2.0, interrupteur éteint, profil fast par défaut) | `ff832dc7` (CI complète verte sur `c27023e0`, puis documentation et projet Xcode) | `358f6e79` | CI complète de la tête de la poussée suivante ; conflit `ARCHITECTURE.md` résolu (deux sections gardées) ; `prefs_main.xml`, `Config.java`, `VoltSettings.kt` fusionnés automatiquement avec #20/#26 |

@@ -1,6 +1,6 @@
 # Revue PR #9 — OBD2 et télémétrie véhicule
 
-**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `20910f3c` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
+**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `3b6ed945` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
 
 Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT.md), [`docs/volt/OBD2.md`](../OBD2.md) (PID, sources, licences), [`docs/volt/TELEMETRY.md`](../TELEMETRY.md) (contrat commun pour AA, UI, notifications, routage). Procédure d'essai à l'arrêt : [`docs/volt/OBD2_FIRST_TEST.md`](../OBD2_FIRST_TEST.md).
 
@@ -10,16 +10,16 @@ Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT
 |---|---|---|---|---|---|---|---|
 | Garde-fou lecture seule (`Elm327.isAllowed` : services 01/09/22, AT listées) | oui | oui | oui (chaque commande de chaque profil, cycles enregistrés) | oui | non | — | non |
 | Transport BLE (`BleObdTransport`), sessions GATT isolées | oui | oui (CI) | choix du canal GATT seulement | non | non | — | non |
-| File de requêtes, délais, veille, reconnexion, saut d'horloge | oui | oui | oui | oui (4 scénarios) | non | — | non |
+| File de requêtes, délais, veille avec arrêt complet, reconnexion, saut d'horloge | oui | oui | oui | oui (5 scénarios) | non | — | non |
 | Profils e-208 2019-2023, e-208 2023+, Kona 1re et 2e gén. | oui | oui | oui (formules, octets) | oui | non | — | non |
 | Validation du SoC par le conducteur avant calcul | oui | oui | oui | oui | non | — | non |
 | Saisie manuelle (30 min à l'arrêt, budget 5 % en roulant) | oui | oui | oui | — | non | non | — |
 | Hub multi-sources (`PriorityVehicleDataProvider`, instantanés) | oui | oui | oui (dont accès concurrents) | — | non | non | — |
 | Estimation continue (`SocEstimator`) | oui | oui | oui | — | non | non | non |
-| Laboratoire OBD2, relevés CSV, journal anonymisé | oui | oui | format CSV et anonymisation | oui | non | — | non |
+| Laboratoire OBD2, interrupteur OBD2, relevés CSV, journal de diagnostic complet sur disque | oui | oui | format CSV, format du journal, anonymisation | oui | non | — | non |
 | Android Auto comme source (`CAR_HOST`) | non (contrat prêt, exclu des calculs) | — | `TelemetryContractTest` | — | — | non | — |
 
-Vérifié sur `20910f3c` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **125 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
+Vérifié sur `3b6ed945` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac :libs:car:compileDebugJavaWithJavac` vert, **128 tests JVM**. CI de la tête précédente `7759f752` verte (APK arm64 et tests EV) ; CI de cette tête : voir la PR. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
 
 ### Corrections demandées (contre-expertise, section 5) et faites
 
@@ -68,11 +68,30 @@ Le SoC OBD2 reste hors navigation tant que Guillaume ne l'a pas validé sur sa v
 | Changement de véhicule, profils constructeurs | Profils e-CMP et Hyundai séparés, aucun d'office ; changement de véhicule = saisie et estimation effacées ; validation par empreinte de profil | `VoltSetup.saveProfile`, `ObdApproval` | `hubDropsReadingWhenSourcesHaveNone`, `fingerprintTracksWhatTheApprovalWasGivenFor` |
 | Réponses invalides, incohérentes, retardées, incomplètes | En-tête + identifiant vérifiés, bornes physiques, multi-trames incomplètes rejetées, resynchronisation, **saut de SoC > 5 points retenu jusqu'à confirmation** | `ObdVehicleDataProvider.consistent`, `Elm327.parsePayload` | `aSuddenJumpIsHeldUntilASecondReadConfirmsIt`, `lateAnswers…`, `flakyAnswers…` |
 | Lecture seule | Inchangé : liste blanche services 01/09/22 + AT listées | `Elm327.isAllowed` | `Elm327Test`, `onlyReadCommandsReachTheAdapter` |
-| Arrêt intelligent des interrogations | Voiture endormie : sonde 30 s (5 min) → 2 min (30 min) → 10 min ; app en arrière-plan sans navigation : source arrêtée | `ObdVehicleDataProvider.probeInterval`, `VoltSetup.pause` | `longSleepSpacesProbesToSpareThe12VBattery` (moins de 40 lectures en 2 h) |
+| Arrêt intelligent des interrogations | Remplacé le 16/12 à 10 h 26 par un arrêt complet (section suivante) | — | — |
 | Consommation en arrière-plan | Vérifiée par lecture du code seulement : pas de service ni de wakelock propres à l'OBD2 ; fil arrêté en arrière-plan hors navigation ; la localisation ne tourne que si l'app ou la navigation la demandent. **Non mesurée sur téléphone** | `VoltSetup.installLifecycle` | essai B7 (Réglages Android > Batterie) |
 | Journal exportable depuis le laboratoire | Fait (journal anonymisé + CSV horodatés) | `ObdLabActivity` | `ObdLogTest`, `csvRowsAreWellFormed` |
 | Tous les chantiers lisent l'instantané commun | Branche d'intégration : écran Véhicule, navigation, préparation d'itinéraire, Android Auto (`VoltCarUi`, `CarTripText`), alertes (`DrivingAlertCenter`) lisent `snapshot`. PR #9 convertit `VoltNavBattery`, `VoltRouteCharging`, `VoltCarUi` et ajoute `shortLabelOf` (même signature que l'intégration). PR #10 lit `provider.lastBattery` sur main et passera à `snapshot` après fusion (prévu par son fil) | `git grep` sur toutes les branches, 16/12 | — |
 | Protocole e-208 et Kona | Fait | [`OBD2_TEST_PROTOCOL.md`](../OBD2_TEST_PROTOCOL.md), [`OBD2_FIRST_TEST.md`](../OBD2_FIRST_TEST.md) | — |
+
+### Vérifications de sécurité avant intégration (demande du 16/12, 10 h 26)
+
+| Point | Constat sur `7759f752` | Fait | Où | Test |
+|---|---|---|---|---|
+| Lecture seule stricte | Conforme : toute commande passe par `Elm327.requireAllowed` (services 01/09/22, AT listées, rien d'autre) juste avant l'envoi ; aucune saisie libre de commande dans le labo | Inchangé | `Elm327.isAllowed`, `ObdVehicleDataProvider.send` | `Elm327Test`, `onlyReadCommandsReachTheAdapter` |
+| Arrêt complet voiture arrêtée ou endormie | **Insuffisant** : sondes espacées sans fin (30 s → 2 min → 10 min) | Voiture muette : 3 sondes en 60 s, puis liaison fermée et **plus aucune trame** (`dormancy`). Reprise seulement au départ d'une navigation, quand le GPS voit rouler, ou sur « Lire maintenant » ; nouvel arrêt après 60 s si toujours muette. App en arrière-plan sans navigation : source arrêtée (inchangé) | `ObdVehicleDataProvider.suspend/wake/active`, `VoltSetup.updateDriving` | `aSleepingCarIsNoLongerQueriedAtAllAfterTheGracePeriod` (0 commande pendant 2 h), `aWakeWithTheCarStillAsleepStopsAgainAfterOneGracePeriod` |
+| Déconnexions et reconnexions Bluetooth | Conforme (backoff 2-60 s, sessions GATT isolées, permission révoquée = perte de liaison) ; mais retentatives sans fin boîtier absent | En navigation ou en roulant : retentatives sans limite. Sinon arrêt après 5 échecs, reprise au retour du Bluetooth, à la navigation ou en roulant | `onLinkLost`, récepteur Bluetooth de `VoltSetup` | `aMissingAdapterIsRetriedWhileDrivingButNotForeverWhenParked`, `linkLossThrowsAndReconnects` |
+| Mesuré / estimé / manuel | Conforme : `DataTrust`, `TelemetryStatus`, étiquettes « ≈ », « ✎ », « SIM », « ? » | Inchangé | `VehicleTelemetry`, `VoltBatteryUi` | `TelemetryContractTest` |
+| Unités, plages, fraîcheur | Conforme : unité par signal, bornes physiques par signal (SoC 0-100 %, tension e-208 150-450 V, courant ±600 A, températures -40/80 °C, énergie 0-60 kWh, SoH 50-105 %), valeur hors bornes journalisée et jamais publiée ; SoC du cycle en cours (< 90 s), source périmée après 2 min, horloge future = périmée, saut > 5 points retenu | Inchangé | `ObdSignalDef.plausible`, `BatteryState.isStale` | `ObdProfilesTest`, `TelemetryContractTest` |
+| Aucun profil présenté comme compatible | Noms neutres, mais rien ne le disait dans la liste | Chaque profil sans SoC `VEHICLE_VALIDATED` s'affiche « (expérimental, non validé sur véhicule) » ; aucun profil choisi d'office | `ObdLabActivity.profileLabel` | lecture du code |
+| Mode diagnostic exportable | Journal en mémoire limité à 2000 lignes, temps relatifs : perdait le début d'un long trajet | Journal de diagnostic complet sur le téléphone (allumé par défaut dans l'alpha, interrupteur dans le labo) : heure UTC + epoch, commande (dont `ATSH`, donc l'en-tête et le PID), réponse brute, décodage ou erreur, événements ; anonymisé ; 14 jours / 50 Mo ; export en un bouton | `ObdLog.sink/line`, `ObdDiagnosticJournal` | `sinkReceivesEveryEntryAsAnAbsoluteAnonymisedLine` |
+| Désactivation intégrale de l'OBD2 | Possible seulement en oubliant le boîtier | Interrupteur « Utiliser l'OBD2 » : éteint, ni boîtier ni simulateur ouvert ; la navigation tourne sur la saisie et l'estimation, ou sans batterie | `VoltSetup.isObdEnabled`, `createObdProvider` | lecture du code ; essai A5 |
+
+**Profil e-208 2020** (premier essai) : 6 identifiants UDS 0x22 sur 6B4/694 (SoC D410 `CROSS_CHECKED`, 3 sources ; les 5 autres `SINGLE_SOURCE`), contrôle de flux `ATFCSH6B4`/`ATFCSD300000`/`ATFCSM1` (à confirmer sur le Vgate : un `?` en réponse est prévu dans la procédure), voiture en READY obligatoire. Aucun n'est `VEHICLE_VALIDATED`. Procédure mise à jour : étapes 10-11 (arrêt complet puis « Lire maintenant »), export du journal complet.
+
+**Kona 48 kWh** : profil prêt, tout `ASSUMED` ; phase C du protocole complétée (bornes du profil plutôt qu'une plage supposée, conduite à tenir si le port ne répond pas : rien forcer, aucune session diagnostique).
+
+**Conséquence assumée** : à l'arrêt, voiture remise en READY sans navigation ni déplacement, l'OBD2 ne relit pas tout seul ; il faut « Lire maintenant » ou démarrer une navigation.
 
 ### Points qui dépendent d'autres fils
 

@@ -20,6 +20,7 @@ Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`
 | A2-8 évitement | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md` §11 | étude seule | `224fa3a8` | non |
 | A2-9 trafic | #11 | `docs/volt/reviews/GLOBAL_REVIEW_PR11.md` ; `pr11-licences-sources.md`, `pr11-relais-vps.md`, `pr11-acces-bison-fute.md` | `698fc18d` (contre-expertise), corrections `ad139601` | `6c05bb48` | oui |
 | A2-14 Places Engine | — | à venir (fil « Construire VoltNav Places Engine ») | — | — | non |
+| Portabilité iOS / CarPlay | #32 | `docs/volt/reviews/PORTABILITY_IOS.md` ; règles dans `CLAUDE.md` | — | `560613f0` | oui |
 | A2-10 Natural | #14 | `docs/volt/reviews/GLOBAL_REVIEW_NATURAL.md` | `8626a6ef` | `fe360c51` | non |
 
 ## Rapports de l'Alpha 1 (dans `main`, toujours valables)
@@ -45,3 +46,4 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 | 16/12/2026 | #26 cartes : plafonds, premier démarrage | `79e46c0f` (CI verte sur la PR) | `2992f202` | idem |
 | 16/12/2026 | #28 banc de recherche (outil de bureau) | `aa10411f` (CI verte sur la PR) | `2564ee87` | idem |
 | 16/12/2026 | #13 routage (Routing Engine 2.0, interrupteur éteint, profil fast par défaut) | `ff832dc7` (CI complète verte sur `c27023e0`, puis documentation et projet Xcode) | `358f6e79` | CI complète de la tête de la poussée suivante ; conflit `ARCHITECTURE.md` résolu (deux sections gardées) ; `prefs_main.xml`, `Config.java`, `VoltSettings.kt` fusionnés automatiquement avec #20/#26 |
+| 16/12/2026 | #32 étude de portabilité iOS / CarPlay | `560613f0` (documentation) | voir l'historique | CI complète de la poussée |

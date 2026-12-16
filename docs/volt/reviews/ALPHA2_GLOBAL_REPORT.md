@@ -32,6 +32,7 @@ Rapport tenu par le fil d'intégration. Il réunit les décisions, les résultat
 | Natural, publication (16/12 12h23) | Release GitHub dédiée autorisée après vérification effective des licences, droits de redistribution et SHA-256 ; gestion des modèles (téléchargement, installation, mise à jour, suppression) depuis les réglages ; voix système par défaut |
 | CI (16/12 12h23) | Corriger les vérifications en échec de #29 sans affaiblir la CI : le test instable `ObdRobustnessTest` est corrigé côté tests (fil OBD2) |
 | Gabarit et étapes (FB-018, FB-019) | Étude de faisabilité d'abord ; implémentation après validation |
+| Portabilité iOS / CarPlay (16/12) | Contrainte pour tous les chantiers : logique métier hors code Android, formats communs, C++ compatible iOS ; étude de portabilité seulement, pas de chantier iOS ni de dépense Apple |
 | Hors Alpha 2 | Fusion de capteurs / précision du positionnement (chantier dédié futur) ; trafic communautaire (étude seulement) |
 | Toujours | Aucune dépense, publication publique de modèles ni mise en production d'infrastructure sans validation finale |
 

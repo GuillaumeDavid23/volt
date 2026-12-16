@@ -43,6 +43,8 @@ Liste unique, tenue à jour par le fil d'intégration. Rien ici n'est fait sans 
 
 Aucune fonction n'est validée physiquement tant qu'elle n'a pas été essayée sur téléphone ou dans Android Auto. Rapport global pour la contre-expertise : `reviews/ALPHA2_GLOBAL_REPORT.md`.
 
+Contrainte de portabilité pour tous les chantiers (16/12) : logique métier indépendante de la plateforme, formats communs, C++ compatible iOS, en vue d'une version iOS et CarPlay à terme (`ALPHA2_PLAN.md` §4.1). Étude de portabilité en cours ; aucun développement iOS ni inscription Apple Developer dans l'Alpha 2.
+
 Hors Alpha 2 sauf décision de Guillaume : **précision du positionnement** (fusion GPS, accéléromètre, gyroscope, éventuellement OBD2), chantier dédié à ouvrir plus tard ; aucun chantier de l'Alpha 2 ne la développe.
 
 Trafic communautaire : étude de faisabilité seulement, aucun développement. Aucune dépense, aucun déploiement externe ni diffusion publique sans accord de Guillaume.

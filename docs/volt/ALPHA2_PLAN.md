@@ -120,6 +120,16 @@ Les critères détaillés des retours sont dans `USER_FEEDBACK.md` ; ceux des ch
 | A2-10 | poids d'ORT mesuré dans l'APK ; premier son et RTF mesurés sur le S26 Ultra ; repli voix système à chaque erreur | interrupteur éteint par défaut |
 | A2-11 | rapport chiffré sur la liste de référence avant tout code ; hors ligne reste le défaut ; aucun service en ligne sans validation | — |
 
+### 4.1 Contrainte de portabilité (iOS et CarPlay à terme), décidée le 16/12/2026
+
+Aucun chantier iOS dans l'Alpha 2, mais chaque PR intégrée respecte ces règles (critère d'entrée commun) :
+
+- Logique métier (calculs, décisions, formats, filtres) dans `android/libs/ev` en Kotlin pur sans dépendance Android, ou en C++ dans `libs/` ; l'app Android ne garde que l'interface, le Bluetooth, les services système et le branchement.
+- Formats communs et documentés pour les cartes, les packs Places, le trafic, les profils véhicules et les modèles vocaux (aucun format lisible seulement par du code Android).
+- Toute modification C++ reste compilable pour iOS : pas d'API Android ni de JNI hors des fichiers `*_android.cpp` ou `android/sdk`, conditions CMake respectées.
+- Le fil d'intégration signale toute logique métier ajoutée dans du code Android sans raison ; l'étude de portabilité (fil dédié) établit la matrice et la piste d'une CI iOS.
+- Aucune dépense ni inscription Apple Developer sans validation.
+
 ## 5. Règles CI
 
 Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.

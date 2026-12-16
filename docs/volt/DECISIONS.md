@@ -25,11 +25,29 @@
 | 15/12/2026 | Couleurs OM redirigées vers des jetons `volt_*` | Palette centralisée, peu de lignes upstream modifiées |
 | 15/12/2026 | Police système, pas de police embarquée | APK plus léger ; chiffres tabulaires pour la stabilité des valeurs |
 | 15/12/2026 | Barre de catégories permanente au lieu du menu circulaire | Un geste au lieu de deux en conduisant ; bornes de recharge en premier |
+| 16/12/2026 | Profils OBD séparés des transports ; quatre niveaux de confiance par valeur | Ajouter une voiture ou un boîtier sans toucher à l'autre ; ne jamais présenter un décodage non sourcé comme sûr |
+| 16/12/2026 | Navigation alimentée seulement par des valeurs recoupées (ou validées sur la voiture) | Les générations sans source (e-208 51 kWh, Kona SX2) restent dans le laboratoire jusqu'à un essai réel |
+| 16/12/2026 | Tension e-208 rétrogradée en « une source » | Ses deux références WiCAN ont la même origine |
+| 16/12/2026 | BLE : UUID connus puis découverte générique, chaque canal sondé par `ATI` | Pas de service série BLE standard ; le Vgate iCar Pro est BLE seul |
+| 16/12/2026 | Source OBD en pause quand l'app est en arrière-plan sans navigation | Économie de batterie du téléphone et du 12 V |
+| 16/12/2026 | Laboratoire OBD2 en activité séparée avec une seule entrée | Ne pas concurrencer les écrans Véhicule / Adaptateur de la PR #8, limiter les conflits |
+| 16/12/2026 | `TelemetrySource` + combinateur de sources, données Android Auto exclues des calculs | Préparer OBD2, Android Auto, saisie manuelle et simulateur sans brancher de source non validée |
+| 16/12/2026 | Mesure OBD2 dans les calculs seulement si `VEHICLE_VALIDATED` ou SoC approuvé par le conducteur | Demande de Guillaume : pas de donnée expérimentale dans le calculateur sans validation explicite |
+| 16/12/2026 | Saisie manuelle du SoC, périmée après 30 min | Repli sans réutiliser une mesure périmée ; le SoC baisse en roulant |
 | 15/12/2026 | Nom affiché « VoltNav », icône adaptative VoltNav, APK `VoltNav-<versionCode>-…apk` | Cohérence avec le dépôt pour v0.1.0-alpha.1 ; `fr.hexoria.volt`, signatures et packages Java inchangés (une mise à jour s'installe par-dessus) |
+| 16/12/2026 | Interface VoltNav 2.0 : thème global plutôt que des styles par écran ; réglages en hub de 10 catégories dans un seul `prefs_main.xml` (écrans imbriqués) | Toutes les fonctions et clés existantes conservées, aucun écran upstream à réécrire ; les écrans Organic Maps non refaits héritent quand même des boutons, interrupteurs, dialogues et rayons Volt |
+| 16/12/2026 | Pendant le guidage voiture, plus de cap GPS sous 5 km/h ni si sa précision dépasse 35° | Le cap Android est du bruit à l'arrêt : la carte tournait aux feux. Le moteur garde alors le dernier cap ou celui de la route ; filtre côté Java, moteur C++ inchangé |
+| 16/12/2026 | Entrée « Faire un don » retirée du menu, bouton logo de la carte vers « À propos de VoltNav » | Ces entrées menaient aux dons et à la présentation d'Organic Maps ; les attributions (Organic Maps, OpenStreetMap, IRVE, licences) sont dans À propos |
+| 16/12/2026 | Cap GPS : hystérésis (accepté dès 6 km/h, abandonné sous 4 km/h) et rejet des valeurs NaN/infinies | Évite que la carte bascule à chaque relevé dans une file à 5 km/h ; une valeur invalide ne doit jamais atteindre le moteur |
+| 16/12/2026 | Fiche lieu : encart d'UNE station IRVE (la plus proche à moins de 60 m), les voisines seulement listées avec leurs propres données ; titre avec la distance au-delà de 25 m | Le point IRVE et l'objet OSM d'une même borne sont souvent distants de 20 à 50 m ; la distance affichée évite de faire croire qu'un commerce voisin est une borne. Disponibilité toujours affichée comme inconnue |
+| 16/12/2026 | Préparation d'itinéraire : même ligne batterie que la navigation (texte, couleurs, calcul partagés) | Préparation, guidage et notification ne peuvent pas se contredire |
+| 16/12/2026 | VoltNav Voice : commencer par un moteur vocal installé à part (API `TextToSpeech`), pas de moteur GPL dans l'APK ; Kokoro et Piper à mesurer sur le S26 via ces moteurs | Garde la licence Apache 2.0 ; Piper ≈ 120 à 200 ms et Kokoro 1 à 3 s par phrase sur CPU cloud, à confirmer sur ARM ; voir `VOICE.md` |
+| 16/12/2026 | Option E validée par Guillaume comme architecture de VoltNav Voice ; voix naturelle utilisable en navigation derrière un interrupteur expérimental éteint par défaut, voix système en repli ; aucune voix choisie avant les essais sur le S26 Ultra | Permet de tester en conduite réelle sans régression quand l'interrupteur est éteint ; garde Apache 2.0 et aucun service cloud obligatoire |
 
 ## Limites connues
 
 - **Rien n'a été testé sur la voiture ni sur un adaptateur réel.** Le transport Bluetooth, les PID et l'affichage Android Auto sont vérifiés par des tests unitaires et la compilation seulement.
+- OBD2 : transport BLE, laboratoire et profils Kona écrits et testés en JVM seulement ; premier essai réel prévu le 17/12 avec un Vgate iCar Pro BLE (voir `OBD2_FIRST_TEST.md`).
 - Batterie lisible uniquement voiture allumée (READY). Pendant une recharge voiture éteinte, Volt n'a pas de données.
 - L'insertion automatique des arrêts n'a été vérifiée que par les tests et la compilation, jamais sur un vrai trajet ni dans Android Auto.
 - Pas de recalcul des arrêts en cours de navigation : la pastille batterie d'Android Auto montre le SoC d'arrivée estimé, mais Volt ne déplace pas les arrêts si la batterie baisse plus vite que prévu.

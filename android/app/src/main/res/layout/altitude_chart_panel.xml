@@ -36,6 +36,9 @@
         android:layout_marginTop="@dimen/margin_half"
         android:visibility="gone" />
 
+      <!-- VoltNav: battery at arrival and charging stops of a car route. -->
+      <include layout="@layout/volt_route_ev_summary" />
+
       <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/time_elevation_line"
         android:layout_width="match_parent"

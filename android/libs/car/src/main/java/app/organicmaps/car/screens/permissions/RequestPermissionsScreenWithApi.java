@@ -42,7 +42,7 @@ public class RequestPermissionsScreenWithApi extends BaseScreen implements UserA
   protected Template onGetTemplateImpl()
   {
     final MessageTemplate.Builder builder =
-        new MessageTemplate.Builder(getCarContext().getString(R.string.aa_request_permission_activity_text));
+        new MessageTemplate.Builder(getCarContext().getString(R.string.volt_aa_request_permission_activity_text));
     final Action grantPermissions =
         new Action.Builder()
             .setTitle(getCarContext().getString(R.string.aa_grant_permissions))

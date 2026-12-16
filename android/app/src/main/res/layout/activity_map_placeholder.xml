@@ -36,7 +36,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:accessibilityLiveRegion="polite"
-        android:text="@string/car_used_on_the_car_screen"
+        android:text="@string/volt_car_used_on_car_screen"
         android:textAlignment="center"
         android:textAppearance="@style/TextAppearance.MaterialComponents.Body1" />
   </LinearLayout>

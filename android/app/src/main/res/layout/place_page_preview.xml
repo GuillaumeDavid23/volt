@@ -55,7 +55,7 @@
           android:breakStrategy="high_quality"
           android:hyphenationFrequency="fullFast"
           android:maxLines="@integer/pp_title_lines"
-          android:textAppearance="@style/MwmTextAppearance.Title"
+          android:textAppearance="@style/Volt.TextAppearance.PlaceTitle"
           tools:background="#C0800000"
           tools:ignore="UnusedAttribute"
           tools:text="Title" />
@@ -98,7 +98,7 @@
         android:layout_marginTop="@dimen/margin_quarter"
         android:ellipsize="end"
         android:fontFamily="@font/organic_maps_emoji"
-        android:textAppearance="@style/MwmTextAppearance.Body3"
+        android:textAppearance="@style/Volt.TextAppearance.RowSummary"
         tools:background="#300000F0"
         tools:text="Subtitle, very very very very very very very long" />
 
@@ -108,7 +108,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_quarter"
-        android:textAppearance="@style/MwmTextAppearance.Body3"
+        android:textAppearance="@style/Volt.TextAppearance.RowSummary"
         tools:background="#60000000"
         tools:text="Lenina str, 10" />
 
@@ -142,8 +142,8 @@
           style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
           android:layout_width="@dimen/place_page_top_button"
           android:layout_height="@dimen/place_page_top_button"
-          android:background="?attr/selectableItemBackgroundBorderless"
           android:contentDescription="@string/share"
+          app:backgroundTint="@color/volt_icon_tile"
           android:insetLeft="0dp"
           android:insetTop="0dp"
           android:insetRight="0dp"
@@ -162,8 +162,8 @@
           android:layout_width="@dimen/place_page_top_button"
           android:layout_height="@dimen/place_page_top_button"
           android:layout_marginStart="@dimen/margin_quarter"
-          android:background="?attr/selectableItemBackgroundBorderless"
           android:contentDescription="@string/close"
+          app:backgroundTint="@color/volt_icon_tile"
           android:insetLeft="0dp"
           android:insetTop="0dp"
           android:insetRight="0dp"

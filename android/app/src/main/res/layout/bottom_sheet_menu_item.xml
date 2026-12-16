@@ -1,34 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav menu row (main menu, place page "more", downloader actions): icon tile, label, badge. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/bottom_sheet_menu_item"
+  style="@style/Volt.MenuRow"
   android:layout_width="match_parent"
-  android:layout_height="@dimen/menu_list_item_height"
-  android:paddingStart="@dimen/margin_base"
-  android:paddingEnd="@dimen/margin_base"
-  android:gravity="center_vertical"
+  android:layout_height="wrap_content"
   android:background="?clickableBackground"
+  android:gravity="center_vertical"
   android:orientation="horizontal">
 
-  <ImageView
-    android:id="@+id/bottom_sheet_menu_item_icon"
-    android:layout_width="@dimen/bookmark_icon_size"
-    android:layout_height="match_parent"
-    android:layout_gravity="center_vertical"
-    tools:src="@drawable/ic_menu_download"
-    app:tint="?android:textColorSecondary"/>
+  <FrameLayout
+    android:layout_width="@dimen/volt_icon_tile"
+    android:layout_height="@dimen/volt_icon_tile"
+    android:background="@drawable/bg_volt_icon_tile">
+
+    <ImageView
+      android:id="@+id/bottom_sheet_menu_item_icon"
+      android:layout_width="@dimen/volt_icon_tile_icon"
+      android:layout_height="@dimen/volt_icon_tile_icon"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      app:tint="@color/volt_brand"
+      tools:src="@drawable/ic_menu_download" />
+  </FrameLayout>
+
   <TextView
     android:id="@+id/bottom_sheet_menu_item_text"
-    android:textAppearance="@style/MwmTextAppearance.Body1"
     android:layout_width="0dp"
+    android:layout_height="wrap_content"
     android:layout_weight="1"
-    android:layout_height="match_parent"
-    android:paddingStart="@dimen/margin_base"
-    android:paddingEnd="@dimen/margin_base"
-    android:gravity="center_vertical"
+    android:ellipsize="end"
+    android:paddingStart="@dimen/volt_space_l"
+    android:paddingEnd="@dimen/volt_space_m"
     android:singleLine="true"
+    android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+    android:textColor="@color/volt_on_surface"
     tools:text="Menu Item" />
+
   <TextView
     android:id="@+id/bottom_sheet_menu_item_badge"
     style="@style/MwmWidget.Counter"

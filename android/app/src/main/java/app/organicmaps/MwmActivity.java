@@ -386,7 +386,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void showHelp()
   {
-    Intent intent = new Intent(this, HelpActivity.class);
+    // VoltNav: the map's logo button opens About VoltNav (attributions included).
+    Intent intent = new Intent(this, fr.hexoria.volt.app.ui.VoltAboutActivity.class);
     startActivity(intent);
   }
 
@@ -2216,9 +2217,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                         this::onAddPlaceOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, getDownloadMapsCounter(),
                                         this::onDownloadMapsOptionSelected));
-      mDonatesUrl = Utils.getDonateUrl(getApplicationContext());
-      if (!TextUtils.isEmpty(mDonatesUrl))
-        items.add(new MenuBottomSheetItem(R.string.donate, R.drawable.ic_donate, this::onDonateOptionSelected));
+      // VoltNav: no "Donate" entry, it collected donations for Organic Maps.
       items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.start_track_recording, R.drawable.ic_track_recording_off, -1,
                                         this::onTrackRecordingOptionSelected));

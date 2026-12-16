@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav settings row: optional icon tile, title, summary, trailing widget (switch, chevron). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="?android:attr/selectableItemBackground"
+  android:baselineAligned="false"
+  android:clipToPadding="false"
+  android:gravity="center_vertical"
+  android:minHeight="@dimen/volt_row_height"
+  android:orientation="horizontal"
+  android:paddingStart="@dimen/volt_space_l"
+  android:paddingTop="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_l"
+  android:paddingBottom="@dimen/volt_space_m">
+
+  <FrameLayout
+    android:id="@id/icon_frame"
+    android:layout_width="@dimen/volt_icon_tile"
+    android:layout_height="@dimen/volt_icon_tile"
+    android:layout_marginEnd="@dimen/volt_space_l"
+    android:background="@drawable/bg_volt_icon_tile">
+
+    <ImageView
+      android:id="@android:id/icon"
+      android:layout_width="@dimen/volt_icon_tile_icon"
+      android:layout_height="@dimen/volt_icon_tile_icon"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      android:scaleType="fitCenter"
+      app:tint="@color/volt_brand" />
+  </FrameLayout>
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@android:id/title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+      android:textColor="@color/volt_on_surface" />
+
+    <TextView
+      android:id="@android:id/summary"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xxs"
+      android:maxLines="4"
+      android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@android:id/widget_frame"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:layout_marginStart="@dimen/volt_space_m"
+    android:gravity="center_vertical|end"
+    android:orientation="vertical" />
+</LinearLayout>

@@ -65,10 +65,69 @@ object Elm327 {
         return data.toByteArray()
     }
 
+    /**
+     * Classifies a raw adapter answer so the log and the poller can tell "car asleep" from "adapter confused".
+     * [parsePayload] still decides whether the bytes are usable.
+     */
+    fun classify(raw: String): ResponseKind {
+        val text = raw.uppercase().replace(">", "").trim()
+        return when {
+            text.isEmpty() -> ResponseKind.EMPTY
+
+            text.contains("NO DATA") -> ResponseKind.NO_DATA
+
+            text.contains("UNABLE TO CONNECT") || text.contains("CAN ERROR") || text.contains("BUS ") ->
+                ResponseKind.BUS_ERROR
+
+            text.contains("STOPPED") || text.contains("BUFFER FULL") -> ResponseKind.INTERRUPTED
+
+            text == "?" -> ResponseKind.UNKNOWN_COMMAND
+
+            text.endsWith("OK") || text.startsWith("ELM") -> ResponseKind.OK
+
+            NEGATIVE_LINE.containsMatchIn(text.replace(" ", "")) -> ResponseKind.NEGATIVE
+
+            else -> ResponseKind.DATA
+        }
+    }
+
+    /** UDS negative response code (0x7F SID NRC) found in [raw], or null. 0x31 = request out of range. */
+    fun negativeResponseCode(raw: String): Int? =
+        NEGATIVE_LINE.find(raw.uppercase().replace(" ", ""))?.groupValues?.get(1)?.toInt(16)
+
+    private val NEGATIVE_LINE = Regex("[0-9A-F]{3}0[0-9A-F]7F[0-9A-F]{2}([0-9A-F]{2})")
+
     private fun hex(s: String): List<Byte> {
         if (s.length % 2 != 0 || !s.matches(Regex("^[0-9A-F]*$"))) return emptyList()
         return s.chunked(2).map { it.toInt(16).toByte() }
     }
 
     private const val NEGATIVE_RESPONSE: Byte = 0x7F
+}
+
+/** Coarse class of an ELM327 answer, see [Elm327.classify]. */
+enum class ResponseKind {
+    /** Hex lines, maybe a usable answer. */
+    DATA,
+
+    /** Adapter acknowledged an AT command. */
+    OK,
+
+    /** The ECU did not answer: car off or asleep, or the DID is not supported. */
+    NO_DATA,
+
+    /** The ECU refused the request (UDS 0x7F). */
+    NEGATIVE,
+
+    /** No CAN traffic or wrong protocol: car off, wrong pins, or adapter not on the bus. */
+    BUS_ERROR,
+
+    /** The adapter stopped mid-answer (new command sent too early, buffer overflow). */
+    INTERRUPTED,
+
+    /** The adapter did not understand the command. */
+    UNKNOWN_COMMAND,
+
+    /** Nothing before the prompt. */
+    EMPTY,
 }

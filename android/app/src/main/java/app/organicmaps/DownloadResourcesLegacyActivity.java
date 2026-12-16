@@ -423,7 +423,7 @@ public class DownloadResourcesLegacyActivity extends BaseMwmFragmentActivity
       case ERR_STORAGE_DISCONNECTED ->
       {
         titleId = R.string.disconnect_usb_cable_title;
-        yield R.string.disconnect_usb_cable;
+        yield R.string.volt_disconnect_usb_cable;
       }
       case ERR_DOWNLOAD_ERROR ->
       {

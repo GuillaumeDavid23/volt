@@ -9,12 +9,11 @@
   android:paddingEnd="@dimen/margin_half">
   <TextView
     android:id="@+id/text_message"
-    style="?fontSubtitle2"
     android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:ellipsize="end"
     android:singleLine="true"
-    android:textColor="?android:textColorSecondary"
+    android:textAppearance="@style/Volt.TextAppearance.Section"
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toStartOf="@id/button"
     app:layout_constraintStart_toStartOf="parent"
@@ -34,7 +33,8 @@
     android:paddingEnd="@dimen/margin_half"
     android:singleLine="true"
     android:text="@string/bookmark_lists_hide_all"
-    android:textColor="?colorAccent"
+    android:fontFamily="sans-serif-medium"
+    android:textColor="@color/volt_brand"
     app:layout_constrainedWidth="true"
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toEndOf="parent"

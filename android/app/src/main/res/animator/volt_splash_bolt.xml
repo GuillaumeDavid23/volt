@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<set xmlns:android="http://schemas.android.com/apk/res/android">
+  <objectAnimator
+    android:duration="360"
+    android:interpolator="@android:interpolator/decelerate_cubic"
+    android:propertyName="translateY"
+    android:startOffset="160"
+    android:valueFrom="-10"
+    android:valueTo="0"
+    android:valueType="floatType" />
+  <objectAnimator
+    android:duration="360"
+    android:interpolator="@android:interpolator/decelerate_cubic"
+    android:propertyName="scaleX"
+    android:startOffset="160"
+    android:valueFrom="0.7"
+    android:valueTo="1"
+    android:valueType="floatType" />
+  <objectAnimator
+    android:duration="360"
+    android:interpolator="@android:interpolator/decelerate_cubic"
+    android:propertyName="scaleY"
+    android:startOffset="160"
+    android:valueFrom="0.7"
+    android:valueTo="1"
+    android:valueType="floatType" />
+</set>

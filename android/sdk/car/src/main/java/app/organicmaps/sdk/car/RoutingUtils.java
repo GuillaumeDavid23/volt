@@ -9,6 +9,7 @@ import androidx.car.app.CarContext;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarIcon;
 import androidx.car.app.model.CarIconSpan;
+import androidx.car.app.model.CarText;
 import androidx.car.app.navigation.model.Destination;
 import androidx.car.app.navigation.model.Lane;
 import androidx.car.app.navigation.model.Step;
@@ -35,6 +36,15 @@ public final class RoutingUtils
   public static Trip createTrip(@NonNull final CarContext context, @Nullable final RoutingInfo info,
                                 @Nullable MapObject endPoint, @NonNull CarColor distanceColor)
   {
+    return createTrip(context, info, endPoint, distanceColor, null);
+  }
+
+  /// @param tripText shown next to the arrival estimate when the host supports it (Volt: battery, charging stop).
+  @NonNull
+  public static Trip createTrip(@NonNull final CarContext context, @Nullable final RoutingInfo info,
+                                @Nullable MapObject endPoint, @NonNull CarColor distanceColor,
+                                @Nullable CarText tripText)
+  {
     final Trip.Builder builder = new Trip.Builder();
 
     if (info == null || !info.distToTarget.isValid() || !info.distToTurn.isValid())
@@ -55,8 +65,9 @@ public final class RoutingUtils
     else
       destinationBuilder.setName(" ");
 
-    builder.addDestination(destinationBuilder.build(),
-                           createTravelEstimate(info.distToTarget, info.totalTimeInSeconds, distanceColor));
+    final TravelEstimate destinationEstimate =
+        createTravelEstimate(info.distToTarget, info.totalTimeInSeconds, distanceColor, tripText);
+    builder.addDestination(destinationBuilder.build(), destinationEstimate);
 
     // TODO (AndrewShkrob): Use real distance and time estimates
     builder.addStep(createCurrentStep(context, info), createTravelEstimate(info.distToTurn, 0, distanceColor));
@@ -109,10 +120,21 @@ public final class RoutingUtils
   private static TravelEstimate createTravelEstimate(@NonNull Distance distance, int time,
                                                      @NonNull CarColor distanceColor)
   {
-    return new TravelEstimate.Builder(RoutingHelpers.createDistance(distance), ZonedDateTime.now().plusSeconds(time))
-        .setRemainingTimeSeconds(time)
-        .setRemainingDistanceColor(distanceColor)
-        .build();
+    return createTravelEstimate(distance, time, distanceColor, null);
+  }
+
+  @SuppressWarnings("NewApi") // ZonedDateTime is backported for Android versions below 8.0.
+  @NonNull
+  private static TravelEstimate createTravelEstimate(@NonNull Distance distance, int time,
+                                                     @NonNull CarColor distanceColor, @Nullable CarText tripText)
+  {
+    final TravelEstimate.Builder builder =
+        new TravelEstimate.Builder(RoutingHelpers.createDistance(distance), ZonedDateTime.now().plusSeconds(time))
+            .setRemainingTimeSeconds(time)
+            .setRemainingDistanceColor(distanceColor);
+    if (tripText != null)
+      builder.setTripText(tripText);
+    return builder.build();
   }
 
   @NonNull

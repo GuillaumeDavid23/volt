@@ -43,7 +43,7 @@ Rapport destiné à la contre-expertise. Chantier expérimental décidé par Gui
 | + `tokenizer.json`, `estelle.safetensors`, `model.json` | | 7,8 Mo | 7,8 Mo |
 | **Total téléchargé** | | **407 Mo** | **120 Mo** |
 
-Les poids officiels sont en bf16 (219 Mo) : le fp32 double leur taille, l'int8 la divise par deux. Rien n'est ajouté à l'APK.
+Les poids officiels sont en bf16 (219 Mo) : le fp32 double leur taille, l'int8 la divise par deux. Les modèles ne sont pas dans l'APK.
 
 Choix techniques :
 - Cache « past » plutôt qu'une écriture dans un tampon de taille fixe : pas d'opérateur `ScatterND`, et côté Android chaque `past_k{i}` est une tranche contiguë du cache, passée sans recopie.
@@ -86,7 +86,7 @@ Lecture : l'int8 perd en moyenne 0,01 de WER, moins que l'écart entre deux tira
 | Pocket TTS | graphes VoltNav, voix Kyutai précalculées, modèle français | prise en charge Pocket depuis 2026, archive publiée en anglais int8 (`sherpa-onnx-pocket-tts-int8-2026-01-26`) |
 | Voix | état précalculé, **pas de clonage** | voix obtenue **par clonage** d'un extrait audio (`--reference-audio`) : il faudrait embarquer l'encodeur Mimi, ce que la version sans clonage exclut |
 | Contrôle | boucle Kotlin à nous : annulation à chaque trame, événements réels, préemption | boucle en C++, moins de prise sur l'annulation fine |
-| Taille APK | ≈ bibliothèque native ONNX Runtime arm64 (à mesurer en CI) | même ordre, plus la bibliothèque sherpa |
+| Taille APK | +28,9 Mo arm64 (mesuré, ci-dessous) | même ordre, plus la bibliothèque sherpa |
 
 Conclusion : ONNX Runtime seul. sherpa-onnx imposerait le clonage vocal et un modèle français à convertir quand même.
 

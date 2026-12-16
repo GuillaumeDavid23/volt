@@ -26,8 +26,10 @@ class NavBottomLayoutTest {
     private val ctx = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.MwmTheme)
     private val panel: View = LayoutInflater.from(ctx).inflate(R.layout.layout_nav_bottom, null)
 
-    private fun all(view: View): List<View> =
-        listOf(view) + if (view is ViewGroup) (0 until view.childCount).flatMap { all(view.getChildAt(it)) } else emptyList()
+    private fun all(view: View): List<View> {
+        val children = if (view is ViewGroup) (0 until view.childCount).map(view::getChildAt) else emptyList()
+        return listOf(view) + children.flatMap(::all)
+    }
 
     @Test
     fun everyIdIsUniqueInThePanel() {

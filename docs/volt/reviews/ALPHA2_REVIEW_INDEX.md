@@ -15,7 +15,7 @@ Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`
 | A2-3 radars | #11 | `docs/volt/reviews/pr11-infos-routieres.md` §2 à §4 | — | `e4abede1` | non |
 | A2-4 identité | #16 | `docs/volt/reviews/GLOBAL_REVIEW_BRANDING.md` | `7a6601f5` | `65edfab1` | oui |
 | A2-5 cartes | #19 | `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md` | `ad48bc9f` | `30bb382f` | oui |
-| A2-6 interface | #20 | `docs/design/UI_2_1_PROPOSALS.md`, maquettes `docs/design/ui21/` | — | `d87bb5f1` | non |
+| A2-6 interface | #20 | `docs/design/UI_2_1_PROPOSALS.md`, maquettes `docs/design/ui21/` | — | `a279e53f` | oui (lot A) |
 | A2-7 routage | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md`, résumé `docs/volt/reviews/GLOBAL_REVIEW_ROUTING.md` | `fc26ab77` (code) sur base `3dff4b98` | `224fa3a8` | non |
 | A2-8 évitement | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md` §11 | étude seule | `224fa3a8` | non |
 | A2-9 trafic | #11 | `docs/volt/reviews/GLOBAL_REVIEW_PR11.md` ; `pr11-licences-sources.md`, `pr11-relais-vps.md`, `pr11-acces-bison-fute.md` | `698fc18d` (contre-expertise), corrections `ad139601` | `6c05bb48` | oui |
@@ -39,5 +39,8 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 | 16/12/2026 | #24 registre (FB-010) | `6e670019` (documentation) | `cc6ebd58` | run [49780785982](https://github.com/GuillaumeDavid23/volt/actions/runs/49780785982) sur `a803ee18` : vert |
 | 16/12/2026 | #11 trafic | `6c05bb48` (CI verte sur la PR, base `ad48bc9f`) | `edbd9bfd` | run 49780785982 : vert |
 | 16/12/2026 | #19 cartes autour de vous | `30bb382f` (CI verte sur la PR, base `2c16e8f9`) | `042accd8` | run 49780785982 : vert ; conflit `ARCHITECTURE.md` résolu (deux lignes gardées) |
-| 16/12/2026 | #25 registre (Places Engine) | `165ed4bb` (documentation) | `0e78deee` | CI complète de la tête de cette poussée |
-| 16/12/2026 | #21 recherche | `b9c51f2f` (CI verte sur la PR) | `9ba06365` | idem |
+| 16/12/2026 | #25 registre (Places Engine) | `165ed4bb` (documentation) | `0e78deee` | run [49782246363](https://github.com/GuillaumeDavid23/volt/actions/runs/49782246363) sur `8c3fdf02` : vert (APK après une relance : plugin Gradle) |
+| 16/12/2026 | #21 recherche | `b9c51f2f` (CI verte sur la PR) | `9ba06365` | run 49782246363 : vert |
+| 16/12/2026 | #20 interface, lot A | `a279e53f` (CI verte sur la PR) | `3f9c52fb` | CI complète de la tête de cette poussée |
+| 16/12/2026 | #26 cartes : plafonds, premier démarrage | `79e46c0f` (CI verte sur la PR) | `2992f202` | idem |
+| 16/12/2026 | #28 banc de recherche (outil de bureau) | `aa10411f` (CI verte sur la PR) | `2564ee87` | idem |

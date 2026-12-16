@@ -25,8 +25,9 @@ class VoltAboutFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        val version = listOf(BuildConfig.VERSION_NAME, BuildConfig.VOLT_COMMIT).filter(String::isNotEmpty)
         view.findViewById<TextView>(R.id.volt_version).text =
-            getString(R.string.volt_about_version, BuildConfig.VERSION_NAME)
+            getString(R.string.volt_about_version, version.joinToString(" · "))
         link(view, R.id.volt_source, R.string.volt_url_source)
         link(view, R.id.volt_upstream, R.string.volt_url_upstream)
         link(view, R.id.volt_osm, R.string.volt_url_osm)

@@ -76,6 +76,12 @@ android {
 
     // Volt: APK file name (the Gradle project name stays upstream's).
     base.archivesName = 'VoltNav-' + defaultConfig.versionCode
+    // Volt: commit shown in About, so a test APK can be traced back to its exact source.
+    def voltCommit = providers.exec {
+      commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
+      ignoreExitValue = true
+    }.standardOutput.asText.getOrElse('').trim()
+    buildConfigField 'String', 'VOLT_COMMIT', "\"${voltCommit}\""
 
     ndk.debugSymbolLevel = 'full'
   }

@@ -5,8 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
-import androidx.core.content.edit
-import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
@@ -20,8 +18,6 @@ import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.GridStationIndex
 import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.RouteCorridor
-import fr.hexoria.volt.ev.TripEnergyMonitor
-import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -36,7 +32,9 @@ import kotlin.math.roundToInt
  */
 object VoltRouteCharging {
     private const val TAG = "VoltRouteCharging"
-    private const val KEY_CORRECTION = "volt_correction_factor"
+
+    /** Global factor learned before the garage (Alpha 1 and 2): moved to the active vehicle once (VoltGarage). */
+    const val KEY_CORRECTION = "volt_correction_factor"
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -75,11 +73,6 @@ object VoltRouteCharging {
 
     private var appContext: Context? = null
     private var plannedFor: String? = null
-    private var monitor: TripEnergyMonitor? = null
-    private var monitorLength = 0.0
-    private val readingListener = VehicleDataProvider.Listener { _, battery ->
-        main.post { battery?.let { onBattery(it) } }
-    }
 
     /** Call once at app start (main thread). */
     @JvmStatic
@@ -87,9 +80,6 @@ object VoltRouteCharging {
         if (appContext != null) return
         val app = context.applicationContext
         appContext = app
-        prefs(app).getFloat(KEY_CORRECTION, 1f).takeIf { it != 1f }?.let {
-            VoltVehicle.restoreCorrectionFactor(it.toDouble())
-        }
         worker.execute { loadPack(app) }
         RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
@@ -179,33 +169,12 @@ object VoltRouteCharging {
         toast(sim + context.getString(R.string.volt_plan_added, added, minutes, plan.arrivalSocPercent.roundToInt()))
     }
 
+    // Consumption is learned per vehicle by VoltSetup (Smart Range), with or without navigation.
     private fun onNavigation(active: Boolean) {
-        val provider = VoltVehicle.provider
-        if (active) {
-            val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
-            monitor = TripEnergyMonitor(corridor.segments, VoltVehicle.estimator, VoltVehicle.profile.usableCapacityKwh)
-            monitorLength = corridor.lengthKm
-            provider?.addListener(readingListener)
-        } else {
-            provider?.removeListener(readingListener)
-            monitor?.finish()
-            monitor = null
-            plannedFor = null
-            appContext?.let { ctx ->
-                prefs(ctx).edit { putFloat(KEY_CORRECTION, VoltVehicle.estimator.correctionFactor.toFloat()) }
-            }
-        }
-    }
-
-    private fun onBattery(battery: fr.hexoria.volt.ev.BatteryState) {
-        val m = monitor ?: return
-        val info = Framework.nativeGetRouteFollowingInfo() ?: return
-        m.onReading(battery, monitorLength * info.completionPercent / 100)
+        if (!active) plannedFor = null
     }
 
     private fun toast(text: String) {
         appContext?.let { Toast.makeText(it, text, Toast.LENGTH_LONG).show() }
     }
-
-    private fun prefs(context: Context) = PreferenceManager.getDefaultSharedPreferences(context)
 }

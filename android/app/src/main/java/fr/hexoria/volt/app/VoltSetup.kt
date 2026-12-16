@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -36,6 +38,8 @@ import fr.hexoria.volt.ev.obd.ObdTransport
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.obd.ObdVehicleProfile
 import fr.hexoria.volt.ev.obd.SimulatedElm327
+import fr.hexoria.volt.ev.range.ConsumptionLearner
+import fr.hexoria.volt.ev.range.LearnedConsumption
 
 /**
  * Chooses the vehicle data source from saved settings. Called at app start and after a settings change.
@@ -120,7 +124,33 @@ object VoltSetup {
         }
         provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
         VoltVehicle.use(provider, energy ?: VoltVehicle.profile)
+        startLearning(app)
         installLifecycle(app)
+    }
+
+    /** Consumption learned on the active vehicle's trips (Smart Range): applied now, refined by every stretch. */
+    private fun startLearning(app: Context) {
+        appContext = app
+        val vehicle = VoltGarage.selected(app)
+        val knowledge = vehicle?.learned ?: LearnedConsumption()
+        // Empty garage: the factor learned before the garage keeps applying, as in Alpha 2.
+        val legacy = PreferenceManager.getDefaultSharedPreferences(app)
+            .getFloat(VoltRouteCharging.KEY_CORRECTION, 1f).toDouble()
+        VoltVehicle.restoreCorrectionFactor(if (vehicle == null) legacy else knowledge.effectiveFactor)
+        learner.reset(knowledge)
+        val id = vehicle?.id
+        estimate.onSegment = if (id == null) null else learner::onSegment
+        learningFor = id
+    }
+
+    private var learningFor: String? = null
+    private var appContext: Context? = null
+    private val learnedOnMain = Handler(Looper.getMainLooper())
+
+    /** Fed by [estimate] with each stretch between two reliable levels. */
+    private val learner = ConsumptionLearner({ VoltVehicle.profile.usableCapacityKwh }) { learned ->
+        val id = learningFor ?: return@ConsumptionLearner
+        learnedOnMain.post { appContext?.let { VoltGarage.recordLearning(it, id, learned) } }
     }
 
     private fun restoreManual(app: Context) {

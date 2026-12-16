@@ -3,10 +3,12 @@ package fr.hexoria.volt.app
 import android.content.Context
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageFile
 import fr.hexoria.volt.ev.garage.GarageMigration
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.io.File
 
@@ -31,11 +33,20 @@ object VoltGarage {
         val f = file(context)
         if (f.isFile) return GarageFile.read(f)
         // The vehicle size lives in the core's directory, not reachable before the maps: adopted in [onCoreReady].
-        val first = GarageMigration.firstGarage(
+        var first = GarageMigration.firstGarage(
             VoltSetup.selectedProfile(context)?.energyProfile,
             VoltSetup.hasTypedLevel(context),
             VehicleSize(),
         )
+        // The factor learned on OBD2 trips before the garage belongs to the vehicle driven then.
+        val legacy = PreferenceManager.getDefaultSharedPreferences(context)
+            .getFloat(VoltRouteCharging.KEY_CORRECTION, 1f).toDouble()
+        val selected = first.selected
+        if (legacy != 1.0 &&
+            selected != null
+        ) {
+            first = first.put(selected.copy(learned = GarageMigration.legacyLearning(legacy)))
+        }
         GarageFile.write(f, first)
         return first
     }
@@ -78,6 +89,20 @@ object VoltGarage {
             }
         }
         prefs.edit { putBoolean(KEY_SIZE_ADOPTED, true) }
+    }
+
+    /**
+     * New knowledge about [vehicleId]'s consumption: saved, and applied at once when it is the active vehicle. The
+     * data sources keep running (no reconnection of the adapter while driving).
+     */
+    @JvmStatic
+    fun recordLearning(context: Context, vehicleId: String, learned: LearnedConsumption) {
+        val garage = get(context)
+        val vehicle = garage.vehicle(vehicleId) ?: return
+        val after = garage.put(vehicle.copy(learned = learned))
+        GarageFile.write(file(context), after)
+        cached = after
+        if (after.selectedId == vehicleId) VoltVehicle.restoreCorrectionFactor(learned.effectiveFactor)
     }
 
     /** An id not used in [garage], readable when possible ([base], then base-2, base-3…). */

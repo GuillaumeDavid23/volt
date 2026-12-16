@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.garage
 
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
@@ -13,6 +14,7 @@ class GarageFileTest {
         name = "Kona \"famille\"",
         year = 2024,
         obdAdapter = "11:22:33:44:55:66",
+        learned = LearnedConsumption(factor = 1.08, trips = 3, km = 212.5, measured = true),
         tollClass = Sourced.manual(TollClass.CLASS_1),
         tariffs = EnergyTariffs(
             homeEurPerKwh = Sourced(0.2516, Provenance.ESTIMATED, "tarif réglementé", 1_767_225_600_000),

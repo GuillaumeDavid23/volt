@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 
 enum class VehicleKind { CAR, VAN, CAMPER }
@@ -109,6 +110,8 @@ data class GarageVehicle(
     val tollClass: Sourced<TollClass>? = null,
     val tariffs: EnergyTariffs = EnergyTariffs(),
     val obdAdapter: String? = null,
+    /** Consumption learned on this vehicle's trips (Smart Range); applied on top of [BatterySpec.consumptionWhKm]. */
+    val learned: LearnedConsumption = LearnedConsumption(),
 ) {
     init {
         require(id.isNotBlank()) { "Vehicle id is blank" }

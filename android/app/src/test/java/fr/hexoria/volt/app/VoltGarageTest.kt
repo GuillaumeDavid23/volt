@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -76,5 +77,34 @@ class VoltGarageTest {
         VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)) }
         VoltGarage.resetForTests()
         assertEquals("hyundai-kona-sx2-48", VoltGarage.get(app).selectedId)
+    }
+
+    @Test
+    fun learnedConsumptionStaysWithItsVehicle() {
+        val e208 = GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)
+        val kona = GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)
+        VoltGarage.update(app) { it.put(e208).put(kona) }
+        VoltSetup.start(app)
+        VoltGarage.recordLearning(app, e208.id, LearnedConsumption(1.12, 3, 180.0))
+        assertEquals(1.12, VoltVehicle.estimator.correctionFactor, 1e-9)
+
+        VoltGarage.update(app) { it.select(kona.id) }
+        assertEquals(1.0, VoltVehicle.estimator.correctionFactor, 1e-9)
+
+        VoltGarage.update(app) { it.select(e208.id) }
+        assertEquals(1.12, VoltVehicle.estimator.correctionFactor, 1e-9)
+    }
+
+    @Test
+    fun factorLearnedBeforeTheGarageMovesToTheDriversVehicle() {
+        PreferenceManager.getDefaultSharedPreferences(app).edit {
+            putFloat("volt_manual_soc", 60f)
+            putFloat(VoltRouteCharging.KEY_CORRECTION, 1.1f)
+        }
+        VoltSetup.start(app)
+        val learned = VoltGarage.selected(app)!!.learned
+        assertTrue(learned.active)
+        assertEquals(1.1, learned.factor, 1e-6)
+        assertEquals(1.1, VoltVehicle.estimator.correctionFactor, 1e-6)
     }
 }

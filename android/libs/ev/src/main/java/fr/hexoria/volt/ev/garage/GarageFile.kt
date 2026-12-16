@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.VehicleSize
 import fr.hexoria.volt.ev.routing.VehicleSizeFile
@@ -94,6 +95,11 @@ object GarageFile {
         sourced("tollClass", v.tollClass) { append(MiniJson.quote(it.name)) }
         tariffsJson(v.tariffs)
         field("obdAdapter", v.obdAdapter)
+        if (v.learned.trips > 0) {
+            val l = v.learned
+            append(",\"learned\":{\"factor\":").append(l.factor).append(",\"trips\":").append(l.trips)
+            append(",\"km\":").append(l.km).append(",\"measured\":").append(l.measured).append('}')
+        }
         append('}')
     }
 
@@ -145,8 +151,16 @@ object GarageFile {
             tollClass = sourced(m["tollClass"]) { enumOrNull<TollClass>(it) },
             tariffs = (m["tariffs"] as? Map<*, *>)?.let(::tariffs) ?: EnergyTariffs(),
             obdAdapter = m["obdAdapter"] as? String,
+            learned = (m["learned"] as? Map<*, *>)?.let(::learned) ?: LearnedConsumption(),
         )
     }
+
+    private fun learned(m: Map<*, *>) = LearnedConsumption(
+        factor = (m["factor"] as? Double)?.takeIf { it.isFinite() && it > 0 } ?: 1.0,
+        trips = (m["trips"] as? Double)?.toInt() ?: 0,
+        km = m["km"] as? Double ?: 0.0,
+        measured = m["measured"] == true,
+    )
 
     private fun battery(m: Map<*, *>) = BatterySpec(
         usableKwh = double(m["usableKwh"]),

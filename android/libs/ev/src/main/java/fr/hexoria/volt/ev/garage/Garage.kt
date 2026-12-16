@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.garage
 
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.range.ConsumptionLearner
+import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 
 /**
@@ -100,6 +102,18 @@ sealed interface TripVehicle {
 
 /** Builds the first garage of a driver who used VoltNav before the garage existed. */
 object GarageMigration {
+    /**
+     * The global factor Alpha 1 and 2 learned from OBD2 measures during navigation (bounded, fed only by measures),
+     * moved to the vehicle driven then. Counted as just enough driving to apply.
+     */
+    @JvmStatic
+    fun legacyLearning(factor: Double): LearnedConsumption = LearnedConsumption(
+        factor = factor.coerceIn(ConsumptionLearner.MIN_FACTOR, ConsumptionLearner.MAX_FACTOR),
+        trips = LearnedConsumption.MIN_TRIPS,
+        km = LearnedConsumption.MIN_KM,
+        measured = true,
+    )
+
     /**
      * @param obdProfile energy profile of the OBD2 profile the driver picked in the lab, if any.
      * @param usedBefore the driver already relied on the default vehicle (typed a battery level, set a size): their

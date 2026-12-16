@@ -2,4 +2,26 @@
 <resources>
   <string name="volt_battery_data_unavailable">Battery data unavailable</string>
   <string name="volt_estimated_range">Estimated range: about %1$d km</string>
+  <!-- Android Auto, next to the arrival time. %1$s is a percentage such as "18 %". -->
+  <string name="volt_car_arrival_soc">Arrival ≈ %1$s</string>
+  <string name="volt_car_arrival_insufficient">Arrival ≈ %1$s, charge needed</string>
+  <string name="volt_car_next_charging_stop">⚡ Charge in %1$d km</string>
+  <string name="volt_car_next_charging_stop_short">⚡ %1$d km</string>
+  <string name="volt_car_charging_planned">⚡ Charging stop planned</string>
+  <string name="volt_car_category_charging">Charging station</string>
+  <string name="volt_aa_request_permission_activity_text">VoltNav on Android Auto needs the location permission to guide you</string>
+  <!-- Help screen: data the car itself reports through Android Auto (diagnostic, not used for planning). -->
+  <string name="volt_car_data_title">Data reported by the car</string>
+  <string name="volt_car_data_battery">Battery %1$s</string>
+  <string name="volt_car_data_range">range %1$s</string>
+  <string name="volt_car_data_waiting">waiting</string>
+  <string name="volt_car_data_not_provided">not provided by the car</string>
+  <string name="volt_car_data_unavailable">temporarily unavailable</string>
+  <string name="volt_car_data_stale">too old</string>
+  <string name="volt_car_data_invalid">invalid value</string>
+  <string name="volt_car_data_permission_denied">permission refused</string>
+  <string name="volt_car_data_not_supported">not supported by Android Auto</string>
+  <string name="volt_car_used_on_the_phone_screen">You are now using VoltNav on the phone screen</string>
+  <string name="volt_aa_location_permissions_request">VoltNav needs location access. When it\'s safe, check the notification on your phone.</string>
+  <string name="volt_car_error_storage_message">Storage is not accessible. Check the phone storage, then restart VoltNav.</string>
 </resources>

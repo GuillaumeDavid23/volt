@@ -168,8 +168,8 @@
     <item name="android:background">?colorPrimary</item>
     <item name="android:displayOptions">homeAsUp|showTitle</item>
     <item name="contentInsetStart">0dp</item>
-    <item name="android:titleTextAppearance">@style/MwmTextAppearance.Toolbar.Title</item>
-    <item name="titleTextAppearance">@style/MwmTextAppearance.Toolbar.Title</item>
+    <item name="android:titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>
+    <item name="titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>
   </style>
 
   <style name="AppTheme.Widget.ActionButton" parent="@style/Widget.AppCompat.ActionButton">
@@ -285,17 +285,19 @@
     <item name="android:textAppearance">@style/MwmTextAppearance.Body1</item>
   </style>
 
+  <!-- VoltNav UI 2.0: 60 dp rows, design-system type and spacing. -->
   <style name="MwmWidget.TextView.Search">
     <item name="android:layout_width">match_parent</item>
-    <item name="android:layout_height">@dimen/search_item_height</item>
-    <item name="android:paddingStart">@dimen/margin_base_plus</item>
-    <item name="android:paddingEnd">@dimen/margin_base_plus</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">@dimen/volt_row_height</item>
+    <item name="android:paddingStart">@dimen/volt_space_l</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
     <item name="android:gravity">center_vertical</item>
-    <item name="android:textAppearance">@style/MwmTextAppearance.Body2</item>
-    <item name="android:textColor">?android:textColorPrimary</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.RowTitle</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
     <item name="android:singleLine">true</item>
     <item name="android:background">?clickableBackground</item>
-    <item name="android:drawablePadding">@dimen/margin_base_plus</item>
+    <item name="android:drawablePadding">@dimen/volt_space_l</item>
   </style>
 
   <style name="MwmWidget.SearchAction" parent="Widget.MaterialComponents.Button.TextButton">

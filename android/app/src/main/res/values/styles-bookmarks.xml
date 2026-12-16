@@ -43,9 +43,10 @@
     <style name="BookmarkListRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">@dimen/height_item_multiline</item>
+        <!-- VoltNav UI 2.0: 72 dp rows and design-system type, like the settings cards. -->
+        <item name="android:minHeight">@dimen/volt_row_height_large</item>
         <item name="android:orientation">horizontal</item>
-        <item name="android:paddingStart">@dimen/margin_base</item>
+        <item name="android:paddingStart">@dimen/volt_space_l</item>
         <item name="android:paddingEnd">@dimen/margin_half</item>
     </style>
 
@@ -94,8 +95,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:textAppearance">?fontBody1</item>
-        <item name="android:textColor">?android:textColorPrimary</item>
+        <item name="android:textAppearance">@style/Volt.TextAppearance.RowTitle</item>
+        <item name="android:textColor">@color/volt_on_surface</item>
     </style>
 
     <style name="BookmarkListRow.Subtitle" parent="">
@@ -103,8 +104,9 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:textAppearance">?fontBody2</item>
-        <item name="android:textColor">?android:textColorSecondary</item>
+        <item name="android:layout_marginTop">@dimen/volt_space_xxs</item>
+        <item name="android:textAppearance">@style/Volt.TextAppearance.RowSummary</item>
+        <item name="android:textColor">@color/volt_on_surface_secondary</item>
     </style>
 
     <style name="BookmarkListRow.TrailingIcon" parent="">

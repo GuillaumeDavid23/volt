@@ -114,7 +114,8 @@
   </style>
 
   <style name="MwmTextAppearance.Toolbar.Search">
-    <item name="android:textColorHint">@color/text_light_hint</item>
+    <!-- VoltNav: readable hint on the dark toolbar's search field. -->
+    <item name="android:textColorHint">@color/volt_on_toolbar_hint</item>
   </style>
 
   <style name="MwmTextAppearance.Toolbar.SearchSheet">

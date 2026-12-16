@@ -55,7 +55,48 @@ data class VehicleProfile(
             referenceSpeedKmh = 90.0,
         )
 
+        /**
+         * Peugeot e-208 51 kWh, 115 kW / 156 ch (2023+). ev-database (car 1836): 48.1 kWh usable, 100 kW DC,
+         * 11 kW AC, 1530 kg. No published DC curve: the 2020 curve is reused (same 100 kW peak, conservative), and the
+         * reference consumption is the 2020 value until trips correct it.
+         */
         @JvmField
-        val ALL = listOf(PEUGEOT_E208_2020)
+        val PEUGEOT_E208_2023 = PEUGEOT_E208_2020.copy(
+            id = "peugeot-e208-2023",
+            displayName = "Peugeot e-208 51 kWh (2023+)",
+            usableCapacityKwh = 48.1,
+            maxAcKw = 11.0,
+        )
+
+        /**
+         * Hyundai Kona Electric SX2 48 kWh (2023+). ev-database (car 1829): 48.4 kWh usable, 75 kW DC peak, 10→80 %
+         * in 43 min (about 50 kW on average), 11 kW AC (7.2 kW in some countries), 1690 kg, 179 Wh/km on highway in
+         * mild weather. No published curve: 50 kW flat to 80 % (the documented average), then a cautious taper.
+         * 141 Wh/km at 90 km/h is the highway figure brought back from about 110 km/h with VoltNav's own model.
+         */
+        @JvmField
+        val HYUNDAI_KONA_SX2_48 = VehicleProfile(
+            id = "hyundai-kona-sx2-48",
+            displayName = "Hyundai Kona Electric 48 kWh (2023+)",
+            usableCapacityKwh = 48.4,
+            dcCurve = ChargingCurve(
+                listOf(
+                    0.0 to 50.0,
+                    80.0 to 50.0,
+                    81.0 to 20.0,
+                    90.0 to 20.0,
+                    91.0 to 7.0,
+                    100.0 to 3.0,
+                ),
+            ),
+            maxAcKw = 11.0,
+            connectors = setOf(Connector.CCS, Connector.TYPE2),
+            massKg = 1690.0,
+            referenceConsumptionWhKm = 141.0,
+            referenceSpeedKmh = 90.0,
+        )
+
+        @JvmField
+        val ALL = listOf(PEUGEOT_E208_2020, PEUGEOT_E208_2023, HYUNDAI_KONA_SX2_48)
     }
 }

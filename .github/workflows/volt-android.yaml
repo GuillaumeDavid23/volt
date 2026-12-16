@@ -72,10 +72,16 @@ jobs:
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: ./gradlew -Parm64 assembleGoogleDebug
 
+      - name: Name APK after its commit
+        run: |
+          SHA=$(git rev-parse --short=8 HEAD)
+          for f in android/app/build/outputs/apk/google/debug/*.apk; do mv "$f" "${f%.apk}-$SHA.apk"; done
+          echo "VOLT_SHA=$SHA" >> "$GITHUB_ENV"
+
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: volt-google-debug-arm64
+          name: volt-google-debug-arm64-${{ env.VOLT_SHA }}
           path: android/app/build/outputs/apk/google/debug/*.apk
           retention-days: 30
 

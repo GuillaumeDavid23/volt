@@ -30,7 +30,8 @@ public class CategoriesScreen extends BaseMapScreen
   }
 
   private static final List<CategoryData> CATEGORIES =
-      Arrays.asList(new CategoryData(R.string.category_fuel, R.drawable.ic_category_fuel),
+      // Volt: charging replaces fuel, an electric car has no use for it.
+      Arrays.asList(new CategoryData(R.string.volt_car_category_charging, R.drawable.ic_category_charging),
                     new CategoryData(R.string.category_parking, R.drawable.ic_category_parking),
                     new CategoryData(R.string.category_eat, R.drawable.ic_category_eat),
                     new CategoryData(R.string.category_food, R.drawable.ic_category_food),

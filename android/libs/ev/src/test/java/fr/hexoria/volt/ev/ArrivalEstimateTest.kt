@@ -40,7 +40,7 @@ class ArrivalEstimateTest {
         assertTrue("$estimate", estimate is ArrivalEstimate.Insufficient)
         assertTrue(estimate!!.simulated)
         val label = VoltVehicle.shortLabel(estimate, nowMs = 0)!!
-        assertTrue(label, label.startsWith("SIM 20 % → ⚠ −"))
+        assertTrue(label, label.startsWith("SIM 20 % → ⚠ ≈ −"))
     }
 
     @Test

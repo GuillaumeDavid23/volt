@@ -95,7 +95,7 @@ public class MapPlaceholderActivity extends BaseMwmFragmentActivity implements D
 
     continueButton.setEnabled(canContinue);
     final TextView status = findViewById(R.id.map_placeholder_status);
-    status.setText(canContinue ? R.string.car_used_on_the_car_screen : R.string.please_wait);
+    status.setText(canContinue ? R.string.volt_car_used_on_car_screen : R.string.please_wait);
   }
 
   private void waitForMapsIfPhoneSelected()

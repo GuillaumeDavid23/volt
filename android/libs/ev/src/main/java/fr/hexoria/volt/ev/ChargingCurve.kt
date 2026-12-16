@@ -15,6 +15,9 @@ class ChargingCurve(private val points: List<Pair<Double, Double>>) {
         require(points.first().first <= 0.0 && points.last().first >= 100.0) { "Curve must cover 0..100 %" }
     }
 
+    /** Highest power on the curve: what the car can take at best, whatever the station. */
+    val peakKw: Double = points.maxOf { it.second }
+
     fun powerKw(socPercent: Double): Double {
         val soc = socPercent.coerceIn(0.0, 100.0)
         val upper = points.indexOfFirst { it.first >= soc }

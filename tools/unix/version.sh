@@ -52,7 +52,10 @@ function android_code {
   # 21_00_00_00_00 is the the greatest value Google Play allows for versionCode.
   # See https://developer.android.com/studio/publish/versioning for details.
   local cutYear=${DATE:2}
-  echo "${cutYear//./}$(printf %02d "$COUNT")"
+  # Volt: CC keeps two digits. The integration branch can exceed 99 commits a day, which made a 9-digit code
+  # that overflows the wear module's versionCode * 10 + 1.
+  local count=$(( COUNT > 99 ? 99 : COUNT ))
+  echo "${cutYear//./}$(printf %02d "$count")"
 }
 
 function qt_int_version {

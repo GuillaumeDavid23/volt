@@ -1,54 +1,445 @@
 package fr.hexoria.volt.app
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
-import fr.hexoria.volt.ev.SimulatedVehicleDataProvider
+import app.organicmaps.MwmApplication
+import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
+import fr.hexoria.volt.app.obd.ObdReadingsStore
+import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DrivingDetector
+import fr.hexoria.volt.ev.ManualVehicleDataProvider
+import fr.hexoria.volt.ev.PriorityVehicleDataProvider
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.SocEstimator
+import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.obd.ObdApproval
+import fr.hexoria.volt.ev.obd.ObdLog
+import fr.hexoria.volt.ev.obd.ObdProfiles
+import fr.hexoria.volt.ev.obd.ObdTransport
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
+import fr.hexoria.volt.ev.obd.ObdVehicleProfile
+import fr.hexoria.volt.ev.obd.SimulatedElm327
 
-/** Chooses the vehicle data source from saved settings. Called at app start and after a settings change. */
+/**
+ * Chooses the vehicle data source from saved settings. Called at app start and after a settings change.
+ *
+ * OBD2 is optional: with no adapter and no simulation, VoltNav runs on its estimates alone. The source is paused
+ * when the app goes to the background without navigation, so the adapter link does not drain the phone or the
+ * car's 12 V battery for nothing.
+ */
 object VoltSetup {
     private const val KEY_OBD_ADDRESS = "volt_obd_address"
+    private const val KEY_OBD_NAME = "volt_obd_name"
+    private const val KEY_OBD_TRANSPORT = "volt_obd_transport"
+    private const val KEY_OBD_ENABLED = "volt_obd_enabled"
+    private const val KEY_OBD_DIAGNOSTIC = "volt_obd_diagnostic"
+    private const val KEY_PROFILE = "volt_obd_profile"
     private const val KEY_SIMULATION = "volt_simulation"
+    private const val KEY_SIM_SCENARIO = "volt_sim_scenario"
+    private const val KEY_MANUAL_SOC = "volt_manual_soc"
+    private const val KEY_MANUAL_TIME = "volt_manual_time"
+    private const val KEY_MANUAL_UNTIL = "volt_manual_valid_until"
+
+    // "a1" format of ObdApproval. Approvals saved by the earlier per-profile key are ignored on purpose.
+    private const val KEY_APPROVED_PREFIX = "volt_obd_approval_"
+
+    enum class Transport { BLE, SPP }
+
+    /** App-wide journal, kept across provider changes so the lab can export a whole session. */
+    @JvmField
+    val obdLog = ObdLog()
+
+    /** The simulated adapter when simulation is on, so the lab can change its scenario. */
+    @Volatile
+    var simulator: SimulatedElm327? = null
+        private set
+
+    /** The adapter (or simulator) source, null when OBD2 is off. */
+    @Volatile
+    var obdProvider: ObdVehicleDataProvider? = null
+        private set
+
+    /** Battery level typed by the driver: the fallback when OBD2 is off, not approved or silent. */
+    @JvmField
+    val manual = ManualVehicleDataProvider()
+
+    /** Battery level carried forward between reliable readings, from GPS distance and the consumption model. */
+    val estimate = SocEstimator(
+        { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
+        { VoltVehicle.profile.usableCapacityKwh },
+    )
+
+    private var readings: ObdReadingsStore? = null
+    private var diagnostic: ObdDiagnosticJournal? = null
+    private var lifecycleInstalled = false
+    private var appVisible = true
+    private var paused = false
 
     @JvmStatic
     fun start(context: Context) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val address = prefs.getString(KEY_OBD_ADDRESS, null)
-        val provider = when {
-            prefs.getBoolean(KEY_SIMULATION, false) -> SimulatedVehicleDataProvider()
-            address != null && hasBluetoothPermission(context) -> ObdVehicleDataProvider(BluetoothSppTransport(address))
+        fr.hexoria.volt.app.ui.VoltHeading.install()
+        val app = context.applicationContext
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val profile = profile(app)
+        if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {
+            manual.restore(
+                prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(),
+                prefs.getLong(KEY_MANUAL_TIME, 0L),
+                prefs.getLong(KEY_MANUAL_UNTIL, -1L).takeIf { it >= 0 },
+            )
+        }
+        val store = readings ?: ObdReadingsStore(app).also { readings = it }
+        obdLog.sink = if (isDiagnosticJournal(app)) diagnosticJournal(app)::append else null
+        val obd = createObdProvider(app, profile)
+        obd?.let {
+            it.navigationApproved = isApproved(app, it.profile)
+            it.active = navigating || motion.driving
+        }
+        obd?.recorder = store::append
+        obdProvider = obd
+        paused = false
+        // OBD2 first, then the typed level, then the estimate carried forward from whichever was last reliable.
+        val provider: VehicleDataProvider? = when {
+            obd != null -> PriorityVehicleDataProvider(listOf(obd, manual, estimate))
+            manual.lastBattery != null -> PriorityVehicleDataProvider(listOf(manual, estimate))
             else -> null
         }
-        VoltVehicle.use(provider)
+        provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
+        VoltVehicle.use(provider, profile.energyProfile ?: VoltVehicle.profile)
+        installLifecycle(app)
     }
+
+    private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val chosen = selectedProfile(app)
+        val address = prefs.getString(KEY_OBD_ADDRESS, null)
+        simulator = null
+        return when {
+            // Master switch: no OBD2 at all, navigation runs on the typed level and the estimate.
+            !isObdEnabled(app) -> null
+
+            prefs.getBoolean(KEY_SIMULATION, false) -> {
+                val sim = SimulatedElm327(profile, simulationScenario(app), driveKw = SIM_DRIVE_KW)
+                simulator = sim
+                ObdVehicleDataProvider(sim, profile, DataOrigin.SIMULATED, obdLog)
+            }
+
+            // A real car is only queried with a profile the driver picked: never a default one.
+            address != null && chosen != null && hasConnectPermission(app) ->
+                ObdVehicleDataProvider(transport(app, address), chosen, DataOrigin.MEASURED, obdLog)
+
+            else -> null
+        }
+    }
+
+    /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
+    fun enterManual(context: Context, socPercent: Double) {
+        manual.enter(socPercent)
+        saveManual(context)
+        obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
+        if (VoltVehicle.provider == null) start(context)
+        manual.lastBattery?.let(estimate::anchor)
+    }
+
+    /** Saves the typed level with its time and validity, so a restart never lengthens it. */
+    private fun saveManual(context: Context) {
+        val b = manual.lastBattery
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            if (b == null) {
+                remove(KEY_MANUAL_SOC)
+                remove(KEY_MANUAL_TIME)
+                remove(KEY_MANUAL_UNTIL)
+            } else {
+                putFloat(KEY_MANUAL_SOC, b.socPercent.toFloat())
+                putLong(KEY_MANUAL_TIME, b.timestampMs)
+                b.validUntilMs?.let { putLong(KEY_MANUAL_UNTIL, it) } ?: remove(KEY_MANUAL_UNTIL)
+            }
+        }
+    }
+
+    /** The saved approval for [profile], whatever it covers, or null. */
+    fun approval(context: Context, profile: ObdVehicleProfile): ObdApproval? = ObdApproval.decode(
+        PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_APPROVED_PREFIX + profile.id, null),
+    )
+
+    /**
+     * Whether the driver's approval covers [profile] as it is now (same commands, formulas and decoder version) and
+     * the adapter in use. A changed profile or another adapter needs a new comparison with the dashboard.
+     */
+    fun isApproved(context: Context, profile: ObdVehicleProfile): Boolean =
+        approval(context, profile)?.covers(profile, obdAddress(context)) == true
+
+    /**
+     * Records a comparison at [socPercent] (approve, or add a level to an approval that still applies) or, with null,
+     * revokes. Revoking withdraws at once the battery level navigation was using.
+     */
+    fun setApproved(context: Context, profile: ObdVehicleProfile, socPercent: Int?, detail: String) {
+        val address = obdAddress(context)
+        val current = approval(context, profile)?.takeIf { it.covers(profile, address) }
+        val next = when {
+            socPercent == null || address == null -> null
+            current != null -> current.withComparison(socPercent)
+            else -> ObdApproval.first(profile, address, System.currentTimeMillis(), socPercent)
+        }
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            if (next !=
+                null
+            ) {
+                putString(KEY_APPROVED_PREFIX + profile.id, next.encode())
+            } else {
+                remove(KEY_APPROVED_PREFIX + profile.id)
+            }
+        }
+        val verb = if (next != null) "GRANTED" else "REVOKED"
+        obdLog.event("navigation approval $verb for ${profile.id} (${profile.fingerprint}): $detail")
+        obdProvider?.takeIf { it.profile == profile }?.navigationApproved = next != null
+    }
+
+    fun readingsStore(context: Context): ObdReadingsStore =
+        readings ?: ObdReadingsStore(context.applicationContext).also { readings = it }
+
+    private fun transport(context: Context, address: String): ObdTransport {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val name = prefs.getString(KEY_OBD_NAME, null)
+        // Before BLE support every saved adapter was a paired Bluetooth Classic one.
+        return when (transportType(context)) {
+            Transport.BLE -> BleObdTransport(context, address, name, obdLog) { obdProvider?.pollNow() }
+            Transport.SPP -> BluetoothSppTransport(address, name)
+        }
+    }
+
+    private fun installLifecycle(app: Context) {
+        if (lifecycleInstalled) return
+        lifecycleInstalled = true
+        // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).
+        ContextCompat.registerReceiver(
+            app,
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, intent: Intent) {
+                    val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                    obdLog.event("bluetooth state $state")
+                    // Only a poller stopped for lack of an adapter restarts: a sleeping car stays unqueried.
+                    val obd = obdProvider
+                    if (state == BluetoothAdapter.STATE_ON && obd != null) {
+                        if (obd.dormancy == ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE) {
+                            obd.wake("bluetooth on")
+                        } else {
+                            obd.pollNow()
+                        }
+                    }
+                }
+            },
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    appVisible = true
+                    resume()
+                }
+
+                override fun onStop(owner: LifecycleOwner) {
+                    appVisible = false
+                    if (!RoutingController.get().isNavigating) pause()
+                }
+            },
+        )
+        // A typed level holds less while the car moves: with navigation, or when GPS speed says so without it.
+        MwmApplication.from(app).locationHelper.addListener { location ->
+            if (location.hasSpeed()) {
+                // Monotonic time: a clock change cannot create or erase distance.
+                val t = location.elapsedRealtimeNanos / NANOS_PER_MS
+                estimate.onFix(location.speed.toDouble(), t)
+                if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
+            }
+        }
+        RoutingController.get().addNavigationStateListener { active ->
+            navigating = active
+            updateDriving(app)
+            if (active) {
+                resume()
+            } else if (!appVisible) {
+                pause()
+            }
+        }
+    }
+
+    private val motion = DrivingDetector()
+    private var navigating = false
+
+    private fun updateDriving(context: Context) {
+        val driving = navigating || motion.driving
+        obdProvider?.active = driving // driving or navigation starting wakes a stopped OBD2 poller
+        manual.setDriving(if (driving) drivingBudgetMs() else null)
+        saveManual(context)
+    }
+
+    /** How long a typed level holds while driving: 5 % of the battery at the estimator's 90 km/h consumption. */
+    private fun drivingBudgetMs(): Long? {
+        val kwhPerKm = VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, BUDGET_SPEED_KMH))
+        return ManualVehicleDataProvider.drivingBudgetMs(
+            VoltVehicle.profile.usableCapacityKwh,
+            kwhPerKm * BUDGET_SPEED_KMH,
+        )
+    }
+
+    private fun pause() {
+        val provider = VoltVehicle.provider ?: return
+        if (paused) return
+        paused = true
+        obdLog.event("paused: app in background, no navigation")
+        provider.stop()
+    }
+
+    private fun resume() {
+        val provider = VoltVehicle.provider ?: return
+        if (!paused) return
+        paused = false
+        provider.start()
+    }
+
+    /** Profile shown by default (simulator, lab). A real car is only queried with [selectedProfile]. */
+    fun profile(context: Context): ObdVehicleProfile = selectedProfile(context) ?: ObdProfiles.PEUGEOT_E208_2020
+
+    /** Profile explicitly picked by the driver in the lab, or null. */
+    fun selectedProfile(context: Context): ObdVehicleProfile? =
+        ObdProfiles.byId(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_PROFILE, null))
 
     fun obdAddress(context: Context): String? =
         PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_OBD_ADDRESS, null)
 
+    fun obdName(context: Context): String? =
+        PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_OBD_NAME, null)
+
+    fun transportType(context: Context): Transport = runCatching {
+        Transport.valueOf(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_OBD_TRANSPORT, null)!!)
+    }.getOrDefault(Transport.SPP)
+
+    /** OBD2 master switch, on by default. Off: no adapter and no simulator is ever opened. */
+    fun isObdEnabled(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_ENABLED, true)
+
+    fun setObdEnabled(context: Context, enabled: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_ENABLED, enabled) }
+        obdLog.event("OBD2 ${if (enabled) "enabled" else "disabled"} by the driver")
+        start(context)
+    }
+
+    /** Whether every OBD2 exchange is also written to disk for the road tests, on by default in this alpha. */
+    fun isDiagnosticJournal(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_DIAGNOSTIC, true)
+
+    fun setDiagnosticJournal(context: Context, on: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_DIAGNOSTIC, on) }
+        obdLog.sink = if (on) diagnosticJournal(context)::append else null
+    }
+
+    fun diagnosticJournal(context: Context): ObdDiagnosticJournal =
+        diagnostic ?: ObdDiagnosticJournal(context.applicationContext).also { diagnostic = it }
+
     fun isSimulation(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_SIMULATION, false)
 
+    fun simulationScenario(context: Context): SimulatedElm327.Scenario = runCatching {
+        SimulatedElm327.Scenario.valueOf(
+            PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_SIM_SCENARIO, null)!!,
+        )
+    }.getOrDefault(SimulatedElm327.Scenario.NORMAL)
+
+    /** Paired Classic adapter chosen in the vehicle screen (kept for SPP adapters such as OBDLink MX+). */
     fun save(context: Context, obdAddress: String?, simulation: Boolean) {
         PreferenceManager.getDefaultSharedPreferences(context).edit {
+            if (obdAddress != obdAddress(context)) {
+                putString(KEY_OBD_TRANSPORT, Transport.SPP.name)
+                remove(KEY_OBD_NAME)
+            }
             putString(KEY_OBD_ADDRESS, obdAddress)
             putBoolean(KEY_SIMULATION, simulation)
         }
         start(context)
     }
 
+    fun saveAdapter(context: Context, address: String?, name: String?, transport: Transport) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putString(KEY_OBD_ADDRESS, address)
+            putString(KEY_OBD_NAME, name)
+            putString(KEY_OBD_TRANSPORT, transport.name)
+        }
+        start(context)
+    }
+
+    fun saveProfile(context: Context, profile: ObdVehicleProfile) {
+        val previous = selectedProfile(context)
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putString(KEY_PROFILE, profile.id)
+            // Another car: a level typed for the previous one must not carry over.
+            if (previous != null && previous.energyProfile != profile.energyProfile) {
+                remove(KEY_MANUAL_SOC)
+                remove(KEY_MANUAL_TIME)
+            }
+        }
+        if (previous != null && previous.energyProfile != profile.energyProfile) {
+            manual.clear()
+            estimate.clear()
+            saveManual(context)
+            obdLog.event("vehicle changed: manual battery level cleared")
+        }
+        start(context)
+    }
+
+    fun saveSimulation(context: Context, simulation: Boolean, scenario: SimulatedElm327.Scenario) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putBoolean(KEY_SIMULATION, simulation)
+            putString(KEY_SIM_SCENARIO, scenario.name)
+        }
+        if (simulation && simulator != null) {
+            simulator?.scenario = scenario // keep the running fake car and its readings
+        } else {
+            start(context)
+        }
+    }
+
+    /** Needed to connect to an adapter. */
     fun bluetoothPermissions(): Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
     } else {
         emptyArray() // BLUETOOTH is a normal permission granted at install.
     }
 
-    fun hasBluetoothPermission(context: Context): Boolean = bluetoothPermissions().all {
+    /** Needed to scan for BLE adapters. Before Android 12 a BLE scan requires the location permission. */
+    fun scanPermissions(): Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+    } else {
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    fun hasBluetoothPermission(context: Context): Boolean = granted(context, bluetoothPermissions())
+
+    fun hasScanPermission(context: Context): Boolean = granted(context, scanPermissions())
+
+    private fun hasConnectPermission(context: Context) = hasBluetoothPermission(context)
+
+    private fun granted(context: Context, permissions: Array<String>) = permissions.all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
+
+    /** Simulated car drains as if driving at about 90 km/h. */
+    private const val SIM_DRIVE_KW = 14.0
+    private const val BUDGET_SPEED_KMH = 90.0
+    private const val NANOS_PER_MS = 1_000_000L
 }

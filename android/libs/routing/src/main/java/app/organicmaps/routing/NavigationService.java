@@ -83,6 +83,9 @@ public class NavigationService extends Service implements LocationListener
                              @Nullable NotificationCompat.Extender carExtender, boolean force);
 
     void reset();
+
+    /** The router reported the end of the route, just before navigation is cancelled. */
+    default void onRouteFinished(@NonNull Context context) {}
   }
 
   @SuppressWarnings("NotNullFieldNotInitialized")
@@ -387,6 +390,8 @@ public class NavigationService extends Service implements LocationListener
     // This check should be done after playTurnNotifications() to play the last turn notification.
     if (Framework.nativeIsRouteFinished())
     {
+      if (sNotificationRenderer != null)
+        sNotificationRenderer.onRouteFinished(this);
       routingController.cancel();
       stopSelf();
       return;

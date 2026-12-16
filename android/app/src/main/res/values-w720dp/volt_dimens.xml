@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape phones and tablets: VoltNav screens keep a readable column instead of stretching
+     cards across the whole width. -->
+<resources>
+  <dimen name="volt_card_inset">96dp</dimen>
+</resources>

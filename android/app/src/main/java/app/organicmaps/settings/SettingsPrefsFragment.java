@@ -10,7 +10,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceCategory;
 import androidx.preference.TwoStatePreference;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
@@ -53,12 +52,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     super.onViewCreated(view, savedInstanceState);
 
-    final Preference voltVehicle = findPreference("volt_vehicle");
-    if (voltVehicle != null)
-      voltVehicle.setIntent(new Intent(requireContext(), fr.hexoria.volt.app.VoltVehicleActivity.class));
-    final Preference voltAppearance = findPreference("volt_nav_appearance");
-    if (voltAppearance != null)
-      voltAppearance.setIntent(new Intent(requireContext(), fr.hexoria.volt.app.VehicleAppearanceActivity.class));
+    fr.hexoria.volt.app.ui.VoltSettings.bind(this);
     initStoragePrefCallbacks();
     initMeasureUnitsPrefsCallbacks();
     initZoomPrefsCallbacks();
@@ -621,10 +615,12 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
 
   private void removePreference(@NonNull String categoryKey, @NonNull Preference preference)
   {
-    final PreferenceCategory category = getPreference(categoryKey);
-
-    category.removePreference(preference);
+    // VoltNav moved some rows to other screens: remove from the actual parent group.
+    final androidx.preference.PreferenceGroup parent = preference.getParent();
+    if (parent != null)
+      parent.removePreference(preference);
   }
+
 
   @Override
   public void onLanguageSelected(Language language)

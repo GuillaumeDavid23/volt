@@ -496,7 +496,8 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
 
   private boolean hasProductsEntry()
   {
-    return Framework.nativeShouldShowProducts();
+    // VoltNav: the products section asks for donations to Organic Maps, never show it.
+    return false;
   }
 
   private void updateProductsView()
@@ -669,6 +670,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   private void refreshDetails()
   {
     refreshLatLon();
+    fr.hexoria.volt.app.ui.VoltChargerCard.bind(mFrame.findViewById(R.id.volt_charger_card), mMapObject);
 
     final String operator = mMapObject.getMetadata(Metadata.MetadataType.FMD_OPERATOR);
     refreshMetadataOrHide(!TextUtils.isEmpty(operator) ? getString(R.string.operator, operator) : "", mOperator,

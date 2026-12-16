@@ -27,9 +27,17 @@
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
   <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS" />
   <uses-permission android:name="android.permission.INTERNET"/>
-  <!-- Volt: OBD2 adapter over Bluetooth Classic. No scan: the user pairs it in Android settings. -->
+  <!-- Volt: OBD2 adapter over Bluetooth Classic (paired in Android settings) or BLE (found by the OBD2 lab scan).
+       The scan only looks for adapters: neverForLocation. Before Android 12 a BLE scan needs ACCESS_FINE_LOCATION,
+       already declared above. -->
+  <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
   <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+  <uses-permission
+      android:name="android.permission.BLUETOOTH_SCAN"
+      android:usesPermissionFlags="neverForLocation"
+      tools:targetApi="s"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <!--
     https://developer.android.com/reference/androidx/core/app/JobIntentService:
@@ -453,10 +461,44 @@
         android:label="@string/volt_nav_appearance_title"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
+    <!-- Volt: driving alerts settings, also linked from Android's notification settings of the app. -->
+    <activity
+        android:name="fr.hexoria.volt.app.alerts.VoltAlertsActivity"
+        android:exported="true"
+        android:label="@string/volt_alerts_title"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
+      </intent-filter>
+    </activity>
+
+    <activity
+        android:name="fr.hexoria.volt.app.voice.VoiceSettingsActivity"
+        android:label="@string/volt_voice_settings_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.voice.VoiceLabActivity"
+        android:label="@string/volt_voice_lab_title"
+        android:exported="false"
+        android:parentActivityName="fr.hexoria.volt.app.voice.VoiceSettingsActivity" />
+
     <activity
         android:name="fr.hexoria.volt.app.VoltVehicleActivity"
         android:label="@string/volt_vehicle_title"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.ui.VoltAboutActivity"
+        android:label="@string/volt_cat_about"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.obd.ObdLabActivity"
+        android:label="@string/volt_obd_lab_title"
+        android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
 
     <activity
         android:name="app.organicmaps.settings.SettingsActivity"
@@ -467,7 +509,7 @@
 
     <activity
         android:name="app.organicmaps.help.HelpActivity"
-        android:label="@string/about_menu_title"
+        android:label="@string/volt_cat_about"
         android:parentActivityName="app.organicmaps.MwmActivity"
         android:exported="false">
       <intent-filter>

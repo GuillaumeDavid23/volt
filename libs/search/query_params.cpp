@@ -26,6 +26,9 @@ std::map<std::string, std::vector<std::string>> const kSynonyms = {
     /// @todo Should not duplicate Street synonyms defined in StreetsSynonymsHolder (avoid useless double queries).
     /// Remove "street" and "avenue" here, but should update GetNameScore.
     {"st", {"saint", "street"}},
+    // VoltNav: French queries expand "st"/"ste" (see processor.cpp); keep matching abbreviated names.
+    {"saint", {"st"}},
+    {"sainte", {"ste"}},
     {"dr", {"doctor"}},
 
     // widely used in LATAM, like "Ntra Sra Asuncion Zelaya"

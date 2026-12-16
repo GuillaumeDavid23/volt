@@ -202,6 +202,25 @@ void PreprocessBeforeTokenization(UniString & query)
   }
 }
 
+bool ExpandSaintAbbreviation(UniString & token)
+{
+  static std::pair<UniString, UniString> const kAbbreviations[] = {
+      {MakeUniString("st"), MakeUniString("saint")},
+      {MakeUniString("ste"), MakeUniString("sainte")},
+      {MakeUniString("sts"), MakeUniString("saints")},
+      {MakeUniString("stes"), MakeUniString("saintes")},
+  };
+  for (auto const & [abbreviation, full] : kAbbreviations)
+  {
+    if (token == abbreviation)
+    {
+      token = full;
+      return true;
+    }
+  }
+  return false;
+}
+
 UniString FeatureTypeToString(uint32_t type)
 {
   string const s = "!type:" + to_string(type);

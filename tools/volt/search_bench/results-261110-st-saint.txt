@@ -1,0 +1,86 @@
+id	kind	query	rank	ms	top results
+V01	ville	Amiens	1	185	Amiens | Amiens | Rue d'Amiens | Amiens Cable Park | Amiens Dépannage Atelier
+V02	ville	Abbeville	1	131	Abbeville | Abbeville | Aérodrome d'Abbeville | Abbeville Phone Store | Abbeville Clemenceau
+V03	ville	Hesdin	1	49	Hesdin | Hesdin | Hesdin-l'Abbé | Hesdin | Campagne-lès-Hesdin
+V04	ville	Montreuil	2	95	Montreuil | Montreuil-sur-Mer | Montreuil-sur-Mer | Montreuil | Rue de Montreuil
+V05	ville	Saint-Riquier	1	217	Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier
+V06	abreviation	St Riquier	1	206	Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier
+V07	accent	Auxi le chateau	1	144	Auxi-le-Château | Auxi-le-Château | Rue d'Auxi-Le-Château | Rue d'Auxi-Le-Château | Auxi-le-Château Hôtel de Ville - Poste
+V08	ville	Rue	2	43	Rueil-Malmaison | Rue | Rue | Rue | Rue
+V09	ville	Crecy	1	44	Crécy-en-Ponthieu | Rue de Crécy | Rue de Crécy | Rue de Crécy | Rue de Crécy
+V10	ville	Berck	1	50	Berck | Berck sur Mer Airport | Rang-du-Fliers - Verton - Berck | Rue de Berck | Berck Sur Mer Principal
+V11	faute	Abeville	2	101	Rue d'Abeville | Abbeville | Abbeville | Aérodrome d'Abbeville | Abbeville Phone Store
+V12	faute	Amien	1	95	Amiens | Amiens | Gare du Nord d'Amiens | Dreuil-lès-Amiens | Aérodrome d'Amiens-Glisy
+V13	faute	Hesdain	1	28	Hesdin | Hesdin | Hesdin-l'Abbé | Hesdin | Campagne-lès-Hesdin
+V14	ville	Le Crotoy	1	24	Le Crotoy | Gare du Crotoy | Rue du Crotoy | Rue du Crotoy | Aire Le Crotoy - Le Tarteron
+V15	ville	Fort-Mahon	1	101	Fort-Mahon-Plage | Rue du Fort Mahon | Rue du Fort-Mahon | Rue du Fort-Mahon | Rue le Fort Mahon
+V20	orthographe	Saint Riquir	1	180	Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier
+V21	abreviation	St-Riquier	1	166	Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier
+V22	orthographe	Crecy-en-Pontieu	1	170	Crécy-en-Ponthieu | Site d'intérêt communautaire - Forêt de Crécy | Office de Tourisme Terres et Merveilles - Bureau de Crécy-en-Ponthieu | Msp Sisa Crécy-En-Ponthieu | Bélvédère du champ de bataille de Crécy-en-Ponthieu
+V23	abreviation	St Valery	1	340	Saint-Valery-sur-Somme | Saint-Valery Canal | Saint-Valery-sur-Somme Ville | Saint-Valéry Port | Rue de Saint-Valery
+C01	commerce	Pharmacie de la Maye	1	210	Pharmacie de la Maye | Pharmacie des Monts d'Artois | Pharmacie des Carrières | Pharmacie de Mametz | Pharmacie Abbeville Foch
+C02	commerce	Boulangerie Emmanuel Cochin	1	149	Boulangerie Emmanuel Cochin | Rue Emmanuel Bourgeois | Rue Emmanuel Bourgeois | Rue Emmanuel Bertieaux | Allée Emmanuel Chabrier
+C03	commerce	Royal Kebab	1	52	Le Royal Kébab | Le Royal Kebab | Royal Kebab | Royal Kebab | Au Royal Kebab
+C04	commerce	Le Cyrano	1	19	Le Cyrano | Le Cyrano | Le Cyrano | Le Cyrano | Cyrano
+C05	commerce	Chez Maya	1	179	Chez Maya | Chez Raymonde | Chez Amandine | Bar Chez Rachelle | Chez Gigi
+C06	commerce	Antalya	-	25	Antalya Kebab | Antalya Kebab | Antalya kebab | L'antalya | Antalya
+C07	commerce	La Craquante	-	44	Pétillante & Craquante | Au craquant
+C08	commerce	Crustum	1	17	Crustum | Crestuma
+C09	commerce	Watterlot	1	48	Watterlot | Boulangerie Pâtisserie Watterlot | Pharmacie Leusch Waterlot | Waterloo | Wattrelos
+C10	commerce	Manhattan	1	49	Manhattan | Au Manhattan | Francfort-sur-le-Main | Manhattan | Manhattan Beach
+C11	commerce	Izmir	1	21	Restaurant Izmir | Izmir | Izmir | İzmir Adnan Menderes repülőtér | İzmir Kuş Cenneti
+C12	commerce	Marmaris	1	105	Le Marmaris | Marmaris | Marmaris National Park | Rueil-Malmaison | Marmaros protected massif
+C13	commerce	chichis	1	26	Aux Chichis d'Auxi | Chichester | Chichiriviche | Chichibu | Chichigalpa
+C14	commerce	esprit passion	1	40	Esprit Passion Du Goût | Rue de la Passion | Rue du Saint-Esprit | Rue de la Chapelle du Saint-Esprit | Impasse du Saint-Esprit
+C15	commerce	la grange	1	86	La Grange de Saint-Riquier | La Grange - Camping les Peupliers | La Grange de Sophie | La Grange de Sophie | Granges
+C16	commerce	Thillard	1	54	Thillard | Pâtisserie Thillard | Rue du Flot Taillard | Rue Taillandier | Rue Briquet-Taillandier
+C17	commerce	Efes	1	23	Efes | Efes | Efes | Kebab Efes | Estonie
+C18	commerce	Yuzu	1	27	Yuzu | Bienvenue chez Yunus | Yuzhou | Yudu | Yuhuan
+C19	commerce	Picanordie	1	82	Picanordie | Musée de Picardie | La Comédie de Picardie | Orchestre de Picardie | CHU Amiens Picardie - Centre Saint-Victor
+E01	enseigne	Carrefour Contact	1	89	Carrefour Contact | Carrefour Contact | Carrefour Contact | Carrefour Contact | Carrefour Contact
+E02	enseigne	Intermarché	1	84	Intermarché Super | Intermarché Super | Intermarché | Intermarché Contact | Intermarché Super
+E03	enseigne	Leclerc	1	124	E.Leclerc Drive | Leclerc | Leclerc Matériaux | Leclerc | Avenue Leclerc de Hauteclocque
+E04	enseigne	Lidl	1	117	Lidl | Lidl | Lidl France | Lidl | Lidl
+E05	enseigne	McDo	1	42	McDonald's | McDonald's | McDonald's | McDonald's | McDonald's
+E06	enseigne	Mac Donald	-	25	Avenue Mac Orlan | Rue Pierre Mac Orlan | Rue Mac Mahon | Rue Mac Crae | Rue Pierre Mac Orlan
+E07	enseigne	KFC	1	7	KFC | KFC | KFC | KFC | Parking KFC
+E08	enseigne	Starbucks	1	50	Starbucks | Starbucks | Starbucks | Starbucks | Starbucks
+E09	enseigne	Monoprix	1	47	Monoprix | Monoprix | Monoprix | Monoprix | Monoprix
+E10	enseigne	Auchan	1	33	Auchan Supermarché | Auchan | C. C. Auchan | Auchan Drive | C. C. Auchan
+K01	categorie	pharmacie	1	212	Pharmacie de la Maye |  | Pharmacie Souart-Lannoy | Pharmacie Vermes | Pharmacie Louette
+K02	categorie	boulangerie	1	207	Boulangerie Emmanuel Cochin |  | Boulangerie Victor Florent |  | 
+K03	categorie	cinéma	1	30	Le Cyrano | CGR Abbeville | Le Rex | Le Vox | Cinéma de Montreuil-sur-Mer
+K04	categorie	gare	1	248	Aux Caves de la gare | Le grand hôtel de la gare | Gare d'Abbeville | Abbeville | Pont-Remy
+K05	categorie	hôpital	-	85	Clinique des 7 Vallées | Maison de Santé Pluriprofessionnelle d'Hesdin | Centre de protection maternelle et infantile |  | Maison de Santé
+K06	categorie	station service	1	304	 | Intermarché Super |  | Total | Coccinelle
+K07	categorie	banque	1	120	Crédit Agricole | Crédit Mutuel Nord Europe | Société Générale | Crédit Agricole | Banque Populaire
+K08	categorie	musée	1	72	Musée des Frères Caudron | Porte de Nevers | Le Lieu Noir | Musée Picarvie | Galerie des dunes
+K09	categorie	poste	1	219	Rue | cempedak | Police municipale | A1W1H1 | Gendarmerie nationale
+K10	categorie	kebab	1	162	Le Royal Kébab | Romina | Restaurant Izmir | Restaurant Nemrut | CHEZ MURAT
+A01	adresse	40 route de Rue Crécy	1	3395	Pharmacie de la Maye | 40, Route Principale | Route de Rue | Route de Rue | Route Nationale
+A02	adresse	24 rue du Maréchal Foch Abbeville	1	492	Pharmacie Abbeville Foch | 24, Rue du Maréchal Foch | 24, Rue du Maréchal Foch | Abbeville | Rue du Maréchal Foch
+A03	adresse	Place des Héros Arras	1	975	Place des Héros | Arras Bar | Office du Tourisme d'Arras | La Petite Maison d'Arras | Cavavin - Arras
+A04	adresse	boulevard Vauban Abbeville	1	164	Boulevard Vauban | Agence Maisons Pierre Abbeville | Abbeville | Boulevard Vauban | Boulevard Vauban
+A05	adresse	rue des Trois Cailloux Amiens	2	617	Amiens | Rue des Trois Cailloux | Rue des Trois Cailloux | Rue des Trois Cornets | Rue des Trois Fontaines
+A06	adresse	3 rue Prévost Hesdin	-	173	Rue Prévost | Rue de l'Abbé Prévost | Rue Prévost | Rue Prévost | Rue Florent Prévost
+A07	adresse	place de Verdun Rue	1	412	Place de Verdun | Place du Marché | Place de Verdun | Place de Verdun | Place de Verdun
+T01	tourisme	cathédrale Amiens	4	406	Amiens | Cathédrale d'Amiens patrimoine mondial | Cathédrale d'Amiens - patrimoine mondial | Épicerie de la Cathédrale | Cathédrale d'Arras, édifice paléochrétien
+T02	tourisme	Château de Rambures	1	218	Château de Rambures | Rue du Château | Rambures Abris | Rue du Château d'Eau | Château fort de Rambures
+T03	tourisme	citadelle Montreuil	1	223	Citadelle de Montreuil-sur-Mer | Citadelle de Montreuil-sur-Mer | Corps de Garde de la citadelle | Aux Montreuillois tués à l'ennemi en 1870-1871 | Château de Montreuil
+T04	tourisme	hortillonnages	1	81	Musée des Hortillonnages | La Ferme Des Hortillonnages | Barques des Hortillonnages - Le Jardin des Vertueux | Auberge des Hortillonnages | Pharmacie des Hortillonnages
+T05	tourisme	abbatiale Saint-Riquier	1	336	Abbatiale de Saint-Riquier | Saint-Quentin | Rue de Saint-Riquier | Rue de Saint-Riquier | Rue de Saint-Riquier
+T06	tourisme	beffroi Rue	1	65	Beffroi | Boulangerie Pâtisserie du Beffroi | Brasserie du Beffroi | Pharmacie du Beffroi | La Charte de Commune et le Beffroi
+N01	mots_en_trop	My Kebab House	-	92	Rue de la Houssoye | Rue de la Houssoye | Rue de la Houssoye | Rue d'Houdencourt | Rue Houzette
+N02	mots_en_trop	Kebab House Crécy	-	106	Crécy-en-Ponthieu | Rue de Crécy | Rue de Crécy | Rue de Crécy | Rue de Crécy
+N03	mots_en_trop	pharmacie maye	1	254	Pharmacie de la Maye | Pharmacie des Monts d'Artois | Pharmacie des Carrières | Pharmacie de Mametz | Pharmacie Abbeville Foch
+N04	mots_en_trop	boulangerie cochin	1	115	Boulangerie Emmanuel Cochin | Boulangerie Richir | Marie Blachère | Maison Jeanne | CréaPain
+N05	faute	kébabe	1	26	Le Royal Kébab | Kebab İstanbul Grill | Kebab du Faubourg | Kebab City | Kebab de la Neuville
+N06	faute	pharmasie	1	262	Pharmacie de la Maye | Pharmacie Souart-Lannoy | Pharmacie Vermes | Pharmacie Louette | Pharmacie du Beffroi
+N07	faute	boulengerie	1	255	Boulangerie Emmanuel Cochin | Boulangerie Victor Florent | Boulangerie Pâtisserie Wanquetin | Boulangerie de l’abbaye | Boulangerie Pâtisserie Lherbier
+N08	faute	carefour	1	166	Carrefour Contact | Carrefour Contact | Carrefour Contact | Carrefour | Carrefour Market
+N09	faute	intermarcher	1	140	Intermarché Super | Intermarché Super | Intermarché | Intermarché Contact | Intermarché Super
+N10	mots_en_trop	cyrano crecy	1	81	Le Cyrano | Rue Cyrano | Rue de Crécy | Rue de Crécy | Rue de Crécy
+K11	categorie	pizza	1	139	Pizza Crousty | Le Ricolo | Le Lirot | La Cambuse | Le jardin italien
+K12	categorie	burger	8	150	Mealy | Rob burger | G La Dalle | Beef'N Co | L'Eden Burger
+
+TOTAL 83  top1 70 (84%)  top5 75 (90%)  found 76 (92%)

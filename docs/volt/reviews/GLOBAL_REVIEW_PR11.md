@@ -1,35 +1,62 @@
 # Revue — PR #11 : Traffic Engine (sources publiques et prototype)
 
-Rapport destiné à la contre-expertise. Version auditée : code au commit `d824632b` (branche `claude/project-thread-ex02pm`), ce rapport dans le commit suivant de la même PR. Rédigé le 16/12/2026.
+Rapport destiné à la contre-expertise, mis à jour le 16/12/2026 après la revue ChatGPT du commit `698fc18d`.
+
+| Version | Commit | Contenu |
+|---|---|---|
+| Première revue | `d824632b` (code), `698fc18d` (rapport) | Prototype initial |
+| **Version à auditer** | `ad139601` (code), commit suivant (ce rapport, dossier d'accès) | Corrections P1/P2 de la revue |
+
+Dossier d'accès aux flux restreints : [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md).
 
 ## 1. État réel
 
 | Niveau | État |
 |---|---|
-| Implémenté | Oui : package `fr.hexoria.volt.ev.traffic` (7 fichiers, Kotlin pur) |
+| Implémenté | Oui : package `fr.hexoria.volt.ev.traffic` (8 fichiers, Kotlin pur) |
 | Compilé | Oui, module `:libs:ev` |
-| Testé automatiquement | Oui : 28 tests JVM nouveaux (104 au total dans `libs/ev`, tous verts), ktlint et detekt verts |
-| Simulé | Graphe routier factice uniquement (`FakeRoadGraph`) |
+| Testé automatiquement | Oui : 56 tests JVM pour le trafic (132 dans `libs/ev`, tous verts), ktlint et detekt verts |
+| Simulé | Graphes routiers factices uniquement (`FakeRoadGraph`) |
 | Testé sur téléphone | **Non**. Rien n'est branché dans l'application |
 | Testé dans Android Auto | **Non** |
 | Validé sur véhicule réel | **Non** |
 
-Aucun fichier Organic Maps ni aucun code de l'application n'est modifié. La PR ne change rien au comportement de l'alpha.
+Aucun fichier Organic Maps ni aucun code de l'application n'est modifié. L'alpha n'est pas touchée. Le trafic reste expérimental, désactivé, et **aucune fermeture automatique n'est branchée dans le routage** (NO GO de la revue respecté).
 
-## 2. Ce que demandait Guillaume (section 8) et ce qui est fait
+## 2. Corrections demandées par la revue du 16/12 et réponses
 
-| Demande | Fait | Où |
-|---|---|---|
-| Étudier Bison Futé, transport.data.gouv.fr, DATEX II | Oui, flux réels téléchargés et analysés le 16/12 | §3 |
-| Couverture, formats, licences, fraîcheur, accès, redistribution | Oui | §3 |
-| Architecture indépendante des fournisseurs | Oui : `TrafficProvider`, `TrafficSnapshot`, `TrafficSource` | §4 |
-| Map-matching avec le graphe | Prototype sur une interface `RoadGraphView`, implémentation C++ à faire | §4.3 |
-| Sens de circulation | Oui, par chemin orienté entre les deux extrémités | §4.3 |
-| Mises à jour temporaires, cache, données périmées, hors ligne | Oui : `FreshnessPolicy`, `TrafficCache`, `TrafficStore`, ETag | §4.4 |
-| Couverture partielle, absence de données ≠ fluide | Oui : `TrafficCondition.NO_DATA`, testé | §4.5 |
-| Fournisseurs commerciaux ou communautaires futurs | Préparé par l'interface, rien d'implémenté, aucun abonnement | §6 |
-| Recalcul intelligent, aucun détour absurde | Hors de ce fil : hystérésis côté Routing Engine 2.0 ; ce fil fournit l'état « fermeture confirmée » | §4.5 |
-| Aucune dépense, Apache 2.0 préservée | Oui : aucune dépendance ajoutée, données sous Licence Ouverte 2.0 | §5 |
+| Point | Demande | Fait | Où | Tests |
+|---|---|---|---|---|
+| P1 Fraîcheur | Séparer publication, mesure, téléchargement, vérification HTTP | `FeedTimes(publishedAtMs, changedAtMs, checkedAtMs)` ; la fraîcheur suit `referenceMs` = publication du producteur, plafonnée à notre téléchargement. `checkedAtMs` ne sert qu'au diagnostic | `TrafficModel.kt` | `blockedPublicationIsStaleEvenIfTheServerAnswers`, `publicationTimeLaterThanDownloadIsCapped` |
+| | Un 304 ne rajeunit pas une publication bloquée | 304 et « mêmes octets » mettent à jour `checkedAtMs` seulement | `TrafficProvider.kt` | `revalidationDoesNotRejuvenateAnOldPublication`, `sameBytesAgainDoNotRejuvenate` |
+| | Fraîcheur indépendante événements / vitesses | `TrafficSnapshot.eventsFeed` et `speedsFeed` séparés ; vitesses jugées sur l'heure de chaque mesure | `TrafficModel.kt`, `TrafficOverlay.kt` | `measuredSpeedsAndTheirAge` |
+| | Serveur joignable mais contenu figé | Couvert par les deux tests ci-dessus (304 et 200 identiques pendant 1 à 2 h) | | idem |
+| P1 Map-matching | Ne plus choisir le chemin au nombre de segments | Score : écart longueur / vol d'oiseau + distance des ancres + cap du premier tronçon (événements < 500 m) + part du chemin portant le numéro | `TrafficMatcher.score` | `directedEventStaysOnItsCarriageway` |
+| | Vérifier les tronçons intermédiaires | Chemin rejeté si plus de 10 % de sa longueur est sur une route d'un autre numéro, ou moins de 60 % sur le bon numéro ; bretelles sans numéro acceptées | idem | `pathLeavingTheRoadIsRejected`, `unnumberedSlipRoadIsAcceptedInsideAPath` |
+| | Refs OSM multiples, échangeurs, chaussées de même numéro | `EdgeCandidate.refs` (ensemble, `A 16;E 402` → `A16`, `E402`), `isLink` ; chaussées séparées départagées par le chemin orienté | idem | `multipleOsmRefsMatchEitherNumber`, `bothDirectionsCoverBothCarriageways` |
+| | Événements ponctuels | Filtre par cap si le flux donne un sens cardinal ; plusieurs routes à moins de 15 m → LOW ; **un point n'est jamais HIGH** | `matchPoint` | `pointEventWithoutHeading…`, `pointEventWithHeading…` |
+| | Ambiguïté significative | Un second chemin sur d'autres tronçons à moins de 0,15 de score → LOW | `isAmbiguous` | `withoutRoadNumberAParallelRoadPreventsHigh` |
+| | Confiance moyenne insuffisante pour fermer | Fermeture confirmée seulement avec HIGH | `TrafficOverlay.isConfirmed` | `uncertainOrProbableOrPoorlyMatchedClosuresAreNotConfirmed` |
+| P1 Validité | Interpréter les périodes internes | Fenêtre horaire quotidienne + jours (`recurringTimePeriodOfDay`, `applicableDay`), heure de Paris, passage de minuit géré. Tout le reste (plusieurs périodes, exceptions, sous-périodes datées, nom seul) → `Uninterpretable` | `Datex2Parser.schedule`, `ValiditySchedule` | `recurringScheduleIsInterpretedInParisTime`, `exceptionPeriodMakesTheScheduleUninterpretable` |
+| | Non interprétable → jamais confirmé | `Validity.UNCERTAIN` : événement affiché, fermeture `UNCONFIRMED` | `TrafficOverlay` | `uninterpretableScheduleNeverConfirms` |
+| | Validité à l'heure de passage | `edgeTraffic(…, passageMs)` : validité jugée à l'heure de passage, fraîcheur à l'heure actuelle | idem | `validityIsJudgedAtTheTimeOfPassage` |
+| P1 Certitude | État UNKNOWN, politique restrictive | `EventCertainty.UNKNOWN` si absent ou inconnu ; seul `CERTAIN` peut confirmer | `Datex2Parser` | `missingOrUnknownProbabilityIsUnknownNotCertain` |
+| | Fraîcheur individuelle des bouchons | Un bouchon n'est actuel que si sa propre observation a moins de 20 min | `FreshnessPolicy.isCurrentObservation` | `oldQueueInAFreshFileIsNotCurrent` |
+| P1 Cache | Valider avant de remplacer | Fichier analysé avant d'être stocké ; sinon dernière copie valide gardée avec son âge réel | `BisonFuteDirProvider.handle` | `invalidDownloadKeepsTheLastValidCopy` (page HTML, XML tronqué, 500, 302) |
+| | Formats, XML tronqué, mauvais type de publication | `TrafficFormatException` (XML invalide, mauvaise publication, en-tête CSV inattendu) | `Datex2Parser`, `DirSiteTable.parseStrict` | `truncatedFileIsRejected`, `wrongPublicationTypeIsRejected`, `htmlErrorPageIsRejected` |
+| | Cache disque atomique | `FileTrafficStore` : fichier temporaire, `fd.sync()`, renommage ; fichier illisible ignoré | `TrafficCache.kt` | `fileStoreRoundTripAndCorruption` |
+| P2 Sécurité | XXE sans ignorer les erreurs de configuration | Tout `DOCTYPE`/`ENTITY` refusé **avant** l'analyse (protection indépendante du parseur ; le parseur Android ne connaît pas les options Xerces). Les options sûres sont posées en plus quand elles existent | `Datex2Parser.checkInput` | `externalEntitiesAreRefused` |
+| | Taille limitée, y compris après décompression | 8 Mo, comptés sur le flux décompressé | `UrlConnectionHttpFetcher.readCapped`, `Datex2Parser.MAX_BYTES` | `cappedReaderStopsGzipBombs`, `oversizedInputIsRefused` |
+| | Délais réseau, reprise | Connexion 10 s, lecture 30 s, HTTPS seul, pas de redirection ; reprise = prochaine actualisation, cache en attendant | `UrlConnectionHttpFetcher` | non testé (réseau) |
+| P2 Performances | Ne pas multiplier les recherches de chemin | Au plus 3 × 3 recherches par sens | `maxAnchors` | `pathSearchesAreBounded` |
+| | Mesurer sur un graphe réel | **Pas fait** : pas de `RoadGraphView` réel (étape 3 du fil routage) | | |
+| P2 Fournisseurs | Sélection par confiance, fraîcheur, provenance | Meilleure confiance, puis mesure la plus récente, puis priorité configurée ; vitesses de toutes les sources gardées | `TrafficOverlay.bestSpeed` | `twoProvidersNewestOfSameConfidenceWinsAndConflictIsFlagged` |
+| | Contradictions | `EdgeTraffic.conflicting` ; vitesse mesurée > 20 km/h sur une route « fermée » → fermeture non confirmée | idem | `movingTrafficContradictsAClosure` |
+| Routage | EdgeKey versionné, invalidation après mise à jour des cartes | La version de la mwm fait partie de la clé : après mise à jour, plus aucun appariement | `EdgeKey` | `trafficIsDroppedAfterAMapUpdate` |
+| | Instantané immuable pendant un calcul | `TrafficOverlay` immuable + `TrafficOverlayHolder` (lecture unique au début du calcul) | `TrafficOverlay.kt` | `holderGivesAStableInstanceToACalculation` |
+| Accès Bison Futé | Étudier Action b / c, dossier, relais VPS | Dossier, projet de message non envoyé, architecture relais | [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md) | — |
+
+Les points de philosophie de routage (grands axes, pas de détour par de petites routes, alternatives avec ou sans péage) relèvent du fil Routing Engine 2.0. Le contrat de trafic ne fournit que des observations et ne peut pas, à lui seul, provoquer de détour.
 
 ## 3. Sources publiques françaises : constats mesurés
 
@@ -37,155 +64,138 @@ Téléchargements faits le 16/12/2026 vers 9 h 30 (heure de Paris) depuis l'envi
 
 ### 3.1 Flux ouverts (sans identifiant)
 
-Publiés par les DIR (Directions interdépartementales des routes) sur le serveur Bison Futé « tipi » et référencés par le point d'accès national transport.data.gouv.fr. Licence Ouverte / Open Licence 2.0 indiquée sur les deux jeux de données data.gouv.fr ([événements](https://www.data.gouv.fr/datasets/62558686864eeafd3af07eac), [état de circulation](https://www.data.gouv.fr/datasets/626113a9e7a3010e25422e7f)) et sur la [page Bison Futé des données RRN](https://www.bison-fute.gouv.fr/imprimer,article11219.html).
+Publiés par les DIR (Directions interdépartementales des routes) sur le serveur Bison Futé « tipi », référencés par transport.data.gouv.fr. Licence Ouverte 2.0 ([événements](https://www.data.gouv.fr/datasets/62558686864eeafd3af07eac), [état de circulation](https://www.data.gouv.fr/datasets/626113a9e7a3010e25422e7f), [page Bison Futé](https://www.bison-fute.gouv.fr/imprimer,article11219.html)).
 
-| Flux | URL (HTTPS fonctionne) | Format | Taille brute / gzip | Cadence annoncée | Constat |
+| Flux | URL (HTTPS) | Format | Brut / gzip | Cadence annoncée | Constat |
 |---|---|---|---|---|---|
-| Événements DIR | `…/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml` | DATEX II 2.0, SOAP, `SituationPublication` | 2,38 Mo / 116 Ko | temps réel (agrégat) | 248 situations, 428 enregistrements ; heure de publication 9 min avant le téléchargement |
-| Vitesses et débits (QTV) | `…/QTV-DIR/qtvDir.xml` | DATEX II 2.0, `MeasuredDataPublication` | 1,2 à 1,4 Mo / 27 Ko | 6 min | 1 366 stations, toutes horodatées de la même heure |
-| Table des stations | `…/QTV-DIR/refDir.csv` | CSV `;`, Lambert-93 | 90 à 113 Ko | rare | voir anomalies ci-dessous |
-| Traficolor | `…/TRAFICOLOR-DIR/` | répertoires par agglomération | — | 1 à 6 min | non exploité ; 21 agglomérations dont Calais et Lille, ni Amiens ni Arras |
+| Événements DIR | `…/Evenementiel-DIR/grt/RRN/content.xml` | DATEX II 2.0, SOAP, `SituationPublication` | 2,38 Mo / 116 Ko | temps réel (agrégat) | 248 situations, 428 enregistrements ; publication 9 min avant le téléchargement |
+| Vitesses et débits | `…/QTV-DIR/qtvDir.xml` | DATEX II 2.0, `MeasuredDataPublication` | 1,2-1,4 Mo / 27 Ko | 6 min | 1 366 stations |
+| Table des stations | `…/QTV-DIR/refDir.csv` | CSV `;`, Lambert-93 | 90-113 Ko | rare | anomalies §3.2 |
+| Traficolor | `…/TRAFICOLOR-DIR/` | par agglomération | — | 1-6 min | non exploité ; 21 agglomérations dont Calais et Lille, ni Amiens ni Arras |
 
-Préfixe : `https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR`. Le serveur renvoie `ETag` et `Last-Modified`, et répond `304` à une requête conditionnelle (vérifié). La compression gzip divise le volume par 20 : une actualisation coûte environ 140 Ko de données mobiles, et rien quand rien n'a changé.
+Préfixe : `https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR`. `ETag`/`Last-Modified` présents, `304` vérifié, gzip divise le volume par 20.
 
-Contenu des événements (analyse du fichier complet) :
+Contenu des événements (fichier complet, lu par le parseur corrigé) :
 
-- Types : travaux 168, restrictions de voies 111 (dont 12 `roadClosed` et 7 `closedPermanentlyForTheWinter`), déviations 26, limitations de vitesse 25, obstacles 44, accidents 7, bouchons (`AbnormalTraffic`) 7, météo 7.
-- Localisation : toujours des coordonnées WGS84 (TPEG point ou linéaire from/to) plus un code ALERT-C (table France n° 32, version 11.0) pour 395 enregistrements. Numéro de route (`roadNumber`, ex. `A0016`) ou nom de lien (`D8`) présent pour 100 % des événements lus.
-- Sens : 211 événements orientés, 96 « deux sens », 115 sans sens exploitable (points avec un sens cardinal seulement).
-- Validité : 274 enregistrements sur 428 ont une date de fin ; les autres n'en ont pas et se terminent quand ils disparaissent du flux. 6 enregistrements `suspended`.
-- Fiabilité : `probabilityOfOccurrence` = certain 406, probable 19, risque 3. Des fermetures datent de 2024 (affaissement de chaussée sur une départementale) : elles restent valides tant qu'elles sont publiées.
-- Sources : les 10 DIR, plus deux messages APRR et deux de la Gendarmerie.
+- 422 enregistrements retenus (6 `suspended` écartés). Types : travaux 168, restrictions de voies 111 dont 19 fermetures, obstacles 44, limitations de vitesse 25, déviations 26, accidents 7, bouchons 7, météo 7.
+- Certitude : `certain` 400, `probable` 19, `riskOf` 3, aucune absente ce jour-là.
+- Périodes internes : 342 continues, **80 non interprétables** (uniquement des noms : « Uniquement de jour » 67, « week-end et jours fériés » 28 en exception, « Uniquement de nuit » 14). Aucune période structurée (`recurringTimePeriodOfDay`) n'a été vue ce jour-là : le code les gère, mais pas d'exemple réel.
+- Sens : 198 orientés, 96 deux sens, 128 inconnus. Parmi les événements linéaires avec sens cardinal, **12 sur 198 (6 %) ont un sens cardinal contraire au vecteur from→to** : ils sont classés « inconnu » plutôt que devinés.
+- Fermetures : 19, toutes `certain` et continues ; 8 linéaires avec sens connu (seules candidates à HIGH), 11 ponctuelles (jamais confirmées automatiquement).
+- Localisation : coordonnées WGS84 toujours présentes, numéro de route pour 100 % des événements lus, code ALERT-C (table France n° 32 v11.0) pour 395 enregistrements (non exploité).
+- Validité : 274 enregistrements sur 428 ont une date de fin ; les autres se terminent en disparaissant du flux. Des fermetures datent de 2024.
 
 ### 3.2 Couverture : ce qui manque, surtout dans la Somme et le Pas-de-Calais
 
-1. **Les autoroutes concédées ne sont pas dans les flux ouverts.** La page Bison Futé l'écrit explicitement ; les données des sociétés d'autoroutes (« QTV-SCA », « Action b ») sont en accès restreint. Dans la région de Guillaume cela exclut les autoroutes Sanef A1, A16 (section concédée au sud de Boulogne), A26 et A29. Restent couverts : A16 Boulogne–Belgique, A25, A21, A23, N25, N1, N29, N31… (réseau DIR Nord).
-2. **Aucune vitesse plaçable dans le Nord.** Dans `refDir.csv`, les 163 stations DIR Nord et les 104 stations DIR Nord-Ouest n'ont ni coordonnées ni numéro de route. Leurs vitesses sont lues mais ignorées (testé). Au niveau national : 734 stations localisées sur 1 366, dont 511 avec début et fin (donc un sens).
-3. **Anomalie de format :** les lignes de `refDir.csv` ont 19 champs pour un en-tête de 20. Les colonnes utiles (axe, coordonnées) sont correctes en alignant à droite ; c'est ce que fait `DirSiteTable` (commentaire et test). Le fichier servi en HTTPS (1 166 lignes) diffère de celui servi via le lien data.gouv.fr (1 366 lignes) : à signaler au producteur.
-4. Événements DIR Nord dans le fichier du 16/12 : 23 ; dans la zone Nord-Pas-de-Calais–Somme stricte (lat > 49,5, lon < 3,2) : 10, sur A16, A21, A23, A25, N27, N356. Aucun bouchon mesuré, aucun temps de parcours (Bison Futé les annonce « ultérieurement »).
+1. **Autoroutes concédées absentes des flux ouverts** (Sanef A1, A16 au sud de Boulogne, A26, A29). Couvert : A16 Boulogne–Belgique, A25, A21, A23, N25, N1, N29, N31…
+2. **Aucune vitesse plaçable dans le Nord** : les 163 stations DIR Nord et 104 DIR Nord-Ouest n'ont ni coordonnées ni numéro. National : 734 stations localisées sur 1 366, 511 avec un sens.
+3. **Anomalie de format** : lignes de 19 champs pour un en-tête de 20 (alignement à droite, testé). Fichier HTTPS (1 166 lignes) différent de celui servi via data.gouv.fr (1 366 lignes).
+4. 10 événements dans la zone Nord-Pas-de-Calais–Somme le 16/12 (A16, A21, A23, A25, N27, N356). Aucun temps de parcours publié.
 
-Conséquence honnête : pour les trajets de Guillaume, l'information utile se limitera d'abord aux **fermetures, travaux et accidents du réseau DIR**. Ni vitesse observée, ni information sur les autoroutes à péage Sanef.
+Pour les trajets de Guillaume, l'information utile se limitera d'abord aux **fermetures, travaux et accidents du réseau DIR**.
 
-### 3.3 Flux à accès restreint (non utilisés)
+### 3.3 Flux à accès restreint
 
-Bison Futé publie aussi, avec identifiants, les flux « Action b » (événements temps réel dont bouchons et fermetures, vitesses des sociétés d'autoroutes) et « Action c » (événements liés à la sécurité routière, règlement UE 886/2013). La [licence Action c](https://m.bison-fute.gouv.fr/IMG/pdf/Licence_reutilisation_donnees_action_c_-_vdef-3-3.pdf) autorise la redistribution et l'intégration dans un produit payant, sous conditions : diffusion gratuite de l'information à l'usager, mention « Information fournie par … », date de dernière mise à jour, pas d'altération, et, si le réutilisateur produit lui-même ce type de données, obligation de les publier sur le point d'accès national. L'obtention d'identifiants est une démarche au nom de Guillaume : **décision à lui laisser**, rien n'a été demandé.
+Voir [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md) : démarche, licences, projet de message non envoyé et relais VPS. Rien n'a été demandé ni accepté.
 
-## 4. Architecture du prototype
+## 4. Architecture
 
 ### 4.1 Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `TrafficModel.kt` | Modèle commun : `TrafficEvent`, `TrafficLocation`, `SpeedObservation`, `TrafficSnapshot`, `TrafficSource` (attribution obligatoire) |
-| `Datex2Parser.kt` | Lecture DATEX II 2.x (événements, mesures), normalisation des numéros de route, ISO 8601 sans java.time (minSdk 21) ; entités externes refusées (XXE) |
-| `DirSiteTable.kt` | Table des stations, conversion Lambert-93 → WGS84 (algorithmes IGN) |
-| `TrafficProvider.kt` | Interface fournisseur, `HttpFetcher` injecté, `BisonFuteDirProvider` (ETag, 304, repli sur le cache) |
-| `TrafficCache.kt` | `FreshnessPolicy`, `TrafficCache`, `TrafficStore` (fichiers bruts persistés) |
-| `TrafficMatcher.kt` | `EdgeKey`, `RoadGraphView`, appariement sur le graphe |
-| `TrafficOverlay.kt` | Contrat par tronçon `EdgeTraffic` consommé par le routage |
+| `TrafficModel.kt` | `TrafficEvent` (certitude, validité, observation), `TrafficLocation` (cap éventuel), `ValiditySchedule`, `SpeedObservation`, `FeedTimes`, `TrafficSnapshot`, `TrafficSource` |
+| `Datex2Parser.kt` | DATEX II 2.x, refus DOCTYPE, taille max, type de publication vérifié, périodes internes, cohérence des sens |
+| `DirSiteTable.kt` | Table des stations, Lambert-93 → WGS84, validation stricte de l'en-tête |
+| `TrafficProvider.kt` | Interface fournisseur, `BisonFuteDirProvider` (validation avant stockage, 304, contenu identique, repli) |
+| `UrlConnectionHttpFetcher.kt` | HTTPS, gzip, délais, taille plafonnée après décompression |
+| `TrafficCache.kt` | `FreshnessPolicy`, `TrafficStore`, `FileTrafficStore` atomique |
+| `TrafficMatcher.kt` | `EdgeKey`, `RoadGraphView`, appariement par score |
+| `TrafficOverlay.kt` | Contrat `EdgeTraffic`, multi-fournisseurs, `TrafficOverlayHolder` |
 
 ```
-HttpFetcher ─> TrafficProvider (Bison Futé, demain TomTom/HERE/communauté)
-                   │ TrafficSnapshot (événements + vitesses, horodatés, attribués)
+HttpFetcher ─> TrafficProvider (Bison Futé ; demain relais VPS, TomTom/HERE, communauté)
+                   │ TrafficSnapshot (événements + vitesses, FeedTimes séparés, attribution)
                    ▼
-              TrafficCache ◄─► TrafficStore (fichiers bruts + ETag + heure de téléchargement)
+              TrafficStore (dernière copie VALIDE, changedAt / checkedAt, écriture atomique)
                    │
                    ▼
-              TrafficOverlay.build(…, TrafficMatcher(RoadGraphView = moteur C++ via JNI))
-                   │ edgeTraffic(EdgeKey, now, vitesseLibre) -> EdgeTraffic
+              TrafficOverlay.build(…, TrafficMatcher(RoadGraphView = moteur C++ via JNI, à faire))
+                   │  immuable, publié par TrafficOverlayHolder
                    ▼
-              Routing Engine 2.0 (coût de sélection, ETA, hystérésis) — autre fil
+              edgeTraffic(EdgeKey, now, vitesseLibre, heureDePassage) -> EdgeTraffic
+                   ▼
+              Routing Engine 2.0 (coût, ETA, hystérésis) — autre fil
 ```
 
-### 4.2 Séparation des responsabilités
+### 4.2 Contrat transmis au fil Routing Engine 2.0
 
-Le moteur de trafic ne produit **que des observations**. Il ne calcule aucune pénalité et ne touche pas à l'ETA. C'est le routage qui décide comment une condition modifie le coût de sélection et le temps estimé. Partage convenu avec le fil Routing Engine 2.0 le 16/12 : vitesse observée vers l'ETA, marge de prudence uniquement dans le coût.
+- Clé : `EdgeKey(mwmName, mwmVersion, featureId, segmentIdx, forward)`. Une mise à jour de carte invalide tout le trafic de cette carte.
+- Lecture : `holder.current` une seule fois au début d'un calcul, puis `edgeTraffic(key, nowMs, freeFlowKmh, passageMs)` pour chaque tronçon.
+- `NO_DATA` n'est jamais fluide. Le routage garde son modèle hors ligne.
+- `ClosureState.CONFIRMED` (seul déclencheur de recalcul immédiat) exige : flux frais (< 30 min depuis la publication), `CERTAIN`, validité `ACTIVE` à l'heure de passage, appariement HIGH (linéaire, numéro confirmé, non ambigu), et aucune vitesse mesurée > 20 km/h sur le tronçon.
+- `UNCONFIRMED` : proposition au conducteur seulement.
+- `observedSpeedKmh` : vitesse mesurée fraîche (< 15 min) et bien appariée, sinon `null`. À utiliser pour l'ETA. Toute marge de prudence va dans le coût, jamais dans le temps affiché.
+- `conflicting` : sources en désaccord, à traiter comme incertain.
+- Le trafic ne fournit aucune pénalité : il ne peut pas, à lui seul, pousser vers de petites routes. La décision appartient au routage.
 
-Clé de tronçon convenue : `EdgeKey(mwmName, mwmVersion, featureId, segmentIdx, forward)`. Elle reprend `traffic::TrafficInfo::RoadSegmentId` hérité de MAPS.ME et ajoute la carte, car un `featureId` n'est unique que dans une mwm.
+### 4.3 Fraîcheur
 
-### 4.3 Map-matching
+| Seuil | Événements (depuis la publication) | Vitesses (depuis la mesure) | Bouchon (depuis l'observation) |
+|---|---|---|---|
+| Frais | ≤ 30 min | ≤ 15 min | ≤ 20 min |
+| Périmé (info seulement) | 30 min à 6 h | 15 à 30 min | — |
+| Expiré (supprimé) | > 6 h | > 30 min | — |
 
-Règles (toutes testées sur une 2×2 voies A16 avec une D940 parallèle à 40 m) :
-
-- si l'événement a un numéro de route et que le graphe en connaît, seuls les tronçons de même numéro sont candidats. Sinon l'événement reste **non apparié** (`ROAD_REF_MISMATCH`) plutôt que d'être posé sur une route parallèle ;
-- un événement linéaire = le plus court chemin orienté entre ses deux extrémités, limité à 1,5 × la distance à vol d'oiseau + 500 m. Sur une 2×2 voies, la chaussée opposée n'a pas de chemin court de `from` à `to`, ce qui donne le sens sans dépendre des libellés cardinaux ;
-- « deux sens » : chemin dans les deux ordres ; sens inconnu : les deux, confiance `LOW` ;
-- un événement ponctuel couvre les deux sens du tronçon le plus proche ;
-- une station de comptage sans sens (point seul) est ignorée pour les vitesses.
-
-Non fait : l'implémentation de `RoadGraphView` au-dessus du moteur C++ (recherche des tronçons proches et chemin orienté via JNI). C'est le point de jonction avec le fil Routing Engine 2.0. Les codes ALERT-C ne sont pas exploités : la table de localisation française n'a pas été trouvée en accès libre, et les coordonnées suffisent.
-
-### 4.4 Fraîcheur, cache, hors ligne
-
-| Seuil | Événements | Vitesses |
-|---|---|---|
-| Périmé (affiché pour info, pas fiable pour le routage) | 30 min | 15 min |
-| Expiré (supprimé, retour à `NO_DATA`) | 6 h | 30 min |
-
-- L'âge vient de l'heure de **téléchargement**, conservée dans le cache disque. Une donnée relue hors ligne garde son âge réel et n'est jamais présentée comme fraîche (testé).
-- Un `304` confirme la copie locale et remet son heure à jour ; une erreur réseau renvoie la copie locale (`FROM_CACHE`) ; sans copie : `UNAVAILABLE` (testés).
-- Horodatage dans le futur de plus de 5 min (horloge du téléphone reculée) : traité comme périmé (testé).
-- Un téléchargement plus ancien arrivé en retard ne remplace pas un plus récent (testé).
-- L'âge d'un instantané est celui du plus ancien des deux fichiers (événements, vitesses).
-
-### 4.5 Contrat `EdgeTraffic`
-
-- `NO_DATA` : aucune information. **Jamais assimilé à fluide** ; le routage garde son modèle hors ligne. Les travaux ou accidents frais sans mesure laissent aussi `NO_DATA` (ils ne disent rien du débit) mais sont listés dans `events`.
-- `FREE_FLOW` / `SLOW` / `CONGESTED` : seulement avec une vitesse mesurée fraîche (ratio à la vitesse libre ≥ 0,8 / ≥ 0,5 / < 0,5), ou un bouchon certain publié comme événement.
-- `CLOSED` + `ClosureState.CONFIRMED` : fermeture fraîche, certaine, appariée avec une confiance haute ou moyenne. C'est le booléen qu'attend l'hystérésis du routage pour recalculer immédiatement.
-- `ClosureState.UNCONFIRMED` : fermeture probable, mal appariée ou périmée : à proposer au conducteur, pas à imposer.
-- `STALE` : données présentes mais trop vieilles.
-- `sources` porte l'attribution à afficher.
+Une heure dans le futur de plus de 5 min est traitée comme périmée. La publication déclarée est plafonnée à l'heure de notre téléchargement.
 
 ## 5. Licences
 
 | Élément | Licence | Compatibilité |
 |---|---|---|
-| Flux DIR ouverts (événements, QTV, stations) | Licence Ouverte 2.0 (Etalab) | Réutilisation commerciale permise, attribution obligatoire (source et date). Compatible avec une version payante de VoltNav. Attribution prévue dans `TrafficSource` ; l'écran qui l'affiche reste à faire |
-| Extraits de flux dans `src/test/resources` | Licence Ouverte 2.0 | Redistribution permise avec mention, faite dans l'en-tête du test |
-| Flux Action b / Action c | Licence Bison Futé dédiée, identifiants | Non utilisés ; conditions résumées au §3.3 |
-| Code ajouté | Apache 2.0 | Aucune dépendance nouvelle : DOM `javax.xml` présent sur Android et la JVM |
-| Projets libres étudiés (CoMaps, Navit/TraFF) | Non intégrés | Le [wiki OSM](https://wiki.openstreetmap.org/wiki/Traffic_data) indique un projet trafic CoMaps « en développement » et Organic Maps « en planification ». La licence de tout code repris sera à vérifier avant usage |
+| Flux DIR ouverts | Licence Ouverte 2.0 | Réutilisation commerciale permise, attribution (source, date) obligatoire. Attribution portée par `TrafficSource` et `FeedTimes` ; l'écran qui l'affiche reste à faire |
+| Extraits dans `src/test/resources` | Licence Ouverte 2.0 | Mention dans l'en-tête du test |
+| Flux Action b / c | Licences Bison Futé dédiées | Non utilisées ; résumé et conséquences dans le dossier d'accès |
+| Code ajouté | Apache 2.0 | Aucune dépendance nouvelle (`javax.xml`, `java.net`, `java.util` : présents sur Android et la JVM) |
 
-## 6. Comparaison des approches (trafic uniquement)
+## 6. Comparaison des approches (trafic)
 
-| Moteur | Approche trafic | Ce qu'on en retient |
+| Moteur | Approche | Ce qu'on en retient |
 |---|---|---|
-| MAPS.ME / Organic Maps (déjà dans le dépôt) | `libs/traffic` : couleurs par tronçon (`SpeedGroup` G0–G5, `TempBlock`, `Unknown`) téléchargées par mwm ; `TrafficStash` les injecte dans `EdgeEstimator` | Le pipeline existe mais il est **désactivé** : `CreateTrafficStash` renvoie `nullptr` (`index_router.cpp:159`) et `TRAFFIC_DATA_BASE_URL` est vide (`private.h`). `EdgeEstimator` multiplie le **même** résultat par le facteur trafic puis par une pénalité fixe ×1,8, pour le coût comme pour l'ETA (`edge_estimator.cpp:477-488`) : cela mélange pénalité et temps réel, à séparer au rebranchement (convenu avec le fil routage). `SpeedGroup::Unknown` donne un facteur 1, ce qui revient à traiter l'absence de donnée comme fluide côté coût : acceptable pour le coût, mais l'interface affichage doit montrer « inconnu » |
-| OSRM | Fichiers CSV de vitesses par paire de nœuds OSM, appliqués par `osrm-customize` (MLD) ([wiki](https://github-wiki-see.page/m/Project-OSRM/osrm-backend/wiki/Traffic)) | Mise à jour par lot côté serveur ; pas adapté à un graphe embarqué hors ligne mis à jour en direct |
-| Valhalla | Tuiles de vitesse : historique compressé par tronçon et tuile trafic temps réel séparée lue à la requête ([doc](https://valhalla.github.io/valhalla/mjolnir/historical_traffic)) | Bonne idée à reprendre : séparer vitesse historique et vitesse temps réel, avec un âge par valeur |
-| GraphHopper | Modèles personnalisés ; trafic via fichiers de vitesses ou intégration commerciale | Rien de spécifique pour le hors ligne mobile |
-| BRouter | Pas de trafic temps réel | Confirme que le hors ligne pur se passe de trafic : le trafic doit rester une couche optionnelle |
-
-Conclusion : réutiliser la structure MAPS.ME (`TrafficStash`, `RoadSegmentId`, `TempBlock`) côté C++ et l'alimenter depuis ce moteur Kotlin, plutôt que d'en créer une nouvelle. Rien ne justifie de remplacer le moteur.
+| MAPS.ME / Organic Maps (dans le dépôt) | `libs/traffic` : `SpeedGroup` par tronçon, `TempBlock`, `TrafficStash` injecté dans `EdgeEstimator` | Pipeline **désactivé** (`CreateTrafficStash` renvoie `nullptr`, `index_router.cpp:159` ; `TRAFFIC_DATA_BASE_URL` vide). `EdgeEstimator` multiplie le même résultat par le facteur trafic puis ×1,8, pour le coût comme pour l'ETA (`edge_estimator.cpp:477-488`) : à séparer au rebranchement (convenu avec le fil routage) |
+| OSRM | CSV de vitesses par paire de nœuds, `osrm-customize` ([wiki](https://github-wiki-see.page/m/Project-OSRM/osrm-backend/wiki/Traffic)) | Mise à jour par lot côté serveur ; inadapté à l'embarqué |
+| Valhalla | Vitesses historiques compressées + tuile temps réel séparée ([doc](https://valhalla.github.io/valhalla/mjolnir/historical_traffic)) | À reprendre : séparer historique et temps réel, âge par valeur |
+| GraphHopper | Modèles personnalisés, fichiers de vitesses | Rien de spécifique au hors ligne mobile |
+| BRouter | Pas de trafic | Le trafic doit rester une couche optionnelle |
+| CoMaps / Navit (TraFF) | Projet trafic CoMaps « en développement », Organic Maps « en planification » ([wiki OSM](https://wiki.openstreetmap.org/wiki/Traffic_data)) | Licence de tout code repris à vérifier avant usage |
 
 ## 7. Performances mesurées
 
-Sur la JVM de l'environnement cloud (pas sur le téléphone), fichier national complet du 16/12 :
+Sur la JVM de l'environnement cloud, **pas sur le téléphone** :
 
 | Mesure | Valeur |
 |---|---|
-| Lecture des événements (2,38 Mo, 422 enregistrements gardés) | 253 ms à froid, 66 à 93 ms ensuite |
-| Mémoire temporaire du DOM | 15 à 20 Mo |
-| Vitesses + table des stations (1 206 mesures, 602 localisables) | 38 à 82 ms |
+| Lecture des événements (2,38 Mo, 422 enregistrements) | 265 ms à froid, 78 à 100 ms ensuite |
+| Mémoire temporaire du DOM | 15 à 20 Mo (mesure de la première version, parseur inchangé sur ce point) |
+| Vitesses + table des stations | 38 à 82 ms |
+| Recherches de chemin par événement | ≤ 9 par sens (borne testée) |
 
-À mesurer sur le S26 Ultra avant branchement. Si la mémoire pose problème : lecteur en flux (`XmlPullParser`) ou filtrage par emprise autour de l'itinéraire.
+Non mesuré : appariement sur un graphe réel, consommation mobile réelle, temps sur le S26 Ultra.
 
-## 8. Anomalies, limites et risques
+## 8. Limites, risques et désaccords argumentés
 
-- Couverture nulle sur les autoroutes Sanef et vitesses inutilisables dans le Nord (§3.2) : **risque principal**. L'interface devra dire « trafic non couvert sur cette section », jamais afficher du vert.
-- `RoadGraphView` n'a pas d'implémentation réelle : le map-matching n'est validé que sur un graphe factice.
-- Les noms de routes du graphe OSM (`ref=A 16;E 402`, refs multiples) devront passer par la même normalisation, y compris pour les refs multiples : à traiter dans l'implémentation C++.
-- Les événements ponctuels sans numéro de route ou sans sens restent en confiance basse et ne ferment jamais une route automatiquement.
-- Les périodes de validité internes (« uniquement de jour ») ne sont pas lues : l'événement est considéré actif sur toute sa période globale (prudent pour l'affichage ; pour une fermeture, le routage ne la traitera comme confirmée que si elle est fraîche).
-- Seuils de fraîcheur à valider sur plusieurs jours de collecte.
-- Le format du serveur peut changer (la licence Action c prévoit un préavis de 90 jours) : les tests sur extraits réels détecteront une rupture de format.
+- **Couverture** : rien sur les autoroutes Sanef, aucune vitesse plaçable dans le Nord. Risque principal pour les trajets de Guillaume. L'interface devra dire « trafic non couvert », jamais afficher du vert.
+- **`RoadGraphView` n'existe pas encore côté moteur** : tout l'appariement est validé sur des graphes factices. Le fil routage l'a inscrit comme étape 3 de son plan.
+- Les périodes structurées DATEX II sont gérées, mais le flux du 16/12 n'en contient aucune : les 80 événements à période nommée resteront incertains. C'est voulu (politique restrictive), même si cela empêche de confirmer des fermetures « de nuit ».
+- Les jours fériés ne sont pas modélisés. Une période qui en dépend est non interprétable.
+- Désaccord partiel sur « résolution des contradictions » : sans référence terrain, je ne départage pas deux vitesses contradictoires sur leur valeur. Je choisis la plus fiable, puis la plus récente, et je signale le conflit au routage. Une moyenne pondérée ou un vote demanderait des données pour la calibrer.
+- Filtrage géographique côté relais : utile pour le volume, mais peut-être assimilable à une « altération » au sens de la licence. À confirmer auprès de Bison Futé avant de le faire (question posée dans le projet de message).
+- Le DOM reste chargé en entier (≈ 20 Mo). Acceptable pour un prototype ; à remplacer par un lecteur en flux si la mesure sur téléphone le justifie.
 
-## 9. Prochaines étapes proposées
+## 9. Prochaines étapes
 
-1. Fil Routing Engine 2.0 : implémenter `RoadGraphView` en C++/JNI et rebrancher `TrafficStash` en séparant ETA (vitesse observée) et coût (marge de prudence).
-2. Côté app : `TrafficStore` sur fichiers, actualisation toutes les 5 min **seulement en navigation active** et sur réseau disponible, interrupteur dans les réglages, éteint par défaut tant que rien n'est essayé sur route.
-3. Affichage : fermetures et travaux sur l'itinéraire, avec source et heure (« Bison Futé / DIR, info de 9 h 03 »), et mention « trafic non couvert » sur les sections hors réseau DIR.
-4. Collecte de plusieurs jours de flux pour régler les seuils et mesurer le taux d'appariement réel (`TrafficOverlay.stats`).
-5. Décision de Guillaume : demander ou non des identifiants Action b / Action c (gratuits, mais engagement de licence à son nom).
-6. Plus tard : fournisseur communautaire VoltNav (vitesses agrégées anonymes, opt-in), ou commercial, derrière la même interface.
+1. Fil Routing Engine 2.0 : `RoadGraphView` en C++/JNI, puis rebranchement du `TrafficStash` (ETA = vitesse observée, marge seulement dans le coût). Mesure de l'appariement sur la carte réelle de la Somme et du Pas-de-Calais.
+2. App : `FileTrafficStore` dans le répertoire de l'app, actualisation toutes les 5 min **seulement en navigation active**, interrupteur éteint par défaut.
+3. Affichage : fermetures et travaux sur l'itinéraire avec source et heure, « trafic non couvert » hors réseau DIR, attribution Licence Ouverte.
+4. Collecte de plusieurs jours de flux pour régler les seuils et mesurer `TrafficOverlay.stats`.
+5. Décisions de Guillaume : message à Bison Futé, licences, relais VPS (dossier prêt).

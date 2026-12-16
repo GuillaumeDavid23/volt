@@ -90,3 +90,15 @@ Vérifié dans le code à ad48bc9f (pas sur téléphone). L'Alpha 1 garde tout l
 3. Style véhicule : retirer la règle `highway=speed_camera` d'`Icons.mapcss` et sa priorité, puis régénérer les styles (commit séparé `[styles] Regenerated`).
 
 Coût : environ 15 lignes plus les fichiers de styles régénérés, un nouvel APK à compiler par la CI et un essai sur téléphone. Effet de bord : plus aucune information radar dans l'Alpha 1 (pas de zones de danger, qui restent pour l'Alpha 2). Ces trois points sont aussi dans la PR #27 pour l'Alpha 2.
+
+## 10. Portabilité iOS / CarPlay (contrainte du 16/12)
+
+| Élément | Où | Portable tel quel ? |
+|---|---|---|
+| Règles par pays, zones de danger, moteur d'alertes (`ev/radar`) ; moteur trafic, parseurs DATEX II, résumé d'itinéraire, garde-fou (`ev/traffic`) | Kotlin pur JVM, aucune dépendance Android | Logique oui, binaire non : réutilisable sur iOS via Kotlin Multiplatform (module commun), ou à porter. Aucun appel Android à retirer |
+| Formats | DATEX II 2.0/3 (normes européennes), `EdgeKey` = mwm + feature + segment (identique sur iOS) | Oui |
+| Retrait des icônes radars | Style véhicule commun (`data/styles`) | Oui, iOS en profite directement |
+| Lecture des radars de l'itinéraire (`nativeGetRouteSpeedCameras`) et alerte du panneau (`RoutingJni.cpp`) | JNI Android | Non : à déplacer dans `libs/map` (C++ commun) le jour du portage, pour que iOS l'appelle par `iphone/CoreApi` |
+| Affichage, voix, Android Auto, préférences, recherche du pays | `app/radar`, `libs/car`, `NavMenu` | Non (interface et services système), à refaire en SwiftUI / CarPlay |
+
+Aucun travail iOS n'est lancé. Les modifications C++ de cette PR se limitent au JNI Android et ne touchent pas le cœur partagé.

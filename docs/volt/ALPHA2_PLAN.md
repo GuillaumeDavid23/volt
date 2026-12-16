@@ -119,11 +119,33 @@ Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.
 
 | Décision | Bloque | Recommandation |
 |---|---|---|
-| Licence des cartes Organic Maps | A2-4 (texte des mentions), automatisation de A2-5, toute diffusion publique | mentions tout de suite ; demande d'autorisation envoyée par le Mainteneur (`GLOBAL_REVIEW_MAPS.md` §2) |
+| Licence et serveurs des cartes Organic Maps | A2-4 (texte des mentions), téléchargement automatique de A2-5, toute diffusion publique | mentions tout de suite ; demande d'autorisation envoyée par le Mainteneur (`GLOBAL_REVIEW_MAPS.md` §2) |
 | Radars (a) dans l'Alpha 1 ou seulement dans l'Alpha 2 | A2-3 | correctif (a) dans la vague 1 ; la question de l'Alpha 1 reste ouverte |
-| Option UX A / B / C, recherche en haut ou en bas, nom « Mes lieux » | A2-6 | option A (PR #20) |
+| ~~Option UX A / B / C, recherche en haut ou en bas, nom « Mes lieux »~~ | A2-6 | **décidé le 16/12** (§6.1) |
 | Publication des poids Natural (release `voltnav-natural-fr6-1` du dépôt) | A2-10 | depuis le PC, quand A2-10 entre en vague 2 |
 | Fin du gel de #11, #13, #14 | vague 2 | levé par ce plan, sous réserve de validation |
+
+### 6.1 Décisions prises le 16/12/2026
+
+**UX 2.1 (A2-6) : option A validée.**
+
+- Volet unique rétractable sur plusieurs niveaux ; la barre de navigation inférieure permanente disparaît.
+- Recherche en bas, dans le volet.
+- Accès rapide dans le volet : domicile, travail, favoris, destinations récentes.
+- « Signets et parcours » devient « Mes lieux ».
+- À propos seulement dans les réglages, plus aucun bouton principal (révise la décision UI 2.0 « bouton logo de la carte vers À propos »).
+- Interface centrée sur la carte, moderne, avec une identité VoltNav propre.
+- Quatre états clairement distincts : **exploration**, **recherche**, **préparation d'itinéraire**, **navigation active**. Critère d'acceptation ajouté : chaque état a sa disposition et ses commandes propres, et les captures `VoltScreenshots` couvrent les quatre en clair et en sombre.
+
+**Cartes hors ligne (A2-5)**
+
+- Rayon par défaut 25 km autour de la position, réglable à 50 ou 100 km.
+- Taille affichée et confirmation avant tout téléchargement.
+- Téléchargement automatique **désactivé par défaut**, et soumis à la résolution de la question des serveurs cartographiques Organic Maps.
+
+**Recherche (A2-2)**
+
+- FB-009 est corrigé même s'il s'agit d'un comportement hérité d'Organic Maps : après validation au clavier, le volet reste ouvert et les résultats restent visibles.
 
 ## 7. Ce qui n'est pas refait
 

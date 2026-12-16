@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
  * matching Organic Maps setting is hidden.
  *
  * Voice goes through [DriverAnnouncements] only, like the driving alerts, so the voice engine arbitrates between
- * them and the maneuver instructions; nothing is spoken when VoltNav voice is off.
+ * them and the maneuver instructions; with the experimental VoltNav voice off, the system voice speaks.
  */
 object SpeedAssistCenter {
     const val KEY_ZONES = "volt_assist_zones"

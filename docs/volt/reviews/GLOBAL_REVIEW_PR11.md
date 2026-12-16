@@ -218,3 +218,14 @@ Non mesuré : appariement sur un graphe réel, consommation mobile réelle, temp
 3. Affichage : fermetures et travaux sur l'itinéraire avec source et heure, « trafic inconnu » via `RouteTrafficSummary`, écran des sources (Licence Ouverte).
 4. Relais : collecteur Kotlin réutilisant `libs/ev`, lecteur DATEX II 3 pour DiaLog. Rien à déployer avant l'accord de Guillaume.
 5. Décisions de Guillaume : envoi de la demande Bison Futé (prête, au nom d'Hexoria), licences Action b/c, déploiement du relais, signature des paquets.
+
+## 10. Affichage dans l'app (Alpha 2, mode DISPLAY_ONLY)
+
+Code : `ev/traffic/TrafficAlongRoute.kt` (placement géométrique, 3 tests JVM) et `app/traffic/TrafficCenter.kt`. Entrées : réglage « Infos trafic (expérimental) », **éteint par défaut**, dans l'écran des alertes de conduite (`volt_traffic_enabled`) ; bandeau `volt_nav_traffic` du panneau de navigation.
+
+- Quand le réglage est allumé et qu'on navigue, le fichier national DIR est téléchargé toutes les 6 min (1 min après un échec), avec ETag et cache disque. Aucune position n'est envoyée.
+- Les événements actifs situés à moins de 100 m du tracé sont placés sur l'itinéraire par géométrie seule. Le prochain dans les 30 km s'affiche : type, distance, route, « Bison Futé » et l'heure de la donnée (« Fermeture signalée dans 12 km · N25 · Bison Futé 10:24 · +2 »).
+- Sans appariement au graphe, un événement peut se trouver sur une route qui croise le tracé ou sur l'autre chaussée. D'où le libellé « signalé », et aucun effet sur l'itinéraire : `TrafficRoutingGate` reste OFF dans le routage.
+- Si le fichier a plus de 6 h, rien n'est affiché. Quand aucun événement n'est affiché, le réglage rappelle que l'absence d'événement ne veut pas dire l'absence de bouchon, et précise la couverture DIR.
+- Hors périmètre de l'Alpha 2 : Android Auto (le texte de trajet sert déjà à la batterie et aux zones de danger), annonce vocale, couche trafic sur la carte, vitesses mesurées.
+- Rien n'a été essayé sur téléphone.

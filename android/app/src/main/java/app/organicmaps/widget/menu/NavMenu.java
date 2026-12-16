@@ -24,6 +24,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import fr.hexoria.volt.app.VoltNavBattery;
 import fr.hexoria.volt.app.radar.SpeedAssistCenter;
+import fr.hexoria.volt.app.traffic.TrafficCenter;
 import java.util.concurrent.TimeUnit;
 
 public class NavMenu implements DefaultLifecycleObserver
@@ -46,6 +47,8 @@ public class NavMenu implements DefaultLifecycleObserver
   private final ImageView mBatteryIcon;
   private final View mDangerZoneRow;
   private final TextView mDangerZoneText;
+  private final View mTrafficRow;
+  private final TextView mTrafficText;
   // Re-checks the battery line while no route update arrives (car stopped), so a stale reading disappears.
   private static final long BATTERY_REFRESH_MS = 15_000;
   @Nullable
@@ -122,6 +125,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mBatteryIcon = bottomFrame.findViewById(R.id.volt_nav_battery_icon);
     mDangerZoneRow = bottomFrame.findViewById(R.id.volt_nav_danger_zone);
     mDangerZoneText = bottomFrame.findViewById(R.id.volt_nav_danger_zone_text);
+    mTrafficRow = bottomFrame.findViewById(R.id.volt_nav_traffic);
+    mTrafficText = bottomFrame.findViewById(R.id.volt_nav_traffic_text);
     mBatteryRow.setOnClickListener(
         v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
 
@@ -256,6 +261,7 @@ public class NavMenu implements DefaultLifecycleObserver
     mRouteProgress.setProgressCompat((int) info.completionPercent, true);
     updateBattery(info);
     updateDangerZone();
+    updateTraffic();
   }
 
   private void updateDangerZone()
@@ -268,6 +274,18 @@ public class NavMenu implements DefaultLifecycleObserver
     }
     UiUtils.setTextAndShow(mDangerZoneText, banner);
     UiUtils.show(mDangerZoneRow);
+  }
+
+  private void updateTraffic()
+  {
+    final String banner = TrafficCenter.banner(mActivity);
+    if (banner == null)
+    {
+      UiUtils.hide(mTrafficRow);
+      return;
+    }
+    UiUtils.setTextAndShow(mTrafficText, banner);
+    UiUtils.show(mTrafficRow);
   }
 
   private void updateBattery(@NonNull RoutingInfo info)

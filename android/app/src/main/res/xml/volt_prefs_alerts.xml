@@ -80,4 +80,14 @@
         android:title="@string/volt_assist_tolerance"
         app:useSimpleSummaryProvider="true" />
   </PreferenceCategory>
+  <PreferenceCategory android:title="@string/volt_traffic_category">
+    <Preference
+        android:selectable="false"
+        android:summary="@string/volt_traffic_intro" />
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="volt_traffic_enabled"
+        android:title="@string/volt_traffic_enabled"
+        android:summary="@string/volt_traffic_enabled_summary" />
+  </PreferenceCategory>
 </PreferenceScreen>

@@ -10,7 +10,7 @@
   <string name="volt_assist_tolerance">Marge au-dessus de la limite</string>
   <string name="volt_assist_banner">Zone de danger · encore %1$s</string>
   <string name="volt_assist_spoken_zone">Zone de danger sur %1$s</string>
-  <string name="volt_assist_spoken_overspeed">Vitesse limitée à %1$s</string>
+  <string name="volt_assist_spoken_overspeed">Vitesse limitée à %1$d</string>
   <string name="volt_assist_km">%1$s km</string>
   <string name="volt_assist_m">%1$d m</string>
   <string name="volt_assist_km_spoken">%1$s kilomètres</string>

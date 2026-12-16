@@ -60,6 +60,45 @@
         tools:text="Danger zone · 1.2 km left" />
     </LinearLayout>
 
+    <!-- Volt: next traffic event reported near the route (experimental, off by default). Hidden otherwise. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_traffic"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_battery_row_height"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_notice"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingTop="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_m"
+      android:paddingBottom="@dimen/volt_space_s"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <ImageView
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_warning"
+        app:tint="@color/volt_warning" />
+
+      <TextView
+        android:id="@+id/volt_nav_traffic_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:layout_weight="1"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        android:accessibilityLiveRegion="polite"
+        tools:text="Closure reported in 12 km · N1 · Bison Futé 10:24" />
+    </LinearLayout>
+
     <!-- Volt: estimated battery at arrival. Hidden without a fresh battery reading. -->
     <LinearLayout
       android:id="@+id/volt_nav_battery"

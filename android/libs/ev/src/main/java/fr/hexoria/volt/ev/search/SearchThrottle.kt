@@ -30,5 +30,22 @@ class SearchThrottle(private val minLifeMs: Long = DEFAULT_MIN_LIFE_MS) {
 
     companion object {
         const val DEFAULT_MIN_LIFE_MS = 800L
+
+        /**
+         * Whether results of [searched] may stay on screen while the field holds [current]: same text, or text
+         * typed further after it (results of "boul" while "boulangerie" is on its way). After a deletion or a
+         * different query they would describe something the user no longer asks for, so they are hidden.
+         */
+        @JvmStatic
+        fun resultsFit(searched: String?, current: String): Boolean {
+            if (searched == null) return false
+            val s = normalize(searched)
+            val c = normalize(current)
+            return s.isNotEmpty() && c.startsWith(s)
+        }
+
+        private fun normalize(query: String) = query.trim().replace(SPACES, " ").lowercase()
+
+        private val SPACES = Regex("\\s+")
     }
 }

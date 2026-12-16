@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.search
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SearchThrottleTest {
@@ -39,5 +41,22 @@ class SearchThrottleTest {
     fun aClockGoingBackwardsDoesNotBlock() {
         throttle.onSearchStarted(1_000)
         assertEquals(0, throttle.delayBeforeStartMs(500))
+    }
+
+    @Test
+    fun resultsOfTheTextTypedSoFarStayWhileTyping() {
+        assertTrue(SearchThrottle.resultsFit("boul", "boulangerie"))
+        assertTrue(SearchThrottle.resultsFit("boulangerie", "boulangerie"))
+        assertTrue(SearchThrottle.resultsFit("Rue  Saint", "rue saint-gilles"))
+        assertTrue(SearchThrottle.resultsFit("carrefour ", "carrefour"))
+    }
+
+    @Test
+    fun resultsAreHiddenAfterADeletionOrAnotherQuery() {
+        assertFalse(SearchThrottle.resultsFit("boulan", "boula"))
+        assertFalse(SearchThrottle.resultsFit("boulangerie", "pharmacie"))
+        assertFalse(SearchThrottle.resultsFit("boulangerie", ""))
+        assertFalse(SearchThrottle.resultsFit(null, "boulangerie"))
+        assertFalse(SearchThrottle.resultsFit("  ", "boulangerie"))
     }
 }

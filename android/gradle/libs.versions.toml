@@ -34,6 +34,10 @@ androidx-test-runner = "1.7.0"
 androidx-work = "2.10.5"
 
 devnullorthrow-mpandroidchart = "3.2.0-alpha"
+# Volt: VoltNav Natural. 1.29+ ships Microsoft telemetry (ContentProvider, network
+# permissions, device id); 1.28.0 has none. Do not bump without re-checking.
+# noinspection GradleDependency
+onnxruntime-android = "1.28.0"
 
 # firebase-crashlytics-ndk requires minSdkVersion 23 since 34.0.0
 # See https://firebase.google.com/support/release-notes/android#crashlytics-ndk_v20-0-0
@@ -95,6 +99,7 @@ androidx-work = { module = "androidx.work:work-runtime", version.ref = "androidx
 
 detekt-cli = { module = "io.gitlab.arturbosch.detekt:detekt-cli", version.ref = "detekt" }
 devnullorthrow-mpandroidchart = { module = "com.github.devnullorthrow:MPAndroidChart", version.ref = "devnullorthrow-mpandroidchart" }
+onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime-android" }
 
 google-firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "google-firebase" }
 

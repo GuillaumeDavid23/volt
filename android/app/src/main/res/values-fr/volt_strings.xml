@@ -122,4 +122,37 @@
   <string name="volt_voice_settings_android_tts">Paramètres de synthèse vocale Android</string>
   <string name="volt_voice_settings_no_app">Aucune application ne peut ouvrir ce lien.</string>
   <string name="volt_voice_settings_last_trip">Dernière navigation avec ce réglage : %1$s</string>
+  <!-- VoltNav Natural (voix intégrée expérimentale) -->
+  <string name="volt_natural_title">VoltNav Natural (expérimental)</string>
+  <string name="volt_natural_intro">Essais de la voix française intégrée expérimentale (Pocket TTS de Kyutai). Le téléchargement, la mise à jour, la suppression et l\'interrupteur qui l\'utilise en navigation sont dans Paramètres › Voix de navigation ; la voix système reste celle par défaut. Ici : importer les fichiers du modèle depuis le téléphone, écouter, mesurer. Pas encore validée sur la route.</string>
+  <string name="volt_natural_unsupported">Android 7 ou plus récent requis.</string>
+  <string name="volt_natural_state_missing">Voix non installée.</string>
+  <string name="volt_natural_state_downloading">Installation en cours…</string>
+  <string name="volt_natural_state_ready">Voix installée et vérifiée (SHA-256).</string>
+  <string name="volt_natural_download">Télécharger la voix (%1$d Mo, Wi-Fi conseillé)</string>
+  <string name="volt_natural_cancel">Annuler le téléchargement</string>
+  <string name="volt_natural_import">Importer les fichiers du modèle depuis le téléphone…</string>
+  <string name="volt_natural_delete">Supprimer la voix</string>
+  <string name="volt_natural_deleted">Voix supprimée. La navigation utilise la voix système.</string>
+  <string name="volt_natural_progress">%1$d / %2$d Mo</string>
+  <string name="volt_natural_failed">Échec de l\'installation : %1$s</string>
+  <string name="volt_natural_installed">Voix installée. Chaque fichier a la taille et l\'empreinte SHA-256 attendues.</string>
+  <string name="volt_natural_use_in_navigation">Utiliser VoltNav Natural en navigation (expérimental)</string>
+  <string name="volt_natural_needs_navigation_switch">Allumez aussi Paramètres › Voix de navigation › voix expérimentale en navigation, sinon le guidage reste sur la voix système.</string>
+  <string name="volt_natural_loading">Chargement du modèle…</string>
+  <string name="volt_natural_loaded">Modèle chargé en %1$d ms.</string>
+  <string name="volt_natural_init_failed">La voix n\'a pas démarré (%1$s). La navigation garde la voix système.</string>
+  <string name="volt_natural_first_sound">Son démarré %1$d ms après la demande (position de lecture audio).</string>
+  <string name="volt_natural_preview_stats">Premier morceau audio calculé en %1$d ms, synthèse en %2$d ms pour %3$.1f s de parole (ici la synthèse suit la lecture ; la mesure donne le vrai facteur temps réel).</string>
+  <string name="volt_natural_preview_failed">Aperçu impossible (%1$s).</string>
+  <string name="volt_natural_bench">Mesurer la synthèse (%1$d phrases, sans son)</string>
+  <string name="volt_natural_bench_result">Chargement du modèle : %1$d ms\nPremière phrase : %2$d ms\nPhrases suivantes, premier morceau audio P50 / P95 / P99 : %3$d / %4$d / %5$d ms\nSynthèse complète P50 / P95 / P99 : %6$d / %7$d / %8$d ms\nFacteur temps réel (médiane) : %9$.2f\nCSV : %10$s</string>
+  <string name="volt_natural_credits">Crédits : %1$s</string>
+  <string name="volt_natural_settings_title">Voix VoltNav Natural (intégrée, expérimentale)</string>
+  <string name="volt_natural_lab">Essais et mesures (import, aperçu, banc)</string>
+  <string name="volt_natural_status_missing">Non installée. Téléchargement seulement à votre demande (%1$d Mo, Wi-Fi conseillé), puis fonctionne hors ligne. La navigation garde la voix système.</string>
+  <string name="volt_natural_status_update">Une nouvelle version de la voix est disponible (%1$d Mo). L\'ancienne n\'est plus utilisée d\'ici là.</string>
+  <string name="volt_natural_status_ready">Installée et vérifiée (%1$d Mo sur le téléphone).</string>
+  <string name="volt_natural_status_queued">En attente d\'une connexion réseau…</string>
+  <string name="volt_natural_update">Mettre à jour la voix (%1$d Mo)</string>
 </resources>

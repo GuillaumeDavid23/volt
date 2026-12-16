@@ -94,4 +94,12 @@
   <string name="volt_battery_nav_estimated">Estimated from the last reliable level and the distance driven since. Corrected by the next OBD2 reading or typed level.</string>
   <string name="volt_battery_source_estimated">estimate</string>
   <string name="volt_battery_uncertainty">Uncertainty: ±%1$d points</string>
+  <string name="volt_obd_enabled">Use OBD2</string>
+  <string name="volt_obd_enabled_hint">Off: VoltNav never opens the adapter or the simulator. Navigation keeps working with the level you type and the estimate.</string>
+  <string name="volt_obd_disabled">OBD2 switched off</string>
+  <string name="volt_obd_stopped_asleep">Polling stopped: car silent (asleep or off). Nothing is sent until navigation starts, you drive, or you tap Read now.</string>
+  <string name="volt_obd_stopped_link">Polling stopped: adapter unreachable. Retried when Bluetooth comes back on, navigation starts or you drive.</string>
+  <string name="volt_obd_diagnostic">Full diagnostic journal on the phone (commands, raw answers, errors, times)</string>
+  <string name="volt_obd_diagnostic_export">Export the full diagnostic journal</string>
+  <string name="volt_obd_profile_experimental">%1$s (experimental, not validated on a car)</string>
 </resources>

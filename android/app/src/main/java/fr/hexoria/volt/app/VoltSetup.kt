@@ -16,6 +16,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
 import fr.hexoria.volt.app.obd.ObdReadingsStore
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DrivingDetector
@@ -44,6 +45,8 @@ object VoltSetup {
     private const val KEY_OBD_ADDRESS = "volt_obd_address"
     private const val KEY_OBD_NAME = "volt_obd_name"
     private const val KEY_OBD_TRANSPORT = "volt_obd_transport"
+    private const val KEY_OBD_ENABLED = "volt_obd_enabled"
+    private const val KEY_OBD_DIAGNOSTIC = "volt_obd_diagnostic"
     private const val KEY_PROFILE = "volt_obd_profile"
     private const val KEY_SIMULATION = "volt_simulation"
     private const val KEY_SIM_SCENARIO = "volt_sim_scenario"
@@ -81,6 +84,7 @@ object VoltSetup {
     )
 
     private var readings: ObdReadingsStore? = null
+    private var diagnostic: ObdDiagnosticJournal? = null
     private var lifecycleInstalled = false
     private var appVisible = true
     private var paused = false
@@ -99,8 +103,12 @@ object VoltSetup {
             )
         }
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
+        obdLog.sink = if (isDiagnosticJournal(app)) diagnosticJournal(app)::append else null
         val obd = createObdProvider(app, profile)
-        obd?.let { it.navigationApproved = isApproved(app, it.profile) }
+        obd?.let {
+            it.navigationApproved = isApproved(app, it.profile)
+            it.active = navigating || motion.driving
+        }
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
@@ -121,6 +129,9 @@ object VoltSetup {
         val address = prefs.getString(KEY_OBD_ADDRESS, null)
         simulator = null
         return when {
+            // Master switch: no OBD2 at all, navigation runs on the typed level and the estimate.
+            !isObdEnabled(app) -> null
+
             prefs.getBoolean(KEY_SIMULATION, false) -> {
                 val sim = SimulatedElm327(profile, simulationScenario(app), driveKw = SIM_DRIVE_KW)
                 simulator = sim
@@ -221,7 +232,15 @@ object VoltSetup {
                 override fun onReceive(c: Context, intent: Intent) {
                     val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
                     obdLog.event("bluetooth state $state")
-                    if (state == BluetoothAdapter.STATE_ON) obdProvider?.pollNow()
+                    // Only a poller stopped for lack of an adapter restarts: a sleeping car stays unqueried.
+                    val obd = obdProvider
+                    if (state == BluetoothAdapter.STATE_ON && obd != null) {
+                        if (obd.dormancy == ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE) {
+                            obd.wake("bluetooth on")
+                        } else {
+                            obd.pollNow()
+                        }
+                    }
                 }
             },
             IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
@@ -265,6 +284,7 @@ object VoltSetup {
 
     private fun updateDriving(context: Context) {
         val driving = navigating || motion.driving
+        obdProvider?.active = driving // driving or navigation starting wakes a stopped OBD2 poller
         manual.setDriving(if (driving) drivingBudgetMs() else null)
         saveManual(context)
     }
@@ -309,6 +329,28 @@ object VoltSetup {
     fun transportType(context: Context): Transport = runCatching {
         Transport.valueOf(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_OBD_TRANSPORT, null)!!)
     }.getOrDefault(Transport.SPP)
+
+    /** OBD2 master switch, on by default. Off: no adapter and no simulator is ever opened. */
+    fun isObdEnabled(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_ENABLED, true)
+
+    fun setObdEnabled(context: Context, enabled: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_ENABLED, enabled) }
+        obdLog.event("OBD2 ${if (enabled) "enabled" else "disabled"} by the driver")
+        start(context)
+    }
+
+    /** Whether every OBD2 exchange is also written to disk for the road tests, on by default in this alpha. */
+    fun isDiagnosticJournal(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_DIAGNOSTIC, true)
+
+    fun setDiagnosticJournal(context: Context, on: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_DIAGNOSTIC, on) }
+        obdLog.sink = if (on) diagnosticJournal(context)::append else null
+    }
+
+    fun diagnosticJournal(context: Context): ObdDiagnosticJournal =
+        diagnostic ?: ObdDiagnosticJournal(context.applicationContext).also { diagnostic = it }
 
     fun isSimulation(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_SIMULATION, false)

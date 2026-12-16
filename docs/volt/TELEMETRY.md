@@ -87,7 +87,7 @@ La validation du conducteur (`ObdApproval`) ne vaut que pour l'**empreinte** du 
 
 Une seule requête en vol. Après un délai dépassé ou un `STOPPED`, le transport est **resynchronisé** (`ObdTransport.drain` : tout ce qui arrive jusqu'au prochain `>` est jeté, 500 ms au plus). Chaque réponse doit venir de l'en-tête CAN attendu et porter `62` + l'identifiant demandé : une réponse en retard à une autre requête est rejetée, jamais décodée. Sans resynchronisation possible, cinq rejets d'affilée rouvrent la liaison (scénario simulé `LATE`, `ObdRobustnessTest`). Un SoC qui saute de plus de 5 points en moins d'une minute est retenu jusqu'à ce qu'une seconde lecture le confirme.
 
-Voiture endormie : une sonde toutes les 30 s pendant 5 min, puis toutes les 2 min jusqu'à 30 min, puis toutes les 10 min, pour ne pas garder les calculateurs éveillés ni vider la 12 V. App en arrière-plan sans navigation : la source OBD2 s'arrête complètement.
+Voiture muette (veille ou éteinte) : une sonde toutes les 30 s pendant 60 s (3 sondes), puis **arrêt complet** : liaison fermée, plus aucune trame envoyée (`ObdVehicleDataProvider.dormancy`). Reprise seulement au départ d'une navigation, quand le GPS voit le téléphone rouler (`active`), ou sur « Lire maintenant » dans le laboratoire ; si la voiture est toujours muette, nouvel arrêt après 60 s. Boîtier injoignable hors navigation et hors conduite : arrêt après 5 tentatives, reprise au retour du Bluetooth. App en arrière-plan sans navigation : la source OBD2 s'arrête complètement. Interrupteur « Utiliser l'OBD2 » dans le laboratoire : éteint, aucune source OBD2 n'est créée et la navigation continue avec la saisie et l'estimation.
 
 ## À faire
 

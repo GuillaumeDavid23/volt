@@ -29,11 +29,11 @@ But : lire le vrai pourcentage de batterie de la voiture et le comparer au table
 | 7b | Si l'écart est ≤ 1 point : « Utiliser ce niveau de batterie pour la navigation » | Question « le tableau de bord affiche-t-il la même valeur ? » → « Oui, même valeur », puis « Niveau OBD2 validé par vous… le … ». Écran Véhicule : source « OBD2 mesuré », âge en secondes. Sinon : ne pas approuver, noter l'écart |
 | 8 | Noter aussi SoH, Tension pack, Courant pack, Temp. batterie, Énergie restante, Capacité utile | Valeurs marquées « 1 source » : elles servent à valider, pas encore à naviguer |
 | 9 | Allumer le chauffage ou la clim à fond, attendre 30 s, « Lire maintenant » | Le courant doit changer nettement. Noter son signe : c'est la décharge |
-| 10 | Éteindre la voiture (sortir du READY), attendre 1 min | État « véhicule en veille », la dernière valeur reste affichée avec son âge |
-| 11 | Remettre en READY | Retour à « Connecté au véhicule » en moins de 30 s, valeurs relues |
+| 10 | Éteindre la voiture (sortir du READY), attendre 2 min | État « véhicule en veille », puis vers 1 min « Interrogations arrêtées : voiture muette » ; la dernière valeur reste affichée avec son âge ; dans le journal, plus aucune commande après `polling stopped` |
+| 11 | Remettre en READY, puis « Lire maintenant » (à l'arrêt, rien ne relance les interrogations tout seul : c'est voulu) | Retour à « Connecté au véhicule » en quelques secondes, valeurs relues |
 | 11b | Couper le Bluetooth du téléphone 10 s, le rallumer | « Liaison perdue » puis reconnexion seule en moins de 60 s, compteur « reconnexions » +1 |
 | 11c | « Ne plus utiliser le niveau OBD2 pour la navigation », puis « Saisir le niveau affiché au tableau de bord » | Écran Véhicule : « ✎ NN % », source saisie manuelle. Revalider : l'OBD2 reprend la main. Au retour avec un autre niveau de batterie, « Ajouter une comparaison avec le tableau de bord » |
-| 12 | « Exporter le journal » et « Exporter les relevés horodatés (CSV) », les envoyer (mail à soi-même, Drive) | `voltnav-obd-….txt` sans adresse Bluetooth complète ; `voltnav-obd-AAAA-MM-JJ.csv` lisible dans un tableur |
+| 12 | « Exporter le journal de diagnostic complet » et « Exporter les relevés horodatés (CSV) », les envoyer (mail à soi-même, Drive) | `voltnav-obd-diag-AAAA-MM-JJ.tsv` (heure UTC, commande, réponse brute, décodage ou erreur, sans adresse Bluetooth complète) ; `voltnav-obd-AAAA-MM-JJ.csv` lisible dans un tableur |
 | 13 | Éteindre la voiture, débrancher le Vgate | |
 
 Si le temps le permet, un second relevé du SoC après un trajet (autre niveau de batterie) renforce la validation : `OBD2.md` demande trois niveaux avant de marquer le SoC « validé sur la voiture ».

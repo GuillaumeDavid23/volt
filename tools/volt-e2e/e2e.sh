@@ -37,6 +37,9 @@ for m in ${VOLT_MAPS-France_Picardy_Somme}; do
   d="/sdcard/Android/data/$VOLT_PKG/files/$MAPS_VERSION"
   adb shell mkdir -p "$d" && timeout 300 adb push "$f" "$d/" > /dev/null || { echo "FAIL map push $m"; exit 1; }
 done
+# adb (root on the emulator) creates the folder as root: hand it to the app, or the core cannot list it.
+APP_UID=$(adb shell pm list packages -U "$VOLT_PKG" | tr -d '\r' | sed -n "s/^package:$VOLT_PKG uid://p")
+adb shell chown -R "$APP_UID:ext_data_rw" "/sdcard/Android/data/$VOLT_PKG/files/$MAPS_VERSION"
 
 # Places pack for flows/places.yaml, imported through the file picker from Download. Not in the repo:
 # project library (places/places-FR-80.sqlite.gz) or tools/volt/places/build_pack.py.

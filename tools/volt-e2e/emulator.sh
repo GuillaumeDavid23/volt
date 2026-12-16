@@ -77,6 +77,8 @@ case "${1:-start}" in
     adb shell settings put global transition_animation_scale 0
     adb shell settings put global animator_duration_scale 0
     if [ "$have_snap" = 0 ] && [ "$cold" = 0 ]; then
+      # A clean state: an AVD reused from earlier runs may still hold the app.
+      adb uninstall "$VOLT_PKG" >/dev/null 2>&1 || true
       adb emu avd snapshot save "$snap" >/dev/null && echo "Saved snapshot $snap"
     fi
     echo "Booted in $(( $(date +%s) - t0 ))s ($([ "$have_snap" = 1 ] && echo "snapshot $snap" || echo cold), GPU $gpu):" \

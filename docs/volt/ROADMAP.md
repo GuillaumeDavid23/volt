@@ -95,7 +95,7 @@ Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/
 | Lot | Chantier | Retours | État |
 |---|---|---|---|
 | A3-0 | Socle : branche, plan, scénarios de référence | — | 🛠️ |
-| A3-1 | Garage multi-véhicules et provenance des données | FB-021, FB-022 | 🛠️ J1 : écran « Mes véhicules » (catalogue, saisie manuelle, véhicule actif, provenance affichée), reprise du véhicule et du gabarit existants, véhicule actif branché sur les estimations, véhicule affiché et changeable à la préparation du trajet (itinéraire recalculé), adaptateur OBD2 associé au véhicule ; tests JVM et Robolectric ; non essayé sur téléphone ; « demander avant chaque trajet » et suggestion par l'adaptateur à venir |
+| A3-1 | Garage multi-véhicules et provenance des données | FB-021, FB-022 | 🛠️ J1 : écran « Mes véhicules » (catalogue, saisie manuelle, véhicule actif, provenance affichée), reprise du véhicule et du gabarit existants, véhicule actif branché sur les estimations, véhicule affiché et changeable à la préparation du trajet (itinéraire recalculé), adaptateur OBD2 associé au véhicule ; tests JVM et Robolectric ; non essayé sur téléphone ; option « demander avant chaque trajet » ; suggestion par l'adaptateur à venir |
 | A3-2 | Catalogue automobile, configuration simplifiée | FB-021 | ⬜ étude des sources (OpenEV Data, ADEME) |
 | A3-3 | Smart Range sans OBD2 (estimation, correction) | — | 🟡 base existante (`SocEstimator`, saisie) ; extension ⬜ |
 | A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🟡 planificateur existant, jamais validé sur route ; session de recharge ⬜ |

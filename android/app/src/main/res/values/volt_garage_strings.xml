@@ -5,6 +5,7 @@
   <string name="volt_garage_intro">The active vehicle is used for every estimate. You can add several vehicles, electric or not. VoltNav also works without any vehicle.</string>
   <string name="volt_garage_add">Add a vehicle</string>
   <string name="volt_garage_empty">No vehicle yet. Navigation works normally; battery and range estimates need an electric vehicle.</string>
+  <string name="volt_garage_ask">Ask which vehicle before each new trip</string>
   <string name="volt_garage_active">Active vehicle</string>
   <string name="volt_garage_use">Use</string>
   <string name="volt_garage_rename">Rename</string>

@@ -13,6 +13,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
@@ -41,6 +42,7 @@ class VoltGarageActivity : BaseToolbarActivity() {
 class VoltGarageFragment : Fragment() {
     private lateinit var list: LinearLayout
     private lateinit var empty: View
+    private lateinit var ask: SwitchCompat
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_garage, container, false)
@@ -50,6 +52,10 @@ class VoltGarageFragment : Fragment() {
         list = view.findViewById(R.id.volt_garage_list)
         empty = view.findViewById(R.id.volt_garage_empty)
         view.findViewById<Button>(R.id.volt_garage_add).setOnClickListener { askAdd() }
+        ask = view.findViewById(R.id.volt_garage_ask)
+        ask.setOnCheckedChangeListener { _, checked ->
+            VoltGarage.update(requireContext()) { it.copy(askBeforeEachTrip = checked) }
+        }
     }
 
     override fun onStart() {
@@ -61,6 +67,9 @@ class VoltGarageFragment : Fragment() {
         val ctx = requireContext()
         val garage = VoltGarage.get(ctx)
         empty.visibility = if (garage.vehicles.isEmpty()) View.VISIBLE else View.GONE
+        // Only meaningful with a choice to make.
+        ask.visibility = if (garage.vehicles.size > 1) View.VISIBLE else View.GONE
+        ask.isChecked = garage.askBeforeEachTrip
         list.removeAllViews()
         val inflater = LayoutInflater.from(ctx)
         for (vehicle in garage.vehicles) {

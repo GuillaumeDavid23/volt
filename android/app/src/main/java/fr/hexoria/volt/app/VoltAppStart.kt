@@ -3,6 +3,7 @@ package fr.hexoria.volt.app
 import android.app.Application
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.app.ui.VoltRouteVehicle
 import fr.hexoria.volt.app.voice.VoltNavVoice
 
 /**
@@ -19,6 +20,7 @@ object VoltAppStart {
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
         VoltRouteChanges.init(app)
+        VoltRouteVehicle.init(app)
         VoltNavVoice.init(app)
     }
 

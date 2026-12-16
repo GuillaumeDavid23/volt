@@ -19,6 +19,15 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_l"
         android:text="@string/volt_garage_add" />
+
+      <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/volt_garage_ask"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:minHeight="48dp"
+        android:text="@string/volt_garage_ask"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
     </LinearLayout>
 
     <TextView

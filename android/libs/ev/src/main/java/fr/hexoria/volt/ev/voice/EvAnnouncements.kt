@@ -94,6 +94,9 @@ class EvAnnouncements(private val nowMs: () -> Long) {
 
         // An estimate can feed the arrival estimate (said "estimée"), never a low battery warning.
         DataOrigin.ESTIMATED -> forArrival
+
+        // A level typed by the driver (PR #9) is up to 30 min old and already known to them: never spoken.
+        DataOrigin.MANUAL -> false
     }
 
     private fun prefix(b: BatteryState) = if (b.origin == DataOrigin.SIMULATED) "Simulation. " else ""

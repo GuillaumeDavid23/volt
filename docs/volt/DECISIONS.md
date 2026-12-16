@@ -48,6 +48,7 @@
 | 16/12/2026 | Cartes hors ligne : rayon 25 km par défaut (50 ou 100 km au choix), taille et confirmation avant téléchargement, plafond 10 régions / 1 Go par lot, téléchargement automatique éteint par défaut tant que la question des serveurs Organic Maps n'est pas réglée | Retours FB-006 à FB-008 ; aucun téléchargement massif silencieux |
 | 16/12/2026 | La touche Rechercher du clavier laisse les résultats visibles (comportement Organic Maps modifié) | Retour FB-009 |
 | 16/12/2026 | Portabilité iOS et CarPlay comme contrainte d'architecture de tous les chantiers, sans développement iOS pendant l'Alpha 2 (`reviews/PORTABILITY_IOS.md`) | Pouvoir sortir VoltNav iOS sans réécrire les moteurs : logique dans `libs/ev` ou `libs/` C++, JNI mince, fichiers C++ déclarés aussi dans Xcode, formats de données neutres ; aucune dépense ni compte Apple sans Guillaume |
+| 16/12/2026 | Kotlin Multiplatform retenu pour partager `libs/ev` avec la future version iOS ; préparation seulement pendant l'Alpha 2 (preuve de concept `android/libs/ev-kmp-poc`, inventaire et étapes dans `KMP.md`) | Réutiliser les moteurs sans réécriture ; la preuve de concept compile le modèle énergétique pour la JVM et iOS depuis Linux sans toucher l'APK |
 
 ## Limites connues
 

@@ -64,7 +64,7 @@ Les orchestrateurs contiennent peu d'algorithmes : ils branchent les moteurs de 
 | B. Descendre en C++ | Réécrire les moteurs dans `libs/` (comme Organic Maps) | Partagé avec desktop et iOS sans outillage nouveau | Réécriture complète de ≈ 75 fichiers et de leurs tests : exactement ce que Guillaume veut éviter |
 | C. Réécrire en Swift | Port manuel | Aucun outillage | Deux implémentations à garder identiques ; dérive garantie |
 
-**Recommandation** : A, à décider au démarrage d'iOS, pas pendant l'Alpha 2. D'ici là, on ne fait que **ne pas aggraver** la dépendance au JVM (règles §9). Ce qui touche au graphe routier ou à la carte reste en C++ (B), comme aujourd'hui pour #13.
+**Décision (Guillaume, 16/12)** : A, Kotlin Multiplatform, préparé sans migration pendant l'Alpha 2. Preuve de concept, inventaire et étapes : `docs/volt/KMP.md`. D'ici là, on ne fait que **ne pas aggraver** la dépendance au JVM (règles §11). Ce qui touche au graphe routier ou à la carte reste en C++ (B), comme aujourd'hui pour #13.
 
 Écarts JVM à résorber le jour de la migration KMP (estimation, non mesurée par une compilation) : dates (`SimpleDateFormat`, `Calendar`, `TimeZone` → `kotlinx-datetime`), flux et gzip (`java.io`, `java.util.zip` → `okio` ou `expect/actual`), `java.text.Normalizer` (recherche), `BigDecimal` (1 usage), concurrence (`synchronized`, `@Volatile`, `AtomicBoolean`, `ConcurrentHashMap` dans 10 fichiers, dont `ObdVehicleDataProvider` et `TrafficOverlay`), HTTP (`HttpURLConnection` → interface déjà en place, `UrlConnectionHttpFetcher` n'est qu'une implémentation).
 
@@ -119,6 +119,26 @@ Légende : **Partagé** = réutilisable sur iOS sans réécriture (C++, ou `libs
 - **Pas de données batterie du véhicule via CarPlay** pour une app tierce : le routage EV d'Apple Plans s'appuie sur des intégrations constructeur. VoltNav iOS dépendra donc, comme sur Android, de l'OBD2 BLE, de la saisie manuelle ou de l'estimation. Point à revérifier au démarrage du chantier iOS.
 - **Bluetooth** : le Vgate iCar Pro **BLE** fonctionne a priori avec CoreBluetooth (non essayé). Les adaptateurs Bluetooth classiques (SPP) ne sont pas utilisables sur iOS.
 - **Signature et distribution** : TestFlight et App Store demandent le même compte payant. Le simulateur iOS fonctionne sans compte.
+
+## 8 bis. CarPlay déjà présent dans le socle Organic Maps
+
+Inventaire du code upstream (≈ 2 900 lignes Swift/Objective-C++ dans `iphone/Maps/Core/CarPlay` et `iphone/Maps/UI/CarPlay`, plus 3 fichiers de tests dans `iphone/Maps/Tests/Classes/CarPlay`). Lu, ni compilé ni essayé.
+
+| Fonction CarPlay | Où | Réutilisable pour VoltNav |
+|---|---|---|
+| Carte rendue par le moteur commun dans la fenêtre CarPlay, déplacement, zoom, recentrage | `CarPlayMapViewController`, `MapTemplateBuilder` (`CPMapTemplate`, `CPMapButton`) | Oui, tel quel : le marqueur voiture et les styles Volt viennent du C++ |
+| Tableau de bord CarPlay (Dashboard) et passage de la carte entre téléphone et voiture | `CarPlaySceneDelegate`, `DashboardBuilder`, `CarPlayMapOwnershipState`, `OMaps.plist` (`CPSupportsDashboardNavigationScene`) | Oui |
+| Recherche au clavier, historique, catégories | `SearchTemplateBuilder`, `ListTemplateBuilder`, `MWMCarPlaySearchService` | Oui (la recherche VoltNav améliorée est en C++) |
+| Signets (listes, observation des changements) | `ListTemplateBuilder`, `CarPlayBookmarkListObserver` | Oui, base de « Mes lieux » |
+| Aperçu d'itinéraire et départ (`CPTrip`, `CPRouteChoice`) | `MapTemplateBuilder.buildTripPreviewTemplate`, `CarPlayRouter` | Oui, mais **un seul choix d'itinéraire** aujourd'hui : les 3 itinéraires de #13 seront à ajouter |
+| Guidage : manœuvres et manœuvre suivante, estimations de trajet | `CarPlayRouter`, `CarPlayManeuverMapper` (`CPManeuver`, `CPTravelEstimates`) | Oui |
+| Vitesse actuelle et limite, radars | `CarPlaySpeedInfoView`, mode radars dans `CarPlayRouter` | Base pour l'aide à la conduite conforme (#27) : zones de danger à brancher |
+| Réglages d'itinéraire : péages, routes non revêtues, ferries, radars | `SettingsTemplateBuilder` (`CPGridTemplate`) | Oui ; profils et évitements de #13 à ajouter |
+| Alertes : arrivée, recalcul proposé, sourdine | `CarPlayService` (`CPNavigationAlert`, `CPAlertTemplate`) | Oui ; alertes de conduite (#10) à brancher |
+
+**À écrire pour VoltNav sur CarPlay** (équivalents de `libs/car`) : batterie et SoC à l'arrivée dans les estimations, arrêts de recharge comme étapes, liste des bornes proches, alertes énergie et de conduite, choix entre les 3 itinéraires. Les textes et les règles viennent de `libs/ev` (règle §11.8), seuls les templates sont à écrire.
+
+**À vérifier avant de concevoir l'écran des bornes** : quels templates (`CPPointOfInterestTemplate`, `CPInformationTemplate`) Apple autorise pour une app de catégorie navigation.
 
 ## 9. CI iOS (à terme)
 

@@ -1,0 +1,28 @@
+# Main menu and settings screens open and close back to the map. Emulator in English (en-US).
+appId: fr.hexoria.volt.debug
+name: Menus
+tags: [e2e]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- tapOn:
+    id: menu_button
+- assertVisible: Download Maps
+- assertVisible: Maps around you
+- assertVisible: Areas to avoid
+- assertVisible: Vehicle
+- tapOn: Settings
+- assertVisible: Electric vehicle
+- tapOn: Electric vehicle
+- takeScreenshot: settings-ev
+- back
+- tapOn: Voice and announcements
+- takeScreenshot: settings-voice
+- back
+- back
+- assertVisible:
+    id: volt_home_search
+- takeScreenshot: menus-back-on-map

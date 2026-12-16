@@ -1,0 +1,62 @@
+# VoltNav Natural voice: download (120 MB, release voltnav-natural-fr6-1), use it, play a preview,
+# then back to the system voice. Tagged voice: e2e.sh skips it with VOLT_SKIP_VOICE=1.
+appId: fr.hexoria.volt.debug
+name: Natural voice download and preview
+tags: [e2e, voice]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: Voice and announcements
+- tapOn: Navigation voice (experimental)
+- assertVisible:
+    id: volt_natural_status
+    text: Not installed.*
+- tapOn:
+    id: volt_natural_action
+- extendedWaitUntil:
+    visible:
+      id: volt_natural_status
+      text: Installed and checked.*
+    timeout: 600000
+# The card changes size once installed: wait for the layout to settle before tapping.
+- waitForAnimationToEnd
+- tapOn:
+    id: volt_natural_use
+# The switch reloads the screen: check the saved choice, then find the preview button again.
+- assertVisible:
+    id: volt_voice_mode_natural
+    checked: true
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: volt_voice_preview
+    direction: UP
+# With the built-in voice chosen, the preview opens its lab, which synthesizes on the device.
+- tapOn:
+    id: volt_voice_preview
+- tapOn: PLAY A PREVIEW
+- extendedWaitUntil:
+    visible: .*synthesis in \d+ ms.*
+    timeout: 120000
+- assertNotVisible: Preview failed.*
+- assertNotVisible: The voice did not start.*
+- takeScreenshot: voice-natural-preview
+- back
+- scrollUntilVisible:
+    element:
+      id: volt_natural_use
+    direction: DOWN
+- tapOn:
+    id: volt_natural_use
+- assertVisible:
+    id: volt_voice_mode_system
+    checked: true
+- back
+- back
+- back

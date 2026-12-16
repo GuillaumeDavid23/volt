@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Simulated GPS through the emulator console, one fix per second:
+#   gps.sh start <lat> <lon> | set <lat> <lon> | stop
+# The fix goes through the emulator's GPS like a real receiver. Maestro's setLocation is not used: each
+# call re-creates its mock providers, the app sees the location switched off and refuses to navigate
+# ("Current location is unknown").
+set -euo pipefail
+. "$(dirname "$0")/env.sh"
+STATE="${VOLT_GPS_STATE:-$HOME/voltnav-test/gps-${ANDROID_SERIAL:-default}}"
+mkdir -p "$STATE"
+
+case "${1:-}" in
+  start)
+    echo "$2 $3" > "$STATE/pos"
+    "$0" stop
+    # A mock location app left allowed would keep overriding the emulator's GPS.
+    adb shell appops set dev.mobile.maestro android:mock_location deny 2> /dev/null || true
+    setsid nohup bash -c "
+      while true; do
+        read -r lat lon < '$STATE/pos'
+        timeout 5 adb emu geo fix \"\$lon\" \"\$lat\" > /dev/null 2>&1
+        sleep 1
+      done" > /dev/null 2>&1 < /dev/null &
+    echo $! > "$STATE/pid"
+    ;;
+  set) echo "$2 ${3:-}" > "$STATE/pos" ;;
+  stop)
+    [ -f "$STATE/pid" ] && kill "$(cat "$STATE/pid")" 2> /dev/null || true
+    rm -f "$STATE/pid"
+    ;;
+  *) sed -n '2,3p' "$0"; exit 2 ;;
+esac

@@ -70,10 +70,13 @@ data class ObdStats(
  * Only service 0x22 reads and adapter-local AT commands are sent, all checked by [Elm327.requireAllowed].
  *
  * - Car asleep (every answer is NO DATA or a bus error): state [ConnectionState.VEHICLE_ASLEEP], last reading kept
- *   with its age, one probe every [ASLEEP_PROBE_MS], then further apart the longer the car sleeps ([probeInterval]):
- *   frequent requests could keep the car's ECUs awake and drain the 12 V battery.
+ *   with its age, one probe every [ASLEEP_PROBE_MS] for [SLEEP_GRACE_MS] (a car switched off and on again). Then
+ *   polling STOPS: the link is closed and nothing at all is sent ([dormancy]) until [wake]: navigation starts, the
+ *   phone starts moving at driving speed ([active]), or the driver asks in the OBD lab. Spaced probes could still
+ *   wake the car's ECUs and drain the 12 V battery; no probe cannot.
  * - Timeouts and garbage: logged and counted; [MAX_CONSECUTIVE_FAILURES] in a row reopen the link.
- * - Link loss: reconnect with an exponential backoff, from 2 s to 60 s.
+ * - Link loss: reconnect with an exponential backoff, from 2 s to 60 s. Without navigation or driving, polling stops
+ *   after [MAX_IDLE_LINK_ATTEMPTS] failed attempts in a row, until [wake] (Bluetooth switched on, driving...).
  *
  * Navigation only receives the profile's [ObdVehicleProfile.navigationSoc] when it is validated on the vehicle, either
  * in the code ([PidConfidence.VEHICLE_VALIDATED]) or by the driver in the OBD lab ([navigationApproved]). Simulated
@@ -92,18 +95,26 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     @Volatile
     private var asleepSinceMs: Long? = null
 
+    /** Why polling is stopped, or null while it runs. Nothing is sent to the adapter while it is set. */
+    enum class Dormancy { VEHICLE_ASLEEP, LINK_UNAVAILABLE }
+
+    @Volatile
+    var dormancy: Dormancy? = null
+        private set
+
+    private var failedLinkAttempts = 0
+
     /**
-     * Probe spacing while the car sleeps: 30 s for 5 min (short stop), 2 min until 30 min, then 10 min. A woken car
-     * is still seen within one interval; the 12 V battery is spared on long stops.
+     * Set by the app while navigation runs or the phone moves at driving speed. Turning it on wakes a stopped poller:
+     * the car is probably on. While it is on, a lost link is retried without limit.
      */
-    internal fun probeInterval(now: Long): Long {
-        val asleepFor = asleepSinceMs?.let { now - it } ?: 0L
-        return when {
-            asleepFor < SHORT_SLEEP_MS -> asleepProbeMs
-            asleepFor < LONG_SLEEP_MS -> MEDIUM_PROBE_MS
-            else -> LONG_PROBE_MS
+    @Volatile
+    var active: Boolean = false
+        set(value) {
+            val rising = value && !field
+            field = value
+            if (rising) wake("navigation or driving started")
         }
-    }
 
     @Volatile
     private var running = false
@@ -163,17 +174,39 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         publish(ConnectionState.DISCONNECTED)
     }
 
-    /** Ask every value again now (OBD lab "read now" button). */
+    /** Ask every value again now, unless polling is stopped ([dormancy]): only [wake] restarts it. */
     fun pollNow() {
+        if (dormancy != null) return
         nextDue.clear()
         synchronized(wakeUp) { wakeUp.notifyAll() }
+    }
+
+    /** Restarts a stopped poller ([dormancy]) for [reason], or asks every value again now if it runs. */
+    fun wake(reason: String) {
+        if (dormancy != null) {
+            dormancy = null
+            failedLinkAttempts = 0
+            if (connectionState == ConnectionState.VEHICLE_ASLEEP) asleepSinceMs = clock() // a new grace period
+            log.event("polling resumed: $reason")
+            record(ObdCsv.event(clock(), session, profile.id, "polling_resumed", reason))
+        }
+        nextDue.clear()
+        synchronized(wakeUp) { wakeUp.notifyAll() }
+    }
+
+    /** Stops every request and closes the link, so the adapter and the car can sleep. Only [wake] undoes it. */
+    private fun suspend(why: Dormancy, detail: String) {
+        dormancy = why
+        closeLink()
+        log.event("polling stopped (${why.name}): $detail")
+        record(ObdCsv.event(clock(), session, profile.id, "polling_stopped", "${why.name}: $detail"))
     }
 
     private fun loop() {
         var backoffMs = MIN_BACKOFF_MS
         while (running) {
             val failure = try {
-                val waitMs = pollOnce()
+                val waitMs = pollOnce() // stopped: sends nothing and waits, woken early by wake()
                 backoffMs = MIN_BACKOFF_MS
                 pause(waitMs)
                 null
@@ -211,6 +244,10 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         closeLink()
         record(ObdCsv.event(clock(), session, profile.id, "link_lost", e.message))
         publish(ConnectionState.DISCONNECTED)
+        failedLinkAttempts++
+        if (!active && failedLinkAttempts >= MAX_IDLE_LINK_ATTEMPTS) {
+            suspend(Dormancy.LINK_UNAVAILABLE, "$failedLinkAttempts failed attempts without navigation or driving")
+        }
     }
 
     private fun closeLink() {
@@ -227,6 +264,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
      * @throws IOException on link loss or after too many consecutive failures.
      */
     fun pollOnce(): Long {
+        if (dormancy != null) return DORMANT_WAIT_MS // nothing is ever sent while stopped
         if (!initialised) connect()
         val now = clock()
         val asleep = connectionState == ConnectionState.VEHICLE_ASLEEP
@@ -236,13 +274,21 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         val due = candidates.filter { (nextDue[it.id] ?: 0L).let { at -> at <= now || at - now > MAX_INTERVAL_MS } }
         val outcomes = due.map { request ->
             val outcome = execute(request)
-            val interval = if (outcome == Outcome.SILENT) probeInterval(clock()) else request.intervalMs
+            val interval = if (outcome == Outcome.SILENT) asleepProbeMs else request.intervalMs
             nextDue[request.id] = clock() + interval
             outcome
         }
         if (outcomes.isNotEmpty()) updateState(outcomes)
         if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
             throw IOException("$consecutiveFailures failed exchanges in a row, reopening the link")
+        }
+        failedLinkAttempts = 0
+        val silentSince = asleepSinceMs
+        if (connectionState == ConnectionState.VEHICLE_ASLEEP && silentSince != null &&
+            clock() - silentSince >= SLEEP_GRACE_MS
+        ) {
+            suspend(Dormancy.VEHICLE_ASLEEP, "vehicle silent for ${(clock() - silentSince) / MS_PER_S} s")
+            return DORMANT_WAIT_MS
         }
         val next = candidates.minOf { nextDue[it.id] ?: 0L }
         return (next - clock()).coerceIn(MIN_WAIT_MS, asleepProbeMs)
@@ -434,10 +480,14 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         const val TIMEOUT_MS = 2_000L
         const val MULTI_FRAME_TIMEOUT_MS = 4_000L
         const val ASLEEP_PROBE_MS = 30_000L
-        private const val MEDIUM_PROBE_MS = 2 * 60_000L
-        private const val LONG_PROBE_MS = 10 * 60_000L
-        private const val SHORT_SLEEP_MS = 5 * 60_000L
-        private const val LONG_SLEEP_MS = 30 * 60_000L
+
+        /** Silent this long (3 probes: at 0, 30 and 60 s) and polling stops until [wake]. */
+        const val SLEEP_GRACE_MS = 60_000L
+
+        /** Failed connections in a row (2+4+8+16 s apart) before polling stops, without navigation or driving. */
+        const val MAX_IDLE_LINK_ATTEMPTS = 5
+        private const val DORMANT_WAIT_MS = 60_000L
+        private const val MS_PER_S = 1_000L
         const val MIN_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 60_000L
         const val MIN_WAIT_MS = 200L

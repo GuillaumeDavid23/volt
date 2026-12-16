@@ -92,4 +92,12 @@
   <string name="volt_battery_nav_estimated">Estimé à partir du dernier niveau fiable et de la distance parcourue depuis. Corrigé par la prochaine mesure OBD2 ou saisie.</string>
   <string name="volt_battery_source_estimated">estimation</string>
   <string name="volt_battery_uncertainty">Incertitude : ±%1$d points</string>
+  <string name="volt_obd_enabled">Utiliser l’OBD2</string>
+  <string name="volt_obd_enabled_hint">Désactivé : VoltNav n’ouvre jamais le boîtier ni le simulateur. La navigation continue avec le niveau saisi et l’estimation.</string>
+  <string name="volt_obd_disabled">OBD2 désactivé</string>
+  <string name="volt_obd_stopped_asleep">Interrogations arrêtées : voiture muette (en veille ou éteinte). Rien n’est envoyé avant le départ d’une navigation, la conduite ou « Lire maintenant ».</string>
+  <string name="volt_obd_stopped_link">Interrogations arrêtées : boîtier injoignable. Nouvel essai au retour du Bluetooth, au départ d’une navigation ou en roulant.</string>
+  <string name="volt_obd_diagnostic">Journal de diagnostic complet sur le téléphone (commandes, réponses brutes, erreurs, horodatage)</string>
+  <string name="volt_obd_diagnostic_export">Exporter le journal de diagnostic complet</string>
+  <string name="volt_obd_profile_experimental">%1$s (expérimental, non validé sur véhicule)</string>
 </resources>

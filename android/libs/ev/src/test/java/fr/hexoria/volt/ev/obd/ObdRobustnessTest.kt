@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VoltVehicle
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -154,34 +155,75 @@ class ObdRobustnessTest {
     }
 
     @Test
-    fun longSleepSpacesProbesToSpareThe12VBattery() {
+    fun aSleepingCarIsNoLongerQueriedAtAllAfterTheGracePeriod() {
         val profile = ObdProfiles.PEUGEOT_E208_2020
         val sim = sim(profile).apply { scenario = SimulatedElm327.Scenario.ASLEEP }
-        val p = provider(sim, profile, DataOrigin.SIMULATED)
-        p.pollOnce()
-        assertEquals(ConnectionState.VEHICLE_ASLEEP, p.connectionState)
-        val start = now
-        assertEquals(30_000L, p.probeInterval(start + 60_000))
-        assertEquals(120_000L, p.probeInterval(start + 10 * 60_000))
-        assertEquals(600_000L, p.probeInterval(start + 60 * 60_000))
-        // Count exchanges over 2 h asleep: far fewer than one every 30 s.
         val sent = mutableListOf<String>()
+        var closed = 0
         val counting = object : ObdTransport by sim {
             override fun exchange(command: String, timeoutMs: Long): String {
                 sent += command
                 return sim.exchange(command, timeoutMs)
             }
+
+            override fun close() {
+                closed++
+                sim.close()
+            }
         }
         val q = provider(counting, profile, DataOrigin.SIMULATED)
         val end = now + 2 * 3_600_000L
         while (now < end) {
-            val wait = q.pollOnce()
-            now += wait
+            now += q.pollOnce()
         }
-        val reads = sent.count { it.startsWith("22") }
-        assertTrue("reads=$reads", reads < 40)
-        sim.scenario = SimulatedElm327.Scenario.NORMAL
+        // One full cycle finds the car silent, two probes in the next minute (car switched off and on again), then
+        // nothing at all for two hours.
+        assertEquals(profile.requests.size + 2, sent.count { it.startsWith("22") })
+        assertEquals(ObdVehicleDataProvider.Dormancy.VEHICLE_ASLEEP, q.dormancy)
+        assertTrue("link closed so the adapter can sleep", closed > 0)
+        val before = sent.size
+        q.pollNow() // a refresh request does not restart a stopped poller
         now += 600_000
+        q.pollOnce()
+        assertEquals(before, sent.size)
+        // Navigation or driving starts: polling resumes, the car answers.
+        sim.scenario = SimulatedElm327.Scenario.NORMAL
+        q.active = true
+        assertEquals(null, q.dormancy)
+        q.pollOnce()
+        assertEquals(ConnectionState.CONNECTED, q.connectionState)
+    }
+
+    @Test
+    fun aWakeWithTheCarStillAsleepStopsAgainAfterOneGracePeriod() {
+        val profile = ObdProfiles.PEUGEOT_E208_2020
+        val sim = sim(profile).apply { scenario = SimulatedElm327.Scenario.ASLEEP }
+        val q = provider(sim, profile, DataOrigin.SIMULATED)
+        repeat(4) { now += q.pollOnce() }
+        assertEquals(ObdVehicleDataProvider.Dormancy.VEHICLE_ASLEEP, q.dormancy)
+        now += 3_600_000
+        q.wake("lab")
+        var probes = 0
+        while (q.dormancy == null && probes < 10) {
+            now += q.pollOnce()
+            probes++
+        }
+        assertEquals(ObdVehicleDataProvider.Dormancy.VEHICLE_ASLEEP, q.dormancy)
+        assertTrue("probes=$probes", probes in 2..4)
+    }
+
+    @Test
+    fun aMissingAdapterIsRetriedWhileDrivingButNotForeverWhenParked() {
+        val profile = ObdProfiles.PEUGEOT_E208_2020
+        val sim = sim(profile)
+        val q = provider(sim, profile, DataOrigin.SIMULATED)
+        q.active = true
+        repeat(20) { q.onLinkLost(IOException("adapter unreachable")) }
+        assertEquals("driving: keep retrying", null, q.dormancy)
+        q.active = false
+        repeat(ObdVehicleDataProvider.MAX_IDLE_LINK_ATTEMPTS) { q.onLinkLost(IOException("adapter unreachable")) }
+        assertEquals(ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE, q.dormancy)
+        q.wake("bluetooth on")
         q.pollOnce()
         assertEquals(ConnectionState.CONNECTED, q.connectionState)
     }

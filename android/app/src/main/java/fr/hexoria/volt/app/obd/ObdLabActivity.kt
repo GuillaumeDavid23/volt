@@ -42,6 +42,7 @@ import fr.hexoria.volt.ev.obd.ObdLogEntry
 import fr.hexoria.volt.ev.obd.ObdProfiles
 import fr.hexoria.volt.ev.obd.ObdReading
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
+import fr.hexoria.volt.ev.obd.ObdVehicleProfile
 import fr.hexoria.volt.ev.obd.PidConfidence
 import fr.hexoria.volt.ev.obd.Signal
 import fr.hexoria.volt.ev.obd.SimulatedElm327
@@ -115,6 +116,14 @@ class ObdLabFragment : Fragment() {
             setPadding(pad, pad, pad, pad)
         }
         content.addView(text(R.string.volt_obd_lab_warning, bold = true))
+        content.addView(
+            SwitchCompat(requireContext()).apply {
+                setText(R.string.volt_obd_enabled)
+                isChecked = VoltSetup.isObdEnabled(context)
+                setOnCheckedChangeListener { _, on -> VoltSetup.setObdEnabled(context, on) }
+            },
+        )
+        content.addView(text(R.string.volt_obd_enabled_hint, small = true))
         addProfileSection(content)
         addAdapterSection(content)
         addSimulatorSection(content)
@@ -130,7 +139,7 @@ class ObdLabFragment : Fragment() {
         profileSpinner.adapter = ArrayAdapter(
             ctx,
             android.R.layout.simple_spinner_dropdown_item,
-            listOf(getString(R.string.volt_obd_lab_profile_choose)) + ObdProfiles.ALL.map { it.displayName },
+            listOf(getString(R.string.volt_obd_lab_profile_choose)) + ObdProfiles.ALL.map(::profileLabel),
         )
         profileSpinner.setSelection(VoltSetup.selectedProfile(ctx)?.let { ObdProfiles.ALL.indexOf(it) + 1 } ?: 0)
         profileSpinner.onItemSelectedListener = selection { i ->
@@ -211,12 +220,21 @@ class ObdLabFragment : Fragment() {
         }
         content.addView(revokeButton)
         content.addView(button(R.string.volt_manual_button) { VoltBatteryUi.askManualLevel(requireContext()) })
-        content.addView(button(R.string.volt_obd_lab_read_now) { VoltSetup.obdProvider?.pollNow() })
+        // The driver asks: restarts polling even if it stopped for a sleeping car (a few probes, then stops again).
+        content.addView(button(R.string.volt_obd_lab_read_now) { VoltSetup.obdProvider?.wake("read now in lab") })
         content.addView(button(R.string.volt_obd_export_readings) { exportReadings() })
         val actions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(button(R.string.volt_obd_lab_export) { exportLog() })
         actions.addView(button(R.string.volt_obd_lab_clear) { VoltSetup.obdLog.clear() })
         content.addView(actions)
+        content.addView(
+            SwitchCompat(requireContext()).apply {
+                setText(R.string.volt_obd_diagnostic)
+                isChecked = VoltSetup.isDiagnosticJournal(context)
+                setOnCheckedChangeListener { _, on -> VoltSetup.setDiagnosticJournal(context, on) }
+            },
+        )
+        content.addView(button(R.string.volt_obd_diagnostic_export) { exportDiagnostic() })
         content.addView(header(R.string.volt_obd_lab_raw))
         rawLog = text(null, mono = true, small = true)
         content.addView(rawLog)
@@ -361,6 +379,12 @@ class ObdLabFragment : Fragment() {
     private fun statusLines(obd: ObdVehicleDataProvider?, now: Long): List<String> {
         val lines = mutableListOf<String>()
         lines += getString(stateRes(obd?.connectionState))
+        if (!VoltSetup.isObdEnabled(requireContext())) lines += getString(R.string.volt_obd_disabled)
+        when (obd?.dormancy) {
+            ObdVehicleDataProvider.Dormancy.VEHICLE_ASLEEP -> lines += getString(R.string.volt_obd_stopped_asleep)
+            ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE -> lines += getString(R.string.volt_obd_stopped_link)
+            null -> Unit
+        }
         if (obd != null) {
             val s = obd.stats
             lines += obd.transportDescription
@@ -569,6 +593,28 @@ class ObdLabFragment : Fragment() {
             .putExtra(Intent.EXTRA_SUBJECT, file.name)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(Intent.createChooser(send, getString(R.string.volt_obd_lab_export)))
+    }
+
+    /** No profile is checked on a car yet: each says so, none reads as officially compatible. */
+    private fun profileLabel(p: ObdVehicleProfile): String {
+        val validated = p.navigationSocConfidence?.validatedOnVehicle == true
+        return if (validated) p.displayName else getString(R.string.volt_obd_profile_experimental, p.displayName)
+    }
+
+    private fun exportDiagnostic() {
+        val ctx = requireContext()
+        val files = VoltSetup.diagnosticJournal(ctx).files()
+        if (files.isEmpty()) {
+            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_export_none)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        val uris = ArrayList(files.map { FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", it) })
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE)
+            .setType("text/plain")
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, getString(R.string.volt_obd_diagnostic_export)))
     }
 
     // ---- Small view helpers ----

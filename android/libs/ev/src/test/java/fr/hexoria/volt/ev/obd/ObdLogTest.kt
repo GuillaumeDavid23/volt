@@ -33,4 +33,24 @@ class ObdLogTest {
         val line = "7EC2101FFFFFFFF9B00\r7EC22FFFFFFFFFFFF00"
         assertEquals(line, ObdLog.anonymise(line))
     }
+
+    @Test
+    fun sinkReceivesEveryEntryAsAnAbsoluteAnonymisedLine() {
+        val lines = mutableListOf<String>()
+        val log = ObdLog(capacity = 2, clock = { 1_765_875_600_000L })
+        log.sink = { lines += ObdLog.line(it) }
+        log.exchange("22D410", "6946462D410C800\r\r>", "SOC_DISPLAY=50.00%")
+        log.error("timeout: no answer", "22D815")
+        log.event("open BLE 00:1D:A5:68:98:8B")
+        assertEquals(3, lines.size) // the disk copy keeps what the ring buffer drops
+        val cols = lines[0].split('\t')
+        assertEquals(6, cols.size)
+        assertEquals("2025-12-16T09:00:00.000Z", cols[0])
+        assertEquals("1765875600000", cols[1])
+        assertEquals("EXCHANGE", cols[2])
+        assertEquals("22D410", cols[3])
+        assertEquals("6946462D410C800\\r\\r>", cols[4])
+        assertTrue(lines[1].contains("ERROR\t22D815"))
+        assertFalse(lines[2].contains("00:1D:A5"))
+    }
 }

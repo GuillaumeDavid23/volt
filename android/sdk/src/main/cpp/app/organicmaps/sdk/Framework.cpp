@@ -41,6 +41,7 @@
 
 #include "routing/following_info.hpp"
 #include "routing/routing_options.hpp"
+#include "routing/route_speed_cameras.hpp"
 #include "routing/speed_camera_manager.hpp"
 
 #include "platform/country_file.hpp"
@@ -63,6 +64,7 @@
 
 #include "ge0/url_generator.hpp"
 
+#include <ctime>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -1475,6 +1477,35 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyPr
   CHECK(result, ());
   env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
   return result;
+}
+
+// Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the current route,
+// or null without a route. Used only to build danger zones that hide the camera positions (fr.hexoria.volt.ev.radar).
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSpeedCameras(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  std::vector<jdouble> values;
+  for (auto const & cam : routing::GetRouteSpeedCameras(*session.GetRoute(), std::time(nullptr)))
+  {
+    double const limitKmH = cam.m_roadLimitKmH.value_or(std::numeric_limits<double>::quiet_NaN());
+    values.insert(values.end(),
+                  {cam.m_distFromBeginM, cam.m_latLon.m_lat, cam.m_latLon.m_lon, cam.m_motorway ? 1.0 : 0.0, limitKmH});
+  }
+  jdoubleArray result = env->NewDoubleArray(static_cast<jsize>(values.size()));
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
+  return result;
+}
+
+// Volt: distance travelled along the current route, in meters, or -1 without a route.
+JNIEXPORT jdouble Java_app_organicmaps_sdk_Framework_nativeGetRouteDistanceFromBeginM(JNIEnv *, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return -1.0;
+  return session.GetRoute()->GetCurrentDistanceFromBeginMeters();
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)

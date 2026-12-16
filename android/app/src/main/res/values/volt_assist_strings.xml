@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: speed assistant (danger zones, speeding). Kept apart to avoid merge conflicts. -->
+<resources>
+  <string name="volt_assist_category">Speed assistant</string>
+  <string name="volt_assist_intro">Follows the law of the country you drive in. In France, only danger zones are announced, never where a speed camera is. In countries whose rules have not been checked yet, nothing is announced. Speed cameras come from the offline map (OpenStreetMap) and may be missing or out of date.</string>
+  <string name="volt_assist_zones">Danger zones (France)</string>
+  <string name="volt_assist_zones_summary">Banner while driving through a zone</string>
+  <string name="volt_assist_zone_voice">Announce danger zones</string>
+  <string name="volt_assist_overspeed_voice">Speak when above the limit</string>
+  <string name="volt_assist_overspeed_voice_summary">The speed sign already turns red; this adds a voice warning</string>
+  <string name="volt_assist_tolerance">Margin above the limit</string>
+  <string name="volt_assist_banner">Danger zone · %1$s left</string>
+  <string name="volt_assist_spoken_zone">Danger zone for %1$s</string>
+  <string name="volt_assist_spoken_overspeed">Speed limit %1$d</string>
+  <string name="volt_assist_km">%1$s km</string>
+  <string name="volt_assist_m">%1$d m</string>
+  <string name="volt_assist_km_spoken">%1$s kilometers</string>
+  <string name="volt_assist_m_spoken">%1$d meters</string>
+  <string-array name="volt_assist_tolerance_entries">
+    <item>None</item>
+    <item>3 km/h</item>
+    <item>5 km/h</item>
+    <item>10 km/h</item>
+  </string-array>
+  <string-array name="volt_assist_tolerance_values" translatable="false">
+    <item>0</item>
+    <item>3</item>
+    <item>5</item>
+    <item>10</item>
+  </string-array>
+</resources>

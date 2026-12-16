@@ -52,4 +52,42 @@
       android:key="volt_alerts_voice"
       android:title="@string/volt_alerts_voice"
       android:summary="@string/volt_alerts_voice_summary" />
+  <PreferenceCategory android:title="@string/volt_assist_category">
+    <Preference
+        android:selectable="false"
+        android:summary="@string/volt_assist_intro" />
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="volt_assist_zones"
+        android:title="@string/volt_assist_zones"
+        android:summary="@string/volt_assist_zones_summary" />
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="volt_assist_zones"
+        android:key="volt_assist_zone_voice"
+        android:title="@string/volt_assist_zone_voice" />
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="volt_assist_overspeed_voice"
+        android:title="@string/volt_assist_overspeed_voice"
+        android:summary="@string/volt_assist_overspeed_voice_summary" />
+    <ListPreference
+        android:defaultValue="3"
+        android:dependency="volt_assist_overspeed_voice"
+        android:entries="@array/volt_assist_tolerance_entries"
+        android:entryValues="@array/volt_assist_tolerance_values"
+        android:key="volt_assist_tolerance"
+        android:title="@string/volt_assist_tolerance"
+        app:useSimpleSummaryProvider="true" />
+  </PreferenceCategory>
+  <PreferenceCategory android:title="@string/volt_traffic_category">
+    <Preference
+        android:selectable="false"
+        android:summary="@string/volt_traffic_intro" />
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="volt_traffic_enabled"
+        android:title="@string/volt_traffic_enabled"
+        android:summary="@string/volt_traffic_enabled_summary" />
+  </PreferenceCategory>
 </PreferenceScreen>

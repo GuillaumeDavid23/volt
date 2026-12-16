@@ -117,7 +117,8 @@ Trafic communautaire : étude de faisabilité seulement, aucun développement. A
 
 - ⬜ Disponibilité temps réel (IRVE dynamique, indicative)
 - ⬜ Météo, tarifs, multi-véhicules
-- 🟡 Trafic temps réel : étude des flux ouverts Bison Futé / DIR et moteur Kotlin indépendant des fournisseurs, durci après la contre-expertise du 16/12 (testé en JVM sur extraits réels, non branché dans l'app ni le routage, fermetures automatiques interdites tant que l'appariement n'est pas validé sur la carte réelle ; aucune couverture des autoroutes Sanef, aucune vitesse plaçable dans la Somme et le Pas-de-Calais). Relais mutualisé sur le VPS conçu, non déployé. Voir `reviews/GLOBAL_REVIEW_PR11.md`
+- 🟡 Trafic temps réel : étude des flux ouverts Bison Futé / DIR et moteur Kotlin indépendant des fournisseurs, durci après la contre-expertise du 16/12 (testé en JVM sur extraits réels ; dans l'app, affichage seul derrière un interrupteur éteint par défaut, « Infos trafic (expérimental) » dans les alertes de conduite : prochain événement signalé à moins de 100 m de l'itinéraire dans les 30 km, bandeau du panneau de navigation, jamais essayé sur téléphone ; non branché dans le routage, fermetures automatiques interdites tant que l'appariement n'est pas validé sur la carte réelle ; aucune couverture des autoroutes Sanef, aucune vitesse plaçable dans la Somme et le Pas-de-Calais). Relais mutualisé sur le VPS conçu, non déployé. Voir `reviews/GLOBAL_REVIEW_PR11.md`
+- 🟡 Aide à la conduite (radars) : zones de danger en France sans position des radars, rien dans les pays dont la loi n'est pas vérifiée, avertissement vocal de dépassement en option ; alertes radars d'Organic Maps coupées (elles donnaient la position exacte, interdite en France). Testé en JVM et compilé, **pas essayé sur téléphone ni dans Android Auto** (alerte et texte de trajet ajoutés à Android Auto, non vus sur un écran réel). Voir `reviews/pr11-radars.md`
 
 ## Notifications
 

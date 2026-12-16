@@ -93,6 +93,7 @@ object VoltSetup {
     fun start(context: Context) {
         fr.hexoria.volt.app.ui.VoltHeading.install()
         val app = context.applicationContext
+        fr.hexoria.volt.app.radar.SpeedAssistCenter.disableCoreCameraWarnings(app)
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val profile = profile(app)
         if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {

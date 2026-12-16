@@ -276,7 +276,8 @@ jobject CreateRoutingInfo(JNIEnv * env, routing::FollowingInfo const & info, Rou
     info.m_time,
     CreateLanesInfo(env, info.m_lanes),
     info.m_speedLimitMps,
-    static_cast<jboolean>(rm.IsSpeedCamLimitExceeded()),
+    // Volt: the camera speed alert reveals where a camera is, so it follows the camera mode (forced to Never).
+    static_cast<jboolean>(rm.IsSpeedCamLimitExceeded() && rm.GetSpeedCamManager().Enable()),
     static_cast<jboolean>(rm.GetSpeedCamManager().ShouldPlayBeepSignal())
   );
   // clang-format on

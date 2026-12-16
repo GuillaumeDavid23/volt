@@ -23,4 +23,7 @@
   <string name="volt_car_used_on_the_phone_screen">Vous utilisez maintenant VoltNav sur le téléphone</string>
   <string name="volt_aa_location_permissions_request">VoltNav a besoin d\'accéder à la localisation. Lorsque c\'est sûr, vérifiez la notification sur votre téléphone.</string>
   <string name="volt_car_error_storage_message">Le stockage est inaccessible. Vérifiez le stockage du téléphone, puis relancez VoltNav.</string>
+  <string name="volt_car_danger_zone">Zone de danger</string>
+  <string name="volt_car_danger_zone_length">Sur %1$s</string>
+  <string name="volt_car_danger_zone_remaining">⚠ Zone de danger · encore %1$s</string>
 </resources>

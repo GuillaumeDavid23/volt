@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_traffic_category">Infos trafic (expérimental)</string>
+  <string name="volt_traffic_intro">Données ouvertes officielles de Bison Futé (directions interdépartementales des routes, DIR), sous Licence Ouverte 2.0. Seules les routes nationales et les autoroutes non concédées gérées par l\'État sont couvertes : pas les autoroutes à péage (A1, A16, A26, A29…). Les événements signalés près de votre itinéraire s\'affichent dans le panneau de navigation. L\'itinéraire n\'est jamais modifié. Votre position n\'est jamais envoyée : le fichier national est téléchargé (quelques centaines de ko toutes les 6 minutes pendant la navigation) et lu sur le téléphone. Aucun événement affiché ne veut pas dire aucun bouchon.</string>
+  <string name="volt_traffic_enabled">Afficher les infos trafic</string>
+  <string name="volt_traffic_enabled_summary">Éteint par défaut. Demande une connexion pendant la navigation.</string>
+  <string name="volt_traffic_banner">%1$s dans %2$s km%3$s · Bison Futé %4$s</string>
+  <string name="volt_traffic_banner_more">%1$s · +%2$d</string>
+  <string name="volt_traffic_closure">Fermeture signalée</string>
+  <string name="volt_traffic_lanes">Voies réduites</string>
+  <string name="volt_traffic_roadworks">Travaux</string>
+  <string name="volt_traffic_accident">Accident signalé</string>
+  <string name="volt_traffic_obstruction">Obstacle signalé</string>
+  <string name="volt_traffic_congestion">Ralentissement signalé</string>
+  <string name="volt_traffic_speed">Limitation temporaire</string>
+  <string name="volt_traffic_weather">Alerte météo</string>
+  <string name="volt_traffic_other">Événement trafic</string>
+</resources>

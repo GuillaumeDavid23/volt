@@ -372,6 +372,8 @@ public class VoiceInstructionsSettingsFragment extends BaseXmlSettingsFragment
   private void initSpeedCamerasPrefs()
   {
     final ListPreference pref = getPreference(getString(R.string.pref_tts_speed_cameras));
+    // Volt: exact-position camera warnings are illegal in France; replaced by the speed assistant.
+    pref.setVisible(false);
     pref.setSummary(pref.getEntry());
     pref.setOnPreferenceChangeListener((preference, newValue) -> {
       final String speedCamModeValue = (String) newValue;

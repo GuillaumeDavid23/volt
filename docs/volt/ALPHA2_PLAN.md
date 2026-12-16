@@ -39,6 +39,7 @@ Natif = demande une compilation C++ (APK complet). Kotlin = contrôles rapides s
 | A2-9 | Traffic Engine : informations routières | PR #11 (`GLOBAL_REVIEW_PR11.md`, sources, relais) | FB-002, FB-016 | P1 (affichage), P2 (influence sur l'itinéraire) | non (affichage) | A2-0 ; A2-7 pour l'influence |
 | A2-10 | VoltNav Natural | PR #14 (`GLOBAL_REVIEW_NATURAL.md`), poids int8 prêts | — | P2 | non (ORT en AAR) | A2-0 |
 | A2-11 | Modernisation et pertinence de la recherche (commerces introuvables, classement) | `GLOBAL_REVIEW_SEARCH.md` §2-§3 (PR #21) : P1 requêtes de référence, P2 « Lieu introuvable ? », P3 moteur, P4 en ligne (validation) | FB-010, FB-011 | P1 (P1, P2), P2 (P3, P4) | P3 oui | A2-2 |
+| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt (coordination) | fil « Construire VoltNav Places Engine » ; s'appuie sur A2-5 (régions) et A2-11 (recherche) | FB-010, FB-011 | P2 | à définir | A2-5, A2-11 |
 | A2-12 | Optimisation CI (suite) | PR #17, `docs/volt/CI.md` | — | P0 (#17), P1 (suite) | non | — |
 | A2-13 | Stabilisation et livraison | `ROAD_TEST_CHECKLIST.md`, `INTEGRATION_17DEC.md` | tous | P0 en fin | oui (APK final) | tous les lots retenus |
 
@@ -156,6 +157,15 @@ Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.
 - Rayon par défaut 25 km autour de la position, réglable à 50 ou 100 km.
 - Taille affichée et confirmation avant tout téléchargement.
 - Téléchargement automatique **désactivé par défaut**, et soumis à la résolution de la question des serveurs cartographiques Organic Maps.
+
+**Cartes hors ligne, compléments du 16/12 (intégration de #19 validée)**
+
+- Proposition des cartes environnantes dès le premier démarrage (une seule proposition, avec taille et confirmation).
+- Détection et téléchargement des cartes manquantes le long d'un itinéraire (M4, vague 3), avec la même confirmation.
+- Plafonds 10 régions et 1 Go : dépassables par une confirmation explicite supplémentaire (ex. long trajet de vacances) ; marge d'espace libre et préférences réseau (Wi-Fi seulement, confirmation en données mobiles) toujours appliquées, sans exception.
+- Accès à la fonction placé par #20 (Plus, Réglages > Cartes, premier démarrage).
+- Coordination future avec VoltNav Places Engine (A2-14) : les packs régionaux de commerces et points d'intérêt suivront le même découpage par région et les mêmes protections.
+- Infrastructure et droits d'utilisation des cartes Organic Maps : à résoudre avant toute automatisation à grande échelle ou diffusion publique.
 
 **Recherche (A2-2)**
 

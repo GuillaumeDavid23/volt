@@ -1,0 +1,57 @@
+# Alpha consolidée du 17/12/2026 (APK de test unifié)
+
+> Build de test **debug**, non publié, non fusionné dans `main`. Rien n'y est validé sur téléphone, dans Android Auto ni sur la voiture tant que les essais du 17/12 ne l'ont pas montré.
+
+## Identité de l'APK
+
+| Élément | Valeur |
+|---|---|
+| Branche | `claude/project-thread-cy78aw` |
+| Commit | `<sha>` (affiché aussi dans Réglages › À propos) |
+| Version | `<versionName>` / versionCode `<versionCode>` |
+| Fichier | `VoltNav-<versionCode>-google-debug-<sha8>.apk` (arm64-v8a) |
+| SHA-256 | `<sha256>` |
+| CI | run `<id>` : tests ev, ktlint, detekt, APK, tests Robolectric app et Android Auto |
+| Identifiant d'application | `fr.hexoria.volt.debug` (inchangé depuis v0.1.0-alpha.1) |
+| Signature | clé debug du dépôt (`android/app/debug.keystore`, SHA-256 du certificat `96:D6:28:81:…:59:F4`), la même que v0.1.0-alpha.1 |
+
+PR incluses : #8 (UI 2.0), #6 (voix), #7 (Android Auto), #9 (OBD2). Têtes exactes : `../INTEGRATION_17DEC.md`.
+
+## Activé, désactivé, isolé
+
+| Fonction | Par défaut |
+|---|---|
+| Interface 2.0, réglages en catégories, splash | Actif |
+| Voix naturelle VoltNav Voice | **Éteinte** (interrupteur dans Réglages › Voix) ; voix système comme avant |
+| OBD2 | **Éteint** tant qu'aucun boîtier n'est choisi ; la mesure ne va à la navigation qu'après approbation dans le Laboratoire OBD2 |
+| Données batterie d'Android Auto | Diagnostic seulement (Aide), jamais dans les calculs |
+| Simulateur OBD2 | Éteint ; valeurs marquées SIM quand il est actif |
+| Saisie manuelle du niveau | Sur demande ; marquée ✎, périmée après 30 min, jamais annoncée par la voix |
+
+## Mise à jour sans perte de données
+
+1. Avant : Réglages › Confidentialité › « Sauvegarde des signets et des parcours » (ou exporter les listes en KMZ).
+2. Installer le nouvel APK **par-dessus** l'actuel (King Installer, gestionnaire de fichiers ou `adb install -r`). Ne pas désinstaller : désinstaller efface cartes, favoris et réglages.
+3. Même identifiant d'application, même signature, versionCode plus grand que celui de v0.1.0-alpha.1 (`26121569`) : Android accepte la mise à jour et garde les données.
+4. Les nouveaux réglages (boîtier BLE, profil, approbation OBD2, saisie manuelle, voix) n'existent pas encore sur le téléphone : valeurs par défaut, rien n'est migré ni effacé. Un boîtier Bluetooth classique enregistré avant reste en mode classique.
+
+## Retour à la version précédente
+
+- **Avec un PC (garde les données)** : `adb install -r -d VoltNav-26121569-google-debug.apk` (APK de v0.1.0-alpha.1, page Releases). `-d` autorise le retour arrière car l'app est debug. Les réglages ajoutés par l'alpha consolidée restent dans les préférences mais l'ancienne version les ignore.
+- **Sans PC** : Android refuse d'installer un versionCode plus petit par-dessus. Il faut désinstaller puis installer l'ancien APK : **cartes, favoris et réglages sont perdus** (restaurer les favoris depuis la sauvegarde de l'étape 1, retélécharger les cartes).
+
+## Checklists
+
+- Téléphone, Android Auto et trajet combiné : `../ROAD_TEST_17DEC.md`.
+- OBD2 à l'arrêt, pas à pas : `../OBD2_FIRST_TEST.md`.
+
+## Limitations et anomalies connues
+
+- Rien n'a été vu sur téléphone, dans Android Auto ou sur la voiture avec cet APK.
+- Captures de l'interface faites par Robolectric : elles ne montrent pas le rendu réel de la carte (OpenGL/Vulkan).
+- Liaison BLE avec le Vgate jamais essayée ; UUID connus par un seul témoignage, repli générique prévu.
+- Profils e-208 51 kWh et Kona 2e génération : supposés (aucune source), affichés dans le laboratoire uniquement.
+- Voix naturelle × Android Auto : double annonce ou focus audio non vérifiés.
+- Après sa sortie du laboratoire OBD2, le retour arrière mène à l'écran Véhicule électrique.
+- Textes Android Auto « car_used_on_the_phone_screen », demande de localisation et erreur de stockage : nomment encore Organic Maps.
+- Cartes téléchargées depuis les serveurs Organic Maps ; liens d'aide encore Organic Maps.

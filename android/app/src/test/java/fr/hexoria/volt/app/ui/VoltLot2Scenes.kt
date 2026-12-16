@@ -4,12 +4,14 @@ import android.graphics.Bitmap
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import app.organicmaps.R
+import app.organicmaps.utils.Graphics
 
 /**
  * Lot 2 scenes: search, place page charging card, route planning, navigation panel, offline maps and
@@ -44,15 +46,30 @@ object VoltLot2Scenes {
         listOf("Trips" to "12 bookmarks", "Charging stops" to "8 bookmarks", "Restaurants" to "5 bookmarks")
             .forEachIndexed { i, (name, size) ->
                 inflate(a, "item_bookmark_category", col)?.let {
+                    it.findViewById<View?>(id(a, "eye"))?.isSelected = i != 2
                     col.addView(card(it.text("name", name).text("size", size), listOf("top", "middle", "bottom")[i]))
                 }
             }
         inflate(a, "item_bookmark_section_title", col)?.let { col.addView(it.text("text", "Bookmarks")) }
+        val icons = listOf(
+            "ic_bookmark_charging_station" to 0xFF0E9F6E.toInt(),
+            "ic_bookmark_transport" to 0xFF2F6FED.toInt(),
+        )
         listOf("Ionity Aire de Nemours" to "12 km · Charging stops", "Home" to "3.3 km · Trips").forEachIndexed {
                 i,
                 b,
             ->
             inflate(a, "item_bookmark", col)?.let {
+                // The adapter draws the coloured bookmark icon at bind time; the scene does the same.
+                it.findViewById<ImageView?>(id(a, "iv__bookmark_color"))?.setImageDrawable(
+                    Graphics.drawCircleAndImage(
+                        icons[i].second,
+                        R.dimen.track_circle_size,
+                        drawable(a, icons[i].first),
+                        R.dimen.bookmark_icon_size,
+                        a,
+                    ),
+                )
                 col.addView(
                     card(
                         it.text("tv__bookmark_name", b.first).text("tv__bookmark_distance", b.second),
@@ -62,10 +79,13 @@ object VoltLot2Scenes {
             }
         }
         inflate(a, "item_bookmark_button", col)?.let {
+            it.findViewById<ImageView?>(id(a, "image"))?.setImageResource(drawable(a, "ic_import"))
             col.addView(card(it.text("text", "Import bookmarks and tracks"), "single"))
         }
         return page(a, col)
     }
+
+    private fun id(a: AppCompatActivity, name: String): Int = a.resources.getIdentifier(name, "id", a.packageName)
 
     private fun layout(a: AppCompatActivity, name: String): Int =
         a.resources.getIdentifier(name, "layout", a.packageName)
@@ -151,9 +171,10 @@ object VoltLot2Scenes {
                     .show("volt_route_ev"),
             )
         }
-        inflate(a, "routing_start_button", col)?.let {
-            col.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160))
-        }
+        // Same parent as in the app: a horizontal row where the button takes the remaining weight.
+        val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL }
+        inflate(a, "routing_start_button", row)?.let(row::addView)
+        col.addView(row)
         return page(a, col)
     }
 

@@ -83,13 +83,12 @@ Limites : pas d'écran avec la carte, la fiche lieu complète ni la recherche r�
 ## 9. Pas fait dans ce lot
 
 - Sélection d'itinéraire alternatif, dialogues de l'éditeur, écrans listés au §8.
-- Bouton « Démarrer » de la préparation d'itinéraire (vue `RoutingProgressButton` à reprendre).
 - Disponibilité en temps réel des bornes (aucune source ouverte branchée).
 - Essais sur S26 Ultra et Android Auto.
 
 ## 10. À vérifier sur le S26 Ultra
 
-1. Fiche d'une borne connue (par exemple une aire Ionity) : puissance, prises, compatibilité, source ; puis un supermarché avec bornes sur son parking (« Bornes à … m »).
+1. Fiche d'une borne connue (par exemple une aire Ionity) : puissance de la station, prises, compatibilité, ligne « Votre … accepte au plus … », source ; puis un supermarché avec bornes sur son parking (« Station IRVE la plus proche, à … m »).
 2. Itinéraire voiture avec batterie connue (simulation) : ligne batterie et « 1 arrêt de recharge » dans la préparation, mêmes valeurs dans le panneau de navigation et la notification.
 3. Recherche : champ, historique, résultats, en clair et sombre.
 4. Cartes hors ligne : liste, bouton « Tout mettre à jour » au-dessus de la barre de gestes.
@@ -97,3 +96,9 @@ Limites : pas d'écran avec la carte, la fiche lieu complète ni la recherche r�
 6. Options développeur › échelles d'animation à 0 : lancement sans blocage du splash.
 7. En voiture : arrêt au feu puis file à 5 km/h, la carte ne doit ni tourner ni osciller.
 8. Favoris : listes, favoris, import, en clair et sombre ; réglages et véhicule en paysage.
+
+## 11. Corrections après le verdict GO (16/12)
+
+Détail, fichiers et preuves : [`docs/volt/reviews/GLOBAL_REVIEW_PR8.md`](../volt/reviews/GLOBAL_REVIEW_PR8.md), section « Corrections du verdict GO ». En bref : placeholder de recherche plus contrasté, bouton Démarrer en pilule VoltNav, bouton Arrêter lisible en sombre, « Data of ? » remplacé, titre de la fiche borne qui donne une distance et non une appartenance, ligne séparée pour la puissance que la voiture accepte, ligne batterie de la préparation relue toutes les 15 s, 3 tests d'interaction et de persistance des réglages, captures françaises et 130 % refaites.
+
+À ajouter au §10 : 9. Préparation d'itinéraire ouverte, saisir un nouveau niveau de batterie (ou brancher l'OBD2) : la ligne doit changer en moins de 15 s sans relancer le calcul.

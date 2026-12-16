@@ -137,6 +137,25 @@ class ChargerSummaryTest {
     }
 
     @Test
+    fun vehicleLimitsAreTheCarsOwnAndOnlyForSharedConnectors() {
+        val e208 = VehicleProfile.PEUGEOT_E208_2020
+        val both = ChargerSummary.near(
+            provider(
+                station("a", 0.0, kw = 150.0, connectors = setOf(Connector.CCS, Connector.TYPE2, Connector.CHADEMO)),
+            ),
+            lat,
+            lon,
+        )!!
+        val limits = both.vehicleLimitsKw(e208)
+        assertEquals(setOf(Connector.CCS, Connector.TYPE2), limits.keys)
+        assertEquals(e208.dcCurve.peakKw, limits[Connector.CCS]!!, 0.0)
+        assertEquals(e208.maxAcKw, limits[Connector.TYPE2]!!, 0.0)
+        assertTrue(limits[Connector.CCS]!! < both.maxPowerKw)
+        val none = ChargerSummary.near(provider(station("b", 0.0, connectors = emptySet())), lat, lon)!!
+        assertTrue(none.vehicleLimitsKw(e208).isEmpty())
+    }
+
+    @Test
     fun powerClasses() {
         assertEquals(PowerClass.UNKNOWN, PowerClass.of(0.0))
         assertEquals(PowerClass.UNKNOWN, PowerClass.of(Double.NaN))

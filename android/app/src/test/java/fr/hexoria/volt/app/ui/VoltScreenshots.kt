@@ -73,6 +73,20 @@ class VoltScreenshots {
         renderAll("font130", ADAPTIVE)
     }
 
+    /** French texts are longer than English ones: every screen, then the worst case with 130 % fonts. */
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr-rFR")
+        renderAll("fr")
+    }
+
+    @Test
+    fun frenchLargeFont() {
+        RuntimeEnvironment.setQualifiers("+fr-rFR")
+        RuntimeEnvironment.setFontScale(LARGE_FONT_SCALE)
+        renderAll("fr-font130", ADAPTIVE)
+    }
+
     private fun renderAll(theme: String, only: Set<String>? = null) {
         val dir = outDir
         assumeTrue("VOLT_SCREENSHOTS_DIR not set", dir != null)

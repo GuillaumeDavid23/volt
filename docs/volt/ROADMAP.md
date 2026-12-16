@@ -58,7 +58,7 @@
 - ⬜ Android Auto : marqueur et style de carte Volt (même moteur que le téléphone, à vérifier sur DHU)
 - 🟡 Interface VoltNav 2.0, lot 1 : système de design global, splash natif animé, paramètres en 10 catégories, écrans Véhicule / OBD2 / Recharge / À propos, menu et dialogues, logos Organic Maps remplacés (captures Robolectric ; non essayé sur téléphone)
 - 🟡 Cap stabilisé à l'arrêt pendant le guidage voiture, libellés de routes plus lisibles la nuit et sur le tracé, bouton favoris masqué en guidage (compilé et testé en JVM, non essayé en voiture)
-- 🟡 Interface VoltNav 2.0, lot 2 : recherche, encart borne IRVE des fiches, batterie et arrêts dans la préparation d'itinéraire, cartes hors ligne, états vides (codé et testé hors téléphone ; favoris, bouton Démarrer et essais réels restent à faire, voir `docs/design/UI_2_0_LOT2_REPORT.md`)
+- 🟡 Interface VoltNav 2.0, lot 2 : recherche, encart borne IRVE des fiches, batterie et arrêts dans la préparation d'itinéraire, cartes hors ligne, états vides (codé et testé hors téléphone, favoris et bouton Démarrer compris, corrections du verdict GO faites ; essais réels restent à faire, voir `docs/design/UI_2_0_LOT2_REPORT.md`)
 - 🟡 VoltNav Voice : option E validée ; écran « Voix de navigation » et branchement sur la navigation derrière un interrupteur expérimental éteint par défaut, repli sur la voix système, Laboratoire vocal corrigé ; compilé et testé en JVM, **jamais essayé sur téléphone ni en voiture** (voir `VOICE.md`)
 - ⬜ VoltNav Voice : mesures sur le S26 Ultra, écoute à l'aveugle, choix de la voix recommandée, essais routiers et Android Auto, activation par défaut
 

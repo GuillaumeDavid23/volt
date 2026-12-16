@@ -112,6 +112,17 @@
     tools:drawableStart="@drawable/ic_volt_car"
     tools:text="Compatible with your Peugeot e-208" />
 
+  <!-- The car's own maximum per shared connector, never confused with the station maximum above. -->
+  <TextView
+    android:id="@+id/volt_charger_vehicle_limit"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    android:visibility="gone"
+    tools:text="Your Peugeot e-208 takes at most 100 kW (CCS) · 7.4 kW (Type 2)"
+    tools:visibility="visible" />
+
   <TextView
     android:id="@+id/volt_charger_details"
     android:layout_width="match_parent"

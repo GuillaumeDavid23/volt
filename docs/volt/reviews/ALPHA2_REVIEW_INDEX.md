@@ -1,6 +1,6 @@
 # Index des rapports de l'Alpha 2
 
-Point d'entrée de la contre-expertise globale. Pour chaque chantier : la PR, le rapport, la version exacte auditée et l'état d'intégration dans `integration/alpha-2`. Ce fichier est tenu à jour par le fil d'intégration à chaque fusion. Plan et critères : [`../ALPHA2_PLAN.md`](../ALPHA2_PLAN.md).
+Point d'entrée de la contre-expertise globale. Pour chaque chantier : la PR, le rapport, la version exacte auditée et l'état d'intégration dans `integration/alpha-2`. Ce fichier est tenu à jour par le fil d'intégration à chaque fusion. Plan et critères : [`../ALPHA2_PLAN.md`](../ALPHA2_PLAN.md). Synthèse des décisions, contrôles et limites : [`ALPHA2_GLOBAL_REPORT.md`](ALPHA2_GLOBAL_REPORT.md).
 
 Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`), auditée dans `../GLOBAL_REVIEW_REPORT.md` et `../GLOBAL_INTEGRATION_REVIEW.md`.
 

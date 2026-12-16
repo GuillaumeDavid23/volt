@@ -28,17 +28,20 @@ Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2,
 
 Liste unique, tenue à jour par le fil d'intégration. Rien ici n'est fait sans son accord.
 
-| # | Point | Bloque | Proposition |
+| # | Point | Bloque | Décision ou proposition |
 |---|---|---|---|
-| V1 | Droits d'utilisation et infrastructure des cartes Organic Maps (`DATA_LICENSE.txt`) | téléchargement automatique à grande échelle, toute diffusion publique | mentions tout de suite ; demande d'autorisation envoyée par Guillaume (`reviews/GLOBAL_REVIEW_MAPS.md` §2) ; hébergement propre = dépense à valider |
-| V2 | Correctif radars (mode « Jamais » dans les pays restreints) aussi dans l'Alpha 1, ou seulement dans l'Alpha 2 | A2-3 | correctif prêt (fil trafic), sans compilation native |
-| V3 | Publication des poids VoltNav Natural (release `voltnav-natural-fr6-1`) | A2-10 | depuis le PC de Guillaume, à l'entrée de #14 |
-| V4 | Source de données du VoltNav Places Engine (ex. Overture Maps) : licence, taille des packs, hébergement | A2-14 | étude du fil Places Engine avant tout code ou service |
-| V5 | Seuils proposés : routage (Intelligent ≤ +3 % de durée, calcul ≤ +15 %) et trafic (vitesses < 15 min, couverture ≥ 50 % pour influencer l'itinéraire) | A2-7, A2-9 | valeurs de `ALPHA2_PLAN.md` §4 |
-| V6 | Protection de `main` (ruleset : contrôle « Ready to merge », branche à jour) et, si voulu, de `integration/**` | livraison | réglage GitHub à faire à la main |
-| V7 | Tag `alpha-1` sur `ad48bc9f` | retour arrière | depuis le PC (les tags ne se créent pas depuis le cloud) ; la branche `release/alpha-1` existe déjà |
-| V8 | Correction du nom du commerce dans OpenStreetMap (FB-010) | FB-010 | contribution publique depuis le compte OSM de Guillaume |
-| V9 | Demande d'accès Bison Futé Action b/c et relais VPS | influence complète du trafic | brouillons prêts, rien envoyé ni déployé |
+| V1 | Infrastructure cartographique | téléchargement automatique à grande échelle, diffusion publique | **orientation du 16/12** : à terme, infrastructure indépendante d'Organic Maps ; étude des ressources, licences et coûts avant tout déploiement (aucune dépense sans validation) |
+| V2 | Radars | A2-3 | **décidé** : alertes conformes dans l'Alpha 2 (#27). L'Alpha 1 annonce encore chaque radar fixe à son emplacement exact : en attendant, régler « Radars de vitesse » sur « Jamais » sur les téléphones de test ; un correctif de l'Alpha 1 reste une décision distincte |
+| V3 | VoltNav Natural, publication des modèles | A2-10 | **principe validé** (modèles téléchargeables séparément) ; avant publication : licences de chaque modèle, droits de redistribution commerciale, attributions, SHA-256, sécurité et maintenance d'ONNX Runtime 1.28 ; publication publique soumise à validation finale |
+| V4 | Source du Places Engine | A2-14 | **orientation** : Overture Maps si le banc confirme sa pertinence, autres sources en complément |
+| V5 | Seuils proposés : routage (Intelligent ≤ +3 % de durée, calcul ≤ +15 %) et trafic (vitesses < 15 min, couverture ≥ 50 %) | A2-7, A2-9 | à confirmer à la lecture des résultats ; le trafic ne modifie jamais l'itinéraire sur données peu fiables ou périmées |
+| V6 | Protection de `main` | livraison | **validé** : contrôle « Ready to merge » obligatoire ; ruleset à créer depuis le PC (commande préparée) |
+| V7 | Tag de l'Alpha 1 | retour arrière | **validé** : tag sur `ad48bc9f` (APK livré), sans déplacer `v0.1.0-alpha.1` ni aucun autre tag ; à poser depuis le PC |
+| V8 | Correction OSM (FB-010) | FB-010 | **validé sous condition** : seulement à partir d'informations vérifiées et de sources autorisées |
+| V9 | Trafic : sources | A2-9 | **décidé** : flux publics autorisés en priorité, sans démarche administrative inutile ; relais VPS non déployé |
+| V10 | Recherche : abréviations et variantes | A2-11 | **décidé** : St/Saint, Ste/Sainte, accents, traits d'union, variantes ; normalisation ou recherche de secours si le moteur natif est trop risqué ; « St Riquier » en test de non-régression |
+
+Aucune fonction n'est validée physiquement tant qu'elle n'a pas été essayée sur téléphone ou dans Android Auto. Rapport global pour la contre-expertise : `reviews/ALPHA2_GLOBAL_REPORT.md`.
 
 Hors Alpha 2 sauf décision de Guillaume : **précision du positionnement** (fusion GPS, accéléromètre, gyroscope, éventuellement OBD2), chantier dédié à ouvrir plus tard ; aucun chantier de l'Alpha 2 ne la développe.
 

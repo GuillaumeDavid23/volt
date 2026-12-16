@@ -44,48 +44,39 @@ Conséquences pour VoltNav :
 - l'attribution et l'heure de mise à jour sont déjà prévues dans `TrafficSource` et `FeedTimes` ;
 - une future source communautaire VoltNav pourrait faire de Hexoria un **producteur**, avec des obligations de publication : à anticiper avant de collecter des vitesses.
 
-## 4. Projet de message (non envoyé)
+## 4. Demande prête à envoyer au nom d'Hexoria (NON envoyée)
 
-> Objet : Demande d'accès aux flux Action b, QTV-SCA et Action c — application VoltNav (Hexoria)
+Le 16/12/2026, Guillaume a validé Hexoria comme entité porteuse de VoltNav pour les demandes d'accès. **Ce message ne part qu'après sa validation explicite**, et aucune licence n'est acceptée avant. Les champs entre crochets sont à compléter par lui.
+
+> **À** : diffusion-numerique@info-routiere.gouv.fr
+> **Objet** : Hexoria / VoltNav : demande d'accès aux flux Action b, QTV-SCA et Action c
 >
 > Bonjour,
 >
-> Hexoria développe VoltNav, une application de navigation hors ligne pour véhicules électriques (Android, Android Auto). Nous souhaitons afficher aux conducteurs les fermetures, bouchons et événements de sécurité du réseau routier national, avec la mention de la source et l'heure de mise à jour.
+> Hexoria [forme juridique, SIREN, adresse] édite VoltNav, une application de navigation pour véhicules électriques (Android et Android Auto) qui fonctionne hors ligne. Nous souhaitons informer les conducteurs des fermetures, bouchons et événements de sécurité du réseau routier national, avec la mention de la source et l'heure de mise à jour, comme le prévoient vos licences. Nous utilisons déjà les flux ouverts du réseau non concédé publiés sous Licence Ouverte 2.0.
 >
-> Pourriez-vous nous indiquer :
-> 1. les conditions d'accès aux flux Action b, QTV-SCA et Action c pour un prestataire de services (et non un exploitant routier) ;
-> 2. si les sociétés concessionnaires (notamment Sanef sur l'A1, l'A16, l'A26 et l'A29) publient leurs événements dans ces flux, et avec quel délai ;
-> 3. si un relais serveur qui récupère les flux puis les transmet à nos applications, sans les modifier, est conforme à la licence ;
-> 4. les règles de conservation en cache attendues, et si l'information doit rester gratuite dans une application dont certaines fonctions sont payantes.
+> Nous souhaiterions savoir :
+> 1. si Hexoria, en tant que prestataire de services (et non exploitant routier), peut obtenir un accès direct aux flux Action b, QTV-SCA et Action c, et selon quelle procédure ;
+> 2. si les sociétés concessionnaires, notamment Sanef sur l'A1, l'A16, l'A26 et l'A29, publient leurs événements dans ces flux, et avec quel délai ;
+> 3. si un serveur relais exploité par Hexoria, qui récupère les flux une seule fois puis les transmet à nos applications en conservant le contenu, la source et les horodatages, est conforme aux licences ;
+> 4. quelles règles de conservation en cache vous attendez, et si l'information doit rester gratuite pour l'usager lorsque l'application propose aussi des fonctions payantes ;
+> 5. si les coordonnées des stations de comptage de la DIR Nord et de la DIR Nord-Ouest, absentes du fichier refDir.csv publié, pourraient y être ajoutées.
 >
-> Nous ne produisons pas aujourd'hui de données de trafic.
+> Hexoria ne produit pas aujourd'hui de données de trafic et ne collecte pas la position de ses utilisateurs.
 >
 > Cordialement,
-> [Nom, Hexoria, coordonnées]
+> Guillaume [Nom], Hexoria
+> [Téléphone, courriel professionnel]
 
-## 5. Architecture relais sur le VPS Hexoria (étude, rien de déployé)
+Pièces à préparer seulement si la réponse le demande : extrait Kbis ou avis de situation SIREN, description de l'application.
 
-Objectif : que les identifiants ne soient **jamais** dans l'APK, et que l'application ne fasse qu'une requête légère.
+## 5. Relais sur le VPS
 
-```
-Bison Futé (Action b / c, QTV-SCA)  ─┐
-Bison Futé DIR ouvert               ─┼─> relais VPS Hexoria ──HTTPS──> application VoltNav
-                                     │     (identifiants côté serveur)     (TrafficProvider « relais »,
-                                     │                                      même interface que Bison Futé)
-```
-
-- **Récupération** : toutes les 2 à 5 minutes, requêtes conditionnelles (ETag), validation DATEX II avant remplacement, comme `BisonFuteDirProvider`.
-- **Diffusion** : les fichiers DATEX II tels quels, compressés, par fournisseur. Aucune altération du contenu (licence), avec l'heure de publication d'origine et l'heure de récupération. L'application garde sa propre politique de fraîcheur. Un filtrage géographique, par région ou par emprise, réduirait le volume, mais il faut d'abord vérifier qu'il ne constitue pas une « altération ».
-- **Vie privée** : pas de compte, pas d'identifiant d'appareil, pas de journal des positions. Si l'application demande une emprise, l'arrondir à une grille large (ex. un département). Journaux du serveur sans adresse IP complète, conservés peu de temps.
-- **Sécurité** : identifiants dans un fichier hors du dépôt, lisible seulement par le service ; TLS ; limitation de débit. L'application vérifie le nom d'hôte, pas de clé embarquée qui donnerait accès aux flux bruts.
-- **Coût** : rien de nouveau si le VPS existant suffit. Estimation à vérifier : quelques centaines de Ko par appareil et par quart d'heure de navigation, servis compressés.
-- **Panne** : si le relais tombe, l'application retombe sur le flux ouvert direct, puis sur son cache, avec l'âge réel des données.
-- **Licence** : le relais redistribue à des tiers (les utilisateurs). Les licences le permettent en transmettant les mêmes conditions. Les attributions sont gardées dans chaque fichier.
-
-Côté application, c'est un nouveau `TrafficProvider` (`VoltRelayProvider`) qui produit des `TrafficSnapshot` : rien d'autre ne change.
+Principe validé par Guillaume le 16/12/2026, sur son VPS IONOS, **sans déploiement**. La conception complète est dans [pr11-relais-vps.md](pr11-relais-vps.md). Les identifiants éventuels resteront sur le serveur, jamais dans l'APK.
 
 ## 6. Décisions qui restent à Guillaume
 
-1. Envoyer ou non le message du §4, et au nom de quelle entité.
-2. Accepter ou non les licences (engagement de trois ans).
-3. Déployer ou non le relais sur le VPS.
+1. ~~Entité porteuse~~ : Hexoria (validé le 16/12/2026).
+2. Envoyer le message du §4 (après avoir rempli les crochets).
+3. Accepter ou non les licences Action b / Action c une fois les réponses reçues (engagement de trois ans).
+4. Déployer le relais (plus tard).

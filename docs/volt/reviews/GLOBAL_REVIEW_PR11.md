@@ -5,17 +5,18 @@ Rapport destiné à la contre-expertise, mis à jour le 16/12/2026 après la rev
 | Version | Commit | Contenu |
 |---|---|---|
 | Première revue | `d824632b` (code), `698fc18d` (rapport) | Prototype initial |
-| **Version à auditer** | `ad139601` (code), commit suivant (ce rapport, dossier d'accès) | Corrections P1/P2 de la revue |
+| Deuxième revue | `ad139601` (code), `7d9387d0` (rapport, dossier d'accès) | Corrections P1/P2 de la revue |
+| **Version à auditer** | commit qui contient ce paragraphe (voir la PR #11) | Décisions de Guillaume du 16/12 10 h 25 : licences flux par flux, demande au nom d'Hexoria (non envoyée), conception du relais VPS (non déployé), règles anti-détour, résumé de route « pas de données » |
 
-Dossier d'accès aux flux restreints : [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md).
+Documents liés : dossier d'accès aux flux restreints [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md), licences flux par flux [`pr11-licences-sources.md`](pr11-licences-sources.md), conception du relais [`pr11-relais-vps.md`](pr11-relais-vps.md).
 
 ## 1. État réel
 
 | Niveau | État |
 |---|---|
-| Implémenté | Oui : package `fr.hexoria.volt.ev.traffic` (8 fichiers, Kotlin pur) |
+| Implémenté | Oui : package `fr.hexoria.volt.ev.traffic` (9 fichiers, Kotlin pur) |
 | Compilé | Oui, module `:libs:ev` |
-| Testé automatiquement | Oui : 56 tests JVM pour le trafic (132 dans `libs/ev`, tous verts), ktlint et detekt verts |
+| Testé automatiquement | Oui : 57 tests JVM pour le trafic (17 lecteur DATEX II + 40 moteur), ktlint et detekt verts. Suite complète de `libs/ev` relancée avant le push, ktlint et detekt verts |
 | Simulé | Graphes routiers factices uniquement (`FakeRoadGraph`) |
 | Testé sur téléphone | **Non**. Rien n'est branché dans l'application |
 | Testé dans Android Auto | **Non** |
@@ -112,6 +113,7 @@ Voir [`pr11-acces-bison-fute.md`](pr11-acces-bison-fute.md) : démarche, licence
 | `TrafficCache.kt` | `FreshnessPolicy`, `TrafficStore`, `FileTrafficStore` atomique |
 | `TrafficMatcher.kt` | `EdgeKey`, `RoadGraphView`, appariement par score |
 | `TrafficOverlay.kt` | Contrat `EdgeTraffic`, multi-fournisseurs, `TrafficOverlayHolder` |
+| `RouteTrafficSummary.kt` | Résumé d'un itinéraire : longueurs fluide / ralenti / bouchon / fermé / **inconnu**, couverture, fermetures confirmées ou non |
 
 ```
 HttpFetcher ─> TrafficProvider (Bison Futé ; demain relais VPS, TomTom/HERE, communauté)
@@ -139,7 +141,19 @@ HttpFetcher ─> TrafficProvider (Bison Futé ; demain relais VPS, TomTom/HERE, 
 - `conflicting` : sources en désaccord, à traiter comme incertain.
 - Le trafic ne fournit aucune pénalité : il ne peut pas, à lui seul, pousser vers de petites routes. La décision appartient au routage.
 
-### 4.3 Fraîcheur
+### 4.3 Règles anti-détour (pas d'effet Waze) et « pas de données »
+
+Demande de Guillaume du 16/12 : le trafic doit améliorer les itinéraires sans détourner massivement vers les petites routes résidentielles ou rurales pour gagner quelques minutes. Règles proposées au fil Routing Engine 2.0 (PR #13), qui possède le coût :
+
+1. **Le trafic ne rend jamais une route plus attractive que son modèle hors ligne.** Dans le coût, la vitesse retenue est `min(vitesse observée, vitesse du modèle)`. Une vitesse observée plus haute ne sert qu'à l'ETA.
+2. **Les facteurs anti-raccourcis de la PR #13 s'appliquent après le trafic** (résidentielle, desserte, non classée, service, chemin). Un bouchon sur une nationale augmente son coût, mais une rue résidentielle garde son facteur ≥ 1,3 : elle n'est prise que si le gain est réel.
+3. **Seuil de changement d'itinéraire en route** : une nouvelle route qui ajoute plus de 500 m de petites routes n'est **proposée** que si elle fait gagner au moins `max(5 min, 10 % du temps restant)`. En dessous, on reste sur la route actuelle. Seule une fermeture `CONFIRMED` sur la route actuelle impose un recalcul immédiat.
+4. **Pas de données = modèle hors ligne**, sans bonus ni malus. Une petite route sans donnée n'est jamais considérée comme fluide, donc jamais préférée parce qu'elle « n'a pas de bouchon ».
+5. **Affichage** : `RouteTrafficSummary` sépare la longueur mesurée fluide (`freeFlowM`) de la longueur inconnue (`unknownM`). Sous 50 % de couverture (`isMostlyUnknown`), l'interface dit « trafic inconnu sur l'essentiel du trajet » et ne colore rien en vert.
+
+Ces valeurs (500 m, 5 min, 10 %, 50 %) sont des points de départ, à régler par le benchmark du fil routage et par les essais.
+
+### 4.4 Fraîcheur
 
 | Seuil | Événements (depuis la publication) | Vitesses (depuis la mesure) | Bouchon (depuis l'observation) |
 |---|---|---|---|
@@ -153,6 +167,7 @@ Une heure dans le futur de plus de 5 min est traitée comme périmée. La public
 
 | Élément | Licence | Compatibilité |
 |---|---|---|
+| Détail flux par flux | — | [`pr11-licences-sources.md`](pr11-licences-sources.md) : trois jeux trafic sur transport.data.gouv.fr, tous en Licence Ouverte 2.0 (événements DIR, vitesses DIR, DiaLog) |
 | Flux DIR ouverts | Licence Ouverte 2.0 | Réutilisation commerciale permise, attribution (source, date) obligatoire. Attribution portée par `TrafficSource` et `FeedTimes` ; l'écran qui l'affiche reste à faire |
 | Extraits dans `src/test/resources` | Licence Ouverte 2.0 | Mention dans l'en-tête du test |
 | Flux Action b / c | Licences Bison Futé dédiées | Non utilisées ; résumé et conséquences dans le dossier d'accès |
@@ -189,13 +204,14 @@ Non mesuré : appariement sur un graphe réel, consommation mobile réelle, temp
 - Les périodes structurées DATEX II sont gérées, mais le flux du 16/12 n'en contient aucune : les 80 événements à période nommée resteront incertains. C'est voulu (politique restrictive), même si cela empêche de confirmer des fermetures « de nuit ».
 - Les jours fériés ne sont pas modélisés. Une période qui en dépend est non interprétable.
 - Désaccord partiel sur « résolution des contradictions » : sans référence terrain, je ne départage pas deux vitesses contradictoires sur leur valeur. Je choisis la plus fiable, puis la plus récente, et je signale le conflit au routage. Une moyenne pondérée ou un vote demanderait des données pour la calibrer.
-- Filtrage géographique côté relais : utile pour le volume, mais peut-être assimilable à une « altération » au sens de la licence. À confirmer auprès de Bison Futé avant de le faire (question posée dans le projet de message).
+- Filtrage côté relais : permis par la Licence Ouverte 2.0 (transformation autorisée) pour les flux ouverts et DiaLog. Pour d'éventuels flux Action b/c, à confirmer auprès de Bison Futé (question 3 de la demande préparée). Le relais v1 ne filtre que DiaLog et envoie le paquet national entier, ce qui évite toute position côté serveur.
+- DiaLog (87 Mo, DATEX II 3, pas d'ETag) n'est pas lu par l'application : il faut le relais et un lecteur DATEX II 3. Non commencé.
 - Le DOM reste chargé en entier (≈ 20 Mo). Acceptable pour un prototype ; à remplacer par un lecteur en flux si la mesure sur téléphone le justifie.
 
 ## 9. Prochaines étapes
 
-1. Fil Routing Engine 2.0 : `RoadGraphView` en C++/JNI, puis rebranchement du `TrafficStash` (ETA = vitesse observée, marge seulement dans le coût). Mesure de l'appariement sur la carte réelle de la Somme et du Pas-de-Calais.
+1. Fil Routing Engine 2.0 (PR #13, en pause pendant la stabilisation) : `RoadGraphView` en C++/JNI, rebranchement du `TrafficStash` (ETA = vitesse observée, marge seulement dans le coût), règles du §4.3. Mesure de l'appariement sur la carte réelle de la Somme et du Pas-de-Calais.
 2. App : `FileTrafficStore` dans le répertoire de l'app, actualisation toutes les 5 min **seulement en navigation active**, interrupteur éteint par défaut.
-3. Affichage : fermetures et travaux sur l'itinéraire avec source et heure, « trafic non couvert » hors réseau DIR, attribution Licence Ouverte.
-4. Collecte de plusieurs jours de flux pour régler les seuils et mesurer `TrafficOverlay.stats`.
-5. Décisions de Guillaume : message à Bison Futé, licences, relais VPS (dossier prêt).
+3. Affichage : fermetures et travaux sur l'itinéraire avec source et heure, « trafic inconnu » via `RouteTrafficSummary`, écran des sources (Licence Ouverte).
+4. Relais : collecteur Kotlin réutilisant `libs/ev`, lecteur DATEX II 3 pour DiaLog. Rien à déployer avant l'accord de Guillaume.
+5. Décisions de Guillaume : envoi de la demande Bison Futé (prête, au nom d'Hexoria), licences Action b/c, déploiement du relais, signature des paquets.

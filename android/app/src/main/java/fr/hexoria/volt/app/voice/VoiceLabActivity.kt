@@ -1,18 +1,11 @@
 package fr.hexoria.volt.app.voice
 
 import android.app.Activity
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
-import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -21,8 +14,10 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import app.organicmaps.R
+import fr.hexoria.volt.ev.voice.BenchSummary
 import fr.hexoria.volt.ev.voice.ExternalTtsEngines
-import fr.hexoria.volt.ev.voice.LatencyStats
+import fr.hexoria.volt.ev.voice.SynthesisOutcome
+import fr.hexoria.volt.ev.voice.SynthesisSample
 import fr.hexoria.volt.ev.voice.VoiceBenchCorpus
 import java.io.File
 import java.io.RandomAccessFile
@@ -31,37 +26,42 @@ import kotlin.math.roundToInt
 /**
  * Voice bench (docs/volt/VOICE.md, option E): drives any TTS engine installed on the phone through the
  * Android TextToSpeech API, so VoltNav embeds no engine. Lets the driver pick engine, voice and rate, hear a
- * preview with navigation audio attributes, and measure cold start and synthesis latency (P50/P95/P99).
- * Falls back to the system default engine if the chosen one fails to start. Not used by navigation yet.
+ * preview with navigation audio attributes, and measure cold start and synthesis latency (P50/P95/P99 of
+ * successful syntheses only; errors and timeouts are counted apart). Controls are locked while measuring.
+ * If the chosen engine fails to start or to speak, the lab goes back to the system default engine.
  */
-class VoiceLabActivity : Activity() {
-    private val main = Handler(Looper.getMainLooper())
+class VoiceLabActivity :
+    Activity(),
+    TtsEngineSession.Listener {
     private lateinit var engines: RadioGroup
     private lateinit var voices: RadioGroup
     private lateinit var rateLabel: TextView
+    private lateinit var rateBar: SeekBar
+    private lateinit var previewButton: Button
+    private lateinit var benchButton: Button
     private lateinit var output: TextView
-    private var tts: TextToSpeech? = null
-    private var enginePackage: String? = null
-    private var coldStartMs = -1L
+    private lateinit var focus: NavAudioFocus
+    private var session: TtsEngineSession? = null
     private var rate = 1.0f
-    private var benchRunning = false
-    private val nav = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
+    private var replayPreviewOnReady = false
 
-    // Typed Any so the field does not reference an API 26 class on older phones.
-    private var focus: Any? = null
+    // Bench state: one phrase at a time, so latency is not hidden by queueing.
+    private var bench: MutableList<SynthesisSample>? = null
+    private var benchIndex = 0
+    private var benchStartedAt = 0L
+    private var benchFirstAudioAt = -1L
+    private val dir by lazy { File(getExternalFilesDir(null), "voice-bench").apply { mkdirs() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setTitle(R.string.volt_voice_lab_title)
+        focus = NavAudioFocus(this) { cancelSpeech() }
         val pad = (16 * resources.displayMetrics.density).roundToInt()
         engines = RadioGroup(this)
         voices = RadioGroup(this)
         rateLabel = TextView(this)
         output = TextView(this).apply { setTextIsSelectable(true) }
-        val rateBar = SeekBar(this).apply {
+        rateBar = SeekBar(this).apply {
             max = 50
             progress = 20
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -73,6 +73,22 @@ class VoiceLabActivity : Activity() {
                 override fun onStopTrackingTouch(bar: SeekBar) = Unit
             })
         }
+        previewButton = Button(this).apply {
+            setText(R.string.volt_voice_lab_preview)
+            setOnClickListener { preview() }
+        }
+        benchButton = Button(this).apply {
+            setText(R.string.volt_voice_lab_bench)
+            setOnClickListener {
+                if (bench ==
+                    null
+                ) {
+                    startBench()
+                } else {
+                    stopBench(getString(R.string.volt_voice_lab_stopped))
+                }
+            }
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
@@ -83,18 +99,8 @@ class VoiceLabActivity : Activity() {
             addView(voices)
             addView(rateLabel)
             addView(rateBar)
-            addView(
-                Button(this@VoiceLabActivity).apply {
-                    setText(R.string.volt_voice_lab_preview)
-                    setOnClickListener { preview() }
-                },
-            )
-            addView(
-                Button(this@VoiceLabActivity).apply {
-                    setText(R.string.volt_voice_lab_bench)
-                    setOnClickListener { bench() }
-                },
-            )
+            addView(previewButton)
+            addView(benchButton)
             addView(output)
         }
         setContentView(ScrollView(this).apply { addView(content) })
@@ -102,10 +108,18 @@ class VoiceLabActivity : Activity() {
         connect(null)
     }
 
+    override fun onStop() {
+        // Leaving the screen ends any sound and measure: nothing keeps the focus in the background.
+        if (bench != null) stopBench(getString(R.string.volt_voice_lab_stopped))
+        cancelSpeech()
+        super.onStop()
+    }
+
     override fun onDestroy() {
-        main.removeCallbacksAndMessages(null)
-        abandonFocus()
-        tts?.shutdown()
+        bench = null
+        session?.close()
+        session = null
+        focus.abandon()
         super.onDestroy()
     }
 
@@ -114,50 +128,51 @@ class VoiceLabActivity : Activity() {
         rateLabel.text = getString(R.string.volt_voice_lab_rate, (value * 100).roundToInt())
     }
 
-    /** Starts [engine] (null = system default). Falls back to the default if it fails or hangs. */
+    /** Starts [engine] (null = system default). The session falls back by itself after its init timeout. */
     private fun connect(engine: String?) {
-        tts?.shutdown()
-        enginePackage = engine
-        val started = SystemClock.elapsedRealtime()
-        var settled = false
-        lateinit var created: TextToSpeech
-        val onInit = TextToSpeech.OnInitListener { status ->
-            main.post {
-                if (settled || tts !== created) return@post
-                settled = true
-                coldStartMs = SystemClock.elapsedRealtime() - started
-                if (status == TextToSpeech.SUCCESS) onEngineReady() else fallBack(engine)
-            }
+        session?.close()
+        setControlsEnabled(false)
+        session = TtsEngineSession(this, engine, this)
+    }
+
+    override fun onReady(session: TtsEngineSession) {
+        if (session !== this.session) return
+        session.tts.setAudioAttributes(NavAudioFocus.ATTRIBUTES)
+        fillEngines(session)
+        val french = fillVoices(session)
+        val name = session.enginePackage ?: session.actualEngine
+        output.text = getString(R.string.volt_voice_lab_ready, name, session.coldStartMs, french)
+        setControlsEnabled(true)
+        if (replayPreviewOnReady) {
+            replayPreviewOnReady = false
+            preview()
         }
-        created = if (engine == null) TextToSpeech(this, onInit) else TextToSpeech(this, onInit, engine)
-        tts = created
-        main.postDelayed({
-            if (!settled && tts === created) {
-                settled = true
-                fallBack(engine)
-            }
-        }, INIT_TIMEOUT_MS)
+    }
+
+    override fun onInitFailed(session: TtsEngineSession) {
+        if (session !== this.session) return
+        fallBack(session.enginePackage)
     }
 
     private fun fallBack(failed: String?) {
         output.text = getString(R.string.volt_voice_lab_fallback, failed ?: "default")
-        if (failed != null) connect(null)
+        if (failed != null) {
+            connect(null)
+        } else {
+            setControlsEnabled(false)
+        }
     }
 
-    private fun onEngineReady() {
-        val t = tts ?: return
-        t.setAudioAttributes(nav)
-        t.setOnUtteranceProgressListener(progress)
+    private fun fillEngines(s: TtsEngineSession) {
         engines.setOnCheckedChangeListener(null)
         engines.removeAllViews()
-        val current = enginePackage ?: t.defaultEngine
-        for (info in t.engines) {
+        val current = s.enginePackage ?: s.actualEngine
+        for (info in s.tts.engines) {
             val known = ExternalTtsEngines.byPackage(info.name)
-            val label = info.label + (known?.let { " (${it.license})" } ?: "")
             engines.addView(
                 RadioButton(this).apply {
                     id = View.generateViewId()
-                    text = label
+                    text = info.label + (known?.let { " (${it.license})" } ?: "")
                     tag = info.name
                     isChecked = info.name == current
                 },
@@ -165,162 +180,162 @@ class VoiceLabActivity : Activity() {
         }
         engines.setOnCheckedChangeListener { group, id ->
             val pkg = group.findViewById<RadioButton>(id)?.tag as? String
-            if (pkg != null && pkg != (enginePackage ?: tts?.defaultEngine)) connect(pkg)
+            val now = session?.let { it.enginePackage ?: it.actualEngine }
+            if (pkg != null && pkg != now && bench == null) connect(pkg)
         }
+    }
+
+    private fun fillVoices(s: TtsEngineSession): Int {
         voices.removeAllViews()
-        val french = t.voices.orEmpty()
+        val french = runCatching { s.tts.voices.orEmpty() }.getOrDefault(emptySet())
             .filter { it.locale.language == "fr" }
             .sortedWith(compareBy<Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality })
         for (v in french) {
             voices.addView(
                 RadioButton(this).apply {
                     id = View.generateViewId()
-                    text =
-                        if (v.isNetworkConnectionRequired) {
-                            getString(
-                                R.string.volt_voice_lab_network_voice,
-                                v.name,
-                            )
-                        } else {
-                            v.name
-                        }
+                    text = if (v.isNetworkConnectionRequired) {
+                        getString(R.string.volt_voice_lab_network_voice, v.name)
+                    } else {
+                        v.name
+                    }
                     tag = v
                 },
             )
         }
         (voices.getChildAt(0) as? RadioButton)?.isChecked = true
-        output.text = getString(R.string.volt_voice_lab_ready, current, coldStartMs, french.size)
+        return french.size
+    }
+
+    private fun setControlsEnabled(enabled: Boolean) {
+        for (group in listOf(engines, voices)) setEnabledDeep(group, enabled)
+        rateBar.isEnabled = enabled
+        previewButton.isEnabled = enabled
+        benchButton.isEnabled = enabled || bench != null
+    }
+
+    private fun setEnabledDeep(v: View, enabled: Boolean) {
+        v.isEnabled = enabled
+        if (v is ViewGroup) for (i in 0 until v.childCount) setEnabledDeep(v.getChildAt(i), enabled)
     }
 
     private fun selectedVoice(): Voice? = voices.findViewById<RadioButton>(voices.checkedRadioButtonId)?.tag as? Voice
 
-    private fun prepare(): TextToSpeech? {
-        val t = tts ?: return null
-        selectedVoice()?.let { t.voice = it }
-        t.setSpeechRate(rate)
-        return t
+    private fun prepare(): TtsEngineSession? {
+        val s = session?.takeIf { it.isReady } ?: return null
+        selectedVoice()?.let { v -> runCatching { s.tts.voice = v } }
+        s.tts.setSpeechRate(rate)
+        return s
     }
 
     private fun preview() {
-        val t = prepare() ?: return
-        requestFocus()
-        t.speak(VoiceBenchCorpus.PREVIEW, TextToSpeech.QUEUE_FLUSH, Bundle(), PREVIEW_ID)
+        val s = prepare() ?: return
+        cancelSpeech()
+        focus.request()
+        val ok = s.speak(VoiceBenchCorpus.PREVIEW, PREVIEW_ID, Bundle(), PREVIEW_START_MS, PREVIEW_TOTAL_MS)
+        if (!ok) onUtteranceFailed(PREVIEW_ID, SynthesisOutcome.REJECTED)
     }
 
-    private fun audioManager() = getSystemService(AUDIO_SERVICE) as AudioManager
-
-    private fun requestFocus() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val request = AudioFocusRequest.Builder(
-            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
-        ).setAudioAttributes(nav).build()
-        focus = request
-        audioManager().requestAudioFocus(request)
+    private fun cancelSpeech() {
+        if (bench == null) session?.cancelAll()
+        focus.abandon()
     }
 
-    private fun abandonFocus() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        (focus as? AudioFocusRequest)?.let { audioManager().abandonAudioFocusRequest(it) }
-        focus = null
+    override fun onUtteranceDone(id: String) {
+        if (id == PREVIEW_ID) focus.abandon() else benchEnded(id, SynthesisOutcome.OK)
     }
 
-    // Synthesis to file, one phrase after the other, so latency is not hidden by queueing.
-    private val dir by lazy { File(getExternalFilesDir(null), "voice-bench").apply { mkdirs() } }
-    private val started = LongArray(VoiceBenchCorpus.PHRASES.size)
-    private val firstAudio = LongArray(VoiceBenchCorpus.PHRASES.size)
-    private val done = LongArray(VoiceBenchCorpus.PHRASES.size)
-
-    private fun bench() {
-        if (benchRunning) return
-        benchRunning = true
-        started.fill(-1)
-        firstAudio.fill(-1)
-        done.fill(-1)
-        output.setText(R.string.volt_voice_lab_running)
-        synthesize(0)
-    }
-
-    private fun synthesize(i: Int) {
-        val t = prepare()
-        if (t == null || i >= VoiceBenchCorpus.PHRASES.size) {
-            report()
+    override fun onUtteranceFailed(id: String, outcome: SynthesisOutcome) {
+        if (id != PREVIEW_ID) {
+            benchEnded(id, outcome)
             return
         }
-        started[i] = SystemClock.elapsedRealtime()
-        val result = t.synthesizeToFile(VoiceBenchCorpus.PHRASES[i], Bundle(), File(dir, "p$i.wav"), "$BENCH_PREFIX$i")
-        if (result != TextToSpeech.SUCCESS) synthesize(i + 1)
-    }
-
-    private val progress = object : UtteranceProgressListener() {
-        override fun onStart(id: String) = Unit
-
-        override fun onAudioAvailable(id: String, audio: ByteArray) {
-            val i = benchIndex(id) ?: return
-            if (firstAudio[i] < 0) firstAudio[i] = SystemClock.elapsedRealtime()
-        }
-
-        override fun onDone(id: String) = finished(id)
-
-        @Deprecated("Required override")
-        override fun onError(id: String) = finished(id)
-
-        override fun onError(id: String, errorCode: Int) = finished(id)
-
-        private fun finished(id: String) {
-            if (id == PREVIEW_ID) {
-                main.post { abandonFocus() }
-                return
-            }
-            val i = benchIndex(id) ?: return
-            done[i] = SystemClock.elapsedRealtime()
-            main.post { synthesize(i + 1) }
+        focus.abandon()
+        val engine = session?.enginePackage
+        output.text = getString(R.string.volt_voice_lab_preview_failed, engine ?: "default", outcome.name)
+        if (engine != null) {
+            // Guaranteed fallback: the same preview with the system voice.
+            replayPreviewOnReady = true
+            connect(null)
         }
     }
 
-    private fun benchIndex(id: String) = id.removePrefix(BENCH_PREFIX).takeIf {
-        id.startsWith(BENCH_PREFIX)
-    }?.toIntOrNull()
+    override fun onFirstAudio(id: String) {
+        if (id == benchId(benchIndex) && benchFirstAudioAt < 0) benchFirstAudioAt = SystemClock.elapsedRealtime()
+    }
 
-    private fun report() {
-        benchRunning = false
-        val total = VoiceBenchCorpus.PHRASES.indices.map { if (done[it] < 0) -1 else done[it] - started[it] }
-        val first = VoiceBenchCorpus.PHRASES.indices.map {
-            if (firstAudio[it] <
-                0
-            ) {
-                -1
-            } else {
-                firstAudio[it] - started[it]
-            }
+    private fun startBench() {
+        if (prepare() == null) return
+        cancelSpeech()
+        bench = mutableListOf()
+        setControlsEnabled(false)
+        benchButton.setText(R.string.volt_voice_lab_stop)
+        output.setText(R.string.volt_voice_lab_running)
+        benchIndex = -1
+        nextPhrase()
+    }
+
+    private fun nextPhrase() {
+        val samples = bench ?: return
+        val s = session?.takeIf { it.isReady }
+        benchIndex++
+        if (s == null || benchIndex >= VoiceBenchCorpus.PHRASES.size) {
+            report(samples)
+            return
         }
-        val audio = VoiceBenchCorpus.PHRASES.indices.map { wavSeconds(File(dir, "p$it.wav")) }
-        val engine = enginePackage ?: tts?.defaultEngine
+        val file = File(dir, "p$benchIndex.wav").apply { delete() }
+        benchStartedAt = SystemClock.elapsedRealtime()
+        benchFirstAudioAt = -1
+        val text = VoiceBenchCorpus.PHRASES[benchIndex]
+        if (!s.synthesizeToFile(text, file, benchId(benchIndex), BENCH_TIMEOUT_MS)) {
+            samples += SynthesisSample(benchIndex, SynthesisOutcome.REJECTED)
+            output.post { nextPhrase() }
+        }
+    }
+
+    private fun benchEnded(id: String, outcome: SynthesisOutcome) {
+        val samples = bench ?: return
+        if (id != benchId(benchIndex)) return // late callback of a stopped measure
+        val total = SystemClock.elapsedRealtime() - benchStartedAt
+        val first = if (benchFirstAudioAt < 0) -1 else benchFirstAudioAt - benchStartedAt
+        val audio = if (outcome == SynthesisOutcome.OK) wavSeconds(File(dir, "p$benchIndex.wav")) else -1.0
+        samples += SynthesisSample(benchIndex, outcome, total, first, audio)
+        nextPhrase()
+    }
+
+    private fun stopBench(message: String) {
+        bench = null
+        session?.cancelAll()
+        benchButton.setText(R.string.volt_voice_lab_bench)
+        setControlsEnabled(session?.isReady == true)
+        output.text = message
+    }
+
+    private fun report(samples: List<SynthesisSample>) {
+        val s = session
+        val engine = s?.enginePackage ?: s?.actualEngine
         val voice = selectedVoice()?.name
-        val csv = buildString {
-            appendLine("engine,voice,rate,cold_start_ms,phrase,synth_ms,first_audio_ms,audio_s")
-            for (i in total.indices) {
-                appendLine(
-                    "$engine,$voice,$rate,$coldStartMs,$i,${total[i]},${first[i]},${audio[i]}",
-                )
-            }
-        }
-        File(dir, "bench-${System.currentTimeMillis()}.csv").writeText(csv)
-        val s = LatencyStats.of(total.drop(1))
-        val rtf = total.indices.filter {
-            total[it] > 0 && audio[it] > 0
-        }.map { total[it] / 1000.0 / audio[it] }.sorted()
-        output.text = getString(
-            R.string.volt_voice_lab_result,
-            engine,
-            voice ?: "-",
-            coldStartMs,
-            total.firstOrNull() ?: -1,
-            s.p50 ?: -1,
-            s.p95 ?: -1,
-            s.p99 ?: -1,
-            LatencyStats.of(first.drop(1)).p50 ?: -1,
-            if (rtf.isEmpty()) -1.0 else rtf[rtf.size / 2],
-            dir.absolutePath,
+        val cold = s?.coldStartMs ?: -1
+        File(
+            dir,
+            "bench-${System.currentTimeMillis()}.csv",
+        ).writeText(BenchSummary.csv(engine, voice, rate, cold, samples))
+        val sum = BenchSummary.of(samples)
+        stopBench(
+            getString(R.string.volt_voice_lab_outcomes, sum.ok, sum.errors, sum.timeouts, sum.rejected) + "\n" +
+                getString(
+                    R.string.volt_voice_lab_result,
+                    engine,
+                    voice ?: "-",
+                    cold,
+                    sum.warmUpMs ?: -1,
+                    sum.latency.p50 ?: -1,
+                    sum.latency.p95 ?: -1,
+                    sum.latency.p99 ?: -1,
+                    sum.firstAudio.p50 ?: -1,
+                    sum.medianRtf ?: -1.0,
+                    dir.absolutePath,
+                ),
         )
     }
 
@@ -337,9 +352,12 @@ class VoiceLabActivity : Activity() {
     }.getOrDefault(-1.0)
 
     private companion object {
-        const val INIT_TIMEOUT_MS = 10_000L
         const val PREVIEW_ID = "volt-preview"
-        const val BENCH_PREFIX = "volt-bench-"
+        const val PREVIEW_START_MS = 5_000L
+        const val PREVIEW_TOTAL_MS = 20_000L
+        const val BENCH_TIMEOUT_MS = 15_000L
         const val HEADER = 44
+
+        fun benchId(i: Int) = "volt-bench-$i"
     }
 }

@@ -51,6 +51,17 @@ public enum TtsPlayer
 
   public static Runnable sOnReloadCallback = null;
 
+  /// Volt hook: optional voice path (VoltNav Voice). Returning false keeps the system voice path below.
+  public interface Delegate
+  {
+    boolean playTurnNotifications(@NonNull String[] turnNotifications);
+
+    void stop();
+  }
+
+  @Nullable
+  public static volatile Delegate sDelegate = null;
+
   private static final CopyOnWriteArrayList<Runnable> sStateChangedListeners = new CopyOnWriteArrayList<>();
 
   private ContentObserver mTtsEngineObserver;
@@ -322,6 +333,19 @@ public enum TtsPlayer
     if (!isReady())
       return;
 
+    final Delegate delegate = sDelegate;
+    if (delegate != null && Config.TTS.isEnabled() && delegate.playTurnNotifications(turnNotifications))
+      return;
+
+    playTurnNotificationsWithSystemVoice(turnNotifications);
+  }
+
+  /// Organic Maps path, also the fallback of the Volt delegate.
+  public void playTurnNotificationsWithSystemVoice(@NonNull String[] turnNotifications)
+  {
+    if (!isReady())
+      return;
+
     for (int i = 0; i < turnNotifications.length; i++)
     {
       final String text = turnNotifications[i];
@@ -377,6 +401,9 @@ public enum TtsPlayer
 
   public void stop()
   {
+    final Delegate delegate = sDelegate;
+    if (delegate != null)
+      delegate.stop();
     if (!isReady())
       return;
 

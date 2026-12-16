@@ -17,9 +17,9 @@
     app:singleLineTitle="false"
     android:order="0" />
   <Preference
-    android:key="volt_voice_lab"
-    android:title="@string/volt_voice_lab_title"
-    android:summary="@string/volt_voice_lab_summary"
+    android:key="volt_nav_voice"
+    android:title="@string/volt_voice_settings_title"
+    android:summary="@string/volt_voice_settings_summary"
     app:singleLineTitle="false"
     android:order="0" />
   <Preference

@@ -59,9 +59,9 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     final Preference voltAppearance = findPreference("volt_nav_appearance");
     if (voltAppearance != null)
       voltAppearance.setIntent(new Intent(requireContext(), fr.hexoria.volt.app.VehicleAppearanceActivity.class));
-    final Preference voltVoiceLab = findPreference("volt_voice_lab");
-    if (voltVoiceLab != null)
-      voltVoiceLab.setIntent(new Intent(requireContext(), fr.hexoria.volt.app.voice.VoiceLabActivity.class));
+    final Preference voltVoice = findPreference("volt_nav_voice");
+    if (voltVoice != null)
+      voltVoice.setIntent(new Intent(requireContext(), fr.hexoria.volt.app.voice.VoiceSettingsActivity.class));
     initStoragePrefCallbacks();
     initMeasureUnitsPrefsCallbacks();
     initZoomPrefsCallbacks();

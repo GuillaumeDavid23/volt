@@ -1,0 +1,188 @@
+package fr.hexoria.volt.app.voice
+
+import android.content.Context
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Log
+import fr.hexoria.volt.ev.voice.SynthesisOutcome
+import java.io.File
+
+/**
+ * One connection to an installed TTS engine (option E, docs/volt/VOICE.md), used by the voice lab and by
+ * navigation. Guarantees, all callbacks being delivered on the main thread:
+ * - init reports [Listener.onReady] or [Listener.onInitFailed] exactly once, failing after [initTimeoutMs];
+ * - each utterance ends exactly once, by [Listener.onUtteranceDone] or [Listener.onUtteranceFailed]
+ *   (engine error, no start in time, or too long); the engine is stopped on a timeout;
+ * - nothing is reported after [close] or for an utterance already ended (late engine callbacks).
+ */
+class TtsEngineSession(
+    context: Context,
+    /** null = system default engine. */
+    val enginePackage: String?,
+    private val listener: Listener,
+    private val initTimeoutMs: Long = INIT_TIMEOUT_MS,
+) {
+    interface Listener {
+        fun onReady(session: TtsEngineSession)
+
+        fun onInitFailed(session: TtsEngineSession)
+
+        fun onUtteranceStart(id: String) = Unit
+
+        fun onFirstAudio(id: String) = Unit
+
+        fun onUtteranceDone(id: String)
+
+        fun onUtteranceFailed(id: String, outcome: SynthesisOutcome)
+    }
+
+    enum class State { INITIALIZING, READY, FAILED, CLOSED }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val createdAt = SystemClock.elapsedRealtime()
+    private val pending = HashMap<String, Runnable>()
+    private val started = HashSet<String>()
+    private val withAudio = HashSet<String>()
+
+    var state = State.INITIALIZING
+        private set
+    var coldStartMs = -1L
+        private set
+    val tts: TextToSpeech
+
+    init {
+        val onInit = TextToSpeech.OnInitListener { status ->
+            main.post { settleInit(status == TextToSpeech.SUCCESS) }
+        }
+        tts = if (enginePackage == null) {
+            TextToSpeech(context.applicationContext, onInit)
+        } else {
+            TextToSpeech(context.applicationContext, onInit, enginePackage)
+        }
+        tts.setOnUtteranceProgressListener(Progress())
+        main.postDelayed({ settleInit(false) }, initTimeoutMs)
+    }
+
+    val isReady: Boolean get() = state == State.READY
+
+    /** Package that really answered (the system may substitute the default engine). */
+    val actualEngine: String? get() = if (isReady) runCatching { tts.defaultEngine }.getOrNull() else null
+
+    private fun settleInit(success: Boolean) {
+        if (state != State.INITIALIZING) return
+        coldStartMs = SystemClock.elapsedRealtime() - createdAt
+        if (success) {
+            state = State.READY
+            listener.onReady(this)
+        } else {
+            Log.w(TAG, "Engine $enginePackage failed to start")
+            state = State.FAILED
+            listener.onInitFailed(this)
+        }
+    }
+
+    /**
+     * Speaks [text]. Fails the utterance if it has not started after [startTimeoutMs] or not ended after
+     * [totalTimeoutMs]. Returns false, reporting nothing, if the engine refused the request.
+     */
+    fun speak(text: String, id: String, params: Bundle, startTimeoutMs: Long, totalTimeoutMs: Long): Boolean {
+        if (!isReady || id in pending) return false
+        val ok = runCatching { tts.speak(text, TextToSpeech.QUEUE_ADD, params, id) }.getOrDefault(TextToSpeech.ERROR)
+        if (ok != TextToSpeech.SUCCESS) return false
+        watch(id, totalTimeoutMs)
+        main.postDelayed({
+            if (id in pending && id !in started) fail(id, SynthesisOutcome.TIMEOUT)
+        }, startTimeoutMs)
+        return true
+    }
+
+    fun playSilence(ms: Long, id: String): Boolean = isReady &&
+        runCatching { tts.playSilentUtterance(ms, TextToSpeech.QUEUE_ADD, id) }.getOrNull() == TextToSpeech.SUCCESS
+
+    /** Synthesizes [text] into [file] without playing it, failing after [timeoutMs]. */
+    fun synthesizeToFile(text: String, file: File, id: String, timeoutMs: Long): Boolean {
+        if (!isReady || id in pending) return false
+        val ok = runCatching { tts.synthesizeToFile(text, Bundle(), file, id) }.getOrDefault(TextToSpeech.ERROR)
+        if (ok != TextToSpeech.SUCCESS) return false
+        watch(id, timeoutMs)
+        return true
+    }
+
+    fun hasAudio(id: String) = id in withAudio
+
+    /** Stops every utterance; none of them reports anything afterwards. */
+    fun cancelAll() {
+        for (r in pending.values) main.removeCallbacks(r)
+        pending.clear()
+        started.clear()
+        withAudio.clear()
+        if (isReady) runCatching { tts.stop() }
+    }
+
+    fun close() {
+        if (state == State.CLOSED) return
+        cancelAll()
+        state = State.CLOSED
+        main.removeCallbacksAndMessages(null)
+        runCatching { tts.shutdown() }
+    }
+
+    private fun watch(id: String, timeoutMs: Long) {
+        val timeout = Runnable { fail(id, SynthesisOutcome.TIMEOUT) }
+        pending[id] = timeout
+        main.postDelayed(timeout, timeoutMs)
+    }
+
+    private fun end(id: String): Boolean {
+        val timeout = pending.remove(id) ?: return false
+        main.removeCallbacks(timeout)
+        started.remove(id)
+        return true
+    }
+
+    private fun fail(id: String, outcome: SynthesisOutcome) {
+        if (!end(id)) return
+        withAudio.remove(id)
+        if (outcome == SynthesisOutcome.TIMEOUT) {
+            Log.w(TAG, "Utterance $id timed out on $enginePackage")
+            // The engine may still be busy with it: stop it so the next instruction is not delayed.
+            if (pending.isEmpty()) runCatching { tts.stop() }
+        }
+        listener.onUtteranceFailed(id, outcome)
+    }
+
+    private inner class Progress : UtteranceProgressListener() {
+        override fun onStart(id: String) = post(id) {
+            if (id in pending && started.add(id)) listener.onUtteranceStart(id)
+        }
+
+        override fun onAudioAvailable(id: String, audio: ByteArray) = post(id) {
+            if (id in pending && withAudio.add(id)) listener.onFirstAudio(id)
+        }
+
+        override fun onDone(id: String) = post(id) {
+            if (end(id)) listener.onUtteranceDone(id)
+        }
+
+        @Deprecated("Required override")
+        override fun onError(id: String) = post(id) { fail(id, SynthesisOutcome.ERROR) }
+
+        override fun onError(id: String, errorCode: Int) = post(id) { fail(id, SynthesisOutcome.ERROR) }
+
+        override fun onStop(id: String, interrupted: Boolean) = post(id) { fail(id, SynthesisOutcome.ERROR) }
+
+        private inline fun post(id: String?, crossinline block: () -> Unit) {
+            if (id == null) return
+            main.post { if (state == State.READY) block() }
+        }
+    }
+
+    companion object {
+        private const val TAG = "VoltTts"
+        const val INIT_TIMEOUT_MS = 10_000L
+    }
+}

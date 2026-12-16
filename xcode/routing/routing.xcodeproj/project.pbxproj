@@ -122,6 +122,8 @@
 		56555E591D897D28009D786D /* testingmain.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6742ACDE1C68A13F009CB89E /* testingmain.cpp */; };
 		5670595D1F3AF97F0062672D /* checkpoint_predictor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5670595B1F3AF97F0062672D /* checkpoint_predictor.cpp */; };
 		5670595E1F3AF97F0062672D /* checkpoint_predictor.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5670595C1F3AF97F0062672D /* checkpoint_predictor.hpp */; };
+		B0170A0000000000000000A1 /* volt_route_profile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000000A0 /* volt_route_profile.cpp */; };
+		B0170A0000000000000000A3 /* volt_route_profile.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170A0000000000000000A2 /* volt_route_profile.hpp */; };
 		B0170A000000000000000002 /* volt_avoid.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170A000000000000000001 /* volt_avoid.cpp */; };
 		B0170A000000000000000004 /* volt_avoid.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170A000000000000000003 /* volt_avoid.hpp */; };
 		B0170A000000000000000006 /* volt_route_choice.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170A000000000000000005 /* volt_route_choice.cpp */; };
@@ -409,6 +411,8 @@
 		567059591F3AF96D0062672D /* checkpoint_predictor_test.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = checkpoint_predictor_test.cpp; sourceTree = "<group>"; };
 		5670595B1F3AF97F0062672D /* checkpoint_predictor.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = checkpoint_predictor.cpp; sourceTree = "<group>"; };
 		5670595C1F3AF97F0062672D /* checkpoint_predictor.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = checkpoint_predictor.hpp; sourceTree = "<group>"; };
+		B0170A0000000000000000A0 /* volt_route_profile.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_route_profile.cpp; sourceTree = "<group>"; };
+		B0170A0000000000000000A2 /* volt_route_profile.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_route_profile.hpp; sourceTree = "<group>"; };
 		B0170A000000000000000001 /* volt_avoid.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_avoid.cpp; sourceTree = "<group>"; };
 		B0170A000000000000000003 /* volt_avoid.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_avoid.hpp; sourceTree = "<group>"; };
 		B0170A000000000000000005 /* volt_route_choice.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_route_choice.cpp; sourceTree = "<group>"; };
@@ -708,6 +712,8 @@
 				569472402418C8220013CD21 /* car_directions.cpp */,
 				5670595C1F3AF97F0062672D /* checkpoint_predictor.hpp */,
 				5670595B1F3AF97F0062672D /* checkpoint_predictor.cpp */,
+				B0170A0000000000000000A0 /* volt_route_profile.cpp */,
+				B0170A0000000000000000A2 /* volt_route_profile.hpp */,
 				B0170A000000000000000001 /* volt_avoid.cpp */,
 				B0170A000000000000000003 /* volt_avoid.hpp */,
 				B0170A000000000000000005 /* volt_route_choice.cpp */,
@@ -932,6 +938,7 @@
 				4408A63D21F1E7F0008171B8 /* index_graph_starter_joints.hpp in Headers */,
 				D526BA7C241FC5580076E0B0 /* guides_graph.hpp in Headers */,
 				5670595E1F3AF97F0062672D /* checkpoint_predictor.hpp in Headers */,
+				B0170A0000000000000000A3 /* volt_route_profile.hpp in Headers */,
 				B0170A000000000000000004 /* volt_avoid.hpp in Headers */,
 				B0170A000000000000000008 /* volt_route_choice.hpp in Headers */,
 				B0170A00000000000000000C /* volt_weighting.hpp in Headers */,
@@ -1298,6 +1305,7 @@
 				D52EF20225260E1500DFEB57 /* directions_engine.cpp in Sources */,
 				670EE5751B664796001E8064 /* router.cpp in Sources */,
 				5670595D1F3AF97F0062672D /* checkpoint_predictor.cpp in Sources */,
+				B0170A0000000000000000A1 /* volt_route_profile.cpp in Sources */,
 				B0170A000000000000000002 /* volt_avoid.cpp in Sources */,
 				B0170A000000000000000006 /* volt_route_choice.cpp in Sources */,
 				B0170A00000000000000000A /* volt_weighting.cpp in Sources */,

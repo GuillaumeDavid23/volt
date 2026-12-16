@@ -1,6 +1,7 @@
 #include "testing/testing.hpp"
 
 #include "routing/route.hpp"
+#include "routing/volt_route_profile.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/turns.hpp"
 
@@ -158,6 +159,29 @@ UNIT_TEST(Volt_RemainingDistancesToCheckpoints)
   distances = route.GetRemainingDistancesToCheckpointsM();
   TEST_EQUAL(distances.size(), 1, ());
   TEST_LESS_OR_EQUAL(distances[0], toFinish, ());
+}
+
+UNIT_TEST(Volt_RouteEnergyProfile)
+{
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+  FillSegmentInfo(kTestTimes, routeSegments);
+  route.SetRouteSegments(std::move(routeSegments));
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+
+  auto const profile = volt::GetRouteEnergyProfile(route);
+  auto const & segments = route.GetRouteSegments();
+  TEST_EQUAL(profile.size(), segments.size() + 1, ());
+  TEST(profile.front().m_latLon.EqualDxDy(mercator::ToLatLon(kTestGeometry.front()), 1e-9), ());
+  TEST_EQUAL(profile.front().m_distM, 0.0, ());
+  for (size_t i = 0; i < segments.size(); ++i)
+  {
+    TEST_EQUAL(profile[i + 1].m_distM, segments[i].GetDistFromBeginningMeters(), ());
+    TEST_EQUAL(profile[i + 1].m_timeS, segments[i].GetTimeFromBeginningSec(), ());
+    TEST_LESS_OR_EQUAL(profile[i].m_distM, profile[i + 1].m_distM, ());
+  }
 }
 
 UNIT_TEST(DistanceAndTimeToCurrentTurnTest)

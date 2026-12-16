@@ -59,3 +59,19 @@
 - 🟡 Live Update Android 16 (puce de barre d'état, Now Bar Samsung) avec barre de progression (non vérifié sur One UI)
 - ⬜ Arrêts de recharge sur la barre de progression, alertes batterie (contrat `EvNotificationPolicy` prêt, rien de branché)
 - ⬜ Nom « VoltNav » dans l'en-tête (chantier branding Android)
+
+## Routing Engine 2.0
+
+Détail et mesures : [ROUTING_ENGINE_REVIEW.md](ROUTING_ENGINE_REVIEW.md).
+
+- 🟡 Profils Intelligent / Économique / Rapide / Confort dans le moteur C++ (coût de sélection seulement, durée affichée inchangée ; testés en unitaire et au benchmark, jamais conduits)
+- 🟡 Choix des 3 itinéraires (sans péage, sans péage différent, péage si plus rapide ou plus confortable) et mesure de recouvrement (testés, pas encore appelés par l'app)
+- 🟡 Hystérésis de recalcul (fonction testée, pas encore branchée)
+- 🟡 Distance le long du trajet jusqu'aux étapes (C++ testé, JNI à faire par le fil Android Auto)
+- ✅ Benchmark reproductible Somme / Pas-de-Calais / Lille, moteur upstream contre profils VoltNav (`tools/volt/routing_bench/`)
+- ⬜ Choix du profil dans les réglages
+- ⬜ Vraie deuxième route sans péage (méthode de pénalité)
+- ⬜ Trafic branché sur le moteur (avec la PR #11)
+- ⬜ Recherche périodique d'une meilleure route pendant la navigation
+- ⬜ Consommation apprise par véhicule utilisée par le moteur
+- ⬜ Nouvel écran de préparation d'itinéraire et panneau de navigation

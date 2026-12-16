@@ -1,0 +1,243 @@
+# VoltNav Routing Engine 2.0 : audit, architecture et premières mesures
+
+Rapport destiné à la contre-expertise (ChatGPT). Rédigé le 16/12/2026. Branche `claude/project-thread-v3b370`, PR brouillon (lien dans la PR elle-même). Base auditée : `main` 3dff4b98 (Organic Maps upstream fusionné, voir `git log`). SHA de la version mesurée : celui du commit qui contient ce rapport.
+
+## 1. Résumé
+
+- **Décision : garder le moteur C++ d'Organic Maps et l'étendre**, pas le remplacer. Il calcule hors ligne sur le téléphone, avec des données déjà embarquées dans les cartes, et il possède déjà l'essentiel des briques demandées (A* bidirectionnel, séparation coût/ETA, restrictions, accès, péages évitables, alternatives, ajustement de route). Aucun des moteurs comparés (Valhalla, OSRM, GraphHopper, BRouter) n'apporte assez pour justifier une réécriture, et tous imposeraient un second format de données sur le téléphone (section 4).
+- **Livré dans cette PR, sans rien fusionner :**
+  1. Quatre profils centralisés (`Rapide` = moteur upstream à l'identique, `Intelligent` par défaut, `Économique`, `Confort`) dans `libs/routing/volt_weighting.{hpp,cpp}`. Ils ne modifient que le **coût de sélection** (`Purpose::Weight`) : la durée affichée (`Purpose::ETA`) et la distance restent physiques. Toute pondération est ≥ au poids upstream, donc l'heuristique A* reste admissible.
+  2. Anti-raccourcis : multiplicateurs sur les rues résidentielles, de desserte, chemins, routes non revêtues et petites routes en agglomération, plus un coût par changement de direction ≥ 30°. Les routes primaires et secondaires ne sont jamais pénalisées (destinations rurales accessibles).
+  3. Coût énergétique de sélection : un modèle générique Wh/km(vitesse) valorisé en secondes par kWh (30 s/kWh en Intelligent, 180 en Économique).
+  4. Choix des trois itinéraires (meilleur sans péage, deuxième sans péage réellement différent, péage s'il fait gagner ≥ 5 min et ≥ 5 % ou s'il est nettement plus confortable à durée comparable), avec une mesure de recouvrement : `libs/routing/volt_route_choice.{hpp,cpp}`.
+  5. Hystérésis de recalcul (`DecideSwitch`) : gain minimal max(3 min, 8 % du temps restant), doublé si la nouvelle route coûte ≥ 5 % d'énergie en plus, 5 min entre deux propositions, bascule immédiate sur fermeture confirmée.
+  6. Distance restante jusqu'à chaque point intermédiaire le long du trajet (`Route::GetRemainingDistancesToCheckpointsM`), demandée par le fil Android Auto pour remplacer l'approximation géographique `RouteCorridor.kmAhead`.
+  7. Contrat Kotlin `fr.hexoria.volt.ev.routing.RouteOption` partagé par l'écran d'itinéraire, Android Auto et la planification de recharge (aucune donnée inventée : péage, trafic, énergie et batterie à l'arrivée sont nullables ou explicitement « inconnus »).
+  8. Un benchmark reproductible (`tools/volt/routing_bench/`, outil C++ `volt_routing_bench`) sur 21 trajets de la Somme, du Pas-de-Calais et de Lille, qui compare le moteur upstream intact aux quatre profils.
+- **Mesures (section 6)** : le profil Rapide reproduit le moteur upstream à l'identique sur les 38 calculs. Intelligent, sur 17 trajets voiture × 2 : durée totale +0,9 %, distance −4 %, petites routes −38 %, énergie estimée −7,5 %, temps de calcul +7 %. Piéton et vélo inchangés. Deux défauts trouvés : le profil Économique accepte un détour de +29 min (Arras → Calais sans péage) et le générateur d'alternatives upstream ne fournit une deuxième route sans péage vraiment différente que dans 2 trajets sur 17.
+- **Non fait, et dit tel quel :** rien n'est branché dans l'interface Android (le profil se lit dans les réglages C++ `VoltNavigationProfile`, sans écran pour le choisir) ; le choix des trois itinéraires n'est pas encore appelé par le routeur de l'app (seulement par le benchmark et les tests) ; le trafic n'est pas branché ; aucun essai sur téléphone ni en voiture.
+
+## 2. État par niveau de validation
+
+| Élément | Implémenté | Compilé | Testé automatiquement | Benchmark | Téléphone | Android Auto | Voiture |
+|---|---|---|---|---|---|---|---|
+| Profils de pondération C++ | oui | oui (Linux, Release) | oui (routing_tests) | oui | non | non | non |
+| Coût de virage, coût énergie | oui | oui | oui | oui | non | non | non |
+| Choix des 3 itinéraires + similarité | oui | oui | oui | oui (hors app) | non | non | non |
+| Hystérésis de recalcul | oui (fonction pure) | oui | oui | non | non | non | non |
+| Distances jusqu'aux points intermédiaires | oui (C++) | oui | oui | non | non (pas de JNI) | non | non |
+| `RouteOption` Kotlin | oui | oui | oui (JVM) | non | non | non | non |
+| Compilation Android complète (NDK) | | non vérifiée ici : la CI le fera | | | | | |
+
+## 3. Audit du moteur existant
+
+### 3.1 Organisation
+
+- `libs/routing/index_router.cpp` : point d'entrée (`IndexRouter::CalculateRoute`). Accroche les points de départ et d'arrivée sur plusieurs segments candidats, choisit le mode de graphe, lance A*, reconstruit la route et calcule une alternative.
+- `libs/routing/base/astar_algorithm.hpp` : A* **bidirectionnel** (`FindPathBidirectional`), avec potentiels, plus `AdjustRoute` (raccord rapide à la route précédente après une sortie de route de moins de 5 km).
+- Modes de graphe (`WorldGraphMode`) : `Joints` (graphe compressé aux intersections) quand départ et arrivée sont dans des cartes voisines ou à moins de 300 km ; `LeapsOnly` au-delà, avec des **poids inter-cartes précalculés à la génération des cartes** (section `cross_mwm`). Conséquence importante : sur les trajets > 300 km, toute pondération VoltNav ne s'applique qu'aux portions locales, le milieu du trajet suit les poids upstream précalculés. Tous les trajets du benchmark sont en mode `Joints`.
+- `libs/routing/edge_estimator.cpp` : coût d'un segment. Deux usages strictement séparés existent déjà : `Purpose::Weight` (coût minimisé par A*) et `Purpose::ETA` (temps affiché). C'est la base de la séparation demandée.
+- `libs/routing/index_graph.cpp` (`GetPenalties`) : pénalités au passage d'un segment à l'autre : demi-tour 2 min, embarquement ferry 20 min, entrée/sortie de voie de service ou zone de rencontre 30 s (poids seulement), franchissements de zones d'accès privé/destination (composante lexicographique séparée du poids), accès conditionnels.
+- `libs/routing/routing_session.cpp` : suivi de navigation. Sortie de route détectée par un compteur (`kOnRouteMissedCount` = 10, double incrément si la vitesse GPS est connue), puis recalcul (ajustement si < 5 km de la route et > 10 km de l'arrivée, sinon recalcul complet). **Aucune recherche périodique d'une meilleure route** et donc aucune hystérésis : le recalcul ne se déclenche que hors route ou sur mise à jour du trafic.
+
+### 3.2 Modèle de vitesse et pondérations voiture
+
+- Vitesses par classe de route et dans/hors agglomération (`routing_common/car_model_coefs.hpp`), remplacées par les `maxspeed` OSM quand elles existent (section `maxspeeds`), avec facteurs distincts poids/ETA (ex. autoroute 0,95 / 0,93). L'indicateur « en agglomération » vient de la section `city_roads`.
+- Pas d'effet du dénivelé pour la voiture (`GetCarClimbPenalty` = 1) ; les altitudes ne sont même pas chargées pour la voiture dans l'app.
+- Upstream a ajouté en 2026 une stratégie `DistanceBiased` : les routes au-dessus de 40 km/h (secondaires et plus) sont classées à la distance, les plus lentes gardent leur coût. Elle sert à produire **l'unique alternative** affichée, avec un plafond de durée de 1,5× la route principale (`kMaxAltEtaRatio`).
+- Péages, autoroutes, ferries, chemins non revêtus : exclusions **strictes** (`RoutingOptions`, segments retirés du graphe). Il n'existe pas de préférence « douce ».
+- Restrictions de manœuvre (`no_*`, `only_*`), accès, `access:conditional` et horaires sont lus depuis les cartes.
+
+### 3.3 Trafic hérité de MAPS.ME
+
+- La structure existe encore : `traffic::SpeedGroup` (G0 à G5, `TempBlock` = route fermée, `Unknown`), `TrafficStash`, `TrafficManager` côté `Framework`. `Unknown` est déjà distinct de `G5` (fluide) : la distinction « absence de données ≠ fluide » est possible sans refonte.
+- Tout est **désactivé** : `CreateTrafficStash` renvoie `nullptr` (`index_router.cpp:159`) et `TrafficManager::SetEnabled` est commenté (`framework.cpp:441`). Le serveur MAPS.ME n'existe plus.
+- Défaut constaté (aussi par le fil Traffic Engine) : `CarEstimator::CalcSegmentWeight` multiplie le temps par le facteur de trafic **et** par 1,8 « pour être plus réaliste », pour `Weight` comme pour `ETA`. C'est une pénalité arbitraire mélangée au temps affiché. À corriger au rebranchement : vitesse observée dans l'ETA, marge de prudence seulement dans le poids.
+
+### 3.4 Alternatives upstream
+
+Upstream (versions de juin et septembre 2026, voir [organicmaps.app/news](https://organicmaps.app/news/2026-06-29/satellite-imagery-public-transport-routes-alternate-routes-new-search-and-route-planning-interface-for-android-large-accessibility-fonts/) et [AlternativeTo, octobre 2026](https://alternativeto.net/news/2026/10/organic-maps-brings-improved-alternative-routes-intermittent-water-areas-and-more/)) calcule une seule alternative, avec l'autre stratégie (Normal ↔ DistanceBiased), et ne l'affiche que si elle diffère (point médian de la plus longue différence) et reste sous 1,5× la durée. Il n'y a pas de mesure de similarité ni de troisième route. Le benchmark montre que cette alternative est souvent absente, quasi identique ou trop lente (section 6).
+
+### 3.5 Ce qui est réutilisé plutôt que recréé
+
+Séparation `Weight`/`ETA`, admissibilité contrôlée par `CHECK` dans le constructeur de l'estimateur, `RoutingOptions` pour l'exclusion stricte des péages, `RouterDelegate` pour passer les options par requête, `RouteSegment::GetRoadTypes()` pour mesurer péage et non-revêtu, sous-itinéraires pour les distances aux étapes, `SpeedGroup::Unknown` pour le trafic, `nativeGetRouteEnergyProfile` (Volt, déjà en place) pour l'énergie par route.
+
+## 4. Comparaison avec Valhalla, OSRM, GraphHopper, BRouter
+
+| | Organic Maps (actuel) | Valhalla | OSRM | GraphHopper | BRouter |
+|---|---|---|---|---|---|
+| Licence | Apache 2.0 | MIT | BSD-2 | Apache 2.0 | MIT ([dépôt](https://github.com/abrensch/brouter)) |
+| Langage | C++ | C++ | C++ | Java | Java |
+| Hors ligne sur Android | oui, en production | possible, tuiles lourdes, pas d'app de référence | non prévu (serveur, mémoire) | possible (anciennes versions Android), non maintenu | oui (app dédiée) |
+| Préparation | graphe dans les cartes MWM | tuiles hiérarchiques | Contraction Hierarchies / MLD : pondérations figées à la préparation | CH (figé) ou LM / flexible (pondérations à la requête) | aucun précalcul, profils scriptés à la requête |
+| Pondération à la requête | oui (estimateur C++) | oui (« costing » dynamique, très riche) | non, sauf re-préparation | oui en mode flexible / LM, « custom models » | oui, profils très expressifs |
+| Alternatives | 1 (autre stratégie) | via-nœuds + filtrage | via-nœuds (plateaux) | via-nœuds, mode alternatif | méthode de pénalité (« rerun with penalties », [doc](https://brouter.de/brouter/alternatives.html)) |
+| Énergie / dénivelé | non pour la voiture | dénivelé pour vélo/piéton | non | élévation dans les modèles | oui (cœur du moteur, vélo) |
+| Trafic | structures MAPS.ME désactivées | trafic temps réel par tuiles (« live traffic ») | mise à jour de vitesses par re-préparation | via « custom model » / mises à jour | non |
+
+Ce qu'on en retient pour VoltNav, sans importer de code :
+
+- **OSRM** est exclu pour le téléphone (pondérations figées, conçu pour serveur). Sa méthode des via-nœuds à plateaux est une bonne référence pour les alternatives.
+- **Valhalla** a le modèle de coût le plus proche du besoin (coûts dynamiques, séparation coût/temps, trafic par tuile), mais embarquer ses tuiles en plus des MWM doublerait les données et la maintenance. On s'inspire de son « costing » : c'est ce que font `CarWeightProfile` et le futur rebranchement du trafic.
+- **GraphHopper** : les « custom models » (multiplicateurs par classe de route, priorité, vitesse) valident l'approche par facteurs ≥ 1. En Java, pas réutilisable dans le cœur C++.
+- **BRouter** : la méthode de pénalité (relancer A* en renchérissant les segments déjà utilisés) est la plus simple à greffer sur notre A* pour obtenir une **vraie deuxième route sans péage** ; c'est la prochaine étape (section 9).
+
+## 5. Architecture Routing Engine 2.0
+
+### 5.1 Trois grandeurs séparées
+
+1. **Coût de sélection** (`Purpose::Weight`, secondes « virtuelles ») : temps upstream × facteurs de classe/surface/agglomération + coût d'énergie + coût de virage + pénalités upstream. Jamais affiché.
+2. **Temps estimé** (`Purpose::ETA`, secondes réelles) : inchangé par les profils. Il ne contient aucune pénalité VoltNav.
+3. **Énergie estimée** (kWh) : calculée par le modèle du véhicule (`EnergyConsumptionEstimator`, Kotlin, apprentissage local) à partir du profil de vitesse de la route retenue. Le petit modèle générique C++ ne sert qu'à classer les routes et n'est jamais montré.
+
+Admissibilité : l'heuristique est la distance à vol d'oiseau divisée par la vitesse maximale du modèle (ou par le plafond `DistanceBiased`). Comme chaque terme VoltNav est un facteur ≥ 1 ou un ajout ≥ 0, le coût de sélection reste ≥ au coût upstream ≥ heuristique. `GetCarWeightProfile` vérifie par `CHECK` qu'aucun profil ne descend sous 1, et le test `Volt_Profiles_NeverBelowUpstreamWeight` le vérifie pour toutes les classes. Prix à payer : l'heuristique est un peu moins serrée, donc A* explore davantage (mesuré en section 6).
+
+### 5.2 Profils (valeurs dans `volt_weighting.cpp`)
+
+| Paramètre | Rapide | Intelligent | Économique | Confort |
+|---|---|---|---|---|
+| Résidentielle | 1 | 1,3 | 1,3 | 1,5 |
+| Zone de rencontre | 1 | 1,6 | 1,6 | 2,0 |
+| Voie de service | 1 | 1,3 | 1,3 | 1,5 |
+| Non classée (`unclassified`) | 1 | 1,15 | 1,15 | 1,3 |
+| Chemin (`track`) | 1 | 2,0 | 2,0 | 3,0 |
+| `highway=road` (classe inconnue) | 1 | 1,5 | 1,5 | 2,0 |
+| Tertiaire / non classée en agglomération | 1 | ×1,1 | ×1,1 | ×1,2 |
+| Non revêtue | 1 | ×1,5 | ×1,5 | ×2,5 |
+| Virage ≥ 30° entre deux routes | 0 s | 4 s | 4 s | 8 s |
+| Valeur de l'énergie | 0 | 30 s/kWh | 180 s/kWh | 30 s/kWh |
+
+Rationnel : une rue résidentielle à 1,3 n'est prise que si elle fait gagner plus de 30 % du temps du tronçon ; une destination dans une rue résidentielle reste atteinte (chaque route candidate paie le même dernier tronçon). 30 s/kWh revient à valoriser l'heure à environ 60 € si le kWh rapide coûte 0,5 € : l'énergie départage les routes de durée voisine sans dominer le temps. 180 s/kWh (Économique) accepte environ 3 min de plus pour économiser 1 kWh. Le modèle générique vaut 80 + 90·(v/100)² Wh/km (≈ 153 Wh/km à 90 km/h, 232 à 130), ordre de grandeur e-208 / Zoe. **Ces valeurs sont des points de départ à régler par le benchmark et les essais, pas des valeurs validées.**
+
+Rapide = upstream exactement (test `Volt_Profiles_FastIsUpstream`, et identité vérifiée sur le benchmark : section 6). Le profil par défaut, si le réglage est absent, est Intelligent.
+
+### 5.3 Choix des itinéraires
+
+`ChooseRoutes(sansPéage, avecPéage)` reçoit les routes calculées péages évités (meilleure d'abord) et péages autorisés. Si l'utilisateur exclut strictement les péages, la seconde liste est vide et aucune route à péage n'est jamais proposée. Recouvrement = part de la longueur de la plus courte des deux routes qui emprunte les mêmes tronçons (sens ignoré). Une alternative au recouvrement > 0,75 ou plus lente que 1,25× n'est pas montrée. Une route « avec péages autorisés » qui n'a aucun péage n'est pas présentée comme une option à péage. Raisons renvoyées : `BestWithoutToll`, `DifferentWithoutToll`, `TollFaster`, `TollMoreComfortable`, `BestWithToll` (aucune route sans péage n'existe).
+
+Quand le moteur VoltNav est utilisé par l'app, il faut appeler le routeur deux fois (péages évités puis autorisés) : environ deux fois le temps de calcul (mesuré en section 6). Une piste pour réduire ce coût est en section 9.
+
+### 5.4 Recalcul
+
+`DecideSwitch` est une fonction pure : `SwitchNow` si une fermeture **confirmée** touche la route suivie ; sinon `Propose` seulement si le gain dépasse max(3 min, 8 % du temps restant), doublé si l'énergie de la nouvelle route dépasse de 5 % l'actuelle (une énergie inconnue désactive cette règle, elle n'est pas devinée), et au plus une proposition toutes les 5 minutes. Elle n'est pas encore appelée : il manque la recherche périodique d'une meilleure route dans `RoutingSession` (étape 4).
+
+### 5.5 Interfaces communes avec les autres chantiers
+
+- **Trafic (PR #11, fil Traffic Engine, contrat au code ad139601, §4.2 de `docs/volt/reviews/GLOBAL_REVIEW_PR11.md`)** : contrat Kotlin `TrafficOverlay.edgeTraffic(EdgeKey(mwmName, mwmVersion, featureId, segmentIdx, forward), nowMs, freeFlowKmh, passageMs)` (validité jugée à l'heure estimée de passage), lu sur un instantané `TrafficOverlayHolder.current` pris une fois par calcul ; `EdgeTraffic.conflicting` (sources en désaccord) est traité comme incertain qui renvoie uniquement des observations (`NO_DATA`, `STALE`, `FREE_FLOW`, `SLOW`, `CONGESTED`, `CLOSED`, fermeture `CONFIRMED`/`UNCONFIRMED`, âge, source). Le moteur décide coût, ETA et hystérésis. `closure == CONFIRMED` (moins de 30 min, appariement fiable) alimente `SwitchInput::m_confirmedClosureOnCurrent` ; `UNCONFIRMED` ne donne qu'une proposition. Le moteur doit fournir au fil trafic un `RoadGraphView` (candidats proches avec référence normalisée « A16 », chemin orienté entre deux points) via JNI : étape 3.
+- **Télémétrie (PR #9, fil OBD2, `docs/volt/TELEMETRY.md`)** : le moteur et `RouteOption.of` ne consomment que `VoltVehicle.snapshot(...)` / `freshBattery` (niveau utilisable, origine, confiance, véhicule) ; jamais de donnée `CAR_HOST`, `UNKNOWN` ou non validée. Sans niveau utilisable, `socPercent = null` et aucune batterie à l'arrivée n'est affichée.
+- **Android Auto (PR #7)** : `RouteOption` est la source unique pour le texte « batterie à l'arrivée » (téléphone et voiture) ; `Route::GetRemainingDistancesToCheckpointsM` remplacera `RouteCorridor.kmAhead` une fois exposé en JNI par ce fil.
+- **Écran d'itinéraire (PR #8 et refonte demandée)** : la refonte de la préparation d'itinéraire et du panneau de navigation (comparaison des routes, consommation, péages, confort, trafic, recharge, batterie à l'arrivée, paysage qui exploite la largeur) consommera une liste de `RouteOption`. Elle est planifiée en étape 6, sans bloquer l'alpha.
+- **IRVE et recharge** : `EVRoutePlanner` continue de travailler sur la route retenue ; l'énergie par route de `RouteOption` permet d'annoncer quelle route demande un arrêt avant même de la choisir.
+
+## 6. Benchmark
+
+### 6.1 Méthode
+
+- Outil : `libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp`, compilé deux fois : dans cette branche (profils VoltNav) et avec `-DVOLT_BASELINE` dans une copie de `main` sans les modifications de `libs/routing` (moteur upstream intact, étiquette `baseline`).
+- Données : cartes Organic Maps `261110` (10/11/2026) `France_Picardy_Somme`, `France_Nord-Pas-de-Calais_Pas-de-Calais`, `_Nord`, `_Lille`, téléchargées depuis le CDN Organic Maps. Pas de trafic (aucune source ne couvre ces départements, voir PR #11).
+- Scénarios : `tools/volt/routing_bench/scenarios.tsv` (21 trajets : 3 autoroutes à péage, 3 couples de routes parallèles, 2 périurbains, 3 urbains, 5 ruraux, 1 littoral, 2 piétons, 2 vélos).
+- Pour chaque trajet : calcul avec péages autorisés et, pour la voiture, avec péages évités ; 3 calculs, médiane du temps de calcul ; route principale + alternative du moteur ; mesures sur la route : durée (ETA du moteur), distance, longueur de petites routes (résidentielle, service, desserte, non classée, chemin, non revêtue), longueur à péage (étiquettes OSM), montée/descente, manœuvres, énergie selon le modèle Kotlin de la e-208 (160 Wh/km à 90 km/h, 1530 kg, récupération 60 %) ; mémoire maximale du processus (`ru_maxrss`).
+- Machine : conteneur Linux 4 cœurs, build Release. Les temps sont comparables entre moteurs sur cette machine, pas transposables au téléphone.
+- Reproduire : `cmake --build <build> --target volt_routing_bench`, puis `tools/volt/routing_bench/run.sh <binaire> <dossier cartes> <sortie> '' ` et `compare.py <sortie>/*.jsonl`. Le dossier de ressources ne doit pas contenir `data/World.mwm` ni `data/WorldCoasts.mwm` du dépôt (cartes de test qui font échouer tout trajet entre deux cartes) ; `run.sh` s'en occupe.
+
+### 6.2 Résultats
+
+Fichiers bruts : `tools/volt/routing_bench/results-2026-12-16/*.jsonl`, tableaux complets (temps de calcul par trajet, alternatives, manœuvres) : [`comparison.md`](../../tools/volt/routing_bench/results-2026-12-16/comparison.md).
+
+**Identité du profil Rapide.** Sur les 38 calculs (17 trajets voiture × 2 + 4 piéton/vélo), le profil Rapide donne exactement les mêmes routes principales et alternatives (durée et distance au millimètre près) que le moteur upstream intact. Les modifications du code sont donc neutres quand le profil est neutre.
+
+**Piéton et vélo.** Les 4 trajets piéton/vélo sont identiques (durée, distance, alternative) dans les 5 moteurs : les profils ne s'appliquent qu'à la voiture.
+
+**Agrégats voiture** (17 trajets × 2 : péages autorisés puis évités ; route principale) :
+
+| moteur | routes trouvées | durée totale | distance totale | petites routes | énergie (modèle e-208) | manœuvres | temps de calcul total | mémoire max |
+|---|---|---|---|---|---|---|---|---|
+| upstream | 34/34 | 1430 min | 1600 km | 26,6 km | 279,8 kWh | 884 | 48,8 s | 230 Mo |
+| Rapide | 34/34 | 1430 min | 1600 km | 26,6 km | 279,8 kWh | 884 | 50,2 s | 229 Mo |
+| Intelligent | 34/34 | 1443 min (+0,9 %) | 1536 km (−4 %) | 16,4 km (−38 %) | 258,7 kWh (−7,5 %) | 828 (−6 %) | 52,3 s (+7 %) | 230 Mo |
+| Économique | 34/34 | 1483 min (+3,7 %) | 1467 km (−8 %) | 17,6 km (−34 %) | 230,0 kWh (−18 %) | 908 (+3 %) | 63,4 s (+30 %) | 256 Mo |
+| Confort | 34/34 | 1443 min (+0,9 %) | 1546 km (−3 %) | 16,4 km (−38 %) | 260,6 kWh (−7 %) | 838 (−5 %) | 52,2 s (+7 %) | 223 Mo |
+
+« Petites routes » = résidentielle, service, desserte, non classée, chemin, non revêtue. Énergie = modèle Kotlin de la e-208 appliqué au profil de vitesse de chaque route, sans apprentissage ni météo : c'est une estimation, pas une mesure. Le temps de calcul est la médiane de 3 calculs par trajet, sur la machine de test ; l'écart Rapide/upstream (+3 %) donne l'ordre de grandeur du bruit de mesure.
+
+**Route principale par trajet** (durée = ETA du moteur, jamais une pénalité) :
+
+| trajet | péages | upstream | Intelligent | Économique | Confort |
+|---|---|---|---|---|---|
+| amiens-boulogne | autorisés | 76 min, 129.5 km, 0.5 km pet., 30.5 kWh | 76 min, 127.4 km, 0.5 km pet., 29.9 kWh | 76 min, 127.4 km, 0.5 km pet., 29.9 kWh | 76 min, 127.4 km, 0.5 km pet., 29.9 kWh |
+| amiens-boulogne | évités | 132 min, 124.9 km, 3.0 km pet., 17.9 kWh | 132 min, 123.9 km, 3.0 km pet., 17.7 kWh | 132 min, 120.8 km, 3.0 km pet., 16.7 kWh | 132 min, 123.9 km, 3.0 km pet., 17.7 kWh |
+| arras-calais | autorisés | 64 min, 109.5 km, 0.9 km pet., 25.2 kWh | 65 min, 110.6 km, 0.4 km pet., 25.5 kWh | 64 min, 109.5 km, 0.9 km pet., 25.2 kWh | 65 min, 110.6 km, 0.4 km pet., 25.5 kWh |
+| arras-calais | évités | 96 min, 149.5 km, 0.9 km pet., 30.6 kWh | 97 min, 150.5 km, 0.4 km pet., 30.8 kWh | 125 min, 114.0 km, 1.2 km pet., 15.3 kWh | 97 min, 150.5 km, 0.4 km pet., 30.8 kWh |
+| amiens-lille | autorisés | 85 min, 141.8 km, 0.2 km pet., 31.3 kWh | 85 min, 141.8 km, 0.2 km pet., 31.3 kWh | 95 min, 121.3 km, 0.2 km pet., 22.2 kWh | 85 min, 141.8 km, 0.2 km pet., 31.3 kWh |
+| amiens-lille | évités | 105 min, 115.3 km, 0.2 km pet., 18.7 kWh | 105 min, 115.3 km, 0.2 km pet., 18.7 kWh | 105 min, 115.3 km, 0.2 km pet., 18.7 kWh | 105 min, 115.7 km, 0.2 km pet., 18.7 kWh |
+| amiens-arras | autorisés | 68 min, 100.7 km, 1.2 km pet., 21.9 kWh | 70 min, 62.1 km, 0.7 km pet., 8.3 kWh | 70 min, 62.1 km, 0.7 km pet., 8.3 kWh | 70 min, 62.1 km, 0.7 km pet., 8.3 kWh |
+| amiens-arras | évités | 70 min, 62.2 km, 0.8 km pet., 8.3 kWh | 70 min, 62.1 km, 0.7 km pet., 8.3 kWh | 70 min, 62.1 km, 0.7 km pet., 8.3 kWh | 70 min, 62.1 km, 0.7 km pet., 8.3 kWh |
+| abbeville-arras | autorisés | 88 min, 90.9 km, 0.9 km pet., 13.6 kWh | 90 min, 77.9 km, 0.8 km pet., 10.0 kWh | 90 min, 77.9 km, 0.8 km pet., 10.0 kWh | 90 min, 77.9 km, 0.8 km pet., 10.0 kWh |
+| abbeville-arras | évités | 88 min, 90.9 km, 0.9 km pet., 13.6 kWh | 90 min, 77.9 km, 0.8 km pet., 10.0 kWh | 90 min, 77.9 km, 0.8 km pet., 10.0 kWh | 90 min, 77.9 km, 0.8 km pet., 10.0 kWh |
+| stomer-boulogne | autorisés | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh |
+| stomer-boulogne | évités | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh | 43 min, 51.4 km, 0.9 km pet., 9.1 kWh |
+| bethune-lens | autorisés | 24 min, 26.2 km, 0.3 km pet., 4.8 kWh | 24 min, 26.2 km, 0.3 km pet., 4.8 kWh | 26 min, 18.6 km, 0.3 km pet., 2.1 kWh | 24 min, 26.2 km, 0.3 km pet., 4.8 kWh |
+| bethune-lens | évités | 26 min, 18.6 km, 0.3 km pet., 2.1 kWh | 26 min, 18.6 km, 0.3 km pet., 2.1 kWh | 26 min, 18.6 km, 0.3 km pet., 2.1 kWh | 26 min, 18.6 km, 0.3 km pet., 2.1 kWh |
+| amiens-longueau | autorisés | 11 min, 5.5 km, 3.2 km pet., 0.6 kWh | 12 min, 6.1 km, 0.4 km pet., 0.7 kWh | 12 min, 6.1 km, 0.4 km pet., 0.7 kWh | 12 min, 10.9 km, 0.4 km pet., 1.6 kWh |
+| amiens-longueau | évités | 11 min, 5.5 km, 3.2 km pet., 0.6 kWh | 12 min, 6.1 km, 0.4 km pet., 0.7 kWh | 12 min, 6.1 km, 0.4 km pet., 0.7 kWh | 12 min, 10.9 km, 0.4 km pet., 1.6 kWh |
+| amiens-nord-sud | autorisés | 11 min, 7.2 km, 0.3 km pet., 0.9 kWh | 12 min, 6.8 km, 0.3 km pet., 0.8 kWh | 12 min, 6.8 km, 0.3 km pet., 0.8 kWh | 12 min, 6.8 km, 0.3 km pet., 0.8 kWh |
+| amiens-nord-sud | évités | 11 min, 7.2 km, 0.3 km pet., 0.9 kWh | 12 min, 6.8 km, 0.3 km pet., 0.8 kWh | 12 min, 6.8 km, 0.3 km pet., 0.8 kWh | 12 min, 6.8 km, 0.3 km pet., 0.8 kWh |
+| lille-centre-fives | autorisés | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh |
+| lille-centre-fives | évités | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh | 8 min, 4.1 km, 0.2 km pet., 0.4 kWh |
+| arras-intra | autorisés | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh |
+| arras-intra | évités | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh | 7 min, 3.6 km, 0.2 km pet., 0.5 kWh |
+| abbeville-cayeux | autorisés | 35 min, 31.4 km, 0.3 km pet., 3.9 kWh | 35 min, 31.4 km, 0.1 km pet., 3.8 kWh | 35 min, 31.4 km, 0.1 km pet., 3.8 kWh | 35 min, 31.4 km, 0.1 km pet., 3.8 kWh |
+| abbeville-cayeux | évités | 35 min, 31.4 km, 0.3 km pet., 3.9 kWh | 35 min, 31.4 km, 0.1 km pet., 3.8 kWh | 35 min, 31.4 km, 0.1 km pet., 3.8 kWh | 35 min, 31.4 km, 0.1 km pet., 3.8 kWh |
+| amiens-vaux | autorisés | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh |
+| amiens-vaux | évités | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh | 28 min, 22.0 km, 0.8 km pet., 2.9 kWh |
+| montreuil-wailly | autorisés | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh |
+| montreuil-wailly | évités | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh | 12 min, 8.0 km, 0.3 km pet., 0.9 kWh |
+| doullens-fruges | autorisés | 52 min, 47.4 km, 0.0 km pet., 6.4 kWh | 52 min, 47.4 km, 0.0 km pet., 6.4 kWh | 52 min, 47.4 km, 0.0 km pet., 6.4 kWh | 52 min, 47.6 km, 0.0 km pet., 6.4 kWh |
+| doullens-fruges | évités | 52 min, 47.4 km, 0.0 km pet., 6.4 kWh | 52 min, 47.4 km, 0.0 km pet., 6.4 kWh | 52 min, 47.4 km, 0.0 km pet., 6.4 kWh | 52 min, 47.6 km, 0.0 km pet., 6.4 kWh |
+| peronne-albert | autorisés | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh |
+| peronne-albert | évités | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh | 25 min, 24.1 km, 0.6 km pet., 3.4 kWh |
+| berck-letouquet | autorisés | 20 min, 15.0 km, 1.4 km pet., 1.5 kWh | 21 min, 15.6 km, 0.1 km pet., 1.6 kWh | 21 min, 15.6 km, 0.1 km pet., 1.6 kWh | 21 min, 15.6 km, 0.1 km pet., 1.6 kWh |
+| berck-letouquet | évités | 20 min, 15.0 km, 1.4 km pet., 1.5 kWh | 21 min, 15.6 km, 0.1 km pet., 1.6 kWh | 21 min, 15.6 km, 0.1 km pet., 1.6 kWh | 21 min, 15.6 km, 0.1 km pet., 1.6 kWh |
+
+**Ce que montrent ces chiffres**
+
+- *Amiens → Arras, péages autorisés* : upstream prend A29 + A1 (101 km, 68 min, 21,9 kWh dont 81 km à péage). Intelligent prend la route directe sans péage (62 km, 70 min, 8,3 kWh). +2 min pour −39 km et −13,6 kWh. C'est exactement le comportement visé : l'autoroute à péage n'est pas imposée quand elle ne fait presque rien gagner.
+- *Abbeville → Arras* : +2 min, −13 km, −3,6 kWh.
+- *Amiens → Longueau* : upstream coupe par 3,2 km de rues résidentielles ; Intelligent reste sur les axes (0,4 km de petites routes) pour +1,5 min sur 11 min. *Berck → Le Touquet* : 1,4 → 0,1 km de petites routes pour +0,8 min.
+- *Trajets ruraux* (Cayeux, Vaux, Wailly, Fruges, Albert) : mêmes routes et mêmes durées, la destination rurale reste servie ; seuls quelques centaines de mètres de desserte disparaissent quand une route équivalente existe.
+- *Urbain dense* (Lille, Arras intra-muros) : aucune différence.
+- **Excès du profil Économique** : *Arras → Calais sans péage*, 125 min au lieu de 96 (+29 min, +30 %) pour économiser 15 kWh (estimés). À 180 s/kWh, le profil accepte ce détour ; c'est trop pour un profil proposé à tous. Correction proposée (étape 1) : baisser à ~90 s/kWh et/ou refuser une route Économique plus de 10 % plus lente que la route Intelligente (contrôle après calcul, pas dans A*).
+- **Excès du profil Confort** : *Amiens → Longueau*, 10,9 km au lieu de 6,1 km à durée égale (rocade plutôt que traversée). Acceptable pour un profil choisi explicitement, mais à surveiller (+0,9 kWh).
+- **Coût de calcul** : +7 % pour Intelligent et Confort, +30 % pour Économique (le coût d'énergie desserre davantage l'heuristique). Mémoire inchangée sauf Économique (+11 %).
+
+**Choix des trois itinéraires (profil Intelligent)** : sur 17 trajets voiture, 3 obtiennent une option à péage plus rapide (Amiens → Boulogne −56 min, Arras → Calais −32 min, Amiens → Lille −20 min), toutes avec raison `TollFaster`. Béthune → Lens : le péage ne fait gagner que 2,4 min, il n'est pas proposé. Seuls 2 trajets (Abbeville → Cayeux, Amiens → Vaux) ont une deuxième route sans péage assez différente (recouvrement ≤ 0,75). Ailleurs l'alternative du moteur est absente, quasi identique (recouvrement 0,92 à 0,95) ou trop lente (> 1,25×). **Conclusion : le générateur d'alternatives upstream ne suffit pas pour « deux routes sans péage réellement différentes »** ; c'est l'étape 2 (méthode de pénalité). Le filtre, lui, fait son travail : aucune fausse alternative n'est montrée.
+
+Alternative upstream (péages évités), nombre de routes et recouvrement, sur les mêmes trajets : voir `comparison.md`. Avec Intelligent, l'alternative `DistanceBiased` devient plus souvent identique à la route principale, ce qui est attendu : les deux stratégies évitent désormais les mêmes petites routes.
+
+**Non mesuré ici** : stabilité de navigation (aucun recalcul simulé), comportement avec trafic (aucune donnée), trajets > 300 km (mode `LeapsOnly`), consommation réelle.
+
+## 7. Limitations et risques
+
+- **Pas de validation réelle.** Les profils changent les routes choisies ; aucune n'a été conduite. Les gains d'énergie sont ceux du modèle e-208 non appris, pas des mesures.
+- **Poids précalculés au-delà de 300 km** (mode `LeapsOnly`) : les profils n'agissent qu'aux deux bouts. Régénérer les cartes avec nos poids est hors de portée (nous utilisons les cartes Organic Maps) ; on peut forcer `Joints` plus loin au prix du temps de calcul.
+- **Coût de calcul** : facteurs ≥ 1 = heuristique moins serrée = plus de nœuds explorés ; deux appels pour le choix péage/sans péage. Voir les temps mesurés.
+- **Valeurs des profils non calibrées** : point de départ argumenté, à ajuster par le benchmark étendu et les trajets réels de Guillaume.
+- **Données OSM** : la classe de route et l'étiquette `toll` font foi ; une route mal classée trompe le profil (ex. un `unclassified` qui est un vrai axe). Le prix du péage n'est pas connu (jamais inventé).
+- **Changement de comportement par défaut** : sans réglage, la voiture passe en Intelligent. Si la contre-expertise le préfère, il suffit de mettre `kDefaultProfile = Fast` pour livrer le code sans changer les routes.
+- **Fichiers upstream touchés** (petits accroches, à surveiller aux fusions) : `edge_estimator.{hpp,cpp}`, `index_graph.cpp`, `index_router.{hpp,cpp}`, `route.{hpp,cpp}`, `CMakeLists.txt` de `libs/routing`, `routing_tests` et `routes_builder`, `routing_tests/route_tests.cpp`.
+
+## 8. Licences
+
+- Code ajouté : Apache 2.0, aucune dépendance nouvelle. Rien n'est copié de Valhalla (MIT), OSRM (BSD-2), GraphHopper (Apache 2.0) ni BRouter (MIT) : seules des méthodes publiées sont reprises.
+- Cartes du benchmark : © contributeurs OpenStreetMap, ODbL, via Organic Maps ; non redistribuées dans le dépôt.
+- Trafic (pour l'étape 3, porté par la PR #11) : flux Bison Futé « événements » et « vitesses / débits » du réseau national **non concédé**, DATEX II, [Licence Ouverte 2.0](https://www.data.gouv.fr/datasets/62558686864eeafd3af07eac) ([vitesses](https://www.data.gouv.fr/datasets/626113a9e7a3010e25422e7f)), gratuits, réutilisation commerciale permise avec mention. Les autoroutes concédées (Sanef : A1, A16, A26, A29) n'y sont pas. Aucun service payant.
+
+## 9. Prochaines étapes (indépendantes, testables, réversibles)
+
+1. **Calibrer et brancher** : écran de choix du profil (dans les réglages de la PR #8), contre-expertise des valeurs, élargir le benchmark (autres départements, trajets > 300 km, plus d'urbain).
+2. **Vraie deuxième route sans péage** : méthode de pénalité (relancer A* en multipliant par ~1,4 le coût des tronçons de la première route) à la place de l'alternative `DistanceBiased`, puis `ChooseRoutes` appelé par `IndexRouter` pour renvoyer jusqu'à 3 routes à l'app.
+3. **Trafic** : rebrancher `TrafficStash` sur le `TrafficOverlay` de la PR #11 (vitesse observée → ETA, marge seulement dans le poids, suppression du ×1,8, `NO_DATA` = vitesse du modèle) ; `RoadGraphView` en JNI pour le map-matching. Règles issues de la revue de la PR #11 : un instantané immuable du trafic par calcul d'itinéraire (le même pour les routes avec et sans péage, et pour l'ETA) ; trafic ignoré dès que `mwmVersion` de la clé ne correspond plus à la carte installée ; les facteurs anti-raccourcis s'appliquent par-dessus le trafic, pour qu'un bouchon ne devienne jamais un motif de détour par les rues résidentielles ; fermetures automatiques désactivées tant que la PR #11 n'a pas levé son NO GO.
+4. **Recalcul intelligent** : recherche périodique d'une meilleure route dans `RoutingSession` (toutes les 2 à 5 min) passée par `DecideSwitch`.
+5. **Énergie adaptative** : apprendre localement, par véhicule, Wh/km par tranche de vitesse et température à partir des trajets OBD2 validés (PR #9), sans télémétrie ; le modèle générique C++ prend alors les coefficients appris (toujours ≥ 0).
+6. **Écran de préparation et panneau de navigation** : comparaison des 3 routes à partir de `RouteOption`, paysage qui exploite la largeur.
+7. **Dénivelé pour la voiture** : charger les altitudes en voiture et ajouter un coût de montée (la descente ne peut pas rendre le coût négatif sans casser A* : récupération plafonnée).

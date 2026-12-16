@@ -63,7 +63,7 @@
     <!-- Volt (FB-029): stopped at or parked near the destination, arrival not confirmed. Guidance goes on; ending it
          is only offered. Hidden otherwise. -->
     <LinearLayout
-      android:id="@+id/volt_nav_arrival"
+      android:id="@+id/volt_nav_arrival_prompt"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:minHeight="@dimen/volt_battery_row_height"

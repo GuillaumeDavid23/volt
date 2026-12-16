@@ -128,7 +128,7 @@ public class NavMenu implements DefaultLifecycleObserver
     mDangerZoneRow = bottomFrame.findViewById(R.id.volt_nav_danger_zone);
     mDangerZoneText = bottomFrame.findViewById(R.id.volt_nav_danger_zone_text);
     mTrafficRow = bottomFrame.findViewById(R.id.volt_nav_traffic);
-    mArrivalRow = bottomFrame.findViewById(R.id.volt_nav_arrival);
+    mArrivalRow = bottomFrame.findViewById(R.id.volt_nav_arrival_prompt);
     bottomFrame.findViewById(R.id.volt_nav_arrival_end).setOnClickListener(v -> onEndAtDestinationClicked());
     mTrafficText = bottomFrame.findViewById(R.id.volt_nav_traffic_text);
     mBatteryRow.setOnClickListener(

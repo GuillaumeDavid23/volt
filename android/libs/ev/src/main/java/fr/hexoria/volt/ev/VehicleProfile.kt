@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev
 
+import kotlin.jvm.JvmField
+
 enum class Connector { CCS, TYPE2, CHADEMO }
 
 /**

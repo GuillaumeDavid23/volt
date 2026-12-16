@@ -40,7 +40,7 @@ Réglage à faire une fois, à la main (Settings → Rules → Rulesets → New 
 
 ## Effet attendu
 
-- Push sur une PR brouillon Kotlin : environ 3 min (contrôles et tests unitaires) au lieu d'environ 7 min 30 s, sans APK.
-- PR prête : APK et contrôles en parallèle, environ 6 min au lieu de 7 min 30 s.
+- Push sur une PR brouillon Kotlin : environ 4 min (contrôles et tests unitaires ; 3 min 52 s mesurées sur la PR #17, cache Robolectric encore vide) au lieu d'environ 7 min 30 s, sans APK.
+- PR prête : APK et contrôles en parallèle, environ 7 min (6 min 51 s mesurées sur la PR #17) : la même attente qu'avant, avec en plus les tests `car` et `app` exigés avant fusion.
 - PR documentaire : quelques secondes.
 - À mesurer après fusion sur une semaine de runs, et à reporter ici.

@@ -57,6 +57,11 @@ public enum TtsPlayer
     boolean playTurnNotifications(@NonNull String[] turnNotifications);
 
     void stop();
+
+    /// System voice events (any thread), so the delegate knows when it is really audible.
+    default void onSystemVoiceStarted(@NonNull String utteranceId) {}
+
+    default void onSystemVoiceEnded(@NonNull String utteranceId) {}
   }
 
   @Nullable
@@ -72,6 +77,18 @@ public enum TtsPlayer
     public void onStart(@NonNull String utteranceId)
     {
       Logger.d(TAG, "TTS Utterance started: " + utteranceId);
+      final Delegate delegate = sDelegate;
+      if (delegate != null && !TTS_SILENT_UTTERANCE_ID.equals(utteranceId))
+        delegate.onSystemVoiceStarted(utteranceId);
+    }
+
+    @Override
+    public void onStop(@NonNull String utteranceId, boolean interrupted)
+    {
+      // Volt: mTts.stop() reports here, not in onDone.
+      final Delegate delegate = sDelegate;
+      if (delegate != null && !TTS_SILENT_UTTERANCE_ID.equals(utteranceId))
+        delegate.onSystemVoiceEnded(utteranceId);
     }
 
     @Override
@@ -102,6 +119,9 @@ public enum TtsPlayer
     private void handleStop(@NonNull String utteranceId)
     {
       Logger.d(TAG, "TTS Utterance stopped: " + utteranceId);
+      final Delegate delegate = sDelegate;
+      if (delegate != null && !TTS_SILENT_UTTERANCE_ID.equals(utteranceId))
+        delegate.onSystemVoiceEnded(utteranceId);
       if (mTtsQueueSize.decrementAndGet() <= 0)
         mAudioFocusManager.releaseAudioFocus();
       if (mTtsQueueSize.get() < 0)
@@ -243,7 +263,7 @@ public enum TtsPlayer
       mTts.setSpeechRate(SPEECH_RATE);
       mTts.setAudioAttributes(AudioFocusManager.AUDIO_ATTRIBUTES);
       mTts.setOnUtteranceProgressListener(mUtteranceProgressListener);
-      mAudioFocusManager = new AudioFocusManager(context, this::stop);
+      mAudioFocusManager = new AudioFocusManager(context, this::stopSystemVoice);
       mParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume());
       mInitializing = false;
       if (mReloadTriggered && sOnReloadCallback != null)
@@ -338,11 +358,11 @@ public enum TtsPlayer
     playTurnNotificationsWithSystemVoice(turnNotifications);
   }
 
-  /// Organic Maps path, also the fallback of the Volt delegate.
-  public void playTurnNotificationsWithSystemVoice(@NonNull String[] turnNotifications)
+  /// Organic Maps path, also the fallback of the Volt delegate. Returns false if nothing was queued.
+  public boolean playTurnNotificationsWithSystemVoice(@NonNull String[] turnNotifications)
   {
     if (!isReady())
-      return;
+      return false;
 
     for (int i = 0; i < turnNotifications.length; i++)
     {
@@ -350,10 +370,11 @@ public enum TtsPlayer
       final boolean result = i == 0 ? speakFirstString(text) : addToQueue(text);
       if (!result)
       {
-        stop();
-        return;
+        stopSystemVoice();
+        return false;
       }
     }
+    return turnNotifications.length > 0;
   }
 
   private boolean speakFirstString(@NonNull String text)
@@ -402,6 +423,12 @@ public enum TtsPlayer
     final Delegate delegate = sDelegate;
     if (delegate != null)
       delegate.stop();
+    stopSystemVoice();
+  }
+
+  /// Volt: on audio focus loss only the system voice stops; the delegate watches its own focus.
+  private void stopSystemVoice()
+  {
     if (!isReady())
       return;
 

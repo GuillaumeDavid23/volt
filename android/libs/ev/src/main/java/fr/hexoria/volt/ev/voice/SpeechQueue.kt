@@ -17,7 +17,7 @@ data class SpeechRequest(
     val replayIfInterrupted: Boolean = key.kind.priority >= AnnouncementKind.MANEUVER_NOW.priority,
 )
 
-enum class DropReason { DUPLICATE, STALE_ROUTE, SUPERSEDED, EXPIRED, INTERRUPTED, MUTED }
+enum class DropReason { DUPLICATE, STALE_ROUTE, SUPERSEDED, EXPIRED, INTERRUPTED, MUTED, PREEMPTED }
 
 /** What the Android layer must do. Actions are returned in order and must be executed in order. */
 sealed interface SpeechAction {
@@ -41,11 +41,18 @@ sealed interface SpeechAction {
  * - a new manoeuvre supersedes the queued ones before it of the same or lower priority, a route change drops
  *   everything queued;
  * - a pending synthesis past its deadline falls back to the system voice; an expired request is dropped;
- * - while held (phone call, focus lost), nothing starts; on resume, expired requests are dropped.
+ * - while held (phone call, focus lost), nothing starts; on resume, expired requests are dropped;
+ * - an urgent request ([URGENT_PRIORITY]: act now, arrival, low battery) cuts a secondary one being said. The
+ *   cut request is said again once afterwards if it is an EV announcement still valid; a cut manoeuvre
+ *   preview is obsolete and dropped.
  *
  * Call [tick] regularly (every location update is enough) so deadlines are enforced.
  */
 class SpeechQueue(private val nowMs: () -> Long) {
+    companion object {
+        val URGENT_PRIORITY = AnnouncementKind.MANEUVER_NOW.priority
+    }
+
     private enum class State { SYNTHESIZING, READY, PLAYING }
 
     private class Entry(
@@ -62,6 +69,8 @@ class SpeechQueue(private val nowMs: () -> Long) {
 
     val playing: SpeechRequest? get() = entries.values.firstOrNull { it.state == State.PLAYING }?.request
     val pendingCount: Int get() = entries.size
+
+    fun isPending(key: AnnouncementKey): Boolean = key in entries
 
     fun submit(request: SpeechRequest, source: SpeechSource): List<SpeechAction> {
         val out = mutableListOf<SpeechAction>()
@@ -193,11 +202,32 @@ class SpeechQueue(private val nowMs: () -> Long) {
                 e.state = State.READY
             }
         }
-        if (held || entries.values.any { it.state == State.PLAYING }) return
+        if (held) return
+        val current = entries.values.firstOrNull { it.state == State.PLAYING }
+        if (current != null) {
+            if (!preempt(current, out)) return
+        }
         val next =
             entries.values.filter { it.state == State.READY }.maxByOrNull { it.request.key.kind.priority } ?: return
         next.state = State.PLAYING
         out += SpeechAction.Play(next.request, next.source)
+    }
+
+    /** Cuts [current] if an urgent request waits and [current] is not urgent. Returns true if it was cut. */
+    private fun preempt(current: Entry, out: MutableList<SpeechAction>): Boolean {
+        if (current.request.key.kind.priority >= URGENT_PRIORITY) return false
+        val urgent = entries.values.any { it.state == State.READY && it.request.key.kind.priority >= URGENT_PRIORITY }
+        if (!urgent) return false
+        out += SpeechAction.Stop(current.request)
+        if (current.request.key.kind.isEv && !current.replayed) {
+            current.replayed = true
+            current.state = State.READY
+        } else {
+            out += SpeechAction.Dropped(current.request, DropReason.PREEMPTED)
+            entries.remove(current.request.key)
+            done += current.request.key
+        }
+        return true
     }
 
     private fun drop(e: Entry, reason: DropReason, out: MutableList<SpeechAction>) {

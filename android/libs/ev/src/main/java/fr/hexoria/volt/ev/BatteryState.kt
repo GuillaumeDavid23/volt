@@ -13,6 +13,20 @@ enum class DataOrigin {
 }
 
 /**
+ * Which kind of source produced a reading. Several can coexist; [PriorityVehicleDataProvider] picks one.
+ *
+ * @param usableForCalculations whether range, planning and arrival estimates may use it. The car host (Android Auto
+ * CarInfo) stays display-only until its values are checked against the dashboard.
+ */
+enum class TelemetrySource(val usableForCalculations: Boolean) {
+    OBD2(true),
+    CAR_HOST(false),
+    MANUAL(true),
+    SIMULATOR(true),
+    UNKNOWN(true),
+}
+
+/**
  * Battery snapshot. Every nullable field means "not available": never fill it with a guess.
  *
  * @param timestampMs wall-clock time of the reading, used to detect stale data.
@@ -27,6 +41,7 @@ data class BatteryState(
     val packCurrentA: Double? = null,
     val batteryTempC: Double? = null,
     val outsideTempC: Double? = null,
+    val source: TelemetrySource = TelemetrySource.UNKNOWN,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }

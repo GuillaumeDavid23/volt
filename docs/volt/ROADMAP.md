@@ -19,9 +19,13 @@
 - ✅ Garde-fou lecture seule, parseur ELM327, PID e-CMP sourcés
 - ✅ Simulateur étiqueté « SIM »
 - 🟡 Transport Bluetooth SPP, reconnexion, détection de veille
+- 🟡 Transport BLE (Vgate iCar Pro), recherche et permissions : écrit, jamais essayé sur le boîtier
+- 🟡 Laboratoire OBD2 (valeurs brutes et décodées, confiance, simulateur, journal exportable) : écrit, non essayé sur téléphone
+- ✅ Profils e-208 2019-2023 et 2023+, Kona 1re et 2e génération, sourcés (tests JVM) ; générations sans source tenues hors navigation
 - 🟡 Écran Réglages > Véhicule électrique
-- ⬜ Choix et achat de l'adaptateur (OBDLink MX+ ou vLinker MC+ conseillés)
-- ⬜ Validation sur la e-208 : SoC, tension, puis PID à source unique (voir `OBD2.md`)
+- ✅ Adaptateur acheté : Vgate iCar Pro BLE 4.0, reçu le 17/12/2026
+- ⬜ Premier essai à l'arrêt sur la e-208 (`OBD2_FIRST_TEST.md`) : SoC, puis tension, courant (signe), SoH
+- ⬜ Validation sur la e-208 à trois niveaux de batterie avant de marquer le SoC « validé sur la voiture »
 - ⬜ Option 11 kW AC de la voiture à vérifier
 
 ## Phase 3 : planification électrique

@@ -27,9 +27,17 @@
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
   <uses-permission android:name="android.permission.ACCESS_LOCATION_EXTRA_COMMANDS" />
   <uses-permission android:name="android.permission.INTERNET"/>
-  <!-- Volt: OBD2 adapter over Bluetooth Classic. No scan: the user pairs it in Android settings. -->
+  <!-- Volt: OBD2 adapter over Bluetooth Classic (paired in Android settings) or BLE (found by the OBD2 lab scan).
+       The scan only looks for adapters: neverForLocation. Before Android 12 a BLE scan needs ACCESS_FINE_LOCATION,
+       already declared above. -->
+  <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
   <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+  <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+  <uses-permission
+      android:name="android.permission.BLUETOOTH_SCAN"
+      android:usesPermissionFlags="neverForLocation"
+      tools:targetApi="s"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <!--
     https://developer.android.com/reference/androidx/core/app/JobIntentService:
@@ -474,6 +482,11 @@
         android:name="fr.hexoria.volt.app.ui.VoltAboutActivity"
         android:label="@string/volt_cat_about"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.obd.ObdLabActivity"
+        android:label="@string/volt_obd_lab_title"
+        android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
 
     <activity
         android:name="app.organicmaps.settings.SettingsActivity"

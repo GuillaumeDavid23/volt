@@ -55,7 +55,7 @@
   <string name="volt_vehicle_simulated_age">Simulé, il y a %1$d s</string>
   <string name="volt_vehicle_configure_obd">Choisir un adaptateur OBD2</string>
   <string name="volt_obd_paired">Adaptateurs appairés</string>
-  <string name="volt_obd_none_paired">Aucun appareil Bluetooth appairé. Appairez d’abord l’adaptateur dans les réglages Bluetooth d’Android.</string>
+  <string name="volt_obd_none_paired">Aucun appareil Bluetooth classique appairé. Les adaptateurs Bluetooth LE comme le Vgate iCar Pro ne s’appairent pas : trouvez-les avec la recherche du laboratoire OBD2.</string>
   <string name="volt_obd_bluetooth_settings">Ouvrir les réglages Bluetooth</string>
   <string name="volt_obd_permission">VoltNav a besoin de l’autorisation Bluetooth pour lister vos adaptateurs appairés.</string>
   <string name="volt_obd_read_only">VoltNav n’envoie que des requêtes de lecture à la voiture (services OBD2 01, 09 et 22).</string>

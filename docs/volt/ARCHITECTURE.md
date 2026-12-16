@@ -17,7 +17,7 @@ Volt est un fork d'Organic Maps. Le moteur C++ (cartes, recherche, routage, rend
 | `docs/volt/`, `docs/design/` | Documentation Volt, identité visuelle |
 | `.github/workflows/volt-android.yaml` | CI Volt |
 
-Fichiers upstream modifiés (points d'accroche, à surveiller lors des fusions) : `android/build.gradle` (appId), `android/settings.gradle`, `android/app/build.gradle`, `AndroidManifest.xml`, `MwmApplication.java` (trois lignes), `SettingsPrefsFragment.java`, `prefs_main.xml`, `MapScreen.java`, `NavigationScreen.java`, Android Auto (`RoutingUtils.java` : surcharge `createTrip(…, tripText)` ; `CategoriesScreen.java` : bornes à la place du carburant ; `Colors.java` : bleu et marine VoltNav ; `RequestPermissionsScreenWithApi.java` et `activity_request_permissions.xml` : texte VoltNav ; `HelpScreen.java` : diagnostic `VoltCarDataProbe` ; `libs/car/src/main/AndroidManifest.xml` et liste des permissions de `app/build.gradle` : `CAR_FUEL` ; `libs/car/build.gradle` : ressources Android dans les tests, `robolectric.properties` en SDK 34), `libs/branding` (nom VoltNav, icône adaptative), `android/app/build.gradle` (`base.archivesName` = `VoltNav-<versionCode>`), `RoutingController.java` (écouteur `RouteBuiltListener`), `Framework.java` et `Framework.cpp` (JNI `nativeGetRouteEnergyProfile`, `nativeSetVehicleMarker`), `TtsPlayer.java` (interface `Delegate` de VoltNav Voice, sans effet tant qu'aucun délégué n'est installé).
+Fichiers upstream modifiés (points d'accroche, à surveiller lors des fusions) : `android/build.gradle` (appId), `android/settings.gradle`, `android/app/build.gradle`, `AndroidManifest.xml` (dont permissions Bluetooth `BLUETOOTH_SCAN`/`BLUETOOTH_ADMIN` et activité du laboratoire OBD2), `MwmApplication.java` (trois lignes), `SettingsPrefsFragment.java`, `prefs_main.xml`, `MapScreen.java`, `NavigationScreen.java`, Android Auto (`RoutingUtils.java` : surcharge `createTrip(…, tripText)` ; `CategoriesScreen.java` : bornes à la place du carburant ; `Colors.java` : bleu et marine VoltNav ; `RequestPermissionsScreenWithApi.java` et `activity_request_permissions.xml` : texte VoltNav ; `HelpScreen.java` : diagnostic `VoltCarDataProbe` ; `libs/car/src/main/AndroidManifest.xml` et liste des permissions de `app/build.gradle` : `CAR_FUEL` ; `libs/car/build.gradle` : ressources Android dans les tests, `robolectric.properties` en SDK 34), `libs/branding` (nom VoltNav, icône adaptative), `android/app/build.gradle` (`base.archivesName` = `VoltNav-<versionCode>`), `RoutingController.java` (écouteur `RouteBuiltListener`), `Framework.java` et `Framework.cpp` (JNI `nativeGetRouteEnergyProfile`, `nativeSetVehicleMarker`), `TtsPlayer.java` (interface `Delegate` de VoltNav Voice, sans effet tant qu'aucun délégué n'est installé).
 
 Refonte visuelle (voir `docs/design/`) : `libs/drape_frontend/arrow3d.*` et `drape_engine_params.hpp` (couleur, halo et contour du marqueur), `backend_renderer.cpp`, `frontend_renderer.cpp` (libellé FPS masqué par défaut), `message*.{hpp,cpp}`, `my_position*.{hpp,cpp}` (message `UpdateArrow3dColors` : recoloration sans rechargement du maillage), `libs/map/framework.*` (`SetCustomArrow3d` conservé entre deux moteurs), `values*/colors.xml` (couleurs OM redirigées vers les jetons `volt_*`), `layout_nav*.xml`, `layout_nav_bottom_numbers.xml`, `map_buttons_zoom.xml`, `map_buttons_search_frame.xml`, `volt_map_buttons_search_row.xml` et les quatre `map_buttons_layout_navigation.xml`, `NavMenu.java` (vitesse retirée, ligne batterie avec niveaux et rafraîchissement), `NavigationController.java` (texte de manœuvre localisé), `NavigationScreen.java` (rafraîchissement batterie Android Auto), `SearchWheel.java` (barre de catégories, bornes en vert), `data/styles/{default,vehicle}/{light,dark}/colors.mapcss`, `default/dark/style.mapcss` et fichiers générés `drules_*`, `colors.txt`, `libs/map/routing_mark.cpp` (bulles de durée des alternatives), `drawable-anydpi/ic_turn_*` et `ic_exit_highway_*` (remplacent les pictogrammes du SDK, générés par `tools/volt/maneuver_icons.py`).
 
@@ -28,8 +28,12 @@ Les noms du cahier des charges correspondent à ces classes :
 | Composant demandé | Implémentation | État |
 |---|---|---|
 | VehicleDataProvider | `VehicleDataProvider`, `BaseVehicleDataProvider` | Fait, testé |
-| ObdConnectionManager | `ObdVehicleDataProvider` (boucle, reconnexion, veille) + `ObdTransport` | Fait, testé avec un faux transport |
-| — | `BluetoothSppTransport` (app) | Écrit, **jamais essayé sur un vrai adaptateur** |
+| ObdConnectionManager | `ObdVehicleDataProvider` (file de requêtes, fréquences, délais, veille, reconnexion, journal) + `ObdTransport` | Fait, testé avec le simulateur |
+| Profils OBD | `ObdVehicleProfile`, `ObdProfiles` (e-208 2019-2023 et 2023+, Kona 1re et 2e gén.), niveaux `PidConfidence` | Fait, testé ; voir [OBD2.md](OBD2.md) |
+| — | `BluetoothSppTransport`, `BleObdTransport` (app), `BleSerialProfiles` (ev, choix du canal GATT) | Écrits, **jamais essayés sur un vrai adaptateur** |
+| Simulateur OBD | `SimulatedElm327` (faux ELM327 + fausse voiture, 4 scénarios) | Fait, testé |
+| Laboratoire OBD2 | `fr.hexoria.volt.app.obd.ObdLabActivity`, `ObdLog` (journal anonymisé) | Écrit, non essayé sur téléphone |
+| Multi-sources | `TelemetrySource`, `PriorityVehicleDataProvider` | Testé, pas encore branché |
 | VehicleProfile | `VehicleProfile.PEUGEOT_E208_2020` | Fait ; ajouter un véhicule = ajouter une instance |
 | BatteryState | `BatteryState` + `DataOrigin` (mesuré / estimé / simulé) | Fait, testé |
 | EnergyConsumptionEstimator | `EnergyConsumptionEstimator` | Modèle simple + apprentissage, testé |
@@ -46,9 +50,9 @@ Les noms du cahier des charges correspondent à ces classes :
 ## Flux de données
 
 ```
-Adaptateur ELM327 ──SPP──> BluetoothSppTransport ──> ObdVehicleDataProvider
-                                                       │  (garde-fou Elm327.isAllowed,
-                                                       │   1 lecture / 10 s)
+Adaptateur ELM327 ──SPP──> BluetoothSppTransport ──┐
+                  ──BLE──> BleObdTransport ───────┼─> ObdVehicleDataProvider (profil du véhicule,
+SimulatedElm327 (faux boîtier + fausse voiture) ──┘    garde-fou Elm327.isAllowed, SoC / 10 s) ──> Laboratoire OBD2
 SimulatedVehicleDataProvider ──────────────────────────┤
                                                        ▼
                                                   VoltVehicle  ◄── VoltSetup (réglages)

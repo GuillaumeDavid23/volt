@@ -4,67 +4,135 @@ import fr.hexoria.volt.ev.BaseVehicleDataProvider
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.TelemetrySource
 import java.io.IOException
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
-/** Byte link to an ELM327 adapter (Bluetooth SPP, BLE, or a fake in tests). Blocking calls. */
+/** Byte link to an ELM327 adapter (Bluetooth Classic SPP, BLE GATT, or the simulator). Blocking calls. */
 interface ObdTransport {
+    /** Short adapter description for the log, without its address. */
+    val description: String get() = javaClass.simpleName
+
     /** @throws IOException when the link cannot be opened. */
     fun open()
 
-    /** Send one command and return the raw text up to the '>' prompt. @throws IOException on link loss. */
+    /**
+     * Send one command and return the raw text up to the '>' prompt. Implementations drop any late bytes left from
+     * an earlier command before sending.
+     *
+     * @throws ObdTimeoutException when no prompt arrives in time, [IOException] on link loss.
+     */
     fun exchange(command: String, timeoutMs: Long): String
 
     fun close()
 }
 
+/** The adapter did not answer in time. The link may still be usable. */
+class ObdTimeoutException(message: String) : IOException(message)
+
+/** One decoded value, with everything the UI needs to present it honestly. */
+data class ObdReading(
+    val signal: Signal,
+    val value: Double,
+    val timestampMs: Long,
+    val confidence: PidConfidence,
+    val origin: DataOrigin,
+    val requestId: String,
+)
+
+/** Counters shown in the OBD lab. */
+data class ObdStats(
+    val exchanges: Int = 0,
+    val validAnswers: Int = 0,
+    val noData: Int = 0,
+    val invalidAnswers: Int = 0,
+    val timeouts: Int = 0,
+    val reconnections: Int = 0,
+    val adapterVersion: String? = null,
+    val adapterVoltage: String? = null,
+    val lastError: String? = null,
+)
+
 /**
- * Polls the e-CMP BMS through an ELM327 adapter.
+ * Reads battery values through an ELM327 adapter, for any [ObdVehicleProfile].
  *
- * Runs [pollOnce] on its own thread every [pollIntervalMs] (default 10 s: the battery changes slowly and
- * Stellantis cars have shown dashboard warnings under heavy OBD traffic). On link loss it reconnects with a
- * backoff, keeping the last reading so the UI can show it as stale.
+ * Requests run one at a time from a single thread (the adapter cannot interleave them), each at its own interval.
+ * Only service 0x22 reads and adapter-local AT commands are sent, all checked by [Elm327.requireAllowed].
+ *
+ * - Car asleep (every answer is NO DATA or a bus error): state [ConnectionState.VEHICLE_ASLEEP], one probe every
+ *   [ASLEEP_PROBE_MS], last reading kept with its age.
+ * - Timeouts and garbage: logged and counted; [MAX_CONSECUTIVE_FAILURES] in a row reopen the link.
+ * - Link loss: reconnect with an exponential backoff, from 2 s to 60 s.
+ *
+ * Navigation only receives the profile's [ObdVehicleProfile.navigationSoc] when its confidence allows it
+ * ([PidConfidence.usableForNavigation]); every value still reaches [readings] for the OBD lab.
  */
-class ObdVehicleDataProvider(
+class ObdVehicleDataProvider @JvmOverloads constructor(
     private val transport: ObdTransport,
-    private val pollIntervalMs: Long = 10_000,
+    val profile: ObdVehicleProfile,
+    private val origin: DataOrigin = DataOrigin.MEASURED,
+    val log: ObdLog = ObdLog(),
     private val clock: () -> Long = System::currentTimeMillis,
-    private val sleeper: (Long) -> Unit = Thread::sleep,
+    private val sleeper: ((Long) -> Unit)? = null,
 ) : BaseVehicleDataProvider() {
+    private val asleepProbeMs = ASLEEP_PROBE_MS
+
     @Volatile
     private var running = false
     private var thread: Thread? = null
     private var initialised = false
+    private var currentEcu: String? = null
+    private var consecutiveFailures = 0
+    private val nextDue = ConcurrentHashMap<String, Long>()
+    private val wakeUp = Object()
+    private val readingsMap = ConcurrentHashMap<Signal, ObdReading>()
+
+    /** Latest value of every signal decoded so far, including those navigation does not use. */
+    val readings: Map<Signal, ObdReading> get() = HashMap(readingsMap)
+
+    @Volatile
+    var stats = ObdStats()
+        private set
+
+    val transportDescription: String get() = transport.description
 
     override fun start() {
         if (running) return
         running = true
+        log.event("start: profile=${profile.id} origin=$origin transport=${transport.description}")
         thread = Thread(::loop, "volt-obd").apply { isDaemon = true }.also { it.start() }
     }
 
     override fun stop() {
+        if (!running) return
         running = false
         thread?.interrupt()
         thread = null
-        runCatching { transport.close() }
-        initialised = false
+        closeLink()
+        log.event("stop")
         publish(ConnectionState.DISCONNECTED)
+    }
+
+    /** Ask every value again now (OBD lab "read now" button). */
+    fun pollNow() {
+        nextDue.clear()
+        synchronized(wakeUp) { wakeUp.notifyAll() }
     }
 
     private fun loop() {
         var backoffMs = MIN_BACKOFF_MS
         while (running) {
             try {
-                pollOnce()
+                val waitMs = pollOnce()
                 backoffMs = MIN_BACKOFF_MS
-                sleeper(pollIntervalMs)
+                pause(waitMs)
             } catch (e: InterruptedException) {
                 return
             } catch (e: IOException) {
-                runCatching { transport.close() }
-                initialised = false
-                publish(ConnectionState.DISCONNECTED)
+                onLinkLost(e)
                 try {
-                    sleeper(backoffMs)
+                    pause(backoffMs)
                 } catch (ie: InterruptedException) {
                     return
                 }
@@ -73,44 +141,187 @@ class ObdVehicleDataProvider(
         }
     }
 
-    /** One full read cycle. Public for tests. @throws IOException on link loss. */
-    fun pollOnce() {
-        if (!initialised) {
-            publish(ConnectionState.CONNECTING)
-            transport.open()
-            (EcmpPids.INIT + EcmpPids.selectEcu(EcmpPids.BMS_TX, EcmpPids.BMS_RX)).forEach { send(it) }
-            initialised = true
+    private fun pause(ms: Long) {
+        val s = sleeper
+        if (s != null) {
+            s(ms)
+        } else {
+            synchronized(wakeUp) { wakeUp.wait(ms.coerceAtLeast(1)) }
         }
-        val soc = read(EcmpPids.SOC)
-        if (soc == null || soc !in 0.0..100.0) {
-            // BMS silent: car off / asleep. Not an error, keep the link and the last reading.
+    }
+
+    /** Closes the link after [e]; the next [pollOnce] reopens it. Internal for tests. */
+    internal fun onLinkLost(e: IOException) {
+        log.error("link lost: ${e.message}")
+        stats = stats.copy(reconnections = stats.reconnections + 1, lastError = e.message)
+        closeLink()
+        publish(ConnectionState.DISCONNECTED)
+    }
+
+    private fun closeLink() {
+        runCatching { transport.close() }
+        initialised = false
+        currentEcu = null
+        consecutiveFailures = 0
+    }
+
+    /**
+     * Runs every request that is due, publishes the result and returns how long to wait before the next one.
+     * Public for tests.
+     *
+     * @throws IOException on link loss or after too many consecutive failures.
+     */
+    fun pollOnce(): Long {
+        if (!initialised) connect()
+        val now = clock()
+        val asleep = connectionState == ConnectionState.VEHICLE_ASLEEP
+        // Asleep: probe with the first request only, the others would just add NO DATA lines.
+        val candidates = if (asleep) profile.requests.take(1) else profile.requests
+        val due = candidates.filter { (nextDue[it.id] ?: 0L) <= now }
+        val outcomes = due.map { request ->
+            val outcome = execute(request)
+            val interval = if (outcome == Outcome.SILENT) asleepProbeMs else request.intervalMs
+            nextDue[request.id] = clock() + interval
+            outcome
+        }
+        if (outcomes.isNotEmpty()) updateState(outcomes)
+        if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+            throw IOException("$consecutiveFailures failed exchanges in a row, reopening the link")
+        }
+        val next = candidates.minOf { nextDue[it.id] ?: 0L }
+        return (next - clock()).coerceIn(MIN_WAIT_MS, asleepProbeMs)
+    }
+
+    private fun connect() {
+        publish(ConnectionState.CONNECTING)
+        log.event("open ${transport.description}")
+        transport.open()
+        for (cmd in profile.init) {
+            val raw = send(cmd)
+            if (cmd == "ATWS" || cmd == "ATZ") stats = stats.copy(adapterVersion = answerLine(raw))
+        }
+        stats = stats.copy(adapterVoltage = answerLine(send("ATRV")))
+        initialised = true
+        consecutiveFailures = 0
+        log.event("adapter ready: ${stats.adapterVersion} ${stats.adapterVoltage}")
+    }
+
+    private enum class Outcome { OK, SILENT, INVALID }
+
+    private fun execute(request: ObdRequest): Outcome {
+        if (currentEcu != request.txHeader) {
+            profile.selectEcu(request).forEach { send(it) }
+            currentEcu = request.txHeader
+        }
+        val raw = try {
+            send(request.command, if (request.multiFrame) MULTI_FRAME_TIMEOUT_MS else TIMEOUT_MS)
+        } catch (e: ObdTimeoutException) {
+            log.error("timeout: ${e.message}", request.command)
+            stats = stats.copy(timeouts = stats.timeouts + 1, lastError = "timeout ${request.command}")
+            consecutiveFailures++
+            return Outcome.INVALID
+        }
+        return when (val kind = Elm327.classify(raw)) {
+            ResponseKind.NO_DATA, ResponseKind.BUS_ERROR -> {
+                stats = stats.copy(noData = stats.noData + 1)
+                log.exchange(request.command, raw, kind.name)
+                consecutiveFailures = 0
+                Outcome.SILENT
+            }
+
+            else -> decode(request, raw, kind)
+        }
+    }
+
+    private fun decode(request: ObdRequest, raw: String, kind: ResponseKind): Outcome {
+        val data = Elm327.parsePayload(raw, request.rxHeader)?.let { request.dataBytes(it) }
+        if (data == null) {
+            val nrc = Elm327.negativeResponseCode(raw)
+            val why = if (nrc !=
+                null
+            ) {
+                String.format(Locale.ROOT, "negative response NRC=0x%02X", nrc)
+            } else {
+                "unparsable (${kind.name})"
+            }
+            log.exchange(request.command, raw, why)
+            stats = stats.copy(invalidAnswers = stats.invalidAnswers + 1, lastError = "${request.command}: $why")
+            consecutiveFailures++
+            return Outcome.INVALID
+        }
+        val now = clock()
+        val decoded = mutableListOf<String>()
+        var anyValid = false
+        for (def in request.signals) {
+            val value = def.decode(data)
+            if (value == null || !value.isFinite() || value !in def.plausible) {
+                decoded += "${def.signal}=INVALID($value)"
+                continue
+            }
+            anyValid = true
+            readingsMap[def.signal] = ObdReading(def.signal, value, now, def.confidence, origin, request.id)
+            decoded += "${def.signal}=${String.format(Locale.ROOT, "%.2f", value)}${def.signal.unit}"
+        }
+        log.exchange(request.command, raw, "data=${hexString(data)} | ${decoded.joinToString(" ")}")
+        consecutiveFailures = 0
+        return if (anyValid) {
+            stats = stats.copy(validAnswers = stats.validAnswers + 1)
+            Outcome.OK
+        } else {
+            stats = stats.copy(invalidAnswers = stats.invalidAnswers + 1, lastError = "${request.command}: implausible")
+            Outcome.INVALID
+        }
+    }
+
+    private fun updateState(outcomes: List<Outcome>) {
+        if (outcomes.all { it == Outcome.SILENT }) {
+            if (connectionState != ConnectionState.VEHICLE_ASLEEP) log.event("vehicle silent: asleep or off")
             publish(ConnectionState.VEHICLE_ASLEEP)
             return
         }
-        val battery = BatteryState(
-            socPercent = soc,
-            timestampMs = clock(),
-            origin = DataOrigin.MEASURED,
-            packVoltageV = read(EcmpPids.PACK_VOLTAGE),
-            // Single-source PIDs are read for logging/validation but not exposed until checked on a real car.
+        if (connectionState == ConnectionState.VEHICLE_ASLEEP) nextDue.clear() // woke up: read everything now
+        publish(ConnectionState.CONNECTED, navigationBattery())
+    }
+
+    /** Battery for navigation, only from trusted values read in this cycle. */
+    private fun navigationBattery(): BatteryState? {
+        val soc = readingsMap[profile.navigationSoc] ?: return null
+        if (!soc.confidence.usableForNavigation || soc.timestampMs < clock() - FRESH_IN_CYCLE_MS) return null
+        fun trusted(signal: Signal) = readingsMap[signal]
+            ?.takeIf { it.confidence.usableForNavigation && soc.timestampMs - it.timestampMs < FRESH_IN_CYCLE_MS }
+            ?.value
+        return BatteryState(
+            socPercent = soc.value,
+            timestampMs = soc.timestampMs,
+            origin = origin,
+            energyKwh = trusted(Signal.AVAILABLE_ENERGY),
+            sohPercent = trusted(Signal.SOH),
+            packVoltageV = trusted(Signal.PACK_VOLTAGE),
+            // Current stays out until its sign is checked on the car.
+            batteryTempC = trusted(Signal.BATTERY_TEMP_AVG),
+            source = if (origin == DataOrigin.SIMULATED) TelemetrySource.SIMULATOR else TelemetrySource.OBD2,
         )
-        publish(ConnectionState.CONNECTED, battery)
     }
 
-    private fun read(pid: UdsPid): Double? {
-        val raw = send(pid.request + "1") // trailing "1": ELM327 stops after the first response frame
-        val payload = Elm327.parsePayload(raw, pid.rxHeader) ?: return null
-        return pid.decodePayload(payload)
-    }
-
-    private fun send(command: String): String {
+    private fun send(command: String, timeoutMs: Long = TIMEOUT_MS): String {
         Elm327.requireAllowed(command)
-        return transport.exchange(command, TIMEOUT_MS)
+        val raw = transport.exchange(command, timeoutMs)
+        stats = stats.copy(exchanges = stats.exchanges + 1)
+        if (command.startsWith("AT")) log.exchange(command, raw, null)
+        return raw
     }
 
-    private companion object {
+    private fun answerLine(raw: String) =
+        raw.split('\r', '\n').map { it.trim('>', ' ') }.lastOrNull { it.isNotEmpty() && !it.startsWith("AT") }
+
+    companion object {
         const val TIMEOUT_MS = 2_000L
+        const val MULTI_FRAME_TIMEOUT_MS = 4_000L
+        const val ASLEEP_PROBE_MS = 30_000L
         const val MIN_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 60_000L
+        const val MIN_WAIT_MS = 200L
+        const val MAX_CONSECUTIVE_FAILURES = 5
+        private const val FRESH_IN_CYCLE_MS = 90_000L
     }
 }

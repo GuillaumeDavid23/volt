@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
@@ -186,6 +187,9 @@ class VoltObdFragment : Fragment() {
         pairedCard = view.findViewById(R.id.volt_paired_card)
         view.findViewById<Button>(R.id.volt_permission_button).setOnClickListener {
             requestPermission.launch(VoltSetup.bluetoothPermissions())
+        }
+        view.findViewById<Button>(R.id.volt_open_obd_lab).setOnClickListener {
+            startActivity(Intent(requireContext(), ObdLabActivity::class.java))
         }
         view.findViewById<Button>(R.id.volt_bluetooth_settings).setOnClickListener {
             startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))

@@ -13,7 +13,9 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 ## Documents
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) : organisation du code, composants, planificateur
-- [OBD2.md](OBD2.md) : PID de l'e-208, sources, sécurité, validation à faire
+- [OBD2.md](OBD2.md) : profils e-208 et Kona, boîtier BLE, sources, licences, sécurité, validation à faire
+- [OBD2_FIRST_TEST.md](OBD2_FIRST_TEST.md) : procédure du premier essai à l'arrêt
+- [OBD2_REVIEW_REPORT.md](OBD2_REVIEW_REPORT.md) : rapport de contre-expertise du chantier OBD2
 - [CHARGING_DATA.md](CHARGING_DATA.md) : sources de bornes, licences
 - [ANDROID_AUTO.md](ANDROID_AUTO.md) : limites des templates, tests DHU, installation
 - [VOICE.md](VOICE.md) : VoltNav Voice, étude des voix hors ligne (Piper, Kokoro, moteurs Android installés à part, ML Kit), licences, architecture ; [VOICE_REVIEW_REPORT.md](VOICE_REVIEW_REPORT.md) : réponse à la contre-expertise

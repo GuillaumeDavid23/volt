@@ -2,6 +2,24 @@ package fr.hexoria.volt.ev
 
 import kotlin.math.roundToInt
 
+/** See [VoltVehicle.telemetryStatus]. */
+enum class TelemetryStatus {
+    /** No adapter or simulator configured: VoltNav has no battery level. */
+    NO_SOURCE,
+
+    /** A source is configured but has not produced a trusted battery level yet. */
+    WAITING,
+
+    /** Fresh measure from the car. */
+    LIVE_MEASURED,
+
+    /** Fresh value from the simulator, never a measure. */
+    LIVE_SIMULATED,
+
+    /** Last value too old: shown with its age and a "?", estimates that depend on it are hidden. */
+    STALE,
+}
+
 /**
  * Process-wide vehicle state shared by the phone UI and Android Auto.
  * The app picks the provider (OBD adapter or simulator) at startup; screens only read from here.
@@ -34,6 +52,22 @@ object VoltVehicle {
     @JvmStatic
     fun restoreCorrectionFactor(factor: Double) {
         estimator = EnergyConsumptionEstimator(profile, factor)
+    }
+
+    /**
+     * Where the battery level shown to the driver comes from right now. Every consumer (range, planner, arrival
+     * estimate, phone UI, Android Auto) reads [freshBattery]; this only names the situation for the UI.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun telemetryStatus(nowMs: Long = System.currentTimeMillis()): TelemetryStatus {
+        val source = provider ?: return TelemetryStatus.NO_SOURCE
+        val battery = source.lastBattery ?: return TelemetryStatus.WAITING
+        return when {
+            battery.isStale(nowMs) -> TelemetryStatus.STALE
+            battery.origin == DataOrigin.SIMULATED -> TelemetryStatus.LIVE_SIMULATED
+            else -> TelemetryStatus.LIVE_MEASURED
+        }
     }
 
     /** Last battery reading, or null when none or older than [BatteryState.DEFAULT_MAX_AGE_MS]. */

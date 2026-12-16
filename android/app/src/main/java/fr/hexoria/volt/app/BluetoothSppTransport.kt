@@ -3,6 +3,8 @@ package fr.hexoria.volt.app
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothSocket
+import fr.hexoria.volt.ev.obd.ObdLog
+import fr.hexoria.volt.ev.obd.ObdTimeoutException
 import fr.hexoria.volt.ev.obd.ObdTransport
 import java.io.IOException
 import java.util.UUID
@@ -12,7 +14,9 @@ import java.util.UUID
  * The caller checks BLUETOOTH_CONNECT before creating it (see [VoltSetup]).
  */
 @SuppressLint("MissingPermission")
-class BluetoothSppTransport(private val address: String) : ObdTransport {
+class BluetoothSppTransport(private val address: String, private val name: String? = null) : ObdTransport {
+    override val description: String get() = "SPP ${name ?: "?"} ${ObdLog.shortAddress(address)}"
+
     private var socket: BluetoothSocket? = null
 
     override fun open() {
@@ -31,6 +35,8 @@ class BluetoothSppTransport(private val address: String) : ObdTransport {
 
     override fun exchange(command: String, timeoutMs: Long): String {
         val s = socket ?: throw IOException("Not connected")
+        // Drop late bytes left by a command that timed out, so they are not read as this answer.
+        while (s.inputStream.available() > 0) s.inputStream.read()
         s.outputStream.write((command + "\r").toByteArray(Charsets.US_ASCII))
         s.outputStream.flush()
         val input = s.inputStream
@@ -47,7 +53,7 @@ class BluetoothSppTransport(private val address: String) : ObdTransport {
                 Thread.sleep(POLL_MS)
             }
         }
-        throw IOException("Timeout waiting for ELM327 prompt after $command")
+        throw ObdTimeoutException("Timeout waiting for ELM327 prompt after $command")
     }
 
     override fun close() {

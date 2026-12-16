@@ -14,6 +14,33 @@
       app:drawableTint="@color/volt_brand"
       tools:text="Connected to the vehicle" />
 
+    <!-- OBD2 lab (PR #9): BLE search (Vgate iCar Pro), live values, data freshness, export. -->
+    <LinearLayout
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_obd_lab_title"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_obd_lab_card_summary"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_open_obd_lab"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_obd_lab_card_open" />
+    </LinearLayout>
+
     <LinearLayout
       android:id="@+id/volt_permission"
       style="@style/Volt.Card"

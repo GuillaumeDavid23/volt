@@ -526,3 +526,22 @@ Faisabilité Alpha 2 :
 | K1 | `keepRoute` dans `DecideSwitch` | nul | P1, branché quand la recherche périodique existe |
 
 Aucune de ces étapes ne modifie le comportement par défaut tant qu'elle n'est pas activée. Le profil Rapide reste identique à l'Alpha 1.
+
+## 14. Portabilité iOS / CarPlay (contrainte ajoutée le 16/12/2026)
+
+L'essentiel du chantier est déjà dans le moteur C++ commun :
+- `libs/routing/volt_weighting`, `volt_route_choice` et `volt_avoid` ;
+- les accroches dans `edge_estimator`, `index_graph`, `index_router` et `route`.
+
+Ce code n'a aucune dépendance Android. Le réglage `VoltNavigationProfile` passe par `platform/settings`, qui existe aussi sur iOS.
+
+- **Écart trouvé et corrigé** : l'app iOS compile la bibliothèque de routage depuis un projet Xcode qui liste les fichiers un par un (`xcode/routing/routing.xcodeproj`). Les trois fichiers `volt_*` y manquaient, ce qui aurait cassé l'édition de liens sur iOS. Ils y sont maintenant (commit `[ios]`). **Ce n'est pas vérifié par une compilation** : il n'y a ni macOS ni CI iOS ici. Les tests `volt_routing_tests.cpp` ne sont pas ajoutés à la cible de tests iOS.
+- **Propre à Android** :
+  - l'interrupteur des réglages (`VoltSettings`, `prefs_main.xml`) et l'accès `Config.java` ;
+  - `RouteOption` et `NavigationProfile`, en Kotlin pur (`libs/ev`, sans Android) : la logique est mince et peut être réécrite en Swift, ou partagée plus tard via Kotlin Multiplatform.
+
+  La logique qui compte (choix des routes, hystérésis, zones, surcoût) est en C++, donc commune.
+- **Règle pour la suite du chantier** :
+  - toute logique d'itinéraire nouvelle va en C++ dans `libs/routing`, ou dans `libs/map` pour les étapes (S1) ;
+  - chaque nouveau fichier C++ est ajouté à la fois au `CMakeLists.txt` et au projet Xcode correspondant ;
+  - les formats stockés sont définis en JSON documenté, lisible par les deux plateformes, et non en préférences Android : zones à éviter (E6), profil véhicule et gabarit (G1), paquet de restrictions (G2).

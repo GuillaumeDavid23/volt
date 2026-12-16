@@ -1,13 +1,22 @@
 #include "routing/volt_avoid.hpp"
 
+#include "platform/platform.hpp"
+
 #include "geometry/distance_on_sphere.hpp"
 
 #include "base/assert.hpp"
+#include "base/logging.hpp"
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <sstream>
 #include <utility>
+
+#include "glaze/json/read.hpp"
 
 namespace routing::volt
 {
@@ -19,6 +28,30 @@ m2::PointD ToXY(ms::LatLon const & p)
 {
   return {p.m_lon, p.m_lat};
 }
+
+struct CircleJson
+{
+  double lat = 0.0;
+  double lon = 0.0;
+  double radiusM = 0.0;
+};
+
+struct AreaJson
+{
+  std::string id;
+  std::string name;
+  bool enabled = true;
+  std::string mode = "strict";
+  std::optional<int64_t> expiresAtMs;
+  std::optional<CircleJson> circle;
+  std::vector<std::array<double, 2>> polygon;
+};
+
+struct FileJson
+{
+  int version = 1;
+  std::vector<AreaJson> areas;
+};
 
 double FactorOf(AvoidMode mode)
 {
@@ -167,5 +200,53 @@ AvoidAreas AvoidAreas::RelaxedFor(std::vector<ms::LatLon> const & checkpoints) c
     }
   }
   return AvoidAreas(std::move(relaxed));
+}
+
+std::vector<AvoidArea> ParseAvoidAreasJson(std::string_view json, int64_t nowMs)
+{
+  FileJson file;
+  glz::opts constexpr opts{.error_on_unknown_keys = false};
+  if (auto const ec = glz::read<opts>(file, json); ec)
+  {
+    LOG(LWARNING, ("Ignoring unreadable avoid areas file"));
+    return {};
+  }
+
+  std::vector<AvoidArea> areas;
+  for (auto const & a : file.areas)
+  {
+    if (!a.enabled || (a.expiresAtMs && *a.expiresAtMs <= nowMs))
+      continue;
+    auto const mode = a.mode == "prefer" ? AvoidMode::Prefer : AvoidMode::Strict;
+    std::optional<AvoidArea> area;
+    if (a.circle)
+    {
+      area = AvoidArea::Circle({a.circle->lat, a.circle->lon}, a.circle->radiusM, mode);
+    }
+    else
+    {
+      std::vector<ms::LatLon> polygon;
+      for (auto const & [lat, lon] : a.polygon)
+        polygon.emplace_back(lat, lon);
+      area = AvoidArea::Polygon(std::move(polygon), mode);
+    }
+    if (area->IsValid())
+      areas.push_back(*area);
+    else
+      LOG(LWARNING, ("Ignoring invalid avoid area", a.id));
+  }
+  return areas;
+}
+
+std::vector<AvoidArea> LoadAvoidAreasFile()
+{
+  std::ifstream in(GetPlatform().WritablePathForFile(std::string(kAvoidAreasFileName)));
+  if (!in)
+    return {};
+  std::string const json((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  auto const nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                         std::chrono::system_clock::now().time_since_epoch())
+                         .count();
+  return ParseAvoidAreasJson(json, nowMs);
 }
 }  // namespace routing::volt

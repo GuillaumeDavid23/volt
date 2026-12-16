@@ -3,6 +3,7 @@
 #include "geometry/latlon.hpp"
 #include "geometry/rect2d.hpp"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -82,4 +83,10 @@ private:
   std::vector<AvoidArea> m_areas;
   m2::RectD m_rect;
 };
+
+// Areas the driver created, stored by the app in a platform-neutral file of the writable directory (format in
+// docs/volt/AVOID_AREAS.md). Disabled, expired and invalid areas are skipped; a broken file gives no area.
+std::string_view constexpr kAvoidAreasFileName = "volt_avoid_areas.json";
+std::vector<AvoidArea> ParseAvoidAreasJson(std::string_view json, int64_t nowMs);
+std::vector<AvoidArea> LoadAvoidAreasFile();
 }  // namespace routing::volt

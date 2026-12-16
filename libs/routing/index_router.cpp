@@ -470,12 +470,19 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         m_vehicleType == VehicleType::Car ? volt::LoadNavigationProfileFromSettings() : volt::NavigationProfile::Fast;
     m_estimator->SetNavigationProfile(profile);
     volt::AvoidAreas avoidAreas;
-    if (m_vehicleType == VehicleType::Car && !m_voltAvoidAreas.empty())
+    if (m_vehicleType == VehicleType::Car)
     {
-      std::vector<ms::LatLon> points;
-      for (auto const & p : checkpoints.GetPoints())
-        points.push_back(mercator::ToLatLon(p));
-      avoidAreas = volt::AvoidAreas(m_voltAvoidAreas).RelaxedFor(points);
+      // Areas set by the caller (benchmark) and the ones the driver created in the app.
+      auto areas = m_voltAvoidAreas;
+      for (auto & area : volt::LoadAvoidAreasFile())
+        areas.push_back(std::move(area));
+      if (!areas.empty())
+      {
+        std::vector<ms::LatLon> points;
+        for (auto const & p : checkpoints.GetPoints())
+          points.push_back(mercator::ToLatLon(p));
+        avoidAreas = volt::AvoidAreas(std::move(areas)).RelaxedFor(points);
+      }
     }
     m_estimator->SetVoltAvoidAreas(avoidAreas);
     if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions() || m_previousNavigationProfile != profile ||

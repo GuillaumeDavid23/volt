@@ -263,4 +263,23 @@ UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
   TEST(areas.RelaxedFor({kStation}) == areas, ());
   TEST(relaxed != areas, ());
 }
+UNIT_TEST(Volt_Avoid_ParseFile)
+{
+  std::string_view constexpr json = R"({"version": 1, "future": true, "areas": [
+    {"id": "a", "name": "Amiens", "mode": "strict", "circle": {"lat": 49.8941, "lon": 2.2958, "radiusM": 3000}},
+    {"id": "b", "mode": "prefer", "polygon": [[50.45, 2.78], [50.45, 2.88], [50.40, 2.88], [50.40, 2.78]]},
+    {"id": "c", "enabled": false, "circle": {"lat": 50.0, "lon": 2.0, "radiusM": 100}},
+    {"id": "d", "expiresAtMs": 1000, "circle": {"lat": 50.0, "lon": 2.0, "radiusM": 100}},
+    {"id": "e", "circle": {"lat": 50.0, "lon": 2.0, "radiusM": 0}},
+    {"id": "f", "expiresAtMs": 5000, "circle": {"lat": 50.0, "lon": 2.0, "radiusM": 100}}
+  ]})";
+  auto const areas = ParseAvoidAreasJson(json, 2000 /* nowMs */);
+  TEST_EQUAL(areas.size(), 3, ("disabled, expired and invalid areas are skipped"));
+  TEST_EQUAL(areas[0].GetMode(), AvoidMode::Strict, ());
+  TEST(areas[0].Contains({49.8941, 2.2958}), ());
+  TEST_EQUAL(areas[1].GetMode(), AvoidMode::Prefer, ());
+  TEST(areas[1].Contains({50.42, 2.80}), ());
+  TEST(ParseAvoidAreasJson("not json", 0).empty(), ());
+  TEST(ParseAvoidAreasJson("", 0).empty(), ());
+}
 }  // namespace volt_routing_tests

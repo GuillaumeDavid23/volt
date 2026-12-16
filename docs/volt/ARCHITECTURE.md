@@ -47,6 +47,7 @@ Les noms du cahier des charges correspondent à ces classes :
 | VoltNav Voice (expérimental) | `ev/voice/` (profils, niveaux, `SpeechQueue`, `NavVoice`, `SpeechNormalizer`, `EvAnnouncements`) + `app/.../voice/` (`VoltNavVoice`, `VoiceSettingsActivity`, `VoiceLabActivity`) | Branché sur la navigation derrière un interrupteur **éteint par défaut**, repli voix système ; compilé et testé en JVM, non essayé sur téléphone ; voir `VOICE.md` |
 | AndroidAutoIntegration | `VoltCarUi`, `VoltCarTrip` + quelques lignes dans les écrans | Compilé ; app visible dans le lanceur Android Auto du S26 Ultra (16/12) ; navigation non testée sur DHU ni voiture |
 | État partagé | `VoltVehicle` | Fait, testé |
+| Trafic (prototype) | `ev/traffic` : `TrafficProvider`, `Datex2Parser`, `TrafficMatcher`, `TrafficOverlay` | Testé en JVM, non branché (PR #11) |
 
 ## Flux de données
 

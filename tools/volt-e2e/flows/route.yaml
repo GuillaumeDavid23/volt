@@ -1,0 +1,37 @@
+# Car route on the Somme map (pushed by e2e.sh): Amiens to Abbeville, then close the route.
+appId: fr.hexoria.volt.debug
+name: Route Amiens - Abbeville
+tags: [e2e, maps]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+# Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
+- runFlow: sub/locate.yaml
+- tapOn: Where to?
+- inputText: Abbeville
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: Abbeville
+    timeout: 20000
+- tapOn:
+    text: Abbeville
+    index: 1
+- extendedWaitUntil:
+    visible: Route to
+    timeout: 20000
+- tapOn: Route to
+- extendedWaitUntil:
+    visible:
+      id: time_vehicle
+      text: .*km
+    timeout: 60000
+- assertVisible:
+    id: start
+- takeScreenshot: route-amiens-abbeville
+- tapOn:
+    id: back
+- assertVisible:
+    id: volt_home_search

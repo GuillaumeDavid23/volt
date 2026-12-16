@@ -1,0 +1,14 @@
+# After the detour driven by routing.sh: still in navigation, then stop it.
+appId: fr.hexoria.volt.debug
+name: Navigation still running after the detour
+tags: [reroute]
+---
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: navigation-after-detour
+- tapOn:
+    id: stop
+- extendedWaitUntil:
+    notVisible:
+      id: nav_bottom_frame
+    timeout: 10000

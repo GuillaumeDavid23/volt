@@ -1,0 +1,75 @@
+# Offline search on the Somme map (e2e.sh pushes it and turns airplane mode on): address with a
+# house number, street, village, shops, chargers. Results come from OpenStreetMap data 261110.
+appId: fr.hexoria.volt.debug
+name: Search addresses, shops and chargers in the Somme
+tags: [e2e, maps]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: 16 rue Pasteur Le Crotoy
+- extendedWaitUntil:
+    visible: 16, Rue Pasteur, 80550, Le Crotoy, Picardy, France
+    timeout: 20000
+- assertVisible: Address
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: rue Saint-Gilles
+- extendedWaitUntil:
+    visible: Abbeville, Picardy, France
+    timeout: 20000
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: Boufflers
+- extendedWaitUntil:
+    visible: Village
+    timeout: 20000
+- takeScreenshot: search-boufflers
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: supermarket Amiens
+- extendedWaitUntil:
+    visible: Supermarket.*
+    timeout: 20000
+- assertVisible: .*Amiens, Picardy, France
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: boulangerie
+- extendedWaitUntil:
+    visible: Bakery.*
+    timeout: 20000
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: Charging station
+- extendedWaitUntil:
+    visible: Car Charging Station.*
+    timeout: 20000
+- assertVisible: .*FDE80.*
+- takeScreenshot: search-chargers
+- tapOn: .*FDE80.*
+- waitForAnimationToEnd
+
+# Charger card from the IRVE pack: matched station, availability never claimed.
+- extendedWaitUntil:
+    visible: IRVE station .*
+    timeout: 10000
+# The place page is a bottom sheet: swipe it up from the card, a screen-centre scroll moves the map.
+- swipe:
+    from: IRVE station .*
+    direction: UP
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: Real-time availability unknown.*
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: charger-irve-card

@@ -11,6 +11,7 @@ import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.ChargingStopMarks
+import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.alerts.AlertPriority
 import fr.hexoria.volt.ev.alerts.ChargingStopAhead
@@ -74,9 +75,8 @@ object DrivingAlertCenter {
         val stops = Framework.nativeGetRoutePoints().filter {
             it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed && ChargingStopMarks.isChargingStop(it.mTitle)
         }
-        val arrival = remainingKm?.let {
-            VoltVehicle.arrivalEstimate(it, info.totalTimeInSeconds.toDouble(), stops.isNotEmpty(), wall)
-        }
+        // One read of the vehicle (PR #9): the battery and the arrival estimate below come from the same reading.
+        val telemetry = VoltVehicle.snapshot(remainingKm, info.totalTimeInSeconds.toDouble(), stops.isNotEmpty(), wall)
         val here: Location? = MwmApplication.from(context).locationHelper.savedLocation
         val next = stops.firstOrNull()?.let { stop ->
             here?.let {
@@ -89,9 +89,9 @@ object DrivingAlertCenter {
         return DrivingSnapshot(
             elapsedMs = now,
             wallMs = wall,
-            battery = VoltVehicle.provider?.lastBattery,
-            telemetrySource = VoltVehicle.provider != null,
-            arrival = arrival,
+            battery = telemetry.battery,
+            telemetrySource = telemetry.status != TelemetryStatus.NO_SOURCE,
+            arrival = telemetry.arrival,
             chargingStopsAhead = stops.isNotEmpty(),
             nextChargingStop = next,
             remainingKm = remainingKm,

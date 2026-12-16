@@ -57,7 +57,7 @@ object VoltNavBattery {
     fun estimate(info: RoutingInfo): ArrivalEstimate? {
         val distance = info.distToTarget ?: return null
         if (!distance.isValid) return null
-        return VoltVehicle.arrivalEstimate(toKm(distance), info.totalTimeInSeconds.toDouble(), chargingStopsAhead())
+        return VoltVehicle.snapshot(toKm(distance), info.totalTimeInSeconds.toDouble(), chargingStopsAhead()).arrival
     }
 
     /** True while a charging stop added by Volt is still ahead on the route. */

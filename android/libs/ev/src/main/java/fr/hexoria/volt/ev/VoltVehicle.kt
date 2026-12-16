@@ -225,6 +225,21 @@ object VoltVehicle {
         return tag + now + suffix
     }
 
+    /** [shortLabel] from one [snapshot]: the "?" and the arrival come from the same reading. */
+    @JvmStatic
+    fun shortLabelOf(t: VehicleTelemetry): String? {
+        val battery = t.battery ?: return null
+        val now = "${battery.socPercent.roundToInt()} %" + if (t.usable) "" else " ?"
+        val tag = when (battery.origin) {
+            DataOrigin.SIMULATED -> "SIM "
+            DataOrigin.MANUAL -> "✎ "
+            else -> ""
+        }
+        val arrival = t.arrival
+        val suffix = if (!t.usable || arrival == null) "" else arrivalSuffix(arrival)
+        return tag + now + suffix
+    }
+
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"
 

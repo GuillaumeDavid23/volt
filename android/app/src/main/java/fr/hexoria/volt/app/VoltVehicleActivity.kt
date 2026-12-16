@@ -25,7 +25,6 @@ import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.ev.ConnectionState
-import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
@@ -128,7 +127,9 @@ class VoltVehicleFragment : Fragment() {
     private fun render() {
         val ctx = requireContext()
         state.setText(stateText(VoltSetup.obdProvider?.connectionState))
-        val battery = VoltVehicle.provider?.lastBattery
+        // One read (PR #9): percentage, colour and range all come from the same reading.
+        val telemetry = VoltVehicle.snapshot()
+        val battery = telemetry.battery
         if (battery == null) {
             soc.setText(R.string.volt_vehicle_no_data)
             socBar.progress = 0
@@ -141,11 +142,11 @@ class VoltVehicleFragment : Fragment() {
         val lines = VoltBatteryUi.provenanceLines(ctx)
         val withVoltage = lines.mapIndexed { i, line -> if (i == 0) line + voltage else line }
         origin.text = withVoltage.joinToString("\n")
-        val notMeasured = battery != null && battery.origin != DataOrigin.MEASURED
+        val notMeasured = battery != null && !telemetry.measured
         origin.setTextColor(
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
         )
-        range.text = VoltVehicle.rangeKm()?.let { getString(R.string.volt_range_short, it.roundToInt()) }
+        range.text = telemetry.rangeKm?.let { getString(R.string.volt_range_short, it.roundToInt()) }
             ?: getString(R.string.volt_vehicle_no_data)
         val address = VoltSetup.obdAddress(ctx)
         source.setText(

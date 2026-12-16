@@ -27,6 +27,19 @@ class VoltVehicleTest {
     }
 
     @Test
+    fun snapshotLabelMatchesTheReadingAndItsArrival() {
+        VoltVehicle.use(SimulatedVehicleDataProvider(socPercent = 62.0, clock = { 0L }))
+        val live = VoltVehicle.snapshot(remainingKm = 100.0, remainingS = 4000.0, nowMs = 1_000)
+        val label = VoltVehicle.shortLabelOf(live)!!
+        assertTrue(label, label.startsWith("SIM 62 % → ≈ "))
+        // Stale: no arrival and a "?", whatever the route.
+        val stale = VoltVehicle.snapshot(remainingKm = 100.0, remainingS = 4000.0, nowMs = 10 * 60_000)
+        assertEquals("SIM 62 % ?", VoltVehicle.shortLabelOf(stale))
+        VoltVehicle.use(null)
+        assertNull(VoltVehicle.shortLabelOf(VoltVehicle.snapshot()))
+    }
+
+    @Test
     fun arrivalAndRangeAreConsistent() {
         VoltVehicle.use(SimulatedVehicleDataProvider(socPercent = 80.0, clock = { 0L }))
         val range = VoltVehicle.rangeKm(nowMs = 0)!!

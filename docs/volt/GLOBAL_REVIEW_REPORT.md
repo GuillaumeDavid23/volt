@@ -124,7 +124,7 @@ Chaque chantier dépose son rapport sur sa propre PR, dans `docs/volt/reviews/` 
 | Voix (VoltNav Voice) | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | [GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md), protocole [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md) | `6c990800` | `9036339e` | docs seulement |
 | Android Auto | [#7](https://github.com/GuillaumeDavid23/volt/pull/7) | [GLOBAL_REVIEW_PR7.md](reviews/GLOBAL_REVIEW_PR7.md) | `e686a40d` | `0ee0c07c` | docs seulement |
 | Interface 2.0 | [#8](https://github.com/GuillaumeDavid23/volt/pull/8) | [GLOBAL_REVIEW_PR8.md](reviews/GLOBAL_REVIEW_PR8.md), captures `reviews/pr8-captures/` | `8e87e8d1` | `e35ea994` | docs seulement |
-| OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `20910f3c` | `7759f752` | docs seulement |
+| OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `3b6ed945` | `f1123aef` | docs seulement |
 | Alertes de conduite (notifications) | [#10](https://github.com/GuillaumeDavid23/volt/pull/10) | [GLOBAL_REVIEW_NOTIFICATIONS.md](reviews/GLOBAL_REVIEW_NOTIFICATIONS.md) | `538f4cc5` | `391991a5` | docs seulement |
 | Car App Library rc01, minSdk 23 | [#12](https://github.com/GuillaumeDavid23/volt/pull/12) | description de la PR | `53cb911a` | `53cb911a` | — |
 

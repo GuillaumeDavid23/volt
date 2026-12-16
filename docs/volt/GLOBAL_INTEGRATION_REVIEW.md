@@ -11,7 +11,7 @@ Document pour la contre-expertise indépendante (ChatGPT) de la phase de stabili
 | [#8](https://github.com/GuillaumeDavid23/volt/pull/8) | Interface 2.0 (lots 1 et 2) | `e35ea994` | `8e87e8d1` | verte | GO 8,2/10, chantier clos pour cette version |
 | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | Voix VoltNav (socle, file commune) | `9036339e` | `6c990800` | verte | GO, voix expérimentale éteinte par défaut |
 | [#7](https://github.com/GuillaumeDavid23/volt/pull/7) | Android Auto | `0ee0c07c` | `e686a40d` | verte | GO |
-| [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | OBD2 (Vgate BLE, e-208, Kona) | `7759f752` | `20910f3c` | verte | GO alpha, compatibilité expérimentale |
+| [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | OBD2 (Vgate BLE, e-208, Kona) | `f1123aef` | `3b6ed945` | verte | GO alpha, compatibilité expérimentale |
 | [#10](https://github.com/GuillaumeDavid23/volt/pull/10) | Alertes de conduite | `391991a5` | `538f4cc5` | verte | GO conditionnel, conditions vérifiées en §4 |
 | [#12](https://github.com/GuillaumeDavid23/volt/pull/12) | Car App Library 1.8.0-rc01, minSdk 23 | `53cb911a` | `53cb911a` | verte | GO |
 
@@ -83,7 +83,8 @@ L'OBD2, la voix, les alertes et Android Auto fonctionnent hors ligne. Les journa
 
 - OBD2 :
   - lecture BLE à un rythme adapté à chaque valeur : 10 s pour le SoC en roulant, jusqu'à 10 min pour les plus lentes ;
-  - voiture endormie : sondes de plus en plus espacées (30 s, 2 min, 10 min) ;
+  - voiture muette 60 s (3 sondes) : arrêt complet, liaison fermée, plus aucune trame jusqu'à la reprise de la navigation, du roulage ou du Bluetooth (demande de sécurité de Guillaume, #9 `3b6ed945`) ;
+  - interrupteur « Utiliser l'OBD2 » dans le laboratoire ;
   - liaison mise en pause quand l'app passe en arrière-plan hors navigation ;
   - recherche BLE limitée à 12 s, dans le laboratoire seulement.
 - Voix :

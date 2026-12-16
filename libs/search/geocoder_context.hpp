@@ -80,6 +80,8 @@ struct BaseContext
   size_t m_numEmitted = 0;
 
   std::unique_ptr<cuisine_filter::CuisineFilter::ScopedFilter> m_cuisineFilter;
+  // VoltNav: eateries matched by name in a cuisine request, accepted even without the cuisine tag.
+  CBV m_cuisineNameMatches;
 };
 
 std::string DebugPrint(BaseContext::TokenType type);

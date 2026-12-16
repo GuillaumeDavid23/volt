@@ -152,23 +152,23 @@ Fichiers : `VoltSearchNotFoundView.kt` + `volt_search_not_found.xml` (jetons et 
 
 R1 à R4 touchent du C++ ou des données partagées avec Organic Maps : je recommande R1 en premier (c'est exactement le cas « kebab à Crécy »), puis R2. Chaque changement sera mesuré sur les 77 requêtes, sans régression acceptée.
 
-## 7. Avoir une liste de commerces à jour (question de Guillaume, FB-010)
+## 7. Avoir une liste de commerces à jour
 
-Constat mesuré le 16/12 sur le centre de Crécy-en-Ponthieu (bbox 1,86–1,90 / 50,24–50,265), Overture Maps Places, version 2026-11-18 :
+Étude confiée au chantier VoltNav Places Engine (décision de Guillaume du 16/12). Constat transmis : Overture Places 2026-11-18 contient « My Kebab House » à Crécy (source Meta, confiance 0,27) mais aussi des doublons, des lieux inexistants et des noms de personnes. La recherche se branchera sur la source retenue par Places Engine.
 
-- 90 lieux, dont **« My Kebab House »** (restaurant, source Meta, confiance 0,27) à 30 m du nœud OSM « Le Royal Kébab », et « La Grignottine » (restaurant, confiance 1,0) absente d'OSM ;
-- mais aussi du bruit : doublons (« Cinéma Le Cyrano » deux fois, « Carrefour Contact » et « Contact Crécy En Ponthieu »), un « Le Casino » inexistant, et de nombreux professionnels de santé ou artisans désignés par leur nom de personne (source BrightQuery).
+## 8. R1 fait : les requêtes de cuisine lisent aussi les noms
 
-Pistes, toutes hors ligne, rien à brancher sans accord :
+Correctif dans le moteur C++ (`libs/search/geocoder.cpp`, `geocoder_context.hpp`, environ 30 lignes marquées « VoltNav ») : une requête de cuisine reste une recherche par catégorie limitée aux lieux de restauration, mais un lieu de restauration dont le nom contient tous les mots de la requête passe le filtre de cuisine même sans étiquette `cuisine`. Les lieux étiquetés restent trouvés (c'était le défaut du correctif naïf de la section 6).
 
-| Piste | Fraîcheur | Licence | Pour | Contre |
-|---|---|---|---|---|
-| Cartes générées par VoltNav plus souvent (hebdomadaire) | Jours | ODbL (OSM) | Corrige tout ce qui est déjà juste dans OSM (2 échecs sur 8 du banc) | Infrastructure de génération à payer et à maintenir ; lié au chantier cartes #19 |
-| Overture Places en couche complémentaire, comme le pack IRVE | Mensuelle | CDLA-Permissive-2.0 / Apache 2.0 selon la source, compatible avec une version payante | Contient My Kebab House ; scores de confiance | Bruit et noms de personnes à filtrer (seuil de confiance, catégories commerces seulement) ; ne pas fusionner avec OSM dans une même base (risque ODbL), garder une couche séparée ; taille à mesurer |
-| Foursquare OS Places | Mensuelle | Apache 2.0 | Licence simple | Accès désormais par compte et jeton (portail, Snowflake, Hugging Face) ; déjà inclus en partie dans Overture |
-| SIRENE géolocalisée (INSEE) | Quotidienne | Licence Ouverte 2.0 | Officielle, tous les établissements actifs | Noms juridiques (« SARL G.E.P ») plus que d'enseigne ; géolocalisation à l'adresse ; beaucoup d'établissements sans accueil du public |
-| Fournisseur en ligne payant | Temps réel | Commerciale | Le plus complet | Coût, données envoyées à un tiers, incompatible avec le principe hors ligne : dernier recours |
+- Test d'intégration `ProcessorTest.CuisineNameWithoutTag` : « kebab » trouve « Le Royal Kébab » (restaurant sans cuisine) et « Romina » (`cuisine=kebab`), pas une quincaillerie « Kebab Supplies ». `search_tests` et `search_integration_tests` passent entièrement.
+- Banc, 79 requêtes (2 ajoutées : « pizza » à Rue, « burger » à Amiens), deux passages identiques :
 
-Recommandation : un essai limité d'Overture Places sur la Somme et le Pas-de-Calais (commerces et restauration, confiance ≥ 0,5, sans noms de personnes), en pack téléchargeable séparé, résultats marqués « autre source, à vérifier » et jamais mélangés aux données OSM. Mesure avant décision : couverture, taux de faux positifs sur un échantillon vérifié, taille du pack. Coût : 2 à 3 jours, aucun service payant. À valider par Guillaume (nouvelle source de données et question de licence à faire relire).
+| | Avant (Alpha 1) | Après R1 |
+|---|---|---|
+| 1re position | 62 (78 %) | 64 (81 %) |
+| 5 premiers | 68 (86 %) | 70 (89 %) |
+| Trouvé | 69 (87 %) | 72 (91 %) |
 
-Sources : [Overture, guide Places](https://docs.overturemaps.org/guides/places), [Foursquare OS Places](https://foursquare.com/resources/blog/data/evolving-fsq-open-source-places/).
+Gagnés : « kebab » à Crécy (absent → 1er), « pizza » à Rue (absent → 1er, Pizza Crousty), « burger » à Amiens (absent → 8e, Speed Burger). Recul : « cathédrale Amiens » 4e → 5e (une deuxième cathédrale s'intercale ; pas de lien direct avec les cuisines, l'ordre des résultats de même score varie). Résultats bruts : `tools/volt/search_bench/results-261110-baseline.txt` et `results-261110-r1-cuisine.txt`.
+
+Changement du moteur partagé avec Organic Maps : à proposer aussi en amont (le code portait un `@todo` sur ce cas). Pas encore essayé sur téléphone : demande un APK, donc une compilation native par la CI.

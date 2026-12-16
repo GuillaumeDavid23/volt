@@ -441,6 +441,24 @@ void Geocoder::SetParamsForCategorialSearch(Params const & params)
   m_tokenRequests.clear();
   m_prefixTokenRequest.Clear();
 
+  // VoltNav: a cuisine request ("kebab") also accepts eateries whose name holds the words but whose
+  // cuisine is not tagged ("Le Royal Kébab"), so build the plain name requests for them.
+  if (!m_params.m_cuisineTypes.empty())
+  {
+    auto const makeRequest = [this](size_t i, auto & request)
+    {
+      FillRequestFromToken(m_params.GetToken(i), request);
+      request.SetLangs(m_params.GetLangs());
+    };
+    for (size_t i = 0; i < m_params.GetNumTokens(); ++i)
+    {
+      if (m_params.IsPrefixToken(i))
+        makeRequest(i, m_prefixTokenRequest);
+      else
+        makeRequest(i, m_tokenRequests.emplace_back());
+    }
+  }
+
   LOG(LDEBUG, (static_cast<QueryParams const &>(m_params)));
 }
 
@@ -657,6 +675,20 @@ void Geocoder::InitBaseContext(BaseContext & ctx)
   }
 
   ctx.m_cuisineFilter = m_cuisineFilter.MakeScopedFilter(*m_context, m_params.m_cuisineTypes);
+
+  // VoltNav: features whose name matches every token pass the cuisine filter (see SetParamsForCategorialSearch).
+  ctx.m_cuisineNameMatches.Reset();
+  if (m_params.IsCategorialRequest() && !m_params.m_cuisineTypes.empty())
+  {
+    size_t requestIdx = 0;
+    for (size_t i = 0; i < numTokens; ++i)
+    {
+      CBV const features = m_params.IsPrefixToken(i)
+                             ? retrieval.RetrieveAddressFeatures(m_prefixTokenRequest).m_features
+                             : retrieval.RetrieveAddressFeatures(m_tokenRequests[requestIdx++]).m_features;
+      ctx.m_cuisineNameMatches = i == 0 ? features : ctx.m_cuisineNameMatches.Intersect(features);
+    }
+  }
 }
 
 void Geocoder::InitLayer(Model::Type type, TokenRange const & tokenRange, FeaturesLayer & layer)
@@ -1820,7 +1852,7 @@ void Geocoder::EmitResult(BaseContext & ctx, FeatureID const & id, Model::Type t
   if (matchedFraction <= 0.1)
     return;
 
-  if (ctx.m_cuisineFilter && !ctx.m_cuisineFilter->Matches(id))
+  if (ctx.m_cuisineFilter && !ctx.m_cuisineFilter->Matches(id) && !ctx.m_cuisineNameMatches.HasBit(id.m_index))
     return;
 
   if (m_params.m_tracer)

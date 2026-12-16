@@ -151,6 +151,8 @@ Demande de Guillaume du 16/12 : le trafic doit améliorer les itinéraires sans 
 4. **Pas de données = modèle hors ligne**, sans bonus ni malus. Une petite route sans donnée n'est jamais considérée comme fluide, donc jamais préférée parce qu'elle « n'a pas de bouchon ».
 5. **Affichage** : `RouteTrafficSummary` sépare la longueur mesurée fluide (`freeFlowM`) de la longueur inconnue (`unknownM`). Sous 50 % de couverture (`isMostlyUnknown`), l'interface dit « trafic inconnu sur l'essentiel du trajet » et ne colore rien en vert.
 
+Réponse du fil Routing Engine 2.0 (16/12, 10 h 32) : les cinq règles sont acceptées, sans conflit avec son code. Au-delà de 500 m de petites routes en plus, le seuil retenu sera le plus élevé de max(5 min, 10 %) et du seuil existant de `DecideSwitch` (max(3 min, 8 %), doublé si la route coûte ≥ 5 % d'énergie en plus). `RouteOption.TrafficInfo.Observed` portera `RouteTrafficSummary`, et l'écran affichera « trafic inconnu » plutôt qu'une durée corrigée quand `isMostlyUnknown` est vrai. Rien ne sera codé côté routage pendant le gel de stabilisation.
+
 Ces valeurs (500 m, 5 min, 10 %, 50 %) sont des points de départ, à régler par le benchmark du fil routage et par les essais.
 
 ### 4.4 Fraîcheur

@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.ui.home
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -14,7 +15,9 @@ import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import app.organicmaps.MwmApplication
 import app.organicmaps.R
+import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.ev.places.ShortcutKind
 import kotlin.math.abs
 
@@ -61,6 +64,7 @@ object VoltHomeBar {
         val activity = fragment.activity ?: return
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
+        nearbyMapsOffer(activity)?.let { chips.addView(chip(chips, it)) }
         ShortcutKind.entries.forEach { kind ->
             chips.addView(chip(chips, VoltPlaceShortcuts.shortcut(activity, kind) {}))
         }
@@ -77,6 +81,24 @@ object VoltHomeBar {
                 VoltHomeActions.openSearch(activity, query)
             }
             chips.addView(chip(chips, recent))
+        }
+    }
+
+    /**
+     * First launch only: "Maps around you" leads the chips once the position is known, until the
+     * user opens it (the screen also marks it offered). Nothing is downloaded without the screen.
+     */
+    private fun nearbyMapsOffer(activity: Activity): HomeShortcut? {
+        if (!VoltNearbyMapsActivity.shouldOffer(activity)) return null
+        if (MwmApplication.from(activity).locationHelper.savedLocation == null) return null
+        return HomeShortcut(
+            R.drawable.ic_volt_pin,
+            activity.getString(R.string.volt_nearby_title),
+            activity.getString(R.string.volt_home_nearby_offer),
+            accentSubtitle = true,
+        ) {
+            VoltNearbyMapsActivity.markOffered(activity)
+            activity.startActivity(VoltNearbyMapsActivity.intent(activity))
         }
     }
 

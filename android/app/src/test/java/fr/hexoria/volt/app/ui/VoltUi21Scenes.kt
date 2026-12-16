@@ -23,10 +23,11 @@ import fr.hexoria.volt.app.ui.home.VoltListStyle
  */
 object VoltUi21Scenes {
     fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
-        "30-home-bar" to ::homeBar,
+        "30-home-bar" to { a -> homeBar(a) },
         "31-home-sheet" to ::homeSheet,
         "32-plus-grid" to ::plusGrid,
         "33-my-places" to ::myPlaces,
+        "34-home-bar-first-launch" to { a -> homeBar(a, firstLaunch = true) },
     )
 
     private fun overMap(a: AppCompatActivity, content: View, top: Int? = null): Bitmap {
@@ -48,11 +49,20 @@ object VoltUi21Scenes {
         return VoltScreenshots.capture(a.window.decorView)
     }
 
-    private fun homeBar(a: AppCompatActivity): Bitmap {
+    private fun homeBar(a: AppCompatActivity, firstLaunch: Boolean = false): Bitmap {
         val bottom = LayoutInflater.from(a).inflate(R.layout.map_buttons_bottom, null)
         val chips = bottom.findViewById<ViewGroup>(R.id.volt_home_chips)
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
+        if (firstLaunch) {
+            val offer = HomeShortcut(
+                R.drawable.ic_volt_pin,
+                a.getString(R.string.volt_nearby_title),
+                a.getString(R.string.volt_home_nearby_offer),
+                accentSubtitle = true,
+            ) {}
+            chips.addView(VoltHomeBar.chip(chips, offer))
+        }
         chips.addView(
             VoltHomeBar.chip(
                 chips,

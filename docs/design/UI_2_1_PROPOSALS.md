@@ -182,7 +182,7 @@ Décisions de Guillaume, 16/12/2026 :
 |---|---|---|
 | 2.1-A | Codé sur la PR #20 : volet replié (« Où allez-vous ? », bouton Plus, puces Bornes, Mes lieux, 3 dernières recherches), glisser ou toucher la poignée pour le volet mi-hauteur puis plein (raccourcis, récents effaçables, listes de signets), menu Plus en grille de 6 tuiles avec entrée Véhicule, plus de bouton logo / À propos sur la carte. En paysage, le volet replié garde seulement le champ et Plus | Compilation, ktlint, detekt, tests unitaires de l'application ; captures Robolectric (clair, sombre, français, paysage, tablette, police 130 %) ci-dessous. **Pas encore vu sur téléphone** |
 | 2.1-B | Codé : Domicile et Travail en tête des puces et des tuiles (distance à vol d'oiseau depuis la dernière position connue, sinon le nom ; « Définir » si absent), toucher = itinéraire depuis la position, appui long = modifier ou retirer. Définition par « Utiliser ma position » ou par la ligne « Enregistrer comme Domicile / Travail » de la fiche lieu. Stockage local seulement (`VoltPlaceStore`) | Tests JVM du modèle (6), compilation, ktlint, detekt, tests unitaires, captures. Pas vu sur téléphone |
-| 2.1-C | Codé (première partie) : écran renommé « Mes lieux », tuiles Domicile, Travail et Historique en tête (Historique ouvre la recherche et ses récents), chaque liste a une tuile de couleur stable (choisie d'après son identifiant), l'œil de visibilité passe à droite à côté du menu. Pas encore fait : onglets Lieux / Parcours, couleur choisie par l'utilisateur. Entrée « Cartes autour de vous » (PR #19) ajoutée dans le menu Plus et dans Réglages > Cartes hors ligne ; la puce de premier démarrage dans le volet attend la PR #26 | ktlint, detekt, tests unitaires, captures (ci-dessous). Import, partage, tri et suppression inchangés (code upstream non touché) mais pas revérifiés sur téléphone |
+| 2.1-C | Codé (première partie) : écran renommé « Mes lieux », tuiles Domicile, Travail et Historique en tête (Historique ouvre la recherche et ses récents), chaque liste a une tuile de couleur stable (choisie d'après son identifiant), l'œil de visibilité passe à droite à côté du menu. Pas encore fait : onglets Lieux / Parcours, couleur choisie par l'utilisateur. Entrée « Cartes autour de vous » (PR #19) ajoutée dans le menu Plus et dans Réglages > Cartes hors ligne ; puce « Cartes autour de vous · Suggéré » en tête du volet replié au premier démarrage, si la position est connue, jusqu'à ce que l'écran soit ouvert (PR #26 : `shouldOffer` / `markOffered`) | ktlint, detekt, tests unitaires, captures (ci-dessous). Import, partage, tri et suppression inchangés (code upstream non touché) mais pas revérifiés sur téléphone |
 
 Captures de l'application (fond de carte remplacé par un aplat : la carte demande le moteur natif). Données d'exemple codées dans `VoltUi21Scenes`.
 
@@ -194,6 +194,12 @@ Captures de l'application (fond de carte remplacé par un aplat : la carte deman
 | Mes lieux (clair) | Mes lieux (sombre) |
 |---|---|
 | ![](ui21/app/33-my-places-fr.webp) | ![](ui21/app/33-my-places-dark.webp) |
+
+Premier démarrage : ![](ui21/app/34-home-bar-first-launch-fr.webp)
+
+### Portabilité iOS (contrainte du 16/12)
+
+L'interface Android ne fait qu'afficher. La logique est dans `libs/ev` (Kotlin pur, testé en JVM) : Domicile/Travail, validation, format de stockage et libellé de distance (`fr.hexoria.volt.ev.places.PlaceShortcuts`), couleur d'une liste (`ListPalette`). Les récents et les listes viennent du cœur C++ (`SearchRecents`, `BookmarkManager`), déjà partagé avec iOS. Restent propres à Android : le stockage dans les préférences (`VoltPlaceStore`, une chaîne `lat;lon;nom` que iOS pourra relire telle quelle), les vues et la navigation entre écrans.
 
 Autres formats dans `ui21/app/` (paysage, tablette, police 130 %). Régénérer : `cd android && VOLT_SCREENSHOTS_DIR=/tmp/shots ./gradlew :app:testGoogleDebugUnitTest --tests '*VoltScreenshots*'`.
 

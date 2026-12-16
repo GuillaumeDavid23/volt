@@ -18,13 +18,16 @@ import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.voice.Announcement
 import fr.hexoria.volt.ev.voice.AnnouncementKey
+import fr.hexoria.volt.ev.voice.AnnouncementKind
 import fr.hexoria.volt.ev.voice.AnnouncementVerdict
+import fr.hexoria.volt.ev.voice.AudioContext
 import fr.hexoria.volt.ev.voice.DropReason
 import fr.hexoria.volt.ev.voice.EngineCircuitBreaker
 import fr.hexoria.volt.ev.voice.ManeuverProximity
 import fr.hexoria.volt.ev.voice.NavAnnouncementPlanner
 import fr.hexoria.volt.ev.voice.NavVoiceChoice
 import fr.hexoria.volt.ev.voice.Phonemizer
+import fr.hexoria.volt.ev.voice.RepeatGuard
 import fr.hexoria.volt.ev.voice.SecondaryAnnouncementPolicy
 import fr.hexoria.volt.ev.voice.SpeechAction
 import fr.hexoria.volt.ev.voice.SpeechNormalizer
@@ -60,6 +63,7 @@ object VoltNavVoice :
 
     private const val TAG = "VoltNavVoice"
     private const val SILENCE_MS = 50L
+    private const val NOTICE_VALIDITY_MS = 15_000L
     private const val TICK_MS = 1_000L
     private const val IDLE_CLOSE_MS = 10 * 60_000L
 
@@ -74,6 +78,9 @@ object VoltNavVoice :
     private var focus: NavAudioFocus? = null
     private var choice = NavVoiceChoice()
     private var session: TtsEngineSession? = null
+
+    // Engine actually used to speak (the session once its offline voice is set; later VoltNav Natural).
+    private var engine: NavSpeechEngine? = null
     private var normalizer: SpeechNormalizer? = null
     private val queue = SpeechQueue { SystemClock.elapsedRealtime() }
     private val breaker = EngineCircuitBreaker()
@@ -88,6 +95,10 @@ object VoltNavVoice :
     // System voice utterances started and not ended (ours and Organic Maps' own), from TtsPlayer events.
     private val systemAudible = HashSet<String>()
     private var ownSystem: SpeechRequest? = null
+    private var ownSystemId: String? = null
+    private var systemSeq = 0
+    private var lastSpeechEndAt = 0L
+    private val repeats = RepeatGuard()
     private var ownSystemAt = 0L
     private val playStartedAt = HashMap<String, Long>()
     private val audibleIds = HashSet<String>()
@@ -98,6 +109,9 @@ object VoltNavVoice :
         finishOwnSystem()
     }
     private val trip = TripStats()
+
+    /** Voice lab only: receives what the queue and the engines do, to compare with what is heard. */
+    var observer: ((String) -> Unit)? = null
 
     // Strong reference: SharedPreferences keeps its listeners weakly.
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -152,8 +166,8 @@ object VoltNavVoice :
     private fun reload() {
         val ctx = app ?: return
         choice = load(ctx)
-        // Always installed: with the experimental voice off it passes the guidance through unchanged and only
-        // orders EV announcements against it (system voice events).
+        // Always installed. Experimental voice on: every spoken message goes through the queue. Off (default):
+        // the guidance keeps the Organic Maps path and only VoltNav announcements are queued, never over it.
         closeSession()
         val routing = RoutingController.get()
         if (choice.inNavigation && (routing.isNavigating || routing.isPlanning)) openSession()
@@ -161,14 +175,15 @@ object VoltNavVoice :
 
     private fun openSession() {
         val ctx = app ?: return
-        val engine = choice.engine ?: return // system voice: the Organic Maps path speaks
-        if (session?.enginePackage == engine && session?.state != TtsEngineSession.State.FAILED) return
+        val pkg = choice.engine ?: return // system voice: the Organic Maps path speaks
+        if (session?.enginePackage == pkg && session?.state != TtsEngineSession.State.FAILED) return
         closeSession()
-        session = TtsEngineSession(ctx, engine, this)
+        session = TtsEngineSession(ctx, pkg, this)
     }
 
     private fun closeSession() {
         flush()
+        engine = null
         session?.close()
         session = null
     }
@@ -198,6 +213,7 @@ object VoltNavVoice :
             return
         }
         normalizer = SpeechNormalizer(locale.language, Phonemizer.SYSTEM_ENGINE)
+        engine = session
         trip.engine = session.enginePackage
         trip.coldStartMs = session.coldStartMs
     }
@@ -206,12 +222,22 @@ object VoltNavVoice :
         if (session !== this.session) return
         trip.note("${session.enginePackage} n'a pas démarré")
         breaker.onFailure(SystemClock.elapsedRealtime())
+        engine = null
         this.session = null
         session.close()
     }
 
     override fun playTurnNotifications(turnNotifications: Array<String>): Boolean {
+        // Experimental voice off (default): the guidance keeps the unchanged Organic Maps path; VoltNav
+        // announcements still wait for it (system voice events). On: every message goes through the queue.
         if (!choice.inNavigation || Looper.myLooper() != Looper.getMainLooper()) return false
+        // Any failure here hands the instruction back to the unchanged Organic Maps path.
+        return runCatching { queueGuidance(turnNotifications) }
+            .onFailure { Log.e(TAG, "Guidance not queued, system path speaks it", it) }
+            .getOrDefault(false)
+    }
+
+    private fun queueGuidance(turnNotifications: Array<String>): Boolean {
         val now = SystemClock.elapsedRealtime()
         val turn = turnContext()
         val request = NavAnnouncementPlanner.plan(turnNotifications.toList(), turn, choice.level, now, normalizer)
@@ -219,18 +245,27 @@ object VoltNavVoice :
             trip.skipped++
             return true // assistance level: deliberately silent
         }
-        val s = session
-        val engineUsable = s != null && s.isReady && breaker.allows(now)
-        if (choice.engine == null || !engineUsable) {
-            if (choice.engine != null) {
-                trip.system++
-                if (s == null) openSession() // retry for the next instruction
-            }
-            return false
+        val neural = engineUsable(now)
+        if (choice.engine != null && !neural) {
+            trip.system++
+            if (session == null) openSession() // retry for the next instruction
         }
-        execute(queue.submit(request, SpeechSource.NEURAL))
+        execute(queue.submit(request, if (neural) SpeechSource.NEURAL else SpeechSource.SYSTEM))
         scheduleTick()
         return true
+    }
+
+    /** Other producers still calling [TtsPlayer.speak] go through the queue too (never over the guidance). */
+    override fun speak(text: String): Boolean {
+        if (!choice.inNavigation || Looper.myLooper() != Looper.getMainLooper()) return false
+        val notice = Announcement(AnnouncementKind.NOTICE, text, id = "speak:$text", validForMs = NOTICE_VALIDITY_MS)
+        submit(notice) // a refusal (repeat, mute) is final: never bypass the queue
+        return true
+    }
+
+    private fun engineUsable(now: Long): Boolean {
+        val e = engine
+        return choice.inNavigation && e != null && e.isReady && breaker.allows(now)
     }
 
     /**
@@ -246,7 +281,7 @@ object VoltNavVoice :
         utterances.clear()
         playStartedAt.clear()
         audibleIds.clear()
-        session?.cancelAll()
+        engine?.cancelAll()
         dropOwnSystem()
         routeVersion++
         execute(queue.onRouteChanged(routeVersion))
@@ -260,16 +295,28 @@ object VoltNavVoice :
     fun announce(announcement: Announcement, speedMps: Double?): AnnouncementVerdict {
         if (Looper.myLooper() != Looper.getMainLooper()) return AnnouncementVerdict.VOICE_BUSY
         if (!Config.TTS.isEnabled()) return AnnouncementVerdict.MUTED
-        if (alertKeys[announcement.id]?.let { queue.isPending(it) } == true) return AnnouncementVerdict.DUPLICATE
-        val busy = systemAudible.isNotEmpty() || queue.playing != null
-        val verdict = SecondaryAnnouncementPolicy.verdict(announcement.kind, proximity(speedMps), busy)
-        if (verdict != AnnouncementVerdict.QUEUED) return verdict
         val now = SystemClock.elapsedRealtime()
+        val verdict = SecondaryAnnouncementPolicy.verdict(
+            announcement.kind,
+            proximity(speedMps),
+            AudioContext(
+                voiceBusy = systemAudible.isNotEmpty() || queue.playing != null,
+                msSinceLastSpeech = if (lastSpeechEndAt == 0L) null else now - lastSpeechEndAt,
+                musicActive = focus?.isMusicActive == true,
+            ),
+        )
+        return if (verdict == AnnouncementVerdict.QUEUED) submit(announcement) else verdict
+    }
+
+    private fun submit(announcement: Announcement): AnnouncementVerdict {
+        if (!Config.TTS.isEnabled()) return AnnouncementVerdict.MUTED
+        val now = SystemClock.elapsedRealtime()
+        if (alertKeys[announcement.id]?.let { queue.isPending(it) } == true) return AnnouncementVerdict.DUPLICATE
+        if (repeats.isRepeat(announcement.id, now)) return AnnouncementVerdict.DUPLICATE
         val request = NavAnnouncementPlanner.request(announcement, routeVersion, ++sequence, now, normalizer)
         alertKeys[announcement.id] = request.key
-        val s = session
-        val neural = choice.inNavigation && s != null && s.isReady && breaker.allows(now)
-        execute(queue.submit(request, if (neural) SpeechSource.NEURAL else SpeechSource.SYSTEM))
+        repeats.record(announcement.id, now)
+        execute(queue.submit(request, if (engineUsable(now)) SpeechSource.NEURAL else SpeechSource.SYSTEM))
         scheduleTick()
         return AnnouncementVerdict.QUEUED
     }
@@ -297,9 +344,36 @@ object VoltNavVoice :
         )
     }
 
+    private fun log(message: () -> String) {
+        observer?.invoke(message())
+    }
+
+    // Voice lab scenario hooks (VoiceScenario): the same paths as during navigation.
+    fun labGuidance(text: String) {
+        if (!playTurnNotifications(
+                arrayOf(text),
+            )
+        ) {
+            TtsPlayer.INSTANCE.playTurnNotificationsWithSystemVoice(arrayOf(text))
+        }
+    }
+
+    fun labForce(announcement: Announcement): AnnouncementVerdict = submit(announcement)
+
+    fun labRecalculation() = onRouteBuilt()
+
     private fun execute(actions: List<SpeechAction>) {
         val synthesized = mutableListOf<AnnouncementKey>()
         for (a in actions) {
+            log {
+                val k = a.request.key
+                val what = "${a::class.simpleName} ${k.kind} #${k.maneuverIndex}"
+                when (a) {
+                    is SpeechAction.Play -> "$what (${a.source})"
+                    is SpeechAction.Dropped -> "$what (${a.reason})"
+                    else -> what
+                }
+            }
             when (a) {
                 // Installed engines synthesize while speaking: the request is ready at once.
                 is SpeechAction.Synthesize -> synthesized += a.request.key
@@ -319,7 +393,7 @@ object VoltNavVoice :
 
     private fun play(request: SpeechRequest, source: SpeechSource) {
         val f = focus ?: return
-        val s = session
+        val s = engine
         if (source != SpeechSource.NEURAL || s == null || !s.isReady) {
             // Organic Maps takes its own focus: ours would otherwise see it as an interruption.
             f.abandon()
@@ -336,20 +410,30 @@ object VoltNavVoice :
         val id = "volt-nav-${++utteranceSeq}"
         utterances[id] = request
         playStartedAt[id] = SystemClock.elapsedRealtime()
-        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume()) }
         // Same trick as Organic Maps: a short silence wakes a Bluetooth sink that music put to sleep.
         if (f.isMusicActive) s.playSilence(SILENCE_MS, "volt-silence")
         val start = NavAnnouncementPlanner.startTimeoutMs(request.key.kind)
         val total = start + request.text.length * CEILING_MS_PER_CHAR
-        if (!s.speak(request.text, id, params, start, total)) onUtteranceFailed(id, SynthesisOutcome.REJECTED)
+        if (!s.speak(
+                request.text,
+                id,
+                Config.TTS.getVolume(),
+                start,
+                total,
+            )
+        ) {
+            onUtteranceFailed(id, SynthesisOutcome.REJECTED)
+        }
     }
 
     private fun playWithSystemVoice(request: SpeechRequest) {
         if (choice.inNavigation && choice.engine != null) trip.fallbacks++
         ownSystem = request
+        val sid = "volt-sys-${++systemSeq}"
+        ownSystemId = sid
         ownSystemAt = SystemClock.elapsedRealtime()
         // The queue moves on when the system voice reports the end (TtsPlayer events), not on an estimate.
-        if (!TtsPlayer.INSTANCE.playTurnNotificationsWithSystemVoice(arrayOf(request.text))) {
+        if (!TtsPlayer.INSTANCE.playTurnNotificationsWithSystemVoice(arrayOf(request.text), sid)) {
             trip.note("voix système indisponible")
             finishOwnSystem()
             return
@@ -364,19 +448,21 @@ object VoltNavVoice :
     private fun finishOwnSystem() {
         val r = ownSystem ?: return
         dropOwnSystem()
+        lastSpeechEndAt = SystemClock.elapsedRealtime()
         execute(queue.onPlaybackDone(r.key))
     }
 
     private fun dropOwnSystem() {
         ownSystem = null
+        ownSystemId = null
         main.removeCallbacks(systemCeiling)
     }
 
     override fun onSystemVoiceStarted(utteranceId: String) {
         main.post {
             systemAudible += utteranceId
-            val own = ownSystem
-            if (own != null && own.text == utteranceId) {
+            if (utteranceId == ownSystemId) {
+                log { "voix système : début signalé (logiciel) +${SystemClock.elapsedRealtime() - ownSystemAt} ms" }
                 trip.systemStart(SystemClock.elapsedRealtime() - ownSystemAt)
             } else if (!heldForSystem) {
                 // Organic Maps guidance on the system voice: nothing of ours starts over it. If ours was being
@@ -391,8 +477,10 @@ object VoltNavVoice :
     override fun onSystemVoiceEnded(utteranceId: String) {
         main.post {
             systemAudible -= utteranceId
-            val own = ownSystem
-            if (own != null && own.text == utteranceId) finishOwnSystem()
+            if (utteranceId == ownSystemId) {
+                log { "voix système : fin" }
+                finishOwnSystem()
+            }
             if (systemAudible.isEmpty() && heldForSystem) {
                 heldForSystem = false
                 resumeIfFree()
@@ -424,13 +512,14 @@ object VoltNavVoice :
             playStartedAt.remove(it)
             audibleIds.remove(it)
         }
-        session?.cancelAll()
+        engine?.cancelAll()
     }
 
     override fun onUtteranceStart(id: String) {
         val at = playStartedAt.remove(id) ?: return
         audibleIds += id
         trip.engineStart(SystemClock.elapsedRealtime() - at)
+        log { "moteur : début signalé (logiciel) +${SystemClock.elapsedRealtime() - at} ms" }
     }
 
     override fun onUtteranceDone(id: String) {
@@ -438,6 +527,8 @@ object VoltNavVoice :
         playStartedAt.remove(id)
         audibleIds.remove(id)
         breaker.onSuccess()
+        log { "moteur : fin" }
+        lastSpeechEndAt = SystemClock.elapsedRealtime()
         trip.engineSpoken++
         execute(queue.onPlaybackDone(request.key))
     }
@@ -446,7 +537,8 @@ object VoltNavVoice :
         val request = utterances.remove(id) ?: return
         playStartedAt.remove(id)
         val wasAudible = audibleIds.remove(id)
-        Log.w(TAG, "Utterance failed ($outcome) on ${session?.enginePackage}, system voice takes over")
+        log { "moteur : échec $outcome, voix système" }
+        Log.w(TAG, "Utterance failed ($outcome) on ${engine?.engineId}, system voice takes over")
         breaker.onFailure(SystemClock.elapsedRealtime())
         if (outcome == SynthesisOutcome.TIMEOUT) trip.timeouts++ else trip.failures++
         if (wasAudible) {
@@ -480,7 +572,9 @@ object VoltNavVoice :
         utterances.clear()
         playStartedAt.clear()
         audibleIds.clear()
-        session?.cancelAll()
+        engine?.cancelAll()
+        // Experimental voice on: our queue says every instruction, so what the system voice still says is
+        // obsolete. Off: only our own announcements are cut, Organic Maps keeps its default behaviour.
         if (choice.inNavigation || ownSystem != null) stopSystemVoice()
         routeVersion++
         execute(queue.onRouteChanged(routeVersion))

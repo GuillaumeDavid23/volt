@@ -89,6 +89,11 @@
   <string name="volt_voice_lab_fallback">Engine %1$s did not start: back to the default Android engine.</string>
   <string name="volt_voice_lab_result">Engine %1$s, voice %2$s\nCold start: %3$d ms\nFirst phrase: %4$d ms\nNext phrases, full synthesis P50 / P95 / P99: %5$d / %6$d / %7$d ms\nFirst audio chunk P50: %8$d ms\nReal-time factor (median): %9$.2f\nCSV and audio: %10$s</string>
   <string name="volt_voice_lab_stop">Stop measuring</string>
+  <string name="volt_voice_lab_scenario">Play the navigation scenario (26 s)</string>
+  <string name="volt_voice_lab_scenario_stop">Stop the scenario</string>
+  <string name="volt_voice_lab_scenario_intro">Navigation scenario: guidance, an EV alert cut by an urgent instruction, a recalculation. It uses the navigation voice settings. Listen and compare with the log. Times are reported by Android, not measured at the speaker.</string>
+  <string name="volt_voice_lab_scenario_log_header">Scenario (expected ▶, queue and engine events):</string>
+  <string name="volt_voice_lab_scenario_done">End of scenario.</string>
   <string name="volt_voice_lab_stopped">Measure stopped.</string>
   <string name="volt_voice_lab_outcomes">%1$d succeeded, %2$d errors, %3$d timeouts, %4$d refused (latency uses successes only)</string>
   <string name="volt_voice_lab_preview_failed">Preview failed on %1$s (%2$s): system voice used instead.</string>

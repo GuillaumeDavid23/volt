@@ -26,19 +26,11 @@ class TtsEngineSession(
     val enginePackage: String?,
     private val listener: Listener,
     private val initTimeoutMs: Long = INIT_TIMEOUT_MS,
-) {
-    interface Listener {
+) : NavSpeechEngine {
+    interface Listener : NavSpeechEngine.Callbacks {
         fun onReady(session: TtsEngineSession)
 
         fun onInitFailed(session: TtsEngineSession)
-
-        fun onUtteranceStart(id: String) = Unit
-
-        fun onFirstAudio(id: String) = Unit
-
-        fun onUtteranceDone(id: String)
-
-        fun onUtteranceFailed(id: String, outcome: SynthesisOutcome)
     }
 
     enum class State { INITIALIZING, READY, FAILED, CLOSED }
@@ -50,7 +42,7 @@ class TtsEngineSession(
 
     var state = State.INITIALIZING
         private set
-    var coldStartMs = -1L
+    override var coldStartMs = -1L
         private set
     val tts: TextToSpeech
 
@@ -67,7 +59,9 @@ class TtsEngineSession(
         main.postDelayed({ settleInit(false) }, initTimeoutMs)
     }
 
-    val isReady: Boolean get() = state == State.READY
+    override val isReady: Boolean get() = state == State.READY
+
+    override val engineId: String? get() = enginePackage
 
     /** Package that really answered (the system may substitute the default engine). */
     val actualEngine: String? get() = if (isReady) runCatching { tts.defaultEngine }.getOrNull() else null
@@ -101,7 +95,12 @@ class TtsEngineSession(
         return true
     }
 
-    fun playSilence(ms: Long, id: String): Boolean = isReady &&
+    override fun speak(text: String, id: String, volume: Float, startTimeoutMs: Long, totalTimeoutMs: Long): Boolean {
+        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) }
+        return speak(text, id, params, startTimeoutMs, totalTimeoutMs)
+    }
+
+    override fun playSilence(ms: Long, id: String): Boolean = isReady &&
         runCatching { tts.playSilentUtterance(ms, TextToSpeech.QUEUE_ADD, id) }.getOrNull() == TextToSpeech.SUCCESS
 
     /** Synthesizes [text] into [file] without playing it, failing after [timeoutMs]. */
@@ -117,12 +116,12 @@ class TtsEngineSession(
     }
 
     /** Stops every utterance; none of them reports anything afterwards. */
-    fun cancelAll() {
+    override fun cancelAll() {
         tracker.cancelAll().forEach { clearTimers(it) }
         if (isReady) runCatching { tts.stop() }
     }
 
-    fun close() {
+    override fun close() {
         if (state == State.CLOSED) return
         cancelAll()
         tracker.close()

@@ -2,6 +2,8 @@ package fr.hexoria.volt.app.voice
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.speech.tts.Voice
 import android.view.View
@@ -16,9 +18,11 @@ import android.widget.TextView
 import app.organicmaps.R
 import fr.hexoria.volt.ev.voice.BenchSummary
 import fr.hexoria.volt.ev.voice.ExternalTtsEngines
+import fr.hexoria.volt.ev.voice.ScenarioStep
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
 import fr.hexoria.volt.ev.voice.SynthesisSample
 import fr.hexoria.volt.ev.voice.VoiceBenchCorpus
+import fr.hexoria.volt.ev.voice.VoiceScenario
 import java.io.File
 import java.io.RandomAccessFile
 import kotlin.math.roundToInt
@@ -39,6 +43,10 @@ class VoiceLabActivity :
     private lateinit var rateBar: SeekBar
     private lateinit var previewButton: Button
     private lateinit var benchButton: Button
+    private lateinit var scenarioButton: Button
+    private val handler = Handler(Looper.getMainLooper())
+    private var scenarioRun = 0
+    private var scenarioStartedAt = 0L
     private lateinit var output: TextView
     private lateinit var focus: NavAudioFocus
     private var session: TtsEngineSession? = null
@@ -89,6 +97,10 @@ class VoiceLabActivity :
                 }
             }
         }
+        scenarioButton = Button(this).apply {
+            setText(R.string.volt_voice_lab_scenario)
+            setOnClickListener { if (VoltNavVoice.observer == null) runScenario() else stopScenario() }
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
@@ -101,6 +113,8 @@ class VoiceLabActivity :
             addView(rateBar)
             addView(previewButton)
             addView(benchButton)
+            addView(TextView(this@VoiceLabActivity).apply { setText(R.string.volt_voice_lab_scenario_intro) })
+            addView(scenarioButton)
             addView(output)
         }
         setContentView(ScrollView(this).apply { addView(content) })
@@ -111,6 +125,7 @@ class VoiceLabActivity :
     override fun onStop() {
         // Leaving the screen ends any sound and measure: nothing keeps the focus in the background.
         if (bench != null) stopBench(getString(R.string.volt_voice_lab_stopped))
+        if (VoltNavVoice.observer != null) stopScenario()
         cancelSpeech()
         super.onStop()
     }
@@ -121,6 +136,53 @@ class VoiceLabActivity :
         session = null
         focus.abandon()
         super.onDestroy()
+    }
+
+    /**
+     * Plays [VoiceScenario] through the real navigation queue with the saved navigation voice settings, and
+     * logs what the queue and the engines report. Times are software events, not the sound at the speaker.
+     */
+    private fun runScenario() {
+        if (bench != null) return
+        cancelSpeech()
+        val run = ++scenarioRun
+        scenarioStartedAt = SystemClock.elapsedRealtime()
+        output.text = getString(R.string.volt_voice_lab_scenario_log_header)
+        VoltNavVoice.observer = { line(it) }
+        scenarioButton.setText(R.string.volt_voice_lab_scenario_stop)
+        for (step in VoiceScenario.STEPS) {
+            handler.postDelayed({
+                if (run != scenarioRun) return@postDelayed
+                line("▶ ${step.expect}")
+                when (step) {
+                    is ScenarioStep.Guidance -> VoltNavVoice.labGuidance(step.text)
+
+                    is ScenarioStep.Announce -> line(
+                        "→ " + VoltNavVoice.announce(step.announcement.copy(id = "${step.announcement.id}-$run"), null),
+                    )
+
+                    is ScenarioStep.ForceAnnounce -> line(
+                        "→ " + VoltNavVoice.labForce(step.announcement.copy(id = "${step.announcement.id}-$run")),
+                    )
+
+                    is ScenarioStep.Recalculation -> VoltNavVoice.labRecalculation()
+                }
+            }, step.atMs)
+        }
+        handler.postDelayed({ if (run == scenarioRun) stopScenario() }, VoiceScenario.DURATION_MS)
+    }
+
+    private fun stopScenario() {
+        scenarioRun++
+        handler.removeCallbacksAndMessages(null)
+        VoltNavVoice.observer = null
+        VoltNavVoice.labRecalculation() // clears whatever is still queued or said
+        scenarioButton.setText(R.string.volt_voice_lab_scenario)
+        line(getString(R.string.volt_voice_lab_scenario_done))
+    }
+
+    private fun line(text: String) {
+        output.append("\n+${SystemClock.elapsedRealtime() - scenarioStartedAt} ms  $text")
     }
 
     private fun setRate(value: Float) {

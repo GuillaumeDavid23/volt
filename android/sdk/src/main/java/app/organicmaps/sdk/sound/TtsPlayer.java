@@ -58,6 +58,12 @@ public enum TtsPlayer
 
     void stop();
 
+    /// Other spoken messages (speak()) also go through the Volt queue; false keeps the system path.
+    default boolean speak(@NonNull String text)
+    {
+      return false;
+    }
+
     /// System voice events (any thread), so the delegate knows when it is really audible.
     default void onSystemVoiceStarted(@NonNull String utteranceId) {}
 
@@ -341,10 +347,14 @@ public enum TtsPlayer
 
   public void speak(@NonNull String textToSpeak)
   {
+    final Delegate delegate = sDelegate;
+    if (delegate != null && Config.TTS.isEnabled() && delegate.speak(textToSpeak))
+      return;
+
     if (!isReady())
       return;
 
-    if (!speakFirstString(textToSpeak))
+    if (!speakFirstString(textToSpeak, textToSpeak))
       stop();
   }
 
@@ -361,13 +371,21 @@ public enum TtsPlayer
   /// Organic Maps path, also the fallback of the Volt delegate. Returns false if nothing was queued.
   public boolean playTurnNotificationsWithSystemVoice(@NonNull String[] turnNotifications)
   {
+    return playTurnNotificationsWithSystemVoice(turnNotifications, null);
+  }
+
+  /// Volt: [utteranceId], if given, identifies the first string in the system voice events instead of its text.
+  public boolean playTurnNotificationsWithSystemVoice(@NonNull String[] turnNotifications,
+                                                      @Nullable String utteranceId)
+  {
     if (!isReady())
       return false;
 
     for (int i = 0; i < turnNotifications.length; i++)
     {
       final String text = turnNotifications[i];
-      final boolean result = i == 0 ? speakFirstString(text) : addToQueue(text);
+      final boolean result = i == 0 ? speakFirstString(text, utteranceId != null ? utteranceId : text)
+                                    : addToQueue(text);
       if (!result)
       {
         stopSystemVoice();
@@ -377,7 +395,7 @@ public enum TtsPlayer
     return turnNotifications.length > 0;
   }
 
-  private boolean speakFirstString(@NonNull String text)
+  private boolean speakFirstString(@NonNull String text, @NonNull String utteranceId)
   {
     if (!Config.TTS.isEnabled())
       return false;
@@ -399,7 +417,7 @@ public enum TtsPlayer
       return false;
     }
 
-    result = mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, text)
+    result = mTts.speak(text, isMusicActive ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, mParams, utteranceId)
           == TextToSpeech.SUCCESS;
     if (result)
       mTtsQueueSize.incrementAndGet();

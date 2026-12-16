@@ -89,6 +89,11 @@
   <string name="volt_voice_lab_fallback">Le moteur %1$s n\'a pas démarré : retour au moteur Android par défaut.</string>
   <string name="volt_voice_lab_result">Moteur %1$s, voix %2$s\nDémarrage à froid : %3$d ms\nPremière phrase : %4$d ms\nPhrases suivantes, synthèse complète P50 / P95 / P99 : %5$d / %6$d / %7$d ms\nPremier morceau audio P50 : %8$d ms\nFacteur temps réel (médiane) : %9$.2f\nCSV et audio : %10$s</string>
   <string name="volt_voice_lab_stop">Arrêter la mesure</string>
+  <string name="volt_voice_lab_scenario">Lancer le scénario de navigation (26 s)</string>
+  <string name="volt_voice_lab_scenario_stop">Arrêter le scénario</string>
+  <string name="volt_voice_lab_scenario_intro">Scénario de navigation : consignes, une alerte VE coupée par une consigne urgente, un recalcul. Il utilise les réglages de la voix de navigation. Écoutez et comparez au journal. Les temps sont ceux signalés par Android, pas mesurés au haut-parleur.</string>
+  <string name="volt_voice_lab_scenario_log_header">Scénario (attendu ▶, événements de la file et des moteurs) :</string>
+  <string name="volt_voice_lab_scenario_done">Fin du scénario.</string>
   <string name="volt_voice_lab_stopped">Mesure arrêtée.</string>
   <string name="volt_voice_lab_outcomes">%1$d réussies, %2$d erreurs, %3$d délais dépassés, %4$d refusées (latences calculées sur les réussites seulement)</string>
   <string name="volt_voice_lab_preview_failed">Aperçu impossible avec %1$s (%2$s) : la voix système prend le relais.</string>

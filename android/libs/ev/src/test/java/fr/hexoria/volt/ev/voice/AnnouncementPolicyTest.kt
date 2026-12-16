@@ -8,7 +8,7 @@ import org.junit.Test
 
 class AnnouncementPolicyTest {
     private fun v(kind: AnnouncementKind, d: Double?, speed: Double?, busy: Boolean = false) =
-        SecondaryAnnouncementPolicy.verdict(kind, ManeuverProximity(d, speed), busy)
+        SecondaryAnnouncementPolicy.verdict(kind, ManeuverProximity(d, speed), AudioContext(busy))
 
     @Test
     fun atMotorwaySpeedTheMarginIsATime() {
@@ -38,6 +38,41 @@ class AnnouncementPolicyTest {
 
     @Test
     fun withoutRouteASecondaryMessageIsQueued() {
-        assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_ARRIVAL_BATTERY, null, false))
+        assertEquals(
+            QUEUED,
+            SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_ARRIVAL_BATTERY, null, AudioContext(false)),
+        )
+    }
+
+    @Test
+    fun noSecondaryMessageRightAfterAnother() {
+        val justSpoke = AudioContext(voiceBusy = false, msSinceLastSpeech = 3_000)
+        assertEquals(VOICE_BUSY, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_CHARGE_STOP, null, justSpoke))
+        val later = AudioContext(voiceBusy = false, msSinceLastSpeech = 9_000)
+        assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_CHARGE_STOP, null, later))
+        // An urgent one never waits for the gap.
+        assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_LOW_BATTERY, null, justSpoke))
+    }
+
+    @Test
+    fun informationAloneDoesNotLowerTheMusic() {
+        val music = AudioContext(voiceBusy = false, musicActive = true)
+        assertEquals(
+            AnnouncementVerdict.MUSIC_PLAYING,
+            SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_ARRIVAL_BATTERY, null, music),
+        )
+        // A charging stop is useful advice: said, the music is only lowered for it.
+        assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_CHARGE_STOP, null, music))
+        assertEquals(QUEUED, SecondaryAnnouncementPolicy.verdict(AnnouncementKind.EV_LOW_BATTERY, null, music))
+    }
+
+    @Test
+    fun theSameSubjectIsNotRepeatedWithinTheCooldown() {
+        val guard = RepeatGuard(cooldownMs = 60_000)
+        assertEquals(false, guard.isRepeat("stop-1", 0))
+        guard.record("stop-1", 0)
+        assertEquals(true, guard.isRepeat("stop-1", 30_000))
+        assertEquals(false, guard.isRepeat("stop-2", 30_000))
+        assertEquals(false, guard.isRepeat("stop-1", 60_000))
     }
 }

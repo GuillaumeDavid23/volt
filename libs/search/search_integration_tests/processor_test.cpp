@@ -1788,6 +1788,34 @@ UNIT_CLASS_TEST(ProcessorTest, CuisineTest)
   }
 }
 
+// VoltNav: a cuisine word also finds eateries that carry it in their name but have no cuisine tag
+// ("Le Royal Kébab" in Crécy-en-Ponthieu, FB-010), without losing the tagged ones.
+UNIT_CLASS_TEST(ProcessorTest, CuisineNameWithoutTag)
+{
+  TestPOI named({1.0, 1.0}, "Le Royal Kébab", "fr");
+  named.SetTypes({{"amenity", "restaurant"}});
+
+  TestPOI tagged({1.0, 1.0}, "Romina", "fr");
+  tagged.SetTypes({{"amenity", "fast_food"}, {"cuisine", "kebab"}});
+
+  TestPOI shop({1.0, 1.0}, "Kebab Supplies", "en");
+  shop.SetTypes({{"shop", "hardware"}});
+
+  auto countryId = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(named);
+    builder.Add(tagged);
+    builder.Add(shop);
+  });
+
+  SetViewport(m2::RectD(-1, -1, 1, 1));
+
+  // The shop is not an eatery: a cuisine request stays limited to places to eat.
+  Rules rules{ExactMatch(countryId, named), ExactMatch(countryId, tagged)};
+  TEST(ResultsMatch("kebab ", rules), ());
+  TEST(ResultsMatch("kebab", rules), ());
+}
+
 UNIT_CLASS_TEST(ProcessorTest, OrganicTest)
 {
   TestPOI cafe(m2::PointD(1.0, 1.0), "Мечта ботаника", "ru");

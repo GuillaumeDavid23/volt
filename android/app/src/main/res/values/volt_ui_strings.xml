@@ -49,6 +49,7 @@
   <string name="volt_vehicle_source">Data source</string>
   <string name="volt_vehicle_source_obd">OBD2 adapter</string>
   <string name="volt_vehicle_source_simulation">Simulation</string>
+  <string name="volt_vehicle_source_manual">Dashboard level typed by you</string>
   <string name="volt_vehicle_source_none">None</string>
   <string name="volt_vehicle_simulation_summary">Fake data for testing. Shown as SIMULATION everywhere in the app.</string>
   <string name="volt_vehicle_measured_age">Measured %1$d s ago</string>

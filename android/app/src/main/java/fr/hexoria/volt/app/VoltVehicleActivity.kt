@@ -101,6 +101,9 @@ class VoltVehicleFragment : Fragment() {
         view.findViewById<View>(R.id.volt_open_obd).setOnClickListener {
             startActivity(VoltVehicleActivity.intent(requireContext(), VoltVehicleActivity.Section.OBD))
         }
+        view.findViewById<View>(R.id.volt_manual_level).setOnClickListener {
+            VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() }
+        }
         simulation.isChecked = VoltSetup.isSimulation(requireContext())
         simulation.setOnCheckedChangeListener { button, checked ->
             VoltHaptics.toggle(button)
@@ -124,29 +127,23 @@ class VoltVehicleFragment : Fragment() {
 
     private fun render() {
         val ctx = requireContext()
-        val provider = VoltVehicle.provider
-        state.setText(stateText(provider?.connectionState))
-        val battery = provider?.lastBattery
+        state.setText(stateText(VoltSetup.obdProvider?.connectionState))
+        val battery = VoltVehicle.provider?.lastBattery
         if (battery == null) {
             soc.setText(R.string.volt_vehicle_no_data)
             socBar.progress = 0
-            origin.text = ""
         } else {
-            val ageS = (battery.ageMs(System.currentTimeMillis()) / MS_PER_S).toInt()
-            val simulated = battery.origin == DataOrigin.SIMULATED
             soc.text = getString(R.string.volt_percent, battery.socPercent.roundToInt())
             socBar.progress = battery.socPercent.roundToInt()
-            val age =
-                getString(
-                    if (simulated) R.string.volt_vehicle_simulated_age else R.string.volt_vehicle_measured_age,
-                    ageS,
-                )
-            val voltage = battery.packVoltageV?.let { " · ${it.roundToInt()} V" } ?: ""
-            origin.text = if (simulated) getString(R.string.volt_sim_prefix) + age + voltage else age + voltage
-            origin.setTextColor(
-                ContextCompat.getColor(ctx, if (simulated) R.color.volt_warning else R.color.volt_on_surface_secondary),
-            )
         }
+        // Source, age and navigation use come from the shared wording of the OBD2 lab (PR #9).
+        val voltage = battery?.packVoltageV?.let { " · ${it.roundToInt()} V" } ?: ""
+        val lines = VoltBatteryUi.provenanceLines(ctx)
+        origin.text = if (lines.isEmpty()) "" else lines.first() + voltage + lines.drop(1).joinToString("") { "\n" + it }
+        val notMeasured = battery != null && battery.origin != DataOrigin.MEASURED
+        origin.setTextColor(
+            ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
+        )
         range.text = VoltVehicle.rangeKm()?.let { getString(R.string.volt_range_short, it.roundToInt()) }
             ?: getString(R.string.volt_vehicle_no_data)
         val address = VoltSetup.obdAddress(ctx)
@@ -154,6 +151,7 @@ class VoltVehicleFragment : Fragment() {
             when {
                 VoltSetup.isSimulation(ctx) -> R.string.volt_vehicle_source_simulation
                 address != null -> R.string.volt_vehicle_source_obd
+                VoltSetup.manual.lastBattery != null -> R.string.volt_vehicle_source_manual
                 else -> R.string.volt_vehicle_source_none
             },
         )
@@ -209,7 +207,7 @@ class VoltObdFragment : Fragment() {
     }
 
     private fun renderState() {
-        state.setText(stateText(VoltVehicle.provider?.connectionState))
+        state.setText(stateText(VoltSetup.obdProvider?.connectionState))
     }
 
     private fun select(address: String?) {
@@ -348,5 +346,4 @@ class VoltChargingFragment : Fragment() {
 }
 
 private const val BYTES_PER_MB = 1024.0 * 1024.0
-private const val MS_PER_S = 1000
 private const val PROGRESS_MAX = 1000

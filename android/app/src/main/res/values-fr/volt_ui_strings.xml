@@ -49,6 +49,7 @@
   <string name="volt_vehicle_source">Source des données</string>
   <string name="volt_vehicle_source_obd">Adaptateur OBD2</string>
   <string name="volt_vehicle_source_simulation">Simulation</string>
+  <string name="volt_vehicle_source_manual">Niveau du tableau de bord saisi par vous</string>
   <string name="volt_vehicle_source_none">Aucune</string>
   <string name="volt_vehicle_simulation_summary">Données fictives pour les tests. Affichées « SIMULATION » partout dans l’application.</string>
   <string name="volt_vehicle_measured_age">Mesuré il y a %1$d s</string>

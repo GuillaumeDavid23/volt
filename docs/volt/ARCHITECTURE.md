@@ -32,7 +32,8 @@ Les noms du cahier des charges correspondent à ces classes :
 | Profils OBD | `ObdVehicleProfile`, `ObdProfiles` (e-208 2019-2023 et 2023+, Kona 1re et 2e gén.), niveaux `PidConfidence` | Fait, testé ; voir [OBD2.md](OBD2.md) |
 | — | `BluetoothSppTransport`, `BleObdTransport` (app), `BleSerialProfiles` (ev, choix du canal GATT) | Écrits, **jamais essayés sur un vrai adaptateur** |
 | Simulateur OBD | `SimulatedElm327` (faux ELM327 + fausse voiture, 4 scénarios) | Fait, testé |
-| Laboratoire OBD2 | `fr.hexoria.volt.app.obd.ObdLabActivity`, `ObdLog` (journal anonymisé) | Écrit, non essayé sur téléphone |
+| Laboratoire OBD2 | `fr.hexoria.volt.app.obd.ObdLabActivity`, `ObdLog` (journal anonymisé), `ObdCsv` + `ObdReadingsStore` (relevés CSV) | Écrit, non essayé sur téléphone |
+| Télémétrie multi-sources | `PriorityVehicleDataProvider` [OBD2, manuel], `ManualVehicleDataProvider`, `VoltBatteryUi` (provenance, saisie) | Fait, testé en JVM |
 | Multi-sources | `TelemetrySource`, `PriorityVehicleDataProvider` | Testé, pas encore branché |
 | VehicleProfile | `VehicleProfile.PEUGEOT_E208_2020` | Fait ; ajouter un véhicule = ajouter une instance |
 | BatteryState | `BatteryState` + `DataOrigin` (mesuré / estimé / simulé) | Fait, testé |

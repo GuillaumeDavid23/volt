@@ -32,6 +32,8 @@
 | 16/12/2026 | Source OBD en pause quand l'app est en arrière-plan sans navigation | Économie de batterie du téléphone et du 12 V |
 | 16/12/2026 | Laboratoire OBD2 en activité séparée avec une seule entrée | Ne pas concurrencer les écrans Véhicule / Adaptateur de la PR #8, limiter les conflits |
 | 16/12/2026 | `TelemetrySource` + combinateur de sources, données Android Auto exclues des calculs | Préparer OBD2, Android Auto, saisie manuelle et simulateur sans brancher de source non validée |
+| 16/12/2026 | Mesure OBD2 dans les calculs seulement si `VEHICLE_VALIDATED` ou SoC approuvé par le conducteur | Demande de Guillaume : pas de donnée expérimentale dans le calculateur sans validation explicite |
+| 16/12/2026 | Saisie manuelle du SoC, périmée après 30 min | Repli sans réutiliser une mesure périmée ; le SoC baisse en roulant |
 | 15/12/2026 | Nom affiché « VoltNav », icône adaptative VoltNav, APK `VoltNav-<versionCode>-…apk` | Cohérence avec le dépôt pour v0.1.0-alpha.1 ; `fr.hexoria.volt`, signatures et packages Java inchangés (une mise à jour s'installe par-dessus) |
 | 16/12/2026 | Interface VoltNav 2.0 : thème global plutôt que des styles par écran ; réglages en hub de 10 catégories dans un seul `prefs_main.xml` (écrans imbriqués) | Toutes les fonctions et clés existantes conservées, aucun écran upstream à réécrire ; les écrans Organic Maps non refaits héritent quand même des boutons, interrupteurs, dialogues et rayons Volt |
 | 16/12/2026 | Pendant le guidage voiture, plus de cap GPS sous 5 km/h ni si sa précision dépasse 35° | Le cap Android est du bruit à l'arrêt : la carte tournait aux feux. Le moteur garde alors le dernier cap ou celui de la route ; filtre côté Java, moteur C++ inchangé |

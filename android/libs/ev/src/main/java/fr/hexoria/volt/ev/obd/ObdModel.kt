@@ -36,8 +36,14 @@ enum class PidConfidence {
     ASSUMED,
     ;
 
-    /** Navigation, range and planning only use values at least this trusted. */
-    val usableForNavigation: Boolean get() = this == VEHICLE_VALIDATED || this == CROSS_CHECKED
+    /**
+     * Documented levels never reach range, planning or arrival estimates by themselves: the driver must first approve
+     * the battery level in the OBD lab after comparing it with the dashboard (see ObdVehicleDataProvider).
+     */
+    val validatedOnVehicle: Boolean get() = this == VEHICLE_VALIDATED
+
+    /** Found in public sources, not checked on a car. */
+    val documentedOnly: Boolean get() = this != VEHICLE_VALIDATED
 }
 
 /**

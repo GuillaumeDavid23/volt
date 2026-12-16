@@ -33,8 +33,19 @@ class ObdProviderTest {
         val profile = ObdProfiles.PEUGEOT_E208_2020
         val sim = sim(profile).apply { state.socPercent = 42.5 }
         val p = provider(profile, sim, DataOrigin.MEASURED)
+        val csv = mutableListOf<String>()
+        p.recorder = { csv += it }
         p.pollOnce()
         assertEquals(ConnectionState.CONNECTED, p.connectionState)
+        // Documented but not approved by the driver: the lab sees it, navigation does not.
+        assertNull(p.lastBattery)
+        assertEquals(42.5, p.readings.getValue(Signal.SOC_DISPLAY).value, 0.01)
+        assertTrue(csv.any { it.contains(",reading,SOC_DISPLAY,42.500,%,CROSS_CHECKED,MEASURED,ecmp-D410,false,") })
+        assertTrue(csv.first().contains(",event,link_up,"))
+        // The driver compared with the dashboard and approved it in the lab.
+        p.navigationApproved = true
+        now += 11_000
+        p.pollOnce()
         val battery = p.lastBattery!!
         assertEquals(42.5, battery.socPercent, 0.01)
         assertEquals(DataOrigin.MEASURED, battery.origin)
@@ -45,6 +56,8 @@ class ObdProviderTest {
         assertEquals(96.5, p.readings.getValue(Signal.SOH).value, 0.1)
         assertEquals(17.0, p.readings.getValue(Signal.BATTERY_TEMP_AVG).value, 0.1)
         assertEquals(PidConfidence.SINGLE_SOURCE, p.readings.getValue(Signal.SOH).confidence)
+        assertEquals(fr.hexoria.volt.ev.TelemetrySource.OBD2, battery.source)
+        assertTrue(csv.last().endsWith(",true,") || csv.any { it.contains("SOC_DISPLAY") && it.contains(",true,") })
         assertTrue(p.stats.adapterVersion!!.startsWith("ELM327"))
     }
 
@@ -84,9 +97,9 @@ class ObdProviderTest {
     }
 
     @Test
-    fun unverifiedGenerationNeverFeedsNavigation() {
+    fun measuredValuesNeedApprovalEvenForAssumedProfiles() {
         val profile = ObdProfiles.HYUNDAI_KONA_EV_GEN2_48
-        val p = provider(profile, sim(profile))
+        val p = provider(profile, sim(profile), DataOrigin.MEASURED)
         p.pollOnce()
         assertEquals(ConnectionState.CONNECTED, p.connectionState)
         assertNull(p.lastBattery)
@@ -176,5 +189,20 @@ class ObdProviderTest {
         assertTrue(latch.await(5, java.util.concurrent.TimeUnit.SECONDS))
         p.stop()
         assertEquals(ConnectionState.DISCONNECTED, p.connectionState)
+    }
+
+    @Test
+    fun csvRowsAreWellFormed() {
+        val r =
+            ObdReading(Signal.PACK_CURRENT, -12.5, 0L, PidConfidence.SINGLE_SOURCE, DataOrigin.MEASURED, "ecmp-D816")
+        val line = ObdCsv.reading(r, "s1", "peugeot-e208-2020", false)
+        assertEquals(
+            "1970-01-01T00:00:00.000Z,0,s1,peugeot-e208-2020,reading,PACK_CURRENT,-12.500,A,SINGLE_SOURCE,MEASURED," +
+                "ecmp-D816,false,",
+            line,
+        )
+        assertEquals(ObdCsv.HEADER.split(",").size, line.split(",").size)
+        val event = ObdCsv.event(0L, "s1", "p", "link_lost", "BLE 00:11:22:33:44:55, \"lost\"")
+        assertTrue(event.endsWith("\"BLE XX:XX:XX:XX:XX:XX, \"\"lost\"\"\""))
     }
 }

@@ -16,6 +16,9 @@ enum class TelemetryStatus {
     /** Fresh value from the simulator, never a measure. */
     LIVE_SIMULATED,
 
+    /** Value typed by the driver, less than [BatteryState.MANUAL_MAX_AGE_MS] old. */
+    MANUAL,
+
     /** Last value too old: shown with its age and a "?", estimates that depend on it are hidden. */
     STALE,
 }
@@ -62,19 +65,24 @@ object VoltVehicle {
     @JvmOverloads
     fun telemetryStatus(nowMs: Long = System.currentTimeMillis()): TelemetryStatus {
         val source = provider ?: return TelemetryStatus.NO_SOURCE
+        source.refresh()
         val battery = source.lastBattery ?: return TelemetryStatus.WAITING
         return when {
             battery.isStale(nowMs) -> TelemetryStatus.STALE
             battery.origin == DataOrigin.SIMULATED -> TelemetryStatus.LIVE_SIMULATED
+            battery.origin == DataOrigin.MANUAL -> TelemetryStatus.MANUAL
             else -> TelemetryStatus.LIVE_MEASURED
         }
     }
 
-    /** Last battery reading, or null when none or older than [BatteryState.DEFAULT_MAX_AGE_MS]. */
+    /** Last battery reading, or null when none or older than its source allows ([TelemetrySource.maxAgeMs]). */
     @JvmStatic
     @JvmOverloads
-    fun freshBattery(nowMs: Long = System.currentTimeMillis()): BatteryState? =
-        provider?.lastBattery?.takeUnless { it.isStale(nowMs) }
+    fun freshBattery(nowMs: Long = System.currentTimeMillis()): BatteryState? {
+        val source = provider ?: return null
+        source.refresh()
+        return source.lastBattery?.takeUnless { it.isStale(nowMs) }
+    }
 
     /**
      * Estimated SoC at arrival for the remaining part of a route, or null without fresh battery data or with
@@ -129,10 +137,15 @@ object VoltVehicle {
     @JvmStatic
     @JvmOverloads
     fun shortLabel(arrival: ArrivalEstimate? = null, nowMs: Long = System.currentTimeMillis()): String? {
+        provider?.refresh()
         val battery = provider?.lastBattery ?: return null
         val stale = battery.isStale(nowMs)
         val now = "${battery.socPercent.roundToInt()} %" + if (stale) " ?" else ""
-        val tag = if (battery.origin == DataOrigin.SIMULATED) "SIM " else ""
+        val tag = when (battery.origin) {
+            DataOrigin.SIMULATED -> "SIM "
+            DataOrigin.MANUAL -> "✎ "
+            else -> ""
+        }
         val suffix = if (stale || arrival == null) "" else arrivalSuffix(arrival)
         return tag + now + suffix
     }

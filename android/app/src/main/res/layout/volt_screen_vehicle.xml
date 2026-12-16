@@ -62,6 +62,15 @@
         android:textAppearance="@style/Volt.TextAppearance.Label"
         tools:text="Measured 3 s ago" />
 
+      <!-- Fallback when OBD2 is off, silent or not approved (PR #9): stale after 30 min, never shown as measured. -->
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_manual_level"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_manual_button" />
+
       <View
         style="@style/Volt.Row.Divider"
         android:layout_marginStart="0dp"

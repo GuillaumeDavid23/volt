@@ -6,8 +6,8 @@ package fr.hexoria.volt.ev
  * has one, the most recent allowed reading is kept so it can be shown with its age. Readings from sources not allowed
  * for calculations ([TelemetrySource.usableForCalculations]) are never forwarded.
  *
- * Not wired in the app yet: today a single source is configured at a time. It exists so new sources plug in without
- * touching the consumers of [VoltVehicle].
+ * The app chains the OBD2 adapter (or its simulator) and the manual entry. Android Auto car data (PR #7) can be added
+ * as a [TelemetrySource.CAR_HOST] source: it is displayed elsewhere, never forwarded here.
  */
 class PriorityVehicleDataProvider(
     private val sources: List<VehicleDataProvider>,
@@ -31,26 +31,35 @@ class PriorityVehicleDataProvider(
         publish(ConnectionState.DISCONNECTED)
     }
 
+    /** The source whose reading navigation uses right now, or null. */
+    @Volatile
+    var activeSource: VehicleDataProvider? = null
+        private set
+
+    override fun refresh() = recompute()
+
     @Synchronized
     private fun recompute() {
         val now = clock()
-        val allowed = sources.filter { s -> s.lastBattery?.source?.usableForCalculations != false }
-        val fresh = allowed.firstOrNull { s -> s.lastBattery?.let { !it.isStale(now) } == true }
-        val chosen = fresh ?: allowed.filter { it.lastBattery != null }.maxByOrNull { it.lastBattery!!.timestampMs }
-        val battery = chosen?.lastBattery?.takeIf { it.source.usableForCalculations }
-        val state = fresh?.connectionState ?: sources.map { it.connectionState }.maxByOrNull { it.rank() }
-            ?: ConnectionState.DISCONNECTED
-        if (battery == null || lastBattery == null || battery.timestampMs >= lastBattery!!.timestampMs) {
-            publish(state, battery)
-        } else {
-            publish(state)
+        val allowed = sources.filter { s -> s.lastBattery?.source?.usableForCalculations == true }
+        val fresh = allowed.firstOrNull { s -> !s.lastBattery!!.isStale(now) }
+        if (fresh != null) {
+            update(fresh, linkState())
+            return
         }
+        // Nothing fresh: keep the most recent allowed reading so it can be shown with its age, never as current.
+        update(allowed.maxByOrNull { it.lastBattery!!.timestampMs }, linkState())
     }
 
-    private fun ConnectionState.rank() = when (this) {
-        ConnectionState.CONNECTED -> 3
-        ConnectionState.VEHICLE_ASLEEP -> 2
-        ConnectionState.CONNECTING -> 1
-        ConnectionState.DISCONNECTED -> 0
+    /** Publishes only on change: [refresh] runs on every read and listeners must not loop on it. */
+    private fun update(active: VehicleDataProvider?, state: ConnectionState) {
+        val battery = active?.lastBattery
+        val sameBattery = battery == null || battery === lastBattery
+        if (active === activeSource && state == connectionState && sameBattery) return
+        activeSource = active
+        publish(state, battery)
     }
+
+    /** The link state is the first source's (the adapter): a typed value does not mean "connected to the car". */
+    private fun linkState() = sources.firstOrNull()?.connectionState ?: ConnectionState.DISCONNECTED
 }

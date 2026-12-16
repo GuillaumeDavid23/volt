@@ -52,6 +52,8 @@ data class ObdStats(
     val adapterVersion: String? = null,
     val adapterVoltage: String? = null,
     val lastError: String? = null,
+    val lastValidMs: Long? = null,
+    val linkUpSinceMs: Long? = null,
 )
 
 /**
@@ -65,8 +67,9 @@ data class ObdStats(
  * - Timeouts and garbage: logged and counted; [MAX_CONSECUTIVE_FAILURES] in a row reopen the link.
  * - Link loss: reconnect with an exponential backoff, from 2 s to 60 s.
  *
- * Navigation only receives the profile's [ObdVehicleProfile.navigationSoc] when its confidence allows it
- * ([PidConfidence.usableForNavigation]); every value still reaches [readings] for the OBD lab.
+ * Navigation only receives the profile's [ObdVehicleProfile.navigationSoc] when it is validated on the vehicle, either
+ * in the code ([PidConfidence.VEHICLE_VALIDATED]) or by the driver in the OBD lab ([navigationApproved]). Simulated
+ * readings always flow, tagged SIMULATED. Every value still reaches [readings] and [recorder] for the lab.
  */
 class ObdVehicleDataProvider @JvmOverloads constructor(
     private val transport: ObdTransport,
@@ -94,6 +97,16 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     @Volatile
     var stats = ObdStats()
         private set
+
+    /** Set when the driver confirmed in the OBD lab that this profile's battery level matches the dashboard. */
+    @Volatile
+    var navigationApproved: Boolean = false
+
+    /** Receives one CSV line ([ObdCsv]) per decoded value and per link event. Called on the OBD thread. */
+    @Volatile
+    var recorder: ((String) -> Unit)? = null
+
+    private val session = java.lang.Long.toString(clock(), Character.MAX_RADIX)
 
     val transportDescription: String get() = transport.description
 
@@ -153,8 +166,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     /** Closes the link after [e]; the next [pollOnce] reopens it. Internal for tests. */
     internal fun onLinkLost(e: IOException) {
         log.error("link lost: ${e.message}")
-        stats = stats.copy(reconnections = stats.reconnections + 1, lastError = e.message)
+        stats = stats.copy(reconnections = stats.reconnections + 1, lastError = e.message, linkUpSinceMs = null)
         closeLink()
+        record(ObdCsv.event(clock(), session, profile.id, "link_lost", e.message))
         publish(ConnectionState.DISCONNECTED)
     }
 
@@ -203,6 +217,8 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         stats = stats.copy(adapterVoltage = answerLine(send("ATRV")))
         initialised = true
         consecutiveFailures = 0
+        stats = stats.copy(linkUpSinceMs = clock())
+        record(ObdCsv.event(clock(), session, profile.id, "link_up", stats.adapterVersion))
         log.event("adapter ready: ${stats.adapterVersion} ${stats.adapterVoltage}")
     }
 
@@ -259,13 +275,15 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
                 continue
             }
             anyValid = true
-            readingsMap[def.signal] = ObdReading(def.signal, value, now, def.confidence, origin, request.id)
+            val reading = ObdReading(def.signal, value, now, def.confidence, origin, request.id)
+            readingsMap[def.signal] = reading
+            record(ObdCsv.reading(reading, session, profile.id, feedsNavigation(reading)))
             decoded += "${def.signal}=${String.format(Locale.ROOT, "%.2f", value)}${def.signal.unit}"
         }
         log.exchange(request.command, raw, "data=${hexString(data)} | ${decoded.joinToString(" ")}")
         consecutiveFailures = 0
         return if (anyValid) {
-            stats = stats.copy(validAnswers = stats.validAnswers + 1)
+            stats = stats.copy(validAnswers = stats.validAnswers + 1, lastValidMs = now)
             Outcome.OK
         } else {
             stats = stats.copy(invalidAnswers = stats.invalidAnswers + 1, lastError = "${request.command}: implausible")
@@ -275,7 +293,10 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
 
     private fun updateState(outcomes: List<Outcome>) {
         if (outcomes.all { it == Outcome.SILENT }) {
-            if (connectionState != ConnectionState.VEHICLE_ASLEEP) log.event("vehicle silent: asleep or off")
+            if (connectionState != ConnectionState.VEHICLE_ASLEEP) {
+                log.event("vehicle silent: asleep or off")
+                record(ObdCsv.event(clock(), session, profile.id, "vehicle_asleep", null))
+            }
             publish(ConnectionState.VEHICLE_ASLEEP)
             return
         }
@@ -286,9 +307,13 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     /** Battery for navigation, only from trusted values read in this cycle. */
     private fun navigationBattery(): BatteryState? {
         val soc = readingsMap[profile.navigationSoc] ?: return null
-        if (!soc.confidence.usableForNavigation || soc.timestampMs < clock() - FRESH_IN_CYCLE_MS) return null
+        if (!feedsNavigation(soc) || soc.timestampMs < clock() - FRESH_IN_CYCLE_MS) return null
+        // Other values only once validated in the code: approving the battery level does not approve them.
         fun trusted(signal: Signal) = readingsMap[signal]
-            ?.takeIf { it.confidence.usableForNavigation && soc.timestampMs - it.timestampMs < FRESH_IN_CYCLE_MS }
+            ?.takeIf {
+                (it.confidence.validatedOnVehicle || origin == DataOrigin.SIMULATED) &&
+                    soc.timestampMs - it.timestampMs < FRESH_IN_CYCLE_MS
+            }
             ?.value
         return BatteryState(
             socPercent = soc.value,
@@ -301,6 +326,15 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             batteryTempC = trusted(Signal.BATTERY_TEMP_AVG),
             source = if (origin == DataOrigin.SIMULATED) TelemetrySource.SIMULATOR else TelemetrySource.OBD2,
         )
+    }
+
+    /** Whether [reading] may reach range, planning and arrival estimates. */
+    fun feedsNavigation(reading: ObdReading): Boolean = reading.signal == profile.navigationSoc &&
+        (origin == DataOrigin.SIMULATED || reading.confidence.validatedOnVehicle || navigationApproved)
+
+    private fun record(line: String) {
+        val r = recorder ?: return
+        runCatching { r(line) }.onFailure { log.error("recorder: ${it.message}") }
     }
 
     private fun send(command: String, timeoutMs: Long = TIMEOUT_MS): String {

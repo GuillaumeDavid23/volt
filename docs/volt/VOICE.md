@@ -232,7 +232,7 @@ Futures annonces, une fois la donnée fiable : recalcul d'arrêt si la batterie 
 | `app/.../voice/VoiceLabels.kt` | Libellés et ordre des voix (hors ligne d'abord) |
 | `app/.../voice/VoiceLabActivity.kt` | Laboratoire vocal (option E) |
 
-Points d'accroche upstream : `TtsPlayer.java` (interface `Delegate` avec `playTurnNotifications`, `stop`, `onSystemVoiceStarted`, `onSystemVoiceEnded` ; champ `sDelegate` ; chemin d'origine renommé `playTurnNotificationsWithSystemVoice`, qui indique s'il a parlé ; `onStop` relayé ; la perte de focus audio n'arrête plus que la voix système), une ligne dans `MwmApplication.java`, une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, deux activités dans `AndroidManifest.xml`. Le délégué est toujours installé : toutes les paroles (consignes d'Organic Maps, `TtsPlayer.speak`, alertes VE) passent par la même file. Voix expérimentale éteinte, la file dit tout avec le chemin système inchangé d'Organic Maps ; en cas d'erreur dans la file, la consigne repart par ce chemin.
+Points d'accroche upstream : `TtsPlayer.java` (interface `Delegate` avec `playTurnNotifications`, `stop`, `onSystemVoiceStarted`, `onSystemVoiceEnded` ; champ `sDelegate` ; chemin d'origine renommé `playTurnNotificationsWithSystemVoice`, qui indique s'il a parlé ; `onStop` relayé ; la perte de focus audio n'arrête plus que la voix système), une ligne dans `MwmApplication.java`, une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, deux activités dans `AndroidManifest.xml`. Le délégué est toujours installé. Voix expérimentale allumée : toutes les paroles (consignes d'Organic Maps, `TtsPlayer.speak`, alertes VE) passent par la même file, et en cas d'erreur dans la file la consigne repart par le chemin d'Organic Maps. Éteinte (par défaut) : les consignes gardent exactement le chemin d'Organic Maps ; seules les annonces VoltNav sont en file et attendent la fin de la voix système (événements réels).
 
 ## Fonctions vocales historiques préservées
 
@@ -254,7 +254,7 @@ Corrections de la contre-expertise globale du 16/12 (complétées à la deuxièm
 
 ## File vocale commune (annonces hors guidage)
 
-Contre-expertises du 16/12 (PR #6, PR #10) : toutes les annonces parlées passent par la même `SpeechQueue`, voix expérimentale allumée ou non. Les consignes d'Organic Maps y entrent par `TtsPlayer.Delegate.playTurnNotifications`, les autres messages par `TtsPlayer.speak` (délégué `speak`) ou `VoltNavVoice.announce`. Moteurs derrière l'interface `NavSpeechEngine` (moteur Android installé aujourd'hui, VoltNav Natural demain), repli automatique sur la voix système.
+Contre-expertises du 16/12 (PR #6, PR #10) : voix expérimentale allumée, toutes les annonces parlées passent par la même `SpeechQueue` : consignes d'Organic Maps par `TtsPlayer.Delegate.playTurnNotifications`, autres messages par `TtsPlayer.speak` (délégué `speak`) ou `VoltNavVoice.announce`. Éteinte (par défaut, tant que rien n'est validé en voiture), le guidage d'Organic Maps n'est pas modifié et les annonces VoltNav ne démarrent jamais par-dessus. Moteurs derrière l'interface `NavSpeechEngine` (moteur Android installé aujourd'hui, VoltNav Natural demain), repli automatique sur la voix système.
 
 - **API** : `VoltNavVoice.announce(Announcement(kind, text, id, validForMs), speedMps)` (fil principal), réponse `AnnouncementVerdict` : `QUEUED`, `TOO_CLOSE_TO_MANEUVER`, `VOICE_BUSY`, `DUPLICATE`, `MUTED`. `EvAnnouncements` produit déjà des `Announcement`. À utiliser par les alertes de conduite (PR #10) à la place de `TtsPlayer.speak`, et plus tard par VoltNav Natural.
 - **Priorités** : une consigne urgente (tourner maintenant, arrivée, batterie sous la réserve) n'est jamais coupée. Elle coupe une annonce secondaire en cours (aperçu de manœuvre abandonné, annonce VE redite une fois ensuite si encore valable).
@@ -294,7 +294,7 @@ Sur cette branche, sans la PR #9 : `EvAnnouncements` n'annonce que les données 
 Backlog de la dernière relecture (GO pour l'intégration expérimentale dans l'alpha à `0eae5da0`, sous réserve de la CI) :
 
 1. ~~Identifiants uniques pour les annonces système~~ : fait (`volt-sys-N`).
-2. ~~Priorité des manœuvres voix expérimentale éteinte~~ : fait, les consignes d'Organic Maps passent par la file commune.
+2. Priorité des manœuvres voix expérimentale éteinte : les annonces VoltNav attendent la fin de la voix système (fait) ; faire passer aussi les consignes d'Organic Maps par la file quand la voix expérimentale est éteinte est prêt dans le code mais réservé à la voix allumée, jusqu'à validation en voiture (« non validé = désactivé par défaut »).
 3. Vérification physique des chevauchements audio aux basculements de moteur, malgré la pause de 200 ms.
 4. Annonces batterie sur `VoltVehicle.snapshot()` (PR #9) et alertes de la PR #10 sur `VoltNavVoice.announce()`.
 

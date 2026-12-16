@@ -36,6 +36,7 @@ DEFINE_string(mwm_list_path, "", "File with the mwm names to load, one per line"
 DEFINE_string(scenarios, "", "TSV file with the queries");
 DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
+DEFINE_bool(ranking, false, "Print the ranking info of the printed results");
 DEFINE_double(viewport_km, 10.0, "Half side of the square viewport around the user, km");
 
 using namespace search;
@@ -181,6 +182,11 @@ int main(int argc, char * argv[])
     for (size_t i = 0; i < results.size() && i < static_cast<size_t>(FLAGS_top); ++i)
       std::cout << (i ? " | " : "") << ResultName(results[i]);
     std::cout << '\n';
+    if (FLAGS_ranking)
+    {
+      for (size_t i = 0; i < results.size() && i < static_cast<size_t>(FLAGS_top); ++i)
+        std::cout << "  " << ResultName(results[i]) << ": linear=" << results[i].GetRankingInfo().GetLinearModelRank() << " " << DebugPrint(results[i].GetRankingInfo()) << '\n';
+    }
   }
 
   auto const n = scenarios.size();

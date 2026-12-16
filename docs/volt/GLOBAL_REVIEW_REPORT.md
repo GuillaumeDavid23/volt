@@ -17,7 +17,7 @@ Les quatre chantiers en cours sont assemblés dans une branche d'intégration. R
 ## 2. Méthode
 
 - Point de départ : `main` à `3dff4b98` (v0.1.0-alpha.1).
-- Ordre : #8 (UI 2.0, référence commune des écrans), puis #6, #7, #9. Fusions `--no-ff`, une par PR, pour qu'on voie ce que chaque PR apporte et comment ses conflits ont été résolus.
+- Ordre : #8 (UI 2.0, référence commune des écrans), puis #6, #7, #9, puis #10 (alertes, dépend de la notification et de la télémétrie). Fusions `--no-ff`, une par PR, pour qu'on voie ce que chaque PR apporte et comment ses conflits ont été résolus.
 - Têtes intégrées : voir le tableau de `INTEGRATION_17DEC.md` (mis à jour à chaque reprise).
 - Corrections propres à l'intégration : commits séparés, à reporter dans la PR concernée quand elles la concernent (§6).
 
@@ -29,6 +29,8 @@ Les quatre chantiers en cours sont assemblés dans une branche d'intégration. R
 | `VoltVehicleActivity.kt` (1) | #9 ajoutait un bouton Laboratoire à l'ancien écran Véhicule, que #8 a réécrit | Carte « Laboratoire OBD2 » en tête de l'écran Adaptateur OBD2 de #8 ; le message « aucun appareil appairé » renvoie les boîtiers BLE vers la recherche du laboratoire | Le Vgate est BLE : il n'apparaît jamais dans la liste des appareils appairés, l'écran #8 seul aurait conduit à une impasse |
 | `VoltVehicleActivity.kt` (2) | #9 (2e push) remplace le texte d'origine de la batterie par `VoltBatteryUi.provenanceLines` et ajoute la saisie manuelle ; l'écran #8 ne distinguait que « simulé » | Écran #8 conservé ; la ligne sous le pourcentage = texte commun de #9 (source, âge, usage par la navigation, attente d'approbation), en orange dès que la valeur n'est pas mesurée ; bouton « Saisir le niveau » ; état de liaison lu sur la source OBD2 | Sans cela une saisie manuelle se serait affichée comme une mesure |
 | `VoltSetup.kt` | #8 installe le filtre de cap au démarrage ; #9 réécrit le démarrage (BLE, profils, pause en arrière-plan) | Version #9 + `VoltHeading.install()` | L'appel est idempotent (simple affectation), même si `start` est rappelé à chaque changement de réglage |
+| Écran Voix de navigation (#6) | Layout d'origine hors système de design | Layout #8 fourni par le fil voix (mêmes identifiants, styles `Volt.*`) | Un seul langage visuel dans les réglages |
+| Alertes de conduite (#10) | Écran sans entrée dans le hub | Ligne `volt_nav_alerts` dans Réglages › Notifications, liée dans `VoltSettings.bind` ; `SettingsTreeTest` vérifie les lignes voix et alertes | Sinon accessible seulement par les réglages Android |
 | `AndroidManifest.xml` | Deux activités ajoutées au même endroit | Les deux gardées (`VoltAboutActivity`, `ObdLabActivity`) | |
 | `ARCHITECTURE.md`, `ROADMAP.md`, `DECISIONS.md` | Lignes ajoutées au même endroit | Toutes gardées ; liste des points d'accroche upstream fusionnée | |
 
@@ -90,73 +92,14 @@ Pour chaque PR, chaque ligne ajoutée par rapport à `main` dans `android/` a é
 
 # Partie B : chantiers
 
-Chaque section est fournie par le fil du chantier et collée telle quelle ; la tête indiquée est celle intégrée dans l'alpha quand elle est notée « intégrée ».
+Chaque chantier dépose son rapport sur sa propre PR, dans `docs/volt/reviews/` (convention : `reviews/README.md`). Tous sont présents dans la branche consolidée. « Code audité » = version décrite par le rapport ; « intégrée » = tête de la PR assemblée dans l'alpha. Quand les deux diffèrent, l'écart est indiqué.
 
-## PR #8 — Interface VoltNav 2.0
+| Chantier | PR | Rapport | Code audité | Tête intégrée | Écart |
+|---|---|---|---|---|---|
+| Voix (VoltNav Voice) | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | [GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md), protocole [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md) | `c67c68c3` | `a8bf1266` | docs seulement |
+| Android Auto | [#7](https://github.com/GuillaumeDavid23/volt/pull/7) | [GLOBAL_REVIEW_PR7.md](reviews/GLOBAL_REVIEW_PR7.md) | `d59026d0` | `a2f67b6a` | docs seulement |
+| Interface 2.0 | [#8](https://github.com/GuillaumeDavid23/volt/pull/8) | [GLOBAL_REVIEW_PR8.md](reviews/GLOBAL_REVIEW_PR8.md), captures `reviews/pr8-captures/` | `1779c90c` | `6d103e39` | docs seulement |
+| OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `b52b0f5e` | `1ab685e9` | **code** : `1c54d512` ajoute l'instantané de télémétrie immuable (non couvert par le rapport) |
+| Alertes de conduite (notifications) | [#10](https://github.com/GuillaumeDavid23/volt/pull/10) | [GLOBAL_REVIEW_NOTIFICATIONS.md](reviews/GLOBAL_REVIEW_NOTIFICATIONS.md) | `749cc4ec` | `db1f5594` | docs seulement |
 
-**Branche** `claude/project-thread-h9b4u4` · **PR** https://github.com/GuillaumeDavid23/volt/pull/8 · **Tête** `1779c90c` (10 commits sur main) · ne pas fusionner sans accord de Guillaume.
-
-Rapports détaillés : `docs/design/UI_2_0.md` (lot 1), `docs/design/UI_2_0_LOT2_REPORT.md` (lot 2 et contre-expertise).
-
-### État par niveau de preuve
-
-| Élément | Implémenté | Compilé | Testé auto | Simulé | Téléphone | Android Auto | Véhicule |
-|---|---|---|---|---|---|---|---|
-| Thème global, hub de réglages (10 catégories), splash, À propos | oui | oui (CI lot 1 verte, 0aeae74f) | captures Robolectric, `SettingsTreeTest` | — | non | non | non |
-| Écrans Véhicule / OBD2 / Recharge (`VoltVehicleActivity` sections) | oui | oui | captures | — | non | — | non |
-| Recherche, cartes hors ligne, états vides, favoris, bouton Arrêter | oui | oui (local) | captures avant/après | — | non | — | — |
-| Encart borne IRVE (`ChargerSummary`, `VoltChargerCard`) | oui | oui (local) | 9 tests JVM + captures | — | non | — | non |
-| Batterie + arrêts dans la préparation (`VoltRouteSummary`) | oui | oui (local) | captures (données d'exemple) | — | non | — | non |
-| Cap GPS (`HeadingPolicy`, hystérésis 6/4 km/h, rejet NaN) | oui | oui | 12 tests JVM | — | non | non | non |
-| Colonne centrée paysage/tablette (dès 720 dp) | oui | oui (local) | captures paysage, tablette, police 130 % | — | non | — | — |
-
-« Compilé (local) » : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:testGoogleDebugUnitTest` vert sur 1779c90c (environnement cloud, sans NDK). L'APK complet n'est compilé que par la CI ; CI de 1779c90c en cours au moment de l'écriture. Aucune capture Robolectric ne vaut validation du rendu de la carte.
-
-### Corrections demandées (contre-expertise) et faites
-
-| Demande | Fait | Où | Test |
-|---|---|---|---|
-| `ChargerSummary` ne doit pas mélanger plusieurs bornes | Une seule station décrite (la plus proche, ex aequo par id) ; voisines listées avec leurs propres données ; puissance libellée « maximum de la station » | `libs/ev/.../ChargerSummary.kt`, `app/.../ui/VoltChargerCard.kt`, `volt_place_charger.xml` (commit 1779c90c) | `ChargerSummaryTest.describesOnlyTheNearestStationNeverAMix`, `aNeighboursDataNeverFillsAGap`, `tiesAreBrokenByIdSoTheCardIsStable` |
-| Préférences historiques fonctionnelles après déplacement | 32 anciennes clés présentes, catégories attendues, clés uniques, titres de sous-écrans | `SettingsTreeTest` | 5 tests |
-| Restauration des sous-écrans | Titre recalculé à chaque changement de pile (3 niveaux) | `SettingsActivity.syncTitleWithScreen` | lecture du code ; à vérifier sur téléphone |
-| HeadingPolicy NaN/infini, hystérésis | Fait | `HeadingPolicy.kt` | 12 tests |
-| Filtre de cap en Android Auto | Même `LocationHelper` pour téléphone et voiture | lecture du code | non essayé |
-| Splash froid/chaud/sans animations | Sans animations : retrait immédiat ; chaud : pas d'écran système | `VoltSplash.kt` | captures portrait/paysage ; à vérifier sur téléphone |
-| Favoris, paysage | Faits | `styles-bookmarks.xml`, `bg_card_item_*`, `values-w720dp` | captures |
-| Plus d'apparence « Organic Maps recoloré » | 8 textes visibles remplacés, encart dons retiré, logos et splash VoltNav ; attributions gardées | voir rapport lot 2 §5 | `MapPlaceholderActivityReadinessTest` adapté |
-| Régression OpenGL/Vulkan | La PR ne touche ni C++ ni shaders : seuls `data/styles/vehicle` (couleurs de libellés nuit, halos opaques) et les fichiers régénérés `drules_vehicle.*`, `colors.txt` | `git diff --stat origin/main...HEAD -- libs data` | rendu réel à vérifier sur téléphone (marqueur, halos, ombres) |
-
-### Points qui dépendent d'autres fils
-
-- **Voix (PR #6)** : son entrée `volt_nav_voice` doit être dans la catégorie `volt_cat_voice` et son intent dans `VoltSettings.bind` ; ses écrans devraient utiliser `Volt.Card`, `Volt.Row*`, `Volt.Button*`. À vérifier sur la branche d'intégration (pas de doublon avec `pref_tts_screen`).
-- **OBD2 (PR #9)** : le laboratoire doit passer par `VoltObdFragment` / l'entrée `volt_obd` (Connectivité et OBD2) ; pas de second écran véhicule.
-- **Android Auto (PR #7)** : textes `car_used_on_the_phone_screen`, `aa_location_permissions_request` et l'erreur de stockage de `AndroidAutoSession` nomment encore Organic Maps, laissés à la PR #7. `VoltNavBattery.look()` et `chargingStopsAheadCount()` sont disponibles pour garder la même source de vérité que le téléphone.
-- Fichiers upstream touchés par la PR #8 (conflits possibles) : `PlacePageView.java`, `RoutingBottomMenuController.java`, `SettingsActivity.java`, `SettingsPrefsFragment.java`, `BaseXmlSettingsFragment.java`, `SplashActivity.java`, `MwmActivity.java`, `LocationHelper.java`, `SharingUtils.java`, `Utils.java`, `MapPlaceholderActivity.java`, `DownloadResourcesLegacyActivity.java`, `MapButtonsController.java`, `AndroidManifest.xml`, `prefs_main.xml`, `themes*.xml`, `styles*.xml`, `dimens.xml`, plusieurs mises en page (liste complète : `docs/volt/ARCHITECTURE.md`, section Interface VoltNav 2.0).
-
-### Anomalies et risques restants
-
-- Rien n'a été vu sur le S26 Ultra ni dans Android Auto.
-- Puissance par prise absente du pack IRVE (pack v2 à décider).
-- Écrans secondaires encore à la mise en page d'origine (éditeur OSM, horaires, étapes d'itinéraire, bouton Démarrer).
-- Rayon de 60 m de l'encart borne : peut afficher « Bornes à 45 m » sur un commerce voisin (voulu, distance affichée).
-
-### Prochaines étapes
-
-Checklist téléphone : `docs/design/UI_2_0_LOT2_REPORT.md` §10 et `docs/design/UI_2_0.md` §9. Après essais : reprendre les écrans secondaires que l'essai fait remonter, bouton Démarrer, éventuel pack IRVE v2.
-
-## PR #6 : voix (VoltNav Voice)
-
-_Section attendue du fil de ce chantier._
-
-## PR #7 : Android Auto
-
-_Section attendue du fil de ce chantier._
-
-## PR #9 : OBD2
-
-_Section attendue du fil de ce chantier._
-
-## Notifications
-
-_Section attendue du fil de ce chantier._
-
+Contrats communs : télémétrie (sources, origines, fraîcheur, instantané) dans `TELEMETRY.md`, porté par #9 ; Android Auto, interface, notifications et futur moteur de routage lisent `VoltVehicle` et n'inventent pas d'autre source.

@@ -15,7 +15,9 @@ Tout cela vaut aussi dans Android Auto (même moteur, même style de carte). La 
 
 ## Correctif
 
-1. `VoltSetup.start` force le mode radars à « Jamais » à chaque démarrage et le remet aussitôt si l'ancien réglage change. `VoiceInstructionsSettingsFragment` masque ce réglage.
+1. `VoltSetup.disableCoreCameraWarnings` force le mode radars à « Jamais » à chaque démarrage et le remet aussitôt si l'ancien réglage change. `VoiceInstructionsSettingsFragment` masque ce réglage.
+
+   Initialisation : ce réglage passe par le moteur natif, qui n'existe qu'après le splash (`initOrganicMaps`). Il est donc appliqué par `VoltAppStart.onCoreReady`, appelé une fois les cartes prêtes (`MapsReadiness`), jamais dans `Application.onCreate`. Une première version l'appelait depuis `VoltSetup.start`, dans `Application.onCreate` : le moteur s'arrêtait sur `CHECK(p)` (`checked_ptr.cpp`) et l'appli se fermait à chaque démarrage, comme l'Alpha 2 (bc0ad2c6, PR #39). `MwmApplication` n'appelle plus que `VoltAppStart.beforeCore` (aucun appel natif) et `VoltAppStart.onCoreReady`. Le test `VoltAppStartTest` exécute `beforeCore` sans la bibliothèque native : il échoue sur tout appel natif (il échouait avant le correctif 36a8c1bb). Les radars restent coupés avant tout calcul d'itinéraire, puisque le routage attend lui aussi le moteur.
 2. `RoutingJni.cpp` : l'alerte « vitesse radar » du panneau ne remonte que si le mode radars n'est pas « Jamais ».
 3. Style véhicule : règle `highway=speed_camera` retirée d'`Icons.mapcss` et de `priorities_4_overlays.prio.txt`. Les styles sont régénérés dans un commit séparé, et `visibility.txt` marque désormais ce type invisible.
 
@@ -25,8 +27,9 @@ Le correctif s'applique dans tous les pays : la réglementation des autres pays 
 
 | Niveau | État |
 |---|---|
-| Compilé (app, ktlint, detekt) | Oui, en cloud |
+| Compilé (app, ktlint, detekt), test de démarrage `VoltAppStartTest` | Oui, en cloud |
 | Code natif et APK | Par la CI (déclenchée à la main sur cette branche) |
+| Démarrage réel sur émulateur | À faire (PC de Guillaume) |
 | Essayé sur téléphone ou Android Auto | **Non** |
 
 À vérifier sur téléphone : aucune icône radar sur la carte en navigation près d'un radar connu, ni bip, ni voix « radar », ni panneau de vitesse rouge sans dépassement de la limite de la route ; le réglage « Radars » n'apparaît plus dans les réglages de la voix.

@@ -81,3 +81,6 @@ Consommation de référence (160 Wh/km à 90 km/h pour l'e-208) découpée en 45
 ## Notifications
 
 Notification de navigation VoltNav : `fr.hexoria.volt.ev.notification` (règles d'affichage, limitation des rafraîchissements, politique des données électriques, testées en JVM) et `fr.hexoria.volt.app.notification.VoltNavigationNotification` (rendu Android, Live Updates sur Android 16+). Points d'accroche upstream supplémentaires : `NavigationService.java` (interface `NotificationRenderer`, actions voix et arrêt), manifeste de `libs/routing` (permission `POST_PROMOTED_NOTIFICATIONS`), `MwmApplication.java` (installation), `DownloaderNotifier.java` et `TrackRecordingService.java` (icône). Détails : [NOTIFICATIONS.md](NOTIFICATIONS.md).
+
+Alertes de conduite : `fr.hexoria.volt.ev.alerts` (`DrivingAlertEngine`, `DrivingAlertBoard`, testés en JVM) et `fr.hexoria.volt.app.alerts` (instantané, notification, voix, réglages `VoltAlertsActivity`). Aucun nouveau point d'accroche upstream : elles passent par le rendu de la notification de navigation. Désactivées par défaut. Détails : [NOTIFICATIONS.md](NOTIFICATIONS.md) §6.
+

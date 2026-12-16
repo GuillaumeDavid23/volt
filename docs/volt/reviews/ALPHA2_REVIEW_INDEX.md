@@ -19,7 +19,7 @@ Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`
 | A2-7 routage | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md`, résumé `docs/volt/reviews/GLOBAL_REVIEW_ROUTING.md` | `fc26ab77` (code) sur base `3dff4b98` | `ff832dc7` | oui |
 | A2-8 évitement | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md` §11 | étude seule | `224fa3a8` | non |
 | A2-9 trafic | #11 | `docs/volt/reviews/GLOBAL_REVIEW_PR11.md` ; `pr11-licences-sources.md`, `pr11-relais-vps.md`, `pr11-acces-bison-fute.md` | `698fc18d` (contre-expertise), corrections `ad139601` | `6c05bb48` | oui |
-| A2-14 Places Engine | — | à venir (fil « Construire VoltNav Places Engine ») | — | — | non |
+| A2-14 Places Engine | #34 | `docs/volt/reviews/GLOBAL_REVIEW_PLACES.md` (§10 réalisation), `docs/volt/PLACES_PACK_FORMAT.md`, outils `tools/volt/places/` | moteur C++ `libs/search/volt/`, écran « Commerces hors ligne » | — | non |
 | Portabilité iOS / CarPlay | #32 | `docs/volt/reviews/PORTABILITY_IOS.md`, `docs/volt/KMP.md` ; règles dans `CLAUDE.md` | — | `bd0d7fa8` | oui |
 | A2-10 Natural | #14 | `docs/volt/reviews/GLOBAL_REVIEW_NATURAL.md` | `8626a6ef` | `325ec3b8` | oui |
 

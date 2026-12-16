@@ -38,7 +38,9 @@ public:
     LatLon,
     PureSuggest,
     SuggestFromFeature,
-    Postcode
+    Postcode,
+    // VoltNav: place from an offline Places pack (search/volt/places.hpp), not a map feature.
+    VoltPlace
   };
 
   // Search results details. Considered valid if GetResultType() == Type::Feature.
@@ -61,6 +63,8 @@ public:
 
   void SetAddress(std::string && address) { m_address = std::move(address); }
   void SetType(Result::Type type) { m_resultType = type; }
+  // VoltNav: localized category and provenance of a Type::VoltPlace result.
+  void SetVoltPlaceDescription(std::string && desc) { m_details.m_description = std::move(desc); }
 
   // For Type::PureSuggest.
   Result(std::string str, std::string && suggest);
@@ -204,6 +208,9 @@ public:
   void AddResultNoChecks(Result && result);
 
   void AddBookmarkResult(bookmarks::Result const & result);
+
+  // VoltNav: inserts a Places pack result at |pos| (clamped to the end), see search/volt/places_merge.hpp.
+  void InsertResultAt(size_t pos, Result && result);
 
   void Clear();
 

@@ -10,6 +10,7 @@
 
 #include "geometry/mercator.hpp"
 
+#include <algorithm>
 #include <sstream>
 
 namespace search
@@ -88,13 +89,15 @@ std::string Result::GetLocalizedFeatureType() const
   {
   case Type::Feature: return GetLocalizedTypeName(m_mainType);
   case Type::Postcode: return platform::GetLocalizedString("postal_code");
+  case Type::VoltPlace: return GetDescription();
   default: return {};
   }
 }
 
 std::string Result::GetFeatureDescription(std::string res) const
 {
-  if (res.empty())
+  // VoltNav: the description is already the localized type of a Places pack result.
+  if (res.empty() || m_resultType == Type::VoltPlace)
     return res;
 
   auto const append = [&res](std::string_view sv)
@@ -218,6 +221,7 @@ std::string DebugPrint(Result::Type type)
   case Result::Type::PureSuggest: return "PureSuggest";
   case Result::Type::SuggestFromFeature: return "SuggestFromFeature";
   case Result::Type::Postcode: return "Postcode";
+  case Result::Type::VoltPlace: return "VoltPlace";
   }
 
   return "Unknown";
@@ -285,6 +289,11 @@ void Results::AddResultNoChecks(Result && result)
 void Results::AddBookmarkResult(bookmarks::Result const & result)
 {
   m_bookmarksResults.push_back(result);
+}
+
+void Results::InsertResultAt(size_t pos, Result && result)
+{
+  InsertResult(m_results.begin() + std::min(pos, m_results.size()), std::move(result));
 }
 
 void Results::Clear()

@@ -203,6 +203,11 @@
           android:summary="@string/volt_nearby_summary"
           android:widgetLayout="@layout/volt_preference_chevron" />
         <Preference
+          android:key="volt_places"
+          android:title="@string/volt_places_title"
+          android:summary="@string/volt_places_summary"
+          android:widgetLayout="@layout/volt_preference_chevron" />
+        <Preference
           android:key="volt_manage_maps"
           android:title="@string/volt_manage_maps_title"
           android:summary="@string/volt_manage_maps_summary"

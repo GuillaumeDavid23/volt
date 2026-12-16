@@ -8,11 +8,11 @@ Document de livraison de l'Alpha 2. Il réunit l'APK livré, le contenu intégr�
 
 | Élément | Valeur |
 |---|---|
-| Version | `<versionName>` (versionCode `<versionCode>`) |
-| Commit | `integration/alpha-2` à `<sha>` |
-| CI complète | run `<run>` : Plan, Tests and style, Debug APK (google, arm64), Ready to merge |
-| APK | `VoltNav-<versionCode>-google-debug-<sha7>.apk`, `<taille>` Mo |
-| SHA-256 de l'APK | `<sha256>` |
+| Version | `2026.12.16-128-Google`, versionCode `26121699` (même versionCode que l'Alpha 1, plafonné le même jour : installation par-dessus et retour arrière possibles sans désinstaller) |
+| Commit | `integration/alpha-2` à `bc0ad2c6055ff8ca467250861cdd744b60e20a3a` |
+| CI complète | run [49796113999](https://github.com/GuillaumeDavid23/volt/actions/runs/49796113999), tout vert : Plan, Tests and style, Debug APK (google, arm64), Ready to merge |
+| APK | `VoltNav-26121699-google-debug-bc0ad2c6.apk`, 196,6 Mo (196 644 451 octets), artefact `VoltNav-google-debug-arm64-bc0ad2c6` |
+| SHA-256 de l'APK | `3a1d5f84e894235448a4eb7c72cbf5d8802d73fe428c15766f8569069d7c9233` |
 | Packs Places | `places-FR-80.sqlite.gz` (Somme, 15 145 lieux) et `places-FR-62.sqlite.gz` (Pas-de-Calais, 36 721 lieux), avec `SHA256SUMS.txt` ; non embarqués, importés depuis le téléphone ; usage privé, pas de diffusion publique |
 | Modèle de voix VoltNav Natural | pré-release GitHub `voltnav-natural-fr6-1` (int8, environ 120 Mo, empreintes vérifiées), téléchargé depuis Réglages › Voix et annonces › Voix de navigation ; la voix Estelle est téléchargée chez Kyutai, pas redistribuée |
 | Retour arrière | Alpha 1 : `main` = tag `alpha-1` = `ad48bc9f`, copie figée `release/alpha-1`, APK `VoltNav-26121699-google-debug-ad48bc9f.apk` |

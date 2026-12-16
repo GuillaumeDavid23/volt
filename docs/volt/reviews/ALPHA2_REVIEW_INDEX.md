@@ -60,3 +60,4 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 | 16/12/2026 | #34 VoltNav Places Engine | `f1159acf` (CI complète verte : run 49792688208) | `7ce94c19` | idem |
 | 16/12/2026 | #38 routage : étapes, zones à éviter, gabarit | `550c16c9` (correctif glaze après l'échec NDK du run 49794218637) | `6a9e865e`, `42c39bfd` | idem ; conflits `VoltSettings.kt` et `Framework.cpp` (JNI) résolus en gardant les deux côtés |
 | 16/12/2026 | Interface : « Zones à éviter » dans Plus et sur la fiche lieu | `23cae5b7` (contrôles locaux du fil UI) | avance rapide | idem |
+| 16/12/2026 | **Poussée finale (livraison)** | — | `bc0ad2c6` | run [49796113999](https://github.com/GuillaumeDavid23/volt/actions/runs/49796113999) : vert (Plan, Tests and style, Debug APK, Ready to merge) ; APK `VoltNav-26121699-google-debug-bc0ad2c6.apk`, SHA-256 `3a1d5f84…c7c9233` |

@@ -109,7 +109,7 @@ OBD2 connecté et approuvé, Android Auto branché, voix naturelle allumée, mot
 
 | Élément | Valeur |
 |---|---|
-| Ligne « Version · commit » de À propos, SHA-256 vérifié | |
+| Ligne « Version · commit » de À propos (attendu : bc0ad2c6), SHA-256 vérifié | |
 | Plantages (heure, écran) | |
 | Accueil, volet, Mes lieux : OK / KO (§1) | |
 | Cartes autour de vous : rayon, taille, confirmations (§2) | |

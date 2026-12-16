@@ -20,15 +20,9 @@
 
 namespace routing::volt
 {
-namespace
+// Named namespace: glaze reflection needs types with external linkage (clang rejects anonymous ones).
+namespace avoid_json
 {
-double constexpr kMetersPerDegreeLat = 111320.0;
-
-m2::PointD ToXY(ms::LatLon const & p)
-{
-  return {p.m_lon, p.m_lat};
-}
-
 struct CircleJson
 {
   double lat = 0.0;
@@ -52,6 +46,16 @@ struct FileJson
   int version = 1;
   std::vector<AreaJson> areas;
 };
+}  // namespace avoid_json
+
+namespace
+{
+double constexpr kMetersPerDegreeLat = 111320.0;
+
+m2::PointD ToXY(ms::LatLon const & p)
+{
+  return {p.m_lon, p.m_lat};
+}
 
 double FactorOf(AvoidMode mode)
 {
@@ -204,7 +208,7 @@ AvoidAreas AvoidAreas::RelaxedFor(std::vector<ms::LatLon> const & checkpoints) c
 
 std::vector<AvoidArea> ParseAvoidAreasJson(std::string_view json, int64_t nowMs)
 {
-  FileJson file;
+  avoid_json::FileJson file;
   glz::opts constexpr opts{.error_on_unknown_keys = false};
   if (auto const ec = glz::read<opts>(file, json); ec)
   {

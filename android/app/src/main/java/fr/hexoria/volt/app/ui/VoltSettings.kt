@@ -16,8 +16,22 @@ import fr.hexoria.volt.ev.routing.NavigationProfile
 
 /** Wires the VoltNav rows of the settings hub (res/xml/prefs_main.xml) to their screens. */
 object VoltSettings {
+    /** Where the routing profile lives: the C++ setting read by the router, or a fake in JVM tests. */
+    interface RoutingProfileSetting {
+        fun get(): String
+
+        fun set(value: String)
+    }
+
+    private object NativeRoutingProfile : RoutingProfileSetting {
+        override fun get(): String = Config.getVoltNavigationProfile()
+
+        override fun set(value: String) = Config.setVoltNavigationProfile(value)
+    }
+
     @JvmStatic
-    fun bind(fragment: PreferenceFragmentCompat) {
+    @JvmOverloads
+    fun bind(fragment: PreferenceFragmentCompat, routingProfile: RoutingProfileSetting = NativeRoutingProfile) {
         val context = fragment.requireContext()
         val intents = mapOf(
             "volt_vehicle" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.VEHICLE),
@@ -33,28 +47,26 @@ object VoltSettings {
         intents.forEach { (key, intent) ->
             fragment.findPreference<androidx.preference.Preference>(key)?.intent = intent
         }
-        bindRoutingProfile(fragment)
+        bindRoutingProfile(fragment, routingProfile)
     }
 
     /**
      * Experimental routing switch. The C++ setting read by the router is the only state: off writes
      * "fast" (the Alpha 1 engine), on writes the chosen experimental profile.
      */
-    private fun bindRoutingProfile(fragment: PreferenceFragmentCompat) {
+    private fun bindRoutingProfile(fragment: PreferenceFragmentCompat, setting: RoutingProfileSetting) {
         val engine = fragment.findPreference<SwitchPreferenceCompat>("volt_route_engine2") ?: return
         val profile = fragment.findPreference<ListPreference>("volt_route_profile") ?: return
-        val current = NavigationProfile.fromSettings(Config.getVoltNavigationProfile())
+        val current = NavigationProfile.fromSettings(setting.get())
         val experimental = current in NavigationProfile.EXPERIMENTAL
         profile.value = (if (experimental) current else NavigationProfile.EXPERIMENTAL.first()).settingsValue
         engine.isChecked = experimental
         engine.setOnPreferenceChangeListener { _, on ->
-            Config.setVoltNavigationProfile(
-                if (on == true) profile.value else NavigationProfile.FAST.settingsValue,
-            )
+            setting.set(if (on == true) profile.value else NavigationProfile.FAST.settingsValue)
             true
         }
         profile.setOnPreferenceChangeListener { _, value ->
-            Config.setVoltNavigationProfile(value as String)
+            setting.set(value as String)
             true
         }
     }

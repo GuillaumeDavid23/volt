@@ -8,11 +8,11 @@
 #   swiftshader: CPU rendering, the app picks Vulkan: keep it to cover the Vulkan renderer (CI uses it).
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
-LOG="$HOME/voltnav-test/logs/emulator.log"
+LOG="$HOME/voltnav-test/logs/emulator-$VOLT_AVD.log"
 BOOT_TIMEOUT_S="${VOLT_BOOT_TIMEOUT_S:-300}"
 
 booted() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
-running() { adb devices | grep -q '^emulator-.*device$'; }
+running() { adb devices | grep -q "^${ANDROID_SERIAL:-emulator-}.*device$"; }
 
 gpu_mode() {
   local g="${VOLT_GPU:-auto}"
@@ -42,7 +42,7 @@ case "${1:-start}" in
     done
     gpu=$(gpu_mode)
     snap="clean-$gpu"   # a snapshot only loads with the GPU mode it was taken with
-    opts=(-avd "$VOLT_AVD" $window -no-audio -no-boot-anim -memory 4096 -cores 4 -no-snapshot-save)
+    opts=(-avd "$VOLT_AVD" $window -no-audio -no-boot-anim -memory 4096 -cores 4 -no-snapshot-save ${VOLT_PORT:+-port "$VOLT_PORT"})
     env=()
     if [ "$gpu" = host ]; then
       opts+=(-gpu host -feature -Vulkan)

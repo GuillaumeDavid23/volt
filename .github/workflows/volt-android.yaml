@@ -208,7 +208,7 @@ jobs:
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: ./gradlew -Parm64 assembleGoogleDebug
+        run: ./gradlew -Parm64 assembleGoogleDebug assembleGoogleDebugAndroidTest
 
       - name: Name APK after its commit
         id: name
@@ -224,6 +224,13 @@ jobs:
           name: VoltNav-google-debug-arm64-${{ env.VOLT_SHA }}
           path: android/app/build/outputs/apk/google/debug/*.apk
           retention-days: 30
+
+      - name: Upload instrumented tests APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-androidTest-arm64-${{ env.VOLT_SHA }}
+          path: android/app/build/outputs/apk/androidTest/google/debug/*.apk
+          retention-days: 7
 
   # An APK that builds but does not start is not ready: every APK the change needs is started on an
   # emulator (tools/volt-e2e/smoke.sh, the same script as on the PC). See docs/volt/E2E_TESTS.md.
@@ -241,6 +248,11 @@ jobs:
         with:
           name: VoltNav-google-debug-arm64-${{ needs.apk.outputs.sha }}
           path: apk
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-androidTest-arm64-${{ needs.apk.outputs.sha }}
+          path: apk-test
 
       - name: Enable KVM
         run: |
@@ -263,6 +275,11 @@ jobs:
           VOLT_OUT: ${{ github.workspace }}/smoke
         run: tools/volt-e2e/smoke.sh apk/*.apk
 
+      # VoltNav instrumented tests (fr.hexoria.volt) on the same emulator: what the JVM unit tests cannot
+      # see, such as Android's ICU regex. The app installed by the smoke test stays in place.
+      - name: Instrumented tests
+        run: tools/volt-e2e/instrumented.sh apk-test/*.apk
+
       - name: Upload screenshots, logcat and report
         if: always()
         uses: actions/upload-artifact@v7
@@ -270,7 +287,7 @@ jobs:
           name: VoltNav-smoke-${{ needs.apk.outputs.sha }}
           path: |
             smoke
-            ~/voltnav-test/logs/emulator.log
+            ~/voltnav-test/logs/emulator-*.log
           retention-days: 14
 
   # The only check to require on main: it passes when every job the change needs has passed.

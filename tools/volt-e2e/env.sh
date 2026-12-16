@@ -17,6 +17,8 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=tru
 VOLT_API="${VOLT_API:-37.0}"
 VOLT_IMAGE="${VOLT_IMAGE:-system-images;android-$VOLT_API;google_apis;x86_64}"
 VOLT_AVD="${VOLT_AVD:-voltnav-api37}"
+# Two emulators at once (e.g. the Play Store AVD for Android Auto): give each a port, adb then targets it.
+[ -n "${VOLT_PORT:-}" ] && export ANDROID_SERIAL="emulator-$VOLT_PORT"
 VOLT_PKG="${VOLT_PKG:-fr.hexoria.volt.debug}"
 VOLT_LAUNCHER="app.organicmaps.DownloadResourcesActivity"
 VOLT_MAIN="app.organicmaps.MwmActivity"

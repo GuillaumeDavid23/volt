@@ -65,3 +65,20 @@ Prérequis d'entrée remplis :
 - benchmark : 0 km dans la zone interdite quand un contournement existe, routes identiques quand la zone n'est pas traversée.
 
 Tests : `routing_tests` 430 tests verts ; contrôles Kotlin du module ev et de l'app verts. APK : voir la CI de la PR.
+
+### Gabarit, étapes, « Conserver cet itinéraire » (étude, 16/12, rien codé)
+
+Rapport §13 (FB-018, FB-019).
+
+**Gabarit.** Les cartes Organic Maps ne contiennent aucune restriction de hauteur, largeur, longueur, poids ni de poids lourd. Seuls les accès voiture y sont. Le moteur ne peut donc rien garantir aujourd'hui. Proposition :
+- un profil véhicule unique (`VehicleProfile`), avec des valeurs inconnues permises ;
+- un paquet hors ligne de restrictions extrait d'OSM, sous ODbL ;
+- d'abord un simple avertissement ;
+- puis l'évitement via les zones E1, une fois l'appariement au graphe partagé avec le trafic.
+
+**Étapes.** Aujourd'hui, une nouvelle étape est placée à vol d'oiseau, puis tout est recalculé. Proposition :
+- placer l'étape le long de l'itinéraire et respecter l'ordre ;
+- optimiser seulement sur demande ;
+- montrer les écarts (`RouteOption`) avant un changement important, y compris pour les bornes ajoutées.
+
+**« Conserver cet itinéraire ».** Un indicateur dans `DecideSwitch`. Seuls une fermeture confirmée, un gabarit dépassé ou une sortie d'itinéraire font recalculer.

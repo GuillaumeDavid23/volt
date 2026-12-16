@@ -454,3 +454,75 @@ Limites connues, laissées pour les étapes suivantes :
 - Les profils autres que Rapide restent derrière l'interrupteur, et ne seront activés par défaut qu'après des essais sur route (protocole §10.5).
 - Le choix des 3 routes, le recalcul intelligent et le trafic ne sont pas branchés (§9 et §10.3).
 - Aucun essai téléphone ni voiture de ce code.
+
+## 13. Gabarit du véhicule, étapes et « Conserver cet itinéraire » : étude (16/12/2026, rien n'est codé)
+
+Retours utilisateurs FB-018 (gabarit) et FB-019 (étapes, mode « Conserver cet itinéraire »), rattachés au lot A2-7 (registre `docs/volt/USER_FEEDBACK.md`). On réutilise l'existant : un seul profil véhicule (`VehicleProfile`, déjà utilisé pour l'énergie), `RouteOption` pour comparer, `DecideSwitch` pour décider, et les zones de l'étape E1 pour éviter.
+
+### 13.1 Gabarit : ce que le moteur sait réellement faire aujourd'hui
+
+- **Aucune restriction de gabarit dans les cartes.** Le générateur d'Organic Maps n'extrait pour la voiture que les accès (`access`, `vehicle`, `motor_vehicle`, `motorcar`, leurs variantes conditionnelles, et les barrières). Voir `generator/road_access_generator.cpp`. Les étiquettes OSM `maxheight`, `maxwidth`, `maxlength`, `maxweight`, `maxaxleload`, `hgv`, `goods` et `motorhome` **ne sont pas dans les fichiers `.mwm`**, ni lues par le moteur. Il n'y a ni profil poids lourd ni profil camping-car natif.
+- Nous téléchargeons les cartes d'Organic Maps : impossible d'y ajouter ces données sans produire nos propres cartes, ce qui est hors de portée (serveurs, coût, et décision déjà prise de ne pas le faire pour l'instant).
+- Conséquence : **aujourd'hui, VoltNav ne peut garantir aucune compatibilité de gabarit**, et il doit le dire.
+
+### 13.2 Gabarit : proposition
+
+1. **Profil véhicule unique.** On ajoute à `VehicleProfile` : hauteur, largeur, longueur, poids total, remorque (oui/non + longueur et poids de l'ensemble), et catégorie (voiture, utilitaire, camping-car ≤ 3,5 t, camping-car > 3,5 t). Valeurs **nullables** : une valeur inconnue ne déclenche aucun contrôle, et l'app le signale. Le profil sert aussi au thermique : l'énergie reste optionnelle.
+2. **Paquet de restrictions hors ligne**, sur le même principe que le paquet IRVE :
+   - un script (outil, non embarqué) extrait d'un fichier OSM régional libre (Geofabrik) les voies portant `maxheight`, `maxwidth`, `maxlength`, `maxweight` et `hgv=no`, avec leur tracé et leur valeur ;
+   - données OSM sous ODbL : le paquet dérivé reste ODbL, comme les cartes, sans effet sur la licence Apache de l'app ;
+   - aucune dépense ;
+   - taille et couverture à mesurer sur la France avant tout engagement.
+3. **Appariement au graphe** : il faut retrouver le tronçon du moteur qui porte la restriction. Il faut à la fois la proximité et un cap parallèle, sinon un pont limité à 3,5 m « bloquerait » aussi la route qui passe dessus. C'est le même besoin que le trafic (`RoadGraphView`, §9 étape 3) : à construire une seule fois pour les deux.
+4. **Application** : une restriction dépassée par le gabarit devient une zone « interdite » de l'étape E1, autour du seul tronçon apparié. Ce cas demande un nouveau type de zone (tronçon tamponné) en plus du cercle et du polygone. Aucun nouveau mécanisme dans A* : c'est l'avantage d'E1.
+5. **Vitesses** : pour un ensemble avec remorque ou un véhicule > 3,5 t, plafonner la vitesse de l'ETA aux limites réglementaires françaises, à vérifier et sourcer avant d'être codées. C'est l'ETA seule, sans coût de sélection.
+6. **Ce que l'app affiche, sans jamais garantir** :
+   - « N restrictions connues vérifiées sur ce trajet, aucune dépassée » ;
+   - « données incomplètes : vérifiez la signalisation » ;
+   - et, si une restriction ne peut pas être contournée, la route passe quand même, avec un avertissement visible.
+
+   L'absence de donnée n'est jamais présentée comme une compatibilité.
+
+Faisabilité Alpha 2 :
+- le profil (1) et un **mode avertissement seul** (passage repéré sur la route calculée, sans changer l'itinéraire) sont réalistes ;
+- l'évitement automatique (3-4) dépend de l'appariement partagé avec le trafic et de la mesure du paquet. **P2**, à ne pas promettre pour l'Alpha 2.
+
+### 13.3 Ajout d'une étape : ce qui se passe aujourd'hui
+
+- « Ajouter une étape » depuis une fiche de lieu appelle `RoutingManager::AddRoutePoint(…, optimize = true)`. La nouvelle étape est insérée à la place qui allonge le moins la **ligne droite** entre les points (`CheckpointPredictor`). L'ordre des étapes existantes est conservé, et seule la nouvelle est placée.
+- La gestion manuelle des étapes (`ManageRouteController`) et l'ajout de bornes (`VoltRouteCharging`) n'optimisent pas.
+- Puis **tout l'itinéraire est recalculé**. Les options (péages…) et, d'après le code, la stratégie de la route choisie (principale ou alternative) sont conservées. Les tronçons non touchés par l'étape devraient donc ressortir identiques.
+- Causes possibles du « changement complet » ressenti, **non confirmées sans le cas réel** :
+  - (a) une place choisie à vol d'oiseau, qui peut faire faire demi-tour ou changer l'ordre perçu ;
+  - (b) le tronçon autour de la nouvelle étape, recalculé sans lien avec l'ancien tracé ;
+  - (c) aucun aperçu des différences avant application.
+
+  À vérifier : étendre le benchmark aux trajets avec étape (A→B, puis A→S→B), et mesurer le recouvrement des parties non concernées.
+
+### 13.4 Étapes : proposition (FB-019)
+
+1. **Ordre respecté** : sans demande d'optimisation, la nouvelle étape est placée selon sa projection **le long de l'itinéraire actuel** (là où la route passe le plus près). On n'utilise plus la ligne droite. L'ordre existant n'est jamais modifié. On s'appuie sur la distance le long de la route déjà livrée (`Route::GetRemainingDistancesToCheckpointsM`) ; c'est une petite accroche dans `RoutingManager`.
+2. **Optimisation globale seulement sur demande** : le réordonnancement existant (`ReorderIntermediatePoints` sans point ajouté) passe derrière un bouton explicite.
+3. **Préférences conservées** : options d'évitement, profil et zones E1 sont relus à chaque calcul. Il faut vérifier que l'ajout d'étape ne les remet pas à zéro : un test par cas.
+4. **Différences avant un changement important** : on calcule la route avec l'étape **sans l'appliquer**, puis on compare deux `RouteOption`. Si la durée, la distance, les péages ou l'énergie estimée changent au-delà d'un seuil, l'app propose « appliquer / annuler » avec les écarts. Le seuil sera celui de `DecideSwitch` : max(3 min, 8 %), ou une apparition de péage. Les données sont prêtes, l'écran viendra avec le lot D de l'UX 2.1.
+5. **Bornes ajoutées automatiquement** : même chemin, plus une vérification d'atteignabilité, c'est-à-dire la batterie à l'arrivée à chaque borne via `ArrivalEstimate`. Elle n'est faite que si la donnée de batterie est valide (instantané `VoltVehicle`). Sinon, la borne est proposée « sous réserve », jamais présentée comme sûre.
+
+### 13.5 Mode « Conserver cet itinéraire »
+
+- **Aujourd'hui, le moteur recalcule seulement en cas de sortie d'itinéraire** (et sur le trafic, désactivé). Il le fait de préférence en rejoignant l'ancien tracé (`AdjustRoute` à moins de 5 km). Il n'y a donc pas encore de recalcul « non souhaité » à empêcher.
+- Le mode devient utile dès que la recherche périodique d'une meilleure route (§9 étape 4) ou le trafic arrivent. Proposition : un indicateur `keepRoute` dans l'entrée de `DecideSwitch`. Quand il est actif, la décision reste `Keep` pour tout gain de temps. Elle ne change qu'en cas de fermeture confirmée, de restriction de gabarit dépassée découverte en route (`SwitchNow`), ou de sortie d'itinéraire (le recalcul existant, qui rejoint l'ancien tracé). C'est quelques lignes et un test, sans risque pour le moteur. L'interrupteur se place dans l'aperçu d'itinéraire (UX 2.1).
+
+### 13.6 Découpage proposé et priorités Alpha 2
+
+| Étape | Contenu | Risque moteur | Priorité proposée |
+|---|---|---|---|
+| G1 | Champs de gabarit dans `VehicleProfile` + écran Véhicule | nul | P1 |
+| G2 | Paquet de restrictions (script, mesure de couverture France) + avertissement seul sur la route calculée | nul (lecture) | P1 si la mesure est bonne |
+| G3 | Appariement partagé avec le trafic + évitement par zone E1 « tronçon » | moyen | P2 |
+| G4 | Vitesses plafonnées pour remorque et > 3,5 t (ETA) | faible | P2, après sourçage des limites |
+| S1 | Placement d'une étape le long de l'itinéraire, optimisation sur demande | faible (accroche `RoutingManager`) | P1 |
+| S2 | Aperçu des écarts avant application (`RouteOption`), y compris pour les bornes | nul côté moteur | P1 (données), écran avec l'UX 2.1 |
+| S3 | Benchmark avec étapes (recouvrement avant / après) | nul | P1, avant S1 pour mesurer |
+| K1 | `keepRoute` dans `DecideSwitch` | nul | P1, branché quand la recherche périodique existe |
+
+Aucune de ces étapes ne modifie le comportement par défaut tant qu'elle n'est pas activée. Le profil Rapide reste identique à l'Alpha 1.

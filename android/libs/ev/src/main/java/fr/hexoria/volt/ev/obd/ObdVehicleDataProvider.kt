@@ -136,21 +136,26 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     private fun loop() {
         var backoffMs = MIN_BACKOFF_MS
         while (running) {
-            try {
+            val failure = try {
                 val waitMs = pollOnce()
                 backoffMs = MIN_BACKOFF_MS
                 pause(waitMs)
+                null
             } catch (e: InterruptedException) {
                 return
             } catch (e: IOException) {
-                onLinkLost(e)
-                try {
-                    pause(backoffMs)
-                } catch (ie: InterruptedException) {
-                    return
-                }
-                backoffMs = minOf(backoffMs * 2, MAX_BACKOFF_MS)
+                e
+            } catch (e: SecurityException) {
+                // Bluetooth permission revoked while running: same as a lost link, the thread must not die.
+                IOException("permission: ${e.message}", e)
+            } ?: continue
+            onLinkLost(failure)
+            try {
+                pause(backoffMs)
+            } catch (ie: InterruptedException) {
+                return
             }
+            backoffMs = minOf(backoffMs * 2, MAX_BACKOFF_MS)
         }
     }
 
@@ -191,7 +196,8 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         val asleep = connectionState == ConnectionState.VEHICLE_ASLEEP
         // Asleep: probe with the first request only, the others would just add NO DATA lines.
         val candidates = if (asleep) profile.requests.take(1) else profile.requests
-        val due = candidates.filter { (nextDue[it.id] ?: 0L) <= now }
+        // A due time further away than any interval means the wall clock went back: run it now rather than wait.
+        val due = candidates.filter { (nextDue[it.id] ?: 0L).let { at -> at <= now || at - now > MAX_INTERVAL_MS } }
         val outcomes = due.map { request ->
             val outcome = execute(request)
             val interval = if (outcome == Outcome.SILENT) asleepProbeMs else request.intervalMs
@@ -357,5 +363,8 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         const val MIN_WAIT_MS = 200L
         const val MAX_CONSECUTIVE_FAILURES = 5
         private const val FRESH_IN_CYCLE_MS = 90_000L
+
+        /** Longer than any request interval ([ObdProfiles.POLL_RARE_MS]) and the asleep probe. */
+        private const val MAX_INTERVAL_MS = 15 * 60_000L
     }
 }

@@ -67,6 +67,7 @@ object VoltVehicle {
         val source = provider ?: return TelemetryStatus.NO_SOURCE
         source.refresh()
         val battery = source.lastBattery ?: return TelemetryStatus.WAITING
+        if (!battery.source.usableForCalculations) return TelemetryStatus.WAITING
         return when {
             battery.isStale(nowMs) -> TelemetryStatus.STALE
             battery.origin == DataOrigin.SIMULATED -> TelemetryStatus.LIVE_SIMULATED
@@ -75,13 +76,16 @@ object VoltVehicle {
         }
     }
 
-    /** Last battery reading, or null when none or older than its source allows ([TelemetrySource.maxAgeMs]). */
+    /**
+     * Last battery reading usable for calculations, or null when none, stale ([BatteryState.isStale]) or from a
+     * source that is display-only ([TelemetrySource.usableForCalculations]).
+     */
     @JvmStatic
     @JvmOverloads
     fun freshBattery(nowMs: Long = System.currentTimeMillis()): BatteryState? {
         val source = provider ?: return null
         source.refresh()
-        return source.lastBattery?.takeUnless { it.isStale(nowMs) }
+        return source.lastBattery?.takeIf { it.usableAt(nowMs) }
     }
 
     /**
@@ -139,7 +143,7 @@ object VoltVehicle {
     fun shortLabel(arrival: ArrivalEstimate? = null, nowMs: Long = System.currentTimeMillis()): String? {
         provider?.refresh()
         val battery = provider?.lastBattery ?: return null
-        val stale = battery.isStale(nowMs)
+        val stale = !battery.usableAt(nowMs)
         val now = "${battery.socPercent.roundToInt()} %" + if (stale) " ?" else ""
         val tag = when (battery.origin) {
             DataOrigin.SIMULATED -> "SIM "

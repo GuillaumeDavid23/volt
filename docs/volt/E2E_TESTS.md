@@ -62,6 +62,9 @@ KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` 
 - `setup.sh` : installe sans sudo JDK, paquets SDK, AVD et Maestro (somme SHA-256 vérifiée). Relançable.
 - `emulator.sh start [--window] [--cold] | stop | status`.
 - `dhu.sh start | cmd "<commande>" | stop` : Android Auto Desktop Head Unit, voir plus bas.
+- `gps.sh start <lat> <lon> | set <lat> <lon> | stop` : position simulée par `adb emu geo fix`, envoyée chaque seconde. Le `setLocation` de Maestro recrée ses fournisseurs fictifs, l'app voit alors la localisation coupée et refuse de naviguer (« Current location is unknown ») : `gps.sh` retire à Maestro le droit `mock_location`.
+- `routing.sh` : mesure du calcul d'itinéraire et recalcul après déviation, voir plus bas.
+- `instrumented.sh <APK de test>` : tests instrumentés de l'app (`android/app/src/androidTest`), réussite seulement sur une ligne `OK (`.
 - `smoke.sh`, `e2e.sh`, `audit.sh` : les trois niveaux. `flows/*.yaml` : flows Maestro (émulateur en anglais, identifiants de vues de préférence).
 
 ```bash
@@ -111,6 +114,26 @@ Le DHU (`extras;google;auto`, 2.0) parle à l'app Android Auto du téléphone, p
 
 L'APK x86_64 se construit et démarre sans modification. L'APK de debug x86_64 pèse 409 Mo (bibliothèques non strippées) contre 197 Mo pour l'arm64 : sans conséquence pour un APK de test local.
 
+## Scénarios Somme hors ligne (`e2e.sh`)
+
+Après le niveau 1, `e2e.sh` place la position à Amiens (`gps.sh`), active le mode avion et lance tous les flows sauf la voix, qui télécharge son modèle. Chaque flow repasse par `flows/sub/locate.yaml`, qui attend une position connue (une distance affichée dans les résultats).
+
+- `flows/search-somme.yaml` : adresse (« 16 rue Pasteur Le Crotoy »), rue d'Abbeville, village (Boufflers), supermarché à Amiens, boulangerie, borne de recharge avec sa fiche IRVE et « Real-time availability unknown ».
+- `flows/ev-plan.yaml` : batterie saisie à 12 %, itinéraire vers Abbeville, arrêt de recharge annoncé sur le trajet.
+- `flows/route.yaml`, `flows/places.yaml`, `flows/experimental.yaml`, `flows/menu.yaml`, `flows/obd-sim.yaml` : voir le tableau plus bas.
+
+### Mesure du calcul d'itinéraire (`routing.sh`)
+
+Six itinéraires ouverts par lien `om://route`, trois fois chacun : urbains (Amiens gare → CHU, Abbeville gare → hôpital), ruraux et départementales (Abbeville → Boufflers, Boufflers → Amiens), autoroutes (Amiens → Abbeville par l'A16, Amiens → Péronne par l'A29). Le script lit `Route found, elapsed seconds` dans le journal du moteur, écrit `routing-bench.tsv` et compare la médiane (premier passage exclu) à `routing-baseline.tsv`. Au-delà de 1,5 fois la référence, il signale un `WARN` sans faire échouer la suite : l'émulateur partage la machine et ses temps varient. `--runs N`, `VOLT_SKIP_BENCH=1`.
+
+Référence du 16/12/2026 (émulateur x86-64 de Guigui-pc, APK de debug) : de 0,8 s (4 km en ville) à 3 s (60 km par l'A29). Ce sont des temps d'émulateur, pas de téléphone ; ils servent à comparer deux versions du moteur sur la même machine.
+
+### Recalcul après déviation
+
+`routing.sh` démarre ensuite le guidage Amiens → Abbeville (`flows/nav-start.yaml`), puis fait avancer la position vers le sud-est, à l'opposé de la route, une position par seconde pendant 40 s. Le moteur recalcule après plus de 10 positions qui s'éloignent (`kOnRouteMissedCount`). Le test réussit quand le journal montre un nouveau calcul parti de la zone de déviation et que le guidage est toujours affiché (`flows/nav-check.yaml`). `VOLT_SKIP_REROUTE=1` le saute.
+
+Résultat du 16/12/2026 : 8 flows hors ligne, mesure et recalcul passés, puis le flow voix en ligne (`e2e.sh`, APK x86-64 707b321f).
+
 ## CI GitHub Actions
 
 Job « Start on emulator (smoke) » dans `.github/workflows/volt-android.yaml` :
@@ -118,6 +141,7 @@ Job « Start on emulator (smoke) » dans `.github/workflows/volt-android.yaml` :
 - tourne après chaque job APK (PR prête pour revue, PR brouillon avec fichiers natifs, push `main`, `integration/**`, `release/**`, lancement manuel), jamais sur les pushes de brouillon sans APK ;
 - teste l'APK arm64 livré, au niveau 1, sur un runner `ubuntu-latest` standard (gratuit, dépôt public), KVM activé par règle udev, mêmes scripts qu'en local, SwiftShader (Vulkan), démarrage à froid ;
 - garde captures, logcat, rapport et log de l'émulateur en artefact `VoltNav-smoke-<sha>` (14 jours), succès comme échec ;
+- lance aussi les tests instrumentés de l'app (`instrumented.sh`) avec l'APK de test arm64 construit dans le même job APK. Ils couvrent ce que la JVM ne voit pas, comme la regex refusée par l'ICU d'Android dans VoltNav Natural (`NaturalTextOnAndroidTest`) ;
 - requis par « Ready to merge » quand un APK est demandé.
 
 Android Emulator Runner (ReactiveCircus, Apache 2.0) a été étudié. Les scripts maison font le même travail en quelques lignes et restent identiques en local et en CI : pas de dépendance ajoutée.
@@ -134,9 +158,12 @@ Niveaux 2 et 3 : pas à chaque commit. À lancer sur le PC pour les candidats à
 | Crash natif, crash Java, ANR | fait |
 | Rendu OpenGL / Vulkan | OpenGL ES (RTX) et Vulkan (SwiftShader) vérifiés dans les logs de l'app |
 | Navigation dans les menus | fait (`flows/menu.yaml`) |
-| Recherche de destinations | fait : ville sur la carte monde (`flows/search.yaml`), commune de la Somme (`flows/route.yaml`) |
+| Recherche de destinations | fait : ville sur la carte monde (`flows/search.yaml`), adresses, commerces et bornes de la Somme hors ligne (`flows/search-somme.yaml`) |
 | Import des packs Places | fait (`flows/places.yaml`) : import par le sélecteur de fichiers Android, puis « Dagosto Schengen » (Amiens, SIRENE seul) absent avant l'import et trouvé après |
-| Calcul d'itinéraire | fait (`flows/route.yaml`) : Amiens → Abbeville en voiture, 50 km, position simulée |
+| Calcul d'itinéraire | fait (`flows/route.yaml`, `routing.sh`) : six trajets urbains, ruraux et autoroutiers, temps mesurés |
+| Itinéraire électrique | fait (`flows/ev-plan.yaml`) : arrêt de recharge planifié à 12 % de batterie |
+| Recalcul après déviation | fait (`routing.sh`) |
+| Hors ligne | fait : tous les flows sauf la voix tournent en mode avion |
 | OBD2 simulé | fait (`flows/obd-sim.yaml`) : simulation activée, SoC, source « Simulation » et origine « SIMULATED » affichées, puis retour à « None » |
 | Téléchargement et utilisation de la voix | fait (`flows/voice.yaml`) : téléchargement de VoltNav Natural, choix pour la navigation, aperçu synthétisé dans le laboratoire, retour à la voix système. Le son lui-même n'est pas écouté |
 | Fonctions expérimentales | moteur d'itinéraire expérimental (`flows/experimental.yaml`) : activé, itinéraire Amiens → Abbeville calculé, désactivé. Alertes, info trafic et gabarit du véhicule : à faire |

@@ -14,7 +14,7 @@ tags: [e2e, obd]
 - tapOn: Vehicle
 - assertVisible:
     id: volt_source
-    text: None
+    text: (None|Dashboard level typed by you)
 - tapOn:
     id: volt_simulation
 - extendedWaitUntil:
@@ -46,6 +46,6 @@ tags: [e2e, obd]
 - extendedWaitUntil:
     visible:
       id: volt_source
-      text: None
+      text: (None|Dashboard level typed by you)
     timeout: 10000
 - back

@@ -52,18 +52,38 @@ else
   echo "WARN no Places pack at $PACK: places flow skipped" | tee -a "$VOLT_OUT/summary.txt"
   SKIP+=(places)
 fi
-# The voice flow downloads 120 MB from the project release.
-[ "${VOLT_SKIP_VOICE:-0}" = 1 ] && SKIP+=(voice)
-EXCLUDE=()
-[ ${#SKIP[@]} -gt 0 ] && EXCLUDE=(--exclude-tags "$(IFS=,; echo "${SKIP[*]}")")
+MAESTRO=(maestro)
+[ -n "${ANDROID_SERIAL:-}" ] && MAESTRO+=(--device "$ANDROID_SERIAL")
+# All flows start from Amiens: the emulator's GPS is fed by gps.sh (Maestro's setLocation is not used).
+"$DIR/gps.sh" start 49.8941 2.2957
+trap '"$DIR/gps.sh" stop; adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1' EXIT
 
+# Offline first: airplane mode for every flow that needs no network (all but the voice download).
+adb shell cmd connectivity airplane-mode enable
 t0=$(date +%s)
-timeout "${VOLT_FLOWS_MAX_S:-1200}" maestro test --format junit --output "$VOLT_OUT/maestro-junit.xml" \
-  --test-output-dir "$VOLT_OUT/maestro" "${EXCLUDE[@]}" "${FLOWS[@]}"
+timeout --kill-after=15 "${VOLT_FLOWS_MAX_S:-1200}" "${MAESTRO[@]}" test --format junit --output "$VOLT_OUT/maestro-junit.xml" \
+  --test-output-dir "$VOLT_OUT/maestro" --exclude-tags "$(IFS=,; echo "${SKIP[*]:-}${SKIP[*]:+,}voice,reroute")" "${FLOWS[@]}"
 flows=$?
-printf 'maestro-flows\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows = 0 ] && echo pass || echo fail)" >> "$VOLT_OUT/timings.tsv"
+printf 'maestro-flows-offline\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows = 0 ] && echo pass || echo fail)" >> "$VOLT_OUT/timings.tsv"
+
+# Route calculation times and the reroute after a detour, still offline.
+if [ "${FLOWS[0]}" = "$DIR/flows" ]; then
+  t0=$(date +%s)
+  "$DIR/routing.sh" || flows=1
+  printf 'routing\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows = 0 ] && echo pass || echo fail)" >> "$VOLT_OUT/timings.tsv"
+fi
+adb shell cmd connectivity airplane-mode disable
+
+# Online: the voice flow downloads 120 MB from the project release. VOLT_SKIP_VOICE=1 skips it.
+if [ "${VOLT_SKIP_VOICE:-0}" != 1 ] && [ "${FLOWS[0]}" = "$DIR/flows" ]; then
+  t0=$(date +%s)
+  timeout --kill-after=15 900 "${MAESTRO[@]}" test --format junit --output "$VOLT_OUT/maestro-junit-voice.xml" \
+    --test-output-dir "$VOLT_OUT/maestro-voice" "$DIR/flows/voice.yaml" || flows=1
+  printf 'maestro-voice\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows = 0 ] && echo pass || echo fail)" >> "$VOLT_OUT/timings.tsv"
+fi
+
 # A crash during the flows counts even if Maestro saw nothing.
-if adb logcat -d -b crash | grep -qE "$VOLT_PKG|Abort message"; then
+if adb logcat -d -b crash | grep -q "$VOLT_PKG"; then
   echo "FAIL crash during the flows" | tee -a "$VOLT_OUT/summary.txt"; flows=1
   adb logcat -d -b crash > "$VOLT_OUT/crash-flows.txt"
 fi

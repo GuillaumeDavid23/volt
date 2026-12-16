@@ -3,14 +3,13 @@ appId: fr.hexoria.volt.debug
 name: Route Amiens - Abbeville
 tags: [e2e, maps]
 ---
-- setLocation:
-    latitude: 49.8941
-    longitude: 2.2957
 - launchApp
 - extendedWaitUntil:
     visible:
       id: volt_home_search
     timeout: 60000
+# Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
+- runFlow: sub/locate.yaml
 - tapOn: Where to?
 - inputText: Abbeville
 - pressKey: Enter

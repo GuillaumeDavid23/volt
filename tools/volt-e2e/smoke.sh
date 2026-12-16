@@ -63,9 +63,11 @@ step() {
 # Java or native crash of our package since the last logcat -c. Prints the evidence.
 crashed() {
   local c
-  c=$(adb logcat -d -b crash 2>/dev/null | grep -E "$VOLT_PKG|Abort message|Fatal signal" | head -20)
-  [ -n "$c" ] && { echo "$c"; return 0; }
-  return 1
+  # Only crashes of the app: a native tombstone names it (">>> pkg <<<"), a Java one too ("Process: pkg").
+  # Other processes crash on the emulator too (Bluetooth stack under netsim).
+  c=$(adb logcat -d -b crash 2>/dev/null)
+  grep -q "$VOLT_PKG" <<< "$c" || return 1
+  grep -E "$VOLT_PKG|Abort message|Fatal signal" <<< "$c" | head -20
 }
 
 # The APK runs through ARM translation when the device's first ABI is not in the APK (arm64 APK on an

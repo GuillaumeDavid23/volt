@@ -38,12 +38,12 @@ adb exec-out screencap -p > "$VOLT_OUT/map-after-interaction.png"
 
 echo "== Dark mode screenshots"
 adb shell cmd uimode night yes
-timeout "${VOLT_FLOWS_MAX_S:-1200}" maestro test --test-output-dir "$VOLT_OUT/maestro-dark" "$DIR/flows" > "$VOLT_OUT/maestro-dark.log" 2>&1
+timeout --kill-after=15 "${VOLT_FLOWS_MAX_S:-1200}" maestro ${ANDROID_SERIAL:+--device "$ANDROID_SERIAL"} test --exclude-tags voice,reroute --test-output-dir "$VOLT_OUT/maestro-dark" "$DIR/flows" > "$VOLT_OUT/maestro-dark.log" 2>&1
 dark=$?
 adb shell cmd uimode night no
 [ "$dark" = 0 ] || echo "WARN flows failed in dark mode (see maestro-dark.log)" | tee -a "$VOLT_OUT/summary.txt"
 
-if adb logcat -d -b crash | grep -qE "$VOLT_PKG|Abort message"; then
+if adb logcat -d -b crash | grep -q "$VOLT_PKG"; then
   echo "AUDIT RESULT FAIL: crash during the audit" | tee -a "$VOLT_OUT/summary.txt"; exit 1
 fi
 echo "AUDIT RESULT PASS (screenshots to review: $VOLT_OUT)" | tee -a "$VOLT_OUT/summary.txt"

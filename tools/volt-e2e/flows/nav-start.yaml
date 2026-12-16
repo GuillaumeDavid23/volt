@@ -1,0 +1,47 @@
+# Navigation Amiens - Abbeville from the simulated position (gps.sh). Run by routing.sh, which then
+# drives the GPS off the route and runs nav-check.yaml: not part of the plain flow run (tag reroute).
+appId: fr.hexoria.volt.debug
+name: Start navigation Amiens - Abbeville
+tags: [reroute]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- runFlow: sub/locate.yaml
+- runFlow:
+    file: sub/search.yaml
+    env:
+      QUERY: Abbeville
+- extendedWaitUntil:
+    visible: Abbeville
+    timeout: 20000
+- tapOn:
+    text: Abbeville
+    index: 1
+- tapOn: Route to
+- extendedWaitUntil:
+    visible:
+      id: time_vehicle
+      text: .*km
+    timeout: 60000
+# A charging plan may rebuild the route just after it is shown: tap Start until navigation opens.
+- repeat:
+    while:
+      notVisible:
+        id: nav_bottom_frame
+    times: 3
+    commands:
+      - tapOn:
+          id: start
+          optional: true
+      - waitForAnimationToEnd
+      # First navigation only: the road safety notice.
+      - tapOn:
+          text: Accept
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: nav_bottom_frame
+- takeScreenshot: navigation-started

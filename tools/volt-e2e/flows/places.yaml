@@ -5,14 +5,13 @@ name: Places pack import and search
 tags: [e2e, maps, places]
 ---
 - stopApp: com.google.android.documentsui
-- setLocation:
-    latitude: 49.8941
-    longitude: 2.2957
 - launchApp
 - extendedWaitUntil:
     visible:
       id: volt_home_search
     timeout: 60000
+# Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
+- runFlow: sub/locate.yaml
 # Before the import the shop is unknown (SIRENE only, not in OpenStreetMap): the result below comes from the pack.
 - tapOn: Where to?
 - inputText: Dagosto

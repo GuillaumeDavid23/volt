@@ -47,17 +47,46 @@ data class ExternalTtsEngine(
     val license: String,
     val frenchVoice: Boolean?,
     val distribution: String,
+    val installUrl: String? = null,
 )
 
 object ExternalTtsEngines {
     val GOOGLE =
-        ExternalTtsEngine("com.google.android.tts", "Google Speech Services", "propriétaire", true, "Play Store")
+        ExternalTtsEngine(
+            "com.google.android.tts",
+            "Google Speech Services",
+            "propriétaire",
+            true,
+            "Play Store",
+            "https://play.google.com/store/apps/details?id=com.google.android.tts",
+        )
     val SAMSUNG = ExternalTtsEngine("com.samsung.SMT", "Samsung TTS", "propriétaire", true, "préinstallé")
 
     // Package inferred from the source tree, French voices not confirmed by the README.
-    val HAYAI = ExternalTtsEngine("dev.ahmedmohamed.hayaitts", "HayaiTTS", "GPL-3.0", null, "GitHub")
-    val MARMALADE = ExternalTtsEngine("app.marmalade.tts", "Marmalade TTS", "GPL-3.0+ (code MIT)", true, "F-Droid")
-    val SHERPA_TTS = ExternalTtsEngine("org.woheller69.ttsengine", "SherpaTTS", "GPL-3.0", null, "F-Droid")
+    val HAYAI = ExternalTtsEngine(
+        "dev.ahmedmohamed.hayaitts",
+        "HayaiTTS",
+        "GPL-3.0",
+        null,
+        "GitHub",
+        "https://github.com/HayaiApp/HayaiTTS/releases",
+    )
+    val MARMALADE = ExternalTtsEngine(
+        "app.marmalade.tts",
+        "Marmalade TTS",
+        "GPL-3.0+ (code MIT)",
+        true,
+        "F-Droid",
+        "https://f-droid.org/packages/app.marmalade.tts/",
+    )
+    val SHERPA_TTS = ExternalTtsEngine(
+        "org.woheller69.ttsengine",
+        "SherpaTTS",
+        "GPL-3.0",
+        null,
+        "F-Droid",
+        "https://f-droid.org/packages/org.woheller69.ttsengine/",
+    )
     val SC_KOKORO = ExternalTtsEngine("com.labsii.voices", "SC Kokoro", "GPL-3.0+", false, "Play Store")
 
     val KNOWN = listOf(GOOGLE, SAMSUNG, HAYAI, MARMALADE, SHERPA_TTS, SC_KOKORO)
@@ -75,5 +104,65 @@ object ExternalTtsEngines {
         KNOWN.filter { it.frenchVoice == true && it.packageName in installed }.forEach { chain += it.packageName }
         installed.forEach { chain += it }
         return chain.toList()
+    }
+}
+
+/** How one bench synthesis ended. Only [OK] samples enter the latency statistics. */
+enum class SynthesisOutcome { OK, ERROR, TIMEOUT, REJECTED }
+
+/** @param totalMs and [firstAudioMs] are -1 when unknown; [audioSeconds] is -1 when the file is unreadable. */
+data class SynthesisSample(
+    val index: Int,
+    val outcome: SynthesisOutcome,
+    val totalMs: Long = -1,
+    val firstAudioMs: Long = -1,
+    val audioSeconds: Double = -1.0,
+)
+
+/**
+ * Bench result. The first successful synthesis is reported apart ([warmUpMs]): it pays the model loading
+ * and would distort the percentiles. Errors, timeouts and rejected requests are only counted.
+ */
+data class BenchSummary(
+    val ok: Int,
+    val errors: Int,
+    val timeouts: Int,
+    val rejected: Int,
+    val warmUpMs: Long?,
+    val latency: LatencyStats,
+    val firstAudio: LatencyStats,
+    val medianRtf: Double?,
+) {
+    val failed: Int get() = errors + timeouts + rejected
+
+    companion object {
+        fun of(samples: List<SynthesisSample>): BenchSummary {
+            val ok = samples.filter { it.outcome == SynthesisOutcome.OK && it.totalMs >= 0 }.sortedBy { it.index }
+            val warm = ok.drop(1)
+            val rtf = ok.filter { it.audioSeconds > 0 }.map { it.totalMs / 1000.0 / it.audioSeconds }.sorted()
+            return BenchSummary(
+                ok = ok.size,
+                errors = samples.count { it.outcome == SynthesisOutcome.ERROR },
+                timeouts = samples.count { it.outcome == SynthesisOutcome.TIMEOUT },
+                rejected = samples.count { it.outcome == SynthesisOutcome.REJECTED },
+                warmUpMs = ok.firstOrNull()?.totalMs,
+                latency = LatencyStats.of(warm.map { it.totalMs }),
+                firstAudio = LatencyStats.of(warm.map { it.firstAudioMs }),
+                medianRtf = if (rtf.isEmpty()) null else rtf[(rtf.size - 1) / 2],
+            )
+        }
+
+        const val CSV_HEADER = "engine,voice,rate,cold_start_ms,phrase,outcome,synth_ms,first_audio_ms,audio_s"
+
+        fun csv(engine: String?, voice: String?, rate: Float, coldStartMs: Long, samples: List<SynthesisSample>) =
+            buildString {
+                appendLine(CSV_HEADER)
+                for (s in samples.sortedBy { it.index }) {
+                    appendLine(
+                        "$engine,$voice,$rate,$coldStartMs,${s.index},${s.outcome},${s.totalMs}," +
+                            "${s.firstAudioMs},${s.audioSeconds}",
+                    )
+                }
+            }
     }
 }

@@ -31,6 +31,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | 4 | Évitement personnalisé, gabarit du véhicule, étapes | FB-003, FB-015, FB-018, FB-019 | Routing Engine 2.0, PR #13 (lots A2-7 / A2-8 de l'Alpha 2) |
 | 5 | Informations routières | FB-002, FB-005, FB-016, FB-017 | Traffic Engine, PR #11 (gelé) ; alertes de conduite PR #10 |
 | 6 | Trafic prédictif selon l'heure de passage | FB-020 | Futur chantier « VoltNav Predictive Traffic », section Alpha 3 de `ROADMAP.md`, rattaché au Routing Engine 2.0 (PR #13, #38) et au Traffic Engine (PR #11, #27) ; aucune implémentation avant décision du Mainteneur |
+| 7 | Retours d'essais de l'Alpha 2 (16/12, version `bc0ad2c6` corrigée par #39) | FB-021 à FB-029 | Fil de stabilisation de l'Alpha 2 ; diagnostic dans `reviews/ALPHA2_FIELD_FEEDBACK.md` ; bugs d'abord (stabilisation Alpha 2), nouvelles fonctions ensuite (Alpha 3) ; reproduction sur émulateur avec le fil des tests Android |
 
 ## Tableau récapitulatif
 
@@ -56,6 +57,15 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | FB-018 | Renseigner le gabarit du véhicule (hauteur, largeur, longueur, poids, remorque, utilitaire, camping-car) | Fonctionnalité | P2 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
 | FB-019 | Ajouter une étape ne doit pas changer tout l'itinéraire choisi | Ergonomie | P1 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
 | FB-020 | Prévisions de trafic selon l'heure réelle de passage sur chaque portion du trajet | Fonctionnalité | P2 | 6 | Mainteneur | ⬜ inscrit à la roadmap (Alpha 3) |
+| FB-021 | Garage VoltNav : véhicule par immatriculation ou marque, modèle, année, motorisation (électrique, thermique, hybride), données importées avec leur provenance | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
+| FB-022 | Proposer la configuration du véhicule au premier lancement, rapide et facultative | Ergonomie | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
+| FB-023 | Estimation du coût du trajet selon la motorisation (énergie, carburant, péages), tarifs personnalisables | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
+| FB-024 | Recherche lente, qui ne semble démarrer qu'après validation du clavier | Bug | P0 | 7 | Mainteneur | 🔎 cause en cours d'analyse |
+| FB-025 | Dézoom automatique selon la vitesse : transitions saccadées | Bug | P1 | 7 | Mainteneur | 🔎 cause identifiée dans le code, à reproduire |
+| FB-026 | Annonces vocales superflues (« Sortez du rond-point »), répétitions, niveaux de verbosité | Ergonomie | P1 | 7 | Mainteneur | 🔎 cause identifiée dans le code, à reproduire |
+| FB-027 | La recherche vocale de destination n'a pas fonctionné | Bug | P0 | 7 | Mainteneur | 🔎 cause probable, à reproduire |
+| FB-028 | Assistance aux sorties d'autoroute (numéro, destinations, voies recommandées) | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
+| FB-029 | Arrivée à destination : arrêter le guidage, garder le drapeau, revenir en exploration | Bug | P1 | 7 | Mainteneur | 🔎 cause en cours d'analyse |
 
 ## Détail des retours
 
@@ -221,6 +231,54 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 - **Critères d'acceptation (à l'ouverture du chantier)** : aucune donnée inventée (sans historique sur une portion, l'écran le dit et la vitesse du modèle s'applique) ; chaque prévision affiche sa source et une fiabilité ; jamais de détour abusif par de petites routes (mêmes règles que le trafic temps réel) ; un trajet sans historique disponible est identique au moteur actuel.
 - **Tests de non-régression** : benchmark `volt_routing_bench` sans trafic prédictif identique à la référence ; trafic temps réel (PR #11) inchangé quand l'historique est absent.
 
+### Chantier 7 : Retours d'essais de l'Alpha 2
+
+Essais réels du Mainteneur le 16/12/2026 sur l'Alpha 2 corrigée (#39). Les causes, corrections proposées et la répartition entre stabilisation de l'Alpha 2 et Alpha 3 sont dans [`reviews/ALPHA2_FIELD_FEEDBACK.md`](reviews/ALPHA2_FIELD_FEEDBACK.md). Règles communes : bugs constatés d'abord ; reproduction sur émulateur avec simulation GPS quand c'est possible ; logique dans `libs/ev` ou le C++ commun (portabilité iOS) ; hors ligne et confidentialité préservés ; aucune estimation présentée comme une mesure ou un prix garanti.
+
+#### FB-024 · Bug · P0 · Recherche lente, résultats seulement après validation
+
+- **Constat** : la recherche est lente et ne semble démarrer qu'après « Rechercher » ou la validation du clavier.
+- **Demande** : résultats pendant la saisie, suggestions, mise à jour progressive ; anti-rebond, annulation des anciennes requêtes, traitement asynchrone, classement pertinent, peu de rafraîchissements inutiles ; Places Engine et hors ligne conservés ; mesures avant et après.
+- **Existant** : la recherche pendant la saisie existe déjà (`SearchFragment.onTextChanged`, anti-rebond de 200 ms, annulation de la requête précédente). Le symptôme vient donc d'ailleurs (affichage du volet pendant la saisie, ou latence) : à reproduire.
+- **Critères d'acceptation** : premiers résultats visibles pendant la saisie en moins de 500 ms après la dernière frappe sur le S26 Ultra (seuil proposé) ; aucun résultat d'une ancienne saisie affiché après une plus récente ; banc de recherche sans recul.
+- **Tests de non-régression** : FB-009 (résultats visibles après validation), « St Riquier », « my kebab house » avec les packs Places.
+
+#### FB-027 · Bug · P0 · Recherche vocale
+
+- **Constat** : la recherche de destination à la voix n'a pas fonctionné.
+- **Demande** : cause précise (permission, reconnaissance Android, moteur, transmission du texte, erreurs, Android Auto) ; recherche vocale simple, adaptée à la conduite.
+- **Critères d'acceptation** : sur le S26 Ultra, dire une destination remplit la recherche et lance les résultats ; message clair si aucun moteur de reconnaissance n'est disponible ; dans Android Auto, la recherche par la voix de la voiture fonctionne.
+- **Tests de non-régression** : recherche au clavier inchangée.
+
+#### FB-026 · Ergonomie · P1 · Annonces vocales superflues
+
+- **Constat** : « Sortez du rond-point » alors que la sortie est évidente ou vient d'être annoncée ; répétitions et annonces tardives.
+- **Demande** : audit des annonces réellement produites en navigation simulée ; moins de répétitions sans retirer les consignes de sécurité ; niveaux essentiel, normal, détaillé ; voix système et VoltNav Natural.
+- **Critères d'acceptation** : sur un parcours simulé de référence, liste des annonces avant / après ; aucune consigne de changement de direction supprimée.
+
+#### FB-025 · Bug · P1 · Zoom automatique saccadé
+
+- **Constat** : le dézoom selon la vitesse est apprécié mais saccadé.
+- **Demande** : interpolation, transitions progressives, stabilité quand la vitesse varie, adaptation à l'approche des manœuvres ; ni à-coups ni oscillations.
+- **Critères d'acceptation** : sur une trace GPS simulée avec vitesse fluctuante (±10 km/h), le niveau de zoom ne change pas de sens plus d'une fois en 10 s ; zoom avant progressif avant une manœuvre.
+
+#### FB-029 · Bug · P1 · Arrivée à destination
+
+- **Constat et demande** : destination atteinte ou dépassée, arrivée confirmée : arrêter le guidage, les annonces et les recalculs, garder le drapeau sur la carte, revenir en exploration, pouvoir relancer. Gérer le stationnement à proximité, le côté opposé de la route, les routes parallèles et les étapes.
+- **Critères d'acceptation** : sur traces simulées (arrêt à 50 m, destination dépassée, route parallèle), le guidage s'arrête une seule fois, sans recalcul en boucle, avec le drapeau conservé ; une étape intermédiaire n'arrête pas le guidage.
+
+#### FB-021 · FB-022 · FB-023 · Fonctionnalités · P2 · Garage, premier lancement, coût du trajet
+
+- **Demande** : profil véhicule par immatriculation (si une solution pertinente existe) ou par marque, modèle, année et motorisation ; architecture commune électrique, thermique, hybride ; import de l'autonomie WLTP, de la capacité de batterie, des consommations, du gabarit ; provenance distinguée (constructeur, estimée, personnalisée, mesure OBD2) ; catalogues ouverts et licences étudiés, aucun fournisseur payant sans validation. Configuration proposée au premier lancement, facultative, l'app restant utilisable sans véhicule. Coût estimé du trajet (électrique avec recharge domestique et publique, thermique, hybride, péages si disponibles), visible pour les trajets de plus d'une heure, tarifs personnalisables, jamais présenté comme un prix garanti.
+- **Existant** : profils e-208 et Kona (OBD2), saisie du niveau de batterie, gabarit du véhicule (#38), estimation de batterie à l'arrivée.
+- **Rattachement** : nouvelles fonctions, étude seulement pendant la stabilisation ; développement en Alpha 3 après décision.
+
+#### FB-028 · Fonctionnalité · P2 · Sorties d'autoroute
+
+- **Demande** : vue moderne des embranchements (numéro de sortie, destinations, direction, nombre de voies, voies recommandées), sur téléphone et Android Auto ; ne jamais inventer les voies.
+- **Existant** : le moteur d'Organic Maps lit déjà `junction:ref`, `destination`, `destination:ref` et les voies (`turn:lanes`) d'OpenStreetMap, affichées en partie sur le téléphone.
+- **Rattachement** : audit des données pendant la stabilisation ; interface en Alpha 3.
+
 ## Tests de non-régression communs à toute correction
 
 À rejouer avant de proposer une PR issue de ce registre, pour préserver l'alpha :
@@ -234,6 +292,7 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | Lot 4 : FB-021 à FB-029, retours d'essais réels de l'Alpha 2 (chantier 7) ; diagnostic dans `reviews/ALPHA2_FIELD_FEEDBACK.md`. |
 | 16/12/2026 | Lot 3 : FB-020 (trafic à l'heure réelle de passage), futur chantier VoltNav Predictive Traffic inscrit à la roadmap (Alpha 3), rattaché au Routing Engine 2.0 et au Traffic Engine. |
 | 16/12/2026 | Lot 2 : FB-018 (gabarit du véhicule) et FB-019 (étapes sans bouleverser l'itinéraire), rattachés au Routing Engine 2.0 ; registre tenu par le fil d'intégration Alpha 2. |
 | 16/12/2026 | FB-010 / FB-011 : chantier VoltNav Places Engine ouvert (Alpha 2, étude d'abord). |

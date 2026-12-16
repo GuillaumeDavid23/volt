@@ -28,7 +28,8 @@ def fold(s: str) -> str:
     s = unicodedata.normalize("NFKD", s or "")
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
     s = s.replace("œ", "oe").replace("æ", "ae").replace("'", " ").replace("’", " ")
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return " ".join({"st": "saint", "ste": "sainte"}.get(t, t) for t in s.split())
 
 
 def nice(s: str) -> str:
@@ -49,8 +50,9 @@ def build(con, dep, path, sources_meta):
       PRAGMA page_size = 4096; PRAGMA journal_mode = OFF;
       CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
       CREATE TABLE place(id INTEGER PRIMARY KEY, sid TEXT NOT NULL, name TEXT NOT NULL, grp TEXT, cat TEXT,
-                         lat REAL, lon REAL, cell INTEGER, address TEXT, city TEXT, conf REAL, flags INTEGER,
-                         updated INTEGER);
+                         label TEXT, lat REAL, lon REAL, cell INTEGER, address TEXT, city TEXT, sources TEXT,
+                         conf REAL, flags INTEGER, updated INTEGER);
+      CREATE TABLE synonym(variant TEXT PRIMARY KEY, canonical TEXT NOT NULL) WITHOUT ROWID;
       CREATE TABLE source(place INTEGER, src TEXT, src_id TEXT, license TEXT, updated INTEGER);
       CREATE TABLE name(place INTEGER, kind TEXT, name TEXT);
       CREATE VIRTUAL TABLE fts USING fts5(names, city, cat, content='', contentless_delete=1,
@@ -83,8 +85,9 @@ def build(con, dep, path, sources_meta):
         seen[key] = pid
         # No OSM-derived information goes into the pack (in_osm is never stored).
         flags = (2 if in_sir else 0) | (4 if conf is not None and conf < 0.5 else 0)
-        db.execute("INSERT INTO place VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                   (pid, f"ov:{oid}", name, grp, cat, lat, lon, cell_of(lat, lon), addr or street, city, conf, flags,
+        db.execute("INSERT INTO place VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                   (pid, f"ov:{oid}", name, grp, cat, label_of(cat), lat, lon, cell_of(lat, lon), addr or street,
+                    city, "Overture + Sirene" if sid else "Overture", conf, flags,
                     int(upd.timestamp()) if upd else None))
         lic = "+".join(datasets)
         db.execute("INSERT INTO source VALUES (?,?,?,?,?)", (pid, "overture", oid, lic,
@@ -106,9 +109,9 @@ def build(con, dep, path, sources_meta):
         if sid in used_sirene:
             continue
         pid += 1
-        db.execute("INSERT INTO place VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                   (pid, f"sirene:{sid}", nice(sname), grp, cat, lat, lon, cell_of(lat, lon), street, city, None, 8,
-                    int(supd.timestamp()) if supd else None))
+        db.execute("INSERT INTO place VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                   (pid, f"sirene:{sid}", nice(sname), grp, cat, label_of(cat), lat, lon, cell_of(lat, lon), street,
+                    city, "Sirene", None, 8, int(supd.timestamp()) if supd else None))
         db.execute("INSERT INTO source VALUES (?,?,?,?,?)", (pid, "sirene", sid, "Licence Ouverte 2.0",
                                                               int(supd.timestamp()) if supd else None))
         names = [("primary", nice(sname))] + [("legal", nice(n)) for n in {ens, denom} - {None, sname}]
@@ -117,8 +120,10 @@ def build(con, dep, path, sources_meta):
     db.execute("CREATE INDEX place_cell ON place(cell)")
     db.execute("CREATE INDEX source_place ON source(place)")
     db.execute("CREATE INDEX name_place ON name(place)")
+    db.executemany("INSERT OR IGNORE INTO synonym VALUES (?,?)", synonyms())
     meta = {"schema": SCHEMA_VERSION, "region": f"FR-{dep}", "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "places": pid, "sources": sources_meta}
+            "places": pid, "sources": sources_meta, "license": PACK_LICENSE, "attribution": ATTRIBUTION,
+            "unverified_label": "à vérifier"}
     db.executemany("INSERT INTO meta VALUES (?,?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in meta.items()])
     db.commit()
     db.execute("INSERT INTO fts(fts) VALUES ('optimize')")
@@ -150,6 +155,49 @@ CAT_FR = {
     "optician": "opticien", "47.78A": "opticien", "clothing": "vetements", "47.71": "vetements",
     "hardware": "bricolage", "47.52": "bricolage quincaillerie", "pet_store": "animalerie",
 }
+
+
+# Display label per category (same keys as CAT_FR, first match wins).
+LABEL_FR = {
+    "pharmacy": "Pharmacie", "47.73": "Pharmacie", "bakery": "Boulangerie", "10.71": "Boulangerie-pâtisserie",
+    "patisserie": "Pâtisserie", "butcher": "Boucherie", "47.22": "Boucherie", "10.13": "Charcuterie",
+    "supermarket": "Supermarché", "grocery": "Épicerie", "47.11": "Supérette", "convenience": "Supérette",
+    "kebab": "Kebab", "pizza": "Pizzeria", "burger": "Burger", "fast_food": "Restauration rapide",
+    "56.10C": "Restauration rapide", "restaurant": "Restaurant", "56.10A": "Restaurant", "bar": "Bar",
+    "56.30": "Bar, café", "coffee": "Café", "cafe": "Café", "hotel": "Hôtel", "55.10": "Hôtel", "55.30": "Camping",
+    "campground": "Camping", "bed_and_breakfast": "Chambre d'hôtes", "bank": "Banque", "64.19": "Banque",
+    "post_office": "Poste", "53.10": "Poste", "hair": "Coiffeur", "96.02A": "Coiffeur", "beauty": "Institut de beauté",
+    "96.02B": "Institut de beauté", "car_repair": "Garage", "automotive": "Garage", "45.20": "Garage",
+    "fueling": "Station-service", "47.30": "Station-service", "car_wash": "Lavage auto",
+    "car_dealer": "Concessionnaire", "45.11": "Concessionnaire", "movie_theater": "Cinéma", "59.14": "Cinéma",
+    "museum": "Musée", "91.02": "Musée", "gym": "Salle de sport", "93.13": "Salle de sport", "flower": "Fleuriste",
+    "47.76": "Fleuriste", "tobacco": "Tabac", "47.26": "Tabac", "veterinar": "Vétérinaire", "75.00": "Vétérinaire",
+    "dentist": "Dentiste", "dental": "Dentiste", "doctor": "Médecin", "hospital": "Hôpital", "86.10": "Hôpital",
+    "optician": "Opticien", "47.78A": "Opticien", "clothing": "Vêtements", "47.71": "Vêtements",
+    "hardware": "Bricolage", "47.52": "Bricolage", "pet_store": "Animalerie",
+}
+PACK_LICENSE = ("Pack: ODbL 1.0 (database), contents: Overture Maps Places (CDLA-Permissive-2.0, Apache-2.0 for "
+                "Foursquare records, CC0-1.0 for AllThePlaces records) and Base Sirene INSEE (Licence Ouverte 2.0). "
+                "No OpenStreetMap data.")
+ATTRIBUTION = "© Overture Maps Foundation (overturemaps.org/attribution) · Source : INSEE, base Sirene"
+
+
+def label_of(cat):
+    for k, v in LABEL_FR.items():
+        if k in (cat or ""):
+            return v
+    return "Commerce ou service"
+
+
+def synonyms():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_synonyms.tsv")
+    rows = []
+    for line in open(path, encoding="utf-8"):
+        if not line.strip() or line.startswith("#"):
+            continue
+        canonical, variants = line.rstrip("\n").split("\t")
+        rows += [(fold(v), fold(canonical)) for v in variants.split("|") if fold(v) != fold(canonical)]
+    return rows
 
 
 def index(db, pid, names, city, cat):

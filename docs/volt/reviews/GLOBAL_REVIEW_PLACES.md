@@ -317,4 +317,33 @@ Coûts indicatifs relevés le 16/12/2026, à revérifier avant toute décision :
 | P5 | Génération mensuelle automatique et hébergement | 1 à 2 j + coûts | non, après validation des coûts (commun avec les cartes) |
 | P6 | Différentiels, autres pays, Foursquare | — | plus tard |
 
-Décisions demandées à Guillaume : lancer P1 à P3 ; C++ ou Kotlin pour le moteur (§5.9) ; publier aussi les packs sous ODbL (§4.2).
+Décisions de Guillaume (16/12) : P1 à P3 lancés pour l'Alpha 2, moteur en C++, packs sous ODbL en principe (sous réserve de compatibilité des licences des sources), intégration dans la recherche native et non dans un moteur secondaire.
+
+## 10. Réalisation P1 à P3 (16/12/2026)
+
+**Ce qui est livré dans la PR #34.**
+
+- **P1, générateur.** `build_pack.py` écrit le schéma 1 décrit dans [PLACES_PACK_FORMAT.md](../PLACES_PACK_FORMAT.md) : libellé de catégorie en français, provenance affichable, table des synonymes d'enseignes, licences et attribution dans `meta`, et la règle « St/Saint » commune aux deux moteurs.
+  - Packs générés : `places-FR-80.sqlite` (15 145 lieux, 8,1 Mo) et `places-FR-62.sqlite` (36 721 lieux, 19,6 Mo).
+  - Ils ne sont pas dans le dépôt : ce sont des fichiers de données, déposés dans les fichiers du projet avec leurs SHA-256.
+- **P2, moteur C++ et fusion native.** Le code est dans `libs/search/volt/` et utilise SQLite 3.55.0 avec FTS5, compilé depuis `3party/sqlite`.
+  - Les résultats des packs entrent dans la même liste que les résultats Organic Maps, en mode « partout ». Ils sont insérés selon leur score texte et distance, sans réordonner les résultats natifs.
+  - Un lieu de pack est retiré quand la carte a déjà un lieu de nom proche à moins de 100 m. Ce dédoublonnage se fait sur le téléphone seulement, ce qui respecte la règle ODbL du §4.2.
+  - Le sous-titre affiche « catégorie • provenance », suivi de « à vérifier » sans confirmation SIRENE. La fiche du lieu reprend nom, catégorie et adresse.
+- **P3, accès depuis l'application.** Le chemin est Réglages > Hors ligne > « Commerces hors ligne ».
+  - L'écran permet de montrer ou non les packs dans la recherche, de les lister (région, nombre de lieux, date, attribution) et d'en importer un depuis un fichier du téléphone (.sqlite ou .sqlite.gz, contrôle du schéma). Un appui sur un pack le supprime après confirmation.
+  - Les packs sont chargés au démarrage, une fois le cœur prêt, et les sources sont créditées dans À propos.
+  - **Il n'y a aucun serveur** : l'import est local, à partir des fichiers fournis.
+
+**Mesures, sur ordinateur seulement (build Debug, 4 vCPU).**
+
+- 6 tests unitaires C++ (`search_tests`, `VoltPlaces_*`) couvrent la normalisation, les scores, une recherche exacte, avec faute, par synonyme et par abréviation, le remplacement d'un pack, la fusion et le dédoublonnage. Les suites `search_tests` et `search_integration_tests` sont entièrement vertes.
+- Le banc des 67 scénarios a été rejoué par le moteur C++ sur les deux packs (`VoltPlaces_RealPacksBench`, variables `VOLT_PLACES_DIR` et `VOLT_PLACES_SCENARIOS`). Résultat : 57 en tête (85 %) et 59 dans les 5 premiers (88 %), comme le prototype Python. Latence en Debug : médiane 34 ms, maximum 114 ms.
+
+**Non fait ou non vérifié.**
+
+- Rien n'a été essayé sur téléphone ni dans Android Auto.
+- Le résultat combiné « OM + pack » n'a pas été mesuré sur le banc de recherche complet (`tools/volt/search_bench`).
+- iOS : le moteur est portable et listé dans le projet Xcode, mais `sqlite3` n'y est pas encore ajouté.
+- Aucun manifeste serveur ni téléchargement depuis l'application : à décider avec le fil cartes.
+- Les catégories « hôpital » et « banque » restent faibles (§8).

@@ -20,7 +20,7 @@ Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2,
 | A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 PR #11 intégrée dans `integration/alpha-2`, non branchée dans l'app ; moteur indépendant des fournisseurs, désactivable, sans Internet obligatoire ; `TrafficRoutingGate` éteint par défaut : aucune modification d'itinéraire sur données insuffisantes ou périmées |
 | A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 cœur Kotlin et modèles prêts, rien de branché |
 | A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | ⬜ diagnostic fait (PR #21) : « My Kebab House » absent d'OpenStreetMap ; requêtes de référence puis « Lieu introuvable ? » |
-| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt, coordonnés avec les cartes hors ligne | FB-010, FB-011 | P2 | ⬜ nouveau chantier |
+| A2-14 | VoltNav Places Engine : packs régionaux de commerces et points d'intérêt, coordonnés avec les cartes hors ligne | FB-010, FB-011 | P2 | 🟡 PR #34 : moteur C++ (SQLite FTS5) fusionné dans la recherche native, écran Réglages > Hors ligne > « Commerces hors ligne » (import local d'un fichier de pack, aucun serveur), packs Somme et Pas-de-Calais générés ; tests C++ et banc de 67 requêtes sur ordinateur, **non essayé sur téléphone ni dans Android Auto** |
 | A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 PR #17 verte |
 | A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | ⬜ |
 

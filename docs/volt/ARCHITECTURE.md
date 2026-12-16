@@ -10,6 +10,7 @@ Volt est un fork d'Organic Maps. Le moteur C++ (cartes, recherche, routage, rend
 | `android/app/src/main/java/fr/hexoria/volt/app/` | Code Android : Bluetooth, démarrage, écran véhicule, arrêts de recharge, mise à jour IRVE |
 | `android/libs/car/.../screens/VoltCarUi.java` | Affichage batterie dans Android Auto |
 | `android/app/src/main/java/fr/hexoria/volt/app/Vehicle*` | Apparence du marqueur : préférences, aperçu, écran de réglages |
+| `android/libs/ev/.../voice/natural/` | VoltNav Natural (expérimental, non branché) : tokeniseur, boucle Pocket TTS, téléchargement vérifié |
 | `android/libs/ev/.../ui/VehicleAppearance.kt` | Modèle des préférences du marqueur (testé en JVM) |
 | `tools/volt/vehicle_marker.py` | Génère `car.obj`, `car_shadow.obj`, `car.png` |
 | `docs/volt/`, `docs/design/` | Documentation Volt, identité visuelle |

@@ -49,6 +49,7 @@
 - ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
 - 🟡 VoltNav Voice : option E validée ; écran « Voix de navigation » et branchement sur la navigation derrière un interrupteur expérimental éteint par défaut, repli sur la voix système, Laboratoire vocal corrigé ; compilé et testé en JVM, **jamais essayé sur téléphone ni en voiture** (voir `VOICE.md`)
 - ⬜ VoltNav Voice, backlog de la relecture du 16/12 (GO alpha expérimental à 0eae5da0) : vérification physique des chevauchements audio malgré la pause de 200 ms ; annonces batterie sur `VoltVehicle.snapshot()` après fusion de la PR #9 ; alertes de la PR #10 sur `VoltNavVoice.announce()`
+- 🟡 VoltNav Natural (Pocket TTS intégré, hors alpha, en pause depuis le 16/12) : export ONNX du français et socle Kotlin testé en JVM ; moteur Android, banc sur téléphone et release des modèles à faire (voir `reviews/GLOBAL_REVIEW_NATURAL.md`)
 - ⬜ VoltNav Voice : mesures sur le S26 Ultra, écoute à l'aveugle, choix de la voix recommandée, essais routiers et Android Auto, activation par défaut
 
 ## Phase 5 : améliorations

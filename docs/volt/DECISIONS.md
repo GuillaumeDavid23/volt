@@ -43,6 +43,7 @@
 | 16/12/2026 | Préparation d'itinéraire : même ligne batterie que la navigation (texte, couleurs, calcul partagés) | Préparation, guidage et notification ne peuvent pas se contredire |
 | 16/12/2026 | VoltNav Voice : commencer par un moteur vocal installé à part (API `TextToSpeech`), pas de moteur GPL dans l'APK ; Kokoro et Piper à mesurer sur le S26 via ces moteurs | Garde la licence Apache 2.0 ; Piper ≈ 120 à 200 ms et Kokoro 1 à 3 s par phrase sur CPU cloud, à confirmer sur ARM ; voir `VOICE.md` |
 | 16/12/2026 | Option E validée par Guillaume comme architecture de VoltNav Voice ; voix naturelle utilisable en navigation derrière un interrupteur expérimental éteint par défaut, voix système en repli ; aucune voix choisie avant les essais sur le S26 Ultra | Permet de tester en conduite réelle sans régression quand l'interrupteur est éteint ; garde Apache 2.0 et aucun service cloud obligatoire |
+| 16/12/2026 | Cartes hors ligne : « Cartes utiles autour de vous » avec rayon 25 km par défaut (50 ou 100 km au choix), taille et confirmation avant tout téléchargement, plafond 10 régions / 1 Go, téléchargement automatique éteint par défaut | Décision de Guillaume : aucun téléchargement silencieux ; les cartes viennent des serveurs Organic Maps, dont la licence de données (rebranding, attribution) reste à régler, voir `reviews/GLOBAL_REVIEW_MAPS.md` §2 |
 
 ## Limites connues
 

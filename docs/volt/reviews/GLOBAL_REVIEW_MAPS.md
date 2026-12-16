@@ -1,6 +1,6 @@
 # Chantier 1 — Cartes hors ligne intelligentes : étude et propositions
 
-Base auditée : `main` à `ad48bc9f` (alpha privée consolidée). Ce document ne modifie aucun code. Rien n'est implémenté tant que Guillaume n'a pas validé les propositions du §6 et la décision du §2.
+Base auditée : `main` à `ad48bc9f` (alpha privée consolidée). **Décisions de Guillaume (16/12, 11h30)** : rayon 25 km par défaut, 50 ou 100 km au choix ; taille affichée et confirmation avant téléchargement ; téléchargement automatique éteint par défaut tant que la question des serveurs (§2) n'est pas réglée. Le §2 reste ouvert. Implémentation en cours (§10), sur `integration/alpha-2` ; l'entrée dans l'interface est placée par le chantier UX 2.1 (#20).
 
 Retour d'origine (Guillaume, 16/12/2026) : il habite à la limite Somme / Pas-de-Calais ; télécharger la seule carte de la position actuelle ne suffit pas.
 
@@ -106,7 +106,7 @@ Il n'y a pas de bug : le comportement est celui prévu par Organic Maps.
 
 - **Déclencheurs** : bouton dans Cartes hors ligne ; proposition unique après le premier téléchargement de la région courante (« Vous êtes à 8 km du Pas-de-Calais. Ajouter les régions voisines ? »), avec « Ne plus proposer ».
 - **Calcul** : cercle de rayon R autour de la position (ou du centre de la carte si pas de GPS) → rectangle englobant → `GetRegionsCountryIdByRect(rect, rough = false)` → on garde les régions dont le polygone passe à moins de R (distance au polygone, pas à l'emprise) → tri par distance.
-- **Rayon** : 0 (région seule), 25 km (défaut), 50 km, 100 km. Techniquement pertinent : les régions françaises font 40 à 120 km de large ; un rayon libre n'apporterait rien de plus que ces quatre paliers.
+- **Rayon** : 25 km (défaut), 50 km, 100 km (validé). Les régions françaises font 40 à 120 km de large ; un rayon libre n'apporterait rien de plus que ces paliers.
 - **Écran** : liste cochable (déjà présentes grisées, obsolètes signalées « mise à jour »), taille par région, total, espace libre après téléchargement, réseau (Wi-Fi / mobile), case « avec relief ». Bouton principal « Télécharger N cartes (X Mo) ».
 - **Exemple attendu** pour Guillaume (à confirmer par le calcul réel) : 25 km → Somme + Pas-de-Calais ≈ 125 Mo ; 50 km → + Nord, Oise, Haute-Normandie ≈ 330 Mo.
 
@@ -160,3 +160,15 @@ Ordre proposé : M5 et M1 d'abord (sans risque pour l'alpha), puis M2 en une seu
 1. Source des cartes (§2.4) : C + A recommandées ; B seulement si A échoue ou avant diffusion publique.
 2. Valider les propositions 6.1 à 6.5 et le découpage du §7 avant tout code.
 3. Plafond par lot (10 régions / 1 Go) et rayon par défaut (25 km).
+
+## 10. Implémentation (Alpha 2)
+
+| Lot | État | Détail |
+|---|---|---|
+| M5 | Fait | `Config.isAutodownloadEnabled()` vaut `false` par défaut ; le réglage reste dans Réglages. Un utilisateur qui l'avait déjà activé le garde. |
+| M1 | Fait, testé en JVM | `fr.hexoria.volt.ev.maps` : `NearbyRegions` (grille de 25 pas par rayon + cercle de 72 points, distance la plus proche par région), `MapBatchPlanner` (régions absentes ou obsolètes seulement, plafond, marge d'espace, hors ligne bloquant, données mobiles signalées). 9 tests `NearbyMapsTest`. |
+| M2 | Écrit | JNI `MapManager.nativeFindCountries(lats, lons)` : version groupée de `nativeFindCountry` (≈ 2 000 points par recherche). Compilation native par la CI seulement. |
+| M3 | À venir | Écran de confirmation. |
+| M4 | Vague 3 | Dialogue des cartes manquantes enrichi. |
+
+Choix technique : plutôt que de calculer la distance aux polygones en C++, on échantillonne le disque et on demande la région de chaque point. Le natif reste une simple recherche de point (déjà utilisée par upstream), et toute la logique est testable en JVM. Précision : un pas de grille (1 km à 25 km, 4 km à 100 km), plus un cercle de 72 points au bord pour ne pas manquer une région qui ne touche que la limite.

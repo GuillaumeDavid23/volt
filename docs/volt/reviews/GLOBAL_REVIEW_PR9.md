@@ -1,6 +1,6 @@
 # Revue PR #9 — OBD2 et télémétrie véhicule
 
-**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `1c54d512` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
+**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `2775ca39` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
 
 Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT.md), [`docs/volt/OBD2.md`](../OBD2.md) (PID, sources, licences), [`docs/volt/TELEMETRY.md`](../TELEMETRY.md) (contrat commun pour AA, UI, notifications, routage). Procédure d'essai à l'arrêt : [`docs/volt/OBD2_FIRST_TEST.md`](../OBD2_FIRST_TEST.md).
 
@@ -18,7 +18,7 @@ Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT
 | Laboratoire OBD2, relevés CSV, journal anonymisé | oui | oui | format CSV et anonymisation | oui | non | — | non |
 | Android Auto comme source (`CAR_HOST`) | non (contrat prêt, exclu des calculs) | — | `TelemetryContractTest` | — | — | non | — |
 
-Vérifié sur `1c54d512` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **111 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
+Vérifié sur `2775ca39` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **118 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
 
 ### Corrections demandées (contre-expertise, section 5) et faites
 
@@ -41,10 +41,24 @@ Vérifié sur `1c54d512` dans l'environnement cloud : `./gradlew :libs:ev:testDe
 | Instantané immuable (demande de la revue PR #7) | `VoltVehicle.snapshot(...)` → `VehicleTelemetry` : donnée, origine, fraîcheur, statut et estimations tirés d'une seule lecture | `ev/.../VehicleTelemetry.kt`, `VoltVehicle.snapshot` | `snapshotDerivesEverythingFromOneReading` |
 | Android Auto diagnostique seulement | `CAR_HOST` exclu des calculs | `TelemetrySource` | `unknownAndCarHostSourcesNeverReachCalculations` |
 
+### 2e contre-expertise (sur bbf0ca69) et corrections
+
+| Demande | Fait | Où | Test |
+|---|---|---|---|
+| P1 Révocation immédiate | `navigationApproved = false` retire sous verrou la valeur publiée par validation (`DataTrust.APPROVED_BY_DRIVER`) ; la publication suivante prend le même verrou, donc pas de retour d'une valeur calculée juste avant | `ObdVehicleDataProvider.navigationApproved`, `updateState` | `ObdRobustnessTest.revocationWithdrawsThePublishedLevelAtOnce` (révocation pendant une estimation affichée), `revokingDoesNotTouchSimulatedOrManualLevels` |
+| P1 Portée de la validation | `ObdApproval` : empreinte du profil (commandes, en-têtes, signaux, confiance, `decoderVersion`) + adresse du boîtier + niveaux comparés ; ancienne clé ignorée ; le labo dit quand la validation ne s'applique plus et propose « Ajouter une comparaison » | `ev/.../obd/ObdApproval.kt`, `ObdVehicleProfile.fingerprint`, `VoltSetup.isApproved/setApproved`, `ObdLabActivity.renderApproval` | `fingerprintTracksWhatTheApprovalWasGivenFor` |
+| P1 Persistance de la saisie manuelle | Heure **et** fin de validité sauvegardées et restaurées ; jamais rallongée au redémarrage ; valeur expirée restaurée = périmée ; heure future = périmée | `ManualVehicleDataProvider.restore`, `VoltSetup.saveManual` | `DrivingAndRestoreTest.restartNeverLengthensATypedLevel` |
+| P1 API commune d'instantané | `VehicleTelemetry` complété : état de liaison, source, origine, confiance, niveau, horodatage, âge, profil de consommation, autonomie et arrivée tirés d'une lecture et d'un seul modèle de véhicule ; l'UI du labo l'utilise | `VehicleTelemetry.kt`, `VoltVehicle.snapshot`, `VoltBatteryUi.provenanceLines` | `snapshotDerivesEverythingFromOneReading` |
+| P2 BLE : réponses tardives, fragments, resynchronisation | `ObdTransport.drain` après délai ou `STOPPED` (BLE, SPP, simulateur) ; réponse acceptée seulement si en-tête et identifiant correspondent ; scénario simulé `LATE` (boîtier désynchronisé) | `BleObdTransport.drain`, `BluetoothSppTransport.drain`, `SimulatedElm327.late` | `lateAnswersAreDrainedAndNeverDecodedAsAnotherRequest` (avec et sans resynchronisation) |
+| P2 Roulage sans navigation | `DrivingDetector` sur la vitesse GPS (3 points > 15 km/h, arrêt après 3 min immobile, feux et bouchons tolérés) ; ne voit que ce que voit la localisation du téléphone | `ev/.../DrivingDetector.kt`, `VoltSetup.installLifecycle` | `drivingNeedsSeveralFastFixesAndSurvivesTrafficLights`, `clockGoingBackEndsDriving` |
+| Estimation énergétique continue | Non faite ; prévue comme `ESTIMATED`, jamais comme mesure | `TELEMETRY.md` « À faire » | — |
+
+Le SoC OBD2 reste hors navigation tant que Guillaume ne l'a pas validé sur sa voiture ; la liste blanche lecture seule est inchangée.
+
 ### Points qui dépendent d'autres fils
 
 - **UI (PR #8)** : l'écran Véhicule (`VoltVehicleFragment`) lit `provider?.lastBattery` et ne distingue que `SIMULATED` ; il doit afficher `VoltBatteryUi.provenanceLines` et proposer `VoltBatteryUi.askManualLevel`. Le labo est déjà ouvert depuis `VoltObdFragment` sur la branche d'intégration ; garder la carte « Choisir votre véhicule » du labo comme seul choix de profil.
-- **Android Auto (PR #7)** : `VoltCarTrip.createTripText` doit lire `VoltVehicle.snapshot(...)` une seule fois au lieu de `arrivalEstimate` puis `freshBattery` ; garder « SIM », « ✎ », « ? » dans toutes les variantes courtes ; `VoltCarDataProbe` → source `CAR_HOST` plus tard.
+- **Android Auto (PR #7)** : `VoltCarTrip.createTripText` doit lire `VoltVehicle.snapshot(...)` une seule fois (`arrival`, `origin`, `trust`, `status`) au lieu de `arrivalEstimate` puis `freshBattery` ; garder « SIM », « ✎ », « ? » dans toutes les variantes courtes ; `VoltCarDataProbe` → source `CAR_HOST` plus tard.
 - **Notifications, voix** : alerter seulement sur `freshBattery` ; une perte OBD2 n'alerte que si elle fait perdre la dernière source utilisable pendant un trajet.
 - **Intégration** : `android/app/build.gradle` doit autoriser `BLUETOOTH_SCAN` (neverForLocation) et `BLUETOOTH_ADMIN` (maxSdk 30) dans la liste des permissions (commit `4b6a788e`). Fichiers en conflit probable : `VoltSetup.kt`, `VoltVehicleActivity.kt`, `AndroidManifest.xml`, `volt_obd_strings.xml`, docs `ARCHITECTURE`/`DECISIONS`/`ROADMAP`.
 
@@ -53,7 +67,8 @@ Vérifié sur `1c54d512` dans l'environnement cloud : `./gradlew :libs:ev:testDe
 - Rien n'a été essayé sur le Vgate ni sur la voiture : UUID GATT (une seule source), prise en charge de `ATFCSM1`, signe du courant, PID e-208 51 kWh et Kona SX2 supposés.
 - Les utilisateurs qui avaient un boîtier configuré sans profil (alpha.1) doivent choisir le profil dans le labo avant toute lecture.
 - La validation par le conducteur repose sur une comparaison à un seul niveau de batterie ; `VEHICLE_VALIDATED` en demande trois.
-- Budget de la saisie manuelle fondé sur le temps et une vitesse type, pas sur l'énergie réellement consommée.
+- Budget de la saisie manuelle fondé sur le temps et une vitesse type, pas sur l'énergie réellement consommée ; sans localisation active (app fermée, pas de navigation), le roulage n'est pas détecté et la saisie garde ses 30 min.
+- La validation suit le boîtier, pas la voiture : brancher le même boîtier sur une autre voiture du même profil garderait la validation. Le labo l'affiche ; VoltNav ne lit pas le VIN.
 - `ATZ` reste autorisé (réinitialisation du boîtier, pas de la voiture), non utilisé.
 - OBDb (CC BY-SA) demande à être prévenu avant une diffusion publique.
 

@@ -126,15 +126,16 @@ class ObdLabFragment : Fragment() {
         val ctx = requireContext()
         content.addView(header(R.string.volt_obd_lab_profile))
         val profileSpinner = Spinner(ctx)
+        // Entry 0 is "choose": no profile is ever picked for the driver, a real car is queried only once they choose.
         profileSpinner.adapter = ArrayAdapter(
             ctx,
             android.R.layout.simple_spinner_dropdown_item,
-            ObdProfiles.ALL.map { it.displayName },
+            listOf(getString(R.string.volt_obd_lab_profile_choose)) + ObdProfiles.ALL.map { it.displayName },
         )
-        profileSpinner.setSelection(ObdProfiles.ALL.indexOf(VoltSetup.profile(ctx)).coerceAtLeast(0))
+        profileSpinner.setSelection(VoltSetup.selectedProfile(ctx)?.let { ObdProfiles.ALL.indexOf(it) + 1 } ?: 0)
         profileSpinner.onItemSelectedListener = selection { i ->
-            val p = ObdProfiles.ALL[i]
-            if (p != VoltSetup.profile(ctx)) VoltSetup.saveProfile(ctx, p)
+            val p = ObdProfiles.ALL.getOrNull(i - 1)
+            if (p != null && p != VoltSetup.selectedProfile(ctx)) VoltSetup.saveProfile(ctx, p)
             renderProfile()
         }
         content.addView(profileSpinner)
@@ -337,7 +338,11 @@ class ObdLabFragment : Fragment() {
     // ---- Live data ----
 
     private fun renderProfile() {
-        val p = VoltSetup.profile(requireContext())
+        val p = VoltSetup.selectedProfile(requireContext())
+        if (p == null) {
+            profileNote.setText(R.string.volt_obd_lab_profile_none)
+            return
+        }
         val socConf = p.navigationSocConfidence
         val usable = socConf == PidConfidence.CROSS_CHECKED || socConf == PidConfidence.VEHICLE_VALIDATED
         profileNote.text = p.generationNote + "\n" + getString(

@@ -83,4 +83,6 @@
   <string name="volt_battery_obd_not_approved">Le boîtier répond mais son niveau de batterie n’est pas encore validé : voir le laboratoire OBD2.</string>
   <string name="volt_age_seconds">%1$d s</string>
   <string name="volt_age_minutes">%1$d min</string>
+  <string name="volt_obd_lab_profile_choose">Choisir votre véhicule…</string>
+  <string name="volt_obd_lab_profile_none">Aucun véhicule choisi : VoltNav n’interroge pas la voiture tant que vous n’avez pas choisi son profil. Le simulateur utilise le profil Peugeot e-208.</string>
 </resources>

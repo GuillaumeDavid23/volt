@@ -19,7 +19,7 @@ Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2,
 | A2-8 | Évitement personnalisé des villes, routes et zones (aussi pour les thermiques) | FB-003, FB-015 | P1/P2 | ⬜ étude PR #13 §11 |
 | A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 prototype non branché ; influence sur l'itinéraire seulement si couverture, fraîcheur et fiabilité suffisantes |
 | A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 cœur Kotlin et modèles prêts, rien de branché |
-| A2-11 | Modernisation du moteur de recherche (hors ligne conservé) | FB-011 | P2 | ⬜ étude après le diagnostic |
+| A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | ⬜ diagnostic fait (PR #21) : « My Kebab House » absent d'OpenStreetMap ; requêtes de référence puis « Lieu introuvable ? » |
 | A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 PR #17 verte |
 | A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | ⬜ |
 

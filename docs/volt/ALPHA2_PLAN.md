@@ -38,7 +38,7 @@ Natif = demande une compilation C++ (APK complet). Kotlin = contrôles rapides s
 | A2-8 | Évitement personnalisé (villes, routes, zones) | Étude PR #13 §11 (étapes E1 à E6) | FB-003, FB-015 | P1 (E1, E3, E5), P2 (E2, E4) | **oui** | A2-7 ; A2-6 pour E6 |
 | A2-9 | Traffic Engine : informations routières | PR #11 (`GLOBAL_REVIEW_PR11.md`, sources, relais) | FB-002, FB-016 | P1 (affichage), P2 (influence sur l'itinéraire) | non (affichage) | A2-0 ; A2-7 pour l'influence |
 | A2-10 | VoltNav Natural | PR #14 (`GLOBAL_REVIEW_NATURAL.md`), poids int8 prêts | — | P2 | non (ORT en AAR) | A2-0 |
-| A2-11 | Modernisation du moteur de recherche | Étude FB-011 (registre) + diagnostic A2-2 | FB-011 | P2 | probablement | A2-2 |
+| A2-11 | Modernisation et pertinence de la recherche (commerces introuvables, classement) | `GLOBAL_REVIEW_SEARCH.md` §2-§3 (PR #21) : P1 requêtes de référence, P2 « Lieu introuvable ? », P3 moteur, P4 en ligne (validation) | FB-010, FB-011 | P1 (P1, P2), P2 (P3, P4) | P3 oui | A2-2 |
 | A2-12 | Optimisation CI (suite) | PR #17, `docs/volt/CI.md` | — | P0 (#17), P1 (suite) | non | — |
 | A2-13 | Stabilisation et livraison | `ROAD_TEST_CHECKLIST.md`, `INTEGRATION_17DEC.md` | tous | P0 en fin | oui (APK final) | tous les lots retenus |
 
@@ -84,7 +84,21 @@ Les lots indépendants se développent en parallèle ; l'ordre ci-dessous est ce
 | **3, fonctions croisées** | A2-8 E1, E3, E5 puis E6 ; A2-5 FB-007 (cartes le long de l'itinéraire) ; A2-6 lot D (guidage, préparation d'itinéraire) ; A2-9 influence sur l'itinéraire **si** les critères du §4 sont atteints ; A2-3 (b) zones de danger | dépendent de `RouteOption` et de l'écran de préparation | APK complet, essai routier |
 | **4, livraison** | A2-13 : gel, corrections seulement, essais physiques complets, PR vers `main` | | critères du §5 |
 
-Les lots P2 non prêts à la vague 3 (A2-8 E2/E4, A2-11, A2-10 si les mesures sur S26 déçoivent) sortent de l'Alpha 2 sans la bloquer.
+Les lots P2 non prêts à la vague 3 (A2-8 E2/E4, A2-11 P3/P4, A2-10 si les mesures sur S26 déçoivent) sortent de l'Alpha 2 sans la bloquer.
+
+### 3.4 Coordination recherche, cartes et interface (#21, #19, #20)
+
+Arbitrage du fil d'intégration, 16/12/2026 :
+
+| Fichiers ou écrans | Propriétaire | Les autres |
+|---|---|---|
+| `SearchFragment*`, `SearchToolbarController`, liste et état vide des résultats | **#21** (A2-2, puis A2-11) | #20 attend que #21 soit dans `integration/alpha-2`, puis fusionne la branche d'intégration avant de déplacer la recherche dans le volet (lot A) |
+| Volet unique, menu Plus, raccourcis Domicile / Travail / Récents, « Mes lieux », points d'entrée de la carte | **#20** (A2-6) | #19 et #21 n'ajoutent aucun bouton à la carte ni au volet : ils exposent un écran ou une action, #20 place l'entrée |
+| Écran « Cartes utiles autour de vous », planificateur, JNI des régions, réglage du téléchargement automatique | **#19** (A2-5) | #20 réserve l'entrée dans Plus et dans Réglages > Cartes ; #21 renvoie vers cet écran dans « Lieu introuvable ? » (cartes voisines absentes) |
+| Dialogue des cartes manquantes (`RoutingMapsDownloadFragment`), écran de préparation d'itinéraire | #19 pour le dialogue (M4), #20 lot D pour l'écran (vague 3) | pas de modification croisée avant la vague 3 |
+| `docs/volt/ARCHITECTURE.md`, `ROADMAP.md`, `DECISIONS.md` | chaque PR ajoute ses lignes | conflits résolus par le fil d'intégration |
+
+Ordre d'entrée : #21 (FB-009), puis #20 lot A, puis #19 M5 + M1 (Kotlin pur), puis #19 M2 (seule compilation native de la vague) avec M3, puis #20 lots B et C. Le correctif FB-009 ne clôt pas le chantier recherche : FB-010 (cause établie : donnée absente d'OpenStreetMap) et la pertinence des résultats (FB-011 : jeu de requêtes de référence, « Lieu introuvable ? », puis réglages du moteur) restent dans l'Alpha 2.
 
 ## 4. Critères d'acceptation par chantier
 

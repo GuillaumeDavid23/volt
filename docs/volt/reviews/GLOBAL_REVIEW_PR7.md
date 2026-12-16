@@ -19,7 +19,7 @@ Aucune capture : Android Auto ne se rend pas sous Robolectric et le conteneur cl
 | Catégorie « Borne de recharge » (OSM) à la place du carburant | oui | oui | — | — | — | non | non |
 | Couleurs VoltNav (bandeau marine, bouton Démarrer bleu), textes VoltNav sur l'écran voiture | oui | oui | — | — | — | non | non |
 
-Tests reproductibles (cloud, sans NDK) : `cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:car:testDebugUnitTest :app:compileGoogleDebugJavaWithJavac :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck` → 132 tests, 0 échec sur d59026d0. CI de la PR : verte sur e113befd (APK arm64 + tests Android Auto) ; celle de d59026d0 en cours à l'écriture. Une CI verte n'est pas une validation sur écran de voiture.
+Tests reproductibles (cloud, sans NDK) : `cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:car:testDebugUnitTest :app:compileGoogleDebugJavaWithJavac :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck` → 132 tests, 0 échec sur d59026d0. CI de la PR : verte sur e113befd (APK arm64 + tests Android Auto) ; celle de la tête 22e9921a+ (code d59026d0) en cours à l’écriture. Une CI verte n'est pas une validation sur écran de voiture.
 
 ### Corrections demandées (section 3) et faites
 

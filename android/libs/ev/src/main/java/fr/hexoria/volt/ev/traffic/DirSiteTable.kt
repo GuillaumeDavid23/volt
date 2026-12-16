@@ -15,6 +15,16 @@ import kotlin.math.sqrt
  * station without coordinates is absent from the result and its speeds are ignored.
  */
 object DirSiteTable {
+    /** For the provider: a file without the expected columns is invalid and must not replace the stored one. */
+    fun parseStrict(bytes: ByteArray): Map<String, TrafficLocation> {
+        val text = bytes.toString(Charsets.UTF_8)
+        val header = text.lineSequence().firstOrNull()?.lowercase().orEmpty()
+        if (listOf("code_pme", "x_deb", "y_deb").any { it !in header }) {
+            throw TrafficFormatException("Unexpected site table header")
+        }
+        return parse(text)
+    }
+
     fun parse(csv: String): Map<String, TrafficLocation> {
         val lines = csv.lineSequence().filter { it.isNotBlank() }.toList()
         if (lines.isEmpty()) return emptyMap()

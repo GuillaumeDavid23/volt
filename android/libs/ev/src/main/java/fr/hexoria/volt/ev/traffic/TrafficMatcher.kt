@@ -1,13 +1,15 @@
 package fr.hexoria.volt.ev.traffic
 
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sqrt
 
 /**
  * Directed road segment of the offline graph, identical to the C++ `traffic::TrafficInfo::RoadSegmentId`
- * plus the map it belongs to: feature ids are only unique inside one mwm, so the mwm name and data
- * version are part of the key (agreed with the Routing Engine 2.0 thread on 16/12/2026).
+ * plus the map it belongs to. Feature ids are only unique inside one mwm and change when the map is
+ * updated, so the mwm name and data version are part of the key: after a map update, old traffic simply
+ * no longer matches any edge (agreed with the Routing Engine 2.0 thread, 16/12/2026).
  */
 data class EdgeKey(
     val mwmName: String,
@@ -17,19 +19,31 @@ data class EdgeKey(
     val forward: Boolean,
 )
 
-/** An edge near a point, as returned by the routing graph. [roadRef] is normalised (`A16`, `N25`). */
-data class EdgeCandidate(val key: EdgeKey, val roadRef: String?, val bearingDeg: Double, val distanceM: Double)
+/**
+ * An edge near a point. [refs] are all the road numbers of the way, normalised (`A 16;E 402` gives
+ * `A16` and `E402`); empty when the way has none. [isLink] marks slip roads and interchange ramps.
+ */
+data class EdgeCandidate(
+    val key: EdgeKey,
+    val refs: Set<String>,
+    val bearingDeg: Double,
+    val distanceM: Double,
+    val isLink: Boolean = false,
+)
+
+/** One edge of a path, with what the matcher needs to check the intermediate edges. */
+data class PathEdge(val key: EdgeKey, val refs: Set<String>, val lengthM: Double, val isLink: Boolean = false)
 
 /**
- * What the traffic engine needs from the offline road graph. Implemented on the app side over the C++
- * engine (JNI) and by a fake graph in tests. Every edge travelled in both directions is returned twice,
- * once per [EdgeKey.forward] value, so direction is explicit.
+ * What the traffic engine needs from the offline road graph. Implemented by the routing side over the
+ * C++ engine (JNI, Routing Engine 2.0 plan step 3) and by a fake graph in tests. An edge travelled in
+ * both directions is returned twice, once per [EdgeKey.forward] value.
  */
 interface RoadGraphView {
     fun candidatesNear(point: GeoPoint, radiusM: Double): List<EdgeCandidate>
 
     /** Shortest directed path from [from] to [to] (both included), or null if none shorter than [maxLengthM]. */
-    fun pathBetween(from: EdgeKey, to: EdgeKey, maxLengthM: Double): List<EdgeKey>?
+    fun pathBetween(from: EdgeKey, to: EdgeKey, maxLengthM: Double): List<PathEdge>?
 }
 
 enum class MatchConfidence { HIGH, MEDIUM, LOW }
@@ -52,82 +66,124 @@ sealed interface MatchResult {
 }
 
 /**
- * Places a [TrafficLocation] on the graph.
+ * Places a [TrafficLocation] on the graph. Only a HIGH match can make a closure "confirmed".
  *
- * Rules, all chosen to avoid the classic failure of attaching an event to the wrong, parallel road:
- * - when the location has a road number and the graph knows road numbers, only candidates with the
- *   same number are used; if none matches the event stays unmatched;
- * - a linear location is the directed path between its two anchors; on a dual carriageway the
- *   opposite carriageway has no short path from `from` to `to`, which gives the direction;
- * - [EventDirection.BOTH] matches both orders; [EventDirection.UNKNOWN] does too, with LOW confidence;
- * - the path may be at most [maxDetourRatio] times the straight distance plus [detourSlackM].
+ * Linear events: the best directed path between the two anchors, chosen by a score combining length
+ * versus straight distance, distance of the anchors to the event's points, heading of the first edge,
+ * and the share of the path that carries the event's road number. A path that runs on a road with
+ * another number (other than unnumbered links) is rejected. If a clearly different path scores
+ * almost as well, the match is ambiguous and LOW.
+ *
+ * Point events never get HIGH: a point has no extent and its carriageway is rarely certain.
+ *
+ * Cost bound: at most [maxAnchors] candidates per end, so at most `maxAnchors²` path searches per
+ * direction.
  */
 class TrafficMatcher(
     private val graph: RoadGraphView,
     private val searchRadiusM: Double = 60.0,
     private val maxDetourRatio: Double = 1.5,
     private val detourSlackM: Double = 500.0,
+    private val maxAnchors: Int = 3,
 ) {
     fun match(location: TrafficLocation): MatchResult {
         val anchors = location.points.map { candidatesFor(it, location.roadRef) }
-        anchors.firstOrNull { it is Anchors.None }?.let { return MatchResult.Unmatched((it as Anchors.None).reason) }
-        val lists = anchors.map { (it as Anchors.Found).candidates }
-        val refConfirmed = anchors.all { (it as Anchors.Found).refConfirmed }
+        anchors.filterIsInstance<Anchors.None>().firstOrNull()?.let { return MatchResult.Unmatched(it.reason) }
+        val found = anchors.map { it as Anchors.Found }
         return if (location.isLinear) {
-            matchLinear(location, lists[0], lists[1], refConfirmed)
+            matchLinear(location, found[0], found[1])
         } else {
-            matchPoint(location, lists[0], refConfirmed)
+            matchPoint(location, found[0])
         }
     }
 
-    private fun matchPoint(
-        location: TrafficLocation,
-        candidates: List<EdgeCandidate>,
-        refConfirmed: Boolean,
-    ): MatchResult {
-        // The closest road (both directions of it): a point event has no reliable heading in the feed.
-        val nearest = candidates.minBy { it.distanceM }
-        val sameRoad = candidates.filter { sameFeature(it.key, nearest.key) }.map { it.key }.toSet()
-        val confidence = when {
-            location.direction == EventDirection.UNKNOWN -> MatchConfidence.LOW
-            refConfirmed -> MatchConfidence.HIGH
-            else -> MatchConfidence.MEDIUM
+    private fun matchPoint(location: TrafficLocation, anchors: Anchors.Found): MatchResult {
+        val heading = location.headingDeg
+        val oriented = if (heading == null || location.direction == EventDirection.BOTH) {
+            anchors.candidates
+        } else {
+            anchors.candidates.filter { angleDiff(it.bearingDeg, heading) <= POINT_HEADING_TOLERANCE_DEG }
         }
-        return MatchResult.Matched(sameRoad, confidence)
+        if (oriented.isEmpty()) return MatchResult.Unmatched(UnmatchedReason.NO_ROAD_NEARBY)
+        val nearest = oriented.minBy { it.distanceM }
+        // Everything about as close as the nearest edge: both carriageways, or a service road alongside.
+        val close = oriented.filter { it.distanceM <= nearest.distanceM + POINT_AMBIGUITY_M }
+        val roads = close.map { roadOf(it.key) }.toSet()
+        val confidence = if (anchors.refConfirmed && roads.size == 1) MatchConfidence.MEDIUM else MatchConfidence.LOW
+        return MatchResult.Matched(close.map { it.key }.toSet(), confidence)
     }
 
-    private fun matchLinear(
-        location: TrafficLocation,
-        fromCandidates: List<EdgeCandidate>,
-        toCandidates: List<EdgeCandidate>,
-        refConfirmed: Boolean,
-    ): MatchResult {
-        val (from, to) = location.points
-        val straightM = distanceM(from, to)
-        val budget = straightM * maxDetourRatio + detourSlackM
-        val forward = bestPath(fromCandidates, toCandidates, budget)
+    private fun matchLinear(location: TrafficLocation, from: Anchors.Found, to: Anchors.Found): MatchResult {
+        val (a, b) = location.points
+        val forward = rankPaths(location, from, to, a, b)
         val needsReverse = location.direction != EventDirection.ALONG
-        val reverse = if (needsReverse) bestPath(toCandidates, fromCandidates, budget) else null
-        val edges = (forward.orEmpty() + reverse.orEmpty()).toSet()
-        if (edges.isEmpty()) return MatchResult.Unmatched(UnmatchedReason.NO_PATH)
+        val reverse = if (needsReverse) rankPaths(location, to, from, b, a) else emptyList()
+        val chosen = listOfNotNull(forward.firstOrNull(), reverse.firstOrNull())
+        if (chosen.isEmpty()) return MatchResult.Unmatched(UnmatchedReason.NO_PATH)
+        val ambiguous = isAmbiguous(forward) || isAmbiguous(reverse)
         val confidence = when {
-            location.direction == EventDirection.UNKNOWN -> MatchConfidence.LOW
-            needsReverse && (forward == null || reverse == null) -> MatchConfidence.LOW
-            refConfirmed -> MatchConfidence.HIGH
+            location.direction == EventDirection.UNKNOWN || ambiguous -> MatchConfidence.LOW
+            needsReverse && chosen.size < 2 -> MatchConfidence.LOW
+            from.refConfirmed && to.refConfirmed -> MatchConfidence.HIGH
             else -> MatchConfidence.MEDIUM
         }
-        return MatchResult.Matched(edges, confidence)
+        return MatchResult.Matched(chosen.flatMap { p -> p.edges.map { it.key } }.toSet(), confidence)
     }
 
-    private fun bestPath(starts: List<EdgeCandidate>, ends: List<EdgeCandidate>, budgetM: Double): List<EdgeKey>? {
-        var best: List<EdgeKey>? = null
-        for (s in starts.sortedBy { it.distanceM }) {
-            for (e in ends.sortedBy { it.distanceM }) {
-                val path = graph.pathBetween(s.key, e.key, budgetM) ?: continue
-                if (best == null || path.size < best.size) best = path
+    private data class ScoredPath(val edges: List<PathEdge>, val score: Double)
+
+    private data class Leg(val start: EdgeCandidate, val end: EdgeCandidate, val straightM: Double, val bearing: Double)
+
+    private fun rankPaths(
+        location: TrafficLocation,
+        starts: Anchors.Found,
+        ends: Anchors.Found,
+        from: GeoPoint,
+        to: GeoPoint,
+    ): List<ScoredPath> {
+        val straight = distanceM(from, to)
+        val budget = straight * maxDetourRatio + detourSlackM
+        val bearing = bearingDeg(from, to)
+        val pairs = starts.candidates.take(maxAnchors).flatMap { s -> ends.candidates.take(maxAnchors).map { s to it } }
+        return pairs.mapNotNull { (s, e) ->
+            graph.pathBetween(s.key, e.key, budget)?.let { path ->
+                score(path, location.roadRef, Leg(s, e, straight, bearing))?.let { ScoredPath(path, it) }
             }
+        }.sortedBy { it.score }
+    }
+
+    /** Lower is better; null when the path leaves the event's road. */
+    private fun score(path: List<PathEdge>, ref: String?, leg: Leg): Double? {
+        val length = path.sumOf { it.lengthM }.coerceAtLeast(1.0)
+        var refShare = 1.0
+        if (ref != null) {
+            val foreign = path.filter { it.refs.isNotEmpty() && ref !in it.refs && !it.isLink }.sumOf { it.lengthM }
+            val own = path.filter { ref in it.refs }.sumOf { it.lengthM }
+            refShare = own / length
+            if (foreign > MAX_FOREIGN_SHARE * length || refShare < MIN_REF_SHARE) return null
         }
-        return best
+        val detour = abs(length - leg.straightM) / leg.straightM.coerceAtLeast(MIN_STRAIGHT_M)
+        val anchorDistance = (leg.start.distanceM + leg.end.distanceM) / (2 * searchRadiusM)
+        // Heading only matters for short events, where the first edge follows the event direction.
+        val headingPenalty = if (leg.straightM <
+            SHORT_EVENT_M
+        ) {
+            angleDiff(leg.start.bearingDeg, leg.bearing) / 180.0
+        } else {
+            0.0
+        }
+        return detour + anchorDistance + headingPenalty + (1.0 - refShare)
+    }
+
+    /** A second path on other edges scoring almost as well as the best one. */
+    private fun isAmbiguous(paths: List<ScoredPath>): Boolean {
+        val best = paths.firstOrNull() ?: return false
+        val bestRoads = best.edges.map { roadOf(it.key) }.toSet()
+        return paths.drop(1).any { other ->
+            val roads = other.edges.map { roadOf(it.key) }.toSet()
+            val shared = roads.intersect(bestRoads).size.toDouble() / maxOf(roads.size, bestRoads.size)
+            shared < MAX_SHARED_FOR_DISTINCT && other.score - best.score < AMBIGUITY_MARGIN
+        }
     }
 
     private sealed interface Anchors {
@@ -137,12 +193,11 @@ class TrafficMatcher(
     }
 
     private fun candidatesFor(point: GeoPoint, roadRef: String?): Anchors {
-        val near = graph.candidatesNear(point, searchRadiusM)
+        val near = graph.candidatesNear(point, searchRadiusM).sortedBy { it.distanceM }
         if (near.isEmpty()) return Anchors.None(UnmatchedReason.NO_ROAD_NEARBY)
-        if (roadRef == null) return Anchors.Found(near, refConfirmed = false)
-        val graphKnowsRefs = near.any { it.roadRef != null }
-        if (!graphKnowsRefs) return Anchors.Found(near, refConfirmed = false)
-        val sameRef = near.filter { it.roadRef == roadRef }
+        val graphKnowsRefs = near.any { it.refs.isNotEmpty() }
+        if (roadRef == null || !graphKnowsRefs) return Anchors.Found(near, refConfirmed = false)
+        val sameRef = near.filter { roadRef in it.refs }
         return if (sameRef.isEmpty()) {
             Anchors.None(UnmatchedReason.ROAD_REF_MISMATCH)
         } else {
@@ -150,11 +205,22 @@ class TrafficMatcher(
         }
     }
 
-    private fun sameFeature(a: EdgeKey, b: EdgeKey) =
-        a.mwmName == b.mwmName && a.featureId == b.featureId && a.segmentIdx == b.segmentIdx
+    private fun roadOf(key: EdgeKey) = Triple(key.mwmName, key.featureId, key.segmentIdx)
 
     companion object {
         private const val EARTH_RADIUS_M = 6_371_008.8
+        private const val POINT_HEADING_TOLERANCE_DEG = 60.0
+        private const val POINT_AMBIGUITY_M = 15.0
+        private const val MAX_FOREIGN_SHARE = 0.1
+        private const val MIN_REF_SHARE = 0.6
+        private const val MIN_STRAIGHT_M = 50.0
+        private const val SHORT_EVENT_M = 500.0
+        private const val AMBIGUITY_MARGIN = 0.15
+        private const val MAX_SHARED_FOR_DISTINCT = 0.5
+
+        /** Splits and normalises an OSM `ref` tag (`A 16;E 402`). */
+        fun normaliseRefs(osmRef: String?): Set<String> =
+            osmRef?.split(';')?.mapNotNull { Datex2Parser.normaliseRoadRef(it) }?.toSet().orEmpty()
 
         fun distanceM(a: GeoPoint, b: GeoPoint): Double {
             val dLat = Math.toRadians(b.lat - a.lat)
@@ -168,5 +234,8 @@ class TrafficMatcher(
             val dLon = (b.lon - a.lon) * cos(Math.toRadians((a.lat + b.lat) / 2))
             return (Math.toDegrees(atan2(dLon, dLat)) + 360.0) % 360.0
         }
+
+        /** Smallest angle between two bearings, 0..180. */
+        fun angleDiff(a: Double, b: Double): Double = abs((a - b + 540.0) % 360.0 - 180.0)
     }
 }

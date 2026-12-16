@@ -1,13 +1,15 @@
 package fr.hexoria.volt.ev.traffic
 
-import java.io.ByteArrayInputStream
 import java.io.IOException
 
-/** HTTP abstraction so the engine stays testable and the app keeps control of networking (Wi-Fi only, etc.). */
+/**
+ * HTTP abstraction so the engine stays testable and the app keeps control of networking (when to
+ * refresh, which network). Implementations must apply timeouts and refuse a body larger than
+ * [maxBytes] **after** decompression, throwing [IOException]. See [UrlConnectionHttpFetcher].
+ */
 fun interface HttpFetcher {
-    /** Conditional GET. Throws [IOException] when offline. */
     @Throws(IOException::class)
-    fun get(url: String, etag: String?): HttpResponse
+    fun get(url: String, etag: String?, maxBytes: Int): HttpResponse
 }
 
 data class HttpResponse(val status: Int, val body: ByteArray?, val etag: String?) {
@@ -23,30 +25,31 @@ data class HttpResponse(val status: Int, val body: ByteArray?, val etag: String?
 }
 
 enum class RefreshStatus {
-    /** New data downloaded. */
+    /** New content downloaded and validated. */
     UPDATED,
 
-    /** Server says nothing changed; the cached file is confirmed current. */
-    NOT_MODIFIED,
+    /** Server reached, content unchanged (304 or identical bytes). Says nothing about freshness. */
+    UNCHANGED,
 
-    /** Network failed: the last stored file is used with its original age. */
+    /** Network failure or invalid response: the last valid stored copy is used with its real age. */
     FROM_CACHE,
 
-    /** Network failed and nothing is stored: no traffic from this provider. */
+    /** Nothing usable, neither from the network nor stored. */
     UNAVAILABLE,
 }
 
-/** @param error last network error, kept for the diagnostics screen. */
+/** @param errors what went wrong during this refresh, for the diagnostics screen. */
 data class ProviderUpdate(
     val status: RefreshStatus,
     val snapshot: TrafficSnapshot?,
     val speedLocations: Map<String, TrafficLocation>,
-    val error: IOException? = null,
+    val errors: List<String> = emptyList(),
 )
 
 /**
- * A traffic source. Bison Futé is the first; TomTom, HERE or a VoltNav community feed would be other
- * implementations producing the same [TrafficSnapshot]. Nothing in routing depends on a provider.
+ * A traffic source. Bison Futé is the first; TomTom, HERE, a relay server or a VoltNav community feed
+ * would be other implementations producing the same [TrafficSnapshot]. Nothing in routing depends on
+ * a provider.
  */
 interface TrafficProvider {
     val source: TrafficSource
@@ -78,24 +81,22 @@ class BisonFuteDirProvider(
         "Pas les autoroutes à péage des sociétés concessionnaires."
 
     override fun refresh(http: HttpFetcher, store: TrafficStore, nowMs: Long): ProviderUpdate {
-        val events = fetch(http, store, Feed(FEED_EVENTS, eventsUrl, maxAgeMs = 0), nowMs)
-        val speeds = fetch(http, store, Feed(FEED_SPEEDS, speedsUrl, maxAgeMs = 0), nowMs)
-        val sites = fetch(http, store, Feed(FEED_SITES, sitesUrl, sitesMaxAgeMs), nowMs)
-        val error = events.error ?: speeds.error ?: sites.error
-        if (events.feed == null && speeds.feed == null) {
-            return ProviderUpdate(RefreshStatus.UNAVAILABLE, null, emptyMap(), error)
+        val events =
+            fetch(http, store, Feed(FEED_EVENTS, eventsUrl) { Datex2Parser.parseSituations(it, source) }, nowMs)
+        val speeds = fetch(http, store, Feed(FEED_SPEEDS, speedsUrl) { Datex2Parser.parseMeasurements(it) }, nowMs)
+        val sites =
+            fetch(http, store, Feed(FEED_SITES, sitesUrl, sitesMaxAgeMs) { DirSiteTable.parseStrict(it) }, nowMs)
+        val errors = listOfNotNull(events.error, speeds.error, sites.error)
+        if (events.value == null && speeds.value == null) {
+            return ProviderUpdate(RefreshStatus.UNAVAILABLE, null, emptyMap(), errors)
         }
-
-        val parsedEvents = events.feed?.let { Datex2Parser.parseSituations(ByteArrayInputStream(it.bytes), source) }
-        val parsedSpeeds = speeds.feed?.let { Datex2Parser.parseMeasurements(ByteArrayInputStream(it.bytes)) }
-        val locations = sites.feed?.let { DirSiteTable.parse(it.bytes.toString(Charsets.UTF_8)) }.orEmpty()
+        val locations = sites.value.orEmpty()
         val snapshot = TrafficSnapshot(
             source = source,
-            // The oldest of the two files sets the age: never present the pair as fresher than it is.
-            fetchedAtMs = listOfNotNull(events.feed?.fetchedAtMs, speeds.feed?.fetchedAtMs).min(),
-            publishedAtMs = parsedEvents?.publishedAtMs,
-            events = parsedEvents?.events.orEmpty(),
-            speeds = parsedSpeeds?.values.orEmpty().map {
+            eventsFeed = events.times(events.value?.publishedAtMs),
+            speedsFeed = speeds.times(speeds.value?.publishedAtMs),
+            events = events.value?.events.orEmpty(),
+            speeds = speeds.value?.values.orEmpty().map {
                 SpeedObservation(
                     it.siteId,
                     it.speedKmh,
@@ -108,44 +109,104 @@ class BisonFuteDirProvider(
         )
         val statuses = setOf(events.status, speeds.status)
         val status = when {
-            RefreshStatus.UPDATED in statuses -> RefreshStatus.UPDATED
-            statuses == setOf(RefreshStatus.NOT_MODIFIED) -> RefreshStatus.NOT_MODIFIED
+            RefreshStatus.UPDATED in statuses && RefreshStatus.FROM_CACHE !in statuses -> RefreshStatus.UPDATED
+            statuses.all { it == RefreshStatus.UNCHANGED || it == RefreshStatus.UPDATED } -> RefreshStatus.UNCHANGED
             else -> RefreshStatus.FROM_CACHE
         }
-        return ProviderUpdate(status, snapshot, locations, error)
+        return ProviderUpdate(status, snapshot, locations, errors)
     }
 
-    /** @param maxAgeMs a stored copy younger than this is used without asking the server (0 = always ask). */
-    private data class Feed(val name: String, val url: String, val maxAgeMs: Long)
+    /** @param maxAgeMs a stored copy checked less than this ago is used without asking the server (0 = always ask). */
+    private class Feed<T : Any>(val name: String, val url: String, val maxAgeMs: Long = 0, val parse: (ByteArray) -> T)
 
-    private data class Fetched(val status: RefreshStatus, val feed: StoredFeed?, val error: IOException? = null)
+    private data class Fetched<T>(
+        val status: RefreshStatus,
+        val stored: StoredFeed?,
+        val value: T?,
+        val error: String?,
+    ) {
+        fun times(publishedAtMs: Long?): FeedTimes? =
+            stored?.takeIf { value != null }?.let { FeedTimes(publishedAtMs, it.changedAtMs, it.checkedAtMs) }
+    }
 
-    private fun fetch(http: HttpFetcher, store: TrafficStore, spec: Feed, nowMs: Long): Fetched {
-        val name = spec.name
-        val stored = store.load(ID, name)
-        if (stored != null && spec.maxAgeMs > 0 && nowMs - stored.fetchedAtMs in 0..spec.maxAgeMs) {
-            return Fetched(RefreshStatus.NOT_MODIFIED, stored)
+    private fun <T : Any> fetch(http: HttpFetcher, store: TrafficStore, spec: Feed<T>, nowMs: Long): Fetched<T> {
+        val stored = store.load(ID, spec.name)
+        val cached = stored?.let { parseOrNull(it.bytes, spec.parse) }
+        // The last copy that is still valid, with its parsed content; null when nothing usable is stored.
+        val last = if (stored != null && cached != null) Last(stored, cached) else null
+        if (last != null && spec.maxAgeMs > 0 && nowMs - last.feed.checkedAtMs in 0..spec.maxAgeMs) {
+            return Fetched(RefreshStatus.UNCHANGED, last.feed, last.value, null)
         }
         val response = try {
-            http.get(spec.url, stored?.etag)
+            http.get(spec.url, last?.feed?.etag, Datex2Parser.MAX_BYTES)
         } catch (e: IOException) {
-            return Fetched(if (stored != null) RefreshStatus.FROM_CACHE else RefreshStatus.UNAVAILABLE, stored, e)
+            return fallback(spec, last, "network ${e.message}")
         }
+        return handle(response, spec, last, store, nowMs)
+    }
+
+    private data class Last<T>(val feed: StoredFeed, val value: T)
+
+    private fun <T : Any> fallback(spec: Feed<T>, last: Last<T>?, error: String): Fetched<T> {
+        val status = if (last != null) RefreshStatus.FROM_CACHE else RefreshStatus.UNAVAILABLE
+        return Fetched(status, last?.feed, last?.value, "${spec.name}: $error")
+    }
+
+    private fun <T : Any> handle(
+        response: HttpResponse,
+        spec: Feed<T>,
+        last: Last<T>?,
+        store: TrafficStore,
+        nowMs: Long,
+    ): Fetched<T> {
+        val body = response.body
         return when {
-            response.status == HttpResponse.NOT_MODIFIED && stored != null -> {
-                val confirmed = stored.copy(fetchedAtMs = nowMs)
-                store.save(confirmed)
-                Fetched(RefreshStatus.NOT_MODIFIED, confirmed)
-            }
+            response.status == HttpResponse.NOT_MODIFIED && last != null -> unchanged(store, last, response, nowMs)
 
-            response.status == HttpResponse.OK && response.body != null -> {
-                val fresh = StoredFeed(ID, name, nowMs, response.etag, response.body)
-                store.save(fresh)
-                Fetched(RefreshStatus.UPDATED, fresh)
-            }
+            response.status != HttpResponse.OK || body == null -> fallback(spec, last, "HTTP ${response.status}")
 
-            else -> Fetched(if (stored != null) RefreshStatus.FROM_CACHE else RefreshStatus.UNAVAILABLE, stored)
+            body.size > Datex2Parser.MAX_BYTES -> fallback(spec, last, "response too large (${body.size} bytes)")
+
+            // Same bytes again: the server is reachable but the content did not change; changedAt stays.
+            last != null && body.contentEquals(last.feed.bytes) -> unchanged(store, last, response, nowMs)
+
+            else -> {
+                val parsed = try {
+                    spec.parse(body)
+                } catch (e: TrafficFormatException) {
+                    return fallback(spec, last, "invalid content, previous copy kept (${e.message})")
+                }
+                val fresh = StoredFeed(ID, spec.name, nowMs, nowMs, response.etag, body)
+                saveQuietly(store, fresh)
+                Fetched(RefreshStatus.UPDATED, fresh, parsed, null)
+            }
         }
+    }
+
+    private fun <T : Any> unchanged(
+        store: TrafficStore,
+        last: Last<T>,
+        response: HttpResponse,
+        nowMs: Long,
+    ): Fetched<T> {
+        val confirmed = last.feed.copy(checkedAtMs = nowMs, etag = response.etag ?: last.feed.etag)
+        saveQuietly(store, confirmed)
+        return Fetched(RefreshStatus.UNCHANGED, confirmed, last.value, null)
+    }
+
+    /** A failed disk write must not lose the data just downloaded: it stays usable in memory. */
+    private fun saveQuietly(store: TrafficStore, feed: StoredFeed) {
+        try {
+            store.save(feed)
+        } catch (_: IOException) {
+            // Kept in memory for this refresh; the next refresh tries again.
+        }
+    }
+
+    private fun <T : Any> parseOrNull(bytes: ByteArray, parse: (ByteArray) -> T): T? = try {
+        parse(bytes)
+    } catch (_: TrafficFormatException) {
+        null
     }
 
     companion object {

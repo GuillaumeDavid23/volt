@@ -8,17 +8,28 @@ import kotlin.math.sqrt
 
 /** Tiny directed road graph for tests: nodes are points, edges join two nodes in one direction. */
 class FakeRoadGraph : RoadGraphView {
-    private data class Edge(val key: EdgeKey, val from: GeoPoint, val to: GeoPoint, val ref: String?)
+    private data class Edge(
+        val key: EdgeKey,
+        val from: GeoPoint,
+        val to: GeoPoint,
+        val refs: Set<String>,
+        val isLink: Boolean,
+    )
 
     private val edges = ArrayList<Edge>()
     private var nextFeature = 1
 
-    /** Adds a road through [points]; one-way roads get only forward edges. Returns its feature id. */
-    fun road(ref: String?, oneWay: Boolean, vararg points: GeoPoint): Int {
+    /** Number of path searches, to check the matcher bounds its work. */
+    var pathSearches = 0
+        private set
+
+    /** Adds a road through [points]; one-way roads get only forward edges. [osmRef] is an OSM `ref` tag. */
+    fun road(osmRef: String?, oneWay: Boolean, vararg points: GeoPoint, isLink: Boolean = false): Int {
         val feature = nextFeature++
+        val refs = TrafficMatcher.normaliseRefs(osmRef)
         for (i in 0 until points.size - 1) {
-            edges += Edge(EdgeKey(MWM, 1, feature, i, true), points[i], points[i + 1], ref)
-            if (!oneWay) edges += Edge(EdgeKey(MWM, 1, feature, i, false), points[i + 1], points[i], ref)
+            edges += Edge(EdgeKey(MWM, 1, feature, i, true), points[i], points[i + 1], refs, isLink)
+            if (!oneWay) edges += Edge(EdgeKey(MWM, 1, feature, i, false), points[i + 1], points[i], refs, isLink)
         }
         return feature
     }
@@ -28,10 +39,11 @@ class FakeRoadGraph : RoadGraphView {
 
     override fun candidatesNear(point: GeoPoint, radiusM: Double): List<EdgeCandidate> = edges.mapNotNull { e ->
         val d = distanceToSegmentM(point, e.from, e.to)
-        if (d <= radiusM) EdgeCandidate(e.key, e.ref, TrafficMatcher.bearingDeg(e.from, e.to), d) else null
+        if (d <= radiusM) EdgeCandidate(e.key, e.refs, TrafficMatcher.bearingDeg(e.from, e.to), d, e.isLink) else null
     }
 
-    override fun pathBetween(from: EdgeKey, to: EdgeKey, maxLengthM: Double): List<EdgeKey>? {
+    override fun pathBetween(from: EdgeKey, to: EdgeKey, maxLengthM: Double): List<PathEdge>? {
+        pathSearches++
         val byKey = edges.associateBy { it.key }
         val start = byKey[from] ?: return null
         val dist = HashMap<EdgeKey, Double>()
@@ -42,7 +54,12 @@ class FakeRoadGraph : RoadGraphView {
         while (queue.isNotEmpty()) {
             val (d, e) = queue.poll()
             if (d > maxLengthM) return null
-            if (e.key == to) return generateSequence(to) { prev[it] }.toList().reversed()
+            if (e.key == to) {
+                return generateSequence(to) { prev[it] }.toList().reversed().map {
+                    val edge = byKey.getValue(it)
+                    PathEdge(it, edge.refs, length(edge), edge.isLink)
+                }
+            }
             if (d > dist.getValue(e.key)) continue
             for (n in edges) {
                 // Connected end to start, no U-turn on the same segment.

@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.traffic
 
-import java.io.InputStream
+import java.io.ByteArrayInputStream
+import java.util.Calendar
+import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.w3c.dom.Node
@@ -13,10 +15,14 @@ import org.w3c.dom.Node
  * being dropped, so a closure published under an unexpected type is still shown to the driver.
  * Records without coordinates are skipped: they cannot be placed on the map.
  *
- * DOM parsing keeps the code short; the national event file is about 2.5 MB (16/12/2026). A streaming
- * parser is a possible optimisation once the feed is fetched in the app.
+ * DOM parsing keeps the code short; the national event file is about 2.5 MB (16/12/2026). Input is
+ * capped at [MAX_BYTES]. Any problem (truncated file, wrong publication type, DTD) throws
+ * [TrafficFormatException] so the caller keeps its last valid copy.
  */
 object Datex2Parser {
+    /** 8 MB: three times the national event file of 16/12/2026. */
+    const val MAX_BYTES = 8 * 1024 * 1024
+
     data class Situations(val publishedAtMs: Long?, val events: List<TrafficEvent>)
 
     data class Measurements(val publishedAtMs: Long?, val values: List<RawSpeed>)
@@ -24,8 +30,9 @@ object Datex2Parser {
     /** A speed before its site is located: DATEX II puts site coordinates in a separate table. */
     data class RawSpeed(val siteId: String, val speedKmh: Double, val flowVehPerHour: Int?, val measuredAtMs: Long)
 
-    fun parseSituations(input: InputStream, source: TrafficSource): Situations {
-        val root = parse(input)
+    fun parseSituations(bytes: ByteArray, source: TrafficSource): Situations {
+        val root = parse(bytes)
+        requirePublication(root, "SituationPublication")
         val publishedAt = root.firstDescendant("publicationTime")?.text()?.let(Iso8601::parseMillis)
         val events = ArrayList<TrafficEvent>()
         for (situation in root.descendants("situation")) {
@@ -36,8 +43,9 @@ object Datex2Parser {
         return Situations(publishedAt, events)
     }
 
-    fun parseMeasurements(input: InputStream): Measurements {
-        val root = parse(input)
+    fun parseMeasurements(bytes: ByteArray): Measurements {
+        val root = parse(bytes)
+        requirePublication(root, "MeasuredDataPublication")
         val publishedAt = root.firstDescendant("publicationTime")?.text()?.let(Iso8601::parseMillis)
         val values = ArrayList<RawSpeed>()
         for (site in root.descendants("siteMeasurements")) {
@@ -63,9 +71,10 @@ object Datex2Parser {
             id = id,
             type = eventType(record),
             certainty = when (record.firstChild("probabilityOfOccurrence")?.text()) {
+                "certain" -> EventCertainty.CERTAIN
                 "probable" -> EventCertainty.PROBABLE
                 "riskOf" -> EventCertainty.RISK_OF
-                else -> EventCertainty.CERTAIN
+                else -> EventCertainty.UNKNOWN
             },
             location = location,
             startMs = spec?.firstChild("overallStartTime")?.text()?.let(Iso8601::parseMillis),
@@ -76,8 +85,55 @@ object Datex2Parser {
                 .joinToString(" · ")
                 .ifEmpty { null },
             source = source,
+            observedMs = record.firstChild("situationRecordObservationTime")?.text()?.let(Iso8601::parseMillis),
+            schedule = spec?.let(::schedule) ?: ValiditySchedule.Continuous,
         )
     }
+
+    /**
+     * Interprets one `validPeriod` made of a daily time window and optional week days. Anything else
+     * (several periods, exceptions, absolute sub-periods, a name only) is kept as uninterpretable: such
+     * an event is shown but never confirms a closure.
+     */
+    private fun schedule(spec: Element): ValiditySchedule {
+        val valid = spec.children("validPeriod")
+        val exceptions = spec.children("exceptionPeriod")
+        if (valid.isEmpty() && exceptions.isEmpty()) return ValiditySchedule.Continuous
+        val names = (valid + exceptions).mapNotNull { it.firstDescendant("value")?.text() }
+        val text = names.joinToString(" / ").ifEmpty { "période non décrite" }
+        val period = valid.singleOrNull()
+        val window = period?.firstChild("recurringTimePeriodOfDay")
+        val absolute = period?.firstChild("startOfPeriod") ?: period?.firstChild("endOfPeriod")
+        if (exceptions.isNotEmpty() || window == null || absolute != null) return ValiditySchedule.Uninterpretable(text)
+        val start = window.firstDescendant("startTimeOfPeriod")?.text()?.let(::minuteOfDay)
+        val end = window.firstDescendant("endTimeOfPeriod")?.text()?.let(::minuteOfDay)
+        val dayNames = period.descendants("applicableDay").map { it.text() }
+        val days = dayNames.map { DAYS[it] }
+        val knownDays = days.filterNotNull()
+        if (start == null || end == null || knownDays.size != days.size) return ValiditySchedule.Uninterpretable(text)
+        return if (start == end) {
+            ValiditySchedule.Uninterpretable(text)
+        } else {
+            ValiditySchedule.Recurring(knownDays.toSet().ifEmpty { null }, start, end)
+        }
+    }
+
+    private fun minuteOfDay(text: String): Int? {
+        val m = Regex("^(\\d{1,2}):(\\d{2})(?::\\d{2}(?:\\.\\d+)?)?").find(text) ?: return null
+        val h = m.groupValues[1].toInt()
+        val min = m.groupValues[2].toInt()
+        return if (h in 0..24 && min in 0..59) (h * 60 + min).coerceAtMost(24 * 60) else null
+    }
+
+    private val DAYS = mapOf(
+        "monday" to Calendar.MONDAY,
+        "tuesday" to Calendar.TUESDAY,
+        "wednesday" to Calendar.WEDNESDAY,
+        "thursday" to Calendar.THURSDAY,
+        "friday" to Calendar.FRIDAY,
+        "saturday" to Calendar.SATURDAY,
+        "sunday" to Calendar.SUNDAY,
+    )
 
     private fun eventType(record: Element): TrafficEventType {
         val xsiType = record.getAttributeNS(XSI, "type").substringAfter(':')
@@ -123,17 +179,41 @@ object Datex2Parser {
         if (points.isEmpty()) return null
         val relative = group.firstDescendant("directionRelativeOnLinearSection")?.text()
             ?: group.firstDescendant("directionRelativeAtPoint")?.text()
+        val heading = tpegDirection?.let { CARDINAL_HEADINGS[it] }
         val direction = when {
             tpegDirection == "bothWays" || tpegDirection == "allDirections" || relative == "both" -> EventDirection.BOTH
-            points.size == 2 && tpegDirection != null && tpegDirection != "unknown" -> EventDirection.ALONG
+            points.size == 2 && tpegDirection != null && tpegDirection != "unknown" -> linearDirection(points, heading)
             else -> EventDirection.UNKNOWN
         }
         val ref = group.firstDescendant("roadNumber")?.text()
             ?: group.descendants("name")
                 .firstOrNull { it.firstChild("tpegOtherPointDescriptorType")?.text() == "linkName" }
                 ?.firstDescendant("value")?.text()
-        return TrafficLocation(points, ref?.let(::normaliseRoadRef), direction)
+        val pointHeading = heading.takeIf { points.size == 1 && direction != EventDirection.BOTH }
+        return TrafficLocation(points, ref?.let(::normaliseRoadRef), direction, pointHeading)
     }
+
+    /**
+     * from→to gives the direction of a linear event. When the provider also gives a cardinal direction
+     * and the two disagree by more than 90° (12 of 198 linear events on 16/12/2026), the direction is
+     * unknown rather than guessed.
+     */
+    private fun linearDirection(points: List<GeoPoint>, heading: Double?): EventDirection {
+        if (heading == null || points[0] == points[1]) return EventDirection.ALONG
+        val bearing = TrafficMatcher.bearingDeg(points[0], points[1])
+        return if (TrafficMatcher.angleDiff(bearing, heading) <= 90.0) EventDirection.ALONG else EventDirection.UNKNOWN
+    }
+
+    private val CARDINAL_HEADINGS = mapOf(
+        "northBound" to 0.0,
+        "northEastBound" to 45.0,
+        "eastBound" to 90.0,
+        "southEastBound" to 135.0,
+        "southBound" to 180.0,
+        "southWestBound" to 225.0,
+        "westBound" to 270.0,
+        "northWestBound" to 315.0,
+    )
 
     private fun coordinates(point: Element): GeoPoint? = point.firstDescendant("pointCoordinates")?.let(::latLon)
 
@@ -156,13 +236,53 @@ object Datex2Parser {
     private val ROAD_REF = Regex("^(A|N|D|RN|RD|M|E)0*(\\d+)([A-Z]?)$")
     private const val XSI = "http://www.w3.org/2001/XMLSchema-instance"
 
-    private fun parse(input: InputStream): Element {
+    private fun checkInput(bytes: ByteArray) {
+        if (bytes.size > MAX_BYTES) throw TrafficFormatException("File too large: ${bytes.size} bytes")
+        // A DATEX II feed never needs a DTD. Rejecting any DOCTYPE before parsing blocks external and
+        // expanding entities (XXE, "billion laughs") whatever the platform parser supports: Android's
+        // parser does not implement the Xerces feature flags, so they cannot be the only protection.
+        if (containsDoctype(bytes)) throw TrafficFormatException("DOCTYPE refused")
+    }
+
+    private fun parse(bytes: ByteArray): Element {
+        checkInput(bytes)
         val factory = DocumentBuilderFactory.newInstance()
         factory.isNamespaceAware = true
-        // The feed never needs external entities or a DTD: refuse them (XXE).
-        runCatching { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
         factory.isExpandEntityReferences = false
-        return factory.newDocumentBuilder().parse(input).documentElement
+        factory.isXIncludeAware = false
+        trySecureFeature(factory, XMLConstants.FEATURE_SECURE_PROCESSING)
+        trySecureFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl")
+        return try {
+            factory.newDocumentBuilder().parse(ByteArrayInputStream(bytes)).documentElement
+        } catch (e: org.xml.sax.SAXException) {
+            throw TrafficFormatException("Malformed XML: ${e.message}", e)
+        } catch (e: java.io.IOException) {
+            throw TrafficFormatException("Unreadable XML: ${e.message}", e)
+        }
+    }
+
+    /** Defence in depth only: [containsDoctype] is the guarantee. Unsupported flags are expected on Android. */
+    private fun trySecureFeature(factory: DocumentBuilderFactory, feature: String) {
+        try {
+            factory.setFeature(feature, true)
+        } catch (_: javax.xml.parsers.ParserConfigurationException) {
+            // Not supported by this platform parser; the DOCTYPE pre-check still applies.
+        }
+    }
+
+    internal fun containsDoctype(bytes: ByteArray): Boolean {
+        // DOCTYPE must precede the root element; ASCII search is enough for UTF-8 and ISO-8859 inputs.
+        val head = String(bytes, 0, minOf(bytes.size, DOCTYPE_SCAN_BYTES), Charsets.ISO_8859_1)
+        return head.contains("<!DOCTYPE", ignoreCase = true) || head.contains("<!ENTITY", ignoreCase = true)
+    }
+
+    private const val DOCTYPE_SCAN_BYTES = 64 * 1024
+
+    private fun requirePublication(root: Element, expected: String) {
+        val publication = root.firstDescendant("payloadPublication")
+            ?: throw TrafficFormatException("No payloadPublication")
+        val type = publication.getAttributeNS(XSI, "type").substringAfter(':')
+        if (type != expected) throw TrafficFormatException("Expected $expected, got '$type'")
     }
 
     private fun Element.text(): String = textContent.trim()
@@ -187,6 +307,9 @@ object Datex2Parser {
     private fun Element.firstDescendant(localName: String): Element? =
         getElementsByTagNameNS("*", localName).item(0) as Element?
 }
+
+/** The file is not a usable DATEX II publication: keep the previous valid copy. */
+class TrafficFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** Minimal ISO 8601 reader (`2026-12-16T09:03:35.821+01:00`): java.time is not available at minSdk 21. */
 object Iso8601 {

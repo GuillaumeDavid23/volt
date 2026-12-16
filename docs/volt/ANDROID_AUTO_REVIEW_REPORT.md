@@ -156,6 +156,10 @@ En cas de plantage : sur le PC, `adb logcat -d > voltnav-auto.txt` juste après,
 
 Télémétrie commune : la demande (sources Android Auto, OBD2, saisie manuelle, simulation) est portée par le chantier OBD2. Cette PR n'introduit pas d'interface concurrente : `CarReportedEnergy` ne fait que classer ce que la voiture rapporte et pourra devenir l'adaptateur de la source « Android Auto ». Les données Android Auto restent hors des calculs.
 
+## 8. Contre-expertise globale (16/12/2026, section 3)
+
+Réponses point par point, niveaux de preuve et SHA audité : [`reviews/GLOBAL_REVIEW_PR7.md`](reviews/GLOBAL_REVIEW_PR7.md).
+
 ## Sources
 
 - Google, « Test Android apps for cars » (sources de confiance, option « Sources inconnues », mode développeur) : https://developer.android.com/training/cars/testing

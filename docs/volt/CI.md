@@ -1,6 +1,6 @@
 # CI VoltNav (GitHub Actions)
 
-Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Les workflows upstream restent désactivés dans les réglages du dépôt.
+Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main` et des branches d'intégration `integration/**` (par exemple `integration/alpha-2`), avec les mêmes règles ; les PR vers une branche d'intégration sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
 
 ## Ce qui tourne, et quand
 
@@ -11,7 +11,7 @@ Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Andro
 | PR brouillon, avec fichier natif ou de build | oui | oui |
 | PR prête pour revue (non brouillon), chaque push | oui | oui |
 | Passage brouillon → prête (`ready_for_review`) | oui | oui |
-| Push sur `main` (fusion) | oui | oui, pour chaque commit |
+| Push sur `main` ou `integration/**` (fusion) | oui | oui, pour chaque commit |
 | Lancement manuel | oui | oui, sauf si ce commit a déjà un APK réussi ou en cours |
 
 - Contrôles rapides (job « Tests and style ») : tests JVM `libs/ev`, ktlint et detekt (`ev`, `app`), tests unitaires Android Auto (`libs/car`) et `app` (Robolectric). Aucun test n'a été retiré : les tests `car` et `app` tournaient après l'APK, ils tournent maintenant à chaque push de code, APK ou non.

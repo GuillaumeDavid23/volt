@@ -28,6 +28,10 @@ Rapport tenu par le fil d'intégration. Il réunit les décisions, les résultat
 | Protection de `main` (V6) | Contrôles CI obligatoires avant fusion |
 | Tag Alpha 1 (V7) | Tag sur le commit exact de l'APK livré, sans déplacer de tag existant |
 | OpenStreetMap (V8) | Corriger le commerce de FB-010 seulement à partir d'informations vérifiées et de sources autorisées |
+| Radars, Alpha 1 (16/12 12h23) | Correctif immédiat validé : PR #30 vers `release/alpha-1` et nouvel APK Alpha 1 |
+| Natural, publication (16/12 12h23) | Release GitHub dédiée autorisée après vérification effective des licences, droits de redistribution et SHA-256 ; gestion des modèles (téléchargement, installation, mise à jour, suppression) depuis les réglages ; voix système par défaut |
+| CI (16/12 12h23) | Corriger les vérifications en échec de #29 sans affaiblir la CI : le test instable `ObdRobustnessTest` est corrigé côté tests (fil OBD2) |
+| Gabarit et étapes (FB-018, FB-019) | Étude de faisabilité d'abord ; implémentation après validation |
 | Hors Alpha 2 | Fusion de capteurs / précision du positionnement (chantier dédié futur) ; trafic communautaire (étude seulement) |
 | Toujours | Aucune dépense, publication publique de modèles ni mise en production d'infrastructure sans validation finale |
 
@@ -53,7 +57,7 @@ Rapport tenu par le fil d'intégration. Il réunit les décisions, les résultat
 Oui, l'Alpha 1 contient encore des alertes non conformes. Organic Maps classe la France et l'Allemagne comme pays où les radars sont « partiellement interdits », mais cette information n'est utilisée nulle part sur Android : en mode « Auto » (par défaut), l'Alpha 1 annonce chaque radar fixe à son emplacement exact, y compris en France, où l'article R413-15 du Code de la route interdit d'indiquer l'emplacement précis (`pr11-infos-routieres.md` §2.3, vérifié dans le code).
 
 - **Sans nouvel APK** : dans l'Alpha 1, dans l'écran des instructions vocales (Réglages > Navigation > Instructions vocales), régler « Radars de vitesse » sur « Jamais » sur chaque téléphone de test. C'est la mesure immédiate recommandée.
-- **Correctif de l'Alpha 1** : le correctif Kotlin (mode « Jamais » forcé dans les pays restreints) est petit et sans code natif, mais il obligerait à modifier `main` et à produire un nouvel APK de l'Alpha 1. Décision de Guillaume.
+- **Correctif de l'Alpha 1** : validé le 16/12 ; PR #30 vers `release/alpha-1` (fil trafic), puis nouvel APK Alpha 1. Le tag `alpha-1` reste sur `ad48bc9f`, l'APK livré d'origine.
 - **Alpha 2** : #27 remplace ce comportement par des zones de danger en France et aucune alerte dans les pays où c'est interdit.
 
 ## 5. Actes à faire depuis le PC de Guillaume

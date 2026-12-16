@@ -232,7 +232,7 @@ Futures annonces, une fois la donnée fiable : recalcul d'arrêt si la batterie 
 | `app/.../voice/VoiceLabels.kt` | Libellés et ordre des voix (hors ligne d'abord) |
 | `app/.../voice/VoiceLabActivity.kt` | Laboratoire vocal (option E) |
 
-Points d'accroche upstream : `TtsPlayer.java` (interface `Delegate`, champ `sDelegate`, chemin d'origine renommé `playTurnNotificationsWithSystemVoice`, appel du délégué dans `stop()`), une ligne dans `MwmApplication.java`, une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, deux activités dans `AndroidManifest.xml`. Sans délégué installé (interrupteur éteint), `TtsPlayer` se comporte exactement comme avant.
+Points d'accroche upstream : `TtsPlayer.java` (interface `Delegate` avec `playTurnNotifications`, `stop`, `onSystemVoiceStarted`, `onSystemVoiceEnded` ; champ `sDelegate` ; chemin d'origine renommé `playTurnNotificationsWithSystemVoice`, qui indique s'il a parlé ; `onStop` relayé ; la perte de focus audio n'arrête plus que la voix système), une ligne dans `MwmApplication.java`, une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, deux activités dans `AndroidManifest.xml`. Le délégué est toujours installé : voix expérimentale éteinte, il renvoie les consignes au chemin d'Organic Maps sans les toucher et ne sert qu'à ordonner les annonces VE par rapport à elles.
 
 ## Fonctions vocales historiques préservées
 
@@ -250,7 +250,35 @@ Vérifié par lecture du code (pas encore sur téléphone) :
 | Focus audio, baisse de la musique, Bluetooth SCO | Mêmes réglages qu'Organic Maps (`NavAudioFocus`) |
 | Entrée « Instructions vocales » des réglages | Gardée à côté de « Voix de navigation » dans la catégorie Voix (branche d'intégration) |
 
-Corrections de la contre-expertise globale du 16/12 : le délégué passe avant `isReady()` du moteur système ; délai de démarrage plafonné à 2,5 s et plus court pour les consignes immédiates (1,5 s) ; une consigne immédiate n'est jamais remplacée par un aperçu plus récent ; après un recalcul, les consignes en attente et la voix système en cours sont coupées ; à l'expiration d'un délai le moteur est arrêté avant le repli (pas de double consigne) ; seules les voix hors ligne servent en navigation. Protocole d'essai : [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md). Rapport : [reviews/GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md).
+Corrections de la contre-expertise globale du 16/12 (complétées à la deuxième relecture, voir plus bas) : le délégué passe avant `isReady()` du moteur système ; délai de démarrage plafonné à 2,5 s et plus court pour les consignes immédiates (1,5 s) ; une consigne immédiate n'est jamais remplacée par un aperçu plus récent ; après un recalcul, les consignes en attente et la voix système en cours sont coupées ; à l'expiration d'un délai le moteur est arrêté avant le repli (pas de double consigne) ; seules les voix hors ligne servent en navigation. Protocole d'essai : [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md). Rapport : [reviews/GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md).
+
+## File vocale commune (annonces hors guidage)
+
+Contre-expertise du 16/12 (PR #6 à a8bf1266, PR #10) : toutes les annonces parlées passent par la même `SpeechQueue`.
+
+- **API** : `VoltNavVoice.announce(Announcement(kind, text, id, validForMs), speedMps)` (fil principal), réponse `AnnouncementVerdict` : `QUEUED`, `TOO_CLOSE_TO_MANEUVER`, `VOICE_BUSY`, `DUPLICATE`, `MUTED`. `EvAnnouncements` produit déjà des `Announcement`. À utiliser par les alertes de conduite (PR #10) à la place de `TtsPlayer.speak`, et plus tard par VoltNav Natural.
+- **Priorités** : une consigne urgente (tourner maintenant, arrivée, batterie sous la réserve) n'est jamais coupée. Elle coupe une annonce secondaire en cours (aperçu de manœuvre abandonné, annonce VE redite une fois ensuite si encore valable).
+- **Politique** (`SecondaryAnnouncementPolicy`, remplace la garde fixe de 500 m) : une annonce secondaire ne démarre pas si une voix parle, ni à moins de 20 s de la prochaine manœuvre (au moins 150 m) quand la vitesse est connue, ni à moins de 500 m sinon. Les annonces urgentes sont toujours mises en file.
+- **Voix système d'Organic Maps** : ses débuts et fins réels (événements `TextToSpeech`) mettent la file en attente. Aucune annonce VoltNav ne démarre par-dessus une consigne.
+- **Coupure** : le bouton « couper la voix » (menu, Android Auto, assistant) vide la file.
+
+## Délais de secours et latence audible
+
+- **Délai de déclenchement du secours** : un réglage, pas une mesure. Le moteur choisi a 1,5 s pour commencer une consigne immédiate et 2,5 s au plus pour les autres, sinon il est arrêté et la voix système prend le relais.
+- **Latence mesurée** : le bilan de trajet donne le P50 et le P95 du temps entre la demande et le début signalé par le moteur (`début_moteur`), et par la voix système en secours (`début_voix_système`). C'est le début signalé par Android (`onStart`), pas encore le son mesuré au micro ; ce dernier reste à mesurer sur le téléphone (protocole, étape 1).
+- **Fin des annonces système** : prise sur les vrais événements de fin ou d'interruption, plus sur une estimation de 90 ms par caractère. Un plafond, 180 ms par caractère, ne sert que si la fin n'est jamais signalée ; ce cas est noté dans le bilan.
+- **Basculement de moteur** : si le moteur parlait déjà quand il a échoué ou dépassé son délai, la voix système attend 200 ms après l'arrêt du moteur, pour éviter un chevauchement. À vérifier à l'oreille.
+
+## Contrat de télémétrie (PR #9)
+
+Les annonces de batterie suivent `docs/volt/TELEMETRY.md` (branche de la PR #9).
+
+- Lire une seule fois `VoltVehicle.snapshot(...)`, et n'annoncer que si `usable` est vrai.
+- Dire « estimé » pour l'arrivée et l'autonomie.
+- Ne jamais présenter comme une mesure une valeur `SIMULATED`, `TYPED_BY_DRIVER` ou `APPROVED_BY_DRIVER` (provisoire).
+- Signaler une perte OBD2 une seule fois, quand `status` passe à `STALE` ou `WAITING` pendant un trajet.
+
+Sur cette branche, sans la PR #9 : `EvAnnouncements` n'annonce que les données `MEASURED` ou `SIMULATED` (cette dernière toujours dite comme une simulation), et `ESTIMATED` seulement pour l'arrivée. Le passage à `VehicleTelemetry` se fera après la fusion de la PR #9. La branche d'intégration exclut déjà `MANUAL`.
 
 ## Décisions restantes (Guillaume)
 

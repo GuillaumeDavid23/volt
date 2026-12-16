@@ -25,6 +25,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues
 - [ROADMAP.md](ROADMAP.md)
 - [USER_FEEDBACK.md](USER_FEEDBACK.md) : registre des retours utilisateurs (identifiants, chantiers, critères d'acceptation, non-régression)
+- [ALPHA2_PLAN.md](ALPHA2_PLAN.md) : plan de l'Alpha 2 (chantiers, dépendances, vagues, critères)
 
 ## Licences et attributions
 

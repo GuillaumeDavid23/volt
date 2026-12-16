@@ -27,7 +27,7 @@ Rapport destiné à la contre-expertise (ChatGPT). Rédigé le 16/12/2026. Branc
 | Hystérésis de recalcul | oui (fonction pure) | oui | oui | non | non | non | non |
 | Distances jusqu'aux points intermédiaires | oui (C++) | oui | oui | non | non (pas de JNI) | non | non |
 | `RouteOption` Kotlin | oui | oui | oui (JVM) | non | non | non | non |
-| Compilation Android complète (NDK) | | non vérifiée ici : la CI le fera | | | | | |
+| Compilation Android complète (NDK, arm64-v8a) | | oui, CI sur `b0479d27` (voir §10.1) | | | non | non | non |
 
 ## 3. Audit du moteur existant
 
@@ -241,3 +241,74 @@ Alternative upstream (péages évités), nombre de routes et recouvrement, sur l
 5. **Énergie adaptative** : apprendre localement, par véhicule, Wh/km par tranche de vitesse et température à partir des trajets OBD2 validés (PR #9), sans télémétrie ; le modèle générique C++ prend alors les coefficients appris (toujours ≥ 0).
 6. **Écran de préparation et panneau de navigation** : comparaison des 3 routes à partir de `RouteOption`, paysage qui exploite la largeur.
 7. **Dénivelé pour la voiture** : charger les altitudes en voiture et ajouter un coût de montée (la descente ne peut pas rendre le coût négatif sans casser A* : récupération plafonnée).
+
+## 10. Clôture de phase (16/12/2026, gel fonctionnel)
+
+Demandé par Guillaume le 16/12 à 10h24 : confirmer la compilation ARM64, ne corriger que d'éventuelles erreurs, préparer la comparaison avec le moteur historique, vérifier le repli, dire précisément ce qui marche. **Aucun code n'a changé dans cette étape** (documentation seulement). Rien n'est fusionné, la PR #13 reste hors de l'alpha.
+
+### 10.1 Compilation native ARM64
+
+- CI `volt-android` sur la tête `b0479d27` (code identique à `fc26ab77`), job « Debug APK (google, arm64) » n° 153299051530 : `:sdk:buildCMakeDebug[arm64-v8a][organicmaps]` puis `[264/264] Linking CXX shared library …/arm64-v8a/liborganicmaps.so`, `:app:assembleGoogleDebug`, `BUILD SUCCESSFUL in 4m 17s`. Le job « EV module tests and style » est vert aussi.
+- Premier passage : échec dans `:libs:car:testDebugUnitTest` au téléchargement Robolectric depuis Maven (réseau, sans lien avec le diff, déjà connu sur d'autres PR) ; relancé une fois, vert.
+- Aucune erreur de compilation ni régression trouvée, donc rien à corriger. `routing_tests` (426 tests) et les tests JVM `:libs:ev` (82) étaient verts sur ce même code.
+- Ce que cela ne prouve pas : que l'APK se lance, ni qu'un itinéraire calculé sur le téléphone est celui du benchmark Linux. Aucun essai téléphone n'a été fait.
+
+### 10.2 Moteur historique conservé comme repli
+
+- **L'alpha actuelle tourne entièrement sur le moteur historique** : la PR #13 n'est ni dans `main` (3dff4b98) ni dans la branche d'intégration.
+- **Aucune ligne du moteur upstream n'est supprimée.** Les accroches ajoutent un facteur et un coût qui valent exactement 1 et 0 en profil `Rapide` (`m_voltWeights` vaut `Fast` par défaut dans `EdgeEstimator`). Le piéton, le vélo et les autres véhicules sont forcés en `Rapide` (`index_router.cpp`, lecture du profil réservée à la voiture).
+- **Preuve d'identité** : test `Volt_Profiles_FastIsUpstream` ; benchmark : `volt-fast.jsonl` et `baseline.jsonl` (build `-DVOLT_BASELINE` sur upstream intact) donnent les mêmes durées, distances, classes de route et alternatives sur les 38 calculs.
+- **Comment revenir au moteur historique**, du plus léger au plus lourd :
+  1. réglage C++ `VoltNavigationProfile=fast` (pris en compte au calcul suivant, caches vidés au changement) ; limite : **aucun écran ne permet de le choisir aujourd'hui**, le réglage n'est pas accessible à l'utilisateur ;
+  2. une ligne : `kDefaultProfile = NavigationProfile::Fast` dans `volt_weighting.hpp`, ce qui livre le code sans changer aucune route ;
+  3. ne pas fusionner, ou annuler la fusion de la PR (commits séparés, accroches listées au §7).
+- Point ouvert pour la décision de fusion : le comportement par défaut de la voiture change (Intelligent). Si Guillaume préfère une première fusion neutre, l'option 2 le permet sans autre développement.
+
+### 10.3 Ce qui est opérationnel, simulé, ou en attente de données externes
+
+| Fonction | État réel | Où ça s'exécute aujourd'hui | Ce qui manque |
+|---|---|---|---|
+| Profils Rapide / Intelligent / Économique / Confort | **Opérationnel dans le moteur C++** : actif dans l'APK de la PR #13 (Intelligent par défaut) | moteur C++ (Linux, APK arm64 compilé) | écran de choix ; essais réels |
+| Pénalisation des petites routes et des virages | **Opérationnel** (fait partie des profils) | idem | calibrage sur trajets réels |
+| Coût énergétique dans le choix de route | **Modèle seulement** : formule générique 80 + 90·(v/100)² Wh/km, pas une mesure, pas de dénivelé en voiture | moteur C++ | apprentissage local à partir de données OBD2 validées (PR #9) |
+| « kWh » du benchmark | **Estimation** par le modèle e-208 de `:libs:ev`, jamais mesurée | outil de benchmark | relevés réels |
+| Choix des 3 itinéraires (`ChooseRoutes`) | **Code testé, non branché** : appelé par le benchmark et les tests, pas par le routeur de l'app | benchmark | appel depuis `IndexRouter` + JNI + écran (§9 étapes 1, 2, 6) |
+| Deuxième route sans péage différente | **Insuffisant** : 2 trajets sur 17 seulement | benchmark | méthode de pénalité (§9 étape 2) |
+| Hystérésis de recalcul (`DecideSwitch`) | **Code testé, non branché** : `RoutingSession` ne cherche toujours pas de meilleure route en cours de trajet | tests | §9 étape 4 |
+| Distances jusqu'aux étapes | **Code C++ testé, non exposé** (pas de JNI) | tests | JNI côté fil Android Auto |
+| `RouteOption` (Kotlin) | **Contrat testé, sans utilisateur** dans l'app | tests JVM | écran d'itinéraire |
+| Trafic | **Absent du calcul** : le trafic hérité de MAPS.ME est désactivé (`CreateTrafficStash` renvoie `nullptr`), le prototype de la PR #11 n'est pas branché | aucun | fournisseurs externes : flux Bison Futé ouverts limités au réseau DIR non concédé (pas d'A1, A16 sud, A26, A29 Sanef ; aucune vitesse plaçable en Somme / Pas-de-Calais) ; flux complémentaires soumis à demande d'accès non envoyée ; appariement sur graphe réel (`RoadGraphView`) à faire. Sans données, la durée reste celle du modèle de vitesse : **« pas de données » n'est jamais affiché comme « fluide »** |
+| Prix des péages | **Inconnu**, jamais inventé (`TollInfo.Tolled(priceEur = null)`) | aucun | source tarifaire ouverte à trouver |
+| Fermetures confirmées → bascule immédiate | **Règle codée, aucune source** | tests | trafic (PR #11, NO GO tant que l'appariement n'est pas validé) |
+
+### 10.4 Vérifications sur le benchmark (cartes OM 261110, sans trafic)
+
+Calculées sur les fichiers de `tools/volt/routing_bench/results-2026-12-16/`.
+
+- **Sans péage strict** : les 120 routes calculées « péages évités » (26 upstream, 26 Rapide, 24 Intelligent, 21 Économique, 23 Confort, alternatives comprises) ont **0 m de péage**. L'exclusion reste une contrainte, jamais une préférence.
+- **Avec péage** : l'autoroute à péage n'est proposée que si elle fait gagner au moins 5 min et 5 % : Amiens → Boulogne (76 min contre 132), Arras → Calais (65 contre 97), Amiens → Lille (85 contre 105). Béthune → Lens (gain 2,4 min) : non proposée, la route sans péage suffit. Amiens → Arras : Intelligent quitte de lui-même l'A29/A1 à péage pour la route directe (+2 min, −39 km, −13,6 kWh estimés).
+- **Petites routes** (résidentiel, desserte, chemins, voies non classées en ville) sur les routes principales voiture : 26,6 km upstream → 16,4 km Intelligent et Confort, 17,6 km Économique ; résidentiel + desserte seuls : 23,0 → 13,5 km. Cas net : Amiens → Longueau, 3,2 → 0,4 km (+1,5 min) ; Berck → Le Touquet 1,4 → 0,1 km (+0,8 min).
+- **Destinations rurales** non coupées : les 5 trajets ruraux gardent leur durée à ±0,2 min dans tous les profils (Doullens → Fruges 52,3 → 52,5 min en Confort au pire).
+- **Énergie (modèle)** : total des routes principales 279,8 kWh upstream → 258,7 Intelligent (−7,5 %), 230,0 Économique (−18 %), 260,6 Confort. Durée totale : +0,9 % Intelligent, +3,7 % Économique, +0,9 % Confort.
+- **Défaut confirmé, non corrigé (gel)** : Économique, Arras → Calais sans péage, 125 min pour 15,3 kWh contre 96 min pour 30,6 kWh. Le gain estimé est réel dans le modèle mais le détour n'est pas acceptable sans plafond de temps ; à traiter au calibrage (§9 étape 1), pas maintenant.
+- Piéton et vélo : identiques à l'upstream dans tous les profils.
+
+### 10.5 Protocole de comparaison moteur historique / nouveau moteur
+
+**A. Hors ligne, reproductible (sans téléphone).** À relancer à chaque modification du moteur ou mise à jour des cartes.
+
+1. Construire la référence sur `main` (`-DVOLT_BASELINE`) et la branche, même version de cartes, `tools/volt/routing_bench/run.sh` (exclut les `World*.mwm` de test du dépôt), 3 lancements, médiane des temps.
+2. Comparer avec `compare.py`. Critères d'acceptation proposés (à valider par Guillaume ou la contre-expertise) :
+   - `Rapide` strictement identique à la référence (sinon régression bloquante) ;
+   - piéton et vélo identiques ;
+   - 0 m de péage sur toutes les routes « péages évités » ;
+   - Intelligent : durée totale ≤ +3 %, aucun trajet à plus de +10 % ou +5 min, petites routes en baisse, trajets ruraux à ±2 % ;
+   - Économique : aucun trajet à plus de +15 % (non respecté aujourd'hui : Arras → Calais +30 %) ;
+   - temps de calcul ≤ +20 %, mémoire ≤ +15 %.
+3. Ajouter à `scenarios.tsv` les trajets habituels de Guillaume (simple ajout de lignes, coordonnées arrondies, pas d'adresse personnelle).
+
+**B. Sur le téléphone, à l'arrêt.** Deux APK : l'alpha (moteur historique) et l'artefact CI de la PR #13 (Intelligent). Pour chaque trajet de la liste : noter la durée, la distance, la présence de péage et une capture de l'aperçu. Attention : les deux APK ont le même identifiant ; si l'installation par-dessus est refusée (signature de debug différente d'une CI à l'autre, à vérifier), il faut désinstaller, ce qui efface les cartes téléchargées. Aucun des deux APK n'a encore été lancé sur le S26 Ultra avec ce code.
+
+**C. Sur la route.** Seulement après B, avec la même liste. Un moteur par trajet (jamais de manipulation en roulant), en alternant les jours et les heures pour ne pas comparer un trajet fluide à un trajet chargé. Relever : temps réel porte à porte, distance, passages par des rues résidentielles ou des chemins jugés inadaptés, ressenti (virages, ralentisseurs), recalculs, consommation lue sur l'ordinateur de bord de la voiture (l'OBD2 seulement une fois validé). Ce qui compte : Intelligent ne doit jamais faire passer par une rue que Guillaume juge inadaptée au transit, ni allonger un trajet rural.
+
+**D. Restitution.** Tableau par trajet (historique / nouveau), avec la source de chaque valeur (mesurée, estimée, lue sur la voiture), ajouté à ce rapport. Aucune conclusion sur le trafic tant qu'il n'est pas branché.

@@ -14,7 +14,7 @@ Rapport complet : [`docs/volt/ROUTING_ENGINE_REVIEW.md`](../ROUTING_ENGINE_REVIE
 | Distance jusqu'aux étapes le long du trajet | oui (C++) | oui | oui | non | non (JNI à faire) | non | non |
 | `RouteOption` (Kotlin) | oui | oui | oui | non | non | non | non |
 
-Vérifié dans l'environnement cloud : `routing_tests` (426 tests, dont 16 nouveaux) vert sur cette branche et sur la référence upstream ; `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck` vert (82 tests JVM, 6 nouveaux). Compilation Android avec NDK : seulement par la CI. Aucune CI verte ne vaut validation sur route.
+Vérifié dans l'environnement cloud : `routing_tests` (426 tests, dont 16 nouveaux) vert sur cette branche et sur la référence upstream ; `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck` vert (82 tests JVM, 6 nouveaux). Compilation Android native arm64-v8a : verte en CI sur `b0479d27` (job 153299051530, `liborganicmaps.so` lié, `assembleGoogleDebug` réussi). Aucune CI verte ne vaut validation sur route ; aucun essai téléphone.
 
 ### Résultats mesurés (21 trajets Somme / Pas-de-Calais / Lille, cartes OM 261110, sans trafic)
 
@@ -30,3 +30,7 @@ Garder et étendre le moteur Organic Maps ; séparer coût de sélection, ETA et
 ### Prochaines étapes
 
 Voir §9 du rapport : réglage des profils et écran de choix, vraie deuxième route sans péage (méthode de pénalité), trafic, recherche périodique d'une meilleure route, énergie apprise par véhicule, nouvel écran de préparation d'itinéraire.
+
+### Clôture de phase (16/12, gel fonctionnel)
+
+Rapport §10 : compilation ARM64 confirmée, aucune erreur à corriger ; moteur historique conservé à l'identique en profil Rapide (repli : réglage `fast`, ou `kDefaultProfile = Fast` en une ligne, ou ne pas fusionner) ; tableau opérationnel / modèle / non branché / en attente de fournisseurs (trafic absent du calcul) ; vérifications péage / sans péage / énergie / petites routes ; protocole de comparaison en 4 temps (benchmark hors ligne, téléphone à l'arrêt, route, restitution). Documentation seulement, aucun code modifié.

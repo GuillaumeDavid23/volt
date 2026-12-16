@@ -67,6 +67,16 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         return best.values.map { it.second }.sortedBy { it.routeKm }
     }
 
+    /**
+     * Km left to drive before the route point closest to ([lat], [lon]), given [remainingKm] to the destination
+     * on this same route. Null when that point is more than one sample behind: it was already passed.
+     */
+    fun kmAhead(lat: Double, lon: Double, remainingKm: Double): Double? {
+        val closest = marks.minBy { Geo.distanceKm(it.lat, it.lon, lat, lon) }
+        val ahead = closest.km - (lengthKm - remainingKm)
+        return if (ahead < -chunkKm) null else ahead.coerceAtLeast(0.0)
+    }
+
     /** Adds interpolated points so no gap exceeds [chunkKm]: long straight roads have few junctions. */
     private fun densify(points: List<RoutePoint>): List<RoutePoint> {
         val out = ArrayList<RoutePoint>(points.size)

@@ -65,6 +65,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private Trip mTrip = new Trip.Builder().setLoading(true).build();
   @Nullable
   private RoutingInfo mLastRoutingInfo;
+  private final VoltCarTrip mVoltTrip = new VoltCarTrip();
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -153,6 +154,13 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     Logger.i(TAG);
     getLocationHelper().stopNavigationSimulation();
     mRouteSimulationEnabled = false;
+  }
+
+  @Override
+  public void onBuiltRoute()
+  {
+    // Volt: a reroute changes the route profile used for the distance to the next charging stop.
+    mVoltTrip.reset();
   }
 
   @Override
@@ -352,7 +360,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     return simulateRouteActionBuilder.build();
   }
 
-  // Volt: rebuilds the action strip while no location arrives (car stopped), so a stale battery reading is marked.
+  // Volt: rebuilds the trip and the action strip while no location arrives (car stopped, no GPS fix), so a stale
+  // battery reading is marked and the arrival estimate next to the arrival time disappears.
   private static final long BATTERY_REFRESH_MS = 30_000;
   @Nullable
   private Handler mBatteryRefreshHandler;
@@ -360,7 +369,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     @Override
     public void run()
     {
-      invalidate();
+      updateTrip(/* location */ null);
       if (mBatteryRefreshHandler != null)
         mBatteryRefreshHandler.postDelayed(this, BATTERY_REFRESH_MS);
     }
@@ -373,7 +382,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
-    mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE);
+    mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
+                                    mVoltTrip.createTripText(getCarContext(), info));
     mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);
     invalidate();

@@ -47,7 +47,7 @@ Les noms du cahier des charges correspondent à ces classes :
 | VoltNav Voice (expérimental) | `ev/voice/` (profils, niveaux, `SpeechQueue`, `NavVoice`, `SpeechNormalizer`, `EvAnnouncements`) + `app/.../voice/` (`VoltNavVoice`, `VoiceSettingsActivity`, `VoiceLabActivity`) | Branché sur la navigation derrière un interrupteur **éteint par défaut**, repli voix système ; compilé et testé en JVM, non essayé sur téléphone ; voir `VOICE.md` |
 | AndroidAutoIntegration | `VoltCarUi`, `VoltCarTrip` + quelques lignes dans les écrans | Compilé ; app visible dans le lanceur Android Auto du S26 Ultra (16/12) ; navigation non testée sur DHU ni voiture |
 | État partagé | `VoltVehicle` | Fait, testé |
-| Cartes utiles autour de vous | `ev/maps/` (`NearbyRegions` échantillonnage et tri par distance, `MapBatchPlanner` plafond 10 régions / 1 Go, marge 500 Mo, réseau) + JNI `MapManager.nativeFindCountries` | Planificateur testé en JVM ; écran à venir ; voir `reviews/GLOBAL_REVIEW_MAPS.md` |
+| Cartes utiles autour de vous | `ev/maps/` (`NearbyRegions` échantillonnage et tri par distance, `MapBatchPlanner` plafond 10 régions / 1 Go, marge 500 Mo, réseau) + JNI `MapManager.nativeFindCountries` + écran `app/maps/VoltNearbyMapsActivity` (entrée placée par le chantier UX 2.1) | Planificateur testé en JVM ; écran compilé, non essayé sur téléphone ; voir `reviews/GLOBAL_REVIEW_MAPS.md` |
 
 ## Flux de données
 

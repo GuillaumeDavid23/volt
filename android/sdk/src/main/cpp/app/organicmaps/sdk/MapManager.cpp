@@ -341,6 +341,25 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_downloader_MapManager_nativeFindCount
       env, g_framework->NativeFramework()->GetCountryInfoGetter().GetRegionCountryId(mercator::FromLatLon(lat, lon)));
 }
 
+// Volt: batch of nativeFindCountry for the "maps around you" planner; "" where no region.
+// static @NonNull String[] nativeFindCountries(double[] lats, double[] lons);
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_downloader_MapManager_nativeFindCountries(JNIEnv * env, jclass,
+                                                                                         jdoubleArray jlats,
+                                                                                         jdoubleArray jlons)
+{
+  jsize const size = env->GetArrayLength(jlats);
+  CHECK_EQUAL(size, env->GetArrayLength(jlons), ());
+  std::vector<jdouble> lats(size), lons(size);
+  env->GetDoubleArrayRegion(jlats, 0, size, lats.data());
+  env->GetDoubleArrayRegion(jlons, 0, size, lons.data());
+
+  auto const & getter = g_framework->NativeFramework()->GetCountryInfoGetter();
+  std::vector<storage::CountryId> ids(size);
+  for (jsize i = 0; i < size; ++i)
+    ids[i] = getter.GetRegionCountryId(mercator::FromLatLon(lats[i], lons[i]));
+  return jni::ToJavaStringArray(env, ids);
+}
+
 // static boolean nativeIsDownloading();
 JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsDownloading(JNIEnv * env, jclass clazz)
 {

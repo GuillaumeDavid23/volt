@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt : cartes utiles autour de vous (régions hors ligne dans un rayon). -->
+<resources>
+  <string name="volt_nearby_title">Cartes autour de vous</string>
+  <string name="volt_nearby_radius">Rayon autour de votre position</string>
+  <string name="volt_nearby_25">25 km</string>
+  <string name="volt_nearby_50">50 km</string>
+  <string name="volt_nearby_100">100 km</string>
+  <string name="volt_nearby_searching">Recherche des régions…</string>
+  <string name="volt_nearby_no_location">Votre position n’est pas encore connue. Activez la localisation, puis revenez.</string>
+  <string name="volt_nearby_none">Aucune région à moins de %1$d km.</string>
+  <string name="volt_nearby_all_present">Les %1$d régions à moins de %2$d km sont déjà sur ce téléphone.</string>
+  <string name="volt_nearby_found">%1$d régions à moins de %2$d km, dont %3$d déjà sur ce téléphone.</string>
+  <string name="volt_nearby_row">%1$s · %2$s · %3$s</string>
+  <string name="volt_nearby_here">ici</string>
+  <string name="volt_nearby_km">%1$d km</string>
+  <string name="volt_nearby_update">mise à jour, %1$s</string>
+  <string name="volt_nearby_installed">sur ce téléphone</string>
+  <string name="volt_nearby_queued">en téléchargement</string>
+  <string name="volt_nearby_download_none">Rien à télécharger</string>
+  <plurals name="volt_nearby_download">
+    <item quantity="one">Télécharger %1$d carte (%2$s)</item>
+    <item quantity="many">Télécharger %1$d cartes (%2$s)</item>
+    <item quantity="other">Télécharger %1$d cartes (%2$s)</item>
+  </plurals>
+  <string name="volt_nearby_summary_wifi">%1$s à télécharger en Wi-Fi, %2$s libres ensuite.</string>
+  <string name="volt_nearby_summary_mobile">%1$s à télécharger en données mobiles, %2$s libres ensuite. Votre réglage des données mobiles s’applique.</string>
+  <string name="volt_nearby_too_many">%1$d cartes au plus à la fois. Décochez-en, ou passez par Cartes hors ligne.</string>
+  <string name="volt_nearby_too_large">%1$s au plus à la fois. Décochez-en, ou passez par Cartes hors ligne.</string>
+  <string name="volt_nearby_no_space">Espace insuffisant : VoltNav garde au moins %1$s libres.</string>
+  <string name="volt_nearby_offline">Pas de connexion. Connectez-vous pour télécharger.</string>
+  <string name="volt_nearby_hint">Rien n’est téléchargé avant l’appui sur le bouton. Les cartes viennent des serveurs Organic Maps, avec les données OpenStreetMap.</string>
+</resources>

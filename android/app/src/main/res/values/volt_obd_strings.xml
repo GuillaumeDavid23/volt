@@ -85,4 +85,6 @@
   <string name="volt_battery_obd_not_approved">The adapter answers but its battery level is not approved yet: see the OBD2 lab.</string>
   <string name="volt_age_seconds">%1$d s</string>
   <string name="volt_age_minutes">%1$d min</string>
+  <string name="volt_obd_lab_profile_choose">Choose your vehicle…</string>
+  <string name="volt_obd_lab_profile_none">No vehicle chosen: VoltNav does not query the car until you pick its profile. The simulator uses the Peugeot e-208 profile.</string>
 </resources>

@@ -15,7 +15,11 @@ class PriorityVehicleDataProvider(
 ) : BaseVehicleDataProvider() {
     private val listener = VehicleDataProvider.Listener { _, _ -> recompute() }
 
+    @Volatile
+    private var running = false
+
     override fun start() {
+        running = true
         sources.forEach {
             it.addListener(listener)
             it.start()
@@ -24,11 +28,14 @@ class PriorityVehicleDataProvider(
     }
 
     override fun stop() {
+        running = false
         sources.forEach {
             it.removeListener(listener)
             it.stop()
         }
-        publish(ConnectionState.DISCONNECTED)
+        synchronized(this) { activeSource = null }
+        // Stopped: nothing may be read from here until the next start, not even an old reading with its age.
+        invalidate()
     }
 
     /** The source whose reading navigation uses right now, or null. */
@@ -40,24 +47,25 @@ class PriorityVehicleDataProvider(
 
     @Synchronized
     private fun recompute() {
+        if (!running) return
         val now = clock()
-        val allowed = sources.filter { s -> s.lastBattery?.source?.usableForCalculations == true }
-        val fresh = allowed.firstOrNull { s -> !s.lastBattery!!.isStale(now) }
-        if (fresh != null) {
-            update(fresh, linkState())
-            return
-        }
+        // One read per source: a source may publish while we choose, the choice must use a single value of each.
+        val readings = sources.map {
+            it to it.lastBattery
+        }.filter { (_, b) -> b?.source?.usableForCalculations == true }
+        val fresh = readings.firstOrNull { (_, b) -> !b!!.isStale(now) }
         // Nothing fresh: keep the most recent allowed reading so it can be shown with its age, never as current.
-        update(allowed.maxByOrNull { it.lastBattery!!.timestampMs }, linkState())
+        val chosen = fresh ?: readings.maxByOrNull { (_, b) -> b!!.timestampMs }
+        update(chosen?.first, chosen?.second, linkState())
     }
 
     /** Publishes only on change: [refresh] runs on every read and listeners must not loop on it. */
-    private fun update(active: VehicleDataProvider?, state: ConnectionState) {
-        val battery = active?.lastBattery
-        val sameBattery = battery == null || battery === lastBattery
-        if (active === activeSource && state == connectionState && sameBattery) return
+    private fun update(active: VehicleDataProvider?, battery: BatteryState?, state: ConnectionState) {
+        val current = snapshot
+        if (active === activeSource && state == current.state && battery === current.battery) return
         activeSource = active
-        publish(state, battery)
+        // No allowed reading left (sources cleared, vehicle changed): drop ours too instead of keeping an old one.
+        if (battery == null) invalidate(state) else publish(state, battery)
     }
 
     /** The link state is the first source's (the adapter): a typed value does not mean "connected to the car". */

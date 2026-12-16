@@ -28,13 +28,16 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
     /** A typed value goes stale after [BatteryState.MANUAL_MAX_AGE_MS]; the driver is asked to type it again. */
     MANUAL(true, BatteryState.MANUAL_MAX_AGE_MS),
     SIMULATOR(true, BatteryState.DEFAULT_MAX_AGE_MS),
-    UNKNOWN(true, BatteryState.DEFAULT_MAX_AGE_MS),
+
+    /** Source not declared by its producer: shown, never used in calculations. Every Volt provider sets its own. */
+    UNKNOWN(false, BatteryState.DEFAULT_MAX_AGE_MS),
 }
 
 /**
  * Battery snapshot. Every nullable field means "not available": never fill it with a guess.
  *
  * @param timestampMs wall-clock time of the reading, used to detect stale data.
+ * @param validUntilMs optional earlier end of validity set by the producer (a manual entry while driving).
  */
 data class BatteryState(
     val socPercent: Double,
@@ -47,6 +50,7 @@ data class BatteryState(
     val batteryTempC: Double? = null,
     val outsideTempC: Double? = null,
     val source: TelemetrySource = TelemetrySource.UNKNOWN,
+    val validUntilMs: Long? = null,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }
@@ -54,7 +58,17 @@ data class BatteryState(
 
     fun ageMs(nowMs: Long): Long = nowMs - timestampMs
 
-    fun isStale(nowMs: Long, maxAgeMs: Long = source.maxAgeMs): Boolean = ageMs(nowMs) > maxAgeMs
+    /**
+     * Too old for calculations: older than [maxAgeMs], past [validUntilMs], or dated in the future by more than
+     * [CLOCK_SKEW_MS] (system clock moved back, or a bad timestamp): an age that cannot be trusted is never "fresh".
+     */
+    fun isStale(nowMs: Long, maxAgeMs: Long = source.maxAgeMs): Boolean {
+        val age = ageMs(nowMs)
+        return age > maxAgeMs || age < -CLOCK_SKEW_MS || (validUntilMs != null && nowMs > validUntilMs)
+    }
+
+    /** Whether range, planning and arrival estimates may use this reading at [nowMs]. */
+    fun usableAt(nowMs: Long): Boolean = source.usableForCalculations && !isStale(nowMs)
 
     /** Energy left in kWh: measured value if any, otherwise SoC times usable capacity. */
     fun availableEnergyKwh(usableCapacityKwh: Double): Double = energyKwh ?: (socPercent / 100.0 * usableCapacityKwh)
@@ -62,7 +76,13 @@ data class BatteryState(
     companion object {
         const val DEFAULT_MAX_AGE_MS = 2 * 60 * 1000L
 
-        /** A manual entry describes the battery at one moment; after 30 min of driving it no longer does. */
+        /**
+         * A manual entry describes the battery at one moment: parked, it holds 30 min; driving shortens it
+         * ([ManualVehicleDataProvider.setDriving]).
+         */
         const val MANUAL_MAX_AGE_MS = 30 * 60 * 1000L
+
+        /** Tolerated difference between the producer's clock and ours (the phone clock is the only one today). */
+        const val CLOCK_SKEW_MS = 5_000L
     }
 }

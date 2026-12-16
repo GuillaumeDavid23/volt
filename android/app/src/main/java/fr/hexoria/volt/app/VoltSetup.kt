@@ -19,6 +19,7 @@ import fr.hexoria.volt.app.obd.ObdReadingsStore
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
+import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.ObdLog
@@ -77,25 +78,12 @@ object VoltSetup {
         val app = context.applicationContext
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val profile = profile(app)
-        val address = prefs.getString(KEY_OBD_ADDRESS, null)
         if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {
             manual.restore(prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(), prefs.getLong(KEY_MANUAL_TIME, 0L))
         }
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
-        simulator = null
-        val obd: ObdVehicleDataProvider? = when {
-            prefs.getBoolean(KEY_SIMULATION, false) -> {
-                val sim = SimulatedElm327(profile, simulationScenario(app), driveKw = SIM_DRIVE_KW)
-                simulator = sim
-                ObdVehicleDataProvider(sim, profile, DataOrigin.SIMULATED, obdLog)
-            }
-
-            address != null && hasConnectPermission(app) ->
-                ObdVehicleDataProvider(transport(app, address), profile, DataOrigin.MEASURED, obdLog)
-
-            else -> null
-        }
-        obd?.navigationApproved = isApproved(app, profile)
+        val obd = createObdProvider(app, profile)
+        obd?.let { it.navigationApproved = isApproved(app, it.profile) }
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
@@ -106,6 +94,26 @@ object VoltSetup {
         }
         VoltVehicle.use(provider, profile.energyProfile ?: VoltVehicle.profile)
         installLifecycle(app)
+    }
+
+    private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val chosen = selectedProfile(app)
+        val address = prefs.getString(KEY_OBD_ADDRESS, null)
+        simulator = null
+        return when {
+            prefs.getBoolean(KEY_SIMULATION, false) -> {
+                val sim = SimulatedElm327(profile, simulationScenario(app), driveKw = SIM_DRIVE_KW)
+                simulator = sim
+                ObdVehicleDataProvider(sim, profile, DataOrigin.SIMULATED, obdLog)
+            }
+
+            // A real car is only queried with a profile the driver picked: never a default one.
+            address != null && chosen != null && hasConnectPermission(app) ->
+                ObdVehicleDataProvider(transport(app, address), chosen, DataOrigin.MEASURED, obdLog)
+
+            else -> null
+        }
     }
 
     /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
@@ -183,12 +191,22 @@ object VoltSetup {
             },
         )
         RoutingController.get().addNavigationStateListener { active ->
+            manual.setDriving(if (active) drivingBudgetMs() else null)
             if (active) {
                 resume()
             } else if (!appVisible) {
                 pause()
             }
         }
+    }
+
+    /** How long a typed level holds while driving: 5 % of the battery at the estimator's 90 km/h consumption. */
+    private fun drivingBudgetMs(): Long? {
+        val kwhPerKm = VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, BUDGET_SPEED_KMH))
+        return ManualVehicleDataProvider.drivingBudgetMs(
+            VoltVehicle.profile.usableCapacityKwh,
+            kwhPerKm * BUDGET_SPEED_KMH,
+        )
     }
 
     private fun pause() {
@@ -206,9 +224,12 @@ object VoltSetup {
         provider.start()
     }
 
-    fun profile(context: Context): ObdVehicleProfile =
+    /** Profile shown by default (simulator, lab). A real car is only queried with [selectedProfile]. */
+    fun profile(context: Context): ObdVehicleProfile = selectedProfile(context) ?: ObdProfiles.PEUGEOT_E208_2020
+
+    /** Profile explicitly picked by the driver in the lab, or null. */
+    fun selectedProfile(context: Context): ObdVehicleProfile? =
         ObdProfiles.byId(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_PROFILE, null))
-            ?: ObdProfiles.PEUGEOT_E208_2020
 
     fun obdAddress(context: Context): String? =
         PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_OBD_ADDRESS, null)
@@ -252,7 +273,19 @@ object VoltSetup {
     }
 
     fun saveProfile(context: Context, profile: ObdVehicleProfile) {
-        PreferenceManager.getDefaultSharedPreferences(context).edit { putString(KEY_PROFILE, profile.id) }
+        val previous = selectedProfile(context)
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putString(KEY_PROFILE, profile.id)
+            // Another car: a level typed for the previous one must not carry over.
+            if (previous != null && previous.energyProfile != profile.energyProfile) {
+                remove(KEY_MANUAL_SOC)
+                remove(KEY_MANUAL_TIME)
+            }
+        }
+        if (previous != null && previous.energyProfile != profile.energyProfile) {
+            manual.clear()
+            obdLog.event("vehicle changed: manual battery level cleared")
+        }
         start(context)
     }
 
@@ -294,4 +327,5 @@ object VoltSetup {
 
     /** Simulated car drains as if driving at about 90 km/h. */
     private const val SIM_DRIVE_KW = 14.0
+    private const val BUDGET_SPEED_KMH = 90.0
 }

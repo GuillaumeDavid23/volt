@@ -1,0 +1,64 @@
+# Revue PR #9 — OBD2 et télémétrie véhicule
+
+**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `1c54d512` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
+
+Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT.md), [`docs/volt/OBD2.md`](../OBD2.md) (PID, sources, licences), [`docs/volt/TELEMETRY.md`](../TELEMETRY.md) (contrat commun pour AA, UI, notifications, routage). Procédure d'essai à l'arrêt : [`docs/volt/OBD2_FIRST_TEST.md`](../OBD2_FIRST_TEST.md).
+
+### État par niveau de preuve
+
+| Élément | Implémenté | Compilé | Testé auto | Simulé | Téléphone | Android Auto | Véhicule |
+|---|---|---|---|---|---|---|---|
+| Garde-fou lecture seule (`Elm327.isAllowed` : services 01/09/22, AT listées) | oui | oui | oui (chaque commande de chaque profil, cycles enregistrés) | oui | non | — | non |
+| Transport BLE (`BleObdTransport`), sessions GATT isolées | oui | oui (CI) | choix du canal GATT seulement | non | non | — | non |
+| File de requêtes, délais, veille, reconnexion, saut d'horloge | oui | oui | oui | oui (4 scénarios) | non | — | non |
+| Profils e-208 2019-2023, e-208 2023+, Kona 1re et 2e gén. | oui | oui | oui (formules, octets) | oui | non | — | non |
+| Validation du SoC par le conducteur avant calcul | oui | oui | oui | oui | non | — | non |
+| Saisie manuelle (30 min à l'arrêt, budget 5 % en roulant) | oui | oui | oui | — | non | non | — |
+| Hub multi-sources (`PriorityVehicleDataProvider`, instantanés) | oui | oui | oui (dont accès concurrents) | — | non | non | — |
+| Laboratoire OBD2, relevés CSV, journal anonymisé | oui | oui | format CSV et anonymisation | oui | non | — | non |
+| Android Auto comme source (`CAR_HOST`) | non (contrat prêt, exclu des calculs) | — | `TelemetryContractTest` | — | — | non | — |
+
+Vérifié sur `1c54d512` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **111 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
+
+### Corrections demandées (contre-expertise, section 5) et faites
+
+| Demande | Fait | Où | Test |
+|---|---|---|---|
+| Callbacks BLE tardifs, sessions GATT isolées | Chaque connexion a son callback et ses files (`Session`) ; un callback d'une connexion fermée tombe dans des files que plus personne ne lit ; `close()` réveille un lecteur en attente | `app/.../BleObdTransport.kt` l. 56-108, 287 | lecture du code (API Android, pas de test JVM) ; à observer à l'essai (coupure Bluetooth) |
+| Courses, délais, interruptions, fermeture | Délais sur `System.nanoTime` (insensibles à l'horloge) ; une seule requête en vol, un seul fil ; purge avant écriture ; `close()` ne lève jamais | `BleObdTransport.kt`, `ObdVehicleDataProvider.loop` | `ObdProviderTest` (pertes de liaison, réponses peu fiables) |
+| Permissions refusées ou révoquées | `SecurityException` traitée comme perte de liaison dans le transport (`bt { }`, l. 111) et dans la boucle (l. 148) ; sans permission, la source n'est pas créée | `BleObdTransport.kt`, `ObdVehicleDataProvider.kt`, `VoltSetup.createObdProvider` | lecture du code ; Android redémarre l'app quand on retire une permission |
+| Une seule requête active | Inchangé : un fil, `send` seul chemin vers le transport | `ObdVehicleDataProvider.send` | `ObdProviderTest` (enregistrement de tout ce qui part) |
+| Lecture seule, audit des commandes | Liste blanche inchangée ; aucune commande ajoutée | `ev/.../obd/Elm327.kt` l. 16-30 | `Elm327Test` (refus de 04, 10, 11, 14, 27, 2E, 2F, 31, 3E, ATMA, ATBD, ATPP, ATCS) |
+| PID insuffisamment vérifiés au labo seulement | Seul un SoC `VEHICLE_VALIDATED` ou validé par le conducteur va aux calculs ; aucun profil n'est `VEHICLE_VALIDATED` | `ObdVehicleDataProvider.feedsNavigation` | `ObdProviderTest.measuredValuesNeedApprovalEvenForAssumedProfiles`, `ObdProfilesTest.documentedIsNotValidated` |
+| Jamais de profil activé automatiquement | La voiture n'est interrogée qu'avec un profil choisi ; le labo propose « Choisir votre véhicule… » sans présélection ; le simulateur garde e-208 par défaut | `VoltSetup.selectedProfile` l. 230, `createObdProvider` l. 98, `ObdLabActivity.addProfileSection` | lecture du code |
+| Hub : instantanés cohérents | État + batterie dans un seul champ `@Volatile` (`TelemetrySnapshot`) ; une lecture par source | `VehicleDataProvider.kt` l. 29-70, `PriorityVehicleDataProvider.recompute` l. 49 | `TelemetryContractTest.snapshotStaysConsistentUnderConcurrentSources` |
+| Hub : invalidation (déconnexion, véhicule, arrêt) | Arrêt : valeur oubliée, `refresh()` ignoré ; plus aucune source : absence publiée ; changement de véhicule : saisie manuelle effacée ; déconnexion OBD2 : dernière valeur gardée **avec son âge**, périmée après 2 min | `PriorityVehicleDataProvider` l. 30, 63 ; `VoltSetup.saveProfile` l. 274 | `stoppedHubForgetsAndIgnoresRefresh`, `hubDropsReadingWhenSourcesHaveNone` |
+| Saisie manuelle en roulant | Budget de dérive : le temps de consommer 5 % de la batterie au rythme estimé à 90 km/h (≈ 10 min e-208), jamais rallongé après le trajet | `ManualVehicleDataProvider.setDriving`, `VoltSetup` l. 193 | `manualEntryHoldsLessWhileDriving` |
+| Changements d'heure, horodatages incohérents | Donnée datée de plus de 5 s dans le futur = périmée ; planificateur OBD2 relance une échéance plus lointaine que tout intervalle | `BatteryState.isStale` l. 65, `ObdVehicleDataProvider` l. 200 | `readingFromTheFutureIsStale` |
+| `TelemetrySource.UNKNOWN` | Plus autorisée aux calculs ; `freshBattery` vérifie la source | `BatteryState.kt` l. 33, `VoltVehicle.freshBattery` | `unknownAndCarHostSourcesNeverReachCalculations` |
+| Ne jamais confondre simulé, manuel, estimé, mesuré | « SIM », « ✎ », « ? » dans `shortLabel` ; provenance détaillée dans l'UI | `VoltVehicle`, `VoltBatteryUi` | `ManualAndPriorityTest`, `TelemetryContractTest` |
+| Architecture commune de télémétrie | Contrat écrit pour AA, UI, notifications, routage | `docs/volt/TELEMETRY.md` | — |
+| Instantané immuable (demande de la revue PR #7) | `VoltVehicle.snapshot(...)` → `VehicleTelemetry` : donnée, origine, fraîcheur, statut et estimations tirés d'une seule lecture | `ev/.../VehicleTelemetry.kt`, `VoltVehicle.snapshot` | `snapshotDerivesEverythingFromOneReading` |
+| Android Auto diagnostique seulement | `CAR_HOST` exclu des calculs | `TelemetrySource` | `unknownAndCarHostSourcesNeverReachCalculations` |
+
+### Points qui dépendent d'autres fils
+
+- **UI (PR #8)** : l'écran Véhicule (`VoltVehicleFragment`) lit `provider?.lastBattery` et ne distingue que `SIMULATED` ; il doit afficher `VoltBatteryUi.provenanceLines` et proposer `VoltBatteryUi.askManualLevel`. Le labo est déjà ouvert depuis `VoltObdFragment` sur la branche d'intégration ; garder la carte « Choisir votre véhicule » du labo comme seul choix de profil.
+- **Android Auto (PR #7)** : `VoltCarTrip.createTripText` doit lire `VoltVehicle.snapshot(...)` une seule fois au lieu de `arrivalEstimate` puis `freshBattery` ; garder « SIM », « ✎ », « ? » dans toutes les variantes courtes ; `VoltCarDataProbe` → source `CAR_HOST` plus tard.
+- **Notifications, voix** : alerter seulement sur `freshBattery` ; une perte OBD2 n'alerte que si elle fait perdre la dernière source utilisable pendant un trajet.
+- **Intégration** : `android/app/build.gradle` doit autoriser `BLUETOOTH_SCAN` (neverForLocation) et `BLUETOOTH_ADMIN` (maxSdk 30) dans la liste des permissions (commit `4b6a788e`). Fichiers en conflit probable : `VoltSetup.kt`, `VoltVehicleActivity.kt`, `AndroidManifest.xml`, `volt_obd_strings.xml`, docs `ARCHITECTURE`/`DECISIONS`/`ROADMAP`.
+
+### Anomalies et risques restants
+
+- Rien n'a été essayé sur le Vgate ni sur la voiture : UUID GATT (une seule source), prise en charge de `ATFCSM1`, signe du courant, PID e-208 51 kWh et Kona SX2 supposés.
+- Les utilisateurs qui avaient un boîtier configuré sans profil (alpha.1) doivent choisir le profil dans le labo avant toute lecture.
+- La validation par le conducteur repose sur une comparaison à un seul niveau de batterie ; `VEHICLE_VALIDATED` en demande trois.
+- Budget de la saisie manuelle fondé sur le temps et une vitesse type, pas sur l'énergie réellement consommée.
+- `ATZ` reste autorisé (réinitialisation du boîtier, pas de la voiture), non utilisé.
+- OBDb (CC BY-SA) demande à être prévenu avant une diffusion publique.
+
+### Prochaines étapes
+
+1. Essai à l'arrêt du 17/12 (procédure), puis niveaux de confiance mis à jour d'après les relevés seulement.
+2. Source `CAR_HOST` depuis la PR #7, diagnostic seulement.
+3. Décompte énergétique de la saisie manuelle ; puissance de recharge dédiée après validation du signe du courant.

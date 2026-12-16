@@ -49,79 +49,103 @@ class BleObdTransport(
         data class Written(val status: Int) : Event()
     }
 
-    private val events = LinkedBlockingQueue<Event>()
-    private val incoming = LinkedBlockingQueue<ByteArray>()
+    /**
+     * One GATT connection with its own callback and queues. Android may still deliver callbacks for a closed
+     * connection; they land in that connection's queues, which nobody reads any more, and never in the next one.
+     */
+    private inner class Session {
+        val events = LinkedBlockingQueue<Event>()
+        val incoming = LinkedBlockingQueue<ByteArray>()
 
-    @Volatile
-    private var gatt: BluetoothGatt? = null
+        @Volatile
+        var gatt: BluetoothGatt? = null
 
-    @Volatile
-    private var connected = false
-    private var channel: BleSerialChannel? = null
-    private var writeChar: BluetoothGattCharacteristic? = null
+        @Volatile
+        var connected = false
 
-    private val callback = object : BluetoothGattCallback() {
-        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            connected = newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS
-            events.offer(Event.Connection(connected, status))
-            if (!connected) {
-                incoming.offer(LINK_DOWN)
-                if (gatt != null) onLinkLost() // not after our own close()
+        val callback = object : BluetoothGattCallback() {
+            private fun mine(g: BluetoothGatt) = session === this@Session && (gatt == null || gatt === g)
+
+            override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+                if (!mine(g)) return
+                connected = newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS
+                events.offer(Event.Connection(connected, status))
+                if (!connected) {
+                    incoming.offer(LINK_DOWN)
+                    if (gatt != null) onLinkLost() // not after our own close(), which clears gatt first
+                }
             }
-        }
 
-        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
-            events.offer(Event.Services(status))
-        }
+            override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+                if (mine(g)) events.offer(Event.Services(status))
+            }
 
-        override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
-            events.offer(Event.DescriptorWritten(status))
-        }
+            override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
+                if (mine(g)) events.offer(Event.DescriptorWritten(status))
+            }
 
-        override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
-            events.offer(Event.Written(status))
-        }
+            override fun onCharacteristicWrite(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) {
+                if (mine(g)) events.offer(Event.Written(status))
+            }
 
-        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
-            incoming.offer(value)
-        }
+            override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
+                if (mine(g)) incoming.offer(value)
+            }
 
-        @Deprecated("Called before Android 13 only")
-        @Suppress("DEPRECATION")
-        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) incoming.offer(c.value ?: ByteArray(0))
+            @Deprecated("Called before Android 13 only")
+            @Suppress("DEPRECATION")
+            override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && mine(g)) {
+                    incoming.offer(c.value ?: ByteArray(0))
+                }
+            }
         }
     }
 
-    override fun open() {
+    @Volatile
+    private var session: Session? = null
+    private var channel: BleSerialChannel? = null
+    private var writeChar: BluetoothGattCharacteristic? = null
+
+    /** Runs a Bluetooth call; a permission revoked while connected surfaces as a link failure, not a crash. */
+    private inline fun <T> bt(block: () -> T): T = try {
+        block()
+    } catch (e: SecurityException) {
+        throw IOException("Bluetooth permission revoked: ${e.message}", e)
+    }
+
+    override fun open() = bt { openSession() }
+
+    @Suppress("ThrowsCount") // Each failure has its own message for the diagnostic log.
+    private fun openSession() {
         close()
-        events.clear()
-        incoming.clear()
+        val session = Session().also { this.session = it }
         val manager = context.getSystemService(BluetoothManager::class.java) ?: throw IOException("No Bluetooth")
         val adapter = manager.adapter ?: throw IOException("No Bluetooth adapter")
         if (!adapter.isEnabled) throw IOException("Bluetooth is off")
         val device = adapter.getRemoteDevice(address)
-        val g = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+        val g = device.connectGatt(context, false, session.callback, BluetoothDevice.TRANSPORT_LE)
             ?: throw IOException("connectGatt refused")
-        gatt = g
+        session.gatt = g
         try {
-            val c = await<Event.Connection>(CONNECT_TIMEOUT_MS) ?: throw IOException("BLE connection timeout")
+            val c = await<Event.Connection>(session, CONNECT_TIMEOUT_MS) ?: throw IOException("BLE connection timeout")
             if (!c.connected) throw IOException("BLE connection failed, status ${c.status}")
             if (!g.discoverServices()) throw IOException("Service discovery refused")
-            val s = await<Event.Services>(DISCOVERY_TIMEOUT_MS) ?: throw IOException("Service discovery timeout")
+            val s =
+                await<Event.Services>(session, DISCOVERY_TIMEOUT_MS) ?: throw IOException("Service discovery timeout")
             if (s.status !=
                 BluetoothGatt.GATT_SUCCESS
             ) {
                 throw IOException("Service discovery failed, status ${s.status}")
             }
-            selectChannel(g)
+            selectChannel(session, g)
         } catch (e: IOException) {
             close()
             throw e
         }
     }
 
-    private fun selectChannel(g: BluetoothGatt) {
+    private fun selectChannel(session: Session, g: BluetoothGatt) {
         val infos = g.services.flatMap { s ->
             s.characteristics.map { c ->
                 val p = c.properties
@@ -139,7 +163,7 @@ class BleObdTransport(
         val candidates = BleSerialProfiles.candidates(infos)
         if (candidates.isEmpty()) throw IOException("No serial-like GATT service: not an OBD adapter?")
         for (candidate in candidates) {
-            if (tryChannel(g, candidate)) {
+            if (tryChannel(session, g, candidate)) {
                 log?.event("BLE channel: ${candidate.origin}")
                 return
             }
@@ -148,7 +172,7 @@ class BleObdTransport(
         throw IOException("No GATT channel answered ATI")
     }
 
-    private fun tryChannel(g: BluetoothGatt, candidate: BleSerialChannel): Boolean {
+    private fun tryChannel(session: Session, g: BluetoothGatt, candidate: BleSerialChannel): Boolean {
         val notify = find(g, candidate.notify) ?: return false
         val write = find(g, candidate.write) ?: return false
         if (!g.setCharacteristicNotification(notify, true)) return false
@@ -167,7 +191,7 @@ class BleObdTransport(
             g.writeDescriptor(cccd)
         }
         if (!started) return false
-        val written = await<Event.DescriptorWritten>(GATT_OP_TIMEOUT_MS) ?: return false
+        val written = await<Event.DescriptorWritten>(session, GATT_OP_TIMEOUT_MS) ?: return false
         if (written.status != BluetoothGatt.GATT_SUCCESS) return false
         channel = candidate
         writeChar = write
@@ -184,21 +208,25 @@ class BleObdTransport(
     private fun find(g: BluetoothGatt, info: GattCharacteristicInfo): BluetoothGattCharacteristic? =
         g.getService(UUID.fromString(info.serviceUuid))?.getCharacteristic(UUID.fromString(info.uuid))
 
-    override fun exchange(command: String, timeoutMs: Long): String {
-        val g = gatt ?: throw IOException("Not connected")
+    override fun exchange(command: String, timeoutMs: Long): String = bt { exchangeOnce(command, timeoutMs) }
+
+    @Suppress("ThrowsCount") // Each failure has its own message for the diagnostic log.
+    private fun exchangeOnce(command: String, timeoutMs: Long): String {
+        val session = session ?: throw IOException("Not connected")
+        val g = session.gatt ?: throw IOException("Not connected")
         val c = writeChar ?: throw IOException("No BLE channel")
         val ch = channel ?: throw IOException("No BLE channel")
-        if (!connected) throw IOException("BLE link down")
-        incoming.clear() // late bytes from a command that timed out
+        if (!session.connected) throw IOException("BLE link down")
+        session.incoming.clear() // late bytes from a command that timed out
         val bytes = (command + "\r").toByteArray(Charsets.US_ASCII)
         // Short ELM commands fit in one 20-byte packet (default MTU); split anyway to stay correct.
-        bytes.toList().chunked(BLE_CHUNK).forEach { chunk -> write(g, c, ch, chunk.toByteArray()) }
+        bytes.toList().chunked(BLE_CHUNK).forEach { chunk -> write(session, g, c, ch, chunk.toByteArray()) }
         val out = StringBuilder()
-        val deadline = System.currentTimeMillis() + timeoutMs
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
         while (true) {
-            val left = deadline - System.currentTimeMillis()
+            val left = deadline - System.nanoTime()
             if (left <= 0) throw ObdTimeoutException("No ELM327 prompt after $command")
-            val packet = incoming.poll(left, TimeUnit.MILLISECONDS) ?: continue
+            val packet = session.incoming.poll(left, TimeUnit.NANOSECONDS) ?: continue
             if (packet === LINK_DOWN) throw IOException("BLE link lost")
             val text = String(packet, Charsets.US_ASCII)
             val prompt = text.indexOf('>')
@@ -211,14 +239,20 @@ class BleObdTransport(
     }
 
     @Suppress("ThrowsCount") // Each failure has its own message for the diagnostic log.
-    private fun write(g: BluetoothGatt, c: BluetoothGattCharacteristic, ch: BleSerialChannel, data: ByteArray) {
+    private fun write(
+        session: Session,
+        g: BluetoothGatt,
+        c: BluetoothGattCharacteristic,
+        ch: BleSerialChannel,
+        data: ByteArray,
+    ) {
         val withResponse = ch.write.canWrite
         val type = if (withResponse) {
             BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         } else {
             BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         }
-        events.removeIf { it is Event.Written }
+        session.events.removeIf { it is Event.Written }
         val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeCharacteristic(c, data, type) == BluetoothGatt.GATT_SUCCESS
         } else {
@@ -232,30 +266,34 @@ class BleObdTransport(
         if (!ok) throw IOException("BLE write refused")
         // Waiting for the callback keeps a single GATT operation in flight. Android also reports writes without
         // response, but only once queued locally, so a missing callback is fatal only for acknowledged writes.
-        val done = await<Event.Written>(GATT_OP_TIMEOUT_MS)
+        val done = await<Event.Written>(session, GATT_OP_TIMEOUT_MS)
         if (done == null && withResponse) throw ObdTimeoutException("BLE write not confirmed")
         if (done != null && done.status != BluetoothGatt.GATT_SUCCESS) {
             throw IOException("BLE write failed, status ${done.status}")
         }
     }
 
-    private inline fun <reified T : Event> await(timeoutMs: Long): T? {
-        val deadline = System.currentTimeMillis() + timeoutMs
+    private inline fun <reified T : Event> await(session: Session, timeoutMs: Long): T? {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
         while (true) {
-            val left = deadline - System.currentTimeMillis()
+            val left = deadline - System.nanoTime()
             if (left <= 0) return null
-            val e = events.poll(left, TimeUnit.MILLISECONDS) ?: return null
+            val e = session.events.poll(left, TimeUnit.NANOSECONDS) ?: return null
             if (e is T) return e
             if (e is Event.Connection && !e.connected) throw IOException("BLE link lost (status ${e.status})")
         }
     }
 
     override fun close() {
-        val g = gatt ?: return
-        gatt = null
+        val s = session ?: return
+        session = null
         channel = null
         writeChar = null
-        connected = false
+        s.connected = false
+        val g = s.gatt ?: return
+        s.gatt = null
+        s.incoming.offer(LINK_DOWN) // wakes a reader still waiting on this session
+        // SecurityException included: closing must never throw, even after the permission was revoked.
         runCatching { g.disconnect() }
         runCatching { g.close() }
     }

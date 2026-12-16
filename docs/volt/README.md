@@ -30,3 +30,4 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - Cartes : © contributeurs OpenStreetMap, ODbL (`DATA_LICENSE.txt`).
 - Bornes (à venir) : transport.data.gouv.fr, Licence Ouverte 2.0.
 - Volt n'est ni affilié ni soutenu par Organic Maps, Stellantis ou Peugeot.
+- [TELEMETRY.md](TELEMETRY.md) : contrat commun des données véhicule (OBD2, saisie manuelle, simulateur, Android Auto).

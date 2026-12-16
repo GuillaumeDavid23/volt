@@ -52,6 +52,7 @@
 
 - ⬜ Disponibilité temps réel (IRVE dynamique, indicative)
 - ⬜ Météo, tarifs, multi-véhicules
+- 🟡 Trafic temps réel : étude des flux ouverts Bison Futé / DIR et moteur Kotlin indépendant des fournisseurs (testé en JVM sur extraits réels, non branché dans l'app ni le routage ; aucune couverture des autoroutes Sanef, aucune vitesse plaçable dans la Somme et le Pas-de-Calais). Voir `reviews/GLOBAL_REVIEW_PR11.md`
 
 ## Notifications
 

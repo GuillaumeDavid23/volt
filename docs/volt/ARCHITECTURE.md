@@ -39,6 +39,7 @@ Les noms du cahier des charges correspondent à ces classes :
 | TripEnergyMonitor | `TripEnergyMonitor` | Testé ; branché sur la navigation, facteur persistant |
 | AndroidAutoIntegration | `VoltCarUi` + 2 lignes dans les écrans | Batterie affichée ; non testé sur DHU ni voiture |
 | État partagé | `VoltVehicle` | Fait, testé |
+| Trafic (prototype) | `ev/traffic` : `TrafficProvider`, `Datex2Parser`, `TrafficMatcher`, `TrafficOverlay` | Testé en JVM, non branché (PR #11) |
 
 ## Flux de données
 

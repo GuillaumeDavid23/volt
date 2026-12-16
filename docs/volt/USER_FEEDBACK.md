@@ -36,7 +36,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | ID | Résumé | Type | Prio | Chantier | Source | Statut |
 |---|---|---|---|---|---|---|
 | FB-009 | La touche Rechercher du clavier replie le volet de recherche | Bug | P0 | 2 | Mainteneur | 🟡 corrigé PR #21, à vérifier sur téléphone |
-| FB-010 | « My Kebab House » (Crécy-en-Ponthieu) introuvable | Bug (à qualifier) | P0 | 2 | Mainteneur | 🔎 cause : donnée OSM absente |
+| FB-010 | « My Kebab House » (Crécy-en-Ponthieu) introuvable | Bug (à qualifier) | P0 | 2 | Mainteneur | ✅ cause confirmée : nom OSM périmé |
 | FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
 | FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
 | FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
@@ -79,7 +79,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
   3. **Indexation** : le point est-il dans le `.mwm` (outil de génération ou test `search_tests` sur la carte téléchargée) ? Un type OSM non classé par le classificateur n'est pas indexé.
   4. **Correspondance du texte** : rechercher « My Kebab House », « kebab house », « Kebab Crécy », avec et sans accents. Vérifier la normalisation et les mots vides.
   5. **Classement / filtrage** : le résultat existe-t-il mais hors de la fenêtre visible ou au-delà du nombre de résultats affichés ? Essayer avec la carte centrée sur Crécy-en-Ponthieu puis depuis Amiens.
-- **Résultat du diagnostic (16/12/2026, fil recherche)** : la cause est la **donnée OpenStreetMap** (étape 1), pas le moteur. Aucun « My Kebab House » n'existe dans OSM (API OSM, Nominatim France). Le seul kebab de Crécy-en-Ponthieu dans OSM est le nœud 13362302046 « Le Royal Kébab » (import DATAtourisme 2020), bien présent et indexé dans `France_Picardy_Somme.mwm` 261110. Il s'agit probablement du même établissement sous un ancien nom : à confirmer par le Mainteneur sur place. Si c'est le cas, la correction est une modification du nom dans OSM, visible dans VoltNav à la carte suivante.
+- **Résultat du diagnostic (16/12/2026, fil recherche)** : la cause est la **donnée OpenStreetMap** (étape 1), pas le moteur. Aucun « My Kebab House » n'existe dans OSM (API OSM, Nominatim France). Le seul kebab de Crécy-en-Ponthieu dans OSM est le nœud 13362302046 « Le Royal Kébab » (import DATAtourisme 2020), bien présent et indexé dans `France_Picardy_Somme.mwm` 261110. **Confirmé le 16/12/2026** : même établissement, même numéro de téléphone (`contact:phone` du nœud OSM = numéro affiché par le commerce, 30 rue du Maréchal Leclerc de Hauteclocque). Le commerce a changé de nom, OSM garde l'ancien. La correction est une modification du nom dans OSM (avec l'adresse et les horaires constatés sur place ou affichés par le commerce, jamais recopiés d'un service tiers comme Google), visible dans VoltNav à la carte suivante. Aucun changement du moteur de recherche n'est justifié par ce cas.
 - **Doublons** : FB-011 si la cause est l'étape 4 ou 5.
 - **Critères d'acceptation** : la cause est documentée avec la preuve de chaque étape (capture, extrait OSM, version de carte). Si elle relève du code VoltNav : correction et test. Si elle relève de la donnée : procédure de signalement ou contribution expliquée, et le cas reste un test manuel de référence.
 - **Tests de non-régression** : ajouter ce cas (ou un cas équivalent construit en test) à une liste de requêtes de référence rejouée à chaque changement de recherche : « Amiens », « Abbeville », une adresse de Crécy-en-Ponthieu, une borne IRVE, un nom commercial, une requête sans accent.
@@ -200,6 +200,7 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | FB-010 : même établissement que « Le Royal Kébab » (même téléphone), nom OSM à corriger. |
 | 16/12/2026 | FB-009 corrigé (PR #21, non vérifié sur téléphone) ; FB-010 : donnée OSM absente, nom probablement changé ; FB-011 : propositions (PR #21). |
 | 16/12/2026 | FB-001, FB-012 à FB-014 : propositions UX 2.1 livrées (PR #20), en attente de validation. |
 | 16/12/2026 | FB-006 à FB-008 : étude livrée (PR #19), bloquée par la licence des données Organic Maps. |

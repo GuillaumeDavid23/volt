@@ -68,11 +68,14 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     }
 
     /**
-     * Km left to drive before the route reaches ([lat], [lon]), given [remainingKm] to the destination on this same
-     * route. Only route samples still ahead count. When the route passes near the point more than once (loop, way
-     * back on a parallel road), the first pass ahead within [PASS_TOLERANCE_KM] of the closest one wins: the route
-     * reaches a stop the first time it gets there. Null when no sample ahead comes within [OFF_ROUTE_KM]: the stop
-     * is behind.
+     * Approximate km left to drive before the route reaches ([lat], [lon]), given [remainingKm] to the destination
+     * on this same route. Geometric only: route samples every [chunkKm], the stop snapped to the closest sample
+     * still ahead. When the route passes near the point more than once (loop, way back on a parallel road, both
+     * carriageways of a motorway, U-turn to a service area on the other side), the passes within
+     * [PASS_TOLERANCE_KM] of the closest one are compared: if they are more than [AMBIGUOUS_KM] apart along the
+     * route, geometry cannot tell which one reaches the stop and the result is null rather than a possibly wrong
+     * figure. Null too when no sample ahead comes within [OFF_ROUTE_KM]: the stop is behind. An exact figure needs
+     * the router's own distance to each intermediate point.
      */
     fun kmAhead(lat: Double, lon: Double, remainingKm: Double): Double? {
         val travelled = lengthKm - remainingKm
@@ -82,8 +85,12 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         val closest = distances.min()
         // A stop is a route point: if no sample ahead comes near it, the route already went past it.
         if (closest > OFF_ROUTE_KM) return null
-        val first = ahead.indices.first { distances[it] <= closest + PASS_TOLERANCE_KM }
-        return (ahead[first].km - travelled).coerceAtLeast(0.0)
+        val near = ahead.indices.filter { distances[it] <= closest + PASS_TOLERANCE_KM }
+        // Consecutive near samples are one pass; a gap means the route went away and came back.
+        val passStarts = near.filterIndexed { i, index -> i == 0 || index != near[i - 1] + 1 }
+        val firstKm = ahead[passStarts.first()].km
+        if (ahead[passStarts.last()].km - firstKm > AMBIGUOUS_KM) return null
+        return (firstKm - travelled).coerceAtLeast(0.0)
     }
 
     /** Adds interpolated points so no gap exceeds [chunkKm]: long straight roads have few junctions. */
@@ -120,6 +127,7 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         private const val STRIDE = 5
         private const val PASS_TOLERANCE_KM = 0.3
         private const val OFF_ROUTE_KM = 3.0
+        private const val AMBIGUOUS_KM = 2.0
 
         /** Builds from the router's flat array: [lat, lon, distM, timeS, altM] per point. */
         @JvmStatic

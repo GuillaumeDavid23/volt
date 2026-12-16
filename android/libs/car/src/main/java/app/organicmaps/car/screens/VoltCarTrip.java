@@ -12,8 +12,6 @@ import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
-import fr.hexoria.volt.ev.ArrivalEstimate;
-import fr.hexoria.volt.ev.BatteryState;
 import fr.hexoria.volt.ev.CarTripText;
 import fr.hexoria.volt.ev.ChargingStopMarks;
 import fr.hexoria.volt.ev.RouteCorridor;
@@ -49,11 +47,10 @@ final class VoltCarTrip
       return null;
     final double remainingKm = VoltCarUi.toKm(info.distToTarget);
     final RouteMarkData nextStop = nextChargingStop();
-    final ArrivalEstimate arrival = VoltVehicle.arrivalEstimate(remainingKm, info.totalTimeInSeconds, nextStop != null);
-    final Double km =
-        arrival instanceof ArrivalEstimate.ChargingPlanned && nextStop != null ? kmTo(nextStop, remainingKm) : null;
-    final BatteryState battery = VoltVehicle.freshBattery();
-    final CarTripText text = CarTripText.of(arrival, km, battery == null ? null : battery.getOrigin());
+    // One battery reading for the estimate and its origin tag.
+    final CarTripText text = CarTripText.fromVehicle(
+        remainingKm, info.totalTimeInSeconds, nextStop != null,
+        () -> nextStop == null ? null : kmTo(nextStop, remainingKm), System.currentTimeMillis());
     return text == null ? null : toCarText(context, text);
   }
 

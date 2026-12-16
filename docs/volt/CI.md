@@ -1,6 +1,6 @@
 # CI VoltNav (GitHub Actions)
 
-Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main` et des branches d'intégration `integration/**` (par exemple `integration/alpha-2`), avec les mêmes règles ; les PR vers une branche d'intégration sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
+Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main`, des branches d'intégration `integration/**` (par exemple `integration/alpha-2`) et des branches de correctifs d'une alpha publiée `release/**` (par exemple `release/alpha-1`), avec les mêmes règles ; les PR vers ces branches sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
 
 ## Ce qui tourne, et quand
 
@@ -11,7 +11,8 @@ Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Andro
 | PR brouillon, avec fichier natif ou de build | oui | oui |
 | PR prête pour revue (non brouillon), chaque push | oui | oui |
 | Passage brouillon → prête (`ready_for_review`) | oui | oui |
-| Push sur `main` ou `integration/**` (fusion) | oui | oui, pour chaque commit |
+| Push sur `main` ou `release/**` (fusion) | oui | oui, pour chaque commit |
+| Push sur `integration/**` | oui, sauf push exclusivement documentaire | oui, sauf push exclusivement documentaire |
 | Lancement manuel | oui | oui, sauf si ce commit a déjà un APK réussi ou en cours |
 
 - Contrôles rapides (job « Tests and style ») : tests JVM `libs/ev`, ktlint et detekt (`ev`, `app`), tests unitaires Android Auto (`libs/car`) et `app` (Robolectric). Aucun test n'a été retiré : les tests `car` et `app` tournaient après l'APK, ils tournent maintenant à chaque push de code, APK ou non.
@@ -21,16 +22,17 @@ Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Andro
 
 ## Caches
 
-Les caches (Gradle, ccache, SDK Robolectric) sont écrits par `main` et par les branches `integration/**`, et seulement lus par les PR, qui voient ceux de leur branche cible. Avant ce réglage, seule `main` écrivait : sur `integration/alpha-2`, aucune entrée Gradle n'était trouvée (celles de `main` viennent de l'ancien workflow), les plugins étaient donc retéléchargés depuis le portail Gradle à chaque build, et le job APK échouait par moments en 15 s sur « Plugin com.github.triplet.play 4.1.1 was not found » (runs 49777544764 et 49782246363, réussis à la relance).
+Les caches (Gradle, ccache, SDK Robolectric) sont écrits par `main` et par les branches `integration/**` et `release/**`, et seulement lus par les PR, qui voient ceux de leur branche cible. Avant ce réglage, seule `main` écrivait : sur `integration/alpha-2`, aucune entrée Gradle n'était trouvée (celles de `main` viennent de l'ancien workflow), les plugins étaient donc retéléchargés depuis le portail Gradle à chaque build, et le job APK échouait par moments en 15 s sur « Plugin com.github.triplet.play 4.1.1 was not found » (runs 49777544764 et 49782246363, réussis à la relance).
+
+Push exclusivement documentaire sur `integration/**` : le job « Plan » compare `before...sha` (API compare) avec le même filtre que pour les PR. Au moindre doute, il compile tout : nouvelle branche, force-push, historique divergent, 300 fichiers ou plus, comparaison indisponible. `main` reste compilée à chaque fusion.
 
 ## Exigence avant fusion
 
 Le job « Ready to merge » est le seul contrôle à rendre obligatoire. Il réussit seulement si tout ce que la modification exige a réussi sur la révision testée : contrôles rapides pour du code, APK complet pour toute PR non brouillon. Sur un brouillon sans APK, il échoue volontairement avec « Full build pending » : une PR brouillon ne peut pas être fusionnée, et le passage en « prête » relance tout avec l'APK. Pour une PR purement documentaire, il réussit sans compilation.
 
-Réglage à faire une fois, à la main (Settings → Rules → Rulesets → New branch ruleset), seulement après fusion de ce workflow :
+Ruleset de `main` (« main : CI obligatoire », actif depuis le 16/12/2026) : contrôle `Ready to merge` de l'app GitHub Actions exigé sur une branche à jour, ni suppression ni force-push. Il ne demande pas de PR : un push direct sur `main` doit lui aussi porter ce contrôle réussi.
 
-- Cible : `main` ; règles : « Require a pull request before merging », « Require status checks to pass » avec le contrôle `Ready to merge`, et « Require branches to be up to date before merging » pour que la révision testée soit bien celle fusionnée.
-- Aujourd'hui (16/12/2026) `main` n'a aucune protection : rien n'empêche techniquement une fusion sans CI verte.
+Une PR prend le workflow de son commit de fusion : une branche qui contient ce workflow produit `Ready to merge`, une branche tirée d'un `main` qui ne l'a pas encore ne le produit jamais et reste bloquée. D'où la PR « CI seule » qui porte ce workflow sur `main` sans rien changer à l'app. `release/**` n'est pas couverte par le ruleset : l'y ajouter est un choix de Guillaume.
 
 ## Mesures (87 runs, 15/12 18h23 → 16/12 09h45 UTC)
 

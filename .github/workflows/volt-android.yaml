@@ -7,11 +7,12 @@ on:
         description: Build even if this commit already has a successful or running APK build
         type: boolean
         default: false
-  # integration/** (e.g. integration/alpha-2) collects validated PRs before main: same rules as main.
+  # integration/** (e.g. integration/alpha-2) collects validated PRs before main, release/** carries
+  # fixes for a published alpha (e.g. release/alpha-1): same rules as main.
   push:
-    branches: [main, 'integration/**']
+    branches: [main, 'integration/**', 'release/**']
   pull_request:
-    branches: [main, 'integration/**']
+    branches: [main, 'integration/**', 'release/**']
     types: [opened, synchronize, reopened, ready_for_review]
 
 env:
@@ -19,7 +20,9 @@ env:
   # Long-lived branches write the caches; pull requests read those of their base branch.
   # integration/** needs its own Gradle entries: main's come from the previous workflow and are not found,
   # so without them every build resolved its plugins from the Gradle portal again, which fails at times.
-  WRITE_CACHES: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') }}
+  WRITE_CACHES: >-
+    ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/')
+    || startsWith(github.ref, 'refs/heads/release/') }}
 
 # One group per event, so a manual run no longer cancels the build of a merge into main.
 # Pull requests cancel superseded runs; each pushed commit (main, integration/**) gets its own group and is always built.
@@ -53,13 +56,30 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
           FORCE: ${{ inputs.force }}
           SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+          FORCED: ${{ github.event.forced }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
           out() { echo "checks=$1" >> "$GITHUB_OUTPUT"; echo "apk=$2" >> "$GITHUB_OUTPUT"
                   echo "reason=$3" >> "$GITHUB_OUTPUT"; echo "### $3" >> "$GITHUB_STEP_SUMMARY"; }
 
-          if [ "$EVENT" = push ]; then out true true "Push to ${GITHUB_REF_NAME}: full build"; exit 0; fi
+          docs_only() { ! grep -qvE '^docs/|\.md$|^LICENSE'; }
+
+          if [ "$EVENT" = push ]; then
+            # main is built after every merge. On integration/** a documentation-only push builds nothing;
+            # when in doubt (new branch, force-push, comparison unavailable or truncated) build everything.
+            if [[ "$GITHUB_REF_NAME" == integration/* ]] && [ "$FORCED" != true ] \
+                && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+              if cmp=$(gh api "repos/$REPO/compare/$BEFORE...$SHA" \
+                    --jq 'if .status == "ahead" and (.files | length) < 300 then .files[].filename else "UNSURE" end'); then
+                if [ -n "$cmp" ] && ! grep -qx UNSURE <<< "$cmp" && docs_only <<< "$cmp"; then
+                  out false false "Documentation-only push to ${GITHUB_REF_NAME}: nothing to build"; exit 0
+                fi
+              fi
+            fi
+            out true true "Push to ${GITHUB_REF_NAME}: full build"; exit 0
+          fi
 
           if [ "$EVENT" = workflow_dispatch ]; then
             if [ "$FORCE" != true ]; then
@@ -85,8 +105,8 @@ jobs:
                     gh api "repos/$REPO/pulls/$PR/files?per_page=100&page=$page" --jq '.[].filename'
                   done | sort -u)
           echo "Changed files: $(echo "$files" | grep -c .)"
-          code=$(echo "$files" | grep -vE '^docs/|\.md$|^LICENSE' || true)
-          if [ -z "$code" ]; then out false false "Documentation only: nothing to build"; exit 0; fi
+          if docs_only <<< "$files"; then out false false "Documentation only: nothing to build"; exit 0; fi
+          code=$(echo "$files" | grep -vE '^docs/|\.md$|^LICENSE')
 
           # Inputs of the native library, of the packaged data or of the build itself.
           native=$(echo "$code" | grep -E '^(libs|3party|cmake|data|android/sdk|android/gradle|android/groovy|\.github)/|(^|/)CMakeLists\.txt$|\.gradle(\.kts)?$|^android/gradle\.properties$|^\.gitmodules$|^tools/unix/version\.sh$' || true)

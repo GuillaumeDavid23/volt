@@ -11,7 +11,7 @@ Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`
 | A2-0 plan | #22 | `docs/volt/ALPHA2_PLAN.md`, ce fichier | — | `e00030f4` | oui |
 | A2-0 / A2-12 CI | #17 | `docs/volt/CI.md` | — | `f47d0466` | oui |
 | A2-0 retours | #18 | `docs/volt/USER_FEEDBACK.md` (FB-001 à FB-017) | — | `4ad47f39` | oui |
-| A2-2 recherche | #21 | `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` | `ad48bc9f` | `b862d568` | non |
+| A2-2 recherche | #21 | `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` | `ad48bc9f` | `b9c51f2f` | oui |
 | A2-3 radars | #11 | `docs/volt/reviews/pr11-infos-routieres.md` §2 à §4 | — | `e4abede1` | non |
 | A2-4 identité | #16 | `docs/volt/reviews/GLOBAL_REVIEW_BRANDING.md` | `7a6601f5` | `65edfab1` | oui |
 | A2-5 cartes | #19 | `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md` | `ad48bc9f` | `30bb382f` | oui |
@@ -36,6 +36,8 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 | 16/12/2026 | #16 identité | `65edfab1` (CI verte sur la PR) | `eb1a74da` | idem |
 | 16/12/2026 | #18 registre | `4ad47f39` (documentation) | `91396f2b` | idem |
 | 16/12/2026 | #22 plan | `e00030f4` (documentation) | `f9b55bdb` | idem ; conflit `docs/volt/README.md` résolu (deux liens gardés) |
-| 16/12/2026 | #24 registre (FB-010) | `6e670019` (documentation) | `cc6ebd58` | CI complète de la tête de cette poussée |
-| 16/12/2026 | #11 trafic | `6c05bb48` (CI verte sur la PR, base `ad48bc9f`) | `edbd9bfd` | idem |
-| 16/12/2026 | #19 cartes autour de vous | `30bb382f` (CI verte sur la PR, base `2c16e8f9`) | `042accd8` | idem ; conflit `ARCHITECTURE.md` résolu (deux lignes gardées) |
+| 16/12/2026 | #24 registre (FB-010) | `6e670019` (documentation) | `cc6ebd58` | run [49780785982](https://github.com/GuillaumeDavid23/volt/actions/runs/49780785982) sur `a803ee18` : vert |
+| 16/12/2026 | #11 trafic | `6c05bb48` (CI verte sur la PR, base `ad48bc9f`) | `edbd9bfd` | run 49780785982 : vert |
+| 16/12/2026 | #19 cartes autour de vous | `30bb382f` (CI verte sur la PR, base `2c16e8f9`) | `042accd8` | run 49780785982 : vert ; conflit `ARCHITECTURE.md` résolu (deux lignes gardées) |
+| 16/12/2026 | #25 registre (Places Engine) | `165ed4bb` (documentation) | `0e78deee` | CI complète de la tête de cette poussée |
+| 16/12/2026 | #21 recherche | `b9c51f2f` (CI verte sur la PR) | `9ba06365` | idem |

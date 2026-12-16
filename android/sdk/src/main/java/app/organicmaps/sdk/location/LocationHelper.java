@@ -396,7 +396,24 @@ public class LocationHelper
     LocationState.nativeLocationUpdated(
         location.getTime(), location.getLatitude(), location.getLongitude(), location.getAccuracy(),
         altitude != null ? altitude.altitude() : 0, altitude != null ? altitude.accuracy() : -1,
-        location.hasSpeed() ? location.getSpeed() : -1, location.hasBearing() ? location.getBearing() : -1);
+        location.hasSpeed() ? location.getSpeed() : -1, bearingFor(location));
+  }
+
+  @Nullable
+  private static volatile BearingFilter sBearingFilter;
+
+  /** VoltNav hook: filters the bearing passed to the core. */
+  public static void setBearingFilter(@Nullable BearingFilter filter)
+  {
+    sBearingFilter = filter;
+  }
+
+  private static float bearingFor(@NonNull Location location)
+  {
+    final BearingFilter filter = sBearingFilter;
+    if (filter != null)
+      return filter.bearing(location);
+    return location.hasBearing() ? location.getBearing() : -1;
   }
 
   private void notifyLocationUpdateTimeout()

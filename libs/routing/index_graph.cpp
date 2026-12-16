@@ -469,10 +469,12 @@ RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment con
   {
     double const turnPenalty =
         m_estimator->GetTurnPenalty(purpose, fromPenaltyData.m_highwayType, toPenaltyData.m_highwayType);
-    if (turnPenalty > 0.0 && IsTurn(u, v))
+    double const voltTurnCost = m_estimator->GetVoltTurnCost(purpose);
+    if ((turnPenalty > 0.0 || voltTurnCost > 0.0) && IsTurn(u, v))
     {
       weightPenalty +=
           turnPenalty * m_estimator->GetTurnPenaltyFactor(toPenaltyData.m_highwayType, GetPoint(u, true /* front */));
+      weightPenalty += voltTurnCost;
     }
   }
 

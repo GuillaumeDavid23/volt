@@ -316,5 +316,6 @@ private:
 
   std::optional<RoutingOptions> m_requestRoutingOptions;
   RoutingOptions::RoadType m_previousRoutingOptions = 0;
+  volt::NavigationProfile m_previousNavigationProfile = volt::NavigationProfile::Fast;
 };
 }  // namespace routing

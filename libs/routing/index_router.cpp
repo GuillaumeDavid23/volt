@@ -465,7 +465,11 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     m_requestRoutingOptions = delegate.GetRoutingOptions();
     if (!m_requestRoutingOptions)
       m_requestRoutingOptions = RoutingOptions::LoadFromSettings(m_vehicleType);
-    if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions())
+    // VoltNav: car weight profile (see volt_weighting.hpp). Other vehicles keep the upstream weights.
+    auto const profile =
+        m_vehicleType == VehicleType::Car ? volt::LoadNavigationProfileFromSettings() : volt::NavigationProfile::Fast;
+    m_estimator->SetNavigationProfile(profile);
+    if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions() || m_previousNavigationProfile != profile)
     {
       m_lastRoute.reset();
       m_lastFakeEdges.reset();
@@ -473,6 +477,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
       m_lastAltFakeEdges.reset();
     }
     m_previousRoutingOptions = m_requestRoutingOptions->GetOptions();
+    m_previousNavigationProfile = profile;
     SCOPE_GUARD(featureRoadGraphClear, [this]
     {
       ClearRouteCalculationState();

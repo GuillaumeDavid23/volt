@@ -38,6 +38,19 @@ data class ChargerSummary(
     fun compatibleWith(vehicleConnectors: Set<Connector>): Boolean? =
         if (connectors.isEmpty()) null else connectors.any { it in vehicleConnectors }
 
+    /**
+     * The vehicle's own maximum on each connector the station offers and the vehicle accepts (DC curve peak for
+     * CCS/CHAdeMO, on-board charger for Type 2). It is a property of the car, not of the station: the power the
+     * car really gets also depends on the charge point, which the open data does not detail per connector.
+     */
+    fun vehicleLimitsKw(vehicle: VehicleProfile): Map<Connector, Double> =
+        connectors.filter { it in vehicle.connectors }.associateWith {
+            when (it) {
+                Connector.TYPE2 -> vehicle.maxAcKw
+                Connector.CCS, Connector.CHADEMO -> vehicle.dcCurve.peakKw
+            }
+        }
+
     enum class PowerClass {
         /** AC or small DC, up to 22 kW. */
         NORMAL,

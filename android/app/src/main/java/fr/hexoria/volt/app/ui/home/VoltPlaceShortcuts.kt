@@ -12,7 +12,9 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltAvoidAreas
 import fr.hexoria.volt.ev.places.PlaceShortcut
 import fr.hexoria.volt.ev.places.ShortcutDistance
 import fr.hexoria.volt.ev.places.ShortcutKind
@@ -150,5 +152,19 @@ object VoltPlaceShortcuts {
         row.findViewById<View>(R.id.volt_place_set_work).setOnClickListener {
             save(it.context, ShortcutKind.WORK, name, mapObject.lat, mapObject.lon)
         }
+        // Not while driving: a new area only rebuilds a planned route, never the one being followed.
+        row.findViewById<View>(R.id.volt_place_avoid_row).isVisible = !RoutingController.get().isNavigating
+        row.findViewById<View>(R.id.volt_place_avoid).setOnClickListener {
+            avoid(it.context, name, mapObject.lat, mapObject.lon)
+        }
     }
+
+    private fun avoid(context: Context, name: String, lat: Double, lon: Double) {
+        VoltAvoidAreas.addCircle(lat, lon, AVOID_RADIUS_M, name, strict = true, expiresAtMs = null)
+        var text = context.getString(R.string.volt_place_avoid_added, name)
+        if (!VoltAvoidAreas.isEngineOn()) text += "\n" + context.getString(R.string.volt_place_avoid_engine_off)
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+    }
+
+    private const val AVOID_RADIUS_M = 1000.0
 }

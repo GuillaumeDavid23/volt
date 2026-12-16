@@ -37,4 +37,9 @@
   <string name="volt_places_history">Historique</string>
   <string name="volt_nearby_summary">Télécharger les régions à moins de 25, 50 ou 100 km</string>
   <string name="volt_home_nearby_offer">Suggéré</string>
+  <string name="volt_place_route">Itinéraire</string>
+  <string name="volt_place_avoid">Éviter ce secteur</string>
+  <string name="volt_place_avoid_added">Secteur de 1 km autour de %1$s ajouté aux zones à éviter</string>
+  <string name="volt_place_avoid_engine_off">Il ne s’applique qu’avec le moteur d’itinéraires expérimental (Réglages, Navigation).</string>
+  <string name="volt_home_avoid_areas">Zones à éviter</string>
 </resources>

@@ -2223,6 +2223,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                         this::onDownloadMapsOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.volt_nearby_title, R.drawable.ic_volt_pin,
                                         () -> startActivity(fr.hexoria.volt.app.maps.VoltNearbyMapsActivity.intent(this))));
+      items.add(new MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route,
+                                        () -> startActivity(fr.hexoria.volt.app.VoltAvoidAreasActivity.intent(this))));
       items.add(new MenuBottomSheetItem(R.string.volt_home_vehicle, R.drawable.ic_volt_car,
                                         () -> startActivity(fr.hexoria.volt.app.VoltVehicleActivity.intent(
                                             this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));

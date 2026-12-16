@@ -1,0 +1,178 @@
+package fr.hexoria.volt.app.ui.home
+
+import android.app.Dialog
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.ImageViewCompat
+import androidx.fragment.app.FragmentManager
+import app.organicmaps.R
+import app.organicmaps.sdk.bookmarks.data.BookmarkManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+
+/**
+ * Half and full levels of the home sheet (UI 2.1). It opens at half height over the map; drag up for the full
+ * level, down to go back to the collapsed bar. Every entry opens an existing screen: no new data source.
+ */
+class VoltHomeSheet : BottomSheetDialogFragment() {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        inflater.inflate(R.layout.volt_home_sheet, container, false)
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
+        dialog.setOnShowListener {
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.let {
+                it.layoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT
+                it.requestLayout()
+            }
+            with(dialog.behavior) {
+                isFitToContents = false
+                halfExpandedRatio = HALF_RATIO
+                skipCollapsed = true
+                state = BottomSheetBehavior.STATE_HALF_EXPANDED
+            }
+        }
+        return dialog
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val activity = requireActivity()
+        view.findViewById<View>(R.id.volt_sheet_search).setOnClickListener {
+            dismiss()
+            VoltHomeActions.openSearch(activity)
+        }
+        view.findViewById<View>(R.id.volt_sheet_more).setOnClickListener {
+            dismiss()
+            activity.findViewById<View>(R.id.menu_button)?.performClick()
+        }
+        view.findViewById<View>(R.id.volt_sheet_places_all).setOnClickListener {
+            dismiss()
+            VoltHomeActions.openMyPlaces(activity)
+        }
+        bindTiles(view.findViewById(R.id.volt_sheet_tiles))
+        bindRecents(view)
+        bindPlaces(view)
+    }
+
+    private fun bindTiles(tiles: ViewGroup) {
+        val activity = requireActivity()
+        tiles.removeAllViews()
+        val chargers = HomeShortcut(
+            R.drawable.ic_volt_charging,
+            getString(R.string.volt_home_chargers),
+            getString(R.string.volt_home_chargers_nearby),
+            energy = true,
+        ) { VoltHomeActions.searchChargers(activity) }
+        addTile(tiles, chargers)
+        val places = HomeShortcut(R.drawable.ic_volt_star, getString(R.string.volt_my_places), null) {
+            VoltHomeActions.openMyPlaces(activity)
+        }
+        addTile(tiles, places)
+    }
+
+    private fun addTile(tiles: ViewGroup, shortcut: HomeShortcut) {
+        val tile = layoutInflater.inflate(R.layout.volt_home_tile, tiles, false)
+        val iconView = tile.findViewById<ImageView>(R.id.volt_tile_icon)
+        iconView.setImageResource(shortcut.icon)
+        if (shortcut.energy) {
+            ImageViewCompat.setImageTintList(
+                iconView,
+                ContextCompat.getColorStateList(tile.context, R.color.volt_energy),
+            )
+        }
+        tile.findViewById<TextView>(R.id.volt_tile_title).text = shortcut.title
+        tile.findViewById<TextView>(R.id.volt_tile_subtitle).apply {
+            text = shortcut.subtitle
+            isVisible = !shortcut.subtitle.isNullOrEmpty()
+        }
+        tile.contentDescription = shortcut.description
+        tile.setOnClickListener {
+            dismiss()
+            shortcut.onClick()
+        }
+        if (tiles.childCount > 0) {
+            (tile.layoutParams as ViewGroup.MarginLayoutParams).marginStart =
+                resources.getDimensionPixelSize(R.dimen.volt_space_s)
+        }
+        tiles.addView(tile)
+    }
+
+    private fun bindRecents(view: View) {
+        val activity = requireActivity()
+        val list = view.findViewById<ViewGroup>(R.id.volt_sheet_recent)
+        val recents = VoltRecents.load(MAX_RECENTS)
+        list.removeAllViews()
+        recents.forEach { query ->
+            val row = layoutInflater.inflate(R.layout.volt_home_row, list, false)
+            row.findViewById<TextView>(R.id.volt_row_title).text = query
+            row.setOnClickListener {
+                dismiss()
+                VoltHomeActions.openSearch(activity, query)
+            }
+            list.addView(row)
+        }
+        list.isVisible = recents.isNotEmpty()
+        view.findViewById<View>(R.id.volt_sheet_recent_empty).isVisible = recents.isEmpty()
+        view.findViewById<View>(R.id.volt_sheet_recent_clear).apply {
+            isVisible = recents.isNotEmpty()
+            setOnClickListener {
+                MaterialAlertDialogBuilder(activity)
+                    .setTitle(R.string.volt_home_clear_recent_title)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.volt_home_clear) { _, _ ->
+                        VoltRecents.clear()
+                        bindRecents(view)
+                    }
+                    .show()
+            }
+        }
+    }
+
+    private fun bindPlaces(view: View) {
+        val activity = requireActivity()
+        val cards = view.findViewById<ViewGroup>(R.id.volt_sheet_places)
+        val categories = BookmarkManager.INSTANCE.categories
+        cards.removeAllViews()
+        categories.forEach { category ->
+            val card = layoutInflater.inflate(R.layout.volt_home_list_card, cards, false)
+            card.findViewById<TextView>(R.id.volt_list_title).text = category.name
+            card.findViewById<TextView>(R.id.volt_list_subtitle).text =
+                listCount(category.bookmarksCount, category.tracksCount)
+            card.setOnClickListener {
+                dismiss()
+                VoltHomeActions.openList(activity, category)
+            }
+            cards.addView(card)
+        }
+        cards.isVisible = categories.isNotEmpty()
+        view.findViewById<View>(R.id.volt_sheet_places_empty).isVisible = categories.isEmpty()
+    }
+
+    private fun listCount(bookmarks: Int, tracks: Int): String {
+        val places = resources.getQuantityString(R.plurals.volt_home_places_count, bookmarks, bookmarks)
+        if (tracks == 0) return places
+        return places + " · " + resources.getQuantityString(R.plurals.volt_home_tracks_count, tracks, tracks)
+    }
+
+    companion object {
+        const val TAG = "VoltHomeSheet"
+        private const val HALF_RATIO = 0.55f
+        private const val MAX_RECENTS = 6
+
+        @JvmStatic
+        fun show(fragmentManager: FragmentManager) {
+            if (fragmentManager.findFragmentByTag(TAG) == null && !fragmentManager.isStateSaved) {
+                VoltHomeSheet().show(fragmentManager, TAG)
+            }
+        }
+    }
+}

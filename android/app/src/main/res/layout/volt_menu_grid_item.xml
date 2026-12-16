@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tile of the "Plus" grid (UI 2.1). Same ids as bottom_sheet_menu_item, used by MenuAdapter. -->
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/bottom_sheet_menu_item"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_margin="@dimen/volt_space_xs"
+  android:background="@drawable/bg_volt_home_tile"
+  android:gravity="center_horizontal"
+  android:minHeight="@dimen/volt_menu_tile_height"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/volt_space_xs"
+  android:paddingTop="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_xs"
+  android:paddingBottom="@dimen/volt_space_m">
+
+  <FrameLayout
+    android:layout_width="@dimen/volt_icon_tile"
+    android:layout_height="@dimen/volt_icon_tile">
+    <FrameLayout
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:background="@drawable/bg_volt_icon_tile">
+      <ImageView
+        android:id="@+id/bottom_sheet_menu_item_icon"
+        android:layout_width="@dimen/volt_icon_tile_icon"
+        android:layout_height="@dimen/volt_icon_tile_icon"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        app:tint="@color/volt_brand"
+        tools:src="@drawable/ic_menu_download" />
+    </FrameLayout>
+    <TextView
+      android:id="@+id/bottom_sheet_menu_item_badge"
+      style="@style/MwmWidget.Counter"
+      android:layout_gravity="top|end"
+      android:visibility="gone"
+      tools:text="2"
+      tools:visibility="visible" />
+  </FrameLayout>
+
+  <TextView
+    android:id="@+id/bottom_sheet_menu_item_text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="3"
+    android:textColor="@color/volt_on_surface"
+    android:textSize="14sp"
+    tools:text="Download maps" />
+</LinearLayout>

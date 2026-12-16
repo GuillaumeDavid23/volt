@@ -176,6 +176,25 @@ Décisions de Guillaume, 16/12/2026 :
 6. Les quatre états (exploration, recherche, préparation d'itinéraire, navigation active) doivent être nettement différenciés : voir §9.
 7. Les résultats de recherche restent visibles après validation au clavier (corrigé par le chantier recherche, PR #21 ; le lot 2.1-A part de cette correction).
 
+## 10. Avancement du développement
+
+| Lot | État (16/12/2026) | Vérifié |
+|---|---|---|
+| 2.1-A | Codé sur la PR #20 : volet replié (« Où allez-vous ? », bouton Plus, puces Bornes, Mes lieux, 3 dernières recherches), glisser ou toucher la poignée pour le volet mi-hauteur puis plein (raccourcis, récents effaçables, listes de signets), menu Plus en grille de 6 tuiles avec entrée Véhicule, plus de bouton logo / À propos sur la carte. En paysage, le volet replié garde seulement le champ et Plus | Compilation, ktlint, detekt, tests unitaires de l'application ; captures Robolectric (clair, sombre, français, paysage, tablette, police 130 %) ci-dessous. **Pas encore vu sur téléphone** |
+| 2.1-B | Modèle Domicile/Travail et distance à vol d'oiseau écrits et testés (`fr.hexoria.volt.ev.places`, 6 tests JVM) ; branchement dans le volet et la fiche lieu à faire | Tests JVM |
+| 2.1-C | À faire | — |
+
+Captures de l'application (fond de carte remplacé par un aplat : la carte demande le moteur natif). Données d'exemple codées dans `VoltUi21Scenes`.
+
+| Volet replié | Volet ouvert | Menu Plus |
+|---|---|---|
+| ![](ui21/app/30-home-bar-fr.webp) | ![](ui21/app/31-home-sheet-fr.webp) | ![](ui21/app/32-plus-grid-fr.webp) |
+| ![](ui21/app/30-home-bar-dark.webp) | ![](ui21/app/31-home-sheet-dark.webp) | ![](ui21/app/32-plus-grid-dark.webp) |
+
+Autres formats dans `ui21/app/` (paysage, tablette, police 130 %). Régénérer : `cd android && VOLT_SCREENSHOTS_DIR=/tmp/shots ./gradlew :app:testGoogleDebugUnitTest --tests '*VoltScreenshots*'`.
+
+À vérifier sur le S26 Ultra : glisser vers le haut sur le volet replié (sans gêner le déplacement de la carte), retour arrière depuis le volet ouvert, ouverture de la recherche depuis le champ puis résultats visibles après la touche Rechercher (PR #21), menu Plus et badge des mises à jour, paysage, thèmes clair et sombre.
+
 ## 9. Quatre états distincts
 
 Chaque état a sa surface, sa densité et un repère visuel propre, pour que l'on sache d'un coup d'œil où l'on est.

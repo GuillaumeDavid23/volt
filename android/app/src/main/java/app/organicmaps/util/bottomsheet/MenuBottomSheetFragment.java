@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
@@ -110,9 +111,20 @@ public class MenuBottomSheetFragment extends BottomSheetDialogFragment
 
     if (mMenuBottomSheetItems != null)
     {
-      MenuAdapter menuAdapter = new MenuAdapter(mMenuBottomSheetItems, this::dismiss);
+      // VoltNav UI 2.1: the main menu ("Plus") is a grid.
+      final boolean grid = fr.hexoria.volt.app.ui.home.VoltMenuGrid.isGrid(getArguments());
+      MenuAdapter menuAdapter = new MenuAdapter(mMenuBottomSheetItems, this::dismiss,
+                                                grid ? R.layout.volt_menu_grid_item : R.layout.bottom_sheet_menu_item);
       recyclerView.setAdapter(menuAdapter);
-      recyclerView.setLayoutManager(new LinearLayoutManager(requireActivity()));
+      if (grid)
+      {
+        recyclerView.setLayoutManager(
+            new GridLayoutManager(requireActivity(), fr.hexoria.volt.app.ui.home.VoltMenuGrid.COLUMNS));
+        final int padding = getResources().getDimensionPixelSize(R.dimen.volt_space_m);
+        recyclerView.setPadding(padding, 0, padding, padding);
+      }
+      else
+        recyclerView.setLayoutManager(new LinearLayoutManager(requireActivity()));
     }
     if (mHeaderFragment != null)
       getChildFragmentManager().beginTransaction().add(R.id.bottom_sheet_menu_header, mHeaderFragment).commit();

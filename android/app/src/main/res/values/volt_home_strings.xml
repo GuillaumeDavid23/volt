@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav UI 2.1 home sheet. -->
+<resources>
+  <string name="volt_home_where_to">Where to?</string>
+  <string name="volt_home_more">More</string>
+  <string name="volt_home_expand">Show shortcuts, recent searches and my places</string>
+  <string name="volt_my_places">My places</string>
+  <string name="volt_home_chargers">Chargers</string>
+  <string name="volt_home_chargers_nearby">nearby</string>
+  <string name="volt_home_recent">recent</string>
+  <string name="volt_home_section_recent">Recent</string>
+  <string name="volt_home_section_places">My places</string>
+  <string name="volt_home_clear">Clear</string>
+  <string name="volt_home_see_all">See all</string>
+  <string name="volt_home_recent_empty">Your recent searches will appear here.</string>
+  <string name="volt_home_places_empty">No list yet. Save a place with the star of its card.</string>
+  <plurals name="volt_home_places_count">
+    <item quantity="one">%d place</item>
+    <item quantity="other">%d places</item>
+  </plurals>
+  <plurals name="volt_home_tracks_count">
+    <item quantity="one">%d track</item>
+    <item quantity="other">%d tracks</item>
+  </plurals>
+  <string name="volt_home_clear_recent_title">Clear recent searches?</string>
+  <string name="volt_home_vehicle">Vehicle</string>
+</resources>

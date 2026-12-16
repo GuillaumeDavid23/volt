@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_home_where_to">Où allez-vous ?</string>
+  <string name="volt_home_more">Plus</string>
+  <string name="volt_home_expand">Afficher les raccourcis, les recherches récentes et mes lieux</string>
+  <string name="volt_my_places">Mes lieux</string>
+  <string name="volt_home_chargers">Bornes</string>
+  <string name="volt_home_chargers_nearby">autour</string>
+  <string name="volt_home_recent">récent</string>
+  <string name="volt_home_section_recent">Récents</string>
+  <string name="volt_home_section_places">Mes lieux</string>
+  <string name="volt_home_clear">Effacer</string>
+  <string name="volt_home_see_all">Tout voir</string>
+  <string name="volt_home_recent_empty">Vos recherches récentes apparaîtront ici.</string>
+  <string name="volt_home_places_empty">Aucune liste pour l\'instant. Enregistrez un lieu avec l\'étoile de sa fiche.</string>
+  <plurals name="volt_home_places_count">
+    <item quantity="one">%d lieu</item>
+    <item quantity="other">%d lieux</item>
+  </plurals>
+  <plurals name="volt_home_tracks_count">
+    <item quantity="one">%d parcours</item>
+    <item quantity="other">%d parcours</item>
+  </plurals>
+  <string name="volt_home_clear_recent_title">Effacer les recherches récentes ?</string>
+  <string name="volt_home_vehicle">Véhicule</string>
+</resources>

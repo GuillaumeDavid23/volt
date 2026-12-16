@@ -1,0 +1,119 @@
+package fr.hexoria.volt.app.ui.home
+
+import android.annotation.SuppressLint
+import android.view.GestureDetector
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.core.widget.ImageViewCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import app.organicmaps.R
+import kotlin.math.abs
+
+/**
+ * Collapsed level of the home sheet (UI 2.1), shown in place of the former bottom bar of the map.
+ * "Where to?" opens the search sheet, the grid opens the Plus menu (both keep their former ids, so
+ * MapButtonsController wires them), a swipe up or a tap on the handle opens [VoltHomeSheet].
+ */
+object VoltHomeBar {
+    private const val MAX_RECENT_CHIPS = 3
+
+    /** Binds the bar of a map buttons frame; no-op for the navigation layout, which has no bar. */
+    @JvmStatic
+    fun bind(frame: View, fragment: Fragment) {
+        val bar = frame.findViewById<ViewGroup>(R.id.volt_home_bar) ?: return
+        val searchButton = bar.findViewById<View>(R.id.btn_search)
+        bar.findViewById<View>(R.id.volt_home_search).setOnClickListener { searchButton.performClick() }
+        bar.findViewById<View>(R.id.volt_home_handle).setOnClickListener { openSheet(fragment) }
+        val swipe = swipeUpDetector(bar) { openSheet(fragment) }
+        listOf(R.id.volt_home_bar, R.id.volt_home_handle, R.id.volt_home_search).forEach {
+            attachSwipe(bar.findViewById(it), swipe)
+        }
+        fragment.viewLifecycleOwner.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onResume(owner: LifecycleOwner) = refresh(bar, fragment)
+            },
+        )
+    }
+
+    private fun openSheet(fragment: Fragment) {
+        if (fragment.isAdded) VoltHomeSheet.show(fragment.parentFragmentManager)
+    }
+
+    /** Rebuilds the chips around the fixed "My places" chip: chargers first, then the last searches. */
+    fun refresh(bar: View, fragment: Fragment) {
+        val chips = bar.findViewById<ViewGroup>(R.id.volt_home_chips) ?: return
+        val activity = fragment.activity ?: return
+        val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
+        chips.removeAllViews()
+        val chargers = HomeShortcut(
+            R.drawable.ic_volt_charging,
+            activity.getString(R.string.volt_home_chargers),
+            activity.getString(R.string.volt_home_chargers_nearby),
+            energy = true,
+        ) { VoltHomeActions.searchChargers(activity) }
+        chips.addView(chip(chips, chargers))
+        chips.addView(fixed)
+        VoltRecents.load(MAX_RECENT_CHIPS).forEach { query ->
+            val recent = HomeShortcut(R.drawable.ic_volt_clock, query, activity.getString(R.string.volt_home_recent)) {
+                VoltHomeActions.openSearch(activity, query)
+            }
+            chips.addView(chip(chips, recent))
+        }
+    }
+
+    internal fun chip(parent: ViewGroup, shortcut: HomeShortcut): View {
+        val view = LayoutInflater.from(parent.context).inflate(R.layout.volt_home_chip, parent, false)
+        val iconView = view.findViewById<ImageView>(R.id.volt_chip_icon)
+        iconView.setImageResource(shortcut.icon)
+        if (shortcut.energy) {
+            ImageViewCompat.setImageTintList(
+                iconView,
+                ContextCompat.getColorStateList(view.context, R.color.volt_energy),
+            )
+        }
+        view.findViewById<TextView>(R.id.volt_chip_title).text = shortcut.title
+        view.findViewById<TextView>(R.id.volt_chip_subtitle).apply {
+            text = shortcut.subtitle
+            isVisible = !shortcut.subtitle.isNullOrEmpty()
+        }
+        view.contentDescription = shortcut.description
+        view.setOnClickListener { shortcut.onClick() }
+        return view
+    }
+
+    private fun swipeUpDetector(bar: View, onSwipeUp: () -> Unit): GestureDetector {
+        val threshold = bar.resources.getDimension(R.dimen.volt_home_swipe_open)
+        return GestureDetector(
+            bar.context,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                    val start = e1 ?: return false
+                    val dy = e2.rawY - start.rawY
+                    val dx = e2.rawX - start.rawX
+                    if (dy < -threshold && abs(dy) > abs(dx)) {
+                        onSwipeUp()
+                        return true
+                    }
+                    return false
+                }
+            },
+        )
+    }
+
+    // The listener only watches: returning false keeps the views' own clicks.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachSwipe(view: View, detector: GestureDetector) {
+        view.setOnTouchListener { _, event ->
+            detector.onTouchEvent(event)
+            false
+        }
+    }
+}

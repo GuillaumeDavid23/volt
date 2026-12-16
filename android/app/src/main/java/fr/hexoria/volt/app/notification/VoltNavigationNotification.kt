@@ -18,6 +18,7 @@ import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.Graphics
+import fr.hexoria.volt.app.alerts.DrivingAlertCenter
 import fr.hexoria.volt.ev.notification.Maneuver
 import fr.hexoria.volt.ev.notification.NavigationNotificationContent
 import fr.hexoria.volt.ev.notification.NavigationNotificationFormatter
@@ -51,6 +52,8 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         carExtender: NotificationCompat.Extender?,
         force: Boolean,
     ): Notification? {
+        // Driving alerts share this tick so they follow the same navigation lifecycle (no-op when disabled).
+        DrivingAlertCenter.onNavigationUpdate(context, info)
         val labels = AndroidLabels(context)
         val content = NavigationNotificationFormatter.format(info.toSnapshot(context), labels)
         val voice = VoiceAction.current()
@@ -61,6 +64,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
     }
 
     override fun reset() {
+        DrivingAlertCenter.reset()
         gate.reset()
         lastTurnResId = 0
         lastTurnBitmap = null

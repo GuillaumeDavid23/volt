@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: driving alerts. Keys and defaults match fr.hexoria.volt.app.alerts.DrivingAlertPrefs (all off). -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+  <Preference
+      android:selectable="false"
+      android:summary="@string/volt_alerts_intro" />
+  <SwitchPreferenceCompat
+      android:defaultValue="false"
+      android:key="volt_alerts_enabled"
+      android:title="@string/volt_alerts_enabled"
+      android:summary="@string/volt_alerts_enabled_summary" />
+  <PreferenceCategory android:title="@string/volt_alerts_kinds">
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="volt_alerts_enabled"
+        android:key="volt_alerts_battery"
+        android:title="@string/volt_alerts_battery" />
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="volt_alerts_enabled"
+        android:key="volt_alerts_charge_needed"
+        android:title="@string/volt_alerts_charge_needed" />
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="volt_alerts_enabled"
+        android:key="volt_alerts_charger_ahead"
+        android:title="@string/volt_alerts_charger_ahead" />
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="volt_alerts_enabled"
+        android:key="volt_alerts_telemetry"
+        android:title="@string/volt_alerts_telemetry" />
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="volt_alerts_enabled"
+        android:key="volt_alerts_arrival"
+        android:title="@string/volt_alerts_arrival" />
+  </PreferenceCategory>
+  <SwitchPreferenceCompat
+      android:defaultValue="false"
+      android:dependency="volt_alerts_enabled"
+      android:key="volt_alerts_voice"
+      android:title="@string/volt_alerts_voice"
+      android:summary="@string/volt_alerts_voice_summary" />
+</PreferenceScreen>

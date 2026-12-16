@@ -9,7 +9,7 @@ Règle : un APK qui compile mais ne démarre pas n'est pas livrable. Le job CI �
 | Niveau | Script | Contenu | Durée mesurée (PC, APK x86_64) | Quand |
 | --- | --- | --- | --- | --- |
 | 1. Smoke | `smoke.sh <apk>` | installation (neuve ou mise à jour `--from`), premier démarrage, démarrage à froid, carte affichée et dessinée, processus vivant 10 s, aucun crash | 43 s | chaque APK construit par la CI ; avant tout essai sur téléphone |
-| 2. E2E fonctionnels | `e2e.sh <apk>` | niveau 1 + cycle de vie (`--lifecycle` : démarrage à chaud, rotation, arrière-plan, reprise) + flows Maestro (`flows/`) | environ 2 min 10 s avec `VOLT_BG_S=5` (cycle de vie 92 s + flows 39 s) | intégrations importantes, candidats à la livraison, lancement manuel |
+| 2. E2E fonctionnels | `e2e.sh <apk>` | niveau 1 + cycle de vie (`--lifecycle` : démarrage à chaud, rotation, arrière-plan, reprise) + flows Maestro (`flows/`) | environ 5 min avec `VOLT_BG_S=5` (cycle de vie environ 90 s, 7 flows 3 min 45 s dont 1 min pour la voix) | intégrations importantes, candidats à la livraison, lancement manuel |
 | 3. Audit complet | `audit.sh <apk>` | niveau 2 + 5 démarrages à froid chronométrés, mémoire et images UI pendant des déplacements de carte, captures en mode sombre | non chronométré | avant une alpha ou une version publique |
 
 Le niveau 3 rassemble la matière (captures, mesures) ; la revue visuelle et ergonomique reste faite par une personne ou par Claude à partir de `$VOLT_OUT`.
@@ -69,7 +69,7 @@ tools/volt-e2e/smoke.sh VoltNav-…-arm64-<sha>.apk --from VoltNav-…-ad48bc9f.
 tools/volt-e2e/e2e.sh VoltNav-google-debug-x86_64-<sha>.apk                         # itération rapide
 ```
 
-Données des flows : `e2e.sh` télécharge une fois la carte de la Somme depuis le CDN Organic Maps (gratuit), la garde en cache et la copie dans le stockage de l'app (`VOLT_MAPS` pour d'autres régions). Il copie le pack Places FR-80 dans `Download` ; sans pack, le flow Places est sauté avec un `WARN`. Note : avec la carte de la Somme, un commerce présent dans OpenStreetMap (« Garage Gamain ») sort de la carte et masque celui du pack ; le flow vise donc un lieu connu de SIRENE seul.
+Données des flows : `e2e.sh` télécharge une fois la carte de la Somme depuis le CDN Organic Maps (gratuit), la garde en cache et la copie dans le stockage de l'app (`VOLT_MAPS` pour d'autres régions). Il copie le pack Places FR-80 dans `Download` ; sans pack, le flow Places est sauté avec un `WARN`. Le flow voix télécharge VoltNav Natural (120 Mo, release du projet) à chaque installation neuve : `VOLT_SKIP_VOICE=1` le saute. Note : avec la carte de la Somme, un commerce présent dans OpenStreetMap (« Garage Gamain ») sort de la carte et masque celui du pack ; le flow vise donc un lieu connu de SIRENE seul.
 
 Sorties dans `$VOLT_OUT` (défaut `~/voltnav-test/runs/<date>`) : `summary.txt` (PASS/WARN/FAIL), `timings.tsv` (durée de chaque étape), `start-times.txt` (temps jusqu'à la carte dessinée), captures, `logcat.txt`, `crash.txt`, traces ANR, `renderer.txt`, rapports Maestro. Code de sortie 0 seulement si tout passe.
 
@@ -87,6 +87,8 @@ Détection : processus mort ou redémarré, carte jamais au premier plan, moteur
 | c7cd36c1 | mise à jour depuis Alpha 1 | PASS sur toutes les étapes (WARN ANR traduction) |
 | 9fdc262b (PR #30, release/alpha-1) | installation neuve, mise à jour depuis Alpha 1 | PASS, buffer `crash` vide, `speed_cam_mode : 2` (Never) enregistré après le démarrage du moteur |
 | x86_64 local (integration/alpha-2 + PR #39) | audit complet | PASS, aucun ANR, 2 flows Maestro verts en clair et en sombre |
+| x86_64 local (integration/alpha-2 8fbce668) | flow voix | FAIL : « The voice did not start (ExceptionInInitializerError) ». `NaturalText` utilise le drapeau regex `(?U)`, accepté par la JVM des tests unitaires mais refusé par l'ICU d'Android : VoltNav Natural ne démarre sur aucun appareil |
+| x86_64 local (même base + correctif 707b321f, branche `claude/natural-regex-android`) | E2E complet | PASS, 7 flows sur 7, aperçu Natural : premier bloc audio en 154 ms, 4,0 s de parole |
 
 ## Compatibilité ARM64 / x86-64
 
@@ -123,6 +125,8 @@ Niveaux 2 et 3 : pas à chaque commit. À lancer sur le PC pour les candidats à
 | Recherche de destinations | fait : ville sur la carte monde (`flows/search.yaml`), commune de la Somme (`flows/route.yaml`) |
 | Import des packs Places | fait (`flows/places.yaml`) : import par le sélecteur de fichiers Android, puis « Dagosto Schengen » (Amiens, SIRENE seul) absent avant l'import et trouvé après |
 | Calcul d'itinéraire | fait (`flows/route.yaml`) : Amiens → Abbeville en voiture, 50 km, position simulée |
-| Fonctions expérimentales, voix, OBD2 simulé | à faire |
+| OBD2 simulé | fait (`flows/obd-sim.yaml`) : simulation activée, SoC, source « Simulation » et origine « SIMULATED » affichées, puis retour à « None » |
+| Téléchargement et utilisation de la voix | fait (`flows/voice.yaml`) : téléchargement de VoltNav Natural, choix pour la navigation, aperçu synthétisé dans le laboratoire, retour à la voix système. Le son lui-même n'est pas écouté |
+| Fonctions expérimentales | moteur d'itinéraire expérimental (`flows/experimental.yaml`) : activé, itinéraire Amiens → Abbeville calculé, désactivé. Alertes, info trafic et gabarit du véhicule : à faire |
 | Android Auto (DHU) | à faire |
 | Fluidité de la carte | à faire : `gfxinfo` ne voit que l'interface, la carte est dessinée dans une SurfaceView |

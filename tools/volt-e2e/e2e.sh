@@ -44,14 +44,18 @@ adb shell chown -R "$APP_UID:ext_data_rw" "/sdcard/Android/data/$VOLT_PKG/files/
 # Places pack for flows/places.yaml, imported through the file picker from Download. Not in the repo:
 # project library (places/places-FR-80.sqlite.gz) or tools/volt/places/build_pack.py.
 PACK="${VOLT_PLACES_PACK:-$HOME/voltnav-test/places/places-FR-80.sqlite.gz}"
-EXCLUDE=()
+SKIP=()
 if [ -s "$PACK" ]; then
   adb push "$PACK" /sdcard/Download/ > /dev/null
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$(basename "$PACK")" > /dev/null
 else
   echo "WARN no Places pack at $PACK: places flow skipped" | tee -a "$VOLT_OUT/summary.txt"
-  EXCLUDE=(--exclude-tags places)
+  SKIP+=(places)
 fi
+# The voice flow downloads 120 MB from the project release.
+[ "${VOLT_SKIP_VOICE:-0}" = 1 ] && SKIP+=(voice)
+EXCLUDE=()
+[ ${#SKIP[@]} -gt 0 ] && EXCLUDE=(--exclude-tags "$(IFS=,; echo "${SKIP[*]}")")
 
 t0=$(date +%s)
 timeout "${VOLT_FLOWS_MAX_S:-1200}" maestro test --format junit --output "$VOLT_OUT/maestro-junit.xml" \

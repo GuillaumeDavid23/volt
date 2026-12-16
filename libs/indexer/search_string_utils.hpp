@@ -42,6 +42,10 @@ strings::UniString NormalizeAndSimplifyString(std::string_view s);
 // Eg. "пр-т" -> "проспект".
 void PreprocessBeforeTokenization(strings::UniString & query);
 
+// VoltNav: French "st"/"ste"/"sts"/"stes" -> "saint"/"sainte"/"saints"/"saintes" on a normalized token.
+// Returns true if the token was expanded. Callers skip a trailing token ("Main St" is a street).
+bool ExpandSaintAbbreviation(strings::UniString & token);
+
 template <class Delims, typename Fn>
 void SplitUniString(strings::UniString const & uniS, Fn && fn, Delims const & delims)
 {

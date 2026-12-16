@@ -15,6 +15,10 @@ V12	faute	Amien	50.2521	1.8841	Amiens	49.8942	2.2957	5000	préfixe
 V13	faute	Hesdain	50.2521	1.8841	Hesdin	50.3738	2.039	3000	une lettre en trop
 V14	ville	Le Crotoy	50.2521	1.8841	Crotoy	50.2164	1.6251	2000	-
 V15	ville	Fort-Mahon	50.2521	1.8841	Fort-Mahon	50.3389	1.57	2500	nom partiel
+V20	orthographe	Saint Riquir	50.1055	1.8335	Riquier	50.133	1.9475	2000	faute de frappe sur le 2e mot
+V21	abreviation	St-Riquier	50.1055	1.8335	Riquier	50.133	1.9475	2000	-
+V22	orthographe	Crecy-en-Pontieu	50.1055	1.8335	Crecy	50.2521	1.8841	2000	faute de frappe
+V23	abreviation	St Valery	50.1055	1.8335	Valery	50.1833	1.6333	3000	Saint-Valery-sur-Somme
 C01	commerce	Pharmacie de la Maye	50.2521	1.8841	Maye	50.256708	1.874421	150	-
 C02	commerce	Boulangerie Emmanuel Cochin	50.2521	1.8841	Cochin	50.252186	1.881518	150	-
 C03	commerce	Royal Kebab	50.2521	1.8841	Royal	50.252327	1.88252	150	sans accent

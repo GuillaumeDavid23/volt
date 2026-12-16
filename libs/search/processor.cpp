@@ -86,6 +86,16 @@ void RemoveStopWordsIfNeeded(QueryTokens & tokens, strings::UniString & prefix)
   tokens.erase_if(&IsStopWord);
 }
 
+// VoltNav: in French "St"/"Ste" before a name means Saint/Sainte ("St Riquier"). The "st" -> "saint" synonym
+// alone does not let the locality scorer keep the village, so the token is expanded ("st" stays a synonym).
+// A trailing "St" is left as is: it is rather a street ("Main St").
+void ExpandSaintAbbreviations(QueryTokens & tokens, strings::UniString const & prefix)
+{
+  size_t const count = prefix.empty() && !tokens.empty() ? tokens.size() - 1 : tokens.size();
+  for (size_t i = 0; i < count; ++i)
+    ExpandSaintAbbreviation(tokens[i]);
+}
+
 void TrimLeadingSpaces(std::string & s)
 {
   auto const it = std::find_if(s.cbegin(), s.cend(), [](auto c) { return !strings::IsASCIISpace(c); });
@@ -261,6 +271,10 @@ void Processor::SetQuery(std::string const & query, bool categorialRequest /* = 
       m_query.m_tokens.pop_back();
     }
   }
+
+  static int8_t const kFrenchCode = CategoriesHolder::MapLocaleToInteger("fr");
+  if (m_inputLocaleCode == kFrenchCode)
+    ExpandSaintAbbreviations(m_query.m_tokens, m_query.m_prefix);
 
   QuerySliceOnRawStrings const tokenSlice(m_query.m_tokens, m_query.m_prefix);
 

@@ -1,11 +1,34 @@
 #include "search/doc_vec.hpp"
 
+#include "indexer/search_string_utils.hpp"
+
 #include <limits>
 
 namespace search
 {
 namespace
 {
+// VoltNav: the misprints that retrieval allows ("riquir" for "riquier") must also count in the locality
+// similarity, otherwise a multi-word village typed with a typo loses against every "Saint-*" village.
+bool MatchesWithMisprints(strings::UniString const & query, strings::UniString const & doc)
+{
+  auto const maxErrors = GetMaxErrorsForToken(query);
+  return maxErrors > 0 && strings::EditDistance(query.begin(), query.end(), doc.begin(), doc.end()) <= maxErrors;
+}
+
+bool StartsWithMisprints(strings::UniString const & doc, strings::UniString const & prefix)
+{
+  auto const maxErrors = GetMaxErrorsForToken(prefix);
+  if (maxErrors == 0)
+    return false;
+  size_t const from = prefix.size() > maxErrors ? prefix.size() - maxErrors : 1;
+  size_t const to = std::min(doc.size(), prefix.size() + maxErrors);
+  for (size_t len = from; len <= to; ++len)
+    if (strings::EditDistance(prefix.begin(), prefix.end(), doc.begin(), doc.begin() + len) <= maxErrors)
+      return true;
+  return false;
+}
+
 // Accumulates frequencies of equal tokens in |tfs|. Result is sorted
 // by tokens.
 void SortAndMerge(std::vector<strings::UniString> tokens, std::vector<TokenFrequencyPair> & tfs)
@@ -122,6 +145,7 @@ double QueryVec::Similarity(IdfMap & docIdfs, DocVec const & rhs)
     return 0.0;
 
   std::vector<size_t> rsMatchTo(rhs.GetNumTokens(), kInvalidIndex);
+  std::vector<bool> lsMatched(m_tfs.size(), false);
 
   double dot = 0;
   {
@@ -144,8 +168,22 @@ double QueryVec::Similarity(IdfMap & docIdfs, DocVec const & rhs)
       {
         dot += GetFullTokenWeight(i) * rhs.GetWeight(docIdfs, j);
         rsMatchTo[j] = i;
+        lsMatched[i] = true;
         ++i;
         ++j;
+      }
+    }
+  }
+
+  for (size_t i = 0; i < m_tfs.size(); ++i)
+  {
+    for (size_t j = 0; j < rhs.GetNumTokens() && !lsMatched[i]; ++j)
+    {
+      if (rsMatchTo[j] == kInvalidIndex && MatchesWithMisprints(m_tfs[i].m_token, rhs.GetToken(j)))
+      {
+        dot += GetFullTokenWeight(i) * rhs.GetWeight(docIdfs, j);
+        rsMatchTo[j] = i;
+        lsMatched[i] = true;
       }
     }
   }
@@ -167,7 +205,7 @@ double QueryVec::Similarity(IdfMap & docIdfs, DocVec const & rhs)
   for (size_t j = 0; j < rhs.GetNumTokens(); ++j)
   {
     auto const & t = rhs.GetToken(j);
-    if (!strings::StartsWith(t.begin(), t.end(), prefix.begin(), prefix.end()))
+    if (!strings::StartsWith(t.begin(), t.end(), prefix.begin(), prefix.end()) && !StartsWithMisprints(t, prefix))
       continue;
 
     auto const i = rsMatchTo[j];

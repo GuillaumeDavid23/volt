@@ -28,6 +28,12 @@ Pour chaque voix : lancer le banc complet du Laboratoire (phrases de navigation,
 
 Relever : premier son P50 et P95, durée totale P50 et P95, échecs et délais dépassés, démarrage à froid du moteur. Seuils indicatifs pour une voix de navigation : premier son P95 sous 800 ms, aucun échec sur 30 phrases.
 
+## Étape 1 bis : scénario de navigation (Laboratoire vocal)
+
+Pour chaque voix retenue (réglée dans Voix de navigation, interrupteur allumé), puis voix expérimentale éteinte : « Lancer le scénario de navigation », sans musique puis avec Spotify. Vérifier à l'oreille, étape par étape, l'attendu affiché (▶) : aucun chevauchement, l'alerte VE coupée par « Tournez à droite » puis redite une fois, l'aperçu coupé au recalcul et jamais redit, la musique baissée puis remontée, l'information batterie non dite avec la musique. Faire une capture du journal.
+
+Latence acoustique (le journal ne donne que les temps signalés par Android) : filmer l'écran et écouter le son avec un second téléphone (ralenti 240 i/s si possible), et compter les images entre l'apparition d'une ligne `Play` et le début du son. Noter les deux valeurs séparément : « logiciel » (journal, bilan de trajet) et « acoustique » (vidéo).
+
 ## Étape 2 : écoute à l'aveugle (à l'arrêt, puis moteur tournant)
 
 Kit : `voltnav-voice/ecoute-aveugle` (la clé est à part, ne pas l'ouvrir avant la fin). Une deuxième personne lance les échantillons si possible. Noter chaque voix de 1 à 5 sur la grille ci-dessous, sans savoir laquelle c'est.

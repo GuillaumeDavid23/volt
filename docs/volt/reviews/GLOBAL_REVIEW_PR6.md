@@ -1,6 +1,6 @@
 # Revue PR #6 — Voix de navigation (VoltNav Voice)
 
-**Branche** `claude/project-thread-tj67lt` · **PR** https://github.com/GuillaumeDavid23/volt/pull/6 (brouillon) · **Version auditée** `b7c764f2` (code, deuxième relecture ; première relecture sur `c67c68c3`/`a8bf1266` ; les commits de ce fichier ne contiennent que de la documentation) · ne pas fusionner sans accord de Guillaume.
+**Branche** `claude/project-thread-tj67lt` · **PR** https://github.com/GuillaumeDavid23/volt/pull/6 (brouillon) · **Version auditée** `969f25eb` (code, points de clôture ; relectures précédentes sur `c67c68c3`/`a8bf1266` puis `b7c764f2`/`0eae5da0` ; les commits de ce fichier ne contiennent que de la documentation) · ne pas fusionner sans accord de Guillaume.
 
 Rapports détaillés : [`docs/volt/VOICE.md`](../VOICE.md) (étude, options, code, fonctions historiques), [`docs/volt/VOICE_REVIEW_REPORT.md`](../VOICE_REVIEW_REPORT.md) (contre-expertise de la PR), [`docs/volt/VOICE_TEST_PROTOCOL.md`](../VOICE_TEST_PROTOCOL.md) (protocole téléphone et voiture).
 
@@ -53,9 +53,27 @@ Verdict reçu : corrections précédentes satisfaisantes, GO pour l'intégration
 | Annonces VE et contrat de télémétrie de la PR #9 | Règles du contrat reprises dans `VOICE.md` ; passage à `VehicleTelemetry` après fusion de la PR #9 (types absents de cette branche) | `VOICE.md` | — |
 | File vocale commune (revue de la PR #10) | `VoltNavVoice.announce(Announcement, speedMps)`, politique `SecondaryAnnouncementPolicy` (20 s avant la manœuvre en roulant, 500 m sans vitesse, jamais par-dessus une voix) ; délégué toujours installé pour ordonner les alertes même voix expérimentale éteinte | `Announcement.kt`, `VoltNavVoice` | `AnnouncementPolicyTest` (5 tests) |
 
+### Points de clôture (Guillaume, 16/12 10h) : faits dans 969f25eb
+
+| Demande | État | Où | Preuve |
+|---|---|---|---|
+| Prioriser les consignes imminentes et les alertes critiques | Consigne urgente jamais coupée, coupe une annonce secondaire ; vrai aussi voix expérimentale éteinte | `SpeechQueue`, `VoltNavVoice.queueGuidance` | tests JVM ; scénario du laboratoire |
+| Supprimer les annonces obsolètes après recalcul | File vidée et voix système coupée à chaque recalcul, voix expérimentale éteinte comprise | `VoltNavVoice.onRouteBuilt` | `SpeechQueueTest` ; scénario (étape recalcul) |
+| Éviter les annonces répétitives ou trop rapprochées | Clé unique par consigne ; 8 s de silence avant une annonce secondaire ; même sujet pas redit avant 5 min | `SecondaryAnnouncementPolicy`, `RepeatGuard` | `AnnouncementPolicyTest` |
+| Aucun chevauchement navigation / notifications / alertes VE | Une seule file pour tous (`playTurnNotifications`, `TtsPlayer.speak`, `announce`) ; rien ne démarre pendant la voix système | `TtsPlayer.java` (délégué `speak`), `VoltNavVoice` | lecture du code ; scénario ; physique à faire |
+| Ne pas interrompre la musique pour du secondaire | Musique baissée, jamais en pause ; information seule non dite si la musique joue | `NavAudioFocus`, politique `MUSIC_PLAYING` | test JVM ; à écouter avec Spotify |
+| Audio focus, baisse/restauration de la musique, appels, Bluetooth, Android Auto, hors ligne | Code : mêmes attributs et focus qu'Organic Maps, mise en attente pendant un appel, silence de 50 ms pour réveiller le Bluetooth, voix hors ligne seulement | `NavAudioFocus`, `VoltNavVoice.onReady` | **non testé** : protocole étapes 1 bis et 3 |
+| File commune imposée à tous les producteurs | Oui, délégué toujours installé, repli sur le chemin d'Organic Maps en cas d'erreur | `VoltNavVoice.playTurnNotifications`, `speak` | lecture du code |
+| Interface indépendante du moteur | `NavSpeechEngine` (speak, silence, annulation, une fin par annonce) ; `TtsEngineSession` l'implémente ; VoltNav Natural s'y branchera | `NavSpeechEngine.kt` | compilation |
+| Retour automatique vers le moteur Android | Délai dépassé, erreur, moteur absent ou sans voix hors ligne : voix système ; moteur mis de côté 10 min après 2 échecs | `VoltNavVoice`, `EngineCircuitBreaker` | tests JVM |
+| Scénario de test vocal dans le laboratoire | « Lancer le scénario de navigation » (26 s, 8 étapes, attendu affiché, journal horodaté) | `VoiceScenario`, `VoiceLabActivity` | `VoiceScenarioTest` ; à jouer sur le S26 |
+| Latences logicielles et acoustiques distinguées | Journal et bilan = événements Android (logiciel) ; acoustique = méthode vidéo du protocole | `VOICE_TEST_PROTOCOL.md` étape 1 bis | — |
+
+Backlog restant : chevauchements à vérifier à l'oreille malgré la pause de 200 ms ; annonces batterie sur `VoltVehicle.snapshot()` (PR #9) ; alertes de la PR #10 sur la file commune (adaptateur de la branche d'intégration).
+
 ### Tests
 
-67 tests JVM du paquet `ev/voice` verts (59 à la première relecture), ktlint et detekt propres sur les fichiers voix, code de l'app compilé (stubs). CI `volt-android` verte sur 69c7ff9a et 3ece6265 ; les têtes suivantes sont à vérifier.
+72 tests JVM du paquet `ev/voice` verts (148 dans `libs/ev`), ktlint et detekt propres sur les fichiers voix, code de l'app compilé (stubs). CI `volt-android` verte sur 69c7ff9a et 3ece6265 ; les têtes suivantes sont à vérifier.
 
 ### Points qui dépendent d'autres fils
 
@@ -69,7 +87,7 @@ Verdict reçu : corrections précédentes satisfaisantes, GO pour l'intégration
 - Rien n'a été essayé sur le S26 Ultra en navigation, ni dans Android Auto, ni en voiture.
 - La première consigne d'un trajet peut sortir en voix système si le moteur n'est pas encore prêt.
 - À l'expiration d'un délai, un reste de son du moteur peut encore chevaucher la voix système malgré la pause de 200 ms.
-- Avec la voix expérimentale éteinte, une consigne d'Organic Maps dite pendant que la musique joue est mise à la suite d'une annonce VE déjà commencée, au lieu de la couper (comportement d'Organic Maps, `QUEUE_ADD`).
+- Changement de comportement par défaut : même voix expérimentale éteinte, les consignes d'Organic Maps passent par la file VoltNav (priorités, expiration, coupure au recalcul). Une erreur dans la file rend la main au chemin d'origine, mais tout régression de guidage vocal doit être signalée pendant les essais.
 - La détection d'appel repose sur le mode audio (`IN_CALL`, `IN_COMMUNICATION`, `RINGTONE`) ; certaines applis de VoIP peuvent y échapper.
 - Les durées de repli sont des réglages, pas des mesures sur téléphone.
 - Marmalade, HayaiTTS et SherpaTTS sont des applis tierces : Guillaume trouve cela peu intégré ; l'option G (Pocket TTS intégré, CC BY 4.0) attend sa décision.

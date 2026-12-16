@@ -25,8 +25,8 @@ public class MapPlaceholderScreen extends BaseScreen
   @Override
   protected Template onGetTemplateImpl()
   {
-    final MessageTemplate.Builder builder =
-        new MessageTemplate.Builder(getCarContext().getString(R.string.car_used_on_the_phone_screen));
+    final MessageTemplate.Builder builder = new MessageTemplate.Builder(
+        getCarContext().getString(app.organicmaps.car.R.string.volt_car_used_on_the_phone_screen));
 
     final Header.Builder headerBuilder = new Header.Builder();
     headerBuilder.setStartHeaderAction(Action.APP_ICON);

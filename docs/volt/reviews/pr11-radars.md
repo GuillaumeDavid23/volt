@@ -7,7 +7,7 @@ Rédigé le 16/12/2026 à la demande de Guillaume : une aide comparable à Waze,
 | Niveau | État |
 |---|---|
 | Implémenté | Oui : `ev/radar` (règles, zones, moteur), `app/radar/SpeedAssistCenter`, bandeau dans le panneau de navigation, réglages, 2 fonctions JNI |
-| Testé automatiquement | 10 tests JVM (`SpeedAssistTest`) ; compilation de l'app, ktlint et detekt verts |
+| Testé automatiquement | 11 tests JVM (`SpeedAssistTest`) ; compilation de l'app et d'Android Auto, ktlint et detekt verts |
 | Testé sur téléphone | **Non** |
 | Testé en voiture ou dans Android Auto | **Non** |
 
@@ -20,7 +20,7 @@ Rédigé le 16/12/2026 à la demande de Guillaume : une aide comparable à Waze,
 | Tous les autres pays | Rien | Réglementation non vérifiée : consigne de Guillaume « en cas d'incertitude, désactiver » |
 | Partout | Dépassement de vitesse permis | Il ne dit rien des contrôles, seulement la vitesse du véhicule et la limite affichée |
 
-Le pays est celui de la carte sous le véhicule, relu toutes les 20 s : la règle change d'elle-même à la frontière. Les alertes radars d'Organic Maps (point exact, bip, marque du radar sur la route) sont **coupées partout** et leur réglage est masqué. Contrôles de police et radars mobiles : jamais.
+Le pays est celui de la carte sous le véhicule, relu toutes les 20 s : la règle change d'elle-même à la frontière. Les alertes radars d'Organic Maps (point exact, bip, marque du radar sur la route, panneau de vitesse forcé à l'approche d'un radar) sont **coupées partout** et leur réglage est masqué. Les icônes de radars sont retirées de la carte de conduite (style véhicule), dans tous les pays. Contrôles de police et radars mobiles : jamais.
 
 ## 3. Zones de danger françaises
 
@@ -66,3 +66,27 @@ Point à mesurer : combien des radars officiels de la Somme et du Pas-de-Calais 
 - `Framework.cpp` / `Framework.java` : `nativeGetRouteSpeedCameras` et `nativeGetRouteDistanceFromBeginM` (une compilation native).
 - `NavMenu.java` + `layout_nav_bottom.xml` : bandeau de zone, sur le modèle de la ligne batterie.
 - `VoiceInstructionsSettingsFragment.java` : réglage radars d'Organic Maps masqué.
+- `RoutingJni.cpp` : alerte « vitesse radar » du panneau de vitesse liée au mode radars (donc éteinte).
+- `data/styles/vehicle/include/Icons.mapcss` et `priorities_4_overlays.prio.txt` : icônes de radars retirées ; styles régénérés dans un commit séparé. `visibility.txt` marque alors le type invisible : sans effet sur les zones de danger, qui lisent la section radars de l'itinéraire, pas les icônes.
+- `NavigationScreen.java` (Android Auto) : alerte et texte de trajet « zone de danger ».
+
+## 9. Bilan de conformité de l'Alpha 1 (ad48bc9f, APK du 17/12)
+
+Vérifié dans le code à ad48bc9f (pas sur téléphone). L'Alpha 1 garde tout le comportement radar d'Organic Maps :
+
+| Comportement | Réglage | Où | Conforme ? |
+|---|---|---|---|
+| Icône du radar à son emplacement exact sur la carte de conduite (style véhicule, zoom 13 et plus) | Toujours, quel que soit le réglage | Téléphone et Android Auto ; tous les pays dont la carte contient des radars (OSM), seules Macédoine, Suisse et Turquie en sont retirées à la génération des cartes | **Non** en France et en Allemagne |
+| Marque du prochain radar sur l'itinéraire (avec sa limite), dans les 2 km | Mode « Auto » (défaut) ou « Toujours » | Téléphone et Android Auto | **Non** en France et en Allemagne |
+| Bip puis annonce vocale « radar » quand la vitesse dépasse la limite du radar à l'approche ; annonce à chaque radar en mode « Toujours » | Auto (défaut) / Toujours | Voix du téléphone, entendue aussi dans Android Auto | **Non** en France (emplacement exact) et en Allemagne (toute alerte) |
+| Panneau de vitesse forcé en alerte à l'approche d'un radar quand on roule trop vite, même sans limite connue | **Même en mode « Jamais »** | Téléphone et Android Auto | **Non** : il trahit la présence du radar |
+
+`speed_camera_prohibition.cpp` classe bien la France et l'Allemagne « partiellement interdites », mais la liste calculée (`GetMwmsPartlyProhibitedForSpeedCams`) n'a aucun appelant : rien n'est filtré. Contrôles de police et radars mobiles : absents de l'Alpha 1.
+
+**Correctif minimal possible sur une branche `release/alpha-1`** (depuis ad48bc9f, sans toucher main) :
+
+1. `VoltSetup.start` : forcer le mode radars à « Jamais » à chaque démarrage et masquer le réglage (comme la PR #27, sans les zones de danger). Coupe la marque sur l'itinéraire, le bip et la voix.
+2. `RoutingJni.cpp` : ne remonter l'alerte « vitesse radar » que si le mode n'est pas « Jamais » (une ligne).
+3. Style véhicule : retirer la règle `highway=speed_camera` d'`Icons.mapcss` et sa priorité, puis régénérer les styles (commit séparé `[styles] Regenerated`).
+
+Coût : environ 15 lignes plus les fichiers de styles régénérés, un nouvel APK à compiler par la CI et un essai sur téléphone. Effet de bord : plus aucune information radar dans l'Alpha 1 (pas de zones de danger, qui restent pour l'Alpha 2). Ces trois points sont aussi dans la PR #27 pour l'Alpha 2.

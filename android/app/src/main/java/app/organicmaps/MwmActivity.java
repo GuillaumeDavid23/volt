@@ -148,7 +148,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private boolean mIntentConsumed = false;
   private boolean mPreciseLocationDialogShown = false;
 
-  private static final String MAIN_MENU_ID = "MAIN_MENU_BOTTOM_SHEET";
+  public static final String MAIN_MENU_ID = "MAIN_MENU_BOTTOM_SHEET";
   private static final String LAYERS_MENU_ID = "LAYERS_MENU_BOTTOM_SHEET";
 
   private static final String POWER_SAVE_DISCLAIMER_SHOWN = "POWER_SAVE_DISCLAIMER_SHOWN";
@@ -288,6 +288,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
         showTrackRecordingPP();
       return;
     }
+
+    // VoltNav UI 2.1: route to Home or Work, or open the search history, from My places.
+    if (fr.hexoria.volt.app.ui.home.VoltPlaceShortcuts.handleIntent(this, intent))
+      return;
 
     final long categoryId = intent.getLongExtra(EXTRA_CATEGORY_ID, -1);
     final long bookmarkId = intent.getLongExtra(EXTRA_BOOKMARK_ID, -1);
@@ -2213,16 +2217,22 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (id.equals(MAIN_MENU_ID))
     {
       ArrayList<MenuBottomSheetItem> items = new ArrayList<>();
-      items.add(new MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus,
-                                        this::onAddPlaceOptionSelected));
+      // VoltNav UI 2.1: "Plus" grid, most used first. No "Donate" entry (it collected donations for Organic
+      // Maps); About VoltNav is in Settings only.
       items.add(new MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, getDownloadMapsCounter(),
                                         this::onDownloadMapsOptionSelected));
-      // VoltNav: no "Donate" entry, it collected donations for Organic Maps.
-      items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.volt_nearby_title, R.drawable.ic_volt_pin,
+                                        () -> startActivity(fr.hexoria.volt.app.maps.VoltNearbyMapsActivity.intent(this))));
+      items.add(new MenuBottomSheetItem(R.string.volt_home_vehicle, R.drawable.ic_volt_car,
+                                        () -> startActivity(fr.hexoria.volt.app.VoltVehicleActivity.intent(
+                                            this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));
       items.add(new MenuBottomSheetItem(R.string.start_track_recording, R.drawable.ic_track_recording_off, -1,
                                         this::onTrackRecordingOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.share_my_location, R.drawable.ic_share,
                                         this::onShareLocationOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus,
+                                        this::onAddPlaceOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));
       return items;
     }
     return null;

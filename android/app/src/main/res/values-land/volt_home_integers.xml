@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- "gone" (index 2 of the visibility attribute): in landscape the collapsed bar keeps only the field and Plus, to leave the map visible. -->
+  <integer name="volt_home_chips_visibility">2</integer>
+</resources>

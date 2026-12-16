@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plus button of the home sheet. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/volt_brand_transparent">
+  <item>
+    <shape android:shape="oval">
+      <solid android:color="@color/volt_icon_tile" />
+    </shape>
+  </item>
+</ripple>

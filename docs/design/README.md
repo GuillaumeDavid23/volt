@@ -4,6 +4,8 @@ Ce dossier contient la référence visuelle de VoltNav et la description du syst
 
 Refonte globale de l'interface (système de design, paramètres, splash, écrans VoltNav) : [UI_2_0.md](UI_2_0.md).
 
+Propositions d'ergonomie 2.1 (navigation principale, volet, Mes lieux, guidage), à valider : [UI_2_1_PROPOSALS.md](UI_2_1_PROPOSALS.md).
+
 ## Maquettes de référence
 
 | Fichier | Écran |

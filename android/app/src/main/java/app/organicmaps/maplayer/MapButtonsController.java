@@ -158,6 +158,8 @@ public class MapButtonsController extends Fragment
                             -> mMapButtonClickListener.onMapButtonClick(MapButtons.search),
                         (v) -> mMapButtonClickListener.onSearchCanceled(), mMapButtonsViewModel, mSearchPageViewModel);
     final View searchButton = mFrame.findViewById(R.id.btn_search);
+    // VoltNav UI 2.1: collapsed home sheet in place of the bottom bar (absent from the navigation layout).
+    fr.hexoria.volt.app.ui.home.VoltHomeBar.bind(mFrame, this);
 
     // Used to get the maximum height the buttons will evolve in
     mFrame.addOnLayoutChangeListener(new MapButtonsController.ContentViewLayoutChangeListener(mFrame));

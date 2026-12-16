@@ -671,6 +671,8 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   {
     refreshLatLon();
     fr.hexoria.volt.app.ui.VoltChargerCard.bind(mFrame.findViewById(R.id.volt_charger_card), mMapObject);
+    fr.hexoria.volt.app.ui.home.VoltPlaceShortcuts.bindPlacePage(mFrame.findViewById(R.id.volt_place_shortcuts),
+                                                              mMapObject);
 
     final String operator = mMapObject.getMetadata(Metadata.MetadataType.FMD_OPERATOR);
     refreshMetadataOrHide(!TextUtils.isEmpty(operator) ? getString(R.string.operator, operator) : "", mOperator,

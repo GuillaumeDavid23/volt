@@ -108,7 +108,7 @@ class VoltScreenshots {
         private val ADAPTIVE = setOf(
             "01-settings", "10-settings-navigation", "14-vehicle", "20-search", "21-place-charger", "22-route-plan",
             "23-nav-panel", "24-offline-maps", "25-empty-state", "26-favorites", "03-splash-legacy", "06-about",
-            "16-charging",
+            "16-charging", "30-home-bar", "31-home-sheet", "32-plus-grid",
         )
 
         private val SCENES: List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
@@ -122,7 +122,7 @@ class VoltScreenshots {
 
         /** Screens added by the redesign; see VoltScreenshotScenes. */
         private fun extraScenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> =
-            VoltScreenshotScenes.scenes() + VoltLot2Scenes.scenes()
+            VoltScreenshotScenes.scenes() + VoltLot2Scenes.scenes() + VoltUi21Scenes.scenes()
 
         fun settings(activity: AppCompatActivity, root: String?, title: Int): Bitmap {
             val container = FrameLayout(activity).apply { id = View.generateViewId() }

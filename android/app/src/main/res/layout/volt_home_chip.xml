@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcut chip of the collapsed home sheet (VoltHomeBar). -->
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  style="@style/Volt.HomeChip">
+  <ImageView
+    android:id="@+id/volt_chip_icon"
+    style="@style/Volt.HomeChip.Icon"
+    android:importantForAccessibility="no"
+    app:srcCompat="@drawable/ic_volt_clock" />
+  <LinearLayout
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView
+      android:id="@+id/volt_chip_title"
+      style="@style/Volt.HomeChip.Title" />
+    <TextView
+      android:id="@+id/volt_chip_subtitle"
+      style="@style/Volt.HomeChip.Subtitle"
+      android:visibility="gone" />
+  </LinearLayout>
+</LinearLayout>

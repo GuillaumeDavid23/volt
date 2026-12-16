@@ -122,6 +122,12 @@ jobs:
 
       - name: Android Auto and app unit tests
         working-directory: android
+        env:
+          # Robolectric fetches its android-all SDKs from Maven Central, which answers 429 to runners.
+          # Google's mirror of Maven Central serves the same artifacts until the cache above holds them.
+          JAVA_TOOL_OPTIONS: >-
+            -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+            -Drobolectric.dependency.repo.id=gcs-maven-central
         run: ./gradlew -Parm64 :libs:car:testDebugUnitTest app:testGoogleDebugUnitTest
 
       - name: Save Robolectric SDK JARs

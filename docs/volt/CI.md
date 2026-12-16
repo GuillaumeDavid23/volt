@@ -36,7 +36,7 @@ Réglage à faire une fois, à la main (Settings → Rules → Rulesets → New 
 - Doublons : 2 commits compilés deux fois (PR + manuel, branche d'intégration), et le push `main` `ad48bc9f` annulé par un lancement manuel sur le même commit (même groupe de concurrence).
 - Gradle : dépendances restaurées en 2 à 5 s (300 à 530 Mo). Le cache de build Gradle (sorties de tâches) n'était pas conservé entre runs ; il l'est maintenant, écrit seulement depuis `main` (entrée `cache-build-outputs` de l'action `setup-gradle`).
 - ccache : environ 80 % de succès sur les PR ordinaires (223/278 compilations), clé enregistrée seulement depuis `main` (500 Mo max, 0,2 à 0,3 Go utilisés). 0 % sur la branche d'intégration du 16/12, cohérent avec un changement de drapeaux de compilation (minSdk de la PR #12) ; le cache se reconstruira au premier build de `main`. Les ~55 échecs constants restants sont à expliquer avec `CCACHE_DEBUG` (piste : unités « unity » qui incluent des fichiers générés).
-- Robolectric : les SDK `android-all` étaient retéléchargés depuis Maven à chaque run (cause des échecs 429 relancés à la main). Ils sont maintenant mis en cache (`.github/actions/robolectric-cache`, écrit depuis `main`).
+- Robolectric : les SDK `android-all` étaient retéléchargés depuis Maven à chaque run (cause des échecs 429 relancés à la main). Ils sont maintenant mis en cache (`.github/actions/robolectric-cache`, écrit depuis `main`) et, faute de cache, téléchargés depuis le miroir Google de Maven Central (`robolectric.dependency.repo.url`). Premier run de cette PR : échec de `LocationUnavailableTest` sur ce téléchargement, cache encore vide.
 
 ## Effet attendu
 

@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -15,7 +16,10 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.settings.SpeedCameraMode
 import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
 import fr.hexoria.volt.app.obd.ObdReadingsStore
 import fr.hexoria.volt.ev.DataOrigin
@@ -88,6 +92,24 @@ object VoltSetup {
     private var lifecycleInstalled = false
     private var appVisible = true
     private var paused = false
+    private var cameraModeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+
+    /**
+     * Organic Maps camera warnings give exact camera positions, illegal in France and Germany
+     * (décret 2012-3, StVO §23); other countries are not verified. Forced off at every start, once the native
+     * core exists (VoltAppStart.onCoreReady).
+     */
+    @JvmStatic
+    fun disableCoreCameraWarnings(app: Context) {
+        Framework.setSpeedCamerasMode(SpeedCameraMode.NEVER)
+        if (cameraModeListener != null) return
+        val key = app.getString(R.string.pref_tts_speed_cameras)
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
+            if (changed == key) Framework.setSpeedCamerasMode(SpeedCameraMode.NEVER)
+        }
+        cameraModeListener = listener
+        PreferenceManager.getDefaultSharedPreferences(app).registerOnSharedPreferenceChangeListener(listener)
+    }
 
     @JvmStatic
     fun start(context: Context) {

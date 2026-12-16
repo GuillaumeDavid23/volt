@@ -905,10 +905,8 @@ area|z18-[highway=services],
 area|z18-[highway=rest_area],
 {font-size: 14.5;}
 
-node|z13[highway=speed_camera]
-{icon-image: speedcam-s.svg;}
-node|z14-[highway=speed_camera]
-{icon-image: speedcam-m.svg;}
+/* Volt: no speed camera icons. Showing their exact position while driving is illegal in France and
+   Germany, and other countries are not verified (docs/volt/reviews/radars-alpha-1.md). */
 
 node|z17[amenity=car_wash],
 area|z17[amenity=car_wash]

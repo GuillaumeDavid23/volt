@@ -3523,23 +3523,6 @@ type highway-services
     area color=#00E7ECE6/#00111D1C priority=-1900
     symbol name=car-repair-m priority=2570
     caption primary[height=14 color=#00444444/#008E99A8 dy=1 optional] priority=-7430
-type highway-speed_camera
-  z13
-    symbol name=speedcam-s priority=4400
-  z14
-    symbol name=speedcam-m priority=4400
-  z15
-    symbol name=speedcam-m priority=4400
-  z16
-    symbol name=speedcam-m priority=4400
-  z17
-    symbol name=speedcam-m priority=4400
-  z18
-    symbol name=speedcam-m priority=4400
-  z19
-    symbol name=speedcam-m priority=4400
-  z20
-    symbol name=speedcam-m priority=4400
 type highway-steps
   z18
     line width=1.5 color=#4DFCFCFC/#4D2A3240 join=round cap=round dash=[5,2] priority=270

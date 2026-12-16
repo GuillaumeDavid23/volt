@@ -27,6 +27,7 @@ set(SRC
   irish_grid_coords_match_test.cpp
   os_grid_coords_match_test.cpp
   utm_mgrs_coords_match_test.cpp
+  volt_places_tests.cpp
 )
 
 omim_add_test(${PROJECT_NAME} ${SRC})
@@ -38,4 +39,5 @@ target_link_libraries(${PROJECT_NAME}
     search_tests_support
     search
     kml
+    sqlite3
 )

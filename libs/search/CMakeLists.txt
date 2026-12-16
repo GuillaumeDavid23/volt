@@ -158,6 +158,11 @@ set(SRC
   utils.hpp
   utm_mgrs_coords_match.cpp
   utm_mgrs_coords_match.hpp
+  # VoltNav Places Engine (docs/volt/PLACES_PACK_FORMAT.md).
+  volt/places.cpp
+  volt/places.hpp
+  volt/places_merge.cpp
+  volt/places_merge.hpp
 )
 
 omim_add_library(${PROJECT_NAME} ${SRC})
@@ -168,6 +173,8 @@ target_link_libraries(${PROJECT_NAME}
     storage
     ge0
     openlocationcode
+  PRIVATE
+    sqlite3
 )
 
 if(PLATFORM_DESKTOP)

@@ -1,0 +1,133 @@
+#pragma once
+
+// VoltNav Places packs: regional SQLite FTS5 files of shops and points of interest built from
+// non-OSM open data (Overture Maps Places, SIRENE) by tools/volt/places/build_pack.py.
+// Schema and licences: docs/volt/PLACES_PACK_FORMAT.md. No Android or iOS dependency.
+
+#include "geometry/latlon.hpp"
+
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+struct sqlite3;
+
+namespace search
+{
+namespace volt
+{
+// Distance at which a place's score is halved.
+double constexpr kDistanceHalfScoreKm = 25.0;
+
+// Search folding, identical to fold() in tools/volt/places/build_pack.py: lower case, no diacritics,
+// punctuation and symbols to spaces, single spaces, and "st"/"ste" expanded to "saint"/"sainte".
+std::string FoldForSearch(std::string_view s);
+std::vector<std::string> SplitTokens(std::string const & folded);
+
+double JaroWinkler(std::string_view a, std::string_view b);
+
+// Mean, over the query tokens, of the best similarity with a text token: 1 when equal, 0.9 when the
+// text token starts with the query token, Jaro-Winkler (>= 0.84) for query tokens of 4+ characters.
+double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & textTokens);
+
+// True if two folded names designate the same place (equal, close spelling, inclusion or shared words).
+bool NamesMatch(std::string const & foldedA, std::string const & foldedB);
+
+struct Place
+{
+  int64_t m_id = 0;
+  std::string m_stableId;  // "ov:<Overture GERS id>" or "sirene:<SIRET>".
+  std::string m_name;
+  std::string m_group;  // Navigation group (restauration, alimentation...).
+  std::string m_label;  // Display category, in the pack language.
+  std::string m_address;
+  std::string m_city;
+  std::string m_sources;  // Provider names, e.g. "Overture (meta) + SIRENE".
+  std::vector<std::string> m_otherNames;
+  ms::LatLon m_latLon;
+  double m_confidence = -1.0;  // Overture confidence, -1 if none.
+  uint32_t m_flags = 0;        // See kFlag* below.
+  int64_t m_updated = 0;       // Unix time of the most recent source update.
+};
+
+uint32_t constexpr kFlagConfirmedBySirene = 2;
+uint32_t constexpr kFlagLowConfidence = 4;
+uint32_t constexpr kFlagSireneOnly = 8;
+
+struct ScoredPlace
+{
+  Place m_place;
+  double m_textScore = 0.0;  // 0..1, how well the query matches the names.
+  double m_score = 0.0;      // Text score with the distance penalty.
+  double m_distanceM = -1.0;
+  std::string m_region;
+  std::string m_unverifiedLabel;  // Pack text ("to be checked") for a place SIRENE does not confirm, else empty.
+};
+
+class Pack
+{
+public:
+  static int constexpr kSchemaVersion = 1;
+
+  // Opens a pack read-only. Returns nullptr if the file is not a readable pack of a supported schema.
+  static std::unique_ptr<Pack> Open(std::string const & path);
+  ~Pack();
+
+  std::string const & GetPath() const { return m_path; }
+  std::string const & GetRegion() const { return m_region; }
+  std::string const & GetGenerated() const { return m_generated; }
+  std::string const & GetAttribution() const { return m_attribution; }
+  std::string const & GetUnverifiedLabel() const { return m_unverifiedLabel; }
+  size_t GetPlacesCount() const { return m_placesCount; }
+  std::map<std::string, std::string> const & GetSynonyms() const { return m_synonyms; }
+
+  // Candidates for the folded query variants, scored and sorted, at most |maxResults|.
+  std::vector<ScoredPlace> Search(std::vector<std::string> const & foldedVariants,
+                                  std::optional<ms::LatLon> const & pivot, size_t maxResults) const;
+
+private:
+  Pack() = default;
+  bool Load(std::string const & path);
+  void CollectIds(std::string const & table, std::string const & match, int limit, std::vector<int64_t> & ids) const;
+
+  sqlite3 * m_db = nullptr;
+  mutable std::mutex m_mutex;
+  std::string m_path;
+  std::string m_region;
+  std::string m_generated;
+  std::string m_attribution;
+  std::string m_unverifiedLabel;
+  size_t m_placesCount = 0;
+  std::map<std::string, std::string> m_synonyms;  // Folded variant -> folded brand name.
+};
+
+// Loaded packs, shared by every search. Thread-safe.
+class PlacesIndex
+{
+public:
+  static PlacesIndex & Instance();
+
+  // Loads a pack; a pack already loaded for the same region is replaced. Returns false if unreadable.
+  bool AddPack(std::string const & path);
+  // Loads every *.sqlite pack of |dir|. Returns the number of packs loaded.
+  size_t LoadDirectory(std::string const & dir);
+  void Clear();
+
+  bool IsEmpty() const;
+  std::vector<std::string> GetRegions() const;
+  std::vector<std::shared_ptr<Pack const>> GetPacks() const;
+
+  std::vector<ScoredPlace> Search(std::string const & query, std::optional<ms::LatLon> const & pivot,
+                                  size_t maxResults) const;
+
+private:
+  mutable std::mutex m_mutex;
+  std::vector<std::shared_ptr<Pack>> m_packs;
+};
+}  // namespace volt
+}  // namespace search

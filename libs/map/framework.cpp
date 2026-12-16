@@ -1637,6 +1637,7 @@ void Framework::SelectSearchResult(search::Result const & result, bool animation
     break;
 
   case Result::Type::Postcode:
+  case Result::Type::VoltPlace:
     info.m_mercator = result.GetFeatureCenter();
     info.m_match = place_page::BuildInfo::Match::Nothing;
     scale = scales::GetUpperComfortScale();
@@ -1655,6 +1656,11 @@ void Framework::SelectSearchResult(search::Result const & result, bool animation
 
   if (result.GetResultType() == Result::Type::Postcode)
     m_currentPlacePageInfo->SetCustomNames(result.GetString(), m_stringsBundle.GetString("postal_code"));
+  else if (result.GetResultType() == Result::Type::VoltPlace)
+  {
+    m_currentPlacePageInfo->SetCustomNames(result.GetString(), result.GetDescription());
+    m_currentPlacePageInfo->SetAddress(std::string(result.GetAddress()));
+  }
 
   if (m_drapeEngine)
   {

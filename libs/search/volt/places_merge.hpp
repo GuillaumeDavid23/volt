@@ -1,0 +1,32 @@
+#pragma once
+
+#include "search/result.hpp"
+#include "search/volt/places.hpp"
+
+#include "geometry/point2d.hpp"
+
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace search
+{
+namespace volt
+{
+// Results of the Places packs merged into the native search results (VoltNav, docs/volt/PLACES_PACK_FORMAT.md):
+// a place that duplicates a map feature result (close name, < 100 m) is dropped; the others are inserted
+// before the first feature result that scores lower with the same text and distance score, so the
+// order of the native results is kept.
+size_t constexpr kMaxPlacesInResults = 10;
+double constexpr kMinPlaceTextScore = 0.75;
+
+Result MakeResult(ScoredPlace const & place);
+
+// Score of a native result with the Places scoring (text match of name and address, distance penalty).
+double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
+                         std::optional<m2::PointD> const & pivot);
+
+void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
+                 std::optional<m2::PointD> const & pivot, Results & results);
+}  // namespace volt
+}  // namespace search

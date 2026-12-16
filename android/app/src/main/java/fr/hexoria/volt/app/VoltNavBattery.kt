@@ -1,6 +1,8 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
@@ -60,8 +62,22 @@ object VoltNavBattery {
 
     /** True while a charging stop added by Volt is still ahead on the route. */
     @JvmStatic
-    fun chargingStopsAhead(): Boolean = Framework.nativeGetRoutePoints().any {
+    fun chargingStopsAhead(): Boolean = chargingStopsAheadCount() > 0
+
+    /** Charging stops added by Volt and not passed yet. */
+    @JvmStatic
+    fun chargingStopsAheadCount(): Int = Framework.nativeGetRoutePoints().count {
         it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed && ChargingStopMarks.isChargingStop(it.mTitle)
+    }
+
+    /** Colors of a battery line, shared by the navigation panel and the route planning panel. */
+    data class Look(@DrawableRes val background: Int, @ColorRes val icon: Int, @ColorRes val text: Int)
+
+    @JvmStatic
+    fun look(level: Level): Look = when (level) {
+        Level.ALERT -> Look(R.drawable.bg_volt_battery_alert, R.color.volt_danger, R.color.volt_on_danger_container)
+        Level.WARNING -> Look(R.drawable.bg_volt_battery_low, R.color.volt_warning, R.color.volt_on_surface)
+        Level.NORMAL -> Look(R.drawable.bg_volt_battery, R.color.volt_success, R.color.volt_on_surface)
     }
 
     /** Rounded up, and at least 1 %, so a small deficit is not shown as nothing. */

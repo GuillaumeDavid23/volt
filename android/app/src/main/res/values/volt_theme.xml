@@ -24,6 +24,13 @@
     <item name="android:letterSpacing">0</item>
   </style>
 
+  <style name="Volt.TextAppearance.PlaceTitle">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">22sp</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="android:letterSpacing">-0.01</item>
+  </style>
+
   <style name="Volt.TextAppearance.RowTitle">
     <item name="android:textSize">16sp</item>
   </style>

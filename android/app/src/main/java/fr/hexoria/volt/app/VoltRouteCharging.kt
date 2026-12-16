@@ -13,6 +13,7 @@ import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.EVRoutePlanner
@@ -64,6 +65,10 @@ object VoltRouteCharging {
 
     /** Number of loaded stations, 0 before the pack is read. */
     val stationCount: Int get() = stations?.index?.size ?: 0
+
+    /** Stations at or near a place, for the place page; null before the pack is read or when there is none. */
+    @JvmStatic
+    fun chargerSummaryAt(lat: Double, lon: Double): ChargerSummary? = index?.let { ChargerSummary.near(it, lat, lon) }
 
     /** "Source last modified" date of the loaded IRVE pack, for the licence attribution. */
     val packDate: String? get() = stations?.date

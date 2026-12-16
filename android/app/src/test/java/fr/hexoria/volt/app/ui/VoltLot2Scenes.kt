@@ -1,0 +1,162 @@
+package fr.hexoria.volt.app.ui
+
+import android.graphics.Bitmap
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import app.organicmaps.R
+
+/**
+ * Lot 2 scenes: search, place page charging card, route planning, navigation panel, offline maps and
+ * empty states. Layouts and ids are looked up by name so the same file also renders the "before"
+ * captures on the previous commit, where the VoltNav layouts do not exist yet (they are then skipped).
+ * Texts are fixed samples: the screens need the map engine to fill themselves.
+ */
+object VoltLot2Scenes {
+    fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
+        "20-search" to ::search,
+        "21-place-charger" to ::placeCharger,
+        "22-route-plan" to ::routePlan,
+        "23-nav-panel" to ::navPanel,
+        "24-offline-maps" to ::offlineMaps,
+        "25-empty-state" to ::emptyState,
+    )
+
+    private fun layout(a: AppCompatActivity, name: String): Int =
+        a.resources.getIdentifier(name, "layout", a.packageName)
+
+    private fun inflate(a: AppCompatActivity, name: String, parent: ViewGroup): View? =
+        layout(a, name).takeIf { it != 0 }?.let { LayoutInflater.from(a).inflate(it, parent, false) }
+
+    private fun View.text(idName: String, value: CharSequence): View {
+        val id = resources.getIdentifier(idName, "id", context.packageName)
+        if (id != 0) {
+            findViewById<TextView?>(id)?.apply {
+                text = value
+                visibility = View.VISIBLE
+            }
+        }
+        return this
+    }
+
+    private fun View.show(idName: String): View {
+        val id = resources.getIdentifier(idName, "id", context.packageName)
+        if (id != 0) findViewById<View?>(id)?.visibility = View.VISIBLE
+        return this
+    }
+
+    private fun column(a: AppCompatActivity, background: Int = R.color.bg_window): LinearLayout =
+        LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ContextCompat.getColor(a, background))
+        }
+
+    private fun page(a: AppCompatActivity, content: View): Bitmap {
+        val scroll = ScrollView(a).apply {
+            setBackgroundColor(ContextCompat.getColor(a, R.color.bg_window))
+            addView(content)
+        }
+        return VoltScreenshots.screen(a, scroll.also { it.isFillViewport = true }, keepBackground = true)
+    }
+
+    private fun search(a: AppCompatActivity): Bitmap {
+        val col = column(a, R.color.bg_cards)
+        inflate(a, "toolbar_with_search", col)?.let {
+            col.addView(it)
+            (it.findViewById<TextView>(R.id.query)).hint = a.getString(R.string.search)
+        }
+        listOf("Superchargeur Tesla Nemours", "Ionity Aire de Nemours").forEach {
+            inflate(a, "item_search_recent", col)?.let { v -> col.addView((v as TextView).apply { text = it }) }
+        }
+        inflate(a, "item_search_clear_history", col)?.let(col::addView)
+        listOf(
+            Triple("Ionity Aire de Nemours", "Charging station • Ionity", "A6, Nemours, France" to "12 km"),
+            Triple("Carrefour Nemours", "Supermarket", "Avenue Carnot, Nemours" to "13 km"),
+            Triple("Hôtel de l’Écu", "Hotel • ★★★", "Place Jean Jaurès, Nemours" to "14 km"),
+        ).forEach { (title, kind, where) ->
+            inflate(a, "item_search_result", col)?.let { v ->
+                col.addView(
+                    v.text("title", title).text("description", kind).text("region", where.first)
+                        .text("distance", where.second).text("open", "Open"),
+                )
+            }
+        }
+        return page(a, col)
+    }
+
+    private fun placeCharger(a: AppCompatActivity): Bitmap {
+        val col = column(a)
+        val card = inflate(a, "volt_place_charger", col)
+        if (card != null) {
+            col.addView(card)
+            // By name: the sample only exists from lot 2 on.
+            Class.forName("fr.hexoria.volt.app.ui.VoltChargerSample").getMethod("render", View::class.java)
+                .invoke(null, card)
+        }
+        return page(a, col)
+    }
+
+    private fun routePlan(a: AppCompatActivity): Bitmap {
+        val col = column(a, R.color.bg_cards)
+        inflate(a, "altitude_chart_panel", col)?.let {
+            col.addView(
+                it.text("time_vehicle", "1 h 05 min • 82 km")
+                    .text("volt_route_ev_battery", "38 % at arrival (estimate)")
+                    .text("volt_route_ev_stops", "1 charging stop on the way")
+                    .show("volt_route_ev"),
+            )
+        }
+        inflate(a, "routing_start_button", col)?.let {
+            col.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 160))
+        }
+        return page(a, col)
+    }
+
+    private fun navPanel(a: AppCompatActivity): Bitmap {
+        val col = column(a, R.color.bg_cards)
+        inflate(a, "layout_nav_bottom", col)?.let {
+            col.addView(
+                it.text("time_estimate", "22:57").text("time_hour_value", "1").text("time_hour_dimen", "h")
+                    .text("time_minute_value", "05").text("time_minute_dimen", "min")
+                    .text("distance_value", "82").text("distance_dimen", "km")
+                    .text("volt_nav_battery_text", "38 % at arrival (estimate)").show("volt_nav_battery"),
+            )
+        }
+        return page(a, col)
+    }
+
+    private fun offlineMaps(a: AppCompatActivity): Bitmap {
+        val col = column(a, R.color.bg_cards)
+        inflate(a, "downloader_item_header", col)?.let { col.addView(it.text("title", "Downloaded")) }
+        listOf("Île-de-France" to "312 MB", "Centre-Val de Loire" to "198 MB", "Bourgogne" to "240 MB").forEach {
+            inflate(a, "downloader_item", col)?.let { v ->
+                col.addView(v.text("name", it.first).text("subtitle", "France").text("size", it.second))
+            }
+        }
+        inflate(a, "fragment_downloader", col)?.let { fragment ->
+            val action = fragment.findViewById<View>(R.id.action)
+            (action.parent as ViewGroup).removeView(action)
+            (action as TextView).text = a.getString(R.string.downloader_update_all_button)
+            action.visibility = View.VISIBLE
+            col.addView(action)
+        }
+        return page(a, col)
+    }
+
+    private fun emptyState(a: AppCompatActivity): Bitmap {
+        val placeholder = app.organicmaps.widget.PlaceholderView(a)
+        placeholder.gravity = android.view.Gravity.CENTER
+        // Normally called by the XML inflater.
+        app.organicmaps.widget.PlaceholderView::class.java.getDeclaredMethod("onFinishInflate")
+            .apply { isAccessible = true }.invoke(placeholder)
+        placeholder.setContent(R.string.search_not_found, R.string.search_not_found_query)
+        val col = column(a, R.color.bg_cards).apply { gravity = android.view.Gravity.CENTER }
+        col.addView(placeholder)
+        return page(a, col)
+    }
+}

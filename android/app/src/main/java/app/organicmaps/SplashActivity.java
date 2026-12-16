@@ -139,7 +139,7 @@ public class SplashActivity extends AppCompatActivity
     }
     catch (IOException error)
     {
-      showFatalErrorDialog(R.string.dialog_error_storage_title, R.string.dialog_error_storage_message, error);
+      showFatalErrorDialog(R.string.dialog_error_storage_title, R.string.volt_storage_error_message, error);
       return;
     }
 

@@ -7,8 +7,13 @@ import app.organicmaps.sdk.location.LocationHelper
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.nav.HeadingPolicy
 
-/** Keeps the map from spinning while the car is stopped during guidance (see HeadingPolicy). */
+/**
+ * Keeps the map from spinning while the car is stopped during guidance (see HeadingPolicy).
+ * The filter sits in LocationHelper, which feeds the core for the phone and Android Auto alike.
+ */
 object VoltHeading {
+    private val policy = HeadingPolicy()
+
     @JvmStatic
     fun install() {
         LocationHelper.setBearingFilter(::bearing)
@@ -22,7 +27,7 @@ object VoltHeading {
         } else {
             null
         }
-        return HeadingPolicy.bearingFor(
+        return policy.bearingFor(
             bearing = if (location.hasBearing()) location.bearing else null,
             speedMps = if (location.hasSpeed()) location.speed else null,
             bearingAccuracyDeg = accuracy,

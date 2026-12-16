@@ -133,8 +133,8 @@ public class SharingUtils
     if (data.mIsMyPosition)
       return context.getString(app.organicmaps.sdk.R.string.share_my_position);
     if (!data.mSubjectBasis.isEmpty())
-      return context.getString(R.string.share_place_subject, data.mSubjectBasis);
-    return context.getString(R.string.share_place_subject_default);
+      return context.getString(R.string.volt_share_place_subject, data.mSubjectBasis);
+    return context.getString(R.string.volt_share_place_subject_default);
   }
 
   // Fires a text-share chooser. EXTRA_TEXT is used by messengers, EXTRA_HTML_TEXT and EXTRA_SUBJECT
@@ -237,8 +237,8 @@ public class SharingUtils
   public static void shareBookmarkFile(Context context, ActivityResultLauncher<SharingIntent> launcher, String fileName,
                                        String mimeType)
   {
-    final String subject = context.getString(R.string.share_bookmarks_email_subject);
-    final String text = context.getString(R.string.share_bookmarks_email_body);
+    final String subject = context.getString(R.string.volt_share_bookmarks_subject);
+    final String text = context.getString(R.string.volt_share_bookmarks_body);
 
     ShareInfo info = new ShareInfo(mimeType, subject, text, "", fileName);
     shareFile(context, launcher, info);

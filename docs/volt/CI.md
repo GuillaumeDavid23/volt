@@ -1,0 +1,46 @@
+# CI VoltNav (GitHub Actions)
+
+Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Android »). Il tourne sur les PR et les push de `main` et des branches d'intégration `integration/**` (par exemple `integration/alpha-2`), avec les mêmes règles ; les PR vers une branche d'intégration sont traitées comme celles vers `main`. Les workflows upstream restent désactivés dans les réglages du dépôt.
+
+## Ce qui tourne, et quand
+
+| Événement | Contrôles rapides | APK complet arm64 |
+| --- | --- | --- |
+| PR, modification exclusivement documentaire (`docs/**`, `*.md`, `LICENSE*`) | non | non |
+| PR brouillon, sans fichier natif ni de build | oui | non |
+| PR brouillon, avec fichier natif ou de build | oui | oui |
+| PR prête pour revue (non brouillon), chaque push | oui | oui |
+| Passage brouillon → prête (`ready_for_review`) | oui | oui |
+| Push sur `main` ou `integration/**` (fusion) | oui | oui, pour chaque commit |
+| Lancement manuel | oui | oui, sauf si ce commit a déjà un APK réussi ou en cours |
+
+- Contrôles rapides (job « Tests and style ») : tests JVM `libs/ev`, ktlint et detekt (`ev`, `app`), tests unitaires Android Auto (`libs/car`) et `app` (Robolectric). Aucun test n'a été retiré : les tests `car` et `app` tournaient après l'APK, ils tournent maintenant à chaque push de code, APK ou non.
+- Fichiers « natifs ou de build » qui déclenchent l'APK même en brouillon : `libs/`, `3party/`, `cmake/`, `data/`, `android/sdk/` (JNI), `android/gradle/`, `android/groovy/`, `*.gradle(.kts)`, `android/gradle.properties`, `CMakeLists.txt`, `.gitmodules`, `tools/unix/version.sh`, `.github/`.
+- Lancement manuel : avant de compiler, le job « Plan » cherche un autre run de ce workflow sur le même commit dont l'APK a réussi ou est en cours, et renvoie vers lui. L'entrée `force` recompile quand même. Une PR construit le commit de fusion avec `main` : si `main` a bougé depuis, relancer avec `force`.
+- Concurrence : un groupe par type d'événement. Une PR annule son run précédent ; un lancement manuel n'annule plus la compilation d'une fusion dans `main` ; chaque commit de `main` a son propre groupe, donc aucune fusion n'est sautée.
+
+## Exigence avant fusion
+
+Le job « Ready to merge » est le seul contrôle à rendre obligatoire. Il réussit seulement si tout ce que la modification exige a réussi sur la révision testée : contrôles rapides pour du code, APK complet pour toute PR non brouillon. Sur un brouillon sans APK, il échoue volontairement avec « Full build pending » : une PR brouillon ne peut pas être fusionnée, et le passage en « prête » relance tout avec l'APK. Pour une PR purement documentaire, il réussit sans compilation.
+
+Réglage à faire une fois, à la main (Settings → Rules → Rulesets → New branch ruleset), seulement après fusion de ce workflow :
+
+- Cible : `main` ; règles : « Require a pull request before merging », « Require status checks to pass » avec le contrôle `Ready to merge`, et « Require branches to be up to date before merging » pour que la révision testée soit bien celle fusionnée.
+- Aujourd'hui (16/12/2026) `main` n'a aucune protection : rien n'empêche techniquement une fusion sans CI verte.
+
+## Mesures (87 runs, 15/12 18h23 → 16/12 09h45 UTC)
+
+- Dépôt public : les runners standard sont gratuits et ne consomment pas de minutes facturées ; le cache est limité à 10 Go par dépôt (au-delà, facturé seulement si la limite est relevée). Le coût réel est donc l'attente, pas l'argent. Source : [How use of GitHub Actions is measured](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+- 65 runs de PR, 13 manuels, 9 push sur `main`. Environ 621 minutes-job (arrondies à la minute par job, comme le compte GitHub), dont 124 (20 %) dans des jobs annulés ou échoués.
+- Durées médianes des jobs réussis : contrôles 1 min 39 s, APK 5 min 48 s (max 9 min 03 s). Avant ce changement, les deux s'enchaînaient : environ 7 min 30 s avant un résultat sur chaque push de PR.
+- Doublons : 2 commits compilés deux fois (PR + manuel, branche d'intégration), et le push `main` `ad48bc9f` annulé par un lancement manuel sur le même commit (même groupe de concurrence).
+- Gradle : dépendances restaurées en 2 à 5 s (300 à 530 Mo). Le cache de build Gradle (sorties de tâches) n'était pas conservé entre runs ; il l'est maintenant, écrit seulement depuis `main` (entrée `cache-build-outputs` de l'action `setup-gradle`).
+- ccache : environ 80 % de succès sur les PR ordinaires (223/278 compilations), clé enregistrée seulement depuis `main` (500 Mo max, 0,2 à 0,3 Go utilisés). 0 % sur la branche d'intégration du 16/12, cohérent avec un changement de drapeaux de compilation (minSdk de la PR #12) ; le cache se reconstruira au premier build de `main`. Les ~55 échecs constants restants sont à expliquer avec `CCACHE_DEBUG` (piste : unités « unity » qui incluent des fichiers générés).
+- Robolectric : les SDK `android-all` étaient retéléchargés depuis Maven à chaque run (cause des échecs 429 relancés à la main). Ils sont maintenant mis en cache (`.github/actions/robolectric-cache`, écrit depuis `main`) et, faute de cache, téléchargés depuis le miroir Google de Maven Central (`robolectric.dependency.repo.url`). Premier run de cette PR : échec de `LocationUnavailableTest` sur ce téléchargement, cache encore vide.
+
+## Effet attendu
+
+- Push sur une PR brouillon Kotlin : environ 4 min (contrôles et tests unitaires ; 3 min 52 s mesurées sur la PR #17, cache Robolectric encore vide) au lieu d'environ 7 min 30 s, sans APK.
+- PR prête : APK et contrôles en parallèle, environ 7 min (6 min 51 s mesurées sur la PR #17) : la même attente qu'avant, avec en plus les tests `car` et `app` exigés avant fusion.
+- PR documentaire : quelques secondes.
+- À mesurer après fusion sur une semaine de runs, et à reporter ici.

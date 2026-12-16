@@ -68,7 +68,9 @@ android {
     println('Version: ' + versionName)
     println('VersionCode: ' + versionCode)
     applicationId rootProject.ext.appId
-    buildConfigField 'String', 'SUPPORT_MAIL', '"android@organicmaps.app"'
+    // VoltNav: no support address yet. Bug reports open the share sheet without a recipient, so they never
+    // reach the Organic Maps team's mailboxes.
+    buildConfigField 'String', 'SUPPORT_MAIL', '""'
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'
@@ -96,7 +98,6 @@ android {
       dimension 'default'
       isDefault = true
       versionName = android.defaultConfig.versionName + '-Google'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"googleplay@organicmaps.app"'
       buildConfigField 'String', 'REVIEW_URL', '"market://details?id=fr.hexoria.volt"'
     }
 
@@ -104,14 +105,12 @@ android {
       dimension 'default'
       applicationIdSuffix '.web'
       versionName = android.defaultConfig.versionName + '-Web'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"apk@organicmaps.app"'
       proguardFile 'proguard-rules-readable.pro'
     }
 
     fdroid {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-FDroid'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"fdroid@organicmaps.app"'
       proguardFile 'proguard-rules-readable.pro'
     }
 
@@ -119,7 +118,6 @@ android {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-Huawei'
       versionCode = HUAWEI_VERSION_CODE_BASE + android.defaultConfig.versionCode
-      buildConfigField 'String', 'SUPPORT_MAIL', '"huawei@organicmaps.app"'
       buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=fr.hexoria.volt"'
       proguardFile 'proguard-rules-readable.pro'
     }

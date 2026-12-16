@@ -1,0 +1,206 @@
+# Retours utilisateurs
+
+Registre unique des retours sur VoltNav. Chaque retour a un identifiant `FB-xxx`, un type, une priorité, un chantier de rattachement, ses doublons avec le travail existant, des critères d'acceptation et des tests de non-régression.
+
+Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur). Les retours originaux et leur provenance sont conservés hors du dépôt, dans un document privé du projet.
+
+## Règles de la phase d'amélioration
+
+- **L'alpha reste la référence stable.** `main` à `ad48bc9f` (PR #15) et la pré-release `v0.1.0-alpha.1` ne bougent pas pendant les études. Chaque correction passe par une PR dédiée, en brouillon, sans fusion automatique.
+- **Priorité aux bugs de recherche et de téléchargement des cartes** (P0 ci-dessous).
+- **Chantiers gelés** : Routing Engine 2.0 (PR #13) et Traffic Engine (PR #11) restent en pause. Les retours FB-015 à FB-017 y sont rattachés comme exigences pour la reprise, sans relancer de développement avant validation du Mainteneur. UI 2.0 (PR #8) est clôturée : ses suites vont dans le chantier UX 2.1.
+- **Pas de compilation native pour une modification mineure** : une PR de documentation pure porte `[skip ci]` dans son dernier commit ; une modification Kotlin/XML se vérifie d'abord avec les contrôles rapides (`:libs:ev:testDebugUnitTest`, ktlint, detekt) avant de demander un APK.
+- **Aucune dépense ni nouveau service externe** (API de recherche, géocodeur, serveur de cartes, relais) sans validation du Mainteneur. Toute dépendance ajoutée à l'APK doit être compatible avec une version payante (pas de GPL ni de licence non commerciale).
+- **Honnêteté des statuts** : un retour n'est « résolu » qu'après vérification sur le téléphone du Mainteneur ; « corrigé en JVM » ou « compilé » ne suffit pas.
+
+## Légende
+
+| Champ | Valeurs |
+|---|---|
+| Type | **Bug** (comportement contraire à l'attendu), **Ergonomie** (fonction existante difficile à utiliser ou à lire), **Fonctionnalité** (absente aujourd'hui), **Positif** (à préserver : sert de test de non-régression) |
+| Priorité | **P0** à traiter d'abord · **P1** prochaine version · **P2** étude, puis décision · **—** rien à faire hormis préserver |
+| Statut | ⬜ nouveau · 🔎 cause en cours d'analyse · 📐 proposition à valider · 🛠️ en cours · 🟡 corrigé, non vérifié sur téléphone · ✅ vérifié · ⏸️ rattaché à un chantier gelé |
+
+## Chantiers
+
+| N° | Chantier | Retours | Rattachement |
+|---|---|---|---|
+| 1 | Cartes hors ligne intelligentes | FB-006, FB-007, FB-008 | Nouveau chantier (P0) |
+| 2 | Recherche | FB-009, FB-010, FB-011 | Nouveau chantier (P0 pour les bugs) |
+| 3 | UX/UI 2.1 | FB-001, FB-012, FB-013, FB-014 | Suite de l'UI 2.0 (PR #8, clôturée) ; propositions présentées avant toute refonte |
+| 4 | Évitement personnalisé | FB-003, FB-015 | Routing Engine 2.0, PR #13 (gelé) |
+| 5 | Informations routières | FB-002, FB-005, FB-016, FB-017 | Traffic Engine, PR #11 (gelé) ; alertes de conduite PR #10 |
+
+## Tableau récapitulatif
+
+| ID | Résumé | Type | Prio | Chantier | Source | Statut |
+|---|---|---|---|---|---|---|
+| FB-009 | La touche Rechercher du clavier replie le volet de recherche | Bug | P0 | 2 | Mainteneur | 🟡 corrigé PR #21, à vérifier sur téléphone |
+| FB-010 | « My Kebab House » (Crécy-en-Ponthieu) introuvable | Bug (à qualifier) | P0 | 2 | Mainteneur | 🔎 cause : donnée OSM absente |
+| FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
+| FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
+| FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
+| FB-013 | Barre de navigation inférieure peu pratique ; bouton logo → À propos mal placé | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
+| FB-012 | Signets et parcours trop génériques (bleu « Bootstrap ») | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
+| FB-014 | Refonte ergonomique globale (carte, volets, une main, conduite) | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
+| FB-001 | Routes moins lisibles que dans Waze | Ergonomie | P1 | 3 | Testeur A | 📐 proposition PR #20 |
+| FB-011 | Moderniser la recherche (fautes, accents, suggestions, classement) | Fonctionnalité | P2 | 2 | Mainteneur | 📐 proposition PR #21 |
+| FB-003 | Éviter une ville entière (ex. Paris en départ de vacances) | Fonctionnalité | P2 | 4 | Testeur A | ⏸️ |
+| FB-015 | Évitement personnalisé (zone, route, segment, temporaire/permanent) | Fonctionnalité | P2 | 4 | Mainteneur | ⏸️ |
+| FB-002 | Signalements des autres conducteurs, travaux, accidents | Fonctionnalité | P2 | 5 | Testeur A | ⏸️ |
+| FB-016 | Accidents, travaux, ralentissements, fermetures, dangers | Fonctionnalité | P2 | 5 | Mainteneur | ⏸️ |
+| FB-017 | Alertes radars conformes aux règles locales | Fonctionnalité | P2 | 5 | Mainteneur | ⏸️ |
+| FB-005 | Apprécie les alertes radars, travaux et ralentissements | Positif | — | 5 | Testeur B | à préserver |
+| FB-004 | Apprécie les propositions de plusieurs itinéraires | Positif | — | 4 | Testeur B | à préserver |
+
+## Détail des retours
+
+### Chantier 2 : Recherche
+
+#### FB-009 · Bug · P0 · La touche Rechercher du clavier replie le volet
+
+- **Constat** : saisir « Amiens », appuyer sur la touche Rechercher du clavier Android : le volet de recherche se replie au lieu de montrer la liste des résultats.
+- **Cause identifiée (lecture du code, non reproduite sur téléphone)** : ce n'est pas une régression VoltNav, c'est le comportement hérité d'Organic Maps. `SearchToolbarController` transmet `IME_ACTION_SEARCH` à `SearchFragment.onStartSearchClick()`, qui appelle `deactivate()` puis `onQuerySubmitted()` ; `SearchFragmentController.onQuerySubmitted()` met le volet en `STATE_COLLAPSED`, et `SearchEngine.updateViewportWithLastResults()` cadre la carte sur les résultats. Upstream, la touche signifie « afficher les résultats sur la carte » ; la liste n'est accessible qu'en rouvrant le volet, ce qui n'est pas découvrable.
+- **Doublons** : aucun. L'UI 2.0 lot 2 a restylé la recherche sans toucher ce comportement.
+- **Correction** : PR #21 (brouillon) : le volet passe en `STATE_HALF_EXPANDED` au lieu de `STATE_COLLAPSED` ; test Robolectric qui échoue sans le correctif. Reste à vérifier sur le téléphone.
+- **Critères d'acceptation**
+  - Après la touche Rechercher, le volet reste ouvert (au moins à mi-hauteur) et montre la liste des résultats ; le clavier se ferme.
+  - Les résultats restent dessinés sur la carte ; un bouton explicite « Voir sur la carte » garde l'ancien comportement.
+  - Pendant la navigation, la carte continue de suivre la position (règle actuelle conservée).
+  - Sans résultat, le volet montre l'état vide et non une carte vide.
+- **Tests de non-régression** : test Robolectric (ou instrumenté) sur l'action `IME_ACTION_SEARCH` : état du volet ≠ `STATE_COLLAPSED`, liste visible ; touche physique `KEYCODE_SEARCH` ; recherche vocale ; sélection d'un résultat qui ouvre bien la fiche ; historique de recherche toujours alimenté ; bouton retour qui ferme le volet.
+
+#### FB-010 · Bug à qualifier · P0 · « My Kebab House » introuvable à Crécy-en-Ponthieu
+
+- **Constat** : le commerce existe depuis longtemps mais la recherche ne le trouve pas.
+- **Cause** : non établie. Ne pas modifier le moteur avant d'avoir conclu. Diagnostic à suivre dans l'ordre, chaque étape éliminant une hypothèse :
+  1. **Données OpenStreetMap** : le point existe-t-il dans OSM aujourd'hui (nom exact, `amenity=fast_food`, coordonnées) ? Depuis quand ? Si absent : la cause est la donnée, la correction est une contribution OSM (éditeur intégré ou site OSM), pas du code.
+  2. **Carte locale** : version de la carte Somme installée sur le téléphone (Réglages > Cartes hors ligne) comparée à la date d'ajout du point dans OSM. Les cartes Organic Maps sont générées à partir d'un extrait daté : un point ajouté après est absent tant que la carte n'est pas mise à jour.
+  3. **Indexation** : le point est-il dans le `.mwm` (outil de génération ou test `search_tests` sur la carte téléchargée) ? Un type OSM non classé par le classificateur n'est pas indexé.
+  4. **Correspondance du texte** : rechercher « My Kebab House », « kebab house », « Kebab Crécy », avec et sans accents. Vérifier la normalisation et les mots vides.
+  5. **Classement / filtrage** : le résultat existe-t-il mais hors de la fenêtre visible ou au-delà du nombre de résultats affichés ? Essayer avec la carte centrée sur Crécy-en-Ponthieu puis depuis Amiens.
+- **Résultat du diagnostic (16/12/2026, fil recherche)** : la cause est la **donnée OpenStreetMap** (étape 1), pas le moteur. Aucun « My Kebab House » n'existe dans OSM (API OSM, Nominatim France). Le seul kebab de Crécy-en-Ponthieu dans OSM est le nœud 13362302046 « Le Royal Kébab » (import DATAtourisme 2020), bien présent et indexé dans `France_Picardy_Somme.mwm` 261110. Il s'agit probablement du même établissement sous un ancien nom : à confirmer par le Mainteneur sur place. Si c'est le cas, la correction est une modification du nom dans OSM, visible dans VoltNav à la carte suivante.
+- **Doublons** : FB-011 si la cause est l'étape 4 ou 5.
+- **Critères d'acceptation** : la cause est documentée avec la preuve de chaque étape (capture, extrait OSM, version de carte). Si elle relève du code VoltNav : correction et test. Si elle relève de la donnée : procédure de signalement ou contribution expliquée, et le cas reste un test manuel de référence.
+- **Tests de non-régression** : ajouter ce cas (ou un cas équivalent construit en test) à une liste de requêtes de référence rejouée à chaque changement de recherche : « Amiens », « Abbeville », une adresse de Crécy-en-Ponthieu, une borne IRVE, un nom commercial, une requête sans accent.
+
+#### FB-011 · Fonctionnalité · P2 · Moderniser la recherche
+
+- **Demande** : recherche approximative, tolérance aux fautes, noms commerciaux, accents et variantes, classement géographique pertinent, suggestions instantanées, adresses et catégories, éventuel fournisseur en ligne complémentaire.
+- **Existant à mesurer avant toute proposition** : le moteur Organic Maps gère déjà en partie les fautes de frappe, les accents, les catégories, les adresses et les suggestions au fil de la frappe. L'étude doit chiffrer ce qui manque réellement sur la liste de requêtes de référence (FB-010), avant de proposer un changement.
+- **Propositions** : `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` (PR #21), rien de codé, en attente de décision.
+- **Contraintes** : la recherche hors ligne reste disponible et reste le mode par défaut ; un fournisseur en ligne serait optionnel, désactivable, sans envoi de position précise sans consentement, avec licence compatible et coût nul ou validé. Aucun branchement sans validation du Mainteneur.
+- **Critères d'acceptation** : rapport d'étude (gains mesurés, options, licences, coût, confidentialité), validé avant développement.
+- **Tests de non-régression** : liste de requêtes de référence ; recherche en mode avion ; temps de réponse sur le S26 Ultra.
+
+### Chantier 1 : Cartes hors ligne intelligentes
+
+Contrainte commune : les cartes viennent aujourd'hui des serveurs d'Organic Maps (limite connue, à régler avant diffusion publique). Avant toute automatisation, vérifier leurs conditions d'usage et leur capacité ; une option de miroir ou d'hébergement propre serait un nouveau service, donc soumise à validation.
+
+**Point bloquant (16/12/2026)** : la licence des données Organic Maps (`DATA_LICENSE.txt`) interdit l'usage des `.mwm` sous une autre marque sans accord écrit et impose une mention précise. Aucune automatisation des téléchargements tant que ce point n'est pas tranché par le Mainteneur (§2 de `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md`, PR #19).
+
+**Étude** : PR #19 (`2a482b3f`), rapport `GLOBAL_REVIEW_MAPS.md` : §6.1 régions voisines (FB-006), §6.2 itinéraire (FB-007), §6.3 à 6.5 espace, réseau, téléchargement automatique désactivé par défaut (FB-008). Propositions en attente de validation, rien d'implémenté.
+
+#### FB-006 · Fonctionnalité · P0 · Cartes des régions voisines
+
+- **Constat** : à la frontière Somme / Pas-de-Calais, la carte de la seule position actuelle ne suffit pas.
+- **Existant** : Organic Maps propose le téléchargement de la carte sous la vue (bandeau sur la carte, réglage de téléchargement automatique `Config.isAutodownloadEnabled`). Rien ne propose les régions voisines.
+- **Critères d'acceptation**
+  - Depuis la position (ou un point choisi), VoltNav liste les régions dont la surface croise un rayon donné, avec la taille de chacune et ce qui est déjà installé.
+  - Rayon proposé par défaut (valeur à définir par l'étude) et réglable si l'étude le juge utile.
+  - Rien n'est téléchargé sans confirmation explicite.
+- **Tests de non-régression** : calcul des régions voisines en test JVM sur des polygones connus (Somme, Pas-de-Calais, Nord, Seine-Maritime, Oise) ; mise à jour d'une carte existante ; suppression d'une carte ; bandeau de téléchargement upstream toujours fonctionnel.
+
+#### FB-007 · Ergonomie · P0 · Cartes manquantes le long d'un itinéraire
+
+- **Existant** : quand le routage échoue faute de cartes, `RoutingErrorDialogFragment` et `RoutingMapsDownloadFragment` proposent déjà de télécharger les cartes manquantes, calculées côté C++ par `AbsentRegionsFinder`. Le besoin est de l'anticiper (dès la préparation de l'itinéraire, et avant de partir) et de le rendre clair.
+- **Doublons** : Routing Engine 2.0 (PR #13) pour la préparation d'itinéraire ; Android Auto (PR #7) si la navigation est lancée depuis la voiture.
+- **Critères d'acceptation** : à la préparation d'un itinéraire, les cartes manquantes ou périmées sur le trajet sont listées avec la taille totale ; un seul geste pour les télécharger ; le comportement actuel en cas d'échec de routage reste en place.
+- **Tests de non-régression** : itinéraire entre deux régions dont une absente ; itinéraire sur régions toutes installées (aucune proposition) ; lancement depuis Android Auto sans carte.
+
+#### FB-008 · Contrainte · P0 · Espace, réseau, pas de téléchargement silencieux
+
+- **Critères d'acceptation**
+  - Toute proposition affiche la taille à télécharger et l'espace libre ; refus clair si l'espace manque.
+  - Respect d'un réglage « Wi-Fi seulement » ; en données mobiles, confirmation explicite avec la taille.
+  - Aucun téléchargement de plusieurs cartes lancé sans action de l'utilisateur, même si le téléchargement automatique est activé.
+- **Tests de non-régression** : test JVM de la décision (taille, réseau, réglage, confirmation) ; essai en mode avion, en Wi-Fi, en 4G/5G sur le téléphone.
+
+### Chantier 3 : UX/UI 2.1
+
+L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouveau chantier, qui commence par des propositions présentées au Mainteneur (maquettes et parcours), pas par du code.
+
+**Propositions** : PR #20 (brouillon, doc seule), `docs/design/UI_2_1_PROPOSALS.md`, couvre FB-001, FB-012, FB-013 et FB-014. En attente de validation du Mainteneur. Pour FB-013, l'entrée de `DECISIONS.md` qui remplace la décision « logo → À propos » sera ajoutée par la PR du lot 2.1-A si l'option A ou C est retenue.
+
+#### FB-013 · Ergonomie · P1 · Barre de navigation inférieure et bouton À propos
+
+- **Constat** : la barre inférieure n'est pas pratique ; le bouton au logo VoltNav ouvre « À propos », ce qui n'a pas sa place dans la navigation principale.
+- **Doublon / conflit** : décision du 16/12/2026 dans `DECISIONS.md` (« bouton logo de la carte vers À propos de VoltNav », UI 2.0). Ce retour la remet en cause : à réviser explicitement dans `DECISIONS.md` lors de la proposition. L'écran À propos existe déjà dans le hub de réglages (UI 2.0 lot 1) : il suffit de le retirer de la barre.
+- **Critères d'acceptation** : la navigation principale ne contient que des fonctions de conduite et de recherche ; À propos est atteignable depuis les réglages uniquement ; les attributions (Organic Maps, OpenStreetMap, licences) restent accessibles.
+
+#### FB-012 · Ergonomie · P1 · Signets et parcours trop génériques
+
+- **Doublon** : favoris restylés en deuxième passe de l'UI 2.0 (cartes `BookmarkListRow*`). Le retour montre que ce restylage ne suffit pas : le chantier doit revoir la structure de l'écran, pas seulement ses couleurs.
+- **Critères d'acceptation** : proposition validée avant code ; plus de bleu par défaut hérité ; lisible en clair et en sombre ; import/export et parcours enregistrés inchangés.
+
+#### FB-014 · Ergonomie · P1 · Refonte ergonomique globale
+
+- **Demande** : navigation principale, fonctions courantes, commandes flottantes autour de la carte, volets rétractables, favoris / domicile / travail / historique, écrans secondaires cohérents, lisibilité en conduite, utilisation à une main, modes clair et sombre. S'inspirer de Tesla, Waze et Google Maps sans les copier.
+- **Doublons** : écrans secondaires restants de l'UI 2.0 (éditeur OSM, horaires, étapes d'itinéraire) ; refonte de la préparation d'itinéraire et du panneau de navigation prévue dans Routing Engine 2.0 ; historique de recherche existant (upstream). Domicile et travail n'existent pas.
+- **Critères d'acceptation** : document de propositions (parcours, maquettes clair et sombre, zones atteignables au pouce, tailles de cibles, mode conduite) validé par le Mainteneur avant toute refonte.
+- **Tests de non-régression** : captures Robolectric `VoltScreenshots` (clair, sombre, paysage, tablette, police 130 %) avant / après ; `SettingsInteractionTest` ; essais TalkBack.
+
+#### FB-001 · Ergonomie · P1 · Lisibilité des routes
+
+- **Constat** : un testeur préfère Waze pour la lisibilité des routes.
+- **Doublons** : direction visuelle Volt (cartes jour/nuit harmonisées, carte nocturne contrastée, libellés de routes plus lisibles la nuit et sur le tracé), compilée et peu vue sur téléphone.
+- **À préciser** : jour ou nuit, en navigation ou en consultation, quel type de route ? Une capture du testeur aiderait.
+- **Critères d'acceptation** : comparaison avant / après sur les mêmes points (autoroute, nationale, ville, rond-point) en jour et nuit ; validation par le testeur.
+
+### Chantier 4 : Évitement personnalisé (Routing Engine 2.0, PR #13, gelé)
+
+#### FB-003 · FB-015 · Fonctionnalité · P2 · Éviter une ville, une zone, une route
+
+- **Demande** : éviter une ville entière (ex. Paris), une zone dessinée, une route ou un segment ; zones temporaires et permanentes ; alternatives si l'évitement rend le trajet impossible ; explication du surcoût en temps, distance et énergie ; fonctionne aussi pour les véhicules thermiques.
+- **Existant** : options d'évitement upstream (péages, autoroutes, ferries, chemins non revêtus) ; profils et pondération de la PR #13 (`volt_weighting`), non fusionnés.
+- **Rattachement** : exigence pour la reprise de la PR #13, pas de développement pendant le gel.
+- **Critères d'acceptation (à la reprise)** : l'évitement agit comme une pénalité forte et non comme une interdiction absolue tant qu'un trajet est impossible sans lui, avec un message clair ; le surcoût affiché par rapport au trajet sans évitement ; énergie affichée seulement pour un profil électrique, temps et distance pour tous ; zones persistées et supprimables.
+- **Tests de non-régression** : benchmark `volt_routing_bench` (Somme / Pas-de-Calais) sans évitement : résultats identiques à la référence ; trajets sans zone définie inchangés.
+
+#### FB-004 · Positif · Plusieurs itinéraires proposés
+
+- **À préserver** : les alternatives d'Organic Maps aujourd'hui, et les trois itinéraires de la PR #13 à la reprise. Test : un trajet Amiens → Arras propose toujours au moins une alternative quand le réseau le permet.
+
+### Chantier 5 : Informations routières (Traffic Engine, PR #11, gelé)
+
+#### FB-002 · FB-016 · Fonctionnalité · P2 · Accidents, travaux, ralentissements, fermetures, dangers
+
+- **Existant** : PR #11 (prototype non branché) lit les flux ouverts Bison Futé / DIR (événements, vitesses) et DiaLog. Couverture réelle limitée : réseau DIR non concédé, pas d'autoroutes concédées (A1, A16 sud, A26, A29), pas de vitesse plaçable en Somme / Pas-de-Calais.
+- **Rattachement** : exigences pour la reprise de la PR #11, multi-fournisseurs avec données officielles d'abord. Système communautaire : étude de faisabilité seulement, plus tard ; jamais seule source.
+- **Critères d'acceptation (à la reprise)** : chaque événement affiche sa source et son âge ; « pas de trafic » distinct de « pas de données » ; aucune fermeture appliquée au routage avant validation de l'appariement sur le graphe réel (verdict de la contre-expertise de la PR #11) ; navigation jamais dépendante d'un serveur.
+
+#### FB-005 · FB-017 · Alertes radars conformes
+
+- **Positif (FB-005)** : un testeur apprécie les alertes radars, travaux et ralentissements. À noter : radars et travaux/ralentissements n'ont pas la même origine (voir ci-dessous) ; vérifier ce que le testeur a réellement vu.
+- **Existant** : alertes radars d'Organic Maps (réglage « Radars » des instructions vocales, `prefs_voice_instructions.xml`), issues des données OpenStreetMap. Upstream classe la France parmi les pays où les radars sont « partiellement interdits » (`libs/routing/speed_camera_prohibition.cpp`) et la Suisse, la Turquie et la Macédoine parmi les pays où ils sont retirés des cartes.
+- **Fonctionnalité (FB-017)** : alertes conformes aux règles de chaque pays. Le cadre français (zones de danger plutôt que position exacte des radars, interdictions préfectorales ponctuelles) doit être vérifié sur les textes en vigueur avant toute évolution.
+- **Critères d'acceptation** : comportement par pays documenté avec sa source juridique ; réglage par défaut conforme en France ; le réglage actuel ne change pas sans décision.
+- **Tests de non-régression** : réglage radars conservé après mise à jour ; aucune alerte radar en Suisse.
+
+## Tests de non-régression communs à toute correction
+
+À rejouer avant de proposer une PR issue de ce registre, pour préserver l'alpha :
+
+- Contrôles rapides : `cd android && ./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck`.
+- Parcours du protocole `ROAD_TEST_17DEC.md` touchés par la modification (démarrage, recherche, itinéraire avec arrêt de recharge, navigation, Android Auto si concerné).
+- Captures `VoltScreenshots` avant / après pour tout changement d'interface.
+- APK de validation seulement quand du code natif ou de build change, ou pour une PR prête à être relue (règles CI).
+
+## Journal
+
+| Date | Événement |
+|---|---|
+| 16/12/2026 | FB-009 corrigé (PR #21, non vérifié sur téléphone) ; FB-010 : donnée OSM absente, nom probablement changé ; FB-011 : propositions (PR #21). |
+| 16/12/2026 | FB-001, FB-012 à FB-014 : propositions UX 2.1 livrées (PR #20), en attente de validation. |
+| 16/12/2026 | FB-006 à FB-008 : étude livrée (PR #19), bloquée par la licence des données Organic Maps. |
+| 16/12/2026 | Création du registre : 17 retours (lot 1, trois sources). Causes : FB-009 identifiée dans le code (comportement upstream) ; FB-010 à diagnostiquer. |

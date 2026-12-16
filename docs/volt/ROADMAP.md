@@ -2,6 +2,29 @@
 
 ✅ fait et vérifié · 🟡 fait, non vérifié en conditions réelles · ⬜ à faire
 
+## Alpha 2 (en préparation)
+
+Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2, 2 et 3. L'Alpha 1 (`main` à `ad48bc9f`, PR #15) reste la référence stable et la solution de retour arrière. Intégration progressive dans la branche `integration/alpha-2`. Plan complet, dépendances, vagues et critères d'acceptation : [`ALPHA2_PLAN.md`](ALPHA2_PLAN.md). Retours utilisateurs : `USER_FEEDBACK.md` (PR #18).
+
+| Lot | Chantier | Retours | Prio | État |
+|---|---|---|---|---|
+| A2-0 | Branche d'intégration, CI optimisée (PR #17), registre des retours (PR #18) | — | P0 | ⬜ |
+| A2-1 | Corrections OBD2, Android Auto et navigation issues des essais physiques | à venir (essais du 17/12, Vgate) | P0 | ⬜ |
+| A2-2 | Bugs de recherche (touche Rechercher, commerce introuvable) | FB-009, FB-010 | P0 | 🛠️ correction de FB-009 décidée (résultats visibles après validation au clavier), FB-010 en diagnostic |
+| A2-3 | Alertes radars conformes aux règles de chaque pays | FB-017, FB-005 | P0 | ⬜ étude faite (PR #11) |
+| A2-4 | Identité VoltNav complète (PR #16), mentions des données cartographiques | FB-013 | P1 | 🟡 PR #16 compilée, CI verte |
+| A2-5 | Cartes hors ligne intelligentes (régions voisines, itinéraire, espace, réseau) | FB-006, FB-007, FB-008 | P0 | ⬜ principe validé (rayon 25 km, 50 ou 100 km, taille + confirmation, automatique éteint) ; serveurs et licence des cartes à trancher |
+| A2-6 | Refonte UX/UI 2.1 (navigation principale, Mes lieux, guidage) | FB-001, FB-012, FB-013, FB-014 | P1 | ⬜ option A validée : volet unique multi-niveaux, recherche en bas, « Mes lieux », À propos dans les réglages |
+| A2-7 | Routing Engine 2.0 (PR #13) | FB-004 | P1 | 🟡 prototype et benchmark, hors Alpha 1 |
+| A2-8 | Évitement personnalisé des villes, routes et zones (aussi pour les thermiques) | FB-003, FB-015 | P1/P2 | ⬜ étude PR #13 §11 |
+| A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 prototype non branché ; influence sur l'itinéraire seulement si couverture, fraîcheur et fiabilité suffisantes |
+| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 cœur Kotlin et modèles prêts, rien de branché |
+| A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | ⬜ diagnostic fait (PR #21) : « My Kebab House » absent d'OpenStreetMap ; requêtes de référence puis « Lieu introuvable ? » |
+| A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 PR #17 verte |
+| A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | ⬜ |
+
+Trafic communautaire : étude de faisabilité seulement, aucun développement. Aucune dépense, aucun déploiement externe ni diffusion publique sans accord de Guillaume.
+
 ## Phase 1 : fondations
 
 - ✅ Clone, sous-modules, compilation d'Organic Maps sans modification (googleDebug arm64)

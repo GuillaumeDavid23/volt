@@ -152,3 +152,35 @@ class GarageTest {
         assertEquals(Provenance.MANUAL, Provenance.of(DataOrigin.MANUAL))
     }
 }
+
+class GarageVehicleCorrectionTest {
+    private val e208 = GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)
+
+    @Test
+    fun typedFiguresBecomeManualAndOthersKeepTheirProvenance() {
+        val v = e208.corrected(usableKwh = 45.0, consumptionWhKm = e208.battery!!.consumptionWhKm!!.value)
+        val b = v.battery!!
+        assertEquals(Sourced.manual(45.0), b.usableKwh)
+        assertEquals(Provenance.ESTIMATED, b.consumptionWhKm!!.provenance)
+        assertEquals(Provenance.PROVIDER, b.maxAcKw!!.provenance)
+    }
+
+    @Test
+    fun newPeakPowerReplacesAnEstimatedCurveOnly() {
+        val v = e208.corrected(maxDcKw = 80.0)
+        assertNull(v.battery!!.dcCurve)
+        assertEquals(80.0 * 0.8, v.battery!!.planningCurve()!!.value.powerKw(10.0), 1e-9)
+        val published = e208.copy(
+            battery = e208.battery!!.copy(dcCurve = e208.battery!!.dcCurve!!.copy(provenance = Provenance.MEASURED)),
+        )
+        assertTrue(published.corrected(maxDcKw = 80.0).battery!!.dcCurve != null)
+    }
+
+    @Test
+    fun figuresOfAnotherPowertrainAreIgnored() {
+        val clio = GarageEntries.manualFuel("clio", "Clio", Powertrain.PETROL, FuelType.SP95_E10, null)
+        val v = clio.corrected(usableKwh = 50.0, liters100km = 6.1)
+        assertNull(v.battery)
+        assertEquals(Sourced.manual(6.1), v.fuel!!.consumptionL100km)
+    }
+}

@@ -83,7 +83,7 @@ class VoltGarageFragment : Fragment() {
                 visibility = if (active) View.GONE else View.VISIBLE
                 setOnClickListener { use(vehicle) }
             }
-            item.findViewById<Button>(R.id.volt_garage_rename).setOnClickListener { askRename(vehicle) }
+            item.findViewById<Button>(R.id.volt_garage_edit).setOnClickListener { askEdit(vehicle) }
             item.findViewById<Button>(R.id.volt_garage_delete).setOnClickListener { askDelete(vehicle) }
             list.addView(item)
         }
@@ -181,19 +181,83 @@ class VoltGarageFragment : Fragment() {
             .show()
     }
 
-    private fun askRename(vehicle: GarageVehicle) {
+    /** Name and figures in one form; a typed value becomes « saisie par vous », the others keep their source. */
+    private fun askEdit(vehicle: GarageVehicle) {
         val ctx = requireContext()
-        val field = EditText(ctx).apply { setText(vehicle.name) }
+        val form = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = resources.getDimensionPixelSize(R.dimen.volt_space_l)
+            setPadding(pad, pad, pad, 0)
+        }
+        val name = field(form, getString(R.string.volt_garage_edit_name), vehicle.name, text = true)
+        val b = vehicle.battery
+        val capacity = b?.let {
+            field(form, label(R.string.volt_garage_edit_battery, it.usableKwh), it.usableKwh?.value)
+        }
+        val consumption = b?.let {
+            field(
+                form,
+                label(R.string.volt_garage_edit_ev_consumption, it.consumptionWhKm),
+                it.consumptionWhKm?.value?.div(WH_KM_PER_KWH_100KM),
+            )
+        }
+        val dc = b?.let { field(form, label(R.string.volt_garage_edit_dc, it.maxDcKw), it.maxDcKw?.value) }
+        val ac = b?.let { field(form, label(R.string.volt_garage_edit_ac, it.maxAcKw), it.maxAcKw?.value) }
+        val liters = vehicle.fuel?.let {
+            field(
+                form,
+                label(R.string.volt_garage_edit_fuel_consumption, it.consumptionL100km),
+                it.consumptionL100km?.value,
+            )
+        }
         AlertDialog.Builder(ctx)
-            .setTitle(R.string.volt_garage_rename)
-            .setView(field)
+            .setTitle(R.string.volt_garage_edit)
+            .setView(android.widget.ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
-                val label = field.text.toString().trim()
-                if (label.isNotEmpty()) VoltGarage.update(ctx) { it.put(vehicle.copy(name = label)) }
+                val label = name.text.toString().trim().ifEmpty { vehicle.name }
+                val fixed = vehicle.copy(name = label).corrected(
+                    usableKwh = capacity?.let(::decimal),
+                    consumptionWhKm = consumption?.let(::decimal)?.times(WH_KM_PER_KWH_100KM),
+                    maxDcKw = dc?.let(::decimal),
+                    maxAcKw = ac?.let(::decimal),
+                    liters100km = liters?.let(::decimal),
+                )
+                VoltGarage.update(ctx) { it.put(fixed) }
                 render()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** « Capacité utile (kWh), source de données ». */
+    private fun label(res: Int, value: Sourced<*>?): String =
+        getString(res) + (value?.let { ", " + origin(it) } ?: ", " + getString(R.string.volt_provenance_unknown))
+
+    private fun field(parent: LinearLayout, label: String, value: Any?, text: Boolean = false): EditText {
+        val ctx = parent.context
+        parent.addView(
+            TextView(ctx).apply {
+                this.text = label
+                setTextAppearance(R.style.Volt_TextAppearance_Label)
+                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_m), 0, 0)
+            },
+        )
+        val edit = EditText(ctx).apply {
+            inputType = if (text) {
+                android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            } else {
+                android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            }
+            setText(
+                when (value) {
+                    is Double -> number(value)
+                    null -> ""
+                    else -> value.toString()
+                },
+            )
+        }
+        parent.addView(edit)
+        return edit
     }
 
     private fun askDelete(vehicle: GarageVehicle) {

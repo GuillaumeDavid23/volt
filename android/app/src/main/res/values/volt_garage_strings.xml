@@ -8,7 +8,6 @@
   <string name="volt_garage_ask">Ask which vehicle before each new trip</string>
   <string name="volt_garage_active">Active vehicle</string>
   <string name="volt_garage_use">Use</string>
-  <string name="volt_garage_rename">Rename</string>
   <string name="volt_garage_delete">Delete</string>
   <string name="volt_garage_delete_confirm">Delete %1$s from your vehicles?</string>
   <string name="volt_garage_add_title">Which vehicle?</string>
@@ -65,4 +64,11 @@
   <string name="volt_welcome_vehicle_choose">Choose my vehicle</string>
   <string name="volt_welcome_vehicle_later">Later</string>
   <string name="volt_welcome_vehicle_done">%1$s is your active vehicle. Its figures can be corrected in My vehicles.</string>
+  <string name="volt_garage_edit">Edit</string>
+  <string name="volt_garage_edit_name">Name</string>
+  <string name="volt_garage_edit_battery">Usable battery capacity (kWh)</string>
+  <string name="volt_garage_edit_ev_consumption">Consumption at 90 km/h (kWh/100 km)</string>
+  <string name="volt_garage_edit_dc">Maximum fast charging power (kW)</string>
+  <string name="volt_garage_edit_ac">Maximum AC charging power (kW)</string>
+  <string name="volt_garage_edit_fuel_consumption">Mixed consumption (l/100 km)</string>
 </resources>

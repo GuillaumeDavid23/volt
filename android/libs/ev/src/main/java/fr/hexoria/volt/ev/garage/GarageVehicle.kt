@@ -117,6 +117,35 @@ data class GarageVehicle(
     }
 
     /**
+     * The driver corrects figures in « Mes véhicules ». A given value that differs from the current one becomes
+     * [Provenance.MANUAL]; null or unchanged values keep their value and provenance. Values that do not apply to the
+     * powertrain are ignored. A corrected peak power drops a cautious curve but keeps a published one.
+     */
+    fun corrected(
+        usableKwh: Double? = null,
+        consumptionWhKm: Double? = null,
+        maxDcKw: Double? = null,
+        maxAcKw: Double? = null,
+        liters100km: Double? = null,
+    ): GarageVehicle {
+        fun fix(current: Sourced<Double>?, typed: Double?): Sourced<Double>? =
+            if (typed == null || typed <= 0 || typed == current?.value) current else Sourced.manual(typed)
+        val b = battery?.let { spec ->
+            val dc = fix(spec.maxDcKw, maxDcKw)
+            val keepCurve = dc == spec.maxDcKw || spec.dcCurve?.provenance != Provenance.ESTIMATED
+            spec.copy(
+                usableKwh = fix(spec.usableKwh, usableKwh),
+                consumptionWhKm = fix(spec.consumptionWhKm, consumptionWhKm),
+                maxDcKw = dc,
+                maxAcKw = fix(spec.maxAcKw, maxAcKw),
+                dcCurve = spec.dcCurve?.takeIf { keepCurve },
+            )
+        }
+        val f = fuel?.let { it.copy(consumptionL100km = fix(it.consumptionL100km, liters100km)) }
+        return copy(battery = b, fuel = f)
+    }
+
+    /**
      * Toll class to use: the one set by the driver or a catalogue, else derived from the size when the rules leave
      * no doubt, else null (the toll engine then says the price is unknown).
      */

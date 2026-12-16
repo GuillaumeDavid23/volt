@@ -43,11 +43,11 @@
       android:text="@string/volt_garage_use" />
 
     <Button
-      android:id="@+id/volt_garage_rename"
+      android:id="@+id/volt_garage_edit"
       style="?attr/borderlessButtonStyle"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="@string/volt_garage_rename" />
+      android:text="@string/volt_garage_edit" />
 
     <Button
       android:id="@+id/volt_garage_delete"

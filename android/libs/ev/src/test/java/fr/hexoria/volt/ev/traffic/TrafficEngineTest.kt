@@ -501,4 +501,28 @@ class TrafficEngineTest {
             dir.deleteRecursively()
         }
     }
+
+    // --- route summary: "no traffic" vs "no data" --------------------------------------------------
+
+    @Test
+    fun routeSummaryKeepsUnknownRoadApartFromFreeFlow() {
+        val site = mapOf("S1" to linear(EventDirection.ALONG))
+        val o = overlay(speeds = listOf(SpeedObservation("S1", 105.0, null, t0, null, source)), sites = site)
+        val measured = graph.keys(east, true).map { RouteEdge(it, 500.0, 110.0, t0) }
+        val unknown = graph.keys(d940, true).map { RouteEdge(it, 1000.0, 80.0, t0) }
+
+        val summary = RouteTrafficSummary.of(o, measured + unknown, t0 + minute)
+        assertTrue(summary.freeFlowM > 0.0)
+        assertEquals(summary.totalM, summary.freeFlowM + summary.unknownM, 1e-9)
+        assertEquals(summary.freeFlowM / summary.totalM, summary.coverage, 1e-9)
+
+        val onlyUnknown = RouteTrafficSummary.of(o, unknown, t0 + minute)
+        assertEquals(0.0, onlyUnknown.freeFlowM, 0.0)
+        assertEquals(0.0, onlyUnknown.coverage, 0.0)
+        assertTrue(onlyUnknown.isMostlyUnknown)
+        assertNull(onlyUnknown.oldestDataAgeMs)
+
+        val later = RouteTrafficSummary.of(o, measured, t0 + 20 * minute)
+        assertEquals(later.totalM, later.unknownM, 1e-9)
+    }
 }

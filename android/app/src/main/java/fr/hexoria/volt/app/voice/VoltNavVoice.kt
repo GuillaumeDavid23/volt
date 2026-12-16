@@ -27,6 +27,7 @@ import fr.hexoria.volt.ev.voice.SpeechRequest
 import fr.hexoria.volt.ev.voice.SpeechSource
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
 import fr.hexoria.volt.ev.voice.TurnContext
+import fr.hexoria.volt.ev.voice.VoiceAvailability
 import java.util.Locale
 
 /**
@@ -34,9 +35,10 @@ import java.util.Locale
  * in Settings > Voix de navigation, Organic Maps turn notifications go through [TtsPlayer.Delegate] to the
  * chosen installed engine, scheduled by [SpeechQueue] (priorities, expiry, recalculations, calls).
  *
- * Whatever fails, the instruction is still spoken by the unchanged system path: engine not ready, language
- * missing, engine error, no start within [START_TIMEOUT_MS]; after two failures in a row the engine is set
- * aside for 10 minutes ([EngineCircuitBreaker]). Everything runs on the main thread.
+ * Whatever fails, the instruction is still spoken by the unchanged system path: engine not ready, no
+ * offline voice for the language, engine error, no start in time (1.5 s for an instruction to act now,
+ * 2.5 s at most); after two failures in a row the engine is set aside for 10 minutes
+ * ([EngineCircuitBreaker]). Everything runs on the main thread.
  */
 object VoltNavVoice :
     TtsPlayer.Delegate,
@@ -51,7 +53,6 @@ object VoltNavVoice :
     private val KEYS = setOf(KEY_MODE, KEY_ENGINE, KEY_VOICE, KEY_RATE, KEY_LEVEL, KEY_IN_NAVIGATION)
 
     private const val TAG = "VoltNavVoice"
-    private const val START_TIMEOUT_MS = 2_500L
     private const val SILENCE_MS = 50L
     private const val TICK_MS = 1_000L
     private const val IDLE_CLOSE_MS = 10 * 60_000L
@@ -72,6 +73,8 @@ object VoltNavVoice :
     private var utteranceSeq = 0
     private var heldForCall = false
     private var lastFocusRequestAt = Long.MIN_VALUE / 2
+    private var systemSpeakingUntil = 0L
+    private var stoppingSystem = false
     private val trip = TripStats()
 
     // Strong reference: SharedPreferences keeps its listeners weakly.
@@ -149,18 +152,20 @@ object VoltNavVoice :
         t.setSpeechRate(choice.rate)
         val lang = Config.TTS.getLanguage().takeIf { it.isNotEmpty() } ?: Locale.getDefault().language
         val locale = Locale.forLanguageTag(lang)
-        val voice = choice.voice?.let { name ->
-            runCatching { t.voices.orEmpty() }.getOrDefault(emptySet()).firstOrNull { it.name == name }
+        // Only voices that work without a connection: navigation must not depend on the network.
+        val offline = runCatching { t.voices.orEmpty() }.getOrDefault(emptySet()).filter {
+            it.locale.language == locale.language &&
+                it.availability == VoiceAvailability.OFFLINE
         }
-        val ok = if (voice != null && voice.locale.language == locale.language) {
-            t.setVoice(voice) == TextToSpeech.SUCCESS
-        } else {
-            t.setLanguage(locale) >= TextToSpeech.LANG_AVAILABLE
+        val voice = offline.firstOrNull { it.name == choice.voice } ?: offline.maxByOrNull { it.quality }
+        if (voice != null && voice.name != choice.voice && choice.voice != null) {
+            trip.note("voix ${choice.voice} indisponible hors ligne, ${voice.name} utilisée")
         }
+        val ok = voice != null && t.setVoice(voice) == TextToSpeech.SUCCESS
         if (!ok) {
-            // The engine cannot speak the instructions' language: stay on the system voice.
-            Log.w(TAG, "${session.enginePackage} cannot speak $lang")
-            trip.note("langue $lang absente de ${session.enginePackage}")
+            // No offline voice for the instructions' language: stay on the system voice.
+            Log.w(TAG, "${session.enginePackage} has no offline voice for $lang")
+            trip.note("pas de voix hors ligne $lang dans ${session.enginePackage}")
             closeSession()
             return
         }
@@ -201,6 +206,7 @@ object VoltNavVoice :
     }
 
     override fun stop() {
+        if (stoppingSystem) return // our own call from stopSystemVoice()
         // Organic Maps stops speech on mute, when navigation ends, and when its own audio focus is lost. Our
         // focus request can take the focus from it just after a system voice fallback: ignore that echo.
         if (SystemClock.elapsedRealtime() - lastFocusRequestAt < FOCUS_ECHO_MS) return
@@ -267,17 +273,9 @@ object VoltNavVoice :
         val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume()) }
         // Same trick as Organic Maps: a short silence wakes a Bluetooth sink that music put to sleep.
         if (f.isMusicActive) s.playSilence(SILENCE_MS, "volt-silence")
-        val total = START_TIMEOUT_MS + request.text.length * MS_PER_CHAR * 2
-        if (!s.speak(
-                request.text,
-                id,
-                params,
-                START_TIMEOUT_MS,
-                total,
-            )
-        ) {
-            onUtteranceFailed(id, SynthesisOutcome.REJECTED)
-        }
+        val start = NavAnnouncementPlanner.startTimeoutMs(request.key.kind)
+        val total = start + request.text.length * MS_PER_CHAR * 2
+        if (!s.speak(request.text, id, params, start, total)) onUtteranceFailed(id, SynthesisOutcome.REJECTED)
     }
 
     private fun playWithSystemVoice(request: SpeechRequest) {
@@ -285,7 +283,21 @@ object VoltNavVoice :
         TtsPlayer.INSTANCE.playTurnNotificationsWithSystemVoice(arrayOf(request.text))
         // That path reports no end: keep the queue busy for about the time it takes to say it.
         val key = request.key
-        main.postDelayed({ execute(queue.onPlaybackDone(key)) }, request.text.length * MS_PER_CHAR)
+        val duration = request.text.length * MS_PER_CHAR
+        systemSpeakingUntil = SystemClock.elapsedRealtime() + duration
+        main.postDelayed({ execute(queue.onPlaybackDone(key)) }, duration)
+    }
+
+    /** Cuts a fallback still being said by the system voice, e.g. an instruction of the previous route. */
+    private fun stopSystemVoice() {
+        if (SystemClock.elapsedRealtime() >= systemSpeakingUntil) return
+        systemSpeakingUntil = 0
+        stoppingSystem = true
+        try {
+            TtsPlayer.INSTANCE.stop()
+        } finally {
+            stoppingSystem = false
+        }
     }
 
     private fun stopPlaying(request: SpeechRequest) {
@@ -327,9 +339,10 @@ object VoltNavVoice :
     }
 
     private fun onRouteBuilt() {
-        // New route or recalculation: what was queued may now be wrong.
+        // New route or recalculation: what was queued or is being said may now be wrong.
         utterances.clear()
         session?.cancelAll()
+        if (choice.inNavigation) stopSystemVoice()
         routeVersion++
         execute(queue.onRouteChanged(routeVersion))
         if (choice.inNavigation) {

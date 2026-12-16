@@ -82,7 +82,9 @@
   <string name="volt_voice_lab_preview">Écouter un aperçu</string>
   <string name="volt_voice_lab_bench">Mesurer (14 phrases)</string>
   <string name="volt_voice_lab_running">Mesure en cours…</string>
-  <string name="volt_voice_lab_network_voice">%1$s · réseau</string>
+  <string name="volt_voice_lab_network_voice">%1$s · réseau (non utilisée en navigation)</string>
+  <string name="volt_voice_offline_voice">%1$s · hors ligne</string>
+  <string name="volt_voice_not_installed_voice">%1$s · non téléchargée</string>
   <string name="volt_voice_lab_ready">Moteur %1$s prêt en %2$d ms, %3$d voix françaises.</string>
   <string name="volt_voice_lab_fallback">Le moteur %1$s n\'a pas démarré : retour au moteur Android par défaut.</string>
   <string name="volt_voice_lab_result">Moteur %1$s, voix %2$s\nDémarrage à froid : %3$d ms\nPremière phrase : %4$d ms\nPhrases suivantes, synthèse complète P50 / P95 / P99 : %5$d / %6$d / %7$d ms\nPremier morceau audio P50 : %8$d ms\nFacteur temps réel (médiane) : %9$.2f\nCSV et audio : %10$s</string>
@@ -103,7 +105,7 @@
   <string name="volt_voice_level_full">Complète : toutes les instructions</string>
   <string name="volt_voice_level_essential">Essentielle : les manœuvres, préavis seulement quand il est utile</string>
   <string name="volt_voice_level_silent">Silencieuse : aucune voix</string>
-  <string name="volt_voice_engine_line">%1$s (%2$d voix françaises hors ligne, %3$d réseau)</string>
+  <string name="volt_voice_engine_line">%1$s (%2$d voix françaises hors ligne, %3$d réseau ou non téléchargées)</string>
   <string name="volt_voice_settings_scanning">Recherche des moteurs vocaux installés…</string>
   <string name="volt_voice_settings_scanning_engine">Vérification de %1$s…</string>
   <string name="volt_voice_settings_found">%1$d moteurs vocaux trouvés.</string>

@@ -330,9 +330,7 @@ public enum TtsPlayer
 
   public void playTurnNotifications(@NonNull String[] turnNotifications)
   {
-    if (!isReady())
-      return;
-
+    // The Volt delegate does not need the system engine to be ready; it falls back to the path below.
     final Delegate delegate = sDelegate;
     if (delegate != null && Config.TTS.isEnabled() && delegate.playTurnNotifications(turnNotifications))
       return;

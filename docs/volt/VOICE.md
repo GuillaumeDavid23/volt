@@ -223,14 +223,34 @@ Futures annonces, une fois la donnée fiable : recalcul d'arrêt si la batterie 
 | `ev/voice/SpeechQueue.kt` | Échéances, annulation, repli, sans doublon, interruptions, recalculs |
 | `ev/voice/SpeechRouter.kt` | Choix de la source, latence apprise, cache LRU (clé : pack, version, locuteur, débit, normaliseur, texte) |
 | `ev/voice/VoiceBench.kt` | Phrases du banc, percentiles, moteurs connus et chaîne de repli |
+| `ev/voice/UtteranceTracker.kt` | Une fin par annonce (démarrage, fin, erreur, délais), `VoiceAvailability` hors ligne / réseau / non téléchargée |
 | `ev/voice/NavVoice.kt` | Choix stocké (`NavVoiceChoice`, navigation éteinte par défaut), recommandation provisoire, `NavAnnouncementPlanner`, `EngineCircuitBreaker` |
 | `app/.../voice/TtsEngineSession.kt` | Connexion à un moteur installé : délai de démarrage, délai par annonce, rappels tardifs ignorés |
 | `app/.../voice/NavAudioFocus.kt` | Focus audio identique à celui d'Organic Maps, détection d'appel |
 | `app/.../voice/VoltNavVoice.kt` | Branchement expérimental sur la navigation, repli, bilan de trajet |
-| `app/.../voice/VoiceSettingsActivity.kt` | Écran « Voix de navigation » |
+| `app/.../voice/VoiceSettingsActivity.kt` | Écran « Voix de navigation » (fragment + `volt_fragment_voice_settings.xml`, restylable par le design #8 sans toucher à la logique) |
+| `app/.../voice/VoiceLabels.kt` | Libellés et ordre des voix (hors ligne d'abord) |
 | `app/.../voice/VoiceLabActivity.kt` | Laboratoire vocal (option E) |
 
 Points d'accroche upstream : `TtsPlayer.java` (interface `Delegate`, champ `sDelegate`, chemin d'origine renommé `playTurnNotificationsWithSystemVoice`, appel du délégué dans `stop()`), une ligne dans `MwmApplication.java`, une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, deux activités dans `AndroidManifest.xml`. Sans délégué installé (interrupteur éteint), `TtsPlayer` se comporte exactement comme avant.
+
+## Fonctions vocales historiques préservées
+
+Vérifié par lecture du code (pas encore sur téléphone) :
+
+| Fonction d'Organic Maps | Avec la voix expérimentale |
+|---|---|
+| Interrupteur « Instructions vocales » (`Config.TTS.isEnabled`) | Respecté : le délégué n'est appelé que s'il est vrai |
+| Langue des instructions (`Config.TTS.getLanguage`) | Seules les voix de cette langue sont retenues, sinon voix système |
+| Volume des instructions | Appliqué à chaque annonce (paramètre `KEY_PARAM_VOLUME`) |
+| Noms de rues dans les annonces | Texte produit par le cœur, inchangé |
+| Bouton « Tester » des réglages historiques | Passe par le délégué, voix système si aucune session |
+| Couper la voix depuis la notification | `setEnabled(false)` + `stop()`, qui arrête aussi le délégué |
+| Bips de radars | Non touchés (autre chemin) |
+| Focus audio, baisse de la musique, Bluetooth SCO | Mêmes réglages qu'Organic Maps (`NavAudioFocus`) |
+| Entrée « Instructions vocales » des réglages | Gardée à côté de « Voix de navigation » dans la catégorie Voix (branche d'intégration) |
+
+Corrections de la contre-expertise globale du 16/12 : le délégué passe avant `isReady()` du moteur système ; délai de démarrage plafonné à 2,5 s et plus court pour les consignes immédiates (1,5 s) ; une consigne immédiate n'est jamais remplacée par un aperçu plus récent ; après un recalcul, les consignes en attente et la voix système en cours sont coupées ; à l'expiration d'un délai le moteur est arrêté avant le repli (pas de double consigne) ; seules les voix hors ligne servent en navigation. Protocole d'essai : [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md). Rapport : [reviews/GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md).
 
 ## Décisions restantes (Guillaume)
 

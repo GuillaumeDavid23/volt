@@ -106,6 +106,14 @@ object NavAnnouncementPlanner {
         )
     }
 
+    /**
+     * How long an installed engine may take to start speaking before the system voice takes over: short for
+     * an instruction to act now (1.5 s), never more than [MAX_START_MS].
+     */
+    fun startTimeoutMs(kind: AnnouncementKind): Long = minOf(window(kind).first, MAX_START_MS)
+
+    const val MAX_START_MS = 2_500L
+
     /** (start deadline, expiry) in ms: an instruction for "now" is useless a few seconds later. */
     fun window(kind: AnnouncementKind): Pair<Long, Long> = when (kind) {
         AnnouncementKind.MANEUVER_NOW -> 1_500L to 6_000L

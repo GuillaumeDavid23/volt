@@ -9,6 +9,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
+import fr.hexoria.volt.ev.voice.UtteranceTracker
 import java.io.File
 
 /**
@@ -44,9 +45,8 @@ class TtsEngineSession(
 
     private val main = Handler(Looper.getMainLooper())
     private val createdAt = SystemClock.elapsedRealtime()
-    private val pending = HashMap<String, Runnable>()
-    private val started = HashSet<String>()
-    private val withAudio = HashSet<String>()
+    private val tracker = UtteranceTracker()
+    private val timers = HashMap<String, MutableList<Runnable>>()
 
     var state = State.INITIALIZING
         private set
@@ -90,13 +90,14 @@ class TtsEngineSession(
      * [totalTimeoutMs]. Returns false, reporting nothing, if the engine refused the request.
      */
     fun speak(text: String, id: String, params: Bundle, startTimeoutMs: Long, totalTimeoutMs: Long): Boolean {
-        if (!isReady || id in pending) return false
+        if (!isReady || !tracker.begin(id)) return false
         val ok = runCatching { tts.speak(text, TextToSpeech.QUEUE_ADD, params, id) }.getOrDefault(TextToSpeech.ERROR)
-        if (ok != TextToSpeech.SUCCESS) return false
-        watch(id, totalTimeoutMs)
-        main.postDelayed({
-            if (id in pending && id !in started) fail(id, SynthesisOutcome.TIMEOUT)
-        }, startTimeoutMs)
+        if (ok != TextToSpeech.SUCCESS) {
+            tracker.onError(id)
+            return false
+        }
+        schedule(id, totalTimeoutMs) { tracker.onTotalTimeout(id) }
+        schedule(id, startTimeoutMs) { tracker.onStartTimeout(id) }
         return true
     }
 
@@ -105,75 +106,79 @@ class TtsEngineSession(
 
     /** Synthesizes [text] into [file] without playing it, failing after [timeoutMs]. */
     fun synthesizeToFile(text: String, file: File, id: String, timeoutMs: Long): Boolean {
-        if (!isReady || id in pending) return false
+        if (!isReady || !tracker.begin(id)) return false
         val ok = runCatching { tts.synthesizeToFile(text, Bundle(), file, id) }.getOrDefault(TextToSpeech.ERROR)
-        if (ok != TextToSpeech.SUCCESS) return false
-        watch(id, timeoutMs)
+        if (ok != TextToSpeech.SUCCESS) {
+            tracker.onError(id)
+            return false
+        }
+        schedule(id, timeoutMs) { tracker.onTotalTimeout(id) }
         return true
     }
 
-    fun hasAudio(id: String) = id in withAudio
-
     /** Stops every utterance; none of them reports anything afterwards. */
     fun cancelAll() {
-        for (r in pending.values) main.removeCallbacks(r)
-        pending.clear()
-        started.clear()
-        withAudio.clear()
+        tracker.cancelAll().forEach { clearTimers(it) }
         if (isReady) runCatching { tts.stop() }
     }
 
     fun close() {
         if (state == State.CLOSED) return
         cancelAll()
+        tracker.close()
         state = State.CLOSED
         main.removeCallbacksAndMessages(null)
         runCatching { tts.shutdown() }
     }
 
-    private fun watch(id: String, timeoutMs: Long) {
-        val timeout = Runnable { fail(id, SynthesisOutcome.TIMEOUT) }
-        pending[id] = timeout
-        main.postDelayed(timeout, timeoutMs)
-    }
-
-    private fun end(id: String): Boolean {
-        val timeout = pending.remove(id) ?: return false
-        main.removeCallbacks(timeout)
-        started.remove(id)
-        return true
-    }
-
-    private fun fail(id: String, outcome: SynthesisOutcome) {
-        if (!end(id)) return
-        withAudio.remove(id)
-        if (outcome == SynthesisOutcome.TIMEOUT) {
-            Log.w(TAG, "Utterance $id timed out on $enginePackage")
-            // The engine may still be busy with it: stop it so the next instruction is not delayed.
-            if (pending.isEmpty()) runCatching { tts.stop() }
+    private fun schedule(id: String, delayMs: Long, expire: () -> Boolean) {
+        val r = Runnable {
+            if (expire()) {
+                clearTimers(id)
+                Log.w(TAG, "Utterance $id timed out on $enginePackage")
+                // Stop the engine so it cannot start this text after the system voice took over (no double
+                // instruction); utterances are sent one at a time, so nothing else is cut.
+                runCatching { tts.stop() }
+                listener.onUtteranceFailed(id, SynthesisOutcome.TIMEOUT)
+            }
         }
-        listener.onUtteranceFailed(id, outcome)
+        timers.getOrPut(id) { mutableListOf() } += r
+        main.postDelayed(r, delayMs)
+    }
+
+    private fun clearTimers(id: String) {
+        timers.remove(id)?.forEach { main.removeCallbacks(it) }
     }
 
     private inner class Progress : UtteranceProgressListener() {
         override fun onStart(id: String) = post(id) {
-            if (id in pending && started.add(id)) listener.onUtteranceStart(id)
+            if (tracker.onStart(id)) listener.onUtteranceStart(id)
         }
 
         override fun onAudioAvailable(id: String, audio: ByteArray) = post(id) {
-            if (id in pending && withAudio.add(id)) listener.onFirstAudio(id)
+            if (tracker.onAudio(id)) listener.onFirstAudio(id)
         }
 
         override fun onDone(id: String) = post(id) {
-            if (end(id)) listener.onUtteranceDone(id)
+            if (tracker.onDone(id)) {
+                clearTimers(id)
+                listener.onUtteranceDone(id)
+            }
         }
 
         @Deprecated("Required override")
-        override fun onError(id: String) = post(id) { fail(id, SynthesisOutcome.ERROR) }
+        override fun onError(id: String) = post(id) { failed(id) }
 
-        override fun onError(id: String, errorCode: Int) = post(id) { fail(id, SynthesisOutcome.ERROR) }
+        override fun onError(id: String, errorCode: Int) = post(id) { failed(id) }
 
-        override fun onStop(id: String, interrupted: Boolean) = post(id) { fail(id, SynthesisOutcome.ERROR) }
+        override fun onStop(id: String, interrupted: Boolean) = post(id) { failed(id) }
+
+        private fun failed(id: String) {
+            if (tracker.onError(id)) {
+                clearTimers(id)
+                listener.onUtteranceFailed(id, SynthesisOutcome.ERROR)
+            }
+        }
 
         private inline fun post(id: String?, crossinline block: () -> Unit) {
             if (id == null) return

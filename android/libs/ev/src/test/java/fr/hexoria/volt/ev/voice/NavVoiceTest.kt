@@ -173,20 +173,24 @@ class NavVoiceTest {
         // An installed engine synthesizes while speaking: ready at once, then played.
         assertEquals(listOf(SpeechAction.Synthesize(first)), a)
         assertEquals(listOf(SpeechAction.Play(first, SpeechSource.NEURAL)), q.onSynthesized(first.key, true))
-        // While it plays, two newer batches arrive: the newest supersedes the queued one, not the playing one.
+        // While it plays, two newer batches arrive: the "act now" one is kept even though a newer preview comes,
+        // and plays first; a newer preview would only replace an older preview.
         val second = plan("Tournez à droite", 2)
         q.submit(second, SpeechSource.NEURAL)
         q.onSynthesized(second.key, true)
         val third = plan("Dans 200 mètres, tournez à gauche", 3)
         val c = q.submit(third, SpeechSource.NEURAL)
-        assertTrue(c.contains(SpeechAction.Dropped(second, DropReason.SUPERSEDED)))
+        assertTrue(c.none { it is SpeechAction.Dropped })
         assertEquals(first, q.playing)
-        // The engine fails on the third: the system voice says it instead, once.
-        q.onPlaybackDone(first.key)
         q.onSynthesized(third.key, true)
+        assertEquals(listOf(SpeechAction.Play(second, SpeechSource.NEURAL)), q.onPlaybackDone(first.key))
+        // The engine fails on the second: the system voice says it instead, once, before the preview.
+        assertEquals(listOf(SpeechAction.Play(second, SpeechSource.SYSTEM)), q.onPlaybackFailed(second.key))
+        assertEquals(listOf(SpeechAction.Play(third, SpeechSource.NEURAL)), q.onPlaybackDone(second.key))
+        // A late failure or end of the second, after it was said, changes nothing: no double, no loss.
+        assertEquals(emptyList<SpeechAction>(), q.onPlaybackFailed(second.key))
+        assertEquals(emptyList<SpeechAction>(), q.onPlaybackDone(second.key))
         assertEquals(third, q.playing)
-        assertEquals(listOf(SpeechAction.Play(third, SpeechSource.SYSTEM)), q.onPlaybackFailed(third.key))
-        assertEquals(emptyList<SpeechAction>(), q.onPlaybackFailed(third.key).filterIsInstance<SpeechAction.Play>())
         // A "now" instruction held during a call is dropped if the call outlasts it.
         val now1 = plan("Tournez à gauche", 4)
         q.onPlaybackDone(third.key)

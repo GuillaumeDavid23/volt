@@ -50,4 +50,19 @@
     <item>@string/volt_garage_kind_diesel</item>
     <item>@string/volt_garage_kind_hybrid</item>
   </string-array>
+  <string name="volt_picker_hint">Make, model or year (e.g. e-208 2023)</string>
+  <string name="volt_picker_loading">Loading the catalogue…</string>
+  <string name="volt_picker_suggestions">Detailed VoltNav profiles. Type to search about 1,300 vehicles.</string>
+  <string name="volt_picker_none">No vehicle found. Check the spelling or add it by hand.</string>
+  <string name="volt_picker_manual">My vehicle is not listed: enter it by hand</string>
+  <string name="volt_picker_sources">Figures from %1$s. They may be wrong: every value can be corrected.</string>
+  <string name="volt_picker_kwh">%1$s kWh</string>
+  <string name="volt_picker_dc">fast charging %1$s kW</string>
+  <string name="volt_picker_liters">%1$s l/100 km</string>
+  <string name="volt_picker_detailed">detailed profile with charging curve</string>
+  <string name="volt_welcome_vehicle_title">Which vehicle do you drive?</string>
+  <string name="volt_welcome_vehicle_text">Add it to see range, charging stops and the cost of your trips. Electric or not, it takes ten seconds. You can also do it later in Settings, My vehicles.</string>
+  <string name="volt_welcome_vehicle_choose">Choose my vehicle</string>
+  <string name="volt_welcome_vehicle_later">Later</string>
+  <string name="volt_welcome_vehicle_done">%1$s is your active vehicle. Its figures can be corrected in My vehicles.</string>
 </resources>

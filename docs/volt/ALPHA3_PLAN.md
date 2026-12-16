@@ -145,8 +145,8 @@ Mesures avant/après pour toute PR concernée, sur l'APK x86_64 (émulateur, rap
 | # | Décision | Proposition |
 |---|---|---|
 | D1 | Périmètre de l'Alpha 3 | **décidé le 16/12** : boucle complète (§3), sans réduction pour livrer vite |
-| D2 | Étape « Votre véhicule » facultative au premier lancement (changement d'expérience) | **décidé** (configuration initiale simple demandée) : ignorable, app complète sans véhicule ; maquette montrée avant intégration |
-| D3 | Sources catalogue : OpenEV Data (CDLA-Permissive-2.0) et ADEME (Licence Ouverte 2.0) | oui, après lecture des fichiers exacts |
+| D2 | Étape « Votre véhicule » facultative au premier lancement (changement d'expérience) | **décidé** (configuration initiale simple demandée) : ignorable, app complète sans véhicule ; depuis le 16/12 22h33 (autonomie J1-J7), captures dans le rapport de jalon au lieu d'une maquette préalable |
+| D3 | Sources catalogue : OpenEV Data (CDLA-Permissive-2.0) et ADEME (Licence Ouverte 2.0) | **appliqué en J2** après lecture des fichiers exacts : licences compatibles avec une version payante, texte CDLA livré avec les données ([`VEHICLE_CATALOG.md`](VEHICLE_CATALOG.md)) |
 | D4 | Tarifs APRR/AREA extraits par un particulier (Licence Ouverte 2.0) | oui comme premier réseau, recoupés avec les grilles officielles, mention de la source à l'écran |
 | D5 | Immatriculation, communauté en ligne, prédictif, guidage gabarit | **décidé le 16/12** : limitations validées (§3) |
 
@@ -173,5 +173,14 @@ Jalon J1 (même PR, en cours) :
 - Option « Demander le véhicule avant chaque nouveau trajet » (écran « Mes véhicules », visible à partir de deux véhicules) : le choix s'ouvre une fois par nouvelle destination.
 - L'adaptateur OBD2 n'est interrogé que pour le véhicule auquel il appartient (`ObdOwnership.mayRead`) : celui avec lequel il a été associé, ou, pour un adaptateur réglé avant le garage, le véhicule du profil OBD2 du laboratoire ; le profil OBD2 (les PID) doit être celui de ce véhicule. Sinon, aucune lecture : on n'affiche jamais comme « mesuré » le niveau d'une autre voiture.
 - Reporté (hors J1, décision technique) : suggestion automatique du véhicule quand son adaptateur se connecte. Le téléphone ne retient qu'un adaptateur (laboratoire) et ne scanne pas les autres ; une détection fiable demanderait un scan Bluetooth en tâche de fond, coûteux pour le téléphone et inutile tant qu'un seul adaptateur est réglé. La logique pure existe (`Garage.suggestionForAdapter`), à brancher quand plusieurs adaptateurs seront gérés. Reste J1 : essai téléphone.
+
+Jalon J2 (même PR, en cours) :
+
+- Catalogue ouvert livré dans l'APK (`assets/volt/vehicle_catalog.json`, 0,36 Mo) : 760 électriques vendues en France (OpenEV Data) et 558 thermiques, hybrides et hybrides rechargeables (ADEME). Génération, format, licences et limites : [`VEHICLE_CATALOG.md`](VEHICLE_CATALOG.md).
+- `VehicleCatalog` (`android/libs/ev`) : lecture, recherche tolérante (« e208 », « Kona 2024 », accents et tirets ignorés), profils VoltNav en tête ; création du véhicule avec la provenance de chaque valeur (« source de données » pour le catalogue, « estimation » pour la consommation tirée du WLTP × 1,2, la courbe prudente et les valeurs par défaut).
+- Écran d'ajout : un seul champ de recherche dans un volet plein écran, deux gestes pour un véhicule listé ; « Mon véhicule n'est pas dans la liste » mène au formulaire manuel ; sources et licences affichées en bas.
+- Première configuration : une seule fois, sur la carte, si le garage est vide et qu'aucun itinéraire n'est affiché, un volet « Quel véhicule conduisez-vous ? » (Choisir mon véhicule / Plus tard). « Plus tard » est définitif ; le garage reste dans Réglages.
+- Constat critique : OpenEV Data est inégale (e-208 2023 avec les valeurs 2020, capacité brute pour 2024-2025, Kona 2023 de première génération). D'où la provenance affichée, la correction dans « Mes véhicules » et les profils VoltNav en tête. Correction des valeurs à l'écran : à faire (J2, écran de détail du véhicule).
+- Tests : `VehicleCatalogTest` (JVM, dont le fichier livré entier), `VoltCatalogTest` (Robolectric : lecture de l'asset, électrique du catalogue qui alimente la batterie, hybride sans source de batterie, offre unique).
 
 Prochaines étapes, dans l'ordre : brancher le garage à la place de `VoltVehicle.profile` (A3-1, app), lecture des fichiers OpenEV Data et ADEME (A3-2), appariement des gares de péage sur l'itinéraire (A3-6, C++), coût dans `RouteOption` (A3-5 → A3-7).

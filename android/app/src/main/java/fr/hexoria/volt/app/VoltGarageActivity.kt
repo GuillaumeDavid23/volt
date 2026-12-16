@@ -18,6 +18,7 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.ui.VoltVehiclePicker
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageEntries
@@ -127,23 +128,11 @@ class VoltGarageFragment : Fragment() {
     }
 
     private fun askAdd() {
-        val catalogue = GarageEntries.catalogue()
-        val labels = catalogue.map { it.displayName } + getString(R.string.volt_garage_other)
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.volt_garage_add_title)
-            .setItems(labels.toTypedArray()) { _, which ->
-                if (which < catalogue.size) {
-                    val profile = catalogue[which]
-                    add { garage -> GarageVehicle.fromProfile(profile, VoltGarage.newId(garage, profile.id)) }
-                } else {
-                    askManual()
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        VoltVehiclePicker.show(requireContext(), onPicked = { build -> add(build) }, onManual = { askManual() })
     }
 
     private fun add(build: (Garage) -> GarageVehicle) {
+        if (!isAdded) return
         val ctx = requireContext()
         // The first vehicle becomes the active one; later ones wait for an explicit « Use ».
         VoltGarage.update(ctx) { it.put(build(it)) }

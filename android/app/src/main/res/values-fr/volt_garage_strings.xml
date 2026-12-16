@@ -44,4 +44,19 @@
   <string name="volt_provenance_estimated">estimation</string>
   <string name="volt_provenance_simulated">simulée</string>
   <string name="volt_provenance_unknown">inconnue</string>
+  <string name="volt_picker_hint">Marque, modèle ou année (ex. e-208 2023)</string>
+  <string name="volt_picker_loading">Chargement du catalogue…</string>
+  <string name="volt_picker_suggestions">Profils détaillés VoltNav. Tapez pour chercher parmi environ 1 300 véhicules.</string>
+  <string name="volt_picker_none">Aucun véhicule trouvé. Vérifiez l\'orthographe ou saisissez-le à la main.</string>
+  <string name="volt_picker_manual">Mon véhicule n\'est pas dans la liste : le saisir à la main</string>
+  <string name="volt_picker_sources">Données : %1$s. Elles peuvent être inexactes : chaque valeur se corrige.</string>
+  <string name="volt_picker_kwh">%1$s kWh</string>
+  <string name="volt_picker_dc">recharge rapide %1$s kW</string>
+  <string name="volt_picker_liters">%1$s l/100 km</string>
+  <string name="volt_picker_detailed">profil détaillé avec courbe de recharge</string>
+  <string name="volt_welcome_vehicle_title">Quel véhicule conduisez-vous ?</string>
+  <string name="volt_welcome_vehicle_text">Ajoutez-le pour voir l\'autonomie, les recharges et le coût de vos trajets. Électrique ou non, cela prend dix secondes. Vous pourrez aussi le faire plus tard dans Réglages, Mes véhicules.</string>
+  <string name="volt_welcome_vehicle_choose">Choisir mon véhicule</string>
+  <string name="volt_welcome_vehicle_later">Plus tard</string>
+  <string name="volt_welcome_vehicle_done">%1$s est votre véhicule actif. Ses valeurs se corrigent dans Mes véhicules.</string>
 </resources>

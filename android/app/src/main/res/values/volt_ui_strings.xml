@@ -150,4 +150,27 @@
     <item quantity="one">Remove the stop</item>
     <item quantity="other">Remove the stops</item>
   </plurals>
+  <!-- Avoid areas (Routing Engine 2.0) -->
+  <string name="volt_avoid_title">Areas to avoid</string>
+  <string name="volt_avoid_summary">Keep car routes out of a town centre or a sector</string>
+  <string name="volt_avoid_intro">A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.</string>
+  <string name="volt_avoid_add">Add an area around the map centre</string>
+  <string name="volt_avoid_empty">No area yet. Centre the map on the place to avoid, then add an area.</string>
+  <string name="volt_avoid_delete">Delete</string>
+  <string name="volt_avoid_name_hint">Name (e.g. Amiens centre)</string>
+  <string name="volt_avoid_default_name">Area near %1$.4f, %2$.4f</string>
+  <string name="volt_avoid_radius">Radius</string>
+  <string name="volt_avoid_duration">Duration</string>
+  <string name="volt_avoid_permanent">Permanent</string>
+  <string name="volt_avoid_24h">24 hours</string>
+  <string name="volt_avoid_7d">7 days</string>
+  <string name="volt_avoid_strict">Forbidden (otherwise avoided if possible)</string>
+  <string name="volt_avoid_mode_strict">forbidden</string>
+  <string name="volt_avoid_mode_prefer">avoided if possible</string>
+  <string name="volt_avoid_make_prefer">Avoid if possible</string>
+  <string name="volt_avoid_make_strict">Forbid</string>
+  <string name="volt_avoid_until">until %1$s</string>
+  <string name="volt_avoid_expired">expired</string>
+  <string name="volt_avoid_added">Area added: %1$s</string>
+  <string name="volt_avoid_engine_off">These areas apply only when the experimental routing engine is on (Settings > Navigation > Route).</string>
 </resources>

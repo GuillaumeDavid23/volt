@@ -472,10 +472,12 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     volt::AvoidAreas avoidAreas;
     if (m_vehicleType == VehicleType::Car)
     {
-      // Areas set by the caller (benchmark) and the ones the driver created in the app.
+      // Areas set by the caller (benchmark), and the ones the driver created in the app when the experimental
+      // engine is on (any profile but Fast): with it off, routes are the Alpha 1 ones.
       auto areas = m_voltAvoidAreas;
-      for (auto & area : volt::LoadAvoidAreasFile())
-        areas.push_back(std::move(area));
+      if (profile != volt::NavigationProfile::Fast)
+        for (auto & area : volt::LoadAvoidAreasFile())
+          areas.push_back(std::move(area));
       if (!areas.empty())
       {
         std::vector<ms::LatLon> points;

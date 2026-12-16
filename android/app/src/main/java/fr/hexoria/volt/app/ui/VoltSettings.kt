@@ -9,6 +9,7 @@ import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.downloader.DownloaderActivity
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VehicleAppearanceActivity
+import fr.hexoria.volt.app.VoltAvoidAreasActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
@@ -43,6 +44,7 @@ object VoltSettings {
             "volt_nav_alerts" to Intent(context, VoltAlertsActivity::class.java),
             "volt_about" to Intent(context, VoltAboutActivity::class.java),
             "volt_nearby_maps" to VoltNearbyMapsActivity.intent(context),
+            "volt_avoid_areas" to VoltAvoidAreasActivity.intent(context),
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
         )

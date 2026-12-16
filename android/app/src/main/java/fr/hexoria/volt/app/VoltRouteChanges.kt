@@ -36,7 +36,9 @@ object VoltRouteChanges {
 
     private fun onRouteBuilt() {
         val controller = RoutingController.get()
-        if (!controller.isPlanning || !controller.isVehicleRouterType || controller.isFollowingTrack) {
+        // Behind the experimental engine switch, like the stop placement it reports on.
+        val planningCarRoute = controller.isPlanning && controller.isVehicleRouterType && !controller.isFollowingTrack
+        if (!VoltAvoidAreas.isEngineOn() || !planningCarRoute) {
             last = null
             return
         }

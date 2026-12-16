@@ -281,5 +281,14 @@ UNIT_TEST(Volt_Avoid_ParseFile)
   TEST(areas[1].Contains({50.42, 2.80}), ());
   TEST(ParseAvoidAreasJson("not json", 0).empty(), ());
   TEST(ParseAvoidAreasJson("", 0).empty(), ());
+
+  // Exactly what the app writes (AvoidAreasFileTest.writesTheFormatTheRouterReads).
+  std::string_view constexpr fromApp =
+      R"({"version":1,"areas":[{"id":"k","name":"Centre \"A\"","enabled":true,"mode":"prefer",)"
+      R"("expiresAtMs":1800000000000,"circle":{"lat":49.894,"lon":2.2957,"radiusM":1500}}]})";
+  auto const appAreas = ParseAvoidAreasJson(fromApp, 1700000000000);
+  TEST_EQUAL(appAreas.size(), 1, ());
+  TEST_EQUAL(appAreas[0].GetMode(), AvoidMode::Prefer, ());
+  TEST(appAreas[0].Contains({49.894, 2.2957}), ());
 }
 }  // namespace volt_routing_tests

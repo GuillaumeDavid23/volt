@@ -14,6 +14,7 @@
 #include "routing/speed_camera.hpp"
 #include "routing/track_router.hpp"
 #include "routing/volt_stops.hpp"
+#include "routing/volt_weighting.hpp"
 
 #include "storage/country_info_getter.hpp"
 #include "storage/routing_helpers.hpp"
@@ -1643,7 +1644,9 @@ bool RoutingManager::ReorderIntermediatePoints(RoutePointsLayout & layout, Route
     settings::TryGet(kVoltStopPlacementSetting, placement);
     auto const & route = *m_routingSession.GetRoute();
     auto const & routeFinish = route.GetSubrouteAttrs(route.GetSubrouteCount() - 1).GetFinish().GetPoint();
-    if (placement != "upstream" &&
+    // Behind the experimental engine switch: with it off (profile Fast), stops are placed as in Alpha 1.
+    bool const engine2 = routing::volt::LoadNavigationProfileFromSettings() != routing::volt::NavigationProfile::Fast;
+    if (engine2 && placement != "upstream" &&
         mercator::DistanceOnEarth(routeFinish, points.back()->GetPivot()) < kVoltSameCheckpointM)
     {
       // Stops added in a batch (charging stops) are not on the route yet: project every stop, in its current order.

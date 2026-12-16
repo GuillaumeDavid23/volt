@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Card"
+  android:layout_marginTop="@dimen/volt_space_l">
+
+  <androidx.appcompat.widget.SwitchCompat
+    android:id="@+id/volt_avoid_enabled"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Title"
+    tools:text="Centre d'Amiens" />
+
+  <TextView
+    android:id="@+id/volt_avoid_detail"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    tools:text="1,5 km · interdite · permanente" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:gravity="end"
+    android:orientation="horizontal">
+
+    <Button
+      android:id="@+id/volt_avoid_mode"
+      style="?attr/borderlessButtonStyle"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      tools:text="Éviter si possible" />
+
+    <Button
+      android:id="@+id/volt_avoid_delete"
+      style="?attr/borderlessButtonStyle"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_avoid_delete" />
+  </LinearLayout>
+</LinearLayout>

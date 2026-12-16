@@ -9,6 +9,7 @@ import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -55,6 +56,7 @@ import app.organicmaps.widget.SearchToolbarController;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
+import fr.hexoria.volt.ev.search.SearchThrottle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -95,6 +97,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private static final long SEARCH_DEBOUNCE_MS = 200;
   private final Handler mSearchDebounceHandler = new Handler(Looper.getMainLooper());
   private final Runnable mDebouncedRunSearch = this::runSearch;
+  // Volt (FB-024): lets a running search show results before the next keystroke replaces it.
+  private final SearchThrottle mSearchThrottle = new SearchThrottle(SearchThrottle.DEFAULT_MIN_LIFE_MS);
 
   // Last (hasQuery, activeTab) snapshot applied by syncNestedScrollingState(); both null until the
   // first call. Used to skip the repeat work / requestLayout() when neither input changed.
@@ -743,6 +747,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private void updateSearchView()
   {
     mSearchRunning = false;
+    mSearchThrottle.onSearchEnded();
     mToolbarController.showProgress(false);
     hideShimmer();
     updateFrames();
@@ -764,6 +769,14 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void runSearch()
   {
+    final long delayMs = mSearchThrottle.delayBeforeStartMs(SystemClock.uptimeMillis());
+    if (delayMs > 0)
+    {
+      mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+      mSearchDebounceHandler.postDelayed(mDebouncedRunSearch, delayMs);
+      return;
+    }
+
     // The previous search should be cancelled before the new one is started, since previous search
     // results are no longer needed.
     SearchEngine.INSTANCE.cancel();
@@ -801,6 +814,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     }
 
     mSearchRunning = true;
+    mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();
 

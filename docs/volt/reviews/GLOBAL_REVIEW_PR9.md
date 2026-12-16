@@ -1,6 +1,6 @@
 # Revue PR #9 — OBD2 et télémétrie véhicule
 
-**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `2775ca39` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
+**Branche** `claude/project-thread-4wz4z6` · **PR** https://github.com/GuillaumeDavid23/volt/pull/9 · **Version auditée** `20910f3c` (code ; le commit qui ajoute ce fichier ne contient que de la documentation) · ne pas fusionner sans accord de Guillaume.
 
 Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT.md), [`docs/volt/OBD2.md`](../OBD2.md) (PID, sources, licences), [`docs/volt/TELEMETRY.md`](../TELEMETRY.md) (contrat commun pour AA, UI, notifications, routage). Procédure d'essai à l'arrêt : [`docs/volt/OBD2_FIRST_TEST.md`](../OBD2_FIRST_TEST.md).
 
@@ -19,7 +19,7 @@ Rapports détaillés : [`docs/volt/OBD2_REVIEW_REPORT.md`](../OBD2_REVIEW_REPORT
 | Laboratoire OBD2, relevés CSV, journal anonymisé | oui | oui | format CSV et anonymisation | oui | non | — | non |
 | Android Auto comme source (`CAR_HOST`) | non (contrat prêt, exclu des calculs) | — | `TelemetryContractTest` | — | — | non | — |
 
-Vérifié sur `2775ca39` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **125 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
+Vérifié sur `20910f3c` dans l'environnement cloud : `./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:compileGoogleDebugJavaWithJavac` vert, **125 tests JVM**. CI de la tête précédente `4b6a788e` verte (APK arm64 et tests EV) ; CI de `b52b0f5e` lancée au push. Aucune CI verte ne vaut validation matérielle : rien n'a tourné sur un téléphone, un boîtier ou la voiture.
 
 ### Corrections demandées (contre-expertise, section 5) et faites
 

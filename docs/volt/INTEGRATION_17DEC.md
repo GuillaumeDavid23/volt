@@ -6,10 +6,10 @@ Branche d'intégration `claude/project-thread-cy78aw` : `main` + les quatre PR e
 
 | PR | Branche | Commit intégré | Contenu |
 |---|---|---|---|
-| #8 UI 2.0 (lots 1 et 2) | `claude/project-thread-h9b4u4` | `6d103e39` | Lot 1 + lot 2 (favoris en cartes, recherche, encart bornes IRVE des fiches, batterie dans la préparation d'itinéraire, cartes hors ligne, états vides), cap avec hystérésis. Thème global, réglages en 10 catégories, écrans Véhicule / Adaptateur OBD2 / Recharge / À propos, splash, HeadingPolicy |
+| #8 UI 2.0 (lots 1 et 2) | `claude/project-thread-h9b4u4` | `e35ea994` | Lot 1 + lot 2 (favoris en cartes, recherche, encart bornes IRVE des fiches, batterie dans la préparation d'itinéraire, cartes hors ligne, états vides), cap avec hystérésis. Thème global, réglages en 10 catégories, écrans Véhicule / Adaptateur OBD2 / Recharge / À propos, splash, HeadingPolicy |
 | #6 Voix | `claude/project-thread-tj67lt` | `a8bf1266` | Écran « Voix de navigation » (installation du moteur via F-Droid puis détection au retour), Laboratoire vocal, hook `TtsPlayer.Delegate`, interrupteur **éteint par défaut** |
-| #7 Android Auto | `claude/project-thread-8pigaj` | `a2f67b6a` | Texte VE près de l'heure d'arrivée, catégorie bornes, couleurs VoltNav, diagnostic « Données fournies par la voiture » |
-| #9 OBD2 | `claude/project-thread-4wz4z6` | `1ab685e9` | Transport BLE (Vgate iCar Pro), profils e-208 / Kona avec niveaux de confiance, Laboratoire OBD2, simulateur, journal exportable, relevés CSV horodatés, saisie manuelle du SoC (périmée après 30 min), approbation du conducteur avant tout usage OBD2 par la navigation, reconnexion au retour du Bluetooth |
+| #7 Android Auto | `claude/project-thread-8pigaj` | `0ee0c07c` | Texte VE près de l'heure d'arrivée, catégorie bornes, couleurs VoltNav, diagnostic « Données fournies par la voiture » |
+| #9 OBD2 | `claude/project-thread-4wz4z6` | `c61291a9` | Transport BLE (Vgate iCar Pro), profils e-208 / Kona avec niveaux de confiance, Laboratoire OBD2, simulateur, journal exportable, relevés CSV horodatés, saisie manuelle du SoC (périmée après 30 min), approbation du conducteur avant tout usage OBD2 par la navigation, reconnexion au retour du Bluetooth |
 | #10 Alertes de conduite | `claude/project-thread-r8zzzo` | `db1f5594` | Alertes batterie, recharge, arrivée : **désactivées par défaut**, entrée dans Réglages › Notifications |
 
 Ordre de fusion : #8, puis #6, #7, #9, #10 (l'UI sert de référence commune). Rapports par chantier et SHA audités : `GLOBAL_REVIEW_REPORT.md` partie B.

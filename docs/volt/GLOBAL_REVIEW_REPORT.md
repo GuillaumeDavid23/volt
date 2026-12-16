@@ -97,9 +97,9 @@ Chaque chantier dépose son rapport sur sa propre PR, dans `docs/volt/reviews/` 
 | Chantier | PR | Rapport | Code audité | Tête intégrée | Écart |
 |---|---|---|---|---|---|
 | Voix (VoltNav Voice) | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | [GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md), protocole [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md) | `c67c68c3` | `a8bf1266` | docs seulement |
-| Android Auto | [#7](https://github.com/GuillaumeDavid23/volt/pull/7) | [GLOBAL_REVIEW_PR7.md](reviews/GLOBAL_REVIEW_PR7.md) | `d59026d0` | `a2f67b6a` | docs seulement |
-| Interface 2.0 | [#8](https://github.com/GuillaumeDavid23/volt/pull/8) | [GLOBAL_REVIEW_PR8.md](reviews/GLOBAL_REVIEW_PR8.md), captures `reviews/pr8-captures/` | `1779c90c` | `6d103e39` | docs seulement |
-| OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `b52b0f5e` | `1ab685e9` | **code** : `1c54d512` ajoute l'instantané de télémétrie immuable (non couvert par le rapport) |
+| Android Auto | [#7](https://github.com/GuillaumeDavid23/volt/pull/7) | [GLOBAL_REVIEW_PR7.md](reviews/GLOBAL_REVIEW_PR7.md) | `e686a40d` | `0ee0c07c` | docs seulement |
+| Interface 2.0 | [#8](https://github.com/GuillaumeDavid23/volt/pull/8) | [GLOBAL_REVIEW_PR8.md](reviews/GLOBAL_REVIEW_PR8.md), captures `reviews/pr8-captures/` | `8e87e8d1` | `e35ea994` | docs seulement |
+| OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `2775ca39` | `c61291a9` | docs seulement |
 | Alertes de conduite (notifications) | [#10](https://github.com/GuillaumeDavid23/volt/pull/10) | [GLOBAL_REVIEW_NOTIFICATIONS.md](reviews/GLOBAL_REVIEW_NOTIFICATIONS.md) | `749cc4ec` | `db1f5594` | docs seulement |
 
 Contrats communs : télémétrie (sources, origines, fraîcheur, instantané) dans `TELEMETRY.md`, porté par #9 ; Android Auto, interface, notifications et futur moteur de routage lisent `VoltVehicle` et n'inventent pas d'autre source.

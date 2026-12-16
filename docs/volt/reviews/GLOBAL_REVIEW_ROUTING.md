@@ -82,3 +82,12 @@ Rapport §13 (FB-018, FB-019).
 - montrer les écarts (`RouteOption`) avant un changement important, y compris pour les bornes ajoutées.
 
 **« Conserver cet itinéraire ».** Un indicateur dans `DecideSwitch`. Seuls une fermeture confirmée, un gabarit dépassé ou une sortie d'itinéraire font recalculer.
+
+### Alpha 2 livrée dans l'app (16/12, §15)
+
+Derrière l'interrupteur expérimental (éteint = Alpha 1) :
+- l'ajout d'étape garde le trajet ; une boîte montre les écarts et permet de retirer l'étape ;
+- zones à éviter gérées dans Réglages > Navigation ;
+- gabarit expérimental, qui répond toujours « pas de données », car aucune restriction n'existe dans les cartes.
+
+Rien n'est essayé sur téléphone ni sur route. Les restrictions réelles, les polygones et la ville, le mode leaps et le « Conserver » face au trafic sont reportés.

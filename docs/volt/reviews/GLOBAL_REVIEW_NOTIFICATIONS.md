@@ -6,7 +6,7 @@ Rapport détaillé : [`docs/volt/NOTIFICATIONS.md`](../NOTIFICATIONS.md) (§1-5 
 
 ## Deuxième passe — contre-expertise ChatGPT de `db1f5594`
 
-**Version auditée** `81867e79` (code ; le commit suivant ne contient que de la documentation). La première passe (`749cc4ec`) est conservée plus bas pour l'historique ; là où elles diffèrent, cette section fait foi.
+**Version auditée** `538f4cc5` (code : `81867e79` plus `RouteCorridor.kmAhead` réaligné à l'identique sur la PR #7 `e686a40d`, passages ambigus → null ; tests ev relancés, verts). La première passe (`749cc4ec`) est conservée plus bas pour l'historique ; là où elles diffèrent, cette section fait foi.
 
 ### Corrections demandées et faites
 

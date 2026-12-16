@@ -12,8 +12,8 @@ import app.organicmaps.sdk.routing.RouteMarkData;
 import app.organicmaps.sdk.routing.RouteMarkType;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.util.Distance;
+import fr.hexoria.volt.ev.ArrivalEstimate;
 import fr.hexoria.volt.ev.ChargingStopMarks;
-import fr.hexoria.volt.ev.VehicleTelemetry;
 import fr.hexoria.volt.ev.VoltVehicle;
 
 /// Volt battery information for Android Auto action strips.
@@ -25,13 +25,10 @@ final class VoltCarUi
   @Nullable
   static Action createBatteryAction(@NonNull CarContext context, @Nullable RoutingInfo info)
   {
-    // One snapshot (PR #9): the label's reading and its arrival estimate cannot come from two different reads.
-    final VehicleTelemetry telemetry;
+    ArrivalEstimate arrival = null;
     if (info != null && info.distToTarget != null && info.distToTarget.isValid())
-      telemetry = VoltVehicle.snapshot(toKm(info.distToTarget), (double) info.totalTimeInSeconds, chargingStopsAhead());
-    else
-      telemetry = VoltVehicle.snapshot();
-    final String label = VoltVehicle.shortLabelOf(telemetry);
+      arrival = VoltVehicle.arrivalEstimate(toKm(info.distToTarget), info.totalTimeInSeconds, chargingStopsAhead());
+    final String label = VoltVehicle.shortLabel(arrival);
     if (label == null)
       return null;
     return new Action.Builder()
@@ -55,7 +52,7 @@ final class VoltCarUi
   @NonNull
   private static String rangeText(@NonNull CarContext context)
   {
-    final Double range = VoltVehicle.snapshot().getRangeKm();
+    final Double range = VoltVehicle.rangeKm();
     if (range == null)
       return context.getString(R.string.volt_battery_data_unavailable);
     return context.getString(R.string.volt_estimated_range, Math.round(range));

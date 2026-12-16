@@ -39,7 +39,7 @@ sealed interface CarTripText {
          * Reads the shared vehicle state once for the Android Auto trip text: the estimate and its origin tag come
          * from the same battery reading. If the provider publishes another reading while the estimate is computed,
          * shows nothing this time (the next refresh, at most 30 s later, will): never one reading's tag on another's
-         * estimate. Uses [VoltVehicle.snapshot] (PR #9): estimate and origin come from one read.
+         * estimate. To be replaced by VoltVehicle.snapshot() once the telemetry API of PR #9 is in main.
          *
          * @param kmToNextStop called only when a charging stop is planned ahead.
          */
@@ -50,12 +50,11 @@ sealed interface CarTripText {
             chargingStopsAhead: Boolean,
             kmToNextStop: () -> Double?,
             nowMs: Long,
-        ): CarTripText? {
-            val t = VoltVehicle.snapshot(remainingKm, remainingS, chargingStopsAhead, nowMs)
-            val arrival = t.arrival ?: return null
-            val km = if (arrival is ArrivalEstimate.ChargingPlanned) kmToNextStop() else null
-            return of(arrival, km, t.origin)
-        }
+        ): CarTripText? = fromReadings(
+            { VoltVehicle.freshBattery(nowMs) },
+            { VoltVehicle.arrivalEstimate(remainingKm, remainingS, chargingStopsAhead, nowMs) },
+            kmToNextStop,
+        )
 
         /** [fromVehicle] with the vehicle reads injected, for tests. */
         internal fun fromReadings(

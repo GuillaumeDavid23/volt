@@ -1,0 +1,135 @@
+package fr.hexoria.volt.ev
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SocEstimatorTest {
+    private var now = 70_000_000L
+
+    /** 0.15 kWh/km at any speed, 46 kWh usable: 1 km = 0.326 SoC points. */
+    private fun estimator() = SocEstimator({ km, _ -> 0.15 * km }, { 46.0 }, { now })
+
+    private fun obd(soc: Double) = BatteryState(
+        soc,
+        now,
+        DataOrigin.MEASURED,
+        source = TelemetrySource.OBD2,
+        trust = DataTrust.APPROVED_BY_DRIVER,
+    )
+
+    /** Drives [km] at 25 m/s (90 km/h) with a fix every second. */
+    private fun SocEstimator.drive(km: Double) {
+        val seconds = (km * 1000 / 25).toInt()
+        repeat(seconds) {
+            now += 1000
+            onFix(25.0, now)
+        }
+    }
+
+    @Test
+    fun carriesTheLevelForwardWithDistanceAndIsNeverAMeasure() {
+        val e = estimator()
+        assertNull(e.lastBattery)
+        e.anchor(obd(60.0))
+        e.onFix(0.0, now)
+        e.drive(10.0)
+        val b = e.lastBattery!!
+        assertEquals(60.0 - 1.5 / 46 * 100, b.socPercent, 0.1)
+        assertEquals(DataOrigin.ESTIMATED, b.origin)
+        assertEquals(DataTrust.ESTIMATED, b.trust)
+        assertEquals(TelemetrySource.ESTIMATE, b.source)
+        assertTrue(b.usableAt(now))
+        assertTrue(b.uncertaintyPoints!! > SocEstimator.APPROVED_POINTS)
+    }
+
+    @Test
+    fun aNewMeasureRecalibratesAtOnce() {
+        val e = estimator()
+        e.anchor(obd(60.0))
+        e.onFix(0.0, now)
+        e.drive(20.0)
+        e.anchor(obd(52.0))
+        assertEquals(52.0, e.lastBattery!!.socPercent, 0.01)
+        assertEquals(SocEstimator.APPROVED_POINTS, e.lastBattery!!.uncertaintyPoints!!, 0.01)
+        // Its own output, stale or untrusted readings never re-anchor it.
+        e.anchor(e.lastBattery!!)
+        e.anchor(BatteryState(90.0, now, DataOrigin.MEASURED))
+        e.anchor(BatteryState(90.0, now - 3_600_000, DataOrigin.MEASURED, source = TelemetrySource.OBD2))
+        assertEquals(52.0, e.lastBattery!!.socPercent, 0.01)
+    }
+
+    @Test
+    fun confidenceFallsWithoutGpsUntilTheEstimateIsStale() {
+        val e = estimator()
+        e.anchor(obd(60.0))
+        e.onFix(0.0, now)
+        now += 5 * 60_000L // 5 min without a fix: the car may have moved unseen
+        e.refresh()
+        val mid = e.lastBattery!!
+        assertTrue(mid.uncertaintyPoints!! > 3.0)
+        assertTrue(mid.usableAt(now))
+        now += 15 * 60_000L
+        e.refresh()
+        val late = e.lastBattery!!
+        assertTrue(late.uncertaintyPoints!! > SocEstimator.MAX_UNCERTAINTY_POINTS)
+        assertFalse(late.usableAt(now))
+        assertEquals(60.0, late.socPercent, 0.01)
+    }
+
+    @Test
+    fun parkedWithGpsDriftsSlowly() {
+        val e = estimator()
+        e.anchor(obd(60.0))
+        repeat(120) {
+            now += 20_000 // 40 min parked, GPS on, speed 0
+            e.onFix(0.0, now)
+        }
+        val b = e.lastBattery!!
+        assertEquals(60.0, b.socPercent, 0.01)
+        assertTrue(b.usableAt(now))
+        assertTrue(b.uncertaintyPoints!! < 2.0)
+    }
+
+    @Test
+    fun hubFallsBackToTheEstimateThenBackToTheMeasure() {
+        val obdSource = object : BaseVehicleDataProvider() {
+            override fun start() = Unit
+
+            override fun stop() = Unit
+
+            fun emit(b: BatteryState?) = publish(ConnectionState.CONNECTED, b)
+        }
+        val manual = ManualVehicleDataProvider { now }
+        val e = estimator()
+        val hub = PriorityVehicleDataProvider(listOf(obdSource, manual, e)) { now }
+        hub.addListener { _, b -> b?.let(e::anchor) }
+        VoltVehicle.use(hub)
+        try {
+            hub.start()
+            obdSource.emit(obd(70.0))
+            assertSame(obdSource, hub.activeSource)
+            e.onFix(0.0, now)
+            e.drive(9.0) // ~6 min: the OBD2 value is now older than 2 min
+            hub.refresh()
+            assertSame(e, hub.activeSource)
+            val t = VoltVehicle.snapshot(nowMs = now)
+            assertEquals(TelemetryStatus.ESTIMATED, t.status)
+            assertFalse(t.measured)
+            assertEquals(VehicleTelemetry.Confidence.MEDIUM, t.confidence)
+            assertTrue(VoltVehicle.shortLabel(nowMs = now)!!.startsWith("≈ "))
+            // Fresh measure: back to it, and the estimate restarts from it.
+            obdSource.emit(obd(66.0))
+            assertSame(obdSource, hub.activeSource)
+            assertEquals(66.0, e.lastBattery!!.socPercent, 0.01)
+            // Vehicle changed: everything forgotten.
+            e.clear()
+            assertNull(e.lastBattery)
+        } finally {
+            VoltVehicle.use(null)
+        }
+    }
+}

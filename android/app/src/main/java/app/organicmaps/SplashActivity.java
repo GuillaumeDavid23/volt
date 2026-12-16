@@ -9,7 +9,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.window.SplashScreenView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -65,7 +64,8 @@ public class SplashActivity extends AppCompatActivity
 
     // https://github.com/organicmaps/organicmaps/issues/11938
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.S_V2)
-      getSplashScreen().setOnExitAnimationListener(SplashScreenView::remove);
+      getSplashScreen().setOnExitAnimationListener(fr.hexoria.volt.app.ui.VoltSplash::exit);
+    fr.hexoria.volt.app.ui.VoltSplash.revealWordmark(this);
     mPermissionRequest = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
                                                    result -> Config.setLocationRequested());
     mApiRequest = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -139,7 +139,7 @@ public class SplashActivity extends AppCompatActivity
     }
     catch (IOException error)
     {
-      showFatalErrorDialog(R.string.dialog_error_storage_title, R.string.dialog_error_storage_message, error);
+      showFatalErrorDialog(R.string.dialog_error_storage_title, R.string.volt_storage_error_message, error);
       return;
     }
 

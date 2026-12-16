@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ splash icon: the mark settles in (scale 0.86 -> 1) and the bolt drops into place.
+     Total 520ms, within windowSplashScreenAnimationDuration. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:drawable="@drawable/volt_splash_mark">
+  <target
+    android:name="mark"
+    android:animation="@animator/volt_splash_mark" />
+  <target
+    android:name="bolt"
+    android:animation="@animator/volt_splash_bolt" />
+</animated-vector>

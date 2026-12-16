@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav brand texts (docs/branding/BRAND_GUIDELINES.md): not translated. -->
+<resources>
+  <string name="volt_brand_name" translatable="false">VoltNav</string>
+  <string name="volt_brand_tagline" translatable="false">Built for electric journeys.</string>
+  <string name="volt_about_source_url" translatable="false">github.com/GuillaumeDavid23/volt</string>
+  <string name="volt_url_source" translatable="false">https://github.com/GuillaumeDavid23/volt</string>
+  <string name="volt_url_upstream" translatable="false">https://organicmaps.app/</string>
+  <string name="volt_url_osm" translatable="false">https://www.openstreetmap.org/about</string>
+</resources>

@@ -13,6 +13,7 @@ import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.EVRoutePlanner
@@ -65,6 +66,10 @@ object VoltRouteCharging {
     /** Number of loaded stations, 0 before the pack is read. */
     val stationCount: Int get() = stations?.index?.size ?: 0
 
+    /** Stations at or near a place, for the place page; null before the pack is read or when there is none. */
+    @JvmStatic
+    fun chargerSummaryAt(lat: Double, lon: Double): ChargerSummary? = index?.let { ChargerSummary.near(it, lat, lon) }
+
     /** "Source last modified" date of the loaded IRVE pack, for the licence attribution. */
     val packDate: String? get() = stations?.date
 
@@ -113,13 +118,14 @@ object VoltRouteCharging {
         val finish = points.last()
         val key = String.format(Locale.ROOT, "%.5f,%.5f", finish.mLat, finish.mLon)
         if (key == plannedFor) return
-        val battery = VoltVehicle.freshBattery() ?: return
+        val telemetry = VoltVehicle.snapshot()
+        val battery = telemetry.battery?.takeIf { telemetry.usable } ?: return
         val stations = index ?: return
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
         plannedFor = key
         val simulated = battery.origin == DataOrigin.SIMULATED
         worker.execute {
-            val planner = EVRoutePlanner(VoltVehicle.profile, VoltVehicle.estimator)
+            val planner = EVRoutePlanner(telemetry.vehicle, VoltVehicle.estimator)
             val plan = planner.plan(corridor.segments, battery.socPercent, corridor.stationsAlong(stations))
             main.post { apply(plan, key, simulated) }
         }

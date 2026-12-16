@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Place page: charging stations of the open IRVE data at or near the place (VoltChargerCard). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_charger_card"
+  style="@style/Volt.Card"
+  android:layout_marginStart="@dimen/volt_space_l"
+  android:layout_marginTop="@dimen/volt_space_m"
+  android:layout_marginEnd="@dimen/volt_space_l"
+  android:layout_marginBottom="@dimen/volt_space_s"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+      style="@style/Volt.Row.Icon"
+      android:src="@drawable/ic_volt_set_charging" />
+
+    <LinearLayout style="@style/Volt.Row.Texts">
+
+      <TextView
+        android:id="@+id/volt_charger_title"
+        style="@style/Volt.Row.Title"
+        tools:text="Charging here" />
+
+      <TextView
+        android:id="@+id/volt_charger_network"
+        style="@style/Volt.Row.Summary"
+        android:ellipsize="end"
+        android:maxLines="2"
+        tools:text="Ionity · Izivia" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_l"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        android:id="@+id/volt_charger_power"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:textAppearance="@style/Volt.TextAppearance.Value"
+        android:textColor="@color/volt_on_surface"
+        tools:text="150 kW" />
+
+      <TextView
+        android:id="@+id/volt_charger_power_class"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="Ultra-fast charging" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <TextView
+        android:id="@+id/volt_charger_points"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:textAppearance="@style/Volt.TextAppearance.Value"
+        android:textColor="@color/volt_on_surface"
+        tools:text="6" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:text="@string/volt_charger_points_label"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/volt_charger_connectors"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_l"
+    android:orientation="horizontal" />
+
+  <TextView
+    android:id="@+id/volt_charger_compatibility"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:drawablePadding="@dimen/volt_space_s"
+    android:gravity="center_vertical"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    app:drawableTint="@color/volt_energy"
+    tools:drawableStart="@drawable/ic_volt_car"
+    tools:text="Compatible with your Peugeot e-208" />
+
+  <!-- The car's own maximum per shared connector, never confused with the station maximum above. -->
+  <TextView
+    android:id="@+id/volt_charger_vehicle_limit"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    android:visibility="gone"
+    tools:text="Your Peugeot e-208 takes at most 100 kW (CCS) · 7.4 kW (Type 2)"
+    tools:visibility="visible" />
+
+  <TextView
+    android:id="@+id/volt_charger_details"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:ellipsize="end"
+    android:maxLines="3"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="Card payment accepted · €0.49/kWh" />
+
+  <!-- Other stations nearby, listed with their own data only. -->
+  <TextView
+    android:id="@+id/volt_charger_others"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:lineSpacingExtra="2dp"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:visibility="gone"
+    tools:text="1 other station nearby\nIzivia · 22 kW · 40 m"
+    tools:visibility="visible" />
+
+  <TextView
+    style="@style/Volt.Notice.Warning"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:text="@string/volt_charger_availability_unknown"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:textColor="@color/volt_on_surface" />
+
+  <TextView
+    android:id="@+id/volt_charger_source"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    tools:text="Source: IRVE open data (data.gouv.fr), 12/12/2026" />
+</LinearLayout>

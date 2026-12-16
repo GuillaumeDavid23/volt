@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: driving alert reserve choices (SoC kept at the destination). -->
+<resources>
+  <string-array name="volt_alerts_reserve_entries" translatable="false">
+    <item>10 %</item>
+    <item>15 %</item>
+    <item>20 %</item>
+    <item>25 %</item>
+    <item>30 %</item>
+  </string-array>
+  <string-array name="volt_alerts_reserve_values" translatable="false">
+    <item>10</item>
+    <item>15</item>
+    <item>20</item>
+    <item>25</item>
+    <item>30</item>
+  </string-array>
+</resources>

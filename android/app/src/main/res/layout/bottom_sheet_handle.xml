@@ -7,9 +7,9 @@
   <ImageView
     android:layout_width="match_parent"
     android:layout_height="4dp"
-    android:layout_marginTop="@dimen/margin_quarter"
-    android:layout_marginBottom="@dimen/margin_quarter"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:layout_marginBottom="@dimen/volt_space_s"
     app:srcCompat="@drawable/bottom_sheet_handle"
-    app:tint="?colorControlHighlight" />
+    app:tint="@color/volt_stroke_strong" />
 
 </LinearLayout>

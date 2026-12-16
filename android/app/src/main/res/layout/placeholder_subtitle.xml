@@ -5,6 +5,7 @@
   android:id="@+id/subtitle"
   android:layout_width="wrap_content"
   android:layout_height="wrap_content"
-  android:textAppearance="@style/MwmTextAppearance.Body3"
-  android:gravity="center_horizontal"
+  style="@style/Volt.State.Body"
+  android:maxWidth="@dimen/volt_state_max_width"
+  android:lineSpacingExtra="2dp"
   tools:text="Some placeholder text"/>

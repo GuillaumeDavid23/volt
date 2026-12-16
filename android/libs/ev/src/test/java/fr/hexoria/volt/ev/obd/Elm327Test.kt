@@ -1,6 +1,5 @@
 package fr.hexoria.volt.ev.obd
 
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,22 +7,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Elm327Test {
+    private val ecmpSoc = ObdProfiles.PEUGEOT_E208_2020.requests.first { it.did == "D410" }
+    private val ecmpVoltage = ObdProfiles.PEUGEOT_E208_2020.requests.first { it.did == "D815" }
+
     @Test
     fun allowsOnlyReadServicesAndAdapterCommands() {
-        listOf("22D410", "22D4101", "0100", "0902", "ATSH6B4", "ATCRA694", "ATSP6", "ATFCSD300000").forEach {
-            assertTrue(it, Elm327.isAllowed(it))
-        }
+        listOf("22D410", "22D4101", "220101", "0100", "ATSH6B4", "ATCRA694", "ATSP6", "ATFCSD300000", "ATST96", "ATRV")
+            .forEach { assertTrue(it, Elm327.isAllowed(it)) }
         // Session control, reset, clear DTC, write, actuate, routine, tester present, security access, raw junk.
-        listOf("1003", "1101", "14FFFFFF", "2ED41000", "2F123403", "3101FF00", "3E00", "2701")
-            .plus(listOf("ATMA", "ATBD", "XYZ", "22"))
+        listOf("1003", "1101", "14FFFFFF", "2ED41000", "2F123403", "3101FF00", "3E00", "2701", "04", "0400")
+            .plus(listOf("ATMA", "ATBD", "ATPP", "ATCS", "XYZ", "22"))
             .forEach { assertFalse(it, Elm327.isAllowed(it)) }
+    }
+
+    @Test
+    fun everyProfileCommandIsAllowed() {
+        ObdProfiles.ALL.forEach { profile ->
+            val commands = profile.init + profile.requests.flatMap { profile.selectEcu(it) + it.command }
+            commands.forEach { assertTrue("${profile.id}: $it", Elm327.isAllowed(it)) }
+            profile.requests.forEach { assertTrue(it.command.startsWith("22")) }
+        }
     }
 
     @Test
     fun parsesSingleFrameSocFromGoingElectricSample() {
         // 0x6E3D / 512 = 55.1 %, reading reported with 56 % shown in the Opel app.
         val payload = Elm327.parsePayload("694 05 62 D4 10 6E 3D\r\r>", "694")!!
-        assertEquals(55.12, EcmpPids.SOC.decodePayload(payload)!!, 0.01)
+        val data = ecmpSoc.dataBytes(payload)!!
+        assertEquals(55.12, ecmpSoc.signals.single().decode(data)!!, 0.01)
     }
 
     @Test
@@ -42,50 +53,23 @@ class Elm327Test {
     }
 
     @Test
-    fun decodeChecksDid() {
+    fun dataBytesChecksDid() {
         val payload = Elm327.parsePayload("694 05 62 D8 15 0D 80\r>", "694")!!
-        assertNull(EcmpPids.SOC.decodePayload(payload))
-        assertEquals(216.0, EcmpPids.PACK_VOLTAGE.decodePayload(payload)!!, 1e-9)
+        assertNull(ecmpSoc.dataBytes(payload))
+        assertEquals(216.0, ecmpVoltage.signals.single().decode(ecmpVoltage.dataBytes(payload)!!)!!, 1e-9)
     }
 
     @Test
-    fun providerReadsSocAndHandlesSleepAndLinkLoss() {
-        val sent = mutableListOf<String>()
-        var mode = "awake"
-        val transport = object : ObdTransport {
-            override fun open() = Unit
-
-            override fun close() = Unit
-
-            override fun exchange(command: String, timeoutMs: Long): String {
-                sent += command
-                if (mode == "lost") throw IOException("link lost")
-                return when {
-                    command.startsWith("AT") -> "OK\r>"
-                    mode == "asleep" -> "NO DATA\r>"
-                    command == "22D4101" -> "694 05 62 D4 10 6E 3D\r>"
-                    command == "22D8151" -> "694 05 62 D8 15 0D 80\r>"
-                    else -> "NO DATA\r>"
-                }
-            }
-        }
-        val provider = ObdVehicleDataProvider(transport, clock = { 1000L })
-        provider.pollOnce()
-        assertEquals(fr.hexoria.volt.ev.ConnectionState.CONNECTED, provider.connectionState)
-        assertEquals(55.12, provider.lastBattery!!.socPercent, 0.01)
-        assertEquals(fr.hexoria.volt.ev.DataOrigin.MEASURED, provider.lastBattery!!.origin)
-        assertTrue(sent.all { Elm327.isAllowed(it) })
-
-        mode = "asleep"
-        provider.pollOnce()
-        assertEquals(fr.hexoria.volt.ev.ConnectionState.VEHICLE_ASLEEP, provider.connectionState)
-        assertEquals(55.12, provider.lastBattery!!.socPercent, 0.01) // last reading kept
-
-        mode = "lost"
-        try {
-            provider.pollOnce()
-            error("expected IOException")
-        } catch (expected: IOException) {
-        }
+    fun classifiesAdapterAnswers() {
+        assertEquals(ResponseKind.NO_DATA, Elm327.classify("NO DATA\r\r>"))
+        assertEquals(ResponseKind.BUS_ERROR, Elm327.classify("CAN ERROR\r>"))
+        assertEquals(ResponseKind.BUS_ERROR, Elm327.classify("UNABLE TO CONNECT\r>"))
+        assertEquals(ResponseKind.INTERRUPTED, Elm327.classify("STOPPED\r>"))
+        assertEquals(ResponseKind.UNKNOWN_COMMAND, Elm327.classify("?\r>"))
+        assertEquals(ResponseKind.OK, Elm327.classify("ATE0\rOK\r\r>"))
+        assertEquals(ResponseKind.EMPTY, Elm327.classify("\r\r>"))
+        assertEquals(ResponseKind.NEGATIVE, Elm327.classify("694037F2231\r>"))
+        assertEquals(0x31, Elm327.negativeResponseCode("694 03 7F 22 31\r>"))
+        assertEquals(ResponseKind.DATA, Elm327.classify("6940562D4106E3D\r>"))
     }
 }

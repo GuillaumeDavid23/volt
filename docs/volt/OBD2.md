@@ -1,76 +1,149 @@
-# OBD2 : Peugeot e-208 2020 (plateforme e-CMP)
+# OBD2 : lecture de la batterie
 
-Recherche du 15/12/2026. Rien de ce document n'a encore été validé sur la voiture de Guillaume.
+Recherche du 15/12/2026, complétée le 16/12/2026 pour le Vgate iCar Pro BLE 4.0 et la Hyundai Kona électrique. **Rien de ce document n'a encore été validé sur une voiture.** Le premier essai est décrit dans [OBD2_FIRST_TEST.md](OBD2_FIRST_TEST.md).
 
 ## Règles
 
-- Volt n'envoie que des lectures : services `0x01`, `0x09`, `0x22` et des commandes `AT` locales à l'adaptateur. Le garde-fou `Elm327.isAllowed` (`android/libs/ev/.../obd/Elm327.kt`) refuse tout le reste avant l'envoi. Les tests vérifient `0x10`, `0x11`, `0x14`, `0x27`, `0x2E`, `0x2F`, `0x31` et `0x3E`.
-- Pas de balayage d'ECU, pas de lecture de défauts. Sur des Stellantis récents (Combo Life 2024, e-Doblò, e-2008 récent), ces balayages ont déclenché des alertes ADAS/ESP au tableau de bord.
-- Une interrogation toutes les 10 s par défaut (`ObdVehicleDataProvider.pollIntervalMs`).
+- VoltNav n'envoie que des lectures : service UDS `0x22` (et `0x01`, `0x09` autorisés par le garde-fou mais inutilisés) et des commandes `AT` locales à l'adaptateur. `Elm327.isAllowed` refuse tout le reste avant l'envoi, y compris `0x04` (effacement des défauts), `0x10`, `0x11`, `0x14`, `0x27`, `0x2E`, `0x2F`, `0x31`, `0x3E`, et les commandes `AT` non listées (`ATMA`, `ATBD`, `ATPP`, `ATCS`…). Un test vérifie que chaque commande de chaque profil passe ce garde-fou, et un autre rejoue des cycles complets avec le simulateur en enregistrant tout ce qui part vers l'adaptateur.
+- Pas de balayage d'ECU, pas de lecture ni d'effacement de défauts, pas de VIN. Sur des Stellantis récents (Combo Life 2024, e-Doblò, e-2008 récent), des balayages ont déclenché des alertes ADAS/ESP au tableau de bord.
+- Fréquences : SoC toutes les 10 s, tension et courant toutes les 20 s, température et énergie toutes les 60 s, SoH toutes les 10 min (e-CMP). Kona : deux requêtes multi-trames toutes les 10 s. Voiture en veille : une seule sonde toutes les 30 s pendant 60 s, puis plus aucune requête jusqu'à une navigation, la conduite ou « Lire maintenant ».
+- Aucun PID ni formule sans source écrite ci-dessous. Chaque valeur porte un niveau de confiance (`PidConfidence`) :
+  - `VEHICLE_VALIDATED` : comparée au tableau de bord sur la voiture de Guillaume (aucune pour l'instant, un test l'interdit tant que ce document ne le dit pas) ;
+  - `CROSS_CHECKED` : même requête et même formule dans au moins deux sources publiques indépendantes ;
+  - `SINGLE_SOURCE` : une seule source, ou plusieurs copiées d'une même origine ;
+  - `ASSUMED` : aucune source pour cette génération, reprise de la génération voisine.
+- `CROSS_CHECKED`, `SINGLE_SOURCE` et `ASSUMED` sont des niveaux **documentaires**. Une mesure OBD2 ne va à la navigation (autonomie, planificateur, SoC à l'arrivée, Android Auto) que si elle est `VEHICLE_VALIDATED`, ou, pour le SoC seulement, si le conducteur l'a approuvée dans le laboratoire après comparaison au tableau de bord (par profil, daté, révocable). Le reste s'affiche dans le laboratoire avec son étiquette.
+- Repli : estimations classiques, ou saisie manuelle du niveau (`DataOrigin.MANUAL`, « ✎ »), périmée après 30 min. Une mesure périmée s'affiche avec son âge et « ? », jamais comme actuelle.
+- Relevés : chaque lecture et événement de liaison va dans `files/obd/voltnav-obd-AAAA-MM-JJ.csv` (horodatage UTC, confiance, origine, `feeds_navigation`), exportable depuis le laboratoire.
+- Le courant n'est jamais transmis à la navigation tant que son signe n'a pas été vérifié (roulage contre recharge).
 
-## Ce que la voiture accepte
-
-- Le mode `01` standard répond `NO DATA` (EVNotify #205). Tout passe par l'UDS `0x22`, adressé à un ECU, en CAN 11 bits 500 kbit/s (`ATSP6`).
-- La BMS ne répond que voiture allumée (READY). Voiture éteinte, même en charge, elle se tait. Volt passe alors en `VEHICLE_ASLEEP` et garde la dernière mesure avec son âge.
-- Premiers modèles 2020-2021 : le CAN diagnostic était parfois sur les broches 3/8 au lieu de 6/14. Une mise à jour de l'infotainment a corrigé ce câblage. Si l'adaptateur ne voit rien, il faut vérifier ce point avant de soupçonner le code.
-
-## Initialisation de l'adaptateur
+## Architecture
 
 ```
-ATWS ATE0 ATL0 ATS0 ATH1 ATCAF1 ATSP6 ATAT1 ATFCSD300000 ATFCSM1
-ATSH6B4 ATFCSH6B4 ATCRA694        (sélection de la BMS)
+Boîtier ELM327 ─BLE GATT─> BleObdTransport ─┐
+               ─SPP──────> BluetoothSppTransport ─┤─> ObdVehicleDataProvider ─> VoltVehicle ─> navigation, AA
+SimulatedElm327 (faux boîtier + fausse voiture) ──┘     (profil, file, garde-fou,      │
+                                                          veille, reconnexion, ObdLog) └─> Laboratoire OBD2
 ```
 
-## PID utilisés
+- `ObdTransport` (ev) : lien texte vers un ELM327, indépendant du fabricant. Implémentations : `BleObdTransport` et `BluetoothSppTransport` (app), `SimulatedElm327` (ev).
+- `ObdVehicleProfile` / `ObdProfiles` (ev) : ce qu'on demande à une famille de voitures et comment on décode, indépendamment du boîtier. Ajouter une voiture = ajouter un profil et sa section sourcée ici.
+- `ObdVehicleDataProvider` (ev) : une requête à la fois sur un seul fil, chacune à sa fréquence ; délais par requête (2 s, 4 s en multi-trames) ; réponses classées (`Elm327.classify`) ; 5 échecs consécutifs rouvrent la liaison ; perte de liaison → reconnexion de 2 s à 60 s ; voiture muette → `VEHICLE_ASLEEP` et sonde lente ; dernière mesure gardée avec son âge.
+- `ObdLog` (ev) : journal en mémoire (2 000 lignes) des commandes, réponses brutes, octets et valeurs décodées. Export anonymisé : adresses Bluetooth et tout ce qui ressemble à un VIN masqués, temps relatifs.
+- `TelemetrySource` et `PriorityVehicleDataProvider` (ev) : prévus pour plusieurs sources (OBD2, données de la voiture via Android Auto, saisie manuelle, simulateur). Les données Android Auto (`CAR_HOST`) ne sont jamais transmises aux calculs tant qu'elles ne sont pas validées. Dans l'app, la chaîne branchée est [OBD2, saisie manuelle] ; Android Auto n'y entre pas encore.
+- Cycle de vie (app, `VoltSetup`) : la source s'arrête quand l'app passe en arrière-plan sans navigation et reprend au retour ou au démarrage d'une navigation. L'OBD2 reste facultatif : sans boîtier ni simulateur, rien ne tourne.
 
-Les octets A, B, C suivent `62 DID DID` dans la réponse.
+## Adaptateur BLE (Vgate iCar Pro Bluetooth 4.0)
 
-| Donnée | ECU tx→rx | Requête | Formule | Confiance | Exposé à l'UI |
-|---|---|---|---|---|---|
-| SoC affiché | 6B4→694 | `22 D410` | (A·256+B)/512 % | Recoupé par plusieurs mesures | Oui |
-| Tension pack | 6B4→694 | `22 D815` | (A·256+B)/16 V | Deux profils WiCAN + fil HA, même origine | Oui |
-| SoH | 6B4→694 | `22 D860` | (B·256+C)/16 % | Source unique | Non, à valider |
-| Courant pack | 6B4→694 | `22 D816` | 32 bits /64 − 1200 A, signe inconnu | Source unique | Non |
-| Énergie dispo | 6B4→694 | `22 D865` | raw/64, unité probable kWh | Source unique | Non |
-| Température pack moy. | 6B4→694 | `22 D877` | (A·256+B)/10 − 40 °C | Source unique | Non |
+Il n'existe pas de service série BLE standard : chaque fabricant de puce choisit ses UUID. `BleSerialProfiles` essaie dans l'ordre :
 
-Non trouvés en UDS : état de charge en cours, puissance de charge. OVMS travaille sur des trames diffusées (0x462, 0x522), sans décodage stable pour l'e-208.
+| Canal | Service | Notification | Écriture | Source |
+|---|---|---|---|---|
+| Vgate/vLinker | `e7810a71-73ae-499d-8c15-faa9aef0c3f2` | `bef8d6c9-9c21-4c9e-b632-bd58c1009f9f` | même caractéristique | Stack Overflow #61427535 (relevé sur un Vgate iCar Pro BLE) |
+| Vgate 18F0 | `0x18F0` | `0x2AF0` | `0x2AF1` | même source |
+| Clones ELM327 BLE | `0xFFF0` | `0xFFF1` | `0xFFF2` | disposition courante des clones (non vérifiée sur le Vgate) |
+| Style HM-10 | `0xFFE0` | `0xFFE1` | `0xFFE1` | idem |
+| Générique | tout service non standard | première caractéristique notifiante | même caractéristique ou première inscriptible | repli |
 
-La puissance instantanée vaudra U × I une fois le signe du courant validé.
+Chaque candidat est sondé avec `ATI` (3 s). Le premier qui répond est gardé ; les essais apparaissent dans le journal (`GATT: …`, `BLE channel: …`). La réponse de la page Stack Overflow conseille justement de découvrir les caractéristiques à l'exécution plutôt que de coder des UUID en dur.
 
-## Validation sur la voiture (à faire)
+Le Vgate iCar Pro BLE ne s'appaire pas dans les réglages Android : on le trouve par la recherche du laboratoire. Permissions : `BLUETOOTH_SCAN` (avec `neverForLocation`) et `BLUETOOTH_CONNECT` depuis Android 12 ; localisation précise avant.
 
-1. Voiture en READY, adaptateur branché, Volt en mode journal.
-2. Comparer le SoC lu au SoC du combiné à 3 niveaux différents.
-3. Pour chaque PID « source unique », comparer à une valeur connue : SoH (diagnostic concession ou app MyPeugeot), température (froid matinal contre après autoroute), signe du courant (roulage contre recharge).
-4. Passer le PID en `CONFIRMED` et l'exposer à l'UI seulement après cette comparaison.
+Commandes ELM327 utilisées : `ATWS` (réinitialisation douce), `ATE0`, `ATL0`, `ATS0`, `ATH1`, `ATCAF1`, `ATSP6` (CAN 11 bits 500 kbit/s), `ATAT1`, `ATST96`, `ATFCSD…`/`ATFCSM1`/`ATFCSH…` (contrôle de flux e-CMP), `ATSH`/`ATCRA` (choix de l'ECU), `ATRV` (tension 12 V lue par le boîtier, sans requête à la voiture). Le Vgate annonce un ELM327 v2.x ; la prise en charge de `ATFCSM1` par ce clone n'est pas vérifiée : le journal montrera `?` si elle manque.
+
+## Profils
+
+| Profil | Génération | Énergie VoltNav | SoC pour la navigation |
+|---|---|---|---|
+| Peugeot e-208 50 kWh 136 ch (2019-2023) | e-CMP, voiture de Guillaume | `PEUGEOT_E208_2020` | Après approbation (décodage recoupé) |
+| Peugeot e-208 51 kWh 156 ch (2023+) | e-CMP, batterie et moteur nouveaux | `PEUGEOT_E208_2023` | Après approbation seulement (PID supposés identiques, aucune source) |
+| Hyundai Kona Electric 2e gén. 48 kWh (2023+) | SX2 | `HYUNDAI_KONA_SX2_48` | Après approbation seulement (PID supposés identiques à la 1re génération) |
+| Hyundai Kona Electric 1re gén. 39/64 kWh (2018-2023) | OS | aucun (la navigation garde le véhicule précédent) | Après approbation (décodage recoupé) |
+
+### Peugeot e-208 (e-CMP), BMS 6B4 → 694
+
+Le mode `01` standard répond `NO DATA` (EVNotify #205). Tout passe par l'UDS `0x22` en CAN 11 bits 500 kbit/s. La BMS ne répond que voiture allumée (READY) ; voiture éteinte, même en charge, elle se tait (WiCAN #543). Premiers modèles 2020-2021 : le CAN diagnostic était parfois sur les broches 3/8 au lieu de 6/14, corrigé par une mise à jour de l'infotainment (OVMS).
+
+Initialisation : `ATWS ATE0 ATL0 ATS0 ATH1 ATCAF1 ATSP6 ATAT1 ATFCSD300000 ATFCSM1`, puis `ATSH6B4 ATFCSH6B4 ATCRA694`. Les octets A, B, C suivent `62 DID DID`.
+
+| Donnée | Requête | Formule | Confiance | Sources |
+|---|---|---|---|---|
+| SoC affiché | `22 D410` | (A·256+B)/512 % | `CROSS_CHECKED` | GoingElectric, WiCAN e-208, EVNotify #205 |
+| Tension pack | `22 D815` | (A·256+B)/16 V | `SINGLE_SOURCE` (deux profils WiCAN de même origine ; classé « recoupé » à tort le 15/12) | WiCAN e-208, Mokka-e |
+| Courant pack | `22 D816` | 32 bits /64 − 1200 A, signe inconnu | `SINGLE_SOURCE` | WiCAN Mokka-e |
+| Température moyenne | `22 D877` | (A·256+B)/10 − 40 °C | `SINGLE_SOURCE` | WiCAN Mokka-e |
+| Énergie disponible | `22 D865` | raw/64, unité probable kWh | `SINGLE_SOURCE` | WiCAN Mokka-e |
+| SoH | `22 D860` | (B·256+C)/16 % | `SINGLE_SOURCE` | WiCAN e-208 |
+
+Non trouvés en UDS : état de charge en cours, puissance de charge. OVMS travaille sur des trames diffusées (0x462, 0x522) sans décodage stable pour l'e-208.
+
+### Hyundai Kona Electric, BMS 7E4 → 7EC
+
+Initialisation : `ATWS ATE0 ATL0 ATS0 ATH1 ATCAF1 ATSP6 ATAT1 ATST96`, puis `ATSH7E4 ATFCSH7E4 ATCRA7EC`. Réponses multi-trames ISO-TP. Indice 0 = premier octet après `62 01 01` (lettre `a` de JejuSoul, `bix 0` d'OBDb). Les trois sources donnent les mêmes positions une fois leurs conventions d'indexation alignées (WiCAN compte aussi les octets d'en-tête de trame : `B10` = indice 4).
+
+| Donnée | Requête | Octets | Formule | Sources concordantes |
+|---|---|---|---|---|
+| SoC BMS | `22 0101` | 4 | x/2 % | JejuSoul (`e/2`), OBDb (`bix 32`), WiCAN (`B10/2`) |
+| Courant pack | `22 0101` | 10-11 signés | x/10 A, signe non précisé | JejuSoul (`K`,`L`), OBDb (`bix 80`), WiCAN (`S17`,`B18`) |
+| Tension pack | `22 0101` | 12-13 | x/10 V | JejuSoul (`m`,`n`), OBDb (`bix 96`), WiCAN (`B19:B20`) |
+| Température max | `22 0101` | 14 signé | °C | JejuSoul (`O`), OBDb (`bix 112`), WiCAN (`S21`) |
+| Température min | `22 0101` | 15 signé | °C | JejuSoul (`P`), OBDb (`bix 120`), WiCAN (`S22`) |
+| SoH | `22 0105` | 25-26 | x/10 % | JejuSoul (`z`,`aa`), OBDb (`bix 200`), WiCAN (`B34:B35`) |
+| SoC affiché | `22 0105` | 31 | x/2 % | JejuSoul (`af/2`), OBDb (`bix 248`), WiCAN (`B41/2`) |
+
+Ces sources ont été écrites pour la 1re génération (et la plateforme E-GMP pour WiCAN). OBDb applique ces lectures à toutes les années depuis 2021 sans distinguer les générations, et le profil WiCAN « Hyundai: Kona » ne précise pas la génération : rien ne prouve que la Kona SX2 48 kWh réponde pareil. D'où `ASSUMED` pour ce profil.
+
+Pas encore lus : indicateurs de charge (`0101` octet 7, bits 5 à 7 selon JejuSoul), énergie cumulée. Prévus après validation des bases.
+
+## Données demandées et état
+
+| Donnée | e-208 2020 | Kona 1re gén. | Comment |
+|---|---|---|---|
+| SoC réel | Lu, recoupé | Lu (BMS et affiché), recoupé | Navigation après approbation |
+| SoH | Lu, 1 source | Lu, recoupé | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
+| Température batterie | Lue (moyenne), 1 source | Lue (min/max), recoupée | Laboratoire |
+| Tension, courant | Lus, 1 source | Lus, recoupés | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
+| Puissance instantanée | Calculée U×I dans le laboratoire, signe non validé | idem | Jamais transmise à la navigation |
+| Consommation réelle | Déduite des baisses de SoC mesuré par `TripEnergyMonitor` en navigation | idem | Pas de consommation instantanée |
+| Puissance de recharge | Non disponible voiture éteinte ; voiture allumée, U×I | idem | Non implémenté comme valeur dédiée |
+| Capacité utile estimée | Énergie ÷ SoC dans le laboratoire | Non (pas de PID énergie lu) | Estimation affichée comme telle |
 
 ## Batterie et charge
 
-| Élément | Valeur | Source |
+| Élément | e-208 2020 | e-208 51 kWh | Kona SX2 48 kWh | Source |
+|---|---|---|---|---|
+| Utile | 46,3 kWh | 48,1 kWh | 48,4 kWh | ev-database (1168, 1836, 1829) |
+| DC | ≈ 100 kW, courbe Fastned | 100 kW, courbe 2020 reprise | 75 kW crête, 50 kW en moyenne 10→80 % (43 min) | ev-database, InsideEVs |
+| AC | 7,4 kW (11 kW en option) | 11 kW | 11 kW (7,2 kW selon pays) | ev-database |
+| Consommation de référence | 160 Wh/km à 90 km/h | idem 2020 (supposé) | 141 Wh/km à 90 km/h, ramené de 179 Wh/km autoroute | ev-database + modèle VoltNav |
+
+La courbe de la Kona SX2 n'est pas publiée : VoltNav suppose 50 kW constants jusqu'à 80 %, puis 20 kW et 7 kW. C'est une approximation prudente, corrigée par l'apprentissage sur trajets réels.
+
+## Licences
+
+VoltNav reste sous Apache 2.0. Aucun fichier ni code des projets ci-dessous n'est copié : seuls des faits techniques (identifiants, positions d'octets, facteurs d'échelle) sont repris, réécrits et cités.
+
+| Source | Licence | Usage |
 |---|---|---|
-| Capacité brute / utile | 50 / 46,3 kWh | ev-database MY20-21 (pas de chiffre constructeur explicite) |
-| DC max | ≈ 100 kW CCS, 10→80 % en 28 min annoncés | ev-database |
-| Courbe DC | 99 kW de pointe vers 12 %, 76 kW de 21 à 48 %, 50 kW de 52 à 65 %, 27 kW de 74 à 84 %, 10 kW au-delà | Fastned via InsideEVs |
-| AC | 7,4 kW mono de série, 11 kW tri en option | ev-database |
-
-Avec cette courbe, le modèle calcule environ 34 min pour 10→80 %, contre 28 min annoncées. L'écart vient des paliers prudents du test Fastned. Volt restera donc pessimiste tant que la courbe n'aura pas été mesurée sur la voiture.
-
-La voiture de Guillaume a-t-elle l'option 11 kW ? À vérifier sur la carte grise ou la facture. Le profil suppose 7,4 kW.
-
-## Adaptateurs
-
-Aucun retour précis « e-208 2020 + adaptateur BLE X » n'a été trouvé. Les retours positifs concernent WiCAN (Wi-Fi/BLE), le dongle Power Cruise Control et Car Scanner sur e-2008/Corsa-e. Choix proposé pour démarrer : un adaptateur Bluetooth classique (SPP) de bonne qualité type OBDLink MX+ ou vLinker MC+, parce que le SPP se gère sans GATT spécifique à chaque fabricant et qu'Android Auto en USB ne gêne pas le Bluetooth. À confirmer en conditions réelles.
+| WiCAN (meatpiHQ/wican-fw) | GPL-3.0 | Faits seulement, pas de code ni de fichier JSON copié |
+| OBDb Hyundai-Kona | CC BY-SA 4.0 | Faits seulement, cités. OBDb demande d'être prévenu avant la diffusion d'un produit utilisant ses données : à faire par Guillaume avant une diffusion publique |
+| JejuSoul OBD-PIDs-for-HKMC-EVs | non précisée dans le dépôt | Faits seulement, cités |
+| EVNotify, OVMS | GPL / MIT selon les modules | Comportement de la voiture seulement |
+| GoingElectric, Stack Overflow | contenus de forum | Faits seulement, cités |
 
 ## Sources
 
-- GoingElectric, PID et init : https://www.goingelectric.de/forum/viewtopic.php?p=1514148
+- GoingElectric, PID et init e-CMP : https://www.goingelectric.de/forum/viewtopic.php?p=1514148
 - OVMS #719 : https://github.com/openvehicles/Open-Vehicle-Monitoring-System-3/issues/719
 - EVNotify #205 : https://github.com/EVNotify/EVNotify/issues/205
 - WiCAN e-208 : https://raw.githubusercontent.com/meatpiHQ/wican-fw/main/vehicle_profiles/peugeot/e-208.json
 - WiCAN Mokka-e : https://raw.githubusercontent.com/meatpiHQ/wican-fw/main/vehicle_profiles/opel/mokka-e.json
+- WiCAN Kona : https://raw.githubusercontent.com/meatpiHQ/wican-fw/main/vehicle_profiles/hyundai/kona.json (étend `ioniq5-6.json`)
 - WiCAN #543 (sommeil de la BMS) : https://github.com/meatpiHQ/wican-fw/issues/543
+- JejuSoul, BMS Kona/Niro : https://github.com/JejuSoul/OBD-PIDs-for-HKMC-EVs/blob/master/Hyundai%20Kona%20EV%20&%20Kia%20Niro%20EV/extendedpids/003_Kona&Niro_EV_BMS.csv
+- OBDb Hyundai-Kona : https://github.com/OBDb/Hyundai-Kona (signalsets/v3/default.json)
+- Vgate iCar Pro BLE, UUID GATT : https://stackoverflow.com/questions/61427535
 - OVMS, broches : https://www.openvehicles.com/node/2505
 - ABRP, alertes tableau de bord : https://abrp.featurebase.app/p/obd-connection-triggers-safety-warnings-on-dashboard-on-vauxhall-combo
-- ev-database : https://ev-database.org/car/1168/Peugeot-e-208
+- ev-database : https://ev-database.org/car/1168/Peugeot-e-208 , https://ev-database.org/car/1836/Peugeot-e-208-51-kWh , https://ev-database.org/car/1829/Hyundai-Kona-Electric-48-kWh
 - InsideEVs / Fastned : https://insideevs.com/news/463106/peugeot-e208-dc-charging-test/

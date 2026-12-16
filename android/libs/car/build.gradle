@@ -11,6 +11,9 @@ android {
   compileOptions {
     coreLibraryDesugaringEnabled = true
   }
+
+  // Volt: tests check the Android Auto texts against the real string resources.
+  testOptions.unitTests.includeAndroidResources = true
 }
 
 dependencies {

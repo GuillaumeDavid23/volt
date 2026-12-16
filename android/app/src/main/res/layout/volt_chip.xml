@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static chip of the VoltNav design system (connector, payment). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="wrap_content"
+  android:layout_height="wrap_content"
+  android:layout_marginEnd="@dimen/volt_space_s"
+  android:background="@drawable/bg_volt_chip"
+  android:minHeight="32dp"
+  android:gravity="center"
+  android:paddingStart="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_m"
+  android:textAppearance="@style/Volt.TextAppearance.Label"
+  android:textColor="@color/volt_brand"
+  tools:text="CCS Combo 2" />

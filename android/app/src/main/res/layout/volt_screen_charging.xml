@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Charging: charging station database (IRVE) and its update. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <LinearLayout style="@style/Volt.Card">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_charging_database"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+      <TextView
+        android:id="@+id/volt_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:drawablePadding="@dimen/volt_space_s"
+        android:gravity="center_vertical"
+        android:textAppearance="@style/Volt.TextAppearance.Display"
+        app:drawableStartCompat="@drawable/ic_volt_charging"
+        app:drawableTint="@color/volt_energy"
+        tools:text="152 304 stations" />
+
+      <TextView
+        android:id="@+id/volt_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="Data of 2026-12-14" />
+
+      <TextView
+        android:id="@+id/volt_progress_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        tools:text="Downloading and converting: 42 of 130 MB" />
+
+      <ProgressBar
+        android:id="@+id/volt_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:indeterminate="false"
+        android:max="1000"
+        android:progressDrawable="@drawable/volt_progress_brand" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_update"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_charging_update" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_cancel"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_stations_cancel" />
+
+      <TextView
+        android:id="@+id/volt_update_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:gravity="center_horizontal"
+        android:text="@string/volt_charging_update_hint"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+    </LinearLayout>
+
+    <TextView
+      style="@style/Volt.Notice.Warning"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_charging_availability" />
+
+    <TextView
+      android:id="@+id/volt_attribution"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xl"
+      android:paddingStart="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_s"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+  </LinearLayout>
+</ScrollView>

@@ -25,9 +25,12 @@
   <color name="volt_danger_container">#1FDC2626</color>
   <color name="volt_danger_stroke">#80DC2626</color>
   <color name="volt_on_danger_container">#FFB91C1C</color>
+  <!-- Text on a solid volt_danger fill (Stop button). -->
+  <color name="volt_on_danger">#FFFFFFFF</color>
 
   <!-- Surfaces -->
-  <color name="volt_toolbar">#FF0D1726</color>
+  <!-- Brand "bleu nuit" (docs/branding): toolbars stay night blue in both themes. -->
+  <color name="volt_toolbar">#FF0B1220</color>
   <color name="volt_toolbar_dark">#FF070D17</color>
   <color name="volt_bg">#FFF2F4F8</color>
   <color name="volt_surface">#FFFFFFFF</color>
@@ -44,7 +47,22 @@
   <color name="volt_on_surface_disabled">#610B1220</color>
   <color name="volt_icon">#FF243042</color>
 
+  <!-- UI 2.0 -->
+  <color name="volt_on_toolbar">#FFF4F7FA</color>
+  <!-- Hint on the dark toolbar search field: about 9:1 on volt_toolbar. -->
+  <color name="volt_on_toolbar_hint">#C7F4F7FA</color>
+  <color name="volt_stroke_strong">#330B1220</color>
+  <color name="volt_track_off">#FFD5DBE4</color>
+  <color name="volt_thumb">#FFFFFFFF</color>
+  <color name="volt_ripple_on_brand">#33FFFFFF</color>
+  <color name="volt_icon_tile">#1A0A72E8</color>
+  <!-- Splash: brand soft white by day, brand night blue at night. -->
+  <color name="volt_splash_bg">#FFF4F7FA</color>
+
   <!-- Fixed colors (same in both themes) -->
+  <color name="volt_brand_night">#FF0B1220</color>
+  <color name="volt_brand_electric">#FF00C8FF</color>
+  <color name="volt_brand_energy">#FF53D8A1</color>
   <color name="volt_road_shield">#FFFFC72C</color>
   <color name="volt_on_road_shield">#FF111111</color>
   <color name="volt_preview_map">#FF0E1724</color>

@@ -287,6 +287,7 @@ final class RoutingBottomMenuController
   void hideAltitudeChartAndRoutingDetails()
   {
     UiUtils.hide(mAltitudeChart, mTimeVehicle, mTimeElevationLine, mTransitTime, mTimeRuler, mTransitRecyclerView);
+    fr.hexoria.volt.app.ui.VoltRouteSummary.bind(mTimeVehicle, null);
     notifyVisibilityChanged();
   }
 
@@ -483,6 +484,7 @@ final class RoutingBottomMenuController
     if (rinfo == null)
     {
       UiUtils.hide(mTimeElevationLine, mTimeVehicle);
+      fr.hexoria.volt.app.ui.VoltRouteSummary.bind(mTimeVehicle, null);
       return;
     }
 
@@ -506,6 +508,7 @@ final class RoutingBottomMenuController
       String arrivalTime = Utils.formatArrivalTime(mContext, rinfo.totalTimeInSeconds);
       mArrival.setText(arrivalTime);
     }
+    fr.hexoria.volt.app.ui.VoltRouteSummary.bind(mTimeVehicle, rinfo);
   }
 
   @NonNull

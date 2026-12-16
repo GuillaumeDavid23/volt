@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav mark for the splash screen: same geometry as ic_volt_launcher_foreground, on a 108 grid
+     whose central 72 units match the 160dp circle Android keeps of a 240dp splash icon.
+     volt_splash_icon animates the named groups; the static state is the finished logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:aapt="http://schemas.android.com/aapt"
+  android:width="240dp"
+  android:height="240dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <group
+    android:name="mark"
+    android:pivotX="54"
+    android:pivotY="54">
+    <group
+      android:scaleX="0.577"
+      android:scaleY="0.577"
+      android:translateX="17.1"
+      android:translateY="13.9">
+      <path
+        android:name="arrow"
+        android:pathData="M64,14 L104,108 L64,89 L24,108 Z"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:fillColor">
+          <gradient
+            android:endX="64"
+            android:endY="108"
+            android:startX="64"
+            android:startY="14"
+            android:type="linear">
+            <item android:color="#FF00C8FF" android:offset="0" />
+            <item android:color="#FF53D8A1" android:offset="1" />
+          </gradient>
+        </aapt:attr>
+      </path>
+      <group
+        android:name="bolt"
+        android:pivotX="65"
+        android:pivotY="64">
+        <path
+          android:name="bolt_cut"
+          android:fillColor="#FF0B1220"
+          android:pathData="M71,34 L50,68 L62,68 L56,94 L80,56 L67,56 Z"
+          android:strokeWidth="7"
+          android:strokeColor="#FF0B1220"
+          android:strokeLineJoin="round" />
+        <path
+          android:name="bolt_fill"
+          android:fillColor="#FFF4F7FA"
+          android:pathData="M71,34 L50,68 L62,68 L56,94 L80,56 L67,56 Z" />
+      </group>
+    </group>
+  </group>
+</vector>

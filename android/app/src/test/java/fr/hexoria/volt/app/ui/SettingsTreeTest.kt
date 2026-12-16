@@ -1,0 +1,112 @@
+package fr.hexoria.volt.app.ui
+
+import android.app.Application
+import android.view.ContextThemeWrapper
+import androidx.preference.Preference
+import androidx.preference.PreferenceGroup
+import androidx.preference.PreferenceManager
+import androidx.preference.PreferenceScreen
+import app.organicmaps.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * Non-regression of the settings hub: every preference of the former flat screen is still in the
+ * tree, under the screen the hub promises, so SettingsPrefsFragment and VoltSettings still bind
+ * their callbacks, values and visibility rules (they look keys up in the whole tree).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class SettingsTreeTest {
+    private lateinit var tree: PreferenceScreen
+    private val ctx = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.MwmTheme)
+
+    @Before
+    fun inflate() {
+        tree = PreferenceManager(ctx).inflateFromResource(ctx, R.xml.prefs_main, null)
+    }
+
+    private fun key(res: Int) = ctx.getString(res)
+
+    private fun all(group: PreferenceGroup): List<Preference> = (0 until group.preferenceCount).flatMap {
+        val pref = group.getPreference(it)
+        listOf(pref) + if (pref is PreferenceGroup) all(pref) else emptyList()
+    }
+
+    /** Keys of the upstream screen before the redesign, minus pref_help and pref_information (now About). */
+    private val formerKeys = listOf(
+        R.string.pref_3d, R.string.pref_3d_buildings, R.string.pref_auto_night_in_navigation, R.string.pref_auto_zoom,
+        R.string.pref_autodownload, R.string.pref_bg_tiles_screen, R.string.pref_bookmarks_backup,
+        R.string.pref_bookmarks_text_placement, R.string.pref_emulate_bad_external_storage,
+        R.string.pref_enable_logging, R.string.pref_keep_screen_on, R.string.pref_large_fonts_size,
+        R.string.pref_map_appearance, R.string.pref_map_locale, R.string.pref_munits, R.string.pref_navigation,
+        R.string.pref_osm_profile, R.string.pref_play_services, R.string.pref_power_management,
+        R.string.pref_privacy, R.string.pref_search_history, R.string.pref_settings_general,
+        R.string.pref_show_downloaded_regions, R.string.pref_show_on_lock_screen, R.string.pref_show_zoom_buttons,
+        R.string.pref_storage, R.string.pref_transliteration, R.string.pref_tts_screen, R.string.pref_use_mobile_data,
+        R.string.prefs_routing,
+    ).map(::key) + listOf("volt_nav_appearance", "volt_vehicle")
+
+    /** Keys VoltSettings binds an intent to. */
+    private val voltKeys = listOf(
+        "volt_vehicle",
+        "volt_obd",
+        "volt_charging",
+        "volt_nav_appearance",
+        "volt_about",
+        "volt_manage_maps",
+        "volt_system_notifications",
+        // Integration of PR #6 (voice) and PR #10 (driving alerts) into the UI 2.0 hub.
+        "volt_nav_voice",
+        "volt_nav_alerts",
+    )
+
+    @Test
+    fun everyFormerPreferenceIsStillThere() {
+        val missing = formerKeys.filter { tree.findPreference<Preference>(it) == null }
+        assertTrue("Missing after the redesign: $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun everyBoundVoltEntryExists() {
+        voltKeys.forEach { assertNotNull(it, tree.findPreference<Preference>(it)) }
+    }
+
+    @Test
+    fun keysAreUnique() {
+        val keys = all(tree).mapNotNull { it.key }
+        assertEquals(keys.groupBy { it }.filterValues { it.size > 1 }.keys, emptySet<String>())
+    }
+
+    @Test
+    fun preferencesLandInThePromisedCategory() {
+        mapOf(
+            "volt_cat_navigation" to
+                listOf(R.string.prefs_routing, R.string.pref_auto_zoom, R.string.pref_keep_screen_on),
+            "volt_cat_voice" to listOf(R.string.pref_tts_screen),
+            "volt_cat_display" to listOf(R.string.pref_map_appearance, R.string.pref_munits, R.string.pref_map_locale),
+            "volt_cat_offline" to listOf(R.string.pref_storage, R.string.pref_autodownload),
+            "volt_cat_notifications" to listOf(R.string.pref_show_on_lock_screen),
+            "volt_cat_connectivity" to listOf(R.string.pref_use_mobile_data),
+            "volt_cat_privacy" to listOf(R.string.pref_play_services, R.string.pref_osm_profile),
+        ).forEach { (screenKey, prefs) ->
+            val screen = tree.findPreference<PreferenceScreen>(screenKey)
+            assertNotNull(screenKey, screen)
+            prefs.forEach { assertNotNull("${key(it)} in $screenKey", screen!!.findPreference<Preference>(key(it))) }
+        }
+    }
+
+    @Test
+    fun everyCategoryScreenHasATitle() {
+        all(tree).filterIsInstance<PreferenceScreen>().forEach {
+            assertTrue("${it.key} has no title", !it.title.isNullOrBlank())
+        }
+    }
+}

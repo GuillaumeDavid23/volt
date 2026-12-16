@@ -2,4 +2,25 @@
 <resources>
   <string name="volt_battery_data_unavailable">Données batterie indisponibles</string>
   <string name="volt_estimated_range">Autonomie estimée : environ %1$d km</string>
+  <string name="volt_car_arrival_soc">Arrivée ≈ %1$s</string>
+  <string name="volt_car_arrival_insufficient">Arrivée ≈ %1$s, recharge nécessaire</string>
+  <string name="volt_car_next_charging_stop">⚡ Recharge dans %1$d km</string>
+  <string name="volt_car_next_charging_stop_short">⚡ %1$d km</string>
+  <string name="volt_car_charging_planned">⚡ Recharge prévue</string>
+  <!-- Also the search query: must match the "Borne de recharge" synonym in data/categories.txt. -->
+  <string name="volt_car_category_charging">Borne de recharge</string>
+  <string name="volt_aa_request_permission_activity_text">VoltNav dans Android Auto a besoin de la localisation pour vous guider</string>
+  <string name="volt_car_data_title">Données fournies par la voiture</string>
+  <string name="volt_car_data_battery">Batterie %1$s</string>
+  <string name="volt_car_data_range">autonomie %1$s</string>
+  <string name="volt_car_data_waiting">en attente</string>
+  <string name="volt_car_data_not_provided">non fournie par la voiture</string>
+  <string name="volt_car_data_unavailable">momentanément indisponible</string>
+  <string name="volt_car_data_stale">trop ancienne</string>
+  <string name="volt_car_data_invalid">valeur invalide</string>
+  <string name="volt_car_data_permission_denied">permission refusée</string>
+  <string name="volt_car_data_not_supported">non prise en charge par Android Auto</string>
+  <string name="volt_car_used_on_the_phone_screen">Vous utilisez maintenant VoltNav sur le téléphone</string>
+  <string name="volt_aa_location_permissions_request">VoltNav a besoin d\'accéder à la localisation. Lorsque c\'est sûr, vérifiez la notification sur votre téléphone.</string>
+  <string name="volt_car_error_storage_message">Le stockage est inaccessible. Vérifiez le stockage du téléphone, puis relancez VoltNav.</string>
 </resources>

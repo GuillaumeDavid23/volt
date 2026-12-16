@@ -11,16 +11,24 @@
 - ✅ CI GitHub Actions (`volt-android.yaml`) : tests, lint, APK debug arm64
 - ✅ Fork GitHub `GuillaumeDavid23/volt` et push
 - ✅ Installation sur le S26 Ultra (APK debug de la CI, commit `33905b18`, 15/12/2026)
-- ⬜ Vérification Android Auto (DHU puis voiture)
+- 🟡 Android Auto : VoltNav Debug visible et activable dans le lanceur Android Auto du S26 Ultra (installé via King Installer, 16/12/2026). Navigation pas encore essayée sur DHU ni en voiture (voir `ANDROID_AUTO.md`)
+- ⬜ Distribution officielle compatible Android Auto (Play Console : partage interne d'application, puis test interne)
 
 ## Phase 2 : données du véhicule
 
 - ✅ Garde-fou lecture seule, parseur ELM327, PID e-CMP sourcés
 - ✅ Simulateur étiqueté « SIM »
 - 🟡 Transport Bluetooth SPP, reconnexion, détection de veille
+- 🟡 Transport BLE (Vgate iCar Pro), recherche et permissions : écrit, jamais essayé sur le boîtier
+- 🟡 Laboratoire OBD2 (valeurs brutes et décodées, confiance, simulateur, journal exportable, relevés CSV, approbation du SoC par le conducteur) : écrit, non essayé sur téléphone
+- 🟡 Saisie manuelle du niveau de batterie (repli, périmée après 30 min) et provenance affichée : écrit, testé en JVM, non essayé sur téléphone
+- 🟡 Estimation continue du niveau entre deux mesures (GPS + modèle, incertitude affichée, recalage sur mesure) : écrit, testé en JVM, non essayé en voiture
+- ⬜ Campagne d'essais e-208 puis Kona (`OBD2_TEST_PROTOCOL.md`) : compatibilité réelle **expérimentale** d'ici là
+- ✅ Profils e-208 2019-2023 et 2023+, Kona 1re et 2e génération, sourcés (tests JVM) ; générations sans source tenues hors navigation
 - 🟡 Écran Réglages > Véhicule électrique
-- ⬜ Choix et achat de l'adaptateur (OBDLink MX+ ou vLinker MC+ conseillés)
-- ⬜ Validation sur la e-208 : SoC, tension, puis PID à source unique (voir `OBD2.md`)
+- ✅ Adaptateur acheté : Vgate iCar Pro BLE 4.0, reçu le 17/12/2026
+- ⬜ Premier essai à l'arrêt sur la e-208 (`OBD2_FIRST_TEST.md`) : SoC, puis tension, courant (signe), SoH
+- ⬜ Validation sur la e-208 à trois niveaux de batterie avant de marquer le SoC « validé sur la voiture »
 - ⬜ Option 11 kW AC de la voiture à vérifier
 
 ## Phase 3 : planification électrique
@@ -39,14 +47,20 @@
 - 🟡 Panneau de navigation : arrivée, durée, distance, vitesse affichée une seule fois, batterie estimée à l'arrivée si lecture fraîche (compilé, non essayé sur téléphone)
 - ⬜ Panneau de navigation : prochain arrêt de recharge, durée de recharge
 - 🟡 Android Auto : batterie dans les barres d'actions
-- ⬜ Android Auto : arrêts de recharge dans le trajet, icônes de bornes sur la carte
+- 🟡 Android Auto : texte à côté de l'heure d'arrivée, « Arrivée ≈ 18 % » ou « ⚡ Recharge dans 85 km » (compilé, testé en JVM pour la distance ; affichage par l'hôte non vérifié)
+- 🟡 Android Auto : catégorie « Borne de recharge » en tête des catégories, à la place du carburant (compilé ; résultats OpenStreetMap, pas encore le pack IRVE)
+- ⬜ Android Auto : arrêts de recharge comme destinations du trajet (tableau de bord), bornes IRVE dans la recherche
 - 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, cartes de jour et de nuit harmonisées (palette ardoise et marine), carte nocturne contrastée (interface vue au démarrage sur le S26 Ultra ; finitions compilées, non essayées)
 - 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé ; le premier APK plantait au lancement sous Vulkan, corrigé dans 3771137d, démarrage confirmé sur le S26 Ultra ; modèle crossover et halo réduit à essayer)
 - 🟡 Barre de catégories (bornes, parking, restauration) à la place du menu circulaire
 - 🟡 Alerte d'autonomie insuffisante et « recharge prévue » dans le panneau et sur Android Auto (testé en unitaire, non essayé sur téléphone)
 - 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - 🟡 Pictogrammes de manœuvre redessinés au style Volt, instruction écrite sous la distance, compteur sombre la nuit, bulles d'alternatives en pastilles (compilé, non essayé sur téléphone)
-- ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
+- 🟡 Android Auto : bandeau de manœuvre marine et bouton « Démarrer » bleu VoltNav, nom et icône VoltNav (icône vue dans le lanceur Android Auto ; le reste compilé, non vu)
+- ⬜ Android Auto : marqueur et style de carte Volt (même moteur que le téléphone, à vérifier sur DHU)
+- 🟡 Interface VoltNav 2.0, lot 1 : système de design global, splash natif animé, paramètres en 10 catégories, écrans Véhicule / OBD2 / Recharge / À propos, menu et dialogues, logos Organic Maps remplacés (captures Robolectric ; non essayé sur téléphone)
+- 🟡 Cap stabilisé à l'arrêt pendant le guidage voiture, libellés de routes plus lisibles la nuit et sur le tracé, bouton favoris masqué en guidage (compilé et testé en JVM, non essayé en voiture)
+- 🟡 Interface VoltNav 2.0, lot 2 : recherche, encart borne IRVE des fiches, batterie et arrêts dans la préparation d'itinéraire, cartes hors ligne, états vides (codé et testé hors téléphone, favoris et bouton Démarrer compris, corrections du verdict GO faites ; essais réels restent à faire, voir `docs/design/UI_2_0_LOT2_REPORT.md`)
 - 🟡 VoltNav Voice : option E validée ; écran « Voix de navigation » et branchement sur la navigation derrière un interrupteur expérimental éteint par défaut, repli sur la voix système, Laboratoire vocal corrigé ; compilé et testé en JVM, **jamais essayé sur téléphone ni en voiture** (voir `VOICE.md`)
 - ⬜ VoltNav Voice, backlog de la relecture du 16/12 (GO alpha expérimental à 0eae5da0) : vérification physique des chevauchements audio malgré la pause de 200 ms ; annonces batterie sur `VoltVehicle.snapshot()` après fusion de la PR #9 ; alertes de la PR #10 sur `VoltNavVoice.announce()`
 - 🟡 VoltNav Natural (Pocket TTS intégré, hors alpha, en pause depuis le 16/12) : export ONNX du français et socle Kotlin testé en JVM ; moteur Android, banc sur téléphone et release des modèles à faire (voir `reviews/GLOBAL_REVIEW_NATURAL.md`)
@@ -61,5 +75,7 @@
 
 - 🟡 Notification de navigation VoltNav : icône, manœuvre + distance + rue, arrivée / durée / distance restantes, actions voix, ouvrir, arrêter, rafraîchissement limité (compilé et testé en JVM, non essayé sur téléphone)
 - 🟡 Live Update Android 16 (puce de barre d'état, Now Bar Samsung) avec barre de progression (non vérifié sur One UI)
-- ⬜ Arrêts de recharge sur la barre de progression, alertes batterie (contrat `EvNotificationPolicy` prêt, rien de branché)
+- 🟡 Alertes de conduite (batterie faible et critique, recharge anticipée en trois niveaux selon la réserve, arrêt hors de portée, borne proche sur l'itinéraire, lecture perdue, arrivée), trois canaux, voix par la file VoltNav, désactivées par défaut (testé en JVM, non essayé sur téléphone)
+- ⬜ Affichage des alertes dans Android Auto (`DrivingAlertBoard`, PR #7) et entrée dans le hub de réglages (PR #8)
+- ⬜ Arrêts de recharge sur la barre de progression
 - ⬜ Nom « VoltNav » dans l'en-tête (chantier branding Android)

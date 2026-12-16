@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Route planning: battery estimate and planned charging stops (VoltRouteSummary). Same look and same
+     wording as the battery line of the navigation panel, so both screens always agree. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_route_ev"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginTop="@dimen/volt_space_s"
+  android:background="@drawable/bg_volt_battery"
+  android:gravity="center_vertical"
+  android:minHeight="@dimen/volt_battery_row_height"
+  android:orientation="horizontal"
+  android:paddingStart="@dimen/volt_space_m"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingEnd="@dimen/volt_space_m"
+  android:paddingBottom="@dimen/volt_space_s"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <ImageView
+    android:id="@+id/volt_route_ev_icon"
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:importantForAccessibility="no"
+    app:srcCompat="@drawable/ic_volt_battery"
+    app:tint="@color/volt_success" />
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/volt_space_m"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/volt_route_ev_battery"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Battery"
+      tools:text="48 % at arrival (estimate)" />
+
+    <TextView
+      android:id="@+id/volt_route_ev_stops"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xxs"
+      android:drawablePadding="@dimen/volt_space_xs"
+      android:gravity="center_vertical"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
+      android:visibility="gone"
+      app:drawableStartCompat="@drawable/ic_volt_charging"
+      app:drawableTint="@color/volt_brand"
+      tools:text="1 charging stop on the way"
+      tools:visibility="visible" />
+  </LinearLayout>
+</LinearLayout>

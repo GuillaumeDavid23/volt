@@ -6,4 +6,5 @@
   style="@style/MwmWidget.TextView.Search"
   android:textAlignment="viewStart"
   app:drawableStartCompat="@drawable/ic_search_recent"
+  app:drawableTint="@color/volt_on_surface_secondary"
   tools:text="Some recent query"/>

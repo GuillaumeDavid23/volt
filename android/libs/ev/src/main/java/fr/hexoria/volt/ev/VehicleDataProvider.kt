@@ -20,33 +20,48 @@ interface VehicleDataProvider {
     fun start()
 
     fun stop()
+
+    /** Re-evaluates time-dependent choices (a source going stale). Called before every read by [VoltVehicle]. */
+    fun refresh() = Unit
 }
+
+/** A link state and the battery reading that goes with it, read together so they never come from two updates. */
+data class TelemetrySnapshot(val state: ConnectionState, val battery: BatteryState?)
 
 /** Listener bookkeeping shared by providers. */
 abstract class BaseVehicleDataProvider : VehicleDataProvider {
     private val listeners = java.util.concurrent.CopyOnWriteArrayList<VehicleDataProvider.Listener>()
 
     @Volatile
-    final override var connectionState: ConnectionState = ConnectionState.DISCONNECTED
-        private set
+    private var current = TelemetrySnapshot(ConnectionState.DISCONNECTED, null)
 
-    @Volatile
-    final override var lastBattery: BatteryState? = null
-        private set
+    /** State and battery from the same update. Prefer it to reading [connectionState] then [lastBattery]. */
+    val snapshot: TelemetrySnapshot get() = current
+
+    final override val connectionState: ConnectionState get() = current.state
+
+    final override val lastBattery: BatteryState? get() = current.battery
 
     override fun addListener(listener: VehicleDataProvider.Listener) {
         listeners.add(listener)
-        listener.onUpdate(connectionState, lastBattery)
+        val s = current
+        listener.onUpdate(s.state, s.battery)
     }
 
     override fun removeListener(listener: VehicleDataProvider.Listener) {
         listeners.remove(listener)
     }
 
-    protected fun publish(state: ConnectionState, battery: BatteryState? = lastBattery) {
-        connectionState = state
-        if (battery != null) lastBattery = battery
-        listeners.forEach { it.onUpdate(state, lastBattery) }
+    /** Publishes [state] with [battery]; a null [battery] keeps the previous reading (shown with its age). */
+    protected fun publish(state: ConnectionState, battery: BatteryState? = null) {
+        val s = synchronized(this) { TelemetrySnapshot(state, battery ?: current.battery).also { current = it } }
+        listeners.forEach { it.onUpdate(s.state, s.battery) }
+    }
+
+    /** Drops the kept reading: it no longer describes this vehicle (source stopped, vehicle changed). */
+    protected fun invalidate(state: ConnectionState = ConnectionState.DISCONNECTED) {
+        val s = synchronized(this) { TelemetrySnapshot(state, null).also { current = it } }
+        listeners.forEach { it.onUpdate(s.state, s.battery) }
     }
 }
 
@@ -61,7 +76,7 @@ class SimulatedVehicleDataProvider(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : BaseVehicleDataProvider() {
     override fun start() {
-        publish(ConnectionState.CONNECTED, snapshot())
+        publish(ConnectionState.CONNECTED, reading())
     }
 
     override fun stop() {
@@ -70,13 +85,15 @@ class SimulatedVehicleDataProvider(
 
     fun tick(elapsedS: Double) {
         socPercent = (socPercent - consumptionKw * elapsedS / 3600 / usableCapacityKwh * 100).coerceIn(0.0, 100.0)
-        publish(ConnectionState.CONNECTED, snapshot())
+        publish(ConnectionState.CONNECTED, reading())
     }
 
-    private fun snapshot() = BatteryState(
+    private fun reading() = BatteryState(
         socPercent = socPercent,
         timestampMs = clock(),
         origin = DataOrigin.SIMULATED,
         energyKwh = socPercent / 100 * usableCapacityKwh,
+        source = TelemetrySource.SIMULATOR,
+        trust = DataTrust.SIMULATED,
     )
 }

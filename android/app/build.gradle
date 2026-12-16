@@ -291,10 +291,10 @@ def allowedPermissions = [
     // network
     "name='android.permission.INTERNET'",
     "name='android.permission.ACCESS_NETWORK_STATE'",
-    // Volt: OBD2 adapter over Bluetooth Classic and BLE (scan for the Vgate iCar Pro, never used for location)
+    // Volt: OBD2 adapter over Bluetooth Classic and BLE
     "name='android.permission.BLUETOOTH' maxSdkVersion='30'",
-    "name='android.permission.BLUETOOTH_ADMIN' maxSdkVersion='30'",
     "name='android.permission.BLUETOOTH_CONNECT'",
+    "name='android.permission.BLUETOOTH_ADMIN' maxSdkVersion='30'",
     "name='android.permission.BLUETOOTH_SCAN' usesPermissionFlags='neverForLocation'",
     // foreground services
     "name='android.permission.FOREGROUND_SERVICE'",
@@ -309,8 +309,6 @@ def allowedPermissions = [
     // Android Auto
     "name='androidx.car.app.NAVIGATION_TEMPLATES'",
     "name='androidx.car.app.ACCESS_SURFACE'",
-    // Volt: battery level and range reported by the car (Android Auto Help screen diagnostic)
-    "name='com.google.android.gms.permission.CAR_FUEL'",
     // storage
     "name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='22'",
     // internal permissions

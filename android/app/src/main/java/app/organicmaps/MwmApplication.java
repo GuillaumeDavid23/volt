@@ -138,16 +138,13 @@ public class MwmApplication extends Application implements Application.ActivityL
                                    BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME);
     getMapsReadiness().runWhenReady(() -> {
       ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
-      fr.hexoria.volt.app.VehicleAppearanceStore.apply(this);
-      fr.hexoria.volt.app.places.VoltPlacesStore.loadInBackground(this);
+      fr.hexoria.volt.app.VoltAppStart.onCoreReady(this);
       ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
     });
 
     DownloaderNotifier.createNotificationChannel(this);
-    fr.hexoria.volt.app.VoltSetup.start(this);
-    fr.hexoria.volt.app.VoltRouteCharging.init(this);
-    fr.hexoria.volt.app.VoltRouteChanges.init(this);
-    fr.hexoria.volt.app.voice.VoltNavVoice.init(this);
+    // VoltNav: no native call here, the core is created later by the splash screen (see VoltAppStart).
+    fr.hexoria.volt.app.VoltAppStart.beforeCore(this);
     initNavigationService();
     // Mirror navigation start/stop to a paired Wear OS device from the routing state owner, so every
     // trigger is covered (phone UI, Android Auto, notification stop). No-op unless the Google Wear

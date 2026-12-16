@@ -69,7 +69,7 @@ object SpeedAssistCenter {
     var state: SpeedAssistState = SpeedAssistState.NONE
         private set
 
-    /** Switches the exact-position camera warnings of Organic Maps off. Called at app start. */
+    /** Switches the exact-position camera warnings of Organic Maps off. Needs the native core (VoltAppStart). */
     @JvmStatic
     fun disableCoreCameraWarnings(context: Context) {
         Framework.setSpeedCamerasMode(SpeedCameraMode.NEVER)

@@ -40,7 +40,9 @@ class NaturalText(private val replaceCharacters: Map<String, String>, private va
         private const val TERMINAL = ".!?…"
         private const val WEAK = ",;:-–—"
         private const val CLOSERS = "\"'”’)]»"
-        private val WHITESPACE = Regex("(?U)\\s+")
+
+        // Android's ICU regex rejects the (?U) flag that the JVM accepts; \p{Z} adds the no-break spaces on the JVM.
+        private val WHITESPACE = Regex("[\\s\\p{Z}]+")
         private val STRAY_AFTER_END = Regex("([.!?…])\\s*[,;:]")
     }
 }

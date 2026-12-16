@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="logo">#006C35</color>
+  <!-- Brand colour, used as the notification accent: VoltNav electric blue for text on light (docs/branding). -->
+  <color name="logo">#FF0079A3</color>
 
   <color name="base_accent">#FF249CF2</color>
 </resources>

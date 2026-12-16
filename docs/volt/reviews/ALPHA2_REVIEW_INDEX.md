@@ -1,0 +1,41 @@
+# Index des rapports de l'Alpha 2
+
+Point d'entrée de la contre-expertise globale. Pour chaque chantier : la PR, le rapport, la version exacte auditée et l'état d'intégration dans `integration/alpha-2`. Ce fichier est tenu à jour par le fil d'intégration à chaque fusion. Plan et critères : [`../ALPHA2_PLAN.md`](../ALPHA2_PLAN.md).
+
+Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`), auditée dans `../GLOBAL_REVIEW_REPORT.md` et `../GLOBAL_INTEGRATION_REVIEW.md`.
+
+## Rapports par chantier
+
+| Lot | PR | Rapport (chemin sur la branche de la PR) | SHA audité | Tête de la PR (16/12) | Dans `integration/alpha-2` |
+|---|---|---|---|---|---|
+| A2-0 plan | #22 | `docs/volt/ALPHA2_PLAN.md`, ce fichier | — | `e00030f4` | oui |
+| A2-0 / A2-12 CI | #17 | `docs/volt/CI.md` | — | `f47d0466` | oui |
+| A2-0 retours | #18 | `docs/volt/USER_FEEDBACK.md` (FB-001 à FB-017) | — | `4ad47f39` | oui |
+| A2-2 recherche | #21 | `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` | `ad48bc9f` | `b862d568` | non |
+| A2-3 radars | #11 | `docs/volt/reviews/pr11-infos-routieres.md` §2 à §4 | — | `e4abede1` | non |
+| A2-4 identité | #16 | `docs/volt/reviews/GLOBAL_REVIEW_BRANDING.md` | `7a6601f5` | `65edfab1` | oui |
+| A2-5 cartes | #19 | `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md` | `ad48bc9f` | `30bb382f` | oui |
+| A2-6 interface | #20 | `docs/design/UI_2_1_PROPOSALS.md`, maquettes `docs/design/ui21/` | — | `d87bb5f1` | non |
+| A2-7 routage | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md`, résumé `docs/volt/reviews/GLOBAL_REVIEW_ROUTING.md` | `fc26ab77` (code) sur base `3dff4b98` | `224fa3a8` | non |
+| A2-8 évitement | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md` §11 | étude seule | `224fa3a8` | non |
+| A2-9 trafic | #11 | `docs/volt/reviews/GLOBAL_REVIEW_PR11.md` ; `pr11-licences-sources.md`, `pr11-relais-vps.md`, `pr11-acces-bison-fute.md` | `698fc18d` (contre-expertise), corrections `ad139601` | `6c05bb48` | oui |
+| A2-14 Places Engine | — | à venir (fil « Construire VoltNav Places Engine ») | — | — | non |
+| A2-10 Natural | #14 | `docs/volt/reviews/GLOBAL_REVIEW_NATURAL.md` | `8626a6ef` | `fe360c51` | non |
+
+## Rapports de l'Alpha 1 (dans `main`, toujours valables)
+
+`docs/volt/reviews/GLOBAL_REVIEW_PR6.md` (voix), `GLOBAL_REVIEW_PR7.md` (Android Auto), `GLOBAL_REVIEW_PR8.md` (UI 2.0), `GLOBAL_REVIEW_PR9.md` (OBD2), `GLOBAL_REVIEW_NOTIFICATIONS.md` (PR #4 et #10).
+
+## Journal d'intégration
+
+Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, commit de fusion, run CI et APK.
+
+| Date | PR | Tête | Commit de fusion | CI / APK |
+|---|---|---|---|---|
+| 16/12/2026 | #17 CI | `f47d0466` (CI verte : Plan, Tests and style, Debug APK, Ready to merge) | `e025d219` | run [49777544764](https://github.com/GuillaumeDavid23/volt/actions/runs/49777544764) sur `2c16e8f9` : vert (APK après une relance : plugin Gradle introuvable au 1er essai) |
+| 16/12/2026 | #16 identité | `65edfab1` (CI verte sur la PR) | `eb1a74da` | idem |
+| 16/12/2026 | #18 registre | `4ad47f39` (documentation) | `91396f2b` | idem |
+| 16/12/2026 | #22 plan | `e00030f4` (documentation) | `f9b55bdb` | idem ; conflit `docs/volt/README.md` résolu (deux liens gardés) |
+| 16/12/2026 | #24 registre (FB-010) | `6e670019` (documentation) | `cc6ebd58` | CI complète de la tête de cette poussée |
+| 16/12/2026 | #11 trafic | `6c05bb48` (CI verte sur la PR, base `ad48bc9f`) | `edbd9bfd` | idem |
+| 16/12/2026 | #19 cartes autour de vous | `30bb382f` (CI verte sur la PR, base `2c16e8f9`) | `042accd8` | idem ; conflit `ARCHITECTURE.md` résolu (deux lignes gardées) |

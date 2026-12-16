@@ -139,7 +139,8 @@ class VoltVehicleFragment : Fragment() {
         // Source, age and navigation use come from the shared wording of the OBD2 lab (PR #9).
         val voltage = battery?.packVoltageV?.let { " · ${it.roundToInt()} V" } ?: ""
         val lines = VoltBatteryUi.provenanceLines(ctx)
-        origin.text = if (lines.isEmpty()) "" else lines.first() + voltage + lines.drop(1).joinToString("") { "\n" + it }
+        val withVoltage = lines.mapIndexed { i, line -> if (i == 0) line + voltage else line }
+        origin.text = withVoltage.joinToString("\n")
         val notMeasured = battery != null && battery.origin != DataOrigin.MEASURED
         origin.setTextColor(
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),

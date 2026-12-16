@@ -93,7 +93,8 @@ class VoltScreenshots {
         private const val LARGE_FONT_SCALE = 1.3f
         private val ADAPTIVE = setOf(
             "01-settings", "10-settings-navigation", "14-vehicle", "20-search", "21-place-charger", "22-route-plan",
-            "23-nav-panel", "24-offline-maps", "25-empty-state",
+            "23-nav-panel", "24-offline-maps", "25-empty-state", "26-favorites", "03-splash-legacy", "06-about",
+            "16-charging",
         )
 
         private val SCENES: List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(

@@ -35,6 +35,7 @@ set(SRC
   routing_algorithm.cpp
   routing_algorithm.hpp
   router_tests.cpp
+  volt_routing_tests.cpp
   routing_helpers_tests.cpp
   routing_options_tests.cpp
   routing_preference_tests.cpp

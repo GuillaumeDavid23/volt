@@ -472,6 +472,20 @@ double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry con
   double const distanceM = road.GetDistance(segment.GetSegmentIdx());
   double result = distanceM / speed;
 
+  // VoltNav preferences: weight only, never below the upstream weight (keeps the heuristic admissible).
+  if (purpose == Purpose::Weight)
+  {
+    auto const & volt = GetVoltWeights();
+    result *= volt::CalcCarWeightFactor(volt, road.GetHighwayType(), road.IsInCity(), road.GetRoutingOptions());
+    result += volt::CalcCarEnergyCostS(volt, distanceM, GetSpeedMpS(Purpose::ETA, segment, road, arrivalTime));
+    auto const & avoid = GetVoltAvoidAreas();
+    if (!avoid.IsEmpty())
+    {
+      result *= avoid.CalcFactor(road.GetPoint(segment.GetPointId(false /* front */)),
+                                 road.GetPoint(segment.GetPointId(true /* front */)));
+    }
+  }
+
   if (m_trafficStash)
   {
     SpeedGroup const speedGroup = m_trafficStash->GetSpeedGroup(segment);

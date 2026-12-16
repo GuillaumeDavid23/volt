@@ -1,0 +1,266 @@
+#include "testing/testing.hpp"
+
+#include "geometry/distance_on_sphere.hpp"
+
+#include "routing/volt_avoid.hpp"
+#include "routing/volt_route_choice.hpp"
+#include "routing/volt_weighting.hpp"
+
+#include <optional>
+#include <vector>
+
+namespace volt_routing_tests
+{
+using namespace routing;
+using namespace routing::volt;
+
+RouteCandidate MakeRoute(double etaS, std::vector<uint32_t> const & features, double pieceM = 1000, double tollM = 0,
+                         double minorM = 0)
+{
+  RouteCandidate r;
+  r.m_etaS = etaS;
+  r.m_tollM = tollM;
+  r.m_minorRoadsM = minorM;
+  for (auto const f : features)
+    r.m_pieces.push_back({EdgeKey{1, f, 0}, pieceM});
+  r.m_distanceM = pieceM * features.size();
+  return r;
+}
+
+UNIT_TEST(Volt_Profiles_NeverBelowUpstreamWeight)
+{
+  for (auto const p : {NavigationProfile::Fast, NavigationProfile::Intelligent, NavigationProfile::Economic,
+                       NavigationProfile::Comfort})
+  {
+    auto const & w = GetCarWeightProfile(p);
+    for (auto const type : {HighwayType::HighwayMotorway, HighwayType::HighwayResidential, HighwayType::HighwayTrack,
+                            HighwayType::HighwayTertiary, HighwayType::HighwayUnclassified})
+    {
+      for (bool const inCity : {false, true})
+      {
+        RoutingOptions dirty;
+        dirty.Add(RoutingOptions::Road::Dirty);
+        TEST_GREATER_OR_EQUAL(CalcCarWeightFactor(w, type, inCity, RoutingOptions()), 1.0, (p, type));
+        TEST_GREATER_OR_EQUAL(CalcCarWeightFactor(w, type, inCity, dirty), 1.0, (p, type));
+      }
+    }
+    TEST_GREATER_OR_EQUAL(CalcCarEnergyCostS(w, 1000, 30), 0.0, (p));
+    TEST_GREATER_OR_EQUAL(w.m_turnCostS, 0.0, (p));
+  }
+}
+
+UNIT_TEST(Volt_Profiles_FastIsUpstream)
+{
+  auto const & fast = GetCarWeightProfile(NavigationProfile::Fast);
+  RoutingOptions dirty;
+  dirty.Add(RoutingOptions::Road::Dirty);
+  TEST_EQUAL(CalcCarWeightFactor(fast, HighwayType::HighwayResidential, true, dirty), 1.0, ());
+  TEST_EQUAL(CalcCarEnergyCostS(fast, 1000, 30), 0.0, ());
+  TEST_EQUAL(fast.m_turnCostS, 0.0, ());
+}
+
+UNIT_TEST(Volt_Profiles_StructuringRoadsUntouched)
+{
+  // Anti-shortcut factors must not touch primary/secondary roads: rural destinations stay reachable
+  // through them at their normal cost.
+  auto const & w = GetCarWeightProfile(NavigationProfile::Intelligent);
+  for (auto const type : {HighwayType::HighwayMotorway, HighwayType::HighwayTrunk, HighwayType::HighwayPrimary,
+                          HighwayType::HighwaySecondary})
+  {
+    TEST_EQUAL(CalcCarWeightFactor(w, type, false, RoutingOptions()), 1.0, (type));
+    TEST_EQUAL(CalcCarWeightFactor(w, type, true, RoutingOptions()), 1.0, (type));
+  }
+  TEST_GREATER(CalcCarWeightFactor(w, HighwayType::HighwayResidential, true, RoutingOptions()), 1.0, ());
+  TEST_GREATER(CalcCarWeightFactor(w, HighwayType::HighwayTertiary, true, RoutingOptions()),
+               CalcCarWeightFactor(w, HighwayType::HighwayTertiary, false, RoutingOptions()), ());
+}
+
+UNIT_TEST(Volt_GenericConsumption)
+{
+  // About 150 Wh/km at 90 km/h and 230 Wh/km at 130 km/h, increasing with speed.
+  TEST_ALMOST_EQUAL_ABS(GenericCarWhPerKm(90), 152.9, 0.1, ());
+  TEST_ALMOST_EQUAL_ABS(GenericCarWhPerKm(130), 232.1, 0.1, ());
+  TEST_LESS(GenericCarWhPerKm(50), GenericCarWhPerKm(90), ());
+  // Economic values energy more than Intelligent.
+  TEST_GREATER(CalcCarEnergyCostS(GetCarWeightProfile(NavigationProfile::Economic), 1000, 36),
+               CalcCarEnergyCostS(GetCarWeightProfile(NavigationProfile::Intelligent), 1000, 36), ());
+}
+
+UNIT_TEST(Volt_ProfileNames)
+{
+  for (auto const p : {NavigationProfile::Fast, NavigationProfile::Intelligent, NavigationProfile::Economic,
+                       NavigationProfile::Comfort})
+    TEST_EQUAL(NavigationProfileFromString(ToString(p)), std::optional(p), ());
+  TEST(!NavigationProfileFromString("waze"), ());
+}
+
+UNIT_TEST(Volt_Overlap)
+{
+  auto const a = MakeRoute(100, {1, 2, 3, 4});
+  auto const b = MakeRoute(100, {1, 2, 5, 6});
+  auto const c = MakeRoute(100, {7, 8});
+  auto const d = MakeRoute(100, {1, 2});
+  TEST_ALMOST_EQUAL_ABS(CalcOverlap(a, a), 1.0, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(CalcOverlap(a, b), 0.5, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(CalcOverlap(a, c), 0.0, 1e-9, ());
+  // Contained route: measured on the shorter one.
+  TEST_ALMOST_EQUAL_ABS(CalcOverlap(a, d), 1.0, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(CalcOverlap(a, RouteCandidate{}), 0.0, 1e-9, ());
+}
+
+UNIT_TEST(Volt_Choice_ThreeRoutes)
+{
+  std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2, 3, 4}), MakeRoute(3800, {1, 5, 6, 7})};
+  std::vector<RouteCandidate> const tollAllowed = {MakeRoute(3000, {10, 11, 12, 4}, 1000, 2000)};
+  auto const chosen = ChooseRoutes(tollFree, tollAllowed);
+  TEST_EQUAL(chosen.size(), 3, ());
+  TEST_EQUAL(chosen[0].m_reason, ChoiceReason::BestWithoutToll, ());
+  TEST_EQUAL(chosen[1].m_reason, ChoiceReason::DifferentWithoutToll, ());
+  TEST_EQUAL(chosen[2].m_reason, ChoiceReason::TollFaster, ());
+  TEST(chosen[2].m_fromTollAllowed, ());
+}
+
+UNIT_TEST(Volt_Choice_NoFakeAlternative)
+{
+  // 4 of 5 pieces shared: too similar.
+  std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2, 3, 4, 5}), MakeRoute(3610, {1, 2, 3, 4, 9})};
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+}
+
+UNIT_TEST(Volt_Choice_SlowAlternativeDropped)
+{
+  std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2}), MakeRoute(3600 * 1.3, {3, 4})};
+  TEST_EQUAL(ChooseRoutes(tollFree, {}).size(), 1, ());
+}
+
+UNIT_TEST(Volt_Choice_TollNotWorthIt)
+{
+  std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2, 3, 4})};
+  // 2 minutes saved: below the 5 minutes threshold, and no comfort gain.
+  std::vector<RouteCandidate> const tollAllowed = {MakeRoute(3480, {10, 11, 12, 13}, 1000, 2000)};
+  TEST_EQUAL(ChooseRoutes(tollFree, tollAllowed).size(), 1, ());
+}
+
+UNIT_TEST(Volt_Choice_TollMoreComfortable)
+{
+  std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2, 3, 4}, 10000, 0, 12000)};
+  std::vector<RouteCandidate> const tollAllowed = {MakeRoute(3650, {10, 11, 12, 13}, 10000, 20000, 1000)};
+  auto const chosen = ChooseRoutes(tollFree, tollAllowed);
+  TEST_EQUAL(chosen.size(), 2, ());
+  TEST_EQUAL(chosen[1].m_reason, ChoiceReason::TollMoreComfortable, ());
+}
+
+UNIT_TEST(Volt_Choice_TollFreeRouteFoundWithTollsAllowed)
+{
+  // The toll-allowed search found a route without toll: it is not a toll option.
+  std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2})};
+  std::vector<RouteCandidate> const tollAllowed = {MakeRoute(3000, {3, 4})};
+  TEST_EQUAL(ChooseRoutes(tollFree, tollAllowed).size(), 1, ());
+}
+
+UNIT_TEST(Volt_Choice_StrictTollExclusion)
+{
+  // Strict exclusion: the caller passes no toll-allowed route, nothing with a toll comes out.
+  std::vector<RouteCandidate> const tollFree = {MakeRoute(3600, {1, 2})};
+  auto const chosen = ChooseRoutes(tollFree, {});
+  TEST_EQUAL(chosen.size(), 1, ());
+  TEST(!chosen[0].m_fromTollAllowed, ());
+}
+
+UNIT_TEST(Volt_Choice_OnlyTollRouteExists)
+{
+  std::vector<RouteCandidate> const tollAllowed = {MakeRoute(3000, {3, 4}, 1000, 1000)};
+  auto const chosen = ChooseRoutes({}, tollAllowed);
+  TEST_EQUAL(chosen.size(), 1, ());
+  TEST_EQUAL(chosen[0].m_reason, ChoiceReason::BestWithToll, ());
+}
+
+UNIT_TEST(Volt_Switch_Hysteresis)
+{
+  SwitchInput in;
+  in.m_currentRemainingS = 7200;
+  // 1 minute saved on two hours: keep.
+  in.m_candidateRemainingS = 7140;
+  TEST_EQUAL(DecideSwitch(in), SwitchDecision::Keep, ());
+  // 6 minutes saved: above 3 minutes but below 8 % of the remaining time (9.6 min), keep.
+  in.m_candidateRemainingS = 6840;
+  TEST_EQUAL(DecideSwitch(in), SwitchDecision::Keep, ());
+  // 12 minutes saved: propose.
+  in.m_candidateRemainingS = 6480;
+  TEST_EQUAL(DecideSwitch(in), SwitchDecision::Propose, ());
+  // Same gain, but it costs 10 % more energy: needs twice the gain (19.2 min).
+  in.m_currentRemainingKwh = 10.0;
+  in.m_candidateRemainingKwh = 11.0;
+  TEST_EQUAL(DecideSwitch(in), SwitchDecision::Keep, ());
+  // Unknown energy is not guessed: the rule is off.
+  in.m_candidateRemainingKwh.reset();
+  TEST_EQUAL(DecideSwitch(in), SwitchDecision::Propose, ());
+  // Just proposed: wait.
+  in.m_sinceLastProposalS = 60;
+  TEST_EQUAL(DecideSwitch(in), SwitchDecision::Keep, ());
+  // A confirmed closure overrides everything.
+  in.m_confirmedClosureOnCurrent = true;
+  in.m_candidateRemainingS = 8000;
+  TEST_EQUAL(DecideSwitch(in), SwitchDecision::SwitchNow, ());
+}
+// Amiens cathedral, about 1.1 km from the station.
+ms::LatLon const kCathedral(49.8944, 2.3022);
+ms::LatLon const kStation(49.8906, 2.3078);
+ms::LatLon const kLongueau(49.8726, 2.3573);
+
+UNIT_TEST(Volt_Avoid_Circle)
+{
+  auto const area = AvoidArea::Circle(kCathedral, 1000.0, AvoidMode::Strict);
+  TEST(area.IsValid(), ());
+  TEST(area.Contains(kCathedral), ());
+  TEST_GREATER(ms::DistanceOnEarth(kCathedral, kStation), 500.0, ());
+  TEST(area.Contains(kStation), (ms::DistanceOnEarth(kCathedral, kStation)));
+  TEST(!area.Contains(kLongueau), ());
+  TEST(!AvoidArea::Circle(kCathedral, 0.0, AvoidMode::Strict).IsValid(), ());
+}
+
+UNIT_TEST(Volt_Avoid_Polygon)
+{
+  // Concave "L": the notch must stay outside.
+  auto const area = AvoidArea::Polygon({{0.0, 0.0}, {0.0, 2.0}, {1.0, 2.0}, {1.0, 1.0}, {2.0, 1.0}, {2.0, 0.0}},
+                                       AvoidMode::Prefer);
+  TEST(area.IsValid(), ());
+  TEST(area.Contains({0.5, 0.5}), ());
+  TEST(area.Contains({0.5, 1.5}), ());
+  TEST(area.Contains({1.5, 0.5}), ());
+  TEST(!area.Contains({1.5, 1.5}), ("notch"));
+  TEST(!area.Contains({3.0, 0.5}), ());
+  TEST(!AvoidArea::Polygon({{0.0, 0.0}, {1.0, 1.0}}, AvoidMode::Prefer).IsValid(), ());
+}
+
+UNIT_TEST(Volt_Avoid_Factor)
+{
+  AvoidAreas const none;
+  TEST_EQUAL(none.CalcFactor(kCathedral, kStation), 1.0, ("no area: upstream weight"));
+
+  AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Prefer),
+                          AvoidArea::Circle(kStation, 300.0, AvoidMode::Strict)});
+  TEST_EQUAL(areas.CalcFactor(kLongueau, kLongueau), 1.0, ());
+  TEST_EQUAL(areas.CalcFactor(kCathedral, kCathedral), kPreferAvoidFactor, ());
+  // One end inside is enough, and the strictest area wins.
+  TEST_EQUAL(areas.CalcFactor(kLongueau, kStation), kStrictAvoidFactor, ());
+  TEST_EQUAL(areas.CalcFactor(kCathedral, kStation), kStrictAvoidFactor, ());
+  // A segment crossing a small area with both ends outside is caught by its middle.
+  ms::LatLon const west(49.8944, 2.2972), east(49.8944, 2.3072);
+  TEST_EQUAL(areas.CalcFactor(west, east), kPreferAvoidFactor, ());
+  TEST_GREATER_OR_EQUAL(kPreferAvoidFactor, 1.0, ("factors >= 1 keep A* admissible"));
+  TEST_EQUAL(areas.FindArea(kStation), std::optional<size_t>(1), ());
+  TEST(!areas.FindArea(kLongueau), ());
+}
+
+UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
+{
+  AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict),
+                          AvoidArea::Circle(kLongueau, 300.0, AvoidMode::Strict)});
+  auto const relaxed = areas.RelaxedFor({kStation, kCathedral});
+  TEST_EQUAL(relaxed.Get()[0].GetMode(), AvoidMode::Prefer, ("finish inside"));
+  TEST_EQUAL(relaxed.Get()[1].GetMode(), AvoidMode::Strict, ());
+  TEST(areas.RelaxedFor({kStation}) == areas, ());
+  TEST(relaxed != areas, ());
+}
+}  // namespace volt_routing_tests

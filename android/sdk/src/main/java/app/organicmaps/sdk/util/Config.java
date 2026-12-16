@@ -143,6 +143,19 @@ public final class Config
     nativeSetBoolean(key, value);
   }
 
+  // VoltNav: routing profile read by the C++ router (libs/routing/volt_weighting.hpp).
+  @NonNull
+  public static String getVoltNavigationProfile()
+  {
+    return getString("VoltNavigationProfile", "fast");
+  }
+
+  // VoltNav: takes effect at the next route calculation.
+  public static void setVoltNavigationProfile(@NonNull String profile)
+  {
+    setString("VoltNavigationProfile", profile);
+  }
+
   @NonNull
   public static String getApplicationId()
   {

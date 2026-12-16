@@ -1,0 +1,12 @@
+#id	category	vehicle	lat1	lon1	lat2	lon2	note	avoid (a leading ! only measures the length inside)
+poix-albert-ref	evitement	car	49.7833	1.9833	50.0020	2.6520	reference	!circle:49.8941,2.2958,4000,strict
+poix-albert-amiens-strict	evitement	car	49.7833	1.9833	50.0020	2.6520	eviter Amiens (cercle 4 km)	circle:49.8941,2.2958,4000,strict
+poix-albert-amiens-prefer	evitement	car	49.7833	1.9833	50.0020	2.6520	eviter Amiens si possible	circle:49.8941,2.2958,4000,prefer
+stpol-douai-ref	evitement	car	50.3833	2.3333	50.3714	3.0800	reference (ne traverse pas Arras : test de non-regression)	!circle:50.2910,2.7775,3000,strict
+stpol-douai-arras-strict	evitement	car	50.3833	2.3333	50.3714	3.0800	eviter Arras : route deja hors zone, doit rester identique	circle:50.2910,2.7775,3000,strict
+bethune-douai-ref	evitement	car	50.5303	2.6408	50.3714	3.0800	reference	!polygon:strict:50.45 2.78;50.45 2.88;50.40 2.88;50.40 2.78
+bethune-douai-lens-strict	evitement	car	50.5303	2.6408	50.3714	3.0800	eviter Lens (polygone)	polygon:strict:50.45 2.78;50.45 2.88;50.40 2.88;50.40 2.78
+abbeville-amiens-ref	evitement	car	50.1054	1.8350	49.8941	2.2958	reference	!circle:49.8941,2.2958,3000,strict
+abbeville-amiens-arrivee-dans-zone	evitement	car	50.1054	1.8350	49.8941	2.2958	arrivee dans la zone interdite : assouplie	circle:49.8941,2.2958,3000,strict
+berck-letouquet-ref	evitement	car	50.4080	1.5920	50.5210	1.5880	reference	!circle:50.5130,1.6420,2000,strict
+berck-letouquet-etaples-strict	evitement	car	50.4080	1.5920	50.5210	1.5880	eviter Etaples : route deja hors zone, doit rester identique	circle:50.5130,1.6420,2000,strict

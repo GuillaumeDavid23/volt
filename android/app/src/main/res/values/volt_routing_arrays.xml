@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Same order as fr.hexoria.volt.ev.routing.NavigationProfile.EXPERIMENTAL. -->
+  <string-array name="volt_route_profile_entries" translatable="false">
+    <item>@string/volt_route_profile_intelligent</item>
+    <item>@string/volt_route_profile_comfort</item>
+    <item>@string/volt_route_profile_economic</item>
+  </string-array>
+  <string-array name="volt_route_profile_values" translatable="false">
+    <item>intelligent</item>
+    <item>comfort</item>
+    <item>economic</item>
+  </string-array>
+</resources>

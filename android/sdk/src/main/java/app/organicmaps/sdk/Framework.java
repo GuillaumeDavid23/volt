@@ -324,6 +324,10 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteSummary();
 
+  // Volt: flat [active (0/1), distM, timeS, tollM] per variant of the latest route result, null without a route.
+  @Nullable
+  public static native double[] nativeGetRouteVariants();
+
   /**
    * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
    * without a route. Only for building danger zones that hide camera positions.

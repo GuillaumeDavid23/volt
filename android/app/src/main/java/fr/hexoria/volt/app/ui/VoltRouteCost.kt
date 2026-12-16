@@ -18,7 +18,9 @@ import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.cost.RouteCost
 import fr.hexoria.volt.ev.cost.RouteCostQuote
 import fr.hexoria.volt.ev.cost.RouteFacts
+import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.cost.VariantComparison
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.toll.TollEstimate
 import java.text.NumberFormat
@@ -44,6 +46,11 @@ object VoltRouteCost {
         val (cost, facts) = quote
         row.findViewById<TextView>(R.id.volt_route_cost_text).text = describe(ctx, cost, facts)
         row.findViewById<TextView>(R.id.volt_route_cost_hint).text = ctx.getString(hint(cost.energy))
+        row.findViewById<TextView>(R.id.volt_route_cost_compare).apply {
+            val line = comparison(ctx)
+            isVisible = line != null
+            text = line
+        }
         row.setOnClickListener {
             val vehicle = VoltGarage.selected(ctx)
             if (vehicle == null) {
@@ -84,6 +91,54 @@ object VoltRouteCost {
         cachedFor = key
         cachedKwh = kwh
         return kwh
+    }
+
+    /**
+     * « Par rapport à l'autre itinéraire : 20 min plus rapide, 0,60 € d'énergie en plus, avec péage ». Both routes
+     * are priced with the same simple model (length and mean speed), so the difference is fair; null with one route.
+     */
+    private fun comparison(ctx: Context): String? {
+        val vehicle = VoltGarage.selected(ctx)
+        val electric = vehicle == null || vehicle.toEnergyProfile() != null
+        val tariffs = if (electric) TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs()) else vehicle!!.tariffs
+        val c = VariantComparison.of(RouteVariant.fromFlat(Framework.nativeGetRouteVariants())) { facts ->
+            if (electric) {
+                val kwh = VoltVehicle.estimator.segmentKwh(
+                    RouteSegment(facts.distanceKm, facts.distanceKm / (facts.totalTimeS / S_PER_H)),
+                )
+                RouteCostQuote.electric(kwh, null, emptyList(), tariffs, facts).energy
+            } else {
+                RouteCostQuote.fuel(facts, vehicle?.fuel?.consumptionL100km, tariffs)?.energy
+                    ?: Money.unknown(EnergyTariffs.FUEL_PRICE)
+            }
+        } ?: return null
+        return phrase(ctx, c)
+    }
+
+    private fun phrase(ctx: Context, c: VariantComparison): String {
+        if (c.equivalent) return ctx.getString(R.string.volt_compare_equivalent)
+        val parts = listOfNotNull(
+            c.minutesFaster.takeIf { c.timeMatters }?.let {
+                if (it > 0) {
+                    ctx.getString(R.string.volt_compare_faster, it)
+                } else {
+                    ctx.getString(R.string.volt_compare_slower, -it)
+                }
+            },
+            c.energyEurMore.takeIf { c.costMatters }?.let {
+                if (it > 0) {
+                    ctx.getString(R.string.volt_compare_more, euros(it))
+                } else {
+                    ctx.getString(R.string.volt_compare_less, euros(-it))
+                }
+            },
+            when (c.toll) {
+                VariantComparison.TollChange.ADDS_TOLL -> ctx.getString(R.string.volt_compare_adds_toll)
+                VariantComparison.TollChange.AVOIDS_TOLL -> ctx.getString(R.string.volt_compare_avoids_toll)
+                else -> null
+            },
+        )
+        return ctx.getString(R.string.volt_compare_line, parts.joinToString(", "))
     }
 
     /** « ≈ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */

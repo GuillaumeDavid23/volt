@@ -9,6 +9,7 @@
 namespace routing
 {
 class Route;
+class RouteBase;
 
 namespace volt
 {
@@ -29,7 +30,7 @@ struct RouteSummary
   double m_tollM = 0.0;
 };
 
-// Whole route, from its beginning.
-RouteSummary GetRouteSummary(Route const & route);
+// Whole route, from its beginning. Also works on an alternative of a RoutesResult.
+RouteSummary GetRouteSummary(RouteBase const & route);
 }  // namespace volt
 }  // namespace routing

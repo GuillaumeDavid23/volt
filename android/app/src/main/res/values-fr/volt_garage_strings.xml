@@ -118,4 +118,12 @@
   <string name="volt_tariff_indicative">indicatif : %1$s</string>
   <string name="volt_tariff_note">Les prix restent sur ce téléphone. Un champ vide est inconnu, jamais gratuit. Les valeurs indicatives ne sont qu\'un ordre de grandeur : votre abonnement et le prix affiché à la borne priment.</string>
   <string name="volt_garage_prices">Prix</string>
+  <string name="volt_compare_line">Par rapport à l\'autre itinéraire : %1$s</string>
+  <string name="volt_compare_equivalent">L\'autre itinéraire prend à peu près le même temps et coûte à peu près autant.</string>
+  <string name="volt_compare_faster">%1$d min plus rapide</string>
+  <string name="volt_compare_slower">%1$d min plus lent</string>
+  <string name="volt_compare_more">%1$s d\'énergie en plus</string>
+  <string name="volt_compare_less">%1$s d\'énergie en moins</string>
+  <string name="volt_compare_adds_toll">avec péage</string>
+  <string name="volt_compare_avoids_toll">sans péage</string>
 </resources>

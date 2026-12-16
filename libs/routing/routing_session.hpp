@@ -162,6 +162,9 @@ public:
   /// The follow state (m_route) is rebuilt from the newly-promoted RouteBase.
   bool SwapActiveAlternative(size_t idx);
 
+  /// Volt: the latest result with its alternatives (route comparison in the planning panel), null without one.
+  std::shared_ptr<RoutesResult const> GetLastResult() const { return m_lastResult; }
+
   bool IsSpeedCamLimitExceeded() const { return m_speedCameraManager.IsSpeedLimitExceeded(); }
   SpeedCameraManager & GetSpeedCamManager() { return m_speedCameraManager; }
   SpeedCameraManager const & GetSpeedCamManager() const { return m_speedCameraManager; }

@@ -1516,6 +1516,30 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(
   return result;
 }
 
+// Volt: flat [active (0/1), distM, timeS, tollM] per route variant of the latest result (the active one and its
+// alternatives, in result order), null without a valid route. Used to compare routes in the planning panel.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  auto const result = session.GetLastResult();
+  if (!session.IsRouteValid() || !result || !result->IsValid())
+    return nullptr;
+  std::vector<jdouble> values;
+  for (size_t i = 0; i < result->m_routes.size(); ++i)
+  {
+    auto const & route = result->m_routes[i];
+    if (!route.IsValid())
+      continue;
+    auto const summary = routing::volt::GetRouteSummary(route);
+    values.insert(values.end(), {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS,
+                                 summary.m_tollM});
+  }
+  jdoubleArray array = env->NewDoubleArray(static_cast<jsize>(values.size()));
+  CHECK(array, ());
+  env->SetDoubleArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
+  return array;
+}
+
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)
 {
   auto const & manager = frm()->GetRoutingManager();

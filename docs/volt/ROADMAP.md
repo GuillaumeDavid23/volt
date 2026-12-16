@@ -101,8 +101,8 @@ Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/
 | A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🛠️ J4 : session de recharge estimée (puissance de borne, courbe, rendement, incertitude), proposée à l'arrivée sur un arrêt planifié ou depuis l'écran véhicule, jamais supposée ; niveau confirmé avant de repartir ; planificateur existant jamais validé sur route ; rien d'essayé sur téléphone |
 | A3-5 | Coût réel (énergie, recharges, carburant) | FB-023 | 🛠️ J5 : ligne « coût » dans la préparation du trajet (énergie consommée + recharges prévues, péage), prix par véhicule (« Prix » dans Mes véhicules ou toucher la ligne), prix indicatifs sourcés et signalés (électricité Tarif Bleu août 2026, bornes AC/DC ordre de grandeur), aucun prix de carburant inventé ; non essayé sur téléphone |
 | A3-6 | Péages | FB-023 | 🟠 bloqué pour l'Alpha 3 : appariement des gares sur l'itinéraire (C++) et import des grilles APRR non faits ; la ligne coût dit « péage sur N km, prix inconnu » (longueur à péage lue dans la carte), jamais un péage gratuit ni un total sans péage |
-| A3-7 | Comparaison d'itinéraires (téléphone, Android Auto) | FB-023 | ⬜ |
-| A3-8 | Routing Engine : validation et alternatives distinctes | FB-004 | 🧪 (Alpha 2) |
+| A3-7 | Comparaison d'itinéraires (téléphone, Android Auto) | FB-023 | 🛠️ J6 téléphone : phrase « Par rapport à l'autre itinéraire : 20 min plus rapide, 0,60 € d'énergie en plus, avec péage » sous le coût, seulement si l'écart compte (≥ 3 min, ≥ 0,50 €, péage), sinon « équivalent » ; toucher la bulle de durée d'une alternative la rend active et tout se recalcule ; Android Auto ⬜ ; non essayé sur téléphone |
+| A3-8 | Routing Engine : validation et alternatives distinctes | FB-004 | 🧪 inchangé : profil Intelligent (−38 % de petites routes au banc) toujours derrière l'interrupteur expérimental, faute d'essai routier (critère du plan) |
 | A3-12 | Retours utilisateurs locaux dans l'app (sans serveur) | — | ⬜ |
 | 3.x | Vue d'embranchement, recherche sur le trajet, carnet de trajets, comparaison entre véhicules | FB-028 | ⬜ |
 

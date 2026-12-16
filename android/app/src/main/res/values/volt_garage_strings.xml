@@ -124,4 +124,12 @@
   <string name="volt_tariff_indicative">indicative: %1$s</string>
   <string name="volt_tariff_note">Prices stay on this phone. An empty field is unknown, never free. Indicative values are only an order of magnitude: your subscription and the station\'s own price come first.</string>
   <string name="volt_garage_prices">Prices</string>
+  <string name="volt_compare_line">Against the other route: %1$s</string>
+  <string name="volt_compare_equivalent">The other route takes about the same time and costs about the same.</string>
+  <string name="volt_compare_faster">%1$d min faster</string>
+  <string name="volt_compare_slower">%1$d min slower</string>
+  <string name="volt_compare_more">%1$s more energy</string>
+  <string name="volt_compare_less">%1$s less energy</string>
+  <string name="volt_compare_adds_toll">with toll</string>
+  <string name="volt_compare_avoids_toll">without toll</string>
 </resources>

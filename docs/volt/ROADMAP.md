@@ -18,7 +18,7 @@ Décision du 16/12/2026 : une seule grosse Alpha 2 au lieu de versions 1.1, 1.2,
 | A2-7 | Routing Engine 2.0 (PR #13) | FB-004 | P1 | 🟡 prototype et benchmark, hors Alpha 1 |
 | A2-8 | Évitement personnalisé des villes, routes et zones (aussi pour les thermiques) | FB-003, FB-015 | P1/P2 | ⬜ étude PR #13 §11 |
 | A2-9 | Traffic Engine (PR #11) : accidents, travaux, ralentissements, fermetures, dangers | FB-002, FB-016 | P1 | 🟡 prototype non branché ; influence sur l'itinéraire seulement si couverture, fraîcheur et fiabilité suffisantes |
-| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 cœur Kotlin et modèles prêts, rien de branché |
+| A2-10 | VoltNav Natural (PR #14) | — | P2 | 🟡 moteur Android et laboratoire développés, éteints par défaut ; non essayés sur téléphone ; poids non publiés |
 | A2-11 | Modernisation et pertinence de la recherche : commerces introuvables, classement (hors ligne conservé) | FB-010, FB-011 | P1 | ⬜ diagnostic fait (PR #21) : « My Kebab House » absent d'OpenStreetMap ; requêtes de référence puis « Lieu introuvable ? » |
 | A2-12 | Optimisation CI GitHub Actions (suite) | — | P0/P1 | 🟡 PR #17 verte |
 | A2-13 | Stabilisation, essais physiques complets, livraison `v0.2.0-alpha.1` | tous | P0 | ⬜ |
@@ -86,7 +86,7 @@ Trafic communautaire : étude de faisabilité seulement, aucun développement. A
 - 🟡 Interface VoltNav 2.0, lot 2 : recherche, encart borne IRVE des fiches, batterie et arrêts dans la préparation d'itinéraire, cartes hors ligne, états vides (codé et testé hors téléphone, favoris et bouton Démarrer compris, corrections du verdict GO faites ; essais réels restent à faire, voir `docs/design/UI_2_0_LOT2_REPORT.md`)
 - 🟡 VoltNav Voice : option E validée ; écran « Voix de navigation » et branchement sur la navigation derrière un interrupteur expérimental éteint par défaut, repli sur la voix système, Laboratoire vocal corrigé ; compilé et testé en JVM, **jamais essayé sur téléphone ni en voiture** (voir `VOICE.md`)
 - ⬜ VoltNav Voice, backlog de la relecture du 16/12 (GO alpha expérimental à 0eae5da0) : vérification physique des chevauchements audio malgré la pause de 200 ms ; annonces batterie sur `VoltVehicle.snapshot()` après fusion de la PR #9 ; alertes de la PR #10 sur `VoltNavVoice.announce()`
-- 🟡 VoltNav Natural (Pocket TTS intégré, hors alpha, en pause depuis le 16/12) : export ONNX du français et socle Kotlin testé en JVM ; moteur Android, banc sur téléphone et release des modèles à faire (voir `reviews/GLOBAL_REVIEW_NATURAL.md`)
+- 🟡 VoltNav Natural (Pocket TTS intégré, Alpha 2, interrupteur éteint par défaut) : export ONNX, socle Kotlin testé en JVM, moteur Android (ONNX Runtime 1.28) et laboratoire développés ; rien d'essayé sur téléphone, en voiture ni dans Android Auto ; release des modèles préparée, non publiée (voir `reviews/GLOBAL_REVIEW_NATURAL.md`, `NATURAL_RELEASE.md`)
 - ⬜ VoltNav Voice : mesures sur le S26 Ultra, écoute à l'aveugle, choix de la voix recommandée, essais routiers et Android Auto, activation par défaut
 
 ## Phase 5 : améliorations

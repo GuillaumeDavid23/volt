@@ -1,0 +1,47 @@
+# VoltNav Natural : publication des poids (préparée, non publiée)
+
+La publication est **une décision de Guillaume**. Rien n'est publié à ce jour. Le dépôt `GuillaumeDavid23/volt` est **public** : une release GitHub y est une diffusion publique des graphes ONNX (œuvre dérivée CC BY 4.0 de Kyutai, redistribution permise avec attribution).
+
+## Ce que l'app attend
+
+`NaturalPacks.FRENCH_INT8` télécharge depuis `https://github.com/GuillaumeDavid23/volt/releases/download/voltnav-natural-fr6-1/` :
+
+| Fichier | Octets | SHA-256 |
+|---|---|---|
+| `model.json` | 2 008 | `0b9f237f25593fa89789fc81e8ab0d39dc5a4da4c5e542fd067eb64b794f850e` |
+| `text_embed.int8.onnx` | 4 097 483 | `9e1700f44762bd91990dcaf44bab50f4d709e8b61f0b25078cbcbd9aa6fccd31` |
+| `lm_step.int8.onnx` | 75 855 051 | `ad95ab699a7442d35b0e560d628205cad8b2663434c52a117684ba2226822c04` |
+| `flow.int8.onnx` | 9 956 455 | `e448fb600bc4e03f56bf3d1008dcc145b1037cfd90387675d3056c0d36ab995c` |
+| `mimi_decoder.int8.onnx` | 22 443 166 | `a063cedc1519178a46ceb5ab221e91fb846b0d265c785b0cd771340faa01eb77` |
+
+Le tokeniseur et la voix Estelle viennent de Hugging Face (dépôt Kyutai, révisions épinglées), pas de la release. Chaque fichier est contrôlé (taille et SHA-256) avant usage ; un fichier différent est refusé.
+
+Les fichiers, `SHA256SUMS` et `ATTRIBUTION.txt` sont prêts dans les fichiers du projet : `voltnav-natural/fr6-int8/`. Ils se régénèrent à l'identique avec `tools/volt/voice/natural/` (export déterministe).
+
+## Essayer sans rien publier
+
+Copier les 5 fichiers du tableau sur le téléphone (câble USB, dossier Téléchargements), puis Paramètres › Voix de navigation › **VoltNav Natural (expérimental)** › *Importer les fichiers du modèle depuis le téléphone…* et les sélectionner. Les contrôles sont les mêmes que pour le téléchargement. Seuls le tokeniseur et la voix (7,8 Mo) sont alors téléchargés chez Hugging Face.
+
+## Publier (si Guillaume le décide), depuis son PC
+
+Les tags et releases ne peuvent pas être créés depuis le cloud.
+
+```bash
+cd <dossier contenant les fichiers de voltnav-natural/fr6-int8/>
+sha256sum -c SHA256SUMS            # les 5 lignes doivent finir par OK
+gh release create voltnav-natural-fr6-1 \
+  --repo GuillaumeDavid23/volt --prerelease \
+  --target main \
+  --title "VoltNav Natural, voix française fr6 int8 (expérimental)" \
+  --notes-file ATTRIBUTION.txt \
+  model.json text_embed.int8.onnx lm_step.int8.onnx flow.int8.onnx mimi_decoder.int8.onnx \
+  SHA256SUMS ATTRIBUTION.txt
+```
+
+Après publication : bouton *Télécharger la voix* du laboratoire Natural, qui doit finir sur « Voix installée ».
+
+## Points à trancher avant une diffusion large
+
+- Crédit Kyutai (CC BY 4.0) affiché dans le laboratoire Natural ; à ajouter aussi à l'écran À propos avant une version publique.
+- Voix Estelle : CC0 selon le README de `kyutai/tts-voices` ; relecture juridique conseillée avant la version payante.
+- Hébergement : une release GitHub publique convient pour l'alpha ; pour la version payante, un hébergement propre (même contrôle d'empreinte) peut la remplacer en changeant `NaturalPacks.RELEASE`.

@@ -12,7 +12,8 @@ Volt est un fork d'Organic Maps. Le moteur C++ (cartes, recherche, routage, rend
 | `android/libs/car/.../screens/VoltCarTrip.java` | Texte VE à côté de l'heure d'arrivée dans Android Auto (batterie à destination, prochain arrêt) ; logique dans `CarTripText` (ev) |
 | `android/libs/car/.../settings/VoltCarDataProbe.java` | Diagnostic des données fournies par la voiture ; classification dans `CarReportedEnergy` (ev) |
 | `android/app/src/main/java/fr/hexoria/volt/app/Vehicle*` | Apparence du marqueur : préférences, aperçu, écran de réglages |
-| `android/libs/ev/.../voice/natural/` | VoltNav Natural (expérimental, non branché) : tokeniseur, boucle Pocket TTS, téléchargement vérifié |
+| `android/libs/ev/.../voice/natural/` | VoltNav Natural (expérimental) : tokeniseur, nombres en toutes lettres, boucle Pocket TTS, téléchargement vérifié |
+| `android/app/.../voice/natural/` | VoltNav Natural sur Android : moteur ONNX Runtime + AudioTrack, laboratoire, interrupteur éteint par défaut |
 | `android/libs/ev/.../ui/VehicleAppearance.kt` | Modèle des préférences du marqueur (testé en JVM) |
 | `tools/volt/vehicle_marker.py` | Génère `car.obj`, `car_shadow.obj`, `car.png` |
 | `docs/volt/`, `docs/design/` | Documentation Volt, identité visuelle |

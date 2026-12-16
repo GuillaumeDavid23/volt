@@ -497,6 +497,12 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.places.VoltPlacesActivity"
+        android:label="@string/volt_places_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.ui.VoltAboutActivity"
         android:label="@string/volt_cat_about"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />

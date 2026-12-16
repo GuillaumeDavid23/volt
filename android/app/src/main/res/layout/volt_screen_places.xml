@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Offline shops: Places packs merged into the search results, imported from a local file. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <LinearLayout style="@style/Volt.Card">
+
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:labelFor="@+id/volt_places_enabled"
+          android:text="@string/volt_places_enabled"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+        <androidx.appcompat.widget.SwitchCompat
+          android:id="@+id/volt_places_enabled"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_m"
+          android:contentDescription="@string/volt_places_enabled" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/volt_places_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        tools:text="2 packs on this phone." />
+
+      <LinearLayout
+        android:id="@+id/volt_places_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:orientation="vertical" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_places_import"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_places_import" />
+    </LinearLayout>
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_places_hint"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+  </LinearLayout>
+</ScrollView>

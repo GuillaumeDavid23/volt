@@ -85,30 +85,25 @@ Deux points P1 relevés par la contre-expertise ChatGPT, traités avant toute fu
 
 ### Arrivée (FB-029) : détection trop permissive
 
-Avant : 40 m à vol d'oiseau suffisaient, à n'importe quelle vitesse, ou 120 m sous 7 km/h. Après : `volt::ArrivalDetector` (`libs/routing/volt_arrival.*`, C++ commun, donc réutilisable sur iOS), appelé seulement pendant le guidage et sur le dernier tronçon. Toutes ces conditions doivent être réunies :
+Première réponse (52572911) : arrêt prolongé près de la destination = arrivée. Guillaume l'a refusée le 16/12 à 22h51 : une immobilisation à proximité ne doit jamais terminer le guidage à elle seule, et en cas de doute on garde le guidage. Version actuelle : `volt::ArrivalDetector` (`libs/routing/volt_arrival.*`, C++ commun, réutilisable sur iOS), appelé seulement pendant le guidage et sur le dernier tronçon, distingue trois cas.
 
-| Condition | Seuil | Ce qu'elle écarte |
+| Cas | Règle | Effet |
 | --- | --- | --- |
-| Itinéraire presque terminé : distance restante sur l'itinéraire, depuis la dernière position calée dessus | ≤ 300 m | Autoroute, route parallèle, pont ou tunnel qui passent près de la destination avant la fin de l'itinéraire |
-| Position précise | ≤ 30 m (sinon le point est ignoré, sans casser un arrêt en cours) | Tunnel, GPS imprécis, saut de position |
-| Voiture vraiment partie | au moins un point à 11 km/h ou plus depuis le choix de la destination | Guidage lancé à côté de la destination |
-| Puis l'un des trois cas ci-dessous | | |
+| Arrivée confirmée | sur l'itinéraire : fin d'itinéraire atteinte (routeur d'origine, inchangé) ; hors itinéraire : destination approchée à 35 m au plus, puis éloignée de 40 m de plus en roulant entre 7 et 50 km/h (on cherche une place) | le guidage se termine, la destination reste sur la carte avec sa fiche |
+| Arrivée probable | immobile depuis 20 s, à 150 m au plus, hors de l'itinéraire ou avec 150 m au plus d'itinéraire restant | le guidage CONTINUE ; une ligne discrète « Arrivé ? Vous pouvez terminer la navigation. [Terminer] » apparaît dans le volet de navigation, et disparaît dès que la voiture repart |
+| Simple arrêt | tout le reste (feu rouge, bouchon, arrêt loin de la fin) | rien |
 
-| Cas | Règle |
-| --- | --- |
-| Arrêt juste avant la destination (cas de l'émulateur à 51 m) | immobile (moins de 15 m de déplacement, sous 7 km/h) depuis 30 s, à 60 m au plus |
-| Garé dans une rue voisine, hors de l'itinéraire | immobile depuis 60 s, à 150 m au plus |
-| Garé, mais encore calé sur l'itinéraire (par exemple après un recalcul vers la destination) | immobile depuis 120 s, à 150 m au plus |
-| Destination dépassée pour chercher une place, hors de l'itinéraire | passé à 50 m au plus, puis éloigné de 40 m de plus, sous 50 km/h |
+Conditions communes, sans lesquelles rien n'est jamais ni probable ni confirmé : itinéraire presque terminé (300 m au plus restants depuis la dernière position calée dessus, ce qui écarte autoroute, route parallèle, pont ou tunnel passant près de la destination plus tôt), position précise (30 m, sinon le point est ignoré sans changer l'état), voiture vraiment partie (au moins 11 km/h depuis le choix de la destination). La confirmation hors itinéraire exige une vitesse mesurée : le bruit GPS autour d'une voiture garée ne peut pas la simuler.
 
-Le dépassement sur l'itinéraire lui-même reste géré par le routeur d'origine (inchangé). Les étapes intermédiaires et les arrêts de recharge (points intermédiaires de l'itinéraire) ne passent jamais par ce détecteur. Le repère de destination remis sur la carte à l'arrivée est retiré dès que l'itinéraire suivant est calculé : il ne gêne ni le trajet suivant, ni ses étapes, ni ses recharges.
+Les étapes intermédiaires et les arrêts de recharge ne passent jamais par ce détecteur. Le repère de destination remis sur la carte (arrivée confirmée ou « Terminer ») est retiré dès que l'itinéraire suivant est calculé.
 
-Tests (`routing_tests`, tous verts) : 14 tests du détecteur, dont 10 cas négatifs (autoroute à 20 m puis bouchon de 10 min dessus, route parallèle avec arrêt de 5 min, pont au-dessus de la destination, tunnel et précision inconnue, feu rouge de 90 s à 100 m et de 25 s à 50 m, bouchon au pas puis arrêt de 110 s à 140 m, guidage lancé sans rouler, route traversante à 60 km/h, point aberrant pendant un arrêt, changement de destination). S'y ajoutent 3 tests de session : arrêt à 51 m qui se termine après 30 s et pas avant, aucune arrivée sans progression sur l'itinéraire, aucune arrivée avant une étape intermédiaire.
+Tests (`routing_tests`, tous verts) : 15 tests du détecteur et 4 tests de session, dont :
+- feu rouge de 90 s à 50 m et à 100 m de la destination, puis reprise du trajet : jamais confirmé, l'offre disparaît à la reprise, le guidage continue (test demandé par Guillaume, détecteur et session) ;
+- arrêt de 5 min à 51 m : seulement probable ;
+- autoroute à 20 m puis bouchon de 10 min dessus, route parallèle loin de la fin, rue parallèle à 60 m près de la fin, pont, tunnel et précision inconnue, bouchon avant la fin, guidage lancé sans rouler, route traversante à 60 km/h, bruit GPS autour d'une voiture garée, étape intermédiaire : ni confirmé ni probable ;
+- destination dépassée hors itinéraire pour chercher une place : confirmé.
 
-Limites acceptées et argumentées :
-- Un feu rouge de plus de 30 s à moins de 60 m de la destination termine le guidage. On ne peut pas le distinguer d'un arrêt devant la destination. La destination reste affichée avec sa fiche, donc l'effet est faible.
-- Un arrêt complet de plus de 120 s à moins de 150 m, encore sur l'itinéraire (bouchon à l'arrêt total), termine aussi le guidage. Même argument.
-- La durée d'immobilisation repose sur l'horodatage des positions. Ce n'est pas une mesure physique de stationnement.
+Conséquence assumée : un arrêt juste avant la destination sans la dépasser (cas de l'émulateur à 51 m) ne ferme plus le guidage tout seul. Le conducteur le ferme d'un geste avec « Terminer » ou le bouton d'arrêt habituel. Android Auto n'affiche pas encore cette offre (non développé, non testé).
 
 ### Recherche dynamique (FB-024) : résultats obsolètes
 

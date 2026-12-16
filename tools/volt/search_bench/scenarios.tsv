@@ -1,0 +1,79 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note
+# Coordinates from the OpenStreetMap API (16/12/2026). expected_name '-' = any name; matched after normalization.
+V01	ville	Amiens	50.2521	1.8841	Amiens	49.8942	2.2957	5000	-
+V02	ville	Abbeville	50.2521	1.8841	Abbeville	50.1055	1.8335	4000	-
+V03	ville	Hesdin	50.2521	1.8841	Hesdin	50.3738	2.039	3000	-
+V04	ville	Montreuil	50.2521	1.8841	Montreuil	50.4639	1.7631	3000	homonymes (Montreuil 93)
+V05	ville	Saint-Riquier	50.2521	1.8841	Riquier	50.133	1.9475	2000	-
+V06	abreviation	St Riquier	50.2521	1.8841	Riquier	50.133	1.9475	2000	-
+V07	accent	Auxi le chateau	50.373	2.037	Auxi	50.231	2.116	2000	sans accent ni tirets
+V08	ville	Rue	50.2521	1.8841	Rue	50.2716	1.6716	2000	nom court ambigu
+V09	ville	Crecy	50.1055	1.8335	Crecy	50.2521	1.8841	2000	homonymes (Crécy-la-Chapelle)
+V10	ville	Berck	50.2521	1.8841	Berck	50.4085	1.5927	3000	-
+V11	faute	Abeville	50.2521	1.8841	Abbeville	50.1055	1.8335	4000	une lettre manquante
+V12	faute	Amien	50.2521	1.8841	Amiens	49.8942	2.2957	5000	préfixe
+V13	faute	Hesdain	50.2521	1.8841	Hesdin	50.3738	2.039	3000	une lettre en trop
+V14	ville	Le Crotoy	50.2521	1.8841	Crotoy	50.2164	1.6251	2000	-
+V15	ville	Fort-Mahon	50.2521	1.8841	Fort-Mahon	50.3389	1.57	2500	nom partiel
+C01	commerce	Pharmacie de la Maye	50.2521	1.8841	Maye	50.256708	1.874421	150	-
+C02	commerce	Boulangerie Emmanuel Cochin	50.2521	1.8841	Cochin	50.252186	1.881518	150	-
+C03	commerce	Royal Kebab	50.2521	1.8841	Royal	50.252327	1.88252	150	sans accent
+C04	commerce	Le Cyrano	50.2521	1.8841	Cyrano	50.252767	1.884215	200	cinéma
+C05	commerce	Chez Maya	50.2521	1.8841	Maya	50.250403	1.884212	150	-
+C06	commerce	Antalya	50.1055	1.8335	Antalya	50.104977	1.835123	150	-
+C07	commerce	La Craquante	50.1055	1.8335	Craquante	50.105175	1.834828	150	-
+C08	commerce	Crustum	50.1055	1.8335	Crustum	50.104434	1.833541	150	-
+C09	commerce	Watterlot	50.1055	1.8335	Watterlot	50.105331	1.831444	150	-
+C10	commerce	Manhattan	50.373	2.037	Manhattan	50.373208	2.037482	150	-
+C11	commerce	Izmir	50.373	2.037	Izmir	50.374786	2.038877	150	nom partiel (Restaurant Izmir)
+C12	commerce	Marmaris	50.2315	2.1165	Marmaris	50.231726	2.115607	150	-
+C13	commerce	chichis	50.2315	2.1165	Chichis	50.231301	2.117197	150	mot du milieu du nom
+C14	commerce	esprit passion	50.1336	1.947	Esprit	50.133636	1.946586	150	-
+C15	commerce	la grange	50.1336	1.947	Grange	50.133268	1.947495	150	-
+C16	commerce	Thillard	50.2716	1.6716	Thillard	50.271654	1.674199	150	-
+C17	commerce	Efes	50.2716	1.6716	Efes	50.271351	1.67228	150	-
+C18	commerce	Yuzu	49.894	2.296	Yuzu	49.89421	2.29851	150	-
+C19	commerce	Picanordie	49.894	2.296	Picanordie	49.897596	2.287878	150	-
+E01	enseigne	Carrefour Contact	50.2521	1.8841	Carrefour	50.25631	1.875063	250	-
+E02	enseigne	Intermarché	50.2315	2.1165	Intermarche	50.227854	2.118793	300	-
+E03	enseigne	Leclerc	50.373	2.037	Leclerc	50.365725	2.033871	400	-
+E04	enseigne	Lidl	50.1055	1.8335	Lidl	50.10487	1.858769	300	-
+E05	enseigne	McDo	49.894	2.296	McDonald	49.891892	2.300862	300	surnom courant
+E06	enseigne	Mac Donald	49.894	2.296	McDonald	49.891892	2.300862	300	orthographe courante
+E07	enseigne	KFC	49.894	2.296	KFC	49.89172	2.302526	200	-
+E08	enseigne	Starbucks	49.894	2.296	Starbucks	49.893007	2.297449	200	-
+E09	enseigne	Monoprix	50.1055	1.8335	Monoprix	50.104802	1.834729	200	-
+E10	enseigne	Auchan	50.2716	1.6716	Auchan	50.270462	1.669676	200	-
+K01	categorie	pharmacie	50.2521	1.8841	Maye	50.256708	1.874421	150	seule pharmacie du bourg
+K02	categorie	boulangerie	50.2521	1.8841	Cochin	50.252186	1.881518	150	-
+K03	categorie	cinéma	50.2521	1.8841	Cyrano	50.252767	1.884215	200	-
+K04	categorie	gare	50.1055	1.8335	-	50.102161	1.824439	300	-
+K05	categorie	hôpital	50.373	2.037	-	50.366399	2.027249	400	-
+K06	categorie	station service	50.2315	2.1165	-	50.227167	2.118332	300	-
+K07	categorie	banque	50.1336	1.947	Credit Agricole	50.134447	1.946735	150	-
+K08	categorie	musée	50.2716	1.6716	Caudron	50.273388	1.667845	200	-
+K09	categorie	poste	50.2716	1.6716	-	50.271015	1.669245	200	-
+K10	categorie	kebab	50.2521	1.8841	Royal	50.252327	1.88252	150	cuisine=kebab absent de la carte 261110
+A01	adresse	40 route de Rue Crécy	50.2521	1.8841	-	50.256708	1.874421	150	-
+A02	adresse	24 rue du Maréchal Foch Abbeville	50.2521	1.8841	-	50.105241	1.834163	150	-
+A03	adresse	Place des Héros Arras	50.373	2.037	Heros	50.290682	2.777807	400	-
+A04	adresse	boulevard Vauban Abbeville	50.2521	1.8841	Vauban	50.106445	1.840064	800	-
+A05	adresse	rue des Trois Cailloux Amiens	50.1055	1.8335	Cailloux	49.8918	2.301	600	-
+A06	adresse	3 rue Prévost Hesdin	50.2521	1.8841	-	50.366399	2.027249	200	-
+A07	adresse	place de Verdun Rue	50.2521	1.8841	Verdun	50.2716	1.671	300	-
+T01	tourisme	cathédrale Amiens	50.1055	1.8335	Cathedrale	49.894622	2.302028	300	-
+T02	tourisme	Château de Rambures	50.1055	1.8335	Rambures	49.944448	1.707443	400	-
+T03	tourisme	citadelle Montreuil	50.373	2.037	Citadelle	50.467022	1.759707	400	-
+T04	tourisme	hortillonnages	49.894	2.296	Hortillonnages	49.8926	2.3322	1500	-
+T05	tourisme	abbatiale Saint-Riquier	50.1055	1.8335	Abbatiale	50.134092	1.948575	300	-
+T06	tourisme	beffroi Rue	50.2521	1.8841	Beffroi	50.272631	1.668778	200	-
+N01	mots_en_trop	My Kebab House	50.2521	1.8841	Royal	50.252327	1.88252	150	nom absent d'OSM (FB-010)
+N02	mots_en_trop	Kebab House Crécy	50.2521	1.8841	Royal	50.252327	1.88252	150	-
+N03	mots_en_trop	pharmacie maye	50.2521	1.8841	Maye	50.256708	1.874421	150	mots omis
+N04	mots_en_trop	boulangerie cochin	50.2521	1.8841	Cochin	50.252186	1.881518	150	-
+N05	faute	kébabe	50.2521	1.8841	Royal	50.252327	1.88252	150	phonétique
+N06	faute	pharmasie	50.2521	1.8841	Maye	50.256708	1.874421	150	-
+N07	faute	boulengerie	50.2521	1.8841	Cochin	50.252186	1.881518	150	-
+N08	faute	carefour	50.2521	1.8841	Carrefour	50.25631	1.875063	250	-
+N09	faute	intermarcher	50.2315	2.1165	Intermarche	50.227854	2.118793	300	-
+N10	mots_en_trop	cyrano crecy	50.1055	1.8335	Cyrano	50.252767	1.884215	200	lieu + commune

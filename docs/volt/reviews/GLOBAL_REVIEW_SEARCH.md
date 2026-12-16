@@ -1,6 +1,8 @@
 # Revue globale : recherche (chantier 2)
 
-Base auditée : `main` à `ad48bc9f` (alpha privée). Retours traités : FB-009, FB-010, FB-011 du registre `docs/volt/USER_FEEDBACK.md`. Rien de ce rapport n'a été vérifié sur téléphone.
+Base auditée : `main` à `ad48bc9f` (alpha privée), cible `integration/alpha-2`. Retours traités : FB-009, FB-010, FB-011 du registre `docs/volt/USER_FEEDBACK.md`. Rien de ce rapport n'a été vérifié sur téléphone.
+
+Mise à jour du 16/12, après la décision de Guillaume de poursuivre la modernisation : sections 4 (mesure P1), 5 (écran P2) et 6 (pertinence, causes et propositions).
 
 ## 1. FB-009 : la touche Rechercher du clavier « ferme » le volet
 
@@ -92,3 +94,81 @@ Un service OSM en ligne n'aurait de toute façon **pas** trouvé My Kebab House 
 Faire P1 puis P2, mesurer, et seulement ensuite décider de P3 et P4. P4 avec la Géoplateforme est la seule option gratuite et sérieuse ; elle demande la validation de Guillaume (nouveau service externe).
 
 Sources consultées : [politique d'usage Nominatim](https://operations.osmfoundation.org/policies/nominatim/), [transfert de l'API Adresse à l'IGN](https://www.data.gouv.fr/posts/lapi-adresse-de-la-base-adresse-nationale-est-transferee-a-lign-10), [Photon](https://github.com/komoot/photon), API OpenStreetMap 0.6.
+
+## 4. P1 fait : banc d'essai de 77 recherches réelles
+
+Outil `volt_search_bench` (`libs/search/search_quality/volt_search_bench/`, outil de bureau, rien dans l'APK) et jeu `tools/volt/search_bench/scenarios.tsv` : 15 communes, 19 commerces par leur nom, 10 enseignes, 10 catégories, 7 adresses, 6 lieux touristiques, 10 requêtes avec fautes ou mots en trop. Positions relevées dans OpenStreetMap, utilisateur placé à Crécy, Abbeville, Hesdin, Amiens, Auxi-le-Château, Saint-Riquier ou Rue. Cartes 261110.
+
+Résultat de référence (Alpha 1, `tools/volt/search_bench/results-261110-baseline.txt`) :
+
+| Mesure | Valeur |
+|---|---|
+| Lieu attendu en 1re position | 62 / 77 (81 %) |
+| Dans les 5 premiers | 68 / 77 (88 %) |
+| Présent dans les 30 résultats | 69 / 77 (90 %) |
+| Temps de réponse | 7 à 370 ms, adresses jusqu'à 3,1 s |
+
+Le moteur est donc bon sur l'essentiel : communes, enseignes, fautes de frappe (« Abeville », « Hesdain », « pharmasie », « boulengerie », « carefour », « intermarcher », « kébabe » trouvés), accents (« Auxi le chateau »), mots omis (« pharmacie maye »), adresses avec numéro.
+
+Les 8 échecs, avec leur cause vérifiée :
+
+| Requête | Cause | Catégorie |
+|---|---|---|
+| « Antalya » (Abbeville) | Nom ajouté dans OSM le 22/11/2026, après la carte du 10/11 | Carte trop ancienne |
+| « La Craquante » (Abbeville) | Nom ajouté dans OSM le 18/11/2026 | Carte trop ancienne |
+| « kebab » (Crécy) | Le mot correspond à une cuisine : le moteur ne cherche alors que les lieux étiquetés `cuisine=kebab` et ignore les noms. Le Royal Kébab n'a cette étiquette que depuis le 02/12 | Moteur (requête de cuisine) |
+| « My Kebab House » | Nom absent d'OSM (section 2) ; en plus, « my » et « house » ne correspondent à rien | Donnée OSM + mots en trop |
+| « Kebab House Crécy » | Même cause que « kebab » combinée au mot « house » | Moteur + mots en trop |
+| « Mac Donald » (Amiens) | « McDo » marche (synonyme de marque) mais pas cette orthographe courante | Synonymes |
+| « hôpital » (Hesdin) | Le Centre hospitalier d'Hesdin n'est pas renvoyé par la catégorie, alors que « Centre Hospitalier » le trouve en 1er ; cliniques et maisons de santé passent devant | Moteur (catégorie), à creuser |
+| « 3 rue Prévost Hesdin » | Le numéro est porté par le nœud de l'hôpital, pas par un bâtiment ou une adresse : la rue est trouvée, pas le numéro | Donnée OSM |
+
+Classements perfectibles sans échec : « St Riquier » (10e, les rues « de Saint-Riquier » passent devant la commune), « gare » à Abbeville (4e, derrière La Garenne-Colombes par préfixe), « cathédrale Amiens » (4e), « Montreuil » (2e derrière Montreuil en Seine-Saint-Denis, à 160 km).
+
+Bilan des « commerces introuvables » : sur 9 échecs ou quasi-échecs liés à un commerce, 3 viennent de la fraîcheur ou de l'absence des données, 2 de la règle des cuisines, 1 des synonymes. La recherche textuelle n'est pas « trop stricte » : la tolérance aux fautes marche.
+
+## 5. P2 fait : écran « Lieu introuvable ? »
+
+Quand une recherche ne renvoie rien, l'ancien message « Rien trouvé » est remplacé par :
+
+- une explication honnête : la recherche se fait hors ligne sur les cartes OpenStreetMap du <date des cartes> ; un commerce ouvert ou renommé depuis, ou jamais ajouté à OSM, n'y figure pas ;
+- « Chercher « Kebab » » : relance sans les mots qui ne font presque jamais partie du nom stocké (articles, « my », « house », « chez »…, mots de moins de 3 lettres ; les nombres sont gardés). Logique pure dans `fr.hexoria.volt.ev.search.SearchQueryRelaxer` (7 tests JVM) ;
+- « Télécharger d'autres cartes » : ouvre l'écran de téléchargement existant (le fil cartes #19 pourra le remplacer par sa proposition de cartes voisines) ;
+- « Ajouter ce lieu dans OpenStreetMap » : ouvre l'éditeur de lieu existant ; masqué pendant la navigation.
+
+Fichiers : `VoltSearchNotFoundView.kt` + `volt_search_not_found.xml` (jetons et styles VoltNav : `Volt.TextAppearance.Title/RowSummary`, `Volt.Button.Tonal`), chaînes `volt_search_strings.xml` (anglais, français). Points d'accroche upstream : `SearchFragment.java` (type du champ, liaison, écouteur) et `fragment_search.xml` (vue remplacée). Tests Robolectric `VoltSearchNotFoundViewTest` (5). Aucun bouton ajouté au volet ni à la carte (arbitrage §3.4 du plan Alpha 2). Pas encore vu sur téléphone, en clair ni en sombre.
+
+## 6. Pertinence : propositions suivantes (non codées)
+
+**R1. Requêtes de cuisine qui ignorent les noms (« kebab », « pizza », « burger », « sushi »…).** Cause dans `Processor::SetQuery` : une requête qui ne correspond qu'à une cuisine devient une recherche par catégorie pure (`m_isCategorialRequest`), qui ne lit pas les noms. Un correctif naïf (traiter la cuisine comme un mot ordinaire) a été essayé et mesuré : Le Royal Kébab remonte en 1er à Crécy, mais les kebabs étiquetés `cuisine=kebab` sans le mot dans leur nom (Romina, Restaurant Izmir à Hesdin) disparaissent, car les cuisines ne sont pas indexées comme mots. Le bon correctif fusionne les deux recherches (par cuisine, et par nom restreint aux lieux de restauration). C'est une modification du moteur C++ partagé avec Organic Maps (le code porte déjà un `@todo` sur ce cas) : environ 1 à 2 jours, mesurée sur le banc, à proposer aussi en amont.
+
+**R2. Synonymes d'enseignes.** Ajouter « Mac Donald », « MacDo », « Mc Do » et équivalents courants dans `data/categories_brands.txt`. Fichier de données, pas de code ; mais il est régénéré avec les données Organic Maps : à porter en amont.
+
+**R3. Catégorie « hôpital ».** Comprendre pourquoi un `amenity=hospital` nommé n'est pas renvoyé par la catégorie alors que les cliniques le sont. Diagnostic d'une demi-journée avant toute décision.
+
+**R4. Commune avant ses rues homonymes.** « St Riquier » donne 9 rues « de Saint-Riquier » avant la commune. Réglage de classement dans `ranking_info.cpp`, à valider sur tout le banc pour éviter les régressions.
+
+**R5. Fraîcheur des cartes.** 2 échecs sur 8 viennent d'un nom ajouté dans OSM 1 à 2 semaines après la carte. C'est le sujet du fil cartes (#19, serveurs et génération de cartes), pas du moteur.
+
+R1 à R4 touchent du C++ ou des données partagées avec Organic Maps : je recommande R1 en premier (c'est exactement le cas « kebab à Crécy »), puis R2. Chaque changement sera mesuré sur les 77 requêtes, sans régression acceptée.
+
+## 7. Avoir une liste de commerces à jour (question de Guillaume, FB-010)
+
+Constat mesuré le 16/12 sur le centre de Crécy-en-Ponthieu (bbox 1,86–1,90 / 50,24–50,265), Overture Maps Places, version 2026-11-18 :
+
+- 90 lieux, dont **« My Kebab House »** (restaurant, source Meta, confiance 0,27) à 30 m du nœud OSM « Le Royal Kébab », et « La Grignottine » (restaurant, confiance 1,0) absente d'OSM ;
+- mais aussi du bruit : doublons (« Cinéma Le Cyrano » deux fois, « Carrefour Contact » et « Contact Crécy En Ponthieu »), un « Le Casino » inexistant, et de nombreux professionnels de santé ou artisans désignés par leur nom de personne (source BrightQuery).
+
+Pistes, toutes hors ligne, rien à brancher sans accord :
+
+| Piste | Fraîcheur | Licence | Pour | Contre |
+|---|---|---|---|---|
+| Cartes générées par VoltNav plus souvent (hebdomadaire) | Jours | ODbL (OSM) | Corrige tout ce qui est déjà juste dans OSM (2 échecs sur 8 du banc) | Infrastructure de génération à payer et à maintenir ; lié au chantier cartes #19 |
+| Overture Places en couche complémentaire, comme le pack IRVE | Mensuelle | CDLA-Permissive-2.0 / Apache 2.0 selon la source, compatible avec une version payante | Contient My Kebab House ; scores de confiance | Bruit et noms de personnes à filtrer (seuil de confiance, catégories commerces seulement) ; ne pas fusionner avec OSM dans une même base (risque ODbL), garder une couche séparée ; taille à mesurer |
+| Foursquare OS Places | Mensuelle | Apache 2.0 | Licence simple | Accès désormais par compte et jeton (portail, Snowflake, Hugging Face) ; déjà inclus en partie dans Overture |
+| SIRENE géolocalisée (INSEE) | Quotidienne | Licence Ouverte 2.0 | Officielle, tous les établissements actifs | Noms juridiques (« SARL G.E.P ») plus que d'enseigne ; géolocalisation à l'adresse ; beaucoup d'établissements sans accueil du public |
+| Fournisseur en ligne payant | Temps réel | Commerciale | Le plus complet | Coût, données envoyées à un tiers, incompatible avec le principe hors ligne : dernier recours |
+
+Recommandation : un essai limité d'Overture Places sur la Somme et le Pas-de-Calais (commerces et restauration, confiance ≥ 0,5, sans noms de personnes), en pack téléchargeable séparé, résultats marqués « autre source, à vérifier » et jamais mélangés aux données OSM. Mesure avant décision : couverture, taux de faux positifs sur un échantillon vérifié, taille du pack. Coût : 2 à 3 jours, aucun service payant. À valider par Guillaume (nouvelle source de données et question de licence à faire relire).
+
+Sources : [Overture, guide Places](https://docs.overturemaps.org/guides/places), [Foursquare OS Places](https://foursquare.com/resources/blog/data/evolving-fsq-open-source-places/).

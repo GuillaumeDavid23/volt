@@ -6,6 +6,7 @@
   android:layout_width="wrap_content"
   android:layout_height="wrap_content"
   android:layout_marginBottom="@dimen/margin_half_plus"
-  android:textAppearance="@style/MwmTextAppearance.Title.Toolbar"
-  android:gravity="center_horizontal"
+  style="@style/Volt.State.Title"
+  android:maxWidth="@dimen/volt_state_max_width"
+  android:textColor="@color/volt_on_surface"
   tools:text="Some long long long placeholder title"/>

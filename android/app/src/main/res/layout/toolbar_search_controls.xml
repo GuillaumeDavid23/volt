@@ -21,9 +21,12 @@
   <com.google.android.material.textfield.TextInputLayout
     android:id="@+id/query_input_layout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="@dimen/search_input_height"
     android:layout_weight="1"
     android:layout_gravity="center_vertical"
+    android:layout_marginEnd="@dimen/volt_space_m"
+    android:background="@drawable/bg_volt_search_field"
+    android:paddingStart="@dimen/volt_space_s"
     app:endIconMode="custom"
     app:endIconDrawable="@drawable/ic_close_rounded"
     app:endIconTint="?searchToolbarEndIconTint"

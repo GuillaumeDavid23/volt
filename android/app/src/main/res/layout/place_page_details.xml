@@ -18,6 +18,9 @@
     android:background="?ppBackground"
     android:orientation="vertical">
 
+    <!-- VoltNav: charging stations from the IRVE open data (VoltChargerCard). -->
+    <include layout="@layout/volt_place_charger" />
+
     <LinearLayout
       android:id="@+id/plus_details"
       android:layout_width="match_parent"

@@ -38,4 +38,6 @@
   <dimen name="volt_icon_tile_icon">22dp</dimen>
   <dimen name="volt_card_inset">16dp</dimen>
   <dimen name="volt_splash_logo">112dp</dimen>
+  <!-- Empty, loading and error states: comfortable line length on tablets. -->
+  <dimen name="volt_state_max_width">360dp</dimen>
 </resources>

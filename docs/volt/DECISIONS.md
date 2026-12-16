@@ -29,6 +29,9 @@
 | 16/12/2026 | Interface VoltNav 2.0 : thème global plutôt que des styles par écran ; réglages en hub de 10 catégories dans un seul `prefs_main.xml` (écrans imbriqués) | Toutes les fonctions et clés existantes conservées, aucun écran upstream à réécrire ; les écrans Organic Maps non refaits héritent quand même des boutons, interrupteurs, dialogues et rayons Volt |
 | 16/12/2026 | Pendant le guidage voiture, plus de cap GPS sous 5 km/h ni si sa précision dépasse 35° | Le cap Android est du bruit à l'arrêt : la carte tournait aux feux. Le moteur garde alors le dernier cap ou celui de la route ; filtre côté Java, moteur C++ inchangé |
 | 16/12/2026 | Entrée « Faire un don » retirée du menu, bouton logo de la carte vers « À propos de VoltNav » | Ces entrées menaient aux dons et à la présentation d'Organic Maps ; les attributions (Organic Maps, OpenStreetMap, IRVE, licences) sont dans À propos |
+| 16/12/2026 | Cap GPS : hystérésis (accepté dès 6 km/h, abandonné sous 4 km/h) et rejet des valeurs NaN/infinies | Évite que la carte bascule à chaque relevé dans une file à 5 km/h ; une valeur invalide ne doit jamais atteindre le moteur |
+| 16/12/2026 | Fiche lieu : encart des bornes IRVE à moins de 60 m, titre avec la distance au-delà de 25 m | Le point IRVE et l'objet OSM d'une même borne sont souvent distants de 20 à 50 m ; la distance affichée évite de faire croire qu'un commerce voisin est une borne. Disponibilité toujours affichée comme inconnue |
+| 16/12/2026 | Préparation d'itinéraire : même ligne batterie que la navigation (texte, couleurs, calcul partagés) | Préparation, guidage et notification ne peuvent pas se contredire |
 
 ## Limites connues
 

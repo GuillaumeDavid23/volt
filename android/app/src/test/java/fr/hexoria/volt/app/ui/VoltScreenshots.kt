@@ -54,11 +54,30 @@ class VoltScreenshots {
         renderAll("dark")
     }
 
-    private fun renderAll(theme: String) {
+    /** Landscape phone, tablet and 130 % font: the screens most likely to clip or overflow. */
+    @Test
+    fun landscape() {
+        RuntimeEnvironment.setQualifiers("w892dp-h412dp-land-xxhdpi")
+        renderAll("land", ADAPTIVE)
+    }
+
+    @Test
+    fun tablet() {
+        RuntimeEnvironment.setQualifiers("sw800dp-w800dp-h1280dp-xhdpi")
+        renderAll("tablet", ADAPTIVE)
+    }
+
+    @Test
+    fun largeFont() {
+        RuntimeEnvironment.setFontScale(LARGE_FONT_SCALE)
+        renderAll("font130", ADAPTIVE)
+    }
+
+    private fun renderAll(theme: String, only: Set<String>? = null) {
         val dir = outDir
         assumeTrue("VOLT_SCREENSHOTS_DIR not set", dir != null)
         dir!!.mkdirs()
-        SCENES.forEach { (name, scene) ->
+        SCENES.filter { only == null || it.first in only }.forEach { (name, scene) ->
             val bitmap = scene(newActivity())
             File(dir, "$name-$theme.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
@@ -71,6 +90,12 @@ class VoltScreenshots {
     }
 
     companion object {
+        private const val LARGE_FONT_SCALE = 1.3f
+        private val ADAPTIVE = setOf(
+            "01-settings", "10-settings-navigation", "14-vehicle", "20-search", "21-place-charger", "22-route-plan",
+            "23-nav-panel", "24-offline-maps", "25-empty-state",
+        )
+
         private val SCENES: List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
             "01-settings" to { a -> settings(a, null, R.string.settings) },
             "02-splash-android12" to ::systemSplash,
@@ -81,7 +106,8 @@ class VoltScreenshots {
         ) + extraScenes()
 
         /** Screens added by the redesign; see VoltScreenshotScenes. */
-        private fun extraScenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = VoltScreenshotScenes.scenes()
+        private fun extraScenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> =
+            VoltScreenshotScenes.scenes() + VoltLot2Scenes.scenes()
 
         fun settings(activity: AppCompatActivity, root: String?, title: Int): Bitmap {
             val container = FrameLayout(activity).apply { id = View.generateViewId() }
@@ -116,9 +142,13 @@ class VoltScreenshots {
             }
         }
 
-        fun screen(activity: AppCompatActivity, view: View): Bitmap {
+        fun screen(activity: AppCompatActivity, view: View, keepBackground: Boolean = false): Bitmap {
             activity.setContentView(view)
-            view.setBackgroundColor(resolveColor(activity, android.R.attr.windowBackground, R.style.MwmTheme_Splash))
+            if (!keepBackground) {
+                view.setBackgroundColor(
+                    resolveColor(activity, android.R.attr.windowBackground, R.style.MwmTheme_Splash),
+                )
+            }
             return capture(activity.window.decorView)
         }
 

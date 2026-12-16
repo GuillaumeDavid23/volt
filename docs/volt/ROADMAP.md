@@ -49,7 +49,7 @@
 - ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
 - 🟡 Interface VoltNav 2.0, lot 1 : système de design global, splash natif animé, paramètres en 10 catégories, écrans Véhicule / OBD2 / Recharge / À propos, menu et dialogues, logos Organic Maps remplacés (captures Robolectric ; non essayé sur téléphone)
 - 🟡 Cap stabilisé à l'arrêt pendant le guidage voiture, libellés de routes plus lisibles la nuit et sur le tracé, bouton favoris masqué en guidage (compilé et testé en JVM, non essayé en voiture)
-- ⬜ Interface VoltNav 2.0, lot 2 : recherche, fiches de lieux et de bornes, favoris et historique, téléchargement des cartes, panneau d'arrivée, états vides (voir `docs/design/UI_2_0.md` §8)
+- 🟡 Interface VoltNav 2.0, lot 2 : recherche, encart borne IRVE des fiches, batterie et arrêts dans la préparation d'itinéraire, cartes hors ligne, états vides (codé et testé hors téléphone ; favoris, bouton Démarrer et essais réels restent à faire, voir `docs/design/UI_2_0_LOT2_REPORT.md`)
 
 ## Phase 5 : améliorations
 

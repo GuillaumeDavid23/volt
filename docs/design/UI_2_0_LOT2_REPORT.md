@@ -1,0 +1,90 @@
+# VoltNav UI 2.0, lot 2 : rapport pour contre-expertise
+
+Branche `claude/project-thread-h9b4u4`, PR #8 (même PR que le lot 1, commits séparés). Date : 16/12/2026.
+Rien de ce lot n'a été vu sur un téléphone, dans une voiture ni dans Android Auto. Tout ce qui suit a été vérifié par des tests JVM et Robolectric et par la lecture du code.
+
+## 1. Ce qui a été demandé et ce qui est fait
+
+| Demande | État | Où |
+|---|---|---|
+| Recherche : suggestions, historique, favoris | Fait pour la recherche (champ en pilule, lignes 60 dp, icônes d'historique, résultats). Favoris : non touchés | `toolbar_search_controls.xml`, `item_search_*.xml`, style `MwmWidget.TextView.Search` |
+| Fiches de lieux | Fait en partie : titre 22 sp, sous-titres et adresse au style VoltNav, boutons Partager/Fermer en pastilles, libellés de la barre d'actions sans majuscules forcées | `place_page_preview.xml`, `styles-place_page.xml` |
+| Fiches de bornes : puissance, prises, opérateur, distance, infos disponibles | Fait : nouvel encart « Borne de recharge ici » / « Bornes à 45 m » sur la fiche lieu | `ChargerSummary` (libs/ev), `VoltChargerCard`, `volt_place_charger.xml` |
+| Panneau de préparation d'itinéraire | Fait : ligne batterie estimée à l'arrivée et nombre d'arrêts de recharge sous la durée et la distance | `VoltRouteSummary`, `volt_route_ev_summary.xml` |
+| Panneau d'arrivée (distance, durée, heure, batterie, arrêts) | Déjà présent depuis la PR #2 ; ajouté : bouton Arrêter au style VoltNav, nombre d'arrêts réutilisable | `layout_nav_bottom.xml`, `VoltNavBattery` |
+| Gestion des cartes hors ligne | Fait : lignes 72 dp, en-têtes de section, bouton principal en pilule, anneau de progression couleur marque | `downloader_item*.xml`, `fragment_downloader.xml` |
+| États vides, chargements, erreurs | Fait pour le composant commun `PlaceholderView` (recherche, favoris, cartes) et le chargement KMZ | `placeholder_*.xml` |
+| Paysage, tablette, grandes polices | Vérifié en capture (412×892, 892×412, 800×1280, police 130 %) ; pas de mise en page dédiée | `VoltScreenshots` (`landscape`, `tablet`, `largeFont`) |
+| FR/EN | Toutes les nouvelles chaînes existent en anglais et en français | `values*/volt_ui_strings.xml` |
+| Préférences déplacées : callbacks, valeurs, visibilité | Test de non-régression ajouté | `SettingsTreeTest` (5 tests) |
+| Restauration des sous-écrans après rotation | Corrigé : le titre suit l'écran affiché à chaque retour, sur 3 niveaux | `SettingsActivity.syncTitleWithScreen` |
+| HeadingPolicy : NaN, infinis, valeurs invalides | Fait | `HeadingPolicy`, 12 tests |
+| Hystérésis autour de 5 km/h | Fait : cap accepté dès 6 km/h, abandonné sous 4 km/h | idem |
+| Filtrage GPS en Android Auto | Vérifié par lecture du code (voir §4) | `LocationHelper` |
+| Splash à froid, à chaud, animations désactivées | Corrigé pour les animations désactivées ; froid/chaud vérifiés par lecture du code | `VoltSplash` |
+| Références visuelles Organic Maps | 8 textes remplacés, encart « Soutenir Organic Maps » des fiches retiré | voir §5 |
+
+## 2. Fiche borne de recharge
+
+Source unique : le fichier IRVE consolidé déjà embarqué (pas de nouvelle source, pas de réseau). Quand une fiche lieu s'ouvre, `ChargerSummary.near` cherche les points IRVE à moins de 60 m du lieu et les regroupe :
+
+- puissance maximale et classe (normale ≤ 22 kW, rapide, ultra-rapide ≥ 150 kW, « Puissance non renseignée » si 0 ou invalide) ;
+- prises (CCS Combo 2, Type 2, CHAdeMO) en pastilles ; celles que le véhicule ne peut pas utiliser sont grisées ;
+- compatibilité avec le véhicule configuré : « Compatible avec votre Peugeot e-208 (2020) » / « Aucune prise pour votre … » ; **si le fichier ne liste aucune prise, rien n'est déduit** (« Prises non renseignées ») ;
+- nombre de points de charge : additionné seulement si chaque station le donne, sinon « – » ;
+- opérateurs distincts, paiement par carte (« oui » si une station l'accepte, « non » seulement si toutes disent non, sinon rien), tarif tel qu'écrit dans le fichier ;
+- toujours : « Disponibilité en temps réel inconnue : vérifiez sur place ou dans l'application de l'opérateur » et la source avec la date du fichier.
+
+Titre : « Borne de recharge ici » à moins de 25 m, sinon « Bornes à 45 m » (arrondi à 5 m). Un lieu qui n'est pas une borne mais en a une à côté (parking de supermarché) affiche donc l'encart avec la distance, ce qui est voulu.
+
+Désaccord possible : le rayon de 60 m peut rattacher une borne à un commerce voisin en centre-ville. Je l'ai gardé parce que le point IRVE et l'objet OSM d'une même borne sont souvent à 20–50 m l'un de l'autre ; le titre affiche la distance pour que ce ne soit jamais trompeur.
+
+## 3. Préparation d'itinéraire et panneau de navigation
+
+La ligne batterie de la préparation réutilise exactement le texte, les couleurs et le calcul de la ligne de navigation (`VoltNavBattery.arrivalLine` et `look`). Les deux écrans et la notification ne peuvent donc pas se contredire. Elle est masquée sans relevé de batterie récent, hors itinéraire voiture et en suivi de trace. Le nombre d'arrêts compte les points intermédiaires ajoutés par Volt (préfixe ⚡) non encore passés ; il se met à jour quand l'itinéraire est recalculé avec ces arrêts.
+
+## 4. Corrections techniques
+
+- **HeadingPolicy** devient une classe avec état (une instance par flux de positions). Cap NaN ou infini : rejeté partout ; cap hors [0, 360) : ramené dans l'intervalle ; vitesse NaN, infinie ou négative : traitée comme absente (donc cap rejeté en guidage voiture) ; précision NaN ou négative : ignorée ; précision infinie : cap rejeté. Hystérésis 1,7 m/s / 1,1 m/s ; sortir du guidage la réinitialise.
+- **Android Auto** : il n'y a qu'un `LocationHelper` par processus, et c'est lui qui envoie la position au moteur pour le téléphone comme pour l'écran voiture (`nativeLocationUpdated`). Le filtre est installé au démarrage de l'application (`VoltSetup.start`), avant toute session voiture. Le critère « guidage voiture » lit `RoutingController`, partagé lui aussi. Non essayé en voiture.
+- **Titres des réglages** : avant, un seul titre mémorisé ; avec trois niveaux (Paramètres › Navigation › Itinéraires), le deuxième retour affichait « Navigation » au lieu de « Paramètres ». Le titre est maintenant recalculé à chaque changement de pile à partir de l'écran affiché ; après rotation, la pile et ses arguments sont restaurés par Android, et le titre par `BaseToolbarActivity`.
+- **Splash** : animations système désactivées → l'écran système est retiré tout de suite et le nom reste en place sans animation. Démarrage à chaud : Android ne montre pas d'écran système, l'écouteur n'est pas appelé, rien à faire. Démarrage à froid : inchangé (vérifié en capture au lot 1).
+- **Préférences** : `SettingsTreeTest` vérifie que les 32 clés de l'ancien écran sont dans l'arbre (sauf Aide et Information, remplacées par À propos), que les 7 entrées liées par `VoltSettings` existent, que les clés sont uniques, que chaque réglage est dans la catégorie annoncée et que chaque sous-écran a un titre. Les callbacks et conditions de visibilité passent par `findPreference` sur l'arbre complet (lot 1), ce que ce test couvre indirectement ; le comportement à l'écran n'est pas testé (il demande le moteur).
+
+## 5. Références Organic Maps retirées
+
+Remplacées par des chaînes VoltNav (en/fr) : sujet de partage d'un lieu et sujet par défaut, sujet et texte du partage de favoris (le lien omaps.app est retiré), erreur câble USB, erreur de stockage (l'adresse support@organicmaps.app est retirée), écran « affiché sur l'écran de la voiture », avertissement d'optimisation de batterie, titre de l'activité d'aide. L'encart produits/dons d'Organic Maps sur les fiches n'est plus jamais affiché.
+
+Gardées volontairement : les attributions (OpenStreetMap, Organic Maps dans À propos et Licences), les textes de l'éditeur OSM. Laissées au fil Android Auto (PR #7) pour éviter un conflit : `car_used_on_the_phone_screen`, `aa_location_permissions_request` et le message d'erreur de stockage de la session voiture.
+
+## 6. Captures
+
+Toutes dans `docs/design/ui2/` (avant à gauche, après à droite), rendues par Robolectric avec des textes d'exemple :
+
+- recherche, préparation d'itinéraire, panneau de navigation, cartes hors ligne, état vide : `20-*` à `25-*`, clair et sombre ;
+- fiche borne (nouvel encart, pas d'« avant ») : `21-place-charger-*` ;
+- `adaptatif-paysage.webp`, `adaptatif-tablette.webp`, `adaptatif-police-130.webp`.
+
+Limites : pas d'écran avec la carte, la fiche lieu complète ni la recherche réelle (le moteur ne tourne pas sous Robolectric). Ce qu'on voit est la mise en page des composants avec des données d'exemple, pas l'application en marche.
+
+## 7. Tests
+
+`./gradlew :libs:ev:testDebugUnitTest :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck :app:testGoogleDebugUnitTest` : 286 tests, tous verts. Nouveaux : `HeadingPolicyTest` (12), `ChargerSummaryTest` (9), `SettingsTreeTest` (5), captures `landscape`, `tablet`, `largeFont`. Un test upstream (`MapPlaceholderActivityReadinessTest`) a été adapté au nouveau texte VoltNav.
+
+## 8. Pas fait dans ce lot
+
+- Favoris et historique (listes de favoris), sélection d'itinéraire alternatif, dialogues de l'éditeur.
+- Bouton « Démarrer » de la préparation d'itinéraire (vue `RoutingProgressButton` à reprendre).
+- Mises en page dédiées paysage et tablette (les écrans s'étirent et défilent correctement, sans colonne double).
+- Disponibilité en temps réel des bornes (aucune source ouverte branchée).
+- Essais sur S26 Ultra et Android Auto.
+
+## 9. À vérifier sur le S26 Ultra
+
+1. Fiche d'une borne connue (par exemple une aire Ionity) : puissance, prises, compatibilité, source ; puis un supermarché avec bornes sur son parking (« Bornes à … m »).
+2. Itinéraire voiture avec batterie connue (simulation) : ligne batterie et « 1 arrêt de recharge » dans la préparation, mêmes valeurs dans le panneau de navigation et la notification.
+3. Recherche : champ, historique, résultats, en clair et sombre.
+4. Cartes hors ligne : liste, bouton « Tout mettre à jour » au-dessus de la barre de gestes.
+5. Réglages : Paramètres › Navigation › Itinéraires, tourner l'écran, revenir deux fois : titres corrects.
+6. Options développeur › échelles d'animation à 0 : lancement sans blocage du splash.
+7. En voiture : arrêt au feu puis file à 5 km/h, la carte ne doit ni tourner ni osciller.

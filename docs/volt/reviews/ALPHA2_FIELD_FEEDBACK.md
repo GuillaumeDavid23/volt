@@ -62,6 +62,23 @@ Contraintes : logique dans le C++ commun ou `android/libs/ev` (portabilité iOS)
   - zoom avant progressif dans les 300 à 500 derniers mètres avant une manœuvre.
 - Ces changements se font en C++ commun, donc valables aussi pour iOS. Ils sont testés sur des traces GPS simulées à vitesse fluctuante.
 
+## 1 bis. Reproductions sur émulateur et correctifs (16/12)
+
+Reproductions du fil des tests Android (émulateur API 37, APK `707b321f`, carte de la Somme, GPS simulé à 1 Hz) : `ALPHA2_FB_REPRODUCTIONS.md` et captures `fb0xx-*.png` dans les fichiers du projet. Correctifs sur la branche `claude/alpha2-field-fixes`, tous derrière des tests (C++ `routing_tests`, `drape_frontend_tests`, JVM `libs/ev`).
+
+| Retour | Mesure sur émulateur | Correctif | Tests |
+|---|---|---|---|
+| FB-024 | aucun résultat pendant la saisie d'une requête longue (squelette gris 4 à 6 s), résultats 1 à 2 s après la dernière lettre ; Places n'ajoute pas de délai mesurable (< 0,2 s) | chaque frappe annulait la recherche en cours avant sa première émission : une recherche vit désormais au moins 800 ms avant d'être remplacée (`SearchThrottle`), les résultats du texte déjà tapé s'affichent pendant la saisie | `SearchThrottleTest` |
+| FB-025 | zoom et dézoom presque chaque seconde entre 30 et 70 km/h | échelle lissée en log sur environ 3 s, zone morte de 8 % (`SmoothAutoScale`) ; adaptation aux manœuvres reportée (la distance à la manœuvre n'arrive pas jusqu'au rendu) | `SmoothAutoScale_*` |
+| FB-026 | trois annonces par rond-point, « Exit the roundabout » 7 à 11 s après « Take the … exit » | « Sortez du rond-point » omis quand le numéro de sortie a été annoncé ; gardé sinon | `TurnsSound_RoundaboutTurnTest` (modifié), `TurnsSound_LeaveRoundaboutWithoutAnnouncedExitTest` |
+| FB-027 | micro visible sur l'émulateur (la seule app de reconnaissance y est Google TTS, déjà visible par la déclaration `TTS_SERVICE`) : non reproductible ici | `<queries>` `RECOGNIZE_SPEECH` ; message si aucune reconnaissance n'est installée | à vérifier sur le S26 Ultra : `adb shell cmd package query-activities -a android.speech.action.RECOGNIZE_SPEECH` |
+| FB-029 | arrêt à 51 m : « arrived » dit mais guidage ouvert ; rue voisine à 84 m : bloqué sur « 0 m » ; destination dépassée : guidage fermé, drapeau disparu ; aucune boucle de recalcul | arrivée à moins de 40 m, ou 120 m à l'arrêt, de la destination finale même hors du trajet (`volt_arrival`) ; à l'arrivée, la destination revient sur la carte avec sa fiche (`VoltArrival`) | `VoltArrival_*`, `TestVoltArrivalOffRouteNearDestination`, `ArrivalMarkTest` |
+| Audit | la carte de manœuvre masque la moitié du panneau de vitesse (1080 px, portrait) | la carte s'arrête avant le panneau, texte tronqué | à revoir sur captures |
+
+Aussi corrigé : `RouteSpeedCameras_InterpolatesAlongItsSegment` (#27) avortait en Debug (heure 0 passée à `GetSpeedLimit`).
+
+Reste à faire avant l'APK : rejouer les mêmes traces sur l'émulateur avec l'APK de la branche (listes d'annonces avant / après, captures du zoom et de l'arrivée).
+
 ## 2. Nouvelles fonctions (Alpha 3, étude d'abord)
 
 | Retour | Ce qui existe | Proposition |

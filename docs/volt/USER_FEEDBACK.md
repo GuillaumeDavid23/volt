@@ -60,12 +60,12 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | FB-021 | Garage VoltNav : véhicule par immatriculation ou marque, modèle, année, motorisation (électrique, thermique, hybride), données importées avec leur provenance | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
 | FB-022 | Proposer la configuration du véhicule au premier lancement, rapide et facultative | Ergonomie | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
 | FB-023 | Estimation du coût du trajet selon la motorisation (énergie, carburant, péages), tarifs personnalisables | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
-| FB-024 | Recherche lente, qui ne semble démarrer qu'après validation du clavier | Bug | P0 | 7 | Mainteneur | 🔎 cause en cours d'analyse |
-| FB-025 | Dézoom automatique selon la vitesse : transitions saccadées | Bug | P1 | 7 | Mainteneur | 🔎 cause identifiée dans le code, à reproduire |
-| FB-026 | Annonces vocales superflues (« Sortez du rond-point »), répétitions, niveaux de verbosité | Ergonomie | P1 | 7 | Mainteneur | 🔎 cause identifiée dans le code, à reproduire |
-| FB-027 | La recherche vocale de destination n'a pas fonctionné | Bug | P0 | 7 | Mainteneur | 🔎 cause probable, à reproduire |
+| FB-024 | Recherche lente, qui ne semble démarrer qu'après validation du clavier | Bug | P0 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR |
+| FB-025 | Dézoom automatique selon la vitesse : transitions saccadées | Bug | P1 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR |
+| FB-026 | Annonces vocales superflues (« Sortez du rond-point »), répétitions, niveaux de verbosité | Ergonomie | P1 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR ; niveaux de verbosité en Alpha 3 |
+| FB-027 | La recherche vocale de destination n'a pas fonctionné | Bug | P0 | 7 | Mainteneur | 🛠️ cause probable (non reproductible sur émulateur), correctif en PR, à vérifier sur téléphone |
 | FB-028 | Assistance aux sorties d'autoroute (numéro, destinations, voies recommandées) | Fonctionnalité | P2 | 7 | Mainteneur | 📐 étude (Alpha 3) |
-| FB-029 | Arrivée à destination : arrêter le guidage, garder le drapeau, revenir en exploration | Bug | P1 | 7 | Mainteneur | 🔎 cause en cours d'analyse |
+| FB-029 | Arrivée à destination : arrêter le guidage, garder le drapeau, revenir en exploration | Bug | P1 | 7 | Mainteneur | 🛠️ reproduit sur émulateur, correctif en PR |
 
 ## Détail des retours
 

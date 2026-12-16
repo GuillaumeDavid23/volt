@@ -14,7 +14,7 @@ Référence : **Alpha 1** = `main` à `ad48bc9f` (copie figée `release/alpha-1`
 | A2-2 recherche | #21 | `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` | `ad48bc9f` | `b862d568` | non |
 | A2-3 radars | #11 | `docs/volt/reviews/pr11-infos-routieres.md` §2 à §4 | — | `e4abede1` | non |
 | A2-4 identité | #16 | `docs/volt/reviews/GLOBAL_REVIEW_BRANDING.md` | `7a6601f5` | `65edfab1` | oui |
-| A2-5 cartes | #19 | `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md` | `ad48bc9f` | `2a482b3f` | non |
+| A2-5 cartes | #19 | `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md` | `ad48bc9f` | `30bb382f` | oui |
 | A2-6 interface | #20 | `docs/design/UI_2_1_PROPOSALS.md`, maquettes `docs/design/ui21/` | — | `d87bb5f1` | non |
 | A2-7 routage | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md`, résumé `docs/volt/reviews/GLOBAL_REVIEW_ROUTING.md` | `fc26ab77` (code) sur base `3dff4b98` | `224fa3a8` | non |
 | A2-8 évitement | #13 | `docs/volt/ROUTING_ENGINE_REVIEW.md` §11 | étude seule | `224fa3a8` | non |
@@ -32,7 +32,10 @@ Une ligne par fusion dans `integration/alpha-2` : date, PR et tête fusionnée, 
 
 | Date | PR | Tête | Commit de fusion | CI / APK |
 |---|---|---|---|---|
-| 16/12/2026 | #17 CI | `f47d0466` (CI verte : Plan, Tests and style, Debug APK, Ready to merge) | `e025d219` | CI complète sur la tête d'intégration (vague 0) |
+| 16/12/2026 | #17 CI | `f47d0466` (CI verte : Plan, Tests and style, Debug APK, Ready to merge) | `e025d219` | run [49777544764](https://github.com/GuillaumeDavid23/volt/actions/runs/49777544764) sur `2c16e8f9` : vert (APK après une relance : plugin Gradle introuvable au 1er essai) |
 | 16/12/2026 | #16 identité | `65edfab1` (CI verte sur la PR) | `eb1a74da` | idem |
 | 16/12/2026 | #18 registre | `4ad47f39` (documentation) | `91396f2b` | idem |
 | 16/12/2026 | #22 plan | `e00030f4` (documentation) | `f9b55bdb` | idem ; conflit `docs/volt/README.md` résolu (deux liens gardés) |
+| 16/12/2026 | #24 registre (FB-010) | `6e670019` (documentation) | `cc6ebd58` | CI complète de la tête de cette poussée |
+| 16/12/2026 | #11 trafic | `6c05bb48` (CI verte sur la PR, base `ad48bc9f`) | `edbd9bfd` | idem |
+| 16/12/2026 | #19 cartes autour de vous | `30bb382f` (CI verte sur la PR, base `2c16e8f9`) | `042accd8` | idem ; conflit `ARCHITECTURE.md` résolu (deux lignes gardées) |

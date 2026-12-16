@@ -185,6 +185,11 @@
         android:key="volt_offline_downloads"
         android:title="@string/volt_section_downloads">
         <Preference
+          android:key="volt_nearby_maps"
+          android:title="@string/volt_nearby_title"
+          android:summary="@string/volt_nearby_summary"
+          android:widgetLayout="@layout/volt_preference_chevron" />
+        <Preference
           android:key="volt_manage_maps"
           android:title="@string/volt_manage_maps_title"
           android:summary="@string/volt_manage_maps_summary"

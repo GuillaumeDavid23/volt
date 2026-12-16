@@ -223,6 +223,7 @@ object VoltUi21Scenes {
 
     private val PLUS = listOf(
         R.string.download_maps to R.drawable.ic_download,
+        R.string.volt_nearby_title to R.drawable.ic_volt_pin,
         R.string.volt_home_vehicle to R.drawable.ic_volt_car,
         R.string.start_track_recording to R.drawable.ic_track_recording_off,
         R.string.share_my_location to R.drawable.ic_share,

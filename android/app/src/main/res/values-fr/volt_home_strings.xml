@@ -35,4 +35,5 @@
   <string name="volt_place_position_of">Position du %1$s</string>
   <string name="volt_place_save_as">Enregistrer comme</string>
   <string name="volt_places_history">Historique</string>
+  <string name="volt_nearby_summary">Télécharger les régions à moins de 25, 50 ou 100 km</string>
 </resources>

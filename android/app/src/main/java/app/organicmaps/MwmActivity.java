@@ -2221,6 +2221,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
       // Maps); About VoltNav is in Settings only.
       items.add(new MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, getDownloadMapsCounter(),
                                         this::onDownloadMapsOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.volt_nearby_title, R.drawable.ic_volt_pin,
+                                        () -> startActivity(fr.hexoria.volt.app.maps.VoltNearbyMapsActivity.intent(this))));
       items.add(new MenuBottomSheetItem(R.string.volt_home_vehicle, R.drawable.ic_volt_car,
                                         () -> startActivity(fr.hexoria.volt.app.VoltVehicleActivity.intent(
                                             this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));

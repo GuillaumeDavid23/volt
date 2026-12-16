@@ -8,6 +8,7 @@ import app.organicmaps.downloader.DownloaderActivity
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
+import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
 
 /** Wires the VoltNav rows of the settings hub (res/xml/prefs_main.xml) to their screens. */
@@ -23,6 +24,7 @@ object VoltSettings {
             "volt_nav_voice" to Intent(context, VoiceSettingsActivity::class.java),
             "volt_nav_alerts" to Intent(context, VoltAlertsActivity::class.java),
             "volt_about" to Intent(context, VoltAboutActivity::class.java),
+            "volt_nearby_maps" to VoltNearbyMapsActivity.intent(context),
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
         )

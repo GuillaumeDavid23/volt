@@ -54,3 +54,19 @@ Les tests JVM (36) passent avec kotlinc 2.2.10 et JUnit 4.13.2 ; ktlint 1.8.0 et
 2. Choisir moteur et voix de chaque profil après le Laboratoire vocal sur le S26 Ultra et l'écoute à l'aveugle.
 3. Décider du branchement sur la navigation réelle (modifie `TtsPlayer`, fichier upstream).
 4. Options A ou B seulement avec accord explicite pour un APK GPLv3.
+
+## Suite du 16/12/2026 (option E validée, passage en conduite réelle)
+
+| Demande de Guillaume | État |
+|---|---|
+| Laboratoire : réussites et erreurs séparées | Fait : `BenchSummary` (réussites, erreurs, délais, refus), latences sur les réussites seules ; testé en JVM |
+| Délai par synthèse | Fait : 15 s dans le laboratoire, 2,5 s pour commencer à parler en navigation (`TtsEngineSession`) |
+| Verrouiller moteur, voix et débit pendant la mesure | Fait, avec un bouton « Arrêter la mesure » |
+| Rappels tardifs et focus audio | Fait : rappels ignorés après fermeture ou fin d'une annonce ; focus rendu en fin, erreur, arrêt, sortie d'écran |
+| Repli sur la voix système | Fait dans le laboratoire, l'écran de réglage et la navigation (+ disjoncteur après deux échecs) |
+| Intégration via `TtsPlayer`, désactivée par défaut | Fait : `TtsPlayer.Delegate`, interrupteur éteint par défaut |
+| `SpeechQueue` sur les vrais événements | Fait : consignes du cœur, recalculs, perte de focus, appels (mode audio) |
+| Android Auto, musique, Bluetooth, hors ligne | Mêmes attributs et focus qu'Organic Maps, recommandation limitée aux voix hors ligne ; **non essayé** |
+| Interface simple, détection, installation guidée, aperçu | Fait : `VoiceSettingsActivity` ; **non vu sur téléphone** |
+| Marmalade, Piper, Kokoro sans choix définitif | Ordre de recommandation provisoire, aucune voix figée |
+| Apache 2.0, pas de cloud obligatoire | Respecté : aucun moteur embarqué, aucun service réseau requis |

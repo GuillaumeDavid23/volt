@@ -1,6 +1,6 @@
 # VoltNav Voice : étude et preuve de concept
 
-État au 16/12/2026 : **chantier expérimental, PR #6 en brouillon, aucune fusion prévue**. Rien n'est branché sur la navigation : la voix Android actuelle reste la seule utilisée. Un écran « Laboratoire vocal » permet de comparer sur le téléphone les moteurs vocaux installés ; il n'a encore été essayé ni sur le S26 Ultra ni dans Android Auto. Rapport des corrections demandées par la contre-expertise : [VOICE_REVIEW_REPORT.md](VOICE_REVIEW_REPORT.md).
+État au 16/12/2026, 8 h : **chantier expérimental, PR #6 en brouillon, aucune fusion prévue sans accord de Guillaume**. Guillaume a validé l'option E (moteur vocal installé à part) le 16/12. La voix choisie peut maintenant servir **pendant une vraie navigation**, derrière un interrupteur expérimental **désactivé par défaut** (Paramètres › Voix de navigation) ; interrupteur éteint, la navigation suit exactement le chemin Organic Maps d'origine. **Rien de cela n'a encore été essayé sur le S26 Ultra, en voiture ni dans Android Auto** : seules la compilation, les tests JVM et l'analyse statique ont été faits. Rapport des corrections demandées par la contre-expertise : [VOICE_REVIEW_REPORT.md](VOICE_REVIEW_REPORT.md).
 
 ## Objectif
 
@@ -13,6 +13,37 @@ Donner à VoltNav une identité sonore (voix naturelle, formulations propres, si
 - Les noms de rues sont annoncés si l'option « Annoncer les noms de rues » est active, en assemblant « distance + manœuvre + sur + rue ».
 - Le bouton « couper la voix » de la notification de navigation (PR #4) passe par `TtsPlayer.setEnabled` : toute autre voix doit lire le même réglage.
 - Tournures françaises maladroites dans `data/sound-strings/fr.json` (« Dans un virgule cinq kilomètre », « Dans cents mètres ») : à corriger dans `data/strings/sound.txt` puis régénération. En attendant, `SpeechNormalizer` corrige « virgule cinq ».
+
+## Voix naturelle en navigation (expérimental, option E)
+
+### Ce qui est réellement en place (compilé, testé en JVM, jamais essayé sur téléphone)
+
+- **Paramètres › Voix de navigation** (`VoiceSettingsActivity`) : interrupteur « Utiliser pendant la navigation (expérimental) », éteint par défaut ; trois choix : *Voix système*, *Voix naturelle recommandée*, *Personnalisation avancée* (moteur, voix française, débit 80 à 130 %, niveau complète / essentielle / silencieuse). L'écran interroge chaque moteur installé (voix françaises hors ligne et réseau), propose d'installer Marmalade, SherpaTTS et HayaiTTS s'ils manquent (lien F-Droid ou GitHub ; VoltNav ne les inclut pas), ouvre le téléchargement de voix d'un moteur (`ACTION_INSTALL_TTS_DATA`) et les réglages Android de synthèse vocale, et fait écouter un aperçu avec la voix qu'utiliserait la navigation (repli sur la voix système si l'aperçu échoue). Le Laboratoire vocal est accessible depuis cet écran.
+- **Recommandation provisoire** (`NaturalVoiceRecommender`) : premier moteur installé ayant une voix française *hors ligne*, dans l'ordre de test demandé par Guillaume : Marmalade, HayaiTTS (Piper, Kokoro), SherpaTTS (Piper), puis Google, puis Samsung. Ce n'est **pas** un choix de voix : il sera revu après l'écoute sur le S26 Ultra et la comparaison avec les meilleures voix Samsung et Google.
+- **Branchement** (`VoltNavVoice`, point d'accroche `TtsPlayer.Delegate`) : quand l'interrupteur est allumé, chaque lot de consignes du cœur (`nativeGenerateNotifications`) devient une annonce (`NavAnnouncementPlanner` : type, échéance, expiration, niveau d'assistance avec le type de manœuvre et la présence de voies) confiée à `SpeechQueue`, puis dite par le moteur choisi avec les mêmes attributs audio qu'Organic Maps (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, focus transitoire qui baisse la musique, silence de 50 ms quand la musique joue pour réveiller une sortie Bluetooth, mode SCO conservé avec un kit mains libres), le volume et le bouton « couper la voix » d'Organic Maps.
+- **Repli garanti sur la voix système** : moteur pas encore prêt ou en échec au démarrage, langue des consignes absente du moteur, erreur, refus, annonce non commencée après 2,5 s ou trop longue : la consigne est dite par le chemin Organic Maps inchangé. Après deux échecs de suite, le moteur est mis de côté 10 minutes (`EngineCircuitBreaker`). En mode *Voix système*, seul le niveau d'assistance s'applique, la voix reste celle d'Organic Maps.
+- **Recalcul et nouvel itinéraire** : annonce en cours arrêtée, file vidée. **Appel ou autre app qui prend le focus** : arrêt, consigne urgente rejouée une fois à la reprise si elle n'a pas expiré (une consigne « maintenant » expire après 6 s), sinon abandonnée.
+- **Bilan de trajet** : à la fin de chaque navigation avec l'interrupteur allumé, l'écran affiche le moteur utilisé, son démarrage à froid, le nombre de consignes dites par lui, d'échecs, de replis sur la voix système, d'annonces écartées par le niveau, expirées ou interrompues. C'est la preuve à regarder après un essai, pas une impression.
+- **Laboratoire vocal corrigé** : réussites, erreurs, délais dépassés et refus comptés à part, latences calculées sur les seules réussites (la première réussite est donnée à part, elle paie le chargement du modèle) ; délai de 15 s par synthèse ; moteur, voix, débit et aperçu verrouillés pendant la mesure (bouton « Arrêter la mesure ») ; rappels tardifs d'un moteur abandonné ignorés ; focus audio rendu à la fin, en cas d'erreur, d'arrêt et en quittant l'écran ; aperçu en échec rejoué avec la voix système.
+
+### Limites connues
+
+- La première consigne d'un trajet peut partir sur la voix système : le moteur choisi est ouvert quand l'itinéraire est calculé et met parfois plusieurs secondes à démarrer.
+- Pendant un repli, la file ne sait pas quand la voix système a fini (Organic Maps ne le signale pas) : elle attend une durée estimée (90 ms par caractère).
+- La détection d'appel repose sur le mode audio et la perte du focus, sans permission supplémentaire ; une app de VoIP qui ne prend pas le focus n'est pas détectée.
+- Les consignes restent les phrases d'Organic Maps (pas de personnalité Nova/Atlas/Pulse en navigation pour l'instant) ; seules les abréviations sont développées (`SpeechNormalizer`, sans respellings espeak, inutiles pour ces moteurs).
+- Un moteur qui joue lui-même son audio sans passer par Android pourrait ignorer les attributs de navigation : à vérifier dans Android Auto pour chaque moteur.
+- Rien n'est validé en voiture : routage Android Auto, Bluetooth, musique, appels et minutage sont à essayer (liste ci-dessous).
+
+### Essais à faire sur le S26 Ultra puis en voiture
+
+1. Installer Marmalade (F-Droid), SherpaTTS (F-Droid, voix Piper siwis ou upmc) et HayaiTTS (GitHub, voix Piper et Kokoro françaises si proposées) ; vérifier dans l'écran que chacun annonce une voix française hors ligne.
+2. Laboratoire vocal, pour chaque moteur et pour les meilleures voix Samsung et Google : démarrage à froid, P50/P95 des phrases suivantes, nombre d'erreurs ; garder les CSV.
+3. Écoute à l'aveugle à l'arrêt (kit `voltnav-voice/ecoute-aveugle`), puis choix provisoire.
+4. Interrupteur allumé, trajet court connu sans Android Auto : chaque consigne dite une seule fois, au bon moment par rapport à la voix système, noms de rues des Hauts-de-France compréhensibles ; lire le bilan de trajet.
+5. Même trajet avec musique en Bluetooth : la musique baisse puis reprend ; un appel entrant pendant une consigne : la consigne s'arrête, l'appel n'est pas perturbé, une consigne urgente non expirée est redite après.
+6. Android Auto (e-208) : la voix sort par la voiture, comme la voix système ; mode avion pour confirmer le hors ligne.
+7. Forcer un échec (désinstaller le moteur ou couper ses voix) : la voix système doit prendre le relais sans silence.
 
 ## Options étudiées
 
@@ -142,7 +173,7 @@ Le type vient de `CarDirection` (miroir `ManeuverType`) et le changement de voie
 
 ## File d'annonces (`SpeechQueue`)
 
-Logique pure, testée (`SpeechQueueTest`), pas encore branchée :
+Logique pure, testée (`SpeechQueueTest`, scénario de navigation dans `NavVoiceTest`), branchée sur la navigation par `VoltNavVoice` quand l'interrupteur expérimental est allumé. Avec un moteur installé, la synthèse se fait pendant la lecture : chaque annonce est « prête » tout de suite et l'échéance porte sur le début de la parole (2,5 s).
 
 - une annonce à la fois, priorité la plus haute d'abord ;
 - clé (version d'itinéraire, manœuvre, type) : jamais dite deux fois ; un son neuronal arrivé après le repli est ignoré ;
@@ -175,15 +206,20 @@ Futures annonces, une fois la donnée fiable : recalcul d'arrêt si la batterie 
 | `ev/voice/SpeechQueue.kt` | Échéances, annulation, repli, sans doublon, interruptions, recalculs |
 | `ev/voice/SpeechRouter.kt` | Choix de la source, latence apprise, cache LRU (clé : pack, version, locuteur, débit, normaliseur, texte) |
 | `ev/voice/VoiceBench.kt` | Phrases du banc, percentiles, moteurs connus et chaîne de repli |
+| `ev/voice/NavVoice.kt` | Choix stocké (`NavVoiceChoice`, navigation éteinte par défaut), recommandation provisoire, `NavAnnouncementPlanner`, `EngineCircuitBreaker` |
+| `app/.../voice/TtsEngineSession.kt` | Connexion à un moteur installé : délai de démarrage, délai par annonce, rappels tardifs ignorés |
+| `app/.../voice/NavAudioFocus.kt` | Focus audio identique à celui d'Organic Maps, détection d'appel |
+| `app/.../voice/VoltNavVoice.kt` | Branchement expérimental sur la navigation, repli, bilan de trajet |
+| `app/.../voice/VoiceSettingsActivity.kt` | Écran « Voix de navigation » |
 | `app/.../voice/VoiceLabActivity.kt` | Laboratoire vocal (option E) |
 
-Points d'accroche upstream ajoutés : une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, une activité dans `AndroidManifest.xml`.
+Points d'accroche upstream : `TtsPlayer.java` (interface `Delegate`, champ `sDelegate`, chemin d'origine renommé `playTurnNotificationsWithSystemVoice`, appel du délégué dans `stop()`), une ligne dans `MwmApplication.java`, une entrée dans `prefs_main.xml`, trois lignes dans `SettingsPrefsFragment.java`, deux activités dans `AndroidManifest.xml`. Sans délégué installé (interrupteur éteint), `TtsPlayer` se comporte exactement comme avant.
 
 ## Décisions restantes (Guillaume)
 
-1. Voie principale : E (moteur installé à part, Apache 2.0 intacte), recommandée pour commencer ; A ou B seulement avec accord explicite pour un APK GPLv3 ; F en complément sur S26.
-2. Moteur et voix de chaque profil, après le banc sur le S26 Ultra et l'écoute à l'aveugle.
-3. Brancher ou non `SpeechQueue` et le choix de moteur sur la navigation réelle (modifie `TtsPlayer`, upstream).
+1. ~~Voie principale~~ : option E validée par Guillaume le 16/12/2026 (Apache 2.0 intacte, aucune dépendance cloud obligatoire). A ou B seulement avec accord explicite pour un APK GPLv3 ; F en complément éventuel.
+2. Moteur et voix recommandés, après le banc sur le S26 Ultra, l'écoute à l'aveugle et la comparaison avec Samsung et Google.
+3. Fusion de la PR #6 (interrupteur éteint par défaut) dans un APK de test commun, puis activation par défaut seulement après les essais routiers.
 
 ## Validations restantes
 

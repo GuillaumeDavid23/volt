@@ -47,8 +47,8 @@
 - 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - 🟡 Pictogrammes de manœuvre redessinés au style Volt, instruction écrite sous la distance, compteur sombre la nuit, bulles d'alternatives en pastilles (compilé, non essayé sur téléphone)
 - ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
-- 🟡 VoltNav Voice : étude, mesures sur CPU cloud, logique testée (profils, niveaux d'assistance, file d'annonces, annonces VE prudentes) et Laboratoire vocal ; rien de branché sur la navigation ni d'essayé sur le téléphone (voir `VOICE.md`)
-- ⬜ VoltNav Voice : mesures sur le S26 Ultra, écoute à l'aveugle, choix des voix, branchement sur la navigation, essais Android Auto
+- 🟡 VoltNav Voice : option E validée ; écran « Voix de navigation » et branchement sur la navigation derrière un interrupteur expérimental éteint par défaut, repli sur la voix système, Laboratoire vocal corrigé ; compilé et testé en JVM, **jamais essayé sur téléphone ni en voiture** (voir `VOICE.md`)
+- ⬜ VoltNav Voice : mesures sur le S26 Ultra, écoute à l'aveugle, choix de la voix recommandée, essais routiers et Android Auto, activation par défaut
 
 ## Phase 5 : améliorations
 

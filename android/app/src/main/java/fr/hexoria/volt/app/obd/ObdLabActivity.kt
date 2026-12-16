@@ -25,17 +25,17 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
-import fr.hexoria.volt.ev.TelemetryStatus
-import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.BleSerialProfiles
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdLogEntry
@@ -75,6 +75,8 @@ class ObdLabFragment : Fragment() {
     private lateinit var values: TextView
     private lateinit var navigation: TextView
     private lateinit var rawLog: TextView
+    private lateinit var approveButton: Button
+    private lateinit var revokeButton: Button
 
     private val found = linkedMapOf<String, Found>()
     private var scanning = false
@@ -200,10 +202,16 @@ class ObdLabFragment : Fragment() {
         content.addView(header(R.string.volt_obd_lab_navigation))
         navigation = text(null)
         content.addView(navigation)
+        approveButton = button(R.string.volt_obd_approve) { askApproval() }
+        content.addView(approveButton)
+        revokeButton = button(R.string.volt_obd_revoke) {
+            VoltSetup.setApproved(requireContext(), VoltSetup.profile(requireContext()), false, "revoked in lab")
+        }
+        content.addView(revokeButton)
+        content.addView(button(R.string.volt_manual_button) { VoltBatteryUi.askManualLevel(requireContext()) })
+        content.addView(button(R.string.volt_obd_lab_read_now) { VoltSetup.obdProvider?.pollNow() })
+        content.addView(button(R.string.volt_obd_export_readings) { exportReadings() })
         val actions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(
-            button(R.string.volt_obd_lab_read_now) { (VoltVehicle.provider as? ObdVehicleDataProvider)?.pollNow() },
-        )
         actions.addView(button(R.string.volt_obd_lab_export) { exportLog() })
         actions.addView(button(R.string.volt_obd_lab_clear) { VoltSetup.obdLog.clear() })
         content.addView(actions)
@@ -331,21 +339,30 @@ class ObdLabFragment : Fragment() {
     private fun renderProfile() {
         val p = VoltSetup.profile(requireContext())
         val socConf = p.navigationSocConfidence
-        val usable = socConf?.usableForNavigation == true
+        val usable = socConf == PidConfidence.CROSS_CHECKED || socConf == PidConfidence.VEHICLE_VALIDATED
         profileNote.text = p.generationNote + "\n" + getString(
             if (usable) R.string.volt_obd_lab_profile_nav_ok else R.string.volt_obd_lab_profile_nav_blocked,
         ) + if (p.energyProfile == null) "\n" + getString(R.string.volt_obd_lab_profile_no_energy) else ""
     }
 
     private fun renderLive() {
-        val provider = VoltVehicle.provider
-        val obd = provider as? ObdVehicleDataProvider
+        val obd = VoltSetup.obdProvider
         val now = System.currentTimeMillis()
+        status.text = statusLines(obd, now).joinToString("\n")
+        renderRest(obd, now)
+    }
+
+    private fun statusLines(obd: ObdVehicleDataProvider?, now: Long): List<String> {
         val lines = mutableListOf<String>()
-        lines += getString(stateRes(provider?.connectionState))
+        lines += getString(stateRes(obd?.connectionState))
         if (obd != null) {
             val s = obd.stats
             lines += obd.transportDescription
+            lines += getString(
+                R.string.volt_obd_lab_link_times,
+                s.linkUpSinceMs?.let { VoltBatteryUi.age(requireContext(), now - it) } ?: "—",
+                s.lastValidMs?.let { VoltBatteryUi.age(requireContext(), now - it) } ?: "—",
+            )
             lines += getString(R.string.volt_obd_lab_adapter_version, s.adapterVersion ?: "?", s.adapterVoltage ?: "?")
             lines += getString(
                 R.string.volt_obd_lab_counters,
@@ -358,19 +375,22 @@ class ObdLabFragment : Fragment() {
             )
             s.lastError?.let { lines += getString(R.string.volt_obd_lab_last_error, it) }
         }
-        status.text = lines.joinToString("\n")
+        return lines
+    }
 
+    private fun renderRest(obd: ObdVehicleDataProvider?, now: Long) {
         values.text = obd?.let { renderReadings(it.readings, now) } ?: getString(R.string.volt_obd_lab_no_values)
 
-        navigation.text = getString(
-            when (VoltVehicle.telemetryStatus(now)) {
-                TelemetryStatus.NO_SOURCE -> R.string.volt_obd_lab_nav_none
-                TelemetryStatus.WAITING -> R.string.volt_obd_lab_nav_waiting
-                TelemetryStatus.LIVE_MEASURED -> R.string.volt_obd_lab_nav_measured
-                TelemetryStatus.LIVE_SIMULATED -> R.string.volt_obd_lab_nav_simulated
-                TelemetryStatus.STALE -> R.string.volt_obd_lab_nav_stale
-            },
-        )
+        val profile = VoltSetup.profile(requireContext())
+        val approvedAt = VoltSetup.approvalTime(requireContext(), profile)
+        val approval = if (approvedAt != null) {
+            getString(R.string.volt_obd_approved_since, DATE_FORMAT.format(Date(approvedAt)))
+        } else {
+            getString(R.string.volt_obd_not_approved)
+        }
+        navigation.text = (VoltBatteryUi.provenanceLines(requireContext(), now) + approval).joinToString("\n")
+        approveButton.visibility = if (approvedAt == null && obd != null) View.VISIBLE else View.GONE
+        revokeButton.visibility = if (approvedAt != null) View.VISIBLE else View.GONE
 
         val entries = VoltSetup.obdLog.snapshot().takeLast(RAW_LINES)
         val fmt = SimpleDateFormat("HH:mm:ss", Locale.ROOT)
@@ -460,9 +480,56 @@ class ObdLabFragment : Fragment() {
 
     // ---- Export ----
 
+    /** Approval needs a fresh measured battery level and the driver's comparison with the dashboard. */
+    private fun askApproval() {
+        val ctx = requireContext()
+        val obd = VoltSetup.obdProvider ?: return
+        val profile = obd.profile
+        val soc = obd.readings[profile.navigationSoc]
+        if (soc == null || System.currentTimeMillis() - soc.timestampMs > APPROVAL_MAX_AGE_MS) {
+            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_approve_need_reading)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        val value = soc.value.roundToInt()
+        val warning = if (soc.confidence ==
+            PidConfidence.ASSUMED
+        ) {
+            "\n\n" + getString(R.string.volt_obd_approve_assumed)
+        } else {
+            ""
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.volt_obd_approve)
+            .setMessage(getString(R.string.volt_obd_approve_question, value) + warning)
+            .setPositiveButton(R.string.volt_obd_approve_yes) { _, _ ->
+                VoltSetup.setApproved(ctx, profile, true, "obd=${"%.1f".format(Locale.ROOT, soc.value)} % confirmed")
+            }
+            .setNegativeButton(R.string.volt_obd_approve_no) { _, _ ->
+                VoltSetup.obdLog.event("driver says dashboard differs from obd=${soc.value}")
+            }
+            .show()
+    }
+
+    private fun exportReadings() {
+        val ctx = requireContext()
+        val files = VoltSetup.readingsStore(ctx).files()
+        if (files.isEmpty()) {
+            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_export_none)
+                .setPositiveButton(android.R.string.ok, null).show()
+            return
+        }
+        val uris = ArrayList(files.map { FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", it) })
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE)
+            .setType("text/csv")
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, getString(R.string.volt_obd_export_readings)))
+    }
+
     private fun exportLog() {
         val ctx = requireContext()
-        val obd = VoltVehicle.provider as? ObdVehicleDataProvider
+        val obd = VoltSetup.obdProvider
         val header = listOf(
             "app ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             "android ${Build.VERSION.SDK_INT} ${Build.MANUFACTURER} ${Build.MODEL}",
@@ -522,5 +589,7 @@ class ObdLabFragment : Fragment() {
         const val MS_PER_S = 1000
         const val MIN_SOC_FOR_CAPACITY = 20.0
         const val DEVICE_TYPE_LE = 2 // BluetoothDevice.DEVICE_TYPE_LE
+        const val APPROVAL_MAX_AGE_MS = 30_000L
+        val DATE_FORMAT = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
     }
 }

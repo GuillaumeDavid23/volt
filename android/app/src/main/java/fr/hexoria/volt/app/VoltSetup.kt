@@ -1,7 +1,11 @@
 package fr.hexoria.volt.app
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -11,7 +15,10 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.ObdReadingsStore
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.ManualVehicleDataProvider
+import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.ObdLog
@@ -35,6 +42,9 @@ object VoltSetup {
     private const val KEY_PROFILE = "volt_obd_profile"
     private const val KEY_SIMULATION = "volt_simulation"
     private const val KEY_SIM_SCENARIO = "volt_sim_scenario"
+    private const val KEY_MANUAL_SOC = "volt_manual_soc"
+    private const val KEY_MANUAL_TIME = "volt_manual_time"
+    private const val KEY_APPROVED_PREFIX = "volt_obd_nav_approved_"
 
     enum class Transport { BLE, SPP }
 
@@ -47,6 +57,16 @@ object VoltSetup {
     var simulator: SimulatedElm327? = null
         private set
 
+    /** The adapter (or simulator) source, null when OBD2 is off. */
+    @Volatile
+    var obdProvider: ObdVehicleDataProvider? = null
+        private set
+
+    /** Battery level typed by the driver: the fallback when OBD2 is off, not approved or silent. */
+    @JvmField
+    val manual = ManualVehicleDataProvider()
+
+    private var readings: ObdReadingsStore? = null
     private var lifecycleInstalled = false
     private var appVisible = true
     private var paused = false
@@ -57,8 +77,12 @@ object VoltSetup {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val profile = profile(app)
         val address = prefs.getString(KEY_OBD_ADDRESS, null)
+        if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {
+            manual.restore(prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(), prefs.getLong(KEY_MANUAL_TIME, 0L))
+        }
+        val store = readings ?: ObdReadingsStore(app).also { readings = it }
         simulator = null
-        val provider: VehicleDataProvider? = when {
+        val obd: ObdVehicleDataProvider? = when {
             prefs.getBoolean(KEY_SIMULATION, false) -> {
                 val sim = SimulatedElm327(profile, simulationScenario(app), driveKw = SIM_DRIVE_KW)
                 simulator = sim
@@ -70,24 +94,80 @@ object VoltSetup {
 
             else -> null
         }
+        obd?.navigationApproved = isApproved(app, profile)
+        obd?.recorder = store::append
+        obdProvider = obd
         paused = false
+        val provider: VehicleDataProvider? = when {
+            obd != null -> PriorityVehicleDataProvider(listOf(obd, manual))
+            manual.lastBattery != null -> manual
+            else -> null
+        }
         VoltVehicle.use(provider, profile.energyProfile ?: VoltVehicle.profile)
-        installLifecycle()
+        installLifecycle(app)
     }
+
+    /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
+    fun enterManual(context: Context, socPercent: Double) {
+        manual.enter(socPercent)
+        val b = manual.lastBattery ?: return
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putFloat(KEY_MANUAL_SOC, b.socPercent.toFloat())
+            putLong(KEY_MANUAL_TIME, b.timestampMs)
+        }
+        obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
+        if (VoltVehicle.provider == null) VoltVehicle.use(manual, VoltVehicle.profile)
+    }
+
+    /** Whether the driver approved this profile's battery level for navigation (OBD lab, after a dashboard check). */
+    fun isApproved(context: Context, profile: ObdVehicleProfile): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_APPROVED_PREFIX + profile.id)
+
+    fun approvalTime(context: Context, profile: ObdVehicleProfile): Long? =
+        PreferenceManager.getDefaultSharedPreferences(context).getLong(KEY_APPROVED_PREFIX + profile.id, -1)
+            .takeIf { it > 0 }
+
+    fun setApproved(context: Context, profile: ObdVehicleProfile, approved: Boolean, detail: String) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            if (approved) {
+                putLong(KEY_APPROVED_PREFIX + profile.id, System.currentTimeMillis())
+            } else {
+                remove(KEY_APPROVED_PREFIX + profile.id)
+            }
+        }
+        obdLog.event("navigation approval ${if (approved) "GRANTED" else "REVOKED"} for ${profile.id}: $detail")
+        obdProvider?.takeIf { it.profile == profile }?.navigationApproved = approved
+    }
+
+    fun readingsStore(context: Context): ObdReadingsStore =
+        readings ?: ObdReadingsStore(context.applicationContext).also { readings = it }
 
     private fun transport(context: Context, address: String): ObdTransport {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val name = prefs.getString(KEY_OBD_NAME, null)
         // Before BLE support every saved adapter was a paired Bluetooth Classic one.
         return when (transportType(context)) {
-            Transport.BLE -> BleObdTransport(context, address, name, obdLog)
+            Transport.BLE -> BleObdTransport(context, address, name, obdLog) { obdProvider?.pollNow() }
             Transport.SPP -> BluetoothSppTransport(address, name)
         }
     }
 
-    private fun installLifecycle() {
+    private fun installLifecycle(app: Context) {
         if (lifecycleInstalled) return
         lifecycleInstalled = true
+        // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).
+        ContextCompat.registerReceiver(
+            app,
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, intent: Intent) {
+                    val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                    obdLog.event("bluetooth state $state")
+                    if (state == BluetoothAdapter.STATE_ON) obdProvider?.pollNow()
+                }
+            },
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {

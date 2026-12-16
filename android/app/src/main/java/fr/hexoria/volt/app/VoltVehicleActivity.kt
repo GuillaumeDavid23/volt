@@ -22,7 +22,6 @@ import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.ev.ConnectionState
-import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
@@ -79,6 +78,12 @@ class VoltVehicleFragment : Fragment() {
                 Button(ctx).apply {
                     setText(R.string.volt_obd_lab_open)
                     setOnClickListener { startActivity(Intent(ctx, ObdLabActivity::class.java)) }
+                },
+            )
+            addView(
+                Button(ctx).apply {
+                    setText(R.string.volt_manual_button)
+                    setOnClickListener { VoltBatteryUi.askManualLevel(ctx) { renderStatus() } }
                 },
             )
             addView(simulation)
@@ -140,24 +145,10 @@ class VoltVehicleFragment : Fragment() {
     }
 
     private fun renderStatus() {
-        val provider = VoltVehicle.provider
-        val battery = provider?.lastBattery
+        val obd = VoltSetup.obdProvider
         val lines = mutableListOf<String>()
-        lines += getString(stateText(provider?.connectionState))
-        if (battery != null) {
-            val ageS = battery.ageMs(System.currentTimeMillis()) / 1000
-            val origin = getString(
-                if (battery.origin ==
-                    DataOrigin.SIMULATED
-                ) {
-                    R.string.volt_origin_simulated
-                } else {
-                    R.string.volt_origin_measured
-                },
-            )
-            lines += getString(R.string.volt_soc_line, battery.socPercent.roundToInt(), origin, ageS)
-            battery.packVoltageV?.let { lines += "${it.roundToInt()} V" }
-        }
+        lines += getString(stateText(if (obd != null) obd.connectionState else null))
+        lines += VoltBatteryUi.provenanceLines(requireContext())
         VoltVehicle.rangeKm()?.let { lines += getString(R.string.volt_range_line, it.roundToInt()) }
         status.text = lines.joinToString("\n")
     }

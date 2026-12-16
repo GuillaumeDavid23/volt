@@ -35,6 +35,7 @@ class BleObdTransport(
     private val address: String,
     private val name: String?,
     private val log: ObdLog? = null,
+    private val onLinkLost: () -> Unit = {},
 ) : ObdTransport {
     override val description: String get() = "BLE ${name ?: "?"} ${ObdLog.shortAddress(address)}"
 
@@ -63,7 +64,10 @@ class BleObdTransport(
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             connected = newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS
             events.offer(Event.Connection(connected, status))
-            if (!connected) incoming.offer(LINK_DOWN)
+            if (!connected) {
+                incoming.offer(LINK_DOWN)
+                if (gatt != null) onLinkLost() // not after our own close()
+            }
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {

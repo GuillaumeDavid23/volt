@@ -25,11 +25,15 @@ class ManualVehicleDataProvider(private val clock: () -> Long = System::currentT
         publish(ConnectionState.CONNECTED, reading(socPercent, now, drivingBudgetMs?.let { now + it }))
     }
 
-    /** Restores an entry saved before the app restarted, keeping its original time so its age stays true. */
+    /**
+     * Restores an entry saved before the app restarted, keeping its original time and validity so a restart never
+     * lengthens it. An expired entry comes back stale, shown with its age.
+     */
     @Synchronized
-    fun restore(socPercent: Double, timestampMs: Long) {
+    @JvmOverloads
+    fun restore(socPercent: Double, timestampMs: Long, validUntilMs: Long? = null) {
         if (socPercent !in 0.0..100.0) return
-        publish(ConnectionState.CONNECTED, reading(socPercent, timestampMs, null))
+        publish(ConnectionState.CONNECTED, reading(socPercent, timestampMs, validUntilMs))
     }
 
     /** Forgets the entry (another vehicle was selected). */
@@ -50,8 +54,14 @@ class ManualVehicleDataProvider(private val clock: () -> Long = System::currentT
         publish(connectionState, b.copy(validUntilMs = until))
     }
 
-    private fun reading(soc: Double, ts: Long, validUntil: Long?) =
-        BatteryState(soc, ts, DataOrigin.MANUAL, source = TelemetrySource.MANUAL, validUntilMs = validUntil)
+    private fun reading(soc: Double, ts: Long, validUntil: Long?) = BatteryState(
+        soc,
+        ts,
+        DataOrigin.MANUAL,
+        source = TelemetrySource.MANUAL,
+        validUntilMs = validUntil,
+        trust = DataTrust.TYPED_BY_DRIVER,
+    )
 
     companion object {
         /** Battery share a typed value may drift by before it is treated as stale. */

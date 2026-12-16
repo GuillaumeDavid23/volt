@@ -18,7 +18,29 @@ class ObdVehicleProfile(
     val init: List<String>,
     val requests: List<ObdRequest>,
     val navigationSoc: Signal = Signal.SOC_DISPLAY,
+    /** Bump when a decoding formula changes: formulas are code and do not show in [fingerprint] otherwise. */
+    val decoderVersion: Int = 1,
 ) {
+    /**
+     * What a driver approval is worth: the commands sent, the bytes read, the signals, their confidence and the
+     * decoder version. Any change gives another value, so an approval given for the old decoding no longer applies.
+     */
+    val fingerprint: String by lazy {
+        val text = buildString {
+            append(id).append("|v").append(decoderVersion).append("|").append(navigationSoc)
+            init.forEach { append("|").append(it) }
+            requests.forEach { r ->
+                append("|").append(r.txHeader).append(">").append(r.rxHeader).append(":").append(r.command)
+                r.signals.forEach { append(",").append(it.signal).append("=").append(it.confidence) }
+            }
+        }
+        java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+            .take(FINGERPRINT_BYTES).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+    }
+
+    /** Short id of this setup for readings: profile and fingerprint. */
+    val vehicleId: String get() = "$id#$fingerprint"
+
     /** Adapter commands to talk to [request]'s ECU. Only adapter-local AT commands. */
     fun selectEcu(request: ObdRequest): List<String> =
         listOf("ATSH${request.txHeader}", "ATFCSH${request.txHeader}", "ATCRA${request.rxHeader}")
@@ -26,6 +48,10 @@ class ObdVehicleProfile(
     fun signal(signal: Signal): ObdSignalDef? = requests.flatMap { it.signals }.firstOrNull { it.signal == signal }
 
     val navigationSocConfidence: PidConfidence? get() = signal(navigationSoc)?.confidence
+
+    private companion object {
+        const val FINGERPRINT_BYTES = 6
+    }
 }
 
 /**

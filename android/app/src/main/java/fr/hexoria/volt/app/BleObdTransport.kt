@@ -238,6 +238,18 @@ class BleObdTransport(
         }
     }
 
+    /** Discards notifications until a '>' prompt or [maxMs]: a late answer never becomes the next one. */
+    override fun drain(maxMs: Long) {
+        val s = session ?: return
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(maxMs)
+        while (true) {
+            val left = deadline - System.nanoTime()
+            if (left <= 0) return
+            val packet = s.incoming.poll(left, TimeUnit.NANOSECONDS) ?: return
+            if (packet === LINK_DOWN || packet.contains('>'.code.toByte())) return
+        }
+    }
+
     @Suppress("ThrowsCount") // Each failure has its own message for the diagnostic log.
     private fun write(
         session: Session,

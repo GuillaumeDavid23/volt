@@ -32,7 +32,7 @@ But : lire le vrai pourcentage de batterie de la voiture et le comparer au table
 | 10 | Éteindre la voiture (sortir du READY), attendre 1 min | État « véhicule en veille », la dernière valeur reste affichée avec son âge |
 | 11 | Remettre en READY | Retour à « Connecté au véhicule » en moins de 30 s, valeurs relues |
 | 11b | Couper le Bluetooth du téléphone 10 s, le rallumer | « Liaison perdue » puis reconnexion seule en moins de 60 s, compteur « reconnexions » +1 |
-| 11c | « Ne plus utiliser le niveau OBD2 pour la navigation », puis « Saisir le niveau affiché au tableau de bord » | Écran Véhicule : « ✎ NN % », source saisie manuelle. Revalider : l'OBD2 reprend la main |
+| 11c | « Ne plus utiliser le niveau OBD2 pour la navigation », puis « Saisir le niveau affiché au tableau de bord » | Écran Véhicule : « ✎ NN % », source saisie manuelle. Revalider : l'OBD2 reprend la main. Au retour avec un autre niveau de batterie, « Ajouter une comparaison avec le tableau de bord » |
 | 12 | « Exporter le journal » et « Exporter les relevés horodatés (CSV) », les envoyer (mail à soi-même, Drive) | `voltnav-obd-….txt` sans adresse Bluetooth complète ; `voltnav-obd-AAAA-MM-JJ.csv` lisible dans un tableur |
 | 13 | Éteindre la voiture, débrancher le Vgate | |
 

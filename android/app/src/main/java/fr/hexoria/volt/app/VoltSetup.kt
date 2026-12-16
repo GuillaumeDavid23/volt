@@ -14,14 +14,17 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
+import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.obd.ObdReadingsStore
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DrivingDetector
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.obd.ObdApproval
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdProfiles
 import fr.hexoria.volt.ev.obd.ObdTransport
@@ -45,7 +48,10 @@ object VoltSetup {
     private const val KEY_SIM_SCENARIO = "volt_sim_scenario"
     private const val KEY_MANUAL_SOC = "volt_manual_soc"
     private const val KEY_MANUAL_TIME = "volt_manual_time"
-    private const val KEY_APPROVED_PREFIX = "volt_obd_nav_approved_"
+    private const val KEY_MANUAL_UNTIL = "volt_manual_valid_until"
+
+    // "a1" format of ObdApproval. Approvals saved by the earlier per-profile key are ignored on purpose.
+    private const val KEY_APPROVED_PREFIX = "volt_obd_approval_"
 
     enum class Transport { BLE, SPP }
 
@@ -79,7 +85,11 @@ object VoltSetup {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
         val profile = profile(app)
         if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {
-            manual.restore(prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(), prefs.getLong(KEY_MANUAL_TIME, 0L))
+            manual.restore(
+                prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(),
+                prefs.getLong(KEY_MANUAL_TIME, 0L),
+                prefs.getLong(KEY_MANUAL_UNTIL, -1L).takeIf { it >= 0 },
+            )
         }
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
         val obd = createObdProvider(app, profile)
@@ -119,33 +129,63 @@ object VoltSetup {
     /** Records a battery level read on the dashboard. Shown as "manual" with its age, stale after 30 min. */
     fun enterManual(context: Context, socPercent: Double) {
         manual.enter(socPercent)
-        val b = manual.lastBattery ?: return
-        PreferenceManager.getDefaultSharedPreferences(context).edit {
-            putFloat(KEY_MANUAL_SOC, b.socPercent.toFloat())
-            putLong(KEY_MANUAL_TIME, b.timestampMs)
-        }
+        saveManual(context)
         obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
         if (VoltVehicle.provider == null) VoltVehicle.use(manual, VoltVehicle.profile)
     }
 
-    /** Whether the driver approved this profile's battery level for navigation (OBD lab, after a dashboard check). */
-    fun isApproved(context: Context, profile: ObdVehicleProfile): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_APPROVED_PREFIX + profile.id)
-
-    fun approvalTime(context: Context, profile: ObdVehicleProfile): Long? =
-        PreferenceManager.getDefaultSharedPreferences(context).getLong(KEY_APPROVED_PREFIX + profile.id, -1)
-            .takeIf { it > 0 }
-
-    fun setApproved(context: Context, profile: ObdVehicleProfile, approved: Boolean, detail: String) {
+    /** Saves the typed level with its time and validity, so a restart never lengthens it. */
+    private fun saveManual(context: Context) {
+        val b = manual.lastBattery
         PreferenceManager.getDefaultSharedPreferences(context).edit {
-            if (approved) {
-                putLong(KEY_APPROVED_PREFIX + profile.id, System.currentTimeMillis())
+            if (b == null) {
+                remove(KEY_MANUAL_SOC)
+                remove(KEY_MANUAL_TIME)
+                remove(KEY_MANUAL_UNTIL)
+            } else {
+                putFloat(KEY_MANUAL_SOC, b.socPercent.toFloat())
+                putLong(KEY_MANUAL_TIME, b.timestampMs)
+                b.validUntilMs?.let { putLong(KEY_MANUAL_UNTIL, it) } ?: remove(KEY_MANUAL_UNTIL)
+            }
+        }
+    }
+
+    /** The saved approval for [profile], whatever it covers, or null. */
+    fun approval(context: Context, profile: ObdVehicleProfile): ObdApproval? = ObdApproval.decode(
+        PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_APPROVED_PREFIX + profile.id, null),
+    )
+
+    /**
+     * Whether the driver's approval covers [profile] as it is now (same commands, formulas and decoder version) and
+     * the adapter in use. A changed profile or another adapter needs a new comparison with the dashboard.
+     */
+    fun isApproved(context: Context, profile: ObdVehicleProfile): Boolean =
+        approval(context, profile)?.covers(profile, obdAddress(context)) == true
+
+    /**
+     * Records a comparison at [socPercent] (approve, or add a level to an approval that still applies) or, with null,
+     * revokes. Revoking withdraws at once the battery level navigation was using.
+     */
+    fun setApproved(context: Context, profile: ObdVehicleProfile, socPercent: Int?, detail: String) {
+        val address = obdAddress(context)
+        val current = approval(context, profile)?.takeIf { it.covers(profile, address) }
+        val next = when {
+            socPercent == null || address == null -> null
+            current != null -> current.withComparison(socPercent)
+            else -> ObdApproval.first(profile, address, System.currentTimeMillis(), socPercent)
+        }
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            if (next !=
+                null
+            ) {
+                putString(KEY_APPROVED_PREFIX + profile.id, next.encode())
             } else {
                 remove(KEY_APPROVED_PREFIX + profile.id)
             }
         }
-        obdLog.event("navigation approval ${if (approved) "GRANTED" else "REVOKED"} for ${profile.id}: $detail")
-        obdProvider?.takeIf { it.profile == profile }?.navigationApproved = approved
+        val verb = if (next != null) "GRANTED" else "REVOKED"
+        obdLog.event("navigation approval $verb for ${profile.id} (${profile.fingerprint}): $detail")
+        obdProvider?.takeIf { it.profile == profile }?.navigationApproved = next != null
     }
 
     fun readingsStore(context: Context): ObdReadingsStore =
@@ -190,14 +230,28 @@ object VoltSetup {
                 }
             },
         )
+        // A typed level holds less while the car moves: with navigation, or when GPS speed says so without it.
+        MwmApplication.from(app).locationHelper.addListener { location ->
+            if (location.hasSpeed() && motion.onFix(location.speed.toDouble(), location.time)) updateDriving(app)
+        }
         RoutingController.get().addNavigationStateListener { active ->
-            manual.setDriving(if (active) drivingBudgetMs() else null)
+            navigating = active
+            updateDriving(app)
             if (active) {
                 resume()
             } else if (!appVisible) {
                 pause()
             }
         }
+    }
+
+    private val motion = DrivingDetector()
+    private var navigating = false
+
+    private fun updateDriving(context: Context) {
+        val driving = navigating || motion.driving
+        manual.setDriving(if (driving) drivingBudgetMs() else null)
+        saveManual(context)
     }
 
     /** How long a typed level holds while driving: 5 % of the battery at the estimator's 90 km/h consumption. */
@@ -284,6 +338,7 @@ object VoltSetup {
         }
         if (previous != null && previous.energyProfile != profile.energyProfile) {
             manual.clear()
+            saveManual(context)
             obdLog.event("vehicle changed: manual battery level cleared")
         }
         start(context)

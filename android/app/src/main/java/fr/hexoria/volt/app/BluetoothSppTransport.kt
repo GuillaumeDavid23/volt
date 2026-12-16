@@ -41,9 +41,9 @@ class BluetoothSppTransport(private val address: String, private val name: Strin
         s.outputStream.flush()
         val input = s.inputStream
         val out = StringBuilder()
-        val deadline = System.currentTimeMillis() + timeoutMs
+        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         // RFCOMM streams have no read timeout: poll available() until the '>' prompt or the deadline.
-        while (System.currentTimeMillis() < deadline) {
+        while (System.nanoTime() < deadline) {
             if (input.available() > 0) {
                 val c = input.read()
                 if (c < 0) throw IOException("Stream closed")
@@ -56,6 +56,19 @@ class BluetoothSppTransport(private val address: String, private val name: Strin
         throw ObdTimeoutException("Timeout waiting for ELM327 prompt after $command")
     }
 
+    /** Discards bytes until the adapter's '>' prompt or [maxMs]: a late answer never becomes the next one. */
+    override fun drain(maxMs: Long) {
+        val input = socket?.inputStream ?: return
+        val deadline = System.nanoTime() + maxMs * NANOS_PER_MS
+        while (System.nanoTime() < deadline) {
+            if (input.available() > 0) {
+                if (input.read().toChar() == '>') return
+            } else {
+                Thread.sleep(POLL_MS)
+            }
+        }
+    }
+
     override fun close() {
         runCatching { socket?.close() }
         socket = null
@@ -64,5 +77,6 @@ class BluetoothSppTransport(private val address: String, private val name: Strin
     private companion object {
         val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
         const val POLL_MS = 10L
+        const val NANOS_PER_MS = 1_000_000L
     }
 }

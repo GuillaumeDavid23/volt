@@ -92,9 +92,23 @@ object VoltVehicle {
         chargingStopsAhead: Boolean = false,
         nowMs: Long = System.currentTimeMillis(),
     ): VehicleTelemetry {
-        val source = provider ?: return VehicleTelemetry(nowMs, TelemetryStatus.NO_SOURCE, null, false, null, null)
+        // Vehicle model and estimator read once too: a profile switch mid-way cannot mix two cars.
+        val model = Model(profile, estimator)
+        val source = provider
+            ?: return VehicleTelemetry(
+                nowMs,
+                TelemetryStatus.NO_SOURCE,
+                ConnectionState.DISCONNECTED,
+                null,
+                false,
+                null,
+                null,
+                model.profile,
+            )
         source.refresh()
-        val battery = source.lastBattery
+        val read = (source as? BaseVehicleDataProvider)?.snapshot
+            ?: TelemetrySnapshot(source.connectionState, source.lastBattery)
+        val battery = read.battery
         val usable = battery?.usableAt(nowMs) == true
         val status = when {
             battery == null || !battery.source.usableForCalculations -> TelemetryStatus.WAITING
@@ -105,11 +119,20 @@ object VoltVehicle {
         }
         val fresh = battery?.takeIf { usable }
         val arrival = if (fresh != null && remainingKm != null && remainingS != null) {
-            arrivalFor(fresh, remainingKm, remainingS, chargingStopsAhead)
+            model.arrival(fresh, remainingKm, remainingS, chargingStopsAhead)
         } else {
             null
         }
-        return VehicleTelemetry(nowMs, status, battery, usable, arrival, fresh?.let(::rangeFor))
+        return VehicleTelemetry(
+            nowMs,
+            status,
+            read.state,
+            battery,
+            usable,
+            arrival,
+            fresh?.let(model::range),
+            model.profile,
+        )
     }
 
     /**
@@ -141,29 +164,44 @@ object VoltVehicle {
     @JvmOverloads
     fun rangeKm(nowMs: Long = System.currentTimeMillis()): Double? = freshBattery(nowMs)?.let(::rangeFor)
 
-    private fun arrivalSocFor(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? {
-        if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
-        if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent
-        val avgSpeed = remainingKm / (remainingS / 3600)
-        val kwh = estimator.segmentKwh(RouteSegment(remainingKm, avgSpeed))
-        return (battery.socPercent - kwh / profile.usableCapacityKwh * 100).takeIf { it.isFinite() }
-    }
+    private fun arrivalSocFor(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? =
+        Model(profile, estimator).arrivalSoc(battery, remainingKm, remainingS)
 
     private fun arrivalFor(
         battery: BatteryState,
         remainingKm: Double,
         remainingS: Double,
         chargingStopsAhead: Boolean,
-    ): ArrivalEstimate? {
-        val simulated = battery.origin == DataOrigin.SIMULATED
-        if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
-        val arrival = arrivalSocFor(battery, remainingKm, remainingS) ?: return null
-        return ArrivalEstimate.of(arrival, battery.socPercent, simulated)
-    }
+    ) = Model(profile, estimator).arrival(battery, remainingKm, remainingS, chargingStopsAhead)
 
-    private fun rangeFor(battery: BatteryState): Double {
-        val kwhPer100 = estimator.segmentKwh(RouteSegment(100.0, RANGE_SPEED_KMH))
-        return battery.availableEnergyKwh(profile.usableCapacityKwh) / kwhPer100 * 100
+    private fun rangeFor(battery: BatteryState): Double = Model(profile, estimator).range(battery)
+
+    /** One vehicle model and its estimator, so every estimate of a snapshot uses the same car. */
+    private class Model(val profile: VehicleProfile, val estimator: EnergyConsumptionEstimator) {
+        fun arrivalSoc(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? {
+            if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
+            if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent
+            val avgSpeed = remainingKm / (remainingS / 3600)
+            val kwh = estimator.segmentKwh(RouteSegment(remainingKm, avgSpeed))
+            return (battery.socPercent - kwh / profile.usableCapacityKwh * 100).takeIf { it.isFinite() }
+        }
+
+        fun arrival(
+            battery: BatteryState,
+            remainingKm: Double,
+            remainingS: Double,
+            chargingStopsAhead: Boolean,
+        ): ArrivalEstimate? {
+            val simulated = battery.origin == DataOrigin.SIMULATED
+            if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
+            val arrival = arrivalSoc(battery, remainingKm, remainingS) ?: return null
+            return ArrivalEstimate.of(arrival, battery.socPercent, simulated)
+        }
+
+        fun range(battery: BatteryState): Double {
+            val kwhPer100 = estimator.segmentKwh(RouteSegment(100.0, RANGE_SPEED_KMH))
+            return battery.availableEnergyKwh(profile.usableCapacityKwh) / kwhPer100 * 100
+        }
     }
 
     /**

@@ -25,6 +25,7 @@
     <item>Voiture en veille (NO DATA)</item>
     <item>Réponses peu fiables</item>
     <item>Coupures de liaison</item>
+    <item>Réponses en retard (boîtier désynchronisé)</item>
   </string-array>
   <string name="volt_obd_lab_state">Connexion</string>
   <string name="volt_obd_lab_adapter_version">Boîtier : %1$s · 12 V : %2$s</string>
@@ -69,7 +70,7 @@
   <string name="volt_obd_approve_yes">Oui, même valeur</string>
   <string name="volt_obd_approve_no">Non, elle diffère</string>
   <string name="volt_obd_approve_need_reading">Attendez un niveau de batterie lu il y a moins de 30 s, puis comparez-le au tableau de bord.</string>
-  <string name="volt_obd_approved_since">Niveau OBD2 validé par vous pour ce profil le %1$s.</string>
+  <string name="volt_obd_approved_since">Niveau validé par vous le %1$s, avec ce boîtier et cette version du décodage. Comparé à : %2$s. Validation provisoire : comparez à d’autres niveaux.</string>
   <string name="volt_obd_not_approved">Niveau OBD2 non validé : il s’affiche ici seulement, la navigation ne l’utilise pas.</string>
   <string name="volt_obd_export_readings">Exporter les relevés horodatés (CSV)</string>
   <string name="volt_obd_export_none">Aucun relevé enregistré pour l’instant.</string>
@@ -87,4 +88,7 @@
   <string name="volt_age_minutes">%1$d min</string>
   <string name="volt_obd_lab_profile_choose">Choisir votre véhicule…</string>
   <string name="volt_obd_lab_profile_none">Aucun véhicule choisi : VoltNav n’interroge pas la voiture tant que vous n’avez pas choisi son profil. Le simulateur utilise le profil Peugeot e-208.</string>
+  <string name="volt_obd_approval_outdated">Votre validation précédente ne s’applique plus (boîtier ou décodage modifié) : comparez de nouveau au tableau de bord.</string>
+  <string name="volt_obd_add_comparison">Ajouter une comparaison avec le tableau de bord</string>
+  <string name="volt_battery_source_obd_approved">mesure OBD2 validée par vous (provisoire)</string>
 </resources>

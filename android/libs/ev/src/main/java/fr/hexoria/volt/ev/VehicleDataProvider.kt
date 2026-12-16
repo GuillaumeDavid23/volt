@@ -94,5 +94,6 @@ class SimulatedVehicleDataProvider(
         origin = DataOrigin.SIMULATED,
         energyKwh = socPercent / 100 * usableCapacityKwh,
         source = TelemetrySource.SIMULATOR,
+        trust = DataTrust.SIMULATED,
     )
 }

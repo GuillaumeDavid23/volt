@@ -200,6 +200,8 @@ set(SRC
   volt_route_choice.hpp
   volt_route_profile.cpp
   volt_route_profile.hpp
+  volt_stops.cpp
+  volt_stops.hpp
   volt_weighting.cpp
   volt_weighting.hpp
   world_graph.cpp

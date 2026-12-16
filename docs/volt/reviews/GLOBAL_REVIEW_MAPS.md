@@ -169,7 +169,7 @@ Ordre proposé : M5 et M1 d'abord (sans risque pour l'alpha), puis M2 en une seu
 | M1 | Fait, testé en JVM | `fr.hexoria.volt.ev.maps` : `NearbyRegions` (grille de 25 pas par rayon + cercle de 72 points, distance la plus proche par région), `MapBatchPlanner` (régions absentes ou obsolètes seulement, plafond, marge d'espace, hors ligne bloquant, données mobiles signalées). 9 tests `NearbyMapsTest`. |
 | M2 | Écrit | JNI `MapManager.nativeFindCountries(lats, lons)` : version groupée de `nativeFindCountry` (≈ 2 000 points par recherche). Compilation native par la CI seulement. |
 | M3 | Compilé, non essayé sur téléphone | `fr.hexoria.volt.app.maps.VoltNearbyMapsActivity` : rayon 25/50/100 km mémorisé, recherche en tâche de fond, liste cochable (absentes et obsolètes cochées, présentes grisées), taille par région, total, espace libre ensuite, Wi-Fi ou données mobiles, bouton « Télécharger N cartes (X Mo) ». Au clic : contrôles existants d'upstream (`MapManagerHelper.warnOn3g` : espace puis question des données mobiles), puis file de téléchargement et ouverture de Cartes hors ligne. Sans relief. Pas d'entrée dans l'interface : le chantier UX 2.1 (#20) l'ajoute (Plus, Réglages > Cartes) avec `VoltNearbyMapsActivity.intent(context)`. |
-| M4 | Vague 3 | Dialogue des cartes manquantes enrichi. |
+| M4 | Couvert par upstream, aucun code | Le dialogue des cartes manquantes affiche déjà la liste et la taille totale, puis applique les contrôles d'espace et de données mobiles (`BaseRoutingErrorDialogFragment`, `RoutingErrorDialogFragment`). Couloir de 10 km reporté après l'Alpha 2 (périmètre figé). Voir `GLOBAL_REVIEW_MAPS_INFRA.md` §8. |
 
 Choix technique : plutôt que de calculer la distance aux polygones en C++, on échantillonne le disque et on demande la région de chaque point. Le natif reste une simple recherche de point (déjà utilisée par upstream), et toute la logique est testable en JVM. Précision : un pas de grille (1 km à 25 km, 4 km à 100 km), plus un cercle de 72 points au bord pour ne pas manquer une région qui ne touche que la limite.
 
@@ -179,3 +179,7 @@ Choix technique : plutôt que de calculer la distance aux polygones en C++, on �
 - **Proposition au premier démarrage** : `VoltNearbyMapsActivity.shouldOffer(context)` / `markOffered(context)` exposés ; le placement (quand, où) appartient au chantier UX 2.1 (#20).
 - **Roadmap** : cartes autour de vous au premier démarrage ; détection et téléchargement des cartes manquantes le long d'un itinéraire (M4, vague 3) ; coordination future avec VoltNav Places Engine pour des packs régionaux de commerces et points d'intérêt, qui suivraient le même découpage en régions, la même confirmation et les mêmes protections d'espace et de réseau.
 - **Toujours ouvert** : infrastructure et droits d'utilisation des cartes (§2), à régler avant toute automatisation à grande échelle ou diffusion publique.
+
+### 10.2 Infrastructure indépendante (16/12, 12h17)
+
+Guillaume a tranché la question du §2 : à terme, une infrastructure de cartes indépendante d'Organic Maps. Étude des ressources, licences et coûts : `GLOBAL_REVIEW_MAPS_INFRA.md` (mesure réelle de génération de la Somme, gabarit OSM avec le fil Routing, mutualisation avec Places Engine). L'Alpha 2 garde les cartes Organic Maps ; le téléchargement automatique reste éteint.

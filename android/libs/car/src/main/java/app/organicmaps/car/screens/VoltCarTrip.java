@@ -16,6 +16,7 @@ import fr.hexoria.volt.ev.CarTripText;
 import fr.hexoria.volt.ev.ChargingStopMarks;
 import fr.hexoria.volt.ev.RouteCorridor;
 import fr.hexoria.volt.ev.RouteProfileCache;
+import fr.hexoria.volt.ev.VehicleTelemetry;
 import fr.hexoria.volt.ev.VoltVehicle;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -48,9 +49,10 @@ final class VoltCarTrip
     final double remainingKm = VoltCarUi.toKm(info.distToTarget);
     final RouteMarkData nextStop = nextChargingStop();
     // One battery reading for the estimate and its origin tag.
-    final CarTripText text = CarTripText.fromVehicle(
-        remainingKm, info.totalTimeInSeconds, nextStop != null,
-        () -> nextStop == null ? null : kmTo(nextStop, remainingKm), System.currentTimeMillis());
+    final VehicleTelemetry telemetry = VoltVehicle.snapshot(remainingKm, (double) info.totalTimeInSeconds,
+                                                            nextStop != null, System.currentTimeMillis());
+    final CarTripText text =
+        CarTripText.fromTelemetry(telemetry, () -> nextStop == null ? null : kmTo(nextStop, remainingKm));
     return text == null ? null : toCarText(context, text);
   }
 

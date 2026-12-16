@@ -36,37 +36,16 @@ sealed interface CarTripText {
 
     companion object {
         /**
-         * Reads the shared vehicle state once for the Android Auto trip text: the estimate and its origin tag come
-         * from the same battery reading. If the provider publishes another reading while the estimate is computed,
-         * shows nothing this time (the next refresh, at most 30 s later, will): never one reading's tag on another's
-         * estimate. To be replaced by VoltVehicle.snapshot() once the telemetry API of PR #9 is in main.
+         * The Android Auto trip text from one [VoltVehicle.snapshot]: the estimate and its origin tag come from the
+         * same battery reading by construction.
          *
          * @param kmToNextStop called only when a charging stop is planned ahead.
          */
         @JvmStatic
-        fun fromVehicle(
-            remainingKm: Double,
-            remainingS: Double,
-            chargingStopsAhead: Boolean,
-            kmToNextStop: () -> Double?,
-            nowMs: Long,
-        ): CarTripText? = fromReadings(
-            { VoltVehicle.freshBattery(nowMs) },
-            { VoltVehicle.arrivalEstimate(remainingKm, remainingS, chargingStopsAhead, nowMs) },
-            kmToNextStop,
-        )
-
-        /** [fromVehicle] with the vehicle reads injected, for tests. */
-        internal fun fromReadings(
-            readBattery: () -> BatteryState?,
-            estimate: () -> ArrivalEstimate?,
-            kmToNextStop: () -> Double?,
-        ): CarTripText? {
-            val battery = readBattery() ?: return null
-            val arrival = estimate()
-            if (readBattery() !== battery) return null
+        fun fromTelemetry(telemetry: VehicleTelemetry, kmToNextStop: () -> Double?): CarTripText? {
+            val arrival = telemetry.arrival ?: return null
             val km = if (arrival is ArrivalEstimate.ChargingPlanned) kmToNextStop() else null
-            return of(arrival, km, battery.origin)
+            return of(arrival, km, telemetry.origin)
         }
 
         /**

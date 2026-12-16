@@ -225,6 +225,23 @@ object VoltVehicle {
         return tag + now + suffix
     }
 
+    /**
+     * [shortLabel] from one [snapshot]: the level, its tag and the arrival estimate all come from the same reading.
+     * Same texts: "62 %", "SIM 62 % → ≈ 18 %", "✎ 62 % → ⚡", "62 % ?" when not usable, null without a reading.
+     */
+    @JvmStatic
+    fun shortLabel(telemetry: VehicleTelemetry): String? {
+        val battery = telemetry.battery ?: return null
+        val now = "${battery.socPercent.roundToInt()} %" + if (telemetry.usable) "" else " ?"
+        val tag = when (battery.origin) {
+            DataOrigin.SIMULATED -> "SIM "
+            DataOrigin.MANUAL -> "✎ "
+            else -> ""
+        }
+        val arrival = telemetry.arrival?.takeIf { telemetry.usable }
+        return tag + now + (arrival?.let(::arrivalSuffix) ?: "")
+    }
+
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"
 

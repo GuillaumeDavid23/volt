@@ -22,7 +22,7 @@ But : lire le vrai pourcentage de batterie de la voiture et le comparer au table
 | 1 | Voiture éteinte, brancher le Vgate sur la prise OBD (sous la planche de bord côté conducteur ; voir le manuel si besoin) | Le voyant du boîtier s'allume |
 | 2 | Mettre la voiture en READY (pied sur le frein, bouton de démarrage), rester sur P | Le tableau de bord affiche le % de batterie |
 | 3 | Téléphone : Bluetooth activé. **Ne pas appairer** le Vgate dans les réglages Android : c'est un appareil BLE, VoltNav le trouve lui-même | |
-| 4 | Laboratoire OBD2 > Profil : **Peugeot e-208 50 kWh 136 ch (2019-2023)** | Section navigation : « Niveau OBD2 non validé », la navigation n'utilise pas encore la mesure |
+| 4 | Laboratoire OBD2 > Profil : remplacer « Choisir votre véhicule… » par **Peugeot e-208 50 kWh 136 ch (2019-2023)** (aucun profil n'est choisi d'office) | Section navigation : « Niveau OBD2 non validé », la navigation n'utilise pas encore la mesure |
 | 5 | « Rechercher les boîtiers Bluetooth », accepter les autorisations Bluetooth | Le Vgate apparaît en tête avec ★ (nom probable « IOS-Vlink », « Android-Vlink » ou « V-LINK ») |
 | 6 | Toucher le Vgate | « Connexion à l'adaptateur… » puis « Connecté au véhicule » en 5 à 20 s. Ligne « Boîtier : ELM327 v… · 12 V : ~14 V » (le 12 V est rechargé en READY) |
 | 7 | Lire « SoC affiché » et le % du tableau de bord | Noter les deux. Attendu : écart d'au plus 1 point |

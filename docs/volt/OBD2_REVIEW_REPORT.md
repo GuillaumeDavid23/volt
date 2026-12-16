@@ -75,6 +75,10 @@ VoltNav peut maintenant se connecter à un boîtier ELM327 en Bluetooth Low Ener
 - Puissance de recharge et consommation instantanée : non implémentées comme valeurs dédiées.
 - OBDb (CC BY-SA 4.0) demande d'être contacté avant la diffusion d'un produit utilisant ses données. Seuls des faits sont repris, mais un message à `obdb@clutch.engineering` avant une diffusion publique serait correct.
 
+## 5 bis. Contre-expertise globale (section 5)
+
+Traitée dans [`reviews/GLOBAL_REVIEW_PR9.md`](reviews/GLOBAL_REVIEW_PR9.md) : sessions GATT isolées, permission révoquée, profil jamais choisi d'office, instantanés et invalidation du hub, saisie manuelle raccourcie en roulant, horodatages dans le futur périmés, source `UNKNOWN` hors calculs. Contrat commun : [`TELEMETRY.md`](TELEMETRY.md).
+
 ## 6. Coexistence avec les autres chantiers (vérifiée par lecture des branches, pas en voiture)
 
 - **PR #7 (Android Auto)** : ne touche ni `VoltVehicle`, ni `BatteryState`, ni `DataOrigin`. Les écrans AA lisent `VoltVehicle` comme avant ; ils verront la saisie manuelle et le SoC approuvé avec la même règle de fraîcheur. Les données batterie de la voiture lues par AA (`VoltCarDataProbe`) pourront entrer dans la chaîne comme source `CAR_HOST`, exclue des calculs.
@@ -97,12 +101,13 @@ VoltNav peut maintenant se connecter à un boîtier ELM327 en Bluetooth Low Ener
 
 ## 8. Tests
 
-`./gradlew :libs:ev:testDebugUnitTest` : 104 tests JVM, tous verts, dont 34 sur l'OBD2 et la télémétrie :
+`./gradlew :libs:ev:testDebugUnitTest` : 110 tests JVM, tous verts, dont 40 sur l'OBD2 et la télémétrie :
 
 - `Elm327Test` (7) : garde-fou, commandes des profils, trames simples et multiples, réponses négatives, classification.
 - `ObdProfilesTest` (7) : aucune validation revendiquée, documenté ≠ validé, sources présentes, formules e-CMP, positions d'octets Kona d'après les trois sources.
 - `ObdProviderTest` (9) : cycle e-208 et Kona complet via simulateur, rien vers la navigation avant approbation (même pour un profil supposé), lignes CSV bien formées, seules des lectures partent, veille et réveil, réponses peu fiables, pertes de liaison, boucle sur fil réel.
 - `ManualAndPriorityTest` (3) : saisie manuelle périmée après 30 min, OBD2 frais qui reprend la main sans boucle, repli « ✎ 55 % » puis « ✎ 55 % ? ».
+- `TelemetryContractTest` (6) : sources `UNKNOWN`/`CAR_HOST` hors calculs, horodatage futur, saisie manuelle en roulant, hub arrêté, hub sans source, accès concurrents.
 - `BleSerialProfilesTest` (4), `ObdLogTest` (3), `PriorityVehicleDataProviderTest` (1).
 
 `ktlintCheck` et `detektCheck` passent sur `:libs:ev` et `:app` ; `:app:compileGoogleDebugKotlin` passe (2e passe) ; `compileGoogleDebugJavaWithJavac` passait en 1re passe. L'APK arm64 est construit par la CI.

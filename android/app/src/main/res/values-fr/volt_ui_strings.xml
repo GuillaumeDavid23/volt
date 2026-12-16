@@ -96,6 +96,10 @@
   <string name="volt_storage_error_message">Le stockage externe est inaccessible. La carte SD a peut-être été retirée ou endommagée, ou le système de fichiers est en lecture seule. Vérifiez votre carte SD.</string>
   <string name="volt_car_used_on_car_screen">VoltNav est maintenant affiché sur l’écran de la voiture.</string>
   <string name="volt_background_recording_warning">Pour que l’enregistrement du trajet continue écran éteint, excluez VoltNav de l’optimisation de la batterie. Sur Samsung, ajoutez-la à la liste « Applications jamais en veille ».</string>
+  <string name="volt_editor_note_hint">Décrivez les erreurs sur la carte ou les éléments qui ne peuvent pas être modifiés avec VoltNav.</string>
+  <string name="volt_editor_category_unsuitable_text">VoltNav ne permet d\'ajouter que des catégories de points simples, c\'est-à-dire pas de villes, de routes, de lacs, de contours de bâtiments, etc. Merci d\'ajouter ces catégories directement sur <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Le <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guide</a> d\'Organic Maps donne des instructions détaillées étape par étape.</string>
+  <string name="volt_login_osm_presentation">OpenStreetMap.org (OSM) est un projet communautaire visant à créer une carte libre et ouverte. C\'est la principale source de données cartographiques de VoltNav et son fonctionnement est similaire à celui de Wikipédia. Vous pouvez ajouter ou modifier des lieux et ils deviennent accessibles à des millions d\'utilisateurs dans le monde entier.\nRejoignez la communauté et aidez-nous à créer une meilleure carte pour tout le monde !</string>
+  <string name="share_my_position">Je suis ici sur VoltNav</string>
   <!-- Encart borne de la fiche lieu -->
   <string name="volt_charger_here">Station IRVE à moins de 25 m</string>
   <string name="volt_charger_nearby">Station IRVE la plus proche, à %1$d m</string>

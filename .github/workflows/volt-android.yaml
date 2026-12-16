@@ -7,17 +7,18 @@ on:
         description: Build even if this commit already has a successful or running APK build
         type: boolean
         default: false
+  # integration/** (e.g. integration/alpha-2) collects validated PRs before main: same rules as main.
   push:
-    branches: [main]
+    branches: [main, 'integration/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
     types: [opened, synchronize, reopened, ready_for_review]
 
 env:
   JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
 
 # One group per event, so a manual run no longer cancels the build of a merge into main.
-# Pull requests cancel superseded runs; each main commit gets its own group and is always built.
+# Pull requests cancel superseded runs; each pushed commit (main, integration/**) gets its own group and is always built.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number
@@ -54,7 +55,7 @@ jobs:
           out() { echo "checks=$1" >> "$GITHUB_OUTPUT"; echo "apk=$2" >> "$GITHUB_OUTPUT"
                   echo "reason=$3" >> "$GITHUB_OUTPUT"; echo "### $3" >> "$GITHUB_STEP_SUMMARY"; }
 
-          if [ "$EVENT" = push ]; then out true true "Merge into main: full build"; exit 0; fi
+          if [ "$EVENT" = push ]; then out true true "Push to ${GITHUB_REF_NAME}: full build"; exit 0; fi
 
           if [ "$EVENT" = workflow_dispatch ]; then
             if [ "$FORCE" != true ]; then

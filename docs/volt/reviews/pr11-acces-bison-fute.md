@@ -46,7 +46,9 @@ Conséquences pour VoltNav :
 
 ## 4. Demande prête à envoyer au nom d'Hexoria (NON envoyée)
 
-Le 16/12/2026, Guillaume a validé Hexoria comme entité porteuse de VoltNav pour les demandes d'accès. **Ce message ne part qu'après sa validation explicite**, et aucune licence n'est acceptée avant. Les champs entre crochets sont à compléter par lui.
+Le 16/12/2026, Guillaume a validé Hexoria comme entité porteuse de VoltNav pour les demandes d'accès. **Ce message ne part qu'après sa validation explicite**, et aucune licence n'est acceptée avant. Les champs entre crochets restent vides dans le dépôt : Guillaume les remplit au moment de l'envoi, hors GitHub.
+
+**Cette demande n'est pas nécessaire pour démarrer.** Les trois flux ouverts (événements DIR, vitesses DIR, DiaLog) se lisent sans compte ni identifiant, et VoltNav les lit déjà ainsi (voir [pr11-licences-sources.md](pr11-licences-sources.md), §0). La demande ne sert qu'à obtenir ce qu'ils ne couvrent pas : autoroutes concédées, bouchons Action b, événements de sécurité Action c. Décision du 16/12 : commencer avec les flux ouverts et garder ce brouillon pour plus tard.
 
 > **À** : diffusion-numerique@info-routiere.gouv.fr
 > **Objet** : Hexoria / VoltNav : demande d'accès aux flux Action b, QTV-SCA et Action c
@@ -65,7 +67,7 @@ Le 16/12/2026, Guillaume a validé Hexoria comme entité porteuse de VoltNav pou
 > Hexoria ne produit pas aujourd'hui de données de trafic et ne collecte pas la position de ses utilisateurs.
 >
 > Cordialement,
-> Guillaume [Nom], Hexoria
+> [Prénom Nom, fonction], Hexoria
 > [Téléphone, courriel professionnel]
 
 Pièces à préparer seulement si la réponse le demande : extrait Kbis ou avis de situation SIREN, description de l'application.

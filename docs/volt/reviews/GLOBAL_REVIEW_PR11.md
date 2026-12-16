@@ -207,6 +207,7 @@ Non mesuré : appariement sur un graphe réel, consommation mobile réelle, temp
 - Les jours fériés ne sont pas modélisés. Une période qui en dépend est non interprétable.
 - Désaccord partiel sur « résolution des contradictions » : sans référence terrain, je ne départage pas deux vitesses contradictoires sur leur valeur. Je choisis la plus fiable, puis la plus récente, et je signale le conflit au routage. Une moyenne pondérée ou un vote demanderait des données pour la calibrer.
 - Filtrage côté relais : permis par la Licence Ouverte 2.0 (transformation autorisée) pour les flux ouverts et DiaLog. Pour d'éventuels flux Action b/c, à confirmer auprès de Bison Futé (question 3 de la demande préparée). Le relais v1 ne filtre que DiaLog et envoie le paquet national entier, ce qui évite toute position côté serveur.
+- Fichier des événements DIR non régénéré pendant au moins 37 min le 16/12 (10 h 24 → 11 h 01) : avec le seuil de 30 min, ses fermetures deviennent périmées et ne sont jamais confirmées. Comportement prudent, mais à mesurer sur plusieurs jours avant de régler le seuil (fiche par flux : `pr11-licences-sources.md` §0 bis). Aucune demande d'accès n'est nécessaire pour les trois flux ouverts.
 - DiaLog (87 Mo, DATEX II 3, pas d'ETag) n'est pas lu par l'application : il faut le relais et un lecteur DATEX II 3. Non commencé.
 - Le DOM reste chargé en entier (≈ 20 Mo). Acceptable pour un prototype ; à remplacer par un lecteur en flux si la mesure sur téléphone le justifie.
 

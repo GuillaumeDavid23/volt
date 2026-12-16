@@ -65,4 +65,12 @@
   <string name="volt_garage_edit_dc">Puissance maximale en recharge rapide (kW)</string>
   <string name="volt_garage_edit_ac">Puissance maximale en recharge lente (kW)</string>
   <string name="volt_garage_edit_fuel_consumption">Consommation mixte (l/100 km)</string>
+  <string name="volt_battery_picker_hint">Niveau affiché au tableau de bord. Faites glisser, ou ajustez avec − et +.</string>
+  <string name="volt_battery_picker_value">%1$d %%</string>
+  <string name="volt_battery_picker_minus">Un pour cent de moins</string>
+  <string name="volt_battery_picker_plus">Un pour cent de plus</string>
+  <string name="volt_battery_picker_ok">Valider</string>
+  <string name="volt_battery_picker_current">VoltNav avait : %1$s</string>
+  <string name="volt_route_departure_missing">Niveau de batterie au départ ? Touchez pour l\'indiquer</string>
+  <string name="volt_route_departure">Départ : %1$s · touchez pour corriger</string>
 </resources>

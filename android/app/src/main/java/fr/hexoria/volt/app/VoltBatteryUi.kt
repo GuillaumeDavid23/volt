@@ -1,9 +1,6 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
-import android.text.InputType
-import android.widget.EditText
-import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
@@ -83,26 +80,9 @@ object VoltBatteryUi {
 
     /** Asks for the level shown on the dashboard. Called from any screen. */
     @JvmStatic
-    fun askManualLevel(context: Context, onDone: () -> Unit = {}) {
-        val input = EditText(context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = "0-100"
-        }
-        AlertDialog.Builder(context)
-            .setTitle(R.string.volt_manual_title)
-            .setMessage(R.string.volt_manual_message)
-            .setView(input)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                input.text.toString().toIntOrNull()?.takeIf { it in 0..MAX_SOC }?.let {
-                    VoltSetup.enterManual(context, it.toDouble())
-                    onDone()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
+    fun askManualLevel(context: Context, onDone: () -> Unit = {}) =
+        fr.hexoria.volt.app.ui.VoltBatteryPicker.show(context, onDone)
 
     private const val MS_PER_S = 1000L
     private const val SECONDS_PER_MIN = 60L
-    private const val MAX_SOC = 100
 }

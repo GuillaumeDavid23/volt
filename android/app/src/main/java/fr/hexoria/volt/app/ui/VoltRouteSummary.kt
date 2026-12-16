@@ -9,6 +9,8 @@ import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import fr.hexoria.volt.app.VoltBatteryUi
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
 
 /**
@@ -34,12 +36,38 @@ object VoltRouteSummary {
         val carPlanning = info != null && controller.isPlanning && controller.isVehicleRouterType &&
             !controller.isFollowingTrack
         VoltRouteVehicle.bind(anchor, carPlanning)
-        val line = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
-            ?.let { VoltNavBattery.arrivalLine(anchor.context, it) }
+        val ctx = anchor.context
+        val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
+            ?.let { VoltNavBattery.arrivalLine(ctx, it) }
+        val line = arrival ?: departurePrompt(anchor, carPlanning)
         row.isVisible = line != null
         if (line == null) return
+        row.setOnClickListener {
+            if (RoutingController.get().isPlanning) VoltBatteryPicker.show(ctx) { bind(anchor, info) }
+        }
+        bindDeparture(row, arrival != null)
+        draw(row, line)
+    }
 
+    /** An electric vehicle without a usable level: ask for it here rather than hide the battery. */
+    private fun departurePrompt(anchor: View, carPlanning: Boolean): VoltNavBattery.Line? {
         val ctx = anchor.context
+        if (!carPlanning || VoltGarage.selected(ctx)?.toEnergyProfile() == null) return null
+        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure_missing), VoltNavBattery.Level.WARNING)
+    }
+
+    /** « Départ : 62 % · saisie par vous · il y a 3 min · touchez pour corriger ». */
+    private fun bindDeparture(row: View, known: Boolean) {
+        val ctx = row.context
+        row.findViewById<TextView>(R.id.volt_route_ev_departure).apply {
+            val now = VoltBatteryUi.provenanceLines(ctx).firstOrNull()?.takeIf { known }
+            isVisible = now != null
+            text = now?.let { ctx.getString(R.string.volt_route_departure, it) }
+        }
+    }
+
+    private fun draw(row: View, line: VoltNavBattery.Line) {
+        val ctx = row.context
         val look = VoltNavBattery.look(line.level)
         row.setBackgroundResource(look.background)
         ImageViewCompat.setImageTintList(

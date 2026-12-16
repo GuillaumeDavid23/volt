@@ -71,4 +71,12 @@
   <string name="volt_garage_edit_dc">Maximum fast charging power (kW)</string>
   <string name="volt_garage_edit_ac">Maximum AC charging power (kW)</string>
   <string name="volt_garage_edit_fuel_consumption">Mixed consumption (l/100 km)</string>
+  <string name="volt_battery_picker_hint">Level shown on the dashboard. Slide, or adjust with − and +.</string>
+  <string name="volt_battery_picker_value">%1$d %%</string>
+  <string name="volt_battery_picker_minus">One percent less</string>
+  <string name="volt_battery_picker_plus">One percent more</string>
+  <string name="volt_battery_picker_ok">Confirm</string>
+  <string name="volt_battery_picker_current">VoltNav had: %1$s</string>
+  <string name="volt_route_departure_missing">Battery level at departure? Tap to enter it</string>
+  <string name="volt_route_departure">Departure: %1$s · tap to correct</string>
 </resources>

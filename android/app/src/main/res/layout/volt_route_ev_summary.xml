@@ -9,6 +9,8 @@
   android:layout_height="wrap_content"
   android:layout_marginTop="@dimen/volt_space_s"
   android:background="@drawable/bg_volt_battery"
+  android:clickable="true"
+  android:focusable="true"
   android:gravity="center_vertical"
   android:minHeight="@dimen/volt_battery_row_height"
   android:orientation="horizontal"
@@ -42,6 +44,18 @@
       android:maxLines="2"
       android:textAppearance="@style/Volt.TextAppearance.Battery"
       tools:text="48 % at arrival (estimate)" />
+
+    <TextView
+      android:id="@+id/volt_route_ev_departure"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xxs"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
+      android:visibility="gone"
+      tools:text="Departure: 62 % · typed · 3 min ago · tap to correct"
+      tools:visibility="visible" />
 
     <TextView
       android:id="@+id/volt_route_ev_stops"

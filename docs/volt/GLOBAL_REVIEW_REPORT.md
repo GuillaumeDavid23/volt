@@ -50,6 +50,23 @@ Les quatre chantiers en cours sont assemblés dans une branche d'intégration. R
 | Cap GPS (#8) × Android Auto | Le filtre est posé dans `LocationHelper`, commun au téléphone et à la voiture | Non essayé en voiture |
 | OBD2 × arrière-plan | Pause quand l'app passe en arrière-plan **sans** navigation, reprise au premier plan ou au départ d'une navigation | Non essayé : la tenue de la liaison BLE écran éteint est inconnue |
 
+## 4 bis. Lecture unique du véhicule (`VoltVehicle.snapshot()`, #9)
+
+Demande de Guillaume : tous les consommateurs passent par l'instantané. #6, #7, #8 et #10 ne peuvent pas l'appeler tant que #9 n'est pas dans `main` ; le branchement est donc fait dans l'intégration (commit « Read the vehicle once through VoltVehicle.snapshot() everywhere »).
+
+| Consommateur | Avant | Après |
+|---|---|---|
+| Écran Véhicule électrique (#8) | `provider.lastBattery` puis `rangeKm()` : deux lectures | `snapshot()` : pourcentage, couleur (mesuré ou non) et autonomie d'une seule lecture |
+| Ligne batterie navigation et préparation d'itinéraire (`VoltNavBattery`, `VoltRouteSummary`) | `arrivalEstimate()` | `snapshot(...).arrival` |
+| Planification des recharges (`VoltRouteCharging`) | `freshBattery()` + `VoltVehicle.profile` lu à part | `snapshot()` : batterie utilisable et modèle de véhicule du même instant |
+| Android Auto, bouton batterie (`VoltCarUi`, #7) | `arrivalEstimate()` puis `shortLabel()` : deux lectures | `snapshot()` + nouveau `VoltVehicle.shortLabelOf(t)` (testé) |
+| Android Auto, texte d'arrivée (`CarTripText.fromVehicle`, #7) | double lecture avec contrôle d'identité | `snapshot()` |
+| Alertes de conduite et leur voix (`DrivingAlertCenter`, #10) | `arrivalEstimate()` puis `provider.lastBattery` | `snapshot()` |
+| Voix (`EvAnnouncements`, #6) | reçoit un `BatteryState` de l'appelant ; aucun appelant dans l'app | sans objet tant qu'elle n'est branchée que via les alertes #10 |
+| Notification de navigation (#4) | aucune donnée batterie | sans objet |
+
+Restent des lectures directes de `VoltVehicle.provider` uniquement pour s'abonner aux changements (écouteurs) et dans `VoltSetup` (cycle de vie de la source), ce qui est voulu.
+
 ## 5. Tests sur la version consolidée
 
 Commande de la CI (identique aux vérifications Volt de `CLAUDE.md`, plus l'APK et Robolectric) sur la tête de la branche d'intégration.
@@ -96,10 +113,11 @@ Chaque chantier dépose son rapport sur sa propre PR, dans `docs/volt/reviews/` 
 
 | Chantier | PR | Rapport | Code audité | Tête intégrée | Écart |
 |---|---|---|---|---|---|
-| Voix (VoltNav Voice) | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | [GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md), protocole [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md) | `c67c68c3` | `a8bf1266` | docs seulement |
+| Voix (VoltNav Voice) | [#6](https://github.com/GuillaumeDavid23/volt/pull/6) | [GLOBAL_REVIEW_PR6.md](reviews/GLOBAL_REVIEW_PR6.md), protocole [VOICE_TEST_PROTOCOL.md](VOICE_TEST_PROTOCOL.md) | `b7c764f2` | `0eae5da0` | docs seulement |
 | Android Auto | [#7](https://github.com/GuillaumeDavid23/volt/pull/7) | [GLOBAL_REVIEW_PR7.md](reviews/GLOBAL_REVIEW_PR7.md) | `e686a40d` | `0ee0c07c` | docs seulement |
 | Interface 2.0 | [#8](https://github.com/GuillaumeDavid23/volt/pull/8) | [GLOBAL_REVIEW_PR8.md](reviews/GLOBAL_REVIEW_PR8.md), captures `reviews/pr8-captures/` | `8e87e8d1` | `e35ea994` | docs seulement |
 | OBD2 | [#9](https://github.com/GuillaumeDavid23/volt/pull/9) | [GLOBAL_REVIEW_PR9.md](reviews/GLOBAL_REVIEW_PR9.md), contrat [TELEMETRY.md](TELEMETRY.md) | `2775ca39` | `c61291a9` | docs seulement |
 | Alertes de conduite (notifications) | [#10](https://github.com/GuillaumeDavid23/volt/pull/10) | [GLOBAL_REVIEW_NOTIFICATIONS.md](reviews/GLOBAL_REVIEW_NOTIFICATIONS.md) | `749cc4ec` | `db1f5594` | docs seulement |
+| Car App Library rc01, minSdk 23 | [#12](https://github.com/GuillaumeDavid23/volt/pull/12) | description de la PR | `53cb911a` | `53cb911a` | — |
 
 Contrats communs : télémétrie (sources, origines, fraîcheur, instantané) dans `TELEMETRY.md`, porté par #9 ; Android Auto, interface, notifications et futur moteur de routage lisent `VoltVehicle` et n'inventent pas d'autre source.

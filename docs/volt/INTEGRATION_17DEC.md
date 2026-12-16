@@ -11,8 +11,9 @@ Branche d'intégration `claude/project-thread-cy78aw` : `main` + les quatre PR e
 | #7 Android Auto | `claude/project-thread-8pigaj` | `0ee0c07c` | Texte VE près de l'heure d'arrivée, catégorie bornes, couleurs VoltNav, diagnostic « Données fournies par la voiture » |
 | #9 OBD2 | `claude/project-thread-4wz4z6` | `c61291a9` | Transport BLE (Vgate iCar Pro), profils e-208 / Kona avec niveaux de confiance, Laboratoire OBD2, simulateur, journal exportable, relevés CSV horodatés, saisie manuelle du SoC (périmée après 30 min), approbation du conducteur avant tout usage OBD2 par la navigation, reconnexion au retour du Bluetooth |
 | #10 Alertes de conduite | `claude/project-thread-r8zzzo` | `db1f5594` | Alertes batterie, recharge, arrivée : **désactivées par défaut**, entrée dans Réglages › Notifications |
+| #12 Car App Library 1.8.0-rc01, minSdk 23 | `claude/car-app-security-minsdk23` | `53cb911a` | Correctif de sécurité de la bibliothèque Android Auto ; Android 5 et 5.1 ne sont plus pris en charge (aucun effet sur le S26 Ultra). Principe validé par Guillaume le 16/12, CI de la PR verte |
 
-Ordre de fusion : #8, puis #6, #7, #9, #10 (l'UI sert de référence commune). Rapports par chantier et SHA audités : `GLOBAL_REVIEW_REPORT.md` partie B.
+Ordre de fusion : #8, puis #6, #7, #9, #10, #12 (l'UI sert de référence commune). Rapports par chantier et SHA audités : `GLOBAL_REVIEW_REPORT.md` partie B.
 
 ## Résolution des conflits
 

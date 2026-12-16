@@ -11,7 +11,8 @@
 - ✅ CI GitHub Actions (`volt-android.yaml`) : tests, lint, APK debug arm64
 - ✅ Fork GitHub `GuillaumeDavid23/volt` et push
 - ✅ Installation sur le S26 Ultra (APK debug de la CI, commit `33905b18`, 15/12/2026)
-- ⬜ Vérification Android Auto (DHU puis voiture)
+- 🟡 Android Auto : VoltNav Debug visible et activable dans le lanceur Android Auto du S26 Ultra (installé via King Installer, 16/12/2026). Navigation pas encore essayée sur DHU ni en voiture (voir `ANDROID_AUTO.md`)
+- ⬜ Distribution officielle compatible Android Auto (Play Console : partage interne d'application, puis test interne)
 
 ## Phase 2 : données du véhicule
 
@@ -39,14 +40,17 @@
 - 🟡 Panneau de navigation : arrivée, durée, distance, vitesse affichée une seule fois, batterie estimée à l'arrivée si lecture fraîche (compilé, non essayé sur téléphone)
 - ⬜ Panneau de navigation : prochain arrêt de recharge, durée de recharge
 - 🟡 Android Auto : batterie dans les barres d'actions
-- ⬜ Android Auto : arrêts de recharge dans le trajet, icônes de bornes sur la carte
+- 🟡 Android Auto : texte à côté de l'heure d'arrivée, « Arrivée ≈ 18 % » ou « ⚡ Recharge dans 85 km » (compilé, testé en JVM pour la distance ; affichage par l'hôte non vérifié)
+- 🟡 Android Auto : catégorie « Borne de recharge » en tête des catégories, à la place du carburant (compilé ; résultats OpenStreetMap, pas encore le pack IRVE)
+- ⬜ Android Auto : arrêts de recharge comme destinations du trajet (tableau de bord), bornes IRVE dans la recherche
 - 🟡 Direction visuelle Volt : jetons de couleur jour/nuit, typographie, composants, cartes de jour et de nuit harmonisées (palette ardoise et marine), carte nocturne contrastée (interface vue au démarrage sur le S26 Ultra ; finitions compilées, non essayées)
 - 🟡 Marqueur mini voiture 3D, couleur et halo réglables dans Paramètres > Apparence de navigation (compilé ; le premier APK plantait au lancement sous Vulkan, corrigé dans 3771137d, démarrage confirmé sur le S26 Ultra ; modèle crossover et halo réduit à essayer)
 - 🟡 Barre de catégories (bornes, parking, restauration) à la place du menu circulaire
 - 🟡 Alerte d'autonomie insuffisante et « recharge prévue » dans le panneau et sur Android Auto (testé en unitaire, non essayé sur téléphone)
 - 🟡 Instructions de manœuvre localisées (TalkBack, route sans nom) (compilé, non essayé sur téléphone)
 - 🟡 Pictogrammes de manœuvre redessinés au style Volt, instruction écrite sous la distance, compteur sombre la nuit, bulles d'alternatives en pastilles (compilé, non essayé sur téléphone)
-- ⬜ Android Auto : marqueur et couleurs Volt (le rendu passe par le même moteur, à vérifier sur DHU)
+- 🟡 Android Auto : bandeau de manœuvre marine et bouton « Démarrer » bleu VoltNav, nom et icône VoltNav (icône vue dans le lanceur Android Auto ; le reste compilé, non vu)
+- ⬜ Android Auto : marqueur et style de carte Volt (même moteur que le téléphone, à vérifier sur DHU)
 
 ## Phase 5 : améliorations
 

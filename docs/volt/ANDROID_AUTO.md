@@ -1,40 +1,102 @@
-# Android Auto et Volt
+# Android Auto et VoltNav
 
-## Ce que Volt affiche aujourd'hui
+VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `AndroidAutoService`, catégorie navigation, carte dessinée sur la surface fournie par la voiture, écrans de recherche, de catégories, de favoris et de guidage). Volt n'y ajoute que de petites touches, listées plus bas. Le rapport détaillé pour contre-expertise est dans `ANDROID_AUTO_REVIEW_REPORT.md`.
 
-- Écran carte (`MapScreen`) : une action « 62 % » dans la barre d'actions. Un appui affiche l'autonomie estimée.
-- Navigation (`NavigationScreen`) : « 62 % → 18 % », batterie actuelle et estimée à l'arrivée.
-- Données simulées : préfixe « SIM ». Mesure de plus de 2 min : « ? » et plus d'estimation d'arrivée.
+## État au 16/12/2026
 
-Rien de cela n'a encore tourné sur un écran de voiture ni sur la Desktop Head Unit.
+| Élément | Implémenté | Compilé | Testé (JVM / Robolectric) | Vu sur DHU | Validé en voiture |
+|---|---|---|---|---|---|
+| App visible et activable dans le lanceur Android Auto (nom, icône VoltNav) | ✅ hérité | ✅ | — | ⬜ | 🟡 lanceur du S26 Ultra seulement (installation King Installer) |
+| Carte, recherche, itinéraire, guidage (code Organic Maps) | ✅ hérité | ✅ | ✅ tests upstream | ⬜ | ⬜ |
+| Voix de guidage sur les haut-parleurs (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`) | ✅ hérité | ✅ | — | ⬜ | ⬜ |
+| Batterie dans la barre d'actions (« 62 % → 18 % ») | ✅ | ✅ | ✅ | ⬜ | ⬜ |
+| Texte VE près de l'heure d'arrivée (« Arrivée ≈ 18 % », « ⚡ Recharge dans 85 km ») | ✅ | ✅ | ✅ distance au prochain arrêt | ⬜ | ⬜ |
+| Catégorie « Borne de recharge » (à la place du carburant) | ✅ | ✅ | — | ⬜ | ⬜ |
+| Bandeau de manœuvre marine, bouton « Démarrer » bleu VoltNav | ✅ | ✅ | — | ⬜ | ⬜ |
+| Texte de demande de localisation au nom de VoltNav | ✅ | ✅ | — | ⬜ | ⬜ |
+| Diagnostic « Données fournies par la voiture » (modèle, batterie, autonomie via Android Auto) dans Aide | ✅ | ✅ | — | ⬜ | ⬜ |
+
+## Ce que Volt affiche dans la voiture
+
+- Écran carte : une action « 62 % » dans la barre d'actions quand une lecture batterie fraîche existe. Un appui affiche l'autonomie estimée.
+- Navigation :
+  - barre d'actions : « 62 % → 18 % » (ou « → ⚠ 8 % », « → ⚠ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
+  - à côté de l'heure d'arrivée (texte de trajet du `TravelEstimate`) : « Arrivée ≈ 18 % », « ⚠ Arrivée ≈ 8 % », « ⚠ Batterie insuffisante : −12 % à l'arrivée », ou, si VoltNav a ajouté un arrêt de recharge encore devant, « ⚡ Recharge dans 85 km » (« ⚡ Recharge prévue » si la distance n'est pas calculable).
+- Données simulées : préfixe « SIM ». Lecture de plus de 2 minutes : rien n'est estimé (« ? » dans la barre d'actions, pas de texte près de l'heure d'arrivée). La batterie affichée vient uniquement de l'adaptateur OBD2 ou du simulateur. Android Auto prévoit un niveau de batterie fourni par la voiture (`CarInfo.addEnergyLevelListener`), mais sa présence dépend du constructeur : VoltNav l'affiche seulement dans le diagnostic ci-dessous.
+- Réglages > Aide > « Données fournies par la voiture » : ce que la voiture transmet elle-même à Android Auto (marque, modèle, année, batterie, autonomie), ou « non fournie », « indisponible », « non prise en charge ». C'est un diagnostic : ces valeurs ne servent ni à l'affichage batterie ni au planificateur tant qu'un essai n'a pas montré qu'elles sont fiables sur la e-208. Permission ajoutée : `com.google.android.gms.permission.CAR_FUEL`.
+- Catégories : « Borne de recharge » en premier. Les résultats viennent des données OpenStreetMap des cartes téléchargées, pas encore du pack IRVE. Leur disponibilité n'est pas connue.
 
 ## Limites des templates (vérifiées dans `androidx.car.app` 1.8.0-alpha02)
 
-- `NavigationTemplate` et `MapWithContentTemplate` valident leur barre d'actions avec `ACTIONS_CONSTRAINTS_NAVIGATION` : 4 actions maximum, titres texte autorisés, une seule action primaire, couleur de fond réservée à l'action primaire. En navigation, Organic Maps occupe déjà 3 places (voix, réglages, arrêt) et une 4e en debug (simulation de route). Volt prend la 4e quand la batterie est connue ; la simulation de route revient sinon.
-- `NavigationTemplate` n'a pas de zone de texte libre. Les arrêts de recharge passeront par les étapes (`Trip` avec plusieurs destinations / points intermédiaires) et par `TravelEstimate`, pas par un panneau sur mesure.
-- La carte, elle, est une surface que l'app dessine entièrement (`ACCESS_SURFACE`). Le style de carte Volt et les icônes de bornes pourront donc y apparaître sans restriction de template.
-- Les écrans de liste (recherche, bornes) sont limités en nombre d'éléments et bloqués en roulant selon les règles de l'hôte. Volt ne doit pas chercher à contourner ces règles.
+- `NavigationTemplate` et `MapWithContentTemplate` limitent leur barre d'actions à 4 actions (une seule primaire, couleur de fond réservée à la primaire). En navigation, Organic Maps occupe 3 places (voix, réglages, arrêt) ; la 4e sert à la batterie, ou à la simulation de route en debug si la batterie est inconnue.
+- `NavigationTemplate` n'a pas de zone de texte libre. Le seul texte libre près de l'arrivée est le texte de trajet du `TravelEstimate` ; Google indique qu'il s'affiche « à côté ou à la place » de l'heure d'arrivée, selon l'hôte. À vérifier sur DHU et sur l'écran Peugeot.
+- La carte est une surface dessinée entièrement par l'app (`ACCESS_SURFACE`) : le style de carte Volt et le marqueur voiture y passent par le même moteur que sur le téléphone.
+- Les écrans de liste sont limités en nombre d'éléments et bloqués en roulant selon l'hôte. VoltNav ne contourne pas ces règles.
 
-## Tester sans voiture : Desktop Head Unit
+## Méthodes de test
 
-1. Installer « Android Auto Desktop Head Unit emulator » via `sdkmanager "extras;google;auto"`.
-2. Sur le téléphone : Android Auto > toucher 10 fois « Version » pour activer le mode développeur > menu ⋮ > « Démarrer le serveur de l'unité principale ».
-3. `adb forward tcp:5277 tcp:5277` puis lancer `desktop-head-unit` depuis `$ANDROID_HOME/extras/google/auto/`.
+### 1. Desktop Head Unit (DHU) : à faire en premier
 
-Sous WSL2 sans affichage graphique ni accès USB direct, la DHU ne tourne pas : il faut la lancer depuis Windows (SDK Windows ou Android Studio) avec le téléphone branché.
+Sur un PC Windows avec le téléphone en USB (sous WSL2, la DHU ne voit ni l'écran ni l'USB : la lancer depuis Windows).
 
-## Installer l'APK de développement pour la voiture
+1. Android Studio > SDK Manager > SDK Tools > « Android Auto Desktop Head Unit Emulator ». Il s'installe dans `%LOCALAPPDATA%\Android\Sdk\extras\google\auto\`.
+2. Téléphone : Paramètres > Applications > Android Auto > « Paramètres supplémentaires dans l'application » > À propos > toucher 10 fois « Version et autorisations » > OK. Puis menu ⋮ > « Démarrer le serveur de l'unité principale ».
+3. Installer l'APK VoltNav Debug (`adb install -r VoltNav-*-google-debug.apk`), écran du téléphone déverrouillé.
+4. PowerShell :
+   ```
+   adb forward tcp:5277 tcp:5277
+   cd $env:LOCALAPPDATA\Android\Sdk\extras\google\auto
+   .\desktop-head-unit.exe
+   ```
+   Variante recommandée par Google pour la DHU 2.x : `.\desktop-head-unit.exe --usb` (peut nécessiter le pilote WinUSB et gêner adb ; revenir à `adb forward` en cas de souci).
+5. Résolution de la Peugeot (à confirmer) : fichier `%USERPROFILE%\.android\headunit.ini` avec `[general]`, `resolution = 1280x720` (ou `800x480`), `dpi = 160`. Modèles dans `extras\google\auto\config\`.
+6. Touches utiles : `N` bascule jour/nuit, `Shift+N` jour, `Ctrl+N` nuit.
 
-Android Auto masque les apps qui ne viennent pas du Play Store. Pour un usage personnel :
+Si VoltNav n'apparaît pas dans la DHU, c'est probablement la règle de source d'installation décrite au point 3 : installer avec King Installer ou passer par le partage interne Play.
 
-1. Installer l'APK (`adb install` ou fichier).
-2. Android Auto > mode développeur (voir plus haut) > menu ⋮ > Paramètres développeur > cocher « Sources inconnues ».
-3. Brancher le téléphone en USB à la Peugeot.
+Simulation de trajet sans rouler (n'importe quelle version, une fois le guidage lancé) :
 
-C'est le mécanisme officiel prévu pour les développeurs. King Installer ou des outils équivalents ne sont ni nécessaires ni utilisés. Volt n'active aucun contournement des restrictions de conduite.
+```
+adb shell dumpsys activity service fr.hexoria.volt.debug/app.organicmaps.car.AndroidAutoService AUTO_DRIVE
+```
 
-## Points à vérifier sur le véhicule
+C'est le rappel officiel `onAutoDriveEnabled` d'Android Auto : la position suit l'itinéraire entre 25 et 50 km/h jusqu'à la fin de la session. Il remplace le bouton « Simulate Route » quand la batterie occupe la 4e place.
 
-- La 208 accepte-t-elle l'app (catégorie navigation, `minCarApiLevel` 7) ? Organic Maps fonctionne sur Android Auto ; aucune raison de penser que l'id `fr.hexoria.volt` change cela, mais rien n'est testé.
-- Le Bluetooth OBD et l'Android Auto filaire cohabitent-ils sans coupure audio ni perte de liaison ? À tester.
-- Lisibilité de « 62 % → 18 % » sur l'écran Peugeot.
+### 2. Installation locale (adb, fichier APK)
+
+Suffisante pour le téléphone et normalement pour la DHU. **Pas pour la voiture** : selon la documentation Google (« Test Android apps for cars », section « Allow unknown sources »), l'option « Sources inconnues » d'Android Auto vaut pour les apps média, messagerie et stationnement, mais **pas pour les apps construites avec la Car App Library**, dont VoltNav. Pour un écran de voiture, l'app doit venir d'une source de confiance comme Google Play. L'ancienne version de ce document disait le contraire ; elle était fausse.
+
+### 3. King Installer : méthode expérimentale actuelle
+
+King Installer installe un APK en se déclarant comme le Play Store ; Android Auto considère alors l'app comme fiable. C'est ainsi que VoltNav Debug est apparu dans le lanceur Android Auto du S26 Ultra le 16/12/2026.
+
+- Aucune dépendance dans le code : VoltNav ne détecte ni n'exige King Installer.
+- Contournement côté téléphone uniquement, à usage personnel. Android Auto peut le bloquer à tout moment par une mise à jour.
+- Mettre à jour VoltNav avec la même méthode (une installation adb remet la source à « inconnue »).
+- L'APK debug de la CI est toujours signé avec `android/app/debug.keystore` : une nouvelle version s'installe par-dessus sans perdre les cartes.
+
+### 4. Google Play : partage interne d'application (méthode officielle la plus rapide)
+
+- Compte Google Play Console (frais d'inscription uniques, vérification d'identité).
+- Créer une app dans la Console, puis Configuration > Partage interne d'application. Google accepte les APK et AAB **debug** et n'impose pas de versionCode nouveau ; pas d'examen Google.
+- Le fichier est re-signé avec un certificat de test Google : il ne peut pas remplacer une installation signée avec la clé debug. Désinstaller d'abord (les cartes sont à retélécharger).
+- Sur le téléphone : Play Store > Paramètres > À propos > toucher 7 fois la version > activer « Partage interne d'application », puis ouvrir le lien.
+- Liens valables 60 jours, 100 téléchargements par lien.
+- À vérifier lors de la création : l'id du paquet envoyé doit sans doute être celui de l'app de la Console. Le build debug est `fr.hexoria.volt.debug`, la future version publique `fr.hexoria.volt`.
+
+### 5. Google Play : test interne (étape suivante)
+
+Piste de test interne, jusqu'à 100 testeurs, sans examen préalable. Exige un AAB **release** (non debug), donc une clé de signature d'envoi et la signature d'application Play. VoltNav n'a pas encore de clé release : à créer sur le PC de Guillaume, jamais dans le dépôt. En release, `CarAppServiceBase` n'accepte que les hôtes de la liste d'Android Auto (`hosts_allowlist_sample`) ; en debug, il accepte tout hôte, comme upstream.
+
+À noter : la vérification des développeurs Android (applications installées hors adb sur les appareils certifiés) s'étend au monde entier en 2027 ; adb reste exempté. Un compte Play Console vérifié couvre aussi ce point.
+
+## Essai dans la Peugeot
+
+Procédure pas à pas : `ANDROID_AUTO_REVIEW_REPORT.md`, section « Protocole d'essai en voiture ».
+
+## Points encore inconnus
+
+- Affichage réel du texte près de l'heure d'arrivée sur l'écran Peugeot.
+- Cohabitation Bluetooth OBD + Android Auto filaire (coupure audio, perte de liaison).
+- Comportement téléphone verrouillé et déconnexion/reconnexion du câble (le code upstream gère la reprise ; jamais vérifié avec VoltNav).
+- Vulkan ou OpenGL sur la surface de la voiture : la carte Android Auto est rendue par le même moteur que le téléphone, sur un écran virtuel. Le plantage Vulkan corrigé en 3771137d concernait les deux.

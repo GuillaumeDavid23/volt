@@ -21,9 +21,19 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 - Écran carte : une action « 62 % » dans la barre d'actions quand une lecture batterie fraîche existe. Un appui affiche l'autonomie estimée.
 - Navigation :
   - barre d'actions : « 62 % → 18 % » (ou « → ⚠ 8 % », « → ⚠ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
-  - à côté de l'heure d'arrivée (texte de trajet du `TravelEstimate`) : « Arrivée ≈ 18 % », « ⚠ Arrivée ≈ 8 % », « ⚠ Batterie insuffisante : −12 % à l'arrivée », ou, si VoltNav a ajouté un arrêt de recharge encore devant, « ⚡ Recharge dans 85 km » (« ⚡ Recharge prévue » si la distance n'est pas calculable).
+  - à côté de l'heure d'arrivée (texte de trajet du `TravelEstimate`), en version longue et courte ; l'hôte choisit celle qui tient :
+
+    | Cas | Long | Court |
+    |---|---|---|
+    | Arrivée normale | Arrivée ≈ 18 % | 18 % |
+    | Arrivée basse | ⚠ Arrivée ≈ 8 % | ⚠ 8 % |
+    | Batterie insuffisante | ⚠ Arrivée ≈ −12 %, recharge nécessaire | ⚠ −12 % |
+    | Arrêt VoltNav devant | ⚡ Recharge dans 85 km | ⚡ 85 km |
+    | Arrêt, distance inconnue | ⚡ Recharge prévue | ⚡ |
+
+  Le texte disparaît dès que la lecture batterie a plus de 2 minutes, même voiture immobile : le trajet est reconstruit toutes les 30 s sans attendre une position GPS.
 - Données simulées : préfixe « SIM ». Lecture de plus de 2 minutes : rien n'est estimé (« ? » dans la barre d'actions, pas de texte près de l'heure d'arrivée). La batterie affichée vient uniquement de l'adaptateur OBD2 ou du simulateur. Android Auto prévoit un niveau de batterie fourni par la voiture (`CarInfo.addEnergyLevelListener`), mais sa présence dépend du constructeur : VoltNav l'affiche seulement dans le diagnostic ci-dessous.
-- Réglages > Aide > « Données fournies par la voiture » : ce que la voiture transmet elle-même à Android Auto (marque, modèle, année, batterie, autonomie), ou « non fournie », « indisponible », « non prise en charge ». C'est un diagnostic : ces valeurs ne servent ni à l'affichage batterie ni au planificateur tant qu'un essai n'a pas montré qu'elles sont fiables sur la e-208. Permission ajoutée : `com.google.android.gms.permission.CAR_FUEL`.
+- Réglages > Aide > « Données fournies par la voiture » : ce que la voiture transmet elle-même à Android Auto (marque, modèle, année, batterie, autonomie). Une valeur n'est affichée que si elle est récente (moins de 2 minutes), numérique et plausible (batterie entre 0 et 100 %, autonomie positive ou nulle). Sinon le statut est affiché, chacun avec son libellé : « en attente », « non fournie par la voiture », « momentanément indisponible », « trop ancienne », « valeur invalide », « permission refusée », « non prise en charge par Android Auto ». C'est un diagnostic : ces valeurs ne servent ni à l'affichage batterie ni au planificateur tant qu'un essai n'a pas montré qu'elles sont fiables sur la e-208. Permission ajoutée : `com.google.android.gms.permission.CAR_FUEL`.
 - Catégories : « Borne de recharge » en premier. Les résultats viennent des données OpenStreetMap des cartes téléchargées, pas encore du pack IRVE. Leur disponibilité n'est pas connue.
 
 ## Limites des templates (vérifiées dans `androidx.car.app` 1.8.0-alpha02)

@@ -56,12 +56,12 @@ Aucune régression fonctionnelle du code Android Auto hérité n'a été trouvé
 
 | Changement | Fichiers | État |
 |---|---|---|
-| Texte VE à côté de l'heure d'arrivée (`TravelEstimate.setTripText`) : « Arrivée ≈ 18 % », « ⚠ Arrivée ≈ 8 % », « ⚠ Batterie insuffisante : −12 % à l'arrivée », « ⚡ Recharge dans 85 km », « ⚡ Recharge prévue » ; préfixe « SIM » pour les données simulées ; rien si la lecture batterie a plus de 2 minutes | `VoltCarTrip.java` (nouveau), `NavigationScreen.java` (2 lignes + `onBuiltRoute`), `RoutingUtils.java` (surcharge `createTrip(…, tripText)`) | Compilé |
+| Texte VE à côté de l'heure d'arrivée (`TravelEstimate.setTripText`), forme longue et courte (voir `ANDROID_AUTO.md`) ; préfixe « SIM » pour les données simulées ; rien si la lecture batterie a plus de 2 minutes | `CarTripText.kt` (ev), `VoltCarTrip.java` (nouveau), `NavigationScreen.java` (2 lignes, `onBuiltRoute`, rafraîchissement du trajet), `RoutingUtils.java` (surcharge `createTrip(…, tripText)`) | Testé (JVM + Robolectric) |
 | Distance au prochain arrêt de recharge le long de la route | `RouteCorridor.kmAhead()` (libs/ev) | Testé (4 tests JVM) |
 | Catégorie « Borne de recharge » | `CategoriesScreen.java`, `ic_category_charging.xml` | Compilé |
 | Couleurs VoltNav | `Colors.java` | Compilé |
 | Texte de permission VoltNav | `RequestPermissionsScreenWithApi.java`, `activity_request_permissions.xml`, `volt_strings.xml` (libs/car) | Compilé |
-| Diagnostic « Données fournies par la voiture » | `VoltCarDataProbe.java` (nouveau), `HelpScreen.java`, manifeste `libs/car`, `app/build.gradle` (permission `CAR_FUEL`) | Compilé |
+| Diagnostic « Données fournies par la voiture » | `CarReportedEnergy.kt` (ev), `VoltCarDataProbe.java` (nouveau), `HelpScreen.java`, manifeste `libs/car`, `app/build.gradle` (permission `CAR_FUEL`) | Testé (JVM + Robolectric) |
 | Documentation | `ANDROID_AUTO.md` (réécrit), `ROADMAP.md`, `ARCHITECTURE.md`, ce rapport | — |
 
 ### 2.1 Choix et justifications
@@ -78,9 +78,9 @@ Aucune régression fonctionnelle du code Android Auto hérité n'a été trouvé
 
 - Bornes IRVE dans la recherche Android Auto, icônes de bornes dédiées sur la carte voiture.
 - Recalcul des arrêts pendant la navigation (déjà absent sur le téléphone).
-- Montée de `androidx.car.app` vers 1.8.0-rc01 ou 1.7.0 stable.
+- Montée de `androidx.car.app` (voir §7).
 - Clé release et piste de test interne Play.
-- Test automatisé de `VoltCarTrip` (appelle le moteur natif, non chargeable en JVM) : la logique de distance est testée dans `libs/ev`.
+- Test automatisé de `VoltCarTrip.createTripText` de bout en bout (appelle le moteur natif, non chargeable en JVM) : la décision (`CarTripText`), la mise en forme (`VoltCarTrip.toCarText`) et la distance (`RouteCorridor.kmAhead`) sont testées séparément.
 
 ## 3. Vérifications faites
 
@@ -89,7 +89,7 @@ Dans le conteneur cloud (pas de NDK utilisé, pas d'émulateur : pas de KVM) :
 ```
 cd android
 ./gradlew :libs:car:compileDebugJavaWithJavac :app:compileGoogleDebugJavaWithJavac
-./gradlew :libs:ev:testDebugUnitTest :libs:car:testDebugUnitTest      # 95 tests, 0 échec
+./gradlew :libs:ev:testDebugUnitTest :libs:car:testDebugUnitTest      # 121 tests, 0 échec
 ./gradlew :libs:ev:ktlintCheck :libs:ev:detektCheck :app:ktlintCheck :app:detektCheck
 ```
 
@@ -139,8 +139,22 @@ En cas de plantage : sur le PC, `adb logcat -d > voltnav-auto.txt` juste après,
 1. Le texte de trajet doit-il rester si l'hôte Peugeot l'affiche à la place de l'heure d'arrivée ?
 2. La précision ~1 km de « Recharge dans N km » suffit-elle, ou faut-il interpoler entre points de route ?
 3. Remplacer le carburant par les bornes dans la grille de catégories : OK pour une app réservée aux véhicules électriques ?
-4. Faut-il monter `androidx.car.app` en 1.8.0-rc01 (correctif de sécurité) avant une distribution par Play ?
+4. Montée de `androidx.car.app` : voir §7, PR séparée proposée.
 5. La permission `CAR_FUEL` pour un diagnostic : acceptable, ou attendre un usage réel ?
+
+## 7. Corrections après la première contre-expertise (16/12/2026)
+
+| # | Demande | Réponse |
+|---|---|---|
+| 1 | Fraîcheur, validité numérique et bornes des `CarValue` | `CarReportedEnergy` (ev, Kotlin pur) : valeur affichée seulement si `STATUS_SUCCESS`, finie, batterie dans [0, 100] %, autonomie ≥ 0, reçue il y a 2 minutes au plus (même règle que la lecture OBD2). Sinon « valeur invalide » ou « trop ancienne ». L'âge est mesuré depuis la réception (`elapsedRealtime`) : l'horodatage des `CarValue` n'est pas garanti sur tous les hôtes, et une valeur qui cesse d'arriver doit vieillir quand même. |
+| 2 | Cycle de vie des écouteurs | `VoltCarDataProbe` : `start()` idempotent ; modèle et énergie inscrits séparément (l'échec de l'un n'efface pas l'autre) ; `removeEnergyLevelListener` appelé seulement si l'inscription a réussi ; tout rappel reçu après `stop()` est ignoré et ne relance pas l'écran ; rappels sur le fil principal comme `start/stop`, donc sans verrou. |
+| 3 | Distinguer les causes | Statuts distincts, chacun avec son libellé : en attente, non fournie par la voiture (`UNIMPLEMENTED`), momentanément indisponible (`UNAVAILABLE`/`UNKNOWN`), trop ancienne, valeur invalide, permission refusée (permission non accordée ou `SecurityException`), non prise en charge par Android Auto (autre exception à l'accès à `CarHardwareManager`). Limite : si l'appareil ne déclare pas du tout la permission `CAR_FUEL`, Android la répond « refusée » ; le libellé sera alors « permission refusée ». |
+| 4 | Disparition du texte périmé à l'arrêt | Défaut réel trouvé : le rafraîchissement de 30 s ne faisait que `invalidate()`, qui réutilisait le `Trip` en cache, donc l'ancien texte restait affiché tant qu'aucune position n'arrivait. Il reconstruit maintenant le trajet (`updateTrip`), ce qui recalcule le texte. Délai maximal : 2 min 30 s. Testé : à distance et durée identiques, seul l'horloge avance, le texte passe de « Arrivée » à rien (`CarTripTextTest`). |
+| 5 | Contraintes des templates, petits écrans | Barre d'actions inchangée (4 actions max respectées). Texte de trajet en `CarText` avec une variante courte (≤ 12 caractères, « SIM » compris, testé) que l'hôte prend quand la place manque. Ligne de diagnostic : 2 lignes de texte, maximum autorisé pour une ligne de liste ; texte compact « Batterie 54 % · autonomie 182 km ». Catégories : la grille est tronquée à la limite de l'hôte (`CONTENT_LIMIT_TYPE_LIST`), les bornes sont en tête donc toujours visibles. Rien de tout cela n'est vu sur un écran réel. |
+| 6 | Tests ciblés | 26 nouveaux tests : `CarReportedEnergyTest` (6), `CarTripTextTest` (5), `VoltCarDataProbeTest` (10, Robolectric, `CarInfo` simulé), `VoltCarTripTest` (5, Robolectric, textes réels en français). Pour cela `libs/car` charge ses ressources dans les tests et fixe Robolectric en SDK 34 (`robolectric.properties`) ; les 15 tests existants du module passent toujours. |
+| 7 | Montée de la Car App Library | Étudiée, **non faite ici** (PR séparée). Version actuelle 1.8.0-alpha02 (juin 2025, après le correctif CVE-2024-10382 de 1.7.0-beta03). 1.8.0-rc01 (26/08/2026) contient un correctif de sécurité non détaillé par Google. Obstacle : depuis 1.8.0-alpha03, la bibliothèque exige minSdk 23 alors que VoltNav (comme upstream) est en minSdk 21. Options : monter VoltNav en minSdk 23 (Android 6 ; aucun impact pour un S26 Ultra), ou attendre qu'upstream le fasse. Proposition : PR dédiée « minSdk 23 + car-app 1.8.0-rc01 », testée sur DHU avant fusion. |
+
+Télémétrie commune : la demande (sources Android Auto, OBD2, saisie manuelle, simulation) est portée par le chantier OBD2. Cette PR n'introduit pas d'interface concurrente : `CarReportedEnergy` ne fait que classer ce que la voiture rapporte et pourra devenir l'adaptateur de la source « Android Auto ». Les données Android Auto restent hors des calculs.
 
 ## Sources
 

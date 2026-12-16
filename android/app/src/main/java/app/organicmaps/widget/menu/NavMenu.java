@@ -23,6 +23,7 @@ import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import fr.hexoria.volt.app.VoltNavBattery;
+import fr.hexoria.volt.app.radar.SpeedAssistCenter;
 import java.util.concurrent.TimeUnit;
 
 public class NavMenu implements DefaultLifecycleObserver
@@ -43,6 +44,8 @@ public class NavMenu implements DefaultLifecycleObserver
   private final View mBatteryRow;
   private final TextView mBatteryText;
   private final ImageView mBatteryIcon;
+  private final View mDangerZoneRow;
+  private final TextView mDangerZoneText;
   // Re-checks the battery line while no route update arrives (car stopped), so a stale reading disappears.
   private static final long BATTERY_REFRESH_MS = 15_000;
   @Nullable
@@ -117,6 +120,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mBatteryRow = bottomFrame.findViewById(R.id.volt_nav_battery);
     mBatteryText = bottomFrame.findViewById(R.id.volt_nav_battery_text);
     mBatteryIcon = bottomFrame.findViewById(R.id.volt_nav_battery_icon);
+    mDangerZoneRow = bottomFrame.findViewById(R.id.volt_nav_danger_zone);
+    mDangerZoneText = bottomFrame.findViewById(R.id.volt_nav_danger_zone_text);
     mBatteryRow.setOnClickListener(
         v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
 
@@ -250,6 +255,19 @@ public class NavMenu implements DefaultLifecycleObserver
     mDistanceUnits.setText(info.distToTarget.getUnitsStr(mActivity.getApplicationContext()));
     mRouteProgress.setProgressCompat((int) info.completionPercent, true);
     updateBattery(info);
+    updateDangerZone();
+  }
+
+  private void updateDangerZone()
+  {
+    final String banner = SpeedAssistCenter.banner(mActivity);
+    if (banner == null)
+    {
+      UiUtils.hide(mDangerZoneRow);
+      return;
+    }
+    UiUtils.setTextAndShow(mDangerZoneText, banner);
+    UiUtils.show(mDangerZoneRow);
   }
 
   private void updateBattery(@NonNull RoutingInfo info)

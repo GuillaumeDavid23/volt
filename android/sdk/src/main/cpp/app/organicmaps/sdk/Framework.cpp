@@ -63,6 +63,7 @@
 
 #include "ge0/url_generator.hpp"
 
+#include <ctime>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -1475,6 +1476,51 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyPr
   CHECK(result, ());
   env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
   return result;
+}
+
+// Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the current route,
+// or null without a route. Used only to build danger zones that hide the camera positions (fr.hexoria.volt.ev.radar).
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSpeedCameras(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  auto const & route = *session.GetRoute();
+  auto const & segments = route.GetRouteSegments();
+  auto const now = std::time(nullptr);
+  std::vector<jdouble> values;
+  m2::PointD prevPoint = route.GetPoly().Front();
+  double prevDistM = 0.0;
+  for (auto const & s : segments)
+  {
+    m2::PointD const point = s.GetJunction().GetPoint();
+    double const distM = s.GetDistFromBeginningMeters();
+    for (auto const & cam : s.GetSpeedCams())
+    {
+      auto const ll = mercator::ToLatLon(prevPoint + (point - prevPoint) * cam.m_coef);
+      auto const limit = s.GetSpeedLimit(now);
+      double const limitKmh = limit.IsNumeric() ? static_cast<double>(limit.GetSpeedKmPH())
+                                                : std::numeric_limits<double>::quiet_NaN();
+      bool const motorway = s.GetRoadTypes().Has(routing::RoutingOptions::Road::Motorway);
+      values.insert(values.end(),
+                    {prevDistM + (distM - prevDistM) * cam.m_coef, ll.m_lat, ll.m_lon, motorway ? 1.0 : 0.0, limitKmh});
+    }
+    prevPoint = point;
+    prevDistM = distM;
+  }
+  jdoubleArray result = env->NewDoubleArray(static_cast<jsize>(values.size()));
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
+  return result;
+}
+
+// Volt: distance travelled along the current route, in meters, or -1 without a route.
+JNIEXPORT jdouble Java_app_organicmaps_sdk_Framework_nativeGetRouteDistanceFromBeginM(JNIEnv *, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return -1.0;
+  return session.GetRoute()->GetCurrentDistanceFromBeginMeters();
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)

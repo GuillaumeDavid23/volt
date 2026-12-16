@@ -321,6 +321,16 @@ public class Framework
   public static native double[] nativeGetRouteEnergyProfile();
 
   /**
+   * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
+   * without a route. Only for building danger zones that hide camera positions.
+   */
+  @Nullable
+  public static native double[] nativeGetRouteSpeedCameras();
+
+  /** Volt: distance travelled along the current route in meters, or -1 without a route. */
+  public static native double nativeGetRouteDistanceFromBeginM();
+
+  /**
    * The elevation profile of the current route. A track preview charts the whole followed track instead, so its
    * distances, including the ones passed to {@link #nativeRouteSetElevationActivePoint}, count from the track start.
    */

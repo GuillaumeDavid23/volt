@@ -28,7 +28,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | 1 | Cartes hors ligne intelligentes | FB-006, FB-007, FB-008 | Nouveau chantier (P0) |
 | 2 | Recherche | FB-009, FB-010, FB-011 | Nouveau chantier (P0 pour les bugs) |
 | 3 | UX/UI 2.1 | FB-001, FB-012, FB-013, FB-014 | Suite de l'UI 2.0 (PR #8, clôturée) ; propositions présentées avant toute refonte |
-| 4 | Évitement personnalisé | FB-003, FB-015 | Routing Engine 2.0, PR #13 (gelé) |
+| 4 | Évitement personnalisé, gabarit du véhicule, étapes | FB-003, FB-015, FB-018, FB-019 | Routing Engine 2.0, PR #13 (lots A2-7 / A2-8 de l'Alpha 2) |
 | 5 | Informations routières | FB-002, FB-005, FB-016, FB-017 | Traffic Engine, PR #11 (gelé) ; alertes de conduite PR #10 |
 
 ## Tableau récapitulatif
@@ -52,6 +52,8 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | FB-017 | Alertes radars conformes aux règles locales | Fonctionnalité | P2 | 5 | Mainteneur | ⏸️ |
 | FB-005 | Apprécie les alertes radars, travaux et ralentissements | Positif | — | 5 | Testeur B | à préserver |
 | FB-004 | Apprécie les propositions de plusieurs itinéraires | Positif | — | 4 | Testeur B | à préserver |
+| FB-018 | Renseigner le gabarit du véhicule (hauteur, largeur, longueur, poids, remorque, utilitaire, camping-car) | Fonctionnalité | P2 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
+| FB-019 | Ajouter une étape ne doit pas changer tout l'itinéraire choisi | Ergonomie | P1 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
 
 ## Détail des retours
 
@@ -172,6 +174,23 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 - **À préserver** : les alternatives d'Organic Maps aujourd'hui, et les trois itinéraires de la PR #13 à la reprise. Test : un trajet Amiens → Arras propose toujours au moins une alternative quand le réseau le permet.
 
+#### FB-018 · Fonctionnalité · P2 · Gabarit du véhicule
+
+- **Demande** : profils de véhicule personnalisables (hauteur, largeur, longueur, poids, remorque, utilitaire, camping-car) pour adapter les itinéraires.
+- **À étudier d'abord** : restrictions OpenStreetMap (`maxheight`, `maxwidth`, `maxlength`, `maxweight`, `maxaxleload`, `hgv`, `access`…) et ce que le moteur natif Organic Maps en lit réellement (classificateur, `.mwm`, modèle de véhicule voiture).
+- **Règle** : ne jamais garantir qu'un itinéraire convient au gabarit quand les données manquent ; l'écran le dit (« restrictions de gabarit inconnues sur X km »).
+- **Doublons** : profils de navigation de la PR #13 (`volt_weighting`) ; profils véhicule électrique (`VehicleProfile`) : un seul profil véhicule doit porter énergie et gabarit.
+- **Critères d'acceptation** : étude chiffrée (couverture des étiquettes sur la Somme / le Pas-de-Calais, lecture par le moteur) avant tout code ; si développé, un pont à 3,5 m est évité par un camping-car de 3,6 m et pas par une voiture ; trajets sans gabarit renseigné identiques au moteur actuel.
+- **Tests de non-régression** : benchmark `volt_routing_bench` sans gabarit identique à la référence.
+
+#### FB-019 · Ergonomie · P1 · Étapes sans bouleverser l'itinéraire choisi
+
+- **Constat** : ajouter une étape à un trajet déjà choisi recalcule un itinéraire complètement différent.
+- **Demande** : préserver autant que possible l'itinéraire sélectionné ; garder préférences et zones à éviter ; respecter l'ordre des étapes ; optimisation globale seulement sur demande ; afficher les écarts (temps, distance, péage, consommation) avant un changement important ; même principe pour l'ajout automatique d'une borne de recharge, sous réserve de faisabilité énergétique ; étudier un mode « Conserver cet itinéraire » qui limite les recalculs non souhaités sans empêcher ceux qui sont nécessaires (fermeture, restriction, sortie d'itinéraire).
+- **Doublons** : `DecideSwitch` (hystérésis) et `RouteOption` de la PR #13 ; insertion automatique des arrêts de recharge (phase 3) ; règles anti-détour du trafic (`GLOBAL_REVIEW_PR11.md` §4.3).
+- **Critères d'acceptation** : étude de faisabilité dans l'Alpha 2 sans déstabiliser le moteur existant ; si développé, ajouter une étape proche du tracé garde le reste du tracé identique hors du détour ; un changement important n'est appliqué qu'après affichage des écarts ; une fermeture ou une sortie d'itinéraire recalcule toujours.
+- **Tests de non-régression** : trajets sans étape identiques ; arrêt de recharge inséré automatiquement toujours atteignable ; ordre des étapes conservé.
+
 ### Chantier 5 : Informations routières (Traffic Engine, PR #11, gelé)
 
 #### FB-002 · FB-016 · Fonctionnalité · P2 · Accidents, travaux, ralentissements, fermetures, dangers
@@ -201,6 +220,7 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | Lot 2 : FB-018 (gabarit du véhicule) et FB-019 (étapes sans bouleverser l'itinéraire), rattachés au Routing Engine 2.0 ; registre tenu par le fil d'intégration Alpha 2. |
 | 16/12/2026 | FB-010 / FB-011 : chantier VoltNav Places Engine ouvert (Alpha 2, étude d'abord). |
 | 16/12/2026 | FB-010 : même établissement que « Le Royal Kébab » (même téléphone), nom OSM à corriger. |
 | 16/12/2026 | FB-009 corrigé (PR #21, non vérifié sur téléphone) ; FB-010 : donnée OSM absente, nom probablement changé ; FB-011 : propositions (PR #21). |

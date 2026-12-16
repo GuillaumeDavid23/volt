@@ -34,7 +34,7 @@ Natif = demande une compilation C++ (APK complet). Kotlin = contrôles rapides s
 | A2-4 | Identité VoltNav complète, mentions légales des cartes | PR #16 (CI verte), `GLOBAL_REVIEW_BRANDING.md`, `GLOBAL_REVIEW_MAPS.md` §2 | FB-013 (À propos) | P1 | non | A2-0, décision licence |
 | A2-5 | Cartes hors ligne intelligentes | Étude PR #19 (`GLOBAL_REVIEW_MAPS.md`, lots M1 à M5) | FB-006, FB-007, FB-008 | P0 (M1-M3), P1 (M4-M5) | M1 non ; JNI ensuite | décision licence ; A2-7 pour FB-007 |
 | A2-6 | Refonte UX/UI 2.1 : navigation principale, Mes lieux, guidage | Propositions PR #20 (`UI_2_1_PROPOSALS.md`, lots 2.1-A à E) | FB-001, FB-012, FB-013, FB-014 | P1 | non (E : styles) | choix A/B/C ; A2-2 avant le lot A ; A2-7 avant le lot D |
-| A2-7 | Routing Engine 2.0 | PR #13 (`ROUTING_ENGINE_REVIEW.md` §9-§10, benchmark) | FB-004 (à préserver) | P1 | **oui** | A2-0 |
+| A2-7 | Routing Engine 2.0 | PR #13 (`ROUTING_ENGINE_REVIEW.md` §9-§10, benchmark) | FB-004 (à préserver), FB-018 (gabarit, étude), FB-019 (étapes, étude) | P1 | **oui** | A2-0 |
 | A2-8 | Évitement personnalisé (villes, routes, zones) | Étude PR #13 §11 (étapes E1 à E6) | FB-003, FB-015 | P1 (E1, E3, E5), P2 (E2, E4) | **oui** | A2-7 ; A2-6 pour E6 |
 | A2-9 | Traffic Engine : informations routières | PR #11 (`GLOBAL_REVIEW_PR11.md`, sources, relais) | FB-002, FB-016 | P1 (affichage), P2 (influence sur l'itinéraire) | non (affichage) | A2-0 ; A2-7 pour l'influence |
 | A2-10 | VoltNav Natural | PR #14 (`GLOBAL_REVIEW_NATURAL.md`), poids int8 prêts | — | P2 | non (ORT en AAR) | A2-0 |

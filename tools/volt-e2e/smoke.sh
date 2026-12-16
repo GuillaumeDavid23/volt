@@ -33,7 +33,11 @@ FAILED=0
 
 # Every adb call has a time limit (installing a 200 MB APK on a CI emulator can take a while).
 adb() { timeout "${VOLT_ADB_TIMEOUT_S:-120}" adb "$@"; }
-log() { echo "$*" | tee -a "$VOLT_OUT/summary.txt"; }
+log() {
+  echo "$*" | tee -a "$VOLT_OUT/summary.txt"
+  # On GitHub Actions a warning (ANR under ARM translation) is also annotated on the run and the PR.
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then case "$*" in WARN*) echo "::warning title=VoltNav smoke::$*" ;; esac; fi
+}
 fail() { log "FAIL $*"; FAILED=1; }
 shot() { adb exec-out screencap -p > "$VOLT_OUT/$1.png" 2>/dev/null || true; }
 pid() { adb shell pidof "$VOLT_PKG" 2>/dev/null | tr -d '\r'; }

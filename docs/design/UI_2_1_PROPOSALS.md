@@ -1,6 +1,6 @@
 # VoltNav 2.1 : propositions d'ergonomie
 
-**Statut : propositions à valider, aucun code de l'application n'est modifié.** Ce document répond au « Chantier 3, UX/UI 2.1 » des retours du 16/12/2026. Il part de l'interface 2.0 fusionnée dans l'alpha (PR #8, voir [UI_2_0.md](UI_2_0.md)) et propose une refonte de la structure, pas seulement des couleurs. Rien ne sera codé avant le choix de Guillaume (§8).
+**Statut : option A validée par Guillaume le 16/12/2026 (§8) ; développement dans l'Alpha 2 (lot A2-6 de `docs/volt/ALPHA2_PLAN.md`).** Ce document répond au « Chantier 3, UX/UI 2.1 » des retours du 16/12/2026. Il part de l'interface 2.0 fusionnée dans l'alpha (PR #8, voir [UI_2_0.md](UI_2_0.md)) et propose une refonte de la structure, pas seulement des couleurs. Rien ne sera codé avant le choix de Guillaume (§8).
 
 Retours traités (registre [USER_FEEDBACK.md](../volt/USER_FEEDBACK.md), PR #18) : **FB-012** (signets et parcours), **FB-013** (barre inférieure, logo vers À propos), **FB-014** (refonte ergonomique globale), **FB-001** (lisibilité des routes, à préciser jour ou nuit).
 
@@ -166,8 +166,27 @@ Ordre conseillé : A puis B (gain quotidien), C, D, E. Les bugs de recherche (ch
 
 ## 8. Décisions demandées à Guillaume
 
-1. **Navigation principale** : option A (volet unique, recommandée), B (3 onglets) ou C (barre nettoyée). **Décidé le 16/12/2026 : option A.**
-2. **Position du champ de recherche** : en bas dans le volet (recommandé, une main) ou en haut comme sur la plupart des applications.
-3. **Mes lieux** : renommer « Signets et parcours » en « Mes lieux » (recommandé) ou garder le nom.
+Décisions de Guillaume, 16/12/2026 :
+
+1. **Navigation principale : option A**, volet unique, suppression de la barre inférieure permanente.
+2. **Recherche en bas**, dans le volet.
+3. **« Signets et parcours » devient « Mes lieux ».**
+4. Volet rétractable sur plusieurs niveaux, accès rapide au domicile, au travail, aux favoris et aux destinations récentes.
+5. À propos uniquement dans les réglages.
+6. Les quatre états (exploration, recherche, préparation d'itinéraire, navigation active) doivent être nettement différenciés : voir §9.
+7. Les résultats de recherche restent visibles après validation au clavier (corrigé par le chantier recherche, PR #21 ; le lot 2.1-A part de cette correction).
+
+## 9. Quatre états distincts
+
+Chaque état a sa surface, sa densité et un repère visuel propre, pour que l'on sache d'un coup d'œil où l'on est.
+
+| État | Entrée | Surface du bas | Commandes sur la carte | Repère visuel |
+|---|---|---|---|---|
+| **Exploration** | Ouverture de l'application, fermeture d'un autre état | Volet replié : « Où allez-vous ? », raccourcis, bouton Plus ; trois niveaux (replié, mi-hauteur, plein) | Batterie, couches, catégories, recentrer | Carte claire, volet neutre `volt_surface` |
+| **Recherche** | Appui sur le champ, catégorie, raccourci « Bornes » | Le même volet en plein écran, champ actif en haut du volet, clavier ; après validation, volet à mi-hauteur avec les résultats **et** les repères sur la carte | Masquées sauf recentrer | Champ bordé de l'accent, fond de carte assombri derrière le volet plein |
+| **Préparation d'itinéraire** | Choix d'une destination, Domicile/Travail | Le volet devient le panneau d'itinéraire : départ/arrivée, alternatives, batterie à l'arrivée, options (éviter…), bouton **Démarrer** pleine largeur | Vue d'ensemble seulement | Bandeau d'en-tête départ → arrivée en haut ; tracés des alternatives sur la carte |
+| **Navigation active** | Démarrer | Panneau ETA compact (glisser pour les options) | 4 commandes de 60 dp | Carte de manœuvre bleu nuit en haut, perspective, aucune saisie mise en avant |
+
+Passages : retour arrière ramène toujours à l'état précédent (navigation → préparation demande confirmation d'arrêt) ; aucun état n'en recouvre un autre.
 
 Non vérifié : aucune de ces propositions n'a été essayée sur téléphone ni en voiture ; les maquettes ne sont pas des captures de l'application.

@@ -19,6 +19,10 @@ Un seul workflow actif : `.github/workflows/volt-android.yaml` (« VoltNav Andro
 - Lancement manuel : avant de compiler, le job « Plan » cherche un autre run de ce workflow sur le même commit dont l'APK a réussi ou est en cours, et renvoie vers lui. L'entrée `force` recompile quand même. Une PR construit le commit de fusion avec `main` : si `main` a bougé depuis, relancer avec `force`.
 - Concurrence : un groupe par type d'événement. Une PR annule son run précédent ; un lancement manuel n'annule plus la compilation d'une fusion dans `main` ; chaque commit de `main` a son propre groupe, donc aucune fusion n'est sautée.
 
+## Caches
+
+Les caches (Gradle, ccache, SDK Robolectric) sont écrits par `main` et par les branches `integration/**`, et seulement lus par les PR, qui voient ceux de leur branche cible. Avant ce réglage, seule `main` écrivait : sur `integration/alpha-2`, aucune entrée Gradle n'était trouvée (celles de `main` viennent de l'ancien workflow), les plugins étaient donc retéléchargés depuis le portail Gradle à chaque build, et le job APK échouait par moments en 15 s sur « Plugin com.github.triplet.play 4.1.1 was not found » (runs 49777544764 et 49782246363, réussis à la relance).
+
 ## Exigence avant fusion
 
 Le job « Ready to merge » est le seul contrôle à rendre obligatoire. Il réussit seulement si tout ce que la modification exige a réussi sur la révision testée : contrôles rapides pour du code, APK complet pour toute PR non brouillon. Sur un brouillon sans APK, il échoue volontairement avec « Full build pending » : une PR brouillon ne peut pas être fusionnée, et le passage en « prête » relance tout avec l'APK. Pour une PR purement documentaire, il réussit sans compilation.

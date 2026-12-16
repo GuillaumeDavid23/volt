@@ -16,6 +16,10 @@ on:
 
 env:
   JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+  # Long-lived branches write the caches; pull requests read those of their base branch.
+  # integration/** needs its own Gradle entries: main's come from the previous workflow and are not found,
+  # so without them every build resolved its plugins from the Gradle portal again, which fails at times.
+  WRITE_CACHES: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') }}
 
 # One group per event, so a manual run no longer cancels the build of a merge into main.
 # Pull requests cancel superseded runs; each pushed commit (main, integration/**) gets its own group and is always built.
@@ -106,7 +110,7 @@ jobs:
       - name: Set up Gradle
         uses: ./.github/actions/setup-gradle
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
           cache-build-outputs: true
 
       - name: EV tests, ktlint, detekt
@@ -132,7 +136,7 @@ jobs:
         run: ./gradlew -Parm64 :libs:car:testDebugUnitTest app:testGoogleDebugUnitTest
 
       - name: Save Robolectric SDK JARs
-        if: github.ref == 'refs/heads/main'
+        if: env.WRITE_CACHES == 'true'
         uses: ./.github/actions/robolectric-cache
         with:
           mode: save
@@ -165,7 +169,7 @@ jobs:
       - name: Set up Gradle
         uses: ./.github/actions/setup-gradle
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: ${{ env.WRITE_CACHES != 'true' }}
           cache-build-outputs: true
 
       - name: Submodules
@@ -175,7 +179,7 @@ jobs:
         uses: hendrikmuhs/ccache-action@v1.2.24
         with:
           key: volt-google-debug-arm64
-          save: ${{ github.ref == 'refs/heads/main' }}
+          save: ${{ env.WRITE_CACHES == 'true' }}
 
       - name: Build
         working-directory: android

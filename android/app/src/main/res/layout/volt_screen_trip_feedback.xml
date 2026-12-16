@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Trip feedback: what the driver said after each trip, on this phone only (VoltTripFeedbackActivity). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/volt_space_l">
+
+    <com.google.android.material.switchmaterial.SwitchMaterial
+      android:id="@+id/volt_feedback_ask"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="48dp"
+      android:text="@string/volt_feedback_ask_setting" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:text="@string/volt_feedback_private"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <TextView
+      android:id="@+id/volt_feedback_list"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
+      android:textIsSelectable="true" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_feedback_share"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_feedback_share" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_feedback_clear"
+      style="@style/Volt.Button.Text"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="48dp"
+      android:text="@string/volt_feedback_clear" />
+  </LinearLayout>
+</ScrollView>

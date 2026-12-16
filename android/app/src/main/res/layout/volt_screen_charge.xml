@@ -95,7 +95,8 @@
         app:labelBehavior="gone" />
     </LinearLayout>
 
-    <Button
+    <com.google.android.material.button.MaterialButton
+      style="@style/Volt.Button"
       android:id="@+id/volt_charge_main"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
@@ -103,9 +104,9 @@
       android:minHeight="56dp"
       tools:text="I am leaving" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_charge_cancel"
-      style="?attr/borderlessButtonStyle"
+      style="@style/Volt.Button.Text"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:minHeight="48dp"

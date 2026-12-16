@@ -27,6 +27,14 @@
       android:widgetLayout="@layout/volt_preference_chevron"
       app:iconSpaceReserved="true" />
 
+    <Preference
+      android:key="volt_trip_feedback"
+      android:icon="@drawable/ic_volt_set_privacy"
+      android:title="@string/volt_feedback_settings_title"
+      android:summary="@string/volt_feedback_settings_summary"
+      android:widgetLayout="@layout/volt_preference_chevron"
+      app:iconSpaceReserved="true" />
+
     <androidx.preference.PreferenceScreen
       android:key="volt_cat_navigation"
       android:icon="@drawable/ic_volt_set_navigation"

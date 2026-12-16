@@ -127,9 +127,9 @@ object VoltRouteCost {
             },
             c.energyEurMore.takeIf { c.costMatters }?.let {
                 if (it > 0) {
-                    ctx.getString(R.string.volt_compare_more, euros(it))
+                    ctx.getString(R.string.volt_compare_more, euros(ctx, it))
                 } else {
-                    ctx.getString(R.string.volt_compare_less, euros(-it))
+                    ctx.getString(R.string.volt_compare_less, euros(ctx, -it))
                 }
             },
             when (c.toll) {
@@ -144,7 +144,7 @@ object VoltRouteCost {
     /** « ≈ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */
     private fun describe(ctx: Context, cost: RouteCost, facts: RouteFacts): String {
         val energy = when (val e = cost.energy) {
-            is Money.Known -> ctx.getString(R.string.volt_cost_energy, euros(e.eur))
+            is Money.Known -> ctx.getString(R.string.volt_cost_energy, euros(ctx, e.eur))
             is Money.Unknown -> ctx.getString(R.string.volt_cost_energy_missing)
         }
         val toll = when (cost.toll) {
@@ -152,7 +152,7 @@ object VoltRouteCost {
 
             is TollEstimate.Priced -> ctx.getString(
                 R.string.volt_cost_toll,
-                euros((cost.toll as TollEstimate.Priced).eur),
+                euros(ctx, (cost.toll as TollEstimate.Priced).eur),
             )
 
             else -> facts.tolledKm?.takeIf { it > 0 }
@@ -168,9 +168,11 @@ object VoltRouteCost {
         else -> R.string.volt_cost_hint_estimated
     }
 
+    /** In the app's language (« 4,10 € » in French), whatever the JVM default locale. */
     @JvmStatic
-    fun euros(eur: Double): String =
-        NumberFormat.getCurrencyInstance().apply { currency = Currency.getInstance("EUR") }.format(eur)
+    fun euros(ctx: Context, eur: Double): String =
+        NumberFormat.getCurrencyInstance(ctx.resources.configuration.locales[0])
+            .apply { currency = Currency.getInstance("EUR") }.format(eur)
 
     private const val M_PER_KM = 1000.0
     private const val S_PER_H = 3600.0

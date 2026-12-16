@@ -23,6 +23,7 @@ object VoltAppStart {
         VoltRouteChanges.init(app)
         VoltRouteVehicle.init(app)
         VoltVehicleWelcome.init(app)
+        fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)
         VoltNavVoice.init(app)
     }
 

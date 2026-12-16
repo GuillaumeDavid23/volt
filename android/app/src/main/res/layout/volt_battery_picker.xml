@@ -28,9 +28,9 @@
     android:gravity="center"
     android:orientation="horizontal">
 
-    <Button
+    <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_battery_picker_minus"
-      style="?attr/borderlessButtonStyle"
+      style="@style/Volt.Button.Text"
       android:layout_width="56dp"
       android:layout_height="56dp"
       android:contentDescription="@string/volt_battery_picker_minus"
@@ -47,9 +47,9 @@
       android:gravity="center"
       android:textAppearance="@style/Volt.TextAppearance.Display" />
 
-    <Button
+    <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_battery_picker_plus"
-      style="?attr/borderlessButtonStyle"
+      style="@style/Volt.Button.Text"
       android:layout_width="56dp"
       android:layout_height="56dp"
       android:contentDescription="@string/volt_battery_picker_plus"
@@ -74,7 +74,8 @@
     android:layout_height="wrap_content"
     android:textAppearance="@style/Volt.TextAppearance.Label" />
 
-  <Button
+  <com.google.android.material.button.MaterialButton
+    style="@style/Volt.Button"
     android:id="@+id/volt_battery_picker_ok"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

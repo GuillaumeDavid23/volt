@@ -28,7 +28,8 @@
     android:text="@string/volt_welcome_vehicle_text"
     android:textAppearance="@style/Volt.TextAppearance.Body" />
 
-  <Button
+  <com.google.android.material.button.MaterialButton
+    style="@style/Volt.Button"
     android:id="@+id/volt_welcome_choose"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -36,9 +37,9 @@
     android:minHeight="48dp"
     android:text="@string/volt_welcome_vehicle_choose" />
 
-  <Button
+  <com.google.android.material.button.MaterialButton
     android:id="@+id/volt_welcome_later"
-    style="?attr/borderlessButtonStyle"
+    style="@style/Volt.Button.Text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="48dp"

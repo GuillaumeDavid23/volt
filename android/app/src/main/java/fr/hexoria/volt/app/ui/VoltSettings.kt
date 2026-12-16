@@ -40,6 +40,7 @@ object VoltSettings {
         val context = fragment.requireContext()
         val intents = mapOf(
             "volt_garage" to VoltGarageActivity.intent(context),
+            "volt_trip_feedback" to fr.hexoria.volt.app.VoltTripFeedbackActivity.intent(context),
             "volt_vehicle" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.VEHICLE),
             "volt_obd" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.OBD),
             "volt_charging" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.CHARGING),

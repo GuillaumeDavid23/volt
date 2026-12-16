@@ -1,0 +1,182 @@
+package fr.hexoria.volt.app.ui
+
+import android.app.Activity
+import android.app.Application
+import android.content.Context
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
+import app.organicmaps.MwmActivity
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import fr.hexoria.volt.app.VoltChargeStore
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.ev.feedback.TripFeedback
+import fr.hexoria.volt.ev.feedback.TripFeedbackFile
+import fr.hexoria.volt.ev.feedback.TripRating
+import fr.hexoria.volt.ev.feedback.TripTopic
+import java.io.File
+import kotlin.math.roundToInt
+
+/**
+ * « Comment s'est passé votre trajet ? » (A3-12): after a guided trip of at least five minutes, once, back on the map,
+ * a short sheet. Two taps are enough; nothing leaves the phone unless the driver shares it from Settings.
+ */
+object VoltTripFeedback {
+    const val KEY_ASK = "volt_trip_feedback_ask"
+    private const val DELAY_MS = 1500L
+    private const val MS_PER_MIN = 60_000L
+
+    private data class Trip(val startMs: Long, val endMs: Long, val distanceKm: Double?)
+
+    private val main = Handler(Looper.getMainLooper())
+    private var startedMs = 0L
+    private var routeKm: Double? = null
+    private var pendingTrip: Trip? = null
+
+    @JvmStatic
+    fun init(app: Application) {
+        RoutingController.get().addNavigationStateListener { active -> onNavigation(app, active) }
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: Activity) {
+                if (activity !is MwmActivity || pendingTrip == null) return
+                main.postDelayed({ maybeShow(activity) }, DELAY_MS)
+            }
+
+            override fun onActivityPaused(activity: Activity) = Unit
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+
+            override fun onActivityStarted(activity: Activity) = Unit
+
+            override fun onActivityStopped(activity: Activity) = Unit
+
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
+    @JvmStatic
+    fun asks(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ASK, true)
+
+    @JvmStatic
+    fun setAsks(context: Context, ask: Boolean) =
+        PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_ASK, ask) }
+
+    private fun onNavigation(app: Context, active: Boolean) {
+        val now = System.currentTimeMillis()
+        if (active) {
+            startedMs = now
+            routeKm = Framework.nativeGetRouteSummary()?.get(0)?.div(1000.0)
+            return
+        }
+        if (startedMs == 0L) return
+        val guided = now - startedMs
+        if (TripFeedbackFile.worthAsking(guided) && asks(app)) pendingTrip = Trip(startedMs, now, routeKm)
+        startedMs = 0L
+    }
+
+    private fun maybeShow(activity: Activity) {
+        val trip = pendingTrip ?: return
+        val routing = RoutingController.get()
+        if (activity.isFinishing || routing.isPlanning || routing.isNavigating) return
+        pendingTrip = null
+        show(activity, trip)
+    }
+
+    private fun show(activity: Activity, trip: Trip) {
+        val dialog = BottomSheetDialog(activity)
+        val view = LayoutInflater.from(activity).inflate(R.layout.volt_trip_feedback, null)
+        dialog.setContentView(view)
+        val minutes = ((trip.endMs - trip.startMs) / MS_PER_MIN).toInt()
+        view.findViewById<TextView>(R.id.volt_feedback_trip).text = trip.distanceKm
+            ?.let { activity.getString(R.string.volt_feedback_trip_km, minutes, it.roundToInt()) }
+            ?: activity.getString(R.string.volt_feedback_trip, minutes)
+        val topics = view.findViewById<ChipGroup>(R.id.volt_feedback_topics)
+        TripTopic.entries.forEach { topic ->
+            topics.addView(
+                Chip(activity).apply {
+                    text = activity.getString(topicLabel(topic))
+                    isCheckable = true
+                    tag = topic
+                },
+            )
+        }
+        val rating = view.findViewById<MaterialButtonToggleGroup>(R.id.volt_feedback_rating)
+        val save = view.findViewById<View>(R.id.volt_feedback_save)
+        rating.addOnButtonCheckedListener { group, _, _ -> save.isEnabled = group.checkedButtonId != View.NO_ID }
+        save.setOnClickListener {
+            val chosen = when (rating.checkedButtonId) {
+                R.id.volt_feedback_good -> TripRating.GOOD
+                R.id.volt_feedback_bad -> TripRating.BAD
+                else -> TripRating.MIXED
+            }
+            val picked = (0 until topics.childCount).map { topics.getChildAt(it) as Chip }
+                .filter { it.isChecked }.map { it.tag as TripTopic }.toSet()
+            val comment = view.findViewById<EditText>(R.id.volt_feedback_comment).text.toString().trim()
+            record(
+                activity,
+                TripFeedback(
+                    trip.endMs,
+                    minutes,
+                    trip.distanceKm,
+                    VoltGarage.selected(activity)?.name,
+                    chosen,
+                    picked,
+                    comment,
+                    VoltChargeStore.stops(activity).size,
+                ),
+            )
+            Toast.makeText(activity, R.string.volt_feedback_thanks, Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+        view.findViewById<View>(R.id.volt_feedback_skip).setOnClickListener { dialog.dismiss() }
+        view.findViewById<View>(R.id.volt_feedback_never).setOnClickListener {
+            setAsks(activity, false)
+            Toast.makeText(activity, R.string.volt_feedback_never_done, Toast.LENGTH_LONG).show()
+            dialog.dismiss()
+        }
+        // The trip is over either way: its charging stops no longer belong to the next one.
+        dialog.setOnDismissListener { VoltChargeStore.clearStops(activity) }
+        dialog.show()
+    }
+
+    @JvmStatic
+    fun topicLabel(topic: TripTopic): Int = when (topic) {
+        TripTopic.ROUTE -> R.string.volt_feedback_topic_route
+        TripTopic.BATTERY -> R.string.volt_feedback_topic_battery
+        TripTopic.CHARGING -> R.string.volt_feedback_topic_charging
+        TripTopic.GUIDANCE -> R.string.volt_feedback_topic_guidance
+        TripTopic.COST -> R.string.volt_feedback_topic_cost
+        TripTopic.APP -> R.string.volt_feedback_topic_app
+    }
+
+    private fun file(context: Context) = File(context.filesDir, TripFeedbackFile.FILE_NAME)
+
+    @JvmStatic
+    fun record(context: Context, feedback: TripFeedback) =
+        file(context).appendText(TripFeedbackFile.line(feedback) + "\n")
+
+    @JvmStatic
+    fun all(context: Context): List<TripFeedback> =
+        file(context).takeIf { it.isFile }?.let { TripFeedbackFile.parseAll(it.readText()) }.orEmpty()
+
+    @JvmStatic
+    fun clear(context: Context) {
+        file(context).delete()
+    }
+}

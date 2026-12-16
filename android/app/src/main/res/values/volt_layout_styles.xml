@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reusable layout pieces of the VoltNav screens (cards, rows, section headers). -->
+<resources>
+  <style name="Volt.Screen" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">match_parent</item>
+    <item name="android:background">@color/volt_bg</item>
+    <item name="android:clipToPadding">false</item>
+    <item name="android:fillViewport">true</item>
+  </style>
+
+  <style name="Volt.Screen.Content" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:paddingStart">@dimen/volt_card_inset</item>
+    <item name="android:paddingEnd">@dimen/volt_card_inset</item>
+    <item name="android:paddingTop">@dimen/volt_space_l</item>
+    <item name="android:paddingBottom">@dimen/volt_space_xl</item>
+  </style>
+
+  <style name="Volt.Card" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">@drawable/bg_volt_section</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:padding">@dimen/volt_space_l</item>
+  </style>
+
+  <style name="Volt.Card.Flush">
+    <item name="android:padding">0dp</item>
+  </style>
+
+  <style name="Volt.SectionHeader" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:paddingStart">@dimen/volt_space_s</item>
+    <item name="android:paddingTop">@dimen/volt_space_xl</item>
+    <item name="android:paddingBottom">@dimen/volt_space_s</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Section</item>
+  </style>
+
+  <style name="Volt.Row" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">@dimen/volt_row_height</item>
+    <item name="android:background">?selectableItemBackground</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:orientation">horizontal</item>
+    <item name="android:paddingStart">@dimen/volt_space_l</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
+    <item name="android:paddingTop">@dimen/volt_space_m</item>
+    <item name="android:paddingBottom">@dimen/volt_space_m</item>
+  </style>
+
+  <style name="Volt.Row.Icon" parent="">
+    <item name="android:layout_width">@dimen/volt_icon_tile</item>
+    <item name="android:layout_height">@dimen/volt_icon_tile</item>
+    <item name="android:layout_marginEnd">@dimen/volt_space_l</item>
+    <item name="android:background">@drawable/bg_volt_icon_tile</item>
+    <item name="android:padding">9dp</item>
+    <item name="android:importantForAccessibility">no</item>
+    <item name="tint">@color/volt_brand</item>
+  </style>
+
+  <style name="Volt.Row.Texts" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:orientation">vertical</item>
+  </style>
+
+  <style name="Volt.Row.Title" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.RowTitle</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+  </style>
+
+  <style name="Volt.Row.Summary" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">@dimen/volt_space_xxs</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.RowSummary</item>
+  </style>
+
+  <style name="Volt.Row.Divider" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">@dimen/volt_stroke</item>
+    <item name="android:layout_marginStart">@dimen/volt_space_l</item>
+    <item name="android:background">@color/volt_divider</item>
+  </style>
+
+  <!-- Informational banner: tinted container, small icon, body text. -->
+  <style name="Volt.Notice" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">@drawable/bg_volt_notice</item>
+    <item name="android:drawablePadding">@dimen/volt_space_m</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:padding">@dimen/volt_space_l</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Body</item>
+  </style>
+
+  <style name="Volt.Notice.Warning">
+    <item name="android:background">@drawable/bg_volt_notice_warning</item>
+  </style>
+</resources>

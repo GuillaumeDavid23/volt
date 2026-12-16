@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav UI 2.0 component styles. MwmTheme (themes-base.xml) points its Material and Preference
+     attributes here, so every upstream screen picks them up without per-layout edits.
+     Colors: volt_colors.xml; sizes: volt_dimens.xml; text: volt_styles.xml. -->
+<resources>
+  <!-- Typography additions -->
+  <style name="Volt.TextAppearance.Headline">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">26sp</item>
+    <item name="android:letterSpacing">-0.01</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Toolbar" parent="TextAppearance.Widget.AppCompat.Toolbar.Title">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">20sp</item>
+    <item name="android:textColor">@color/volt_on_toolbar</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Button" parent="TextAppearance.MaterialComponents.Button">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">16sp</item>
+    <item name="android:textAllCaps">false</item>
+    <item name="textAllCaps">false</item>
+    <item name="android:letterSpacing">0</item>
+  </style>
+
+  <style name="Volt.TextAppearance.PlaceTitle">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">22sp</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="android:letterSpacing">-0.01</item>
+  </style>
+
+  <style name="Volt.TextAppearance.RowTitle">
+    <item name="android:textSize">16sp</item>
+  </style>
+
+  <style name="Volt.TextAppearance.RowSummary">
+    <item name="android:textSize">13sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <!-- Small caps-like section header above a group of rows. -->
+  <style name="Volt.TextAppearance.Section">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">13sp</item>
+    <item name="android:letterSpacing">0.06</item>
+    <item name="android:textAllCaps">true</item>
+    <item name="android:textColor">@color/volt_brand</item>
+  </style>
+
+  <!-- Buttons: pill shaped, 52dp high, sentence case. -->
+  <style name="Volt.Button" parent="Widget.MaterialComponents.Button.UnelevatedButton">
+    <item name="android:minHeight">@dimen/volt_button_height</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="android:paddingStart">@dimen/volt_space_xl</item>
+    <item name="android:paddingEnd">@dimen/volt_space_xl</item>
+    <item name="cornerRadius">@dimen/volt_radius_pill</item>
+    <item name="backgroundTint">@color/volt_button_bg</item>
+    <item name="android:textColor">@color/volt_button_text</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Button</item>
+    <item name="iconTint">@color/volt_button_text</item>
+    <item name="rippleColor">@color/volt_ripple_on_brand</item>
+  </style>
+
+  <!-- Secondary action next to a primary button. -->
+  <style name="Volt.Button.Tonal">
+    <item name="backgroundTint">@color/volt_brand_transparent</item>
+    <item name="android:textColor">@color/volt_brand</item>
+    <item name="iconTint">@color/volt_brand</item>
+    <item name="rippleColor">@color/volt_brand_transparent</item>
+  </style>
+
+  <style name="Volt.Button.Danger">
+    <item name="backgroundTint">@color/volt_danger_container</item>
+    <item name="android:textColor">@color/volt_danger</item>
+    <item name="iconTint">@color/volt_danger</item>
+  </style>
+
+  <!-- Solid stop action of the navigation panel: high contrast in both themes. -->
+  <style name="Volt.Button.Stop">
+    <item name="backgroundTint">@color/volt_danger</item>
+    <item name="android:textColor">@color/volt_on_danger</item>
+  </style>
+
+  <style name="Volt.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+    <item name="android:minHeight">@dimen/volt_button_height</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="cornerRadius">@dimen/volt_radius_pill</item>
+    <item name="strokeColor">@color/volt_stroke_strong</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Button</item>
+  </style>
+
+  <style name="Volt.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
+    <item name="android:minHeight">48dp</item>
+    <item name="android:textColor">@color/volt_brand</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Button</item>
+    <item name="android:textSize">15sp</item>
+    <item name="cornerRadius">@dimen/volt_radius_pill</item>
+  </style>
+
+  <style name="Volt.Button.Dialog" parent="Volt.Button.Text">
+    <item name="android:minWidth">64dp</item>
+  </style>
+
+  <style name="Volt.Dialog.Title" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Title</item>
+    <item name="android:textSize">20sp</item>
+  </style>
+
+  <style name="Volt.Dialog.Body" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Body.Secondary</item>
+    <item name="android:lineSpacingMultiplier">1.15</item>
+  </style>
+
+  <!-- Switch: wide pill track, white thumb. Used by SwitchCompat, SwitchMaterial and SwitchPreferenceCompat. -->
+  <style name="Volt.Switch" parent="Widget.AppCompat.CompoundButton.Switch">
+    <item name="android:thumb">@drawable/volt_switch_thumb</item>
+    <item name="track">@drawable/volt_switch_track</item>
+    <item name="thumbTint">@null</item>
+    <item name="trackTint">@null</item>
+    <item name="useMaterialThemeColors">false</item>
+    <item name="switchMinWidth">52dp</item>
+    <item name="android:background">@null</item>
+  </style>
+
+  <style name="Volt.Toolbar" parent="MwmWidget.ToolbarStyle">
+    <item name="titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>
+    <item name="android:titleTextAppearance">@style/Volt.TextAppearance.Toolbar</item>
+  </style>
+
+  <!-- Settings rows -->
+  <style name="Volt.PreferenceTheme" parent="PreferenceThemeOverlay">
+    <item name="preferenceStyle">@style/Volt.Preference</item>
+    <item name="preferenceScreenStyle">@style/Volt.Preference.Screen</item>
+    <item name="preferenceCategoryStyle">@style/Volt.Preference.Category</item>
+    <item name="switchPreferenceCompatStyle">@style/Volt.Preference.Switch</item>
+    <item name="checkBoxPreferenceStyle">@style/Volt.Preference.CheckBox</item>
+    <item name="dialogPreferenceStyle">@style/Volt.Preference.Dialog</item>
+    <item name="editTextPreferenceStyle">@style/Volt.Preference.EditText</item>
+    <item name="seekBarPreferenceStyle">@style/Volt.Preference.SeekBar</item>
+    <item name="preferenceFragmentCompatStyle">@style/Volt.PreferenceFragment</item>
+  </style>
+
+  <style name="Volt.PreferenceFragment" parent="PreferenceFragment.Material">
+    <item name="android:divider">@null</item>
+    <item name="allowDividerAfterLastItem">false</item>
+  </style>
+
+  <style name="Volt.Preference" parent="Preference.Material">
+    <item name="android:layout">@layout/volt_preference</item>
+    <item name="iconSpaceReserved">false</item>
+    <item name="singleLineTitle">false</item>
+    <item name="allowDividerAbove">false</item>
+    <item name="allowDividerBelow">false</item>
+  </style>
+
+  <style name="Volt.Preference.Screen" parent="Preference.PreferenceScreen.Material">
+    <item name="android:layout">@layout/volt_preference</item>
+    <item name="android:widgetLayout">@layout/volt_preference_chevron</item>
+    <item name="iconSpaceReserved">false</item>
+    <item name="singleLineTitle">false</item>
+  </style>
+
+  <style name="Volt.Preference.Category" parent="Preference.Category.Material">
+    <item name="android:layout">@layout/volt_preference_category</item>
+    <item name="iconSpaceReserved">false</item>
+    <item name="allowDividerAbove">false</item>
+    <item name="allowDividerBelow">false</item>
+  </style>
+
+  <style name="Volt.Preference.Switch" parent="Preference.SwitchPreferenceCompat.Material">
+    <item name="android:layout">@layout/volt_preference</item>
+    <item name="iconSpaceReserved">false</item>
+    <item name="singleLineTitle">false</item>
+  </style>
+
+  <style name="Volt.Preference.CheckBox" parent="Preference.CheckBoxPreference.Material">
+    <item name="android:layout">@layout/volt_preference</item>
+    <item name="iconSpaceReserved">false</item>
+    <item name="singleLineTitle">false</item>
+  </style>
+
+  <style name="Volt.Preference.Dialog" parent="Preference.DialogPreference.Material">
+    <item name="android:layout">@layout/volt_preference</item>
+    <item name="iconSpaceReserved">false</item>
+    <item name="singleLineTitle">false</item>
+  </style>
+
+  <style name="Volt.Preference.EditText" parent="Preference.DialogPreference.EditTextPreference.Material">
+    <item name="android:layout">@layout/volt_preference</item>
+    <item name="iconSpaceReserved">false</item>
+    <item name="singleLineTitle">false</item>
+  </style>
+
+  <style name="Volt.Preference.SeekBar" parent="Preference.SeekBarPreference.Material">
+    <item name="iconSpaceReserved">false</item>
+  </style>
+
+  <!-- Menu row of bottom sheets (main menu, place page "more", downloader actions). -->
+  <style name="Volt.MenuRow" parent="">
+    <item name="android:minHeight">@dimen/volt_row_height</item>
+    <item name="android:paddingStart">@dimen/volt_space_l</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
+  </style>
+
+  <!-- Empty, loading and error states. -->
+  <style name="Volt.State.Title" parent="">
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Title</item>
+    <item name="android:gravity">center_horizontal</item>
+  </style>
+
+  <style name="Volt.State.Body" parent="">
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Body.Secondary</item>
+    <item name="android:gravity">center_horizontal</item>
+  </style>
+</resources>

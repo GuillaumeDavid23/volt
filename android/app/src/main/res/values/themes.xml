@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
   <style name="MwmTheme.Splash">
-    <item name="android:windowBackground">@color/bg_primary</item>
-    <item name="android:textColorPrimary">@color/white_primary</item>
-    <item name="android:navigationBarColor">@color/bg_primary</item>
-    <item name="android:statusBarColor">@color/bg_primary</item>
+    <!-- VoltNav splash: brand background by theme, animated VoltNav mark (volt_splash_icon). -->
+    <item name="android:windowBackground">@color/volt_splash_bg</item>
+    <item name="android:textColorPrimary">@color/volt_on_surface</item>
+    <item name="android:navigationBarColor">@color/volt_splash_bg</item>
+    <item name="android:statusBarColor">@color/volt_splash_bg</item>
+    <item name="android:windowLightStatusBar" tools:targetApi="23">@bool/volt_light_system_bars</item>
+    <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/volt_light_system_bars</item>
 
-    <item name="android:windowSplashScreenBackground" tools:targetApi="31">?android:windowBackground</item>
-    <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/system_splash</item>
+    <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/volt_splash_bg</item>
+    <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/volt_splash_icon</item>
+    <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">520</item>
     <item name="android:windowSplashScreenIconBackgroundColor" tools:targetApi="31">@null</item>
     <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
   </style>
@@ -35,6 +39,12 @@
     <item name="alertDialogStyle">@style/MwmWidget.AlertDialog</item>
     <item name="android:dialogCornerRadius" tools:targetApi="p">@dimen/dialog_corner_radius</item>
     <item name="android:windowBackground">@drawable/bg_dialog_window</item>
+    <!-- VoltNav: sentence-case pill buttons, larger title. -->
+    <item name="buttonBarPositiveButtonStyle">@style/Volt.Button.Dialog</item>
+    <item name="buttonBarNegativeButtonStyle">@style/Volt.Button.Dialog</item>
+    <item name="buttonBarNeutralButtonStyle">@style/Volt.Button.Dialog</item>
+    <item name="materialAlertDialogTitleTextStyle">@style/Volt.Dialog.Title</item>
+    <item name="materialAlertDialogBodyTextStyle">@style/Volt.Dialog.Body</item>
   </style>
 
   <style name="MwmTheme.DialogTitleBase">

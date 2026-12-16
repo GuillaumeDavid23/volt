@@ -1,48 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav splash content, shown while the core starts. The mark sits exactly where the Android 12+
+     system splash drew it (240dp, centered), so the hand-over is seamless; the wordmark then fades in. -->
 <androidx.constraintlayout.widget.ConstraintLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
-  android:layout_height="match_parent">
+  android:layout_height="match_parent"
+  android:background="@color/volt_splash_bg">
 
   <ImageView
-      android:layout_width="@dimen/splash_screen_logo_size"
-      android:layout_height="@dimen/splash_screen_logo_size"
-      android:layout_marginTop="3dp"
-      android:layout_marginEnd="1dp"
-      android:contentDescription="@null"
-      app:srcCompat="@drawable/ic_splash"
-      app:layout_constraintTop_toTopOf="parent"
-      app:layout_constraintBottom_toBottomOf="parent"
-      app:layout_constraintStart_toStartOf="parent"
-      app:layout_constraintEnd_toEndOf="parent" />
+    android:id="@+id/volt_splash_mark"
+    android:layout_width="240dp"
+    android:layout_height="240dp"
+    android:contentDescription="@null"
+    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toTopOf="parent"
+    app:srcCompat="@drawable/volt_splash_mark" />
 
   <LinearLayout
-      android:id="@+id/ll__branding_info"
-      android:gravity="center"
-      android:orientation="vertical"
-      android:layout_width="match_parent"
+    android:id="@+id/volt_splash_wordmark"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="-36dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toBottomOf="@id/volt_splash_mark">
+
+    <TextView
+      android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:paddingBottom="@dimen/margin_double"
-      app:layout_constraintBottom_toBottomOf="parent"
-      app:layout_constraintStart_toStartOf="parent"
-      app:layout_constraintEnd_toEndOf="parent" >
+      android:text="@string/volt_brand_name"
+      android:textAppearance="@style/Volt.TextAppearance.Headline"
+      android:textSize="30sp" />
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/margin_eighth"
-        android:text="@string/app_name"
-        android:gravity="center_horizontal"
-        android:textAppearance="@style/MwmTextAppearance.Title.Splash" />
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:text="@string/volt_brand_tagline"
+      android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+  </LinearLayout>
 
+  <LinearLayout
+    android:id="@+id/ll__branding_info"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/volt_space_xl"
+    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent">
+
+    <!-- OpenStreetMap attribution, kept from the original splash. -->
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/splash_subtitle"
-        android:layout_marginStart="@dimen/margin_double"
-        android:layout_marginEnd="@dimen/margin_double"
-        android:gravity="center_horizontal"
-        android:textAppearance="@style/MwmTextAppearance.Toolbar" />
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_xl"
+      android:layout_marginEnd="@dimen/volt_space_xl"
+      android:gravity="center_horizontal"
+      android:text="@string/splash_subtitle"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
   </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

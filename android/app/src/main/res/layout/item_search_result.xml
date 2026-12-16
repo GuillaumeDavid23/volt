@@ -5,8 +5,11 @@
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
   android:background="?selectableItemBackground"
-  android:minHeight="@dimen/search_item_height"
-  android:padding="@dimen/margin_base">
+  android:minHeight="@dimen/volt_row_height_large"
+  android:paddingStart="@dimen/volt_space_l"
+  android:paddingTop="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_l"
+  android:paddingBottom="@dimen/volt_space_m">
 
   <TextView
       android:id="@+id/title"
@@ -14,7 +17,8 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_alignParentStart="true"
-      android:textAppearance="@style/MwmTextAppearance.Body1"
+      android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+      android:textColor="@color/volt_on_surface"
       android:ellipsize="end"
       android:maxLines="2"
       tools:text="Long long title that wraps to multiple lines"/>
@@ -30,7 +34,7 @@
       android:layout_marginEnd="@dimen/margin_half"
       android:layout_marginTop="@dimen/margin_quarter"
       android:fontFamily="@font/organic_maps_emoji"
-      android:textAppearance="@style/MwmTextAppearance.Body3"
+      android:textAppearance="@style/Volt.TextAppearance.RowSummary"
       android:maxLines="2"
       android:ellipsize="end"
       tools:text="Hotel \u2022 \u2605\u2605\u2605\u2605\u2605"/>
@@ -42,7 +46,7 @@
       android:layout_alignParentEnd="true"
       android:layout_alignTop="@id/description"
       android:text="@string/closed"
-      android:textAppearance="@style/MwmTextAppearance.Body3" />
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
 
   <TextView
       android:id="@+id/region"
@@ -54,8 +58,7 @@
       android:layout_toStartOf="@id/distance"
       android:layout_marginTop="@dimen/margin_quarter"
       android:layout_marginEnd="@dimen/margin_half"
-      android:textAppearance="@style/MwmTextAppearance.Body3"
-      android:textStyle="italic"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
       android:maxLines="2"
       android:ellipsize="end"
       tools:text="Russia, Moscow &amp; Central, Moscow"/>
@@ -67,7 +70,8 @@
     android:layout_alignParentEnd="true"
     android:layout_alignBaseline="@id/region"
     android:layout_below="@id/description"
-    android:textAppearance="@style/MwmTextAppearance.Body3"
-    android:textColor="?colorAccent"
+    android:fontFamily="sans-serif-medium"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:textColor="@color/volt_brand"
     tools:text="500 km"/>
 </RelativeLayout>

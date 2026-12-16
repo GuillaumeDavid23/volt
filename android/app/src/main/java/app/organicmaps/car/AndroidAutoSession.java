@@ -53,7 +53,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     if (mInitFailed)
       return new ErrorScreen.Builder(getCarContext(), mOrganicMapsContext)
-          .setErrorMessage(R.string.dialog_error_storage_message)
+          .setErrorMessage(app.organicmaps.car.R.string.volt_car_error_storage_message)
           .build();
 
     final List<Screen> screensStack = new ArrayList<>();

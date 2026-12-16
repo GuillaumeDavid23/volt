@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Navigation voice, VoltNav 2.0 design (PR #8). Behaviour in VoiceSettingsFragment (PR #6);
+     keep every id, the fragment binds by id. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <TextView
+      style="@style/Volt.Notice"
+      android:text="@string/volt_voice_settings_intro"
+      app:drawableStartCompat="@drawable/ic_volt_set_voice"
+      app:drawableTint="@color/volt_brand" />
+
+    <LinearLayout
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l">
+
+      <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/volt_voice_in_navigation"
+        style="@style/Volt.Switch"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_voice_settings_in_navigation" />
+
+      <RadioGroup
+        android:id="@+id/volt_voice_modes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l">
+
+        <RadioButton
+          android:id="@+id/volt_voice_mode_system"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_voice_mode_system" />
+
+        <RadioButton
+          android:id="@+id/volt_voice_mode_natural"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_voice_mode_natural_searching" />
+
+        <RadioButton
+          android:id="@+id/volt_voice_mode_custom"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_voice_mode_custom" />
+      </RadioGroup>
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_voice_preview"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_voice_lab_preview" />
+
+      <TextView
+        android:id="@+id/volt_voice_status"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_voice_settings_scanning" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/volt_voice_advanced"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:visibility="gone">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_voice_lab_engine"
+        android:textAppearance="@style/Volt.TextAppearance.Section" />
+
+      <RadioGroup
+        android:id="@+id/volt_voice_engines"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_voice_lab_voice"
+        android:textAppearance="@style/Volt.TextAppearance.Section" />
+
+      <RadioGroup
+        android:id="@+id/volt_voice_voices"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+      <TextView
+        android:id="@+id/volt_voice_rate_label"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l" />
+
+      <SeekBar
+        android:id="@+id/volt_voice_rate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_voice_level"
+        android:textAppearance="@style/Volt.TextAppearance.Section" />
+
+      <RadioGroup
+        android:id="@+id/volt_voice_levels"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <RadioButton
+          android:id="@+id/volt_voice_level_full"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_voice_level_full" />
+
+        <RadioButton
+          android:id="@+id/volt_voice_level_essential"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_voice_level_essential" />
+
+        <RadioButton
+          android:id="@+id/volt_voice_level_silent"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_voice_level_silent" />
+      </RadioGroup>
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/volt_voice_install"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:visibility="gone">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_voice_settings_install_intro"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <LinearLayout
+        android:id="@+id/volt_voice_install_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_voice_android_tts"
+      style="@style/Volt.Button.Outlined"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_voice_settings_android_tts" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_voice_open_lab"
+      style="@style/Volt.Button.Outlined"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_voice_lab_title" />
+
+    <TextView
+      android:id="@+id/volt_voice_last_trip"
+      android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:visibility="gone" />
+  </LinearLayout>
+</ScrollView>

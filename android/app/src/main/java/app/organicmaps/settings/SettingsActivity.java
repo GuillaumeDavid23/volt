@@ -41,6 +41,8 @@ public class SettingsActivity
   protected void onSafeCreate(@Nullable Bundle savedInstanceState)
   {
     super.onSafeCreate(savedInstanceState);
+    // VoltNav: settings are nested several levels deep, one remembered title is not enough on back.
+    getSupportFragmentManager().addOnBackStackChangedListener(this::syncTitleWithScreen);
 
     if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_VOICE_INSTRUCTIONS, false))
       stackFragment(VoiceInstructionsSettingsFragment.class, getString(R.string.pref_tts_enable_title), null);
@@ -71,5 +73,19 @@ public class SettingsActivity
     args.putString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT, preferenceScreen.getKey());
     stackFragment(SettingsPrefsFragment.class, preferenceScreen.getTitle().toString(), args);
     return true;
+  }
+
+  private void syncTitleWithScreen()
+  {
+    final Fragment current = getSupportFragmentManager().findFragmentById(getFragmentContentResId());
+    if (!(current instanceof SettingsPrefsFragment prefs) || getToolbar() == null)
+      return;
+    final Bundle args = prefs.getArguments();
+    final PreferenceScreen screen = prefs.getPreferenceScreen();
+    final boolean isHub = args == null || args.getString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT) == null;
+    if (isHub || screen == null)
+      getToolbar().setTitle(getTitle());
+    else
+      getToolbar().setTitle(screen.getTitle());
   }
 }

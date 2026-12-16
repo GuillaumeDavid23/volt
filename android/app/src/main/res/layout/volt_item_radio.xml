@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Selectable row in a Volt card (OBD2 adapter choice). -->
+<RadioButton xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="?selectableItemBackground"
+  android:buttonTint="@color/volt_brand"
+  android:layoutDirection="locale"
+  android:minHeight="@dimen/volt_row_height"
+  android:paddingStart="@dimen/volt_space_m"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingEnd="@dimen/volt_space_l"
+  android:paddingBottom="@dimen/volt_space_s"
+  android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+  android:textColor="@color/volt_on_surface" />

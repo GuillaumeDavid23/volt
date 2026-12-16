@@ -4,7 +4,7 @@
   android:color="?colorControlHighlight">
   <item>
     <shape>
-      <solid android:color="?panel" />
+      <solid android:color="@color/volt_surface" />
       <corners
         android:bottomLeftRadius="@dimen/bookmark_card_corner_radius"
         android:bottomRightRadius="@dimen/bookmark_card_corner_radius"

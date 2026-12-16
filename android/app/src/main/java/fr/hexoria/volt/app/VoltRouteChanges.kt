@@ -1,0 +1,116 @@
+package fr.hexoria.volt.app
+
+import android.content.Context
+import androidx.appcompat.app.AlertDialog
+import app.organicmaps.MwmApplication
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.routing.RouteChange
+import fr.hexoria.volt.ev.routing.RouteDelta
+import fr.hexoria.volt.ev.routing.RouteSnapshot
+import fr.hexoria.volt.ev.routing.RouteStop
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * After stops are added to a planned route (by the driver or the charging planner), shows how the route changed
+ * when the change is large and lets the driver take the stops back. The engine already keeps the chosen route as
+ * much as it can (stop placed where that route passes); this is the check the driver sees.
+ */
+object VoltRouteChanges {
+    private var last: RouteSnapshot? = null
+    private var appContext: Context? = null
+    private var sizeNoticeFinish: RouteStop? = null
+
+    /** Call once at app start (main thread). */
+    @JvmStatic
+    fun init(context: Context) {
+        if (appContext != null) return
+        appContext = context.applicationContext
+        RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
+    }
+
+    private fun onRouteBuilt() {
+        val controller = RoutingController.get()
+        // Behind the experimental engine switch, like the stop placement it reports on.
+        val planningCarRoute = controller.isPlanning && controller.isVehicleRouterType && !controller.isFollowingTrack
+        if (!VoltAvoidAreas.isEngineOn() || !planningCarRoute) {
+            last = null
+            return
+        }
+        val current = snapshot() ?: return
+        val before = last
+        last = current
+        noticeVehicleSize(current)
+        if (before == null) return
+        val added = RouteChange.addedStops(before.stops, current.stops) ?: return
+        val delta = RouteChange.delta(before, current)
+        if (RouteChange.isImportant(before, delta)) show(delta, added)
+    }
+
+    /** Experimental vehicle size: one notice per new destination, only when the driver entered a size. */
+    private fun noticeVehicleSize(current: RouteSnapshot) {
+        val context = appContext ?: return
+        val finish = current.stops.lastOrNull() ?: return
+        if (sizeNoticeFinish?.sameAs(finish) == true) return
+        val size = VoltVehicleSize.load()
+        if (!size.isSet) return
+        sizeNoticeFinish = finish
+        VoltVehicleSize.showRouteNotice(context, size)
+    }
+
+    private fun snapshot(): RouteSnapshot? {
+        val summary = Framework.nativeGetRouteSummary() ?: return null
+        val stops = Framework.nativeGetRoutePoints().map {
+            RouteStop(it.mLat, it.mLon, intermediate = it.mPointType == RouteMarkType.Intermediate)
+        }
+        val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
+        val kwh = corridor?.let { VoltVehicle.estimator.routeKwh(it.segments) }
+        return RouteSnapshot(stops, summary[0], summary[1], summary[2], kwh)
+    }
+
+    private fun show(delta: RouteDelta, added: List<Int>) {
+        val app = appContext ?: return
+        val activity = MwmApplication.from(app).topActivity ?: return
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.volt_route_change_title)
+            .setMessage(describe(activity, delta))
+            .setPositiveButton(R.string.volt_route_change_keep, null)
+            .setNegativeButton(activity.resources.getQuantityString(R.plurals.volt_route_change_undo, added.size)) {
+                    _,
+                    _,
+                ->
+                undo(added)
+            }
+            .show()
+    }
+
+    /** Removes the added stops (intermediate index = position in the list minus the start), then rebuilds once. */
+    private fun undo(added: List<Int>) {
+        val indices = added.map { it - 1 }.sortedDescending()
+        for (index in indices.dropLast(1)) Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, index)
+        RoutingController.get().removeStop(RouteMarkType.Intermediate, indices.last())
+    }
+
+    internal fun describe(context: Context, delta: RouteDelta): String {
+        val minutes = (delta.timeS / 60).roundToInt()
+        val km = delta.distanceM / 1000
+        val lines = mutableListOf(
+            context.getString(R.string.volt_route_change_time, signed(minutes.toDouble(), 0)),
+            context.getString(R.string.volt_route_change_distance, signed(km, 1)),
+            context.getString(R.string.volt_route_change_toll, signed(delta.tollM / 1000, 1)),
+        )
+        delta.energyKwh?.let { lines += context.getString(R.string.volt_route_change_energy, signed(it, 1)) }
+        return lines.joinToString("\n")
+    }
+
+    private fun signed(value: Double, decimals: Int): String {
+        val text = String.format(Locale.getDefault(), "%.${decimals}f", abs(value))
+        return (if (value < 0) "−" else "+") + text
+    }
+}

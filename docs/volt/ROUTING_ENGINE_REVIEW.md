@@ -545,3 +545,29 @@ Ce code n'a aucune dépendance Android. Le réglage `VoltNavigationProfile` pass
   - toute logique d'itinéraire nouvelle va en C++ dans `libs/routing`, ou dans `libs/map` pour les étapes (S1) ;
   - chaque nouveau fichier C++ est ajouté à la fois au `CMakeLists.txt` et au projet Xcode correspondant ;
   - les formats stockés sont définis en JSON documenté, lisible par les deux plateformes, et non en préférences Android : zones à éviter (E6), profil véhicule et gabarit (G1), paquet de restrictions (G2).
+
+## 15. Alpha 2 : étapes, zones à éviter, gabarit livrés dans l'app (16/12/2026)
+
+Validé par Guillaume (11h31, 11h36). Tout ce qui suit ne s'applique qu'avec l'interrupteur « Moteur d'itinéraires expérimental » allumé (profil autre que Rapide). Éteint, les trajets, l'ordre des étapes et les écrans sont ceux de l'Alpha 1 : c'est le repli sur le moteur historique.
+
+| Fonction | Accès dans l'app | Code | Tests | Statut |
+|---|---|---|---|---|
+| Ajout d'étape qui garde le trajet | automatique (fiche lieu « Ajouter une étape », bornes ajoutées par le planificateur) | `volt_stops.*`, accroche `RoutingManager::ReorderIntermediatePoints` | `Volt_StopsAlongRoute` | expérimental, non essayé sur route |
+| Écarts avant d'appliquer | boîte « Garder / Retirer l'étape » si durée ≥ max(3 min, 8 %), péage +1 km ou énergie +5 % | `RouteChange` (libs/ev), `VoltRouteChanges` (app), JNI `nativeGetRouteSummary` | `RouteChangeTest` (4) | expérimental, non essayé sur téléphone |
+| Optimisation globale de l'ordre | inchangée, facultative (réglage upstream « optimiser » des options d'itinéraire) | upstream | upstream | opérationnel (upstream) |
+| Zones à éviter | Réglages > Navigation > Zones à éviter : cercle autour du centre de la carte, rayon, durée, interdite / à éviter, désactiver, supprimer | `AvoidAreasFile` (libs/ev), `VoltAvoidAreas*` (app), `LoadAvoidAreasFile` (C++) | `Volt_Avoid_ParseFile`, `AvoidAreasFileTest` (6), benchmark §12 | expérimental, non essayé sur téléphone |
+| Gabarit | Réglages > Navigation > Gabarit du véhicule ; avertissement une fois par destination | `VehicleSize*` (libs/ev), `VoltVehicleSize*` (app) | `VehicleSizeCheckTest` (5) | expérimental : toujours « pas de données », aucune restriction dans les cartes |
+| Profils, alternatives, optimisation énergétique | Réglages > Navigation > Itinéraire | §12 | benchmark §12 | expérimental (Rapide = Alpha 1) |
+
+Repli supplémentaire : le réglage C++ `VoltStopPlacement=upstream` remet le placement d'étape d'origine même moteur allumé.
+
+Formats partagés avec iOS : [AVOID_AREAS.md](AVOID_AREAS.md), [VEHICLE_RESTRICTIONS.md](VEHICLE_RESTRICTIONS.md).
+
+Vérifié en local (cloud) : `routing_tests` filtre `Volt_.*` vert, `libs/ev` 412 tests verts, ktlint et detekt `libs/ev` et `app`, compilation Kotlin de l'app, tests Robolectric des réglages (9). Pas de compilation native Android en local : la CI de la PR la fait.
+
+Reporté après l'Alpha 2 (raison) :
+- section `vehicle_restrictions` et avertissement par point (données à générer par le fil Cartes, appariement partagé avec le trafic) ;
+- zones dessinées en polygone, ville, route (E3, E5 ; il faut un écran de carte) ;
+- zones au-delà de 300 km en mode leaps (E2, mesure à faire) ;
+- « Conserver cet itinéraire » strict quand le trafic propose mieux (K1, attend l'influence du trafic) ;
+- aperçu comparatif avant ajout d'étape (S3, refonte de l'écran de préparation).

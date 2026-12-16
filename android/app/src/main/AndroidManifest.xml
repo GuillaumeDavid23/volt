@@ -500,6 +500,18 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.VoltAvoidAreasActivity"
+        android:label="@string/volt_avoid_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.VoltVehicleSizeActivity"
+        android:label="@string/volt_size_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.maps.VoltNearbyMapsActivity"
         android:label="@string/volt_nearby_title"
         android:exported="false"

@@ -320,6 +320,10 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();
 
+  // Volt: [distM, timeS, tollM] of the whole current route, null without a route.
+  @Nullable
+  public static native double[] nativeGetRouteSummary();
+
   /**
    * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
    * without a route. Only for building danger zones that hide camera positions.

@@ -43,6 +43,8 @@
 #include "routing/routing_options.hpp"
 #include "routing/route_speed_cameras.hpp"
 #include "routing/speed_camera_manager.hpp"
+#include "routing/volt_route_profile.hpp"
+#include "routing/volt_stops.hpp"
 
 #include "platform/country_file.hpp"
 #include "platform/local_country_file.hpp"
@@ -1456,22 +1458,14 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyPr
   auto const & session = frm()->GetRoutingManager().RoutingSession();
   if (!session.IsRouteValid())
     return nullptr;
-  auto const & route = *session.GetRoute();
-  auto const & segments = route.GetRouteSegments();
+  auto const profile = routing::volt::GetRouteEnergyProfile(*session.GetRoute());
   std::vector<jdouble> values;
-  values.reserve((segments.size() + 1) * 5);
-  auto const push = [&](m2::PointD const & pt, double distM, double timeS, geometry::Altitude alt)
+  values.reserve(profile.size() * 5);
+  for (auto const & p : profile)
   {
-    auto const ll = mercator::ToLatLon(pt);
-    double const altM =
-        alt == geometry::kInvalidAltitude ? std::numeric_limits<double>::quiet_NaN() : static_cast<double>(alt);
-    values.insert(values.end(), {ll.m_lat, ll.m_lon, distM, timeS, altM});
-  };
-  auto const firstAlt = segments.empty() ? geometry::kInvalidAltitude : segments.front().GetJunction().GetAltitude();
-  push(route.GetPoly().Front(), 0.0, 0.0, firstAlt);
-  for (auto const & s : segments)
-    push(s.GetJunction().GetPoint(), s.GetDistFromBeginningMeters(), s.GetTimeFromBeginningSec(),
-         s.GetJunction().GetAltitude());
+    values.insert(values.end(), {p.m_latLon.m_lat, p.m_latLon.m_lon, p.m_distM, p.m_timeS,
+                                 p.m_altM.value_or(std::numeric_limits<double>::quiet_NaN())});
+  }
 
   jdoubleArray result = env->NewDoubleArray(static_cast<jsize>(values.size()));
   CHECK(result, ());
@@ -1506,6 +1500,20 @@ JNIEXPORT jdouble Java_app_organicmaps_sdk_Framework_nativeGetRouteDistanceFromB
   if (!session.IsRouteValid())
     return -1.0;
   return session.GetRoute()->GetCurrentDistanceFromBeginMeters();
+}
+
+// Volt: [distM, timeS, tollM] of the whole current route, to compare it with the next one.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  auto const summary = routing::volt::GetRouteSummary(*session.GetRoute());
+  jdouble const values[] = {summary.m_distanceM, summary.m_timeS, summary.m_tollM};
+  jdoubleArray result = env->NewDoubleArray(3);
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, 3, values);
+  return result;
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)

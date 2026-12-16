@@ -157,13 +157,6 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   }
 
   @Override
-  public void onBuiltRoute()
-  {
-    // Volt: a reroute changes the route profile used for the distance to the next charging stop.
-    mVoltTrip.reset();
-  }
-
-  @Override
   public void onNavigationCancelled()
   {
     if (!mNavigationCancelled)

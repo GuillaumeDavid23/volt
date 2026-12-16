@@ -130,9 +130,9 @@ object VoltVehicle {
     }
 
     /**
-     * Short label for small screens: "62 %", "62 % → 18 %", "62 % → ⚠ 8 %" (low), "62 % → ⚠ −12 %" (battery runs
-     * out) or "62 % → ⚡" (charging planned). Simulated data gets a "SIM" tag, a stale reading is shown with "?" and
-     * no arrival, so it can never pass for a live measure.
+     * Short label for small screens: "62 %", "62 % → ≈ 18 %", "62 % → ⚠ ≈ 8 %" (low), "62 % → ⚠ ≈ −12 %"
+     * (battery runs out) or "62 % → ⚡" (charging planned). Simulated data gets a "SIM" tag, a stale reading is
+     * shown with "?" and no arrival, so it can never pass for a live measure.
      */
     @JvmStatic
     @JvmOverloads
@@ -152,9 +152,13 @@ object VoltVehicle {
 
     private fun arrivalSuffix(arrival: ArrivalEstimate): String = when (arrival) {
         is ArrivalEstimate.ChargingPlanned -> " → ⚡"
-        is ArrivalEstimate.Ok -> " → ${percent(arrival.socPercent)}"
-        is ArrivalEstimate.Low -> " → ⚠ ${percent(arrival.socPercent)}"
-        is ArrivalEstimate.Insufficient -> " → ⚠ ${percent(arrival.socPercent)}"
+
+        // "≈": the arrival level is always an estimate, even from a measured starting level.
+        is ArrivalEstimate.Ok -> " → ≈ ${percent(arrival.socPercent)}"
+
+        is ArrivalEstimate.Low -> " → ⚠ ≈ ${percent(arrival.socPercent)}"
+
+        is ArrivalEstimate.Insufficient -> " → ⚠ ≈ ${percent(arrival.socPercent)}"
     }
 
     /** Whole percent with a real minus sign, so a deficit never reads as 0 %. */

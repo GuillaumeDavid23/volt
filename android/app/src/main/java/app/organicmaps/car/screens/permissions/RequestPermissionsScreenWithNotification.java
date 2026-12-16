@@ -51,8 +51,8 @@ public class RequestPermissionsScreenWithNotification extends BaseScreen impleme
   @Override
   protected Template onGetTemplateImpl()
   {
-    final MessageTemplate.Builder builder =
-        new MessageTemplate.Builder(getCarContext().getString(R.string.aa_location_permissions_request));
+    final MessageTemplate.Builder builder = new MessageTemplate.Builder(
+        getCarContext().getString(app.organicmaps.car.R.string.volt_aa_location_permissions_request));
 
     final Header.Builder headerBuilder = new Header.Builder();
     headerBuilder.setStartHeaderAction(Action.APP_ICON);

@@ -9,27 +9,29 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 | App visible et activable dans le lanceur Android Auto (nom, icône VoltNav) | ✅ hérité | ✅ | — | ⬜ | 🟡 lanceur du S26 Ultra seulement (installation King Installer) |
 | Carte, recherche, itinéraire, guidage (code Organic Maps) | ✅ hérité | ✅ | ✅ tests upstream | ⬜ | ⬜ |
 | Voix de guidage sur les haut-parleurs (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`) | ✅ hérité | ✅ | — | ⬜ | ⬜ |
-| Batterie dans la barre d'actions (« 62 % → 18 % ») | ✅ | ✅ | ✅ | ⬜ | ⬜ |
+| Batterie dans la barre d'actions (« 62 % → ≈ 18 % ») | ✅ | ✅ | ✅ | ⬜ | ⬜ |
 | Texte VE près de l'heure d'arrivée (« Arrivée ≈ 18 % », « ⚡ Recharge dans 85 km ») | ✅ | ✅ | ✅ distance au prochain arrêt | ⬜ | ⬜ |
 | Catégorie « Borne de recharge » (à la place du carburant) | ✅ | ✅ | — | ⬜ | ⬜ |
 | Bandeau de manœuvre marine, bouton « Démarrer » bleu VoltNav | ✅ | ✅ | — | ⬜ | ⬜ |
-| Texte de demande de localisation au nom de VoltNav | ✅ | ✅ | — | ⬜ | ⬜ |
+| Textes VoltNav à la place d'Organic Maps sur l'écran voiture (localisation, écran pris par le téléphone, erreur de stockage) | ✅ | ✅ | — | ⬜ | ⬜ |
 | Diagnostic « Données fournies par la voiture » (modèle, batterie, autonomie via Android Auto) dans Aide | ✅ | ✅ | — | ⬜ | ⬜ |
 
 ## Ce que Volt affiche dans la voiture
 
 - Écran carte : une action « 62 % » dans la barre d'actions quand une lecture batterie fraîche existe. Un appui affiche l'autonomie estimée.
 - Navigation :
-  - barre d'actions : « 62 % → 18 % » (ou « → ⚠ 8 % », « → ⚠ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
+  - barre d'actions : « 62 % → ≈ 18 % » (ou « → ⚠ ≈ 8 % », « → ⚠ ≈ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
   - à côté de l'heure d'arrivée (texte de trajet du `TravelEstimate`), en version longue et courte ; l'hôte choisit celle qui tient :
 
     | Cas | Long | Court |
     |---|---|---|
-    | Arrivée normale | Arrivée ≈ 18 % | 18 % |
-    | Arrivée basse | ⚠ Arrivée ≈ 8 % | ⚠ 8 % |
-    | Batterie insuffisante | ⚠ Arrivée ≈ −12 %, recharge nécessaire | ⚠ −12 % |
+    | Arrivée normale | Arrivée ≈ 18 % | ≈ 18 % |
+    | Arrivée basse | ⚠ Arrivée ≈ 8 % | ⚠ ≈ 8 % |
+    | Batterie insuffisante | ⚠ Arrivée ≈ −12 %, recharge nécessaire | ⚠ ≈ −12 % |
     | Arrêt VoltNav devant | ⚡ Recharge dans 85 km | ⚡ 85 km |
     | Arrêt, distance inconnue | ⚡ Recharge prévue | ⚡ |
+
+    Préfixe selon l'origine du niveau de départ : aucun si mesuré (OBD2), « SIM » si simulé, « ✎ » sinon (saisie manuelle de la PR #9, estimation). Le « ≈ » est toujours là : le niveau à l'arrivée est une estimation, même si le niveau de départ est mesuré. La barre d'actions suit la même règle : « 62 % → ≈ 18 % ».
 
   Le texte disparaît dès que la lecture batterie a plus de 2 minutes, même voiture immobile : le trajet est reconstruit toutes les 30 s sans attendre une position GPS.
 - Données simulées : préfixe « SIM ». Lecture de plus de 2 minutes : rien n'est estimé (« ? » dans la barre d'actions, pas de texte près de l'heure d'arrivée). La batterie affichée vient uniquement de l'adaptateur OBD2 ou du simulateur. Android Auto prévoit un niveau de batterie fourni par la voiture (`CarInfo.addEnergyLevelListener`), mais sa présence dépend du constructeur : VoltNav l'affiche seulement dans le diagnostic ci-dessous.

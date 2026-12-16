@@ -20,4 +20,7 @@
   <string name="volt_car_data_invalid">valeur invalide</string>
   <string name="volt_car_data_permission_denied">permission refusée</string>
   <string name="volt_car_data_not_supported">non prise en charge par Android Auto</string>
+  <string name="volt_car_used_on_the_phone_screen">Vous utilisez maintenant VoltNav sur le téléphone</string>
+  <string name="volt_aa_location_permissions_request">VoltNav a besoin d\'accéder à la localisation. Lorsque c\'est sûr, vérifiez la notification sur votre téléphone.</string>
+  <string name="volt_car_error_storage_message">Le stockage est inaccessible. Vérifiez le stockage du téléphone, puis relancez VoltNav.</string>
 </resources>

@@ -19,6 +19,8 @@ import fr.hexoria.volt.ev.GridStationIndex
 import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.cost.ChargeStopEnergy
+import fr.hexoria.volt.ev.cost.ChargerKind
 import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -137,7 +139,15 @@ object VoltRouteCharging {
         val objects = plan.stops.map { stop ->
             val s = stop.stationOnRoute.station
             val title = ChargingStopMarks.title(s.name)
-            VoltChargeOffer.remember(title, s.maxPowerKw, stop.departureSocPercent)
+            val stored = (stop.departureSocPercent - stop.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
+                VoltVehicle.profile.usableCapacityKwh
+            val kind = if (s.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
+            VoltChargeOffer.remember(
+                title,
+                s.maxPowerKw,
+                stop.departureSocPercent,
+                ChargeStopEnergy(stored, stop.chargeTimeS / 60, kind),
+            )
             val subtitle = context.getString(
                 R.string.volt_stop_subtitle,
                 s.network ?: "",
@@ -174,6 +184,9 @@ object VoltRouteCharging {
     private fun onNavigation(active: Boolean) {
         if (!active) plannedFor = null
     }
+
+    /** Above this power a station is a fast (DC) one. */
+    private const val AC_MAX_KW = 22.0
 
     private fun toast(text: String) {
         appContext?.let { Toast.makeText(it, text, Toast.LENGTH_LONG).show() }

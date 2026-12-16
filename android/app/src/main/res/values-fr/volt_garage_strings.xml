@@ -97,4 +97,25 @@
   <string name="volt_charge_offer_action">Suivre</string>
   <string name="volt_vehicle_charge">Recharger</string>
   <string name="volt_vehicle_charge_running">Recharge en cours : ouvrir</string>
+  <string name="volt_cost_line">%1$s · %2$s</string>
+  <string name="volt_cost_energy">≈ %1$s d\'énergie</string>
+  <string name="volt_cost_energy_missing">Coût de l\'énergie inconnu</string>
+  <string name="volt_cost_no_toll">sans péage</string>
+  <string name="volt_cost_toll">péage %1$s</string>
+  <string name="volt_cost_toll_unknown">péage sur %1$d km, prix inconnu</string>
+  <string name="volt_cost_toll_unchecked">péages non vérifiés</string>
+  <string name="volt_cost_hint_estimated">Prix indicatifs · touchez pour mettre les vôtres</string>
+  <string name="volt_cost_hint_own">Vos prix · touchez pour les modifier</string>
+  <string name="volt_cost_hint_missing">Touchez pour indiquer vos prix</string>
+  <string name="volt_tariff_title">Prix de l\'énergie, %1$s</string>
+  <string name="volt_tariff_home">Électricité à la maison (€/kWh)</string>
+  <string name="volt_tariff_off_peak">Heures creuses à la maison (€/kWh, facultatif)</string>
+  <string name="volt_tariff_off_peak_share">Part rechargée en heures creuses (%)</string>
+  <string name="volt_tariff_public_ac">Borne publique lente AC (€/kWh)</string>
+  <string name="volt_tariff_public_dc">Borne publique rapide DC (€/kWh)</string>
+  <string name="volt_tariff_fuel">Carburant (€/litre)</string>
+  <string name="volt_tariff_yours">votre prix</string>
+  <string name="volt_tariff_indicative">indicatif : %1$s</string>
+  <string name="volt_tariff_note">Les prix restent sur ce téléphone. Un champ vide est inconnu, jamais gratuit. Les valeurs indicatives ne sont qu\'un ordre de grandeur : votre abonnement et le prix affiché à la borne priment.</string>
+  <string name="volt_garage_prices">Prix</string>
 </resources>

@@ -103,4 +103,25 @@
   <string name="volt_charge_offer_action">Follow</string>
   <string name="volt_vehicle_charge">Charging stop</string>
   <string name="volt_vehicle_charge_running">Charging in progress: open</string>
+  <string name="volt_cost_line">%1$s · %2$s</string>
+  <string name="volt_cost_energy">≈ %1$s of energy</string>
+  <string name="volt_cost_energy_missing">Energy cost unknown</string>
+  <string name="volt_cost_no_toll">no toll</string>
+  <string name="volt_cost_toll">toll %1$s</string>
+  <string name="volt_cost_toll_unknown">toll on %1$d km, price unknown</string>
+  <string name="volt_cost_toll_unchecked">tolls not checked</string>
+  <string name="volt_cost_hint_estimated">Indicative prices · tap to use yours</string>
+  <string name="volt_cost_hint_own">Your prices · tap to change them</string>
+  <string name="volt_cost_hint_missing">Tap to enter your prices</string>
+  <string name="volt_tariff_title">Energy prices, %1$s</string>
+  <string name="volt_tariff_home">Electricity at home (€/kWh)</string>
+  <string name="volt_tariff_off_peak">Off-peak price at home (€/kWh, optional)</string>
+  <string name="volt_tariff_off_peak_share">Share charged off-peak (%)</string>
+  <string name="volt_tariff_public_ac">Public charging, slow AC (€/kWh)</string>
+  <string name="volt_tariff_public_dc">Public charging, fast DC (€/kWh)</string>
+  <string name="volt_tariff_fuel">Fuel (€/litre)</string>
+  <string name="volt_tariff_yours">your price</string>
+  <string name="volt_tariff_indicative">indicative: %1$s</string>
+  <string name="volt_tariff_note">Prices stay on this phone. An empty field is unknown, never free. Indicative values are only an order of magnitude: your subscription and the station\'s own price come first.</string>
+  <string name="volt_garage_prices">Prices</string>
 </resources>

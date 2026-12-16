@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Route planning: what the trip costs (energy, charging stops, tolls), tap to set one's own prices (VoltRouteCost). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_route_cost"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginTop="@dimen/volt_space_xs"
+  android:background="?attr/selectableItemBackground"
+  android:gravity="center_vertical"
+  android:minHeight="48dp"
+  android:orientation="horizontal"
+  android:paddingStart="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_m"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <ImageView
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:importantForAccessibility="no"
+    app:srcCompat="@drawable/ic_volt_cost"
+    app:tint="@color/volt_brand" />
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/volt_space_m"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/volt_route_cost_text"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
+      tools:text="≈ 4.10 € of energy · toll on 85 km, price unknown" />
+
+    <TextView
+      android:id="@+id/volt_route_cost_hint"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="2"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
+      tools:text="Indicative prices · tap to use yours" />
+  </LinearLayout>
+</LinearLayout>

@@ -36,6 +36,7 @@ object VoltRouteSummary {
         val carPlanning = info != null && controller.isPlanning && controller.isVehicleRouterType &&
             !controller.isFollowingTrack
         VoltRouteVehicle.bind(anchor, carPlanning)
+        VoltRouteCost.bind(anchor, carPlanning)
         val ctx = anchor.context
         val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }

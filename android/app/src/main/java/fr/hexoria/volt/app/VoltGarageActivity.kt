@@ -226,6 +226,10 @@ class VoltGarageFragment : Fragment() {
                 render()
             }
             .setNegativeButton(R.string.cancel, null)
+            .setNeutralButton(R.string.volt_garage_prices) { _, _ ->
+                VoltGarage.get(ctx).vehicles.firstOrNull { it.id == vehicle.id }
+                    ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
+            }
             .show()
     }
 

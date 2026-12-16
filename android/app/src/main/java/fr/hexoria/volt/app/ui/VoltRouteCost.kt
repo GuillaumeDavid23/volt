@@ -1,0 +1,122 @@
+package fr.hexoria.volt.app.ui
+
+import android.content.Context
+import android.content.Intent
+import android.view.View
+import android.widget.TextView
+import androidx.core.view.isVisible
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import fr.hexoria.volt.app.VoltChargeOffer
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltGarageActivity
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.cost.RouteCost
+import fr.hexoria.volt.ev.cost.RouteCostQuote
+import fr.hexoria.volt.ev.cost.RouteFacts
+import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.toll.TollEstimate
+import java.text.NumberFormat
+import java.util.Currency
+import kotlin.math.roundToInt
+
+/**
+ * Cost line of the route planning panel (A3-5): energy the trip uses (planned charging stops included) and tolls.
+ * An unknown part is said, never counted as zero; indicative prices are labelled as such and a tap sets one's own.
+ */
+object VoltRouteCost {
+    /** Energy of the last route, so the 15-second refresh does not rebuild the corridor. */
+    private var cachedFor: Pair<Double, Double>? = null
+    private var cachedKwh = 0.0
+
+    @JvmStatic
+    fun bind(anchor: View, show: Boolean) {
+        val row = anchor.rootView.findViewById<View>(R.id.volt_route_cost) ?: return
+        val ctx = anchor.context
+        val quote = if (show) quote(ctx) else null
+        row.isVisible = quote != null
+        if (quote == null) return
+        val (cost, facts) = quote
+        row.findViewById<TextView>(R.id.volt_route_cost_text).text = describe(ctx, cost, facts)
+        row.findViewById<TextView>(R.id.volt_route_cost_hint).text = ctx.getString(hint(cost.energy))
+        row.setOnClickListener {
+            val vehicle = VoltGarage.selected(ctx)
+            if (vehicle == null) {
+                ctx.startActivity(Intent(ctx, VoltGarageActivity::class.java))
+            } else {
+                VoltTariffsDialog.show(ctx, vehicle) { bind(anchor, true) }
+            }
+        }
+    }
+
+    private fun quote(ctx: Context): Pair<RouteCost, RouteFacts>? {
+        val summary = Framework.nativeGetRouteSummary() ?: return null
+        val (distM, timeS, tollM) = Triple(summary[0], summary[1], summary[2])
+        if (!(distM > 0 && timeS > 0)) return null
+        val facts = RouteFacts(distM / M_PER_KM, timeS, tollM.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM))
+        val vehicle = VoltGarage.selected(ctx)
+        if (vehicle != null && vehicle.toEnergyProfile() == null) {
+            return RouteCostQuote.fuel(facts, vehicle.fuel?.consumptionL100km, vehicle.tariffs)?.let { it to facts }
+        }
+        val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
+        val start = VoltVehicle.freshBattery()?.let { it.socPercent / 100 * VoltVehicle.profile.usableCapacityKwh }
+        val cost = RouteCostQuote.electric(
+            consumedKwh(distM, timeS),
+            start,
+            VoltChargeOffer.plannedStops(),
+            tariffs,
+            facts,
+        )
+        return cost to facts
+    }
+
+    private fun consumedKwh(distM: Double, timeS: Double): Double {
+        val key = distM to timeS
+        if (key == cachedFor) return cachedKwh
+        val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
+        val kwh = corridor?.let { VoltVehicle.estimator.routeKwh(it.segments) }
+            ?: VoltVehicle.estimator.segmentKwh(RouteSegment(distM / M_PER_KM, distM / M_PER_KM / (timeS / S_PER_H)))
+        cachedFor = key
+        cachedKwh = kwh
+        return kwh
+    }
+
+    /** « ≈ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */
+    private fun describe(ctx: Context, cost: RouteCost, facts: RouteFacts): String {
+        val energy = when (val e = cost.energy) {
+            is Money.Known -> ctx.getString(R.string.volt_cost_energy, euros(e.eur))
+            is Money.Unknown -> ctx.getString(R.string.volt_cost_energy_missing)
+        }
+        val toll = when (cost.toll) {
+            is TollEstimate.NoToll -> ctx.getString(R.string.volt_cost_no_toll)
+
+            is TollEstimate.Priced -> ctx.getString(
+                R.string.volt_cost_toll,
+                euros((cost.toll as TollEstimate.Priced).eur),
+            )
+
+            else -> facts.tolledKm?.takeIf { it > 0 }
+                ?.let { ctx.getString(R.string.volt_cost_toll_unknown, it.roundToInt().coerceAtLeast(1)) }
+                ?: ctx.getString(R.string.volt_cost_toll_unchecked)
+        }
+        return ctx.getString(R.string.volt_cost_line, energy, toll)
+    }
+
+    private fun hint(energy: Money): Int = when {
+        energy is Money.Unknown -> R.string.volt_cost_hint_missing
+        (energy as Money.Known).provenance == Provenance.MANUAL -> R.string.volt_cost_hint_own
+        else -> R.string.volt_cost_hint_estimated
+    }
+
+    @JvmStatic
+    fun euros(eur: Double): String =
+        NumberFormat.getCurrencyInstance().apply { currency = Currency.getInstance("EUR") }.format(eur)
+
+    private const val M_PER_KM = 1000.0
+    private const val S_PER_H = 3600.0
+}

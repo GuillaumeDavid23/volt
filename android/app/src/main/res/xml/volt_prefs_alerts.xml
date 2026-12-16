@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Volt: driving alerts. Keys and defaults match fr.hexoria.volt.app.alerts.DrivingAlertPrefs (all off). -->
-<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
   <Preference
       android:selectable="false"
       android:summary="@string/volt_alerts_intro" />
@@ -19,7 +20,16 @@
         android:defaultValue="true"
         android:dependency="volt_alerts_enabled"
         android:key="volt_alerts_charge_needed"
-        android:title="@string/volt_alerts_charge_needed" />
+        android:title="@string/volt_alerts_charge_needed"
+        android:summary="@string/volt_alerts_charge_needed_summary" />
+    <ListPreference
+        android:defaultValue="15"
+        android:dependency="volt_alerts_charge_needed"
+        android:entries="@array/volt_alerts_reserve_entries"
+        android:entryValues="@array/volt_alerts_reserve_values"
+        android:key="volt_alerts_reserve"
+        android:title="@string/volt_alerts_reserve"
+        app:useSimpleSummaryProvider="true" />
     <SwitchPreferenceCompat
         android:defaultValue="true"
         android:dependency="volt_alerts_enabled"

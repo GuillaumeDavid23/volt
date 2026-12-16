@@ -63,6 +63,10 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         return build(context, content, turnIcon, carExtender, voice)
     }
 
+    override fun onRouteFinished(context: Context) {
+        DrivingAlertCenter.onRouteFinished(context)
+    }
+
     override fun reset() {
         DrivingAlertCenter.reset()
         gate.reset()

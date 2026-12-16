@@ -67,6 +67,25 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         return best.values.map { it.second }.sortedBy { it.routeKm }
     }
 
+    /**
+     * Km left to drive before the route reaches ([lat], [lon]), given [remainingKm] to the destination on this same
+     * route. Only route samples still ahead count. When the route passes near the point more than once (loop, way
+     * back on a parallel road), the first pass ahead within [PASS_TOLERANCE_KM] of the closest one wins: the route
+     * reaches a stop the first time it gets there. Null when no sample ahead comes within [OFF_ROUTE_KM]: the stop
+     * is behind.
+     */
+    fun kmAhead(lat: Double, lon: Double, remainingKm: Double): Double? {
+        val travelled = lengthKm - remainingKm
+        val ahead = marks.filter { it.km >= travelled - chunkKm }
+        if (ahead.isEmpty()) return null
+        val distances = ahead.map { Geo.distanceKm(it.lat, it.lon, lat, lon) }
+        val closest = distances.min()
+        // A stop is a route point: if no sample ahead comes near it, the route already went past it.
+        if (closest > OFF_ROUTE_KM) return null
+        val first = ahead.indices.first { distances[it] <= closest + PASS_TOLERANCE_KM }
+        return (ahead[first].km - travelled).coerceAtLeast(0.0)
+    }
+
     /** Adds interpolated points so no gap exceeds [chunkKm]: long straight roads have few junctions. */
     private fun densify(points: List<RoutePoint>): List<RoutePoint> {
         val out = ArrayList<RoutePoint>(points.size)
@@ -99,6 +118,8 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         private const val MIN_SPEED_KMH = 5.0
         private const val MAX_SPEED_KMH = 200.0
         private const val STRIDE = 5
+        private const val PASS_TOLERANCE_KM = 0.3
+        private const val OFF_ROUTE_KM = 3.0
 
         /** Builds from the router's flat array: [lat, lon, distM, timeS, altM] per point. */
         @JvmStatic

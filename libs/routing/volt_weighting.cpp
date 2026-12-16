@@ -31,7 +31,7 @@ CarWeightProfile MakeIntelligent()
 CarWeightProfile MakeEconomic()
 {
   CarWeightProfile p = MakeIntelligent();
-  p.m_energyValueSPerKwh = 180.0;
+  p.m_energyValueSPerKwh = 90.0;
   return p;
 }
 
@@ -62,7 +62,8 @@ bool IsValid(CarWeightProfile const & p)
 double constexpr kConstantWhPerKm = 80.0;
 double constexpr kAeroWhPerKmAt100 = 90.0;
 
-NavigationProfile constexpr kDefaultProfile = NavigationProfile::Intelligent;
+// Upstream behaviour until the profiles are validated on the road (Alpha 2 plan, A2-7).
+NavigationProfile constexpr kDefaultProfile = NavigationProfile::Fast;
 }  // namespace
 
 std::string_view ToString(NavigationProfile profile)

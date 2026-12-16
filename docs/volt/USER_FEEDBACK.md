@@ -30,6 +30,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | 3 | UX/UI 2.1 | FB-001, FB-012, FB-013, FB-014 | Suite de l'UI 2.0 (PR #8, clôturée) ; propositions présentées avant toute refonte |
 | 4 | Évitement personnalisé, gabarit du véhicule, étapes | FB-003, FB-015, FB-018, FB-019 | Routing Engine 2.0, PR #13 (lots A2-7 / A2-8 de l'Alpha 2) |
 | 5 | Informations routières | FB-002, FB-005, FB-016, FB-017 | Traffic Engine, PR #11 (gelé) ; alertes de conduite PR #10 |
+| 6 | Trafic prédictif selon l'heure de passage | FB-020 | Futur chantier « VoltNav Predictive Traffic », section Alpha 3 de `ROADMAP.md`, rattaché au Routing Engine 2.0 (PR #13, #38) et au Traffic Engine (PR #11, #27) ; aucune implémentation avant décision du Mainteneur |
 
 ## Tableau récapitulatif
 
@@ -54,6 +55,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | FB-004 | Apprécie les propositions de plusieurs itinéraires | Positif | — | 4 | Testeur B | à préserver |
 | FB-018 | Renseigner le gabarit du véhicule (hauteur, largeur, longueur, poids, remorque, utilitaire, camping-car) | Fonctionnalité | P2 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
 | FB-019 | Ajouter une étape ne doit pas changer tout l'itinéraire choisi | Ergonomie | P1 | 4 | Retour relayé par le Mainteneur | 📐 étude confiée au chantier Routing |
+| FB-020 | Prévisions de trafic selon l'heure réelle de passage sur chaque portion du trajet | Fonctionnalité | P2 | 6 | Mainteneur | ⬜ inscrit à la roadmap (Alpha 3) |
 
 ## Détail des retours
 
@@ -207,6 +209,18 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 - **Critères d'acceptation** : comportement par pays documenté avec sa source juridique ; réglage par défaut conforme en France ; le réglage actuel ne change pas sans décision.
 - **Tests de non-régression** : réglage radars conservé après mise à jour ; aucune alerte radar en Suisse.
 
+### Chantier 6 : Trafic prédictif (futur chantier VoltNav Predictive Traffic, Alpha 3)
+
+#### FB-020 · Fonctionnalité · P2 · Trafic à l'heure réelle de passage
+
+- **Constat** : les prévisions de trafic des GPS actuels ne tiennent pas toujours assez compte des conditions de circulation à l'heure où le conducteur passera réellement sur chaque portion du trajet. Exemple : partir à 14 h et traverser Paris vers 17 h, au moment des sorties de bureaux.
+- **Demande** : un chantier « VoltNav Predictive Traffic », complémentaire du Traffic Engine et du Routing Engine 2.0. Liste d'étude et contraintes : `ROADMAP.md`, section « Alpha 3 : VoltNav Predictive Traffic ».
+- **Existant** : `TrafficOverlay.edgeTraffic(key, nowMs, freeFlowKmh, passageMs)` (PR #11) juge déjà la validité d'un événement à l'heure estimée de passage, mais seulement pour les événements annoncés (travaux, fermetures programmées) : aucune donnée historique de vitesse. Le moteur sépare déjà le coût de sélection (`Purpose::Weight`) et la durée affichée (`Purpose::ETA`) (`ROUTING_ENGINE_REVIEW.md`).
+- **Doublons** : trafic branché sur le moteur (étape 3 du Routing Engine 2.0) ; règles anti-détour du trafic (`reviews/GLOBAL_REVIEW_PR11.md` §4.3) ; insertion des arrêts de recharge (phase 3).
+- **Rattachement** : inscrit à la roadmap seulement. Pas d'étude de sources ni d'implémentation pendant la stabilisation de l'Alpha 2.
+- **Critères d'acceptation (à l'ouverture du chantier)** : aucune donnée inventée (sans historique sur une portion, l'écran le dit et la vitesse du modèle s'applique) ; chaque prévision affiche sa source et une fiabilité ; jamais de détour abusif par de petites routes (mêmes règles que le trafic temps réel) ; un trajet sans historique disponible est identique au moteur actuel.
+- **Tests de non-régression** : benchmark `volt_routing_bench` sans trafic prédictif identique à la référence ; trafic temps réel (PR #11) inchangé quand l'historique est absent.
+
 ## Tests de non-régression communs à toute correction
 
 À rejouer avant de proposer une PR issue de ce registre, pour préserver l'alpha :
@@ -220,6 +234,7 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | Lot 3 : FB-020 (trafic à l'heure réelle de passage), futur chantier VoltNav Predictive Traffic inscrit à la roadmap (Alpha 3), rattaché au Routing Engine 2.0 et au Traffic Engine. |
 | 16/12/2026 | Lot 2 : FB-018 (gabarit du véhicule) et FB-019 (étapes sans bouleverser l'itinéraire), rattachés au Routing Engine 2.0 ; registre tenu par le fil d'intégration Alpha 2. |
 | 16/12/2026 | FB-010 / FB-011 : chantier VoltNav Places Engine ouvert (Alpha 2, étude d'abord). |
 | 16/12/2026 | FB-010 : même établissement que « Le Royal Kébab » (même téléphone), nom OSM à corriger. |

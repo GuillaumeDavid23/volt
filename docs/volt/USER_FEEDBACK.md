@@ -89,6 +89,7 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 - **Demande** : recherche approximative, tolérance aux fautes, noms commerciaux, accents et variantes, classement géographique pertinent, suggestions instantanées, adresses et catégories, éventuel fournisseur en ligne complémentaire.
 - **Existant à mesurer avant toute proposition** : le moteur Organic Maps gère déjà en partie les fautes de frappe, les accents, les catégories, les adresses et les suggestions au fil de la frappe. L'étude doit chiffrer ce qui manque réellement sur la liste de requêtes de référence (FB-010), avant de proposer un changement.
 - **Propositions** : `docs/volt/reviews/GLOBAL_REVIEW_SEARCH.md` (PR #21), rien de codé, en attente de décision.
+- **Suite décidée (16/12/2026)** : chantier **VoltNav Places Engine** pour l'Alpha 2 (fil dédié) : packs de points d'intérêt régionaux hors ligne, multi-sources (OpenStreetMap, Overture Maps Places en priorité, Foursquare Open Source Places, SIRENE géolocalisé en complément et vérification seulement), provenance, licences et fraîcheur conservées, séparation des bases ODbL. Rattaché à la recherche (PR #21) et aux cartes hors ligne (PR #19). Étude et benchmark Somme / Pas-de-Calais d'abord (dont FB-010), aucune dépense ni déploiement sans validation.
 - **Contraintes** : la recherche hors ligne reste disponible et reste le mode par défaut ; un fournisseur en ligne serait optionnel, désactivable, sans envoi de position précise sans consentement, avec licence compatible et coût nul ou validé. Aucun branchement sans validation du Mainteneur.
 - **Critères d'acceptation** : rapport d'étude (gains mesurés, options, licences, coût, confidentialité), validé avant développement.
 - **Tests de non-régression** : liste de requêtes de référence ; recherche en mode avion ; temps de réponse sur le S26 Ultra.
@@ -200,6 +201,7 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | FB-010 / FB-011 : chantier VoltNav Places Engine ouvert (Alpha 2, étude d'abord). |
 | 16/12/2026 | FB-010 : même établissement que « Le Royal Kébab » (même téléphone), nom OSM à corriger. |
 | 16/12/2026 | FB-009 corrigé (PR #21, non vérifié sur téléphone) ; FB-010 : donnée OSM absente, nom probablement changé ; FB-011 : propositions (PR #21). |
 | 16/12/2026 | FB-001, FB-012 à FB-014 : propositions UX 2.1 livrées (PR #20), en attente de validation. |

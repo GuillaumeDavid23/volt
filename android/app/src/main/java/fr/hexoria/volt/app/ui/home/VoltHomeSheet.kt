@@ -17,6 +17,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.ev.places.ShortcutKind
 
 /**
  * Half and full levels of the home sheet (UI 2.1). It opens at half height over the map; drag up for the full
@@ -66,6 +67,9 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
     private fun bindTiles(tiles: ViewGroup) {
         val activity = requireActivity()
         tiles.removeAllViews()
+        ShortcutKind.entries.forEach { kind ->
+            addTile(tiles, VoltPlaceShortcuts.shortcut(activity, kind) { if (isAdded) bindTiles(tiles) })
+        }
         val chargers = HomeShortcut(
             R.drawable.ic_volt_charging,
             getString(R.string.volt_home_chargers),
@@ -93,11 +97,19 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
         tile.findViewById<TextView>(R.id.volt_tile_subtitle).apply {
             text = shortcut.subtitle
             isVisible = !shortcut.subtitle.isNullOrEmpty()
+            if (shortcut.accentSubtitle) setTextColor(ContextCompat.getColor(context, R.color.volt_brand))
         }
         tile.contentDescription = shortcut.description
         tile.setOnClickListener {
-            dismiss()
+            // Setting a place opens a dialog over the sheet; routing closes it.
+            if (!shortcut.accentSubtitle) dismiss()
             shortcut.onClick()
+        }
+        shortcut.onLongClick?.let { longClick ->
+            tile.setOnLongClickListener {
+                longClick()
+                true
+            }
         }
         if (tiles.childCount > 0) {
             (tile.layoutParams as ViewGroup.MarginLayoutParams).marginStart =

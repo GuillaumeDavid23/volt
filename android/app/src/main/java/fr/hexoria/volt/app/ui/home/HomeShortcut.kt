@@ -8,6 +8,9 @@ internal data class HomeShortcut(
     val title: String,
     val subtitle: String?,
     val energy: Boolean = false,
+    /** The subtitle is an action ("Set"), shown in the accent color. */
+    val accentSubtitle: Boolean = false,
+    val onLongClick: (() -> Unit)? = null,
     val onClick: () -> Unit,
 ) {
     val description: String get() = listOfNotNull(title, subtitle).joinToString(", ")

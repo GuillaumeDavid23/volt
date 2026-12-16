@@ -15,6 +15,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.R
+import fr.hexoria.volt.ev.places.ShortcutKind
 import kotlin.math.abs
 
 /**
@@ -38,7 +39,14 @@ object VoltHomeBar {
         }
         fragment.viewLifecycleOwner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
-                override fun onResume(owner: LifecycleOwner) = refresh(bar, fragment)
+                override fun onResume(owner: LifecycleOwner) {
+                    VoltPlaceStore.onChanged = { refresh(bar, fragment) }
+                    refresh(bar, fragment)
+                }
+
+                override fun onDestroy(owner: LifecycleOwner) {
+                    VoltPlaceStore.onChanged = null
+                }
             },
         )
     }
@@ -47,12 +55,15 @@ object VoltHomeBar {
         if (fragment.isAdded) VoltHomeSheet.show(fragment.parentFragmentManager)
     }
 
-    /** Rebuilds the chips around the fixed "My places" chip: chargers first, then the last searches. */
+    /** Rebuilds the chips around the fixed "My places" chip: Home, Work, chargers, then the last searches. */
     fun refresh(bar: View, fragment: Fragment) {
         val chips = bar.findViewById<ViewGroup>(R.id.volt_home_chips) ?: return
         val activity = fragment.activity ?: return
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
+        ShortcutKind.entries.forEach { kind ->
+            chips.addView(chip(chips, VoltPlaceShortcuts.shortcut(activity, kind) {}))
+        }
         val chargers = HomeShortcut(
             R.drawable.ic_volt_charging,
             activity.getString(R.string.volt_home_chargers),
@@ -83,9 +94,16 @@ object VoltHomeBar {
         view.findViewById<TextView>(R.id.volt_chip_subtitle).apply {
             text = shortcut.subtitle
             isVisible = !shortcut.subtitle.isNullOrEmpty()
+            if (shortcut.accentSubtitle) setTextColor(ContextCompat.getColor(context, R.color.volt_brand))
         }
         view.contentDescription = shortcut.description
         view.setOnClickListener { shortcut.onClick() }
+        shortcut.onLongClick?.let { longClick ->
+            view.setOnLongClickListener {
+                longClick()
+                true
+            }
+        }
         return view
     }
 

@@ -51,6 +51,24 @@ object VoltUi21Scenes {
         val chips = bottom.findViewById<ViewGroup>(R.id.volt_home_chips)
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
+        chips.addView(
+            VoltHomeBar.chip(
+                chips,
+                HomeShortcut(R.drawable.ic_volt_home, a.getString(R.string.volt_place_home), "8,4 km") {
+                },
+            ),
+        )
+        chips.addView(
+            VoltHomeBar.chip(
+                chips,
+                HomeShortcut(
+                    R.drawable.ic_volt_work,
+                    a.getString(R.string.volt_place_work),
+                    a.getString(R.string.volt_place_set),
+                    accentSubtitle = true,
+                ) {},
+            ),
+        )
         val chargers = HomeShortcut(
             R.drawable.ic_volt_charging,
             a.getString(R.string.volt_home_chargers),
@@ -77,6 +95,8 @@ object VoltUi21Scenes {
         sheet.setBackgroundResource(R.drawable.bg_volt_sheet)
         val tiles = sheet.findViewById<ViewGroup>(R.id.volt_sheet_tiles)
         listOf(
+            Triple(R.drawable.ic_volt_home, R.string.volt_place_home, null),
+            Triple(R.drawable.ic_volt_work, R.string.volt_place_work, R.string.volt_place_set),
             Triple(R.drawable.ic_volt_charging, R.string.volt_home_chargers, R.string.volt_home_chargers_nearby),
             Triple(R.drawable.ic_volt_star, R.string.volt_my_places, null),
         ).forEachIndexed { i, (icon, title, subtitle) ->
@@ -88,6 +108,12 @@ object VoltUi21Scenes {
                 visibility = if (subtitle != null) View.VISIBLE else View.GONE
             }
             if (i > 0) (tile.layoutParams as LinearLayout.LayoutParams).marginStart = 24
+            if (title == R.string.volt_place_home) {
+                tile.findViewById<TextView>(R.id.volt_tile_subtitle).apply {
+                    text = "8,4 km"
+                    visibility = View.VISIBLE
+                }
+            }
             tiles.addView(tile)
         }
         val recent = sheet.findViewById<ViewGroup>(R.id.volt_sheet_recent)

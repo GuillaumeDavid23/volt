@@ -181,7 +181,7 @@ Décisions de Guillaume, 16/12/2026 :
 | Lot | État (16/12/2026) | Vérifié |
 |---|---|---|
 | 2.1-A | Codé sur la PR #20 : volet replié (« Où allez-vous ? », bouton Plus, puces Bornes, Mes lieux, 3 dernières recherches), glisser ou toucher la poignée pour le volet mi-hauteur puis plein (raccourcis, récents effaçables, listes de signets), menu Plus en grille de 6 tuiles avec entrée Véhicule, plus de bouton logo / À propos sur la carte. En paysage, le volet replié garde seulement le champ et Plus | Compilation, ktlint, detekt, tests unitaires de l'application ; captures Robolectric (clair, sombre, français, paysage, tablette, police 130 %) ci-dessous. **Pas encore vu sur téléphone** |
-| 2.1-B | Modèle Domicile/Travail et distance à vol d'oiseau écrits et testés (`fr.hexoria.volt.ev.places`, 6 tests JVM) ; branchement dans le volet et la fiche lieu à faire | Tests JVM |
+| 2.1-B | Codé : Domicile et Travail en tête des puces et des tuiles (distance à vol d'oiseau depuis la dernière position connue, sinon le nom ; « Définir » si absent), toucher = itinéraire depuis la position, appui long = modifier ou retirer. Définition par « Utiliser ma position » ou par la ligne « Enregistrer comme Domicile / Travail » de la fiche lieu. Stockage local seulement (`VoltPlaceStore`) | Tests JVM du modèle (6), compilation, ktlint, detekt, tests unitaires, captures. Pas vu sur téléphone |
 | 2.1-C | À faire | — |
 
 Captures de l'application (fond de carte remplacé par un aplat : la carte demande le moteur natif). Données d'exemple codées dans `VoltUi21Scenes`.

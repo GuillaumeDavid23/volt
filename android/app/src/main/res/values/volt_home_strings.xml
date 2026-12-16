@@ -24,4 +24,15 @@
   </plurals>
   <string name="volt_home_clear_recent_title">Clear recent searches?</string>
   <string name="volt_home_vehicle">Vehicle</string>
+  <string name="volt_place_home">Home</string>
+  <string name="volt_place_work">Work</string>
+  <string name="volt_place_set">Set</string>
+  <string name="volt_place_set_title">Set %1$s</string>
+  <string name="volt_place_set_hint">Use your current position, or open a place (search or long press on the map) and choose \"%1$s\" on its card.</string>
+  <string name="volt_place_use_position">Use my position</string>
+  <string name="volt_place_change">Change</string>
+  <string name="volt_place_clear">Remove</string>
+  <string name="volt_place_saved">%1$s saved on this phone</string>
+  <string name="volt_place_position_of">Position of %1$s</string>
+  <string name="volt_place_save_as">Save as</string>
 </resources>

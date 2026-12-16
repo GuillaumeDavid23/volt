@@ -23,4 +23,15 @@
   </plurals>
   <string name="volt_home_clear_recent_title">Effacer les recherches récentes ?</string>
   <string name="volt_home_vehicle">Véhicule</string>
+  <string name="volt_place_home">Domicile</string>
+  <string name="volt_place_work">Travail</string>
+  <string name="volt_place_set">Définir</string>
+  <string name="volt_place_set_title">Définir %1$s</string>
+  <string name="volt_place_set_hint">Utilisez votre position actuelle, ou ouvrez un lieu (recherche ou appui long sur la carte) et choisissez « %1$s » dans sa fiche.</string>
+  <string name="volt_place_use_position">Utiliser ma position</string>
+  <string name="volt_place_change">Modifier</string>
+  <string name="volt_place_clear">Retirer</string>
+  <string name="volt_place_saved">%1$s enregistré sur ce téléphone</string>
+  <string name="volt_place_position_of">Position du %1$s</string>
+  <string name="volt_place_save_as">Enregistrer comme</string>
 </resources>

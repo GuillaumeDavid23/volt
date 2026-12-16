@@ -1,5 +1,8 @@
 #include "testing/testing.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
+
+#include "routing/volt_avoid.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_weighting.hpp"
 
@@ -199,5 +202,65 @@ UNIT_TEST(Volt_Switch_Hysteresis)
   in.m_confirmedClosureOnCurrent = true;
   in.m_candidateRemainingS = 8000;
   TEST_EQUAL(DecideSwitch(in), SwitchDecision::SwitchNow, ());
+}
+// Amiens cathedral, about 1.1 km from the station.
+ms::LatLon const kCathedral(49.8944, 2.3022);
+ms::LatLon const kStation(49.8906, 2.3078);
+ms::LatLon const kLongueau(49.8726, 2.3573);
+
+UNIT_TEST(Volt_Avoid_Circle)
+{
+  auto const area = AvoidArea::Circle(kCathedral, 1000.0, AvoidMode::Strict);
+  TEST(area.IsValid(), ());
+  TEST(area.Contains(kCathedral), ());
+  TEST_GREATER(ms::DistanceOnEarth(kCathedral, kStation), 500.0, ());
+  TEST(area.Contains(kStation), (ms::DistanceOnEarth(kCathedral, kStation)));
+  TEST(!area.Contains(kLongueau), ());
+  TEST(!AvoidArea::Circle(kCathedral, 0.0, AvoidMode::Strict).IsValid(), ());
+}
+
+UNIT_TEST(Volt_Avoid_Polygon)
+{
+  // Concave "L": the notch must stay outside.
+  auto const area = AvoidArea::Polygon({{0.0, 0.0}, {0.0, 2.0}, {1.0, 2.0}, {1.0, 1.0}, {2.0, 1.0}, {2.0, 0.0}},
+                                       AvoidMode::Prefer);
+  TEST(area.IsValid(), ());
+  TEST(area.Contains({0.5, 0.5}), ());
+  TEST(area.Contains({0.5, 1.5}), ());
+  TEST(area.Contains({1.5, 0.5}), ());
+  TEST(!area.Contains({1.5, 1.5}), ("notch"));
+  TEST(!area.Contains({3.0, 0.5}), ());
+  TEST(!AvoidArea::Polygon({{0.0, 0.0}, {1.0, 1.0}}, AvoidMode::Prefer).IsValid(), ());
+}
+
+UNIT_TEST(Volt_Avoid_Factor)
+{
+  AvoidAreas const none;
+  TEST_EQUAL(none.CalcFactor(kCathedral, kStation), 1.0, ("no area: upstream weight"));
+
+  AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Prefer),
+                          AvoidArea::Circle(kStation, 300.0, AvoidMode::Strict)});
+  TEST_EQUAL(areas.CalcFactor(kLongueau, kLongueau), 1.0, ());
+  TEST_EQUAL(areas.CalcFactor(kCathedral, kCathedral), kPreferAvoidFactor, ());
+  // One end inside is enough, and the strictest area wins.
+  TEST_EQUAL(areas.CalcFactor(kLongueau, kStation), kStrictAvoidFactor, ());
+  TEST_EQUAL(areas.CalcFactor(kCathedral, kStation), kStrictAvoidFactor, ());
+  // A segment crossing a small area with both ends outside is caught by its middle.
+  ms::LatLon const west(49.8944, 2.2972), east(49.8944, 2.3072);
+  TEST_EQUAL(areas.CalcFactor(west, east), kPreferAvoidFactor, ());
+  TEST_GREATER_OR_EQUAL(kPreferAvoidFactor, 1.0, ("factors >= 1 keep A* admissible"));
+  TEST_EQUAL(areas.FindArea(kStation), std::optional<size_t>(1), ());
+  TEST(!areas.FindArea(kLongueau), ());
+}
+
+UNIT_TEST(Volt_Avoid_RelaxedForCheckpoints)
+{
+  AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Strict),
+                          AvoidArea::Circle(kLongueau, 300.0, AvoidMode::Strict)});
+  auto const relaxed = areas.RelaxedFor({kStation, kCathedral});
+  TEST_EQUAL(relaxed.Get()[0].GetMode(), AvoidMode::Prefer, ("finish inside"));
+  TEST_EQUAL(relaxed.Get()[1].GetMode(), AvoidMode::Strict, ());
+  TEST(areas.RelaxedFor({kStation}) == areas, ());
+  TEST(relaxed != areas, ());
 }
 }  // namespace volt_routing_tests

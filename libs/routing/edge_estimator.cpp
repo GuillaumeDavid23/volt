@@ -478,6 +478,12 @@ double CarEstimator::CalcSegmentWeight(Segment const & segment, RoadGeometry con
     auto const & volt = GetVoltWeights();
     result *= volt::CalcCarWeightFactor(volt, road.GetHighwayType(), road.IsInCity(), road.GetRoutingOptions());
     result += volt::CalcCarEnergyCostS(volt, distanceM, GetSpeedMpS(Purpose::ETA, segment, road, arrivalTime));
+    auto const & avoid = GetVoltAvoidAreas();
+    if (!avoid.IsEmpty())
+    {
+      result *= avoid.CalcFactor(road.GetPoint(segment.GetPointId(false /* front */)),
+                                 road.GetPoint(segment.GetPointId(true /* front */)));
+    }
   }
 
   if (m_trafficStash)

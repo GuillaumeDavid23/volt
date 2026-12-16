@@ -11,6 +11,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/turns.hpp"
 #ifndef VOLT_BASELINE
+#include "routing/volt_avoid.hpp"
 #include "routing/volt_route_choice.hpp"
 #include "routing/volt_weighting.hpp"
 #endif
@@ -68,6 +69,10 @@ struct Scenario
 {
   std::string m_id, m_category, m_vehicle, m_note;
   ms::LatLon m_from, m_to;
+  // Optional 9th column, ignored by the baseline build:
+  // "circle:<lat>,<lon>,<radius m>,<strict|prefer>" or "polygon:<strict|prefer>:<lat> <lon>;<lat> <lon>;...",
+  // several areas separated by "|". A leading "!" measures the length inside the areas without avoiding them.
+  std::string m_avoid;
 };
 
 std::vector<Scenario> LoadScenarios(std::string const & path)
@@ -93,6 +98,7 @@ std::vector<Scenario> LoadScenarios(std::string const & path)
     s.m_from = {std::stod(cols[3]), std::stod(cols[4])};
     s.m_to = {std::stod(cols[5]), std::stod(cols[6])};
     s.m_note = cols.size() > 7 ? cols[7] : "";
+    s.m_avoid = cols.size() > 8 ? cols[8] : "";
     res.push_back(s);
   }
   return res;
@@ -233,6 +239,8 @@ bool IsTurnManeuver(turns::CarDirection d)
 
 struct RouteStats
 {
+  // Length driven inside the scenario's avoid areas (VoltNav build only).
+  double m_zoneM = 0;
   double m_etaS = 0, m_distanceM = 0, m_tollM = 0, m_dirtyM = 0, m_minorM = 0, m_ascentM = 0, m_descentM = 0;
   double m_kwh = 0;
   int m_maneuvers = 0, m_sharpTurns = 0, m_pedestrianTurns = 0;
@@ -241,9 +249,54 @@ struct RouteStats
   std::vector<std::tuple<uint32_t, uint32_t, uint32_t, double>> m_pieces;
 };
 
-RouteStats Analyze(Bench & bench, RouteBase const & route)
+#ifndef VOLT_BASELINE
+volt::AvoidMode ParseAvoidMode(std::string const & m)
+{
+  CHECK(m == "strict" || m == "prefer", ("Unknown avoid mode", m));
+  return m == "strict" ? volt::AvoidMode::Strict : volt::AvoidMode::Prefer;
+}
+
+std::vector<volt::AvoidArea> ParseAvoid(std::string const & spec)
+{
+  std::vector<volt::AvoidArea> areas;
+  std::stringstream all(!spec.empty() && spec[0] == '!' ? spec.substr(1) : spec);
+  std::string one;
+  while (std::getline(all, one, '|'))
+  {
+    if (one.rfind("circle:", 0) == 0)
+    {
+      double lat, lon, radius;
+      char mode[16] = {};
+      CHECK_EQUAL(std::sscanf(one.c_str() + 7, "%lf,%lf,%lf,%15s", &lat, &lon, &radius, mode), 4, (one));
+      areas.push_back(volt::AvoidArea::Circle({lat, lon}, radius, ParseAvoidMode(mode)));
+    }
+    else
+    {
+      CHECK_EQUAL(one.rfind("polygon:", 0), 0, ("Unknown avoid area", one));
+      auto const modeEnd = one.find(':', 8);
+      CHECK(modeEnd != std::string::npos, (one));
+      std::vector<ms::LatLon> polygon;
+      std::stringstream pts(one.substr(modeEnd + 1));
+      std::string pt;
+      while (std::getline(pts, pt, ';'))
+      {
+        double lat, lon;
+        CHECK_EQUAL(std::sscanf(pt.c_str(), "%lf %lf", &lat, &lon), 2, (pt));
+        polygon.emplace_back(lat, lon);
+      }
+      areas.push_back(volt::AvoidArea::Polygon(std::move(polygon), ParseAvoidMode(one.substr(8, modeEnd - 8))));
+    }
+  }
+  return areas;
+}
+#endif
+
+RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scenario const & sc)
 {
   RouteStats st;
+#ifndef VOLT_BASELINE
+  volt::AvoidAreas const zones(ParseAvoid(sc.m_avoid));
+#endif
   auto const & segs = route.GetRouteSegments();
   double prevDist = 0, prevTime = 0;
   bool haveAlt = route.HaveAltitudes();
@@ -290,6 +343,11 @@ RouteStats Analyze(Bench & bench, RouteBase const & route)
         turn.m_pedestrianTurn != turns::PedestrianDirection::ReachedYourDestination)
       ++st.m_pedestrianTurns;
 
+#ifndef VOLT_BASELINE
+    if (zones.FindArea(s.GetJunction().ToLatLon()))
+      st.m_zoneM += len;
+#endif
+
     auto const & seg = s.GetSegment();
     st.m_pieces.emplace_back(seg.GetMwmId(), seg.GetFeatureId(), seg.GetSegmentIdx(), len);
   }
@@ -320,7 +378,8 @@ std::string StatsJson(RouteStats const & st)
 {
   std::ostringstream o;
   o.precision(6);
-  o << "{\"eta_s\":" << st.m_etaS << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM
+  o << "{\"zone_m\":" << st.m_zoneM << ",\"eta_s\":" << st.m_etaS << ",\"distance_m\":" << st.m_distanceM
+    << ",\"toll_m\":" << st.m_tollM
     << ",\"dirty_m\":" << st.m_dirtyM << ",\"minor_m\":" << st.m_minorM << ",\"ascent_m\":" << st.m_ascentM
     << ",\"descent_m\":" << st.m_descentM << ",\"model_kwh\":" << st.m_kwh << ",\"maneuvers\":" << st.m_maneuvers
     << ",\"sharp_turns\":" << st.m_sharpTurns << ",\"pedestrian_turns\":" << st.m_pedestrianTurns
@@ -352,6 +411,10 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   RouterDelegate delegate(options);
   delegate.SetTimeout(10 * 60);
 
+#ifndef VOLT_BASELINE
+  bool const measureOnly = !sc.m_avoid.empty() && sc.m_avoid[0] == '!';
+  router.SetVoltAvoidAreas(measureOnly ? std::vector<volt::AvoidArea>{} : ParseAvoid(sc.m_avoid));
+#endif
   Checkpoints const checkpoints(mercator::FromLatLon(sc.m_from), mercator::FromLatLon(sc.m_to));
   std::vector<double> times;
   RunResult res;
@@ -365,10 +428,10 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
     if (i == 0 && routes.IsValid())
     {
       // Active route first, then the alternatives.
-      res.m_routes.push_back(Analyze(bench, routes.GetActive()));
+      res.m_routes.push_back(Analyze(bench, routes.GetActive(), sc));
       for (size_t r = 0; r < routes.m_routes.size(); ++r)
         if (r != routes.m_activeIdx)
-          res.m_routes.push_back(Analyze(bench, routes.m_routes[r]));
+          res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc));
     }
     if (res.m_code != RouterResultCode::NoError && res.m_code != RouterResultCode::HasWarnings)
       break;

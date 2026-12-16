@@ -3,6 +3,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/vehicle_mask.hpp"
+#include "routing/volt_avoid.hpp"
 #include "routing/volt_weighting.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <utility>
 
 class DataSource;
 
@@ -85,6 +87,9 @@ public:
   {
     return purpose == Purpose::Weight ? m_voltWeights->m_turnCostS : 0.0;
   }
+  /// VoltNav: areas to avoid, applied by the car estimator to Purpose::Weight only (see volt_avoid.hpp).
+  void SetVoltAvoidAreas(volt::AvoidAreas areas) { m_voltAvoidAreas = std::move(areas); }
+  volt::AvoidAreas const & GetVoltAvoidAreas() const { return m_voltAvoidAreas; }
 
   /// A* heuristic: straight-line time at the maximum possible speed. Under RoadRoutingStrategy::DistanceBiased
   /// every estimator weight is >= distance / cap, so when the caller guarantees the search sees no
@@ -143,6 +148,7 @@ private:
   double m_transitAltBoardingPenaltyS = 0.0;
   volt::NavigationProfile m_navigationProfile = volt::NavigationProfile::Fast;
   volt::CarWeightProfile const * m_voltWeights = &volt::GetCarWeightProfile(volt::NavigationProfile::Fast);
+  volt::AvoidAreas m_voltAvoidAreas;
   ServiceEndings m_serviceEndings;
 
   // DataSource * m_dataSourcePtr;

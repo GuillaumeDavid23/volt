@@ -106,6 +106,23 @@ object NavAnnouncementPlanner {
         )
     }
 
+    /** Request for an announcement from another feature (EV alerts, ...), in the same queue as the guidance. */
+    fun request(
+        announcement: Announcement,
+        routeVersion: Int,
+        sequence: Int,
+        nowMs: Long,
+        normalizer: SpeechNormalizer? = null,
+    ): SpeechRequest {
+        val text = normalizer?.normalize(announcement.text) ?: announcement.text
+        return SpeechRequest(
+            key = AnnouncementKey(routeVersion, sequence, announcement.kind),
+            text = text,
+            deadlineMs = nowMs + window(announcement.kind).first,
+            expiresAtMs = nowMs + announcement.validForMs,
+        )
+    }
+
     /**
      * How long an installed engine may take to start speaking before the system voice takes over: short for
      * an instruction to act now (1.5 s), never more than [MAX_START_MS].

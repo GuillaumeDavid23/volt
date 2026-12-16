@@ -14,12 +14,17 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Config
+import app.organicmaps.sdk.util.Distance
+import fr.hexoria.volt.ev.voice.Announcement
 import fr.hexoria.volt.ev.voice.AnnouncementKey
+import fr.hexoria.volt.ev.voice.AnnouncementVerdict
 import fr.hexoria.volt.ev.voice.DropReason
 import fr.hexoria.volt.ev.voice.EngineCircuitBreaker
+import fr.hexoria.volt.ev.voice.ManeuverProximity
 import fr.hexoria.volt.ev.voice.NavAnnouncementPlanner
 import fr.hexoria.volt.ev.voice.NavVoiceChoice
 import fr.hexoria.volt.ev.voice.Phonemizer
+import fr.hexoria.volt.ev.voice.SecondaryAnnouncementPolicy
 import fr.hexoria.volt.ev.voice.SpeechAction
 import fr.hexoria.volt.ev.voice.SpeechNormalizer
 import fr.hexoria.volt.ev.voice.SpeechQueue
@@ -56,8 +61,12 @@ object VoltNavVoice :
     private const val SILENCE_MS = 50L
     private const val TICK_MS = 1_000L
     private const val IDLE_CLOSE_MS = 10 * 60_000L
-    private const val MS_PER_CHAR = 90L
-    private const val FOCUS_ECHO_MS = 1_000L
+
+    // Only a safety ceiling for utterances whose end is never reported; ends come from real events.
+    private const val CEILING_MS_PER_CHAR = 180L
+
+    // After stopping an engine that had started speaking, let its audio drain before the system voice speaks.
+    private const val SWITCH_GAP_MS = 200L
 
     private val main = Handler(Looper.getMainLooper())
     private var app: Context? = null
@@ -72,9 +81,21 @@ object VoltNavVoice :
     private var sequence = 0
     private var utteranceSeq = 0
     private var heldForCall = false
-    private var lastFocusRequestAt = Long.MIN_VALUE / 2
-    private var systemSpeakingUntil = 0L
+    private var heldForSystem = false
     private var stoppingSystem = false
+
+    // System voice utterances started and not ended (ours and Organic Maps' own), from TtsPlayer events.
+    private val systemAudible = HashSet<String>()
+    private var ownSystem: SpeechRequest? = null
+    private var ownSystemAt = 0L
+    private val playStartedAt = HashMap<String, Long>()
+    private val audibleIds = HashSet<String>()
+    private val alertKeys = HashMap<String, AnnouncementKey>()
+    private val systemCeiling = Runnable {
+        Log.w(TAG, "System voice end never reported")
+        trip.note("fin de la voix système jamais signalée")
+        finishOwnSystem()
+    }
     private val trip = TripStats()
 
     // Strong reference: SharedPreferences keeps its listeners weakly.
@@ -90,7 +111,10 @@ object VoltNavVoice :
         if (app != null) return
         val ctx = context.applicationContext
         app = ctx
-        focus = NavAudioFocus(ctx, onRegained = { resume() }, onLost = { execute(queue.hold()) })
+        focus = NavAudioFocus(ctx, onRegained = { resumeIfFree() }, onLost = { execute(queue.hold()) })
+        // Muting (navigation menu, Android Auto, assistant) does not call stop(): drop what is queued.
+        TtsPlayer.addStateChangedListener { main.post { if (!Config.TTS.isEnabled()) flush() } }
+        TtsPlayer.sDelegate = this
         prefs(ctx).registerOnSharedPreferenceChangeListener(prefsListener)
         RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
@@ -125,7 +149,8 @@ object VoltNavVoice :
     private fun reload() {
         val ctx = app ?: return
         choice = load(ctx)
-        TtsPlayer.sDelegate = if (choice.inNavigation) this else null
+        // Always installed: with the experimental voice off it passes the guidance through unchanged and only
+        // orders EV announcements against it (system voice events).
         closeSession()
         val routing = RoutingController.get()
         if (choice.inNavigation && (routing.isNavigating || routing.isPlanning)) openSession()
@@ -183,7 +208,7 @@ object VoltNavVoice :
     }
 
     override fun playTurnNotifications(turnNotifications: Array<String>): Boolean {
-        if (Looper.myLooper() != Looper.getMainLooper()) return false
+        if (!choice.inNavigation || Looper.myLooper() != Looper.getMainLooper()) return false
         val now = SystemClock.elapsedRealtime()
         val turn = turnContext()
         val request = NavAnnouncementPlanner.plan(turnNotifications.toList(), turn, choice.level, now, normalizer)
@@ -205,20 +230,58 @@ object VoltNavVoice :
         return true
     }
 
+    /**
+     * Organic Maps calls this on mute and when navigation ends: always honoured. Its audio focus loss no longer
+     * comes here (it only stops the system voice), so our own focus request can never cancel our queue.
+     */
     override fun stop() {
         if (stoppingSystem) return // our own call from stopSystemVoice()
-        // Organic Maps stops speech on mute, when navigation ends, and when its own audio focus is lost. Our
-        // focus request can take the focus from it just after a system voice fallback: ignore that echo.
-        if (SystemClock.elapsedRealtime() - lastFocusRequestAt < FOCUS_ECHO_MS) return
         flush()
     }
 
     private fun flush() {
         utterances.clear()
+        playStartedAt.clear()
+        audibleIds.clear()
         session?.cancelAll()
+        dropOwnSystem()
         routeVersion++
         execute(queue.onRouteChanged(routeVersion))
         focus?.abandon()
+    }
+
+    /**
+     * Single entry point for spoken announcements other than the guidance (EV alerts, later VoltNav Natural):
+     * same queue, priorities and safety rules. Main thread only. [speedMps] is the current speed if known.
+     */
+    fun announce(announcement: Announcement, speedMps: Double?): AnnouncementVerdict {
+        if (Looper.myLooper() != Looper.getMainLooper()) return AnnouncementVerdict.VOICE_BUSY
+        if (!Config.TTS.isEnabled()) return AnnouncementVerdict.MUTED
+        if (alertKeys[announcement.id]?.let { queue.isPending(it) } == true) return AnnouncementVerdict.DUPLICATE
+        val busy = systemAudible.isNotEmpty() || queue.playing != null
+        val verdict = SecondaryAnnouncementPolicy.verdict(announcement.kind, proximity(speedMps), busy)
+        if (verdict != AnnouncementVerdict.QUEUED) return verdict
+        val now = SystemClock.elapsedRealtime()
+        val request = NavAnnouncementPlanner.request(announcement, routeVersion, ++sequence, now, normalizer)
+        alertKeys[announcement.id] = request.key
+        val s = session
+        val neural = choice.inNavigation && s != null && s.isReady && breaker.allows(now)
+        execute(queue.submit(request, if (neural) SpeechSource.NEURAL else SpeechSource.SYSTEM))
+        scheduleTick()
+        return AnnouncementVerdict.QUEUED
+    }
+
+    private fun proximity(speedMps: Double?): ManeuverProximity? {
+        if (!RoutingController.get().isNavigating) return null
+        val d = runCatching { Framework.nativeGetRouteFollowingInfo()?.distToTurn }.getOrNull() ?: return null
+        val factor = when (d.mUnits) {
+            Distance.Units.Meters -> 1.0
+            Distance.Units.Kilometers -> 1_000.0
+            Distance.Units.Feet -> 0.3048
+            Distance.Units.Miles -> 1_609.344
+            null -> return null
+        }
+        return ManeuverProximity(d.mDistance * factor, speedMps?.takeIf { it.isFinite() && it >= 0 })
     }
 
     private fun turnContext(): TurnContext {
@@ -260,7 +323,6 @@ object VoltNavVoice :
             playWithSystemVoice(request)
             return
         }
-        lastFocusRequestAt = SystemClock.elapsedRealtime()
         if (f.inCall || !f.request()) {
             // Phone call or focus refused: wait, the tick resumes when the call is over.
             heldForCall = true
@@ -270,28 +332,75 @@ object VoltNavVoice :
         }
         val id = "volt-nav-${++utteranceSeq}"
         utterances[id] = request
+        playStartedAt[id] = SystemClock.elapsedRealtime()
         val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Config.TTS.getVolume()) }
         // Same trick as Organic Maps: a short silence wakes a Bluetooth sink that music put to sleep.
         if (f.isMusicActive) s.playSilence(SILENCE_MS, "volt-silence")
         val start = NavAnnouncementPlanner.startTimeoutMs(request.key.kind)
-        val total = start + request.text.length * MS_PER_CHAR * 2
+        val total = start + request.text.length * CEILING_MS_PER_CHAR
         if (!s.speak(request.text, id, params, start, total)) onUtteranceFailed(id, SynthesisOutcome.REJECTED)
     }
 
     private fun playWithSystemVoice(request: SpeechRequest) {
-        trip.fallbacks++
-        TtsPlayer.INSTANCE.playTurnNotificationsWithSystemVoice(arrayOf(request.text))
-        // That path reports no end: keep the queue busy for about the time it takes to say it.
-        val key = request.key
-        val duration = request.text.length * MS_PER_CHAR
-        systemSpeakingUntil = SystemClock.elapsedRealtime() + duration
-        main.postDelayed({ execute(queue.onPlaybackDone(key)) }, duration)
+        if (choice.inNavigation && choice.engine != null) trip.fallbacks++
+        ownSystem = request
+        ownSystemAt = SystemClock.elapsedRealtime()
+        // The queue moves on when the system voice reports the end (TtsPlayer events), not on an estimate.
+        if (!TtsPlayer.INSTANCE.playTurnNotificationsWithSystemVoice(arrayOf(request.text))) {
+            trip.note("voix système indisponible")
+            finishOwnSystem()
+            return
+        }
+        main.removeCallbacks(systemCeiling)
+        main.postDelayed(
+            systemCeiling,
+            NavAnnouncementPlanner.startTimeoutMs(request.key.kind) + request.text.length * CEILING_MS_PER_CHAR,
+        )
     }
 
-    /** Cuts a fallback still being said by the system voice, e.g. an instruction of the previous route. */
+    private fun finishOwnSystem() {
+        val r = ownSystem ?: return
+        dropOwnSystem()
+        execute(queue.onPlaybackDone(r.key))
+    }
+
+    private fun dropOwnSystem() {
+        ownSystem = null
+        main.removeCallbacks(systemCeiling)
+    }
+
+    override fun onSystemVoiceStarted(utteranceId: String) {
+        main.post {
+            systemAudible += utteranceId
+            val own = ownSystem
+            if (own != null && own.text == utteranceId) {
+                trip.systemStart(SystemClock.elapsedRealtime() - ownSystemAt)
+            } else if (!heldForSystem) {
+                // Organic Maps guidance on the system voice: nothing of ours starts over it. If ours was being
+                // said by the system voice, Organic Maps has just flushed it: forget it without stopping theirs.
+                heldForSystem = true
+                dropOwnSystem()
+                execute(queue.hold())
+            }
+        }
+    }
+
+    override fun onSystemVoiceEnded(utteranceId: String) {
+        main.post {
+            systemAudible -= utteranceId
+            val own = ownSystem
+            if (own != null && own.text == utteranceId) finishOwnSystem()
+            if (systemAudible.isEmpty() && heldForSystem) {
+                heldForSystem = false
+                resumeIfFree()
+            }
+        }
+    }
+
+    /** Cuts the system voice if it is still saying something, e.g. an instruction of the previous route. */
     private fun stopSystemVoice() {
-        if (SystemClock.elapsedRealtime() >= systemSpeakingUntil) return
-        systemSpeakingUntil = 0
+        if (ownSystem == null && systemAudible.isEmpty()) return
+        dropOwnSystem()
         stoppingSystem = true
         try {
             TtsPlayer.INSTANCE.stop()
@@ -301,14 +410,30 @@ object VoltNavVoice :
     }
 
     private fun stopPlaying(request: SpeechRequest) {
+        if (ownSystem?.key == request.key) {
+            stopSystemVoice()
+            return
+        }
         val ids = utterances.filterValues { it.key == request.key }.keys
         if (ids.isEmpty()) return
-        ids.forEach { utterances.remove(it) }
+        ids.forEach {
+            utterances.remove(it)
+            playStartedAt.remove(it)
+            audibleIds.remove(it)
+        }
         session?.cancelAll()
+    }
+
+    override fun onUtteranceStart(id: String) {
+        val at = playStartedAt.remove(id) ?: return
+        audibleIds += id
+        trip.engineStart(SystemClock.elapsedRealtime() - at)
     }
 
     override fun onUtteranceDone(id: String) {
         val request = utterances.remove(id) ?: return
+        playStartedAt.remove(id)
+        audibleIds.remove(id)
         breaker.onSuccess()
         trip.engineSpoken++
         execute(queue.onPlaybackDone(request.key))
@@ -316,13 +441,21 @@ object VoltNavVoice :
 
     override fun onUtteranceFailed(id: String, outcome: SynthesisOutcome) {
         val request = utterances.remove(id) ?: return
+        playStartedAt.remove(id)
+        val wasAudible = audibleIds.remove(id)
         Log.w(TAG, "Utterance failed ($outcome) on ${session?.enginePackage}, system voice takes over")
         breaker.onFailure(SystemClock.elapsedRealtime())
-        trip.failures++
-        execute(queue.onPlaybackFailed(request.key))
+        if (outcome == SynthesisOutcome.TIMEOUT) trip.timeouts++ else trip.failures++
+        if (wasAudible) {
+            // The engine was speaking: no overlap with the system voice.
+            main.postDelayed({ execute(queue.onPlaybackFailed(request.key)) }, SWITCH_GAP_MS)
+        } else {
+            execute(queue.onPlaybackFailed(request.key))
+        }
     }
 
-    private fun resume() {
+    private fun resumeIfFree() {
+        if (focus?.inCall == true || heldForSystem) return
         heldForCall = false
         execute(queue.resume())
     }
@@ -333,16 +466,19 @@ object VoltNavVoice :
     }
 
     private fun onTick() {
-        if (heldForCall && focus?.inCall == false) resume()
+        if (heldForCall && focus?.inCall == false) resumeIfFree()
         execute(queue.tick())
         if (queue.pendingCount > 0) scheduleTick()
     }
 
     private fun onRouteBuilt() {
-        // New route or recalculation: what was queued or is being said may now be wrong.
+        // New route or recalculation: what was queued or is being said may now be wrong. With the experimental
+        // voice on, the system voice is cut too, whether it says our fallback or Organic Maps' own instruction.
         utterances.clear()
+        playStartedAt.clear()
+        audibleIds.clear()
         session?.cancelAll()
-        if (choice.inNavigation) stopSystemVoice()
+        if (choice.inNavigation || ownSystem != null) stopSystemVoice()
         routeVersion++
         execute(queue.onRouteChanged(routeVersion))
         if (choice.inNavigation) {
@@ -363,10 +499,17 @@ object VoltNavVoice :
 
     /** Counters of one navigation, saved at its end so the driver can check what was really used. */
     private class TripStats {
+        private companion object {
+            const val MAX_SAMPLES = 500
+        }
+
         var engine: String? = null
         var coldStartMs = -1L
         var engineSpoken = 0
         var failures = 0
+        var timeouts = 0
+        private val engineStarts = mutableListOf<Long>()
+        private val systemStarts = mutableListOf<Long>()
         var fallbacks = 0
         var system = 0
         var skipped = 0
@@ -382,6 +525,18 @@ object VoltNavVoice :
             }
         }
 
+        /** Time from our play call to the start reported by the engine (not yet a microphone measurement). */
+        fun engineStart(ms: Long) {
+            if (engineStarts.size < MAX_SAMPLES) engineStarts += ms
+        }
+
+        fun systemStart(ms: Long) {
+            if (systemStarts.size < MAX_SAMPLES) systemStarts += ms
+        }
+
+        private fun pct(values: List<Long>, p: Int): String =
+            if (values.isEmpty()) "-" else values.sorted()[(values.size - 1) * p / 100].toString()
+
         fun note(text: String) {
             if (notes.size < 3) notes += text
         }
@@ -389,6 +544,9 @@ object VoltNavVoice :
         fun reset() {
             engineSpoken = 0
             failures = 0
+            timeouts = 0
+            engineStarts.clear()
+            systemStarts.clear()
             fallbacks = 0
             system = 0
             skipped = 0
@@ -398,7 +556,10 @@ object VoltNavVoice :
         }
 
         fun summary() = "moteur=${engine ?: "-"} démarrage=${coldStartMs}ms dites_par_le_moteur=$engineSpoken " +
-            "échecs=$failures replis_voix_système=${fallbacks + system} non_dites_niveau=$skipped " +
+            "échecs=$failures délais_dépassés=$timeouts replis_voix_système=${fallbacks + system} " +
+            "début_moteur_p50/p95=${pct(engineStarts, 50)}/${pct(engineStarts, 95)}ms " +
+            "début_voix_système_p50/p95=${pct(systemStarts, 50)}/${pct(systemStarts, 95)}ms " +
+            "non_dites_niveau=$skipped " +
             "périmées=$expired interrompues=$interrupted" + notes.joinToString("") { " ; $it" }
     }
 }

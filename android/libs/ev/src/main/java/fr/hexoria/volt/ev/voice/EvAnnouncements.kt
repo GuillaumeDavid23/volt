@@ -6,8 +6,22 @@ import fr.hexoria.volt.ev.DataOrigin
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** A phrase ready for the speech queue. */
-data class Announcement(val kind: AnnouncementKind, val text: String)
+/**
+ * A phrase ready for the speech queue, from any VoltNav feature other than turn-by-turn guidance (EV alerts
+ * today, VoltNav Natural prompts later). Everything spoken goes through the same [SpeechQueue], so an urgent
+ * instruction is never cut by a secondary one and a secondary one never starts over the guidance.
+ * [id] names the subject (e.g. one charging stop of one route) so the same message is never queued twice.
+ */
+data class Announcement(
+    val kind: AnnouncementKind,
+    val text: String,
+    val id: String = kind.name,
+    val validForMs: Long = DEFAULT_VALIDITY_MS,
+) {
+    companion object {
+        const val DEFAULT_VALIDITY_MS = 30_000L
+    }
+}
 
 /**
  * Builds the EV-specific phrases. Rules (see docs/volt/VOICE.md):

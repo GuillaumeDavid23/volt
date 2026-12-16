@@ -21,6 +21,9 @@ enum class AnnouncementKind(val priority: Int) {
 
     /** Battery reading below the reserve: the driver must act. */
     EV_LOW_BATTERY(3),
+    ;
+
+    val isEv: Boolean get() = this == EV_CHARGE_STOP || this == EV_ARRIVAL_BATTERY || this == EV_LOW_BATTERY
 }
 
 /**

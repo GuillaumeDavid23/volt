@@ -173,17 +173,24 @@ class NavVoiceTest {
         // An installed engine synthesizes while speaking: ready at once, then played.
         assertEquals(listOf(SpeechAction.Synthesize(first)), a)
         assertEquals(listOf(SpeechAction.Play(first, SpeechSource.NEURAL)), q.onSynthesized(first.key, true))
-        // While it plays, two newer batches arrive: the "act now" one is kept even though a newer preview comes,
-        // and plays first; a newer preview would only replace an older preview.
+        // While it plays, the "act now" instruction arrives: it cuts the preview, which is not repeated.
         val second = plan("Tournez à droite", 2)
         q.submit(second, SpeechSource.NEURAL)
-        q.onSynthesized(second.key, true)
+        assertEquals(
+            listOf(
+                SpeechAction.Stop(first),
+                SpeechAction.Dropped(first, DropReason.PREEMPTED),
+                SpeechAction.Play(second, SpeechSource.NEURAL),
+            ),
+            q.onSynthesized(second.key, true),
+        )
+        // A newer preview never replaces nor cuts the act-now instruction.
         val third = plan("Dans 200 mètres, tournez à gauche", 3)
         val c = q.submit(third, SpeechSource.NEURAL)
         assertTrue(c.none { it is SpeechAction.Dropped })
-        assertEquals(first, q.playing)
         q.onSynthesized(third.key, true)
-        assertEquals(listOf(SpeechAction.Play(second, SpeechSource.NEURAL)), q.onPlaybackDone(first.key))
+        assertEquals(second, q.playing)
+        assertEquals(emptyList<SpeechAction>(), q.onPlaybackDone(first.key)) // late end of the cut preview
         // The engine fails on the second: the system voice says it instead, once, before the preview.
         assertEquals(listOf(SpeechAction.Play(second, SpeechSource.SYSTEM)), q.onPlaybackFailed(second.key))
         assertEquals(listOf(SpeechAction.Play(third, SpeechSource.NEURAL)), q.onPlaybackDone(second.key))

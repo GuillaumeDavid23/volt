@@ -67,9 +67,13 @@ class SpeechQueueTest {
         val info = req(2, AnnouncementKind.RECALCULATING)
         val urgent = req(2, AnnouncementKind.MANEUVER_NOW)
         assertEquals(emptyList<SpeechAction>(), queue.submit(info, SpeechSource.SYSTEM))
-        assertEquals(emptyList<SpeechAction>(), queue.submit(urgent, SpeechSource.SYSTEM))
-        assertEquals(listOf(Play(urgent, SpeechSource.SYSTEM)), queue.onPlaybackDone(playing.key))
-        assertEquals(listOf(Play(info, SpeechSource.SYSTEM)), queue.onPlaybackDone(urgent.key))
+        // The urgent instruction cuts the EV information, which is said again afterwards, before the info.
+        assertEquals(
+            listOf(Stop(playing), Play(urgent, SpeechSource.SYSTEM)),
+            queue.submit(urgent, SpeechSource.SYSTEM),
+        )
+        assertEquals(listOf(Play(playing, SpeechSource.SYSTEM)), queue.onPlaybackDone(urgent.key))
+        assertEquals(listOf(Play(info, SpeechSource.SYSTEM)), queue.onPlaybackDone(playing.key))
     }
 
     @Test
@@ -85,11 +89,11 @@ class SpeechQueueTest {
         val playing = req(1, AnnouncementKind.MANEUVER_PREVIEW)
         queue.submit(playing, SpeechSource.SYSTEM)
         val now2 = req(2, AnnouncementKind.MANEUVER_NOW)
-        queue.submit(now2, SpeechSource.SYSTEM)
+        queue.submit(now2, SpeechSource.SYSTEM) // cuts the preview
         val preview3 = req(3, AnnouncementKind.MANEUVER_PREVIEW)
         assertEquals(emptyList<SpeechAction>(), queue.submit(preview3, SpeechSource.SYSTEM))
-        // The act-now instruction plays first, then the preview.
-        assertEquals(listOf(Play(now2, SpeechSource.SYSTEM)), queue.onPlaybackDone(playing.key))
+        // The act-now instruction is finished first, then the preview.
+        assertEquals(now2, queue.playing)
         assertEquals(listOf(Play(preview3, SpeechSource.SYSTEM)), queue.onPlaybackDone(now2.key))
     }
 
@@ -174,5 +178,43 @@ class SpeechQueueTest {
         assertEquals(listOf(Dropped(r, DropReason.MUTED)), queue.submit(r, SpeechSource.NONE))
         assertEquals(listOf(Dropped(r, DropReason.DUPLICATE)), queue.submit(r, SpeechSource.SYSTEM))
         assertTrue(queue.playing == null)
+    }
+
+    @Test
+    fun actNowCutsAPreviewBeingSaidAndThePreviewIsNotRepeated() {
+        val preview = req(1, AnnouncementKind.MANEUVER_PREVIEW)
+        queue.submit(preview, SpeechSource.SYSTEM)
+        val now1 = req(1, AnnouncementKind.MANEUVER_NOW)
+        assertEquals(
+            listOf(Stop(preview), Dropped(preview, DropReason.PREEMPTED), Play(now1, SpeechSource.SYSTEM)),
+            queue.submit(now1, SpeechSource.SYSTEM),
+        )
+        assertEquals(emptyList<SpeechAction>(), queue.onPlaybackDone(preview.key)) // late end of the cut one
+        assertEquals(emptyList<SpeechAction>(), queue.onPlaybackDone(now1.key))
+        assertEquals(0, queue.pendingCount)
+    }
+
+    @Test
+    fun actNowCutsAnEvAnnouncementWhichIsSaidOnceAfterwards() {
+        val ev = req(1, AnnouncementKind.EV_CHARGE_STOP)
+        queue.submit(ev, SpeechSource.SYSTEM)
+        val urgent = req(2, AnnouncementKind.MANEUVER_NOW)
+        assertEquals(listOf(Stop(ev), Play(urgent, SpeechSource.SYSTEM)), queue.submit(urgent, SpeechSource.SYSTEM))
+        assertEquals(listOf(Play(ev, SpeechSource.SYSTEM)), queue.onPlaybackDone(urgent.key))
+        val urgent2 = req(3, AnnouncementKind.MANEUVER_NOW)
+        assertEquals(
+            listOf(Stop(ev), Dropped(ev, DropReason.PREEMPTED), Play(urgent2, SpeechSource.SYSTEM)),
+            queue.submit(urgent2, SpeechSource.SYSTEM),
+        )
+    }
+
+    @Test
+    fun anUrgentInstructionIsNeverCut() {
+        val first = req(1, AnnouncementKind.MANEUVER_NOW)
+        queue.submit(first, SpeechSource.SYSTEM)
+        val second = req(2, AnnouncementKind.EV_LOW_BATTERY)
+        assertEquals(emptyList<SpeechAction>(), queue.submit(second, SpeechSource.SYSTEM))
+        assertEquals(first, queue.playing)
+        assertEquals(listOf(Play(second, SpeechSource.SYSTEM)), queue.onPlaybackDone(first.key))
     }
 }

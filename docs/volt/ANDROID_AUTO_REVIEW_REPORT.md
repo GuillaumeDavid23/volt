@@ -50,14 +50,14 @@ Aucune régression fonctionnelle du code Android Auto hérité n'a été trouvé
 - Signature debug : `android/app/debug.keystore` est versionné, donc tous les APK debug de la CI ont la même signature et s'installent par-dessus la version précédente sans perdre les cartes.
 - Partage interne Play : re-signe avec un certificat de test Google, donc incompatible avec une installation debug existante (désinstaller d'abord).
 - Release : pas de clé release VoltNav aujourd'hui. Nécessaire pour la piste de test interne. À créer sur le PC de Guillaume, jamais dans le dépôt.
-- Version de la bibliothèque : 1.8.0-alpha02 (héritée d'upstream). Google publie 1.7.0 stable et 1.8.0-rc01 (août 2026, avec un correctif de sécurité). Montée de version **non faite** dans cette PR : elle touche toute l'app et doit venir d'une fusion upstream ou d'une PR dédiée testée sur DHU.
+- Version de la bibliothèque : 1.8.0-alpha02 (héritée d'upstream). Google publie 1.7.0 stable et 1.8.0-rc01 (août 2026, avec un correctif de sécurité). Montée de version **non faite** dans cette PR : PR dédiée #12 (car-app 1.8.0-rc01 + minSdk 23), à tester sur DHU.
 
 ## 2. Modifications de cette PR
 
 | Changement | Fichiers | État |
 |---|---|---|
 | Texte VE à côté de l'heure d'arrivée (`TravelEstimate.setTripText`), forme longue et courte (voir `ANDROID_AUTO.md`) ; préfixe « SIM » pour les données simulées ; rien si la lecture batterie a plus de 2 minutes | `CarTripText.kt` (ev), `VoltCarTrip.java` (nouveau), `NavigationScreen.java` (2 lignes, `onBuiltRoute`, rafraîchissement du trajet), `RoutingUtils.java` (surcharge `createTrip(…, tripText)`) | Testé (JVM + Robolectric) |
-| Distance au prochain arrêt de recharge le long de la route | `RouteCorridor.kmAhead()` (libs/ev) | Testé (4 tests JVM) |
+| Distance au prochain arrêt de recharge le long de la route (approximation géographique, aucun chiffre si plusieurs passages ambigus) | `RouteCorridor.kmAhead()` (libs/ev) | Testé (13 tests JVM, cas adversariaux compris) |
 | Catégorie « Borne de recharge » | `CategoriesScreen.java`, `ic_category_charging.xml` | Compilé |
 | Couleurs VoltNav | `Colors.java` | Compilé |
 | Texte de permission VoltNav | `RequestPermissionsScreenWithApi.java`, `activity_request_permissions.xml`, `volt_strings.xml` (libs/car) | Compilé |

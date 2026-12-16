@@ -37,9 +37,9 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 |---|---|---|---|---|---|---|
 | FB-009 | La touche Rechercher du clavier replie le volet de recherche | Bug | P0 | 2 | Mainteneur | 🔎 cause identifiée |
 | FB-010 | « My Kebab House » (Crécy-en-Ponthieu) introuvable | Bug (à qualifier) | P0 | 2 | Mainteneur | 🔎 |
-| FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | ⬜ |
-| FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | ⬜ |
-| FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | ⬜ |
+| FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
+| FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
+| FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
 | FB-013 | Barre de navigation inférieure peu pratique ; bouton logo → À propos mal placé | Ergonomie | P1 | 3 | Mainteneur | 📐 |
 | FB-012 | Signets et parcours trop génériques (bleu « Bootstrap ») | Ergonomie | P1 | 3 | Mainteneur | 📐 |
 | FB-014 | Refonte ergonomique globale (carte, volets, une main, conduite) | Ergonomie | P1 | 3 | Mainteneur | 📐 |
@@ -94,6 +94,10 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 
 Contrainte commune : les cartes viennent aujourd'hui des serveurs d'Organic Maps (limite connue, à régler avant diffusion publique). Avant toute automatisation, vérifier leurs conditions d'usage et leur capacité ; une option de miroir ou d'hébergement propre serait un nouveau service, donc soumise à validation.
 
+**Point bloquant (16/12/2026)** : la licence des données Organic Maps (`DATA_LICENSE.txt`) interdit l'usage des `.mwm` sous une autre marque sans accord écrit et impose une mention précise. Aucune automatisation des téléchargements tant que ce point n'est pas tranché par le Mainteneur (§2 de `docs/volt/reviews/GLOBAL_REVIEW_MAPS.md`, PR #19).
+
+**Étude** : PR #19 (`2a482b3f`), rapport `GLOBAL_REVIEW_MAPS.md` : §6.1 régions voisines (FB-006), §6.2 itinéraire (FB-007), §6.3 à 6.5 espace, réseau, téléchargement automatique désactivé par défaut (FB-008). Propositions en attente de validation, rien d'implémenté.
+
 #### FB-006 · Fonctionnalité · P0 · Cartes des régions voisines
 
 - **Constat** : à la frontière Somme / Pas-de-Calais, la carte de la seule position actuelle ne suffit pas.
@@ -106,7 +110,7 @@ Contrainte commune : les cartes viennent aujourd'hui des serveurs d'Organic Maps
 
 #### FB-007 · Ergonomie · P0 · Cartes manquantes le long d'un itinéraire
 
-- **Existant** : quand le routage échoue faute de cartes, `RoutingErrorDialogFragment` propose déjà de télécharger les cartes manquantes. Le besoin est de l'anticiper (dès la préparation de l'itinéraire, et avant de partir) et de le rendre clair.
+- **Existant** : quand le routage échoue faute de cartes, `RoutingErrorDialogFragment` et `RoutingMapsDownloadFragment` proposent déjà de télécharger les cartes manquantes, calculées côté C++ par `AbsentRegionsFinder`. Le besoin est de l'anticiper (dès la préparation de l'itinéraire, et avant de partir) et de le rendre clair.
 - **Doublons** : Routing Engine 2.0 (PR #13) pour la préparation d'itinéraire ; Android Auto (PR #7) si la navigation est lancée depuis la voiture.
 - **Critères d'acceptation** : à la préparation d'un itinéraire, les cartes manquantes ou périmées sur le trajet sont listées avec la taille totale ; un seul geste pour les télécharger ; le comportement actuel en cas d'échec de routage reste en place.
 - **Tests de non-régression** : itinéraire entre deux régions dont une absente ; itinéraire sur régions toutes installées (aucune proposition) ; lancement depuis Android Auto sans carte.
@@ -191,4 +195,5 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | FB-006 à FB-008 : étude livrée (PR #19), bloquée par la licence des données Organic Maps. |
 | 16/12/2026 | Création du registre : 17 retours (lot 1, trois sources). Causes : FB-009 identifiée dans le code (comportement upstream) ; FB-010 à diagnostiquer. |

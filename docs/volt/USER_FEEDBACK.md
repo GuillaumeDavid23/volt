@@ -40,10 +40,10 @@ Les testeurs sont désignés par un pseudonyme (Testeur A, Testeur B, Mainteneur
 | FB-006 | Une seule carte (celle de la position) ne suffit pas en zone frontière | Fonctionnalité | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
 | FB-007 | Télécharger les cartes manquantes le long d'un itinéraire | Ergonomie | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
 | FB-008 | Espace estimé, Wi-Fi / données mobiles, aucun téléchargement massif silencieux | Fonctionnalité (contrainte) | P0 | 1 | Mainteneur | 📐 étude PR #19, bloqué licence |
-| FB-013 | Barre de navigation inférieure peu pratique ; bouton logo → À propos mal placé | Ergonomie | P1 | 3 | Mainteneur | 📐 |
-| FB-012 | Signets et parcours trop génériques (bleu « Bootstrap ») | Ergonomie | P1 | 3 | Mainteneur | 📐 |
-| FB-014 | Refonte ergonomique globale (carte, volets, une main, conduite) | Ergonomie | P1 | 3 | Mainteneur | 📐 |
-| FB-001 | Routes moins lisibles que dans Waze | Ergonomie | P1 | 3 | Testeur A | ⬜ |
+| FB-013 | Barre de navigation inférieure peu pratique ; bouton logo → À propos mal placé | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
+| FB-012 | Signets et parcours trop génériques (bleu « Bootstrap ») | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
+| FB-014 | Refonte ergonomique globale (carte, volets, une main, conduite) | Ergonomie | P1 | 3 | Mainteneur | 📐 proposition PR #20 |
+| FB-001 | Routes moins lisibles que dans Waze | Ergonomie | P1 | 3 | Testeur A | 📐 proposition PR #20 |
 | FB-011 | Moderniser la recherche (fautes, accents, suggestions, classement) | Fonctionnalité | P2 | 2 | Mainteneur | 📐 |
 | FB-003 | Éviter une ville entière (ex. Paris en départ de vacances) | Fonctionnalité | P2 | 4 | Testeur A | ⏸️ |
 | FB-015 | Évitement personnalisé (zone, route, segment, temporaire/permanent) | Fonctionnalité | P2 | 4 | Mainteneur | ⏸️ |
@@ -127,6 +127,8 @@ Contrainte commune : les cartes viennent aujourd'hui des serveurs d'Organic Maps
 
 L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouveau chantier, qui commence par des propositions présentées au Mainteneur (maquettes et parcours), pas par du code.
 
+**Propositions** : PR #20 (brouillon, doc seule), `docs/design/UI_2_1_PROPOSALS.md`, couvre FB-001, FB-012, FB-013 et FB-014. En attente de validation du Mainteneur. Pour FB-013, l'entrée de `DECISIONS.md` qui remplace la décision « logo → À propos » sera ajoutée par la PR du lot 2.1-A si l'option A ou C est retenue.
+
 #### FB-013 · Ergonomie · P1 · Barre de navigation inférieure et bouton À propos
 
 - **Constat** : la barre inférieure n'est pas pratique ; le bouton au logo VoltNav ouvre « À propos », ce qui n'a pas sa place dans la navigation principale.
@@ -195,5 +197,6 @@ L'UI 2.0 (PR #8) est clôturée pour cette version : ces retours ouvrent un nouv
 
 | Date | Événement |
 |---|---|
+| 16/12/2026 | FB-001, FB-012 à FB-014 : propositions UX 2.1 livrées (PR #20), en attente de validation. |
 | 16/12/2026 | FB-006 à FB-008 : étude livrée (PR #19), bloquée par la licence des données Organic Maps. |
 | 16/12/2026 | Création du registre : 17 retours (lot 1, trois sources). Causes : FB-009 identifiée dans le code (comportement upstream) ; FB-010 à diagnostiquer. |

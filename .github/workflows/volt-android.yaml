@@ -253,7 +253,7 @@ jobs:
           . tools/volt-e2e/env.sh
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install platform-tools emulator "$VOLT_IMAGE" | grep -v '^\[' || true
-          echo no | avdmanager create avd -n "$VOLT_AVD" -k "$VOLT_IMAGE" -d pixel_8
+          tools/volt-e2e/emulator.sh create
 
       - name: Boot the emulator
         run: tools/volt-e2e/emulator.sh start --cold

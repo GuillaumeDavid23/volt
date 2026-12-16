@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# emulator.sh start [--window] [--cold] | stop | status
+# emulator.sh create | start [--window] [--cold] | stop | status
 # Starts the VoltNav AVD once and leaves it running between tests. The first start boots cold and
 # saves a "clean" snapshot (booted, animations off, nothing installed); later starts load it in a few
 # seconds and never write it back, so every session starts from the same state. --cold ignores it.
@@ -24,6 +24,16 @@ gpu_mode() {
 }
 
 case "${1:-start}" in
+  create)
+    # -p pins the AVD folder; some avdmanager versions (CI runners) write the .ini elsewhere: write it
+    # next to the folder where the emulator looks (ANDROID_AVD_HOME).
+    mkdir -p "$ANDROID_AVD_HOME"
+    echo no | avdmanager create avd --force -n "$VOLT_AVD" -k "$VOLT_IMAGE" -d pixel_8 -p "$ANDROID_AVD_HOME/$VOLT_AVD.avd"
+    [ -f "$ANDROID_AVD_HOME/$VOLT_AVD.ini" ] || printf 'avd.ini.encoding=UTF-8\npath=%s\npath.rel=avd/%s.avd\n' \
+      "$ANDROID_AVD_HOME/$VOLT_AVD.avd" "$VOLT_AVD" > "$ANDROID_AVD_HOME/$VOLT_AVD.ini"
+    emulator -list-avds | grep -qx "$VOLT_AVD" || { echo "AVD $VOLT_AVD not visible to the emulator"; exit 1; }
+    echo "AVD $VOLT_AVD ready in $ANDROID_AVD_HOME"
+    ;;
   start)
     if running && booted; then echo "Emulator already running: $(adb devices | grep -m1 '^emulator-' | cut -f1)"; exit 0; fi
     window=-no-window; cold=0
@@ -53,7 +63,12 @@ case "${1:-start}" in
       sg kvm -c "setsid nohup bash -c $(printf '%q' "$cmd") > $(printf '%q' "$LOG") 2>&1 < /dev/null &"
     fi
     t0=$(date +%s)
-    timeout "$BOOT_TIMEOUT_S" adb wait-for-device || { echo "No device after ${BOOT_TIMEOUT_S}s"; tail -20 "$LOG"; exit 1; }
+    until running; do
+      sleep 1
+      # The emulator quits at once on a bad AVD or missing KVM: stop waiting and show why.
+      pgrep -f "qemu-system.*$VOLT_AVD|emulator.*-avd $VOLT_AVD" > /dev/null || { echo "Emulator exited"; tail -20 "$LOG"; exit 1; }
+      [ $(( $(date +%s) - t0 )) -gt "$BOOT_TIMEOUT_S" ] && { echo "No device after ${BOOT_TIMEOUT_S}s"; tail -20 "$LOG"; exit 1; }
+    done
     until booted; do
       [ $(( $(date +%s) - t0 )) -gt "$BOOT_TIMEOUT_S" ] && { echo "Boot timeout"; tail -20 "$LOG"; exit 1; }
       sleep 1
@@ -69,5 +84,5 @@ case "${1:-start}" in
     ;;
   stop) adb emu kill 2>/dev/null || true ;;
   status) running && booted && echo running || { echo stopped; exit 1; } ;;
-  *) echo "usage: $0 start [--window] [--cold] | stop | status"; exit 2 ;;
+  *) echo "usage: $0 create | start [--window] [--cold] | stop | status"; exit 2 ;;
 esac

@@ -39,7 +39,9 @@ L'ANR de l'APK arm64 vient de la traduction : le splash initialise le moteur nat
 | Émulateur | 37.3.10, KVM | KVM utilisable |
 | AVD | `voltnav-api37` : Android 17, Google APIs, x86_64, profil Pixel 8, 4 Go, 4 cœurs | créé |
 | GPU | RTX 3060 via Mesa D3D12 (OpenGL ES 3.1), ou SwiftShader (Vulkan 1.3) | les deux vérifiés dans les logs de l'app |
-| Tests fonctionnels | Maestro CLI 2.14.0 (Apache 2.0, outil de test, rien dans l'APK) | 2 flows : menus, recherche |
+| Tests fonctionnels | Maestro CLI 2.14.0 (Apache 2.0, outil de test, rien dans l'APK) | 4 flows : menus, recherche, pack Places, itinéraire |
+| Carte de test | `France_Picardy_Somme` (42 Mo, données 261110), cache `~/voltnav-test/maps/<version>/` | poussée par `e2e.sh` |
+| Pack Places | `places-FR-80.sqlite.gz` (bibliothèque du projet), cache `~/voltnav-test/places/` | poussé dans Download par `e2e.sh` |
 | Android Auto | Desktop Head Unit 2.0 (`extras;google;auto`) | paquet installé, non essayé |
 
 KVM, une fois par machine (admin) : `sudo usermod -aG kvm $USER`. `emulator.sh` passe par `sg kvm` tant que la session ouverte avant cet ajout n'a pas le groupe : pas besoin de redémarrer WSL. L'ACL posée avec `setfacl` disparaît dès que `/dev/kvm` est recréé (constaté le 16/12).
@@ -66,6 +68,8 @@ tools/volt-e2e/emulator.sh start
 tools/volt-e2e/smoke.sh VoltNav-…-arm64-<sha>.apk --from VoltNav-…-ad48bc9f.apk   # APK livré, mise à jour
 tools/volt-e2e/e2e.sh VoltNav-google-debug-x86_64-<sha>.apk                         # itération rapide
 ```
+
+Données des flows : `e2e.sh` télécharge une fois la carte de la Somme depuis le CDN Organic Maps (gratuit), la garde en cache et la copie dans le stockage de l'app (`VOLT_MAPS` pour d'autres régions). Il copie le pack Places FR-80 dans `Download` ; sans pack, le flow Places est sauté avec un `WARN`. Note : avec la carte de la Somme, un commerce présent dans OpenStreetMap (« Garage Gamain ») sort de la carte et masque celui du pack ; le flow vise donc un lieu connu de SIRENE seul.
 
 Sorties dans `$VOLT_OUT` (défaut `~/voltnav-test/runs/<date>`) : `summary.txt` (PASS/WARN/FAIL), `timings.tsv` (durée de chaque étape), `start-times.txt` (temps jusqu'à la carte dessinée), captures, `logcat.txt`, `crash.txt`, traces ANR, `renderer.txt`, rapports Maestro. Code de sortie 0 seulement si tout passe.
 
@@ -116,8 +120,9 @@ Niveaux 2 et 3 : pas à chaque commit. À lancer sur le PC pour les candidats à
 | Crash natif, crash Java, ANR | fait |
 | Rendu OpenGL / Vulkan | OpenGL ES (RTX) et Vulkan (SwiftShader) vérifiés dans les logs de l'app |
 | Navigation dans les menus | fait (`flows/menu.yaml`) |
-| Recherche de destinations | fait sur la carte monde (`flows/search.yaml`) ; recherche locale à faire avec une carte pays |
-| Import des packs Places, calcul d'itinéraire | à faire : demande une carte pays sur l'émulateur |
+| Recherche de destinations | fait : ville sur la carte monde (`flows/search.yaml`), commune de la Somme (`flows/route.yaml`) |
+| Import des packs Places | fait (`flows/places.yaml`) : import par le sélecteur de fichiers Android, puis « Dagosto Schengen » (Amiens, SIRENE seul) absent avant l'import et trouvé après |
+| Calcul d'itinéraire | fait (`flows/route.yaml`) : Amiens → Abbeville en voiture, 50 km, position simulée |
 | Fonctions expérimentales, voix, OBD2 simulé | à faire |
 | Android Auto (DHU) | à faire |
 | Fluidité de la carte | à faire : `gfxinfo` ne voit que l'interface, la carte est dessinée dans une SurfaceView |

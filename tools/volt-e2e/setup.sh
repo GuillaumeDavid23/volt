@@ -18,9 +18,7 @@ command -v sdkmanager >/dev/null || { echo "cmdline-tools missing in $ANDROID_HO
 yes | sdkmanager --licenses >/dev/null 2>&1 || true
 sdkmanager --install platform-tools emulator "$VOLT_IMAGE" "extras;google;auto" | grep -v '^\[' || true
 
-if ! avdmanager list avd -c | grep -qx "$VOLT_AVD"; then
-  echo no | avdmanager create avd -n "$VOLT_AVD" -k "$VOLT_IMAGE" -d pixel_8
-fi
+emulator -list-avds | grep -qx "$VOLT_AVD" || "$(dirname "$0")/emulator.sh" create
 
 MAESTRO_VERSION=cli-2.14.0
 if [ ! -x "$VOLT_TOOLS/maestro/bin/maestro" ]; then

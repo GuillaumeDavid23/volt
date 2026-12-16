@@ -24,9 +24,35 @@ mkdir -p "$VOLT_OUT"
 smoke=$?
 [ "$smoke" = 0 ] || { echo "Smoke failed: flows skipped"; exit "$smoke"; }
 
+# Country maps for the flows (route, local search): downloaded once from the Organic Maps CDN, cached
+# in ~/voltnav-test/maps/<data version>, pushed to the app storage. Default: the Somme (Places pack FR-80).
+MAPS_VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["v"])' "$DIR/../../data/countries.json")
+for m in ${VOLT_MAPS-France_Picardy_Somme}; do
+  f="$HOME/voltnav-test/maps/$MAPS_VERSION/$m.mwm"
+  if [ ! -s "$f" ]; then
+    mkdir -p "$(dirname "$f")"
+    curl -fsS --max-time 600 -o "$f.part" "https://cdn.organicmaps.app/maps/$MAPS_VERSION/$m.mwm" && mv "$f.part" "$f" \
+      || { echo "FAIL map download $m"; exit 1; }
+  fi
+  d="/sdcard/Android/data/$VOLT_PKG/files/$MAPS_VERSION"
+  adb shell mkdir -p "$d" && timeout 300 adb push "$f" "$d/" > /dev/null || { echo "FAIL map push $m"; exit 1; }
+done
+
+# Places pack for flows/places.yaml, imported through the file picker from Download. Not in the repo:
+# project library (places/places-FR-80.sqlite.gz) or tools/volt/places/build_pack.py.
+PACK="${VOLT_PLACES_PACK:-$HOME/voltnav-test/places/places-FR-80.sqlite.gz}"
+EXCLUDE=()
+if [ -s "$PACK" ]; then
+  adb push "$PACK" /sdcard/Download/ > /dev/null
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$(basename "$PACK")" > /dev/null
+else
+  echo "WARN no Places pack at $PACK: places flow skipped" | tee -a "$VOLT_OUT/summary.txt"
+  EXCLUDE=(--exclude-tags places)
+fi
+
 t0=$(date +%s)
 timeout "${VOLT_FLOWS_MAX_S:-1200}" maestro test --format junit --output "$VOLT_OUT/maestro-junit.xml" \
-  --test-output-dir "$VOLT_OUT/maestro" "${FLOWS[@]}"
+  --test-output-dir "$VOLT_OUT/maestro" "${EXCLUDE[@]}" "${FLOWS[@]}"
 flows=$?
 printf 'maestro-flows\t%s\t%s\n' "$(( $(date +%s) - t0 ))" "$([ $flows = 0 ] && echo pass || echo fail)" >> "$VOLT_OUT/timings.tsv"
 # A crash during the flows counts even if Maestro saw nothing.

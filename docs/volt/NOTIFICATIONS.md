@@ -1,6 +1,6 @@
-# Notifications de navigation
+# Notifications de navigation et alertes de conduite
 
-État au 15/12/2026 : **compilé et testé en JVM, jamais vu sur un téléphone ni dans Android Auto.** La liste des validations physiques est en fin de document.
+État au 16/12/2026 : notification de navigation (PR #4, fusionnée) et alertes de conduite (section 6, désactivées par défaut). **Compilé et testé en JVM, jamais vu sur un téléphone ni dans Android Auto.** Les validations physiques sont en fin de document.
 
 ## 1. Audit de l'existant (hérité d'Organic Maps)
 
@@ -98,10 +98,10 @@ Points d'accroche dans des fichiers upstream : `NavigationService.java` (interfa
 - valeur issue du modèle (autonomie, SoC à l'arrivée à la borne) : étiquetée estimée même si le SoC de départ est mesuré ;
 - disponibilité d'une borne : jamais présentée comme sûre (règle de `CHARGING_DATA.md`).
 
-Rien n'est encore affiché : aucun de ces événements n'est branché. Prévu ensuite :
+Ces règles servent désormais aux alertes de conduite (section 6). Prévu ensuite :
 
 - arrêts de recharge sous forme de points verts sur la barre de progression (`progressPoints`, déjà géré par le rendu) : demande la distance de chaque point intermédiaire, que le moteur n'expose pas encore ;
-- alertes batterie sur un canal séparé à importance normale (le canal de navigation est silencieux par conception), créé seulement quand il servira.
+- ~~alertes batterie sur un canal séparé~~ : fait, voir section 6.
 
 ## 4. Tests réalisés
 
@@ -125,3 +125,53 @@ Non testé : aucun essai sur téléphone, émulateur, Android Auto (DHU ou voitu
 9. Permission notifications refusée : la navigation fonctionne, aucune erreur.
 10. Android Auto : la notification n'apparaît pas en surimpression en voiture, l'écran de navigation reste normal.
 11. Arrivée : la notification disparaît.
+
+## 6. Alertes de conduite (16/12/2026)
+
+**Désactivées par défaut.** Réglage : écran « Alertes de conduite » (`VoltAlertsActivity`), ouvert depuis Paramètres Android › Applications › VoltNav › Notifications › « Paramètres supplémentaires dans l'application » (filtre `NOTIFICATION_PREFERENCES`). L'entrée dans le hub de réglages de la PR #8 est à ajouter par la branche d'intégration (une ligne `volt_nav_alerts` et une entrée dans `VoltSettings.bind`) ; elle n'est pas faite ici pour ne pas créer de conflit sur `prefs_main.xml`.
+
+### Une seule source de vérité
+
+```
+navigation (1 mise à jour/s) ─► VoltNavigationNotification.buildUpdate
+                                   └─► DrivingAlertCenter (app, toutes les 5 s, chaque mise à jour à moins de 300 m de l'arrivée)
+                                          ├─ instantané : VoltVehicle.provider.lastBattery, arrivalEstimate, étapes ⚡ restantes, position
+                                          ├─► DrivingAlertEngine (libs/ev, règles testées en JVM) ─► 0 ou 1 alerte
+                                          ├─► DrivingAlertNotifier : une seule notification, remplacée à chaque alerte
+                                          ├─► TtsPlayer.speak : si « Annoncer » activé, hors INFO, jamais à moins de 500 m d'une manœuvre
+                                          └─► DrivingAlertBoard (libs/ev) : lu par Android Auto (libs/car ne voit pas le module app)
+```
+
+Le moteur ne lit la batterie que par `VoltVehicle` : la chaîne de sources de la PR #9 (OBD2 validé, saisie manuelle, simulateur ; Android Auto exclu des calculs) s'applique telle quelle, y compris la durée de validité propre à chaque source (`BatteryState.isStale`). Vérifié en compilant et en lançant les tests du module ev sur la branche d'intégration fusionnée avec ce travail.
+
+### Alertes
+
+| Alerte | Priorité | Condition | Répétition |
+|---|---|---|---|
+| Batterie critique | Critique (bandeau, son du canal) | lecture fraîche ≤ 7 % | une fois ; réarmée après remontée à 10 % |
+| Recharge nécessaire | Critique | estimation à l'arrivée < 0 % et aucun arrêt ⚡ prévu | une fois ; réarmée après 5 min sans condition |
+| Batterie faible | Avertissement | lecture fraîche ≤ 15 % | une fois ; jamais après « critique » ; réarmée à 18 % |
+| Lecture de batterie perdue | Avertissement | lecture devenue périmée alors que le trajet en dépend (arrêt ⚡ prévu ou arrivée basse ou insuffisante) | une fois ; réarmée au retour de la lecture |
+| Arrêt de recharge proche | Info (silencieuse) | étape ⚡ à moins de 2 km à vol d'oiseau | une fois par borne |
+| Destination atteinte | Info (silencieuse) | moins de 50 m restants ; batterie affichée si montrable | une fois par trajet |
+
+Seuils alignés sur le planificateur : 15 % correspond à la réserve d'arrivée par défaut (`ArrivalEstimate.LOW_ARRIVAL_SOC_PERCENT`).
+
+Règles communes : une seule alerte par évaluation, la plus urgente ; au moins 60 s entre deux alertes non critiques ; horloge monotone pour les délais (un changement d'heure du téléphone ne relance rien) ; une lecture datée dans le futur de plus d'une minute n'est pas fraîche. Chaque chiffre porte son étiquette : « (mesurée) », « (estimée) » (sortie du modèle, saisie manuelle de la PR #9) ou « [SIMULATION] » (builds de debug seulement). En production, une donnée simulée ne déclenche aucune alerte.
+
+### Ce qui n'est pas fait
+
+- Android Auto n'affiche pas encore l'alerte : `DrivingAlertBoard.current()` est prêt, l'affichage (texte d'arrivée ou `Alert` du template de navigation) relève de la PR #7. Les notifications d'alerte n'ont pas d'extension `CarAppExtender` : rien ne s'affiche en surimpression dans la voiture.
+- Les annonces vocales passent par `TtsPlayer.speak`, qui interrompt la phrase en cours. La garde des 500 m évite les instructions de manœuvre proches, mais une annonce de rue lointaine peut être coupée. Avec la PR #6, l'appel passe par son délégué sans changement ici.
+- La distance à la borne est à vol d'oiseau. La distance sur la route (`RouteCorridor.kmAhead`, PR #7) pourra la remplacer après fusion.
+- L'arrivée n'est détectée que si une mise à jour arrive à moins de 50 m avant que le moteur ne termine l'itinéraire : à vérifier sur la route.
+
+### Validations physiques (alertes)
+
+1. Activer les alertes ; vérifier que rien n'apparaît avec la batterie simulée dans l'APK release, et « [SIMULATION] » en debug.
+2. Batterie saisie à la main sous 15 % (PR #9) : une alerte « Batterie faible », libellée « estimée », une seule fois.
+3. Destination hors d'autonomie sans arrêt prévu : « Recharge nécessaire » en bandeau, une fois.
+4. Débrancher le boîtier OBD2 pendant un trajet avec arrêt ⚡ : « Lecture de la batterie perdue » après 2 min.
+5. « Annoncer » activé : l'alerte est dite hors approche de manœuvre, et n'interrompt pas une instruction.
+6. Canaux réglables dans Paramètres Android ; aucune alerte empilée (une seule notification).
+

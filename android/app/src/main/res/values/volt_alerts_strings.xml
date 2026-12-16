@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: driving alerts. Kept apart from volt_strings.xml to avoid merge conflicts. -->
+<resources>
+  <string name="volt_alerts_title">Driving alerts</string>
+  <string name="volt_alerts_intro">Experimental, off by default. Alerts are based on the battery reading and the route. Estimates are always labelled as such; simulated or out-of-date readings never trigger an alert.</string>
+  <string name="volt_alerts_enabled">Driving alerts</string>
+  <string name="volt_alerts_enabled_summary">Battery, charging and arrival notifications during navigation</string>
+  <string name="volt_alerts_kinds">Alerts</string>
+  <string name="volt_alerts_battery">Low and critical battery</string>
+  <string name="volt_alerts_charge_needed">Charging needed to reach the destination</string>
+  <string name="volt_alerts_charger_ahead">Planned charging stop ahead</string>
+  <string name="volt_alerts_telemetry">Battery reading lost</string>
+  <string name="volt_alerts_arrival">Arrival</string>
+  <string name="volt_alerts_voice">Speak important alerts</string>
+  <string name="volt_alerts_voice_summary">Low battery, charging needed and lost reading only, never close to a turn</string>
+  <string name="volt_alert_channel_urgent">Important driving alerts</string>
+  <string name="volt_alert_channel_urgent_desc">Battery critical, charging needed</string>
+  <string name="volt_alert_channel_info">Trip information</string>
+  <string name="volt_alert_channel_info_desc">Charging stop ahead, arrival</string>
+  <string name="volt_alert_battery_critical">Battery critical</string>
+  <string name="volt_alert_battery_low">Battery low</string>
+  <string name="volt_alert_charge_needed">Charging needed</string>
+  <string name="volt_alert_telemetry_lost">Battery reading lost</string>
+  <string name="volt_alert_telemetry_lost_text">Battery estimates are hidden until the reading comes back</string>
+  <string name="volt_alert_charger_ahead">Charging stop ahead</string>
+  <string name="volt_alert_charger_ahead_text">%1$s, %2$s km</string>
+  <string name="volt_alert_arrived">Destination reached</string>
+  <string name="volt_alert_battery_now">Battery: %1$s</string>
+  <string name="volt_alert_arrival_soc">Estimated battery at destination: %1$s</string>
+  <string name="volt_alert_measured">%1$s (measured)</string>
+  <string name="volt_alert_estimated">%1$s (estimated)</string>
+  <string name="volt_alert_simulated_tag">[SIMULATION] </string>
+</resources>

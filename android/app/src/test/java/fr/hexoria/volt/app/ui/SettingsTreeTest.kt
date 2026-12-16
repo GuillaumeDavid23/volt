@@ -63,6 +63,9 @@ class SettingsTreeTest {
         "volt_about",
         "volt_manage_maps",
         "volt_system_notifications",
+        // Integration of PR #6 (voice) and PR #10 (driving alerts) into the UI 2.0 hub.
+        "volt_nav_voice",
+        "volt_nav_alerts",
     )
 
     @Test

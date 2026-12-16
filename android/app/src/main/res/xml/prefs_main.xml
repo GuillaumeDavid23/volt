@@ -223,6 +223,11 @@
         android:key="volt_notifications_main"
         android:title="@string/volt_cat_notifications">
         <Preference
+          android:key="volt_nav_alerts"
+          android:title="@string/volt_alerts_title"
+          android:summary="@string/volt_alerts_enabled_summary"
+          android:widgetLayout="@layout/volt_preference_chevron" />
+        <Preference
           android:key="volt_system_notifications"
           android:title="@string/volt_system_notifications_title"
           android:summary="@string/volt_system_notifications_summary"

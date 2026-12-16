@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_alerts_title">Alertes de conduite</string>
+  <string name="volt_alerts_intro">Expérimental, désactivé par défaut. Les alertes s\'appuient sur la lecture de la batterie et sur l\'itinéraire. Les estimations sont toujours signalées comme telles ; une lecture simulée ou périmée ne déclenche jamais d\'alerte.</string>
+  <string name="volt_alerts_enabled">Alertes de conduite</string>
+  <string name="volt_alerts_enabled_summary">Notifications de batterie, de recharge et d\'arrivée pendant la navigation</string>
+  <string name="volt_alerts_kinds">Alertes</string>
+  <string name="volt_alerts_battery">Batterie faible et critique</string>
+  <string name="volt_alerts_charge_needed">Recharge nécessaire pour atteindre la destination</string>
+  <string name="volt_alerts_charger_ahead">Arrêt de recharge prévu à proximité</string>
+  <string name="volt_alerts_telemetry">Lecture de la batterie perdue</string>
+  <string name="volt_alerts_arrival">Arrivée</string>
+  <string name="volt_alerts_voice">Annoncer les alertes importantes</string>
+  <string name="volt_alerts_voice_summary">Batterie faible, recharge nécessaire et lecture perdue seulement, jamais à l\'approche d\'une manœuvre</string>
+  <string name="volt_alert_channel_urgent">Alertes de conduite importantes</string>
+  <string name="volt_alert_channel_urgent_desc">Batterie critique, recharge nécessaire</string>
+  <string name="volt_alert_channel_info">Informations de trajet</string>
+  <string name="volt_alert_channel_info_desc">Arrêt de recharge proche, arrivée</string>
+  <string name="volt_alert_battery_critical">Batterie critique</string>
+  <string name="volt_alert_battery_low">Batterie faible</string>
+  <string name="volt_alert_charge_needed">Recharge nécessaire</string>
+  <string name="volt_alert_telemetry_lost">Lecture de la batterie perdue</string>
+  <string name="volt_alert_telemetry_lost_text">Les estimations de batterie sont masquées jusqu\'au retour de la lecture</string>
+  <string name="volt_alert_charger_ahead">Arrêt de recharge proche</string>
+  <string name="volt_alert_charger_ahead_text">%1$s, %2$s km</string>
+  <string name="volt_alert_arrived">Destination atteinte</string>
+  <string name="volt_alert_battery_now">Batterie : %1$s</string>
+  <string name="volt_alert_arrival_soc">Batterie estimée à l\'arrivée : %1$s</string>
+  <string name="volt_alert_measured">%1$s (mesurée)</string>
+  <string name="volt_alert_estimated">%1$s (estimée)</string>
+  <string name="volt_alert_simulated_tag">[SIMULATION] </string>
+</resources>

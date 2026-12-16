@@ -54,7 +54,8 @@ std::vector<double> GetStopsAlongRouteM(Route const & route)
 
 size_t PlaceStopAlongRoute(std::vector<double> const & stopsM, double newStopM)
 {
-  return static_cast<size_t>(std::count_if(stopsM.begin(), stopsM.end(), [&](double m) { return m <= newStopM; }));
+  auto const it = std::find_if(stopsM.begin(), stopsM.end(), [&](double m) { return m > newStopM; });
+  return static_cast<size_t>(it - stopsM.begin());
 }
 
 RouteSummary GetRouteSummary(Route const & route)

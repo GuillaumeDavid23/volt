@@ -13,6 +13,7 @@
 #include "routing/ruler_router.hpp"
 #include "routing/speed_camera.hpp"
 #include "routing/track_router.hpp"
+#include "routing/volt_stops.hpp"
 
 #include "storage/country_info_getter.hpp"
 #include "storage/routing_helpers.hpp"
@@ -87,6 +88,9 @@ RouteMarkData ToRouteMarkData(RoutePointJson const & point)
 
 namespace
 {
+std::string_view constexpr kVoltStopPlacementSetting = "VoltStopPlacement";
+// The built route ends where the finish mark is (the router projects it on the nearest road).
+double constexpr kVoltSameCheckpointM = 500.0;
 std::string_view constexpr kRouterTypeKey = "router";
 
 double constexpr kRouteScaleMultiplier = 1.5;
@@ -1629,10 +1633,32 @@ bool RoutingManager::ReorderIntermediatePoints(RoutePointsLayout & layout, Route
   for (auto const * point : ordered)
     positions.push_back(point->GetPivot());
 
+  // VoltNav: a stop added to a built route goes where that route passes nearest, so the legs the driver already
+  // chose are kept (§13 of docs/volt/ROUTING_ENGINE_REVIEW.md). Setting VoltStopPlacement=upstream restores the
+  // straight-line placement below.
+  std::optional<size_t> alongRouteIndex;
+  if (added != nullptr && m_routingSession.IsRouteValid())
+  {
+    std::string placement;
+    settings::TryGet(kVoltStopPlacementSetting, placement);
+    auto const & route = *m_routingSession.GetRoute();
+    auto const & routeFinish = route.GetSubrouteAttrs(route.GetSubrouteCount() - 1).GetFinish().GetPoint();
+    if (placement != "upstream" &&
+        mercator::DistanceOnEarth(routeFinish, points.back()->GetPivot()) < kVoltSameCheckpointM)
+    {
+      // Stops added in a batch (charging stops) are not on the route yet: project every stop, in its current order.
+      std::vector<double> stopsM;
+      for (auto const & position : positions)
+        stopsM.push_back(routing::volt::ProjectAlongRouteM(route, position));
+      double const newStopM = routing::volt::ProjectAlongRouteM(route, added->GetPivot());
+      alongRouteIndex = routing::volt::PlaceStopAlongRoute(stopsM, newStopM);
+    }
+  }
+
   CheckpointPredictor const predictor(points[lastPassedIndex]->GetPivot(), points.back()->GetPivot());
   for (auto * point : toPlace)
   {
-    size_t const index = predictor.PredictPosition(positions, point->GetPivot());
+    size_t const index = alongRouteIndex ? *alongRouteIndex : predictor.PredictPosition(positions, point->GetPivot());
     positions.insert(positions.begin() + index, point->GetPivot());
     ordered.insert(ordered.begin() + index, point);
   }

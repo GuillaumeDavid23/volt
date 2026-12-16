@@ -138,4 +138,14 @@
   <string name="volt_route_profile_intelligent">Intelligent : évite les raccourcis par les petites rues</string>
   <string name="volt_route_profile_comfort">Confort : grands axes en priorité</string>
   <string name="volt_route_profile_economic">Économique : moins d\'énergie, un peu plus long</string>
+  <string name="volt_route_change_title">La nouvelle étape modifie l\'itinéraire</string>
+  <string name="volt_route_change_time">Durée : %1$s min</string>
+  <string name="volt_route_change_distance">Distance : %1$s km</string>
+  <string name="volt_route_change_toll">Péage : %1$s km</string>
+  <string name="volt_route_change_energy">Énergie : %1$s kWh (estimation)</string>
+  <string name="volt_route_change_keep">Garder</string>
+  <plurals name="volt_route_change_undo">
+    <item quantity="one">Retirer l\'étape</item>
+    <item quantity="other">Retirer les étapes</item>
+  </plurals>
 </resources>

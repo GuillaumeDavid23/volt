@@ -145,6 +145,7 @@ public class MwmApplication extends Application implements Application.ActivityL
     DownloaderNotifier.createNotificationChannel(this);
     fr.hexoria.volt.app.VoltSetup.start(this);
     fr.hexoria.volt.app.VoltRouteCharging.init(this);
+    fr.hexoria.volt.app.VoltRouteChanges.init(this);
     fr.hexoria.volt.app.voice.VoltNavVoice.init(this);
     initNavigationService();
     // Mirror navigation start/stop to a paired Wear OS device from the routing state owner, so every

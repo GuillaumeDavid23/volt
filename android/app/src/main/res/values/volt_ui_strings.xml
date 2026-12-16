@@ -140,4 +140,14 @@
   <string name="volt_route_profile_intelligent">Smart: avoids rat runs</string>
   <string name="volt_route_profile_comfort">Comfort: main roads first</string>
   <string name="volt_route_profile_economic">Economical: less energy, slightly longer</string>
+  <string name="volt_route_change_title">The new stop changes the route</string>
+  <string name="volt_route_change_time">Time: %1$s min</string>
+  <string name="volt_route_change_distance">Distance: %1$s km</string>
+  <string name="volt_route_change_toll">Toll roads: %1$s km</string>
+  <string name="volt_route_change_energy">Energy: %1$s kWh (estimate)</string>
+  <string name="volt_route_change_keep">Keep</string>
+  <plurals name="volt_route_change_undo">
+    <item quantity="one">Remove the stop</item>
+    <item quantity="other">Remove the stops</item>
+  </plurals>
 </resources>

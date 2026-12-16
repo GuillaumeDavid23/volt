@@ -43,6 +43,7 @@
 #include "routing/routing_options.hpp"
 #include "routing/speed_camera_manager.hpp"
 #include "routing/volt_route_profile.hpp"
+#include "routing/volt_stops.hpp"
 
 #include "platform/country_file.hpp"
 #include "platform/local_country_file.hpp"
@@ -1467,6 +1468,20 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyPr
   jdoubleArray result = env->NewDoubleArray(static_cast<jsize>(values.size()));
   CHECK(result, ());
   env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
+  return result;
+}
+
+// Volt: [distM, timeS, tollM] of the whole current route, to compare it with the next one.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  auto const summary = routing::volt::GetRouteSummary(*session.GetRoute());
+  jdouble const values[] = {summary.m_distanceM, summary.m_timeS, summary.m_tollM};
+  jdoubleArray result = env->NewDoubleArray(3);
+  CHECK(result, ());
+  env->SetDoubleArrayRegion(result, 0, 3, values);
   return result;
 }
 

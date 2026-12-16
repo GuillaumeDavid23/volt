@@ -18,8 +18,8 @@ double ProjectAlongRouteM(Route const & route, m2::PointD const & point);
 // Distance from the route beginning of each remaining intermediate stop, in route order (the finish excluded).
 std::vector<double> GetStopsAlongRouteM(Route const & route);
 
-// Position of a new stop among the remaining stops: after every stop the route reaches before |newStopM|. The order
-// of the existing stops never changes.
+// Position of a new stop among the remaining stops, given in their current order with their distance along the route:
+// before the first stop the route reaches after |newStopM|. The order of the existing stops never changes.
 size_t PlaceStopAlongRoute(std::vector<double> const & stopsM, double newStopM);
 
 struct RouteSummary

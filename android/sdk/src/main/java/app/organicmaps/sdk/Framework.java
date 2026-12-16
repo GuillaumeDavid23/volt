@@ -320,6 +320,10 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();
 
+  // Volt: [distM, timeS, tollM] of the whole current route, null without a route.
+  @Nullable
+  public static native double[] nativeGetRouteSummary();
+
   /**
    * The elevation profile of the current route. A track preview charts the whole followed track instead, so its
    * distances, including the ones passed to {@link #nativeRouteSetElevationActivePoint}, count from the track start.

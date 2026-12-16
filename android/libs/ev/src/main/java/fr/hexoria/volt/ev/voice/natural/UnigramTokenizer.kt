@@ -48,48 +48,60 @@ class UnigramTokenizer(pieces: List<Pair<String, Double>>, private val unkId: In
 
     private fun encodeWord(word: String, out: MutableList<Int>) {
         val cps = word.codePoints().toArray()
-        val n = cps.size
-        val best = DoubleArray(n + 1) { Double.NEGATIVE_INFINITY }
-        val from = IntArray(n + 1) { -1 }
-        val token = IntArray(n + 1) { -1 }
-        best[0] = 0.0
-        for (i in 0 until n) {
-            if (best[i] == Double.NEGATIVE_INFINITY) continue
+        val lattice = Lattice(cps.size)
+        for (i in 0 until cps.size) {
+            if (lattice.best[i] == Double.NEGATIVE_INFINITY) continue
             var single = false
-            for (len in 1..minOf(maxPieceCodePoints, n - i)) {
+            for (len in 1..minOf(maxPieceCodePoints, cps.size - i)) {
                 val id = ids[String(cps, i, len)] ?: continue
                 if (len == 1) single = true
-                relax(best, from, token, i, i + len, best[i] + scores[id], id)
+                lattice.relax(i, i + len, lattice.best[i] + scores[id], id)
             }
-            if (!single) relax(best, from, token, i, i + 1, best[i] + unkScore, UNK)
+            if (!single) lattice.relax(i, i + 1, lattice.best[i] + unkScore, UNK)
         }
-        val path = ArrayList<IntArray>()
-        var end = n
-        while (end > 0) {
-            path.add(intArrayOf(from[end], end, token[end]))
-            end = from[end]
-        }
-        path.reverse()
+        emit(cps, lattice.path(), out)
+    }
+
+    /** Writes the token ids of a Viterbi [path] of (start, end, token) spans. */
+    private fun emit(cps: IntArray, path: List<IntArray>, out: MutableList<Int>) {
         var k = 0
         while (k < path.size) {
             if (path[k][2] != UNK) {
                 out.add(path[k][2])
                 k++
-                continue
+            } else {
+                // Consecutive unknown characters are fused, then spelled as UTF-8 byte tokens.
+                val start = path[k][0]
+                while (k < path.size && path[k][2] == UNK) k++
+                val bytes = String(cps, start, path[k - 1][1] - start).toByteArray(Charsets.UTF_8)
+                for (b in bytes) out.add(ids[byteToken(b)] ?: unkId)
             }
-            // Consecutive unknown characters are fused, then spelled as UTF-8 byte tokens.
-            val start = path[k][0]
-            while (k < path.size && path[k][2] == UNK) k++
-            val bytes = String(cps, start, path[k - 1][1] - start).toByteArray(Charsets.UTF_8)
-            for (b in bytes) out.add(ids[byteToken(b)] ?: unkId)
         }
     }
 
-    private fun relax(best: DoubleArray, from: IntArray, token: IntArray, i: Int, j: Int, score: Double, id: Int) {
-        if (from[j] == -1 || score > best[j]) {
-            best[j] = score
-            from[j] = i
-            token[j] = id
+    /** Best score, back pointer and token of each code point boundary. */
+    private class Lattice(private val n: Int) {
+        val best = DoubleArray(n + 1) { Double.NEGATIVE_INFINITY }.also { it[0] = 0.0 }
+        private val from = IntArray(n + 1) { -1 }
+        private val token = IntArray(n + 1) { -1 }
+
+        fun relax(i: Int, j: Int, score: Double, id: Int) {
+            if (from[j] == -1 || score > best[j]) {
+                best[j] = score
+                from[j] = i
+                token[j] = id
+            }
+        }
+
+        fun path(): List<IntArray> {
+            val path = ArrayList<IntArray>()
+            var end = n
+            while (end > 0) {
+                path.add(intArrayOf(from[end], end, token[end]))
+                end = from[end]
+            }
+            path.reverse()
+            return path
         }
     }
 

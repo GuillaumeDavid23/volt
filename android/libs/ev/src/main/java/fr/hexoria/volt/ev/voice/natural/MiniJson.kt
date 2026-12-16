@@ -26,12 +26,21 @@ object MiniJson {
             require(i < s.length) { "unexpected end" }
             return when (val c = s[i]) {
                 '{' -> obj()
+
                 '[' -> arr()
+
                 '"' -> str()
+
                 't' -> literal("true", true)
+
                 'f' -> literal("false", false)
+
                 'n' -> literal("null", null)
-                else -> if (c == '-' || c.isDigit()) num() else throw IllegalArgumentException("bad char '$c' at $i")
+
+                else -> {
+                    require(c == '-' || c.isDigit()) { "bad char '$c' at $i" }
+                    num()
+                }
             }
         }
 

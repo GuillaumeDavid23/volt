@@ -71,20 +71,14 @@ class NaturalGenerator(
         val std = sqrt(config.temperature)
         var eosStep = -1
         var frames = 0
-        var end = GenerationEnd.MAX_LENGTH
         val maxFrames = config.maxFrames(ids.size)
-        for (step in 0 until maxFrames) {
-            if (isCancelled()) {
-                end = GenerationEnd.CANCELLED
-                break
-            }
+
+        // One latent frame: null to go on, or why the generation ends.
+        fun frame(step: Int): GenerationEnd? {
             val out = backend.lmStep(FloatArray(0), 0, latent, lmCache)
             lmCache.append(out)
             if (eosStep < 0 && out.eosLogit > config.eosThreshold && step >= config.minFramesBeforeEos) eosStep = step
-            if (eosStep >= 0 && step >= eosStep + framesAfterEos) {
-                end = GenerationEnd.END_OF_SPEECH
-                break
-            }
+            if (eosStep >= 0 && step >= eosStep + framesAfterEos) return GenerationEnd.END_OF_SPEECH
             latent = sample(out.hidden, std)
             val decoded = backend.decode(latent, frames.toLong() * config.mimiStepsPerLatent, mimiCache, convStates)
             mimiCache.append(decoded.newKeys, decoded.newValues, config.mimiStepsPerLatent)
@@ -92,14 +86,19 @@ class NaturalGenerator(
             convStates = decoded.convStates
             if (frames == 0) fadeIn(decoded.audio)
             frames++
-            if (isCancelled()) {
-                end = GenerationEnd.CANCELLED
-                break
-            }
+            if (isCancelled()) return GenerationEnd.CANCELLED
             sink(decoded.audio)
             if (firstChunk < 0) firstChunk = (clock() - start) / NANOS_PER_MS
+            return null
         }
-        return GenerationStats(frames, end, firstChunk, (clock() - start) / NANOS_PER_MS)
+
+        var end: GenerationEnd? = null
+        var step = 0
+        while (end == null && step < maxFrames) {
+            end = if (isCancelled()) GenerationEnd.CANCELLED else frame(step)
+            step++
+        }
+        return GenerationStats(frames, end ?: GenerationEnd.MAX_LENGTH, firstChunk, (clock() - start) / NANOS_PER_MS)
     }
 
     private fun sample(hidden: FloatArray, std: Double): FloatArray {

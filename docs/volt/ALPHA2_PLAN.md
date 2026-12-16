@@ -132,6 +132,8 @@ Elles complètent `docs/volt/CI.md` (PR #17) sans réduire aucune exigence.
 
 ## 6. Décisions attendues du Mainteneur
 
+La liste à jour des points à valider est dans `ROADMAP.md` (section Alpha 2, V1 à V9). Le tableau ci-dessous garde l'état du 16/12 au matin.
+
 | Décision | Bloque | Recommandation |
 |---|---|---|
 | Licence et serveurs des cartes Organic Maps | A2-4 (texte des mentions), téléchargement automatique de A2-5, toute diffusion publique | mentions tout de suite ; demande d'autorisation envoyée par le Mainteneur (`GLOBAL_REVIEW_MAPS.md` §2) |

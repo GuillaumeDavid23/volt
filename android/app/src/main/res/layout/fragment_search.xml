@@ -75,17 +75,13 @@
           android:scrollbarSize="@dimen/scrollbar_size"
           tools:listitem="@layout/item_search_result" />
 
-        <app.organicmaps.widget.PlaceholderView
+        <!-- VoltNav: "Place not found?" state (fr.hexoria.volt.app.search). -->
+        <fr.hexoria.volt.app.search.VoltSearchNotFoundView
           android:id="@+id/placeholder"
           android:layout_width="match_parent"
           android:layout_height="match_parent"
-          android:gravity="center_horizontal"
-          android:paddingStart="@dimen/margin_double_and_half"
-          android:paddingEnd="@dimen/margin_double_and_half"
-          android:paddingTop="@dimen/placeholder_padding_top_no_image"
           android:visibility="gone"
-          tools:visibility="visible"
-          tools:background="#20FF0000" />
+          tools:visibility="visible" />
         <app.organicmaps.widget.SearchShimmerView
           android:id="@+id/search_shimmer"
           android:layout_width="match_parent"

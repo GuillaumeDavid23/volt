@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Empty search results: explains why a place can be missing and offers what can still be done. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  tools:parentTag="android.widget.ScrollView">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/volt_space_xl"
+    android:paddingTop="@dimen/volt_space_xl"
+    android:paddingEnd="@dimen/volt_space_xl"
+    android:paddingBottom="@dimen/volt_space_xl">
+
+    <TextView
+      android:id="@+id/volt_not_found_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_search_not_found_title"
+      android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+    <TextView
+      android:id="@+id/volt_not_found_body"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+      tools:text="@string/volt_search_not_found_body_no_date" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_not_found_retry"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      tools:text="@string/volt_search_not_found_retry" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_not_found_download"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:text="@string/volt_search_not_found_download" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_not_found_add_place"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:text="@string/volt_search_not_found_add_place" />
+  </LinearLayout>
+</merge>

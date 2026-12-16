@@ -22,7 +22,7 @@
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/margin_half"
     android:maxWidth="500dp"
-    android:text="@string/editor_category_unsuitable_text"
+    android:text="@string/volt_editor_category_unsuitable_text"
     android:textAppearance="@style/MwmTextAppearance.Body3" />
 
   <com.google.android.material.textfield.TextInputLayout

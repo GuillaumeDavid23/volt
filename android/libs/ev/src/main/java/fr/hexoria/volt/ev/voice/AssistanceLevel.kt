@@ -21,6 +21,9 @@ enum class AnnouncementKind(val priority: Int) {
 
     /** Battery reading below the reserve: the driver must act. */
     EV_LOW_BATTERY(3),
+
+    /** Any other spoken message (legacy `TtsPlayer.speak` callers). Informational only. */
+    NOTICE(1),
     ;
 
     val isEv: Boolean get() = this == EV_CHARGE_STOP || this == EV_ARRIVAL_BATTERY || this == EV_LOW_BATTERY
@@ -73,7 +76,7 @@ object AnnouncementPolicy {
 
         AssistanceLevel.ESSENTIAL -> when (kind) {
             AnnouncementKind.MANEUVER_PREVIEW -> laneChange || maneuver?.needsEarlyNotice ?: true
-            AnnouncementKind.RECALCULATING, AnnouncementKind.EV_ARRIVAL_BATTERY -> false
+            AnnouncementKind.RECALCULATING, AnnouncementKind.EV_ARRIVAL_BATTERY, AnnouncementKind.NOTICE -> false
             else -> true
         }
     }

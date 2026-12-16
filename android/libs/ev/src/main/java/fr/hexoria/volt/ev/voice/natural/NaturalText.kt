@@ -4,7 +4,8 @@ package fr.hexoria.volt.ev.voice.natural
 data class PreparedText(val text: String, val framesAfterEos: Int)
 
 /**
- * Port of Pocket TTS `prepare_text_prompt` (pocket-tts 4.0.1) for the French model: character replacements
+ * Port of Pocket TTS `prepare_text_prompt` (pocket-tts 4.0.1, MIT, © Kyutai; notice in data/copyright.html)
+ * for the French model: character replacements
  * from the model config, capital first letter, final punctuation. The model mispronounces or repeats the last
  * word of a sentence that does not end with a period, and stops too early on very short prompts without the
  * extra frames. Navigation text is normalised before ([fr.hexoria.volt.ev.voice.SpeechNormalizer]).

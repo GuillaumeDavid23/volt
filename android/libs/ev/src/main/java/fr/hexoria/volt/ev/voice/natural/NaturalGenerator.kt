@@ -41,7 +41,8 @@ enum class GenerationEnd { END_OF_SPEECH, MAX_LENGTH, CANCELLED }
 data class GenerationStats(val frames: Int, val end: GenerationEnd, val firstChunkMs: Long, val totalMs: Long)
 
 /**
- * The Pocket TTS sampling loop (pocket-tts 4.0.1 `_autoregressive_generation` and `_decode_audio_worker`) over
+ * The Pocket TTS sampling loop (pocket-tts 4.0.1, MIT, © Kyutai: `_autoregressive_generation` and
+ * `_decode_audio_worker`) over
  * [NaturalBackend], streamed frame by frame: one 80 ms chunk is handed to [NaturalGenerator.generate]'s sink as
  * soon as it is decoded, so playback can start after the first frame. Not thread-safe: one generation at a time.
  */

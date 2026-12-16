@@ -30,6 +30,43 @@ Rapport destiné à la contre-expertise. Chantier expérimental décidé par Gui
 
 Écartés : voix `expresso/` et `ears/` (CC BY-NC) ; le dépôt `kyutai/pocket-tts` avec clonage (soumis à acceptation de conditions, inutile ici) ; le script d'export communautaire PocketTTS.cpp (MIT, non exécuté : il télécharge les poids depuis un miroir non officiel « ungated ») ; espeak-ng (GPL), dont Pocket TTS n'a pas besoin. Usages interdits par Kyutai (imitation d'une personne sans consentement, tromperie) : sans objet, aucune voix utilisateur.
 
+## Audit avant publication des modèles (16/12, 11 h 30)
+
+Demandé par Guillaume le 16/12 : le principe de modèles téléchargés à part est validé ; **rien n'est publié** avant sa validation finale.
+
+### Fichier par fichier
+
+| Fichier du paquet | Origine vérifiée | Licence | Redistribution commerciale | Attribution exigée | SHA-256 contrôlé |
+|---|---|---|---|---|---|
+| `model.json` | écrit par l'export VoltNav (dimensions, config) | Apache 2.0 (VoltNav) ; valeurs reprises de la config Kyutai | oui | — | `0b9f237f…` = fichier prêt |
+| `text_embed`, `lm_step`, `flow`, `mimi_decoder` `.int8.onnx` | export VoltNav de `languages/french/model.safetensors`, SHA-256 `56366cfe…bc699`, **identique à la révision actuelle** `0fc18535` du dépôt Kyutai (API Hugging Face, 16/12) | CC BY 4.0 (fiche du dépôt, `license: cc-by-4.0`) | **oui** : CC BY 4.0 autorise l'usage commercial, la modification et la redistribution | nom de Kyutai, lien vers la licence, mention des modifications (conversion ONNX, int8), pas de restriction ajoutée sur ces fichiers | les 4 = `NaturalPacks` ; réexport identique octet pour octet ; aucun chemin local ni donnée personnelle dans les graphes (vérifié) |
+| `tokenizer.json` | téléchargé chez Kyutai, révision `8843db76` | CC BY 4.0 (même dépôt) | oui | idem | `6211acff…` revérifié le 16/12, identique à la révision actuelle |
+| `estelle.safetensors` | téléchargé chez Kyutai, révision `0fc18535` (actuelle) ; source `kyutai/tts-voices/unmute-prod-website/developpeuse-3.wav` | **CC0** : README de `kyutai/tts-voices` (révision actuelle `323332d3`) : « The others are our own recordings and you may use them as CC0 » ; exceptions listées (`degaulle-2`, `ex04_narration…`, `p329_022`), dont Estelle ne fait pas partie | oui (CC0) | aucune ; crédit affiché par courtoisie | `d9efd556…` revérifié le 16/12, égal à l'empreinte LFS publiée |
+
+Les fichiers prêts (`voltnav-natural/fr6-int8/`) passent `sha256sum -c SHA256SUMS`. `ATTRIBUTION.txt` (notes de la release) donne l'auteur, la licence, les modifications, la révision source et la politique d'usage de Kyutai.
+
+### Code tiers dans l'APK
+
+| Composant | Licence | Notice |
+|---|---|---|
+| ONNX Runtime Android 1.28.0 (© Microsoft) | MIT | ajoutée à `data/copyright.html` (écran des licences de l'app) |
+| Portage Kotlin de `prepare_text_prompt` et de la boucle d'échantillonnage de `pocket-tts` 4.0.1 (© Kyutai) | MIT | **manquait** : ajoutée à `data/copyright.html` et aux en-têtes de `NaturalText.kt` et `NaturalGenerator.kt` |
+| Graphes, tokeniseur, voix | CC BY 4.0 / CC0 | hors APK ; crédit dans le laboratoire Natural et dans `data/copyright.html` |
+
+### Points juridiques restants (non bloquants pour l'alpha privée, à faire relire avant la version payante)
+
+- **Politique d'usage Kyutai** : la fiche du modèle interdit notamment l'imitation ou le clonage d'une voix sans consentement et la présentation d'un audio généré comme un enregistrement réel. VoltNav (consignes de navigation, voix fournie par Kyutai, sans clonage) la respecte. Ce texte est la condition d'accès du dépôt *avec* clonage ; sur le dépôt sans clonage il figure dans la fiche mais aucun accès n'est demandé. CC BY 4.0 interdit d'ajouter des restrictions : on la cite, on ne l'impose pas en plus.
+- **Voix Estelle** : CC0 lève le droit d'auteur, pas forcément les droits de la personnalité de la locutrice (voix = attribut de la personne en droit français). Kyutai indique qu'il s'agit de ses propres enregistrements publiés pour être réutilisés ; une confirmation écrite de Kyutai ou une relecture juridique reste conseillée avant une version payante.
+- Une release GitHub sur ce dépôt **public** est une diffusion publique (voir `docs/volt/NATURAL_RELEASE.md`) ; l'import local permet les essais sans elle.
+
+### ONNX Runtime 1.28.0 : sécurité et maintenance
+
+- **Vulnérabilités connues** : aucune référencée contre 1.28.0 au 16/12 (base Snyk du paquet `onnxruntime` : 0 vulnérabilité directe de 1.25.0 à 1.32.0). La 1.28.0 embarque ONNX 1.22.0 et protobuf 6.33.5 et corrige CVE-2026-0994 (protobuf). CVE-2026-14647 (lecture hors limites dans l'inférence de formes ONNX, modèle piégé) touche ONNX ≤ 1.21 : pas la 1.28. Les CVE Fedora « onnxruntime » de 2026 (node-tar, shell-quote, image-size, xmldom) concernent des outils JavaScript, pas la bibliothèque Android.
+- **Correctifs absents de 1.28** : les versions 1.29 et suivantes ajoutent des contrôles de forme et de bornes sur des opérateurs face à des **modèles malformés**. Risque faible ici : l'app ne charge que les 4 graphes dont l'empreinte SHA-256 est compilée dans l'APK ; un fichier modifié (serveur compromis, interception) est refusé avant d'atteindre ONNX Runtime.
+- **Maintenance** : une version par trimestre environ, correctifs ponctuels sur la dernière branche ; pas de version à support long. La 1.28.0 ne recevra plus de correctif.
+- **Pourquoi pas la dernière** : 1.29+ embarque la télémétrie (vérifié dans les AAR 1.29 à 1.32 : `ContentProvider` au démarrage, permissions réseau, identifiant d'appareil ; les notes de 1.29 l'annoncent pour Android quand le build l'active, ce qui est le cas de l'AAR Maven).
+- **Recommandation** : 1.28.0 pour l'alpha (expérimentale, éteinte par défaut, modèles verrouillés par empreinte). Avant une diffusion publique ou payante : **build ONNX Runtime à partir de la dernière version, sans télémétrie et réduit aux opérateurs des 4 graphes** (build « minimal » documenté par ONNX Runtime, plus petit que les 28,6 Mo actuels), produit par la CI ; à défaut, revue trimestrielle de 1.28 contre les avis de sécurité. Alternative écartée pour l'instant : LiteRT (Apache 2.0), qui demanderait de reconvertir et revalider les modèles.
+
 ## Export ONNX
 
 `tools/volt/voice/natural/export_onnx.py` (Apache 2.0, écrit pour VoltNav) charge le modèle avec `pocket-tts 4.0.1` et exporte quatre graphes, opset 18 :
@@ -147,7 +184,7 @@ Aucune permission ajoutée (vérifié avec `aapt2 dump permissions` sur l'APK `6
 ## Reste à faire
 
 1. Essais sur le S26 Ultra (Guillaume) : import ou téléchargement, aperçu, banc, puis navigation avec l'interrupteur allumé ; noter premier son, RTF, chauffe ; essai avec Android Auto et l'OBD2 actifs. Protocole : `docs/volt/VOICE_TEST_PROTOCOL.md`, section à compléter avec le laboratoire Natural.
-2. Décision de Guillaume sur la publication de la release `voltnav-natural-fr6-1` (`docs/volt/NATURAL_RELEASE.md`).
+2. Validation finale de Guillaume pour publier la release `voltnav-natural-fr6-1` (`docs/volt/NATURAL_RELEASE.md`) ; audit de licences et d'empreintes fait (ci-dessus).
 3. Écoute à l'aveugle (Estelle int8 contre Google, Samsung, Piper) et dictionnaire des noms.
 4. Si le poids d'ONNX Runtime gêne : build réduit aux opérateurs utilisés.
-5. Crédit Kyutai dans l'écran À propos avant toute version publique.
+5. Avant une version publique ou payante : build ONNX Runtime minimal sans télémétrie ; confirmation des droits sur la voix Estelle.

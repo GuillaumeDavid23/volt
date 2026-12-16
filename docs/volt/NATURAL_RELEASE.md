@@ -42,6 +42,6 @@ Après publication : bouton *Télécharger la voix* du laboratoire Natural, qui 
 
 ## Points à trancher avant une diffusion large
 
-- Crédit Kyutai (CC BY 4.0) affiché dans le laboratoire Natural ; à ajouter aussi à l'écran À propos avant une version publique.
+- Crédit Kyutai (CC BY 4.0) affiché dans le laboratoire Natural et dans l'écran des licences (`data/copyright.html`). Audit fichier par fichier : `reviews/GLOBAL_REVIEW_NATURAL.md`.
 - Voix Estelle : CC0 selon le README de `kyutai/tts-voices` ; relecture juridique conseillée avant la version payante.
 - Hébergement : une release GitHub publique convient pour l'alpha ; pour la version payante, un hébergement propre (même contrôle d'empreinte) peut la remplacer en changeant `NaturalPacks.RELEASE`.

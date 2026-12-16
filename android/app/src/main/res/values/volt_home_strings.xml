@@ -37,4 +37,5 @@
   <string name="volt_place_save_as">Save as</string>
   <string name="volt_places_history">History</string>
   <string name="volt_nearby_summary">Download the map regions within 25, 50 or 100 km</string>
+  <string name="volt_home_nearby_offer">Suggested</string>
 </resources>

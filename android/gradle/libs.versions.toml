@@ -10,9 +10,8 @@ androidx-annotation = "1.11.0"
 # Version 1.8+ requires minSdk 23
 # noinspection GradleDependency
 androidx-appcompat = "1.7.1"
-# We can't use 1.8.0-alpha03 version of car app library because it requires minSdk 23, but we want to support minSdk 21.
-# noinspection GradleDependency
-androidx-car = "1.8.0-alpha02"
+# 1.8.0-rc01 carries a security fix; since 1.8.0-alpha03 the library needs minSdk 23 (raised from 21 for it).
+androidx-car = "1.8.0-rc01"
 androidx-constraintlayout = "2.2.2"
 # Newer versions require minSdk 23
 # noinspection GradleDependency

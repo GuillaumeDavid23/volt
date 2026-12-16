@@ -38,7 +38,8 @@ sealed interface SpeechAction {
  * Announcement scheduler, pure and single-threaded (drive it from one handler thread). Guarantees:
  * - one announcement plays at a time, highest priority first;
  * - an announcement key is spoken at most once, a late neural result after a fallback is ignored;
- * - a new manoeuvre supersedes the queued ones before it, a route change drops everything queued;
+ * - a new manoeuvre supersedes the queued ones before it of the same or lower priority, a route change drops
+ *   everything queued;
  * - a pending synthesis past its deadline falls back to the system voice; an expired request is dropped;
  * - while held (phone call, focus lost), nothing starts; on resume, expired requests are dropped.
  *
@@ -75,8 +76,13 @@ class SpeechQueue(private val nowMs: () -> Long) {
                 return listOf(SpeechAction.Dropped(request, DropReason.MUTED))
             }
         }
-        entries.values.filter { it.state != State.PLAYING && it.request.key.maneuverIndex < key.maneuverIndex }
-            .forEach { drop(it, DropReason.SUPERSEDED, out) }
+        // A newer instruction replaces older queued ones of the same or lower priority. An older "act now"
+        // instruction is never replaced by a newer preview: it plays first, or expires.
+        entries.values.filter {
+            it.state != State.PLAYING &&
+                it.request.key.maneuverIndex < key.maneuverIndex &&
+                it.request.key.kind.priority <= key.kind.priority
+        }.forEach { drop(it, DropReason.SUPERSEDED, out) }
         if (source == SpeechSource.NEURAL) {
             entries[key] = Entry(request, source, State.SYNTHESIZING)
             out += SpeechAction.Synthesize(request)

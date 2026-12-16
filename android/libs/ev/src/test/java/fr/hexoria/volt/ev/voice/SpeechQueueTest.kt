@@ -81,6 +81,19 @@ class SpeechQueueTest {
     }
 
     @Test
+    fun newerPreviewNeverReplacesAnOlderActNowInstruction() {
+        val playing = req(1, AnnouncementKind.MANEUVER_PREVIEW)
+        queue.submit(playing, SpeechSource.SYSTEM)
+        val now2 = req(2, AnnouncementKind.MANEUVER_NOW)
+        queue.submit(now2, SpeechSource.SYSTEM)
+        val preview3 = req(3, AnnouncementKind.MANEUVER_PREVIEW)
+        assertEquals(emptyList<SpeechAction>(), queue.submit(preview3, SpeechSource.SYSTEM))
+        // The act-now instruction plays first, then the preview.
+        assertEquals(listOf(Play(now2, SpeechSource.SYSTEM)), queue.onPlaybackDone(playing.key))
+        assertEquals(listOf(Play(preview3, SpeechSource.SYSTEM)), queue.onPlaybackDone(now2.key))
+    }
+
+    @Test
     fun newManeuverSupersedesQueuedOlderOnes() {
         val playing = req(1)
         queue.submit(playing, SpeechSource.SYSTEM)

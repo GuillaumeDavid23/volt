@@ -26,6 +26,7 @@ import fr.hexoria.volt.ev.voice.NaturalVoiceRecommender
 import fr.hexoria.volt.ev.voice.NavVoiceChoice
 import fr.hexoria.volt.ev.voice.NavVoiceMode
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
+import fr.hexoria.volt.ev.voice.VoiceAvailability
 import fr.hexoria.volt.ev.voice.VoiceBenchCorpus
 import fr.hexoria.volt.ev.voice.VoiceSettings
 import kotlin.math.roundToInt
@@ -201,13 +202,13 @@ class VoiceSettingsActivity : Activity() {
                 override fun onReady(session: TtsEngineSession) {
                     val french = runCatching { session.tts.voices.orEmpty() }.getOrDefault(emptySet())
                         .filter { it.locale.language == "fr" }
-                        .sortedWith(compareBy<Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality })
+                        .sortedWith(VOICE_ORDER)
                     engineVoices[pkg] = french
                     engines += InstalledEngine(
                         pkg,
                         label,
-                        french.count { !it.isNetworkConnectionRequired },
-                        french.count { it.isNetworkConnectionRequired },
+                        french.count { it.availability == VoiceAvailability.OFFLINE },
+                        french.count { it.availability != VoiceAvailability.OFFLINE },
                     )
                     session.close()
                     probeNext()
@@ -257,7 +258,7 @@ class VoiceSettingsActivity : Activity() {
     }
 
     private fun bestVoice(pkg: String): String? =
-        engineVoices[pkg]?.firstOrNull { !it.isNetworkConnectionRequired }?.name
+        engineVoices[pkg]?.firstOrNull { it.availability == VoiceAvailability.OFFLINE }?.name
 
     private fun fillEngines() {
         engineGroup.setOnCheckedChangeListener(null)
@@ -292,15 +293,7 @@ class VoiceSettingsActivity : Activity() {
             voiceGroup.addView(
                 RadioButton(this).apply {
                     id = View.generateViewId()
-                    text =
-                        if (v.isNetworkConnectionRequired) {
-                            getString(
-                                R.string.volt_voice_lab_network_voice,
-                                v.name,
-                            )
-                        } else {
-                            v.name
-                        }
+                    text = voiceLabel(v)
                     tag = v.name
                     isChecked = v.name == choice.voiceName
                 },

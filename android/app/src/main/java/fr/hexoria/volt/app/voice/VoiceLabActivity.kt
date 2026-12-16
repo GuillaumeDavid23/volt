@@ -189,16 +189,12 @@ class VoiceLabActivity :
         voices.removeAllViews()
         val french = runCatching { s.tts.voices.orEmpty() }.getOrDefault(emptySet())
             .filter { it.locale.language == "fr" }
-            .sortedWith(compareBy<Voice> { it.isNetworkConnectionRequired }.thenByDescending { it.quality })
+            .sortedWith(VOICE_ORDER)
         for (v in french) {
             voices.addView(
                 RadioButton(this).apply {
                     id = View.generateViewId()
-                    text = if (v.isNetworkConnectionRequired) {
-                        getString(R.string.volt_voice_lab_network_voice, v.name)
-                    } else {
-                        v.name
-                    }
+                    text = voiceLabel(v)
                     tag = v
                 },
             )

@@ -459,9 +459,9 @@ UNIT_TEST(TurnsSound_RoundaboutTurnTest)
   vector<TurnItemDist> const turns6 = {
       {{10 /* idx */, CarDirection::LeaveRoundAbout, 2 /* m_exitNum */}, 3. /* m_distMeters */},
       {{15 /* idx */, CarDirection::EnterRoundAbout, 1 /* m_exitNum */}, 1003. /* m_distMeters */}};
-  vector<string> const expectedNotification6 = {{"Leave the roundabout."}};
+  // VoltNav (FB-026): "Take the second exit" was already said, so "Leave the roundabout" is not repeated.
   notificationManager.GenerateTurnNotifications(turns6, turnNotifications);
-  TEST_EQUAL(turnNotifications, expectedNotification6, ());
+  TEST(turnNotifications.empty(), (turnNotifications));
   TEST_EQUAL(notificationManager.GetSecondTurnNotification(), CarDirection::None, ());
 
   // 5 meters till the third turn.
@@ -494,6 +494,35 @@ UNIT_TEST(TurnsSound_RoundaboutTurnTest)
                                                 routing::RouteSegment::RoadNameInfo("Main street"));
   TEST_EQUAL(turnNotifications, expectedNotification9, ());
   TEST_EQUAL(notificationManager.GetSecondTurnNotification(), CarDirection::LeaveRoundAbout, ());
+}
+
+// VoltNav (FB-026): without an announced exit number, "Leave the roundabout" is still said at the exit.
+UNIT_TEST(TurnsSound_LeaveRoundaboutWithoutAnnouncedExitTest)
+{
+  string const engShortJson =
+      "\
+      {\
+      \"leave_the_roundabout\":\"Leave the roundabout.\",\
+      \"in_600_meters\":\"In 600 meters.\",\
+      \"then\":\"Then.\"\
+      }";
+  auto notificationManager = NotificationManager::CreateNotificationManagerForTesting(
+      5 /* startBeforeSeconds */, 10 /* minStartBeforeMeters */, 100 /* maxStartBeforeMeters */,
+      100 /* minDistToSayNotificationMeters */, measurement_utils::Units::Metric, engShortJson,
+      30 /* notificationTimeSecond */, 20.0 /* speedMeterPerSecond */);
+
+  vector<string> turnNotifications;
+  vector<TurnItemDist> const farTurns = {
+      {{10 /* idx */, CarDirection::LeaveRoundAbout, 0 /* m_exitNum */}, 620. /* m_distMeters */}};
+  notificationManager.GenerateTurnNotifications(farTurns, turnNotifications);
+  vector<string> const expectedFar = {{"In 600 meters. Leave the roundabout."}};
+  TEST_EQUAL(turnNotifications, expectedFar, ());
+
+  vector<TurnItemDist> const closeTurns = {
+      {{10 /* idx */, CarDirection::LeaveRoundAbout, 0 /* m_exitNum */}, 3. /* m_distMeters */}};
+  notificationManager.GenerateTurnNotifications(closeTurns, turnNotifications);
+  vector<string> const expectedClose = {{"Leave the roundabout."}};
+  TEST_EQUAL(turnNotifications, expectedClose, ());
 }
 
 UNIT_TEST(GetJsonBufferTest)

@@ -6,8 +6,8 @@ Branche d'intégration `claude/project-thread-cy78aw` : `main` + les quatre PR e
 
 | PR | Branche | Commit intégré | Contenu |
 |---|---|---|---|
-| #8 UI 2.0 (lot 1) | `claude/project-thread-h9b4u4` | `0aeae74f` | Thème global, réglages en 10 catégories, écrans Véhicule / Adaptateur OBD2 / Recharge / À propos, splash, HeadingPolicy |
-| #6 Voix | `claude/project-thread-tj67lt` | `69c7ff9a` | Écran « Voix de navigation », Laboratoire vocal, hook `TtsPlayer.Delegate`, interrupteur **éteint par défaut** |
+| #8 UI 2.0 (lots 1 et 2) | `claude/project-thread-h9b4u4` | `7a99658e` | Lot 1 + lot 2 (recherche, encart bornes IRVE des fiches, batterie dans la préparation d'itinéraire, cartes hors ligne, états vides), cap avec hystérésis. Thème global, réglages en 10 catégories, écrans Véhicule / Adaptateur OBD2 / Recharge / À propos, splash, HeadingPolicy |
+| #6 Voix | `claude/project-thread-tj67lt` | `3ece6265` | Écran « Voix de navigation » (installation du moteur via F-Droid puis détection au retour), Laboratoire vocal, hook `TtsPlayer.Delegate`, interrupteur **éteint par défaut** |
 | #7 Android Auto | `claude/project-thread-8pigaj` | `e113befd` | Texte VE près de l'heure d'arrivée, catégorie bornes, couleurs VoltNav, diagnostic « Données fournies par la voiture » |
 | #9 OBD2 | `claude/project-thread-4wz4z6` | `155b33f1` | Transport BLE (Vgate iCar Pro), profils e-208 / Kona avec niveaux de confiance, Laboratoire OBD2, simulateur, journal exportable |
 

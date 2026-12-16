@@ -21,6 +21,7 @@ import fr.hexoria.volt.ev.radar.CameraRule
 import fr.hexoria.volt.ev.radar.DangerZone
 import fr.hexoria.volt.ev.radar.DangerZonePlanner
 import fr.hexoria.volt.ev.radar.RouteCamera
+import fr.hexoria.volt.ev.radar.SpeedAssistBoard
 import fr.hexoria.volt.ev.radar.SpeedAssistCue
 import fr.hexoria.volt.ev.radar.SpeedAssistCueKind
 import fr.hexoria.volt.ev.radar.SpeedAssistEngine
@@ -101,6 +102,7 @@ object SpeedAssistCenter {
         val passed = Framework.nativeGetRouteDistanceFromBeginM()
         val next = engine.update(passed, speedKmh, limitKmh, routeZones, rule, prefs(app), now)
         state = next
+        SpeedAssistBoard.publish(next, now)
         next.cues.lastOrNull()?.let { voice.set(announcement(app, it), now) }
         voice.flush(now, location?.takeIf { it.hasSpeed() }?.speed?.toDouble(), DriverAnnouncements::submit)
     }
@@ -114,6 +116,7 @@ object SpeedAssistCenter {
         zones = null
         lastLookupMs = Long.MIN_VALUE
         state = SpeedAssistState.NONE
+        SpeedAssistBoard.clear()
     }
 
     /** Banner text for the navigation panel, or null when not in a danger zone. */

@@ -13,6 +13,7 @@ import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarIcon;
+import androidx.car.app.model.CarText;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.car.app.navigation.NavigationManagerCallback;
@@ -66,6 +67,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @Nullable
   private RoutingInfo mLastRoutingInfo;
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
+  private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -375,8 +377,11 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
+    // Volt: a danger zone being crossed takes the place of the battery text (still in the action strip).
+    final CarText zoneText = VoltCarSpeedAssist.tripText(getCarContext());
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
-                                    mVoltTrip.createTripText(getCarContext(), info));
+                                    zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info));
+    mVoltSpeedAssist.maybeAlert(getCarContext());
     mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);
     invalidate();

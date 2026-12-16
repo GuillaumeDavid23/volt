@@ -110,3 +110,42 @@ class SpeedAssistEngine {
         const val SUSTAIN_MS = 3_000L
     }
 }
+
+/**
+ * Latest speed assistant state, published by the phone app and read by the Android Auto screens (which cannot
+ * see the app module). A state older than [MAX_AGE_MS] is ignored: navigation updates stopped.
+ */
+object SpeedAssistBoard {
+    const val MAX_AGE_MS = 5_000L
+
+    @Volatile
+    private var latest: Pair<SpeedAssistState, Long> = SpeedAssistState.NONE to Long.MIN_VALUE
+
+    /** Count of danger zone entries, so a screen shows its entry alert once per zone. */
+    @Volatile
+    @get:JvmStatic
+    var zoneEntries: Int = 0
+        private set
+
+    @JvmStatic
+    fun publish(state: SpeedAssistState, elapsedMs: Long) {
+        if (entered(state)) zoneEntries++
+        latest = state to elapsedMs
+    }
+
+    @JvmStatic
+    fun current(elapsedMs: Long): SpeedAssistState {
+        val (state, at) = latest
+        return if (at == Long.MIN_VALUE || elapsedMs - at > MAX_AGE_MS) SpeedAssistState.NONE else state
+    }
+
+    @JvmStatic
+    fun clear() {
+        latest = SpeedAssistState.NONE to Long.MIN_VALUE
+    }
+
+    private fun entered(state: SpeedAssistState): Boolean {
+        val previous = latest.first.zone
+        return state.zone != null && state.zone != previous
+    }
+}

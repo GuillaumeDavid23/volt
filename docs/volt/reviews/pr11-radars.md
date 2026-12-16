@@ -36,8 +36,8 @@ Le pays est celui de la carte sous le véhicule, relu toutes les 20 s : la règl
 
 ## 5. Voix, doublons, Android Auto, hors ligne
 
-- Voix : uniquement par `DriverAnnouncements` (l'API commune de la voix VoltNav, déjà utilisée par les alertes de conduite). Le moteur vocal arbitre entre ces annonces et les instructions de manœuvre, et ignore un sujet déjà en file. L'ancienne voix radar d'Organic Maps est coupée : **aucun doublon**. Limite : sans la voix VoltNav activée, rien n'est dit (le contrat interdit de parler par `TtsPlayer.speak`).
-- Android Auto : la voix fonctionne pareil, puisqu'elle passe par le téléphone. **Le bandeau n'est pas encore affiché dans Android Auto** : il faut l'ajouter aux écrans de la voiture (lot Android Auto). `SpeedAssistCenter.state` est prêt à être lu.
+- Voix : uniquement par `DriverAnnouncements` (l'API commune de la voix VoltNav, déjà utilisée par les alertes de conduite). Le moteur vocal arbitre entre ces annonces et les instructions de manœuvre, et ignore un sujet déjà en file. L'ancienne voix radar d'Organic Maps est coupée : **aucun doublon**. Voix VoltNav expérimentale éteinte : `VoltNavVoice.announce` passe alors par la voix système (le même moteur que le guidage Organic Maps), dans la même file que les manœuvres, donc toujours sans doublon. Rien n'est dit seulement si le guidage vocal lui-même est coupé dans les réglages.
+- Android Auto : la voix fonctionne pareil, puisqu'elle passe par le téléphone. Sur l'écran de la voiture, `VoltCarSpeedAssist` (libs/car) affiche à l'entrée de chaque zone une alerte de 8 s (« Zone de danger », longueur de la zone, icône jaune) via `AppManager.showAlert`, puis remplace le texte de trajet (batterie) par « ⚠ Zone de danger · encore X » tant que la zone est traversée. L'état passe par `SpeedAssistBoard` (libs/ev, ignoré au-delà de 5 s), publié par `SpeedAssistCenter`. Compilé, **jamais vu sur un écran Android Auto réel ni sur le DHU**.
 - Hors ligne : tout vient de la carte téléchargée. Aucune requête réseau.
 
 ## 6. Sources de données

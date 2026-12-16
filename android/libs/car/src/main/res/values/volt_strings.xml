@@ -24,4 +24,8 @@
   <string name="volt_car_used_on_the_phone_screen">You are now using VoltNav on the phone screen</string>
   <string name="volt_aa_location_permissions_request">VoltNav needs location access. When it\'s safe, check the notification on your phone.</string>
   <string name="volt_car_error_storage_message">Storage is not accessible. Check the phone storage, then restart VoltNav.</string>
+  <!-- Android Auto: danger zone (France only, never a speed camera position). -->
+  <string name="volt_car_danger_zone">Danger zone</string>
+  <string name="volt_car_danger_zone_length">For %1$s</string>
+  <string name="volt_car_danger_zone_remaining">⚠ Danger zone · %1$s left</string>
 </resources>

@@ -156,4 +156,22 @@ class SpeedAssistTest {
         assertTrue(s.cues.isEmpty())
         assertFalse(SpeedAssistEngine().update(0.0, 120.0, null, emptyList(), CameraRule.FORBIDDEN, prefs, 0).overspeed)
     }
+
+    // --- board shared with Android Auto -------------------------------------------------------------
+
+    @Test
+    fun boardCountsEntriesAndForgetsOldStates() {
+        SpeedAssistBoard.clear()
+        val before = SpeedAssistBoard.zoneEntries
+        val inZone = SpeedAssistState(zone, 500.0, false, emptyList())
+        SpeedAssistBoard.publish(inZone, 1_000)
+        SpeedAssistBoard.publish(inZone, 2_000)
+        assertEquals(before + 1, SpeedAssistBoard.zoneEntries)
+        assertEquals(inZone, SpeedAssistBoard.current(3_000))
+        assertEquals(SpeedAssistState.NONE, SpeedAssistBoard.current(2_000 + SpeedAssistBoard.MAX_AGE_MS + 1))
+        SpeedAssistBoard.publish(SpeedAssistState.NONE, 4_000)
+        SpeedAssistBoard.publish(inZone, 5_000)
+        assertEquals(before + 2, SpeedAssistBoard.zoneEntries)
+        SpeedAssistBoard.clear()
+    }
 }

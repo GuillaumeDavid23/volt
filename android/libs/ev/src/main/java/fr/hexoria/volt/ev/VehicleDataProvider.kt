@@ -20,6 +20,9 @@ interface VehicleDataProvider {
     fun start()
 
     fun stop()
+
+    /** Re-evaluates time-dependent choices (a source going stale). Called before every read by [VoltVehicle]. */
+    fun refresh() = Unit
 }
 
 /** Listener bookkeeping shared by providers. */

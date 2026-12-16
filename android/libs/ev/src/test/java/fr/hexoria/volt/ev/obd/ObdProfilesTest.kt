@@ -24,12 +24,16 @@ class ObdProfilesTest {
     }
 
     @Test
-    fun navigationUsesOnlyCrossCheckedSoc() {
-        assertTrue(ObdProfiles.PEUGEOT_E208_2020.navigationSocConfidence!!.usableForNavigation)
-        assertTrue(ObdProfiles.HYUNDAI_KONA_EV_GEN1.navigationSocConfidence!!.usableForNavigation)
-        // Unverified generations: shown in the lab, kept away from navigation.
-        assertFalse(ObdProfiles.PEUGEOT_E208_2023.navigationSocConfidence!!.usableForNavigation)
-        assertFalse(ObdProfiles.HYUNDAI_KONA_EV_GEN2_48.navigationSocConfidence!!.usableForNavigation)
+    fun documentedIsNotValidated() {
+        assertEquals(PidConfidence.CROSS_CHECKED, ObdProfiles.PEUGEOT_E208_2020.navigationSocConfidence)
+        assertEquals(PidConfidence.CROSS_CHECKED, ObdProfiles.HYUNDAI_KONA_EV_GEN1.navigationSocConfidence)
+        ObdProfiles.ALL.forEach {
+            assertTrue(it.navigationSocConfidence!!.documentedOnly)
+            assertFalse(it.navigationSocConfidence!!.validatedOnVehicle)
+        }
+        // Generations without their own source stay "assumed".
+        assertEquals(PidConfidence.ASSUMED, ObdProfiles.PEUGEOT_E208_2023.navigationSocConfidence)
+        assertEquals(PidConfidence.ASSUMED, ObdProfiles.HYUNDAI_KONA_EV_GEN2_48.navigationSocConfidence)
         assertEquals(
             PidConfidence.ASSUMED,
             ObdProfiles.PEUGEOT_E208_2023.signal(Signal.SOH)!!.confidence,

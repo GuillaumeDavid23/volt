@@ -92,7 +92,10 @@ object EvNotificationPolicy {
         }
         val label = when {
             event.origin == DataOrigin.SIMULATED -> EvValueLabel.SIMULATED
-            event.origin == DataOrigin.ESTIMATED || event.isModelOutput() -> EvValueLabel.ESTIMATED
+
+            event.origin == DataOrigin.ESTIMATED || event.origin == DataOrigin.MANUAL || event.isModelOutput() ->
+                EvValueLabel.ESTIMATED
+
             else -> EvValueLabel.MEASURED
         }
         return EvNotificationDecision.Show(label)

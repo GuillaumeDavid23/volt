@@ -43,6 +43,7 @@
 | 16/12/2026 | Préparation d'itinéraire : même ligne batterie que la navigation (texte, couleurs, calcul partagés) | Préparation, guidage et notification ne peuvent pas se contredire |
 | 16/12/2026 | VoltNav Voice : commencer par un moteur vocal installé à part (API `TextToSpeech`), pas de moteur GPL dans l'APK ; Kokoro et Piper à mesurer sur le S26 via ces moteurs | Garde la licence Apache 2.0 ; Piper ≈ 120 à 200 ms et Kokoro 1 à 3 s par phrase sur CPU cloud, à confirmer sur ARM ; voir `VOICE.md` |
 | 16/12/2026 | Option E validée par Guillaume comme architecture de VoltNav Voice ; voix naturelle utilisable en navigation derrière un interrupteur expérimental éteint par défaut, voix système en repli ; aucune voix choisie avant les essais sur le S26 Ultra | Permet de tester en conduite réelle sans régression quand l'interrupteur est éteint ; garde Apache 2.0 et aucun service cloud obligatoire |
+| 16/12/2026 | Une seule Alpha 2 (plus de 1.1, 1.2, 2, 3) intégrée dans `integration/alpha-2` ; `main` reste l'Alpha 1 (`ad48bc9f`) jusqu'à la livraison | Réutiliser les chantiers avancés (#11, #13, #14, #16, #17) sans multiplier les livraisons ; garder une référence stable et un retour arrière (`ALPHA2_PLAN.md`) |
 
 ## Limites connues
 

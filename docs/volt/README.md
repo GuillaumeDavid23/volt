@@ -23,6 +23,7 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [NOTIFICATIONS.md](NOTIFICATIONS.md) : notification de navigation, Live Updates, futures alertes électriques
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues
 - [ROADMAP.md](ROADMAP.md)
+- [ALPHA2_PLAN.md](ALPHA2_PLAN.md) : plan de l'Alpha 2 (chantiers, dépendances, vagues, critères)
 
 ## Licences et attributions
 

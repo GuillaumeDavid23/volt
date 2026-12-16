@@ -1,0 +1,202 @@
+package fr.hexoria.volt.ev.garage
+
+import fr.hexoria.volt.ev.ChargingCurve
+import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.routing.VehicleSize
+
+enum class VehicleKind { CAR, VAN, CAMPER }
+
+enum class Powertrain(val hasBattery: Boolean, val burnsFuel: Boolean) {
+    ELECTRIC(true, false),
+    PETROL(false, true),
+    DIESEL(false, true),
+
+    /** Self-charging hybrid: drives on fuel, its small battery is part of the fuel consumption. */
+    HYBRID(false, true),
+    PLUG_IN_HYBRID(true, true),
+}
+
+/** Fuels as named by the French price feed (data.gouv.fr « Prix des carburants », Licence Ouverte 2.0). */
+enum class FuelType(val feedName: String) {
+    SP95("SP95"),
+    SP95_E10("E10"),
+    SP98("SP98"),
+    DIESEL("Gazole"),
+    E85("E85"),
+    LPG("GPLc"),
+}
+
+/**
+ * French motorway toll classes (1 = light vehicle under 2 m, 2 = intermediate 2 to 3 m and at most 3.5 t, 3 and 4 =
+ * heavy goods vehicles, 5 = motorcycles). Operators publish one price per class.
+ */
+enum class TollClass { CLASS_1, CLASS_2, CLASS_3, CLASS_4, CLASS_5 }
+
+/** Battery side of an electric or plug-in hybrid vehicle. Null fields are unknown, never guessed. */
+data class BatterySpec(
+    val usableKwh: Sourced<Double>?,
+    val maxAcKw: Sourced<Double>? = null,
+    val maxDcKw: Sourced<Double>? = null,
+    /** Measured or published DC curve; null when unknown (planning then uses [cautiousCurve]). */
+    val dcCurve: Sourced<ChargingCurve>? = null,
+    val connectors: Set<Connector> = emptySet(),
+    val manufacturerRangeKm: Sourced<Double>? = null,
+    /** Consumption in Wh/km at [referenceSpeedKmh]: catalogue, driver or learned value. */
+    val consumptionWhKm: Sourced<Double>? = null,
+    val referenceSpeedKmh: Double = DEFAULT_REFERENCE_SPEED_KMH,
+) {
+    /**
+     * The curve the planner may use: the known one, or a cautious taper under [maxDcKw] marked as an estimate.
+     * Null when even the peak power is unknown.
+     */
+    fun planningCurve(): Sourced<ChargingCurve>? = dcCurve ?: maxDcKw?.let {
+        Sourced.estimated(cautiousCurve(it.value), "cautious default from the peak DC power")
+    }
+
+    companion object {
+        const val DEFAULT_REFERENCE_SPEED_KMH = 90.0
+
+        /**
+         * Charging curve for a car whose real curve is unknown: 80 % of the peak up to 50 % SoC, then a steady
+         * taper. Slower than nearly every published curve, so stops are planned long rather than short.
+         */
+        @JvmStatic
+        fun cautiousCurve(peakKw: Double): ChargingCurve = ChargingCurve(
+            listOf(
+                0.0 to peakKw * 0.8,
+                50.0 to peakKw * 0.8,
+                80.0 to peakKw * 0.45,
+                90.0 to peakKw * 0.2,
+                100.0 to peakKw * 0.05,
+            ),
+        )
+    }
+}
+
+/** Fuel side of a combustion, hybrid or plug-in hybrid vehicle. */
+data class FuelSpec(
+    val fuel: FuelType,
+    val tankLiters: Sourced<Double>? = null,
+    /** Litres per 100 km in mixed driving: catalogue, driver or learned value. */
+    val consumptionL100km: Sourced<Double>? = null,
+)
+
+/**
+ * One vehicle of the garage. Only the fields the powertrain needs are set: an electric car has no [fuel], a petrol
+ * car no [battery]. Everything else is optional, and the app works with nothing but a name and a powertrain.
+ *
+ * @param catalogId id of the catalogue entry the figures were prefilled from (for example a [VehicleProfile] id), or
+ * null for a vehicle configured by hand.
+ * @param obdAdapter Bluetooth address of the OBD2 adapter paired with this vehicle, used to *suggest* it, never to
+ * switch silently.
+ */
+data class GarageVehicle(
+    val id: String,
+    val name: String,
+    val powertrain: Powertrain,
+    val kind: VehicleKind = VehicleKind.CAR,
+    val make: String? = null,
+    val model: String? = null,
+    val year: Int? = null,
+    val variant: String? = null,
+    val catalogId: String? = null,
+    val battery: BatterySpec? = null,
+    val fuel: FuelSpec? = null,
+    val massKg: Sourced<Double>? = null,
+    val size: VehicleSize = VehicleSize(),
+    val tollClass: Sourced<TollClass>? = null,
+    val tariffs: EnergyTariffs = EnergyTariffs(),
+    val obdAdapter: String? = null,
+) {
+    init {
+        require(id.isNotBlank()) { "Vehicle id is blank" }
+        require((battery != null) == powertrain.hasBattery) { "Battery spec does not match $powertrain" }
+        require((fuel != null) == powertrain.burnsFuel) { "Fuel spec does not match $powertrain" }
+    }
+
+    /**
+     * Toll class to use: the one set by the driver or a catalogue, else derived from the size when the rules leave
+     * no doubt, else null (the toll engine then says the price is unknown).
+     */
+    fun effectiveTollClass(): Sourced<TollClass>? = tollClass ?: derivedTollClass()
+
+    private fun derivedTollClass(): Sourced<TollClass>? {
+        // A trailer, a motorcycle or a heavy vehicle depends on rules not modelled here: ask the driver.
+        if (size.trailer) return null
+        val height = size.heightCm ?: return null
+        val weight = size.weightKg
+        return when {
+            height < CLASS_1_MAX_HEIGHT_CM && (weight == null || weight <= LIGHT_MAX_WEIGHT_KG) ->
+                Sourced.estimated(TollClass.CLASS_1, "height under 2 m")
+
+            height <= CLASS_2_MAX_HEIGHT_CM && weight != null && weight <= LIGHT_MAX_WEIGHT_KG ->
+                Sourced.estimated(TollClass.CLASS_2, "height 2 to 3 m, at most 3.5 t")
+
+            else -> null
+        }
+    }
+
+    /**
+     * Energy profile for the existing electric engines (consumption estimator, charge planner), or null when a
+     * figure they cannot do without is unknown: usable capacity, consumption, a charging curve. The mass falls back
+     * to [DEFAULT_MASS_KG], used only for the elevation term.
+     */
+    fun toEnergyProfile(): VehicleProfile? {
+        val spec = battery ?: return null
+        val capacity = spec.usableKwh?.takeIf { it.provenance.usableInCalculations } ?: return null
+        val consumption = spec.consumptionWhKm?.takeIf { it.provenance.usableInCalculations } ?: return null
+        val curve = spec.planningCurve() ?: return null
+        return VehicleProfile(
+            id = id,
+            displayName = name,
+            usableCapacityKwh = capacity.value,
+            dcCurve = curve.value,
+            maxAcKw = spec.maxAcKw?.value ?: DEFAULT_AC_KW,
+            connectors = spec.connectors,
+            massKg = massKg?.value ?: DEFAULT_MASS_KG,
+            referenceConsumptionWhKm = consumption.value,
+            referenceSpeedKmh = spec.referenceSpeedKmh,
+        )
+    }
+
+    companion object {
+        const val CLASS_1_MAX_HEIGHT_CM = 200
+        const val CLASS_2_MAX_HEIGHT_CM = 300
+        const val LIGHT_MAX_WEIGHT_KG = 3500
+
+        /** Only used for the climb term of the energy model when the mass is unknown. */
+        const val DEFAULT_MASS_KG = 1700.0
+
+        /** Single-phase 7.4 kW: what nearly every European EV accepts. */
+        const val DEFAULT_AC_KW = 7.4
+
+        /**
+         * Garage entry prefilled from one of VoltNav's own profiles. Capacity, AC power and mass come from
+         * ev-database.org ([Provenance.PROVIDER]); the DC curve and the consumption are partly reconstructed by
+         * VoltNav (see VehicleProfile.kt), so they stay [Provenance.ESTIMATED] until trips or OBD2 confirm them.
+         */
+        @JvmStatic
+        fun fromProfile(profile: VehicleProfile, id: String = profile.id): GarageVehicle {
+            val source = "VoltNav catalogue ${profile.id} (sources in VehicleProfile.kt)"
+            fun <T : Any> provider(value: T) = Sourced(value, Provenance.PROVIDER, source)
+            return GarageVehicle(
+                id = id,
+                name = profile.displayName,
+                powertrain = Powertrain.ELECTRIC,
+                catalogId = profile.id,
+                battery = BatterySpec(
+                    usableKwh = provider(profile.usableCapacityKwh),
+                    maxAcKw = provider(profile.maxAcKw),
+                    maxDcKw = provider(profile.dcCurve.peakKw),
+                    dcCurve = Sourced.estimated(profile.dcCurve, source),
+                    connectors = profile.connectors,
+                    consumptionWhKm = Sourced.estimated(profile.referenceConsumptionWhKm, source),
+                    referenceSpeedKmh = profile.referenceSpeedKmh,
+                ),
+                massKg = provider(profile.massKg),
+            )
+        }
+    }
+}

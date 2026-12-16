@@ -1,0 +1,88 @@
+package fr.hexoria.volt.ev.garage
+
+import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.routing.VehicleSize
+import java.nio.file.Files
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GarageFileTest {
+    private val kona = GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48).copy(
+        name = "Kona \"famille\"",
+        year = 2024,
+        obdAdapter = "11:22:33:44:55:66",
+        tollClass = Sourced.manual(TollClass.CLASS_1),
+        tariffs = EnergyTariffs(
+            homeEurPerKwh = Sourced(0.2516, Provenance.ESTIMATED, "tarif réglementé", 1_767_225_600_000),
+            homeOffPeakEurPerKwh = Sourced.manual(0.2068),
+            offPeakShare = 0.8,
+            publicDcEurPerKwh = Sourced.manual(0.49),
+        ),
+    )
+    private val van = GarageVehicle(
+        id = "van",
+        name = "Fourgon",
+        powertrain = Powertrain.PLUG_IN_HYBRID,
+        kind = VehicleKind.VAN,
+        make = "Marque",
+        battery = BatterySpec(Sourced.manual(13.0)),
+        fuel = FuelSpec(FuelType.DIESEL, Sourced.manufacturer(60.0, "fiche"), Sourced.manual(7.5)),
+        size = VehicleSize(heightCm = 260, weightKg = 3300, trailer = true),
+    )
+
+    @Test
+    fun roundTripKeepsEveryFieldAndProvenance() {
+        val garage = Garage().put(kona).put(van).select("van").copy(askBeforeEachTrip = true)
+        val back = GarageFile.parse(GarageFile.toJson(garage))
+        assertEquals(
+            garage.copy(vehicles = emptyList(), selectedId = null),
+            back.copy(vehicles = emptyList(), selectedId = null),
+        )
+        assertEquals("van", back.selectedId)
+        assertEquals(van, back.vehicle("van"))
+        val k = back.vehicle(kona.id)!!
+        assertEquals(kona, k.copy(battery = kona.battery))
+        val b = k.battery!!
+        assertEquals(kona.battery!!.usableKwh, b.usableKwh)
+        assertEquals(kona.battery!!.consumptionWhKm, b.consumptionWhKm)
+        assertEquals(kona.battery!!.connectors, b.connectors)
+        assertEquals(kona.battery!!.dcCurve!!.value.points, b.dcCurve!!.value.points)
+    }
+
+    @Test
+    fun unreadableOrFutureFilesGiveAnEmptyGarage() {
+        assertTrue(GarageFile.parse("not json").vehicles.isEmpty())
+        assertTrue(GarageFile.parse("{\"version\":2,\"vehicles\":[]}").vehicles.isEmpty())
+    }
+
+    @Test
+    fun brokenVehicleIsSkippedAndTheRestIsKept() {
+        val json = GarageFile.toJson(Garage().put(van)).replace("\"vehicles\":[", "\"vehicles\":[{\"id\":\"x\"},")
+        assertEquals(listOf("van"), GarageFile.parse(json).vehicles.map { it.id })
+    }
+
+    @Test
+    fun unknownProvenanceIsReadAsUnknownAndNotUsed() {
+        val json = GarageFile.toJson(Garage().put(van)).replace("\"p\":\"MANUAL\"", "\"p\":\"FUTURE\"")
+        val fuel = GarageFile.parse(json).vehicle("van")!!.fuel!!
+        assertEquals(Provenance.UNKNOWN, fuel.consumptionL100km!!.provenance)
+    }
+
+    @Test
+    fun migrationKeepsTheProfileAndTheTypedSize() {
+        val size = VehicleSize(heightCm = 155)
+        val garage = GarageFile.migrate(VehicleProfile.PEUGEOT_E208_2023, size)
+        assertEquals("peugeot-e208-2023", garage.selectedId)
+        assertEquals(size, garage.selected!!.size)
+    }
+
+    @Test
+    fun writeThenReadFromDisk() {
+        val file = Files.createTempDirectory("garage").resolve(GarageFile.FILE_NAME).toFile()
+        val garage = Garage().put(van)
+        GarageFile.write(file, garage)
+        assertEquals(garage, GarageFile.read(file))
+    }
+}

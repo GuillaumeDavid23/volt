@@ -8,7 +8,7 @@ import kotlin.math.min
  *
  * @param points (socPercent, kW) pairs, sorted by SoC, covering 0..100.
  */
-class ChargingCurve(private val points: List<Pair<Double, Double>>) {
+class ChargingCurve(val points: List<Pair<Double, Double>>) {
     init {
         require(points.size >= 2) { "Need at least two points" }
         require(points.zipWithNext().all { (a, b) -> a.first < b.first }) { "Points must be sorted by SoC" }

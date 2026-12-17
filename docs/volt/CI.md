@@ -36,6 +36,8 @@ Une PR prend le workflow de son commit de fusion : une branche qui contient ce w
 
 Avertissements ANR : en CI, l'APK arm64 tourne sous traduction sur l'émulateur x86-64. Le splash dépasse alors les 5 s du seuil ANR (voir `E2E_TESTS.md`), et `smoke.sh` note un `WARN` au lieu d'un échec. Choix accepté temporairement par Guillaume le 16/12/2026. Le `WARN` est écrit dans `summary.txt`, avec sa trace, et annoté sur l'exécution et la PR (`::warning`). Il reste toujours visible. Sur un ABI natif (APK x86-64 en local, appareil), un ANR fait échouer le test. Les crashs Java et natifs de l'app échouent dans tous les cas.
 
+Version guard et mise à niveau (17/12/2026, `RELEASES.md`) : avant chaque APK, le job « Version guard » vérifie que le versionCode dépasse toutes les APK du registre `releases/RELEASES.json` et que le commit contient les APK stables de sa ligne ; le job « Start on emulator » met ensuite à jour en place depuis les APK stables en service (au plus deux) et vérifie que les données du conducteur sont gardées. Les deux bloquent « Ready to merge ».
+
 ## Mesures (87 runs, 15/12 18h23 → 16/12 09h45 UTC)
 
 - Dépôt public : les runners standard sont gratuits et ne consomment pas de minutes facturées ; le cache est limité à 10 Go par dépôt (au-delà, facturé seulement si la limite est relevée). Le coût réel est donc l'attente, pas l'argent. Source : [How use of GitHub Actions is measured](https://docs.github.com/en/billing/concepts/product-billing/github-actions).

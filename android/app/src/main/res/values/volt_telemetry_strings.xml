@@ -19,7 +19,7 @@
   <string name="volt_telemetry_precise_accept">Allow precise positions</string>
   <string name="volt_telemetry_server">Server</string>
   <string name="volt_telemetry_url">Server address</string>
-  <string name="volt_telemetry_url_hint">HTTPS address given with your device token, for example https://telemetrie.example.ts.net</string>
+  <string name="volt_telemetry_url_hint">HTTPS address of the test server. Test builds already contain it: https://volt.hexoria.fr/telemetrie</string>
   <string name="volt_telemetry_url_https">Only HTTPS addresses are accepted.</string>
   <string name="volt_telemetry_token">Device token</string>
   <string name="volt_telemetry_token_hint">Token created for this phone on the server. It stays on the phone and is never put in the data.</string>
@@ -28,9 +28,8 @@
   <string name="volt_telemetry_check">Test the connection</string>
   <string name="volt_telemetry_check_ok">Server reached, token accepted.</string>
   <string name="volt_telemetry_check_token">Server reached, but the token is refused.</string>
-  <string name="volt_telemetry_check_unreachable">Server unreachable. Check the network, Tailscale and the address.</string>
+  <string name="volt_telemetry_check_unreachable">Server unreachable. Check the network and the address.</string>
   <string name="volt_telemetry_upload_now">Send now</string>
-  <string name="volt_telemetry_status">%1$d kB waiting · last send: %2$s %3$s</string>
   <string name="volt_telemetry_never">never</string>
   <string name="volt_telemetry_data">Your data</string>
   <string name="volt_telemetry_delete">Delete my data on the server</string>
@@ -41,4 +40,23 @@
   <string name="volt_telemetry_reset_id">New pseudonymous id</string>
   <string name="volt_telemetry_reset_id_summary">Future data can no longer be linked to past data</string>
   <string name="volt_telemetry_reset_done">New id in use.</string>
+  <string name="volt_telemetry_status_title">Status</string>
+  <string name="volt_telemetry_state_on">On</string>
+  <string name="volt_telemetry_state_off">Off</string>
+  <string name="volt_telemetry_state_last_ok">Last successful upload: %1$s</string>
+  <string name="volt_telemetry_state_pending">Waiting: %1$d kB of records, %2$d crash report(s)</string>
+  <string name="volt_telemetry_error_network">Last error: no network or server unreachable (%1$s). Data waits on the phone.</string>
+  <string name="volt_telemetry_error_token">Last error: token refused (%1$s). Check the device token.</string>
+  <string name="volt_telemetry_error_rate">Last error: too many requests (%1$s), retrying later.</string>
+  <string name="volt_telemetry_error_server">Last error: the server answered %1$s.</string>
+  <string name="volt_telemetry_offline_enable">The server cannot be reached right now. You can still turn it on: data will wait on the phone and leave as soon as the network allows.</string>
+  <string name="volt_telemetry_crash">Full crash reports</string>
+  <string name="volt_telemetry_crash_summary">Also sends the full report of each crash or forced close (native stack, last lines of the app log, context) to find its cause</string>
+  <string name="volt_telemetry_crash_consent">Also send full crash reports. They hold the call stack, the phone model and the last lines of the VoltNav log, which may mention recent places or searches. Kept 30 days on the private server.</string>
+  <string name="volt_telemetry_crash_send_old">Send the crash reports already recorded</string>
+  <string name="volt_telemetry_crash_send_old_summary">%1$d report(s) on the phone not sent yet, including those from before turning it on</string>
+  <string name="volt_telemetry_crash_send_old_confirm">The crash and forced-close reports still on the phone, including those recorded before test telemetry was on, will be sent to the private server (call stack, last lines of the app log).</string>
+  <string name="volt_telemetry_crash_send_accept">Send</string>
+  <string name="volt_telemetry_crash_sent">%1$d report(s) sent.</string>
+  <string name="volt_telemetry_crash_need_on">Turn test telemetry on first.</string>
 </resources>

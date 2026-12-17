@@ -15,6 +15,8 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
+import android.os.SystemClock
+import android.util.Base64
 import android.view.Window
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
@@ -22,6 +24,7 @@ import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.telemetry.CrashReportFiles
 import fr.hexoria.volt.ev.telemetry.ExitFiles
 import fr.hexoria.volt.ev.telemetry.FrameStats
 import fr.hexoria.volt.ev.telemetry.PersistentQueue
@@ -29,6 +32,7 @@ import fr.hexoria.volt.ev.telemetry.Pseudonym
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.TelemetryUploader
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -36,6 +40,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPOutputStream
 
 /**
  * App side of the test telemetry (docs/volt/TEST_TELEMETRY.md): consent, session, upload, and the collectors that
@@ -52,6 +57,9 @@ object VoltTelemetryHost {
     private const val MEMORY_PERIOD_S = 60L
     private const val PERF_PERIOD_S = 10L
     private const val EXIT_SCAN_DELAY_S = 15L
+    private const val COST_PERIOD_S = 600L
+    private const val HTTP_OK_MIN = 200
+    private const val HTTP_OK_MAX = 299
     private const val VEHICLE_PERIOD_MS = 10_000L
     private const val GPS_IDLE_MS = 5_000L
     private const val KB_PER_MB = 1024.0
@@ -68,6 +76,17 @@ object VoltTelemetryHost {
     private var lastFix: Location? = null
     private var lastGpsMs = 0L
     private var carSince = 0L
+    private var costBase = longArrayOf(0, 0, 0, 0)
+
+    /** What the settings screen shows: whether it runs, the last success, the last error, what is waiting. */
+    data class Status(
+        val running: Boolean,
+        val lastOkMs: Long,
+        val lastError: String,
+        val pendingBytes: Long,
+        val pendingReports: Int,
+        val olderReports: Int,
+    )
 
     /** Whether this build may offer telemetry at all (test builds only). */
     @JvmStatic
@@ -130,6 +149,28 @@ object VoltTelemetryHost {
 
     fun pendingBytes(): Long = queue?.pendingBytes() ?: 0L
 
+    /** Reads files: call off the main thread. */
+    fun status(context: Context): Status {
+        val prefs = TelemetryPrefs(context)
+        val all = CrashReportFiles.list(VoltDiagnostics.dir(context))
+        val unsent = all.filter { it.stem !in prefs.sentReports }
+        val since = if (prefs.crashReports) prefs.crashReportsSinceMs else Long.MAX_VALUE
+        val newer = unsent.count { (readOrNull(it.text)?.let(CrashReportFiles::exitMs) ?: 0L) >= since }
+        return Status(started, prefs.lastOkMs, prefs.lastError, pendingBytes(), newer, unsent.size - newer)
+    }
+
+    /**
+     * Sends the crash reports still on the phone, including those from before the consent (the driver asked for it on
+     * the settings screen). [done] gets the number sent, or -1 if the server refused or could not be reached.
+     */
+    fun sendExistingCrashReports(done: (Int) -> Unit) {
+        val a = app ?: return done(-1)
+        io.execute {
+            val n = sendCrashReports(a, includeOlder = true)
+            main.post { done(n) }
+        }
+    }
+
     /** One thread for the whole process: starts, stops and uploads run in order. */
     private val io: ScheduledExecutorService by lazy {
         Executors.newSingleThreadScheduledExecutor { r ->
@@ -150,8 +191,20 @@ object VoltTelemetryHost {
         // Disk work (queue folder) off the main thread: Application.onCreate must stay fast.
         io.execute {
             val q = queue ?: PersistentQueue(File(a.filesDir, "telemetry/queue")).also { queue = it }
-            uploader = TelemetryUploader(q, { body -> TelemetryHttp.post(prefs.serverUrl, prefs.deviceToken, body) })
-            VoltTelemetry.start(q, consent, UUID.randomUUID().toString(), first)
+            uploader = TelemetryUploader(
+                q,
+                { body -> TelemetryHttp.post(prefs.serverUrl, prefs.deviceToken, body) },
+                allowed = { started },
+            )
+            VoltTelemetry.start(
+                q,
+                consent,
+                UUID.randomUUID().toString(),
+                first,
+                breadcrumbsFile = File(a.filesDir, "telemetry/breadcrumbs.txt"),
+                threadCpuMs = SystemClock::currentThreadTimeMillis,
+            )
+            costBase = costNow()
             main.post(VehicleSampler)
         }
         tasks +=
@@ -159,6 +212,7 @@ object VoltTelemetryHost {
         tasks += io.scheduleWithFixedDelay({ memory(a) }, 1, MEMORY_PERIOD_S, TimeUnit.SECONDS)
         tasks += io.scheduleWithFixedDelay(::perf, PERF_PERIOD_S, PERF_PERIOD_S, TimeUnit.SECONDS)
         tasks += io.schedule({ scanExits(a, prefs, consent.grantedAtMs) }, EXIT_SCAN_DELAY_S, TimeUnit.SECONDS)
+        tasks += io.scheduleWithFixedDelay(::cost, COST_PERIOD_S, COST_PERIOD_S, TimeUnit.SECONDS)
         started = true
     }
 
@@ -180,10 +234,101 @@ object VoltTelemetryHost {
         val a = app ?: return "off"
         val prefs = TelemetryPrefs(a)
         if (!TelemetryHttp.validUrl(prefs.serverUrl) || prefs.deviceToken.isEmpty()) return "not_configured"
+        if (force) uploader?.retryNow() // the tester pressed "Send now": no waiting for the back-off
         val outcome = uploader?.runOnce(rollCurrent = true) ?: return "off"
-        val text = "${outcome.name} ${System.currentTimeMillis()}"
-        if (force || outcome != TelemetryUploader.Outcome.IDLE) prefs.lastUpload = text
+        // IDLE: nothing was waiting, no request left; the other outcomes come from a request.
+        if (outcome != TelemetryUploader.Outcome.IDLE) record(prefs, TelemetryHttp.lastCode)
+        if (prefs.crashReports && outcome != TelemetryUploader.Outcome.AUTH_FAILED) {
+            sendCrashReports(a, includeOlder = false)
+        }
         return outcome.name
+    }
+
+    private fun record(prefs: TelemetryPrefs, code: Int) {
+        val now = System.currentTimeMillis()
+        prefs.lastAttemptMs = now
+        if (code in HTTP_OK_MIN..HTTP_OK_MAX) {
+            prefs.lastOkMs = now
+            prefs.lastError = ""
+        } else if (code != 0) {
+            prefs.lastError = code.toString()
+        }
+    }
+
+    /**
+     * Native crash tombstones, ANRs, system kills and Java crashes recorded by VoltDiagnostics, one request each, with
+     * the crash-report consent only. Telemetry thread. Returns the number sent, or -1 at the first failure.
+     */
+    private fun sendCrashReports(a: Context, includeOlder: Boolean): Int {
+        val prefs = TelemetryPrefs(a)
+        if (!started || (!prefs.crashReports && !includeOlder)) return 0
+        val all = CrashReportFiles.list(VoltDiagnostics.dir(a))
+        val pending = CrashReportFiles.pending(all, prefs.sentReports, prefs.crashReportsSinceMs, includeOlder) {
+            readOrNull(it.text)?.let(CrashReportFiles::exitMs)
+        }
+        var sent = 0
+        // Stops as soon as telemetry is turned off: nothing new leaves after the switch.
+        for (incident in pending.asSequence().takeWhile { started }) {
+            val code = sendOne(prefs, incident) ?: continue
+            record(prefs, code)
+            if (code !in HTTP_OK_MIN..HTTP_OK_MAX) return -1
+            prefs.sentReports = prefs.sentReports + incident.stem
+            sent++
+        }
+        return sent
+    }
+
+    /** HTTP status of one report, or null if its file can no longer be read. */
+    private fun sendOne(prefs: TelemetryPrefs, incident: CrashReportFiles.Incident): Int? {
+        val text = readOrNull(incident.text) ?: return null
+        val body = CrashReportFiles.body(
+            incident,
+            text,
+            incident.tombstone?.let(::gzipBase64),
+            VoltTelemetry.sessionId,
+            BuildConfig.VERSION_NAME,
+            BuildConfig.VERSION_CODE,
+            BuildConfig.VOLT_COMMIT,
+            CrashReportFiles.journalFor(CrashReportFiles.exitMs(text), VoltTelemetry.previousBreadcrumbs),
+        )
+        return TelemetryHttp.postCrashReport(prefs.serverUrl, prefs.deviceToken, body)
+    }
+
+    @Suppress("SwallowedException")
+    private fun gzipBase64(f: File): String? = try {
+        if (f.length() > CrashReportFiles.MAX_TOMBSTONE_BYTES) {
+            null
+        } else {
+            val out = ByteArrayOutputStream()
+            GZIPOutputStream(out).use { it.write(f.readBytes()) }
+            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        }
+    } catch (e: IOException) {
+        null
+    }
+
+    /** Bytes sent, requests, CPU of the writer thread and of this thread: what the telemetry itself costs. */
+    private fun costNow() = longArrayOf(
+        TelemetryHttp.bytesSent.get(),
+        TelemetryHttp.requests.get(),
+        VoltTelemetry.writerCpuMs,
+        SystemClock.currentThreadTimeMillis(),
+    )
+
+    private fun cost() {
+        val now = costNow()
+        val d = LongArray(now.size) { now[it] - costBase[it] }
+        costBase = now
+        VoltTelemetry.emit(
+            TelemetryTypes.QUEUE,
+            mapOf(
+                "bytes_sent" to d[0],
+                "requests" to d[1],
+                "cpu_ms" to d[2] + d[3],
+                "pending_kb" to (queue?.pendingBytes() ?: 0L) / 1024,
+                "period_s" to COST_PERIOD_S,
+            ) + VoltTelemetry.counters(),
+        )
     }
 
     private fun sessionStart(a: Context, prefs: TelemetryPrefs): Map<String, Any?> {
@@ -201,7 +346,16 @@ object VoltTelemetryHost {
             "phone_model" to Build.MODEL,
             "android_sdk" to Build.VERSION.SDK_INT,
             "package" to a.packageName,
+            "emulator" to isEmulator(),
+            "crash_reports" to prefs.crashReports,
         )
+    }
+
+    /** Sessions from an emulator are kept apart from real ones on the server. */
+    private fun isEmulator(): Boolean {
+        val fp = Build.FINGERPRINT.orEmpty()
+        return fp.startsWith("generic") || fp.contains("emulator") || Build.HARDWARE in setOf("goldfish", "ranchu") ||
+            Build.PRODUCT.orEmpty().contains("sdk_gphone")
     }
 
     private fun isNavigating(): Boolean = RoutingController.get().isNavigating
@@ -304,7 +458,11 @@ object VoltTelemetryHost {
         val exits = files.sortedBy { it.name }
             .mapNotNull { readOrNull(it)?.let(ExitFiles::parse) }
             .filter { (it["exit_ms"] as Long) > start }
-        exits.forEach { VoltTelemetry.emit(TelemetryTypes.APP_EXIT, it) }
+        val journal = VoltTelemetry.previousBreadcrumbs
+        exits.forEach { exit ->
+            val crumbs = CrashReportFiles.journalFor(exit["exit_ms"] as Long, journal)
+            VoltTelemetry.emit(TelemetryTypes.APP_EXIT, if (crumbs != null) exit + ("breadcrumbs" to crumbs) else exit)
+        }
         val watermark = exits.maxOfOrNull { it["exit_ms"] as Long } ?: start
         prefs.exitWatermarkMs = watermark
     }

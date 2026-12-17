@@ -19,7 +19,7 @@
   <string name="volt_telemetry_precise_accept">Autoriser les positions précises</string>
   <string name="volt_telemetry_server">Serveur</string>
   <string name="volt_telemetry_url">Adresse du serveur</string>
-  <string name="volt_telemetry_url_hint">Adresse HTTPS fournie avec le jeton de l’appareil, par exemple https://telemetrie.exemple.ts.net</string>
+  <string name="volt_telemetry_url_hint">Adresse HTTPS du serveur de test. Les versions de test la contiennent déjà : https://volt.hexoria.fr/telemetrie</string>
   <string name="volt_telemetry_url_https">Seules les adresses HTTPS sont acceptées.</string>
   <string name="volt_telemetry_token">Jeton de l’appareil</string>
   <string name="volt_telemetry_token_hint">Jeton créé pour ce téléphone sur le serveur. Il reste sur le téléphone et n’est jamais mis dans les données.</string>
@@ -28,9 +28,8 @@
   <string name="volt_telemetry_check">Tester la connexion</string>
   <string name="volt_telemetry_check_ok">Serveur joint, jeton accepté.</string>
   <string name="volt_telemetry_check_token">Serveur joint, mais le jeton est refusé.</string>
-  <string name="volt_telemetry_check_unreachable">Serveur injoignable. Vérifiez le réseau, Tailscale et l’adresse.</string>
+  <string name="volt_telemetry_check_unreachable">Serveur injoignable. Vérifiez le réseau et l’adresse.</string>
   <string name="volt_telemetry_upload_now">Envoyer maintenant</string>
-  <string name="volt_telemetry_status">%1$d ko en attente · dernier envoi : %2$s %3$s</string>
   <string name="volt_telemetry_never">jamais</string>
   <string name="volt_telemetry_data">Vos données</string>
   <string name="volt_telemetry_delete">Supprimer mes données sur le serveur</string>
@@ -41,4 +40,23 @@
   <string name="volt_telemetry_reset_id">Nouvel identifiant pseudonyme</string>
   <string name="volt_telemetry_reset_id_summary">Les prochaines données ne pourront plus être reliées aux précédentes</string>
   <string name="volt_telemetry_reset_done">Nouvel identifiant utilisé.</string>
+  <string name="volt_telemetry_status_title">État</string>
+  <string name="volt_telemetry_state_on">Active</string>
+  <string name="volt_telemetry_state_off">Désactivée</string>
+  <string name="volt_telemetry_state_last_ok">Dernier envoi réussi : %1$s</string>
+  <string name="volt_telemetry_state_pending">En attente : %1$d ko de mesures, %2$d rapport(s) de plantage</string>
+  <string name="volt_telemetry_error_network">Dernière erreur : pas de réseau ou serveur injoignable (%1$s). Les données attendent sur le téléphone.</string>
+  <string name="volt_telemetry_error_token">Dernière erreur : jeton refusé (%1$s). Vérifiez le jeton de l’appareil.</string>
+  <string name="volt_telemetry_error_rate">Dernière erreur : trop de requêtes (%1$s), nouvel essai plus tard.</string>
+  <string name="volt_telemetry_error_server">Dernière erreur : le serveur a répondu %1$s.</string>
+  <string name="volt_telemetry_offline_enable">Le serveur est injoignable pour l’instant. Vous pouvez activer quand même : les données attendront sur le téléphone et partiront dès que le réseau le permettra.</string>
+  <string name="volt_telemetry_crash">Rapports de plantage complets</string>
+  <string name="volt_telemetry_crash_summary">Envoie aussi le rapport complet de chaque plantage ou fermeture forcée (pile d’appels native, dernières lignes du journal de l’app, contexte), pour en trouver la cause</string>
+  <string name="volt_telemetry_crash_consent">Envoyer aussi les rapports de plantage complets. Ils contiennent la pile d’appels, le modèle du téléphone et les dernières lignes du journal de VoltNav, qui peuvent mentionner des lieux ou des recherches récentes. Gardés 30 jours sur le serveur privé.</string>
+  <string name="volt_telemetry_crash_send_old">Envoyer les plantages déjà enregistrés</string>
+  <string name="volt_telemetry_crash_send_old_summary">%1$d rapport(s) sur le téléphone pas encore envoyé(s), y compris ceux d’avant l’activation</string>
+  <string name="volt_telemetry_crash_send_old_confirm">Les rapports de plantage et de fermeture encore sur le téléphone, y compris ceux enregistrés avant l’activation de la télémétrie, seront envoyés au serveur privé (pile d’appels, dernières lignes du journal de l’app).</string>
+  <string name="volt_telemetry_crash_send_accept">Envoyer</string>
+  <string name="volt_telemetry_crash_sent">%1$d rapport(s) envoyé(s).</string>
+  <string name="volt_telemetry_crash_need_on">Activez d’abord la télémétrie de test.</string>
 </resources>

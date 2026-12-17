@@ -81,7 +81,11 @@ object PlanCheck {
             val kwh = kwhAt(marks[i + 1]) - kwhAt(marks[i])
             val arrival = soc - kwh / profile.usableCapacityKwh * 100
             val stop = stops.getOrNull(i)
-            val reserve = if (stop == null) prefs.arrivalMinSocPercent else prefs.stationMinSocPercent
+            val reserve = when {
+                stop == null -> prefs.arrivalMinSocPercent
+                i == 0 -> prefs.firstLegMinSocPercent ?: prefs.stationMinSocPercent
+                else -> prefs.stationMinSocPercent
+            }
             if (arrival < HARD_FLOOR_PERCENT) feasible = false
             shortfall = max(shortfall, reserve - arrival)
             if (stop == null) {

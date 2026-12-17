@@ -6,6 +6,7 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.trip.TripKey
+import kotlin.math.cos
 
 /**
  * The charging stops VoltNav put on the route, known by their position and the charger id, never by their title:
@@ -17,6 +18,9 @@ object VoltAutoStops {
 
     private val entries = LinkedHashMap<String, Entry>()
 
+    /** Positions of [entries], for marks the core gives back a few metres off (rounding at a key boundary). */
+    private val positions = LinkedHashMap<String, Pair<Double, Double>>()
+
     /** Key of the inputs the current stops were planned for, to tell a restored or unchanged trip from a new one. */
     var plannedFor: TripKey? = null
         private set
@@ -26,13 +30,26 @@ object VoltAutoStops {
     @JvmStatic
     fun isAuto(p: RouteMarkData): Boolean {
         if (p.mPointType != RouteMarkType.Intermediate) return false
-        if (entries.containsKey(place(p.mLat, p.mLon))) return true
+        if (entry(p) != null) return true
         // A route restored without its registry (older version): fall back to the mark VoltNav puts in the title.
         return entries.isEmpty() && ChargingStopMarks.isChargingStop(p.mTitle)
     }
 
     @JvmStatic
-    fun entry(p: RouteMarkData): Entry? = entries[place(p.mLat, p.mLon)]
+    fun entry(p: RouteMarkData): Entry? = entries[place(p.mLat, p.mLon)] ?: positions.entries.firstOrNull { (_, ll) ->
+        near(p.mLat, p.mLon, ll.first, ll.second)
+    }?.let { entries[it.key] }
+
+    /** Within [SAME_PLACE_M]: one place for the route, which the core refuses to build through twice. */
+    @JvmStatic
+    fun near(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Boolean {
+        val dy = (lat2 - lat1) * M_PER_DEGREE
+        val dx = (lon2 - lon1) * M_PER_DEGREE * cos(Math.toRadians(lat1))
+        return dx * dx + dy * dy <= SAME_PLACE_M * SAME_PLACE_M
+    }
+
+    private const val SAME_PLACE_M = 30.0
+    private const val M_PER_DEGREE = 111_320.0
 
     /** VoltNav's stops on the current route, passed or not, in route order. */
     @JvmStatic
@@ -49,10 +66,12 @@ object VoltAutoStops {
 
     fun put(lat: Double, lon: Double, entry: Entry) {
         entries[place(lat, lon)] = entry
+        positions[place(lat, lon)] = lat to lon
     }
 
     fun replaceAll(key: TripKey?, list: List<Triple<Double, Double, Entry>>) {
         entries.clear()
+        positions.clear()
         list.forEach { (lat, lon, e) -> put(lat, lon, e) }
         plannedFor = key
     }
@@ -60,12 +79,14 @@ object VoltAutoStops {
     /** Restores the registry of a resumed trip: charger ids only, the plan details are computed again. */
     fun restore(list: List<Triple<Double, Double, String>>) {
         entries.clear()
+        positions.clear()
         list.forEach { (lat, lon, id) -> put(lat, lon, Entry(id, null, 0)) }
         plannedFor = null
     }
 
     fun clear() {
         entries.clear()
+        positions.clear()
         plannedFor = null
     }
 }

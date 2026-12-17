@@ -118,11 +118,7 @@ object VoltTripPanel {
 
             is PrepState.Unreachable -> Triple(unreachable(ctx, state), false, true)
 
-            is PrepState.Ready -> Triple(
-                ctx.getString(R.string.volt_trip_tight).takeIf { state.check?.comfortable == false },
-                false,
-                true,
-            )
+            is PrepState.Ready -> Triple(ready(ctx, state), false, true)
 
             else -> Triple(null, false, false)
         }
@@ -135,8 +131,19 @@ object VoltTripPanel {
     private fun unreachable(ctx: Context, state: PrepState.Unreachable): String = when (state.reason) {
         PrepState.Reason.NO_STATIONS_LOADED -> ctx.getString(R.string.volt_trip_no_stations)
 
+        PrepState.Reason.ROUTE_FAILED -> ctx.getString(R.string.volt_trip_route_failed)
+
         else -> ctx.getString(R.string.volt_trip_unreachable) + "\n" +
             ctx.getString(R.string.volt_trip_unreachable_hint)
+    } + "\n" + ctx.getString(R.string.volt_trip_start_anyway)
+
+    private fun ready(ctx: Context, state: PrepState.Ready): String? {
+        val lowFirst = state.plan?.takeIf { it.lowFirstLeg }?.stops?.firstOrNull()
+        val first = state.check?.legs?.firstOrNull()?.socArrival ?: lowFirst?.arrivalSocPercent
+        return listOfNotNull(
+            lowFirst?.let { ctx.getString(R.string.volt_trip_low_first_leg, first!!.toInt()) },
+            ctx.getString(R.string.volt_trip_tight).takeIf { state.check?.comfortable == false },
+        ).joinToString("\n").ifEmpty { null }
     }
 
     private fun bindAsk(header: View, state: PrepState) {

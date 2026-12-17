@@ -14,6 +14,11 @@ data class PlannerPreferences(
     val arrivalMinSocPercent: Double = 15.0,
     /** Safety margin when arriving at a charger. */
     val stationMinSocPercent: Double = 10.0,
+    /**
+     * Margin when arriving at the first charger, if lower than [stationMinSocPercent]. Only set when the trip is
+     * impossible otherwise (a low battery at departure): reaching a nearby charger then beats no guidance at all.
+     */
+    val firstLegMinSocPercent: Double? = null,
     /** Never plan to charge above this: the curve is very slow past it. */
     val maxChargeSocPercent: Double = 90.0,
     val minStationPowerKw: Double = 40.0,
@@ -62,6 +67,8 @@ data class ChargePlan(
     val driveTimeS: Double,
     val chargeTimeS: Double,
     val metrics: PlannerMetrics = PlannerMetrics(),
+    /** The first charger is reached with less than the usual margin: only possible that way from this level. */
+    val lowFirstLeg: Boolean = false,
 ) {
     val totalTimeS: Double get() = driveTimeS + chargeTimeS
 
@@ -100,8 +107,18 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             .filter { it.routeKm in 0.0..routeProfile.lengthKm }
         val stations = prune(usable, prefs)
         val t1 = System.nanoTime()
-        val search = Search(routeProfile, stations, prefs, conditions)
-        val plan = search.run(floor(startSocPercent).toInt().coerceIn(0, 100))
+        val startSoc = floor(startSocPercent).toInt().coerceIn(0, 100)
+        var search = Search(routeProfile, stations, prefs, conditions)
+        var plan = search.run(startSoc)
+        if (!plan.feasible && prefs.firstLegMinSocPercent == null && prefs.stationMinSocPercent > LOW_FIRST_LEG) {
+            // Nothing reachable with the usual margin: try the nearest chargers with a thin one before giving up.
+            val low = Search(routeProfile, stations, prefs.copy(firstLegMinSocPercent = LOW_FIRST_LEG), conditions)
+            val lowPlan = low.run(startSoc)
+            if (lowPlan.feasible) {
+                search = low
+                plan = lowPlan.copy(lowFirstLeg = true)
+            }
+        }
         val t2 = System.nanoTime()
         return plan.copy(
             metrics = search.metrics.copy(
@@ -203,7 +220,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             // The most this node can leave with: its SoC, or the charge limit at a charger.
             val maxDeparture = if (from == 0) soc.toDouble() else maxOf(soc.toDouble(), prefs.maxChargeSocPercent)
             val fromKwh = route.kwhAt(nodeKm[from])
-            val minReserve = prefs.stationMinSocPercent.coerceAtMost(prefs.arrivalMinSocPercent)
+            val minReserve = minOf(prefs.stationMinSocPercent, prefs.arrivalMinSocPercent, firstLegReserve(from))
             // Stops where no later node can be reached: even the cheapest of them is beyond the battery.
             val last = (from + 1..destination).firstOrNull { next ->
                 (suffixMinKwh[next] - fromKwh + detourKwh[from] / 2) / profile.usableCapacityKwh * 100 + minReserve >
@@ -231,7 +248,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             // Half of each detour is driven going in, half coming out.
             val legKwh = route.kwhBetween(nodeKm[from], nodeKm[to]) + (detourKwh[from] + detourKwh[to]) / 2
             val legPercent = legKwh / profile.usableCapacityKwh * 100
-            val reserve = if (to == destination) prefs.arrivalMinSocPercent else prefs.stationMinSocPercent
+            val reserve = if (to == destination) prefs.arrivalMinSocPercent else firstLegReserve(from)
             val needed = ceil(legPercent + reserve)
             if (from != 0 && needed <= soc) return null
             if (needed > soc && (from == 0 || needed > prefs.maxChargeSocPercent)) return null
@@ -251,6 +268,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 Charge(soc.toDouble(), departure, chargeS, price),
             )
         }
+
+        /** Margin at a charger reached from [from]: thinner only on the first leg, when the plan allows it. */
+        private fun firstLegReserve(from: Int): Double =
+            if (from == 0) prefs.firstLegMinSocPercent ?: prefs.stationMinSocPercent else prefs.stationMinSocPercent
 
         /** Real time at a charger: the curve plus plugging in and paying. Penalties are kept apart. */
         private fun chargeSeconds(st: StationOnRoute, from: Int, to: Int): Double {
@@ -373,6 +394,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         const val MIN_PER_HOUR = 60.0
         const val S_PER_MIN = 60.0
         const val MIN_PER_DAY = 24 * 60
+
+        /** Thin margin at the first charger when the usual one makes the trip impossible; above the hard floor. */
+        const val LOW_FIRST_LEG = 6.0
 
         /** Typical French fast-charging price per delivered kWh, standing in for an unknown price. */
         const val REFERENCE_EUR_PER_KWH = 0.55

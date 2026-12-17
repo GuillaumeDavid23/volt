@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev
 
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
+import kotlin.math.floor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -92,6 +93,24 @@ class PlannerTest {
         )
         assertTrue(plan.feasible)
         assertEquals(listOf("far-fast"), plan.stops.map { it.stationOnRoute.station.id })
+    }
+
+    @Test
+    fun aLowBatteryStillReachesTheNearestChargerWithAThinMargin() {
+        // A charger reached with 8 % left from 20 %: beyond the usual 10 % margin, within the thin one.
+        val kwhPerKm = estimator.segmentKwh(RouteSegment(1.0, 110.0), TripConditions())
+        val km = floor(0.12 * profile.usableCapacityKwh / kwhPerKm)
+        val stations = listOf(station("near", km, 150.0, detour = 0.0), station("next", km + 150.0, 150.0))
+        val plan = planner.plan(motorway(km + 280.0), 20.0, stations)
+        assertTrue(plan.feasible)
+        assertTrue(plan.lowFirstLeg)
+        val first = plan.stops.first()
+        assertEquals("near", first.stationOnRoute.station.id)
+        assertTrue(first.arrivalSocPercent in 6.0..10.0)
+        // The usual margin applies again after the first charger.
+        plan.stops.drop(1).forEach { assertTrue(it.arrivalSocPercent >= 10.0) }
+        // Never used when the usual margin works.
+        assertFalse(planner.plan(motorway(km + 280.0), 40.0, stations).lowFirstLeg)
     }
 
     @Test

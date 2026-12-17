@@ -94,6 +94,28 @@ class TripPreparationTest {
     }
 
     @Test
+    fun aFailedBuildThroughTheChargersIsAFinalAnswer() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, false)
+        p.planned(gen, withStop)
+        assertFalse(p.canStart)
+        p.buildFailed(gen)
+        assertEquals(PrepState.Unreachable(gen, PrepState.Reason.ROUTE_FAILED), p.state)
+        // Warned, the driver can still be guided.
+        assertTrue(p.canStart)
+    }
+
+    @Test
+    fun aLowFirstLegIsCheckedWithItsOwnMargin() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, false)
+        p.planned(gen, withStop.copy(stops = listOf(stop.copy(arrivalSocPercent = 7.0)), lowFirstLeg = true))
+        assertEquals(7.0, p.prefs.firstLegMinSocPercent!!, 1e-9)
+    }
+
+    @Test
     fun keysChangeWithEveryInput() {
         assertEquals(key(), key())
         assertNotEquals(key(), key(soc = 50))

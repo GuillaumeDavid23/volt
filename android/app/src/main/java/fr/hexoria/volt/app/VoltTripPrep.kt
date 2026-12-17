@@ -9,6 +9,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.Router
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
@@ -86,7 +87,16 @@ object VoltTripPrep {
     fun init(context: Context) {
         if (appContext != null) return
         appContext = context.applicationContext
-        RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
+        RoutingController.get().addRouteBuiltListener(
+            object : RoutingController.RouteBuiltListener {
+                override fun onRouteBuilt() = this@VoltTripPrep.onRouteBuilt()
+
+                // The controller updates its state after the listeners: look once it has.
+                override fun onRouteFailed(resultCode: Int) {
+                    main.post { this@VoltTripPrep.onRouteFailed(resultCode) }
+                }
+            },
+        )
         RoutingController.get().addNavigationStateListener { active -> if (active) trace.reset() }
     }
 
@@ -167,6 +177,30 @@ object VoltTripPrep {
         start(corridor, autoNow.isNotEmpty())
     }
 
+    private var repairedFor: Int? = null
+
+    /**
+     * The route through the chargers was not built. Never a stalled screen: the stops are put back once from a clean
+     * slate (a leftover point on top of a new one makes the core cancel), then the trip is reported unreachable and
+     * the route shown without VoltNav's stops. Missing maps are left to the maps sheet, which builds again.
+     */
+    private fun onRouteFailed(resultCode: Int) {
+        val finalizing = prep.state as? PrepState.Finalizing ?: return
+        if (!applies() || Framework.nativeIsRouteBuilding() || resultCode == ResultCodes.NEED_MORE_MAPS) return
+        val ctx = appContext ?: return
+        val gen = finalizing.generation
+        expected = null
+        Log.w(TAG, "Route through the chargers failed (result $resultCode)")
+        if (repairedFor != gen) {
+            repairedFor = gen
+            apply(ctx, finalizing.plan.stops)
+            return
+        }
+        prep.buildFailed(gen)
+        notifyListeners()
+        apply(ctx, emptyList())
+    }
+
     /** The driver gave a level, chose to simulate a full battery, or changed a planning input without a rebuild. */
     @JvmStatic
     fun onInputsChanged() {
@@ -200,7 +234,12 @@ object VoltTripPrep {
         val battery = batteryInput(finish)
         val key = keyFor(battery)
         val current = prep.state
-        if (key == prep.key && current is PrepState.Ready && hasAutoStops == !current.plan?.stops.isNullOrEmpty()) {
+        val settled = when (current) {
+            is PrepState.Ready -> hasAutoStops == !current.plan?.stops.isNullOrEmpty()
+            is PrepState.Unreachable -> !hasAutoStops
+            else -> false
+        }
+        if (key == prep.key && settled) {
             notifyListeners()
             return
         }
@@ -282,9 +321,10 @@ object VoltTripPrep {
         when {
             needsRoute -> apply(ctx, plan.stops)
 
-            VoltAutoStops.ahead().isNotEmpty() && plan.feasible -> {
-                // Nothing to charge any more (a higher level): take VoltNav's stops off and rebuild once.
-                trace.ready(plan, null)
+            VoltAutoStops.ahead().isNotEmpty() -> {
+                // Nothing to charge any more (a higher level), or no plan at all: an older plan's stops must not stay
+                // on the route nor in the panel. Take them off and rebuild once.
+                if (plan.feasible) trace.ready(plan, null)
                 apply(ctx, emptyList())
             }
 
@@ -404,7 +444,20 @@ object VoltTripPrep {
         }
         VoltAutoStops.replaceAll(prep.key, entries)
         var added = 0
-        for (obj in objects) {
+        // Never two points at one place: the core cancels such a build and nothing would follow.
+        val taken = Framework.nativeGetRoutePoints().map { it.mLat to it.mLon }.toMutableList()
+        val placed = stops.zip(objects).filter { (stop, obj) ->
+            val free = taken.none { (lat, lon) -> VoltAutoStops.near(lat, lon, obj.lat, obj.lon) }
+            if (free) {
+                taken += obj.lat to obj.lon
+            } else {
+                // The route check then sees a stop missing and plans again, without this charger.
+                Log.w(TAG, "Charging stop ${obj.title} is on another route point: left out")
+                excluded += stop.stationOnRoute.station.id
+            }
+            free
+        }
+        for ((_, obj) in placed) {
             if (!Framework.nativeCouldAddIntermediatePoint()) break
             val ok = Framework.nativeAddRoutePoint(
                 obj.title,

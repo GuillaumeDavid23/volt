@@ -88,7 +88,7 @@ sealed interface PrepState {
     /** No plan reaches the destination with this level, these chargers and this route. */
     data class Unreachable(override val generation: Int, val reason: Reason) : PrepState
 
-    enum class Reason { NO_FEASIBLE_PLAN, NO_STATIONS_LOADED, ROUTE_CHECK_FAILED }
+    enum class Reason { NO_FEASIBLE_PLAN, NO_STATIONS_LOADED, ROUTE_CHECK_FAILED, ROUTE_FAILED }
 }
 
 /**
@@ -113,7 +113,8 @@ class TripPreparation {
     private var generation = 0
     private var retries = 0
 
-    val canStart: Boolean get() = state is PrepState.Ready || state is PrepState.Idle
+    /** A final answer: ready, or unreachable (the driver may still drive, warned). */
+    val canStart: Boolean get() = state is PrepState.Ready || state is PrepState.Idle || state is PrepState.Unreachable
 
     /** A new trip or a change of any input: everything before is obsolete. */
     fun request(newKey: TripKey): Int {
@@ -152,6 +153,14 @@ class TripPreparation {
     /** The planner answered. True when the router must now build the route through the chargers. */
     fun planned(gen: Int, plan: ChargePlan): Boolean {
         if (!isCurrent(gen)) return false
+        // The route check must judge the first leg with the margin the plan was made with.
+        if (plan.lowFirstLeg) {
+            prefs = prefs.copy(
+                firstLegMinSocPercent = plan.stops.firstOrNull()?.arrivalSocPercent?.coerceAtMost(
+                    prefs.stationMinSocPercent,
+                ),
+            )
+        }
         state = when {
             !plan.feasible -> PrepState.Unreachable(gen, PrepState.Reason.NO_FEASIBLE_PLAN)
             plan.stops.isEmpty() -> PrepState.Ready(gen, plan, null)
@@ -193,6 +202,12 @@ class TripPreparation {
             PrepState.Unreachable(gen, PrepState.Reason.ROUTE_CHECK_FAILED)
         }
         return false
+    }
+
+    /** The router could not build the route through the chargers: a final answer, never a stalled screen. */
+    fun buildFailed(gen: Int): PrepState {
+        if (state !is PrepState.Finalizing) return state
+        return finish(gen, PrepState.Unreachable(gen, PrepState.Reason.ROUTE_FAILED))
     }
 
     private fun finish(gen: Int, s: PrepState): PrepState {

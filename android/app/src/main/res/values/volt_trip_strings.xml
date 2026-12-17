@@ -17,6 +17,9 @@
   <string name="volt_trip_finalizing">Building the route through the chargers…</string>
   <string name="volt_trip_unreachable">No feasible trip found with your current battery level.</string>
   <string name="volt_trip_unreachable_hint">Raise your battery level or choose another route.</string>
+  <string name="volt_trip_route_failed">The route through the chargers could not be computed.</string>
+  <string name="volt_trip_start_anyway">You can still start guidance, with no charging planned.</string>
+  <string name="volt_trip_low_first_leg">Low battery: you will reach the first charger with about %1$d %%, below the usual margin.</string>
   <string name="volt_trip_no_stations">The charger list is not loaded yet: charging stops cannot be planned.</string>
   <string name="volt_trip_tight">Short margins: some chargers are reached with less than the usual reserve.</string>
   <string name="volt_trip_ask_title">What is your battery level?</string>

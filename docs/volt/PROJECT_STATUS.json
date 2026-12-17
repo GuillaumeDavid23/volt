@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T12:40:57+00:00",
+  "updated": "2026-12-17T12:42:31+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -70,7 +70,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:40:47+00:00"
+      "refreshed": "2026-12-17T12:42:21+00:00"
     },
     {
       "id": "alpha3",
@@ -146,7 +146,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:40:47+00:00"
+      "refreshed": "2026-12-17T12:42:22+00:00"
     },
     {
       "id": "bornes",
@@ -200,7 +200,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:40:47+00:00"
+      "refreshed": "2026-12-17T12:42:22+00:00"
     },
     {
       "id": "reprise",
@@ -244,7 +244,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:40:47+00:00"
+      "refreshed": "2026-12-17T12:42:22+00:00"
     },
     {
       "id": "tests",
@@ -301,7 +301,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:40:48+00:00"
+      "refreshed": "2026-12-17T12:42:23+00:00"
     },
     {
       "id": "traffic",
@@ -350,7 +350,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:40:49+00:00"
+      "refreshed": "2026-12-17T12:42:24+00:00"
     },
     {
       "id": "obd2",
@@ -403,7 +403,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:40:49+00:00"
+      "refreshed": "2026-12-17T12:42:24+00:00"
     },
     {
       "id": "aa",
@@ -459,7 +459,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:40:49+00:00"
+      "refreshed": "2026-12-17T12:42:24+00:00"
     },
     {
       "id": "peages",
@@ -503,7 +503,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:40:49+00:00"
+      "refreshed": "2026-12-17T12:42:24+00:00"
     }
   ],
   "human_actions": [

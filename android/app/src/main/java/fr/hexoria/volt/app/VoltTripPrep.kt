@@ -348,6 +348,7 @@ object VoltTripPrep {
         firstCharger = null
         val s = choice.station
         val name = ChargerNames.readable(s) ?: context.getString(R.string.volt_charger_generic_name)
+        VoltAutoStops.addDriverCharger(s.lat, s.lon)
         Framework.nativeAddRoutePoint(name, s.network.orEmpty(), RouteMarkType.Intermediate, false, s.lat, s.lon, true)
         RoutingController.get().checkAndBuildRoute()
     }
@@ -520,14 +521,14 @@ object VoltTripPrep {
             .forEach { Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, it) }
         val gen = prep.state.generation
         val objects = stops.map { stopObject(ctx, it) }
-        val entries = stops.zip(objects).map { (s, o) ->
-            Triple(o.lat, o.lon, VoltAutoStops.Entry(s.stationOnRoute.station.id, s, gen))
-        }
+        // Never two points at one place: the core cancels such a build and nothing would follow. A charger that is
+        // already the driver's own stop is charged at there, and stays theirs; any other clash leaves it out.
+        val drivers = VoltAutoStops.userStops().map { it.mLat to it.mLon }
+        val entries = stops.zip(objects)
+            .filterNot { (_, o) -> drivers.any { (lat, lon) -> VoltAutoStops.near(lat, lon, o.lat, o.lon) } }
+            .map { (s, o) -> Triple(o.lat, o.lon, VoltAutoStops.Entry(s.stationOnRoute.station.id, s, gen)) }
         VoltAutoStops.replaceAll(prep.key, entries)
         var added = 0
-        // Never two points at one place: the core cancels such a build and nothing would follow. A charger that is
-        // already the driver's own stop is charged at there; any other clash leaves the charger out.
-        val drivers = VoltAutoStops.userStops().map { it.mLat to it.mLon }
         val taken = Framework.nativeGetRoutePoints().map { it.mLat to it.mLon }.toMutableList()
         val placed = stops.zip(objects).filter { (stop, obj) ->
             val free = taken.none { (lat, lon) -> VoltAutoStops.near(lat, lon, obj.lat, obj.lon) }

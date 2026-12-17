@@ -27,9 +27,18 @@ object VoltAutoStops {
 
     private fun place(lat: Double, lon: Double) = TripKey.place(lat, lon)
 
+    /** Chargers the driver put on the route themselves (« Recharger d'abord à … »): never VoltNav's, even when a plan
+     * charges there. */
+    private val driverChargers = mutableListOf<Pair<Double, Double>>()
+
+    fun addDriverCharger(lat: Double, lon: Double) {
+        driverChargers += lat to lon
+    }
+
     @JvmStatic
     fun isAuto(p: RouteMarkData): Boolean {
         if (p.mPointType != RouteMarkType.Intermediate) return false
+        if (driverChargers.any { (lat, lon) -> near(p.mLat, p.mLon, lat, lon) }) return false
         if (entry(p) != null) return true
         // A route restored without its registry (older version): fall back to the mark VoltNav puts in the title.
         return entries.isEmpty() && ChargingStopMarks.isChargingStop(p.mTitle)
@@ -78,6 +87,7 @@ object VoltAutoStops {
 
     /** Restores the registry of a resumed trip: charger ids only, the plan details are computed again. */
     fun restore(list: List<Triple<Double, Double, String>>) {
+        driverChargers.clear()
         entries.clear()
         positions.clear()
         list.forEach { (lat, lon, id) -> put(lat, lon, Entry(id, null, 0)) }

@@ -5,14 +5,14 @@ import androidx.fragment.app.Fragment
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 
 /**
  * Settings > Driving alerts. Also reachable from Android's notification settings of the app ("Additional settings
  * in the app"), through the NOTIFICATION_PREFERENCES intent filter.
  */
-class VoltAlertsActivity : BaseToolbarActivity() {
+class VoltAlertsActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltAlertsFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_alerts_title

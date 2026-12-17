@@ -193,7 +193,7 @@ Corrigées dans le code et couvertes par des tests JVM. **Rien n'est encore vér
    - Tests : `PackedAssetTest`, et `VoltPackedAssetsTest`, qui lit avec Robolectric les assets réellement fusionnés par la construction.
    - Conséquence pour A5 : le coût incohérent (2,47 € contre 3,72 € pour la seule recharge IZIVIA) venait sans doute des prix par défaut. C'est à revoir au rejeu.
 
-## §4 énergie : capacité unique, température, calibration, arrivées par portion
+## 6 ter. Énergie : capacité unique, température, calibration, arrivées par portion
 
 Demande P1 du testeur (§4). Traité dans la branche `alpha4/fin-energy`, couvert par des tests JVM **synthétiques** ; rien n'est vérifié sur route, téléphone ou Android Auto. Détail : `docs/volt/ENERGY_MODEL.md` §4, §5, §6, §9 et §10.
 
@@ -411,3 +411,67 @@ deux fois, un cache se stabilise.
 - Bornes IRVE et cache météo gardés en mémoire (§8.2, n° 6 et 7) : à chiffrer par vidage de tas.
 - Les corrections ne sont validées que par des tests JVM/Robolectric ; rien n'est vérifié sur émulateur, téléphone,
   voiture ou Android Auto.
+
+## 10. Interface et Android Auto (finalisation)
+
+Demande P1 du testeur : simplicité, aucun chevauchement en portrait et en paysage, même temps (recharges comprises), même prochaine recharge et même batterie à l'arrivée sur le téléphone, la notification et Android Auto. Rien de ce qui suit n'est vérifié sur émulateur, téléphone ou voiture : les tests sont automatiques (JVM et Robolectric). **Android Auto : non validé en voiture.**
+
+### 10.1 Barre d'état en paysage (V3)
+- **Cause établie** (`MwmActivity.refreshLightStatusBar`) : pendant la préparation, les icônes de la barre d'état étaient forcées en blanc, comme s'il y avait une barre d'outils foncée en haut. Le volet de préparation est en bas (portrait) ou sur le côté (paysage) : c'est la carte claire qui est sous la barre d'état. L'heure blanche se mêlait aux libellés de la carte (`campagne1/65-landscape-plan.png`, visible aussi en portrait sur `05-plan-amiens-default.png`).
+- **Correction** : les icônes suivent le fond réel. Elles sont foncées sur la carte claire et claires en thème sombre ou avec la barre du choix de position.
+- **Écrans Volt** : aucun n'appliquait les marges système sous sa barre d'outils (`BaseToolbarActivity` ne les applique qu'à la barre). Depuis Android 15, le bord à bord est imposé : en paysage, le contenu passait sous l'encoche et sous la barre à 3 boutons, et en bas sous la barre de gestes. Écrans concernés : Véhicule électrique, Garage, Recharge, Labo OBD2, Labo énergétique, assistant OBD2, Lieux, Cartes autour de vous, Zones à éviter, Taille et Apparence du véhicule, Retour de trajet, Voix, Alertes, Télémétrie et À propos.
+  - **Correction** : `VoltToolbarActivity`, base commune de ces écrans, applique `VoltInsets.belowToolbar` à leurs fragments. Le helper réutilise `BaselinePaddingInsetsListener` d'Organic Maps et ne touche ni aux fragments d'Organic Maps ni aux dialogues.
+  - Les laboratoires Voix et VoltNav Natural, sans barre d'outils, commençaient sous la barre d'état. Ils ont maintenant `VoltInsets.wholeScreen`.
+- **Non changé** : en faisant défiler le volet, le titre passe encore sous les onglets de mode (rejeu C2). Les bords estompés sont en place. Le volet garde volontairement sa position de défilement d'un calcul à l'autre (`ManageRouteController.refresh`, upstream).
+- **Tests** : `VoltInsetsTest` (3 tests, plus 1 capture). Il vérifie l'encoche à gauche, la barre de navigation à droite, la barre d'état, l'absence de cumul à la rotation et l'application à un fragment Volt. Captures avant/après, avec l'encoche et la barre dessinées en bandes sombres : `alpha4/captures/finalisation/v3-vehicle-land-{before,after}.png`.
+- **À vérifier sur émulateur ou téléphone** (Android 15 ou plus) :
+  - préparation en paysage et en portrait, thèmes clair et sombre : heure lisible sur la carte ;
+  - chaque écran Volt en paysage, en navigation à 3 boutons puis par gestes, avec encoche.
+
+### 10.2 « Tout mettre à jour (38 Mo) » juste après un téléchargement
+- **Ce qui s'est passé** (campagne 1, `70-offline-maps.png`) : 7 régions ont été téléchargées depuis le volet de préparation. Juste après, la liste des cartes affichait France avec l'icône de mise à jour, puis « Update All (38 MB) ».
+- **Cause établie** :
+  - L'hypothèse « carte Somme laissée par l'Alpha 3 » est fausse : le journal (`logcat-complet.txt.gz`) montre les 7 cartes en version 261110, celle de la liste des pays.
+  - Les 38 Mo sont les **courbes de niveau** (blocs de terrain `.twm`) de ces 7 régions. Calcul sur `data/twm_grid.json` : 3 blocs, 38,3 Mio.
+  - Le volet de préparation télécharge les cartes sans le terrain (`withTerrain=false`, comme l'écran de routage d'Organic Maps). Or, pour Organic Maps, une région installée dont le terrain manque est « à mettre à jour » (`Storage::GetEffectiveStatus`, test upstream `Storage_TerrainUpdatesUseCombinedStatusAndActions`).
+- **Correction côté Volt** (`VoltMapsDownload`, `VoltNearbyMapsActivity`), sans changer le cœur d'Organic Maps :
+  - Le trajet télécharge d'abord les cartes. Le trajet se prépare dès qu'elles sont là, comme avant.
+  - Les courbes de niveau des mêmes régions sont mises en file derrière les cartes.
+  - La taille annoncée les inclut. Arrêter le téléchargement arrête aussi le terrain.
+  - « Cartes autour de vous » télécharge les régions complètes, comme le téléchargeur d'Organic Maps.
+- **Coût** : environ 10 % de données en plus (38 Mo pour 335 Mo sur le trajet Royan). La barre de progression du volet compte les cartes seulement, car c'est ce qui conditionne le départ.
+- **À vérifier sur émulateur** : télécharger les cartes d'un trajet depuis le volet, attendre la fin du terrain (notification du téléchargeur), puis ouvrir « Cartes hors ligne » : aucune mise à jour ne doit être proposée.
+
+### 10.3 Cohérence téléphone, notification et Android Auto
+- **Une seule source pour le téléphone** : le panneau et la notification lisent `VoltNavTrip.panel`, qui calcule `NavTripSummary` depuis le plan. On y trouve l'arrivée recharges comprises, la prochaine recharge, et la batterie à destination selon le plan quand une recharge reste à faire.
+- **Écart établi sur Android Auto** :
+  - L'heure d'arrivée et le temps restant venaient du routeur seul (`RoutingUtils.createTrip`, `info.totalTimeInSeconds`), donc **sans les recharges**. Le cas décrit dans `NavTripSummary` : un trajet de 9 h 42 recharges comprises affiché 7 h 24.
+  - **Correction** : `VoltCarTripSource`, branché par l'app dans `AndroidAutoSession.onCreate` sur `VoltNavTrip.summary`, la même fonction que le panneau. `NavigationScreen` passe ce total à `RoutingUtils.createTrip`. Sans plan, on garde le temps du routeur.
+  - Test : `VoltCarTripSourceTest` (2 tests).
+- **Différences qui restent, voulues** :
+  - Avec une recharge à venir, Android Auto montre « Recharge dans X km » (et « → ⚡ » dans la barre d'actions) au lieu du pourcentage prévu à destination, faute de place.
+  - Sans recharge, la voiture et le téléphone utilisent la même estimation (`VoltVehicle.snapshot`) et le même marquage de provenance (✎ saisi, SIM simulé).
+  - La distance jusqu'à la recharge est calculée deux fois avec le même algorithme (`RouteCorridor`), sans être partagée.
+- **Domicile et Travail** : tuiles en tête de la grille (`VoltCarPlaces`, tests existants `VoltCarPlacesTest`, 3 tests, verts).
+- **Jour et nuit** : `CarAppSessionBase.onCarConfigurationChanged`, puis `ThemeUtils.update` (`CarContext.isDarkMode`). Le code est inchangé et n'a pas de test automatique.
+- **Reconnexion** :
+  - Si la session Android Auto est recréée pendant un guidage, `onRestoreRoute` pousse `PlaceScreen`. Celui-ci relance aussitôt l'écran de navigation, car le guidage est en voiture.
+  - `updateTrip` n'est plus appelé après l'arrêt par l'hôte ni après `onDestroy` (`mHostNavigationActive`). Le correctif est vérifié dans le code, et `VoltNavigationStopTest` est vert.
+- **Tous ces points sont non validés en voiture.** À faire sur l'unité de test DHU puis dans la Peugeot :
+  - l'heure d'arrivée Android Auto doit être égale à celle du téléphone et de la notification sur un trajet avec recharge ;
+  - jour/nuit (le mode nuit de la DHU) ;
+  - débrancher puis rebrancher en plein guidage : le guidage doit reprendre sans plantage ;
+  - arrêter le guidage depuis Android Auto, puis attendre plus de 30 s.
+
+### 10.4 Retour en navigation et destination conservée
+- Vérifié dans le code, sans changement :
+  - `MwmActivity.handleBackPress` ferme d'abord les panneaux, puis `VoltNavBack.onBack` propose Continuer, Arrêter et garder l'itinéraire, ou Arrêter. Un appui hors du dialogue ou un nouveau Retour vaut « Continuer ».
+  - « Arrêter et garder » revient à la préparation avec les arrêts (`resetToPlanningStateIfNavigating`). La campagne 1 l'a vérifié sur émulateur.
+- **Écart connu, non corrigé (choix produit)** : pendant la **préparation**, Retour ferme l'itinéraire sans confirmation (comportement d'Organic Maps).
+
+### 10.5 Tests de cette finalisation
+- `libs/ev` : 812 tests, 0 échec.
+- `libs/car` : 38 tests, 0 échec.
+- App Robolectric (Google debug arm64) : 252 tests, 0 échec, 21 sautés (captures sans `VOLT_SCREENSHOTS_DIR`).
+- ktlint et detekt (`libs/ev`, `app`) : verts.
+- Captures `VoltScreenshots` paysage et français regardées : aucun chevauchement dans les vues isolées. Le harnais ne simule pas les barres système, d'où la capture dédiée de `VoltInsetsTest`.

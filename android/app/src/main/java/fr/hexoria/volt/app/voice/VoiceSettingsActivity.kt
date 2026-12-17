@@ -20,7 +20,7 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.voice.natural.NaturalEngine
 import fr.hexoria.volt.app.voice.natural.NaturalLabActivity
 import fr.hexoria.volt.app.voice.natural.NaturalVoiceCard
@@ -37,7 +37,7 @@ import fr.hexoria.volt.ev.voice.VoiceSettings
 import kotlin.math.roundToInt
 
 /** Settings > Voix de navigation (toolbar screen, like the other VoltNav settings screens). */
-class VoiceSettingsActivity : BaseToolbarActivity() {
+class VoiceSettingsActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoiceSettingsFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_voice_settings_title

@@ -17,11 +17,11 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.Config
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.routing.AvoidAreasFile
 import fr.hexoria.volt.ev.routing.AvoidZone
 import fr.hexoria.volt.ev.routing.NavigationProfile
@@ -82,7 +82,7 @@ object VoltAvoidAreas {
     }
 }
 
-class VoltAvoidAreasActivity : BaseToolbarActivity() {
+class VoltAvoidAreasActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltAvoidAreasFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_avoid_title

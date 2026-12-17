@@ -180,7 +180,7 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 | Android Auto, écran éteint | aucun changement ; non revérifié |
 | Télémétrie de test (serveur privé, dashboard, collecte volontaire, [TEST_TELEMETRY.md](TEST_TELEMETRY.md)) | développée, tests JVM et serveur ; **non essayée sur téléphone, serveur pas encore déployé** |
 | Intégration Alpha 4 : énergie OBD2 dérivée dans l'estimation en trajet, rapport du moteur dans le laboratoire énergétique, producteurs de télémétrie énergie/OBD2 (trajet, prévision initiale, arrivée) | développée, tests JVM ; **non essayée sur téléphone ni en voiture** ; signe du courant D816 toujours inconnu, donc l'énergie dérivée ne sert qu'après détection en trajet |
-| Corrections de la campagne 1 de l'Alpha 4 (A1 à A8, points mineurs, V1 à V3 : [`reviews/ALPHA4_CAMPAGNE1_FIXES.md`](reviews/ALPHA4_CAMPAGNE1_FIXES.md)) | développées, tests JVM, Robolectric et C++ (`search_tests`) ; **à rejouer sur l'émulateur puis sur téléphone** ; A7 câblé le 17/12 (`VoltSetup.onVehicleChanged`) ; décalage sous la barre d'état en paysage non corrigé |
+| Corrections de la campagne 1 de l'Alpha 4 (A1 à A8, points mineurs, V1 à V3 : [`reviews/ALPHA4_CAMPAGNE1_FIXES.md`](reviews/ALPHA4_CAMPAGNE1_FIXES.md)) | développées, tests JVM, Robolectric et C++ (`search_tests`) ; **à rejouer sur l'émulateur puis sur téléphone** ; A7 câblé le 17/12 (`VoltSetup.onVehicleChanged`) ; barre d'état en paysage et marges système des écrans Volt corrigées dans le code le 17/12 (`reviews/ALPHA4_GLOBAL_REVIEW.md` §8), **à vérifier sur émulateur** |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 

@@ -17,9 +17,9 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltSetup
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.CurrentSign
@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
  * validation status, calibration, sources and fallbacks, engine version; anonymisable export. Display only: nothing
  * here changes a setting or a parameter of the energy model.
  */
-class EnergyLabActivity : BaseToolbarActivity() {
+class EnergyLabActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = EnergyLabFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_energy_lab_title

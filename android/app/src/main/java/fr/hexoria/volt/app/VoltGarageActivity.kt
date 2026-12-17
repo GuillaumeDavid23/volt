@@ -15,9 +15,9 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Garage
@@ -28,7 +28,7 @@ import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import java.text.NumberFormat
 
-class VoltGarageActivity : BaseToolbarActivity() {
+class VoltGarageActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltGarageFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_garage_title

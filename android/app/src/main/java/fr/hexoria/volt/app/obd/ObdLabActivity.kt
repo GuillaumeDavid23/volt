@@ -31,11 +31,11 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltSetup
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.obd.AdapterCandidate
@@ -65,7 +65,7 @@ import kotlin.math.roundToInt
  * Experimental OBD2 lab: adapter search (BLE and paired Classic), vehicle profile, live state, decoded and raw
  * values, simulator and anonymised log export. Meant for tests with the car parked; navigation does not need it.
  */
-class ObdLabActivity : BaseToolbarActivity() {
+class ObdLabActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = ObdLabFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_obd_lab_title

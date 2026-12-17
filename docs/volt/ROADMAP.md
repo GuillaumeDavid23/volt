@@ -177,6 +177,7 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 | Écran Véhicule électrique en tableau de bord | développé, captures Robolectric ; non essayé sur téléphone |
 | Relevé « valeurs du tableau de bord » dans le labo OBD2 (CSV exporté avec les relevés) | développé ; à utiliser pendant l'essai |
 | Android Auto, écran éteint | aucun changement ; non revérifié |
+| Télémétrie de test (serveur privé, dashboard, collecte volontaire, [TEST_TELEMETRY.md](TEST_TELEMETRY.md)) | développée, tests JVM et serveur ; **non essayée sur téléphone, serveur pas encore déployé** |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 

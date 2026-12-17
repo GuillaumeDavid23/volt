@@ -72,8 +72,15 @@ Initialisation : `ATWS ATE0 ATL0 ATS0 ATH1 ATCAF1 ATSP6 ATAT1 ATFCSD300000 ATFCS
 | Tension pack | `22 D815` | (A·256+B)/16 V | `SINGLE_SOURCE` (deux profils WiCAN de même origine ; classé « recoupé » à tort le 15/12) | WiCAN e-208, Mokka-e |
 | Courant pack | `22 D816` | 32 bits /64 − 1200 A, signe inconnu | `SINGLE_SOURCE` | WiCAN Mokka-e |
 | Température moyenne | `22 D877` | (A·256+B)/10 − 40 °C | `SINGLE_SOURCE` | WiCAN Mokka-e |
-| Énergie disponible | `22 D865` | raw/64, unité probable kWh | `SINGLE_SOURCE` | WiCAN Mokka-e |
-| SoH | `22 D860` | (B·256+C)/16 % | `SINGLE_SOURCE` | WiCAN e-208 |
+| Énergie disponible | `22 D865` | raw/64, unité probable kWh | `SINGLE_SOURCE` (code inchangé, voir note) | WiCAN Mokka-e ; OBDb Peugeot-e-208 (`208_HVBAT_KWH`, /64 kWh) |
+| SoH | `22 D860` | (B·256+C)/16 % | `SINGLE_SOURCE` (code inchangé, voir note) | WiCAN e-208 ; OBDb Peugeot-e-208 (`208_HVBAT_SOH`, bix 8, /16 %) |
+
+Note Alpha 4 (17/12/2026) : OBDb (github.com/OBDb/Peugeot-e-208, `signalsets/v3/default.json`, CC BY-SA) donne les mêmes
+formules pour `D865` et `D860`. Les niveaux de confiance du profil **ne sont pas relevés** dans le code : changer un niveau
+modifie l'empreinte du profil et annulerait la validation déjà donnée par le conducteur. L'énergie `D865` n'entre dans les
+calculs qu'après le contrôle automatique à trois niveaux (`EnergyCheck`, voir `RANGE_AUDIT.md`). OBDb documente aussi
+`D434` (température extérieure, ECU 6A2 → 682) et `D49C` (compteur) : non ajoutés pour la même raison, à faire avec la
+prochaine version du décodeur. Aucune source ne documente l'autonomie affichée par la voiture.
 
 Non trouvés en UDS : état de charge en cours, puissance de charge. OVMS travaille sur des trames diffusées (0x462, 0x522) sans décodage stable pour l'e-208.
 

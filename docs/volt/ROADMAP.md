@@ -155,9 +155,25 @@ sont encore corrigés ; le reste vient ici et ne retarde pas la livraison. Chang
 | Péages | Grilles des autres sociétés (ASF, Cofiroute, Sanef, SAPN, ALIS…) ; vérifier les noms des gares OSM sur 20 trajets APRR/AREA | sources et essais |
 | Péages | Liste brute des gares en double dans le journal `VoltTolls` (le calcul les dédoublonne) | cosmétique |
 | Android Auto | Comparaison d'itinéraires et fiche de recharge sur l'écran de la voiture | nouveau |
-| OBD2 | Suggestion du véhicule par l'adaptateur ; niveaux de confiance d'après les relevés de l'essai | après l'essai |
+| OBD2 | Suggestion du véhicule par l'adaptateur ; niveaux de confiance d'après les relevés de l'essai (voir section Alpha 4 ci-dessous) | après l'essai |
 | Trafic | Bison Futé et Predictive Traffic (PR 50) | hors livraison Alpha 3 (décision du 17/12) |
 | Trajet | Smart Journey, pauses intelligentes | idée, hors livraison Alpha 3 |
+
+## Alpha 4 : OBD2 simple et autonomie fiable (en cours, branche `claude/project-thread-0rzviz`)
+
+Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km, tableau de bord Peugeot 80 km). Audit :
+[`RANGE_AUDIT.md`](RANGE_AUDIT.md). **Ne pas fusionner avant l'analyse des premiers essais Vgate sur la e-208.**
+
+| Point | État |
+|---|---|
+| Autonomie fondée sur l'énergie lue (si contrôlée), sinon SoC × capacité × SoH ; SoH jamais appliqué deux fois ; pas de facteur hivernal fixe ; fourchette affichée ; prudence pour la planification | développé, tests unitaires |
+| Contrôle automatique de l'énergie OBD2 sur 3 niveaux de SoC (`EnergyCheck`) | développé, tests unitaires + simulateur ; **à valider sur la voiture** |
+| Apprentissage de la consommation sur la même base d'énergie (facteur max 1,6) | développé, tests unitaires ; à valider sur trajets réels |
+| Assistant de connexion en 3 étapes (recherche, appairage, vérification) | développé, capture Robolectric ; **non essayé sur téléphone** |
+| Adaptateur mémorisé par véhicule | développé ; non essayé sur téléphone |
+| Écran Véhicule électrique en tableau de bord | développé, captures Robolectric ; non essayé sur téléphone |
+| Relevé « valeurs du tableau de bord » dans le labo OBD2 (CSV exporté avec les relevés) | développé ; à utiliser pendant l'essai |
+| Android Auto, écran éteint | aucun changement ; non revérifié |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 

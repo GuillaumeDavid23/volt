@@ -1,0 +1,176 @@
+# Moteur énergétique `energy-2.0` (Alpha 4)
+
+Rédigé le 17/12/2026 après l'essai Boufflers → Lidl Hesdin. Branche `alpha4/energy`.
+
+**Statut honnête.** Tout ce qui suit est vérifié par des tests JVM sur des **scénarios synthétiques** (routes construites à la main, conditions choisies). **Rien n'est validé sur route**, ni sur téléphone, ni dans Android Auto. L'objectif d'un écart de 1 à 2 points de batterie à l'arrivée après calibration est un **objectif**, pas un résultat. Aucun coefficient n'a été ajusté pour retrouver un trajet.
+
+## 1. Audit de l'essai Boufflers → Hesdin
+
+### 1.1 Les faits
+
+| Donnée | Valeur | Source |
+|---|---|---|
+| Voiture | Peugeot e-208 2020, 50 kWh bruts, 46,3 kWh utiles, 100 kW | ev-database car 1168 |
+| SOH lu (D860) | 90,56 % | OBD2, décodage à une seule source |
+| Départ / prévu / réel | 37 % / 34 % / ≈ 30 % | Guillaume |
+| Points consommés | 7 affichés, donc **6 à 8** (chaque niveau est arrondi à ± 0,5) | |
+| Distance | **≈ 15 km**, pas 25-30 km (voir 1.3) | coordonnées des tests existants |
+| Météo | soir d'hiver ; MET Norway donnait 5,8 °C à Hesdin à 18 h UTC, vent 3,9 m/s du sud-sud-est ; « 3 °C » d'après la consigne | prévision capturée (`metno_compact_sample.json`) |
+
+### 1.2 D'où venaient les « 3 points »
+
+Pendant la navigation, l'arrivée était calculée par `VoltVehicle.Model.arrivalSoc` : **un seul tronçon** de la distance restante à la **vitesse moyenne** du routeur, avec `EnergyConsumptionEstimator` version `energy-1` :
+
+- consommation = 160 Wh/km (profil `PEUGEOT_E208_2020`, à 90 km/h) × (0,45 + 0,55 × (v/90)²) ; à 60 km/h environ : 0,69 × 160 ≈ 111 Wh/km ; à la vitesse moyenne de la route synthétique (60,5 km/h) ≈ 112 Wh/km ;
+- **aucune température** (`TripConditions()` vide : l'arrivée n'en passait jamais), **aucun chauffage**, **aucun dénivelé** (un seul tronçon plat), aucun arrêt ;
+- conversion en points avec `RangeEstimator.capacityKwh` : le SOH n'étant pas validé, 46,3 kWh (batterie neuve), 0,463 kWh par point.
+
+Sur 15,5 km : 1,73 kWh / 0,463 = **3,7 points**, affiché 37 → 34 %. Le test `BoufflersHesdinScenarioTest.theLegacyModelReproducesTheOptimisticPrediction` le reproduit.
+
+Le préparateur de trajet (planificateur) utilisait le même modèle avec des tronçons de 1 km (dénivelé compris, coefficient de récupération 60 %) mais lui non plus sans température (`TripConditions()` par défaut dans `VoltTripPrep`).
+
+### 1.3 La distance
+
+Les tests existants placent Boufflers (50,258 ; 2,019) et la borne de Hesdin (50,3715 ; 2,0275) à **12,6 km à vol d'oiseau** : la route fait environ 15 km. Le modèle Alpha 3 aurait donné **6,8 points** sur 28 km, pas 3 : la prévision « 34 % » n'est cohérente qu'avec ≈ 15 km. **La distance de 25-30 km de la consigne est donc probablement fausse** ; à confirmer avec le compteur kilométrique du trajet.
+
+### 1.4 Ce que les 7 points réels impliquent
+
+| Énergie d'un point | kWh pour 7 points (6-8) | Wh/km sur 15,5 km |
+|---|---|---|
+| 46,3 × 0,9056 / 100 = 0,419 kWh (SOH lu) | 2,93 (2,52-3,35) | 189 (163-216) |
+| 46,3 / 100 = 0,463 kWh (batterie neuve) | 3,24 (2,78-3,70) | 209 |
+| 13,52 / 38 = 0,356 kWh (énergie D865 lue au 1er essai) | 2,49 (2,14-2,85) | 161 |
+
+Soit une consommation **d'hiver** (ev-database : 171 Wh/km en ville par temps froid, 201 en mixte), de 1,5 à 1,9 fois ce que le modèle Alpha 3 supposait.
+
+### 1.5 Capacités e-208 et ce que l'app choisit
+
+| Génération | Brute | Utile | Moteur | Profil VoltNav |
+|---|---|---|---|---|
+| 2019-2023 (e-CMP) | 50 kWh | 46,3 kWh | 100 kW | `PEUGEOT_E208_2020` (« Peugeot e-208 (2020) ») |
+| 2023+ | 51 kWh | 48,1 kWh | 115 kW | `PEUGEOT_E208_2023` (« Peugeot e-208 51 kWh (2023+) ») |
+
+Le garage préremplit avec `GarageVehicle.fromProfile` (id et `catalogId` = id du profil) ; la migration d'avant le garage retient `PEUGEOT_E208_2020`. Le catalogue ouvert propose aussi des entrées OpenEV/ADEME dont la consommation est estimée (WLTP × 1,2) : un véhicule ajouté par ce chemin n'a pas les paramètres physiques publiés et reçoit les **valeurs par défaut de classe** (§3.3). Guillaume doit vérifier dans « Mes véhicules » que sa voiture est bien « Peugeot e-208 (2020) ».
+
+SOH : appliqué seulement s'il est validé (`RangeEstimator.energyKwh`), jamais en plus d'une énergie mesurée. D860 n'est pas validé : l'app compte encore 0,463 kWh par point, ce qui sous-estime de 10 % les points consommés si le SOH lu est juste. Rien n'a changé ici (couche OBD2 hors périmètre).
+
+## 2. Ce qui change
+
+- Nouveau paquet `android/libs/ev/.../energy/` (Kotlin pur, testé en JVM) : `PhysicsEnergyModel`, `VehicleEnergyParams` + `EnergyParamsCatalog`, `EnergyEnvironment`, `EnergyUncertainty`, `Weather.kt` (MET Norway, cache, échantillonnage, défauts saisonniers), `InTripEnergy` (+ `ObservedEnergySource`), `EnergyReport` / `EnergyPrediction`.
+- `EnergyConsumptionEstimator` porte deux moteurs : `energy-2.0` quand des paramètres physiques sont donnés, `energy-1` sinon (tests du planificateur, repli). `engineVersion` est exposé.
+- `RouteSegment` gagne `headingDeg`, `startS`, `lat`, `lon` (remplis par `RouteCorridor`, valeurs par défaut neutres).
+- Le planificateur (`RouteProfile`, `PlanCheck`, détours) compte l'**énergie prudente** (`planningSegmentKwh`).
+- `ArrivalEstimate.of(..., prudentSoc)` : le pourcentage affiché reste le central, l'avertissement « arrivée basse » se lève dès que le prudent passe sous la réserve.
+- App : `VoltSetup` active le moteur physique (`VoltVehicle.useEnergyModel`), branche la route restante (`VoltVehicle.routeAhead`), l'état de navigation (`setNavigating`), la météo du point courant pour l'apprentissage ; `VoltTripPrep` fixe l'heure de départ et lance la météo ; `VoltWeather.kt` (nouveau) fait les appels réseau ; `DrivingAlertCenter` applique le rapport observé/prévu du trajet. Attribution MET Norway dans « À propos ».
+- **Aucun nouveau JNI, aucun fichier amont modifié** : altitude et temps par tronçon viennent de `nativeGetRouteEnergyProfile` (existant, `libs/routing/volt_route_profile.cpp`).
+
+## 3. Modèle physique par tronçon
+
+Tronçons de 1 km (`RouteCorridor`), énergie côté batterie, en Wh, avec sa décomposition.
+
+### 3.1 Équations
+
+Pour un tronçon de longueur L, vitesse v (routeur), dénivelé Δh, durée t = L / v :
+
+- roulement : F_r = m·g·Crr·(1 + 0,006·max(0, 20 − T))·k_pluie, k_pluie = 1,15 si précipitations ≥ 0,2 mm/h, 1,3 en neige ;
+- air : F_a = ½·ρ(T)·Cd·A·(v + w)·|v + w|, ρ(T) = 101 325 / (287,05 × (T + 273,15)), w = composante du vent de face = 0,7 × vent à 10 m × cos(direction d'où vient le vent − cap) ;
+- pente : m·g·Δh ;
+- travail aux roues W = (F_r + F_a)·L + m·g·Δh ;
+- si W ≥ 0 : batterie = W / η (η = 0,85) × (1 + pertes batterie froide), pertes = 0,5 %/°C sous 20 °C de batterie, 15 % au plus ;
+- si W < 0 : batterie = W × η_r × d(T_batt) (η_r = 0,70, d = 1 − 2 %/°C sous 10 °C, ≥ 0,5), plafonné à P_regen_max × d × t ;
+- ralentissements (le routeur ne donne pas les carrefours) selon la vitesse : nombre par km et vitesses haute/basse relatives à la moyenne (ville < 35 km/h : 2/km de 1,4 v à l'arrêt ; village < 55 : 1/km de 1,3 v à 0,3 v ; route < 75 : 0,4/km de 1,2 v à 0,5 v ; voie rapide < 95 : 0,15/km de 1,15 v à 0,5 v ; autoroute : 0,05/km de 1,1 v à 0,7 v). Énergie cinétique ½·1,05·m·(v_h² − v_b²) / η, dont 75 % du freinage récupéré à η_r ;
+- auxiliaires : (0,25 kW + clim) × t ; chauffage sous 16 °C = min(P_max, 0,08 kW/°C × (21 − T)) / COP ; climatisation au-dessus de 24 °C = 0,12 kW/°C ; COP = 1 (résistif) ou 2,0 + 0,07·T borné à [1,3 ; 3] (pompe à chaleur) ;
+- mise en température de l'habitacle au départ (premier tronçon d'un trajet, voiture garée) : 0,025 kWh/°C × (21 − T) / COP ;
+- température batterie inconnue : air + 5 °C (la température D877 n'est pas validée).
+
+### 3.2 Contributions (`EnergyContributions`, Wh)
+
+`speed_wh` (roulement + air à 20 °C, sec, sans vent), `elevation_wh` (montées), `regen_wh` (descentes et freinages rendus, négatif), `aux_wh` (base, chauffage/clim, mise en température), `temp_wh` (air plus dense, pneus froids, pertes et récupération réduite de la batterie froide), `wind_wh`, `weather_wh` (pluie, neige), `urban_wh` (relances), `calibration_wh` (correction apprise). Leur somme est exactement le total (test `contributionsAddUpToTheTotal`).
+
+### 3.3 Paramètres et sources
+
+| Paramètre | e-208 2020 / 2023 | Source | Défaut de classe |
+|---|---|---|---|
+| Masse | 1530 kg (UE, conducteur compris) | ev-database 1168 / 1836 | masse du profil |
+| Cd × A | 0,33 × 2,25 = 0,74 m² | evkx.net (e-208 50 kWh gen1) | 0,72 m² |
+| Crr | 0,009 | ordre de grandeur des étiquettes pneus B-C | 0,010 |
+| η traction / récupération | 0,85 / 0,70 | ordres de grandeur publiés pour les VE actuels | idem |
+| Récupération max | 50 kW | hypothèse prudente (non publiée) | 50 kW |
+| Chauffage | pompe à chaleur | ev-database 1168 (« heat pump: yes ») — **à confirmer sur la voiture de Guillaume** | résistif |
+| Auxiliaires, pertes habitacle, mise en température | 0,25 kW, 0,08 kW/°C, 0,025 kWh/°C | ordres de grandeur, documentés dans `VehicleEnergyParams` | idem |
+
+Contrôle **sans ajustement** contre ev-database (e-208, 110 km/h) : le modèle donne 188 Wh/km à 20 °C (ev-database : 189 en doux) et 255 Wh/km à −10 °C (244 en froid). Test `e208HighwayIsNearEvDatabaseWithoutFitting` (tolérances 8 et 12 %).
+
+Consommation du modèle, e-208, plat, trajet déjà commencé (Wh/km) :
+
+| v (km/h) | −10 °C | 0 °C | 3 °C | 10 °C | 20 °C |
+|---|---|---|---|---|---|
+| 30 | 192 | 144 | 134 | 117 | 102 |
+| 50 | 193 | 156 | 148 | 134 | 122 |
+| 80 | 190 | 162 | 156 | 143 | 131 |
+| 90 | 215 | 186 | 179 | 166 | 153 |
+| 110 | 255 | 226 | 218 | 203 | 188 |
+| 130 | 320 | 286 | 278 | 259 | 241 |
+
+Pas de « facteur hiver » : la température vient d'une donnée (mesure de la voiture, prévision, ou défaut saisonnier marqué comme tel) et agit par la physique.
+
+### 3.4 Résultat sur Boufflers → Hesdin (synthétique)
+
+Route synthétique de 15,5 km (village, D-routes à 80-85 km/h sur le plateau entre Authie et Canche, +85 m / −90 m, village, rues de Hesdin), 3 °C, habitacle froid au départ, pompe à chaleur :
+
+| Contribution | Wh |
+|---|---|
+| vitesse | 1 463 |
+| montées | 417 |
+| descentes et freinages rendus | −535 |
+| auxiliaires (dont mise en température) | 434 |
+| froid (air, pneus, batterie) | 224 |
+| relances | 520 |
+| **total** | **2 522**, soit **6,0 points** (0,419 kWh/point) ; prudent 2,80 kWh = 6,7 points |
+
+Avec chauffage résistif : **7,1 points**. Avec 5,8 °C (prévision MET Norway) : 5,7 points. Sur 28 km : 10,5 points (ce qui confirme que 28 km ne correspond pas à l'observation).
+
+Lecture honnête : la physique explique la plus grande partie de l'écart (3,7 → 6,0 points) sans coefficient de trajet, mais tombe **en bas** de la fourchette observée (6-8). Le point restant peut venir du type de chauffage, de vitesses réelles plus hautes que celles du routeur, de la batterie froide (D877 non validé), ou d'un point de SOC qui vaut plus que 0,419 kWh. Seuls des trajets mesurés (compteur d'énergie OBD2 de l'autre chantier) trancheront. Le modèle n'a **pas** été ajusté pour atteindre 7.
+
+## 4. Altitude, vitesses et météo
+
+- **Altitude** : `nativeGetRouteEnergyProfile` renvoie pour chaque point de route la distance, le temps et l'altitude des cartes hors ligne (`RouteSegment` d'Organic Maps). `RouteCorridor.hasAltitudes` dit si la carte en avait ; sans altitude, l'incertitude s'élargit.
+- **Vitesses** : temps du routeur par tronçon (vitesses par segment d'OSM). La classe de route n'est pas exposée par le JNI : elle est **déduite de la vitesse**, honnêtement, pour les ralentissements et les bandes d'apprentissage. Trafic temps réel : non branché (le chantier trafic ne modifie pas les temps du routeur).
+- **Météo** : MET Norway Locationforecast 2.0 *compact* (api.met.no), données CC BY 4.0, usage commercial permis avec attribution ; User-Agent `VoltNav/<version> github.com/GuillaumeDavid23/volt`, sans adresse e-mail.
+  - points demandés : départ, puis un point tous les 50 km, et l'arrivée (`RouteWeatherPlan`) ; 15 points pour Boufflers → Royan, 1 ou 2 pour un trajet local, 20 au plus ; **jamais un appel par tronçon** ;
+  - chaque point est ramené au **centre d'une maille de 0,1°** (≈ 10 km) avant l'envoi : ni le départ ni l'arrivée exacts ne partent ;
+  - cache disque `volt_weather_cache.txt` par maille et par heure, redemandé après 2 h, heures passées de plus de 6 h effacées ; réutilisé entre recalculs et trajets ;
+  - lecture : température, vent (force, direction), pluie de l'heure suivante (ou des 6 h suivantes ÷ 6) ; heure de passage = départ + temps du routeur ; prévision à moins de 40 km et 3 h ;
+  - hors ligne : dernière prévision gardée (`CACHED_FORECAST` au-delà de 3 h), sinon **défaut saisonnier** (normales mensuelles du nord de la France, −3 °C la nuit), marqué `SEASONAL_DEFAULT` dans le rapport et élargissant la marge ;
+  - la navigation n'attend jamais la météo : le plan est calculé tout de suite (cache ou défaut), la prévision sert aux calculs suivants (arrivée en navigation, alertes, plan suivant).
+- Température lue sur la voiture : utilisée quand la batterie en fournit une (`BatteryState.outsideTempC`), prioritaire sur la prévision autour de la voiture.
+
+## 5. Incertitude, prudence et recalcul en trajet
+
+- Part d'incertitude (≈ un écart-type, `EnergyUncertainty`) : paramètres publiés 10 %, défauts de classe 18 % (réduits par l'apprentissage en √(150 / (150 + km appris)), 4 % au moins), météo prévue 4 %, en cache 6 %, mesurée 5 %, défaut saisonnier 12 %, sans altitude 5 %, combinées en somme quadratique. Ces parts sont des **choix de VoltNav**, à revoir avec les trajets mesurés.
+- Prévision prudente = centrale × (1 + part). Le planificateur, le contrôle de plan et les détours comptent la prudente ; l'affichage montre la centrale.
+- En navigation (`InTripEnergy`) : à chaque lecture, énergie réellement perdue (baisse de SOC × kWh par point, ou compteur `ObservedEnergySource` quand il couvre au moins 80 % du temps) contre énergie prévue pour la distance parcourue. Rapport = 1 + (observé / prévu − 1) × prévu / (prévu + a priori), a priori 2 kWh avec le SOC entier (un point arrondi au début ne fait pas basculer), 0,5 kWh avec le compteur ; borné à [0,7 ; 1,8]. Un nouvel itinéraire garde ce qui a été appris ; une recharge repart de zéro. L'arrivée centrale et la prudente (incertitude réduite par les km observés, plus l'erreur de lecture : 2 points pour un niveau saisi) sont recalculées à chaque lecture sur la **route restante** (pentes, vitesses, météo).
+- Si l'arrivée prudente passe sous la réserve : l'écran principal passe en « arrivée basse » (le pourcentage affiché reste le central) et les alertes de recharge existantes (`ChargeOutlook`, qui reçoivent maintenant le rapport observé/prévu) prennent le relais pour proposer une recharge. Les arrêts du conducteur ne sont jamais retirés ; aucun arrêt n'est modifié automatiquement en roulant.
+- Écran secondaire : `VoltVehicle.energyReport(segments, elevationKnown)` renvoie un `EnergyReport` en lecture seule (prévision, contributions, sources et replis, état de calibration, version du moteur, correction en trajet). L'écran « labo » est à construire par un autre chantier.
+
+## 6. Apprentissage par véhicule
+
+- Une fenêtre (entre deux niveaux fiables, ≥ 20 km et ≥ 8 points, comme avant) devient un `CalibrationSample` : rapport énergie réelle / modèle **brut** (sans correction), km, vitesse moyenne de roulage, température et pluie du moment (prévision au point courant).
+- Facteur global = médiane pondérée par les km des fenêtres retenues, rétrécie vers le modèle physique : 1 + (médiane − 1) × km / (km + 100). Fenêtre aberrante (au-delà de 3 écarts absolus médians, dès 4 fenêtres ; ou rapport hors [0,6 ; 1,6]) ignorée. Pas de plus de 0,15 par fenêtre, facteur borné à [0,75 ; 1,6]. 40 fenêtres gardées.
+- Bandes : vitesse (ville < 45, route < 75, voie rapide < 100, autoroute), température (< 2, < 10, < 20, au-delà), pluie ; chaque bande ajuste le facteur global avec un a priori plus fort (80 km) et seulement avec 30 km de données dans la bande.
+- Sans OBD2 : les niveaux saisis au départ, aux arrêts et à l'arrivée alimentent l'apprentissage comme avant, marqués « estimé ».
+- Persistance : `volt_garage.json`, clé `learned` versionnée (`engine`, `samples`, `legacyFactor`). **Migration** : un facteur appris contre `energy-1` est gardé en `legacyFactor`, **non appliqué** (il compensait le froid, le chauffage et les pentes que le nouveau modèle compte déjà) ; l'apprentissage repart du modèle physique. Le facteur global d'avant le garage (Alpha 2) suit le même chemin.
+
+## 7. Tests (tous synthétiques)
+
+Nouveaux tests JVM (`libs/ev/src/test/.../energy/`) : physique (somme des contributions, ev-database sans ajustement, hiver, 130 km/h, ville, pentes, vent de face et arrière, pluie et neige, batterie froide, mise en température, pompe à chaleur, défauts de classe), Boufflers → Hesdin, météo sur la réponse MET Norway capturée le 17/12 (lecture, cache, échantillonnage, défauts), calibration (rétrécissement, aberrants, bandes, migration, fichier garage), recalcul en trajet (consommation plus forte, arrondi, nouvel itinéraire, recharge, compteur), planification (prudence, Amiens, Royan sur le pack IRVE réel, hiver ≥ doux en arrêts), `VoltVehicle` en moteur physique (route restante, SOH 80 %, niveau saisi sans OBD2). Les tests existants (Amiens, Royan, planificateur, apprentissage, audit d'autonomie) restent verts.
+
+## 8. Points ouverts
+
+1. Confirmer la distance réelle Boufflers → Lidl Hesdin et le type de chauffage de la e-208 de Guillaume (pompe à chaleur ou résistif : 6,0 contre 7,1 points).
+2. Valider sur route : relever pour chaque trajet départ, arrivée, distance, température ; comparer avec `EnergyReport`.
+3. Brancher le compteur d'énergie OBD2 (`obd/MeasuredEnergy.kt`, autre chantier) sur `VoltVehicle.tripEnergy.meter` via un adaptateur `ObservedEnergySource`.
+4. La prévision météo n'arrive qu'après le premier plan d'un itinéraire jamais vu : le plan suivant (ou le recalcul en navigation) l'utilise. Replanifier à l'arrivée de la météo reste à décider (risque de clignotement).
+5. Paramètres sans source spécifique : Crr, rendements, récupération max, auxiliaires, pertes habitacle. À calibrer par les trajets mesurés, jamais par un trajet isolé.
+6. Kona et véhicules du catalogue ouvert : défauts de classe tant qu'aucune source Cd·A / masse n'est citée.
+7. La température batterie (D877) et le SOH (D860) restent hors calcul tant que leur décodage n'est pas validé.

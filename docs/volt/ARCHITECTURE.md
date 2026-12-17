@@ -45,7 +45,7 @@ Les noms du cahier des charges correspondent à ces classes :
 | Multi-sources | `TelemetrySource`, `PriorityVehicleDataProvider` | Testé, pas encore branché |
 | VehicleProfile | `VehicleProfile.PEUGEOT_E208_2020` | Fait ; ajouter un véhicule = ajouter une instance |
 | BatteryState | `BatteryState` + `DataOrigin` (mesuré / estimé / simulé) | Fait, testé |
-| EnergyConsumptionEstimator | `EnergyConsumptionEstimator` | Modèle simple + apprentissage, testé |
+| EnergyConsumptionEstimator | `EnergyConsumptionEstimator` + `ev/energy/` (`PhysicsEnergyModel`, `EnergyEnvironment`, `Weather`, `InTripEnergy`, `EnergyReport`) + `range/EnergyCalibration` ; météo `app/VoltWeather.kt` | Moteur physique `energy-2.0` (voir [ENERGY_MODEL.md](ENERGY_MODEL.md)), testé en JVM sur scénarios synthétiques ; **non validé sur route** |
 | ChargingCurve | `ChargingCurve` | Fait, testé |
 | EVRoutePlanner / ChargingOptimizer | `EVRoutePlanner` (Dijkstra sur (arrêt, SoC)) + `VoltRouteCharging` (app) | Testé ; branché sur le calcul d'itinéraire, **jamais essayé sur un vrai trajet** |
 | ChargingStationProvider | `IrvePack`, `GridStationIndex`, `CompositeStationProvider` | Pack IRVE embarqué, testé |
@@ -94,7 +94,9 @@ SimulatedVehicleDataProvider ─────────────────
 
 ## Modèle énergétique
 
-Consommation de référence (160 Wh/km à 90 km/h pour l'e-208) découpée en 45 % de pertes constantes et 55 % d'aérodynamique proportionnelle à v². S'y ajoutent m·g·h en montée (rendement 88 %), 60 % de récupération en descente, et une surconsommation par degré sous 15 °C ou au-dessus de 25 °C avec climatisation. Un facteur de correction unique apprend des trajets réels (moyenne glissante, bornée entre 0,6 et 1,6, trajets de moins de 5 km ignorés).
+Depuis `energy-2.0` (Alpha 4), l'app utilise le modèle physique par tronçon décrit dans [ENERGY_MODEL.md](ENERGY_MODEL.md) : masse, Cd·A, roulement selon température et pluie, vitesse du routeur, ralentissements, dénivelé et récupération, auxiliaires (chauffage, climatisation, mise en température), batterie froide, vent le long du cap ; prévision centrale et prudente (le planificateur utilise la prudente). Météo MET Norway (CC BY 4.0) sur quelques points de l'itinéraire, cache disque, repli saisonnier signalé. Aucun nouveau crochet dans le code amont : l'altitude et les temps par tronçon viennent du JNI existant `nativeGetRouteEnergyProfile`.
+
+Ancien modèle (`energy-1`, gardé pour les tests du planificateur et comme repli sans paramètres physiques) : consommation de référence (160 Wh/km à 90 km/h pour l'e-208) découpée en 45 % de pertes constantes et 55 % d'aérodynamique proportionnelle à v². S'y ajoutent m·g·h en montée (rendement 88 %), 60 % de récupération en descente, et une surconsommation par degré sous 15 °C ou au-dessus de 25 °C avec climatisation. Un facteur de correction unique apprend des trajets réels (moyenne glissante, bornée entre 0,6 et 1,6, trajets de moins de 5 km ignorés).
 
 ## Notifications
 

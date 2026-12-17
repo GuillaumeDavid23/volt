@@ -110,7 +110,7 @@ object VoltGarage {
         val after = garage.put(vehicle.copy(learned = learned))
         GarageFile.write(file(context), after)
         cached = after
-        if (after.selectedId == vehicleId) VoltVehicle.restoreCorrectionFactor(learned.effectiveFactor)
+        if (after.selectedId == vehicleId) VoltVehicle.restoreLearning(learned)
     }
 
     /** An id not used in [garage], readable when possible ([base], then base-2, base-3…). */

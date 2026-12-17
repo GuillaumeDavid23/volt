@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
 import fr.hexoria.volt.app.obd.ObdReadingsStore
@@ -24,11 +25,16 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DrivingDetector
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
+import fr.hexoria.volt.ev.RouteAheadSource
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.RouteProfileCache
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.EnergyEngine
+import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.ObdOwnership
@@ -97,6 +103,7 @@ object VoltSetup {
     val estimate = SocEstimator(
         { km, speedKmh -> VoltVehicle.estimator.segmentKwh(RouteSegment(km, speedKmh)) },
         { VoltVehicle.profile.usableCapacityKwh },
+        rawKwhFor = { km, speedKmh -> VoltVehicle.estimator.rawSegmentKwh(RouteSegment(km, speedKmh)) },
     )
 
     private var readings: ObdReadingsStore? = null
@@ -163,11 +170,15 @@ object VoltSetup {
     private fun startLearning(app: Context) {
         appContext = app
         val vehicle = VoltGarage.selected(app)
-        val knowledge = vehicle?.learned ?: LearnedConsumption()
-        // Empty garage: the factor learned before the garage keeps applying, as in Alpha 2.
-        val legacy = PreferenceManager.getDefaultSharedPreferences(app)
-            .getFloat(VoltRouteCharging.KEY_CORRECTION, 1f).toDouble()
-        VoltVehicle.restoreCorrectionFactor(if (vehicle == null) legacy else knowledge.effectiveFactor)
+        // Physics engine (energy-2.0): a factor learned against the Alpha 1-3 model is kept for reference only
+        // (LearnedConsumption.forEngine), the empty garage's Alpha 2 factor is not applied either.
+        val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
+        val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId)
+        VoltVehicle.useEnergyModel(params, knowledge)
+        // Saved once in the new format, the old factor kept in legacyFactor (start runs on the main thread).
+        if (vehicle != null && knowledge != vehicle.learned) VoltGarage.recordLearning(app, vehicle.id, knowledge)
+        VoltWeather.init(app)
+        installRouteAhead()
         learner.reset(knowledge)
         val id = vehicle?.id
         estimate.onSegment = if (id == null) null else learner::onSegment
@@ -179,9 +190,33 @@ object VoltSetup {
     private val learnedOnMain = Handler(Looper.getMainLooper())
 
     /** Fed by [estimate] with each stretch between two reliable levels. */
-    private val learner = ConsumptionLearner({ VoltVehicle.profile.usableCapacityKwh }) { learned ->
+    private val learner = ConsumptionLearner({
+        VoltVehicle.profile.usableCapacityKwh
+    }, VoltWeather::windowWeather) { learned ->
         val id = learningFor ?: return@ConsumptionLearner
         learnedOnMain.post { appContext?.let { VoltGarage.recordLearning(it, id, learned) } }
+    }
+
+    private val routeCache = RouteProfileCache()
+    private var routeGeneration = 0
+    private var routeAheadInstalled = false
+
+    /**
+     * The arrival estimate follows the route still ahead (climbs, speeds, weather) instead of a flat average. The
+     * route copy is a JNI call: made on the main thread only, other threads get the cached copy.
+     */
+    private fun installRouteAhead() {
+        if (routeAheadInstalled) return
+        routeAheadInstalled = true
+        RoutingController.get().addRouteBuiltListener { routeGeneration++ }
+        VoltVehicle.routeAhead = RouteAheadSource { remainingKm ->
+            val controller = RoutingController.get()
+            if (!controller.isNavigating || !controller.isVehicleRouterType) return@RouteAheadSource null
+            val onMain = Looper.myLooper() == Looper.getMainLooper()
+            routeCache.corridor(routeGeneration, if (onMain) remainingKm else 0.0) {
+                if (onMain) Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } else null
+            }?.segmentsAhead(remainingKm)
+        }
     }
 
     private fun restoreManual(app: Context) {
@@ -382,6 +417,7 @@ object VoltSetup {
         }
         RoutingController.get().addNavigationStateListener { active ->
             navigating = active
+            VoltVehicle.setNavigating(active)
             updateDriving(app)
             if (active) {
                 resume()

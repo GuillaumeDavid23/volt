@@ -300,6 +300,9 @@ object VoltTripPrep {
         options.reset(gen)
         firstCharger = null
         planCorridor = corridor
+        // Weather at the time of passage from now; forecasts arrive in the background and serve the next estimates.
+        VoltVehicle.setDeparture(System.currentTimeMillis())
+        VoltWeather.refresh(ctx, corridor)
         val vehicle = VoltVehicle.planningProfile()
         planProfile = vehicle
         val kwh = VoltVehicle.estimator.routeKwh(corridor.segments)

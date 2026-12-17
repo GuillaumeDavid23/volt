@@ -1,6 +1,6 @@
 # Avancement de VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 15:10 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
+Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 15:43 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
 
 **Développement : 98 % · Validation réelle : 66 %** (moyennes pondérées par importance × complexité).
 
@@ -19,7 +19,7 @@ Périmètre gelé par Guillaume le 17/12 à 15h05 : plus de nouveau chantier fon
 - ⬜ APK unique versionnée avec SHA-256 et changelog (À faire)
 - ✅ Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto) (Satisfait) : docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d)
 
-Tests (commit `6353e7ce`) : 0 réussis, 0 échoués, 15 restants.
+Tests (commit `6353e7ce`) : 2 réussis, 0 échoués, 13 restants.
 
 Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 trajets avant d'en faire le défaut; Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan); Durée des calculs par les bornes : mesurer sur le S26 puis réduire; « Recharger d'abord à … » : distance par la route plutôt que ×1,35; Grilles des autres sociétés de péage ; noms des gares OSM sur 20 trajets; Gares en double dans le journal VoltTolls (cosmétique); Comparaison d'itinéraires et fiche de recharge sur Android Auto; Suggestion du véhicule par l'adaptateur ; confiance OBD2 d'après les relevés; Bison Futé et Predictive Traffic (PR 50); Smart Journey, pauses intelligentes; VoltNav Vehicle Intelligence; Trafic (PR 50) › Influence sur l'itinéraire; Android Auto › Coût et comparaison sur AA; Android Auto › Arrivée probable sur AA; Péages › Sanef et autres sociétés
 

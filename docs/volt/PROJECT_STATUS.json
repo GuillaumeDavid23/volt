@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T14:10:57+00:00",
+  "updated": "2026-12-17T14:43:06+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -709,6 +709,12 @@
       "t": "2026-12-17T12:24:00+00:00",
       "kind": "note",
       "text": "Tableau de bord en ligne sur le NAS (Tailscale)"
+    },
+    {
+      "t": "2026-12-17T14:43:06+00:00",
+      "kind": "tests",
+      "text": "Tests sur 6353e7ce : 2 réussis, 0 échoués, 13 restants",
+      "ws": null
     }
   ],
   "activity": [
@@ -950,18 +956,18 @@
       "commit": "6353e7ce",
       "branch": "claude/project-thread-ib40yx (même code que 90d0bb7d)",
       "source": "Rejeux du fil des tests + ALPHA3_TEST_PROTOCOL.md §0",
-      "updated": "2026-12-17T14:08:00+00:00",
+      "updated": "2026-12-17T14:43:06+00:00",
       "items": [
         {
           "name": "Retrait d'une recharge : nouveau plan et vérification",
           "where": "emulator",
-          "status": "running",
+          "status": "passed",
           "blocking": true
         },
         {
           "name": "Boufflers → Royan à 20 %",
           "where": "emulator",
-          "status": "running",
+          "status": "passed",
           "blocking": true
         },
         {

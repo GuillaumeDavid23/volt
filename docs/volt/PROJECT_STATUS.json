@@ -1,0 +1,494 @@
+{
+  "updated": "2026-12-17T10:19:04+00:00",
+  "workstreams": [
+    {
+      "id": "alpha2",
+      "name": "Alpha 2 stabilisée",
+      "thread": "Stabiliser et coordonner l'Alpha 2",
+      "importance": 5,
+      "complexity": 3,
+      "status": "waiting",
+      "step": "Essais de Guillaume sur S26 et en voiture",
+      "next_action": "Classer les retours terrain ; aucun nouvel APK avant regroupement des correctifs validés",
+      "branch": "integration/alpha-2",
+      "commit": "621da780",
+      "pr": [
+        44
+      ],
+      "build": {
+        "state": "success",
+        "run": 50008793757
+      },
+      "tests": "routing_tests verts, libs/ev, Robolectric et smoke émulateur verts en CI",
+      "blockers": [],
+      "dependencies": [
+        "Essais physiques de Guillaume"
+      ],
+      "subtasks": [
+        {
+          "name": "Démarrage sans plantage (#39)",
+          "level": "phone",
+          "target": "phone"
+        },
+        {
+          "name": "FB-024 recherche à la saisie",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "FB-025 zoom lissé en navigation",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "FB-026 annonces de rond-point",
+          "level": "emulator",
+          "target": "car"
+        },
+        {
+          "name": "FB-027 recherche vocale",
+          "level": "integrated",
+          "target": "phone"
+        },
+        {
+          "name": "FB-029 arrivée confirmée / probable",
+          "level": "emulator",
+          "target": "car"
+        },
+        {
+          "name": "Voix Natural (#42)",
+          "level": "emulator",
+          "target": "phone"
+        },
+        {
+          "name": "Livraison APK et rapport",
+          "level": "integrated",
+          "target": "integrated"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "fusionnée"
+    },
+    {
+      "id": "alpha3",
+      "name": "Alpha 3 : fiabilisation et planificateur",
+      "thread": "Fiabiliser la planification des trajets électriques",
+      "importance": 5,
+      "complexity": 5,
+      "status": "active",
+      "step": "Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC",
+      "next_action": "Corriger d'après les rejeux, puis essai routier sur S26",
+      "branch": "claude/project-thread-ib40yx",
+      "commit": "40c399fb",
+      "pr": [
+        43
+      ],
+      "build": {
+        "state": "running",
+        "run": 50029625763
+      },
+      "tests": "Tests libs/ev et app verts ; 17 scénarios du plan pas encore rejoués en entier",
+      "blockers": [],
+      "dependencies": [
+        "PC de tests (rejeux émulateur)",
+        "Essai routier de Guillaume"
+      ],
+      "subtasks": [
+        {
+          "name": "J1 garage multi-véhicules",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "J2 catalogue et configuration initiale",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "J3 consommation apprise et batterie",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "J4 plan de recharge et accompagnement borne",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "J5 coût du trajet",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "J6 comparaison d'itinéraires",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "J7 retours de trajet locaux",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "Planificateur fiabilisé (cycle unique, volet, chronologie)",
+          "level": "auto_tested",
+          "target": "car",
+          "weight": 2
+        },
+        {
+          "name": "Recalcul après recharge",
+          "level": "auto_tested",
+          "target": "car"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "brouillon"
+    },
+    {
+      "id": "bornes",
+      "name": "Choix multicritère des bornes",
+      "thread": "Fiabiliser la planification des trajets électriques",
+      "importance": 3,
+      "complexity": 4,
+      "status": "active",
+      "step": "Code poussé sur la PR 43, compilation CI",
+      "next_action": "Rejeu émulateur des réglages et d'un plan Royan",
+      "branch": "claude/project-thread-ib40yx",
+      "commit": "40c399fb",
+      "pr": [
+        43
+      ],
+      "build": {
+        "state": "running",
+        "run": 50029625763
+      },
+      "tests": "Tests unitaires libs/ev du coût perçu et des tarifs",
+      "blockers": [],
+      "dependencies": [
+        "Fiabilisation Alpha 3"
+      ],
+      "subtasks": [
+        {
+          "name": "Étude QualiCharge et licences",
+          "level": "developed",
+          "target": "developed"
+        },
+        {
+          "name": "Coût perçu prix / temps (3 stratégies)",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "Tarifs QualiCharge embarqués",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "Réglages Garage › Prix › Recharge",
+          "level": "developed",
+          "target": "phone"
+        },
+        {
+          "name": "Disponibilité à fraîcheur stricte",
+          "level": "developed",
+          "target": "car"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "brouillon"
+    },
+    {
+      "id": "reprise",
+      "name": "Reprise de trajet",
+      "thread": "Fiabiliser la planification des trajets électriques",
+      "importance": 3,
+      "complexity": 2,
+      "status": "active",
+      "step": "Codé dans la fiabilisation, scénario émulateur 5 en attente",
+      "next_action": "Rejeu émulateur (arrêt forcé puis relance)",
+      "branch": "claude/project-thread-ib40yx",
+      "commit": "40c399fb",
+      "pr": [
+        43
+      ],
+      "build": {
+        "state": "running",
+        "run": 50029625763
+      },
+      "tests": "Tests unitaires de sauvegarde et d'expiration",
+      "blockers": [],
+      "dependencies": [
+        "PC de tests"
+      ],
+      "subtasks": [
+        {
+          "name": "Sauvegarde locale du trajet",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "Carte « Reprendre votre trajet »",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "Recalcul depuis la position et batterie revérifiée",
+          "level": "auto_tested",
+          "target": "car"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "brouillon"
+    },
+    {
+      "id": "tests",
+      "name": "Tests Android et qualité",
+      "thread": "Mettre en place les tests Android réels",
+      "importance": 4,
+      "complexity": 3,
+      "status": "active",
+      "step": "Rejeux de l'APK Alpha 3 de fiabilisation",
+      "next_action": "Déposer les comptes rendus dans alpha3/rejeux-fiabilisation",
+      "branch": "integration/alpha-3",
+      "commit": "ca19163c",
+      "pr": [
+        41,
+        45,
+        46,
+        47
+      ],
+      "build": {
+        "state": "success",
+        "run": 49922389502
+      },
+      "tests": "Smoke émulateur sur chaque APK en CI, tests instrumentés",
+      "blockers": [
+        "Le PC de Guillaume doit rester allumé (Remote Control)"
+      ],
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Démarrage sur émulateur en CI (smoke)",
+          "level": "emulator",
+          "target": "emulator"
+        },
+        {
+          "name": "Tests instrumentés",
+          "level": "emulator",
+          "target": "emulator"
+        },
+        {
+          "name": "Protections GitHub (Ready to merge)",
+          "level": "integrated",
+          "target": "integrated"
+        },
+        {
+          "name": "Rejeux des retours terrain (FB)",
+          "level": "emulator",
+          "target": "emulator"
+        },
+        {
+          "name": "Android Auto sur DHU",
+          "level": "todo",
+          "target": "emulator"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "fusionnée"
+    },
+    {
+      "id": "traffic",
+      "name": "Trafic (PR 50)",
+      "thread": "Intégrer trafic et alertes radars conformes",
+      "importance": 3,
+      "complexity": 4,
+      "status": "blocked",
+      "step": "Licences Bison Futé Action B/C analysées, socle libs/ev non branché",
+      "next_action": "Réponse du fournisseur et décision de Guillaume sur les licences",
+      "branch": "claude/project-thread-ex02pm",
+      "commit": "53e367d9",
+      "pr": [
+        50
+      ],
+      "build": {
+        "state": "failure",
+        "run": 50022625720
+      },
+      "tests": "Tests unitaires du socle trafic",
+      "blockers": [
+        "Décision de Guillaume (licences Action B/C non signées)"
+      ],
+      "dependencies": [],
+      "subtasks": [
+        {
+          "name": "Affichage trafic DIR (DISPLAY_ONLY, Alpha 2)",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "Zones de danger conformes (radars)",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "Analyse licences Action B/C",
+          "level": "developed",
+          "target": "developed"
+        },
+        {
+          "name": "Influence sur l'itinéraire",
+          "level": "todo",
+          "target": "car"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "brouillon"
+    },
+    {
+      "id": "obd2",
+      "name": "OBD2",
+      "thread": "Fiabiliser la planification des trajets électriques",
+      "importance": 4,
+      "complexity": 3,
+      "status": "waiting",
+      "step": "Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu",
+      "next_action": "Essai Vgate + e-208 par Guillaume, puis niveaux de confiance d'après ses relevés",
+      "branch": "claude/project-thread-ib40yx",
+      "commit": "40c399fb",
+      "pr": [
+        43
+      ],
+      "build": {
+        "state": "running",
+        "run": 50029625763
+      },
+      "tests": "Simulateur ELM327 et tests libs/ev",
+      "blockers": [],
+      "dependencies": [
+        "Essai physique de Guillaume"
+      ],
+      "subtasks": [
+        {
+          "name": "Lecture BLE et laboratoire",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "Association adaptateur ↔ véhicule (générique)",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "Profil e-208 validé sur véhicule",
+          "level": "todo",
+          "target": "car"
+        },
+        {
+          "name": "Profil Kona validé sur véhicule",
+          "level": "todo",
+          "target": "car"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "brouillon"
+    },
+    {
+      "id": "aa",
+      "name": "Android Auto",
+      "thread": "Fiabiliser la planification des trajets électriques",
+      "importance": 4,
+      "complexity": 3,
+      "status": "waiting",
+      "step": "Guidage et zones de danger intégrés, jamais vus sur écran de voiture",
+      "next_action": "Essai DHU sur le PC ou en voiture",
+      "branch": "claude/project-thread-ib40yx",
+      "commit": "40c399fb",
+      "pr": [
+        43
+      ],
+      "build": {
+        "state": "running",
+        "run": 50029625763
+      },
+      "tests": "Tests libs/car et libs/ev",
+      "blockers": [
+        "Aucun essai DHU ni voiture"
+      ],
+      "dependencies": [
+        "Tests Android et qualité"
+      ],
+      "subtasks": [
+        {
+          "name": "Lanceur et guidage",
+          "level": "integrated",
+          "target": "car"
+        },
+        {
+          "name": "Zones de danger sur AA",
+          "level": "integrated",
+          "target": "car"
+        },
+        {
+          "name": "Véhicule actif suivi",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "Coût et comparaison sur AA",
+          "level": "todo",
+          "target": "car"
+        },
+        {
+          "name": "Arrivée probable sur AA",
+          "level": "todo",
+          "target": "car"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "brouillon"
+    },
+    {
+      "id": "peages",
+      "name": "Péages",
+      "thread": "Fiabiliser la planification des trajets électriques",
+      "importance": 3,
+      "complexity": 4,
+      "status": "active",
+      "step": "Grilles APRR/AREA embarquées, appariement des gares à vérifier",
+      "next_action": "Comparer les gares OSM aux grilles (logs VoltToll sur émulateur), puis essai routier",
+      "branch": "claude/project-thread-ib40yx",
+      "commit": "40c399fb",
+      "pr": [
+        43
+      ],
+      "build": {
+        "state": "running",
+        "run": 50029625763
+      },
+      "tests": "Tests libs/ev et C++ des gares le long de l'itinéraire",
+      "blockers": [],
+      "dependencies": [
+        "PC de tests"
+      ],
+      "subtasks": [
+        {
+          "name": "Prix inconnu jamais affiché gratuit",
+          "level": "auto_tested",
+          "target": "phone"
+        },
+        {
+          "name": "APRR/AREA : grilles et gares",
+          "level": "auto_tested",
+          "target": "car"
+        },
+        {
+          "name": "Sanef et autres sociétés",
+          "level": "todo",
+          "target": "car"
+        }
+      ],
+      "last_activity": "2026-12-17T10:18:39+00:00",
+      "pr_state": "brouillon"
+    }
+  ]
+}

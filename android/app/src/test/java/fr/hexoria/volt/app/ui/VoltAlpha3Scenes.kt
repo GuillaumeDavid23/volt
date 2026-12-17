@@ -33,7 +33,64 @@ object VoltAlpha3Scenes {
         "45-a3-trip-feedback-settings" to { a ->
             VoltScreenshots.fragmentScreen(a, R.string.volt_feedback_settings_title, VoltTripFeedbackFragment())
         },
+        "46-a3-replan-after-charge" to ::replan,
     )
+
+    /** « Suite du trajet » after a charge shorter than planned (sample stations and levels). */
+    private fun replan(a: AppCompatActivity): Bitmap {
+        val message = a.getString(R.string.volt_replan_new, 42, "Ionity Aire de Beaune-Tailly", 21)
+        val box = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            val pad = (24 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(ContextCompat.getColor(a, R.color.volt_surface))
+            addView(
+                TextView(a).apply {
+                    setText(R.string.volt_replan_title)
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall)
+                },
+            )
+            addView(
+                TextView(a).apply {
+                    text = message
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                    setPadding(0, pad / 2, 0, pad / 2)
+                },
+            )
+            val buttons = LinearLayout(a).apply { gravity = Gravity.END }
+            buttons.addView(
+                com.google.android.material.button.MaterialButton(
+                    a,
+                    null,
+                    androidx.appcompat.R.attr.borderlessButtonStyle,
+                )
+                    .apply { setText(R.string.volt_replan_keep) },
+            )
+            buttons.addView(
+                com.google.android.material.button.MaterialButton(
+                    a,
+                    null,
+                    androidx.appcompat.R.attr.borderlessButtonStyle,
+                )
+                    .apply { setText(R.string.volt_replan_update) },
+            )
+            addView(buttons)
+        }
+        val root = FrameLayout(a).apply {
+            setBackgroundColor(ContextCompat.getColor(a, R.color.volt_preview_map))
+            val margin = (24 * resources.displayMetrics.density).toInt()
+            addView(
+                box,
+                FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply {
+                        gravity = Gravity.CENTER
+                        setMargins(margin, 0, margin, 0)
+                    },
+            )
+        }
+        a.setContentView(root)
+        return VoltScreenshots.capture(a.window.decorView)
+    }
 
     private fun inflate(a: AppCompatActivity, layout: Int): View = LayoutInflater.from(a).inflate(layout, null)
 

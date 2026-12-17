@@ -26,6 +26,7 @@ DATA_DIR = os.environ.get("DATA_DIR", "/data")
 INTERVAL = max(30, int(os.environ.get("SYNC_INTERVAL", "60")))
 LISTEN = os.environ.get("LISTEN_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8080"))
+INGEST_PORT = int(os.environ.get("INGEST_PORT", "8081"))  # collector only (tailnet port 8443)
 RATE_RESERVE = int(os.environ.get("RATE_RESERVE", "300"))  # requests left untouched for other tools
 API = "https://api.github.com/"
 
@@ -299,15 +300,30 @@ class Live:
 
     def ingest(self, ev):
         sid, kind = str(ev.get("session", ""))[:64], str(ev.get("kind", ""))[:20]
+        if ev.get("agent_id"):  # a subagent inside a session is tracked on its own line
+            sid = f"{sid}:{str(ev['agent_id'])[:32]}"
         if not sid or not kind:
             raise ValueError("session et kind requis")
         t = status.now_iso()
         if kind == "op":  # a declaration: journaled, applied to the document, not an agent of its own
             self.journal(t, sid, kind, ev)
             return
+        sent = ev.get("t") if isinstance(ev.get("t"), (int, float)) else None
         with self.lock:
             a = self.agents.setdefault(sid, {"first": t, "events": []})
+            if sent is not None and sent < a.get("sent", 0):  # late event: journaled, never overwrites newer state
+                stale = True
+            else:
+                stale = False
+                if sent is not None:
+                    a["sent"] = sent
+        if stale:
+            self.journal(t, sid, kind + ":late", ev)
+            return
+        with self.lock:
             a["t"] = t
+            if ev.get("agent_type"):
+                a["agent_type"] = str(ev["agent_type"])[:40]
             if ev.get("branch"):
                 a["branch"] = str(ev["branch"])[:120]
             if ev.get("remote"):
@@ -386,10 +402,12 @@ LIVE_STORE = None
 GH = None
 
 
-def make_handler(projects, gh):
+def make_handler(projects, gh, collector=False):
+    """collector=False: dashboard (GET only). collector=True: POST /ingest only, on its own port, so the agents'
+    tailnet grant opens the collector and nothing else, not even the dashboard."""
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802
-            if self.path.split("?")[0] != "/ingest" or not INGEST_TOKEN:
+            if not collector or self.path.split("?")[0] != "/ingest" or not INGEST_TOKEN:
                 return self.send(404, "introuvable", "text/plain")
             auth = self.headers.get("Authorization", "")
             if not hmac.compare_digest(auth.encode(), ("Bearer " + INGEST_TOKEN).encode()):
@@ -425,6 +443,8 @@ def make_handler(projects, gh):
 
         def do_GET(self):  # noqa: N802
             path = self.path.split("?")[0]
+            if collector:
+                return self.send(404, "introuvable", "text/plain")
             if path == "/healthz":
                 return self.send(200, "ok", "text/plain")
             if path == "/":
@@ -477,6 +497,10 @@ def main():
 
     threading.Thread(target=loop, daemon=True).start()
     print(f"Tableau de bord sur http://{LISTEN}:{PORT} ({len(projects)} projet(s), toutes les {INTERVAL} s)")
+    if INGEST_TOKEN:
+        collector = ThreadingHTTPServer((LISTEN, INGEST_PORT), make_handler(projects, gh, collector=True))
+        threading.Thread(target=collector.serve_forever, daemon=True).start()
+        print(f"Collecteur des agents sur http://{LISTEN}:{INGEST_PORT}/ingest")
     ThreadingHTTPServer((LISTEN, PORT), make_handler(projects, gh)).serve_forever()
 
 

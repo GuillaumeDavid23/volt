@@ -217,6 +217,7 @@ function agentState(a){
   const t = a.t || a.updated, s = age(t);
   if (a.source === "live") {
     if (a.status === "done") return ["done","Session terminée"];
+    if (s > 1800) return ["offline","Déconnecté ou arrêté (aucun signe depuis "+ago(t).replace("il y a ","")+")"];
     if (a.status === "waiting") return ["waiting","Tour terminé, attend un événement"];
     return s < AGENT_ACTIVE_S ? ["working","Travaille"] : ["silent","Silencieux depuis "+ago(t).replace("il y a ","")];
   }

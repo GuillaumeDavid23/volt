@@ -21,7 +21,7 @@ sans commit Git. Rien ne passe par Internet en clair ni par un service tiers : u
    ne ralentit jamais l'agent).
 2. Au premier événement, `hook.py` démarre `tailscaled` en espace utilisateur avec la clé éphémère : le nœud disparaît
    du tailnet avec la session.
-3. Il envoie à `https://projets.<tailnet>.ts.net/ingest` (jeton) : identifiant de session, événement, branche et, pour
+3. Il envoie à `https://projets.<tailnet>.ts.net:8443/ingest` (jeton) : identifiant de session, événement, branche et, pour
    les outils du projet, le texte de la checklist, des réponses et des questions de décision. Jamais les commandes,
    le contenu des fichiers ni les messages reçus.
 4. Le NAS met à jour l'état des agents, journalise chaque événement (`dashboard-data/journal/AAAA-MM-JJ.jsonl`) et
@@ -33,54 +33,67 @@ sans commit Git. Rien ne passe par Internet en clair ni par un service tiers : u
 
 Sans les trois variables ci-dessous, le hook et l'envoi ne font rien.
 
-## Réglages à faire par Guillaume (une fois)
+## Sécurité (exigences de Guillaume, 17/12)
 
-### 1. Tailscale : étiquette, droits et clé
+| Exigence | Mise en œuvre |
+|---|---|
+| Tag dédié | `tag:voltnav-agent` pour les sessions, `tag:voltnav-dashboard` pour le nœud du tableau (`projets`) |
+| Seul le port du collecteur | grant `tag:voltnav-agent` → `tag:voltnav-dashboard`, `tcp:8443` uniquement. Le port 8443 ne sert que `POST /ingest` (le tableau lui-même est sur 443, fermé aux agents) |
+| Rien d'autre | aucune autre règle ne cite `tag:voltnav-agent` : ni SSH Tailscale, ni autres ports du nœud, ni autres machines. Le nœud `projets` est le conteneur Tailscale du tableau, pas le NAS : il n'annonce ni route vers le réseau local ni nœud de sortie |
+| Clés éphémères et limitées | clé réutilisable (une par environnement, pas par session), **éphémère** (le nœud disparaît après la session), **pré-approuvée**, taguée, expiration 90 jours au plus |
+| Secrets hors Git | `VOLT_TS_AUTHKEY` et `VOLT_STATUS_TOKEN` dans les variables de l'environnement cloud ; `ingest_token.txt` sur le NAS (ignoré par Git) |
+| Jeton dédié, révocable, sans droit d'administration | `ingest_token.txt` ne sert qu'au collecteur : il permet d'écrire l'activité des agents (et, en mode `declarations: nas`, les déclarations du suivi), rien d'autre. Distinct du jeton GitHub en lecture seule |
+| Pas de contenu de conversation ni de secret | envoyés : identifiant de session et de sous-agent, type d'événement, branche, nom d'outil, titres de la checklist (20 lignes de 120 caractères au plus), **première phrase** d'une réponse (160 caractères), question d'une décision (200 caractères). Jamais : messages reçus, commandes, fichiers, réponses complètes |
+| Expiration des signes de vie | « Travaille » si un événement < 3 min, « Silencieux » au-delà, « Déconnecté ou arrêté » après 30 min, retiré de la page après 24 h (gardé au journal) |
+| Identification séparée | une ligne par session et par sous-agent ; le chantier = titre de la checklist et branche Git |
+| Événements anciens | chaque événement porte l'heure d'envoi ; un événement plus ancien que le dernier reçu est journalisé mais n'écrase rien |
+| Collecteur indisponible | hook asynchrone, délais courts, toute erreur ignorée, puis 5 min de silence avant de réessayer : le développement n'est jamais bloqué |
 
-Console Tailscale › Access controls. Ajouter l'étiquette et limiter les sessions Claude au seul tableau :
+## Règle Tailscale exacte
+
+Console Tailscale › Access controls (fichier de politique). Ajouter ou fusionner :
 
 ```jsonc
 "tagOwners": {
-  "tag:claude-agent": ["autogroup:admin"],
-  "tag:projets":      ["autogroup:admin"]
+  "tag:voltnav-agent":     ["autogroup:admin"],
+  "tag:voltnav-dashboard": ["autogroup:admin"]
 },
 "grants": [
-  // tes appareils gardent l'accès à tout
-  {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
-  // les sessions Claude ne voient que le port HTTPS du tableau
-  {"src": ["tag:claude-agent"], "dst": ["tag:projets"], "ip": ["tcp:443"]}
+  // Sessions Claude VoltNav : le collecteur du tableau, port 8443, rien d'autre.
+  {"src": ["tag:voltnav-agent"], "dst": ["tag:voltnav-dashboard"], "ip": ["tcp:8443"]}
+],
+"tests": [
+  {"src": "tag:voltnav-agent", "accept": ["tag:voltnav-dashboard:8443"],
+   "deny": ["tag:voltnav-dashboard:443", "tag:voltnav-dashboard:22"]}
 ]
 ```
 
-Si la politique contient encore la règle par défaut `{"src": ["*"], "dst": ["*"], …}` (ou `acls` équivalent),
-remplacer `"*"` en source par `"autogroup:member"` : sinon les nœuds étiquetés pourraient joindre tous tes appareils.
+Si la politique contient encore la règle par défaut qui ouvre tout (`"src": ["*"]` dans `acls` ou `grants`), y
+remplacer `"*"` par `"autogroup:member"` : `*` inclut les nœuds tagués, donc les agents. Laisser la section `ssh`
+sans `tag:voltnav-agent`. Les `tests` font refuser l'enregistrement de la politique si un agent pouvait joindre autre
+chose que le port 8443.
 
-Machines › `projets` › Edit ACL tags › ajouter `tag:projets`.
+Machines › `projets` › Edit ACL tags › `tag:voltnav-dashboard`.
 
-Settings › Keys › Generate auth key : **Reusable**, **Ephemeral**, **Pre-approved**, Tags `tag:claude-agent`,
-expiration 90 jours.
+Settings › Keys › Generate auth key : Reusable, **Ephemeral**, **Pre-approved**, Tags `tag:voltnav-agent`, Expiration
+90 jours (renouveler ensuite).
 
-### 2. Jeton du canal sur le NAS
+## Activer (après validation de la règle)
 
-Dans `docker/projets/status/server` : `openssl rand -hex 32 > ingest_token.txt && chmod 600 ingest_token.txt`, puis
-redéployer (`docker compose up -d --build --force-recreate`). Le tableau affiche alors « Activité des agents en
-direct » au lieu de « Canal non installé ».
+1. NAS, dans `docker/projets/status/server` : `openssl rand -hex 32 > ingest_token.txt && chmod 600 ingest_token.txt`,
+   puis `docker compose up -d --build --force-recreate` (le collecteur ne démarre que si ce fichier existe).
+2. claude.ai › environnement cloud « Default » › variables : `VOLT_TS_AUTHKEY` (la clé) et `VOLT_STATUS_TOKEN`
+   (contenu de `ingest_token.txt`, lu par toi sur le NAS). `VOLT_STATUS_INGEST` et le script de démarrage sont déjà
+   en place ; les nouvelles sessions les appliquent.
 
-### 3. Environnement cloud Claude
+## Révoquer (chaque étape suffit seule à couper le flux)
 
-claude.ai › Claude Code › environnement « Default » › Variables d'environnement :
-
-```text
-VOLT_STATUS_INGEST=https://projets.tail3fd63b.ts.net/ingest
-VOLT_STATUS_TOKEN=<contenu de ingest_token.txt>
-VOLT_TS_AUTHKEY=<clé tskey-auth-… de l'étape 1>
-```
-
-Le script de démarrage (`cloud-setup.sh`) est proposé par Claude sur une carte d'approbation. Les nouvelles
-sessions l'appliquent ; une session déjà ouverte le prend au prochain démarrage de son conteneur.
-
-Les sessions Claude peuvent lire ces variables : c'est pourquoi la clé est éphémère, étiquetée et limitée par les
-droits ci-dessus au seul port du tableau, et le jeton ne permet que d'écrire l'état des agents.
+1. Tailscale › Settings › Keys : révoquer la clé → aucune nouvelle session ne rejoint le tailnet.
+2. Tailscale › Access controls : supprimer le grant `tag:voltnav-agent` → les nœuds encore présents ne joignent plus
+   rien. Machines : filtrer `tag:voltnav-agent` et supprimer les nœuds restants (éphémères, ils partent seuls).
+3. NAS : supprimer ou régénérer `ingest_token.txt`, puis `docker compose up -d --force-recreate` → le collecteur
+   refuse tout (ancien jeton) ou ne démarre plus (fichier absent ; retirer alors `ingest_token` de `compose.yaml`).
+4. claude.ai : supprimer `VOLT_TS_AUTHKEY` / `VOLT_STATUS_TOKEN` et le script de démarrage → le hook ne fait plus rien.
 
 ## Vérifier
 

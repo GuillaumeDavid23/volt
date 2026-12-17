@@ -183,6 +183,16 @@ class Live(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.apply_op("step", ["inconnu", "status=met"])
 
+    def test_late_event_never_overwrites(self):
+        self.live.ingest({"session": "s3", "kind": "checklist", "text": "T\n✱ récent", "t": 200.0})
+        self.live.ingest({"session": "s3", "kind": "checklist", "text": "T\n✱ ancien", "t": 100.0})
+        self.assertEqual(self.live.snapshot(None)["agents"]["s3"]["task"], "récent")
+
+    def test_subagent_has_its_own_line(self):
+        self.live.ingest({"session": "s4", "kind": "tool", "text": "Read"})
+        self.live.ingest({"session": "s4", "kind": "tool", "text": "Grep", "agent_id": "sub1"})
+        self.assertEqual({"s4", "s4:sub1"} & set(self.live.snapshot(None)["agents"]), {"s4", "s4:sub1"})
+
     def test_other_repository_is_ignored(self):
         self.live.ingest({"session": "s2", "kind": "tool", "text": "Bash", "remote": "https://x/other/repo"})
         self.assertNotIn("s2", self.live.snapshot("GuillaumeDavid23/volt")["agents"])
@@ -200,6 +210,9 @@ class Hook(unittest.TestCase):
         k, t = hook.classify({"hook_event_name": "PostToolUse", "tool_name": "mcp__hearthbot__update_progress_checklist",
                               "tool_input": {"text": "T\n✱ a"}})
         self.assertEqual(k, "checklist")
+        k, t = hook.classify({"hook_event_name": "PostToolUse", "tool_name": "mcp__hearthbot__post_message",
+                              "tool_input": {"text": "**PR fusionnée.** Détail privé. Suite\nautre ligne"}})
+        self.assertEqual(t, "PR fusionnée")
 
 
 class RealFile(unittest.TestCase):

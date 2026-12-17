@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T15:22:58+00:00",
+  "updated": "2026-12-17T17:07:06+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -1306,10 +1306,10 @@
       "ws": [
         "obd2"
       ],
-      "task": "Alpha 4 OBD2 et autonomie : PR 59 brouillon, APK livrée, en attente des essais Vgate e-208",
-      "remaining": 1,
-      "last_result": "APK Alpha 4 livrée (CI verte) ; autonomie recalculée, assistant 3 étapes, tableau de bord",
-      "updated": "2026-12-17T15:22:58+00:00"
+      "task": "Alpha 4 : candidate prête, campagne émulateur finale demandée",
+      "remaining": 2,
+      "last_result": "Candidate 48b5f03a (30505000) CI verte ; P0 Amiens/Royan/retour, volet et navigation refaits, OBD2 recalé sur l'export réel",
+      "updated": "2026-12-17T17:07:06+00:00"
     },
     {
       "id": "suivi",

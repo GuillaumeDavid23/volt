@@ -184,6 +184,13 @@ class AnalysisTest(unittest.TestCase):
                {"t": 15000, "type": "obd_sample", "f": {"signal": "HV_CURRENT", "value": 25}}]
         self.assertEqual(analysis.power_samples(evs), [(500, 10.0)])
 
+    def test_unknown_current_sign_is_never_integrated(self):
+        # The app sends raw_power_kw while the current sign is unknown: no power, even from the raw obd_sample pairs.
+        evs = [{"t": 0, "type": "obd_sample", "f": {"signal": "PACK_VOLTAGE", "value": 391}},
+               {"t": 40, "type": "obd_sample", "f": {"signal": "PACK_CURRENT", "value": 0.8}},
+               {"t": 40, "type": "energy_sample", "f": {"raw_power_kw": 0.31, "current_sign": "UNKNOWN"}}]
+        self.assertEqual(analysis.power_samples(evs), [])
+
 
 if __name__ == "__main__":
     unittest.main()

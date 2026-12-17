@@ -42,7 +42,7 @@ def session_report(s, events):
             e["pred_arrival"][0][1], e["pred_arrival"][0][2], e["pred_arrival"][-1][1])
     md += "- Écart première prévision − dernier SoC mesuré : %s points (positif = trop optimiste)\n" % e["first_pred_minus_last_soc"]
     i = e["integrated"]
-    md += "- Énergie intégrée (puissance mesurée, trous > 10 s exclus) : %s kWh consommés, %s kWh récupérés, %s s couverts, %s s de trous\n" % (
+    md += "- Énergie intégrée (puissance mesurée, trous > 45 s exclus) : %s kWh consommés, %s kWh récupérés, %s s couverts, %s s de trous\n" % (
         i["kwh_used"], i["kwh_regen"], i["covered_s"], i["holes_s"])
     if e["contrib"]:
         md += "- Contributions du modèle (dernier relevé) : %s\n" % ", ".join("%s=%s" % kv for kv in e["contrib"].items())

@@ -4,7 +4,7 @@ import statistics
 
 from store import with_errors
 
-GAP_MS = 10_000  # no power integration across a hole longer than this: never extrapolate missing data
+GAP_MS = 45_000  # no power integration across a hole longer than this (app: MeasuredEnergyIntegrator.MAX_GAP_MS)
 PAIR_MS = 2_000  # a voltage and a current further apart than this are not multiplied
 
 
@@ -55,17 +55,22 @@ def integrate_power(samples):
 
 def power_samples(events):
     """(t, kW) from energy_sample.power_kw, else from voltage_v x current_a of one sample, else from obd_sample
-    voltage and current pairs closer than PAIR_MS. Positive = drawn from the battery (app convention)."""
+    voltage and current pairs closer than PAIR_MS. Positive = drawn from the battery (app convention).
+
+    An app that sends energy_sample without power_kw does not know the current sign yet (it sends raw_power_kw):
+    nothing is integrated then, never the raw obd_sample current either."""
     out = []
+    has_energy_samples = False
     for e in events:
         if e["type"] != "energy_sample":
             continue
+        has_energy_samples = True
         p = _f(e, "power_kw")
         if p is None and _f(e, "voltage_v") is not None and _f(e, "current_a") is not None:
             p = _f(e, "voltage_v") * _f(e, "current_a") / 1000
         if p is not None:
             out.append((e["t"], p))
-    if out:
+    if out or has_energy_samples:
         return out
     last_v = last_i = None
     for e in events:

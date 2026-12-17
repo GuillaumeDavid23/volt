@@ -52,9 +52,10 @@ Lecture critique :
 
 ## 3. Conception proposée (dans le planificateur existant)
 
-1. **Coût perçu unique** : `coût = durée + arrêts × pénalité + argent × valeur du temps`. Valeur du temps par
-   stratégie : Rapide 60 €/h (l'argent compte peu), Équilibrée 15 €/h (défaut : 2 € d'économie valent 8 min de
-   détour au plus), Économique 6 €/h. « Ne pas perdre 20 min pour quelques centimes » est garanti par construction.
+1. **Coût perçu unique** : `coût = durée + arrêts × pénalité + euros × secondes acceptées par euro économisé`.
+   Valeurs initiales validées par Guillaume le 17/12 : Rapide 30 s/€, Équilibrée 2 min/€ (défaut), Économique
+   4 min/€, réglables en avancé (`ChargeChoicePrefs.secondsPerEuro`) et à affiner par simulation. Un détour de
+   20 min pour quelques centimes est impossible par construction.
 2. **Prix d'une recharge** = énergie chargée × prix ENERGY + FLAT + composantes temps sur la durée calculée ;
    abonnement de l'utilisateur prioritaire ; prix inconnu = prix indicatif du type de borne, marqué « estimé », et
    jamais présenté comme un prix réel.
@@ -80,3 +81,16 @@ Lecture critique :
 Sources : [QualiCharge sur data.gouv.fr](https://www.data.gouv.fr/datasets/infrastructures-de-recharge-pour-vehicules-electriques-donnees-ouvertes),
 [jeu Eco-Movement](https://www.data.gouv.fr/datasets/public-charging-stations-for-electric-cars-from-several-cpos),
 [IRVE dynamique (schéma)](https://www.data.gouv.fr/datasets/irve-dynamique).
+
+## 5. Décisions du 17/12 (Guillaume, 10h59) et état
+
+- QualiCharge et l'intégration au planificateur existant : validés.
+- Réseaux normalisés (`Networks.key`) ; tarifs personnalisés par réseau en plus des tarifs publics et abonnements ;
+  tarif de secours par véhicule ; un tarif inconnu n'est jamais gratuit (`ChargePlan.chargeCost` reste inconnu).
+- Limite de détour par arrêt, distincte du temps total supplémentaire (détour + recharge).
+- Les préférences de prix et de réseau ne rendent jamais un trajet irréalisable (pénalités, pas d'exclusion).
+- Disponibilité : fraîcheur stricte ; une borne libre maintenant n'est jamais garantie libre à l'arrivée.
+- Fait (`charge/ChargeChoice.kt`, `EVRoutePlanner`, `ChargeChoiceTest`) : coût perçu, stratégies, abonnements,
+  réseaux préférés et évités, tarif maximal, détour maximal, prix inconnu neutre. Outil `tools/volt/charge_tariffs.py`
+  (tarifs QualiCharge par station, plages horaires, frais fixes et à la minute). À faire : pack embarqué et lecture
+  Kotlin, prix selon l'heure de passage, préférences dans le Garage, disponibilité fraîche, explications en phrases.

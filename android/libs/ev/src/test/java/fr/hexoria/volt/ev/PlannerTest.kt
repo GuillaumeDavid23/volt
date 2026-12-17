@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -134,7 +135,7 @@ class PlannerTest {
             motorway(280.0),
             75.0,
             stations,
-            PlannerPreferences(preferredNetworks = setOf("Ionity")),
+            PlannerPreferences(choice = ChargeChoicePrefs(preferredNetworks = setOf("IONITY"))),
         )
         assertEquals(listOf("mine"), plan.stops.map { it.stationOnRoute.station.id })
     }

@@ -122,4 +122,34 @@ class ChargeChoiceTest {
         assertEquals(Networks.key("Power Dot France"), Networks.key("power-dot"))
         assertEquals("", Networks.key(null))
     }
+
+    @Test
+    fun rankingGroupsSpellingsAndKeepsTheCommonOne() {
+        val stations = listOf("IZIVIA FAST", "Izivia", "Izivia", "Tesla", "Slow").mapIndexed { i, n ->
+            station("s$i", 0.0, kw = if (n == "Slow") 22.0 else 150.0, network = n).station
+        }
+        assertEquals(listOf("Izivia", "Tesla"), Networks.ranking(stations))
+    }
+
+    @Test
+    fun explainsASavingAgainstTheFastestPlan() {
+        val stations = listOf(station("dear", 130.0), station("cheap", 131.0, kw = 50.0))
+        val prices = mapOf("dear" to 0.79, "cheap" to 0.39)
+        val chosen = plan(stations, prices)
+        val fastest = plan(stations, prices, ChargeChoiceExplainer.FASTEST)
+        assertEquals(listOf("cheap"), chosen.ids())
+        assertEquals(listOf("dear"), fastest.ids())
+        val reasons = ChargeChoiceExplainer.explain(chosen, fastest, null, ChargeChoicePrefs())
+        val saving = reasons.filterIsInstance<ChoiceReason.Saving>().single()
+        assertTrue(saving.eur > 5)
+    }
+
+    @Test
+    fun explainsAPreferredNetworkLeftAsideAndAPriceOverTheLimit() {
+        val prefs = ChargeChoicePrefs(preferredNetworks = setOf("mine"), maxEurPerKwh = 0.5)
+        val chosen = plan(listOf(station("other", 130.0)), mapOf("other" to 0.79), prefs)
+        val reasons = ChargeChoiceExplainer.explain(chosen, null, null, prefs)
+        assertTrue(ChoiceReason.PreferredCosts(null) in reasons)
+        assertTrue(ChoiceReason.OverPriceLimit(1) in reasons)
+    }
 }

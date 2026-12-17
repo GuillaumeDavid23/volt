@@ -40,7 +40,11 @@ object VoltRouteCharging {
     private val worker = Executors.newSingleThreadExecutor()
 
     /** Index and its pack date, swapped together so readers never see one without the other. */
-    class Stations private constructor(val index: GridStationIndex, val date: String?) {
+    class Stations private constructor(
+        val index: GridStationIndex,
+        val date: String?,
+        val networks: List<String> = emptyList(),
+    ) {
         /** Makes [VoltRouteCharging] use these stations. Cannot fail: everything was built before. */
         fun install() {
             synchronized(Stations) { stations = this }
@@ -52,7 +56,11 @@ object VoltRouteCharging {
         }
 
         companion object {
-            fun of(pack: IrvePack.Result) = Stations(GridStationIndex(pack.stations), IrvePack.sourceDate(pack.header))
+            fun of(pack: IrvePack.Result) = Stations(
+                GridStationIndex(pack.stations),
+                IrvePack.sourceDate(pack.header),
+                fr.hexoria.volt.ev.charge.Networks.ranking(pack.stations),
+            )
         }
     }
 
@@ -70,6 +78,9 @@ object VoltRouteCharging {
 
     /** "Source last modified" date of the loaded IRVE pack, for the licence attribution. */
     val packDate: String? get() = stations?.date
+
+    /** Main fast-charging networks of the loaded pack, most chargers first. */
+    val networks: List<String> get() = stations?.networks.orEmpty()
 
     private var appContext: Context? = null
 

@@ -21,7 +21,9 @@ import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeChoiceExplainer
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
+import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.BatteryInput
@@ -227,10 +229,44 @@ object VoltTripPrep {
             val t0 = SystemClock.elapsedRealtime()
             val stations = VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded }
             val t1 = SystemClock.elapsedRealtime()
-            val plan = EVRoutePlanner(vehicle, estimator).plan(corridor.segments, soc, stations, priced)
+            val planner = EVRoutePlanner(vehicle, estimator)
+            val plan = planner.plan(corridor.segments, soc, stations, priced)
             trace.planned(t1 - t0, plan)
-            main.post { onPlanned(gen, plan) }
+            val why = explain(planner, corridor, soc, stations, priced to plan)
+            main.post {
+                if (prep.isCurrent(gen)) reasons = why
+                onPlanned(gen, plan)
+            }
         }
+    }
+
+    /** Why these chargers, for the trip panel: compared with the fastest plan and the preferred networks only. */
+    @Volatile
+    var reasons: List<ChoiceReason> = emptyList()
+        private set
+
+    private fun explain(
+        planner: EVRoutePlanner,
+        corridor: RouteCorridor,
+        soc: Double,
+        stations: List<fr.hexoria.volt.ev.StationOnRoute>,
+        planned: Pair<PlannerPreferences, ChargePlan>,
+    ): List<ChoiceReason> {
+        val (prefs, plan) = planned
+        if (plan.stops.isEmpty()) return emptyList()
+        val fastest = planner.plan(
+            corridor.segments,
+            soc,
+            stations,
+            prefs.copy(choice = ChargeChoiceExplainer.FASTEST),
+        )
+        val choice = prefs.choice
+        val preferredOnly = if (choice.preferredNetworks.isEmpty()) {
+            null
+        } else {
+            planner.plan(corridor.segments, soc, stations.filter { choice.isPreferred(it.station.network) }, prefs)
+        }
+        return ChargeChoiceExplainer.explain(plan, fastest, preferredOnly, choice)
     }
 
     private fun onPlanned(gen: Int, plan: ChargePlan) {

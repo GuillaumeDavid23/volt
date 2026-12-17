@@ -66,6 +66,20 @@ object Networks {
         return plain.split(NON_ALNUM).filter { it.isNotEmpty() && it !in NOISE }.joinToString(" ")
     }
 
+    /**
+     * The networks with the most chargers of at least [minKw], each under its most common spelling: the list the
+     * driver picks preferred and avoided networks from.
+     */
+    fun ranking(stations: List<ChargingStation>, minKw: Double = 50.0, limit: Int = 30): List<String> =
+        stations.asSequence()
+            .filter { it.maxPowerKw >= minKw && !it.network.isNullOrBlank() }
+            .groupBy { key(it.network) }
+            .filterKeys { it.isNotEmpty() }
+            .values
+            .sortedByDescending { it.size }
+            .take(limit)
+            .map { group -> group.groupingBy { it.network!!.trim() }.eachCount().maxBy { it.value }.key }
+
     private val ACCENTS = Regex("\\p{M}+")
     private val NON_ALNUM = Regex("[^a-z0-9]+")
     private val NOISE =

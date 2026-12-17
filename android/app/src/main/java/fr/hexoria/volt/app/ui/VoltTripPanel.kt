@@ -26,6 +26,7 @@ import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargePricing
+import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
@@ -157,8 +158,35 @@ object VoltTripPanel {
                 StringUtils.nativeFormatRoutingDuration(chargeS.roundToInt()),
             )
         }
+        details.findViewById<TextView>(R.id.volt_trip_reasons).apply {
+            val lines = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList()
+            isVisible = lines.isNotEmpty()
+            text = lines.joinToString("\n")
+        }
         bindAlternatives(details)
         bindTimeline(details, ready)
+    }
+
+    /** One plain sentence per reason (Guillaume's wording, 17/12). */
+    private fun reason(ctx: Context, r: ChoiceReason): String = when (r) {
+        is ChoiceReason.Saving -> if (r.extraS < SECONDS_PER_MIN) {
+            ctx.getString(R.string.volt_reason_saving_free, VoltRouteCost.euros(ctx, r.eur))
+        } else {
+            ctx.getString(
+                R.string.volt_reason_saving,
+                VoltRouteCost.euros(ctx, r.eur),
+                StringUtils.nativeFormatRoutingDuration(r.extraS.roundToInt()),
+            )
+        }
+
+        is ChoiceReason.PreferredCosts -> r.extraS?.let {
+            ctx.getString(
+                R.string.volt_reason_preferred_detour,
+                StringUtils.nativeFormatRoutingDuration(it.roundToInt()),
+            )
+        } ?: ctx.getString(R.string.volt_reason_preferred_impossible)
+
+        is ChoiceReason.OverPriceLimit -> ctx.resources.getQuantityString(R.plurals.volt_reason_over_limit, r.stops)
     }
 
     private fun bindAlternatives(details: View) {
@@ -232,6 +260,7 @@ object VoltTripPanel {
         ?: if (VoltTripPrep.isAssumingFull()) FULL else VoltVehicle.freshBattery()?.socPercent
 
     private const val FULL = 100.0
+    private const val SECONDS_PER_MIN = 60.0
 
     private fun baseRow(list: LinearLayout, icon: Int, tint: Int, name: String): View {
         val row = LayoutInflater.from(list.context).inflate(R.layout.volt_trip_stop, list, false)

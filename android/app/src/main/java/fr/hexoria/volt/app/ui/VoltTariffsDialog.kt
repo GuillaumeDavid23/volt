@@ -50,6 +50,14 @@ object VoltTariffsDialog {
                 onSaved()
             }
             .setNegativeButton(R.string.cancel, null)
+            .apply {
+                if (vehicle.battery != null) {
+                    setNeutralButton(R.string.volt_choice_button) { _, _ ->
+                        VoltGarage.get(ctx).vehicles.firstOrNull { it.id == vehicle.id }
+                            ?.let { VoltChargeChoiceDialog.show(ctx, it, onSaved) }
+                    }
+                }
+            }
             .show()
     }
 

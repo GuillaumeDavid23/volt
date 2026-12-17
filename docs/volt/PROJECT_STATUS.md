@@ -1,6 +1,6 @@
 # Avancement de VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 13:39 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
+Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 13:40 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
 
 **Développement : 88 % · Validation réelle : 60 %** (moyennes pondérées par importance × complexité).
 
@@ -9,15 +9,15 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 | Chantier | Développement | Validation | Niveau réel | À développer | À tester (Claude) | Attend Guillaume | Validé | État | Actualisé |
 |---|---|---|---|---|---|---|---|---|---|
-| Alpha 2 stabilisée | 100 % | 76 % | Intégré | 0 | 3 | 3 | 2 | En attente | 17/12/2026 13:39 |
-| Alpha 3 : fiabilisation et planificateur | 100 % | 63 % | Testé automatiquement | 0 | 9 | 0 | 0 | En cours | 17/12/2026 13:39 |
-| Choix multicritère des bornes | 100 % | 58 % | Développé | 0 | 4 | 0 | 1 | En cours | 17/12/2026 13:39 |
-| Reprise de trajet | 100 % | 64 % | Testé automatiquement | 0 | 3 | 0 | 0 | En cours | 17/12/2026 13:39 |
-| Tests Android et qualité | 80 % | 80 % | Intégré | 1 | 0 | 0 | 4 | En cours | 17/12/2026 13:39 |
-| Trafic (PR 50) | 75 % | 55 % | Testé automatiquement | 1 | 2 | 0 | 1 | Bloqué | 17/12/2026 13:39 |
-| OBD2 | 100 % | 62 % | Testé automatiquement | 0 | 0 | 4 | 0 | En attente | 17/12/2026 13:39 |
-| Android Auto | 60 % | 30 % | Intégré | 2 | 3 | 0 | 0 | En attente | 17/12/2026 13:39 |
-| Péages | 67 % | 42 % | Testé automatiquement | 1 | 2 | 0 | 0 | En cours | 17/12/2026 13:39 |
+| Alpha 2 stabilisée | 100 % | 76 % | Intégré | 0 | 3 | 3 | 2 | En attente | 17/12/2026 13:40 |
+| Alpha 3 : fiabilisation et planificateur | 100 % | 63 % | Testé automatiquement | 0 | 9 | 0 | 0 | En cours | 17/12/2026 13:40 |
+| Choix multicritère des bornes | 100 % | 58 % | Développé | 0 | 4 | 0 | 1 | En cours | 17/12/2026 13:40 |
+| Reprise de trajet | 100 % | 64 % | Testé automatiquement | 0 | 3 | 0 | 0 | En cours | 17/12/2026 13:40 |
+| Tests Android et qualité | 80 % | 80 % | Intégré | 1 | 0 | 0 | 4 | En cours | 17/12/2026 13:40 |
+| Trafic (PR 50) | 75 % | 55 % | Testé automatiquement | 1 | 2 | 0 | 1 | Bloqué | 17/12/2026 13:40 |
+| OBD2 | 100 % | 62 % | Testé automatiquement | 0 | 0 | 4 | 0 | En attente | 17/12/2026 13:40 |
+| Android Auto | 60 % | 30 % | Intégré | 2 | 3 | 0 | 0 | En attente | 17/12/2026 13:40 |
+| Péages | 67 % | 42 % | Testé automatiquement | 1 | 2 | 0 | 0 | En cours | 17/12/2026 13:40 |
 
 ## Qui doit agir
 
@@ -85,7 +85,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Alpha 2 stabilisée : développement 100 %, validation 76 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Stabiliser et coordonner l'Alpha 2. Importance 5, complexité 3.
 - Validation réelle : Intégré
 - Étape en cours : Essais de Guillaume sur S26 et en voiture
@@ -109,7 +109,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Alpha 3 : fiabilisation et planificateur : développement 100 %, validation 63 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 5, complexité 5.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC
@@ -134,7 +134,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Choix multicritère des bornes : développement 100 %, validation 58 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 4.
 - Validation réelle : Développé
 - Étape en cours : Code poussé sur la PR 43, compilation CI
@@ -155,7 +155,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Reprise de trajet : développement 100 %, validation 64 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 2.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Codé dans la fiabilisation, scénario émulateur 5 en attente
@@ -174,7 +174,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Tests Android et qualité : développement 80 %, validation 80 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Mettre en place les tests Android réels. Importance 4, complexité 3.
 - Validation réelle : Intégré (1 à faire)
 - Étape en cours : Rejeux de l'APK Alpha 3 de fiabilisation
@@ -195,7 +195,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Trafic (PR 50) : développement 75 %, validation 55 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Intégrer trafic et alertes radars conformes. Importance 3, complexité 4.
 - Validation réelle : Testé automatiquement (1 à faire)
 - Étape en cours : Licences Bison Futé Action B/C analysées, socle libs/ev non branché
@@ -215,7 +215,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## OBD2 : développement 100 %, validation 62 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 4, complexité 3.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu
@@ -235,7 +235,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Android Auto : développement 60 %, validation 30 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 4, complexité 3.
 - Validation réelle : Intégré (2 à faire)
 - Étape en cours : Guidage et zones de danger intégrés, jamais vus sur écran de voiture
@@ -256,7 +256,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Péages : développement 67 %, validation 42 %
 
-- Actualisé le 17/12/2026 13:39, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 13:40, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 4.
 - Validation réelle : Testé automatiquement (1 à faire)
 - Étape en cours : Grilles APRR/AREA embarquées, appariement des gares à vérifier

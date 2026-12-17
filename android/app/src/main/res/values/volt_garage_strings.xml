@@ -107,7 +107,7 @@
   <string name="volt_cost_energy">≈ %1$s of energy</string>
   <string name="volt_cost_energy_missing">Energy cost unknown</string>
   <string name="volt_cost_no_toll">no toll</string>
-  <string name="volt_cost_toll">toll %1$s</string>
+  <string name="volt_cost_toll">toll ≈ %1$s (APRR/AREA grid)</string>
   <string name="volt_cost_toll_unknown">toll on %1$d km, price unknown</string>
   <string name="volt_cost_toll_unchecked">tolls not checked</string>
   <string name="volt_cost_hint_estimated">Indicative prices · tap to use yours</string>
@@ -174,4 +174,11 @@
   <string name="volt_replan_close">Close</string>
   <string name="volt_replan_applied">Route updated. Press Start to resume guidance.</string>
   <string name="volt_charge_measured_line">%1$d %% read by the OBD2 adapter</string>
+  <string name="volt_toll_class">Toll class (motorway)</string>
+  <string-array name="volt_toll_classes">
+    <item>Unknown: tolls not priced</item>
+    <item>Class 1: car under 2 m</item>
+    <item>Class 2: 2 to 3 m high, up to 3.5 t</item>
+    <item>Class 5: motorcycle</item>
+  </string-array>
 </resources>

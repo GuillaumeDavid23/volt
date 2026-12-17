@@ -101,7 +101,7 @@
   <string name="volt_cost_energy">≈ %1$s d\'énergie</string>
   <string name="volt_cost_energy_missing">Coût de l\'énergie inconnu</string>
   <string name="volt_cost_no_toll">sans péage</string>
-  <string name="volt_cost_toll">péage %1$s</string>
+  <string name="volt_cost_toll">péage ≈ %1$s (grille APRR/AREA)</string>
   <string name="volt_cost_toll_unknown">péage sur %1$d km, prix inconnu</string>
   <string name="volt_cost_toll_unchecked">péages non vérifiés</string>
   <string name="volt_cost_hint_estimated">Prix indicatifs · touchez pour mettre les vôtres</string>
@@ -168,4 +168,11 @@
   <string name="volt_replan_close">Fermer</string>
   <string name="volt_replan_applied">Itinéraire mis à jour. Appuyez sur Démarrer pour reprendre le guidage.</string>
   <string name="volt_charge_measured_line">%1$d %% lu par l’adaptateur OBD2</string>
+  <string name="volt_toll_class">Classe de péage (autoroute)</string>
+  <string-array name="volt_toll_classes">
+    <item>Inconnue : péages non chiffrés</item>
+    <item>Classe 1 : voiture de moins de 2 m</item>
+    <item>Classe 2 : de 2 à 3 m de haut, 3,5 t au plus</item>
+    <item>Classe 5 : moto</item>
+  </string-array>
 </resources>

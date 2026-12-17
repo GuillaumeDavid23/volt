@@ -15,6 +15,7 @@
 #include "map/place_page_info.hpp"
 #include "map/routing_mark.hpp"
 #include "map/user_mark.hpp"
+#include "map/volt_toll_booths.hpp"
 
 #include "storage/country_info_getter.hpp"
 #include "storage/storage_defines.hpp"
@@ -1544,6 +1545,21 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants
   CHECK(array, ());
   env->SetDoubleArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
   return array;
+}
+
+// Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
+// so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
+                                                                                    jdoubleArray latLon)
+{
+  jsize const size = env->GetArrayLength(latLon);
+  std::vector<jdouble> values(static_cast<size_t>(size));
+  env->GetDoubleArrayRegion(latLon, 0, size, values.data());
+  std::vector<m2::PointD> polyline;
+  polyline.reserve(values.size() / 2);
+  for (size_t i = 0; i + 1 < values.size(); i += 2)
+    polyline.push_back(mercator::FromLatLon(values[i], values[i + 1]));
+  return jni::ToJavaStringArray(env, volt::GetTollBoothsAlong(frm()->GetDataSource(), polyline));
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)

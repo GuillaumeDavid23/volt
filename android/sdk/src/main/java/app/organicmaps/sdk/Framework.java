@@ -328,6 +328,10 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteVariants();
 
+  /** Volt: toll booth names on a polyline given as flat [lat, lon, ...], in order; empty name = unnamed booth. */
+  @NonNull
+  public static native String[] nativeGetTollBoothsAlong(@NonNull double[] latLon);
+
   /**
    * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
    * without a route. Only for building danger zones that hide camera positions.

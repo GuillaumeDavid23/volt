@@ -10,6 +10,7 @@ import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
+import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
@@ -68,7 +69,8 @@ object VoltRouteCost {
         val facts = RouteFacts(distM / M_PER_KM, timeS, tollM.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM))
         val vehicle = VoltGarage.selected(ctx)
         if (vehicle != null && vehicle.toEnergyProfile() == null) {
-            return RouteCostQuote.fuel(facts, vehicle.fuel?.consumptionL100km, vehicle.tariffs)?.let { it to facts }
+            return RouteCostQuote.fuel(facts, vehicle.fuel?.consumptionL100km, vehicle.tariffs)
+                ?.let { priceTolls(ctx, it, distM to timeS) to facts }
         }
         val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
         val start = VoltVehicle.freshBattery()?.let { it.socPercent / 100 * VoltVehicle.profile.usableCapacityKwh }
@@ -79,7 +81,14 @@ object VoltRouteCost {
             tariffs,
             facts,
         )
-        return cost to facts
+        return priceTolls(ctx, cost, distM to timeS) to facts
+    }
+
+    /** A tolled route gets its price once the booths are matched to a grid; never priced from its length. */
+    private fun priceTolls(ctx: Context, cost: RouteCost, route: Pair<Double, Double>): RouteCost {
+        if (cost.toll is TollEstimate.NoToll) return cost
+        val tollClass = VoltGarage.selected(ctx)?.effectiveTollClass()?.value
+        return VoltTolls.estimate(ctx, route, tollClass)?.let { cost.copy(toll = it) } ?: cost
     }
 
     private fun consumedKwh(distM: Double, timeS: Double): Double {

@@ -2,9 +2,11 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
+import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
@@ -14,6 +16,7 @@ import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.garage.TollClass
 import java.util.Locale
 
 /** Reads the form into tariffs, at the given time. */
@@ -35,6 +38,7 @@ object VoltTariffsDialog {
             vehicle.battery?.let { electricFields(form, vehicle.tariffs) },
             vehicle.fuel?.let { fuelFields(form, vehicle.tariffs) },
         )
+        val tollClass = tollClassField(form, vehicle)
         form.addView(label(ctx, ctx.getString(R.string.volt_tariff_note)))
         AlertDialog.Builder(ctx)
             .setTitle(ctx.getString(R.string.volt_tariff_title, vehicle.name))
@@ -42,7 +46,7 @@ object VoltTariffsDialog {
             .setPositiveButton(R.string.ok) { _, _ ->
                 val now = System.currentTimeMillis()
                 val tariffs = readers.fold(vehicle.tariffs) { acc, read -> read(acc, now) }
-                VoltGarage.update(ctx) { it.put(vehicle.copy(tariffs = tariffs)) }
+                VoltGarage.update(ctx) { it.put(vehicle.copy(tariffs = tariffs, tollClass = tollClass())) }
                 onSaved()
             }
             .setNegativeButton(R.string.cancel, null)
@@ -81,6 +85,30 @@ object VoltTariffsDialog {
         val fuel = field(form, R.string.volt_tariff_fuel, t.fuelEurPerLiter)
         return { acc, now ->
             acc.copy(fuelEurPerLiter = TariffDefaults.typed(t.fuelEurPerLiter, t.fuelEurPerLiter, fuel.number(), now))
+        }
+    }
+
+    /**
+     * Toll class (A3-6): the driver's choice, else the one derived from the size, else « unknown », in which case
+     * tolls stay « prix inconnu ». Returns what to store.
+     */
+    private fun tollClassField(form: LinearLayout, vehicle: GarageVehicle): () -> Sourced<TollClass>? {
+        val ctx = form.context
+        val choices = listOf(null, TollClass.CLASS_1, TollClass.CLASS_2, TollClass.CLASS_5)
+        val names = ctx.resources.getStringArray(R.array.volt_toll_classes)
+        form.addView(label(ctx, ctx.getString(R.string.volt_toll_class)))
+        val spinner = Spinner(ctx).apply {
+            adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, names)
+            setSelection(choices.indexOf(vehicle.effectiveTollClass()?.value).coerceAtLeast(0))
+        }
+        form.addView(spinner)
+        return {
+            val picked = choices[spinner.selectedItemPosition]
+            when {
+                picked == vehicle.effectiveTollClass()?.value -> vehicle.tollClass
+                picked == null -> null
+                else -> Sourced.manual(picked)
+            }
         }
     }
 

@@ -40,4 +40,8 @@
   <string name="volt_field_note_temp">Outside temperature shown (°C)</string>
   <string name="volt_field_note_save">Save</string>
   <string name="volt_field_note_saved">Saved. Exported with the readings.</string>
+  <string name="volt_dash_range_basis">central estimate at %1$d km/h</string>
+  <string name="volt_dash_range_basis_temp">central estimate at %1$d km/h, %2$d °C</string>
+  <string name="volt_dash_range_motorway">≈ %1$d km on the motorway (%2$d km/h)</string>
+  <string name="volt_dash_range_planner_note">Trip plans use the same model on the real roads and keep a safety margin: on a motorway they charge earlier than this range suggests.</string>
 </resources>

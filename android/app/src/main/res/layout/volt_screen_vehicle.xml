@@ -232,7 +232,9 @@
 
       <View style="@style/Volt.Row.Divider" />
 
-      <LinearLayout style="@style/Volt.Row">
+      <LinearLayout
+        android:id="@+id/volt_simulation_row"
+        style="@style/Volt.Row">
 
         <ImageView
           style="@style/Volt.Row.Icon"

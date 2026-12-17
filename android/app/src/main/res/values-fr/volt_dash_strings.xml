@@ -40,4 +40,8 @@
   <string name="volt_field_note_temp">Température extérieure affichée (°C)</string>
   <string name="volt_field_note_save">Enregistrer</string>
   <string name="volt_field_note_saved">Enregistré. Exporté avec les relevés.</string>
+  <string name="volt_dash_range_basis">estimation centrale à %1$d km/h</string>
+  <string name="volt_dash_range_basis_temp">estimation centrale à %1$d km/h, %2$d °C</string>
+  <string name="volt_dash_range_motorway">≈ %1$d km sur autoroute (%2$d km/h)</string>
+  <string name="volt_dash_range_planner_note">Les trajets utilisent le même modèle sur les vraies routes et gardent une marge de sécurité : sur autoroute, ils prévoient une recharge plus tôt que cette autonomie ne le laisse penser.</string>
 </resources>

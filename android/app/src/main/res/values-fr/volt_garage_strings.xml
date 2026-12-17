@@ -49,7 +49,7 @@
   <string name="volt_picker_none">Aucun véhicule trouvé. Vérifiez l\'orthographe ou saisissez-le à la main.</string>
   <string name="volt_picker_manual">Mon véhicule n\'est pas dans la liste : le saisir à la main</string>
   <string name="volt_picker_sources">Données : %1$s. Elles peuvent être inexactes : chaque valeur se corrige.</string>
-  <string name="volt_picker_kwh">%1$s kWh</string>
+  <string name="volt_picker_kwh">%1$s kWh utiles</string>
   <string name="volt_picker_dc">recharge rapide %1$s kW</string>
   <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">profil détaillé avec courbe de recharge</string>

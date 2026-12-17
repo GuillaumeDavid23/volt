@@ -37,6 +37,7 @@ import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.range.ConsumptionBasis
 import fr.hexoria.volt.ev.range.EnergyBasis
 import fr.hexoria.volt.ev.range.RangeEstimate
+import fr.hexoria.volt.ev.range.RangeEstimator
 import kotlin.math.roundToInt
 
 /**
@@ -150,6 +151,8 @@ class VoltVehicleFragment : Fragment() {
         obdTitle = view.findViewById(R.id.volt_obd_title)
         obdSummary = view.findViewById(R.id.volt_obd_summary)
         simulation = view.findViewById(R.id.volt_simulation)
+        // The whole row toggles the switch, as every settings row does (tapping « Simulation » did nothing).
+        view.findViewById<View>(R.id.volt_simulation_row).setOnClickListener { simulation.toggle() }
         view.findViewById<View>(R.id.volt_open_setup).setOnClickListener {
             startActivity(fr.hexoria.volt.app.obd.ObdSetupActivity.intent(requireContext()))
         }
@@ -235,10 +238,22 @@ class VoltVehicleFragment : Fragment() {
 
             ConsumptionBasis.MODEL_ONLY -> getString(R.string.volt_dash_range_model, low, high)
         }
+        // A8: what the figure is (central estimate at a stated speed and temperature), and the motorway figure to
+        // compare with a trip plan, which keeps a safety margin on top.
+        val basis = range.outsideTempC?.let {
+            getString(R.string.volt_dash_range_basis_temp, RangeEstimator.RANGE_SPEED_KMH.roundToInt(), it.roundToInt())
+        } ?: getString(R.string.volt_dash_range_basis, RangeEstimator.RANGE_SPEED_KMH.roundToInt())
+        val motorway = range.motorwayKm?.let {
+            getString(
+                R.string.volt_dash_range_motorway,
+                it.roundToInt(),
+                RangeEstimator.MOTORWAY_SPEED_KMH.roundToInt(),
+            )
+        }
         rangeTile.show(
             getString(R.string.volt_dash_range),
             getString(R.string.volt_dash_range_value, range.km.roundToInt()),
-            band,
+            listOfNotNull(basis, motorway, band).joinToString("\n"),
         )
         energyTile.show(
             getString(R.string.volt_dash_energy),
@@ -252,7 +267,11 @@ class VoltVehicleFragment : Fragment() {
             ),
         )
         note.visibility = View.VISIBLE
-        note.text = listOfNotNull(getString(R.string.volt_dash_note), energyCheckLine()).joinToString("\n")
+        note.text = listOfNotNull(
+            getString(R.string.volt_dash_note),
+            getString(R.string.volt_dash_range_planner_note),
+            energyCheckLine(),
+        ).joinToString("\n")
     }
 
     /** Progress of the automatic energy check, while it matters: OBD2 on, energy not validated yet. */

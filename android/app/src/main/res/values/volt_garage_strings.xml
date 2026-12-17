@@ -55,7 +55,7 @@
   <string name="volt_picker_none">No vehicle found. Check the spelling or add it by hand.</string>
   <string name="volt_picker_manual">My vehicle is not listed: enter it by hand</string>
   <string name="volt_picker_sources">Figures from %1$s. They may be wrong: every value can be corrected.</string>
-  <string name="volt_picker_kwh">%1$s kWh</string>
+  <string name="volt_picker_kwh">%1$s kWh usable</string>
   <string name="volt_picker_dc">fast charging %1$s kW</string>
   <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">detailed profile with charging curve</string>

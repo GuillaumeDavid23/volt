@@ -17,7 +17,8 @@ import org.junit.Test;
 public class NavMenuTest
 {
   @Test
-  public void roundedWholeHourHidesMinuteFields() throws Exception
+  // Volt: a rounded whole hour shows « 1 h 00 », like the trip panel (Alpha 4 campaign 1: « 9 h » next to « 9 h 01 »).
+  public void roundedWholeHourShowsTwoDigitMinutes() throws Exception
   {
     NavMenu menu = mock(NavMenu.class, CALLS_REAL_METHODS);
     AppCompatActivity activity = mock(AppCompatActivity.class);
@@ -41,8 +42,9 @@ public class NavMenuTest
     verify(hours).setText("1");
     verify(hours).setVisibility(View.VISIBLE);
     verify(hourUnits).setVisibility(View.VISIBLE);
-    verify(minutes).setVisibility(View.GONE);
-    verify(minuteUnits).setVisibility(View.GONE);
+    verify(minutes).setText("00");
+    verify(minutes).setVisibility(View.VISIBLE);
+    verify(minuteUnits).setVisibility(View.VISIBLE);
   }
 
   private static void setField(NavMenu menu, String name, Object value) throws Exception

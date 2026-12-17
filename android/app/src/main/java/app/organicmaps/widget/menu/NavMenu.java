@@ -28,6 +28,7 @@ import fr.hexoria.volt.app.VoltNavPanelView;
 import fr.hexoria.volt.app.VoltNavTrip;
 import fr.hexoria.volt.app.radar.SpeedAssistCenter;
 import fr.hexoria.volt.app.traffic.TrafficCenter;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 public class NavMenu implements DefaultLifecycleObserver
@@ -251,10 +252,11 @@ public class NavMenu implements DefaultLifecycleObserver
     final long totalMinutes = Utils.getRoutingMinutes(seconds);
     final long hours = TimeUnit.MINUTES.toHours(totalMinutes);
     final long minutes = totalMinutes % 60;
-    mTimeMinuteValue.setText(String.valueOf(minutes));
+    // Volt: minutes always shown, two digits after the hours (« 9 h 00 », not « 9 h » read as a rounded figure).
+    mTimeMinuteValue.setText(hours > 0 ? String.format(Locale.ROOT, "%02d", minutes) : String.valueOf(minutes));
     String min = mActivity.getResources().getString(R.string.minute);
     mTimeMinuteUnits.setText(min);
-    UiUtils.showIf(hours == 0 || minutes > 0, mTimeMinuteUnits, mTimeMinuteValue);
+    UiUtils.show(mTimeMinuteUnits, mTimeMinuteValue);
     if (hours == 0)
     {
       UiUtils.hide(mTimeHourUnits, mTimeHourValue);

@@ -125,7 +125,9 @@ Corrections de la campagne 1 de l'Alpha 4 ([reviews/ALPHA4_CAMPAGNE1_FIXES.md](r
 
 ## Télémétrie de test
 
-Collecte volontaire réservée aux builds debug, serveur privé et dashboard : [TEST_TELEMETRY.md](TEST_TELEMETRY.md). Cœur pur dans `fr.hexoria.volt.ev.telemetry` (testé en JVM), intégration dans `fr.hexoria.volt.app.telemetry`, serveur dans `tools/volt/telemetry`. Points d'accroche : `VoltAppStart`, `VoltSettings`, `prefs_main.xml`, `AndroidManifest.xml`, `VoltDiagnostics.writeJavaCrash`, `AndroidAutoSession.java` (`onCreate`/`onDestroy`), `app/build.gradle` (`VOLT_TELEMETRY_ALLOWED`).
+Collecte volontaire réservée aux builds debug, serveur privé et dashboard : [TEST_TELEMETRY.md](TEST_TELEMETRY.md). Cœur pur dans `fr.hexoria.volt.ev.telemetry` (testé en JVM), intégration dans `fr.hexoria.volt.app.telemetry`, serveur dans `tools/volt/telemetry`. Points d'accroche : `VoltAppStart`, `VoltSettings`, `prefs_main.xml`, `AndroidManifest.xml`, `VoltDiagnostics.writeJavaCrash`, `AndroidAutoSession.java` (`onCreate`/`onDestroy`), `app/build.gradle` (`VOLT_TELEMETRY_ALLOWED`). Producteurs énergie et OBD2 : `fr.hexoria.volt.app.VoltEnergyTelemetry` (installé par `VoltSetup`, écouteur `ObdVehicleDataProvider.measurementListener`), règles dans `fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry` ; aucun fichier amont de plus.
+
+Intégration des chantiers Alpha 4 (17/12) : énergie OBD2 dérivée (`energy.MeasuredEnergySource`) sur l'estimation en trajet (`VoltVehicle.tripEnergy.meter`), rapport du moteur dans le laboratoire énergétique (`energy.EnergyLabViews`, `EnergyLabRecorder.reportSource`), niveau saisi par véhicule (`VoltSetup.onVehicleChanged`) : câblage dans `VoltSetup` et `VoltGarage`, sans fichier amont.
 
 ## Places Engine (commerces hors ligne)
 

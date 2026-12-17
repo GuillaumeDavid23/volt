@@ -43,7 +43,7 @@ if (VoltTelemetry.active) VoltTelemetry.emit(TelemetryTypes.ENERGY_CONTRIB, mapO
 
 Règles : clés en `snake_case`, unité en suffixe (`_pct`, `_kwh`, `_wh`, `_wh_km`, `_kw`, `_v`, `_a`, `_c`, `_m`, `_mps`, `_ms`), valeurs nombres, booléens, énumérations ou chaînes courtes (160 caractères), au plus 3 niveaux d'imbrication ; `lat`/`lon` seulement au premier niveau. Un nouveau type n'exige aucun changement serveur (motif `^[a-z][a-z0-9_.]{0,47}$`), seulement une ligne dans `tools/volt/telemetry/event_schema.json`. Une valeur estimée est nommée comme telle (`est_…`, `soc_source`, `trust`) : jamais présentée comme mesurée.
 
-Échantillonnage appliqué dans `emit` (`TelemetryTypes.MIN_INTERVAL_MS`) : `gps` 1 s (5 s hors navigation, côté hôte), `vehicle` 10 s, `energy_sample` 5 s, `energy_prediction` 15 s, `energy_contrib` 60 s, `obd_sample` 1 s, `weather` 5 min, `perf` 10 s, `memory` 60 s, `gfx_error` 5 s, `error` 1 s ; les autres à chaque événement.
+Échantillonnage appliqué dans `emit` (`TelemetryTypes.MIN_INTERVAL_MS`) : `gps` 1 s (5 s hors navigation, côté hôte), `vehicle` 10 s, `energy_sample` 5 s, `energy_prediction` 15 s, `energy_contrib` 60 s, `obd_sample` 1 s, `weather` 5 min, `perf` 10 s, `memory` 60 s, `gfx_error` 5 s, `error` 1 s ; les autres à chaque événement. Un enregistrement qui porte un champ `signal` est échantillonné par type **et** par signal (`obd_sample` : un cycle e-CMP lit tension et courant à quelques ms d'écart, les deux sont gardés). Les compteurs de pertes repartent de zéro à chaque session.
 
 | Type | Producteur | Champs principaux |
 |---|---|---|
@@ -64,7 +64,15 @@ Règles : clés en `snake_case`, unité en suffixe (`_pct`, `_kwh`, `_wh`, `_wh_
 
 Liste complète et à jour : `GET /v1/schema` (fichier `event_schema.json`).
 
-Répartition (17/12, convenue avec le fil Alpha 4) : la puissance V×I, l'énergie consommée et récupérée intégrée sans extrapoler les trous et la classification des pertes de liaison OBD2 (arrêt / roulage) sont calculées **dans l'app** par le fil Alpha 4 et émises en `energy_sample` / `obd_link`. Le serveur recalcule l'intégration de son côté (`analysis.integrate_power`, trous > 10 s exclus, couplage tension/courant à moins de 2 s) uniquement pour contre-vérifier.
+Répartition (17/12, convenue avec le fil Alpha 4) : la puissance V×I, l'énergie consommée et récupérée intégrée sans extrapoler les trous et la classification des pertes de liaison OBD2 (arrêt / roulage) sont calculées **dans l'app** par le fil Alpha 4 et émises en `energy_sample` / `obd_link`. Le serveur recalcule l'intégration de son côté (`analysis.integrate_power`, trous > 45 s exclus, couplage tension/courant à moins de 2 s) uniquement pour contre-vérifier.
+
+Producteurs branchés (17/12, intégration des trois chantiers) : `fr.hexoria.volt.app.VoltEnergyTelemetry` (règles pures et testées dans `fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry` / `EnergyTelemetryFields`) :
+
+- **trajet guidé** : `trip_start` dès qu'un niveau de batterie utilisable existe (60 s d'attente au plus), avec `soc_start_pct`, `soc_source`, `vehicle` (même pseudonyme que `session_start`), `engine_version` ; puis `energy_prediction` `reason=initial` (`soc_arrival_pct` = arrivée centrale affichée, `soc_arrival_prudent_pct` = celle des alertes), `periodic` toutes les 15 s, `recalc` après un recalcul (`route_recalc`, `from_charge_plan` quand les arrêts de recharge VoltNav ont changé) ; `trip_end` à l'arrêt du guidage avec `soc_end_pct`, distance parcourue (GPS), `reason` `arrived` à moins de 1 km de la destination. Un niveau **estimé** par le modèle s'écrit `est_soc_start_pct` / `est_soc_end_pct` : il donnerait sinon une erreur nulle par construction ; il n'entre donc pas dans la ligne d'erreur du serveur. Avec des arrêts de recharge devant, l'écran n'affiche pas d'arrivée : `soc_arrival_pct` est vide et `soc_arrival_prudent_pct` reprend l'arrivée du plan (calculée sur l'énergie prudente) ;
+- `energy_contrib` (route restante, Wh par cause) au départ et après chaque recalcul ; `weather` au point de la voiture, toutes les 5 min (`source` = `MEASURED`, `FORECAST`, `CACHED_FORECAST` ou `SEASONAL_DEFAULT`, `fallback` vrai pour ce dernier) ; `calibration` à chaque fenêtre d'apprentissage enregistrée ;
+- OBD2 (`ObdVehicleDataProvider.measurementListener`) : `obd_sample` par valeur décodée, `energy_sample` à chaque puissance U × I (énergie **dérivée**, `trust=derived`), `obd_link` (`lost` classée, `up` avec le temps de reconnexion). Tant que le signe du courant est inconnu, `energy_sample` ne porte ni `power_kw`, ni `current_a`, ni `kwh_used` / `kwh_regen`, mais `raw_power_kw`, `raw_current_a`, `kwh_positive` / `kwh_negative` ; le serveur n'intègre alors rien (`analysis.power_samples`).
+
+Le serveur intègre sans franchir un trou de plus de 45 s (même seuil que l'app, `MeasuredEnergyIntegrator.MAX_GAP_MS` : l'e-208 lit tension et courant toutes les 20 s).
 
 ## 4. Points d'accroche dans le code existant
 
@@ -132,6 +140,6 @@ Sauvegarde : `telemetry-data/telemetry.db` (SQLite, mode WAL ; copier à chaud a
 ## 9. État et limites (17/12/2026)
 
 - Rien n'a encore tourné sur un téléphone, ni en voiture, ni dans Android Auto. Validé : tests JVM du cœur, tests du serveur, compilation et contrôles de l'app, chaîne bout en bout Kotlin → lot → serveur (lot rejoué sans doublon), image Docker démarrée, dashboard affiché (clair, sombre, mobile) sur **données synthétiques** (`demo_data.py`, jamais présentées comme un essai).
-- Les types énergie et OBD2 n'apparaîtront qu'une fois les appels `emit` ajoutés par le fil Alpha 4 ; avant, l'erreur par trajet se lit seulement à partir des instantanés `vehicle`.
+- Les types énergie et OBD2 sont émis depuis le 17/12 (§3, `VoltEnergyTelemetry`), vérifiés par des tests JVM seulement : **pas encore observés sur un téléphone**.
 - Crashs natifs : la raison et l'état mémoire remontent, pas la pile (tombstone protobuf laissé sur le téléphone).
 - Performances Android Auto : non mesurées (seuls connexion et déconnexion).

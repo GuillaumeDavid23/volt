@@ -154,13 +154,15 @@ Elle est formatée par `VoltNavTrip.duration` (« 1 h 04 », comme le volet de t
 **Cause.** `VoltSetup.onVehicleChanged(clearBattery = true)` (`VoltSetup.kt:276-281`) efface le niveau saisi
 (`manual.clear()`) et ses préférences à chaque changement.
 
-**Correctif (partiel).** `garage.ManualLevels` (moteur pur) conserve le dernier niveau saisi de chaque véhicule, avec
-son heure d'origine : un changement ne rajeunit jamais une valeur. **Non câblé** : `VoltSetup.kt` était hors du
-périmètre autorisé. La modification exacte est donnée dans le rapport de remise.
+**Correctif.** `garage.ManualLevels` (moteur pur) conserve le dernier niveau saisi de chaque véhicule, avec
+son heure d'origine : un changement ne rajeunit jamais une valeur. Câblé le 17/12 : `VoltGarage.update` passe
+l'identifiant du véhicule quitté à `VoltSetup.onVehicleChanged`, qui range son niveau saisi
+(`ManualLevels.switchVehicle`, préférence `volt_manual_levels`) et reprend celui du nouveau véhicule actif
+(`VoltGarage.selected`, déjà enregistré, le même que lit `start()`) s'il est encore valable.
 
-**Tests.** `ManualLevelsTest` : retour avec son véhicule seulement, péremption, oubli, aller-retour texte, texte abîmé.
+**Tests.** `ManualLevelsTest` : aller-retour e-208 → Megane → e-208, retour avec son véhicule seulement, péremption, oubli, aller-retour texte, texte abîmé.
 
-**À rejouer (après câblage).** Saisir 96 % sur la e-208, passer à la Megane, revenir dans les 30 min : 96 % doit être
+**À rejouer.** Saisir 96 % sur la e-208, passer à la Megane, revenir dans les 30 min : 96 % doit être
 repris sans nouvelle question.
 
 ## A8 — Autonomie du tableau de bord incohérente avec le planificateur

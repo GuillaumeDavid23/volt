@@ -169,7 +169,7 @@ Nouveaux tests JVM (`libs/ev/src/test/.../energy/`) : physique (somme des contri
 
 1. Confirmer la distance réelle Boufflers → Lidl Hesdin et le type de chauffage de la e-208 de Guillaume (pompe à chaleur ou résistif : 6,0 contre 7,1 points).
 2. Valider sur route : relever pour chaque trajet départ, arrivée, distance, température ; comparer avec `EnergyReport`.
-3. Brancher le compteur d'énergie OBD2 (`obd/MeasuredEnergy.kt`, autre chantier) sur `VoltVehicle.tripEnergy.meter` via un adaptateur `ObservedEnergySource`.
+3. ~~Brancher le compteur d'énergie OBD2~~ fait le 17/12 : `MeasuredEnergySource` (énergie dérivée U × I, nulle tant que le signe du courant est inconnu) est posé sur `VoltVehicle.tripEnergy.meter` par `VoltSetup` quand l'OBD2 est actif. Le signe n'étant établi qu'en cours de trajet (`CurrentSignDetector`, 2 points de baisse et 5 min de mesure), le premier tronçon se compte toujours sur la baisse de SOC ; dès que le compteur répond (couverture ≥ 80 %), ce tronçon est clos et le compteur prend le relais (`InTripEnergy`, test `MeasuredEnergyInTripTest`). Le rapport du moteur alimente le laboratoire énergétique (`EnergyLabViews`). Non essayé en voiture.
 4. La prévision météo n'arrive qu'après le premier plan d'un itinéraire jamais vu : le plan suivant (ou le recalcul en navigation) l'utilise. Replanifier à l'arrivée de la météo reste à décider (risque de clignotement).
 5. Paramètres sans source spécifique : Crr, rendements, récupération max, auxiliaires, pertes habitacle. À calibrer par les trajets mesurés, jamais par un trajet isolé.
 6. Kona et véhicules du catalogue ouvert : défauts de classe tant qu'aucune source Cd·A / masse n'est citée.

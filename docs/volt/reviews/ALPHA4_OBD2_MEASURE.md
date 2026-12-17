@@ -90,7 +90,7 @@ Réglages › Véhicule › Laboratoire énergétique, et bouton dans le laborat
 
 - trajet en cours ou dernier : niveau mesuré au départ et maintenant (avec son origine), arrivée prévue au départ et maintenant, points consommés mesurés contre prévus pour la distance parcourue, écart, écart à l'arrivée et rapport réel ÷ prévu ;
 - énergie calculée U × I (ou par polarité tant que le signe est inconnu), temps mesuré, trous, dernière puissance ;
-- contributions du moteur énergétique : « non disponible » tant que `EnergyLabRecorder.reportSource` n'est pas branché ;
+- contributions du moteur énergétique : `EnergyLabRecorder.reportSource` est branché depuis le 17/12 (`VoltSetup`, `EnergyLabViews`) sur la route restante en navigation, sinon la dernière route suivie ou préparée ; « non disponible » sans route ou avec l'ancien moteur ;
 - valeurs OBD2 avec leur confiance et leur statut (navigation, vérifiée sur cette voiture, laboratoire seulement, simulée) ;
 - calibration : approbation du niveau, `EnergyCheck` (résultat, niveaux, droite, lecture) ;
 - sources et replis : origine du niveau, bases de l'autonomie, version du moteur ;

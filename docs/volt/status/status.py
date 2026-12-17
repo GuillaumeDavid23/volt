@@ -5,6 +5,7 @@ Usage (from the repository root, Python 3.9+, no dependency):
   python3 docs/volt/status/status.py render              # rewrite PROJECT_STATUS.md and .html from the JSON
   python3 docs/volt/status/status.py refresh             # read PR, head commit and CI state from GitHub (gh CLI), then render
   python3 docs/volt/status/status.py set <id> key=value  # update one workstream, stamp last_activity, then render
+  python3 docs/volt/status/status.py log <kind> "<text>" [id]  # add a timeline event (delivery, blocked, note)
       keys: step, next_action, status, commit, branch, tests, build_state, build_run
       list keys (comma separated, replace the list): pr, blockers, dependencies
       subtask levels: "sub:<subtask name>=<level>"  (levels below)
@@ -236,83 +237,92 @@ def render_md(data):
     return "\n".join(out)
 
 
-CSS = """
-:root{--bg:#0f1720;--card:#16212c;--ink:#e8eef3;--mute:#8ea0b0;--line:#26333f;--a:#2ec27e;--b:#f6c344;--c:#e66;--d:#4aa3ff;--p:#c38cff}
-@media (prefers-color-scheme: light){:root{--bg:#f4f6f8;--card:#fff;--ink:#14202b;--mute:#5b6b78;--line:#dde3e8;--b:#a26f00;--a:#1a8f5a;--p:#7b3fc4}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}h1{margin:0 0 4px;font-size:26px}.mute{color:var(--mute)}
-.panel{margin:18px 0;padding:18px 20px;background:var(--card);border:1px solid var(--line);border-radius:14px}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:22px}.big{font-size:34px;font-weight:700}
-.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;flex:1}.bar>i{display:block;height:100%}
-.dev>i{background:var(--d)}.val>i{background:var(--a)}
-.who{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.who details{border-top:3px solid var(--line);padding-top:8px}
-.who summary{cursor:pointer;font-weight:600}.who ul{margin:6px 0 0;padding-left:18px;font-size:13px}
-.k-develop{border-color:var(--d)!important}.k-test{border-color:var(--b)!important}.k-physical{border-color:var(--p)!important}.k-validated{border-color:var(--a)!important}
-.c-develop{color:var(--d)}.c-test{color:var(--b)}.c-physical{color:var(--p)}.c-validated{color:var(--a)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.card h2{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}
-.pill{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;flex-shrink:0;align-self:flex-start;height:fit-content}
-.s-active{color:var(--d)}.s-blocked{color:var(--c)}.s-waiting{color:var(--b)}.s-done{color:var(--a)}
-.row{display:flex;gap:10px;align-items:center;margin:6px 0}.row span{min-width:96px;font-size:13px;color:var(--mute)}.row b{min-width:44px;text-align:right}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chips span{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
-.lv{font-size:12px;color:var(--mute)}
-dl{display:grid;grid-template-columns:110px 1fr;gap:3px 10px;margin:10px 0 0;font-size:13px}dt{color:var(--mute)}dd{margin:0}
-.subs{margin:10px 0 0;padding:0;list-style:none;font-size:13px}.subs li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid var(--line)}
-.ok{color:var(--a)}.part{color:var(--b)}.no{color:var(--mute)}.warn{color:var(--c)}a{color:var(--d)}
-@media (max-width:720px){.duo,.who{grid-template-columns:1fr}}
-"""
+TEMPLATE_PATH = os.path.join(HERE, "dashboard.html")
+_JOBS = {}  # run id -> jobs summary; a completed run never changes
 
 
-def bar_row(label, value, cls):
-    return (f'<div class="row"><span>{label}</span><div class="bar {cls}"><i style="width:{value * 100:.0f}%"></i></div>'
-            f'<b>{pct(value)}</b></div>')
+def integ_progress(ws):
+    """Share of subtasks at least integrated in the app (not merely coded)."""
+    subs = ws.get("subtasks", [])
+    total = sum(s.get("weight", 1) for s in subs)
+    done = sum(s.get("weight", 1) for s in subs if LEVELS.index(s["level"]) >= LEVELS.index("integrated"))
+    return done / total if total else 0.0
 
 
-def render_html(data):
-    repo = repo_of(data)
-    e = html.escape
-    who = []
-    for k in CATEGORIES:
-        items = [(ws, s) for ws in data["workstreams"] for s in by_category(ws)[k]]
-        lis = "".join(f'<li>{e(ws["name"])} : {e(sub_line(s))}</li>' for ws, s in items) or "<li>rien</li>"
-        who.append(f'<details class="k-{k}"><summary class="c-{k}">{e(CAT_LABELS[k])} ({len(items)})</summary>'
-                   f'<ul>{lis}</ul></details>')
-    cards = []
+def view(data, live=None):
+    """Everything the dashboard shows, computed once here so the page holds no business rule."""
+    total = sum(weight(w) for w in data["workstreams"]) or 1
+    wss = []
     for ws in data["workstreams"]:
+        subs = []
+        for s in ws.get("subtasks", []):
+            cat = category(s)
+            subs.append({**s, "level_label": LABELS[s["level"]], "target_label": LABELS[s.get("target", "car")],
+                         "cat": cat, "cat_label": CAT_SHORT[cat], "val": subtask_progress(s),
+                         "coded_only": s["level"] == "developed"})
         b = ws.get("build", {})
-        bstate = b.get("state", "unknown")
-        bcls = {"success": "ok", "failure": "warn", "running": "part", "cancelled": "part"}.get(bstate, "no")
-        c = by_category(ws)
-        chips = "".join(f'<span class="c-{k}">{e(CAT_SHORT[k])} {len(c[k])}</span>' for k in CATEGORIES if c[k])
-        prs = ", ".join(f'<a href="https://github.com/{repo}/pull/{n}">#{n}</a>' for n in ws.get("pr", [])) or "—"
-        run = b.get("run")
-        run_html = f' · <a href="https://github.com/{repo}/actions/runs/{run}">run</a>' if run else ""
-        subs = "".join(f'<li><span class="c-{category(s)}">{e(s["name"])}</span><span class="lv">'
-                       f'{e(LABELS[s["level"]])} → {e(LABELS[s.get("target", "car")])}</span></li>'
-                       for s in ws.get("subtasks", []))
-        blockers = "; ".join(ws.get("blockers", [])) or "aucun"
-        st = ws.get("status", "active")
-        cards.append(f"""<section class="card"><h2>{e(ws['name'])}<span class="pill s-{e(st)}">{e(STATUS_LABELS.get(st, st))}</span></h2>
-{bar_row("Développement", dev_progress(ws), "dev")}{bar_row("Validation", progress(ws), "val")}
-<div class="lv">Niveau réel : {e(real_level_text(ws))} · actualisé le {e(local_time(ws.get('refreshed')))}</div>
-<div class="chips">{chips}</div>
-<dl><dt>Étape</dt><dd>{e(ws.get('step', '—'))}</dd><dt>Prochaine action</dt><dd>{e(ws.get('next_action', '—'))}</dd>
-<dt>PR</dt><dd>{prs}</dd><dt>Commit</dt><dd><code>{e(ws.get('commit', '—'))}</code> · {e(ws.get('branch', '—'))}</dd>
-<dt>Compilation</dt><dd class="{bcls}">{e(BUILD_LABELS.get(bstate, bstate))}{run_html}</dd><dt>Tests</dt><dd>{e(ws.get('tests', '—'))}</dd>
-<dt>Blocages</dt><dd class="{'warn' if ws.get('blockers') else 'no'}">{e(blockers)}</dd><dt>Activité du fil</dt><dd>{e(local_time(ws.get('last_activity')))}</dd></dl>
-<ul class="subs">{subs}</ul></section>""")
-    gd, gv = global_dev_progress(data), global_progress(data)
-    return f"""<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avancement de VoltNav</title><style>{CSS}</style></head><body><main>
-<h1>Avancement de VoltNav</h1><div class="mute">Généré le {e(local_time(data['updated']))} (heure de Paris) · source <code>docs/volt/PROJECT_STATUS.json</code></div>
-<div class="panel duo"><div><div class="big">{pct(gd)}</div>{bar_row("Développement", gd, "dev")}<div class="mute">Part des sous-tâches dont le code ou l'étude existe.</div></div>
-<div><div class="big">{pct(gv)}</div>{bar_row("Validation", gv, "val")}<div class="mute">Niveau atteint rapporté au niveau cible : téléphone ou voiture pour ce que voit le conducteur.</div></div></div>
-<div class="panel who">{''.join(who)}</div>
-<div class="grid">{''.join(cards)}</div>
-<p class="mute">Moyennes globales pondérées par importance × complexité. Niveaux : développé 30 %, intégré 45 %, testé automatiquement 60 %, émulateur 75 %, téléphone 90 %, voiture 100 %.</p>
-</main></body></html>
-"""
+        wss.append({**ws, "subtasks": subs, "dev": dev_progress(ws), "integ": integ_progress(ws), "val": progress(ws),
+                    "real_level": LABELS[real_level(ws)], "status_label": STATUS_LABELS.get(ws.get("status"), ""),
+                    "build_label": BUILD_LABELS.get(b.get("state", "unknown"), b.get("state", "")),
+                    "cats": {k: len(v) for k, v in by_category(ws).items()}})
+    physical = [{"ws": w["name"], "ws_id": w["id"], "name": s["name"], "target_label": s["target_label"]}
+                for w in wss for s in w["subtasks"] if s["cat"] == "physical"]
+    events = sorted(data.get("events", []) + data.get("activity", []), key=lambda e: e.get("t", ""), reverse=True)
+    return {
+        "name": data.get("name", "Projet"), "repo": repo_of(data), "updated": data.get("updated"),
+        "global": {"dev": global_dev_progress(data), "val": global_progress(data),
+                   "integ": sum(integ_progress(w) * weight(w) for w in data["workstreams"]) / total},
+        "workstreams": wss,
+        "human_actions": data.get("human_actions", []), "physical": physical,
+        "deliveries": data.get("deliveries", []), "events": events[:60],
+        "levels": [LABELS[lv] for lv in LEVELS[1:]], "cat_labels": CAT_LABELS, "live": live,
+    }
+
+
+def render_html(data, live=None):
+    with open(TEMPLATE_PATH, encoding="utf-8") as f:
+        page = f.read()
+    blob = json.dumps(view(data, live), ensure_ascii=False).replace("</", "<\\/")
+    return page.replace("/*__VIEW__*/null", blob, 1).replace("__TITLE__", html.escape(data.get("name", "Projet")))
+
+
+def activity(fetch, repo, workflow=WORKFLOW, limit=15):
+    """Recent CI runs and merged PRs as timeline events (read-only GitHub REST)."""
+    events = []
+    runs = fetch(f"repos/{repo}/actions/runs?per_page={limit}")["workflow_runs"]
+    for r in runs:
+        if r["name"] != workflow:
+            continue
+        ref = r.get("head_branch") or ""
+        base = {"url": r["html_url"], "ref": ref, "sha": r["head_sha"][:8], "run": r["id"]}
+        title = r.get("display_title") or ref
+        if r["status"] != "completed":
+            events.append({**base, "t": r["created_at"], "kind": "build_started",
+                           "text": f"Commit poussé, compilation lancée : {title}"})
+            continue
+        if r["id"] not in _JOBS:
+            jobs = fetch(f"repos/{repo}/actions/runs/{r['id']}/jobs")["jobs"]
+            _JOBS[r["id"]] = {j["name"]: j.get("conclusion") for j in jobs}
+        jobs = _JOBS[r["id"]]
+        apk = next((c for n, c in jobs.items() if n.startswith("Debug APK")), None)
+        tests = jobs.get("Tests and style")
+        if r["conclusion"] == "cancelled":
+            kind, text = "build_cancelled", "Compilation annulée (remplacée par un commit plus récent)"
+        elif apk == "skipped" and r["conclusion"] == "success":
+            kind, text = "docs", "Documentation seule : aucune compilation"
+        elif r["conclusion"] == "success":
+            kind, text = "build_ok", "Compilation et tests réussis"
+        else:
+            failed = [n for n, c in jobs.items() if c == "failure"]
+            kind, text = "build_failed", "Échec : " + (", ".join(failed) or r["conclusion"] or "?")
+        if tests and tests not in ("skipped", "success") and kind != "build_failed":
+            text += f" (tests : {tests})"
+        events.append({**base, "t": r["updated_at"], "kind": kind, "text": f"{text} · {title}"})
+    for pr in fetch(f"repos/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=10"):
+        if pr.get("merged_at"):
+            events.append({"t": pr["merged_at"], "kind": "merged", "url": pr["html_url"], "ref": pr["base"]["ref"],
+                           "text": f"PR #{pr['number']} fusionnée : {pr['title']}"})
+    return events
 
 
 def render(data):
@@ -367,7 +377,17 @@ def refresh(data, fetch=None):
         except (subprocess.CalledProcessError, OSError, KeyError, ValueError, IndexError) as err:
             errors.append(f"{ws['id']}: {err}")
             print(f"refresh {ws['id']}: {err}", file=sys.stderr)
+    try:
+        data["activity"] = activity(fetch, repo, workflow)
+    except (subprocess.CalledProcessError, OSError, KeyError, ValueError) as err:
+        errors.append(f"activity: {err}")
     return errors
+
+
+def add_event(data, kind, text, ws_id=None):
+    events = data.setdefault("events", [])
+    events.append({"t": now_iso(), "kind": kind, "text": text, "ws": ws_id})
+    del events[:-40]
 
 
 def set_fields(data, wid, pairs):
@@ -381,6 +401,9 @@ def set_fields(data, wid, pairs):
             if value not in LEVELS:
                 sys.exit(f"level must be one of {LEVELS}")
             sub = next((s for s in ws["subtasks"] if s["name"] == name), None)
+            if sub is None or sub["level"] != value:
+                add_event(data, "validated" if value in ("emulator", "phone", "car") else "progress",
+                          f"{ws['name']} › {name} : {LABELS[value]}", wid)
             if sub is None:
                 ws["subtasks"].append({"name": name, "level": value, "target": "phone"})
             else:
@@ -389,6 +412,8 @@ def set_fields(data, wid, pairs):
             ws[key] = [int(x) for x in value.split(",") if x]
         elif key in ("blockers", "dependencies"):
             ws[key] = [x.strip() for x in value.split(";") if x.strip()]
+            if key == "blockers" and ws[key]:
+                add_event(data, "blocked", f"{ws['name']} : blocage, {'; '.join(ws[key])}", wid)
         elif key in ("build_state", "build_run"):
             ws.setdefault("build", {})[key[6:]] = int(value) if key == "build_run" else value
         else:
@@ -405,6 +430,8 @@ def main():
         refresh(data)
     elif cmd == "set":
         set_fields(data, sys.argv[2], sys.argv[3:])
+    elif cmd == "log":  # log <kind> "<text>" [workstream id]: delivery, blocked, note…
+        add_event(data, sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
     elif cmd != "render":
         sys.exit(__doc__)
     if cmd != "render":

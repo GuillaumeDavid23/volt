@@ -6,6 +6,9 @@ Usage (from the repository root, Python 3.9+, no dependency):
   python3 docs/volt/status/status.py refresh             # read PR, head commit and CI state from GitHub (gh CLI), then render
   python3 docs/volt/status/status.py set <id> key=value  # update one workstream, stamp last_activity, then render
   python3 docs/volt/status/status.py log <kind> "<text>" [id]  # add a timeline event (delivery, blocked, note)
+  python3 docs/volt/status/status.py criterion <id> status=met evidence="…"  # release criterion
+  python3 docs/volt/status/status.py tests passed=40 failed=2 remaining=5 commit=abc12345  # release test counts
+  python3 docs/volt/status/status.py backlog "<title>" [id]  # non-blocking idea → next alpha
       keys: step, next_action, status, commit, branch, tests, build_state, build_run
       list keys (comma separated, replace the list): pr, blockers, dependencies
       subtask levels: "sub:<subtask name>=<level>"  (levels below)
@@ -65,6 +68,11 @@ def save(data):
         f.write("\n")
 
 
+def scoped(ws):
+    """Subtasks inside the frozen release scope (deferred ones feed the backlog, not the progress)."""
+    return [s for s in ws.get("subtasks", []) if not s.get("deferred")]
+
+
 def subtask_progress(sub):
     level, target = sub["level"], sub.get("target", "car")
     if LEVELS.index(target) == 0:
@@ -73,7 +81,7 @@ def subtask_progress(sub):
 
 
 def progress(ws):
-    subs = ws.get("subtasks", [])
+    subs = scoped(ws)
     if not subs:
         return 0.0
     total = sum(s.get("weight", 1) for s in subs)
@@ -84,14 +92,14 @@ def real_level(ws):
     """Lowest level among the started subtasks still short of their target (else among the finished ones).
 
     Subtasks not started yet are counted apart (todo_count), so one future item does not hide what is validated."""
-    subs = [s for s in ws.get("subtasks", []) if s["level"] != "todo"]
+    subs = [s for s in scoped(ws) if s["level"] != "todo"]
     pending = [s for s in subs if subtask_progress(s) < 1]
     pool = pending or subs
     return min((s["level"] for s in pool), key=LEVELS.index) if pool else "todo"
 
 
 def todo_count(ws):
-    return sum(1 for s in ws.get("subtasks", []) if s["level"] == "todo")
+    return sum(1 for s in scoped(ws) if s["level"] == "todo")
 
 
 def real_level_text(ws):
@@ -100,6 +108,8 @@ def real_level_text(ws):
 
 
 CATEGORIES = ["develop", "test", "physical", "validated"]
+CRIT_LABELS = {"met": "Satisfait", "in_progress": "En cours", "todo": "À faire", "failed": "Échec"}
+CRIT_SCORE = {"met": 1.0, "in_progress": 0.5}
 CAT_LABELS = {
     "develop": "Claude doit développer",
     "test": "Claude doit intégrer ou tester",
@@ -124,7 +134,7 @@ def category(sub):
 
 def dev_progress(ws):
     """Share of the subtasks whose code (or study) exists, whatever their validation."""
-    subs = ws.get("subtasks", [])
+    subs = scoped(ws)
     total = sum(s.get("weight", 1) for s in subs)
     done = sum(s.get("weight", 1) for s in subs if s["level"] != "todo")
     return done / total if total else 0.0
@@ -137,7 +147,7 @@ def global_dev_progress(data):
 
 def by_category(ws):
     out = {c: [] for c in CATEGORIES}
-    for s in ws.get("subtasks", []):
+    for s in scoped(ws):
         out[category(s)].append(s)
     return out
 
@@ -193,6 +203,16 @@ def render_md(data):
     out.append("- Validation = niveau atteint rapporté au niveau cible (téléphone ou voiture pour ce que voit le "
                "conducteur) : développé 30 %, intégré 45 %, testé automatiquement 60 %, émulateur 75 %, "
                "téléphone 90 %, voiture 100 %. Une fonction peut être développée à 100 % et validée à 60 %.\n")
+    rel = view(data)["release"]
+    if rel:
+        out.append(f"## Livraison {rel['name']} : préparation {pct(rel['readiness'])}\n")
+        out.append(f"{rel.get('note', '')}\n")
+        out.extend(f"- {'✅' if c['status'] == 'met' else '⬜'} {c['text']} ({c['status_label']})"
+                   + (f" : {c['evidence']}" if c.get("evidence") else "") for c in rel["criteria"])
+        t = rel.get("tests", {})
+        out.append(f"\nTests (commit `{t.get('commit')}`) : {t.get('passed')} réussis, {t.get('failed')} échoués, "
+                   f"{t.get('remaining')} restants.\n")
+        out.append("Reporté en Alpha 4 : " + "; ".join(b["title"] for b in rel["backlog"]) + "\n")
     out.append("| Chantier | Développement | Validation | Niveau réel | À développer | À tester (Claude) | "
                "Attend Guillaume | Validé | État | Actualisé |")
     out.append("|---|---|---|---|---|---|---|---|---|---|")
@@ -243,7 +263,7 @@ _JOBS = {}  # run id -> jobs summary; a completed run never changes
 
 def integ_progress(ws):
     """Share of subtasks at least integrated in the app (not merely coded)."""
-    subs = ws.get("subtasks", [])
+    subs = scoped(ws)
     total = sum(s.get("weight", 1) for s in subs)
     done = sum(s.get("weight", 1) for s in subs if LEVELS.index(s["level"]) >= LEVELS.index("integrated"))
     return done / total if total else 0.0
@@ -256,9 +276,9 @@ def view(data, live=None):
     for ws in data["workstreams"]:
         subs = []
         for s in ws.get("subtasks", []):
-            cat = category(s)
+            cat = "deferred" if s.get("deferred") else category(s)
             subs.append({**s, "level_label": LABELS[s["level"]], "target_label": LABELS[s.get("target", "car")],
-                         "cat": cat, "cat_label": CAT_SHORT[cat], "val": subtask_progress(s),
+                         "cat": cat, "cat_label": CAT_SHORT.get(cat, "Reporté " + str(s.get("deferred", ""))), "val": subtask_progress(s),
                          "coded_only": s["level"] == "developed"})
         b = ws.get("build", {})
         wss.append({**ws, "subtasks": subs, "dev": dev_progress(ws), "integ": integ_progress(ws), "val": progress(ws),
@@ -267,6 +287,18 @@ def view(data, live=None):
                     "cats": {k: len(v) for k, v in by_category(ws).items()}})
     physical = [{"ws": w["name"], "ws_id": w["id"], "name": s["name"], "target_label": s["target_label"]}
                 for w in wss for s in w["subtasks"] if s["cat"] == "physical"]
+    rel = data.get("release")
+    release = None
+    if rel:
+        crit = [{**c, "status_label": CRIT_LABELS.get(c.get("status"), c.get("status")),
+                 "blocking": c.get("blocking", True)} for c in rel.get("criteria", [])]
+        blocking = [c for c in crit if c["blocking"]]
+        ready = sum(CRIT_SCORE.get(c.get("status"), 0) for c in blocking) / len(blocking) if blocking else 0.0
+        deferred = [{"title": f"{w['name']} › {s['name']}", "origin": "sous-tâche reportée", "ws": w["id"]}
+                    for w in wss for s in w["subtasks"] if s["cat"] == "deferred"]
+        release = {**rel, "criteria": crit, "readiness": ready,
+                   "blockers": [c for c in blocking if c.get("status") != "met"],
+                   "backlog": rel.get("backlog", []) + deferred}
     events = sorted(data.get("events", []) + data.get("activity", []), key=lambda e: e.get("t", ""), reverse=True)
     return {
         "name": data.get("name", "Projet"), "repo": repo_of(data), "updated": data.get("updated"),
@@ -274,7 +306,7 @@ def view(data, live=None):
                    "integ": sum(integ_progress(w) * weight(w) for w in data["workstreams"]) / total},
         "workstreams": wss,
         "human_actions": data.get("human_actions", []), "physical": physical,
-        "deliveries": data.get("deliveries", []), "events": events[:60],
+        "deliveries": data.get("deliveries", []), "events": events[:60], "release": release,
         "levels": [LABELS[lv] for lv in LEVELS[1:]], "cat_labels": CAT_LABELS, "live": live,
     }
 
@@ -365,6 +397,15 @@ def refresh(data, fetch=None):
             if not pr.get("merged_at"):
                 ws["commit"] = sha[:8]
                 ws["branch"] = pr["head"]["ref"]
+                ckey = "cmp:" + sha
+                if ckey not in cache:
+                    cache[ckey] = fetch(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")
+                cmp_ = cache[ckey]
+                ws["code"] = {"pushed_unmerged": cmp_.get("ahead_by", 0), "behind_base": cmp_.get("behind_by", 0),
+                              "base": pr["base"]["ref"], "pr": n}
+            else:
+                ws["code"] = {"pushed_unmerged": 0, "behind_base": 0, "base": pr["base"]["ref"], "pr": n,
+                              "merged_at": pr["merged_at"]}
             key = "runs:" + sha
             if key not in cache:
                 cache[key] = fetch(f"repos/{repo}/actions/runs?head_sha={sha}")["workflow_runs"]
@@ -432,6 +473,26 @@ def main():
         refresh(data)
     elif cmd == "set":
         set_fields(data, sys.argv[2], sys.argv[3:])
+    elif cmd == "criterion":  # criterion <id> status=met|in_progress|todo|failed evidence="…"
+        crit = next(c for c in data["release"]["criteria"] if c["id"] == sys.argv[2])
+        old = crit.get("status")
+        for pair in sys.argv[3:]:
+            k, _, v = pair.partition("=")
+            crit[k] = v
+        if crit.get("status") != old:
+            add_event(data, "validated" if crit["status"] == "met" else "progress",
+                      f"Livraison : {crit['text']} → {CRIT_LABELS.get(crit['status'], crit['status'])}", crit.get("ws"))
+    elif cmd == "tests":  # tests passed=N failed=N remaining=N emulator_only=N needs_vehicle=N commit=… source=…
+        t = data["release"]["tests"]
+        for pair in sys.argv[2:]:
+            k, _, v = pair.partition("=")
+            t[k] = int(v) if v.isdigit() else v
+        t["updated"] = now_iso()
+        add_event(data, "tests", f"Tests sur {t.get('commit')} : {t.get('passed')} réussis, {t.get('failed')} échoués, "
+                                 f"{t.get('remaining')} restants")
+    elif cmd == "backlog":  # backlog "<title>" [ws id]
+        data["release"]["backlog"].append({"title": sys.argv[2], "origin": now_iso()[:10],
+                                           "ws": sys.argv[3] if len(sys.argv) > 3 else None})
     elif cmd == "log":  # log <kind> "<text>" [workstream id]: delivery, blocked, note…
         add_event(data, sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
     elif cmd != "render":

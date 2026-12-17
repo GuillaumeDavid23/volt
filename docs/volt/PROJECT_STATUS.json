@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T12:42:31+00:00",
+  "updated": "2026-12-17T14:07:31+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -70,7 +70,14 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:42:21+00:00"
+      "refreshed": "2026-12-17T14:07:19+00:00",
+      "code": {
+        "pushed_unmerged": 0,
+        "behind_base": 0,
+        "base": "integration/alpha-2",
+        "pr": 44,
+        "merged_at": "2026-12-17T08:28:58Z"
+      }
     },
     {
       "id": "alpha3",
@@ -82,13 +89,13 @@
       "step": "Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC",
       "next_action": "Corriger d'après les rejeux, puis essai routier sur S26",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "6353e7ce",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071549286
       },
       "tests": "Tests libs/ev et app verts ; 17 scénarios du plan pas encore rejoués en entier",
       "blockers": [],
@@ -146,7 +153,13 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:22+00:00"
+      "refreshed": "2026-12-17T14:07:21+00:00",
+      "code": {
+        "pushed_unmerged": 98,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      }
     },
     {
       "id": "bornes",
@@ -158,13 +171,13 @@
       "step": "Code poussé sur la PR 43, compilation CI",
       "next_action": "Rejeu émulateur des réglages et d'un plan Royan",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "6353e7ce",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071549286
       },
       "tests": "Tests unitaires libs/ev du coût perçu et des tarifs",
       "blockers": [],
@@ -200,7 +213,13 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:22+00:00"
+      "refreshed": "2026-12-17T14:07:21+00:00",
+      "code": {
+        "pushed_unmerged": 98,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      }
     },
     {
       "id": "reprise",
@@ -212,13 +231,13 @@
       "step": "Codé dans la fiabilisation, scénario émulateur 5 en attente",
       "next_action": "Rejeu émulateur (arrêt forcé puis relance)",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "6353e7ce",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071549286
       },
       "tests": "Tests unitaires de sauvegarde et d'expiration",
       "blockers": [],
@@ -244,7 +263,13 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:22+00:00"
+      "refreshed": "2026-12-17T14:07:21+00:00",
+      "code": {
+        "pushed_unmerged": 98,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      }
     },
     {
       "id": "tests",
@@ -301,7 +326,14 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:42:23+00:00"
+      "refreshed": "2026-12-17T14:07:22+00:00",
+      "code": {
+        "pushed_unmerged": 0,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 47,
+        "merged_at": "2026-12-16T22:44:27Z"
+      }
     },
     {
       "id": "traffic",
@@ -345,12 +377,19 @@
         {
           "name": "Influence sur l'itinéraire",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:07:24+00:00",
+      "code": {
+        "pushed_unmerged": 2,
+        "behind_base": 2,
+        "base": "integration/alpha-3",
+        "pr": 50
+      }
     },
     {
       "id": "obd2",
@@ -362,13 +401,13 @@
       "step": "Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu",
       "next_action": "Essai Vgate + e-208 par Guillaume, puis niveaux de confiance d'après ses relevés",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "6353e7ce",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071549286
       },
       "tests": "Simulateur ELM327 et tests libs/ev",
       "blockers": [],
@@ -403,7 +442,13 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:07:24+00:00",
+      "code": {
+        "pushed_unmerged": 98,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      }
     },
     {
       "id": "aa",
@@ -415,13 +460,13 @@
       "step": "Guidage et zones de danger intégrés, jamais vus sur écran de voiture",
       "next_action": "Essai DHU sur le PC ou en voiture",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "6353e7ce",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071549286
       },
       "tests": "Tests libs/car et libs/ev",
       "blockers": [
@@ -449,17 +494,25 @@
         {
           "name": "Coût et comparaison sur AA",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         },
         {
           "name": "Arrivée probable sur AA",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:07:24+00:00",
+      "code": {
+        "pushed_unmerged": 98,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      }
     },
     {
       "id": "peages",
@@ -471,13 +524,13 @@
       "step": "Grilles APRR/AREA embarquées, appariement des gares à vérifier",
       "next_action": "Comparer les gares OSM aux grilles (logs VoltToll sur émulateur), puis essai routier",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "6353e7ce",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071549286
       },
       "tests": "Tests libs/ev et C++ des gares le long de l'itinéraire",
       "blockers": [],
@@ -498,12 +551,19 @@
         {
           "name": "Sanef et autres sociétés",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:07:24+00:00",
+      "code": {
+        "pushed_unmerged": 98,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      }
     }
   ],
   "human_actions": [
@@ -652,13 +712,76 @@
   ],
   "activity": [
     {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "6353e7ce",
+      "run": 50071549286,
+      "t": "2026-12-17T14:07:05Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071448498",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "4fbf9474",
+      "run": 50071448498,
+      "t": "2026-12-17T14:06:36Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50068773740",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "65258326",
+      "run": 50068773740,
+      "t": "2026-12-17T14:02:11Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50063417374",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "4bbc26c9",
+      "run": 50063417374,
+      "t": "2026-12-17T13:35:59Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50062372131",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "8d35996d",
+      "run": 50062372131,
+      "t": "2026-12-17T13:25:47Z",
+      "kind": "build_cancelled",
+      "text": "Compilation annulée (remplacée par un commit plus récent) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50059245370",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "1925867b",
+      "run": 50059245370,
+      "t": "2026-12-17T13:13:27Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50055458754",
+      "ref": "claude/project-thread-b2aeln",
+      "sha": "7f08f7e7",
+      "run": 50055458754,
+      "t": "2026-12-17T12:43:05Z",
+      "kind": "docs",
+      "text": "Documentation seule : aucune compilation · [docs] Refonte du tableau de bord de suivi"
+    },
+    {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664",
       "ref": "claude/project-thread-ib40yx",
       "sha": "44ed4b43",
       "run": 50054577664,
-      "t": "2026-12-17T12:37:44Z",
-      "kind": "build_started",
-      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "t": "2026-12-17T12:47:52Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50052505972",
@@ -697,49 +820,11 @@
       "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50041818998",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "13bc5190",
-      "run": 50041818998,
-      "t": "2026-12-17T11:25:53Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] ROADMAP : idée Smart Journey, pauses intelligentes (Alpha 4 ou après)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50037706706",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "948d7d72",
-      "run": 50037706706,
-      "t": "2026-12-17T11:11:22Z",
-      "kind": "build_ok",
-      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50037206848",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "394644ac",
-      "run": 50037206848,
-      "t": "2026-12-17T11:02:58Z",
-      "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50037114155",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "178c30a7",
-      "run": 50037114155,
-      "t": "2026-12-17T11:00:08Z",
-      "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50031545001",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "0044c44d",
-      "run": 50031545001,
-      "t": "2026-12-17T10:28:01Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] Suivi : développement / validation, qui agit, tableau de bord privé sur NAS"
+      "t": "2026-12-17T12:44:00Z",
+      "kind": "merged",
+      "url": "https://github.com/GuillaumeDavid23/volt/pull/56",
+      "ref": "integration/alpha-2",
+      "text": "PR #56 fusionnée : [docs] Refonte du tableau de bord de suivi"
     },
     {
       "t": "2026-12-17T12:27:37Z",
@@ -803,13 +888,95 @@
       "url": "https://github.com/GuillaumeDavid23/volt/pull/47",
       "ref": "integration/alpha-3",
       "text": "PR #47 fusionnée : [integration] Bring the ANR warning annotations into Alpha 3"
-    },
-    {
-      "t": "2026-12-16T22:35:14Z",
-      "kind": "merged",
-      "url": "https://github.com/GuillaumeDavid23/volt/pull/46",
-      "ref": "integration/alpha-2",
-      "text": "PR #46 fusionnée : [ci] Annotate smoke ANR warnings; document the branch ruleset"
     }
-  ]
+  ],
+  "release": {
+    "name": "Alpha 3",
+    "frozen_at": "2026-12-17T14:05:00+00:00",
+    "note": "Périmètre gelé par Guillaume le 17/12 à 15h05 : plus de nouveau chantier fonctionnel ; bugs bloquants et régressions importantes seulement ; le reste va au backlog Alpha 4. La livraison ne dépend ni de Bison Futé ni de Smart Journey.",
+    "criteria": [
+      {
+        "id": "replays",
+        "text": "Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante",
+        "status": "in_progress",
+        "evidence": "Rejeux en cours sur le PC (Royan 20/50/100 %, puis une dizaine de scénarios)",
+        "ws": "tests"
+      },
+      {
+        "id": "regressions",
+        "text": "Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3"
+      },
+      {
+        "id": "blocking_bugs",
+        "text": "Aucun bug bloquant ouvert",
+        "status": "in_progress",
+        "evidence": "Dépend des rejeux",
+        "ws": "alpha3"
+      },
+      {
+        "id": "merge",
+        "text": "Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert)",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3"
+      },
+      {
+        "id": "final_checks",
+        "text": "Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur)",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3"
+      },
+      {
+        "id": "apk",
+        "text": "APK unique versionnée avec SHA-256 et changelog",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3"
+      },
+      {
+        "id": "protocol",
+        "text": "Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto)",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3"
+      }
+    ],
+    "tests": {
+      "commit": "941a2eed",
+      "branch": "claude/project-thread-ib40yx",
+      "source": "Rejeux émulateur (fil des tests)",
+      "passed": null,
+      "failed": null,
+      "remaining": null,
+      "emulator_only": null,
+      "needs_vehicle": null,
+      "updated": null
+    },
+    "backlog": [
+      {
+        "title": "Smart Journey : pauses intelligentes (repas, recharge combinée)",
+        "origin": "Guillaume 17/12",
+        "ws": null
+      },
+      {
+        "title": "Bison Futé Action B/C : trafic sur l'itinéraire",
+        "origin": "PR 50",
+        "ws": "traffic"
+      },
+      {
+        "title": "VoltNav Vehicle Intelligence (tableau de bord véhicule, SoH, codes défaut)",
+        "origin": "Guillaume 17/12",
+        "ws": "obd2"
+      },
+      {
+        "title": "Predictive Traffic (trafic à l'heure de passage)",
+        "origin": "FB-020",
+        "ws": "traffic"
+      }
+    ]
+  }
 }

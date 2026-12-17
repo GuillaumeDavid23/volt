@@ -1,33 +1,45 @@
 # Avancement de VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 13:42 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
+Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 15:07 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
 
-**Développement : 88 % · Validation réelle : 60 %** (moyennes pondérées par importance × complexité).
+**Développement : 98 % · Validation réelle : 66 %** (moyennes pondérées par importance × complexité).
 
 - Développement = part des sous-tâches dont le code ou l'étude existe.
 - Validation = niveau atteint rapporté au niveau cible (téléphone ou voiture pour ce que voit le conducteur) : développé 30 %, intégré 45 %, testé automatiquement 60 %, émulateur 75 %, téléphone 90 %, voiture 100 %. Une fonction peut être développée à 100 % et validée à 60 %.
 
+## Livraison Alpha 3 : préparation 14 %
+
+Périmètre gelé par Guillaume le 17/12 à 15h05 : plus de nouveau chantier fonctionnel ; bugs bloquants et régressions importantes seulement ; le reste va au backlog Alpha 4. La livraison ne dépend ni de Bison Futé ni de Smart Journey.
+
+- ⬜ Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante (En cours) : Rejeux en cours sur le PC (Royan 20/50/100 %, puis une dizaine de scénarios)
+- ⬜ Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules (À faire)
+- ⬜ Aucun bug bloquant ouvert (En cours) : Dépend des rejeux
+- ⬜ Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert) (À faire)
+- ⬜ Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur) (À faire)
+- ⬜ APK unique versionnée avec SHA-256 et changelog (À faire)
+- ⬜ Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto) (À faire)
+
+Tests (commit `941a2eed`) : None réussis, None échoués, None restants.
+
+Reporté en Alpha 4 : Smart Journey : pauses intelligentes (repas, recharge combinée); Bison Futé Action B/C : trafic sur l'itinéraire; VoltNav Vehicle Intelligence (tableau de bord véhicule, SoH, codes défaut); Predictive Traffic (trafic à l'heure de passage); Trafic (PR 50) › Influence sur l'itinéraire; Android Auto › Coût et comparaison sur AA; Android Auto › Arrivée probable sur AA; Péages › Sanef et autres sociétés
+
 | Chantier | Développement | Validation | Niveau réel | À développer | À tester (Claude) | Attend Guillaume | Validé | État | Actualisé |
 |---|---|---|---|---|---|---|---|---|---|
-| Alpha 2 stabilisée | 100 % | 76 % | Intégré | 0 | 3 | 3 | 2 | En attente | 17/12/2026 13:42 |
-| Alpha 3 : fiabilisation et planificateur | 100 % | 63 % | Testé automatiquement | 0 | 9 | 0 | 0 | En cours | 17/12/2026 13:42 |
-| Choix multicritère des bornes | 100 % | 58 % | Développé | 0 | 4 | 0 | 1 | En cours | 17/12/2026 13:42 |
-| Reprise de trajet | 100 % | 64 % | Testé automatiquement | 0 | 3 | 0 | 0 | En cours | 17/12/2026 13:42 |
-| Tests Android et qualité | 80 % | 80 % | Intégré | 1 | 0 | 0 | 4 | En cours | 17/12/2026 13:42 |
-| Trafic (PR 50) | 75 % | 55 % | Testé automatiquement | 1 | 2 | 0 | 1 | Bloqué | 17/12/2026 13:42 |
-| OBD2 | 100 % | 62 % | Testé automatiquement | 0 | 0 | 4 | 0 | En attente | 17/12/2026 13:42 |
-| Android Auto | 60 % | 30 % | Intégré | 2 | 3 | 0 | 0 | En attente | 17/12/2026 13:42 |
-| Péages | 67 % | 42 % | Testé automatiquement | 1 | 2 | 0 | 0 | En cours | 17/12/2026 13:42 |
+| Alpha 2 stabilisée | 100 % | 76 % | Intégré | 0 | 3 | 3 | 2 | En attente | 17/12/2026 15:07 |
+| Alpha 3 : fiabilisation et planificateur | 100 % | 63 % | Testé automatiquement | 0 | 9 | 0 | 0 | En cours | 17/12/2026 15:07 |
+| Choix multicritère des bornes | 100 % | 58 % | Développé | 0 | 4 | 0 | 1 | En cours | 17/12/2026 15:07 |
+| Reprise de trajet | 100 % | 64 % | Testé automatiquement | 0 | 3 | 0 | 0 | En cours | 17/12/2026 15:07 |
+| Tests Android et qualité | 80 % | 80 % | Intégré | 1 | 0 | 0 | 4 | En cours | 17/12/2026 15:07 |
+| Trafic (PR 50) | 100 % | 73 % | Testé automatiquement | 0 | 2 | 0 | 1 | Bloqué | 17/12/2026 15:07 |
+| OBD2 | 100 % | 62 % | Testé automatiquement | 0 | 0 | 4 | 0 | En attente | 17/12/2026 15:07 |
+| Android Auto | 100 % | 50 % | Intégré | 0 | 3 | 0 | 0 | En attente | 17/12/2026 15:07 |
+| Péages | 100 % | 63 % | Testé automatiquement | 0 | 2 | 0 | 0 | En cours | 17/12/2026 15:07 |
 
 ## Qui doit agir
 
-### Claude doit développer (5)
+### Claude doit développer (1)
 
 - Tests Android et qualité : Android Auto sur DHU (À faire → Validé sur émulateur)
-- Trafic (PR 50) : Influence sur l'itinéraire (À faire → Validé en voiture)
-- Android Auto : Coût et comparaison sur AA (À faire → Validé en voiture)
-- Android Auto : Arrivée probable sur AA (À faire → Validé en voiture)
-- Péages : Sanef et autres sociétés (À faire → Validé en voiture)
 
 
 ### Claude doit intégrer ou tester (26)
@@ -85,7 +97,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Alpha 2 stabilisée : développement 100 %, validation 76 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Stabiliser et coordonner l'Alpha 2. Importance 5, complexité 3.
 - Validation réelle : Intégré
 - Étape en cours : Essais de Guillaume sur S26 et en voiture
@@ -109,13 +121,13 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Alpha 3 : fiabilisation et planificateur : développement 100 %, validation 63 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 5, complexité 5.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC
 - Prochaine action : Corriger d'après les rejeux, puis essai routier sur S26
-- Branche `claude/project-thread-ib40yx`, commit `44ed4b43`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
-- Compilation : en cours ([run 50054577664](https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664))
+- Branche `claude/project-thread-ib40yx`, commit `6353e7ce`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
+- Compilation : en cours ([run 50071549286](https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286))
 - Tests : Tests libs/ev et app verts ; 17 scénarios du plan pas encore rejoués en entier
 - Blocages : aucun
 - Dépendances : PC de tests (rejeux émulateur); Essai routier de Guillaume
@@ -134,13 +146,13 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Choix multicritère des bornes : développement 100 %, validation 58 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 4.
 - Validation réelle : Développé
 - Étape en cours : Code poussé sur la PR 43, compilation CI
 - Prochaine action : Rejeu émulateur des réglages et d'un plan Royan
-- Branche `claude/project-thread-ib40yx`, commit `44ed4b43`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
-- Compilation : en cours ([run 50054577664](https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664))
+- Branche `claude/project-thread-ib40yx`, commit `6353e7ce`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
+- Compilation : en cours ([run 50071549286](https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286))
 - Tests : Tests unitaires libs/ev du coût perçu et des tarifs
 - Blocages : aucun
 - Dépendances : Fiabilisation Alpha 3
@@ -155,13 +167,13 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Reprise de trajet : développement 100 %, validation 64 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 2.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Codé dans la fiabilisation, scénario émulateur 5 en attente
 - Prochaine action : Rejeu émulateur (arrêt forcé puis relance)
-- Branche `claude/project-thread-ib40yx`, commit `44ed4b43`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
-- Compilation : en cours ([run 50054577664](https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664))
+- Branche `claude/project-thread-ib40yx`, commit `6353e7ce`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
+- Compilation : en cours ([run 50071549286](https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286))
 - Tests : Tests unitaires de sauvegarde et d'expiration
 - Blocages : aucun
 - Dépendances : PC de tests
@@ -174,7 +186,7 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## Tests Android et qualité : développement 80 %, validation 80 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Mettre en place les tests Android réels. Importance 4, complexité 3.
 - Validation réelle : Intégré (1 à faire)
 - Étape en cours : Rejeux de l'APK Alpha 3 de fiabilisation
@@ -193,11 +205,11 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 | Rejeux des retours terrain (FB) | Validé sur émulateur | Validé sur émulateur | 100 % | Validé |
 | Android Auto sur DHU | À faire | Validé sur émulateur | 0 % | À développer |
 
-## Trafic (PR 50) : développement 75 %, validation 55 %
+## Trafic (PR 50) : développement 100 %, validation 73 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Intégrer trafic et alertes radars conformes. Importance 3, complexité 4.
-- Validation réelle : Testé automatiquement (1 à faire)
+- Validation réelle : Testé automatiquement
 - Étape en cours : Licences Bison Futé Action B/C analysées, socle libs/ev non branché
 - Prochaine action : Réponse du fournisseur et décision de Guillaume sur les licences
 - Branche `claude/project-thread-ex02pm`, commit `53e367d9`, PR [#50](https://github.com/GuillaumeDavid23/volt/pull/50)
@@ -215,13 +227,13 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 
 ## OBD2 : développement 100 %, validation 62 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 4, complexité 3.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu
 - Prochaine action : Essai Vgate + e-208 par Guillaume, puis niveaux de confiance d'après ses relevés
-- Branche `claude/project-thread-ib40yx`, commit `44ed4b43`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
-- Compilation : en cours ([run 50054577664](https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664))
+- Branche `claude/project-thread-ib40yx`, commit `6353e7ce`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
+- Compilation : en cours ([run 50071549286](https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286))
 - Tests : Simulateur ELM327 et tests libs/ev
 - Blocages : aucun
 - Dépendances : Essai physique de Guillaume
@@ -233,15 +245,15 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 | Profil e-208 | Testé automatiquement | Validé en voiture | 60 % | Attend Guillaume |
 | Profil Kona | Testé automatiquement | Validé en voiture | 60 % | Attend Guillaume |
 
-## Android Auto : développement 60 %, validation 30 %
+## Android Auto : développement 100 %, validation 50 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 4, complexité 3.
-- Validation réelle : Intégré (2 à faire)
+- Validation réelle : Intégré
 - Étape en cours : Guidage et zones de danger intégrés, jamais vus sur écran de voiture
 - Prochaine action : Essai DHU sur le PC ou en voiture
-- Branche `claude/project-thread-ib40yx`, commit `44ed4b43`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
-- Compilation : en cours ([run 50054577664](https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664))
+- Branche `claude/project-thread-ib40yx`, commit `6353e7ce`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
+- Compilation : en cours ([run 50071549286](https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286))
 - Tests : Tests libs/car et libs/ev
 - Blocages : Aucun essai DHU ni voiture
 - Dépendances : Tests Android et qualité
@@ -254,15 +266,15 @@ Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas 
 | Coût et comparaison sur AA | À faire | Validé en voiture | 0 % | À développer |
 | Arrivée probable sur AA | À faire | Validé en voiture | 0 % | À développer |
 
-## Péages : développement 67 %, validation 42 %
+## Péages : développement 100 %, validation 63 %
 
-- Actualisé le 17/12/2026 13:42, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:07, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 4.
-- Validation réelle : Testé automatiquement (1 à faire)
+- Validation réelle : Testé automatiquement
 - Étape en cours : Grilles APRR/AREA embarquées, appariement des gares à vérifier
 - Prochaine action : Comparer les gares OSM aux grilles (logs VoltToll sur émulateur), puis essai routier
-- Branche `claude/project-thread-ib40yx`, commit `44ed4b43`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
-- Compilation : en cours ([run 50054577664](https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664))
+- Branche `claude/project-thread-ib40yx`, commit `6353e7ce`, PR [#43](https://github.com/GuillaumeDavid23/volt/pull/43)
+- Compilation : en cours ([run 50071549286](https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286))
 - Tests : Tests libs/ev et C++ des gares le long de l'itinéraire
 - Blocages : aucun
 - Dépendances : PC de tests

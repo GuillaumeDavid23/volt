@@ -1,5 +1,9 @@
 # VoltNav Alpha 3 : changements
 
+APK : `VoltNav-ALPHA3-d74475fd-arm64.apk`, version 2026.12.17-71, versionCode 26121771, commit `d74475fd`
+(fusion de la PR 43 dans integration/alpha-3), run CI 50083860801, SHA-256
+`eb2366b5f0a761824345e11af6b81e221ffe37b79993356ef1f1342c06019fb7`.
+
 Par rapport à l'Alpha 2 stabilisée (`621da780`, versionCode 26121703). Périmètre gelé le 17/12/2026 ; ce qui reste est
 dans la [ROADMAP](ROADMAP.md) (« Reporté après l'Alpha 3 »). Procédure d'essai : [`ALPHA3_TEST_PROTOCOL.md`](ALPHA3_TEST_PROTOCOL.md).
 Légende : **E** validé sur émulateur, **A** tests automatiques seulement, **V** à valider en voiture.

@@ -1,0 +1,234 @@
+package fr.hexoria.volt.app
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import app.organicmaps.MwmApplication
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.EnergyLabRecorder
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.TripConditions
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.EnergyPrediction
+import fr.hexoria.volt.ev.obd.LinkEvent
+import fr.hexoria.volt.ev.obd.ObdMeasurementListener
+import fr.hexoria.volt.ev.obd.ObdReading
+import fr.hexoria.volt.ev.obd.PowerSample
+import fr.hexoria.volt.ev.obd.Signal
+import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.telemetry.EnergyTelemetryFields
+import fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry
+import fr.hexoria.volt.ev.telemetry.Pseudonym
+import fr.hexoria.volt.ev.telemetry.TelemetryTypes
+import fr.hexoria.volt.ev.telemetry.TripPrediction
+import fr.hexoria.volt.ev.telemetry.TripSoc
+import fr.hexoria.volt.ev.telemetry.TripVehicle
+import fr.hexoria.volt.ev.telemetry.VoltTelemetry
+import java.util.UUID
+
+/**
+ * Producer side of the test telemetry for the energy model and the OBD2 measure (docs/volt/TEST_TELEMETRY.md §3):
+ * trip records, predictions, contributions, weather, calibration, OBD2 samples and link events. Field rules live in
+ * `fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry` (pure, tested); this only reads the app state and forwards.
+ *
+ * Nothing runs while telemetry is off ([VoltTelemetry.active], off by default and only offered in debug builds), and
+ * nothing here changes an estimate: navigation never depends on it. Main thread, except [obdListener] (OBD thread).
+ */
+object VoltEnergyTelemetry {
+    private const val TICK_MS = 15_000L
+    private const val WEATHER_MS = 300_000L
+    private const val M_PER_KM = 1000.0
+    private const val SPEED_KMH = 50.0
+
+    private var app: Context? = null
+    private val main = Handler(Looper.getMainLooper())
+    private val trips = EnergyTripTelemetry(VoltTelemetry::emit) { UUID.randomUUID().toString() }
+    private var stopsAhead = 0
+    private var lastWeatherMs = 0L
+
+    @Volatile
+    private var lastSoc: ObdReading? = null
+
+    @Volatile
+    private var lastEnergy: ObdReading? = null
+
+    @Volatile
+    private var lastBatteryTemp: ObdReading? = null
+
+    /** From [VoltSetup] once, after [EnergyLabRecorder.install] (its trip and meter restart first). */
+    @JvmStatic
+    fun install(context: Context) {
+        if (app != null) return
+        app = context.applicationContext
+        val controller = RoutingController.get()
+        controller.addNavigationStateListener { active -> if (active) start() else stop() }
+        controller.addRouteBuiltListener { onRouteBuilt() }
+        if (controller.isNavigating) start()
+    }
+
+    private val ticker = object : Runnable {
+        override fun run() {
+            tick()
+            if (trips.tripId != null) main.postDelayed(this, TICK_MS)
+        }
+    }
+
+    private fun start() {
+        if (!VoltTelemetry.active) return
+        val battery = VoltVehicle.snapshot().battery
+        trips.navigationStarted(
+            System.currentTimeMillis(),
+            TripVehicle(
+                pseudonym = vehiclePseudonym() ?: "",
+                profileId = VoltVehicle.profile.id,
+                usableKwh = VoltVehicle.profile.usableCapacityKwh,
+                sohPercent = battery?.sohPercent,
+                engineVersion = VoltVehicle.estimator.engineVersion,
+            ),
+        )
+        stopsAhead = VoltNavBattery.chargingStopsAheadCount()
+        lastWeatherMs = 0L
+        main.removeCallbacks(ticker)
+        main.post(ticker)
+    }
+
+    private fun stop() {
+        main.removeCallbacks(ticker)
+        if (trips.tripId == null) return
+        val km = EnergyLabRecorder.trip?.samples()?.lastOrNull()?.kmDriven
+        trips.navigationStopped(System.currentTimeMillis(), soc(), km?.let { it * M_PER_KM })
+    }
+
+    private fun tick() {
+        if (!VoltTelemetry.active || trips.tripId == null) return
+        val now = System.currentTimeMillis()
+        if (trips.tick(now, soc(), prediction())) contributions(EnergyTripTelemetry.REASON_INITIAL)
+        if (now - lastWeatherMs >= WEATHER_MS) {
+            lastWeatherMs = now
+            weather(now)
+        }
+    }
+
+    private fun onRouteBuilt() {
+        val controller = RoutingController.get()
+        if (!VoltTelemetry.active || trips.tripId == null || !controller.isNavigating) return
+        val stops = VoltNavBattery.chargingStopsAheadCount()
+        val chargePlan = stops != stopsAhead
+        stopsAhead = stops
+        trips.recalculated(if (chargePlan) "charge_stops_changed" else "rebuilt", chargePlan, prediction())
+        contributions(EnergyTripTelemetry.REASON_RECALC)
+    }
+
+    /** Fresh battery level with its origin, as the screens use it; null when none may be used. */
+    private fun soc(): TripSoc? {
+        val s = VoltVehicle.snapshot()
+        val battery = s.battery?.takeIf { s.usable } ?: return null
+        return TripSoc(battery.socPercent, battery.origin)
+    }
+
+    /**
+     * The arrival as the navigation shows it (central) and warns on it (prudent). With VoltNav charging stops ahead
+     * the screens show none; the plan's arrival, computed on the prudent energy, is given as the prudent figure.
+     */
+    private fun prediction(): TripPrediction? {
+        val info = runCatching { Framework.nativeGetRouteFollowingInfo() }.getOrNull() ?: return null
+        val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
+        val stops = VoltNavBattery.chargingStopsAheadCount()
+        if (stops > 0) {
+            val plan = VoltTripPrep.lastPlan?.takeIf { it.feasible }
+            return TripPrediction(null, plan?.arrivalSocPercent, remainingKm * M_PER_KM, soc(), stops)
+        }
+        val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble()) ?: return null
+        val inTrip = VoltVehicle.inTripEstimate()?.takeIf { it.predictedKwh > 0 }
+        return TripPrediction(
+            centralPercent = range.centralSocPercent,
+            prudentPercent = range.prudentSocPercent,
+            remainingM = remainingKm * M_PER_KM,
+            soc = TripSoc(range.socPercent, range.origin),
+            ratio = inTrip?.ratio,
+            fromMeter = inTrip?.fromMeter,
+            observedKwh = inTrip?.observedKwh,
+            predictedKwh = inTrip?.predictedKwh,
+        )
+    }
+
+    /** `energy_contrib` of the route still ahead, by the estimator the screens use. */
+    private fun contributions(reason: String) {
+        val (segments, elevationKnown) = VoltSetup.reportSegments() ?: return
+        val prediction = EnergyPrediction.of(VoltVehicle.estimator, segments, elevationKnown) ?: return
+        VoltTelemetry.emit(
+            TelemetryTypes.ENERGY_CONTRIBUTIONS,
+            EnergyTelemetryFields.contributions(trips.tripId, prediction, reason),
+        )
+    }
+
+    /** `weather` where the car is, as the model resolves it (forecast, cache, car's sensor or seasonal default). */
+    private fun weather(now: Long) {
+        val location = app?.let { MwmApplication.from(it).locationHelper.savedLocation } ?: return
+        val battery = VoltVehicle.freshBattery(now)
+        val env = VoltVehicle.environment.copy(departureMs = now, measuredOutsideC = battery?.outsideTempC)
+        val here = RouteSegment(1.0, SPEED_KMH, startS = 0.0, lat = location.latitude, lon = location.longitude)
+        val (conditions, source) = env.resolve(here, TripConditions())
+        val fetched = env.weather?.at(location.latitude, location.longitude, now)?.first?.fetchedMs
+        VoltTelemetry.emit(
+            TelemetryTypes.WEATHER,
+            EnergyTelemetryFields.weather(conditions, source, fetched?.let { now - it }),
+        )
+    }
+
+    /** A learning window was recorded on the active vehicle ([VoltSetup]'s learner). */
+    @JvmStatic
+    fun onLearning(learned: LearnedConsumption) {
+        if (!VoltTelemetry.active) return
+        VoltTelemetry.emit(TelemetryTypes.CALIBRATION, EnergyTelemetryFields.calibration(vehiclePseudonym(), learned))
+    }
+
+    /** Same pseudonym as the session's `vehicle` field (VoltTelemetryHost). */
+    private fun vehiclePseudonym(): String? =
+        app?.let { Pseudonym.of(TelemetryPrefs(it).salt, "vehicle:" + VoltVehicle.profile.id) }
+
+    /** Listener of one OBD2 provider ([adapterKind]: BLE, SPP or SIM). Runs on the OBD thread. */
+    @JvmStatic
+    fun obdListener(adapterKind: String): ObdMeasurementListener = object : ObdMeasurementListener {
+        override fun onReading(reading: ObdReading) {
+            when (reading.signal) {
+                Signal.SOC_DISPLAY -> lastSoc = reading
+                Signal.AVAILABLE_ENERGY -> lastEnergy = reading
+                Signal.BATTERY_TEMP_AVG -> lastBatteryTemp = reading
+                else -> Unit
+            }
+            if (VoltTelemetry.active) {
+                VoltTelemetry.emit(TelemetryTypes.OBD_SAMPLE, EnergyTelemetryFields.obdSample(reading))
+            }
+        }
+
+        override fun onPowerSample(sample: PowerSample) {
+            if (!VoltTelemetry.active) return
+            val integrator = EnergyLabRecorder.integrator
+            val fields = EnergyTelemetryFields.energySample(
+                trips.tripId,
+                lastSoc,
+                sample,
+                integrator.snapshot(),
+                integrator.sign,
+            ) + mapOf(
+                // Single-source decodings, not validated on the car: named, with their trust in obd_sample.
+                "available_kwh" to lastEnergy?.value,
+                "battery_temp_c" to lastBatteryTemp?.value,
+            )
+            VoltTelemetry.emit(TelemetryTypes.ENERGY_SAMPLE, fields)
+        }
+
+        override fun onLinkLoss(event: LinkEvent) {
+            if (!VoltTelemetry.active) return
+            VoltTelemetry.emit(TelemetryTypes.OBD_LINK, EnergyTelemetryFields.obdLinkLost(event, adapterKind))
+        }
+
+        override fun onLinkUp(atMs: Long, reconnectMs: Long?) {
+            if (!VoltTelemetry.active) return
+            VoltTelemetry.emit(TelemetryTypes.OBD_LINK, EnergyTelemetryFields.obdLinkUp(reconnectMs, adapterKind))
+        }
+    }
+}

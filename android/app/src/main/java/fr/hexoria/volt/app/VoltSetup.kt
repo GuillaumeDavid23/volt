@@ -35,11 +35,15 @@ import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyEngine
+import fr.hexoria.volt.ev.energy.EnergyLabViews
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
+import fr.hexoria.volt.ev.energy.MeasuredEnergySource
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.ManualLevels
 import fr.hexoria.volt.ev.garage.ObdOwnership
 import fr.hexoria.volt.ev.obd.EnergyCheck
+import fr.hexoria.volt.ev.obd.EnergyReportSource
 import fr.hexoria.volt.ev.obd.ObdApproval
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.obd.ObdLog
@@ -70,6 +74,9 @@ object VoltSetup {
     private const val KEY_MANUAL_SOC = "volt_manual_soc"
     private const val KEY_MANUAL_TIME = "volt_manual_time"
     private const val KEY_MANUAL_UNTIL = "volt_manual_valid_until"
+
+    // Level typed for each garage vehicle (garage.ManualLevels), so a vehicle switched back to gets its own (A7).
+    private const val KEY_MANUAL_LEVELS = "volt_manual_levels"
 
     // "a1" format of ObdApproval. Approvals saved by the earlier per-profile key are ignored on purpose.
     private const val KEY_APPROVED_PREFIX = "volt_obd_approval_"
@@ -134,7 +141,10 @@ object VoltSetup {
             installEnergyCheck(app, it, energy.usableCapacityKwh)
             // One meter per trip whatever the provider: the energy lab resets it when navigation starts.
             it.energyIntegrator = EnergyLabRecorder.integrator
+            it.measurementListener = VoltEnergyTelemetry.obdListener(adapterKind(app))
         }
+        // The in-trip correction counts the derived U × I energy once its current sign is known, the SoC drop before.
+        VoltVehicle.tripEnergy.meter = obd?.let { MeasuredEnergySource(EnergyLabRecorder.integrator) }
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
@@ -197,7 +207,10 @@ object VoltSetup {
         VoltVehicle.profile.usableCapacityKwh
     }, VoltWeather::windowWeather) { learned ->
         val id = learningFor ?: return@ConsumptionLearner
-        learnedOnMain.post { appContext?.let { VoltGarage.recordLearning(it, id, learned) } }
+        learnedOnMain.post {
+            appContext?.let { VoltGarage.recordLearning(it, id, learned) }
+            VoltEnergyTelemetry.onLearning(learned)
+        }
     }
 
     private val routeCache = RouteProfileCache()
@@ -220,7 +233,35 @@ object VoltSetup {
                 if (onMain) Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } else null
             }?.segmentsAhead(remainingKm)
         }
+        // The energy lab shows the engine's report of the same route as the arrival estimate.
+        EnergyLabRecorder.reportSource = EnergyReportSource {
+            val (segments, elevationKnown) = reportSegments() ?: return@EnergyReportSource null
+            VoltVehicle.energyReport(segments, elevationKnown)?.let(EnergyLabViews::of)
+        }
     }
+
+    /**
+     * The route for energy reports: what is still ahead while navigating, else the last route followed or planned,
+     * whole; with whether the map gave altitudes. The route copy is a JNI call: main thread only.
+     */
+    internal fun reportSegments(): Pair<List<RouteSegment>, Boolean>? {
+        if (Looper.myLooper() != Looper.getMainLooper()) return null
+        val controller = RoutingController.get()
+        if (controller.isNavigating && controller.isVehicleRouterType) {
+            val remaining = Framework.nativeGetRouteFollowingInfo()?.let(VoltNavBattery::remainingKm)
+            val corridor = remaining?.let {
+                routeCache.corridor(routeGeneration, it) {
+                    Framework.nativeGetRouteEnergyProfile()?.let { flat -> RouteCorridor.fromFlat(flat) }
+                }
+            }
+            if (remaining != null && corridor != null) return corridor.segmentsAhead(remaining) to corridor.hasAltitudes
+        }
+        val last = routeCache.last() ?: VoltTripPrep.planCorridor ?: return null
+        return last.segments to last.hasAltitudes
+    }
+
+    private fun adapterKind(context: Context): String =
+        if (isSimulation(context)) "SIM" else transportType(context).name
 
     private fun restoreManual(app: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
@@ -270,15 +311,32 @@ object VoltSetup {
         PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_MANUAL_SOC)
 
     /**
-     * The garage's active vehicle changed ([clearBattery]) or its figures did: restart the sources with it. A level
-     * typed or estimated for another vehicle never carries over.
+     * The garage's active vehicle changed from [previousVehicleId] ([clearBattery]) or its figures did: restart the
+     * sources with it. A level typed or estimated for another vehicle never carries over; the level typed for the new
+     * active vehicle comes back while still valid, with its own time (A7, [ManualLevels]).
      */
-    fun onVehicleChanged(context: Context, clearBattery: Boolean) {
+    fun onVehicleChanged(context: Context, clearBattery: Boolean, previousVehicleId: String? = null) {
         if (clearBattery) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val now = System.currentTimeMillis()
+            // VoltGarage.update has already saved the new selection: selected() is the vehicle start() will use.
+            val (levels, back) = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
+                .switchVehicle(previousVehicleId, manual.lastBattery, VoltGarage.selected(context)?.id, now)
+            prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
             manual.clear()
             estimate.clear()
+            back?.let { manual.restore(it.socPercent, it.timestampMs, it.validUntilMs) }
             saveManual(context)
-            obdLog.event("garage: active vehicle changed, battery level cleared")
+            obdLog.event(
+                "garage: active vehicle changed, " +
+                    if (back !=
+                        null
+                    ) {
+                        "its own typed level restored: ${back.socPercent.toInt()} %"
+                    } else {
+                        "battery level cleared"
+                    },
+            )
         }
         start(context)
     }
@@ -376,6 +434,7 @@ object VoltSetup {
         if (lifecycleInstalled) return
         lifecycleInstalled = true
         EnergyLabRecorder.install(app)
+        VoltEnergyTelemetry.install(app)
         // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).
         ContextCompat.registerReceiver(
             app,

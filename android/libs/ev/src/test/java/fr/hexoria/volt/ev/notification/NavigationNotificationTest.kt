@@ -192,3 +192,43 @@ class NavigationNotificationTest {
         assertEquals(EvNotificationDecision.Show(EvValueLabel.MEASURED), EvNotificationPolicy.decide(alert, now, false))
     }
 }
+
+class NavigationNotificationTripTest {
+    private val labels = object : NavigationNotificationLabels {
+        override fun maneuver(maneuver: Maneuver, roundaboutExit: Int): String? = maneuver.name
+        override fun arrival(clock: String) = "Arrival $clock"
+        override fun duration(seconds: Int) = "${seconds / 60} min"
+        override fun clock(epochMs: Long) = "T${epochMs / 1000}"
+        override fun onStreet(street: String) = "On $street"
+        override fun then(instruction: String, street: String?) = "Then $instruction"
+        override val navigating = "Navigating"
+    }
+
+    private val snapshot = NavigationSnapshot(
+        distanceToManeuver = "300 m",
+        maneuver = Maneuver.TURN_RIGHT,
+        nextStreet = "Rue de Rivoli",
+        remainingDistance = "612 km",
+        remainingSeconds = 600,
+        completionPercent = 10.0,
+        nowMs = 0L,
+    )
+
+    @Test
+    fun arrivalAndTimeLeftIncludePlannedCharging() {
+        val c = NavigationNotificationFormatter.format(
+            snapshot.copy(chargeSeconds = 1200, destination = "Royan", energyLines = listOf("62 % → 18 %", " ")),
+            labels,
+        )
+        assertEquals("Arrival T1800 · 30 min · 612 km", c.summary)
+        assertEquals(listOf("Royan · Arrival T1800", "62 % → 18 %"), c.details)
+        assertEquals("Rue de Rivoli\nRoyan · Arrival T1800\n62 % → 18 %", c.expandedText)
+    }
+
+    @Test
+    fun noDestinationNoDetails() {
+        val c = NavigationNotificationFormatter.format(snapshot, labels)
+        assertEquals(emptyList<String>(), c.details)
+        assertEquals("Arrival T600 · 10 min · 612 km", c.summary)
+    }
+}

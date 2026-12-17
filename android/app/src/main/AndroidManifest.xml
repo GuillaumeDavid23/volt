@@ -544,6 +544,12 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.telemetry.VoltTelemetryActivity"
+        android:label="@string/volt_telemetry_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.ui.VoltAboutActivity"
         android:label="@string/volt_cat_about"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />

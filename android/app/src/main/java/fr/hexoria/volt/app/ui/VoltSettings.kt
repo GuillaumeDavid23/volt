@@ -17,6 +17,7 @@ import fr.hexoria.volt.app.alerts.VoltAlertsActivity
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.places.VoltPlacesActivity
+import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
 import fr.hexoria.volt.ev.routing.NavigationProfile
 
@@ -55,6 +56,7 @@ object VoltSettings {
             "volt_vehicle_size" to VoltVehicleSizeActivity.intent(context),
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
+            "volt_test_telemetry" to VoltTelemetryActivity.intent(context),
         )
         intents.forEach { (key, intent) ->
             fragment.findPreference<androidx.preference.Preference>(key)?.intent = intent

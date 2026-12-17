@@ -39,6 +39,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     super.onCreate(owner);
     mDisplayManager.addListener(DisplayType.Car, this);
+    fr.hexoria.volt.app.telemetry.VoltTelemetryHost.onCarSession(true);
   }
 
   @Override
@@ -46,6 +47,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     super.onDestroy(owner);
     mDisplayManager.removeListener(DisplayType.Car);
+    fr.hexoria.volt.app.telemetry.VoltTelemetryHost.onCarSession(false);
   }
 
   @NonNull

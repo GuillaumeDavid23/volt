@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_telemetry_title">Télémétrie de test</string>
+  <string name="volt_telemetry_entry_summary">Désactivée. Envoie des données de test au serveur privé de VoltNav, seulement si vous l’activez.</string>
+  <string name="volt_telemetry_explain">Réservée aux testeurs de VoltNav. Une fois activée, VoltNav envoie à un serveur de test privé : version de l’app, identifiants pseudonymes du téléphone et du véhicule, profil du véhicule, batterie mesurée et prévue, consommation, relevés OBD2 et leur fiabilité, vitesse, altitude, météo, recalculs d’itinéraire, connexions Android Auto, mémoire, fluidité et plantages. Jamais votre nom, vos lieux enregistrés, vos recherches, les adresses Bluetooth ni les mots de passe. Les positions sont arrondies à environ 1 km, sauf si vous autorisez les positions précises ci-dessous. Les données sont supprimées après 30 jours, ou tout de suite avec le bouton plus bas. La navigation ne dépend jamais du serveur.</string>
+  <string name="volt_telemetry_unavailable">La télémétrie de test n’existe que dans les versions de test de VoltNav. Cette version n’envoie rien.</string>
+  <string name="volt_telemetry_enable">Envoyer la télémétrie de test</string>
+  <string name="volt_telemetry_enable_off">Désactivée : rien n’est enregistré ni envoyé</string>
+  <string name="volt_telemetry_enable_on">Activée : enregistrée sur le téléphone, envoyée par lots quand le réseau le permet</string>
+  <string name="volt_telemetry_consent_title">Activer la télémétrie de test ?</string>
+  <string name="volt_telemetry_consent_message">VoltNav enregistrera vos trajets d’essai (batterie, consommation, OBD2, vitesse, positions arrondies, plantages) et les enverra au serveur privé indiqué plus bas. Vous pouvez la désactiver ou supprimer les données à tout moment.</string>
+  <string name="volt_telemetry_consent_accept">Activer</string>
+  <string name="volt_telemetry_location">Positions envoyées</string>
+  <string name="volt_telemetry_location_none">Aucune</string>
+  <string name="volt_telemetry_location_coarse">Arrondies à environ 1 km</string>
+  <string name="volt_telemetry_location_precise">Précises (autorisation spécifique)</string>
+  <string name="volt_telemetry_precise_title">Envoyer les positions précises ?</string>
+  <string name="volt_telemetry_precise_message">Les positions précises montrent exactement où vous roulez, y compris le départ et l’arrivée des trajets. Elles aident à analyser les pentes et les types de routes. Elles sont gardées 30 jours sur le serveur privé. Vous pouvez revenir aux positions arrondies à tout moment ; les positions déjà envoyées restent jusqu’à leur suppression.</string>
+  <string name="volt_telemetry_precise_accept">Autoriser les positions précises</string>
+  <string name="volt_telemetry_server">Serveur</string>
+  <string name="volt_telemetry_url">Adresse du serveur</string>
+  <string name="volt_telemetry_url_hint">Adresse HTTPS fournie avec le jeton de l’appareil, par exemple https://telemetrie.exemple.ts.net</string>
+  <string name="volt_telemetry_url_https">Seules les adresses HTTPS sont acceptées.</string>
+  <string name="volt_telemetry_token">Jeton de l’appareil</string>
+  <string name="volt_telemetry_token_hint">Jeton créé pour ce téléphone sur le serveur. Il reste sur le téléphone et n’est jamais mis dans les données.</string>
+  <string name="volt_telemetry_token_set">Défini</string>
+  <string name="volt_telemetry_not_set">Non défini</string>
+  <string name="volt_telemetry_check">Tester la connexion</string>
+  <string name="volt_telemetry_check_ok">Serveur joint, jeton accepté.</string>
+  <string name="volt_telemetry_check_token">Serveur joint, mais le jeton est refusé.</string>
+  <string name="volt_telemetry_check_unreachable">Serveur injoignable. Vérifiez le réseau, Tailscale et l’adresse.</string>
+  <string name="volt_telemetry_upload_now">Envoyer maintenant</string>
+  <string name="volt_telemetry_status">%1$d ko en attente · dernier envoi : %2$s %3$s</string>
+  <string name="volt_telemetry_never">jamais</string>
+  <string name="volt_telemetry_data">Vos données</string>
+  <string name="volt_telemetry_delete">Supprimer mes données sur le serveur</string>
+  <string name="volt_telemetry_delete_summary">Tout ce que ce téléphone a envoyé, immédiatement</string>
+  <string name="volt_telemetry_delete_confirm">Tout ce que ce téléphone a envoyé au serveur de test sera supprimé. C’est définitif.</string>
+  <string name="volt_telemetry_delete_accept">Supprimer</string>
+  <string name="volt_telemetry_deleted">Données supprimées sur le serveur.</string>
+  <string name="volt_telemetry_reset_id">Nouvel identifiant pseudonyme</string>
+  <string name="volt_telemetry_reset_id_summary">Les prochaines données ne pourront plus être reliées aux précédentes</string>
+  <string name="volt_telemetry_reset_done">Nouvel identifiant utilisé.</string>
+</resources>

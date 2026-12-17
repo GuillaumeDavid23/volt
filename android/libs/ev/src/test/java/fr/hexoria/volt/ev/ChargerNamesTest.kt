@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChargerNamesTest {
@@ -44,5 +45,42 @@ class ChargerNamesTest {
         assertEquals("Fastned Niort", ChargerNames.tidy("Fastned Niort"))
         assertEquals("eborn Lidl", ChargerNames.tidy("eborn Lidl"))
         assertEquals("123", ChargerNames.tidy("123"))
+    }
+
+    @Test
+    fun operatorAndReferenceIsAnIdentifier() {
+        // A4 (Alpha 4 campaign): « Zunder/294918 » shown as the charger name.
+        assertTrue(ChargerNames.isIdentifier("Zunder/294918"))
+        assertEquals("Zunder", ChargerNames.readable("Zunder/294918", "Zunder"))
+        assertEquals("Aire de Risle/Charentonne", ChargerNames.readable("Aire de Risle/Charentonne", "Zunder"))
+    }
+
+    private fun zunder(id: String, name: String, network: String? = "Zunder", lat: Double = 49.13872) =
+        ChargingStation(id, name, lat, 0.57877, 150.0, setOf(Connector.CCS), network = network, source = "irve")
+
+    @Test
+    fun aSiteKeepsOneNameWhateverRowThePlannerPicks() {
+        // Two IRVE rows for one site: ESZUNP… « Zunder/294918 » and FRZUNP… « Aire de Risle et Charentonne ».
+        val named = ChargerNames.withSiteNames(
+            listOf(zunder("ESZUNP1", "Zunder/294918"), zunder("FRZUNP1", "Aire de Risle et Charentonne")),
+        )
+        assertEquals(listOf("ESZUNP1", "FRZUNP1"), named.map { it.id })
+        assertEquals(listOf("Aire de Risle et Charentonne"), named.map { it.name }.distinct())
+    }
+
+    @Test
+    fun anotherNetworkOrSiteKeepsItsOwnName() {
+        val named = ChargerNames.withSiteNames(
+            listOf(
+                zunder("A", "Zunder/294918"),
+                zunder("B", "Aire de Risle et Charentonne", network = "Ionity"),
+                zunder("C", "Zunder/111222"),
+                zunder("D", "Aire voisine", lat = 49.2),
+            ),
+        )
+        assertEquals(
+            listOf("Zunder/294918", "Aire de Risle et Charentonne", "Zunder/111222", "Aire voisine"),
+            named.map { it.name },
+        )
     }
 }

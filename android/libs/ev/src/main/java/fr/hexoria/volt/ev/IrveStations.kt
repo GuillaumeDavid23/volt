@@ -46,7 +46,7 @@ object IrvePack {
                 }
             }
         }
-        return Result(header, stations, broken)
+        return Result(header, ChargerNames.withSiteNames(stations), broken)
     }
 
     internal fun parse(line: String): ChargingStation? {

@@ -215,3 +215,46 @@ Détail et mesures : [ROUTING_ENGINE_REVIEW.md](ROUTING_ENGINE_REVIEW.md).
 - ⬜ Recherche périodique d'une meilleure route pendant la navigation
 - ⬜ Consommation apprise par véhicule utilisée par le moteur
 - ⬜ Nouvel écran de préparation d'itinéraire et panneau de navigation
+
+## Alpha 4 ou ultérieure (idée) : Smart Journey, pauses intelligentes
+
+Demandé par Guillaume le 17/12/2026. **Idée inscrite seulement : rien n'est étudié ni développé**, la fiabilisation de l'Alpha 3 passe avant.
+
+Objectif : rendre les longs trajets plus agréables pour tous les véhicules, électriques comme thermiques. Quand un trajet traverse une plage horaire habituelle de repas, VoltNav propose, de façon facultative, une pause déjeuner ou dîner.
+
+Choix proposés au conducteur :
+- fast-food, restaurant, boulangerie ou sandwicherie, épicerie ou aire de service ;
+- enseigne précise (par exemple Burger King, McDonald's, KFC) ;
+- durée souhaitée de la pause ;
+- aucune pause.
+
+Pour un véhicule électrique, le moteur combine les pauses repas et les arrêts de recharge. Le temps du repas ne s'ajoute pas à celui de la recharge quand les deux ont lieu en même temps.
+
+Critères à prendre en compte :
+- l'heure estimée de passage ;
+- les horaires d'ouverture, quand ils sont connus ;
+- les préférences du conducteur ;
+- la distance à pied entre la borne et le commerce ;
+- le détour routier réel ;
+- la durée du repas et celle de la recharge ;
+- le coût énergétique supplémentaire ;
+- la compatibilité et la disponibilité connue des bornes ;
+- la faisabilité énergétique du trajet.
+
+Règles :
+- ne jamais présenter un commerce comme ouvert, ou équipé d'un service, quand cette information est inconnue ;
+- ne pas imposer de détour excessif pour une préférence d'enseigne ;
+- rester simple et facultatif, avec des préférences mémorisables ;
+- rester indépendant des services payants autant que possible.
+
+Pistes techniques :
+- réutiliser Places Engine, Routing Engine, Smart Range et le planificateur de recharge (EVRoutePlanner), sans moteur concurrent ;
+- placer l'algorithme dans `libs/ev` pour la portabilité iOS ;
+- vérifier la licence de chaque source d'horaires ou d'enseignes avant usage.
+
+Extensions possibles à terme : pauses café, toilettes, repos, animaux, bébé, courses, nuit à l'hôtel.
+
+- ⬜ Étude (sources d'horaires et d'enseignes, licences, intégration au planificateur)
+- ⬜ Pause repas facultative (tous véhicules)
+- ⬜ Pause repas combinée à la recharge (électrique)
+- ⬜ Autres types de pauses

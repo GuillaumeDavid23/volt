@@ -83,6 +83,7 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
 
         /** A route stop within this distance of a station is that station. */
         const val SAME_PLACE_KM = 0.15
+        private const val S_PER_H = 3600.0
 
         /** The route segments after [travelledKm], the segment being driven cut in proportion. */
         fun remaining(route: List<RouteSegment>, travelledKm: Double): List<RouteSegment> {
@@ -98,7 +99,15 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
 
                     else -> {
                         val left = end - travelledKm
-                        out.add(RouteSegment(left, s.speedKmh, s.elevationDeltaM * left / s.lengthKm))
+                        // Already started: its time moves on, so it never counts the cabin warm-up again.
+                        val doneS = (s.lengthKm - left) / s.speedKmh.coerceAtLeast(1.0) * S_PER_H
+                        out.add(
+                            s.copy(
+                                lengthKm = left,
+                                elevationDeltaM = s.elevationDeltaM * left / s.lengthKm,
+                                startS = if (s.startS.isFinite()) s.startS + doneS else Double.NaN,
+                            ),
+                        )
                     }
                 }
                 km = end

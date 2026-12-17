@@ -6,6 +6,8 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.EnergyEngine
+import fr.hexoria.volt.ev.range.CalibrationSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.VehicleSize
@@ -99,10 +101,26 @@ object GarageFile {
         field("obdAdapter", v.obdAdapter)
         field("obdProfileId", v.obdProfileId)
         if (v.chargeChoice != ChargeChoicePrefs()) chargeChoiceJson(v.chargeChoice)
-        if (v.learned.trips > 0) {
-            val l = v.learned
-            append(",\"learned\":{\"factor\":").append(l.factor).append(",\"trips\":").append(l.trips)
-            append(",\"km\":").append(l.km).append(",\"measured\":").append(l.measured).append('}')
+        if (v.learned.trips > 0 || v.learned.legacyFactor != null) learnedJson(v.learned)
+        append('}')
+    }
+
+    /** Learned consumption: engine version and windows since energy-2.0 (older files have neither). */
+    private fun StringBuilder.learnedJson(l: LearnedConsumption) {
+        append(",\"learned\":{\"factor\":").append(l.factor).append(",\"trips\":").append(l.trips)
+        append(",\"km\":").append(l.km).append(",\"measured\":").append(l.measured)
+        append(",\"engine\":").append(MiniJson.quote(l.engineVersion))
+        l.legacyFactor?.let { append(",\"legacyFactor\":").append(it) }
+        if (l.samples.isNotEmpty()) {
+            append(",\"samples\":[")
+            l.samples.forEachIndexed { i, s ->
+                if (i > 0) append(',')
+                append("{\"r\":").append(s.ratio).append(",\"km\":").append(s.km)
+                if (s.speedKmh.isFinite()) append(",\"v\":").append(s.speedKmh)
+                s.tempC?.takeIf { it.isFinite() }?.let { append(",\"t\":").append(it) }
+                append(",\"wet\":").append(s.wet).append(",\"m\":").append(s.measured).append('}')
+            }
+            append(']')
         }
         append('}')
     }
@@ -199,7 +217,24 @@ object GarageFile {
         trips = (m["trips"] as? Double)?.toInt() ?: 0,
         km = m["km"] as? Double ?: 0.0,
         measured = m["measured"] == true,
+        // Files written before energy-2.0 have no engine: their factor belongs to the Alpha 1-3 model.
+        engineVersion = m["engine"] as? String ?: EnergyEngine.LEGACY_VERSION,
+        samples = (m["samples"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.let(::sample) },
+        legacyFactor = (m["legacyFactor"] as? Double)?.takeIf { it.isFinite() && it > 0 },
     )
+
+    private fun sample(m: Map<*, *>): CalibrationSample? {
+        val ratio = (m["r"] as? Double)?.takeIf { it.isFinite() && it > 0 } ?: return null
+        val km = (m["km"] as? Double)?.takeIf { it.isFinite() && it > 0 } ?: return null
+        return CalibrationSample(
+            ratio = ratio,
+            km = km,
+            speedKmh = m["v"] as? Double ?: Double.NaN,
+            tempC = m["t"] as? Double,
+            wet = m["wet"] == true,
+            measured = m["m"] == true,
+        )
+    }
 
     private fun battery(m: Map<*, *>) = BatterySpec(
         usableKwh = double(m["usableKwh"]),

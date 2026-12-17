@@ -89,7 +89,7 @@ object PlanCheck {
         val cumS = DoubleArray(route.size + 1)
         route.forEachIndexed { i, s ->
             cumKm[i + 1] = cumKm[i] + s.lengthKm
-            cumKwh[i + 1] = cumKwh[i] + estimator.segmentKwh(s, conditions)
+            cumKwh[i + 1] = cumKwh[i] + estimator.planningSegmentKwh(s, conditions)
             cumS[i + 1] = cumS[i] + s.lengthKm / s.speedKmh.coerceAtLeast(MIN_SPEED_KMH) * S_PER_H
         }
         fun kwhAt(km: Double) = interpolate(cumKm, cumKwh, km)

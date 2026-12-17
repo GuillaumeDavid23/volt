@@ -1,0 +1,89 @@
+package fr.hexoria.volt.ev.energy
+
+import fr.hexoria.volt.ev.ArrivalEstimate
+import fr.hexoria.volt.ev.BaseVehicleDataProvider
+import fr.hexoria.volt.ev.BatteryState
+import fr.hexoria.volt.ev.ConnectionState
+import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DataTrust
+import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
+import fr.hexoria.volt.ev.energy.EnergyFixtures.boufflersHesdin
+import fr.hexoria.volt.ev.range.LearnedConsumption
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** VoltVehicle on the physics engine. SYNTHETIC readings and routes. */
+class VoltVehiclePhysicsTest {
+    private class Fixed(val reading: BatteryState) : BaseVehicleDataProvider() {
+        override fun start() = publish(ConnectionState.CONNECTED, reading)
+
+        override fun stop() = Unit
+    }
+
+    private fun obd(soc: Double, soh: Double? = null, outside: Double? = 3.0) = BatteryState(
+        soc,
+        0L,
+        DataOrigin.MEASURED,
+        sohPercent = soh,
+        outsideTempC = outside,
+        source = TelemetrySource.OBD2,
+        trust = DataTrust.VALIDATED_ON_VEHICLE,
+    )
+
+    private fun typed(soc: Double) =
+        BatteryState(soc, 0L, DataOrigin.MANUAL, source = TelemetrySource.MANUAL, trust = DataTrust.TYPED_BY_DRIVER)
+
+    private fun start(reading: BatteryState) {
+        VoltVehicle.use(Fixed(reading), E208)
+        VoltVehicle.useEnergyModel(EnergyParamsCatalog.forProfile(E208), LearnedConsumption())
+        VoltVehicle.setNavigating(false, 0L)
+    }
+
+    @After
+    fun tearDown() {
+        VoltVehicle.useLegacyEnergyModel()
+        VoltVehicle.use(null)
+    }
+
+    @Test
+    fun theArrivalFollowsTheRouteAheadWithItsClimbsAndHeating() {
+        start(obd(37.0, soh = 90.56))
+        val route = boufflersHesdin()
+        VoltVehicle.routeAhead = fr.hexoria.volt.ev.RouteAheadSource { route.segmentsAhead(it) }
+        val t = VoltVehicle.snapshot(route.lengthKm, 920.0, false, nowMs = 0L)
+        val arrival = t.arrival as ArrivalEstimate.Ok
+        // About 6 points by physics (BoufflersHesdinScenarioTest), against 3 with the Alpha 3 model.
+        assertEquals(31.0, arrival.socPercent, 0.7)
+        assertEquals(fr.hexoria.volt.ev.energy.EnergyEngine.VERSION, VoltVehicle.estimator.engineVersion)
+        val report = VoltVehicle.energyReport(route.segments, route.hasAltitudes, nowMs = 0L)!!
+        assertEquals(SocSource.OBD2, report.socSource)
+        assertTrue(report.prediction.contributions.auxWh > 0)
+    }
+
+    @Test
+    fun aDegradedBatteryLosesMorePointsForTheSameTrip() {
+        val route = boufflersHesdin()
+        start(obd(60.0, soh = 100.0))
+        val fresh = VoltVehicle.arrivalSocPercent(route.lengthKm, 920.0, 0L)!!
+        start(obd(60.0, soh = 80.0))
+        val worn = VoltVehicle.arrivalSocPercent(route.lengthKm, 920.0, 0L)!!
+        assertEquals((60 - fresh) / 0.8, 60 - worn, 0.05)
+    }
+
+    @Test
+    fun withoutObd2ATypedLevelWidensThePrudentArrival() {
+        start(typed(21.0))
+        val typed = VoltVehicle.arrivalEstimate(15.5, 920.0, false, 0L)
+        start(obd(21.0, outside = null))
+        val measured = VoltVehicle.arrivalEstimate(15.5, 920.0, false, 0L)
+        assertNotNull(typed)
+        // Same central figure; only the typed reading is flagged low (prudent under the 15 % reserve).
+        assertEquals(measured!!.javaClass, ArrivalEstimate.Ok::class.java)
+        assertTrue("$typed", typed is ArrivalEstimate.Low)
+    }
+}

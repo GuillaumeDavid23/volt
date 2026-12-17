@@ -3,25 +3,47 @@ package fr.hexoria.volt.ev.range
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
-import kotlin.math.min
+import fr.hexoria.volt.ev.energy.EnergyEngine
 
 /**
  * What VoltNav learned about one vehicle's real consumption: a factor applied to the model's figure (1.0 = the model
  * is right), with how much driving it rests on. Stored with the garage vehicle.
  *
  * @param measured true when every trip behind it started and ended on OBD2 levels; typed levels make it an estimate.
+ * @param engineVersion energy engine the factor was learned against ([EnergyEngine]); a factor of another engine is
+ * not applied ([forEngine]).
+ * @param samples the learning windows ([EnergyCalibration]), newest last, at most [ConsumptionLearner.MAX_SAMPLES].
+ * @param legacyFactor factor learned against an older engine, kept for reference only (never applied).
  */
 data class LearnedConsumption(
     val factor: Double = 1.0,
     val trips: Int = 0,
     val km: Double = 0.0,
     val measured: Boolean = false,
+    val engineVersion: String = EnergyEngine.LEGACY_VERSION,
+    val samples: List<CalibrationSample> = emptyList(),
+    val legacyFactor: Double? = null,
 ) {
     /** Whether the factor rests on enough driving to change estimates. */
     val active: Boolean get() = trips >= MIN_TRIPS && km >= MIN_KM
 
     /** The factor to apply: 1.0 until [active]. */
     val effectiveFactor: Double get() = if (active) factor else 1.0
+
+    /** Factor for driving at [speedKmh] and [tempC] (bands, else the global one); 1.0 until [active]. */
+    fun factorFor(speedKmh: Double, tempC: Double?, wet: Boolean): Double =
+        if (active) EnergyCalibration.factor(samples, factor, speedKmh, tempC, wet) else 1.0
+
+    /**
+     * This knowledge for [engine]: unchanged when learned against it, otherwise started again from the physics model,
+     * the old factor kept in [legacyFactor]. A factor learned against the Alpha 1-3 model compensated what that model
+     * left out (cold, heating, climbs); applying it on top of a model that includes them would count them twice.
+     */
+    fun forEngine(engine: String): LearnedConsumption = when {
+        engineVersion == engine -> this
+        trips == 0 -> LearnedConsumption(engineVersion = engine)
+        else -> LearnedConsumption(engineVersion = engine, legacyFactor = factor)
+    }
 
     companion object {
         const val MIN_TRIPS = 2
@@ -41,23 +63,37 @@ data class EnergySegment(
     val predictedKwh: Double,
     val km: Double,
     val unseenMs: Long,
+    /** Seconds spent moving over [km], 0 when unknown (gives the average speed of the window). */
+    val driveS: Double = 0.0,
+    /** The same prediction without any learned correction, when the producer knows it. */
+    val rawPredictedKwh: Double? = null,
 )
+
+/** Weather while a window was driven, for the calibration bands. */
+data class WindowWeather(val tempC: Double?, val wet: Boolean)
 
 /**
  * Cautious learning of the real consumption (ALPHA3_PLAN.md A3-3). Segments are summed into a window from one
  * reliable level to a later one; the window becomes a sample once it covers [MIN_WINDOW_KM] and [MIN_DROP_POINTS] of
  * battery, so the rounding of a typed or OBD2 level (about 1 point) weighs little. The window is dropped when the car
- * charged (the level rose), when it may have driven unseen, or when a level is not reliable. A sample moves the factor
- * by at most [MAX_WEIGHT] of the observed gap, and the factor stays within [MIN_FACTOR]..[MAX_FACTOR]: one odd trip
- * (towing, snow, a wrong typed level) cannot swing the estimates. The energy of a stretch is counted as the range
- * counts it ([RangeEstimator.energyKwh]), so a measured energy or a SoH is never applied twice. The app applies [LearnedConsumption.effectiveFactor]
- * to the energy model, so predictions arrive with that factor already in.
+ * charged (the level rose), when it may have driven unseen, or when a level is not reliable. Each window becomes a
+ * [CalibrationSample] (ratio to the raw model, average speed, weather); the factor is the robust, shrunk median of
+ * the samples ([EnergyCalibration]), moves by at most [MAX_STEP] per window and stays within
+ * [MIN_FACTOR]..[MAX_FACTOR]: one odd trip (towing, snow, a wrong typed level) cannot swing the estimates. The energy
+ * of a stretch is counted as the range counts it ([RangeEstimator.energyKwh]), so a measured energy or a SoH is never
+ * applied twice. The app applies the learned factors to the energy model, so predictions arrive with them already in.
  */
-class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLearned: (LearnedConsumption) -> Unit) {
+class ConsumptionLearner(
+    private val capacityKwh: () -> Double,
+    private val weather: () -> WindowWeather? = { null },
+    private val onLearned: (LearnedConsumption) -> Unit,
+) {
     private var windowStart: BatteryState? = null
     private var lastEnd: BatteryState? = null
     private var predictedKwh = 0.0
+    private var rawKwh = 0.0
     private var km = 0.0
+    private var driveS = 0.0
     private var measuredOnly = true
 
     /** The current knowledge; set when the vehicle changes. */
@@ -91,15 +127,16 @@ class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLe
         }
         lastEnd = segment.end
         predictedKwh += segment.predictedKwh
+        rawKwh += segment.rawPredictedKwh ?: (segment.predictedKwh / learned.effectiveFactor)
         km += segment.km
+        driveS += segment.driveS
         measuredOnly = measuredOnly && measured(segment.start) && measured(segment.end)
         val first = windowStart ?: return
         val drop = first.socPercent - segment.end.socPercent
         if (!windowComplete(drop)) return
         val observedKwh = observedKwh(first, segment.end) ?: return restart(segment.end)
-        // The prediction used the factor applied at the time; compare with the learned one.
-        val expected = predictedKwh / learned.effectiveFactor * learned.factor
-        learn(observedKwh / expected, km, measuredOnly)
+        // The prediction used the factor applied at the time: the sample compares with the raw model.
+        learn(observedKwh / rawKwh, km, measuredOnly)
         restart(segment.end)
     }
 
@@ -120,13 +157,29 @@ class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLe
     private fun learn(ratio: Double, windowKm: Double, measuredWindow: Boolean) {
         // A ratio this far off is a wrong level or a car that charged unseen, not consumption.
         if (ratio !in MIN_RATIO..MAX_RATIO) return
-        val weight = min(MAX_WEIGHT, windowKm / WEIGHT_KM)
-        val factor = (learned.factor * (1 + weight * (ratio - 1))).coerceIn(MIN_FACTOR, MAX_FACTOR)
-        learned = LearnedConsumption(
+        val now = weather()
+        val sample = CalibrationSample(
+            ratio = ratio,
+            km = windowKm,
+            speedKmh = if (driveS > 0) windowKm / driveS * S_PER_H else Double.NaN,
+            tempC = now?.tempC,
+            wet = now?.wet == true,
+            measured = measuredWindow,
+        )
+        val samples = (learned.samples + sample).takeLast(MAX_SAMPLES)
+        val kept = EnergyCalibration.inliers(samples)
+        // An outlier is kept in the history (it may be the first of a real change) but moves nothing now.
+        val target = EnergyCalibration.globalFactor(kept)
+        val factor = target.coerceIn(
+            learned.factor - MAX_STEP,
+            learned.factor + MAX_STEP,
+        ).coerceIn(MIN_FACTOR, MAX_FACTOR)
+        learned = learned.copy(
             factor = factor,
             trips = learned.trips + 1,
             km = learned.km + windowKm,
             measured = (learned.trips == 0 || learned.measured) && measuredWindow,
+            samples = samples,
         )
         onLearned(learned)
     }
@@ -135,7 +188,9 @@ class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLe
         windowStart = from
         lastEnd = from
         predictedKwh = 0.0
+        rawKwh = 0.0
         km = 0.0
+        driveS = 0.0
         measuredOnly = true
     }
 
@@ -151,8 +206,13 @@ class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLe
         const val MAX_UNSEEN_MS = 5 * 60_000L
         const val MIN_RATIO = 0.6
         const val MAX_RATIO = 1.6
-        const val MAX_WEIGHT = 0.3
-        const val WEIGHT_KM = 300.0
+
+        /** Largest change of the factor from one window. */
+        const val MAX_STEP = 0.15
+
+        /** Windows kept per vehicle: about the last few weeks of driving. */
+        const val MAX_SAMPLES = 40
+        private const val S_PER_H = 3600.0
         const val MIN_FACTOR = 0.75
 
         /**

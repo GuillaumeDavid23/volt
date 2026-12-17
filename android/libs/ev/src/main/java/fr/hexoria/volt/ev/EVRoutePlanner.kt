@@ -397,7 +397,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         private fun detourKwhOf(i: Int): Double {
             if (!isStation(i) || stations[i - 1].detourKm <= 0) return 0.0
-            return estimator.segmentKwh(RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh), conditions)
+            return estimator.planningSegmentKwh(
+                RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh),
+                conditions,
+            )
         }
 
         private fun detourS(i: Int) = if (isStation(i)) stations[i - 1].detourKm / prefs.detourSpeedKmh * 3600 else 0.0
@@ -455,7 +458,7 @@ internal class RouteProfile(
     init {
         segments.forEachIndexed { i, s ->
             km[i + 1] = km[i] + s.lengthKm
-            kwh[i + 1] = kwh[i] + estimator.segmentKwh(s, conditions)
+            kwh[i + 1] = kwh[i] + estimator.planningSegmentKwh(s, conditions)
             seconds[i + 1] = seconds[i] + s.lengthKm / s.speedKmh * 3600
         }
     }

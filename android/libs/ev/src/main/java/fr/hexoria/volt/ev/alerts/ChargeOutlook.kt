@@ -11,15 +11,23 @@ fun interface SocModel {
     fun socUsedPercent(km: Double, seconds: Double): Double?
 }
 
-/** [SocModel] of a vehicle profile and its learned estimator, at the average speed of the leg. */
-class EstimatorSocModel(private val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) :
-    SocModel {
+/**
+ * [SocModel] of a vehicle profile and its learned estimator, at the average speed of the leg.
+ *
+ * @param inTripRatio observed over predicted consumption on this trip so far
+ * ([fr.hexoria.volt.ev.energy.InTripEnergy]).
+ */
+class EstimatorSocModel @JvmOverloads constructor(
+    private val profile: VehicleProfile,
+    private val estimator: EnergyConsumptionEstimator,
+    private val inTripRatio: Double = 1.0,
+) : SocModel {
     override fun socUsedPercent(km: Double, seconds: Double): Double? {
         val finite = km.isFinite() && seconds.isFinite()
         if (!finite || km < 0 || seconds <= 0) return null
         if (km == 0.0) return 0.0
         val speed = (km / (seconds / S_PER_H)).coerceIn(MIN_SPEED_KMH, MAX_SPEED_KMH)
-        val used = estimator.segmentKwh(RouteSegment(km, speed)) / profile.usableCapacityKwh * PERCENT
+        val used = estimator.segmentKwh(RouteSegment(km, speed)) * inTripRatio / profile.usableCapacityKwh * PERCENT
         return used.takeIf { it.isFinite() && it >= 0 }
     }
 

@@ -1,0 +1,80 @@
+package fr.hexoria.volt.ev.energy
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** SYNTHETIC drives: the predicted energy left falls with distance, the SoC falls faster or slower. */
+class InTripEnergyTest {
+    private val perPoint = EnergyFixtures.E208_KWH_PER_POINT_SOH
+
+    /**
+     * Boufflers → Hesdin-like: 2.5 kWh predicted for the trip, the car really uses 2.9 kWh (7 points from 37 %).
+     * Readings every 10 % of the way, SoC in whole percent as the car gives it.
+     */
+    @Test
+    fun aCarUsingMoreThanPredictedLowersTheArrivalAsItDrives() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        var last: InTripEstimate? = null
+        for (i in 0..9) {
+            val remaining = 2.5 * (1 - i / 10.0)
+            val soc = kotlin.math.round(37.0 - 2.9 * i / 10.0 / perPoint)
+            last = trip.observe(soc, remaining, perPoint, 0.0)
+        }
+        val e = last!!
+        assertTrue("ratio ${e.ratio}", e.ratio > 1.0)
+        // Without correction: 31 - 0.25 / 0.42 ≈ 30.4; the correction lowers it.
+        assertTrue(e.centralArrivalSocPercent < 31.0 - 0.25 / perPoint)
+        assertTrue(e.prudentArrivalSocPercent < e.centralArrivalSocPercent)
+        assertFalse(e.fromMeter)
+    }
+
+    @Test
+    fun oneRoundedPointEarlyOnMovesLittle() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        trip.observe(60.0, 10.0, perPoint, 0.0)
+        // 0.3 kWh predicted, the SoC display dropped by 2 points (0.84 kWh): mostly rounding.
+        val e = trip.observe(58.0, 9.7, perPoint, 0.0)!!
+        assertTrue("ratio ${e.ratio}", e.ratio < 1.4)
+    }
+
+    @Test
+    fun aNewRouteKeepsWhatWasLearnedAndAChargeStartsOver() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        trip.observe(80.0, 10.0, perPoint, 0.0)
+        // 5 kWh predicted, 15.5 points (6.5 kWh) really used.
+        val before = trip.observe(64.5, 5.0, perPoint, 0.0)!!
+        assertTrue(before.ratio > 1.1)
+        // Rerouted: more energy left than before; the ratio learned so far is kept.
+        val rerouted = trip.observe(64.0, 6.0, perPoint, 0.0)!!
+        assertEquals(before.ratio, rerouted.ratio, 0.05)
+        // Charged: the SoC jumps up, a new window starts from it; no observed energy is negative.
+        val charged = trip.observe(90.0, 6.0, perPoint, 0.0)!!
+        assertTrue(charged.observedKwh >= 0)
+    }
+
+    @Test
+    fun theMeterIsPreferredWhenItCoversTheTrip() {
+        var net = 0.0
+        val trip = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(net, 0.95) })
+        trip.observe(50.0, 4.0, perPoint, 0.0)
+        net = 1.2
+        val e = trip.observe(49.0, 3.0, perPoint, 0.0)!!
+        assertTrue(e.fromMeter)
+        assertEquals(1.2, e.observedKwh, 1e-9)
+        assertTrue(e.ratio > 1.0)
+        // A meter with gaps is not used.
+        val gappy = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(1.0, 0.5) })
+        gappy.observe(50.0, 4.0, perPoint, 0.0)
+        assertFalse(gappy.observe(49.0, 3.0, perPoint, 0.0)!!.fromMeter)
+    }
+
+    @Test
+    fun aPrudentArrivalUnderTheReserveRaisesTheFlagWhileTheCentralOneStaysAbove() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        val e = trip.observe(23.0, 3.2, perPoint, 2.0)!!
+        assertTrue(e.centralArrivalSocPercent > 15.0)
+        assertTrue(e.belowReserve)
+    }
+}

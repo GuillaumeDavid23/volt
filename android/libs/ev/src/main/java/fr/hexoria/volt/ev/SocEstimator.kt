@@ -14,16 +14,20 @@ import fr.hexoria.volt.ev.range.EnergySegment
  *
  * @param kwhFor energy for a stretch of [km] at [speedKmh], from the vehicle model.
  * @param capacityKwh usable capacity of the current vehicle.
+ * @param rawKwhFor the same energy without learned correction, reported to the learning ([EnergySegment]).
  */
 class SocEstimator(
     private val kwhFor: (km: Double, speedKmh: Double) -> Double,
     private val capacityKwh: () -> Double,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val rawKwhFor: ((km: Double, speedKmh: Double) -> Double)? = null,
 ) : BaseVehicleDataProvider() {
     private var anchorSoc = Double.NaN
     private var anchorUncertainty = 0.0
     private var anchorMs = 0L
     private var usedKwh = 0.0
+    private var rawKwh = 0.0
+    private var driveS = 0.0
     private var km = 0.0
     private var unknownMs = 0L
     private var lastFixMs: Long? = null
@@ -50,7 +54,15 @@ class SocEstimator(
             val previous = anchorReading
             val result = anchorLocked(reading)
             if (previous != null && anchorReading === reading) {
-                segment = EnergySegment(previous, reading, lastUsedKwh, lastKm, lastUnknownMs)
+                segment = EnergySegment(
+                    previous,
+                    reading,
+                    lastUsedKwh,
+                    lastKm,
+                    lastUnknownMs,
+                    lastDriveS,
+                    lastRawKwh.takeIf { rawKwhFor != null },
+                )
             }
             result
         }
@@ -59,6 +71,8 @@ class SocEstimator(
     }
 
     private var lastUsedKwh = 0.0
+    private var lastRawKwh = 0.0
+    private var lastDriveS = 0.0
     private var lastKm = 0.0
     private var lastUnknownMs = 0L
 
@@ -86,6 +100,8 @@ class SocEstimator(
         if (reading.origin == DataOrigin.ESTIMATED || !reading.usableAt(now)) return null
         if (anchorSoc.isFinite() && reading.timestampMs <= anchorMs) return null
         lastUsedKwh = usedKwh
+        lastRawKwh = rawKwh
+        lastDriveS = driveS
         lastKm = km
         val gap = lastFixMs?.let { reading.timestampMs - it } ?: 0L
         lastUnknownMs = unknownMs + if (gap > MAX_FIX_GAP_MS) gap else 0L
@@ -98,6 +114,8 @@ class SocEstimator(
         }
         anchorMs = reading.timestampMs
         usedKwh = 0.0
+        rawKwh = 0.0
+        driveS = 0.0
         km = 0.0
         unknownMs = maxOf(0L, now - reading.timestampMs)
         lastFixMs = null
@@ -114,7 +132,11 @@ class SocEstimator(
             if (dt <= MAX_FIX_GAP_MS) {
                 val stepKm = speedMps * dt / MS_PER_S / M_PER_KM
                 km += stepKm
-                if (stepKm > 0) usedKwh += kwhFor(stepKm, speedMps * KMH_PER_MPS).coerceAtLeast(0.0)
+                if (stepKm > 0) {
+                    usedKwh += kwhFor(stepKm, speedMps * KMH_PER_MPS).coerceAtLeast(0.0)
+                    rawKwhFor?.let { rawKwh += it(stepKm, speedMps * KMH_PER_MPS).coerceAtLeast(0.0) }
+                    driveS += dt / MS_PER_S
+                }
             } else {
                 unknownMs += dt
             }

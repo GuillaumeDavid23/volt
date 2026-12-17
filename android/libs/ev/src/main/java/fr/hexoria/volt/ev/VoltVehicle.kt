@@ -1,5 +1,17 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.energy.EnergyEngine
+import fr.hexoria.volt.ev.energy.EnergyEnvironment
+import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
+import fr.hexoria.volt.ev.energy.EnergyPrediction
+import fr.hexoria.volt.ev.energy.EnergyReport
+import fr.hexoria.volt.ev.energy.InTripEnergy
+import fr.hexoria.volt.ev.energy.InTripEstimate
+import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
+import fr.hexoria.volt.ev.energy.SocSource
+import fr.hexoria.volt.ev.energy.VehicleEnergyParams
+import fr.hexoria.volt.ev.energy.WeatherField
+import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.RangeEstimate
 import fr.hexoria.volt.ev.range.RangeEstimator
 import kotlin.math.roundToInt
@@ -51,8 +63,10 @@ object VoltVehicle {
         if (newProfile != profile) {
             // What was learned on another vehicle never carries over: the app restores this one's factor.
             profile = newProfile
-            estimator = EnergyConsumptionEstimator(newProfile)
+            energyParams = energyParams?.let { EnergyParamsCatalog.forProfile(newProfile) }
+            estimator = build(null, 1.0)
             consumptionLearned = false
+            tripEnergy.reset()
         }
         provider = newProvider
         newProvider?.start()
@@ -69,8 +83,136 @@ object VoltVehicle {
     /** Applies the consumption factor learned on the current vehicle's trips (1.0 = model as is, nothing learned). */
     @JvmStatic
     fun restoreCorrectionFactor(factor: Double) {
-        estimator = EnergyConsumptionEstimator(profile, factor)
+        estimator = build(estimator.learned, factor)
         consumptionLearned = factor != 1.0
+    }
+
+    /**
+     * Physical parameters of the current vehicle: set by the app to switch every estimate to the physics engine
+     * ([EnergyEngine.VERSION]); null keeps the Alpha 1-3 model ([EnergyEngine.LEGACY_VERSION]).
+     */
+    @JvmStatic
+    var energyParams: VehicleEnergyParams? = null
+        private set
+
+    /** Conditions around the car (forecasts, temperatures, departure): see [EnergyEnvironment]. */
+    @JvmStatic
+    var environment: EnergyEnvironment = EnergyEnvironment()
+        private set
+
+    /** In-trip correction of the arrival ([InTripEnergy]); its meter hook is set by the OBD2 layer when available. */
+    @JvmField
+    val tripEnergy = InTripEnergy(ArrivalEstimate.LOW_ARRIVAL_SOC_PERCENT)
+
+    /** Remaining route segments for the arrival estimate, set by the app during navigation; null = flat estimate. */
+    @Volatile
+    @JvmStatic
+    var routeAhead: RouteAheadSource? = null
+
+    /** Switches to the physics engine with [params] and what was [learned] on this vehicle (migrated if older). */
+    @JvmStatic
+    fun useEnergyModel(params: VehicleEnergyParams, learned: LearnedConsumption) {
+        energyParams = params
+        val knowledge = learned.forEngine(EnergyEngine.VERSION)
+        estimator = build(knowledge, knowledge.effectiveFactor)
+        consumptionLearned = knowledge.active
+    }
+
+    /**
+     * New knowledge learned on the current vehicle: the physics engine takes the bands and windows, the legacy one
+     * the single factor.
+     */
+    @JvmStatic
+    fun restoreLearning(learned: LearnedConsumption) {
+        if (energyParams == null) return restoreCorrectionFactor(learned.effectiveFactor)
+        val knowledge = learned.forEngine(EnergyEngine.VERSION)
+        estimator = build(knowledge, knowledge.effectiveFactor)
+        consumptionLearned = knowledge.active
+    }
+
+    /** Back to the Alpha 1-3 model and a neutral environment (tests, or a vehicle without energy figures). */
+    @JvmStatic
+    fun useLegacyEnergyModel() {
+        energyParams = null
+        environment = EnergyEnvironment()
+        routeAhead = null
+        tripEnergy.reset()
+        estimator = build(null, 1.0)
+        consumptionLearned = false
+    }
+
+    /** New weather along the route (MET Norway forecasts or cache); null forgets it. */
+    @JvmStatic
+    fun setWeather(field: WeatherField?) = setEnvironment(environment.copy(weather = field))
+
+    /**
+     * Navigation started ([active]) or stopped. A started trip has a warm cabin: rebuilt routes do not count the
+     * warm-up again; a stopped one ends the in-trip correction.
+     */
+    @JvmStatic
+    fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        if (!active) {
+            tripEnergy.reset()
+            lastInTrip = null
+        }
+        setEnvironment(environment.copy(cabinCold = !active, departureMs = nowMs))
+    }
+
+    /** Departure time of a planned trip (forecast at the time of passage). */
+    @JvmStatic
+    fun setDeparture(departureMs: Long) = setEnvironment(environment.copy(departureMs = departureMs))
+
+    private fun setEnvironment(env: EnergyEnvironment) {
+        environment = env
+        estimator = estimator.withEnvironment(env)
+    }
+
+    private fun build(learned: LearnedConsumption?, factor: Double): EnergyConsumptionEstimator {
+        val params = energyParams ?: return EnergyConsumptionEstimator(profile, factor)
+        return EnergyConsumptionEstimator(profile, factor, PhysicsEnergyModel(params), environment, learned)
+    }
+
+    /**
+     * Energy report of [segments] for the lab screen, with the current battery reading; null with the legacy
+     * engine or an empty route.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun energyReport(
+        segments: List<RouteSegment>,
+        elevationKnown: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+    ): EnergyReport? {
+        val battery = freshBattery(nowMs)
+        val est = estimator.let { e ->
+            battery?.outsideTempC?.let { e.withEnvironment(environment.copy(measuredOutsideC = it)) }
+                ?: e
+        }
+        val prediction = EnergyPrediction.of(est, segments, elevationKnown) ?: return null
+        val kwhPerPoint = (
+            battery?.let { RangeEstimator.capacityKwh(it, profile.usableCapacityKwh) }
+                ?: profile.usableCapacityKwh
+            ) / PERCENT
+        return EnergyReport.of(nowMs, prediction, battery?.socPercent, socSource(battery), kwhPerPoint, lastInTrip)
+    }
+
+    @Volatile
+    private var lastInTrip: InTripEstimate? = null
+
+    /** Observed over predicted consumption on the current trip (1.0 before enough driving). */
+    @JvmStatic
+    fun inTripRatio(): Double = lastInTrip?.ratio ?: 1.0
+
+    /** The latest in-trip correction, for the lab screen; null outside navigation. */
+    @JvmStatic
+    fun inTripEstimate(): InTripEstimate? = lastInTrip
+
+    private fun socSource(b: BatteryState?) = when (b?.origin) {
+        null -> SocSource.NONE
+        DataOrigin.MEASURED -> SocSource.OBD2
+        DataOrigin.MANUAL -> SocSource.MANUAL
+        DataOrigin.ESTIMATED -> SocSource.ESTIMATED
+        DataOrigin.SIMULATED -> SocSource.SIMULATED
     }
 
     /**
@@ -214,14 +356,39 @@ object VoltVehicle {
 
     /** One vehicle model and its estimator, so every estimate of a snapshot uses the same car. */
     private class Model(val profile: VehicleProfile, val estimator: EnergyConsumptionEstimator, val learned: Boolean) {
-        fun arrivalSoc(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? {
+        fun arrivalSoc(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? =
+            arrivalPair(battery, remainingKm, remainingS)?.first
+
+        /** Central and prudent arrival SoC. The legacy engine has no prudent figure (both equal). */
+        fun arrivalPair(battery: BatteryState, remainingKm: Double, remainingS: Double): Pair<Double, Double>? {
             if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
-            if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent
-            val avgSpeed = remainingKm / (remainingS / 3600)
-            val kwh = estimator.segmentKwh(RouteSegment(remainingKm, avgSpeed))
-            return (battery.socPercent - kwh / RangeEstimator.capacityKwh(battery, profile.usableCapacityKwh) * 100)
-                .takeIf { it.isFinite() }
+            if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent to battery.socPercent
+            val est = estimatorFor(battery)
+            val ahead = routeAhead?.segmentsAhead(remainingKm)?.takeIf { it.isNotEmpty() }
+            val flat = RouteSegment(remainingKm, remainingKm / (remainingS / S_PER_H))
+            val kwh = ahead?.let { est.routeKwh(it) } ?: est.segmentKwh(flat)
+            val capacity = RangeEstimator.capacityKwh(battery, profile.usableCapacityKwh)
+            val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
+            if (est.physics == null) return central to central
+            val error = readingErrorPoints(battery)
+            val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error)
+            lastInTrip = trip
+            if (trip != null && trip.predictedKwh > 0) {
+                return trip.centralArrivalSocPercent to trip.prudentArrivalSocPercent
+            }
+            val share = est.planningShare(ahead?.firstOrNull() ?: flat) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
+            return central to central - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
         }
+
+        /** The estimator with the outside temperature of this reading, when the car gives one. */
+        private fun estimatorFor(battery: BatteryState): EnergyConsumptionEstimator {
+            val outside = battery.outsideTempC ?: return estimator
+            if (estimator.physics == null) return estimator
+            return estimator.withEnvironment(estimator.environment.copy(measuredOutsideC = outside))
+        }
+
+        private fun readingErrorPoints(battery: BatteryState): Double =
+            battery.uncertaintyPoints ?: if (battery.origin == DataOrigin.MANUAL) MANUAL_ERROR_POINTS else 0.0
 
         fun arrival(
             battery: BatteryState,
@@ -231,8 +398,8 @@ object VoltVehicle {
         ): ArrivalEstimate? {
             val simulated = battery.origin == DataOrigin.SIMULATED
             if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
-            val arrival = arrivalSoc(battery, remainingKm, remainingS) ?: return null
-            return ArrivalEstimate.of(arrival, battery.socPercent, simulated)
+            val (arrival, prudent) = arrivalPair(battery, remainingKm, remainingS) ?: return null
+            return ArrivalEstimate.of(arrival, battery.socPercent, simulated, prudent)
         }
 
         fun range(battery: BatteryState): RangeEstimate? =
@@ -297,4 +464,18 @@ object VoltVehicle {
     }
 
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
+
+    private const val PERCENT = 100.0
+    private const val S_PER_H = 3600.0
+
+    /** A typed level is read on a rounded gauge: about 2 points either way. */
+    private const val MANUAL_ERROR_POINTS = 2.0
+
+    /** No route ahead (flat average-speed estimate, no climbs): the margin is widened. */
+    private const val NO_ROUTE_WIDENING = 1.3
+}
+
+/** The route still ahead, cut where the car is: [RouteCorridor.segmentsAhead] of the route being followed. */
+fun interface RouteAheadSource {
+    fun segmentsAhead(remainingKm: Double): List<RouteSegment>?
 }

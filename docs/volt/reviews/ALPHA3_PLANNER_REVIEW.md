@@ -105,7 +105,9 @@ planificateur n'est pas la source de lenteur ; la double construction native de 
 - Accessibilité réelle (sens de circulation, aire de l'autre côté, demi-tour) : vérifiée sur l'itinéraire reconstruit.
   `RoadDetours` mesure le détour réel de chaque arrêt et écarte une borne qui coûte bien plus que prévu (une fois par
   préparation) ; `PlanCheck` vérifie l'énergie portion par portion.
-- Disponibilité des bornes inconnue (affichée comme telle).
+- Disponibilité des bornes : état QualiCharge téléchargé sur demande, utilisé seulement s'il a moins de 15 min et
+  pour une arrivée dans les 30 min ; sinon inconnue (affichée comme telle).
+- Péages : seules les grilles APRR et AREA sont embarquées ; ailleurs le prix reste « inconnu ».
 - Après une reprise de trajet, « Démarrer » reste manuel.
 - Android Auto : non essayé.
 - Les niveaux et durées de charge sont des estimations (courbe du profil véhicule), jamais des mesures.
@@ -135,6 +137,20 @@ Constats :
 - Limite restante : partant sans carte, le couloir initial est celui qu'Organic Maps trouve avec les cartes
   disponibles ; 743 km au lieu de 721 km quand l'Orne est déjà là.
 - Mesures avant/après sur l'APK 06759a5b et sur téléphone : à faire.
+
+Rejeux à 20 % et 50 % sur 948d7d72 : quatre anomalies, corrigées en 3842bd7c et a383f3a0 (rejeu demandé) :
+
+| Constat | Cause | Correction |
+|---|---|---|
+| 20 → 50 % : calcul bloqué, « Démarrer » gris, arrêts numérotés 1, 3, 4, 5, 6 | Le cœur annule (`Cancelled`) un calcul passant deux fois au même endroit ; aucun écouteur Volt ne voyait les échecs, rien ne relançait | `RouteBuiltListener.onRouteFailed` ; arrêts reconnus à 30 m près et jamais posés sur un autre point ; un second essai propre, puis réponse finale « trajet par les bornes non calculé » |
+| 96 → 20 % : la fiche garde l'ancien plan (4 arrêts, 743 km) | Un plan infaisable ne retirait pas les arrêts du plan précédent | Les arrêts VoltNav sont retirés et l'itinéraire recalculé une fois |
+| 20 % à froid : aucun plan, aucun guidage possible | Marge de 10 % à la première borne, hors de portée depuis 20 % | Si aucun plan n'existe, première borne atteinte avec une marge réduite (6 %, au-dessus du plancher de 5 %), signalée dans la fiche ; `PlanCheck` juge ce premier tronçon avec cette marge |
+| Toute réponse « infaisable » bloque « Démarrer » | Choix de conception | Le guidage reste possible, averti, sans recharge prévue : une application de navigation ne doit pas refuser de guider |
+
+Péages sur Boufflers → Royan : 11 gares lues (Roumois, Maresché, Tours, Chambray, Saintes), toutes non reconnues. C'est
+attendu : l'A28 et l'A10 sont exploitées par ALIS, Cofiroute et ASF, dont les grilles ne sont pas embarquées (seules
+APRR et AREA le sont). La fiche le dit désormais. Les gares en double (deux nœuds de carte pour une gare) étaient lues
+comme une entrée et une sortie : dédoublonnées, et « Péage du », « Péage d' » reconnus comme préfixes.
 
 ## 7. Protocole Intelligent vs standard
 

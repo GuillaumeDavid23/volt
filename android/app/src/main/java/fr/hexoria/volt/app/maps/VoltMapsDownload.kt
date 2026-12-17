@@ -1,13 +1,17 @@
 package fr.hexoria.volt.app.maps
 
 import android.app.Activity
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.routing.ResultCodesHelper
+import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.routing.RoutingController
@@ -16,6 +20,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import fr.hexoria.volt.ev.maps.DownloadEta
+import fr.hexoria.volt.ev.trip.TripKey
 
 /**
  * The maps a trip needs, in one sheet instead of two dialogs in a row: which regions and how much, one button to
@@ -23,7 +28,12 @@ import fr.hexoria.volt.ev.maps.DownloadEta
  * steady), stop and resume. Regions already downloaded are kept when the download stops; the trip is prepared as
  * soon as the last one is there.
  */
-class VoltMapsDownload private constructor(private val activity: Activity, private val ids: Array<String>) {
+class VoltMapsDownload private constructor(
+    private val activity: Activity,
+    private val ids: Array<String>,
+    /** Started without the sheet: the driver already accepted the maps of this trip. The sheet shows on failure. */
+    private var silent: Boolean = false,
+) {
     private val dialog = BottomSheetDialog(activity)
     private val view: View = LayoutInflater.from(activity).inflate(R.layout.volt_maps_download, null)
     private val bar = view.findViewById<LinearProgressIndicator>(R.id.volt_maps_dl_bar)
@@ -31,8 +41,10 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
     private val main = view.findViewById<MaterialButton>(R.id.volt_maps_dl_main)
     private val second = view.findViewById<MaterialButton>(R.id.volt_maps_dl_second)
     private val eta = DownloadEta()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var slot = 0
     private var state = State.ASK
+    private var finished = false
 
     private enum class State { ASK, RUNNING, STOPPED, FAILED }
 
@@ -53,6 +65,7 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
     }
 
     private fun start() {
+        consentFor = destination()
         eta.reset()
         MapManagerHelper.startDownload(activity, ids, false)
         state = State.RUNNING
@@ -73,8 +86,10 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
                 if (data.any { it.countryId in ids && it.newStatus == CountryItem.STATUS_FAILED }) {
                     state = State.FAILED
                 }
+                // Never unsubscribe inside the storage notification: Storage::NotifyStatusChanged is still walking
+                // its observers (native crash at the end of the download, 17/12 replays). Finish on the next loop.
                 if (ids.all { MapManager.nativeHasLatestVersion(it) }) {
-                    done()
+                    mainHandler.post { done() }
                 } else {
                     render()
                 }
@@ -92,12 +107,21 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
     }
 
     private fun done() {
+        if (finished) return
+        finished = true
         unsubscribe()
-        dialog.dismiss()
+        if (dialog.isShowing) dialog.dismiss()
         RoutingController.get().checkAndBuildRoute()
     }
 
     private fun render() {
+        if (silent && state == State.FAILED) {
+            // The silent download failed: now the driver needs the sheet.
+            silent = false
+            show()
+            return
+        }
+        if (silent) return
         val running = state == State.RUNNING
         bar.isVisible = state != State.ASK
         progress.isVisible = state != State.ASK
@@ -160,8 +184,33 @@ class VoltMapsDownload private constructor(private val activity: Activity, priva
         fun showIfMapsMissing(activity: Activity, resultCode: Int, missing: Array<String>): Boolean {
             if (missing.isEmpty() || !ResultCodesHelper.isMoreMapsNeeded(resultCode)) return false
             if (!ResultCodesHelper.isDownloadable(resultCode, missing.size)) return false
+            val size = MapManager.nativeGetRemainingDownloadSize(missing, false)
+            // Same trip, a little more map (a charger just off the first corridor): no second sheet.
+            if (consentFor != null && consentFor == destination() && size <= SILENT_MAX_BYTES) {
+                val names = missing.joinToString(", ") { CountryItem.fill(it).name }
+                Toast.makeText(
+                    activity,
+                    activity.getString(
+                        R.string.volt_maps_dl_more,
+                        names,
+                        StringUtils.getFileSizeString(activity, size),
+                    ),
+                    Toast.LENGTH_LONG,
+                ).show()
+                VoltMapsDownload(activity, missing, silent = true).start()
+                return true
+            }
             VoltMapsDownload(activity, missing).show()
             return true
         }
+
+        /** Destination whose maps the driver accepted to download, so a second request for it is not asked again. */
+        private var consentFor: String? = null
+
+        /** Up to this much more map for the same trip is downloaded without asking again. */
+        private const val SILENT_MAX_BYTES = 200L * 1024 * 1024
+
+        private fun destination(): String? = Framework.nativeGetRoutePoints().lastOrNull()
+            ?.let { TripKey.place(it.mLat, it.mLon) }
     }
 }

@@ -257,6 +257,37 @@ jobs:
           # Long enough for the upgrade test (smoke job) to start from an APK delivered weeks ago.
           retention-days: 90
 
+      # Native symbols of this exact APK: a tombstone (Settings > Privacy > Diagnostic) is only symbolised with
+      # the unstripped libraries of the same build, matched by GNU build ID. See docs/volt/BUILD.md.
+      - name: Collect native symbols
+        run: |
+          out=native-symbols
+          mkdir -p "$out"
+          apk=$(ls android/app/build/outputs/apk/google/debug/*.apk | head -1)
+          version_code=$(basename "$apk" | sed -n 's/^VoltNav-\([0-9]*\)-.*/\1/p')
+          # AGP merges the unstripped libraries here before stripping them into the APK.
+          find android/app/build/intermediates/merged_native_libs -path '*/arm64-v8a/*.so' -exec cp {} "$out"/ \;
+          ls "$out"/liborganicmaps.so
+          {
+            echo "commit: $(git rev-parse HEAD)"
+            echo "versionCode: $version_code"
+            echo "apk: $(basename "$apk")"
+            echo "run: ${{ github.run_id }}"
+            for so in "$out"/*.so; do
+              echo "$(basename "$so") build-id: $(readelf -n "$so" | sed -n 's/.*Build ID: //p')"
+            done
+          } > "$out/BUILD_ID.txt"
+          cat "$out/BUILD_ID.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "VOLT_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+
+      - name: Upload native symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-native-symbols-arm64-${{ env.VOLT_VERSION_CODE }}-${{ env.VOLT_SHA }}
+          path: native-symbols/
+          # Large (unstripped Debug libraries): kept 60 days, long enough for a crash report from a test APK.
+          retention-days: 60
+
       - name: Upload instrumented tests APK
         uses: actions/upload-artifact@v7
         with:

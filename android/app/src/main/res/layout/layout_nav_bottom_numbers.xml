@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Volt: arrival time, remaining duration and distance. Current speed is shown once, next to the
+<!-- Volt: arrival at the destination and remaining time, both with the planned charging time, and distance. Current speed is shown once, next to the
      speed limit in the top panel. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -87,7 +87,9 @@
         tools:text="min" />
     </LinearLayout>
 
+    <!-- Volt (Alpha 4): replaced by the charging time included, when there is some. -->
     <TextView
+      android:id="@+id/volt_nav_duration_label"
       style="@style/Volt.NavColumn.Label"
       android:text="@string/volt_nav_duration"
       app:drawableStartCompat="@drawable/ic_volt_clock_16"

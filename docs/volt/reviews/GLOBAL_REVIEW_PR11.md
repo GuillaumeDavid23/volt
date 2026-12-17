@@ -229,3 +229,7 @@ Code : `ev/traffic/TrafficAlongRoute.kt` (placement géométrique, 3 tests JVM) 
 - Si le fichier a plus de 6 h, rien n'est affiché. Quand aucun événement n'est affiché, le réglage rappelle que l'absence d'événement ne veut pas dire l'absence de bouchon, et précise la couverture DIR.
 - Hors périmètre de l'Alpha 2 : Android Auto (le texte de trajet sert déjà à la batterie et aux zones de danger), annonce vocale, couche trafic sur la carte, vitesses mesurées.
 - Rien n'a été essayé sur téléphone.
+
+## 11. Licences Action B et C (17/12/2026)
+
+Analyse intégrale : [traffic-licences-action-bc.md](traffic-licences-action-bc.md). Plan d'évolution (flux officiels, attribution par producteur, sécurité d'abord, purge sans archive, déviations officielles, mode dégradé, relais) : [../TRAFFIC_EVOLUTION.md](../TRAFFIC_EVOLUTION.md). Socle préparé dans `ev/traffic` (`LicenceTerms`, `SafetyCategory`, `TrafficPresentation`), pas encore branché dans l'app.

@@ -127,3 +127,15 @@ Pour DiaLog, il manque un lecteur DATEX II 3 (`TrafficRegulationPublication`) av
 1. Feu vert pour le déploiement (plus tard), et le nom de sous-domaine.
 2. Signature des paquets (recommandée) : oui ou non.
 3. Supervision : simple courriel depuis le VPS, ou service externe gratuit.
+
+## 13. Contraintes des licences Action B et C (ajout du 17/12/2026)
+
+Analyse : [traffic-licences-action-bc.md](traffic-licences-action-bc.md). Rien n'est déployé.
+
+- **Identifiants** : sur le serveur seulement, jamais dans l'APK ni le dépôt.
+- **Aucune archive.** Le droit d'usage s'arrête à la fin de l'événement ou à un changement d'état. À chaque cycle, le paquet est reconstruit depuis le dernier instantané, et les événements terminés ou remplacés disparaissent (`TrafficPresentation.mayKeep`). Seul le dernier fichier valide est gardé, pour le repli. Pas de base historique, pas de trafic prédictif sans autorisation écrite.
+- **Paquet** : chaque événement garde son producteur, son heure de mise à jour, sa catégorie de sécurité et son texte de déviation. Le téléphone affiche « Information fournie par <producteur> · mise à jour HH:MM ».
+- **Redistribution** : les conditions de licence suivent la donnée. Les CGU de l'app doivent les reprendre avant toute diffusion publique. Il faut demander au fournisseur si un relais mutualisé est bien couvert (question 5).
+- **Sécurité** : les alertes des 7 catégories sont servies à tous les utilisateurs, gratuitement, et en tête du paquet.
+- **Production de données** : si le relais calculait un jour des vitesses à partir des téléphones ou recevait des signalements, VoltNav deviendrait producteur. Il devrait alors publier ces données sur le point d'accès national, avec une déclaration de conformité. D'ici là, le relais ne reçoit **aucune donnée** des téléphones.
+- **Formats** : préavis de 90 jours en cas de changement. La surveillance des fournisseurs (§7) doit détecter un format inattendu et passer en repli.

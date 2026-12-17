@@ -83,6 +83,10 @@ Conséquences pour VoltNav :
 | Fournisseurs commerciaux (TomTom, HERE, INRIX, Mediamobile) | Contrats payants | Exclus tant que Guillaume n'a rien décidé (aucune dépense) |
 | Points d'accès nationaux européens (Pays-Bas NDW, Belgique, Allemagne Mobilithek, Espagne DGT…) | Variable selon le pays | **Non vérifié.** À étudier pays par pays avant tout ajout, comme ci-dessus |
 
+## 3 bis. Licences Action B et C (17/12/2026)
+
+Proposées par Bison Futé, pas encore signées : voir [traffic-licences-action-bc.md](traffic-licences-action-bc.md). En attendant les réponses du fournisseur, VoltNav applique leurs règles, plus strictes, à toutes les sources : producteur et heure affichés, sécurité d'abord, aucun historique.
+
 ## 4. Ce qui reste à vérifier
 
 1. Que la Licence Ouverte 2.0 affichée par le PAN est bien celle du producteur pour les flux `tipi.bison-fute.gouv.fr/bison-fute-ouvert` utilisés directement (la page Bison Futé « données RRN » le dit aussi, relu le 16/12).

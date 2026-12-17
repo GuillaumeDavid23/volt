@@ -16,8 +16,13 @@ data class PlannerPreferences(
     val preferredNetworks: Set<String> = emptySet(),
     /** Time penalty for a station outside [preferredNetworks], so preferred ones win when close. */
     val nonPreferredPenaltyS: Double = 10 * 60.0,
-    /** Plug-in, payment, walking back to the car. */
+    /** Plug-in, payment, walking back to the car: real time, counted in the trip duration. */
     val stopOverheadS: Double = 5 * 60.0,
+    /**
+     * Perceived cost of one more stop, used to choose between plans but never added to the trip duration: a driver
+     * prefers four stops to five even when five are about ten minutes faster (Boufflers to Royan, e-208: +11 min).
+     */
+    val extraStopPenaltyS: Double = 20 * 60.0,
     val detourSpeedKmh: Double = 50.0,
 )
 
@@ -28,22 +33,38 @@ data class ChargeStop(
     val chargeTimeS: Double,
 )
 
+/** What one planning run did, for the logs and the performance report. Times in milliseconds. */
+data class PlannerMetrics(
+    val candidates: Int = 0,
+    val usable: Int = 0,
+    val kept: Int = 0,
+    val statesExplored: Int = 0,
+    val edgesEvaluated: Int = 0,
+    val chargeCurveCalls: Int = 0,
+    val chargeCurveCacheHits: Int = 0,
+    val profileMs: Long = 0,
+    val searchMs: Long = 0,
+)
+
 data class ChargePlan(
     val feasible: Boolean,
     val stops: List<ChargeStop>,
     val arrivalSocPercent: Double,
     val driveTimeS: Double,
     val chargeTimeS: Double,
+    val metrics: PlannerMetrics = PlannerMetrics(),
 ) {
     val totalTimeS: Double get() = driveTimeS + chargeTimeS
 }
 
 /**
- * Chooses charging stops minimising total trip time (driving + detours + charging + overhead).
+ * Chooses charging stops minimising total trip time (driving + detours + charging + overhead), plus a small
+ * perceived cost per stop so that fewer, longer stops win over many short ones of almost the same total time.
  *
  * Dijkstra over states (stop, SoC in whole %). From a charger the car charges just enough to reach the next
  * chosen stop with its margin; since the next stop can be any later charger, "charge more here and skip one"
- * is explored too. Arrival SoC is rounded down, so the plan is conservative.
+ * is explored too. A charger is only ever a stop where the car really charges: driving through one without
+ * charging is the same as not stopping there. Arrival SoC is rounded down, so the plan is conservative.
  */
 class EVRoutePlanner(private val profile: VehicleProfile, private val estimator: EnergyConsumptionEstimator) {
     fun plan(
@@ -53,14 +74,50 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         prefs: PlannerPreferences = PlannerPreferences(),
         conditions: TripConditions = TripConditions(),
     ): ChargePlan {
+        val t0 = System.nanoTime()
         val routeProfile = RouteProfile(route, estimator, conditions)
-        val stations = candidates
+        val usable = candidates
             .filter { it.station.maxPowerKw >= prefs.minStationPowerKw }
             .filter { it.station.availability != Availability.OUT_OF_SERVICE }
             .filter { it.station.connectors.any { c -> c in profile.connectors } }
             .filter { it.routeKm in 0.0..routeProfile.lengthKm }
+        val stations = prune(usable, prefs)
+        val t1 = System.nanoTime()
+        val search = Search(routeProfile, stations, prefs, conditions)
+        val plan = search.run(floor(startSocPercent).toInt().coerceIn(0, 100))
+        val t2 = System.nanoTime()
+        return plan.copy(
+            metrics = search.metrics.copy(
+                candidates = candidates.size,
+                usable = usable.size,
+                kept = stations.size,
+                profileMs = (t1 - t0) / NS_PER_MS,
+                searchMs = (t2 - t1) / NS_PER_MS,
+            ),
+        )
+    }
+
+    /**
+     * Drops chargers another one beats outright: within [PRUNE_WINDOW_KM] along the route, the best few by power
+     * the car can really use, then by detour, are kept. A charger that is slower and further off the road than a
+     * close neighbour can never make a better plan, so feasibility is not lost.
+     */
+    private fun prune(stations: List<StationOnRoute>, prefs: PlannerPreferences): List<StationOnRoute> {
+        val peak = profile.dcCurve.peakKw
+        fun usefulKw(s: StationOnRoute) = min(s.station.maxPowerKw, peak)
+        fun preferred(s: StationOnRoute) =
+            prefs.preferredNetworks.isEmpty() || s.station.network in prefs.preferredNetworks
+        return stations
+            .groupBy { (it.routeKm / PRUNE_WINDOW_KM).toInt() }
+            .values
+            .flatMap { window ->
+                window.sortedWith(
+                    compareByDescending<StationOnRoute> { preferred(it) }
+                        .thenByDescending { usefulKw(it) }
+                        .thenBy { it.detourKm },
+                ).take(PRUNE_KEEP)
+            }
             .sortedBy { it.routeKm }
-        return Search(routeProfile, stations, prefs, conditions).run(floor(startSocPercent).toInt())
     }
 
     /** One planning run. Node 0 = start, 1..n = stations, n+1 = destination. */
@@ -78,53 +135,112 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         /** For each reached state: how the car charged at the node it came from. */
         private val chargeAtParent = HashMap<Long, Charge>()
 
+        /** Lowest cumulative energy at or after each node: with regeneration, a later node can cost less. */
+        private val suffixMinKwh = DoubleArray(nodeKm.size).also { min ->
+            for (i in nodeKm.indices.reversed()) {
+                val here = route.kwhAt(nodeKm[i])
+                min[i] = if (i == nodeKm.lastIndex) here else min(here, min[i + 1])
+            }
+        }
+        private val detourKwh = DoubleArray(nodeKm.size) { detourKwhOf(it) }
+        private val chargeCache = HashMap<Long, Double>()
+        var metrics = PlannerMetrics()
+            private set
+        private var explored = 0
+        private var edges = 0
+        private var curveCalls = 0
+        private var cacheHits = 0
+
         fun run(startSoc: Int): ChargePlan {
             val queue = PriorityQueue<Pair<Double, Long>>(compareBy { it.first })
             val start = key(0, startSoc)
             best[start] = 0.0
             queue.add(0.0 to start)
-            while (queue.isNotEmpty()) {
+            var result: ChargePlan? = null
+            while (result == null && queue.isNotEmpty()) {
                 val (cost, state) = queue.poll()
-                if (cost > (best[state] ?: Double.MAX_VALUE)) continue
-                if (node(state) == destination) return build(state)
-                for (next in node(state) + 1..destination) {
-                    val edge = edge(node(state), soc(state), next) ?: break
-                    val nextState = key(next, edge.arrivalSoc)
-                    val nextCost = cost + edge.seconds
-                    if (edge.arrivalSoc >= 0 && nextCost < (best[nextState] ?: Double.MAX_VALUE)) {
-                        best[nextState] = nextCost
-                        parent[nextState] = state
-                        chargeAtParent[nextState] = edge.charge
-                        queue.add(nextCost to nextState)
-                    }
+                if (cost <= (best[state] ?: Double.MAX_VALUE)) {
+                    explored++
+                    if (node(state) == destination) result = build(state) else relax(state, cost, queue)
                 }
             }
-            return ChargePlan(false, emptyList(), 0.0, route.totalSeconds, 0.0)
+            metrics = PlannerMetrics(
+                statesExplored = explored,
+                edgesEvaluated = edges,
+                chargeCurveCalls = curveCalls,
+                chargeCurveCacheHits = cacheHits,
+            )
+            return result ?: ChargePlan(false, emptyList(), 0.0, route.totalSeconds, 0.0)
         }
 
-        /** Drive [from] -> [to], charging at [from] if needed. Null when [to], so any later node, is out of reach. */
+        private fun relax(state: Long, cost: Double, queue: PriorityQueue<Pair<Double, Long>>) {
+            val from = node(state)
+            val soc = soc(state)
+            // The most this node can leave with: its SoC, or the charge limit at a charger.
+            val maxDeparture = if (from == 0) soc.toDouble() else maxOf(soc.toDouble(), prefs.maxChargeSocPercent)
+            val fromKwh = route.kwhAt(nodeKm[from])
+            val minReserve = prefs.stationMinSocPercent.coerceAtMost(prefs.arrivalMinSocPercent)
+            // Stops where no later node can be reached: even the cheapest of them is beyond the battery.
+            val last = (from + 1..destination).firstOrNull { next ->
+                (suffixMinKwh[next] - fromKwh + detourKwh[from] / 2) / profile.usableCapacityKwh * 100 + minReserve >
+                    maxDeparture
+            }?.minus(1) ?: destination
+            for (next in from + 1..last) {
+                val edge = edge(from, soc, next) ?: continue
+                edges++
+                val nextState = key(next, edge.arrivalSoc)
+                val nextCost = cost + edge.seconds
+                if (edge.arrivalSoc >= 0 && nextCost < (best[nextState] ?: Double.MAX_VALUE)) {
+                    best[nextState] = nextCost
+                    parent[nextState] = state
+                    chargeAtParent[nextState] = edge.charge
+                    queue.add(nextCost to nextState)
+                }
+            }
+        }
+
+        /**
+         * Drive [from] -> [to], charging at [from] if needed. Null when [to] is out of reach, or when [from] is a
+         * charger the car would not charge at: that is the same plan as not stopping there.
+         */
         private fun edge(from: Int, soc: Int, to: Int): Edge? {
             // Half of each detour is driven going in, half coming out.
-            val legKwh = route.kwhBetween(nodeKm[from], nodeKm[to]) + (detourKwh(from) + detourKwh(to)) / 2
+            val legKwh = route.kwhBetween(nodeKm[from], nodeKm[to]) + (detourKwh[from] + detourKwh[to]) / 2
             val legPercent = legKwh / profile.usableCapacityKwh * 100
             val reserve = if (to == destination) prefs.arrivalMinSocPercent else prefs.stationMinSocPercent
             val needed = ceil(legPercent + reserve)
-            val canCharge = from != 0 && needed <= prefs.maxChargeSocPercent
-            if (needed > soc && !canCharge) return null
+            if (from != 0 && needed <= soc) return null
+            if (needed > soc && (from == 0 || needed > prefs.maxChargeSocPercent)) return null
             val departure = maxOf(needed, soc.toDouble())
-            val chargeS = if (needed > soc) chargeSeconds(stations[from - 1], soc.toDouble(), departure) else 0.0
+            val chargeS = if (from != 0) chargeSeconds(stations[from - 1], soc, departure.toInt()) else 0.0
+            val penalty = if (from != 0) prefs.extraStopPenaltyS + preferencePenalty(stations[from - 1]) else 0.0
             val driveS = route.secondsBetween(nodeKm[from], nodeKm[to]) + (detourS(from) + detourS(to)) / 2
             return Edge(
                 floor(departure - legPercent).toInt(),
-                driveS + chargeS,
+                driveS + chargeS + penalty,
                 Charge(soc.toDouble(), departure, chargeS),
             )
         }
 
-        private fun chargeSeconds(st: StationOnRoute, from: Double, to: Double): Double {
-            val curveS = profile.dcCurve.chargeTimeS(from, to, profile.usableCapacityKwh, st.station.maxPowerKw)
+        /** Real time at a charger: the curve plus plugging in and paying. Penalties are kept apart. */
+        private fun chargeSeconds(st: StationOnRoute, from: Int, to: Int): Double {
+            val kw = min(st.station.maxPowerKw, profile.dcCurve.peakKw).toInt()
+            val cacheKey = (kw.toLong() shl 16) or (from.toLong() shl 8) or to.toLong()
+            val cached = chargeCache[cacheKey]
+            val curveS = if (cached != null) {
+                cacheHits++
+                cached
+            } else {
+                curveCalls++
+                profile.dcCurve.chargeTimeS(from.toDouble(), to.toDouble(), profile.usableCapacityKwh, kw.toDouble())
+                    .also { chargeCache[cacheKey] = it }
+            }
+            return curveS + prefs.stopOverheadS
+        }
+
+        private fun preferencePenalty(st: StationOnRoute): Double {
             val preferred = prefs.preferredNetworks.isEmpty() || st.station.network in prefs.preferredNetworks
-            return curveS + prefs.stopOverheadS + if (preferred) 0.0 else prefs.nonPreferredPenaltyS
+            return if (preferred) 0.0 else prefs.nonPreferredPenaltyS
         }
 
         private fun build(end: Long): ChargePlan {
@@ -154,7 +270,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         private fun isStation(i: Int) = i in 1..stations.size
 
-        private fun detourKwh(i: Int): Double {
+        private fun detourKwhOf(i: Int): Double {
             if (!isStation(i) || stations[i - 1].detourKm <= 0) return 0.0
             return estimator.segmentKwh(RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh), conditions)
         }
@@ -171,6 +287,16 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     private fun node(state: Long) = (state shr 8).toInt()
 
     private fun soc(state: Long) = (state and 0xFF).toInt()
+
+    private companion object {
+        const val NS_PER_MS = 1_000_000L
+
+        /** Chargers this close along the route compete for the same stop. */
+        const val PRUNE_WINDOW_KM = 2.0
+
+        /** Kept per window: a few, so a slightly worse detour can still win on the energy of the next leg. */
+        const val PRUNE_KEEP = 3
+    }
 }
 
 /** Cumulative distance, energy and time along the route, for fast queries between two km marks. */
@@ -195,6 +321,9 @@ internal class RouteProfile(
     val totalSeconds get() = seconds.last()
 
     fun kwhBetween(from: Double, to: Double) = at(kwh, to) - at(kwh, from)
+
+    /** Energy used from the start to [km]. */
+    fun kwhAt(km: Double) = at(kwh, km)
 
     fun secondsBetween(from: Double, to: Double) = at(seconds, to) - at(seconds, from)
 

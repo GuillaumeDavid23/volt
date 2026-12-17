@@ -41,11 +41,11 @@ class ChargeReplannerTest {
 
     @Test
     fun chargedAsPlannedKeepsTheNextStops() {
-        // At the first stop, charged to 80 %: the two later stops are still needed.
-        val r = replanner.replan(route, 120.0, 80.0, all, listOf(second, third))
+        // At the first stop, charged to 80 %: the later stop is still needed.
+        val r = replanner.replan(route, 120.0, 80.0, all, listOf(second))
         assertTrue("$r", r is Replan.OnTrack)
         r as Replan.OnTrack
-        assertEquals(listOf("second", "third"), r.stops.map { it.stationOnRoute.station.id })
+        assertEquals(listOf("second"), r.stops.map { it.stationOnRoute.station.id })
         // Positions stay in the route's own km, not from the car.
         assertEquals(240.0, r.stops.first().stationOnRoute.routeKm, 1e-9)
         assertTrue(r.arrivalSocPercent >= 15.0)

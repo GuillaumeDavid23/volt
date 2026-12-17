@@ -159,4 +159,46 @@ class PlannerTest {
             1e-6,
         )
     }
+
+    @Test
+    fun everyStopReallyCharges() {
+        // Many chargers along the way: none of them may appear as a stop where nothing is charged.
+        val stations = (1..30).map { station("s$it", it * 20.0, 150.0, detour = 0.0) }
+        val plan = planner.plan(motorway(600.0), 96.0, stations)
+        assertTrue(plan.feasible)
+        plan.stops.forEach { assertTrue("$it", it.departureSocPercent > it.arrivalSocPercent) }
+    }
+
+    @Test
+    fun anOutOfReachChargerDoesNotHideALaterOne() {
+        // The charger at km 100 is far off the road, the one at km 110 is right on it: only the second is usable.
+        val stations = listOf(station("far-off", 100.0, 150.0, detour = 120.0), station("on-road", 110.0, 150.0))
+        val plan = planner.plan(motorway(240.0), 60.0, stations)
+        assertTrue("$plan", plan.feasible)
+        assertEquals(listOf("on-road"), plan.stops.map { it.stationOnRoute.station.id })
+    }
+
+    @Test
+    fun prefersFewerLongerStopsWhenAlmostAsFast() {
+        val stations = (1..40).map { station("s$it", it * 15.0, 100.0) }
+        val withPenalty = planner.plan(motorway(650.0), 96.0, stations)
+        val without = planner.plan(motorway(650.0), 96.0, stations, PlannerPreferences(extraStopPenaltyS = 0.0))
+        assertTrue(withPenalty.feasible && without.feasible)
+        assertTrue(withPenalty.stops.size <= without.stops.size)
+        // The penalty only steers the choice: it is never counted as time.
+        assertEquals(withPenalty.chargeTimeS, withPenalty.stops.sumOf { it.chargeTimeS }, 1e-6)
+        assertTrue(withPenalty.totalTimeS - without.totalTimeS < 15 * 60)
+    }
+
+    @Test
+    fun reportsWhatTheSearchDid() {
+        val stations = (1..40).map { station("s$it", it * 15.0, 100.0) } + station("slow", 50.0, 22.0)
+        val plan = planner.plan(motorway(650.0), 96.0, stations)
+        val m = plan.metrics
+        assertEquals(41, m.candidates)
+        assertEquals(40, m.usable)
+        assertTrue(m.kept in 1..40)
+        assertTrue(m.statesExplored > 0 && m.edgesEvaluated > 0)
+        assertTrue(m.chargeCurveCalls > 0)
+    }
 }

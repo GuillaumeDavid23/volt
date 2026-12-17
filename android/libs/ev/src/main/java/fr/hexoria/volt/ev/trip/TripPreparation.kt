@@ -1,0 +1,201 @@
+package fr.hexoria.volt.ev.trip
+
+import fr.hexoria.volt.ev.BatteryState
+import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.PlannerPreferences
+import java.util.Locale
+
+/**
+ * Everything a charging plan depends on: two requests with equal keys give the same plan, any difference makes
+ * the previous plan obsolete. Places are rounded (about 10 m for the destination and stops, 300 m for the start,
+ * so GPS jitter while the driver reads the plan does not restart it).
+ */
+data class TripKey(
+    val start: String,
+    val finish: String,
+    val userStops: List<String>,
+    val vehicleId: String?,
+    val usableKwh: Double,
+    /** Whole percent, null while the level is unknown. */
+    val socPercent: Int?,
+    val socOrigin: DataOrigin?,
+    /** Road type, avoid options and routing profile, as the app spells them. */
+    val routing: String,
+    /** Index of the alternative the driver chose, 0 for the main route. */
+    val variant: Int,
+    val prefs: PlannerPreferences,
+    val stationsVersion: String?,
+) {
+    companion object {
+        @JvmStatic
+        fun place(lat: Double, lon: Double): String = String.format(Locale.ROOT, "%.4f,%.4f", lat, lon)
+
+        @JvmStatic
+        fun startPlace(lat: Double, lon: Double): String = String.format(Locale.ROOT, "%.2f,%.3f", lat, lon)
+    }
+}
+
+/** Where the departure level comes from, or what to ask the driver. */
+sealed interface BatteryInput {
+    /** A level the plan may use. [assumedFull] when the driver chose to simulate a full battery. */
+    data class Use(val socPercent: Double, val origin: DataOrigin, val assumedFull: Boolean = false) : BatteryInput
+
+    /** No usable level: ask before planning, the picker set to [prefill] (last known level, even old) if any. */
+    data class Ask(val prefill: Double?, val prefillOrigin: DataOrigin?) : BatteryInput
+
+    companion object {
+        /**
+         * A fresh, allowed reading (validated OBD2, recent manual entry, or the estimate that follows it) is used as
+         * is. Otherwise the driver is asked; a full battery is only assumed when they chose to simulate it, and that
+         * choice is never stored as a reading.
+         */
+        @JvmStatic
+        fun choose(battery: BatteryState?, usable: Boolean, assumeFull: Boolean): BatteryInput = when {
+            battery != null && usable -> Use(battery.socPercent, battery.origin)
+            assumeFull -> Use(FULL, DataOrigin.MANUAL, assumedFull = true)
+            else -> Ask(battery?.socPercent, battery?.origin)
+        }
+
+        const val FULL = 100.0
+    }
+}
+
+/** What the trip preparation shows and allows, one state at a time. */
+sealed interface PrepState {
+    val generation: Int
+
+    /** Not an electric car trip being prepared. */
+    data object Idle : PrepState {
+        override val generation = 0
+    }
+
+    /** The router computes the route without charging stops. */
+    data class Routing(override val generation: Int) : PrepState
+
+    /** The route is known, the departure level is not: nothing is planned until the driver gives it. */
+    data class NeedsBattery(override val generation: Int, val prefill: Double?) : PrepState
+
+    /** Looking for the chargers. The route alone may not reach the destination: no alert is shown meanwhile. */
+    data class Planning(override val generation: Int, val chargingNeeded: Boolean) : PrepState
+
+    /** The router computes the route through the chosen chargers. */
+    data class Finalizing(override val generation: Int, val plan: ChargePlan) : PrepState
+
+    /** The final result: the only state in which the trip can start. */
+    data class Ready(override val generation: Int, val plan: ChargePlan?, val check: PlanCheckResult?) : PrepState
+
+    /** No plan reaches the destination with this level, these chargers and this route. */
+    data class Unreachable(override val generation: Int, val reason: Reason) : PrepState
+
+    enum class Reason { NO_FEASIBLE_PLAN, NO_STATIONS_LOADED, ROUTE_CHECK_FAILED }
+}
+
+/**
+ * The single preparation cycle of an electric trip: route, departure level, chargers, route through them, check.
+ *
+ * Every request gets a new generation; a result of an older generation is dropped, so an answer computed for a
+ * trip that changed meanwhile (destination, level, vehicle, options) is never applied. The route through the
+ * chargers is checked leg by leg; when it misses the margins, the plan is made again with margins raised by the
+ * shortfall, at most [MAX_RETRIES] times, then the trip is reported unreachable rather than shown as feasible.
+ */
+class TripPreparation {
+    var state: PrepState = PrepState.Idle
+        private set
+
+    var key: TripKey? = null
+        private set
+
+    /** Margins of the current attempt: the user's, raised after a failed route check. */
+    var prefs: PlannerPreferences = PlannerPreferences()
+        private set
+
+    private var generation = 0
+    private var retries = 0
+
+    val canStart: Boolean get() = state is PrepState.Ready || state is PrepState.Idle
+
+    /** A new trip or a change of any input: everything before is obsolete. */
+    fun request(newKey: TripKey): Int {
+        generation++
+        key = newKey
+        prefs = newKey.prefs
+        retries = 0
+        state = PrepState.Routing(generation)
+        return generation
+    }
+
+    /** Leaves electric preparation (walking route, guidance started, planning closed). */
+    fun reset() {
+        generation++
+        key = null
+        state = PrepState.Idle
+    }
+
+    fun isCurrent(gen: Int) = gen == generation && state !is PrepState.Idle
+
+    /**
+     * The route without charging stops is built. [reachesAlone] tells whether the battery covers it with its
+     * margin; when it does not, the screens say a charge is needed while chargers are searched.
+     */
+    fun routeBuilt(gen: Int, battery: BatteryInput, reachesAlone: Boolean?): PrepState {
+        if (!isCurrent(gen)) return state
+        state = when (battery) {
+            is BatteryInput.Ask -> PrepState.NeedsBattery(gen, battery.prefill)
+            is BatteryInput.Use -> PrepState.Planning(gen, reachesAlone == false)
+        }
+        return state
+    }
+
+    fun noStations(gen: Int): PrepState = finish(gen, PrepState.Unreachable(gen, PrepState.Reason.NO_STATIONS_LOADED))
+
+    /** The planner answered. True when the router must now build the route through the chargers. */
+    fun planned(gen: Int, plan: ChargePlan): Boolean {
+        if (!isCurrent(gen)) return false
+        state = when {
+            !plan.feasible -> PrepState.Unreachable(gen, PrepState.Reason.NO_FEASIBLE_PLAN)
+            plan.stops.isEmpty() -> PrepState.Ready(gen, plan, null)
+            else -> PrepState.Finalizing(gen, plan)
+        }
+        return state is PrepState.Finalizing
+    }
+
+    /**
+     * The route through the chargers is built and checked. Returns true when a new plan must be made with the
+     * raised margins now in [prefs].
+     */
+    fun checked(gen: Int, check: PlanCheckResult): Boolean {
+        val finalizing = state as? PrepState.Finalizing
+        if (!isCurrent(gen) || finalizing == null) return false
+        if (check.feasible && check.comfortable) {
+            state = PrepState.Ready(gen, finalizing.plan, check)
+            return false
+        }
+        if (retries < MAX_RETRIES) {
+            retries++
+            val raise = check.shortfallPercent.coerceAtLeast(1.0) + 1.0
+            prefs = prefs.copy(
+                stationMinSocPercent = prefs.stationMinSocPercent + raise,
+                arrivalMinSocPercent = prefs.arrivalMinSocPercent + raise,
+            )
+            state = PrepState.Planning(gen, chargingNeeded = true)
+            return true
+        }
+        // Still short of the margins but above the hard floor: usable, the screens show the low arrivals.
+        state = if (check.feasible) {
+            PrepState.Ready(gen, finalizing.plan, check)
+        } else {
+            PrepState.Unreachable(gen, PrepState.Reason.ROUTE_CHECK_FAILED)
+        }
+        return false
+    }
+
+    private fun finish(gen: Int, s: PrepState): PrepState {
+        if (isCurrent(gen)) state = s
+        return state
+    }
+
+    companion object {
+        const val MAX_RETRIES = 2
+    }
+}

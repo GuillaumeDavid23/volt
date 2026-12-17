@@ -21,10 +21,10 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.app.obd.ObdDevicePicker
 import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.ui.VoltHaptics
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.IrvePackUpdater
@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
  * VoltNav vehicle screens opened from the settings hub: Electric vehicle (live battery, data source),
  * OBD2 adapter (choice of the paired adapter) and Charging (station database update).
  */
-class VoltVehicleActivity : BaseToolbarActivity() {
+class VoltVehicleActivity : VoltToolbarActivity() {
     enum class Section(val title: Int) {
         VEHICLE(R.string.volt_vehicle_title),
         OBD(R.string.volt_obd_title),

@@ -13,7 +13,7 @@ import app.organicmaps.help.CopyrightFragment
 import app.organicmaps.util.Utils
 
 /** Settings > About VoltNav: identity, version, project links and the mandatory attributions. */
-class VoltAboutActivity : BaseToolbarActivity() {
+class VoltAboutActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltAboutFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_cat_about

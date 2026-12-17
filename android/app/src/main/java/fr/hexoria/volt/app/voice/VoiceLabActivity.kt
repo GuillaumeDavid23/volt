@@ -16,6 +16,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltInsets
 import fr.hexoria.volt.ev.voice.BenchSummary
 import fr.hexoria.volt.ev.voice.ExternalTtsEngines
 import fr.hexoria.volt.ev.voice.ScenarioStep
@@ -117,7 +118,7 @@ class VoiceLabActivity :
             addView(scenarioButton)
             addView(output)
         }
-        setContentView(ScrollView(this).apply { addView(content) })
+        setContentView(ScrollView(this).apply { addView(content) }.also(VoltInsets::wholeScreen))
         setRate(1.0f)
         connect(null)
     }

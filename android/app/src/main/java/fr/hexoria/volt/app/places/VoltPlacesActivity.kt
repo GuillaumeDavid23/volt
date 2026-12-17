@@ -17,15 +17,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import java.util.concurrent.Executors
 
 /**
  * "Offline shops": Places packs (Overture Maps and SIRENE, no OpenStreetMap data) whose places appear in the
  * normal search results. No server yet: packs are imported from a file on the phone.
  */
-class VoltPlacesActivity : BaseToolbarActivity() {
+class VoltPlacesActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltPlacesFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_places_title

@@ -13,15 +13,15 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.telemetry.LocationPrecision
 import fr.hexoria.volt.ev.telemetry.TelemetryConsent
 import java.text.DateFormat
 import java.util.Date
 
 /** Settings > Privacy > Test telemetry: consent, precise-location opt-in, server, deletion. Test builds only. */
-class VoltTelemetryActivity : BaseToolbarActivity() {
+class VoltTelemetryActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltTelemetryFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_telemetry_title

@@ -9,14 +9,14 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.switchmaterial.SwitchMaterial
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.ui.MarkerStyle
 import fr.hexoria.volt.ev.ui.VehicleAppearance
 import fr.hexoria.volt.ev.ui.VehicleColor
 
 /** Settings > Navigation appearance: position marker style, color and halo, with a live preview. */
-class VehicleAppearanceActivity : BaseToolbarActivity() {
+class VehicleAppearanceActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VehicleAppearanceFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_nav_appearance_title

@@ -17,9 +17,9 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.ui.VoltBatteryPicker
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
@@ -29,7 +29,7 @@ import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 /** Charging stop screen (A3-4), opened from a planned stop, the vehicle screen or the navigation battery line. */
-class VoltChargeActivity : BaseToolbarActivity() {
+class VoltChargeActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltChargeFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_charge_title

@@ -29,12 +29,12 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.ui.VoltHaptics
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.obd.AdapterCandidate
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.obd.ObdFit
@@ -48,7 +48,7 @@ import kotlin.math.roundToInt
  * car really answers. Permissions, pairing and the choice between BLE and Bluetooth Classic are handled here; the
  * driver never sees an address, a protocol or an AT command. The OBD2 lab stays the advanced, manual path.
  */
-class ObdSetupActivity : BaseToolbarActivity() {
+class ObdSetupActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = ObdSetupFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_setup_title

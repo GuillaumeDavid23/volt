@@ -123,6 +123,16 @@ Préparation du trajet Alpha 4 ([reviews/ALPHA4_UI.md](reviews/ALPHA4_UI.md)) : 
 
 Corrections de la campagne 1 de l'Alpha 4 ([reviews/ALPHA4_CAMPAGNE1_FIXES.md](reviews/ALPHA4_CAMPAGNE1_FIXES.md)) : règles pures dans `fr.hexoria.volt.ev.trip.TripPreparation` (`clearingStops`/`stopsCleared`/`replaced`), `TripOptions.preferred` (itinéraire préféré une fois la recharge comptée), `StopReplacement` (« Remplacer » un seul arrêt), `PlannerPreferences.pinnedStationIds`, `ChargerNames.withSiteNames`, `garage.ManualLevels` et `RangeEstimate.motorwayKm`/`outsideTempC`, testées en JVM ; câblage dans `VoltTripPrep`, `VoltStopReplace`, `VoltPrepTrace`, `ui.VoltReplaceDialog` et `volt_trip_summary.xml`. Points d'accroche upstream : `altitude_chart_panel.xml` (résumé `volt_trip_summary` et ligne véhicule `volt_route_vehicle` sous la ligne du titre, pleine largeur), `manage_route_bottom_sheet.xml` (bords estompés de la liste sous la barre des modes), `NavMenu.updateTimeLeft` (minutes toujours affichées, sur deux chiffres après les heures ; `NavMenuTest` adapté), `OnmapDownloader.updateState` (bulle de téléchargement masquée pendant la préparation d'un itinéraire), `libs/search/doc_vec.cpp` (`kMisprintWeight` : une correspondance par faute de frappe compte 0,8 d'une correspondance exacte) et `libs/search/search_tests/locality_scorer_test.cpp`.
 
+Corrections du rejeu de la candidate 2 ([reviews/ALPHA4_GLOBAL_REVIEW.md](reviews/ALPHA4_GLOBAL_REVIEW.md) §6 bis). Elles ne touchent aucun fichier upstream.
+- Règles pures, testées en JVM :
+  - `PlannerPreferences.reservePercent` et `EnergyConsumptionEstimator.planningMarginKwh` : un seul mécanisme de prudence ;
+  - `TripOptions`, qui garde les chiffres contrôlés par contexte de trajet ;
+  - `trip.ResumedStops` et `TripSnapshot.pinnedIds`/`excludedIds` ;
+  - `SocEstimator`, avec une horloge murale distincte et `resume` ;
+  - `garage.ManualLevels.leaving` ;
+  - `PackedAsset`, qui lit un asset `.gz` gunzippé à l'empaquetage.
+- Câblage dans `VoltTripPrep` (`resumeFrom`, `choices`, retour sur un choix automatique démenti), `VoltTripInputs` (clé du trajet, borne de secours), `VoltTripResume`, `VoltSetup`, `VoltChargeTariffs`, `VoltChargeAvailability` et `ui.VoltTripSheetView`.
+
 ## Télémétrie de test
 
 Collecte volontaire réservée aux builds debug, serveur privé et dashboard : [TEST_TELEMETRY.md](TEST_TELEMETRY.md). Cœur pur dans `fr.hexoria.volt.ev.telemetry` (testé en JVM), intégration dans `fr.hexoria.volt.app.telemetry`, serveur dans `tools/volt/telemetry`. Points d'accroche : `VoltAppStart`, `VoltSettings`, `prefs_main.xml`, `AndroidManifest.xml`, `VoltDiagnostics.writeJavaCrash`, `AndroidAutoSession.java` (`onCreate`/`onDestroy`), `app/build.gradle` (`VOLT_TELEMETRY_ALLOWED`). Producteurs énergie et OBD2 : `fr.hexoria.volt.app.VoltEnergyTelemetry` (installé par `VoltSetup`, écouteur `ObdVehicleDataProvider.measurementListener`), règles dans `fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry` ; aucun fichier amont de plus.

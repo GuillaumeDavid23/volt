@@ -118,7 +118,8 @@ véhicule), V1 à V3, panneau et notification, laboratoire énergétique, diagno
 défaut. Android Auto non testable sur cet émulateur. **Anomalies restantes** (corrigées dans la candidate suivante,
 voir §6 bis) : A5 toujours présent, Royan 96 % passé de 9 h 01 / 4 recharges à 10 h 14 / 5 recharges, reprise après
 arrêt forcé qui replanifie tout et oublie la borne remplacée, « ±14979497 points » après une navigation interrompue,
-`charge_tariffs.tsv.gz` absent de l'APK (prix de recharge par défaut).
+`charge_tariffs.tsv.gz` absent de l'APK (prix de recharge par défaut). Les cinq sont corrigés dans le code (§6 bis),
+sans rejeu sur émulateur pour l'instant.
 
 ## 5. Validé et non validé
 
@@ -128,7 +129,7 @@ arrêt forcé qui replanifie tout et oublie la borne remplacée, « ±14979497 p
 | Contrôle d'énergie sur 3 niveaux | oui | non | non | **à faire** |
 | Signe du courant et énergie mesurée | oui (synthétique) | non | non | **à faire** (trajet de 20 min et plus, puis une recharge) |
 | Moteur energy-2.0 | oui (synthétique) | non | non | **à faire** |
-| Planificateur (Amiens, Royan, Remplacer) | oui | candidate 2 : Amiens 50 % et Remplacer OK ; A5 et Royan KO | non | non |
+| Planificateur (Amiens, Royan, Remplacer) | oui | candidate 2 : Amiens 50 % et Remplacer OK ; A5 et Royan KO, corrigés depuis (§6 bis), à rejouer | non | non |
 | Retour en navigation, panneau, notification | oui | candidate 1 OK | non | non |
 | Notification sur One UI (Now Bar, écran verrouillé) | non | non | **à faire** | — |
 | Android Auto Domicile/Travail, correctif `updateTrip` | oui | non | non | **à faire** |
@@ -147,12 +148,50 @@ arrêt forcé qui replanifie tout et oublie la borne remplacée, « ±14979497 p
 9. **Plantage Android Auto de 18h52** : cause non établie. Les exports OBD complets du 16 et du 17/12 (684 échanges) n'ont pas encore été fournis, donc les 34 erreurs Bluetooth ne sont pas reclassées.
 10. **Licences** : MET Norway (CC BY 4.0, attribution dans « À propos »), OBDb (CC BY-SA, à prévenir avant une diffusion publique), ev-database utilisé seulement comme référence documentaire.
 
-## 6 bis. Anomalies du rejeu de la candidate 2 (en cours de correction)
-1. A5 : à 30 %, l'itinéraire affiché (1 h 06 avec recharge) n'est pas le plus rapide (1 h 02 sans recharge) et toucher la carte ne change rien.
-2. Royan 96 % : 10 h 14 et 5 recharges contre 9 h 01 et 4 avec la candidate 1. Cause à établir (energy-2.0 plus prudent par temps froid, ou défaut).
-3. Reprise après arrêt forcé : tout le trajet est recalculé (10 h 57 au lieu de 10 h 17) et la borne remplacée est oubliée.
-4. Écran Véhicule : « ±14979497 points » après une navigation interrompue ; niveau perdu au changement de véhicule dans ce cas.
-5. `charge_tariffs.tsv.gz` introuvable : l'APK ne contient que le `.tsv` (déjà le cas en candidate 1) ; les prix de recharge retombent sur les valeurs par défaut.
+## 6 bis. Anomalies du rejeu de la candidate 2 : causes et corrections
+
+Corrigées dans le code et couvertes par des tests JVM. **Rien n'est encore vérifié sur émulateur, téléphone ou voiture** : le rejeu ciblé est à refaire (preuves de la candidate 2 dans `alpha4/campagne2/`).
+
+1. **A5, Amiens 30 %.**
+   - Cause établie : la bascule automatique vers la route 1 reposait sur l'**estimation** du planificateur (1 h 02, sans recharge). Une fois construite, la route 1 demandait elle aussi une recharge (1 h 06). Le niveau de départ était limite : à 30 %, sur 52 km, l'arrivée était presque exactement à la réserve.
+   - Cause établie aussi : la bascule était faite une seule fois par trajet et par niveau. Rien ne permettait donc de revenir à la route 0, et la carte de la route 1 gardait son estimation flatteuse.
+   - Cause probable, non reproduite : la carte touchée était marquée « active ». Une estimation arrivée en retard pouvait porter l'ancien drapeau actif du routeur, et une carte active n'avait pas d'action au toucher.
+   - Corrections :
+     - `TripOptions` garde les chiffres **contrôlés** de chaque route déjà construite pour le même trajet, le même niveau et le même choix. La carte affiche ces chiffres au lieu de l'estimation.
+     - `preferred()` préfère une route contrôlée.
+     - `VoltTripPrep.considerPreferred` revient une fois à la route dont les chiffres contrôlés sont meilleurs.
+     - Une seule route peut être affichée, et c'est la route contrôlée.
+     - Toute carte autre que la route affichée réagit au toucher, avec la comparaison faite par identifiant.
+     - L'étiquette « Fastest » se calcule toujours sur les totaux recharge comprise (`totalS`).
+   - Tests : `TripOptionTest.amiens30AnAutomaticChoiceTheBuiltRouteDoesNotKeepIsUndone`, `aLateEstimateNeverMakesTwoShownRoutes`.
+2. **Royan 96 %, 10 h 14 et 5 recharges.**
+   - Cause : la prudence était comptée deux fois. Le moteur energy-2.0 planifiait sur l'énergie **prudente** (centrale + 10 à 16 % d'écart) et ajoutait en plus les marges complètes de 10 et 15 %. Les changements de la campagne 1 ne sont pas en cause : ils n'étaient pas dans la candidate 1, et le test les fait tourner avec les deux moteurs.
+   - Correction : un seul mécanisme. L'énergie centrale est comptée, avec une marge égale à max(minimum, 5 % + écart de la portion). Le détail est dans `ENERGY_MODEL.md` §5.
+   - Chiffres sur un Royan **synthétique** de décembre (681 km à 118 km/h, défaut saisonnier) :
+     - ancien moteur : 4 recharges, 499 min ;
+     - candidate 2 : 5 recharges, 543 min ;
+     - correction : 5 recharges, 512 min.
+   - La recharge supplémentaire et les 13 min restantes viennent du froid (233 Wh/km contre 218) et de l'écart sur les longues portions. Elles sont plausibles, mais non vérifiées sur route. Les 9 h 01 et 10 h 14 du téléphone ne sont pas reproduits exactement, car la route du test n'est pas celle du routeur.
+   - Le contrôle de route raté qui relève les marges (« short by 1.9 points ») reste en place.
+   - Test : `RoyanPrudenceTest`.
+3. **Reprise après arrêt forcé.**
+   - Cause : la reprise rendait au routeur les arrêts de VoltNav, puis la préparation les **planifiait à nouveau**. Les choix du conducteur (borne remplacée, bornes retirées) n'étaient pas sauvegardés.
+   - Corrections :
+     - `TripSnapshot` (version 2, lit aussi la version 1) sauvegarde les bornes choisies (`pinned`) et exclues.
+     - `VoltTripResume.resume` les restaure (`VoltTripPrep.resumeFrom`).
+     - La route reconstruite depuis la position actuelle passe par les arrêts restants. `ResumedStops` les retrouve et le **contrôle portion par portion** les valide. Le trajet n'est planifié à nouveau que si ce contrôle échoue, ou si une borne n'est plus sur la route, et les choix du conducteur sont alors gardés.
+   - Tests : `TripResumeTest.theDriversChoicesSurviveAResume`, `theStopsLeftAreCheckedNotPlannedAgain`.
+4. **« ±14979497 points » et niveau perdu.**
+   - Cause : `SocEstimator` comparait l'heure des positions GPS (temps depuis le démarrage du téléphone, `elapsedRealtimeNanos`) à l'heure murale. L'écart d'environ 55 ans était compté comme du temps sans GPS, à 0,5 point par minute.
+   - Correction : l'heure murale de la dernière position est gardée à part. Le temps entre deux positions utilise toujours l'horloge monotone. L'incertitude est bornée à 100 points, et l'écran aussi.
+   - Niveau perdu : en roulant, le niveau saisi expire au bout de 5 % de batterie consommée. Au changement de véhicule, seule cette saisie expirée était gardée, puis elle était jetée. Désormais, le véhicule repart avec l'**estimation** tirée de cette saisie (`ManualLevels.leaving`), stockée comme estimation avec son incertitude. Au retour, elle est reprise par `SocEstimator.resume`, toujours affichée comme estimation et jamais comme saisie.
+   - Tests : `SocEstimatorTest.monotonicFixTimesNeverMeetTheWallClock`, `anEstimateComesBackAsAnEstimate`, `ManualLevelsTest.aTypedLevelExpiredByDrivingLeavesAsItsEstimate`.
+5. **`charge_tariffs.tsv.gz` introuvable.**
+   - Cause vérifiée dans `build/intermediates/assets` : le plugin Gradle Android décompresse les assets `.gz` à la fusion et retire l'extension. L'APK contient donc `charge_tariffs.tsv` et `charge_points.tsv`, compressés par le zip de l'APK (ni `tsv` ni `gz` dans `noCompress`).
+   - `charge_points.tsv.gz` avait le même défaut : la disponibilité des bornes n'a jamais pu se charger.
+   - Correction : `PackedAsset.reader` ouvre le nom livré, puis le `.gz` à défaut. Les deux chargeurs l'utilisent. L'emballage n'a pas changé : le fichier livré est le `.tsv` compressé par l'APK, ce qui donne une taille proche.
+   - Tests : `PackedAssetTest`, et `VoltPackedAssetsTest`, qui lit avec Robolectric les assets réellement fusionnés par la construction.
+   - Conséquence pour A5 : le coût incohérent (2,47 € contre 3,72 € pour la seule recharge IZIVIA) venait sans doute des prix par défaut. C'est à revoir au rejeu.
 
 ## 7. Essais physiques demandés
 1. Assistant de connexion, puis reconnexion automatique au lancement suivant.

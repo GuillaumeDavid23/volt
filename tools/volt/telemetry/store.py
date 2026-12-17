@@ -4,7 +4,11 @@ Data model (docs/volt/TEST_TELEMETRY.md):
 - clients: device, reader and admin tokens (SHA-256 only, never the token itself).
 - events: one row per record sent by the app, JSON fields in `f`, unique per (device, id) so a re-sent batch
   creates no duplicate.
-- sessions / trips: summaries maintained at ingestion, so lists stay fast without scanning events.
+- sessions / trips: summaries maintained at ingestion, so lists stay fast without scanning events. Trip figures that
+  need several events (charges, measured energy, conditions) are computed again when a trip changed (`dirty`).
+- data_class: `real` (a phone in a car or in the hand), `emulator`, `synthetic` (demo_data, tests). Every list and
+  analysis shows `real` only unless asked: synthetic records can never pass for a road test.
+- crash_reports: native crash reports (tombstone summaries) sent with their own consent, see crash_report.py.
 """
 
 import hashlib
@@ -58,7 +62,37 @@ CREATE TABLE IF NOT EXISTS trips(
   soc_start_pct REAL, soc_end_pct REAL, soc_pred_end_pct REAL, soc_pred_prudent_pct REAL, distance_m REAL,
   duration_ms INTEGER, temp_c REAL, n_recalc INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS trips_start ON trips(start_ms);
+CREATE TABLE IF NOT EXISTS crash_reports(
+  device TEXT NOT NULL, id TEXT NOT NULL, sid TEXT, exit_ms INTEGER, received_ms INTEGER NOT NULL, kind TEXT,
+  signature TEXT, app_version TEXT, version_code INTEGER, commit_sha TEXT, abort_message TEXT, report TEXT NOT NULL,
+  tombstone BLOB, PRIMARY KEY(device, id)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS crash_reports_t ON crash_reports(exit_ms);
 """
+# Columns added after the first deployment: created on start when missing (ALTER TABLE ... ADD COLUMN).
+MIGRATIONS = [
+    ("sessions", "data_class", "TEXT NOT NULL DEFAULT 'real'"),
+    ("trips", "data_class", "TEXT NOT NULL DEFAULT 'real'"),
+    ("trips", "end_reason", "TEXT"),
+    ("trips", "charge_stops", "INTEGER"),
+    ("trips", "pred_wh", "REAL"),
+    ("trips", "prudent_wh", "REAL"),
+    ("trips", "charges", "INTEGER"),
+    ("trips", "charged_pct", "REAL"),
+    ("trips", "consumed_pct", "REAL"),
+    ("trips", "used_kwh", "REAL"),
+    ("trips", "regen_kwh", "REAL"),
+    ("trips", "measured_s", "INTEGER"),
+    ("trips", "mean_speed_kmh", "REAL"),
+    ("trips", "climb_m", "REAL"),
+    ("trips", "wind_mps", "REAL"),
+    ("trips", "temp_obs_c", "REAL"),
+    ("trips", "n_predictions", "INTEGER"),
+    ("trips", "dirty", "INTEGER NOT NULL DEFAULT 1"),
+]
+DATA_CLASSES = ("real", "emulator", "synthetic")
+SOC_RISE_PTS = 1.0     # a measured level rising by at least this between two readings counts as charging
+CHARGE_MIN_PTS = 2.0   # an episode adding less than this is noise, not a charge
+WINDOW_SLACK_MS = 60_000
 
 
 def now_ms():
@@ -114,6 +148,11 @@ class Store:
         with self._write:
             db = self.db()
             db.executescript(SCHEMA)
+            for table, col, decl in MIGRATIONS:
+                have = {r[1] for r in db.execute("PRAGMA table_info(%s)" % table)}
+                if col not in have:
+                    db.execute("ALTER TABLE %s ADD COLUMN %s %s" % (table, col, decl))
+            db.execute("CREATE INDEX IF NOT EXISTS trips_sid ON trips(sid, start_ms)")
             db.execute("INSERT OR IGNORE INTO meta VALUES('schema', ?)", (str(SCHEMA_VERSION),))
             db.commit()
 
@@ -232,6 +271,7 @@ class Store:
                        (f.get("app_version"), f.get("commit"), f.get("build_type"), f.get("engine_version"),
                         f.get("vehicle"), f.get("vehicle_profile"), _num(f.get("usable_kwh")), f.get("phone_model"),
                         f.get("android_sdk"), f.get("location"), sid))
+            db.execute("UPDATE sessions SET data_class=? WHERE sid=?", (data_class(f), sid))
         elif etype == "session_end":
             db.execute("UPDATE sessions SET ended_reason=? WHERE sid=?", (f.get("reason"), sid))
         elif etype in ("crash", "app_exit") and (etype == "crash" or f.get("crash")):
@@ -241,8 +281,14 @@ class Store:
         elif etype == "aa_connect":
             db.execute("UPDATE sessions SET n_aa=n_aa+1 WHERE sid=?", (sid,))
         if trip is None:
+            if etype in ("gps", "vehicle", "weather", "energy_sample", "obd_sample"):
+                # Session-wide samples feed the figures of the trip they fall in.
+                db.execute("""UPDATE trips SET dirty=1 WHERE sid=? AND dirty=0 AND start_ms<=? AND end_ms IS NOT NULL
+                              AND end_ms+?>=?""", (sid, t, WINDOW_SLACK_MS, t))
             return
-        db.execute("INSERT OR IGNORE INTO trips(trip,sid,device,start_ms) VALUES(?,?,?,?)", (trip, sid, device, t))
+        db.execute("""INSERT OR IGNORE INTO trips(trip,sid,device,start_ms,data_class)
+                      VALUES(?,?,?,?,(SELECT data_class FROM sessions WHERE sid=?))""", (trip, sid, device, t, sid))
+        db.execute("UPDATE trips SET dirty=1 WHERE trip=?", (trip,))
         if etype == "trip_start":
             s = db.execute("SELECT app_version, vehicle, vehicle_profile, engine_version FROM sessions WHERE sid=?",
                            (sid,)).fetchone()
@@ -254,13 +300,19 @@ class Store:
                         _num(f.get("usable_kwh")), _num(f.get("soc_start_pct")), _num(f.get("soc_pred_end_pct")),
                         _num(f.get("temp_c")), trip))
         elif etype == "trip_end":
-            db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=? WHERE trip=?""",
-                       (t, _num(f.get("soc_end_pct")), _num(f.get("distance_m")), f.get("duration_ms"), trip))
+            db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=? WHERE trip=?""",
+                       (t, _num(f.get("soc_end_pct")), _num(f.get("distance_m")), f.get("duration_ms"),
+                        f.get("reason") if isinstance(f.get("reason"), str) else None, trip))
         elif etype == "energy_prediction" and f.get("reason") == "initial":
-            db.execute("""UPDATE trips SET soc_pred_end_pct=?, soc_pred_prudent_pct=?,
+            db.execute("""UPDATE trips SET soc_pred_end_pct=?, soc_pred_prudent_pct=?, charge_stops=?,
                           engine_version=coalesce(?, engine_version) WHERE trip=?""",
                        (_num(f.get("soc_arrival_pct")), _num(f.get("soc_arrival_prudent_pct")),
+                        f.get("charge_stops") if isinstance(f.get("charge_stops"), int) else None,
                         f.get("engine_version"), trip))
+        elif etype == "energy_contrib" and f.get("reason") in ("initial", None):
+            # The first breakdown of the trip is the departure forecast of the energy it needs.
+            db.execute("UPDATE trips SET pred_wh=coalesce(pred_wh, ?), prudent_wh=coalesce(prudent_wh, ?) WHERE trip=?",
+                       (_num(f.get("predicted_wh")), _num(f.get("prudent_wh")), trip))
         elif etype == "route_recalc":
             db.execute("UPDATE trips SET n_recalc=n_recalc+1 WHERE trip=?", (trip,))
 
@@ -273,6 +325,7 @@ class Store:
             n = db.execute("DELETE FROM events WHERE received_ms < ?", (cutoff,)).rowcount
             db.execute("DELETE FROM sessions WHERE received_ms < ? AND sid NOT IN (SELECT DISTINCT sid FROM events)", (cutoff,))
             db.execute("DELETE FROM trips WHERE sid NOT IN (SELECT sid FROM sessions)")
+            db.execute("DELETE FROM crash_reports WHERE received_ms < ?", (cutoff,))
             db.commit()
         return n
 
@@ -283,6 +336,7 @@ class Store:
             args = (sid, device) if device else (sid,)
             n = db.execute(q % "events", args).rowcount
             db.execute(q % "trips", args)
+            db.execute(q % "crash_reports", args)
             db.execute(q % "sessions", args)
             db.commit()
         return n
@@ -292,6 +346,7 @@ class Store:
             db = self.db()
             n = db.execute("DELETE FROM events WHERE device=?", (device,)).rowcount
             db.execute("DELETE FROM trips WHERE device=?", (device,))
+            db.execute("DELETE FROM crash_reports WHERE device=?", (device,))
             db.execute("DELETE FROM sessions WHERE device=?", (device,))
             db.commit()
         return n
@@ -301,21 +356,27 @@ class Store:
             self.db().execute("VACUUM")
 
     # ---- reads ---------------------------------------------------------------------------------------------------
-    def stats(self):
+    def stats(self, classes=("real",)):
         db = self.db()
-        one = lambda q: db.execute(q).fetchone()[0]  # noqa: E731
+        cl = _in(classes)
+        one = lambda q: db.execute(q, classes).fetchone()[0]  # noqa: E731
+        by_class = {r[0]: r[1] for r in db.execute("SELECT data_class, count(*) FROM sessions GROUP BY data_class")}
         return {
-            "sessions": one("SELECT count(*) FROM sessions"),
-            "trips": one("SELECT count(*) FROM trips"),
-            "events": one("SELECT count(*) FROM events"),
-            "crashes": one("SELECT count(*) FROM events WHERE type='crash' OR (type='app_exit' AND json_extract(f,'$.crash'))"),
-            "devices": one("SELECT count(*) FROM clients WHERE role='device' AND revoked_ms IS NULL"),
-            "oldest_ms": one("SELECT min(received_ms) FROM events"),
+            "data": list(classes),
+            "sessions_by_class": by_class,
+            "sessions": one("SELECT count(*) FROM sessions WHERE data_class IN %s" % cl),
+            "trips": one("SELECT count(*) FROM trips WHERE data_class IN %s" % cl),
+            "events": one("SELECT count(*) FROM events WHERE sid IN (SELECT sid FROM sessions WHERE data_class IN %s)" % cl),
+            "crashes": one("""SELECT count(*) FROM events WHERE (type='crash' OR (type='app_exit' AND json_extract(f,'$.crash')))
+                              AND sid IN (SELECT sid FROM sessions WHERE data_class IN %s)""" % cl),
+            "crash_reports": db.execute("SELECT count(*) FROM crash_reports").fetchone()[0],
+            "devices": db.execute("SELECT count(*) FROM clients WHERE role='device' AND revoked_ms IS NULL").fetchone()[0],
+            "oldest_ms": db.execute("SELECT min(received_ms) FROM events").fetchone()[0],
             "retention_days": self.retention_days,
         }
 
-    def sessions(self, device=None, vehicle=None, version=None, since=None, limit=200):
-        q, args = "SELECT * FROM sessions WHERE 1=1", []
+    def sessions(self, device=None, vehicle=None, version=None, since=None, limit=200, classes=("real",)):
+        q, args = "SELECT * FROM sessions WHERE data_class IN %s" % _in(classes), list(classes)
         for col, v in (("device", device), ("vehicle", vehicle), ("app_version", version)):
             if v:
                 q += " AND %s=?" % col
@@ -363,8 +424,9 @@ class Store:
             out.append(d)
         return out
 
-    def trips(self, vehicle=None, engine=None, limit=500):
-        q, args = "SELECT * FROM trips WHERE 1=1", []
+    def trips(self, vehicle=None, engine=None, limit=500, classes=("real",)):
+        self.refresh_trips()
+        q, args = "SELECT * FROM trips WHERE data_class IN %s" % _in(classes), list(classes)
         if vehicle:
             q += " AND vehicle=?"
             args.append(vehicle)
@@ -375,11 +437,11 @@ class Store:
         args.append(min(int(limit), 5000))
         return [with_errors(dict(r)) for r in self.db().execute(q, args)]
 
-    def crashes(self, limit=200):
+    def crashes(self, limit=200, classes=("real",)):
         rows = self.db().execute("""SELECT e.sid, e.t, e.type, e.f, s.app_version, s.commit_sha, s.phone_model,
             s.android_sdk, s.device FROM events e JOIN sessions s ON s.sid=e.sid
-            WHERE e.type='crash' OR (e.type='app_exit' AND json_extract(e.f,'$.crash'))
-            ORDER BY e.t DESC LIMIT ?""", (min(int(limit), 2000),))
+            WHERE (e.type='crash' OR (e.type='app_exit' AND json_extract(e.f,'$.crash'))) AND s.data_class IN %s
+            ORDER BY e.t DESC LIMIT ?""" % _in(classes), (*classes, min(int(limit), 2000)))
         out = []
         for r in rows:
             d = dict(r)
@@ -388,17 +450,142 @@ class Store:
             out.append(d)
         return out
 
+    # ---- trip figures that need several events -------------------------------------------------------------------
+    def refresh_trips(self):
+        """Recomputes ended trips that received data since their last computation."""
+        dirty = [r[0] for r in self.db().execute("SELECT trip FROM trips WHERE dirty=1 AND end_ms IS NOT NULL")]
+        if not dirty:
+            return
+        import analysis  # analysis imports this module
+        with self._write:
+            db = self.db()
+            for trip in dirty:
+                row = db.execute("SELECT * FROM trips WHERE trip=?", (trip,)).fetchone()
+                if row is None:
+                    continue
+                fig = analysis.trip_figures(dict(row), self.trip_events(dict(row)))
+                db.execute("""UPDATE trips SET charges=?, charged_pct=?, consumed_pct=?, used_kwh=?, regen_kwh=?,
+                              measured_s=?, mean_speed_kmh=?, climb_m=?, wind_mps=?, temp_obs_c=?, n_predictions=?,
+                              dirty=0 WHERE trip=?""",
+                           (fig["charges"], fig["charged_pct"], fig["consumed_pct"], fig["used_kwh"], fig["regen_kwh"],
+                            fig["measured_s"], fig["mean_speed_kmh"], fig["climb_m"], fig["wind_mps"], fig["temp_obs_c"],
+                            fig["n_predictions"], trip))
+            db.commit()
+
+    def trip_events(self, trip):
+        """Records of a trip: its own and the session-wide samples (position, battery, weather) taken during it."""
+        until = (trip["end_ms"] + WINDOW_SLACK_MS) if trip.get("end_ms") else None
+        evs = self.events(sid=trip["sid"], since=trip["start_ms"], until=until, limit=200000)
+        return [e for e in evs if e["trip"] in (trip["trip"], None)]
+
+    def trip(self, trip_id):
+        self.refresh_trips()
+        r = self.db().execute("SELECT * FROM trips WHERE trip=?", (trip_id,)).fetchone()
+        return with_errors(dict(r)) if r else None
+
+    # ---- native crash reports ------------------------------------------------------------------------------------
+    def add_crash_reports(self, device, body):
+        import crash_report
+        if not isinstance(body, dict) or body.get("schema") != SCHEMA_VERSION:
+            raise BadRequest("schema must be %d" % SCHEMA_VERSION)
+        reports = body.get("reports")
+        if not isinstance(reports, list) or len(reports) > 20:
+            raise BadRequest("reports must be a list of at most 20")
+        received = now_ms()
+        accepted = duplicates = rejected = 0
+        with self._write:
+            db = self.db()
+            for r in reports:
+                clean = crash_report.clean(r)
+                if clean is None:
+                    rejected += 1
+                    continue
+                sid = clean.get("sid")
+                owner = db.execute("SELECT device FROM sessions WHERE sid=?", (sid,)).fetchone() if sid else None
+                if owner and owner["device"] != device:
+                    rejected += 1
+                    continue
+                rep = clean["report"]
+                abort = (rep.get("tombstone") or {}).get("abort_message") or ""
+                cur = db.execute("""INSERT OR IGNORE INTO crash_reports(device,id,sid,exit_ms,received_ms,kind,signature,
+                                    app_version,version_code,commit_sha,abort_message,report,tombstone)
+                                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                 (device, clean["id"], sid, clean.get("exit_ms"), received, clean.get("kind"),
+                                  crash_report.signature(rep), clean.get("app_version"), clean.get("version_code"),
+                                  clean.get("commit"), abort[:500],
+                                  json.dumps(rep, separators=(",", ":"), ensure_ascii=False), clean["raw"]))
+                if cur.rowcount:
+                    accepted += 1
+                else:
+                    duplicates += 1
+            db.commit()
+        return {"accepted": accepted, "duplicates": duplicates, "rejected": rejected}
+
+    def crash_reports(self, limit=200):
+        rows = self.db().execute("""SELECT device,id,sid,exit_ms,received_ms,kind,signature,app_version,version_code,
+            commit_sha,abort_message,length(tombstone) AS tombstone_bytes FROM crash_reports
+            ORDER BY exit_ms DESC LIMIT ?""", (min(int(limit), 2000),))
+        return [dict(r) for r in rows]
+
+    def crash_report(self, device, rid):
+        r = self.db().execute("SELECT * FROM crash_reports WHERE device=? AND id=?", (device, rid)).fetchone()
+        if not r:
+            return None
+        d = dict(r)
+        d["report"] = json.loads(d["report"])
+        d["has_tombstone"] = d.pop("tombstone") is not None
+        return d
+
+    def crash_tombstone(self, device, rid):
+        r = self.db().execute("SELECT tombstone FROM crash_reports WHERE device=? AND id=?", (device, rid)).fetchone()
+        return r["tombstone"] if r else None
+
+
+def _in(classes):
+    return "(%s)" % ",".join("?" * len(classes))
+
+
+def data_class(f):
+    """Where a session comes from, as the app declares it: synthetic data and emulators never count as real."""
+    if f.get("synthetic") is True:
+        return "synthetic"
+    if f.get("emulator") is True:
+        return "emulator"
+    return "real"
+
 
 def with_errors(trip):
-    """Adds prediction errors to a trip row. Positive error = VoltNav was optimistic (used more than predicted)."""
+    """Adds prediction errors to a trip row. Positive error = VoltNav was optimistic (used more than predicted).
+
+    - error_pts: predicted arrival level - real arrival level, for a trip without charge that reached its destination.
+    - error_energy_pts: energy used (start + charged - end, in points) - energy forecast at departure (predicted_wh
+      over the usable capacity), for any trip that reached its destination, with or without charges.
+    - A trip that ended before the destination (reason other than `arrived`) gets no error: its consumption covers
+      only part of the forecast route. `complete` says which case applies.
+    """
     s, e, p = trip.get("soc_start_pct"), trip.get("soc_end_pct"), trip.get("soc_pred_end_pct")
-    trip["used_pct"] = None if s is None or e is None else round(s - e, 2)
-    trip["pred_used_pct"] = None if s is None or p is None else round(s - p, 2)
-    trip["error_pts"] = None if e is None or p is None else round(p - e, 2)
+    reason = trip.get("end_reason")
+    complete = None if trip.get("end_ms") is None else (reason in (None, "arrived"))
+    trip["complete"] = complete
+    charged = trip.get("charged_pct") or 0.0
+    with_charges = bool(trip.get("charge_stops")) or (trip.get("charges") or 0) > 0
+    trip["with_charges"] = with_charges
+    trip["used_pct"] = None if s is None or e is None else round(s - e + charged, 2)
+    ok = complete is not False
+    direct = ok and not with_charges
+    trip["pred_used_pct"] = None if s is None or p is None or not direct else round(s - p, 2)
+    trip["error_pts"] = None if e is None or p is None or not direct else round(p - e, 2)
     pu, u = trip["pred_used_pct"], trip["used_pct"]
     trip["error_rel"] = None if not pu or u is None else round(u / pu - 1, 3)
     pr = trip.get("soc_pred_prudent_pct")
-    trip["prudent_held"] = None if pr is None or e is None else e >= pr
+    trip["prudent_held"] = None if pr is None or e is None or not direct else e >= pr
+    pw, cap = trip.get("pred_wh"), trip.get("usable_kwh")
+    trip["pred_energy_pct"] = None if not pw or not cap else round(pw / (cap * 1000) * 100, 2)
+    trip["error_energy_pts"] = (None if not ok or trip["pred_energy_pct"] is None or u is None
+                                else round(u - trip["pred_energy_pct"], 2))
+    d = trip.get("distance_m")
+    trip["wh_per_km"] = (None if u is None or not cap or not d or d < 1000
+                         else round(u / 100 * cap * 1000 / (d / 1000), 1))
     return trip
 
 

@@ -86,6 +86,7 @@ android {
     buildConfigField 'String', 'VOLT_COMMIT', "\"${voltCommit}\""
     // Volt: test telemetry may only be offered in debug builds (docs/volt/TEST_TELEMETRY.md); off by default there too.
     buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'false'
+    buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '""'
 
     ndk.debugSymbolLevel = 'full'
     // Volt: ONNX Runtime (VoltNav Natural) ships 4 ABIs. Keep only those liborganicmaps.so is built for,
@@ -159,6 +160,8 @@ android {
       jniDebuggable true
       // Volt: test telemetry can be offered (still off until the tester turns it on).
       buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'true'
+      // Server address only (no token): the tester still pastes the device token and gives consent.
+      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
     }
 
     release {

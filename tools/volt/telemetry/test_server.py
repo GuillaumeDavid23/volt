@@ -14,12 +14,14 @@ from http.server import ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import analysis  # noqa: E402
+import base64  # noqa: E402
 import demo_data  # noqa: E402
-from server import Api, make_handler  # noqa: E402
+import tombstone  # noqa: E402
+from server import Api, Limiter, make_handler  # noqa: E402
 from store import DAY_MS, Store, now_ms  # noqa: E402
 
 
-class ServerTest(unittest.TestCase):
+class ServerBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = Store(os.path.join(self.tmp.name, "t.db"), retention_days=30)
@@ -35,7 +37,9 @@ class ServerTest(unittest.TestCase):
         self.httpd.server_close()
         self.tmp.cleanup()
 
-    def call(self, method, path, token=None, body=None, gz=False):
+    def call(self, method, path, token=None, body=None, gz=False, data_class="all"):
+        if method == "GET" and data_class and path.startswith("/v1/") and "data=" not in path:
+            path += ("&" if "?" in path else "?") + "data=" + data_class  # demo records are synthetic
         data = None
         headers = {}
         if body is not None:
@@ -58,6 +62,8 @@ class ServerTest(unittest.TestCase):
     def ingest(self, records, gz=False):
         return self.call("POST", "/v1/ingest", self.dev_token, {"schema": 1, "batch": "seg-1.jsonl", "events": records}, gz)
 
+
+class ServerTest(ServerBase):
     def test_auth_and_roles(self):
         self.assertEqual(self.call("GET", "/v1/sessions")[0], 401)
         self.assertEqual(self.call("GET", "/v1/sessions", "wrong")[0], 401)
@@ -166,6 +172,196 @@ class ServerTest(unittest.TestCase):
     def test_openapi_and_schema_are_served(self):
         self.assertEqual(self.call("GET", "/v1/openapi.json", self.reader)[1]["openapi"], "3.1.0")
         self.assertIn("energy_prediction", self.call("GET", "/v1/schema", self.reader)[1]["types"])
+
+
+def _pb_varint(n):
+    out = b""
+    while True:
+        b, n = n & 0x7F, n >> 7
+        out += bytes([b | (0x80 if n else 0)])
+        if not n:
+            return out
+
+
+def pb(num, value):
+    """Minimal protobuf encoder for tests: int -> varint, bytes/str -> length-delimited."""
+    if isinstance(value, int):
+        return _pb_varint(num << 3) + _pb_varint(value)
+    if isinstance(value, str):
+        value = value.encode()
+    return _pb_varint(num << 3 | 2) + _pb_varint(len(value)) + value
+
+
+def fake_tombstone(abort="Assertion failed: false at logging.cpp:44 (pid 1234)"):
+    frame = lambda pc, fn, lib: pb(1, pc) + pb(4, fn) + pb(5, 12) + pb(6, lib) + pb(8, "abcd1234")  # noqa: E731
+    lib = "/data/app/~~x/app.organicmaps.debug-1/lib/arm64/libvolt.so"
+    thread = pb(1, 77) + pb(2, "GLThread 12") + pb(4, frame(0x1000, "abort", "/apex/libc.so")) \
+        + pb(4, frame(0x2000, "AndroidLogMessage", lib)) + pb(4, frame(0x3000, "dp::vulkan::Check", lib))
+    log = pb(2, pb(1, "12-17 17:11:02.123") + pb(4, 6) + pb(5, "OMcore") + pb(6, "vkQueueSubmit VK_ERROR_DEVICE_LOST"))
+    return (pb(1, 1) + pb(2, "samsung/S26/fp") + pb(4, "2026-12-17 17:11:02") + pb(6, 77)
+            + pb(10, pb(1, 6) + pb(2, "SIGABRT") + pb(4, "SI_TKILL")) + pb(14, abort)
+            + pb(16, pb(1, 77) + pb(2, thread)) + pb(18, pb(1, "main") + log))
+
+
+class TripsAndCrashReportsTest(ServerBase):
+    def rec(self, sid, i, t, typ, f):
+        return {"id": "%s:%d" % (sid, i), "sid": sid, "seq": i, "t": t, "type": typ, "f": f}
+
+    def real_trip(self, sid, end_reason="arrived", charge=True):
+        t0 = now_ms() - 3_600_000
+        r = [self.rec(sid, 1, t0, "session_start", {"app_version": "a4", "usable_kwh": 46.3, "engine_version": "energy-2.0"}),
+             self.rec(sid, 2, t0 + 10, "trip_start", {"trip": sid + "-t", "soc_start_pct": 80.0, "usable_kwh": 46.3}),
+             self.rec(sid, 3, t0 + 20, "energy_prediction", {"trip": sid + "-t", "reason": "initial",
+                                                              "soc_arrival_pct": None if charge else 40.0,
+                                                              "soc_arrival_prudent_pct": 15.0, "charge_stops": 1 if charge else 0}),
+             self.rec(sid, 4, t0 + 30, "energy_contrib", {"trip": sid + "-t", "reason": "initial", "predicted_wh": 30000.0})]
+        levels = [80, 60, 40, 20, 30, 45, 60, 45, 25] if charge else [80, 60, 45, 38]
+        for k, lv in enumerate(levels):
+            r.append(self.rec(sid, 10 + k, t0 + 60_000 * (k + 1), "vehicle", {"soc_pct": float(lv), "source": "OBD2"}))
+        r.append(self.rec(sid, 30, t0 + 60_000 * 20, "trip_end", {"trip": sid + "-t", "soc_end_pct": float(levels[-1]),
+                                                                  "reason": end_reason, "distance_m": 300000.0,
+                                                                  "duration_ms": 3 * 3_600_000}))
+        return r
+
+    def test_synthetic_sessions_are_hidden_by_default(self):
+        self.ingest(demo_data.session_records(sid="syn", n=5))
+        self.assertEqual(self.call("GET", "/v1/trips", self.reader, data_class=None)[1], [])
+        st = self.call("GET", "/v1/stats", self.reader, data_class=None)[1]
+        self.assertEqual((st["sessions"], st["sessions_by_class"]), (0, {"synthetic": 1}))
+        self.assertIn("synthetic", self.call("GET", "/v1/report.md?data=synthetic", self.reader, data_class=None)[1])
+
+    def test_trip_with_charges_gets_an_energy_error_not_an_arrival_error(self):
+        self.ingest(self.real_trip("ch"))
+        t = self.call("GET", "/v1/trips", self.reader, data_class=None)[1][0]
+        self.assertEqual((t["charges"], t["charged_pct"], t["with_charges"]), (1, 40.0, True))
+        self.assertIsNone(t["error_pts"])
+        self.assertEqual(t["used_pct"], 95.0)                     # 80 + 40 - 25
+        self.assertEqual(t["pred_energy_pct"], round(30000 / 46300 * 100, 2))
+        self.assertEqual(t["error_energy_pts"], round(95.0 - 30000 / 46300 * 100, 2))
+        d = self.call("GET", "/v1/trips/ch-t", self.reader, data_class=None)[1]
+        self.assertEqual(len(d["charges"]), 1)
+        self.assertEqual(d["predictions"][0]["charge_stops"], 1)
+
+    def test_interrupted_trip_is_never_compared_with_the_full_forecast(self):
+        self.ingest(self.real_trip("cut", end_reason="stopped", charge=False))
+        t = self.call("GET", "/v1/trips", self.reader, data_class=None)[1][0]
+        self.assertFalse(t["complete"])
+        self.assertIsNone(t["error_pts"])
+        self.assertIsNone(t["error_energy_pts"])
+        self.ingest(self.real_trip("ok", charge=False))
+        t = [x for x in self.call("GET", "/v1/trips", self.reader, data_class=None)[1] if x["trip"] == "ok-t"][0]
+        self.assertEqual(t["error_pts"], 2.0)                      # forecast 40 %, arrived 38 %
+        for path in ("error-trend", "conditions", "trip-types", "memory", "android-auto", "telemetry-cost", "crash-groups"):
+            self.assertEqual(self.call("GET", "/v1/analysis/" + path, self.reader)[0], 200, path)
+
+    def crash_body(self, rid, abort=None):
+        raw = fake_tombstone(abort) if abort else fake_tombstone()
+        return {"schema": 1, "reports": [{
+            "id": rid, "sid": None, "exit_ms": now_ms() - 1000, "kind": "CRASH_NATIVE", "app_version": "2026.12.17-128",
+            "version_code": 30505189, "commit": "39e88c3f",
+            "exit_text": "VoltNav process exit\nreason: CRASH_NATIVE (5)\nstatus: 6\n",
+            "tombstone_gz_b64": base64.b64encode(gzip.compress(raw)).decode()}]}, raw
+
+    def test_native_crash_report_is_stored_parsed_and_grouped(self):
+        body, raw = self.crash_body("exit-20261217-171102-CRASH_NATIVE")
+        s, r = self.call("POST", "/v1/crash-reports", self.dev_token, body, gz=True)
+        self.assertEqual((s, r["accepted"]), (200, 1))
+        self.assertEqual(self.call("POST", "/v1/crash-reports", self.dev_token, body)[1]["duplicates"], 1)
+        self.assertEqual(self.call("POST", "/v1/crash-reports", self.reader, body)[0], 403)
+        lst = self.call("GET", "/v1/crash-reports", self.reader)[1]
+        self.assertEqual(len(lst), 1)
+        self.assertIn("logging.cpp:44", lst[0]["abort_message"])
+        base = "/v1/crash-reports/%s/%s" % (self.dev, lst[0]["id"])
+        text = self.call("GET", base + "/text", self.reader)[1]
+        for needle in ("SIGABRT", "AndroidLogMessage", "BuildId: abcd1234", "VK_ERROR_DEVICE_LOST", "reason: CRASH_NATIVE"):
+            self.assertIn(needle, text)
+        req = urllib.request.Request(self.base + base + "/tombstone.pb", headers={"Authorization": "Bearer " + self.reader})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            self.assertEqual(resp.read(), raw)
+        body2, _ = self.crash_body("exit-20261217-190000-CRASH_NATIVE", abort="Assertion failed: false at logging.cpp:44 (pid 999)")
+        self.call("POST", "/v1/crash-reports", self.dev_token, body2)
+        groups = self.call("GET", "/v1/analysis/crash-groups", self.reader)[1]
+        self.assertEqual([g["reports"] for g in groups], [2])     # numbers in the abort message do not split groups
+
+    def test_bad_crash_reports_are_rejected(self):
+        body, _ = self.crash_body("../../etc/passwd")
+        self.assertEqual(self.call("POST", "/v1/crash-reports", self.dev_token, body)[1]["rejected"], 1)
+        body, _ = self.crash_body("exit-20261217-171102-CRASH_NATIVE")
+        body["reports"][0]["tombstone_gz_b64"] = "not base64!"
+        self.assertEqual(self.call("POST", "/v1/crash-reports", self.dev_token, body)[1]["rejected"], 1)
+
+
+class TombstoneTest(unittest.TestCase):
+    def test_truncated_file_is_read_as_far_as_it_goes(self):
+        raw = fake_tombstone()
+        full = tombstone.parse(raw)
+        self.assertFalse(full["truncated"])
+        self.assertEqual(full["crashing_thread"]["frames"][1]["function_name"], "AndroidLogMessage")
+        cut = tombstone.parse(raw[:-10])
+        self.assertTrue(cut["truncated"])
+        self.assertEqual(cut["signal"]["name"], "SIGABRT")
+        self.assertEqual(tombstone.parse(b"\xff\xff\xff")["threads_total"], 0)
+
+
+class PublicExposureTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(os.path.join(self.tmp.name, "t.db"), retention_days=30)
+        self.limiter = Limiter(per_min=5, max_failures=3)
+        api = Api(self.store, admin_http=False)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(api, self.limiter, trust_proxy=True))
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.base = "http://127.0.0.1:%d" % self.httpd.server_address[1]
+        _, self.admin = self.store.add_client("guillaume", "admin")
+        _, self.dev = self.store.add_client("S26", "device")
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.tmp.cleanup()
+
+    def status(self, method, path, token=None, ip="203.0.113.1"):
+        headers = {"X-Forwarded-For": "1.2.3.4, " + ip}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        req = urllib.request.Request(self.base + path, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    def test_admin_deletions_are_refused_over_http_but_device_self_deletion_works(self):
+        self.assertEqual(self.status("DELETE", "/v1/sessions/abc", self.admin), 403)
+        self.assertEqual(self.status("DELETE", "/v1/devices/x/data", self.admin), 403)
+        self.assertEqual(self.status("DELETE", "/v1/me/data", self.dev), 200)
+
+    def test_rate_limit_is_per_proxy_reported_address(self):
+        codes = [self.status("GET", "/v1/me", self.admin) for _ in range(7)]
+        self.assertEqual(codes[:5], [200] * 5)
+        self.assertEqual(codes[5:], [429, 429])
+        self.assertEqual(self.status("GET", "/v1/me", self.admin, ip="203.0.113.2"), 200)
+        self.assertEqual(self.status("GET", "/healthz"), 200)
+
+    def test_repeated_bad_tokens_ban_the_address(self):
+        for _ in range(3):
+            self.assertEqual(self.status("GET", "/v1/me", "vt_wrong", ip="198.51.100.7"), 401)
+        self.assertEqual(self.status("GET", "/v1/me", self.admin, ip="198.51.100.7"), 429)
+
+
+class LimiterTest(unittest.TestCase):
+    def test_budget_refills_over_time_and_ban_expires(self):
+        now = [0.0]
+        lim = Limiter(per_min=60, max_failures=2, clock=lambda: now[0])
+        self.assertTrue(all(lim.allow("a") for _ in range(60)))
+        self.assertFalse(lim.allow("a"))
+        now[0] += 1.0
+        self.assertTrue(lim.allow("a"))
+        lim.failed_auth("b")
+        lim.failed_auth("b")
+        self.assertFalse(lim.allow("b"))
+        now[0] += Limiter.BAN_S + 1
+        self.assertTrue(lim.allow("b"))
 
 
 class AnalysisTest(unittest.TestCase):

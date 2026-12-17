@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.telemetry
 
 import android.content.Context
 import androidx.core.content.edit
+import app.organicmaps.BuildConfig
 import fr.hexoria.volt.ev.telemetry.LocationPrecision
 import fr.hexoria.volt.ev.telemetry.TelemetryConsent
 import java.util.UUID
@@ -32,8 +33,10 @@ class TelemetryPrefs(context: Context) {
             putLong(KEY_GRANTED_AT, value.grantedAtMs)
         }
 
+    /** The tester's address, else the one built into test APKs (BuildConfig.VOLT_TELEMETRY_DEFAULT_URL). */
     var serverUrl: String
-        get() = prefs.getString(KEY_URL, "").orEmpty().trim().trimEnd('/')
+        get() = (prefs.getString(KEY_URL, null)?.takeIf { it.isNotBlank() } ?: BuildConfig.VOLT_TELEMETRY_DEFAULT_URL)
+            .trim().trimEnd('/')
         set(value) = prefs.edit { putString(KEY_URL, value.trim().trimEnd('/')) }
 
     var deviceToken: String
@@ -50,9 +53,33 @@ class TelemetryPrefs(context: Context) {
         get() = prefs.getLong(KEY_EXIT_WATERMARK, 0L)
         set(value) = prefs.edit { putLong(KEY_EXIT_WATERMARK, value) }
 
-    var lastUpload: String
-        get() = prefs.getString(KEY_LAST_UPLOAD, "").orEmpty()
-        set(value) = prefs.edit { putString(KEY_LAST_UPLOAD, value) }
+    /** Separate consent for full crash reports (tombstones hold the last log lines of the app). */
+    var crashReports: Boolean
+        get() = prefs.getBoolean(KEY_CRASH_REPORTS, false)
+        set(value) = prefs.edit {
+            putBoolean(KEY_CRASH_REPORTS, value)
+            if (value) putLong(KEY_CRASH_GRANTED_AT, System.currentTimeMillis())
+        }
+
+    val crashReportsSinceMs: Long get() = prefs.getLong(KEY_CRASH_GRANTED_AT, Long.MAX_VALUE)
+
+    /** Incident files already accepted by the server (their stems). */
+    var sentReports: Set<String>
+        get() = prefs.getStringSet(KEY_SENT_REPORTS, emptySet()).orEmpty().toSet()
+        set(value) = prefs.edit { putStringSet(KEY_SENT_REPORTS, value) }
+
+    var lastOkMs: Long
+        get() = prefs.getLong(KEY_LAST_OK, 0L)
+        set(value) = prefs.edit { putLong(KEY_LAST_OK, value) }
+
+    /** Last failure as `code` (HTTP status, -1 = no network): empty after a success. */
+    var lastError: String
+        get() = prefs.getString(KEY_LAST_ERROR, "").orEmpty()
+        set(value) = prefs.edit { putString(KEY_LAST_ERROR, value) }
+
+    var lastAttemptMs: Long
+        get() = prefs.getLong(KEY_LAST_ATTEMPT, 0L)
+        set(value) = prefs.edit { putLong(KEY_LAST_ATTEMPT, value) }
 
     private companion object {
         const val NAME = "volt_test_telemetry"
@@ -64,6 +91,11 @@ class TelemetryPrefs(context: Context) {
         const val KEY_DEVICE_TOKEN = "device_token"
         const val KEY_SALT = "salt"
         const val KEY_EXIT_WATERMARK = "exit_watermark_ms"
-        const val KEY_LAST_UPLOAD = "last_upload"
+        const val KEY_CRASH_REPORTS = "crash_reports"
+        const val KEY_CRASH_GRANTED_AT = "crash_reports_granted_at"
+        const val KEY_SENT_REPORTS = "sent_reports"
+        const val KEY_LAST_OK = "last_ok_ms"
+        const val KEY_LAST_ERROR = "last_error"
+        const val KEY_LAST_ATTEMPT = "last_attempt_ms"
     }
 }

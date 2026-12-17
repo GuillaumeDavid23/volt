@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev.telemetry
 
+import java.io.File
+import java.io.IOException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -50,6 +52,25 @@ object VoltTelemetry {
     private val rejected = AtomicLong(0)
     val breadcrumbs = Breadcrumbs()
 
+    @Volatile
+    private var breadcrumbsFile: File? = null
+
+    @Volatile
+    private var threadCpuMs: () -> Long = { 0L }
+
+    /**
+     * Last records of the previous session, read from disk at [start]: what happened before a native crash or a
+     * system kill, which no handler in the process could record. Null when there was none.
+     */
+    @Volatile
+    var previousBreadcrumbs: String? = null
+        private set
+
+    /** CPU time used so far by the writer thread of this session (ms), to measure what the telemetry costs. */
+    @Volatile
+    var writerCpuMs: Long = 0L
+        private set
+
     private class Pending(val type: String, val timeMs: Long, val fields: Map<String, Any?>, val seq: Long)
 
     /**
@@ -57,15 +78,24 @@ object VoltTelemetry {
      * commit, pseudonymous ids, phone and vehicle model.
      */
     @Synchronized
+    @Suppress("LongParameterList")
     fun start(
         queue: PersistentQueue,
         consent: TelemetryConsent,
         sessionId: String,
         sessionStart: Map<String, Any?>,
+        breadcrumbsFile: File? = null,
+        threadCpuMs: () -> Long = { 0L },
+        // Last, so callers (tests) can pass the clock as a trailing lambda.
         clock: () -> Long = System::currentTimeMillis,
     ) {
         stop()
         if (!consent.enabled) return
+        previousBreadcrumbs = breadcrumbsFile?.let(::readAndDelete)
+        this.breadcrumbsFile = breadcrumbsFile
+        this.threadCpuMs = threadCpuMs
+        writerCpuMs = 0L
+        breadcrumbs.clear()
         this.queue = queue
         this.consent = consent
         this.sessionId = sessionId
@@ -106,6 +136,9 @@ object VoltTelemetry {
         queue?.flush()
         queue?.roll()
         queue = null
+        // A clean stop leaves no journal: the next session must not take this one for a crash.
+        breadcrumbsFile?.delete()
+        breadcrumbsFile = null
     }
 
     /** Publishes one record. See the class comment for the guarantees. */
@@ -159,6 +192,8 @@ object VoltTelemetry {
 
     private fun drainLoop() {
         var lastFlush = clock()
+        var savedVersion = -1L
+        val cpuAtStart = threadCpuMs()
         while (active) {
             try {
                 val first = buffer.poll(FLUSH_MS, TimeUnit.MILLISECONDS)
@@ -169,9 +204,34 @@ object VoltTelemetry {
             val now = clock()
             if (now - lastFlush >= FLUSH_MS) {
                 queue?.flush()
+                if (breadcrumbs.version != savedVersion) {
+                    savedVersion = breadcrumbs.version
+                    saveBreadcrumbs()
+                }
+                writerCpuMs = threadCpuMs() - cpuAtStart
                 lastFlush = now
             }
         }
+    }
+
+    /** Persistent ring of the last records (written at most every [FLUSH_MS]), read back by the next session. */
+    private fun saveBreadcrumbs() {
+        val file = breadcrumbsFile ?: return
+        @Suppress("SwallowedException")
+        try {
+            val tmp = File(file.path + ".tmp")
+            tmp.writeText(breadcrumbs.snapshot().joinToString("\n"))
+            tmp.renameTo(file)
+        } catch (e: IOException) {
+            // The journal is a diagnostic aid: a full disk must not stop the telemetry.
+        }
+    }
+
+    @Suppress("SwallowedException")
+    private fun readAndDelete(file: File): String? = try {
+        if (file.exists()) file.readText().ifEmpty { null }.also { file.delete() } else null
+    } catch (e: IOException) {
+        null
     }
 
     private fun writeBatch(first: Pending) {

@@ -13,6 +13,8 @@ class TelemetryUploader(
     private val queue: PersistentQueue,
     private val send: (body: String) -> SendResult,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Checked before every request: false once the driver turned telemetry off, so no new request leaves. */
+    private val allowed: () -> Boolean = { true },
 ) {
     enum class SendResult {
         /** Stored (or already stored). */
@@ -37,6 +39,11 @@ class TelemetryUploader(
     var rejectedSegments = 0
         private set
 
+    /** Lifts the back-off once (manual "send now"); failures still count for the next automatic attempt. */
+    fun retryNow() {
+        nextTryMs = 0L
+    }
+
     /** Delay before the next attempt after a failure, doubling from [MIN_BACKOFF_MS] up to [MAX_BACKOFF_MS]. */
     fun backoffMs(): Long = if (failures ==
         0
@@ -56,6 +63,7 @@ class TelemetryUploader(
         if (rollCurrent) queue.roll()
         var sent = 0
         for (segment in queue.closedSegments().take(maxSegments)) {
+            if (!allowed()) return Outcome.IDLE
             val lines = PersistentQueue.readSegment(segment)
             if (lines.isEmpty()) {
                 queue.delete(segment)

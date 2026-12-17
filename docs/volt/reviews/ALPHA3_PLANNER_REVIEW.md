@@ -102,20 +102,39 @@ planificateur n'est pas la source de lenteur ; la double construction native de 
 
 ## 5. Limites connues
 
-- Accessibilité réelle (sens de circulation, aire de l'autre côté, demi-tour) vérifiée seulement indirectement :
-  `PlanCheck` mesure l'énergie sur l'itinéraire reconstruit avec les arrêts ; un détour par une aire opposée apparaît
-  comme un allongement, pas comme un refus.
+- Accessibilité réelle (sens de circulation, aire de l'autre côté, demi-tour) : vérifiée sur l'itinéraire reconstruit.
+  `RoadDetours` mesure le détour réel de chaque arrêt et écarte une borne qui coûte bien plus que prévu (une fois par
+  préparation) ; `PlanCheck` vérifie l'énergie portion par portion.
 - Disponibilité des bornes inconnue (affichée comme telle).
 - Après une reprise de trajet, « Démarrer » reste manuel.
 - Android Auto : non essayé.
 - Les niveaux et durées de charge sont des estimations (courbe du profil véhicule), jamais des mesures.
 
-## 6. Performances
+## 6. Performances et rejeux sur émulateur
 
-À mesurer sur l'émulateur du PC, même matériel avant (APK `06759a5b`) et après : à froid, à chaud, avec
-téléchargement. Journal `adb logcat -s VoltTrip` : nombre de constructions, temps des bornes, métriques du
-planificateur, « ready N ms after the first route ». Cibles : une seule construction finale après la première
-(2 au total), plan prêt < 2 s après le premier itinéraire à chaud sur 700 km.
+Émulateur x86_64 (Android 17, rendu swiftshader) sur le PC de Guillaume, 17/12. Un téléphone réel sera plus rapide ;
+ces durées servent à comparer, pas de cible absolue.
+
+| Royan à 96 % (948d7d72) | Sans carte au départ | Orne déjà installée |
+|---|---|---|
+| Premier itinéraire (sans recharges) | 736 km, 7 h 19, 58,6 s | 713 km, 6 h 44, 56 s |
+| Stations le long + plan de recharge | 0,2-0,4 s + ~1,4 s | idem |
+| Détours routiers réels des arrêts | [2, **40**, 4, 1] km → borne écartée, nouveau plan | [3, 1, 4, 1] km |
+| Itinéraire par les bornes | 98 s puis 102 s (3 constructions) | 68 s (2 constructions) |
+| Résultat | 743 km, 9 h 48, 4 arrêts, 15 % | 721 km, 4 arrêts, 15 % |
+
+Constats :
+- « Démarrer » reste gris jusqu'au résultat final ; aucun « il manque X % » ; plus de texte tronqué.
+- Le temps est dans les constructions natives (≈ 1 min sans arrêts, ≈ 1,5 min avec 4 arrêts sur émulateur), pas dans
+  le planificateur.
+- Rejeux sur 40c399fb : **plantage natif** à la fin du téléchargement des cartes (désabonnement pendant la
+  notification du stockage), corrigé dans 178c30a7 et vérifié sur 948d7d72 ; deuxième fenêtre de cartes pour l'Orne,
+  remplacée par un téléchargement silencieux pour le même trajet (≤ 200 Mo).
+- Les 782 km de 40c399fb venaient d'un premier itinéraire calculé sans l'Orne (+23 km) et d'une borne à 40 km de
+  détour réel : la validation routière (`RoadDetours`, 948d7d72) l'écarte désormais.
+- Limite restante : partant sans carte, le couloir initial est celui qu'Organic Maps trouve avec les cartes
+  disponibles ; 743 km au lieu de 721 km quand l'Orne est déjà là.
+- Mesures avant/après sur l'APK 06759a5b et sur téléphone : à faire.
 
 ## 7. Protocole Intelligent vs standard
 

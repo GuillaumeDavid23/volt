@@ -171,8 +171,12 @@ seed_user_data() {
   as_app "cat files/volt_garage.json" > "$g"
   if grep -q '"name":"' "$g"; then
     sed -i "0,/\"name\":\"[^\"]*\"/s//\"name\":\"$PROBE_NAME\"/" "$g"
-    adb shell "run-as $VOLT_PKG sh -c 'cat > files/volt_garage.json'" < "$g"
+  elif grep -q '"vehicles":\[\]' "$g"; then
+    # Fresh install: the garage is empty, the driver adds a car (format version 1 of GarageFile).
+    sed -i "s/\"vehicles\":\[\]/\"vehicles\":[{\"id\":\"volt-upgrade-probe\",\"name\":\"$PROBE_NAME\",\"powertrain\":\"ELECTRIC\"}]/" "$g"
   fi
+  grep -q "\"name\":\"$PROBE_NAME\"" "$g" \
+    && adb shell "run-as $VOLT_PKG sh -c 'cat > files/volt_garage.json'" < "$g"
   data_inventory | sort -u > "$VOLT_OUT/data-before.txt"
   log "data seeded: $(wc -l < "$VOLT_OUT/data-before.txt") items (settings, files, vehicles)"
 }

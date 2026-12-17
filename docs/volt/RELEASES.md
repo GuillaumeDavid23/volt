@@ -60,7 +60,7 @@ compilation, et bloquant pour « Ready to merge » :
 Après le démarrage à neuf et les tests instrumentés, la CI installe chacune des APK **stables en service** du
 registre (au plus deux : celle du téléphone, puis le secours), la démarre, puis installe la nouvelle APK par-dessus
 (`tools/volt-e2e/smoke.sh <apk> --from <ancienne>`). Avant la mise à jour, elle dépose un réglage et un fichier
-témoins et renomme le premier véhicule du garage ; après la mise à jour et un redémarrage à froid, elle vérifie :
+témoins et renomme le premier véhicule du garage (ou en ajoute un si le garage est vide) ; après la mise à jour et un redémarrage à froid, elle vérifie :
 
 - l'installation par-dessus (refusée si le code est plus bas ou la signature différente) et le démarrage ;
 - les témoins et le nom du véhicule ;

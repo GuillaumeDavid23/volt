@@ -8,6 +8,7 @@ import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageFile
 import fr.hexoria.volt.ev.garage.GarageMigration
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.io.File
@@ -31,7 +32,13 @@ object VoltGarage {
 
     private fun load(context: Context): Garage {
         val f = file(context)
-        if (f.isFile) return GarageFile.read(f)
+        if (f.isFile) {
+            // Garages from before per-vehicle OBD2 profiles: the lab profile joins its car if unambiguous.
+            val read = GarageFile.read(f)
+            val migrated = ObdCompatibility.migrate(read, VoltSetup.selectedProfile(context)?.id)
+            if (migrated != read) GarageFile.write(f, migrated)
+            return migrated
+        }
         // The vehicle size lives in the core's directory, not reachable before the maps: adopted in [onCoreReady].
         var first = GarageMigration.firstGarage(
             VoltSetup.selectedProfile(context)?.energyProfile,
@@ -47,6 +54,7 @@ object VoltGarage {
         ) {
             first = first.put(selected.copy(learned = GarageMigration.legacyLearning(legacy)))
         }
+        first = ObdCompatibility.migrate(first, VoltSetup.selectedProfile(context)?.id)
         GarageFile.write(f, first)
         return first
     }

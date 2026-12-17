@@ -110,6 +110,12 @@ data class GarageVehicle(
     val tollClass: Sourced<TollClass>? = null,
     val tariffs: EnergyTariffs = EnergyTariffs(),
     val obdAdapter: String? = null,
+    /**
+     * OBD2 profile ([fr.hexoria.volt.ev.obd.ObdProfiles]) the driver associated with this vehicle, kept apart from
+     * [catalogId]: the catalogue says what the car is, this says how its BMS is read. Null: the adapter is not read
+     * for this vehicle, whatever its make.
+     */
+    val obdProfileId: String? = null,
     /** Consumption learned on this vehicle's trips (Smart Range); applied on top of [BatterySpec.consumptionWhKm]. */
     val learned: LearnedConsumption = LearnedConsumption(),
 ) {

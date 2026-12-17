@@ -47,29 +47,29 @@ class GarageTest {
 
     @Test
     fun obdAdapterIsOnlyReadForTheVehicleItBelongsTo() {
-        val lab = e208.catalogId
-        val paired = e208.copy(obdAdapter = "11:22:33:44:55:66")
+        val lab = "some-obd-profile"
+        val car = e208.copy(obdProfileId = lab)
+        val paired = car.copy(obdAdapter = "11:22:33:44:55:66")
         assertTrue(ObdOwnership.mayRead(null, "11:22:33:44:55:66", lab))
-        assertTrue(ObdOwnership.mayRead(e208, "11:22:33:44:55:66", lab))
+        assertFalse(ObdOwnership.mayRead(null, "11:22:33:44:55:66", null))
+        assertTrue(ObdOwnership.mayRead(car, "11:22:33:44:55:66", lab))
         assertTrue(ObdOwnership.mayRead(paired, "11:22:33:44:55:66", lab))
         assertFalse(ObdOwnership.mayRead(paired, "99:99:99:99:99:99", lab))
-        assertFalse(ObdOwnership.mayRead(e208, "11:22:33:44:55:66", "hyundai-kona-48"))
-        assertFalse(ObdOwnership.mayRead(e208, "11:22:33:44:55:66", null))
-        assertFalse(ObdOwnership.mayRead(clio, "AA:BB:CC:DD:EE:FF", lab))
+        assertFalse(ObdOwnership.mayRead(car, "11:22:33:44:55:66", "another-profile"))
+        assertFalse(ObdOwnership.mayRead(car, "11:22:33:44:55:66", null))
+        assertFalse(ObdOwnership.mayRead(clio.copy(obdProfileId = lab), "AA:BB:CC:DD:EE:FF", lab))
     }
 
     @Test
-    fun anOpenCatalogueCarIsReadOncePairedOrWhenItIsTheOnlyElectricOne() {
-        val open = e208.copy(id = "open", catalogId = "openev:peugeot|e-208|2020")
-        val lab = e208.catalogId
-        // Regression found on 17/12: a car picked in the open catalogue never matched the lab profile id.
-        assertTrue(ObdOwnership.mayRead(open.copy(obdAdapter = "11:22:33:44:55:66"), "11:22:33:44:55:66", lab))
-        assertTrue(ObdOwnership.mayRead(open, "11:22:33:44:55:66", lab, onlyElectric = true))
-        assertFalse(ObdOwnership.mayRead(open, "11:22:33:44:55:66", lab, onlyElectric = false))
-        assertFalse(
-            ObdOwnership.mayRead(open.copy(obdAdapter = "99:99"), "11:22:33:44:55:66", lab, onlyElectric = true),
-        )
-        assertFalse(ObdOwnership.mayRead(open.copy(catalogId = null), "11:22:33:44:55:66", null, onlyElectric = true))
+    fun theAssociationDecidesWhateverTheCatalogueTheCarCameFrom() {
+        val lab = "some-obd-profile"
+        // Regression found on 17/12: a car picked in the open catalogue never matched the lab profile.
+        val open = e208.copy(id = "open", catalogId = "openev:any/car/2024/x", obdProfileId = lab)
+        assertTrue(ObdOwnership.mayRead(open, "11:22:33:44:55:66", lab))
+        // Not associated: never read, even if it is the only electric car (its identifiers could be another make's).
+        assertFalse(ObdOwnership.mayRead(open.copy(obdProfileId = null), "11:22:33:44:55:66", lab))
+        assertFalse(ObdOwnership.mayRead(e208, "11:22:33:44:55:66", e208.catalogId))
+        assertFalse(ObdOwnership.mayRead(open.copy(obdAdapter = "99:99"), "11:22:33:44:55:66", lab))
     }
 
     @Test

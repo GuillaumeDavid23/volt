@@ -204,7 +204,7 @@ class VoltChargeFragment : Fragment() {
             }
             eta.text = preview?.let { getString(R.string.volt_charge_eta_preview, minutes(it), target) }
                 ?: getString(R.string.volt_charge_level_needed)
-            detail.text = VoltGarage.selected(ctx)?.name ?: VoltVehicle.profile.displayName
+            detail.text = VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_vehicle_unconfigured)
             mainButton.setText(R.string.volt_charge_start)
             return
         }

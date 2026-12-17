@@ -75,32 +75,21 @@ data class Garage(
 /** Which garage vehicle the phone's OBD2 adapter may be read for. */
 object ObdOwnership {
     /**
-     * Whether the adapter at [adapterAddress], set up in the lab with the OBD2 profile [labCatalogId], may be queried
-     * while [active] is the selected vehicle. Reading one car's battery while another is selected would show a wrong
-     * level as measured, so the adapter is only read for the vehicle it belongs to:
-     *  - an adapter paired with a vehicle ([GarageVehicle.obdAdapter]) is read for that vehicle only;
-     *  - a vehicle made from a VoltNav profile must use that same profile in the lab (same PIDs);
-     *  - a vehicle from the open catalogue or typed by hand names no OBD2 profile: the adapter is read once paired
-     *    with it, or without pairing when it is the garage's only electric vehicle ([onlyElectric]), since the
-     *    adapter is then necessarily in that car.
-     * An empty garage ([active] null) keeps the pre-garage behaviour.
+     * Whether the adapter at [adapterAddress], set up in the lab with the OBD2 profile [labProfileId], may be queried
+     * while [active] is the selected vehicle. Reading one car's battery while another is selected, or with another
+     * car's identifiers, would show a wrong level as measured, so the decision is the same for every make:
+     *  - the vehicle must have a traction battery and be associated with that very profile
+     *    ([GarageVehicle.obdProfileId], chosen by the driver or migrated when unambiguous, see ObdCompatibility);
+     *  - an adapter paired with the vehicle ([GarageVehicle.obdAdapter]) is read for that vehicle only.
+     * An empty garage ([active] null) keeps the pre-garage behaviour: the profile picked in the lab decides.
      */
-    fun mayRead(
-        active: GarageVehicle?,
-        adapterAddress: String,
-        labCatalogId: String?,
-        onlyElectric: Boolean = false,
-    ): Boolean {
-        if (active == null) return true
-        if (!active.powertrain.hasBattery || labCatalogId == null) return false
+    fun mayRead(active: GarageVehicle?, adapterAddress: String, labProfileId: String?): Boolean {
+        if (active == null) return labProfileId != null
+        if (!active.powertrain.hasBattery || labProfileId == null) return false
         val paired = active.obdAdapter
         if (paired != null && !paired.equals(adapterAddress, ignoreCase = true)) return false
-        val profile = active.catalogId?.takeUnless { OPEN_CATALOGUE_SEPARATOR in it }
-        return if (profile != null) profile == labCatalogId else paired != null || onlyElectric
+        return active.obdProfileId == labProfileId
     }
-
-    /** Open catalogue ids are « source:key » ([VehicleCatalog]); VoltNav profile ids have no separator. */
-    private const val OPEN_CATALOGUE_SEPARATOR = ':'
 }
 
 /** Vehicle state of the trip preparation screen. */

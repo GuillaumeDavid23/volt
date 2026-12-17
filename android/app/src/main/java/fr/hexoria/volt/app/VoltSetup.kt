@@ -27,11 +27,13 @@ import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.SocEstimator
 import fr.hexoria.volt.ev.VehicleDataProvider
+import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.ObdOwnership
 import fr.hexoria.volt.ev.obd.ObdApproval
+import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdProfiles
 import fr.hexoria.volt.ev.obd.ObdTransport
@@ -105,7 +107,9 @@ object VoltSetup {
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
         obdLog.sink = if (isDiagnosticJournal(app)) diagnosticJournal(app)::append else null
         // The garage's active vehicle drives every estimate; a vehicle without a battery gets no battery figures.
-        val energy = GarageEntries.energyProfile(VoltGarage.get(app), profile.energyProfile ?: VoltVehicle.profile)
+        // Empty garage: the car of the profile picked in the lab, else a placeholder of no make.
+        val legacy = selectedProfile(app)?.energyProfile ?: VehicleProfile.GENERIC_EV
+        val energy = GarageEntries.energyProfile(VoltGarage.get(app), legacy)
         simulator = null
         val obd = energy?.let { createObdProvider(app, profile) }
         obd?.let {
@@ -180,12 +184,7 @@ object VoltSetup {
 
             // A real car is only queried with a profile the driver picked: never a default one.
             address != null && chosen != null && hasConnectPermission(app) &&
-                ObdOwnership.mayRead(
-                    VoltGarage.selected(app),
-                    address,
-                    chosen.energyProfile?.id,
-                    onlyElectric = VoltGarage.get(app).vehicles.count { it.powertrain.hasBattery } == 1,
-                ) ->
+                ObdOwnership.mayRead(VoltGarage.selected(app), address, chosen.id) ->
                 ObdVehicleDataProvider(transport(app, address), chosen, DataOrigin.MEASURED, obdLog)
 
             else -> null
@@ -377,8 +376,14 @@ object VoltSetup {
         provider.start()
     }
 
-    /** Profile shown by default (simulator, lab). A real car is only queried with [selectedProfile]. */
-    fun profile(context: Context): ObdVehicleProfile = selectedProfile(context) ?: ObdProfiles.PEUGEOT_E208_2020
+    /**
+     * Profile for the simulator and the lab: the active vehicle's, else the one picked in the lab, else the first of
+     * the list as a demonstration (simulated data only). A real car is only queried with [selectedProfile].
+     */
+    fun profile(context: Context): ObdVehicleProfile =
+        VoltGarage.selected(context)?.obdProfileId?.let(ObdProfiles::byId)
+            ?: selectedProfile(context)
+            ?: ObdProfiles.ALL.first()
 
     /** Profile explicitly picked by the driver in the lab, or null. */
     fun selectedProfile(context: Context): ObdVehicleProfile? =
@@ -461,13 +466,9 @@ object VoltSetup {
                 remove(KEY_MANUAL_TIME)
             }
         }
-        // Picking the car's OBD2 profile in the lab also picks that car in the garage (added if missing).
-        profile.energyProfile?.let { energy ->
-            VoltGarage.update(context) { garage ->
-                val vehicle = garage.vehicles.firstOrNull { it.catalogId == energy.id }
-                    ?: GarageVehicle.fromProfile(energy, VoltGarage.newId(garage, energy.id))
-                garage.put(vehicle).select(vehicle.id, navigating)
-            }
+        // The profile picked in the lab is the active car's OBD2 profile (ObdCompatibility.associate).
+        VoltGarage.update(context) { garage ->
+            ObdCompatibility.associate(garage, profile, navigating) { VoltGarage.newId(garage, it) }
         }
         if (previous != null && previous.energyProfile != profile.energyProfile) {
             manual.clear()

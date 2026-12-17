@@ -32,7 +32,7 @@ enum class TelemetryStatus {
  */
 object VoltVehicle {
     @JvmStatic
-    var profile: VehicleProfile = VehicleProfile.PEUGEOT_E208_2020
+    var profile: VehicleProfile = VehicleProfile.GENERIC_EV
         private set
 
     @JvmStatic

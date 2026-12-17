@@ -153,4 +153,5 @@
   <string name="volt_feedback_share">Partager mes notes</string>
   <string name="volt_feedback_clear">Tout effacer</string>
   <string name="volt_feedback_clear_confirm">Effacer toutes vos notes de trajet de ce téléphone ?</string>
+  <string name="volt_vehicle_unconfigured">Véhicule non configuré (estimation générique)</string>
 </resources>

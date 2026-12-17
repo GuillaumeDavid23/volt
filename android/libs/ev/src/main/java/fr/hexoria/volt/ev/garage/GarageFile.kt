@@ -95,6 +95,7 @@ object GarageFile {
         sourced("tollClass", v.tollClass) { append(MiniJson.quote(it.name)) }
         tariffsJson(v.tariffs)
         field("obdAdapter", v.obdAdapter)
+        field("obdProfileId", v.obdProfileId)
         if (v.learned.trips > 0) {
             val l = v.learned
             append(",\"learned\":{\"factor\":").append(l.factor).append(",\"trips\":").append(l.trips)
@@ -151,6 +152,7 @@ object GarageFile {
             tollClass = sourced(m["tollClass"]) { enumOrNull<TollClass>(it) },
             tariffs = (m["tariffs"] as? Map<*, *>)?.let(::tariffs) ?: EnergyTariffs(),
             obdAdapter = m["obdAdapter"] as? String,
+            obdProfileId = m["obdProfileId"] as? String,
             learned = (m["learned"] as? Map<*, *>)?.let(::learned) ?: LearnedConsumption(),
         )
     }

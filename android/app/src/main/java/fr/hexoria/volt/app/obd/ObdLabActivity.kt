@@ -33,18 +33,23 @@ import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.app.VoltBatteryUi
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.obd.BleSerialProfiles
+import fr.hexoria.volt.ev.obd.ObdCompatibility
+import fr.hexoria.volt.ev.obd.ObdFit
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdLogEntry
 import fr.hexoria.volt.ev.obd.ObdProfiles
 import fr.hexoria.volt.ev.obd.ObdReading
+import fr.hexoria.volt.ev.obd.ObdSupportLevel
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.obd.ObdVehicleProfile
 import fr.hexoria.volt.ev.obd.PidConfidence
 import fr.hexoria.volt.ev.obd.Signal
+import fr.hexoria.volt.ev.obd.SignalStatus
 import fr.hexoria.volt.ev.obd.SimulatedElm327
 import java.io.File
 import java.text.SimpleDateFormat
@@ -364,9 +369,42 @@ class ObdLabFragment : Fragment() {
         }
         val socConf = p.navigationSocConfidence
         val usable = socConf == PidConfidence.CROSS_CHECKED || socConf == PidConfidence.VEHICLE_VALIDATED
-        profileNote.text = p.generationNote + "\n" + getString(
-            if (usable) R.string.volt_obd_lab_profile_nav_ok else R.string.volt_obd_lab_profile_nav_blocked,
-        ) + if (p.energyProfile == null) "\n" + getString(R.string.volt_obd_lab_profile_no_energy) else ""
+        profileNote.text = listOfNotNull(
+            p.generationNote,
+            fitLine(p),
+            getString(levelRes(ObdCompatibility.level(p))),
+            getString(if (usable) R.string.volt_obd_lab_profile_nav_ok else R.string.volt_obd_lab_profile_nav_blocked),
+            getString(R.string.volt_obd_lab_profile_no_energy).takeIf { p.energyProfile == null },
+        ).joinToString("\n")
+    }
+
+    /** How the chosen profile fits the active vehicle: the same wording for every make. */
+    private fun fitLine(p: ObdVehicleProfile): String? {
+        val vehicle = VoltGarage.selected(requireContext())?.takeIf { it.powertrain.hasBattery } ?: return null
+        val known = (vehicle.make != null && vehicle.model != null) || vehicle.catalogId == p.energyProfile?.id
+        val res = when (ObdCompatibility.fit(p, vehicle)) {
+            ObdFit.MODEL -> R.string.volt_obd_lab_fit_model
+            ObdFit.PARTIAL -> R.string.volt_obd_lab_fit_partial
+            ObdFit.NONE -> if (known) R.string.volt_obd_lab_fit_none else R.string.volt_obd_lab_fit_unknown
+        }
+        return getString(res, vehicle.name)
+    }
+
+    private fun levelRes(level: ObdSupportLevel): Int = when (level) {
+        ObdSupportLevel.PHYSICALLY_TESTED -> R.string.volt_obd_lab_level_tested
+        ObdSupportLevel.SIMULATED -> R.string.volt_obd_lab_level_simulated
+        else -> R.string.volt_obd_lab_level_theoretical
+    }
+
+    /** Signals this car does not provide, or answers wrongly: a partially compatible car shows what it has. */
+    private fun availabilityLines(obd: ObdVehicleDataProvider): List<String> {
+        val statuses = obd.availability.of(obd.profile)
+        fun names(status: SignalStatus) = statuses.filterValues { it == status }.keys.joinToString(", ") { label(it) }
+        return listOfNotNull(
+            names(SignalStatus.ABSENT).takeIf { it.isNotEmpty() }?.let { getString(R.string.volt_obd_lab_absent, it) },
+            names(SignalStatus.IMPLAUSIBLE).takeIf { it.isNotEmpty() }
+                ?.let { getString(R.string.volt_obd_lab_implausible, it) },
+        )
     }
 
     private fun renderLive() {
@@ -432,7 +470,8 @@ class ObdLabFragment : Fragment() {
     }
 
     private fun renderRest(obd: ObdVehicleDataProvider?, now: Long) {
-        values.text = obd?.let { renderReadings(it.readings, now) } ?: getString(R.string.volt_obd_lab_no_values)
+        values.text = obd?.let { (listOf(renderReadings(it.readings, now)) + availabilityLines(it)).joinToString("\n") }
+            ?: getString(R.string.volt_obd_lab_no_values)
 
         renderApproval(obd, now)
 

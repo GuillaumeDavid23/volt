@@ -159,4 +159,5 @@
   <string name="volt_feedback_share">Share my notes</string>
   <string name="volt_feedback_clear">Delete all</string>
   <string name="volt_feedback_clear_confirm">Delete all your trip notes from this phone?</string>
+  <string name="volt_vehicle_unconfigured">Vehicle not configured (generic estimate)</string>
 </resources>

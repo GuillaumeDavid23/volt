@@ -71,7 +71,7 @@ abstract class BaseVehicleDataProvider : VehicleDataProvider {
  */
 class SimulatedVehicleDataProvider(
     private var socPercent: Double = 65.0,
-    private val usableCapacityKwh: Double = VehicleProfile.PEUGEOT_E208_2020.usableCapacityKwh,
+    private val usableCapacityKwh: Double = VehicleProfile.GENERIC_EV.usableCapacityKwh,
     private val consumptionKw: Double = 15.0,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : BaseVehicleDataProvider() {

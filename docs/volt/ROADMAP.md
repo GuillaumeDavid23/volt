@@ -140,6 +140,45 @@ Points de rattachement prévus (aucun n'est modifié aujourd'hui) :
 - **Routing Engine 2.0 (PR #13, #38)** : `RoadGraphView` (candidats proches, chemin orienté, fourni par le moteur en JNI) sert à apparier l'historique sur le graphe hors ligne, comme le temps réel. La **séparation ETA / coût** est conservée : la vitesse prévue entre dans la durée affichée (`Purpose::ETA`), la marge de prudence seulement dans le coût de sélection (`Purpose::Weight`), sans le ×1,8 upstream. L'heure de passage d'un segment se déduit de l'ETA cumulée depuis le départ (pauses et recharges comprises, P7). L'hystérésis `DecideSwitch` garde la main sur les changements d'itinéraire en navigation.
 - Ordre envisagé à l'ouverture : brancher d'abord le trafic temps réel sur le moteur (étape 3 du Routing Engine 2.0), puis la prévision sur ce même chemin.
 
+## Alpha 4 (étude) : VoltNav Vehicle Intelligence
+
+Demandé par Guillaume le 17/12/2026. **Rien n'est développé** : architecture et feuille de route seulement, l'Alpha 3 n'est pas retardée. Seul ajout immédiat utile à la navigation existante : la détection des signaux réellement fournis par chaque voiture (`SignalAvailability`, Alpha 3) et l'association véhicule / profil OBD2 indépendante de la marque (`docs/volt/OBD2_COMPATIBILITY.md`).
+
+### Fonctions visées
+
+| Id | Fonction | Données nécessaires | Prérequis |
+|---|---|---|---|
+| A4-1 | Tableau de bord intelligent (à l'arrêt seulement, une ligne sobre en conduite) | tout signal disponible | A4-0 |
+| A4-2 | Consommation réelle électrique et thermique | courant × tension (VE) ; débit d'air ou de carburant, PID standard 01 (thermique) | A4-0 |
+| A4-3 | Niveau de carburant et autonomie restante | PID standard 01 « niveau carburant » quand la voiture le fournit | A4-0 |
+| A4-4 | Températures disponibles (batterie, extérieure, liquide) | selon profil | A4-0 |
+| A4-5 | Santé de la batterie de traction | SOH (déjà décodé, jamais affiché comme mesure validée) | validation physique |
+| A4-6 | Surveillance batterie 12 V | tension module de contrôle (PID standard 01) ou `ATRV` adaptateur, à distinguer | A4-0 |
+| A4-7 | Puissance réelle de recharge | courant × tension pendant la recharge | écran recharge J4 |
+| A4-8 | Énergie récupérée au freinage | courant négatif intégré (convention de signe à valider par profil) | validation physique |
+| A4-9 | Historique des consommations | trajets locaux (J7) + mesures | A4-2 |
+| A4-10 | Bilan intelligent des trajets | A4-2, A4-8, A4-9 | |
+| A4-11 | Alertes automobiles compréhensibles (12 V faible, batterie froide, etc.) | A4-4, A4-6 | |
+| A4-12 | Lecture et explication des codes défaut | services de lecture des codes (03, 07, 0A, UDS 0x19) | **décision Guillaume** : élargit la liste blanche (lecture seule, jamais 04 « effacer ») ; base d'explications sous licence compatible à trouver |
+| A4-13 | Export d'un rapport de diagnostic | A4-12, fichier local partagé par le conducteur | |
+| A4-14 | Coaching d'écoconduite non intrusif (après le trajet, jamais pendant) | A4-2, A4-8 | |
+
+### Architecture proposée (générique, sans dépendance à une marque)
+
+- **Capacités** : un registre de signaux étendu (`Signal`, catégorie énergie / thermique / électrique / diagnostic) et, pour chaque véhicule, la liste de ce qu'il fournit vraiment, apprise à la lecture (`SignalAvailability`, déjà en place). Une fonction s'affiche seulement si ses signaux sont disponibles ; sinon elle se replie sur une estimation clairement marquée, ou disparaît.
+- **Sources** : profils propriétaires par plateforme (service 22, existants) et PID standard du service 01 communs à toutes les voitures depuis 2001 (essence) et 2004 (diesel) en Europe. Un profil générique « OBD2 standard » permettrait la plupart des thermiques sans profil dédié, à valider par essais.
+- **Provenance obligatoire** de chaque valeur : mesurée (lue sur la voiture), calculée (à partir de mesures, ex. puissance = courant × tension), estimée (modèle VoltNav), indisponible. Le modèle `Sourced` / `DataOrigin` existant est étendu, jamais contourné.
+- **Moteurs enrichis** : consommation apprise par véhicule (J3) nourrie par les mesures ; coût (J5) et planification énergétique avec la puissance réelle de recharge et la température batterie ; navigation inchangée sans OBD2.
+- **Portabilité** : tout dans `android/libs/ev` (Kotlin pur) ou `libs/` C++, données des profils dans des fichiers neutres documentés, pour iOS plus tard.
+
+### Contraintes conservées
+
+Lecture seule ; liste blanche des requêtes (`Elm327.isAllowed`) ; arrêt des interrogations quand la voiture est éteinte ; fréquence d'interrogation maîtrisée par signal ; aucun réveil volontaire des calculateurs à l'arrêt ; fonctionnement complet sans OBD2 ; stockage local, aucun envoi ; interface simple, rien de nouveau à lire pendant la conduite. Toute compatibilité est annoncée selon la matrice (testé physiquement, simulé, théorique, non pris en charge), jamais comme universelle.
+
+### Ordre suggéré
+
+A4-0 (registre de capacités, provenance calculée, profil service 01 standard en simulation) → A4-7 et A4-2 (servent directement recharge, coût et autonomie) → A4-4, A4-6, A4-11 → A4-9, A4-10, A4-14 → A4-12, A4-13 après décision sur la liste blanche et la base d'explications.
+
 ## Phase 1 : fondations
 
 - ✅ Clone, sous-modules, compilation d'Organic Maps sans modification (googleDebug arm64)

@@ -147,6 +147,14 @@ Rejeux à 20 % et 50 % sur 948d7d72 : quatre anomalies, corrigées en 3842bd7c e
 | 20 % à froid : aucun plan, aucun guidage possible | Marge de 10 % à la première borne, hors de portée depuis 20 % | Si aucun plan n'existe, première borne atteinte avec une marge réduite (6 %, au-dessus du plancher de 5 %), signalée dans la fiche ; `PlanCheck` juge ce premier tronçon avec cette marge |
 | Toute réponse « infaisable » bloque « Démarrer » | Choix de conception | Le guidage reste possible, averti, sans recharge prévue : une application de navigation ne doit pas refuser de guider |
 
+Rejeu 3842bd7c : 50 %, 96 → 20 % et 100 % corrects (5 arrêts sans trou, 744 km ; plus de restes d'ancien plan). À 20 %
+à froid, aucun plan même avec la marge réduite : l'itinéraire réel passe par Amiens et Chartres, sans borne rapide
+atteignable sur le couloir. D'où, en 44ed4b43, « Recharger d'abord à … » : la borne rapide DC proche du départ,
+atteignable avec ≥ 6 %, qui rapproche le plus de la destination (`FirstCharger`), ajoutée comme étape du conducteur.
+Rejeu 44ed4b43 : bouton correct (Ville-le-Marclet, A16), mais l'arrêt planifié au même endroit était écarté puis exclu,
+et le plan retombait à 0 arrêt. Corrigé en 1925867b : un arrêt planifié sur une étape du conducteur s'y fait. Même
+commit : « Reprendre » relance le guidage dès que le trajet est prêt (il rouvrait la préparation). Rejeu en attente.
+
 Péages sur Boufflers → Royan : 11 gares lues (Roumois, Maresché, Tours, Chambray, Saintes), toutes non reconnues. C'est
 attendu : l'A28 et l'A10 sont exploitées par ALIS, Cofiroute et ASF, dont les grilles ne sont pas embarquées (seules
 APRR et AREA le sont). La fiche le dit désormais. Les gares en double (deux nœuds de carte pour une gare) étaient lues

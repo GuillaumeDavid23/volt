@@ -57,4 +57,20 @@
   <string name="volt_resume_last_level">Dernier niveau connu : %1$d %% (%2$s)</string>
   <string name="volt_resume_charging">Une recharge était en cours</string>
   <string name="volt_charge_resumed_line">Entre %1$d %% et %2$d %% : VoltNav était fermé et la recharge a pu s\'arrêter. Vérifiez sur le tableau de bord.</string>
+  <string name="volt_maps_dl_title">Cartes nécessaires pour ce trajet</string>
+  <plurals name="volt_maps_dl_regions">
+    <item quantity="one">%1$d région · %2$s</item>
+    <item quantity="other">%1$d régions · %2$s</item>
+  </plurals>
+  <string name="volt_maps_dl_progress">%1$s sur %2$s · %3$d région(s) prête(s) sur %4$d</string>
+  <string name="volt_maps_dl_eta">encore environ %1$s</string>
+  <string name="volt_maps_dl_waiting">Démarrage du téléchargement…</string>
+  <string name="volt_maps_dl_stopped">Téléchargement arrêté. Les régions déjà téléchargées sont conservées.</string>
+  <string name="volt_maps_dl_failed">Téléchargement interrompu (pas de connexion ?). Les régions déjà téléchargées sont conservées.</string>
+  <string name="volt_maps_dl_note">Les cartes téléchargées restent sur votre téléphone et fonctionnent hors ligne.</string>
+  <string name="volt_maps_dl_start">Télécharger et préparer le trajet</string>
+  <string name="volt_maps_dl_later">Plus tard</string>
+  <string name="volt_maps_dl_cancel">Arrêter le téléchargement</string>
+  <string name="volt_maps_dl_resume">Reprendre le téléchargement</string>
+  <string name="volt_maps_dl_close">Fermer</string>
 </resources>

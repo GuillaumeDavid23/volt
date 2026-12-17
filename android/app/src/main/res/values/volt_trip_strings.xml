@@ -59,4 +59,21 @@
   <string name="volt_resume_last_level">Last known battery level: %1$d %% (%2$s)</string>
   <string name="volt_resume_charging">A charging session was in progress</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
+  <!-- Maps needed by a trip (VoltMapsDownload). -->
+  <string name="volt_maps_dl_title">Maps needed for this trip</string>
+  <plurals name="volt_maps_dl_regions">
+    <item quantity="one">%1$d region · %2$s</item>
+    <item quantity="other">%1$d regions · %2$s</item>
+  </plurals>
+  <string name="volt_maps_dl_progress">%1$s of %2$s · %3$d of %4$d regions ready</string>
+  <string name="volt_maps_dl_eta">about %1$s left</string>
+  <string name="volt_maps_dl_waiting">Starting the download…</string>
+  <string name="volt_maps_dl_stopped">Download stopped. Regions already downloaded are kept.</string>
+  <string name="volt_maps_dl_failed">Download interrupted (no connection?). Regions already downloaded are kept.</string>
+  <string name="volt_maps_dl_note">Downloaded maps stay on your phone and work offline.</string>
+  <string name="volt_maps_dl_start">Download and prepare the trip</string>
+  <string name="volt_maps_dl_later">Later</string>
+  <string name="volt_maps_dl_cancel">Stop the download</string>
+  <string name="volt_maps_dl_resume">Resume the download</string>
+  <string name="volt_maps_dl_close">Close</string>
 </resources>

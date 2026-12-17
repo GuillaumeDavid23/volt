@@ -39,6 +39,7 @@
   <string name="volt_trip_stop_where">km %1$d · %2$d kW</string>
   <string name="volt_trip_stop_car_max">la voiture accepte %1$d kW au plus</string>
   <string name="volt_trip_availability_unknown">disponibilité inconnue</string>
+  <string name="volt_trip_stop_no_charge">Arrivée %1$d %% · pas de recharge nécessaire ici</string>
   <string name="volt_trip_stop_levels">Arrivée %1$d %% → départ %2$d %% · %3$s</string>
   <string name="volt_trip_stop_cost">≈ %1$s (estimé)</string>
   <string name="volt_trip_stop_cost_published">%1$s</string>

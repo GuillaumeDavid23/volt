@@ -21,19 +21,29 @@ import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeChoiceExplainer
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.cost.RouteCostQuote
+import fr.hexoria.volt.ev.cost.RouteFacts
+import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.FirstCharger
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.RoadDetours
+import fr.hexoria.volt.ev.trip.StopPruning
 import fr.hexoria.volt.ev.trip.TripKey
+import fr.hexoria.volt.ev.trip.TripOption
+import fr.hexoria.volt.ev.trip.TripOptionId
+import fr.hexoria.volt.ev.trip.TripOptions
 import fr.hexoria.volt.ev.trip.TripPreparation
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -78,9 +88,19 @@ object VoltTripPrep {
     var lastCheck: PlanCheckResult? = null
         private set
 
-    /** Per-alternative plans of the latest base route, for the comparison (see [VoltRouteAlternatives]). */
-    var alternatives: List<VoltRouteAlternatives.Option> = emptyList()
-        internal set
+    /**
+     * Every route proposed for the current request, with its charging plan: the one model the comparison, the
+     * summary and the energy line read. The active one is replaced by the checked figures of the route built through
+     * its stops (see [VoltRouteAlternatives] for the others).
+     */
+    val options = TripOptions()
+
+    /**
+     * Vehicle model of the current plan (capacity from the battery's health when known): the route check and the
+     * stop energies use the same one as the planner, never the nominal one.
+     */
+    private var planProfile: VehicleProfile? = null
+    private fun profileOfPlan(): VehicleProfile = planProfile ?: VoltVehicle.planningProfile()
 
     private val trace = Trace()
 
@@ -154,9 +174,10 @@ object VoltTripPrep {
      * VoltNav's charging stops on it, they are taken off first and the choice is applied on the next result.
      */
     @JvmStatic
-    fun chooseAlternative(option: VoltRouteAlternatives.Option) {
+    fun chooseAlternative(option: TripOption) {
+        if (option.id.generation != options.generation) return
         if (VoltRouteAlternatives.select(option)) return
-        pendingVariant = option.ordinal
+        pendingVariant = option.variant
         VoltAutoStops.ahead().map { it.mIntermediateIndex }.sortedDescending()
             .forEach { Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, it) }
         VoltAutoStops.clear()
@@ -261,7 +282,7 @@ object VoltTripPrep {
         if (excludedFor != finish) {
             excluded.clear()
             excludedFor = finish
-            alternatives = emptyList()
+            VoltRouteAlternatives.forget()
         }
         val battery = batteryInput(finish)
         val key = keyFor(battery)
@@ -276,11 +297,14 @@ object VoltTripPrep {
             return
         }
         val gen = prep.request(key)
+        options.reset(gen)
         firstCharger = null
         planCorridor = corridor
+        val vehicle = VoltVehicle.planningProfile()
+        planProfile = vehicle
         val kwh = VoltVehicle.estimator.routeKwh(corridor.segments)
         val reaches = (battery as? BatteryInput.Use)?.let {
-            it.socPercent - kwh / VoltVehicle.profile.usableCapacityKwh * 100 >= key.prefs.arrivalMinSocPercent
+            it.socPercent - kwh / vehicle.usableCapacityKwh * 100 >= key.prefs.arrivalMinSocPercent
         }
         prep.routeBuilt(gen, battery, reaches)
         notifyListeners()
@@ -290,12 +314,12 @@ object VoltTripPrep {
             notifyListeners()
             return
         }
-        VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent)
+        VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.prefs, excluded.toSet())
         plan(gen, corridor, battery.socPercent, prep.prefs)
     }
 
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
-        val vehicle = VoltVehicle.planningProfile()
+        val vehicle = profileOfPlan()
         val estimator = VoltVehicle.estimator
         val priced = VoltChargeTariffs.plannerPrefs(appContext!!, prefs)
         val ends = Framework.nativeGetRoutePoints().let { p ->
@@ -398,7 +422,10 @@ object VoltTripPrep {
                 apply(ctx, emptyList())
             }
 
-            else -> trace.ready(plan, null)
+            else -> {
+                trace.ready(plan, null)
+                if (plan.feasible) settleWithoutStops(gen)
+            }
         }
         notifyListeners()
     }
@@ -417,12 +444,41 @@ object VoltTripPrep {
         if (placed != null && badDetours(gen, corridor, plan, placed)) return
         val km = placed
             ?: plan.stops.map { it.stationOnRoute.routeKm }.also { Log.w(TAG, "Stops not placed on the route") }
+        val profile = profileOfPlan()
+        val driverPoints = VoltAutoStops.userStops().filterNot { it.mIsPassed }
+        val isDriverStop = { stop: ChargeStop ->
+            val st = stop.stationOnRoute.station
+            driverPoints.any { VoltAutoStops.near(it.mLat, it.mLon, st.lat, st.lon) }
+        }
+        val pruned = StopPruning.prune(
+            corridor.segments,
+            km,
+            plan.stops,
+            battery,
+            profile,
+            VoltVehicle.estimator,
+            prep.prefs,
+            isDriverStop,
+        )
+        if (pruned.changed && prep.canPrune(gen)) {
+            // A stop the final route does not need (route through it shorter than the one it was planned on): taken
+            // off and the route built again, never shown as a 0 % charge. The driver's own stops stay.
+            val lighter = StopPruning.planWithout(plan, pruned.removed, prep.prefs)
+            Log.i(TAG, "Route check: ${pruned.removed.size} stops bring no useful charge, removing them")
+            if (prep.pruned(gen, lighter)) {
+                lastPlan = lighter
+                lastCheck = null
+                notifyListeners()
+                appContext?.let { apply(it, lighter.stops) }
+                return
+            }
+        }
         val result = PlanCheck.run(
             corridor.segments,
             km,
             plan.stops,
             battery,
-            VoltVehicle.profile,
+            profile,
             VoltVehicle.estimator,
             prep.prefs,
         )
@@ -432,8 +488,68 @@ object VoltTripPrep {
             plan(gen, planCorridor ?: corridor, battery, prep.prefs)
         } else {
             trace.ready(plan, result)
+            settle(gen, result, isDriverStop)
         }
         notifyListeners()
+    }
+
+    /** The trip is ready on the route as built, without charging: its option is settled from a check of that route. */
+    private fun settleWithoutStops(gen: Int) {
+        val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
+        val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent ?: return
+        val check = PlanCheck.run(
+            corridor.segments,
+            emptyList(),
+            emptyList(),
+            battery,
+            profileOfPlan(),
+            VoltVehicle.estimator,
+            prep.prefs,
+        )
+        lastCheck = check
+        settle(gen, check) { false }
+    }
+
+    /**
+     * The active route's [TripOption] from the route the router really built and its leg-by-leg [check]: driving
+     * time, distance and tolls from the router, charges from the check, energy priced as the cost line prices it.
+     */
+    private fun settle(gen: Int, check: PlanCheckResult, isDriverStop: (ChargeStop) -> Boolean) {
+        val ctx = appContext ?: return
+        val summary = Framework.nativeGetRouteSummary() ?: return
+        val (distM, timeS, tollM) = Triple(summary[0], summary[1], summary[2])
+        if (!(distM > 0 && timeS > 0)) return
+        val tolledKm = tollM.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM)
+        val facts = RouteFacts(distM / M_PER_KM, timeS, tolledKm)
+        val profile = profileOfPlan()
+        val tariffs = TariffDefaults.filled(VoltGarage.selected(ctx)?.tariffs ?: EnergyTariffs())
+        val stops = check.legs.mapNotNull { leg ->
+            val stop = leg.stop ?: return@mapNotNull null
+            val kind = if (stop.stationOnRoute.station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
+            ChargeStopEnergy(
+                leg.chargedPoints / 100 * profile.usableCapacityKwh,
+                leg.chargeTimeS / SECONDS_PER_MIN,
+                kind,
+                VoltChargeTariffs.tariff(stop.stationOnRoute.station.id),
+            )
+        }
+        val start = check.legs.first().socStart / 100 * profile.usableCapacityKwh
+        val energy = RouteCostQuote.electric(check.legs.sumOf { it.kwh }, start, stops, tariffs, facts).energy
+        val toll = when {
+            tolledKm == null -> TollInfo.Unknown
+            tolledKm > 0 -> TollInfo.Tolled(tolledKm)
+            else -> TollInfo.None
+        }
+        val option = TripOption.checked(
+            TripOptionId(gen, VoltRouteAlternatives.activeVariant()),
+            check,
+            timeS,
+            facts.distanceKm,
+            energy,
+            toll,
+            isDriverStop,
+        )
+        options.settle(option)
     }
 
     /** Exactly the plan's stops on the route: a stop taken off (« Retirer ») means planning and checking again. */
@@ -595,7 +711,7 @@ object VoltTripPrep {
             ChargerNames.readable(s) ?: context.getString(R.string.volt_charger_generic_name),
         )
         val stored = (stop.departureSocPercent - stop.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
-            VoltVehicle.profile.usableCapacityKwh
+            profileOfPlan().usableCapacityKwh
         val kind = if (s.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
         VoltChargeOffer.remember(
             title,
@@ -615,6 +731,8 @@ object VoltTripPrep {
 
     /** Above this power a station is a fast (DC) one. */
     private const val AC_MAX_KW = 22.0
+    private const val M_PER_KM = 1000.0
+    private const val SECONDS_PER_MIN = 60.0
 
     /** Timings of one preparation, in the log under [TAG], for the performance report. */
     private class Trace {

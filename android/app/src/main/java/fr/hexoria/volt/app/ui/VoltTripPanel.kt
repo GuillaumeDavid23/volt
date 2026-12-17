@@ -23,7 +23,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltGarage
-import fr.hexoria.volt.app.VoltRouteAlternatives
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
@@ -34,6 +33,7 @@ import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.Leg
 import fr.hexoria.volt.ev.trip.PrepState
 import kotlin.math.roundToInt
@@ -65,11 +65,16 @@ object VoltTripPanel {
         return true
     }
 
+    /** The checked figures of the shown route, once the trip is ready: what every line of the panel reads. */
+    private fun shown(state: PrepState) = VoltTripPrep.options.active
+        ?.takeIf { it.checked && state is PrepState.Ready && it.id.generation == state.generation }
+
     private fun bindTotal(header: View, info: RoutingInfo, state: PrepState) {
         val ctx = header.context
         val ready = state as? PrepState.Ready
-        val chargeS = ready?.let { it.check?.chargeTimeS ?: it.plan?.chargeTimeS } ?: 0.0
-        val totalS = info.totalTimeInSeconds + chargeS.roundToInt()
+        val option = shown(state)
+        val chargeS = option?.chargeS ?: ready?.let { it.check?.chargeTimeS ?: it.plan?.chargeTimeS } ?: 0.0
+        val totalS = option?.totalS?.roundToInt() ?: (info.totalTimeInSeconds + chargeS.roundToInt())
         header.findViewById<TextView>(R.id.volt_trip_total).text = ctx.getString(
             R.string.volt_trip_total,
             StringUtils.nativeFormatRoutingDuration(totalS),
@@ -78,8 +83,8 @@ object VoltTripPanel {
         val facts = header.findViewById<TextView>(R.id.volt_trip_facts)
         facts.isVisible = ready != null
         if (ready == null) return
-        val stops = ready.plan?.stops?.size ?: 0
-        val arrival = ready.check?.arrivalSocPercent ?: ready.plan?.arrivalSocPercent
+        val stops = option?.stopCount ?: ready.plan?.stops?.size ?: 0
+        val arrival = option?.arrivalSocPercent ?: ready.check?.arrivalSocPercent ?: ready.plan?.arrivalSocPercent
         val parts = listOfNotNull(
             ctx.getString(R.string.volt_trip_arrival_at, Utils.formatArrivalTime(ctx, totalS)),
             if (stops == 0) {
@@ -172,12 +177,14 @@ object VoltTripPanel {
     private fun bindDetails(details: View, info: RoutingInfo, state: PrepState) {
         val ctx = details.context
         val ready = state as? PrepState.Ready
-        val chargeS = ready?.let { it.check?.chargeTimeS ?: it.plan?.chargeTimeS } ?: 0.0
+        val option = shown(state)
+        val chargeS = option?.chargeS ?: ready?.let { it.check?.chargeTimeS ?: it.plan?.chargeTimeS } ?: 0.0
+        val driveS = option?.driveS?.roundToInt() ?: info.totalTimeInSeconds
         details.findViewById<TextView>(R.id.volt_trip_split).apply {
             isVisible = chargeS > 0
             text = ctx.getString(
                 R.string.volt_trip_split,
-                StringUtils.nativeFormatRoutingDuration(info.totalTimeInSeconds),
+                StringUtils.nativeFormatRoutingDuration(driveS),
                 StringUtils.nativeFormatRoutingDuration(chargeS.roundToInt()),
             )
         }
@@ -186,7 +193,7 @@ object VoltTripPanel {
             isVisible = lines.isNotEmpty()
             text = lines.joinToString("\n")
         }
-        bindAlternatives(details)
+        bindAlternatives(details, state)
         bindTimeline(details, ready)
         details.findViewById<MaterialButton>(R.id.volt_trip_check_availability).apply {
             isVisible = ready?.plan?.stops?.isNotEmpty() == true
@@ -239,37 +246,41 @@ object VoltTripPanel {
         is ChoiceReason.OverPriceLimit -> ctx.resources.getQuantityString(R.plurals.volt_reason_over_limit, r.stops)
     }
 
-    private fun bindAlternatives(details: View) {
+    /**
+     * Every route of the current request from [VoltTripPrep.options]: the shown one with the figures of the route
+     * built through its stops (the same as the summary above), the others with their own plan.
+     */
+    private fun bindAlternatives(details: View, state: PrepState) {
         val ctx = details.context
         val list = details.findViewById<LinearLayout>(R.id.volt_trip_alternatives)
-        val options = VoltTripPrep.alternatives
+        val options = VoltTripPrep.options.all.filter { it.id.generation == state.generation }
         details.findViewById<View>(R.id.volt_trip_alternatives_title).isVisible = options.size >= 2
         list.removeAllViews()
         if (options.size < 2) return
         val inflater = LayoutInflater.from(ctx)
-        for (o in options.sortedBy { it.totalTimeS }) {
+        for (o in options.sortedBy { it.totalS }) {
             val row = inflater.inflate(R.layout.volt_trip_alternative, list, false)
-            val stops = if (o.stops == 0) {
+            val stops = if (o.stopCount == 0) {
                 ctx.getString(R.string.volt_trip_no_stop)
             } else {
-                ctx.resources.getQuantityString(R.plurals.volt_trip_stops, o.stops, o.stops)
+                ctx.resources.getQuantityString(R.plurals.volt_trip_stops, o.stopCount, o.stopCount)
             }
             val title = ctx.getString(
                 R.string.volt_trip_alt_title,
-                StringUtils.nativeFormatRoutingDuration(o.totalTimeS.roundToInt()),
-                if (o.plan.feasible) stops else ctx.getString(R.string.volt_trip_alt_infeasible),
+                StringUtils.nativeFormatRoutingDuration(o.totalS.roundToInt()),
+                if (o.feasible) stops else ctx.getString(R.string.volt_trip_alt_infeasible),
             )
             row.findViewById<TextView>(R.id.volt_trip_alt_title).text =
                 if (o.active) "$title ${ctx.getString(R.string.volt_trip_alt_active)}" else title
             row.findViewById<TextView>(R.id.volt_trip_alt_text).text = ctx.getString(
                 R.string.volt_trip_alt_text,
-                "${o.facts.distanceKm.roundToInt()} km",
-                VoltRouteCost.energyText(ctx, o.energy),
+                "${o.distanceKm.roundToInt()} km",
+                VoltRouteCost.energyText(ctx, o.energyCost),
                 ctx.getString(
-                    when (o.tolled) {
-                        true -> R.string.volt_trip_alt_toll
-                        false -> R.string.volt_trip_alt_no_toll
-                        null -> R.string.volt_trip_alt_toll_unknown
+                    when (o.toll) {
+                        is TollInfo.Tolled -> R.string.volt_trip_alt_toll
+                        TollInfo.None -> R.string.volt_trip_alt_no_toll
+                        TollInfo.Unknown -> R.string.volt_trip_alt_toll_unknown
                     },
                 ),
             )
@@ -376,6 +387,11 @@ object VoltTripPanel {
             val cost = stopCost(ctx, stored, stop.price)
             row.findViewById<TextView>(R.id.volt_trip_stop_line2).apply {
                 isVisible = true
+                // A driver's own stop the trip does not need to charge at: said, never shown as a 0 % charge.
+                if (leg != null && !leg.chargesUsefully) {
+                    text = ctx.getString(R.string.volt_trip_stop_no_charge, arrive.roundToInt())
+                    return@apply
+                }
                 text = listOfNotNull(
                     ctx.getString(
                         R.string.volt_trip_stop_levels,

@@ -128,6 +128,14 @@
   <string name="volt_compare_equivalent">The other route takes about the same time and costs about the same.</string>
   <string name="volt_compare_faster">%1$d min faster</string>
   <string name="volt_compare_slower">%1$d min slower</string>
+  <plurals name="volt_compare_more_stops">
+    <item quantity="one">one more charging stop</item>
+    <item quantity="other">%1$d more charging stops</item>
+  </plurals>
+  <plurals name="volt_compare_fewer_stops">
+    <item quantity="one">one charging stop less</item>
+    <item quantity="other">%1$d charging stops less</item>
+  </plurals>
   <string name="volt_compare_more">%1$s more energy</string>
   <string name="volt_compare_less">%1$s less energy</string>
   <string name="volt_compare_adds_toll">with toll</string>

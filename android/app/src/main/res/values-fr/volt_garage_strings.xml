@@ -122,6 +122,16 @@
   <string name="volt_compare_equivalent">L\'autre itinéraire prend à peu près le même temps et coûte à peu près autant.</string>
   <string name="volt_compare_faster">%1$d min plus rapide</string>
   <string name="volt_compare_slower">%1$d min plus lent</string>
+  <plurals name="volt_compare_more_stops">
+    <item quantity="one">une recharge de plus</item>
+    <item quantity="many">%1$d recharges de plus</item>
+    <item quantity="other">%1$d recharges de plus</item>
+  </plurals>
+  <plurals name="volt_compare_fewer_stops">
+    <item quantity="one">une recharge de moins</item>
+    <item quantity="many">%1$d recharges de moins</item>
+    <item quantity="other">%1$d recharges de moins</item>
+  </plurals>
   <string name="volt_compare_more">%1$s d\'énergie en plus</string>
   <string name="volt_compare_less">%1$s d\'énergie en moins</string>
   <string name="volt_compare_adds_toll">avec péage</string>

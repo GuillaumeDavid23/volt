@@ -11,6 +11,7 @@ import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltTolls
+import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
@@ -24,6 +25,8 @@ import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.cost.VariantComparison
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.toll.TollEstimate
+import fr.hexoria.volt.ev.trip.TripComparison
+import fr.hexoria.volt.ev.trip.TripOption
 import java.text.NumberFormat
 import java.util.Currency
 import kotlin.math.roundToInt
@@ -64,7 +67,15 @@ object VoltRouteCost {
 
     /** « ≈ 38 € d'énergie » or « coût de l'énergie inconnu » for the compact line; null without a route. */
     @JvmStatic
-    fun shortEnergy(ctx: Context): String? = quote(ctx)?.first?.energy?.let { energyText(ctx, it) }
+    fun shortEnergy(ctx: Context): String? =
+        (checkedOption()?.energyCost ?: quote(ctx)?.first?.energy)?.let { energyText(ctx, it) }
+
+    /** The shown electric route with its checked figures, for the current request only. */
+    private fun checkedOption(): TripOption? {
+        if (!VoltTripPrep.applies()) return null
+        val state = VoltTripPrep.state()
+        return VoltTripPrep.options.active?.takeIf { it.checked && it.id.generation == state.generation }
+    }
 
     @JvmStatic
     fun energyText(ctx: Context, energy: Money): String = when (energy) {
@@ -122,6 +133,10 @@ object VoltRouteCost {
      * are priced with the same simple model (length and mean speed), so the difference is fair; null with one route.
      */
     private fun comparison(ctx: Context): String? {
+        // Electric trip being prepared: the same options as the summary, charging included, once the stops are known.
+        if (VoltTripPrep.applies()) {
+            return VoltTripPrep.options.comparisons().firstOrNull()?.let { tripPhrase(ctx, it) }
+        }
         val vehicle = VoltGarage.selected(ctx)
         val electric = vehicle == null || vehicle.toEnergyProfile() != null
         val tariffs = if (electric) TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs()) else vehicle!!.tariffs
@@ -159,6 +174,39 @@ object VoltRouteCost {
             when (c.toll) {
                 VariantComparison.TollChange.ADDS_TOLL -> ctx.getString(R.string.volt_compare_adds_toll)
                 VariantComparison.TollChange.AVOIDS_TOLL -> ctx.getString(R.string.volt_compare_avoids_toll)
+                else -> null
+            },
+        )
+        return ctx.getString(R.string.volt_compare_line, parts.joinToString(", "))
+    }
+
+    private fun tripPhrase(ctx: Context, c: TripComparison): String {
+        if (c.equivalent) return ctx.getString(R.string.volt_compare_equivalent)
+        val parts = listOfNotNull(
+            c.minutesSaved.takeIf { c.timeMatters }?.let {
+                if (it > 0) {
+                    ctx.getString(R.string.volt_compare_faster, it)
+                } else {
+                    ctx.getString(R.string.volt_compare_slower, -it)
+                }
+            },
+            c.extraStops.takeIf { it != 0 }?.let {
+                if (it > 0) {
+                    ctx.resources.getQuantityString(R.plurals.volt_compare_more_stops, it, it)
+                } else {
+                    ctx.resources.getQuantityString(R.plurals.volt_compare_fewer_stops, -it, -it)
+                }
+            },
+            c.energyEurMore.takeIf { c.costMatters }?.let {
+                if (it > 0) {
+                    ctx.getString(R.string.volt_compare_more, euros(ctx, it))
+                } else {
+                    ctx.getString(R.string.volt_compare_less, euros(ctx, -it))
+                }
+            },
+            when (c.toll) {
+                TripComparison.TollChange.ADDS_TOLL -> ctx.getString(R.string.volt_compare_adds_toll)
+                TripComparison.TollChange.AVOIDS_TOLL -> ctx.getString(R.string.volt_compare_avoids_toll)
                 else -> null
             },
         )

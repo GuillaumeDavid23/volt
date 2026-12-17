@@ -1,7 +1,9 @@
 package fr.hexoria.volt.app
 
+import android.content.ComponentCallbacks2
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.location.LocationHelper
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -31,5 +33,20 @@ class VoltAppStartTest {
     @Test
     fun applicationStartHooksNeverCallTheNativeCore() {
         VoltAppStart.beforeCore(RuntimeEnvironment.getApplication())
+    }
+
+    /** Android may report memory pressure before the splash screen created the core: nothing native is called. */
+    @Test
+    fun memoryPressureBeforeTheCoreNeverCallsIt() {
+        val app = RuntimeEnvironment.getApplication()
+        VoltAppStart.beforeCore(app)
+        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
+        // Registered once per process: called directly too, as the sandbox may keep an earlier application's hooks.
+        VoltLifecycle.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
+        assertFalse(VoltLifecycle.presence().navigating)
+        // Android Auto opening and closing before the core: telemetry and OBD2 hooks only.
+        VoltLifecycle.onCarSession(true)
+        VoltLifecycle.onCarSession(false)
     }
 }

@@ -45,6 +45,8 @@ import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.ManualLevels
 import fr.hexoria.volt.ev.garage.ObdOwnership
+import fr.hexoria.volt.ev.lifecycle.AppPresence
+import fr.hexoria.volt.ev.lifecycle.ObdKeepAlive
 import fr.hexoria.volt.ev.obd.EnergyCheck
 import fr.hexoria.volt.ev.obd.EnergyReportSource
 import fr.hexoria.volt.ev.obd.ObdApproval
@@ -121,6 +123,7 @@ object VoltSetup {
     private var diagnostic: ObdDiagnosticJournal? = null
     private var lifecycleInstalled = false
     private var appVisible = true
+    private var carConnected = false
     private var paused = false
 
     @JvmStatic
@@ -482,12 +485,12 @@ object VoltSetup {
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
                     appVisible = true
-                    resume()
+                    applyPresence()
                 }
 
                 override fun onStop(owner: LifecycleOwner) {
                     appVisible = false
-                    if (!RoutingController.get().isNavigating) pause()
+                    applyPresence()
                 }
             },
         )
@@ -504,12 +507,24 @@ object VoltSetup {
             navigating = active
             VoltVehicle.setNavigating(active)
             updateDriving(app)
-            if (active) {
-                resume()
-            } else if (!appVisible) {
-                pause()
-            }
+            applyPresence()
         }
+    }
+
+    /**
+     * Android Auto opened or closed (VoltLifecycle): the adapter keeps being read while the car screen shows the
+     * battery, even without guidance and with the phone locked.
+     */
+    @JvmStatic
+    fun onCarSession(connected: Boolean) {
+        carConnected = connected
+        applyPresence()
+    }
+
+    /** Read while guiding (locked phone or another app in front included), on screen or in Android Auto. */
+    private fun applyPresence() {
+        val presence = AppPresence(appVisible, carConnected, navigating)
+        if (ObdKeepAlive.shouldRun(presence)) resume() else pause()
     }
 
     private val motion = DrivingDetector()
@@ -535,7 +550,7 @@ object VoltSetup {
         val provider = VoltVehicle.provider ?: return
         if (paused) return
         paused = true
-        obdLog.event("paused: app in background, no navigation")
+        obdLog.event("paused: app in background, no navigation, no Android Auto")
         provider.stop()
     }
 

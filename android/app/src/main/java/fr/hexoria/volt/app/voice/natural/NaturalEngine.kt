@@ -68,6 +68,10 @@ class NaturalEngine(
     @Volatile private var loaded: Loaded? = null
     private var closed = false
 
+    // Worker thread only: what load() built, released by close() on the same thread. The main thread may never see
+    // it (close() drops the pending callbacks), so releasing from there could leak the ONNX sessions (~110 MB).
+    private var built: Loaded? = null
+
     // Main thread: the utterance being played, frames written, whether synthesis has finished.
     private var playing: String? = null
     private var playingWritten = 0L
@@ -111,12 +115,12 @@ class NaturalEngine(
                 newTrack(config.sampleRate),
             )
         }
+        built = result.getOrNull()
         main.post {
             coldStartMs = SystemClock.elapsedRealtime() - createdAt
             result.onSuccess {
-                if (closed) {
-                    release(it)
-                } else {
+                // Closed meanwhile: close() releases it on the worker thread.
+                if (!closed) {
                     loaded = it
                     listener.onReady(this)
                 }
@@ -281,10 +285,11 @@ class NaturalEngine(
         tracker.close()
         closed = true
         main.removeCallbacksAndMessages(null)
-        val l = loaded
         loaded = null
+        // After load() if it is still running: what it built is released whether or not the main thread saw it.
         worker.post {
-            l?.let { release(it) }
+            built?.let { release(it) }
+            built = null
             thread.quitSafely()
         }
     }

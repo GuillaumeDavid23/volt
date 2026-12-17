@@ -254,10 +254,24 @@ def signature_frames(t, n=3):
     """Function names (or library+offset bucket) of the first frames that belong to the app."""
     th = t.get("crashing_thread") or {}
     frames = th.get("frames") or []
-    ours = [f for f in frames if "app.organicmaps" in (f.get("file_name") or "") or "/data/app/" in (f.get("file_name") or "")]
+    ours = [f for f in frames if _is_app(f)]
     out = []
     for f in (ours or frames)[:n]:
         out.append(f.get("function_name") or "%s@%x" % (os.path.basename(f.get("file_name") or "?"), f.get("rel_pc") or 0))
+    return out
+
+
+def _is_app(f):
+    name = f.get("file_name") or ""
+    return "app.organicmaps" in name or "/data/app/" in name
+
+
+def app_build_ids(t):
+    """{library basename: build id} of the app's own libraries in the crashing thread's frames."""
+    out = {}
+    for f in (t.get("crashing_thread") or {}).get("frames") or []:
+        if _is_app(f) and f.get("build_id"):
+            out.setdefault(os.path.basename(f["file_name"]), f["build_id"])
     return out
 
 

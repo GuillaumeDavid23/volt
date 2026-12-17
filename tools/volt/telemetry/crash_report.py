@@ -17,6 +17,7 @@ import tombstone
 ID_RE = re.compile(r"^(exit|java-crash)-\d{8}-\d{6}(-[A-Z0-9_]{1,40})?$")
 MAX_TEXT = 512 * 1024
 MAX_TOMBSTONE = 4 * 1024 * 1024  # inflated
+MAX_SIDE = 64 * 1024  # each side text (journal, native log, breadcrumbs), last bytes kept
 DIGITS = re.compile(r"0x[0-9a-fA-F]+|\d+")
 
 
@@ -46,9 +47,18 @@ def clean(r):
         report["tombstone"] = tombstone.parse(raw)
     if rid.startswith("java-crash"):
         report["java_stack"] = text
-    crumbs = r.get("breadcrumbs")
-    if isinstance(crumbs, str) and crumbs:
-        report["breadcrumbs"] = crumbs[-64 * 1024:]  # last records of the app before the exit (VoltTelemetry journal)
+    for key, limit in (("breadcrumbs", MAX_SIDE), ("native_log", MAX_SIDE), ("app_breadcrumbs", MAX_SIDE)):
+        # breadcrumbs: VoltTelemetry journal; native_log: last native WARNING+ lines written before the abort;
+        # app_breadcrumbs: VoltDiagnostics breadcrumbs (graphics API, phone/car surfaces, lifecycle, memory trims).
+        v = r.get(key)
+        if isinstance(v, str) and v:
+            report[key] = v[-limit:]
+    if report.get("tombstone"):
+        # The exit record is written by the next start, maybe by a newer APK: the app libraries' build ids identify
+        # the build that crashed (match with BUILD_ID.txt of the CI native-symbols artifact).
+        ids = tombstone.app_build_ids(report["tombstone"])
+        if ids:
+            report["app_build_ids"] = ids
     out["report"] = report
     return out
 

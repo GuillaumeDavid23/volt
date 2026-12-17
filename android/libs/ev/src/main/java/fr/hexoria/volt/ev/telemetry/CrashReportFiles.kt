@@ -12,8 +12,18 @@ import java.io.File
  * ("send the crash reports already on the phone").
  */
 object CrashReportFiles {
-    /** One incident: `exit-20261217-171102-CRASH_NATIVE` (+ `.tombstone.pb`) or `java-crash-20261217-171102`. */
-    data class Incident(val stem: String, val text: File, val tombstone: File?) {
+    /**
+     * One incident: `exit-20261217-171102-CRASH_NATIVE` (+ `.tombstone.pb`, `.native.log`, `.breadcrumbs.log`) or
+     * `java-crash-20261217-171102`. [nativeLog]: last native WARNING+ lines written before the abort;
+     * [breadcrumbs]: VoltDiagnostics breadcrumbs (graphics API, surfaces, lifecycle, memory trims).
+     */
+    data class Incident(
+        val stem: String,
+        val text: File,
+        val tombstone: File?,
+        val nativeLog: File? = null,
+        val breadcrumbs: File? = null,
+    ) {
         val kind: String get() = kindOf(stem)
     }
 
@@ -24,6 +34,16 @@ object CrashReportFiles {
     const val MAX_TOMBSTONE_BYTES = 2 * 1024 * 1024
     const val MAX_TEXT_CHARS = 256 * 1024
 
+    /** Each side text (native log, breadcrumbs): its last characters only. */
+    const val MAX_SIDE_CHARS = 64 * 1024
+
+    /** Last [MAX_SIDE_CHARS] of [f], or null if absent or unreadable. */
+    fun tail(f: File?): String? = try {
+        f?.takeIf { it.isFile }?.readText()?.takeLast(MAX_SIDE_CHARS)?.ifEmpty { null }
+    } catch (_: java.io.IOException) {
+        null
+    }
+
     fun isReport(stem: String): Boolean = STEM.matches(stem)
 
     /** Incidents in [dir], oldest first. */
@@ -33,12 +53,13 @@ object CrashReportFiles {
             .sorted()
             .map { name ->
                 val stem = name.removeSuffix(".txt")
+                fun companion(suffix: String) = File(dir, stem + suffix).takeIf { stem + suffix in names }
                 Incident(
                     stem,
                     File(dir, name),
-                    File(dir, "$stem.tombstone.pb").takeIf {
-                        "$stem.tombstone.pb" in names
-                    },
+                    companion(".tombstone.pb"),
+                    companion(".native.log"),
+                    companion(".breadcrumbs.log"),
                 )
             }
     }
@@ -103,6 +124,8 @@ object CrashReportFiles {
                     "exit_text" to text.take(MAX_TEXT_CHARS),
                     "tombstone_gz_b64" to tombstoneGzBase64,
                     "breadcrumbs" to breadcrumbs,
+                    "native_log" to tail(incident.nativeLog),
+                    "app_breadcrumbs" to tail(incident.breadcrumbs),
                 ),
             ),
         ),

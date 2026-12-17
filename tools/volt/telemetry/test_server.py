@@ -260,6 +260,7 @@ class TripsAndCrashReportsTest(ServerBase):
             "id": rid, "sid": None, "exit_ms": now_ms() - 1000, "kind": "CRASH_NATIVE", "app_version": "2026.12.17-128",
             "version_code": 30505189, "commit": "39e88c3f",
             "exit_text": "VoltNav process exit\nreason: CRASH_NATIVE (5)\nstatus: 6\n",
+            "native_log": "W OMcore: surface lost\n", "app_breadcrumbs": "pid: 1234\ngraphics: vulkan\n",
             "tombstone_gz_b64": base64.b64encode(gzip.compress(raw)).decode()}]}, raw
 
     def test_native_crash_report_is_stored_parsed_and_grouped(self):
@@ -273,7 +274,8 @@ class TripsAndCrashReportsTest(ServerBase):
         self.assertIn("logging.cpp:44", lst[0]["abort_message"])
         base = "/v1/crash-reports/%s/%s" % (self.dev, lst[0]["id"])
         text = self.call("GET", base + "/text", self.reader)[1]
-        for needle in ("SIGABRT", "AndroidLogMessage", "BuildId: abcd1234", "VK_ERROR_DEVICE_LOST", "reason: CRASH_NATIVE"):
+        for needle in ("SIGABRT", "AndroidLogMessage", "BuildId: abcd1234", "VK_ERROR_DEVICE_LOST", "reason: CRASH_NATIVE",
+                       "surface lost", "graphics: vulkan", "libvolt.so abcd1234"):
             self.assertIn(needle, text)
         req = urllib.request.Request(self.base + base + "/tombstone.pb", headers={"Authorization": "Bearer " + self.reader})
         with urllib.request.urlopen(req, timeout=10) as resp:

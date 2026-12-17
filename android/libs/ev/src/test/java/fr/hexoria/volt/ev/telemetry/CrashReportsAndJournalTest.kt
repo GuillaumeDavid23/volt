@@ -25,6 +25,8 @@ class CrashReportsAndJournalTest {
                 "VoltNav process exit\ntime: 2026-12-17T17:11:02.123Z (1797527462123)\nreason: CRASH_NATIVE (5)\n",
             )
         File(this, "exit-20261217-171102-CRASH_NATIVE.tombstone.pb").writeBytes(byteArrayOf(8, 1))
+        File(this, "exit-20261217-171102-CRASH_NATIVE.native.log").writeText("W OMcore surface lost\n")
+        File(this, "exit-20261217-171102-CRASH_NATIVE.breadcrumbs.log").writeText("pid: 1234\ngraphics: vulkan\n")
         File(this, "exit-20261217-180000-LOW_MEMORY.txt").writeText("time: x (1797531000000)\nreason: LOW_MEMORY (3)\n")
         File(this, "java-crash-20261217-190000.txt").writeText("VoltNav Java crash\ntime: x (1797534600000)\n")
         File(this, "notes.txt").writeText("not an incident")
@@ -44,6 +46,8 @@ class CrashReportsAndJournalTest {
         assertEquals(listOf("CRASH_NATIVE", "LOW_MEMORY", "JAVA_CRASH"), all.map { it.kind })
         assertTrue(all[0].tombstone!!.name.endsWith(".tombstone.pb"))
         assertNull(all[1].tombstone)
+        assertTrue(all[0].nativeLog!!.name.endsWith(".native.log") && all[0].breadcrumbs != null)
+        assertNull(all[1].nativeLog)
         assertEquals(1797527462123L, CrashReportFiles.exitMs(all[0].text.readText()))
     }
 
@@ -74,6 +78,8 @@ class CrashReportsAndJournalTest {
         assertTrue(body, body.startsWith("{\"schema\":1,\"reports\":[{\"id\":\"exit-20261217-171102-CRASH_NATIVE\""))
         assertTrue(body, body.contains("\"exit_ms\":1797527462123") && body.contains("\"tombstone_gz_b64\":\"H4sI\""))
         assertTrue(body, body.contains("\"kind\":\"CRASH_NATIVE\"") && body.contains("\"version_code\":30505189"))
+        assertTrue(body, body.contains("\"native_log\":\"W OMcore surface lost\\n\""))
+        assertTrue(body, body.contains("\"app_breadcrumbs\":\"pid: 1234\\ngraphics: vulkan\\n\""))
     }
 
     @Test

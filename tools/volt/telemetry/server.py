@@ -192,8 +192,15 @@ class Api:
             if parts[3] == "text":
                 t = r["report"].get("tombstone")
                 body = (tombstone.to_text(t) + "\n") if t else ""
-                crumbs = r["report"].get("breadcrumbs")
-                tail = ("\n--- VoltNav records before the exit ---\n" + crumbs + "\n") if crumbs else ""
+                rep, tail = r["report"], ""
+                if rep.get("app_build_ids"):
+                    tail += "\n--- App build ids (the build that crashed) ---\n" + "".join(
+                        "%s %s\n" % kv for kv in sorted(rep["app_build_ids"].items()))
+                for key, title in (("native_log", "Native log before the abort"),
+                                   ("app_breadcrumbs", "Diagnostics breadcrumbs"),
+                                   ("breadcrumbs", "VoltNav records before the exit")):
+                    if rep.get(key):
+                        tail += "\n--- %s ---\n%s\n" % (title, rep[key])
                 return 200, body + r["report"].get("exit_text", "") + tail, "text/plain; charset=utf-8"
             if parts[3] == "tombstone.pb":
                 raw = st.crash_tombstone(parts[1], parts[2])

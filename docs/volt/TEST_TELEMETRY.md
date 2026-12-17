@@ -94,7 +94,7 @@ Le serveur intègre sans franchir un trou de plus de 45 s (même seuil que l'app
 
 `VoltAppStart` (`VoltTelemetryHost.init` avant `VoltDiagnostics.install`, `onCoreReady` pour l'écouteur de position), `VoltSettings` (intent `volt_test_telemetry`), `prefs_main.xml` (entrée après « Partager les rapports de plantage »), `AndroidManifest.xml` (`VoltTelemetryActivity`), `VoltDiagnostics.writeJavaCrash` (un appel `VoltTelemetry.crash`), `AndroidAutoSession.java` (`onCarSession` dans `onCreate`/`onDestroy`), `app/build.gradle` (`VOLT_TELEMETRY_ALLOWED`, `VOLT_TELEMETRY_DEFAULT_URL` = `https://volt.hexoria.fr/telemetrie` en debug, vide ailleurs).
 
-Rapports de plantage : lus dans les fichiers de `VoltDiagnostics` (`exit-*.txt`, `exit-*.tombstone.pb`, `java-crash-*.txt`) par `CrashReportFiles` (libs/ev), envoyés par `VoltTelemetryHost.sendCrashReports` vers `POST /v1/crash-reports` après chaque envoi de lots. Journal circulaire persistant : `files/telemetry/breadcrumbs.txt` (100 derniers événements, réécrit au plus une fois par lot, supprimé à l'arrêt propre) ; relu au démarrage suivant et joint aux sorties anormales.
+Rapports de plantage : lus dans les fichiers de `VoltDiagnostics` (`exit-*.txt`, `exit-*.tombstone.pb`, `exit-*.native.log` = dernières lignes natives WARNING+ avant l'abandon, `exit-*.breadcrumbs.log` = API graphique, surfaces téléphone/AA, cycle de vie, trims mémoire, `java-crash-*.txt` ; les deux journaux envoyés en `native_log` / `app_breadcrumbs`, 64 Ko de fin chacun). Le relevé est écrit au démarrage suivant (`recorded by:`), peut-être par un APK plus récent : la version qui a planté se lit dans les BuildId des bibliothèques de l'app (`app_build_ids`, à comparer au `BUILD_ID.txt` de l'artefact CI `VoltNav-native-symbols-arm64-…`) par `CrashReportFiles` (libs/ev), envoyés par `VoltTelemetryHost.sendCrashReports` vers `POST /v1/crash-reports` après chaque envoi de lots. Journal circulaire persistant : `files/telemetry/breadcrumbs.txt` (100 derniers événements, réécrit au plus une fois par lot, supprimé à l'arrêt propre) ; relu au démarrage suivant et joint aux sorties anormales.
 
 ## 5. API
 
@@ -158,7 +158,7 @@ Agents : `B=https://volt.hexoria.fr/telemetrie` dans les exemples de la §6, jet
 
 Mise à jour (par Guillaume, sur le VPS) : `git archive` comme en 1 depuis la branche voulue, puis `cd /opt/voltnav/telemetry/deploy && docker compose -p voltnav-telemetry -f compose.public.yaml up -d --build`. La base se met à jour seule (colonnes ajoutées au démarrage, rien de supprimé).
 
-Symboles natifs : `python3 tombstone.py rapport.pb --symbols <dossier des .so non strippés>` résout les adresses par BuildId (`llvm-symbolizer` ou `addr2line`). Il faut garder les bibliothèques non strippées de chaque APK de test (artefact CI à prévoir par le fil Alpha 4).
+Symboles natifs : `python3 tombstone.py rapport.pb --symbols <dossier des .so non strippés>` résout les adresses par BuildId (`llvm-symbolizer` ou `addr2line`). Bibliothèques non strippées de chaque APK de test : artefact CI `VoltNav-native-symbols-arm64-<versionCode>-<sha>` (60 jours).
 
 ### 7.2 Variante privée Tailscale (NAS ou VPS)
 
@@ -181,7 +181,7 @@ Sauvegarde : `telemetry-data/telemetry.db` (SQLite, mode WAL ; copier à chaud a
 
 - Rien n'a encore tourné sur un téléphone, ni en voiture, ni dans Android Auto. Validé : tests JVM du cœur, tests du serveur, compilation et contrôles de l'app, chaîne bout en bout Kotlin → lot → serveur (lot rejoué sans doublon), image Docker démarrée, dashboard affiché (clair, sombre, mobile) sur **données synthétiques** (`demo_data.py`, jamais présentées comme un essai).
 - Les types énergie et OBD2 sont émis depuis le 17/12 (§3, `VoltEnergyTelemetry`), vérifiés par des tests JVM seulement : **pas encore observés sur un téléphone**.
-- Crashs natifs : tombstone complet envoyé et décodé côté serveur (tests avec tombstones fabriqués seulement, **aucun vrai tombstone reçu à ce jour**). Le tombstone est tronqué à 256 Kio par `VoltDiagnostics` (`ExitRecords.MAX_TRACE_BYTES`) : les journaux, en fin de message, peuvent manquer ; le décodeur le signale (`truncated`). Relèvement à 1-2 Mo proposé au fil Alpha 4. Symbolisation : outil prêt, symboles par APK pas encore archivés.
+- Crashs natifs : tombstone complet envoyé et décodé côté serveur (tests avec tombstones fabriqués seulement, **aucun vrai tombstone reçu à ce jour**). Tombstone gardé jusqu'à 2 Mo (`ExitRecords.MAX_TOMBSTONE_BYTES`) ; au-delà, le décodeur signale la coupure (`truncated`). Symbolisation : outil prêt, symboles par APK pas encore archivés.
 - Coût batterie / processeur / réseau : mesuré par l'enregistrement `queue` et affiché dans le dashboard (Performances), **aucune mesure réelle encore** ; la batterie n'est pas isolée (Android ne donne pas la part d'un fil).
 - Implémenté et testé automatiquement : tout ce qui précède. Validé sur émulateur, téléphone, voiture : **rien** à ce jour pour les ajouts du 17/12 soir.
 - Performances Android Auto : non mesurées (seuls connexion et déconnexion).

@@ -41,6 +41,7 @@ class ExitRecordsTest {
         assertTrue(text, text.contains("reason: CRASH_NATIVE (5)"))
         assertTrue(text, text.contains("importance: 125 (foreground service)"))
         assertTrue(text, text.contains("pss: 812000 kB, rss: 950000 kB"))
+        assertTrue(text, text.contains("recorded by: 2026.12.17 (42) (the exited process may be an older APK)"))
         assertTrue(ExitRecords.fileStem(r).startsWith("exit-2026"))
         assertTrue(ExitRecords.fileStem(r).endsWith("-CRASH_NATIVE"))
     }

@@ -129,7 +129,9 @@ object ExitRecords {
         appendLine("pss: ${record.pssKb} kB, rss: ${record.rssKb} kB")
         appendLine("process: ${record.processName.orEmpty()}")
         if (record.pid != 0) appendLine("pid: ${record.pid}")
-        appendLine("app: $appVersion")
+        // Android keeps the exit history across updates: the first start of a new APK records the exits of the
+        // old one. The crashed build is named by the tombstone build ID or the attached breadcrumbs, not this line.
+        appendLine("recorded by: $appVersion (the exited process may be an older APK)")
         appendLine("device: $device")
     }
 

@@ -12,7 +12,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * Names and handling of the files in files/diagnostics/ (Alpha 4 native crash, see
- * docs/volt/reviews/ALPHA4_GLOBAL_REVIEW.md §1 bis): exit records, tombstones, the native log ring and the
+ * docs/volt/reviews/ALPHA4_GLOBAL_REVIEW.md §8): exit records, tombstones, the native log ring and the
  * breadcrumbs, and the zip the driver shares from Settings > Privacy > Diagnostic.
  */
 object DiagnosticFiles {

@@ -106,7 +106,7 @@ Base : `https://telemetrie.<tailnet>.ts.net`. Authentification : `Authorization:
 Lecture seule par un **jeton lecteur** dédié à chaque agent (`manage.py add-reader "agent contre-expertise"`), révocable à part. Depuis une session cloud du projet, le tailnet est déjà joignable (nœud `tag:voltnav-agent`, voir le canal du tableau de suivi) une fois la règle de la §7 ajoutée. Exemples :
 
 ```bash
-H="Authorization: Bearer $VOLT_TELEMETRY_READ_TOKEN"; B=https://telemetrie.<tailnet>.ts.net
+H="Authorization: Bearer $VOLT_TELEMETRY_READ_TOKEN"; B=https://volt.hexoria.fr/telemetrie   # ou https://telemetrie.<tailnet>.ts.net (§7.2)
 curl -s -H "$H" "$B/v1/report.md"                                      # synthèse
 curl -s -H "$H" "$B/v1/analysis/prediction-errors?group=vehicle,engine_version"
 curl -s -H "$H" "$B/v1/sessions?limit=20" | jq '.[0].sid'
@@ -116,19 +116,32 @@ curl -s -H "$H" "$B/v1/sessions/<sid>/events?type=energy_sample,obd_sample&forma
 
 Ne jamais copier de positions précises ni de jeton dans un rapport, une PR ou la mémoire du projet. Une donnée de la télémétrie reste une mesure d'essai : la qualifier (mesure OBD2 validée, estimation, saisie) comme le fait l'app.
 
-## 7. Déploiement (NAS « Serveur-Maison », à faire par Guillaume ou via Remote Control sur son accord)
+## 7. Déploiement
 
-Même modèle que le tableau de suivi : conteneur Python sans dépendance + conteneur Tailscale, rien publié sur le réseau local.
+### 7.1 Serveur officiel : VPS, HTTPS public (choix de Guillaume, 17/12/2026)
 
-1. Sur le NAS : `mkdir -p /volume1/docker/projets/telemetry && cd` dedans, y copier `tools/volt/telemetry` (`git archive FETCH_HEAD tools/volt/telemetry | tar -x --strip-components=3`).
-2. `cd deploy && cp env.example .env` ; renseigner `TS_AUTHKEY` (clé Tailscale à usage unique **taguée `tag:voltnav-telemetry`**), `TEL_UID`/`TEL_GID` (`id -u`/`id -g`), `RETENTION_DAYS`. `mkdir telemetry-data tailscale-state`.
-3. Politique Tailscale (console d'administration) : déclarer `tag:voltnav-telemetry` dans `tagOwners` ; garder `autogroup:member → *` (le téléphone de Guillaume, connecté à Tailscale, joint alors le serveur) ; ajouter `tag:voltnav-agent → tag:voltnav-telemetry tcp:443` pour les agents.
-4. `docker compose up -d --build`. Vérifier : `curl https://telemetrie.<tailnet>.ts.net/healthz`.
-5. Jetons : `docker compose exec telemetry python3 manage.py add-device "S26 Ultra Guillaume"`, `add-admin "Guillaume"` (dashboard), `add-reader "agents"`. Chaque jeton s'affiche **une seule fois** : le ranger dans un gestionnaire de mots de passe.
-6. Téléphone : Tailscale installé et connecté ; dans VoltNav Debug, Télémétrie de test → adresse `https://telemetrie.<tailnet>.ts.net`, jeton de l'appareil, « Tester la connexion », puis activer.
-7. Dashboard : ouvrir l'adresse dans un navigateur du tailnet, saisir le jeton admin ou lecteur.
+Adresse : `https://volt.hexoria.fr/telemetrie/` (le reste du domaine est gardé pour les cartes et les packs). Le conteneur ne publie aucun port : le Caddy déjà en place sur le VPS le joint par son réseau Docker et gère le certificat Let's Encrypt. Protections : jeton obligatoire sur toute l'API, 120 requêtes par minute et par adresse, adresse refusée 15 min après 10 jetons faux, suppressions d'administration refusées en HTTP (Caddy et serveur ; seulement `manage.py` sur le VPS), corps limité à 4 Mo, conteneur en lecture seule sans privilèges (256 Mo, 64 processus). Le dashboard n'affiche rien sans jeton.
 
-Sauvegarde : `telemetry-data/telemetry.db` (SQLite, mode WAL ; copier à chaud avec `sqlite3 telemetry.db ".backup /chemin/sauvegarde.db"`). Révocation : `manage.py revoke <id>` ; coupure totale : `docker compose down`. Sans Tailscale : variables `TLS_CERT`/`TLS_KEY` (HTTPS direct) et `LISTEN_HOST=0.0.0.0`, à n'utiliser que derrière un pare-feu.
+1. Fichiers dans `/opt/voltnav/telemetry` (`git archive FETCH_HEAD tools/volt/telemetry | ssh vps 'tar -x -C /opt/voltnav/telemetry --strip-components=3'`), utilisateur système `voltnav` propriétaire de `deploy/telemetry-data`.
+2. `deploy/.env` (chmod 600, modèle `env.example`) : `TEL_UID`/`TEL_GID` de `voltnav`, `RETENTION_DAYS=30`, `CADDY_NETWORK` = réseau Docker du conteneur Caddy (`docker inspect <conteneur caddy> --format '{{json .NetworkSettings.Networks}}'`).
+3. DNS : enregistrement A `volt.hexoria.fr` → IP du VPS (et AAAA si IPv6).
+4. `docker compose -p voltnav-telemetry -f compose.public.yaml up -d --build`.
+5. `cp deploy/voltnav-telemetry.caddy /opt/caddy-sites/`, `caddy validate` puis `caddy reload` dans le conteneur Caddy (rechargement à chaud, sans couper les autres sites).
+6. Pare-feu : `ufw allow 22/tcp`, `80/tcp`, `443/tcp`, `443/udp`, puis `ufw enable` (Docker contourne ufw pour les ports qu'il publie : n'en publier aucun autre).
+7. Jetons : `docker exec voltnav-telemetry python3 manage.py add-device "S26 Ultra Guillaume"`, `add-admin "Guillaume"`, `add-reader "agents"`. Affichés **une seule fois**.
+8. Téléphone : Télémétrie de test → adresse `https://volt.hexoria.fr/telemetrie`, jeton de l'appareil, « Tester la connexion », puis activer. Pas besoin de Tailscale.
+
+Agents : `B=https://volt.hexoria.fr/telemetrie` dans les exemples de la §6, jeton lecteur dans le secret `VOLT_TELEMETRY_READ_TOKEN`.
+
+### 7.2 Variante privée Tailscale (NAS ou VPS)
+
+Conteneur Python + conteneur Tailscale (`compose.yaml`, `serve.json`), rien publié sur le réseau local.
+
+1. Copier `tools/volt/telemetry` dans un dossier du serveur, `cd deploy && cp env.example .env` ; renseigner `TS_AUTHKEY` (clé à usage unique **taguée `tag:voltnav-telemetry`**), `TEL_UID`/`TEL_GID`, `RETENTION_DAYS`. `mkdir telemetry-data tailscale-state`.
+2. Politique Tailscale : `tag:voltnav-telemetry` dans `tagOwners` ; `autogroup:member → *` ; `tag:voltnav-agent → tag:voltnav-telemetry tcp:443` pour les agents.
+3. `docker compose up -d --build`, puis `curl https://telemetrie.<tailnet>.ts.net/healthz`, jetons comme en 7.1, Tailscale sur le téléphone.
+
+Sauvegarde : `telemetry-data/telemetry.db` (SQLite, mode WAL ; copier à chaud avec `sqlite3 telemetry.db ".backup /chemin/sauvegarde.db"`). Révocation : `manage.py revoke <id>` ; coupure totale : `docker compose down`.
 
 ## 8. Choix techniques
 

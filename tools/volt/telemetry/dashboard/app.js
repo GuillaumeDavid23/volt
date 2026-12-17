@@ -25,8 +25,11 @@
   const num = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toLocaleString("fr-FR", { maximumFractionDigits: d });
   const esc = encodeURIComponent;
 
+  // Relative to the page, so the dashboard also works under a path prefix (https://volt.hexoria.fr/telemetrie/).
+  const url = (path) => "." + path;
+
   async function api(path, opts = {}) {
-    const r = await fetch(path, { ...opts, headers: { Authorization: "Bearer " + token, ...(opts.headers || {}) } });
+    const r = await fetch(url(path), { ...opts, headers: { Authorization: "Bearer " + token, ...(opts.headers || {}) } });
     if (r.status === 401 || r.status === 403) { askToken("Jeton refusé (" + r.status + ")."); throw new Error("auth"); }
     if (!r.ok) throw new Error((await r.text()).slice(0, 200));
     const ct = r.headers.get("Content-Type") || "";
@@ -34,7 +37,7 @@
   }
 
   async function download(path, name) {
-    const r = await fetch(path, { headers: { Authorization: "Bearer " + token } });
+    const r = await fetch(url(path), { headers: { Authorization: "Bearer " + token } });
     const blob = await r.blob();
     const a = el("a", { href: URL.createObjectURL(blob), download: name });
     document.body.append(a); a.click(); a.remove();

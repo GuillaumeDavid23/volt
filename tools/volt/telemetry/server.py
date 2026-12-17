@@ -4,6 +4,9 @@ Ingestion for test phones, read-only API for the dashboard and development agent
 Configuration by environment (see README.md):
   DB_PATH=/data/telemetry.db  LISTEN_HOST=0.0.0.0  PORT=8090  RETENTION_DAYS=30
   TLS_CERT / TLS_KEY (optional: HTTPS without Tailscale)  MAX_BODY_BYTES=4194304
+Public exposure behind a reverse proxy (deploy/compose.public.yaml):
+  TRUST_PROXY=1 (client address = X-Forwarded-For set by the proxy)  RATE_PER_MIN=120 (0 = off, default)
+  AUTH_FAILURES_MAX=10 (per address and 10 min, then 15 min ban)  ADMIN_HTTP=0 (deletions only via manage.py)
 """
 
 import csv
@@ -34,9 +37,54 @@ SID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 READ_ROLES = ("reader", "admin")
 
 
+class Limiter:
+    """Per-address request budget and brute-force guard, in memory (one process)."""
+
+    FAIL_WINDOW_S = 600
+    BAN_S = 900
+
+    def __init__(self, per_min=120, max_failures=10, clock=time.monotonic):
+        self.per_min, self.max_failures, self.clock = per_min, max_failures, clock
+        self.lock = threading.Lock()
+        self.buckets = {}   # addr -> [tokens, last]
+        self.failures = {}  # addr -> [count, window_start, banned_until]
+
+    def allow(self, addr):
+        now = self.clock()
+        with self.lock:
+            self.gc(now)
+            f = self.failures.get(addr)
+            if f and f[2] > now:
+                return False
+            tokens, last = self.buckets.get(addr, (float(self.per_min), now))
+            tokens = min(float(self.per_min), tokens + (now - last) * self.per_min / 60.0)
+            if tokens < 1:
+                self.buckets[addr] = [tokens, now]
+                return False
+            self.buckets[addr] = [tokens - 1, now]
+            return True
+
+    def failed_auth(self, addr):
+        now = self.clock()
+        with self.lock:
+            f = self.failures.get(addr)
+            if not f or now - f[1] > self.FAIL_WINDOW_S:
+                f = self.failures[addr] = [0, now, 0.0]
+            f[0] += 1
+            if f[0] >= self.max_failures:
+                f[2] = now + self.BAN_S
+
+    def gc(self, now):
+        if len(self.buckets) + len(self.failures) < 10000:
+            return
+        self.buckets = {a: b for a, b in self.buckets.items() if now - b[1] < 60}
+        self.failures = {a: f for a, f in self.failures.items() if f[2] > now or now - f[1] < self.FAIL_WINDOW_S}
+
+
 class Api:
-    def __init__(self, store):
+    def __init__(self, store, admin_http=True):
         self.store = store
+        self.admin_http = admin_http
 
     def route(self, method, path, query, client, body):
         """Returns (status, payload, content_type). payload is a dict/list (JSON) or str/bytes."""
@@ -57,6 +105,8 @@ class Api:
             return 200, {"id": client["id"], "label": client["label"], "role": role,
                          "retention_days": self.store.retention_days}, None
         if method == "DELETE":
+            if not self.admin_http:
+                return 403, {"error": "admin deletions are disabled over HTTP, use manage.py on the server"}, None
             if role != "admin":
                 return 403, {"error": "admin token required"}, None
             if len(parts) == 2 and parts[0] == "sessions" and SID_RE.match(parts[1]):
@@ -172,10 +222,18 @@ def to_csv(rows):
     return out.getvalue()
 
 
-def make_handler(api):
+def make_handler(api, limiter=None, trust_proxy=False):
     class Handler(BaseHTTPRequestHandler):
         server_version = "VoltTelemetry/1"
         protocol_version = "HTTP/1.1"
+        timeout = 30  # slow clients cannot hold a thread forever
+
+        def addr(self):
+            if trust_proxy:
+                fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
+                if fwd:
+                    return fwd
+            return self.client_address[0]
 
         def log_message(self, fmt, *args):  # no query strings, no tokens in logs
             sys.stderr.write("%s %s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), self.command, urlparse(self.path).path))
@@ -212,7 +270,7 @@ def make_handler(api):
 
         def body(self):
             n = int(self.headers.get("Content-Length") or 0)
-            if n > MAX_BODY:
+            if n < 0 or n > MAX_BODY:
                 raise PayloadTooLarge()
             raw = self.rfile.read(n) if n else b""
             if (self.headers.get("Content-Encoding") or "").lower() == "gzip":
@@ -227,12 +285,18 @@ def make_handler(api):
             try:
                 if method == "GET" and u.path == "/healthz":
                     return self.send(200, {"ok": True})
+                addr = self.addr()
+                if limiter and not limiter.allow(addr):
+                    self.close_connection = True
+                    return self.send(429, {"error": "too many requests"})
                 if method == "GET" and u.path in STATIC:
                     name, ctype = STATIC[u.path]
                     with open(os.path.join(DASHBOARD, name), "rb") as f:
                         return self.send(200, f.read(), ctype)
                 c = self.client()
                 if not c:
+                    if limiter:
+                        limiter.failed_auth(addr)
                     return self.send(401, {"error": "missing or invalid token"})
                 body = self.body() if method == "POST" else None
                 status, payload, ctype = api.route(method, u.path, parse_qs(u.query), c, body)
@@ -279,14 +343,19 @@ def main():
     store = Store(os.environ.get("DB_PATH", "/data/telemetry.db"), days)
     threading.Thread(target=purge_loop, args=(store,), daemon=True).start()
     host, port = os.environ.get("LISTEN_HOST", "127.0.0.1"), int(os.environ.get("PORT", "8090"))
-    httpd = ThreadingHTTPServer((host, port), make_handler(Api(store)))
+    rate = int(os.environ.get("RATE_PER_MIN", "0"))  # 0 = off (tailnet only: every client shares the proxy address)
+    limiter = Limiter(rate, int(os.environ.get("AUTH_FAILURES_MAX", "10"))) if rate > 0 else None
+    api = Api(store, admin_http=os.environ.get("ADMIN_HTTP", "1") == "1")
+    trust_proxy = os.environ.get("TRUST_PROXY", "0") == "1"
+    httpd = ThreadingHTTPServer((host, port), make_handler(api, limiter, trust_proxy))
     cert, key = os.environ.get("TLS_CERT"), os.environ.get("TLS_KEY")
     if cert and key:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
         ctx.load_cert_chain(cert, key)
         httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)
-    sys.stderr.write("telemetry server on %s:%d (retention %d days, %s)\n" % (host, port, days, "TLS" if cert else "HTTP"))
+    sys.stderr.write("telemetry server on %s:%d (retention %d days, %s, proxy %s, admin http %s, %d req/min)\n"
+                     % (host, port, days, "TLS" if cert else "HTTP", trust_proxy, api.admin_http, rate))
     httpd.serve_forever()
 
 

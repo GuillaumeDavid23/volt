@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import analysis  # noqa: E402
 import demo_data  # noqa: E402
-from server import Api, make_handler  # noqa: E402
+from server import Api, Limiter, make_handler  # noqa: E402
 from store import DAY_MS, Store, now_ms  # noqa: E402
 
 
@@ -166,6 +166,67 @@ class ServerTest(unittest.TestCase):
     def test_openapi_and_schema_are_served(self):
         self.assertEqual(self.call("GET", "/v1/openapi.json", self.reader)[1]["openapi"], "3.1.0")
         self.assertIn("energy_prediction", self.call("GET", "/v1/schema", self.reader)[1]["types"])
+
+
+class PublicExposureTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = Store(os.path.join(self.tmp.name, "t.db"), retention_days=30)
+        self.limiter = Limiter(per_min=5, max_failures=3)
+        api = Api(self.store, admin_http=False)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(api, self.limiter, trust_proxy=True))
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.base = "http://127.0.0.1:%d" % self.httpd.server_address[1]
+        _, self.admin = self.store.add_client("guillaume", "admin")
+        _, self.dev = self.store.add_client("S26", "device")
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.tmp.cleanup()
+
+    def status(self, method, path, token=None, ip="203.0.113.1"):
+        headers = {"X-Forwarded-For": "1.2.3.4, " + ip}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        req = urllib.request.Request(self.base + path, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    def test_admin_deletions_are_refused_over_http_but_device_self_deletion_works(self):
+        self.assertEqual(self.status("DELETE", "/v1/sessions/abc", self.admin), 403)
+        self.assertEqual(self.status("DELETE", "/v1/devices/x/data", self.admin), 403)
+        self.assertEqual(self.status("DELETE", "/v1/me/data", self.dev), 200)
+
+    def test_rate_limit_is_per_proxy_reported_address(self):
+        codes = [self.status("GET", "/v1/me", self.admin) for _ in range(7)]
+        self.assertEqual(codes[:5], [200] * 5)
+        self.assertEqual(codes[5:], [429, 429])
+        self.assertEqual(self.status("GET", "/v1/me", self.admin, ip="203.0.113.2"), 200)
+        self.assertEqual(self.status("GET", "/healthz"), 200)
+
+    def test_repeated_bad_tokens_ban_the_address(self):
+        for _ in range(3):
+            self.assertEqual(self.status("GET", "/v1/me", "vt_wrong", ip="198.51.100.7"), 401)
+        self.assertEqual(self.status("GET", "/v1/me", self.admin, ip="198.51.100.7"), 429)
+
+
+class LimiterTest(unittest.TestCase):
+    def test_budget_refills_over_time_and_ban_expires(self):
+        now = [0.0]
+        lim = Limiter(per_min=60, max_failures=2, clock=lambda: now[0])
+        self.assertTrue(all(lim.allow("a") for _ in range(60)))
+        self.assertFalse(lim.allow("a"))
+        now[0] += 1.0
+        self.assertTrue(lim.allow("a"))
+        lim.failed_auth("b")
+        lim.failed_auth("b")
+        self.assertFalse(lim.allow("b"))
+        now[0] += Limiter.BAN_S + 1
+        self.assertTrue(lim.allow("b"))
 
 
 class AnalysisTest(unittest.TestCase):

@@ -1,0 +1,25 @@
+# VoltNav test telemetry under https://volt.hexoria.fr/telemetrie/ (the rest of the domain is kept for maps and packs).
+# Copy into /opt/caddy-sites/ on the VPS, then reload Caddy. Certificate: Let's Encrypt, handled by Caddy.
+volt.hexoria.fr {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	redir /telemetrie /telemetrie/ 308
+	handle_path /telemetrie/* {
+		request_body {
+			max_size 4MB
+		}
+		# Admin deletions never leave the VPS (the server refuses them too); a device may still erase its own data.
+		@admin {
+			method DELETE
+			not path /v1/me/data
+		}
+		respond @admin 403
+		reverse_proxy voltnav-telemetry:8090
+	}
+	handle {
+		respond "VoltNav" 200
+	}
+}

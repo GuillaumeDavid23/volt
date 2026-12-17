@@ -3,7 +3,9 @@
 #   smoke.sh <apk> [--from <older apk>] [--lifecycle]
 # Without --from: fresh install. With --from: installs the older APK, starts it, then updates in place.
 # Checks: first start and cold start reach the map screen, the map engine renders, the process stays
-# alive. --lifecycle (level 2) adds warm start, rotation, background and resume.
+# alive. With --from, the driver's data must survive the update: a marker setting and file, the name typed
+# for a vehicle of the garage, every saved setting and data file of the older version (upgrade-data.txt;
+# a removal a migration makes on purpose goes in upgrade-allowed-losses.txt). --lifecycle (level 2) adds warm start, rotation, background and resume.
 # Fails on a dead process, a map never shown, a crash (Java or native), an ANR on a native ABI,
 # or any step over its time limit. Writes screenshots, logcat, crash buffer, timings.tsv and
 # summary.txt to $VOLT_OUT. Exit code 0 = pass.
@@ -147,6 +149,53 @@ install_apk() {
   [ "$out" = Success ] || { fail "install $(basename "$1"): $out"; return 1; }
 }
 
+# --- Driver's data across an update (--from) -------------------------------------------------------------
+PREFS="shared_prefs/${VOLT_PKG}_preferences.xml"
+PROBE_NAME="Sonde mise a niveau"
+# Runs a shell script as the app (debuggable APK). The script goes through stdin: any quoting is kept.
+as_app() { printf '%s\n' "$1" | adb shell "run-as $VOLT_PKG sh" 2>/dev/null | tr -d '\r'; }
+# What a driver would lose: saved settings (keys), data files (Volt files, databases), garage vehicles.
+data_inventory() {
+  as_app "find files shared_prefs databases -maxdepth 1 -type f 2>/dev/null" \
+    | grep -E '^(shared_prefs/.*\.xml|databases/[^/]*\.db|files/[^/]*\.(json|kml|kmb|kmz|gpx|txt))$' \
+    | sed 's/^/file /'
+  as_app "cat $PREFS" | grep -oE ' name="[^"]+"' | sed 's/ name="\(.*\)"/pref \1/'
+  as_app "cat files/volt_garage.json" | grep -oE '"id":"[^"]*"' | sed 's/"id":"\(.*\)"/vehicle \1/'
+}
+seed_user_data() {
+  # A setting the app does not know, a data file and, when the older version has a garage, a vehicle name typed
+  # by the driver: none of them may change.
+  as_app "[ -f $PREFS ] || printf '<map>\\n</map>\\n' > $PREFS; sed -i 's#</map>#<string name=\"volt_upgrade_probe\">kept</string></map>#' $PREFS"
+  as_app "echo kept > files/volt_upgrade_probe.txt"
+  local g="$VOLT_OUT/garage-before.json"
+  as_app "cat files/volt_garage.json" > "$g"
+  if grep -q '"name":"' "$g"; then
+    sed -i "0,/\"name\":\"[^\"]*\"/s//\"name\":\"$PROBE_NAME\"/" "$g"
+  elif grep -q '"vehicles":\[\]' "$g"; then
+    # Fresh install: the garage is empty, the driver adds a car (format version 1 of GarageFile).
+    sed -i "s/\"vehicles\":\[\]/\"vehicles\":[{\"id\":\"volt-upgrade-probe\",\"name\":\"$PROBE_NAME\",\"powertrain\":\"ELECTRIC\"}]/" "$g"
+  fi
+  grep -q "\"name\":\"$PROBE_NAME\"" "$g" \
+    && adb shell "run-as $VOLT_PKG sh -c 'cat > files/volt_garage.json'" < "$g"
+  data_inventory | sort -u > "$VOLT_OUT/data-before.txt"
+  log "data seeded: $(wc -l < "$VOLT_OUT/data-before.txt") items (settings, files, vehicles)"
+}
+check_user_data() {
+  data_inventory | sort -u > "$VOLT_OUT/data-after.txt"
+  local allowed="$(dirname "$0")/upgrade-allowed-losses.txt" lost
+  lost=$(comm -23 "$VOLT_OUT/data-before.txt" "$VOLT_OUT/data-after.txt" \
+    | grep -vxEf <(grep -vE '^(#|$)' "$allowed" 2>/dev/null || echo '^$') || true)
+  { echo "# before → after: lost (-) and new (+)"; diff "$VOLT_OUT/data-before.txt" "$VOLT_OUT/data-after.txt"; } \
+    > "$VOLT_OUT/upgrade-data.txt"
+  [ -z "$lost" ] || { fail "data lost by the update: $(echo $lost)"; return 1; }
+  [ "$(as_app "cat files/volt_upgrade_probe.txt")" = kept ] || { fail "marker file lost by the update"; return 1; }
+  as_app "cat $PREFS" | grep -q 'name="volt_upgrade_probe">kept<' || { fail "marker setting lost by the update"; return 1; }
+  if grep -q "\"name\":\"$PROBE_NAME\"" "$VOLT_OUT/garage-before.json" 2>/dev/null; then
+    as_app "cat files/volt_garage.json" | grep -q "\"name\":\"$PROBE_NAME\"" \
+      || { fail "garage: the vehicle name typed before the update is gone"; return 1; }
+  fi
+}
+
 clear_logs() { adb logcat -b all -c; ANR_SEEN=0; }
 stop_app() { adb shell am force-stop "$VOLT_PKG"; }
 go_home() { adb shell input keyevent KEYCODE_HOME && wait_for 10 not_on_top; }
@@ -183,7 +232,9 @@ clear_logs
 if [ -n "$FROM" ]; then
   step install-old-version install_apk "$FROM" || exit
   step old-version-start start_app old-version-start || exit
-  stop_app; clear_logs
+  stop_app
+  step seed-data seed_user_data || exit
+  clear_logs
   step update-install install_apk "$APK" || exit
   step update-first-start start_app update-first-start || exit
 else
@@ -193,6 +244,10 @@ fi
 
 stop_app
 step cold-start start_app cold-start || exit
+if [ -n "$FROM" ]; then
+  stop_app
+  step data-kept check_user_data || exit
+fi
 
 if [ "$LIFECYCLE" = 1 ]; then
   step go-home go_home || exit

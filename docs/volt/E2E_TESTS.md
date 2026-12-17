@@ -8,7 +8,7 @@ Règle : un APK qui compile mais ne démarre pas n'est pas livrable. Le job CI �
 
 | Niveau | Script | Contenu | Durée mesurée (PC, APK x86_64) | Quand |
 | --- | --- | --- | --- | --- |
-| 1. Smoke | `smoke.sh <apk>` | installation (neuve ou mise à jour `--from`), premier démarrage, démarrage à froid, carte affichée et dessinée, processus vivant 10 s, aucun crash | 43 s | chaque APK construit par la CI ; avant tout essai sur téléphone |
+| 1. Smoke | `smoke.sh <apk>` | installation (neuve ou mise à jour `--from`, données du conducteur gardées : voir `RELEASES.md` §4), premier démarrage, démarrage à froid, carte affichée et dessinée, processus vivant 10 s, aucun crash | 43 s | chaque APK construit par la CI ; avant tout essai sur téléphone |
 | 2. E2E fonctionnels | `e2e.sh <apk>` | niveau 1 + cycle de vie (`--lifecycle` : démarrage à chaud, rotation, arrière-plan, reprise) + flows Maestro (`flows/`) | environ 5 min avec `VOLT_BG_S=5` (cycle de vie environ 90 s, 7 flows 3 min 45 s dont 1 min pour la voix) | intégrations importantes, candidats à la livraison, lancement manuel |
 | 3. Audit complet | `audit.sh <apk>` | niveau 2 + 5 démarrages à froid chronométrés, mémoire et images UI pendant des déplacements de carte, captures en mode sombre | non chronométré | avant une alpha ou une version publique |
 

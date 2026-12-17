@@ -19,6 +19,7 @@ import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.EnergyLabRecorder
 import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
 import fr.hexoria.volt.app.obd.ObdReadingsStore
 import fr.hexoria.volt.ev.DataOrigin
@@ -131,6 +132,8 @@ object VoltSetup {
             it.navigationApproved = isApproved(app, it.profile)
             it.active = navigating || motion.driving
             installEnergyCheck(app, it, energy.usableCapacityKwh)
+            // One meter per trip whatever the provider: the energy lab resets it when navigation starts.
+            it.energyIntegrator = EnergyLabRecorder.integrator
         }
         obd?.recorder = store::append
         obdProvider = obd
@@ -372,6 +375,7 @@ object VoltSetup {
     private fun installLifecycle(app: Context) {
         if (lifecycleInstalled) return
         lifecycleInstalled = true
+        EnergyLabRecorder.install(app)
         // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).
         ContextCompat.registerReceiver(
             app,

@@ -116,10 +116,40 @@ Pas encore lus : indicateurs de charge (`0101` octet 7, bits 5 à 7 selon JejuSo
 | SoH | Lu, 1 source | Lu, recoupé | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
 | Température batterie | Lue (moyenne), 1 source | Lue (min/max), recoupée | Laboratoire |
 | Tension, courant | Lus, 1 source | Lus, recoupés | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
-| Puissance instantanée | Calculée U×I dans le laboratoire, signe non validé | idem | Jamais transmise à la navigation |
+| Puissance instantanée, énergie consommée et récupérée | Calculées (U×I intégré, `MeasuredEnergyIntegrator`), signe du courant inconnu tant qu'aucun relevé en roulage ou en charge ne l'établit | idem | Laboratoire énergétique seulement, étiquetées « calculées » ; jamais transmises à la navigation |
 | Consommation réelle | Déduite des baisses de SoC mesuré par `TripEnergyMonitor` en navigation | idem | Pas de consommation instantanée |
 | Puissance de recharge | Non disponible voiture éteinte ; voiture allumée, U×I | idem | Non implémenté comme valeur dédiée |
 | Capacité utile estimée | Énergie ÷ SoC dans le laboratoire | Non (pas de PID énergie lu) | Estimation affichée comme telle |
+
+## Mesures dérivées et qualité de liaison (Alpha 4, 17/12/2026)
+
+Aucun PID ni formule nouvelle : tout ce qui suit est calculé à partir des valeurs déjà décodées.
+
+- **Puissance et énergie** (`obd/MeasuredEnergy.kt`). Une puissance P = U × I n'est formée que si la tension (D815) et
+  l'intensité (D816) ont été lues à 2 s d'écart au plus (`MAX_SKEW_MS`) ; chaque lecture ne sert qu'une fois. Deux
+  puissances successives à 45 s au plus (`MAX_GAP_MS`, un peu plus de deux périodes de 20 s) sont reliées par un
+  trapèze, coupé au passage par zéro. Au-delà, ou après une perte de liaison, un arrêt ou une mise en veille, le temps
+  est compté en trou (`EnergyMeter.gapS`) et rien n'est extrapolé. Seules les lectures `MEASURED` comptent : le
+  simulateur ne produit jamais de compteur. Ces valeurs sont **calculées** par VoltNav, jamais présentées comme
+  fournies par la voiture, et n'alimentent pas la navigation.
+- **Signe du courant D816**. Inconnu dans les sources (WiCAN Mokka-e). Le seul relevé réel (17/12/2026) est voiture
+  garée contact mis : +0,55 à +0,91 A, soit 200 à 350 W, ce qui *ressemble* à la consommation des auxiliaires avec un
+  courant de décharge positif, mais ne prouve rien (un décalage de zéro donnerait la même chose). `CurrentSign.UNKNOWN`
+  reste donc la valeur du profil. `CurrentSignDetector` établit le signe sur un trajet quand le niveau baisse (ou monte)
+  d'au moins 2 points pendant qu'au moins 1 Ah a été intégré sur 5 min ou plus ; le résultat est affiché dans le
+  laboratoire énergétique avec sa justification, sans être écrit dans le profil. Tant que le signe est inconnu, seules
+  les énergies par polarité (courant positif / négatif) sont montrées.
+- **Liaison** (`obd/LinkQuality.kt`). Chaque perte d'une liaison *ouverte* est classée : `NORMAL` (arrêt de la source,
+  veille de la voiture après 60 s de silence, erreur Bluetooth voiture à l'arrêt, échecs de requêtes alors que la
+  voiture était déjà muette) ou `ABNORMAL` (erreur Bluetooth pendant la navigation ou le roulage, échecs de requêtes
+  voiture allumée). Une tentative de réouverture qui échoue n'est **pas** une perte : elle est comptée à part, ce qui
+  évite de gonfler les compteurs quand la voiture est garée. Le temps de reconnexion est mesuré. Le journal porte une
+  ligne `link loss kind=… reason=… moving=…` par perte et chaque export commence par un bloc `# summary` (échanges,
+  valeurs décodées et rejetées par signal, commandes refusées « ? », erreurs par type, pertes par classe).
+- **Filtrage des appareils** (`DeviceFilter`, `ObdSetup`). Classe Bluetooth majeure (audio/vidéo, objet connecté,
+  téléphone, ordinateur…) et noms d'écouteurs, casques, montres : ces appareils ne sont jamais présélectionnés ni
+  listés par défaut dans l'assistant, l'écran de l'adaptateur et le laboratoire OBD2 ; « Afficher tout » les montre
+  avec une confirmation explicite.
 
 ## Batterie et charge
 

@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
+import fr.hexoria.volt.app.obd.ObdDevicePicker
 import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.ev.BatteryState
@@ -29,7 +30,9 @@ import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.obd.AdapterCandidate
 import fr.hexoria.volt.ev.obd.EnergyCheck
+import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.range.ConsumptionBasis
 import fr.hexoria.volt.ev.range.EnergyBasis
@@ -155,6 +158,9 @@ class VoltVehicleFragment : Fragment() {
         }
         view.findViewById<View>(R.id.volt_open_lab).setOnClickListener {
             startActivity(Intent(requireContext(), ObdLabActivity::class.java))
+        }
+        view.findViewById<View>(R.id.volt_open_energy_lab).setOnClickListener {
+            startActivity(Intent(requireContext(), fr.hexoria.volt.app.obd.EnergyLabActivity::class.java))
         }
         manual = view.findViewById(R.id.volt_manual_level)
         manual.setOnClickListener { VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() } }
@@ -398,37 +404,69 @@ class VoltObdFragment : Fragment() {
         devices.setOnCheckedChangeListener(null)
         devices.removeAllViews()
         if (!granted) return
-        val bonded = BluetoothAdapter.getDefaultAdapter()?.bondedDevices.orEmpty()
-        nonePaired.visibility = if (bonded.isEmpty()) View.VISIBLE else View.GONE
+        val all = BluetoothAdapter.getDefaultAdapter()?.bondedDevices.orEmpty()
+            .map { ObdDevicePicker.candidate(it, bonded = true) }
+        nonePaired.visibility = if (all.isEmpty()) View.VISIBLE else View.GONE
         val selected = VoltSetup.obdAddress(ctx)
+        // Earbuds, headsets and watches are hidden unless asked for: the adapter in use always stays listed.
+        val hidden = all.count { it.notAdapter && !it.address.equals(selected, true) }
+        val shown = all.filter { showAudio || !it.notAdapter || it.address.equals(selected, true) }
         val inflater = LayoutInflater.from(ctx)
-        bonded.sortedBy { it.name ?: it.address }.forEachIndexed { i, device ->
+        shown.sortedWith(compareBy<AdapterCandidate> { it.notAdapter }.thenBy { it.name ?: it.address })
+            .forEachIndexed { i, c ->
+                val label = listOfNotNull(
+                    c.name ?: "?",
+                    getString(R.string.volt_obd_not_adapter_label).takeIf { c.notAdapter },
+                ).joinToString(" · ") + "\n" + ObdLog.shortAddress(c.address)
+                devices.addView(deviceRow(inflater, i + 1, label, c, selected))
+            }
+        if (all.isNotEmpty()) {
             devices.addView(
-                deviceRow(inflater, i + 1, "${device.name ?: "?"}\n${device.address}", device.address, selected),
+                deviceRow(inflater, shown.size + 1, getString(R.string.volt_obd_disconnect), null, selected),
             )
         }
-        if (bonded.isNotEmpty()) {
-            devices.addView(
-                deviceRow(inflater, bonded.size + 1, getString(R.string.volt_obd_disconnect), null, selected),
-            )
-        }
+        showAudioSwitch(ctx, hidden)
         devices.setOnCheckedChangeListener { group, id ->
             VoltHaptics.toggle(group)
-            select(group.findViewById<RadioButton>(id)?.tag as? String)
+            val c = group.findViewById<RadioButton>(id)?.tag as? AdapterCandidate
+            if (c == null) {
+                select(null)
+            } else {
+                ObdDevicePicker.confirm(ctx, c) { select(c.address) }
+            }
         }
+    }
+
+    private var showAudio = false
+    private var showAudioView: SwitchCompat? = null
+
+    /** "Show audio devices (n)": the explicit way to list a device that does not look like an adapter. */
+    private fun showAudioSwitch(ctx: Context, hidden: Int) {
+        val view = showAudioView ?: SwitchCompat(ctx).also { sw ->
+            val pad = resources.getDimensionPixelSize(R.dimen.volt_space_l)
+            sw.setPadding(pad, pad, pad, pad)
+            sw.setOnCheckedChangeListener { _, on ->
+                showAudio = on
+                renderDevices()
+            }
+            (devices.parent as ViewGroup).addView(sw)
+            showAudioView = sw
+        }
+        view.text = getString(R.string.volt_obd_show_audio, hidden)
+        view.visibility = if (hidden > 0 || showAudio) View.VISIBLE else View.GONE
     }
 
     private fun deviceRow(
         inflater: LayoutInflater,
         id: Int,
         label: String,
-        address: String?,
+        candidate: AdapterCandidate?,
         selected: String?,
     ): RadioButton = (inflater.inflate(R.layout.volt_item_radio, devices, false) as RadioButton).apply {
         this.id = id
         text = label
-        tag = address
-        isChecked = address == selected
+        tag = candidate
+        isChecked = candidate?.address == selected
     }
 }
 

@@ -6,6 +6,67 @@ import fr.hexoria.volt.ev.ConnectionState
 enum class DeviceKind { CLASSIC, LE, DUAL, UNKNOWN }
 
 /**
+ * Major class of a Bluetooth device (Bluetooth Assigned Numbers, "Class of Device"; Android's
+ * BluetoothClass.Device.Major uses the same values). OBD2 adapters report [UNCATEGORIZED], [MISC] or nothing.
+ */
+enum class BtMajorClass(val code: Int) {
+    MISC(0x0000),
+    COMPUTER(0x0100),
+    PHONE(0x0200),
+    NETWORKING(0x0300),
+    AUDIO_VIDEO(0x0400),
+    PERIPHERAL(0x0500),
+    IMAGING(0x0600),
+    WEARABLE(0x0700),
+    TOY(0x0800),
+    HEALTH(0x0900),
+    UNCATEGORIZED(0x1F00),
+    UNKNOWN(-1),
+    ;
+
+    companion object {
+        /** From BluetoothClass.getMajorDeviceClass(), or [UNKNOWN] for null or an unlisted value. */
+        @JvmStatic
+        fun of(major: Int?): BtMajorClass = entries.firstOrNull { it.code == major && it != UNKNOWN } ?: UNKNOWN
+    }
+}
+
+/**
+ * Devices that cannot be an OBD2 adapter (earbuds, headsets, watches, phones…), so that no picker preselects or lists
+ * them by default: the Galaxy Buds3 Pro were picked as the adapter on 17/12/2026. They stay reachable through an
+ * explicit "show all", with a confirmation.
+ */
+object DeviceFilter {
+    /** Classes no ELM327 adapter reports. */
+    private val NOT_ADAPTER_CLASSES = setOf(
+        BtMajorClass.AUDIO_VIDEO,
+        BtMajorClass.WEARABLE,
+        BtMajorClass.PHONE,
+        BtMajorClass.COMPUTER,
+        BtMajorClass.IMAGING,
+        BtMajorClass.TOY,
+        BtMajorClass.HEALTH,
+    )
+
+    /** Name fragments of audio and wearable devices, for BLE scan results that carry no class. Lower case. */
+    private val NOT_ADAPTER_NAMES = listOf(
+        "buds", "airpods", "earbud", "earphone", "headphone", "headset", "casque", "écouteur", "ecouteur",
+        "speaker", "enceinte", "soundbar", "jbl", "bose", "beats", "soundcore", "sennheiser", "jabra", "wh-1000",
+        "wf-1000", "watch", "montre", "fitbit", "garmin", "mi band", "smart band", "galaxy fit", "amazfit", "tv",
+        "car kit", "carkit", "handsfree", "hands-free", "kit main", "kit mains",
+    )
+
+    /** Whether [name] or [major] says this is an audio, wearable or other device that is not an OBD2 adapter. */
+    @JvmStatic
+    fun isNotAdapter(name: String?, major: BtMajorClass): Boolean {
+        if (major in NOT_ADAPTER_CLASSES) return true
+        if (BleSerialProfiles.looksLikeObdAdapter(name)) return false
+        val n = name?.lowercase() ?: return false
+        return NOT_ADAPTER_NAMES.any { hint -> Regex("(^|[^a-z])${Regex.escape(hint)}").containsMatchIn(n) }
+    }
+}
+
+/**
  * A Bluetooth device found by the first-connection assistant: paired, or seen by a BLE scan. The address is kept for
  * the connection and never shown to the driver.
  */
@@ -15,9 +76,13 @@ data class AdapterCandidate(
     val kind: DeviceKind,
     val bonded: Boolean,
     val rssi: Int? = null,
+    val majorClass: BtMajorClass = BtMajorClass.UNKNOWN,
 ) {
-    /** Name of a known OBD2 adapter family (Vgate, vLinker, OBDLink, ELM…). */
-    val likelyObd: Boolean get() = BleSerialProfiles.looksLikeObdAdapter(name)
+    /** Audio, wearable or other device that is not an OBD2 adapter ([DeviceFilter]). */
+    val notAdapter: Boolean get() = DeviceFilter.isNotAdapter(name, majorClass)
+
+    /** Name of a known OBD2 adapter family (Vgate, vLinker, OBDLink, ELM…), and not an audio or wearable device. */
+    val likelyObd: Boolean get() = BleSerialProfiles.looksLikeObdAdapter(name) && !notAdapter
 
     /**
      * How VoltNav talks to it, never asked to the driver: Bluetooth Classic serial (SPP) for a classic adapter or a
@@ -42,8 +107,9 @@ object ObdSetup {
     enum class Transport { BLE, SPP }
 
     /**
-     * Devices to offer, best first: known OBD2 adapter names, then paired devices, then signal strength. Unnamed BLE
-     * devices (beacons, watches) are hidden; [showAll] keeps every named device for generic adapters.
+     * Devices to offer, best first: known OBD2 adapter names, then paired devices, then signal strength, audio and
+     * wearable devices last. Unnamed BLE devices (beacons, watches) are hidden; [showAll] keeps every named device for
+     * generic adapters, [DeviceFilter] ones included (the picker asks before using one).
      */
     @JvmStatic
     @JvmOverloads
@@ -54,15 +120,23 @@ object ObdSetup {
         .filter { showAll || it.likelyObd }
         .sortedWith(
             compareByDescending<AdapterCandidate> { it.likelyObd }
+                .thenBy { it.notAdapter }
                 .thenByDescending { it.bonded }
                 .thenByDescending { it.rssi ?: Int.MIN_VALUE },
         )
 
-    /** The device to preselect: the only likely adapter, or the one remembered for this vehicle. */
+    /**
+     * The device to preselect: the one remembered for this vehicle, or the only likely adapter. Never an audio or
+     * wearable device, even remembered (an earlier version could save one).
+     */
     @JvmStatic
     fun preselect(ranked: List<AdapterCandidate>, remembered: String?): AdapterCandidate? =
-        ranked.firstOrNull { remembered != null && it.address.equals(remembered, true) }
+        ranked.firstOrNull { remembered != null && it.address.equals(remembered, true) && !it.notAdapter }
             ?: ranked.filter { it.likelyObd }.singleOrNull()
+
+    /** Whether choosing [candidate] needs the driver's explicit confirmation: it does not look like an adapter. */
+    @JvmStatic
+    fun needsConfirmation(candidate: AdapterCandidate): Boolean = candidate.notAdapter
 
     /**
      * Label for the driver: the device name, with a short suffix only when two devices share it. Never the full
@@ -78,6 +152,7 @@ object ObdSetup {
     private fun merge(a: AdapterCandidate, b: AdapterCandidate) = a.copy(
         name = a.name ?: b.name,
         kind = if (a.kind == DeviceKind.UNKNOWN) b.kind else a.kind,
+        majorClass = if (a.majorClass == BtMajorClass.UNKNOWN) b.majorClass else a.majorClass,
         bonded = a.bonded || b.bonded,
         rssi = listOfNotNull(a.rssi, b.rssi).maxOrNull(),
     )

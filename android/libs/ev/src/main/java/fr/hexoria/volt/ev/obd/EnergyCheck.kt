@@ -45,18 +45,96 @@ data class EnergyCheck(
     /** Result for a vehicle of [usableCapacityKwh] (new battery). */
     fun evaluate(usableCapacityKwh: Double): Result {
         if (samples.size < MIN_LEVELS || spreadPoints < MIN_SPREAD_POINTS) return Result.COLLECTING
+        val f = fit() ?: return Result.COLLECTING
+        val full = f.pointsToFullKwh ?: return Result.COLLECTING
+        val fits = f.maxResidualKwh <= maxResidualKwh(usableCapacityKwh)
+        val plausible = full in usableCapacityKwh * MIN_FULL_SHARE..usableCapacityKwh * MAX_FULL_SHARE &&
+            abs(f.interceptKwh ?: return Result.COLLECTING) <= usableCapacityKwh * MAX_ZERO_SHARE
+        return if (fits && plausible) Result.VALIDATED else Result.INCONSISTENT
+    }
+
+    /**
+     * Least-squares line energy = slope × level + intercept through the kept pairs, with what it implies, or null with
+     * fewer than two distinct levels. With one pair only [ratioFullKwh] is known. Shown in the lab before [evaluate]
+     * concludes: an interpretation is only a reading of the numbers, never a validation.
+     */
+    fun fit(): EnergyFit? {
         val points = samples.values.toList()
+        if (points.isEmpty()) return null
+        val ratio = points.map { it.second / it.first * PERCENT }.filter { it.isFinite() }.average()
+            .takeIf { it.isFinite() }
         val n = points.size.toDouble()
         val meanX = points.sumOf { it.first } / n
         val meanY = points.sumOf { it.second } / n
         val sxx = points.sumOf { (it.first - meanX) * (it.first - meanX) }
+        if (points.size < 2 || sxx <= 0.0) {
+            return EnergyFit(points.size, spreadPoints, null, null, ratio, 0.0)
+        }
         val slope = points.sumOf { (it.first - meanX) * (it.second - meanY) } / sxx
         val intercept = meanY - slope * meanX
-        val fits = points.all { abs(slope * it.first + intercept - it.second) <= maxResidualKwh(usableCapacityKwh) }
-        val full = slope * PERCENT
-        val plausible = full in usableCapacityKwh * MIN_FULL_SHARE..usableCapacityKwh * MAX_FULL_SHARE &&
-            abs(intercept) <= usableCapacityKwh * MAX_ZERO_SHARE
-        return if (fits && plausible) Result.VALIDATED else Result.INCONSISTENT
+        val residual = points.maxOf { abs(slope * it.first + intercept - it.second) }
+        return EnergyFit(points.size, spreadPoints, slope, intercept, ratio, residual)
+    }
+
+    /**
+     * Numbers behind the check. [slopeKwhPerPoint] and [interceptKwh] are null with fewer than two levels.
+     *
+     * @param ratioFullKwh mean of energy ÷ level × 100 over the pairs: the full-battery energy if the signal were
+     * proportional to the level (one pair: 13.52 kWh at 37.57 % → 35.99 kWh).
+     */
+    data class EnergyFit(
+        val pairs: Int,
+        val spreadPoints: Double,
+        val slopeKwhPerPoint: Double?,
+        val interceptKwh: Double?,
+        val ratioFullKwh: Double?,
+        val maxResidualKwh: Double,
+    ) {
+        /** Energy of 100 points of level (slope × 100): the capacity basis the signal counts in. */
+        val pointsToFullKwh: Double? get() = slopeKwhPerPoint?.let { it * PERCENT }
+
+        /** Energy at 100 % on the fitted line (slope × 100 + intercept). */
+        val impliedFullKwh: Double? get() = slopeKwhPerPoint?.let { it * PERCENT + (interceptKwh ?: 0.0) }
+
+        /**
+         * Level at which the fitted energy reaches zero: above 0 % means a bottom reserve the signal leaves out,
+         * below 0 % an energy left at a displayed 0 %. Null without a line.
+         */
+        val zeroEnergySocPercent: Double?
+            get() {
+                val a = slopeKwhPerPoint ?: return null
+                val b = interceptKwh ?: return null
+                return if (a > 0) -b / a else null
+            }
+
+        /** Reading of the numbers, never a validation (see [EnergyCheck.evaluate]). */
+        fun interpretation(usableCapacityKwh: Double): Interpretation {
+            val zero = zeroEnergySocPercent ?: return Interpretation.SINGLE_LEVEL
+            val b = interceptKwh ?: return Interpretation.SINGLE_LEVEL
+            if (spreadPoints < MIN_SPREAD_POINTS || pairs < MIN_LEVELS) return Interpretation.TOO_CLOSE
+            return when {
+                abs(b) <= maxResidualKwh(usableCapacityKwh) -> Interpretation.PROPORTIONAL
+                zero > 0 -> Interpretation.BOTTOM_RESERVE_EXCLUDED
+                else -> Interpretation.ENERGY_BELOW_ZERO_DISPLAYED
+            }
+        }
+    }
+
+    enum class Interpretation {
+        /** One level only: only the proportional ratio is known. */
+        SINGLE_LEVEL,
+
+        /** A line exists but the levels are too few or too close to read anything into it. */
+        TOO_CLOSE,
+
+        /** Energy proportional to the level: full energy = slope × 100 (capacity basis to compare with SoH). */
+        PROPORTIONAL,
+
+        /** Energy reaches zero above a displayed 0 %: the signal leaves a bottom reserve out. */
+        BOTTOM_RESERVE_EXCLUDED,
+
+        /** Energy still positive at a displayed 0 %: the signal includes a reserve below the displayed scale. */
+        ENERGY_BELOW_ZERO_DISPLAYED,
     }
 
     enum class Result {

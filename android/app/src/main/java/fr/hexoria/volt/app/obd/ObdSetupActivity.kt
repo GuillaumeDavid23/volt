@@ -36,7 +36,6 @@ import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.ev.obd.AdapterCandidate
-import fr.hexoria.volt.ev.obd.DeviceKind
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.obd.ObdFit
 import fr.hexoria.volt.ev.obd.ObdMatch
@@ -102,7 +101,7 @@ class ObdSetupFragment : Fragment() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val d = result.device
             val name = result.scanRecord?.deviceName ?: runCatching { d.name }.getOrNull()
-            add(AdapterCandidate(d.address, name, kindOf(d), d.bondState == BluetoothDevice.BOND_BONDED, result.rssi))
+            add(ObdDevicePicker.candidate(d, d.bondState == BluetoothDevice.BOND_BONDED, result.rssi, name))
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -115,10 +114,7 @@ class ObdSetupFragment : Fragment() {
         override fun onReceive(c: Context, intent: Intent) {
             val d = deviceOf(intent) ?: return
             when (intent.action) {
-                BluetoothDevice.ACTION_FOUND -> add(
-                    AdapterCandidate(d.address, runCatching { d.name }.getOrNull(), kindOf(d), false),
-                )
-
+                BluetoothDevice.ACTION_FOUND -> add(ObdDevicePicker.candidate(d, bonded = false))
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> onBondChanged(d)
             }
         }
@@ -161,7 +157,7 @@ class ObdSetupFragment : Fragment() {
             startActivity(VoltVehicleActivity.intent(requireContext(), VoltVehicleActivity.Section.OBD))
         }
         showAll.setOnCheckedChangeListener { _, _ -> renderDevices() }
-        findNext.setOnClickListener { chosen?.let(::connect) }
+        findNext.setOnClickListener { chosen?.let { c -> ObdDevicePicker.confirm(requireContext(), c) { connect(c) } } }
         show(Step.PLUG)
     }
 
@@ -251,7 +247,7 @@ class ObdSetupFragment : Fragment() {
             return
         }
         adapter.bondedDevices.orEmpty().forEach {
-            add(AdapterCandidate(it.address, runCatching { it.name }.getOrNull(), kindOf(it), bonded = true))
+            add(ObdDevicePicker.candidate(it, bonded = true))
         }
         if (!scanning) {
             scanning = true
@@ -334,6 +330,7 @@ class ObdSetupFragment : Fragment() {
     private fun rowText(c: AdapterCandidate, all: List<AdapterCandidate>): String {
         val details = listOfNotNull(
             getString(R.string.volt_setup_likely).takeIf { c.likelyObd },
+            getString(R.string.volt_obd_not_adapter_label).takeIf { c.notAdapter },
             getString(R.string.volt_setup_paired).takeIf { c.bonded },
             getString(R.string.volt_setup_needs_pairing).takeIf { c.needsPairing },
         )
@@ -513,13 +510,6 @@ class ObdSetupFragment : Fragment() {
         const val SEARCH_MS = 12_000L
         const val TICK_MS = 1_000L
         const val MIN_ROW_DP = 56
-
-        fun kindOf(d: BluetoothDevice): DeviceKind = when (runCatching { d.type }.getOrDefault(0)) {
-            BluetoothDevice.DEVICE_TYPE_CLASSIC -> DeviceKind.CLASSIC
-            BluetoothDevice.DEVICE_TYPE_LE -> DeviceKind.LE
-            BluetoothDevice.DEVICE_TYPE_DUAL -> DeviceKind.DUAL
-            else -> DeviceKind.UNKNOWN
-        }
 
         @Suppress("DEPRECATION") // getParcelableExtra(String, Class) needs API 33.
         fun deviceOf(intent: Intent): BluetoothDevice? = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)

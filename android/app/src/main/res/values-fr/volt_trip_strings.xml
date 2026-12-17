@@ -121,4 +121,15 @@
     <item quantity="one">−%d recharge</item>
     <item quantity="other">−%d recharges</item>
   </plurals>
+  <string name="volt_replace_title">Remplacer %1$s</string>
+  <string name="volt_replace_searching">Recherche des bornes proches…</string>
+  <string name="volt_replace_none">Aucune autre borne proche ne permet ce trajet.</string>
+  <string name="volt_replace_auto">Laisser VoltNav choisir</string>
+  <string name="volt_replace_same_time">même durée</string>
+  <string name="volt_replace_more_time">+%1$s</string>
+  <string name="volt_replace_less_time">−%1$s</string>
+  <string name="volt_replace_cost">≈ %1$s</string>
+  <string name="volt_replace_detour">détour %1$d km</string>
+  <string name="volt_replace_replans">les arrêts suivants sont replanifiés</string>
+  <string name="volt_replace_failed">Le trajet a changé entre-temps : réessayez.</string>
 </resources>

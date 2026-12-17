@@ -69,6 +69,8 @@ object VoltTripSheetView {
 
         fun replaceCharger(stationId: String) = Unit
 
+        fun removeStop(stationId: String) = Unit
+
         fun chargerDetails(step: TripSheet.Step.Charge) = Unit
 
         fun checkAvailability(button: View) = Unit
@@ -110,8 +112,11 @@ object VoltTripSheetView {
         val totalS = option?.totalS?.roundToLong() ?: input.routerDriveS
         val km = option?.distanceKm ?: input.routerKm
         header.findViewById<TextView>(R.id.volt_trip_total).text = total(ctx, totalS, km)
-        val facts = header.findViewById<TextView>(R.id.volt_trip_facts)
-        val energy = header.findViewById<TextView>(R.id.volt_trip_energy)
+        // The rest of the summary sits full width below the headline and its buttons (volt_trip_summary).
+        val summary = summaryOf(header)
+        summary.isVisible = header.isVisible
+        val facts = summary.findViewById<TextView>(R.id.volt_trip_facts)
+        val energy = summary.findViewById<TextView>(R.id.volt_trip_energy)
         facts.isVisible = option != null
         energy.isVisible = option != null
         if (option == null) return
@@ -133,6 +138,10 @@ object VoltTripSheetView {
         ).joinToString(SEP)
         energy.setOnClickListener { actions.setPrices() }
     }
+
+    /** The summary block of the sheet [header] belongs to; [header] itself in a layout without one. */
+    @JvmStatic
+    fun summaryOf(header: View): View = header.rootView.findViewById(R.id.volt_trip_summary) ?: header
 
     /** « 9 h 42 » in the headline size, then «  681 km » smaller on the same line. */
     private fun total(ctx: Context, seconds: Long, km: Double): CharSequence {
@@ -411,7 +420,9 @@ object VoltTripSheetView {
         ).joinToString(SEP)
         row.findViewById<MaterialButton>(R.id.volt_trip_stop_remove).apply {
             setText(if (step.stop.driverStop) R.string.volt_trip_stop_remove else R.string.volt_trip_stop_replace)
-            setOnClickListener { actions.replaceCharger(station.id) }
+            setOnClickListener {
+                if (step.stop.driverStop) actions.removeStop(station.id) else actions.replaceCharger(station.id)
+            }
         }
         row.findViewById<View>(R.id.volt_trip_stop_details).setOnClickListener { actions.chargerDetails(step) }
         val body = row.findViewById<View>(R.id.volt_trip_stop_actions)

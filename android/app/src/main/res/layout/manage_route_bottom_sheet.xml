@@ -12,6 +12,7 @@
     android:layout_height="match_parent"
     android:backgroundTint="@color/routing_bottom_manage_route_background">
 
+    <!-- Volt: fading edges, so text scrolled under the transport modes bar fades out instead of half showing (V3). -->
     <androidx.recyclerview.widget.RecyclerView
       android:id="@+id/manage_route_list"
       android:layout_width="match_parent"
@@ -20,6 +21,8 @@
       android:paddingEnd="@dimen/margin_half_plus"
       android:paddingBottom="@dimen/routing_bottom_buttons_max_height"
       android:clipToPadding="false"
+      android:fadingEdgeLength="@dimen/volt_space_xl"
+      android:requiresFadingEdge="vertical"
       app:layout_constrainedHeight="true"
       tools:itemCount="5"
       tools:listitem="@layout/manage_route_list_item" />

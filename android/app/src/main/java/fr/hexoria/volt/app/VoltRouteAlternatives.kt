@@ -41,10 +41,22 @@ object VoltRouteAlternatives {
     /** Index of the shown route among the router's variants (0 when it offers one route). */
     fun activeVariant(): Int = cached.indexOfFirst { it.first.active }.coerceAtLeast(0)
 
-    /** Plans every variant for request [generation]. Nothing when the router offers a single route. */
-    fun refresh(context: Context, generation: Int, soc: Double, prefs: PlannerPreferences, excluded: Set<String>) {
+    /**
+     * Plans every variant for request [generation]. Nothing when the router offers a single route. [routeIsTheTrip]
+     * false while the route goes through VoltNav's charging stops: its variants all pass by those chargers (Amiens
+     * 50 %: « 57 min · 61 km » through the old charger), so the geometry of the last route without them is kept.
+     */
+    @Suppress("LongParameterList")
+    fun refresh(
+        context: Context,
+        generation: Int,
+        soc: Double,
+        prefs: PlannerPreferences,
+        excluded: Set<String>,
+        routeIsTheTrip: Boolean,
+    ) {
         val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
-        if (variants.size >= 2) {
+        if (routeIsTheTrip) {
             // Read the geometry on the main thread, where the routing session lives; plan off it.
             cached = variants.indices.map { i ->
                 variants[i] to Framework.nativeGetRouteVariantEnergyProfile(i)?.let { RouteCorridor.fromFlat(it) }
@@ -87,6 +99,7 @@ object VoltRouteAlternatives {
             main.post {
                 if (VoltTripPrep.prep.isCurrent(generation) && VoltTripPrep.options.offer(options)) {
                     VoltTripPrep.notifyChanged()
+                    VoltTripPrep.considerPreferred()
                 }
             }
         }

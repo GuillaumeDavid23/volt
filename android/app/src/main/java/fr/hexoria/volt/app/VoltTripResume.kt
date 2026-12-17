@@ -10,7 +10,6 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
-import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.trip.ResumeDecision
@@ -18,6 +17,7 @@ import fr.hexoria.volt.ev.trip.ResumePolicy
 import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * Smart resume of an interrupted trip (Waze-like). While guiding, the trip is saved every minute and at each event
@@ -140,7 +140,10 @@ object VoltTripResume {
             socOrigin = battery?.origin,
             socTimeMs = battery?.timestampMs,
             remainingKm = info?.let { VoltNavBattery.remainingKm(it) },
-            remainingS = info?.totalTimeInSeconds?.toDouble(),
+            // Charging still ahead included, as the panel and the notification count it (A6: « 56min » for 1 h 04).
+            remainingS = info?.let {
+                VoltNavTrip.summary(ctx, it)?.times?.totalSeconds?.toDouble() ?: it.totalTimeInSeconds.toDouble()
+            },
             lastActivityMs = now(),
             charging = status == TripSnapshot.Status.CHARGING,
         )
@@ -211,9 +214,9 @@ object VoltTripResume {
         prefs()?.edit()?.remove(KEY)?.apply()
     }
 
-    private fun remaining(ctx: Context, s: TripSnapshot): String? {
+    internal fun remaining(ctx: Context, s: TripSnapshot): String? {
         val km = s.remainingKm ?: return null
-        val time = s.remainingS?.let { StringUtils.nativeFormatRoutingDuration(it.roundToInt()) }
+        val time = s.remainingS?.let { VoltNavTrip.duration(ctx, it.roundToLong()) }
         return if (time != null) {
             ctx.getString(R.string.volt_resume_remaining, km.roundToInt(), time)
         } else {

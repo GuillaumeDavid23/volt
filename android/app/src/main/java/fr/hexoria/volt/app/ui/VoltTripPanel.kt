@@ -51,12 +51,15 @@ object VoltTripPanel {
         val details = root.findViewById<View>(R.id.volt_trip_details)
         val show = info != null && VoltTripPrep.applies()
         header.isVisible = show
+        VoltTripSheetView.summaryOf(header).isVisible = show
         details?.isVisible = show
         if (!show) return false
         val state = VoltTripPrep.state()
         VoltTripSheetView.bind(header, details, input(header.context, info!!, state), Actions(header.context))
-        bindStatus(header, state)
-        bindAsk(header, state)
+        // Status, rescue button and level question are in the full-width summary below the headline.
+        val summary = VoltTripSheetView.summaryOf(header)
+        bindStatus(summary, state)
+        bindAsk(summary, state)
         return true
     }
 
@@ -117,7 +120,9 @@ object VoltTripPanel {
 
         override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.notifyChanged() }
 
-        override fun replaceCharger(stationId: String) {
+        override fun replaceCharger(stationId: String) = VoltReplaceDialog.show(ctx, stationId) { removeStop(it) }
+
+        override fun removeStop(stationId: String) {
             Framework.nativeGetRoutePoints()
                 .firstOrNull { !it.mIsPassed && VoltAutoStops.chargeEntry(it)?.stationId == stationId }
                 ?.let { VoltTripPrep.removeStop(it) }

@@ -88,6 +88,7 @@ object VoltPrepScenes {
     private fun fill(p: View, input: VoltTripSheetView.Input, openFirst: Boolean) {
         VoltTripSheetView.collapseAll()
         p.findViewById<View>(R.id.volt_trip_header).isVisible = true
+        p.findViewById<View>(R.id.volt_trip_summary).isVisible = true
         p.findViewById<View>(R.id.volt_trip_details).isVisible = true
         p.findViewById<View>(R.id.volt_route_vehicle).isVisible = true
         p.findViewById<TextView>(R.id.volt_route_vehicle_name).text = "Peugeot e-208 (2020)"

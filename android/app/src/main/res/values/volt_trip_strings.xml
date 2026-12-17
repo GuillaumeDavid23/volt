@@ -124,4 +124,15 @@
     <item quantity="one">−%d charge</item>
     <item quantity="other">−%d charges</item>
   </plurals>
+  <string name="volt_replace_title">Replace %1$s</string>
+  <string name="volt_replace_searching">Looking for chargers nearby…</string>
+  <string name="volt_replace_none">No other charger nearby keeps this trip possible.</string>
+  <string name="volt_replace_auto">Let VoltNav choose</string>
+  <string name="volt_replace_same_time">same time</string>
+  <string name="volt_replace_more_time">+%1$s</string>
+  <string name="volt_replace_less_time">−%1$s</string>
+  <string name="volt_replace_cost">≈ %1$s</string>
+  <string name="volt_replace_detour">detour %1$d km</string>
+  <string name="volt_replace_replans">the stops after it are planned again</string>
+  <string name="volt_replace_failed">The trip changed meanwhile: try again.</string>
 </resources>

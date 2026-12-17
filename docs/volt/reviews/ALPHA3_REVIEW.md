@@ -1,4 +1,4 @@
-# Alpha 3 : bilan de la nuit du 16 au 17/12/2026, pour contre-expertise
+# Alpha 3 : bilan au 17/12/2026, pour contre-expertise
 
 PR #43 (`claude/project-thread-ib40yx` → `integration/alpha-3`), brouillon. Plan et décisions : [`../ALPHA3_PLAN.md`](../ALPHA3_PLAN.md) §10 (un paragraphe par jalon). État par lot : [`../ROADMAP.md`](../ROADMAP.md), section Alpha 3.
 
@@ -30,8 +30,8 @@ Captures (Robolectric, clair, sombre, français) : scènes `40-a3-*` à `45-a3-*
 ## 3. Bloqué ou non fait
 
 - **Péages chiffrés (A3-6)** : appariement des barrières et sorties de l'itinéraire avec les grilles APRR/AREA (C++, sens, système fermé) et vérification des grilles extraites par un particulier. Non fait.
-- **Android Auto** : ni coût, ni comparaison, ni recharge accompagnée. Le téléphone seulement.
-- **Recalcul après une recharge** plus courte ou plus longue que prévu : le niveau confirmé alimente l'estimation d'arrivée, pas un nouveau plan.
+- **Android Auto** : voir §4 quater.
+- ~~Recalcul après une recharge~~ : fait le 17/12, voir §4 ter.
 - **Précision ±5 points après 100 km** (critère J3) : non mesurée, faute de trajets enregistrés avec niveaux de référence.
 - **Température** absente du modèle de consommation.
 - **Signalement d'un itinéraire précis** (A3-12) : non fait.
@@ -44,9 +44,43 @@ Captures (Robolectric, clair, sombre, français) : scènes `40-a3-*` à `45-a3-*
 4. Écran véhicule > Recharger : démarrer à 30 %, changer la puissance, « Je repars » préréglé sur l'estimation.
 5. Un trajet guidé de plus de 5 minutes, puis arrêt du guidage : le volet de retour apparaît une fois sur la carte.
 
-## 4 bis. Correctif du 17/12 (relecture avant livraison)
+## 4 bis. OBD2 : correctif du catalogue, puis association générique (17/12)
 
-Régression OBD2 trouvée en relisant J1 avec J2 : un véhicule choisi dans le catalogue ouvert (identifiant `openev:…`) ne correspondait jamais à l'identifiant du profil OBD2 du laboratoire (`peugeot-e208-2020`), donc l'adaptateur n'était jamais lu, même après l'avoir associé. Nouvelle règle (`ObdOwnership.mayRead`) : un adaptateur associé à un véhicule est lu pour ce véhicule ; un véhicule issu d'un profil VoltNav doit utiliser ce profil dans le laboratoire ; un véhicule du catalogue ouvert ou saisi à la main est lu une fois l'adaptateur associé, ou sans association s'il est le seul véhicule électrique du garage. Test `anOpenCatalogueCarIsReadOncePairedOrWhenItIsTheOnlyElectricOne`.
+Régression trouvée en relisant J1 avec J2 : un véhicule choisi dans le catalogue ouvert (`openev:…`) ne correspondait jamais au profil OBD2 du laboratoire, donc l'adaptateur n'était jamais lu. Un premier correctif (4cc1a61c) a été remplacé le jour même, à la demande de Guillaume (la e-208 est le véhicule de référence des essais, pas une cible), par une règle identique pour toutes les marques :
+
+- **Catalogue et profils OBD2 séparés.** `GarageVehicle.catalogId` dit ce qu'est la voiture ; `GarageVehicle.obdProfileId` dit comment lire sa batterie. Chaque véhicule a son profil et son adaptateur.
+- **Lecture** (`ObdOwnership.mayRead`) : le véhicule actif est électrique, associé au profil choisi dans le laboratoire, et l'adaptateur est le sien s'il en a un attitré. Plus d'exception « seul véhicule électrique » : elle aurait lu les identifiants d'une marque sur une autre.
+- **Couverture** : chaque profil déclare les voitures qu'il couvre (`ObdFitment` : marque, modèle, années, ou même plateforme seulement). `ObdCompatibility` donne l'adéquation (modèle, partielle, aucune) et le niveau de preuve (testé physiquement, simulé, théorique). Le laboratoire affiche les deux. Choisir un profil l'associe au véhicule actif ; un profil qui ne cite pas la voiture est signalé, pas interdit (lecture seule, validation du conducteur toujours exigée).
+- **Migration** : un réglage de laboratoire antérieur est associé seulement s'il n'y a pas d'ambiguïté (un seul véhicule électrique que le profil couvre au niveau du modèle).
+- **Paramètres réellement disponibles** : `SignalAvailability` classe chaque signal (disponible, absent, incohérent, inconnu) ; le silence d'une voiture endormie ne compte pas. Le laboratoire liste ce que la voiture ne fournit pas.
+- **Plus aucun e-208 par défaut** : sans véhicule configuré, un profil générique sans marque (`VehicleProfile.GENERIC_EV`, 50 kWh, 170 Wh/km) ; le simulateur prend le profil du véhicule actif. Seule exception assumée : un utilisateur de l'Alpha 1 ou 2 qui avait déjà saisi un niveau garde le véhicule par défaut de l'époque, qui était la e-208.
+- Matrice : [`../OBD2_COMPATIBILITY.md`](../OBD2_COMPATIBILITY.md) (vérifiée par `ObdCompatibilityTest`). Aucun profil n'est « testé physiquement ».
+
+Tests : `ObdCompatibilityTest` (Peugeot, Hyundai, Opel, Renault non pris en charge, thermique, année inconnue, migration, fichier), `SignalAvailabilityTest`, `GarageTest`. Liste blanche `Elm327.isAllowed` inchangée.
+
+## 4 ter. Recalcul après recharge (17/12)
+
+Quand le conducteur confirme son niveau en repartant (curseur préréglé sur la mesure OBD2 fraîche s'il y en a une, sinon sur l'estimation), `ChargeReplanner` recalcule la suite de l'itinéraire en cours :
+
+- les arrêts prévus suffisent : ils sont gardés, avec leurs nouveaux niveaux cibles (« prochaine recharge à X, arrivée vers Y % ») ;
+- un arrêt devient inutile (plus chargé que prévu) : « Retirer l'arrêt » ou « Garder mon itinéraire » ;
+- les arrêts prévus ne suffisent plus : d'autres bornes **du même itinéraire** sont proposées, et l'itinéraire ne change que si le conducteur accepte ;
+- aucune borne connue ne suffit : « Continuer la recharge » relance le suivi.
+
+Modifier les arrêts pendant un guidage ramène à l'aperçu de l'itinéraire (comportement existant de VoltNav pour tout changement d'arrêt) : un message demande d'appuyer sur Démarrer. Tests : `ChargeReplannerTest` (8 cas : plus, moins, autant chargé, impossible, borne quittée, sans arrêt prévu, découpe de l'itinéraire, appariement). Avec ou sans OBD2, seul le préréglage du curseur change. Non essayé sur téléphone.
+
+## 4 quater. Android Auto : blocages précis
+
+Ce qui marche déjà dans Android Auto suit automatiquement le véhicule actif du garage (batterie, autonomie, arrivée estimée, arrêts de recharge marqués) : `VoltCarUi` et `VoltCarTrip` lisent `VoltVehicle.snapshot`. Compilation et tests Robolectric `libs/car` verts.
+
+| Fonction | État AA | Blocage |
+|---|---|---|
+| Coût du trajet, comparaison | absent | Ajout possible dans le modèle de l'aperçu d'itinéraire, mais non vérifiable sans écran AA (DHU ou voiture) : reporté, pour ne pas livrer à l'aveugle. |
+| Recharge accompagnée, recalcul | téléphone seulement | Voulu : à l'arrêt, sur le téléphone. |
+| Choix du véhicule | téléphone seulement | Voulu : jamais de changement de véhicule en roulant. |
+| Retours de trajet | téléphone seulement | Voulu : après le trajet. |
+
+Le blocage restant est donc l'essai physique (DHU sur le PC ou voiture), pas le code. La livraison téléphone n'en dépend pas.
 
 ## 5. Tests lancés cette nuit
 

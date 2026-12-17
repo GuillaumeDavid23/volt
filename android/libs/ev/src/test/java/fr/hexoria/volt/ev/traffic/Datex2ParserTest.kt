@@ -217,4 +217,52 @@ class Datex2ParserTest {
             // expected: the decompressed size is checked, not the compressed one
         }
     }
+
+    // --- licence fields: producer, safety category, official diversion ------------------------------
+
+    private fun record(type: String, body: String) = situation(body)
+        .replace("xsi:type=\"RoadOrCarriagewayOrLaneManagement\"", "xsi:type=\"$type\"")
+        .replace("VALID_PERIOD", "")
+
+    @Test
+    fun producerComesFromEachRecord() {
+        val event = situations().events.first { it.id == "261216-000693-1" }
+        assertEquals("DIR Nord", event.producer)
+        val none = parse(record("Accident", "")).events.single()
+        assertNull(none.producer)
+    }
+
+    @Test
+    fun safetyCategoriesFollowTheRecordOnly() {
+        fun safety(type: String, body: String = "") = parse(record(type, body)).events.single().safety
+        assertEquals(SafetyCategory.UNSECURED_ACCIDENT_AREA, safety("Accident"))
+        assertEquals(
+            SafetyCategory.WRONG_WAY_DRIVER,
+            safety("VehicleObstruction", "<vehicleObstructionType>vehicleOnWrongCarriageway</vehicleObstructionType>"),
+        )
+        assertEquals(SafetyCategory.OBSTACLE_ON_ROAD, safety("AnimalPresenceObstruction"))
+        assertEquals(SafetyCategory.SLIPPERY_ROAD, safety("WeatherRelatedRoadConditions"))
+        assertEquals(
+            SafetyCategory.REDUCED_VISIBILITY,
+            safety("PoorEnvironmentConditions", "<poorEnvironmentType>denseFog</poorEnvironmentType>"),
+        )
+        assertNull(safety("PoorEnvironmentConditions", "<poorEnvironmentType>strongWinds</poorEnvironmentType>"))
+        assertEquals(
+            SafetyCategory.SHORT_TERM_ROADWORKS,
+            safety("MaintenanceWorks", "<roadworksDuration>shortTerm</roadworksDuration>"),
+        )
+        assertNull(safety("MaintenanceWorks", "<roadworksDuration>longTerm</roadworksDuration>"))
+        assertNull(safety("RoadOrCarriagewayOrLaneManagement"))
+    }
+
+    @Test
+    fun officialDiversionKeepsThePublishedText() {
+        val comment = """<generalPublicComment><comment><values><value lang="fr">Déviation par la D7</value>
+            </values></comment><commentType>description</commentType></generalPublicComment>"""
+        assertEquals(
+            "Déviation par la D7",
+            parse(record("ReroutingManagement", comment)).events.single().officialDiversion,
+        )
+        assertNull(parse(record("Accident", comment)).events.single().officialDiversion)
+    }
 }

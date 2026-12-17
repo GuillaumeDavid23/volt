@@ -87,8 +87,78 @@ object Datex2Parser {
             source = source,
             observedMs = record.firstChild("situationRecordObservationTime")?.text()?.let(Iso8601::parseMillis),
             schedule = spec?.let(::schedule) ?: ValiditySchedule.Continuous,
+            producer = record.firstChild("source")?.firstChild("sourceIdentification")?.text()?.let(::producerName),
+            safety = safetyCategory(record),
+            officialDiversion = if (xsiType(record) == "ReroutingManagement") {
+                record.descendants("generalPublicComment")
+                    .firstOrNull { it.firstChild("commentType")?.text() == "description" }
+                    ?.firstDescendant("value")?.text() ?: "Déviation"
+            } else {
+                null
+            },
         )
     }
+
+    /**
+     * "Direction interdépartementale des routes/DIR Nord" → "DIR Nord", "Société concessionnaire
+     * d'autoroute/APRR" → "APRR"; other "organisation/unit" values are kept whole ("Gendarmerie – CORG").
+     */
+    internal fun producerName(raw: String): String? {
+        val parts = raw.split('/').map { it.trim() }.filter { it.isNotEmpty() }
+        return when {
+            parts.isEmpty() -> null
+            parts.size >= 2 && PARENT_ORGANISATIONS.any { parts[0].startsWith(it, ignoreCase = true) } -> parts.last()
+            else -> parts.joinToString(" – ")
+        }
+    }
+
+    private val PARENT_ORGANISATIONS = listOf("Direction interdépartementale des routes", "Société concessionnaire")
+
+    private fun xsiType(record: Element) = record.getAttributeNS(XSI, "type").substringAfter(':')
+
+    /**
+     * Safety-related minimum information (règlement (UE) 886/2013). Only what the record states is used:
+     * "unsecured" or "unmanaged" are not published as such, so an accident is an accident area and no record
+     * is classified [SafetyCategory.UNMANAGED_BLOCKAGE] until a feed says so.
+     */
+    private fun safetyCategory(record: Element): SafetyCategory? {
+        fun has(tag: String, values: Set<String>) = record.descendants(tag).any { it.text() in values }
+        return when (xsiType(record)) {
+            "Accident" -> SafetyCategory.UNSECURED_ACCIDENT_AREA
+
+            "VehicleObstruction" -> if (has("vehicleObstructionType", setOf("vehicleOnWrongCarriageway"))) {
+                SafetyCategory.WRONG_WAY_DRIVER
+            } else {
+                SafetyCategory.OBSTACLE_ON_ROAD
+            }
+
+            "AnimalPresenceObstruction", "GeneralObstruction", "EnvironmentalObstruction" ->
+                SafetyCategory.OBSTACLE_ON_ROAD
+
+            "WeatherRelatedRoadConditions", "NonWeatherRelatedRoadConditions" -> SafetyCategory.SLIPPERY_ROAD
+
+            "PoorEnvironmentConditions" -> if (has("poorEnvironmentType", VISIBILITY)) {
+                SafetyCategory.REDUCED_VISIBILITY
+            } else {
+                null
+            }
+
+            "MaintenanceWorks", "ConstructionWorks" -> if (has("roadworksDuration", SHORT_TERM)) {
+                SafetyCategory.SHORT_TERM_ROADWORKS
+            } else {
+                null
+            }
+
+            else -> null
+        }
+    }
+
+    private val SHORT_TERM = setOf("shortTerm", "veryShortTerm")
+
+    private val VISIBILITY = setOf(
+        "fog", "denseFog", "freezingFog", "patchyFog", "smokeHazard", "sprayHazard", "visibilityReduced",
+        "heavySnowfall", "blowingSnow", "sandStorms", "duststorms",
+    )
 
     /**
      * Interprets one `validPeriod` made of a daily time window and optional week days. Anything else
@@ -136,7 +206,7 @@ object Datex2Parser {
     )
 
     private fun eventType(record: Element): TrafficEventType {
-        val xsiType = record.getAttributeNS(XSI, "type").substringAfter(':')
+        val xsiType = xsiType(record)
         val management = record.firstChild("roadOrCarriagewayOrLaneManagementType")?.text()
         return when (xsiType) {
             "RoadOrCarriagewayOrLaneManagement" -> when (management) {

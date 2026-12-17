@@ -64,6 +64,9 @@ supprimer ce service et `network_mode`, puis dans `dashboard` mettre `LISTEN_HOS
 
 ## 5. Mettre à jour
 
+- Le tableau partage le réseau du conteneur Tailscale : après un redémarrage de `tailscale` seul, recréer aussi le
+  tableau (`docker compose up -d --force-recreate`), sinon la page répond 502.
+
 - Les données : rien à faire, elles viennent de GitHub chaque minute.
 - La branche lue : `ref` dans `projects.json` (aujourd'hui `integration/alpha-2`, plus tard `main`), puis redémarrer.
 - Le code du tableau (après une modification de `status.py` ou `server.py` dans le dépôt) : recopier le dossier

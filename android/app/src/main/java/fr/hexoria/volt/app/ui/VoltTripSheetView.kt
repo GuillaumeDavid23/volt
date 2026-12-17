@@ -221,12 +221,13 @@ object VoltTripSheetView {
         details.findViewById<View>(R.id.volt_trip_alternatives_title).isVisible = cards.isNotEmpty()
         details.findViewById<View>(R.id.volt_trip_alternatives_scroll).isVisible = cards.isNotEmpty()
         list.removeAllViews()
+        val shownId = input.sheet?.shown?.id
         val inflater = LayoutInflater.from(ctx)
         for (card in cards) {
             val o = card.option
             val row = inflater.inflate(R.layout.volt_trip_alternative, list, false)
             row.findViewById<TextView>(R.id.volt_trip_alt_tag).apply {
-                val tag = card.tag?.let { tagText(it) } ?: R.string.volt_trip_card_shown.takeIf { o.active }
+                val tag = card.tag?.let { tagText(it) } ?: R.string.volt_trip_card_shown.takeIf { o.id == shownId }
                 isInvisible = tag == null
                 tag?.let(::setText)
             }
@@ -248,9 +249,11 @@ object VoltTripSheetView {
                 isVisible = line != null
                 text = line
             }
-            row.isSelected = o.active
+            val isShown = o.id == shownId
+            row.isSelected = isShown
             row.contentDescription = null
-            if (!o.active) row.setOnClickListener { actions.chooseRoute(o) }
+            // Every card but the shown route's can be chosen, whatever flag a late estimate carries.
+            if (!isShown) row.setOnClickListener { actions.chooseRoute(o) }
             list.addView(row)
         }
     }

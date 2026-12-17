@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import android.util.Log
+import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
@@ -9,15 +10,15 @@ import fr.hexoria.volt.ev.charge.ChargeTariffPack
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import java.util.Calendar
 import java.util.concurrent.Executors
-import java.util.zip.GZIPInputStream
 
 /**
- * Ad hoc charging prices from QualiCharge (assets/volt/charge_tariffs.tsv.gz), read once in the background. Until
- * it is read, or for a station it does not list, prices are unknown and the vehicle's fallback price applies.
+ * Ad hoc charging prices from QualiCharge (assets/volt/charge_tariffs.tsv.gz in the sources, shipped gunzipped by the
+ * Gradle plugin: [PackedAsset]), read once in the background. Until it is read, or for a station it does not list,
+ * prices are unknown and the vehicle's fallback price applies.
  */
 object VoltChargeTariffs {
     private const val TAG = "VoltTariffs"
-    private const val ASSET = "volt/charge_tariffs.tsv.gz"
+    private const val ASSET = "volt/charge_tariffs.tsv"
     private const val MIN_PER_HOUR = 60
 
     @Volatile
@@ -32,7 +33,7 @@ object VoltChargeTariffs {
         val app = context.applicationContext
         worker.execute {
             runCatching {
-                GZIPInputStream(app.assets.open(ASSET)).bufferedReader().use { ChargeTariffPack.parse(it) }
+                PackedAsset.reader(ASSET, app.assets::open).use { ChargeTariffPack.parse(it) }
             }.onSuccess {
                 pack = it
                 Log.i(TAG, "Charging tariffs: ${it.size} stations, ${it.generated}")

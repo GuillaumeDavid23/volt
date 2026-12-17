@@ -22,7 +22,9 @@ import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.obd.EnergyLabRecorder
 import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
 import fr.hexoria.volt.app.obd.ObdReadingsStore
+import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.DrivingDetector
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
@@ -31,6 +33,7 @@ import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteProfileCache
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.SocEstimator
+import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
@@ -148,17 +151,22 @@ object VoltSetup {
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
-        // OBD2 first, then the typed level, then the estimate carried forward from whichever was last reliable.
-        val provider: VehicleDataProvider? = when {
-            energy == null -> null
-            obd != null -> PriorityVehicleDataProvider(listOf(obd, manual, estimate))
-            manual.lastBattery != null -> PriorityVehicleDataProvider(listOf(manual, estimate))
-            else -> null
-        }
+        val provider = if (energy == null) null else providerOf(obd)
         provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
         VoltVehicle.use(provider, energy ?: VoltVehicle.profile)
         startLearning(app)
         installLifecycle(app)
+    }
+
+    /** OBD2 first, then the typed level, then the estimate carried forward from whichever was last reliable. */
+    private fun providerOf(obd: ObdVehicleDataProvider?): VehicleDataProvider? = when {
+        obd != null -> PriorityVehicleDataProvider(listOf(obd, manual, estimate))
+
+        manual.lastBattery != null || estimate.lastBattery != null -> PriorityVehicleDataProvider(
+            listOf(manual, estimate),
+        )
+
+        else -> null
     }
 
     /**
@@ -320,22 +328,36 @@ object VoltSetup {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
             val now = System.currentTimeMillis()
             // VoltGarage.update has already saved the new selection: selected() is the vehicle start() will use.
+            // A typed level that expired while driving leaves as the estimate carried from it (A7 after a trip).
+            val leaving = ManualLevels.leaving(manual.lastBattery, estimate.lastBattery, now)
             val (levels, back) = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
-                .switchVehicle(previousVehicleId, manual.lastBattery, VoltGarage.selected(context)?.id, now)
+                .switchVehicle(previousVehicleId, leaving, VoltGarage.selected(context)?.id, now)
             prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
             manual.clear()
             estimate.clear()
-            back?.let { manual.restore(it.socPercent, it.timestampMs, it.validUntilMs) }
+            when {
+                back == null -> Unit
+
+                back.estimated -> estimate.resume(
+                    BatteryState(
+                        back.socPercent,
+                        back.timestampMs,
+                        DataOrigin.ESTIMATED,
+                        source = TelemetrySource.ESTIMATE,
+                        trust = DataTrust.ESTIMATED,
+                        uncertaintyPoints = back.uncertaintyPoints,
+                    ),
+                )
+
+                else -> manual.restore(back.socPercent, back.timestampMs, back.validUntilMs)
+            }
             saveManual(context)
             obdLog.event(
-                "garage: active vehicle changed, " +
-                    if (back !=
-                        null
-                    ) {
-                        "its own typed level restored: ${back.socPercent.toInt()} %"
-                    } else {
-                        "battery level cleared"
-                    },
+                "garage: active vehicle changed, " + when {
+                    back == null -> "battery level cleared"
+                    back.estimated -> "its own estimate restored: ${back.socPercent.toInt()} %"
+                    else -> "its own typed level restored: ${back.socPercent.toInt()} %"
+                },
             )
         }
         start(context)

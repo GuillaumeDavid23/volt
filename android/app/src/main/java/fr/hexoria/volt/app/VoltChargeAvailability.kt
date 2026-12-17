@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import fr.hexoria.volt.ev.Availability
+import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.charge.AvailabilityPolicy
 import fr.hexoria.volt.ev.charge.ChargeAvailability
@@ -13,7 +14,6 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
-import java.util.zip.GZIPInputStream
 
 /**
  * Charger statuses published by QualiCharge (IRVE dynamique, Licence Ouverte 2.0), downloaded only when the driver
@@ -23,7 +23,7 @@ import java.util.zip.GZIPInputStream
 object VoltChargeAvailability {
     private const val TAG = "VoltAvailability"
     private const val URL_DYNAMIC = "https://proxy.transport.data.gouv.fr/resource/qualicharge-irve-dynamique"
-    private const val POINTS_ASSET = "volt/charge_points.tsv.gz"
+    private const val POINTS_ASSET = "volt/charge_points.tsv"
     private const val TIMEOUT_MS = 30_000
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -58,7 +58,7 @@ object VoltChargeAvailability {
 
     private fun download(context: Context) {
         val points = HashMap<String, String>()
-        GZIPInputStream(context.assets.open(POINTS_ASSET)).bufferedReader().useLines { lines ->
+        PackedAsset.reader(POINTS_ASSET, context.assets::open).useLines { lines ->
             lines.filterNot { it.startsWith("#") }.forEach { line ->
                 val tab = line.indexOf('\t')
                 if (tab > 0) points[line.substring(0, tab)] = line.substring(tab + 1)

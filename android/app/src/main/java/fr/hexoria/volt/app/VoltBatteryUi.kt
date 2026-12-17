@@ -43,7 +43,11 @@ object VoltBatteryUi {
             },
         )
         telemetry.uncertaintyPoints?.let {
-            lines += context.getString(R.string.volt_battery_uncertainty, it.roundToInt().coerceAtLeast(1))
+            lines +=
+                context.getString(
+                    R.string.volt_battery_uncertainty,
+                    it.roundToInt().coerceIn(1, fr.hexoria.volt.ev.SocEstimator.MAX_REPORTED_POINTS.toInt()),
+                )
         }
         if (obdWaitsForApproval()) lines += context.getString(R.string.volt_battery_obd_not_approved)
         return lines

@@ -7,13 +7,11 @@ import android.os.SystemClock
 import android.util.Log
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.Router
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.ResultCodes
 import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
-import app.organicmaps.sdk.routing.RoutingOptions
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
@@ -24,7 +22,6 @@ import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeChoiceExplainer
-import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -38,6 +35,7 @@ import fr.hexoria.volt.ev.trip.FirstCharger
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.ResumedStops
 import fr.hexoria.volt.ev.trip.RoadDetours
 import fr.hexoria.volt.ev.trip.StopPruning
 import fr.hexoria.volt.ev.trip.StopReplacement
@@ -46,6 +44,7 @@ import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import fr.hexoria.volt.ev.trip.TripOptions
 import fr.hexoria.volt.ev.trip.TripPreparation
+import fr.hexoria.volt.ev.trip.TripSnapshot
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
@@ -300,6 +299,30 @@ object VoltTripPrep {
     internal fun finishKey(): String? =
         Framework.nativeGetRoutePoints().lastOrNull()?.let { TripKey.place(it.mLat, it.mLon) }
 
+    /** A trip being resumed: its stops are checked on the rebuilt route before anything is planned again. */
+    private var resuming: TripSnapshot? = null
+
+    /**
+     * « Resume my trip »: the driver's choices for this destination come back (chargers replaced or taken off), and
+     * VoltNav's stops still ahead are checked from the current position instead of a fresh plan.
+     */
+    @JvmStatic
+    fun resumeFrom(snapshot: TripSnapshot) {
+        excludedFor = TripKey.place(snapshot.destination.lat, snapshot.destination.lon)
+        excluded.clear()
+        excluded += snapshot.excludedIds
+        pinned.clear()
+        pinned += snapshot.pinnedIds
+        VoltRouteAlternatives.forget()
+        resuming = snapshot
+    }
+
+    /** Chargers pinned (« Remplacer ») and excluded for the current destination, for the trip snapshot. */
+    internal fun choices(): Pair<List<String>, List<String>> {
+        if (excludedFor == null || excludedFor != finishKey()) return emptyList<String>() to emptyList()
+        return pinned.toList() to excluded.toList()
+    }
+
     private fun start(corridor: RouteCorridor, hasAutoStops: Boolean) {
         val ctx = appContext ?: return
         val finish = finishKey()
@@ -307,10 +330,11 @@ object VoltTripPrep {
             excluded.clear()
             pinned.clear()
             excludedFor = finish
+            resuming = null
             VoltRouteAlternatives.forget()
         }
         val battery = batteryInput(finish)
-        val key = keyFor(battery)
+        val key = VoltTripInputs.keyFor(appContext!!, battery)
         val current = prep.state
         val settled = when (current) {
             is PrepState.Ready -> onRouteAsPlanned(current.plan?.stops.orEmpty(), hasAutoStops)
@@ -322,7 +346,8 @@ object VoltTripPrep {
             return
         }
         val gen = prep.request(key)
-        options.reset(gen)
+        // Same trip, level and choice on another route: routes already built keep their checked figures.
+        options.reset(gen, choiceKey())
         firstCharger = null
         planCorridor = corridor
         // Weather at the time of passage from now; forecasts arrive in the background and serve the next estimates.
@@ -342,9 +367,39 @@ object VoltTripPrep {
             notifyListeners()
             return
         }
+        val resumed = resuming
+        resuming = null
+        if (resumed != null && hasAutoStops) {
+            checkResumed(gen, corridor, battery.socPercent, resumed)
+            return
+        }
         // A route through VoltNav's stops is not the trip's choice of routes: its variants all go by those chargers.
         VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.prefs, excluded.toSet(), !hasAutoStops)
         plan(gen, corridor, battery.socPercent, prep.prefs)
+    }
+
+    /**
+     * The resumed trip's stops, found on the route rebuilt through them from the current position, are checked leg
+     * by leg like a fresh plan's; only a check that fails plans again (with the driver's choices kept).
+     */
+    private fun checkResumed(gen: Int, corridor: RouteCorridor, soc: Double, snapshot: TripSnapshot) {
+        val driveS = corridor.segments.sumOf { if (it.speedKmh > 0) it.lengthKm / it.speedKmh * S_PER_H else 0.0 }
+        worker.execute {
+            val plan = ResumedStops.plan(snapshot, VoltRouteCharging.stationsAlong(corridor), driveS)
+            main.post {
+                if (!prep.isCurrent(gen)) return@post
+                if (plan == null) {
+                    Log.i(TAG, "Resumed stops not all on the route: planning again")
+                    plan(gen, corridor, soc, prep.prefs)
+                    return@post
+                }
+                Log.i(TAG, "Resumed trip: checking its ${plan.stops.size} stops from here")
+                lastPlan = plan
+                lastCheck = null
+                if (prep.planned(gen, plan)) check(gen, corridor)
+                notifyListeners()
+            }
+        }
     }
 
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
@@ -364,8 +419,8 @@ object VoltTripPrep {
             val plan = planner.plan(corridor.segments, soc, stations, priced).takeIf { it.feasible || stations == all }
                 ?: planner.plan(corridor.segments, soc, all, priced)
             trace.planned(t1 - t0, plan)
-            val why = explain(planner, corridor, soc, stations, priced to plan)
-            val rescue = if (plan.feasible) null else firstCharger(corridor, soc, ends)
+            val why = ChargeChoiceExplainer.explain(planner, corridor.segments, soc, stations, priced, plan)
+            val rescue = if (plan.feasible) null else VoltTripInputs.firstCharger(corridor, soc, ends)
             main.post {
                 if (prep.isCurrent(gen)) {
                     reasons = why
@@ -380,19 +435,6 @@ object VoltTripPrep {
     @Volatile
     var firstCharger: FirstCharger.Choice? = null
         private set
-
-    private fun firstCharger(
-        corridor: RouteCorridor,
-        soc: Double,
-        ends: Pair<Pair<Double, Double>, Pair<Double, Double>>,
-    ): FirstCharger.Choice? {
-        if (corridor.lengthKm <= 0) return null
-        val kwhPerKm = VoltVehicle.estimator.routeKwh(corridor.segments) / corridor.lengthKm
-        val (start, finish) = ends
-        val near = VoltRouteCharging.stationsNear(start.first, start.second, FirstCharger.SEARCH_RADIUS_KM)
-        return FirstCharger.pick(near, start, finish, soc, VoltVehicle.profile, kwhPerKm)
-            ?.also { Log.i(TAG, "No plan from $soc %: first charger ${it.station.id}, ~${it.roadKm.roundToInt()} km") }
-    }
 
     /** « Recharger d'abord à … »: the charger becomes the driver's own stop, and the trip is planned through it. */
     @JvmStatic
@@ -410,30 +452,6 @@ object VoltTripPrep {
     @Volatile
     var reasons: List<ChoiceReason> = emptyList()
         private set
-
-    private fun explain(
-        planner: EVRoutePlanner,
-        corridor: RouteCorridor,
-        soc: Double,
-        stations: List<fr.hexoria.volt.ev.StationOnRoute>,
-        planned: Pair<PlannerPreferences, ChargePlan>,
-    ): List<ChoiceReason> {
-        val (prefs, plan) = planned
-        if (plan.stops.isEmpty()) return emptyList()
-        val fastest = planner.plan(
-            corridor.segments,
-            soc,
-            stations,
-            prefs.copy(choice = ChargeChoiceExplainer.FASTEST),
-        )
-        val choice = prefs.choice
-        val preferredOnly = if (choice.preferredNetworks.isEmpty()) {
-            null
-        } else {
-            planner.plan(corridor.segments, soc, stations.filter { choice.isPreferred(it.station.network) }, prefs)
-        }
-        return ChargeChoiceExplainer.explain(plan, fastest, preferredOnly, choice)
-    }
 
     private fun onPlanned(gen: Int, plan: ChargePlan) {
         if (!prep.isCurrent(gen)) return
@@ -597,18 +615,28 @@ object VoltTripPrep {
     /**
      * The router's default is its fastest drive; once charging is counted another route may clearly beat it
      * ([fr.hexoria.volt.ev.trip.TripOptions.preferred], Amiens 30 %). Shown instead, once per trip and level, never
-     * over the driver's choice.
+     * over the driver's choice. That choice rests on the other route's estimate: when the route really built does
+     * not keep it (Amiens 30 %, candidate 2: estimate 1 h 02 without charge, built 1 h 06 with one), the route whose
+     * figures are checked and better is shown again, once.
      */
     @JvmStatic
     fun considerPreferred() {
         if (prep.state !is PrepState.Ready) return
         val key = choiceKey() ?: return
-        if (key == autoChoiceFor || key == driverChoseFor) return
+        if (key == driverChoseFor || key == autoRevertFor) return
         val better = options.preferred() ?: return
-        autoChoiceFor = key
-        Log.i(TAG, "Route ${better.variant} beats the shown one with charging counted: showing it")
+        if (key == autoChoiceFor) {
+            if (!better.checked) return
+            autoRevertFor = key
+            Log.i(TAG, "Route ${better.variant} kept its checked figures, the automatic choice did not: back to it")
+        } else {
+            autoChoiceFor = key
+            Log.i(TAG, "Route ${better.variant} beats the shown one with charging counted: showing it")
+        }
         main.post { if (better.id.generation == options.generation) select(better) }
     }
+
+    private var autoRevertFor: String? = null
 
     /** Exactly the plan's stops on the route: a stop taken off (« Retirer ») means planning and checking again. */
     private fun onRouteAsPlanned(stops: List<ChargeStop>, hasAutoStops: Boolean): Boolean {
@@ -667,34 +695,6 @@ object VoltTripPrep {
     internal fun batteryInput(finish: String?): BatteryInput {
         val t = VoltVehicle.snapshot()
         return BatteryInput.choose(t.battery, t.usable, assumeFull = finish != null && finish == assumeFullFor)
-    }
-
-    private fun keyFor(battery: BatteryInput): TripKey {
-        val ctx = appContext!!
-        val points = Framework.nativeGetRoutePoints()
-        val startPoint = points.first()
-        val finish = points.last()
-        val vehicle = VoltGarage.selected(ctx)
-        val soc = (battery as? BatteryInput.Use)
-        val variants = fr.hexoria.volt.ev.cost.RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
-        return TripKey(
-            start = TripKey.startPlace(startPoint.mLat, startPoint.mLon),
-            finish = TripKey.place(finish.mLat, finish.mLon),
-            userStops = VoltAutoStops.userStops().map { TripKey.place(it.mLat, it.mLon) },
-            vehicleId = vehicle?.id,
-            usableKwh = VoltVehicle.profile.usableCapacityKwh,
-            socPercent = soc?.socPercent?.roundToInt(),
-            socOrigin = soc?.origin,
-            routing = RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted().joinToString(","),
-            variant = variants.indexOfFirst { it.active }.coerceAtLeast(0),
-            // Pricing and departure time are added when planning: they must not change the key.
-            prefs = PlannerPreferences(choice = vehicle?.chargeChoice ?: ChargeChoicePrefs()),
-            stationsVersion = listOf(
-                VoltRouteCharging.packDate,
-                VoltChargeTariffs.generated,
-                VoltChargeAvailability.fetchedAtMs,
-            ).joinToString("/"),
-        )
     }
 
     /** Replaces VoltNav's stops still ahead by [stops], keeping the driver's, with one rebuild. */
@@ -814,5 +814,6 @@ object VoltTripPrep {
     /** Above this power a station is a fast (DC) one. */
     private const val AC_MAX_KW = 22.0
     private const val M_PER_KM = 1000.0
+    private const val S_PER_H = 3600.0
     private const val SECONDS_PER_MIN = 60.0
 }

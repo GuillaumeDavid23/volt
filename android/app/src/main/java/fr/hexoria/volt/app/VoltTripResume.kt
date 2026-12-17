@@ -27,7 +27,8 @@ import kotlin.math.roundToLong
  *
  * Resuming reuses Organic Maps' own restore (route points, passed stops left out by the router) and then the normal
  * preparation cycle: current position, the level checked again (a fresh OBD2 reading, else the driver is asked),
- * VoltNav's remaining charging stops checked on the rebuilt route and replaced only if they no longer fit.
+ * VoltNav's remaining charging stops checked on the rebuilt route ([VoltTripPrep.resumeFrom]) and planned again only
+ * if they no longer fit, with the chargers the driver chose or took off kept so.
  */
 object VoltTripResume {
     private const val KEY = "volt_trip_snapshot"
@@ -126,6 +127,7 @@ object VoltTripResume {
         val position = MwmApplication.from(ctx).locationHelper.savedLocation
         val battery = VoltVehicle.snapshot().battery
         val info = RoutingController.get().cachedRoutingInfo
+        val (pinned, excluded) = VoltTripPrep.choices()
         val snapshot = TripSnapshot(
             status = status,
             destination = SavedStop(finish.mLat, finish.mLon, finish.mTitle.orEmpty()),
@@ -146,6 +148,8 @@ object VoltTripResume {
             },
             lastActivityMs = now(),
             charging = status == TripSnapshot.Status.CHARGING,
+            pinnedIds = pinned,
+            excludedIds = excluded,
         )
         write(snapshot)
     }
@@ -201,6 +205,8 @@ object VoltTripResume {
     private fun resume(activity: Activity, s: TripSnapshot) {
         // VoltNav's stops come back as VoltNav's: a new plan may replace them, never the driver's own stops.
         VoltAutoStops.restore(s.stopsLeft.filter { it.chargeId != null }.map { Triple(it.lat, it.lon, it.chargeId!!) })
+        // The chargers chosen with « Remplacer » or taken off stay so, and the stops are checked, not planned again.
+        VoltTripPrep.resumeFrom(s)
         write(s.copy(lastActivityMs = now()))
         VoltTripPrep.startWhenReady()
         RoutingController.get().restoreRoute()

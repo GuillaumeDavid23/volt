@@ -389,8 +389,10 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     mLastRoutingInfo = info;
     // Volt: a danger zone being crossed takes the place of the battery text (still in the action strip).
     final CarText zoneText = VoltCarSpeedAssist.tripText(getCarContext());
+    // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
-                                    zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info));
+                                    zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info),
+                                    info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
     mVoltSpeedAssist.maybeAlert(getCarContext());
     if (mHostNavigationActive)
       mNavigationManager.updateTrip(mTrip);

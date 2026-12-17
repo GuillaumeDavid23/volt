@@ -20,6 +20,7 @@ Every percentage is a plain ratio of counted items (formulas in docs/volt/status
 by hand and nothing reaches 100 % because code is written. Everything lives under docs/: a status update is a
 documentation-only change and the CI builds nothing.
 """
+import base64
 import datetime
 import html
 import json
@@ -37,6 +38,7 @@ TEMPLATE_PATH = os.path.join(HERE, "dashboard.html")
 REPO = "GuillaumeDavid23/volt"
 PARIS = zoneinfo.ZoneInfo("Europe/Paris")
 WORKFLOW = "VoltNav Android"  # .github/workflows/volt-android.yaml
+LEDGER = "docs/volt/releases/RELEASES.json"  # register of delivered APKs (tools/volt/release_guard.py)
 STALE_AGENT_S = 2 * 3600  # an agent's line older than this is shown as "no recent news"
 
 LEVELS = ["todo", "developed", "integrated", "auto_tested", "emulator", "phone", "car"]
@@ -287,6 +289,11 @@ def sources_view(data, tests):
          "stale_s": 10 * 60, "missing": None if live and live.get("enabled") else
          "Canal non installé : l'activité en direct des agents n'est pas encore remontée au NAS"},
         {"id": "tests", "label": "Résultats des tests (déclarés)", "t": tests.get("updated"), "stale_s": 6 * 3600},
+        {"id": "releases", "label": "Registre des APK livrées (RELEASES.json)",
+         "t": (data.get("releases") or {}).get("synced"), "stale_s": 30 * 60,
+         "detail": ", ".join((data.get("releases") or {}).get("refs", [])) or None,
+         "missing": None if data.get("releases") else
+         "Registre absent des branches suivies : APK affichées d'après les déclarations des fils"},
     ]
 
 
@@ -329,6 +336,95 @@ def latest_build(data):
                  if e.get("kind") == "build_ok"), None)
 
 
+# ---------------------------------------------------------------- register of delivered APKs
+
+# Same rules as tools/volt/release_guard.py (merge_ledgers, compat), kept here so the NAS needs only this folder.
+LEDGER_RANK = {"obsolete": 3, "fallback": 2, "test": 1, "current": 0}
+LEDGER_LIVE = ("current", "fallback", "test")
+LEDGER_CHANNEL = {"current": "recommended", "fallback": "fallback", "test": "experimental", "obsolete": "obsolete"}
+
+
+def merge_ledgers(ledgers):
+    """One register from every branch's copy; when copies disagree, the most retired state wins."""
+    apks = {}
+    for ledger in ledgers:
+        for apk in ledger.get("apks", []):
+            key = (apk.get("commit"), apk.get("version_code"))
+            old = apks.get(key)
+            if old is None or LEDGER_RANK.get(apk.get("state"), 0) > LEDGER_RANK.get(old.get("state"), 0):
+                apks[key] = {**(old or {}), **apk}
+    return sorted(apks.values(), key=lambda a: a.get("version_code") or 0, reverse=True)
+
+
+def ledger_compat(apks):
+    """Each APK with the live APKs it installs over and those it cannot replace (lower versionCode wins nothing)."""
+    live = [a for a in apks if a.get("state") in LEDGER_LIVE and a.get("version_code")]
+    out = []
+    for apk in apks:
+        code = apk.get("version_code")
+        over = [a["name"] for a in live if code and a["version_code"] < code]
+        refused = [a["name"] for a in live if code and a["version_code"] > code]
+        if apk.get("state") == "obsolete":
+            verdict = "obsolète : ne pas installer"
+        elif refused:
+            verdict = "refusée par-dessus " + ", ".join(refused)
+        else:
+            verdict = "s'installe par-dessus toutes les APK en service"
+        out.append({**apk, "installs_over": over, "refused_over": refused, "verdict": verdict,
+                    "upgrade_tested_from": apk.get("upgrade_tested_from", [])})
+    return out
+
+
+def read_ledgers(fetch, repo, refs):
+    """The register's copy on each branch (contents API, base64); a branch without it is skipped."""
+    copies, found = [], []
+    for ref in refs:
+        try:
+            c = fetch(f"repos/{repo}/contents/{LEDGER}?ref={ref}")
+            copies.append(json.loads(base64.b64decode(c["content"]).decode("utf-8")))
+            found.append(ref)
+        except (subprocess.CalledProcessError, OSError, KeyError, ValueError):
+            continue
+    return copies, found
+
+
+def releases_facts(data, fetch):
+    """Delivered APKs as the register says, merged over the protected branches (where releases are recorded)."""
+    repo = repo_of(data)
+    refs = data.get("ledger_refs") or [b["name"] for b in fetch(f"repos/{repo}/branches?protected=true&per_page=100")]
+    copies, found = read_ledgers(fetch, repo, refs)
+    if not copies:
+        return None
+    return {"synced": now_iso(), "refs": found, "apks": ledger_compat(merge_ledgers(copies))}
+
+
+def deliveries_view(data):
+    """The register when one was read (source of truth), else the declared `deliveries`. Declared notes
+    (changes, tests) are kept by commit."""
+    declared = data.get("deliveries", [])
+    reg = (data.get("releases") or {}).get("apks")
+    if not reg:
+        return [{**d, "source": "declared"} for d in declared]
+    notes = {str(d.get("commit", ""))[:8]: d for d in declared}
+    repo = repo_of(data)
+    out = []
+    for a in reg:
+        sha = str(a.get("commit") or "")
+        extra = notes.get(sha[:8], {})
+        out.append({
+            "name": a.get("name"), "channel": LEDGER_CHANNEL.get(a.get("state"), a.get("state")),
+            "state": a.get("state"), "kind": a.get("kind"), "line": a.get("line"),
+            "version": a.get("version_name") or extra.get("version"), "version_code": a.get("version_code"),
+            "commit": sha[:8], "branch": extra.get("branch") or a.get("line"), "run": a.get("run"),
+            "url": f"https://github.com/{repo}/actions/runs/{a['run']}" if a.get("run") else extra.get("url"),
+            "sha256": a.get("sha256") or extra.get("sha256"), "file": a.get("file"),
+            "date": a.get("delivered") or extra.get("date"), "tests": extra.get("tests"),
+            "changes": extra.get("changes"), "verdict": a["verdict"], "installs_over": a["installs_over"],
+            "refused_over": a["refused_over"], "upgrade_tested_from": a["upgrade_tested_from"],
+            "source": "register"})
+    return out
+
+
 # ---------------------------------------------------------------- view: everything the page shows
 
 def ws_view(ws):
@@ -356,7 +452,7 @@ def view(data, live=None, now=None):
     for s in skipped:
         if s["state"] in ("next", "waiting_previous"):
             s["state"], s["state_label"] = "undeclared", PROBLEM_STATES["undeclared"]
-    deliveries = data.get("deliveries", [])
+    deliveries = deliveries_view(data)
     rec = next((d for d in deliveries if d.get("channel") == "recommended"), None)
     built = latest_build(data)
     if built and rec and str(rec.get("commit", ""))[:7] == built.get("sha", "")[:7]:
@@ -578,6 +674,12 @@ def refresh(data, fetch=None):
         data["github"] = github_facts(data, fetch, cache, workflow)
     except (subprocess.CalledProcessError, OSError, KeyError, ValueError) as err:
         errors.append(f"github: {err}")
+    try:
+        rel = releases_facts(data, fetch)
+        if rel:
+            data["releases"] = rel
+    except (subprocess.CalledProcessError, OSError, KeyError, ValueError) as err:
+        errors.append(f"releases: {err}")  # the last register read stays
     return errors
 
 

@@ -215,6 +215,49 @@ class Hook(unittest.TestCase):
         self.assertEqual(t, "PR fusionnée")
 
 
+class Releases(unittest.TestCase):
+    LEDGER = {"apks": [
+        {"name": "A3", "line": "alpha-3", "kind": "stable", "state": "current", "version_code": 30, "commit": "d74475fd11",
+         "run": 5, "sha256": "ee"},
+        {"name": "A2", "line": "alpha-2", "kind": "stable", "state": "fallback", "version_code": 20, "commit": "621da78011"},
+        {"name": "A4 old", "line": "alpha-4", "kind": "experimental", "state": "test", "version_code": 25,
+         "commit": "5bacee0911"}]}
+
+    def fetch(self, copies):
+        def f(path):
+            if path.startswith("repos/o/r/branches?"):
+                return [{"name": b} for b in copies]
+            ref = path.split("ref=")[1]
+            if copies.get(ref) is None:
+                raise OSError("404")
+            raw = json.dumps(copies[ref]).encode()
+            return {"content": S.base64.b64encode(raw).decode()}
+        return f
+
+    def test_register_drives_deliveries_and_retired_state_wins(self):
+        other = copy.deepcopy(self.LEDGER)
+        other["apks"][2]["state"] = "obsolete"  # declared obsolete on another branch
+        d = base()
+        d["repo"] = "o/r"
+        d["releases"] = S.releases_facts(d, self.fetch({"integration/alpha-3": self.LEDGER,
+                                                        "integration/alpha-4": other, "main": None}))
+        self.assertEqual(d["releases"]["refs"], ["integration/alpha-3", "integration/alpha-4"])
+        out = v(d)
+        by = {x["name"]: x for x in out["deliveries"]}
+        self.assertEqual(out["recommended"]["name"], "A3")
+        self.assertEqual(by["A4 old"]["channel"], "obsolete")
+        self.assertEqual(by["A2"]["installs_over"], [])
+        self.assertEqual(by["A2"]["refused_over"], ["A3"])
+        self.assertTrue(by["A2"]["verdict"].startswith("refusée"))
+        self.assertEqual(by["A3"]["url"], "https://github.com/o/r/actions/runs/5")
+        self.assertEqual(next(s for s in out["sources"] if s["id"] == "releases")["missing"], None)
+
+    def test_without_register_declared_deliveries_stay(self):
+        out = v(base())
+        self.assertEqual(out["recommended"]["commit"], "abc1234")
+        self.assertTrue(next(s for s in out["sources"] if s["id"] == "releases")["missing"])
+
+
 class RealFile(unittest.TestCase):
     def test_current_file_renders(self):
         with open(S.JSON_PATH, encoding="utf-8") as f:

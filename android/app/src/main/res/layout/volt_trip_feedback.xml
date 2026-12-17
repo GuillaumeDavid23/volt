@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- After a guided trip, once, on the map: how it went, in two taps; kept on the phone (VoltTripFeedback). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/volt_space_xl">
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_feedback_title"
+      android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+    <TextView
+      android:id="@+id/volt_feedback_trip"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <com.google.android.material.button.MaterialButtonToggleGroup
+      android:id="@+id/volt_feedback_rating"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      app:singleSelection="true">
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_feedback_good"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:text="@string/volt_feedback_good" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_feedback_mixed"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:text="@string/volt_feedback_mixed" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_feedback_bad"
+        style="@style/Volt.Button.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:text="@string/volt_feedback_bad" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_feedback_topics"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <com.google.android.material.chip.ChipGroup
+      android:id="@+id/volt_feedback_topics"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs" />
+
+    <EditText
+      android:id="@+id/volt_feedback_comment"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_m"
+      android:hint="@string/volt_feedback_comment_hint"
+      android:importantForAutofill="no"
+      android:inputType="textMultiLine|textCapSentences"
+      android:maxLines="4"
+      android:minHeight="48dp" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:text="@string/volt_feedback_private"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <com.google.android.material.button.MaterialButton
+      style="@style/Volt.Button"
+      android:id="@+id/volt_feedback_save"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:enabled="false"
+      android:minHeight="48dp"
+      android:text="@string/volt_feedback_save" />
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal">
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_feedback_skip"
+        style="@style/Volt.Button.Text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:text="@string/volt_feedback_skip" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_feedback_never"
+        style="@style/Volt.Button.Text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:text="@string/volt_feedback_never" />
+    </LinearLayout>
+  </LinearLayout>
+</ScrollView>

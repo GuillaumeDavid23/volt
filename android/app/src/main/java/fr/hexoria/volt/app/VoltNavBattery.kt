@@ -11,7 +11,6 @@ import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.ArrivalEstimate
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.VoltVehicle
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Battery line of the phone navigation panel. */
@@ -23,7 +22,7 @@ object VoltNavBattery {
 
     /**
      * The battery line, or null without a fresh battery reading or usable route numbers, so the panel never shows an
-     * invented or outdated value. A deficit is spelled out, never rounded to 0 %.
+     * invented or outdated value. A deficit says a charge is needed, never a meaningless « 161 % missing ».
      */
     @JvmStatic
     fun arrivalLine(context: Context, info: RoutingInfo): Line? {
@@ -41,7 +40,7 @@ object VoltNavBattery {
             )
 
             is ArrivalEstimate.Insufficient -> Line(
-                context.getString(R.string.volt_nav_battery_insufficient, tag, missingPercent(estimate)),
+                context.getString(R.string.volt_nav_battery_insufficient, tag),
                 Level.ALERT,
             )
 
@@ -67,7 +66,7 @@ object VoltNavBattery {
     /** Charging stops added by Volt and not passed yet. */
     @JvmStatic
     fun chargingStopsAheadCount(): Int = Framework.nativeGetRoutePoints().count {
-        it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed && ChargingStopMarks.isChargingStop(it.mTitle)
+        !it.mIsPassed && VoltAutoStops.isChargingStop(it)
     }
 
     /** Colors of a battery line, shared by the navigation panel and the route planning panel. */
@@ -80,9 +79,10 @@ object VoltNavBattery {
         Level.NORMAL -> Look(R.drawable.bg_volt_battery, R.color.volt_success, R.color.volt_on_surface)
     }
 
-    /** Rounded up, and at least 1 %, so a small deficit is not shown as nothing. */
-    private fun missingPercent(estimate: ArrivalEstimate.Insufficient): Int =
-        ceil(estimate.missingPercent).toInt().coerceAtLeast(1)
+    /** Distance left on the route in km, or null when the router has none. */
+    @JvmStatic
+    fun remainingKm(info: RoutingInfo): Double? = info.distToTarget?.takeIf { it.isValid }?.let { toKm(it) }
+        ?.takeIf { it.isFinite() }
 
     @Suppress("MagicNumber")
     private fun toKm(distance: Distance): Double = when (distance.mUnits) {

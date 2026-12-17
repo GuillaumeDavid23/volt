@@ -32,7 +32,7 @@ enum class TelemetryStatus {
  */
 object VoltVehicle {
     @JvmStatic
-    var profile: VehicleProfile = VehicleProfile.PEUGEOT_E208_2020
+    var profile: VehicleProfile = VehicleProfile.GENERIC_EV
         private set
 
     @JvmStatic
@@ -47,14 +47,15 @@ object VoltVehicle {
     fun use(newProvider: VehicleDataProvider?, newProfile: VehicleProfile = profile) {
         provider?.stop()
         if (newProfile != profile) {
+            // What was learned on another vehicle never carries over: the app restores this one's factor.
             profile = newProfile
-            estimator = EnergyConsumptionEstimator(newProfile, estimator.correctionFactor)
+            estimator = EnergyConsumptionEstimator(newProfile)
         }
         provider = newProvider
         newProvider?.start()
     }
 
-    /** Restores the learned consumption factor saved from earlier trips. */
+    /** Applies the consumption factor learned on the current vehicle's trips (1.0 = model as is). */
     @JvmStatic
     fun restoreCorrectionFactor(factor: Double) {
         estimator = EnergyConsumptionEstimator(profile, factor)

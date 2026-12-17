@@ -126,6 +126,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     private val wakeUp = Object()
     private val readingsMap = ConcurrentHashMap<Signal, ObdReading>()
 
+    /** Which signals of [profile] this car really provides, learnt from its answers (partial compatibility). */
+    val availability = SignalAvailability()
+
     /** Latest value of every signal decoded so far, including those navigation does not use. */
     val readings: Map<Signal, ObdReading> get() = HashMap(readingsMap)
 
@@ -312,6 +315,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
 
     private enum class Outcome { OK, SILENT, INVALID }
 
+    /** The car answered a request with a plausible value within the last [AWAKE_WINDOW_MS]. */
+    private fun carAwake(): Boolean = stats.lastValidMs?.let { clock() - it <= AWAKE_WINDOW_MS } == true
+
     private fun execute(request: ObdRequest): Outcome {
         if (currentEcu != request.txHeader) {
             profile.selectEcu(request).forEach { send(it) }
@@ -330,6 +336,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         if (kind == ResponseKind.INTERRUPTED) transport.drain(DRAIN_MS)
         return when (kind) {
             ResponseKind.NO_DATA, ResponseKind.BUS_ERROR -> {
+                availability.silent(request.signals.map { it.signal }, carAwake())
                 stats = stats.copy(noData = stats.noData + 1)
                 log.exchange(request.command, raw, kind.name)
                 consecutiveFailures = 0
@@ -352,6 +359,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
                 "unparsable (${kind.name})"
             }
             log.exchange(request.command, raw, why)
+            if (nrc != null) availability.silent(request.signals.map { it.signal }, carAwake())
             stats = stats.copy(invalidAnswers = stats.invalidAnswers + 1, lastError = "${request.command}: $why")
             consecutiveFailures++
             return Outcome.INVALID
@@ -362,9 +370,11 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         for (def in request.signals) {
             val value = def.decode(data)
             if (value == null || !value.isFinite() || value !in def.plausible) {
+                availability.answered(def.signal, ok = false)
                 decoded += "${def.signal}=INVALID($value)"
                 continue
             }
+            availability.answered(def.signal, ok = true)
             anyValid = true
             val reading = ObdReading(def.signal, value, now, def.confidence, origin, request.id)
             readingsMap[def.signal] = reading
@@ -493,6 +503,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         const val MIN_WAIT_MS = 200L
         const val MAX_CONSECUTIVE_FAILURES = 5
         private const val FRESH_IN_CYCLE_MS = 90_000L
+
+        /** A plausible answer this recent means the car is on: a silent request then says the car lacks it. */
+        private const val AWAKE_WINDOW_MS = 2 * 60_000L
 
         /** Longer than any request interval ([ObdProfiles.POLL_RARE_MS]) and the asleep probe. */
         private const val MAX_INTERVAL_MS = 15 * 60_000L

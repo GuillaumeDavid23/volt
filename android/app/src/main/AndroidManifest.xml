@@ -62,6 +62,10 @@
     <intent>
       <action android:name="android.intent.action.TTS_SERVICE"/>
     </intent>
+    <!-- Volt (FB-027): without it, Android 11+ hides the speech recognizer and the search mic disappears. -->
+    <intent>
+      <action android:name="android.speech.action.RECOGNIZE_SPEECH"/>
+    </intent>
     <intent>
       <action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/>
     </intent>
@@ -499,6 +503,22 @@
         android:label="@string/volt_vehicle_title"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
+    <activity
+        android:name="fr.hexoria.volt.app.VoltTripFeedbackActivity"
+        android:label="@string/volt_feedback_settings_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.VoltChargeActivity"
+        android:label="@string/volt_charge_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+    <activity
+        android:name="fr.hexoria.volt.app.VoltGarageActivity"
+        android:label="@string/volt_garage_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
     <activity
         android:name="fr.hexoria.volt.app.VoltAvoidAreasActivity"
         android:label="@string/volt_avoid_title"

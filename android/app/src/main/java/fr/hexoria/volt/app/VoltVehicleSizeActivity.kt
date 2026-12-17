@@ -30,11 +30,20 @@ object VoltVehicleSize {
     private val file: File
         get() = File(Framework.nativeGetWritableDir(), VehicleSizeFile.FILE_NAME)
 
+    /** Size of the active garage vehicle; before any vehicle exists, the size typed in the earlier single file. */
     @JvmStatic
-    fun load(): VehicleSize = VehicleSizeFile.read(file)
+    fun load(context: Context): VehicleSize = VoltGarage.selected(context)?.size ?: loadLegacy()
+
+    /** The single-vehicle file of Alpha 2, still written so the size is never lost. */
+    @JvmStatic
+    fun loadLegacy(): VehicleSize = VehicleSizeFile.read(file)
 
     @JvmStatic
-    fun save(size: VehicleSize) = VehicleSizeFile.write(file, size)
+    fun save(context: Context, size: VehicleSize) {
+        VehicleSizeFile.write(file, size)
+        val vehicle = VoltGarage.selected(context) ?: return
+        VoltGarage.update(context) { it.put(vehicle.copy(size = size)) }
+    }
 
     /** No restriction source exists yet: the maps thread adds one (vehicle_restrictions section) after Alpha 2. */
     fun checkCurrentRoute(size: VehicleSize): SizeCheck = VehicleSizeCheck.check(size, emptyList(), covered = false)
@@ -97,7 +106,7 @@ class VoltVehicleSizeFragment : Fragment() {
         length = view.findViewById(R.id.volt_size_length)
         weight = view.findViewById(R.id.volt_size_weight)
         trailer = view.findViewById(R.id.volt_size_trailer)
-        val size = VoltVehicleSize.load()
+        val size = VoltVehicleSize.load(requireContext())
         height.setText(size.heightCm?.toString().orEmpty())
         width.setText(size.widthCm?.toString().orEmpty())
         length.setText(size.lengthCm?.toString().orEmpty())
@@ -108,7 +117,7 @@ class VoltVehicleSizeFragment : Fragment() {
     override fun onPause() {
         fun value(field: EditText) = field.text.toString().trim().toIntOrNull()?.takeIf { it > 0 }
         val size = VehicleSize(value(height), value(width), value(length), value(weight), trailer.isChecked)
-        VoltVehicleSize.save(size)
+        VoltVehicleSize.save(requireContext(), size)
         super.onPause()
     }
 }

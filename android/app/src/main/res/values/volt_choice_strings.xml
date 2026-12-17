@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_choice_title">Charging preferences, %1$s</string>
+  <string name="volt_choice_button">Charging</string>
+  <string name="volt_choice_strategy">Choice of chargers</string>
+  <string-array name="volt_choice_strategies">
+    <item>Fastest</item>
+    <item>Balanced (recommended)</item>
+    <item>Cheapest</item>
+  </string-array>
+  <string name="volt_choice_preferred">Preferred networks</string>
+  <string name="volt_choice_avoided">Networks to avoid</string>
+  <string name="volt_choice_none">none</string>
+  <string name="volt_choice_network_prices">Your prices by network (subscription or negotiated price, €/kWh)</string>
+  <string name="volt_choice_network_prices_hint">Ionity : 0.35</string>
+  <string name="volt_choice_max_price">Highest price wanted (€/kWh, optional)</string>
+  <string name="volt_choice_max_detour">Longest detour per stop (min, optional)</string>
+  <string name="volt_choice_seconds_per_euro">Advanced: extra seconds accepted per euro saved</string>
+  <string name="volt_choice_seconds_per_euro_hint">%1$d s for this choice</string>
+  <string name="volt_choice_note">These are preferences: VoltNav still uses another charger when the trip needs it, and says why. An unknown price is never counted as free.</string>
+  <string name="volt_reason_saving">These chargers save you %1$s for only %2$s more.</string>
+  <string name="volt_reason_saving_free">These chargers save you %1$s at no extra time.</string>
+  <string name="volt_reason_preferred_detour">Your preferred network would take %1$s more.</string>
+  <string name="volt_reason_preferred_impossible">Your preferred network has no charger that makes this trip possible.</string>
+  <plurals name="volt_reason_over_limit">
+    <item quantity="one">No compatible charger under your price limit on one part of the trip.</item>
+    <item quantity="other">No compatible charger under your price limit on some parts of the trip.</item>
+  </plurals>
+</resources>

@@ -87,7 +87,7 @@
   <string name="volt_age_seconds">%1$d s</string>
   <string name="volt_age_minutes">%1$d min</string>
   <string name="volt_obd_lab_profile_choose">Choisir votre véhicule…</string>
-  <string name="volt_obd_lab_profile_none">Aucun véhicule choisi : VoltNav n’interroge pas la voiture tant que vous n’avez pas choisi son profil. Le simulateur utilise le profil Peugeot e-208.</string>
+  <string name="volt_obd_lab_profile_none">Aucun véhicule choisi : VoltNav n’interroge pas la voiture tant que vous n’avez pas choisi son profil. Le simulateur utilise le profil du véhicule actif, ou le premier de la liste en démonstration.</string>
   <string name="volt_obd_approval_outdated">Votre validation précédente ne s’applique plus (boîtier ou décodage modifié) : comparez de nouveau au tableau de bord.</string>
   <string name="volt_obd_add_comparison">Ajouter une comparaison avec le tableau de bord</string>
   <string name="volt_battery_source_obd_approved">mesure OBD2 validée par vous (provisoire)</string>
@@ -102,4 +102,13 @@
   <string name="volt_obd_diagnostic">Journal de diagnostic complet sur le téléphone (commandes, réponses brutes, erreurs, horodatage)</string>
   <string name="volt_obd_diagnostic_export">Exporter le journal de diagnostic complet</string>
   <string name="volt_obd_profile_experimental">%1$s (expérimental, non validé sur véhicule)</string>
+  <string name="volt_obd_lab_fit_model">Profil prévu pour %1$s.</string>
+  <string name="volt_obd_lab_fit_partial">%1$s partage seulement la plateforme de ce profil : il répondra probablement, comparez chaque valeur au tableau de bord.</string>
+  <string name="volt_obd_lab_fit_none">Ce profil ne cite pas %1$s : les valeurs peuvent être fausses. Il n’est lu que parce que vous l’avez choisi, et jamais utilisé en navigation sans votre validation.</string>
+  <string name="volt_obd_lab_fit_unknown">Marque et modèle de %1$s inconnus : comparez chaque valeur au tableau de bord.</string>
+  <string name="volt_obd_lab_level_tested">Compatibilité : essayée sur une voiture.</string>
+  <string name="volt_obd_lab_level_simulated">Compatibilité : sources publiques, simulée seulement (jamais essayée sur une voiture).</string>
+  <string name="volt_obd_lab_level_theoretical">Compatibilité : théorique (empruntée à un modèle voisin, aucune source pour celui-ci).</string>
+  <string name="volt_obd_lab_absent">Non fourni par ce véhicule : %1$s</string>
+  <string name="volt_obd_lab_implausible">Réponses hors plage (ignorées) : %1$s</string>
 </resources>

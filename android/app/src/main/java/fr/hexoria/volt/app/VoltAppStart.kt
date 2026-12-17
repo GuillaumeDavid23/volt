@@ -3,6 +3,8 @@ package fr.hexoria.volt.app
 import android.app.Application
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.app.ui.VoltRouteVehicle
+import fr.hexoria.volt.app.ui.VoltVehicleWelcome
 import fr.hexoria.volt.app.voice.VoltNavVoice
 
 /**
@@ -18,7 +20,13 @@ object VoltAppStart {
     fun beforeCore(app: Application) {
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
+        VoltChargeTariffs.init(app)
+        VoltTripPrep.init(app)
+        VoltTripResume.init(app)
         VoltRouteChanges.init(app)
+        VoltRouteVehicle.init(app)
+        VoltVehicleWelcome.init(app)
+        fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)
         VoltNavVoice.init(app)
     }
 
@@ -26,6 +34,7 @@ object VoltAppStart {
     @JvmStatic
     fun onCoreReady(app: Application) {
         VehicleAppearanceStore.apply(app)
+        VoltGarage.onCoreReady(app)
         VoltPlacesStore.loadInBackground(app)
         SpeedAssistCenter.disableCoreCameraWarnings(app)
     }

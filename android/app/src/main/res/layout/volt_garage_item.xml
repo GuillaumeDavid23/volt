@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Card"
+  android:layout_marginTop="@dimen/volt_space_l">
+
+  <TextView
+    android:id="@+id/volt_garage_name"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Title"
+    tools:text="Peugeot e-208 (2020)" />
+
+  <TextView
+    android:id="@+id/volt_garage_active"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:text="@string/volt_garage_active"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/volt_garage_detail"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    tools:text="Électrique · batterie 46,3 kWh (fournisseur)" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:gravity="end"
+    android:orientation="horizontal">
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_garage_use"
+      style="@style/Volt.Button.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_garage_use" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_garage_edit"
+      style="@style/Volt.Button.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_garage_edit" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_garage_delete"
+      style="@style/Volt.Button.Text"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_garage_delete" />
+  </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « Add a vehicle »: one search field over the catalogue, the manual form as the last resort (VoltVehiclePicker). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/volt_space_l"
+  android:paddingTop="@dimen/volt_space_l"
+  android:paddingEnd="@dimen/volt_space_l">
+
+  <TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="@string/volt_garage_add_title"
+    android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+  <EditText
+    android:id="@+id/volt_picker_query"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:autofillHints=""
+    android:hint="@string/volt_picker_hint"
+    android:imeOptions="actionSearch"
+    android:inputType="text"
+    android:minHeight="48dp"
+    android:singleLine="true" />
+
+  <TextView
+    android:id="@+id/volt_picker_status"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+  <androidx.recyclerview.widget.RecyclerView
+    android:id="@+id/volt_picker_results"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_picker_manual"
+    style="@style/Volt.Button.Text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="@string/volt_picker_manual" />
+
+  <TextView
+    android:id="@+id/volt_picker_attribution"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="@dimen/volt_space_l"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:textSize="11sp" />
+</LinearLayout>

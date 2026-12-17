@@ -9,6 +9,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResult;
 import androidx.annotation.NonNull;
@@ -159,7 +160,10 @@ public class SearchToolbarController extends ToolbarController
           InputUtils.createIntentForVoiceRecognition(requireActivity().getString(getVoiceInputPrompt())));
     }
     catch (ActivityNotFoundException e)
-    {}
+    {
+      // Volt (FB-027): say why nothing happens instead of failing silently.
+      Toast.makeText(requireActivity(), R.string.volt_voice_search_unavailable, Toast.LENGTH_LONG).show();
+    }
   }
 
   protected @StringRes int getVoiceInputPrompt()

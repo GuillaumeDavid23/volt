@@ -259,7 +259,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // Planning can have no native points yet; it still takes precedence over recovery.
     final RoutingController routing = RoutingController.get();
     if (!routing.isPlanning() && !routing.isNavigating())
-      routing.restoreRoute();
+      // VoltNav: offer to resume an interrupted trip, or forget it (finished, cancelled, too old).
+      fr.hexoria.volt.app.VoltTripResume.onStartup(this);
   }
 
   /**
@@ -1501,6 +1502,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
   {
+    // VoltNav: missing maps are downloaded from one sheet with real progress, not two dialogs in a row.
+    if (fr.hexoria.volt.app.maps.VoltMapsDownload.showIfMapsMissing(this, lastResultCode, lastMissingMaps))
+      return;
     RoutingErrorDialogFragment fragment = RoutingErrorDialogFragment.create(
         getSupportFragmentManager().getFragmentFactory(), getApplicationContext(), lastResultCode, lastMissingMaps);
     fragment.show(getSupportFragmentManager(), RoutingErrorDialogFragment.class.getSimpleName());

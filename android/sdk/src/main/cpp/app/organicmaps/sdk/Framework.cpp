@@ -15,6 +15,7 @@
 #include "map/place_page_info.hpp"
 #include "map/routing_mark.hpp"
 #include "map/user_mark.hpp"
+#include "map/volt_toll_booths.hpp"
 
 #include "storage/country_info_getter.hpp"
 #include "storage/storage_defines.hpp"
@@ -1502,6 +1503,12 @@ JNIEXPORT jdouble Java_app_organicmaps_sdk_Framework_nativeGetRouteDistanceFromB
   return session.GetRoute()->GetCurrentDistanceFromBeginMeters();
 }
 
+// Volt (FB-029): probable but unconfirmed arrival, to offer ending the guidance.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsArrivalProbable(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().RoutingSession().IsVoltArrivalProbable();
+}
+
 // Volt: [distM, timeS, tollM] of the whole current route, to compare it with the next one.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(JNIEnv * env, jclass)
 {
@@ -1514,6 +1521,96 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(
   CHECK(result, ());
   env->SetDoubleArrayRegion(result, 0, 3, values);
   return result;
+}
+
+// Volt: flat [active (0/1), distM, timeS, tollM] per route variant of the latest result (the active one and its
+// alternatives, in result order), null without a valid route. Used to compare routes in the planning panel.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariants(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  auto const result = session.GetLastResult();
+  if (!session.IsRouteValid() || !result || !result->IsValid())
+    return nullptr;
+  std::vector<jdouble> values;
+  for (size_t i = 0; i < result->m_routes.size(); ++i)
+  {
+    auto const & route = result->m_routes[i];
+    if (!route.IsValid())
+      continue;
+    auto const summary = routing::volt::GetRouteSummary(route);
+    values.insert(values.end(), {i == result->m_activeIdx ? 1.0 : 0.0, summary.m_distanceM, summary.m_timeS,
+                                 summary.m_tollM});
+  }
+  jdoubleArray array = env->NewDoubleArray(static_cast<jsize>(values.size()));
+  CHECK(array, ());
+  env->SetDoubleArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
+  return array;
+}
+
+// Volt: energy profile ([lat, lon, distM, timeS, altM] per point, like nativeGetRouteEnergyProfile) of the
+// |ordinal|-th valid variant of the latest result, in the order of nativeGetRouteVariants; null when out of range.
+// Lets the planning panel make a charging plan for each alternative, not only for the active route.
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantEnergyProfile(JNIEnv * env, jclass,
+                                                                                             jint ordinal)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  auto const result = session.GetLastResult();
+  if (!session.IsRouteValid() || !result || !result->IsValid())
+    return nullptr;
+  jint valid = 0;
+  for (auto const & base : result->m_routes)
+  {
+    if (!base.IsValid())
+      continue;
+    if (valid++ != ordinal)
+      continue;
+    routing::Route const route(base);
+    auto const profile = routing::volt::GetRouteEnergyProfile(route);
+    std::vector<jdouble> values;
+    values.reserve(profile.size() * 5);
+    for (auto const & p : profile)
+    {
+      values.insert(values.end(), {p.m_latLon.m_lat, p.m_latLon.m_lon, p.m_distM, p.m_timeS,
+                                   p.m_altM.value_or(std::numeric_limits<double>::quiet_NaN())});
+    }
+    jdoubleArray array = env->NewDoubleArray(static_cast<jsize>(values.size()));
+    CHECK(array, ());
+    env->SetDoubleArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
+    return array;
+  }
+  return nullptr;
+}
+
+// Volt: makes the |ordinal|-th valid variant of the latest result the active route, as a tap on its line does.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(JNIEnv *, jclass, jint ordinal)
+{
+  auto const result = frm()->GetRoutingManager().RoutingSession().GetLastResult();
+  if (!result)
+    return false;
+  jint valid = 0;
+  for (size_t i = 0; i < result->m_routes.size(); ++i)
+  {
+    if (!result->m_routes[i].IsValid())
+      continue;
+    if (valid++ == ordinal)
+      return frm()->GetRoutingManager().SwapActiveAlternative(i);
+  }
+  return false;
+}
+
+// Volt (A3-6): names of the toll booths on a polyline given as flat [lat, lon, ...], in order. Reads map data only,
+// so it may run off the main thread (the route itself is read on the main thread by nativeGetRouteEnergyProfile).
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetTollBoothsAlong(JNIEnv * env, jclass,
+                                                                                    jdoubleArray latLon)
+{
+  jsize const size = env->GetArrayLength(latLon);
+  std::vector<jdouble> values(static_cast<size_t>(size));
+  env->GetDoubleArrayRegion(latLon, 0, size, values.data());
+  std::vector<m2::PointD> polyline;
+  polyline.reserve(values.size() / 2);
+  for (size_t i = 0; i + 1 < values.size(); i += 2)
+    polyline.push_back(mercator::FromLatLon(values[i], values[i + 1]));
+  return jni::ToJavaStringArray(env, volt::GetTollBoothsAlong(frm()->GetDataSource(), polyline));
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)

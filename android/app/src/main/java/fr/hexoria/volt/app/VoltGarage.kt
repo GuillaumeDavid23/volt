@@ -1,0 +1,128 @@
+package fr.hexoria.volt.app
+
+import android.content.Context
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.garage.Garage
+import fr.hexoria.volt.ev.garage.GarageFile
+import fr.hexoria.volt.ev.garage.GarageMigration
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.obd.ObdCompatibility
+import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.routing.VehicleSize
+import java.io.File
+
+/**
+ * The driver's garage on this phone (`volt_garage.json` in the app files, a neutral format a future iOS app reads
+ * too). Created on first use from what the driver had already set up, so an update loses nothing. Main thread only.
+ */
+object VoltGarage {
+    private const val KEY_SIZE_ADOPTED = "volt_garage_size_adopted"
+
+    private var cached: Garage? = null
+
+    private fun file(context: Context) = File(context.applicationContext.filesDir, GarageFile.FILE_NAME)
+
+    @JvmStatic
+    fun get(context: Context): Garage = cached ?: load(context).also { cached = it }
+
+    @JvmStatic
+    fun selected(context: Context): GarageVehicle? = get(context).selected
+
+    private fun load(context: Context): Garage {
+        val f = file(context)
+        if (f.isFile) {
+            // Garages from before per-vehicle OBD2 profiles: the lab profile joins its car if unambiguous.
+            val read = GarageFile.read(f)
+            val migrated = ObdCompatibility.migrate(read, VoltSetup.selectedProfile(context)?.id)
+            if (migrated != read) GarageFile.write(f, migrated)
+            return migrated
+        }
+        // The vehicle size lives in the core's directory, not reachable before the maps: adopted in [onCoreReady].
+        var first = GarageMigration.firstGarage(
+            VoltSetup.selectedProfile(context)?.energyProfile,
+            VoltSetup.hasTypedLevel(context),
+            VehicleSize(),
+        )
+        // The factor learned on OBD2 trips before the garage belongs to the vehicle driven then.
+        val legacy = PreferenceManager.getDefaultSharedPreferences(context)
+            .getFloat(VoltRouteCharging.KEY_CORRECTION, 1f).toDouble()
+        val selected = first.selected
+        if (legacy != 1.0 &&
+            selected != null
+        ) {
+            first = first.put(selected.copy(learned = GarageMigration.legacyLearning(legacy)))
+        }
+        first = ObdCompatibility.migrate(first, VoltSetup.selectedProfile(context)?.id)
+        GarageFile.write(f, first)
+        return first
+    }
+
+    /**
+     * Applies [change] and saves. When the active vehicle changes, the battery level typed for the previous one is
+     * dropped and the data sources restart with the new vehicle.
+     */
+    @JvmStatic
+    fun update(context: Context, change: (Garage) -> Garage) {
+        val before = get(context)
+        val after = change(before)
+        if (after == before) return
+        GarageFile.write(file(context), after)
+        cached = after
+        val vehicleChanged = before.selectedId != after.selectedId
+        val energyChanged = before.selected?.toEnergyProfile() != after.selected?.toEnergyProfile() ||
+            before.selected?.powertrain != after.selected?.powertrain
+        when {
+            vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true)
+            energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
+        }
+    }
+
+    /**
+     * Once the core is ready: the size typed before the garage existed joins the active vehicle (or brings back the
+     * historical default vehicle it was typed for). Done once.
+     */
+    @JvmStatic
+    fun onCoreReady(context: Context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (prefs.getBoolean(KEY_SIZE_ADOPTED, false)) return
+        val size = VoltVehicleSize.loadLegacy()
+        if (size.isSet) {
+            val garage = get(context)
+            val selected = garage.selected
+            when {
+                selected == null -> update(context) { GarageMigration.firstGarage(null, true, size) }
+                !selected.size.isSet -> update(context) { it.put(selected.copy(size = size)) }
+            }
+        }
+        prefs.edit { putBoolean(KEY_SIZE_ADOPTED, true) }
+    }
+
+    /**
+     * New knowledge about [vehicleId]'s consumption: saved, and applied at once when it is the active vehicle. The
+     * data sources keep running (no reconnection of the adapter while driving).
+     */
+    @JvmStatic
+    fun recordLearning(context: Context, vehicleId: String, learned: LearnedConsumption) {
+        val garage = get(context)
+        val vehicle = garage.vehicle(vehicleId) ?: return
+        val after = garage.put(vehicle.copy(learned = learned))
+        GarageFile.write(file(context), after)
+        cached = after
+        if (after.selectedId == vehicleId) VoltVehicle.restoreCorrectionFactor(learned.effectiveFactor)
+    }
+
+    /** An id not used in [garage], readable when possible ([base], then base-2, base-3…). */
+    @JvmStatic
+    fun newId(garage: Garage, base: String): String {
+        if (garage.vehicle(base) == null) return base
+        return generateSequence(2) { it + 1 }.map { "$base-$it" }.first { garage.vehicle(it) == null }
+    }
+
+    /** Tests only: forget the cached garage. */
+    @JvmStatic
+    fun resetForTests() {
+        cached = null
+    }
+}

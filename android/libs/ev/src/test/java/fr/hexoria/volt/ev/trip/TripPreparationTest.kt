@@ -1,0 +1,128 @@
+package fr.hexoria.volt.ev.trip
+
+import fr.hexoria.volt.ev.BatteryState
+import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ChargingStation
+import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.StationOnRoute
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TripPreparationTest {
+    private fun key(soc: Int? = 96, finish: String = "45.6240,-1.0290") = TripKey(
+        TripKey.startPlace(50.258, 2.019),
+        finish,
+        emptyList(),
+        "car-1",
+        46.3,
+        soc,
+        DataOrigin.MANUAL,
+        "car",
+        0,
+        PlannerPreferences(),
+        "2026-12-15",
+    )
+
+    private val stop = ChargeStop(
+        StationOnRoute(ChargingStation("s", "s", 0.0, 0.0, 150.0, setOf(Connector.CCS), source = "t"), 100.0, 1.0),
+        12.0,
+        70.0,
+        1500.0,
+    )
+    private val withStop = ChargePlan(true, listOf(stop), 20.0, 3600.0, 1500.0)
+    private val use = BatteryInput.Use(96.0, DataOrigin.MANUAL)
+
+    private fun check(feasible: Boolean, shortfall: Double) =
+        PlanCheckResult(emptyList(), feasible, shortfall <= 0, shortfall)
+
+    @Test
+    fun onlyTheFinalResultAllowsStarting() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        assertFalse(p.canStart)
+        p.routeBuilt(gen, use, reachesAlone = false)
+        assertEquals(PrepState.Planning(gen, chargingNeeded = true), p.state)
+        assertFalse(p.canStart)
+        assertTrue(p.planned(gen, withStop))
+        assertFalse(p.canStart)
+        assertFalse(p.checked(gen, check(true, 0.0)))
+        assertTrue(p.canStart)
+        assertTrue(p.state is PrepState.Ready)
+    }
+
+    @Test
+    fun anOldAnswerIsNeverApplied() {
+        val p = TripPreparation()
+        val first = p.request(key())
+        p.routeBuilt(first, use, false)
+        val second = p.request(key(finish = "43.0000,1.0000"))
+        assertFalse(p.planned(first, withStop))
+        assertEquals(PrepState.Routing(second), p.state)
+    }
+
+    @Test
+    fun noLevelMeansAskingNotGuessing() {
+        val p = TripPreparation()
+        val gen = p.request(key(soc = null))
+        val stale = BatteryState(62.0, 0, DataOrigin.MANUAL)
+        p.routeBuilt(gen, BatteryInput.choose(stale, usable = false, assumeFull = false), null)
+        assertEquals(PrepState.NeedsBattery(gen, 62.0), p.state)
+        val full = BatteryInput.choose(null, usable = false, assumeFull = true) as BatteryInput.Use
+        assertTrue(full.assumedFull)
+        assertEquals(100.0, full.socPercent, 0.0)
+    }
+
+    @Test
+    fun aShortRouteCheckRaisesTheMarginsTwiceThenGivesUp() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, false)
+        p.planned(gen, withStop)
+        assertTrue(p.checked(gen, check(true, 4.0)))
+        assertEquals(15.0, p.prefs.stationMinSocPercent, 1e-9)
+        p.planned(gen, withStop)
+        assertTrue(p.checked(gen, check(false, 3.0)))
+        p.planned(gen, withStop)
+        assertFalse(p.checked(gen, check(false, 3.0)))
+        assertEquals(PrepState.Unreachable(gen, PrepState.Reason.ROUTE_CHECK_FAILED), p.state)
+    }
+
+    @Test
+    fun aFailedBuildThroughTheChargersIsAFinalAnswer() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, false)
+        p.planned(gen, withStop)
+        assertFalse(p.canStart)
+        p.buildFailed(gen)
+        assertEquals(PrepState.Unreachable(gen, PrepState.Reason.ROUTE_FAILED), p.state)
+        // Warned, the driver can still be guided.
+        assertTrue(p.canStart)
+    }
+
+    @Test
+    fun aLowFirstLegIsCheckedWithItsOwnMargin() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, false)
+        p.planned(gen, withStop.copy(stops = listOf(stop.copy(arrivalSocPercent = 7.0)), lowFirstLeg = true))
+        assertEquals(7.0, p.prefs.firstLegMinSocPercent!!, 1e-9)
+    }
+
+    @Test
+    fun keysChangeWithEveryInput() {
+        assertEquals(key(), key())
+        assertNotEquals(key(), key(soc = 50))
+        assertNotEquals(key(), key().copy(vehicleId = "car-2"))
+        assertNotEquals(key(), key().copy(userStops = listOf("49.0000,1.0000")))
+        assertNotEquals(key(), key().copy(variant = 1))
+        // A few metres of GPS drift at the start do not restart the plan.
+        assertEquals(TripKey.startPlace(50.2581, 2.0191), TripKey.startPlace(50.2583, 2.0193))
+    }
+}

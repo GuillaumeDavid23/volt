@@ -9,6 +9,7 @@ import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -55,6 +56,7 @@ import app.organicmaps.widget.SearchToolbarController;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
+import fr.hexoria.volt.ev.search.SearchThrottle;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -95,6 +97,17 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private static final long SEARCH_DEBOUNCE_MS = 200;
   private final Handler mSearchDebounceHandler = new Handler(Looper.getMainLooper());
   private final Runnable mDebouncedRunSearch = this::runSearch;
+  // Volt (FB-024): lets a running search show results before the next keystroke replaces it.
+  private final SearchThrottle mSearchThrottle = new SearchThrottle(SearchThrottle.DEFAULT_MIN_LIFE_MS);
+  // Volt (FB-024): request and text of the running search, and the text whose results are on screen, so that
+  // only results that fit the current text are shown.
+  private long mRunningTimestamp;
+  // A search started before this view existed (search reopened while it runs): its timestamp is adopted.
+  private static final long ADOPT_RUNNING_SEARCH = Long.MIN_VALUE;
+  @Nullable
+  private String mRunningQuery;
+  @Nullable
+  private String mShownQuery;
 
   // Last (hasQuery, activeTab) snapshot applied by syncNestedScrollingState(); both null until the
   // first call. Used to skip the repeat work / requestLayout() when neither input changed.
@@ -526,6 +539,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (cachedResults != null)
     {
       mSearchAdapter.refreshData(cachedResults);
+      mShownQuery = cachedQuery;
       mSearchRunning = false;
       mToolbarController.showProgress(false);
       updateFrames();
@@ -538,6 +552,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     {
       // Search is in flight; results will land in onResultsUpdate.
       mSearchRunning = true;
+      mRunningTimestamp = ADOPT_RUNNING_SEARCH;
+      mRunningQuery = cachedQuery;
       updateFrames();
       updateResultsPlaceholder();
       mSearchViewModel.clearPendingRequest();
@@ -743,6 +759,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private void updateSearchView()
   {
     mSearchRunning = false;
+    mSearchThrottle.onSearchEnded();
     mToolbarController.showProgress(false);
     hideShimmer();
     updateFrames();
@@ -752,6 +769,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private void stopSearch()
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    mRunningQuery = null;
     SearchEngine.INSTANCE.cancel();
     updateSearchView();
   }
@@ -764,6 +782,14 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void runSearch()
   {
+    final long delayMs = mSearchThrottle.delayBeforeStartMs(SystemClock.uptimeMillis());
+    if (delayMs > 0)
+    {
+      mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+      mSearchDebounceHandler.postDelayed(mDebouncedRunSearch, delayMs);
+      return;
+    }
+
     // The previous search should be cancelled before the new one is started, since previous search
     // results are no longer needed.
     SearchEngine.INSTANCE.cancel();
@@ -791,8 +817,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
         (request != null && request.locale != null) ? request.locale : Language.getKeyboardLocale(requireContext());
     mSearchViewModel.clearPendingRequest();
 
-    SearchEngine.INSTANCE.setQuery(getQuery());
-    boolean started = SearchEngine.INSTANCE.searchInteractive(getQuery(), isCategory(), locale, System.nanoTime(),
+    final String query = getQuery();
+    final long timestamp = System.nanoTime();
+    SearchEngine.INSTANCE.setQuery(query);
+    boolean started = SearchEngine.INSTANCE.searchInteractive(query, isCategory(), locale, timestamp,
                                                               true /* isMapAndTable */, hasLocation, lat, lon);
     if (!started)
     {
@@ -801,6 +829,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     }
 
     mSearchRunning = true;
+    mRunningTimestamp = timestamp;
+    mRunningQuery = query;
+    mSearchThrottle.onSearchStarted(SystemClock.uptimeMillis());
     mToolbarController.showProgress(true);
     updateResultsPlaceholder();
 
@@ -818,14 +849,44 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   {
     if (!isAdded() || !mToolbarController.hasQuery())
       return;
+    // Volt (FB-024): results of a replaced search, or of a text the user has since deleted or changed.
+    if (mRunningTimestamp == ADOPT_RUNNING_SEARCH)
+      mRunningTimestamp = timestamp;
+    if (timestamp != mRunningTimestamp || !SearchThrottle.resultsFit(mRunningQuery, getQuery()))
+      return;
 
+    mShownQuery = mRunningQuery;
     refreshSearchResults(results);
   }
 
   @Override
   public void onResultsEnd(long timestamp)
   {
+    if (mRunningTimestamp == ADOPT_RUNNING_SEARCH)
+      mRunningTimestamp = timestamp;
+    if (timestamp != mRunningTimestamp)
+      return;
     onSearchEnd();
+  }
+
+  /** Volt (FB-024): hides results that no longer fit the text (deletion, other query) until the new ones come. */
+  private void dropResultsNotFitting(@NonNull String query)
+  {
+    if (mShownQuery == null || SearchThrottle.resultsFit(mShownQuery, query))
+      return;
+    mShownQuery = null;
+    mSearchAdapter.clear();
+  }
+
+  /** Volt (FB-024): runs the latest text at once if it is still waiting behind the throttle or the debounce. */
+  private void flushPendingSearch()
+  {
+    final String query = getQuery();
+    if (query.trim().isEmpty() || query.equals(mRunningQuery))
+      return;
+    mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
+    mSearchThrottle.onSearchEnded();
+    runSearch();
   }
 
   @Override
@@ -1105,9 +1166,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       if (query.trim().isEmpty())
       {
         mSearchAdapter.clear();
+        mShownQuery = null;
         stopSearch();
         return;
       }
+
+      dropResultsNotFitting(query);
 
       if (tryRecognizeHiddenCommand(query))
       {
@@ -1128,6 +1192,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     @Override
     protected boolean onStartSearchClick()
     {
+      // Volt (FB-024): the submitted text is searched now, never the shorter text that was still running.
+      flushPendingSearch();
       if (Config.isSearchHistoryEnabled())
       {
         SearchRecents.add(getQuery(), requireContext());

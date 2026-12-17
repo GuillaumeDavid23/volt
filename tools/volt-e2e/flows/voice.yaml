@@ -9,6 +9,7 @@ tags: [e2e, voice]
     visible:
       id: volt_home_search
     timeout: 60000
+- runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
 - tapOn: Settings

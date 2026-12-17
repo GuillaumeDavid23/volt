@@ -88,7 +88,27 @@ Limites connues de l'APK livré :
 - `lintGoogleDebug` : erreurs préexistantes (BLE, RestrictedApi), non lancé par la CI.
 - Rien de l'Alpha 2 n'est validé sur téléphone ni dans Android Auto.
 
-## Alpha 3 : VoltNav Predictive Traffic
+## Alpha 3 : préparer, rouler, recharger, payer
+
+Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/alpha-2`, `10b5d82a`). Vision : [`VISION_PRODUCT.md`](VISION_PRODUCT.md). Plan, inventaire, sources, scénarios et décisions attendues : [`ALPHA3_PLAN.md`](ALPHA3_PLAN.md). Périmètre décidé par Guillaume le 16/12 : la boucle complète « préparer, rouler, recharger, payer », retours utilisateurs locaux compris, organisée en jalons J1 à J7 ; un moteur n'est terminé qu'une fois intégré à l'app et validé par les scénarios complets. L'Alpha 2 continue sa stabilisation de son côté ; ses correctifs arrivent ici par fusion.
+
+| Lot | Chantier | Retours | État |
+|---|---|---|---|
+| A3-0 | Socle : branche, plan, scénarios de référence | — | 🛠️ |
+| A3-1 | Garage multi-véhicules et provenance des données | FB-021, FB-022 | 🛠️ J1 : écran « Mes véhicules » (catalogue, saisie manuelle, véhicule actif, provenance affichée), reprise du véhicule et du gabarit existants, véhicule actif branché sur les estimations, véhicule affiché et changeable à la préparation du trajet (itinéraire recalculé), adaptateur OBD2 associé au véhicule ; tests JVM et Robolectric ; non essayé sur téléphone ; option « demander avant chaque trajet » ; suggestion par l'adaptateur à venir |
+| A3-2 | Catalogue automobile, configuration simplifiée | FB-021 | 🛠️ J2 : catalogue ouvert de 1 318 véhicules dans l'APK (OpenEV Data, ADEME), recherche en un champ, offre unique au premier lancement ; données OpenEV inégales (provenance affichée, chaque valeur corrigeable) ; non essayé sur téléphone |
+| A3-3 | Smart Range sans OBD2 (estimation, correction) | — | 🛠️ J3 : apprentissage prudent de la consommation par véhicule (avec ou sans OBD2), saisie du niveau en un geste, niveau au départ demandé à la préparation ; précision ±5 points non mesurée faute de trajets de référence ; non essayé sur téléphone |
+| A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🛠️ J4 : session de recharge estimée (puissance de borne, courbe, rendement, incertitude), proposée à l'arrivée sur un arrêt planifié ou depuis l'écran véhicule, jamais supposée ; niveau confirmé avant de repartir ; planificateur existant jamais validé sur route ; rien d'essayé sur téléphone |
+| A3-5 | Coût réel (énergie, recharges, carburant) | FB-023 | 🛠️ J5 : ligne « coût » dans la préparation du trajet (énergie consommée + recharges prévues, péage), prix par véhicule (« Prix » dans Mes véhicules ou toucher la ligne), prix indicatifs sourcés et signalés (électricité Tarif Bleu août 2026, bornes AC/DC ordre de grandeur), aucun prix de carburant inventé ; non essayé sur téléphone |
+| A3-6 | Péages | FB-023 | 🛠️ gares de l'itinéraire lues dans la carte (C++) et chiffrées sur les grilles APRR et AREA ; ailleurs « prix inconnu (hors APRR/AREA) », jamais un péage gratuit ; annonce vérifiée sur émulateur, prix à vérifier sur route |
+| A3-7 | Comparaison d'itinéraires (téléphone, Android Auto) | FB-023 | 🛠️ J6 téléphone : phrase « Par rapport à l'autre itinéraire : 20 min plus rapide, 0,60 € d'énergie en plus, avec péage » sous le coût, seulement si l'écart compte (≥ 3 min, ≥ 0,50 €, péage), sinon « équivalent » ; toucher la bulle de durée d'une alternative la rend active et tout se recalcule ; Android Auto ⬜ ; non essayé sur téléphone |
+| A3-8 | Routing Engine : validation et alternatives distinctes | FB-004 | 🧪 inchangé : profil Intelligent (−38 % de petites routes au banc) toujours derrière l'interrupteur expérimental, faute d'essai routier (critère du plan) |
+| A3-12 | Retours utilisateurs locaux dans l'app (sans serveur) | — | 🛠️ J7 : « Comment s'est passé votre trajet ? » après un trajet guidé d'au moins 5 min (Bien / Moyen / Mal, sujets, mot facultatif), gardé sur le téléphone, relu, partagé ou effacé dans Réglages > Retours de trajet, « Ne plus demander » ; signalement d'itinéraire dédié ⬜ ; non essayé sur téléphone |
+| 3.x | Vue d'embranchement, recherche sur le trajet, carnet de trajets, comparaison entre véhicules | FB-028 | ⬜ |
+
+Dans l'app, rien n'est encore essayé sur téléphone ni en voiture : garage et catalogue (J1, J2), niveau de batterie et apprentissage (J3), recharge accompagnée (J4), coût (J5), comparaison (J6), retours de trajet (J7). Validé par les tests automatiques (JVM, Robolectric, captures) et la compilation de l'APK ; les flows Maestro `garage.yaml` et `charge.yaml` restent à rejouer sur l'émulateur du PC. Bilan pour la contre-expertise : [`reviews/ALPHA3_REVIEW.md`](reviews/ALPHA3_REVIEW.md).
+
+### Alpha 3 : VoltNav Predictive Traffic
 
 Chantier prévu pour l'Alpha 3, demandé par Guillaume le 16/12/2026 (retour FB-020, `USER_FEEDBACK.md`). **Inscrit seulement** : ni étude de sources ni implémentation tant que l'Alpha 2 est en stabilisation ; ouverture sur décision de Guillaume.
 
@@ -119,6 +139,65 @@ Points de rattachement prévus (aucun n'est modifié aujourd'hui) :
 - **Traffic Engine (PR #11, #27)** : `TrafficOverlay.edgeTraffic(key, nowMs, freeFlowKmh, passageMs)` reçoit déjà l'heure estimée de passage, utilisée aujourd'hui pour la validité des événements programmés. La prévision s'y branche comme une source de plus sur la même clé `EdgeKey` (carte et version comprises), avec sa propre fraîcheur et sa fiabilité ; `RouteEdge.passageMs` et `RouteTrafficSummary` portent la même heure jusqu'au résumé de l'itinéraire. `TrafficRoutingGate` reste la seule porte vers le coût : prévision ignorée tant que l'interrupteur est éteint, que l'appariement n'est pas validé (`matchingValidated`) ou que la couverture est insuffisante (`minCoverageForCost`).
 - **Routing Engine 2.0 (PR #13, #38)** : `RoadGraphView` (candidats proches, chemin orienté, fourni par le moteur en JNI) sert à apparier l'historique sur le graphe hors ligne, comme le temps réel. La **séparation ETA / coût** est conservée : la vitesse prévue entre dans la durée affichée (`Purpose::ETA`), la marge de prudence seulement dans le coût de sélection (`Purpose::Weight`), sans le ×1,8 upstream. L'heure de passage d'un segment se déduit de l'ETA cumulée depuis le départ (pauses et recharges comprises, P7). L'hystérésis `DecideSwitch` garde la main sur les changements d'itinéraire en navigation.
 - Ordre envisagé à l'ouverture : brancher d'abord le trafic temps réel sur le moteur (étape 3 du Routing Engine 2.0), puis la prévision sur ce même chemin.
+
+### Reporté après l'Alpha 3 (backlog Alpha 4)
+
+Périmètre de l'Alpha 3 gelé le 17/12/2026 par Guillaume : seuls les défauts bloquants et les régressions importantes
+sont encore corrigés ; le reste vient ici et ne retarde pas la livraison. Changements livrés :
+[`CHANGELOG_ALPHA3.md`](CHANGELOG_ALPHA3.md) ; essais : [`ALPHA3_TEST_PROTOCOL.md`](ALPHA3_TEST_PROTOCOL.md).
+
+| Domaine | Point | Raison |
+|---|---|---|
+| Planification | Comparer le profil Intelligent au standard sur 5 à 10 trajets avant d'en faire le défaut | essai routier requis |
+| Planification | Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan) | amélioration, non bloquant |
+| Planification | Durée des calculs par les bornes (1 à 3 min sur émulateur) : mesurer sur le S26, puis réduire les reconstructions | mesure téléphone d'abord |
+| Planification | « Recharger d'abord à … » : estimer la distance par la route plutôt que ×1,35 la ligne droite | amélioration |
+| Bornes | Retirer une borne peut reproposer le même site enregistré deux fois dans IRVE (Zunder km 214) ; nom brut « Zunder/294123 » affiché | dédoublonnage des sites, non bloquant |
+| Péages | Grilles des autres sociétés (ASF, Cofiroute, Sanef, SAPN, ALIS…) ; vérifier les noms des gares OSM sur 20 trajets APRR/AREA | sources et essais |
+| Péages | Liste brute des gares en double dans le journal `VoltTolls` (le calcul les dédoublonne) | cosmétique |
+| Android Auto | Comparaison d'itinéraires et fiche de recharge sur l'écran de la voiture | nouveau |
+| OBD2 | Suggestion du véhicule par l'adaptateur ; niveaux de confiance d'après les relevés de l'essai | après l'essai |
+| Trafic | Bison Futé et Predictive Traffic (PR 50) | hors livraison Alpha 3 (décision du 17/12) |
+| Trajet | Smart Journey, pauses intelligentes | idée, hors livraison Alpha 3 |
+
+## Alpha 4 (étude) : VoltNav Vehicle Intelligence
+
+Demandé par Guillaume le 17/12/2026. **Rien n'est développé** : architecture et feuille de route seulement, l'Alpha 3 n'est pas retardée. Seul ajout immédiat utile à la navigation existante : la détection des signaux réellement fournis par chaque voiture (`SignalAvailability`, Alpha 3) et l'association véhicule / profil OBD2 indépendante de la marque (`docs/volt/OBD2_COMPATIBILITY.md`).
+
+### Fonctions visées
+
+| Id | Fonction | Données nécessaires | Prérequis |
+|---|---|---|---|
+| A4-1 | Tableau de bord intelligent (à l'arrêt seulement, une ligne sobre en conduite) | tout signal disponible | A4-0 |
+| A4-2 | Consommation réelle électrique et thermique | courant × tension (VE) ; débit d'air ou de carburant, PID standard 01 (thermique) | A4-0 |
+| A4-3 | Niveau de carburant et autonomie restante | PID standard 01 « niveau carburant » quand la voiture le fournit | A4-0 |
+| A4-4 | Températures disponibles (batterie, extérieure, liquide) | selon profil | A4-0 |
+| A4-5 | Santé de la batterie de traction | SOH (déjà décodé, jamais affiché comme mesure validée) | validation physique |
+| A4-6 | Surveillance batterie 12 V | tension module de contrôle (PID standard 01) ou `ATRV` adaptateur, à distinguer | A4-0 |
+| A4-7 | Puissance réelle de recharge | courant × tension pendant la recharge | écran recharge J4 |
+| A4-8 | Énergie récupérée au freinage | courant négatif intégré (convention de signe à valider par profil) | validation physique |
+| A4-9 | Historique des consommations | trajets locaux (J7) + mesures | A4-2 |
+| A4-10 | Bilan intelligent des trajets | A4-2, A4-8, A4-9 | |
+| A4-11 | Alertes automobiles compréhensibles (12 V faible, batterie froide, etc.) | A4-4, A4-6 | |
+| A4-12 | Lecture et explication des codes défaut | services de lecture des codes (03, 07, 0A, UDS 0x19) | **décision Guillaume** : élargit la liste blanche (lecture seule, jamais 04 « effacer ») ; base d'explications sous licence compatible à trouver |
+| A4-13 | Export d'un rapport de diagnostic | A4-12, fichier local partagé par le conducteur | |
+| A4-14 | Coaching d'écoconduite non intrusif (après le trajet, jamais pendant) | A4-2, A4-8 | |
+
+### Architecture proposée (générique, sans dépendance à une marque)
+
+- **Capacités** : un registre de signaux étendu (`Signal`, catégorie énergie / thermique / électrique / diagnostic) et, pour chaque véhicule, la liste de ce qu'il fournit vraiment, apprise à la lecture (`SignalAvailability`, déjà en place). Une fonction s'affiche seulement si ses signaux sont disponibles ; sinon elle se replie sur une estimation clairement marquée, ou disparaît.
+- **Sources** : profils propriétaires par plateforme (service 22, existants) et PID standard du service 01 communs à toutes les voitures depuis 2001 (essence) et 2004 (diesel) en Europe. Un profil générique « OBD2 standard » permettrait la plupart des thermiques sans profil dédié, à valider par essais.
+- **Provenance obligatoire** de chaque valeur : mesurée (lue sur la voiture), calculée (à partir de mesures, ex. puissance = courant × tension), estimée (modèle VoltNav), indisponible. Le modèle `Sourced` / `DataOrigin` existant est étendu, jamais contourné.
+- **Moteurs enrichis** : consommation apprise par véhicule (J3) nourrie par les mesures ; coût (J5) et planification énergétique avec la puissance réelle de recharge et la température batterie ; navigation inchangée sans OBD2.
+- **Portabilité** : tout dans `android/libs/ev` (Kotlin pur) ou `libs/` C++, données des profils dans des fichiers neutres documentés, pour iOS plus tard.
+
+### Contraintes conservées
+
+Lecture seule ; liste blanche des requêtes (`Elm327.isAllowed`) ; arrêt des interrogations quand la voiture est éteinte ; fréquence d'interrogation maîtrisée par signal ; aucun réveil volontaire des calculateurs à l'arrêt ; fonctionnement complet sans OBD2 ; stockage local, aucun envoi ; interface simple, rien de nouveau à lire pendant la conduite. Toute compatibilité est annoncée selon la matrice (testé physiquement, simulé, théorique, non pris en charge), jamais comme universelle.
+
+### Ordre suggéré
+
+A4-0 (registre de capacités, provenance calculée, profil service 01 standard en simulation) → A4-7 et A4-2 (servent directement recharge, coût et autonomie) → A4-4, A4-6, A4-11 → A4-9, A4-10, A4-14 → A4-12, A4-13 après décision sur la liste blanche et la base d'explications.
 
 ## Phase 1 : fondations
 

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vehicle missing from the catalogue: only the name, the energy and one figure are needed. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content">
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/volt_space_l">
+
+    <EditText
+      android:id="@+id/volt_garage_manual_name"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:hint="@string/volt_garage_name_hint"
+      android:importantForAutofill="no"
+      android:inputType="textCapSentences" />
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_garage_energy"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <Spinner
+      android:id="@+id/volt_garage_manual_energy"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:entries="@array/volt_garage_energy_entries" />
+
+    <EditText
+      android:id="@+id/volt_garage_manual_battery"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:hint="@string/volt_garage_battery_hint"
+      android:importantForAutofill="no"
+      android:inputType="numberDecimal" />
+
+    <EditText
+      android:id="@+id/volt_garage_manual_consumption"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:hint="@string/volt_garage_consumption_ev_hint"
+      android:importantForAutofill="no"
+      android:inputType="numberDecimal" />
+
+    <EditText
+      android:id="@+id/volt_garage_manual_dc"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:hint="@string/volt_garage_dc_hint"
+      android:importantForAutofill="no"
+      android:inputType="number" />
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:text="@string/volt_garage_manual_note"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+  </LinearLayout>
+</ScrollView>

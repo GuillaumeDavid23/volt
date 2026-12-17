@@ -27,6 +27,15 @@ double constexpr kDistanceNotifyThresholdM = 50.0;
 // Note. There are some cases when another turn (besides an exit from roundabout)
 // follows an entrance to a roundabout. It could happend in case of turns inside a roundabout.
 // Returns false otherwise.
+// VoltNav: same bound as GetRoundaboutTextId(), above which "Leave the roundabout" replaces the exit number.
+uint8_t constexpr kMaxSoundedRoundaboutExit = 11;
+
+bool IsSoundedRoundaboutExit(routing::turns::TurnItem const & turn)
+{
+  return turn.m_turn == routing::turns::CarDirection::LeaveRoundAbout && turn.m_exitNum > 0 &&
+         turn.m_exitNum <= kMaxSoundedRoundaboutExit;
+}
+
 bool IsClassicEntranceToRoundabout(routing::turns::TurnItemDist const & firstTurn,
                                    routing::turns::TurnItemDist const & secondTurn)
 {
@@ -156,6 +165,8 @@ void NotificationManager::GenerateTurnNotifications(std::vector<TurnItemDist> co
   if (secondNotification.empty())
     return;
   turnNotifications.emplace_back(std::move(secondNotification));
+  if (IsSoundedRoundaboutExit(secondTurn.m_turnItem))
+    m_announcedRoundaboutExitIndex = secondTurn.m_turnItem.m_index;
 
   // Turn notification with word "Then" (about the second turn) will be pronounced.
   // When this second turn become the first one the first notification about the turn
@@ -228,6 +239,12 @@ std::string NotificationManager::GenerateFirstTurnSound(TurnItem const & turn, d
     m_nextTurnNotificationProgress = PronouncedNotification::Second;
     FastForwardFirstTurnNotification();
 
+    // VoltNav (FB-026): the exit number was already announced for this roundabout, so "Leave the roundabout"
+    // at the exit only repeats it. It is kept when the exit number is unknown or too high to be sounded.
+    if (turn.m_turn == CarDirection::LeaveRoundAbout && turn.m_index != 0 &&
+        turn.m_index == m_announcedRoundaboutExitIndex)
+      return {};
+
     LOG(LDEBUG, ("TTS meters to pronounce", distanceToPronounceNotificationM, "meters to turn", distanceToTurnMeters,
                  "speed m/s", m_speedMetersPerSecond));
     return GenerateTurnText(0 /* distMeters */, turn.m_exitNum, false /* useThenInsteadOfDistance */, turn,
@@ -276,6 +293,7 @@ void NotificationManager::Reset()
   m_turnNotificationWithThen = false;
   m_secondTurnNotification = CarDirection::None;
   m_secondTurnNotificationIndex = 0;
+  m_announcedRoundaboutExitIndex = 0;
 }
 
 void NotificationManager::FastForwardFirstTurnNotification()

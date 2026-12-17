@@ -10,6 +10,7 @@ tags: [e2e, maps]
     visible:
       id: volt_home_search
     timeout: 60000
+- runFlow: sub/welcome.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
 - tapOn:

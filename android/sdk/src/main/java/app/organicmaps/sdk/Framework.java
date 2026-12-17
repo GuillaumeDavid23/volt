@@ -324,6 +324,21 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteSummary();
 
+  // Volt: flat [active (0/1), distM, timeS, tollM] per variant of the latest route result, null without a route.
+  @Nullable
+  public static native double[] nativeGetRouteVariants();
+
+  // Volt: energy profile of the ordinal-th variant listed by nativeGetRouteVariants, null when out of range.
+  @Nullable
+  public static native double[] nativeGetRouteVariantEnergyProfile(int ordinal);
+
+  // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
+  public static native boolean nativeSelectRouteVariant(int ordinal);
+
+  /** Volt: toll booth names on a polyline given as flat [lat, lon, ...], in order; empty name = unnamed booth. */
+  @NonNull
+  public static native String[] nativeGetTollBoothsAlong(@NonNull double[] latLon);
+
   /**
    * Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the route, or null
    * without a route. Only for building danger zones that hide camera positions.
@@ -333,6 +348,9 @@ public class Framework
 
   /** Volt: distance travelled along the current route in meters, or -1 without a route. */
   public static native double nativeGetRouteDistanceFromBeginM();
+
+  /** Volt (FB-029): stopped at or parked near the destination, arrival not confirmed (guidance goes on). */
+  public static native boolean nativeIsArrivalProbable();
 
   /**
    * The elevation profile of the current route. A track preview charts the whole followed track instead, so its

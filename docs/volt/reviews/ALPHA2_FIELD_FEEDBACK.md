@@ -62,6 +62,72 @@ Contraintes : logique dans le C++ commun ou `android/libs/ev` (portabilité iOS)
   - zoom avant progressif dans les 300 à 500 derniers mètres avant une manœuvre.
 - Ces changements se font en C++ commun, donc valables aussi pour iOS. Ils sont testés sur des traces GPS simulées à vitesse fluctuante.
 
+## 1 bis. Reproductions sur émulateur et correctifs (16/12)
+
+Reproductions du fil des tests Android (émulateur API 37, APK `707b321f`, carte de la Somme, GPS simulé à 1 Hz) : `ALPHA2_FB_REPRODUCTIONS.md` et captures `fb0xx-*.png` dans les fichiers du projet. Correctifs sur la branche `claude/alpha2-field-fixes`, tous derrière des tests (C++ `routing_tests`, `drape_frontend_tests`, JVM `libs/ev`).
+
+| Retour | Mesure sur émulateur | Correctif | Tests |
+|---|---|---|---|
+| FB-024 | aucun résultat pendant la saisie d'une requête longue (squelette gris 4 à 6 s), résultats 1 à 2 s après la dernière lettre ; Places n'ajoute pas de délai mesurable (< 0,2 s) | chaque frappe annulait la recherche en cours avant sa première émission : une recherche vit désormais au moins 800 ms avant d'être remplacée (`SearchThrottle`), les résultats du texte déjà tapé s'affichent pendant la saisie | `SearchThrottleTest` |
+| FB-025 | zoom et dézoom presque chaque seconde entre 30 et 70 km/h | échelle lissée en log sur environ 3 s, zone morte de 8 % (`SmoothAutoScale`) ; adaptation aux manœuvres reportée (la distance à la manœuvre n'arrive pas jusqu'au rendu) | `SmoothAutoScale_*` |
+| FB-026 | trois annonces par rond-point, « Exit the roundabout » 7 à 11 s après « Take the … exit » | « Sortez du rond-point » omis quand le numéro de sortie a été annoncé ; gardé sinon | `TurnsSound_RoundaboutTurnTest` (modifié), `TurnsSound_LeaveRoundaboutWithoutAnnouncedExitTest` |
+| FB-027 | micro visible sur l'émulateur (la seule app de reconnaissance y est Google TTS, déjà visible par la déclaration `TTS_SERVICE`) : non reproductible ici | `<queries>` `RECOGNIZE_SPEECH` ; message si aucune reconnaissance n'est installée | à vérifier sur le S26 Ultra : `adb shell cmd package query-activities -a android.speech.action.RECOGNIZE_SPEECH` |
+| FB-029 | arrêt à 51 m : « arrived » dit mais guidage ouvert ; rue voisine à 84 m : bloqué sur « 0 m » ; destination dépassée : guidage fermé, drapeau disparu ; aucune boucle de recalcul | arrivée à moins de 40 m, ou 120 m à l'arrêt, de la destination finale même hors du trajet (`volt_arrival`) ; à l'arrivée, la destination revient sur la carte avec sa fiche (`VoltArrival`) | `VoltArrival_*`, `TestVoltArrivalOffRouteNearDestination`, `ArrivalMarkTest` |
+| Audit | la carte de manœuvre masque la moitié du panneau de vitesse (1080 px, portrait) | la carte s'arrête avant le panneau, texte tronqué | à revoir sur captures |
+
+Aussi corrigé : `RouteSpeedCameras_InterpolatesAlongItsSegment` (#27) avortait en Debug (heure 0 passée à `GetSpeedLimit`).
+
+Reste à faire avant l'APK : rejouer les mêmes traces sur l'émulateur avec l'APK de la branche (listes d'annonces avant / après, captures du zoom et de l'arrivée).
+
+## 1 ter. Contre-expertise de la PR 44 (16/12, soir)
+
+Deux points P1 relevés par la contre-expertise ChatGPT, traités avant toute fusion.
+
+### Arrivée (FB-029) : détection trop permissive
+
+Première réponse (52572911) : arrêt prolongé près de la destination = arrivée. Guillaume l'a refusée le 16/12 à 22h51 : une immobilisation à proximité ne doit jamais terminer le guidage à elle seule, et en cas de doute on garde le guidage. Version actuelle : `volt::ArrivalDetector` (`libs/routing/volt_arrival.*`, C++ commun, réutilisable sur iOS), appelé seulement pendant le guidage et sur le dernier tronçon, distingue trois cas.
+
+| Cas | Règle | Effet |
+| --- | --- | --- |
+| Arrivée confirmée | sur l'itinéraire : fin d'itinéraire atteinte (routeur d'origine, inchangé) ; hors itinéraire : destination approchée à 35 m au plus, puis éloignée de 40 m de plus en roulant entre 7 et 50 km/h (on cherche une place) | le guidage se termine, la destination reste sur la carte avec sa fiche |
+| Arrivée probable | immobile depuis 20 s, à 150 m au plus, hors de l'itinéraire ou avec 150 m au plus d'itinéraire restant | le guidage CONTINUE ; une ligne discrète « Arrivé ? Vous pouvez terminer la navigation. [Terminer] » apparaît dans le volet de navigation, et disparaît dès que la voiture repart |
+| Simple arrêt | tout le reste (feu rouge, bouchon, arrêt loin de la fin) | rien |
+
+Conditions communes, sans lesquelles rien n'est jamais ni probable ni confirmé : itinéraire presque terminé (300 m au plus restants depuis la dernière position calée dessus, ce qui écarte autoroute, route parallèle, pont ou tunnel passant près de la destination plus tôt), position précise (30 m, sinon le point est ignoré sans changer l'état), voiture vraiment partie (au moins 11 km/h depuis le choix de la destination). La confirmation hors itinéraire exige une vitesse mesurée : le bruit GPS autour d'une voiture garée ne peut pas la simuler.
+
+Les étapes intermédiaires et les arrêts de recharge ne passent jamais par ce détecteur. Le repère de destination remis sur la carte (arrivée confirmée ou « Terminer ») est retiré dès que l'itinéraire suivant est calculé.
+
+Tests (`routing_tests`, tous verts) : 15 tests du détecteur et 4 tests de session, dont :
+- feu rouge de 90 s à 50 m et à 100 m de la destination, puis reprise du trajet : jamais confirmé, l'offre disparaît à la reprise, le guidage continue (test demandé par Guillaume, détecteur et session) ;
+- arrêt de 5 min à 51 m : seulement probable ;
+- autoroute à 20 m puis bouchon de 10 min dessus, route parallèle loin de la fin, rue parallèle à 60 m près de la fin, pont, tunnel et précision inconnue, bouchon avant la fin, guidage lancé sans rouler, route traversante à 60 km/h, bruit GPS autour d'une voiture garée, étape intermédiaire : ni confirmé ni probable ;
+- destination dépassée hors itinéraire pour chercher une place : confirmé.
+
+Conséquence assumée : un arrêt juste avant la destination sans la dépasser (cas de l'émulateur à 51 m) ne ferme plus le guidage tout seul. Le conducteur le ferme d'un geste avec « Terminer » ou le bouton d'arrêt habituel. Android Auto n'affiche pas encore cette offre (non développé, non testé).
+
+### Recherche dynamique (FB-024) : résultats obsolètes
+
+Avant : le `SearchThrottle` (800 ms) laissait une recherche vivre assez longtemps pour afficher des résultats, mais le volet affichait tout ce qui arrivait. Après :
+- les résultats d'une recherche remplacée sont ignorés (horodatage de la requête comparé, comme le prévoit `SearchEngine`) ;
+- les résultats restent affichés seulement si le texte actuel les prolonge (« boul » pendant qu'on tape « boulangerie ») ; après une suppression de caractères ou une autre requête, ils sont retirés et le squelette de chargement revient jusqu'aux nouveaux ;
+- l'effacement complet arrête tout, comme avant ;
+- la validation au clavier lance aussitôt le texte validé, sans attendre la fin des 800 ms ;
+- à la fermeture du volet, le texte est effacé et la recherche en attente annulée ; une recherche en cours au moment de la réouverture est reprise.
+- La dernière requête est toujours lancée : le délai ne fait que la décaler, au plus 800 ms après le début de la précédente.
+
+Tests unitaires : `SearchThrottleTest` (délai et correspondance des résultats au texte). La contre-expertise a raison : ils ne valident pas l'expérience. Les mesures sur émulateur (saisie rapide et lente, suppression, effacement, changement brutal, validation pendant une recherche, fermeture et réouverture, avec et sans pack Places, émulateur bridé pour simuler un appareil moins puissant) sont demandées au fil des tests Android. Elles doivent donner le délai avant les premiers résultats pertinents et le délai après la dernière frappe.
+
+### Validations encore à faire
+
+| Point | Où | État |
+| --- | --- | --- |
+| Zoom sur traces GPS simulées | émulateur | rejeu en cours sur 6e7d6589, à refaire sur la nouvelle tête |
+| Ronds-points successifs et après recalcul | émulateur (trace-dury : 2 annonces au lieu de 3 sur 6e7d6589) | recalcul à rejouer |
+| Arrivée (trois cas + feu rouge proche) | émulateur | à rejouer sur la nouvelle tête |
+| Recherche vocale avec un vrai moteur de reconnaissance | S26 Ultra | à faire par Guillaume |
+| Voix Natural | Android (`NaturalTextOnAndroidTest`, PR 41/42) puis téléphone | test instrumenté en CI, écoute réelle à faire |
+| Android Auto | voiture | non testé |
+
 ## 2. Nouvelles fonctions (Alpha 3, étude d'abord)
 
 | Retour | Ce qui existe | Proposition |

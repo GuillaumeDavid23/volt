@@ -10,6 +10,7 @@ import app.organicmaps.downloader.DownloaderActivity
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltAvoidAreasActivity
+import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.VoltVehicleSizeActivity
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
@@ -38,6 +39,8 @@ object VoltSettings {
     fun bind(fragment: PreferenceFragmentCompat, routingProfile: RoutingProfileSetting = NativeRoutingProfile) {
         val context = fragment.requireContext()
         val intents = mapOf(
+            "volt_garage" to VoltGarageActivity.intent(context),
+            "volt_trip_feedback" to fr.hexoria.volt.app.VoltTripFeedbackActivity.intent(context),
             "volt_vehicle" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.VEHICLE),
             "volt_obd" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.OBD),
             "volt_charging" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.CHARGING),

@@ -60,6 +60,42 @@
         tools:text="Danger zone · 1.2 km left" />
     </LinearLayout>
 
+    <!-- Volt (FB-029): stopped at or parked near the destination, arrival not confirmed. Guidance goes on; ending it
+         is only offered. Hidden otherwise. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_arrival_prompt"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_battery_row_height"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_battery"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_s"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:text="@string/volt_nav_arrival_probable"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        android:accessibilityLiveRegion="polite" />
+
+      <Button
+        android:id="@+id/volt_nav_arrival_end"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_nav_arrival_end" />
+    </LinearLayout>
+
     <!-- Volt: next traffic event reported near the route (experimental, off by default). Hidden otherwise. -->
     <LinearLayout
       android:id="@+id/volt_nav_traffic"

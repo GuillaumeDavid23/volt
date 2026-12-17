@@ -8,6 +8,7 @@ tags: [e2e]
     visible:
       id: volt_home_search
     timeout: 60000
+- runFlow: sub/welcome.yaml
 - tapOn: Where to?
 - inputText: Paris
 - pressKey: Enter

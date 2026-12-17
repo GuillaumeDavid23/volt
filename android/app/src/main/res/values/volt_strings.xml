@@ -45,7 +45,7 @@
   <string name="volt_nav_distance">Distance</string>
   <string name="volt_nav_battery_arrival">%1$s%2$d %% at arrival (estimate)</string>
   <string name="volt_nav_battery_low">%1$s%2$d %% at arrival (estimate): low</string>
-  <string name="volt_nav_battery_insufficient">%1$sRange too short: %2$d %% missing (estimate)</string>
+  <string name="volt_nav_battery_insufficient">%1$sA charging stop is needed before the destination (estimate)</string>
   <string name="volt_nav_battery_charging_planned">%1$sCharging stop planned on the way</string>
   <string name="volt_category_charging">Charging station</string>
   <!-- Maneuvers: read by TalkBack, shown when the next street has no name -->
@@ -155,4 +155,6 @@
   <string name="volt_natural_status_ready">Installed and checked (%1$d MB on the phone).</string>
   <string name="volt_natural_status_queued">Waiting for a network connection…</string>
   <string name="volt_natural_update">Update the voice (%1$d MB)</string>
+  <string name="volt_nav_arrival_probable">Arrived? You can end the navigation.</string>
+  <string name="volt_nav_arrival_end">End</string>
 </resources>

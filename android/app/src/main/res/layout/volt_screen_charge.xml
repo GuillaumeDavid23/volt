@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Charging stop (Alpha 3, A3-4): estimated level while plugged in, time to the target, confirmation before leaving. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <LinearLayout style="@style/Volt.Card">
+
+      <TextView
+        android:id="@+id/volt_charge_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="Charging · estimate" />
+
+      <TextView
+        android:id="@+id/volt_charge_soc"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Display"
+        android:textSize="48sp"
+        tools:text="≈ 54 %" />
+
+      <ProgressBar
+        android:id="@+id/volt_charge_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:max="100"
+        android:progressDrawable="@drawable/volt_progress_energy"
+        tools:progress="54" />
+
+      <TextView
+        android:id="@+id/volt_charge_eta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:textAppearance="@style/Volt.TextAppearance.Title"
+        tools:text="About 18 min to 80 %" />
+
+      <TextView
+        android:id="@+id/volt_charge_detail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        tools:text="76 kW now · 12.3 kWh added · 14 min" />
+
+      <TextView
+        android:id="@+id/volt_charge_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_charge_note"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+    </LinearLayout>
+
+    <LinearLayout
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_charge_station_power"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+      <Spinner
+        android:id="@+id/volt_charge_power"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp" />
+
+      <TextView
+        android:id="@+id/volt_charge_target_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="Leave at 80 %" />
+
+      <com.google.android.material.slider.Slider
+        android:id="@+id/volt_charge_target"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/volt_charge_target_description"
+        android:stepSize="5"
+        android:valueFrom="20"
+        android:valueTo="100"
+        app:labelBehavior="gone" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+      style="@style/Volt.Button"
+      android:id="@+id/volt_charge_main"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:minHeight="56dp"
+      tools:text="I am leaving" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_charge_cancel"
+      style="@style/Volt.Button.Text"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="48dp"
+      android:text="@string/volt_charge_cancel" />
+  </LinearLayout>
+</ScrollView>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav trip preparation, compact level (VoltTripPanel): total time with charging, the essentials, the state of
+     the preparation and, when needed, the departure level question. Shown for electric trips only. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_trip_header"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginTop="@dimen/volt_space_s"
+  android:orientation="vertical"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <TextView
+    android:id="@+id/volt_trip_total"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Value"
+    tools:text="8 h 10 · 681 km" />
+
+  <TextView
+    android:id="@+id/volt_trip_facts"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xxs"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="Arrivée vers 18:42 · 4 recharges · 16 % à l'arrivée" />
+
+  <LinearLayout
+    android:id="@+id/volt_trip_status"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:background="@drawable/bg_volt_notice"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="@dimen/volt_space_m"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <ProgressBar
+      android:id="@+id/volt_trip_progress"
+      style="?android:attr/progressBarStyleSmall"
+      android:layout_width="20dp"
+      android:layout_height="20dp"
+      android:layout_marginEnd="@dimen/volt_space_m"
+      android:indeterminate="true" />
+
+    <TextView
+      android:id="@+id/volt_trip_status_text"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
+      tools:text="Une recharge est nécessaire sur votre trajet. Nous recherchons les meilleures bornes." />
+  </LinearLayout>
+
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_trip_first_charger"
+    style="@style/Volt.Button.Outlined"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:visibility="gone"
+    tools:text="Recharger d'abord à Abbeville (environ 28 km)"
+    tools:visibility="visible" />
+
+  <LinearLayout
+    android:id="@+id/volt_trip_ask"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:background="@drawable/bg_volt_card_accent"
+    android:orientation="vertical"
+    android:padding="@dimen/volt_space_l"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_trip_ask_title"
+      android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+    <TextView
+      android:id="@+id/volt_trip_ask_text"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:text="@string/volt_trip_ask_text"
+      android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_trip_ask_level"
+      style="@style/Volt.Button"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_m"
+      android:text="@string/volt_trip_ask_level" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_trip_ask_full"
+      style="@style/Volt.Button.Text"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_trip_ask_full" />
+  </LinearLayout>
+</LinearLayout>

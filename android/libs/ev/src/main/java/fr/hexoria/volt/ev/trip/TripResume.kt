@@ -1,0 +1,207 @@
+package fr.hexoria.volt.ev.trip
+
+import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.Geo
+import fr.hexoria.volt.ev.voice.natural.MiniJson
+import java.util.Locale
+
+/** A stop of a saved trip. [chargeId] is the charger id for a stop VoltNav added, null for the driver's own. */
+data class SavedStop(
+    val lat: Double,
+    val lon: Double,
+    val title: String,
+    val chargeId: String? = null,
+    val passed: Boolean = false,
+)
+
+/**
+ * The trip being driven, saved after each meaningful change so it survives the app being closed, killed or the
+ * phone restarting. Neutral JSON, readable by a future iOS app.
+ */
+data class TripSnapshot(
+    val status: Status,
+    val destination: SavedStop,
+    val stops: List<SavedStop>,
+    val vehicleId: String?,
+    /** Road type, avoid options and routing profile, as the app spells them. */
+    val routing: String,
+    val lastLat: Double?,
+    val lastLon: Double?,
+    val socPercent: Double?,
+    val socOrigin: DataOrigin?,
+    val socTimeMs: Long?,
+    /** Distance and time left at the last save, for the resume card; null when unknown. */
+    val remainingKm: Double?,
+    val remainingS: Double?,
+    val lastActivityMs: Long,
+    /** True while a charging session was open. */
+    val charging: Boolean = false,
+) {
+    enum class Status { DRIVING, CHARGING, FINISHED, CANCELLED }
+
+    val chargeStopsLeft: Int get() = stops.count { it.chargeId != null && !it.passed }
+
+    /** Stops still ahead, in order: what a resumed trip goes through. */
+    val stopsLeft: List<SavedStop> get() = stops.filterNot { it.passed }
+
+    fun toJson(): String = buildString {
+        append("{\"version\":").append(VERSION)
+        append(",\"status\":\"").append(status.name).append('"')
+        append(",\"destination\":").append(stopJson(destination))
+        append(",\"stops\":[").append(stops.joinToString(",") { stopJson(it) }).append(']')
+        vehicleId?.let { append(",\"vehicleId\":").append(quote(it)) }
+        append(",\"routing\":").append(quote(routing))
+        lastLat?.let { append(",\"lastLat\":").append(num(it)) }
+        lastLon?.let { append(",\"lastLon\":").append(num(it)) }
+        socPercent?.let { append(",\"soc\":").append(num(it)) }
+        socOrigin?.let { append(",\"socOrigin\":\"").append(it.name).append('"') }
+        socTimeMs?.let { append(",\"socTime\":").append(it) }
+        remainingKm?.let { append(",\"remainingKm\":").append(num(it)) }
+        remainingS?.let { append(",\"remainingS\":").append(num(it)) }
+        append(",\"lastActivity\":").append(lastActivityMs)
+        append(",\"charging\":").append(charging)
+        append('}')
+    }
+
+    companion object {
+        const val VERSION = 1
+
+        /** Null for anything unreadable: a broken file never blocks the start of the app. */
+        @JvmStatic
+        fun parse(json: String): TripSnapshot? = runCatching {
+            @Suppress("UNCHECKED_CAST")
+            val m = MiniJson.parse(json) as Map<String, Any?>
+            TripSnapshot(
+                status = Status.valueOf(m["status"] as String),
+                destination = stop(m["destination"])!!,
+                stops = (m["stops"] as? List<*>).orEmpty().mapNotNull { stop(it) },
+                vehicleId = m["vehicleId"] as? String,
+                routing = m["routing"] as? String ?: "",
+                lastLat = d(m["lastLat"]),
+                lastLon = d(m["lastLon"]),
+                socPercent = d(m["soc"]),
+                socOrigin = (m["socOrigin"] as? String)?.let { o -> DataOrigin.entries.firstOrNull { it.name == o } },
+                socTimeMs = d(m["socTime"])?.toLong(),
+                remainingKm = d(m["remainingKm"]),
+                remainingS = d(m["remainingS"]),
+                lastActivityMs = d(m["lastActivity"])!!.toLong(),
+                charging = m["charging"] == true,
+            )
+        }.getOrNull()
+
+        private fun stop(v: Any?): SavedStop? {
+            val m = v as? Map<*, *> ?: return null
+            return SavedStop(
+                d(m["lat"]) ?: return null,
+                d(m["lon"]) ?: return null,
+                m["title"] as? String ?: "",
+                m["chargeId"] as? String,
+                m["passed"] == true,
+            )
+        }
+
+        private fun stopJson(s: SavedStop) = buildString {
+            append("{\"lat\":").append(num(s.lat)).append(",\"lon\":").append(num(s.lon))
+            append(",\"title\":").append(quote(s.title))
+            s.chargeId?.let { append(",\"chargeId\":").append(quote(it)) }
+            append(",\"passed\":").append(s.passed).append('}')
+        }
+
+        private fun d(v: Any?): Double? = (v as? Number)?.toDouble()
+
+        private fun num(v: Double) = String.format(Locale.ROOT, "%.6f", v).trimEnd('0').trimEnd('.')
+
+        private fun quote(s: String) = buildString {
+            append('"')
+            for (c in s) {
+                when {
+                    c == '"' -> append("\\\"")
+                    c == '\\' -> append("\\\\")
+                    c < ' ' -> append(String.format(Locale.ROOT, "\\u%04x", c.code))
+                    else -> append(c)
+                }
+            }
+            append('"')
+        }
+    }
+}
+
+/** What to do with a saved trip when VoltNav starts. */
+sealed interface ResumeDecision {
+    /** Guidance is still running (the app was only in the background): show it, no question. */
+    data object ShowRunning : ResumeDecision
+
+    /** Offer « Reprendre votre trajet vers … ? ». */
+    data class Offer(val snapshot: TripSnapshot) : ResumeDecision
+
+    /** Forget it, for [reason]. */
+    data class Drop(val reason: Reason) : ResumeDecision
+
+    enum class Reason { NONE, FINISHED, CANCELLED, EXPIRED, ARRIVED, MOVED_AWAY }
+}
+
+/**
+ * Decides whether an interrupted trip is still worth offering. A finished or cancelled trip never comes back; an
+ * interrupted one is offered for [MAX_AGE_MS] (longer while charging, which can take a night at home or a hotel),
+ * unless the driver is now at the destination or so far from where the trip stopped that it no longer makes sense.
+ */
+object ResumePolicy {
+    const val MAX_AGE_MS = 24L * 3_600_000
+    const val MAX_AGE_CHARGING_MS = 36L * 3_600_000
+    const val ARRIVED_KM = 0.5
+
+    /** Farther than this from the last position and not on the way: probably another trip. */
+    const val MOVED_AWAY_KM = 150.0
+
+    @JvmStatic
+    fun decide(
+        snapshot: TripSnapshot?,
+        nowMs: Long,
+        navigationRunning: Boolean,
+        hereLat: Double?,
+        hereLon: Double?,
+    ): ResumeDecision {
+        if (snapshot == null) return ResumeDecision.Drop(ResumeDecision.Reason.NONE)
+        if (navigationRunning) return ResumeDecision.ShowRunning
+        val s = snapshot
+        return when {
+            s.status == TripSnapshot.Status.FINISHED -> ResumeDecision.Drop(ResumeDecision.Reason.FINISHED)
+
+            s.status == TripSnapshot.Status.CANCELLED -> ResumeDecision.Drop(ResumeDecision.Reason.CANCELLED)
+
+            nowMs - s.lastActivityMs > maxAge(s) || nowMs < s.lastActivityMs ->
+                ResumeDecision.Drop(ResumeDecision.Reason.EXPIRED)
+
+            hereLat != null && hereLon != null && arrived(s, hereLat, hereLon) ->
+                ResumeDecision.Drop(ResumeDecision.Reason.ARRIVED)
+
+            hereLat != null && hereLon != null && movedAway(s, hereLat, hereLon) ->
+                ResumeDecision.Drop(ResumeDecision.Reason.MOVED_AWAY)
+
+            else -> ResumeDecision.Offer(s)
+        }
+    }
+
+    /** The last position was within [km] of one of VoltNav's charging stops: stopping there is a pause. */
+    @JvmStatic
+    fun stoppedAtCharger(s: TripSnapshot, km: Double): Boolean {
+        val lat = s.lastLat ?: return false
+        val lon = s.lastLon ?: return false
+        return s.stops.any { it.chargeId != null && Geo.distanceKm(lat, lon, it.lat, it.lon) <= km }
+    }
+
+    private fun maxAge(s: TripSnapshot) = if (s.charging) MAX_AGE_CHARGING_MS else MAX_AGE_MS
+
+    private fun arrived(s: TripSnapshot, lat: Double, lon: Double) =
+        Geo.distanceKm(lat, lon, s.destination.lat, s.destination.lon) <= ARRIVED_KM
+
+    /** Far from the last position AND not closer to the destination than it was: not the same journey. */
+    private fun movedAway(s: TripSnapshot, lat: Double, lon: Double): Boolean {
+        val lastLat = s.lastLat ?: return false
+        val lastLon = s.lastLon ?: return false
+        if (Geo.distanceKm(lat, lon, lastLat, lastLon) <= MOVED_AWAY_KM) return false
+        val before = Geo.distanceKm(lastLat, lastLon, s.destination.lat, s.destination.lon)
+        val now = Geo.distanceKm(lat, lon, s.destination.lat, s.destination.lon)
+        return now >= before
+    }
+}

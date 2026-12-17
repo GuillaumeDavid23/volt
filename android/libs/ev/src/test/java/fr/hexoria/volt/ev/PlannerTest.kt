@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
+import kotlin.math.floor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -94,6 +96,38 @@ class PlannerTest {
     }
 
     @Test
+    fun aLowBatteryStillReachesTheNearestChargerWithAThinMargin() {
+        // A charger reached with 8 % left from 20 %: beyond the usual 10 % margin, within the thin one.
+        val kwhPerKm = estimator.segmentKwh(RouteSegment(1.0, 110.0), TripConditions())
+        val km = floor(0.12 * profile.usableCapacityKwh / kwhPerKm)
+        val stations = listOf(station("near", km, 150.0, detour = 0.0), station("next", km + 150.0, 150.0))
+        val plan = planner.plan(motorway(km + 280.0), 20.0, stations)
+        assertTrue(plan.feasible)
+        assertTrue(plan.lowFirstLeg)
+        val first = plan.stops.first()
+        assertEquals("near", first.stationOnRoute.station.id)
+        assertTrue(first.arrivalSocPercent in 6.0..10.0)
+        // The usual margin applies again after the first charger.
+        plan.stops.drop(1).forEach { assertTrue(it.arrivalSocPercent >= 10.0) }
+        // Never used when the usual margin works.
+        assertFalse(planner.plan(motorway(km + 280.0), 40.0, stations).lowFirstLeg)
+    }
+
+    @Test
+    fun noTopUpJustBeforeArriving() {
+        // From 22 %, arriving with about 13 %: below the 15 % margin, above the 10 % one at a charger.
+        val kwhPerKm = estimator.segmentKwh(RouteSegment(1.0, 110.0), TripConditions())
+        val km = floor(0.09 * profile.usableCapacityKwh / kwhPerKm)
+        val plan = planner.plan(motorway(km), 22.0, listOf(station("near-end", km - 2, 150.0, detour = 0.0)))
+        assertTrue(plan.feasible)
+        assertTrue(plan.stops.isEmpty())
+        assertTrue(plan.arrivalSocPercent in 10.0..15.0)
+        // Well below the margin, the stop stays.
+        val low = planner.plan(motorway(km), 18.0, listOf(station("near-end", km - 2, 150.0, detour = 0.0)))
+        assertTrue(low.stops.isNotEmpty())
+    }
+
+    @Test
     fun infeasibleWhenNoStationInRange() {
         val plan = planner.plan(motorway(400.0), 40.0, listOf(station("too-far", 300.0, 150.0)))
         assertFalse(plan.feasible)
@@ -134,7 +168,7 @@ class PlannerTest {
             motorway(280.0),
             75.0,
             stations,
-            PlannerPreferences(preferredNetworks = setOf("Ionity")),
+            PlannerPreferences(choice = ChargeChoicePrefs(preferredNetworks = setOf("IONITY"))),
         )
         assertEquals(listOf("mine"), plan.stops.map { it.stationOnRoute.station.id })
     }
@@ -153,6 +187,52 @@ class PlannerTest {
         sim.start()
         sim.tick(3600.0)
         assertEquals(DataOrigin.SIMULATED, sim.lastBattery!!.origin)
-        assertEquals(50.0 - 15.0 / 46.3 * 100, sim.lastBattery!!.socPercent, 1e-6)
+        assertEquals(
+            50.0 - 15.0 / VehicleProfile.GENERIC_EV.usableCapacityKwh * 100,
+            sim.lastBattery!!.socPercent,
+            1e-6,
+        )
+    }
+
+    @Test
+    fun everyStopReallyCharges() {
+        // Many chargers along the way: none of them may appear as a stop where nothing is charged.
+        val stations = (1..30).map { station("s$it", it * 20.0, 150.0, detour = 0.0) }
+        val plan = planner.plan(motorway(600.0), 96.0, stations)
+        assertTrue(plan.feasible)
+        plan.stops.forEach { assertTrue("$it", it.departureSocPercent > it.arrivalSocPercent) }
+    }
+
+    @Test
+    fun anOutOfReachChargerDoesNotHideALaterOne() {
+        // The charger at km 100 is far off the road, the one at km 110 is right on it: only the second is usable.
+        val stations = listOf(station("far-off", 100.0, 150.0, detour = 120.0), station("on-road", 110.0, 150.0))
+        val plan = planner.plan(motorway(240.0), 60.0, stations)
+        assertTrue("$plan", plan.feasible)
+        assertEquals(listOf("on-road"), plan.stops.map { it.stationOnRoute.station.id })
+    }
+
+    @Test
+    fun prefersFewerLongerStopsWhenAlmostAsFast() {
+        val stations = (1..40).map { station("s$it", it * 15.0, 100.0) }
+        val withPenalty = planner.plan(motorway(650.0), 96.0, stations)
+        val without = planner.plan(motorway(650.0), 96.0, stations, PlannerPreferences(extraStopPenaltyS = 0.0))
+        assertTrue(withPenalty.feasible && without.feasible)
+        assertTrue(withPenalty.stops.size <= without.stops.size)
+        // The penalty only steers the choice: it is never counted as time.
+        assertEquals(withPenalty.chargeTimeS, withPenalty.stops.sumOf { it.chargeTimeS }, 1e-6)
+        assertTrue(withPenalty.totalTimeS - without.totalTimeS < 15 * 60)
+    }
+
+    @Test
+    fun reportsWhatTheSearchDid() {
+        val stations = (1..40).map { station("s$it", it * 15.0, 100.0) } + station("slow", 50.0, 22.0)
+        val plan = planner.plan(motorway(650.0), 96.0, stations)
+        val m = plan.metrics
+        assertEquals(41, m.candidates)
+        assertEquals(40, m.usable)
+        assertTrue(m.kept in 1..40)
+        assertTrue(m.statesExplored > 0 && m.edgesEvaluated > 0)
+        assertTrue(m.chargeCurveCalls > 0)
     }
 }

@@ -58,7 +58,7 @@ size_t PlaceStopAlongRoute(std::vector<double> const & stopsM, double newStopM)
   return static_cast<size_t>(it - stopsM.begin());
 }
 
-RouteSummary GetRouteSummary(Route const & route)
+RouteSummary GetRouteSummary(RouteBase const & route)
 {
   RouteSummary summary;
   double previousM = 0.0;

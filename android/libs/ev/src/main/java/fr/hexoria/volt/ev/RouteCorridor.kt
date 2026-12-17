@@ -93,6 +93,33 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         return (firstKm - travelled).coerceAtLeast(0.0)
     }
 
+    /**
+     * Distance from the start of the route to each of [points] (lat, lon), in route order: each point is searched
+     * after the previous one, and the first pass near it wins, so a route that comes back near a stop later does not
+     * move it. Null when a point is never within [OFF_ROUTE_KM] of the route.
+     */
+    fun kmOfStops(points: List<Pair<Double, Double>>): List<Double>? {
+        val out = ArrayList<Double>(points.size)
+        var from = 0
+        for ((lat, lon) in points) {
+            var bestIndex = -1
+            var bestKm = Double.MAX_VALUE
+            for (i in from until marks.size) {
+                val d = Geo.distanceKm(marks[i].lat, marks[i].lon, lat, lon)
+                if (d < bestKm) {
+                    bestKm = d
+                    bestIndex = i
+                } else if (bestKm <= NEAR_KM && d > bestKm + LEFT_KM) {
+                    break
+                }
+            }
+            if (bestIndex < 0 || bestKm > OFF_ROUTE_KM) return null
+            out += marks[bestIndex].km
+            from = bestIndex
+        }
+        return out
+    }
+
     /** Adds interpolated points so no gap exceeds [chunkKm]: long straight roads have few junctions. */
     private fun densify(points: List<RoutePoint>): List<RoutePoint> {
         val out = ArrayList<RoutePoint>(points.size)
@@ -128,6 +155,8 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         private const val PASS_TOLERANCE_KM = 0.3
         private const val OFF_ROUTE_KM = 3.0
         private const val AMBIGUOUS_KM = 2.0
+        private const val NEAR_KM = 0.3
+        private const val LEFT_KM = 5.0
 
         /** Builds from the router's flat array: [lat, lon, distM, timeS, altM] per point. */
         @JvmStatic

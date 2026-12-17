@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.range.EnergySegment
+
 /**
  * Keeps a battery level between two reliable readings, with or without navigation: the last level that was usable
  * (OBD2 measure validated, simulator or typed value), minus the energy of the distance driven since, from GPS fixes
@@ -25,6 +27,14 @@ class SocEstimator(
     private var km = 0.0
     private var unknownMs = 0L
     private var lastFixMs: Long? = null
+    private var anchorReading: BatteryState? = null
+
+    /**
+     * Called with each stretch between two reliable levels (consumption learning, Smart Range), outside the lock.
+     * Not called for the first level after [clear].
+     */
+    @Volatile
+    var onSegment: ((EnergySegment) -> Unit)? = null
 
     override fun start() = Unit
 
@@ -34,7 +44,23 @@ class SocEstimator(
     // publishes, so a hub calling back into [anchor] cannot deadlock with a GPS fix arriving at the same time.
 
     /** Restarts from a reliable [reading]. Estimates, stale or display-only readings are ignored. */
-    fun anchor(reading: BatteryState) = emit(synchronized(this) { anchorLocked(reading) })
+    fun anchor(reading: BatteryState) {
+        var segment: EnergySegment? = null
+        val published = synchronized(this) {
+            val previous = anchorReading
+            val result = anchorLocked(reading)
+            if (previous != null && anchorReading === reading) {
+                segment = EnergySegment(previous, reading, lastUsedKwh, lastKm, lastUnknownMs)
+            }
+            result
+        }
+        emit(published)
+        segment?.let { s -> onSegment?.invoke(s) }
+    }
+
+    private var lastUsedKwh = 0.0
+    private var lastKm = 0.0
+    private var lastUnknownMs = 0L
 
     /** One GPS fix. Gaps longer than [MAX_FIX_GAP_MS] add uncertainty instead of distance. */
     fun onFix(speedMps: Double, timeMs: Long) = emit(synchronized(this) { fixLocked(speedMps, timeMs) })
@@ -44,7 +70,10 @@ class SocEstimator(
 
     /** Forgets everything (another vehicle). */
     fun clear() {
-        synchronized(this) { anchorSoc = Double.NaN }
+        synchronized(this) {
+            anchorSoc = Double.NaN
+            anchorReading = null
+        }
         invalidate()
     }
 
@@ -56,6 +85,11 @@ class SocEstimator(
         val now = clock()
         if (reading.origin == DataOrigin.ESTIMATED || !reading.usableAt(now)) return null
         if (anchorSoc.isFinite() && reading.timestampMs <= anchorMs) return null
+        lastUsedKwh = usedKwh
+        lastKm = km
+        val gap = lastFixMs?.let { reading.timestampMs - it } ?: 0L
+        lastUnknownMs = unknownMs + if (gap > MAX_FIX_GAP_MS) gap else 0L
+        anchorReading = reading
         anchorSoc = reading.socPercent
         anchorUncertainty = when (reading.trust) {
             DataTrust.VALIDATED_ON_VEHICLE, DataTrust.SIMULATED -> MEASURED_POINTS

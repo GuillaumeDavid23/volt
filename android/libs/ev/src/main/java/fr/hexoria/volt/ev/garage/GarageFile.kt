@@ -3,6 +3,8 @@ package fr.hexoria.volt.ev.garage
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
+import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.MiniJson
@@ -96,11 +98,29 @@ object GarageFile {
         tariffsJson(v.tariffs)
         field("obdAdapter", v.obdAdapter)
         field("obdProfileId", v.obdProfileId)
+        if (v.chargeChoice != ChargeChoicePrefs()) chargeChoiceJson(v.chargeChoice)
         if (v.learned.trips > 0) {
             val l = v.learned
             append(",\"learned\":{\"factor\":").append(l.factor).append(",\"trips\":").append(l.trips)
             append(",\"km\":").append(l.km).append(",\"measured\":").append(l.measured).append('}')
         }
+        append('}')
+    }
+
+    private fun StringBuilder.chargeChoiceJson(c: ChargeChoicePrefs) {
+        fun names(s: Set<String>) = s.sorted().joinToString(",", "[", "]") { MiniJson.quote(it) }
+        append(",\"chargeChoice\":{\"strategy\":").append(MiniJson.quote(c.strategy.name))
+        c.secondsPerEuro?.let { append(",\"secondsPerEuro\":").append(it) }
+        append(",\"preferred\":").append(names(c.preferredNetworks))
+        append(",\"avoided\":").append(names(c.avoidedNetworks))
+        append(",\"networkPrices\":{")
+        c.subscriptions.entries.sortedBy { it.key }.forEachIndexed { i, (k, v) ->
+            if (i > 0) append(',')
+            append(MiniJson.quote(k)).append(':').append(v)
+        }
+        append('}')
+        c.maxEurPerKwh?.let { append(",\"maxEurPerKwh\":").append(it) }
+        c.maxDetourMin?.let { append(",\"maxDetourMin\":").append(it) }
         append('}')
     }
 
@@ -154,6 +174,23 @@ object GarageFile {
             obdAdapter = m["obdAdapter"] as? String,
             obdProfileId = m["obdProfileId"] as? String,
             learned = (m["learned"] as? Map<*, *>)?.let(::learned) ?: LearnedConsumption(),
+            chargeChoice = (m["chargeChoice"] as? Map<*, *>)?.let(::chargeChoice) ?: ChargeChoicePrefs(),
+        )
+    }
+
+    private fun chargeChoice(m: Map<*, *>): ChargeChoicePrefs {
+        fun names(raw: Any?) = (raw as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
+        fun positive(raw: Any?) = (raw as? Double)?.takeIf { it.isFinite() && it > 0 }
+        return ChargeChoicePrefs(
+            strategy = enumOr(m["strategy"], ChargeStrategy.BALANCED),
+            secondsPerEuro = positive(m["secondsPerEuro"]),
+            preferredNetworks = names(m["preferred"]),
+            avoidedNetworks = names(m["avoided"]),
+            subscriptions = (m["networkPrices"] as? Map<*, *>)?.entries
+                ?.mapNotNull { (k, v) -> (k as? String)?.let { key -> positive(v)?.let { key to it } } }
+                ?.toMap().orEmpty(),
+            maxEurPerKwh = positive(m["maxEurPerKwh"]),
+            maxDetourMin = positive(m["maxDetourMin"]),
         )
     }
 

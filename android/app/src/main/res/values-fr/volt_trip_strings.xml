@@ -36,7 +36,9 @@
   <string name="volt_trip_stop_car_max">la voiture accepte %1$d kW au plus</string>
   <string name="volt_trip_availability_unknown">disponibilité inconnue</string>
   <string name="volt_trip_stop_levels">Arrivée %1$d %% → départ %2$d %% · %3$s</string>
-  <string name="volt_trip_stop_cost">≈ %1$s</string>
+  <string name="volt_trip_stop_cost">≈ %1$s (estimé)</string>
+  <string name="volt_trip_stop_cost_published">%1$s</string>
+  <string name="volt_trip_stop_cost_partial">%1$s + frais éventuels</string>
   <string name="volt_trip_arrival_line">Arrivée · %1$d %%</string>
   <string name="volt_trip_user_stop">Votre étape</string>
   <string name="volt_trip_stop_details">Détails</string>

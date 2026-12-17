@@ -51,11 +51,12 @@ object VoltChargeReplan {
             .map { it.mLat to it.mLon }
         val profile = VoltVehicle.profile
         val estimator = VoltVehicle.estimator
+        val prefs = VoltChargeTariffs.plannerPrefs(activity)
         worker.execute {
             val stations = VoltRouteCharging.stationsAlong(corridor)
             val planned = ChargeReplanner.matching(stations, stops)
             val result = ChargeReplanner(EVRoutePlanner(profile, estimator))
-                .replan(corridor.segments, travelledKm, socPercent, stations, planned)
+                .replan(corridor.segments, travelledKm, socPercent, stations, planned, prefs)
             main.post {
                 if (activity.isFinishing) return@post
                 show(activity, socPercent.roundToInt(), result, Context(travelledKm, planned), onDone, onChargeMore)

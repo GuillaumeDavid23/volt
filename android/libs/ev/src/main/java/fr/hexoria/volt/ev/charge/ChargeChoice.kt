@@ -78,16 +78,18 @@ object Networks {
  * false: an estimated price is never shown as the station's price.
  */
 class ChargePricing(
-    private val tariffOf: (ChargingStation) -> StationTariff? = { null },
+    private val tariffOf: (ChargingStation, Int?) -> StationTariff? = { _, _ -> null },
     private val fallback: EnergyTariffs = EnergyTariffs(),
     private val prefs: ChargeChoicePrefs = ChargeChoicePrefs(),
 ) {
-    data class Price(val money: Money, val known: Boolean, val eurPerKwh: Double?)
+    /** [partial]: the operator may add fees the data leaves out (occupancy at some hours). */
+    data class Price(val money: Money, val known: Boolean, val eurPerKwh: Double?, val partial: Boolean = false)
 
-    fun price(station: ChargingStation, storedKwh: Double, durationS: Double): Price {
+    /** [minuteOfDay]: when the car charges there, for prices that depend on the hour; null if unknown. */
+    fun price(station: ChargingStation, storedKwh: Double, durationS: Double, minuteOfDay: Int? = null): Price {
         val kind = if (station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
         val subscription = prefs.subscription(station.network)
-        val own = tariffOf(station)?.takeIf { it.reliable && it.eurPerKwh != null }
+        val own = tariffOf(station, minuteOfDay)?.takeIf { it.reliable && it.eurPerKwh != null }
         val tariff = when {
             subscription != null -> StationTariff(eurPerKwh = subscription, reliable = true)
             else -> own
@@ -95,12 +97,12 @@ class ChargePricing(
         val stop = ChargeStopEnergy(storedKwh, durationS / S_PER_MIN, kind, tariff)
         val money = TripCostEngine.bill(stop, fallback)
         val perKwh = (money as? Money.Known)?.let { if (stop.deliveredKwh > 0) it.eur / stop.deliveredKwh else null }
-        return Price(money, tariff != null, perKwh ?: tariff?.eurPerKwh)
+        return Price(money, tariff != null, perKwh ?: tariff?.eurPerKwh, subscription == null && own?.partial == true)
     }
 
     /** Price per kWh used to rank close chargers before the search, or null when unknown. */
     fun knownEurPerKwh(station: ChargingStation): Double? =
-        prefs.subscription(station.network) ?: tariffOf(station)?.takeIf { it.reliable }?.eurPerKwh
+        prefs.subscription(station.network) ?: tariffOf(station, null)?.takeIf { it.reliable }?.eurPerKwh
 
     private companion object {
         const val AC_MAX_KW = 43.0

@@ -53,16 +53,18 @@ object VoltRouteAlternatives {
         val vehicle = VoltVehicle.profile
         val estimator = VoltVehicle.estimator
         val tariffs = TariffDefaults.filled(VoltGarage.selected(context)?.tariffs ?: EnergyTariffs())
+        val prefs = VoltChargeTariffs.plannerPrefs(context)
         worker.execute {
             val options = variants.mapIndexedNotNull { i, v ->
                 val corridor = corridors[i] ?: return@mapIndexedNotNull null
                 val stations = VoltRouteCharging.stationsAlong(corridor)
-                val plan = EVRoutePlanner(vehicle, estimator).plan(corridor.segments, soc, stations)
+                val plan = EVRoutePlanner(vehicle, estimator).plan(corridor.segments, soc, stations, prefs)
                 val kwh = estimator.routeKwh(corridor.segments)
                 val stops = plan.stops.map {
                     val stored = (it.departureSocPercent - it.arrivalSocPercent) / 100 * vehicle.usableCapacityKwh
                     val kind = if (it.stationOnRoute.station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-                    ChargeStopEnergy(stored, it.chargeTimeS / SECONDS_PER_MIN, kind)
+                    val tariff = VoltChargeTariffs.tariff(it.stationOnRoute.station.id)
+                    ChargeStopEnergy(stored, it.chargeTimeS / SECONDS_PER_MIN, kind, tariff)
                 }
                 val start = soc / 100 * vehicle.usableCapacityKwh
                 val energy = RouteCostQuote.electric(kwh, start, stops, tariffs, v.facts).energy

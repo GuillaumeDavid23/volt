@@ -25,6 +25,8 @@ import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargePricing
+import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.trip.Leg
@@ -289,7 +291,8 @@ object VoltTripPanel {
             val arrive = leg?.socArrival ?: stop.arrivalSocPercent
             val leave = leg?.chargeTo ?: stop.departureSocPercent
             val seconds = leg?.chargeTimeS ?: stop.chargeTimeS
-            val cost = stopCost(ctx, (leave - arrive).coerceAtLeast(0.0) / 100 * VoltVehicle.profile.usableCapacityKwh)
+            val stored = (leave - arrive).coerceAtLeast(0.0) / 100 * VoltVehicle.profile.usableCapacityKwh
+            val cost = stopCost(ctx, stored, stop.price)
             row.findViewById<TextView>(R.id.volt_trip_stop_line2).apply {
                 isVisible = true
                 text = listOfNotNull(
@@ -314,10 +317,23 @@ object VoltTripPanel {
         return row
     }
 
-    private fun stopCost(ctx: Context, kwh: Double): String? {
+    /** The station's published price when known, else the vehicle's fallback price, shown as an estimate. */
+    private fun stopCost(ctx: Context, kwh: Double, price: ChargePricing.Price?): String? {
+        val published = price?.takeIf { it.known }?.eurPerKwh
+        if (published != null) {
+            val eur = VoltRouteCost.euros(ctx, kwh / ChargeStopEnergy.DC_EFFICIENCY * published)
+            val res = when {
+                price.partial -> R.string.volt_trip_stop_cost_partial
+                else -> R.string.volt_trip_stop_cost_published
+            }
+            return ctx.getString(res, eur)
+        }
         val tariffs = TariffDefaults.filled(VoltGarage.selected(ctx)?.tariffs ?: EnergyTariffs())
         val price = tariffs.publicDcEurPerKwh?.value ?: return null
-        return ctx.getString(R.string.volt_trip_stop_cost, VoltRouteCost.euros(ctx, kwh * price))
+        return ctx.getString(
+            R.string.volt_trip_stop_cost,
+            VoltRouteCost.euros(ctx, kwh / ChargeStopEnergy.DC_EFFICIENCY * price),
+        )
     }
 
     private fun showDetails(ctx: Context, name: String, stop: ChargeStop?) {

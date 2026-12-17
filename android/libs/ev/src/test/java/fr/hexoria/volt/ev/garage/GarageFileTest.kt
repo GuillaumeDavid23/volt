@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.garage
 
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
+import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
@@ -51,6 +53,23 @@ class GarageFileTest {
         assertEquals(kona.battery!!.consumptionWhKm, b.consumptionWhKm)
         assertEquals(kona.battery!!.connectors, b.connectors)
         assertEquals(kona.battery!!.dcCurve!!.value.points, b.dcCurve!!.value.points)
+    }
+
+    @Test
+    fun chargeChoiceRoundTrips() {
+        val choice = ChargeChoicePrefs(
+            strategy = ChargeStrategy.ECONOMY,
+            secondsPerEuro = 300.0,
+            preferredNetworks = setOf("Ionity", "Fastned"),
+            avoidedNetworks = setOf("X"),
+            subscriptions = mapOf("Ionity" to 0.35),
+            maxEurPerKwh = 0.6,
+            maxDetourMin = 8.0,
+        )
+        val back = GarageFile.parse(GarageFile.toJson(Garage().put(kona.copy(chargeChoice = choice))))
+        assertEquals(choice, back.vehicle(kona.id)!!.chargeChoice)
+        val plain = GarageFile.parse(GarageFile.toJson(Garage().put(kona)))
+        assertEquals(ChargeChoicePrefs(), plain.vehicle(kona.id)!!.chargeChoice)
     }
 
     @Test

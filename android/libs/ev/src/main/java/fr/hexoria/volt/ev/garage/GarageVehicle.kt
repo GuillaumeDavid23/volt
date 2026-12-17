@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.garage
 import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
@@ -118,6 +119,8 @@ data class GarageVehicle(
     val obdProfileId: String? = null,
     /** Consumption learned on this vehicle's trips (Smart Range); applied on top of [BatterySpec.consumptionWhKm]. */
     val learned: LearnedConsumption = LearnedConsumption(),
+    /** How the charge planner picks chargers for this vehicle; the default needs no configuration. */
+    val chargeChoice: ChargeChoicePrefs = ChargeChoicePrefs(),
 ) {
     init {
         require(id.isNotBlank()) { "Vehicle id is blank" }

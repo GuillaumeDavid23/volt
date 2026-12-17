@@ -35,7 +35,7 @@ class ChargeChoiceTest {
         choice: ChargeChoicePrefs = ChargeChoicePrefs(),
     ): ChargePlan {
         val pricing = ChargePricing(
-            tariffOf = { s -> prices[s.id]?.let { StationTariff(eurPerKwh = it, reliable = true) } },
+            tariffOf = { s, _ -> prices[s.id]?.let { StationTariff(eurPerKwh = it, reliable = true) } },
             prefs = choice,
         )
         return planner.plan(route, 75.0, stations, PlannerPreferences(choice = choice, pricing = pricing))

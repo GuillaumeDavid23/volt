@@ -21,6 +21,7 @@ import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.BatteryInput
@@ -221,11 +222,12 @@ object VoltTripPrep {
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
         val vehicle = VoltVehicle.profile
         val estimator = VoltVehicle.estimator
+        val priced = VoltChargeTariffs.plannerPrefs(appContext!!, prefs)
         worker.execute {
             val t0 = SystemClock.elapsedRealtime()
             val stations = VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded }
             val t1 = SystemClock.elapsedRealtime()
-            val plan = EVRoutePlanner(vehicle, estimator).plan(corridor.segments, soc, stations, prefs)
+            val plan = EVRoutePlanner(vehicle, estimator).plan(corridor.segments, soc, stations, priced)
             trace.planned(t1 - t0, plan)
             main.post { onPlanned(gen, plan) }
         }
@@ -305,8 +307,9 @@ object VoltTripPrep {
             socOrigin = soc?.origin,
             routing = RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted().joinToString(","),
             variant = variants.indexOfFirst { it.active }.coerceAtLeast(0),
-            prefs = PlannerPreferences(),
-            stationsVersion = VoltRouteCharging.packDate,
+            // Pricing and departure time are added when planning: they must not change the key.
+            prefs = PlannerPreferences(choice = vehicle?.chargeChoice ?: ChargeChoicePrefs()),
+            stationsVersion = "${VoltRouteCharging.packDate}/${VoltChargeTariffs.generated}",
         )
     }
 

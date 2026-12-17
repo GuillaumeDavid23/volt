@@ -21,6 +21,8 @@ data class PlannerPreferences(
     val choice: ChargeChoicePrefs = ChargeChoicePrefs(),
     /** Prices of the stops; null leaves money out of the choice (prices unknown everywhere). */
     val pricing: ChargePricing? = null,
+    /** Departure time as minutes of the day, for prices by hour; null prices every stop at its cheapest hour. */
+    val departureMinuteOfDay: Int? = null,
     /** Plug-in, payment, walking back to the car: real time, counted in the trip duration. */
     val stopOverheadS: Double = 5 * 60.0,
     /**
@@ -269,7 +271,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         private fun price(st: StationOnRoute, from: Int, to: Double, chargeS: Double): ChargePricing.Price? {
             val pricing = prefs.pricing ?: return null
             val storedKwh = (to - from) / 100 * profile.usableCapacityKwh
-            return pricing.price(st.station, storedKwh, chargeS - prefs.stopOverheadS)
+            val minute = prefs.departureMinuteOfDay?.let {
+                ((it + route.secondsBetween(0.0, st.routeKm) / S_PER_MIN).toInt()) % MIN_PER_DAY
+            }
+            return pricing.price(st.station, storedKwh, chargeS - prefs.stopOverheadS, minute)
         }
 
         /**
@@ -366,6 +371,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     private companion object {
         const val NS_PER_MS = 1_000_000L
         const val MIN_PER_HOUR = 60.0
+        const val S_PER_MIN = 60.0
+        const val MIN_PER_DAY = 24 * 60
 
         /** Typical French fast-charging price per delivered kWh, standing in for an unknown price. */
         const val REFERENCE_EUR_PER_KWH = 0.55

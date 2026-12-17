@@ -8,10 +8,11 @@ Sources (https://www.data.gouv.fr/datasets/infrastructures-de-recharge-pour-vehi
 Usage: python3 -I tools/volt/charge_tariffs.py statique.csv tarifs.csv android/app/src/main/assets/volt/charge_tariffs.tsv.gz
 
 One row per station (id_station_itinerance), the tariff of its most powerful point, prices VAT included:
-  station_id  flat_eur  per_min_eur  per_min_after_min  bands
+  station_id  flat_eur  per_min_eur  per_min_after_min  bands  partial
 bands = "start-end:eur_per_kwh" in minutes of the day, ";"-separated. A station is left out (price unknown) when
 its tariff cannot be read without guessing: no ENERGY price, another currency, or restrictions other than time of
-day, all days of the week, and a minimum duration for time-based fees. Congestion fees (only at high battery level
+day, all days of the week, power, and a duration window for time-based fees. Time fees limited to some hours are
+left out and the row is marked partial (column 6 = 1), so the app can say the price may add occupancy fees. Congestion fees (only at high battery level
 on busy stations) are not modelled; the report lists the stations that have one.
 """
 
@@ -37,23 +38,31 @@ def with_vat(c):
     return c["price"] * (1 + (c.get("vat", DEFAULT_VAT) if c.get("vat") is not None else DEFAULT_VAT) / 100)
 
 
-def readable(t):
-    """(flat, per_min, after_min, bands) or None when the tariff needs a guess."""
+def readable(t, kw):
+    """(flat, per_min, after_min, bands, partial) for a point of [kw] nominal power, or None when it needs a guess.
+
+    Power restrictions are resolved with the point's nominal power (OCPI: min inclusive, max exclusive). Time fees
+    limited to some hours (mostly night parking) are left out and the tariff is marked partial.
+    """
     if t.get("currency", "EUR") != "EUR":
         return None
-    flat, per_min, after, bands = 0.0, 0.0, 0.0, []
+    flat, per_min, after, bands, partial = 0.0, 0.0, 0.0, [], False
     for e in t.get("elements", []):
         r = dict(e.get("restrictions") or {})
         comps = e.get("price_components", [])
         types = {c["type"] for c in comps}
         if types == {"CONGESTION_TIME"}:
             continue
+        lo, hi = r.pop("min_power", None), r.pop("max_power", None)
+        if (lo is not None and kw < lo) or (hi is not None and kw >= hi):
+            continue
         days = r.pop("day_of_week", None)
         if days is not None and set(days) != ALL_DAYS:
             return None
         start, end = r.pop("start_time", None), r.pop("end_time", None)
         min_dur = r.pop("min_duration", None)
-        r.pop("max_duration", None) if types <= TIME_TYPES else None
+        if types <= TIME_TYPES:
+            r.pop("max_duration", None)
         if r:
             return None
         for c in comps:
@@ -69,14 +78,15 @@ def readable(t):
                 flat += with_vat(c)
             elif c["type"] in TIME_TYPES:
                 if start or end:
-                    return None
+                    partial = partial or c["price"] > 0
+                    continue
                 # OCPI time prices are per hour.
                 rate = with_vat(c) / 60
                 if rate > 0 and (per_min == 0 or (min_dur or 0) / 60 < after):
                     per_min, after = rate, (min_dur or 0) / 60
     if not bands:
         return None
-    return round(flat, 2), round(per_min, 4), round(after, 1), bands
+    return round(flat, 2), round(per_min, 4), round(after, 1), bands, partial
 
 
 def main(statique, tarifs, out):
@@ -91,31 +101,39 @@ def main(statique, tarifs, out):
                     power[p] = float(r["puissance_nominale"] or 0)
                 except ValueError:
                     power[p] = 0.0
-    best = {}
+    # Per point, the tariff in force: the latest start not in the future.
+    current = {}
     seen = unreadable = congestion = 0
     with open(tarifs, encoding="utf-8") as f:
         for r in csv.DictReader(f):
             if r["end"] and dt.datetime.fromisoformat(r["end"]) <= now:
                 continue
+            start = dt.datetime.fromisoformat(r["start"]) if r["start"] else dt.datetime.min.replace(tzinfo=now.tzinfo)
+            if start > now:
+                continue
             seen += 1
             t = json.loads(r["raw"])
             if any(c["type"] == "CONGESTION_TIME" for e in t.get("elements", []) for c in e["price_components"]):
                 congestion += 1
-            tariff = readable(t)
-            if tariff is None:
-                unreadable += 1
-                continue
+            unread = False
             for p in json.loads(r["id_pdc_itinerance"] or "[]"):
-                s = station_of.get(p)
-                if s and (s not in best or power.get(p, 0) > best[s][0]):
-                    best[s] = (power.get(p, 0), tariff)
+                if p not in current or start >= current[p][0]:
+                    tariff = readable(t, power.get(p, 0.0))
+                    unread = unread or tariff is None
+                    current[p] = (start, tariff)
+            unreadable += unread
+    best = {}
+    for p, (_, tariff) in current.items():
+        s = station_of.get(p)
+        if tariff is not None and s and (s not in best or power.get(p, 0) > best[s][0]):
+            best[s] = (power.get(p, 0), tariff)
     with gzip.open(out, "wt", encoding="utf-8", newline="\n") as o:
         o.write("# Tarifs de recharge à l'acte, QualiCharge (DGEC), Licence Ouverte 2.0\n")
         o.write(f"# Généré le {now:%Y-%m-%d}\n")
         for s in sorted(best):
-            flat, per_min, after, bands = best[s][1]
+            flat, per_min, after, bands, partial = best[s][1]
             text = ";".join(f"{a}-{b}:{p:g}" for a, b, p in bands)
-            o.write(f"{s}\t{flat:g}\t{per_min:g}\t{after:g}\t{text}\n")
+            o.write(f"{s}\t{flat:g}\t{per_min:g}\t{after:g}\t{text}\t{int(partial)}\n")
     print(f"tariffs {seen}, unreadable {unreadable}, with congestion fee {congestion}, stations priced {len(best)}")
 
 

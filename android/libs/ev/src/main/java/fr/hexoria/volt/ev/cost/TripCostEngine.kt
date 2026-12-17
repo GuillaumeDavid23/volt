@@ -16,7 +16,11 @@ enum class ChargerKind { AC, DC }
 data class StationTariff(
     val eurPerKwh: Double? = null,
     val eurPerMinute: Double? = null,
+    /** Minutes free of the per-minute fee (OCPI min_duration), e.g. an occupancy fee after 45 min. */
+    val perMinuteAfterMin: Double = 0.0,
     val sessionFeeEur: Double? = null,
+    /** The operator also charges fees this tariff leaves out (time fees limited to some hours). */
+    val partial: Boolean = false,
     val provenance: Provenance = Provenance.PROVIDER,
     val reliable: Boolean = false,
 )
@@ -154,7 +158,7 @@ object TripCostEngine {
         val tariff = stop.tariff?.takeIf { it.reliable && it.eurPerKwh != null }
         if (tariff != null) {
             val energy = stop.deliveredKwh * (tariff.eurPerKwh ?: 0.0)
-            val time = stop.durationMin * (tariff.eurPerMinute ?: 0.0)
+            val time = max(0.0, stop.durationMin - tariff.perMinuteAfterMin) * (tariff.eurPerMinute ?: 0.0)
             return Money.of(energy + time + (tariff.sessionFeeEur ?: 0.0), tariff.provenance)
         }
         val fallback = when (stop.kind) {

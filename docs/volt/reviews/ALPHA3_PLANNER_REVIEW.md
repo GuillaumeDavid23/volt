@@ -1,0 +1,135 @@
+# Alpha 3 : fiabilisation de la planification des trajets électriques
+
+Rapport de contre-expertise du chantier ouvert le 17/12/2026 après l'essai S26 « ma position → Royan » (681 km,
+e-208 2020, batterie 96 %). Branche `claude/project-thread-ib40yx` (PR #43, vers `integration/alpha-3`).
+Commits : `decf8fc6` (planificateur, noyau de préparation), `d1c04b77` (cycle unique, volet, reprise),
+`b8111fb0` (téléchargement des cartes).
+
+**Statut honnête** : tout ce qui suit est vérifié par tests JVM/Robolectric, compilation et CI. Rien n'est encore
+vérifié sur émulateur avec navigation réelle dans les écrans, ni sur téléphone, ni dans Android Auto. Les chiffres
+de performance « avant/après » sur appareil restent à mesurer (§6).
+
+## 1. Causes trouvées dans le code (avant correction)
+
+| Symptôme de l'essai | Cause établie |
+|---|---|
+| Itinéraire affiché puis remplacé, plusieurs calculs | La préparation construisait un premier itinéraire, puis le reconstruisait avec les recharges : deux constructions natives, la première publiée comme résultat et « Démarrer » actif dès la première. |
+| Batterie demandée après coup, calcul fait à 100 % | Sans niveau connu, aucune planification n'était lancée ; le sélecteur ne faisait que rafraîchir l'affichage, sans relancer le calcul. |
+| Plan d'un autre trajet réutilisé | `plannedFor` ne comparait que la destination (ni départ, ni véhicule, ni batterie, ni préférences). |
+| Recharges dupliquées ou perdues | Les arrêts automatiques étaient reconnus par leur titre. |
+| « Il manque 161 % » en rouge pendant le calcul | Le message d'autonomie insuffisante s'affichait sur l'itinéraire intermédiaire, avant que les recharges soient ajoutées. |
+| Arrêts superflus | Dans `EVRoutePlanner`, un `break` arrêtait l'exploration dès qu'une borne était hors de portée, masquant les bornes suivantes atteignables ; une borne pouvait devenir un arrêt sans recharge. Test `anOutOfReachChargerDoesNotHideALaterOne` : échoue avec l'ancien code, passe avec le nouveau. |
+| Noms illisibles (« LFR3108EVCP02 », « Tohmo/83989879-… ») | Le nom IRVE brut était affiché ; ce sont des identifiants de point de charge. |
+
+## 2. Corrections
+
+- **Planificateur** (`libs/ev/.../EVRoutePlanner.kt`) : borne inférieure d'énergie par suffixe au lieu du `break` ;
+  une borne n'est un arrêt que si la voiture y recharge ; pénalité perçue de 20 min par arrêt supplémentaire (dans le
+  coût de recherche seulement, jamais dans le temps affiché) ; élagage à 3 bornes par fenêtre de 2 km (réseau
+  préféré, puissance utile, détour) ; mémoire des durées de charge ; `PlannerMetrics` à chaque calcul.
+- **Cycle unique** (`trip/TripPreparation.kt`, `app/VoltTripPrep.kt`) : états Calcul → Batterie demandée → Planification
+  → Vérification → Prêt / Impossible. Chaque demande a une génération ; une réponse d'une génération périmée est
+  ignorée. La clé `TripKey` couvre départ, destination, étapes, véhicule, capacité utile, niveau et sa provenance,
+  profil, variante, préférences et version des bornes. « Démarrer » n'est actif qu'à l'état Prêt.
+- **Batterie avant calcul** : OBD2 frais validé, sinon dernière estimation, sinon question avec un sélecteur prérempli.
+  100 % seulement sur « Simuler une batterie pleine », jamais enregistré comme mesure. Changer le niveau relance la
+  planification sans recréer l'itinéraire.
+- **Vérification routière** (`trip/PlanCheck.kt`) : le plan est revérifié portion par portion sur l'itinéraire final
+  réellement construit (arrêts replacés par position) ; si une portion passe sous 5 %, nouvelle planification avec
+  marge relevée, au plus 2 fois, puis état « Impossible » avec un message simple. Un itinéraire n'est jamais déclaré
+  faisable parce qu'il porte des symboles de recharge.
+- **Arrêts automatiques** (`app/VoltAutoStops.kt`) : registre par position et identifiant de borne, plus de
+  reconnaissance par titre ; les étapes de l'utilisateur sont conservées ; « Retirer » exclut la borne et relance la
+  vérification.
+- **Volet de trajet en 3 niveaux** (`app/ui/VoltTripPanel.kt`) : compact (temps total recharges comprises, distance,
+  coût, batterie à l'arrivée, arrêts), intermédiaire (conduite/recharge, alternatives), détaillé (chronologie :
+  nom lisible ou réseau, km, puissance borne et voiture, niveaux, durée, coût, « disponibilité inconnue », barre).
+- **Plan par alternative** (`app/VoltRouteAlternatives.kt`, JNI `nativeGetRouteVariantEnergyProfile`) : chaque
+  itinéraire proposé reçoit son propre plan de recharge ; la comparaison se fait sur le temps total recharges comprises.
+- **Messages** : plus de pourcentage manquant ; aucune alerte rouge tant que la planification peut résoudre.
+- **Téléchargement des cartes** (`app/maps/VoltMapsDownload.kt`, `libs/ev/maps/DownloadEta.kt`) : une seule fenêtre,
+  octets faits et restants, régions prêtes, durée restante seulement quand le débit est stable (fenêtre 30 s, au
+  moins 10 s, écart ≤ 50 %), arrêt et reprise sans perdre les régions finies.
+- **Reprise de trajet** (`trip/TripResume.kt`, `app/VoltTripResume.kt`) : instantané local écrit toutes les 60 s en
+  navigation (destination, étapes, recharges faites et restantes, véhicule, position, batterie et provenance, session
+  de recharge). Au lancement : rien pour un trajet terminé, annulé ou trop ancien (24 h, 36 h si recharge en cours) ou
+  si l'on s'est éloigné ; sinon « Reprendre votre trajet vers … ? ». La reprise réutilise la restauration d'Organic Maps
+  (points déjà passés conservés). Recharge interrompue : niveau repris à l'estimation prudente, sans supposer que la
+  charge a continué.
+- **Reprise après recharge** : en navigation, la fin de recharge revérifie la suite (`VoltChargeReplan`) et modifie
+  les arrêts sans quitter le guidage ; la préparation n'est pas rejouée (le cycle ne s'applique qu'en planification).
+  Si l'app a été fermée pendant la recharge, la carte de reprise rouvre l'écran de recharge.
+
+## 3. Trajet Royan : tableau des recharges
+
+Corridor autoroutier synthétique de 681 km à 118 km/h passant par les points de l'essai, bornes réelles du pack IRVE
+embarqué, e-208 2020 (`RoyanScenarioTest`, sortie via `VOLT_SCENARIO_OUT`). Ce n'est **pas** l'itinéraire routier
+réel : il sert à juger le planificateur seul.
+
+Départ 96 % : 4 arrêts, conduite 363 min, recharge 136 min, total 499 min, arrivée 15 %.
+
+| Portion | km | kWh/100 | Niveau départ → arrivée | Recharge jusqu'à | Durée | Borne (nom IRVE brut) | kW | Détour |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 0 → 133 | 20.9 | 96 → 36 % | 73 % | 24 min | LFR3108EVCP02 | 120 | 1.3 km |
+| 2 | 133 → 262 | 22.3 | 73 → 11 % | 75 % | 34 min | Tohmo/83989879-… | 150 | 1.2 km |
+| 3 | 262 → 396 | 22.3 | 75 → 10 % | 86 % | 46 min | NORAUTO – Tours St-Cyr-sur-Loire | 150 | 0.3 km |
+| 4 | 396 → 553 | 22.3 | 86 → 10 % | 73 % | 32 min | IZIVIA FAST – Saint-Maixent | 150 | 2.5 km |
+| 5 | 553 → 681 | 20.8 | 73 → 15 % | — | — | destination | — | — |
+
+Justification : à ~22,3 kWh/100 km, une charge 10 → 90 % couvre ~166 km ; 681 km depuis 96 % imposent au moins
+4 arrêts. L'essai du 17/12 en proposait 5. Sans pénalité d'arrêt le planificateur en propose 5 à 6 (489 min) ;
+avec 20 min de pénalité perçue, 4 arrêts (500 min, +11 min). Choix retenu : moins d'arrêts pour ~2 % de temps.
+
+Autres départs : 20 % → 5 arrêts, 535 min ; 50 % → 5 arrêts, 520 min (deux arrêts proches à 77 et 133 km, faute de
+borne rapide entre 133 et 262 km sur ce corridor) ; 100 % → 4 arrêts, 497 min.
+
+Critique : la recharge à 86 % de l'arrêt 3 (46 min) vient d'un trou de 157 km dans le corridor ; sur la route réelle,
+le résultat dépend des bornes effectivement accessibles dans le sens de circulation (§5).
+
+Métriques : 940 bornes candidates, 329 utilisables, 163 gardées, ~165 états explorés, 3 à 25 ms de recherche. Le
+planificateur n'est pas la source de lenteur ; la double construction native de l'itinéraire l'était (§6).
+
+## 4. Points ajoutés le 17/12 10h19
+
+| Point | État |
+|---|---|
+| Reprise naturelle après recharge | Fait (§2), à vérifier sur émulateur puis route. |
+| Vrai plan énergétique par itinéraire | Fait (§2). |
+| Intelligent vs standard | Protocole §7 ; aucun changement de défaut avant les mesures. |
+| Gares de péage OSM ↔ grilles | Non mesuré : Overpass inaccessible depuis le cloud le 17/12 (serveurs en erreur). Mesure prévue sur émulateur via le journal `VoltToll` (`booths … unmatched …`), §8. |
+| Matrice OBD2 | Inchangée : `docs/volt/OBD2_COMPATIBILITY.md` (aucune donnée nouvelle). |
+| APK = artefact CI | Procédure §9, appliquée à l'APK livré. |
+
+## 5. Limites connues
+
+- Accessibilité réelle (sens de circulation, aire de l'autre côté, demi-tour) vérifiée seulement indirectement :
+  `PlanCheck` mesure l'énergie sur l'itinéraire reconstruit avec les arrêts ; un détour par une aire opposée apparaît
+  comme un allongement, pas comme un refus.
+- Disponibilité des bornes inconnue (affichée comme telle).
+- Après une reprise de trajet, « Démarrer » reste manuel.
+- Android Auto : non essayé.
+- Les niveaux et durées de charge sont des estimations (courbe du profil véhicule), jamais des mesures.
+
+## 6. Performances
+
+À mesurer sur l'émulateur du PC, même matériel avant (APK `06759a5b`) et après : à froid, à chaud, avec
+téléchargement. Journal `adb logcat -s VoltTrip` : nombre de constructions, temps des bornes, métriques du
+planificateur, « ready N ms after the first route ». Cibles : une seule construction finale après la première
+(2 au total), plan prêt < 2 s après le premier itinéraire à chaud sur 700 km.
+
+## 7. Protocole Intelligent vs standard
+
+Mêmes 10 trajets (dont Royan, 128 km, urbain, péri-urbain, montagne), chaque profil, même véhicule et niveau : temps
+total recharges comprises, distance, part de petites routes, énergie, nombre d'arrêts. Le profil Intelligent ne
+devient défaut que s'il ne dégrade pas le temps total de plus de 3 % ni n'augmente la part de petites routes.
+
+## 8. Contrôle des péages
+
+20 trajets sur APRR/AREA ; pour chacun, noter les gares lues et `unmatched`. Taux attendu : ≥ 90 % des gares
+reconnues ; toute gare non reconnue laisse le prix « inconnu » (jamais d'approximation).
+
+## 9. Vérification de l'APK livré
+
+L'APK livré est l'artefact du run CI de la tête testée : téléchargement par `gh api …/actions/artifacts/<id>/zip`,
+`sha256sum` complet comparé à la copie livrée, `aapt2 dump badging` pour vérifier que le versionCode dépasse celui de
+l'Alpha 2 stabilisée (26121703).

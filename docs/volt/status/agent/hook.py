@@ -9,13 +9,14 @@ VOLT_STATUS_TOKEN it does nothing. Standard library only.
 import fcntl
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
 import time
 import urllib.request
 
-URL = os.environ.get("VOLT_STATUS_INGEST", "")  # https://<nas>.ts.net/ingest
+URL = os.environ.get("VOLT_STATUS_INGEST", "")  # https://<nas>.ts.net:8443/ingest (collector port only)
 TOKEN = os.environ.get("VOLT_STATUS_TOKEN", "")
 AUTHKEY = os.environ.get("VOLT_TS_AUTHKEY", "")  # ephemeral, tagged key: the node vanishes with the session
 BIN = os.path.expanduser("~/.volt-ts")
@@ -23,6 +24,7 @@ RUN = "/tmp/volt-ts"
 SOCK = RUN + "/tailscaled.sock"
 PROXY = "http://127.0.0.1:1055"  # tailscaled outbound HTTP proxy into the tailnet
 THROTTLE_S = 10
+BACKOFF_S = 300  # after a failed connection, stay quiet for 5 min: the collector being down never costs the agent
 LOG = RUN + "/hook.log"
 
 
@@ -49,12 +51,15 @@ def classify(ev):
     if name != "PostToolUse":
         return None, None
     short = tool.rsplit("__", 1)[-1]
-    if short == "update_progress_checklist":
-        return "checklist", str(inp.get("text", ""))[:4000]
-    if short == "post_message":
-        return "reply", str(inp.get("text", ""))[:600]
+    if short == "update_progress_checklist":  # task titles only: at most 20 lines of 120 characters
+        lines = [ln.strip()[:120] for ln in str(inp.get("text", "")).splitlines() if ln.strip()]
+        return "checklist", "\n".join(lines[:20])
+    if short == "post_message":  # first sentence only, never the whole reply
+        first = str(inp.get("text", "")).strip().split("\n")[0].replace("*", "").replace("_", " ")
+        first = re.split(r"(?<=[.!?:])\s", first)[0].rstrip(".:").strip()
+        return "reply", first[:160]
     if short == "request_decision":
-        return "decision", str(inp.get("question", ""))[:300]
+        return "decision", str(inp.get("question", ""))[:200]
     if short == "close_decision":
         return "decision_closed", None
     if short == "rename_thread":
@@ -83,6 +88,19 @@ def git(cwd, *args):
         return ""
 
 
+def backing_off():
+    try:
+        return time.time() - os.path.getmtime(RUN + "/failed") < BACKOFF_S
+    except OSError:
+        return False
+
+
+def failed(msg):
+    log(msg)
+    open(RUN + "/failed", "a").close()
+    os.utime(RUN + "/failed")
+
+
 def tailnet_up():
     """Starts a userspace tailscaled once per container (lock), joined with the ephemeral key."""
     with open(RUN + "/lock", "w") as lock:
@@ -93,7 +111,7 @@ def tailnet_up():
         except OSError:
             pass
         if not AUTHKEY or not os.path.exists(BIN + "/tailscaled"):
-            log("tailscale absent ou clé manquante")
+            failed("tailscale absent ou clé manquante")
             return False
         subprocess.Popen([BIN + "/tailscaled", "--tun=userspace-networking", "--state=mem:", "--socket=" + SOCK,
                           "--statedir=" + RUN, "--outbound-http-proxy-listen=127.0.0.1:1055"],
@@ -103,7 +121,7 @@ def tailnet_up():
         r = subprocess.run([BIN + "/tailscale", "--socket=" + SOCK, "up", "--authkey=" + AUTHKEY, "--hostname=" + host,
                             "--accept-dns=false", "--timeout=30s"], capture_output=True, text=True, timeout=40)
         if r.returncode:
-            log("tailscale up : " + (r.stderr or r.stdout)[-300:])
+            failed("tailscale up : " + (r.stderr or r.stdout)[-300:])
             return False
         return True
 
@@ -126,17 +144,17 @@ def main():
         return
     kind, text = classify(ev)
     sid = str(ev.get("session_id", ""))[:64]
-    if not kind or not sid or throttled(sid, kind):
+    if not kind or not sid or backing_off() or throttled(sid, kind):
         return
     cwd = ev.get("cwd") or os.getcwd()
     payload = {"v": 1, "session": sid, "kind": kind, "text": text, "t": time.time(),
                "branch": git(cwd, "rev-parse", "--abbrev-ref", "HEAD"), "remote": git(cwd, "remote", "get-url", "origin"),
-               "agent_type": ev.get("agent_type")}
+               "agent_id": ev.get("agent_id"), "agent_type": ev.get("agent_type")}
     try:
         if tailnet_up():
             send(payload)
     except Exception as err:  # noqa: BLE001 - a hook must never disturb the agent
-        log(f"{kind}: {err}")
+        failed(f"{kind}: {err}")
 
 
 if __name__ == "__main__":

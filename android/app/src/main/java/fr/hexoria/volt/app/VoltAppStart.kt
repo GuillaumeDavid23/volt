@@ -4,6 +4,7 @@ import android.app.Application
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
 import fr.hexoria.volt.app.ui.VoltRouteVehicle
 import fr.hexoria.volt.app.ui.VoltVehicleWelcome
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
@@ -34,6 +35,7 @@ object VoltAppStart {
         VoltNavVoice.init(app)
         // Android Auto reads Home and Work through libs/ev, without depending on the app module.
         PlaceShortcutProvider.source = PlaceShortcutSource { VoltPlaceStore.get(app, it) }
+        VoltTelemetryHost.init(app) // before the crash handler, so a crash can carry the last events
         VoltDiagnostics.install(app)
     }
 
@@ -44,5 +46,6 @@ object VoltAppStart {
         VoltGarage.onCoreReady(app)
         VoltPlacesStore.loadInBackground(app)
         SpeedAssistCenter.disableCoreCameraWarnings(app)
+        VoltTelemetryHost.onCoreReady(app)
     }
 }

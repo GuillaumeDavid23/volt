@@ -61,6 +61,8 @@ object VoltDiagnostics {
     private fun writeJavaCrash(app: Context, thread: Thread, error: Throwable) {
         // Never let the record hide the crash: any failure here is dropped and the previous handler still runs.
         try {
+            // Test telemetry (off by default): the crash with the last events, written synchronously.
+            fr.hexoria.volt.ev.telemetry.VoltTelemetry.crash(thread.name, error)
             val now = System.currentTimeMillis()
             val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
             val dir = dir(app).apply { mkdirs() }

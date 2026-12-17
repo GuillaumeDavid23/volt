@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_telemetry_title">Test telemetry</string>
+  <string name="volt_telemetry_entry_summary">Off. Sends test data to VoltNav\'s private server, only if you turn it on.</string>
+  <string name="volt_telemetry_explain">For VoltNav testers only. When on, VoltNav sends to a private test server: app version, pseudonymous ids of the phone and vehicle, vehicle profile, battery level measured and predicted, consumption, OBD2 readings and their reliability, speed, altitude, weather, route recalculations, Android Auto connections, memory, smoothness and crashes. Never your name, saved places, searches, Bluetooth addresses or passwords. Positions are rounded to about 1 km unless you allow precise positions below. Data is deleted after 30 days, or at once with the button below. Navigation never depends on the server.</string>
+  <string name="volt_telemetry_unavailable">Test telemetry is only available in test builds of VoltNav. Nothing is sent from this version.</string>
+  <string name="volt_telemetry_enable">Send test telemetry</string>
+  <string name="volt_telemetry_enable_off">Off: nothing is recorded or sent</string>
+  <string name="volt_telemetry_enable_on">On: recorded on the phone, sent in batches when the network allows</string>
+  <string name="volt_telemetry_consent_title">Turn on test telemetry?</string>
+  <string name="volt_telemetry_consent_message">VoltNav will record your test trips (battery, consumption, OBD2, speed, rounded positions, crashes) and send them to the private server set below. You can turn it off or delete the data at any time.</string>
+  <string name="volt_telemetry_consent_accept">Turn on</string>
+  <string name="volt_telemetry_location">Positions sent</string>
+  <string name="volt_telemetry_location_none">None</string>
+  <string name="volt_telemetry_location_coarse">Rounded to about 1 km</string>
+  <string name="volt_telemetry_location_precise">Precise (separate permission)</string>
+  <string name="volt_telemetry_precise_title">Send precise positions?</string>
+  <string name="volt_telemetry_precise_message">Precise positions show exactly where you drive, including where trips start and end. They help analyse slopes and road types. They are kept 30 days on the private server. You can switch back to rounded positions at any time; positions already sent stay until deleted.</string>
+  <string name="volt_telemetry_precise_accept">Allow precise positions</string>
+  <string name="volt_telemetry_server">Server</string>
+  <string name="volt_telemetry_url">Server address</string>
+  <string name="volt_telemetry_url_hint">HTTPS address given with your device token, for example https://telemetrie.example.ts.net</string>
+  <string name="volt_telemetry_url_https">Only HTTPS addresses are accepted.</string>
+  <string name="volt_telemetry_token">Device token</string>
+  <string name="volt_telemetry_token_hint">Token created for this phone on the server. It stays on the phone and is never put in the data.</string>
+  <string name="volt_telemetry_token_set">Set</string>
+  <string name="volt_telemetry_not_set">Not set</string>
+  <string name="volt_telemetry_check">Test the connection</string>
+  <string name="volt_telemetry_check_ok">Server reached, token accepted.</string>
+  <string name="volt_telemetry_check_token">Server reached, but the token is refused.</string>
+  <string name="volt_telemetry_check_unreachable">Server unreachable. Check the network, Tailscale and the address.</string>
+  <string name="volt_telemetry_upload_now">Send now</string>
+  <string name="volt_telemetry_status">%1$d kB waiting · last send: %2$s %3$s</string>
+  <string name="volt_telemetry_never">never</string>
+  <string name="volt_telemetry_data">Your data</string>
+  <string name="volt_telemetry_delete">Delete my data on the server</string>
+  <string name="volt_telemetry_delete_summary">Everything this phone sent, at once</string>
+  <string name="volt_telemetry_delete_confirm">Everything this phone sent to the test server will be deleted. This cannot be undone.</string>
+  <string name="volt_telemetry_delete_accept">Delete</string>
+  <string name="volt_telemetry_deleted">Data deleted on the server.</string>
+  <string name="volt_telemetry_reset_id">New pseudonymous id</string>
+  <string name="volt_telemetry_reset_id_summary">Future data can no longer be linked to past data</string>
+  <string name="volt_telemetry_reset_done">New id in use.</string>
+</resources>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>VoltNav · Télémétrie de test</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span> VoltNav <span class="muted">télémétrie de test</span></div>
+  <nav id="nav">
+    <a href="#/">Vue globale</a>
+    <a href="#/trips">Trajets</a>
+    <a href="#/energy">Énergie</a>
+    <a href="#/errors">Erreurs de prévision</a>
+    <a href="#/crashes">Crashs</a>
+    <a href="#/perf">Performances</a>
+    <a href="#/obd">OBD2</a>
+    <a href="#/versions">Versions</a>
+  </nav>
+  <div class="actions"><button id="report" class="ghost">Rapport</button><button id="logout" class="ghost">Se déconnecter</button></div>
+</header>
+<main id="main"></main>
+<div id="tip" class="tip" hidden></div>
+<dialog id="login">
+  <form method="dialog" id="loginForm">
+    <h2>Accès privé</h2>
+    <p class="muted">Jeton lecteur ou administrateur (créé avec <code>manage.py add-reader</code>). Gardé dans cet onglet seulement.</p>
+    <input id="token" type="password" autocomplete="off" placeholder="vt_r_…" required>
+    <button type="submit">Ouvrir</button>
+    <p id="loginError" class="error" hidden></p>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

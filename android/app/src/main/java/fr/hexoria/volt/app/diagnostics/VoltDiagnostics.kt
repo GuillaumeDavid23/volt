@@ -34,7 +34,7 @@ import java.io.StringWriter
  * tombstone, and for the next native abort its cause: the last native log lines (native-last.log, written before
  * a Debug LOG(LERROR) aborts) and the breadcrumbs (graphics API, surfaces, Android Auto, memory trims).
  * Files go to files/diagnostics/ and leave the phone only when the driver shares them from the settings.
- * Nothing is sent anywhere automatically. See docs/volt/reviews/ALPHA4_GLOBAL_REVIEW.md §1 bis.
+ * Nothing is sent anywhere automatically. See docs/volt/reviews/ALPHA4_GLOBAL_REVIEW.md §8.
  */
 object VoltDiagnostics {
     private const val TAG = "VoltDiagnostics"

@@ -152,10 +152,13 @@ sont encore corrigés ; le reste vient ici et ne retarde pas la livraison. Chang
 | Planification | Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan) | amélioration, non bloquant |
 | Planification | Durée des calculs par les bornes (1 à 3 min sur émulateur) : mesurer sur le S26, puis réduire les reconstructions | mesure téléphone d'abord |
 | Planification | « Recharger d'abord à … » : estimer la distance par la route plutôt que ×1,35 la ligne droite | amélioration |
+| Bornes | Retirer une borne peut reproposer le même site enregistré deux fois dans IRVE (Zunder km 214) ; nom brut « Zunder/294123 » affiché | dédoublonnage des sites, non bloquant |
 | Péages | Grilles des autres sociétés (ASF, Cofiroute, Sanef, SAPN, ALIS…) ; vérifier les noms des gares OSM sur 20 trajets APRR/AREA | sources et essais |
 | Péages | Liste brute des gares en double dans le journal `VoltTolls` (le calcul les dédoublonne) | cosmétique |
 | Android Auto | Comparaison d'itinéraires et fiche de recharge sur l'écran de la voiture | nouveau |
 | OBD2 | Suggestion du véhicule par l'adaptateur ; niveaux de confiance d'après les relevés de l'essai (voir section Alpha 4 ci-dessous) | après l'essai |
+| OBD2 | Validation automatique à trois niveaux des données OBD2 (validée par Guillaume le 17/12), connexion simplifiée, corrections issues de l'essai | Alpha 4 |
+| Énergie | Autonomie : énergie réellement disponible lue par l'OBD2 quand son décodage est validé ; SOH jamais appliqué deux fois ; pas de consommation hivernale fixe ; modèle adaptatif construit sur les consommations mesurées en trajet ; autonomie VoltNav distincte de celle du constructeur ; estimation toujours prudente pour planifier les recharges | Alpha 4 (décision du 17/12), développé dans la PR 59 |
 | Trafic | Bison Futé et Predictive Traffic (PR 50) | hors livraison Alpha 3 (décision du 17/12) |
 | Trajet | Smart Journey, pauses intelligentes | idée, hors livraison Alpha 3 |
 

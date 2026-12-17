@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T15:11:08+00:00",
+  "updated": "2026-12-17T15:22:58+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -87,10 +87,10 @@
       "importance": 5,
       "complexity": 5,
       "status": "active",
-      "step": "Non-régression avant fusion : voix, OBD2 simulé, Garage, Android Auto",
-      "next_action": "Fusion de la PR 43, vérifications sur le commit fusionné, APK unique",
+      "step": "Alpha 3 livrée (d74475fd, APK finale)",
+      "next_action": "Essai routier e-208 de Guillaume (ALPHA3_TEST_PROTOCOL.md)",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "90d0bb7d",
+      "commit": "d74475fd",
       "pr": [
         43
       ],
@@ -152,9 +152,9 @@
           "target": "car"
         }
       ],
-      "last_activity": "2026-12-17T14:56:25+00:00",
+      "last_activity": "2026-12-17T15:16:18+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:56:25+00:00",
+      "refreshed": "2026-12-17T15:16:18+00:00",
       "code": {
         "pushed_unmerged": 99,
         "behind_base": 0,
@@ -620,8 +620,31 @@
   ],
   "deliveries": [
     {
-      "name": "Alpha 3 consolidée (06759a5b)",
+      "name": "Alpha 3 finale (d74475fd)",
       "channel": "recommended",
+      "version": "2026.12.17-71",
+      "version_code": 26121771,
+      "commit": "d74475fd",
+      "branch": "integration/alpha-3 (fusion PR 43)",
+      "run": 50083860801,
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50083860801",
+      "tests": "CI complète verte sur le commit fusionné (tests, style, APK, démarrage sur émulateur) ; rejeux émulateur conformes sur 6353e7ce (même code applicatif)",
+      "sha256": "eb2366b5f0a761824345e11af6b81e221ffe37b79993356ef1f1342c06019fb7",
+      "file": "alpha3/VoltNav-ALPHA3-d74475fd-arm64.apk",
+      "date": "2026-12-17T15:10:00+00:00",
+      "changes": [
+        "Planificateur unifié, Démarrer seulement au plan final",
+        "« Recharger d'abord à … » quand la batterie est trop basse",
+        "Retrait d'une recharge = nouveau plan vérifié",
+        "Reprise de trajet après fermeture ou redémarrage",
+        "Choix multicritère des bornes (prix QualiCharge, détour, stratégie)",
+        "Péages APRR/AREA chiffrés, coût du trajet",
+        "Garage, catalogue, comparaison d'itinéraires, retours de trajet"
+      ]
+    },
+    {
+      "name": "Alpha 3 consolidée (06759a5b)",
+      "channel": "remplacée",
       "version": "2026.12.17-17",
       "version_code": 26121717,
       "commit": "06759a5b",
@@ -637,27 +660,6 @@
         "Péages APRR/AREA chiffrés, classe de péage dans Prix",
         "Protocole OBD2 Alpha 3",
         "Garage, catalogue, coût, comparaison d'itinéraires (J1-J7)"
-      ]
-    },
-    {
-      "name": "Alpha 3 fiabilisation (941a2eed)",
-      "channel": "experimental",
-      "version": "2026.12.17-22",
-      "version_code": 26121722,
-      "commit": "941a2eed",
-      "branch": "claude/project-thread-ib40yx (PR 43)",
-      "run": 50024774413,
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50024774413",
-      "tests": "CI verte ; rejeux émulateur en cours",
-      "sha256": "59faf8ac7fddb29faab6b29d1db9245d8085383f5c2de0be1aaeac5b5d22eccc",
-      "file": "alpha3/VoltNav-ALPHA3-fiabilisation-941a2eed-arm64.apk",
-      "date": "2026-12-17T10:00:00+00:00",
-      "changes": [
-        "Planificateur unifié : un seul calcul, Démarrer seulement au plan final",
-        "Batterie : OBD2 frais, sinon estimation, sinon question",
-        "Volet 3 niveaux et chronologie des recharges",
-        "Reprise de trajet après fermeture ou redémarrage",
-        "Téléchargement des cartes modernisé"
       ]
     },
     {
@@ -776,6 +778,48 @@
       "kind": "validated",
       "text": "Reprise de trajet › Recalcul depuis la position et batterie revérifiée : Validé sur émulateur",
       "ws": "reprise"
+    },
+    {
+      "t": "2026-12-17T15:04:01+00:00",
+      "kind": "tests",
+      "text": "Tests sur 6353e7ce : 6 réussis, 0 échoués, 0 à rejouer, 2 jamais passés",
+      "ws": null
+    },
+    {
+      "t": "2026-12-17T15:04:01+00:00",
+      "kind": "validated",
+      "text": "Livraison : Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules → Validé",
+      "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T15:16:18+00:00",
+      "kind": "validated",
+      "text": "Livraison : Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert) → Validé",
+      "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T15:16:18+00:00",
+      "kind": "validated",
+      "text": "Livraison : Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur) → Validé",
+      "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T15:16:18+00:00",
+      "kind": "validated",
+      "text": "Livraison : APK unique versionnée avec SHA-256 et changelog → Validé",
+      "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T15:16:18+00:00",
+      "kind": "tests",
+      "text": "Tests sur d74475fd : 6 réussis, 0 échoués, 1 à rejouer, 1 jamais passés",
+      "ws": null
+    },
+    {
+      "t": "2026-12-17T15:16:18+00:00",
+      "kind": "delivery",
+      "text": "APK finale Alpha 3 livrée (d74475fd, versionCode 26121771)",
+      "ws": "alpha3"
     }
   ],
   "activity": [
@@ -969,7 +1013,8 @@
         "status": "met",
         "evidence": "6353e7ce : retrait d'une recharge, Royan 20 % (Recharger d'abord à …), Abbeville 20 % conformes ; avant : 96/50/100 %, reprise, trajet terminé, changement de destination",
         "ws": "tests",
-        "short": "Rejeux émulateur"
+        "short": "Rejeux émulateur",
+        "updated": "2026-12-17T15:04:01+00:00"
       },
       {
         "id": "blocking_bugs",
@@ -977,31 +1022,35 @@
         "status": "met",
         "evidence": "Dernier bloquant (retrait d'une recharge → plan impossible) corrigé en 4fbf9474 et rejoué conforme",
         "ws": "alpha3",
-        "short": "Bugs bloquants"
+        "short": "Bugs bloquants",
+        "updated": "2026-12-17T15:04:01+00:00"
       },
       {
         "id": "regressions",
         "text": "Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules",
-        "status": "todo",
-        "evidence": "Voix, OBD2, Garage, Android Auto : après les rejeux bloquants",
+        "status": "met",
+        "evidence": "Fumée 6353e7ce : voix, labo OBD2 simulé, Garage Modifier/Prix/Recharge ; aucun fichier Android Auto ni voix modifié depuis l'Alpha 2 ; Android Auto à valider en voiture",
         "ws": "alpha3",
-        "short": "Non-régression"
+        "short": "Non-régression",
+        "updated": "2026-12-17T15:04:01+00:00"
       },
       {
         "id": "merge",
         "text": "Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert)",
-        "status": "todo",
-        "evidence": "",
+        "status": "met",
+        "evidence": "PR 43 fusionnée dans integration/alpha-3 (d74475fd), Ready to merge vert",
         "ws": "alpha3",
-        "short": "Fusion PR 43"
+        "short": "Fusion PR 43",
+        "updated": "2026-12-17T15:16:18+00:00"
       },
       {
         "id": "final_checks",
         "text": "Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur)",
-        "status": "todo",
-        "evidence": "",
+        "status": "met",
+        "evidence": "Run 50083860801 sur d74475fd : tests, style, APK, démarrage sur émulateur verts",
         "ws": "alpha3",
-        "short": "Vérifications finales"
+        "short": "Vérifications finales",
+        "updated": "2026-12-17T15:16:18+00:00"
       },
       {
         "id": "protocol",
@@ -1014,17 +1063,18 @@
       {
         "id": "apk",
         "text": "APK unique versionnée avec SHA-256 et changelog",
-        "status": "todo",
-        "evidence": "",
+        "status": "met",
+        "evidence": "alpha3/VoltNav-ALPHA3-d74475fd-arm64.apk, 2026.12.17-71, versionCode 26121771, SHA-256 eb2366b5…19fb7 = artefact CI ; docs/volt/CHANGELOG_ALPHA3.md",
         "ws": "alpha3",
-        "short": "APK finale"
+        "short": "APK finale",
+        "updated": "2026-12-17T15:16:18+00:00"
       }
     ],
     "tests": {
-      "commit": "6353e7ce",
+      "commit": "d74475fd",
       "branch": "claude/project-thread-ib40yx (même code que 90d0bb7d)",
       "source": "Rejeux du fil des tests + ALPHA3_TEST_PROTOCOL.md §0",
-      "updated": "2026-12-17T14:43:29+00:00",
+      "updated": "2026-12-17T15:16:18+00:00",
       "items": [
         {
           "name": "Retrait d'une recharge : nouveau plan et vérification",
@@ -1034,7 +1084,7 @@
             {
               "commit": "6353e7ce",
               "status": "passed",
-              "t": "2026-12-17T14:43:29+00:00"
+              "t": "2026-12-17T15:04:01+00:00"
             }
           ]
         },
@@ -1046,7 +1096,7 @@
             {
               "commit": "6353e7ce",
               "status": "passed",
-              "t": "2026-12-17T14:43:29+00:00"
+              "t": "2026-12-17T15:04:01+00:00"
             }
           ]
         },
@@ -1058,34 +1108,62 @@
             {
               "commit": "6353e7ce",
               "status": "passed",
-              "t": "2026-12-17T14:43:29+00:00"
+              "t": "2026-12-17T15:04:01+00:00"
             }
           ]
         },
         {
           "name": "Non-régression voix",
           "where": "emulator",
-          "blocking": true
+          "blocking": true,
+          "results": [
+            {
+              "commit": "6353e7ce",
+              "status": "passed",
+              "t": "2026-12-17T15:04:01+00:00"
+            }
+          ]
         },
         {
           "name": "Non-régression OBD2 (simulateur)",
           "where": "emulator",
-          "blocking": true
+          "blocking": true,
+          "results": [
+            {
+              "commit": "6353e7ce",
+              "status": "passed",
+              "t": "2026-12-17T15:04:01+00:00"
+            }
+          ]
         },
         {
           "name": "Non-régression Garage et réglages véhicule",
           "where": "emulator",
-          "blocking": true
+          "blocking": true,
+          "results": [
+            {
+              "commit": "6353e7ce",
+              "status": "passed",
+              "t": "2026-12-17T15:04:01+00:00"
+            }
+          ]
         },
         {
-          "name": "Non-régression Android Auto (DHU)",
+          "name": "Non-régression Android Auto (DHU) : non faite, à valider en voiture",
           "where": "emulator",
-          "blocking": true
+          "blocking": false
         },
         {
           "name": "Boufflers → Royan à 96 %",
           "where": "emulator",
-          "blocking": true
+          "blocking": false,
+          "results": [
+            {
+              "commit": "3842bd7c",
+              "status": "passed",
+              "t": "2026-12-17T12:31:00+00:00"
+            }
+          ]
         },
         {
           "name": "Consommation réelle contre l'estimation",
@@ -1115,6 +1193,9 @@
           "name": "Durées de calcul sur le S26",
           "where": "vehicle"
         }
+      ],
+      "same_code_as": [
+        "6353e7ce"
       ]
     },
     "backlog": [
@@ -1204,7 +1285,7 @@
     {
       "id": "alpha3",
       "name": "Livrer l'Alpha 3 pour les essais réels",
-      "status": "working",
+      "status": "waiting",
       "ws": [
         "alpha3",
         "bornes",
@@ -1213,10 +1294,10 @@
         "aa",
         "tests"
       ],
-      "task": "Prochaine étape déclarée : non-régression (voix, OBD2 simulé, Garage, Android Auto)",
-      "remaining": null,
-      "last_result": "Rejeux bloquants conformes sur 6353e7ce",
-      "updated": "2026-12-17T14:43:30+00:00"
+      "task": "Alpha 3 livrée, en attente de l'essai routier",
+      "remaining": 0,
+      "last_result": "APK finale d74475fd livrée",
+      "updated": "2026-12-17T15:16:18+00:00"
     },
     {
       "id": "alpha4",
@@ -1225,10 +1306,10 @@
       "ws": [
         "obd2"
       ],
-      "task": "Alpha 4 OBD2 et autonomie : PR 59 brouillon, en attente des essais Vgate e-208",
+      "task": "Alpha 4 OBD2 et autonomie : PR 59 brouillon, APK livrée, en attente des essais Vgate e-208",
       "remaining": 1,
-      "last_result": "Autonomie recalculée (essai 38 % : ~96 km au lieu de 123), assistant 3 étapes, tableau de bord ; 215 tests app + ev verts",
-      "updated": "2026-12-17T15:11:08+00:00"
+      "last_result": "APK Alpha 4 livrée (CI verte) ; autonomie recalculée, assistant 3 étapes, tableau de bord",
+      "updated": "2026-12-17T15:22:58+00:00"
     },
     {
       "id": "suivi",

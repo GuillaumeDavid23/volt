@@ -1,6 +1,7 @@
 package app.organicmaps.widget.menu;
 
 import android.content.Intent;
+import android.location.Location;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.widget.Button;
@@ -13,6 +14,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
+import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.routing.RoutingController;
@@ -50,6 +52,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private final TextView mDangerZoneText;
   private final View mTrafficRow;
   private final View mArrivalRow;
+  private static final float ARRIVAL_STILL_SPEED_MPS = 2f;
   private final TextView mTrafficText;
   // Re-checks the battery line while no route update arrives (car stopped), so a stale reading disappears.
   private static final long BATTERY_REFRESH_MS = 15_000;
@@ -167,7 +170,11 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void updateArrival()
   {
-    UiUtils.showIf(Framework.nativeIsArrivalProbable(), mArrivalRow);
+    // The UI is told about a fix before the core sees it, so the core's answer is one fix late: hide the offer
+    // at once when the car drives again (same 2 m/s threshold as kArrivalStillSpeedMpS in volt_arrival.hpp).
+    final Location location = MwmApplication.from(mActivity).getLocationHelper().getSavedLocation();
+    final boolean driving = location != null && location.hasSpeed() && location.getSpeed() >= ARRIVAL_STILL_SPEED_MPS;
+    UiUtils.showIf(!driving && Framework.nativeIsArrivalProbable(), mArrivalRow);
   }
 
   private void onSettingsClicked()

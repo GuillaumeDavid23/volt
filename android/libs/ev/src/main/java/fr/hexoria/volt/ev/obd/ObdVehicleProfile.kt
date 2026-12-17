@@ -66,10 +66,15 @@ object ObdProfiles {
     private const val ECMP_BMS_TX = "6B4"
     private const val ECMP_BMS_RX = "694"
 
-    /** GoingElectric / WiCAN sequence. Flow control set by hand: the BMS expects it from 6B4. */
-    private val ECMP_INIT = listOf(
-        "ATWS", "ATE0", "ATL0", "ATS0", "ATH1", "ATCAF1", "ATSP6", "ATAT1", "ATFCSD300000", "ATFCSM1",
-    )
+    /**
+     * GoingElectric / WiCAN sequence without the hand-set flow control (ATFCSD/ATFCSM1): every e-CMP read below is
+     * single-frame, so no flow control frame is ever sent, and the Vgate iCar Pro (ELM327 v2.3) answers "?" to
+     * ATFCSM1 (first e-208 reading, 17/12/2026). Add it back with the first multi-frame request.
+     */
+    private val ECMP_INIT = listOf("ATWS", "ATE0", "ATL0", "ATS0", "ATH1", "ATCAF1", "ATSP6", "ATAT1")
+
+    /** 2: D877 read as one byte (first e-208 reading), flow control dropped from [ECMP_INIT]. */
+    private const val ECMP_DECODER = 2
 
     private fun ecmp(did: String, intervalMs: Long, signal: ObdSignalDef) =
         ObdRequest("ecmp-$did", ECMP_BMS_TX, ECMP_BMS_RX, did, multiFrame = false, intervalMs, listOf(signal))
@@ -117,8 +122,9 @@ object ObdProfiles {
                     Signal.BATTERY_TEMP_AVG,
                     c(PidConfidence.SINGLE_SOURCE),
                     -40.0..80.0,
-                    listOf("WiCAN Mokka-e"),
-                ) { d -> Bytes.u16(d, 0)?.let { it / 10.0 - 40.0 } },
+                    listOf("OBDb Peugeot-e-208 (208_BAT_AVG_T)", "e-208 reading 17/12/2026: 1 byte, 0x30 = 8 °C"),
+                    note = "One byte, raw - 40. WiCAN Mokka-e's two-byte formula does not match the e-208.",
+                ) { d -> Bytes.u8(d, 0)?.let { it - 40.0 } },
             ),
             ecmp(
                 "D865",
@@ -172,6 +178,7 @@ object ObdProfiles {
         generationNote = "e-CMP, BMS 6B4/694, UDS 0x22 only. Car must be ON (READY).",
         energyProfile = VehicleProfile.PEUGEOT_E208_2020,
         init = ECMP_INIT,
+        decoderVersion = ECMP_DECODER,
         requests = ecmpRequests(cap = null),
         fits = ecmpFits(ECMP_PHASE1),
     )
@@ -187,6 +194,7 @@ object ObdProfiles {
         generationNote = "Assumed identical to the 50 kWh e-CMP. Unverified.",
         energyProfile = VehicleProfile.PEUGEOT_E208_2023,
         init = ECMP_INIT,
+        decoderVersion = ECMP_DECODER,
         requests = ecmpRequests(cap = PidConfidence.ASSUMED),
         fits = ecmpFits(ECMP_PHASE2),
     )

@@ -71,7 +71,7 @@ Initialisation : `ATWS ATE0 ATL0 ATS0 ATH1 ATCAF1 ATSP6 ATAT1 ATFCSD300000 ATFCS
 | SoC affiché | `22 D410` | (A·256+B)/512 % | `CROSS_CHECKED` | GoingElectric, WiCAN e-208, EVNotify #205 |
 | Tension pack | `22 D815` | (A·256+B)/16 V | `SINGLE_SOURCE` (deux profils WiCAN de même origine ; classé « recoupé » à tort le 15/12) | WiCAN e-208, Mokka-e |
 | Courant pack | `22 D816` | 32 bits /64 − 1200 A, signe inconnu | `SINGLE_SOURCE` | WiCAN Mokka-e |
-| Température moyenne | `22 D877` | (A·256+B)/10 − 40 °C | `SINGLE_SOURCE` | WiCAN Mokka-e |
+| Température moyenne | `22 D877` | A − 40 °C (un octet) | `SINGLE_SOURCE` | OBDb Peugeot-e-208 (`208_BAT_AVG_T`) ; relevé e-208 du 17/12/2026 (`30` = 8 °C). La formule WiCAN Mokka-e sur deux octets ne correspond pas à la e-208 |
 | Énergie disponible | `22 D865` | raw/64, unité probable kWh | `SINGLE_SOURCE` (code inchangé, voir note) | WiCAN Mokka-e ; OBDb Peugeot-e-208 (`208_HVBAT_KWH`, /64 kWh) |
 | SoH | `22 D860` | (B·256+C)/16 % | `SINGLE_SOURCE` (code inchangé, voir note) | WiCAN e-208 ; OBDb Peugeot-e-208 (`208_HVBAT_SOH`, bix 8, /16 %) |
 
@@ -81,6 +81,12 @@ modifie l'empreinte du profil et annulerait la validation déjà donnée par le 
 calculs qu'après le contrôle automatique à trois niveaux (`EnergyCheck`, voir `RANGE_AUDIT.md`). OBDb documente aussi
 `D434` (température extérieure, ECU 6A2 → 682) et `D49C` (compteur) : non ajoutés pour la même raison, à faire avec la
 prochaine version du décodeur. Aucune source ne documente l'autonomie affichée par la voiture.
+
+Premier relevé réel (17/12/2026, e-208 2020, Vgate iCar Pro en SPP « Android-Vlink », ELM327 v2.3, voiture garée) :
+D410 = 37,57 % (confirmé par le conducteur sur le tableau de bord), D815 = 390,9 V, D816 = 0,84 A, D865 = 13,52 kWh,
+D860 = 90,56 %, D877 = 8 °C. `ATFCSM1` répond « ? » sur ce boîtier : le contrôle de flux manuel est retiré de
+l'initialisation e-CMP (toutes les lectures tiennent en une trame). Décodeur e-CMP passé en version 2 : la validation
+du niveau donnée avec l'Alpha 3 est à refaire une fois. Réponses brutes gardées en test : `ObdE208RealReadingTest`.
 
 Non trouvés en UDS : état de charge en cours, puissance de charge. OVMS travaille sur des trames diffusées (0x462, 0x522) sans décodage stable pour l'e-208.
 

@@ -116,6 +116,10 @@ class ChargeReplanner(private val planner: EVRoutePlanner) {
                     ?.takeIf { Geo.distanceKm(lat, lon, it.station.lat, it.station.lon) <= SAME_PLACE_KM }
             }.distinctBy { it.station.id }
 
+        /** Whether a route stop at ([lat], [lon]) is [station]. */
+        fun isAt(lat: Double, lon: Double, station: StationOnRoute): Boolean =
+            Geo.distanceKm(lat, lon, station.station.lat, station.station.lon) <= SAME_PLACE_KM
+
         private fun ahead(stations: List<StationOnRoute>, travelledKm: Double) = stations
             .filter { it.routeKm - travelledKm > LEAVING_KM }
             .map { it.shiftBy(-travelledKm) }

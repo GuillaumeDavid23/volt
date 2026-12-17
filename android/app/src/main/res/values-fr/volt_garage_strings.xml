@@ -154,4 +154,18 @@
   <string name="volt_feedback_clear">Tout effacer</string>
   <string name="volt_feedback_clear_confirm">Effacer toutes vos notes de trajet de ce téléphone ?</string>
   <string name="volt_vehicle_unconfigured">Véhicule non configuré (estimation générique)</string>
+  <string name="volt_replan_title">Suite du trajet</string>
+  <string name="volt_replan_direct">Avec %1$d %%, vous arrivez sans autre recharge, vers %2$d %% (estimation).</string>
+  <string name="volt_replan_next">Avec %1$d %%, le trajet reste faisable : prochaine recharge à %2$s (arrivée vers %3$d %%, départ à %4$d %%), destination vers %5$d %% (estimation).</string>
+  <string name="volt_replan_fewer">Avec %1$d %%, cet arrêt n’est plus nécessaire : %2$s. Destination vers %3$d %% (estimation).</string>
+  <string name="volt_replan_new">Avec %1$d %%, la recharge prévue ne suffit plus. VoltNav propose : %2$s. Destination vers %3$d %% (estimation). Disponibilité des bornes inconnue.</string>
+  <string name="volt_replan_infeasible">Avec %1$d %%, aucune borne connue ne permet de finir le trajet. Rechargez davantage avant de repartir.</string>
+  <string name="volt_replan_ok">OK</string>
+  <string name="volt_replan_remove">Retirer l’arrêt</string>
+  <string name="volt_replan_update">Mettre à jour les arrêts</string>
+  <string name="volt_replan_keep">Garder mon itinéraire</string>
+  <string name="volt_replan_charge_more">Continuer la recharge</string>
+  <string name="volt_replan_close">Fermer</string>
+  <string name="volt_replan_applied">Itinéraire mis à jour. Appuyez sur Démarrer pour reprendre le guidage.</string>
+  <string name="volt_charge_measured_line">%1$d %% lu par l’adaptateur OBD2</string>
 </resources>

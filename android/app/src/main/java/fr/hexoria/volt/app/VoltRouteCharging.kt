@@ -11,6 +11,7 @@ import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
@@ -18,6 +19,7 @@ import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.GridStationIndex
 import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -136,27 +138,7 @@ object VoltRouteCharging {
             return
         }
         if (plan.stops.isEmpty()) return
-        val objects = plan.stops.map { stop ->
-            val s = stop.stationOnRoute.station
-            val title = ChargingStopMarks.title(s.name)
-            val stored = (stop.departureSocPercent - stop.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
-                VoltVehicle.profile.usableCapacityKwh
-            val kind = if (s.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-            VoltChargeOffer.remember(
-                title,
-                s.maxPowerKw,
-                stop.departureSocPercent,
-                ChargeStopEnergy(stored, stop.chargeTimeS / 60, kind),
-            )
-            val subtitle = context.getString(
-                R.string.volt_stop_subtitle,
-                s.network ?: "",
-                s.maxPowerKw.roundToInt(),
-                stop.arrivalSocPercent.roundToInt(),
-                stop.departureSocPercent.roundToInt(),
-            )
-            MapObject.createMapObject(MapObject.POI, title, subtitle, s.lat, s.lon)
-        }
+        val objects = plan.stops.map { stopObject(context, it) }
         // Add all but the last without rebuilding; addStop on the last one triggers a single rebuild.
         var added = 0
         for (obj in objects.dropLast(1)) {
@@ -179,6 +161,36 @@ object VoltRouteCharging {
         val minutes = (plan.chargeTimeS / 60).roundToInt()
         toast(sim + context.getString(R.string.volt_plan_added, added, minutes, plan.arrivalSocPercent.roundToInt()))
     }
+
+    /**
+     * Route point for a charging stop: remembered by [VoltChargeOffer] (target, energy for the trip cost), subtitle
+     * with the network, power and planned levels.
+     */
+    fun stopObject(context: Context, stop: ChargeStop): MapObject {
+        val s = stop.stationOnRoute.station
+        val title = ChargingStopMarks.title(s.name)
+        val stored = (stop.departureSocPercent - stop.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
+            VoltVehicle.profile.usableCapacityKwh
+        val kind = if (s.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
+        VoltChargeOffer.remember(
+            title,
+            s.maxPowerKw,
+            stop.departureSocPercent,
+            ChargeStopEnergy(stored, stop.chargeTimeS / 60, kind),
+        )
+        val subtitle = context.getString(
+            R.string.volt_stop_subtitle,
+            s.network ?: "",
+            s.maxPowerKw.roundToInt(),
+            stop.arrivalSocPercent.roundToInt(),
+            stop.departureSocPercent.roundToInt(),
+        )
+        return MapObject.createMapObject(MapObject.POI, title, subtitle, s.lat, s.lon)
+    }
+
+    /** Loaded stations along [corridor]; empty before the pack is read. */
+    fun stationsAlong(corridor: RouteCorridor): List<StationOnRoute> =
+        index?.let { corridor.stationsAlong(it) }.orEmpty()
 
     // Consumption is learned per vehicle by VoltSetup (Smart Range), with or without navigation.
     private fun onNavigation(active: Boolean) {

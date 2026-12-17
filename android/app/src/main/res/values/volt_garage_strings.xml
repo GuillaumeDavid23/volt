@@ -160,4 +160,18 @@
   <string name="volt_feedback_clear">Delete all</string>
   <string name="volt_feedback_clear_confirm">Delete all your trip notes from this phone?</string>
   <string name="volt_vehicle_unconfigured">Vehicle not configured (generic estimate)</string>
+  <string name="volt_replan_title">Rest of the trip</string>
+  <string name="volt_replan_direct">With %1$d %%, you reach the destination without another charge, at about %2$d %% (estimate).</string>
+  <string name="volt_replan_next">With %1$d %%, the trip still works: next charge at %2$s (arrive about %3$d %%, leave at %4$d %%), destination at about %5$d %% (estimate).</string>
+  <string name="volt_replan_fewer">With %1$d %%, this stop is no longer needed: %2$s. Destination at about %3$d %% (estimate).</string>
+  <string name="volt_replan_new">With %1$d %%, the planned charge is not enough. VoltNav suggests: %2$s. Destination at about %3$d %% (estimate). Charger availability is not known.</string>
+  <string name="volt_replan_infeasible">With %1$d %%, no known charger lets you finish the trip. Charge more before leaving.</string>
+  <string name="volt_replan_ok">OK</string>
+  <string name="volt_replan_remove">Remove the stop</string>
+  <string name="volt_replan_update">Update the stops</string>
+  <string name="volt_replan_keep">Keep my route</string>
+  <string name="volt_replan_charge_more">Keep charging</string>
+  <string name="volt_replan_close">Close</string>
+  <string name="volt_replan_applied">Route updated. Press Start to resume guidance.</string>
+  <string name="volt_charge_measured_line">%1$d %% read by the OBD2 adapter</string>
 </resources>

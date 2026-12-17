@@ -111,5 +111,7 @@ class ChargeReplannerTest {
         // One stop on "b" (a few metres off), one stop far from any station.
         val found = ChargeReplanner.matching(listOf(a, b), listOf(50.0005 to 2.4005, 48.0 to 2.0))
         assertEquals(listOf("b"), ids(found))
+        assertTrue(ChargeReplanner.isAt(50.0005, 2.4005, b))
+        assertTrue(!ChargeReplanner.isAt(48.0, 2.0, b))
     }
 }

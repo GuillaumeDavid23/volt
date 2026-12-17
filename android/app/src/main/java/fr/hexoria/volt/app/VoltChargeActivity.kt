@@ -20,6 +20,7 @@ import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.ui.VoltBatteryPicker
+import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
@@ -138,16 +139,27 @@ class VoltChargeFragment : Fragment() {
         }
         val now = System.currentTimeMillis()
         val p = session.progressAt(now)
-        // Leaving: the dashboard level, one gesture, slider preset on the estimate.
-        VoltBatteryPicker.show(
-            ctx,
-            p.socPercent.roundToInt(),
-            getString(R.string.volt_charge_estimate_line, p.socPercent.roundToInt(), p.uncertaintyPoints.roundToInt()),
-        ) { level ->
+        // Leaving: one gesture on the dashboard level, preset on a fresh OBD2 measure when there is one, else on the
+        // estimate. Either way the driver confirms it.
+        val measured = VoltVehicle.freshBattery(now)?.takeIf { it.origin == DataOrigin.MEASURED }
+        val preset = measured?.socPercent?.roundToInt() ?: p.socPercent.roundToInt()
+        val source = if (measured != null) {
+            getString(R.string.volt_charge_measured_line, preset)
+        } else {
+            getString(R.string.volt_charge_estimate_line, preset, p.uncertaintyPoints.roundToInt())
+        }
+        VoltBatteryPicker.show(ctx, preset, source) { level ->
             val result = session.finish(System.currentTimeMillis(), level.toDouble())
             VoltChargeStore.end(ctx, result.stop)
             Toast.makeText(ctx, getString(R.string.volt_charge_done, level), Toast.LENGTH_LONG).show()
-            activity?.finish()
+            val activity = activity ?: return@show
+            // The rest of the trip with this level: next stops kept, dropped or replaced (A3-4).
+            VoltChargeReplan.check(
+                activity,
+                level.toDouble(),
+                onDone = { activity.finish() },
+                onChargeMore = { if (isAdded) startSession() },
+            )
         }
     }
 

@@ -28,26 +28,54 @@ object VoltRouteSummary {
         (row.getTag(R.id.volt_route_ev) as? Runnable)?.let(row::removeCallbacks)
         row.setTag(R.id.volt_route_ev, null)
         val controller = RoutingController.get()
-        if (info != null && controller.isPlanning) {
-            val refresh = Runnable { if (RoutingController.get().isPlanning) bind(anchor, info) }
-            row.setTag(R.id.volt_route_ev, refresh)
-            row.postDelayed(refresh, REFRESH_MS)
-        }
+        scheduleRefresh(row, anchor, info)
         val carPlanning = info != null && controller.isPlanning && controller.isVehicleRouterType &&
             !controller.isFollowingTrack
         VoltRouteVehicle.bind(anchor, carPlanning)
         VoltRouteCost.bind(anchor, carPlanning)
         val ctx = anchor.context
-        val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack }
+        // Electric trip: the panel carries the total time and the arrival level; the time line would repeat the
+        // driving time only, and the battery row says where the departure level comes from.
+        val panel = VoltTripPanel.bind(anchor, info?.takeIf { carPlanning })
+        if (panel) anchor.isVisible = false
+        val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack && !panel }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }
-        val line = arrival ?: departurePrompt(anchor, carPlanning)
+        val line = arrival ?: if (panel) departureLine(anchor) else departurePrompt(anchor, carPlanning)
         row.isVisible = line != null
         if (line == null) return
-        row.setOnClickListener {
-            if (RoutingController.get().isPlanning) VoltBatteryPicker.show(ctx) { bind(anchor, info) }
-        }
+        row.setOnClickListener { askLevel(anchor, info) }
         bindDeparture(row, arrival != null)
         draw(row, line)
+    }
+
+    private fun scheduleRefresh(row: View, anchor: View, info: RoutingInfo?) {
+        if (info == null || !RoutingController.get().isPlanning) return
+        val refresh = Runnable { if (RoutingController.get().isPlanning) bind(anchor, info) }
+        row.setTag(R.id.volt_route_ev, refresh)
+        row.postDelayed(refresh, REFRESH_MS)
+    }
+
+    private fun askLevel(anchor: View, info: RoutingInfo?) {
+        if (!RoutingController.get().isPlanning) return
+        VoltBatteryPicker.show(anchor.context) {
+            // The level is an input of the trip: a change plans the charging stops again.
+            fr.hexoria.volt.app.VoltTripPrep.onInputsChanged()
+            bind(anchor, info)
+        }
+    }
+
+    /**
+     * Departure level of an electric trip being prepared: the reading, or the simulated full start, or nothing
+     * (the panel then asks for it in its own card).
+     */
+    private fun departureLine(anchor: View): VoltNavBattery.Line? {
+        val ctx = anchor.context
+        val what = when {
+            fr.hexoria.volt.app.VoltTripPrep.isAssumingFull() -> ctx.getString(R.string.volt_route_departure_full)
+            fr.hexoria.volt.ev.VoltVehicle.freshBattery() == null -> return null
+            else -> VoltBatteryUi.provenanceLines(ctx).firstOrNull() ?: return null
+        }
+        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure, what), VoltNavBattery.Level.NORMAL)
     }
 
     /** An electric vehicle without a usable level: ask for it here rather than hide the battery. */

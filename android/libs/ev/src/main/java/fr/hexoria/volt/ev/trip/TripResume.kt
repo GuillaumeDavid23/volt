@@ -182,6 +182,14 @@ object ResumePolicy {
         }
     }
 
+    /** The last position was within [km] of one of VoltNav's charging stops: stopping there is a pause. */
+    @JvmStatic
+    fun stoppedAtCharger(s: TripSnapshot, km: Double): Boolean {
+        val lat = s.lastLat ?: return false
+        val lon = s.lastLon ?: return false
+        return s.stops.any { it.chargeId != null && Geo.distanceKm(lat, lon, it.lat, it.lon) <= km }
+    }
+
     private fun maxAge(s: TripSnapshot) = if (s.charging) MAX_AGE_CHARGING_MS else MAX_AGE_MS
 
     private fun arrived(s: TripSnapshot, lat: Double, lon: Double) =

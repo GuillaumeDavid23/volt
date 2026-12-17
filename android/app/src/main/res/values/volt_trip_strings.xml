@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Trip preparation (VoltTripPanel). -->
+  <string name="volt_trip_total">%1$s · %2$s</string>
+  <string name="volt_trip_arrival_at">Arrival around %1$s</string>
+  <plurals name="volt_trip_stops">
+    <item quantity="one">%d charging stop</item>
+    <item quantity="other">%d charging stops</item>
+  </plurals>
+  <string name="volt_trip_no_stop">no charging stop</string>
+  <string name="volt_trip_arrival_soc">%1$d %% on arrival</string>
+  <string name="volt_trip_arrival_soc_assumed">%1$d %% on arrival (simulated full start)</string>
+  <string name="volt_trip_split">Driving %1$s · Charging %2$s</string>
+  <string name="volt_trip_routing">Preparing your trip…</string>
+  <string name="volt_trip_checking">Checking the range…</string>
+  <string name="volt_trip_searching">A charging stop is needed on your trip. We are looking for the best chargers.</string>
+  <string name="volt_trip_finalizing">Building the route through the chargers…</string>
+  <string name="volt_trip_unreachable">No feasible trip found with your current battery level.</string>
+  <string name="volt_trip_unreachable_hint">Raise your battery level or choose another route.</string>
+  <string name="volt_trip_no_stations">The charger list is not loaded yet: charging stops cannot be planned.</string>
+  <string name="volt_trip_tight">Short margins: some chargers are reached with less than the usual reserve.</string>
+  <string name="volt_trip_ask_title">What is your battery level?</string>
+  <string name="volt_trip_ask_text">It is needed to plan your charging stops. You can change it at any time.</string>
+  <string name="volt_trip_ask_level">Enter the level</string>
+  <string name="volt_trip_ask_full">Simulate a full battery start</string>
+  <string name="volt_trip_alternatives_title">Routes compared, charging included</string>
+  <string name="volt_trip_alt_title">%1$s · %2$s</string>
+  <string name="volt_trip_alt_active">(shown)</string>
+  <string name="volt_trip_alt_text">%1$s · %2$s · %3$s</string>
+  <string name="volt_trip_alt_toll">with tolls</string>
+  <string name="volt_trip_alt_no_toll">no tolls</string>
+  <string name="volt_trip_alt_toll_unknown">tolls unknown</string>
+  <string name="volt_trip_alt_infeasible">not feasible with this level</string>
+  <string name="volt_trip_timeline_title">Trip</string>
+  <string name="volt_trip_start_line">Departure · %1$d %%</string>
+  <string name="volt_trip_stop_where">km %1$d · %2$d kW</string>
+  <string name="volt_trip_stop_car_max">car takes %1$d kW at most</string>
+  <string name="volt_trip_availability_unknown">availability unknown</string>
+  <string name="volt_trip_stop_levels">Arrive %1$d %% → leave %2$d %% · %3$s</string>
+  <string name="volt_trip_stop_cost">≈ %1$s</string>
+  <string name="volt_trip_arrival_line">Arrival · %1$d %%</string>
+  <string name="volt_trip_user_stop">Your stop</string>
+  <string name="volt_trip_stop_details">Details</string>
+  <string name="volt_trip_stop_remove">Remove</string>
+  <string name="volt_charger_generic_name">Charger</string>
+  <string name="volt_energy_cost">≈ %1$s of energy</string>
+  <string name="volt_energy_cost_unknown">energy cost unknown</string>
+  <string name="volt_route_departure_full">100 % (simulated full battery)</string>
+  <!-- Resume of an interrupted trip (VoltTripResume). -->
+  <string name="volt_resume_title">Resume your trip to %1$s?</string>
+  <string name="volt_resume_yes">Resume my trip</string>
+  <string name="volt_resume_new">Start a new trip</string>
+  <string name="volt_resume_remaining">%1$d km and %2$s left</string>
+  <string name="volt_resume_remaining_km">%1$d km left</string>
+  <plurals name="volt_resume_charges_left">
+    <item quantity="one">%d charging stop left</item>
+    <item quantity="other">%d charging stops left</item>
+  </plurals>
+  <string name="volt_resume_last_level">Last known battery level: %1$d %% (%2$s)</string>
+  <string name="volt_resume_charging">A charging session was in progress</string>
+  <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
+</resources>

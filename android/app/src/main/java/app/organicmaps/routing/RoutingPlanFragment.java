@@ -124,6 +124,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mRoutingBottomMenuController.setVisibilityChangedCallback(this::updateSheetLayout);
     mRoutingRoot = view.findViewById(R.id.routing_root);
     mRoutingBottomContainer = view.findViewById(R.id.routing_bottom_container);
+    // VoltNav: one preparation cycle for electric trips; Start and the panel follow its state.
+    fr.hexoria.volt.app.VoltTripPrep.addListener(mVoltTripListener);
 
     mTransitStepsView = mChartPanel.findViewById(R.id.transit_recycler_view);
     mDrivingOptionsBadge = mChartPanel.findViewById(R.id.driving_options_badge);
@@ -219,10 +221,17 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     });
   }
 
+  private final kotlin.jvm.functions.Function0<kotlin.Unit> mVoltTripListener = () -> {
+    if (getView() != null && RoutingController.get().isBuilt())
+      updateProgressLabels();
+    return kotlin.Unit.INSTANCE;
+  };
+
   @Override
   public void onDestroyView()
   {
     super.onDestroyView();
+    fr.hexoria.volt.app.VoltTripPrep.removeListener(mVoltTripListener);
     mRoutingContainer.removeOnLayoutChangeListener(this);
   }
 
@@ -439,7 +448,10 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
       return;
     }
 
-    mRoutingBottomMenuController.setStartState(RoutingBottomMenuController.StartState.ENABLED);
+    // VoltNav: an electric trip starts only on its final result (charging stops chosen and checked).
+    mRoutingBottomMenuController.setStartState(fr.hexoria.volt.app.VoltTripPrep.canStart()
+                                                   ? RoutingBottomMenuController.StartState.ENABLED
+                                                   : RoutingBottomMenuController.StartState.DISABLED);
     mRoutingBottomMenuController.showAltitudeChartAndRoutingDetails();
   }
 

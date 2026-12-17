@@ -328,6 +328,13 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteVariants();
 
+  // Volt: energy profile of the ordinal-th variant listed by nativeGetRouteVariants, null when out of range.
+  @Nullable
+  public static native double[] nativeGetRouteVariantEnergyProfile(int ordinal);
+
+  // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
+  public static native boolean nativeSelectRouteVariant(int ordinal);
+
   /** Volt: toll booth names on a polyline given as flat [lat, lon, ...], in order; empty name = unnamed booth. */
   @NonNull
   public static native String[] nativeGetTollBoothsAlong(@NonNull double[] latLon);

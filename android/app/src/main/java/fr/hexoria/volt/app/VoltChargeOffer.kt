@@ -29,15 +29,42 @@ object VoltChargeOffer {
 
     /** Energy of the planned charging stops still on the current route, in route order. */
     @JvmStatic
-    fun plannedStops(): List<ChargeStopEnergy> = Framework.nativeGetRoutePoints()
-        .filter { it.mPointType == RouteMarkType.Intermediate && ChargingStopMarks.isChargingStop(it.mTitle) }
-        .mapNotNull { planned[it.mTitle]?.energy }
+    fun plannedStops(): List<ChargeStopEnergy> {
+        // The route check recomputes each charge on the real route: prefer its figures to the planner's.
+        val checked = VoltTripPrep.lastCheck?.legs.orEmpty().mapNotNull { leg ->
+            val stop = leg.stop ?: return@mapNotNull null
+            val to = leg.chargeTo ?: return@mapNotNull null
+            val kwh = (to - leg.socArrival).coerceAtLeast(0.0) / 100 * fr.hexoria.volt.ev.VoltVehicle.profile
+                .usableCapacityKwh
+            stop.stationOnRoute.station.id to ChargeStopEnergy(kwh, leg.chargeTimeS / 60, kind(stop))
+        }.toMap()
+        return Framework.nativeGetRoutePoints()
+            .filter { VoltAutoStops.isAuto(it) }
+            .mapNotNull { p ->
+                val entry = VoltAutoStops.entry(p)
+                entry?.let { checked[it.stationId] } ?: entry?.stop?.let { energyOf(it) } ?: planned[p.mTitle]?.energy
+            }
+    }
+
+    private fun kind(stop: fr.hexoria.volt.ev.ChargeStop) = if (stop.stationOnRoute.station.maxPowerKw > AC_MAX_KW) {
+        fr.hexoria.volt.ev.cost.ChargerKind.DC
+    } else {
+        fr.hexoria.volt.ev.cost.ChargerKind.AC
+    }
+
+    private fun energyOf(stop: fr.hexoria.volt.ev.ChargeStop): ChargeStopEnergy {
+        val kwh = (stop.departureSocPercent - stop.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
+            fr.hexoria.volt.ev.VoltVehicle.profile.usableCapacityKwh
+        return ChargeStopEnergy(kwh, stop.chargeTimeS / 60, kind(stop))
+    }
+
+    private const val AC_MAX_KW = 22.0
 
     /** Navigation panel hook: called on each routing update. */
     @JvmStatic
     fun onRouteProgress(activity: Activity) {
         val stops = Framework.nativeGetRoutePoints().filter {
-            it.mPointType == RouteMarkType.Intermediate && ChargingStopMarks.isChargingStop(it.mTitle)
+            VoltAutoStops.isAuto(it)
         }
         if (stops.isEmpty()) return
         val reached = stops.firstOrNull { it.mIsPassed && it.mTitle !in offered } ?: return

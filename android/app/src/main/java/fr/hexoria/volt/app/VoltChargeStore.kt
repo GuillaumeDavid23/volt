@@ -59,6 +59,7 @@ object VoltChargeStore {
         cached = session
         powers = mutableListOf(session.startMs to session.stationKw)
         save(context, session)
+        VoltTripResume.onCharging(started = true)
     }
 
     @JvmStatic
@@ -83,6 +84,7 @@ object VoltChargeStore {
     @JvmStatic
     fun end(context: Context, stop: ChargeStopEnergy?) {
         cached = null
+        VoltTripResume.onCharging(started = false)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit {
             remove(KEY)

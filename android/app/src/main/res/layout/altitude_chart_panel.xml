@@ -25,6 +25,9 @@
       android:layout_width="0dp"
       android:layout_height="wrap_content">
 
+      <!-- VoltNav: compact level of an electric trip (total time with charging, state of the preparation). -->
+      <include layout="@layout/volt_trip_header" />
+
       <TextView
         android:id="@+id/time_vehicle"
         android:layout_width="match_parent"
@@ -42,6 +45,9 @@
       <include layout="@layout/volt_route_ev_summary" />
 
       <include layout="@layout/volt_route_cost" />
+
+      <!-- VoltNav: driving and charging times, routes compared, timeline of the trip. -->
+      <include layout="@layout/volt_trip_details" />
 
       <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/time_elevation_line"

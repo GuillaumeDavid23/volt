@@ -20,6 +20,8 @@ object VoltAppStart {
     fun beforeCore(app: Application) {
         VoltSetup.start(app)
         VoltRouteCharging.init(app)
+        VoltTripPrep.init(app)
+        VoltTripResume.init(app)
         VoltRouteChanges.init(app)
         VoltRouteVehicle.init(app)
         VoltVehicleWelcome.init(app)

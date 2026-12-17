@@ -259,7 +259,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // Planning can have no native points yet; it still takes precedence over recovery.
     final RoutingController routing = RoutingController.get();
     if (!routing.isPlanning() && !routing.isNavigating())
-      routing.restoreRoute();
+      // VoltNav: offer to resume an interrupted trip, or forget it (finished, cancelled, too old).
+      fr.hexoria.volt.app.VoltTripResume.onStartup(this);
   }
 
   /**

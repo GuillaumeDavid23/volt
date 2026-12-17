@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One route of the comparison, with its own charging plan. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginTop="@dimen/volt_space_s"
+  android:background="@drawable/bg_volt_option"
+  android:clickable="true"
+  android:focusable="true"
+  android:orientation="vertical"
+  android:padding="@dimen/volt_space_m">
+
+  <TextView
+    android:id="@+id/volt_trip_alt_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    android:textStyle="bold"
+    tools:text="8 h 10 · 4 recharges (itinéraire affiché)" />
+
+  <TextView
+    android:id="@+id/volt_trip_alt_text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    tools:text="681 km · ≈ 38 € d'énergie · avec péage" />
+</LinearLayout>

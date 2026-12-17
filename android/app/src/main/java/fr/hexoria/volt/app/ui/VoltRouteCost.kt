@@ -62,6 +62,16 @@ object VoltRouteCost {
         }
     }
 
+    /** « ≈ 38 € d'énergie » or « coût de l'énergie inconnu » for the compact line; null without a route. */
+    @JvmStatic
+    fun shortEnergy(ctx: Context): String? = quote(ctx)?.first?.energy?.let { energyText(ctx, it) }
+
+    @JvmStatic
+    fun energyText(ctx: Context, energy: Money): String = when (energy) {
+        is Money.Known -> ctx.getString(R.string.volt_energy_cost, euros(ctx, energy.eur))
+        is Money.Unknown -> ctx.getString(R.string.volt_energy_cost_unknown)
+    }
+
     private fun quote(ctx: Context): Pair<RouteCost, RouteFacts>? {
         val summary = Framework.nativeGetRouteSummary() ?: return null
         val (distM, timeS, tollM) = Triple(summary[0], summary[1], summary[2])
@@ -73,7 +83,12 @@ object VoltRouteCost {
                 ?.let { priceTolls(ctx, it, distM to timeS) to facts }
         }
         val tariffs = TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs())
-        val start = VoltVehicle.freshBattery()?.let { it.socPercent / 100 * VoltVehicle.profile.usableCapacityKwh }
+        val startSoc = if (fr.hexoria.volt.app.VoltTripPrep.isAssumingFull()) {
+            FULL
+        } else {
+            VoltVehicle.freshBattery()?.socPercent
+        }
+        val start = startSoc?.let { it / 100 * VoltVehicle.profile.usableCapacityKwh }
         val cost = RouteCostQuote.electric(
             consumedKwh(distM, timeS),
             start,
@@ -183,6 +198,7 @@ object VoltRouteCost {
         NumberFormat.getCurrencyInstance(ctx.resources.configuration.locales[0])
             .apply { currency = Currency.getInstance("EUR") }.format(eur)
 
+    private const val FULL = 100.0
     private const val M_PER_KM = 1000.0
     private const val S_PER_H = 3600.0
 }

@@ -75,6 +75,7 @@ class VoltChargeFragment : Fragment() {
         override fun run() {
             if (!isAdded) return
             render()
+            VoltTripResume.touch()
             main.postDelayed(this, REFRESH_MS)
         }
     }
@@ -142,11 +143,18 @@ class VoltChargeFragment : Fragment() {
         // Leaving: one gesture on the dashboard level, preset on a fresh OBD2 measure when there is one, else on the
         // estimate. Either way the driver confirms it.
         val measured = VoltVehicle.freshBattery(now)?.takeIf { it.origin == DataOrigin.MEASURED }
-        val preset = measured?.socPercent?.roundToInt() ?: p.socPercent.roundToInt()
-        val source = if (measured != null) {
-            getString(R.string.volt_charge_measured_line, preset)
-        } else {
-            getString(R.string.volt_charge_estimate_line, preset, p.uncertaintyPoints.roundToInt())
+        // VoltNav was closed for a while during the charge: it may have stopped (unplugged, target reached, fault).
+        // The estimate then starts from the level when VoltNav was last alive, and says the range.
+        val lastAlive = VoltTripResume.closedSince(CLOSED_GAP_MS)?.takeIf { it > session.startMs }
+        val low = lastAlive?.let { session.progressAt(it).socPercent.roundToInt() }
+        val preset = measured?.socPercent?.roundToInt() ?: low ?: p.socPercent.roundToInt()
+        val source = when {
+            measured != null -> getString(R.string.volt_charge_measured_line, preset)
+
+            low != null && low < p.socPercent.roundToInt() ->
+                getString(R.string.volt_charge_resumed_line, low, p.socPercent.roundToInt())
+
+            else -> getString(R.string.volt_charge_estimate_line, preset, p.uncertaintyPoints.roundToInt())
         }
         VoltBatteryPicker.show(ctx, preset, source) { level ->
             val result = session.finish(System.currentTimeMillis(), level.toDouble())
@@ -257,6 +265,9 @@ class VoltChargeFragment : Fragment() {
 
     private companion object {
         const val REFRESH_MS = 10_000L
+
+        /** VoltNav silent this long during a charge: it was closed, the charge may have stopped meanwhile. */
+        const val CLOSED_GAP_MS = 5 * 60_000L
         const val DEFAULT_KW = 50.0
         const val DEFAULT_TARGET = 80.0
         const val TARGET_STEP = 5.0

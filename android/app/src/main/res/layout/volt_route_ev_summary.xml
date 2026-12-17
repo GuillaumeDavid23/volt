@@ -40,8 +40,6 @@
       android:id="@+id/volt_route_ev_battery"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:ellipsize="end"
-      android:maxLines="2"
       android:textAppearance="@style/Volt.TextAppearance.Battery"
       tools:text="48 % at arrival (estimate)" />
 
@@ -50,8 +48,6 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/volt_space_xxs"
-      android:ellipsize="end"
-      android:maxLines="2"
       android:textAppearance="@style/Volt.TextAppearance.Label"
       android:visibility="gone"
       tools:text="Departure: 62 % · typed · 3 min ago · tap to correct"

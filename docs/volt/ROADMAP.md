@@ -179,6 +179,7 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 | Relevé « valeurs du tableau de bord » dans le labo OBD2 (CSV exporté avec les relevés) | développé ; à utiliser pendant l'essai |
 | Android Auto, écran éteint | aucun changement ; non revérifié |
 | Télémétrie de test (serveur privé, dashboard, collecte volontaire, [TEST_TELEMETRY.md](TEST_TELEMETRY.md)) | développée, tests JVM et serveur ; **non essayée sur téléphone, serveur pas encore déployé** |
+| Corrections de la campagne 1 de l'Alpha 4 (A1 à A8, points mineurs, V1 à V3 : [`reviews/ALPHA4_CAMPAGNE1_FIXES.md`](reviews/ALPHA4_CAMPAGNE1_FIXES.md)) | développées, tests JVM, Robolectric et C++ (`search_tests`) ; **à rejouer sur l'émulateur puis sur téléphone** ; A7 non câblé (`VoltSetup`) ; décalage sous la barre d'état en paysage non corrigé |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 

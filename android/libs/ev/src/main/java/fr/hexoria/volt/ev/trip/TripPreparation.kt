@@ -250,6 +250,7 @@ class TripPreparation {
             prefs = prefs.copy(
                 stationMinSocPercent = prefs.stationMinSocPercent + raise,
                 arrivalMinSocPercent = prefs.arrivalMinSocPercent + raise,
+                marginRaisePercent = prefs.marginRaisePercent + raise,
             )
             state = PrepState.Planning(gen, chargingNeeded = true)
             return true

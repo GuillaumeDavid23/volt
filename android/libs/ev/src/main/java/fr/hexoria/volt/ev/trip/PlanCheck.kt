@@ -59,8 +59,11 @@ data class PlanCheckResult(
  * its margin. A plan is never called feasible only because charging stops are on the route.
  */
 object PlanCheck {
-    /** Below this at a charger or at the destination, the plan is not feasible, margins or not. */
-    const val HARD_FLOOR_PERCENT = 5.0
+    /**
+     * Below this at a charger or at the destination in the prudent case (central level minus the leg's spread), the
+     * plan is not feasible, margins or not.
+     */
+    const val HARD_FLOOR_PERCENT = PlannerPreferences.UNCERTAINTY_FLOOR_PERCENT
 
     /**
      * A charge adding fewer points than this is no charge: the stop costs a detour and plugging in for about a
@@ -86,13 +89,19 @@ object PlanCheck {
         require(stopKm.size == stops.size) { "One position per stop" }
         val cumKm = DoubleArray(route.size + 1)
         val cumKwh = DoubleArray(route.size + 1)
+        val cumMargin = DoubleArray(route.size + 1)
         val cumS = DoubleArray(route.size + 1)
         route.forEachIndexed { i, s ->
             cumKm[i + 1] = cumKm[i] + s.lengthKm
-            cumKwh[i + 1] = cumKwh[i] + estimator.planningSegmentKwh(s, conditions)
+            cumKwh[i + 1] = cumKwh[i] + estimator.segmentKwh(s, conditions)
+            cumMargin[i + 1] = cumMargin[i] + estimator.planningMarginKwh(s, conditions)
             cumS[i + 1] = cumS[i] + s.lengthKm / s.speedKmh.coerceAtLeast(MIN_SPEED_KMH) * S_PER_H
         }
         fun kwhAt(km: Double) = interpolate(cumKm, cumKwh, km)
+
+        // Spread of a leg in points: the margin it needs on top of the hard floor (one prudence mechanism).
+        fun spreadPercent(a: Double, b: Double) =
+            (interpolate(cumKm, cumMargin, b) - interpolate(cumKm, cumMargin, a)) / profile.usableCapacityKwh * 100
         fun secondsBetween(a: Double, b: Double) = interpolate(cumKm, cumS, b) - interpolate(cumKm, cumS, a)
         val marks = listOf(0.0) + stopKm + cumKm.last()
         val legs = ArrayList<Leg>()
@@ -103,12 +112,11 @@ object PlanCheck {
             val kwh = kwhAt(marks[i + 1]) - kwhAt(marks[i])
             val arrival = soc - kwh / profile.usableCapacityKwh * 100
             val stop = stops.getOrNull(i)
-            val reserve = when {
-                stop == null -> prefs.arrivalMinSocPercent
-                i == 0 -> prefs.firstLegMinSocPercent ?: prefs.stationMinSocPercent
-                else -> prefs.stationMinSocPercent
-            }
-            if (arrival < HARD_FLOOR_PERCENT) feasible = false
+            val base = baseReserve(prefs, toStop = stop != null, firstLeg = i == 0)
+            val spread = spreadPercent(marks[i], marks[i + 1])
+            val reserve = prefs.reservePercent(base, spread)
+            // The prudent arrival (central minus spread) must stay above the floor.
+            if (arrival - spread < HARD_FLOOR_PERCENT) feasible = false
             shortfall = max(shortfall, reserve - arrival)
             if (stop == null) {
                 val driveS = secondsBetween(marks[i], marks[i + 1])
@@ -116,7 +124,8 @@ object PlanCheck {
                 break
             }
             val nextKwh = kwhAt(marks[i + 2]) - kwhAt(marks[i + 1])
-            val nextReserve = if (i + 1 == stops.size) prefs.arrivalMinSocPercent else prefs.stationMinSocPercent
+            val nextBase = if (i + 1 == stops.size) prefs.arrivalMinSocPercent else prefs.stationMinSocPercent
+            val nextReserve = prefs.reservePercent(nextBase, spreadPercent(marks[i + 1], marks[i + 2]))
             val needed = ceil(nextKwh / profile.usableCapacityKwh * 100 + nextReserve)
             if (needed > prefs.maxChargeSocPercent) feasible = false
             val target = min(max(needed, arrival), max(prefs.maxChargeSocPercent, arrival))
@@ -132,6 +141,13 @@ object PlanCheck {
             soc = target
         }
         return PlanCheckResult(legs, feasible, shortfall <= 0.0, max(shortfall, 0.0))
+    }
+
+    /** The usual minimum on arriving at a charger ([toStop]) or at the destination. */
+    private fun baseReserve(prefs: PlannerPreferences, toStop: Boolean, firstLeg: Boolean): Double = when {
+        !toStop -> prefs.arrivalMinSocPercent
+        firstLeg -> prefs.firstLegMinSocPercent ?: prefs.stationMinSocPercent
+        else -> prefs.stationMinSocPercent
     }
 
     private const val S_PER_H = 3600.0

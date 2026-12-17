@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.routing.TollInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -123,5 +124,69 @@ class TripOptionTest {
         assertEquals(5, c.minutesSaved)
         assertEquals(-2, c.extraStops)
         assertTrue(c.timeMatters)
+    }
+
+    private val e208 = fr.hexoria.volt.ev.VehicleProfile.PEUGEOT_E208_2020
+    private val legacy = fr.hexoria.volt.ev.EnergyConsumptionEstimator(e208)
+
+    /** A checked option of [variant]: [driveS] of driving, one stop at km 30 when [stop], from 40 %. */
+    private fun built(gen: Int, variant: Int, driveS: Double, stop: Boolean, eur: Double): TripOption {
+        val short = road.take(60)
+        val stops = if (stop) listOf(stop(30.0, 0.0)) else emptyList()
+        val check = PlanCheck.run(short, stops.map { 30.0 }, stops, 30.0, e208, legacy)
+        return TripOption.checked(
+            TripOptionId(gen, variant),
+            check,
+            driveS,
+            61.0,
+            Money.Known(eur, Provenance.ESTIMATED),
+            TollInfo.None,
+        )
+    }
+
+    @Test
+    fun amiens30AnAutomaticChoiceTheBuiltRouteDoesNotKeepIsUndone() {
+        val board = TripOptions()
+        // Request 1, route 0 shown: built 1 h 04 with a charge. Route 1 estimated 1 h 02 without charge.
+        board.reset(1, "amiens 30")
+        val noCharge = plan.copy(stops = emptyList(), driveTimeS = 62 * 60.0, chargeTimeS = 0.0)
+        board.offer(
+            listOf(
+                option(1, 0, true),
+                option(1, 1, false, noCharge).copy(energyCost = Money.Known(1.11, Provenance.ESTIMATED)),
+            ),
+        )
+        val first = built(1, 0, 57 * 60.0, stop = true, eur = 1.78)
+        board.settle(first)
+        assertEquals(1, board.preferred()!!.variant)
+        // Request 2, route 1 chosen automatically: once built it needs a charge too and takes longer.
+        board.reset(2, "amiens 30")
+        board.offer(listOf(option(2, 0, false), option(2, 1, true, noCharge)))
+        // Route 0 keeps its checked figures, not the planner's estimate.
+        assertTrue(board.all.first { it.variant == 0 }.checked)
+        val second = built(2, 1, 61 * 60.0, stop = true, eur = 2.47)
+        board.settle(second)
+        assertEquals(second, board.active)
+        assertEquals(1, board.all.count { it.active })
+        // The route whose real figures are better is offered again, with its checked figures.
+        val back = board.preferred()!!
+        assertEquals(0, back.variant)
+        assertTrue(back.checked)
+        assertEquals(first.totalS, back.totalS, 0.0)
+        // Another trip context forgets them.
+        board.reset(3, "amiens 50")
+        board.offer(listOf(option(3, 0, true), option(3, 1, false)))
+        assertFalse(board.all.any { it.checked })
+    }
+
+    @Test
+    fun aLateEstimateNeverMakesTwoShownRoutes() {
+        val board = TripOptions()
+        board.reset(7)
+        board.settle(built(7, 1, 3600.0, stop = false, eur = 1.0))
+        // The router's flags say route 0 is active: the checked route stays the only shown one.
+        board.offer(listOf(option(7, 0, true), option(7, 1, false)))
+        assertEquals(1, board.all.count { it.active })
+        assertEquals(1, board.active!!.variant)
     }
 }

@@ -1,7 +1,10 @@
 package fr.hexoria.volt.ev.trip
 
+import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.Geo
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.voice.natural.MiniJson
 import java.util.Locale
 
@@ -36,6 +39,10 @@ data class TripSnapshot(
     val lastActivityMs: Long,
     /** True while a charging session was open. */
     val charging: Boolean = false,
+    /** Chargers the driver chose in place of one of the plan's (« Remplacer »): kept by a later plan. */
+    val pinnedIds: List<String> = emptyList(),
+    /** Chargers the driver took off or replaced: never proposed again for this trip. */
+    val excludedIds: List<String> = emptyList(),
 ) {
     enum class Status { DRIVING, CHARGING, FINISHED, CANCELLED }
 
@@ -60,11 +67,13 @@ data class TripSnapshot(
         remainingS?.let { append(",\"remainingS\":").append(num(it)) }
         append(",\"lastActivity\":").append(lastActivityMs)
         append(",\"charging\":").append(charging)
+        append(",\"pinned\":[").append(pinnedIds.joinToString(",") { quote(it) }).append(']')
+        append(",\"excluded\":[").append(excludedIds.joinToString(",") { quote(it) }).append(']')
         append('}')
     }
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
 
         /** Null for anything unreadable: a broken file never blocks the start of the app. */
         @JvmStatic
@@ -86,6 +95,9 @@ data class TripSnapshot(
                 remainingS = d(m["remainingS"]),
                 lastActivityMs = d(m["lastActivity"])!!.toLong(),
                 charging = m["charging"] == true,
+                // Absent before version 2: nothing pinned nor excluded.
+                pinnedIds = (m["pinned"] as? List<*>).orEmpty().filterIsInstance<String>(),
+                excludedIds = (m["excluded"] as? List<*>).orEmpty().filterIsInstance<String>(),
             )
         }.getOrNull()
 
@@ -123,6 +135,30 @@ data class TripSnapshot(
             }
             append('"')
         }
+    }
+}
+
+/**
+ * The charging stops of a resumed trip, as a plan to CHECK on the route rebuilt from the current position, not a new
+ * plan (candidate 2: « Resume my trip » planned everything again, 10 h 57 instead of 10 h 17, and lost the charger
+ * the driver had chosen with « Remplacer »). Only a check that fails makes the app plan again, keeping the driver's
+ * choices ([TripSnapshot.pinnedIds], [TripSnapshot.excludedIds]).
+ */
+object ResumedStops {
+    /**
+     * VoltNav's stops still ahead in [snapshot], found by charger id among [along] (the chargers of the rebuilt
+     * route), in route order. Null when one is no longer on the route or in the data: the trip is then planned again.
+     * Levels and charge times are placeholders, the route check computes them.
+     */
+    @JvmStatic
+    fun plan(snapshot: TripSnapshot, along: List<StationOnRoute>, driveTimeS: Double): ChargePlan? {
+        val ids = snapshot.stopsLeft.mapNotNull { it.chargeId }
+        if (ids.isEmpty()) return null
+        val byId = along.associateBy { it.station.id }
+        val stops = ids.map { id -> byId[id] ?: return null }
+            .sortedBy { it.routeKm }
+            .map { ChargeStop(it, 0.0, 0.0, 0.0) }
+        return ChargePlan(true, stops, 0.0, driveTimeS, 0.0)
     }
 }
 

@@ -71,12 +71,20 @@ class EnergyConsumptionEstimator(
     }
 
     /**
-     * Energy a plan must count on: the central figure widened by the model's uncertainty ([planningShare]) when it
-     * is a cost. The legacy engine plans on its central figure, as in Alpha 3.
+     * Prudent energy: the central figure widened by the model's uncertainty ([planningShare]) when it is a cost. The
+     * legacy engine has no spread (its margin is in the planner's reserves).
      */
-    fun planningSegmentKwh(segment: RouteSegment, conditions: TripConditions = TripConditions()): Double {
+    fun planningSegmentKwh(segment: RouteSegment, conditions: TripConditions = TripConditions()): Double =
+        segmentKwh(segment, conditions) + planningMarginKwh(segment, conditions)
+
+    /**
+     * How far the energy of [segment] may be off, kWh (prudent minus central; 0 for a descent and for the legacy
+     * engine). Plans count legs at their central energy and turn this spread into the arrival margin
+     * ([PlannerPreferences.reservePercent]), so prudence is counted once.
+     */
+    fun planningMarginKwh(segment: RouteSegment, conditions: TripConditions = TripConditions()): Double {
         val kwh = segmentKwh(segment, conditions)
-        return if (kwh > 0) kwh * (1 + planningShare(segment, conditions)) else kwh
+        return if (kwh > 0) kwh * planningShare(segment, conditions) else 0.0
     }
 
     /** Uncertainty share of [segment] (0 for the legacy engine, whose margin is in the planner's reserves). */

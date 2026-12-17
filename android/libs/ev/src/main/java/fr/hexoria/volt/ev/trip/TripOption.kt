@@ -223,6 +223,11 @@ data class TripComparison(
 /**
  * The routes proposed for the current preparation request. Results are tagged with their [TripOptionId]: one for an
  * older generation is dropped, and a planner estimate never overwrites the checked figures of the same route.
+ *
+ * Checked figures outlive the request within one trip context (same trip, level and vehicle, another chosen route):
+ * a route that was built and checked keeps its real figures on its card instead of the planner's estimate (Amiens
+ * 30 %, candidate 2: the « 1 h 02 without charge » card was an estimate the real route did not keep, 1 h 06 with a
+ * charge once built).
  */
 class TripOptions {
     var generation: Int = 0
@@ -231,17 +236,33 @@ class TripOptions {
     var all: List<TripOption> = emptyList()
         private set
 
-    /** A new request: everything before it is obsolete. */
-    fun reset(generation: Int) {
+    private var context: Any? = null
+
+    /** Checked figures of the routes built in this context, by variant. */
+    private val tried = HashMap<Int, TripOption>()
+
+    /**
+     * A new request: everything before it is obsolete, except the checked figures of the same [context] (null: none
+     * kept).
+     */
+    fun reset(generation: Int, context: Any? = null) {
         this.generation = generation
+        if (context == null || context != this.context) tried.clear()
+        this.context = context
         all = emptyList()
     }
 
     /** Planner estimates of every route; false (and nothing changes) for another generation. */
     fun offer(options: List<TripOption>): Boolean {
         if (options.any { it.id.generation != generation }) return false
-        val checked = all.filter { it.checked }
-        all = options.map { o -> checked.firstOrNull { it.id == o.id } ?: o }.ifEmpty { checked }
+        val checked = all.filter { it.checked && it.id.generation == generation }
+        val activeChecked = checked.firstOrNull { it.active }
+        all = options.map { o ->
+            checked.firstOrNull { it.id == o.id }
+                ?: tried[o.variant]?.takeIf { o.id != activeChecked?.id && !o.active }?.copy(id = o.id, active = false)
+                ?: o
+        }.ifEmpty { checked }
+        oneActive()
         return true
     }
 
@@ -250,7 +271,14 @@ class TripOptions {
         if (option.id.generation != generation || !option.checked) return false
         val others = all.filterNot { it.id == option.id }.map { it.copy(active = false) }
         all = (others + option).sortedBy { it.variant }
+        tried[option.variant] = option
         return true
+    }
+
+    /** Only one route is shown: the checked one when there is one (a late estimate brings the router's old flag). */
+    private fun oneActive() {
+        val shown = all.firstOrNull { it.active && it.checked } ?: all.firstOrNull { it.active } ?: return
+        all = all.map { if (it.active && it.id != shown.id) it.copy(active = false) else it }
     }
 
     val active: TripOption? get() = all.firstOrNull { it.active }
@@ -261,14 +289,16 @@ class TripOptions {
      * stops, not dearer, no toll added, and better by one stop, [TripComparison.MEANINGFUL_MINUTES] or
      * [TripComparison.MEANINGFUL_EUR]. Null while the shown route is not checked, or when none qualifies. The router
      * picks its default on driving time alone; the app shows this one instead, unless the driver chose a route.
+     * A route whose figures are checked (built earlier in this context) is preferred to an estimate of equal total.
      */
     fun preferred(): TripOption? {
         val shown = active?.takeIf { it.checked && it.feasible } ?: return null
         return all.filter { it.id != shown.id && it.feasible && it.id.generation == generation }
             .filter { beats(it, shown) }
-            .minWithOrNull(compareBy<TripOption> { it.totalS }.thenBy { it.stopCount })
+            .minWithOrNull(
+                compareBy<TripOption> { it.totalS }.thenBy { it.stopCount }.thenBy { !it.checked },
+            )
     }
-
     private fun beats(other: TripOption, shown: TripOption): Boolean {
         val c = TripComparison.of(shown, other)
         val dearer = c.energyEurMore?.let { it < 0 } ?: false

@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.cost.Money
 import java.util.PriorityQueue
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 
 data class PlannerPreferences(
@@ -41,7 +42,27 @@ data class PlannerPreferences(
      * later plan of the same trip can still keep them. A choice, not a rule: the search still weighs them.
      */
     val pinnedStationIds: Set<String> = emptySet(),
-)
+    /**
+     * Points added to the uncertainty floor when the route check found the plan short (see [reservePercent]); raised
+     * together with the two minimums above, so a raise always bites, whichever of them applies.
+     */
+    val marginRaisePercent: Double = 0.0,
+) {
+    /**
+     * Level to keep on arriving at a charger or at the destination, for a leg whose energy may be off by
+     * [uncertaintyPercent] points (the model's spread: [EnergyConsumptionEstimator.planningMarginKwh], 0 for the
+     * legacy engine). ONE prudence mechanism (Royan 96 %, candidate 2): legs are counted at their central energy, and
+     * the margin is the larger of the usual minimum and the spread above a hard floor, never their sum. Counting the
+     * prudent energy AND the full minimum stacked both margins: 5 stops instead of 4 on the same winter trip.
+     */
+    fun reservePercent(base: Double, uncertaintyPercent: Double): Double =
+        max(base, UNCERTAINTY_FLOOR_PERCENT + marginRaisePercent + uncertaintyPercent.coerceAtLeast(0.0))
+
+    companion object {
+        /** Level left in the prudent case (central minus spread): the route check's hard floor. */
+        const val UNCERTAINTY_FLOOR_PERCENT = 5.0
+    }
+}
 
 data class ChargeStop(
     val stationOnRoute: StationOnRoute,
@@ -156,7 +177,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val detourKwh = (previous?.stationOnRoute?.detourKm ?: 0.0) * kwhPerKm / 2
         val kwh = route.kwhBetween(fromKm, route.lengthKm) + detourKwh
         val arrival = (previous?.departureSocPercent ?: startSoc) - kwh / profile.usableCapacityKwh * 100
-        if (arrival < prefs.stationMinSocPercent) return plan
+        val spread = route.marginBetween(fromKm, route.lengthKm) / profile.usableCapacityKwh * 100
+        if (arrival < prefs.reservePercent(prefs.stationMinSocPercent, spread)) return plan
         return plan.copy(
             stops = plan.stops.dropLast(1),
             arrivalSocPercent = floor(arrival),
@@ -220,6 +242,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             }
         }
         private val detourKwh = DoubleArray(nodeKm.size) { detourKwhOf(it) }
+        private val detourMarginKwh = DoubleArray(nodeKm.size) { detourMarginOf(it) }
         private val chargeCache = HashMap<Long, Double>()
         var metrics = PlannerMetrics()
             private set
@@ -284,7 +307,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             // Half of each detour is driven going in, half coming out.
             val legKwh = route.kwhBetween(nodeKm[from], nodeKm[to]) + (detourKwh[from] + detourKwh[to]) / 2
             val legPercent = legKwh / profile.usableCapacityKwh * 100
-            val reserve = if (to == destination) prefs.arrivalMinSocPercent else firstLegReserve(from)
+            val spreadKwh = route.marginBetween(nodeKm[from], nodeKm[to]) +
+                (detourMarginKwh[from] + detourMarginKwh[to]) / 2
+            val base = if (to == destination) prefs.arrivalMinSocPercent else firstLegReserve(from)
+            val reserve = prefs.reservePercent(base, spreadKwh / profile.usableCapacityKwh * 100)
             val needed = ceil(legPercent + reserve)
             if (from != 0 && needed <= soc) return null
             if (needed > soc && (from == 0 || needed > prefs.maxChargeSocPercent)) return null
@@ -389,10 +415,12 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         private fun detourKwhOf(i: Int): Double {
             if (!isStation(i) || stations[i - 1].detourKm <= 0) return 0.0
-            return estimator.planningSegmentKwh(
-                RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh),
-                conditions,
-            )
+            return estimator.segmentKwh(RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh), conditions)
+        }
+
+        private fun detourMarginOf(i: Int): Double {
+            if (!isStation(i) || stations[i - 1].detourKm <= 0) return 0.0
+            return estimator.planningMarginKwh(RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh), conditions)
         }
 
         private fun detourS(i: Int) = if (isStation(i)) stations[i - 1].detourKm / prefs.detourSpeedKmh * 3600 else 0.0
@@ -437,7 +465,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     }
 }
 
-/** Cumulative distance, energy and time along the route, for fast queries between two km marks. */
+/**
+ * Cumulative distance, central energy, energy spread ([EnergyConsumptionEstimator.planningMarginKwh]) and time along
+ * the route, for fast queries between two km marks.
+ */
 internal class RouteProfile(
     segments: List<RouteSegment>,
     estimator: EnergyConsumptionEstimator,
@@ -445,12 +476,14 @@ internal class RouteProfile(
 ) {
     private val km = DoubleArray(segments.size + 1)
     private val kwh = DoubleArray(segments.size + 1)
+    private val margin = DoubleArray(segments.size + 1)
     private val seconds = DoubleArray(segments.size + 1)
 
     init {
         segments.forEachIndexed { i, s ->
             km[i + 1] = km[i] + s.lengthKm
-            kwh[i + 1] = kwh[i] + estimator.planningSegmentKwh(s, conditions)
+            kwh[i + 1] = kwh[i] + estimator.segmentKwh(s, conditions)
+            margin[i + 1] = margin[i] + estimator.planningMarginKwh(s, conditions)
             seconds[i + 1] = seconds[i] + s.lengthKm / s.speedKmh * 3600
         }
     }
@@ -459,6 +492,9 @@ internal class RouteProfile(
     val totalSeconds get() = seconds.last()
 
     fun kwhBetween(from: Double, to: Double) = at(kwh, to) - at(kwh, from)
+
+    /** How far the energy between two marks may be off (one prudent share), kWh. */
+    fun marginBetween(from: Double, to: Double) = at(margin, to) - at(margin, from)
 
     /** Energy used from the start to [km]. */
     fun kwhAt(km: Double) = at(kwh, km)

@@ -22,13 +22,13 @@ import org.junit.Test
 
 /**
  * Non-regression of the Amiens and Royan scenarios (docs/volt/reviews/ALPHA4_PLANNER.md) with the physics engine,
- * which plans on the prudent energy. SYNTHETIC routes, real IRVE pack for Royan.
+ * whose spread becomes the arrival margin (one prudence mechanism). SYNTHETIC routes, real IRVE pack for Royan.
  */
 class PlanningWithPhysicsTest {
     private val prefs = PlannerPreferences()
 
     @Test
-    fun thePlannerCountsThePrudentEnergyAndTheLegacyOneDoesNot() {
+    fun thePhysicsEngineHasASpreadAndTheLegacyOneDoesNot() {
         val segment = RouteSegment(10.0, 80.0)
         val physics = EnergyFixtures.at(5.0)
         assertTrue(physics.planningSegmentKwh(segment) > physics.segmentKwh(segment) * 1.05)
@@ -43,7 +43,14 @@ class PlanningWithPhysicsTest {
     fun amiensUselessStopIsStillRemovedWithPhysics() {
         val estimator = EnergyFixtures.at(5.0)
         fun road(km: Int) = (1..km).map { RouteSegment(1.0, 80.0) }
-        fun percent(km: Int) = road(km).sumOf { estimator.planningSegmentKwh(it) } / E208.usableCapacityKwh * 100
+
+        // Short legs: the usual minimum is above floor + spread, so the planner counts the central energy only.
+        fun percent(km: Int) = road(km).sumOf { estimator.segmentKwh(it) } / E208.usableCapacityKwh * 100
+        assertEquals(
+            prefs.arrivalMinSocPercent,
+            prefs.reservePercent(prefs.arrivalMinSocPercent, spread(road(75))),
+            0.0,
+        )
         val charger = StationOnRoute(
             ChargingStation("amiens-sud", "Amiens Sud", 0.0, 0.0, 100.0, setOf(Connector.CCS), source = "t"),
             40.0,
@@ -58,6 +65,11 @@ class PlanningWithPhysicsTest {
         assertTrue(pruned.check.feasible)
         val kept = StopPruning.prune(road(63), listOf(35.0), plan.stops, soc, E208, estimator, prefs, { true })
         assertFalse(kept.changed) // the driver's own stop stays
+    }
+
+    private fun spread(road: List<RouteSegment>): Double {
+        val estimator = EnergyFixtures.at(5.0)
+        return road.sumOf { estimator.planningMarginKwh(it) } / E208.usableCapacityKwh * 100
     }
 
     private val royan = listOf(

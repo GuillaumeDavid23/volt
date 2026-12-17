@@ -1,6 +1,10 @@
 package fr.hexoria.volt.ev.charge
 
 import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.EVRoutePlanner
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.cost.Money
 
 /** Why the planner chose these chargers, in facts the app turns into plain sentences. */
@@ -22,6 +26,30 @@ object ChargeChoiceExplainer {
     /** Below this, a saving or a delay is not worth a sentence. */
     private const val MIN_EUR = 0.5
     private const val MIN_S = 60.0
+
+    /**
+     * Why [plan] (made with [prefs] on [route] from [soc] with [stations]) chose its chargers: compared with the
+     * fastest plan and the preferred networks only, both made by [planner]. Empty without stops.
+     */
+    @Suppress("LongParameterList")
+    fun explain(
+        planner: EVRoutePlanner,
+        route: List<RouteSegment>,
+        soc: Double,
+        stations: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        plan: ChargePlan,
+    ): List<ChoiceReason> {
+        if (plan.stops.isEmpty()) return emptyList()
+        val fastest = planner.plan(route, soc, stations, prefs.copy(choice = FASTEST))
+        val choice = prefs.choice
+        val preferredOnly = if (choice.preferredNetworks.isEmpty()) {
+            null
+        } else {
+            planner.plan(route, soc, stations.filter { choice.isPreferred(it.station.network) }, prefs)
+        }
+        return explain(plan, fastest, preferredOnly, choice)
+    }
 
     /**
      * [chosen]: the plan with the driver's preferences; [fastest]: the same trip with [FASTEST];

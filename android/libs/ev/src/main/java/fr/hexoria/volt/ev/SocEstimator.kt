@@ -30,7 +30,15 @@ class SocEstimator(
     private var driveS = 0.0
     private var km = 0.0
     private var unknownMs = 0L
+
+    /** Time of the last fix on the fixes' own clock (monotonic), only to measure the gap to the next fix. */
     private var lastFixMs: Long? = null
+
+    /**
+     * Wall-clock time ([clock]) of the last fix. Fix times are monotonic (elapsed since boot) while readings and [clock]
+     * are wall-clock: comparing them gave « ±14979497 points » (55 years without GPS) after an interrupted trip.
+     */
+    private var lastFixAtMs: Long? = null
     private var anchorReading: BatteryState? = null
 
     /**
@@ -103,7 +111,7 @@ class SocEstimator(
         lastRawKwh = rawKwh
         lastDriveS = driveS
         lastKm = km
-        val gap = lastFixMs?.let { reading.timestampMs - it } ?: 0L
+        val gap = lastFixAtMs?.let { reading.timestampMs - it } ?: 0L
         lastUnknownMs = unknownMs + if (gap > MAX_FIX_GAP_MS) gap else 0L
         anchorReading = reading
         anchorSoc = reading.socPercent
@@ -119,14 +127,46 @@ class SocEstimator(
         km = 0.0
         unknownMs = maxOf(0L, now - reading.timestampMs)
         lastFixMs = null
+        lastFixAtMs = null
         lastPublished = null
         return update(now)
+    }
+
+    /**
+     * Carries on from an estimate this vehicle had before another one was selected (A7): same level, same
+     * uncertainty, same time, still tagged as an estimate, its uncertainty growing from there. Not a reliable reading:
+     * no learning segment ends on it, and any reliable reading replaces it.
+     */
+    fun resume(estimate: BatteryState) {
+        val published = synchronized(this) {
+            val now = clock()
+            val error = estimate.uncertaintyPoints
+            if (estimate.origin != DataOrigin.ESTIMATED || error == null || estimate.timestampMs > now) {
+                return@synchronized null
+            }
+            anchorReading = null
+            anchorSoc = estimate.socPercent
+            anchorUncertainty = error
+            anchorMs = estimate.timestampMs
+            usedKwh = 0.0
+            rawKwh = 0.0
+            driveS = 0.0
+            km = 0.0
+            // The time since is counted as unseen by update() (no fix yet).
+            unknownMs = 0L
+            lastFixMs = null
+            lastFixAtMs = null
+            lastPublished = null
+            update(now)
+        }
+        emit(published)
     }
 
     private fun fixLocked(speedMps: Double, timeMs: Long): BatteryState? {
         if (!anchorSoc.isFinite() || !speedMps.isFinite() || speedMps < 0) return null
         val last = lastFixMs
         lastFixMs = timeMs
+        lastFixAtMs = clock()
         if (last != null && timeMs > last) {
             val dt = timeMs - last
             if (dt <= MAX_FIX_GAP_MS) {
@@ -151,11 +191,14 @@ class SocEstimator(
         val capacity = capacityKwh()
         if (!(capacity > 0)) return null
         val usedPoints = usedKwh / capacity * 100
-        val since = lastFixMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - anchorMs)
+        val since = lastFixAtMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - anchorMs)
         val unseen = (unknownMs + if (since > MAX_FIX_GAP_MS) since else 0L) / MS_PER_MIN
         val parkedHours = maxOf(0L, now - anchorMs) / MS_PER_HOUR
-        val uncertainty = anchorUncertainty + usedPoints * MODEL_ERROR + unseen * UNKNOWN_POINTS_PER_MIN +
-            parkedHours * PARKED_POINTS_PER_HOUR
+        // Never more than the whole battery: beyond it the figure means nothing (and is stale long before).
+        val uncertainty = (
+            anchorUncertainty + usedPoints * MODEL_ERROR + unseen * UNKNOWN_POINTS_PER_MIN +
+                parkedHours * PARKED_POINTS_PER_HOUR
+            ).coerceAtMost(MAX_REPORTED_POINTS)
         val soc = (anchorSoc - usedPoints).coerceIn(0.0, 100.0)
         val reading = BatteryState(
             socPercent = soc,
@@ -197,6 +240,9 @@ class SocEstimator(
 
         /** Beyond this, the estimate is shown with its uncertainty but not used. */
         const val MAX_UNCERTAINTY_POINTS = 8.0
+
+        /** Largest uncertainty ever reported: the whole battery. */
+        const val MAX_REPORTED_POINTS = 100.0
 
         const val MAX_FIX_GAP_MS = 30_000L
         private const val PUBLISH_STEP_POINTS = 0.1

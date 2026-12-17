@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A7 (Alpha 4 campaign): 96 % typed on the e-208, a switch to the Megane and back, and the app asked again. */
@@ -68,5 +69,34 @@ class ManualLevelsTest {
     fun brokenTextGivesNothing() {
         assertNull(ManualLevels.decode("garbage\ne208;x;1;").levelOf("e208", t0))
         assertNull(ManualLevels.decode(null).levelOf("e208", t0))
+    }
+
+    @Test
+    fun aTypedLevelExpiredByDrivingLeavesAsItsEstimate() {
+        val now = t0 + 14 * 60_000
+        // The typed 96 % expired after a few minutes of driving; the estimate carried from it is still good.
+        val expired = typed(96.0, until = t0 + 5 * 60_000)
+        val estimate = fr.hexoria.volt.ev.BatteryState(
+            91.0,
+            now,
+            fr.hexoria.volt.ev.DataOrigin.ESTIMATED,
+            source = fr.hexoria.volt.ev.TelemetrySource.ESTIMATE,
+            trust = fr.hexoria.volt.ev.DataTrust.ESTIMATED,
+            uncertaintyPoints = 3.2,
+        )
+        val leaving = ManualLevels.leaving(expired, estimate, now)
+        assertEquals(estimate, leaving)
+        val (levels, _) = ManualLevels.EMPTY.switchVehicle("e208", leaving, "megane", now)
+        // Back to the e-208 two minutes later, through the stored text.
+        val (_, back) = ManualLevels.decode(levels.encode(now + 120_000))
+            .switchVehicle("megane", null, "e208", now + 120_000)
+        assertEquals(91.0, back!!.socPercent, 0.0)
+        assertTrue(back.estimated)
+        assertEquals(3.2, back.uncertaintyPoints!!, 1e-9)
+        // A typed level still valid leaves as typed, and comes back as typed.
+        val fresh = typed(50.0, at = now).copy(source = fr.hexoria.volt.ev.TelemetrySource.MANUAL)
+        assertEquals(fresh, ManualLevels.leaving(fresh, estimate, now))
+        val text = ManualLevels.EMPTY.leave("x", fresh).encode(now)
+        assertEquals(false, ManualLevels.decode(text).levelOf("x", now)!!.estimated)
     }
 }

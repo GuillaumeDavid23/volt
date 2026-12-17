@@ -14,11 +14,14 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.os.ConfigurationCompat
 import app.organicmaps.R
 import app.organicmaps.routing.NavigationService
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.Graphics
 import fr.hexoria.volt.app.VoltArrival
+import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.alerts.DrivingAlertCenter
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
 import fr.hexoria.volt.app.traffic.TrafficCenter
@@ -46,7 +49,12 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
 
     override fun buildInitial(context: Context, carExtender: NotificationCompat.Extender?): Notification {
         val labels = AndroidLabels(context)
-        return build(context, NavigationNotificationFormatter.initial(labels), null, carExtender)
+        // Alpha 4: the guidance is often already running (app reopened, service restarted): show it at once rather
+        // than a bare « Navigation en cours » until the next location fix.
+        val info = if (RoutingController.get().isNavigating) Framework.nativeGetRouteFollowingInfo() else null
+        val content = info?.let { NavigationNotificationFormatter.format(it.toSnapshot(context), labels) }
+        val turnIcon = info?.let { turnBitmap(context, it.carDirection.getTurnRes(it.exitNum)) }
+        return build(context, content ?: NavigationNotificationFormatter.initial(labels), turnIcon, carExtender)
     }
 
     override fun buildUpdate(
@@ -143,8 +151,10 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
                 }
             }
             builder.setStyle(style)
+            // ProgressStyle has no big text: the expanded card shows the content text on several lines.
+            if (content.details.isNotEmpty()) builder.setContentText(content.expandedText)
         } else {
-            val expanded = listOfNotNull(content.text, content.thenLine).joinToString("\n")
+            val expanded = content.expandedText
             if (expanded.isNotEmpty()) {
                 builder.setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
             }
@@ -284,7 +294,19 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
 
         private fun Distance.formatted(context: Context): String? = if (isValid) toString(context) else null
 
-        private fun RoutingInfo.toSnapshot(context: Context) = NavigationSnapshot(
+        private fun RoutingInfo.toSnapshot(context: Context): NavigationSnapshot {
+            val now = System.currentTimeMillis()
+            // Same figures as the in-app panel: planned charging included, battery with its provenance.
+            val summary = VoltNavTrip.summary(context, this, now)
+            val panel = VoltNavTrip.panel(context, this)
+            return baseSnapshot(context, now).copy(
+                chargeSeconds = summary?.times?.chargeSeconds ?: 0,
+                destination = VoltNavTrip.destinationName(),
+                energyLines = panel?.let { VoltNavTrip.notificationLines(context, it) }.orEmpty(),
+            )
+        }
+
+        private fun RoutingInfo.baseSnapshot(context: Context, now: Long) = NavigationSnapshot(
             distanceToManeuver = distToTurn.formatted(context),
             maneuver = Maneuver.fromCarDirection(carDirection.name),
             roundaboutExit = exitNum,
@@ -296,7 +318,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
             remainingDistance = distToTarget.formatted(context),
             remainingSeconds = totalTimeInSeconds,
             completionPercent = completionPercent,
-            nowMs = System.currentTimeMillis(),
+            nowMs = now,
         )
     }
 }

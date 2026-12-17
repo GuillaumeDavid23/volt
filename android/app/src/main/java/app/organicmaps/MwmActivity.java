@@ -1165,7 +1165,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     final RoutingController routingController = RoutingController.get();
     return (closeBottomSheet(MAIN_MENU_ID) || closeBottomSheet(LAYERS_MENU_ID) || collapseNavMenu() || closePlacePage()
-            || closePositionChooser() || closeSearchFragment() || routingController.resetToPlanningStateIfNavigating()
+            || closePositionChooser() || closeSearchFragment()
+            // Volt (Alpha 4): back never stops guidance silently, the driver confirms.
+            || fr.hexoria.volt.app.VoltNavBack.onBack(this)
             || routingController.cancel());
   }
 

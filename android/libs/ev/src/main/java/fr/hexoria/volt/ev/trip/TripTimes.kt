@@ -1,21 +1,27 @@
 package fr.hexoria.volt.ev.trip
 
 /**
- * Remaining trip times shared by the planner and the navigation screens: driving, charging and the total
- * (charging included) must always add up, and the arrival time must include the charging stops.
+ * Time left on a trip, charging included.
+ *
+ * The router only knows driving time; an EV trip also spends time at the charging stops still ahead. Planning and
+ * navigation both use this one rule, so the arrival shown while driving matches the one shown when planning.
  */
 object TripTimes {
+    private const val MS_PER_SECOND = 1000L
+
     /**
-     * @param nowMs current wall-clock time in ms.
-     * @param remainingDriveSeconds driving time left to the destination.
-     * @param remainingChargeSeconds planned charging time of each stop still ahead.
+     * @param nowMs current wall-clock time (epoch ms).
+     * @param remainingDriveSeconds driving time left, as the router gives it; negative values count as 0.
+     * @param remainingChargeSeconds planned charging duration of each stop not passed yet; negative values count as 0.
+     * @return drive, charge and total seconds, and arrival at the destination = now + total.
      */
     fun remaining(nowMs: Long, remainingDriveSeconds: Long, remainingChargeSeconds: List<Long>): Remaining {
-        val charge = remainingChargeSeconds.sum()
-        val total = remainingDriveSeconds + charge
-        return Remaining(remainingDriveSeconds, charge, total, nowMs + total * 1000L)
+        val drive = remainingDriveSeconds.coerceAtLeast(0)
+        val charge = remainingChargeSeconds.sumOf { it.coerceAtLeast(0) }
+        val total = drive + charge
+        return Remaining(drive, charge, total, nowMs + total * MS_PER_SECOND)
     }
 }
 
-/** Remaining times in seconds; [arrivalMs] is the destination arrival, charging included. */
+/** Result of [TripTimes.remaining]; [arrivalMs] is the destination arrival in epoch ms. */
 data class Remaining(val driveSeconds: Long, val chargeSeconds: Long, val totalSeconds: Long, val arrivalMs: Long)

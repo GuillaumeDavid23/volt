@@ -173,6 +173,37 @@ jobs:
             android/app/build/reports/tests
           retention-days: 14
 
+  # Before any delivery: the APK must install over every APK already delivered (versionCode above all of them)
+  # and contain the stable APKs its branch sits on. Register and procedure: docs/volt/RELEASES.md.
+  version:
+    name: Version guard
+    needs: plan
+    if: needs.plan.outputs.apk == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: tree:0 # full history for the ancestry check, without downloading old trees
+          sparse-checkout: |
+            tools/unix
+            tools/volt
+            docs/volt/releases
+
+      - name: Register and version script tests
+        run: python3 tools/volt/release_guard_test.py
+
+      - name: Check the versionCode and the stable fixes included
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          code=$(bash tools/unix/version.sh android_code)
+          echo "### versionCode $code ($(python3 tools/volt/release_guard.py code "$code"))" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/volt/release_guard.py --remote check --code "$code" --sha HEAD --branch "$BRANCH" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
   apk:
     name: Debug APK (google, arm64)
     needs: plan
@@ -223,7 +254,8 @@ jobs:
         with:
           name: VoltNav-google-debug-arm64-${{ env.VOLT_SHA }}
           path: android/app/build/outputs/apk/google/debug/*.apk
-          retention-days: 30
+          # Long enough for the upgrade test (smoke job) to start from an APK delivered weeks ago.
+          retention-days: 90
 
       - name: Upload instrumented tests APK
         uses: actions/upload-artifact@v7
@@ -238,11 +270,14 @@ jobs:
     name: Start on emulator (smoke)
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # fresh start, instrumented tests, then two updates in place
     steps:
       - uses: actions/checkout@v6
         with:
-          sparse-checkout: tools/volt-e2e
+          sparse-checkout: |
+            tools/volt-e2e
+            tools/volt
+            docs/volt/releases
 
       - uses: actions/download-artifact@v8
         with:
@@ -280,6 +315,33 @@ jobs:
       - name: Instrumented tests
         run: tools/volt-e2e/instrumented.sh apk-test/*.apk
 
+      # Update in place from the APKs in service (the one on the phone, then the fallback): no data lost.
+      - name: Upgrade from the delivered APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -o pipefail
+          python3 tools/volt/release_guard.py --remote upgrade-from --max 2 > from.txt
+          cat from.txt
+          status=0
+          while read -r run artifact sha256 name; do
+            dir="old/$run"
+            if ! gh run download "$run" -n "$artifact" -D "$dir"; then
+              echo "::warning title=Upgrade test::$name: artifact $artifact of run $run unavailable, not tested"
+              continue
+            fi
+            old=$(ls "$dir"/*.apk | head -1)
+            if [ "$sha256" != - ] && [ "$(sha256sum "$old" | cut -d' ' -f1)" != "$sha256" ]; then
+              echo "::error title=Upgrade test::$name: SHA-256 differs from the register"; status=1; continue
+            fi
+            VOLT_OUT="$GITHUB_WORKSPACE/smoke/upgrade-$name" tools/volt-e2e/smoke.sh apk/*.apk --from "$old" \
+              || { echo "::error title=Upgrade test::update from $name failed (see smoke/upgrade-$name)"; status=1; }
+            echo "- update from $name: $([ -f "smoke/upgrade-$name/summary.txt" ] && tail -1 "smoke/upgrade-$name/summary.txt")" \
+              >> "$GITHUB_STEP_SUMMARY"
+          done < from.txt
+          exit $status
+
       - name: Upload screenshots, logcat and report
         if: always()
         uses: actions/upload-artifact@v7
@@ -293,7 +355,7 @@ jobs:
   # The only check to require on main: it passes when every job the change needs has passed.
   gate:
     name: Ready to merge
-    needs: [plan, checks, apk, smoke]
+    needs: [plan, checks, version, apk, smoke]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -305,6 +367,7 @@ jobs:
           WANT_APK: ${{ needs.plan.outputs.apk }}
           CHECKS: ${{ needs.checks.result }}
           APK: ${{ needs.apk.result }}
+          VERSION: ${{ needs.version.result }}
           SMOKE: ${{ needs.smoke.result }}
           EVENT: ${{ github.event_name }}
           DRAFT: ${{ github.event.pull_request.draft }}
@@ -313,6 +376,9 @@ jobs:
           [ "$PLAN" = success ] || { echo "::error::Plan failed"; exit 1; }
           if [ "$WANT_CHECKS" = true ] && [ "$CHECKS" != success ]; then
             echo "::error::Tests and style: $CHECKS"; exit 1
+          fi
+          if [ "$WANT_APK" = true ] && [ "$VERSION" != success ]; then
+            echo "::error::Version guard: $VERSION (versionCode or stable fixes, see docs/volt/RELEASES.md)"; exit 1
           fi
           if [ "$WANT_APK" = true ] && [ "$APK" != success ]; then
             echo "::error::Debug APK: $APK"; exit 1

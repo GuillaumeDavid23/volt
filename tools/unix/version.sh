@@ -11,6 +11,7 @@ function init {
     # In any case determining commit count, date and hash won't be possible.
     local COUNT_AND_DATE=( 0 $(date +%Y.%m.%d) )
     GIT_HASH="00000000"
+    COMMIT_TIME=$(date +%s)
   else
     # Note: other ways to get date use the "when commit was rebased" date.
     # This approach counts a number of commits each day based on committer's commit date
@@ -20,6 +21,7 @@ function init {
     local COUNT_AND_DATE=( $(TZ=UTC0 git log --max-count=128 --pretty=format:%cd --date=iso-local \
                                        | cut -d' ' -f 1 | sed 's/-/./g' | sort | uniq -c | tail -1) )
     GIT_HASH=$(git describe --match="" --always --abbrev=8 --dirty)
+    COMMIT_TIME=$(git log -1 --format=%ct)
   fi
 
   DATE="${COUNT_AND_DATE[1]}"
@@ -43,19 +45,13 @@ function  android_name {
 }
 
 function android_code {
-  # RR_yy_MM_dd_CC
-  # RR - reserved to identify special markets, max value is 21.
-  # yy - year
-  # MM - month
-  # dd - day
-  # CC - the number of commits from the current day
-  # 21_00_00_00_00 is the the greatest value Google Play allows for versionCode.
-  # See https://developer.android.com/studio/publish/versioning for details.
-  local cutYear=${DATE:2}
-  # Volt: CC keeps two digits. The integration branch can exceed 99 commits a day, which made a 9-digit code
-  # that overflows the wear module's versionCode * 10 + 1.
-  local count=$(( COUNT > 99 ? 99 : COUNT ))
-  echo "${cutYear//./}$(printf %02d "$count")"
+  # Volt: one monotonic code for every branch, from the time of the built commit (UTC), so a build made later
+  # from any branch never gets a lower code than an APK already delivered (the upstream yyMMddCC code depended
+  # on the number of commits of the day on the branch built). Minutes since 2026-01-01 plus 30 000 000:
+  # above every code of the old format delivered in 2026 (2612xxxx), and the wear module's code * 10 + 1 stays
+  # under Google Play's 2 100 000 000 for more than 300 years. Decode: tools/volt/release_guard.py code <n>.
+  # See docs/volt/RELEASES.md.
+  echo $(( 30000000 + (COMMIT_TIME - 1767225600) / 60 ))
 }
 
 function qt_int_version {

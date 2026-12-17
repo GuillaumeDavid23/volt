@@ -7,7 +7,7 @@ Usage (from the repository root, Python 3.9+, no dependency):
   python3 docs/volt/status/status.py set <id> key=value  # update one workstream, stamp last_activity, then render
   python3 docs/volt/status/status.py log <kind> "<text>" [id]  # add a timeline event (delivery, blocked, note)
   python3 docs/volt/status/status.py criterion <id> status=met evidence="…"  # release criterion
-  python3 docs/volt/status/status.py tests passed=40 failed=2 remaining=5 commit=abc12345  # release test counts
+  python3 docs/volt/status/status.py tests commit=abc12345 "item:Boufflers → Royan à 20 %=passed"  # release tests
   python3 docs/volt/status/status.py backlog "<title>" [id]  # non-blocking idea → next alpha
       keys: step, next_action, status, commit, branch, tests, build_state, build_run
       list keys (comma separated, replace the list): pr, blockers, dependencies
@@ -296,7 +296,17 @@ def view(data, live=None):
         ready = sum(CRIT_SCORE.get(c.get("status"), 0) for c in blocking) / len(blocking) if blocking else 0.0
         deferred = [{"title": f"{w['name']} › {s['name']}", "origin": "sous-tâche reportée", "ws": w["id"]}
                     for w in wss for s in w["subtasks"] if s["cat"] == "deferred"]
-        release = {**rel, "criteria": crit, "readiness": ready,
+        tests = dict(rel.get("tests", {}))
+        items = tests.get("items")
+        if items:
+            for where in ("emulator", "vehicle"):
+                sub = [i for i in items if i.get("where") == where]
+                tests[where] = {k: sum(1 for i in sub if i["status"] == k) for k in ("passed", "failed", "running", "remaining")}
+                tests[where]["total"] = len(sub)
+            tests["passed"] = sum(1 for i in items if i["status"] == "passed")
+            tests["failed"] = sum(1 for i in items if i["status"] == "failed")
+            tests["remaining"] = sum(1 for i in items if i["status"] in ("running", "remaining"))
+        release = {**rel, "tests": tests, "criteria": crit, "readiness": ready,
                    "blockers": [c for c in blocking if c.get("status") != "met"],
                    "backlog": rel.get("backlog", []) + deferred}
     events = sorted(data.get("events", []) + data.get("activity", []), key=lambda e: e.get("t", ""), reverse=True)
@@ -486,10 +496,18 @@ def main():
         t = data["release"]["tests"]
         for pair in sys.argv[2:]:
             k, _, v = pair.partition("=")
-            t[k] = int(v) if v.isdigit() else v
+            if k.startswith("item:"):  # item:<exact name>=passed|failed|running|remaining
+                it = next((i for i in t.setdefault("items", []) if i["name"] == k[5:]), None)
+                if it is None:
+                    t["items"].append({"name": k[5:], "where": "emulator", "status": v})
+                else:
+                    it["status"] = v
+            else:
+                t[k] = int(v) if v.isdigit() else v
         t["updated"] = now_iso()
-        add_event(data, "tests", f"Tests sur {t.get('commit')} : {t.get('passed')} réussis, {t.get('failed')} échoués, "
-                                 f"{t.get('remaining')} restants")
+        v = view(data)["release"]["tests"]
+        add_event(data, "tests", f"Tests sur {v.get('commit')} : {v.get('passed')} réussis, {v.get('failed')} échoués, "
+                                 f"{v.get('remaining')} restants")
     elif cmd == "backlog":  # backlog "<title>" [ws id]
         data["release"]["backlog"].append({"title": sys.argv[2], "origin": now_iso()[:10],
                                            "ws": sys.argv[3] if len(sys.argv) > 3 else None})

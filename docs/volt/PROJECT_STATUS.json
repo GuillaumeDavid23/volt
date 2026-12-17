@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T14:07:31+00:00",
+  "updated": "2026-12-17T14:09:28+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -70,7 +70,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T14:07:19+00:00",
+      "refreshed": "2026-12-17T14:09:16+00:00",
       "code": {
         "pushed_unmerged": 0,
         "behind_base": 0,
@@ -89,13 +89,13 @@
       "step": "Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC",
       "next_action": "Corriger d'après les rejeux, puis essai routier sur S26",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "6353e7ce",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50071549286
+        "run": 50071833658
       },
       "tests": "Tests libs/ev et app verts ; 17 scénarios du plan pas encore rejoués en entier",
       "blockers": [],
@@ -153,13 +153,14 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:07:21+00:00",
+      "refreshed": "2026-12-17T14:09:18+00:00",
       "code": {
-        "pushed_unmerged": 98,
+        "pushed_unmerged": 99,
         "behind_base": 0,
         "base": "integration/alpha-3",
         "pr": 43
-      }
+      },
+      "local": ""
     },
     {
       "id": "bornes",
@@ -171,13 +172,13 @@
       "step": "Code poussé sur la PR 43, compilation CI",
       "next_action": "Rejeu émulateur des réglages et d'un plan Royan",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "6353e7ce",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50071549286
+        "run": 50071833658
       },
       "tests": "Tests unitaires libs/ev du coût perçu et des tarifs",
       "blockers": [],
@@ -213,9 +214,9 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:07:21+00:00",
+      "refreshed": "2026-12-17T14:09:18+00:00",
       "code": {
-        "pushed_unmerged": 98,
+        "pushed_unmerged": 99,
         "behind_base": 0,
         "base": "integration/alpha-3",
         "pr": 43
@@ -231,13 +232,13 @@
       "step": "Codé dans la fiabilisation, scénario émulateur 5 en attente",
       "next_action": "Rejeu émulateur (arrêt forcé puis relance)",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "6353e7ce",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50071549286
+        "run": 50071833658
       },
       "tests": "Tests unitaires de sauvegarde et d'expiration",
       "blockers": [],
@@ -263,9 +264,9 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:07:21+00:00",
+      "refreshed": "2026-12-17T14:09:18+00:00",
       "code": {
-        "pushed_unmerged": 98,
+        "pushed_unmerged": 99,
         "behind_base": 0,
         "base": "integration/alpha-3",
         "pr": 43
@@ -326,7 +327,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T14:07:22+00:00",
+      "refreshed": "2026-12-17T14:09:19+00:00",
       "code": {
         "pushed_unmerged": 0,
         "behind_base": 0,
@@ -383,7 +384,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:07:24+00:00",
+      "refreshed": "2026-12-17T14:09:20+00:00",
       "code": {
         "pushed_unmerged": 2,
         "behind_base": 2,
@@ -401,13 +402,13 @@
       "step": "Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu",
       "next_action": "Essai Vgate + e-208 par Guillaume, puis niveaux de confiance d'après ses relevés",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "6353e7ce",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50071549286
+        "run": 50071833658
       },
       "tests": "Simulateur ELM327 et tests libs/ev",
       "blockers": [],
@@ -442,9 +443,9 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:07:24+00:00",
+      "refreshed": "2026-12-17T14:09:20+00:00",
       "code": {
-        "pushed_unmerged": 98,
+        "pushed_unmerged": 99,
         "behind_base": 0,
         "base": "integration/alpha-3",
         "pr": 43
@@ -460,13 +461,13 @@
       "step": "Guidage et zones de danger intégrés, jamais vus sur écran de voiture",
       "next_action": "Essai DHU sur le PC ou en voiture",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "6353e7ce",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50071549286
+        "run": 50071833658
       },
       "tests": "Tests libs/car et libs/ev",
       "blockers": [
@@ -506,9 +507,9 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:07:24+00:00",
+      "refreshed": "2026-12-17T14:09:20+00:00",
       "code": {
-        "pushed_unmerged": 98,
+        "pushed_unmerged": 99,
         "behind_base": 0,
         "base": "integration/alpha-3",
         "pr": 43
@@ -524,13 +525,13 @@
       "step": "Grilles APRR/AREA embarquées, appariement des gares à vérifier",
       "next_action": "Comparer les gares OSM aux grilles (logs VoltToll sur émulateur), puis essai routier",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "6353e7ce",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50071549286
+        "run": 50071833658
       },
       "tests": "Tests libs/ev et C++ des gares le long de l'itinéraire",
       "blockers": [],
@@ -557,9 +558,9 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:07:24+00:00",
+      "refreshed": "2026-12-17T14:09:20+00:00",
       "code": {
-        "pushed_unmerged": 98,
+        "pushed_unmerged": 99,
         "behind_base": 0,
         "base": "integration/alpha-3",
         "pr": 43
@@ -712,22 +713,31 @@
   ],
   "activity": [
     {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071833658",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "90d0bb7d",
+      "run": 50071833658,
+      "t": "2026-12-17T14:08:28Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286",
       "ref": "claude/project-thread-ib40yx",
       "sha": "6353e7ce",
       "run": 50071549286,
-      "t": "2026-12-17T14:07:05Z",
-      "kind": "build_started",
-      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "t": "2026-12-17T14:08:49Z",
+      "kind": "build_cancelled",
+      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071448498",
       "ref": "claude/project-thread-ib40yx",
       "sha": "4fbf9474",
       "run": 50071448498,
-      "t": "2026-12-17T14:06:36Z",
-      "kind": "build_started",
-      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "t": "2026-12-17T14:07:24Z",
+      "kind": "build_cancelled",
+      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50068773740",
@@ -811,15 +821,6 @@
       "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50047962309",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "3842bd7c",
-      "run": 50047962309,
-      "t": "2026-12-17T12:03:39Z",
-      "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
       "t": "2026-12-17T12:44:00Z",
       "kind": "merged",
       "url": "https://github.com/GuillaumeDavid23/volt/pull/56",
@@ -899,14 +900,14 @@
         "id": "replays",
         "text": "Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante",
         "status": "in_progress",
-        "evidence": "Rejeux en cours sur le PC (Royan 20/50/100 %, puis une dizaine de scénarios)",
+        "evidence": "En cours sur 6353e7ce : retrait d'une recharge, Royan 20 %, Abbeville 20 % ; ensuite Royan 96 %",
         "ws": "tests"
       },
       {
         "id": "regressions",
         "text": "Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules",
         "status": "todo",
-        "evidence": "",
+        "evidence": "Voix, OBD2, Garage, Android Auto : après les rejeux bloquants",
         "ws": "alpha3"
       },
       {
@@ -940,43 +941,161 @@
       {
         "id": "protocol",
         "text": "Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto)",
-        "status": "todo",
-        "evidence": "",
+        "status": "met",
+        "evidence": "docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d)",
         "ws": "alpha3"
       }
     ],
     "tests": {
-      "commit": "941a2eed",
-      "branch": "claude/project-thread-ib40yx",
-      "source": "Rejeux émulateur (fil des tests)",
-      "passed": null,
-      "failed": null,
-      "remaining": null,
-      "emulator_only": null,
-      "needs_vehicle": null,
-      "updated": null
+      "commit": "6353e7ce",
+      "branch": "claude/project-thread-ib40yx (même code que 90d0bb7d)",
+      "source": "Rejeux du fil des tests + ALPHA3_TEST_PROTOCOL.md §0",
+      "updated": "2026-12-17T14:08:00+00:00",
+      "items": [
+        {
+          "name": "Retrait d'une recharge : nouveau plan et vérification",
+          "where": "emulator",
+          "status": "running",
+          "blocking": true
+        },
+        {
+          "name": "Boufflers → Royan à 20 %",
+          "where": "emulator",
+          "status": "running",
+          "blocking": true
+        },
+        {
+          "name": "Abbeville à 20 % : « Recharger d'abord à … »",
+          "where": "emulator",
+          "status": "running",
+          "blocking": true
+        },
+        {
+          "name": "Non-régression voix",
+          "where": "emulator",
+          "status": "remaining",
+          "blocking": true
+        },
+        {
+          "name": "Non-régression OBD2 (simulateur)",
+          "where": "emulator",
+          "status": "remaining",
+          "blocking": true
+        },
+        {
+          "name": "Non-régression Garage et réglages véhicule",
+          "where": "emulator",
+          "status": "remaining",
+          "blocking": true
+        },
+        {
+          "name": "Non-régression Android Auto (DHU)",
+          "where": "emulator",
+          "status": "remaining",
+          "blocking": true
+        },
+        {
+          "name": "Boufflers → Royan à 96 %",
+          "where": "emulator",
+          "status": "remaining",
+          "blocking": true
+        },
+        {
+          "name": "Consommation réelle contre l'estimation",
+          "where": "vehicle",
+          "status": "remaining"
+        },
+        {
+          "name": "Accessibilité réelle des bornes choisies",
+          "where": "vehicle",
+          "status": "remaining"
+        },
+        {
+          "name": "Temps de recharge réel contre la courbe du profil",
+          "where": "vehicle",
+          "status": "remaining"
+        },
+        {
+          "name": "Lecture OBD2 de la e-208 (niveaux, endormissement)",
+          "where": "vehicle",
+          "status": "remaining"
+        },
+        {
+          "name": "Android Auto dans la voiture",
+          "where": "vehicle",
+          "status": "remaining"
+        },
+        {
+          "name": "Péages chiffrés APRR/AREA, noms des gares",
+          "where": "vehicle",
+          "status": "remaining"
+        },
+        {
+          "name": "Durées de calcul sur le S26",
+          "where": "vehicle",
+          "status": "remaining"
+        }
+      ]
     },
     "backlog": [
       {
-        "title": "Smart Journey : pauses intelligentes (repas, recharge combinée)",
-        "origin": "Guillaume 17/12",
-        "ws": null
+        "title": "Comparer le profil Intelligent au standard sur 5 à 10 trajets avant d'en faire le défaut",
+        "origin": "Planification",
+        "ws": "alpha3"
       },
       {
-        "title": "Bison Futé Action B/C : trafic sur l'itinéraire",
-        "origin": "PR 50",
-        "ws": "traffic"
+        "title": "Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan)",
+        "origin": "Planification",
+        "ws": "alpha3"
       },
       {
-        "title": "VoltNav Vehicle Intelligence (tableau de bord véhicule, SoH, codes défaut)",
-        "origin": "Guillaume 17/12",
+        "title": "Durée des calculs par les bornes : mesurer sur le S26 puis réduire",
+        "origin": "Planification",
+        "ws": "alpha3"
+      },
+      {
+        "title": "« Recharger d'abord à … » : distance par la route plutôt que ×1,35",
+        "origin": "Planification",
+        "ws": "alpha3"
+      },
+      {
+        "title": "Grilles des autres sociétés de péage ; noms des gares OSM sur 20 trajets",
+        "origin": "Péages",
+        "ws": "peages"
+      },
+      {
+        "title": "Gares en double dans le journal VoltTolls (cosmétique)",
+        "origin": "Péages",
+        "ws": "peages"
+      },
+      {
+        "title": "Comparaison d'itinéraires et fiche de recharge sur Android Auto",
+        "origin": "Android Auto",
+        "ws": "aa"
+      },
+      {
+        "title": "Suggestion du véhicule par l'adaptateur ; confiance OBD2 d'après les relevés",
+        "origin": "OBD2",
         "ws": "obd2"
       },
       {
-        "title": "Predictive Traffic (trafic à l'heure de passage)",
-        "origin": "FB-020",
+        "title": "Bison Futé et Predictive Traffic (PR 50)",
+        "origin": "Trafic",
         "ws": "traffic"
+      },
+      {
+        "title": "Smart Journey, pauses intelligentes",
+        "origin": "Trajet",
+        "ws": null
+      },
+      {
+        "title": "VoltNav Vehicle Intelligence",
+        "origin": "Alpha 4",
+        "ws": "obd2"
       }
-    ]
+    ],
+    "changelog": "docs/volt/CHANGELOG_ALPHA3.md",
+    "protocol": "docs/volt/ALPHA3_TEST_PROTOCOL.md",
+    "source_branch": "claude/project-thread-ib40yx"
   }
 }

@@ -152,6 +152,7 @@ sont encore corrigés ; le reste vient ici et ne retarde pas la livraison. Chang
 | Planification | Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan) | amélioration, non bloquant |
 | Planification | Durée des calculs par les bornes (1 à 3 min sur émulateur) : mesurer sur le S26, puis réduire les reconstructions | mesure téléphone d'abord |
 | Planification | « Recharger d'abord à … » : estimer la distance par la route plutôt que ×1,35 la ligne droite | amélioration |
+| Bornes | Retirer une borne peut reproposer le même site enregistré deux fois dans IRVE (Zunder km 214) ; nom brut « Zunder/294123 » affiché | dédoublonnage des sites, non bloquant |
 | Péages | Grilles des autres sociétés (ASF, Cofiroute, Sanef, SAPN, ALIS…) ; vérifier les noms des gares OSM sur 20 trajets APRR/AREA | sources et essais |
 | Péages | Liste brute des gares en double dans le journal `VoltTolls` (le calcul les dédoublonne) | cosmétique |
 | Android Auto | Comparaison d'itinéraires et fiche de recharge sur l'écran de la voiture | nouveau |

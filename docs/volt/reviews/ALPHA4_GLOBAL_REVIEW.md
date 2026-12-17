@@ -200,3 +200,121 @@ Corrigées dans le code et couvertes par des tests JVM. **Rien n'est encore vér
 4. Refaire Boufflers → Hesdin : distance au compteur, chauffage, export.
 5. Android Auto de nuit : les tuiles Domicile/Travail, puis l'export des diagnostics après installation (pour récupérer la trace de 18h52 si Android l'a gardée).
 6. Couper le Bluetooth en roulant : on doit voir une perte « anormale » et le temps de reconnexion.
+
+## 8. §2 Mémoire et cycle de vie (demande P0 du testeur)
+
+Branche `alpha4/fin-mem`. Point de départ : relevés de sortie du S26 Ultra (API 37, versionCode 30505189) :
+3 × `LOW_MEMORY` en arrière-plan (RSS 144, 157 et 88 Mo), 1 × `SIGNALED 9` en arrière-plan, 1 plantage natif au
+premier plan à 526 Mo de RSS (traité par le fil diagnostics). **Rien de ce qui suit n'est vérifié sur téléphone, en
+voiture ou dans Android Auto** : audit de code, corrections, tests JVM/Robolectric, et un protocole de mesure à jouer
+dans la campagne émulateur globale (§8.5).
+
+### 8.1 Lecture des relevés de sortie
+- Les trois `LOW_MEMORY` et le `SIGNALED 9` sont survenus **en arrière-plan, sans guidage** : un processus en cache
+  tué par Android pour faire de la place. 88 à 157 Mo de RSS est une taille normale pour l'app en arrière-plan (cœur
+  Organic Maps, cartes ouvertes, JVM). Ce ne sont **pas des plantages** et rien ne prouve une fuite.
+- La télémétrie les classe déjà ainsi : `ExitFiles.CRASH_REASONS` = `CRASH_NATIVE`, `ANR`, `INITIALIZATION_FAILURE`
+  seulement ; `LOW_MEMORY` et `SIGNALED` partent avec `crash: false`. La reprise de trajet ne fait aucune différence
+  entre un arrêt par le système et un plantage : dans les deux cas, la carte « Reprendre » (§8.4).
+- La cause exacte d'un `SIGNALED 9` (lmkd, arrêt par l'hôte, autre) n'est pas établie ; `importance` et `pss_kb` du
+  relevé permettent de vérifier qu'il s'agissait bien d'un processus en cache.
+- Le plantage natif à 526 Mo au premier plan reste au fil diagnostics. La mémoire GPU (Vulkan) et les tuiles n'y sont
+  pas comptées ; le protocole §8.5 les mesure à part (`dumpsys gfxinfo`, ligne « Graphics » de `meminfo`).
+
+### 8.2 Audit statique, classé par impact mémoire probable
+
+| # | Constat | Endroit | Impact | Suite |
+|---|---|---|---|---|
+| 1 | Modèle VoltNav Natural (≈ 112 Mo de graphes ONNX int8, chargés en mémoire native par ONNX Runtime) gardé jusqu'à 10 min après un calcul d'itinéraire sans guidage, même app en arrière-plan ; aucune libération sur `onTrimMemory`. Seulement si la voix expérimentale Natural est choisie (éteinte par défaut). | `voice/VoltNavVoice.kt` `onRouteBuilt` (fermeture différée `IDLE_CLOSE_MS`), `voice/natural/OrtNaturalBackend.kt` | fort (≈ 100 Mo et plus) | **corrigé** : `VoltLifecycle` + `MemoryTrim` le libèrent hors de vue ou sous pression, jamais en guidage ni avec Android Auto ouvert |
+| 2 | Course à la fermeture de `NaturalEngine` : si `close()` arrive entre la fin du chargement et le message posté au fil principal, `main.removeCallbacksAndMessages(null)` supprime ce message et les sessions ONNX + l'`AudioTrack` ne sont jamais libérés. | `voice/natural/NaturalEngine.kt` `load()` / `close()` | fort mais rare (fenêtre courte, à chaque fermeture pendant un chargement) | **corrigé** : ce que `load()` construit est gardé sur le fil de travail et libéré par `close()` sur ce même fil |
+| 3 | Pas de libération des caches VoltNav sur pression mémoire. Organic Maps couvre son cœur : `MwmActivity.onTrimMemory` → `Framework.nativeMemoryWarning` (`ClearAllCaches` + `SharedBufferManager::ClearReserved`) et `Framework::EnterBackground` vide aussi les caches. Rien côté VoltNav. | `MwmActivity.java:2288`, `libs/map/framework.cpp:1502` | moyen | **corrigé** pour la voix (n° 1) ; les autres caches VoltNav sont petits (n° 6 à 9), laissés en place |
+| 4 | `VoltNavBack.shown` : référence statique forte à la boîte « Continuer / Arrêter » ; une activité détruite avec la boîte ouverte n'appelle pas `onDismiss`, donc toute la `MwmActivity` (vues de la carte) restait retenue jusqu'au retour suivant en guidage. | `VoltNavBack.kt:16` | moyen (une activité) | **corrigé** : `WeakReference` |
+| 5 | `VoltNavVoice.alertKeys` grossit d'une entrée par annonce distincte pendant toute la vie du processus. | `voice/VoltNavVoice.kt` `submit` | faible (quelques centaines de Ko sur des heures) | **corrigé** : élagué au-delà de 64 clés (seules les annonces encore en file comptent) et vidé en fin de guidage |
+| 6 | Bornes IRVE en mémoire Java (pack de 1,1 Mo, index en grille) pour toute la vie du processus. | `VoltRouteCharging.kt` `Stations` | faible à moyen (quelques Mo, à mesurer par vidage de tas) | documenté ; nécessaire à la planification, pas de rechargement paresseux à ce jour |
+| 7 | Cache météo en mémoire : les mailles ne sont élaguées qu'à l'écriture sur disque (`serialize`), pas en mémoire. | `libs/ev/.../energy/Weather.kt` `WeatherCache` | faible (≈ 64 o par heure × ≤ 90 h × mailles) | documenté (fichier du fil énergie) |
+| 8 | `VoltChargeOffer.planned` / `offered` gardent un titre par arrêt planifié. | `VoltChargeOffer.kt:18` | négligeable | documenté |
+| 9 | Écouteurs `RoutingController`, `LocationHelper`, préférences, récepteur Bluetooth enregistrés sans retrait. | `VoltTripPrep`, `VoltTripResume`, `VoltNavVoice`, `VoltSetup`, `EnergyLabRecorder`, `VoltEnergyTelemetry`, `DrivingAlertCenter`, `SpeedAssistCenter`, `TrafficCenter`, `VoltArrival`, `VoltNavTrip`, `VoltRouteChanges`, `VoltRouteVehicle`, `VoltTripFeedback`, `VoltTelemetryHost` | aucun | **pas une fuite** : objets de niveau application, chacun enregistré une fois (garde `init`/`listening`/`installed`), ne tenant que le contexte d'application |
+| 10 | Écouteurs liés à l'interface | `RoutingPlanFragment` (`VoltTripPrep.add/removeListener`, `onDestroyView`), `VoltVehicleActivity` (`IrvePackStore`, `onStart/onStop`), `VoltHomeBar` (`VoltPlaceStore.onChanged`, remis à null), `ObdSetupActivity` (récepteur), `FrameWatcher` (métriques d'images, `onPause`) | aucun | appariés |
+| 11 | Android Auto (lecture seule) : `NavigationScreen`, `PlaceScreen`, `SearchScreen`, `CarAppSessionBase` retirent leurs écouteurs dans `onDestroy` ; `RoutingController.detach` ne retire que son propre conteneur ; `VoltCarTrip` enregistre un seul écouteur pour tout le processus. | `libs/car` | aucun constaté | à confirmer par la séquence DHU ×3 (§8.5) |
+| 12 | Fils et exécuteurs : un fil par objet de niveau application (`VoltTripPrep`, `VoltWeather`, `VoltTolls`, …) ; les activités qui en créent un l'arrêtent (`VoltPlacesActivity`, `VoltNearbyMapsActivity`) ; `volt-obd` s'arrête avec `provider.stop()` ; `voltnav-natural` avec `NaturalEngine.close()`. | — | aucun | à confirmer : nombre de fils stable (§8.5) |
+| 13 | Transports OBD2 : socket RFCOMM fermée avant toute réouverture et à `close()` ; GATT `disconnect()` + `close()`. | `BluetoothSppTransport.kt:24-53`, `BleObdTransport.kt:299-310` | aucun | — |
+| 14 | Journaux bornés : `ObdLog` (capacité fixe), `ObdDiagnosticJournal` (50 Mo sur disque, les plus anciens supprimés), `TripStats` (500), télémétrie (file persistante bornée). | — | aucun | — |
+
+### 8.3 Continuité de la navigation (téléphone verrouillé, autre app devant, Android Auto)
+- `NavigationService` : service de premier plan de type `location` (`libs/routing` manifeste, `ServiceCompat.startForeground(…, FOREGROUND_SERVICE_TYPE_LOCATION)`), `stopWithTask="false"`, permissions `FOREGROUND_SERVICE` et `FOREGROUND_SERVICE_LOCATION` déclarées : conforme pour l'API 34 et au-delà. Le type `location` n'a pas de délai maximal (contrairement à `dataSync`, dont `DownloaderService` gère `onTimeout`).
+- Le service renvoie `START_NOT_STICKY` : après un arrêt par le système, Android ne le relance pas, donc **aucun guidage ne repart sans l'app** ; la reprise passe par la carte (§8.4).
+- Voix : `TextToSpeech` et l'`AudioTrack` de Natural jouent depuis le processus au premier plan (service) ; rien n'est lié à la visibilité de l'activité. Natural n'est jamais libéré en guidage (`MemoryTrim`).
+- **OBD2** : la lecture s'arrêtait dès que l'activité passait en arrière-plan sans guidage, **y compris avec Android Auto ouvert** (le cycle de vie du processus ne compte que les activités). **Corrigé** : `ObdKeepAlive.shouldRun` = guidage, ou écran du téléphone, ou session Android Auto (`VoltLifecycle.onCarSession`, appelé par `AndroidAutoSession`). Téléphone dans la poche sans guidage : en pause, comme avant.
+- **Verrou de réveil** : aucun `PARTIAL_WAKE_LOCK`, ni chez Organic Maps ni chez VoltNav. Le guidage n'en a pas besoin (les positions à 1 s réveillent le processeur), mais la boucle `volt-obd` dort sur l'horloge monotone : si le processeur se met en veille entre deux positions, l'intervalle des lectures OBD2 peut s'allonger. **Non corrigé** (coût batterie, effet non mesuré) : à mesurer par la séquence « verrouillé 10 min » (§8.5, écarts entre `obd_sample`).
+
+### 8.4 Reprise après un arrêt par le système (règles et tests)
+« Navigation encore active » (`ShowRunning`) veut dire **le processus a survécu** : seul l'écran a été recréé (rotation,
+activité détruite pendant que le service gardait le processus). Après la mort du processus, l'état de
+`RoutingController` est perdu : ce cas n'existe plus, et **rien ne démarre le guidage au lancement**.
+
+Règles (`ResumeStartup`, `ResumePlan`, `TripSnapshot.guiding` et `supersededBy`, `libs/ev/.../trip/TripResume.kt`) :
+
+| Arrêt pendant… | Au lancement | « Reprendre » |
+|---|---|---|
+| la préparation (pas encore de guidage) | l'itinéraire préparé est remis en préparation par Organic Maps, sans carte | — |
+| la préparation d'une **autre destination** après un trajet interrompu | l'ancien trajet est oublié dès que le nouvel itinéraire est calculé : sa carte ne revient pas par-dessus | — |
+| le guidage | carte « Reprendre votre trajet vers … ? » (24 h, sauf arrivé ou parti ailleurs) | recalcul depuis la position, arrêts restants vérifiés, puis **le guidage repart seul** (comportement documenté de l'Alpha 3) |
+| une recharge (écran de recharge ouvert) | carte (36 h) | itinéraire recalculé et écran de recharge rouvert ; **le guidage ne repart pas seul**, le conducteur appuie sur Démarrer |
+| un arrêt du guidage près d'une borne (pause) | carte | idem : pas de démarrage automatique |
+| l'arrivée | rien, l'itinéraire enregistré est supprimé | — |
+| une annulation | pas de carte ; « Arrêter et conserver » : l'itinéraire gardé revient en préparation, jamais en guidage ; « Arrêter » : rien | — |
+
+Dans tous les cas où la carte est acceptée : arrêts du conducteur, arrêts de recharge restants, bornes remplacées
+(`pinned`) et exclues sont restaurés ; **le véhicule du trajet est resélectionné** s'il est encore dans le garage
+(avant, seule la carte l'affichait). `TripSnapshot` passe en version 3 (champ `guiding`) et lit les versions 1 et 2.
+
+Tests : `TripResumeLifecycleTest` (11, JVM : préparation, autre destination, guidage, processus survivant, recharge
+après une nuit, pause près d'une borne, arrivée, annulation, expiration, véhicule, fichiers anciens),
+`AppLifecycleTest` (3, JVM : `ObdKeepAlive`, `MemoryTrim`), `VoltAppStartTest.memoryPressureBeforeTheCoreNeverCallsIt`
+(Robolectric : pression mémoire et Android Auto avant le cœur, sans appel natif). `MwmActivityRouteRestoreTest` reste
+vert.
+
+### 8.5 Protocole de mesure sur émulateur (campagne globale)
+Émulateur API 34 ou plus, image *Google APIs* (pour `adb root`), APK debug arm64/x86_64 du commit testé, télémétrie de
+test **allumée** (elle envoie `memory` toutes les 60 s avec `pss_mb`, `java_heap_mb`, `native_heap_mb`, et désormais
+`nav`, `car`, `natural_voice`). `P=fr.hexoria.volt.debug`.
+
+Relevé « R » (à faire au début, puis après chaque séquence, toujours après 30 s d'inactivité) :
+```
+adb root                                              # une fois (image Google APIs)
+adb shell "kill -10 \$(pidof $P)"                    # SIGUSR1 : ART force un ramasse-miettes
+sleep 5
+adb shell dumpsys meminfo $P > R_<étape>_meminfo.txt  # TOTAL PSS, Java Heap, Native Heap, Graphics, Activities, Views, ViewRootImpl, AppContexts
+adb shell dumpsys gfxinfo $P > R_<étape>_gfx.txt      # « Total GPU memory usage » / caches du rendu
+adb shell "ps -T -p \$(pidof $P) | wc -l" > R_<étape>_threads.txt
+adb shell dumpsys activity processes $P | grep -E "oom|procState|fgs" > R_<étape>_proc.txt
+```
+Vidage de tas Java (en cas de seuil dépassé) : `adb shell am dumpheap $P /data/local/tmp/volt.hprof && adb pull
+/data/local/tmp/volt.hprof && hprof-conv volt.hprof volt-std.hprof` (ouvrir dans Android Studio ou MAT, chercher
+`MwmActivity`, `*Activity` en double, `OrtSession`, `ChargingStation`). Tas natif : `adb shell setprop
+wrap.$P '"LIBC_DEBUG_MALLOC_OPTIONS=backtrace logwrapper"'`, relancer l'app, puis `adb shell am dumpheap -n $P
+/data/local/tmp/native.txt`.
+
+Séquences (référence = R après le premier itinéraire calculé et démarré) :
+
+| # | Séquence | Seuils de réussite |
+|---|---|---|
+| S1 | 10 recalculs en guidage (simulation de trajet `?autodrive` ou GPX, sortir de l'itinéraire 10 fois) | Java Heap +8 Mo au plus, Native Heap +20 Mo au plus, PSS +30 Mo au plus ; fils ±2 |
+| S2 | 5 aller-retours d'écrans : Réglages, Garage, Laboratoire énergétique, Places, écran de recharge ; plus 2 rotations | après GC : `Activities` = 1 (MwmActivity seule), `ViewRootImpl` = 1 ; Views ±10 % ; PSS +15 Mo au plus |
+| S3 | Téléchargement d'une région (≈ 100 Mo) puis 2 min d'attente | PSS revenu à +30 Mo de la référence ; pas de fil `DownloaderService` restant ; aucun plantage à la fin (régression du 17/12) |
+| S4 | Session OBD2 simulée de 15 min (laboratoire OBD2, simulateur), puis arrêt | Java +5 Mo, natif +5 Mo au plus ; un seul fil `volt-obd` pendant, aucun après ; journal sans « paused » tant que l'app est visible |
+| S5 | Android Auto (DHU) : connexion, guidage 2 min, déconnexion, × 3 | PSS +40 Mo au plus après le 3e cycle ; `Activities` inchangé ; Graphics revenu à ±20 Mo ; journal `VoltLifecycle`/OBD : lecture continue pendant la session, pause seulement après déconnexion **et** app en arrière-plan sans guidage |
+| S6 | Guidage, écran verrouillé 10 min (`adb shell input keyevent 26`), puis une autre app devant 5 min | annonces vocales entendues, notification à jour, `procState` FGS tout du long ; `memory` toutes les 60 s avec `nav: true` ; pas de trou de plus de 10 s entre deux `obd_sample` (sinon : ouvrir le sujet du verrou de réveil, §8.3) ; PSS stable ±20 Mo |
+| S7 | Natural (si installé) : choisir la voix, préparer un trajet, passer l'app en arrière-plan | logcat `VoltLifecycle … released [VOICE_MODEL]` ; PSS en baisse de 80 Mo ou plus ; au démarrage du guidage suivant, la voix revient (première consigne éventuellement en voix système) |
+| S8 | Arrêt par le système : en guidage, app en arrière-plan, `adb root; adb shell kill -9 $(adb shell pidof $P)` ; même chose pendant une recharge (écran de recharge ouvert) puis après « Arrêter et conserver » | relance : carte « Reprendre » (guidage, recharge) ou itinéraire en préparation sans carte (annulation) ; **jamais de guidage avant « Reprendre »** ; après « Reprendre » : guidage relancé seul seulement pour le guidage ; borne remplacée, bornes exclues, arrêts et véhicule conservés ; le relevé de sortie dit `SIGNALED`, la télémétrie `crash: false` |
+| S9 | Pression mémoire : app en arrière-plan sans guidage, `adb shell am send-trim-memory $P BACKGROUND` puis `COMPLETE` ; même chose en guidage | sans guidage : libération journalisée, aucun plantage ; en guidage : `released nothing`, guidage et voix intacts |
+
+Un seuil dépassé n'est pas une preuve de fuite : refaire la séquence une seconde fois ; une fuite fait grossir les
+deux fois, un cache se stabilise.
+
+### 8.6 Points ouverts
+- Verrou de réveil et lecture OBD2 écran éteint (§8.3) : à mesurer avant toute décision.
+- Mémoire GPU et cœur Organic Maps (tuiles, textures, Vulkan) : seul le protocole les mesure ; aucun réglage changé.
+- Bornes IRVE et cache météo gardés en mémoire (§8.2, n° 6 et 7) : à chiffrer par vidage de tas.
+- Les corrections ne sont validées que par des tests JVM/Robolectric ; rien n'est vérifié sur émulateur, téléphone,
+  voiture ou Android Auto.

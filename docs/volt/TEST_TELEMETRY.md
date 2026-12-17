@@ -58,7 +58,7 @@ Règles : clés en `snake_case`, unité en suffixe (`_pct`, `_kwh`, `_wh`, `_wh_
 | `gps` | hôte | `lat`, `lon`, `alt_m`, `speed_mps`, `accel_mps2`, `bearing_deg`, `accuracy_m`, `nav` |
 | `vehicle` | hôte (`VoltVehicle.snapshot()`) | `soc_pct`, `status`, `source`, `trust`, `confidence`, `age_ms`, `uncertainty_pts`, `range_km`, `soh_pct`, températures |
 | `aa_connect` / `aa_disconnect` | hôte (`AndroidAutoSession`) | `nav` ; `duration_ms` |
-| `perf`, `memory` | hôte | images, saccadées (> 16,7 ms), p50/p95/max ; PSS, tas Java et natif, batterie et température du téléphone, file en attente |
+| `perf`, `memory` | hôte | images, saccadées (> 16,7 ms), p50/p95/max ; PSS, tas Java et natif, batterie et température du téléphone, file en attente ; `memory` porte aussi `nav` (guidage), `car` (Android Auto ouvert) et `natural_voice` (modèle VoltNav Natural chargé), pour la recherche de fuites (`reviews/ALPHA4_GLOBAL_REVIEW.md` §8) |
 | `crash` | `VoltDiagnostics` → `VoltTelemetry.crash` | exception, message, pile, 100 derniers événements |
 | `app_exit` | hôte (fichiers `files/diagnostics/exit-*.txt` de `VoltDiagnostics`) | `reason` (ANR, CRASH_NATIVE, LOW_MEMORY…), `crash`, `description`, `importance`, `pss_kb`, `trace` (ANR) |
 

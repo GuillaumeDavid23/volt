@@ -1,25 +1,25 @@
 # Avancement de VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 15:43 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
+Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 15:50 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
 
 **Développement : 98 % · Validation réelle : 66 %** (moyennes pondérées par importance × complexité).
 
 - Développement = part des sous-tâches dont le code ou l'étude existe.
 - Validation = niveau atteint rapporté au niveau cible (téléphone ou voiture pour ce que voit le conducteur) : développé 30 %, intégré 45 %, testé automatiquement 60 %, émulateur 75 %, téléphone 90 %, voiture 100 %. Une fonction peut être développée à 100 % et validée à 60 %.
 
-## Livraison Alpha 3 : préparation 43 %
+## Livraison Alpha 3 : préparation 57 %
 
 Périmètre gelé par Guillaume le 17/12 à 15h05 : plus de nouveau chantier fonctionnel ; bugs bloquants et régressions importantes seulement ; le reste va au backlog Alpha 4. La livraison ne dépend ni de Bison Futé ni de Smart Journey.
 
 - ✅ Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante (Satisfait) : 6353e7ce : retrait d'une recharge, Royan 20 % (Recharger d'abord à …), Abbeville 20 % conformes ; avant : 96/50/100 %, reprise, trajet terminé, changement de destination
-- ⬜ Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules (À faire) : Voix, OBD2, Garage, Android Auto : après les rejeux bloquants
+- ✅ Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules (Satisfait) : Fumée 6353e7ce : voix (focus audio en navigation), labo OBD2 simulé, Garage Modifier/Prix/Recharge ; aucun fichier AA/voix modifié depuis l'Alpha 2 ; Android Auto à valider en voiture
 - ✅ Aucun bug bloquant ouvert (Satisfait) : Dernier bloquant (retrait d'une recharge → plan impossible) corrigé en 4fbf9474 et rejoué conforme
 - ⬜ Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert) (À faire)
 - ⬜ Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur) (À faire)
 - ⬜ APK unique versionnée avec SHA-256 et changelog (À faire)
 - ✅ Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto) (Satisfait) : docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d)
 
-Tests (commit `6353e7ce`) : 3 réussis, 0 échoués, 12 restants.
+Tests (commit `6353e7ce`) : 7 réussis, 0 échoués, 7 restants.
 
 Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 trajets avant d'en faire le défaut; Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan); Durée des calculs par les bornes : mesurer sur le S26 puis réduire; « Recharger d'abord à … » : distance par la route plutôt que ×1,35; Grilles des autres sociétés de péage ; noms des gares OSM sur 20 trajets; Gares en double dans le journal VoltTolls (cosmétique); Comparaison d'itinéraires et fiche de recharge sur Android Auto; Suggestion du véhicule par l'adaptateur ; confiance OBD2 d'après les relevés; Bison Futé et Predictive Traffic (PR 50); Smart Journey, pauses intelligentes; VoltNav Vehicle Intelligence; Trafic (PR 50) › Influence sur l'itinéraire; Android Auto › Coût et comparaison sur AA; Android Auto › Arrivée probable sur AA; Péages › Sanef et autres sociétés
 

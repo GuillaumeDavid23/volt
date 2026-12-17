@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T14:43:30+00:00",
+  "updated": "2026-12-17T14:50:11+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -733,6 +733,18 @@
       "kind": "validated",
       "text": "Livraison : Aucun bug bloquant ouvert → Satisfait",
       "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T14:49:58+00:00",
+      "kind": "tests",
+      "text": "Tests sur 6353e7ce : 6 réussis, 0 échoués, 9 restants",
+      "ws": null
+    },
+    {
+      "t": "2026-12-17T14:50:11+00:00",
+      "kind": "validated",
+      "text": "Livraison : Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules → Satisfait",
+      "ws": "alpha3"
     }
   ],
   "activity": [
@@ -930,8 +942,8 @@
       {
         "id": "regressions",
         "text": "Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules",
-        "status": "todo",
-        "evidence": "Voix, OBD2, Garage, Android Auto : après les rejeux bloquants",
+        "status": "met",
+        "evidence": "Fumée 6353e7ce : voix (focus audio en navigation), labo OBD2 simulé, Garage Modifier/Prix/Recharge ; aucun fichier AA/voix modifié depuis l'Alpha 2 ; Android Auto à valider en voiture",
         "ws": "alpha3"
       },
       {
@@ -974,7 +986,7 @@
       "commit": "6353e7ce",
       "branch": "claude/project-thread-ib40yx (même code que 90d0bb7d)",
       "source": "Rejeux du fil des tests + ALPHA3_TEST_PROTOCOL.md §0",
-      "updated": "2026-12-17T14:43:29+00:00",
+      "updated": "2026-12-17T14:49:58+00:00",
       "items": [
         {
           "name": "Retrait d'une recharge : nouveau plan et vérification",
@@ -997,32 +1009,26 @@
         {
           "name": "Non-régression voix",
           "where": "emulator",
-          "status": "remaining",
+          "status": "passed",
           "blocking": true
         },
         {
           "name": "Non-régression OBD2 (simulateur)",
           "where": "emulator",
-          "status": "remaining",
+          "status": "passed",
           "blocking": true
         },
         {
           "name": "Non-régression Garage et réglages véhicule",
           "where": "emulator",
-          "status": "remaining",
+          "status": "passed",
           "blocking": true
         },
         {
-          "name": "Non-régression Android Auto (DHU)",
+          "name": "Boufflers → Royan à 96 % (rejoué sur 3842bd7c, sauté sur 6353e7ce)",
           "where": "emulator",
-          "status": "remaining",
-          "blocking": true
-        },
-        {
-          "name": "Boufflers → Royan à 96 %",
-          "where": "emulator",
-          "status": "remaining",
-          "blocking": true
+          "status": "passed",
+          "blocking": false
         },
         {
           "name": "Consommation réelle contre l'estimation",

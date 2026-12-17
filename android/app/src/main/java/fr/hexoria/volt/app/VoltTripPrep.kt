@@ -295,7 +295,7 @@ object VoltTripPrep {
     }
 
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
-        val vehicle = VoltVehicle.profile
+        val vehicle = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.estimator
         val priced = VoltChargeTariffs.plannerPrefs(appContext!!, prefs)
         val ends = Framework.nativeGetRoutePoints().let { p ->

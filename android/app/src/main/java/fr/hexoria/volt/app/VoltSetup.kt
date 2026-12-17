@@ -32,6 +32,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.ObdOwnership
+import fr.hexoria.volt.ev.obd.EnergyCheck
 import fr.hexoria.volt.ev.obd.ObdApproval
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.obd.ObdLog
@@ -65,6 +66,9 @@ object VoltSetup {
 
     // "a1" format of ObdApproval. Approvals saved by the earlier per-profile key are ignored on purpose.
     private const val KEY_APPROVED_PREFIX = "volt_obd_approval_"
+
+    // EnergyCheck of a profile and adapter ("e1" format); another adapter or decoder starts a new check.
+    private const val KEY_ENERGY_CHECK_PREFIX = "volt_obd_energy_check_"
 
     enum class Transport { BLE, SPP }
 
@@ -115,6 +119,7 @@ object VoltSetup {
         obd?.let {
             it.navigationApproved = isApproved(app, it.profile)
             it.active = navigating || motion.driving
+            installEnergyCheck(app, it, energy.usableCapacityKwh)
         }
         obd?.recorder = store::append
         obdProvider = obd
@@ -270,6 +275,28 @@ object VoltSetup {
         val verb = if (next != null) "GRANTED" else "REVOKED"
         obdLog.event("navigation approval $verb for ${profile.id} (${profile.fingerprint}): $detail")
         obdProvider?.takeIf { it.profile == profile }?.navigationApproved = next != null
+    }
+
+    /**
+     * Automatic check of the remaining energy on this car (decision of 17/12/2026): restored for the same profile and
+     * adapter, started afresh otherwise; every new pair is stored so the 3 levels can come from different days.
+     */
+    private fun installEnergyCheck(app: Context, obd: ObdVehicleDataProvider, capacityKwh: Double) {
+        val address = obdAddress(app) ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val key = KEY_ENERGY_CHECK_PREFIX + obd.profile.id
+        obd.usableCapacityKwh = capacityKwh
+        obd.energyCheck = EnergyCheck.decode(prefs.getString(key, null))?.takeIf { it.covers(obd.profile, address) }
+            ?: EnergyCheck.start(obd.profile, address)
+        obd.onEnergyCheck = { check -> prefs.edit().putString(key, check.encode()).apply() }
+    }
+
+    /** State of the energy check of the provider in use, or null without OBD2 or without a car profile. */
+    @JvmStatic
+    fun energyCheckResult(): EnergyCheck.Result? {
+        val obd = obdProvider ?: return null
+        val capacity = obd.usableCapacityKwh ?: return null
+        return obd.energyCheck?.evaluate(capacity)
     }
 
     fun readingsStore(context: Context): ObdReadingsStore =

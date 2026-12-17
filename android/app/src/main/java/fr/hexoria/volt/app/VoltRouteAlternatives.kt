@@ -50,7 +50,7 @@ object VoltRouteAlternatives {
         val corridors = variants.indices.map { i ->
             Framework.nativeGetRouteVariantEnergyProfile(i)?.let { RouteCorridor.fromFlat(it) }
         }
-        val vehicle = VoltVehicle.profile
+        val vehicle = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.estimator
         val tariffs = TariffDefaults.filled(VoltGarage.selected(context)?.tariffs ?: EnergyTariffs())
         val prefs = VoltChargeTariffs.plannerPrefs(context)

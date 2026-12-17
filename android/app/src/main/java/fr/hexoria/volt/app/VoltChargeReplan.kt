@@ -49,7 +49,7 @@ object VoltChargeReplan {
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
             .filter { VoltAutoStops.isChargingStop(it) }
             .map { it.mLat to it.mLon }
-        val profile = VoltVehicle.profile
+        val profile = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.estimator
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
         worker.execute {

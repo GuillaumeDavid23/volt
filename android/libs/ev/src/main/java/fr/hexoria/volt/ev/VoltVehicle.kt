@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.range.RangeEstimate
+import fr.hexoria.volt.ev.range.RangeEstimator
 import kotlin.math.roundToInt
 
 /** See [VoltVehicle.telemetryStatus]. */
@@ -50,15 +52,25 @@ object VoltVehicle {
             // What was learned on another vehicle never carries over: the app restores this one's factor.
             profile = newProfile
             estimator = EnergyConsumptionEstimator(newProfile)
+            consumptionLearned = false
         }
         provider = newProvider
         newProvider?.start()
     }
 
-    /** Applies the consumption factor learned on the current vehicle's trips (1.0 = model as is). */
+    /**
+     * Whether the estimator's factor rests on real driving of this vehicle: the range then uses that consumption
+     * instead of the mild-to-cold weather band ([fr.hexoria.volt.ev.range.RangeEstimator]).
+     */
+    @JvmStatic
+    var consumptionLearned: Boolean = false
+        private set
+
+    /** Applies the consumption factor learned on the current vehicle's trips (1.0 = model as is, nothing learned). */
     @JvmStatic
     fun restoreCorrectionFactor(factor: Double) {
         estimator = EnergyConsumptionEstimator(profile, factor)
+        consumptionLearned = factor != 1.0
     }
 
     /**
@@ -97,7 +109,7 @@ object VoltVehicle {
         nowMs: Long = System.currentTimeMillis(),
     ): VehicleTelemetry {
         // Vehicle model and estimator read once too: a profile switch mid-way cannot mix two cars.
-        val model = Model(profile, estimator)
+        val model = Model(profile, estimator, consumptionLearned)
         val source = provider
             ?: return VehicleTelemetry(
                 nowMs,
@@ -164,31 +176,51 @@ object VoltVehicle {
         nowMs: Long = System.currentTimeMillis(),
     ): ArrivalEstimate? = freshBattery(nowMs)?.let { arrivalFor(it, remainingKm, remainingS, chargingStopsAhead) }
 
-    /** Estimated range in km at a typical mixed speed, or null without fresh battery data. */
+    /**
+     * Vehicle model for charge planning: [profile] with the usable capacity this battery really has, when a fresh
+     * reading shows less than the new-battery figure (checked energy, or SoH): the planner converts kWh into
+     * percent with it, so an aged battery is never planned as new. Never more than [profile]'s capacity.
+     */
     @JvmStatic
     @JvmOverloads
-    fun rangeKm(nowMs: Long = System.currentTimeMillis()): Double? = freshBattery(nowMs)?.let(::rangeFor)
+    fun planningProfile(nowMs: Long = System.currentTimeMillis()): VehicleProfile {
+        val p = profile
+        val battery = freshBattery(nowMs) ?: return p
+        val capacity = RangeEstimator.capacityKwh(battery, p.usableCapacityKwh)
+        return if (capacity.isFinite() && capacity > 0 && capacity < p.usableCapacityKwh) {
+            p.copy(usableCapacityKwh = capacity)
+        } else {
+            p
+        }
+    }
+
+    /** VoltNav's range in km ([RangeEstimator]), or null without fresh battery data. */
+    @JvmStatic
+    @JvmOverloads
+    fun rangeKm(nowMs: Long = System.currentTimeMillis()): Double? = freshBattery(nowMs)?.let(::rangeFor)?.km
 
     private fun arrivalSocFor(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? =
-        Model(profile, estimator).arrivalSoc(battery, remainingKm, remainingS)
+        Model(profile, estimator, consumptionLearned).arrivalSoc(battery, remainingKm, remainingS)
 
     private fun arrivalFor(
         battery: BatteryState,
         remainingKm: Double,
         remainingS: Double,
         chargingStopsAhead: Boolean,
-    ) = Model(profile, estimator).arrival(battery, remainingKm, remainingS, chargingStopsAhead)
+    ) = Model(profile, estimator, consumptionLearned).arrival(battery, remainingKm, remainingS, chargingStopsAhead)
 
-    private fun rangeFor(battery: BatteryState): Double = Model(profile, estimator).range(battery)
+    private fun rangeFor(battery: BatteryState): RangeEstimate? =
+        Model(profile, estimator, consumptionLearned).range(battery)
 
     /** One vehicle model and its estimator, so every estimate of a snapshot uses the same car. */
-    private class Model(val profile: VehicleProfile, val estimator: EnergyConsumptionEstimator) {
+    private class Model(val profile: VehicleProfile, val estimator: EnergyConsumptionEstimator, val learned: Boolean) {
         fun arrivalSoc(battery: BatteryState, remainingKm: Double, remainingS: Double): Double? {
             if (!isUsable(remainingKm) || !isUsable(remainingS)) return null
             if (remainingKm == 0.0 || remainingS == 0.0) return battery.socPercent
             val avgSpeed = remainingKm / (remainingS / 3600)
             val kwh = estimator.segmentKwh(RouteSegment(remainingKm, avgSpeed))
-            return (battery.socPercent - kwh / profile.usableCapacityKwh * 100).takeIf { it.isFinite() }
+            return (battery.socPercent - kwh / RangeEstimator.capacityKwh(battery, profile.usableCapacityKwh) * 100)
+                .takeIf { it.isFinite() }
         }
 
         fun arrival(
@@ -203,10 +235,8 @@ object VoltVehicle {
             return ArrivalEstimate.of(arrival, battery.socPercent, simulated)
         }
 
-        fun range(battery: BatteryState): Double {
-            val kwhPer100 = estimator.segmentKwh(RouteSegment(100.0, RANGE_SPEED_KMH))
-            return battery.availableEnergyKwh(profile.usableCapacityKwh) / kwhPer100 * 100
-        }
+        fun range(battery: BatteryState): RangeEstimate? =
+            RangeEstimator.estimate(battery, profile.usableCapacityKwh, estimator, learned)
     }
 
     /**
@@ -267,6 +297,4 @@ object VoltVehicle {
     }
 
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
-
-    private const val RANGE_SPEED_KMH = 80.0
 }

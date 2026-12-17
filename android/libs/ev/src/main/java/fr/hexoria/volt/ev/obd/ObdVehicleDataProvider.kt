@@ -152,6 +152,30 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             }
         }
 
+    /**
+     * Automatic check that the remaining energy tracks the battery level on this car ([EnergyCheck]): set by the app
+     * with the stored check for this profile and adapter, or a new one. Null: the energy is never sampled.
+     */
+    @Volatile
+    var energyCheck: EnergyCheck? = null
+
+    /** Receives [energyCheck] each time it gains a pair, to store it. Called on the OBD thread. */
+    @Volatile
+    var onEnergyCheck: ((EnergyCheck) -> Unit)? = null
+
+    /** Usable capacity of the vehicle (new battery), needed by [EnergyCheck.evaluate]; null: energy kept out. */
+    @Volatile
+    var usableCapacityKwh: Double? = null
+
+    /** Whether the remaining energy read on this car passed [EnergyCheck] and may replace level × capacity. */
+    val energyValidated: Boolean
+        get() {
+            val capacity = usableCapacityKwh ?: return false
+            return energyCheck?.evaluate(capacity) == EnergyCheck.Result.VALIDATED
+        }
+
+    private var lastEnergySampleMs = Long.MIN_VALUE
+
     /** Receives one CSV line ([ObdCsv]) per decoded value and per link event. Called on the OBD thread. */
     @Volatile
     var recorder: ((String) -> Unit)? = null
@@ -406,8 +430,29 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             nextDue.clear() // woke up: read everything now
             asleepSinceMs = null
         }
+        sampleEnergy()
         // Same lock as a revocation, so a level computed just before it is never published after it.
         synchronized(this) { publish(ConnectionState.CONNECTED, navigationBattery()) }
+    }
+
+    /** Feeds [energyCheck] with a new energy reading and the level read at the same moment. Real car only. */
+    private fun sampleEnergy() {
+        if (origin != DataOrigin.MEASURED) return
+        val check = energyCheck ?: return
+        val energy = readingsMap[Signal.AVAILABLE_ENERGY] ?: return
+        val soc = readingsMap[profile.navigationSoc] ?: return
+        if (energy.timestampMs == lastEnergySampleMs) return
+        if (kotlin.math.abs(soc.timestampMs - energy.timestampMs) > EnergyCheck.PAIR_WINDOW_MS) return
+        lastEnergySampleMs = energy.timestampMs
+        val next = check.with(soc.value, energy.value)
+        if (next == check) return
+        val before = usableCapacityKwh?.let(check::evaluate)
+        energyCheck = next
+        val after = usableCapacityKwh?.let(next::evaluate)
+        if (before != after) log.event("energy check: $before -> $after at levels ${next.levels}")
+        onEnergyCheck?.let { store ->
+            runCatching { store(next) }.onFailure { log.error("energy check: ${it.message}") }
+        }
     }
 
     /** Battery for navigation, only from trusted values read in this cycle. */
@@ -415,10 +460,15 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         val soc = readingsMap[profile.navigationSoc] ?: return null
         if (!feedsNavigation(soc) || soc.timestampMs < clock() - FRESH_IN_CYCLE_MS) return null
         if (!consistent(soc)) return null
-        // Other values only once validated in the code: approving the battery level does not approve them.
+        // Other values only once validated in the code, or for the energy by [EnergyCheck] on this car: approving the
+        // battery level does not approve them.
+        val energyChecked = energyValidated
         fun trusted(signal: Signal) = readingsMap[signal]
             ?.takeIf {
-                (it.confidence.validatedOnVehicle || origin == DataOrigin.SIMULATED) &&
+                (
+                    it.confidence.validatedOnVehicle || origin == DataOrigin.SIMULATED ||
+                        (signal == Signal.AVAILABLE_ENERGY && energyChecked)
+                    ) &&
                     soc.timestampMs - it.timestampMs < FRESH_IN_CYCLE_MS
             }
             ?.value

@@ -49,7 +49,8 @@ data class EnergySegment(
  * battery, so the rounding of a typed or OBD2 level (about 1 point) weighs little. The window is dropped when the car
  * charged (the level rose), when it may have driven unseen, or when a level is not reliable. A sample moves the factor
  * by at most [MAX_WEIGHT] of the observed gap, and the factor stays within [MIN_FACTOR]..[MAX_FACTOR]: one odd trip
- * (towing, snow, a wrong typed level) cannot swing the estimates. The app applies [LearnedConsumption.effectiveFactor]
+ * (towing, snow, a wrong typed level) cannot swing the estimates. The energy of a stretch is counted as the range
+ * counts it ([RangeEstimator.energyKwh]), so a measured energy or a SoH is never applied twice. The app applies [LearnedConsumption.effectiveFactor]
  * to the energy model, so predictions arrive with that factor already in.
  */
 class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLearned: (LearnedConsumption) -> Unit) {
@@ -94,12 +95,26 @@ class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLe
         measuredOnly = measuredOnly && measured(segment.start) && measured(segment.end)
         val first = windowStart ?: return
         val drop = first.socPercent - segment.end.socPercent
-        if (km < MIN_WINDOW_KM || drop < MIN_DROP_POINTS || predictedKwh <= 0) return
-        val observedKwh = drop / 100 * capacityKwh()
+        if (!windowComplete(drop)) return
+        val observedKwh = observedKwh(first, segment.end) ?: return restart(segment.end)
         // The prediction used the factor applied at the time; compare with the learned one.
         val expected = predictedKwh / learned.effectiveFactor * learned.factor
         learn(observedKwh / expected, km, measuredOnly)
         restart(segment.end)
+    }
+
+    private fun windowComplete(dropPoints: Double) =
+        km >= MIN_WINDOW_KM && dropPoints >= MIN_DROP_POINTS && predictedKwh > 0
+
+    /**
+     * Energy used between two levels, in the same kWh as the range ([RangeEstimator.energyKwh]): a measured energy, or
+     * level × capacity (× SoH). Null when the two ends are not counted the same way: mixing a measured end with a
+     * computed one would count the battery's ageing on one side only.
+     */
+    private fun observedKwh(start: BatteryState, end: BatteryState): Double? {
+        val (startKwh, startBasis) = RangeEstimator.energyKwh(start, capacityKwh())
+        val (endKwh, endBasis) = RangeEstimator.energyKwh(end, capacityKwh())
+        return if (startBasis == endBasis) startKwh - endKwh else null
     }
 
     private fun learn(ratio: Double, windowKm: Double, measuredWindow: Boolean) {
@@ -139,6 +154,11 @@ class ConsumptionLearner(private val capacityKwh: () -> Double, private val onLe
         const val MAX_WEIGHT = 0.3
         const val WEIGHT_KM = 300.0
         const val MIN_FACTOR = 0.75
-        const val MAX_FACTOR = 1.4
+
+        /**
+         * Highest factor: ev-database's cold-weather mixed use of a compact EV is about 1.4 × VoltNav's model at
+         * 80 km/h (201 against 141 Wh/km for the e-208), and winter highway driving more; 1.6 leaves room for it.
+         */
+        const val MAX_FACTOR = 1.6
     }
 }

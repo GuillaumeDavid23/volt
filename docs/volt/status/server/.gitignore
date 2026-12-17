@@ -1,0 +1,5 @@
+.env
+github_token.txt
+projects.json
+tailscale-state/
+dashboard-data/

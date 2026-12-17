@@ -1,5 +1,7 @@
 {
-  "updated": "2026-12-17T10:19:04+00:00",
+  "repo": "GuillaumeDavid23/volt",
+  "name": "VoltNav",
+  "updated": "2026-12-17T10:27:36+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -67,7 +69,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "fusionnée"
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T10:27:34+00:00"
     },
     {
       "id": "alpha3",
@@ -84,7 +87,7 @@
         43
       ],
       "build": {
-        "state": "running",
+        "state": "success",
         "run": 50029625763
       },
       "tests": "Tests libs/ev et app verts ; 17 scénarios du plan pas encore rejoués en entier",
@@ -142,7 +145,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon"
+      "pr_state": "brouillon",
+      "refreshed": "2026-12-17T10:27:34+00:00"
     },
     {
       "id": "bornes",
@@ -159,7 +163,7 @@
         43
       ],
       "build": {
-        "state": "running",
+        "state": "success",
         "run": 50029625763
       },
       "tests": "Tests unitaires libs/ev du coût perçu et des tarifs",
@@ -195,7 +199,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon"
+      "pr_state": "brouillon",
+      "refreshed": "2026-12-17T10:27:34+00:00"
     },
     {
       "id": "reprise",
@@ -212,7 +217,7 @@
         43
       ],
       "build": {
-        "state": "running",
+        "state": "success",
         "run": 50029625763
       },
       "tests": "Tests unitaires de sauvegarde et d'expiration",
@@ -238,7 +243,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon"
+      "pr_state": "brouillon",
+      "refreshed": "2026-12-17T10:27:34+00:00"
     },
     {
       "id": "tests",
@@ -294,7 +300,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "fusionnée"
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T10:27:35+00:00"
     },
     {
       "id": "traffic",
@@ -342,7 +349,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon"
+      "pr_state": "brouillon",
+      "refreshed": "2026-12-17T10:27:36+00:00"
     },
     {
       "id": "obd2",
@@ -359,7 +367,7 @@
         43
       ],
       "build": {
-        "state": "running",
+        "state": "success",
         "run": 50029625763
       },
       "tests": "Simulateur ELM327 et tests libs/ev",
@@ -371,26 +379,31 @@
         {
           "name": "Lecture BLE et laboratoire",
           "level": "auto_tested",
-          "target": "car"
+          "target": "car",
+          "claude_max": "auto_tested"
         },
         {
           "name": "Association adaptateur ↔ véhicule (générique)",
           "level": "auto_tested",
-          "target": "phone"
+          "target": "phone",
+          "claude_max": "auto_tested"
         },
         {
-          "name": "Profil e-208 validé sur véhicule",
-          "level": "todo",
-          "target": "car"
+          "name": "Profil e-208",
+          "level": "auto_tested",
+          "target": "car",
+          "claude_max": "auto_tested"
         },
         {
-          "name": "Profil Kona validé sur véhicule",
-          "level": "todo",
-          "target": "car"
+          "name": "Profil Kona",
+          "level": "auto_tested",
+          "target": "car",
+          "claude_max": "auto_tested"
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon"
+      "pr_state": "brouillon",
+      "refreshed": "2026-12-17T10:27:36+00:00"
     },
     {
       "id": "aa",
@@ -407,7 +420,7 @@
         43
       ],
       "build": {
-        "state": "running",
+        "state": "success",
         "run": 50029625763
       },
       "tests": "Tests libs/car et libs/ev",
@@ -445,7 +458,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon"
+      "pr_state": "brouillon",
+      "refreshed": "2026-12-17T10:27:36+00:00"
     },
     {
       "id": "peages",
@@ -462,7 +476,7 @@
         43
       ],
       "build": {
-        "state": "running",
+        "state": "success",
         "run": 50029625763
       },
       "tests": "Tests libs/ev et C++ des gares le long de l'itinéraire",
@@ -488,7 +502,8 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon"
+      "pr_state": "brouillon",
+      "refreshed": "2026-12-17T10:27:36+00:00"
     }
   ]
 }

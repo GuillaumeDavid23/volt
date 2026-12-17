@@ -89,6 +89,7 @@ class Project:
         self.cfg = cfg
         self.lock = threading.Lock()
         self.data = None
+        self.view = ""
         self.html = ""
         self.version = ""
         self.last_ok = None
@@ -109,10 +110,11 @@ class Project:
             pass
 
     def publish(self, data, last_ok):
-        page = status.render_html(data)
+        view = json.dumps(status.view(data, LIVE), ensure_ascii=False)
+        page = status.render_html(data, LIVE)
         with self.lock:
-            self.data, self.html, self.last_ok = data, page, last_ok
-            self.version = hashlib.sha1(page.encode()).hexdigest()[:12]
+            self.data, self.view, self.html, self.last_ok = data, view, page, last_ok
+            self.version = hashlib.sha1(view.encode()).hexdigest()[:12]
 
     def sync(self, gh):
         self.last_attempt = status.now_iso()
@@ -139,59 +141,16 @@ class Project:
                 "error": self.error, "interval": INTERVAL, "rate_remaining": gh.remaining}
 
 
-BANNER_CSS = """
-.sync{margin:8px 0 0;font-size:13px;color:var(--mute)}.sync .err{margin-left:8px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--a);display:inline-block;margin-right:7px}.sync.stale .dot{background:var(--b)}
-.sync.down .dot{background:var(--c)}.sync .err{color:var(--c)}
-"""
-
-SCRIPT = """<script>
-(() => {
-  const base = location.pathname.replace(/\\/?$/, "/");
-  let version = document.body.dataset.version, lastOk = document.body.dataset.lastOk, info = {};
-  const fmt = t => t ? new Date(t).toLocaleString("fr-FR", {timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"}) : "jamais";
-  const ago = t => { if (!t) return ""; const s = Math.round((Date.now() - new Date(t)) / 1000); return s < 60 ? `il y a ${s} s` : `il y a ${Math.round(s / 60)} min`; };
-  function paint() {
-    const el = document.getElementById("sync"); if (!el) return;
-    const age = lastOk ? (Date.now() - new Date(lastOk)) / 1000 : Infinity;
-    el.className = "sync" + (info.unreachable ? " down" : (info.error || age > 3 * (info.interval || 60)) ? " stale" : "");
-    el.querySelector(".when").textContent = `Dernière synchronisation GitHub : ${fmt(lastOk)} (${ago(lastOk)})`;
-    const err = info.unreachable ? "Tableau injoignable, dernier état affiché" : (info.error ? `Erreur : ${info.error} (dernier état conservé)` : "");
-    el.querySelector(".err").textContent = err;
-  }
-  async function poll() {
-    try {
-      const r = await fetch(base + "state", {cache: "no-store"}); info = await r.json(); lastOk = info.last_ok;
-      if (info.version && info.version !== version) {
-        const open = [...document.querySelectorAll("details")].map(d => d.open);
-        const page = await (await fetch(base, {cache: "no-store"})).text();
-        const doc = new DOMParser().parseFromString(page, "text/html");
-        document.querySelector("main").replaceWith(doc.querySelector("main"));
-        document.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
-        version = info.version;
-      }
-    } catch (e) { info = {...info, unreachable: true}; }
-    paint();
-  }
-  setInterval(poll, 15000); setInterval(paint, 1000); poll();
-})();
-</script>"""
+LIVE = {"state": "state", "view": "view.json"}  # relative to /p/<id>/
 
 
 def page(project):
-    e = html.escape
     with project.lock:
         body = project.html
-        version, last_ok = project.version, project.last_ok or ""
     if not body:
         return (f"<!DOCTYPE html><meta charset=utf-8><meta http-equiv=refresh content=10><p>Première synchronisation "
-                f"de {e(project.cfg.get('name', project.id))} en cours… {e(project.error or '')}</p>")
-    banner = ('<div id="sync" class="sync"><span class="dot"></span><span class="when"></span>'
-              '<span class="err"></span></div>')
-    body = body.replace("</style>", BANNER_CSS + "</style>", 1)
-    body = body.replace("<body>", f'<body data-version="{e(version)}" data-last-ok="{e(last_ok)}">', 1)
-    body = body.replace("</h1>", "</h1>" + banner, 1)
-    return body.replace("</body>", SCRIPT + "</body>", 1)
+                f"de {html.escape(project.cfg.get('name', project.id))} en cours… {html.escape(project.error or '')}</p>")
+    return body
 
 
 def index(projects):
@@ -238,6 +197,8 @@ def make_handler(projects, gh):
                     return self.send(200, page(project))
                 if parts[2:] == ["state"]:
                     return self.send(200, json.dumps(project.state(gh)), "application/json")
+                if parts[2:] == ["view.json"] and project.view:
+                    return self.send(200, project.view, "application/json")
                 if parts[2:] == ["status.json"] and project.data:
                     return self.send(200, json.dumps(project.data, ensure_ascii=False), "application/json")
             return self.send(404, "introuvable", "text/plain")

@@ -71,6 +71,20 @@ python3 docs/volt/status/status.py set alpha3 step="Rejeux émulateur faits" nex
 Puis commiter les trois fichiers `docs/volt/PROJECT_STATUS.*` avec le reste de la PR du fil, ou dans une petite PR de
 documentation. En cas de conflit sur les pages générées : garder le JSON fusionné et relancer `render`.
 
+## Actions, livraisons et historique
+
+- `human_actions` (JSON) : ce que Claude attend de Guillaume (`ws`, `what`, `why`, `how`, `since`). Retirer l'entrée
+  dès que l'action est faite. Les essais physiques en attente sont ajoutés automatiquement (sous-tâches « Attend
+  Guillaume »).
+- `deliveries` : un objet par APK (`channel` = `recommended`, `experimental` ou `fallback`, `version`, `version_code`,
+  `commit`, `branch`, `run`, `url`, `tests`, `sha256`, `file`, `date`, `changes`). Un seul `recommended` à la fois.
+- `events` : chronologie manuelle (livraison, blocage, note), via
+  `python3 docs/volt/status/status.py log delivery "Livraison Alpha 3 …" alpha3`. `set` y ajoute seul les changements
+  de niveau et les nouveaux blocages. Les compilations, tests et fusions de PR viennent de GitHub (`refresh`).
+
+La page `PROJECT_STATUS.html` et le serveur du NAS utilisent le même gabarit `docs/volt/status/dashboard.html`
+(HTML, CSS et JavaScript sans dépendance) ; tous les calculs sont faits dans `status.py` (`view()`).
+
 ## Actualiser depuis GitHub (coordinateur)
 
 ```bash

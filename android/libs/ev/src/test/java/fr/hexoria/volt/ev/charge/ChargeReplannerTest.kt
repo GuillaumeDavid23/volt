@@ -1,0 +1,115 @@
+package fr.hexoria.volt.ev.charge
+
+import fr.hexoria.volt.ev.ChargingStation
+import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.EVRoutePlanner
+import fr.hexoria.volt.ev.EnergyConsumptionEstimator
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.VehicleProfile
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChargeReplannerTest {
+    private val profile = VehicleProfile.PEUGEOT_E208_2020
+    private val replanner = ChargeReplanner(EVRoutePlanner(profile, EnergyConsumptionEstimator(profile)))
+
+    // 400 km of motorway: the e-208 needs charging on it.
+    private val route = (1..400).map { RouteSegment(1.0, 110.0) }
+
+    private fun station(id: String, km: Double, lat: Double = 0.0, lon: Double = 0.0) =
+        StationOnRoute(ChargingStation(id, id, lat, lon, 100.0, setOf(Connector.CCS), source = "test"), km, 1.0)
+
+    private val first = station("first", 120.0)
+    private val second = station("second", 240.0)
+    private val third = station("third", 330.0)
+    private val near = station("near", 160.0)
+    private val all = listOf(first, near, second, third, station("other", 280.0))
+
+    private fun ids(stops: List<StationOnRoute>) = stops.map { it.station.id }
+
+    @Test
+    fun remainingRouteStartsWhereTheCarIs() {
+        val rest = ChargeReplanner.remaining(listOf(RouteSegment(10.0, 90.0, 100.0), RouteSegment(5.0, 50.0)), 6.0)
+        assertEquals(2, rest.size)
+        assertEquals(4.0, rest[0].lengthKm, 1e-9)
+        assertEquals(40.0, rest[0].elevationDeltaM, 1e-9)
+        assertEquals(9.0, rest.sumOf { it.lengthKm }, 1e-9)
+        assertEquals(15.0, ChargeReplanner.remaining(listOf(RouteSegment(15.0, 90.0)), 0.0).single().lengthKm, 0.0)
+    }
+
+    @Test
+    fun chargedAsPlannedKeepsTheNextStops() {
+        // At the first stop, charged to 80 %: the two later stops are still needed.
+        val r = replanner.replan(route, 120.0, 80.0, all, listOf(second, third))
+        assertTrue("$r", r is Replan.OnTrack)
+        r as Replan.OnTrack
+        assertEquals(listOf("second", "third"), r.stops.map { it.stationOnRoute.station.id })
+        // Positions stay in the route's own km, not from the car.
+        assertEquals(240.0, r.stops.first().stationOnRoute.routeKm, 1e-9)
+        assertTrue(r.arrivalSocPercent >= 15.0)
+    }
+
+    @Test
+    fun chargedMoreThanPlannedSkipsAStop() {
+        // At 90 km/h, 100 % covers the last 200 km: both planned stops become useless.
+        val calm = (1..400).map { RouteSegment(1.0, 90.0) }
+        val r = replanner.replan(calm, 200.0, 100.0, all, listOf(second, third))
+        assertTrue("$r", r is Replan.FewerStops)
+        r as Replan.FewerStops
+        assertTrue(r.kept.isEmpty())
+        assertEquals(listOf("second", "third"), ids(r.skipped))
+        assertTrue(r.arrivalSocPercent >= 15.0)
+    }
+
+    @Test
+    fun chargedLessThanPlannedProposesStationsOnTheSameRoute() {
+        // Only 30 % on leaving: the planned stop at km 240 is out of reach, the one 40 km ahead is not.
+        val r = replanner.replan(route, 120.0, 30.0, all, listOf(second, third))
+        assertTrue("$r", r is Replan.NewStops)
+        r as Replan.NewStops
+        assertTrue(r.plan.feasible)
+        assertEquals("near", r.plan.stops.first().stationOnRoute.station.id)
+        assertEquals(160.0, r.plan.stops.first().stationOnRoute.routeKm, 1e-9)
+        assertTrue(r.arrivalSocPercent!! >= 15.0)
+        // Planned stops the new plan no longer uses are the ones to take off the route.
+        val used = r.plan.stops.map { it.stationOnRoute.station.id }
+        assertTrue(r.replaced.none { it.station.id in used })
+    }
+
+    @Test
+    fun noStationInReachIsInfeasible() {
+        val r = replanner.replan(route, 120.0, 12.0, listOf(third), listOf(third))
+        assertTrue("$r", r is Replan.Infeasible)
+        assertEquals(null, r.arrivalSocPercent)
+    }
+
+    @Test
+    fun theStationBeingLeftIsNeverANextStop() {
+        // The car is at "first" (km 120): even if the route still lists it, it is not proposed again.
+        val r = replanner.replan(route, 119.5, 80.0, all, listOf(first, second, third))
+        val stops = when (r) {
+            is Replan.OnTrack -> r.stops.map { it.stationOnRoute }
+            is Replan.FewerStops -> r.kept.map { it.stationOnRoute }
+            else -> emptyList()
+        }
+        assertTrue("$r", "first" !in ids(stops))
+    }
+
+    @Test
+    fun enoughBatteryWithoutPlannedStopsIsOnTrack() {
+        val r = replanner.replan(route, 330.0, 60.0, all, emptyList())
+        assertTrue("$r", r is Replan.OnTrack)
+        assertTrue((r as Replan.OnTrack).stops.isEmpty())
+    }
+
+    @Test
+    fun routeStopsAreMatchedToStationsByPlace() {
+        val a = station("a", 10.0, 49.90, 2.30)
+        val b = station("b", 20.0, 50.00, 2.40)
+        // One stop on "b" (a few metres off), one stop far from any station.
+        val found = ChargeReplanner.matching(listOf(a, b), listOf(50.0005 to 2.4005, 48.0 to 2.0))
+        assertEquals(listOf("b"), ids(found))
+    }
+}

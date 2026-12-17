@@ -24,7 +24,12 @@ data class Leg(
     val chargeTimeS: Double,
     /** Driving time of the leg at the route's speeds (corridor estimate, not the router's rounded ETA). */
     val driveS: Double = 0.0,
+    /** How far the leg's energy may be off, in points: the prudent arrival is [socArrival] minus this. */
+    val spreadPercent: Double = 0.0,
 ) {
+    /** Prudent arrival: the central one minus the leg's spread (what the hard floor is checked on). */
+    val prudentArrival: Double get() = socArrival - spreadPercent
+
     val km: Double get() = endKm - startKm
 
     /** Points of battery the stop at the end of the leg adds; 0 for the destination. */
@@ -50,7 +55,55 @@ data class PlanCheckResult(
     val arrivalSocPercent: Double get() = legs.last().socArrival
     val chargeTimeS: Double get() = legs.sumOf { it.chargeTimeS }
     val driveTimeS: Double get() = legs.sumOf { it.driveS }
+
+    /** Central and prudent arrival of every leg and of the trip, for telemetry and screens ([PlanArrivals]). */
+    fun arrivals(): PlanArrivals = PlanArrivals.of(this)
 }
+
+/**
+ * Arrival levels of a trip with charges, leg by leg, as the route check computed them on the final route: the central
+ * figure (what the plan expects) and the prudent one (central minus the leg's spread). Each leg after a stop starts
+ * from the level that stop charges to ([LegArrival.departurePercent]): a driver who charges more or less changes
+ * every later leg, so the comparison with reality is per leg (arrival at each stop), the final one last.
+ */
+data class PlanArrivals(val legs: List<LegArrival>) {
+    val finalCentralPercent: Double? get() = legs.lastOrNull()?.centralPercent
+    val finalPrudentPercent: Double? get() = legs.lastOrNull()?.prudentPercent
+    val stops: Int get() = legs.count { it.stationId != null }
+
+    companion object {
+        @JvmStatic
+        fun of(check: PlanCheckResult) = PlanArrivals(
+            check.legs.mapIndexed { i, leg ->
+                LegArrival(
+                    index = i + 1,
+                    stationId = leg.stop?.stationOnRoute?.station?.id,
+                    endKm = leg.endKm,
+                    kwh = leg.kwh,
+                    startPercent = leg.socStart,
+                    centralPercent = leg.socArrival,
+                    prudentPercent = leg.prudentArrival,
+                    departurePercent = leg.chargeTo,
+                )
+            },
+        )
+    }
+}
+
+/**
+ * One leg of [PlanArrivals]. [stationId] is null for the last leg (destination). [endKm] counts from the trip's
+ * start on the final route. [departurePercent] is the level the plan charges to at the stop ending the leg.
+ */
+data class LegArrival(
+    val index: Int,
+    val stationId: String?,
+    val endKm: Double,
+    val kwh: Double,
+    val startPercent: Double,
+    val centralPercent: Double,
+    val prudentPercent: Double,
+    val departurePercent: Double?,
+)
 
 /**
  * Checks a charging plan on the route built through its stops. The planner works on the route without stops and
@@ -120,7 +173,7 @@ object PlanCheck {
             shortfall = max(shortfall, reserve - arrival)
             if (stop == null) {
                 val driveS = secondsBetween(marks[i], marks[i + 1])
-                legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, null, null, 0.0, driveS)
+                legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, null, null, 0.0, driveS, spread)
                 break
             }
             val nextKwh = kwhAt(marks[i + 2]) - kwhAt(marks[i + 1])
@@ -137,7 +190,7 @@ object PlanCheck {
                 0.0
             }
             val driveS = secondsBetween(marks[i], marks[i + 1])
-            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, chargeS, driveS)
+            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, chargeS, driveS, spread)
             soc = target
         }
         return PlanCheckResult(legs, feasible, shortfall <= 0.0, max(shortfall, 0.0))

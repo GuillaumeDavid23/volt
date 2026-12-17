@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.telemetry
 
+import fr.hexoria.volt.ev.BatteryCapacity
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.energy.CalibrationState
 import fr.hexoria.volt.ev.energy.EnergyPrediction
@@ -11,6 +12,7 @@ import fr.hexoria.volt.ev.obd.ObdReading
 import fr.hexoria.volt.ev.obd.PolarityEnergy
 import fr.hexoria.volt.ev.obd.PowerSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.trip.PlanArrivals
 
 /** The car at departure, as a trip record names it: a pseudonym, never the garage name. */
 data class TripVehicle(
@@ -19,6 +21,8 @@ data class TripVehicle(
     val usableKwh: Double,
     val sohPercent: Double?,
     val engineVersion: String,
+    /** [fr.hexoria.volt.ev.BatteryCapacity] the trip's figures use; null when the producer does not give it. */
+    val capacity: BatteryCapacity? = null,
 )
 
 /** A battery level with its origin: an estimated level is never written under a measured name. */
@@ -26,8 +30,8 @@ data class TripSoc(val percent: Double, val origin: DataOrigin)
 
 /**
  * One arrival prediction. [centralPercent] is what the screens show, [prudentPercent] what the warnings use. With
- * VoltNav charging stops ahead the screens show no arrival level ([centralPercent] null); the plan's own arrival,
- * which rests on the prudent energy, may be given as [prudentPercent].
+ * VoltNav charging stops ahead the screens show no arrival level ([centralPercent] null); the plan's own final arrival
+ * is then given as [planCentralPercent] (central, assuming every stop charges as planned) and [prudentPercent].
  */
 data class TripPrediction(
     val centralPercent: Double?,
@@ -40,8 +44,9 @@ data class TripPrediction(
     val fromMeter: Boolean? = null,
     val observedKwh: Double? = null,
     val predictedKwh: Double? = null,
+    val planCentralPercent: Double? = null,
 ) {
-    val hasArrival: Boolean get() = centralPercent != null || prudentPercent != null
+    val hasArrival: Boolean get() = centralPercent != null || prudentPercent != null || planCentralPercent != null
 }
 
 /**
@@ -67,6 +72,8 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     private var lastSoc: TripSoc? = null
     private var routeM: Double? = null
     private var lastRemainingM: Double? = null
+    private var lastDriven: TripPrediction? = null
+    private var planChanged = false
 
     /** Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. */
     @Synchronized
@@ -79,6 +86,8 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         lastSoc = null
         routeM = null
         lastRemainingM = null
+        lastDriven = null
+        planChanged = false
     }
 
     /**
@@ -97,6 +106,7 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
             if (soc == null && nowMs - startedMs < START_WAIT_MS) return false
             sendStart(trip, soc)
         }
+        prediction?.takeIf { it.predictedKwh != null }?.let { lastDriven = it }
         if (prediction?.hasArrival != true) return false
         val reason = if (initialSent) REASON_PERIODIC else REASON_INITIAL
         emit(TelemetryTypes.ENERGY_PREDICTION, predictionFields(trip, reason, prediction))
@@ -110,6 +120,7 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     fun recalculated(reason: String, fromChargePlan: Boolean, prediction: TripPrediction?) {
         val trip = tripId ?: return
         prediction?.remainingM?.let { lastRemainingM = it }
+        if (fromChargePlan) planChanged = true
         emit(
             TelemetryTypes.ROUTE_RECALC,
             mapOf(
@@ -137,7 +148,13 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         fields["distance_m"] = drivenM
         fields["duration_ms"] = nowMs - startedMs
         fields["remaining_m"] = lastRemainingM
-        fields["reason"] = if ((lastRemainingM ?: Double.MAX_VALUE) <= ARRIVED_M) "arrived" else "cancelled"
+        val arrived = (lastRemainingM ?: Double.MAX_VALUE) <= ARRIVED_M
+        fields["reason"] = if (arrived) "arrived" else "cancelled"
+        // The initial whole-trip prediction is only comparable with a trip driven to its end on the same plan; any
+        // other trip is compared on the driven portion only (in-trip window: observed vs predicted for it).
+        fields["prediction_comparable"] = arrived && !planChanged
+        fields["driven_observed_kwh"] = lastDriven?.observedKwh
+        fields["driven_predicted_kwh"] = lastDriven?.predictedKwh
         emit(TelemetryTypes.TRIP_END, fields)
         tripId = null
     }
@@ -151,6 +168,9 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         fields["vehicle_profile"] = v?.profileId
         fields["usable_kwh"] = v?.usableKwh
         fields["soh_pct"] = v?.sohPercent
+        fields["effective_kwh"] = v?.capacity?.effectiveKwh
+        fields["capacity_source"] = v?.capacity?.provenance
+        fields["applied_soh_pct"] = v?.capacity?.appliedSohPercent
         putSoc(fields, "soc_start", soc)
         fields["distance_m"] = routeM
         emit(TelemetryTypes.TRIP_START, fields)
@@ -171,7 +191,15 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         "ratio_from_derived_energy" to p.fromMeter,
         "observed_kwh" to p.observedKwh,
         "predicted_kwh" to p.predictedKwh,
+        "plan_arrival_pct" to p.planCentralPercent,
     )
+
+    /** `charge_plan` of the current trip: per-leg arrivals of a trip with charges ([EnergyTelemetryFields]). */
+    @Synchronized
+    fun chargePlan(reason: String, arrivals: PlanArrivals) {
+        val trip = tripId ?: return
+        emit(TelemetryTypes.CHARGE_PLAN, EnergyTelemetryFields.chargePlan(trip, reason, arrivals))
+    }
 
     companion object {
         const val REASON_INITIAL = "initial"
@@ -200,6 +228,38 @@ object EnergyTelemetryFields {
     private const val WH_PER_KWH = 1000.0
     private const val W_PER_KW = 1000.0
     private const val M_PER_KM = 1000.0
+
+    /** Legs written per record; a longer plan says so with `legs_truncated`. */
+    const val MAX_LEGS = 8
+
+    /**
+     * `charge_plan` (docs/volt/TEST_TELEMETRY.md, « trajets avec recharges »): plain fields, legs numbered from 1.
+     * `legN_arrival_pct` is the central arrival at the end of leg N (a stop, or the destination for the last one),
+     * `legN_arrival_prudent_pct` the prudent one, `legN_depart_pct` the level the plan charges to there.
+     */
+    @JvmStatic
+    fun chargePlan(trip: String?, reason: String, arrivals: PlanArrivals): Map<String, Any?> {
+        val f = LinkedHashMap<String, Any?>()
+        f["trip"] = trip
+        f["reason"] = reason
+        f["stops"] = arrivals.stops
+        f["legs"] = arrivals.legs.size
+        f["arrival_pct"] = arrivals.finalCentralPercent
+        f["arrival_prudent_pct"] = arrivals.finalPrudentPercent
+        f["margin_pct"] = arrivals.finalCentralPercent?.let { c -> arrivals.finalPrudentPercent?.let { c - it } }
+        for (leg in arrivals.legs.take(MAX_LEGS)) {
+            val k = "leg${leg.index}_"
+            f[k + "end_m"] = leg.endKm * M_PER_KM
+            f[k + "kwh"] = leg.kwh
+            f[k + "start_pct"] = leg.startPercent
+            f[k + "arrival_pct"] = leg.centralPercent
+            f[k + "arrival_prudent_pct"] = leg.prudentPercent
+            f[k + "depart_pct"] = leg.departurePercent
+            f[k + "to_stop"] = leg.stationId != null
+        }
+        f["legs_truncated"] = arrivals.legs.size > MAX_LEGS
+        return f
+    }
 
     /** `energy_contrib`: the prediction of [prediction]'s route by cause, in Wh (sum = `predicted_wh`). */
     @JvmStatic

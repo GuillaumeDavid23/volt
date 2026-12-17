@@ -57,6 +57,19 @@ class VoltTelemetryTest {
     }
 
     @Test
+    fun obdSamplesAreSampledPerSignal() {
+        val q = PersistentQueue(tmp.newFolder())
+        VoltTelemetry.start(q, TelemetryConsent(enabled = true), "o", emptyMap()) { now }
+        // One e-CMP cycle: voltage and current a few ms apart, both kept; a second voltage within 1 s is not.
+        VoltTelemetry.emit(TelemetryTypes.OBD_SAMPLE, mapOf("signal" to "PACK_VOLTAGE", "value" to 390.9))
+        VoltTelemetry.emit(TelemetryTypes.OBD_SAMPLE, mapOf("signal" to "PACK_CURRENT", "value" to 0.8))
+        VoltTelemetry.emit(TelemetryTypes.OBD_SAMPLE, mapOf("signal" to "PACK_VOLTAGE", "value" to 391.0))
+        VoltTelemetry.stop("test")
+        val obd = records(q).filter { it.contains("\"type\":\"obd_sample\"") }
+        assertEquals(2, obd.size)
+    }
+
+    @Test
     fun crashIsWrittenSynchronouslyWithBreadcrumbs() {
         val q = PersistentQueue(tmp.newFolder())
         VoltTelemetry.start(q, TelemetryConsent(enabled = true), "c", emptyMap()) { now }

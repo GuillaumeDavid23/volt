@@ -12,8 +12,8 @@ import java.util.concurrent.atomic.AtomicLong
  * ```
  *
  * Guarantees for callers (map thread, Android Auto, navigation):
- * - [emit] never blocks and never throws: it checks a flag, applies the sampling interval of the type, and hands the
- *   record to a bounded in-memory buffer. A full buffer drops the record and counts it.
+ * - [emit] never blocks and never throws: it checks a flag, applies the sampling interval of the type (and signal,
+ *   [SAMPLING_KEY]), and hands the record to a bounded in-memory buffer. A full buffer drops the record and counts it.
  * - When telemetry is off ([active] false, the default), [emit] returns at the first line. Callers that build costly
  *   field maps check [active] first.
  * - Encoding, privacy filtering ([TelemetryPolicy]) and disk writes happen on one low-priority background thread.
@@ -72,6 +72,10 @@ object VoltTelemetry {
         this.clock = clock
         seq.set(0)
         lastByType.clear()
+        // Drop counters belong to the session they are reported in (session_end).
+        sampledOut.set(0)
+        overflowed.set(0)
+        rejected.set(0)
         buffer.clear()
         active = true
         worker = Thread(::drainLoop, "volt-telemetry").apply {
@@ -114,12 +118,14 @@ object VoltTelemetry {
         val now = clock()
         val min = TelemetryTypes.minIntervalMs(type)
         if (min > 0) {
-            val last = lastByType[type]
+            // Per signal when the record names one: an OBD2 cycle reads several PIDs within milliseconds.
+            val key = fields[SAMPLING_KEY]?.let { "$type/$it" } ?: type
+            val last = lastByType[key]
             if (last != null && now - last in 0 until min) {
                 sampledOut.incrementAndGet()
                 return
             }
-            lastByType[type] = now
+            lastByType[key] = now
         }
         if (!buffer.offer(Pending(type, now, fields, seq.incrementAndGet()))) overflowed.incrementAndGet()
     }
@@ -202,6 +208,9 @@ object VoltTelemetry {
         fields.entries.take(SUMMARY_FIELDS).joinToString(" ") { "${it.key}=${it.value}" }
 
     private const val BUFFER_CAPACITY = 4_096
+
+    /** A record with this field is sampled per value of it (`obd_sample` per signal), others per type. */
+    const val SAMPLING_KEY = "signal"
     private const val FLUSH_MS = 2_000L
     private const val STOP_JOIN_MS = 1_000L
     private const val RECORD_HEADER = 6

@@ -4,25 +4,26 @@ Ce document rassemble l'état des Alpha 2 et Alpha 3, les APK à installer, les 
 
 ## 1. Quel APK installer aujourd'hui sur le S26 Ultra
 
-**À installer aujourd'hui pour la route et l'OBD2 : l'Alpha 3 consolidée `VoltNav-ALPHA3-consolidee-56088646-arm64.apk`.** C'est la version la plus complète. Elle contient l'Alpha 2 stabilisée entière (PR 44 comprise), puis les jalons Alpha 3 et l'association OBD2 par véhicule. Sa CI est verte, y compris le démarrage sur émulateur. Elle n'a jamais tourné sur un téléphone.
+**À installer aujourd'hui pour la route et l'OBD2 : l'Alpha 3 `VoltNav-ALPHA3-06759a5b-arm64.apk` (mise à jour de 10h06, heure de Paris).** C'est la version la plus complète. Elle contient l'Alpha 2 stabilisée entière (PR 44 comprise), les jalons Alpha 3, l'association OBD2 par véhicule, le recalcul après recharge et les péages APRR/AREA chiffrés quand toutes les gares sont reconnues. Sa CI est verte, y compris le démarrage sur émulateur. Elle n'a jamais tourné sur un téléphone.
 
 **Secours : l'Alpha 2 stabilisée `VoltNav-26121703-google-debug-621da780.apk`.** À réinstaller si l'Alpha 3 pose un problème pendant les 10 premières minutes de contrôle à la maison (§10, étape 0) ou sur la route.
 
-Attention au retour arrière. Le versionCode de l'Alpha 3 consolidée (26121710) est plus grand que celui de l'Alpha 2 stabilisée (26121703). Android refuse donc de réinstaller l'Alpha 2 par-dessus depuis le téléphone. Il y a deux façons de revenir en arrière :
+Attention au retour arrière. Le versionCode de l'Alpha 3 (26121717) est plus grand que celui de l'Alpha 2 stabilisée (26121703). Android refuse donc de réinstaller l'Alpha 2 par-dessus depuis le téléphone. Il y a deux façons de revenir en arrière :
 - depuis le PC, `adb install -r -d VoltNav-26121703-google-debug-621da780.apk` : réglages, cartes et packs sont conservés (possible car c'est un APK debug) ;
 - ou désinstaller : tout est perdu, cartes comprises.
 
-Ne pas installer l'Alpha 3 de la nuit (8d0c472b). Avec une e-208 choisie dans le catalogue, elle ne lit jamais l'adaptateur (corrigé dans 56088646).
+Ne pas installer l'Alpha 3 de la nuit (8d0c472b) : avec une e-208 choisie dans le catalogue, elle ne lit jamais l'adaptateur. 56088646 est remplacée par 06759a5b.
 
 | APK | Contenu | Commit | Version / versionCode | SHA-256 | Statut |
 |---|---|---|---|---|---|
-| **Alpha 3 consolidée (recommandée)** | Alpha 2 stabilisée + jalons J1 à J7 + OBD2 par véhicule | 56088646 (APK construit depuis la référence de fusion de la PR 43, 05708fcb) | 2026.12.17-10 / 26121710 | `048c32d2c797110b96e37d1b6b032e9bd9dbe0e3adfe284b1de6c3d5d0825db5` | expérimentale. CI verte [run 50011654803](https://github.com/GuillaumeDavid23/volt/actions/runs/50011654803), démarrage sur émulateur réussi |
+| **Alpha 3 (recommandée)** | Alpha 2 stabilisée + J1 à J7 + OBD2 par véhicule + recalcul après recharge + péages APRR/AREA | 06759a5b (APK construit depuis la référence de fusion de la PR 43, e57fbb13) | 2026.12.17-17 / 26121717 | `55727e86b4ba4859b310b86e06c7bbe3ad4f8cf4bff6521cb281e9148f6fb94f` | expérimentale. CI verte [run 50015117486](https://github.com/GuillaumeDavid23/volt/actions/runs/50015117486), démarrage sur émulateur réussi (premier démarrage en 28,1 s, à froid en 29,0 s) |
+| Alpha 3 consolidée de 09h45 (remplacée) | Alpha 2 stabilisée + jalons J1 à J7 + OBD2 par véhicule | 56088646 (APK construit depuis la référence de fusion de la PR 43, 05708fcb) | 2026.12.17-10 / 26121710 | `048c32d2c797110b96e37d1b6b032e9bd9dbe0e3adfe284b1de6c3d5d0825db5` | expérimentale. CI verte [run 50011654803](https://github.com/GuillaumeDavid23/volt/actions/runs/50011654803), démarrage sur émulateur réussi |
 | **Alpha 2 stabilisée (secours)** | Alpha 2 + PR 44 (FB-024 à FB-029) + Natural #42 | 621da780 (integration/alpha-2) | 2026.12.17-3 / 26121703 | `72465350454817dbfeb187757e689df9e95845c4c743e5912ec0b00c65d7729c` | CI verte [run 50010491695](https://github.com/GuillaumeDavid23/volt/actions/runs/50010491695), démarrage sur émulateur réussi |
 | Alpha 2 du 16/12 (remplacée) | Alpha 2 livrée | bc0ad2c6 | 2026.12.16-128 / 26121699 | `3a1d5f84…9233` | plante au démarrage, ne plus installer |
 | Alpha 3 de la nuit (remplacée) | J1 à J7, sans PR 44 | 8d0c472b | 2026.12.16-128 / 26121699 | `272905f6…4703` | OBD2 jamais lu avec un véhicule du catalogue, ne pas installer |
 
 Téléchargement direct :
-- dossier du projet : `alpha3/VoltNav-ALPHA3-consolidee-56088646-arm64.apk` et `alpha2-stabilisee/VoltNav-26121703-google-debug-621da780.apk` (empreintes dans `alpha2-stabilisee/SHA256SUMS.txt`) ;
+- dossier du projet : `alpha3/VoltNav-ALPHA3-06759a5b-arm64.apk` et `alpha2-stabilisee/VoltNav-26121703-google-debug-621da780.apk` (empreintes dans `alpha2-stabilisee/SHA256SUMS.txt`) ;
 - GitHub (connecté) : artefact `VoltNav-google-debug-arm64-621da780` du run 50010491695, et l'artefact APK du run 50011654803.
 
 Les APK ont tous le versionCode 26121699 : ils s'installent par-dessus l'un l'autre sans désinstaller, et les réglages, cartes, packs Places et données OBD2 sont conservés. Pour revenir en arrière, il suffit d'installer l'Alpha 2 stabilisée.
@@ -73,8 +74,8 @@ Bilan des jalons J1 à J7, détaillé dans `docs/volt/reviews/ALPHA3_REVIEW.md` 
 | J1 Garage multi-véhicules | oui | tests seulement |
 | J2 Catalogue (1 318 véhicules) et configuration initiale | oui | tests et captures ; flow à rejouer |
 | J3 Batterie en un geste, consommation apprise | oui | tests ; précision ±5 points non mesurée |
-| J4 Arrêt recharge, confirmation au départ | oui ; recalcul après recharge commité (8dde7c8b), **pas dans l'APK 56088646** | tests ; flow à rejouer |
-| J5 Coût du trajet | énergie oui, avec des prix indicatifs sourcés et modifiables ; **péages jamais chiffrés** (« prix inconnu », jamais gratuit) | tests |
+| J4 Arrêt recharge, confirmation au départ, recalcul après recharge (fenêtre « Suite du trajet ») | oui (06759a5b) | tests ; flow à rejouer |
+| J5 Coût du trajet | énergie oui, avec des prix indicatifs sourcés et modifiables ; péages APRR/AREA 2026 chiffrés seulement si toutes les gares sont reconnues et la classe choisie dans « Prix », sinon « prix inconnu », jamais gratuit | tests |
 | J6 Comparaison des itinéraires | oui | tests et compilation JNI |
 | J7 Retours de trajet (locaux) | oui | tests |
 | OBD2 par véhicule, toutes marques | oui (matrice `OBD2_COMPATIBILITY.md`) | tests ; aucun profil testé physiquement |
@@ -127,8 +128,7 @@ Dossier du projet :
 - Le zoom selon la proximité d'une manœuvre est reporté.
 - Sur émulateur x86_64, des ANR apparaissent sur DownloadResourcesActivity, dus à la traduction ARM. Ce n'est pas un défaut de l'app.
 - Alpha 3 :
-  - péages jamais chiffrés ;
-  - pas de recalcul après recharge dans l'APK 56088646 (dans le suivant) ;
+  - péages chiffrés seulement sur APRR et AREA ; ailleurs « prix inconnu » ;
   - retour de trajet demandé en fin de guidage ;
   - profil Intelligent pas par défaut ;
   - pas de température dans le modèle de consommation.
@@ -137,7 +137,7 @@ Dossier du projet :
 
 - **Rejeux sur émulateur** : ils tournent sur le PC de Guillaume, hors ligne depuis la nuit. Il faut relancer `claude rc`.
 - **Android Auto** : rien n'est bloqué dans le code. Il faut un essai physique, DHU sur le PC ou en voiture.
-- **Péages** : les gares de l'itinéraire ne sont pas encore appariées avec les grilles APRR/AREA, qui sont à vérifier.
+- **Péages** : seules APRR et AREA sont couvertes. Les autres sociétés (Sanef sur l'A1, l'A16 et l'A26, autour de chez toi) restent « prix inconnu ».
 - **OBD2** : aucun profil n'est validé avant l'essai du jour.
 - **Tag et release GitHub** : depuis le cloud c'est impossible, ils passent par le PC.
 
@@ -191,7 +191,8 @@ Procédure détaillée : `docs/volt/OBD2_FIRST_TEST.md` (relevés à renvoyer à
 - Sans cette association, l'adaptateur n'est pas interrogé. C'est voulu, ce n'est pas une panne.
 - Ensuite, le laboratoire liste les signaux que la voiture ne fournit pas : les noter.
 - Contrôle de non-régression : décocher « Utiliser l'OBD2 ». La saisie du niveau, l'estimation et le coût du trajet continuent de fonctionner.
-- Matrice de compatibilité : `docs/volt/OBD2_COMPATIBILITY.md`.
+- Matrice de compatibilité : `docs/volt/OBD2_COMPATIBILITY.md`. Protocole OBD2 détaillé de l'Alpha 3 : `docs/volt/OBD2_ALPHA3_PROTOCOL.md` (copie dans `alpha3/`).
+- Recalcul après recharge : à un arrêt, « Je repars ». Le curseur est préréglé sur la mesure OBD2 si elle est fraîche. La fenêtre « Suite du trajet » garde, retire ou propose des arrêts, et l'itinéraire ne change jamais sans ton accord.
 
 ## 12. Pour la contre-expertise
 

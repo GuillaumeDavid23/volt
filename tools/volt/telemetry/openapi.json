@@ -787,6 +787,314 @@
      }
     }
    }
+  },
+  "/v1/crash-reports": {
+   "post": {
+    "summary": "Device: upload crash reports (exit text, gzip+base64 tombstone, breadcrumbs); idempotent by id",
+    "security": [
+     {
+      "bearer": []
+     }
+    ]
+   },
+   "get": {
+    "summary": "List crash reports",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/crash-reports/{device}/{id}": {
+   "get": {
+    "summary": "Decoded crash report",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/crash-reports/{device}/{id}/text": {
+   "get": {
+    "summary": "Crash report as text",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/crash-reports/{device}/{id}/tombstone.pb": {
+   "get": {
+    "summary": "Raw tombstone protobuf",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/crash-groups": {
+   "get": {
+    "summary": "Crashes grouped by signature",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/error-trend": {
+   "get": {
+    "summary": "Prediction error by version and day",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/conditions": {
+   "get": {
+    "summary": "Error by cold, wind, speed, relief",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/trip-types": {
+   "get": {
+    "summary": "Consumption by trip type",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/memory": {
+   "get": {
+    "summary": "Memory by version",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/android-auto": {
+   "get": {
+    "summary": "Android Auto stability",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/telemetry-cost": {
+   "get": {
+    "summary": "Measured telemetry cost",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/sessions/{sid}/memory": {
+   "get": {
+    "summary": "Session memory series",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
   }
  }
 }

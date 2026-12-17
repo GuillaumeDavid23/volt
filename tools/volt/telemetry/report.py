@@ -59,28 +59,42 @@ def session_report(s, events):
     return md
 
 
-def global_report(store, since=None):
-    trips = store.trips(limit=5000)
+def global_report(store, since=None, classes=("real",)):
+    trips = store.trips(limit=5000, classes=classes)
     md = "# Rapport de télémétrie VoltNav\n\n"
-    md += "Généré le %s. Conservation : %d jours.\n\n" % (_iso(time.time() * 1000), store.retention_days)
-    st = store.stats()
-    md += "- Sessions %(sessions)d, trajets %(trips)d, événements %(events)d, crashs %(crashes)d, appareils actifs %(devices)d\n\n" % st
-    md += "## Erreur de prévision par véhicule et moteur\n\nErreur = SoC prévu à l'arrivée − SoC réel (points ; positif = trop optimiste).\n\n"
-    md += _table(analysis.prediction_errors(trips), ["vehicle", "engine_version", "trips", "mean_error_pts",
-                                                     "median_error_pts", "mean_abs_error_pts", "mean_error_rel", "prudent_held_share"])
-    md += "\n## Versions\n\n" + _table(analysis.versions(store.sessions(limit=1000), trips),
-                                       ["app_version", "commit", "sessions", "crashes", "crashes_per_session", "errors",
-                                        "aa_connections", "trips", "mean_error_pts"])
-    crashes = store.crashes(50)
-    groups = {}
-    for c in crashes:
-        g = groups.setdefault(c["signature"], {"signature": c["signature"], "count": 0, "last": c["t"],
-                                               "kind": c["f"].get("exception") or c["f"].get("reason"),
-                                               "versions": set()})
-        g["count"] += 1
-        g["versions"].add(c.get("app_version") or "?")
-    rows = [{**g, "last": _iso(g["last"]), "versions": ", ".join(sorted(g["versions"]))} for g in groups.values()]
-    md += "\n## Crashs (50 derniers, groupés)\n\n" + _table(rows, ["signature", "kind", "count", "last", "versions"])
-    md += "\n## Trajets récents\n\n" + _table(trips[:30], ["trip", "vehicle", "engine_version", "app_version", "soc_start_pct",
-                                                            "soc_pred_end_pct", "soc_end_pct", "error_pts", "distance_m"])
+    md += "Généré le %s. Conservation : %d jours. Données : %s%s.\n\n" % (
+        _iso(time.time() * 1000), store.retention_days, ", ".join(classes),
+        "" if tuple(classes) == ("real",) else " (**contient des données non réelles**)")
+    st = store.stats(classes)
+    md += ("- Sessions %(sessions)d, trajets %(trips)d, événements %(events)d, crashs %(crashes)d, "
+           "rapports de plantage natifs %(crash_reports)d, appareils actifs %(devices)d\n" % st)
+    md += "- Sessions par origine (toutes) : %s\n\n" % (st["sessions_by_class"] or "aucune")
+    md += "## Erreur de prévision par véhicule et moteur\n\n"
+    md += ("- `error_pts` = SoC prévu à l'arrivée − SoC réel, trajets **sans recharge** arrivés à destination.\n"
+           "- `error_energy_pts` = énergie consommée (départ + rechargé − arrivée) − énergie prévue au départ, en points, "
+           "pour tout trajet arrivé, **recharges comprises**.\n"
+           "- Positif = VoltNav trop optimiste. Un trajet interrompu n'a pas d'erreur (consommation partielle).\n\n")
+    md += _table(analysis.prediction_errors(trips), ["vehicle", "engine_version", "trips", "trips_arrival", "mean_error_pts",
+                                                     "mean_abs_error_pts", "trips_energy", "mean_error_energy_pts",
+                                                     "prudent_held_share"])
+    md += "\n## Évolution (trajets dans l'ordre)\n\n" + _table(analysis.error_trend(trips)[-30:], [
+        "start_ms", "engine_version", "complete", "with_charges", "soc_start_pct", "soc_pred_end_pct",
+        "soc_pred_prudent_pct", "soc_end_pct", "error_pts", "charged_pct", "pred_energy_pct", "used_pct", "error_energy_pts"])
+    md += "\n## Consommation par type de trajet\n\n" + _table(analysis.by_trip_type(trips),
+                                                              ["band", "trips", "km", "wh_per_km", "mean_error_pts"])
+    md += "\n## Conditions des trajets\n\n" + _table(analysis.conditions(trips)[-30:], [
+        "trip", "temp_c", "wind_mps", "speed_kmh", "climb_m", "distance_km", "wh_per_km", "error_pts"])
+    md += "\n## Versions\n\n" + _table(analysis.versions(store.sessions(limit=1000, classes=classes), trips),
+                                         ["app_version", "commit", "sessions", "crashes", "crashes_per_session", "errors",
+                                          "aa_connections", "trips", "mean_error_pts"])
+    groups = analysis.crash_groups(store.crashes(500, classes), store.crash_reports(500))
+    md += "\n## Plantages groupés par signature\n\n" + _table(
+        [{**g, "last": _iso(g["last_ms"])} for g in groups[:30]],
+        ["signature", "kind", "count", "reports", "last", "versions", "detail"])
+    md += "\nRapport natif complet : `GET /v1/crash-reports/{device}/{id}/text` ; tombstone brut : `.../tombstone.pb` " \
+          "(symbolisation : `python3 tombstone.py fichier.pb --symbols <bibliothèques non strippées du build>`).\n"
+    md += "\n## Trajets récents\n\n" + _table(trips[:30], ["trip", "vehicle", "engine_version", "app_version", "end_reason",
+                                                            "soc_start_pct", "soc_pred_end_pct", "soc_end_pct", "error_pts",
+                                                            "charges", "error_energy_pts", "distance_m"])
+    md += "\n_Données de test pseudonymisées ; estimations VoltNav ≠ mesures ; aucune validation sur route implicite._\n"
     return md

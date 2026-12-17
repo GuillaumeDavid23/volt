@@ -25,7 +25,8 @@ from urllib.parse import parse_qs, urlparse
 
 import analysis
 import report
-from store import BadRequest, Store
+import tombstone
+from store import DATA_CLASSES, BadRequest, Store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DASHBOARD = os.path.join(HERE, "dashboard")
@@ -97,6 +98,10 @@ class Api:
             if role != "device":
                 return 403, {"error": "device token required"}, None
             return 200, self.store.ingest(client["id"], body), None
+        if method == "POST" and parts == ["crash-reports"]:
+            if role != "device":
+                return 403, {"error": "device token required"}, None
+            return 200, self.store.add_crash_reports(client["id"], body), None
         if method == "DELETE" and parts == ["me", "data"]:
             if role != "device":
                 return 403, {"error": "device token required"}, None
@@ -124,8 +129,10 @@ class Api:
         st = self.store
         one = lambda k, d=None: (q.get(k) or [d])[0]  # noqa: E731
         fmt = one("format", "json")
+        data = one("data", "real")
+        classes = DATA_CLASSES if data == "all" else tuple(c for c in data.split(",") if c in DATA_CLASSES) or ("real",)
         if parts == ["stats"]:
-            return 200, st.stats(), None
+            return 200, st.stats(classes), None
         if parts == ["schema"]:
             with open(os.path.join(HERE, "event_schema.json"), encoding="utf-8") as f:
                 return 200, json.load(f), None
@@ -133,7 +140,7 @@ class Api:
             with open(os.path.join(HERE, "openapi.json"), encoding="utf-8") as f:
                 return 200, json.load(f), None
         if parts == ["sessions"]:
-            rows = st.sessions(one("device"), one("vehicle"), one("version"), one("since"), one("limit", 200))
+            rows = st.sessions(one("device"), one("vehicle"), one("version"), one("since"), one("limit", 200), classes)
             return self.table(rows, fmt)
         if len(parts) >= 2 and parts[0] == "sessions":
             sid = parts[1]
@@ -156,39 +163,83 @@ class Api:
                 return 200, analysis.energy(evs), None
             if rest == ["obd"]:
                 return 200, analysis.obd(evs), None
+            if rest == ["memory"]:
+                return 200, analysis.memory_series(evs), None
             if rest == ["report.md"]:
                 return 200, report.session_report(s, evs), "text/markdown; charset=utf-8"
             return 404, {"error": "not found"}, None
         if parts == ["trips"]:
-            return self.table(st.trips(one("vehicle"), one("engine"), one("limit", 500)), fmt)
+            return self.table(st.trips(one("vehicle"), one("engine"), one("limit", 500), classes), fmt)
         if len(parts) == 2 and parts[0] == "trips":
-            evs = st.events(trip=parts[1])
-            trips = [t for t in st.trips(limit=5000) if t["trip"] == parts[1]]
-            if not trips:
+            trip = st.trip(parts[1])
+            if not trip:
                 return 404, {"error": "unknown trip"}, None
-            return 200, {"trip": trips[0], "track": analysis.track(evs), "energy": analysis.energy(evs)}, None
+            evs = st.trip_events(trip)
+            return 200, {"trip": trip, "track": analysis.track(evs), "energy": analysis.energy(evs),
+                         "predictions": analysis.predictions(evs),
+                         "charges": [{"start_ms": a, "end_ms": b, "pts": round(p, 1)}
+                                     for a, b, p in analysis.charges(analysis._measured_soc(evs))]}, None
         if parts == ["crashes"]:
-            return self.table(st.crashes(one("limit", 200)), fmt)
+            return self.table(st.crashes(one("limit", 200), classes), fmt)
+        if parts == ["crash-reports"]:
+            return self.table(st.crash_reports(one("limit", 200)), fmt)
+        if len(parts) in (3, 4) and parts[0] == "crash-reports":
+            r = st.crash_report(parts[1], parts[2])
+            if not r:
+                return 404, {"error": "unknown crash report"}, None
+            if len(parts) == 3:
+                return 200, r, None
+            if parts[3] == "text":
+                t = r["report"].get("tombstone")
+                body = (tombstone.to_text(t) + "\n") if t else ""
+                crumbs = r["report"].get("breadcrumbs")
+                tail = ("\n--- VoltNav records before the exit ---\n" + crumbs + "\n") if crumbs else ""
+                return 200, body + r["report"].get("exit_text", "") + tail, "text/plain; charset=utf-8"
+            if parts[3] == "tombstone.pb":
+                raw = st.crash_tombstone(parts[1], parts[2])
+                return (200, raw, "application/octet-stream") if raw else (404, {"error": "no tombstone"}, None)
+            return 404, {"error": "not found"}, None
+        if parts == ["analysis", "crash-groups"]:
+            return self.table(analysis.crash_groups(st.crashes(2000, classes), st.crash_reports(2000)), fmt)
+        trips = lambda: st.trips(limit=5000, classes=classes)  # noqa: E731
         if parts == ["analysis", "prediction-errors"]:
             group = tuple(g for g in (one("group", "vehicle,engine_version")).split(",")
                           if g in ("vehicle", "vehicle_profile", "engine_version", "app_version"))
-            return self.table(analysis.prediction_errors(st.trips(limit=5000), group or ("vehicle",)), fmt)
+            return self.table(analysis.prediction_errors(trips(), group or ("vehicle",)), fmt)
+        if parts == ["analysis", "error-trend"]:
+            return self.table(analysis.error_trend(trips()), fmt)
+        if parts == ["analysis", "conditions"]:
+            return self.table(analysis.conditions(trips()), fmt)
+        if parts == ["analysis", "trip-types"]:
+            return self.table(analysis.by_trip_type(trips()), fmt)
+        if parts == ["analysis", "memory"]:
+            return self.table(analysis.memory(self.with_version(["memory"], one("since"), classes)), fmt)
+        if parts == ["analysis", "android-auto"]:
+            types = ["aa_connect", "aa_disconnect", "crash", "app_exit"]
+            return self.table(analysis.android_auto(self.with_version(types, one("since"), classes)), fmt)
+        if parts == ["analysis", "telemetry-cost"]:
+            return self.table(analysis.telemetry_cost(self.with_version(["queue"], one("since"), classes)), fmt)
         if parts == ["analysis", "performance"]:
-            return self.table(analysis.performance(self.with_version(["perf", "memory", "gfx_error", "error"], one("since"))), fmt)
+            evs = self.with_version(["perf", "memory", "gfx_error", "error"], one("since"), classes)
+            return self.table(analysis.performance(evs), fmt)
         if parts == ["analysis", "obd"]:
-            return 200, analysis.obd(st.events(types=["obd_link", "obd_sample"], since=one("since"), limit=200000)), None
+            return 200, analysis.obd(self.with_version(["obd_link", "obd_sample"], one("since"), classes)), None
         if parts == ["analysis", "versions"]:
-            return self.table(analysis.versions(st.sessions(limit=1000), st.trips(limit=5000)), fmt)
+            return self.table(analysis.versions(st.sessions(limit=1000, classes=classes), trips()), fmt)
         if parts == ["report.md"]:
-            return 200, report.global_report(st, one("since")), "text/markdown; charset=utf-8"
+            return 200, report.global_report(st, one("since"), classes), "text/markdown; charset=utf-8"
         return 404, {"error": "not found"}, None
 
-    def with_version(self, types, since):
-        versions = {s["sid"]: s.get("app_version") for s in self.store.sessions(limit=1000)}
+    def with_version(self, types, since, classes=("real",)):
+        """Records of the given types from sessions of the given data classes, each with its app version."""
+        versions = {s["sid"]: s.get("app_version") for s in self.store.sessions(limit=1000, classes=classes)}
         evs = self.store.events(types=types, since=since, limit=200000)
+        out = []
         for e in evs:
-            e["app_version"] = versions.get(e["sid"])
-        return evs
+            if e["sid"] in versions:
+                e["app_version"] = versions[e["sid"]]
+                out.append(e)
+        return out
 
     @staticmethod
     def table(rows, fmt):

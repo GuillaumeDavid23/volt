@@ -15,12 +15,14 @@
     <a href="#/trips">Trajets</a>
     <a href="#/energy">Énergie</a>
     <a href="#/errors">Erreurs de prévision</a>
+    <a href="#/trend">Évolution</a>
+    <a href="#/conditions">Conditions</a>
     <a href="#/crashes">Crashs</a>
     <a href="#/perf">Performances</a>
     <a href="#/obd">OBD2</a>
     <a href="#/versions">Versions</a>
   </nav>
-  <div class="actions"><button id="report" class="ghost">Rapport</button><button id="logout" class="ghost">Se déconnecter</button></div>
+  <div class="actions"><select id="dataClass" aria-label="Données affichées"><option value="real">Essais réels</option><option value="emulator">Émulateur</option><option value="synthetic">Synthétiques</option><option value="all">Tout</option></select><button id="report" class="ghost">Rapport</button><button id="logout" class="ghost">Se déconnecter</button></div>
 </header>
 <main id="main"></main>
 <div id="tip" class="tip" hidden></div>

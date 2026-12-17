@@ -110,7 +110,14 @@ python3 $S log delivery "APK finale Alpha 3 livrée" alpha3
 - `step` (ancien nom `criterion`, toujours accepté) : `status`, `state`, `evidence`, `text`, `short`.
 - Actions : `priority` = `now` (indispensable maintenant), `parallel` (possible en parallèle), `later` (peut attendre
   une prochaine version) ; `after=<étape>` affiche l'action comme « après » tant que l'étape n'est pas validée.
-- `deliveries` (JSON) : un objet par APK, un seul `recommended`.
+- APK : la liste vient du registre des livraisons `docs/volt/releases/RELEASES.json` (procédure
+  `docs/volt/RELEASES.md`), lu par `refresh` sur toutes les branches protégées et fusionné comme le fait
+  `tools/volt/release_guard.py` (un état « obsolete » déclaré sur une branche l'emporte). État → affichage :
+  `current` = Recommandée, `fallback` = Secours, `test` = Expérimentale, `obsolete` = liste repliée « ne pas
+  installer ». Verdict d'installation par APK (« s'installe par-dessus… », « refusée par-dessus… ») calculé sur les
+  versionCode des APK en service. On ne déclare plus une livraison dans ce fichier : on l'inscrit au registre.
+  `deliveries` (JSON, un objet par APK) ne sert plus que de repli quand aucun registre n'est trouvé, et pour les
+  notes `changes` / `tests` rattachées par commit.
 - `migrate` met un ancien fichier au format actuel (sans rien perdre) ; les anciens fichiers restent lisibles.
 
 En cas de conflit sur les pages générées : garder le JSON fusionné et relancer `render`.

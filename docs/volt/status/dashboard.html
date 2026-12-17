@@ -126,6 +126,7 @@ dt{color:var(--muted)}dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .apk{display:grid;grid-template-columns:1fr auto;gap:6px 16px}
 .apk .ttl{font-weight:650;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .apk ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
+.obs summary{cursor:pointer;font-weight:600;color:var(--muted)}.obsrow{padding:6px 0;border-top:1px solid var(--line);font-size:13px}.obsrow s{color:var(--muted)}
 .sha{display:flex;align-items:center;gap:6px;color:var(--muted)}
 .ev .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--sunken);color:var(--muted);flex:none}
 .ev .ico.ok{color:var(--ok);background:var(--ok-soft)}.ev .ico.bad{color:var(--bad);background:var(--bad-soft)}
@@ -250,7 +251,7 @@ function answers(){
   const bl = V.blocking;
   const q3 = `<a class="card q ${bl.length?"bad":"good"}" href="#livraison"><div class="qq">${ic("alert")} Qu'est-ce qui bloque ?</div><div class="aa">${bl.length?`${bl.length} bug${bl.length>1?"s":""} bloquant${bl.length>1?"s":""}`:"Rien de bloquant"}</div><div class="dd">${bl.length?esc(bl.map(p=>p.title).join(" ; ")):"Aucun bug bloquant confirmé. Les étapes restantes suivent leur ordre."}</div></a>`;
   const q4 = `<a class="card q ${ready.length?"acc":"good"}" href="#intervention"><div class="qq">${ic("user")} Dois-je intervenir ?</div><div class="aa">${ready.length?`Oui : ${ready.length} action${ready.length>1?"s":""}`:"Non, pas maintenant"}</div><div class="dd">${ready.length?esc(ready[0].what):soon.length?`Ensuite, après « ${esc(soon[0].after_label)} » : ${esc(soon[0].what)}`:""}${par.length?`<br>${par.length} essai${par.length>1?"s":""} possible${par.length>1?"s":""} en parallèle`:""}</div></a>`;
-  const q5 = `<div class="card q"><div class="qq">${ic("box")} Quelle APK installer ?</div>${rec?`<div class="aa">${esc(rec.name)}</div><div class="dd">Version ${esc(rec.version)} · <code>${esc(rec.commit)}</code>${lb?`<br>Plus récente compilée : <code>${esc(lb.sha)}</code> (${ago(lb.t)}), pas encore validée`:""}</div><a class="btn pri" href="${esc(rec.url)}#artifacts" target="_blank" rel="noopener">${ic("down")} Télécharger</a>`:`<div class="aa">Aucune recommandée</div>`}</div>`;
+  const q5 = `<div class="card q"><div class="qq">${ic("box")} Quelle APK installer ?</div>${rec?`<div class="aa">${esc(rec.name)}</div><div class="dd">Version ${esc(rec.version)} · <code>${esc(rec.commit)}</code>${rec.verdict?`<br>${esc(rec.verdict)}`:""}${lb?`<br>Plus récente compilée : <code>${esc(lb.sha)}</code> (${ago(lb.t)}), pas encore validée`:""}</div><a class="btn pri" href="${esc(rec.url)}#artifacts" target="_blank" rel="noopener">${ic("down")} Télécharger</a>`:`<div class="aa">Aucune recommandée</div>`}</div>`;
   return `<div class="grid qa">${q1}${q2}${q3}${q4}${q5}</div>`;
 }
 
@@ -364,19 +365,24 @@ function chantiers(focus){
 
 function apkCard(d, big){
   const ch = {recommended:["t-ok","Recommandée"],experimental:["t-warn","Expérimentale"],fallback:["","Secours"]}[d.channel]||["",d.channel];
+  const vd = d.verdict ? tag(d.refused_over&&d.refused_over.length?"t-warn":"t-ok", d.verdict, d.refused_over&&d.refused_over.length?"x":"check") : "";
+  const up = d.upgrade_tested_from&&d.upgrade_tested_from.length ? `<div class="sub" style="margin-top:4px">Mise à jour testée depuis : ${esc(d.upgrade_tested_from.join(", "))}</div>` : "";
   return `<div class="card pad apk"><div><div class="ttl">${ic("box")} ${esc(d.name)} ${tag(ch[0],ch[1])}</div>
-  <div class="sub" style="margin-top:4px">Version ${esc(d.version)} · code ${esc(d.version_code)} · <code>${esc(d.commit)}</code> · ${esc(d.branch)} · ${fmt(d.date)}</div>
-  <div style="margin-top:6px">${tag("",d.tests,"check")}</div>
-  <div class="sha mono" style="margin-top:8px"><span title="${esc(d.sha256)}">SHA-256 ${esc(big?d.sha256:d.sha256.slice(0,16)+"…")}</span><button title="Copier" data-copy="${esc(d.sha256)}">${ic("copy")}</button></div>
+  <div class="sub" style="margin-top:4px">${d.version?`Version ${esc(d.version)} · `:""}code ${esc(d.version_code)} · <code>${esc(d.commit)}</code>${d.branch?` · ${esc(d.branch)}`:""}${d.date?` · ${fmt(d.date)}`:""}</div>
+  <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${vd}${d.tests?tag("",d.tests,"check"):""}</div>${up}
+  ${d.sha256?`<div class="sha mono" style="margin-top:8px"><span title="${esc(d.sha256)}">SHA-256 ${esc(big?d.sha256:d.sha256.slice(0,16)+"…")}</span><button title="Copier" data-copy="${esc(d.sha256)}">${ic("copy")}</button></div>`:`<div class="sub" style="margin-top:8px">SHA-256 non enregistré</div>`}
   ${big&&d.changes?`<ul>${d.changes.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`:""}${big&&d.file?`<div class="sub" style="margin-top:8px">Fichier du projet : <code>${esc(d.file)}</code></div>`:""}</div>
-  <div><a class="btn ${d.channel==="recommended"?"pri":""}" href="${esc(d.url)}#artifacts" target="_blank" rel="noopener">${ic("down")} Télécharger</a></div></div>`;
+  <div>${d.url?`<a class="btn ${d.channel==="recommended"?"pri":""}" href="${esc(d.url)}#artifacts" target="_blank" rel="noopener">${ic("down")} Télécharger</a>`:""}</div></div>`;
 }
 
 function apk(){
   const lb = V.latest_build, order = {recommended:0,experimental:1,fallback:2};
+  const live = V.deliveries.filter(d=>d.channel!=="obsolete"), old = V.deliveries.filter(d=>d.channel==="obsolete");
+  const reg = src("releases"), fromReg = V.deliveries.some(d=>d.source==="register");
   const built = lb ? `<div class="card pad"><div class="ttl" style="font-weight:650;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${ic("cpu")} Dernière APK compilée ${tag("t-warn","non validée")}</div><div class="sub" style="margin-top:4px"><code>${esc(lb.sha)}</code> · ${esc(lb.ref)} · ${fmt(lb.t)}</div><div class="sub">${esc(lb.text)}</div><div style="margin-top:8px">${ghLink("actions/runs/"+lb.run,"Voir la compilation "+ic("ext"))}</div><p class="note">Compilée et testée automatiquement, mais pas encore validée pour la route : préfère l'APK recommandée.</p></div>` : "";
-  return `<div class="grid">${[...V.deliveries].sort((a,b)=>(order[a.channel]??9)-(order[b.channel]??9)).map(x=>apkCard(x,true)).join("")}${built}</div>
-   <p class="note">Télécharger ouvre les artefacts de la compilation GitHub (connexion GitHub nécessaire). Vérifie le SHA-256 avant d'installer.</p>`;
+  const obs = old.length ? `<details class="card pad obs"><summary>${old.length} APK obsolète${old.length>1?"s":""} : ne pas installer</summary>${old.map(d=>`<div class="obsrow"><s>${esc(d.name)}</s> <span class="sub">code ${esc(d.version_code)} · <code>${esc(d.commit)}</code>${d.file?` · ${esc(d.file)}`:""}</span></div>`).join("")}</details>` : "";
+  return `<div class="grid">${[...live].sort((a,b)=>(order[a.channel]??9)-(order[b.channel]??9)).map(x=>apkCard(x,true)).join("")}${built}${obs}</div>
+   <p class="note">${fromReg?`Liste lue dans le registre des livraisons (${esc(reg.detail||"")}, ${ago(reg.t)}) ; verdict d'installation calculé sur les versionCode.`:`Registre des livraisons non trouvé : liste déclarée par les fils.`} Télécharger ouvre les artefacts de la compilation GitHub (connexion GitHub nécessaire). Vérifie le SHA-256 avant d'installer.</p>`;
 }
 
 function historique(){

@@ -112,7 +112,13 @@ présenté comme validé en voiture.
 | ktlint, detekt, compilation | verts |
 | CI GitHub (run 50144629192) | verte, y compris le démarrage sur émulateur et le contrôle de version |
 
-**Campagne émulateur 1** (APK candidate 1, PC de Guillaume) : aucun plantage ni ANR, la mise à niveau depuis l'Alpha 3 conserve le garage. Elle a relevé trois anomalies prioritaires (Amiens à 50 %, « Remplacer », recherche) et des défauts légers, tous corrigés dans la candidate 2 sauf ceux de la section 6. **Le rejeu ciblé de la candidate 2 est en cours.**
+**Campagne émulateur 1** (APK candidate 1, PC de Guillaume) : aucun plantage ni ANR, la mise à niveau depuis l'Alpha 3 conserve le garage. Elle a relevé trois anomalies prioritaires (Amiens à 50 %, « Remplacer », recherche) et des défauts légers, tous corrigés dans la candidate 2 sauf ceux de la section 6. **Rejeu ciblé de la candidate 2** (`39e88c3f`, 17/12 soir) : corrigés et vérifiés sur émulateur : mise à niveau
+(garage identique), A1 (Amiens 30 → 50 %), A2 (Remplacer une seule borne), A6 (carte de reprise), A7 (niveau par
+véhicule), V1 à V3, panneau et notification, laboratoire énergétique, diagnostics, OBD2 simulé, télémétrie éteinte par
+défaut. Android Auto non testable sur cet émulateur. **Anomalies restantes** (corrigées dans la candidate suivante,
+voir §6 bis) : A5 toujours présent, Royan 96 % passé de 9 h 01 / 4 recharges à 10 h 14 / 5 recharges, reprise après
+arrêt forcé qui replanifie tout et oublie la borne remplacée, « ±14979497 points » après une navigation interrompue,
+`charge_tariffs.tsv.gz` absent de l'APK (prix de recharge par défaut).
 
 ## 5. Validé et non validé
 
@@ -122,7 +128,7 @@ présenté comme validé en voiture.
 | Contrôle d'énergie sur 3 niveaux | oui | non | non | **à faire** |
 | Signe du courant et énergie mesurée | oui (synthétique) | non | non | **à faire** (trajet de 20 min et plus, puis une recharge) |
 | Moteur energy-2.0 | oui (synthétique) | non | non | **à faire** |
-| Planificateur (Amiens, Royan, Remplacer) | oui | candidate 1, puis rejeu de la candidate 2 en cours | non | non |
+| Planificateur (Amiens, Royan, Remplacer) | oui | candidate 2 : Amiens 50 % et Remplacer OK ; A5 et Royan KO | non | non |
 | Retour en navigation, panneau, notification | oui | candidate 1 OK | non | non |
 | Notification sur One UI (Now Bar, écran verrouillé) | non | non | **à faire** | — |
 | Android Auto Domicile/Travail, correctif `updateTrip` | oui | non | non | **à faire** |
@@ -140,6 +146,13 @@ présenté comme validé en voiture.
 8. **Écran** : chevauchement de la barre d'état en paysage (V3) ; « Tout mettre à jour (38 Mo) » après un téléchargement (cause probablement upstream, non vérifiée).
 9. **Plantage Android Auto de 18h52** : cause non établie. Les exports OBD complets du 16 et du 17/12 (684 échanges) n'ont pas encore été fournis, donc les 34 erreurs Bluetooth ne sont pas reclassées.
 10. **Licences** : MET Norway (CC BY 4.0, attribution dans « À propos »), OBDb (CC BY-SA, à prévenir avant une diffusion publique), ev-database utilisé seulement comme référence documentaire.
+
+## 6 bis. Anomalies du rejeu de la candidate 2 (en cours de correction)
+1. A5 : à 30 %, l'itinéraire affiché (1 h 06 avec recharge) n'est pas le plus rapide (1 h 02 sans recharge) et toucher la carte ne change rien.
+2. Royan 96 % : 10 h 14 et 5 recharges contre 9 h 01 et 4 avec la candidate 1. Cause à établir (energy-2.0 plus prudent par temps froid, ou défaut).
+3. Reprise après arrêt forcé : tout le trajet est recalculé (10 h 57 au lieu de 10 h 17) et la borne remplacée est oubliée.
+4. Écran Véhicule : « ±14979497 points » après une navigation interrompue ; niveau perdu au changement de véhicule dans ce cas.
+5. `charge_tariffs.tsv.gz` introuvable : l'APK ne contient que le `.tsv` (déjà le cas en candidate 1) ; les prix de recharge retombent sur les valeurs par défaut.
 
 ## 7. Essais physiques demandés
 1. Assistant de connexion, puis reconnexion automatique au lancement suivant.

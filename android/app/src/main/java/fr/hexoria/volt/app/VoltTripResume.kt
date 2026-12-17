@@ -36,7 +36,7 @@ object VoltTripResume {
     /** Stopping the guidance this close to one of VoltNav's charging stops is a pause, not a cancelled trip. */
     private const val PAUSE_NEAR_CHARGER_KM = 1.0
 
-    private val main = Handler(Looper.getMainLooper())
+    private val main by lazy { Handler(Looper.getMainLooper()) }
     private var appContext: Context? = null
     private val periodic = object : Runnable {
         override fun run() {
@@ -154,7 +154,11 @@ object VoltTripResume {
     @JvmStatic
     fun onStartup(activity: Activity) {
         val controller = RoutingController.get()
-        if (!controller.hasSavedRoute()) return
+        if (!controller.hasSavedRoute()) {
+            // Organic Maps' own fallback, unchanged when there is nothing saved.
+            controller.restoreRoute()
+            return
+        }
         val snapshot = load()
         if (snapshot == null) {
             controller.restoreRoute()

@@ -57,6 +57,14 @@ class TollTariffFileTest {
         assertNull(open.passages.single().exitId)
         val noExit = TollMatcher.match(listOf("Auxerre Nord"), tables)
         assertEquals(listOf("AUXERRE NORD"), noExit.unmatched)
+
+        // Two map nodes for one booth are one passage; « Péage du » is a prefix like « Péage de ».
+        val doubled = TollMatcher.match(
+            listOf("Péage d'Auxerre Nord", "Auxerre Nord", "Péage du Beaune Nord", "Beaune Nord"),
+            tables,
+        )
+        assertEquals(listOf(TollPassage("APRR", "AUXERRE NORD", "BEAUNE NORD")), doubled.passages)
+        assertTrue(doubled.complete)
     }
 
     @Test

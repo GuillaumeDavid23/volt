@@ -22,7 +22,9 @@ object TollMatcher {
         val passages = ArrayList<TollPassage>()
         val unmatched = ArrayList<String>()
         var entry: Station? = null
-        for (name in booths) {
+        // The map often has several nodes for one booth (both carriageways, lanes): one passage, not entry and exit.
+        val distinct = booths.filterIndexed { i, name -> i == 0 || key(name) != key(booths[i - 1]) }
+        for (name in distinct) {
             val station = resolve(name, index)
             when {
                 station == null -> unmatched += name
@@ -48,12 +50,15 @@ object TollMatcher {
     }
 
     private fun resolve(name: String, index: Map<String, List<Station>>): Station? {
-        val key = PREFIXES.fold(TollTariffFile.normalize(name)) { n, p -> n.removePrefix(p) }.trim()
+        val key = key(name)
         // Same station name in several networks (or years of one network) of different networks: ambiguous.
         val hits = index[key].orEmpty().distinctBy { it.table.network to it.id }
         return hits.singleOrNull()
     }
 
-    /** Map names often add « Péage de », « Gare de péage de », « Barrière de péage de ». */
-    private val PREFIXES = listOf("gare de peage de ", "barriere de peage de ", "peage de ", "gare de ")
+    private fun key(name: String) = PREFIXES.fold(TollTariffFile.normalize(name)) { n, p -> n.removePrefix(p) }.trim()
+
+    /** Map names often add « Péage de », « Péage du », « Gare de péage d' », « Barrière de péage de ». */
+    private val PREFIXES = listOf("gare de peage ", "barriere de peage ", "peage ", "gare ")
+        .flatMap { p -> listOf("de la ", "de l ", "des ", "du ", "de ", "d ").map { p + it } }
 }

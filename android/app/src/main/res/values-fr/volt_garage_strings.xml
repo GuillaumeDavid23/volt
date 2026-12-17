@@ -102,7 +102,7 @@
   <string name="volt_cost_energy_missing">Coût de l\'énergie inconnu</string>
   <string name="volt_cost_no_toll">sans péage</string>
   <string name="volt_cost_toll">péage ≈ %1$s (grille APRR/AREA)</string>
-  <string name="volt_cost_toll_unknown">péage sur %1$d km, prix inconnu</string>
+  <string name="volt_cost_toll_unknown">péage sur %1$d km, prix inconnu (seules les grilles APRR et AREA sont connues)</string>
   <string name="volt_cost_toll_unchecked">péages non vérifiés</string>
   <string name="volt_cost_hint_estimated">Prix indicatifs · touchez pour mettre les vôtres</string>
   <string name="volt_cost_hint_own">Vos prix · touchez pour les modifier</string>

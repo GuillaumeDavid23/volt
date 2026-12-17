@@ -42,6 +42,14 @@ data class RangeEstimate(
     val consumptionBasis: ConsumptionBasis,
     /** Consumption behind [km], in Wh/km at [RangeEstimator.RANGE_SPEED_KMH]. */
     val whKm: Double,
+    /**
+     * Same energy and engine at [RangeEstimator.MOTORWAY_SPEED_KMH] (central estimate, like [km]): the figure to
+     * compare with a motorway trip plan, which also keeps a safety margin (A8: 314 km shown, a charge planned at
+     * 198 km on the motorway to Royan). Null when the engine gives nothing usable at that speed.
+     */
+    val motorwayKm: Double? = null,
+    /** Outside temperature the estimate was made at (reading, forecast or seasonal default); null when unknown. */
+    val outsideTempC: Double? = null,
 )
 
 /**
@@ -56,6 +64,9 @@ data class RangeEstimate(
 object RangeEstimator {
     /** Typical mixed driving speed, the same as before the audit. */
     const val RANGE_SPEED_KMH = 80.0
+
+    /** French motorway speed limit: the second figure of the dashboard. */
+    const val MOTORWAY_SPEED_KMH = 130.0
 
     /** Half-width of the band: learned consumption, model at a known temperature, model alone. */
     const val LEARNED_SPREAD = 0.10
@@ -107,17 +118,36 @@ object RangeEstimator {
         } else {
             TripConditions()
         }
-        val whKm = estimator.segmentKwh(RouteSegment(PER_KM_DISTANCE, RANGE_SPEED_KMH), conditions) /
-            PER_KM_DISTANCE * WH_PER_KWH
+        val whKm = whKmAt(estimator, RANGE_SPEED_KMH, conditions)
         if (!(whKm > 0) || !energy.isFinite() || energy < 0) return null
         val km = energy / whKm * WH_PER_KWH
+        val motorwayKm = whKmAt(estimator, MOTORWAY_SPEED_KMH, conditions).takeIf { it > 0 }
+            ?.let { energy / it * WH_PER_KWH }
+        val usedTemp = if (estimator.physics != null) {
+            estimator.environment.resolve(RouteSegment(PER_KM_DISTANCE, RANGE_SPEED_KMH), conditions).first.outsideTempC
+        } else {
+            temperature
+        }
         val spread = when (basis) {
             ConsumptionBasis.LEARNED -> LEARNED_SPREAD
             ConsumptionBasis.MODEL_AT_TEMPERATURE -> TEMPERATURE_SPREAD
             ConsumptionBasis.MODEL_ONLY -> MODEL_SPREAD
         }
-        return RangeEstimate(km, km / (1 + spread), km / (1 - spread), energy, energyBasis, basis, whKm)
+        return RangeEstimate(
+            km,
+            km / (1 + spread),
+            km / (1 - spread),
+            energy,
+            energyBasis,
+            basis,
+            whKm,
+            motorwayKm,
+            usedTemp,
+        )
     }
+
+    private fun whKmAt(estimator: EnergyConsumptionEstimator, speedKmh: Double, conditions: TripConditions): Double =
+        estimator.segmentKwh(RouteSegment(PER_KM_DISTANCE, speedKmh), conditions) / PER_KM_DISTANCE * WH_PER_KWH
 
     private const val PERCENT = 100.0
     private const val MIN_SOC_FOR_RATIO = 1.0

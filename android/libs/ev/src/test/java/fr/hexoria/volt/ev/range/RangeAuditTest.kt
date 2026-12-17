@@ -87,6 +87,15 @@ class RangeAuditTest {
     }
 
     @Test
+    fun theMotorwayFigureAndTemperatureAreGivenWithTheRange() {
+        // A8 (Alpha 4 campaign): 314 km on the dashboard, a charge planned at 198 km on the motorway to Royan.
+        val r = RangeEstimator.estimate(reading(energyKwh = 13.52, outsideTempC = 2.0), 46.3, model, false)!!
+        assertNotNull(r.motorwayKm)
+        assertTrue("${r.motorwayKm} < ${r.km}", r.motorwayKm!! < r.km * 0.8)
+        assertEquals(2.0, r.outsideTempC!!, 0.0)
+    }
+
+    @Test
     fun theLearnerCountsKwhLikeTheRangeSoTheSohIsNotCountedTwice() {
         val published = mutableListOf<LearnedConsumption>()
         val learner = ConsumptionLearner({ 46.3 }) { published += it }

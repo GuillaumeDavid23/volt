@@ -1,0 +1,38 @@
+# Private status dashboard reachable only through Tailscale. Nothing is published on the NAS network.
+# Installation: INSTALL.md (same folder).
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: projets
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_HOSTNAME: projets
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"          # no /dev/net/tun nor extra privileges needed on the NAS
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - ./tailscale-state:/var/lib/tailscale
+      - ./serve.json:/config/serve.json:ro
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    # Run as the NAS account that owns this folder and the secret files (id -u / id -g on the NAS).
+    user: "${DASH_UID:-1000}:${DASH_GID:-1000}"
+    network_mode: service:tailscale   # shares the Tailscale network namespace: only the tailnet can reach it
+    depends_on: [tailscale]
+    environment:
+      LISTEN_HOST: 127.0.0.1
+      SYNC_INTERVAL: "60"
+    volumes:
+      - ./projects.json:/config/projects.json:ro
+      - ./dashboard-data:/data
+    secrets:
+      - github_token
+    restart: unless-stopped
+
+secrets:
+  github_token:
+    file: ./github_token.txt

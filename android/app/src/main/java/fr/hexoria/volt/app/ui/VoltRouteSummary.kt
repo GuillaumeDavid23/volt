@@ -32,15 +32,15 @@ object VoltRouteSummary {
         val carPlanning = info != null && controller.isPlanning && controller.isVehicleRouterType &&
             !controller.isFollowingTrack
         VoltRouteVehicle.bind(anchor, carPlanning)
-        VoltRouteCost.bind(anchor, carPlanning)
         val ctx = anchor.context
-        // Electric trip: the panel carries the total time and the arrival level; the time line would repeat the
-        // driving time only, and the battery row says where the departure level comes from.
+        // Electric trip: the trip sheet carries the total, the arrival level, the costs and the departure level (in
+        // its timeline); the time line, the battery row and the cost row would only repeat them.
         val panel = VoltTripPanel.bind(anchor, info?.takeIf { carPlanning })
+        VoltRouteCost.bind(anchor, carPlanning && !panel)
         if (panel) anchor.isVisible = false
         val arrival = info?.takeIf { controller.isVehicleRouterType && !controller.isFollowingTrack && !panel }
             ?.let { VoltNavBattery.arrivalLine(ctx, it) }
-        val line = arrival ?: if (panel) departureLine(anchor) else departurePrompt(anchor, carPlanning)
+        val line = arrival ?: if (panel) null else departurePrompt(anchor, carPlanning)
         row.isVisible = line != null
         if (line == null) return
         row.setOnClickListener { askLevel(anchor, info) }
@@ -62,20 +62,6 @@ object VoltRouteSummary {
             fr.hexoria.volt.app.VoltTripPrep.onInputsChanged()
             bind(anchor, info)
         }
-    }
-
-    /**
-     * Departure level of an electric trip being prepared: the reading, or the simulated full start, or nothing
-     * (the panel then asks for it in its own card).
-     */
-    private fun departureLine(anchor: View): VoltNavBattery.Line? {
-        val ctx = anchor.context
-        val what = when {
-            fr.hexoria.volt.app.VoltTripPrep.isAssumingFull() -> ctx.getString(R.string.volt_route_departure_full)
-            fr.hexoria.volt.ev.VoltVehicle.freshBattery() == null -> return null
-            else -> VoltBatteryUi.provenanceLines(ctx).firstOrNull() ?: return null
-        }
-        return VoltNavBattery.Line(ctx.getString(R.string.volt_route_departure, what), VoltNavBattery.Level.NORMAL)
     }
 
     /** An electric vehicle without a usable level: ask for it here rather than hide the battery. */

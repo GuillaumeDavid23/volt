@@ -12,19 +12,42 @@
   tools:visibility="visible">
 
   <TextView
+    android:id="@+id/volt_trip_destination"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:visibility="gone"
+    tools:text="Vers Royan"
+    tools:visibility="visible" />
+
+  <!-- Total time with charging (headline) followed by the distance in a smaller span. -->
+  <TextView
     android:id="@+id/volt_trip_total"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:textAppearance="@style/Volt.TextAppearance.Value"
-    tools:text="8 h 10 · 681 km" />
+    android:textAppearance="@style/Volt.TextAppearance.TripTotal"
+    tools:text="9 h 42  681 km" />
 
   <TextView
     android:id="@+id/volt_trip_facts"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/volt_space_xxs"
+    android:textAppearance="@style/Volt.TextAppearance.Strong"
+    tools:text="Arrivée 02:25 · 3 recharges (2 h 17)" />
+
+  <!-- Energy facts; a tap sets one's own prices. -->
+  <TextView
+    android:id="@+id/volt_trip_energy"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?selectableItemBackground"
+    android:minHeight="@dimen/volt_touch_min"
+    android:gravity="center_vertical"
     android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-    tools:text="Arrivée vers 18:42 · 4 recharges · 16 % à l'arrivée" />
+    tools:text="15 % à l'arrivée · ≈ 38,40 € d'énergie · péage inconnu" />
 
   <LinearLayout
     android:id="@+id/volt_trip_status"

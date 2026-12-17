@@ -25,13 +25,13 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltSetup
@@ -573,7 +573,7 @@ class ObdLabFragment : Fragment() {
         val profile = obd.profile
         val soc = obd.readings[profile.navigationSoc]
         if (soc == null || System.currentTimeMillis() - soc.timestampMs > APPROVAL_MAX_AGE_MS) {
-            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_approve_need_reading)
+            MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_obd_approve_need_reading)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -585,7 +585,7 @@ class ObdLabFragment : Fragment() {
         } else {
             ""
         }
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_obd_approve)
             .setMessage(getString(R.string.volt_obd_approve_question, value) + warning)
             .setPositiveButton(R.string.volt_obd_approve_yes) { _, _ ->
@@ -601,7 +601,7 @@ class ObdLabFragment : Fragment() {
         val ctx = requireContext()
         val files = VoltSetup.readingsStore(ctx).files()
         if (files.isEmpty()) {
-            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_export_none)
+            MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_obd_export_none)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -647,7 +647,7 @@ class ObdLabFragment : Fragment() {
         val ctx = requireContext()
         val files = VoltSetup.diagnosticJournal(ctx).files()
         if (files.isEmpty()) {
-            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_export_none)
+            MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_obd_export_none)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -681,7 +681,7 @@ class ObdLabFragment : Fragment() {
             addView(range)
             addView(temp)
         }
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_field_note)
             .setView(box)
             .setPositiveButton(R.string.volt_field_note_save) { _, _ ->

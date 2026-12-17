@@ -1,12 +1,12 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
-import androidx.appcompat.app.AlertDialog
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.routing.RouteChange
@@ -77,7 +77,7 @@ object VoltRouteChanges {
     private fun show(delta: RouteDelta, added: List<Int>) {
         val app = appContext ?: return
         val activity = MwmApplication.from(app).topActivity ?: return
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.volt_route_change_title)
             .setMessage(describe(activity, delta))
             .setPositiveButton(R.string.volt_route_change_keep, null)

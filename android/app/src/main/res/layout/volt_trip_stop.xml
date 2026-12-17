@@ -1,84 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One step of the trip timeline: a charging stop (bolt, battery bar, actions), a driver's stop or the arrival. -->
+<!-- One step of the trip timeline (VoltTripSheetView): a rail (icon and the line to the next step), then the step.
+     A charge shows its essentials; a tap opens its technical line and its actions. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
-  android:layout_width="match_parent"
-  android:layout_height="wrap_content"
-  android:orientation="horizontal"
-  android:paddingTop="@dimen/volt_space_s"
-  android:paddingBottom="@dimen/volt_space_s">
+  style="@style/Volt.TimelineStep">
 
-  <ImageView
-    android:id="@+id/volt_trip_stop_icon"
-    android:layout_width="32dp"
-    android:layout_height="32dp"
-    android:background="@drawable/bg_volt_icon_tile"
-    android:importantForAccessibility="no"
-    android:padding="6dp"
-    app:srcCompat="@drawable/ic_volt_battery"
-    app:tint="@color/volt_brand" />
+  <LinearLayout
+    android:layout_width="@dimen/volt_timeline_rail"
+    android:layout_height="match_parent"
+    android:gravity="center_horizontal"
+    android:orientation="vertical">
+
+    <ImageView
+      android:id="@+id/volt_trip_stop_icon"
+      android:layout_width="@dimen/volt_timeline_icon"
+      android:layout_height="@dimen/volt_timeline_icon"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:importantForAccessibility="no"
+      app:srcCompat="@drawable/ic_volt_charging"
+      app:tint="@color/volt_brand" />
+
+    <View
+      android:id="@+id/volt_trip_stop_rail"
+      android:layout_width="@dimen/volt_timeline_line"
+      android:layout_height="0dp"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:layout_weight="1"
+      android:background="@color/volt_divider" />
+  </LinearLayout>
 
   <LinearLayout
     android:layout_width="0dp"
     android:layout_height="wrap_content"
-    android:layout_marginStart="@dimen/volt_space_m"
+    android:layout_marginStart="@dimen/volt_space_s"
     android:layout_weight="1"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:paddingTop="@dimen/volt_space_s"
+    android:paddingBottom="@dimen/volt_space_m">
 
     <TextView
       android:id="@+id/volt_trip_stop_name"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:textAppearance="@style/Volt.TextAppearance.Body"
-      android:textStyle="bold"
-      tools:text="Lidl France · Rouen" />
+      android:textAppearance="@style/Volt.TextAppearance.Strong"
+      tools:text="Ionity Aire de Poitiers Sud" />
 
     <TextView
       android:id="@+id/volt_trip_stop_line1"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xxs"
       android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-      tools:text="km 133 · 120 kW (voiture : 100 kW max) · disponibilité inconnue" />
+      tools:text="180 km · arr. 18:53 · 14 % → 72 %" />
 
     <TextView
       android:id="@+id/volt_trip_stop_line2"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-      tools:text="Arrivée 36 % → départ 73 % · 24 min · ≈ 10,30 €" />
+      tools:text="Recharge 45 min · ≈ 13,80 €" />
 
     <ProgressBar
       android:id="@+id/volt_trip_stop_bar"
       style="?android:attr/progressBarStyleHorizontal"
       android:layout_width="match_parent"
-      android:layout_height="6dp"
+      android:layout_height="@dimen/volt_soc_bar_height"
       android:layout_marginTop="@dimen/volt_space_xs"
       android:max="100"
-      android:progressTint="@color/volt_success"
-      android:secondaryProgressTint="@color/volt_brand"
-      tools:progress="36"
-      tools:secondaryProgress="73" />
+      android:progressDrawable="@drawable/volt_progress_soc"
+      tools:progress="14"
+      tools:secondaryProgress="72" />
 
+    <!-- Collapsed by default: technical line and actions of a charge. -->
     <LinearLayout
       android:id="@+id/volt_trip_stop_actions"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:orientation="horizontal">
+      android:orientation="vertical"
+      android:visibility="gone"
+      tools:visibility="visible">
 
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_trip_stop_details"
-        style="@style/Volt.Button.Text"
-        android:layout_width="wrap_content"
+      <TextView
+        android:id="@+id/volt_trip_stop_tech"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/volt_trip_stop_details" />
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="Borne 350 kW · la voiture accepte 100 kW au plus · disponibilité inconnue" />
 
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_trip_stop_remove"
-        style="@style/Volt.Button.Text"
-        android:layout_width="wrap_content"
+      <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/volt_trip_stop_remove" />
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_trip_stop_remove"
+          style="@style/Volt.Button.Text"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_trip_stop_replace" />
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_trip_stop_details"
+          style="@style/Volt.Button.Text"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_trip_stop_details" />
+      </LinearLayout>
     </LinearLayout>
   </LinearLayout>
 </LinearLayout>

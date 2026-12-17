@@ -20,7 +20,8 @@ object VoltNavButtons {
     fun install(activity: Activity) {
         val decor = activity.window.decorView
         decor.viewTreeObserver.addOnGlobalLayoutListener {
-            if (RoutingController.get().isNavigating) follow(decor)
+            val routing = RoutingController.get()
+            if (routing.isNavigating) follow(decor) else besidePlanningSheet(decor, routing.isPlanning)
         }
     }
 
@@ -34,6 +35,27 @@ object VoltNavButtons {
         // Collapsed top edge: the sheet may be expanded or sliding, the buttons follow its resting place.
         val collapsedTop = boxOf(root).bottom - header.height - navBar
         FRAMES.forEach { id -> root.findViewById<View>(id)?.let { place(it, panel, collapsedTop) } }
+    }
+
+    /**
+     * Route planning in landscape or on a tablet: the sheet is a side panel at the start edge, full height, and the
+     * layers button (top start) sat under it. It moves beside the panel; back in place otherwise. In portrait the
+     * bottom sheet already moves the right column (MapButtonsController.move) and its peek ends at the summary.
+     */
+    @JvmStatic
+    fun besidePlanningSheet(root: View, planning: Boolean) {
+        val top = root.findViewById<View>(R.id.map_buttons_top) ?: return
+        val sheet = root.findViewById<View>(R.id.routing_sheet_frame)
+        val parent = top.parent as? View ?: return
+        var shift = 0f
+        if (planning && sheet?.isShown == true && sheet.width > 0) {
+            val panel = boxOf(sheet)
+            val box = boxOf(top).apply { offset(-top.translationX.toInt(), 0) }
+            // A side panel leaves room for the button beside it (a portrait phone sheet spans the whole width).
+            val room = boxOf(parent).right - panel.right >= box.width()
+            if (room && box.left < panel.right && box.right > panel.left) shift = (panel.right - box.left).toFloat()
+        }
+        if (top.translationX != shift) top.translationX = shift
     }
 
     private fun boxOf(view: View): Rect {

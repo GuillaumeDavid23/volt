@@ -46,9 +46,6 @@
 
       <include layout="@layout/volt_route_cost" />
 
-      <!-- VoltNav: driving and charging times, routes compared, timeline of the trip. -->
-      <include layout="@layout/volt_trip_details" />
-
       <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/time_elevation_line"
         android:layout_width="match_parent"
@@ -144,6 +141,9 @@
         tools:visibility="visible" />
     </FrameLayout>
   </LinearLayout>
+
+  <!-- VoltNav: routes compared, timeline of the trip, technical details; full width below the summary. -->
+  <include layout="@layout/volt_trip_details" />
 
   <!-- Transit summary tile (see @layout/transit_summary_tile). Full-width and self-contained. -->
   <include

@@ -55,26 +55,35 @@ object VoltRouteCost {
             isVisible = line != null
             text = line
         }
-        row.setOnClickListener {
-            val vehicle = VoltGarage.selected(ctx)
-            if (vehicle == null) {
-                ctx.startActivity(Intent(ctx, VoltGarageActivity::class.java))
-            } else {
-                VoltTariffsDialog.show(ctx, vehicle) { bind(anchor, true) }
-            }
-        }
+        row.setOnClickListener { editPrices(ctx) { bind(anchor, true) } }
     }
 
-    /** « ≈ 38 € d'énergie » or « coût de l'énergie inconnu » for the compact line; null without a route. */
-    @JvmStatic
-    fun shortEnergy(ctx: Context): String? =
-        (checkedOption()?.energyCost ?: quote(ctx)?.first?.energy)?.let { energyText(ctx, it) }
+    /**
+     * Tolls of the route on screen for the trip sheet: the priced short text when a grid matched its booths
+     * (« péage ≈ 31,20 € »), and the full explanation for the details; null without a route.
+     */
+    fun tollTexts(ctx: Context): Pair<String?, String>? {
+        val (cost, facts) = quote(ctx) ?: return null
+        val priced = (cost.toll as? TollEstimate.Priced)?.let {
+            ctx.getString(R.string.volt_trip_toll_priced, euros(ctx, it.eur))
+        }
+        return priced to tollText(ctx, cost, facts)
+    }
 
-    /** The shown electric route with its checked figures, for the current request only. */
-    private fun checkedOption(): TripOption? {
-        if (!VoltTripPrep.applies()) return null
-        val state = VoltTripPrep.state()
-        return VoltTripPrep.options.active?.takeIf { it.checked && it.id.generation == state.generation }
+    /** The driver set their own prices for the selected vehicle. */
+    fun ownPrices(ctx: Context): Boolean {
+        val energy = quote(ctx)?.first?.energy as? Money.Known ?: return false
+        return energy.provenance == Provenance.MANUAL
+    }
+
+    /** Opens the price dialog of the selected vehicle (or the garage without one). */
+    fun editPrices(ctx: Context, onDone: () -> Unit) {
+        val vehicle = VoltGarage.selected(ctx)
+        if (vehicle == null) {
+            ctx.startActivity(Intent(ctx, VoltGarageActivity::class.java))
+        } else {
+            VoltTariffsDialog.show(ctx, vehicle) { onDone() }
+        }
     }
 
     @JvmStatic
@@ -219,19 +228,20 @@ object VoltRouteCost {
             is Money.Known -> ctx.getString(R.string.volt_cost_energy, euros(ctx, e.eur))
             is Money.Unknown -> ctx.getString(R.string.volt_cost_energy_missing)
         }
-        val toll = when (cost.toll) {
-            is TollEstimate.NoToll -> ctx.getString(R.string.volt_cost_no_toll)
+        return ctx.getString(R.string.volt_cost_line, energy, tollText(ctx, cost, facts))
+    }
 
-            is TollEstimate.Priced -> ctx.getString(
-                R.string.volt_cost_toll,
-                euros(ctx, (cost.toll as TollEstimate.Priced).eur),
-            )
+    private fun tollText(ctx: Context, cost: RouteCost, facts: RouteFacts): String = when (cost.toll) {
+        is TollEstimate.NoToll -> ctx.getString(R.string.volt_cost_no_toll)
 
-            else -> facts.tolledKm?.takeIf { it > 0 }
-                ?.let { ctx.getString(R.string.volt_cost_toll_unknown, it.roundToInt().coerceAtLeast(1)) }
-                ?: ctx.getString(R.string.volt_cost_toll_unchecked)
-        }
-        return ctx.getString(R.string.volt_cost_line, energy, toll)
+        is TollEstimate.Priced -> ctx.getString(
+            R.string.volt_cost_toll,
+            euros(ctx, (cost.toll as TollEstimate.Priced).eur),
+        )
+
+        else -> facts.tolledKm?.takeIf { it > 0 }
+            ?.let { ctx.getString(R.string.volt_cost_toll_unknown, it.roundToInt().coerceAtLeast(1)) }
+            ?: ctx.getString(R.string.volt_cost_toll_unchecked)
     }
 
     private fun hint(energy: Money): Int = when {

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_trip_total">%1$s · %2$s</string>
-  <string name="volt_trip_arrival_at">Arrivée vers %1$s</string>
   <plurals name="volt_trip_stops">
     <item quantity="one">%d recharge</item>
     <item quantity="other">%d recharges</item>
@@ -26,17 +24,11 @@
   <string name="volt_trip_ask_text">Il sert à prévoir vos recharges. Vous pourrez le corriger à tout moment.</string>
   <string name="volt_trip_ask_level">Indiquer le niveau</string>
   <string name="volt_trip_ask_full">Simuler un départ batterie pleine</string>
-  <string name="volt_trip_alternatives_title">Itinéraires comparés, recharges comprises</string>
-  <string name="volt_trip_alt_title">%1$s · %2$s</string>
-  <string name="volt_trip_alt_active">(affiché)</string>
-  <string name="volt_trip_alt_text">%1$s · %2$s · %3$s</string>
   <string name="volt_trip_alt_toll">avec péage</string>
   <string name="volt_trip_alt_no_toll">sans péage</string>
   <string name="volt_trip_alt_toll_unknown">péage inconnu</string>
-  <string name="volt_trip_alt_infeasible">irréalisable avec ce niveau</string>
   <string name="volt_trip_timeline_title">Trajet</string>
   <string name="volt_trip_start_line">Départ · %1$d %%</string>
-  <string name="volt_trip_stop_where">km %1$d · %2$d kW</string>
   <string name="volt_trip_stop_car_max">la voiture accepte %1$d kW au plus</string>
   <string name="volt_trip_availability_unknown">disponibilité inconnue</string>
   <string name="volt_trip_stop_no_charge">Arrivée %1$d %% · pas de recharge nécessaire ici</string>
@@ -44,7 +36,6 @@
   <string name="volt_trip_stop_cost">≈ %1$s (estimé)</string>
   <string name="volt_trip_stop_cost_published">%1$s</string>
   <string name="volt_trip_stop_cost_partial">%1$s + frais éventuels</string>
-  <string name="volt_trip_arrival_line">Arrivée · %1$d %%</string>
   <string name="volt_trip_user_stop">Votre étape</string>
   <string name="volt_trip_stop_details">Détails</string>
   <string name="volt_trip_stop_remove">Retirer</string>
@@ -85,4 +76,49 @@
   <string name="volt_trip_check_availability">Vérifier l\'état des bornes (environ 7 Mo)</string>
   <string name="volt_trip_availability_failed">L\'état des bornes n\'a pas pu être téléchargé.</string>
   <string name="volt_maps_dl_more">Téléchargement de la carte %1$s (%2$s) pour la borne choisie…</string>
+  <string name="volt_trip_destination">Vers %1$s</string>
+  <string name="volt_trip_facts_line">Arrivée %1$s · %2$s</string>
+  <plurals name="volt_trip_charges_time">
+    <item quantity="one">%1$d recharge (%2$s)</item>
+    <item quantity="other">%1$d recharges (%2$s)</item>
+  </plurals>
+  <string name="volt_trip_toll_priced">péage ≈ %1$s</string>
+  <string name="volt_trip_toll_price_unknown">péage, prix inconnu</string>
+  <string name="volt_trip_toll_unchecked">péage inconnu</string>
+  <string name="volt_trip_routes_title">Itinéraires, recharges comprises</string>
+  <string name="volt_trip_tag_fastest">Le plus rapide</string>
+  <string name="volt_trip_tag_no_toll">Sans péage</string>
+  <string name="volt_trip_tag_cheapest">Le moins cher</string>
+  <string name="volt_trip_tag_fewest">Moins de recharges</string>
+  <string name="volt_trip_card_line">%1$d km · %2$s</string>
+  <string name="volt_trip_delta_min_more">+%1$d min</string>
+  <string name="volt_trip_delta_min_less">−%1$d min</string>
+  <string name="volt_trip_delta_eur_more">+%1$s</string>
+  <string name="volt_trip_delta_eur_less">−%1$s</string>
+  <string name="volt_trip_delta_same">équivalent</string>
+  <string name="volt_trip_card_shown">Affiché</string>
+  <string name="volt_trip_card_infeasible">Irréalisable avec ce niveau</string>
+  <string name="volt_trip_departure_unknown">Départ · niveau à indiquer</string>
+  <string name="volt_trip_charge_line">%1$d km · arr. %2$s · %3$d %% → %4$d %%</string>
+  <string name="volt_trip_charge_time">Recharge %1$s</string>
+  <string name="volt_trip_station_power">Borne %1$d kW</string>
+  <string name="volt_trip_arrival_title">Arrivée</string>
+  <string name="volt_trip_arrival_detail">arr. %1$s · %2$d %% à l\'arrivée</string>
+  <string name="volt_trip_stop_replace">Remplacer</string>
+  <string name="volt_trip_more">Plus de détails</string>
+  <string name="volt_trip_less">Moins de détails</string>
+  <string name="volt_trip_set_prices">Indiquer mes prix</string>
+  <string name="volt_trip_prices_indicative">Prix indicatifs, non mesurés</string>
+  <string name="volt_trip_prices_own">Vos prix</string>
+  <string name="volt_trip_km">%1$d km</string>
+  <string name="volt_trip_card_cost">≈ %1$s</string>
+  <string name="volt_trip_card_cost_unknown">coût inconnu</string>
+  <plurals name="volt_trip_delta_stops_more">
+    <item quantity="one">+%d recharge</item>
+    <item quantity="other">+%d recharges</item>
+  </plurals>
+  <plurals name="volt_trip_delta_stops_less">
+    <item quantity="one">−%d recharge</item>
+    <item quantity="other">−%d recharges</item>
+  </plurals>
 </resources>

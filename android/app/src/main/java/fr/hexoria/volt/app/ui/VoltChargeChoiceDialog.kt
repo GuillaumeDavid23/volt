@@ -8,9 +8,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
@@ -59,7 +59,7 @@ object VoltChargeChoiceDialog {
         val perEuro = numberField(form, R.string.volt_choice_seconds_per_euro, c.secondsPerEuro)
         perEuro.hint = ctx.getString(R.string.volt_choice_seconds_per_euro_hint, c.strategy.secondsPerEuro.roundToInt())
         form.addView(TextView(ctx).apply { setText(R.string.volt_choice_note) })
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.volt_choice_title, vehicle.name))
             .setView(ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
@@ -99,7 +99,7 @@ object VoltChargeChoiceDialog {
         button.setOnClickListener {
             val all = (VoltRouteCharging.networks + chosen).distinct()
             val checked = BooleanArray(all.size) { all[it] in chosen }
-            AlertDialog.Builder(ctx)
+            MaterialAlertDialogBuilder(ctx)
                 .setTitle(title)
                 .setMultiChoiceItems(all.toTypedArray(), checked) { _, i, on -> checked[i] = on }
                 .setPositiveButton(R.string.ok) { _, _ ->

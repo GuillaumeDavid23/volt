@@ -1,0 +1,131 @@
+package fr.hexoria.volt.app.ui
+
+import android.app.Application
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import app.organicmaps.R
+import fr.hexoria.volt.ev.trip.TripOption
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The preparation sheet shows exactly the figures of the shown TripOption (Alpha 4: one source for every line). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
+class VoltTripSheetViewTest {
+    private fun panel(
+        input: VoltTripSheetView.Input,
+        actions: VoltTripSheetView.Actions = object :
+            VoltTripSheetView.Actions {},
+    ): View {
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
+            .setup().get()
+        val p = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, null)
+        VoltTripSheetView.bind(
+            p.findViewById(R.id.volt_trip_header),
+            p.findViewById(R.id.volt_trip_details),
+            input,
+            actions,
+        )
+        return p
+    }
+
+    /** Visible text with no-break and narrow spaces as plain spaces (locale data differs between JDKs). */
+    private fun View.text(id: Int) = findViewById<TextView>(id).text.toString().replace(Regex("[\u00A0\u202F]"), " ")
+
+    private fun View.timeline(): List<View> =
+        findViewById<LinearLayout>(R.id.volt_trip_timeline).let { l -> (0 until l.childCount).map(l::getChildAt) }
+
+    @Test
+    fun royanSummaryReadsTheTripOption() {
+        val p = panel(VoltTripSamples.royanInput())
+        val o: TripOption = VoltTripSamples.royan
+        val ctx = p.context
+        // 7 h 25 of driving + 2 h 17 of charging.
+        assertEquals("9 h 42  681 km", p.text(R.id.volt_trip_total))
+        assertEquals("9 h 42", VoltTripSheetView.duration(ctx, o.totalS).replace('\u00A0', ' '))
+        assertEquals("Arrivée 02:25 · 3 recharges (2 h 17)", p.text(R.id.volt_trip_facts))
+        assertEquals("15 % à l'arrivée · ≈ 38,40 € d'énergie · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
+    }
+
+    @Test
+    fun routeCardsShowEachOptionTotalAndItsTradeOff() {
+        val p = panel(VoltTripSamples.royanInput(routes = 3))
+        val list = p.findViewById<LinearLayout>(R.id.volt_trip_alternatives)
+        assertEquals(3, list.childCount)
+        val titles = (0 until 3).map { list.getChildAt(it).text(R.id.volt_trip_alt_title) }
+        assertEquals(listOf("9 h 42", "10 h 06", "10 h 19"), titles)
+        assertTrue(list.getChildAt(0).isSelected)
+        assertEquals("Le plus rapide", list.getChildAt(0).text(R.id.volt_trip_alt_tag))
+        assertEquals("Sans péage", list.getChildAt(1).text(R.id.volt_trip_alt_tag))
+        assertEquals(
+            "+24 min · −3,20 € · +1 recharge",
+            list.getChildAt(1).text(R.id.volt_trip_alt_delta),
+        )
+        assertFalse(list.getChildAt(0).findViewById<View>(R.id.volt_trip_alt_delta).visibility == View.VISIBLE)
+    }
+
+    @Test
+    fun oneTimelineWithReadableNamesAndPlannedLevels() {
+        val steps = panel(VoltTripSamples.royanInput()).timeline()
+        assertEquals(5, steps.size)
+        assertEquals("Départ · 62 %", steps[0].text(R.id.volt_trip_stop_name))
+        assertEquals("Ionity Aire de Poitiers Sud", steps[1].text(R.id.volt_trip_stop_name))
+        assertEquals("180 km · arr. 18:53 · 14 % → 72 %", steps[1].text(R.id.volt_trip_stop_line1))
+        assertTrue(steps[1].text(R.id.volt_trip_stop_line2).startsWith("Recharge 45 min"))
+        assertEquals("TotalEnergies Saintes", steps[3].text(R.id.volt_trip_stop_name))
+        assertEquals("Royan", steps[4].text(R.id.volt_trip_stop_name))
+        assertEquals("arr. 02:25 · 15 % à l'arrivée", steps[4].text(R.id.volt_trip_stop_line1))
+        // Technical line and actions collapsed until the charge is touched; availability never asserted.
+        val actions = steps[1].findViewById<View>(R.id.volt_trip_stop_actions)
+        assertEquals(View.GONE, actions.visibility)
+        steps[1].performClick()
+        assertEquals(View.VISIBLE, actions.visibility)
+        assertTrue(steps[1].text(R.id.volt_trip_stop_tech).endsWith("disponibilité inconnue"))
+        steps[1].performClick()
+    }
+
+    @Test
+    fun replaceAsksToReplanWithoutThatCharger() {
+        var replaced: String? = null
+        val p = panel(
+            VoltTripSamples.royanInput(),
+            object : VoltTripSheetView.Actions {
+                override fun replaceCharger(stationId: String) {
+                    replaced = stationId
+                }
+            },
+        )
+        val step = p.timeline()[2]
+        assertEquals("Remplacer", step.text(R.id.volt_trip_stop_remove))
+        step.findViewById<View>(R.id.volt_trip_stop_remove).performClick()
+        assertEquals("fas", replaced)
+    }
+
+    @Test
+    fun amiensWithoutChargeHasNoCardsNorCharges() {
+        val p = panel(VoltTripSamples.amiensInput())
+        assertEquals("58 min  63 km", p.text(R.id.volt_trip_total))
+        assertEquals("Arrivée 17:41 · sans recharge", p.text(R.id.volt_trip_facts))
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_alternatives_scroll).visibility)
+        assertEquals(listOf("Départ · 62 %", "Amiens"), p.timeline().map { it.text(R.id.volt_trip_stop_name) })
+    }
+
+    @Test
+    fun whilePlanningOnlyTheRouterFiguresShowWithoutChargingClaims() {
+        val p = panel(VoltTripSamples.searchingInput())
+        assertEquals("7 h 25  681 km", p.text(R.id.volt_trip_total))
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_facts).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_energy).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_details).visibility)
+    }
+}

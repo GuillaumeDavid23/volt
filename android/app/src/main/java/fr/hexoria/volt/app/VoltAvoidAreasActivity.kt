@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
@@ -22,6 +21,7 @@ import app.organicmaps.base.BaseToolbarActivity
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.Config
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.routing.AvoidAreasFile
 import fr.hexoria.volt.ev.routing.AvoidZone
 import fr.hexoria.volt.ev.routing.NavigationProfile
@@ -171,7 +171,7 @@ class VoltAvoidAreasFragment : Fragment() {
         val radius = form.findViewById<Spinner>(R.id.volt_avoid_radius).apply { setSelection(1) }
         val duration = form.findViewById<Spinner>(R.id.volt_avoid_duration)
         val strict = form.findViewById<CheckBox>(R.id.volt_avoid_strict)
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.volt_avoid_add)
             .setView(form)
             .setPositiveButton(R.string.ok) { _, _ ->

@@ -28,4 +28,9 @@
   <string name="volt_car_danger_zone">Danger zone</string>
   <string name="volt_car_danger_zone_length">For %1$s</string>
   <string name="volt_car_danger_zone_remaining">⚠ Danger zone · %1$s left</string>
+  <!-- Android Auto: Home and Work tiles of the map screen. -->
+  <string name="volt_car_place_home">Home</string>
+  <string name="volt_car_place_work">Work</string>
+  <string name="volt_car_place_not_set">Set on phone</string>
+  <string name="volt_car_place_set_on_phone">%1$s is not set. On the phone, open a place in VoltNav and choose “%1$s”.</string>
 </resources>

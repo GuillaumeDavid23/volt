@@ -31,9 +31,31 @@ object VoltAutoStops {
      * charges there. */
     private val driverChargers = mutableListOf<Pair<Double, Double>>()
 
+    /** The plan's charge at each driver charger, keyed like [entries]; set with every new plan. */
+    private val driverEntries = LinkedHashMap<String, Entry>()
+
     fun addDriverCharger(lat: Double, lon: Double) {
         driverChargers += lat to lon
     }
+
+    fun setDriverCharges(list: List<Triple<Double, Double, Entry>>) {
+        driverEntries.clear()
+        list.forEach { (lat, lon, e) -> driverEntries[place(lat, lon)] = e }
+    }
+
+    private fun driverEntry(p: RouteMarkData): Entry? = driverEntries.entries.firstOrNull { (key, _) ->
+        val (lat, lon) = key.split(',').map { it.toDouble() }
+        near(p.mLat, p.mLon, lat, lon)
+    }?.value
+
+    /** A stop where the plan charges: one of VoltNav's, or a driver's charger the plan uses. */
+    @JvmStatic
+    fun isChargingStop(p: RouteMarkData): Boolean =
+        isAuto(p) || (p.mPointType == RouteMarkType.Intermediate && driverEntry(p) != null)
+
+    /** What the plan does at [p], VoltNav's stop or driver's charger. */
+    @JvmStatic
+    fun chargeEntry(p: RouteMarkData): Entry? = entry(p) ?: driverEntry(p)
 
     @JvmStatic
     fun isAuto(p: RouteMarkData): Boolean {
@@ -88,6 +110,7 @@ object VoltAutoStops {
     /** Restores the registry of a resumed trip: charger ids only, the plan details are computed again. */
     fun restore(list: List<Triple<Double, Double, String>>) {
         driverChargers.clear()
+        driverEntries.clear()
         entries.clear()
         positions.clear()
         list.forEach { (lat, lon, id) -> put(lat, lon, Entry(id, null, 0)) }

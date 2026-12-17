@@ -290,8 +290,8 @@ object VoltTripPanel {
         departureSoc(legs)?.let { addRow(list, departure(list, it)) }
         val points = Framework.nativeGetRoutePoints().filter { it.mPointType == RouteMarkType.Intermediate }
         for (p in points.filterNot { it.mIsPassed }) {
-            val row = if (VoltAutoStops.isAuto(p)) {
-                val entry = VoltAutoStops.entry(p)
+            val row = if (VoltAutoStops.isChargingStop(p)) {
+                val entry = VoltAutoStops.chargeEntry(p)
                 val stop = entry?.stop
                     ?: ready.plan?.stops?.firstOrNull { it.stationOnRoute.station.id == entry?.stationId }
                 charge(list, p, stop, entry?.stationId?.let { legByStation[it] })

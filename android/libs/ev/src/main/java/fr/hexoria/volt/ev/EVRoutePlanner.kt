@@ -119,6 +119,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 plan = lowPlan.copy(lowFirstLeg = true)
             }
         }
+        plan = withoutLastTopUp(plan, routeProfile, startSoc.toDouble(), prefs)
         val t2 = System.nanoTime()
         return plan.copy(
             metrics = search.metrics.copy(
@@ -128,6 +129,34 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 profileMs = (t1 - t0) / NS_PER_MS,
                 searchMs = (t2 - t1) / NS_PER_MS,
             ),
+        )
+    }
+
+    /**
+     * A last stop that only adds a few points to keep the full arrival margin (Boufflers to Abbeville from 20 %:
+     * 15 to 16 % two kilometres before arriving) is not worth stopping: it is dropped when the car still arrives
+     * with the margin required at a charger.
+     */
+    private fun withoutLastTopUp(
+        plan: ChargePlan,
+        route: RouteProfile,
+        startSoc: Double,
+        prefs: PlannerPreferences,
+    ): ChargePlan {
+        val last = plan.stops.lastOrNull() ?: return plan
+        if (last.departureSocPercent - last.arrivalSocPercent >= TOP_UP_MAX_POINTS) return plan
+        val previous = plan.stops.getOrNull(plan.stops.size - 2)
+        val fromKm = previous?.stationOnRoute?.routeKm ?: 0.0
+        val kwhPerKm = route.kwhAt(route.lengthKm) / route.lengthKm.coerceAtLeast(1.0)
+        val detourKwh = (previous?.stationOnRoute?.detourKm ?: 0.0) * kwhPerKm / 2
+        val kwh = route.kwhBetween(fromKm, route.lengthKm) + detourKwh
+        val arrival = (previous?.departureSocPercent ?: startSoc) - kwh / profile.usableCapacityKwh * 100
+        if (arrival < prefs.stationMinSocPercent) return plan
+        return plan.copy(
+            stops = plan.stops.dropLast(1),
+            arrivalSocPercent = floor(arrival),
+            driveTimeS = plan.driveTimeS - last.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_HOUR,
+            chargeTimeS = plan.chargeTimeS - last.chargeTimeS,
         )
     }
 
@@ -397,6 +426,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** Thin margin at the first charger when the usual one makes the trip impossible; above the hard floor. */
         const val LOW_FIRST_LEG = 6.0
+
+        /** A last charge adding fewer points than this is a top-up for the margin only. */
+        const val TOP_UP_MAX_POINTS = 5.0
+        const val S_PER_HOUR = 3600.0
 
         /** Typical French fast-charging price per delivered kWh, standing in for an unknown price. */
         const val REFERENCE_EUR_PER_KWH = 0.55

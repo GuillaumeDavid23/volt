@@ -528,6 +528,11 @@ object VoltTripPrep {
             .filterNot { (_, o) -> drivers.any { (lat, lon) -> VoltAutoStops.near(lat, lon, o.lat, o.lon) } }
             .map { (s, o) -> Triple(o.lat, o.lon, VoltAutoStops.Entry(s.stationOnRoute.station.id, s, gen)) }
         VoltAutoStops.replaceAll(prep.key, entries)
+        VoltAutoStops.setDriverCharges(
+            stops.zip(objects)
+                .filter { (_, o) -> drivers.any { (lat, lon) -> VoltAutoStops.near(lat, lon, o.lat, o.lon) } }
+                .map { (s, o) -> Triple(o.lat, o.lon, VoltAutoStops.Entry(s.stationOnRoute.station.id, s, gen)) },
+        )
         var added = 0
         val taken = Framework.nativeGetRoutePoints().map { it.mLat to it.mLon }.toMutableList()
         val placed = stops.zip(objects).filter { (stop, obj) ->

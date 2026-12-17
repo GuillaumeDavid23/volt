@@ -114,6 +114,20 @@ class PlannerTest {
     }
 
     @Test
+    fun noTopUpJustBeforeArriving() {
+        // From 22 %, arriving with about 13 %: below the 15 % margin, above the 10 % one at a charger.
+        val kwhPerKm = estimator.segmentKwh(RouteSegment(1.0, 110.0), TripConditions())
+        val km = floor(0.09 * profile.usableCapacityKwh / kwhPerKm)
+        val plan = planner.plan(motorway(km), 22.0, listOf(station("near-end", km - 2, 150.0, detour = 0.0)))
+        assertTrue(plan.feasible)
+        assertTrue(plan.stops.isEmpty())
+        assertTrue(plan.arrivalSocPercent in 10.0..15.0)
+        // Well below the margin, the stop stays.
+        val low = planner.plan(motorway(km), 18.0, listOf(station("near-end", km - 2, 150.0, detour = 0.0)))
+        assertTrue(low.stops.isNotEmpty())
+    }
+
+    @Test
     fun infeasibleWhenNoStationInRange() {
         val plan = planner.plan(motorway(400.0), 40.0, listOf(station("too-far", 300.0, 150.0)))
         assertFalse(plan.feasible)

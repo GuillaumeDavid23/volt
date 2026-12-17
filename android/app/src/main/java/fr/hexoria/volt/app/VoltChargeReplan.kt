@@ -47,7 +47,7 @@ object VoltChargeReplan {
         val travelledKm = (Framework.nativeGetRouteDistanceFromBeginM() / M_PER_KM).coerceAtLeast(0.0)
         val stops = Framework.nativeGetRoutePoints()
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
-            .filter { VoltAutoStops.isAuto(it) }
+            .filter { VoltAutoStops.isChargingStop(it) }
             .map { it.mLat to it.mLon }
         val profile = VoltVehicle.profile
         val estimator = VoltVehicle.estimator

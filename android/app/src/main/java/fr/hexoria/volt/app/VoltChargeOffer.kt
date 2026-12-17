@@ -39,9 +39,9 @@ object VoltChargeOffer {
             stop.stationOnRoute.station.id to ChargeStopEnergy(kwh, leg.chargeTimeS / 60, kind(stop))
         }.toMap()
         return Framework.nativeGetRoutePoints()
-            .filter { VoltAutoStops.isAuto(it) }
+            .filter { VoltAutoStops.isChargingStop(it) }
             .mapNotNull { p ->
-                val entry = VoltAutoStops.entry(p)
+                val entry = VoltAutoStops.chargeEntry(p)
                 entry?.let { checked[it.stationId] } ?: entry?.stop?.let { energyOf(it) } ?: planned[p.mTitle]?.energy
             }
     }
@@ -64,7 +64,7 @@ object VoltChargeOffer {
     @JvmStatic
     fun onRouteProgress(activity: Activity) {
         val stops = Framework.nativeGetRoutePoints().filter {
-            VoltAutoStops.isAuto(it)
+            VoltAutoStops.isChargingStop(it)
         }
         if (stops.isEmpty()) return
         val reached = stops.firstOrNull { it.mIsPassed && it.mTitle !in offered } ?: return

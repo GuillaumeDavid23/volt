@@ -66,7 +66,7 @@ object VoltNavBattery {
     /** Charging stops added by Volt and not passed yet. */
     @JvmStatic
     fun chargingStopsAheadCount(): Int = Framework.nativeGetRoutePoints().count {
-        !it.mIsPassed && VoltAutoStops.isAuto(it)
+        !it.mIsPassed && VoltAutoStops.isChargingStop(it)
     }
 
     /** Colors of a battery line, shared by the navigation panel and the route planning panel. */

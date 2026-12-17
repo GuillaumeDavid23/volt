@@ -201,7 +201,7 @@ object DrivingAlertCenter {
         val remainingKm = info.distToTarget.meters().takeIf { it.isFinite() }?.div(METERS_PER_KM)
         val remainingS = info.totalTimeInSeconds.toDouble().takeIf { it >= 0 }
         val stops = Framework.nativeGetRoutePoints().filter {
-            !it.mIsPassed && fr.hexoria.volt.app.VoltAutoStops.isAuto(it)
+            !it.mIsPassed && fr.hexoria.volt.app.VoltAutoStops.isChargingStop(it)
         }
         val next = stops.firstOrNull()?.let { stop ->
             remainingKm?.let { km -> stopAhead(stop, km) }

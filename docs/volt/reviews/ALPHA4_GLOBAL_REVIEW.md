@@ -193,6 +193,23 @@ Corrigées dans le code et couvertes par des tests JVM. **Rien n'est encore vér
    - Tests : `PackedAssetTest`, et `VoltPackedAssetsTest`, qui lit avec Robolectric les assets réellement fusionnés par la construction.
    - Conséquence pour A5 : le coût incohérent (2,47 € contre 3,72 € pour la seule recharge IZIVIA) venait sans doute des prix par défaut. C'est à revoir au rejeu.
 
+## §4 énergie : capacité unique, température, calibration, arrivées par portion
+
+Demande P1 du testeur (§4). Traité dans la branche `alpha4/fin-energy`, couvert par des tests JVM **synthétiques** ; rien n'est vérifié sur route, téléphone ou Android Auto. Détail : `docs/volt/ENERGY_MODEL.md` §4, §5, §6, §9 et §10.
+
+**Ce qui change**
+- **Une seule capacité** (`BatteryCapacity`) : brute (affichage), utile nominale (catalogue), effective (énergie vérifiée ÷ niveau, sinon nominale × SOH validé, sinon nominale ; jamais au-dessus de la nominale), SOH appliqué (seulement quand il a servi), énergie disponible. Provenance gardée (`measured`, `validated_soh`, `catalogue`). Tous les consommateurs passent par elle : autonomie, niveau estimé, apprentissage, arrivée en navigation, labo, planificateur, alertes, coût, télémétrie (tableau avant / après dans `ENERGY_MODEL.md` §9). Corrige l'écart du point 5 du §6 : `SocEstimator` comptait ses points sur la capacité nominale.
+- **SOH jamais appliqué deux fois** : inventaire de chaque usage de `soh`/`sohPercent` (OBD2, simulateur, autonomie, apprentissage, labo, tableau de bord, télémétrie) ; seul `BatteryCapacity.of` l'applique, et jamais sur une énergie mesurée.
+- **Température** (point 6 du §6) : la lecture de la voiture, si elle est fiable (lue sur la voiture, −35 à 50 °C, 10 min au plus), l'emporte sur la prévision pour les 30 min de route qui suivent ; au-delà la prévision ; sans prévision, la lecture est reportée et marquée `MEASURED_EXTRAPOLATED`. **Aucune source ne fournit encore la température extérieure** (D434 non ajouté) : la règle est sans effet sur l'app aujourd'hui.
+- **Calibration** : nouvelle exclusion des fenêtres où le GPS a manqué plus de 10 % du temps ; un changement d'itinéraire (annoncé par l'app, ou une destination plus proche détectée) clôt la fenêtre de la correction en trajet, qui comparait sinon l'ancienne prévision à une autre route. L'apprentissage ne compare jamais une prévision de trajet entier : seulement la portion roulée vue par le GPS. Un seul trajet déplace le facteur de 0,15 au plus et n'est pas appliqué (vérifié).
+- **Arrivées par portion** (point 7 du §6) : `PlanArrivals` (centrale, prudente, niveau visé à chaque borne, arrivée finale) ; télémétrie `charge_plan` en champs plats `legN_…`, `plan_arrival_pct` dans `energy_prediction`, `prediction_comparable` et énergie de la portion roulée dans `trip_end` (`TEST_TELEMETRY.md`, « Trajets avec recharges »).
+
+**Tests** : `BatteryCapacityTest` (6, dont `noConsumerAppliesTheSohTwice`), `OutsideTemperatureTest` (4), `CalibrationExclusionTest` (5), `PlanArrivalsTest` (2), `InTripEnergyTest` (+2, destination changée) : `libs/ev` 831 tests, 0 échec (812 avant). App (Robolectric, Google debug arm64) : 248 tests, 0 échec, 20 captures sautées. ktlint et detekt verts (ev et app).
+
+**Chiffres qui bougent** : aucun test de scénario existant (Hesdin, Amiens, Royan prudent, planificateur) n'a changé de résultat. Sur le Royan synthétique avec une température de voiture fixe et sans prévision (cas aujourd'hui impossible dans l'app), les tronçons au-delà de 30 min passent en « extrapolé » : 4 recharges, 489 → 491 min à 18 °C ; 5 recharges, 522 → 524 min à 0 °C. Sur la e-208, rien ne change tant que D865 et D860 ne sont pas validés (la capacité reste « catalogue », 46,3 kWh).
+
+**Non validé physiquement** : la capacité effective de la e-208 (36 kWh d'après un seul point D865, contre 41,9 attendus) attend la vérification à 3 niveaux ; la fenêtre de 30 min et l'âge de 10 min de la température, le seuil de 10 % de GPS manquant et la détection de destination plus proche (2 kWh, 3 ×) sont des choix VoltNav à revoir avec des trajets mesurés. Hesdin reste un scénario de validation : aucun coefficient n'y est ajusté, et l'objectif de 1 à 2 points **n'est pas atteint ni revendiqué**.
+
 ## 7. Essais physiques demandés
 1. Assistant de connexion, puis reconnexion automatique au lancement suivant.
 2. Trois niveaux de batterie espacés de 20 points ou plus, en notant les valeurs du tableau de bord (laboratoire OBD2), puis export.

@@ -153,6 +153,10 @@ class PlannerTest {
         sim.start()
         sim.tick(3600.0)
         assertEquals(DataOrigin.SIMULATED, sim.lastBattery!!.origin)
-        assertEquals(50.0 - 15.0 / 46.3 * 100, sim.lastBattery!!.socPercent, 1e-6)
+        assertEquals(
+            50.0 - 15.0 / VehicleProfile.GENERIC_EV.usableCapacityKwh * 100,
+            sim.lastBattery!!.socPercent,
+            1e-6,
+        )
     }
 }

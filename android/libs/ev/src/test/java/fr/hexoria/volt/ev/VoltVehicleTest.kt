@@ -45,6 +45,8 @@ class VoltVehicleTest {
         val range = VoltVehicle.rangeKm(nowMs = 0)!!
         assertTrue("range $range", range in 200.0..320.0)
         val arrival = VoltVehicle.arrivalSocPercent(100.0, 3600.0 * 100 / 90, nowMs = 0)!!
-        assertEquals(80.0 - 16.0 / 46.3 * 100, arrival, 0.5)
+        // No vehicle configured: the brandless placeholder, never a particular car.
+        assertEquals(VehicleProfile.GENERIC_EV, VoltVehicle.profile)
+        assertEquals(80.0 - 17.0 / VehicleProfile.GENERIC_EV.usableCapacityKwh * 100, arrival, 0.5)
     }
 }

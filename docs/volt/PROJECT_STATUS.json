@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T14:09:28+00:00",
+  "updated": "2026-12-17T14:10:57+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -70,7 +70,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T14:09:16+00:00",
+      "refreshed": "2026-12-17T14:10:45+00:00",
       "code": {
         "pushed_unmerged": 0,
         "behind_base": 0,
@@ -153,7 +153,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:09:18+00:00",
+      "refreshed": "2026-12-17T14:10:47+00:00",
       "code": {
         "pushed_unmerged": 99,
         "behind_base": 0,
@@ -214,7 +214,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:09:18+00:00",
+      "refreshed": "2026-12-17T14:10:47+00:00",
       "code": {
         "pushed_unmerged": 99,
         "behind_base": 0,
@@ -264,7 +264,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:09:18+00:00",
+      "refreshed": "2026-12-17T14:10:47+00:00",
       "code": {
         "pushed_unmerged": 99,
         "behind_base": 0,
@@ -327,7 +327,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T14:09:19+00:00",
+      "refreshed": "2026-12-17T14:10:48+00:00",
       "code": {
         "pushed_unmerged": 0,
         "behind_base": 0,
@@ -384,7 +384,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:09:20+00:00",
+      "refreshed": "2026-12-17T14:10:49+00:00",
       "code": {
         "pushed_unmerged": 2,
         "behind_base": 2,
@@ -443,7 +443,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:09:20+00:00",
+      "refreshed": "2026-12-17T14:10:49+00:00",
       "code": {
         "pushed_unmerged": 99,
         "behind_base": 0,
@@ -507,7 +507,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:09:20+00:00",
+      "refreshed": "2026-12-17T14:10:49+00:00",
       "code": {
         "pushed_unmerged": 99,
         "behind_base": 0,
@@ -558,7 +558,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:09:20+00:00",
+      "refreshed": "2026-12-17T14:10:49+00:00",
       "code": {
         "pushed_unmerged": 99,
         "behind_base": 0,

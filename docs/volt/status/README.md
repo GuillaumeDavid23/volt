@@ -85,6 +85,23 @@ documentation. En cas de conflit sur les pages générées : garder le JSON fusi
 La page `PROJECT_STATUS.html` et le serveur du NAS utilisent le même gabarit `docs/volt/status/dashboard.html`
 (HTML, CSS et JavaScript sans dépendance) ; tous les calculs sont faits dans `status.py` (`view()`).
 
+## Livraison (périmètre gelé)
+
+`release` décrit la livraison en préparation (Alpha 3, gelée le 17/12) : le pourcentage « prête à livrer » est la part
+des critères bloquants satisfaits (en cours = moitié). Les sous-tâches marquées `"deferred": "Alpha 4"` sortent du
+calcul et apparaissent dans le backlog ; une nouvelle idée non bloquante n'entre jamais dans le périmètre :
+
+```bash
+python3 docs/volt/status/status.py criterion merge status=met evidence="PR 43 fusionnée (abc12345)"
+python3 docs/volt/status/status.py tests commit=abc12345 "item:Boufflers → Royan à 20 %=passed"
+python3 docs/volt/status/status.py backlog "Nouvelle idée non bloquante" alpha3
+python3 docs/volt/status/status.py set alpha3 local="2 commits locaux non poussés"
+```
+
+Statuts de critère : `met`, `in_progress`, `todo`, `failed`. Statuts de test : `passed`, `failed`, `running`,
+`remaining` ; `where` = `emulator` (Claude) ou `vehicle` (Guillaume). « Poussé, non fusionné » est calculé sur GitHub
+par `refresh` ; « local » n'est connu que si le fil le déclare.
+
 ## Actualiser depuis GitHub (coordinateur)
 
 ```bash

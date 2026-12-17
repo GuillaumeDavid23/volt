@@ -1,6 +1,6 @@
 # Avancement de VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 15:09 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
+Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. Généré le 17/12/2026 15:10 (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.
 
 **Développement : 98 % · Validation réelle : 66 %** (moyennes pondérées par importance × complexité).
 
@@ -25,15 +25,15 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 | Chantier | Développement | Validation | Niveau réel | À développer | À tester (Claude) | Attend Guillaume | Validé | État | Actualisé |
 |---|---|---|---|---|---|---|---|---|---|
-| Alpha 2 stabilisée | 100 % | 76 % | Intégré | 0 | 3 | 3 | 2 | En attente | 17/12/2026 15:09 |
-| Alpha 3 : fiabilisation et planificateur | 100 % | 63 % | Testé automatiquement | 0 | 9 | 0 | 0 | En cours | 17/12/2026 15:09 |
-| Choix multicritère des bornes | 100 % | 58 % | Développé | 0 | 4 | 0 | 1 | En cours | 17/12/2026 15:09 |
-| Reprise de trajet | 100 % | 64 % | Testé automatiquement | 0 | 3 | 0 | 0 | En cours | 17/12/2026 15:09 |
-| Tests Android et qualité | 80 % | 80 % | Intégré | 1 | 0 | 0 | 4 | En cours | 17/12/2026 15:09 |
-| Trafic (PR 50) | 100 % | 73 % | Testé automatiquement | 0 | 2 | 0 | 1 | Bloqué | 17/12/2026 15:09 |
-| OBD2 | 100 % | 62 % | Testé automatiquement | 0 | 0 | 4 | 0 | En attente | 17/12/2026 15:09 |
-| Android Auto | 100 % | 50 % | Intégré | 0 | 3 | 0 | 0 | En attente | 17/12/2026 15:09 |
-| Péages | 100 % | 63 % | Testé automatiquement | 0 | 2 | 0 | 0 | En cours | 17/12/2026 15:09 |
+| Alpha 2 stabilisée | 100 % | 76 % | Intégré | 0 | 3 | 3 | 2 | En attente | 17/12/2026 15:10 |
+| Alpha 3 : fiabilisation et planificateur | 100 % | 63 % | Testé automatiquement | 0 | 9 | 0 | 0 | En cours | 17/12/2026 15:10 |
+| Choix multicritère des bornes | 100 % | 58 % | Développé | 0 | 4 | 0 | 1 | En cours | 17/12/2026 15:10 |
+| Reprise de trajet | 100 % | 64 % | Testé automatiquement | 0 | 3 | 0 | 0 | En cours | 17/12/2026 15:10 |
+| Tests Android et qualité | 80 % | 80 % | Intégré | 1 | 0 | 0 | 4 | En cours | 17/12/2026 15:10 |
+| Trafic (PR 50) | 100 % | 73 % | Testé automatiquement | 0 | 2 | 0 | 1 | Bloqué | 17/12/2026 15:10 |
+| OBD2 | 100 % | 62 % | Testé automatiquement | 0 | 0 | 4 | 0 | En attente | 17/12/2026 15:10 |
+| Android Auto | 100 % | 50 % | Intégré | 0 | 3 | 0 | 0 | En attente | 17/12/2026 15:10 |
+| Péages | 100 % | 63 % | Testé automatiquement | 0 | 2 | 0 | 0 | En cours | 17/12/2026 15:10 |
 
 ## Qui doit agir
 
@@ -97,7 +97,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Alpha 2 stabilisée : développement 100 %, validation 76 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Stabiliser et coordonner l'Alpha 2. Importance 5, complexité 3.
 - Validation réelle : Intégré
 - Étape en cours : Essais de Guillaume sur S26 et en voiture
@@ -121,7 +121,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Alpha 3 : fiabilisation et planificateur : développement 100 %, validation 63 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 5, complexité 5.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC
@@ -146,7 +146,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Choix multicritère des bornes : développement 100 %, validation 58 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 4.
 - Validation réelle : Développé
 - Étape en cours : Code poussé sur la PR 43, compilation CI
@@ -167,7 +167,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Reprise de trajet : développement 100 %, validation 64 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 2.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Codé dans la fiabilisation, scénario émulateur 5 en attente
@@ -186,7 +186,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Tests Android et qualité : développement 80 %, validation 80 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Mettre en place les tests Android réels. Importance 4, complexité 3.
 - Validation réelle : Intégré (1 à faire)
 - Étape en cours : Rejeux de l'APK Alpha 3 de fiabilisation
@@ -207,7 +207,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Trafic (PR 50) : développement 100 %, validation 73 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Intégrer trafic et alertes radars conformes. Importance 3, complexité 4.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Licences Bison Futé Action B/C analysées, socle libs/ev non branché
@@ -227,7 +227,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## OBD2 : développement 100 %, validation 62 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 4, complexité 3.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu
@@ -247,7 +247,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Android Auto : développement 100 %, validation 50 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 4, complexité 3.
 - Validation réelle : Intégré
 - Étape en cours : Guidage et zones de danger intégrés, jamais vus sur écran de voiture
@@ -268,7 +268,7 @@ Reporté en Alpha 4 : Comparer le profil Intelligent au standard sur 5 à 10 tra
 
 ## Péages : développement 100 %, validation 63 %
 
-- Actualisé le 17/12/2026 15:09, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
+- Actualisé le 17/12/2026 15:10, dernière activité du fil le 17/12/2026 11:18 (heure de Paris).
 - Fil : Fiabiliser la planification des trajets électriques. Importance 3, complexité 4.
 - Validation réelle : Testé automatiquement
 - Étape en cours : Grilles APRR/AREA embarquées, appariement des gares à vérifier

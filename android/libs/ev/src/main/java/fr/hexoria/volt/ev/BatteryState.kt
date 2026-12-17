@@ -69,6 +69,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  * @param vehicleId producer's vehicle setup (OBD profile and decoder version), or null.
  * @param uncertaintyPoints estimated error of [socPercent] in SoC points (estimates only); grows with time and
  * distance.
+ * @param capacity estimates only: the [BatteryCapacity] of the reliable reading the estimate started from, so its
+ * points keep the same kWh value ([BatteryCapacity.of]). Never a measure of its own.
  */
 data class BatteryState(
     val socPercent: Double,
@@ -85,6 +87,7 @@ data class BatteryState(
     val trust: DataTrust = DataTrust.UNVERIFIED,
     val vehicleId: String? = null,
     val uncertaintyPoints: Double? = null,
+    val capacity: BatteryCapacity? = null,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }
@@ -104,8 +107,9 @@ data class BatteryState(
     /** Whether range, planning and arrival estimates may use this reading at [nowMs]. */
     fun usableAt(nowMs: Long): Boolean = source.usableForCalculations && !isStale(nowMs)
 
-    /** Energy left in kWh: measured value if any, otherwise SoC times usable capacity. */
-    fun availableEnergyKwh(usableCapacityKwh: Double): Double = energyKwh ?: (socPercent / 100.0 * usableCapacityKwh)
+    /** Energy left in kWh for a vehicle of [nominalUsableKwh]: the one rule of [BatteryCapacity.availableKwh]. */
+    fun availableEnergyKwh(nominalUsableKwh: Double): Double =
+        BatteryCapacity.of(nominalUsableKwh, this).availableKwh(this)
 
     companion object {
         const val DEFAULT_MAX_AGE_MS = 2 * 60 * 1000L

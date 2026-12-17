@@ -9,7 +9,10 @@ import kotlin.math.roundToLong
  * outside and battery temperatures read on the car, the departure time and whether the cabin starts cold. Immutable:
  * the app swaps a new one in when the weather arrives or a reading changes.
  *
- * @param measuredOutsideC outside temperature read on the car now (applies near the car, and when no forecast).
+ * @param measuredOutsideC outside temperature read on the car, already found reliable ([OutsideTemperature]). It wins
+ * over the forecast for the segments passed within [OutsideTemperature.NEAR_MS] of [measuredOutsideAtMs]; further on
+ * the forecast wins, and without one the reading is carried there as [WeatherSource.MEASURED_EXTRAPOLATED].
+ * @param measuredOutsideAtMs time of that reading; null = at [departureMs].
  * @param batteryTempC pack temperature read and validated on the car; null keeps the model's estimate.
  * @param departureMs time of the first route point; segment times are added to it for the forecast lookup.
  * @param cabinCold the trip starts from a parked car: the cabin warm-up is counted on the first segment.
@@ -17,6 +20,7 @@ import kotlin.math.roundToLong
 data class EnergyEnvironment(
     val weather: WeatherField? = null,
     val measuredOutsideC: Double? = null,
+    val measuredOutsideAtMs: Long? = null,
     val batteryTempC: Double? = null,
     val departureMs: Long = System.currentTimeMillis(),
     val cabinCold: Boolean = true,
@@ -26,10 +30,12 @@ data class EnergyEnvironment(
         val passMs = departureMs + if (segment.startS.isFinite()) (segment.startS * MS_PER_S).roundToLong() else 0L
         val forecast = weather?.at(segment.lat, segment.lon, passMs)
         val explicit = conditions.outsideTempC
+        val nearCar = passMs - (measuredOutsideAtMs ?: departureMs) <= OutsideTemperature.NEAR_MS
         val (temp, source) = when {
             explicit != null -> explicit to WeatherSource.MEASURED
+            measuredOutsideC != null && nearCar -> measuredOutsideC to WeatherSource.MEASURED
             forecast != null -> forecast.first.tempC to forecast.second
-            measuredOutsideC != null -> measuredOutsideC to WeatherSource.MEASURED
+            measuredOutsideC != null -> measuredOutsideC to WeatherSource.MEASURED_EXTRAPOLATED
             else -> SeasonalDefaults.tempC(passMs, segment.lon) to WeatherSource.SEASONAL_DEFAULT
         }
         val point = forecast?.first
@@ -61,6 +67,9 @@ object EnergyUncertainty {
     const val FORECAST = 0.04
     const val CACHED_FORECAST = 0.06
     const val MEASURED_TEMPERATURE = 0.05
+
+    /** The car's reading carried beyond its near horizon without a forecast: between a forecast and a default. */
+    const val EXTRAPOLATED_TEMPERATURE = 0.08
     const val SEASONAL_DEFAULT = 0.12
     const val NO_ELEVATION = 0.05
 
@@ -80,6 +89,7 @@ object EnergyUncertainty {
             WeatherSource.FORECAST -> FORECAST
             WeatherSource.CACHED_FORECAST -> CACHED_FORECAST
             WeatherSource.MEASURED -> MEASURED_TEMPERATURE
+            WeatherSource.MEASURED_EXTRAPOLATED -> EXTRAPOLATED_TEMPERATURE
             WeatherSource.SEASONAL_DEFAULT -> SEASONAL_DEFAULT
         }
         val elevation = if (elevationKnown) 0.0 else NO_ELEVATION

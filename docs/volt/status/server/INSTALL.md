@@ -68,7 +68,10 @@ supprimer ce service et `network_mode`, puis dans `dashboard` mettre `LISTEN_HOS
   tableau (`docker compose up -d --force-recreate`), sinon la page répond 502.
 
 - Les données : rien à faire, elles viennent de GitHub chaque minute.
-- La branche lue : `ref` dans `projects.json` (aujourd'hui `integration/alpha-2`, plus tard `main`), puis redémarrer.
+- Les branches lues : `ref` dans `projects.json` (aujourd'hui `integration/alpha-2`, plus tard `main`), `refs` (liste
+  facultative) et, par défaut, les branches des PR ouvertes du dépôt (`"follow_open_prs": false` pour les ignorer).
+  La copie du fichier la plus récente (champ `updated`) est affichée ; sa branche apparaît dans la barre latérale.
+  Puis redémarrer.
 - Le code du tableau (après une modification de `status.py` ou `server.py` dans le dépôt) : recopier le dossier
   `status/` puis « Recréer » le projet (`docker compose up -d --build`).
 

@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """VoltNav project status: one JSON source, a Markdown page and an HTML dashboard.
 
-Usage (from the repository root, Python 3.9+, no dependency):
-  python3 docs/volt/status/status.py render              # rewrite PROJECT_STATUS.md and .html from the JSON
-  python3 docs/volt/status/status.py refresh             # read PR, head commit and CI state from GitHub (gh CLI), then render
-  python3 docs/volt/status/status.py set <id> key=value  # update one workstream, stamp last_activity, then render
-  python3 docs/volt/status/status.py log <kind> "<text>" [id]  # add a timeline event (delivery, blocked, note)
-      keys: step, next_action, status, commit, branch, tests, build_state, build_run
-      list keys (comma separated, replace the list): pr, blockers, dependencies
-      subtask levels: "sub:<subtask name>=<level>"  (levels below)
+Usage (from the repository root, Python 3.9+, no dependency, no AI):
+  status.py render                                  # rewrite PROJECT_STATUS.md and .html from the JSON
+  status.py refresh                                 # read PR, commits and CI from GitHub (gh CLI), then render
+  status.py set <ws> key=value …                    # workstream: step, next_action, status, release, local, …
+                                                    #   "sub:<subtask>=<level>" (levels below)
+  status.py step <id> status=met|in_progress|todo|failed [state=…] evidence="…"   # delivery step
+  status.py criterion …                             # former name of `step`, still accepted
+  status.py tests commit=<sha> [same_code_as=<sha>,…] "item:<name>=passed|failed|running|remaining" [where=vehicle]
+  status.py problem <id> title="…" state=<state> ws=<ws> evidence="…"   # states: see PROBLEM_STATES
+  status.py agent <id> status=working|waiting|idle|done task="…" remaining=N last_result="…"
+  status.py action <n|new> what="…" priority=now|parallel|later kind=test|decision|other after=<step id>
+  status.py backlog "<title>" [ws]                  # non-blocking idea → next alpha
+  status.py log <kind> "<text>" [ws]                # timeline event (delivery, note…)
+  status.py migrate                                 # bring an older JSON to the current format (idempotent)
 
-Progress is never 100 % because code is written: each subtask has a target validation level (phone or car for
-anything a driver uses), and only reaching that target counts in full. Everything lives under docs/, so a status
-update is a documentation-only change and the CI builds nothing.
+Every percentage is a plain ratio of counted items (formulas in docs/volt/status/README.md); nothing is weighted
+by hand and nothing reaches 100 % because code is written. Everything lives under docs/: a status update is a
+documentation-only change and the CI builds nothing.
 """
 import datetime
 import html
@@ -27,9 +33,11 @@ ROOT = os.path.dirname(HERE)  # docs/volt
 JSON_PATH = os.path.join(ROOT, "PROJECT_STATUS.json")
 MD_PATH = os.path.join(ROOT, "PROJECT_STATUS.md")
 HTML_PATH = os.path.join(ROOT, "PROJECT_STATUS.html")
+TEMPLATE_PATH = os.path.join(HERE, "dashboard.html")
 REPO = "GuillaumeDavid23/volt"
 PARIS = zoneinfo.ZoneInfo("Europe/Paris")
 WORKFLOW = "VoltNav Android"  # .github/workflows/volt-android.yaml
+STALE_AGENT_S = 2 * 3600  # an agent's line older than this is shown as "no recent news"
 
 LEVELS = ["todo", "developed", "integrated", "auto_tested", "emulator", "phone", "car"]
 LABELS = {
@@ -41,16 +49,43 @@ LABELS = {
     "phone": "Validé sur téléphone",
     "car": "Validé en voiture",
 }
-SCORES = {"todo": 0.0, "developed": 0.30, "integrated": 0.45, "auto_tested": 0.60, "emulator": 0.75, "phone": 0.90,
-          "car": 1.0}
+# Validation stages shown everywhere. Each one is "subtasks that reached it / subtasks that must reach it".
+STAGES = [
+    ("dev", "Développement", "developed"),
+    ("integ", "Intégration dans l'app", "integrated"),
+    ("auto", "Validation automatisée", "auto_tested"),
+    ("emu", "Validation sur émulateur", "emulator"),
+    ("phys", "Validation physique", None),  # the subtask's own target, phone or car
+]
 STATUS_LABELS = {"active": "En cours", "blocked": "Bloqué", "waiting": "En attente", "paused": "En pause",
                  "done": "Terminé"}
 BUILD_LABELS = {"success": "verte", "failure": "en échec", "running": "en cours", "none": "aucune", "unknown": "?",
                 "cancelled": "annulée", "skipped": "sautée"}
+# One vocabulary for delivery steps and problems (Guillaume, 17/12): a step not done yet is not a blocker.
+PROBLEM_STATES = {
+    "blocking_bug": "Bug bloquant confirmé",
+    "in_progress": "En cours de traitement",
+    "waiting_previous": "En attente d'une étape précédente",
+    "waiting_guillaume": "En attente de ton intervention",
+    "validated": "Validé",
+    "deferred": "Reporté",
+    "next": "Prochaine étape",
+}
+STEP_STATUS = {"met": "validated", "in_progress": "in_progress", "failed": "blocking_bug"}
+TEST_LABELS = {"passed": "Réussi", "failed": "Échoué", "running": "En cours", "remaining": "Jamais passé",
+               "to_replay": "À rejouer"}
+PRIORITIES = {"now": "Indispensable maintenant", "parallel": "Possible en parallèle",
+              "later": "Peut attendre une prochaine version"}
+CAT_SHORT = {"develop": "Claude développe", "test": "Claude teste", "physical": "Attend ton essai",
+             "validated": "Validé", "deferred": "Reporté"}
 
 
 def now_iso():
     return datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
+
+
+def parse_ts(ts):
+    return datetime.datetime.fromisoformat(ts) if ts else None
 
 
 def load():
@@ -65,217 +100,203 @@ def save(data):
         f.write("\n")
 
 
-def subtask_progress(sub):
-    level, target = sub["level"], sub.get("target", "car")
-    if LEVELS.index(target) == 0:
-        return 1.0
-    return min(SCORES[level] / SCORES[target], 1.0)
-
-
-def progress(ws):
-    subs = ws.get("subtasks", [])
-    if not subs:
-        return 0.0
-    total = sum(s.get("weight", 1) for s in subs)
-    return sum(subtask_progress(s) * s.get("weight", 1) for s in subs) / total
-
-
-def real_level(ws):
-    """Lowest level among the started subtasks still short of their target (else among the finished ones).
-
-    Subtasks not started yet are counted apart (todo_count), so one future item does not hide what is validated."""
-    subs = [s for s in ws.get("subtasks", []) if s["level"] != "todo"]
-    pending = [s for s in subs if subtask_progress(s) < 1]
-    pool = pending or subs
-    return min((s["level"] for s in pool), key=LEVELS.index) if pool else "todo"
-
-
-def todo_count(ws):
-    return sum(1 for s in ws.get("subtasks", []) if s["level"] == "todo")
-
-
-def real_level_text(ws):
-    n = todo_count(ws)
-    return LABELS[real_level(ws)] + (f" ({n} à faire)" if n else "")
-
-
-CATEGORIES = ["develop", "test", "physical", "validated"]
-CAT_LABELS = {
-    "develop": "Claude doit développer",
-    "test": "Claude doit intégrer ou tester",
-    "physical": "Attend une intervention physique de Guillaume",
-    "validated": "Entièrement validé",
-}
-CAT_SHORT = {"develop": "À développer", "test": "À tester (Claude)", "physical": "Attend Guillaume",
-             "validated": "Validé"}
-
-
-def category(sub):
-    """Who acts next. Claude can go up to `claude_max` (emulator by default; auto_tested for what needs real
-    hardware, such as OBD2 on a car); above that only Guillaume's phone or car tests count."""
-    lv, tg = LEVELS.index(sub["level"]), LEVELS.index(sub.get("target", "car"))
-    if lv >= tg:
-        return "validated"
-    ceiling = min(tg, LEVELS.index(sub.get("claude_max", "emulator")))
-    if lv < ceiling:
-        return "develop" if lv == 0 else "test"
-    return "physical"
-
-
-def dev_progress(ws):
-    """Share of the subtasks whose code (or study) exists, whatever their validation."""
-    subs = ws.get("subtasks", [])
-    total = sum(s.get("weight", 1) for s in subs)
-    done = sum(s.get("weight", 1) for s in subs if s["level"] != "todo")
-    return done / total if total else 0.0
-
-
-def global_dev_progress(data):
-    total = sum(weight(w) for w in data["workstreams"])
-    return sum(dev_progress(w) * weight(w) for w in data["workstreams"]) / total if total else 0.0
-
-
-def by_category(ws):
-    out = {c: [] for c in CATEGORIES}
-    for s in ws.get("subtasks", []):
-        out[category(s)].append(s)
-    return out
-
-
 def local_time(ts):
-    if not ts:
-        return "—"
-    return datetime.datetime.fromisoformat(ts).astimezone(PARIS).strftime("%d/%m/%Y %H:%M")
-
-
-def weight(ws):
-    return ws.get("importance", 1) * ws.get("complexity", 1)
-
-
-def global_progress(data):
-    items = [w for w in data["workstreams"]]
-    total = sum(weight(w) for w in items)
-    return sum(progress(w) * weight(w) for w in items) / total if total else 0.0
-
-
-def level_counts(ws):
-    counts = {lv: 0 for lv in LEVELS}
-    for s in ws.get("subtasks", []):
-        counts[s["level"]] += 1
-    return counts
+    return parse_ts(ts).astimezone(PARIS).strftime("%d/%m/%Y %H:%M") if ts else "—"
 
 
 def pct(x):
-    return f"{round(x * 100)} %"
+    return "—" if x is None else f"{round(x * 100)} %"
 
 
 def repo_of(data):
     return data.get("repo", REPO)
 
 
-def pr_links(ws, repo=REPO):
-    return ", ".join(f"[#{n}](https://github.com/{repo}/pull/{n})" for n in ws.get("pr", [])) or "—"
+# ---------------------------------------------------------------- subtasks and validation stages
+
+def lv(level):
+    return LEVELS.index(level)
 
 
-def sub_line(s):
-    return f"{s['name']} ({LABELS[s['level']]} → {LABELS[s.get('target', 'car')]})"
+def scoped(ws):
+    """Subtasks inside the release scope (deferred ones go to the backlog, never into a percentage)."""
+    return [s for s in ws.get("subtasks", []) if not s.get("deferred")]
 
 
-def render_md(data):
-    repo = repo_of(data)
+def stage_needed(sub, key, level):
+    target = lv(sub.get("target", "car"))
+    if key == "phys":
+        return target >= lv("phone")
+    if key == "emu" and lv(sub.get("claude_max", "emulator")) < lv("emulator"):
+        return False  # nothing an emulator can exercise (OBD2 on a real car…)
+    return target >= lv(level)
+
+
+def stage_reached(sub, key, level):
+    return lv(sub["level"]) >= (lv(sub.get("target", "car")) if key == "phys" else lv(level))
+
+
+def stages(subs):
+    """{key: {done, total, ratio}}: ratio is None when no subtask needs that stage."""
+    out = {}
+    for key, _, level in STAGES:
+        need = [s for s in subs if stage_needed(s, key, level)]
+        done = sum(1 for s in need if stage_reached(s, key, level))
+        out[key] = {"done": done, "total": len(need), "ratio": done / len(need) if need else None}
+    return out
+
+
+def category(sub):
+    """Who acts next. Claude can go up to `claude_max` (emulator by default; auto_tested for what needs real
+    hardware); above that only Guillaume's phone or car tests count."""
+    if sub.get("deferred"):
+        return "deferred"
+    level, target = lv(sub["level"]), lv(sub.get("target", "car"))
+    if level >= target:
+        return "validated"
+    if level < min(target, lv(sub.get("claude_max", "emulator"))):
+        return "develop" if level == 0 else "test"
+    return "physical"
+
+
+def in_release(ws, name):
+    return ws.get("release", name) == name
+
+
+# ---------------------------------------------------------------- delivery steps, problems, tests
+
+def steps_view(rel):
+    """Delivery steps in chronological order, each with an explicit state (never 'blocker' by default)."""
+    out, blocked_before = [], False
+    for i, c in enumerate(rel.get("criteria", [])):
+        st = c.get("state") or STEP_STATUS.get(c.get("status"))
+        if not st:  # todo
+            st = "waiting_previous" if blocked_before else "next"
+        out.append({**c, "n": i + 1, "state": st, "state_label": PROBLEM_STATES[st]})
+        if c.get("status") != "met":
+            blocked_before = True
+    return out
+
+
+def test_results(item, commit):
+    """Results of one test item; a legacy `status` field counts for the tested commit."""
+    res = list(item.get("results", []))
+    if not res and item.get("status") and item["status"] != "remaining":
+        res = [{"commit": commit, "status": item["status"], "t": None}]
+    return res
+
+
+def tests_view(t):
+    commit = t.get("commit")
+    same = [commit] + [c for c in t.get("same_code_as", []) if c]
+    items, hist = [], set()
+    for it in t.get("items", []):
+        res = test_results(it, commit)
+        cur = [r for r in res if r.get("commit") in same]
+        older = [r for r in res if r.get("commit") not in same and r.get("status") == "passed"]
+        if any(r.get("status") == "passed" for r in res):
+            hist.add(it["name"])
+        if cur:
+            state = cur[-1]["status"]
+        elif older:
+            state = "to_replay"
+        else:
+            state = "remaining"
+        items.append({**it, "state": state, "state_label": TEST_LABELS[state],
+                      "last_pass": older[-1] if older and not cur else None,
+                      "history": [r for r in res if r.get("status") in ("passed", "failed")]})
+    emu = [i for i in items if i.get("where", "emulator") != "vehicle"]
+    veh = [i for i in items if i.get("where") == "vehicle"]
+    count = lambda xs, s: sum(1 for i in xs if i["state"] == s)  # noqa: E731
+    return {**{k: v for k, v in t.items() if k != "items"}, "items": items,
+            "history": {"passed_items": len(hist), "results": sum(len(i["history"]) for i in items)},
+            "current": {k: count(emu, k) for k in ("passed", "failed", "running")} | {"total": len(emu)},
+            "to_replay": count(emu, "to_replay"), "never": count(emu, "remaining"),
+            "physical": {"remaining": len(veh) - count(veh, "passed"), "passed": count(veh, "passed"),
+                         "total": len(veh)}}
+
+
+def problems_view(data):
     out = []
-    out.append("# Avancement de VoltNav\n")
-    out.append(f"Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json`. Ne pas modifier à la main. "
-               f"Généré le {local_time(data['updated'])} (heure de Paris). Tableau de bord : `PROJECT_STATUS.html`.\n")
-    out.append(f"**Développement : {pct(global_dev_progress(data))} · Validation réelle : "
-               f"{pct(global_progress(data))}** (moyennes pondérées par importance × complexité).\n")
-    out.append("- Développement = part des sous-tâches dont le code ou l'étude existe.")
-    out.append("- Validation = niveau atteint rapporté au niveau cible (téléphone ou voiture pour ce que voit le "
-               "conducteur) : développé 30 %, intégré 45 %, testé automatiquement 60 %, émulateur 75 %, "
-               "téléphone 90 %, voiture 100 %. Une fonction peut être développée à 100 % et validée à 60 %.\n")
-    out.append("| Chantier | Développement | Validation | Niveau réel | À développer | À tester (Claude) | "
-               "Attend Guillaume | Validé | État | Actualisé |")
-    out.append("|---|---|---|---|---|---|---|---|---|---|")
-    for ws in data["workstreams"]:
-        c = by_category(ws)
-        out.append(f"| {ws['name']} | {pct(dev_progress(ws))} | {pct(progress(ws))} | {LABELS[real_level(ws)]} | "
-                   + " | ".join(str(len(c[k])) for k in CATEGORIES)
-                   + f" | {STATUS_LABELS.get(ws.get('status'), ws.get('status'))} | {local_time(ws.get('refreshed'))} |")
-    out.append("")
-    out.append("## Qui doit agir\n")
-    for k in CATEGORIES:
-        items = [(ws, s) for ws in data["workstreams"] for s in by_category(ws)[k]]
-        out.append(f"### {CAT_LABELS[k]} ({len(items)})\n")
-        out.extend(f"- {ws['name']} : {sub_line(s)}" for ws, s in items)
-        out.append("" if items else "- rien\n")
-        if items:
-            out.append("")
-    for ws in data["workstreams"]:
-        b = ws.get("build", {})
-        out.append(f"## {ws['name']} : développement {pct(dev_progress(ws))}, validation {pct(progress(ws))}\n")
-        out.append(f"- Actualisé le {local_time(ws.get('refreshed'))}, dernière activité du fil le "
-                   f"{local_time(ws.get('last_activity'))} (heure de Paris).")
-        out.append(f"- Fil : {ws.get('thread', '—')}. Importance {ws.get('importance')}, complexité {ws.get('complexity')}.")
-        out.append(f"- Validation réelle : {real_level_text(ws)}")
-        out.append(f"- Étape en cours : {ws.get('step', '—')}")
-        out.append(f"- Prochaine action : {ws.get('next_action', '—')}")
-        out.append(f"- Branche `{ws.get('branch', '—')}`, commit `{ws.get('commit', '—')}`, PR {pr_links(ws, repo)}")
-        run = b.get("run")
-        run_txt = f" ([run {run}](https://github.com/{repo}/actions/runs/{run}))" if run else ""
-        out.append(f"- Compilation : {BUILD_LABELS.get(b.get('state', 'unknown'), b.get('state'))}{run_txt}")
-        out.append(f"- Tests : {ws.get('tests', '—')}")
-        out.append(f"- Blocages : {'; '.join(ws.get('blockers', [])) or 'aucun'}")
-        out.append(f"- Dépendances : {'; '.join(ws.get('dependencies', [])) or 'aucune'}\n")
-        out.append("| Sous-tâche | Niveau atteint | Niveau cible | Validation | Qui agit |")
-        out.append("|---|---|---|---|---|")
-        for s in ws.get("subtasks", []):
-            out.append(f"| {s['name']} | {LABELS[s['level']]} | {LABELS[s.get('target', 'car')]} | "
-                       f"{pct(subtask_progress(s))} | {CAT_SHORT[category(s)]} |")
-        out.append("")
-    out.append("## Mettre à jour\n")
-    out.append("Voir `docs/volt/status/README.md`.\n")
-    return "\n".join(out)
+    for p in data.get("problems", []):
+        st = p.get("state", "in_progress")
+        out.append({**p, "state": st, "state_label": PROBLEM_STATES.get(st, st)})
+    return out
 
 
-TEMPLATE_PATH = os.path.join(HERE, "dashboard.html")
-_JOBS = {}  # run id -> jobs summary; a completed run never changes
+def agents_view(data, now):
+    out = []
+    for a in data.get("agents", []):
+        ts = parse_ts(a.get("updated"))
+        age = (now - ts).total_seconds() if ts else None
+        out.append({**a, "stale": age is None or age > STALE_AGENT_S})
+    order = {"working": 0, "waiting": 1, "idle": 2, "done": 3}
+    return sorted(out, key=lambda a: order.get(a.get("status"), 9))
 
 
-def integ_progress(ws):
-    """Share of subtasks at least integrated in the app (not merely coded)."""
-    subs = ws.get("subtasks", [])
-    total = sum(s.get("weight", 1) for s in subs)
-    done = sum(s.get("weight", 1) for s in subs if LEVELS.index(s["level"]) >= LEVELS.index("integrated"))
-    return done / total if total else 0.0
+def latest_build(data):
+    return next((e for e in sorted(data.get("activity", []), key=lambda e: e.get("t", ""), reverse=True)
+                 if e.get("kind") == "build_ok"), None)
 
 
-def view(data, live=None):
+# ---------------------------------------------------------------- view: everything the page shows
+
+def ws_view(ws):
+    b = ws.get("build", {})
+    subs = [{**s, "level_label": LABELS[s["level"]], "target_label": LABELS[s.get("target", "car")],
+             "cat": category(s), "cat_label": CAT_SHORT[category(s)] if not s.get("deferred")
+             else "Reporté " + str(s["deferred"])} for s in ws.get("subtasks", [])]
+    return {**ws, "subtasks": subs, "stages": stages(scoped(ws)),
+            "status_label": STATUS_LABELS.get(ws.get("status"), ws.get("status", "")),
+            "build_label": BUILD_LABELS.get(b.get("state", "unknown"), b.get("state", "")),
+            "cats": {k: sum(1 for s in subs if s["cat"] == k) for k in CAT_SHORT}}
+
+
+def view(data, live=None, now=None):
     """Everything the dashboard shows, computed once here so the page holds no business rule."""
-    total = sum(weight(w) for w in data["workstreams"]) or 1
-    wss = []
-    for ws in data["workstreams"]:
-        subs = []
-        for s in ws.get("subtasks", []):
-            cat = category(s)
-            subs.append({**s, "level_label": LABELS[s["level"]], "target_label": LABELS[s.get("target", "car")],
-                         "cat": cat, "cat_label": CAT_SHORT[cat], "val": subtask_progress(s),
-                         "coded_only": s["level"] == "developed"})
-        b = ws.get("build", {})
-        wss.append({**ws, "subtasks": subs, "dev": dev_progress(ws), "integ": integ_progress(ws), "val": progress(ws),
-                    "real_level": LABELS[real_level(ws)], "status_label": STATUS_LABELS.get(ws.get("status"), ""),
-                    "build_label": BUILD_LABELS.get(b.get("state", "unknown"), b.get("state", "")),
-                    "cats": {k: len(v) for k, v in by_category(ws).items()}})
-    physical = [{"ws": w["name"], "ws_id": w["id"], "name": s["name"], "target_label": s["target_label"]}
-                for w in wss for s in w["subtasks"] if s["cat"] == "physical"]
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    rel = data.get("release") or {}
+    name = rel.get("name", "")
+    wss = [ws_view(w) for w in data.get("workstreams", [])]
+    in_rel = [w for w in data.get("workstreams", []) if in_release(w, name)]
+    steps = steps_view(rel)
+    current = next((s for s in steps if s["state"] != "validated"), None)
+    deliveries = data.get("deliveries", [])
+    rec = next((d for d in deliveries if d.get("channel") == "recommended"), None)
+    built = latest_build(data)
+    if built and rec and str(rec.get("commit", ""))[:7] == built.get("sha", "")[:7]:
+        built = None  # same as the recommended APK: nothing more to say
+    probs = problems_view(data)
+    deferred = [{"title": f"{w['name']} › {s['name']}", "ws": w["id"], "origin": "sous-tâche reportée"}
+                for w in wss for s in w["subtasks"] if s.get("deferred")]
+    deferred += [{"title": w["name"], "ws": w["id"], "origin": "chantier " + w["release"]}
+                 for w in wss if rel.get("next_release") and w.get("release") == rel["next_release"]]
+    actions = []
+    met = {s["id"] for s in steps if s["state"] == "validated"}
+    for i, a in enumerate(data.get("human_actions", [])):
+        ready = not a.get("after") or a["after"] in met
+        after = next((s for s in steps if s.get("id") == a.get("after")), None)
+        actions.append({**a, "n": i + 1, "priority": a.get("priority", "now"), "ready": ready,
+                        "after_label": after["text"] if after and not ready else None})
     events = sorted(data.get("events", []) + data.get("activity", []), key=lambda e: e.get("t", ""), reverse=True)
+    release = None
+    if rel:
+        done = sum(1 for s in steps if s["state"] == "validated")
+        release = {**{k: v for k, v in rel.items() if k not in ("criteria", "tests")}, "steps": steps,
+                   "current": current, "next": [s for s in steps if s["state"] != "validated"][1:4],
+                   "done": done, "total": len(steps), "readiness": done / len(steps) if steps else None,
+                   "stages": stages([s for w in in_rel for s in scoped(w)]),
+                   "workstreams": [w["id"] for w in in_rel],
+                   "tests": tests_view(rel.get("tests", {})),
+                   "backlog": rel.get("backlog", []) + deferred}
     return {
         "name": data.get("name", "Projet"), "repo": repo_of(data), "updated": data.get("updated"),
-        "global": {"dev": global_dev_progress(data), "val": global_progress(data),
-                   "integ": sum(integ_progress(w) * weight(w) for w in data["workstreams"]) / total},
-        "workstreams": wss,
-        "human_actions": data.get("human_actions", []), "physical": physical,
-        "deliveries": data.get("deliveries", []), "events": events[:60],
-        "levels": [LABELS[lv] for lv in LEVELS[1:]], "cat_labels": CAT_LABELS, "live": live,
+        "generated": now.replace(microsecond=0).isoformat(), "live": live, "source": data.get("_source"),
+        "release": release, "workstreams": wss, "stage_labels": {k: lbl for k, lbl, _ in STAGES},
+        "problems": probs, "blocking": [p for p in probs if p["state"] == "blocking_bug"],
+        "agents": agents_view(data, now), "actions": actions, "priorities": PRIORITIES,
+        "deliveries": deliveries, "recommended": rec, "latest_build": built,
+        "events": events[:80], "levels": [LABELS[x] for x in LEVELS[1:]],
     }
 
 
@@ -284,6 +305,64 @@ def render_html(data, live=None):
         page = f.read()
     blob = json.dumps(view(data, live), ensure_ascii=False).replace("</", "<\\/")
     return page.replace("/*__VIEW__*/null", blob, 1).replace("__TITLE__", html.escape(data.get("name", "Projet")))
+
+
+def stage_text(st):
+    return " · ".join(f"{lbl} {st[k]['done']}/{st[k]['total']}" for k, lbl, _ in STAGES if st[k]["total"])
+
+
+def render_md(data):
+    v = view(data)
+    r = v["release"]
+    out = ["# Avancement de VoltNav\n",
+           f"Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json` le {local_time(data.get('updated'))} "
+           "(heure de Paris). Ne pas modifier à la main. Formules : `docs/volt/status/README.md`.\n"]
+    if r:
+        cur = r["current"]
+        out.append(f"## {r['name']} : étape {r['done']}/{r['total']}"
+                   + (f", en cours : {cur['text']}" if cur else ", prête") + "\n")
+        out.extend(f"{s['n']}. {s['text']} : **{s['state_label']}**" + (f" ({s['evidence']})" if s.get("evidence")
+                   else "") for s in r["steps"])
+        out.append(f"\nValidation des chantiers de la version : {stage_text(r['stages'])}\n")
+        t = r["tests"]
+        out.append(f"Tests sur `{t.get('commit')}` : {t['current']['passed']} réussis, {t['current']['failed']} "
+                   f"échoués, {t['current']['running']} en cours ; {t['to_replay']} à rejouer, {t['never']} jamais "
+                   f"passés ; essais physiques restants {t['physical']['remaining']}/{t['physical']['total']} ; "
+                   f"historique : {t['history']['passed_items']} tests déjà réussis au moins une fois.\n")
+    out.append("## Problèmes\n")
+    out.extend(f"- {p['title']} : {p['state_label']}" for p in v["problems"])
+    out.append("" if v["problems"] else "- aucun\n")
+    out.append("## Ton intervention\n")
+    for k, lbl in PRIORITIES.items():
+        xs = [a for a in v["actions"] if a["priority"] == k]
+        out.append(f"### {lbl} ({len(xs)})\n")
+        out.extend(f"- {a['what']}" + (f" (après : {a['after_label']})" if a["after_label"] else "") for a in xs)
+        out.append("")
+    out.append("## Agents\n")
+    out.extend(f"- {a.get('name')} : {a.get('task', '—')} (actualisé le {local_time(a.get('updated'))})"
+               for a in v["agents"])
+    out.append("\n## Chantiers\n")
+    out.append("| Chantier | Version | " + " | ".join(lbl for _, lbl, _ in STAGES) + " | Actualisé |")
+    out.append("|---|---|" + "---|" * len(STAGES) + "---|")
+    for w in v["workstreams"]:
+        st = w["stages"]
+        out.append(f"| {w['name']} | {w.get('release', '—')} | "
+                   + " | ".join(f"{st[k]['done']}/{st[k]['total']}" if st[k]["total"] else "—" for k, _, _ in STAGES)
+                   + f" | {local_time(w.get('refreshed'))} |")
+    out.append("\nReporté : " + "; ".join(b["title"] for b in (r or {}).get("backlog", [])) + "\n")
+    return "\n".join(out)
+
+
+def render(data):
+    with open(MD_PATH, "w", encoding="utf-8") as f:
+        f.write(render_md(data))
+    with open(HTML_PATH, "w", encoding="utf-8") as f:
+        f.write(render_html(data))
+
+
+# ---------------------------------------------------------------- GitHub (read-only REST)
+
+_JOBS = {}  # run id -> jobs summary; a completed run never changes
 
 
 def activity(fetch, repo, workflow=WORKFLOW, limit=15):
@@ -327,13 +406,6 @@ def activity(fetch, repo, workflow=WORKFLOW, limit=15):
     return events
 
 
-def render(data):
-    with open(MD_PATH, "w", encoding="utf-8") as f:
-        f.write(render_md(data))
-    with open(HTML_PATH, "w", encoding="utf-8") as f:
-        f.write(render_html(data))
-
-
 def gh(path):
     out = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True).stdout
     return json.loads(out)
@@ -365,6 +437,15 @@ def refresh(data, fetch=None):
             if not pr.get("merged_at"):
                 ws["commit"] = sha[:8]
                 ws["branch"] = pr["head"]["ref"]
+                ckey = "cmp:" + sha
+                if ckey not in cache:
+                    cache[ckey] = fetch(f"repos/{repo}/compare/{pr['base']['ref']}...{sha}")
+                cmp_ = cache[ckey]
+                ws["code"] = {"pushed_unmerged": cmp_.get("ahead_by", 0), "behind_base": cmp_.get("behind_by", 0),
+                              "base": pr["base"]["ref"], "pr": n}
+            else:
+                ws["code"] = {"pushed_unmerged": 0, "behind_base": 0, "base": pr["base"]["ref"], "pr": n,
+                              "merged_at": pr["merged_at"]}
             key = "runs:" + sha
             if key not in cache:
                 cache[key] = fetch(f"repos/{repo}/actions/runs?head_sha={sha}")["workflow_runs"]
@@ -386,18 +467,25 @@ def refresh(data, fetch=None):
     return errors
 
 
+
+
+# ---------------------------------------------------------------- commands
+
 def add_event(data, kind, text, ws_id=None):
     events = data.setdefault("events", [])
     events.append({"t": now_iso(), "kind": kind, "text": text, "ws": ws_id})
-    del events[:-40]
+    del events[:-60]
 
 
-def set_fields(data, wid, pairs):
+def pairs_of(args):
+    return [a.partition("=")[::2] for a in args]
+
+
+def set_fields(data, wid, args):
     ws = next((w for w in data["workstreams"] if w["id"] == wid), None)
     if ws is None:
         sys.exit(f"unknown workstream {wid}; known: {', '.join(w['id'] for w in data['workstreams'])}")
-    for pair in pairs:
-        key, _, value = pair.partition("=")
+    for key, value in pairs_of(args):
         if key.startswith("sub:"):
             name = key[4:]
             if value not in LEVELS:
@@ -410,12 +498,10 @@ def set_fields(data, wid, pairs):
                 ws["subtasks"].append({"name": name, "level": value, "target": "phone"})
             else:
                 sub["level"] = value
-        elif key in ("pr",):
+        elif key == "pr":
             ws[key] = [int(x) for x in value.split(",") if x]
-        elif key in ("blockers", "dependencies"):
+        elif key in ("blockers", "dependencies"):  # free notes; real problems go through `problem`
             ws[key] = [x.strip() for x in value.split(";") if x.strip()]
-            if key == "blockers" and ws[key]:
-                add_event(data, "blocked", f"{ws['name']} : blocage, {'; '.join(ws[key])}", wid)
         elif key in ("build_state", "build_run"):
             ws.setdefault("build", {})[key[6:]] = int(value) if key == "build_run" else value
         else:
@@ -423,24 +509,159 @@ def set_fields(data, wid, pairs):
     ws["last_activity"] = ws["refreshed"] = now_iso()
 
 
+def cmd_step(data, sid, args):
+    crit = next((c for c in data["release"]["criteria"] if c["id"] == sid), None)
+    if crit is None:
+        sys.exit(f"unknown step {sid}; known: {', '.join(c['id'] for c in data['release']['criteria'])}")
+    old = (crit.get("status"), crit.get("state"))
+    for k, v in pairs_of(args):
+        if k == "state" and v and v not in PROBLEM_STATES:
+            sys.exit(f"state must be one of {list(PROBLEM_STATES)}")
+        crit[k] = v
+        if k == "status":
+            crit.pop("state", None)  # a new status resets an explicit state unless given after it
+    crit["updated"] = now_iso()
+    if (crit.get("status"), crit.get("state")) != old:
+        st = steps_view(data["release"])
+        label = next(s["state_label"] for s in st if s["id"] == sid)
+        add_event(data, "validated" if crit.get("status") == "met" else "progress",
+                  f"Livraison : {crit['text']} → {label}", crit.get("ws"))
+
+
+def cmd_tests(data, args):
+    t = data["release"].setdefault("tests", {})
+    commit = t.get("commit")
+    for it in t.get("items", []):  # legacy status → result on the commit it was measured on
+        if "status" in it:
+            if it["status"] != "remaining" and not it.get("results"):
+                it["results"] = [{"commit": commit, "status": it["status"], "t": t.get("updated")}]
+            del it["status"]
+    for k, v in pairs_of(args):
+        if k.startswith("item:"):  # item:<exact name>=passed|failed|running|remaining
+            if v not in ("passed", "failed", "running", "remaining"):
+                sys.exit("item status must be passed, failed, running or remaining")
+            it = next((i for i in t.setdefault("items", []) if i["name"] == k[5:]), None)
+            if it is None:
+                it = {"name": k[5:], "where": "emulator", "results": []}
+                t["items"].append(it)
+            res = [r for r in it.setdefault("results", []) if r.get("commit") != t.get("commit")]
+            if v != "remaining":
+                res.append({"commit": t.get("commit"), "status": v, "t": now_iso()})
+            it["results"] = res[-12:]
+        elif k == "same_code_as":
+            t[k] = [x.strip() for x in v.split(",") if x.strip()]
+        elif k == "commit" and v != t.get("commit"):
+            t["commit"] = v
+            t["same_code_as"] = []  # a new commit proves nothing until stated or replayed
+        elif k not in ("commit",):
+            t[k] = int(v) if v.isdigit() else v
+    t["updated"] = now_iso()
+    tv = tests_view(t)
+    c = tv["current"]
+    add_event(data, "tests", f"Tests sur {t.get('commit')} : {c['passed']} réussis, {c['failed']} échoués, "
+                             f"{tv['to_replay']} à rejouer, {tv['never']} jamais passés")
+
+
+def upsert(lst, key, value, make):
+    item = next((x for x in lst if str(x.get(key)) == str(value)), None)
+    if item is None:
+        item = make()
+        lst.append(item)
+    return item
+
+
+def cmd_problem(data, pid, args):
+    p = upsert(data.setdefault("problems", []), "id", pid, lambda: {"id": pid, "since": now_iso()})
+    old = p.get("state")
+    for k, v in pairs_of(args):
+        if k == "state" and v not in PROBLEM_STATES:
+            sys.exit(f"state must be one of {list(PROBLEM_STATES)}")
+        p[k] = v
+    p["updated"] = now_iso()
+    if p.get("state") != old:
+        add_event(data, "blocked" if p.get("state") == "blocking_bug" else "progress",
+                  f"{p.get('title', pid)} : {PROBLEM_STATES.get(p.get('state'), p.get('state'))}", p.get("ws"))
+
+
+def cmd_agent(data, aid, args):
+    a = upsert(data.setdefault("agents", []), "id", aid, lambda: {"id": aid})
+    for k, v in pairs_of(args):
+        if k == "ws":
+            a[k] = [x for x in v.split(",") if x]
+        elif k == "remaining":
+            a[k] = int(v) if v.isdigit() else None
+        else:
+            a[k] = v
+    a["updated"] = now_iso()
+
+
+def cmd_action(data, ref, args):
+    acts = data.setdefault("human_actions", [])
+    if ref == "new":
+        a = {"since": now_iso()}
+        acts.append(a)
+    else:
+        a = acts[int(ref) - 1]
+    for k, v in pairs_of(args):
+        if k == "done":  # action <n> done=1 removes it
+            acts.remove(a)
+            add_event(data, "validated", f"Fait : {a.get('what')}", a.get("ws"))
+            return
+        if k == "priority" and v not in PRIORITIES:
+            sys.exit(f"priority must be one of {list(PRIORITIES)}")
+        a[k] = v
+
+
+def migrate(data):
+    """Idempotent: older files keep working; this only fills what the current format expects."""
+    rel = data.get("release")
+    if rel:
+        t = rel.get("tests", {})
+        for it in t.get("items", []):
+            if "status" in it:
+                if it["status"] != "remaining" and not it.get("results"):
+                    it["results"] = [{"commit": t.get("commit"), "status": it["status"], "t": t.get("updated")}]
+                del it["status"]
+    for a in data.get("human_actions", []):
+        a.setdefault("priority", "now")
+    data.setdefault("problems", [])
+    data.setdefault("agents", [])
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     data = load()
-    cmd = sys.argv[1]
+    cmd, args = sys.argv[1], sys.argv[2:]
     if cmd == "refresh":
         refresh(data)
     elif cmd == "set":
-        set_fields(data, sys.argv[2], sys.argv[3:])
-    elif cmd == "log":  # log <kind> "<text>" [workstream id]: delivery, blocked, note…
-        add_event(data, sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
+        set_fields(data, args[0], args[1:])
+    elif cmd in ("step", "criterion"):
+        cmd_step(data, args[0], args[1:])
+    elif cmd == "tests":
+        cmd_tests(data, args)
+    elif cmd == "problem":
+        cmd_problem(data, args[0], args[1:])
+    elif cmd == "agent":
+        cmd_agent(data, args[0], args[1:])
+    elif cmd == "action":
+        cmd_action(data, args[0], args[1:])
+    elif cmd == "backlog":
+        data["release"].setdefault("backlog", []).append(
+            {"title": args[0], "origin": now_iso()[:10], "ws": args[1] if len(args) > 1 else None})
+    elif cmd == "log":
+        add_event(data, args[0], args[1], args[2] if len(args) > 2 else None)
+    elif cmd == "migrate":
+        migrate(data)
     elif cmd != "render":
         sys.exit(__doc__)
     if cmd != "render":
         save(data)
     render(data)
-    print(f"développement {pct(global_dev_progress(data))}, validation {pct(global_progress(data))}; " +
-          ", ".join(f"{w['id']} {pct(progress(w))}" for w in data["workstreams"]))
+    r = view(data)["release"]
+    if r:
+        print(f"{r['name']} : étape {r['done']}/{r['total']}" + (f" ({r['current']['text']})" if r["current"] else ""))
 
 
 if __name__ == "__main__":

@@ -1,17 +1,17 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T12:42:31+00:00",
+  "updated": "2026-12-17T15:11:08+00:00",
   "workstreams": [
     {
       "id": "alpha2",
       "name": "Alpha 2 stabilisée",
-      "thread": "Stabiliser et coordonner l'Alpha 2",
+      "thread": "—",
       "importance": 5,
       "complexity": 3,
       "status": "waiting",
-      "step": "Essais de Guillaume sur S26 et en voiture",
-      "next_action": "Classer les retours terrain ; aucun nouvel APK avant regroupement des correctifs validés",
+      "step": "Version de secours livrée (621da780)",
+      "next_action": "Tes vérifications FB-024 / FB-027 sur le S26, sans urgence",
       "branch": "integration/alpha-2",
       "commit": "621da780",
       "pr": [
@@ -68,29 +68,37 @@
           "target": "integrated"
         }
       ],
-      "last_activity": "2026-12-17T10:18:39+00:00",
+      "last_activity": "2026-12-17T14:59:51+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:42:21+00:00"
+      "refreshed": "2026-12-17T14:59:51+00:00",
+      "code": {
+        "pushed_unmerged": 0,
+        "behind_base": 0,
+        "base": "integration/alpha-2",
+        "pr": 44,
+        "merged_at": "2026-12-17T08:28:58Z"
+      },
+      "release": "Alpha 2"
     },
     {
       "id": "alpha3",
       "name": "Alpha 3 : fiabilisation et planificateur",
-      "thread": "Fiabiliser la planification des trajets électriques",
+      "thread": "Livrer l'Alpha 3 pour les essais réels",
       "importance": 5,
       "complexity": 5,
       "status": "active",
-      "step": "Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC",
-      "next_action": "Corriger d'après les rejeux, puis essai routier sur S26",
+      "step": "Non-régression avant fusion : voix, OBD2 simulé, Garage, Android Auto",
+      "next_action": "Fusion de la PR 43, vérifications sur le commit fusionné, APK unique",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071833658
       },
-      "tests": "Tests libs/ev et app verts ; 17 scénarios du plan pas encore rejoués en entier",
+      "tests": "Rejeux bloquants conformes sur 6353e7ce (retrait d'une recharge, Royan 20 %, Abbeville 20 %)",
       "blockers": [],
       "dependencies": [
         "PC de tests (rejeux émulateur)",
@@ -114,7 +122,7 @@
         },
         {
           "name": "J4 plan de recharge et accompagnement borne",
-          "level": "auto_tested",
+          "level": "emulator",
           "target": "car"
         },
         {
@@ -134,7 +142,7 @@
         },
         {
           "name": "Planificateur fiabilisé (cycle unique, volet, chronologie)",
-          "level": "auto_tested",
+          "level": "emulator",
           "target": "car",
           "weight": 2
         },
@@ -144,27 +152,35 @@
           "target": "car"
         }
       ],
-      "last_activity": "2026-12-17T10:18:39+00:00",
+      "last_activity": "2026-12-17T14:56:25+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:22+00:00"
+      "refreshed": "2026-12-17T14:56:25+00:00",
+      "code": {
+        "pushed_unmerged": 99,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      },
+      "local": "",
+      "release": "Alpha 3"
     },
     {
       "id": "bornes",
       "name": "Choix multicritère des bornes",
-      "thread": "Fiabiliser la planification des trajets électriques",
+      "thread": "Livrer l'Alpha 3 pour les essais réels",
       "importance": 3,
       "complexity": 4,
       "status": "active",
       "step": "Code poussé sur la PR 43, compilation CI",
       "next_action": "Rejeu émulateur des réglages et d'un plan Royan",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071833658
       },
       "tests": "Tests unitaires libs/ev du coût perçu et des tarifs",
       "blockers": [],
@@ -200,25 +216,32 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:22+00:00"
+      "refreshed": "2026-12-17T14:10:47+00:00",
+      "code": {
+        "pushed_unmerged": 99,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      },
+      "release": "Alpha 3"
     },
     {
       "id": "reprise",
       "name": "Reprise de trajet",
-      "thread": "Fiabiliser la planification des trajets électriques",
+      "thread": "Livrer l'Alpha 3 pour les essais réels",
       "importance": 3,
       "complexity": 2,
       "status": "active",
       "step": "Codé dans la fiabilisation, scénario émulateur 5 en attente",
       "next_action": "Rejeu émulateur (arrêt forcé puis relance)",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071833658
       },
       "tests": "Tests unitaires de sauvegarde et d'expiration",
       "blockers": [],
@@ -228,33 +251,40 @@
       "subtasks": [
         {
           "name": "Sauvegarde locale du trajet",
-          "level": "auto_tested",
+          "level": "emulator",
           "target": "phone"
         },
         {
           "name": "Carte « Reprendre votre trajet »",
-          "level": "auto_tested",
+          "level": "emulator",
           "target": "phone"
         },
         {
           "name": "Recalcul depuis la position et batterie revérifiée",
-          "level": "auto_tested",
+          "level": "emulator",
           "target": "car"
         }
       ],
-      "last_activity": "2026-12-17T10:18:39+00:00",
+      "last_activity": "2026-12-17T14:56:25+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:22+00:00"
+      "refreshed": "2026-12-17T14:56:25+00:00",
+      "code": {
+        "pushed_unmerged": 99,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      },
+      "release": "Alpha 3"
     },
     {
       "id": "tests",
       "name": "Tests Android et qualité",
-      "thread": "Mettre en place les tests Android réels",
+      "thread": "Livrer l'Alpha 3 pour les essais réels",
       "importance": 4,
       "complexity": 3,
       "status": "active",
-      "step": "Rejeux de l'APK Alpha 3 de fiabilisation",
-      "next_action": "Déposer les comptes rendus dans alpha3/rejeux-fiabilisation",
+      "step": "Rejeux émulateur rattachés à la livraison de l'Alpha 3",
+      "next_action": "Non-régressions sur émulateur",
       "branch": "integration/alpha-3",
       "commit": "ca19163c",
       "pr": [
@@ -268,9 +298,7 @@
         "run": 49922389502
       },
       "tests": "Smoke émulateur sur chaque APK en CI, tests instrumentés",
-      "blockers": [
-        "Le PC de Guillaume doit rester allumé (Remote Control)"
-      ],
+      "blockers": [],
       "dependencies": [],
       "subtasks": [
         {
@@ -301,17 +329,25 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:42:23+00:00"
+      "refreshed": "2026-12-17T14:10:48+00:00",
+      "code": {
+        "pushed_unmerged": 0,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 47,
+        "merged_at": "2026-12-16T22:44:27Z"
+      },
+      "release": "Alpha 3"
     },
     {
       "id": "traffic",
       "name": "Trafic (PR 50)",
-      "thread": "Intégrer trafic et alertes radars conformes",
+      "thread": "Intégrer trafic et alertes radars conformes (fil clos)",
       "importance": 3,
       "complexity": 4,
-      "status": "blocked",
-      "step": "Licences Bison Futé Action B/C analysées, socle libs/ev non branché",
-      "next_action": "Réponse du fournisseur et décision de Guillaume sur les licences",
+      "status": "paused",
+      "step": "Socle licences Action B/C prêt (PR 50), non branché ; hors Alpha 3",
+      "next_action": "Décision sur les licences quand Bison Futé aura répondu (peut attendre)",
       "branch": "claude/project-thread-ex02pm",
       "commit": "53e367d9",
       "pr": [
@@ -322,9 +358,7 @@
         "run": 50022625720
       },
       "tests": "Tests unitaires du socle trafic",
-      "blockers": [
-        "Décision de Guillaume (licences Action B/C non signées)"
-      ],
+      "blockers": [],
       "dependencies": [],
       "subtasks": [
         {
@@ -345,30 +379,38 @@
         {
           "name": "Influence sur l'itinéraire",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:10:49+00:00",
+      "code": {
+        "pushed_unmerged": 2,
+        "behind_base": 2,
+        "base": "integration/alpha-3",
+        "pr": 50
+      },
+      "release": "Alpha 4"
     },
     {
       "id": "obd2",
       "name": "OBD2",
-      "thread": "Fiabiliser la planification des trajets électriques",
+      "thread": "Préparer l'Alpha 4 : OBD2 et autonomie",
       "importance": 4,
       "complexity": 3,
       "status": "waiting",
-      "step": "Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu",
-      "next_action": "Essai Vgate + e-208 par Guillaume, puis niveaux de confiance d'après ses relevés",
+      "step": "Reporté en Alpha 4 (décision du 17/12) : validation automatique de l'énergie OBD2 en 3 niveaux",
+      "next_action": "Cadrage par le fil Alpha 4 ; ton essai Vgate + e-208 reste utile en parallèle",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071833658
       },
       "tests": "Simulateur ELM327 et tests libs/ev",
       "blockers": [],
@@ -403,30 +445,35 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:10:49+00:00",
+      "code": {
+        "pushed_unmerged": 99,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      },
+      "release": "Alpha 4"
     },
     {
       "id": "aa",
       "name": "Android Auto",
-      "thread": "Fiabiliser la planification des trajets électriques",
+      "thread": "Livrer l'Alpha 3 pour les essais réels",
       "importance": 4,
       "complexity": 3,
       "status": "waiting",
       "step": "Guidage et zones de danger intégrés, jamais vus sur écran de voiture",
       "next_action": "Essai DHU sur le PC ou en voiture",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071833658
       },
       "tests": "Tests libs/car et libs/ev",
-      "blockers": [
-        "Aucun essai DHU ni voiture"
-      ],
+      "blockers": [],
       "dependencies": [
         "Tests Android et qualité"
       ],
@@ -449,35 +496,44 @@
         {
           "name": "Coût et comparaison sur AA",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         },
         {
           "name": "Arrivée probable sur AA",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:10:49+00:00",
+      "code": {
+        "pushed_unmerged": 99,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      },
+      "release": "Alpha 3"
     },
     {
       "id": "peages",
       "name": "Péages",
-      "thread": "Fiabiliser la planification des trajets électriques",
+      "thread": "Livrer l'Alpha 3 pour les essais réels",
       "importance": 3,
       "complexity": 4,
       "status": "active",
       "step": "Grilles APRR/AREA embarquées, appariement des gares à vérifier",
       "next_action": "Comparer les gares OSM aux grilles (logs VoltToll sur émulateur), puis essai routier",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "44ed4b43",
+      "commit": "90d0bb7d",
       "pr": [
         43
       ],
       "build": {
         "state": "running",
-        "run": 50054577664
+        "run": 50071833658
       },
       "tests": "Tests libs/ev et C++ des gares le long de l'itinéraire",
       "blockers": [],
@@ -498,56 +554,68 @@
         {
           "name": "Sanef et autres sociétés",
           "level": "todo",
-          "target": "car"
+          "target": "car",
+          "deferred": "Alpha 4"
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:42:24+00:00"
+      "refreshed": "2026-12-17T14:10:49+00:00",
+      "code": {
+        "pushed_unmerged": 99,
+        "behind_base": 0,
+        "base": "integration/alpha-3",
+        "pr": 43
+      },
+      "release": "Alpha 3"
     }
   ],
   "human_actions": [
     {
       "ws": "alpha3",
-      "what": "Installer l'APK Alpha 3 recommandé et faire l'essai routier",
-      "why": "Les jalons J1 à J7, la reprise de trajet, les péages et le planificateur ne peuvent être validés que sur ton S26 et en voiture.",
-      "how": "Livraisons › APK recommandé ; protocole docs/volt/reviews/LIVRAISON_17DEC.md",
-      "since": "2026-12-17T09:10:00+00:00"
+      "what": "Installer l'APK finale de l'Alpha 3 et faire l'essai routier",
+      "why": "Le planificateur, les recharges, les péages et la reprise de trajet ne peuvent être validés qu'en voiture.",
+      "how": "Protocole docs/volt/ALPHA3_TEST_PROTOCOL.md (e-208 avec et sans OBD2, S26 Ultra, Android Auto)",
+      "since": "2026-12-17T09:10:00+00:00",
+      "priority": "now",
+      "kind": "test",
+      "after": "apk"
+    },
+    {
+      "ws": "aa",
+      "what": "Essayer Android Auto (DHU sur le PC ou en voiture)",
+      "why": "Le guidage et les zones de danger sur Android Auto n'ont jamais été vus sur un écran.",
+      "how": "Brancher le téléphone en voiture avec l'APK recommandée ; à refaire avec l'APK finale",
+      "since": "2026-12-17T09:10:00+00:00",
+      "priority": "parallel",
+      "kind": "test"
     },
     {
       "ws": "obd2",
       "what": "Essai OBD2 avec le Vgate iCar Pro sur la e-208",
-      "why": "Aucun profil OBD2 ne peut être validé sans relevés réels sur le véhicule.",
+      "why": "Prépare l'Alpha 4 : aucun profil OBD2 ne peut être validé sans relevés réels.",
       "how": "Protocole docs/volt/OBD2_ALPHA3_PROTOCOL.md, puis export du journal depuis le labo OBD2",
-      "since": "2026-12-17T09:10:00+00:00"
+      "since": "2026-12-17T09:10:00+00:00",
+      "priority": "parallel",
+      "kind": "test"
     },
     {
       "ws": "alpha2",
       "what": "Vérifier la recherche (FB-024) et la recherche vocale (FB-027) sur le S26",
       "why": "Corrigées et testées automatiquement, jamais essayées sur téléphone.",
       "how": "Taper un nom de commerce lettre par lettre, puis le micro de la recherche",
-      "since": "2026-12-17T08:30:00+00:00"
+      "since": "2026-12-17T08:30:00+00:00",
+      "priority": "parallel",
+      "kind": "test"
     },
     {
       "ws": "traffic",
       "what": "Décider des licences Bison Futé Action B/C",
-      "why": "Le trafic sur l'itinéraire est bloqué tant que les licences ne sont ni signées ni écartées.",
+      "why": "Concerne le trafic sur l'itinéraire, prévu après l'Alpha 3.",
       "how": "Analyse docs/volt/reviews/traffic-licences-action-bc.md (PR 50)",
-      "since": "2026-12-17T10:30:00+00:00"
-    },
-    {
-      "ws": "aa",
-      "what": "Essayer Android Auto (DHU sur le PC ou en voiture)",
-      "why": "Le guidage et les zones de danger sur Android Auto n'ont jamais été vus sur un écran.",
-      "how": "Brancher le téléphone en voiture avec l'APK recommandé",
-      "since": "2026-12-17T09:10:00+00:00"
-    },
-    {
-      "ws": "tests",
-      "what": "Laisser le PC allumé pendant les rejeux",
-      "why": "Les rejeux émulateur de l'Alpha 3 tournent sur ton PC.",
-      "how": "Rien à faire tant que le PC reste allumé",
-      "since": "2026-12-17T10:50:00+00:00"
+      "since": "2026-12-17T10:30:00+00:00",
+      "priority": "later",
+      "kind": "decision"
     }
   ],
   "deliveries": [
@@ -648,17 +716,149 @@
       "t": "2026-12-17T12:24:00+00:00",
       "kind": "note",
       "text": "Tableau de bord en ligne sur le NAS (Tailscale)"
+    },
+    {
+      "t": "2026-12-17T14:43:06+00:00",
+      "kind": "tests",
+      "text": "Tests sur 6353e7ce : 2 réussis, 0 échoués, 13 restants",
+      "ws": null
+    },
+    {
+      "t": "2026-12-17T14:43:29+00:00",
+      "kind": "tests",
+      "text": "Tests sur 6353e7ce : 3 réussis, 0 échoués, 12 restants",
+      "ws": null
+    },
+    {
+      "t": "2026-12-17T14:43:29+00:00",
+      "kind": "validated",
+      "text": "Livraison : Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante → Satisfait",
+      "ws": "tests"
+    },
+    {
+      "t": "2026-12-17T14:43:30+00:00",
+      "kind": "validated",
+      "text": "Livraison : Aucun bug bloquant ouvert → Satisfait",
+      "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T14:56:18+00:00",
+      "kind": "note",
+      "text": "Tableau de suivi : nouveau format (étapes de livraison, problèmes, agents)",
+      "ws": null
+    },
+    {
+      "t": "2026-12-17T14:56:25+00:00",
+      "kind": "validated",
+      "text": "Alpha 3 : fiabilisation et planificateur › Planificateur fiabilisé (cycle unique, volet, chronologie) : Validé sur émulateur",
+      "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T14:56:25+00:00",
+      "kind": "validated",
+      "text": "Alpha 3 : fiabilisation et planificateur › J4 plan de recharge et accompagnement borne : Validé sur émulateur",
+      "ws": "alpha3"
+    },
+    {
+      "t": "2026-12-17T14:56:25+00:00",
+      "kind": "validated",
+      "text": "Reprise de trajet › Sauvegarde locale du trajet : Validé sur émulateur",
+      "ws": "reprise"
+    },
+    {
+      "t": "2026-12-17T14:56:25+00:00",
+      "kind": "validated",
+      "text": "Reprise de trajet › Carte « Reprendre votre trajet » : Validé sur émulateur",
+      "ws": "reprise"
+    },
+    {
+      "t": "2026-12-17T14:56:25+00:00",
+      "kind": "validated",
+      "text": "Reprise de trajet › Recalcul depuis la position et batterie revérifiée : Validé sur émulateur",
+      "ws": "reprise"
     }
   ],
   "activity": [
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071833658",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "90d0bb7d",
+      "run": 50071833658,
+      "t": "2026-12-17T14:08:28Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "6353e7ce",
+      "run": 50071549286,
+      "t": "2026-12-17T14:08:49Z",
+      "kind": "build_cancelled",
+      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071448498",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "4fbf9474",
+      "run": 50071448498,
+      "t": "2026-12-17T14:07:24Z",
+      "kind": "build_cancelled",
+      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50068773740",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "65258326",
+      "run": 50068773740,
+      "t": "2026-12-17T14:02:11Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50063417374",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "4bbc26c9",
+      "run": 50063417374,
+      "t": "2026-12-17T13:35:59Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50062372131",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "8d35996d",
+      "run": 50062372131,
+      "t": "2026-12-17T13:25:47Z",
+      "kind": "build_cancelled",
+      "text": "Compilation annulée (remplacée par un commit plus récent) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50059245370",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "1925867b",
+      "run": 50059245370,
+      "t": "2026-12-17T13:13:27Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50055458754",
+      "ref": "claude/project-thread-b2aeln",
+      "sha": "7f08f7e7",
+      "run": 50055458754,
+      "t": "2026-12-17T12:43:05Z",
+      "kind": "docs",
+      "text": "Documentation seule : aucune compilation · [docs] Refonte du tableau de bord de suivi"
+    },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664",
       "ref": "claude/project-thread-ib40yx",
       "sha": "44ed4b43",
       "run": 50054577664,
-      "t": "2026-12-17T12:37:44Z",
-      "kind": "build_started",
-      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "t": "2026-12-17T12:47:52Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50052505972",
@@ -688,58 +888,11 @@
       "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50047962309",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "3842bd7c",
-      "run": 50047962309,
-      "t": "2026-12-17T12:03:39Z",
-      "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50041818998",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "13bc5190",
-      "run": 50041818998,
-      "t": "2026-12-17T11:25:53Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] ROADMAP : idée Smart Journey, pauses intelligentes (Alpha 4 ou après)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50037706706",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "948d7d72",
-      "run": 50037706706,
-      "t": "2026-12-17T11:11:22Z",
-      "kind": "build_ok",
-      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50037206848",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "394644ac",
-      "run": 50037206848,
-      "t": "2026-12-17T11:02:58Z",
-      "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50037114155",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "178c30a7",
-      "run": 50037114155,
-      "t": "2026-12-17T11:00:08Z",
-      "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50031545001",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "0044c44d",
-      "run": 50031545001,
-      "t": "2026-12-17T10:28:01Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] Suivi : développement / validation, qui agit, tableau de bord privé sur NAS"
+      "t": "2026-12-17T12:44:00Z",
+      "kind": "merged",
+      "url": "https://github.com/GuillaumeDavid23/volt/pull/56",
+      "ref": "integration/alpha-2",
+      "text": "PR #56 fusionnée : [docs] Refonte du tableau de bord de suivi"
     },
     {
       "t": "2026-12-17T12:27:37Z",
@@ -803,13 +956,289 @@
       "url": "https://github.com/GuillaumeDavid23/volt/pull/47",
       "ref": "integration/alpha-3",
       "text": "PR #47 fusionnée : [integration] Bring the ANR warning annotations into Alpha 3"
+    }
+  ],
+  "release": {
+    "name": "Alpha 3",
+    "frozen_at": "2026-12-17T14:05:00+00:00",
+    "note": "Périmètre gelé par Guillaume le 17/12 à 15h05 : plus de nouveau chantier fonctionnel ; bugs bloquants et régressions importantes seulement ; le reste va au backlog Alpha 4. La livraison ne dépend ni de Bison Futé ni de Smart Journey.",
+    "criteria": [
+      {
+        "id": "replays",
+        "text": "Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante",
+        "status": "met",
+        "evidence": "6353e7ce : retrait d'une recharge, Royan 20 % (Recharger d'abord à …), Abbeville 20 % conformes ; avant : 96/50/100 %, reprise, trajet terminé, changement de destination",
+        "ws": "tests",
+        "short": "Rejeux émulateur"
+      },
+      {
+        "id": "blocking_bugs",
+        "text": "Aucun bug bloquant ouvert",
+        "status": "met",
+        "evidence": "Dernier bloquant (retrait d'une recharge → plan impossible) corrigé en 4fbf9474 et rejoué conforme",
+        "ws": "alpha3",
+        "short": "Bugs bloquants"
+      },
+      {
+        "id": "regressions",
+        "text": "Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules",
+        "status": "todo",
+        "evidence": "Voix, OBD2, Garage, Android Auto : après les rejeux bloquants",
+        "ws": "alpha3",
+        "short": "Non-régression"
+      },
+      {
+        "id": "merge",
+        "text": "Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert)",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3",
+        "short": "Fusion PR 43"
+      },
+      {
+        "id": "final_checks",
+        "text": "Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur)",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3",
+        "short": "Vérifications finales"
+      },
+      {
+        "id": "protocol",
+        "text": "Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto)",
+        "status": "met",
+        "evidence": "docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d)",
+        "ws": "alpha3",
+        "short": "Procédure d'essai"
+      },
+      {
+        "id": "apk",
+        "text": "APK unique versionnée avec SHA-256 et changelog",
+        "status": "todo",
+        "evidence": "",
+        "ws": "alpha3",
+        "short": "APK finale"
+      }
+    ],
+    "tests": {
+      "commit": "6353e7ce",
+      "branch": "claude/project-thread-ib40yx (même code que 90d0bb7d)",
+      "source": "Rejeux du fil des tests + ALPHA3_TEST_PROTOCOL.md §0",
+      "updated": "2026-12-17T14:43:29+00:00",
+      "items": [
+        {
+          "name": "Retrait d'une recharge : nouveau plan et vérification",
+          "where": "emulator",
+          "blocking": true,
+          "results": [
+            {
+              "commit": "6353e7ce",
+              "status": "passed",
+              "t": "2026-12-17T14:43:29+00:00"
+            }
+          ]
+        },
+        {
+          "name": "Boufflers → Royan à 20 %",
+          "where": "emulator",
+          "blocking": true,
+          "results": [
+            {
+              "commit": "6353e7ce",
+              "status": "passed",
+              "t": "2026-12-17T14:43:29+00:00"
+            }
+          ]
+        },
+        {
+          "name": "Abbeville à 20 % : « Recharger d'abord à … »",
+          "where": "emulator",
+          "blocking": true,
+          "results": [
+            {
+              "commit": "6353e7ce",
+              "status": "passed",
+              "t": "2026-12-17T14:43:29+00:00"
+            }
+          ]
+        },
+        {
+          "name": "Non-régression voix",
+          "where": "emulator",
+          "blocking": true
+        },
+        {
+          "name": "Non-régression OBD2 (simulateur)",
+          "where": "emulator",
+          "blocking": true
+        },
+        {
+          "name": "Non-régression Garage et réglages véhicule",
+          "where": "emulator",
+          "blocking": true
+        },
+        {
+          "name": "Non-régression Android Auto (DHU)",
+          "where": "emulator",
+          "blocking": true
+        },
+        {
+          "name": "Boufflers → Royan à 96 %",
+          "where": "emulator",
+          "blocking": true
+        },
+        {
+          "name": "Consommation réelle contre l'estimation",
+          "where": "vehicle"
+        },
+        {
+          "name": "Accessibilité réelle des bornes choisies",
+          "where": "vehicle"
+        },
+        {
+          "name": "Temps de recharge réel contre la courbe du profil",
+          "where": "vehicle"
+        },
+        {
+          "name": "Lecture OBD2 de la e-208 (niveaux, endormissement)",
+          "where": "vehicle"
+        },
+        {
+          "name": "Android Auto dans la voiture",
+          "where": "vehicle"
+        },
+        {
+          "name": "Péages chiffrés APRR/AREA, noms des gares",
+          "where": "vehicle"
+        },
+        {
+          "name": "Durées de calcul sur le S26",
+          "where": "vehicle"
+        }
+      ]
+    },
+    "backlog": [
+      {
+        "title": "Comparer le profil Intelligent au standard sur 5 à 10 trajets avant d'en faire le défaut",
+        "origin": "Planification",
+        "ws": "alpha3"
+      },
+      {
+        "title": "Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan)",
+        "origin": "Planification",
+        "ws": "alpha3"
+      },
+      {
+        "title": "Durée des calculs par les bornes : mesurer sur le S26 puis réduire",
+        "origin": "Planification",
+        "ws": "alpha3"
+      },
+      {
+        "title": "« Recharger d'abord à … » : distance par la route plutôt que ×1,35",
+        "origin": "Planification",
+        "ws": "alpha3"
+      },
+      {
+        "title": "Grilles des autres sociétés de péage ; noms des gares OSM sur 20 trajets",
+        "origin": "Péages",
+        "ws": "peages"
+      },
+      {
+        "title": "Gares en double dans le journal VoltTolls (cosmétique)",
+        "origin": "Péages",
+        "ws": "peages"
+      },
+      {
+        "title": "Comparaison d'itinéraires et fiche de recharge sur Android Auto",
+        "origin": "Android Auto",
+        "ws": "aa"
+      },
+      {
+        "title": "Suggestion du véhicule par l'adaptateur ; confiance OBD2 d'après les relevés",
+        "origin": "OBD2",
+        "ws": "obd2"
+      },
+      {
+        "title": "Bison Futé et Predictive Traffic (PR 50)",
+        "origin": "Trafic",
+        "ws": "traffic"
+      },
+      {
+        "title": "Smart Journey, pauses intelligentes",
+        "origin": "Trajet",
+        "ws": null
+      },
+      {
+        "title": "VoltNav Vehicle Intelligence",
+        "origin": "Alpha 4",
+        "ws": "obd2"
+      }
+    ],
+    "changelog": "docs/volt/CHANGELOG_ALPHA3.md",
+    "protocol": "docs/volt/ALPHA3_TEST_PROTOCOL.md",
+    "source_branch": "claude/project-thread-ib40yx",
+    "next_release": "Alpha 4",
+    "after_delivery": "Ton essai réel (S26, e-208, Android Auto)"
+  },
+  "problems": [
+    {
+      "id": "recharge-retiree",
+      "title": "Retrait d'une recharge : plan impossible",
+      "state": "validated",
+      "ws": "alpha3",
+      "evidence": "Corrigé en 4fbf9474, rejoué conforme sur 6353e7ce",
+      "since": "2026-12-17T12:30:00+00:00",
+      "updated": "2026-12-17T14:43:30+00:00"
     },
     {
-      "t": "2026-12-16T22:35:14Z",
-      "kind": "merged",
-      "url": "https://github.com/GuillaumeDavid23/volt/pull/46",
-      "ref": "integration/alpha-2",
-      "text": "PR #46 fusionnée : [ci] Annotate smoke ANR warnings; document the branch ruleset"
+      "id": "bison-fute",
+      "title": "Licences Bison Futé Action B/C non signées",
+      "state": "deferred",
+      "ws": "traffic",
+      "evidence": "Hors Alpha 3 ; n'influence ni la livraison ni ses indicateurs",
+      "since": "2026-12-17T10:30:00+00:00",
+      "updated": "2026-12-17T14:56:18+00:00"
+    }
+  ],
+  "agents": [
+    {
+      "id": "alpha3",
+      "name": "Livrer l'Alpha 3 pour les essais réels",
+      "status": "working",
+      "ws": [
+        "alpha3",
+        "bornes",
+        "reprise",
+        "peages",
+        "aa",
+        "tests"
+      ],
+      "task": "Prochaine étape déclarée : non-régression (voix, OBD2 simulé, Garage, Android Auto)",
+      "remaining": null,
+      "last_result": "Rejeux bloquants conformes sur 6353e7ce",
+      "updated": "2026-12-17T14:43:30+00:00"
+    },
+    {
+      "id": "alpha4",
+      "name": "Préparer l'Alpha 4 : OBD2 et autonomie",
+      "status": "working",
+      "ws": [
+        "obd2"
+      ],
+      "task": "Alpha 4 OBD2 et autonomie : PR 59 brouillon, en attente des essais Vgate e-208",
+      "remaining": 1,
+      "last_result": "Autonomie recalculée (essai 38 % : ~96 km au lieu de 123), assistant 3 étapes, tableau de bord ; 215 tests app + ev verts",
+      "updated": "2026-12-17T15:11:08+00:00"
+    },
+    {
+      "id": "suivi",
+      "name": "Rendre le tableau de suivi lisible",
+      "status": "working",
+      "ws": [],
+      "task": "Refonte du tableau de suivi (sans toucher à l'Alpha 3)",
+      "remaining": null,
+      "last_result": null,
+      "updated": "2026-12-17T14:56:18+00:00"
     }
   ]
 }

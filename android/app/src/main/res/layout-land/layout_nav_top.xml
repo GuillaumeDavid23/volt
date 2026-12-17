@@ -50,6 +50,9 @@
     android:clickable="true"
     android:clipToPadding="false"
     android:elevation="@dimen/volt_elevation_map"
+    app:layout_constrainedWidth="true"
+    app:layout_constraintEnd_toStartOf="@id/nav_speed_limit"
+    app:layout_constraintHorizontal_bias="0"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toBottomOf="@id/street_frame">
     <LinearLayout

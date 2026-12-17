@@ -334,6 +334,9 @@ public class Framework
   /** Volt: distance travelled along the current route in meters, or -1 without a route. */
   public static native double nativeGetRouteDistanceFromBeginM();
 
+  /** Volt (FB-029): stopped at or parked near the destination, arrival not confirmed (guidance goes on). */
+  public static native boolean nativeIsArrivalProbable();
+
   /**
    * The elevation profile of the current route. A track preview charts the whole followed track instead, so its
    * distances, including the ones passed to {@link #nativeRouteSetElevationActivePoint}, count from the track start.

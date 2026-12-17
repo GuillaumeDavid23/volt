@@ -155,4 +155,6 @@
   <string name="volt_natural_status_ready">Installée et vérifiée (%1$d Mo sur le téléphone).</string>
   <string name="volt_natural_status_queued">En attente d\'une connexion réseau…</string>
   <string name="volt_natural_update">Mettre à jour la voix (%1$d Mo)</string>
+  <string name="volt_nav_arrival_probable">Arrivé ? Vous pouvez terminer la navigation.</string>
+  <string name="volt_nav_arrival_end">Terminer</string>
 </resources>

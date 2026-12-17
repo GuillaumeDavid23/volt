@@ -1,5 +1,7 @@
 #include "routing/routing_session.hpp"
 
+#include "routing/volt_arrival.hpp"
+
 #include "platform/distance.hpp"
 #include "platform/location.hpp"
 #include "platform/measurement_utils.hpp"
@@ -233,6 +235,8 @@ void RoutingSession::Reset()
   ASSERT(m_router != nullptr, ());
 
   RemoveRoute();
+  m_voltArrival.Reset();
+  m_voltArrivalProbable = false;
   SetState(SessionState::NoValidRoute);
   m_router->ClearState();
   m_routePlanningOptions.reset();
@@ -296,7 +300,18 @@ SessionState RoutingSession::OnLocationPositionChanged(GpsInfo const & info)
   m_turnNotificationsMgr.SetSpeedMetersPerSecond(info.m_speed);
 
   auto const formerIter = m_route->GetCurrentIteratorTurn();
-  if (m_route->MoveIterator(info))
+  bool const matched = m_route->MoveIterator(info);
+
+  // VoltNav (FB-029): arrival the router's own end-of-route matching misses (stopped or parked near the
+  // destination, destination passed off the route), instead of leaving guidance open or rebuilding a route to it.
+  if (IsVoltArrival(info, matched))
+  {
+    m_passedDistanceOnRouteMeters += m_route->GetCurrentDistanceFromBeginMeters();
+    SetState(SessionState::RouteFinished);
+    return m_state;
+  }
+
+  if (matched)
   {
     m_moveAwayCounter = 0;
     m_lastDistance = 0.0;
@@ -523,6 +538,35 @@ double RoutingSession::GetCompletionPercent() const
   if (percent - m_lastCompletionPercent > kCompletionPercentAccuracy)
     m_lastCompletionPercent = percent;
   return percent;
+}
+
+bool RoutingSession::IsVoltArrival(location::GpsInfo const & info, bool matched)
+{
+  m_voltArrivalProbable = false;
+  // Final leg of a followed route only: intermediate and charging stops keep the router's checkpoint passing.
+  if (IsTrackRoute() || !m_isFollowing || m_checkpoints.GetPassedIdx() + 1 < m_checkpoints.GetNumSubroutes())
+    return false;
+
+  volt::ArrivalFix fix;
+  fix.m_position = mercator::FromLatLon(info.m_latitude, info.m_longitude);
+  fix.m_accuracyM = info.m_horizontalAccuracy;
+  fix.m_speedMpS = info.HasSpeed() ? info.m_speed : -1.0;
+  fix.m_timestampSec = info.m_timestamp;
+  fix.m_remainingRouteM = m_route->GetCurrentDistanceToEndMeters();
+  fix.m_onRoute = matched;
+  auto const status = m_voltArrival.OnFix(fix, m_checkpoints.GetFinish());
+  // Only a confirmed arrival ends guidance; a probable one is offered to the user (IsVoltArrivalProbable).
+  m_voltArrivalProbable = status == volt::ArrivalStatus::Probable;
+  if (status != volt::ArrivalStatus::Confirmed)
+    return false;
+  LOG(LINFO, ("VoltNav arrival confirmed"));
+  return true;
+}
+
+bool RoutingSession::IsVoltArrivalProbable() const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  return m_voltArrivalProbable && m_state != SessionState::RouteFinished;
 }
 
 void RoutingSession::PassCheckpoints()

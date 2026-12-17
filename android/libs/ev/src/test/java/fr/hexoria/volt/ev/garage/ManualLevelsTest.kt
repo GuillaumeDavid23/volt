@@ -25,6 +25,18 @@ class ManualLevelsTest {
     }
 
     @Test
+    fun switchingThereAndBackRestoresTheTypedLevel() {
+        // e-208 at 96 % → Megane (nothing typed for it) → back to the e-208 10 min later.
+        val (toMegane, megane) = ManualLevels.EMPTY.switchVehicle("e208", typed(96.0), "megane", t0 + minute)
+        assertNull(megane)
+        val (_, e208) = toMegane.switchVehicle("megane", null, "e208", t0 + 10 * minute)
+        assertEquals(96.0, e208!!.socPercent, 0.0)
+        assertEquals(t0, e208.timestampMs)
+        // A first switch (no previous vehicle known) keeps nothing and restores nothing.
+        assertNull(ManualLevels.EMPTY.switchVehicle(null, typed(50.0), "e208", t0).second)
+    }
+
+    @Test
     fun aStaleLevelIsNotRestored() {
         val levels = ManualLevels.EMPTY.leave("e208", typed(96.0))
         assertNull(levels.levelOf("e208", t0 + BatteryState.MANUAL_MAX_AGE_MS))

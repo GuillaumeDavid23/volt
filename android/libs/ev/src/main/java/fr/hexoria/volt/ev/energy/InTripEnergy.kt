@@ -4,7 +4,8 @@ import kotlin.math.sqrt
 
 /**
  * Energy really used since a moment, from a source finer than the SoC (the OBD2 meter integrating voltage × current,
- * `obd/MeasuredEnergy.kt`). Hook for the in-trip correction: until a source is plugged in, the SoC drop is used.
+ * `obd/MeasuredEnergy.kt`, plugged in by [MeasuredEnergySource]). Hook for the in-trip correction: while no source
+ * answers (none plugged in, current sign unknown, too many gaps), the SoC drop is used.
  */
 fun interface ObservedEnergySource {
     /**
@@ -62,6 +63,9 @@ class InTripEnergy(
     @Synchronized
     fun reset() {
         startSoc = Double.NaN
+        startRemainingKwh = Double.NaN
+        startMeterKwh = null
+        lastRemainingKwh = Double.NaN
         closedObserved = 0.0
         closedPredicted = 0.0
     }
@@ -78,14 +82,7 @@ class InTripEnergy(
         socErrorPoints: Double,
     ): InTripEstimate? {
         if (!socPercent.isFinite() || !remainingKwh.isFinite() || !(kwhPerPoint > 0)) return null
-        val newRoute = lastRemainingKwh.isFinite() && remainingKwh > lastRemainingKwh + NEW_ROUTE_KWH
-        val charged = startSoc.isFinite() && socPercent > startSoc + CHARGE_POINTS
-        if (!startSoc.isFinite() || newRoute || charged) {
-            if (startSoc.isFinite() && !charged) closeWindow(socPercent, kwhPerPoint)
-            startSoc = socPercent
-            startRemainingKwh = remainingKwh
-            startMeterKwh = meter?.observed()?.takeIf { it.coverage >= MIN_COVERAGE }?.netKwh
-        }
+        updateWindow(socPercent, remainingKwh, kwhPerPoint)
         lastRemainingKwh = remainingKwh
         val meterUsed = meterUsedKwh()
         val fromMeter = meterUsed != null
@@ -101,10 +98,34 @@ class InTripEnergy(
         return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, prudent < reservePercent)
     }
 
+    /** A new window on the first reading, a new route or a charge; a switch to the meter once it answers. */
+    private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double) {
+        val newRoute = lastRemainingKwh.isFinite() && remainingKwh > lastRemainingKwh + NEW_ROUTE_KWH
+        val charged = startSoc.isFinite() && socPercent > startSoc + CHARGE_POINTS
+        if (!startSoc.isFinite() || newRoute || charged) {
+            if (startSoc.isFinite() && !charged) closeWindow(socPercent, kwhPerPoint)
+            openWindow(socPercent, remainingKwh)
+        } else if (startMeterKwh == null && usableMeter() != null) {
+            // The meter became usable mid-window (current sign established, enough coverage): the stretch so far is
+            // closed on the SoC drop, the meter counts from here.
+            lastRemainingKwh = remainingKwh
+            closeWindow(socPercent, kwhPerPoint)
+            openWindow(socPercent, remainingKwh)
+        }
+    }
+
+    private fun openWindow(socPercent: Double, remainingKwh: Double) {
+        startSoc = socPercent
+        startRemainingKwh = remainingKwh
+        startMeterKwh = usableMeter()?.netKwh
+    }
+
+    private fun usableMeter(): ObservedEnergy? = meter?.observed()?.takeIf { it.coverage >= MIN_COVERAGE }
+
     /** Energy the meter counted since the window started, when it covers enough of the time. */
     private fun meterUsedKwh(): Double? {
         val start = startMeterKwh ?: return null
-        val now = meter?.observed()?.takeIf { it.coverage >= MIN_COVERAGE } ?: return null
+        val now = usableMeter() ?: return null
         return now.netKwh - start
     }
 
@@ -118,7 +139,7 @@ class InTripEnergy(
         val predicted = startRemainingKwh - lastRemainingKwh
         if (predicted > MIN_PREDICTED_KWH) {
             closedPredicted += predicted
-            closedObserved += (startSoc - socNow) * kwhPerPoint
+            closedObserved += meterUsedKwh() ?: ((startSoc - socNow) * kwhPerPoint)
         }
     }
 

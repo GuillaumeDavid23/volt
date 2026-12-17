@@ -147,14 +147,13 @@ object VoltVehicle {
 
     /**
      * Navigation started ([active]) or stopped. A started trip has a warm cabin: rebuilt routes do not count the
-     * warm-up again; a stopped one ends the in-trip correction.
+     * warm-up again. Both start and stop begin a new in-trip correction: what the route preview observed never
+     * counts for the trip, and the OBD2 meter is reset at the same moment (EnergyLabRecorder).
      */
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
-        if (!active) {
-            tripEnergy.reset()
-            lastInTrip = null
-        }
+        tripEnergy.reset()
+        lastInTrip = null
         setEnvironment(environment.copy(cabinCold = !active, departureMs = nowMs))
     }
 
@@ -198,6 +197,19 @@ object VoltVehicle {
 
     @Volatile
     private var lastInTrip: InTripEstimate? = null
+
+    /**
+     * Central and prudent arrival levels for the remaining part of a route, the same figures as [arrivalEstimate]
+     * (which shows the central one and warns on the prudent one); null without fresh battery data. Telemetry and lab.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun arrivalRange(remainingKm: Double, remainingS: Double, nowMs: Long = System.currentTimeMillis()): ArrivalRange? {
+        val battery = freshBattery(nowMs) ?: return null
+        val (central, prudent) = Model(profile, estimator, consumptionLearned)
+            .arrivalPair(battery, remainingKm, remainingS) ?: return null
+        return ArrivalRange(central, prudent, battery.socPercent, battery.origin)
+    }
 
     /** Observed over predicted consumption on the current trip (1.0 before enough driving). */
     @JvmStatic
@@ -474,6 +486,14 @@ object VoltVehicle {
     /** No route ahead (flat average-speed estimate, no climbs): the margin is widened. */
     private const val NO_ROUTE_WIDENING = 1.3
 }
+
+/** See [VoltVehicle.arrivalRange]: the battery reading it starts from, with its origin. */
+data class ArrivalRange(
+    val centralSocPercent: Double,
+    val prudentSocPercent: Double,
+    val socPercent: Double,
+    val origin: DataOrigin,
+)
 
 /** The route still ahead, cut where the car is: [RouteCorridor.segmentsAhead] of the route being followed. */
 fun interface RouteAheadSource {

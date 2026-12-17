@@ -30,6 +30,15 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
         return ManualLevels(next)
     }
 
+    /**
+     * The active vehicle changes from [fromId], which leaves with [leaving] typed by hand, to [toId]: the levels to
+     * keep, and the level [toId] comes back with (null: none, or too old).
+     */
+    fun switchVehicle(fromId: String?, leaving: BatteryState?, toId: String?, nowMs: Long): Pair<ManualLevels, Saved?> {
+        val kept = if (fromId != null) leave(fromId, leaving) else this
+        return kept to toId?.let { kept.levelOf(it, nowMs) }
+    }
+
     /** The level [vehicleId] left with, if still valid at [nowMs]. */
     fun levelOf(vehicleId: String, nowMs: Long): Saved? = levels[vehicleId]?.takeIf { it.validAt(nowMs) }
 

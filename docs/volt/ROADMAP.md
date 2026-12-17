@@ -100,7 +100,7 @@ Lancée le 16/12/2026 sur la branche `integration/alpha-3` (depuis `integration/
 | A3-3 | Smart Range sans OBD2 (estimation, correction) | — | 🛠️ J3 : apprentissage prudent de la consommation par véhicule (avec ou sans OBD2), saisie du niveau en un geste, niveau au départ demandé à la préparation ; précision ±5 points non mesurée faute de trajets de référence ; non essayé sur téléphone |
 | A3-4 | Charge : plan, accompagnement à la borne, correction | — | 🛠️ J4 : session de recharge estimée (puissance de borne, courbe, rendement, incertitude), proposée à l'arrivée sur un arrêt planifié ou depuis l'écran véhicule, jamais supposée ; niveau confirmé avant de repartir ; planificateur existant jamais validé sur route ; rien d'essayé sur téléphone |
 | A3-5 | Coût réel (énergie, recharges, carburant) | FB-023 | 🛠️ J5 : ligne « coût » dans la préparation du trajet (énergie consommée + recharges prévues, péage), prix par véhicule (« Prix » dans Mes véhicules ou toucher la ligne), prix indicatifs sourcés et signalés (électricité Tarif Bleu août 2026, bornes AC/DC ordre de grandeur), aucun prix de carburant inventé ; non essayé sur téléphone |
-| A3-6 | Péages | FB-023 | 🟠 bloqué pour l'Alpha 3 : appariement des gares sur l'itinéraire (C++) et import des grilles APRR non faits ; la ligne coût dit « péage sur N km, prix inconnu » (longueur à péage lue dans la carte), jamais un péage gratuit ni un total sans péage |
+| A3-6 | Péages | FB-023 | 🛠️ gares de l'itinéraire lues dans la carte (C++) et chiffrées sur les grilles APRR et AREA ; ailleurs « prix inconnu (hors APRR/AREA) », jamais un péage gratuit ; annonce vérifiée sur émulateur, prix à vérifier sur route |
 | A3-7 | Comparaison d'itinéraires (téléphone, Android Auto) | FB-023 | 🛠️ J6 téléphone : phrase « Par rapport à l'autre itinéraire : 20 min plus rapide, 0,60 € d'énergie en plus, avec péage » sous le coût, seulement si l'écart compte (≥ 3 min, ≥ 0,50 €, péage), sinon « équivalent » ; toucher la bulle de durée d'une alternative la rend active et tout se recalcule ; Android Auto ⬜ ; non essayé sur téléphone |
 | A3-8 | Routing Engine : validation et alternatives distinctes | FB-004 | 🧪 inchangé : profil Intelligent (−38 % de petites routes au banc) toujours derrière l'interrupteur expérimental, faute d'essai routier (critère du plan) |
 | A3-12 | Retours utilisateurs locaux dans l'app (sans serveur) | — | 🛠️ J7 : « Comment s'est passé votre trajet ? » après un trajet guidé d'au moins 5 min (Bien / Moyen / Mal, sujets, mot facultatif), gardé sur le téléphone, relu, partagé ou effacé dans Réglages > Retours de trajet, « Ne plus demander » ; signalement d'itinéraire dédié ⬜ ; non essayé sur téléphone |
@@ -139,6 +139,25 @@ Points de rattachement prévus (aucun n'est modifié aujourd'hui) :
 - **Traffic Engine (PR #11, #27)** : `TrafficOverlay.edgeTraffic(key, nowMs, freeFlowKmh, passageMs)` reçoit déjà l'heure estimée de passage, utilisée aujourd'hui pour la validité des événements programmés. La prévision s'y branche comme une source de plus sur la même clé `EdgeKey` (carte et version comprises), avec sa propre fraîcheur et sa fiabilité ; `RouteEdge.passageMs` et `RouteTrafficSummary` portent la même heure jusqu'au résumé de l'itinéraire. `TrafficRoutingGate` reste la seule porte vers le coût : prévision ignorée tant que l'interrupteur est éteint, que l'appariement n'est pas validé (`matchingValidated`) ou que la couverture est insuffisante (`minCoverageForCost`).
 - **Routing Engine 2.0 (PR #13, #38)** : `RoadGraphView` (candidats proches, chemin orienté, fourni par le moteur en JNI) sert à apparier l'historique sur le graphe hors ligne, comme le temps réel. La **séparation ETA / coût** est conservée : la vitesse prévue entre dans la durée affichée (`Purpose::ETA`), la marge de prudence seulement dans le coût de sélection (`Purpose::Weight`), sans le ×1,8 upstream. L'heure de passage d'un segment se déduit de l'ETA cumulée depuis le départ (pauses et recharges comprises, P7). L'hystérésis `DecideSwitch` garde la main sur les changements d'itinéraire en navigation.
 - Ordre envisagé à l'ouverture : brancher d'abord le trafic temps réel sur le moteur (étape 3 du Routing Engine 2.0), puis la prévision sur ce même chemin.
+
+### Reporté après l'Alpha 3 (backlog Alpha 4)
+
+Périmètre de l'Alpha 3 gelé le 17/12/2026 par Guillaume : seuls les défauts bloquants et les régressions importantes
+sont encore corrigés ; le reste vient ici et ne retarde pas la livraison. Changements livrés :
+[`CHANGELOG_ALPHA3.md`](CHANGELOG_ALPHA3.md) ; essais : [`ALPHA3_TEST_PROTOCOL.md`](ALPHA3_TEST_PROTOCOL.md).
+
+| Domaine | Point | Raison |
+|---|---|---|
+| Planification | Comparer le profil Intelligent au standard sur 5 à 10 trajets avant d'en faire le défaut | essai routier requis |
+| Planification | Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan) | amélioration, non bloquant |
+| Planification | Durée des calculs par les bornes (1 à 3 min sur émulateur) : mesurer sur le S26, puis réduire les reconstructions | mesure téléphone d'abord |
+| Planification | « Recharger d'abord à … » : estimer la distance par la route plutôt que ×1,35 la ligne droite | amélioration |
+| Péages | Grilles des autres sociétés (ASF, Cofiroute, Sanef, SAPN, ALIS…) ; vérifier les noms des gares OSM sur 20 trajets APRR/AREA | sources et essais |
+| Péages | Liste brute des gares en double dans le journal `VoltTolls` (le calcul les dédoublonne) | cosmétique |
+| Android Auto | Comparaison d'itinéraires et fiche de recharge sur l'écran de la voiture | nouveau |
+| OBD2 | Suggestion du véhicule par l'adaptateur ; niveaux de confiance d'après les relevés de l'essai | après l'essai |
+| Trafic | Bison Futé et Predictive Traffic (PR 50) | hors livraison Alpha 3 (décision du 17/12) |
+| Trajet | Smart Journey, pauses intelligentes | idée, hors livraison Alpha 3 |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 

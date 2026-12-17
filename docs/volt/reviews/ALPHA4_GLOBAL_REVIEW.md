@@ -200,3 +200,79 @@ Corrigées dans le code et couvertes par des tests JVM. **Rien n'est encore vér
 4. Refaire Boufflers → Hesdin : distance au compteur, chauffage, export.
 5. Android Auto de nuit : les tuiles Domicile/Travail, puis l'export des diagnostics après installation (pour récupérer la trace de 18h52 si Android l'a gardée).
 6. Couper le Bluetooth en roulant : on doit voir une perte « anormale » et le temps de reconnexion.
+
+## 8. Plantage natif du 17/12 (SIGABRT, `logging.cpp:44`)
+
+### Faits
+- Fiche `38340553-exit-20261217-171133-CRASH_NATIVE` : 17/12 à **17:11:33 UTC (18:11 à Paris)**, `CRASH_NATIVE`, statut 6 (SIGABRT), **premier plan** (importance 100), RSS 526 Mo. Tombstone enregistré sur le téléphone mais **coupé à 262 144 octets** (ancienne limite), et pas encore transmis. Lecture préliminaire du testeur : `logging.cpp:44 AndroidLogMessage(...) : assertion "false" failed`. Juste avant, sous Android Auto en navigation, la carte est devenue entièrement noire.
+- Autres fiches : 3 `LOW_MEMORY` et 1 `SIGNALED` 9, toutes **en arrière-plan** : ce sont des arrêts système normaux, pas des plantages.
+- **La version plantée n'est pas forcément `39e88c3f`.** La ligne `app:` des fiches était la version qui a écrit la fiche (au démarrage suivant), pas celle qui a planté : Android garde l'historique d'une mise à jour à l'autre, et toutes les fiches, même celles du 16/12, portent `30505189`. Le run 50144629192 (`39e88c3f`) a démarré à 19:59 UTC, **après** le plantage de 17:11 UTC. L'APK installée à ce moment était sans doute une autre version (Alpha 3 finale `d74475fd` ou une candidate, non vérifié). Le `build-id` du tombstone tranchera. La ligne s'appelle désormais `recorded by:`.
+- Heure : le §3.6 parle de 18h52, la fiche dit 18:11 heure de Paris. Il faut vérifier s'il s'agit du même événement.
+
+### Ce que veut dire `logging.cpp:44`
+`android/sdk/.../core/logging.cpp:44` est `CHECK_LESS(level, base::g_LogAbortLevel, …)` dans `AndroidLogMessage`. L'APK debug compile le C++ en `CMAKE_BUILD_TYPE=Debug`, donc `DEBUG` est défini et `GetDefaultLogAbortLevel()` vaut `LERROR`. Le `CHECK` échoue, puis `ASSERT_CRASH()` = `assert(false)`, d'où le message `assertion "false" failed` qui cite cette ligne.
+
+Conséquence clé : **c'est un `LOG(LERROR)` ou un `LOG(LCRITICAL)` natif qui a arrêté l'app, et non un `CHECK` ou un `ASSERT`.** Un `CHECK`/`ASSERT` en échec passe par `AndroidAssertMessage` et fait son `assert(false)` dans le fichier qui l'appelle : l'abandon citerait alors `vulkan_base_context.cpp` ou un autre fichier, pas `logging.cpp`. Le texte de l'erreur n'était envoyé qu'à logcat (`Logger.log` en Java), il est donc perdu. Ce comportement est voulu en Debug et **n'est pas modifié** (consigne du testeur).
+
+### Quelle API graphique ?
+`Framework::CreateDrapeEngine` (`android/sdk/.../Framework.cpp:196`) choisit Vulkan par défaut sur Android (`ApiVersionFromString`, `drape_global.hpp:147`), sauf dans trois cas : API inférieure à 26, Vulkan interdit (`VulkanForbidden`, posé après une erreur fatale du cache de pipelines), ou GPU sur liste noire (`support_manager.cpp:99`, rien pour un S26). Sur le S26 Ultra, c'est donc **Vulkan, sauf si `?gl` a été saisi** ou si Vulkan a été interdit plus tôt. Les breadcrumbs l'enregistrent désormais (`graphics: Vulkan|OpenGLES3`).
+
+### Hypothèses classées (aucune n'est prouvée)
+Toutes les sources possibles de `LOG(LERROR|LCRITICAL)` natif ont été passées en revue : rendu, surfaces, JNI, routage, cœur. Classement selon la correspondance avec « carte noire **puis** SIGABRT au premier plan sous AA » :
+
+1. **Erreur EGL sur la surface de l'écran virtuel AA (si OpenGL ES).** `opengl/android_gl_utils.cpp:74` fait `LOG(LERROR)` pour chaque erreur EGL après un échec de `eglSwapBuffers`, `eglMakeCurrent` ou `eglQuerySurface` (`androidoglcontext.cpp:51,62,92`, `androidoglcontextfactory.cpp:114-226`). Une `EGL_BAD_SURFACE` ou `EGL_BAD_NATIVE_WINDOW` après le retrait de la surface de la voiture correspond exactement au symptôme : plus d'images (noir), puis abandon sur `logging.cpp:44`. **Condition : le moteur tournait en OpenGL ES**, ce qui n'est pas le cas par défaut.
+2. **Erreur de ressource du rendu pendant un rechargement (Vulkan ou GL).** Sur le fil du rendu, plusieurs `LOG(LERROR)` existent : `font_texture.cpp:140` (atlas de glyphes plein sans glyphe invalide), `glyph_manager.cpp:82` (FreeType), `texture_of_colors.cpp:214` (palette de couleurs pleine, bandes « arc-en-ciel » des relations), `symbols_texture.cpp:218` et `static_texture.cpp:117` (texture absente), `drawing_rules.cpp:72` (couleur nommée absente), `apply_feature_functors.cpp:437` (symbole absent), `my_position_controller.cpp:330` et `arrow3d.cpp:240` (maillage du marqueur, modifié par Volt). Vérifié dans le code : les skins `light`/`dark` de toutes les densités ont les mêmes symboles, tous les symboles des styles existent, et les couleurs nommées sont cohérentes (hors `IsolineDepth*`, exclues des styles véhicule et protégées par un test). Les fichiers du marqueur voiture existent. Cette hypothèse colle avec une longue navigation de nuit (atlas qui se remplit) ; elle n'explique le noir que si l'erreur survient pendant un rechargement de style.
+3. **Erreur du routage pendant un recalcul.** Sur le fil du routage : `index_router.cpp:578` (« Can't find path », exception d'une MWM), `async_router.cpp:370`, `index_router.cpp:1996` (RedressRoute), `astar_algorithm.hpp:640` (invariant du A*, « Break in Debug »). Les pondérations Volt (`edge_estimator.cpp:475-487`, `volt_weighting.cpp:56`) ne descendent jamais sous la pondération upstream, donc l'heuristique reste admissible. Un recalcul pendant le guidage est fréquent, mais il n'explique pas la carte noire : il faudrait une coïncidence.
+4. **`jni_helper.cpp:117` (« Can't get JNIEnv »).** Un appel JNI depuis un fil natif non attaché à la JVM. Les rappels qui s'en servent (`Framework.cpp:780-810`, `Map.cpp:17`) sont postés sur le fil d'interface ; rien de nouveau côté Volt. Peu probable.
+5. **Écartées pour ce plantage.**
+   - Perte du GPU Vulkan et autres erreurs Vulkan (`vulkan_base_context.cpp:169-279,523`, ancienne hypothèse 1 de `ALPHA4_ANDROID_AUTO.md`) : ce sont des `CHECK`. L'abandon citerait le fichier Vulkan, pas `logging.cpp:44`. Un `VK_ERROR_DEVICE_LOST` toléré peut bien donner une carte noire, mais l'arrêt viendrait alors d'un autre `LOG(LERROR)`.
+   - Mémoire seule : un arrêt pour manque de mémoire donne `LOW_MEMORY`/`SIGNALED`, pas un SIGABRT. 526 Mo de RSS n'est pas extrême pour ce téléphone.
+   - ONNX (VoltNav Natural) : ses erreurs ne passent pas par `logging.cpp`.
+   - Les deux surfaces à la fois : `DisplayManager` et `MwmActivity.onCreate:580` n'en laissent qu'une. La relecture du changement d'affichage (`onDisplayChangedToCar` attend `MapController.onDestroy`) n'a pas trouvé de course.
+   - OBD2 : aucun code natif.
+
+**Aucun bug n'a pu être établi avec certitude, donc aucun correctif à l'aveugle.** Seule anomalie vue en passant : `AndroidVulkanContextFactory::ChangeSurface` (`android_vulkan_context_factory.cpp:95-110`) garde une référence `ANativeWindow` en trop quand la fenêtre est la même. C'est une fuite, pas un plantage, dans du code upstream, et elle n'est pas corrigée ici.
+
+### Ce qui a été ajouté (le prochain plantage nommera sa cause)
+- **Journal natif en anneau** : `files/diagnostics/native-last.log` et `native-last.1.log`, 64 Ko chacun. Les lignes natives `WARNING` et plus y sont écrites par `Logger.log` (chemin JNI de `logging.cpp`) **avant** que le `CHECK` arrête le processus. Chaque ligne est écrite sans tampon, et les `ERROR` sont synchronisés sur le disque. Les nombres décimaux sont arrondis à 2 décimales (environ 1 km), donc aucune position précise n'est gardée. Code : `fr.hexoria.volt.ev.diagnostics.NativeLogRing`, accroche `DiagnosticSink` (SDK).
+- **Breadcrumbs** : `files/diagnostics/breadcrumbs.log`, réécrit à chaque changement. Il contient :
+  - l'API graphique ;
+  - l'état des surfaces `surface.Device` et `surface.Car` (attachée, détachée, échec) ;
+  - l'affichage actif (téléphone ou voiture) ;
+  - la session Android Auto et la surface AA ;
+  - le mode nuit ;
+  - les 80 derniers événements : surface créée, changée ou détruite (avec la taille), pause et reprise du rendu, surface AA disponible ou détruite, `onTrimMemory` avec son niveau.
+
+  Pas de position. Le pid en en-tête relie le fichier à la fiche de sortie.
+- Au démarrage suivant, les fichiers du processus précédent deviennent `*-prev*`. Si la fiche de plantage a le **même pid**, ils sont copiés en `exit-…-CRASH_NATIVE.native.log` et `.breadcrumbs.log`.
+- **Tombstone gardé jusqu'à 2 Mo** au lieu de 256 Ko : un protobuf coupé peut ne pas se décoder. La fiche indique `complete` ou `TRUNCATED`. Les traces ANR restent à 256 Ko (texte).
+- **Classement des sorties** dans chaque fiche (`class:`) et dans `SUMMARY.txt` :
+  - `CRASH` = vrai plantage : CRASH, CRASH_NATIVE, ANR, INITIALIZATION_FAILURE ;
+  - `SYSTEM_KILL` = arrêt système normal : LOW_MEMORY, SIGNALED, EXCESSIVE_RESOURCE_USAGE, DEPENDENCY_DIED, FREEZER ;
+  - `NORMAL` : USER_REQUESTED, mise à jour, permission…
+- **CI** : artefact `VoltNav-native-symbols-arm64-<versionCode>-<sha>` (`.so` non dépouillées et `BUILD_ID.txt` avec le build-id GNU), gardé 60 jours. Pour symboliser : [BUILD.md](../BUILD.md#symboliser-un-plantage-natif-tombstone).
+- **Run 50144629192** : seuls restent l'APK (119 Mo, bibliothèques dépouillées, jusqu'au 17/03/2027), l'APK de tests et la capture du smoke test. **Aucun symbole natif**, et ce n'est probablement pas le build planté (voir Faits).
+
+### Ce qui reste inconnu
+Le texte exact du `LOG(LERROR)`, son fil et l'API graphique utilisée. Seuls le tombstone complet (s'il contient les dernières lignes de logcat) ou le prochain plantage avec le journal natif le diront.
+
+### Ce que le testeur doit faire
+1. Installer une APK qui contient ce changement.
+2. Paramètres › Confidentialité › Diagnostic › **Partager les rapports de plantage** : un seul zip, à envoyer tel quel. Il contient `SUMMARY.txt`, les fiches, le tombstone de 17:11 (coupé à 256 Ko, il sera peut-être illisible) et le journal du processus en cours.
+3. Après le prochain plantage, rouvrir l'app une fois (c'est le démarrage qui enregistre la fiche et y joint journal et breadcrumbs), puis partager de nouveau.
+
+### Scénario à rejouer (émulateur et Desktop Head Unit, non faisable dans le cloud)
+Build debug, `adb logcat -s OMcore:W` en parallèle, et `files/diagnostics/` vérifié après chaque étape (`adb shell run-as fr.hexoria.volt.debug ls files/diagnostics`).
+
+1. **DHU** : `adb forward tcp:5277 tcp:5277`, lancer `desktop-head-unit` (SDK › extras › google › auto), puis démarrer une navigation de 30 min ou plus (`?` route simulée en debug).
+2. Pendant le guidage sur la DHU :
+   - basculer jour/nuit (`daynight` dans la console DHU) ;
+   - ouvrir une autre app de la DHU puis revenir (surface AA détruite puis recréée) ;
+   - redimensionner la fenêtre DHU ;
+   - verrouiller et déverrouiller le téléphone ;
+   - pivoter le téléphone ;
+   - ouvrir l'app sur le téléphone puis « Continuer sur le téléphone », et revenir à la voiture.
+3. **Déconnexion AA en navigation** : arrêter la DHU (ou `adb forward --remove-all`) en plein guidage, puis la relancer.
+4. Recommencer les étapes 1 à 3 après `?gl` puis un redémarrage (OpenGL ES, hypothèse 1), et après `?vulkan`.
+5. Pression mémoire : `adb shell am send-trim-memory fr.hexoria.volt.debug RUNNING_CRITICAL` pendant le guidage ; les breadcrumbs doivent montrer `trim memory 15`.
+6. Contrôle de l'instrumentation sans attendre un vrai plantage : saisir `?emulateNativeCrash` dans la recherche (`Framework.nativeMakeCrash`, `Framework.cpp:2060`, `CHECK(false)`). Il produit un `CRASH_NATIVE`. Après le redémarrage, la fiche doit avoir son `.native.log` (dernière ligne `E … CHECK(false) Diagnostic native crash!`) et son `.breadcrumbs.log`.

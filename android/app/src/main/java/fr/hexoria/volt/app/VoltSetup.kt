@@ -232,7 +232,10 @@ object VoltSetup {
     private fun installRouteAhead() {
         if (routeAheadInstalled) return
         routeAheadInstalled = true
-        RoutingController.get().addRouteBuiltListener { routeGeneration++ }
+        RoutingController.get().addRouteBuiltListener {
+            routeGeneration++
+            VoltVehicle.routeChanged() // the in-trip correction never compares two routes
+        }
         VoltVehicle.routeAhead = RouteAheadSource { remainingKm ->
             val controller = RoutingController.get()
             if (!controller.isNavigating || !controller.isVehicleRouterType) return@RouteAheadSource null
@@ -526,7 +529,7 @@ object VoltSetup {
     private fun drivingBudgetMs(): Long? {
         val kwhPerKm = VoltVehicle.estimator.segmentKwh(RouteSegment(1.0, BUDGET_SPEED_KMH))
         return ManualVehicleDataProvider.drivingBudgetMs(
-            VoltVehicle.profile.usableCapacityKwh,
+            VoltVehicle.capacity().effectiveKwh,
             kwhPerKm * BUDGET_SPEED_KMH,
         )
     }

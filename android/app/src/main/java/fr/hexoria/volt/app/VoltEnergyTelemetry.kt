@@ -12,6 +12,7 @@ import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyPrediction
+import fr.hexoria.volt.ev.energy.OutsideTemperature
 import fr.hexoria.volt.ev.obd.LinkEvent
 import fr.hexoria.volt.ev.obd.ObdMeasurementListener
 import fr.hexoria.volt.ev.obd.ObdReading
@@ -47,6 +48,7 @@ object VoltEnergyTelemetry {
     private val trips = EnergyTripTelemetry(VoltTelemetry::emit) { UUID.randomUUID().toString() }
     private var stopsAhead = 0
     private var lastWeatherMs = 0L
+    private var planSent = false
 
     @Volatile
     private var lastSoc: ObdReading? = null
@@ -86,9 +88,11 @@ object VoltEnergyTelemetry {
                 usableKwh = VoltVehicle.profile.usableCapacityKwh,
                 sohPercent = battery?.sohPercent,
                 engineVersion = VoltVehicle.estimator.engineVersion,
+                capacity = VoltVehicle.capacity(),
             ),
         )
         stopsAhead = VoltNavBattery.chargingStopsAheadCount()
+        planSent = false
         lastWeatherMs = 0L
         main.removeCallbacks(ticker)
         main.post(ticker)
@@ -105,6 +109,7 @@ object VoltEnergyTelemetry {
         if (!VoltTelemetry.active || trips.tripId == null) return
         val now = System.currentTimeMillis()
         if (trips.tick(now, soc(), prediction())) contributions(EnergyTripTelemetry.REASON_INITIAL)
+        if (!planSent) chargePlan(EnergyTripTelemetry.REASON_INITIAL)
         if (now - lastWeatherMs >= WEATHER_MS) {
             lastWeatherMs = now
             weather(now)
@@ -119,6 +124,15 @@ object VoltEnergyTelemetry {
         stopsAhead = stops
         trips.recalculated(if (chargePlan) "charge_stops_changed" else "rebuilt", chargePlan, prediction())
         contributions(EnergyTripTelemetry.REASON_RECALC)
+        if (chargePlan) chargePlan(EnergyTripTelemetry.REASON_RECALC)
+    }
+
+    /** `charge_plan`: per-leg arrivals of the checked plan, once per trip and after each change of the stops. */
+    private fun chargePlan(reason: String) {
+        if (VoltNavBattery.chargingStopsAheadCount() == 0) return
+        val arrivals = VoltTripPrep.lastCheck?.arrivals() ?: return
+        trips.chargePlan(reason, arrivals)
+        planSent = true
     }
 
     /** Fresh battery level with its origin, as the screens use it; null when none may be used. */
@@ -130,15 +144,24 @@ object VoltEnergyTelemetry {
 
     /**
      * The arrival as the navigation shows it (central) and warns on it (prudent). With VoltNav charging stops ahead
-     * the screens show none; the plan's arrival, computed on the prudent energy, is given as the prudent figure.
+     * the screens show none; the checked plan's final arrival is given instead (`plan_arrival_pct`, central, and the
+     * prudent one), assuming every stop charges as planned.
      */
     private fun prediction(): TripPrediction? {
         val info = runCatching { Framework.nativeGetRouteFollowingInfo() }.getOrNull() ?: return null
         val remainingKm = VoltNavBattery.remainingKm(info) ?: return null
         val stops = VoltNavBattery.chargingStopsAheadCount()
         if (stops > 0) {
+            val arrivals = VoltTripPrep.lastCheck?.arrivals()
             val plan = VoltTripPrep.lastPlan?.takeIf { it.feasible }
-            return TripPrediction(null, plan?.arrivalSocPercent, remainingKm * M_PER_KM, soc(), stops)
+            return TripPrediction(
+                centralPercent = null,
+                prudentPercent = arrivals?.finalPrudentPercent ?: plan?.arrivalSocPercent,
+                remainingM = remainingKm * M_PER_KM,
+                soc = soc(),
+                chargeStops = stops,
+                planCentralPercent = arrivals?.finalCentralPercent,
+            )
         }
         val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble()) ?: return null
         val inTrip = VoltVehicle.inTripEstimate()?.takeIf { it.predictedKwh > 0 }
@@ -167,8 +190,12 @@ object VoltEnergyTelemetry {
     /** `weather` where the car is, as the model resolves it (forecast, cache, car's sensor or seasonal default). */
     private fun weather(now: Long) {
         val location = app?.let { MwmApplication.from(it).locationHelper.savedLocation } ?: return
-        val battery = VoltVehicle.freshBattery(now)
-        val env = VoltVehicle.environment.copy(departureMs = now, measuredOutsideC = battery?.outsideTempC)
+        val outside = OutsideTemperature.of(VoltVehicle.freshBattery(now), now)
+        val env = VoltVehicle.environment.copy(
+            departureMs = now,
+            measuredOutsideC = outside?.tempC,
+            measuredOutsideAtMs = outside?.atMs,
+        )
         val here = RouteSegment(1.0, SPEED_KMH, startS = 0.0, lat = location.latitude, lon = location.longitude)
         val (conditions, source) = env.resolve(here, TripConditions())
         val fetched = env.weather?.at(location.latitude, location.longitude, now)?.first?.fetchedMs

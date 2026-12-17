@@ -34,8 +34,7 @@ object VoltChargeOffer {
         val checked = VoltTripPrep.lastCheck?.legs.orEmpty().mapNotNull { leg ->
             val stop = leg.stop ?: return@mapNotNull null
             val to = leg.chargeTo ?: return@mapNotNull null
-            val kwh = (to - leg.socArrival).coerceAtLeast(0.0) / 100 * fr.hexoria.volt.ev.VoltVehicle.profile
-                .usableCapacityKwh
+            val kwh = (to - leg.socArrival).coerceAtLeast(0.0) / 100 * VoltTripPrep.profileOfPlan().usableCapacityKwh
             stop.stationOnRoute.station.id to ChargeStopEnergy(kwh, leg.chargeTimeS / 60, kind(stop))
         }.toMap()
         return Framework.nativeGetRoutePoints()
@@ -54,7 +53,7 @@ object VoltChargeOffer {
 
     private fun energyOf(stop: fr.hexoria.volt.ev.ChargeStop): ChargeStopEnergy {
         val kwh = (stop.departureSocPercent - stop.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
-            fr.hexoria.volt.ev.VoltVehicle.profile.usableCapacityKwh
+            VoltTripPrep.profileOfPlan().usableCapacityKwh
         return ChargeStopEnergy(kwh, stop.chargeTimeS / 60, kind(stop))
     }
 

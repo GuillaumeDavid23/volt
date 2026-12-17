@@ -160,6 +160,11 @@ class TripPreparation {
         return state is PrepState.Finalizing
     }
 
+    /** The route through the chargers showed a bad charger (long road detour): back to planning, same request. */
+    fun replanning(gen: Int) {
+        if (isCurrent(gen) && state is PrepState.Finalizing) state = PrepState.Planning(gen, chargingNeeded = true)
+    }
+
     /**
      * The route through the chargers is built and checked. Returns true when a new plan must be made with the
      * raised margins now in [prefs].

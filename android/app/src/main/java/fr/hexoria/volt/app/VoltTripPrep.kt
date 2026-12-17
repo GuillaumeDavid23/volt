@@ -30,6 +30,7 @@ import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RoadDetours
 import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripPreparation
 import java.util.concurrent.Executors
@@ -302,7 +303,9 @@ object VoltTripPrep {
             return
         }
         // Where geometry cannot place a stop (a loop), the planner's own position is used rather than nothing.
-        val km = corridor.kmOfStops(points.map { it.mLat to it.mLon })
+        val placed = corridor.kmOfStops(points.map { it.mLat to it.mLon })
+        if (placed != null && badDetours(gen, corridor, plan, placed)) return
+        val km = placed
             ?: plan.stops.map { it.stationOnRoute.routeKm }.also { Log.w(TAG, "Stops not placed on the route") }
         val result = PlanCheck.run(
             corridor.segments,
@@ -322,6 +325,39 @@ object VoltTripPrep {
         }
         notifyListeners()
     }
+
+    /**
+     * Road validation of the chosen chargers: a stop whose real detour is far beyond the planner's estimate (other
+     * carriageway, long exit loop) is left out and the trip planned again, once per preparation.
+     */
+    private fun badDetours(gen: Int, corridor: RouteCorridor, plan: ChargePlan, placed: List<Double>): Boolean {
+        val base = planCorridor ?: return false
+        if (detourReplanFor == gen) return false
+        val detours = RoadDetours.perStop(
+            plan.stops.map { it.stationOnRoute.routeKm },
+            placed,
+            base.lengthKm,
+            corridor.lengthKm,
+        )
+        Log.i(
+            TAG,
+            "road detours km ${detours.map {
+                it.roundToInt()
+            }}, route ${base.lengthKm.roundToInt()} -> ${corridor.lengthKm.roundToInt()} km",
+        )
+        val bad = RoadDetours.excessive(detours, plan.stops.map { it.stationOnRoute.detourKm })
+        if (bad.isEmpty()) return false
+        detourReplanFor = gen
+        bad.forEach { excluded += plan.stops[it].stationOnRoute.station.id }
+        val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent ?: return false
+        Log.i(TAG, "Leaving out ${bad.size} chargers with a long road detour, planning again")
+        prep.replanning(gen)
+        notifyListeners()
+        plan(gen, base, battery, prep.prefs)
+        return true
+    }
+
+    private var detourReplanFor: Int? = null
 
     private fun batteryInput(finish: String?): BatteryInput {
         val t = VoltVehicle.snapshot()

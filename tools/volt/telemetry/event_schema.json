@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "envelope": {
+    "id": "string, unique per device: <sid>:<seq>. Re-sent records with a known id are ignored (dedup).",
+    "sid": "string, telemetry session (one app process with telemetry on)",
+    "seq": "integer, increasing within the session",
+    "t": "integer, epoch milliseconds (phone clock; flagged clock_suspect when before 2025 or more than 1 day ahead)",
+    "type": "string matching ^[a-z][a-z0-9_.]{0,47}$",
+    "f": "object, fields below; keys with personal or secret words are dropped by the app and again by the server"
+  },
+  "units": "SI or explicit suffix: _pct, _kwh, _wh, _wh_km, _kw, _v, _a, _c, _m, _mps, _ms, _mb, _deg",
+  "location": "lat/lon at top level of f only; rounded to 0.01 deg unless the session started with location=PRECISE (separate opt-in)",
+  "types": {
+    "session_start": {"producer": "telemetry host", "rate": "once", "fields": ["app_version", "commit", "build_type", "flavor", "engine_version", "vehicle (pseudonym)", "vehicle_profile", "vehicle_year", "usable_kwh", "gross_kwh", "soh_pct", "phone_model", "android_sdk", "install (pseudonym)", "location (NONE|COARSE|PRECISE)", "consent_version"]},
+    "session_end": {"producer": "telemetry host", "rate": "once", "fields": ["reason", "sampled_out", "overflowed", "rejected", "dropped_full"]},
+    "queue": {"producer": "telemetry host", "rate": "on upload", "fields": ["pending_bytes", "rejected_segments", "sampled_out", "overflowed", "dropped_full"]},
+    "trip_start": {"producer": "energy engine (Alpha 4)", "rate": "once per navigation", "fields": ["trip", "engine_version", "vehicle_profile", "usable_kwh", "soh_pct", "soc_start_pct", "soc_pred_end_pct", "distance_m", "temp_c"]},
+    "trip_end": {"producer": "energy engine (Alpha 4)", "rate": "once", "fields": ["trip", "soc_end_pct", "soc_source", "distance_m", "duration_ms", "reason (arrived|cancelled|replaced)"]},
+    "gps": {"producer": "telemetry host", "rate": "1 s while navigating, 5 s otherwise", "fields": ["lat", "lon", "alt_m", "speed_mps", "accel_mps2", "bearing_deg", "accuracy_m", "nav (bool)"]},
+    "vehicle": {"producer": "telemetry host (VoltVehicle.snapshot)", "rate": "10 s", "fields": ["soc_pct", "status", "source", "trust", "confidence", "age_ms", "uncertainty_pts", "range_km", "arrival_pct", "remaining_m"]},
+    "energy_sample": {"producer": "energy engine / OBD2 (Alpha 4)", "rate": "5 s", "fields": ["trip", "soc_pct", "soc_source", "soc_trust", "kwh_used", "kwh_regen", "power_kw", "voltage_v", "current_a", "available_kwh", "battery_temp_c", "consumption_wh_km", "est_consumption_wh_km", "road_class"]},
+    "energy_prediction": {"producer": "energy engine (Alpha 4)", "rate": "on change, 15 s max", "fields": ["trip", "engine_version", "soc_arrival_pct", "soc_arrival_prudent_pct", "remaining_m", "confidence", "reason (initial|periodic|recalc|charge)"]},
+    "energy_contrib": {"producer": "energy engine (Alpha 4)", "rate": "60 s", "fields": ["trip", "engine_version", "contrib: {speed_wh, elevation_wh, regen_wh, weather_wh, wind_wh, aux_wh, temp_wh, urban_wh}"]},
+    "calibration": {"producer": "energy engine (Alpha 4)", "rate": "on change", "fields": ["vehicle", "engine_version", "samples", "factor_* (read-only snapshot, never applied from the server)"]},
+    "weather": {"producer": "energy engine (Alpha 4)", "rate": "5 min", "fields": ["temp_c", "wind_mps", "wind_dir_deg", "rain_mm_h", "snow", "source", "age_ms", "fallback (bool)"]},
+    "obd_sample": {"producer": "OBD2 (Alpha 4)", "rate": "1 s", "fields": ["signal", "pid", "value", "unit", "trust", "valid (bool)", "raw_ok (bool)"]},
+    "obd_link": {"producer": "OBD2 (Alpha 4)", "rate": "on change", "fields": ["state", "reason", "moving (bool)", "adapter_kind", "error"]},
+    "route_built": {"producer": "navigation", "rate": "on route", "fields": ["trip", "distance_m", "duration_s", "profile", "alternatives"]},
+    "route_recalc": {"producer": "navigation (Alpha 4)", "rate": "on recalculation", "fields": ["trip", "reason", "from_charge_plan (bool)"]},
+    "charge_plan": {"producer": "planner (Alpha 4)", "rate": "on plan", "fields": ["trip", "stops", "arrival_pct", "margin_pct"]},
+    "aa_connect": {"producer": "telemetry host", "rate": "on change", "fields": ["api_level", "screen"]},
+    "aa_disconnect": {"producer": "telemetry host", "rate": "on change", "fields": ["duration_ms"]},
+    "perf": {"producer": "telemetry host", "rate": "10 s while the map is visible", "fields": ["frames", "janky", "p50_ms", "p95_ms", "max_ms", "screen"]},
+    "memory": {"producer": "telemetry host", "rate": "60 s", "fields": ["pss_mb", "java_heap_mb", "native_heap_mb", "low_memory (bool)", "trim_level", "phone_battery_pct", "charging (bool)", "thermal"]},
+    "gfx_error": {"producer": "renderer hooks", "rate": "5 s max", "fields": ["api", "code", "message"]},
+    "error": {"producer": "any component", "rate": "1 s max", "fields": ["component", "code", "message"]},
+    "crash": {"producer": "VoltDiagnostics crash handler (Alpha 4)", "rate": "once", "fields": ["thread", "exception", "message", "stack", "breadcrumbs"]},
+    "app_exit": {"producer": "telemetry host (files/diagnostics/exit-*.txt)", "rate": "next start", "fields": ["reason", "crash (bool: native crash or ANR)", "description", "importance", "pss_kb", "exit_ms", "trace (ANR text, truncated)"]}
+  }
+}

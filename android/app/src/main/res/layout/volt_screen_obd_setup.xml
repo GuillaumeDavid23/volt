@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First OBD2 connection, three steps: plug in, find the adapter, check the car answers (Alpha 4). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <TextView
+      android:id="@+id/volt_setup_step"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
+      tools:text="Step 1 of 3" />
+
+    <TextView
+      android:id="@+id/volt_setup_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:textAppearance="@style/Volt.TextAppearance.Title"
+      tools:text="Plug in the adapter" />
+
+    <ProgressBar
+      android:id="@+id/volt_setup_progress_steps"
+      style="?android:attr/progressBarStyleHorizontal"
+      android:layout_width="match_parent"
+      android:layout_height="6dp"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:max="3"
+      android:progressDrawable="@drawable/volt_progress_energy"
+      tools:progress="1" />
+
+    <!-- Step 1: plug in and switch on. -->
+    <LinearLayout
+      android:id="@+id/volt_setup_plug"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_setup_plug_steps"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_setup_plug_note"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_setup_plug_next"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_setup_plug_done" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_setup_without_obd"
+        style="@style/Volt.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_setup_without_obd" />
+    </LinearLayout>
+
+    <!-- Step 2: find the adapter. -->
+    <LinearLayout
+      android:id="@+id/volt_setup_find"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/volt_setup_find_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        tools:text="Looking for adapters nearby…" />
+
+      <ProgressBar
+        android:id="@+id/volt_setup_find_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:indeterminate="true" />
+
+      <RadioGroup
+        android:id="@+id/volt_setup_devices"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s" />
+
+      <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/volt_setup_show_all"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_setup_show_all" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_setup_find_action"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        tools:text="Search again" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_setup_find_next"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:enabled="false"
+        android:text="@string/volt_setup_connect" />
+    </LinearLayout>
+
+    <!-- Step 3: real check with the car. -->
+    <LinearLayout
+      android:id="@+id/volt_setup_check"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:visibility="gone">
+
+      <TextView
+        android:id="@+id/volt_setup_check_icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/Volt.TextAppearance.Display"
+        android:textSize="48sp"
+        tools:text="✓" />
+
+      <TextView
+        android:id="@+id/volt_setup_check_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        tools:text="Connected: the car answers. Battery 38 %." />
+
+      <TextView
+        android:id="@+id/volt_setup_check_help"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        tools:text="Does the dashboard show 38 % too?" />
+
+      <ProgressBar
+        android:id="@+id/volt_setup_check_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:indeterminate="true" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_setup_check_primary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        tools:text="Yes, same level" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_setup_check_secondary"
+        style="@style/Volt.Button.Tonal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        tools:text="No, different" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_setup_advanced"
+      style="@style/Volt.Button.Text"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_setup_advanced" />
+  </LinearLayout>
+</ScrollView>

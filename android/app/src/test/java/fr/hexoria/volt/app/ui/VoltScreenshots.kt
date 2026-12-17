@@ -123,7 +123,7 @@ class VoltScreenshots {
         /** Screens added by the redesign; see VoltScreenshotScenes. */
         private fun extraScenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> =
             VoltScreenshotScenes.scenes() + VoltLot2Scenes.scenes() + VoltUi21Scenes.scenes() +
-                VoltAlpha3Scenes.scenes()
+                VoltAlpha3Scenes.scenes() + VoltAlpha4Scenes.scenes()
 
         fun settings(activity: AppCompatActivity, root: String?, title: Int): Bitmap {
             val container = FrameLayout(activity).apply { id = View.generateViewId() }

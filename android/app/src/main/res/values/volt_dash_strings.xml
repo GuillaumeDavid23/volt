@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vehicle dashboard (Alpha 4). -->
+<resources>
+  <string name="volt_dash_connection">Connection</string>
+  <string name="volt_dash_advanced">Advanced settings</string>
+  <string name="volt_dash_connect_car">Connect my car</string>
+  <string name="volt_dash_connect_car_summary">Plug in an OBD2 adapter: three steps</string>
+  <string name="volt_dash_adapter_saved">%1$s · reconnects by itself</string>
+  <string name="volt_dash_manual_adapter">Choose an adapter by hand</string>
+  <string name="volt_dash_manual_adapter_summary">For generic adapters already paired in Android</string>
+  <string name="volt_dash_lab_summary">Raw values, log and data export for tests</string>
+  <string name="volt_dash_no_vehicle">No vehicle selected</string>
+  <string name="volt_dash_state_live">Connected</string>
+  <string name="volt_dash_state_connecting">Connecting…</string>
+  <string name="volt_dash_state_asleep">Car off</string>
+  <string name="volt_dash_state_lost">Connection lost</string>
+  <string name="volt_dash_state_none">Without OBD2</string>
+  <string name="volt_dash_state_simulation">Simulation</string>
+  <string name="volt_dash_range">VoltNav range</string>
+  <string name="volt_dash_range_value">≈ %1$d km</string>
+  <string name="volt_dash_range_learned">%1$d–%2$d km · your consumption</string>
+  <string name="volt_dash_range_temperature">%1$d–%2$d km · model at %3$d °C</string>
+  <string name="volt_dash_range_model">%1$d–%2$d km · model, still learning</string>
+  <string name="volt_dash_energy">Energy left</string>
+  <string name="volt_dash_energy_value">%1$.1f kWh</string>
+  <string name="volt_dash_energy_measured">read from the battery</string>
+  <string name="volt_dash_energy_soh">level × capacity × health</string>
+  <string name="volt_dash_energy_new">level × new-battery capacity</string>
+  <string name="volt_dash_soh">Battery health</string>
+  <string name="volt_dash_soh_value">%1$.1f %%</string>
+  <string name="volt_dash_temp">Battery temperature</string>
+  <string name="volt_dash_temp_value">%1$d °C</string>
+  <string name="volt_dash_note">Range calculated by VoltNav, not the one shown by the car.</string>
+  <string name="volt_dash_energy_check">Battery energy read by OBD2: being checked on your car (%1$d of 3 levels). Until then VoltNav uses level × capacity.</string>
+  <string name="volt_dash_energy_check_failed">Battery energy read by OBD2 does not follow the level on this car: it stays out of the calculations.</string>
+  <string name="volt_field_note">Note the dashboard values</string>
+  <string name="volt_field_note_hint">Type what the car shows now. Leave a field empty if it is not shown. Saved with every OBD2 value of this moment, without position or address.</string>
+  <string name="volt_field_note_soc">Battery level shown (%)</string>
+  <string name="volt_field_note_range">Range shown by the car (km)</string>
+  <string name="volt_field_note_temp">Outside temperature shown (°C)</string>
+  <string name="volt_field_note_save">Save</string>
+  <string name="volt_field_note_saved">Saved. Exported with the readings.</string>
+</resources>

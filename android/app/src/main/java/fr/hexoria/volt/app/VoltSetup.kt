@@ -67,6 +67,9 @@ object VoltSetup {
     // "a1" format of ObdApproval. Approvals saved by the earlier per-profile key are ignored on purpose.
     private const val KEY_APPROVED_PREFIX = "volt_obd_approval_"
 
+    // Transport and name of each adapter ever set up ("BLE|IOS-Vlink"), so a vehicle's own adapter can be reused.
+    private const val KEY_ADAPTER_PREFIX = "volt_obd_adapter_"
+
     // EnergyCheck of a profile and adapter ("e1" format); another adapter or decoder starts a new check.
     private const val KEY_ENERGY_CHECK_PREFIX = "volt_obd_energy_check_"
 
@@ -106,6 +109,7 @@ object VoltSetup {
     fun start(context: Context) {
         fr.hexoria.volt.app.ui.VoltHeading.install()
         val app = context.applicationContext
+        followVehicleAdapter(app)
         val profile = profile(app)
         restoreManual(app)
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
@@ -135,6 +139,24 @@ object VoltSetup {
         VoltVehicle.use(provider, energy ?: VoltVehicle.profile)
         startLearning(app)
         installLifecycle(app)
+    }
+
+    /**
+     * Each vehicle keeps its own adapter ([GarageVehicle.obdAdapter]): selecting another vehicle switches to its
+     * adapter when VoltNav knows how to reach it, so the driver never sets it up twice.
+     */
+    private fun followVehicleAdapter(app: Context) {
+        val address = VoltGarage.selected(app)?.obdAdapter ?: return
+        if (address.equals(obdAddress(app), ignoreCase = true)) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val known = prefs.getString(KEY_ADAPTER_PREFIX + address.uppercase(), null)?.split("|") ?: return
+        val transport = runCatching { Transport.valueOf(known[0]) }.getOrNull() ?: return
+        prefs.edit {
+            putString(KEY_OBD_ADDRESS, address)
+            putString(KEY_OBD_NAME, known.getOrNull(1)?.takeIf { it.isNotEmpty() })
+            putString(KEY_OBD_TRANSPORT, transport.name)
+        }
+        obdLog.event("vehicle changed: its own adapter selected (${transport.name})")
     }
 
     /** Consumption learned on the active vehicle's trips (Smart Range): applied now, refined by every stretch. */
@@ -475,6 +497,8 @@ object VoltSetup {
             putString(KEY_OBD_ADDRESS, address)
             putString(KEY_OBD_NAME, name)
             putString(KEY_OBD_TRANSPORT, transport.name)
+            // How to reach this adapter again when its vehicle is selected later ([followVehicleAdapter]).
+            if (address != null) putString(KEY_ADAPTER_PREFIX + address.uppercase(), "${transport.name}|${name ?: ""}")
         }
         // The adapter belongs to the car it was set up in: remembered on the active garage vehicle.
         VoltGarage.selected(context)?.takeIf { address != null && it.obdAdapter != address }?.let { vehicle ->

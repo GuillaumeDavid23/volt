@@ -549,6 +549,12 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.obd.ObdSetupActivity"
+        android:label="@string/volt_setup_title"
+        android:exported="false"
+        android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.obd.ObdLabActivity"
         android:label="@string/volt_obd_lab_title"
         android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />

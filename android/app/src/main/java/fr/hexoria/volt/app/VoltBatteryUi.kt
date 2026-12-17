@@ -49,6 +49,22 @@ object VoltBatteryUi {
         return lines
     }
 
+    /**
+     * One short line for the vehicle dashboard: where the live level comes from and its age, or, when it is not
+     * live (typed, estimated, stale, waiting), the sentence that says so. The level itself is shown next to it.
+     */
+    @JvmStatic
+    fun shortProvenance(context: Context, nowMs: Long = System.currentTimeMillis()): String {
+        val telemetry = VoltVehicle.snapshot(nowMs = nowMs)
+        val battery = telemetry.battery
+        val live =
+            telemetry.status == TelemetryStatus.LIVE_MEASURED || telemetry.status == TelemetryStatus.LIVE_SIMULATED
+        if (battery != null && live) {
+            return context.getString(sourceLabel(battery)) + " · " + age(context, battery.ageMs(nowMs))
+        }
+        return provenanceLines(context, nowMs).drop(if (battery != null) 1 else 0).joinToString("\n")
+    }
+
     private fun obdWaitsForApproval(): Boolean {
         val obd = VoltSetup.obdProvider ?: return false
         return !obd.navigationApproved && VoltSetup.simulator == null && obd.readings.isNotEmpty()

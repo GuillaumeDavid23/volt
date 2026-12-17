@@ -24,10 +24,16 @@ import app.organicmaps.R
 import app.organicmaps.base.BaseToolbarActivity
 import fr.hexoria.volt.app.obd.ObdLabActivity
 import fr.hexoria.volt.app.ui.VoltHaptics
+import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.IrvePackUpdater
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.obd.EnergyCheck
+import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
+import fr.hexoria.volt.ev.range.ConsumptionBasis
+import fr.hexoria.volt.ev.range.EnergyBasis
+import fr.hexoria.volt.ev.range.RangeEstimate
 import kotlin.math.roundToInt
 
 /**
@@ -71,39 +77,87 @@ internal fun stateText(state: ConnectionState?): Int = when (state) {
     ConnectionState.VEHICLE_ASLEEP -> R.string.volt_state_asleep
 }
 
-/** Live battery card and data source. Shows nothing it does not measure: no data means "No data". */
+/**
+ * Dashboard of the selected vehicle (Alpha 4): connection, level, VoltNav's range, energy left, and the battery health
+ * and temperature only once their decoding is validated. No address, no technical wording; actions appear only when
+ * nothing is read automatically. The lab and the simulator are under Advanced settings.
+ */
 class VoltVehicleFragment : Fragment() {
+    private lateinit var vehicle: TextView
     private lateinit var state: TextView
     private lateinit var soc: TextView
     private lateinit var socBar: ProgressBar
     private lateinit var origin: TextView
-    private lateinit var range: TextView
-    private lateinit var source: TextView
+    private lateinit var rangeTile: Tile
+    private lateinit var energyTile: Tile
+    private lateinit var sohTile: Tile
+    private lateinit var tempTile: Tile
+    private lateinit var batteryTiles: View
+    private lateinit var note: TextView
+    private lateinit var obdTitle: TextView
     private lateinit var obdSummary: TextView
     private lateinit var simulation: SwitchCompat
+    private lateinit var manual: View
     private lateinit var charge: android.widget.Button
     private val main = Handler(Looper.getMainLooper())
     private val listener = VehicleDataProvider.Listener { _, _ -> main.post { if (isAdded) render() } }
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!isAdded) return
+            render() // ages and staleness move on even without a new reading
+            main.postDelayed(this, TICK_MS)
+        }
+    }
+
+    private class Tile(root: View) {
+        val root = root
+        val label: TextView = root.findViewById(R.id.volt_tile_label)
+        val value: TextView = root.findViewById(R.id.volt_tile_value)
+        val sub: TextView = root.findViewById(R.id.volt_tile_sub)
+
+        fun show(labelText: String, valueText: String, subText: String?) {
+            root.visibility = View.VISIBLE
+            label.text = labelText
+            value.text = valueText
+            sub.text = subText
+            sub.visibility = if (subText == null) View.GONE else View.VISIBLE
+        }
+
+        fun hide() {
+            root.visibility = View.INVISIBLE
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_vehicle, container, false)
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        vehicle = view.findViewById(R.id.volt_dash_vehicle)
         state = view.findViewById(R.id.volt_state)
         soc = view.findViewById(R.id.volt_soc)
         socBar = view.findViewById(R.id.volt_soc_bar)
         origin = view.findViewById(R.id.volt_soc_origin)
-        range = view.findViewById(R.id.volt_range)
-        source = view.findViewById(R.id.volt_source)
+        rangeTile = Tile(view.findViewById(R.id.volt_tile_range))
+        energyTile = Tile(view.findViewById(R.id.volt_tile_energy))
+        sohTile = Tile(view.findViewById(R.id.volt_tile_soh))
+        tempTile = Tile(view.findViewById(R.id.volt_tile_temp))
+        batteryTiles = view.findViewById(R.id.volt_tiles_battery)
+        note = view.findViewById(R.id.volt_dash_note)
+        obdTitle = view.findViewById(R.id.volt_obd_title)
         obdSummary = view.findViewById(R.id.volt_obd_summary)
         simulation = view.findViewById(R.id.volt_simulation)
+        view.findViewById<View>(R.id.volt_open_setup).setOnClickListener {
+            startActivity(fr.hexoria.volt.app.obd.ObdSetupActivity.intent(requireContext()))
+        }
         view.findViewById<View>(R.id.volt_open_obd).setOnClickListener {
             startActivity(VoltVehicleActivity.intent(requireContext(), VoltVehicleActivity.Section.OBD))
         }
-        view.findViewById<View>(R.id.volt_manual_level).setOnClickListener {
-            VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() }
+        view.findViewById<View>(R.id.volt_open_lab).setOnClickListener {
+            startActivity(Intent(requireContext(), ObdLabActivity::class.java))
         }
+        manual = view.findViewById(R.id.volt_manual_level)
+        manual.setOnClickListener { VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() } }
         charge = view.findViewById(R.id.volt_start_charge)
         charge.setOnClickListener { startActivity(VoltChargeActivity.intent(requireContext())) }
         simulation.isChecked = VoltSetup.isSimulation(requireContext())
@@ -119,36 +173,22 @@ class VoltVehicleFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         VoltVehicle.provider?.addListener(listener)
-        render()
+        main.post(tick)
     }
 
     override fun onStop() {
+        main.removeCallbacks(tick)
         VoltVehicle.provider?.removeListener(listener)
         super.onStop()
     }
 
-    /** Charging is offered for an electric car only (no garage = the historical electric profile). */
-    private fun renderCharge(ctx: Context) {
-        val electric = VoltGarage.selected(ctx)?.let { it.battery != null } ?: true
-        charge.visibility = if (electric) View.VISIBLE else View.GONE
-        charge.setText(
-            if (VoltChargeStore.active(ctx) !=
-                null
-            ) {
-                R.string.volt_vehicle_charge_running
-            } else {
-                R.string.volt_vehicle_charge
-            },
-        )
-    }
-
     private fun render() {
         val ctx = requireContext()
-        renderCharge(ctx)
-        state.setText(stateText(VoltSetup.obdProvider?.connectionState))
-        // One read (PR #9): percentage, colour and range all come from the same reading.
+        // One read (PR #9): level, colour, range and energy all come from the same reading.
         val telemetry = VoltVehicle.snapshot()
         val battery = telemetry.battery
+        vehicle.text = VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_dash_no_vehicle)
+        state.setText(dashboardState(ctx))
         if (battery == null) {
             soc.setText(R.string.volt_vehicle_no_data)
             socBar.progress = 0
@@ -156,27 +196,136 @@ class VoltVehicleFragment : Fragment() {
             soc.text = getString(R.string.volt_percent, battery.socPercent.roundToInt())
             socBar.progress = battery.socPercent.roundToInt()
         }
-        // Source, age and navigation use come from the shared wording of the OBD2 lab (PR #9).
-        val voltage = battery?.packVoltageV?.let { " · ${it.roundToInt()} V" } ?: ""
-        val lines = VoltBatteryUi.provenanceLines(ctx)
-        val withVoltage = lines.mapIndexed { i, line -> if (i == 0) line + voltage else line }
-        origin.text = withVoltage.joinToString("\n")
+        origin.text = VoltBatteryUi.shortProvenance(ctx)
         val notMeasured = battery != null && !telemetry.measured
         origin.setTextColor(
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
         )
-        range.text = telemetry.rangeKm?.let { getString(R.string.volt_range_short, it.roundToInt()) }
-            ?: getString(R.string.volt_vehicle_no_data)
-        val address = VoltSetup.obdAddress(ctx)
-        source.setText(
-            when {
-                VoltSetup.isSimulation(ctx) -> R.string.volt_vehicle_source_simulation
-                address != null -> R.string.volt_vehicle_source_obd
-                VoltSetup.manual.lastBattery != null -> R.string.volt_vehicle_source_manual
-                else -> R.string.volt_vehicle_source_none
-            },
+        renderRange(telemetry.range)
+        renderBatteryTiles(if (telemetry.usable) battery else null)
+        renderActions(ctx, telemetry.measured)
+        renderConnection(ctx)
+    }
+
+    private fun renderRange(range: RangeEstimate?) {
+        if (range == null) {
+            rangeTile.show(getString(R.string.volt_dash_range), getString(R.string.volt_vehicle_no_data), null)
+            energyTile.hide()
+            note.text = energyCheckLine()
+            note.visibility = if (note.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+            return
+        }
+        val low = range.lowKm.roundToInt()
+        val high = range.highKm.roundToInt()
+        val band = when (range.consumptionBasis) {
+            ConsumptionBasis.LEARNED -> getString(R.string.volt_dash_range_learned, low, high)
+
+            ConsumptionBasis.MODEL_AT_TEMPERATURE -> getString(
+                R.string.volt_dash_range_temperature,
+                low,
+                high,
+                (VoltVehicle.snapshot().battery?.outsideTempC ?: 0.0).roundToInt(),
+            )
+
+            ConsumptionBasis.MODEL_ONLY -> getString(R.string.volt_dash_range_model, low, high)
+        }
+        rangeTile.show(
+            getString(R.string.volt_dash_range),
+            getString(R.string.volt_dash_range_value, range.km.roundToInt()),
+            band,
         )
-        obdSummary.text = address ?: getString(R.string.volt_vehicle_configure_obd)
+        energyTile.show(
+            getString(R.string.volt_dash_energy),
+            getString(R.string.volt_dash_energy_value, range.energyKwh),
+            getString(
+                when (range.energyBasis) {
+                    EnergyBasis.MEASURED_ENERGY -> R.string.volt_dash_energy_measured
+                    EnergyBasis.SOC_AND_HEALTH -> R.string.volt_dash_energy_soh
+                    EnergyBasis.SOC_AND_NEW_CAPACITY -> R.string.volt_dash_energy_new
+                },
+            ),
+        )
+        note.visibility = View.VISIBLE
+        note.text = listOfNotNull(getString(R.string.volt_dash_note), energyCheckLine()).joinToString("\n")
+    }
+
+    /** Progress of the automatic energy check, while it matters: OBD2 on, energy not validated yet. */
+    private fun energyCheckLine(): String? {
+        val obd = VoltSetup.obdProvider ?: return null
+        if (VoltSetup.simulator != null) return null
+        return when (VoltSetup.energyCheckResult()) {
+            EnergyCheck.Result.COLLECTING -> getString(
+                R.string.volt_dash_energy_check,
+                (obd.energyCheck?.samples?.size ?: 0).coerceAtMost(EnergyCheck.MIN_LEVELS),
+            )
+
+            EnergyCheck.Result.INCONSISTENT -> getString(R.string.volt_dash_energy_check_failed)
+
+            else -> null
+        }
+    }
+
+    /** Health and temperature reach a battery reading only once their decoding is validated: absent means hidden. */
+    private fun renderBatteryTiles(battery: BatteryState?) {
+        val soh = battery?.sohPercent
+        val temp = battery?.batteryTempC
+        if (soh !=
+            null
+        ) {
+            sohTile.show(getString(R.string.volt_dash_soh), getString(R.string.volt_dash_soh_value, soh), null)
+        } else {
+            sohTile.hide()
+        }
+        if (temp != null) {
+            tempTile.show(
+                getString(R.string.volt_dash_temp),
+                getString(R.string.volt_dash_temp_value, temp.roundToInt()),
+                null,
+            )
+        } else {
+            tempTile.hide()
+        }
+        batteryTiles.visibility = if (soh == null && temp == null) View.GONE else View.VISIBLE
+    }
+
+    /**
+     * Typing the level is offered only when nothing is read live; the charging screen only for an electric car, and
+     * while a reading is live only to reopen a charge already running (the car's level is followed by itself).
+     */
+    private fun renderActions(ctx: Context, live: Boolean) {
+        manual.visibility = if (live) View.GONE else View.VISIBLE
+        val electric = VoltGarage.selected(ctx)?.let { it.battery != null } ?: true
+        val running = VoltChargeStore.active(ctx) != null
+        charge.visibility = if (electric && (!live || running)) View.VISIBLE else View.GONE
+        charge.setText(if (running) R.string.volt_vehicle_charge_running else R.string.volt_vehicle_charge)
+    }
+
+    private fun renderConnection(ctx: Context) {
+        val address = VoltSetup.obdAddress(ctx)
+        if (address == null || !VoltSetup.isObdEnabled(ctx)) {
+            obdTitle.setText(R.string.volt_dash_connect_car)
+            obdSummary.setText(R.string.volt_dash_connect_car_summary)
+        } else {
+            obdTitle.setText(R.string.volt_obd_title)
+            obdSummary.text = getString(R.string.volt_dash_adapter_saved, VoltSetup.obdName(ctx) ?: "OBD2")
+        }
+    }
+
+    private fun dashboardState(ctx: Context): Int {
+        if (VoltSetup.isSimulation(ctx)) return R.string.volt_dash_state_simulation
+        val obd = VoltSetup.obdProvider ?: return R.string.volt_dash_state_none
+        return when {
+            obd.dormancy == ObdVehicleDataProvider.Dormancy.VEHICLE_ASLEEP -> R.string.volt_dash_state_asleep
+            obd.dormancy == ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE -> R.string.volt_dash_state_lost
+            obd.connectionState == ConnectionState.CONNECTED -> R.string.volt_dash_state_live
+            obd.connectionState == ConnectionState.VEHICLE_ASLEEP -> R.string.volt_dash_state_asleep
+            obd.connectionState == ConnectionState.CONNECTING -> R.string.volt_dash_state_connecting
+            else -> R.string.volt_dash_state_lost
+        }
+    }
+
+    private companion object {
+        const val TICK_MS = 5_000L
     }
 }
 

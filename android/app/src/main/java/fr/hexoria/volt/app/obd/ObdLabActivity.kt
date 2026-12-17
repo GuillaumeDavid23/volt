@@ -38,6 +38,8 @@ import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.obd.BleSerialProfiles
+import fr.hexoria.volt.ev.obd.DashboardNote
+import fr.hexoria.volt.ev.obd.FieldRecord
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.obd.ObdFit
 import fr.hexoria.volt.ev.obd.ObdLog
@@ -227,6 +229,7 @@ class ObdLabFragment : Fragment() {
         content.addView(button(R.string.volt_manual_button) { VoltBatteryUi.askManualLevel(requireContext()) })
         // The driver asks: restarts polling even if it stopped for a sleeping car (a few probes, then stops again).
         content.addView(button(R.string.volt_obd_lab_read_now) { VoltSetup.obdProvider?.wake("read now in lab") })
+        content.addView(button(R.string.volt_field_note) { askDashboardNote() })
         content.addView(button(R.string.volt_obd_export_readings) { exportReadings() })
         val actions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(button(R.string.volt_obd_lab_export) { exportLog() })
@@ -654,6 +657,56 @@ class ObdLabFragment : Fragment() {
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(Intent.createChooser(send, getString(R.string.volt_obd_diagnostic_export)))
+    }
+
+    /**
+     * Road tests (Alpha 4): the driver types what the car's dashboard shows; one CSV line keeps it next to every
+     * OBD2 value and VoltNav's range of that moment. Exported with the readings.
+     */
+    private fun askDashboardNote() {
+        val ctx = requireContext()
+        fun field(hint: Int) = android.widget.EditText(ctx).apply {
+            setHint(hint)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+        }
+        val soc = field(R.string.volt_field_note_soc)
+        val range = field(R.string.volt_field_note_range)
+        val temp = field(R.string.volt_field_note_temp)
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(text(R.string.volt_field_note_hint, small = true))
+            addView(soc)
+            addView(range)
+            addView(temp)
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.volt_field_note)
+            .setView(box)
+            .setPositiveButton(R.string.volt_field_note_save) { _, _ ->
+                fun value(e: android.widget.EditText) = e.text.toString().replace(',', '.').toDoubleOrNull()
+                saveDashboardNote(DashboardNote(System.currentTimeMillis(), value(soc), value(range), value(temp)))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun saveDashboardNote(note: DashboardNote) {
+        val ctx = requireContext()
+        val obd = VoltSetup.obdProvider
+        val row = FieldRecord.row(
+            note,
+            obd?.readings.orEmpty(),
+            fr.hexoria.volt.ev.VoltVehicle.snapshot().range,
+            VoltSetup.energyCheckResult(),
+            obd?.energyCheck?.levels.orEmpty(),
+        )
+        val file = File(File(ctx.filesDir, "obd").apply { mkdirs() }, FieldRecord.FILE_NAME)
+        if (!file.exists()) file.writeText(FieldRecord.HEADER + "\n")
+        file.appendText(row + "\n")
+        VoltSetup.obdLog.event("dashboard note saved")
+        android.widget.Toast.makeText(ctx, R.string.volt_field_note_saved, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     // ---- Small view helpers ----

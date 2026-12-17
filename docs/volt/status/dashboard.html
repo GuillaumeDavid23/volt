@@ -60,14 +60,14 @@ h1{font-size:20px;font-weight:650;margin:0;letter-spacing:-.01em}
 .sec .more{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;font-size:12.5px}
 .you{border-color:var(--accent);background:linear-gradient(var(--accent-soft),var(--accent-soft)) padding-box}
 .you .head{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--accent);padding:14px 18px 4px}
-.act{display:grid;grid-template-columns:22px 1fr auto;gap:2px 10px;padding:10px 18px;border-top:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}
+.act{border-top:1px solid color-mix(in srgb,var(--accent) 18%,transparent)}.act>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 10px;padding:10px 18px}.act>summary::-webkit-details-marker{display:none}
 .act:first-of-type{border-top:0}
 .act .num{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:11.5px;font-weight:600;display:grid;place-items:center;margin-top:1px}
-.act .what{font-weight:600}.act .why,.act .how{grid-column:2/4;color:var(--muted);font-size:13px}
-.act .how{font-size:12.5px}
+.act .what{font-weight:600}.act .why{grid-column:2/4;color:var(--muted);font-size:13px}
+.act .how{padding:0 18px 12px 50px;font-size:12.5px;color:var(--muted)}.act .tg{color:var(--muted);font-size:12px;white-space:nowrap}
 .tag{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:500;background:var(--sunken);color:var(--muted);white-space:nowrap}
 .t-ok{background:var(--ok-soft);color:var(--ok)}.t-warn{background:var(--warn-soft);color:var(--warn)}.t-bad{background:var(--bad-soft);color:var(--bad)}.t-acc{background:var(--accent-soft);color:var(--accent)}
-.two{grid-template-columns:1fr 1fr}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>*,.two>div{min-width:0}main{min-width:0}.card{overflow:hidden}
 .list .row{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
 .list .row:first-child{border-top:0}
 .ev .ico{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--sunken);color:var(--muted);flex:none}
@@ -77,7 +77,7 @@ h1{font-size:20px;font-weight:650;margin:0;letter-spacing:-.01em}
 .ev .when{color:var(--faint);font-size:12px;white-space:nowrap}
 .ws{border-top:1px solid var(--line)}.ws:first-child{border-top:0}
 .ws>summary{list-style:none;display:grid;grid-template-columns:minmax(180px,1.4fr) 92px 1fr 1fr minmax(160px,1.6fr) 20px;gap:16px;align-items:center;padding:12px 16px;cursor:pointer}
-.ws>summary::-webkit-details-marker{display:none}
+.ws>summary::-webkit-details-marker{display:none}.ws>summary>*{min-width:0}
 .ws>summary:hover{background:var(--sunken)}
 .ws[open]>summary{background:var(--sunken)}
 .ws .name{font-weight:600}
@@ -109,6 +109,8 @@ details.fold>summary::-webkit-details-marker{display:none}
   .ws>summary{grid-template-columns:1fr 84px 20px;gap:6px 12px}.ws .prog,.ws .step,.ws .blk{grid-column:1/3}
   .ws .chev{grid-row:1;grid-column:3}.detail{grid-template-columns:1fr}}
 @media (max-width:760px){
+  .act>summary{grid-template-columns:22px minmax(0,1fr)}.act .tg{grid-column:2}.act .how{padding-left:50px}
+  .kpi .hint{font-size:11.5px}
   .app{display:block}aside{display:none}.mob{display:block;position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
   .mob .bar1{display:flex;align-items:center;gap:10px;padding:12px 16px 6px;font-weight:650}
   .mob .bar1 .s{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400;display:flex;gap:6px;align-items:center}
@@ -171,7 +173,7 @@ function actions(){
   const a = V.human_actions || [];
   if (!a.length && !V.physical.length) return `<div class="card pad sub">${ic("check")} Rien ne t'attend pour l'instant.</div>`;
   const phys = V.physical.length ? `<details class="fold"><summary>${ic("chev")} Essais physiques en attente : ${V.physical.length} sous-tâches prêtes pour le téléphone ou la voiture</summary><div class="list">${V.physical.map(p=>`<div class="row"><span>${esc(p.name)}</span><span class="sub">${esc(p.ws)}</span><span style="margin-left:auto">${tag("t-acc",p.target_label)}</span></div>`).join("")}</div></details>` : "";
-  return `<div class="card you"><div class="head">${ic("user")} Claude attend ${a.length} action${a.length>1?"s":""} de ta part</div>${a.map((x,i)=>`<div class="act"><span class="num">${i+1}</span><span class="what">${esc(x.what)}</span><span>${tag("",wsName(x.ws))}</span><span class="why">Pourquoi : ${esc(x.why)}</span>${x.how?`<span class="how">${ic("chev")} ${esc(x.how)}</span>`:""}</div>`).join("")}${phys}</div>`;
+  return `<div class="card you"><div class="head">${ic("user")} Claude attend ${a.length} action${a.length>1?"s":""} de ta part</div>${a.map((x,i)=>`<details class="act"><summary><span class="num">${i+1}</span><span class="what">${esc(x.what)}</span><span class="tg">${esc(wsName(x.ws))}</span><span class="why">${esc(x.why)}</span></summary>${x.how?`<div class="how">Comment : ${esc(x.how)}</div>`:""}</details>`).join("")}${phys}</div>`;
 }
 
 function apkCard(d, big){
@@ -196,8 +198,8 @@ function overview(){
    <div class="card pad kpi"><div class="lbl">${ic("alert")} Blocages</div><div class="val" style="color:${blocked?"var(--bad)":"inherit"}">${blocked}</div><div class="hint">${esc(w.filter(x=>(x.blockers||[]).length).map(x=>x.name).join(", ")||"aucun")}</div></div></div>
   <div class="sec">${ic("user")} Ton intervention</div>${actions()}
   <div class="grid two" style="margin-top:16px"><div><div class="sec" style="margin-top:12px">${ic("box")} Dernier APK recommandé<a class="more" href="#livraisons">Toutes les livraisons</a></div>${rec?apkCard(rec,false):'<div class="card empty">Aucune livraison</div>'}
-   <div class="sec">${ic("layers")} Chantiers<a class="more" href="#chantiers">Détails</a></div><div class="card list">${w.map(x=>`<a class="row" href="#chantiers/${esc(x.id)}"><span style="flex:1;min-width:0;font-weight:500">${esc(x.name)}</span>${(x.blockers||[]).length?`<span style="color:var(--bad)">${ic("alert")}</span>`:""}<span style="width:70px">${devBar(x)}</span><span style="width:70px">${valBar(x)}</span><span class="sub mono" style="width:38px;text-align:right">${Math.round(x.val*100)}</span></a>`).join("")}</div></div>
-   <div><div class="sec" style="margin-top:12px">${ic("clock")} Activité récente<a class="more" href="#historique">Historique</a></div><div class="card list">${V.events.slice(0,9).map(evRow).join("")||'<div class="empty">Rien</div>'}</div></div></div>`;
+   <div class="sec">${ic("layers")} Chantiers<a class="more" href="#chantiers">Détails</a></div><div class="card list"><div class="row sub" style="font-size:12px;padding:6px 16px"><span style="flex:1">Chantier</span><span style="width:70px">Dév.</span><span style="width:70px">Validation</span><span style="width:38px"></span></div>${w.map(x=>`<a class="row" href="#chantiers/${esc(x.id)}"><span style="flex:1;min-width:0;font-weight:500">${esc(x.name)}</span>${(x.blockers||[]).length?`<span style="color:var(--bad)">${ic("alert")}</span>`:""}<span style="width:70px">${devBar(x)}</span><span style="width:70px">${valBar(x)}</span><span class="sub mono" style="width:38px;text-align:right">${Math.round(x.val*100)}</span></a>`).join("")}</div></div>
+   <div><div class="sec" style="margin-top:12px">${ic("clock")} Activité récente<a class="more" href="#historique">Historique</a></div><div class="card list">${V.events.filter(e=>!["docs","build_cancelled","progress"].includes(e.kind)).slice(0,8).map(evRow).join("")||'<div class="empty">Rien</div>'}</div></div></div>`;
 }
 
 function wsRow(x, open){

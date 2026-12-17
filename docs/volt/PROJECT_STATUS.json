@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T12:35:56+00:00",
+  "updated": "2026-12-17T12:39:27+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -70,7 +70,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:35:44+00:00"
+      "refreshed": "2026-12-17T12:39:17+00:00"
     },
     {
       "id": "alpha3",
@@ -82,13 +82,13 @@
       "step": "Rejeux émulateur de l'APK de fiabilisation (941a2eed) sur le PC",
       "next_action": "Corriger d'après les rejeux, puis essai routier sur S26",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "ec665227",
+      "commit": "44ed4b43",
       "pr": [
         43
       ],
       "build": {
-        "state": "success",
-        "run": 50048320245
+        "state": "running",
+        "run": 50054577664
       },
       "tests": "Tests libs/ev et app verts ; 17 scénarios du plan pas encore rejoués en entier",
       "blockers": [],
@@ -146,7 +146,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:35:45+00:00"
+      "refreshed": "2026-12-17T12:39:18+00:00"
     },
     {
       "id": "bornes",
@@ -158,13 +158,13 @@
       "step": "Code poussé sur la PR 43, compilation CI",
       "next_action": "Rejeu émulateur des réglages et d'un plan Royan",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "ec665227",
+      "commit": "44ed4b43",
       "pr": [
         43
       ],
       "build": {
-        "state": "success",
-        "run": 50048320245
+        "state": "running",
+        "run": 50054577664
       },
       "tests": "Tests unitaires libs/ev du coût perçu et des tarifs",
       "blockers": [],
@@ -200,7 +200,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:35:45+00:00"
+      "refreshed": "2026-12-17T12:39:18+00:00"
     },
     {
       "id": "reprise",
@@ -212,13 +212,13 @@
       "step": "Codé dans la fiabilisation, scénario émulateur 5 en attente",
       "next_action": "Rejeu émulateur (arrêt forcé puis relance)",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "ec665227",
+      "commit": "44ed4b43",
       "pr": [
         43
       ],
       "build": {
-        "state": "success",
-        "run": 50048320245
+        "state": "running",
+        "run": 50054577664
       },
       "tests": "Tests unitaires de sauvegarde et d'expiration",
       "blockers": [],
@@ -244,7 +244,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:35:45+00:00"
+      "refreshed": "2026-12-17T12:39:18+00:00"
     },
     {
       "id": "tests",
@@ -301,7 +301,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T12:35:46+00:00"
+      "refreshed": "2026-12-17T12:39:19+00:00"
     },
     {
       "id": "traffic",
@@ -350,7 +350,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:35:46+00:00"
+      "refreshed": "2026-12-17T12:39:19+00:00"
     },
     {
       "id": "obd2",
@@ -362,13 +362,13 @@
       "step": "Protocole OBD2 Alpha 3 prêt, boîtier Vgate reçu",
       "next_action": "Essai Vgate + e-208 par Guillaume, puis niveaux de confiance d'après ses relevés",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "ec665227",
+      "commit": "44ed4b43",
       "pr": [
         43
       ],
       "build": {
-        "state": "success",
-        "run": 50048320245
+        "state": "running",
+        "run": 50054577664
       },
       "tests": "Simulateur ELM327 et tests libs/ev",
       "blockers": [],
@@ -403,7 +403,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:35:46+00:00"
+      "refreshed": "2026-12-17T12:39:19+00:00"
     },
     {
       "id": "aa",
@@ -415,13 +415,13 @@
       "step": "Guidage et zones de danger intégrés, jamais vus sur écran de voiture",
       "next_action": "Essai DHU sur le PC ou en voiture",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "ec665227",
+      "commit": "44ed4b43",
       "pr": [
         43
       ],
       "build": {
-        "state": "success",
-        "run": 50048320245
+        "state": "running",
+        "run": 50054577664
       },
       "tests": "Tests libs/car et libs/ev",
       "blockers": [
@@ -459,7 +459,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:35:46+00:00"
+      "refreshed": "2026-12-17T12:39:19+00:00"
     },
     {
       "id": "peages",
@@ -471,13 +471,13 @@
       "step": "Grilles APRR/AREA embarquées, appariement des gares à vérifier",
       "next_action": "Comparer les gares OSM aux grilles (logs VoltToll sur émulateur), puis essai routier",
       "branch": "claude/project-thread-ib40yx",
-      "commit": "ec665227",
+      "commit": "44ed4b43",
       "pr": [
         43
       ],
       "build": {
-        "state": "success",
-        "run": 50048320245
+        "state": "running",
+        "run": 50054577664
       },
       "tests": "Tests libs/ev et C++ des gares le long de l'itinéraire",
       "blockers": [],
@@ -503,7 +503,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T12:35:46+00:00"
+      "refreshed": "2026-12-17T12:39:19+00:00"
     }
   ],
   "human_actions": [
@@ -652,13 +652,13 @@
   ],
   "activity": [
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50052738163",
-      "ref": "integration/alpha-2",
-      "sha": "0e30521c",
-      "run": 50052738163,
-      "t": "2026-12-17T12:27:56Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · Merge pull request #55 from GuillaumeDavid23/claude/project-thread-b2…"
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "44ed4b43",
+      "run": 50054577664,
+      "t": "2026-12-17T12:37:44Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50052505972",
@@ -668,15 +668,6 @@
       "t": "2026-12-17T12:26:50Z",
       "kind": "docs",
       "text": "Documentation seule : aucune compilation · [docs] Tableau de bord NAS : recréer après un redémarrage de Tailscale"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50051989542",
-      "ref": "integration/alpha-2",
-      "sha": "5464048c",
-      "run": 50051989542,
-      "t": "2026-12-17T12:23:41Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · Merge pull request #54 from GuillaumeDavid23/claude/project-thread-b2…"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50051760838",
@@ -704,15 +695,6 @@
       "t": "2026-12-17T12:03:39Z",
       "kind": "build_cancelled",
       "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50042041185",
-      "ref": "integration/alpha-3",
-      "sha": "2d4dca71",
-      "run": 50042041185,
-      "t": "2026-12-17T11:27:04Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · Merge pull request #53 from GuillaumeDavid23/claude/project-thread-b2…"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50041818998",
@@ -751,15 +733,6 @@
       "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
     },
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50031799040",
-      "ref": "integration/alpha-2",
-      "sha": "182a9b5b",
-      "run": 50031799040,
-      "t": "2026-12-17T10:29:24Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · Merge pull request #52 from GuillaumeDavid23/claude/project-thread-b2…"
-    },
-    {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50031545001",
       "ref": "claude/project-thread-b2aeln",
       "sha": "0044c44d",
@@ -767,24 +740,6 @@
       "t": "2026-12-17T10:28:01Z",
       "kind": "docs",
       "text": "Documentation seule : aucune compilation · [docs] Suivi : développement / validation, qui agit, tableau de bord privé sur NAS"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50030332780",
-      "ref": "integration/alpha-2",
-      "sha": "d862ca53",
-      "run": 50030332780,
-      "t": "2026-12-17T10:21:15Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · Merge pull request #51 from GuillaumeDavid23/claude/project-thread-b2…"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50030117425",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "c4b7ed03",
-      "run": 50030117425,
-      "t": "2026-12-17T10:20:11Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] Tableau de suivi de l'avancement de VoltNav"
     },
     {
       "t": "2026-12-17T12:27:37Z",

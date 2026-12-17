@@ -309,6 +309,8 @@ def activity(fetch, repo, workflow=WORKFLOW, limit=15):
         if r["conclusion"] == "cancelled":
             kind, text = "build_cancelled", "Compilation annulée (remplacée par un commit plus récent)"
         elif apk == "skipped" and r["conclusion"] == "success":
+            if title.startswith("Merge pull request"):
+                continue  # the merged-PR event already tells it
             kind, text = "docs", "Documentation seule : aucune compilation"
         elif r["conclusion"] == "success":
             kind, text = "build_ok", "Compilation et tests réussis"

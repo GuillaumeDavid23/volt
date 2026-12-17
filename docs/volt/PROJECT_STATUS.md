@@ -1,20 +1,20 @@
 # Avancement de VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json` le 17/12/2026 16:04 (heure de Paris). Ne pas modifier à la main. Formules : `docs/volt/status/README.md`.
+Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json` le 17/12/2026 16:16 (heure de Paris). Ne pas modifier à la main. Formules : `docs/volt/status/README.md`.
 
-## Alpha 3 : étape 4/7, en cours : Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert)
+## Alpha 3 : étape 7/7, prête
 
 1. Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante : **Validé** (6353e7ce : retrait d'une recharge, Royan 20 % (Recharger d'abord à …), Abbeville 20 % conformes ; avant : 96/50/100 %, reprise, trajet terminé, changement de destination)
 2. Aucun bug bloquant ouvert : **Validé** (Dernier bloquant (retrait d'une recharge → plan impossible) corrigé en 4fbf9474 et rejoué conforme)
 3. Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules : **Validé** (Fumée 6353e7ce : voix, labo OBD2 simulé, Garage Modifier/Prix/Recharge ; aucun fichier Android Auto ni voix modifié depuis l'Alpha 2 ; Android Auto à valider en voiture)
-4. Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert) : **Prochaine étape**
-5. Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur) : **En attente d'une étape précédente**
+4. Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert) : **Validé** (PR 43 fusionnée dans integration/alpha-3 (d74475fd), Ready to merge vert)
+5. Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur) : **Validé** (Run 50083860801 sur d74475fd : tests, style, APK, démarrage sur émulateur verts)
 6. Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto) : **Validé** (docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d))
-7. APK unique versionnée avec SHA-256 et changelog : **En attente d'une étape précédente**
+7. APK unique versionnée avec SHA-256 et changelog : **Validé** (alpha3/VoltNav-ALPHA3-d74475fd-arm64.apk, 2026.12.17-71, versionCode 26121771, SHA-256 eb2366b5…19fb7 = artefact CI ; docs/volt/CHANGELOG_ALPHA3.md)
 
 Validation des chantiers de la version : Développement 26/27 · Intégration dans l'app 23/26 · Validation automatisée 20/25 · Validation sur émulateur 8/25 · Validation physique 0/21
 
-Tests sur `6353e7ce` : 6 réussis, 0 échoués, 0 en cours ; 1 à rejouer, 1 jamais passés ; essais physiques restants 7/7 ; historique : 7 tests déjà réussis au moins une fois.
+Tests sur `d74475fd` : 6 réussis, 0 échoués, 0 en cours ; 1 à rejouer, 1 jamais passés ; essais physiques restants 7/7 ; historique : 7 tests déjà réussis au moins une fois.
 
 ## Problèmes
 
@@ -25,7 +25,7 @@ Tests sur `6353e7ce` : 6 réussis, 0 échoués, 0 en cours ; 1 à rejouer, 1 jam
 
 ### Indispensable maintenant (1)
 
-- Installer l'APK finale de l'Alpha 3 et faire l'essai routier (après : APK unique versionnée avec SHA-256 et changelog)
+- Installer l'APK finale de l'Alpha 3 et faire l'essai routier
 
 ### Possible en parallèle (3)
 
@@ -39,16 +39,16 @@ Tests sur `6353e7ce` : 6 réussis, 0 échoués, 0 en cours ; 1 à rejouer, 1 jam
 
 ## Agents
 
-- Livrer l'Alpha 3 pour les essais réels : Prochaine étape déclarée : non-régression (voix, OBD2 simulé, Garage, Android Auto) (actualisé le 17/12/2026 15:43)
 - Préparer l'Alpha 4 : OBD2 et autonomie : Cadrage OBD2 et autonomie (validation automatique de l'énergie en 3 niveaux) (actualisé le 17/12/2026 15:40)
 - Rendre le tableau de suivi lisible : Refonte du tableau de suivi (sans toucher à l'Alpha 3) (actualisé le 17/12/2026 15:56)
+- Livrer l'Alpha 3 pour les essais réels : Alpha 3 livrée, en attente de l'essai routier (actualisé le 17/12/2026 16:16)
 
 ## Chantiers
 
 | Chantier | Version | Développement | Intégration dans l'app | Validation automatisée | Validation sur émulateur | Validation physique | Actualisé |
 |---|---|---|---|---|---|---|---|
 | Alpha 2 stabilisée | Alpha 2 | 8/8 | 8/8 | 6/7 | 4/7 | 1/7 | 17/12/2026 15:59 |
-| Alpha 3 : fiabilisation et planificateur | Alpha 3 | 9/9 | 9/9 | 9/9 | 2/9 | 0/9 | 17/12/2026 15:56 |
+| Alpha 3 : fiabilisation et planificateur | Alpha 3 | 9/9 | 9/9 | 9/9 | 2/9 | 0/9 | 17/12/2026 16:16 |
 | Choix multicritère des bornes | Alpha 3 | 5/5 | 2/4 | 2/4 | 0/4 | 0/4 | 17/12/2026 15:10 |
 | Reprise de trajet | Alpha 3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 17/12/2026 15:56 |
 | Tests Android et qualité | Alpha 3 | 4/5 | 4/5 | 3/4 | 3/4 | — | 17/12/2026 15:10 |

@@ -3,14 +3,15 @@ package fr.hexoria.volt.app
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothSocket
+import fr.hexoria.volt.ev.obd.ElmStream
 import fr.hexoria.volt.ev.obd.ObdLog
-import fr.hexoria.volt.ev.obd.ObdTimeoutException
 import fr.hexoria.volt.ev.obd.ObdTransport
 import java.io.IOException
 import java.util.UUID
 
 /**
- * ELM327 over Bluetooth Classic SPP (RFCOMM). Works alongside Android Auto over USB.
+ * ELM327 over Bluetooth Classic SPP (RFCOMM). Works alongside Android Auto over USB. The text protocol is
+ * [ElmStream] (tested on the JVM); this class only opens and closes the socket.
  * The caller checks BLUETOOTH_CONNECT before creating it (see [VoltSetup]).
  */
 @SuppressLint("MissingPermission")
@@ -18,8 +19,11 @@ class BluetoothSppTransport(private val address: String, private val name: Strin
     override val description: String get() = "SPP ${name ?: "?"} ${ObdLog.shortAddress(address)}"
 
     private var socket: BluetoothSocket? = null
+    private var stream: ElmStream? = null
 
     override fun open() {
+        // A reopen after a loss must never leave the previous RFCOMM socket open: the adapter accepts one at a time.
+        close()
         val adapter = BluetoothAdapter.getDefaultAdapter() ?: throw IOException("No Bluetooth adapter")
         if (!adapter.isEnabled) throw IOException("Bluetooth is off")
         adapter.cancelDiscovery()
@@ -31,52 +35,25 @@ class BluetoothSppTransport(private val address: String, private val name: Strin
             throw e
         }
         socket = s
+        stream = ElmStream(s.inputStream, s.outputStream)
     }
 
     override fun exchange(command: String, timeoutMs: Long): String {
-        val s = socket ?: throw IOException("Not connected")
-        // Drop late bytes left by a command that timed out, so they are not read as this answer.
-        while (s.inputStream.available() > 0) s.inputStream.read()
-        s.outputStream.write((command + "\r").toByteArray(Charsets.US_ASCII))
-        s.outputStream.flush()
-        val input = s.inputStream
-        val out = StringBuilder()
-        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
-        // RFCOMM streams have no read timeout: poll available() until the '>' prompt or the deadline.
-        while (System.nanoTime() < deadline) {
-            if (input.available() > 0) {
-                val c = input.read()
-                if (c < 0) throw IOException("Stream closed")
-                if (c.toChar() == '>') return out.toString()
-                out.append(c.toChar())
-            } else {
-                Thread.sleep(POLL_MS)
-            }
-        }
-        throw ObdTimeoutException("Timeout waiting for ELM327 prompt after $command")
+        val s = stream ?: throw IOException("Not connected")
+        return s.exchange(command, timeoutMs)
     }
 
-    /** Discards bytes until the adapter's '>' prompt or [maxMs]: a late answer never becomes the next one. */
     override fun drain(maxMs: Long) {
-        val input = socket?.inputStream ?: return
-        val deadline = System.nanoTime() + maxMs * NANOS_PER_MS
-        while (System.nanoTime() < deadline) {
-            if (input.available() > 0) {
-                if (input.read().toChar() == '>') return
-            } else {
-                Thread.sleep(POLL_MS)
-            }
-        }
+        stream?.drain(maxMs)
     }
 
     override fun close() {
+        stream = null
         runCatching { socket?.close() }
         socket = null
     }
 
     private companion object {
         val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
-        const val POLL_MS = 10L
-        const val NANOS_PER_MS = 1_000_000L
     }
 }

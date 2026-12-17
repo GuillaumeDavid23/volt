@@ -560,6 +560,12 @@
         android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.obd.EnergyLabActivity"
+        android:label="@string/volt_energy_lab_title"
+        android:exported="false"
+        android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
+
+    <activity
         android:name="app.organicmaps.settings.SettingsActivity"
         android:configChanges="orientation|screenLayout|screenSize"
         android:screenOrientation="fullUser"

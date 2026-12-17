@@ -208,6 +208,30 @@
 
       <View style="@style/Volt.Row.Divider" />
 
+      <LinearLayout
+        android:id="@+id/volt_open_energy_lab"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_code" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_energy_lab_title" />
+
+          <TextView
+            style="@style/Volt.Row.Summary"
+            android:text="@string/volt_energy_lab_summary" />
+        </LinearLayout>
+
+        <include layout="@layout/volt_preference_chevron" />
+      </LinearLayout>
+
+      <View style="@style/Volt.Row.Divider" />
+
       <LinearLayout style="@style/Volt.Row">
 
         <ImageView

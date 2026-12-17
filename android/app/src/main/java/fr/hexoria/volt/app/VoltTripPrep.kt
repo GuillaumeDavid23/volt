@@ -267,7 +267,7 @@ object VoltTripPrep {
         val key = keyFor(battery)
         val current = prep.state
         val settled = when (current) {
-            is PrepState.Ready -> hasAutoStops == !current.plan?.stops.isNullOrEmpty()
+            is PrepState.Ready -> onRouteAsPlanned(current.plan?.stops.orEmpty(), hasAutoStops)
             is PrepState.Unreachable -> !hasAutoStops
             else -> false
         }
@@ -434,6 +434,13 @@ object VoltTripPrep {
             trace.ready(plan, result)
         }
         notifyListeners()
+    }
+
+    /** Exactly the plan's stops on the route: a stop taken off (« Retirer ») means planning and checking again. */
+    private fun onRouteAsPlanned(stops: List<ChargeStop>, hasAutoStops: Boolean): Boolean {
+        if (hasAutoStops != stops.isNotEmpty() || stopPoints(stops) == null) return false
+        return Framework.nativeGetRoutePoints().count { !it.mIsPassed && VoltAutoStops.isChargingStop(it) } ==
+            stops.size
     }
 
     /**

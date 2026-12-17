@@ -37,9 +37,16 @@ github_token.txt   ← le jeton de l'étape 1, seul sur une ligne
 projects.json      ← copie de projects.example.json
 ```
 
+Dans `.env`, `DASH_UID` et `DASH_GID` sont l'identifiant du compte du NAS qui possède ce dossier (`id -u` et `id -g`
+en SSH) : le conteneur tourne sous ce compte pour lire `projects.json` et le jeton (fichier en droits 600). Si
+`dashboard-data` a été créé par root au premier démarrage : `sudo chown -R <uid>:<gid> dashboard-data`.
+
 Ces trois fichiers restent sur le NAS (ils sont ignorés par git). Restreindre leurs droits au compte administrateur.
 
 ## 4. Démarrer
+
+Avant le premier démarrage : console Tailscale › DNS › activer MagicDNS puis « Enable HTTPS », sinon le certificat de
+`https://projets.<tailnet>.ts.net/` ne peut pas être émis (journal : « not able to issue TLS certs »).
 
 Application Docker d'UGOS › Projet › Créer › chemin `docker/projets/status/server` (le `compose.yaml` est repris
 automatiquement) › Déployer. En SSH, équivalent : `docker compose up -d --build` dans ce dossier.

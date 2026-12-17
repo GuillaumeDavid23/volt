@@ -19,6 +19,8 @@ services:
     build:
       context: ..
       dockerfile: server/Dockerfile
+    # Run as the NAS account that owns this folder and the secret files (id -u / id -g on the NAS).
+    user: "${DASH_UID:-1000}:${DASH_GID:-1000}"
     network_mode: service:tailscale   # shares the Tailscale network namespace: only the tailnet can reach it
     depends_on: [tailscale]
     environment:

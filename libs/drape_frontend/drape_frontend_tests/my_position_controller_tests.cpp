@@ -86,4 +86,48 @@ UNIT_CLASS_TEST(VisualParamsFixture, ArrowAnimatesWithinTheTimeLimit)
   TEST(!animations.GetArrowPose().has_value(), ());
   TEST(controller.GetDrawablePosition().EqualDxDy(controller.Position(), 1e-9), ());
 }
+
+// VoltNav (FB-025): the speed-based auto zoom follows the speed smoothly and ignores small fluctuations.
+UNIT_TEST(SmoothAutoScale_UnknownTakesTarget)
+{
+  TEST_EQUAL(df::SmoothAutoScale(-1.0, 2.0, 1.0), 2.0, ());
+  TEST_EQUAL(df::SmoothAutoScale(1.0, -1.0, 1.0), -1.0, ());
+}
+
+UNIT_TEST(SmoothAutoScale_DeadBandKeepsZoom)
+{
+  TEST_EQUAL(df::SmoothAutoScale(1.0, 1.05, 1.0), 1.0, ());
+  TEST_EQUAL(df::SmoothAutoScale(1.0, 0.95, 1.0), 1.0, ());
+}
+
+UNIT_TEST(SmoothAutoScale_MovesPartiallyAndMonotonically)
+{
+  double scale = 1.0;
+  double previous = scale;
+  for (int i = 0; i < 30; ++i)
+  {
+    scale = df::SmoothAutoScale(scale, 2.0, 1.0 /* elapsedSec */);
+    TEST_GREATER_OR_EQUAL(scale, previous, ());
+    TEST_LESS_OR_EQUAL(scale, 2.0, ());
+    previous = scale;
+  }
+  // One fix moves less than half of the way; after 30 s the zoom is within the dead band of the target.
+  TEST_LESS(df::SmoothAutoScale(1.0, 2.0, 1.0), 1.5, ());
+  TEST_GREATER(scale, 2.0 / 1.08, ());
+}
+
+UNIT_TEST(SmoothAutoScale_FluctuatingSpeedDoesNotOscillate)
+{
+  // Speed alternating around a value: targets alternate by +/- 5 %, the zoom stays still.
+  double scale = 1.0;
+  for (int i = 0; i < 20; ++i)
+    scale = df::SmoothAutoScale(scale, i % 2 == 0 ? 1.05 : 0.95, 1.0);
+  TEST_EQUAL(scale, 1.0, ());
+}
+
+UNIT_TEST(SmoothAutoScale_BadTimeCountsAsOneFix)
+{
+  TEST_EQUAL(df::SmoothAutoScale(1.0, 2.0, 0.0), df::SmoothAutoScale(1.0, 2.0, 1.0), ());
+  TEST_EQUAL(df::SmoothAutoScale(1.0, 2.0, 100.0), df::SmoothAutoScale(1.0, 2.0, 5.0), ());
+}
 }  // namespace my_position_controller_tests

@@ -6,6 +6,7 @@
 
 #include "geometry/mercator.hpp"
 
+#include <ctime>
 #include <memory>
 #include <vector>
 
@@ -29,16 +30,19 @@ std::shared_ptr<Route> MakeRoute(std::vector<RouteSegment::SpeedCamera> cameras)
   return route;
 }
 
+// RouteSegment::GetSpeedLimit() asserts a real (positive) time.
+time_t constexpr kNow = 1765843200;  // 16/12/2025
+
 UNIT_TEST(RouteSpeedCameras_EmptyWithoutRouteOrCameras)
 {
-  TEST(GetRouteSpeedCameras(Route{}, 0).empty(), ());
-  TEST(GetRouteSpeedCameras(*MakeRoute({}), 0).empty(), ());
+  TEST(GetRouteSpeedCameras(Route{}, kNow).empty(), ());
+  TEST(GetRouteSpeedCameras(*MakeRoute({}), kNow).empty(), ());
 }
 
 UNIT_TEST(RouteSpeedCameras_InterpolatesAlongItsSegment)
 {
   auto const route = MakeRoute({{0.25, 50}});
-  auto const cameras = GetRouteSpeedCameras(*route, 0);
+  auto const cameras = GetRouteSpeedCameras(*route, kNow);
   TEST_EQUAL(cameras.size(), 1, ());
 
   auto const & segments = route->GetRouteSegments();

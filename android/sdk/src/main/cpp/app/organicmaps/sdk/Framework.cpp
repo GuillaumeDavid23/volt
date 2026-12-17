@@ -1502,6 +1502,12 @@ JNIEXPORT jdouble Java_app_organicmaps_sdk_Framework_nativeGetRouteDistanceFromB
   return session.GetRoute()->GetCurrentDistanceFromBeginMeters();
 }
 
+// Volt (FB-029): probable but unconfirmed arrival, to offer ending the guidance.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsArrivalProbable(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().RoutingSession().IsVoltArrivalProbable();
+}
+
 // Volt: [distM, timeS, tollM] of the whole current route, to compare it with the next one.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSummary(JNIEnv * env, jclass)
 {

@@ -196,6 +196,8 @@ set(SRC
   turns_tts_text_i18n.hpp
   vehicle_mask.cpp
   vehicle_mask.hpp
+  volt_arrival.cpp
+  volt_arrival.hpp
   volt_avoid.cpp
   volt_avoid.hpp
   volt_route_choice.cpp

@@ -18,6 +18,7 @@ import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.Graphics
+import fr.hexoria.volt.app.VoltArrival
 import fr.hexoria.volt.app.alerts.DrivingAlertCenter
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
 import fr.hexoria.volt.app.traffic.TrafficCenter
@@ -69,6 +70,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
 
     override fun onRouteFinished(context: Context) {
         DrivingAlertCenter.onRouteFinished(context)
+        VoltArrival.onRouteFinished()
     }
 
     override fun reset() {

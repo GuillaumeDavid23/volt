@@ -8,6 +8,7 @@
 #include "routing/routing_callbacks.hpp"
 #include "routing/speed_camera_manager.hpp"
 #include "routing/turns_notification_manager.hpp"
+#include "routing/volt_arrival.hpp"
 
 #include "traffic/speed_groups.hpp"
 #include "traffic/traffic_cache.hpp"
@@ -112,6 +113,9 @@ public:
   /// Returns true when following is active.
   bool EnableFollowMode();
   bool HasReachedFollowedTrack() const { return m_reachedFollowedTrack; }
+  /// VoltNav (FB-029): stopped at (or parked near) the destination, but not confirmed: guidance goes on and the
+  /// app may offer to end it.
+  bool IsVoltArrivalProbable() const;
 
   void SetRoutingSettings(RoutingSettings const & routingSettings);
   void SetRoutingCallbacks(ReadyCallback const & buildReadyCallback, ReadyCallback const & rebuildReadyCallback,
@@ -184,6 +188,7 @@ private:
   void ResetTrackGuidance();
 
   void PassCheckpoints();
+  bool IsVoltArrival(location::GpsInfo const & info, bool matched);
 
 private:
   std::unique_ptr<AsyncRouter> m_router;
@@ -202,6 +207,9 @@ private:
   /// Current position metrics to check for RouteNeedRebuild state.
   double m_lastDistance = 0.0;
   int m_moveAwayCounter = 0;
+  /// VoltNav (FB-029): arrival near the final destination, kept across rebuilds to the same destination.
+  volt::ArrivalDetector m_voltArrival;
+  bool m_voltArrivalProbable = false;
   m2::PointD m_lastGoodPosition;
 
   m2::PointD m_userCurrentPosition;

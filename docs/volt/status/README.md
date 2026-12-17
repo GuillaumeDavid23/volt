@@ -125,3 +125,24 @@ automatiquement.
 Le serveur lit le fichier de suivi sur la branche configurée et sur les branches des PR ouvertes, et affiche la copie
 la plus récente (champ `updated`) : un fil peut donc mettre à jour le suivi sur sa propre PR. La branche retenue est
 affichée en bas de la barre latérale.
+
+## Sources et fraîcheur
+
+Chaque information indique sa source et son âge (page d'accueil, « Fraîcheur des sources ») :
+
+| Source | Contenu | Rafraîchissement | Obsolète après |
+|---|---|---|---|
+| GitHub | PR, fusion de la PR de livraison (`release.merge_pr`), CI du commit fusionné, compilations, derniers pushes par branche | 60 s (ETag) | 5 min |
+| Activité des agents en direct | hooks des sessions Claude via le tailnet (`agent/README.md`) | immédiat, page relue toutes les 5 s | 10 min |
+| Déclarations des fils | étapes, tests, problèmes, actions (`status.py`) | à chaque déclaration | 2 h |
+| Résultats de tests | déclarés par les fils | à chaque rejeu | 6 h |
+
+Ce que GitHub établit l'emporte sur la déclaration : la fusion de la PR de livraison valide l'étape « fusion », l'état
+de la CI du commit fusionné donne l'étape « vérifications finales » (échec = bug bloquant). Une source absente ou
+périmée s'affiche « État inconnu » ou « Données obsolètes », jamais « aucun agent » ni « rien à faire ».
+
+Les contradictions entre sections (étape antérieure non confirmée alors qu'une suivante est validée, bug bloquant
+ouvert alors que l'étape « aucun bug » est validée, essais réels restants sans action de test, déclarations de plus
+de 2 h…) sont listées en tête de page.
+
+Tests de cohérence : `python3 -m unittest docs/volt/status/test_status.py` (sans réseau).

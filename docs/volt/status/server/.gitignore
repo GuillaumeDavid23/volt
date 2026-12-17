@@ -3,3 +3,4 @@ github_token.txt
 projects.json
 tailscale-state/
 dashboard-data/
+ingest_token.txt

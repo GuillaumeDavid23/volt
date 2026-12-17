@@ -31,8 +31,11 @@ services:
       - ./dashboard-data:/data
     secrets:
       - github_token
+      - ingest_token   # agents' live channel (docs/volt/status/agent/README.md)
     restart: unless-stopped
 
 secrets:
   github_token:
     file: ./github_token.txt
+  ingest_token:
+    file: ./ingest_token.txt

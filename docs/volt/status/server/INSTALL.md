@@ -34,6 +34,7 @@ Sur le NAS Ugreen (UGOS Pro), créer un dossier, par exemple `docker/projets`, e
 ```text
 .env               ← copie de env.example avec TS_AUTHKEY=tskey-auth-…
 github_token.txt   ← le jeton de l'étape 1, seul sur une ligne
+ingest_token.txt   ← jeton du canal des agents : openssl rand -hex 32 > ingest_token.txt (voir agent/README.md)
 projects.json      ← copie de projects.example.json
 ```
 
@@ -68,10 +69,12 @@ supprimer ce service et `network_mode`, puis dans `dashboard` mettre `LISTEN_HOS
   tableau (`docker compose up -d --force-recreate`), sinon la page répond 502.
 
 - Les données : rien à faire, elles viennent de GitHub chaque minute.
-- Les branches lues : `ref` dans `projects.json` (aujourd'hui `integration/alpha-2`, plus tard `main`), `refs` (liste
-  facultative) et, par défaut, les branches des PR ouvertes du dépôt (`"follow_open_prs": false` pour les ignorer).
-  La copie du fichier la plus récente (champ `updated`) est affichée ; sa branche apparaît dans la barre latérale.
-  Puis redémarrer.
+- Les branches lues : `ref` dans `projects.json`, `refs` (liste facultative) et les branches protégées
+  (`integration/*`, `main`…, `"follow_protected": false` pour les ignorer) ; la copie la plus récente est affichée. Les
+  branches de PR ne sont plus suivies par défaut (`"follow_open_prs": true` pour les ajouter) : chacune porte sa propre
+  copie, parfois ancienne. Quand le canal des agents est en place (`ingest_token.txt`), le NAS garde un seul document
+  de déclarations (`dashboard-data/<id>-declarations.json`), amorcé une fois depuis Git puis modifié seulement par les
+  commandes `status.py` des fils, sans commit.
 - Le code du tableau (après une modification de `status.py` ou `server.py` dans le dépôt) : recopier le dossier
   `status/` puis « Recréer » le projet (`docker compose up -d --build`).
 

@@ -75,8 +75,54 @@ data class TrafficLocation(
     val isLinear: Boolean get() = points.size == 2
 }
 
-/** A provider, its licence and the attribution to display. Displaying [attribution] is mandatory. */
-data class TrafficSource(val providerId: String, val attribution: String, val licence: String)
+/**
+ * A provider, its licence and the attribution to display. Displaying [attribution] is mandatory; when an event
+ * names its own producer ([TrafficEvent.producer]), the producer is shown instead (see [TrafficPresentation]).
+ */
+data class TrafficSource(
+    val providerId: String,
+    val attribution: String,
+    val licence: String,
+    val terms: LicenceTerms = LicenceTerms.OPEN,
+)
+
+/**
+ * What a licence allows once data is downloaded. Bison Futé licences "Action B" (real-time traffic, règlement
+ * (UE) 2015/962) and "Action C" (safety-related traffic information, règlement (UE) 886/2013) grant the right
+ * to use an event only for its lifetime: from its first broadcast to its end or a change of state. Nothing may
+ * be kept afterwards, so no history is built from them. See docs/volt/reviews/traffic-licences-action-bc.md.
+ */
+data class LicenceTerms(
+    /** Events may be kept after they ended or were replaced (history, predictive traffic). */
+    val keepAfterEventEnd: Boolean,
+    /** Safety events must be shown before any other traffic information, free of charge (Action C, art. 6). */
+    val safetyFirst: Boolean,
+    /** Every presentation names the producer: « Information fournie par … » (Action B and C, art. 5). */
+    val producerAttribution: Boolean,
+) {
+    companion object {
+        /** Licence Ouverte 2.0: attribution and date only. History is allowed, but VoltNav does not build one. */
+        val OPEN = LicenceTerms(keepAfterEventEnd = true, safetyFirst = false, producerAttribution = false)
+        val BISON_FUTE_ACTION_B =
+            LicenceTerms(keepAfterEventEnd = false, safetyFirst = false, producerAttribution = true)
+        val BISON_FUTE_ACTION_C =
+            LicenceTerms(keepAfterEventEnd = false, safetyFirst = true, producerAttribution = true)
+    }
+}
+
+/**
+ * The seven events of the European safety-related minimum traffic information (règlement (UE) 886/2013,
+ * décret 2015-474). Shown before any other traffic information, whatever the licence.
+ */
+enum class SafetyCategory {
+    SLIPPERY_ROAD,
+    OBSTACLE_ON_ROAD,
+    UNSECURED_ACCIDENT_AREA,
+    SHORT_TERM_ROADWORKS,
+    REDUCED_VISIBILITY,
+    WRONG_WAY_DRIVER,
+    UNMANAGED_BLOCKAGE,
+}
 
 /** Answer to "does this event apply at that time?". */
 enum class Validity {
@@ -135,6 +181,12 @@ data class TrafficEvent(
     val source: TrafficSource,
     val observedMs: Long? = null,
     val schedule: ValiditySchedule = ValiditySchedule.Continuous,
+    /** Who produced this event (DATEX II `sourceIdentification`, e.g. "DIR Nord"), null if not given. */
+    val producer: String? = null,
+    /** Safety-related category, null for other information. */
+    val safety: SafetyCategory? = null,
+    /** Official diversion announced by the authority (DATEX II `ReroutingManagement`), as published text. */
+    val officialDiversion: String? = null,
 ) {
     /** Validity at [timeMs], typically the estimated time the vehicle reaches the event. */
     fun validityAt(timeMs: Long): Validity {

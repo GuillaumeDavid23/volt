@@ -1,5 +1,7 @@
 # Accès aux flux Bison Futé restreints (Action b, Action c) : dossier préparatoire
 
+> **17/12/2026 :** le service Bison Futé a répondu et propose les licences Action B et Action C. Elles ne sont pas encore signées. Guillaume demande des précisions (accès, gratuité, couverture, conservation historique). Analyse intégrale : [traffic-licences-action-bc.md](traffic-licences-action-bc.md). Plan technique : [../TRAFFIC_EVOLUTION.md](../TRAFFIC_EVOLUTION.md).
+
 Préparé le 16/12/2026 pour Guillaume (Hexoria). **Aucune demande n'a été déposée et aucune licence n'a été acceptée.** Ce document sert à décider. Sources : pages Bison Futé [Action b](https://www.bison-fute.gouv.fr/action-b.html), [Action c](https://www.bison-fute.gouv.fr/imprimer,article10590.html), [données RRN](https://www.bison-fute.gouv.fr/imprimer,article11219.html), [licence Action b v9](https://www.bison-fute.gouv.fr/IMG/pdf/Licence_reutilisation_donnees_action_b_-_v9.pdf) et [licence Action c](https://m.bison-fute.gouv.fr/IMG/pdf/Licence_reutilisation_donnees_action_c_-_vdef-3-3.pdf), lues le 16/12/2026.
 
 ## 1. Ce qu'on gagnerait

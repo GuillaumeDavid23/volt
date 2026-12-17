@@ -22,8 +22,13 @@ class TollTariffTable(
     val validFromMs: Long,
     val source: String,
     private val prices: Map<Key, Map<TollClass, Double>>,
+    /** Station ids of the grid, for [TollMatcher]. */
+    val stations: List<String> = emptyList(),
 ) {
     data class Key(val entryId: String, val exitId: String?)
+
+    /** Whether [station] is an open barrier (or the way out to an open section), priced alone. */
+    fun isOpenBarrier(station: String): Boolean = prices.containsKey(Key(station, null))
 
     fun price(passage: TollPassage, tollClass: TollClass): Double? {
         if (passage.network != network) return null
@@ -93,6 +98,20 @@ class TollEngine(private val tables: List<TollTariffTable>) {
             unpriced.isEmpty() -> TollEstimate.Priced(known, used.toList())
             unpriced.size == passages.size -> TollEstimate.Unknown(NO_TARIFF)
             else -> TollEstimate.Partial(known, unpriced)
+        }
+    }
+
+    /**
+     * Same, from the booths [TollMatcher] recognised: a booth it could not recognise makes any priced part a lower
+     * bound ([TollEstimate.Partial]), never the toll of the route.
+     */
+    fun estimate(tolledInMap: Boolean?, match: TollMatcher.Match, tollClass: TollClass?, nowMs: Long): TollEstimate {
+        val estimate = estimate(tolledInMap, match.passages, tollClass, nowMs)
+        if (match.complete) return estimate
+        return when (estimate) {
+            is TollEstimate.Priced -> TollEstimate.Partial(estimate.eur, emptyList())
+            is TollEstimate.NoToll -> TollEstimate.Unknown(NOT_MATCHED)
+            else -> estimate
         }
     }
 

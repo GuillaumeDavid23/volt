@@ -29,7 +29,7 @@ Captures (Robolectric, clair, sombre, français) : scènes `40-a3-*` à `45-a3-*
 
 ## 3. Bloqué ou non fait
 
-- **Péages chiffrés (A3-6)** : appariement des barrières et sorties de l'itinéraire avec les grilles APRR/AREA (C++, sens, système fermé) et vérification des grilles extraites par un particulier. Non fait.
+- **Péages chiffrés (A3-6)** : les grilles APRR et AREA de février 2026 sont intégrées et vérifiées (17/12, voir §4 quinquies) ; il manque l'extraction, côté C++, des gares de péage que l'itinéraire traverse. Tant qu'elle n'est pas faite, l'application affiche toujours « péage, prix inconnu ».
 - **Android Auto** : voir §4 quater.
 - ~~Recalcul après une recharge~~ : fait le 17/12, voir §4 ter.
 - **Précision ±5 points après 100 km** (critère J3) : non mesurée, faute de trajets enregistrés avec niveaux de référence.
@@ -81,6 +81,12 @@ Ce qui marche déjà dans Android Auto suit automatiquement le véhicule actif d
 | Retours de trajet | téléphone seulement | Voulu : après le trajet. |
 
 Le blocage restant est donc l'essai physique (DHU sur le PC ou voiture), pas le code. La livraison téléphone n'en dépend pas.
+
+## 4 quinquies. Péages : grilles tarifaires (17/12)
+
+- `tools/volt/toll_tariffs.py` construit `assets/volt/toll_tariffs.json` (466 Ko) depuis les fichiers APRR et AREA 2026-02 de data.gouv.fr (Licence Ouverte 2.0, extraction des PDF par un particulier). Contrôles : l'extraction APRR avait coupé 9 096 lignes sur 21 505 (« ST » / « AMAND-MONTROND ALLAINES ») ; elles sont recollées seulement quand un seul découpage donne deux gares connues, sinon la construction échoue. Toutes les paires ont leur retour au même prix (les distances diffèrent parfois de quelques centaines de mètres selon le sens), classes ordonnées (5 ≤ 1 ≤ 2 ≤ 3 ≤ 4). Résultat : APRR 176 gares, 21 492 trajets, 13 barrières ouvertes ; AREA 50 gares, 950 trajets, 5 barrières.
+- `TollTariffFile` lit le fichier ; `TollMatcher` transforme les gares traversées (noms de la carte) en trajets tarifés, seulement quand le nom désigne une seule gare (« Péage de Beaune » reste inconnu : Beaune Nord ou Sud). Une gare non reconnue rend le total « prix inconnu », jamais gratuit.
+- Reste : extraire de la carte, côté C++, les gares (`barrier=toll_booth`, présentes dans le classificateur) dans l'ordre de l'itinéraire, puis recouper 20 trajets avec les grilles officielles (critère A3-6). Le reste de l'application ne dépend pas des tarifs.
 
 ## 5. Tests lancés cette nuit
 

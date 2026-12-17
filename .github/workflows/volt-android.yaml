@@ -325,7 +325,8 @@ jobs:
           python3 tools/volt/release_guard.py --remote upgrade-from --max 2 > from.txt
           cat from.txt
           status=0
-          while read -r run artifact sha256 name; do
+          # The list is read on fd 3: smoke.sh (adb) reads stdin and would swallow the next lines.
+          while read -r run artifact sha256 name <&3; do
             dir="old/$run"
             if ! gh run download "$run" -n "$artifact" -D "$dir"; then
               echo "::warning title=Upgrade test::$name: artifact $artifact of run $run unavailable, not tested"
@@ -336,10 +337,10 @@ jobs:
               echo "::error title=Upgrade test::$name: SHA-256 differs from the register"; status=1; continue
             fi
             VOLT_OUT="$GITHUB_WORKSPACE/smoke/upgrade-$name" tools/volt-e2e/smoke.sh apk/*.apk --from "$old" \
-              || { echo "::error title=Upgrade test::update from $name failed (see smoke/upgrade-$name)"; status=1; }
+              < /dev/null || { echo "::error title=Upgrade test::update from $name failed (see smoke/upgrade-$name)"; status=1; }
             echo "- update from $name: $([ -f "smoke/upgrade-$name/summary.txt" ] && tail -1 "smoke/upgrade-$name/summary.txt")" \
               >> "$GITHUB_STEP_SUMMARY"
-          done < from.txt
+          done 3< from.txt
           exit $status
 
       - name: Upload screenshots, logcat and report

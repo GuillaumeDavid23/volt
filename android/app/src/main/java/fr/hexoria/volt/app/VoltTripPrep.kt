@@ -111,7 +111,38 @@ object VoltTripPrep {
         listeners -= l
     }
 
-    private fun notifyListeners() = listeners.toList().forEach { it() }
+    private fun notifyListeners() {
+        listeners.toList().forEach { it() }
+        startIfResumed()
+    }
+
+    /** Until then, a resumed trip starts guidance by itself once its final result is there. */
+    private var startWhenReadyUntil = 0L
+
+    /**
+     * « Reprendre » on the resume card: guidance starts again as soon as the trip is ready, as it was before the
+     * interruption. Never when the level must be given or no plan reaches the destination: the driver decides.
+     */
+    @JvmStatic
+    fun startWhenReady() {
+        startWhenReadyUntil = SystemClock.elapsedRealtime() + RESUME_START_WINDOW_MS
+    }
+
+    private fun startIfResumed() {
+        if (startWhenReadyUntil == 0L) return
+        val controller = RoutingController.get()
+        if (SystemClock.elapsedRealtime() > startWhenReadyUntil || controller.isNavigating) {
+            startWhenReadyUntil = 0L
+            return
+        }
+        val ready = if (applies()) prep.state is PrepState.Ready else controller.isPlanning
+        if (!ready || !controller.isBuilt) return
+        startWhenReadyUntil = 0L
+        Log.i(TAG, "Resumed trip ready: starting guidance")
+        main.post { controller.start() }
+    }
+
+    private const val RESUME_START_WINDOW_MS = 10 * 60 * 1000L
 
     fun notifyChanged() = notifyListeners()
 
@@ -373,9 +404,9 @@ object VoltTripPrep {
 
     private fun check(gen: Int, corridor: RouteCorridor) {
         val plan = lastPlan ?: return
-        val points = VoltAutoStops.ahead()
+        val points = stopPoints(plan.stops)
         val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent
-        if (battery == null || points.size != plan.stops.size) {
+        if (battery == null || points == null) {
             // The level went away or a stop could not be added: plan again from this route.
             start(corridor, true)
             return
@@ -402,6 +433,18 @@ object VoltTripPrep {
             trace.ready(plan, result)
         }
         notifyListeners()
+    }
+
+    /**
+     * The route point of each planned stop: VoltNav's own, or a driver's stop at the same charger (« Recharger
+     * d'abord à … »), which is then where the car charges. Null when a stop is missing from the route.
+     */
+    private fun stopPoints(stops: List<ChargeStop>): List<RouteMarkData>? {
+        val candidates = VoltAutoStops.ahead() + VoltAutoStops.userStops().filterNot { it.mIsPassed }
+        return stops.map { s ->
+            val st = s.stationOnRoute.station
+            candidates.firstOrNull { VoltAutoStops.near(it.mLat, it.mLon, st.lat, st.lon) } ?: return null
+        }
     }
 
     /**
@@ -482,13 +525,16 @@ object VoltTripPrep {
         }
         VoltAutoStops.replaceAll(prep.key, entries)
         var added = 0
-        // Never two points at one place: the core cancels such a build and nothing would follow.
+        // Never two points at one place: the core cancels such a build and nothing would follow. A charger that is
+        // already the driver's own stop is charged at there; any other clash leaves the charger out.
+        val drivers = VoltAutoStops.userStops().map { it.mLat to it.mLon }
         val taken = Framework.nativeGetRoutePoints().map { it.mLat to it.mLon }.toMutableList()
         val placed = stops.zip(objects).filter { (stop, obj) ->
             val free = taken.none { (lat, lon) -> VoltAutoStops.near(lat, lon, obj.lat, obj.lon) }
+            val atDriverStop = drivers.any { (lat, lon) -> VoltAutoStops.near(lat, lon, obj.lat, obj.lon) }
             if (free) {
                 taken += obj.lat to obj.lon
-            } else {
+            } else if (!atDriverStop) {
                 // The route check then sees a stop missing and plans again, without this charger.
                 Log.w(TAG, "Charging stop ${obj.title} is on another route point: left out")
                 excluded += stop.stationOnRoute.station.id
@@ -508,7 +554,7 @@ object VoltTripPrep {
             )
             if (ok) added++
         }
-        if (added < objects.size) Log.w(TAG, "Only $added of ${objects.size} charging stops fit on the route")
+        if (added < placed.size) Log.w(TAG, "Only $added of ${placed.size} charging stops fit on the route")
         expected = Framework.nativeGetRoutePoints().filter { VoltAutoStops.isAuto(it) && !it.mIsPassed }
             .map { TripKey.place(it.mLat, it.mLon) }
         trace.finalRequested()

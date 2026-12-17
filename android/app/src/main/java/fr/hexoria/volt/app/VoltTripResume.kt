@@ -199,6 +199,7 @@ object VoltTripResume {
         // VoltNav's stops come back as VoltNav's: a new plan may replace them, never the driver's own stops.
         VoltAutoStops.restore(s.stopsLeft.filter { it.chargeId != null }.map { Triple(it.lat, it.lon, it.chargeId!!) })
         write(s.copy(lastActivityMs = now()))
+        VoltTripPrep.startWhenReady()
         RoutingController.get().restoreRoute()
         if (s.charging && VoltChargeStore.active(activity) != null) {
             activity.startActivity(VoltChargeActivity.intent(activity))

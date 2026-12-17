@@ -46,7 +46,7 @@ h1{font-size:20px;font-weight:650;margin:0;letter-spacing:-.01em}
 .chip.on{border-color:var(--text);color:var(--text)}
 .chip b{font-weight:600;margin-left:4px}
 .grid{display:grid;gap:16px}
-.kpis{grid-template-columns:repeat(4,1fr)}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .pad{padding:16px 18px}
 .kpi .lbl{color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:6px}
@@ -102,13 +102,19 @@ tr:last-child td{border-bottom:0}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn.pri{background:var(--text);color:var(--bg);border-color:var(--text)}.btn.pri:hover{opacity:.9;color:var(--bg)}
 .empty{color:var(--muted);padding:18px;text-align:center}
+.crit{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;padding:11px 16px;border-top:1px solid var(--line);align-items:start}
+.crit:first-child{border-top:0}.crit .ev2{grid-column:2/4;color:var(--muted);font-size:12.5px}
+.tests{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.tests>div{padding:14px 18px;border-left:1px solid var(--line)}.tests>div:first-child{border-left:0}
+.tnum{font-size:24px;font-weight:650;font-variant-numeric:tabular-nums}
+.deferred td{color:var(--faint)}
 details.fold>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:10px 18px;list-style:none}
 details.fold>summary::-webkit-details-marker{display:none}
 .mob{display:none}
-@media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}
+@media (max-width:1000px){.two{grid-template-columns:1fr}
   .ws>summary{grid-template-columns:1fr 84px 20px;gap:6px 12px}.ws .prog,.ws .msg{grid-column:1/3}.ws .msg .step,.ws .msg .blk{white-space:normal}
   .ws .chev{grid-row:1;grid-column:3}.detail{grid-template-columns:1fr}}
 @media (max-width:760px){
+  .kpis{grid-template-columns:repeat(2,1fr)}.tnum{font-size:20px}
   .act>summary{grid-template-columns:22px minmax(0,1fr)}.act .tg{grid-column:2}.act .how{padding-left:50px}
   .kpi .hint{font-size:11.5px}
   .app{display:block;background:none}aside{display:none}.mob{display:block;position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -150,14 +156,15 @@ const P = {
   flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>', dot:'<circle cx="12" cy="12" r="3"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${P[n]||P.dot}</svg>`;
-const PAGES = [["overview","Vue d'ensemble","home"],["chantiers","Chantiers","layers"],["taches","Tâches","list"],["ci","Compilations et tests","cpu"],["livraisons","Livraisons APK","box"],["historique","Historique","clock"]];
+const PAGES = [["overview","Vue d'ensemble","home"],["release","Livraison","flag"],["chantiers","Chantiers","layers"],["taches","Tâches","list"],["ci","Compilations et tests","cpu"],["livraisons","Livraisons APK","box"],["historique","Historique","clock"]];
 const fmt = t => t ? new Date(t).toLocaleString("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "—";
 function ago(t){ if(!t) return "—"; const s=(Date.now()-new Date(t))/1000; if(s<60) return "à l'instant"; if(s<3600) return `il y a ${Math.round(s/60)} min`; if(s<86400) return `il y a ${Math.round(s/3600)} h`; return fmt(t); }
 const STAT = {active:"t-acc",blocked:"t-bad",waiting:"t-warn",paused:"",done:"t-ok"};
 const BUILD = {success:["t-ok","check"],failure:["t-bad","x"],running:["t-warn","play"],cancelled:["","x"],none:["","dot"]};
-const CAT = {develop:"",test:"t-warn",physical:"t-acc",validated:"t-ok"};
-const EV = {build_ok:["ok","check"],docs:["","doc"],build_failed:["bad","x"],build_started:["warn","play"],build_cancelled:["","x"],merged:["acc","merge"],delivery:["acc","box"],blocked:["bad","alert"],validated:["ok","flag"],progress:["","dot"],note:["","dot"]};
-const EVNAME = {build_ok:"Compilation",docs:"Documentation",build_failed:"Échec",build_started:"Compilation",build_cancelled:"Annulée",merged:"Fusion",delivery:"Livraison",blocked:"Blocage",validated:"Validation",progress:"Avancement",note:"Note"};
+const CAT = {develop:"",test:"t-warn",physical:"t-acc",validated:"t-ok",deferred:""};
+const CRIT = {met:["t-ok","check"],in_progress:["t-warn","play"],todo:["","dot"],failed:["t-bad","x"]};
+const EV = {tests:["acc","check"],build_ok:["ok","check"],docs:["","doc"],build_failed:["bad","x"],build_started:["warn","play"],build_cancelled:["","x"],merged:["acc","merge"],delivery:["acc","box"],blocked:["bad","alert"],validated:["ok","flag"],progress:["","dot"],note:["","dot"]};
+const EVNAME = {tests:"Tests",build_ok:"Compilation",docs:"Documentation",build_failed:"Échec",build_started:"Compilation",build_cancelled:"Annulée",merged:"Fusion",delivery:"Livraison",blocked:"Blocage",validated:"Validation",progress:"Avancement",note:"Note"};
 const match = (...xs) => !q || xs.join(" ").toLowerCase().includes(q);
 const ghLink = (path, label) => `<a href="https://github.com/${esc(V.repo)}/${path}" target="_blank" rel="noopener">${label}</a>`;
 const prLinks = ws => (ws.pr||[]).map(n => ghLink("pull/"+n, "#"+n)).join(", ") || "—";
@@ -191,20 +198,44 @@ function overview(){
   const g = V.global, w = V.workstreams;
   const active = w.filter(x=>x.status==="active").length, blocked = w.reduce((n,x)=>n+(x.blockers||[]).length,0);
   const rec = (V.deliveries||[]).find(d=>d.channel==="recommended");
+  const R = V.release, t = (R||{}).tests || {}, n = v => v==null ? "—" : v;
   return `<div class="grid kpis">
+   ${R?`<a class="card pad kpi" href="#release"><div class="lbl">${ic("flag")} Prête à livrer (${esc(R.name)})</div><div class="val">${pct(R.readiness)}</div><div class="bar"><i class="b-val" style="width:${R.readiness*100}%;background:var(--text)"></i></div><div class="hint" style="margin-top:6px">${R.blockers.length} critère${R.blockers.length>1?"s":""} bloquant${R.blockers.length>1?"s":""} restant${R.blockers.length>1?"s":""}</div></a>`:""}
    <div class="card pad kpi"><div class="lbl">${ic("layers")} Développement</div><div class="val">${pct(g.dev)}</div>${devBar(g)}<div class="hint" style="margin-top:6px">dont ${pct(g.integ)} intégré dans l'app</div></div>
    <div class="card pad kpi"><div class="lbl">${ic("check")} Validation réelle</div><div class="val">${pct(g.val)}</div>${valBar(g)}<div class="hint" style="margin-top:6px">rapportée au téléphone ou à la voiture</div></div>
-   <div class="card pad kpi"><div class="lbl">${ic("play")} Chantiers actifs</div><div class="val">${active}<span class="sub" style="font-size:15px"> / ${w.length}</span></div><div class="hint">${w.filter(x=>x.status==="waiting").length} en attente d'un essai</div></div>
-   <div class="card pad kpi"><div class="lbl">${ic("alert")} Blocages</div><div class="val" style="color:${blocked?"var(--bad)":"inherit"}">${blocked}</div><div class="hint">${esc(w.filter(x=>(x.blockers||[]).length).map(x=>x.name).join(", ")||"aucun")}</div></div></div>
+   ${R?`<a class="card pad kpi" href="#release"><div class="lbl">${ic("cpu")} Tests ${t.commit?`<code>${esc(t.commit)}</code>`:""}</div><div class="val" style="font-size:22px"><span style="color:var(--ok)">${n(t.passed)}</span> · <span style="color:${t.failed?"var(--bad)":"inherit"}">${n(t.failed)}</span> · <span class="sub" style="font-size:22px">${n(t.remaining)}</span></div><div class="hint">réussis · échoués · restants</div></a>`:""}
+   <div class="card pad kpi"><div class="lbl">${ic("alert")} Blocages des chantiers</div><div class="val" style="color:${blocked?"var(--bad)":"inherit"}">${blocked}</div><div class="hint">${active} chantiers actifs sur ${w.length}</div></div></div>
   <div class="sec">${ic("user")} Ton intervention</div>${actions()}
   <div class="grid two" style="margin-top:16px"><div><div class="sec" style="margin-top:12px">${ic("box")} Dernier APK recommandé<a class="more" href="#livraisons">Toutes les livraisons</a></div>${rec?apkCard(rec,false):'<div class="card empty">Aucune livraison</div>'}
    <div class="sec">${ic("layers")} Chantiers<a class="more" href="#chantiers">Détails</a></div><div class="card list"><div class="row sub" style="font-size:12px;padding:6px 16px"><span style="flex:1">Chantier</span><span style="width:70px">Dév.</span><span style="width:70px">Validation</span><span style="width:38px"></span></div>${w.map(x=>`<a class="row" href="#chantiers/${esc(x.id)}"><span style="flex:1;min-width:0;font-weight:500">${esc(x.name)}</span>${(x.blockers||[]).length?`<span style="color:var(--bad)">${ic("alert")}</span>`:""}<span style="width:70px">${devBar(x)}</span><span style="width:70px">${valBar(x)}</span><span class="sub mono" style="width:38px;text-align:right">${Math.round(x.val*100)}</span></a>`).join("")}</div></div>
    <div><div class="sec" style="margin-top:12px">${ic("clock")} Activité récente<a class="more" href="#historique">Historique</a></div><div class="card list">${V.events.filter(e=>!["docs","build_cancelled","progress"].includes(e.kind)).slice(0,8).map(evRow).join("")||'<div class="empty">Rien</div>'}</div></div></div>`;
 }
 
+function release(){
+  const R = V.release; if (!R) return '<div class="card empty">Aucune livraison en préparation</div>';
+  const t = R.tests || {}, n = v => v==null ? "—" : v;
+  const crit = c => { const k = CRIT[c.status]||CRIT.todo; return `<div class="crit"><span style="color:var(--muted)">${ic(k[1])}</span><span>${esc(c.text)}${c.blocking?"":` <span class="tag">non bloquant</span>`}</span><span>${tag(k[0],c.status_label)}</span>${c.evidence?`<span class="ev2">${esc(c.evidence)}</span>`:""}</div>`; };
+  const prs = {}; V.workstreams.forEach(w => { const c = w.code; if (!c) return; const k = c.pr; (prs[k] = prs[k] || {...c, branch:w.branch, names:[], local:[]}).names.push(w.name); if (w.local) prs[k].local.push(w.name+" : "+w.local); });
+  const code = Object.values(prs).map(c=>`<tr><td>${ghLink("pull/"+c.pr,"#"+c.pr)}<div class="sub">${esc(c.names.join(", "))}</div></td><td class="mono">${esc(c.branch||"")}<div class="sub">→ ${esc(c.base)}</div></td>
+    <td>${c.local.length?esc(c.local.join("; ")):'<span class="sub">rien de déclaré</span>'}</td>
+    <td>${c.merged_at?tag("t-ok","fusionnée "+fmt(c.merged_at),"merge"):tag(c.pushed_unmerged?"t-warn":"",c.pushed_unmerged+" commit"+(c.pushed_unmerged>1?"s":"")+" poussé"+(c.pushed_unmerged>1?"s":"")+", non fusionné"+(c.pushed_unmerged>1?"s":""))}${c.behind_base?`<div class="sub">${c.behind_base} commit${c.behind_base>1?"s":""} de retard sur la base</div>`:""}</td></tr>`).join("");
+  return `<div class="card pad"><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="kpi"><span class="val">${pct(R.readiness)}</span></span><span class="sub">préparation à la livraison ${esc(R.name)} · périmètre gelé le ${fmt(R.frozen_at)}</span></div>
+    <div class="bar"><i style="width:${R.readiness*100}%;background:var(--text)"></i></div><p class="sub" style="margin:10px 0 0">${esc(R.note||"")}</p></div>
+  <div class="sec">${ic("alert")} Bloqueurs de livraison (${R.blockers.length})</div><div class="card">${R.blockers.map(crit).join("")||'<div class="empty">Aucun : prête à livrer</div>'}</div>
+  ${R.criteria.some(c=>c.status==="met")?`<details class="card fold" style="margin-top:10px"><summary>${ic("check")} Critères satisfaits : ${R.criteria.filter(c=>c.status==="met").length}</summary>${R.criteria.filter(c=>c.status==="met").map(crit).join("")}</details>`:""}
+  ${R.changelog||R.protocol?`<p class="sub">${R.changelog?`Changelog : ${ghLink("blob/"+esc(R.source_branch||"main")+"/"+esc(R.changelog),esc(R.changelog.split("/").pop()))}`:""}${R.protocol?` · Protocole d'essai : ${ghLink("blob/"+esc(R.source_branch||"main")+"/"+esc(R.protocol),esc(R.protocol.split("/").pop()))}`:""}</p>`:""}
+  <div class="sec">${ic("cpu")} Tests de la version</div><div class="card"><div class="tests"><div><div class="sub">Réussis</div><div class="tnum" style="color:var(--ok)">${n(t.passed)}</div></div><div><div class="sub">Échoués</div><div class="tnum" style="color:${t.failed?"var(--bad)":"inherit"}">${n(t.failed)}</div></div><div><div class="sub">Restants</div><div class="tnum">${n(t.remaining)}</div></div></div>
+    <div class="pad" style="border-top:1px solid var(--line);padding-top:12px"><dl><dt>Commit testé</dt><dd>${t.commit?ghLink("commit/"+t.commit,`<code>${esc(t.commit)}</code>`):"—"} <span class="sub">${esc(t.branch||"")}</span></dd><dt>Source</dt><dd>${esc(t.source||"—")}</dd><dt>Mis à jour</dt><dd>${fmt(t.updated)}</dd></dl></div>
+    ${t.items?["emulator","vehicle"].map(wh=>{const g=t[wh]||{};const its=t.items.filter(i=>i.where===wh);const T={passed:["t-ok","Réussi"],failed:["t-bad","Échoué"],running:["t-warn","En cours"],remaining:["","Restant"]};
+      return `<div style="border-top:1px solid var(--line)"><div class="pad" style="padding-bottom:4px;font-weight:600">${wh==="emulator"?ic("cpu")+" Sur émulateur (Claude)":ic("user")+" En voiture ou sur téléphone (toi)"} <span class="sub" style="font-weight:400">${g.passed||0} réussis / ${g.total||0}${g.running?` · ${g.running} en cours`:""}</span></div><div class="list">${its.map(i=>`<div class="row"><span style="flex:1">${esc(i.name)}${i.blocking?` <span class="tag t-bad">bloquant</span>`:""}</span>${tag((T[i.status]||T.remaining)[0],(T[i.status]||T.remaining)[1])}</div>`).join("")}</div></div>`}).join(""):""}</div>
+  <div class="sec">${ic("merge")} État du code : local, poussé, fusionné</div><div class="card"><table><thead><tr><th>PR</th><th>Branche</th><th>Local (non poussé)</th><th>Poussé / fusionné</th></tr></thead><tbody>${code}</tbody></table></div>
+  <p class="sub">« Local » est déclaré par chaque fil (GitHub ne voit pas les commits non poussés). « Poussé, non fusionné » est calculé sur GitHub.</p>
+  <div class="sec">${ic("clock")} Reporté en Alpha 4 (${R.backlog.length})</div><div class="card list">${R.backlog.filter(b=>match(b.title)).map(b=>`<div class="row"><span style="color:var(--faint)">${ic("chev")}</span><span style="flex:1">${esc(b.title)}</span><span class="sub">${esc(b.ws?wsName(b.ws):(b.origin||""))}</span></div>`).join("")}</div>`;
+}
+
 function wsRow(x, open){
   const b = BUILD[(x.build||{}).state]||["","dot"];
-  const subs = x.subtasks.map(s=>`<tr><td>${esc(s.name)}${s.coded_only?` <span class="tag t-warn">codé, non intégré</span>`:""}<div class="lvl">${V.levels.map((l,i)=>`<i class="${i<=lv(s.level_label)?"on":""} ${l===s.target_label?"tg":""}" title="${esc(l)}"></i>`).join("")}</div></td><td>${esc(s.level_label)}</td><td class="sub">${esc(s.target_label)}</td><td>${tag(CAT[s.cat],s.cat_label)}</td></tr>`).join("");
+  const subs = x.subtasks.map(s=>`<tr class="${s.cat==="deferred"?"deferred":""}"><td>${esc(s.name)}${s.coded_only?` <span class="tag t-warn">codé, non intégré</span>`:""}<div class="lvl">${V.levels.map((l,i)=>`<i class="${i<=lv(s.level_label)?"on":""} ${l===s.target_label?"tg":""}" title="${esc(l)}"></i>`).join("")}</div></td><td>${esc(s.level_label)}</td><td class="sub">${esc(s.target_label)}</td><td>${tag(CAT[s.cat],s.cat_label)}</td></tr>`).join("");
   return `<details class="ws" id="ws-${esc(x.id)}" ${open?"open":""}><summary><span class="name">${esc(x.name)}</span><span>${tag(STAT[x.status],x.status_label)}</span>
    <span class="prog"><span>Dév. <b>${pct(x.dev)}</b> · intégré ${pct(x.integ)}</span>${devBar(x)}</span><span class="prog"><span>Validation <b>${pct(x.val)}</b></span>${valBar(x)}</span>
    <span class="msg">${(x.blockers||[]).length?`<span class="blk">${ic("alert")} ${esc(x.blockers.join("; "))}</span>`:`<span class="step" title="${esc(x.step)}">${esc(x.step)}</span>`}</span><span class="chev">${ic("chev")}</span></summary>
@@ -230,7 +261,7 @@ function taches(){
   const f = filt.cat || "all";
   const all = V.workstreams.flatMap(w=>w.subtasks.map(s=>({...s,ws:w.name,wsid:w.id})));
   const n = k => all.filter(s=>s.cat===k).length;
-  const chips = [["all","Toutes",all.length],["develop","Claude doit développer",n("develop")],["test","Claude doit tester",n("test")],["physical","Attend ton essai",n("physical")],["validated","Validé",n("validated")]];
+  const chips = [["all","Toutes",all.length],["develop","Claude doit développer",n("develop")],["test","Claude doit tester",n("test")],["physical","Attend ton essai",n("physical")],["validated","Validé",n("validated")],["deferred","Reporté Alpha 4",n("deferred")]];
   const rows = all.filter(s=>(f==="all"||s.cat===f) && match(s.name,s.ws,s.level_label,s.cat_label));
   return chipBar("cat",chips,f) + `<div class="card"><table class="tasks"><thead><tr><th>Tâche</th><th>Chantier</th><th>Atteint → cible</th><th>Qui agit</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${esc(s.name)}${s.coded_only?` <span class="tag t-warn">codé, non intégré</span>`:""}</td><td><a href="#chantiers/${esc(s.wsid)}">${esc(s.ws)}</a></td><td class="sub">${esc(s.level_label)} → ${esc(s.target_label)}</td><td>${tag(CAT[s.cat],s.cat_label)}</td></tr>`).join("")||'<tr><td colspan="4" class="empty">Aucune tâche</td></tr>'}</tbody></table></div>`;
 }
@@ -274,8 +305,8 @@ function render(){
   ["#pname","#pname2"].forEach(s=>$(s).textContent = V.name); ["#logo","#logo2"].forEach(s=>$(s).textContent = (V.name||"?")[0]);
   $("#sync").innerHTML = syncHtml(); $("#sync2").innerHTML = syncHtml().replace(/<br>.*$/s,"</span>");
   const title = PAGES.find(p=>p[0]===cur)[1];
-  const searchable = cur !== "overview";
-  const body = {overview, chantiers:()=>chantiers(arg), taches, ci, livraisons, historique}[cur]();
+  const searchable = !["overview","release"].includes(cur);
+  const body = {overview, release, chantiers:()=>chantiers(arg), taches, ci, livraisons, historique}[cur]();
   const focused = document.activeElement && document.activeElement.id === "q";
   $("#main").innerHTML = `<div class="top"><div><h1>${esc(title)}</h1><div class="sub">${esc(V.name)} · ${esc(V.repo)}</div></div>${searchable?`<label class="search">${ic("search")}<input id="q" placeholder="Rechercher…" value="${esc(q)}" autocomplete="off"></label>`:""}</div>${body}`;
   if (focused) { const i = $("#q"); i.focus(); i.setSelectionRange(q.length,q.length); }

@@ -157,6 +157,8 @@ sont encore corrigés ; le reste vient ici et ne retarde pas la livraison. Chang
 | Péages | Liste brute des gares en double dans le journal `VoltTolls` (le calcul les dédoublonne) | cosmétique |
 | Android Auto | Comparaison d'itinéraires et fiche de recharge sur l'écran de la voiture | nouveau |
 | OBD2 | Suggestion du véhicule par l'adaptateur ; niveaux de confiance d'après les relevés de l'essai | après l'essai |
+| OBD2 | Validation automatique à trois niveaux des données OBD2 (validée par Guillaume le 17/12), connexion simplifiée, corrections issues de l'essai | Alpha 4 |
+| Énergie | Autonomie : énergie réellement disponible lue par l'OBD2 quand son décodage est validé ; SOH jamais appliqué deux fois ; pas de consommation hivernale fixe ; modèle adaptatif construit sur les consommations mesurées en trajet ; autonomie VoltNav distincte de celle du constructeur ; estimation toujours prudente pour planifier les recharges | Alpha 4 (décision du 17/12) |
 | Trafic | Bison Futé et Predictive Traffic (PR 50) | hors livraison Alpha 3 (décision du 17/12) |
 | Trajet | Smart Journey, pauses intelligentes | idée, hors livraison Alpha 3 |
 

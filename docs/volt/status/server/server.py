@@ -13,6 +13,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -118,10 +119,9 @@ class Project:
 
     def sync(self, gh):
         self.last_attempt = status.now_iso()
-        repo, ref = self.cfg["repo"], self.cfg.get("ref", "main")
-        path = self.cfg.get("path", "docs/volt/PROJECT_STATUS.json")
+        repo = self.cfg["repo"]
         try:
-            data = json.loads(gh.get(f"repos/{repo}/contents/{path}?ref={ref}", raw=True))
+            data = self.freshest(gh, repo)
             data.setdefault("repo", repo)
             errors = status.refresh(data, fetch=gh.get)
             now = status.now_iso()
@@ -135,6 +135,33 @@ class Project:
         except (OSError, ValueError, RateLimited) as err:
             self.error = str(err)  # keep the last good state on screen
             print(f"[{self.id}] {err}", file=sys.stderr)
+
+    def refs(self, gh, repo):
+        """Branches that may hold the status file: the configured ones, then the heads of the open PRs (the threads
+        update the file on their own PR branch before it is merged)."""
+        refs = [self.cfg.get("ref", "main")] + list(self.cfg.get("refs", []))
+        if self.cfg.get("follow_open_prs", True):
+            for pr in gh.get(f"repos/{repo}/pulls?state=open&per_page=50"):
+                if (pr.get("head", {}).get("repo") or {}).get("full_name") == repo:
+                    refs.append(pr["head"]["ref"])
+        return list(dict.fromkeys(refs))
+
+    def freshest(self, gh, repo):
+        """The most recently updated copy of the status file among the branches (its own `updated` field)."""
+        path = self.cfg.get("path", "docs/volt/PROJECT_STATUS.json")
+        best = None
+        for ref in self.refs(gh, repo):
+            try:
+                data = json.loads(gh.get(f"repos/{repo}/contents/{path}?ref={urllib.parse.quote(ref, safe='')}",
+                                         raw=True))
+            except (OSError, ValueError):
+                continue  # branch without the file (404) or unreadable copy
+            if best is None or data.get("updated", "") > best.get("updated", ""):
+                best = data
+                best["_source"] = {"ref": ref, "updated": data.get("updated")}
+        if best is None:
+            raise OSError("fichier de suivi introuvable sur les branches suivies")
+        return best
 
     def state(self, gh):
         return {"version": self.version, "last_ok": self.last_ok, "last_attempt": self.last_attempt,

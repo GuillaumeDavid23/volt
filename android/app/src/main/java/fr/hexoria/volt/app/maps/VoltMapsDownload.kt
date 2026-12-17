@@ -50,7 +50,7 @@ class VoltMapsDownload private constructor(
 
     private fun show() {
         dialog.setContentView(view)
-        val size = MapManager.nativeGetRemainingDownloadSize(ids, false)
+        val size = MapManager.nativeGetRemainingDownloadSize(ids, true)
         val names = ids.map { CountryItem.fill(it).name }
         view.findViewById<TextView>(R.id.volt_maps_dl_what).text = activity.resources.getQuantityString(
             R.plurals.volt_maps_dl_regions,
@@ -67,14 +67,18 @@ class VoltMapsDownload private constructor(
     private fun start() {
         consentFor = destination()
         eta.reset()
+        // Maps first, the route needs only them; the contour lines of the same regions are queued behind them.
+        // Without them the downloader showed every region as to update right after the trip (« Update All (38 MB) »).
         MapManagerHelper.startDownload(activity, ids, false)
+        MapManagerHelper.startDownload(activity, ids, true)
         state = State.RUNNING
         subscribe()
         render()
     }
 
     private fun stop() {
-        ids.filterNot { MapManager.nativeHasLatestVersion(it) }.forEach { MapManager.cancel(it, false) }
+        // Stops the contour lines too; the maps already installed are kept.
+        ids.forEach { MapManager.cancel(it, true) }
         state = State.STOPPED
         render()
     }
@@ -184,7 +188,7 @@ class VoltMapsDownload private constructor(
         fun showIfMapsMissing(activity: Activity, resultCode: Int, missing: Array<String>): Boolean {
             if (missing.isEmpty() || !ResultCodesHelper.isMoreMapsNeeded(resultCode)) return false
             if (!ResultCodesHelper.isDownloadable(resultCode, missing.size)) return false
-            val size = MapManager.nativeGetRemainingDownloadSize(missing, false)
+            val size = MapManager.nativeGetRemainingDownloadSize(missing, true)
             // Same trip, a little more map (a charger just off the first corridor): no second sheet.
             if (consentFor != null && consentFor == destination() && size <= SILENT_MAX_BYTES) {
                 val names = missing.joinToString(", ") { CountryItem.fill(it).name }

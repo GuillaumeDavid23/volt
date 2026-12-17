@@ -16,7 +16,6 @@ import androidx.fragment.app.Fragment
 import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import app.organicmaps.downloader.DownloaderActivity
 import app.organicmaps.downloader.MapManagerHelper
 import app.organicmaps.sdk.Framework
@@ -28,6 +27,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltHaptics
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.maps.GeoPoint
 import fr.hexoria.volt.ev.maps.MapBatchPlan
 import fr.hexoria.volt.ev.maps.MapBatchPlanner
@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
  * Nothing is downloaded before the user presses the button; the app's mobile data rules apply after it.
  * The entry points (menu, settings) belong to the UX 2.1 work; [intent] is the only way in.
  */
-class VoltNearbyMapsActivity : BaseToolbarActivity() {
+class VoltNearbyMapsActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltNearbyMapsFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_nearby_title
@@ -159,7 +159,8 @@ class VoltNearbyMapsFragment : Fragment() {
             else -> RegionState.INSTALLED
         }
         val bytes = if (state == RegionState.ABSENT || state == RegionState.OUTDATED) {
-            MapManager.nativeGetDownloadSize(arrayOf(id), false)
+            // Map and contour lines, like the downloader: a region without them shows as to update.
+            MapManager.nativeGetDownloadSize(arrayOf(id), state == RegionState.ABSENT)
         } else {
             0L
         }
@@ -267,7 +268,7 @@ class VoltNearbyMapsFragment : Fragment() {
         confirmOverLimits(p) {
             // Same checks as the downloader: free space, then the mobile data question when not on Wi-Fi.
             MapManagerHelper.warnOn3g(context, p.totalBytes) {
-                if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, false)
+                if (absent.isNotEmpty()) MapManagerHelper.startDownload(context, absent, true)
                 outdated.forEach { MapManagerHelper.startUpdate(context, it) }
                 startActivity(Intent(context, DownloaderActivity::class.java))
                 activity?.finish()

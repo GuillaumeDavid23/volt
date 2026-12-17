@@ -90,7 +90,18 @@ Sources : [QualiCharge sur data.gouv.fr](https://www.data.gouv.fr/datasets/infra
 - Limite de détour par arrêt, distincte du temps total supplémentaire (détour + recharge).
 - Les préférences de prix et de réseau ne rendent jamais un trajet irréalisable (pénalités, pas d'exclusion).
 - Disponibilité : fraîcheur stricte ; une borne libre maintenant n'est jamais garantie libre à l'arrivée.
-- Fait (`charge/ChargeChoice.kt`, `EVRoutePlanner`, `ChargeChoiceTest`) : coût perçu, stratégies, abonnements,
-  réseaux préférés et évités, tarif maximal, détour maximal, prix inconnu neutre. Outil `tools/volt/charge_tariffs.py`
-  (tarifs QualiCharge par station, plages horaires, frais fixes et à la minute). À faire : pack embarqué et lecture
-  Kotlin, prix selon l'heure de passage, préférences dans le Garage, disponibilité fraîche, explications en phrases.
+- Fait :
+  - `charge/ChargeChoice.kt`, `EVRoutePlanner` : coût perçu, stratégies, prix par réseau (abonnement ou tarif
+    personnalisé), réseaux préférés et évités, tarif maximal, détour maximal par arrêt, prix inconnu neutre.
+  - `tools/volt/charge_tariffs.py` → `assets/volt/charge_tariffs.tsv.gz` (6 202 stations, tarif en vigueur du point
+    le plus puissant, plages horaires, restrictions de puissance résolues, frais fixes et d'occupation ; frais horaires
+    limités à certaines heures non modélisés, station marquée « + frais éventuels ») et `charge_points.tsv.gz`
+    (point → station). `ChargeTariffPack` : prix à l'heure de passage estimée.
+  - Garage › Prix › Recharge (`VoltChargeChoiceDialog`) ; explications (`ChargeChoiceExplainer`) : économie face au
+    plan le plus rapide, coût du réseau préféré, portions sans borne sous le tarif souhaité.
+  - Disponibilité (`ChargeAvailability`, `AvailabilityPolicy`) : téléchargement sur demande seulement (~7 Mo) ;
+    « hors service » sur tous les points depuis moins de 2 h → borne écartée, sauf si le trajet devient impossible ;
+    « libre » affiché seulement comme « signalée libre il y a N min », rapport de moins de 15 min et arrêt à moins de
+    ~30 min ; sinon « disponibilité inconnue ».
+- Limites : congestion (frais au-delà de 80 % sur borne chargée) non modélisée ; mise à jour des tarifs seulement
+  avec l'APK (pas encore depuis l'app) ; détour à vol d'oiseau ; heure de passage estimée sans les arrêts précédents.

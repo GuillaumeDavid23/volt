@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T14:43:06+00:00",
+  "updated": "2026-12-17T14:43:30+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -715,6 +715,24 @@
       "kind": "tests",
       "text": "Tests sur 6353e7ce : 2 réussis, 0 échoués, 13 restants",
       "ws": null
+    },
+    {
+      "t": "2026-12-17T14:43:29+00:00",
+      "kind": "tests",
+      "text": "Tests sur 6353e7ce : 3 réussis, 0 échoués, 12 restants",
+      "ws": null
+    },
+    {
+      "t": "2026-12-17T14:43:29+00:00",
+      "kind": "validated",
+      "text": "Livraison : Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante → Satisfait",
+      "ws": "tests"
+    },
+    {
+      "t": "2026-12-17T14:43:30+00:00",
+      "kind": "validated",
+      "text": "Livraison : Aucun bug bloquant ouvert → Satisfait",
+      "ws": "alpha3"
     }
   ],
   "activity": [
@@ -905,8 +923,8 @@
       {
         "id": "replays",
         "text": "Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante",
-        "status": "in_progress",
-        "evidence": "En cours sur 6353e7ce : retrait d'une recharge, Royan 20 %, Abbeville 20 % ; ensuite Royan 96 %",
+        "status": "met",
+        "evidence": "6353e7ce : retrait d'une recharge, Royan 20 % (Recharger d'abord à …), Abbeville 20 % conformes ; avant : 96/50/100 %, reprise, trajet terminé, changement de destination",
         "ws": "tests"
       },
       {
@@ -919,8 +937,8 @@
       {
         "id": "blocking_bugs",
         "text": "Aucun bug bloquant ouvert",
-        "status": "in_progress",
-        "evidence": "Dépend des rejeux",
+        "status": "met",
+        "evidence": "Dernier bloquant (retrait d'une recharge → plan impossible) corrigé en 4fbf9474 et rejoué conforme",
         "ws": "alpha3"
       },
       {
@@ -956,7 +974,7 @@
       "commit": "6353e7ce",
       "branch": "claude/project-thread-ib40yx (même code que 90d0bb7d)",
       "source": "Rejeux du fil des tests + ALPHA3_TEST_PROTOCOL.md §0",
-      "updated": "2026-12-17T14:43:06+00:00",
+      "updated": "2026-12-17T14:43:29+00:00",
       "items": [
         {
           "name": "Retrait d'une recharge : nouveau plan et vérification",
@@ -973,7 +991,7 @@
         {
           "name": "Abbeville à 20 % : « Recharger d'abord à … »",
           "where": "emulator",
-          "status": "running",
+          "status": "passed",
           "blocking": true
         },
         {

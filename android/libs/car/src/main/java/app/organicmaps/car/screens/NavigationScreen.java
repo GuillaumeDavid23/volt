@@ -76,6 +76,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
   private boolean mRouteSimulationEnabled = false;
   private boolean mNavigationLifecycleStarted;
+  // Volt: true between navigationStarted() and the host's onStopNavigation() or onDestroy().
+  private boolean mHostNavigationActive;
 
   private NavigationScreen(@NonNull Builder builder)
   {
@@ -115,6 +117,12 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
     }
     getLocationHelper().removeListener(mLocationListener);
+    // Volt: the host has ended navigation, so NavigationManager.updateTrip() would now throw "Navigation is not
+    // started". The screen can outlive this call when the phone is the routing container (cancel() then never
+    // reaches this screen), so the periodic battery refresh must stop here, not only in onDestroy().
+    mHostNavigationActive = false;
+    if (mBatteryRefreshHandler != null)
+      mBatteryRefreshHandler.removeCallbacks(mBatteryRefresh);
     mNavigationCancelled = true;
     mRoutingController.cancel(false);
     updateSpeedLimit(null);
@@ -181,6 +189,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     ThemeUtils.update(getCarContext(), getSurfaceRenderer().isRenderingActive());
     mNavigationManager.setNavigationManagerCallback(this);
     mNavigationManager.navigationStarted();
+    mHostNavigationActive = true;
 
     updateSpeedLimitSignType();
     getLocationHelper().addListener(mLocationListener);
@@ -220,6 +229,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       mRoutingController.onSaveState(this);
     mRoutingController.detach(this);
     ThemeUtils.update(getCarContext(), getSurfaceRenderer().isRenderingActive());
+    mHostNavigationActive = false;
     if (mNavigationLifecycleStarted)
     {
       mNavigationManager.navigationEnded();
@@ -382,7 +392,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
                                     zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info));
     mVoltSpeedAssist.maybeAlert(getCarContext());
-    mNavigationManager.updateTrip(mTrip);
+    if (mHostNavigationActive)
+      mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);
     invalidate();
   }

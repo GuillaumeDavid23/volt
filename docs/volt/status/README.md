@@ -4,6 +4,9 @@ Source unique : `docs/volt/PROJECT_STATUS.json`. Pages générées (ne pas modif
 `docs/volt/PROJECT_STATUS.md` (lisible sur GitHub) et `docs/volt/PROJECT_STATUS.html` (tableau de bord, à ouvrir dans un
 navigateur après téléchargement, ou depuis les fichiers du projet).
 
+Accès permanent depuis le PC et le téléphone : conteneur Docker privé (NAS + Tailscale), voir
+`docs/volt/status/server/INSTALL.md`.
+
 Tout est sous `docs/` : une mise à jour du suivi est une modification de documentation, la CI ne compile rien.
 Le script est du Python standard, sans dépendance ni IA.
 
@@ -23,10 +26,27 @@ Chaque sous-tâche a un niveau cible (`target`) : `phone` ou `car` pour tout ce 
 l'outillage de test, `integrated` ou `developed` pour une étude ou un document. Elle ne compte entièrement qu'à ce niveau :
 avancement = score du niveau atteint ÷ score de la cible. Du code écrit mais jamais essayé ne peut donc pas afficher 100 %.
 
-- Avancement d'un chantier : moyenne des sous-tâches (poids `weight`, 1 par défaut).
+- Développement d'un chantier : part des sous-tâches dont le code ou l'étude existe (niveau ≥ développé). Une
+  fonction peut être développée à 100 % et validée à 60 %.
+- Validation d'un chantier : moyenne des sous-tâches (poids `weight`, 1 par défaut).
 - Validation réelle d'un chantier : niveau le plus bas parmi les sous-tâches commencées et pas encore à leur cible, avec le
   nombre de sous-tâches encore à faire.
 - Avancement global : moyenne des chantiers pondérée par `importance × complexity` (1 à 5 chacun).
+
+## Qui doit agir
+
+Chaque sous-tâche tombe dans une seule des quatre listes affichées en tête des pages :
+
+| Liste | Règle |
+|---|---|
+| Claude doit développer | niveau `todo` |
+| Claude doit intégrer ou tester | commencée, sous le plafond de Claude et sous la cible |
+| Attend une intervention physique de Guillaume | plafond de Claude atteint, cible `phone` ou `car` pas encore atteinte |
+| Entièrement validé | cible atteinte |
+
+Le plafond de Claude est `emulator` par défaut ; `"claude_max": "auto_tested"` pour ce qu'aucun émulateur ne peut
+exercer (OBD2 sur véhicule, Bluetooth réel). Chaque chantier affiche aussi l'heure de sa dernière actualisation
+(`refreshed`, posée par `set` et `refresh`), en heure de Paris.
 
 Monter un niveau seulement sur preuve : test CI vert (`auto_tested`), compte rendu de rejeu émulateur (`emulator`),
 retour de Guillaume après essai sur S26 (`phone`) ou en voiture / Android Auto (`car`). Un essai simulé reste `emulator`.

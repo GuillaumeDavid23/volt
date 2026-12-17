@@ -1,0 +1,9 @@
+[
+  {
+    "id": "voltnav",
+    "name": "VoltNav",
+    "repo": "GuillaumeDavid23/volt",
+    "ref": "integration/alpha-2",
+    "path": "docs/volt/PROJECT_STATUS.json"
+  }
+]

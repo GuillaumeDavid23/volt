@@ -5,7 +5,11 @@ Sources (https://www.data.gouv.fr/datasets/infrastructures-de-recharge-pour-vehi
   qualicharge-irve-statique.csv   id_pdc_itinerance -> id_station_itinerance, puissance_nominale
   qualicharge-irve-ocpi-tarifs.csv  OCPI Tariff objects (ad hoc prices only) and the points they apply to
 
-Usage: python3 -I tools/volt/charge_tariffs.py statique.csv tarifs.csv android/app/src/main/assets/volt/charge_tariffs.tsv.gz
+Usage: python3 -I tools/volt/charge_tariffs.py statique.csv tarifs.csv \
+         android/app/src/main/assets/volt/charge_tariffs.tsv.gz android/app/src/main/assets/volt/charge_points.tsv.gz
+
+The second output maps each charge point (id_pdc_itinerance) to its station, so the app can read QualiCharge's
+dynamic file (keyed by point) against the IRVE pack (keyed by station).
 
 One row per station (id_station_itinerance), the tariff of its most powerful point, prices VAT included:
   station_id  flat_eur  per_min_eur  per_min_after_min  bands  partial
@@ -89,7 +93,7 @@ def readable(t, kw):
     return round(flat, 2), round(per_min, 4), round(after, 1), bands, partial
 
 
-def main(statique, tarifs, out):
+def main(statique, tarifs, out, points_out=None):
     now = dt.datetime.now(dt.timezone.utc)
     station_of, power = {}, {}
     with open(statique, encoding="utf-8") as f:
@@ -134,8 +138,14 @@ def main(statique, tarifs, out):
             flat, per_min, after, bands, partial = best[s][1]
             text = ";".join(f"{a}-{b}:{p:g}" for a, b, p in bands)
             o.write(f"{s}\t{flat:g}\t{per_min:g}\t{after:g}\t{text}\t{int(partial)}\n")
+    if points_out:
+        with gzip.open(points_out, "wt", encoding="utf-8", newline="\n") as o:
+            o.write("# Points de recharge -> stations, QualiCharge (DGEC), Licence Ouverte 2.0\n")
+            o.write(f"# Généré le {now:%Y-%m-%d}\n")
+            for p in sorted(station_of):
+                o.write(f"{p}\t{station_of[p]}\n")
     print(f"tariffs {seen}, unreadable {unreadable}, with congestion fee {congestion}, stations priced {len(best)}")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])

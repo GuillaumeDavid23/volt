@@ -54,6 +54,13 @@
     android:id="@+id/volt_trip_timeline"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/volt_space_l"
     android:orientation="vertical" />
+
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_trip_check_availability"
+    style="@style/Volt.Button.Text"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/volt_space_l"
+    android:text="@string/volt_trip_check_availability" />
 </LinearLayout>

@@ -7,6 +7,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.ImageViewCompat
@@ -17,11 +18,14 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingInfo
 import app.organicmaps.sdk.util.StringUtils
 import app.organicmaps.util.Utils
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
+import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltRouteAlternatives
 import fr.hexoria.volt.app.VoltTripPrep
+import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.VoltVehicle
@@ -165,6 +169,33 @@ object VoltTripPanel {
         }
         bindAlternatives(details)
         bindTimeline(details, ready)
+        details.findViewById<MaterialButton>(R.id.volt_trip_check_availability).apply {
+            isVisible = ready?.plan?.stops?.isNotEmpty() == true
+            isEnabled = !VoltChargeAvailability.busy
+            setOnClickListener { button ->
+                button.isEnabled = false
+                VoltChargeAvailability.refresh(ctx) { ok ->
+                    if (!ok) Toast.makeText(ctx, R.string.volt_trip_availability_failed, Toast.LENGTH_LONG).show()
+                    VoltTripPrep.onInputsChanged()
+                    VoltTripPrep.notifyChanged()
+                }
+            }
+        }
+    }
+
+    /**
+     * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h);
+     * otherwise « disponibilité inconnue ».
+     */
+    private fun availability(ctx: Context, stationId: String, km: Int): String {
+        val (shown, at) = VoltChargeAvailability.shown(stationId, km * SECONDS_PER_KM_AT_100)
+        val minutes = at?.let { ((System.currentTimeMillis() - it) / MS_PER_MIN).toInt() }
+        return when {
+            minutes == null -> ctx.getString(R.string.volt_trip_availability_unknown)
+            shown == Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, minutes)
+            shown == Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, minutes)
+            else -> ctx.getString(R.string.volt_trip_availability_unknown)
+        }
     }
 
     /** One plain sentence per reason (Guillaume's wording, 17/12). */
@@ -261,6 +292,8 @@ object VoltTripPanel {
 
     private const val FULL = 100.0
     private const val SECONDS_PER_MIN = 60.0
+    private const val SECONDS_PER_KM_AT_100 = 36.0
+    private const val MS_PER_MIN = 60_000L
 
     private fun baseRow(list: LinearLayout, icon: Int, tint: Int, name: String): View {
         val row = LayoutInflater.from(list.context).inflate(R.layout.volt_trip_stop, list, false)
@@ -311,7 +344,7 @@ object VoltTripPanel {
             val parts = listOfNotNull(
                 ctx.getString(R.string.volt_trip_stop_where, km, station.maxPowerKw.roundToInt()),
                 ctx.getString(R.string.volt_trip_stop_car_max, carMax).takeIf { carMax < station.maxPowerKw },
-                ctx.getString(R.string.volt_trip_availability_unknown),
+                availability(ctx, station.id, km),
             )
             row.findViewById<TextView>(R.id.volt_trip_stop_line1).apply {
                 isVisible = true

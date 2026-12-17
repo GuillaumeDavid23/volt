@@ -227,10 +227,13 @@ object VoltTripPrep {
         val priced = VoltChargeTariffs.plannerPrefs(appContext!!, prefs)
         worker.execute {
             val t0 = SystemClock.elapsedRealtime()
-            val stations = VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded }
+            val all = VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded }
+            val stations = VoltChargeAvailability.mark(all)
             val t1 = SystemClock.elapsedRealtime()
             val planner = EVRoutePlanner(vehicle, estimator)
-            val plan = planner.plan(corridor.segments, soc, stations, priced)
+            // A report can be wrong: never let it make the trip impossible.
+            val plan = planner.plan(corridor.segments, soc, stations, priced).takeIf { it.feasible || stations == all }
+                ?: planner.plan(corridor.segments, soc, all, priced)
             trace.planned(t1 - t0, plan)
             val why = explain(planner, corridor, soc, stations, priced to plan)
             main.post {
@@ -345,7 +348,11 @@ object VoltTripPrep {
             variant = variants.indexOfFirst { it.active }.coerceAtLeast(0),
             // Pricing and departure time are added when planning: they must not change the key.
             prefs = PlannerPreferences(choice = vehicle?.chargeChoice ?: ChargeChoicePrefs()),
-            stationsVersion = "${VoltRouteCharging.packDate}/${VoltChargeTariffs.generated}",
+            stationsVersion = listOf(
+                VoltRouteCharging.packDate,
+                VoltChargeTariffs.generated,
+                VoltChargeAvailability.fetchedAtMs,
+            ).joinToString("/"),
         )
     }
 

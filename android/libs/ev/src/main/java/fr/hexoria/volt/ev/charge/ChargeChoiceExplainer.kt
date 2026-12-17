@@ -24,7 +24,8 @@ object ChargeChoiceExplainer {
     private const val MIN_S = 60.0
 
     /**
-     * [chosen]: the plan with the driver's preferences; [fastest]: the same trip with [FASTEST]; [preferredOnly]: charging only on the preferred networks, or null when none is set.
+     * [chosen]: the plan with the driver's preferences; [fastest]: the same trip with [FASTEST];
+     * [preferredOnly]: charging only on the preferred networks, or null when none is set.
      */
     fun explain(
         chosen: ChargePlan,

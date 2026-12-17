@@ -36,6 +36,11 @@ data class PlannerPreferences(
      */
     val extraStopPenaltyS: Double = 20 * 60.0,
     val detourSpeedKmh: Double = 50.0,
+    /**
+     * Chargers the driver chose to replace one of the plan's (« Remplacer »): never dropped by the pruning, so a
+     * later plan of the same trip can still keep them. A choice, not a rule: the search still weighs them.
+     */
+    val pinnedStationIds: Set<String> = emptySet(),
 )
 
 data class ChargeStop(
@@ -185,7 +190,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 ).take(PRUNE_KEEP)
                 // The cheapest known price of the window competes too, even when a little slower.
                 val cheapest = window.filter { knownPrice(it) != null }.minByOrNull { knownPrice(it)!! }
-                if (cheapest == null || cheapest in kept) kept else kept + cheapest
+                val pinned = window.filter { it.station.id in prefs.pinnedStationIds && it !in kept }
+                val withCheapest = if (cheapest == null || cheapest in kept) kept else kept + cheapest
+                withCheapest + pinned.filterNot { it in withCheapest }
             }
             .sortedBy { it.routeKm }
     }
@@ -341,26 +348,11 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             return eur * prefs.choice.secondsPerEuroSaved
         }
 
-        private fun choicePenalty(st: StationOnRoute, price: ChargePricing.Price?): Double {
-            val choice = prefs.choice
-            val network = st.station.network
-            var s = when {
-                choice.isAvoided(network) -> ChargeChoicePrefs.AVOIDED_PENALTY_S
-
-                choice.preferredNetworks.isNotEmpty() && !choice.isPreferred(network) ->
-                    ChargeChoicePrefs.NOT_PREFERRED_PENALTY_S
-
-                else -> 0.0
-            }
-            val max = choice.maxEurPerKwh
-            val perKwh = price?.takeIf { it.known }?.eurPerKwh
-            if (max != null && perKwh != null && perKwh > max) s += ChargeChoicePrefs.OVER_LIMIT_PENALTY_S
-            val maxDetour = choice.maxDetourMin
-            if (maxDetour != null && st.detourKm / prefs.detourSpeedKmh * MIN_PER_HOUR > maxDetour) {
-                s += ChargeChoicePrefs.OVER_LIMIT_PENALTY_S
-            }
-            return s
-        }
+        private fun choicePenalty(st: StationOnRoute, price: ChargePricing.Price?): Double = prefs.choice.penaltyS(
+            st.station.network,
+            price?.takeIf { it.known }?.eurPerKwh,
+            st.detourKm / prefs.detourSpeedKmh * MIN_PER_HOUR,
+        )
 
         private fun build(end: Long): ChargePlan {
             val stops = ArrayList<ChargeStop>()

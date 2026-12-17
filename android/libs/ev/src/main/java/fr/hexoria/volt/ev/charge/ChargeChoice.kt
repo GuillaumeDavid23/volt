@@ -42,6 +42,24 @@ data class ChargeChoicePrefs(
     fun isAvoided(network: String?) = Networks.key(network) in avoidedKeys
     fun subscription(network: String?): Double? = subscriptionKeys[Networks.key(network)]
 
+    /**
+     * Perceived seconds a stop costs beyond its real time and money: avoided network, network outside the preferred
+     * ones, price per kWh above [maxEurPerKwh] or detour beyond [maxDetourMin]. The planner and the replacement
+     * choice weigh chargers with this same rule.
+     */
+    fun penaltyS(network: String?, eurPerKwh: Double?, detourMin: Double): Double {
+        var s = when {
+            isAvoided(network) -> AVOIDED_PENALTY_S
+            preferredNetworks.isNotEmpty() && !isPreferred(network) -> NOT_PREFERRED_PENALTY_S
+            else -> 0.0
+        }
+        val max = maxEurPerKwh
+        if (max != null && eurPerKwh != null && eurPerKwh > max) s += OVER_LIMIT_PENALTY_S
+        val maxDetour = maxDetourMin
+        if (maxDetour != null && detourMin > maxDetour) s += OVER_LIMIT_PENALTY_S
+        return s
+    }
+
     private val preferredKeys by lazy { preferredNetworks.map(Networks::key).toSet() }
     private val avoidedKeys by lazy { avoidedNetworks.map(Networks::key).toSet() }
     private val subscriptionKeys by lazy { subscriptions.mapKeys { Networks.key(it.key) } }

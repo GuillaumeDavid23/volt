@@ -116,6 +116,9 @@ class TripPreparation {
     /** Generation in which useless stops were taken off: its next check settles rather than re-adding them. */
     private var prunedIn: Int? = null
 
+    /** Generation whose plan needs no stop while an older plan's stops are being taken off the route. */
+    private var clearingIn: Int? = null
+
     /** A final answer: ready, or unreachable (the driver may still drive, warned). */
     val canStart: Boolean get() = state is PrepState.Ready || state is PrepState.Idle || state is PrepState.Unreachable
 
@@ -126,6 +129,7 @@ class TripPreparation {
         prefs = newKey.prefs
         retries = 0
         prunedIn = null
+        clearingIn = null
         state = PrepState.Routing(generation)
         return generation
     }
@@ -171,6 +175,36 @@ class TripPreparation {
             else -> PrepState.Finalizing(gen, plan)
         }
         return state is PrepState.Finalizing
+    }
+
+    /**
+     * The plan of [gen] needs no stop but stops of an older plan (a lower departure level) are still on the route: the
+     * router builds it again without them. Its route must then be settled from that new build ([stopsCleared]),
+     * never left with the figures, cards and geometry of the route through the old chargers (Amiens 30 → 50 %).
+     */
+    fun clearingStops(gen: Int) {
+        val ready = state as? PrepState.Ready
+        if (isCurrent(gen) && ready?.plan?.stops?.isEmpty() == true) clearingIn = gen
+    }
+
+    /** The route is built again after [clearingStops]: true, once, when that request is still the current one. */
+    fun stopsCleared(gen: Int): Boolean {
+        val cleared = clearingIn == gen && isCurrent(gen) && (state as? PrepState.Ready)?.plan?.stops?.isEmpty() == true
+        if (clearingIn == gen) clearingIn = null
+        return cleared
+    }
+
+    /**
+     * The driver replaced one charger of the ready plan; [plan] is the trip with the new charger ([StopReplacement]).
+     * The router then builds through it and the usual check follows, in this same request. False when the request
+     * is not the current one or not ready.
+     */
+    fun replaced(gen: Int, plan: ChargePlan): Boolean {
+        if (!isCurrent(gen) || state !is PrepState.Ready) return false
+        retries = 0
+        prunedIn = null
+        state = PrepState.Finalizing(gen, plan)
+        return true
     }
 
     /** The route through the chargers showed a bad charger (long road detour): back to planning, same request. */

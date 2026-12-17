@@ -255,6 +255,30 @@ class TripOptions {
 
     val active: TripOption? get() = all.firstOrNull { it.active }
 
+    /**
+     * Another route of this request that clearly beats the shown one once charging is counted (Amiens 30 %: shown
+     * 1 h 04 with a 7-min charge and 1,78 €, other 1 h 02 without charge and 1,11 €): not slower in total, no more
+     * stops, not dearer, no toll added, and better by one stop, [TripComparison.MEANINGFUL_MINUTES] or
+     * [TripComparison.MEANINGFUL_EUR]. Null while the shown route is not checked, or when none qualifies. The router
+     * picks its default on driving time alone; the app shows this one instead, unless the driver chose a route.
+     */
+    fun preferred(): TripOption? {
+        val shown = active?.takeIf { it.checked && it.feasible } ?: return null
+        return all.filter { it.id != shown.id && it.feasible && it.id.generation == generation }
+            .filter { beats(it, shown) }
+            .minWithOrNull(compareBy<TripOption> { it.totalS }.thenBy { it.stopCount })
+    }
+
+    private fun beats(other: TripOption, shown: TripOption): Boolean {
+        val c = TripComparison.of(shown, other)
+        val dearer = c.energyEurMore?.let { it < 0 } ?: false
+        val addsToll = c.toll == TripComparison.TollChange.AVOIDS_TOLL
+        // Shown faster, other with more stops, other dearer, or the other adds a toll: not clearly better.
+        val worse = c.minutesSaved > 0 || c.extraStops < 0
+        if (worse || dearer || addsToll) return false
+        return c.extraStops > 0 || -c.minutesSaved >= TripComparison.MEANINGFUL_MINUTES || c.costMatters
+    }
+
     /** The shown route against each other one, fastest other first; empty while the shown route is not checked. */
     fun comparisons(): List<TripComparison> {
         val shown = active?.takeIf { it.checked } ?: return emptyList()

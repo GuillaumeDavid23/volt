@@ -113,6 +113,9 @@ class TripPreparation {
     private var generation = 0
     private var retries = 0
 
+    /** Generation in which useless stops were taken off: its next check settles rather than re-adding them. */
+    private var prunedIn: Int? = null
+
     /** A final answer: ready, or unreachable (the driver may still drive, warned). */
     val canStart: Boolean get() = state is PrepState.Ready || state is PrepState.Idle || state is PrepState.Unreachable
 
@@ -122,6 +125,7 @@ class TripPreparation {
         key = newKey
         prefs = newKey.prefs
         retries = 0
+        prunedIn = null
         state = PrepState.Routing(generation)
         return generation
     }
@@ -175,6 +179,21 @@ class TripPreparation {
     }
 
     /**
+     * The check of the route through the chargers found VoltNav stops that bring no useful energy: [plan] is the plan
+     * without them, and the router must build again (true). At most once per request: taking a stop off can make the
+     * router go back to the longer route the stop was planned for, and putting it back would loop.
+     */
+    fun pruned(gen: Int, plan: ChargePlan): Boolean {
+        if (!isCurrent(gen) || state !is PrepState.Finalizing || prunedIn == gen) return false
+        prunedIn = gen
+        state = PrepState.Finalizing(gen, plan)
+        return true
+    }
+
+    /** Useless stops may still be taken off in this request. */
+    fun canPrune(gen: Int): Boolean = isCurrent(gen) && prunedIn != gen
+
+    /**
      * The route through the chargers is built and checked. Returns true when a new plan must be made with the
      * raised margins now in [prefs].
      */
@@ -182,6 +201,12 @@ class TripPreparation {
         val finalizing = state as? PrepState.Finalizing
         if (!isCurrent(gen) || finalizing == null) return false
         if (check.feasible && check.comfortable) {
+            state = PrepState.Ready(gen, finalizing.plan, check)
+            return false
+        }
+        if (prunedIn == gen && check.feasible) {
+            // Short of the margins but above the floor once useless stops were removed: shown as tight (the screens
+            // show the low arrival) rather than planning the stop again and rebuilding the same useless one.
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
         }

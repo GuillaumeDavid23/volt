@@ -22,8 +22,19 @@ data class Leg(
     /** Level to leave the stop with: enough for the next leg and its margin. Null for the destination. */
     val chargeTo: Double?,
     val chargeTimeS: Double,
+    /** Driving time of the leg at the route's speeds (corridor estimate, not the router's rounded ETA). */
+    val driveS: Double = 0.0,
 ) {
     val km: Double get() = endKm - startKm
+
+    /** Points of battery the stop at the end of the leg adds; 0 for the destination. */
+    val chargedPoints: Double get() = chargeTo?.let { (it - socArrival).coerceAtLeast(0.0) } ?: 0.0
+
+    /**
+     * The stop brings energy worth stopping for. A stop below [PlanCheck.MIN_USEFUL_POINTS] (Boufflers → Amiens:
+     * 29 → 29 %, 0 kWh) is a stop the final route does not need.
+     */
+    val chargesUsefully: Boolean get() = stop != null && chargedPoints >= PlanCheck.MIN_USEFUL_POINTS
 }
 
 /** Leg by leg energy of the route with its charging stops. */
@@ -38,6 +49,7 @@ data class PlanCheckResult(
 ) {
     val arrivalSocPercent: Double get() = legs.last().socArrival
     val chargeTimeS: Double get() = legs.sumOf { it.chargeTimeS }
+    val driveTimeS: Double get() = legs.sumOf { it.driveS }
 }
 
 /**
@@ -49,6 +61,13 @@ data class PlanCheckResult(
 object PlanCheck {
     /** Below this at a charger or at the destination, the plan is not feasible, margins or not. */
     const val HARD_FLOOR_PERCENT = 5.0
+
+    /**
+     * A charge adding fewer points than this is no charge: the stop costs a detour and plugging in for about a
+     * kilowatt-hour. Same order as the planner's last top-up threshold (5 points), lower so that a stop really needed
+     * for a few points is never dropped by this rule alone (removal is only kept when the margins still hold).
+     */
+    const val MIN_USEFUL_POINTS = 3.0
 
     /**
      * [route] is the final route, [stopKm] the distance from its start to each of [stops], in the same order.
@@ -67,11 +86,14 @@ object PlanCheck {
         require(stopKm.size == stops.size) { "One position per stop" }
         val cumKm = DoubleArray(route.size + 1)
         val cumKwh = DoubleArray(route.size + 1)
+        val cumS = DoubleArray(route.size + 1)
         route.forEachIndexed { i, s ->
             cumKm[i + 1] = cumKm[i] + s.lengthKm
             cumKwh[i + 1] = cumKwh[i] + estimator.segmentKwh(s, conditions)
+            cumS[i + 1] = cumS[i] + s.lengthKm / s.speedKmh.coerceAtLeast(MIN_SPEED_KMH) * S_PER_H
         }
         fun kwhAt(km: Double) = interpolate(cumKm, cumKwh, km)
+        fun secondsBetween(a: Double, b: Double) = interpolate(cumKm, cumS, b) - interpolate(cumKm, cumS, a)
         val marks = listOf(0.0) + stopKm + cumKm.last()
         val legs = ArrayList<Leg>()
         var soc = startSocPercent
@@ -89,7 +111,8 @@ object PlanCheck {
             if (arrival < HARD_FLOOR_PERCENT) feasible = false
             shortfall = max(shortfall, reserve - arrival)
             if (stop == null) {
-                legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, null, null, 0.0)
+                val driveS = secondsBetween(marks[i], marks[i + 1])
+                legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, null, null, 0.0, driveS)
                 break
             }
             val nextKwh = kwhAt(marks[i + 2]) - kwhAt(marks[i + 1])
@@ -104,11 +127,15 @@ object PlanCheck {
             } else {
                 0.0
             }
-            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, chargeS)
+            val driveS = secondsBetween(marks[i], marks[i + 1])
+            legs += Leg(marks[i], marks[i + 1], kwh, soc, arrival, stop, target, chargeS, driveS)
             soc = target
         }
         return PlanCheckResult(legs, feasible, shortfall <= 0.0, max(shortfall, 0.0))
     }
+
+    private const val S_PER_H = 3600.0
+    private const val MIN_SPEED_KMH = 1.0
 
     private fun interpolate(xs: DoubleArray, ys: DoubleArray, x: Double): Double {
         val found = xs.binarySearch(x)

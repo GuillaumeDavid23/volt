@@ -19,6 +19,7 @@
   <string name="volt_trip_route_failed">Le trajet passant par les bornes n\'a pas pu être calculé.</string>
   <string name="volt_trip_start_anyway">Vous pouvez tout de même lancer le guidage, sans recharge prévue.</string>
   <string name="volt_trip_low_first_leg">Batterie basse : vous arriverez à la première borne avec environ %1$d %%, sous la marge habituelle.</string>
+  <string name="volt_trip_first_charger">Recharger d\'abord à %1$s (environ %2$d km)</string>
   <string name="volt_trip_no_stations">La liste des bornes n\'est pas encore chargée : les recharges ne peuvent pas être prévues.</string>
   <string name="volt_trip_tight">Marges serrées : certaines bornes sont atteintes avec moins que la réserve habituelle.</string>
   <string name="volt_trip_ask_title">Quel est votre niveau de batterie ?</string>

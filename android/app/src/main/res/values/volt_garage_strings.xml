@@ -108,7 +108,7 @@
   <string name="volt_cost_energy_missing">Energy cost unknown</string>
   <string name="volt_cost_no_toll">no toll</string>
   <string name="volt_cost_toll">toll ≈ %1$s (APRR/AREA grid)</string>
-  <string name="volt_cost_toll_unknown">toll on %1$d km, price unknown (only the APRR and AREA grids are known)</string>
+  <string name="volt_cost_toll_unknown">toll on %1$d km, price unknown (not APRR/AREA)</string>
   <string name="volt_cost_toll_unchecked">tolls not checked</string>
   <string name="volt_cost_hint_estimated">Indicative prices · tap to use yours</string>
   <string name="volt_cost_hint_own">Your prices · tap to change them</string>

@@ -126,6 +126,18 @@ object VoltTripPanel {
         text.text = message
         progress.isVisible = busy
         box.setBackgroundResource(if (alert) R.drawable.bg_volt_notice_warning else R.drawable.bg_volt_notice)
+        val rescue = VoltTripPrep.firstCharger.takeIf { state is PrepState.Unreachable }
+        header.findViewById<MaterialButton>(R.id.volt_trip_first_charger).apply {
+            isVisible = rescue != null
+            rescue?.let {
+                this.text = ctx.getString(
+                    R.string.volt_trip_first_charger,
+                    ChargerNames.readable(it.station) ?: ctx.getString(R.string.volt_charger_generic_name),
+                    it.roadKm.roundToInt(),
+                )
+            }
+            setOnClickListener { VoltTripPrep.goViaFirstCharger(ctx) }
+        }
     }
 
     private fun unreachable(ctx: Context, state: PrepState.Unreachable): String = when (state.reason) {

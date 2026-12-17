@@ -13,6 +13,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerSummary
+import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.EVRoutePlanner
@@ -103,6 +104,10 @@ object VoltRouteCharging {
         Stations.of(loaded.pack).installIfNone()
         Log.i(TAG, "Station pack: ${loaded.name}, ${loaded.pack.stations.size} stations, ${loaded.pack.header}")
     }
+
+    /** Loaded stations within [radiusKm] of a point; empty before the pack is read. */
+    fun stationsNear(lat: Double, lon: Double, radiusKm: Double): List<ChargingStation> =
+        index?.stationsNear(lat, lon, radiusKm).orEmpty()
 
     /** Loaded stations along [corridor]; empty before the pack is read. */
     fun stationsAlong(corridor: RouteCorridor): List<StationOnRoute> =

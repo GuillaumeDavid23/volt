@@ -28,6 +28,7 @@ import fr.hexoria.volt.ev.charge.ChoiceReason
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
 import fr.hexoria.volt.ev.trip.BatteryInput
+import fr.hexoria.volt.ev.trip.FirstCharger
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
 import fr.hexoria.volt.ev.trip.PrepState
@@ -244,6 +245,7 @@ object VoltTripPrep {
             return
         }
         val gen = prep.request(key)
+        firstCharger = null
         planCorridor = corridor
         val kwh = VoltVehicle.estimator.routeKwh(corridor.segments)
         val reaches = (battery as? BatteryInput.Use)?.let {
@@ -265,6 +267,9 @@ object VoltTripPrep {
         val vehicle = VoltVehicle.profile
         val estimator = VoltVehicle.estimator
         val priced = VoltChargeTariffs.plannerPrefs(appContext!!, prefs)
+        val ends = Framework.nativeGetRoutePoints().let { p ->
+            (p.first().mLat to p.first().mLon) to (p.last().mLat to p.last().mLon)
+        }
         worker.execute {
             val t0 = SystemClock.elapsedRealtime()
             val all = VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded }
@@ -276,11 +281,44 @@ object VoltTripPrep {
                 ?: planner.plan(corridor.segments, soc, all, priced)
             trace.planned(t1 - t0, plan)
             val why = explain(planner, corridor, soc, stations, priced to plan)
+            val rescue = if (plan.feasible) null else firstCharger(corridor, soc, ends)
             main.post {
-                if (prep.isCurrent(gen)) reasons = why
+                if (prep.isCurrent(gen)) {
+                    reasons = why
+                    firstCharger = rescue
+                }
                 onPlanned(gen, plan)
             }
         }
+    }
+
+    /** No plan from this level: a fast charger near the departure the car can still reach, to go there first. */
+    @Volatile
+    var firstCharger: FirstCharger.Choice? = null
+        private set
+
+    private fun firstCharger(
+        corridor: RouteCorridor,
+        soc: Double,
+        ends: Pair<Pair<Double, Double>, Pair<Double, Double>>,
+    ): FirstCharger.Choice? {
+        if (corridor.lengthKm <= 0) return null
+        val kwhPerKm = VoltVehicle.estimator.routeKwh(corridor.segments) / corridor.lengthKm
+        val (start, finish) = ends
+        val near = VoltRouteCharging.stationsNear(start.first, start.second, FirstCharger.SEARCH_RADIUS_KM)
+        return FirstCharger.pick(near, start, finish, soc, VoltVehicle.profile, kwhPerKm)
+            ?.also { Log.i(TAG, "No plan from $soc %: first charger ${it.station.id}, ~${it.roadKm.roundToInt()} km") }
+    }
+
+    /** « Recharger d'abord à … »: the charger becomes the driver's own stop, and the trip is planned through it. */
+    @JvmStatic
+    fun goViaFirstCharger(context: Context) {
+        val choice = firstCharger ?: return
+        firstCharger = null
+        val s = choice.station
+        val name = ChargerNames.readable(s) ?: context.getString(R.string.volt_charger_generic_name)
+        Framework.nativeAddRoutePoint(name, s.network.orEmpty(), RouteMarkType.Intermediate, false, s.lat, s.lon, true)
+        RoutingController.get().checkAndBuildRoute()
     }
 
     /** Why these chargers, for the trip panel: compared with the fastest plan and the preferred networks only. */

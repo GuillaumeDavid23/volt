@@ -55,6 +55,16 @@
       tools:text="Une recharge est nécessaire sur votre trajet. Nous recherchons les meilleures bornes." />
   </LinearLayout>
 
+  <com.google.android.material.button.MaterialButton
+    android:id="@+id/volt_trip_first_charger"
+    style="@style/Volt.Button.Outlined"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:visibility="gone"
+    tools:text="Recharger d'abord à Abbeville (environ 28 km)"
+    tools:visibility="visible" />
+
   <LinearLayout
     android:id="@+id/volt_trip_ask"
     android:layout_width="match_parent"

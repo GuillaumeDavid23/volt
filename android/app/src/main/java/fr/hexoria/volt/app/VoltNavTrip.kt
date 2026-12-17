@@ -10,6 +10,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.ev.ArrivalEstimate
 import fr.hexoria.volt.ev.BatteryState
+import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteCorridor
@@ -18,6 +19,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.NextStop
 import fr.hexoria.volt.ev.nav.StopAhead
+import fr.hexoria.volt.ev.trip.TripStop
 import java.util.Date
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -165,7 +167,8 @@ object VoltNavTrip {
     private fun destination(info: RoutingInfo, summary: NavTripSummary): Destination? {
         if (summary.stopsAhead > 0) {
             // With charging ahead the destination level depends on the charges: only the plan knows it.
-            val planned = VoltTripPrep.lastCheck?.arrivalSocPercent ?: VoltTripPrep.lastPlan?.arrivalSocPercent
+            val planned = VoltTripPrep.options.active?.takeIf { it.checked }?.arrivalSocPercent
+                ?: VoltTripPrep.lastCheck?.arrivalSocPercent ?: VoltTripPrep.lastPlan?.arrivalSocPercent
             return planned?.let { Destination(it, planned = true, level = levelOf(it)) }
         }
         return when (val e = VoltNavBattery.estimate(info)) {
@@ -183,17 +186,21 @@ object VoltNavTrip {
     }
 
     private fun stopAhead(p: RouteMarkData, remainingKm: Double?): StopAhead {
-        val stop = VoltAutoStops.chargeEntry(p)?.stop
-        // The check of the final route is closer to what will happen than the first plan.
-        val leg = stop?.let { s -> VoltTripPrep.lastCheck?.legs?.firstOrNull { it.stop == s } }
+        val entry = VoltAutoStops.chargeEntry(p)
+        // Same figures as the trip sheet: the checked TripOption of the route being followed, else the plan.
+        val planned = entry?.stationId?.let { id -> shownStop(id) }?.charge ?: entry?.stop
         val title = p.mTitle?.removePrefix(ChargingStopMarks.title(""))?.trim()?.takeIf { it.isNotEmpty() }
         return StopAhead(
-            name = stop?.stationOnRoute?.station?.name?.takeIf { it.isNotBlank() } ?: title,
+            name = planned?.stationOnRoute?.station?.let { ChargerNames.readable(it) } ?: title,
             kmAhead = remainingKm?.let { kmTo(p, it) },
-            plannedArrivalSocPercent = leg?.socArrival ?: stop?.arrivalSocPercent,
-            chargeSeconds = (leg?.chargeTimeS ?: stop?.chargeTimeS)?.takeIf { it.isFinite() }?.roundToLong(),
+            plannedArrivalSocPercent = planned?.arrivalSocPercent,
+            chargeSeconds = planned?.chargeTimeS?.takeIf { it.isFinite() }?.roundToLong(),
         )
     }
+
+    /** The stop at [stationId] of the shown, checked route of the preparation (what the sheet showed). */
+    private fun shownStop(stationId: String): TripStop? = VoltTripPrep.options.active?.takeIf { it.checked }
+        ?.stops?.firstOrNull { it.charge.stationOnRoute.station.id == stationId }
 
     private fun kmTo(p: RouteMarkData, remainingKm: Double): Double? {
         val corridor = profile.corridor(generation, remainingKm) {

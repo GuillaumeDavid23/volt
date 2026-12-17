@@ -10,6 +10,7 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.RouteCorridor
@@ -139,7 +140,7 @@ object VoltChargeReplan {
         )
     }
 
-    private fun name(s: StationOnRoute) = s.station.name
+    private fun name(s: StationOnRoute) = ChargerNames.readable(s.station) ?: s.station.name
 
     /** Takes [remove] off the route and adds [add], with one rebuild at the end. */
     private fun change(activity: Activity, remove: List<StationOnRoute>, add: List<ChargeStop>) {

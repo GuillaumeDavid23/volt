@@ -18,7 +18,20 @@ data class ExitRecord(
     val pssKb: Long,
     val rssKb: Long,
     val processName: String?,
+    /** Process id, to match the exit with the native log and breadcrumbs of that process (0 = unknown). */
+    val pid: Int = 0,
 )
+
+/**
+ * What an exit means for the driver and for us. Only [CRASH] is a VoltNav bug; a [SYSTEM_KILL] is Android freeing
+ * memory or stopping a background app, which is normal and is not shown as a crash.
+ */
+enum class ExitKind(val label: String) {
+    CRASH("real crash of VoltNav"),
+    SYSTEM_KILL("normal system kill (not a crash)"),
+    NORMAL("normal exit (user, update, permission)"),
+    OTHER("unknown"),
+}
 
 /** Which exits are kept and how they are written in files/diagnostics/. */
 object ExitRecords {
@@ -43,14 +56,25 @@ object ExitRecords {
         16 to "PACKAGE_UPDATED",
     )
 
+    const val REASON_SIGNALED = 2
     const val REASON_CRASH_NATIVE = 5
     const val REASON_ANR = 6
+
+    private val CRASHES = setOf(4, 5, 6, 7)
+    private val SYSTEM_KILLS = setOf(2, 3, 9, 12, 14)
+    private val NORMAL_EXITS = setOf(1, 8, 10, 11, 15, 16)
 
     /** Exits the driver did not ask for: closing the app, an update or a permission change are left out. */
     private val ABNORMAL = setOf(0, 2, 3, 4, 5, 6, 7, 9, 12, 13, 14)
 
-    /** Size kept from an ANR or native-crash trace: enough for the main thread and the crashing frames. */
+    /** Size kept from an ANR trace or a Java stack trace (text, all threads of an ANR fit). */
     const val MAX_TRACE_BYTES = 256 * 1024
+
+    /**
+     * Size kept from a native tombstone (protobuf). It used to be cut at 256 KB, and a cut protobuf may not decode at
+     * all: 2 MB holds a whole tombstone in practice (all threads, maps and the last logcat lines).
+     */
+    const val MAX_TOMBSTONE_BYTES = 2 * 1024 * 1024
 
     /** At most this many incident files are kept; the oldest go first. */
     const val MAX_FILES = 30
@@ -58,6 +82,24 @@ object ExitRecords {
     fun reasonName(reason: Int): String = REASON_NAMES[reason] ?: "REASON_$reason"
 
     fun isAbnormal(reason: Int): Boolean = reason in ABNORMAL
+
+    /**
+     * Crash or normal system kill. SIGNALED is a kill by a signal from outside (Android's low-memory killer, the
+     * system stopping a background app: status 9 = SIGKILL); a crash by a signal of VoltNav itself is CRASH_NATIVE.
+     */
+    fun kind(reason: Int): ExitKind = when (reason) {
+        in CRASHES -> ExitKind.CRASH
+        in SYSTEM_KILLS -> ExitKind.SYSTEM_KILL
+        in NORMAL_EXITS -> ExitKind.NORMAL
+        else -> ExitKind.OTHER
+    }
+
+    /** Most bytes read from the trace of this exit. */
+    fun maxTraceBytes(reason: Int): Int = if (reason == REASON_CRASH_NATIVE) MAX_TOMBSTONE_BYTES else MAX_TRACE_BYTES
+
+    /** Line written under an exit record for its tombstone; [truncated] when the trace was longer than the limit. */
+    fun tombstoneNote(fileName: String, size: Int, truncated: Boolean): String = "trace: $fileName ($size bytes, " +
+        (if (truncated) "TRUNCATED at $MAX_TOMBSTONE_BYTES bytes, may not decode" else "complete") + ")"
 
     /** Whether Android may hold a trace for this exit (ANR text, native tombstone). */
     fun hasTrace(reason: Int): Boolean = reason == REASON_ANR || reason == REASON_CRASH_NATIVE
@@ -80,11 +122,13 @@ object ExitRecords {
         appendLine("VoltNav process exit (local record, Android ApplicationExitInfo)")
         appendLine("time: ${iso(record.timestampMs)} (${record.timestampMs})")
         appendLine("reason: ${reasonName(record.reason)} (${record.reason})")
+        appendLine("class: ${kind(record.reason).name} (${kind(record.reason).label})")
         appendLine("status: ${record.subReasonOrStatus}")
         appendLine("description: ${record.description.orEmpty()}")
         appendLine("importance: ${record.importance} (${importanceName(record.importance)})")
         appendLine("pss: ${record.pssKb} kB, rss: ${record.rssKb} kB")
         appendLine("process: ${record.processName.orEmpty()}")
+        if (record.pid != 0) appendLine("pid: ${record.pid}")
         appendLine("app: $appVersion")
         appendLine("device: $device")
     }

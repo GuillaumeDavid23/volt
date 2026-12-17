@@ -60,4 +60,25 @@ class ExitRecordsTest {
         assertEquals(listOf("java-crash-20261201-080000.txt"), ExitRecords.toDelete(names, max = 2))
         assertEquals(emptyList<String>(), ExitRecords.toDelete(names, max = 3))
     }
+
+    @Test
+    fun exitsAreClassified() {
+        for (reason in listOf(4, 5, 6, 7)) assertEquals(ExitKind.CRASH, ExitRecords.kind(reason))
+        for (reason in listOf(2, 3, 9, 12, 14)) assertEquals(ExitKind.SYSTEM_KILL, ExitRecords.kind(reason))
+        for (reason in listOf(1, 8, 10, 11, 15, 16)) assertEquals(ExitKind.NORMAL, ExitRecords.kind(reason))
+        assertEquals(ExitKind.OTHER, ExitRecords.kind(0))
+        assertEquals(ExitKind.OTHER, ExitRecords.kind(99))
+        val text = ExitRecords.format(ExitRecord(0, 3, 0, null, 400, 0, 1, "p", pid = 1234), "v", "d")
+        assertTrue(text, text.contains("class: SYSTEM_KILL (normal system kill (not a crash))"))
+        assertTrue(text, text.contains("pid: 1234"))
+        assertFalse(ExitRecords.format(exit(0, 5), "v", "d").contains("pid:"))
+    }
+
+    @Test
+    fun tombstonesAreKeptWhole() {
+        assertEquals(2 * 1024 * 1024, ExitRecords.maxTraceBytes(5))
+        assertEquals(256 * 1024, ExitRecords.maxTraceBytes(6))
+        assertEquals("trace: x.pb (10 bytes, complete)", ExitRecords.tombstoneNote("x.pb", 10, truncated = false))
+        assertTrue(ExitRecords.tombstoneNote("x.pb", 10, truncated = true).contains("TRUNCATED"))
+    }
 }

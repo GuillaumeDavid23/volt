@@ -135,6 +135,8 @@ Corrections du rejeu de la candidate 2 ([reviews/ALPHA4_GLOBAL_REVIEW.md](review
   - `PackedAsset`, qui lit un asset `.gz` gunzippé à l'empaquetage.
 - Câblage dans `VoltTripPrep` (`resumeFrom`, `choices`, retour sur un choix automatique démenti), `VoltTripInputs` (clé du trajet, borne de secours), `VoltTripResume`, `VoltSetup`, `VoltChargeTariffs`, `VoltChargeAvailability` et `ui.VoltTripSheetView`.
 
+Mémoire et cycle de vie ([reviews/ALPHA4_GLOBAL_REVIEW.md](reviews/ALPHA4_GLOBAL_REVIEW.md) §8) : règles pures dans `fr.hexoria.volt.ev.lifecycle` (`MemoryTrim`, `ObdKeepAlive`) et `trip.ResumeStartup`/`ResumePlan` (testées en JVM) ; `VoltLifecycle` (app) les applique (`ComponentCallbacks2` enregistré par `VoltAppStart.beforeCore`, session Android Auto). Point d'accroche amont : `AndroidAutoSession.java` appelle `VoltLifecycle.onCarSession` (qui relaie à `VoltTelemetryHost.onCarSession`) au lieu de la télémétrie directement.
+
 ## Télémétrie de test
 
 Collecte volontaire réservée aux builds debug, serveur privé et dashboard : [TEST_TELEMETRY.md](TEST_TELEMETRY.md). Cœur pur dans `fr.hexoria.volt.ev.telemetry` (testé en JVM), intégration dans `fr.hexoria.volt.app.telemetry`, serveur dans `tools/volt/telemetry`. Points d'accroche : `VoltAppStart`, `VoltSettings`, `prefs_main.xml`, `AndroidManifest.xml`, `VoltDiagnostics.writeJavaCrash`, `AndroidAutoSession.java` (`onCreate`/`onDestroy`), `app/build.gradle` (`VOLT_TELEMETRY_ALLOWED`). Producteurs énergie et OBD2 : `fr.hexoria.volt.app.VoltEnergyTelemetry` (installé par `VoltSetup`, écouteur `ObdVehicleDataProvider.measurementListener`), règles dans `fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry` ; aucun fichier amont de plus.

@@ -43,6 +43,11 @@ data class TripSnapshot(
     val pinnedIds: List<String> = emptyList(),
     /** Chargers the driver took off or replaced: never proposed again for this trip. */
     val excludedIds: List<String> = emptyList(),
+    /**
+     * True when the guidance was running at the last save (periodic saves while guiding). False once the driver
+     * stopped it, even as a pause near a charger: a resume then never restarts the guidance by itself.
+     */
+    val guiding: Boolean = status == Status.DRIVING && !charging,
 ) {
     enum class Status { DRIVING, CHARGING, FINISHED, CANCELLED }
 
@@ -69,19 +74,22 @@ data class TripSnapshot(
         append(",\"charging\":").append(charging)
         append(",\"pinned\":[").append(pinnedIds.joinToString(",") { quote(it) }).append(']')
         append(",\"excluded\":[").append(excludedIds.joinToString(",") { quote(it) }).append(']')
+        append(",\"guiding\":").append(guiding)
         append('}')
     }
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
 
         /** Null for anything unreadable: a broken file never blocks the start of the app. */
         @JvmStatic
         fun parse(json: String): TripSnapshot? = runCatching {
             @Suppress("UNCHECKED_CAST")
             val m = MiniJson.parse(json) as Map<String, Any?>
+            val status = Status.valueOf(m["status"] as String)
+            val charging = m["charging"] == true
             TripSnapshot(
-                status = Status.valueOf(m["status"] as String),
+                status = status,
                 destination = stop(m["destination"])!!,
                 stops = (m["stops"] as? List<*>).orEmpty().mapNotNull { stop(it) },
                 vehicleId = m["vehicleId"] as? String,
@@ -94,10 +102,12 @@ data class TripSnapshot(
                 remainingKm = d(m["remainingKm"]),
                 remainingS = d(m["remainingS"]),
                 lastActivityMs = d(m["lastActivity"])!!.toLong(),
-                charging = m["charging"] == true,
+                charging = charging,
                 // Absent before version 2: nothing pinned nor excluded.
                 pinnedIds = (m["pinned"] as? List<*>).orEmpty().filterIsInstance<String>(),
                 excludedIds = (m["excluded"] as? List<*>).orEmpty().filterIsInstance<String>(),
+                // Absent before version 3: a trip saved as driving was being guided.
+                guiding = m["guiding"] as? Boolean ?: (status == Status.DRIVING && !charging),
             )
         }.getOrNull()
 
@@ -240,4 +250,89 @@ object ResumePolicy {
         val now = Geo.distanceKm(lat, lon, s.destination.lat, s.destination.lon)
         return now >= before
     }
+}
+
+/**
+ * What VoltNav does at start with what the previous run left: its own [TripSnapshot] and Organic Maps' saved route
+ * points. Pure, so every case of a process death (system kill in the background, crash, phone restart) is tested on
+ * the JVM. Whatever the case, the guidance is never started here: at most a card is offered, or the route is shown in
+ * planning as Organic Maps does.
+ */
+sealed interface StartupAction {
+    /** Nothing saved: nothing to show. */
+    data object Nothing : StartupAction
+
+    /** The process survived (only the screen was rebuilt) and guidance is running: show it, ask nothing. */
+    data object ShowRunning : StartupAction
+
+    /** Organic Maps' own restore of the saved route, in planning (no VoltNav trip goes with it). */
+    data class RestorePlanning(val forgetSnapshot: Boolean) : StartupAction
+
+    /** Offer « Reprendre votre trajet vers … ? ». */
+    data class Offer(val snapshot: TripSnapshot) : StartupAction
+
+    /** Forget the trip and Organic Maps' saved route with it. */
+    data class Forget(val reason: ResumeDecision.Reason) : StartupAction
+}
+
+object ResumeStartup {
+    @JvmStatic
+    fun decide(
+        snapshot: TripSnapshot?,
+        hasSavedRoute: Boolean,
+        nowMs: Long,
+        navigationRunning: Boolean,
+        /** Last known position (lat, lon), null when unknown. */
+        here: Pair<Double, Double>?,
+    ): StartupAction {
+        // Without the route points nothing can be rebuilt; the snapshot alone is kept for the charging screen.
+        if (!hasSavedRoute) return StartupAction.Nothing
+        if (navigationRunning) return StartupAction.ShowRunning
+        if (snapshot == null) return StartupAction.RestorePlanning(forgetSnapshot = false)
+        return when (val d = ResumePolicy.decide(snapshot, nowMs, false, here?.first, here?.second)) {
+            is ResumeDecision.Offer -> StartupAction.Offer(d.snapshot)
+
+            // The driver stopped the guidance: a route still saved is the one kept (« arrêter et conserver ») or a
+            // later planning, shown as Organic Maps would, never guided.
+            is ResumeDecision.Drop -> if (d.reason == ResumeDecision.Reason.CANCELLED) {
+                StartupAction.RestorePlanning(forgetSnapshot = true)
+            } else {
+                StartupAction.Forget(d.reason)
+            }
+
+            ResumeDecision.ShowRunning -> StartupAction.ShowRunning
+        }
+    }
+}
+
+/**
+ * What « Reprendre » does with an offered trip. The guidance restarts by itself only when it was running when the
+ * app was killed; after a pause (charging, guidance stopped near a charger) the route is rebuilt and the driver
+ * starts. The trip's vehicle comes back when it is still in the garage.
+ */
+data class ResumePlan(
+    val startGuidance: Boolean,
+    /** Vehicle to select before planning, or null to keep the current one. */
+    val selectVehicleId: String?,
+    /** VoltNav's charging stops still ahead (lat, lon, charger id), in route order. */
+    val chargeStops: List<Triple<Double, Double, String>>,
+    val pinnedIds: List<String>,
+    val excludedIds: List<String>,
+) {
+    companion object {
+        @JvmStatic
+        fun of(s: TripSnapshot, garageIds: Collection<String>, selectedId: String?): ResumePlan = ResumePlan(
+            startGuidance = s.guiding && s.status == TripSnapshot.Status.DRIVING && !s.charging,
+            selectVehicleId = s.vehicleId?.takeIf { it != selectedId && it in garageIds },
+            chargeStops = s.stopsLeft.mapNotNull { st -> st.chargeId?.let { Triple(st.lat, st.lon, it) } },
+            pinnedIds = s.pinnedIds,
+            excludedIds = s.excludedIds,
+        )
+    }
+}
+
+/** A route built in planning to another destination replaces the interrupted trip: it is never offered again. */
+fun TripSnapshot.supersededBy(finishLat: Double, finishLon: Double): Boolean {
+    if (status == TripSnapshot.Status.FINISHED || status == TripSnapshot.Status.CANCELLED) return false
+    return Geo.distanceKm(finishLat, finishLon, destination.lat, destination.lon) > ResumePolicy.ARRIVED_KM
 }

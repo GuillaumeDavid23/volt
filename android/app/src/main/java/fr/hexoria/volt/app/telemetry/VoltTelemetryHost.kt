@@ -292,6 +292,10 @@ object VoltTelemetryHost {
                 "charging" to plugged,
                 "thermal" to thermal,
                 "pending_kb" to (queue?.pendingBytes() ?: 0L) / 1024,
+                // Context for leak hunting (ALPHA4_GLOBAL_REVIEW §8): what was alive when the sample was taken.
+                "nav" to isNavigating(),
+                "car" to fr.hexoria.volt.app.VoltLifecycle.carConnected,
+                "natural_voice" to fr.hexoria.volt.app.voice.VoltNavVoice.naturalLoaded,
             ),
         )
     }

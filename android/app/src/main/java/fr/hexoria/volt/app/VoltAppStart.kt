@@ -37,6 +37,7 @@ object VoltAppStart {
         PlaceShortcutProvider.source = PlaceShortcutSource { VoltPlaceStore.get(app, it) }
         VoltTelemetryHost.init(app) // before the crash handler, so a crash can carry the last events
         VoltDiagnostics.install(app)
+        VoltLifecycle.install(app) // memory pressure: frees what no guidance needs (VoltNav Natural)
     }
 
     /** Once the maps are ready (MapsReadiness), on the main thread: the core can be called. */

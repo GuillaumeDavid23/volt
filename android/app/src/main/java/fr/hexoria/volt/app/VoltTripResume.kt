@@ -12,18 +12,23 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.VoltVehicle
-import fr.hexoria.volt.ev.trip.ResumeDecision
+import fr.hexoria.volt.ev.trip.ResumePlan
 import fr.hexoria.volt.ev.trip.ResumePolicy
+import fr.hexoria.volt.ev.trip.ResumeStartup
 import fr.hexoria.volt.ev.trip.SavedStop
+import fr.hexoria.volt.ev.trip.StartupAction
 import fr.hexoria.volt.ev.trip.TripSnapshot
+import fr.hexoria.volt.ev.trip.supersededBy
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
  * Smart resume of an interrupted trip (Waze-like). While guiding, the trip is saved every minute and at each event
  * (start, charge, end) in a neutral JSON ([TripSnapshot]), next to the route points Organic Maps already saves.
- * At the next start, [ResumePolicy] decides: a trip still running is simply shown; a finished, cancelled, expired
- * or obviously different one is forgotten; otherwise a card offers « Reprendre votre trajet vers … ? ».
+ * At the next start, [ResumeStartup] decides: a trip still running (the process survived) is simply shown; a finished,
+ * expired or obviously different one is forgotten; a cancelled one leaves at most the kept route in planning;
+ * otherwise a card offers « Reprendre votre trajet vers … ? ». Nothing ever starts the guidance at launch: after a
+ * system kill or a crash, only « Reprendre » does, and only if the guidance was running at the kill ([ResumePlan]).
  *
  * Resuming reuses Organic Maps' own restore (route points, passed stops left out by the router) and then the normal
  * preparation cycle: current position, the level checked again (a fresh OBD2 reading, else the driver is asked),
@@ -63,6 +68,15 @@ object VoltTripResume {
         previousAliveMs = prefs()?.getLong(KEY_ALIVE, 0L)?.takeIf { it > 0 }
         touch()
         RoutingController.get().addNavigationStateListener { active -> onNavigation(active) }
+        RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
+    }
+
+    /** A route planned to another destination replaces the interrupted trip: its card never comes back over it. */
+    private fun onRouteBuilt() {
+        val controller = RoutingController.get()
+        if (!controller.isPlanning || controller.isNavigating) return
+        val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
+        if (load()?.supersededBy(finish.mLat, finish.mLon) == true) prefs()?.edit()?.remove(KEY)?.apply()
     }
 
     private fun onNavigation(active: Boolean) {
@@ -82,7 +96,9 @@ object VoltTripResume {
             else -> TripSnapshot.Status.CANCELLED
         }
         arrivedFlag = false
-        write(last.copy(status = status, charging = status == TripSnapshot.Status.CHARGING, lastActivityMs = now()))
+        val charging = status == TripSnapshot.Status.CHARGING
+        // Guidance stopped, even as a pause near a charger: a resume never restarts it by itself.
+        write(last.copy(status = status, charging = charging, lastActivityMs = now(), guiding = false))
     }
 
     private var arrivedFlag = false
@@ -99,7 +115,7 @@ object VoltTripResume {
         val last = load() ?: return
         if (last.status == TripSnapshot.Status.FINISHED || last.status == TripSnapshot.Status.CANCELLED) return
         val status = if (started) TripSnapshot.Status.CHARGING else TripSnapshot.Status.DRIVING
-        write(last.copy(status = status, charging = started, lastActivityMs = now()))
+        write(last.copy(status = status, charging = started, lastActivityMs = now(), guiding = false))
     }
 
     /** Sign of life, at most once a minute: tells the next run how long VoltNav was closed. */
@@ -150,6 +166,7 @@ object VoltTripResume {
             charging = status == TripSnapshot.Status.CHARGING,
             pinnedIds = pinned,
             excludedIds = excluded,
+            guiding = status == TripSnapshot.Status.DRIVING && RoutingController.get().isNavigating,
         )
         write(snapshot)
     }
@@ -166,18 +183,27 @@ object VoltTripResume {
             controller.restoreRoute()
             return
         }
-        val snapshot = load()
-        if (snapshot == null) {
-            controller.restoreRoute()
-            return
-        }
         val here = MwmApplication.from(activity).locationHelper.savedLocation
-        when (
-            val d = ResumePolicy.decide(snapshot, now(), controller.isNavigating, here?.latitude, here?.longitude)
-        ) {
-            is ResumeDecision.ShowRunning -> Unit
-            is ResumeDecision.Offer -> offer(activity, d.snapshot)
-            is ResumeDecision.Drop -> forget()
+        val action = ResumeStartup.decide(
+            load(),
+            true,
+            now(),
+            controller.isNavigating,
+            here?.let { it.latitude to it.longitude },
+        )
+        when (action) {
+            StartupAction.Nothing -> controller.restoreRoute()
+
+            StartupAction.ShowRunning -> Unit
+
+            is StartupAction.RestorePlanning -> {
+                if (action.forgetSnapshot) prefs()?.edit()?.remove(KEY)?.apply()
+                controller.restoreRoute()
+            }
+
+            is StartupAction.Offer -> offer(activity, action.snapshot)
+
+            is StartupAction.Forget -> forget()
         }
     }
 
@@ -203,12 +229,17 @@ object VoltTripResume {
     }
 
     private fun resume(activity: Activity, s: TripSnapshot) {
+        val garage = VoltGarage.get(activity)
+        val plan = ResumePlan.of(s, garage.vehicles.map { it.id }, garage.selectedId)
+        // The trip's vehicle first: the plan, the level and the OBD2 profile are its own.
+        plan.selectVehicleId?.let { id -> VoltGarage.update(activity) { it.select(id) } }
         // VoltNav's stops come back as VoltNav's: a new plan may replace them, never the driver's own stops.
-        VoltAutoStops.restore(s.stopsLeft.filter { it.chargeId != null }.map { Triple(it.lat, it.lon, it.chargeId!!) })
+        VoltAutoStops.restore(plan.chargeStops)
         // The chargers chosen with « Remplacer » or taken off stay so, and the stops are checked, not planned again.
         VoltTripPrep.resumeFrom(s)
         write(s.copy(lastActivityMs = now()))
-        VoltTripPrep.startWhenReady()
+        // Guidance comes back by itself only if it was running at the kill; after a pause the driver starts.
+        if (plan.startGuidance) VoltTripPrep.startWhenReady()
         RoutingController.get().restoreRoute()
         if (s.charging && VoltChargeStore.active(activity) != null) {
             activity.startActivity(VoltChargeActivity.intent(activity))

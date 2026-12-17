@@ -39,7 +39,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     super.onCreate(owner);
     mDisplayManager.addListener(DisplayType.Car, this);
-    fr.hexoria.volt.app.telemetry.VoltTelemetryHost.onCarSession(true);
+    fr.hexoria.volt.app.VoltLifecycle.onCarSession(true);
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "started");
   }
 
@@ -48,7 +48,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
   {
     super.onDestroy(owner);
     mDisplayManager.removeListener(DisplayType.Car);
-    fr.hexoria.volt.app.telemetry.VoltTelemetryHost.onCarSession(false);
+    fr.hexoria.volt.app.VoltLifecycle.onCarSession(false);
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "stopped");
   }
 

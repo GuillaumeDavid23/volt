@@ -5,6 +5,7 @@ import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.lang.ref.WeakReference
 
 /**
  * Back button or gesture during guidance (Alpha 4, P0): never stops the navigation silently. Panels are closed first
@@ -13,7 +14,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 object VoltNavBack {
     enum class Choice { CONTINUE, STOP, STOP_KEEP_ROUTE }
 
-    private var shown: AlertDialog? = null
+    // Weak: an activity destroyed with the dialog open never calls its dismiss listener, and a strong reference here
+    // would keep that whole MwmActivity (map views included) until the next back press during guidance.
+    private var shown: WeakReference<AlertDialog>? = null
 
     /** @return true when the back press is consumed (always while navigating). */
     @JvmStatic
@@ -36,7 +39,7 @@ object VoltNavBack {
     /** Shows the three choices; a back press or a tap outside means « continue ». */
     @JvmStatic
     fun ask(activity: Activity, onChoice: (Choice) -> Unit): AlertDialog {
-        shown?.takeIf { it.isShowing }?.let { return it }
+        shown?.get()?.takeIf { it.isShowing }?.let { return it }
         val choices = arrayOf(
             activity.getString(R.string.volt_nav_back_continue),
             activity.getString(R.string.volt_nav_back_keep),
@@ -48,6 +51,6 @@ object VoltNavBack {
             .setItems(choices) { _, which -> onChoice(order[which]) }
             .setOnDismissListener { shown = null }
             .show()
-            .also { shown = it }
+            .also { shown = WeakReference(it) }
     }
 }

@@ -1,7 +1,7 @@
 {
   "repo": "GuillaumeDavid23/volt",
   "name": "VoltNav",
-  "updated": "2026-12-17T14:59:51+00:00",
+  "updated": "2026-12-17T15:14:25+00:00",
   "workstreams": [
     {
       "id": "alpha2",
@@ -70,7 +70,7 @@
       ],
       "last_activity": "2026-12-17T14:59:51+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T14:59:51+00:00",
+      "refreshed": "2026-12-17T15:14:11+00:00",
       "code": {
         "pushed_unmerged": 0,
         "behind_base": 0,
@@ -95,8 +95,8 @@
         43
       ],
       "build": {
-        "state": "running",
-        "run": 50071833658
+        "state": "success",
+        "run": 50081204236
       },
       "tests": "Rejeux bloquants conformes sur 6353e7ce (retrait d'une recharge, Royan 20 %, Abbeville 20 %)",
       "blockers": [],
@@ -153,13 +153,14 @@
         }
       ],
       "last_activity": "2026-12-17T14:56:25+00:00",
-      "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:56:25+00:00",
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T15:14:12+00:00",
       "code": {
-        "pushed_unmerged": 99,
+        "pushed_unmerged": 0,
         "behind_base": 0,
         "base": "integration/alpha-3",
-        "pr": 43
+        "pr": 43,
+        "merged_at": "2026-12-17T15:05:52Z"
       },
       "local": "",
       "release": "Alpha 3"
@@ -179,8 +180,8 @@
         43
       ],
       "build": {
-        "state": "running",
-        "run": 50071833658
+        "state": "success",
+        "run": 50081204236
       },
       "tests": "Tests unitaires libs/ev du coût perçu et des tarifs",
       "blockers": [],
@@ -215,13 +216,14 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:10:47+00:00",
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T15:14:12+00:00",
       "code": {
-        "pushed_unmerged": 99,
+        "pushed_unmerged": 0,
         "behind_base": 0,
         "base": "integration/alpha-3",
-        "pr": 43
+        "pr": 43,
+        "merged_at": "2026-12-17T15:05:52Z"
       },
       "release": "Alpha 3"
     },
@@ -240,8 +242,8 @@
         43
       ],
       "build": {
-        "state": "running",
-        "run": 50071833658
+        "state": "success",
+        "run": 50081204236
       },
       "tests": "Tests unitaires de sauvegarde et d'expiration",
       "blockers": [],
@@ -266,13 +268,14 @@
         }
       ],
       "last_activity": "2026-12-17T14:56:25+00:00",
-      "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:56:25+00:00",
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T15:14:12+00:00",
       "code": {
-        "pushed_unmerged": 99,
+        "pushed_unmerged": 0,
         "behind_base": 0,
         "base": "integration/alpha-3",
-        "pr": 43
+        "pr": 43,
+        "merged_at": "2026-12-17T15:05:52Z"
       },
       "release": "Alpha 3"
     },
@@ -329,7 +332,7 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "fusionnée",
-      "refreshed": "2026-12-17T14:10:48+00:00",
+      "refreshed": "2026-12-17T15:14:13+00:00",
       "code": {
         "pushed_unmerged": 0,
         "behind_base": 0,
@@ -385,10 +388,10 @@
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
       "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:10:49+00:00",
+      "refreshed": "2026-12-17T15:14:15+00:00",
       "code": {
         "pushed_unmerged": 2,
-        "behind_base": 2,
+        "behind_base": 110,
         "base": "integration/alpha-3",
         "pr": 50
       },
@@ -409,8 +412,8 @@
         43
       ],
       "build": {
-        "state": "running",
-        "run": 50071833658
+        "state": "success",
+        "run": 50081204236
       },
       "tests": "Simulateur ELM327 et tests libs/ev",
       "blockers": [],
@@ -444,13 +447,14 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:10:49+00:00",
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T15:14:15+00:00",
       "code": {
-        "pushed_unmerged": 99,
+        "pushed_unmerged": 0,
         "behind_base": 0,
         "base": "integration/alpha-3",
-        "pr": 43
+        "pr": 43,
+        "merged_at": "2026-12-17T15:05:52Z"
       },
       "release": "Alpha 4"
     },
@@ -469,8 +473,8 @@
         43
       ],
       "build": {
-        "state": "running",
-        "run": 50071833658
+        "state": "success",
+        "run": 50081204236
       },
       "tests": "Tests libs/car et libs/ev",
       "blockers": [],
@@ -507,13 +511,14 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:10:49+00:00",
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T15:14:15+00:00",
       "code": {
-        "pushed_unmerged": 99,
+        "pushed_unmerged": 0,
         "behind_base": 0,
         "base": "integration/alpha-3",
-        "pr": 43
+        "pr": 43,
+        "merged_at": "2026-12-17T15:05:52Z"
       },
       "release": "Alpha 3"
     },
@@ -532,8 +537,8 @@
         43
       ],
       "build": {
-        "state": "running",
-        "run": 50071833658
+        "state": "success",
+        "run": 50081204236
       },
       "tests": "Tests libs/ev et C++ des gares le long de l'itinéraire",
       "blockers": [],
@@ -559,13 +564,14 @@
         }
       ],
       "last_activity": "2026-12-17T10:18:39+00:00",
-      "pr_state": "brouillon",
-      "refreshed": "2026-12-17T14:10:49+00:00",
+      "pr_state": "fusionnée",
+      "refreshed": "2026-12-17T15:14:15+00:00",
       "code": {
-        "pushed_unmerged": 99,
+        "pushed_unmerged": 0,
         "behind_base": 0,
         "base": "integration/alpha-3",
-        "pr": 43
+        "pr": 43,
+        "merged_at": "2026-12-17T15:05:52Z"
       },
       "release": "Alpha 3"
     }
@@ -780,13 +786,76 @@
   ],
   "activity": [
     {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50085005743",
+      "ref": "claude/project-thread-0rzviz",
+      "sha": "5bacee09",
+      "run": 50085005743,
+      "t": "2026-12-17T15:11:20Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : VoltNav Android"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50084935889",
+      "ref": "claude/project-thread-0rzviz",
+      "sha": "82c7d249",
+      "run": 50084935889,
+      "t": "2026-12-17T15:11:00Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : [android] Alpha 4: simple OBD2 connection and reliable range"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50083860801",
+      "ref": "integration/alpha-3",
+      "sha": "d74475fd",
+      "run": 50083860801,
+      "t": "2026-12-17T15:06:00Z",
+      "kind": "build_started",
+      "text": "Commit poussé, compilation lancée : Merge pull request #43: Alpha 3 (préparer, rouler, recharger, payer)"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50082848963",
+      "ref": "claude/project-thread-b2aeln",
+      "sha": "be801652",
+      "run": 50082848963,
+      "t": "2026-12-17T15:01:49Z",
+      "kind": "docs",
+      "text": "Documentation seule : aucune compilation · [docs] Tableau de suivi : vue de pilotage"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50081204236",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "6c78810b",
+      "run": 50081204236,
+      "t": "2026-12-17T15:05:34Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · Alpha 3 : préparer, rouler, recharger, payer"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50079147184",
+      "ref": "claude/project-thread-ib40yx",
+      "sha": "6c78810b",
+      "run": 50079147184,
+      "t": "2026-12-17T14:53:11Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · Alpha 3 : préparer, rouler, recharger, payer"
+    },
+    {
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50072364444",
+      "ref": "claude/project-thread-b2aeln",
+      "sha": "f4c78ab8",
+      "run": 50072364444,
+      "t": "2026-12-17T14:11:28Z",
+      "kind": "docs",
+      "text": "Documentation seule : aucune compilation · [docs] Tableau de bord : livraison Alpha 3 sur périmètre gelé"
+    },
+    {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071833658",
       "ref": "claude/project-thread-ib40yx",
       "sha": "90d0bb7d",
       "run": 50071833658,
-      "t": "2026-12-17T14:08:28Z",
-      "kind": "build_started",
-      "text": "Commit poussé, compilation lancée : [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "t": "2026-12-17T14:19:42Z",
+      "kind": "build_ok",
+      "text": "Compilation et tests réussis · Alpha 3 : préparer, rouler, recharger, payer"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071549286",
@@ -795,7 +864,7 @@
       "run": 50071549286,
       "t": "2026-12-17T14:08:49Z",
       "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · Alpha 3 : préparer, rouler, recharger, payer"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50071448498",
@@ -804,7 +873,7 @@
       "run": 50071448498,
       "t": "2026-12-17T14:07:24Z",
       "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "text": "Compilation annulée (remplacée par un commit plus récent) (tests : cancelled) · Alpha 3 : préparer, rouler, recharger, payer"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50068773740",
@@ -813,7 +882,7 @@
       "run": 50068773740,
       "t": "2026-12-17T14:02:11Z",
       "kind": "build_ok",
-      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "text": "Compilation et tests réussis · Alpha 3 : préparer, rouler, recharger, payer"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50063417374",
@@ -822,7 +891,7 @@
       "run": 50063417374,
       "t": "2026-12-17T13:35:59Z",
       "kind": "build_ok",
-      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "text": "Compilation et tests réussis · Alpha 3 : préparer, rouler, recharger, payer"
     },
     {
       "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50062372131",
@@ -831,61 +900,28 @@
       "run": 50062372131,
       "t": "2026-12-17T13:25:47Z",
       "kind": "build_cancelled",
-      "text": "Compilation annulée (remplacée par un commit plus récent) · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "text": "Compilation annulée (remplacée par un commit plus récent) · Alpha 3 : préparer, rouler, recharger, payer"
     },
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50059245370",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "1925867b",
-      "run": 50059245370,
-      "t": "2026-12-17T13:13:27Z",
-      "kind": "build_ok",
-      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "t": "2026-12-17T15:05:52Z",
+      "kind": "merged",
+      "url": "https://github.com/GuillaumeDavid23/volt/pull/43",
+      "ref": "integration/alpha-3",
+      "text": "PR #43 fusionnée : Alpha 3 : préparer, rouler, recharger, payer"
     },
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50055458754",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "7f08f7e7",
-      "run": 50055458754,
-      "t": "2026-12-17T12:43:05Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] Refonte du tableau de bord de suivi"
+      "t": "2026-12-17T15:02:37Z",
+      "kind": "merged",
+      "url": "https://github.com/GuillaumeDavid23/volt/pull/58",
+      "ref": "integration/alpha-2",
+      "text": "PR #58 fusionnée : [docs] Tableau de suivi : vue de pilotage"
     },
     {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50054577664",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "44ed4b43",
-      "run": 50054577664,
-      "t": "2026-12-17T12:47:52Z",
-      "kind": "build_ok",
-      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50052505972",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "85e381fb",
-      "run": 50052505972,
-      "t": "2026-12-17T12:26:50Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] Tableau de bord NAS : recréer après un redémarrage de Tailscale"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50051760838",
-      "ref": "claude/project-thread-b2aeln",
-      "sha": "60035176",
-      "run": 50051760838,
-      "t": "2026-12-17T12:22:31Z",
-      "kind": "docs",
-      "text": "Documentation seule : aucune compilation · [docs] Tableau de bord NAS : utilisateur du conteneur et prérequis HTTPS"
-    },
-    {
-      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50048320245",
-      "ref": "claude/project-thread-ib40yx",
-      "sha": "ec665227",
-      "run": 50048320245,
-      "t": "2026-12-17T12:12:27Z",
-      "kind": "build_ok",
-      "text": "Compilation et tests réussis · [alpha-3] Boucle préparer, rouler, recharger, payer : jalons J1 à J7 (expérimental)"
+      "t": "2026-12-17T14:12:29Z",
+      "kind": "merged",
+      "url": "https://github.com/GuillaumeDavid23/volt/pull/57",
+      "ref": "integration/alpha-2",
+      "text": "PR #57 fusionnée : [docs] Tableau de bord : livraison Alpha 3 sur périmètre gelé"
     },
     {
       "t": "2026-12-17T12:44:00Z",
@@ -935,27 +971,6 @@
       "url": "https://github.com/GuillaumeDavid23/volt/pull/49",
       "ref": "integration/alpha-2",
       "text": "PR #49 fusionnée : [docs] Rapport du 17/12 : APK Alpha 3 plus récent (06759a5b)"
-    },
-    {
-      "t": "2026-12-17T08:48:18Z",
-      "kind": "merged",
-      "url": "https://github.com/GuillaumeDavid23/volt/pull/48",
-      "ref": "integration/alpha-2",
-      "text": "PR #48 fusionnée : [docs] Rapport de livraison du 17/12 (APK, tests, protocoles route et OBD2)"
-    },
-    {
-      "t": "2026-12-17T08:28:58Z",
-      "kind": "merged",
-      "url": "https://github.com/GuillaumeDavid23/volt/pull/44",
-      "ref": "integration/alpha-2",
-      "text": "PR #44 fusionnée : [android] Alpha 2 field fixes: search while typing, auto zoom, roundabout, voice search, arrival"
-    },
-    {
-      "t": "2026-12-16T22:44:27Z",
-      "kind": "merged",
-      "url": "https://github.com/GuillaumeDavid23/volt/pull/47",
-      "ref": "integration/alpha-3",
-      "text": "PR #47 fusionnée : [integration] Bring the ANR warning annotations into Alpha 3"
     }
   ],
   "release": {
@@ -980,6 +995,14 @@
         "short": "Bugs bloquants"
       },
       {
+        "id": "protocol",
+        "text": "Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto)",
+        "status": "met",
+        "evidence": "docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d)",
+        "ws": "alpha3",
+        "short": "Procédure d'essai"
+      },
+      {
         "id": "regressions",
         "text": "Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules",
         "status": "todo",
@@ -1002,14 +1025,6 @@
         "evidence": "",
         "ws": "alpha3",
         "short": "Vérifications finales"
-      },
-      {
-        "id": "protocol",
-        "text": "Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto)",
-        "status": "met",
-        "evidence": "docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d)",
-        "ws": "alpha3",
-        "short": "Procédure d'essai"
       },
       {
         "id": "apk",
@@ -1178,7 +1193,8 @@
     "protocol": "docs/volt/ALPHA3_TEST_PROTOCOL.md",
     "source_branch": "claude/project-thread-ib40yx",
     "next_release": "Alpha 4",
-    "after_delivery": "Ton essai réel (S26, e-208, Android Auto)"
+    "after_delivery": "Ton essai réel (S26, e-208, Android Auto)",
+    "merge_pr": 43
   },
   "problems": [
     {
@@ -1240,5 +1256,47 @@
       "last_result": null,
       "updated": "2026-12-17T14:56:18+00:00"
     }
-  ]
+  ],
+  "github": {
+    "synced": "2026-12-17T15:14:22+00:00",
+    "final": {
+      "state": "running",
+      "run": 50083860801,
+      "url": "https://github.com/GuillaumeDavid23/volt/actions/runs/50083860801",
+      "t": "2026-12-17T15:11:24Z"
+    },
+    "merge": {
+      "pr": 43,
+      "state": "closed",
+      "draft": false,
+      "merged_at": "2026-12-17T15:05:52Z",
+      "base": "integration/alpha-3",
+      "head_sha": "6c78810b",
+      "url": "https://github.com/GuillaumeDavid23/volt/pull/43",
+      "mergeable_state": "unknown",
+      "merge_sha": "d74475fd"
+    },
+    "branches": {
+      "claude/project-thread-ex02pm": {
+        "sha": "53e367d9",
+        "t": "2026-12-17T09:38:22Z",
+        "msg": "[docs] Analyse Bison Futé Action B/C licences and plan traffic evolution"
+      },
+      "claude/project-thread-ib40yx": {
+        "sha": "6c78810b",
+        "t": "2026-12-17T14:43:30Z",
+        "msg": "[docs] Status: blocking replays passed"
+      },
+      "integration/alpha-2": {
+        "sha": "558438a5",
+        "t": "2026-12-17T15:02:36Z",
+        "msg": "Merge pull request #58 from GuillaumeDavid23/claude/project-thread-b2aeln"
+      },
+      "integration/alpha-3": {
+        "sha": "d74475fd",
+        "t": "2026-12-17T15:05:52Z",
+        "msg": "Merge pull request #43: Alpha 3 (préparer, rouler, recharger, payer)"
+      }
+    }
+  }
 }

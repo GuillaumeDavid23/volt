@@ -70,6 +70,7 @@ PROBLEM_STATES = {
     "validated": "Validé",
     "deferred": "Reporté",
     "next": "Prochaine étape",
+    "undeclared": "Non confirmé (une étape suivante est validée)",
 }
 STEP_STATUS = {"met": "validated", "in_progress": "in_progress", "failed": "blocking_bug"}
 TEST_LABELS = {"passed": "Réussi", "failed": "Échoué", "running": "En cours", "remaining": "Jamais passé",
@@ -165,15 +166,39 @@ def in_release(ws, name):
 
 # ---------------------------------------------------------------- delivery steps, problems, tests
 
-def steps_view(rel):
-    """Delivery steps in chronological order, each with an explicit state (never 'blocker' by default)."""
+RUN_STATE = {"success": "met", "running": "in_progress", "failure": "failed"}
+
+
+def auto_status(c, gh):
+    """Status of a delivery step as GitHub shows it, or None when GitHub does not settle it."""
+    m, final = (gh or {}).get("merge"), (gh or {}).get("final")
+    if c["id"] == "merge" and m:
+        if m.get("merged_at"):
+            return "met", f"PR {m['pr']} fusionnée dans {m['base']} ({m.get('merge_sha', '')})"
+        return None, f"PR {m['pr']} {'brouillon' if m.get('draft') else 'ouverte'}, tête {m['head_sha']}"
+    if c["id"] == "final_checks" and final:
+        return RUN_STATE.get(final["state"], "failed"), f"CI du commit fusionné : {final['state']} (run {final['run']})"
+    return None, None
+
+
+def steps_view(rel, gh=None):
+    """Delivery steps in chronological order, each with an explicit state (never 'blocker' by default).
+
+    GitHub facts (merge of the release PR, CI of the merged commit) win over what a thread declared."""
     out, blocked_before = [], False
     for i, c in enumerate(rel.get("criteria", [])):
-        st = c.get("state") or STEP_STATUS.get(c.get("status"))
+        status, evidence, source = c.get("status"), c.get("evidence"), "déclaré"
+        auto, note = auto_status(c, gh)
+        if auto:
+            status, evidence, source = auto, note, "GitHub"
+        elif note:
+            evidence = note + (f" ; {evidence}" if evidence else "")
+        st = (c.get("state") if source == "déclaré" else None) or STEP_STATUS.get(status)
         if not st:  # todo
             st = "waiting_previous" if blocked_before else "next"
-        out.append({**c, "n": i + 1, "state": st, "state_label": PROBLEM_STATES[st]})
-        if c.get("status") != "met":
+        out.append({**c, "status": status, "evidence": evidence, "source": source, "n": i + 1, "state": st,
+                    "state_label": PROBLEM_STATES[st]})
+        if status != "met":
             blocked_before = True
     return out
 
@@ -224,14 +249,79 @@ def problems_view(data):
     return out
 
 
+AGENT_ACTIVE_S = 180  # a live agent with no event for longer is shown as silent, not as working
+
+
 def agents_view(data, now):
+    """Live agents (hook events received by the NAS) first, then what threads declared in the status file.
+
+    Each line keeps its own source and timestamp; the page shows its age and never turns missing news into
+    'no agent'."""
+    gh_branches = (data.get("github") or {}).get("branches", {})
+    ws_branch = {w["id"]: w.get("branch") for w in data.get("workstreams", [])}
+    live = (data.get("_live") or {}).get("agents", {})
     out = []
+    for sid, a in live.items():
+        out.append({**a, "id": sid, "source": "live", "name": a.get("title") or f"Session {sid[:8]}"})
+    titles = {a["name"] for a in out}
     for a in data.get("agents", []):
-        ts = parse_ts(a.get("updated"))
-        age = (now - ts).total_seconds() if ts else None
-        out.append({**a, "stale": age is None or age > STALE_AGENT_S})
+        if a.get("name") in titles:
+            continue
+        branch = a.get("branch") or next((ws_branch.get(w) for w in a.get("ws", []) if ws_branch.get(w)), None)
+        out.append({**a, "source": "declared", "branch": branch})
+    for a in out:
+        if a.get("branch") in gh_branches:
+            a["push"] = gh_branches[a["branch"]]
     order = {"working": 0, "waiting": 1, "idle": 2, "done": 3}
-    return sorted(out, key=lambda a: order.get(a.get("status"), 9))
+    return sorted(out, key=lambda a: (a["source"] != "live", order.get(a.get("status"), 9)))
+
+
+def sources_view(data, tests):
+    live = data.get("_live")
+    return [
+        {"id": "file", "label": "Déclarations des fils (fichier de suivi)", "t": data.get("updated"),
+         "detail": (data.get("_source") or {}).get("ref"), "stale_s": 2 * 3600},
+        {"id": "github", "label": "GitHub : PR, compilations, fusions, pushes",
+         "t": (data.get("github") or {}).get("synced"), "stale_s": 5 * 60},
+        {"id": "agents", "label": "Activité des agents en direct", "t": (live or {}).get("latest"),
+         "stale_s": 10 * 60, "missing": None if live and live.get("enabled") else
+         "Canal non installé : l'activité en direct des agents n'est pas encore remontée au NAS"},
+        {"id": "tests", "label": "Résultats des tests (déclarés)", "t": tests.get("updated"), "stale_s": 6 * 3600},
+    ]
+
+
+def consistency(v, data, now):
+    """Contradictions between sections, shown on the page instead of being silently displayed."""
+    out = []
+    r = v["release"]
+    if r:
+        steps = {s["id"]: s for s in r["steps"]}
+        t = r["tests"]
+        for sk in r["skipped"]:
+            out.append(f"« {sk['text']} » n'est pas déclarée validée alors qu'une étape suivante l'est : "
+                       "déclaration probablement en retard.")
+        if steps.get("blocking_bugs", {}).get("state") == "validated" and v["blocking"]:
+            out.append("L'étape « aucun bug bloquant » est validée alors qu'un bug bloquant est ouvert.")
+        if steps.get("replays", {}).get("state") == "validated":
+            short = [i["name"] for i in t["items"] if i.get("blocking") and i.get("where") != "vehicle"
+                     and i["state"] in ("failed", "running")]
+            if short:
+                out.append("Rejeux validés mais tests requis en échec ou en cours : " + ", ".join(short))
+        if v["recommended"] and t["physical"]["remaining"] and not any(
+                a["kind"] == "test" and a["ready"] and a["priority"] != "later" for a in v["actions"]):
+            out.append("Des essais réels restent à faire mais aucune action de test n'est proposée.")
+        m = (data.get("github") or {}).get("merge") or {}
+        decl = next((c for c in (data.get("release") or {}).get("criteria", []) if c["id"] == "merge"), {})
+        if m.get("merged_at") and decl.get("status") != "met":
+            out.append("GitHub montre la PR fusionnée ; l'étape est validée d'après GitHub (déclaration en retard).")
+    upd = parse_ts(data.get("updated"))
+    if upd and (now - upd).total_seconds() > 2 * 3600:
+        out.append("Les déclarations des fils datent de plus de 2 h : étapes, tests et actions peuvent être dépassés.")
+    for a in v["agents"]:
+        ts = parse_ts(a.get("updated") or a.get("t"))
+        if a["source"] == "declared" and a.get("status") == "working" and (not ts or (now - ts).total_seconds() > 7200):
+            out.append(f"{a['name']} : déclaré au travail mais sans nouvelle depuis plus de 2 h.")
+    return out
 
 
 def latest_build(data):
@@ -259,8 +349,13 @@ def view(data, live=None, now=None):
     name = rel.get("name", "")
     wss = [ws_view(w) for w in data.get("workstreams", [])]
     in_rel = [w for w in data.get("workstreams", []) if in_release(w, name)]
-    steps = steps_view(rel)
-    current = next((s for s in steps if s["state"] != "validated"), None)
+    steps = steps_view(rel, data.get("github"))
+    last_ok = max((i for i, s in enumerate(steps) if s["state"] == "validated"), default=-1)
+    current = next((s for s in steps[last_ok + 1:] if s["state"] != "validated"), None)
+    skipped = [s for s in steps[:last_ok] if s["state"] != "validated"]
+    for s in skipped:
+        if s["state"] in ("next", "waiting_previous"):
+            s["state"], s["state_label"] = "undeclared", PROBLEM_STATES["undeclared"]
     deliveries = data.get("deliveries", [])
     rec = next((d for d in deliveries if d.get("channel") == "recommended"), None)
     built = latest_build(data)
@@ -278,12 +373,19 @@ def view(data, live=None, now=None):
         after = next((s for s in steps if s.get("id") == a.get("after")), None)
         actions.append({**a, "n": i + 1, "priority": a.get("priority", "now"), "ready": ready,
                         "after_label": after["text"] if after and not ready else None})
+    for sid, a in ((data.get("_live") or {}).get("agents") or {}).items():
+        if a.get("decision"):  # a decision card waiting for Guillaume, straight from the agent's hook
+            actions.insert(0, {"n": 0, "what": "Répondre à une décision : " + a["decision"], "priority": "now",
+                               "kind": "decision", "ready": True, "after_label": None, "source": "live",
+                               "since": a.get("decision_t"),
+                               "why": "Demandée par « " + (a.get("thread_title") or a.get("title") or sid[:8]) + " »"})
     events = sorted(data.get("events", []) + data.get("activity", []), key=lambda e: e.get("t", ""), reverse=True)
     release = None
     if rel:
         done = sum(1 for s in steps if s["state"] == "validated")
         release = {**{k: v for k, v in rel.items() if k not in ("criteria", "tests")}, "steps": steps,
-                   "current": current, "next": [s for s in steps if s["state"] != "validated"][1:4],
+                   "current": current, "skipped": skipped,
+                   "next": [s for s in steps[last_ok + 1:] if s["state"] != "validated"][1:4],
                    "done": done, "total": len(steps), "readiness": done / len(steps) if steps else None,
                    "stages": stages([s for w in in_rel for s in scoped(w)]),
                    "workstreams": [w["id"] for w in in_rel],
@@ -295,15 +397,23 @@ def view(data, live=None, now=None):
         "release": release, "workstreams": wss, "stage_labels": {k: lbl for k, lbl, _ in STAGES},
         "problems": probs, "blocking": [p for p in probs if p["state"] == "blocking_bug"],
         "agents": agents_view(data, now), "actions": actions, "priorities": PRIORITIES,
+        "sources": sources_view(data, (rel or {}).get("tests", {})), "github": data.get("github"),
         "deliveries": deliveries, "recommended": rec, "latest_build": built,
         "events": events[:80], "levels": [LABELS[x] for x in LEVELS[1:]],
     }
 
 
+def view_checked(data, live=None, now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    v = view(data, live, now)
+    v["checks"] = consistency(v, data, now)
+    return v
+
+
 def render_html(data, live=None):
     with open(TEMPLATE_PATH, encoding="utf-8") as f:
         page = f.read()
-    blob = json.dumps(view(data, live), ensure_ascii=False).replace("</", "<\\/")
+    blob = json.dumps(view_checked(data, live), ensure_ascii=False).replace("</", "<\\/")
     return page.replace("/*__VIEW__*/null", blob, 1).replace("__TITLE__", html.escape(data.get("name", "Projet")))
 
 
@@ -464,7 +574,54 @@ def refresh(data, fetch=None):
         data["activity"] = activity(fetch, repo, workflow)
     except (subprocess.CalledProcessError, OSError, KeyError, ValueError) as err:
         errors.append(f"activity: {err}")
+    try:
+        data["github"] = github_facts(data, fetch, cache, workflow)
+    except (subprocess.CalledProcessError, OSError, KeyError, ValueError) as err:
+        errors.append(f"github: {err}")
     return errors
+
+
+def run_state(fetch, repo, sha, workflow, cache):
+    key = "runs:" + sha
+    if key not in cache:
+        cache[key] = fetch(f"repos/{repo}/actions/runs?head_sha={sha}")["workflow_runs"]
+    runs = [r for r in cache[key] if r["name"] == workflow]
+    if not runs:
+        return None
+    r = max(runs, key=lambda x: x["created_at"])
+    return {"state": "running" if r["status"] != "completed" else r["conclusion"], "run": r["id"],
+            "url": r["html_url"], "t": r["updated_at"]}
+
+
+def github_facts(data, fetch, cache, workflow):
+    """Facts read from GitHub that settle delivery steps without anyone declaring them (merge, final CI)
+    and the last push of every branch an agent works on."""
+    repo = repo_of(data)
+    out = {"synced": now_iso()}
+    n = (data.get("release") or {}).get("merge_pr")
+    if n:
+        if n not in cache:
+            cache[n] = fetch(f"repos/{repo}/pulls/{n}")
+        pr = cache[n]
+        m = {"pr": n, "state": pr["state"], "draft": pr.get("draft", False), "merged_at": pr.get("merged_at"),
+             "base": pr["base"]["ref"], "head_sha": pr["head"]["sha"][:8], "url": pr["html_url"],
+             "mergeable_state": pr.get("mergeable_state")}
+        sha = pr.get("merge_commit_sha") if pr.get("merged_at") else None
+        if sha:
+            m["merge_sha"] = sha[:8]
+            out["final"] = run_state(fetch, repo, sha, workflow, cache)
+        out["merge"] = m
+    branches = {w.get("branch") for w in data.get("workstreams", []) if w.get("branch")}
+    branches |= {a.get("branch") for a in data.get("agents", []) if a.get("branch")}
+    out["branches"] = {}
+    for b in sorted(x for x in branches if x and " " not in x):
+        try:
+            c = fetch(f"repos/{repo}/branches/{b}")["commit"]
+            out["branches"][b] = {"sha": c["sha"][:8], "t": c["commit"]["committer"]["date"],
+                                  "msg": c["commit"]["message"].split("\n")[0][:120]}
+        except (subprocess.CalledProcessError, OSError, KeyError, ValueError):
+            pass  # deleted or renamed branch: simply no push information
+    return out
 
 
 
@@ -522,7 +679,7 @@ def cmd_step(data, sid, args):
             crit.pop("state", None)  # a new status resets an explicit state unless given after it
     crit["updated"] = now_iso()
     if (crit.get("status"), crit.get("state")) != old:
-        st = steps_view(data["release"])
+        st = steps_view(data["release"], data.get("github"))
         label = next(s["state_label"] for s in st if s["id"] == sid)
         add_event(data, "validated" if crit.get("status") == "met" else "progress",
                   f"Livraison : {crit['text']} → {label}", crit.get("ws"))
@@ -628,14 +785,12 @@ def migrate(data):
     data.setdefault("agents", [])
 
 
-def main():
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    data = load()
-    cmd, args = sys.argv[1], sys.argv[2:]
-    if cmd == "refresh":
-        refresh(data)
-    elif cmd == "set":
+OPS = ("set", "step", "criterion", "tests", "problem", "agent", "action", "backlog", "log", "migrate")
+
+
+def apply_op(data, cmd, args):
+    """One declaration, applied the same way by the CLI and by the NAS server (sys.exit on bad input)."""
+    if cmd == "set":
         set_fields(data, args[0], args[1:])
     elif cmd in ("step", "criterion"):
         cmd_step(data, args[0], args[1:])
@@ -654,6 +809,39 @@ def main():
         add_event(data, args[0], args[1], args[2] if len(args) > 2 else None)
     elif cmd == "migrate":
         migrate(data)
+    else:
+        sys.exit(__doc__)
+    data["updated"] = now_iso()
+
+
+def push_op(cmd, args):
+    """Also sends the declaration to the NAS when the live channel is configured: no commit needed to show it."""
+    if not os.environ.get("VOLT_STATUS_INGEST"):
+        return
+    sys.path.insert(0, os.path.join(HERE, "agent"))
+    import hook  # noqa: PLC0415
+    os.makedirs(hook.RUN, exist_ok=True)
+    try:
+        if hook.tailnet_up():
+            hook.send({"v": 1, "kind": "op", "session": "cli-" + os.environ.get("HOSTNAME", "?")[:40], "cmd": cmd,
+                       "args": args, "remote": hook.git(os.getcwd(), "remote", "get-url", "origin")})
+            print("envoyé au tableau de suivi (NAS)")
+        else:
+            print("canal vers le NAS indisponible : seulement le fichier local", file=sys.stderr)
+    except Exception as err:  # noqa: BLE001
+        print(f"canal vers le NAS : {err}", file=sys.stderr)
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    data = load()
+    cmd, args = sys.argv[1], sys.argv[2:]
+    if cmd == "refresh":
+        refresh(data)
+    elif cmd in OPS:
+        apply_op(data, cmd, args)
+        push_op(cmd, args)
     elif cmd != "render":
         sys.exit(__doc__)
     if cmd != "render":

@@ -136,6 +136,14 @@ dt{color:var(--muted)}dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 11px;font-size:12.5px;color:var(--muted)}
 .chip.on{border-color:var(--text);color:var(--text)}.chip b{font-weight:600;margin-left:4px}
 .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+.warn{border:1px solid var(--warn);background:var(--warn-soft);color:var(--text);border-radius:var(--radius);padding:10px 16px;margin-bottom:14px;font-size:13px}
+.warn b{color:var(--warn)}.warn ul{margin:4px 0 0;padding-left:18px}
+.src{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 16px;border-top:1px solid var(--line);font-size:13px}
+.src:first-child{border-top:0}.src .d{width:8px;height:8px;border-radius:50%;background:var(--ok)}.src .d.stale{background:var(--warn)}.src .d.missing{background:var(--faint)}
+.src .x{grid-column:2/4;color:var(--muted);font-size:12px}
+.fresh{font-size:12px;color:var(--faint);font-weight:400;text-transform:none;letter-spacing:0}
+.fresh.stale{color:var(--warn)}
+.steps-mini{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px}.steps-mini li{display:flex;gap:6px;color:var(--muted)}.steps-mini li.doing{color:var(--text);font-weight:600}.steps-mini li.done{text-decoration:line-through;color:var(--faint)}
 .mob{display:none}
 @media (max-width:1180px){.qa{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1000px){.two{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -191,7 +199,7 @@ function ago(t){ if(!t) return "—"; const s=(Date.now()-new Date(t))/1000; if(
 const tag = (cls, txt, icon) => `<span class="tag ${cls||""}">${icon?ic(icon):""}${esc(txt)}</span>`;
 const ghLink = (path, label) => `<a href="https://github.com/${esc(V.repo)}/${path}" target="_blank" rel="noopener">${label}</a>`;
 const wsName = id => (V.workstreams.find(w => w.id === id) || {}).name || "";
-const STATE = {blocking_bug:["t-bad","x"],in_progress:["t-acc","play"],waiting_previous:["","clock"],waiting_guillaume:["t-warn","user"],validated:["t-ok","check"],deferred:["","pause"],next:["t-acc","chev"]};
+const STATE = {undeclared:["t-warn","alert"],blocking_bug:["t-bad","x"],in_progress:["t-acc","play"],waiting_previous:["","clock"],waiting_guillaume:["t-warn","user"],validated:["t-ok","check"],deferred:["","pause"],next:["t-acc","chev"]};
 const stTag = (s, label) => { const k = STATE[s]||["","dot"]; return tag(k[0], label, k[1]); };
 const TST = {passed:["t-ok","check"],failed:["t-bad","x"],running:["t-acc","play"],remaining:["","dot"],to_replay:["t-warn","clock"]};
 const EV = {tests:["acc","test"],build_ok:["ok","check"],docs:["","doc"],build_failed:["bad","x"],build_started:["warn","play"],build_cancelled:["","x"],merged:["acc","merge"],delivery:["acc","box"],blocked:["bad","alert"],validated:["ok","flag"],progress:["","dot"],note:["","dot"]};
@@ -200,6 +208,21 @@ const STATUS = {active:"t-acc",blocked:"t-bad",waiting:"t-warn",paused:"",done:"
 const BUILD = {success:["t-ok","check"],failure:["t-bad","x"],running:["t-warn","play"],cancelled:["","x"],none:["","dot"]};
 const CAT = {develop:"t-acc",test:"t-acc",physical:"t-warn",validated:"t-ok",deferred:""};
 const R = () => V.release;
+const age = t => t ? (Date.now() - new Date(t)) / 1000 : Infinity;
+const src = id => (V.sources||[]).find(x=>x.id===id) || {};
+const srcState = x => x.missing ? "missing" : !x.t ? "missing" : age(x.t) > x.stale_s ? "stale" : "ok";
+const freshTag = id => { const x = src(id), st = srcState(x); return `<span class="fresh ${st==="ok"?"":"stale"}">${st==="missing"?"source indisponible":(st==="stale"?"données obsolètes · ":"")+(st==="missing"?"":ago(x.t))}</span>`; };
+const AGENT_ACTIVE_S = 180, DECLARED_STALE_S = 7200;
+function agentState(a){
+  const t = a.t || a.updated, s = age(t);
+  if (a.source === "live") {
+    if (a.status === "done") return ["done","Session terminée"];
+    if (a.status === "waiting") return ["waiting","Tour terminé, attend un événement"];
+    return s < AGENT_ACTIVE_S ? ["working","Travaille"] : ["silent","Silencieux depuis "+ago(t).replace("il y a ","")];
+  }
+  if (s > DECLARED_STALE_S) return ["unknown","État inconnu (déclaré "+ago(t)+")"];
+  return [a.status||"unknown", "Déclaré "+ago(t)];
+}
 
 function evRow(e){ const [c,i]=EV[e.kind]||EV.note; const body=`<div>${esc(e.text)}</div><div class="sub">${esc(EVNAME[e.kind]||"")}${e.ref?" · "+esc(e.ref):""}${e.ws?" · "+esc(wsName(e.ws)):""}</div>`;
   return `<div class="row ev"><span class="ico ${c}">${ic(i)}</span><div class="txt">${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${body}</a>`:body}</div><span class="when" title="${fmt(e.t)}">${ago(e.t)}</span></div>`; }
@@ -212,7 +235,7 @@ function stepper(r){
   return `<div class="stepper">${s}${r.after_delivery?`<div class="st after"><span class="b">${ic("user")}</span><div class="l">${esc(r.after_delivery)}</div></div>`:""}</div>`;
 }
 
-const working = () => V.agents.filter(a => a.status === "working");
+const working = () => V.agents.filter(a => agentState(a)[0] === "working");
 const nowActs = () => V.actions.filter(a => a.priority === "now");
 
 function answers(){
@@ -220,8 +243,9 @@ function answers(){
   const ready = nowActs().filter(a=>a.ready), soon = nowActs().filter(a=>!a.ready), par = V.actions.filter(a=>a.priority==="parallel");
   const fb = V.deliveries.find(d=>d.channel==="fallback");
   const q1 = r ? `<a class="card q acc" href="#livraison"><div class="qq">${ic("flag")} Où en est VoltNav ?</div><div class="aa">${esc(r.name)} : ${r.current?`étape ${r.current.n} sur ${r.total}`:"prête à livrer"}</div><div class="dd">${r.current?`En cours : ${esc(r.current.short||r.current.text)}`:"Prête à livrer"}${fb?` · secours : ${esc(fb.name)}`:""}</div></a>` : "";
-  const w = working();
-  const q2 = `<a class="card q" href="#agents"><div class="qq">${ic("bot")} Que fait Claude ?</div>${w.length?w.slice(0,3).map(a=>`<div class="ag"><span class="pulse ${a.stale?"stale":""}"></span><span><span style="font-weight:600">${esc(a.task||"Tâche non renseignée")}</span><br><span class="sub">${esc(a.name)} · ${a.stale?"pas de nouvelle depuis "+ago(a.updated).replace("il y a ",""):ago(a.updated)}</span></span></div>`).join(""):`<div class="aa">Aucun agent actif</div>`}</a>`;
+  const ag = V.agents.map(a=>({a, st:agentState(a)})), act = ag.filter(x=>["working","waiting"].includes(x.st[0]));
+  const liveOk = srcState(src("agents")) === "ok";
+  const q2 = `<a class="card q" href="#agents"><div class="qq">${ic("bot")} Que fait Claude ? ${freshTag(liveOk?"agents":"file")}</div>${act.length?act.slice(0,3).map(({a,st})=>`<div class="ag"><span class="pulse ${st[0]==="working"?"":"stale"}"></span><span><span style="font-weight:600">${esc(a.task||"Tâche non renseignée")}</span><br><span class="sub">${esc(a.name)} · ${esc(st[1])}</span></span></div>`).join(""):`<div class="aa">État inconnu</div><div class="dd">${src("agents").missing?esc(src("agents").missing):"Aucune activité reçue récemment"}${V.agents.length?` · dernière information : ${ago(V.agents.map(a=>a.t||a.updated).sort().pop())}`:""}</div>`}</a>`;
   const bl = V.blocking;
   const q3 = `<a class="card q ${bl.length?"bad":"good"}" href="#livraison"><div class="qq">${ic("alert")} Qu'est-ce qui bloque ?</div><div class="aa">${bl.length?`${bl.length} bug${bl.length>1?"s":""} bloquant${bl.length>1?"s":""}`:"Rien de bloquant"}</div><div class="dd">${bl.length?esc(bl.map(p=>p.title).join(" ; ")):"Aucun bug bloquant confirmé. Les étapes restantes suivent leur ordre."}</div></a>`;
   const q4 = `<a class="card q ${ready.length?"acc":"good"}" href="#intervention"><div class="qq">${ic("user")} Dois-je intervenir ?</div><div class="aa">${ready.length?`Oui : ${ready.length} action${ready.length>1?"s":""}`:"Non, pas maintenant"}</div><div class="dd">${ready.length?esc(ready[0].what):soon.length?`Ensuite, après « ${esc(soon[0].after_label)} » : ${esc(soon[0].what)}`:""}${par.length?`<br>${par.length} essai${par.length>1?"s":""} possible${par.length>1?"s":""} en parallèle`:""}</div></a>`;
@@ -238,7 +262,7 @@ function stageRows(st, r){
 
 function stepRow(x, r){ const cur = r.current && r.current.id === x.id;
   const num = x.state==="validated" ? ic("check") : x.state==="blocking_bug" ? ic("x") : x.n;
-  return `<div class="step ${x.state} ${cur?"cur":""}"><span class="num">${num}</span><span>${esc(x.text)}</span><span>${stTag(x.state,x.state_label)}</span>${x.evidence?`<span class="ev2">${esc(x.evidence)}</span>`:""}</div>`; }
+  return `<div class="step ${x.state} ${cur?"cur":""}"><span class="num">${num}</span><span>${esc(x.text)}</span><span>${stTag(x.state,x.state_label)}</span>${x.evidence||x.source?`<span class="ev2">${x.source==="GitHub"?tag("t-acc","GitHub","check")+" ":""}${esc(x.evidence||"")}</span>`:""}</div>`; }
 
 function actRow(a){ return `<div class="act ${a.priority}"><div class="w">${esc(a.what)}</div>${a.after_label?`<div class="y">${tag("","Après : "+a.after_label,"clock")}</div>`:""}<div class="y">${esc(a.why||"")}</div>${a.how?`<div class="h">Comment : ${esc(a.how)}</div>`:""}<div class="h">${esc(wsName(a.ws))}${a.since?" · depuis "+fmt(a.since):""}</div></div>`; }
 
@@ -247,12 +271,18 @@ function overview(){
   const hero = r ? `<div class="card hero"><div class="eyebrow">Version en préparation</div><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:4px"><h2>${esc(r.name)}</h2><span class="sub">${r.current?`Étape actuelle : ${esc(r.current.text)}`:"Toutes les étapes sont validées"}</span></div>${stepper(r)}</div>` : "";
   const nexts = r ? [r.current, ...r.next].filter(Boolean) : [];
   const testNow = V.actions.filter(a => a.kind==="test" && a.ready && a.priority!=="later");
-  return `${hero}<div style="margin-top:14px">${answers()}</div>
+  const checks = (V.checks||[]).length ? `<div class="warn"><b>${ic("alert")} À vérifier : informations contradictoires ou anciennes</b><ul>${V.checks.map(c=>`<li>${esc(c)}</li>`).join("")}</ul></div>` : "";
+  return `${checks}${hero}<div style="margin-top:14px">${answers()}</div>
   <div class="grid two" style="margin-top:14px">
-   <div><div class="sec">${ic("chev")} Prochaines étapes<a class="more" href="#livraison">Toute la livraison</a></div><div class="card">${nexts.map(x=>stepRow(x,r)).join("")||'<div class="empty">Rien</div>'}</div></div>
+   <div><div class="sec">${ic("chev")} Prochaines étapes ${freshTag("file")}<a class="more" href="#livraison">Toute la livraison</a></div><div class="card">${nexts.map(x=>stepRow(x,r)).join("")||'<div class="empty">Rien</div>'}</div></div>
    <div><div class="sec">${ic("test")} Ce que tu peux tester maintenant<a class="more" href="#intervention">Tout</a></div><div class="card">${testNow.map(actRow).join("")||'<div class="empty">Rien à tester pour l\'instant</div>'}</div></div></div>
   ${r?`<div class="sec">${ic("layers")} Avancement de l'${esc(r.name)}<a class="more" href="#chantiers">Par chantier</a></div>${stageRows(r.stages, r)}<p class="note">Chaque ligne = sous-tâches de l'${esc(r.name)} ayant atteint ce niveau ÷ sous-tâches qui doivent l'atteindre. Les chantiers et sous-tâches reportés en ${esc(r.next_release||"version suivante")} ne comptent pas.</p>`:""}
-  <div class="sec">${ic("clock")} Activité récente<a class="more" href="#historique">Historique</a></div><div class="card list">${V.events.filter(e=>!["docs","build_cancelled","progress"].includes(e.kind)).slice(0,6).map(evRow).join("")||'<div class="empty">Rien</div>'}</div>`;
+  <div class="sec">${ic("clock")} Activité récente<a class="more" href="#historique">Historique</a></div><div class="card list">${V.events.filter(e=>!["docs","build_cancelled","progress"].includes(e.kind)).slice(0,6).map(evRow).join("")||'<div class="empty">Rien</div>'}</div>
+  <div class="sec">${ic("cpu")} Fraîcheur des sources</div>${sourcesCard()}`;
+}
+function sourcesCard(){
+  return `<div class="card">${(V.sources||[]).map(x=>{const st=srcState(x);return `<div class="src"><span class="d ${st}"></span><span>${esc(x.label)}${x.detail?` <span class="sub">(${esc(x.detail)})</span>`:""}</span><span class="sub">${st==="missing"?"indisponible":ago(x.t)}</span><span class="x">${st==="missing"?esc(x.missing||"Aucune donnée"):st==="stale"?"Données obsolètes : rien de neuf depuis "+fmt(x.t):"Dernière donnée "+fmt(x.t)}</span></div>`}).join("")}</div>
+  <p class="note">Le serveur interroge GitHub toutes les minutes ; l'activité en direct des agents arrive dès qu'elle se produit ; la page se met à jour toutes les 5 s.</p>`;
 }
 
 function livraison(){
@@ -262,7 +292,7 @@ function livraison(){
   const prs = {}; V.workstreams.filter(w=>r.workstreams.includes(w.id)).forEach(w => { const c = w.code; if (!c) return; (prs[c.pr] = prs[c.pr] || {...c, branch:w.branch, names:[], local:[]}).names.push(w.name); if (w.local) prs[c.pr].local.push(w.local); });
   const code = Object.values(prs).map(c=>`<tr><td>${ghLink("pull/"+c.pr,"#"+c.pr)}<div class="sub">${esc(c.names.join(", "))}</div></td><td class="mono">${esc(c.branch||"")}<div class="sub">→ ${esc(c.base)}</div></td><td>${c.local.length?esc(c.local.join("; ")):'<span class="sub">rien de déclaré</span>'}</td><td>${c.merged_at?tag("t-ok","fusionnée "+fmt(c.merged_at),"merge"):tag(c.pushed_unmerged?"t-warn":"",c.pushed_unmerged+" commit(s) poussé(s), non fusionné(s)")}${c.behind_base?`<div class="sub">${c.behind_base} commit(s) de retard sur la base</div>`:""}</td></tr>`).join("");
   return `<div class="card hero"><div class="eyebrow">${esc(r.name)} · périmètre gelé le ${fmt(r.frozen_at)}</div><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:4px"><h2>${r.current?`Étape ${r.current.n} sur ${r.total}`:"Prête à livrer"}</h2><span class="sub">${r.done} étape${r.done>1?"s":""} validée${r.done>1?"s":""} (${pct(r.readiness)})</span></div>${stepper(r)}<p class="sub" style="margin:14px 0 0">${esc(r.note||"")}</p></div>
-  <div class="sec">${ic("flag")} Étapes de livraison, dans l'ordre</div><div class="card">${r.steps.map(x=>stepRow(x,r)).join("")}</div>
+  <div class="sec">${ic("flag")} Étapes de livraison, dans l'ordre ${freshTag("file")}</div><div class="card">${r.steps.map(x=>stepRow(x,r)).join("")}</div>
   ${r.changelog||r.protocol?`<p class="note">${r.changelog?`Changelog : ${ghLink("blob/"+esc(r.source_branch||"main")+"/"+esc(r.changelog),esc(r.changelog.split("/").pop()))}`:""}${r.protocol?` · Procédure d'essai : ${ghLink("blob/"+esc(r.source_branch||"main")+"/"+esc(r.protocol),esc(r.protocol.split("/").pop()))}`:""}</p>`:""}
   <div class="sec">${ic("alert")} Problèmes suivis</div><div class="card">${probs||'<div class="empty">Aucun problème suivi</div>'}</div>
   <p class="note">Une étape non réalisée n'est pas un blocage : seul un « Bug bloquant confirmé » bloque la livraison.</p>
@@ -295,13 +325,20 @@ function intervention(){
 }
 
 function agents(){
-  const S = {working:["t-acc","Travaille"],waiting:["t-warn","Attend"],idle:["","Inactif"],done:["t-ok","Terminé"]};
-  return `<div class="grid two">${V.agents.map(a=>{const s=S[a.status]||["",a.status||"?"];
-   return `<div class="card pad"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(a.name)}</b>${tag(s[0],s[1])}${a.stale?tag("t-warn","pas de nouvelle depuis "+ago(a.updated).replace("il y a ",""),"clock"):""}</div>
-   <dl style="margin-top:10px"><dt>Tâche</dt><dd>${esc(a.task||"non renseignée")}</dd><dt>Chantiers</dt><dd>${esc((a.ws||[]).map(wsName).join(", ")||"—")}</dd>
-   <dt>Reste</dt><dd>${a.remaining!=null?esc(a.remaining)+" tâche"+(a.remaining>1?"s":""):'<span class="faint">non renseigné</span>'}</dd>
-   <dt>Dernier résultat</dt><dd>${esc(a.last_result||"—")}</dd><dt>Actualisé</dt><dd>${fmt(a.updated)} (${ago(a.updated)})</dd></dl></div>`}).join("")||'<div class="card empty">Aucun agent déclaré</div>'}</div>
-   <p class="note">Chaque agent déclare lui-même sa tâche (commande <code>agent</code>). Sans nouvelle depuis plus de 2 h, l'information est marquée ancienne : rien n'est extrapolé.</p>`;
+  const C = {working:"t-acc",waiting:"t-warn",silent:"",unknown:"t-warn",done:"t-ok",idle:""};
+  const card = a => { const st = agentState(a);
+    const steps = a.steps ? `<ul class="steps-mini">${a.steps.map(([k,x])=>`<li class="${k}">${k==="done"?"✓":k==="doing"?"✱":"○"} ${esc(x)}</li>`).join("")}</ul>` : "";
+    return `<div class="card pad"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(a.name)}</b>${tag(C[st[0]]||"",st[1])}${tag(a.source==="live"?"t-ok":"",a.source==="live"?"en direct":"déclaré")}</div>
+    <dl style="margin-top:10px"><dt>Tâche</dt><dd>${esc(a.task||"non renseignée")}${steps}</dd>
+    <dt>Reste</dt><dd>${a.remaining!=null?esc(a.remaining)+" étape"+(a.remaining>1?"s":""):'<span class="faint">non renseigné</span>'}${a.done!=null?` · ${a.done} faite${a.done>1?"s":""}`:""}</dd>
+    ${a.decision?`<dt>Attend</dt><dd>${tag("t-warn","ta décision")} ${esc(a.decision)}</dd>`:""}
+    <dt>Dernier résultat</dt><dd>${esc(a.last_result||"—")}${a.last_result_t?` <span class="sub">(${ago(a.last_result_t)})</span>`:""}</dd>
+    <dt>Branche</dt><dd>${a.branch?`<code>${esc(a.branch)}</code>`:"—"}${a.push?`<div class="sub">dernier push ${ago(a.push.t)} : ${esc(a.push.msg)}</div>`:""}</dd>
+    <dt>Actualisé</dt><dd>${fmt(a.t||a.updated)} (${ago(a.t||a.updated)})</dd></dl></div>`; };
+  const live = V.agents.filter(a=>a.source==="live"), decl = V.agents.filter(a=>a.source!=="live");
+  return `${sourcesCard()}<div class="sec">${ic("bot")} En direct (hooks des sessions) ${freshTag("agents")}</div><div class="grid two">${live.map(card).join("")||`<div class="card empty">${esc(src("agents").missing||"Aucune session active ces dernières 24 h")}</div>`}</div>
+   ${decl.length?`<div class="sec">${ic("doc")} Déclarés dans le fichier de suivi ${freshTag("file")}</div><div class="grid two">${decl.map(card).join("")}</div>`:""}
+   <p class="note">En direct : envoyé par le hook de chaque session (checklist, réponses, décisions, fin de tour), sans commit. « Silencieux » au-delà de 3 min sans événement ; une déclaration de plus de 2 h devient « État inconnu ». Rien n'est extrapolé.</p>`;
 }
 
 function wsRow(x, open){
@@ -362,7 +399,7 @@ function render(){
   const [page, arg] = (location.hash.slice(1) || "overview").split("/");
   const cur = PAGES.find(p=>p[0]===page && p[2]) ? page : "overview";
   const hot = V.actions.filter(a=>a.priority==="now"&&a.ready).length;
-  const navHtml = PAGES.map(([k,l,i])=>!i?`<div class="grp">${esc(l)}</div>`:`<a href="#${k}" class="${k===cur?"on":""}">${ic(i)}${l}${k==="intervention"&&hot?`<span class="n hot">${hot}</span>`:k==="agents"?`<span class="n">${working().length}</span>`:""}</a>`).join("");
+  const navHtml = PAGES.map(([k,l,i])=>!i?`<div class="grp">${esc(l)}</div>`:`<a href="#${k}" class="${k===cur?"on":""}">${ic(i)}${l}${k==="intervention"&&hot?`<span class="n hot">${hot}</span>`:k==="agents"?`<span class="n">${working().length||"?"}</span>`:""}</a>`).join("");
   $("#nav").innerHTML = navHtml; $("#nav2").innerHTML = navHtml;
   ["#pname","#pname2"].forEach(s=>$(s).textContent = V.name); ["#logo","#logo2"].forEach(s=>$(s).textContent = (V.name||"?")[0]);
   $("#sync").innerHTML = syncHtml(); $("#sync2").innerHTML = syncHtml().replace(/<br>.*$/s,"</span>");
@@ -389,7 +426,7 @@ async function poll(){
   } catch (e) { state = {...state, unreachable:true}; render(); }
 }
 render();
-if (V.live) { poll(); setInterval(poll, 15000); }
+if (V.live) { poll(); setInterval(poll, 5000); }
 })();
 </script>
 </body>

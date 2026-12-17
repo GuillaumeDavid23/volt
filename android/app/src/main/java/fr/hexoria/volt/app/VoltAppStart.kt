@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import android.app.Application
+import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
 import fr.hexoria.volt.app.ui.VoltRouteVehicle
@@ -33,6 +34,7 @@ object VoltAppStart {
         VoltNavVoice.init(app)
         // Android Auto reads Home and Work through libs/ev, without depending on the app module.
         PlaceShortcutProvider.source = PlaceShortcutSource { VoltPlaceStore.get(app, it) }
+        VoltDiagnostics.install(app)
     }
 
     /** Once the maps are ready (MapsReadiness), on the main thread: the core can be called. */

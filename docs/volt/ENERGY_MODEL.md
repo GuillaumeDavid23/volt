@@ -143,7 +143,7 @@ Lecture honnête : la physique explique la plus grande partie de l'écart (3,7 �
   - lecture : température, vent (force, direction), pluie de l'heure suivante (ou des 6 h suivantes ÷ 6) ; heure de passage = départ + temps du routeur ; prévision à moins de 40 km et 3 h ;
   - hors ligne : dernière prévision gardée (`CACHED_FORECAST` au-delà de 3 h), sinon **défaut saisonnier** (normales mensuelles du nord de la France, −3 °C la nuit), marqué `SEASONAL_DEFAULT` dans le rapport et élargissant la marge ;
   - la navigation n'attend jamais la météo : le plan est calculé tout de suite (cache ou défaut), la prévision sert aux calculs suivants (arrivée en navigation, alertes, plan suivant).
-- Température lue sur la voiture : utilisée quand la batterie en fournit une (`BatteryState.outsideTempC`), prioritaire sur la prévision autour de la voiture.
+- **Température lue sur la voiture** (règle du 17/12 soir, `energy/OutsideTemperature.kt`) : une lecture est **fiable et récente** quand elle vient de la voiture (`DataOrigin.MEASURED` : OBD2 ou hôte Android Auto ; jamais simulée, saisie ni estimée), qu'elle est comprise entre −35 et 50 °C (−40 °C est la valeur d'un capteur en défaut) et qu'elle a au plus **10 min** (et pas plus de 5 s dans le futur). Une lecture fiable l'emporte sur la prévision pour les tronçons parcourus dans les **30 min** qui suivent la lecture (≈ 30-60 km) ; au-delà, la prévision l'emporte ; sans prévision, la lecture est reportée et marquée `MEASURED_EXTRAPOLATED` (part d'incertitude 8 %, contre 5 % pour une mesure près de la voiture et 4 % pour une prévision fraîche), jamais présentée comme mesurée là-bas. Une lecture non fiable est ignorée partout (autonomie comprise : la bande reste « modèle seul »). Aujourd'hui **aucun producteur ne remplit `outsideTempC`** (le PID D434 n'est pas ajouté : il changerait l'empreinte du profil) : la règle est prête et testée (`OutsideTemperatureTest`), sans effet sur l'app tant qu'aucune source n'existe.
 
 ## 5. Incertitude, prudence et recalcul en trajet
 
@@ -151,6 +151,7 @@ Lecture honnête : la physique explique la plus grande partie de l'écart (3,7 �
 - Prévision prudente = centrale × (1 + part) ; l'écart (prudente − centrale) d'une portion entre deux recharges est sa **marge d'incertitude**.
 - Planification : **un seul mécanisme de prudence**. Chaque portion compte l'énergie centrale ; la marge à l'arrivée (borne ou destination) est le plus grand de deux nombres : le minimum habituel (10 % à une borne, 15 % à la destination) ou 5 % plus l'écart de la portion. La candidate 2 additionnait les deux (énergie prudente **et** minimum complet) : sur un Royan synthétique de décembre (681 km, 118 km/h, défaut saisonnier), 5 recharges et 543 min, contre 4 et 499 min avec l'ancien moteur. Avec un seul mécanisme : 5 recharges et 512 min. Les 13 min restantes viennent du froid (233 Wh/km au centre contre 218) et d'un écart d'environ 16 points sur les portions de 130 km : c'est physique, pas un empilement. Non vérifié sur route. Un contrôle de route raté relève les deux nombres (`marginRaisePercent`), pour que la relance ait toujours un effet. Le plancher dur du contrôle (5 %) porte sur l'arrivée prudente (centrale − écart). Les niveaux affichés dans le plan sont maintenant les centraux.
 - En navigation (`InTripEnergy`) : à chaque lecture, énergie réellement perdue (baisse de SOC × kWh par point, ou compteur `ObservedEnergySource` quand il couvre au moins 80 % du temps) contre énergie prévue pour la distance parcourue. Rapport = 1 + (observé / prévu − 1) × prévu / (prévu + a priori), a priori 2 kWh avec le SOC entier (un point arrondi au début ne fait pas basculer), 0,5 kWh avec le compteur ; borné à [0,7 ; 1,8]. Un nouvel itinéraire garde ce qui a été appris ; une recharge repart de zéro. L'arrivée centrale et la prudente (incertitude réduite par les km observés, plus l'erreur de lecture : 2 points pour un niveau saisi) sont recalculées à chaque lecture sur la **route restante** (pentes, vitesses, météo).
+- **Changement d'itinéraire en trajet** : un itinéraire reconstruit (nouvelle destination, arrêt ajouté ou retiré, recalcul) est annoncé par l'app (`VoltVehicle.routeChanged()`, écouteur de route construite) ; la correction clôt alors sa fenêtre à la dernière lecture sur l'ancien itinéraire. Sans annonce, une énergie restante qui **baisse** de plus de 2 kWh et de plus de 3 fois ce que la batterie a perdu depuis la lecture précédente est aussi traitée comme un nouvel itinéraire (destination plus proche) ; avant, ces kWh comptaient comme roulés et écrasaient le rapport observé/prévu. Seule la portion roulée sur chaque itinéraire est comparée.
 - Si l'arrivée prudente passe sous la réserve : l'écran principal passe en « arrivée basse » (le pourcentage affiché reste le central) et les alertes de recharge existantes (`ChargeOutlook`, qui reçoivent maintenant le rapport observé/prévu) prennent le relais pour proposer une recharge. Les arrêts du conducteur ne sont jamais retirés ; aucun arrêt n'est modifié automatiquement en roulant.
 - Écran secondaire : `VoltVehicle.energyReport(segments, elevationKnown)` renvoie un `EnergyReport` en lecture seule (prévision, contributions, sources et replis, état de calibration, version du moteur, correction en trajet). L'écran « labo » est à construire par un autre chantier.
 
@@ -160,6 +161,8 @@ Lecture honnête : la physique explique la plus grande partie de l'écart (3,7 �
 - Facteur global = médiane pondérée par les km des fenêtres retenues, rétrécie vers le modèle physique : 1 + (médiane − 1) × km / (km + 100). Fenêtre aberrante (au-delà de 3 écarts absolus médians, dès 4 fenêtres ; ou rapport hors [0,6 ; 1,6]) ignorée. Pas de plus de 0,15 par fenêtre, facteur borné à [0,75 ; 1,6]. 40 fenêtres gardées.
 - Bandes : vitesse (ville < 45, route < 75, voie rapide < 100, autoroute), température (< 2, < 10, < 20, au-delà), pluie ; chaque bande ajuste le facteur global avec un a priori plus fort (80 km) et seulement avec 30 km de données dans la bande.
 - Sans OBD2 : les niveaux saisis au départ, aux arrêts et à l'arrivée alimentent l'apprentissage comme avant, marqués « estimé ».
+- **Exclusions** (`ConsumptionLearner`, tests `CalibrationExclusionTest`) : une fenêtre compare l'énergie réellement perdue à l'énergie du modèle **pour la distance que le GPS a vue**, jamais à une prévision de trajet : une navigation annulée ou une destination changée ne la biaise pas (comparaison sur la seule portion roulée). Elle est écartée quand un niveau n'est pas fiable (estimé, simulé, non vérifié), quand la voiture a chargé, quand un tronçon a roulé plus de 5 min sans GPS, quand le GPS a manqué **plus de 10 % du temps** de la fenêtre (petits trous additionnés, nouveau), ou quand le rapport est absurde. Les fenêtres ne vivent qu'en mémoire : un arrêt forcé du processus clôt la fenêtre ouverte (le premier niveau après redémarrage en ouvre une nouvelle ; une estimation reprise n'en termine jamais une).
+- **Pas de surcorrection** (vérifié par test) : un seul trajet, même à +55 %, déplace le facteur de 0,15 au plus et n'est **pas appliqué** (actif après 2 fenêtres et 40 km) ; ensuite médiane pondérée rétrécie vers la physique, aberrants écartés, facteur borné à [0,75 ; 1,6].
 - Persistance : `volt_garage.json`, clé `learned` versionnée (`engine`, `samples`, `legacyFactor`). **Migration** : un facteur appris contre `energy-1` est gardé en `legacyFactor`, **non appliqué** (il compensait le froid, le chauffage et les pentes que le nouveau modèle compte déjà) ; l'apprentissage repart du modèle physique. Le facteur global d'avant le garage (Alpha 2) suit le même chemin.
 
 ## 7. Tests (tous synthétiques)
@@ -175,3 +178,41 @@ Nouveaux tests JVM (`libs/ev/src/test/.../energy/`) : physique (somme des contri
 5. Paramètres sans source spécifique : Crr, rendements, récupération max, auxiliaires, pertes habitacle. À calibrer par les trajets mesurés, jamais par un trajet isolé.
 6. Kona et véhicules du catalogue ouvert : défauts de classe tant qu'aucune source Cd·A / masse n'est citée.
 7. La température batterie (D877) et le SOH (D860) restent hors calcul tant que leur décodage n'est pas validé.
+8. Aucune source de température extérieure n'alimente encore `BatteryState.outsideTempC` (§4).
+
+## 9. Une seule capacité (`BatteryCapacity`)
+
+`android/libs/ev/.../BatteryCapacity.kt`. Toutes les conversions kWh ↔ points passent par `BatteryCapacity.of(capacité utile nominale, lecture)` :
+
+| Grandeur | Champ | Source |
+|---|---|---|
+| Capacité brute | `grossKwh` | catalogue, affichage seulement, jamais dans un calcul (nulle aujourd'hui : non renseignée dans les profils) |
+| Capacité utile nominale | `nominalUsableKwh` | catalogue (`VehicleProfile.usableCapacityKwh`, batterie neuve) |
+| Capacité effective validée | `effectiveKwh` | énergie lue et vérifiée (`EnergyCheck`) ÷ niveau × 100 → `MEASURED_ENERGY` (« measured ») ; sinon nominale × SOH validé → `SOC_AND_HEALTH` (« validated_soh ») ; sinon nominale → `SOC_AND_NEW_CAPACITY` (« catalogue »). **Jamais au-dessus de la nominale.** |
+| SOH | `appliedSohPercent` | renseigné seulement quand il a servi (`SOC_AND_HEALTH`). Jamais appliqué sur une énergie mesurée, jamais transmis aux consommateurs (ils reçoivent `effectiveKwh`) |
+| Énergie disponible | `availableKwh(lecture)` | niveau × effective (l'énergie vérifiée elle-même quand la lecture en a une) |
+
+Une estimation de `SocEstimator` porte la capacité de la lecture fiable d'où elle part (`BatteryState.capacity`), si bien que ses points valent les mêmes kWh que ceux de l'autonomie et de l'arrivée.
+
+| Consommateur | Avant | Après |
+|---|---|---|
+| Autonomie (`RangeEstimator`, tableau de bord) | énergie mesurée / niveau × nominale × SOH / niveau × nominale, sans plafond | `BatteryCapacity.availableKwh` (mêmes règles, effective plafonnée à la nominale) |
+| Niveau estimé (`SocEstimator`) | **nominale** (écart du §6.5 de la contre-expertise) | effective de la lecture d'ancrage, portée par l'estimation |
+| Apprentissage (`ConsumptionLearner`) | `RangeEstimator.energyKwh` (nominale × SOH ou mesurée) | `BatteryCapacity` (identique, plafond compris) |
+| Arrivée en navigation (`VoltVehicle`, `InTripEnergy`) | `RangeEstimator.capacityKwh`, sans plafond | effective |
+| Labo énergétique (`EnergyReport.kwhPerPoint`) | `capacityKwh`, sans plafond | effective |
+| Planificateur, contrôle de route, recalcul après recharge, itinéraires comparés, remplacement de borne | `planningProfile()` = min(capacityKwh, nominale) | `planningProfile()` = effective (inchangé en valeur) |
+| Première borne (`VoltTripInputs` → `FirstCharger`) | nominale | effective (`planningProfile`) |
+| Alertes de recharge (`DrivingAlertCenter` → `ChargeOutlook`) | nominale | effective (`planningProfile`) |
+| kWh des arrêts pour le coût (`VoltChargeOffer`) | nominale | capacité du plan (`profileOfPlan`) |
+| Énergie de départ du coût (`VoltRouteCost`) | niveau × nominale | `VoltVehicle.capacity().energyAtKwh` |
+| Durée de validité d'un niveau saisi en roulant | nominale | effective |
+| Télémétrie `trip_start` | `usable_kwh` (nominale), `soh_pct` brut | en plus `effective_kwh`, `capacity_source`, `applied_soh_pct` |
+| `EnergyCheck` (plausibilité 50-105 %) | nominale | nominale (voulu : référence catalogue) |
+| Clé de trajet (`TripKey`), `session_start.usable_kwh`, ligne « base SOH » du labo OBD2 (D860 non validé, affichage) | nominale | inchangé (identité ou affichage, aucun calcul) |
+
+Test `BatteryCapacityTest.noConsumerAppliesTheSohTwice` : avec un SOH validé de 80 %, le profil de planification, l'autonomie, l'arrivée, l'estimation reportée et l'apprentissage comptent tous 46,3 × 0,8 kWh, jamais × 0,8 une seconde fois ; il échoue si un consommateur réduit l'énergie deux fois. Le point réel de la e-208 (D865 13,52 kWh à 37,57 %, D860 90,56 %) donne une effective de 35,99 kWh **si** `EnergyCheck` valide un jour D865 ; tant qu'il ne l'a pas fait, la e-208 reste en « catalogue » (46,3 kWh) et rien ne change sur la voiture. La question 36 kWh contre 41,9 attendus reste ouverte : c'est `EnergyCheck` qui tranchera.
+
+## 10. Arrivée par portion pour un trajet avec recharges
+
+`PlanCheckResult.arrivals()` → `PlanArrivals` : pour chaque portion (départ → borne 1 → … → destination), niveau de départ, arrivée **centrale**, arrivée prudente (centrale − écart de la portion), niveau visé à la borne, kWh, distance. Chaque portion part du niveau visé à la borne précédente : si le conducteur charge plus ou moins, les portions suivantes changent, d'où une comparaison prévision / réalité **portion par portion**. Champs de télémétrie : `docs/volt/TEST_TELEMETRY.md`, « Trajets avec recharges ». Test : `PlanArrivalsTest`.

@@ -59,9 +59,22 @@ class InTripEnergy(
     private var lastRemainingKwh = Double.NaN
     private var closedObserved = 0.0
     private var closedPredicted = 0.0
+    private var lastSoc = Double.NaN
+    private var routeChangePending = false
+
+    /**
+     * The route changed (another destination, a stop added or removed, a reroute): the next reading closes the window
+     * on the old route and opens one on the new. Without it a shorter new route would look like kilometres driven.
+     */
+    @Synchronized
+    fun routeChanged() {
+        routeChangePending = true
+    }
 
     @Synchronized
     fun reset() {
+        lastSoc = Double.NaN
+        routeChangePending = false
         startSoc = Double.NaN
         startRemainingKwh = Double.NaN
         startMeterKwh = null
@@ -84,6 +97,7 @@ class InTripEnergy(
         if (!socPercent.isFinite() || !remainingKwh.isFinite() || !(kwhPerPoint > 0)) return null
         updateWindow(socPercent, remainingKwh, kwhPerPoint)
         lastRemainingKwh = remainingKwh
+        lastSoc = socPercent
         val meterUsed = meterUsedKwh()
         val fromMeter = meterUsed != null
         val observed = closedObserved + (meterUsed ?: ((startSoc - socPercent) * kwhPerPoint))
@@ -98,12 +112,18 @@ class InTripEnergy(
         return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, prudent < reservePercent)
     }
 
-    /** A new window on the first reading, a new route or a charge; a switch to the meter once it answers. */
+    /**
+     * A new window on the first reading, a new route or a charge; a switch to the meter once it answers. A new route
+     * is announced ([routeChanged]) or seen: the energy left grew, or fell by far more than the battery lost since the
+     * last reading (a closer destination). The old window is closed at the last reading on the old route.
+     */
     private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double) {
-        val newRoute = lastRemainingKwh.isFinite() && remainingKwh > lastRemainingKwh + NEW_ROUTE_KWH
+        val newRoute = routeChangePending || otherRoute(socPercent, remainingKwh, kwhPerPoint)
+        routeChangePending = false
         val charged = startSoc.isFinite() && socPercent > startSoc + CHARGE_POINTS
         if (!startSoc.isFinite() || newRoute || charged) {
-            if (startSoc.isFinite() && !charged) closeWindow(socPercent, kwhPerPoint)
+            val closeAt = if (lastSoc.isFinite()) lastSoc else socPercent
+            if (startSoc.isFinite() && !charged) closeWindow(closeAt, kwhPerPoint)
             openWindow(socPercent, remainingKwh)
         } else if (startMeterKwh == null && usableMeter() != null) {
             // The meter became usable mid-window (current sign established, enough coverage): the stretch so far is
@@ -112,6 +132,15 @@ class InTripEnergy(
             closeWindow(socPercent, kwhPerPoint)
             openWindow(socPercent, remainingKwh)
         }
+    }
+
+    /** The energy left grew, or fell by far more than the battery lost since the last reading. */
+    private fun otherRoute(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
+        if (!lastRemainingKwh.isFinite()) return false
+        val longer = remainingKwh > lastRemainingKwh + NEW_ROUTE_KWH
+        val socDropKwh = if (lastSoc.isFinite()) ((lastSoc - socPercent) * kwhPerPoint).coerceAtLeast(0.0) else 0.0
+        val shorter = remainingKwh < lastRemainingKwh - maxOf(SHORTER_ROUTE_KWH, SHORTER_ROUTE_FACTOR * socDropKwh)
+        return longer || shorter
     }
 
     private fun openWindow(socPercent: Double, remainingKwh: Double) {
@@ -154,6 +183,13 @@ class InTripEnergy(
 
         /** The energy still to drive grew by more than this: another route (reroute, stop added). */
         const val NEW_ROUTE_KWH = 0.5
+
+        /**
+         * The energy still to drive fell by more than this and more than [SHORTER_ROUTE_FACTOR] times what the battery
+         * lost since the last reading: another, shorter route, not driving (readings come every few seconds).
+         */
+        const val SHORTER_ROUTE_KWH = 2.0
+        const val SHORTER_ROUTE_FACTOR = 3.0
         const val CHARGE_POINTS = 1.5
     }
 }

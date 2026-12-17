@@ -1,9 +1,11 @@
 package fr.hexoria.volt.ev.range
 
+import fr.hexoria.volt.ev.BatteryCapacity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.TripConditions
+import fr.hexoria.volt.ev.energy.OutsideTemperature
 
 /** Where the energy behind a range comes from, best first. Shown to the driver. */
 enum class EnergyBasis {
@@ -74,40 +76,36 @@ object RangeEstimator {
     const val MODEL_SPREAD = 0.20
 
     /**
-     * Remaining energy for [battery] with a vehicle of [usableCapacityKwh] (new battery). The same rule feeds the
-     * range and the consumption learning, so both speak of the same kWh.
+     * Remaining energy for [battery] with a vehicle of [usableCapacityKwh] (new battery, catalogue), and its basis:
+     * [BatteryCapacity.of] then [BatteryCapacity.availableKwh], the one rule every consumer shares.
      */
     @JvmStatic
     fun energyKwh(battery: BatteryState, usableCapacityKwh: Double): Pair<Double, EnergyBasis> {
-        battery.energyKwh?.let { return it to EnergyBasis.MEASURED_ENERGY }
-        val level = battery.socPercent / PERCENT
-        battery.sohPercent?.let { return level * usableCapacityKwh * it / PERCENT to EnergyBasis.SOC_AND_HEALTH }
-        return level * usableCapacityKwh to EnergyBasis.SOC_AND_NEW_CAPACITY
+        val capacity = BatteryCapacity.of(usableCapacityKwh, battery)
+        return capacity.availableKwh(battery) to capacity.basis
     }
 
-    /**
-     * Energy of a full battery in the same terms as [energyKwh]: what one SoC point is worth for this reading. Falls
-     * back to [usableCapacityKwh] near 0 %, where the ratio says nothing.
-     */
+    /** What 100 SoC points are worth for this reading: [BatteryCapacity.effectiveKwh]. */
     @JvmStatic
-    fun capacityKwh(battery: BatteryState, usableCapacityKwh: Double): Double {
-        if (battery.socPercent < MIN_SOC_FOR_RATIO) return usableCapacityKwh
-        return energyKwh(battery, usableCapacityKwh).first / battery.socPercent * PERCENT
-    }
+    fun capacityKwh(battery: BatteryState, usableCapacityKwh: Double): Double =
+        BatteryCapacity.of(usableCapacityKwh, battery).effectiveKwh
 
     /**
      * @param learned whether the estimator's correction factor rests on enough real driving
      * ([LearnedConsumption.active]); the band then narrows.
      */
     @JvmStatic
+    @JvmOverloads
     fun estimate(
         battery: BatteryState,
         usableCapacityKwh: Double,
         estimator: EnergyConsumptionEstimator,
         learned: Boolean,
+        nowMs: Long = battery.timestampMs,
     ): RangeEstimate? {
         val (energy, energyBasis) = energyKwh(battery, usableCapacityKwh)
-        val temperature = battery.outsideTempC
+        // Only a reliable, recent car reading counts as a known temperature (OutsideTemperature).
+        val temperature = OutsideTemperature.of(battery, nowMs)?.tempC
         val basis = when {
             learned -> ConsumptionBasis.LEARNED
             temperature != null -> ConsumptionBasis.MODEL_AT_TEMPERATURE
@@ -149,8 +147,6 @@ object RangeEstimator {
     private fun whKmAt(estimator: EnergyConsumptionEstimator, speedKmh: Double, conditions: TripConditions): Double =
         estimator.segmentKwh(RouteSegment(PER_KM_DISTANCE, speedKmh), conditions) / PER_KM_DISTANCE * WH_PER_KWH
 
-    private const val PERCENT = 100.0
-    private const val MIN_SOC_FOR_RATIO = 1.0
     private const val WH_PER_KWH = 1000.0
     private const val PER_KM_DISTANCE = 100.0
 }

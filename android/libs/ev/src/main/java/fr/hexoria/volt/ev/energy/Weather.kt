@@ -16,6 +16,12 @@ enum class WeatherSource {
     /** Outside temperature read on the car (used for the place where the car is). */
     MEASURED,
 
+    /**
+     * The car's reading used beyond [OutsideTemperature.NEAR_MS] because no forecast covers the segment: an
+     * assumption that the weather holds, never a measure there.
+     */
+    MEASURED_EXTRAPOLATED,
+
     /** MET Norway forecast fetched for this trip. */
     FORECAST,
 

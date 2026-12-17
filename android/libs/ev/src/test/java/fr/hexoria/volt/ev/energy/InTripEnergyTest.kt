@@ -77,4 +77,31 @@ class InTripEnergyTest {
         assertTrue(e.centralArrivalSocPercent > 15.0)
         assertTrue(e.belowReserve)
     }
+
+    /**
+     * Destination changed to a closer one: the energy left drops at once. Without a new window those kWh would count
+     * as driven and the ratio would collapse; the trip is compared on the portion driven on each route only.
+     */
+    @Test
+    fun aCloserDestinationIsNotMistakenForDriving() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        trip.observe(80.0, 10.0, perPoint, 0.0)
+        val before = trip.observe(76.0, 8.3, perPoint, 0.0)!! // 1.7 kWh predicted, 4 points (1.68 kWh) used
+        val after = trip.observe(76.0, 3.0, perPoint, 0.0)!! // new destination: 3 kWh left
+        assertEquals(before.predictedKwh, after.predictedKwh, 1e-9)
+        assertEquals(before.ratio, after.ratio, 1e-9)
+        val later = trip.observe(74.0, 2.2, perPoint, 0.0)!!
+        assertEquals(before.predictedKwh + 0.8, later.predictedKwh, 1e-9)
+    }
+
+    @Test
+    fun anAnnouncedRouteChangeClosesTheWindowEvenWhenTheEnergyLeftLooksPlausible() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        trip.observe(80.0, 10.0, perPoint, 0.0)
+        val before = trip.observe(76.0, 8.3, perPoint, 0.0)!!
+        trip.routeChanged()
+        // 1 kWh less on the new route: within what driving could explain, only the announcement tells.
+        val after = trip.observe(76.0, 7.3, perPoint, 0.0)!!
+        assertEquals(before.predictedKwh, after.predictedKwh, 1e-9)
+    }
 }

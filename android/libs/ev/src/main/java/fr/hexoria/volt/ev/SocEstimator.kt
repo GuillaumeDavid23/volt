@@ -13,7 +13,9 @@ import fr.hexoria.volt.ev.range.EnergySegment
  * reading re-anchors it ([anchor]), so an OBD2 measure corrects the estimate as soon as it arrives.
  *
  * @param kwhFor energy for a stretch of [km] at [speedKmh], from the vehicle model.
- * @param capacityKwh usable capacity of the current vehicle.
+ * @param capacityKwh nominal usable capacity of the current vehicle (catalogue). Points are converted with the
+ * [BatteryCapacity] of the anchor reading (checked energy or validated SoH when it has them), the same one the range
+ * and the arrival use; the estimate carries it ([BatteryState.capacity]) so its points keep their kWh value.
  * @param rawKwhFor the same energy without learned correction, reported to the learning ([EnergySegment]).
  */
 class SocEstimator(
@@ -40,6 +42,7 @@ class SocEstimator(
      */
     private var lastFixAtMs: Long? = null
     private var anchorReading: BatteryState? = null
+    private var anchorCapacity: BatteryCapacity? = null
 
     /**
      * Called with each stretch between two reliable levels (consumption learning, Smart Range), outside the lock.
@@ -95,6 +98,7 @@ class SocEstimator(
         synchronized(this) {
             anchorSoc = Double.NaN
             anchorReading = null
+            anchorCapacity = null
         }
         invalidate()
     }
@@ -114,6 +118,7 @@ class SocEstimator(
         val gap = lastFixAtMs?.let { reading.timestampMs - it } ?: 0L
         lastUnknownMs = unknownMs + if (gap > MAX_FIX_GAP_MS) gap else 0L
         anchorReading = reading
+        anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
         anchorUncertainty = when (reading.trust) {
             DataTrust.VALIDATED_ON_VEHICLE, DataTrust.SIMULATED -> MEASURED_POINTS
@@ -145,6 +150,7 @@ class SocEstimator(
                 return@synchronized null
             }
             anchorReading = null
+            anchorCapacity = estimate.capacity
             anchorSoc = estimate.socPercent
             anchorUncertainty = error
             anchorMs = estimate.timestampMs
@@ -188,8 +194,10 @@ class SocEstimator(
 
     /** The new estimate, or null when nothing visible changed (refresh() runs on every read). */
     private fun update(now: Long): BatteryState? {
-        val capacity = capacityKwh()
-        if (!(capacity > 0)) return null
+        val nominal = capacityKwh()
+        if (!(nominal > 0)) return null
+        val carried = anchorCapacity?.takeIf { it.nominalUsableKwh == nominal } ?: BatteryCapacity.catalogue(nominal)
+        val capacity = carried.effectiveKwh
         val usedPoints = usedKwh / capacity * 100
         val since = lastFixAtMs?.let { maxOf(0L, now - it) } ?: maxOf(0L, now - anchorMs)
         val unseen = (unknownMs + if (since > MAX_FIX_GAP_MS) since else 0L) / MS_PER_MIN
@@ -209,6 +217,7 @@ class SocEstimator(
             validUntilMs = if (uncertainty > MAX_UNCERTAINTY_POINTS) anchorMs else null,
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertainty,
+            capacity = carried,
         )
         val previous = lastPublished
         if (previous != null && sameAs(previous, reading)) return null

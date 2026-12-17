@@ -82,6 +82,13 @@ data class WindowWeather(val tempC: Double?, val wet: Boolean)
  * [MIN_FACTOR]..[MAX_FACTOR]: one odd trip (towing, snow, a wrong typed level) cannot swing the estimates. The energy
  * of a stretch is counted as the range counts it ([RangeEstimator.energyKwh]), so a measured energy or a SoH is never
  * applied twice. The app applies the learned factors to the energy model, so predictions arrive with them already in.
+ *
+ * Calibration exclusions (docs/volt/ENERGY_MODEL.md §6): a window only ever compares the energy really used with the
+ * model's energy **for the distance GPS saw driven**, never with a trip prediction, so a cancelled navigation or a
+ * changed destination cannot bias it. A window is dropped when: a level is not reliable (estimate, simulator,
+ * unchecked); the car charged; one stretch was driven more than [MAX_UNSEEN_MS] without GPS, or GPS missed more than
+ * [MAX_UNSEEN_SHARE] of the window's time (many short gaps); the ratio is absurd. Windows live in memory only: a
+ * process kill ends the open window (the first level after a restart starts a new one, [SocEstimator.anchor]).
  */
 class ConsumptionLearner(
     private val capacityKwh: () -> Double,
@@ -95,6 +102,7 @@ class ConsumptionLearner(
     private var km = 0.0
     private var driveS = 0.0
     private var measuredOnly = true
+    private var unseenMs = 0L
 
     /** The current knowledge; set when the vehicle changes. */
     var learned: LearnedConsumption = LearnedConsumption()
@@ -130,23 +138,32 @@ class ConsumptionLearner(
         rawKwh += segment.rawPredictedKwh ?: (segment.predictedKwh / learned.effectiveFactor)
         km += segment.km
         driveS += segment.driveS
+        unseenMs += segment.unseenMs
         measuredOnly = measuredOnly && measured(segment.start) && measured(segment.end)
         val first = windowStart ?: return
         val drop = first.socPercent - segment.end.socPercent
         if (!windowComplete(drop)) return
-        val observedKwh = observedKwh(first, segment.end) ?: return restart(segment.end)
+        // Ends counted differently, or GPS missed too much: the window teaches nothing.
+        val observedKwh = observedKwh(first, segment.end)?.takeIf { trackedEnough(first, segment.end) }
+            ?: return restart(segment.end)
         // The prediction used the factor applied at the time: the sample compares with the raw model.
         learn(observedKwh / rawKwh, km, measuredOnly)
         restart(segment.end)
+    }
+
+    /** GPS saw enough of the window: otherwise the prediction misses driving the battery paid for. */
+    private fun trackedEnough(first: BatteryState, end: BatteryState): Boolean {
+        val elapsedMs = end.timestampMs - first.timestampMs
+        return elapsedMs > 0 && unseenMs <= elapsedMs * MAX_UNSEEN_SHARE
     }
 
     private fun windowComplete(dropPoints: Double) =
         km >= MIN_WINDOW_KM && dropPoints >= MIN_DROP_POINTS && predictedKwh > 0
 
     /**
-     * Energy used between two levels, in the same kWh as the range ([RangeEstimator.energyKwh]): a measured energy, or
-     * level × capacity (× SoH). Null when the two ends are not counted the same way: mixing a measured end with a
-     * computed one would count the battery's ageing on one side only.
+     * Energy used between two levels, in the same kWh as the range ([RangeEstimator.energyKwh], i.e.
+     * [fr.hexoria.volt.ev.BatteryCapacity]): a checked energy, or level × effective capacity. Null when the two ends
+     * are not counted the same way: mixing a measured end with a computed one would count ageing on one side only.
      */
     private fun observedKwh(start: BatteryState, end: BatteryState): Double? {
         val (startKwh, startBasis) = RangeEstimator.energyKwh(start, capacityKwh())
@@ -191,6 +208,7 @@ class ConsumptionLearner(
         rawKwh = 0.0
         km = 0.0
         driveS = 0.0
+        unseenMs = 0L
         measuredOnly = true
     }
 
@@ -204,6 +222,9 @@ class ConsumptionLearner(
         const val MIN_DROP_POINTS = 8.0
         const val CHARGE_TOLERANCE_POINTS = 1.5
         const val MAX_UNSEEN_MS = 5 * 60_000L
+
+        /** Share of a window's time GPS may miss in total (short gaps added up). */
+        const val MAX_UNSEEN_SHARE = 0.1
         const val MIN_RATIO = 0.6
         const val MAX_RATIO = 1.6
 

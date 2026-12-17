@@ -108,7 +108,7 @@ object VoltRouteCost {
         } else {
             VoltVehicle.freshBattery()?.socPercent
         }
-        val start = startSoc?.let { it / 100 * VoltVehicle.profile.usableCapacityKwh }
+        val start = startSoc?.let { VoltVehicle.capacity().energyAtKwh(it) }
         val cost = RouteCostQuote.electric(
             consumedKwh(distM, timeS),
             start,

@@ -180,7 +180,12 @@ object VoltSetup {
 
             // A real car is only queried with a profile the driver picked: never a default one.
             address != null && chosen != null && hasConnectPermission(app) &&
-                ObdOwnership.mayRead(VoltGarage.selected(app), address, chosen.energyProfile?.id) ->
+                ObdOwnership.mayRead(
+                    VoltGarage.selected(app),
+                    address,
+                    chosen.energyProfile?.id,
+                    onlyElectric = VoltGarage.get(app).vehicles.count { it.powertrain.hasBattery } == 1,
+                ) ->
                 ObdVehicleDataProvider(transport(app, address), chosen, DataOrigin.MEASURED, obdLog)
 
             else -> null

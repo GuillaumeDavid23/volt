@@ -44,6 +44,10 @@ Captures (Robolectric, clair, sombre, français) : scènes `40-a3-*` à `45-a3-*
 4. Écran véhicule > Recharger : démarrer à 30 %, changer la puissance, « Je repars » préréglé sur l'estimation.
 5. Un trajet guidé de plus de 5 minutes, puis arrêt du guidage : le volet de retour apparaît une fois sur la carte.
 
+## 4 bis. Correctif du 17/12 (relecture avant livraison)
+
+Régression OBD2 trouvée en relisant J1 avec J2 : un véhicule choisi dans le catalogue ouvert (identifiant `openev:…`) ne correspondait jamais à l'identifiant du profil OBD2 du laboratoire (`peugeot-e208-2020`), donc l'adaptateur n'était jamais lu, même après l'avoir associé. Nouvelle règle (`ObdOwnership.mayRead`) : un adaptateur associé à un véhicule est lu pour ce véhicule ; un véhicule issu d'un profil VoltNav doit utiliser ce profil dans le laboratoire ; un véhicule du catalogue ouvert ou saisi à la main est lu une fois l'adaptateur associé, ou sans association s'il est le seul véhicule électrique du garage. Test `anOpenCatalogueCarIsReadOncePairedOrWhenItIsTheOnlyElectricOne`.
+
 ## 5. Tests lancés cette nuit
 
 - `libs/ev` : 507 tests JVM, 0 échec ; ktlint et detekt sans remarque.

@@ -59,6 +59,20 @@ class GarageTest {
     }
 
     @Test
+    fun anOpenCatalogueCarIsReadOncePairedOrWhenItIsTheOnlyElectricOne() {
+        val open = e208.copy(id = "open", catalogId = "openev:peugeot|e-208|2020")
+        val lab = e208.catalogId
+        // Regression found on 17/12: a car picked in the open catalogue never matched the lab profile id.
+        assertTrue(ObdOwnership.mayRead(open.copy(obdAdapter = "11:22:33:44:55:66"), "11:22:33:44:55:66", lab))
+        assertTrue(ObdOwnership.mayRead(open, "11:22:33:44:55:66", lab, onlyElectric = true))
+        assertFalse(ObdOwnership.mayRead(open, "11:22:33:44:55:66", lab, onlyElectric = false))
+        assertFalse(
+            ObdOwnership.mayRead(open.copy(obdAdapter = "99:99"), "11:22:33:44:55:66", lab, onlyElectric = true),
+        )
+        assertFalse(ObdOwnership.mayRead(open.copy(catalogId = null), "11:22:33:44:55:66", null, onlyElectric = true))
+    }
+
+    @Test
     fun obdAdapterOnlySuggestsAndNeverWhileDriving() {
         val garage = Garage().put(e208).put(clio)
         assertEquals(clio, garage.suggestionForAdapter("aa:bb:cc:dd:ee:ff", navigating = false))

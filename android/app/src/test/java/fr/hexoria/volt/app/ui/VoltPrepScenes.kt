@@ -27,6 +27,7 @@ object VoltPrepScenes {
         "71b-prep-royan-open" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = true, openFirst = true) },
         "72-prep-compare" to { a -> sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true) },
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
+        "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
     )
 
     @Suppress("LongMethod")

@@ -19,6 +19,8 @@ import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.TopUpChoice
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.EnergyStatus
@@ -29,6 +31,7 @@ import fr.hexoria.volt.ev.trip.TripComparison
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripSheet
 import java.util.Date
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -63,6 +66,10 @@ object VoltTripSheetView {
         val carMaxKw: Int? = null,
         val stopCost: (TripSheet.Step.Charge) -> String? = { null },
         val availability: (TripSheet.Step.Charge) -> String? = { null },
+        /** A short top-up just before arriving the driver may skip or keep ([fr.hexoria.volt.ev.ChargePlan.topUp]). */
+        val topUp: TopUpChoice? = null,
+        /** The driver's reserve at the destination, the one [topUp] is about. */
+        val reservePercent: Double = PlannerPreferences().arrivalMinSocPercent,
     )
 
     /** What the driver can do from the sheet. */
@@ -86,6 +93,9 @@ object VoltTripSheetView {
 
         /** Opens the sheet on the route comparison (« Compare · 3 »). */
         fun showRoutes() = Unit
+
+        /** Keep ([keep]) or skip the short top-up just before arriving. */
+        fun chooseTopUp(keep: Boolean) = Unit
     }
 
     /** Charges the driver opened, kept across the periodic rebinds. */
@@ -162,6 +172,7 @@ object VoltTripSheetView {
         ) {
             bindEnergy(block, PrepEnergy.of(sheet, departureSoc(input), input.nowMs), input, actions)
         }
+        block?.let { bindTopUp(it, input, actions) }
     }
 
     private fun departureSoc(input: Input): Double? = if (input.assumingFull) {
@@ -211,6 +222,62 @@ object VoltTripSheetView {
         block.findViewById<TextView>(R.id.volt_prep_first_time).text = duration(ctx, first.chargeS)
         block.findViewById<View>(R.id.volt_prep_first).setOnClickListener { actions.showTimeline() }
         block.findViewById<View>(R.id.volt_prep_timeline_link).setOnClickListener { actions.showTimeline() }
+    }
+
+    /**
+     * Arrival under the reserve unless a short charge just before arriving is kept (Hesdin): both outcomes with their
+     * extra time and arrival level, the one shown on the map marked as chosen. Hidden otherwise.
+     */
+    private fun bindTopUp(block: View, input: Input, actions: Actions) {
+        val box = block.findViewById<View>(R.id.volt_prep_topup) ?: return
+        val choice = input.topUp
+        box.isVisible = choice != null
+        if (choice == null) {
+            block.findViewById<View>(R.id.volt_prep_direct_note)?.isVisible = true
+            return
+        }
+        val ctx = block.context
+        val reserve = input.reservePercent.roundToInt()
+        val without = choice.arrivalWithoutPercent.roundToInt().coerceAtLeast(0)
+        val with = choice.arrivalWithPercent.roundToInt()
+        val km = ctx.getString(
+            R.string.volt_assist_km,
+            String.format(Locale.getDefault(), "%.1f", choice.kmBeforeArrival),
+        )
+        box.findViewById<TextView>(R.id.volt_prep_topup_title).text = if (choice.kept) {
+            ctx.getString(R.string.volt_topup_title_kept, km, reserve)
+        } else {
+            ctx.getString(R.string.volt_topup_title_below, without, reserve)
+        }
+        val name = choice.stop.stationOnRoute.station.name.ifBlank { ctx.getString(R.string.volt_charger_generic_name) }
+        box.findViewById<MaterialButton>(R.id.volt_prep_topup_direct).apply {
+            text = ctx.getString(R.string.volt_topup_direct, without)
+            isAllCaps = false
+            setOnClickListener { if (choice.kept) actions.chooseTopUp(false) }
+        }
+        box.findViewById<MaterialButton>(R.id.volt_prep_topup_keep).apply {
+            text = ctx.getString(R.string.volt_topup_keep, name, duration(ctx, choice.extraS), with)
+            isAllCaps = false
+            setOnClickListener { if (!choice.kept) actions.chooseTopUp(true) }
+        }
+        // The outcome shown on the map: check mark and accent outline; the other one stays a plain choice.
+        listOf(
+            R.id.volt_prep_topup_direct to !choice.kept,
+            R.id.volt_prep_topup_keep to choice.kept,
+        ).forEach { (id, on) ->
+            box.findViewById<MaterialButton>(id).let { b ->
+                b.icon = if (on) ContextCompat.getDrawable(ctx, R.drawable.ic_check) else null
+                b.strokeWidth = ctx.resources.getDimensionPixelSize(
+                    if (on) R.dimen.volt_stroke_topup_selected else R.dimen.volt_stroke_accent,
+                )
+                if (on) {
+                    b.strokeColor = ContextCompat.getColorStateList(ctx, R.color.volt_energy_fill)
+                    b.iconTint = ContextCompat.getColorStateList(ctx, R.color.volt_energy_fill)
+                }
+            }
+        }
+        // « No charging needed » would contradict the arrival under the reserve.
+        block.findViewById<View>(R.id.volt_prep_direct_note)?.isVisible = false
     }
 
     /** « 95 % » in the value size, then « départ » below; the word alone when the level is not known. */

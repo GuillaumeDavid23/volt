@@ -65,6 +65,8 @@ class GarageFileTest {
             subscriptions = mapOf("Ionity" to 0.35),
             maxEurPerKwh = 0.6,
             maxDetourMin = 8.0,
+            arrivalReservePercent = 20.0,
+            strictReserve = true,
         )
         val back = GarageFile.parse(GarageFile.toJson(Garage().put(kona.copy(chargeChoice = choice))))
         assertEquals(choice, back.vehicle(kona.id)!!.chargeChoice)

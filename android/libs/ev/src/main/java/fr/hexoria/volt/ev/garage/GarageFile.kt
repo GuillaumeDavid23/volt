@@ -139,6 +139,8 @@ object GarageFile {
         append('}')
         c.maxEurPerKwh?.let { append(",\"maxEurPerKwh\":").append(it) }
         c.maxDetourMin?.let { append(",\"maxDetourMin\":").append(it) }
+        c.arrivalReservePercent?.let { append(",\"arrivalReservePercent\":").append(it) }
+        if (c.strictReserve) append(",\"strictReserve\":true")
         append('}')
     }
 
@@ -209,6 +211,8 @@ object GarageFile {
                 ?.toMap().orEmpty(),
             maxEurPerKwh = positive(m["maxEurPerKwh"]),
             maxDetourMin = positive(m["maxDetourMin"]),
+            arrivalReservePercent = positive(m["arrivalReservePercent"]),
+            strictReserve = m["strictReserve"] == true,
         )
     }
 

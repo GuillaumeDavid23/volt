@@ -57,7 +57,7 @@ object VoltChargeTariffs {
     /** [base] with the selected vehicle's choice, prices and the current time of day. */
     fun plannerPrefs(context: Context, base: PlannerPreferences? = null): PlannerPreferences {
         val vehicle = VoltGarage.selected(context)
-        val prefs = base ?: PlannerPreferences(choice = vehicle?.chargeChoice ?: ChargeChoicePrefs())
+        val prefs = base ?: PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
         return prefs.copy(pricing = pricing(vehicle), departureMinuteOfDay = minuteOfDayNow())
     }
 

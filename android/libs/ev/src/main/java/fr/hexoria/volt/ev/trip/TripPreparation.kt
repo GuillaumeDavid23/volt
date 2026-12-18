@@ -211,6 +211,10 @@ class TripPreparation {
                 ),
             )
         }
+        // Same for an arrival kept at the charger margin once a last short top-up was dropped (Hesdin).
+        plan.relaxedArrivalPercent?.let {
+            prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
+        }
         state = when {
             !plan.feasible -> PrepState.Unreachable(gen, PrepState.Reason.NO_FEASIBLE_PLAN)
             plan.stops.isEmpty() -> PrepState.Ready(gen, plan, null)

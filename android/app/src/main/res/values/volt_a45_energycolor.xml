@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_energycolor_title">Energy coloring of the route (experimental)</string>
+  <string name="volt_energycolor_summary">Amber near your reserve, red below it, from the energy forecast and its uncertainty. Not shown when traffic is on the route.</string>
+</resources>

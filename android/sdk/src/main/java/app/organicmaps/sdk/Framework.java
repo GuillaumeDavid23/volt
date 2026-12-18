@@ -320,6 +320,12 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();
 
+  /**
+   * Volt (experimental): energy bands of the active route, flat [startM, endM, class] as
+   * fr.hexoria.volt.ev.trip.EnergyColoring.toFlatMeters gives them; null for the normal line.
+   */
+  public static native void nativeSetRouteEnergyBands(@Nullable double[] flat);
+
   // Volt: [distM, timeS, tollM] of the whole current route, null without a route.
   @Nullable
   public static native double[] nativeGetRouteSummary();

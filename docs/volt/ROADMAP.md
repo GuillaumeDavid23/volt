@@ -199,6 +199,7 @@ algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
 | Guidage : « Vue d'ensemble » (trajet restant, nord en haut, dans la partie libre de la carte ; retour au suivi par le bouton de position ou seul après 20 s, comportement d'Organic Maps) | développée, cadre testé en JVM ; **non essayée sur téléphone** (à vérifier aussi en 3D et en paysage) |
 | Guidage : « Itinéraires » (retour à la préparation depuis la position, trajet, étapes et arrêts conservés comme « Arrêter et garder l'itinéraire ») | développé ; **non essayé sur téléphone**. Limite : le routeur ne propose pas d'alternatives sur un trajet avec étapes ; pour un trajet avec arrêts de recharge VoltNav, les alternatives lues au départ sont oubliées plutôt qu'affichées périmées, seul le trajet en cours est proposé |
 | Android Auto : vue d'ensemble et itinéraires pendant le guidage | non fait |
+| Carte : coloration énergétique du tracé (expérimental, **éteinte par défaut**, trafic prioritaire, [revue](reviews/ALPHA45_ENERGY_COLORING.md)) | développée, tests JVM et C++, captures bureau avec bandes forcées ; **non essayée sur téléphone, en voiture ni sur Android Auto** |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 

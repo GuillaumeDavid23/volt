@@ -1474,6 +1474,19 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyPr
   return result;
 }
 
+// Volt (experimental energy coloring): flat [startM, endM, class] bands of the active route from
+// fr.hexoria.volt.ev.trip.EnergyColoring, null or empty for the normal line. Conversion only.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteEnergyBands(JNIEnv * env, jclass, jdoubleArray flat)
+{
+  std::vector<double> values;
+  if (flat != nullptr)
+  {
+    values.resize(static_cast<size_t>(env->GetArrayLength(flat)));
+    env->GetDoubleArrayRegion(flat, 0, static_cast<jsize>(values.size()), values.data());
+  }
+  frm()->GetRoutingManager().SetVoltEnergyBands(volt::EnergyBandsFromFlat(values));
+}
+
 // Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the current route,
 // or null without a route. Used only to build danger zones that hide the camera positions (fr.hexoria.volt.ev.radar).
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSpeedCameras(JNIEnv * env, jclass)

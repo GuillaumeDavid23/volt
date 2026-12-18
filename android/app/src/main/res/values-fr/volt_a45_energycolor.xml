@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_energycolor_title">Coloration énergétique du tracé (expérimental)</string>
+  <string name="volt_energycolor_summary">Ambre près de votre réserve, rouge en dessous, selon la prévision d’énergie et son incertitude. Masquée si le trafic est affiché sur l’itinéraire.</string>
+</resources>

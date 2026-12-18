@@ -72,6 +72,11 @@
           android:title="@string/volt_size_title"
           android:summary="@string/volt_size_summary"
           android:widgetLayout="@layout/volt_preference_chevron" />
+        <SwitchPreferenceCompat
+          android:key="volt_energy_coloring"
+          android:defaultValue="false"
+          android:title="@string/volt_energycolor_title"
+          android:summary="@string/volt_energycolor_summary" />
       </androidx.preference.PreferenceCategory>
 
       <androidx.preference.PreferenceCategory

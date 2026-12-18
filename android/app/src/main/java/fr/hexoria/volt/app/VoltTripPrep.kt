@@ -125,6 +125,7 @@ object VoltTripPrep {
         )
         RoutingController.get().addNavigationStateListener { active -> if (active) trace.reset() }
         VoltTripStations.watch()
+        VoltEnergyColoring.watch(context)
     }
 
     @JvmStatic

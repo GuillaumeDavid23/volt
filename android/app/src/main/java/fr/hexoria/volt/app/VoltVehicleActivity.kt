@@ -28,6 +28,7 @@ import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.IrvePackUpdater
+import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.AdapterCandidate
@@ -202,7 +203,9 @@ class VoltVehicleFragment : Fragment() {
             soc.setText(R.string.volt_vehicle_no_data)
             socBar.progress = 0
         } else {
-            soc.text = getString(R.string.volt_percent, battery.socPercent.roundToInt())
+            // An old level carries « ? », as the line below it says (A7, campaign 3).
+            val format = if (telemetry.status == TelemetryStatus.STALE) R.string.volt_percent_stale else R.string.volt_percent
+            soc.text = getString(format, battery.socPercent.roundToInt())
             socBar.progress = battery.socPercent.roundToInt()
         }
         origin.text = VoltBatteryUi.shortProvenance(ctx)

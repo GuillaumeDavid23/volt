@@ -2,6 +2,8 @@ package fr.hexoria.volt.ev.garage
 
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.DataTrust
+import fr.hexoria.volt.ev.TelemetrySource
 import java.util.Locale
 
 /**
@@ -26,6 +28,16 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
         val uncertaintyPoints: Double? = null,
     ) {
         val estimated: Boolean get() = uncertaintyPoints != null
+
+        /** This entry as the estimate it was saved from ([estimated] only). */
+        fun asEstimate(): BatteryState = BatteryState(
+            socPercent,
+            timestampMs,
+            DataOrigin.ESTIMATED,
+            source = TelemetrySource.ESTIMATE,
+            trust = DataTrust.ESTIMATED,
+            uncertaintyPoints = uncertaintyPoints,
+        )
 
         /** Still usable at [nowMs]: before its own validity end, else within [BatteryState.MANUAL_MAX_AGE_MS]. */
         fun validAt(nowMs: Long): Boolean =
@@ -60,6 +72,18 @@ class ManualLevels private constructor(private val levels: Map<String, Saved>) {
 
     /** The level [vehicleId] left with, if still valid at [nowMs]. */
     fun levelOf(vehicleId: String, nowMs: Long): Saved? = levels[vehicleId]?.takeIf { it.validAt(nowMs) }
+
+    /**
+     * The estimate [vehicleId] had when the app stopped, to carry on after a restart (S8, campaign 3: « Last known
+     * battery level: 75 % (1 min) » on the resume card, then the level asked again because the estimate lived only in
+     * memory). Null when the [typed] level is still usable (it comes first), or when no estimate is kept and valid at
+     * [nowMs]. Same rules as a vehicle switch: an estimate, with its uncertainty, never a typed level.
+     */
+    fun estimateAfterRestart(vehicleId: String, typed: BatteryState?, nowMs: Long): BatteryState? {
+        if (typed != null && typed.usableAt(nowMs)) return null
+        val saved = levelOf(vehicleId, nowMs)?.takeIf { it.estimated } ?: return null
+        return saved.asEstimate()
+    }
 
     /** Only entries still valid at [nowMs] are written: the text never grows with old vehicles. */
     fun encode(nowMs: Long): String = levels.filterValues { it.validAt(nowMs) }.entries.joinToString("\n") { (id, s) ->

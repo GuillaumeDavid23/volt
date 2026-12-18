@@ -279,13 +279,46 @@ object VoltSetup {
 
     private fun restoreManual(app: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
-        if (manual.lastBattery != null || !prefs.contains(KEY_MANUAL_SOC)) return
-        manual.restore(
-            prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(),
-            prefs.getLong(KEY_MANUAL_TIME, 0L),
-            prefs.getLong(KEY_MANUAL_UNTIL, -1L).takeIf { it >= 0 },
-        )
+        if (manual.lastBattery == null && prefs.contains(KEY_MANUAL_SOC)) {
+            manual.restore(
+                prefs.getFloat(KEY_MANUAL_SOC, 0f).toDouble(),
+                prefs.getLong(KEY_MANUAL_TIME, 0L),
+                prefs.getLong(KEY_MANUAL_UNTIL, -1L).takeIf { it >= 0 },
+            )
+        }
+        restoreEstimate(app)
     }
+
+    /**
+     * After a restart (system kill, crash), the estimate the active vehicle had carries on as an estimate when the
+     * typed level is no longer usable: fresh OBD2 > typed > estimate > ask (S8, campaign 3).
+     */
+    private fun restoreEstimate(app: Context) {
+        if (estimate.lastBattery != null) return
+        val id = VoltGarage.selected(app)?.id ?: return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val now = System.currentTimeMillis()
+        val back = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null))
+            .estimateAfterRestart(id, manual.lastBattery, now) ?: return
+        estimate.resume(back)
+        obdLog.event("restart: estimate restored, ${back.socPercent.toInt()} %")
+    }
+
+    private var estimateSavedAtMs = 0L
+
+    /** Keeps the active vehicle's estimate on disk, at most every [ESTIMATE_SAVE_EVERY_MS], for a restart. */
+    private fun keepEstimate(app: Context, battery: BatteryState?) {
+        if (battery?.origin != DataOrigin.ESTIMATED) return
+        val now = System.currentTimeMillis()
+        if (now - estimateSavedAtMs < ESTIMATE_SAVE_EVERY_MS) return
+        val id = VoltGarage.selected(app)?.id ?: return
+        estimateSavedAtMs = now
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val levels = ManualLevels.decode(prefs.getString(KEY_MANUAL_LEVELS, null)).leave(id, battery)
+        prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
+    }
+
+    private const val ESTIMATE_SAVE_EVERY_MS = 30_000L
 
     private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
@@ -461,6 +494,7 @@ object VoltSetup {
     private fun installLifecycle(app: Context) {
         if (lifecycleInstalled) return
         lifecycleInstalled = true
+        estimate.addListener { _, battery -> keepEstimate(app, battery) }
         EnergyLabRecorder.install(app)
         VoltEnergyTelemetry.install(app)
         // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).

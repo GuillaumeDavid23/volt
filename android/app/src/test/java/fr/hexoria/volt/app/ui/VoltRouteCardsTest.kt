@@ -1,0 +1,153 @@
+package fr.hexoria.volt.app.ui
+
+import android.app.Application
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import app.organicmaps.R
+import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ChargingStation
+import fr.hexoria.volt.ev.Connector
+import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.trip.EnergyStatus
+import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.TripOption
+import fr.hexoria.volt.ev.trip.TripOptionId
+import fr.hexoria.volt.ev.trip.TripOptions
+import fr.hexoria.volt.ev.trip.TripSheet
+import fr.hexoria.volt.ev.trip.TripStop
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Campaign 4, A5 Amiens 30 %: the second card said « Le plus rapide · sans recharge · −3 min · −1 recharge » for a
+ * route arriving at 13 % under the 15 % reserve, and a tap on it did nothing visible. The card now carries its
+ * energy verdict, and a tap always does something.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi")
+class VoltRouteCardsTest {
+    private val gen = 7
+    private val izivia = StationOnRoute(
+        ChargingStation("izivia", "IZIVIA FAST McDonald's", 0.0, 0.0, 150.0, setOf(Connector.CCS), source = "t"),
+        32.0,
+        0.3,
+    )
+
+    @Suppress("LongParameterList")
+    private fun option(variant: Int, driveS: Double, km: Double, stops: Int, energy: EnergyStatus, checked: Boolean) =
+        TripOption(
+            TripOptionId(gen, variant),
+            active = checked,
+            driveS = driveS,
+            distanceKm = km,
+            stops = List(stops) { TripStop(ChargeStop(izivia, 20.0, 29.0, 9 * 60.0), 1800.0) },
+            arrivalSocPercent = 16.0,
+            feasible = true,
+            energyCost = Money.of(2.0, Provenance.ESTIMATED),
+            toll = TollInfo.None,
+            checked = checked,
+            energy = energy,
+        )
+
+    private val shown = option(0, 56 * 60.0, 61.0, 1, EnergyStatus.WithinReserve, checked = true)
+
+    private fun input(other: TripOption, state: PrepState = PrepState.Ready(gen, null, null)): VoltTripSheetView.Input {
+        val options = TripOptions().apply {
+            reset(gen)
+            offer(listOf(shown.copy(checked = false), other))
+            settle(shown)
+        }
+        return VoltTripSheetView.Input(
+            state = state,
+            sheet = TripSheet.of(options, 30.0, emptyList()),
+            routerDriveS = 3900,
+            routerKm = 61.0,
+            destination = "Amiens",
+            nowMs = 0,
+        )
+    }
+
+    private fun panel(input: VoltTripSheetView.Input, actions: VoltTripSheetView.Actions): View {
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java).apply { get().setTheme(R.style.MwmTheme) }
+            .setup().get()
+        val p = LayoutInflater.from(a).inflate(R.layout.altitude_chart_panel, null)
+        VoltTripSheetView.bind(
+            p.findViewById(R.id.volt_trip_header),
+            p.findViewById(R.id.volt_trip_details),
+            input,
+            actions,
+        )
+        return p
+    }
+
+    private fun View.text(id: Int) = findViewById<TextView>(id).text.toString().replace(Regex("[\u00A0\u202F]"), " ")
+
+    private fun View.card(i: Int) = findViewById<LinearLayout>(R.id.volt_trip_alternatives).getChildAt(i)
+
+    @Test
+    fun aRouteUnderTheReserveSaysSoAndTheTapReachesTheChoice() {
+        var chosen: TripOption? = null
+        val actions = object : VoltTripSheetView.Actions {
+            override fun chooseRoute(option: TripOption) {
+                chosen = option
+            }
+        }
+        val under = option(1, 62 * 60.0, 52.0, 0, EnergyStatus.BelowReserve(13.2, 15.0, false), checked = false)
+        val p = panel(input(under), actions)
+        val card = p.card(1)
+        assertEquals(
+            "52 km\narrivée 13 %, sous votre réserve de 15 %\n≈ 2,00 € · sans péage",
+            card.text(R.id.volt_trip_alt_text),
+        )
+        // Neither « Le plus rapide » nor a saving against the shown route.
+        assertFalse(card.findViewById<View>(R.id.volt_trip_alt_tag).visibility == View.VISIBLE)
+        assertFalse(card.findViewById<View>(R.id.volt_trip_alt_delta).visibility == View.VISIBLE)
+        card.performClick()
+        assertEquals(1, chosen?.variant)
+        // The panel then explains before anything changes, with the configured reserve.
+        val why = VoltTripPanel.choiceWarning(p.context, chosen!!.energy)
+        assertNotNull(why)
+        assertTrue(
+            why!!,
+            why.startsWith("Sur cette route, vous arriveriez avec environ 13 %, sous votre réserve de 15 %."),
+        )
+        assertNull(VoltTripPanel.choiceWarning(p.context, EnergyStatus.WithinReserve))
+    }
+
+    @Test
+    fun anotherRouteIsAnEstimateAndANotKeptRouteIsSaid() {
+        val estimate = option(1, 50 * 60.0, 52.0, 1, EnergyStatus.WithinReserve, checked = false)
+        val ctx = panel(input(estimate), object : VoltTripSheetView.Actions {}).context
+        assertEquals("1 recharge (estimation)", VoltTripSheetView.cardEnergy(ctx, estimate))
+        assertEquals("1 recharge", VoltTripSheetView.cardEnergy(ctx, shown))
+        val notKept = estimate.copy(energy = EnergyStatus.NotKept)
+        assertEquals("non validée une fois calculée", VoltTripSheetView.cardEnergy(ctx, notKept))
+        assertNotNull(VoltTripPanel.choiceWarning(ctx, EnergyStatus.NotKept))
+    }
+
+    /** While the charger list loads, nothing in the sheet looks energy-checked: no arrival, no charges, no cards. */
+    @Test
+    fun whileTheChargerListLoadsNothingLooksValidated() {
+        val p = panel(
+            input(option(1, 50 * 60.0, 52.0, 0, EnergyStatus.WithinReserve, false), PrepState.WaitingForStations(gen)),
+            object : VoltTripSheetView.Actions {},
+        )
+        assertFalse(p.findViewById<View>(R.id.volt_trip_facts).visibility == View.VISIBLE)
+        assertFalse(p.findViewById<View>(R.id.volt_trip_energy).visibility == View.VISIBLE)
+        assertFalse(p.findViewById<View>(R.id.volt_trip_details).visibility == View.VISIBLE)
+    }
+}

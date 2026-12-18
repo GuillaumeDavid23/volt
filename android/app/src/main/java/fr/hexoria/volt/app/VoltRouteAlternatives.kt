@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.cost.RouteCostQuote
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.trip.RouteValidation
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import java.util.concurrent.Executors
@@ -23,7 +24,9 @@ import java.util.concurrent.Executors
  * A charging plan for every route the router proposes, not only the active one: an alternative that looks slower
  * can need one charge less. Each becomes a [TripOption] of [VoltTripPrep.options], tagged with the request
  * generation and its variant index, so a late answer for an older request is dropped. Planned with the same vehicle
- * model, preferences and excluded chargers as the active route. The router only exposes alternatives on the route
+ * model, preferences and excluded chargers as the active route, and validated by its rules ([RouteValidation]: check
+ * against the configured reserves, margins raised and planned again when short), so a card never says « no charging
+ * stop » for a route arriving under the reserve. The router only exposes alternatives on the route
  * without stops: their geometry is kept, so a new departure level plans them again instead of showing stale figures.
  */
 object VoltRouteAlternatives {
@@ -73,7 +76,11 @@ object VoltRouteAlternatives {
                 val stations = VoltChargeAvailability.mark(
                     VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded },
                 )
-                val plan = EVRoutePlanner(vehicle, estimator).plan(corridor.segments, soc, stations, priced)
+                val planner = EVRoutePlanner(vehicle, estimator)
+                val validated = RouteValidation.validate(corridor.segments, soc, vehicle, estimator, priced) {
+                    planner.plan(corridor.segments, soc, stations, it)
+                }
+                val plan = validated.plan
                 val kwh = estimator.routeKwh(corridor.segments)
                 val stops = plan.stops.map {
                     val stored = (it.departureSocPercent - it.arrivalSocPercent) / 100 * vehicle.usableCapacityKwh
@@ -94,6 +101,7 @@ object VoltRouteAlternatives {
                     corridor.segments,
                     energy,
                     toll,
+                    validation = validated,
                 )
             }
             main.post {

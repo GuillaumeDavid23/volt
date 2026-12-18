@@ -14,8 +14,8 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
     enum class Tag { FASTEST, NO_TOLL, CHEAPEST, FEWEST_STOPS }
 
     /**
-     * One route of the comparison. [vsShown] is null for the shown route itself, and for every route while the shown
-     * one is not checked yet (comparisons only on checked totals).
+     * One route of the comparison. [vsShown] is null for the shown route itself, for every route while the shown
+     * one is not checked yet (comparisons only on checked totals), and for a route not [TripOption.comparable].
      */
     data class RouteCard(val option: TripOption, val tag: Tag?, val vsShown: TripComparison?)
 
@@ -60,9 +60,10 @@ data class TripSheet(val shown: TripOption, val routes: List<RouteCard>, val ste
 
         internal fun cards(shown: TripOption, all: List<TripOption>): List<RouteCard> {
             if (all.size < 2) return emptyList()
-            val tags = tags(all.filter { it.feasible })
+            // Tags and trade-offs only between routes keeping the reserves: a route arriving under it is no saving.
+            val tags = tags(all.filter { it.comparable })
             return all.sortedBy { it.variant }.map { o ->
-                val vs = if (o.id != shown.id && shown.checked && o.feasible) TripComparison.of(o, shown) else null
+                val vs = if (o.id != shown.id && shown.checked && o.comparable) TripComparison.of(o, shown) else null
                 RouteCard(o, tags[o.id], vs)
             }
         }

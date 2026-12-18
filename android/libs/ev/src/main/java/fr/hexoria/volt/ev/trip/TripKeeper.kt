@@ -1,0 +1,276 @@
+package fr.hexoria.volt.ev.trip
+
+import fr.hexoria.volt.ev.BatteryState
+import fr.hexoria.volt.ev.DataOrigin
+
+/** Where the trip snapshot is kept (the app: its preferences, written with commit). */
+interface SnapshotStore {
+    fun read(): String?
+
+    fun write(json: String)
+
+    fun clear()
+}
+
+/**
+ * Organic Maps' saved route points, as its `RoutingController` and core handle them. Loading them CONSUMES the file
+ * (`RoutingManager::ReadAndDeleteSavedRoutePoints`), and Organic Maps' own save on pause DELETES it in planning until
+ * the route is built: the two ways a live trip lost its route (campaign 3 A3, campaign 4 N2).
+ */
+interface SavedRoutePoints {
+    fun hasSaved(): Boolean
+
+    /** The current route marks to disk, whatever the routing state (`Framework.nativeSaveRoutePoints`). */
+    fun saveNow()
+
+    /** Organic Maps' save on pause (`RoutingController.saveRoute`): may delete the file in planning. */
+    fun saveAsOrganicMaps()
+
+    /** Loads the saved points (the file is consumed) and builds the route in planning. */
+    fun restore()
+
+    fun delete()
+}
+
+/** The routing state when the activity saves its state or a route is built. */
+data class RouteState(val navigating: Boolean, val planning: Boolean, val built: Boolean)
+
+/** An open charging session, by the trip it was started on (null: outside a trip, or saved before trip ids). */
+data class OpenSession(val tripId: String?)
+
+/**
+ * A charging session belongs to the trip it was started on, never to a later one (campaign 4, N3: a session opened
+ * on an Amiens trip and never ended turned a « Stop and keep the route » on a Royan trip into a charging resume).
+ */
+object ChargeSessions {
+    /** [session] is this trip's. A session saved before trip ids counts only for a trip that was charging. */
+    @JvmStatic
+    fun belongsTo(session: OpenSession?, trip: TripSnapshot?): Boolean {
+        if (session == null || trip == null) return false
+        val id = session.tripId ?: return trip.charging
+        return id == trip.tripId
+    }
+
+    /**
+     * Guidance starts on [tripId] while [session] is open: a session of another trip (or of none) is over, the car is
+     * driving. It is closed without recording, as « Stop without recording » would.
+     */
+    @JvmStatic
+    fun closeAtGuidanceStart(session: OpenSession?, tripId: String): Boolean =
+        session != null && session.tripId != tripId
+}
+
+/** The identity of a trip across process deaths, resumes and pauses. */
+object TripIds {
+    /**
+     * The id of the trip guided (or saved) to ([destLat], [destLon]) at [nowMs]: the [previous] trip's while it is the
+     * same journey (same destination, not finished), else a new one.
+     */
+    @JvmStatic
+    fun idFor(previous: TripSnapshot?, destLat: Double, destLon: Double, nowMs: Long): String {
+        val same = previous?.takeIf { it.status != TripSnapshot.Status.FINISHED && !it.supersededBy(destLat, destLon) }
+        return same?.tripId ?: "trip-$nowMs"
+    }
+}
+
+/** What the end of a guidance makes of the trip. */
+object GuidanceEnd {
+    /**
+     * « Stop and keep the route » wins over everything: the route comes back in planning, never as a charging resume.
+     * Then a session of THIS trip (charging), the arrival, a stop near one of VoltNav's chargers (a pause), else a
+     * cancel.
+     */
+    @JvmStatic
+    fun status(kept: Boolean, chargingThisTrip: Boolean, arrived: Boolean, nearCharger: Boolean): TripSnapshot.Status =
+        when {
+            kept -> TripSnapshot.Status.CANCELLED
+            chargingThisTrip -> TripSnapshot.Status.CHARGING
+            arrived -> TripSnapshot.Status.FINISHED
+            nearCharger -> TripSnapshot.Status.DRIVING
+            else -> TripSnapshot.Status.CANCELLED
+        }
+}
+
+/**
+ * The battery line of the resume card, from the same reading and the same rule as the preparation that follows
+ * ([BatteryInput.choose]): the card never announces a level that is then asked again (campaign 4, B5: « Last known
+ * battery level: 80 % (48 s) », then the question, the typed level being past its 30 min).
+ */
+sealed interface ResumeLevel {
+    /** The preparation will use this level; [ageMs] is the reading's age. */
+    data class Used(val socPercent: Double, val origin: DataOrigin, val ageMs: Long) : ResumeLevel
+
+    /** The preparation will ask; [lastSocPercent] is the last known level, too old or not usable, if any. */
+    data class Asked(val lastSocPercent: Double?, val ageMs: Long?) : ResumeLevel
+
+    companion object {
+        @JvmStatic
+        fun of(battery: BatteryState?, usable: Boolean, nowMs: Long): ResumeLevel =
+            when (val input = BatteryInput.choose(battery, usable, assumeFull = false)) {
+                is BatteryInput.Use -> Used(input.socPercent, input.origin, battery?.ageMs(nowMs) ?: 0L)
+                is BatteryInput.Ask -> Asked(input.prefill, battery?.ageMs(nowMs))
+            }
+    }
+}
+
+/**
+ * Keeps the trip across any number of process deaths: the snapshot ([SnapshotStore]) is written at every transition
+ * (guidance start and stop, periodic, charging start and end, resume, restore, any change of stops, vehicle, choices
+ * or level) and deleted only by an explicit end: arrival, cancel, a new trip, the resume card's « new trip », expiry.
+ * Organic Maps' route points ([SavedRoutePoints]) are written again right after each restore and kept while a live
+ * trip's route is rebuilt in planning. Pure, so a JVM test replays N consecutive deaths.
+ *
+ * The guidance is never started here: [ResumePlan] says when « Reprendre » restarts it.
+ */
+class TripKeeper(private val store: SnapshotStore, private val points: SavedRoutePoints) {
+    /** The planned route is a live trip's (kept, resumed or restored): its saved points are never deleted. */
+    var tripRoute: Boolean = false
+        private set
+
+    private var keeping = false
+    private var arrived = false
+
+    fun snapshot(): TripSnapshot? = store.read()?.let(TripSnapshot::parse)
+
+    /** At start, before anything else touches the route. Performs everything but the card. */
+    fun startup(nowMs: Long, navigationRunning: Boolean, here: Pair<Double, Double>?): StartupAction {
+        val action = ResumeStartup.decide(snapshot(), points.hasSaved(), nowMs, navigationRunning, here)
+        when (action) {
+            StartupAction.Nothing -> Unit
+
+            StartupAction.ShowRunning -> Unit
+
+            is StartupAction.RestorePlanning -> {
+                points.restore()
+                // Loading consumed the file: written again at once, so a second death finds it.
+                points.saveNow()
+                tripRoute = action.kept != null
+                action.kept?.let { store.write(it.copy(lastActivityMs = nowMs).toJson()) }
+            }
+
+            is StartupAction.Offer -> Unit
+
+            is StartupAction.Forget -> end()
+        }
+        return action
+    }
+
+    /**
+     * « Reprendre »: the route comes back from Organic Maps' points, or from the snapshot when they are gone
+     * ([rebuild]); the points are written again and the snapshot stays (never deleted by a resume).
+     */
+    fun resume(s: TripSnapshot, nowMs: Long, rebuild: (TripSnapshot) -> Unit): TripSnapshot {
+        if (points.hasSaved()) points.restore() else rebuild(s)
+        points.saveNow()
+        tripRoute = true
+        val kept = s.copy(lastActivityMs = nowMs, tripId = s.tripId ?: TripIds.idFor(null, 0.0, 0.0, nowMs))
+        store.write(kept.toJson())
+        return kept
+    }
+
+    /** « Start a new trip » on the card, a cancelled planning, a forgotten trip. */
+    fun end() {
+        tripRoute = false
+        keeping = false
+        points.delete()
+        store.clear()
+    }
+
+    /** The driver closed the planning (Organic Maps deleted its points): a kept or resumed trip ends there. */
+    fun planningClosed() {
+        tripRoute = false
+        store.clear()
+    }
+
+    /** « Stop and keep the route », still guiding: the points as they are now, kept through the rebuild. */
+    fun keepRoute() {
+        points.saveNow()
+        tripRoute = true
+        keeping = true
+    }
+
+    /** The activity saves its state (Home, another app in front). */
+    fun saveOnPause(state: RouteState) {
+        if (!KeptRoute.keepSavedPoints(
+                tripRoute,
+                state.navigating,
+                state.planning,
+                state.built,
+            )
+        ) {
+            points.saveAsOrganicMaps()
+        }
+    }
+
+    /**
+     * A route was built. In planning its points are written at once (a death before the next pause keeps it); a route
+     * to another destination ends the previous trip.
+     */
+    fun routeBuilt(state: RouteState, finish: Pair<Double, Double>?) {
+        if (!state.planning || state.navigating) return
+        points.saveNow()
+        val f = finish ?: return
+        if (snapshot()?.supersededBy(f.first, f.second) == true) {
+            tripRoute = false
+            store.clear()
+        }
+    }
+
+    /** The guidance starts: the trip keeps its id when it is the same journey. Returns what was saved. */
+    fun guidanceStarted(fresh: TripSnapshot, nowMs: Long): TripSnapshot {
+        tripRoute = false
+        keeping = false
+        arrived = false
+        return record(fresh, nowMs)
+    }
+
+    /** Any save of the trip as it is now (periodic, or after a change): its id and status flags are kept. */
+    fun record(fresh: TripSnapshot, nowMs: Long): TripSnapshot {
+        val previous = snapshot()
+        val s = fresh.copy(tripId = TripIds.idFor(previous, fresh.destination.lat, fresh.destination.lon, nowMs))
+        store.write(s.toJson())
+        return s
+    }
+
+    /** Called just before the guidance ends on arrival. */
+    fun arrivedNow() {
+        arrived = true
+    }
+
+    /**
+     * The guidance stopped. A plain stop ends the trip (Organic Maps deleted its points too); a pause, a charge of
+     * this trip or a kept route stay, never guided again by themselves.
+     */
+    fun guidanceStopped(session: OpenSession?, nearCharger: Boolean, arrivedByDistance: Boolean, nowMs: Long) {
+        val last = snapshot() ?: return
+        val status = GuidanceEnd.status(
+            kept = keeping,
+            chargingThisTrip = ChargeSessions.belongsTo(session, last),
+            arrived = arrived || arrivedByDistance,
+            nearCharger = nearCharger,
+        )
+        val kept = keeping
+        keeping = false
+        arrived = false
+        if (status == TripSnapshot.Status.CANCELLED && !kept) {
+            store.clear()
+            return
+        }
+        val charging = status == TripSnapshot.Status.CHARGING
+        store.write(last.copy(status = status, charging = charging, lastActivityMs = nowMs, guiding = false).toJson())
+    }
+
+    /** The id a charging session started now belongs to: the live trip's, null outside a trip. */
+    fun liveTripId(): String? = snapshot()?.takeIf {
+        it.status == TripSnapshot.Status.DRIVING || it.status == TripSnapshot.Status.CHARGING
+    }?.tripId
+
+    /** A charging session started or ended: only this trip's sessions change it. */
+    fun charging(started: Boolean, session: OpenSession, nowMs: Long) {
+        val last = snapshot() ?: return
+        if (last.status == TripSnapshot.Status.FINISHED || last.status == TripSnapshot.Status.CANCELLED) return
+        if (!ChargeSessions.belongsTo(session, last.copy(charging = !started || last.charging))) return
+        val status = if (started) TripSnapshot.Status.CHARGING else TripSnapshot.Status.DRIVING
+        store.write(last.copy(status = status, charging = started, lastActivityMs = nowMs, guiding = false).toJson())
+    }
+}

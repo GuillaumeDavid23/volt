@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app
 
 import app.organicmaps.sdk.routing.RoutingController
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.mock
@@ -20,10 +21,23 @@ class VoltKeptRouteTest {
         val routing = mock(RoutingController::class.java)
         mockStatic(RoutingController::class.java).use { singleton ->
             singleton.`when`<RoutingController> { RoutingController.get() }.thenReturn(routing)
+            var saved = 0
+            val native = VoltTripResume.saveRoutePointsNow
+            VoltTripResume.saveRoutePointsNow = { saved++ }
+            try {
+                keep(routing) { saved }
+            } finally {
+                VoltTripResume.saveRoutePointsNow = native
+            }
+        }
+    }
+
+    private fun keep(routing: RoutingController, saved: () -> Int) {
+        run {
             // The back dialog's choice, still guiding: the points are saved as they are.
             `when`(routing.isNavigating).thenReturn(true)
             VoltTripResume.onKeepRoute()
-            verify(routing, times(1)).saveRoute()
+            assertEquals(1, saved())
             clearInvocations(routing)
 
             // Back in planning, route rebuilding: Home saves the activity, the saved points stay.

@@ -89,6 +89,15 @@ object VoltBatteryUi {
         else -> R.string.volt_battery_source_other
     }
 
+    /** Short provenance of a level by its origin (measured, typed, estimated, simulated). */
+    @JvmStatic
+    fun originLabel(origin: DataOrigin): Int = when (origin) {
+        DataOrigin.SIMULATED -> R.string.volt_battery_source_sim
+        DataOrigin.MANUAL -> R.string.volt_battery_source_manual
+        DataOrigin.ESTIMATED -> R.string.volt_battery_source_estimated
+        DataOrigin.MEASURED -> R.string.volt_battery_source_obd
+    }
+
     fun age(context: Context, ageMs: Long): String {
         val s = (ageMs / MS_PER_S).coerceAtLeast(0)
         return if (s < SECONDS_PER_MIN) {

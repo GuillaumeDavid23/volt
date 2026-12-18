@@ -48,6 +48,11 @@ data class TripSnapshot(
      * stopped it, even as a pause near a charger: a resume then never restarts the guidance by itself.
      */
     val guiding: Boolean = status == Status.DRIVING && !charging,
+    /**
+     * Identity of the trip across process deaths and resumes ([TripIds]): a charging session belongs to the trip it
+     * was started on ([ChargeSessions]). Null in files written before version 4.
+     */
+    val tripId: String? = null,
 ) {
     enum class Status { DRIVING, CHARGING, FINISHED, CANCELLED }
 
@@ -75,11 +80,12 @@ data class TripSnapshot(
         append(",\"pinned\":[").append(pinnedIds.joinToString(",") { quote(it) }).append(']')
         append(",\"excluded\":[").append(excludedIds.joinToString(",") { quote(it) }).append(']')
         append(",\"guiding\":").append(guiding)
+        tripId?.let { append(",\"tripId\":").append(quote(it)) }
         append('}')
     }
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
 
         /** Null for anything unreadable: a broken file never blocks the start of the app. */
         @JvmStatic
@@ -108,6 +114,8 @@ data class TripSnapshot(
                 excludedIds = (m["excluded"] as? List<*>).orEmpty().filterIsInstance<String>(),
                 // Absent before version 3: a trip saved as driving was being guided.
                 guiding = m["guiding"] as? Boolean ?: (status == Status.DRIVING && !charging),
+                // Absent before version 4: the next save gives the trip an id.
+                tripId = m["tripId"] as? String,
             )
         }.getOrNull()
 
@@ -265,8 +273,11 @@ sealed interface StartupAction {
     /** The process survived (only the screen was rebuilt) and guidance is running: show it, ask nothing. */
     data object ShowRunning : StartupAction
 
-    /** Organic Maps' own restore of the saved route, in planning (no VoltNav trip goes with it). */
-    data class RestorePlanning(val forgetSnapshot: Boolean) : StartupAction
+    /**
+     * Organic Maps' own restore of the saved route, in planning, never guided. [kept] is the trip whose route was kept
+     * with « Arrêter et conserver » (its charging stops stay VoltNav's), null for a route planned without a trip.
+     */
+    data class RestorePlanning(val kept: TripSnapshot?) : StartupAction
 
     /** Offer « Reprendre votre trajet vers … ? ». */
     data class Offer(val snapshot: TripSnapshot) : StartupAction
@@ -276,6 +287,12 @@ sealed interface StartupAction {
 }
 
 object ResumeStartup {
+    /**
+     * The trip snapshot is the source of truth: an interrupted trip is offered even when Organic Maps' route points
+     * are gone (campaign 4, N2: a resume consumed them and nothing wrote them again), its route then being rebuilt
+     * from the snapshot. A kept route (« Arrêter et conserver ») is shown only with Organic Maps' points: closing the
+     * planning deletes them and ends the kept trip.
+     */
     @JvmStatic
     fun decide(
         snapshot: TripSnapshot?,
@@ -285,17 +302,16 @@ object ResumeStartup {
         /** Last known position (lat, lon), null when unknown. */
         here: Pair<Double, Double>?,
     ): StartupAction {
-        // Without the route points nothing can be rebuilt; the snapshot alone is kept for the charging screen.
-        if (!hasSavedRoute) return StartupAction.Nothing
-        if (navigationRunning) return StartupAction.ShowRunning
-        if (snapshot == null) return StartupAction.RestorePlanning(forgetSnapshot = false)
+        val anything = hasSavedRoute || snapshot != null
+        if (navigationRunning) return if (anything) StartupAction.ShowRunning else StartupAction.Nothing
+        if (snapshot == null) return if (hasSavedRoute) StartupAction.RestorePlanning(null) else StartupAction.Nothing
         return when (val d = ResumePolicy.decide(snapshot, nowMs, false, here?.first, here?.second)) {
             is ResumeDecision.Offer -> StartupAction.Offer(d.snapshot)
 
-            // The driver stopped the guidance: a route still saved is the one kept (« arrêter et conserver ») or a
-            // later planning, shown as Organic Maps would, never guided.
-            is ResumeDecision.Drop -> if (d.reason == ResumeDecision.Reason.CANCELLED) {
-                StartupAction.RestorePlanning(forgetSnapshot = true)
+            // The driver stopped the guidance and kept the route: shown in planning as Organic Maps would, never
+            // guided.
+            is ResumeDecision.Drop -> if (d.reason == ResumeDecision.Reason.CANCELLED && hasSavedRoute) {
+                StartupAction.RestorePlanning(snapshot)
             } else {
                 StartupAction.Forget(d.reason)
             }
@@ -313,8 +329,8 @@ object ResumeStartup {
  */
 object KeptRoute {
     /**
-     * True to leave the saved points as they are instead of Organic Maps' rule. [keptRebuilding] is set at the keep
-     * and cleared by the first route built or a new guidance.
+     * True to leave the saved points as they are instead of Organic Maps' rule. [keptRebuilding] is true while the
+     * planned route is a live trip's ([TripKeeper.tripRoute]): set at the keep, a resume or a restore in planning.
      */
     @JvmStatic
     fun keepSavedPoints(keptRebuilding: Boolean, navigating: Boolean, planning: Boolean, built: Boolean): Boolean =
@@ -347,8 +363,10 @@ data class ResumePlan(
     }
 }
 
-/** A route built in planning to another destination replaces the interrupted trip: it is never offered again. */
+/**
+ * A route built in planning to another destination replaces the interrupted or kept trip: it never comes back.
+ */
 fun TripSnapshot.supersededBy(finishLat: Double, finishLon: Double): Boolean {
-    if (status == TripSnapshot.Status.FINISHED || status == TripSnapshot.Status.CANCELLED) return false
+    if (status == TripSnapshot.Status.FINISHED) return false
     return Geo.distanceKm(finishLat, finishLon, destination.lat, destination.lon) > ResumePolicy.ARRIVED_KM
 }

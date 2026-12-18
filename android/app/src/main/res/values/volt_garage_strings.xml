@@ -94,6 +94,7 @@
   <string name="volt_charge_soc">≈ %1$d %%</string>
   <string name="volt_charge_eta">About %1$d min to %2$d %%</string>
   <string name="volt_charge_target_reached">%1$d %% should be reached: check the dashboard</string>
+  <string name="volt_charge_already_above">Already at or above %1$d %%: no charge needed for this target</string>
   <string name="volt_charge_detail">%1$s kW now · %2$s kWh drawn · %3$d min</string>
   <string name="volt_charge_power_ac">%1$s kW, slow (AC)</string>
   <string name="volt_charge_power_dc">%1$s kW, fast (DC)</string>

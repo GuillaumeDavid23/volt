@@ -143,6 +143,27 @@ object VoltPlaceShortcuts {
         return context.getString(R.string.volt_place_position_of, DateFormat.getDateFormat(context).format(Date()))
     }
 
+    /** From 130 % fonts, Home and Work get a full row each so their labels are never cut. */
+    internal fun stackForLargeFont(row: View) {
+        val buttons = row.findViewById<android.widget.LinearLayout>(R.id.volt_place_save_row)
+        val large = row.resources.configuration.fontScale >= LARGE_FONT
+        buttons.orientation =
+            if (large) android.widget.LinearLayout.VERTICAL else android.widget.LinearLayout.HORIZONTAL
+        listOf(R.id.volt_place_set_home, R.id.volt_place_set_work).forEachIndexed { i, id ->
+            val button = buttons.findViewById<View>(id)
+            button.layoutParams = android.widget.LinearLayout.LayoutParams(
+                if (large) android.view.ViewGroup.LayoutParams.MATCH_PARENT else 0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                if (large) 0f else 1f,
+            ).apply {
+                val gap = row.resources.getDimensionPixelSize(R.dimen.volt_space_s)
+                if (i > 0) if (large) topMargin = gap else marginStart = gap
+            }
+        }
+    }
+
+    private const val LARGE_FONT = 1.3f
+
     /** "Set as Home / Work" row of the place page; hidden for tracks and the track being recorded. */
     @JvmStatic
     fun bindPlacePage(row: View?, mapObject: MapObject?) {
@@ -156,6 +177,7 @@ object VoltPlaceShortcuts {
         row.findViewById<View>(R.id.volt_place_set_work).setOnClickListener {
             save(it.context, ShortcutKind.WORK, name, mapObject.lat, mapObject.lon)
         }
+        stackForLargeFont(row)
         // Not while driving: a new area only rebuilds a planned route, never the one being followed.
         row.findViewById<View>(R.id.volt_place_avoid_row).isVisible = !RoutingController.get().isNavigating
         row.findViewById<View>(R.id.volt_place_avoid).setOnClickListener {

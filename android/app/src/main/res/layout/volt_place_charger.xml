@@ -18,9 +18,14 @@
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
+    <!-- A4.5: the A3 hexagonal charging badge, same as on the map and the trip timeline. -->
     <ImageView
-      style="@style/Volt.Row.Icon"
-      android:src="@drawable/ic_volt_set_charging" />
+      android:layout_width="@dimen/volt_icon_tile"
+      android:layout_height="@dimen/volt_icon_tile"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:importantForAccessibility="no"
+      android:scaleType="fitCenter"
+      android:src="@drawable/ic_volt_hex_charge" />
 
     <LinearLayout style="@style/Volt.Row.Texts">
 

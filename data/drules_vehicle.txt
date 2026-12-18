@@ -39,6 +39,8 @@ named-colors:
   RouteArrowsMaskBicycle #CC9C27B0/#80FF4B8C
   RouteArrowsMaskCar #CC033B80/#B3055FCD
   RouteBicycle #339C27B0/#4DFF4B8C
+  RouteEnergyBelowReserve #00DC2626/#00F87171
+  RouteEnergyNearReserve #00F59E0B/#00FBBF24
   RouteFake #00A8A8A8
   RouteFakeOutline #00717171
   RouteFirstSegmentArrowsMaskBicycle #FF9C27B0/#FFFF4B8C

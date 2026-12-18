@@ -200,7 +200,7 @@ export async function mount(root: HTMLElement): Promise<void> {
         <div class="kpi"><dt>Recharges</dt><dd>${stops.length}<small>${stops.length ? `${esc(fmtDuration(r.chargeS))} à la borne` : 'aucune nécessaire'}</small></dd></div>
         <div class="kpi arrival"><dt>Batterie à l’arrivée</dt><dd>${esc(fmtPct(r.arrivalPct))}<small>${r.arrivalPrudentPct != null ? `prudent : ${esc(fmtPct(r.arrivalPrudentPct))}` : ''}${veh ? ` · ${esc(veh.name)}` : ''}</small></dd></div>
         <div class="kpi"><dt>Énergie consommée</dt><dd>${esc(fmtKwh(r.energyKwh))}<small>${season ? `${esc(season.label)}, ${season.outsideC ?? ''} °C` : ''}</small></dd></div>
-        <div class="kpi"><dt>Consommation moyenne</dt><dd>${esc(fmtKwhPer100(kwhPer100(r)))}</dd></div>
+        <div class="kpi"><dt>Consommation moyenne</dt><dd>${kwhPer100(r) != null ? `${esc(fmtKwhPer100(kwhPer100(r)).replace(/\u202FkWh\/100\u202Fkm$/, ''))}<small>kWh/100 km</small>` : '<span class="unknown">inconnu</span>'}</dd></div>
         <div class="kpi"><dt>Payé aux bornes</dt><dd>${cost?.charging != null ? esc(fmtEur(cost.charging)) : '<span class="unknown">inconnu</span>'}<small>${stops.length ? plural(stops.length, 'recharge', 'recharges') : 'aucune recharge en route'}</small></dd></div>
         <div class="kpi"><dt>Coût énergétique total</dt><dd>${cost?.energyUsed != null ? esc(fmtEur(cost.energyUsed)) : '<span class="unknown">inconnu</span>'}<small>toute l’énergie du trajet</small></dd></div>
       </dl>${costNotes}`;
@@ -301,11 +301,13 @@ export async function mount(root: HTMLElement): Promise<void> {
       if (pts.length) series.push({ id: seasonClass(season), label: season.label, points: pts, stops: r?.stops ?? [], main: season.id === s.season });
     }
     if (!series.length) return '';
+    // Draw at about the displayed size so the axis labels stay readable on phones.
+    const chartW = Math.round(Math.max(320, Math.min(900, root.querySelector<HTMLElement>('.stage')?.clientWidth ?? 640)));
     const legend = series.length > 1
       ? `<ul class="legend">${series.map((x) => `<li class="l-${x.id}${x.main ? '' : ' dashed'}"><i></i>${esc(x.label)}${x.main ? ' (carte et arrêts)' : ''}</li>`).join('')}</ul>` : '';
     const summary = series.map((x) => `${x.label} : départ ${fmtPct(x.points[0]![1])}, ${x.stops?.length ? `${x.stops.map((st) => `${fmtPct(st.arrivePct)} puis ${fmtPct(st.departPct)} au km ${Math.round(st.routeKm ?? 0)}`).join(', ')}, ` : ''}arrivée ${fmtPct(x.points[x.points.length - 1]![1])}`).join('. ');
     return `<p class="panel-title" id="demo-batt-title">Batterie le long du trajet</p>${legend}
-      <div role="img" aria-labelledby="demo-batt-title" aria-describedby="demo-batt-desc">${batterySvg({ series, reservePct: data.engine?.plannerDefaults?.arrivalMinSocPercent ?? null })}</div>
+      <div role="img" aria-labelledby="demo-batt-title" aria-describedby="demo-batt-desc">${batterySvg({ series, width: chartW, height: chartW < 500 ? 220 : 230, reservePct: data.engine?.plannerDefaults?.arrivalMinSocPercent ?? null })}</div>
       <p id="demo-batt-desc" class="visually-hidden">${esc(summary)}.</p>
       <figcaption>Points calculés par le moteur : batterie au départ, à l’arrivée à chaque borne, à la sortie de chaque borne et à l’arrivée. Entre deux points, la ligne les relie en droite : ce n’est pas un relevé continu de la batterie.</figcaption>`;
   };

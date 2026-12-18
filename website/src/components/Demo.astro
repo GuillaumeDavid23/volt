@@ -268,11 +268,11 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   /* Summer / winter comparison table */
   .stage :global(.cmp-wrap) { border: 1px solid rgb(169 183 202 / 0.16); border-radius: var(--radius-l); overflow: hidden; background: var(--night-750); }
   .stage :global(.cmp) { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .stage :global(.cmp th), .stage :global(.cmp td) { padding: 0.6rem 0.9rem; text-align: right; border-top: 1px solid rgb(169 183 202 / 0.1); vertical-align: baseline; }
+  .stage :global(.cmp th), .stage :global(.cmp td) { padding: 0.5rem 0.9rem; text-align: right; border-top: 1px solid rgb(169 183 202 / 0.1); vertical-align: baseline; }
   .stage :global(.cmp thead th) { border-top: 0; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); font-weight: 650; padding-block: 0.8rem 0.6rem; }
   .stage :global(.cmp thead th small) { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
   .stage :global(.cmp th[scope=row]) { text-align: left; font-weight: 600; color: var(--snow); font-size: 0.92rem; }
-  .stage :global(.cmp th[scope=row] small) { display: block; color: var(--mist); font-weight: 500; font-size: 0.75rem; }
+  .stage :global(.cmp th[scope=row] small) { display: inline; margin-left: 0.5rem; color: var(--mist); font-weight: 500; font-size: 0.75rem; }
   .stage :global(.cmp td) { font-weight: 650; font-size: 1rem; white-space: nowrap; }
   .stage :global(.cmp .col-summer) { color: var(--amber); }
   .stage :global(.cmp .col-winter) { color: var(--cyan); }

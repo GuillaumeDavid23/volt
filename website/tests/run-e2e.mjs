@@ -3,6 +3,7 @@
 // no console error. Then the demonstrator (if demo data exists) and keyboard basics.
 // BROWSER=chromium|firefox|webkit (default chromium); npm run test:e2e runs the three in turn.
 // SHOTS_DIR=/tmp/shots node tests/run-e2e.mjs also writes one screenshot per route and viewport.
+// BASE_URL=http://127.0.0.1:8080 runs the same checks against a running server (e.g. the Docker image) instead of dist/.
 import { createRequire } from 'node:module';
 import { serve } from './serve-dist.mjs';
 
@@ -14,8 +15,8 @@ const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/vers
 const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440]];
 const shots = process.env.SHOTS_DIR;
 
-const srv = await serve(new URL('../dist', import.meta.url).pathname);
-const base = `http://127.0.0.1:${srv.address().port}`;
+const srv = process.env.BASE_URL ? null : await serve(new URL('../dist', import.meta.url).pathname);
+const base = process.env.BASE_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${srv.address().port}`;
 const browser = engine === 'chromium'
   ? await pw.chromium.launch(process.env.CHROMIUM_PATH === '' ? {} : { executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' })
   : await pw[engine].launch();
@@ -38,9 +39,11 @@ async function openPage(w, h, reducedMotion = 'no-preference') {
 for (const [w, h] of VIEWPORTS) {
   for (const route of ROUTES) {
     const { ctx, page, external, errors } = await openPage(w, h);
-    const res = await page.goto(base + route, { waitUntil: 'networkidle' });
+    // '/404' stands for the error page, reached through an unknown address (the server answers 404 to /404 itself).
+    const want = route === '/404' ? 404 : 200;
+    const res = await page.goto(base + (route === '/404' ? '/une-page-qui-n-existe-pas' : route), { waitUntil: 'networkidle' });
     checks++;
-    if (res?.status() !== 200) fail(`${route} @${w}x${h}: HTTP ${res?.status()}`);
+    if (res?.status() !== want) fail(`${route} @${w}x${h}: HTTP ${res?.status()}`);
     await page.evaluate(async () => {
       for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 30)); }
       window.scrollTo(0, 0);
@@ -109,6 +112,6 @@ for (const [w, h] of VIEWPORTS) {
 }
 
 await browser.close();
-srv.close();
+srv?.close();
 console.log(`${checks} checks, ${failures} failure(s) (${engine})`);
 process.exit(failures ? 1 : 0);

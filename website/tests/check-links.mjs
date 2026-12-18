@@ -4,8 +4,9 @@ import { serve } from './serve-dist.mjs';
 
 const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales'];
 const ALLOWED_LINK_HOSTS = /^(volt\.hexoria\.fr|hexoria\.fr|www\.openstreetmap\.org|openstreetmap\.org|.*\.?cnil\.fr|.*\.gouv\.fr|.*\.europa\.eu|github\.com|organicmaps\.app|www\.ionos\.fr|.*)$/;
-const srv = await serve(new URL('../dist', import.meta.url).pathname);
-const base = `http://127.0.0.1:${srv.address().port}`;
+// BASE_URL=http://127.0.0.1:8080 checks a running server (e.g. the Docker image) instead of dist/.
+const srv = process.env.BASE_URL ? null : await serve(new URL('../dist', import.meta.url).pathname);
+const base = process.env.BASE_URL?.replace(/\/$/, '') ?? `http://127.0.0.1:${srv.address().port}`;
 let failures = 0;
 const fail = (m) => { failures++; console.log('FAIL', m); };
 const pages = new Map();
@@ -19,6 +20,10 @@ const nf = await fetch(base + '/une-page-qui-n-existe-pas');
 if (nf.status !== 404) fail(`404 page -> ${nf.status}`);
 const slash = await fetch(base + '/fonctionnalites/', { redirect: 'manual' });
 if (slash.status !== 301) fail(`trailing slash -> ${slash.status}`);
+for (const [u, want] of [['/cgu.html', 301], ['/index.html', 301], ['/404', 404], ['/500', 404], ['/%5Cevil.example/', 404]]) {
+  const res = await fetch(base + u, { redirect: 'manual' });
+  if (res.status !== want) fail(`${u} -> ${res.status}, expected ${want}`);
+}
 for (const f of ['/robots.txt', '/sitemap-index.xml', '/favicon.svg', '/og/voltnav-1200x630.png', '/site.webmanifest', '/demo/demo.json']) {
   const res = await fetch(base + f);
   if (res.status !== 200) fail(`${f} -> ${res.status}`);
@@ -51,6 +56,6 @@ for (const [route, html] of pages) {
     }
   }
 }
-srv.close();
+srv?.close();
 console.log(failures ? `${failures} problem(s)` : `OK: ${ROUTES.length} routes, ${checked.size} internal links, no third-party resource`);
 process.exit(failures ? 1 : 0);

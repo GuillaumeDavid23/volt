@@ -21,6 +21,9 @@ services:
       interval: 60s
       timeout: 3s
       retries: 3
+      # Quick first checks so `up --wait` and the deployment see the container healthy within seconds.
+      start_period: 20s
+      start_interval: 2s
 
 networks:
   caddy:

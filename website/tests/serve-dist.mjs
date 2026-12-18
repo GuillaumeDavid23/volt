@@ -1,5 +1,5 @@
 // Minimal static server for tests, with the same rules as deploy/nginx.conf:
-// "/x" -> x.html, "/x/" -> 301 "/x", unknown -> 404.html with status 404.
+// "/x" -> x.html, "/x/" and "/x.html" -> 301 "/x", unknown, /404 and /500 -> 404.html with status 404.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -12,8 +12,12 @@ export function serve(root, port = 0) {
   const srv = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     let p = decodeURIComponent(url.pathname);
-    if (p.length > 1 && p.endsWith('/')) { res.writeHead(301, { Location: p.slice(0, -1) + url.search }); res.end(); return; }
-    const tryFiles = p === '/' ? ['/index.html'] : [p, `${p}.html`];
+    if (p.length > 1 && p.endsWith('/') && !p.includes('\\')) { res.writeHead(301, { Location: p.slice(0, -1) + url.search }); res.end(); return; }
+    if (p.endsWith('.html') && p !== '/404.html' && p !== '/500.html') {
+      res.writeHead(301, { Location: (p === '/index.html' ? '/' : p.slice(0, -5)) + url.search }); res.end(); return;
+    }
+    const hidden = ['/404', '/500', '/404.html', '/500.html'].includes(p);
+    const tryFiles = hidden ? [] : p === '/' ? ['/index.html'] : [p, `${p}.html`];
     for (const t of tryFiles) {
       const f = normalize(join(root, t));
       if (!f.startsWith(normalize(root))) break;

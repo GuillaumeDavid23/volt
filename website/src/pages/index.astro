@@ -8,7 +8,7 @@ import Timeline from '../components/Timeline.astro';
 import Demo from '../components/Demo.astro';
 import FixtureBanner from '../components/FixtureBanner.astro';
 import { basemap, demo, energyFactors } from '../lib/content';
-import { defaultSelection } from '../lib/demo-core';
+import { compareSeasons, defaultSelection, fmtDuration } from '../lib/demo-core';
 import { mapSvg } from '../lib/map-svg';
 
 const factors = energyFactors();
@@ -16,6 +16,17 @@ const data = demo();
 const heroSel = data ? defaultSelection(data, { scenario: 'royan', route: 'motorway' }) : undefined;
 const heroSc = data && heroSel ? data.scenarios.find((s) => s.id === heroSel.scenario) : undefined;
 const heroRoute = heroSc && heroSel ? heroSc.routes[heroSel.route] : undefined;
+const heroCmp = data && heroSel ? compareSeasons(data, heroSel) : undefined;
+// Sentence built from the engine figures only: never announce more stops when the counts are equal.
+const winterNote = (() => {
+  if (!heroCmp || !heroCmp[0].ok || !heroCmp[1].ok) return 'Ci-contre, le trajet du haut de page refait en hiver.';
+  const [a, b] = [heroCmp[0].result!, heroCmp[1].result!];
+  const sa = a.stops?.length ?? 0;
+  const sb = b.stops?.length ?? 0;
+  const stops = sb === sa ? `le même nombre d’arrêts (${sa})` : `${sb > sa ? 'plus' : 'moins'} d’arrêts (${sb} contre ${sa})`;
+  const charge = `${fmtDuration(a.chargeS ?? 0)} en été, ${fmtDuration(b.chargeS ?? 0)} en hiver`;
+  return `Ci-contre, le trajet du haut de page refait en hiver : le froid augmente la consommation, résultat : ${stops}, temps de recharge ${charge}.`;
+})();
 const backdrop = heroSc && heroRoute?.available
   ? mapSvg({ basemap: basemap(heroSc.basemap), route: heroRoute.geometry, width: 900, height: 900, pad: 0.06, labels: false })
   : '';
@@ -135,7 +146,7 @@ const takenText = (t: boolean | 'partiel') => (t === true ? 'pris en compte' : t
         <div class="stack sticky" style="--flow: var(--space-5)">
           <h2 id="recharges-titre" class="sec-title">Un long trajet, étape par étape.</h2>
           <p class="lede">Où s'arrêter, à quel niveau on y arrive, jusqu'où recharger et combien de temps : la chronologie se construit avant de partir.</p>
-          <p class="muted">Ci-contre, le trajet du haut de page refait en hiver : le froid ajoute de la consommation, donc des arrêts et du temps à la borne.</p>
+          <p class="muted">{winterNote}</p>
           <p class="muted">Les arrêts viennent de la base nationale des bornes publiques. VoltNav garde une marge de sécurité à chaque étape et affiche le prix seulement quand un tarif public est connu.</p>
         </div>
         <Timeline />

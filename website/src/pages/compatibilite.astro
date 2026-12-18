@@ -19,8 +19,8 @@ const lvlText = (l: string) => (isLevel(l) ? LEVEL_LABEL[l] : l);
       <section aria-labelledby="plateformes">
         <h2 id="plateformes">Plateformes</h2>
         <ul class="rows" role="list">
-          <li><b>Android</b><StatusLabel status="test-prive" /><span class="note">Test privé auprès de proches, pas encore publié sur Google Play.</span></li>
-          <li><b>Android Auto</b><StatusLabel status="test-prive" /><span class="note">Présent dans la version de test ; le détail de ce qui a été essayé est sur la page Fonctionnalités.</span></li>
+          <li><b>Android</b><StatusLabel status="test-prive" text="Test privé" /><span class="note">Test privé auprès de proches, pas encore publié sur Google Play.</span></li>
+          <li><b>Android Auto</b><StatusLabel status="test-prive" text="Dans la version de test" /><span class="note">Présent dans la version de test ; le détail de ce qui a été essayé est sur la page Fonctionnalités.</span></li>
           <li><b>iPhone et CarPlay</b><span class="lvl" data-l="unsupported">Non disponible</span><span class="note">Pas de version iPhone ni CarPlay : une étude existe, sans développement à ce jour.</span></li>
         </ul>
       </section>

@@ -26,7 +26,7 @@
       "title": "Température extérieure",
       "taken": true,
       "simple": "Par temps froid, l'air est plus dense, les pneus et la batterie sont moins efficaces.",
-      "technical": "La température prévue (MET Norway) ou, sans réseau, la dernière prévision gardée ou une normale de saison du nord de la France agit sur la densité de l'air, la résistance au roulement et les pertes de la batterie. Aucun « facteur hiver » fixe. Une lecture de la voiture est prévue par le code, mais aucune source ne l'alimente encore.",
+      "technical": "La température prévue (MET Norway) ou, sans réseau ou si la météo en ligne est coupée, la température lue par l'OBD2 si elle est fiable, la dernière prévision gardée ou une normale de saison du nord de la France agit sur la densité de l'air, la résistance au roulement et les pertes de la batterie. Aucun « facteur hiver » fixe.",
       "evidence": "PhysicsEnergyModel.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/Weather.kt ; docs/volt/ENERGY_MODEL.md §8 point 8"
     },
     {

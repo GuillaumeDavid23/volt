@@ -27,7 +27,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
           </div>
         </fieldset>
         <fieldset class="ctl ctl-scn">
-          <legend>Destination{origin && <span class="from"> au départ de {origin.name}{origin.detail && <>, {origin.detail}</>}</span>}</legend>
+          <legend>Destination{origin && <span class="from"> au départ {/^[aeiouyéèêàâîôûh]/i.test(origin.name) ? "d'" : 'de '}{origin.name}{origin.detail && <>, {origin.detail}</>}</span>}</legend>
           <div class="seg seg-scn">
             {data.scenarios.map((s) => {
               const to = data.places[s.to];

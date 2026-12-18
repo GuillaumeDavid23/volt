@@ -70,3 +70,16 @@ Relevé du 18/12 à 1440 × 900 sur Apple, Rivian, Google Maps, Waze, ABRP, Char
 Raycast (Tesla refuse l'accès automatisé). Planche privée (captures de sites tiers, non versionnées) :
 `/mnt/project-files/site/recherche/references-sites-1440.jpg`. Synthèse et choix : `DIRECTION_ARTISTIQUE.md` §1.
 Aucune ressource de ces sites n'est utilisée.
+
+## Second passage (18/12/2026, soir)
+
+Décisions de Guillaume (18h31 UTC) : site dans `website/` avec une CI/CD indépendante, démonstrateur public au départ d'Amiens (Boufflers réservé aux essais internes), adresse proposée `contact@voltnav.hexoria.fr` (pas encore opérationnelle).
+
+- **Démonstrateur** : 7 trajets au départ de la gare d'Amiens (quotidien : Abbeville, Beauvais ; week-end : Saint-Valery-sur-Somme, Lille, Paris ; vacances : Royan, Annecy), moteur `1a628482`, 420 résultats dont 413 calculés et 7 indisponibles avec la raison du moteur. Le visiteur choisit un type de trajet puis une destination. Détail : `DEMO_PIPELINE.md`, `src/data/demo/SCHEMA.md`.
+- **Kona** : valeurs de classe dans le moteur, écarts chiffrés dans `KONA_PARAMETRES.md` ; chaque résultat Kona porte « paramètres génériques ».
+- **Anomalies Hesdin et Royan** : `ANOMALIES_HESDIN_ROYAN.md`, transmis au chantier du moteur (Alpha 4.5).
+- **Docker et CI/CD** : build complet validé, durcissement et défauts corrigés (`RAPPORT_DOCKER.md`) ; `.github/workflows/website.yaml` (CI) et `website-deploy.yaml` (déploiement manuel, désactivé et protégé), procédure en `DEPLOIEMENT.md` §8.
+- **Statuts** : la page Fonctionnalités est rangée en trois états, Disponible (dans la version de test), Expérimental, Prévu ; chaque fonction disponible dit si elle a été essayée sur route ou seulement vérifiée par les tests.
+- **Confidentialité** : politique alignée sur les corrections P1 à P6 de l'application (éditeur OSM retiré, HTTPS imposé, météo désactivable, télémétrie absente des versions publiques, liens Organic Maps retirés). Synthèse des 33 points : `SYNTHESE_JURIDIQUE.md`.
+- **Revue visuelle et commerciale** : colonnes collantes (énergie, chronologie) pour supprimer les grands vides, chronologie présentée comme le même trajet en hiver, formulation Android Auto, mention de la météo désactivable. Limite principale : aucune vraie capture de l'application sur le site ; protocole de capture anonymisée prêt (`/mnt/project-files/site/captures-app/`), à lancer sur le PC.
+- **Tests** : `astro check` 0 erreur, unitaires 12/12, liens OK, e2e 77 contrôles × Chromium, Firefox, WebKit, 0 échec.

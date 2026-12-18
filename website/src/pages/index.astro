@@ -125,16 +125,17 @@ const takenText = (t: boolean | 'partiel') => (t === true ? 'pris en compte' : t
             </details>
           )}
         </div>
-        <div class="energy-figure"><EnergyBars /></div>
+        <div class="energy-figure sticky"><EnergyBars /></div>
       </div>
     </Leg>
 
     <!-- D. Charging timeline -->
     <Leg id="recharges" tone="deep" label="Recharges">
       <div class="split split-tl">
-        <div class="stack" style="--flow: var(--space-5)">
+        <div class="stack sticky" style="--flow: var(--space-5)">
           <h2 id="recharges-titre" class="sec-title">Un long trajet, étape par étape.</h2>
           <p class="lede">Où s'arrêter, à quel niveau on y arrive, jusqu'où recharger et combien de temps : la chronologie se construit avant de partir.</p>
+          <p class="muted">Ci-contre, le trajet du haut de page refait en hiver : le froid ajoute de la consommation, donc des arrêts et du temps à la borne.</p>
           <p class="muted">Les arrêts viennent de la base nationale des bornes publiques. VoltNav garde une marge de sécurité à chaque étape et affiche le prix seulement quand un tarif public est connu.</p>
         </div>
         <Timeline />
@@ -212,7 +213,7 @@ const takenText = (t: boolean | 'partiel') => (t === true ? 'pris en compte' : t
       <div class="aa">
         <div class="stack" style="--flow: var(--space-5)">
           <h2 id="android-auto-titre" class="sec-title">Sur l'écran de la voiture, en cours de validation.</h2>
-          <p class="lede">La version de test s'affiche dans Android Auto, avec la carte, les bornes et le guidage. Au premier essai en voiture, le guidage a démarré normalement puis l'app a planté ; les corrections doivent encore être vérifiées en voiture. Nous ne l'annoncerons pas comme disponible avant.</p>
+          <p class="lede">La version de test s'affiche dans Android Auto, avec la carte, les bornes et le guidage. Le premier essai en voiture a révélé un arrêt de l'application pendant le guidage ; il est corrigé, et la correction doit maintenant être confirmée sur la route. Android Auto ne sera annoncé comme disponible qu'après cette validation.</p>
           <p class="muted">CarPlay et iPhone ne sont pas disponibles. Une version iOS est étudiée, sans date.</p>
         </div>
         <ul class="aa-status" role="list">
@@ -229,7 +230,7 @@ const takenText = (t: boolean | 'partiel') => (t === true ? 'pris en compte' : t
         <h2 id="confidentialite-titre" class="sec-title">Vos trajets restent dans votre téléphone.</h2>
         <div class="p-grid">
           <p><b>Pas de compte, pas de publicité, pas de traceur.</b> Itinéraires, lieux enregistrés, véhicule et mesures OBD2 sont conservés sur l'appareil.</p>
-          <p><b>Ce qui sort, et pourquoi.</b> Pour la météo, l'app envoie seulement des zones d'une dizaine de kilomètres le long du trajet, sans identifiant. Les autres téléchargements (cartes, bornes, trafic) ne transmettent pas votre position ; pour les cartes, seul le nom des régions demandées est envoyé.</p>
+          <p><b>Ce qui sort, et pourquoi.</b> Pour la météo, l'app envoie seulement des zones d'une dizaine de kilomètres le long du trajet, sans identifiant, et ce service se coupe dans les réglages. Toutes les connexions sont chiffrées. Les autres téléchargements (cartes, bornes, trafic) ne transmettent pas votre position ; pour les cartes, seul le nom des régions demandées est envoyé.</p>
         </div>
         <p><a href="/confidentialite">Lire la politique de confidentialité (brouillon)</a></p>
       </div>
@@ -297,6 +298,7 @@ const takenText = (t: boolean | 'partiel') => (t === true ? 'pris en compte' : t
   @media (max-width: 34rem) { .gestures { grid-template-columns: 1fr; } }
 
   .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+  @media (min-width: 62.01rem) { .sticky { position: sticky; top: 6rem; } }
   .split-tl { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
   @media (max-width: 62rem) { .split, .split-tl { grid-template-columns: 1fr; gap: var(--space-7); } }
   .factors { display: grid; gap: 0; margin-top: var(--space-3); }

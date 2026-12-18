@@ -119,7 +119,7 @@
       "area": "energie",
       "title": "Météo prise en compte dans les estimations",
       "summary": "Température, vent et pluie prévus sur le trajet entrent dans le calcul d'énergie.",
-      "detail": "VoltNav demande les prévisions à MET Norway pour quelques points du trajet (environ un tous les 50 km, 20 au plus), ramenés au centre d'une grille d'environ 10 km. Sans réseau, la dernière prévision gardée ou une normale de saison est utilisée et signalée. Cette demande est automatique à chaque préparation de trajet, sans interrupteur à ce jour.",
+      "detail": "VoltNav demande les prévisions à MET Norway pour quelques points du trajet (environ un tous les 50 km, 20 au plus), ramenés au centre d'une grille d'environ 10 km. Sans réseau, la dernière prévision gardée ou une normale de saison est utilisée et signalée. Le réglage « Météo en ligne » (allumé par défaut) permet de couper ces demandes : VoltNav utilise alors la température lue par l'OBD2 si elle est fiable, sinon une moyenne de saison, et affiche la source utilisée.",
       "status": "test-prive",
       "default": "on",
       "offline": "partiel",

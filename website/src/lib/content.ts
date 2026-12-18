@@ -6,13 +6,38 @@ import type { DemoData } from './demo-types.ts';
 export type Status = 'teste-reel' | 'test-prive' | 'experimental' | 'developpement' | 'envisage';
 
 export const STATUS_LABEL: Record<Status, string> = {
-  'teste-reel': 'Essayé en conditions réelles',
-  'test-prive': 'Dans la version de test',
+  'teste-reel': 'Essayé sur téléphone ou en voiture',
+  'test-prive': 'Vérifié par les tests automatiques',
   experimental: 'Expérimental',
   developpement: 'En développement',
   envisage: 'Envisagé',
 };
 export const STATUS_ORDER: Status[] = ['teste-reel', 'test-prive', 'experimental', 'developpement', 'envisage'];
+
+// The three tiers shown to visitors. Nothing is on Google Play yet: « disponible » means in the private test build.
+export type Tier = 'disponible' | 'experimental' | 'prevu';
+export const TIER_OF: Record<Status, Tier> = {
+  'teste-reel': 'disponible',
+  'test-prive': 'disponible',
+  experimental: 'experimental',
+  developpement: 'prevu',
+  envisage: 'prevu',
+};
+export const TIER_ORDER: Tier[] = ['disponible', 'experimental', 'prevu'];
+export const TIER_TEXT: Record<Tier, { title: string; lede: string }> = {
+  disponible: {
+    title: 'Disponible',
+    lede: "Présent et actif dans la version de test privée. Pas encore sur Google Play. Chaque fonction dit si elle a déjà été essayée sur téléphone ou en voiture.",
+  },
+  experimental: {
+    title: 'Expérimental',
+    lede: "Présent dans l'application, mais éteint par défaut ou encore incertain. À activer en connaissance de cause.",
+  },
+  prevu: {
+    title: 'Prévu',
+    lede: "En cours d'écriture ou à l'étude. Rien de ce qui suit n'est utilisable aujourd'hui, et aucune date n'est promise.",
+  },
+};
 
 export function statusOf(x: unknown): Status | undefined {
   return typeof x === 'string' && x in STATUS_LABEL ? (x as Status) : undefined;

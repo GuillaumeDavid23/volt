@@ -3,40 +3,50 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Pending from '../components/Pending.astro';
 import StatusLabel from '../components/StatusLabel.astro';
-import { AREA_LABEL, energyFactors, features, STATUS_ORDER, type Feature } from '../lib/content';
+import { AREA_LABEL, energyFactors, features, statusOf, TIER_OF, TIER_ORDER, TIER_TEXT, type Feature, type Tier } from '../lib/content';
 
 const f = features();
 const factors = energyFactors();
-const groups = new Map<string, Feature[]>();
-for (const it of f?.features ?? []) groups.set(it.area, [...(groups.get(it.area) ?? []), it]);
+const tierOf = (it: Feature): Tier => TIER_OF[statusOf(it.status) ?? 'envisage'];
+const tiers = TIER_ORDER.map((tier) => {
+  const groups = new Map<string, Feature[]>();
+  for (const it of f?.features ?? []) if (tierOf(it) === tier) groups.set(it.area, [...(groups.get(it.area) ?? []), it]);
+  return { tier, groups, count: [...groups.values()].reduce((n, g) => n + g.length, 0) };
+});
 const offlineText = (o: Feature['offline']) =>
   o === true ? 'Fonctionne sans réseau' : o === false ? 'Demande une connexion' : o === 'partiel' ? 'Sans réseau avec les données gardées' : null;
 const takenText = (t: boolean | 'partiel') => (t === true ? 'Pris en compte' : t === 'partiel' ? 'En partie' : 'Pas encore');
 const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partiel' ? 'partiel' : 'non');
 ---
-<Base title="Fonctionnalités" description="Ce que fait VoltNav aujourd'hui, fonction par fonction, avec son état réel : essayé en conditions réelles, en test, expérimental, en développement ou envisagé.">
-  <PageHead rubric="Fonctionnalités" title="Ce que fait VoltNav, et où en est chaque fonction." lede="Chaque fonction porte son état réel. Une fonction « dans la version de test » existe dans l'app mais n'a pas encore été essayée sur téléphone ou en voiture.">
-    <dl class="legend">
-      {STATUS_ORDER.map((s) => (
-        <div><dt><StatusLabel status={s} /></dt>{f?.meta?.statusLegend?.[s] && <dd>{f.meta.statusLegend[s]}</dd>}</div>
+<Base title="Fonctionnalités" description="Ce que fait VoltNav aujourd'hui, fonction par fonction : disponible dans la version de test, expérimental ou prévu.">
+  <PageHead rubric="Fonctionnalités" title="Ce que fait VoltNav, et où en est chaque fonction." lede="Trois états, sans arrondi : ce qui est disponible dans la version de test, ce qui est expérimental, ce qui est prévu.">
+    <ol class="tiers" role="list">
+      {tiers.map(({ tier, count }) => (
+        <li><a href={`#${tier}`}><span class="t-n">{count}</span><span class="t-t">{TIER_TEXT[tier].title}</span></a></li>
       ))}
-    </dl>
+    </ol>
   </PageHead>
   <div class="paper body">
     <div class="wrap">
       {f ? (
         <>
+          {tiers.map(({ tier, groups }) => (
+          <section class="tier" id={tier} aria-labelledby={`t-${tier}`} data-tier={tier}>
+            <header class="tier-head">
+              <h2 id={`t-${tier}`}>{TIER_TEXT[tier].title}</h2>
+              <p>{TIER_TEXT[tier].lede}</p>
+            </header>
           {[...groups].map(([area, items]) => (
-            <section class="group" aria-labelledby={`g-${area}`}>
+            <section class="group" aria-labelledby={`g-${tier}-${area}`}>
               <div class="g-head">
-                <h2 id={`g-${area}`}>{AREA_LABEL[area] ?? area}</h2>
+                <h3 id={`g-${tier}-${area}`}>{AREA_LABEL[area] ?? area}</h3>
                 <p class="muted">{items.length} fonction{items.length > 1 ? 's' : ''}</p>
               </div>
               <ul class="items" role="list">
                 {items.map((it) => (
                   <li id={it.id}>
                     <div class="it-main">
-                      <h3>{it.title}</h3>
+                      <h4>{it.title}</h4>
                       <p>{it.summary}</p>
                       <p class="meta">
                         {offlineText(it.offline ?? null) && <span>{offlineText(it.offline ?? null)}</span>}
@@ -55,12 +65,14 @@ const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partie
               </ul>
             </section>
           ))}
+          </section>
+          ))}
           {f.meta?.reference && <p class="updated">Référence : {f.meta.reference}.</p>}
         </>
       ) : <Pending />}
 
       {factors && (
-        <section class="group" id="energie" aria-labelledby="g-energie">
+        <section class="group energy" id="energie" aria-labelledby="g-energie">
           <div class="g-head">
             <h2 id="g-energie">Le modèle d'énergie</h2>
             {factors.meta?.status && <p class="muted">{factors.meta.status}</p>}
@@ -82,8 +94,18 @@ const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partie
   </div>
 </Base>
 <style>
-  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-4) var(--space-6); margin-top: var(--space-6); }
-  .legend dd { margin: 0.3rem 0 0; font-size: var(--step--1); color: var(--mist); max-width: 34ch; }
+  .tiers { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
+  .tiers a { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.7rem 1.1rem; border: 1px solid rgb(169 183 202 / 0.28); border-radius: 999px; color: var(--snow); text-decoration: none; }
+  .tiers a:hover, .tiers a:focus-visible { border-color: var(--cyan); }
+  .t-n { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cyan); }
+  .tier { scroll-margin-top: 5rem; }
+  .tier + .tier { margin-top: var(--space-9); }
+  .energy { margin-top: var(--space-9); border-top-width: 4px; }
+  .tier-head { padding-bottom: var(--space-6); margin-bottom: var(--space-6); border-bottom: 4px solid var(--ink); }
+  .tier[data-tier='experimental'] .tier-head { border-color: var(--amber-ink); }
+  .tier[data-tier='prevu'] .tier-head { border-bottom-style: dashed; border-color: var(--ink-3); }
+  .tier-head h2 { font-size: var(--step-3); letter-spacing: -0.02em; }
+  .tier-head p { margin-top: var(--space-3); color: var(--ink-2); max-width: var(--measure); }
   .meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: var(--step--1); color: var(--ink-3) !important; }
   .meta:empty { display: none; }
   .detail { margin-top: var(--space-2); font-size: var(--step--1); }
@@ -91,12 +113,12 @@ const takenKey = (t: boolean | 'partiel') => (t === true ? 'oui' : t === 'partie
   .detail p { color: var(--ink-3) !important; max-width: var(--measure); }
   .body { padding-block: var(--space-8) var(--space-9); }
   .group { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-7); border-top: 2px solid var(--ink); }
-  .group:first-child { border-top: 0; padding-top: 0; }
-  .g-head h2 { font-size: var(--step-2); }
+  .tier-head + .group { border-top: 0; padding-top: 0; }
+  .g-head h2, .g-head h3 { font-size: var(--step-2); }
   .g-head p { margin-top: var(--space-3); font-size: var(--step--1); }
   .items li { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-6); padding-block: var(--space-4); border-bottom: 1px solid var(--paper-3); }
   .items li:first-child { padding-top: 0; }
-  .items h3 { font-size: var(--step-1); letter-spacing: -0.01em; }
+  .items h4 { font-size: var(--step-1); letter-spacing: -0.01em; }
   .items p { color: var(--ink-2); margin-top: 0.3rem; max-width: var(--measure); }
   .note { font-size: var(--step--1); color: var(--ink-3) !important; }
   .it-s { padding-top: 0.3rem; }

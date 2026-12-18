@@ -392,3 +392,29 @@ class AnalysisTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DockerImageTest(unittest.TestCase):
+    def test_image_copies_every_local_module_the_server_imports(self):
+        """The image copies a fixed file list: a new module left out crashes the container at start."""
+        import ast
+        here = os.path.dirname(os.path.abspath(__file__))
+        copied = set()
+        with open(os.path.join(here, "deploy", "Dockerfile"), encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("COPY "):
+                    copied.update(line.split()[1:-1])
+        local = {f[:-3] for f in os.listdir(here) if f.endswith(".py")}
+        todo, seen = ["server", "manage"], set()
+        while todo:
+            mod = todo.pop()
+            if mod in seen:
+                continue
+            seen.add(mod)
+            with open(os.path.join(here, mod + ".py"), encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+            for node in ast.walk(tree):
+                names = [a.name for a in node.names] if isinstance(node, ast.Import) else \
+                    [node.module] if isinstance(node, ast.ImportFrom) and node.module else []
+                todo += [n.split(".")[0] for n in names if n.split(".")[0] in local]
+        self.assertEqual(sorted(m + ".py" for m in seen if m + ".py" not in copied), [])

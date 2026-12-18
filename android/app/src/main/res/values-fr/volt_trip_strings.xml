@@ -73,6 +73,12 @@
   <string name="volt_maps_dl_close">Fermer</string>
   <string name="volt_trip_availability_free">signalée libre il y a %1$d min</string>
   <string name="volt_trip_availability_busy">signalée occupée il y a %1$d min</string>
+  <string name="volt_trip_availability_out">signalée hors service il y a %1$d min</string>
+  <string name="volt_trip_availability_too_old">statut trop ancien pour servir (dernier signalement il y a %1$s)</string>
+  <string name="volt_trip_availability_too_far">statut non utilisé : arrivée dans plus de 30 min</string>
+  <string name="volt_age_min">%1$d min</string>
+  <string name="volt_age_h">%1$d h</string>
+  <string name="volt_age_days">%1$d jours</string>
   <string name="volt_trip_check_availability">Vérifier l\'état des bornes (environ 7 Mo)</string>
   <string name="volt_trip_availability_failed">L\'état des bornes n\'a pas pu être téléchargé.</string>
   <string name="volt_maps_dl_more">Téléchargement de la carte %1$s (%2$s) pour la borne choisie…</string>

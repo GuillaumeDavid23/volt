@@ -10,6 +10,7 @@ import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.charge.AvailabilityPolicy
 import fr.hexoria.volt.ev.charge.ChargeAvailability
 import fr.hexoria.volt.ev.charge.StationStatus
+import fr.hexoria.volt.ev.charge.StatusShown
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -25,6 +26,7 @@ object VoltChargeAvailability {
     private const val URL_DYNAMIC = "https://proxy.transport.data.gouv.fr/resource/qualicharge-irve-dynamique"
     private const val POINTS_ASSET = "volt/charge_points.tsv"
     private const val TIMEOUT_MS = 30_000
+    private const val MS_PER_MIN = 60_000L
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -57,13 +59,7 @@ object VoltChargeAvailability {
     }
 
     private fun download(context: Context) {
-        val points = HashMap<String, String>()
-        PackedAsset.reader(POINTS_ASSET, context.assets::open).useLines { lines ->
-            lines.filterNot { it.startsWith("#") }.forEach { line ->
-                val tab = line.indexOf('\t')
-                if (tab > 0) points[line.substring(0, tab)] = line.substring(tab + 1)
-            }
-        }
+        val points = ChargeAvailability.readPoints(PackedAsset.reader(POINTS_ASSET, context.assets::open))
         val connection = URL(URL_DYNAMIC).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS
@@ -76,7 +72,11 @@ object VoltChargeAvailability {
             val parsed = connection.inputStream.bufferedReader().use { ChargeAvailability.parse(it) { p -> points[p] } }
             statuses = parsed
             fetchedAtMs = System.currentTimeMillis()
-            Log.i(TAG, "Statuses of ${parsed.size} stations")
+            val now = System.currentTimeMillis()
+            val recent = parsed.values.count { now - it.reportedAtMs in 0..AvailabilityPolicy.SHOW_MAX_AGE_MS }
+            val newest = parsed.values.maxOfOrNull { it.reportedAtMs }?.let { (now - it) / MS_PER_MIN }
+            // The report time is the point's last change: most are hours old, and only recent ones are shown.
+            Log.i(TAG, "Statuses of ${parsed.size} stations; $recent reported in the last 15 min; newest $newest min old")
         } finally {
             connection.disconnect()
         }
@@ -95,10 +95,7 @@ object VoltChargeAvailability {
         }
     }
 
-    /** What may be shown for a stop reached in [etaS]; [Availability.UNKNOWN] unless recent and near. */
-    fun shown(stationId: String, etaS: Double): Pair<Availability, Long?> {
-        val s = statuses[stationId]
-        val shown = AvailabilityPolicy.shown(s, System.currentTimeMillis(), etaS)
-        return shown to s?.reportedAtMs?.takeIf { shown != Availability.UNKNOWN }
-    }
+    /** What the line of a stop reached in [etaS] says: a recent report for a near stop, or why not. */
+    fun explain(stationId: String, etaS: Double): StatusShown =
+        AvailabilityPolicy.explain(statuses[stationId], fetchedAtMs != null, System.currentTimeMillis(), etaS)
 }

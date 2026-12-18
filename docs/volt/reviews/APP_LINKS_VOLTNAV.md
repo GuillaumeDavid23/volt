@@ -1,7 +1,7 @@
 # Étude : liens d'application VoltNav (Android App Links) sur volt.hexoria.fr
 
 - Date : 18/12/2026. Demande de Guillaume (validation de P5 et P6, 20h15) : liens VoltNav qui s'ouvrent dans l'app, ou à défaut sur le site officiel, **sans stocker les destinations côté serveur** si possible. À coordonner avec le chantier du site (PR 71).
-- État : **étude seulement**, rien n'est implémenté ni déployé. Contexte : P6 a retiré les filtres `omaps.app` et `ge0.me` ; le partage envoie aujourd'hui un lien neutre `https://www.openstreetmap.org/?mlat=…&mlon=…#map=z/lat/lon` (VoltNav propose toujours d'ouvrir les liens openstreetmap.org, sans vérification de domaine).
+- État : principe **validé par Guillaume le 18/12 (21h44)** : liens dans le fragment, sans stockage, domaine unique `volt.hexoria.fr`. Fait côté app (PR 72) : filtre d'intention vérifié sur `https://volt.hexoria.fr/l/`, lecture `geo::ParseVoltNavLink` et génération `ge0::GenerateVoltNavUrl` avec tests. Pas encore fait : page `/l/` et `assetlinks.json` (site), empreinte de la clé Play, bascule du partage. Contexte : P6 a retiré les filtres `omaps.app` et `ge0.me` ; le partage envoie aujourd'hui un lien neutre `https://www.openstreetmap.org/?mlat=…&mlon=…#map=z/lat/lon` (VoltNav propose toujours d'ouvrir les liens openstreetmap.org, sans vérification de domaine).
 
 ## 1. Recommandation
 

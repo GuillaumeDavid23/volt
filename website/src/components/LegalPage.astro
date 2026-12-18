@@ -32,7 +32,7 @@ const title = entry?.data.title ?? fallbackTitle;
           {rendered.headings.filter((h) => h.depth === 2).length > 2 && (
             <nav class="toc" aria-label="Sommaire">
               <p class="rubric">Sommaire</p>
-              <ol>{rendered.headings.filter((h) => h.depth === 2).map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+              <ol class={rendered.headings.some((h) => h.depth === 2 && /^\d/.test(h.text)) ? "pre" : undefined}>{rendered.headings.filter((h) => h.depth === 2).map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
             </nav>
           )}
           <article class="legal"><rendered.Content /></article>
@@ -48,6 +48,7 @@ const title = entry?.data.title ?? fallbackTitle;
   .legal-grid { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
   .toc { position: sticky; top: 6rem; font-size: var(--step--1); max-height: calc(100vh - 8rem); overflow: auto; }
   .toc ol { padding-left: 1.1rem; margin-top: var(--space-3); display: grid; gap: var(--space-2); }
+  .toc ol.pre { list-style: none; padding-left: 0; }
   .toc a { color: var(--ink-2); text-decoration: none; }
   .toc a:hover { text-decoration: underline; color: var(--ink); }
   @media (max-width: 56rem) { .legal-grid { grid-template-columns: minmax(0, 1fr); } .toc { position: static; max-height: none; } }

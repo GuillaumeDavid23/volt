@@ -1,0 +1,67 @@
+// VoltNav privacy audit (P5, P6): a public APK (every build type except debug) must not declare the private
+// test telemetry screen nor claim Organic Maps web domains. Reads the manifest really packaged in the APK.
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+
+import javax.inject.Inject
+
+abstract class CheckVoltPublicApkManifest extends DefaultTask {
+  @InputDirectory
+  abstract DirectoryProperty getApkDirectory()
+
+  @Input
+  abstract ListProperty<String> getForbidden()
+
+  @InputFile
+  abstract Property<File> getAapt2Executable()
+
+  @Inject
+  abstract ExecOperations getExecOperations()
+
+  @TaskAction
+  void execute() {
+    def apkFile = apkDirectory.get().asFile.listFiles()?.find { it.name.endsWith('.apk') }
+    if (!apkFile)
+      throw new GradleException("APK not found in ${apkDirectory.get().asFile}")
+    def output = new ByteArrayOutputStream()
+    execOperations.exec { spec ->
+      spec.commandLine(aapt2Executable.get().absolutePath)
+      spec.args('dump', 'xmltree', '--file', 'AndroidManifest.xml', apkFile.absolutePath)
+      spec.standardOutput = output
+    }
+    def manifest = output.toString('UTF-8')
+    if (!manifest.contains('fr.hexoria.volt'))
+      throw new GradleException("Unreadable manifest in ${apkFile.name}")
+    def found = forbidden.get().findAll { manifest.contains(it) }
+    if (!found.isEmpty())
+      throw new GradleException("Public APK ${apkFile.name} declares what only Alpha builds may: ${found}")
+  }
+}
+
+ext.registerVoltPublicApkChecks = { Project project ->
+  def forbidden = ['fr.hexoria.volt.app.telemetry.', 'omaps.app', 'ge0.me']
+  project.androidComponents.onVariants(project.androidComponents.selector().all()) { variant ->
+    if (variant.buildType == 'debug')
+      return
+    def name = variant.name.capitalize()
+    def taskName = "check${name}PublicApkManifest"
+    def apkType = Class.forName('com.android.build.api.artifact.SingleArtifact$APK', true,
+        variant.getClass().getClassLoader()).getDeclaredField('INSTANCE').get(null)
+    project.tasks.register(taskName, CheckVoltPublicApkManifest) { task ->
+      group = 'verification'
+      description = "Checks that the ${variant.name} APK has no Alpha-only component nor Organic Maps domain"
+      task.apkDirectory.set(variant.artifacts.get(apkType))
+      task.forbidden.set(forbidden)
+      task.aapt2Executable = project.androidComponents.sdkComponents.aapt2.get().executable.getAsFile()
+    }
+    project.tasks.matching { it.name == "assemble${name}" }.configureEach { finalizedBy(taskName) }
+  }
+}

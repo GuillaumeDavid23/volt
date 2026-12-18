@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.preference.PreferenceManager
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
@@ -13,6 +14,7 @@ import fr.hexoria.volt.ev.energy.RouteWeatherPlan
 import fr.hexoria.volt.ev.energy.WeatherCache
 import fr.hexoria.volt.ev.energy.WeatherCell
 import fr.hexoria.volt.ev.energy.WeatherField
+import fr.hexoria.volt.ev.energy.WeatherPoint
 import fr.hexoria.volt.ev.energy.WeatherSource
 import fr.hexoria.volt.ev.range.WindowWeather
 import java.io.File
@@ -44,6 +46,16 @@ object VoltWeather {
     private val userAgent = "VoltNav/${BuildConfig.VERSION_NAME} github.com/GuillaumeDavid23/volt"
 
     private val worker = Executors.newSingleThreadExecutor()
+
+    /** The only network call of this object; replaced by tests to prove that nothing leaves when it is off. */
+    @VisibleForTesting
+    internal var download: (WeatherCell, Long) -> List<WeatherPoint> = ::fetchMetNo
+
+    /** Waits for the pending refreshes (tests). */
+    @VisibleForTesting
+    internal fun awaitIdle() {
+        worker.submit {}.get()
+    }
 
     @Volatile
     private var cache: WeatherCache? = null
@@ -149,7 +161,7 @@ object VoltWeather {
         return loaded
     }
 
-    private fun download(cell: WeatherCell, nowMs: Long) = run {
+    private fun fetchMetNo(cell: WeatherCell, nowMs: Long): List<WeatherPoint> = run {
         val connection = URL(MetNoForecast.url(cell.lat, cell.lon)).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS

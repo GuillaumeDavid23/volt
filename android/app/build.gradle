@@ -27,6 +27,7 @@ if (googleFirebaseServicesEnabled) {
 apply from: "${rootProject.rootDir}/groovy/common-config.gradle"
 apply from: "${rootProject.rootDir}/groovy/application-signing.gradle"
 apply from: "${rootProject.rootDir}/groovy/permission-checker.gradle"
+apply from: "${rootProject.rootDir}/groovy/volt-public-apk-check.gradle"
 
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.ResValue
@@ -348,6 +349,7 @@ def allowedPermissions = [
     ~/name='fr\.hexoria\.volt(\.web)?(\.debug|\.beta|\.profileable)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
 ]
 registerCheckApkPermissionsTasks(project, allowedPermissions)
+registerVoltPublicApkChecks(project)
 
 
 androidComponents {

@@ -3026,6 +3026,9 @@ void Storage::CancelTerrainOwners(CountriesSet const & subtree)
   // A deletion during startup must also cancel intent that has not been restored yet.
   std::erase_if(GetPendingTerrainQueue(), [&](CountryId const & id) { return subtree.contains(id); });
   CountriesSet toNotify;
+  // The released blocks that may still have a download or its artifacts.
+  std::vector<uint32_t> released;
+  CountriesSet releasedIds;
   for (auto it = m_terrainRequests.begin(); it != m_terrainRequests.end();)
   {
     auto & request = it->second;
@@ -3041,14 +3044,32 @@ void Storage::CancelTerrainOwners(CountriesSet const & subtree)
       ++it;
       continue;
     }
-    // Remove both queued and failed blocks' artifacts so cancellation survives a restart.
-    auto const & block = m_terrainGrid.GetBlock(it->first);
-    if (request.m_state == TerrainRequest::State::Queued)
-      m_downloader->Remove(block.m_id);
     if (request.m_state != TerrainRequest::State::Landed)
-      DeleteTerrainArtifacts(block);
+    {
+      released.push_back(it->first);
+      releasedIds.insert(m_terrainGrid.GetBlock(it->first).m_id);
+    }
     it = m_terrainRequests.erase(it);
   }
+
+  // Dequeue only once the requests are consistent: removing the running block starts the next one
+  // synchronously, and its start reports the progress of every request. Remove the running block
+  // last, so that the next one started is never a released block, which has no request anymore.
+  std::vector<CountryId> dequeued;
+  m_downloader->GetQueue().ForEachCountry([&](QueuedCountry const & country)
+  {
+    if (country.GetFileType() == MapFileType::Terrain && releasedIds.contains(country.GetCountryId()))
+      dequeued.push_back(country.GetCountryId());
+  });
+  // The released blocks not in this queue may wait in the downloader's pending one.
+  for (auto const & id : releasedIds)
+    if (!base::IsExist(dequeued, id))
+      m_downloader->Remove(id);
+  for (auto it = dequeued.rbegin(); it != dequeued.rend(); ++it)
+    m_downloader->Remove(*it);
+  // Remove both queued and failed blocks' artifacts so cancellation survives a restart.
+  for (auto const index : released)
+    DeleteTerrainArtifacts(m_terrainGrid.GetBlock(index));
 
   SaveDownloadQueue();
   NotifyStatusChangedForHierarchy(toNotify);

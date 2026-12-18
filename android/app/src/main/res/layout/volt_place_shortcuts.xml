@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Place page: "Save as Home / Work" and "Avoid this area" (UI 2.1, VoltPlaceShortcuts.bindPlacePage).
-     Stored on the phone only. -->
+<!-- Place card, second level: "Save as Home / Work" and "Avoid this area" (VoltPlaceShortcuts.bindPlacePage).
+     Stored on the phone only. A4.5: label above, buttons sharing the width, so nothing is cut at 320dp / 200 %. -->
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -9,56 +9,67 @@
   android:layout_height="wrap_content"
   android:orientation="vertical"
   android:paddingStart="@dimen/volt_space_l"
-  android:paddingTop="@dimen/volt_space_s"
+  android:paddingTop="@dimen/volt_space_m"
   android:paddingEnd="@dimen/volt_space_l"
   android:paddingBottom="@dimen/volt_space_s"
   android:visibility="gone">
-  <LinearLayout
+  <TextView
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
+    android:text="@string/volt_place_save_as"
+    android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
+  <LinearLayout
+    android:id="@+id/volt_place_save_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_xs"
     android:orientation="horizontal">
-    <TextView
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:text="@string/volt_place_save_as"
-      android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
     <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_place_set_home"
       style="@style/Volt.Button.Tonal"
-      android:layout_width="wrap_content"
+      android:layout_width="0dp"
       android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:minHeight="48dp"
+      android:paddingStart="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_s"
       android:text="@string/volt_place_home"
+      app:iconGravity="textStart"
       app:icon="@drawable/ic_volt_home" />
     <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_place_set_work"
       style="@style/Volt.Button.Tonal"
-      android:layout_width="wrap_content"
+      android:layout_width="0dp"
       android:layout_height="wrap_content"
+      android:layout_weight="1"
       android:layout_marginStart="@dimen/volt_space_s"
+      android:minHeight="48dp"
+      android:paddingStart="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_s"
       android:text="@string/volt_place_work"
+      app:iconGravity="textStart"
       app:icon="@drawable/ic_volt_work" />
   </LinearLayout>
   <LinearLayout
     android:id="@+id/volt_place_avoid_row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_s"
-    android:gravity="center_vertical"
-    android:orientation="horizontal">
-      <TextView
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:text="@string/volt_place_route"
-        android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_place_avoid"
-        style="@style/Volt.Button.Tonal"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_place_avoid"
-        app:icon="@drawable/ic_volt_route" />
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:orientation="vertical">
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:text="@string/volt_place_route"
+      android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_place_avoid"
+      style="@style/Volt.Button.Tonal"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xs"
+      android:minHeight="48dp"
+      android:text="@string/volt_place_avoid"
+      app:iconGravity="textStart"
+      app:icon="@drawable/ic_volt_route" />
   </LinearLayout>
 </LinearLayout>

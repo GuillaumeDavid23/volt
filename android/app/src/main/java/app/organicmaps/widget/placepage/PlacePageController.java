@@ -452,7 +452,11 @@ public class PlacePageController
     final boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
     final int bottomMargins = getResources().getDimensionPixelSize(R.dimen.margin_double);
     final View plusDetailsContainer = mPlacePage.findViewById(R.id.plus_details);
-    int peekHeight = mPreviewHeight + mButtonsHeight + bottomMargins;
+    // VoltNav: the A3 bar grows with large fonts (CTA on its own row), use its measured height then.
+    final View buttonsLayout = requireView().findViewById(R.id.pp_buttons_layout);
+    final View buttonsRow = buttonsLayout != null ? buttonsLayout.findViewById(R.id.container) : null;
+    final int buttonsHeight = Math.max(mButtonsHeight, buttonsRow != null ? buttonsRow.getHeight() : 0);
+    int peekHeight = mPreviewHeight + buttonsHeight + bottomMargins;
     final View routeRef = mPlacePage.findViewById(R.id.ll__place_route_ref);
     final boolean hasRouteRefs = routeRef != null && routeRef.getVisibility() == View.VISIBLE;
     if (mMapObject != null && mMapObject.getOpeningMode() == MapObject.OPENING_MODE_PREVIEW_PLUS && !hasRouteRefs)

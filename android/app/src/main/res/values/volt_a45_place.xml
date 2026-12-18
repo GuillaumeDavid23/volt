@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 place card (A3 hybrid): fixed action bar and first-level distance. -->
+<resources>
+  <dimen name="volt_place_bar_padding">8dp</dimen>
+  <dimen name="volt_place_secondary_min_width">64dp</dimen>
+  <!-- Straight-line distance: the place card never knows a driving distance. -->
+  <string name="volt_place_straight">%1$s as the crow flies</string>
+  <string name="volt_place_route_short">Route</string>
+</resources>

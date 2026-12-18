@@ -20,7 +20,7 @@ status: brouillon
 
 Le responsable du traitement est **HEXORIA**, SASU au capital de 100 €, 6 rue Principale, 80150 Boufflers, France, immatriculée au RCS d'Amiens sous le numéro 989 103 247, éditrice de VoltNav.
 
-Contact pour toute question sur vos données : contact (arobase) voltnav.hexoria.fr, ou par courrier à l'adresse ci-dessus. <mark data-validate>Adresse proposée, pas encore opérationnelle : à créer et tester avant publication. Google Play exige un contact de confidentialité qui fonctionne. En attendant : contact (arobase) hexoria.fr.</mark>
+Contact pour toute question sur vos données : contact (arobase) volt.hexoria.fr, ou par courrier à l'adresse ci-dessus. <mark data-validate>Adresse proposée, pas encore opérationnelle : à créer et tester avant publication. Google Play exige un contact de confidentialité qui fonctionne. En attendant : contact (arobase) hexoria.fr.</mark>
 
 Hexoria n'a pas désigné de délégué à la protection des données. <mark data-validate>À confirmer : la désignation n'est pas obligatoire pour une activité qui ne suit pas les personnes à grande échelle, mais la décision appartient à Hexoria.</mark>
 
@@ -158,7 +158,7 @@ Selon le RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement
 
 Comme Hexoria ne détient pas de données sur les utilisateurs de l'application publique, la plupart de ces droits s'exercent directement sur votre téléphone : effacer vos lieux, vos véhicules ou les données de l'application, exporter vos lieux, désactiver une fonction. Pour les données gardées par un service tiers (section 6), adressez-vous à ce service.
 
-Pour toute demande à Hexoria : contact (arobase) voltnav.hexoria.fr (adresse proposée, voir section 1) ou par courrier à l'adresse de la section 1. Une réponse vous sera donnée dans un délai d'un mois.
+Pour toute demande à Hexoria : contact (arobase) volt.hexoria.fr (adresse proposée, voir section 1) ou par courrier à l'adresse de la section 1. Une réponse vous sera donnée dans un délai d'un mois.
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes).
 

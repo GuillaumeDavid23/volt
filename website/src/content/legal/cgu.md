@@ -119,7 +119,7 @@ Hexoria peut modifier ces conditions, notamment pour suivre l'évolution de l'ap
 
 Ces conditions sont soumises au droit français.
 
-En cas de difficulté, contactez d'abord Hexoria : contact (arobase) voltnav.hexoria.fr. <mark data-validate>Adresse proposée, pas encore opérationnelle ; en attendant : contact (arobase) hexoria.fr.</mark>
+En cas de difficulté, contactez d'abord Hexoria : contact (arobase) volt.hexoria.fr. <mark data-validate>Adresse proposée, pas encore opérationnelle ; en attendant : contact (arobase) hexoria.fr.</mark>
 
 <mark data-validate>Médiation de la consommation : obligatoire pour un professionnel qui vend à des consommateurs (Code de la consommation, articles L612-1 et suivants). Tant que l'application est gratuite et sans vente, cette obligation est à apprécier ; avant toute offre payante, Hexoria devra adhérer à un médiateur et indiquer ici son nom, son site et son adresse.</mark>
 

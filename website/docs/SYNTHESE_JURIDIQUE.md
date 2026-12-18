@@ -24,8 +24,8 @@ Les points 3 et 20 apparaissent dans deux catégories, d'où 35 entrées pour 33
 
 | # | Sujet | Ce qu'il faut | Recommandation |
 |---|---|---|---|
-| 4 | Adresse de contact | Créer `contact@voltnav.hexoria.fr` (déjà inscrite dans les pages comme « proposée, pas encore opérationnelle ») et la tester | La créer comme alias de la boîte Hexoria ; l'enregistrement MX de `voltnav.hexoria.fr` est à ajouter chez le registrar |
-| 3 | Domaine unique | Le site et la télémétrie sont sur `volt.hexoria.fr`, l'adresse proposée et l'étude des liens d'app utilisent `voltnav.hexoria.fr` | Choisir **`voltnav.hexoria.fr`** comme domaine public (site, politique, liens d'app) et garder `volt.hexoria.fr` pour la télémétrie, avec une redirection 301 de `volt.hexoria.fr/` vers le nouveau domaine. À trancher avant la fiche Play, car l'URL de la politique y sera saisie |
+| 4 | Adresse de contact | Créer `contact@volt.hexoria.fr` (inscrite dans les pages comme « proposée, pas encore opérationnelle ») et la tester | Un alias de la boîte Hexoria ; ajouter l'enregistrement MX de `volt.hexoria.fr` chez le registrar |
+| 3 | Domaine unique | **Décidé le 18/12 à 21 h 31 : `volt.hexoria.fr`** pour le site, la politique, le contact et les liens d'app, à côté de la télémétrie (`/telemetrie/`, inchangée) | Rien à faire de plus ; l'URL de la politique sera `https://volt.hexoria.fr/confidentialite` |
 | 12 | Identité d'Hexoria | Un extrait Kbis ou RNE récent | Vérifier dénomination, capital, siège, RCS, TVA, téléphone ; je corrige les pages ensuite |
 | 13 | Hébergeur | Lire l'entité sur le contrat ou une facture IONOS, plus son téléphone (obligatoire) | Me transmettre l'entité exacte ; le téléphone de l'entité se trouve ensuite sur ses mentions légales |
 | 16 | Délégué à la protection des données | Confirmer qu'aucun n'est désigné | Aucun : l'activité ne suit pas les personnes à grande échelle |

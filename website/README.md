@@ -18,6 +18,8 @@ npm run test:e2e       # Chromium, Firefox, WebKit : 9 pages × 8 tailles d'écr
 Les tests e2e utilisent `@playwright/test` (Chromium de `CHROMIUM_PATH`, par défaut `/opt/pw-browsers/chromium` ; Firefox et WebKit
 installés par `npx playwright install firefox webkit`). `BROWSER=firefox node tests/run-e2e.mjs` lance un seul moteur.
 `SHOTS_DIR=/tmp/shots npm run test:e2e` enregistre une capture par page et par taille.
+`BASE_URL=http://<hôte>:8080` fait passer `test:links` et `run-e2e.mjs` sur un serveur en marche (le conteneur Docker)
+au lieu de `dist/`.
 Télémétrie Astro : `npx astro telemetry disable` (la variable `ASTRO_TELEMETRY_DISABLED=1` est posée dans le Dockerfile).
 
 ## Structure
@@ -58,4 +60,6 @@ Image Docker en deux étapes (`node:22-alpine` pour construire, `nginxinc/nginx-
 « VoltNav ». À compléter avec les relevés du VPS avant toute mise en place.
 
 Procédure complète, tests de non-régression et retour arrière : [`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md).
+Construction Docker validée : [`docs/RAPPORT_DOCKER.md`](docs/RAPPORT_DOCKER.md). CI du site : `.github/workflows/website.yaml` ;
+déploiement préparé mais non activé : `.github/workflows/website-deploy.yaml` (DEPLOIEMENT.md §8).
 Rapports : [`docs/RAPPORT_TESTS.md`](docs/RAPPORT_TESTS.md), [`docs/RAPPORT_SITE.md`](docs/RAPPORT_SITE.md).

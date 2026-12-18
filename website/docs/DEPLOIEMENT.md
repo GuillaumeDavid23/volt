@@ -40,7 +40,7 @@ Séparation stricte :
   `Referrer-Policy`, `Permissions-Policy` ; HSTS reste posé par Caddy. Limite connue : `script-src 'unsafe-inline'` à
   cause des deux petits scripts en ligne d'Astro (à remplacer par des empreintes `sha256-` dans une version suivante).
 
-Fichiers : `Dockerfile`, `deploy/nginx.conf`, `deploy/compose.yaml`, `deploy/volt.hexoria.fr.caddy.proposal`.
+Fichiers : `Dockerfile`, `deploy/nginx.conf`, `deploy/compose.yaml`, `deploy/remote-update.sh`, `deploy/volt.hexoria.fr.caddy.proposal`.
 
 ## 3. Procédure (à exécuter seulement après accord)
 
@@ -50,12 +50,16 @@ chemins sur ce domaine ; nom du réseau Docker de Caddy connu (`docker inspect m
 1. **Sauvegardes** (lecture seule pour le reste) :
    `cp /opt/caddy-sites/<fichier du domaine>.caddy /root/backups/voltnav/site-$(date +%Y%m%d-%H%M).caddy`
 2. **Référence avant changement** (tests de non-régression, §4) : lancer `deploy/check-endpoints.sh` et garder la sortie.
-3. **Copie des sources** : `git archive <commit validé> website | ssh vps 'tar -x -C /opt/voltnav/site --strip-components=1'`
-   (dossier neuf, propriétaire `voltnav`).
+3. **Copie des sources** dans un dossier par version, pour que le retour arrière automatique (§8) retrouve la
+   précédente : `scp deploy/remote-update.sh vps:/opt/voltnav/site/` puis
+   `git archive <commit validé> website | ssh vps 'sh /opt/voltnav/site/remote-update.sh install <empreinte courte>'`
+   (crée `/opt/voltnav/site/releases/<empreinte>`, propriétaire `voltnav`).
 4. **Construction et démarrage** du conteneur, sans toucher au Caddy :
-   `cd /opt/voltnav/site/deploy && CADDY_NETWORK=<réseau> VOLTNAV_SITE_TAG=<commit> docker compose -p voltnav-site up -d --build`
+   `ssh vps 'CADDY_NETWORK=<réseau> sh /opt/voltnav/site/remote-update.sh up <empreinte courte>'`
+   (équivaut à `VOLTNAV_SITE_TAG=<empreinte> docker compose -p voltnav-site -f releases/<empreinte>/deploy/compose.yaml up -d --build --wait`)
    puis `docker exec mana-metric-caddy-1 wget -qO- http://voltnav-site:8080/ | head -c 200` (le site répond sur le
-   réseau interne, rien n'est encore public).
+   réseau interne, rien n'est encore public). L'étiquette de l'image doit être une empreinte de commit : la mise à
+   jour automatique refuse de partir d'une autre étiquette (`local`…), faute de pouvoir y revenir.
 5. **Bascule** : remplacer le fichier du domaine dans `/opt/caddy-sites/` par la proposition relue, puis
    `docker exec mana-metric-caddy-1 caddy validate --config /etc/caddy/Caddyfile` et seulement si la validation passe,
    `docker exec mana-metric-caddy-1 caddy reload --config /etc/caddy/Caddyfile` (rechargement à chaud : les autres
@@ -64,7 +68,8 @@ chemins sur ce domaine ; nom du réseau Docker de Caddy connu (`docker inspect m
 
 ## 4. Tests de non-régression des points existants
 
-`deploy/check-endpoints.sh [https://volt.hexoria.fr]` vérifie, sans jeton et sans écrire de données :
+`deploy/check-endpoints.sh [https://volt.hexoria.fr]` vérifie, sans jeton et sans écrire de données (`SITE_ONLY=1`
+saute les contrôles `/telemetrie`, pour tester le conteneur seul) :
 
 | Requête | Attendu |
 |---|---|
@@ -75,6 +80,8 @@ chemins sur ce domaine ; nom du réseau Docker de Caddy connu (`docker inspect m
 | `DELETE /telemetrie/v1/sessions/x` | `403` (bloqué par Caddy) |
 | `GET /` | `200`, `text/html`, contient « VoltNav » |
 | `GET /cgu/` | `301` vers `/cgu` |
+| `GET /cgu.html` | `301` vers `/cgu` (une seule adresse par page) |
+| `GET /404` | `404` (la page d'erreur n'est jamais servie en `200`) |
 | `GET /page-inexistante` | `404` avec la page d'erreur du site |
 | `GET /robots.txt`, `/sitemap-index.xml` | `200` |
 
@@ -88,14 +95,98 @@ La télémétrie n'est modifiée ni à l'aller ni au retour.
 
 ## 6. Mises à jour du site
 
-Nouvelle version = nouvelles sources dans `/opt/voltnav/site` puis `docker compose -p voltnav-site up -d --build`
-(Caddy n'est pas rechargé). Le conteneur précédent reste disponible par son étiquette tant que la nouvelle n'est pas
-vérifiée : `VOLTNAV_SITE_TAG=<ancien commit> docker compose -p voltnav-site up -d`.
+Nouvelle version = `remote-update.sh install <empreinte>` puis `remote-update.sh up <empreinte>` (Caddy n'est pas
+rechargé), à la main ou par le workflow `website-deploy.yaml` (§8). L'image précédente reste sur le VPS sous son
+étiquette : `CADDY_NETWORK=<réseau> sh remote-update.sh rollback <ancienne empreinte>` la remet en service sans
+reconstruire. Ménage à faire de temps en temps à la main : garder les 3 dernières versions dans `releases/` et leurs
+images `voltnav-site:<empreinte>`.
 
 ## 7. Ce qui n'a pas pu être vérifié depuis le cloud
 
-- La construction complète de l'image : l'étape `npm ci` échoue dans le bac à sable (réseau du conteneur de build sans
-  le mandataire du cloud ; npm s'arrête sur « Exit handler never called »). L'étape de service a été vérifiée avec un
-  `dist/` construit à côté : 8 routes en `200`, `404`, redirection `/cgu/` → `/cgu`, `/telemetrie/x` en `404`, en-têtes
-  présents, `nginx -t` correct, conteneur en lecture seule sans capacités. À refaire sur le PC ou le VPS avant la bascule.
+- La construction complète de l'image est **validée** dans le bac à sable (18/12/2026, détail des commandes et
+  résultats dans [`RAPPORT_DOCKER.md`](RAPPORT_DOCKER.md)) : image, conteneur lancé par `compose.yaml` avec ses
+  réglages de production, routes, en-têtes, tests e2e sur les trois moteurs contre le conteneur, mise à jour et retour
+  arrière simulés. Seule différence avec le VPS : le bac à sable a besoin de son certificat de mandataire, passé en
+  secret de construction (jamais dans l'image).
 - Les fichiers Caddy réels, le réseau Docker et l'espace disque du VPS (relevés en attente).
+- Les deux workflows n'ont jamais tourné sur GitHub (Actions désactivé sur le dépôt) : relus avec `actionlint` 1.7.12
+  et `shellcheck`, et chacune de leurs commandes a été exécutée en local.
+
+## 8. CI/CD du site (indépendante de l'application)
+
+### Intégration continue : `.github/workflows/website.yaml`
+
+Déclenchée **uniquement** par un changement sous `website/**` ou dans les deux workflows du site (push sur `main`,
+`integration/**`, `release/**` ; toute pull request), ou à la main. Ne construit jamais l'application, ne publie rien.
+
+| Tâche | Étapes |
+|---|---|
+| `Build and tests (Node)` | `npm ci`, `npm run build` (`astro check` + build), tests unitaires, liens et routes sur `dist/`, Chromium (Playwright, installé par `npx playwright install --with-deps chromium`, sans cache comme le recommande Playwright) sur 9 pages × 8 tailles |
+| `Docker image and container` | `compose.yaml` de production : `config`, `up --build --wait` sur un faux réseau Caddy ; contrôle lecture seule / utilisateur 101 / `cap_drop: ALL` ; `check-endpoints.sh` en `SITE_ONLY=1` ; en-têtes de sécurité et de cache ; liens et e2e Chromium **contre le conteneur** (`BASE_URL`) ; aucune image poussée |
+
+Effet sur les workflows de l'application :
+
+- `build-cmake.yaml` et `build-sailfish.yaml` se lançaient sur toute pull request touchant un fichier hors des
+  exclusions, donc sur `website/**` : ajout d'**une ligne** `'!website/**'` dans leurs chemins de pull request.
+- `volt-android.yaml` **n'est pas modifié**. Il porte la vérification obligatoire « Ready to merge » de la règle
+  « main, integration, release : CI obligatoire ». Un `paths-ignore: website/**` empêcherait ce workflow de démarrer, la
+  vérification obligatoire n'arriverait jamais et une pull request du site ne pourrait plus être fusionnée. Aujourd'hui
+  une pull request du site déclenche donc encore la construction complète de l'APK (inutile mais sans risque).
+  **Proposition, à décider par Guillaume** : dans l'étape `plan`, traiter `website/` comme la documentation
+  (`docs_only() { ! grep -qvE '^docs/|^website/|\.md$|^LICENSE'; }` et le même ajout dans la ligne `code=`) : le
+  workflow démarre, « Ready to merge » passe en quelques secondes sans construire l'APK. Éventuellement ajouter
+  ensuite les deux tâches de `website.yaml` aux vérifications obligatoires.
+- Les autres workflows de l'application ne réagissent pas à `website/**` (chemins explicites ou branche `master`).
+
+### Déploiement : `.github/workflows/website-deploy.yaml` (préparé, **non activé**)
+
+Lancement manuel uniquement (`workflow_dispatch`), et seulement si **toutes** ces conditions sont réunies :
+
+1. branche `main` (vérifié deux fois : condition du job et script) ;
+2. saisie exacte de « deployer volt.hexoria.fr » au lancement ;
+3. variable de dépôt `SITE_DEPLOY_ENABLED` = `true` (absente aujourd'hui : tout est ignoré) ;
+4. l'environnement GitHub `site-production` **existe**, exige au moins un relecteur et limite les branches. Une tâche
+   de garde le vérifie par l'API avant d'y entrer, car GitHub créerait sinon l'environnement à la volée, sans
+   protection ;
+5. approbation manuelle du relecteur dans GitHub au moment du déploiement.
+
+Déroulé : clé SSH et empreinte d'hôte épinglée (`StrictHostKeyChecking yes`) ; `check-endpoints.sh` complet sur
+https://volt.hexoria.fr **avant** (la production doit déjà passer) ; relevé de la version en service
+(`remote-update.sh current`) ; envoi de `git archive HEAD website` dans `releases/<empreinte>` ; `remote-update.sh up`
+(`docker compose -p voltnav-site up -d --build --wait`) ; `check-endpoints.sh` complet **après** (télémétrie
+comprise). En cas d'échec après l'envoi : `remote-update.sh rollback <version précédente>` (image déjà construite,
+sans reconstruction), nouvelle vérification, et le workflow finit en échec.
+
+**Caddy reste manuel** : la première bascule (§3, étape 5) et toute modification du bloc du domaine. Raisons : le
+Caddy est commun à d'autres applications et à la télémétrie ; une erreur de rechargement les toucherait toutes ;
+ce fichier change rarement ; et donner à GitHub le droit de recharger Caddy élargirait beaucoup les droits de la clé.
+Le workflow ne fait donc que remplacer le conteneur `voltnav-site`. Il refuse de démarrer si aucun conteneur
+`voltnav-site` ne tourne ou si son étiquette n'est pas une empreinte de commit (première installation = §3, à la main).
+
+À créer par Guillaume, le jour où il souhaite activer le déploiement (rien n'est créé par Claude) :
+
+| Élément | Où | Contenu |
+|---|---|---|
+| Environnement `site-production` | Settings → Environments | relecteur obligatoire (Guillaume), branches de déploiement : `main` uniquement |
+| Secret `SITE_DEPLOY_SSH_KEY` | secrets de l'environnement | clé privée ed25519 dédiée, sans phrase de passe |
+| Secret `SITE_DEPLOY_HOST` | secrets de l'environnement | nom ou adresse du VPS |
+| Secret `SITE_DEPLOY_USER` | secrets de l'environnement | utilisateur de déploiement (ex. `voltnav`) |
+| Secret `SITE_DEPLOY_KNOWN_HOSTS` | secrets de l'environnement | sortie de `ssh-keyscan -t ed25519 <hôte>` **vérifiée** contre l'empreinte affichée sur le VPS |
+| Variable `SITE_CADDY_NETWORK` | variables de l'environnement | nom du réseau Docker de Caddy (relevés du VPS) |
+| Variable `SITE_DEPLOY_ENABLED` | variables du dépôt | `true` pour activer ; la supprimer pour désactiver |
+| Sur le VPS | — | utilisateur dédié, clé publique dans son `authorized_keys`, écriture sur `/opt/voltnav/site` uniquement |
+
+Point d'attention : pour lancer `docker compose`, cet utilisateur doit appartenir au groupe `docker`, ce qui revient à
+des droits root sur le VPS. Pour limiter ce risque : clé dédiée à ce seul usage, rotation régulière, et suppression de
+`SITE_DEPLOY_ENABLED` entre deux mises en production (une restriction `from=` dans `authorized_keys` n'est pas
+praticable : les adresses des runners GitHub changent).
+
+La permission `actions: read` sert uniquement à lire la configuration de l'environnement ; aucun jeton n'est écrit dans
+le dépôt.
+
+Retour arrière manuel (si le workflow lui-même échoue) : `ssh vps 'CADDY_NETWORK=<réseau> sh
+/opt/voltnav/site/remote-update.sh rollback <empreinte précédente>'` puis `deploy/check-endpoints.sh`. Dernier
+recours : §5 (retrait complet du site, la télémétrie n'est pas touchée).
+
+Si une nouvelle version ajoute des contrôles à `check-endpoints.sh` que la version en service ne passe pas encore, le
+contrôle « avant » échoue et rien n'est déployé : faire cette mise à jour-là à la main (§6).

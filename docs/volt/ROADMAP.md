@@ -181,6 +181,7 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 | Télémétrie de test (serveur privé, dashboard, collecte volontaire, [TEST_TELEMETRY.md](TEST_TELEMETRY.md)) | développée, tests JVM et serveur ; **non essayée sur téléphone, serveur pas encore déployé** |
 | Intégration Alpha 4 : énergie OBD2 dérivée dans l'estimation en trajet, rapport du moteur dans le laboratoire énergétique, producteurs de télémétrie énergie/OBD2 (trajet, prévision initiale, arrivée) | développée, tests JVM ; **non essayée sur téléphone ni en voiture** ; signe du courant D816 toujours inconnu, donc l'énergie dérivée ne sert qu'après détection en trajet |
 | Corrections de la campagne 1 de l'Alpha 4 (A1 à A8, points mineurs, V1 à V3 : [`reviews/ALPHA4_CAMPAGNE1_FIXES.md`](reviews/ALPHA4_CAMPAGNE1_FIXES.md)) | développées, tests JVM, Robolectric et C++ (`search_tests`) ; **à rejouer sur l'émulateur puis sur téléphone** ; A7 câblé le 17/12 (`VoltSetup.onVehicleChanged`) ; barre d'état en paysage et marges système des écrans Volt corrigées dans le code le 17/12 (`reviews/ALPHA4_GLOBAL_REVIEW.md` §8), **à vérifier sur émulateur** |
+| Temps réel et pénalités du planificateur séparés (décision de Guillaume du 18/12 : 5 arrêts conservés sur Royan, la pénalité perçue de 20 min par arrêt et l'argent converti en temps ne servent qu'au choix, jamais à l'heure d'arrivée affichée) : `ChargePlan.totalTimeS` réel, `penaltyS` et `objectiveS` à part ([`reviews/ALPHA4_GLOBAL_REVIEW.md`](reviews/ALPHA4_GLOBAL_REVIEW.md) §11.C) | développé, tests JVM ; non revérifié sur téléphone ni Android Auto |
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 
@@ -220,6 +221,36 @@ Lecture seule ; liste blanche des requêtes (`Elm327.isAllowed`) ; arrêt des in
 ### Ordre suggéré
 
 A4-0 (registre de capacités, provenance calculée, profil service 01 standard en simulation) → A4-7 et A4-2 (servent directement recharge, coût et autonomie) → A4-4, A4-6, A4-11 → A4-9, A4-10, A4-14 → A4-12, A4-13 après décision sur la liste blanche et la base d'explications.
+
+## Alpha 5 (à l'étude, non développé)
+
+Demandé par Guillaume le 18/12/2026. **Pas développé dans l'Alpha 4** : études seulement. L'Alpha 4 garde le planificateur actuel (20 min perçues par arrêt, 5 arrêts sur Royan) ; ces pénalités restent dans l'objectif du choix et ne sont jamais ajoutées au temps affiché (§11.C de [`reviews/ALPHA4_GLOBAL_REVIEW.md`](reviews/ALPHA4_GLOBAL_REVIEW.md)).
+
+### Trois stratégies de recharge réglables : Rapide, Équilibré, Confort
+
+Un choix dans les préférences du véhicule, qui règle ensemble des paramètres existants de `PlannerPreferences` au lieu de les exposer un par un. Valeurs à fixer par simulation (Royan, Amiens, trajets d'essai) puis par Guillaume :
+
+| Paramètre | Rapide | Équilibré (actuel) | Confort |
+|---|---|---|---|
+| Pénalité perçue par arrêt (`extraStopPenaltyS`) | 0 à 5 min : le temps réel le plus court, quitte à s'arrêter plus souvent | 20 min (valeur actuelle) | 30 à 40 min : moins d'arrêts, plus longs |
+| Valeur du temps (`ChargeChoicePrefs.secondsPerEuro`, aujourd'hui FAST / BALANCED / ECONOMY) | faible : l'argent pèse peu | 2 min par euro | à décider : le confort ne dit rien du prix, la stratégie de prix resterait peut-être un réglage séparé |
+| Niveau minimal à l'arrivée en borne / à destination (`stationMinSocPercent`, `arrivalMinSocPercent`) | 10 % / 15 % (jamais sous le plancher prudent) | 10 % / 15 % | plus haut (par exemple 15 % / 20 %) : moins de stress |
+| Niveau de charge maximal (`maxChargeSocPercent`) | 80 % environ : la courbe ralentit au-delà | 90 % | 90 à 95 % : moins d'arrêts au prix de charges lentes |
+
+Points à étudier : les noms à l'écran (« Confort » ne doit pas laisser croire à une garantie de place ou de disponibilité), le lien avec la stratégie de prix existante (fusion ou deux réglages), et l'affichage : le temps réel reste le seul temps affiché, quelle que soit la stratégie, et la carte d'une route peut dire « 1 arrêt de moins, 8 min de plus ».
+
+### Optimiser l'énergie rechargée à chaque borne
+
+Aujourd'hui, à chaque borne, le planificateur charge juste assez pour atteindre la borne suivante choisie avec sa marge ; « charger plus ici et sauter une borne » est exploré, mais pas « charger plus ici pour charger moins à la borne suivante, qui reste obligatoire ». Or une recharge plus importante sur une borne rapide peut réduire le temps passé sur une borne plus lente, même quand les deux arrêts restent nécessaires (par exemple +10 points à 150 kW pour 10 points de moins à 50 kW).
+
+Pistes :
+- le Dijkstra sur (borne, niveau en %) connaît déjà la puissance de chaque borne et la courbe du véhicule (`chargeSeconds`, cache par puissance) : il suffit d'explorer plusieurs niveaux de départ par borne (le niveau nécessaire, puis par pas de quelques points jusqu'à `maxChargeSocPercent`) au lieu du seul niveau nécessaire ;
+- l'arbitrage se fait en ±kWh : chaque kWh de plus à la borne rapide coûte son temps sur la courbe à ce niveau (lente au-dessus d'environ 50 % sur la e-208) et économise le temps de ce même kWh à la borne lente à son niveau ; le prix au kWh des deux bornes entre aussi en jeu avec la valeur du temps ;
+- coût de calcul : plus d'arêtes par état, à mesurer sur Royan (aujourd'hui quelques centaines de millisecondes) ; un pas de 5 points peut suffire ;
+- le contrôle de route (`PlanCheck`) et l'affichage doivent suivre la cible choisie, pas recalculer « juste assez ».
+
+- ⬜ Étude des trois stratégies (valeurs, simulations, libellés)
+- ⬜ Étude de l'optimisation des quantités rechargées (prototype JVM, gain mesuré sur les scénarios)
 
 ## Phase 1 : fondations
 

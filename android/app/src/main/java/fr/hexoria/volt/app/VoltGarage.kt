@@ -77,6 +77,8 @@ object VoltGarage {
             vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true, before.selectedId)
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
         }
+        // Vehicle or charging choices: the interrupted trip is saved with them at once.
+        VoltTripResume.onTripChanged()
     }
 
     /**

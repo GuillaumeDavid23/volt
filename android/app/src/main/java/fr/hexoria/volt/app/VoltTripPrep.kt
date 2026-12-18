@@ -783,6 +783,7 @@ object VoltTripPrep {
         VoltAutoStops.entry(point)?.let { excluded += it.stationId }
         excludedFor = finishKey()
         RoutingController.get().removeStop(RouteMarkType.Intermediate, point.mIntermediateIndex)
+        VoltTripResume.onTripChanged()
     }
 
     /**
@@ -804,6 +805,7 @@ object VoltTripPrep {
         lastCheck = null
         notifyListeners()
         apply(ctx, choice.plan.stops)
+        VoltTripResume.onTripChanged()
         return true
     }
 

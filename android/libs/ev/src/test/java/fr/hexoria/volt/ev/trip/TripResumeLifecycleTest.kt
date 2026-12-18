@@ -50,7 +50,7 @@ class TripResumeLifecycleTest {
     @Test
     fun killedDuringPreparationShowsThePlannedRouteNeverGuides() {
         // Nothing saved by VoltNav (it saves once guiding); Organic Maps kept the planned route.
-        assertEquals(StartupAction.RestorePlanning(forgetSnapshot = false), start(null))
+        assertEquals(StartupAction.RestorePlanning(null), start(null))
         // Nothing planned yet either.
         assertEquals(StartupAction.Nothing, start(null, saved = false))
     }
@@ -62,6 +62,8 @@ class TripResumeLifecycleTest {
         // The same destination (a resume, a recalculation) keeps it.
         assertFalse(guiding.supersededBy(45.6245, -1.0295))
         assertFalse(guiding.copy(status = TripSnapshot.Status.FINISHED).supersededBy(50.63, 3.06))
+        // A kept route too (campaign 4: a kept snapshot must not come back over another destination).
+        assertTrue(guiding.copy(status = TripSnapshot.Status.CANCELLED).supersededBy(50.63, 3.06))
     }
 
     @Test
@@ -120,9 +122,9 @@ class TripResumeLifecycleTest {
     fun afterCancelNoCardAndTheKeptRouteStaysAPlan() {
         val cancelled = afterKill(guiding.copy(status = TripSnapshot.Status.CANCELLED, guiding = false))
         // « Arrêter et conserver »: the route is shown in planning, never guided.
-        assertEquals(StartupAction.RestorePlanning(forgetSnapshot = true), start(cancelled))
-        // « Arrêter »: Organic Maps deleted its route too.
-        assertEquals(StartupAction.Nothing, start(cancelled, saved = false))
+        assertEquals(StartupAction.RestorePlanning(cancelled), start(cancelled))
+        // Organic Maps' route deleted (the planning was closed): the kept trip is over.
+        assertEquals(StartupAction.Forget(ResumeDecision.Reason.CANCELLED), start(cancelled, saved = false))
     }
 
     @Test
@@ -134,7 +136,7 @@ class TripResumeLifecycleTest {
         assertTrue(keep(kept = true, navigating = false, planning = true, built = false))
         // ...so the next start shows the kept route in planning, without a card and without guidance.
         val cancelled = afterKill(guiding.copy(status = TripSnapshot.Status.CANCELLED, guiding = false))
-        assertEquals(StartupAction.RestorePlanning(forgetSnapshot = true), start(cancelled, saved = true))
+        assertEquals(StartupAction.RestorePlanning(cancelled), start(cancelled, saved = true))
         // Once rebuilt (or guided again, or without a keep), Organic Maps' own rule applies: built routes are saved,
         // an unbuilt planning saves nothing.
         assertFalse(keep(kept = true, navigating = false, planning = true, built = true))

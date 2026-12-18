@@ -71,7 +71,9 @@
     <item quantity="one">%d recharge restante</item>
     <item quantity="other">%d recharges restantes</item>
   </plurals>
-  <string name="volt_resume_last_level">Dernier niveau connu : %1$d %% (%2$s)</string>
+  <string name="volt_resume_level_used">Niveau de batterie utilisé : %1$d %% (%2$s, %3$s)</string>
+  <string name="volt_resume_level_asked">Le niveau de batterie sera demandé</string>
+  <string name="volt_resume_level_asked_old">Le niveau de batterie sera demandé : le dernier, %1$d %%, est trop ancien (%2$s)</string>
   <string name="volt_resume_charging">Une recharge était en cours</string>
   <string name="volt_charge_resumed_line">Entre %1$d %% et %2$d %% : VoltNav était fermé et la recharge a pu s\'arrêter. Vérifiez sur le tableau de bord.</string>
   <string name="volt_maps_dl_title">Cartes nécessaires pour ce trajet</string>

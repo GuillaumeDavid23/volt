@@ -351,6 +351,7 @@ object VoltSetup {
         obdLog.event("manual battery level entered: ${socPercent.toInt()} %")
         if (VoltVehicle.provider == null) start(context)
         manual.lastBattery?.let(estimate::anchor)
+        VoltTripResume.onTripChanged()
     }
 
     /** Whether the driver ever typed a battery level (the garage migration keeps their vehicle then). */

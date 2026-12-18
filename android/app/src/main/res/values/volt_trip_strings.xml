@@ -73,7 +73,9 @@
     <item quantity="one">%d charging stop left</item>
     <item quantity="other">%d charging stops left</item>
   </plurals>
-  <string name="volt_resume_last_level">Last known battery level: %1$d %% (%2$s)</string>
+  <string name="volt_resume_level_used">Battery level used: %1$d %% (%2$s, %3$s)</string>
+  <string name="volt_resume_level_asked">The battery level will be asked</string>
+  <string name="volt_resume_level_asked_old">The battery level will be asked: the last one, %1$d %%, is too old (%2$s)</string>
   <string name="volt_resume_charging">A charging session was in progress</string>
   <string name="volt_charge_resumed_line">Between %1$d %% and %2$d %%: VoltNav was closed and the charge may have stopped. Check the dashboard.</string>
   <!-- Maps needed by a trip (VoltMapsDownload). -->

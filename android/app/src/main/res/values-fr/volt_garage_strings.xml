@@ -88,6 +88,7 @@
   <string name="volt_charge_soc">≈ %1$d %%</string>
   <string name="volt_charge_eta">Environ %1$d min jusqu\'à %2$d %%</string>
   <string name="volt_charge_target_reached">%1$d %% devrait être atteint : vérifiez le tableau de bord</string>
+  <string name="volt_charge_already_above">Déjà à %1$d %% ou plus : aucune recharge nécessaire pour cet objectif</string>
   <string name="volt_charge_detail">%1$s kW maintenant · %2$s kWh tirés · %3$d min</string>
   <string name="volt_charge_power_ac">%1$s kW, lente (AC)</string>
   <string name="volt_charge_power_dc">%1$s kW, rapide (DC)</string>

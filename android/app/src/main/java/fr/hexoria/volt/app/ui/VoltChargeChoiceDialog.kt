@@ -10,9 +10,11 @@ import android.widget.Spinner
 import android.widget.TextView
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltRouteCharging
+import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -58,6 +60,22 @@ object VoltChargeChoiceDialog {
         val maxDetour = numberField(form, R.string.volt_choice_max_detour, c.maxDetourMin)
         val perEuro = numberField(form, R.string.volt_choice_seconds_per_euro, c.secondsPerEuro)
         perEuro.hint = ctx.getString(R.string.volt_choice_seconds_per_euro_hint, c.strategy.secondsPerEuro.roundToInt())
+        val reserve = numberField(form, R.string.volt_choice_reserve, c.arrivalReservePercent)
+        reserve.hint = ctx.getString(
+            R.string.volt_choice_reserve_hint,
+            PlannerPreferences().arrivalMinSocPercent.roundToInt(),
+        )
+        val strict = MaterialCheckBox(ctx).apply {
+            setText(R.string.volt_choice_reserve_strict)
+            isChecked = c.strictReserve
+        }
+        form.addView(strict)
+        form.addView(
+            TextView(ctx).apply {
+                setText(R.string.volt_choice_reserve_strict_note)
+                setTextAppearance(R.style.Volt_TextAppearance_Body_Secondary)
+            },
+        )
         form.addView(TextView(ctx).apply { setText(R.string.volt_choice_note) })
         MaterialAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.volt_choice_title, vehicle.name))
@@ -71,6 +89,8 @@ object VoltChargeChoiceDialog {
                     subscriptions = parsePrices(prices.text.toString()),
                     maxEurPerKwh = maxPrice.positive(),
                     maxDetourMin = maxDetour.positive(),
+                    arrivalReservePercent = reserve.positive()?.coerceAtMost(MAX_RESERVE_PERCENT),
+                    strictReserve = strict.isChecked,
                 )
                 VoltGarage.update(ctx) { it.put(vehicle.copy(chargeChoice = choice)) }
                 onSaved()
@@ -129,6 +149,9 @@ object VoltChargeChoiceDialog {
     }
 
     private fun number(v: Double) = String.format(Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.')
+
+    /** A reserve above half the battery would turn every trip into charging stops: a typing error. */
+    private const val MAX_RESERVE_PERCENT = 50.0
 
     private fun EditText.positive(): Double? =
         text.toString().trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }

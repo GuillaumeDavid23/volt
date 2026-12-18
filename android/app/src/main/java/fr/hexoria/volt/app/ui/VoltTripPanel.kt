@@ -24,6 +24,7 @@ import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
+import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
@@ -109,6 +110,8 @@ object VoltTripPanel {
             pricesOwn = VoltRouteCost.ownPrices(ctx),
             reasons = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList(),
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
+            topUp = ready?.plan?.topUp,
+            reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
                 availability(
@@ -126,6 +129,8 @@ object VoltTripPanel {
         override fun showTimeline() = reveal(panel, R.id.volt_trip_timeline_title)
 
         override fun showRoutes() = reveal(panel, R.id.volt_trip_alternatives_title)
+
+        override fun chooseTopUp(keep: Boolean) = VoltTopUp.choose(keep)
 
         /**
          * A route keeping the reserves is chosen at once; any other first says why (arrival under the reserve, not

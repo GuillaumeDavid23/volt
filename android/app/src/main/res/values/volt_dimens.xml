@@ -16,6 +16,7 @@
   <dimen name="volt_radius_tile">12dp</dimen>
   <dimen name="volt_stroke">0.75dp</dimen>
   <dimen name="volt_stroke_accent">1dp</dimen>
+  <dimen name="volt_stroke_topup_selected">2dp</dimen>
 
   <dimen name="volt_elevation_map">6dp</dimen>
   <!-- Touch targets: 48dp minimum, larger on the map for use while driving. -->

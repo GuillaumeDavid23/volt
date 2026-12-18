@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_topup_title_below">Arrivée à %1$d %%, sous ta réserve de %2$d %%</string>
+  <string name="volt_topup_title_kept">Courte recharge %1$s avant l\'arrivée pour garder ta réserve de %2$d %%</string>
+  <string name="volt_topup_direct">Continuer sans recharger · arrivée %1$d %%</string>
+  <string name="volt_topup_keep">Garder la recharge à %1$s · +%2$s · arrivée %3$d %%</string>
+  <string name="volt_choice_reserve">Batterie souhaitée à l\'arrivée (%)</string>
+  <string name="volt_choice_reserve_hint">Par défaut VoltNav : %1$d</string>
+  <string name="volt_choice_reserve_strict">Réserve stricte : toujours recharger plutôt qu\'arriver en dessous</string>
+  <string name="volt_choice_reserve_strict_note">Sinon, quand seule une courte recharge à quelques kilomètres de l\'arrivée la garderait, VoltNav te demande.</string>
+</resources>

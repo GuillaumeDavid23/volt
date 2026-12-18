@@ -110,6 +110,20 @@ object VoltTripSamples {
         listOf(TripSheet.RoutePoint("x", "ion"), TripSheet.RoutePoint("x", "fas"), TripSheet.RoutePoint("x", "tot")),
     )
 
+    /** Boufflers → Hesdin from 20 % in winter: a 7 min charge 2 km before arriving would keep the 15 % reserve. */
+    private val hesdin = option(0, true, 19 * M, 16.9, emptyList(), 14.0, 0.9, TollInfo.None)
+    private val hesdinTopUp = fr.hexoria.volt.ev.TopUpChoice(
+        stop = stop("act", "ACTION SAINTE-AUSTREBERTHE", "Izivia", 50.0, 14.8, 14.0 to 16.0, 6 * M, 17 * M).charge,
+        kmBeforeArrival = 2.1,
+        extraS = 7 * M,
+        arrivalWithPercent = 15.0,
+        arrivalWithoutPercent = 14.0,
+        kept = false,
+    )
+
+    fun hesdinInput(kept: Boolean = false) = input(options(hesdin), 20.0, "Hesdin", emptyList())
+        .copy(topUp = hesdinTopUp.copy(kept = kept))
+
     fun searchingInput() = VoltTripSheetView.Input(
         state = PrepState.Planning(GEN, chargingNeeded = true),
         sheet = null,

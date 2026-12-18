@@ -148,12 +148,21 @@ std::string Platform::ReadPathForFile(std::string const & file, std::string sear
 
 std::string Platform::MetaServerUrl() const
 {
+#ifdef VOLT_MAPS_BASE_URL
+  return VOLT_MAPS_BASE_URL "meta.json";
+#else
   return METASERVER_URL;
+#endif
 }
 
 std::string Platform::DefaultUrlsJSON() const
 {
+#ifdef VOLT_MAPS_BASE_URL
+  // Terrain (.twm) stays on Organic Maps until VoltNav can encode its own: their encoder is not published.
+  return R"({"servers":[")" VOLT_MAPS_BASE_URL R"("],"terrainServers":["https://cdn.organicmaps.app/"]})";
+#else
   return DEFAULT_URLS_JSON;
+#endif
 }
 
 bool Platform::RemoveFileIfExists(std::string const & filePath)

@@ -6,7 +6,7 @@
   android:id="@+id/zoom_buttons_container"
   android:layout_width="wrap_content"
   android:layout_height="wrap_content"
-  android:background="@drawable/bg_volt_pill"
+  style="@style/Volt.FinCarto.MapControlGroup"
   android:gravity="center_horizontal"
   android:orientation="vertical">
   <ImageButton

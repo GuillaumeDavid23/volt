@@ -50,10 +50,13 @@ class VoltTripSheetViewTest {
         val o: TripOption = VoltTripSamples.royan
         val ctx = p.context
         // 7 h 25 of driving + 2 h 17 of charging.
-        assertEquals("9 h 42  681 km", p.text(R.id.volt_trip_total))
+        assertEquals("9 h 42  681 km · arr. 02:25", p.text(R.id.volt_trip_total))
         assertEquals("9 h 42", VoltTripSheetView.duration(ctx, o.totalS).replace('\u00A0', ' '))
-        assertEquals("Arrivée 02:25 · 3 recharges (2 h 17)", p.text(R.id.volt_trip_facts))
-        assertEquals("15 % à l'arrivée · ≈ 38,40 € d'énergie · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        assertEquals("3 recharges · 2 h 17 de charge", p.text(R.id.volt_trip_facts))
+        assertEquals("≈ 38,40 € d'énergie · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        // Levels at both ends of the strip, never repeated in the lines above.
+        assertEquals("62 %\ndépart", p.text(R.id.volt_prep_strip_start))
+        assertEquals("15 %\narrivée", p.text(R.id.volt_prep_strip_end))
         assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
     }
 
@@ -114,10 +117,13 @@ class VoltTripSheetViewTest {
     @Test
     fun amiensWithoutChargeHasNoCardsNorCharges() {
         val p = panel(VoltTripSamples.amiensInput())
-        assertEquals("58 min  63 km", p.text(R.id.volt_trip_total))
-        assertEquals("Arrivée 17:41 · sans recharge", p.text(R.id.volt_trip_facts))
-        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_alternatives_scroll).visibility)
-        assertEquals(listOf("Départ · 62 %", "Amiens"), p.timeline().map { it.text(R.id.volt_trip_stop_name) })
+        assertEquals("58 min  63 km · arr. 17:41", p.text(R.id.volt_trip_total))
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_facts).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_alternatives).visibility)
+        // Direct trip: one line, neither strip nor timeline.
+        assertEquals(View.VISIBLE, p.findViewById<View>(R.id.volt_prep_direct).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_prep_strip).visibility)
+        assertTrue(p.timeline().isEmpty())
     }
 
     @Test

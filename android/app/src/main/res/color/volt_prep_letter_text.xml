@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 comparison: route letter text, readable on bg_volt_prep_letter in both themes. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:color="@color/volt_on_cta" android:state_selected="true" />
+  <item android:color="@color/volt_on_surface" />
+</selector>

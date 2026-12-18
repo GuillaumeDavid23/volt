@@ -4,9 +4,9 @@
 <resources>
   <dimen name="volt_text_headline">28sp</dimen>
   <dimen name="volt_route_card_width">152dp</dimen>
-  <dimen name="volt_timeline_rail">28dp</dimen>
-  <dimen name="volt_timeline_icon">20dp</dimen>
-  <dimen name="volt_timeline_line">2dp</dimen>
+  <dimen name="volt_timeline_rail">36dp</dimen>
+  <dimen name="volt_timeline_icon">28dp</dimen>
+  <dimen name="volt_timeline_line">3dp</dimen>
   <dimen name="volt_touch_min">48dp</dimen>
   <dimen name="volt_soc_bar_height">4dp</dimen>
 
@@ -55,6 +55,37 @@
     <item name="android:orientation">vertical</item>
     <item name="android:padding">@dimen/volt_space_m</item>
   </style>
+
+  <!-- Alpha 4.5 comparison: full-width route card (A, B, C) with its four figures. -->
+  <style name="Volt.RouteCard.Full">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginEnd">0dp</item>
+    <item name="android:layout_marginBottom">@dimen/volt_space_s</item>
+    <item name="android:background">@drawable/bg_volt_prep_route_card</item>
+    <item name="android:padding">@dimen/volt_space_l</item>
+  </style>
+
+  <!-- Label and value of a route card figure (« Arrivée » / « 05:44 »). -->
+  <style name="Volt.RouteCell" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:paddingEnd">@dimen/volt_space_xs</item>
+  </style>
+
+  <style name="Volt.TextAppearance.CellValue">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">17sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+  </style>
+
+  <!-- Space under the last step of the sheet: the Start bar and the system navigation never cover it. -->
+  <dimen name="volt_prep_end_space">40dp</dimen>
+  <dimen name="volt_prep_hex">36dp</dimen>
 
   <!-- One timeline step: rail (icon + line) and texts. -->
   <style name="Volt.TimelineStep" parent="">

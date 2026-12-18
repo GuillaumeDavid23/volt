@@ -1,15 +1,19 @@
 package fr.hexoria.volt.app.ui
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.RecyclerView
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingInfo
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
@@ -60,7 +64,7 @@ object VoltTripPanel {
         details?.isVisible = show
         if (!show) return false
         val state = VoltTripPrep.state()
-        VoltTripSheetView.bind(header, details, input(header.context, info!!, state), Actions(header.context))
+        VoltTripSheetView.bind(header, details, input(header.context, info!!, state), Actions(header))
         // Status, rescue button and level question are in the full-width summary below the headline.
         val summary = VoltTripSheetView.summaryOf(header)
         bindStatus(summary, state)
@@ -116,7 +120,13 @@ object VoltTripPanel {
         )
     }
 
-    private class Actions(private val ctx: Context) : VoltTripSheetView.Actions {
+    private class Actions(private val panel: View) : VoltTripSheetView.Actions {
+        private val ctx: Context = panel.context
+
+        override fun showTimeline() = reveal(panel, R.id.volt_trip_timeline_title)
+
+        override fun showRoutes() = reveal(panel, R.id.volt_trip_alternatives_title)
+
         /**
          * A route keeping the reserves is chosen at once; any other first says why (arrival under the reserve, not
          * reachable, not kept once built) and offers explicit actions: never a tap that does nothing visible.
@@ -154,8 +164,7 @@ object VoltTripPanel {
                 ?.let { VoltTripPrep.removeStop(it) }
         }
 
-        override fun chargerDetails(step: TripSheet.Step.Charge) =
-            showDetails(ctx, step.name ?: ctx.getString(R.string.volt_charger_generic_name), step.stop.charge)
+        override fun chargerDetails(step: TripSheet.Step.Charge) = showDetails(ctx, step)
 
         override fun checkAvailability(button: View) {
             button.isEnabled = false
@@ -166,6 +175,29 @@ object VoltTripPanel {
             }
         }
     }
+
+    /**
+     * Opens the planning sheet fully, then scrolls its list to [id] (timeline or routes), so « See the full timeline »
+     * and « Compare » lead somewhere visible instead of needing a drag.
+     */
+    private fun reveal(panel: View, id: Int) {
+        val target = panel.rootView.findViewById<View>(id)?.takeIf { it.isVisible } ?: return
+        val parents = generateSequence(target.parent as? View) { it.parent as? View }.toList()
+        parents.firstNotNullOfOrNull { (it.layoutParams as? CoordinatorLayout.LayoutParams)?.behavior }
+            .let { it as? BottomSheetBehavior<*> }
+            ?.state = BottomSheetBehavior.STATE_EXPANDED
+        val list = parents.firstOrNull { it is RecyclerView } as? RecyclerView ?: return
+        list.postDelayed({
+            if (!target.isAttachedToWindow) return@postDelayed
+            val rect = Rect()
+            target.getDrawingRect(rect)
+            list.offsetDescendantRectToMyCoords(target, rect)
+            list.smoothScrollBy(0, rect.top - list.paddingTop)
+        }, SETTLE_MS)
+    }
+
+    /** About the sheet's expand animation: the list is scrolled once it has its full height. */
+    private const val SETTLE_MS = 300L
 
     private fun bindStatus(header: View, state: PrepState) {
         val ctx = header.context
@@ -387,21 +419,41 @@ object VoltTripPanel {
         )
     }
 
-    private fun showDetails(ctx: Context, name: String, stop: ChargeStop?) {
-        val s = stop?.stationOnRoute?.station
+    /**
+     * Charger sheet of a planned stop (A3 hybrid « fiche borne »): power the car can take, charge time and levels in →
+     * out, cost, then the availability with the age of its report (never shown as certain), then the rest.
+     */
+    private fun showDetails(ctx: Context, step: TripSheet.Step.Charge) {
+        val stop: ChargeStop = step.stop.charge
+        val s = stop.stationOnRoute.station
+        val carMax = VoltVehicle.profile.dcCurve.peakKw.roundToInt()
+        val km = stop.stationOnRoute.routeKm.roundToInt()
         val lines = listOfNotNull(
-            ChargerNames.operator(s?.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
-            s?.let { ctx.getString(R.string.volt_charger_power_kw, it.maxPowerKw.roundToInt().toString()) },
-            s?.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
-            s?.cardPayment?.let {
+            listOfNotNull(
+                ctx.getString(R.string.volt_trip_station_power, s.maxPowerKw.roundToInt()),
+                carMax.takeIf { it < s.maxPowerKw }?.let { ctx.getString(R.string.volt_trip_stop_car_max, it) },
+            ).joinToString(" · "),
+            ctx.getString(R.string.volt_trip_charge_time, VoltTripSheetView.duration(ctx, stop.chargeTimeS))
+                .takeIf { step.useful },
+            ctx.getString(
+                R.string.volt_prep_soc_range,
+                stop.arrivalSocPercent.roundToInt().coerceAtLeast(0),
+                stop.departureSocPercent.roundToInt(),
+            ).takeIf { step.useful },
+            stopCost(ctx, step),
+            // Dated report (QualiCharge) or « unknown »: the same wording as the timeline.
+            availability(ctx, s.id, km),
+            ctx.getString(R.string.volt_charger_availability_unknown),
+            ChargerNames.operator(s.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
+            s.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
+            s.cardPayment?.let {
                 ctx.getString(if (it) R.string.volt_charger_card_yes else R.string.volt_charger_card_no)
             },
-            s?.pricing,
-            ctx.getString(R.string.volt_charger_availability_unknown),
+            s.pricing,
             ctx.getString(R.string.volt_charger_source),
         )
         MaterialAlertDialogBuilder(ctx)
-            .setTitle(name)
+            .setTitle(step.name ?: ctx.getString(R.string.volt_charger_generic_name))
             .setMessage(lines.joinToString("\n"))
             .setPositiveButton(android.R.string.ok, null)
             .show()

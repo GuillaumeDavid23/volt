@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 (A3 hybride) : préparation, comparaison, chronologie et recharge. -->
+<resources>
+  <!-- Préparation -->
+  <string name="volt_prep_km_arrival">%1$d km · arr. %2$s</string>
+  <string name="volt_prep_compare">Comparer · %1$d</string>
+  <string name="volt_prep_charge_time">%1$s de charge</string>
+  <string name="volt_prep_departure">départ</string>
+  <string name="volt_prep_arrival">arrivée</string>
+  <string name="volt_prep_first_charge">Première recharge · %1$s</string>
+  <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
+  <string name="volt_prep_direct">%1$d %% → %2$d %% à l\'arrivée</string>
+  <string name="volt_prep_direct_none">Aucune recharge nécessaire</string>
+  <string name="volt_prep_timeline_link">Voir la chronologie complète</string>
+  <!-- Comparaison -->
+  <string name="volt_prep_cell_arrival">Arrivée</string>
+  <string name="volt_prep_cell_charges">Recharges</string>
+  <string name="volt_prep_cell_soc">À l\'arrivée</string>
+  <string name="volt_prep_cell_energy">Énergie</string>
+  <string name="volt_prep_charges_none">aucune</string>
+  <string name="volt_prep_charges_value">%1$d · %2$s</string>
+  <!-- Écran de recharge -->
+  <string name="volt_prep_charging">Recharge en cours</string>
+  <string name="volt_prep_time_left">Temps restant</string>
+  <string name="volt_prep_time_left_estimate">Temps restant · estimation</string>
+  <string name="volt_prep_time_min">≈ %1$d min</string>
+  <string name="volt_prep_time_hours">≈ %1$d h %2$02d</string>
+  <string name="volt_prep_reached_measured">Objectif atteint</string>
+  <string name="volt_prep_reached_estimate">Objectif sans doute atteint</string>
+  <string name="volt_prep_level_now">Niveau actuel</string>
+  <string name="volt_prep_target">Objectif</string>
+  <string name="volt_prep_departure_estimated">Départ estimé</string>
+  <string name="volt_prep_basis_measured">Niveau mesuré par l\'adaptateur OBD2</string>
+  <string name="volt_prep_basis_typed">Niveau saisi à %1$s, lu sur le tableau de bord</string>
+  <string name="volt_prep_basis_estimated">Niveau estimé (± %1$d points), pas mesuré. Lisez le tableau de bord et mettez-le à jour pour un temps plus juste.</string>
+  <string name="volt_prep_update_level">Mettre à jour le niveau</string>
+</resources>

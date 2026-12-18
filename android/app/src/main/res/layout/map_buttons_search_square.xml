@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Volt: saves no state, the home bar (volt_home_bar) reuses this id on a plain view. -->
 <com.google.android.material.floatingactionbutton.FloatingActionButton
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:id="@+id/btn_search"
+  android:saveEnabled="false"
   style="@style/MwmWidget.MapButton.Square"
   app:shapeAppearanceOverlay="@style/MwmWidget.MapButton.Square"
   android:contentDescription="@string/search"

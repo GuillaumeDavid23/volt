@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import androidx.car.app.model.CarText;
 import fr.hexoria.volt.ev.CarTripText;
+import fr.hexoria.volt.ev.nav.NextStop;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -46,6 +47,16 @@ public class VoltCarTripTest
         VoltCarTrip.toCarText(mContext, new CarTripText.Shortfall(-12.0, CarTripText.OriginTag.MEASURED));
     assertEquals("⚠ Arrivée ≈ −12 %, recharge nécessaire", longText(shortfall));
     assertEquals("⚠ ≈ −12 %", shortText(shortfall));
+  }
+
+  @Test
+  public void chargingStopUsesThePhoneStepLine()
+  {
+    final NextStop next = new NextStop("Lidl", 155.4, null, 15.2, 1800L);
+    final CarText text =
+        VoltCarTrip.toCarText(mContext, new CarTripText.ChargingStop(155L, CarTripText.OriginTag.MEASURED), next);
+    assertEquals("⚡ Prochaine recharge\u00A0: Lidl · 155\u00A0km · 15 % prévus", longText(text));
+    assertEquals("⚡ 155 km", shortText(text));
   }
 
   @Test

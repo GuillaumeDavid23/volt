@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 (A3 hybride), guidance: banner, energy trio, commands. Strings in English, French in values-fr. -->
+<resources>
+  <string name="volt_nav_then">Then</string>
+  <string name="volt_nav_step_line">Next charge: %1$s</string>
+  <string name="volt_nav_step_soc">%1$d %% planned</string>
+  <string name="volt_nav_planned">planned</string>
+  <string name="volt_nav_trio_now">Battery now</string>
+  <string name="volt_nav_trio_next">at charge %1$s</string>
+  <string name="volt_nav_trio_dest">at %1$s · arrival</string>
+  <string name="volt_nav_trio_dest_unnamed">at arrival</string>
+  <string name="volt_nav_cmd_search">Search on route</string>
+  <string name="volt_nav_cmd_voice_settings">Voice settings</string>
+  <string name="volt_nav_cmd_settings">Settings</string>
+  <string name="volt_nav_cmd_voice">Voice</string>
+  <string name="volt_nav_cmd_more">More commands</string>
+
+  <!-- Notification (A3): marine-cyan accent kept at 4:1 on light and dark shades, charging stops in the strip cyan.
+       Not themed: the notification shade follows the system, not the app theme. -->
+  <color name="volt_nav_notif_accent">#FF0086B8</color>
+  <color name="volt_nav_notif_stop">#FF00B4E6</color>
+
+  <!-- The energy strip needs height the landscape side panel does not have: the trio stays, the strip goes. -->
+  <bool name="volt_nav_show_strip">true</bool>
+
+  <dimen name="volt_nav_banner_arrow">56dp</dimen>
+  <dimen name="volt_nav_banner_then_icon">24dp</dimen>
+  <dimen name="volt_nav_cell_icon">20dp</dimen>
+  <dimen name="volt_nav_command_min_height">56dp</dimen>
+  <dimen name="volt_nav_eta_text">34sp</dimen>
+  <dimen name="volt_nav_cell_value_text">22sp</dimen>
+
+  <style name="Volt.TextAppearance.NavBannerDistance" parent="Volt.TextAppearance.Display">
+    <item name="android:textColor">@color/volt_on_nav_banner</item>
+  </style>
+
+  <style name="Volt.TextAppearance.NavBannerStreet" parent="Volt.TextAppearance.Street">
+    <item name="android:textSize">20sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:textColor">@color/volt_on_nav_banner</item>
+  </style>
+
+  <style name="Volt.TextAppearance.NavBannerThen" parent="Volt.TextAppearance.Body">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">16sp</item>
+    <item name="android:textColor">@color/volt_on_nav_banner_secondary</item>
+  </style>
+
+  <style name="Volt.TextAppearance.NavEta" parent="Volt.TextAppearance.Value">
+    <item name="android:textSize">@dimen/volt_nav_eta_text</item>
+    <item name="android:textColor">@color/volt_eta</item>
+  </style>
+
+  <style name="Volt.TextAppearance.NavCellValue" parent="Volt.TextAppearance.Value">
+    <item name="android:textSize">@dimen/volt_nav_cell_value_text</item>
+  </style>
+
+  <style name="Volt.NavCell" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:background">@drawable/volt_nav_bg_cell</item>
+    <item name="android:paddingStart">@dimen/volt_space_m</item>
+    <item name="android:paddingEnd">@dimen/volt_space_s</item>
+    <item name="android:paddingTop">@dimen/volt_space_s</item>
+    <item name="android:paddingBottom">@dimen/volt_space_s</item>
+  </style>
+
+  <style name="Volt.NavCell.Label" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">@dimen/volt_space_xxs</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:maxLines">3</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Label</item>
+  </style>
+
+  <!-- Labelled command of the guidance panel: icon above a short label, never cut at large font sizes. -->
+  <style name="Volt.NavCommand" parent="">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:minHeight">@dimen/volt_nav_command_min_height</item>
+    <item name="android:background">?selectableItemBackground</item>
+    <item name="android:drawablePadding">@dimen/volt_space_xxs</item>
+    <item name="android:gravity">center</item>
+    <item name="android:maxLines">2</item>
+    <item name="android:paddingTop">@dimen/volt_space_xs</item>
+    <item name="android:paddingBottom">@dimen/volt_space_xs</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Label</item>
+    <item name="drawableTint">@color/volt_on_surface</item>
+  </style>
+</resources>

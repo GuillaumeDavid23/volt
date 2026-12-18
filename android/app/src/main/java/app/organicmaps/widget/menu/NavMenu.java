@@ -1,6 +1,5 @@
 package app.organicmaps.widget.menu;
 
-import android.content.Intent;
 import android.location.Location;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -92,6 +91,7 @@ public class NavMenu implements DefaultLifecycleObserver
       @Override
       public void onStateChanged(@NonNull View bottomSheet, int newState)
       {
+        VoltNavPanelView.onExpanded(bottomFrame, newState == BottomSheetBehavior.STATE_EXPANDED);
         if (newState == BottomSheetBehavior.STATE_COLLAPSED || newState == BottomSheetBehavior.STATE_HIDDEN)
         {
           mBottomSheetBackground.setVisibility(View.GONE);
@@ -127,8 +127,9 @@ public class NavMenu implements DefaultLifecycleObserver
     mArrivalRow = bottomFrame.findViewById(R.id.volt_nav_arrival_prompt);
     bottomFrame.findViewById(R.id.volt_nav_arrival_end).setOnClickListener(v -> onEndAtDestinationClicked());
     mTrafficText = bottomFrame.findViewById(R.id.volt_nav_traffic_text);
-    mBatteryRow.setOnClickListener(
-        v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
+    // Volt (Alpha 4.5): battery to the vehicle screen, « more » button, voice settings and along-route search.
+    VoltNavPanelView.install(mActivity, bottomFrame, this::toggleNavMenu,
+                             () -> mNavMenuListener.onTtsVoiceSettingsClicked());
 
     // Bottom frame buttons
     ImageView mSettings = bottomFrame.findViewById(R.id.settings);

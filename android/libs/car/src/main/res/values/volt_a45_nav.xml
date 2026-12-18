@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5: Android Auto step line, same words and order as the phone panel and notification. -->
+<resources>
+  <string name="volt_car_step_line">⚡ Next charge: %1$s</string>
+  <string name="volt_car_step_km">%1$d\u00A0km</string>
+  <string name="volt_car_step_soc">%1$d %% planned</string>
+  <string name="volt_car_step_unnamed">charging stop</string>
+</resources>

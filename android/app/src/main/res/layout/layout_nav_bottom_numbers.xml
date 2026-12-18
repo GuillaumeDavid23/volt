@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Volt: arrival at the destination and remaining time, both with the planned charging time, and distance. Current speed is shown once, next to the
-     speed limit in the top panel. -->
+<!-- Volt (Alpha 4.5, A3 hybride): arrival time large, then remaining time and distance on one line, both with the
+     planned charging time; the charging time included goes under them. Current speed is shown once, next to the
+     speed limit in the top panel. Lines wrap at large font sizes, nothing has a fixed height. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
@@ -8,128 +9,141 @@
   android:layout_height="wrap_content"
   android:baselineAligned="false"
   android:gravity="center_vertical"
-  android:minHeight="@dimen/volt_nav_panel_min_height"
+  android:minHeight="@dimen/volt_nav_line_height"
   android:orientation="horizontal"
-  android:paddingStart="@dimen/volt_space_s"
-  android:paddingEnd="@dimen/volt_space_s"
-  android:paddingBottom="@dimen/volt_space_s"
-  tools:ignore="RtlSymmetry">
+  android:paddingStart="@dimen/volt_space_l"
+  android:paddingEnd="@dimen/volt_space_l"
+  android:paddingBottom="@dimen/volt_space_s">
 
   <!-- Arrival -->
   <LinearLayout
     android:id="@+id/volt_nav_arrival"
-    style="@style/Volt.NavColumn">
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
 
     <TextView
       android:id="@+id/time_estimate"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:includeFontPadding="false"
-      android:lines="1"
-      android:textAppearance="@style/Volt.TextAppearance.Value"
-      tools:text="22:57" />
-
-    <TextView
-      style="@style/Volt.NavColumn.Label"
-      android:text="@string/volt_nav_arrival"
-      app:drawableStartCompat="@drawable/ic_volt_flag_16"
-      app:drawableTint="@color/volt_on_surface_secondary" />
+      android:maxLines="1"
+      android:textAppearance="@style/Volt.TextAppearance.NavEta"
+      tools:text="15:15" />
   </LinearLayout>
 
-  <View style="@style/Volt.NavColumn.Divider" />
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/volt_space_m"
+    android:layout_weight="1"
+    android:orientation="vertical">
 
-  <!-- Duration -->
-  <LinearLayout style="@style/Volt.NavColumn">
-
+    <!-- Remaining time · distance. -->
     <LinearLayout
-      android:id="@+id/time_values_container"
-      android:layout_width="wrap_content"
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:gravity="bottom">
+      android:orientation="horizontal">
 
-      <TextView
-        android:id="@+id/time_hour_value"
+      <LinearLayout
+        android:id="@+id/time_values_container"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:includeFontPadding="false"
-        android:lines="1"
-        android:textAppearance="@style/Volt.TextAppearance.Value.Accent"
-        tools:text="1" />
+        android:baselineAlignedChildIndex="0">
 
-      <TextView
-        android:id="@+id/time_hour_dimen"
+        <TextView
+          android:id="@+id/time_hour_value"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Unit"
+          tools:text="10" />
+
+        <TextView
+          android:id="@+id/time_hour_dimen"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_xxs"
+          android:layout_marginEnd="@dimen/volt_space_xs"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Unit"
+          tools:text="h" />
+
+        <TextView
+          android:id="@+id/time_minute_value"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Unit"
+          tools:text="30" />
+
+        <TextView
+          android:id="@+id/time_minute_dimen"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_xxs"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Unit"
+          tools:text="min" />
+      </LinearLayout>
+
+      <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/volt_space_xxs"
-        android:layout_marginEnd="@dimen/volt_space_xs"
-        android:includeFontPadding="false"
-        android:lines="1"
-        android:textAppearance="@style/Volt.TextAppearance.Unit"
-        tools:text="h" />
+        android:baselineAlignedChildIndex="1">
 
-      <TextView
-        android:id="@+id/time_minute_value"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:includeFontPadding="false"
-        android:lines="1"
-        android:textAppearance="@style/Volt.TextAppearance.Value.Accent"
-        tools:text="01" />
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_xs"
+          android:layout_marginEnd="@dimen/volt_space_xs"
+          android:importantForAccessibility="no"
+          android:text="·"
+          android:textAppearance="@style/Volt.TextAppearance.Unit"
+          tools:ignore="HardcodedText" />
 
-      <TextView
-        android:id="@+id/time_minute_dimen"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/volt_space_xxs"
-        android:includeFontPadding="false"
-        android:lines="1"
-        android:textAppearance="@style/Volt.TextAppearance.Unit"
-        tools:text="min" />
+        <TextView
+          android:id="@+id/distance_value"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Unit"
+          tools:text="691" />
+
+        <TextView
+          android:id="@+id/distance_dimen"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_xxs"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Unit"
+          tools:text="km" />
+      </LinearLayout>
     </LinearLayout>
 
-    <!-- Volt (Alpha 4): replaced by the charging time included, when there is some. -->
+    <!-- Volt (Alpha 4): the charging time included, when there is some. -->
     <TextView
       android:id="@+id/volt_nav_duration_label"
-      style="@style/Volt.NavColumn.Label"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:drawablePadding="@dimen/volt_space_xs"
+      android:gravity="center_vertical"
       android:text="@string/volt_nav_duration"
+      android:textAppearance="@style/Volt.TextAppearance.Label"
       app:drawableStartCompat="@drawable/ic_volt_clock_16"
       app:drawableTint="@color/volt_on_surface_secondary" />
   </LinearLayout>
 
-  <View style="@style/Volt.NavColumn.Divider" />
-
-  <!-- Distance -->
-  <LinearLayout style="@style/Volt.NavColumn">
-
-    <LinearLayout
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:gravity="bottom">
-
-      <TextView
-        android:id="@+id/distance_value"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:includeFontPadding="false"
-        android:lines="1"
-        android:textAppearance="@style/Volt.TextAppearance.Value"
-        tools:text="59" />
-
-      <TextView
-        android:id="@+id/distance_dimen"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/volt_space_xxs"
-        android:includeFontPadding="false"
-        android:lines="1"
-        android:textAppearance="@style/Volt.TextAppearance.Unit"
-        tools:text="km" />
-    </LinearLayout>
-
-    <TextView
-      style="@style/Volt.NavColumn.Label"
-      android:text="@string/volt_nav_distance"
-      app:drawableStartCompat="@drawable/ic_volt_route_16"
-      app:drawableTint="@color/volt_on_surface_secondary" />
-  </LinearLayout>
+  <!-- Opens and folds the commands (the whole line does too); turned over while they are open. -->
+  <ImageView
+    android:id="@+id/volt_nav_more"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:layout_marginStart="@dimen/volt_space_s"
+    android:background="@drawable/volt_nav_bg_cell"
+    android:contentDescription="@string/volt_nav_cmd_more"
+    android:foreground="?selectableItemBackground"
+    android:scaleType="center"
+    app:srcCompat="@drawable/ic_expand_less"
+    app:tint="@color/volt_on_surface" />
 </LinearLayout>

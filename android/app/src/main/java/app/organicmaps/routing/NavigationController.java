@@ -46,6 +46,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
   private final View mNextNextTurnFrame;
   private final ImageView mNextNextTurnImage;
+  // Volt (Alpha 4.5): street of the « Then » line of the banner.
+  private final TextView mNextNextStreet;
 
   private final View mStreetFrame;
   private final TextView mNextStreet;
@@ -91,6 +93,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
 
     mNextNextTurnFrame = mTopFrame.findViewById(R.id.nav_next_next_turn_frame);
     mNextNextTurnImage = mNextNextTurnFrame.findViewById(R.id.turn);
+    mNextNextStreet = mNextNextTurnFrame.findViewById(R.id.volt_nav_then_street);
 
     mStreetFrame = mTopFrame.findViewById(R.id.street_frame);
     mNextStreet = mStreetFrame.findViewById(R.id.street);
@@ -170,7 +173,11 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     final boolean showNextNextTurn = info.hasNextNextTurn();
     UiUtils.showIf(showNextNextTurn, mNextNextTurnFrame);
     if (showNextNextTurn)
+    {
       mNextNextTurnImage.setImageResource(info.nextCarDirection.getTurnRes());
+      mNextNextStreet.setText(RoadShieldUtils.createStreetTextWithShields(
+          info.nextNextStreet, info.nextNextStreetRoadShields, mNextNextStreet.getTextSize()));
+    }
 
     mLanesView.setLanes(info.lanes);
 
@@ -182,6 +189,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     mNextTurnDistance.setText(Utils.formatDistance(mFrame.getContext(), info.distToTurn));
     mNextTurnImage.setImageResource(info.pedestrianDirection.getTurnRes());
     mManeuverText = null;
+    UiUtils.hide(mNextNextTurnFrame);
   }
 
   public void update(@Nullable RoutingInfo info)
@@ -206,9 +214,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
   {
     // Volt: an unnamed road still gets a readable instruction.
     boolean hasStreet = !TextUtils.isEmpty(info.nextStreet) || !TextUtils.isEmpty(mManeuverText);
-    // Sic: don't use UiUtils.showIf() here because View.GONE breaks layout
-    // https://github.com/organicmaps/organicmaps/issues/3732
-    UiUtils.visibleIf(hasStreet, mStreetFrame);
+    // Volt (Alpha 4.5): the banner holds the maneuver too, so only the street line goes when there is none.
+    UiUtils.showIf(hasStreet, mNextStreet);
     if (!TextUtils.isEmpty(info.nextStreet))
       mNextStreet.setText(RoadShieldUtils.createStreetTextWithShields(info.nextStreet, info.nextStreetRoadShields,
                                                                       mNextStreet.getTextSize()));
@@ -220,9 +227,7 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     UiUtils.showIf(showManeuverText, mManeuverTextView);
     if (showManeuverText)
       mManeuverTextView.setText(mManeuverText);
-    int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding);
-    if (hasStreet)
-      margin += mStreetFrame.getHeight();
+    final int margin = dimen(mFrame.getContext(), R.dimen.nav_frame_padding) + mStreetFrame.getHeight();
     mMapButtonsViewModel.setTopButtonsMarginTop(margin);
   }
 

@@ -801,6 +801,10 @@ bool RoutingManager::InsertRoute(RoutesResult const & result)
   // TODO: Now we always update whole route, so we need to remove previous one.
   RemoveRoute(false /* deactivateFollowing */);
 
+  // Volt: energy bands only ever apply to the route they were made for.
+  if (result.m_routesId != m_voltEnergyRoutesId || result.m_activeIdx != m_voltEnergyActiveIdx)
+    m_voltEnergyBands.clear();
+
   RoadWarningsCollection roadWarnings;
 
   bool const isTransitRoute = (GetRenderRouterType() == RouterType::Transit);
@@ -904,6 +908,16 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
       {
         FillTrafficForRendering(segments, subroute->m_traffic);
         FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
+        // Volt: traffic has priority, energy colors only a route without any traffic data.
+        auto const noTraffic = [](RouteSegment const & s) { return s.GetTraffic() == traffic::SpeedGroup::Unknown; };
+        if (!m_voltEnergyBands.empty() && base::AllOf(segments, noTraffic))
+        {
+          std::vector<double> endM;
+          endM.reserve(segments.size());
+          for (auto const & s : segments)
+            endM.push_back(s.GetDistFromBeginningMeters());
+          ::volt::ApplyEnergyStyles(endM, m_voltEnergyBands, *subroute);
+        }
       }
       break;
     }
@@ -955,6 +969,26 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
   // Point warnings (barrier nodes) are precomputed on the routing thread (IndexRouter::RedressRoute)
   // and stored in the route; read them once (route-global, not per-subroute).
   CollectRoadPointWarnings(route, roadWarnings);
+}
+
+void RoutingManager::SetVoltEnergyBands(std::vector<::volt::EnergyBand> && bands)
+{
+  auto const result = m_routingSession.GetLastResult();
+  if (!result || !m_routingSession.IsRouteValid())
+  {
+    m_voltEnergyBands.clear();
+    return;
+  }
+  bool const sameRoute = result->m_routesId == m_voltEnergyRoutesId && result->m_activeIdx == m_voltEnergyActiveIdx;
+  if (sameRoute && bands == m_voltEnergyBands)
+    return;
+  bool const wasDrawn = sameRoute && !m_voltEnergyBands.empty();
+  m_voltEnergyBands = std::move(bands);
+  m_voltEnergyRoutesId = result->m_routesId;
+  m_voltEnergyActiveIdx = result->m_activeIdx;
+  // Redraw only when the line changes: never for a route that had no bands and still has none.
+  if (wasDrawn || !m_voltEnergyBands.empty())
+    m_routingSession.RouteCall([this](RoutesResult const & r) { InsertRoute(r); });
 }
 
 void RoutingManager::FollowRoute()

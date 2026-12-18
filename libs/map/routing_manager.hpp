@@ -8,6 +8,7 @@
 #include "map/track_statistics.hpp"
 #include "map/transit/transit_display.hpp"
 #include "map/transit/transit_reader.hpp"
+#include "map/volt_energy_route_style.hpp"
 
 #include "routing/following_info.hpp"
 #include "routing/route.hpp"
@@ -380,6 +381,10 @@ public:
   void UpdatePreviewMode();
   void CancelPreviewMode();
 
+  /// Volt (experimental, off by default): energy bands of the active car route, drawn while the route carries no
+  /// traffic. Bound to the route shown now; empty bands restore the normal line. GUI thread.
+  void SetVoltEnergyBands(std::vector<volt::EnergyBand> && bands);
+
 private:
   struct FollowSession;
 
@@ -493,6 +498,11 @@ private:
 
   std::vector<dp::DrapeID> m_drapeSubroutes;
   mutable std::mutex m_drapeSubroutesMutex;
+
+  // Volt: energy bands and the route (result id, active index) they were made for.
+  std::vector<volt::EnergyBand> m_voltEnergyBands;
+  uint64_t m_voltEnergyRoutesId = 0;
+  size_t m_voltEnergyActiveIdx = 0;
 
   std::unique_ptr<location::GpsInfo> m_gpsInfoCache;
 

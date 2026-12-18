@@ -24,6 +24,8 @@
 		3DA5723320C195ED007BDE27 /* viewport_search_callback.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3DA5722F20C195EC007BDE27 /* viewport_search_callback.cpp */; };
 		B0170B0000000000000000A2 /* volt_toll_booths.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000A0 /* volt_toll_booths.hpp */; };
 		B0170B0000000000000000A3 /* volt_toll_booths.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000A1 /* volt_toll_booths.cpp */; };
+		B0170B0000000000000000B2 /* volt_energy_route_style.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000B0 /* volt_energy_route_style.hpp */; };
+		B0170B0000000000000000B3 /* volt_energy_route_style.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0170B0000000000000000B1 /* volt_energy_route_style.cpp */; };
 		3DBD7B92240D523400ED9FE8 /* elevation_info.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3DBD7B90240D523300ED9FE8 /* elevation_info.cpp */; };
 		3DBD7B93240D523400ED9FE8 /* elevation_info.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DBD7B91240D523300ED9FE8 /* elevation_info.hpp */; };
 		3DEE1ADE21EE03B400054A91 /* power_management_schemas.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 3DEE1ADA21EE03B400054A91 /* power_management_schemas.hpp */; };
@@ -169,6 +171,8 @@
 		3DA5722F20C195EC007BDE27 /* viewport_search_callback.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = viewport_search_callback.cpp; sourceTree = "<group>"; };
 		B0170B0000000000000000A0 /* volt_toll_booths.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_toll_booths.hpp; sourceTree = "<group>"; };
 		B0170B0000000000000000A1 /* volt_toll_booths.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_toll_booths.cpp; sourceTree = "<group>"; };
+		B0170B0000000000000000B0 /* volt_energy_route_style.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt_energy_route_style.hpp; sourceTree = "<group>"; };
+		B0170B0000000000000000B1 /* volt_energy_route_style.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt_energy_route_style.cpp; sourceTree = "<group>"; };
 		3DBD7B90240D523300ED9FE8 /* elevation_info.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = elevation_info.cpp; sourceTree = "<group>"; };
 		3DBD7B91240D523300ED9FE8 /* elevation_info.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = elevation_info.hpp; sourceTree = "<group>"; };
 		3DEE1ADA21EE03B400054A91 /* power_management_schemas.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = power_management_schemas.hpp; sourceTree = "<group>"; };
@@ -459,6 +463,8 @@
 				3DA5722C20C195EC007BDE27 /* viewport_search_callback.hpp */,
 				B0170B0000000000000000A1 /* volt_toll_booths.cpp */,
 				B0170B0000000000000000A0 /* volt_toll_booths.hpp */,
+				B0170B0000000000000000B1 /* volt_energy_route_style.cpp */,
+				B0170B0000000000000000B0 /* volt_energy_route_style.hpp */,
 				3D4E99811FB462B60025B48C /* viewport_search_params.hpp */,
 			);
 			name = map;
@@ -509,6 +515,7 @@
 				45F6EE9D1FB1C77600019892 /* search_api.hpp in Headers */,
 				3DA5723020C195ED007BDE27 /* viewport_search_callback.hpp in Headers */,
 				B0170B0000000000000000A2 /* volt_toll_booths.hpp in Headers */,
+				B0170B0000000000000000B2 /* volt_energy_route_style.hpp in Headers */,
 				ACF95D482F74AD0A009D5D9A /* relation_track.hpp in Headers */,
 				0831F23C200E53600034C365 /* bookmarks_search_params.hpp in Headers */,
 				6753469C1A4054E800A0A8C3 /* track.hpp in Headers */,
@@ -692,6 +699,7 @@
 				674C38621BFF3095000D603B /* user_mark.cpp in Sources */,
 				3DA5723320C195ED007BDE27 /* viewport_search_callback.cpp in Sources */,
 				B0170B0000000000000000A3 /* volt_toll_booths.cpp in Sources */,
+				B0170B0000000000000000B3 /* volt_energy_route_style.cpp in Sources */,
 				675346641A4054E800A0A8C3 /* framework.cpp in Sources */,
 				3DBD7B92240D523400ED9FE8 /* elevation_info.cpp in Sources */,
 				BB1C0197241BF73C0067FD5C /* track_mark.cpp in Sources */,

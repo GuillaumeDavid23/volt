@@ -1,0 +1,89 @@
+[
+  {
+    "version": "Alpha 4.5",
+    "date": "2026-12-18",
+    "status": "en cours",
+    "highlights": [
+      "Nouvelle présentation de la préparation du trajet, de la comparaison des itinéraires et de l'écran de recharge.",
+      "Pendant le guidage : bandeau de manœuvre avec la consigne suivante, énergie restante et prochaine recharge mieux lisibles.",
+      "Vue d'ensemble du trajet restant et retour aux itinéraires sans perdre les étapes ni les arrêts de recharge.",
+      "Carte aux couleurs VoltNav : itinéraires alternatifs colorés, symbole de péage, bornes en hexagone.",
+      "En option et éteinte par défaut : couleur du tracé selon la consommation prévue.",
+      "Outils de développement masqués en dehors des versions de test."
+    ],
+    "limits": [
+      "Rien de cette version n'a encore été essayé sur téléphone, en voiture ni dans Android Auto.",
+      "La vue d'ensemble et le choix d'itinéraires pendant le guidage ne sont pas disponibles dans Android Auto.",
+      "Les calculs d'énergie, de recharge et l'OBD2 sont ceux de l'Alpha 4 : seule l'interface change."
+    ]
+  },
+  {
+    "version": "Alpha 4",
+    "date": "2026-12-17",
+    "status": "version d'essai",
+    "highlights": [
+      "Nouveau moteur d'estimation d'énergie qui tient compte du relief, de la température, du vent, de la pluie, du chauffage et de la climatisation.",
+      "Autonomie donnée en fourchette, fondée sur l'énergie réellement disponible, sans facteur hiver fixe ni double prise en compte de l'usure.",
+      "Assistant de connexion OBD2 en trois étapes, adaptateur mémorisé pour chaque véhicule.",
+      "Heure d'arrivée et temps restant qui comptent les recharges à venir.",
+      "Android Auto : tuiles Domicile et Travail sur l'écran de la voiture.",
+      "Plantages enregistrés sur le téléphone, que vous pouvez partager vous-même."
+    ],
+    "limits": [
+      "Le nouveau moteur d'énergie n'est vérifié que sur des scénarios calculés ; aucun trajet réel ne le valide encore.",
+      "Le contrôle de l'énergie lue par l'OBD2 n'est pas validé sur la voiture.",
+      "Un plantage dans Android Auto a été constaté le 17/12 avec une version précédente ; les corrections n'ont pas été revérifiées en voiture."
+    ]
+  },
+  {
+    "version": "Alpha 3",
+    "date": "2026-12-17",
+    "status": "version de référence des essais",
+    "highlights": [
+      "Mes véhicules : catalogue intégré de 1 318 véhicules, chaque valeur corrigeable avec sa provenance.",
+      "Niveau de batterie demandé avant chaque calcul, jamais supposé.",
+      "Arrêts de recharge vérifiés portion par portion sur l'itinéraire réel, avec une marge à chaque borne.",
+      "Choix des bornes selon les prix publiés, vos réseaux préférés et vos abonnements.",
+      "Coût estimé du trajet, péages chiffrés sur les autoroutes APRR et AREA, « prix inconnu » ailleurs.",
+      "Après un trajet, une question facultative sur son déroulement, gardée sur le téléphone."
+    ],
+    "limits": [
+      "Aucune donnée de recharge ou d'OBD2 n'était validée sur la voiture.",
+      "Calcul des trajets avec recharges lent sur les longues distances (mesuré sur émulateur).",
+      "Les péages des autres sociétés d'autoroute ne sont pas chiffrés."
+    ]
+  },
+  {
+    "version": "Alpha 2",
+    "date": "2026-12-16",
+    "status": "remplacée",
+    "highlights": [
+      "Recherche plus tolérante : « St » et « Saint », fautes de frappe courantes.",
+      "Zones de danger conformes à la loi française, sans position exacte des radars.",
+      "Cartes autour de vous proposées au premier démarrage, avec la place nécessaire.",
+      "Nouvelle organisation de l'écran principal et de Mes lieux.",
+      "En option et éteints par défaut : infos trafic Bison Futé, voix VoltNav Natural, moteur d'itinéraire expérimental."
+    ],
+    "limits": [
+      "Les fonctions de cette version n'avaient pas été validées sur téléphone ni dans Android Auto au moment de la livraison.",
+      "Les infos trafic ne couvrent que le réseau national non concédé et ne modifient pas l'itinéraire."
+    ]
+  },
+  {
+    "version": "Alpha 1",
+    "date": "2026-12-16",
+    "status": "remplacée",
+    "highlights": [
+      "Première version VoltNav : nom, icône et couleurs de jour et de nuit.",
+      "Base des bornes françaises intégrée et mise à jour depuis l'application, essayée sur le téléphone de test.",
+      "Arrêts de recharge ajoutés automatiquement aux trajets en voiture.",
+      "Batterie affichée dans Android Auto et dans la notification de guidage.",
+      "Lecture OBD2 en lecture seule et simulateur clairement étiqueté."
+    ],
+    "limits": [
+      "Rien n'avait été essayé en voiture ni dans Android Auto.",
+      "Les estimations d'arrivée ignoraient la météo et le trafic.",
+      "Une première préversion de test date du 15/12/2026."
+    ]
+  }
+]

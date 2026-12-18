@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""Assembles website/src/data/demo/demo.json from the engine outputs (see website/docs/DEMO_PIPELINE.md).
+
+Inputs: the Kotlin step's results.json, the router's exports of the routes without stops (<work>/routes/<id>.json).
+Nothing is computed here but presentation: subsets of the router's own points (Douglas-Peucker keeps original
+vertices, the elevation keeps original profile points), sums of the router's segment lengths per road class,
+rounding. No value is interpolated.
+
+Usage: python3 -I assemble.py <work dir> <results.json> <out demo.json> <engine commit> <engine branch>
+"""
+import json
+import math
+import sys
+from datetime import datetime, timezone
+
+MAX_GEOM = 400
+MAX_ELEV = 200
+
+
+def xy(lon, lat, lat0):
+    k = math.pi / 180 * 6371000
+    return lon * k * math.cos(lat0 * math.pi / 180), lat * k
+
+
+def dp_indices(pts, tol):
+    """Douglas-Peucker on planar points, returns kept indices (originals only)."""
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, ay = pts[a]
+        bx, by = pts[b]
+        dx, dy = bx - ax, by - ay
+        norm = math.hypot(dx, dy)
+        best, bi = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = pts[i]
+            if norm == 0:
+                d = math.hypot(px - ax, py - ay)
+            else:
+                d = abs(dy * px - dx * py + bx * ay - by * ax) / norm
+            if d > best:
+                best, bi = d, i
+        if bi >= 0 and best > tol:
+            keep[bi] = True
+            stack.append((a, bi))
+            stack.append((bi, b))
+    return [i for i, k in enumerate(keep) if k]
+
+
+def simplify(lonlat, max_points, start_tol=5.0):
+    lat0 = sum(p[1] for p in lonlat) / len(lonlat)
+    pts = [xy(p[0], p[1], lat0) for p in lonlat]
+    tol = start_tol
+    while True:
+        idx = dp_indices(pts, tol)
+        if len(idx) <= max_points:
+            return [lonlat[i] for i in idx], tol
+        tol *= 1.3
+
+
+def r5(v):
+    return round(v, 5)
+
+
+def route_entry(route):
+    prof = route["profile"]
+    segs = route["segments"]
+    lonlat = [[p[1], p[0]] for p in prof]
+    # Consecutive duplicates (fake start edge) would make a zero-length baseline.
+    dedup = [lonlat[0]] + [p for i, p in enumerate(lonlat[1:], 1) if p != lonlat[i - 1]]
+    geom, tol = simplify(dedup, MAX_GEOM)
+    total_km = prof[-1][2] / 1000
+    # Elevation: original profile points closest to evenly spaced distances (no interpolation).
+    elev = []
+    if all(p[4] is not None for p in prof):
+        j = 0
+        for k in range(MAX_ELEV):
+            target = prof[-1][2] * k / (MAX_ELEV - 1)
+            while j + 1 < len(prof) and abs(prof[j + 1][2] - target) <= abs(prof[j][2] - target):
+                j += 1
+            pt = [round(prof[j][2] / 1000, 2), round(prof[j][4])]
+            if not elev or elev[-1] != pt:
+                elev.append(pt)
+    mix = {"motorway": 0.0, "trunk": 0.0, "primary": 0.0, "secondary": 0.0, "other": 0.0}
+    for i, (cls, _toll) in enumerate(segs):
+        length = prof[i + 1][2] - prof[i][2]
+        base = cls.replace("_link", "")
+        mix[base if base in mix else "other"] += length
+    total_m = sum(mix.values()) or 1
+    toll_m = route["summary"]["toll_m"]
+    return {
+        "available": True,
+        "distanceM": round(route["summary"]["distance_m"]),
+        "driveS": round(route["summary"]["time_s"]),
+        "tollKm": round(toll_m / 1000, 1),
+        "tollStatus": "none" if toll_m == 0 else "unknown",
+        "geometry": [[r5(p[0]), r5(p[1])] for p in geom],
+        "geometryToleranceM": round(tol, 1),
+        "elevation": elev,
+        "roadMix": {k: round(v / total_m, 3) for k, v in mix.items()},
+        "profilePoints": len(prof),
+    }
+
+
+def rnd(v, n=0):
+    if v is None:
+        return None
+    return round(v, n) if n else int(round(v))
+
+
+def result_entry(r):
+    out = {k: r[k] for k in ("scenario", "route", "vehicle", "soc", "season", "status")}
+    if r["status"] != "ok":
+        out["reason"] = r["reason"]
+        fc = r.get("firstCharger")
+        if fc:
+            # The app's own fallback (VoltTripInputs.firstCharger): charge first at this nearby fast charger.
+            out["firstCharger"] = {
+                "name": fc["name"], "operator": fc["operator"], "irveId": fc["irveId"],
+                "lat": r5(fc["lat"]), "lon": r5(fc["lon"]), "powerKw": rnd(fc["powerKw"]),
+                "roadKm": rnd(fc["roadKm"]), "arrivePct": rnd(fc["arrivePct"]),
+            }
+        return out
+    out.update({
+        "energyStatus": {k: (rnd(v, 1) if isinstance(v, float) else v) for k, v in r["energyStatus"].items()},
+        "distanceKm": rnd(r["distanceKm"], 1),
+        "driveS": rnd(r["driveS"]),
+        "chargeS": rnd(r["chargeS"]),
+        "totalS": rnd(r["totalS"]),
+        "energyKwh": rnd(r["energyKwh"], 1),
+        "arrivalPct": rnd(r["arrivalPct"], 1),
+        "arrivalPrudentPct": rnd(r["arrivalPrudentPct"], 1),
+        "tollKm": rnd(r["tollKm"], 1),
+    })
+    out["stops"] = [{
+        "name": s["name"],
+        "operator": s["operator"],
+        "irveId": s["id"],
+        "lat": r5(s["lat"]),
+        "lon": r5(s["lon"]),
+        "routeKm": rnd(s["routeKm"]),
+        "powerKw": rnd(s["powerKw"]),
+        "arrivePct": rnd(s["arrivePct"]),
+        "arrivePrudentPct": rnd(s["arrivePrudentPct"]),
+        "departPct": rnd(s["departPct"]),
+        "chargeS": rnd(s["chargeS"]),
+        "costEur": rnd(s["costEur"], 2),
+        "costSource": s["costSource"],
+    } for s in r["stops"]]
+    c = r["costEur"]
+    paid = c["paidOnTheWay"]
+    out["costEur"] = {
+        "energyUsed": rnd(c["energyUsed"], 2),
+        "charging": rnd(paid, 2) if r["stops"] else 0.0,
+        "tolls": None,
+        "total": None,
+    }
+    if c["energyUsedMissing"]:
+        out["costEur"]["energyUsedMissing"] = c["energyUsedMissing"]
+    p = r["prediction"]
+    if p:
+        w = p["contributionsWh"]
+        out["contributionsWh"] = {k.removesuffix("_wh"): rnd(v) for k, v in w.items()}
+        out["prediction"] = {
+            "centralKwh": rnd(p["centralKwh"], 2),
+            "prudentKwh": rnd(p["prudentKwh"], 2),
+            "uncertaintyPct": rnd(p["uncertaintyShare"] * 100, 1),
+            "paramsOrigin": p["paramsOrigin"],
+        }
+    return out
+
+
+def main():
+    work, results_path, out_path, commit, branch = sys.argv[1:6]
+    res = json.load(open(results_path))
+    meta = res["meta"]
+    places = {
+        "boufflers": {"name": "Boufflers", "detail": "centre du village (80150)", "lat": 50.258, "lon": 2.019},
+        "hesdin": {"name": "Hesdin", "detail": "centre-ville, place d'Armes", "lat": 50.3735, "lon": 2.0379},
+        "amiens": {"name": "Amiens", "detail": "centre, hôtel de ville", "lat": 49.8941, "lon": 2.2958},
+        "royan": {"name": "Royan", "detail": "centre-ville", "lat": 45.6240, "lon": -1.0290},
+    }
+    scenarios = []
+    for sc in ("hesdin", "amiens", "royan"):
+        routes = {}
+        base = {}
+        for v in ("motorway", "noMotorway"):
+            base[v] = json.load(open(f"{work}/routes/{sc}-{v}.json"))
+        for v in ("motorway", "noMotorway"):
+            r = base[v]
+            if r["code"] not in ("NoError", "HasWarnings"):
+                routes[v] = {"available": False, "reason": f"le routeur n'a pas trouvé d'itinéraire ({r['code']})"}
+            elif v == "noMotorway" and [p[:2] for p in r["profile"]] == [p[:2] for p in base["motorway"]["profile"]]:
+                routes[v] = {"available": False,
+                             "reason": "identique à l'itinéraire avec autoroutes (il n'en emprunte aucune)"}
+            else:
+                routes[v] = route_entry(r)
+        scenarios.append({"id": sc, "from": "boufflers", "to": sc, "routes": routes, "basemap": f"basemap-{sc}.json"})
+    unavailable_routes = {(s["id"], v) for s in scenarios for v, r in s["routes"].items() if not r["available"]}
+    results = [result_entry(r) for r in res["results"] if (r["scenario"], r["route"]) not in unavailable_routes]
+    vehicles = [{
+        "id": v["id"],
+        "name": v["name"],
+        "usableKwh": v["usableKwh"],
+        "massKg": v["massKg"],
+        "dcPeakKw": v["dcPeakKw"],
+        "maxAcKw": v["maxAcKw"],
+        "paramsOrigin": v["paramsOrigin"],
+        "paramsNote": "paramètres physiques publiés (catalogue VoltNav EnergyParamsCatalog)"
+        if v["paramsOrigin"] == "PUBLISHED" else
+        "pas de paramètres physiques publiés dans le catalogue VoltNav : valeurs par défaut de classe (citadine), "
+        "incertitude élargie, comme dans l'application",
+        "sources": v["paramSources"],
+        "source": "catalogue VoltNav (VehicleProfile)",
+    } for v in meta["vehicles"]]
+    seasons = []
+    for s in meta["seasons"]:
+        summer = s["id"] == "summer"
+        seasons.append({
+            "id": s["id"],
+            "label": "Été" if summer else "Hiver",
+            "outsideC": s["outsideC"],
+            "cabin": "climatisation" if summer else "chauffage (pompe à chaleur si le véhicule en a une)",
+            "departure": s["departure"] + " (heure de Paris)",
+            "note": "hypothèse de simulation : température constante sur tout le trajet, vent nul, sans pluie, "
+                    "habitacle froid au départ",
+        })
+    demo = {
+        "schema": 1,
+        "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "engine": {
+            "commit": commit,
+            "branch": branch,
+            "energyEngineVersion": meta["energyEngineVersion"],
+            "routingProfile": "fast (profil par défaut de l'application)",
+            "mapsVersion": "261110",
+            "irvePackDate": meta["irvePackDate"],
+            "irveStations": meta["irveStations"],
+            "chargeTariffsDate": meta["chargeTariffsGenerated"],
+            "plannerDefaults": meta["plannerDefaults"],
+            "notes": [
+                "Simulation hors ligne avec le vrai moteur VoltNav : routeur C++ d'Organic Maps/VoltNav "
+                "(cartes 261110) et bibliothèque libs/ev, enchaînés comme l'écran de préparation de l'application.",
+                "Météo : température fixe par saison, vent nul, pas de pluie ; ce sont des hypothèses, "
+                "pas des prévisions.",
+                "Batterie neuve, aucun apprentissage de consommation, préférences par défaut de l'application "
+                "(réserve d'arrivée 15 %, marge en borne 10 %, recharge jusqu'à 90 % au plus, bornes de 40 kW et plus).",
+                "Disponibilité des bornes inconnue : aucune donnée temps réel n'est utilisée, une borne proposée "
+                "peut être occupée ou hors service.",
+                "Durées de conduite : temps du routeur sans trafic. Durées de recharge : courbe de charge du "
+                "catalogue, 5 min de branchement par arrêt comprises.",
+                "Les distances et durées d'un résultat sont celles de l'itinéraire recalculé en passant par les "
+                "bornes ; la géométrie affichée est celle de l'itinéraire sans arrêt.",
+                "Coût (moteur TripCostEngine) : energyUsed = énergie consommée valorisée, la batterie de départ au prix "
+                "domicile (EDF Tarif Bleu base, indicatif) puis l'énergie rechargée à son prix ; charging = somme "
+                "payée aux bornes (tarif QualiCharge publié pour le point, sinon prix indicatif VoltNav AC 0,30 ou "
+                "DC 0,60 €/kWh, voir costSource). Péages non chiffrés : l'estimation de l'application (gares "
+                "de péage lues sur la carte, barèmes embarqués APRR et AREA seulement) n'est pas reproduite ici, et "
+                "ces autoroutes (A16, A28, A10…) relèvent surtout d'autres sociétés ; seule la longueur à péage du "
+                "routeur est donnée (tollKm). total laissé à null.",
+                "La température fixe est transmise au moteur par son entrée météo (comme une prévision fraîche) : "
+                "l'incertitude de l'arrivée prudente compte donc 4 % pour la météo, 10 % (paramètres publiés) ou "
+                "18 % (valeurs de classe) pour le véhicule.",
+            ],
+        },
+        "attribution": [
+            "Itinéraires et fonds de carte : © les contributeurs d'OpenStreetMap (ODbL), "
+            "cartes Organic Maps 261110",
+            "Bornes : base IRVE consolidée, transport.data.gouv.fr (Licence Ouverte 2.0)",
+            "Tarifs de recharge : QualiCharge (DGEC), Licence Ouverte 2.0",
+            "Côtes et cours d'eau à l'échelle de la France : Natural Earth (domaine public)",
+        ],
+        "places": places,
+        "vehicles": vehicles,
+        "seasons": seasons,
+        "socLevels": [20, 40, 60, 80, 100],
+        "scenarios": scenarios,
+        "results": results,
+    }
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(demo, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    main()

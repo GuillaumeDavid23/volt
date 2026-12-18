@@ -1,0 +1,114 @@
+// Browser checks on the built site (dist/), served with the same rules as deploy/nginx.conf.
+// For every route and viewport of the brief: HTTP 200, no request to another host, no horizontal scroll,
+// no console error. Then the demonstrator (if demo data exists) and keyboard basics.
+// BROWSER=chromium|firefox|webkit (default chromium); npm run test:e2e runs the three in turn.
+// SHOTS_DIR=/tmp/shots node tests/run-e2e.mjs also writes one screenshot per route and viewport.
+import { createRequire } from 'node:module';
+import { serve } from './serve-dist.mjs';
+
+const require = createRequire(import.meta.url);
+const pw = require('@playwright/test');
+const engine = process.env.BROWSER ?? 'chromium';
+
+const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales', '/404'];
+const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440]];
+const shots = process.env.SHOTS_DIR;
+
+const srv = await serve(new URL('../dist', import.meta.url).pathname);
+const base = `http://127.0.0.1:${srv.address().port}`;
+const browser = engine === 'chromium'
+  ? await pw.chromium.launch(process.env.CHROMIUM_PATH === '' ? {} : { executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' })
+  : await pw[engine].launch();
+console.log('engine', engine, browser.version());
+let failures = 0;
+let checks = 0;
+const fail = (m) => { failures++; console.log('FAIL', engine, m); };
+
+async function openPage(w, h, reducedMotion = 'no-preference') {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion });
+  const page = await ctx.newPage();
+  const external = [];
+  const errors = [];
+  page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && u.host !== new URL(base).host) external.push(r.url()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/404 \(Not Found\)/.test(m.text())) errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  return { ctx, page, external, errors };
+}
+
+for (const [w, h] of VIEWPORTS) {
+  for (const route of ROUTES) {
+    const { ctx, page, external, errors } = await openPage(w, h);
+    const res = await page.goto(base + route, { waitUntil: 'networkidle' });
+    checks++;
+    if (res?.status() !== 200) fail(`${route} @${w}x${h}: HTTP ${res?.status()}`);
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 30)); }
+      window.scrollTo(0, 0);
+    });
+    await page.waitForLoadState('networkidle');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (overflow > 0) fail(`${route} @${w}x${h}: horizontal overflow ${overflow}px`);
+    if (external.length) fail(`${route} @${w}x${h}: third-party requests ${external.join(', ')}`);
+    if (errors.length) fail(`${route} @${w}x${h}: console ${errors.join(' | ')}`);
+    const h1 = await page.locator('h1').count();
+    if (h1 !== 1) fail(`${route} @${w}x${h}: ${h1} h1`);
+    if (shots) {
+      await page.evaluate(() => document.querySelectorAll('.reveal,[data-draw]').forEach((e) => e.classList.add('is-in')));
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${shots}/${engine}-${route === '/' ? 'accueil' : route.slice(1)}-${w}x${h}.png`, fullPage: true });
+    }
+    await ctx.close();
+  }
+}
+
+// Unknown URL answers 404 with the error page.
+{
+  const { ctx, page } = await openPage(1366, 768);
+  const res = await page.goto(base + '/une-page-qui-n-existe-pas');
+  checks++;
+  if (res?.status() !== 404) fail(`unknown URL -> ${res?.status()}`);
+  await ctx.close();
+}
+
+// Keyboard: the skip link is the first focus stop and moves to the main content.
+{
+  const { ctx, page } = await openPage(1366, 768);
+  await page.goto(base + '/');
+  await page.keyboard.press('Tab');
+  checks++;
+  const skip = await page.evaluate(() => document.activeElement?.getAttribute('href'));
+  if (skip !== '#contenu') fail(`first Tab stop is ${skip}, expected the skip link`);
+  await ctx.close();
+}
+
+// Demonstrator: loads lazily, every control works from the keyboard, unavailable combinations are disabled.
+{
+  const { ctx, page, errors } = await openPage(1366, 900, 'reduce');
+  await page.goto(base + '/#demonstration');
+  const demo = page.locator('[data-demo]');
+  if (await demo.count()) {
+    await page.waitForTimeout(1500);
+    const ready = await demo.getAttribute('data-ready');
+    if (ready !== 'true') {
+      console.log('SKIP demonstrator: no demo data in this build (contenu en préparation)');
+    } else {
+      checks++;
+      const before = await page.locator('[data-demo] [aria-live]').first().innerText();
+      const radio = page.locator('[data-demo] input[type=radio]').first();
+      await radio.focus();
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(400);
+      const after = await page.locator('[data-demo] [aria-live]').first().innerText();
+      if (before === after) fail('demonstrator: arrow key on the first radio group changed nothing');
+      const img = await page.locator('[data-demo] svg[role=img]').count();
+      if (!img) fail('demonstrator: map has no role=img');
+      if (errors.length) fail(`demonstrator console: ${errors.join(' | ')}`);
+    }
+  }
+  await ctx.close();
+}
+
+await browser.close();
+srv.close();
+console.log(`${checks} checks, ${failures} failure(s) (${engine})`);
+process.exit(failures ? 1 : 0);

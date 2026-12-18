@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /telemetrie/
+
+Sitemap: https://volt.hexoria.fr/sitemap-index.xml

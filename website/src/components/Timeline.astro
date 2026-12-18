@@ -1,0 +1,102 @@
+---
+// Energy chronology of a long trip, revealed step by step (same rail and capsules as the app).
+import { demo } from '../lib/content';
+import { defaultSelection, findResult, fmtDuration, fmtEur, fmtKm, fmtPct, isOk } from '../lib/demo-core';
+import Glyph from './Glyph.astro';
+
+const data = demo();
+const sel = data ? defaultSelection(data, { scenario: 'royan', route: 'motorway', soc: 80, season: 'winter' }) : undefined;
+const r = data && sel ? findResult(data, sel) : undefined;
+const sc = data && sel ? data.scenarios.find((s) => s.id === sel.scenario) : undefined;
+const route = sc && sel ? sc.routes[sel.route] : undefined;
+const ok = isOk(r) && !!route?.available && sel?.scenario === 'royan' && (r.stops?.length ?? 0) > 0;
+const veh = data && sel ? data.vehicles.find((v) => v.id === sel.vehicle) : undefined;
+const season = data && sel ? data.seasons.find((s) => s.id === sel.season) : undefined;
+const from = data && sc ? data.places[sc.from] : undefined;
+const to = data && sc ? data.places[sc.to] : undefined;
+const stops = ok ? r.stops ?? [] : [];
+const totalKm = (route?.distanceM ?? 0) / 1000;
+let prevKm = 0;
+---
+{ok ? (
+  <div class="tl">
+    <header class="tl-head">
+      <p class="tl-title">{from?.name} → {to?.name}</p>
+      <p class="tl-meta">
+        <span class="num">{fmtKm(route.distanceM)}</span>
+        <span><span class="num">{fmtDuration((r.driveS ?? 0) + (r.chargeS ?? 0))}</span> recharges comprises</span>
+        <span><span class="num">{stops.length}</span> recharges, <span class="num">{fmtDuration(r.chargeS)}</span> à la borne</span>
+      </p>
+      <p class="sim-tag">Simulation du moteur VoltNav · {veh?.name}, départ {fmtPct(sel?.soc)}, {season?.label?.toLowerCase()} ({season?.outsideC} °C)</p>
+    </header>
+    <ol class="steps" role="list">
+      <li class="step start reveal">
+        <span class="mk"><Glyph name="ring" size={18} /></span>
+        <div class="body">
+          <p class="name">{from?.name}{from?.detail && <span class="detail"> · {from.detail}</span>}</p>
+          <p class="sub">Départ avec <b class="num">{fmtPct(sel?.soc)}</b></p>
+        </div>
+      </li>
+      {stops.map((s, i) => {
+        const km = s.routeKm ?? 0;
+        const leg = km - prevKm;
+        prevKm = km;
+        return (
+          <li class="step stop reveal" style={`--d:${i * 60}ms`}>
+            <span class="mk"><Glyph name="hex" size={24} /></span>
+            <div class="body">
+              <p class="leg">{s.routeKm != null ? <><span class="num">{fmtKm(leg * 1000)}</span> de route</> : 'Distance inconnue'}</p>
+              <p class="name">{s.name}</p>
+              <p class="sub">{s.operator && <>{s.operator} · </>}{s.powerKw != null && <><span class="num">{Math.round(s.powerKw)}</span> kW · </>}km <span class="num">{Math.round(km)}</span></p>
+              <div class="capsule">
+                <span class="cap-bar" aria-hidden="true" style={`--a:${s.arrivePct ?? 0}%;--b:${s.departPct ?? 0}%`}><i></i></span>
+                <span class="cap-v"><b class="num">{fmtPct(s.arrivePct)}</b> → <b class="num">{fmtPct(s.departPct)}</b></span>
+                <span class="cap-t"><span class="num">{fmtDuration(s.chargeS)}</span>{s.costEur != null ? <> · <span class="num">{fmtEur(s.costEur)}</span></> : <> · prix inconnu</>}</span>
+              </div>
+            </div>
+          </li>
+        );
+      })}
+      <li class="step end reveal" style={`--d:${stops.length * 60}ms`}>
+        <span class="mk"><Glyph name="flag" size={24} /></span>
+        <div class="body">
+          <p class="leg"><span class="num">{fmtKm((totalKm - prevKm) * 1000)}</span> de route</p>
+          <p class="name">{to?.name}</p>
+          <p class="sub">Arrivée avec <b class="num">{fmtPct(r.arrivalPct)}</b>{r.arrivalPrudentPct != null && <> (prudent : <span class="num">{fmtPct(r.arrivalPrudentPct)}</span>)</>}</p>
+        </div>
+      </li>
+    </ol>
+    <p class="tl-note">Disponibilité des bornes non vérifiée : l'app la consulte à la demande, au moment du trajet. Prix affichés seulement quand un tarif public est connu.</p>
+  </div>
+) : (
+  <p class="pending">Chronologie en préparation : elle sera tracée à partir du calcul du moteur.</p>
+)}
+<style>
+  .tl { --glyph-ink: var(--night-800); }
+  .tl-head { display: grid; gap: var(--space-2); margin-bottom: var(--space-6); }
+  .tl-title { font-size: var(--step-2); font-weight: 650; letter-spacing: -0.02em; }
+  .tl-meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--mist); }
+  .tl-meta .num { color: var(--snow); font-size: 1.1em; }
+  .steps { position: relative; display: grid; gap: 0; }
+  .steps::before { content: ''; position: absolute; left: 13px; top: 14px; bottom: 30px; width: 3px; background: var(--cyan); border-radius: 3px; }
+  .step { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: var(--space-4); padding-bottom: var(--space-6); transition-delay: var(--d, 0ms); }
+  .mk { display: grid; place-items: center; width: 30px; height: 30px; color: var(--cyan); background: var(--night-800); border-radius: 50%; z-index: 1; }
+  .start .mk { color: var(--snow); }
+  .body { display: grid; gap: 0.2rem; padding-top: 0.1rem; max-width: 36rem; }
+  .leg { font-size: var(--step--1); color: var(--mist); margin-bottom: var(--space-2); }
+  .name { font-weight: 650; font-size: var(--step-1); line-height: 1.25; }
+  .detail { font-weight: 400; color: var(--mist); font-size: var(--step-0); }
+  .sub { color: var(--mist); font-size: var(--step--1); }
+  .sub b { color: var(--snow); font-size: 1.15em; }
+  .capsule {
+    margin-top: var(--space-3); display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-4); align-items: center;
+    background: var(--night-700); border-radius: var(--radius-m); padding: var(--space-3) var(--space-4);
+  }
+  .cap-bar { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 6px; background: var(--night-500); }
+  .cap-bar i { position: absolute; top: 0; bottom: 0; left: var(--a); right: calc(100% - var(--b)); background: var(--cyan); border-radius: 6px; }
+  .cap-bar::before { content: ''; position: absolute; left: 0; width: var(--a); top: 0; bottom: 0; background: #5a6880; border-radius: 6px 0 0 6px; }
+  .cap-v b { font-size: var(--step-1); }
+  .cap-t { color: var(--mist); font-size: var(--step--1); text-align: right; }
+  .tl-note { color: var(--mist); font-size: var(--step--1); max-width: 56ch; border-left: 2px solid var(--amber); padding-left: var(--space-3); }
+  .pending { color: var(--mist); }
+</style>

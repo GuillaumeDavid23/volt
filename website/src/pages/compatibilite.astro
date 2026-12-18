@@ -1,0 +1,121 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Pending from '../components/Pending.astro';
+import StatusLabel from '../components/StatusLabel.astro';
+import { compat, frDate, LEVEL_LABEL, type CompatLevel } from '../lib/content';
+
+const c = compat();
+const nf = new Intl.NumberFormat('fr-FR');
+const LEVELS: CompatLevel[] = ['tested', 'simulated', 'theoretical', 'unsupported'];
+const isLevel = (l: string): l is CompatLevel => (LEVELS as string[]).includes(l);
+const lvlText = (l: string) => (isLevel(l) ? LEVEL_LABEL[l] : l);
+---
+<Base title="Compatibilité" description="Véhicules et adaptateurs OBD2 compatibles avec VoltNav, avec le niveau de vérification de chacun.">
+  <PageHead rubric="Compatibilité" title="Véhicules, adaptateurs et plateformes." lede="VoltNav fonctionne sans adaptateur, sur Android. La lecture OBD2 est facultative et sa compatibilité dépend de chaque voiture et de chaque adaptateur." />
+  <div class="paper body">
+    <div class="wrap stack" style="--flow: var(--space-8)">
+      {!c && <Pending />}
+      <section aria-labelledby="plateformes">
+        <h2 id="plateformes">Plateformes</h2>
+        <ul class="rows" role="list">
+          <li><b>Android</b><StatusLabel status="test-prive" /><span class="note">Test privé auprès de proches, pas encore publié sur Google Play.</span></li>
+          <li><b>Android Auto</b><StatusLabel status="test-prive" /><span class="note">Présent dans la version de test ; le détail de ce qui a été essayé est sur la page Fonctionnalités.</span></li>
+          <li><b>iPhone et CarPlay</b><span class="lvl" data-l="unsupported">Non disponible</span><span class="note">Pas de version iPhone ni CarPlay : une étude existe, sans développement à ce jour.</span></li>
+        </ul>
+      </section>
+      {c?.levels && (
+        <section aria-labelledby="niveaux">
+          <h2 id="niveaux">Niveaux de vérification OBD2</h2>
+          <dl class="levels">
+            {LEVELS.filter((l) => c.levels?.[l]).map((l) => (
+              <div><dt><span class="lvl" data-l={l}>{LEVEL_LABEL[l]}</span></dt><dd>{(c.levels?.[l] ?? '').replace(/^[^:]{1,40}:\s*/, '')}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
+      {c?.vehicles && c.vehicles.length > 0 && (
+        <section aria-labelledby="vehicules">
+          <h2 id="vehicules">Véhicules lus en OBD2</h2>
+          <ul class="cards" role="list">
+            {c.vehicles.map((v) => (
+              <li>
+                <div class="c-head"><h3>{v.name}</h3><span class="lvl" data-l={v.level}>{lvlText(v.level)}</span></div>
+                {v.samePlatform && v.samePlatform.length > 0 && <p class="note">Même plateforme : {v.samePlatform.join(', ')}</p>}
+                {v.reads && v.reads.length > 0 && <p><span class="k">Données lues</span>{v.reads.join(', ')}</p>}
+                {v.usedForNavigation && v.usedForNavigation.length > 0 && <p><span class="k">Utilisé pour la navigation</span>{v.usedForNavigation.join(', ')}</p>}
+                {v.fieldTest && <details class="more"><summary>Essais</summary><p>{v.fieldTest}</p></details>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {c?.adapters && c.adapters.length > 0 && (
+        <section aria-labelledby="adaptateurs">
+          <h2 id="adaptateurs">Adaptateurs</h2>
+          <ul class="rows" role="list">
+            {c.adapters.map((a) => <li><b>{a.name}</b><span class="lvl" data-l={a.level}>{lvlText(a.level)}</span><span class="note">{a.detail}</span></li>)}
+          </ul>
+        </section>
+      )}
+      {c?.catalogue?.count != null && (
+        <section aria-labelledby="catalogue" class="veh">
+          <div>
+            <h2 id="catalogue">Catalogue de véhicules</h2>
+            {c.catalogue.note && <p>{c.catalogue.note}</p>}
+            {c.catalogue.source && <p class="note">Source : {c.catalogue.source}</p>}
+          </div>
+          <p class="big">
+            <span class="num">{nf.format(c.catalogue.count)}</span>
+            <span>modèles dans l'app{c.catalogue.electric != null && <>, dont {nf.format(c.catalogue.electric)} électriques</>}</span>
+          </p>
+        </section>
+      )}
+      {c?.notes && c.notes.length > 0 && (
+        <section aria-labelledby="a-savoir">
+          <h2 id="a-savoir">À savoir</h2>
+          <ul class="notes">{c.notes.map((n) => <li>{n}</li>)}</ul>
+        </section>
+      )}
+      {c?.updated && <p class="note">État au {frDate(c.updated)}.</p>}
+    </div>
+  </div>
+</Base>
+<style>
+  .body { padding-block: var(--space-8) var(--space-9); }
+  h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
+  .intro { max-width: var(--measure); color: var(--ink-2); margin-bottom: var(--space-5); }
+  .note { color: var(--ink-3); font-size: var(--step--1); }
+  .rows li { display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(10rem, 14rem) 1fr; gap: var(--space-2) var(--space-5); padding-block: var(--space-4); border-top: 1px solid var(--paper-3); align-items: baseline; }
+  @media (max-width: 44rem) { .rows li { grid-template-columns: 1fr; } }
+  .veh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-7); align-items: end; border-top: 2px solid var(--ink); padding-top: var(--space-6); }
+  .veh p { max-width: var(--measure); color: var(--ink-2); margin-top: var(--space-3); }
+  .big { display: grid; justify-items: end; text-align: right; }
+  .big .num { font-size: var(--step-5); line-height: 0.9; color: var(--nav-blue-ink); }
+  .big span:last-child { color: var(--ink-3); font-size: var(--step--1); }
+  @media (max-width: 44rem) { .veh { grid-template-columns: 1fr; } .big { justify-items: start; text-align: left; } }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--step--1); min-width: 40rem; }
+  th, td { text-align: left; padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: 1px solid var(--paper-3); vertical-align: top; }
+  thead th { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); border-bottom: 2px solid var(--ink); }
+  tbody th { font-weight: 650; font-size: var(--step-0); }
+  .lvl { display: inline-flex; gap: 0.45em; align-items: baseline; font-size: var(--step--1); font-weight: 600; white-space: nowrap; color: var(--ink-3); }
+  .lvl::before { content: ''; width: 0.55em; height: 0.55em; flex: none; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  .lvl[data-l='tested'] { color: var(--energy-ink); }
+  .lvl[data-l='tested']::before { clip-path: circle(50%); }
+  .lvl[data-l='simulated'] { color: var(--electric-ink); }
+  .lvl[data-l='simulated']::before { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  .lvl[data-l='theoretical'] { color: var(--amber-ink); }
+  .lvl[data-l='theoretical']::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .lvl[data-l='unsupported']::before { clip-path: inset(30% 0 round 1px); }
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-5); }
+  .levels dd { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: var(--step--1); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--space-5); }
+  .cards > li { border-top: 2px solid var(--ink); padding-top: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
+  .cards p { color: var(--ink-2); font-size: var(--step--1); }
+  .c-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); align-items: baseline; }
+  .c-head h3 { font-size: var(--step-1); }
+  .k { display: block; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 650; }
+  .cards details p { margin-top: var(--space-3); }
+  .notes { padding-left: 1.1rem; display: grid; gap: var(--space-2); max-width: var(--measure); color: var(--ink-2); }
+</style>

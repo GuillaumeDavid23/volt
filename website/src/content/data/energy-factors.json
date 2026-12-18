@@ -1,0 +1,137 @@
+{
+  "meta": {
+    "engine": "energy-2.0 (candidate Alpha 4.5)",
+    "status": "Vérifié par des tests automatiques sur des scénarios synthétiques. Aucun résultat n'est encore validé sur route.",
+    "source": "docs/volt/ENERGY_MODEL.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/"
+  },
+  "factors": [
+    {
+      "id": "vitesse",
+      "title": "Vitesse",
+      "taken": true,
+      "simple": "Plus on roule vite, plus la résistance de l'air fait consommer.",
+      "technical": "Pour chaque tronçon d'un kilomètre, la vitesse du routeur donne la résistance aérodynamique ½·ρ·Cd·A·v² et la résistance au roulement m·g·Crr. Les vitesses viennent des cartes, pas de votre conduite réelle.",
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt (aero, rolling)"
+    },
+    {
+      "id": "relief",
+      "title": "Relief",
+      "taken": true,
+      "simple": "Les montées coûtent de l'énergie, les descentes en rendent une partie.",
+      "technical": "L'altitude de chaque point vient des cartes hors ligne ; le terme de pente m·g·Δh est compté à la montée et récupéré en partie à la descente. Sans altitude dans la carte, la marge d'incertitude s'élargit.",
+      "evidence": "PhysicsEnergyModel.kt (grade) ; docs/volt/ENERGY_MODEL.md §4"
+    },
+    {
+      "id": "temperature",
+      "title": "Température extérieure",
+      "taken": true,
+      "simple": "Par temps froid, l'air est plus dense, les pneus et la batterie sont moins efficaces.",
+      "technical": "La température prévue (MET Norway) ou, sans réseau, la dernière prévision gardée ou une normale de saison du nord de la France agit sur la densité de l'air, la résistance au roulement et les pertes de la batterie. Aucun « facteur hiver » fixe. Une lecture de la voiture est prévue par le code, mais aucune source ne l'alimente encore.",
+      "evidence": "PhysicsEnergyModel.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/Weather.kt ; docs/volt/ENERGY_MODEL.md §8 point 8"
+    },
+    {
+      "id": "vent",
+      "title": "Vent",
+      "taken": true,
+      "simple": "Un vent de face fait consommer plus, un vent arrière un peu moins.",
+      "technical": "La composante de face est calculée à partir du vent prévu et du cap de chaque tronçon (0,7 × vent à 10 m × cosinus de l'angle), puis ajoutée à la vitesse de l'air.",
+      "evidence": "PhysicsEnergyModel.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/RouteCorridor.kt (headingDeg)"
+    },
+    {
+      "id": "pluie",
+      "title": "Pluie et neige",
+      "taken": true,
+      "simple": "Une route mouillée ou enneigée freine davantage la voiture.",
+      "technical": "La résistance au roulement est multipliée par 1,15 dès 0,2 mm/h de pluie prévue, par 1,3 en neige.",
+      "evidence": "PhysicsEnergyModel.kt (WET_ROLLING_FACTOR, SNOW_ROLLING_FACTOR)"
+    },
+    {
+      "id": "chauffage",
+      "title": "Chauffage",
+      "taken": true,
+      "simple": "Chauffer l'habitacle consomme, surtout au départ quand la voiture est froide.",
+      "technical": "Sous 16 °C, puissance de chauffage proportionnelle à l'écart avec 21 °C, divisée par le rendement d'une pompe à chaleur ou d'un chauffage résistif selon le véhicule ; énergie de mise en température ajoutée au premier tronçon. Le type de chauffage n'est connu que pour les profils VoltNav ; les autres véhicules reçoivent l'hypothèse prudente d'un chauffage résistif.",
+      "evidence": "PhysicsEnergyModel.kt (hvacKw, heaterCop, warmUp) ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/VehicleEnergyParams.kt"
+    },
+    {
+      "id": "climatisation",
+      "title": "Climatisation",
+      "taken": true,
+      "simple": "Au-delà de 24 °C, la climatisation est comptée.",
+      "technical": "0,12 kW par degré au-dessus de 24 °C, en plus d'une consommation de base des équipements de 0,25 kW.",
+      "evidence": "PhysicsEnergyModel.kt ; docs/volt/ENERGY_MODEL.md §3.1"
+    },
+    {
+      "id": "masse",
+      "title": "Masse du véhicule",
+      "taken": "partiel",
+      "simple": "Le poids de la voiture compte, mais pas encore celui des passagers et des bagages.",
+      "technical": "La masse vient du profil ou du catalogue (1 700 kg par défaut si elle est inconnue). Le modèle prévoit une charge supplémentaire, mais aucun réglage ne permet de la saisir : elle vaut zéro aujourd'hui.",
+      "evidence": "VehicleEnergyParams.kt (payloadKg = 0.0) ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/garage/GarageVehicle.kt (DEFAULT_MASS_KG)"
+    },
+    {
+      "id": "recuperation",
+      "title": "Récupération d'énergie",
+      "taken": true,
+      "simple": "En descente et au freinage, une partie de l'énergie revient dans la batterie, moins quand elle est froide.",
+      "technical": "Rendement de récupération de 0,70, plafonné à 50 kW (hypothèse prudente), réduit de 2 % par degré de batterie sous 10 °C ; 75 % des freinages estimés sont récupérés.",
+      "evidence": "PhysicsEnergyModel.kt (regenDerating, REGEN_BRAKING_SHARE)"
+    },
+    {
+      "id": "relances",
+      "title": "Ralentissements et relances",
+      "taken": true,
+      "simple": "En ville et dans les villages, les arrêts et redémarrages coûtent de l'énergie.",
+      "technical": "Le routeur ne donne pas les carrefours : un nombre de ralentissements par kilomètre est déduit de la vitesse moyenne du tronçon, et l'énergie cinétique perdue est comptée, en partie récupérée.",
+      "evidence": "PhysicsEnergyModel.kt (urbanWh) ; docs/volt/ENERGY_MODEL.md §3.1"
+    },
+    {
+      "id": "batterie",
+      "title": "Capacité et état de santé de la batterie",
+      "taken": true,
+      "simple": "VoltNav part de la capacité utile de votre batterie et ne compte jamais deux fois son usure.",
+      "technical": "Une seule capacité sert à tous les calculs : énergie lue et contrôlée par l'OBD2 si disponible, sinon capacité utile × état de santé validé, sinon capacité du catalogue (batterie neuve). L'état de santé lu sur la e-208 n'est pas encore validé, donc pas appliqué.",
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/BatteryCapacity.kt ; docs/volt/ENERGY_MODEL.md §9"
+    },
+    {
+      "id": "temperature-batterie",
+      "title": "Température de la batterie",
+      "taken": "partiel",
+      "simple": "Une batterie froide perd plus et récupère moins ; sa température réelle n'est pas encore lue pour le calcul.",
+      "technical": "Faute de mesure validée, la température de la batterie est supposée égale à l'air + 5 °C. La valeur lue par l'OBD2 sur la e-208 reste hors calcul tant que son décodage n'est pas validé.",
+      "evidence": "docs/volt/ENERGY_MODEL.md §3.1 et §8 point 7"
+    },
+    {
+      "id": "historique",
+      "title": "Historique de consommation",
+      "taken": true,
+      "simple": "VoltNav apprend peu à peu la consommation réelle de votre voiture.",
+      "technical": "Correction par véhicule à partir de fenêtres mesurées (au moins 20 km et 8 points entre deux niveaux fiables), par bandes de vitesse, de température et de pluie, active après 2 fenêtres et 40 km, bornée entre 0,75 et 1,6. En trajet, le rapport consommé / prévu ajuste l'arrivée estimée.",
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/ConsumptionLearner.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/InTripEnergy.kt"
+    },
+    {
+      "id": "incertitude",
+      "title": "Marge d'incertitude",
+      "taken": true,
+      "simple": "Chaque estimation a une marge ; les recharges sont planifiées sur la valeur prudente.",
+      "technical": "Parts d'incertitude choisies par VoltNav (paramètres publiés 10 %, valeurs par défaut 18 %, météo 4 à 12 %, absence d'altitude 5 %), combinées ; la marge à l'arrivée vaut au moins 10 % à une borne et 15 % à destination. Ces parts sont à revoir avec des trajets mesurés.",
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/EnergyEnvironment.kt (EnergyUncertainty) ; docs/volt/ENERGY_MODEL.md §5"
+    },
+    {
+      "id": "trafic",
+      "title": "Trafic",
+      "taken": false,
+      "simple": "Les bouchons ne sont pas pris en compte dans l'estimation d'énergie.",
+      "technical": "Le trafic temps réel n'est pas branché sur le routeur ni sur le moteur énergétique ; les vitesses sont celles des cartes.",
+      "evidence": "docs/volt/ENERGY_MODEL.md §4 (« Trafic temps réel : non branché »)"
+    },
+    {
+      "id": "style-conduite",
+      "title": "Style de conduite",
+      "taken": "partiel",
+      "simple": "Votre façon de conduire n'est pas mesurée directement ; elle n'agit qu'au travers de l'apprentissage.",
+      "technical": "Aucun capteur de conduite ; une conduite plus rapide ou plus sportive que les vitesses des cartes apparaît seulement dans la correction apprise et dans l'ajustement en trajet.",
+      "evidence": "docs/volt/ENERGY_MODEL.md §3.4 et §6"
+    }
+  ]
+}

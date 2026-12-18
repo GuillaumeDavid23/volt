@@ -1,0 +1,200 @@
+---
+// Interactive demonstrator. Every figure is read from demo.json (engine output); the browser only selects.
+import { demo, frDate } from '../lib/content';
+import { defaultSelection, ROUTE_LABELS } from '../lib/demo-core';
+import Glyph from './Glyph.astro';
+
+const data = demo();
+const sel = data ? defaultSelection(data) : undefined;
+const routeKeys = data ? [...new Set(data.scenarios.flatMap((s) => Object.keys(s.routes)))] : [];
+const scenarioLabel = (id: string) => {
+  const s = data?.scenarios.find((x) => x.id === id);
+  if (!s || !data) return id;
+  return `${data.places[s.from]?.name ?? s.from} → ${data.places[s.to]?.name ?? s.to}`;
+};
+const kind: Record<string, string> = { hesdin: 'Trajet local', amiens: 'Vers la ville', royan: 'Long trajet' };
+---
+<div class="demo" data-demo data-ready="false">
+  {data && sel ? (
+    <>
+      <form class="controls" aria-label="Paramètres de la simulation">
+        <fieldset class="ctl ctl-scn">
+          <legend>Trajet</legend>
+          <div class="seg seg-scn">
+            {data.scenarios.map((s) => (
+              <label>
+                <input type="radio" name="scenario" value={s.id} checked={s.id === sel.scenario} />
+                <span><small>{kind[s.id] ?? ''}</small>{scenarioLabel(s.id)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div class="ctl">
+          <label for="demo-vehicle" class="lbl">Véhicule</label>
+          <div class="select"><select id="demo-vehicle" name="vehicle">
+            {data.vehicles.map((v) => <option value={v.id} selected={v.id === sel.vehicle}>{v.name}</option>)}
+          </select></div>
+        </div>
+        <fieldset class="ctl ctl-soc">
+          <legend>Batterie au départ</legend>
+          <div class="seg seg-soc">
+            {data.socLevels.map((s) => (
+              <label><input type="radio" name="soc" value={s} checked={s === sel.soc} /><span class="num">{s} %</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="ctl">
+          <legend>Saison</legend>
+          <div class="seg">
+            {data.seasons.map((s) => (
+              <label><input type="radio" name="season" value={s.id} checked={s.id === sel.season} /><span>{s.label}{s.outsideC != null && <small class="num"> {s.outsideC} °C</small>}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="ctl">
+          <legend>Autoroutes</legend>
+          <div class="seg">
+            {routeKeys.map((k) => (
+              <label><input type="radio" name="route" value={k} checked={k === sel.route} /><span>{ROUTE_LABELS[k] ?? k}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset class="ctl">
+          <legend>Carte</legend>
+          <div class="seg">
+            <label><input type="radio" name="theme" value="night" checked /><span>Nuit</span></label>
+            <label><input type="radio" name="theme" value="day" /><span>Jour</span></label>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="stage">
+        <div class="map-box" data-draw style="--draw-ms: 1300ms">
+          <svg class="map" data-theme="night" viewBox="0 0 640 520" role="img" aria-labelledby="demo-map-title demo-map-desc" preserveAspectRatio="xMidYMid meet">
+            <title id="demo-map-title">Carte de l'itinéraire simulé</title>
+            <desc id="demo-map-desc">Chargement de l'itinéraire.</desc>
+            <g data-map></g>
+          </svg>
+          <p class="map-attr" data-attr>© les contributeurs d'OpenStreetMap</p>
+        </div>
+        <div class="results" aria-live="polite" aria-atomic="false">
+          <p class="adjust" data-adjust hidden></p>
+          <div data-out>
+            <p class="muted">Chargement de la simulation…</p>
+          </div>
+        </div>
+      </div>
+
+      <details class="more hyp">
+        <summary>Simulation du moteur VoltNav · hypothèses</summary>
+        <div class="hyp-body">
+          <p>
+            Ces résultats ont été calculés à l'avance par le moteur de VoltNav (routeur hors ligne et modèle d'énergie de l'app),
+            {data.generatedAt && <> le {frDate(data.generatedAt)},</>} puis enregistrés pour ce site. Le navigateur ne refait aucun calcul :
+            une combinaison qui n'a pas été calculée est indiquée comme telle.
+          </p>
+          {data.engine?.notes && data.engine.notes.length > 0 && <ul>{data.engine.notes.map((n) => <li>{n}</li>)}</ul>}
+          <ul class="facts">
+            {data.engine?.commit && <li>Version du moteur : <code>{data.engine.commit}</code>{data.engine.energyEngineVersion && <> · modèle d'énergie <code>{data.engine.energyEngineVersion}</code></>}</li>}
+            {data.engine?.mapsVersion && <li>Cartes : version <code>{data.engine.mapsVersion}</code></li>}
+            {data.engine?.irvePackDate && <li>Base des bornes : {data.engine.irvePackDate}</li>}
+            {data.seasons.map((s) => s.note && <li>{s.label} : {s.note}</li>)}
+          </ul>
+          <p>Les points de départ sont publics (centre d'une commune). Aucune donnée de conducteur ni de trajet réel n'est utilisée.</p>
+          {data.attribution && data.attribution.length > 0 && <p class="attr">Sources : {data.attribution.join(' · ')}</p>}
+        </div>
+      </details>
+      <noscript><p class="muted">La démonstration interactive a besoin de JavaScript. Le reste du site fonctionne sans.</p></noscript>
+    </>
+  ) : (
+    <div class="demo-pending">
+      <Glyph name="hex" size={28} />
+      <p><strong>La démonstration arrive.</strong> Ses trajets sont en cours de calcul par le moteur de VoltNav ; aucun chiffre n'est affiché tant qu'ils ne sont pas prêts.</p>
+    </div>
+  )}
+</div>
+
+<script>
+  // Load the demonstrator's code and data only when the section gets close to the viewport.
+  const root = document.querySelector<HTMLElement>('[data-demo]');
+  if (root && root.querySelector('form')) {
+    const start = () => { void import('../scripts/demo-app').then((m) => m.mount(root)); };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '600px 0px' });
+      io.observe(root);
+    } else start();
+  }
+</script>
+
+<style>
+  .demo { display: grid; gap: var(--space-6); }
+  .controls {
+    display: grid; gap: var(--space-5) var(--space-6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    padding-bottom: var(--space-6); border-bottom: 1px solid rgb(169 183 202 / 0.16);
+  }
+  .ctl { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--space-2); align-content: start; }
+  .ctl-scn { grid-column: 1 / -1; }
+  legend, .lbl { font-size: 0.78rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); padding: 0; margin-bottom: var(--space-2); }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg label { position: relative; flex: 1 1 auto; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg span {
+    display: flex; flex-direction: column; justify-content: center; min-height: 2.75rem; padding: 0.5rem 0.9rem; border-radius: 12px;
+    border: 1.5px solid var(--night-500); color: var(--snow); font-weight: 600; font-size: 0.95rem; line-height: 1.2; text-align: center;
+    transition: background-color .15s, border-color .15s, color .15s;
+  }
+  .seg small { font-weight: 500; color: var(--mist); font-size: 0.75rem; }
+  .seg-scn span { text-align: left; padding: 0.7rem 1rem; }
+  .seg-scn label { flex: 1 1 14rem; }
+  .seg-soc { flex-wrap: nowrap; }
+  .seg-soc label { flex: 1 1 0; min-width: 0; }
+  .seg-soc span { padding-inline: 0.2rem; font-variant-numeric: tabular-nums; }
+  @media (min-width: 62rem) { .ctl-soc { grid-column: span 2; } }
+  .seg input:checked + span { background: var(--cyan); border-color: var(--cyan); color: var(--cyan-ink); }
+  .seg input:checked + span small { color: rgb(4 16 31 / 0.7); }
+  .seg input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .seg input:disabled + span { opacity: 0.35; text-decoration: line-through; text-decoration-thickness: 1px; cursor: not-allowed; }
+  .seg label:has(input:disabled) { cursor: not-allowed; }
+  .seg input:not(:checked):not(:disabled):hover + span { border-color: var(--mist); }
+  .select { position: relative; }
+  .select::after { content: ''; position: absolute; right: 1rem; top: 50%; width: 0.5rem; height: 0.5rem; border-right: 2px solid var(--mist); border-bottom: 2px solid var(--mist); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  select {
+    width: 100%; min-height: 2.75rem; appearance: none; background: var(--night-700); border: 1.5px solid var(--night-500); border-radius: 12px;
+    padding: 0.5rem 2.5rem 0.5rem 0.9rem; font-weight: 600; color: var(--snow);
+  }
+  select:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .stage { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 62rem) { .stage { grid-template-columns: 1fr; } }
+  .map-box { position: relative; border-radius: var(--radius-l); overflow: hidden; background: #142033; aspect-ratio: 640 / 520; }
+  .map-box .map { width: 100%; height: 100%; transition: background-color .3s; }
+  .map-attr { position: absolute; left: 0.8rem; bottom: 0.5rem; font-size: 0.7rem; color: var(--mist); }
+  .map-box:has(.map[data-theme='day']) .map-attr { color: var(--ink-2); }
+  .results { min-width: 0; }
+  .adjust { font-size: var(--step--1); color: var(--amber); border-left: 2px solid var(--amber); padding-left: var(--space-3); margin-bottom: var(--space-4); }
+  .hyp-body { display: grid; gap: var(--space-3); color: var(--mist); font-size: var(--step--1); max-width: 72ch; padding-top: var(--space-4); }
+  .hyp-body ul { padding-left: 1.2rem; display: grid; gap: var(--space-1); }
+  .hyp summary { color: var(--amber); }
+  .demo-pending { display: flex; gap: var(--space-4); align-items: flex-start; color: var(--mist); max-width: 52ch; --glyph-ink: var(--night-900); }
+  .demo-pending :global(svg) { color: var(--cyan); flex: none; }
+  .demo-pending strong { color: var(--snow); }
+
+  /* Results, filled by demo-app.ts */
+  .results :global(.kpis) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5) var(--space-4); }
+  .results :global(.kpi) { display: grid; gap: 0.15rem; }
+  .results :global(.kpi dt) { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); font-weight: 600; }
+  .results :global(.kpi dd) { margin: 0; font-size: var(--step-3); line-height: 1; font-variant-numeric: tabular-nums; font-stretch: 75%; font-weight: 750; letter-spacing: -0.01em; }
+  .results :global(.kpi dd small) { display: block; font-size: var(--step--1); font-weight: 500; font-stretch: 100%; color: var(--mist); letter-spacing: 0; margin-top: 0.4rem; line-height: 1.35; }
+  .results :global(.kpi.arrival dd) { color: var(--energy); }
+  .results :global(.unknown) { color: var(--mist); font-size: var(--step-1); font-stretch: 100%; font-weight: 600; }
+  .results :global(.stops) { margin-top: var(--space-6); display: grid; gap: var(--space-3); --glyph-ink: var(--night-900); }
+  .results :global(.stops h3) { font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); font-weight: 650; }
+  .results :global(.stop) { display: grid; grid-template-columns: 22px 1fr auto; gap: var(--space-3); align-items: start; padding-block: var(--space-3); border-top: 1px solid rgb(169 183 202 / 0.14); }
+  .results :global(.stop svg) { color: var(--cyan); margin-top: 0.15rem; }
+  .results :global(.stop b) { display: block; font-weight: 650; }
+  .results :global(.stop span) { color: var(--mist); font-size: var(--step--1); }
+  .results :global(.stop .v) { text-align: right; white-space: nowrap; }
+  .results :global(.stop .v b) { font-variant-numeric: tabular-nums; }
+  .results :global(.none) { margin-top: var(--space-5); color: var(--mist); }
+  .results :global(.missing) { display: grid; gap: var(--space-2); padding: var(--space-5); border-radius: var(--radius-m); border: 1.5px dashed var(--night-500); }
+  .results :global(.missing b) { font-size: var(--step-1); }
+</style>

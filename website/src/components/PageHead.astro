@@ -1,0 +1,21 @@
+---
+import Glyph from './Glyph.astro';
+interface Props { rubric: string; title: string; lede?: string; id?: string }
+const { rubric, title, lede, id = 'titre' } = Astro.props;
+---
+<header class="page-head">
+  <div class="wrap">
+    <p class="rubric"><Glyph name="hex" size={14} class="ph-hex" /> {rubric}</p>
+    <h1 id={id}>{title}</h1>
+    {lede && <p class="lede">{lede}</p>}
+    <slot />
+  </div>
+  <div class="ph-line" aria-hidden="true"></div>
+</header>
+<style>
+  .page-head { position: relative; background: var(--night-800); padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(2.5rem, 2rem + 3vw, 4.5rem); --glyph-ink: var(--night-800); }
+  .rubric { display: inline-flex; gap: 0.5rem; align-items: center; }
+  h1 { font-size: var(--step-4); max-width: 20ch; margin-top: var(--space-4); }
+  .lede { margin-top: var(--space-5); max-width: 52ch; }
+  .ph-line { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--cyan) 0 38%, transparent 38%); }
+</style>

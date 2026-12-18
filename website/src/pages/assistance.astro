@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Pending from '../components/Pending.astro';
+import { faq, paragraphs } from '../lib/content';
+
+const f = faq();
+const faqLd = f
+  ? [{
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: f.flatMap((g) => g.items.map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.a } }))),
+    }]
+  : [];
+---
+<Base title="Assistance" description="Questions fréquentes sur VoltNav, aide à l'utilisation et contact." jsonLd={faqLd}>
+  <PageHead rubric="Assistance" title="Questions fréquentes et contact." lede="Les réponses aux questions qu'on nous pose le plus. Pour le reste, écrivez-nous." />
+  <div class="paper body">
+    <div class="wrap layout">
+      <div class="faq">
+        {f ? f.map((g) => (
+          <section aria-labelledby={`faq-${g.category}`}>
+            <h2 id={`faq-${g.category}`}>{g.title}</h2>
+            {g.items.map((i) => (
+              <details class="more qa">
+                <summary>{i.q}</summary>
+                <div class="a">{paragraphs(i.a).map((p) => <p>{p}</p>)}</div>
+              </details>
+            ))}
+          </section>
+        )) : <Pending />}
+      </div>
+      <aside class="contact" aria-labelledby="contact">
+        <h2 id="contact">Nous écrire</h2>
+        <p>Une question, une idée, un trajet qui s'est mal passé : écrivez à</p>
+        <p class="mail"><a href="mailto:contact@hexoria.fr?subject=VoltNav">contact@hexoria.fr</a></p>
+        <p class="note"><mark data-validate>Adresse à confirmer pour l'assistance VoltNav.</mark> Nous répondons par e-mail, généralement sous quelques jours ouvrés.</p>
+        <h3 id="signaler">Signaler un problème</h3>
+        <ol>
+          <li>Notez ce que vous faisiez, l'heure, et si possible le trajet (départ et destination approximatifs suffisent).</li>
+          <li>Après un arrêt inattendu de l'app, vous pouvez joindre le rapport de diagnostic que VoltNav enregistre sur le téléphone. C'est vous qui choisissez de le partager ; rien n'est envoyé automatiquement.</li>
+          <li>Pour une erreur de carte (route, adresse, commerce), la correction se fait dans OpenStreetMap, dont VoltNav utilise les données.</li>
+        </ol>
+      </aside>
+    </div>
+  </div>
+</Base>
+<style>
+  .body { padding-block: var(--space-8) var(--space-9); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+  @media (max-width: 56rem) { .layout { grid-template-columns: 1fr; } }
+  .faq section + section { margin-top: var(--space-7); }
+  h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
+  .qa { padding-block: var(--space-4); }
+  .qa summary { font-size: var(--step-0); align-items: baseline; }
+  .a { padding: var(--space-3) 0 0 1.25rem; color: var(--ink-2); display: grid; gap: var(--space-3); max-width: var(--measure); }
+  .contact { position: sticky; top: 6rem; background: var(--night-800); color: var(--snow); border-radius: var(--radius-l); padding: var(--space-6); display: grid; gap: var(--space-3); }
+  .contact a { color: var(--cyan); }
+  .contact .mail { font-size: var(--step-1); font-weight: 650; }
+  .contact .note { color: var(--mist); }
+  .contact h3 { margin-top: var(--space-4); font-size: var(--step-1); }
+  .contact ol { padding-left: 1.2rem; display: grid; gap: var(--space-2); color: var(--mist); font-size: var(--step--1); }
+  .note { color: var(--ink-3); font-size: var(--step--1); margin-top: var(--space-5); }
+  mark[data-validate] { background: rgb(251 191 36 / 0.25); color: inherit; padding: 0 0.2em; border-radius: 3px; box-shadow: inset 0 -2px 0 var(--amber); }
+</style>

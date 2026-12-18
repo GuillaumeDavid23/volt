@@ -15,7 +15,7 @@
   tools:visibility="visible">
 
   <!-- Charges and their time, with « Compare · 3 » when the router offers other routes. -->
-  <LinearLayout
+  <fr.hexoria.volt.app.ui.VoltAdaptiveRow
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
@@ -44,7 +44,7 @@
       app:strokeColor="@color/volt_cyan"
       tools:text="Comparer · 3"
       tools:visibility="visible" />
-  </LinearLayout>
+  </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
   <!-- Energy cost and toll; a tap sets one's own prices. -->
   <TextView

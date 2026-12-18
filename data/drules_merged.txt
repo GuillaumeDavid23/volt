@@ -66,7 +66,7 @@ named-colors:
   RouteTrafficG2 #00E82705
   RouteTrafficG3 #FFFFE500
   SearchmarkDefault #00249CF2
-  Selection #5C1E96F0
+  Selection #660BB4E0
   SpeedCameraMarkBg #00F51E30
   SpeedCameraMarkOutline #00FFFFFF
   SpeedCameraMarkText #00FFFFFF

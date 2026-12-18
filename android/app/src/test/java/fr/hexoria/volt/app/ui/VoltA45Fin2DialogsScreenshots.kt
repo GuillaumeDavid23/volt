@@ -127,13 +127,13 @@ class VoltA45Fin2DialogsScreenshots {
         return a
     }
 
-    private fun picker(a: AppCompatActivity): Bitmap {
+    internal fun picker(a: AppCompatActivity): Bitmap {
         VoltBatteryPicker.show(a) {}
         return sheet(a, ShadowDialog.getLatestDialog())
     }
 
     /** Same builder calls as VoltTripResume.ask, fixture lines. */
-    private fun resume(a: AppCompatActivity): Bitmap {
+    internal fun resume(a: AppCompatActivity): Bitmap {
         val d = MaterialAlertDialogBuilder(a)
             .setTitle(a.getString(R.string.volt_resume_title, "Lyon Part-Dieu"))
             .setMessage("Peugeot e-208\n142 km\n82 %")
@@ -144,7 +144,7 @@ class VoltA45Fin2DialogsScreenshots {
     }
 
     /** Same builder calls as VoltReplaceDialog, fixture chargers. */
-    private fun replace(a: AppCompatActivity): Bitmap {
+    internal fun replace(a: AppCompatActivity): Bitmap {
         val d = MaterialAlertDialogBuilder(a)
             .setTitle(a.getString(R.string.volt_replace_title, "Ionity Mâcon"))
             .setNegativeButton(android.R.string.cancel, null)
@@ -154,11 +154,11 @@ class VoltA45Fin2DialogsScreenshots {
         return centered(a, d)
     }
 
-    private fun navBack(a: AppCompatActivity): Bitmap = centered(a, VoltNavBack.ask(a) {})
+    internal fun navBack(a: AppCompatActivity): Bitmap = centered(a, VoltNavBack.ask(a) {})
 
-    private fun menuGrid(a: AppCompatActivity): Bitmap = menu(a, wantGrid = true)
+    internal fun menuGrid(a: AppCompatActivity): Bitmap = menu(a, wantGrid = true)
 
-    private fun menuRows(a: AppCompatActivity): Bitmap = menu(a, wantGrid = false)
+    internal fun menuRows(a: AppCompatActivity): Bitmap = menu(a, wantGrid = false)
 
     /** MenuBottomSheetFragment's layout and adapter, main menu items in MwmActivity's order. */
     private fun menu(a: AppCompatActivity, wantGrid: Boolean): Bitmap {
@@ -202,7 +202,7 @@ class VoltA45Fin2DialogsScreenshots {
     }
 
     /** Draws a bottom sheet dialog's sheet at the bottom of the screen, over a scrim. */
-    private fun sheet(a: AppCompatActivity, dialog: Dialog): Bitmap {
+    internal fun sheet(a: AppCompatActivity, dialog: Dialog): Bitmap {
         shadowOf(Looper.getMainLooper()).idle()
         val screen = VoltScreenshots.capture(a.window.decorView)
         val canvas = Canvas(screen)
@@ -221,7 +221,7 @@ class VoltA45Fin2DialogsScreenshots {
     }
 
     /** Draws an alert dialog's window centred on the screen, over a scrim. */
-    private fun centered(a: AppCompatActivity, dialog: Dialog): Bitmap {
+    internal fun centered(a: AppCompatActivity, dialog: Dialog): Bitmap {
         shadowOf(Looper.getMainLooper()).idle()
         val screen = VoltScreenshots.capture(a.window.decorView)
         val canvas = Canvas(screen)

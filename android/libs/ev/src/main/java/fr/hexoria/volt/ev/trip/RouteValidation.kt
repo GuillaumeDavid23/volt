@@ -63,6 +63,10 @@ object RouteValidation {
             }
             // The first leg is judged with the margin the plan was made with, as for the shown route.
             if (p.lowFirstLeg) prefs = withLowFirstLeg(prefs, p)
+            // Same for an arrival kept at the charger margin once a last short top-up was dropped (Hesdin).
+            p.relaxedArrivalPercent?.let {
+                prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
+            }
             val check = PlanCheck.run(
                 route,
                 p.stops.map { it.stationOnRoute.routeKm },

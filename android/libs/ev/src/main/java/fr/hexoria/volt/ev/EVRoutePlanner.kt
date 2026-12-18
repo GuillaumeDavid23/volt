@@ -120,6 +120,12 @@ data class ChargePlan(
     val lowFirstLeg: Boolean = false,
     /** No plan reached the destination through the driver's pinned chargers: this one is made without them. */
     val pinnedDropped: Boolean = false,
+    /**
+     * The last short top-up was dropped ([EVRoutePlanner] « withoutLastTopUp »): the arrival is planned with this
+     * margin (the charger one) instead of the destination one. The route check must judge it the same way, or it
+     * raises the margins until a longer stop comes back two kilometres before arriving (Hesdin, 18/12).
+     */
+    val relaxedArrivalPercent: Double? = null,
 ) {
     /**
      * Real estimated trip time: driving, detours, charging from the curve and plugging in. The only duration to show,
@@ -242,6 +248,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             arrivalSocPercent = floor(arrival),
             driveTimeS = plan.driveTimeS - last.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_HOUR,
             chargeTimeS = plan.chargeTimeS - last.chargeTimeS,
+            // Only a top-up just before arriving is not worth stopping. Further back, the route check still wants the
+            // destination margin and plans the charge it needs (campaign 4, A5 Amiens 30 %).
+            relaxedArrivalPercent = minOf(prefs.stationMinSocPercent, prefs.arrivalMinSocPercent)
+                .takeIf { route.lengthKm - last.stationOnRoute.routeKm <= TOP_UP_NEAR_ARRIVAL_KM },
         )
     }
 
@@ -520,6 +530,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
         /** A last charge adding fewer points than this is a top-up for the margin only. */
         const val TOP_UP_MAX_POINTS = 5.0
+
+        /** A dropped top-up this close to the destination lets the car arrive with the charger margin (Hesdin). */
+        const val TOP_UP_NEAR_ARRIVAL_KM = 5.0
         const val S_PER_HOUR = 3600.0
 
         /** Typical French fast-charging price per delivered kWh, standing in for an unknown price. */

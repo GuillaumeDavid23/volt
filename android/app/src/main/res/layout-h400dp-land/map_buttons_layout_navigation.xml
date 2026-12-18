@@ -77,4 +77,16 @@
       app:layout_constraintBottom_toBottomOf="parent"
       app:layout_constraintEnd_toEndOf="parent" />
   </androidx.constraintlayout.widget.ConstraintLayout>
+  <!-- Alpha 4.5: map data attribution (ODbL) during guidance, between the two button columns and level with
+       their bottom, so it follows them above the panel (VoltNavButtons). Opens About. -->
+  <fr.hexoria.volt.app.ui.VoltMapAttributionView
+    android:id="@+id/volt_map_attribution"
+    style="@style/Volt.P2Ui.NavAttribution"
+    android:layout_marginStart="@dimen/margin_half"
+    android:layout_marginBottom="@dimen/nav_frame_padding"
+    app:layout_constrainedWidth="true"
+    app:layout_constraintHorizontal_bias="1"
+    app:layout_constraintBottom_toBottomOf="@+id/map_buttons_inner_right"
+    app:layout_constraintEnd_toStartOf="@+id/map_buttons_inner_right"
+    app:layout_constraintStart_toEndOf="@+id/map_buttons_inner_left" />
 </androidx.constraintlayout.widget.ConstraintLayout>

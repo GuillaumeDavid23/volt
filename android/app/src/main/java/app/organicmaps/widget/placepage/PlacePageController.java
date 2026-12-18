@@ -51,6 +51,7 @@ import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
 import app.organicmaps.widget.colorpicker.ColorPickerFragment;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import fr.hexoria.volt.app.places.VoltPlaceBarClearance;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -191,6 +192,11 @@ public class PlacePageController
     });
 
     ViewCompat.requestApplyInsets(mPlacePage);
+    // VoltNav A4.5: the peek and the end space of the details follow the bar when it changes height.
+    VoltPlaceBarClearance.watch(view, mPlacePage, () -> {
+      if (isAdded() && !PlacePageUtils.isHiddenState(mPlacePageBehavior.getState()))
+        setPeekHeight();
+    });
     mPlacePage.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
       if (top != oldTop)
       {
@@ -453,10 +459,8 @@ public class PlacePageController
     // VoltNav A4.5: the peek stops right after the preview, no slice of the second level shows.
     final int bottomMargins = 0;
     final View plusDetailsContainer = mPlacePage.findViewById(R.id.plus_details);
-    // VoltNav: the A3 bar grows with large fonts (CTA on its own row), use its measured height then.
-    final View buttonsLayout = requireView().findViewById(R.id.pp_buttons_layout);
-    final View buttonsRow = buttonsLayout != null ? buttonsLayout.findViewById(R.id.container) : null;
-    final int buttonsHeight = Math.max(mButtonsHeight, buttonsRow != null ? buttonsRow.getHeight() : 0);
+    // VoltNav: the A3 bar grows with large fonts (CTA on its own row): its measured height, not a fixed one.
+    final int buttonsHeight = VoltPlaceBarClearance.rowHeight(requireView(), mButtonsHeight);
     int peekHeight = mPreviewHeight + buttonsHeight + bottomMargins;
     final View routeRef = mPlacePage.findViewById(R.id.ll__place_route_ref);
     final boolean hasRouteRefs = routeRef != null && routeRef.getVisibility() == View.VISIBLE;

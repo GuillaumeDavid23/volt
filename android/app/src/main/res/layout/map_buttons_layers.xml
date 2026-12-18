@@ -6,4 +6,4 @@
   style="@style/Volt.FinCarto.MapControl"
   android:contentDescription="@string/layers_title"
   android:tint="?accentColorSelector"
-  app:srcCompat="@drawable/ic_layers" />
+  app:srcCompat="@drawable/ic_volt_p2ui_layers" />

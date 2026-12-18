@@ -55,6 +55,8 @@ android {
   }
 
   testOptions.unitTests.includeAndroidResources = true
+  // Robolectric screenshot suites (Alpha 4.5) keep many resource tables: the default 512 MB test heap runs out.
+  testOptions.unitTests.all { maxHeapSize = '2g' }
 
   // Users are complaining that the app should be re-downloaded from the Play Store after changing the language.
   bundle {

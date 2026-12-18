@@ -6,4 +6,4 @@
   style="@style/Volt.FinCarto.MapControl"
   android:contentDescription="@string/help"
   app:shapeAppearanceOverlay="@style/Volt.FinCarto.MapControl.Shape"
-  app:srcCompat="@drawable/ic_question_mark" />
+  app:srcCompat="@drawable/ic_volt_p2ui_help" />

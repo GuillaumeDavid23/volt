@@ -2,29 +2,29 @@
 <root>
  <file height="512" width="1024">
   <symbol minX="0" maxY="48" name="route-arrow" minY="0" maxX="78"/>
-  <symbol minX="78" maxY="44" name="compass" minY="0" maxX="122"/>
-  <symbol minX="122" maxY="42" name="shield-us-i-wide-scaled" minY="0" maxX="164"/>
-  <symbol minX="164" maxY="42" name="shield-us-i-thin-scaled" minY="0" maxX="200"/>
-  <symbol minX="200" maxY="42" name="route-point-finish" minY="0" maxX="244"/>
-  <symbol minX="244" maxY="42" name="cross_geoposition" minY="0" maxX="286"/>
-  <symbol minX="286" maxY="40" name="shield-us-hw-wide-scaled" minY="0" maxX="328"/>
-  <symbol minX="328" maxY="40" name="search-result-zoo" minY="0" maxX="368"/>
-  <symbol minX="368" maxY="40" name="search-result-viewpoint" minY="0" maxX="408"/>
-  <symbol minX="408" maxY="40" name="search-result-theme-park" minY="0" maxX="448"/>
-  <symbol minX="448" maxY="40" name="search-result-theatre" minY="0" maxX="488"/>
-  <symbol minX="488" maxY="40" name="search-result-swimming" minY="0" maxX="528"/>
-  <symbol minX="528" maxY="40" name="search-result-subway" minY="0" maxX="568"/>
-  <symbol minX="568" maxY="40" name="search-result-stadium" minY="0" maxX="608"/>
-  <symbol minX="608" maxY="40" name="search-result-shop-toys" minY="0" maxX="648"/>
-  <symbol minX="648" maxY="40" name="search-result-shop-supermarket" minY="0" maxX="688"/>
-  <symbol minX="688" maxY="40" name="search-result-shop-sports" minY="0" maxX="728"/>
-  <symbol minX="728" maxY="40" name="search-result-shop-shoes" minY="0" maxX="768"/>
-  <symbol minX="768" maxY="40" name="search-result-shop-seafood" minY="0" maxX="808"/>
-  <symbol minX="808" maxY="40" name="search-result-shop-jewelry" minY="0" maxX="848"/>
-  <symbol minX="848" maxY="40" name="search-result-shop-greengrocer" minY="0" maxX="888"/>
-  <symbol minX="888" maxY="40" name="search-result-shop-gift" minY="0" maxX="928"/>
-  <symbol minX="928" maxY="40" name="search-result-shop-department_store" minY="0" maxX="968"/>
-  <symbol minX="968" maxY="40" name="search-result-shop-convenience" minY="0" maxX="1008"/>
+  <symbol minX="78" maxY="44" name="route-point-finish" minY="0" maxX="116"/>
+  <symbol minX="116" maxY="44" name="compass" minY="0" maxX="160"/>
+  <symbol minX="160" maxY="42" name="shield-us-i-wide-scaled" minY="0" maxX="202"/>
+  <symbol minX="202" maxY="42" name="shield-us-i-thin-scaled" minY="0" maxX="238"/>
+  <symbol minX="238" maxY="42" name="cross_geoposition" minY="0" maxX="280"/>
+  <symbol minX="280" maxY="40" name="shield-us-hw-wide-scaled" minY="0" maxX="322"/>
+  <symbol minX="322" maxY="40" name="search-result-zoo" minY="0" maxX="362"/>
+  <symbol minX="362" maxY="40" name="search-result-viewpoint" minY="0" maxX="402"/>
+  <symbol minX="402" maxY="40" name="search-result-theme-park" minY="0" maxX="442"/>
+  <symbol minX="442" maxY="40" name="search-result-theatre" minY="0" maxX="482"/>
+  <symbol minX="482" maxY="40" name="search-result-swimming" minY="0" maxX="522"/>
+  <symbol minX="522" maxY="40" name="search-result-subway" minY="0" maxX="562"/>
+  <symbol minX="562" maxY="40" name="search-result-stadium" minY="0" maxX="602"/>
+  <symbol minX="602" maxY="40" name="search-result-shop-toys" minY="0" maxX="642"/>
+  <symbol minX="642" maxY="40" name="search-result-shop-supermarket" minY="0" maxX="682"/>
+  <symbol minX="682" maxY="40" name="search-result-shop-sports" minY="0" maxX="722"/>
+  <symbol minX="722" maxY="40" name="search-result-shop-shoes" minY="0" maxX="762"/>
+  <symbol minX="762" maxY="40" name="search-result-shop-seafood" minY="0" maxX="802"/>
+  <symbol minX="802" maxY="40" name="search-result-shop-jewelry" minY="0" maxX="842"/>
+  <symbol minX="842" maxY="40" name="search-result-shop-greengrocer" minY="0" maxX="882"/>
+  <symbol minX="882" maxY="40" name="search-result-shop-gift" minY="0" maxX="922"/>
+  <symbol minX="922" maxY="40" name="search-result-shop-department_store" minY="0" maxX="962"/>
+  <symbol minX="962" maxY="40" name="search-result-shop-convenience" minY="0" maxX="1002"/>
   <symbol minX="0" maxY="88" name="search-result-shop-confectionery" minY="48" maxX="40"/>
   <symbol minX="40" maxY="88" name="search-result-shop-clothes" minY="48" maxX="80"/>
   <symbol minX="80" maxY="88" name="search-result-shop-butcher" minY="48" maxX="120"/>

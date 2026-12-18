@@ -2,21 +2,21 @@
 <root>
  <file height="1024" width="1024">
   <symbol minX="0" maxY="70" name="route-arrow" minY="0" maxX="115"/>
-  <symbol minX="115" maxY="64" name="compass" minY="0" maxX="179"/>
-  <symbol minX="179" maxY="61" name="shield-us-i-wide-scaled" minY="0" maxX="240"/>
-  <symbol minX="240" maxY="61" name="shield-us-i-thin-scaled" minY="0" maxX="292"/>
-  <symbol minX="292" maxY="61" name="route-point-finish" minY="0" maxX="356"/>
-  <symbol minX="356" maxY="61" name="cross_geoposition" minY="0" maxX="417"/>
-  <symbol minX="417" maxY="58" name="shield-us-hw-wide-scaled" minY="0" maxX="478"/>
-  <symbol minX="478" maxY="58" name="search-result-zoo" minY="0" maxX="536"/>
-  <symbol minX="536" maxY="58" name="search-result-viewpoint" minY="0" maxX="594"/>
-  <symbol minX="594" maxY="58" name="search-result-theme-park" minY="0" maxX="652"/>
-  <symbol minX="652" maxY="58" name="search-result-theatre" minY="0" maxX="710"/>
-  <symbol minX="710" maxY="58" name="search-result-swimming" minY="0" maxX="768"/>
-  <symbol minX="768" maxY="58" name="search-result-subway" minY="0" maxX="826"/>
-  <symbol minX="826" maxY="58" name="search-result-stadium" minY="0" maxX="884"/>
-  <symbol minX="884" maxY="58" name="search-result-shop-toys" minY="0" maxX="942"/>
-  <symbol minX="942" maxY="58" name="search-result-shop-supermarket" minY="0" maxX="1000"/>
+  <symbol minX="115" maxY="64" name="route-point-finish" minY="0" maxX="170"/>
+  <symbol minX="170" maxY="64" name="compass" minY="0" maxX="234"/>
+  <symbol minX="234" maxY="61" name="shield-us-i-wide-scaled" minY="0" maxX="295"/>
+  <symbol minX="295" maxY="61" name="shield-us-i-thin-scaled" minY="0" maxX="347"/>
+  <symbol minX="347" maxY="61" name="cross_geoposition" minY="0" maxX="408"/>
+  <symbol minX="408" maxY="58" name="shield-us-hw-wide-scaled" minY="0" maxX="469"/>
+  <symbol minX="469" maxY="58" name="search-result-zoo" minY="0" maxX="527"/>
+  <symbol minX="527" maxY="58" name="search-result-viewpoint" minY="0" maxX="585"/>
+  <symbol minX="585" maxY="58" name="search-result-theme-park" minY="0" maxX="643"/>
+  <symbol minX="643" maxY="58" name="search-result-theatre" minY="0" maxX="701"/>
+  <symbol minX="701" maxY="58" name="search-result-swimming" minY="0" maxX="759"/>
+  <symbol minX="759" maxY="58" name="search-result-subway" minY="0" maxX="817"/>
+  <symbol minX="817" maxY="58" name="search-result-stadium" minY="0" maxX="875"/>
+  <symbol minX="875" maxY="58" name="search-result-shop-toys" minY="0" maxX="933"/>
+  <symbol minX="933" maxY="58" name="search-result-shop-supermarket" minY="0" maxX="991"/>
   <symbol minX="0" maxY="128" name="search-result-shop-sports" minY="70" maxX="58"/>
   <symbol minX="58" maxY="128" name="search-result-shop-shoes" minY="70" maxX="116"/>
   <symbol minX="116" maxY="128" name="search-result-shop-seafood" minY="70" maxX="174"/>

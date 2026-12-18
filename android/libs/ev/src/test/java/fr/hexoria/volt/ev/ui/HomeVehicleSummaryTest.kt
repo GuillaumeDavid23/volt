@@ -68,13 +68,48 @@ class HomeVehicleSummaryTest {
     }
 
     @Test
-    fun actionsStackFromFontScaleOnePointThreeOrOnNarrowScreens() {
-        assertFalse(HomeLayout.stackActions(1.0f, 360))
-        assertFalse(HomeLayout.stackActions(1.15f, 411))
-        assertTrue(HomeLayout.stackActions(1.3f, 411))
-        assertTrue(HomeLayout.stackActions(1.2999999f, 411))
-        assertTrue(HomeLayout.stackActions(2.0f, 600))
-        assertTrue(HomeLayout.stackActions(1.0f, 320))
+    fun theRangeLeavesTheVehicleRowFromFontOnePointThreeOrBelow360dp() {
+        assertTrue(HomeLayout.showRange(1.0f, 360))
+        assertTrue(HomeLayout.showRange(1.15f, 412))
+        assertFalse(HomeLayout.showRange(1.2999999f, 412))
+        assertFalse(HomeLayout.showRange(2.0f, 600))
+        assertFalse(HomeLayout.showRange(1.0f, 320))
+    }
+
+    @Test
+    fun chipTextGrowsWithTheFontButNeverPastTheScreenShare() {
+        assertEquals(176, HomeLayout.chipTextMaxDp(1.0f, 412))
+        assertEquals(176, HomeLayout.chipTextMaxDp(0.85f, 412))
+        assertEquals(228, HomeLayout.chipTextMaxDp(1.3f, 412))
+        assertEquals(255, HomeLayout.chipTextMaxDp(2.0f, 412))
+        assertEquals(198, HomeLayout.chipTextMaxDp(2.0f, 320))
+    }
+
+    @Test
+    fun tilesGoToTwoColumnsWhenFourWouldBreakWords() {
+        assertEquals(4, HomeLayout.tileColumns(1.0f, 380))
+        assertEquals(4, HomeLayout.tileColumns(1.0f, 352))
+        assertEquals(2, HomeLayout.tileColumns(1.0f, 288))
+        assertEquals(2, HomeLayout.tileColumns(1.3f, 380))
+        assertEquals(4, HomeLayout.tileColumns(1.3f, 460))
+        assertEquals(2, HomeLayout.tileColumns(2.0f, 448))
+    }
+
+    @Test
+    fun theBatteryStateGoesUnderTheLevelWhenItWouldBreakWords() {
+        assertFalse(HomeLayout.stackBattery(1.0f, 320))
+        assertFalse(HomeLayout.stackBattery(1.3f, 412))
+        assertTrue(HomeLayout.stackBattery(1.3f, 390))
+        assertTrue(HomeLayout.stackBattery(2.0f, 480))
+    }
+
+    @Test
+    fun anOldTypedLevelIsToConfirmNeverCurrent() {
+        val old = HomeVehicleSummary.of(battery(96.0, DataOrigin.MANUAL), TelemetryStatus.STALE, 300.0, false)
+        assertEquals(LevelState.OLD_TO_CONFIRM, old.state)
+        assertTrue(old.state.warn)
+        val fresh = HomeVehicleSummary.of(battery(96.0, DataOrigin.MANUAL), TelemetryStatus.MANUAL, 300.0, false)
+        assertEquals(LevelState.MANUAL, fresh.state)
     }
 
     private companion object {

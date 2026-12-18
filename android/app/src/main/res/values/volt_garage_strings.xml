@@ -76,7 +76,6 @@
   <string name="volt_battery_picker_minus">One percent less</string>
   <string name="volt_battery_picker_plus">One percent more</string>
   <string name="volt_battery_picker_ok">Confirm</string>
-  <string name="volt_battery_picker_current">VoltNav had: %1$s</string>
   <string name="volt_route_departure_missing">Battery level at departure? Tap to enter it</string>
   <string name="volt_route_departure">Departure: %1$s · tap to correct</string>
   <string name="volt_charge_title">Charging stop</string>

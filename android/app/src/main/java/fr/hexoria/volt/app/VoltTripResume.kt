@@ -358,12 +358,18 @@ object VoltTripResume {
         is ResumeLevel.Used -> level.uncertaintyPoints?.let {
             // An estimate is told by its uncertainty: its age is the last update's, seconds (N2).
             ctx.getString(R.string.volt_resume_level_estimate, level.socPercent.roundToInt(), it.roundToInt())
-        } ?: ctx.getString(
-            R.string.volt_resume_level_used,
-            level.socPercent.roundToInt(),
-            ctx.getString(VoltBatteryUi.originLabel(level.origin)),
-            VoltBatteryUi.age(ctx, level.ageMs),
-        )
+        } ?: run {
+            val now = System.currentTimeMillis()
+            val state = ctx.getString(
+                R.string.volt_finhome_state_when,
+                ctx.getString(VoltBatteryUi.originLabel(level.origin)),
+                VoltBatteryUi.whenText(ctx, now - level.ageMs, now),
+            )
+            ctx.getString(
+                R.string.volt_finhome_resume_used,
+                ctx.getString(R.string.volt_finhome_level_line, level.socPercent.roundToInt(), state),
+            )
+        }
 
         is ResumeLevel.Asked -> {
             val last = level.lastSocPercent
@@ -372,7 +378,12 @@ object VoltTripResume {
             if (last != null && uncertainty != null) {
                 ctx.getString(R.string.volt_resume_level_asked_uncertain, last.roundToInt(), uncertainty.roundToInt())
             } else if (last != null && age != null) {
-                ctx.getString(R.string.volt_resume_level_asked_old, last.roundToInt(), VoltBatteryUi.age(ctx, age))
+                val now = System.currentTimeMillis()
+                ctx.getString(
+                    R.string.volt_finhome_resume_old,
+                    last.roundToInt(),
+                    VoltBatteryUi.whenText(ctx, now - age, now),
+                )
             } else {
                 ctx.getString(R.string.volt_resume_level_asked)
             }

@@ -44,7 +44,7 @@
   <string name="volt_obd_lab_nav_waiting">Source configurée, pas encore de niveau fiable : la navigation garde ses estimations.</string>
   <string name="volt_obd_lab_nav_measured">Niveau de batterie mesuré et récent (moins de 2 min), validé par vous : utilisé par la navigation.</string>
   <string name="volt_obd_lab_nav_simulated">Niveau de batterie SIMULÉ, marqué SIM partout.</string>
-  <string name="volt_obd_lab_nav_stale">Dernière lecture de plus de 2 min : affichée avec « ? », les estimations qui en dépendent sont masquées.</string>
+  <string name="volt_obd_lab_nav_stale">Niveau ancien, à confirmer : les estimations qui en dépendent sont masquées.</string>
   <string name="volt_obd_lab_read_now">Lire maintenant</string>
   <string name="volt_obd_lab_export">Exporter le journal</string>
   <string name="volt_obd_lab_clear">Effacer le journal</string>
@@ -77,11 +77,6 @@
   <string name="volt_manual_button">Saisir le niveau affiché au tableau de bord</string>
   <string name="volt_manual_title">Niveau de batterie</string>
   <string name="volt_manual_message">Niveau affiché au tableau de bord, en %. Utilisé 30 minutes, puis VoltNav le redemande.</string>
-  <string name="volt_battery_line">Batterie %1$d %% · %2$s · il y a %3$s</string>
-  <string name="volt_battery_source_obd">mesure OBD2</string>
-  <string name="volt_battery_source_sim">SIMULÉ</string>
-  <string name="volt_battery_source_manual">saisi par vous</string>
-  <string name="volt_battery_source_other">autre source</string>
   <string name="volt_battery_nav_manual">Niveau saisi (moins de 30 min) : utilisé par la navigation comme estimation.</string>
   <string name="volt_battery_obd_not_approved">Le boîtier répond mais son niveau de batterie n’est pas encore validé : voir le laboratoire OBD2.</string>
   <string name="volt_age_seconds">%1$d s</string>
@@ -90,9 +85,7 @@
   <string name="volt_obd_lab_profile_none">Aucun véhicule choisi : VoltNav n’interroge pas la voiture tant que vous n’avez pas choisi son profil. Le simulateur utilise le profil du véhicule actif, ou le premier de la liste en démonstration.</string>
   <string name="volt_obd_approval_outdated">Votre validation précédente ne s’applique plus (boîtier ou décodage modifié) : comparez de nouveau au tableau de bord.</string>
   <string name="volt_obd_add_comparison">Ajouter une comparaison avec le tableau de bord</string>
-  <string name="volt_battery_source_obd_approved">mesure OBD2 validée par vous (provisoire)</string>
   <string name="volt_battery_nav_estimated">Estimé à partir du dernier niveau fiable et de la distance parcourue depuis. Corrigé par la prochaine mesure OBD2 ou saisie.</string>
-  <string name="volt_battery_source_estimated">estimation</string>
   <string name="volt_battery_uncertainty">Incertitude : ±%1$d points</string>
   <string name="volt_obd_enabled">Utiliser l’OBD2</string>
   <string name="volt_obd_enabled_hint">Désactivé : VoltNav n’ouvre jamais le boîtier ni le simulateur. La navigation continue avec le niveau saisi et l’estimation.</string>

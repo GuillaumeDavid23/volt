@@ -32,7 +32,8 @@
       <LinearLayout
         android:id="@+id/volt_sheet_search"
         android:layout_width="0dp"
-        android:layout_height="@dimen/volt_home_field_height"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/volt_home_field_height"
         android:layout_weight="1"
         android:background="@drawable/bg_volt_home_field"
         android:clickable="true"
@@ -51,7 +52,9 @@
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:layout_marginStart="@dimen/volt_space_m"
-          android:singleLine="true"
+          android:maxLines="2"
+          android:paddingTop="@dimen/volt_space_xs"
+          android:paddingBottom="@dimen/volt_space_xs"
           android:text="@string/volt_home_where_to"
           android:textAppearance="@style/Volt.TextAppearance.RowTitle"
           android:textColor="@color/volt_on_surface_secondary"
@@ -79,7 +82,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/volt_space_l"
-      android:orientation="horizontal" />
+      android:orientation="vertical" />
 
     <LinearLayout
       android:id="@+id/volt_sheet_recent_header"

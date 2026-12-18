@@ -28,7 +28,6 @@ import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.IrvePackUpdater
-import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.AdapterCandidate
@@ -39,6 +38,7 @@ import fr.hexoria.volt.ev.range.ConsumptionBasis
 import fr.hexoria.volt.ev.range.EnergyBasis
 import fr.hexoria.volt.ev.range.RangeEstimate
 import fr.hexoria.volt.ev.range.RangeEstimator
+import fr.hexoria.volt.ev.ui.LevelState
 import kotlin.math.roundToInt
 
 /**
@@ -205,19 +205,12 @@ class VoltVehicleFragment : Fragment() {
             soc.setText(R.string.volt_vehicle_no_data)
             socBar.progress = 0
         } else {
-            // An old level carries « ? », as the line below it says (A7, campaign 3).
-            val format = if (telemetry.status ==
-                TelemetryStatus.STALE
-            ) {
-                R.string.volt_percent_stale
-            } else {
-                R.string.volt_percent
-            }
-            soc.text = getString(format, battery.socPercent.roundToInt())
+            // No « ? »: the state line below says « Old, to confirm » (LevelState, same words as the home card).
+            soc.text = getString(R.string.volt_percent, battery.socPercent.roundToInt())
             socBar.progress = battery.socPercent.roundToInt()
         }
         origin.text = VoltBatteryUi.shortProvenance(ctx)
-        val notMeasured = battery != null && !telemetry.measured
+        val notMeasured = battery != null && LevelState.of(battery, telemetry.status).warn
         origin.setTextColor(
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
         )

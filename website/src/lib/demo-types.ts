@@ -59,6 +59,9 @@ export interface DemoScenario {
 export interface DemoStop {
   name: string;
   operator?: string | null;
+  irveId?: string;
+  /** Commune whose territory holds the station's IRVE coordinates; absent when unknown (never guessed). */
+  town?: string | null;
   lat: number;
   lon: number;
   routeKm?: number | null;
@@ -104,7 +107,10 @@ export interface DemoResult {
 export interface DemoData {
   schema: number;
   generatedAt?: string;
-  engine?: { commit?: string; branch?: string; energyEngineVersion?: string; mapsVersion?: string; irvePackDate?: string; notes?: string[] };
+  engine?: {
+    commit?: string; branch?: string; energyEngineVersion?: string; mapsVersion?: string; irvePackDate?: string; notes?: string[];
+    plannerDefaults?: { arrivalMinSocPercent?: number; stationMinSocPercent?: number; maxChargeSocPercent?: number };
+  };
   attribution?: string[];
   /** Public start point of every trip. */
   origin?: string;

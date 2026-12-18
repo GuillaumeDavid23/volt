@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  availableValues, categories, categoryOf, defaultSelection, findResult, fitFrame, fmtDuration, fmtEur, fmtKm, fmtPct, isDemoData, isOk, pathD, repair, usesClassDefaults,
+  availableValues, batteryPoints, categories, categoryOf, compareSeasons, contributionDeltas, defaultSelection, findResult, fitFrame, fmtDelta, fmtDuration, fmtEur,
+  fmtKm, fmtKwhPer100, fmtPct, isDemoData, isOk, kwhPer100, pathD, repair, seasonDeltas, stationChanges, stopCountText, usesClassDefaults,
 } from '../src/lib/demo-core.ts';
+import { batterySvg, niceStep } from '../src/lib/battery-svg.ts';
 import type { DemoData, Selection } from '../src/lib/demo-types.ts';
 import { mapSvg } from '../src/lib/map-svg.ts';
 
@@ -118,4 +120,112 @@ test('rivers are drawn as strokes, never as filled water areas', () => {
   });
   assert.ok(svg.includes('class="m-river"'));
   assert.ok(!svg.includes('class="m-water"'));
+});
+
+// ---- V3: season comparator, derived figures, battery profile ----
+
+test('average consumption is the engine energy over the distance through the chargers', () => {
+  const r = { scenario: 'x', route: 'm', vehicle: 'v', soc: 80, season: 'summer', status: 'ok', energyKwh: 130.9, distanceKm: 666.9 };
+  assert.ok(Math.abs(kwhPer100(r)! - 19.628) < 0.001);
+  assert.equal(fmtKwhPer100(kwhPer100(r)), '19,6\u202FkWh/100\u202Fkm');
+  assert.equal(kwhPer100({ ...r, distanceKm: 0 }), null);
+  assert.equal(kwhPer100({ ...r, energyKwh: null }), null);
+  assert.equal(kwhPer100(undefined), null);
+  assert.equal(fmtKwhPer100(null), 'inconnu');
+});
+
+test('signed deltas carry a sign and a unit, and say when nothing changes', () => {
+  assert.equal(fmtDelta(20.9, 'kwh'), '+20,9\u202FkWh');
+  assert.equal(fmtDelta(-3.44, 'per100'), '\u22123,4\u202FkWh/100\u202Fkm');
+  assert.equal(fmtDelta(16.27, 'eur').replace(/\s/g, ' '), '+16,27 €');
+  assert.equal(fmtDelta(2253, 'min'), '+38\u00A0min');
+  assert.equal(fmtDelta(-3720, 'min'), '\u22121\u00A0h\u00A002');
+  assert.equal(fmtDelta(1, 'count'), '+1');
+  assert.equal(fmtDelta(-8.3, 'km'), '\u22128,3\u202Fkm');
+  assert.equal(fmtDelta(0.04, 'kwh'), 'identique');
+  assert.equal(fmtDelta(0, 'count'), 'identique');
+  assert.equal(fmtDelta(20, 'min'), 'identique');
+  assert.equal(fmtDelta(null, 'kwh'), 'non calculé');
+});
+
+test('the stop-count sentence follows the actual counts (more, same, fewer, none)', () => {
+  assert.equal(stopCountText(4, 4, 'Été', 'Hiver'), 'Même nombre d’arrêts en hiver qu’en été : 4\u00A0arrêts.');
+  assert.equal(stopCountText(4, 5, 'Été', 'Hiver'), '1\u00A0arrêt de plus en hiver qu’en été (5 contre 4).');
+  assert.equal(stopCountText(3, 1, 'Été', 'Hiver'), '2\u00A0arrêts de moins en hiver qu’en été (1 contre 3).');
+  assert.equal(stopCountText(0, 0, 'Été', 'Hiver'), 'Aucun arrêt de recharge, ni en été ni en hiver.');
+  assert.ok(!/plus/.test(stopCountText(2, 2, 'Été', 'Hiver')));
+});
+
+test('the comparator pairs the same trip, vehicle, level and route in both seasons', () => {
+  const s: Selection = { scenario: 'royan', route: 'motorway', vehicle: 'veh-a', soc: 80, season: 'summer' };
+  const sides = compareSeasons(data, s)!;
+  assert.deepEqual(sides.map((x) => x.season.id), ['summer', 'winter']);
+  assert.ok(sides.every((x) => x.ok));
+  for (const x of sides) {
+    assert.equal(x.result!.soc, 80);
+    assert.equal(x.result!.vehicle, 'veh-a');
+  }
+  const [a, b] = sides.map((x) => x.result!);
+  const d = seasonDeltas(a, b);
+  assert.equal(d.stops, (b!.stops?.length ?? 0) - (a!.stops?.length ?? 0));
+  assert.ok(Math.abs(d.energyKwh! - (b!.energyKwh! - a!.energyKwh!)) < 1e-9);
+  assert.ok(Math.abs(d.per100! - (kwhPer100(b)! - kwhPer100(a)!)) < 1e-9);
+});
+
+test('no delta when one season has no computed result', () => {
+  const s: Selection = { scenario: 'abbeville', route: 'motorway', vehicle: 'veh-a', soc: 20, season: 'summer' };
+  const [a, b] = compareSeasons(data, s)!;
+  assert.equal(a.ok, true);
+  assert.equal(b.ok, false);
+  const d = seasonDeltas(a.result, b.ok ? b.result : undefined);
+  assert.ok(Object.values(d).every((v) => v === null));
+  assert.ok(Object.values(seasonDeltas(a.result, b.result)).every((v) => v === null));
+});
+
+test('energy contribution deltas come from the engine split, largest first, small ones dropped', () => {
+  const base = { scenario: 'x', route: 'm', vehicle: 'v', soc: 80, season: 'summer', status: 'ok' };
+  const a = { ...base, contributionsWh: { speed: 90000, aux: 5000, temp: -200, regen: -2000 } };
+  const b = { ...base, season: 'winter', contributionsWh: { speed: 90020, aux: 9000, temp: 12000, regen: -2100 } };
+  assert.deepEqual(contributionDeltas(a, b), [{ key: 'temp', kwh: 12.2 }, { key: 'aux', kwh: 4 }, { key: 'regen', kwh: -0.1 }]);
+  assert.deepEqual(contributionDeltas(a, { ...b, contributionsWh: null }), []);
+});
+
+test('station changes compare IRVE ids and the highest level reached at a charger', () => {
+  const base = { scenario: 'x', route: 'm', vehicle: 'v', soc: 80, season: 'summer', status: 'ok' };
+  const st = (irveId: string, departPct: number) => ({ name: irveId, irveId, lat: 0, lon: 0, departPct });
+  const a = { ...base, stops: [st('A', 60), st('B', 73)] };
+  const b = { ...base, stops: [st('A', 70), st('C', 83)] };
+  assert.deepEqual(stationChanges(a, b), { changed: 1, total: 2, maxDepartA: 73, maxDepartB: 83 });
+  assert.deepEqual(stationChanges(a, a), { changed: 0, total: 2, maxDepartA: 73, maxDepartB: 73 });
+});
+
+test('the battery profile only joins the engine values: start, each stop in and out, arrival', () => {
+  const r = { scenario: 'x', route: 'm', vehicle: 'v', soc: 80, season: 'summer', status: 'ok', distanceKm: 300, arrivalPct: 16,
+    stops: [{ name: 'a', lat: 0, lon: 0, routeKm: 120, arrivePct: 12, departPct: 70 }] };
+  assert.deepEqual(batteryPoints(r, 80), [[0, 80], [120, 12], [120, 70], [300, 16]]);
+  assert.deepEqual(batteryPoints({ ...r, stops: [{ name: 'a', lat: 0, lon: 0, routeKm: 120, arrivePct: null, departPct: 70 }] }, 80), []);
+  assert.deepEqual(batteryPoints({ ...r, status: 'unavailable' }, 80), []);
+  const svg = batterySvg({ series: [{ id: 'summer', label: 'Été', points: batteryPoints(r, 80), stops: r.stops, main: true }], reservePct: 15 });
+  assert.equal((svg.match(/class="b-line/g) ?? []).length, 1);
+  assert.equal((svg.match(/data-stop="0"/g) ?? []).length, 1);
+  assert.ok(svg.includes('réserve visée 15'));
+  // Straight segments only: no curve command.
+  assert.ok(!/[CQSA]\d/.test(svg.match(/d="([^"]+)"/)![1]!));
+  assert.equal(niceStep(666, 6), 200);
+  assert.equal(niceStep(52, 6), 10);
+});
+
+test('map stop markers carry their index for the list and the tooltip', () => {
+  const svg = mapSvg({ route: [[2.3, 49.9], [1.8, 50.1]], stops: [{ lat: 50, lon: 2 }, { lat: 50.05, lon: 1.9 }], width: 640, height: 520, interactive: true });
+  assert.ok(svg.includes('data-stop="0"') && svg.includes('data-stop="1"'));
+  assert.equal((svg.match(/class="m-hit"/g) ?? []).length, 2);
+});
+
+test('the real data: commune never invented, contributions for every result', () => {
+  const real: DemoData = JSON.parse(readFileSync(new URL('../src/data/demo/demo.json', import.meta.url), 'utf8'));
+  const ok = real.results.filter(isOk);
+  for (const r of ok) {
+    assert.ok(r.contributionsWh, `${r.scenario} ${r.season} ${r.soc}: contributions`);
+    for (const st of r.stops ?? []) if ('town' in st) assert.ok(typeof st.town === 'string' && st.town.length > 0);
+  }
 });

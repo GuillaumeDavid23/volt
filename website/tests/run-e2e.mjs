@@ -133,6 +133,63 @@ for (const [w, h] of VIEWPORTS) {
   await ctx.close();
 }
 
+// Demonstrator V3: summer/winter comparator, computed wording, stop markers linked to the list, battery chart.
+{
+  const { ctx, page, errors } = await openPage(1366, 900, 'reduce');
+  await page.goto(base + '/#demonstration');
+  const demo = page.locator('[data-demo]');
+  if (await demo.count()) {
+    await page.waitForTimeout(1500);
+    if (await demo.getAttribute('data-ready') === 'true') {
+      await page.locator('[data-demo] input[name=category][value=vacances]').check({ force: true });
+      await page.locator('[data-demo] input[name=scenario][value=royan]').check({ force: true });
+      await page.waitForTimeout(500);
+      checks++;
+      const heads = await page.locator('[data-demo] .cmp thead th').allInnerTexts();
+      if (heads.length !== 3 || !/été/i.test(heads[0]) || !/hiver/i.test(heads[1]) || !/écart/i.test(heads[2])) fail(`comparator: headers ${heads.join(' | ')}`);
+      checks++;
+      const row = async (label) => page.locator('[data-demo] .cmp tbody tr', { has: page.locator('th', { hasText: new RegExp('^' + label) }) }).locator('td').allInnerTexts();
+      const stops = await row('Recharges');
+      const [a, b] = stops.map((t) => Number(t.trim()));
+      const why = await page.locator('[data-demo] [data-why]').innerText();
+      const want = a === b ? /Même nombre d’arrêts|Aucun arrêt/ : b > a ? /de plus en hiver/ : /de moins en hiver/;
+      if (!want.test(why)) fail(`comparator: stop counts ${a}/${b} but text says: ${why.split('\n').find((l) => /arrêt/.test(l))}`);
+      if (a === b && /de plus en hiver qu’en été \(/.test(why)) fail('comparator: "more stops" announced with equal counts');
+      checks++;
+      const cons = await row('Consommation moyenne');
+      if (cons.length !== 3 || !/^\d+,\d$/.test(cons[0].trim())) fail(`comparator: kWh/100 km cells ${cons.join(' | ')}`);
+      const costRows = await page.locator('[data-demo] .cmp tbody th').allInnerTexts();
+      if (!costRows.some((t) => /Payé aux bornes/.test(t)) || !costRows.some((t) => /Coût énergétique total/.test(t))) fail('comparator: the two costs are not both shown');
+      // Stop list -> marker and tooltip; marker -> list row.
+      checks++;
+      const nStops = await page.locator('[data-demo] .stops-col .stop').count();
+      if (nStops) {
+        await page.locator('[data-demo] .stops-col .stop').first().focus();
+        await page.waitForTimeout(150);
+        const hl = await page.locator('[data-demo] .m-stop.is-hl').getAttribute('data-stop');
+        const tipShown = await page.locator('[data-demo] [data-tip]').isVisible();
+        if (hl !== '0' || !tipShown) fail(`markers: focusing stop 1 highlights marker ${hl}, tooltip ${tipShown}`);
+        await page.keyboard.press('Escape');
+        await page.locator('[data-demo] .m-stop[data-stop="1"]').hover({ force: true });
+        await page.waitForTimeout(150);
+        const rowHl = await page.locator('[data-demo] .stops-col .stop.is-hl').getAttribute('data-stop').catch(() => null);
+        if (nStops > 1 && rowHl !== '1') fail(`markers: hovering marker 2 highlights row ${rowHl}`);
+      } else fail('markers: Royan has no stop in the default selection');
+      checks++;
+      const cap = await page.locator('[data-demo] [data-batt] figcaption').innerText().catch(() => '');
+      if (!/relie en droite/.test(cap)) fail('battery chart: missing or caption does not say how points are joined');
+      // Single view still works.
+      checks++;
+      await page.locator('[data-demo] input[name=compare]').uncheck();
+      await page.waitForTimeout(300);
+      const single = await page.locator('[data-demo] [data-out]').innerText();
+      if (await page.locator('[data-demo] .cmp').count() || !/kWh\/100/.test(single)) fail('single view: comparator still shown or no kWh/100 km');
+      if (errors.length) fail(`demonstrator V3 console: ${errors.join(' | ')}`);
+    }
+  }
+  await ctx.close();
+}
+
 await browser.close();
 srv?.close();
 console.log(`${checks} checks, ${failures} failure(s) (${engine})`);

@@ -1,6 +1,6 @@
 // Pure helpers of the demonstrator: selection, availability, formatting, projection.
 // No computation of energy or time happens here: every number comes from demo.json.
-import type { Basemap, BasemapFeature, DemoCategory, DemoData, DemoResult, DemoVehicle, LonLat, Selection } from './demo-types.ts';
+import type { Basemap, BasemapFeature, DemoCategory, DemoData, DemoResult, DemoSeason, DemoStop, DemoVehicle, LonLat, Selection } from './demo-types.ts';
 
 export const ROUTE_LABELS: Record<string, string> = { motorway: 'Autoroutes autorisées', noMotorway: 'Éviter les autoroutes' };
 
@@ -108,9 +108,12 @@ export function fmtEur(v: number | null | undefined): string {
   return eur.format(v);
 }
 
-export function fmtKwh(v: number | null | undefined): string {
+const nf1f = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** kWh with one decimal at most, or exactly [fixed] decimals (aligned columns). */
+export function fmtKwh(v: number | null | undefined, fixed?: 1): string {
   if (v == null || !Number.isFinite(v)) return 'inconnu';
-  return `${nf1.format(v)}\u202FkWh`;
+  return `${(fixed ? nf1f : nf1).format(v)}\u202FkWh`;
 }
 
 export function plural(n: number, one: string, many: string): string {
@@ -239,4 +242,146 @@ export function fractionAlong(route: readonly LonLat[], pt: LonLat): number {
   }
   const total = cum[cum.length - 1]!;
   return total > 0 ? cum[best]! / total : 0;
+}
+
+// ---- derived figures and season comparison ----
+// Only arithmetic on engine figures (ratios, differences, counts); nothing is estimated here.
+
+/** Average consumption in kWh/100 km: the engine's energy over the distance of the same route (through the chargers). */
+export function kwhPer100(r: DemoResult | undefined): number | null {
+  if (!r || r.energyKwh == null || r.distanceKm == null || !(r.distanceKm > 0)) return null;
+  return (r.energyKwh / r.distanceKm) * 100;
+}
+
+export function fmtKwhPer100(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return 'inconnu';
+  return `${nf1f.format(v)}\u202FkWh/100\u202Fkm`;
+}
+
+/** Total time (drive + charge), or null when either is missing. */
+export function totalSeconds(r: DemoResult | undefined): number | null {
+  if (!r || r.driveS == null) return null;
+  return r.driveS + (r.chargeS ?? 0);
+}
+
+const MINUS = '\u2212';
+const signOf = (v: number) => (v > 0 ? '+' : v < 0 ? MINUS : '±');
+
+/** Signed difference with its unit; values rounded as displayed so the sign never contradicts the shown figures. */
+export function fmtDelta(v: number | null | undefined, kind: 'kwh' | 'per100' | 'eur' | 'min' | 'km' | 'pct' | 'count'): string {
+  if (v == null || !Number.isFinite(v)) return 'non calculé';
+  switch (kind) {
+    case 'kwh': { const r = Math.round(v * 10) / 10; return r === 0 ? 'identique' : `${signOf(r)}${nf1.format(Math.abs(r))}\u202FkWh`; }
+    case 'per100': { const r = Math.round(v * 10) / 10; return r === 0 ? 'identique' : `${signOf(r)}${nf1.format(Math.abs(r))}\u202FkWh/100\u202Fkm`; }
+    case 'eur': { const r = Math.round(v * 100) / 100; return r === 0 ? 'identique' : `${signOf(r)}${eur.format(Math.abs(r))}`; }
+    case 'min': { const m = Math.round(v / 60); return m === 0 ? 'identique' : `${signOf(m)}${fmtDuration(Math.abs(m) * 60)}`; }
+    case 'km': { const r = Math.round(v * 10) / 10; return r === 0 ? 'identique' : `${signOf(r)}${fmtKm(Math.abs(r) * 1000)}`; }
+    case 'pct': { const r = Math.round(v); return r === 0 ? 'identique' : `${signOf(r)}${nf0.format(Math.abs(r))}\u00A0pt`; }
+    case 'count': return v === 0 ? 'identique' : `${signOf(v)}${nf0.format(Math.abs(v))}`;
+  }
+}
+
+/** Sentence on the number of charging stops of [b] compared with [a], computed from the counts only. */
+export function stopCountText(a: number, b: number, aLabel: string, bLabel: string): string {
+  const stop = (n: number) => plural(n, 'arrêt', 'arrêts');
+  const al = aLabel.toLowerCase();
+  const bl = bLabel.toLowerCase();
+  if (a === b) return a === 0 ? `Aucun arrêt de recharge, ni en ${al} ni en ${bl}.` : `Même nombre d’arrêts en ${bl} qu’en ${al} : ${stop(a)}.`;
+  const d = Math.abs(b - a);
+  return `${stop(d)} de ${b > a ? 'plus' : 'moins'} en ${bl} qu’en ${al} (${nf0.format(b)} contre ${nf0.format(a)}).`;
+}
+
+/** The two seasons of the data, in their order, for the comparator (undefined when there are not exactly two). */
+export function seasonPair(data: DemoData): [DemoSeason, DemoSeason] | undefined {
+  return data.seasons.length === 2 ? [data.seasons[0]!, data.seasons[1]!] : undefined;
+}
+
+export interface SeasonSide { season: DemoSeason; result: DemoResult | undefined; ok: boolean }
+
+/** Same trip, vehicle, level and route, in each season. */
+export function compareSeasons(data: DemoData, s: Selection): [SeasonSide, SeasonSide] | undefined {
+  const pair = seasonPair(data);
+  if (!pair) return undefined;
+  const side = (season: DemoSeason): SeasonSide => {
+    const result = findResult(data, { ...s, season: season.id });
+    return { season, result, ok: isOk(result) };
+  };
+  return [side(pair[0]), side(pair[1])];
+}
+
+export interface Deltas {
+  energyKwh: number | null;
+  per100: number | null;
+  totalS: number | null;
+  chargeS: number | null;
+  stops: number | null;
+  charging: number | null;
+  energyUsed: number | null;
+  distanceKm: number | null;
+  arrivalPct: number | null;
+}
+
+const diff = (a: number | null | undefined, b: number | null | undefined) => (a == null || b == null ? null : b - a);
+
+/** Differences [b] − [a]; every field is null when a side has no computed result. */
+export function seasonDeltas(a: DemoResult | undefined, b: DemoResult | undefined): Deltas {
+  const ok = isOk(a) && isOk(b);
+  const n = (f: (r: DemoResult) => number | null | undefined) => (ok ? diff(f(a), f(b)) : null);
+  return {
+    energyKwh: n((r) => r.energyKwh),
+    per100: n((r) => kwhPer100(r)),
+    totalS: n((r) => totalSeconds(r)),
+    chargeS: n((r) => r.chargeS ?? 0),
+    stops: n((r) => r.stops?.length ?? 0),
+    charging: n((r) => r.costEur?.charging),
+    energyUsed: n((r) => r.costEur?.energyUsed),
+    distanceKm: n((r) => r.distanceKm),
+    arrivalPct: n((r) => r.arrivalPct),
+  };
+}
+
+/** Labels of the engine's energy contributions (EnergyContributions, libs/ev). */
+export const CONTRIBUTION_LABELS: Record<string, string> = {
+  speed: 'vitesse (roulement et air)', elevation: 'relief', urban: 'arrêts et relances', aux: 'chauffage ou climatisation et auxiliaires',
+  temp: 'effet de la température (batterie, pneus, air)', wind: 'vent', weather: 'pluie ou neige', regen: 'énergie récupérée', calibration: 'correction apprise',
+};
+
+/** Per-cause differences b − a in kWh, largest first, from the engine's contributionsWh (absent key = 0). */
+export function contributionDeltas(a: DemoResult | undefined, b: DemoResult | undefined, minKwh = 0.05): { key: string; kwh: number }[] {
+  const ca = a?.contributionsWh;
+  const cb = b?.contributionsWh;
+  if (!ca || !cb) return [];
+  const keys = new Set([...Object.keys(ca), ...Object.keys(cb)]);
+  return [...keys]
+    .map((key) => ({ key, kwh: ((cb[key] ?? 0) - (ca[key] ?? 0)) / 1000 }))
+    .filter((d) => Math.abs(d.kwh) >= minKwh)
+    .sort((x, y) => Math.abs(y.kwh) - Math.abs(x.kwh));
+}
+
+/** How many stations of [b] are not used in [a] (by IRVE id), and the highest level reached at a charger on each side. */
+export function stationChanges(a: DemoResult | undefined, b: DemoResult | undefined): { changed: number; total: number; maxDepartA: number | null; maxDepartB: number | null } {
+  const sa = a?.stops ?? [];
+  const sb = b?.stops ?? [];
+  const ids = new Set(sa.map((x) => x.irveId ?? `${x.lat},${x.lon}`));
+  const changed = sb.filter((x) => !ids.has(x.irveId ?? `${x.lat},${x.lon}`)).length;
+  const max = (xs: DemoStop[]) => (xs.length ? Math.max(...xs.map((x) => x.departPct ?? -Infinity)) : null);
+  const ma = max(sa);
+  const mb = max(sb);
+  return { changed, total: sb.length, maxDepartA: ma != null && Number.isFinite(ma) ? ma : null, maxDepartB: mb != null && Number.isFinite(mb) ? mb : null };
+}
+
+/**
+ * Battery level along the trip from the engine's values only: start level, then at each stop the arrival and departure
+ * levels at its route km, then the arrival level. [km, %] points; straight lines between them are the caller's choice.
+ * Returns [] when a value is missing (no partial curve).
+ */
+export function batteryPoints(r: DemoResult | undefined, startPct: number): [number, number][] {
+  if (!isOk(r) || r.distanceKm == null || r.arrivalPct == null) return [];
+  const pts: [number, number][] = [[0, startPct]];
+  for (const s of r.stops ?? []) {
+    if (s.routeKm == null || s.arrivePct == null || s.departPct == null) return [];
+    pts.push([s.routeKm, s.arrivePct], [s.routeKm, s.departPct]);
+  }
+  pts.push([r.distanceKm, r.arrivalPct]);
+  return pts;
 }

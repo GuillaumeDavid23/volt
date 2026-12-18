@@ -16,6 +16,8 @@ export interface MapInput {
   /** Adds the classes that let CSS draw the route, then pop the hexagons in order. */
   animate?: boolean;
   labels?: boolean;
+  /** Adds an invisible hit area around each stop (hover and tap targets of the demonstrator). */
+  interactive?: boolean;
   /** Extra lon/lat to keep inside the frame. */
   extent?: readonly LonLat[];
 }
@@ -98,8 +100,9 @@ export function mapSvg(m: MapInput): string {
     const [x, y] = f.p([s.lon, s.lat]);
     const t = m.route ? fractionAlong(m.route, [s.lon, s.lat]) : (i + 1) / (stops.length + 1);
     out.push(
-      `<g class="m-stop${m.animate ? ' m-pop' : ''}" style="--t:${t.toFixed(3)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">`
-      + `<path class="m-hex" d="${HEX_PATH}"/><path class="m-bolt" d="${BOLT_PATH}"/>`
+      `<g class="m-stop${m.animate ? ' m-pop' : ''}" data-stop="${i}" style="--t:${t.toFixed(3)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">`
+      + (m.interactive ? '<circle class="m-hit" r="18"/>' : '')
+      + `<g class="m-stop-in"><path class="m-hex" d="${HEX_PATH}"/><path class="m-bolt" d="${BOLT_PATH}"/></g>`
       + (s.label ? `<text class="m-stop-label" x="14" y="4">${esc(s.label)}</text>` : '')
       + '</g>',
     );

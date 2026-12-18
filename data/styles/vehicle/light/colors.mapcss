@@ -34,11 +34,11 @@
 
 /* tunnels */
 
-@primary_tunnel: #F8D79B;
-@trunk_tunnel: #F8D79B;
+@primary_tunnel: #C9D6EC;
+@trunk_tunnel: #C3D2EA;
 @primary_tunnel_casing: #9AA0A8;
 @trunk_tunnel_casing: #9AA0A8;
-@secondary_tunnel: #FDF1D2;
+@secondary_tunnel: #E3E9F4;
 @secondary_tunnel_casing:  #9AA0A8;
 @tertiary_tunnel: #FFFFFF;
 @tertiary_tunnel_casing:  #9AA0A8;

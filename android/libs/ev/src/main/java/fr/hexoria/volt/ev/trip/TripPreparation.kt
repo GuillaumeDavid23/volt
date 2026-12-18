@@ -5,6 +5,8 @@ import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.PlannerPreferences
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * Everything a charging plan depends on: two requests with equal keys give the same plan, any difference makes
@@ -130,6 +132,7 @@ class TripPreparation {
         retries = 0
         prunedIn = null
         clearingIn = null
+        otherRouteIn = null
         state = PrepState.Routing(generation)
         return generation
     }
@@ -244,6 +247,14 @@ class TripPreparation {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
         }
+        return retryOrFinish(gen, finalizing.plan, check)
+    }
+
+    /**
+     * Short of the margins: a new plan with margins raised by the shortfall (true), at most [MAX_RETRIES] times;
+     * then usable when above the hard floor (the screens show the low arrivals), unreachable otherwise.
+     */
+    private fun retryOrFinish(gen: Int, plan: ChargePlan, check: PlanCheckResult): Boolean {
         if (retries < MAX_RETRIES) {
             retries++
             val raise = check.shortfallPercent.coerceAtLeast(1.0) + 1.0
@@ -255,13 +266,40 @@ class TripPreparation {
             state = PrepState.Planning(gen, chargingNeeded = true)
             return true
         }
-        // Still short of the margins but above the hard floor: usable, the screens show the low arrivals.
         state = if (check.feasible) {
-            PrepState.Ready(gen, finalizing.plan, check)
+            PrepState.Ready(gen, plan, check)
         } else {
             PrepState.Unreachable(gen, PrepState.Reason.ROUTE_CHECK_FAILED)
         }
         return false
+    }
+
+    /** Request whose plan without stops was found made on another route than the one built. */
+    private var otherRouteIn: Int? = null
+
+    /**
+     * The trip is ready without charging stops and [check] is the leg-by-leg check of the route really built. The
+     * plan must have been made on that route ([sameRoute]): when the router built another one (Amiens 30 %, candidate
+     * 3: plan on the 52 km route, route rebuilt on the 59 km one, « aucune recharge, 6 % » next to « Not reachable »),
+     * it is planned again on the built route, once. A check short of the margins is handled like the check of a
+     * route through chargers ([checked]): planned again with raised margins, never shown as « no charging stop ».
+     * Returns true when a new plan must be made on the built route; false when the state is final ([state] Ready
+     * with this check, or Unreachable) or the request is not the current one.
+     */
+    fun settledWithoutStops(gen: Int, check: PlanCheckResult, sameRoute: Boolean): Boolean {
+        val ready = state as? PrepState.Ready
+        if (!isCurrent(gen) || ready == null || ready.plan?.stops?.isEmpty() != true) return false
+        val plan = ready.plan
+        if (!sameRoute && otherRouteIn != gen) {
+            otherRouteIn = gen
+            state = PrepState.Planning(gen, chargingNeeded = false)
+            return true
+        }
+        if (check.feasible && check.comfortable) {
+            state = PrepState.Ready(gen, plan, check)
+            return false
+        }
+        return retryOrFinish(gen, plan, check)
     }
 
     /** The router could not build the route through the chargers: a final answer, never a stalled screen. */
@@ -277,5 +315,17 @@ class TripPreparation {
 
     companion object {
         const val MAX_RETRIES = 2
+
+        /** Two routes of the same request differing by less than this are the same road (a rebuild, rounding). */
+        private const val SAME_ROUTE_KM = 0.5
+        private const val SAME_ROUTE_SHARE = 0.01
+
+        /**
+         * A plan made on a route of [plannedKm] applies to the route built, [builtKm] long. Alternatives of one trip
+         * differ by kilometres (Amiens: 52 and 59 km); a rebuild of the same road by metres.
+         */
+        @JvmStatic
+        fun sameRoute(plannedKm: Double, builtKm: Double): Boolean =
+            abs(plannedKm - builtKm) <= max(SAME_ROUTE_KM, plannedKm * SAME_ROUTE_SHARE)
     }
 }

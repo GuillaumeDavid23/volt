@@ -11,11 +11,15 @@ import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.energy.EnergyEnvironment
 import fr.hexoria.volt.ev.energy.EnergyFixtures
 import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
+import fr.hexoria.volt.ev.routing.TollInfo
 import java.io.File
 import java.util.Locale
+import kotlin.math.min
+import kotlin.math.roundToLong
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -102,6 +106,88 @@ class RoyanPrudenceTest {
         assertTrue("$totals", min < STACKED_MIN)
     }
 
+    private fun royanPlan(corridor: RouteCorridor, candidates: List<StationOnRoute>, penaltyS: Double): ChargePlan =
+        EVRoutePlanner(E208, winter).plan(
+            corridor.segments,
+            96.0,
+            candidates,
+            PlannerPreferences(extraStopPenaltyS = penaltyS),
+        ).also { assertTrue("$it", it.feasible) }
+
+    /**
+     * Guillaume, 18/12: keep the 5 stops for Alpha 4, but the perceived 20 min per stop must never add to the shown
+     * arrival. The 20-min penalty still picks 5 stops; the plan's time is the sum of the real parts.
+     */
+    @Test
+    fun theStopPenaltyKeepsFiveStopsAndStaysOutOfTheRealTime() {
+        val corridor = corridor()
+        val candidates = candidates(corridor) ?: return
+        val prefs = PlannerPreferences()
+        assertEquals(PENALTY_S, prefs.extraStopPenaltyS, 0.0)
+        val plan = royanPlan(corridor, candidates, prefs.extraStopPenaltyS)
+        assertEquals(5, plan.stops.size)
+        // Real parts: the route's driving time, the detours, the curve and the plug-in time of each stop.
+        val driving = corridor.segments.sumOf { it.lengthKm / it.speedKmh * S_PER_H }
+        val detours = plan.stops.sumOf { it.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_H }
+        val charging = plan.stops.sumOf { s ->
+            val kw = min(s.stationOnRoute.station.maxPowerKw, E208.dcCurve.peakKw).toInt().toDouble()
+            val curve = E208.dcCurve.chargeTimeS(s.arrivalSocPercent, s.departureSocPercent, E208.usableCapacityKwh, kw)
+            assertEquals(curve + prefs.stopOverheadS, s.chargeTimeS, 1e-6)
+            curve + prefs.stopOverheadS
+        }
+        assertEquals(driving + detours, plan.driveTimeS, 1e-6)
+        assertEquals(driving + detours + charging, plan.totalTimeS, 1e-6)
+        // The penalty lives in the objective only: 5 x 20 min, nothing else without tariffs or preferences.
+        assertEquals(5 * PENALTY_S, plan.penaltyS, 1e-6)
+        assertEquals(plan.totalTimeS + 5 * PENALTY_S, plan.objectiveS, 1e-6)
+    }
+
+    /** The sheet, the arrival and the guidance read the real time of the 5-stop plan, never its objective. */
+    @Test
+    fun theShownRoyanTimeIsTheRealOne() {
+        val corridor = corridor()
+        val candidates = candidates(corridor) ?: return
+        val plan = royanPlan(corridor, candidates, PENALTY_S)
+        val option = TripOption.estimate(TripOptionId(1, 0), true, plan, corridor.segments, Money.ZERO, TollInfo.None)
+        assertEquals(plan.totalTimeS, option.totalS, 1e-6)
+        val shown = option.times(0L)
+        val parts = plan.driveTimeS.roundToLong() + plan.stops.sumOf { it.chargeTimeS.roundToLong() }
+        assertEquals(parts, shown.totalSeconds)
+        assertEquals(shown.totalSeconds * MS_PER_S, option.arrivalMs(0L))
+        val km = plan.stops.map { it.stationOnRoute.routeKm }
+        val check = PlanCheck.run(corridor.segments, km, plan.stops, 96.0, E208, winter)
+        val checked = TripOption.checked(
+            TripOptionId(1, 0),
+            check,
+            plan.driveTimeS,
+            TOTAL_KM,
+            Money.ZERO,
+            TollInfo.None,
+        )
+        assertEquals(plan.driveTimeS + check.chargeTimeS, checked.totalS, 1e-6)
+        assertTrue(checked.totalS < plan.objectiveS - 4 * PENALTY_S)
+
+        // Without the penalty: one more stop, a little faster in real time; the 5-stop plan wins on the objective.
+        val noPenalty = royanPlan(corridor, candidates, 0.0)
+        assertEquals(6, noPenalty.stops.size)
+        assertEquals(0.0, noPenalty.penaltyS, 0.0)
+        assertTrue(noPenalty.totalTimeS < plan.totalTimeS)
+        assertTrue(plan.objectiveS <= noPenalty.totalTimeS + noPenalty.stops.size * PENALTY_S)
+        println(
+            String.format(
+                Locale.ROOT,
+                "penalty 20 min: %d stops, real %.1f min (checked %.1f), objective %.1f min; " +
+                    "penalty 0: %d stops, real %.1f min",
+                plan.stops.size,
+                plan.totalTimeS / 60,
+                checked.totalS / 60,
+                plan.objectiveS / 60,
+                noPenalty.stops.size,
+                noPenalty.totalTimeS / 60,
+            ),
+        )
+    }
+
     @Test
     fun theMarginIsTheLargerOfTheMinimumAndTheSpreadNeverTheirSum() {
         val prefs = PlannerPreferences()
@@ -135,5 +221,7 @@ class RoyanPrudenceTest {
         const val DEC_17_0800_UTC = 1_797_498_000_000L
         const val MAX_WINTER_EXTRA_MIN = 20.0
         const val STACKED_MIN = 543.0
+        const val PENALTY_S = 20 * 60.0
+        const val MS_PER_S = 1000L
     }
 }

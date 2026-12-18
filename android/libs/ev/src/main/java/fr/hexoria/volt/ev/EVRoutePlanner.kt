@@ -68,9 +68,15 @@ data class ChargeStop(
     val stationOnRoute: StationOnRoute,
     val arrivalSocPercent: Double,
     val departureSocPercent: Double,
+    /** Real time at the charger: the charge curve plus plugging in ([PlannerPreferences.stopOverheadS]). */
     val chargeTimeS: Double,
     /** Null when the planner had no pricing. */
     val price: ChargePricing.Price? = null,
+    /**
+     * Perceived seconds this stop added to the planner's objective only: [PlannerPreferences.extraStopPenaltyS],
+     * network, price and detour preferences, and money as time. Never part of a duration or an arrival time.
+     */
+    val penaltyS: Double = 0.0,
 )
 
 /** What one planning run did, for the logs and the performance report. Times in milliseconds. */
@@ -96,7 +102,17 @@ data class ChargePlan(
     /** The first charger is reached with less than the usual margin: only possible that way from this level. */
     val lowFirstLeg: Boolean = false,
 ) {
+    /**
+     * Real estimated trip time: driving, detours, charging from the curve and plugging in. The only duration to show,
+     * compare between routes or use for an arrival time; it never contains a preference penalty.
+     */
     val totalTimeS: Double get() = driveTimeS + chargeTimeS
+
+    /** Perceived part of the objective (stop penalty, preferences, money as time): to choose plans, never shown. */
+    val penaltyS: Double get() = stops.sumOf { it.penaltyS }
+
+    /** What the search minimised: [totalTimeS] plus [penaltyS]. For choosing between plans and for the logs only. */
+    val objectiveS: Double get() = totalTimeS + penaltyS
 
     /** Sum of the stop prices; unknown as soon as one stop's price is unknown or the plan had no pricing. */
     val chargeCost: Money
@@ -110,6 +126,10 @@ data class ChargePlan(
 /**
  * Chooses charging stops minimising total trip time (driving + detours + charging + overhead), plus a small
  * perceived cost per stop so that fewer, longer stops win over many short ones of almost the same total time.
+ *
+ * Two figures, kept apart: the search minimises an objective (real time plus perceived penalties and money as time),
+ * the plan reports the real time only ([ChargePlan.totalTimeS]); the penalties stay in [ChargePlan.penaltyS] and are
+ * never added to a displayed duration or arrival.
  *
  * Dijkstra over states (stop, SoC in whole %). From a charger the car charges just enough to reach the next
  * chosen stop with its margin; since the next stop can be any later charger, "charge more here and skip one"
@@ -327,7 +347,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             return Edge(
                 floor(departure - legPercent).toInt(),
                 driveS + chargeS + penalty,
-                Charge(soc.toDouble(), departure, chargeS, price),
+                Charge(soc.toDouble(), departure, chargeS, price, penalty),
             )
         }
 
@@ -395,6 +415,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                             charge.departureSoc,
                             charge.seconds,
                             charge.price,
+                            charge.penaltyS,
                         ),
                     )
                     detours += detourS(node(prev))
@@ -431,6 +452,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val departureSoc: Double,
         val seconds: Double,
         val price: ChargePricing.Price?,
+        val penaltyS: Double,
     )
 
     private class Edge(val arrivalSoc: Int, val seconds: Double, val charge: Charge)

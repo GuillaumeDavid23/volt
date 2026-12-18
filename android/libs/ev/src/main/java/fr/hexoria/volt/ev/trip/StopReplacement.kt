@@ -42,6 +42,7 @@ object StopReplacement {
      * stops when [keepsOthers], else the stops before it and a new plan after it.
      * @param extraS total trip time (driving, detours, charging) against the current plan; negative when faster.
      * @param price money of the charge at this charger; unknown without pricing.
+     * @param perceivedS [totalS] plus money as time and preference penalties: only to sort the choices, never shown.
      */
     data class Choice(
         val station: StationOnRoute,

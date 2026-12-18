@@ -47,7 +47,10 @@ data class TripOption(
     /** Charging time, plugging in included: always the sum of the stops. */
     val chargeS: Double get() = stops.sumOf { it.charge.chargeTimeS }
 
-    /** Driving plus charging: what the trip really takes. */
+    /**
+     * Driving plus charging: what the trip really takes. Never a planner penalty
+     * ([fr.hexoria.volt.ev.ChargePlan.penaltyS]): the arrival, the « Fastest » tag and the route comparisons read this.
+     */
     val totalS: Double get() = driveS + chargeS
 
     val stopCount: Int get() = stops.size

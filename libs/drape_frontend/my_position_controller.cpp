@@ -195,6 +195,7 @@ void MyPositionController::OnUpdateScreen(ScreenBase const & screen)
 void MyPositionController::SetVisibleViewport(m2::RectD const & rect)
 {
   m_visiblePixelRect = rect;
+  WarnIfRoutingOffsetDoesNotFit();
 }
 
 void MyPositionController::SetListener(ref_ptr<MyPositionController::Listener> listener)
@@ -791,13 +792,29 @@ m2::PointD MyPositionController::GetRotationPixelCenter() const
 
 m2::PointD MyPositionController::GetRoutingRotationPixelCenter() const
 {
-  return {m_visiblePixelRect.Center().x, m_visiblePixelRect.maxY() - m_positionRoutingOffsetY};
+  // VoltNav: the follow animation projects this anchor through the 3D view. Above the top of the viewport it lies
+  // beyond the horizon: the camera then jumps far away or out of the world (black map, then "Bad scale factor" in
+  // ScaleInto). An offset taller than the visible area (layouts of different surfaces or panels) keeps the anchor at
+  // its top.
+  return {m_visiblePixelRect.Center().x,
+          std::max(m_visiblePixelRect.maxY() - m_positionRoutingOffsetY, m_visiblePixelRect.minY())};
+}
+
+void MyPositionController::WarnIfRoutingOffsetDoesNotFit() const
+{
+  if (!m_visiblePixelRect.IsEmptyInterior() &&
+      m_visiblePixelRect.maxY() - m_positionRoutingOffsetY < m_visiblePixelRect.minY())
+  {
+    LOG(LWARNING, ("Routing offset", m_positionRoutingOffsetY, "does not fit the visible viewport", m_visiblePixelRect,
+                   "pixel rect", m_pixelRect));
+  }
 }
 
 void MyPositionController::UpdateRoutingOffsetY(bool useDefault, int offsetY)
 {
   double const vs = GetVisualScale();
   m_positionRoutingOffsetY = useDefault ? kPositionRoutingOffsetY * vs : offsetY + Arrow3d::GetMaxBottomSize() * vs;
+  WarnIfRoutingOffsetDoesNotFit();
 }
 
 m2::PointD MyPositionController::GetDrawablePosition() const

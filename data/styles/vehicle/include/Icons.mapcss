@@ -866,19 +866,19 @@ area|z18-[amenity=fuel]
 
 node|z14[amenity=charging_station][motorcar?],
 area|z14[amenity=charging_station][motorcar?],
-{icon-image: charging-station-m.svg;text-offset: 1;font-size: 12.25;icon-min-distance: 20;}
+{icon-image: volt-charging-hex-m.svg;text-offset: 1;font-size: 12.25;icon-min-distance: 20;}
 node|z15[amenity=charging_station][motorcar?],
 area|z15[amenity=charging_station][motorcar?],
-{icon-image: charging-station-m.svg;icon-min-distance: 20;font-size: 12.5;}
+{icon-image: volt-charging-hex-m.svg;icon-min-distance: 20;font-size: 12.5;}
 node|z16[amenity=charging_station],
 area|z16[amenity=charging_station]
-{icon-image: charging-station-m.svg;icon-min-distance: 10;font-size: 12.75;}
+{icon-image: volt-charging-hex-m.svg;icon-min-distance: 10;font-size: 12.75;}
 node|z17[amenity=charging_station],
 area|z17[amenity=charging_station]
-{icon-image: charging-station-m.svg; font-size: 13.75;}
+{icon-image: volt-charging-hex-m.svg; font-size: 13.75;}
 node|z18-[amenity=charging_station],
 area|z18-[amenity=charging_station]
-{icon-image: charging-station-m.svg;font-size: 14.75;}
+{icon-image: volt-charging-hex-m.svg;font-size: 14.75;}
 
 area|z12[highway=services],
 {icon-image: car-repair-s.svg; icon-min-distance: 20;}

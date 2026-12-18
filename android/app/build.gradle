@@ -87,6 +87,8 @@ android {
     // Volt: test telemetry may only be offered in debug builds (docs/volt/TEST_TELEMETRY.md); off by default there too.
     buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'false'
     buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '""'
+    // Volt: development tools (OBD2 and energy labs, OBD2 simulator) only in debug builds (PLAY_INTERNAL_TEST_PREP.md).
+    buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'false'
 
     ndk.debugSymbolLevel = 'full'
     // Volt: ONNX Runtime (VoltNav Natural) ships 4 ABIs. Keep only those liborganicmaps.so is built for,
@@ -162,6 +164,7 @@ android {
       buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'true'
       // Server address only (no token): the tester still pastes the device token and gives consent.
       buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
+      buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'true'
     }
 
     release {

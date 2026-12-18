@@ -18,6 +18,7 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.VoltDevTools
 import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.DataOrigin
@@ -41,6 +42,15 @@ import kotlin.math.roundToInt
  */
 class EnergyLabActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = EnergyLabFragment::class.java
+
+    override fun onSafeCreate(savedInstanceState: Bundle?) {
+        // Development tool: never opened in a build that may reach testers (VoltDevTools).
+        if (!VoltDevTools.enabled) {
+            finish()
+            return
+        }
+        super.onSafeCreate(savedInstanceState)
+    }
 
     override fun getToolbarTitle(): Int = R.string.volt_energy_lab_title
 }

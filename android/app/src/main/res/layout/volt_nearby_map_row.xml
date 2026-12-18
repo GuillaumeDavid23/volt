@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Maps around you (A3): one region, pin tile, name, distance and size, its state or its selection box. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="?android:attr/selectableItemBackground"
+  android:baselineAligned="false"
+  android:gravity="center_vertical"
+  android:minHeight="@dimen/volt_row_height"
+  android:orientation="horizontal"
+  android:paddingTop="@dimen/volt_space_m"
+  android:paddingBottom="@dimen/volt_space_m">
+
+  <FrameLayout
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:background="@drawable/bg_volt_icon_tile">
+
+    <ImageView
+      android:layout_width="24dp"
+      android:layout_height="24dp"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      app:srcCompat="@drawable/ic_volt_pin"
+      app:tint="@color/volt_brand" />
+  </FrameLayout>
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/volt_space_l"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/volt_nearby_row_name"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textAppearance="@style/Volt.TextAppearance.RowTitle"
+      android:textColor="@color/volt_on_surface"
+      tools:text="Somme" />
+
+    <TextView
+      android:id="@+id/volt_nearby_row_detail"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xxs"
+      android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+      tools:text="12 km · 42 MB" />
+  </LinearLayout>
+
+  <ImageView
+    android:id="@+id/volt_nearby_row_done"
+    android:layout_width="28dp"
+    android:layout_height="28dp"
+    android:layout_marginStart="@dimen/volt_space_m"
+    android:importantForAccessibility="no"
+    android:visibility="gone"
+    app:srcCompat="@drawable/ic_done"
+    app:tint="@color/volt_success" />
+
+  <com.google.android.material.checkbox.MaterialCheckBox
+    android:id="@+id/volt_nearby_row_check"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/volt_space_s"
+    android:visibility="gone" />
+</LinearLayout>

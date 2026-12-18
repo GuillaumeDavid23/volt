@@ -88,15 +88,24 @@ class VehicleAppearanceFragment : Fragment() {
         if (halo.isChecked != appearance.halo) halo.isChecked = appearance.halo
     }
 
-    private fun colorName(color: VehicleColor): Int = when (color) {
-        VehicleColor.ELECTRIC_BLUE -> R.string.volt_color_electric_blue
-        VehicleColor.WHITE -> R.string.volt_color_white
-        VehicleColor.BLACK -> R.string.volt_color_black
-        VehicleColor.GRAY -> R.string.volt_color_gray
-        VehicleColor.RED -> R.string.volt_color_red
-        VehicleColor.GREEN -> R.string.volt_color_green
-        VehicleColor.YELLOW -> R.string.volt_color_yellow
-        VehicleColor.ORANGE -> R.string.volt_color_orange
-        VehicleColor.VIOLET -> R.string.volt_color_violet
+    companion object {
+        @JvmStatic
+        fun styleName(style: MarkerStyle): Int = when (style) {
+            MarkerStyle.CAR -> R.string.volt_marker_car
+            MarkerStyle.ARROW -> R.string.volt_marker_arrow
+        }
+
+        @JvmStatic
+        fun colorName(color: VehicleColor): Int = when (color) {
+            VehicleColor.ELECTRIC_BLUE -> R.string.volt_color_electric_blue
+            VehicleColor.WHITE -> R.string.volt_color_white
+            VehicleColor.BLACK -> R.string.volt_color_black
+            VehicleColor.GRAY -> R.string.volt_color_gray
+            VehicleColor.RED -> R.string.volt_color_red
+            VehicleColor.GREEN -> R.string.volt_color_green
+            VehicleColor.YELLOW -> R.string.volt_color_yellow
+            VehicleColor.ORANGE -> R.string.volt_color_orange
+            VehicleColor.VIOLET -> R.string.volt_color_violet
+        }
     }
 }

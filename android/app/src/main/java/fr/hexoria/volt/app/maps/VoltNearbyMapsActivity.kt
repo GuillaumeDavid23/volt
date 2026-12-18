@@ -33,6 +33,8 @@ import fr.hexoria.volt.ev.maps.MapBatchPlan
 import fr.hexoria.volt.ev.maps.MapBatchPlanner
 import fr.hexoria.volt.ev.maps.NearbyRadius
 import fr.hexoria.volt.ev.maps.NearbyRegions
+import fr.hexoria.volt.ev.maps.NearbySection
+import fr.hexoria.volt.ev.maps.NearbySections
 import fr.hexoria.volt.ev.maps.NetworkKind
 import fr.hexoria.volt.ev.maps.RegionCandidate
 import fr.hexoria.volt.ev.maps.RegionState
@@ -178,12 +180,25 @@ class VoltNearbyMapsFragment : Fragment() {
         candidates = found
         status.text = message
         list.removeAllViews()
-        for (c in found) list.addView(row(c))
+        val inflater = LayoutInflater.from(requireContext())
+        // A3: on this phone, in progress, then the regions offered for download, each under its own heading.
+        for ((section, regions) in NearbySections.of(found)) {
+            val header = inflater.inflate(R.layout.volt_nearby_section_header, list, false) as TextView
+            header.setText(sectionTitle(section))
+            list.addView(header)
+            for (c in regions) list.addView(row(c))
+        }
         refreshPlan()
     }
 
+    private fun sectionTitle(section: NearbySection): Int = when (section) {
+        NearbySection.ON_PHONE -> R.string.volt_garage_a45_maps_downloaded
+        NearbySection.IN_PROGRESS -> R.string.volt_garage_a45_maps_queued
+        NearbySection.TO_DOWNLOAD -> R.string.volt_garage_a45_maps_offered
+    }
+
     private fun row(c: RegionCandidate): View {
-        val box = MaterialCheckBox(requireContext())
+        val view = LayoutInflater.from(requireContext()).inflate(R.layout.volt_nearby_map_row, list, false)
         val km = c.distanceKm.roundToInt()
         val where = if (km == 0) getString(R.string.volt_nearby_here) else getString(R.string.volt_nearby_km, km)
         val detail = when (c.state) {
@@ -192,15 +207,28 @@ class VoltNearbyMapsFragment : Fragment() {
             RegionState.INSTALLED -> getString(R.string.volt_nearby_installed)
             RegionState.IN_QUEUE -> getString(R.string.volt_nearby_queued)
         }
-        box.text = getString(R.string.volt_nearby_row, c.name, where, detail)
+        view.findViewById<TextView>(R.id.volt_nearby_row_name).text = c.name
+        view.findViewById<TextView>(R.id.volt_nearby_row_detail).text =
+            getString(R.string.volt_garage_a45_maps_row, where, detail)
         val selectable = c.state == RegionState.ABSENT || c.state == RegionState.OUTDATED
-        box.isEnabled = selectable
-        box.isChecked = if (selectable) c.id in selected else c.state == RegionState.INSTALLED
-        box.setOnCheckedChangeListener { _, checked ->
-            if (checked) selected += c.id else selected -= c.id
-            refreshPlan()
+        view.findViewById<View>(R.id.volt_nearby_row_done).visibility =
+            if (c.state == RegionState.INSTALLED) View.VISIBLE else View.GONE
+        val box = view.findViewById<MaterialCheckBox>(R.id.volt_nearby_row_check)
+        if (selectable) {
+            box.visibility = View.VISIBLE
+            box.isChecked = c.id in selected
+            box.contentDescription = getString(R.string.volt_nearby_row, c.name, where, detail)
+            box.setOnCheckedChangeListener { _, checked ->
+                if (checked) selected += c.id else selected -= c.id
+                refreshPlan()
+            }
+            // The whole row toggles the box, as every settings row does.
+            view.setOnClickListener { box.toggle() }
+        } else {
+            view.isClickable = false
+            view.background = null
         }
-        return box
+        return view
     }
 
     private fun refreshPlan() {

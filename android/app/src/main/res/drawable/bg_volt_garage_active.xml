@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: the active vehicle's card carries the accent outline. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/volt_surface" />
+  <corners android:radius="@dimen/volt_radius_m" />
+  <stroke android:width="2dp" android:color="@color/volt_cyan" />
+</shape>

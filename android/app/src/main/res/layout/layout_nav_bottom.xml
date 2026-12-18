@@ -242,7 +242,7 @@
         android:layout_marginBottom="@dimen/volt_space_s"
         android:importantForAccessibility="no" />
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"
@@ -346,7 +346,7 @@
             style="@style/Volt.NavCell.Label"
             tools:text="à Royan · arrivée · prévu" />
         </LinearLayout>
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
     </LinearLayout>
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -428,7 +428,7 @@
 
       <!-- Volt (Alpha 4.5): the route commands first (overview of what is left, other routes from here, search on
            the route), then the voice and settings. -->
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"
@@ -455,9 +455,9 @@
           android:text="@string/volt_nav_cmd_search"
           app:drawableTopCompat="@drawable/ic_volt_search"
           app:drawableTint="?iconTint" />
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"
@@ -526,7 +526,7 @@
             android:text="@string/volt_nav_cmd_settings"
             android:textAppearance="@style/Volt.TextAppearance.Label" />
         </LinearLayout>
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
       <com.google.android.material.button.MaterialButton
         android:id="@+id/stop"

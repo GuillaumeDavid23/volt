@@ -2,6 +2,7 @@
 <!-- Settings > Electric vehicle: compact dashboard of the selected vehicle (Alpha 4). Only figures VoltNav can stand
      behind are shown; the lab and the simulator live under Advanced settings. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/Volt.Screen">
 
@@ -9,11 +10,12 @@
 
     <LinearLayout style="@style/Volt.Card">
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        app:voltStackOnEllipsis="true">
 
         <TextView
           android:id="@+id/volt_dash_vehicle"
@@ -21,7 +23,7 @@
           android:layout_height="wrap_content"
           android:layout_weight="1"
           android:ellipsize="end"
-          android:maxLines="1"
+          android:maxLines="2"
           android:textAppearance="@style/Volt.TextAppearance.Title"
           tools:text="Peugeot e-208 (2020)" />
 
@@ -38,7 +40,7 @@
           android:textAppearance="@style/Volt.TextAppearance.Label"
           android:textColor="@color/volt_brand"
           tools:text="Connected" />
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
       <TextView
         android:id="@+id/volt_soc"

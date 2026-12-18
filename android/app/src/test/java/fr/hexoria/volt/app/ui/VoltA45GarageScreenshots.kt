@@ -71,7 +71,7 @@ class VoltA45GarageScreenshots {
         VoltGarage.resetForTests()
     }
 
-    private fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
+    internal fun scenes(): List<Pair<String, (AppCompatActivity) -> Bitmap>> = listOf(
         "g1-garage" to { a -> VoltScreenshots.fragmentScreen(a, R.string.volt_garage_title, VoltGarageFragment()) },
         "g2-settings" to ::settingsHub,
         "g6-maps" to ::nearbyMaps,

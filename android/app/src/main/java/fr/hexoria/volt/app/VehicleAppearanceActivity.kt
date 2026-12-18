@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import com.google.android.material.switchmaterial.SwitchMaterial
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.app.ui.home.VoltMenuGrid
 import fr.hexoria.volt.ev.ui.MarkerStyle
 import fr.hexoria.volt.ev.ui.VehicleAppearance
 import fr.hexoria.volt.ev.ui.VehicleColor
@@ -46,6 +47,8 @@ class VehicleAppearanceFragment : Fragment() {
         styleArrow.setOnClickListener { update(appearance.copy(style = MarkerStyle.ARROW)) }
 
         val grid = view.findViewById<GridLayout>(R.id.volt_colors)
+        // Two columns once large text would split « électrique » in three narrow tiles.
+        grid.columnCount = VoltMenuGrid.columns(resources.configuration).coerceAtLeast(2)
         val inflater = LayoutInflater.from(requireContext())
         for (color in VehicleColor.entries) {
             val tile = inflater.inflate(R.layout.volt_item_vehicle_color, grid, false)

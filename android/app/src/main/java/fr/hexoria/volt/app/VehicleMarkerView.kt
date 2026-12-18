@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import android.view.animation.AnimationUtils
 import androidx.core.content.ContextCompat
 import app.organicmaps.R
 import fr.hexoria.volt.ev.ui.MarkerStyle
@@ -53,7 +54,9 @@ class VehicleMarkerView @JvmOverloads constructor(context: Context, attrs: Attri
         val toHalo = if (value.halo) 1f else 0f
         val evaluator = ArgbEvaluator()
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = if (old.style == value.style) ANIM_MS else 0
+            duration =
+                if (old.style == value.style) resources.getInteger(R.integer.volt_p2sweep_anim_medium).toLong() else 0
+            interpolator = AnimationUtils.loadInterpolator(context, android.R.interpolator.fast_out_slow_in)
             addUpdateListener {
                 val t = it.animatedFraction
                 bodyColor = evaluator.evaluate(t, fromColor, value.color.argb) as Int
@@ -138,9 +141,5 @@ class VehicleMarkerView @JvmOverloads constructor(context: Context, attrs: Attri
         if (argb == 0 || k <= 0f) return 0
         val a = ((argb ushr 24) * k).toInt().coerceIn(0, 255)
         return (a shl 24) or (argb and 0xFFFFFF)
-    }
-
-    private companion object {
-        const val ANIM_MS = 220L
     }
 }

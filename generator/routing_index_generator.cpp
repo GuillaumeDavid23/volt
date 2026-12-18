@@ -38,16 +38,15 @@
 #include "base/file_name_utils.hpp"
 #include "base/geo_object_id.hpp"
 #include "base/logging.hpp"
-
-#include <atomic>
-#include <cstdlib>
-#include <mutex>
-#include <thread>
 #include "base/timer.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <cstdlib>
 #include <map>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -279,7 +278,11 @@ void CalcCrossMwmTransitions(string const & mwmFile, string const & intermediate
 
       VehicleMask const oneWayMask = maskMaker.CalcOneWayMask(f);
       for (auto const & seg : crossMwmWayInfoIt->m_crossMwmSegments)
+      {
+        // Segments are counted on the OSM way: a feature that no longer matches it breaks the leaps.
+        CHECK_LESS(seg.m_segmentId + 1, f.GetPointsCount(), (osmId, featureId));
         builder.AddTransition(osmId, featureId, seg.m_segmentId, roadMask, oneWayMask, seg.m_forwardIsEnter);
+      }
     }
   });
 }

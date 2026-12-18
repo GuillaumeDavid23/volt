@@ -12,20 +12,33 @@
   "coasts_dir": "/work/coasts",
   "srtm_dir": "/work/srtm",
   "publish_dir": "/publish",
-  "publish_remote": null,
+  "publish_remote": {
+    "_comment": "null = publish into publish_dir only",
+    "host": "voltmaps@vps.example",
+    "port": 22,
+    "dir": "/srv/voltmaps/publish",
+    "identity": "/secrets/voltmaps_publish",
+    "known_hosts": "/secrets/known_hosts",
+    "bwlimit_kbps": 20000,
+    "retries": 3,
+    "activate_cmd": "voltmaps-vps"
+  },
   "keep_releases": 3,
   "keep_intermediate": false,
   "zone_max_weight": 700,
   "buffer_deg": 0.25,
-  "cpus": 8,
-  "memory_gb": 20,
   "memory_per_region_gb": 1.0,
   "max_size_change": 0.15,
   "min_cross_mwm_bytes": 20000,
-  "cross_mwm_exempt": ["France_Corsica"],
+  "cross_mwm_exempt": [
+    "France_Corsica"
+  ],
   "bench_resources": "/work/bench/res/",
   "benches": {
     "routing_scenarios": "/opt/voltmaps/pipeline/smoke_routes.tsv",
     "routing_min_ok": 0.95
-  }
+  },
+  "signing_key": "/secrets/release_ed25519.key",
+  "archive_target": null,
+  "run_from_day": 1
 }

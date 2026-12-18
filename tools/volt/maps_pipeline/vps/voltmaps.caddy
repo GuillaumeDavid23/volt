@@ -1,0 +1,13 @@
+# /opt/caddy-sites/voltmaps.caddy (imported by the shared Caddy). Static files only, read-only.
+# The app reads https://maps.<domain>/current.json then https://maps.<domain>/current/<file>.
+maps.example.fr {
+	root * /srv/voltmaps/publish
+	@hidden path */.* /state/*
+	respond @hidden 404
+	header /current.json Cache-Control "no-cache"
+	header /current/manifest.json* Cache-Control "no-cache"
+	# Release files never change once published (new version = new directory).
+	header /releases/* Cache-Control "public, max-age=31536000, immutable"
+	encode zstd gzip
+	file_server
+}

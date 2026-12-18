@@ -10,8 +10,11 @@ Commands (see README.md):
   fetch      download or update the OSM extract (o5m)
   generate   build all zones, one zone, or a list of regions (resumable)
   validate   check a staged release before publication
-  publish    copy a validated release to its target and switch "current" atomically
-  run        fetch + generate + validate + publish, for cron/systemd
+  publish    sign the manifest, upload, let the VPS verify and switch "current" atomically
+  rollback   serve the previous valid release again
+  resources  print the CPUs/memory the pipeline will use (container limits included)
+  run        fetch + generate + validate + publish, for cron/systemd; resumes an interrupted release
+  due        exit 0 if a monthly release is due (scheduler catch-up)
   status     print the status file
 """
 
@@ -123,14 +126,6 @@ def run(cmd, log=None, env=None, nice=True, cwd=None):
     except (OSError, ValueError, IndexError):
         pass
     return rc, seconds, rss
-
-
-def sha1(path):
-    h = hashlib.sha1()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 # ------------------------------------------------------------------------------------ mwm parsing
@@ -288,7 +283,8 @@ def cmd_fetch(cfg, args, status):
             status.event("fetch_bad_md5")
             os.remove(pbf)
             return 2
-    rc, sec2, rss = run([os.path.join(cfg["osmctools"], "osmconvert"), pbf, "-o=" + o5m + ".new"],
+    rc, sec2, rss = run([os.path.join(cfg["osmctools"], "osmconvert"), pbf, "--out-o5m", "-o=" + o5m + ".new",
+                         "-t=" + os.path.join(cfg["osm_dir"], "osmconvert_tmp")],
                         os.path.join(cfg["state_dir"], "fetch.log"))
     if rc == 0:
         os.replace(o5m + ".new", o5m)
@@ -329,18 +325,56 @@ STATS_TYPES_CONFIG: {omim}/tools/python/maps_generator/var/etc/stats_types_confi
 """
 
 
+def cgroup_limits():
+    """(cpus, memory_gb) allowed by the container (docker --cpus/--memory), None when unlimited."""
+    cpus = mem = None
+    try:  # cgroup v2
+        quota, period = open("/sys/fs/cgroup/cpu.max").read().split()
+        if quota != "max":
+            cpus = int(quota) / int(period)
+    except (OSError, ValueError):
+        try:  # cgroup v1
+            quota = int(open("/sys/fs/cgroup/cpu/cpu.cfs_quota_us").read())
+            period = int(open("/sys/fs/cgroup/cpu/cpu.cfs_period_us").read())
+            if quota > 0:
+                cpus = quota / period
+        except (OSError, ValueError):
+            pass
+    for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            v = open(path).read().strip()
+            if v != "max" and int(v) < (1 << 60):
+                mem = int(v) / (1 << 30)
+                break
+        except (OSError, ValueError):
+            continue
+    return cpus, mem
+
+
+def resources(cfg):
+    """CPUs and memory the pipeline may use: config (or VOLTMAPS_CPUS/VOLTMAPS_MEM_GB), capped by
+    the container limits and the machine."""
+    host_cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1)
+    with open("/proc/meminfo") as f:
+        host_mem = int(f.readline().split()[1]) / 1048576
+    cg_cpus, cg_mem = cgroup_limits()
+    cpus = float(os.environ.get("VOLTMAPS_CPUS") or cfg.get("cpus") or host_cpus)
+    mem = float(os.environ.get("VOLTMAPS_MEM_GB") or cfg.get("memory_gb") or host_mem)
+    cpus = min(cpus, host_cpus, cg_cpus or host_cpus)
+    mem = min(mem, host_mem, cg_mem or host_mem)
+    return max(1, int(cpus)), mem
+
+
 def adaptive_workers(cfg):
     """Regions built at the same time: bounded by CPUs and by memory (measured RSS per region)."""
-    cpus = cfg.get("cpus") or os.cpu_count() or 1
-    mem_gb = cfg.get("memory_gb")
-    if not mem_gb:
-        with open("/proc/meminfo") as f:
-            mem_gb = int(f.readline().split()[1]) / 1048576
+    cpus, mem_gb = resources(cfg)
     per_region = cfg.get("memory_per_region_gb", 1.0)
     return max(1, min(cpus, int(mem_gb // per_region)))
 
 
 def cmd_generate(cfg, args, status):
+    if not os.path.exists(os.path.join(cfg["state_dir"], "zones.json")):
+        cmd_plan(cfg, args)  # first run on a new machine
     zones = load_zones(cfg)
     if args.regions:
         wanted = set(args.regions.split(","))
@@ -358,7 +392,7 @@ def cmd_generate(cfg, args, status):
     os.makedirs(stage_dir, exist_ok=True)
     o5m = os.path.join(cfg["osm_dir"], "source.o5m")
     workers = adaptive_workers(cfg)
-    leaps_threads = max(1, (cfg.get("cpus") or os.cpu_count() or 1) // workers)
+    leaps_threads = max(1, resources(cfg)[0] // workers)
     status.update(state="generating", version=version, zones_total=len(selected), workers=workers)
     measures = []
     for n, z in enumerate(selected, 1):
@@ -376,7 +410,7 @@ def cmd_generate(cfg, args, status):
         # Reuse the zone extract when neither the source nor the bbox changed.
         if not (os.path.exists(zo5m) and os.path.exists(stamp) and open(stamp).read() == src_id):
             rc, sec, rss = run([os.path.join(cfg["osmctools"], "osmconvert"), o5m, "-b=" + bbox, "--complete-ways",
-                                "--complete-multipolygons", "--out-o5m", "-o=" + zo5m],
+                                "--complete-multipolygons", "--out-o5m", "-o=" + zo5m, "-t=" + os.path.join(zdir, "osmconvert_tmp")],
                                os.path.join(zdir, "extract.log"))
             measures.append(dict(zone=z["id"], step="extract", seconds=round(sec), rss_kb=rss, rc=rc))
             if rc != 0:
@@ -398,8 +432,9 @@ def cmd_generate(cfg, args, status):
         builds = sorted(d for d in os.listdir(out) if d.startswith("20") and not d.endswith(".finished"))
         if builds and not os.path.exists(os.path.join(out, builds[-1] + ".finished")):
             cmd.append("--continue=" + builds[-1])
-        rc, sec, rss = run(cmd, os.path.join(zdir, "generate.log"), env=env,
-                           cwd=os.path.join(cfg["omim_path"], "tools", "python"))
+        # osmfilter/osmconvert write temporary files in the working directory: use the zone dir.
+        env["PYTHONPATH"] = os.path.join(cfg["omim_path"], "tools", "python")
+        rc, sec, rss = run(cmd, os.path.join(zdir, "generate.log"), env=env, cwd=zdir)
         measures.append(dict(zone=z["id"], step="generate", seconds=round(sec), rss_kb=rss, rc=rc))
         status.event("zone_generated", zone=z["id"], rc=rc, seconds=round(sec), rss_kb=rss)
         if rc != 0:
@@ -498,6 +533,31 @@ def cmd_validate(cfg, args, status):
 
 
 # ---------------------------------------------------------------------------------------- publish
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def write_signed_manifest(stage_dir, version, key, extra=None):
+    """manifest.json (size + SHA-256 of every file) and manifest.json.sig (Ed25519, openssl).
+
+    Checked by vps/voltmaps_vps.py before anything is served; the app can check the same
+    signature with the pinned public key."""
+    files = {f: {"size": os.path.getsize(os.path.join(stage_dir, f)), "sha256": sha256(os.path.join(stage_dir, f))}
+             for f in sorted(os.listdir(stage_dir))
+             if not f.startswith(".") and f not in ("manifest.json", "manifest.json.sig")}
+    man = os.path.join(stage_dir, "manifest.json")
+    with open(man, "w") as f:
+        json.dump(dict({"version": version, "created": now_iso(), "files": files}, **(extra or {})), f, indent=1)
+    if not key:
+        return False
+    rc = subprocess.call(["openssl", "pkeyutl", "-sign", "-inkey", key, "-rawin", "-in", man, "-out", man + ".sig"])
+    return rc == 0
+
+
 def publish_local(stage_dir, publish_dir, version, keep):
     """releases/<version> then an atomic switch of the "current" symlink; old releases pruned."""
     releases = os.path.join(publish_dir, "releases")
@@ -506,10 +566,6 @@ def publish_local(stage_dir, publish_dir, version, keep):
     tmp = target + ".partial"
     shutil.rmtree(tmp, ignore_errors=True)
     shutil.copytree(stage_dir, tmp)
-    manifest = {f: {"size": os.path.getsize(os.path.join(tmp, f)), "sha1": sha1(os.path.join(tmp, f))}
-                for f in sorted(os.listdir(tmp))}
-    with open(os.path.join(tmp, "manifest.json"), "w") as f:
-        json.dump({"version": version, "files": manifest}, f, indent=1)
     shutil.rmtree(target, ignore_errors=True)
     os.rename(tmp, target)
     link_tmp = os.path.join(publish_dir, ".current.tmp")
@@ -523,6 +579,49 @@ def publish_local(stage_dir, publish_dir, version, keep):
     return target
 
 
+def ssh_cmd(remote):
+    cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
+    if remote.get("port"):
+        cmd += ["-p", str(remote["port"])]
+    if remote.get("identity"):
+        cmd += ["-i", remote["identity"], "-o", "IdentitiesOnly=yes"]
+    if remote.get("known_hosts"):
+        cmd += ["-o", "UserKnownHostsFile=" + remote["known_hosts"], "-o", "StrictHostKeyChecking=yes"]
+    return cmd
+
+
+def publish_remote(cfg, stage_dir, version, status):
+    """rsync into releases/<version>.partial on the VPS, then the VPS verifies and switches."""
+    remote = cfg["publish_remote"]
+    ssh = ssh_cmd(remote)
+    dest = f"{remote['host']}:{remote['dir']}/releases/{version}.partial/"
+    rsync = ["rsync", "-a", "--partial", "--delay-updates", "-e", " ".join(ssh)]
+    if remote.get("bwlimit_kbps"):
+        rsync.append("--bwlimit=" + str(remote["bwlimit_kbps"]))
+    rc = 1
+    for attempt in range(remote.get("retries", 3)):
+        rc, sec, _ = run(rsync + [stage_dir + "/", dest], os.path.join(cfg["state_dir"], "publish.log"), nice=False)
+        status.event("upload", version=version, rc=rc, seconds=round(sec), attempt=attempt + 1)
+        if rc == 0:
+            break
+        time.sleep(60 * (attempt + 1))
+    if rc != 0:
+        return rc
+    # The VPS refuses an unsigned or altered release and keeps serving the previous one.
+    return subprocess.call(ssh + [remote["host"], remote.get("activate_cmd", "voltmaps-vps") + " activate " + version])
+
+
+def archive(cfg, stage_dir, version, status):
+    """Optional copy to the NAS (mounted path or rsync target). Never blocks the publication."""
+    target = cfg.get("archive_target")
+    if not target:
+        return 0
+    rc, sec, _ = run(["rsync", "-a", "--partial", stage_dir + "/", f"{target.rstrip('/')}/{version}/"],
+                     os.path.join(cfg["state_dir"], "archive.log"), nice=False)
+    status.event("archive", version=version, rc=rc, seconds=round(sec))
+    return rc
+
+
 def cmd_publish(cfg, args, status):
     version = args.version
     stage_dir = os.path.join(cfg["staging_dir"], version)
@@ -530,48 +629,88 @@ def cmd_publish(cfg, args, status):
     if not os.path.exists(report) or json.load(open(report))["problems"]:
         status.event("publish_refused", version=version)
         return 4
-    remote = cfg.get("publish_remote")
-    if remote:
-        # Publication on the VPS: rsync to releases/<version>.partial, then a remote atomic switch.
-        dest = f"{remote['host']}:{remote['dir']}/releases/{version}.partial/"
-        rc = subprocess.call(["rsync", "-a", "--partial", "--bwlimit=" + str(remote.get("bwlimit_kbps", 0)),
-                              stage_dir + "/", dest])
-        if rc == 0:
-            script = (f"set -e; cd {remote['dir']}; rm -rf releases/{version}; "
-                      f"mv releases/{version}.partial releases/{version}; "
-                      f"ln -sfn releases/{version} .current.tmp; mv -T .current.tmp current; "
-                      f"ls -1 releases | grep -v partial | sort | head -n -{cfg['keep_releases']} | "
-                      f"sed 's#^#releases/#' | xargs -r rm -rf")
-            rc = subprocess.call(["ssh", remote["host"], script])
+    signed = write_signed_manifest(stage_dir, version, cfg.get("signing_key"),
+                                   {"osm_timestamp": cfg.get("_osm_timestamp"), "generator": cfg.get("generator_commit")})
+    if cfg.get("publish_remote") and not signed:
+        status.event("publish_refused_unsigned", version=version)
+        return 4
+    if cfg.get("publish_remote"):
+        rc = publish_remote(cfg, stage_dir, version, status)
     else:
         publish_local(stage_dir, cfg["publish_dir"], version, cfg["keep_releases"])
         rc = 0
+    if rc == 0:
+        archive(cfg, stage_dir, version, status)
+        with open(os.path.join(cfg["state_dir"], "last_published"), "w") as f:
+            f.write(version)
     status.update(state="published" if rc == 0 else "publish_failed", published=version if rc == 0 else None)
     status.event("publish", version=version, rc=rc)
     return rc
 
 
+def cmd_rollback(cfg, args, status):
+    """Serve the previous valid release again (VPS), e.g. after a bad report from the field."""
+    remote = cfg.get("publish_remote")
+    if not remote:
+        status.event("rollback_unsupported_local")
+        return 2
+    rc = subprocess.call(ssh_cmd(remote) + [remote["host"], remote.get("activate_cmd", "voltmaps-vps") + " rollback"])
+    status.event("rollback", rc=rc)
+    return rc
+
+
 # -------------------------------------------------------------------------------------------- run
 def cmd_run(cfg, args, status):
-    status.update(state="started", started=now_iso())
-    for step in (cmd_fetch, cmd_generate, cmd_validate, cmd_publish):
+    """fetch → generate → validate → publish, resumable across days.
+
+    The first run of a release writes state/run_version; a run started later (next day, after the
+    PC was off) finds it and continues the same release: same OSM data, finished zones skipped,
+    unfinished regions resumed from their last stage. It is removed once published."""
+    pin = os.path.join(cfg["state_dir"], "run_version")
+    steps = [cmd_fetch, cmd_generate, cmd_validate, cmd_publish]
+    if os.path.exists(pin) and not args.explicit_version:
+        args.version = open(pin).read().strip()
+        steps = steps[1:]  # never mix two OSM states in one release
+        status.event("run_resumed", version=args.version)
+    status.update(state="started", started=now_iso(), version=args.version)
+    for step in steps:
         rc = step(cfg, args, status)
         if rc != 0:
             status.event("run_stopped", step=step.__name__, rc=rc)
             return rc
+        if step is cmd_fetch:
+            with open(pin, "w") as f:
+                f.write(args.version)
+    if os.path.exists(pin):
+        os.remove(pin)
     return 0
+
+
+def cmd_due(cfg, args, status):
+    """Exit 0 when a monthly release is due (none published this month), 1 otherwise. Used by the
+    daily scheduler trigger, so a PC that was off on the 1st catches up on the next start."""
+    pin = os.path.join(cfg["state_dir"], "run_version")
+    if os.path.exists(pin):
+        return 0  # an interrupted run must be finished
+    last = os.path.join(cfg["state_dir"], "last_published")
+    month = dt.date.today().strftime("%y%m")
+    if os.path.exists(last) and open(last).read().strip()[:4] == month:
+        return 1
+    return 0 if dt.date.today().day >= cfg.get("run_from_day", 1) else 1
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=os.environ.get("VOLTMAPS_CONFIG", DEFAULT_CONFIG))
-    ap.add_argument("command", choices=["plan", "fetch", "generate", "validate", "publish", "run", "status"])
+    ap.add_argument("command", choices=["plan", "fetch", "generate", "validate", "publish", "rollback", "run",
+                                        "status", "resources", "due"])
     ap.add_argument("--zone", help="zone ids, comma separated")
     ap.add_argument("--regions", help="region names, comma separated (targeted build)")
     ap.add_argument("--version", help="release version YYMMDD (default: today)")
     ap.add_argument("--full", action="store_true", help="fetch: download the whole extract again")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
+    args.explicit_version = bool(args.version)
     if not args.version:
         args.version = dt.date.today().strftime("%y%m%d")
     status = Status(os.path.join(cfg["state_dir"], "status.json"))
@@ -580,9 +719,16 @@ def main(argv=None):
         return 0
     if args.command == "plan":
         return cmd_plan(cfg, args)
+    if args.command == "due":
+        return cmd_due(cfg, args, status)
+    if args.command == "resources":
+        cpus, mem = resources(cfg)
+        print(json.dumps({"cpus": cpus, "memory_gb": round(mem, 1), "regions_in_parallel": adaptive_workers(cfg),
+                          "cgroup": cgroup_limits()}))
+        return 0
     with Lock(os.path.join(cfg["state_dir"], "voltmaps.lock")):
         return {"fetch": cmd_fetch, "generate": cmd_generate, "validate": cmd_validate,
-                "publish": cmd_publish, "run": cmd_run}[args.command](cfg, args, status)
+                "publish": cmd_publish, "rollback": cmd_rollback, "run": cmd_run}[args.command](cfg, args, status)
 
 
 if __name__ == "__main__":

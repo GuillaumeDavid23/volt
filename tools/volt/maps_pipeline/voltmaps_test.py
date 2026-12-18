@@ -126,6 +126,7 @@ class PublishTest(unittest.TestCase):
                 st = os.path.join(d, "staging", v)
                 os.makedirs(st)
                 open(os.path.join(st, "A.mwm"), "w").write(v)
+                voltmaps.write_signed_manifest(st, v, None)
                 voltmaps.publish_local(st, pub, v, keep=2)
             self.assertEqual(os.readlink(os.path.join(pub, "current")), os.path.join("releases", "261225"))
             self.assertEqual(sorted(os.listdir(os.path.join(pub, "releases"))), ["261218", "261225"])
@@ -145,10 +146,72 @@ class StatusTest(unittest.TestCase):
 
 
 class WorkersTest(unittest.TestCase):
+    def setUp(self):
+        # Deterministic host: 64 CPUs, 128 GB, no container limit.
+        self._orig = voltmaps.resources
+
+        def fake(cfg):
+            return int(min(cfg.get("cpus") or 64, 64)), min(cfg.get("memory_gb") or 128, 128)
+
+        voltmaps.resources = fake
+
+    def tearDown(self):
+        voltmaps.resources = self._orig
+
     def test_memory_bounds_parallelism(self):
         self.assertEqual(voltmaps.adaptive_workers({"cpus": 6, "memory_gb": 5, "memory_per_region_gb": 2}), 2)
         self.assertEqual(voltmaps.adaptive_workers({"cpus": 4, "memory_gb": 64, "memory_per_region_gb": 1}), 4)
         self.assertEqual(voltmaps.adaptive_workers({"cpus": 4, "memory_gb": 0.5, "memory_per_region_gb": 1}), 1)
+
+
+class RunResumeTest(unittest.TestCase):
+    """A run interrupted after fetch resumes the same release the next day, without fetching."""
+
+    def test_resume_keeps_version_and_skips_fetch(self):
+        import argparse
+        import datetime as dt
+        calls = []
+        orig = (voltmaps.cmd_fetch, voltmaps.cmd_generate, voltmaps.cmd_validate, voltmaps.cmd_publish)
+
+        def step(name, rc=0):
+            def f(cfg, args, status):
+                calls.append((name, args.version))
+                return rc() if callable(rc) else rc
+            return f
+
+        fail = {"generate": True}
+        voltmaps.cmd_fetch = step("fetch")
+        voltmaps.cmd_generate = step("generate", lambda: 1 if fail["generate"] else 0)
+        voltmaps.cmd_validate = step("validate")
+        voltmaps.cmd_publish = step("publish")
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                cfg = {"state_dir": d}
+                st = voltmaps.Status(os.path.join(d, "status.json"))
+                a = argparse.Namespace(version="261201", explicit_version=False)
+                self.assertEqual(voltmaps.cmd_run(cfg, a, st), 1)  # PC switched off during generate
+                self.assertEqual(voltmaps.cmd_due(cfg, a, st), 0)
+                fail["generate"] = False
+                b = argparse.Namespace(version="261203", explicit_version=False)
+                self.assertEqual(voltmaps.cmd_run(cfg, b, st), 0)
+                self.assertEqual(calls[2:], [("generate", "261201"), ("validate", "261201"), ("publish", "261201")])
+                self.assertFalse(os.path.exists(os.path.join(d, "run_version")))
+                open(os.path.join(d, "last_published"), "w").write(dt.date.today().strftime("%y%m") + "01")
+                self.assertEqual(voltmaps.cmd_due(cfg, b, st), 1)
+        finally:
+            voltmaps.cmd_fetch, voltmaps.cmd_generate, voltmaps.cmd_validate, voltmaps.cmd_publish = orig
+
+
+class ResourcesTest(unittest.TestCase):
+    def test_env_and_host_caps(self):
+        os.environ["VOLTMAPS_CPUS"] = "1"
+        try:
+            cpus, mem = voltmaps.resources({"cpus": 99, "memory_gb": 1e6})
+        finally:
+            del os.environ["VOLTMAPS_CPUS"]
+        self.assertEqual(cpus, 1)
+        with open("/proc/meminfo") as f:
+            self.assertLessEqual(mem, int(f.readline().split()[1]) / 1048576)
 
 
 if __name__ == "__main__":

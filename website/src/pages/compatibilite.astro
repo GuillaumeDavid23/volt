@@ -3,119 +3,346 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Pending from '../components/Pending.astro';
 import StatusLabel from '../components/StatusLabel.astro';
-import { compat, frDate, LEVEL_LABEL, type CompatLevel } from '../lib/content';
+import {
+  ADAPTER_LABEL, compat, ENERGY_LABEL, frDate, LEVEL_LABEL, vehicles,
+  type EnergyLevel, type VehicleRow, type VehicleVersion,
+} from '../lib/content';
 
 const c = compat();
+const v = vehicles();
 const nf = new Intl.NumberFormat('fr-FR');
-const LEVELS: CompatLevel[] = ['tested', 'simulated', 'theoretical', 'unsupported'];
-const isLevel = (l: string): l is CompatLevel => (LEVELS as string[]).includes(l);
-const lvlText = (l: string) => (isLevel(l) ? LEVEL_LABEL[l] : l);
+const dec = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const profileName = new Map((c?.obdProfiles ?? []).map((p) => [p.id, p.name]));
+const triedOnCar = new Set((c?.obdProfiles ?? []).filter((p) => p.realCar).map((p) => p.id));
+const obdCount = c?.obdProfiles?.length ?? 0;
+
+// Same normalisation as the app's catalogue search (VehicleCatalog.normalize), then without spaces: "e208" finds "e-208".
+const norm = (s: string) => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const yearsText = (years: number[], open: boolean) => {
+  const a = years[0];
+  const b = years[years.length - 1];
+  if (open) return `depuis ${a}`;
+  return a === b ? `${a}` : `${a} à ${b}`;
+};
+const factsText = (f: VehicleVersion['facts']) => {
+  if (!f) return '';
+  const parts: string[] = [];
+  if (f.usableKwh != null) parts.push(`batterie de ${dec.format(f.usableKwh)} kWh utiles`);
+  if (f.dcKw != null) parts.push(`recharge rapide jusqu'à ${nf.format(f.dcKw)} kW`);
+  if (f.acKw != null) parts.push(`borne classique jusqu'à ${dec.format(f.acKw)} kW`);
+  if (f.wltpKm != null) parts.push(`${nf.format(f.wltpKm)} km annoncés (WLTP)`);
+  return parts.join(' · ');
+};
+const ENERGY_NOTE: Record<EnergyLevel, string> = {
+  detailed: '',
+  partly: "Fiche corrigée par VoltNav, avec les paramètres du Kona 48 kWh : aérodynamique du constructeur, surface frontale estimée.",
+  catalogue: '',
+  manual: "Pas dans le catalogue : saisissez la capacité de la batterie et la consommation dans Mes véhicules.",
+};
+const versionName = (r: VehicleRow, x: VehicleVersion) => x.label || (x.source === 'catalogue' ? `${r.model}, fiche du catalogue` : r.model);
+const searchKey = (r: VehicleRow) => norm([r.make, r.model, ...r.aliases, ...r.versions.map((x) => x.label)].join(' '));
+const rowYears = (r: VehicleRow) => {
+  const ys = new Set(r.years);
+  return [...ys].join(' ');
+};
+const rowTried = (r: VehicleRow) => r.versions.some((x) => x.obd.some((o) => !o.platform && triedOnCar.has(o.profile)));
+const mixedObd = (r: VehicleRow) => new Set(r.versions.map((x) => x.obd[0]?.level ?? 'unsupported')).size > 1;
+const hasProfileAndCatalogue = (r: VehicleRow) => r.versions.some((x) => x.source === 'voltnav') && r.versions.some((x) => x.source === 'catalogue');
 ---
-<Base title="Compatibilité" description="Véhicules et adaptateurs OBD2 compatibles avec VoltNav, avec le niveau de vérification de chacun.">
-  <PageHead rubric="Compatibilité" title="Véhicules, adaptateurs et plateformes." lede="VoltNav fonctionne sans adaptateur, sur Android. La lecture OBD2 est facultative et sa compatibilité dépend de chaque voiture et de chaque adaptateur." />
-  <div class="paper body">
+<Base title="Compatibilité" description="Votre voiture électrique et VoltNav : navigation, profil de batterie et lecture OBD2, modèle par modèle, avec ce qui a vraiment été essayé.">
+  <PageHead rubric="Compatibilité" title="Votre voiture et VoltNav." lede="Trois questions différentes : VoltNav peut-il vous guider ? Connaît-il votre batterie ? Peut-il la lire tout seul ? À la première, la réponse est toujours oui." />
+  <div class="paper body cp">
     <div class="wrap stack" style="--flow: var(--space-8)">
-      {!c && <Pending />}
-      <section aria-labelledby="plateformes">
-        <h2 id="plateformes">Plateformes</h2>
-        <ul class="rows" role="list">
-          <li><b>Android</b><StatusLabel status="test-prive" text="Test privé" /><span class="note">Test privé auprès de proches, pas encore publié sur Google Play.</span></li>
-          <li><b>Android Auto</b><StatusLabel status="test-prive" text="Dans la version de test" /><span class="note">Présent dans la version de test ; le détail de ce qui a été essayé est sur la page Fonctionnalités.</span></li>
-          <li><b>iPhone et CarPlay</b><span class="lvl" data-l="unsupported">Non disponible</span><span class="note">Pas de version iPhone ni CarPlay : une étude existe, sans développement à ce jour.</span></li>
-        </ul>
+      {!c && !v && <Pending />}
+
+      <section aria-labelledby="niveaux">
+        <h2 id="niveaux">Trois niveaux de compatibilité</h2>
+        <ol class="three" role="list">
+          <li>
+            <p class="n" aria-hidden="true">1</p>
+            <h3>Navigation</h3>
+            <p class="claim">Toutes les voitures.</p>
+            <p>Itinéraire, guidage vocal, cartes sans connexion et bornes de recharge : rien ne dépend du modèle.</p>
+          </li>
+          <li>
+            <p class="n" aria-hidden="true">2</p>
+            <h3>Profil énergétique</h3>
+            <p class="claim">{v ? `${nf.format(v.meta.electricEntries)} versions électriques connues.` : 'Selon votre modèle.'}</p>
+            <p>Ce que VoltNav sait de votre batterie : sa capacité, sa puissance de recharge, sa consommation. Plus le profil est précis, plus l'estimation à l'arrivée est serrée.</p>
+            <details class="more">
+              <summary>Les quatre cas</summary>
+              <dl class="legend">
+                <div><dt><span class="en" data-e="detailed">{ENERGY_LABEL.detailed}</span></dt><dd>Établi par VoltNav à partir de chiffres publiés : courbe de recharge, masse, aérodynamique, chauffage. Les deux Peugeot e-208.</dd></div>
+                <div><dt><span class="en" data-e="partly">{ENERGY_LABEL.partly}</span></dt><dd>Comme ci-dessus, mais une partie des chiffres n'est publiée nulle part et a été estimée : la marge est un peu plus large. Le Hyundai Kona 48 kWh.</dd></div>
+                <div><dt><span class="en" data-e="catalogue">{ENERGY_LABEL.catalogue}</span></dt><dd>Capacité, puissances de recharge et autonomie annoncée viennent du catalogue ouvert OpenEV Data. La consommation et la courbe de recharge en sont déduites, avec des valeurs prudentes pour le reste : l'estimation est plus large, puis se resserre au fil de vos trajets.</dd></div>
+                <div><dt><span class="en" data-e="manual">{ENERGY_LABEL.manual}</span></dt><dd>Votre voiture n'est pas dans le catalogue : entrez la capacité de la batterie et sa consommation dans Mes véhicules. Chaque valeur du catalogue peut aussi y être corrigée.</dd></div>
+              </dl>
+            </details>
+          </li>
+          <li>
+            <p class="n" aria-hidden="true">3</p>
+            <h3>Lecture OBD2</h3>
+            <p class="claim">{obdCount ? `${obdCount} profils, aucun encore validé.` : 'Facultative.'}</p>
+            <p>Avec un petit boîtier branché sous le volant, VoltNav lit le niveau de batterie sans que vous ayez à le saisir. C'est facultatif, et seulement pour les voitures dont nous savons décoder la batterie.</p>
+            <details class="more">
+              <summary>Ce que veut dire chaque niveau</summary>
+              <dl class="legend">
+                <div><dt><span class="lvl" data-l="tested">{LEVEL_LABEL.tested}</span></dt><dd>Niveau de batterie comparé au tableau de bord d'une vraie voiture, à plusieurs niveaux de charge. Aucun véhicule ne l'est encore.</dd></div>
+                <div><dt><span class="lvl" data-l="simulated">{LEVEL_LABEL.simulated}</span></dt><dd>Les demandes viennent de sources publiques et toute la chaîne a été vérifiée sur un simulateur. La valeur lue ne sert qu'après votre accord.</dd></div>
+                <div><dt><span class="lvl" data-l="theoretical">{LEVEL_LABEL.theoretical}</span></dt><dd>Demandes reprises d'une génération ou d'un modèle voisin, sans source pour celui-ci. Le premier essai tranchera.</dd></div>
+                <div><dt><span class="lvl" data-l="unsupported">{LEVEL_LABEL.unsupported}</span></dt><dd>Le boîtier n'est pas interrogé. Tout le reste fonctionne avec le niveau que vous saisissez.</dd></div>
+              </dl>
+            </details>
+          </li>
+        </ol>
       </section>
-      {c?.levels && (
-        <section aria-labelledby="niveaux">
-          <h2 id="niveaux">Niveaux de vérification OBD2</h2>
-          <dl class="levels">
-            {LEVELS.filter((l) => c.levels?.[l]).map((l) => (
-              <div><dt><span class="lvl" data-l={l}>{LEVEL_LABEL[l]}</span></dt><dd>{(c.levels?.[l] ?? '').replace(/^[^:]{1,40}:\s*/, '')}</dd></div>
-            ))}
-          </dl>
-        </section>
-      )}
-      {c?.vehicles && c.vehicles.length > 0 && (
-        <section aria-labelledby="vehicules">
-          <h2 id="vehicules">Véhicules lus en OBD2</h2>
-          <ul class="cards" role="list">
-            {c.vehicles.map((v) => (
-              <li>
-                <div class="c-head"><h3>{v.name}</h3><span class="lvl" data-l={v.level}>{lvlText(v.level)}</span></div>
-                {v.samePlatform && v.samePlatform.length > 0 && <p class="note">Même plateforme : {v.samePlatform.join(', ')}</p>}
-                {v.reads && v.reads.length > 0 && <p><span class="k">Données lues</span>{v.reads.join(', ')}</p>}
-                {v.usedForNavigation && v.usedForNavigation.length > 0 && <p><span class="k">Utilisé pour la navigation</span>{v.usedForNavigation.join(', ')}</p>}
-                {v.fieldTest && <details class="more"><summary>Essais</summary><p>{v.fieldTest}</p></details>}
+
+      {v && (
+        <section aria-labelledby="vehicules" class="finder" data-finder>
+          <div class="f-head">
+            <h2 id="vehicules">Trouver votre voiture</h2>
+            <p class="intro">Les {nf.format(v.rows.length)} modèles électriques que l'application connaît, avec leurs années. Les détails de chaque version s'ouvrent sous la ligne.</p>
+          </div>
+          <div class="search" data-search hidden>
+            <label for="q">Marque, modèle ou année</label>
+            <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="ex. e-208, Kona 2024, Tesla" aria-describedby="q-count" />
+            <label class="only"><input type="checkbox" data-only-obd /> Seulement les voitures lisibles en OBD2</label>
+            <p id="q-count" class="count" role="status" aria-live="polite" data-count></p>
+          </div>
+          <div class="none" data-none hidden>
+            <p><b>Aucun modèle ne correspond.</b> Ce n'est pas un problème pour rouler :</p>
+            <ul>
+              <li>la navigation fonctionne avec toutes les voitures, électriques ou non ;</li>
+              <li>pour les estimations de batterie, entrez vous-même la capacité et la consommation de votre voiture dans Mes véhicules, puis le niveau de batterie au départ.</li>
+            </ul>
+            <p class="note">Vérifiez l'orthographe, ou cherchez seulement la marque.</p>
+          </div>
+          <div class="v-cols" aria-hidden="true"><span>Modèle</span><span>Navigation</span><span>Profil énergétique</span><span>Lecture OBD2</span></div>
+          <ul class="vlist" role="list" data-list>
+            {v.rows.map((r) => (
+              <li class="veh" id={`v-${r.id}`} data-q={searchKey(r)} data-y={rowYears(r)} data-obd={r.obd}>
+                <div class="v-id">
+                  <p class="v-name"><span class="mk">{r.make}</span> <b>{r.model}</b></p>
+                  <p class="v-years">{yearsText(r.years, r.open)}{r.aliases.length > 0 && <> · aussi {r.aliases.join(', ')}</>}</p>
+                </div>
+                <dl class="v-lv">
+                  <div><dt>Navigation</dt><dd><span class="ok">Oui</span></dd></div>
+                  <div><dt>Profil énergétique</dt><dd><span class="en" data-e={r.energy}>{ENERGY_LABEL[r.energy]}</span></dd></div>
+                  <div><dt>Lecture OBD2</dt><dd><span class="lvl" data-l={r.obd}>{LEVEL_LABEL[r.obd]}</span>{r.obd !== 'unsupported' && (r.obdPlatform || mixedObd(r) || rowTried(r)) && <span class="sub">{rowTried(r) ? '1er essai sur voiture, validation à terminer' : r.obdPlatform ? 'même plateforme, à confirmer' : 'selon la version'}</span>}</dd></div>
+                </dl>
+                <details class="v-more">
+                  <summary>Détails<span class="visually-hidden"> : {r.make} {r.model}</span></summary>
+                  {hasProfileAndCatalogue(r) && <p class="tip">Dans Mes véhicules, choisissez le profil VoltNav, proposé en tête de liste : les fiches du catalogue ouvert utilisent des valeurs génériques.</p>}
+                  <ul class="versions" role="list">
+                    {r.versions.map((x) => (
+                      <li>
+                        <p class="vv-name"><b>{versionName(r, x)}</b> <span class="vv-y">{yearsText(x.years, x.open)}</span></p>
+                        <p><span class="k">Profil énergétique</span> {ENERGY_LABEL[x.energy]}{factsText(x.facts) && <> : {factsText(x.facts)}</>}{x.source === 'catalogue' && ' (catalogue OpenEV Data)'}.</p>
+                        {(x.note || ENERGY_NOTE[x.energy]) && <p class="nt">{x.note || ENERGY_NOTE[x.energy]}</p>}
+                        <p><span class="k">Lecture OBD2</span> {x.obd.length === 0 ? LEVEL_LABEL.unsupported + '.' : x.obd.map((o, i) => (
+                          <>{i > 0 && ' ; ou '}profil « {profileName.get(o.profile) ?? o.profile} » : {LEVEL_LABEL[o.level].toLowerCase()}{o.platform && ', écrit pour la e-208 de même plateforme, à confirmer'}{!o.platform && triedOnCar.has(o.profile) && ', premier essai sur une vraie voiture, validation à terminer'}</>
+                        ))}{x.obd.length > 0 && '.'}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </li>
             ))}
           </ul>
+          <details class="more src">
+            <summary>D'où vient cette liste</summary>
+            <p>Elle est tirée du catalogue intégré à l'application ({nf.format(v.meta.catalogEntries)} fiches) et de ses profils propres. Sources du catalogue : {v.meta.sources.map((s) => `${s.name} (${s.licence})`).join(', ')}. Les {nf.format(v.meta.nonElectricEntries)} fiches thermiques et hybrides de l'ADEME n'y figurent pas : elles servent seulement à chiffrer le carburant d'un trajet.</p>
+            <p>Les chiffres du catalogue sont ceux publiés pour chaque modèle, pas des mesures de VoltNav. Ils sont inégaux d'un modèle à l'autre ; chacun peut être corrigé dans Mes véhicules.</p>
+          </details>
         </section>
       )}
-      {c?.adapters && c.adapters.length > 0 && (
-        <section aria-labelledby="adaptateurs">
-          <h2 id="adaptateurs">Adaptateurs</h2>
-          <ul class="rows" role="list">
-            {c.adapters.map((a) => <li><b>{a.name}</b><span class="lvl" data-l={a.level}>{lvlText(a.level)}</span><span class="note">{a.detail}</span></li>)}
+
+      {c?.obdProfiles && c.obdProfiles.length > 0 && (
+        <section aria-labelledby="obd2">
+          <h2 id="obd2">Lecture OBD2 : où on en est</h2>
+          <p class="intro">Une seule voiture a été branchée pour de vrai : une Peugeot e-208 de 2020. Aucune n'est encore validée.</p>
+          <ul class="cards" role="list">
+            {c.obdProfiles.map((p) => (
+              <li>
+                <div class="c-head"><h3>{p.name}</h3><span class="lvl" data-l={p.level}>{LEVEL_LABEL[p.level]}</span></div>
+                <p class="real">{p.realCar ? 'Premier essai sur une vraie voiture, validation à terminer.' : 'Jamais essayé sur une vraie voiture.'}</p>
+                {p.alsoFor && <p class="note">{p.alsoFor}</p>}
+                <details class="more">
+                  <summary>En détail</summary>
+                  {p.realCar && <p>{p.realCar}</p>}
+                  {p.reads && p.reads.length > 0 && <p><span class="k">Ce qui est lu</span>{p.reads.join(', ')}.</p>}
+                  <p><span class="k">Ce qui sert à la navigation</span>Le niveau de batterie seulement, après votre accord{p.level === 'theoretical' && ' et avec un avertissement'}.</p>
+                </details>
+              </li>
+            ))}
           </ul>
+          {c.adapters && c.adapters.length > 0 && (
+            <>
+              <h3 class="sub-h" id="adaptateurs">Boîtiers OBD2</h3>
+              <ul class="rows" role="list">
+                {c.adapters.map((a) => <li><b>{a.name}</b><span class="lvl" data-l={a.level}>{ADAPTER_LABEL[a.level]}</span><span class="note">{a.detail}</span></li>)}
+              </ul>
+            </>
+          )}
+          {c.notes && c.notes.length > 0 && (
+            <details class="more notes-d">
+              <summary>Sécurité et bon usage</summary>
+              <ul class="notes">{c.notes.map((n) => <li>{n}</li>)}</ul>
+            </details>
+          )}
         </section>
       )}
-      {c?.catalogue?.count != null && (
-        <section aria-labelledby="catalogue" class="veh">
-          <div>
-            <h2 id="catalogue">Catalogue de véhicules</h2>
-            {c.catalogue.note && <p>{c.catalogue.note}</p>}
-            {c.catalogue.source && <p class="note">Source : {c.catalogue.source}</p>}
-          </div>
-          <p class="big">
-            <span class="num">{nf.format(c.catalogue.count)}</span>
-            <span>modèles dans l'app{c.catalogue.electric != null && <>, dont {nf.format(c.catalogue.electric)} électriques</>}</span>
-          </p>
-        </section>
-      )}
-      {c?.notes && c.notes.length > 0 && (
-        <section aria-labelledby="a-savoir">
-          <h2 id="a-savoir">À savoir</h2>
-          <ul class="notes">{c.notes.map((n) => <li>{n}</li>)}</ul>
-        </section>
-      )}
-      {c?.updated && <p class="note">État au {frDate(c.updated)}.</p>}
+
+      <section aria-labelledby="plateformes">
+        <h2 id="plateformes">Téléphones et écrans de voiture</h2>
+        <ul class="rows" role="list">
+          <li><b>Android</b><StatusLabel status="test-prive" text="Alpha privée en cours" /><span class="note">Essayé par un petit groupe de testeurs. Pas encore sur Google Play.</span></li>
+          <li><b>Android Auto</b><StatusLabel status="test-prive" text="Dans l'alpha, non validé" /><span class="note">L'application s'affiche dans Android Auto, mais le seul essai en voiture s'est terminé par un plantage, corrigé depuis sans nouvel essai.</span></li>
+          <li><b>iPhone et CarPlay</b><span class="lvl" data-l="unsupported">Non disponible</span><span class="note">Pas de version iPhone ni CarPlay : une étude existe, sans développement à ce jour.</span></li>
+        </ul>
+      </section>
+
+      {c?.updated && <p class="note">État au {frDate(c.updated)}, d'après le code de l'application.</p>}
     </div>
   </div>
 </Base>
-<style>
-  .body { padding-block: var(--space-8) var(--space-9); }
-  h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
-  .intro { max-width: var(--measure); color: var(--ink-2); margin-bottom: var(--space-5); }
-  .note { color: var(--ink-3); font-size: var(--step--1); }
-  .rows li { display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(10rem, 14rem) 1fr; gap: var(--space-2) var(--space-5); padding-block: var(--space-4); border-top: 1px solid var(--paper-3); align-items: baseline; }
-  @media (max-width: 44rem) { .rows li { grid-template-columns: 1fr; } }
-  .veh { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-7); align-items: end; border-top: 2px solid var(--ink); padding-top: var(--space-6); }
-  .veh p { max-width: var(--measure); color: var(--ink-2); margin-top: var(--space-3); }
-  .big { display: grid; justify-items: end; text-align: right; }
-  .big .num { font-size: var(--step-5); line-height: 0.9; color: var(--nav-blue-ink); }
-  .big span:last-child { color: var(--ink-3); font-size: var(--step--1); }
-  @media (max-width: 44rem) { .veh { grid-template-columns: 1fr; } .big { justify-items: start; text-align: left; } }
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: var(--step--1); min-width: 40rem; }
-  th, td { text-align: left; padding: var(--space-3) var(--space-4) var(--space-3) 0; border-bottom: 1px solid var(--paper-3); vertical-align: top; }
-  thead th { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); border-bottom: 2px solid var(--ink); }
-  tbody th { font-weight: 650; font-size: var(--step-0); }
-  .lvl { display: inline-flex; gap: 0.45em; align-items: baseline; font-size: var(--step--1); font-weight: 600; white-space: nowrap; color: var(--ink-3); }
-  .lvl::before { content: ''; width: 0.55em; height: 0.55em; flex: none; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-  .lvl[data-l='tested'] { color: var(--energy-ink); }
-  .lvl[data-l='tested']::before { clip-path: circle(50%); }
-  .lvl[data-l='simulated'] { color: var(--electric-ink); }
-  .lvl[data-l='simulated']::before { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
-  .lvl[data-l='theoretical'] { color: var(--amber-ink); }
-  .lvl[data-l='theoretical']::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-  .lvl[data-l='unsupported']::before { clip-path: inset(30% 0 round 1px); }
-  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-5); }
-  .levels dd { margin: var(--space-2) 0 0; color: var(--ink-2); font-size: var(--step--1); }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--space-5); }
-  .cards > li { border-top: 2px solid var(--ink); padding-top: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
-  .cards p { color: var(--ink-2); font-size: var(--step--1); }
-  .c-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); align-items: baseline; }
-  .c-head h3 { font-size: var(--step-1); }
-  .k { display: block; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 650; }
-  .cards details p { margin-top: var(--space-3); }
-  .notes { padding-left: 1.1rem; display: grid; gap: var(--space-2); max-width: var(--measure); color: var(--ink-2); }
+<script>
+  // Progressive enhancement: without JavaScript the whole list stays visible and the search field stays hidden.
+  const root = document.querySelector<HTMLElement>('[data-finder]');
+  if (root) {
+    const box = root.querySelector<HTMLElement>('[data-search]');
+    const input = root.querySelector<HTMLInputElement>('#q');
+    const only = root.querySelector<HTMLInputElement>('[data-only-obd]');
+    const count = root.querySelector<HTMLElement>('[data-count]');
+    const none = root.querySelector<HTMLElement>('[data-none]');
+    const rows = [...root.querySelectorAll<HTMLElement>('[data-list] > li')].map((el) => ({
+      el,
+      q: el.dataset['q'] ?? '',
+      years: new Set((el.dataset['y'] ?? '').split(' ')),
+      obd: el.dataset['obd'] !== 'unsupported',
+    }));
+    const norm = (s: string) => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+    const plural = (n: number) => (n > 1 ? `${n} modèles affichés` : n === 1 ? '1 modèle affiché' : 'Aucun modèle affiché');
+    const apply = () => {
+      // Words are matched without spaces or dashes ("e208" = "e-208"); a 4-digit year must be one of the model's years.
+      const words = norm(input?.value ?? '').split(/[^a-z0-9]+/).filter(Boolean);
+      const years = words.filter((w) => /^(19|20)\d\d$/.test(w));
+      const rest = words.filter((w) => !years.includes(w)).join(' ');
+      let shown = 0;
+      for (const r of rows) {
+        const textOk = rest.split(' ').every((w) => r.q.includes(w)) || r.q.includes(rest.replace(/ /g, ''));
+        const ok = textOk && years.every((y) => r.years.has(y)) && (!only?.checked || r.obd);
+        r.el.hidden = !ok;
+        if (ok) shown++;
+      }
+      if (count) count.textContent = plural(shown);
+      if (none) none.hidden = shown > 0;
+    };
+    if (box && input) {
+      box.hidden = false;
+      input.addEventListener('input', apply);
+      only?.addEventListener('change', apply);
+      apply();
+    }
+  }
+</script>
+<!-- Global but rooted at .cp: scoped styles would tag each of the thousands of list nodes with an attribute. -->
+<style is:global>
+  .cp {
+    &.body { padding-block: var(--space-8) var(--space-9); }
+    h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
+    .intro { max-width: var(--measure); color: var(--ink-2); margin-bottom: var(--space-5); }
+    .note { color: var(--ink-3); font-size: var(--step--1); }
+    .k { display: block; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 650; }
+
+    .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+    @media (max-width: 60rem) { .three { grid-template-columns: 1fr; } }
+    .three > li { border-top: 2px solid var(--ink); padding-top: var(--space-4); display: grid; gap: var(--space-3); }
+    .three .n { font-size: var(--step-3); font-weight: 750; font-stretch: 75%; line-height: 1; color: var(--nav-blue-ink); font-variant-numeric: tabular-nums; }
+    .three h3 { font-size: var(--step-1); }
+    .three .claim { font-weight: 650; }
+    .three p { color: var(--ink-2); max-width: 46ch; }
+    .legend { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+    .legend dd { margin: var(--space-1) 0 0; color: var(--ink-2); font-size: var(--step--1); }
+
+    .finder { border-top: 2px solid var(--ink); padding-top: var(--space-6); }
+    .search { display: grid; grid-template-columns: minmax(0, 28rem) auto; gap: var(--space-2) var(--space-5); align-items: end; margin-bottom: var(--space-5); }
+    .search[hidden] { display: none; }
+    .search > label[for='q'] { grid-column: 1 / -1; font-weight: 650; }
+    .search input[type='search'] {
+      font: inherit; font-size: var(--step-0); width: 100%; padding: 0.7em 0.9em; border-radius: var(--radius-m, 10px);
+      border: 2px solid var(--ink-3); background: #fff; color: var(--ink);
+    }
+    .search input[type='search']:focus-visible { border-color: var(--nav-blue); outline-offset: 2px; }
+    .only { display: inline-flex; gap: 0.5em; align-items: center; font-size: var(--step--1); color: var(--ink-2); padding-bottom: 0.8em; cursor: pointer; }
+    .only input { width: 1.15em; height: 1.15em; accent-color: var(--nav-blue); }
+    .count { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--step--1); }
+    @media (max-width: 44rem) { .search { grid-template-columns: 1fr; } .only { padding-bottom: 0; } }
+    .none { border-left: 3px solid var(--amber); background: var(--paper-2); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-5); display: grid; gap: var(--space-2); max-width: var(--measure); }
+    .none[hidden] { display: none; }
+    .none ul { padding-left: 1.1rem; display: grid; gap: var(--space-1); color: var(--ink-2); }
+
+    .v-cols, .veh { display: grid; grid-template-columns: minmax(12rem, 1.3fr) minmax(6rem, 0.6fr) minmax(10rem, 1fr) minmax(11rem, 1fr); gap: var(--space-2) var(--space-5); }
+    .v-cols { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 650; padding-bottom: var(--space-2); border-bottom: 2px solid var(--ink); }
+    .veh { padding-block: var(--space-3); border-bottom: 1px solid var(--paper-3); align-items: baseline; }
+    .veh[hidden] { display: none; }
+    .v-name { font-size: var(--step-0); }
+    .v-name .mk { color: var(--ink-2); }
+    .v-years { color: var(--ink-3); font-size: var(--step--1); }
+    .v-lv { display: contents; }
+    .v-lv > div { min-width: 0; }
+    .v-lv dt { display: none; }
+    .v-lv dd { margin: 0; display: grid; gap: 0.1em; }
+    .sub { font-size: 0.78rem; color: var(--ink-3); }
+    .ok { font-size: var(--step--1); font-weight: 600; color: var(--energy-ink); display: inline-flex; gap: 0.45em; align-items: baseline; }
+    .ok::before { content: ''; width: 0.55em; height: 0.55em; background: currentColor; clip-path: circle(50%); }
+    .v-more { grid-column: 1 / -1; }
+    .v-more > summary { cursor: pointer; font-size: var(--step--1); font-weight: 600; color: var(--nav-blue-ink); width: fit-content; }
+    .v-more[open] > summary { margin-bottom: var(--space-3); }
+    .tip { font-size: var(--step--1); color: var(--ink-2); border-left: 3px solid var(--nav-blue); padding-left: var(--space-3); margin-bottom: var(--space-3); max-width: var(--measure); }
+    .versions { display: grid; gap: var(--space-3); padding-left: var(--space-4); border-left: 1px solid var(--paper-3); }
+    .versions li { display: grid; gap: var(--space-1); font-size: var(--step--1); color: var(--ink-2); max-width: 72ch; }
+    .versions .k { display: inline; margin-right: 0.4em; }
+    .vv-name { color: var(--ink); }
+    .vv-y { color: var(--ink-3); font-weight: 400; }
+    .nt { color: var(--ink-3); }
+    @media (max-width: 52rem) {
+      .v-cols { display: none; }
+      .veh { grid-template-columns: 1fr; border-bottom: 0; border-top: 1px solid var(--paper-3); padding-block: var(--space-4); }
+      .v-lv { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); }
+      .v-lv > div { display: contents; }
+      .v-lv dt { display: block; font-size: var(--step--1); color: var(--ink-3); }
+    }
+    .src { margin-top: var(--space-6); }
+    .src p { max-width: var(--measure); color: var(--ink-2); font-size: var(--step--1); margin-top: var(--space-3); }
+
+    .rows li { display: grid; grid-template-columns: minmax(10rem, 16rem) minmax(10rem, 14rem) 1fr; gap: var(--space-2) var(--space-5); padding-block: var(--space-4); border-top: 1px solid var(--paper-3); align-items: baseline; }
+    @media (max-width: 44rem) { .rows li { grid-template-columns: 1fr; } }
+    .lvl, .en { display: inline-flex; gap: 0.45em; align-items: baseline; font-size: var(--step--1); font-weight: 600; color: var(--ink-3); }
+    .lvl::before, .en::before { content: ''; width: 0.55em; height: 0.55em; flex: none; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+    .lvl[data-l='tested'] { color: var(--energy-ink); }
+    .lvl[data-l='tested']::before { clip-path: circle(50%); }
+    .lvl[data-l='simulated'] { color: var(--electric-ink); }
+    .lvl[data-l='simulated']::before { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+    .lvl[data-l='theoretical'] { color: var(--amber-ink); }
+    .lvl[data-l='theoretical']::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    .lvl[data-l='unsupported']::before, .en[data-e='manual']::before { clip-path: inset(30% 0 round 1px); }
+    .en[data-e='detailed'] { color: var(--energy-ink); }
+    .en[data-e='detailed']::before { clip-path: circle(50%); }
+    .en[data-e='partly'] { color: var(--energy-ink); }
+    .en[data-e='partly']::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%); }
+    .en[data-e='catalogue'] { color: var(--electric-ink); }
+    .en[data-e='catalogue']::before { clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: var(--space-5); }
+    .cards > li { border-top: 2px solid var(--ink); padding-top: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
+    .cards p { color: var(--ink-2); font-size: var(--step--1); }
+    .cards .real { color: var(--ink); font-size: var(--step-0); }
+    .cards details p { margin-top: var(--space-3); }
+    .c-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); align-items: baseline; }
+    .c-head h3 { font-size: var(--step-1); }
+    .sub-h { font-size: var(--step-1); margin: var(--space-7) 0 var(--space-3); }
+    .notes-d { margin-top: var(--space-6); }
+    .notes { padding-left: 1.1rem; display: grid; gap: var(--space-2); max-width: var(--measure); color: var(--ink-2); margin-top: var(--space-3); }
+  }
 </style>

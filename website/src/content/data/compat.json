@@ -1,102 +1,75 @@
 {
   "updated": "2026-12-18",
-  "levels": {
-    "tested": "Testé physiquement : niveau de batterie validé contre le tableau de bord d'une vraie voiture, selon le protocole (trois niveaux de batterie).",
-    "simulated": "Simulé : requêtes et formules tirées de sources publiques, chaîne complète vérifiée contre le simulateur. Utilisé en navigation seulement après votre accord dans le laboratoire OBD2.",
-    "theoretical": "Théorique : requêtes empruntées à une génération ou une plateforme voisine, sans source pour ce véhicule. Le premier essai tranche.",
-    "unsupported": "Non pris en charge : aucun profil, l'adaptateur n'est pas interrogé. VoltNav fonctionne normalement avec le niveau saisi à la main."
-  },
-  "vehicles": [
+  "reference": "Alpha en cours, branche claude/project-thread-gm7j0x au commit 7f0a2b4f",
+  "obdProfiles": [
     {
-      "profile": "peugeot-e208-2020",
-      "name": "Peugeot e-208 (2019-2023, 50 kWh)",
-      "samePlatform": ["Peugeot e-2008", "Opel/Vauxhall Corsa-e", "Opel Mokka-e", "DS 3 E-Tense (mêmes années)"],
+      "id": "peugeot-e208-2020",
+      "name": "Peugeot e-208 50 kWh (2019-2023)",
+      "alsoFor": "Même plateforme, à confirmer : Peugeot e-2008, Opel Corsa-e et Mokka-e, DS 3 Crossback E-Tense, mêmes années.",
       "level": "simulated",
-      "reads": ["niveau de batterie (BMS)", "tension du pack", "courant du pack", "température moyenne de la batterie", "énergie disponible", "état de santé (SOH)"],
-      "usedForNavigation": ["niveau de batterie, après votre accord"],
-      "fieldTest": "Véhicule de référence des essais. Session réelle le 17/12/2026 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges, 472 réponses valides, niveau comparé une fois au tableau de bord (37,6 %). La validation sur trois niveaux reste à faire, et le décodeur actuel n'a pas encore lu la voiture : le profil reste « simulé » dans l'application.",
-      "evidence": "docs/volt/OBD2_COMPATIBILITY.md ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/ObdVehicleProfile.kt"
+      "realCar": "Premier essai réel le 17/12/2026, sur une e-208 de 2020 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges avec la voiture, 472 réponses valides, niveau de batterie lu à 37,6 % et confirmé une fois sur le tableau de bord. Ce n'est pas encore une validation : la comparaison sur trois niveaux de batterie reste à faire, et le décodeur corrigé depuis n'a pas encore été branché sur la voiture.",
+      "reads": ["niveau de batterie", "tension et courant de la batterie", "température de la batterie", "énergie disponible", "état de santé de la batterie"],
+      "evidence": "docs/volt/OBD2_COMPATIBILITY.md ; docs/volt/OBD2.md (premier relevé réel) ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md ; ObdVehicleProfile.kt (PEUGEOT_E208_2020, aucun signal VEHICLE_VALIDATED)"
     },
     {
-      "profile": "peugeot-e208-2023",
-      "name": "Peugeot e-208 (2023 et après, 51 kWh)",
-      "samePlatform": ["Peugeot e-2008", "Opel Corsa Electric", "Opel Mokka Electric", "DS 3 E-Tense (2023 et après)"],
+      "id": "peugeot-e208-2023",
+      "name": "Peugeot e-208 51 kWh (2023 et après)",
+      "alsoFor": "Même plateforme, à confirmer : Peugeot e-2008, Opel Corsa Electric et Mokka Electric, DS 3 E-Tense, 2023 et après.",
       "level": "theoretical",
-      "reads": ["mêmes requêtes que la génération précédente, non confirmées pour ce modèle"],
-      "usedForNavigation": ["niveau de batterie, après votre accord et avec un avertissement"],
-      "fieldTest": null,
-      "evidence": "docs/volt/OBD2_COMPATIBILITY.md"
+      "realCar": null,
+      "reads": ["les mêmes demandes que la 50 kWh, sans source qui confirme ce modèle"],
+      "evidence": "ObdVehicleProfile.kt (PEUGEOT_E208_2023, toutes les valeurs ASSUMED)"
     },
     {
-      "profile": "hyundai-kona-ev-gen1",
-      "name": "Hyundai Kona Electric (2018-2023)",
-      "samePlatform": [],
+      "id": "hyundai-kona-ev-gen1",
+      "name": "Hyundai Kona Electric 1re génération, 39 ou 64 kWh (2018-2023)",
+      "alsoFor": null,
       "level": "simulated",
-      "reads": ["niveau de batterie (BMS et affiché)", "tension du pack", "courant du pack (signe non précisé par les sources)", "températures mini et maxi de la batterie", "état de santé (SOH)"],
-      "usedForNavigation": ["niveau de batterie, après votre accord"],
-      "fieldTest": null,
-      "note": "Pas de modèle énergétique dédié : les paramètres viennent du garage et de valeurs par défaut.",
-      "evidence": "docs/volt/OBD2_COMPATIBILITY.md ; docs/volt/OBD2.md"
+      "realCar": null,
+      "reads": ["niveau de batterie (celui de la batterie et celui affiché)", "tension et courant de la batterie", "températures de la batterie", "état de santé de la batterie"],
+      "evidence": "ObdVehicleProfile.kt (HYUNDAI_KONA_EV_GEN1) ; docs/volt/OBD2.md"
     },
     {
-      "profile": "hyundai-kona-ev-gen2-48",
-      "name": "Hyundai Kona Electric (2023 et après)",
-      "samePlatform": [],
+      "id": "hyundai-kona-ev-gen2-48",
+      "name": "Hyundai Kona Electric 2e génération (2023 et après)",
+      "alsoFor": null,
       "level": "theoretical",
-      "reads": ["requêtes de la première génération, non confirmées pour ce modèle"],
-      "usedForNavigation": ["niveau de batterie, après votre accord et avec un avertissement"],
-      "fieldTest": null,
-      "evidence": "docs/volt/OBD2_COMPATIBILITY.md"
-    },
-    {
-      "profile": null,
-      "name": "Tout autre véhicule",
-      "samePlatform": [],
-      "level": "unsupported",
-      "reads": [],
-      "usedForNavigation": [],
-      "fieldTest": null,
-      "note": "La navigation, les estimations, la planification des recharges et le coût fonctionnent avec le niveau saisi à la main.",
-      "evidence": "docs/volt/OBD2_COMPATIBILITY.md"
+      "realCar": null,
+      "reads": ["les mêmes demandes que la 1re génération, sans source qui confirme ce modèle"],
+      "evidence": "ObdVehicleProfile.kt (HYUNDAI_KONA_EV_GEN2_48, toutes les valeurs ASSUMED)"
     }
   ],
   "adapters": [
     {
-      "name": "Vgate iCar Pro (ELM327 v2.3), Bluetooth classique",
-      "connection": "Bluetooth classique (SPP)",
+      "name": "Vgate iCar Pro, Bluetooth classique",
       "level": "tested",
-      "detail": "Utilisé en réel sur la e-208 le 17/12/2026 : reconnexion automatique observée, liaison stable pendant trois trajets, une interruption de 98 s sans erreur à analyser. Une commande d'initialisation refusée par l'adaptateur a été retirée depuis.",
+      "detail": "Utilisé sur la e-208 le 17/12/2026 pendant trois trajets : reconnexion automatique, liaison stable. Une commande de démarrage que ce boîtier refusait a été retirée depuis.",
       "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md §2-4"
     },
     {
-      "name": "Adaptateurs Bluetooth basse consommation (BLE), dont Vgate iCar Pro BLE",
-      "connection": "Bluetooth basse consommation (BLE)",
+      "name": "Boîtiers Bluetooth basse consommation (BLE), dont le Vgate iCar Pro BLE",
       "level": "theoretical",
-      "detail": "Pris en charge dans le code, jamais essayé sur un boîtier. Identifiants de service connus par un seul témoignage public, repli générique prévu.",
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/BleSerialProfiles.kt ; docs/volt/ROADMAP.md (Phase 2)"
+      "detail": "Prévus dans l'application, jamais essayés sur un boîtier réel.",
+      "evidence": "BleSerialProfiles.kt ; docs/volt/OBD2.md (Adaptateur BLE)"
     },
     {
-      "name": "Autres adaptateurs ELM327 Bluetooth",
-      "connection": "Bluetooth classique ou BLE",
+      "name": "Autres boîtiers ELM327 Bluetooth",
       "level": "theoretical",
-      "detail": "Le protocole ELM327 est courant, mais la qualité des clones varie beaucoup. Aucun autre modèle n'a été essayé. Les adaptateurs Wi-Fi et USB ne sont pas pris en charge.",
-      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/Elm327.kt"
+      "detail": "Ils parlent le même langage, mais la qualité des copies varie beaucoup. Aucun autre modèle n'a été essayé.",
+      "evidence": "Elm327.kt"
+    },
+    {
+      "name": "Boîtiers Wi-Fi ou USB",
+      "level": "unsupported",
+      "detail": "Pas pris en charge : VoltNav ne se connecte qu'en Bluetooth.",
+      "evidence": "docs/volt/OBD2.md (transports BLE et SPP seulement)"
     }
   ],
-  "catalogue": {
-    "count": 1318,
-    "electric": 760,
-    "combustionAndHybrid": 558,
-    "source": "OpenEV Data (CDLA-Permissive-2.0, véhicules électriques du marché français) et ADEME Car Labelling (Licence Ouverte 2.0, thermiques et hybrides), fichier généré le 16/12/2026",
-    "note": "Le catalogue sert aux estimations, pas à l'OBD2 : un véhicule présent dans le catalogue n'est pas pour autant lisible par l'adaptateur. Les valeurs sont inégales selon les modèles et chacune peut être corrigée dans Mes véhicules.",
-    "evidence": "android/app/src/main/assets/volt/vehicle_catalog.json ; docs/volt/VEHICLE_CATALOG.md"
-  },
   "notes": [
-    "L'OBD2 est facultatif : VoltNav fonctionne entièrement sans adaptateur.",
-    "Lecture seule : seules les requêtes de lecture des services 01, 09 et 22 et les commandes de configuration de l'adaptateur sont autorisées. Aucune écriture, aucun effacement de code défaut, aucune commande d'actionneur.",
-    "Aucune compatibilité universelle : un adaptateur ELM327 parle à presque toutes les voitures, mais les données de la batterie de traction changent selon la plateforme.",
-    "Une valeur lue ne sert à la navigation qu'après votre accord dans le laboratoire OBD2.",
-    "Débranchez l'adaptateur quand vous ne l'utilisez pas : il peut solliciter la batterie 12 V et maintenir des calculateurs éveillés.",
-    "Plusieurs requêtes sont documentées par la base communautaire OBDb (licence CC BY-SA)."
+    "L'OBD2 est facultatif : VoltNav fonctionne entièrement sans boîtier, avec le niveau de batterie que vous saisissez.",
+    "Lecture seule : VoltNav ne fait que lire. Aucune écriture, aucun effacement de code défaut, aucune commande envoyée à un équipement de la voiture.",
+    "Une valeur lue ne sert à la navigation qu'après votre accord, une fois comparée au tableau de bord.",
+    "Débranchez le boîtier quand vous ne l'utilisez pas : il peut vider la petite batterie 12 V et garder des calculateurs éveillés.",
+    "Plusieurs demandes viennent de la base communautaire OBDb (licence CC BY-SA)."
   ]
 }

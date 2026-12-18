@@ -196,4 +196,8 @@
   <string name="volt_size_limit_length">longueur</string>
   <string name="volt_size_limit_weight">poids</string>
   <string name="volt_size_limit_trailer">remorque interdite</string>
+  <plurals name="volt_energy_strip_description">
+    <item quantity="one">Trajet avec %d recharge</item>
+    <item quantity="other">Trajet avec %d recharges</item>
+  </plurals>
 </resources>

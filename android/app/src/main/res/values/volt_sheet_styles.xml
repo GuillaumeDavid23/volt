@@ -22,7 +22,7 @@
   <!-- Short qualifier above a value (« Le plus rapide », « Vers Royan »). -->
   <style name="Volt.TextAppearance.Tag">
     <item name="android:fontFamily">sans-serif-medium</item>
-    <item name="android:textSize">12sp</item>
+    <item name="android:textSize">13sp</item>
     <item name="android:textColor">@color/volt_brand</item>
   </style>
 

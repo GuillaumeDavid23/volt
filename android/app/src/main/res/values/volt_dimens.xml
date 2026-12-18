@@ -8,8 +8,8 @@
   <dimen name="volt_space_l">16dp</dimen>
   <dimen name="volt_space_xl">24dp</dimen>
 
-  <dimen name="volt_radius_s">12dp</dimen>
-  <dimen name="volt_radius_m">18dp</dimen>
+  <dimen name="volt_radius_s">14dp</dimen>
+  <dimen name="volt_radius_m">16dp</dimen>
   <dimen name="volt_radius_l">24dp</dimen>
   <dimen name="volt_radius_pill">28dp</dimen>
   <dimen name="volt_radius_dialog">28dp</dimen>
@@ -32,7 +32,7 @@
   <dimen name="volt_swatch_height">96dp</dimen>
 
   <!-- UI 2.0: lists, buttons and icon tiles. -->
-  <dimen name="volt_button_height">52dp</dimen>
+  <dimen name="volt_button_height">56dp</dimen>
   <dimen name="volt_row_height">60dp</dimen>
   <dimen name="volt_row_height_large">72dp</dimen>
   <dimen name="volt_icon_tile">40dp</dimen>
@@ -41,4 +41,11 @@
   <dimen name="volt_splash_logo">112dp</dimen>
   <!-- Empty, loading and error states: comfortable line length on tablets. -->
   <dimen name="volt_state_max_width">360dp</dimen>
+  <!-- Alpha 4.5: one primary button shape everywhere (56dp high, 16dp radius). -->
+  <dimen name="volt_radius_cta">16dp</dimen>
+  <dimen name="volt_radius_banner">20dp</dimen>
+  <dimen name="volt_energy_strip_height">34dp</dimen>
+  <dimen name="volt_energy_strip_labels_height">74dp</dimen>
+  <dimen name="volt_energy_node">26dp</dimen>
+  <dimen name="volt_energy_track">6dp</dimen>
 </resources>

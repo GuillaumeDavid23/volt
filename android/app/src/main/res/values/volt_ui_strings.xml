@@ -198,4 +198,8 @@
   <string name="volt_size_limit_length">length</string>
   <string name="volt_size_limit_weight">weight</string>
   <string name="volt_size_limit_trailer">no trailers</string>
+  <plurals name="volt_energy_strip_description">
+    <item quantity="one">Trip with %d charging stop</item>
+    <item quantity="other">Trip with %d charging stops</item>
+  </plurals>
 </resources>

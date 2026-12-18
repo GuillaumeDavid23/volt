@@ -15,8 +15,13 @@ export interface DemoVehicle {
   name: string;
   usableKwh?: number | null;
   source?: string;
-  /** PUBLISHED: physical parameters of this model; CLASS_DEFAULT: generic values of a compact EV (to be flagged). */
-  paramsOrigin?: 'PUBLISHED' | 'CLASS_DEFAULT' | string;
+  /**
+   * PUBLISHED: physical parameters of this model; PARTLY_PUBLISHED: published with some estimated (to be flagged);
+   * CLASS_DEFAULT: generic values of a compact EV (to be flagged).
+   */
+  paramsOrigin?: 'PUBLISHED' | 'PARTLY_PUBLISHED' | 'CLASS_DEFAULT' | string;
+  /** Short wording for the flagged origins (option, result banner). */
+  paramsLabel?: string;
   paramsNote?: string;
 }
 

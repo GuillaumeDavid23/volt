@@ -2,7 +2,8 @@
 
 18/12/2026. Lecture du moteur au commit `1a628482` (`android/libs/ev`), comparaison avec des sources publiques,
 puis **expérience jetable** (jamais publiée) pour mesurer l'effet de valeurs sourcées sur des trajets du
-démonstrateur. `libs/ev` n'a pas été modifiée : ceci est une recommandation pour le chantier du moteur.
+démonstrateur. `libs/ev` n'a pas été modifiée : ceci était une recommandation pour le chantier du moteur. Elle a été
+reprise en partie ; les §1 à §5 décrivent l'état `1a628482`, le §6 l'intégration du nouveau profil (`be8d2328`).
 
 ## 1. Ce que l'application propose et ce que le moteur utilise
 
@@ -90,9 +91,64 @@ l'e-208. Une combinaison (D, Annecy 80 % hiver) devient « indisponible » : à 
 3. Corriger ou retirer les entrées Kona du catalogue ouvert (§3).
 4. Plus tard : profils 65 kWh et 1re génération 39/64 kWh avec les valeurs du §2.
 
-Sur le site, tant que le moteur n'a pas changé : chaque résultat du Kona porte la mention « paramètres physiques
-génériques (valeurs par défaut de classe), pas ceux du modèle ; résultat moins précis, incertitude élargie »,
-l'option du véhicule est libellée « paramètres génériques », et les hypothèses le répètent.
+Sur le site, tant que le moteur n'avait pas changé : chaque résultat du Kona portait la mention « paramètres physiques
+génériques (valeurs par défaut de classe) », l'option du véhicule était libellée « paramètres génériques ». **Remplacé
+le 18/12/2026 au soir** par la mention exacte (§6), une fois les simulations du nouveau profil intégrées.
+
+## 6. Intégration au démonstrateur (moteur `be8d2328`)
+
+Le chantier du moteur a repris les recommandations 1 et 3 du §5 (branche `claude/project-thread-gm7j0x`, commit
+`7f0a2b4f`, documenté dans `docs/volt/vehicles/KONA_SX2_48.md`) : `EnergyParamsCatalog.HYUNDAI_KONA_SX2_48`, masse
+1 690 kg, Cd 0,27 × surface frontale **estimée** 2,44 m² (Cd·A ≈ 0,66 m²), Crr 0,009 (défaut moteur), chauffage
+**résistif** (hypothèse prudente, la pompe à chaleur dépendant du pays et de la finition), origine `PARTLY_PUBLISHED`
+(incertitude du modèle 14 % au lieu de 18 %) ; courbe DC inchangée (50 kW jusqu'à 80 %, recommandation 2 non reprise) ;
+entrées Kona du catalogue ouvert corrigées (48,4 / 65,4 kWh). C'est la variante C du §4.
+
+Les 420 combinaisons du démonstrateur ont été recalculées avec la tête de la branche, `be8d2328` (qui contient aussi le
+correctif Hesdin, `441218a4` et `a87d3e22`). Le site affiche désormais pour le Kona : « paramètres publiés, surface
+frontale estimée, chauffage supposé résistif » (option du véhicule et mention à côté de chaque résultat), le détail dans
+les hypothèses ; `demo.json` porte `paramsOrigin: PARTLY_PUBLISHED`, `paramsLabel`, `paramsNote` et les trois sources
+du moteur. Les e-208 restent `PUBLISHED`, sans mention.
+
+**Comptes** : 413 « ok » et 7 « unavailable » avant, **407 et 13** après. Kona : 139 ok / 1 indisponible avant, 133 / 7
+après ; e-208 inchangées (136 / 4 et 138 / 2).
+
+- Kona Annecy 40 % hiver, indisponible avant, passe.
+- Kona Annecy avec autoroutes, **été**, 20, 40, 60 et 100 % deviennent indisponibles (`NO_FEASIBLE_PLAN` ou
+  `ROUTE_CHECK_FAILED`, contrôle court de 22 points) : c'est le cas déjà connu de l'e-208 (2020) au même endroit
+  (`ANOMALIES_HESDIN_ROYAN.md` §3), que le Kona atteint maintenant parce qu'il consomme moins et fait des étapes plus
+  longues. L'expérience du §4 l'annonçait déjà (variante D).
+- Kona sans autoroute, 20 % hiver vers Beauvais, 20 et 40 % hiver vers Paris : `ROUTE_FAILED`, la borne choisie (à
+  2,4 km du départ) n'est pas joignable sans autoroute ; même borne que pour les cas e-208 51 kWh déjà connus.
+
+**Énergie du Kona** (132 combinaisons « ok » avant et après) : **−7,5 % en médiane l'été** (−1,4 à −12,6 %), **−7,0 %
+l'hiver** (−4,1 à −10,0 %). Temps de recharge cumulé : Royan −11 % (78 → 67 arrêts sur l'ensemble des combinaisons),
+Annecy −7 %, Lille et Paris −15 %. Incertitude affichée 14,6 % au lieu de 18,4 % (modèle et météo combinés).
+
+| Kona, départ 100 %, autoroutes | Avant (`1a628482`, classe) | Après (`be8d2328`) |
+|---|---|---|
+| Beauvais, été / hiver | 12,9 / 16,2 kWh | 11,9 / 15,0 kWh |
+| Lille, été / hiver | 28,9 / 35,4 kWh, arrivée 40 / 27 % | 26,5 / 32,7 kWh, arrivée 45 / 33 % |
+| Paris, été / hiver | 27,5 / 34,0 kWh | 25,3 / 31,4 kWh |
+| Royan, été | 134,2 kWh, 3 arrêts, 2 h 24 de recharge, 8 h 57 au total | 122,9 kWh, 3 arrêts, 1 h 57, 8 h 22 |
+| Royan, hiver | 163,9 kWh, 4 arrêts, 3 h 01, 9 h 30 | 150,8 kWh, 4 arrêts, 2 h 34, 9 h 04 |
+| Annecy, été | 151,0 kWh, 4 arrêts, 2 h 35, 9 h 42 | indisponible (ci-dessus) |
+| Annecy, hiver | 181,9 kWh, 5 arrêts, 3 h 18, 10 h 22 | 168,5 kWh, 4 arrêts, 3 h 06, 10 h 13 |
+
+Concordance avec l'expérience jetable du §4 (variante C) : Beauvais hiver 15,0 kWh (C : 15,0), Royan 122,9 / 150,8 kWh
+(C : 122,8 / 150,6), Annecy hiver 168,5 kWh (C : 168,1). Les écarts restants viennent de l'incertitude 14 % au lieu de
+10 % dans C, qui déplace parfois une borne.
+
+**Effet du correctif Hesdin** : plus aucun arrêt à moins de 5 km de l'arrivée (3 avant). Les deux du Kona (Beauvais
+40 % été, Abbeville 40 % hiver) disparaissent avec le nouveau profil : arrivée sans arrêt à 15,4 et 15,1 %. Pour
+l'e-208, trois résultats à 40 % changent : Beauvais été (e-208 2020 et 51 kWh) et Abbeville hiver (e-208 2020) arrivent
+à 13,1, 14,1 et 14,5 %, sous la réserve de 15 %, sans l'appoint de 7 à 8 min ; le site les signale (« Marge réduite »).
+Le moteur propose aussi de garder l'appoint (+6 à 7 min, arrivée 15 à 17 %), conservé dans `results.json` (`topUp`),
+pas encore affiché par le démonstrateur. Aucun autre résultat e-208 ne change : le trajet de l'accroche (Amiens →
+Royan, e-208 2020, 80 %, autoroutes) reste à 130,9 kWh, 4 arrêts, 8 h 24 l'été et 151,8 kWh, 4 arrêts, 8 h 56 l'hiver.
+
+Reste à faire, côté moteur : courbe de recharge sourcée (§5, point 2) ; choix de la pompe à chaleur par le conducteur ;
+anomalies Annecy et borne injoignable sans autoroute (`ANOMALIES_HESDIN_ROYAN.md` §3).
 
 ## Sources
 

@@ -13,7 +13,7 @@ moteur, puis arrondir et alléger ce qu'il répond (sous-ensembles des points d'
 
 | Élément | Version |
 |---|---|
-| Moteur | commit `1a628482` (tête de `claude/project-thread-gm7j0x` au 18/12/2026, intègre l'Alpha 4 ; par rapport au précédent `89449aa6`, aucun changement du routeur C++ ni du planificateur : seulement l'interface et `libs/ev/ui`), `bench.patch` appliqué tel quel, `volt_routing_bench` reconstruit |
+| Moteur | commit `be8d2328` (tête de `claude/project-thread-gm7j0x` le 18/12/2026 au soir). Par rapport au précédent `1a628482` : profil physique sourcé du Kona (`EnergyParamsCatalog.HYUNDAI_KONA_SX2_48`, `7f0a2b4f`), correctif Hesdin (`441218a4` : une recharge d'appoint retirée à moins de 5 km de l'arrivée ne revient plus) et choix « continuer ou garder l'appoint » (`a87d3e22`, sans effet sur le plan par défaut : l'appoint est sauté) ; **aucun changement du routeur C++** (`libs/routing` identique ; trois itinéraires du cache recalculés par le nouveau binaire sont identiques octet pour octet, hors durée de calcul). `bench.patch` appliqué tel quel, `volt_routing_bench` reconstruit. Sources du Kona : `docs/volt/vehicles/KONA_SX2_48.md` sur cette branche |
 | Moteur énergétique | `energy-2.0` (`EnergyEngine.VERSION`, modèle physique) |
 | Profil de routage | `fast`, profil par défaut de l'application (`NavigationProfile.DEFAULT`, `kDefaultProfile`) |
 | Cartes | Organic Maps `261110` (version de `data/countries.json`), 39 fichiers `.mwm` listés au §3.1 |
@@ -44,11 +44,15 @@ moteur, puis arrondir et alléger ce qu'il répond (sous-ensembles des points d'
   `RoutingOptions::Road::Motorway`, comme le réglage de l'application. Une variante sans autoroute identique point par
   point à l'autre est marquée indisponible (aucun cas dans le jeu public actuel).
 - **Véhicules** : les trois profils du catalogue VoltNav (`VehicleProfile.ALL`) : Peugeot e-208 (2020), Peugeot e-208
-  51 kWh (2023+), Hyundai Kona Electric 48 kWh (2023+). **Seules les deux e-208 ont des paramètres physiques publiés
-  dans `EnergyParamsCatalog`** ; il n'en existe pas de troisième. Le Kona reçoit, comme dans l'application, les
-  valeurs par défaut de classe (`CLASS_DEFAULT` : Cd·A 0,72, chauffage résistif, incertitude 18 %) : `demo.json` le
-  dit (`paramsOrigin`, `paramsNote`) et le site le signale (option « paramètres génériques », bandeau au-dessus du
-  résultat, note dans les hypothèses). Vérification des valeurs du Kona : `website/docs/KONA_PARAMETRES.md`.
+  51 kWh (2023+), Hyundai Kona Electric 48 kWh (2023+). Les deux e-208 ont des paramètres physiques publiés
+  (`PUBLISHED`, incertitude du modèle 10 %). Depuis le moteur `be8d2328`, le Kona a son propre profil
+  (`HYUNDAI_KONA_SX2_48`, origine `PARTLY_PUBLISHED`, incertitude 14 %) : 1 690 kg et Cd 0,27 publiés, surface frontale
+  **estimée** à 2,44 m² (Cd·A ≈ 0,66 m²), Crr 0,009 (défaut moteur), chauffage **supposé résistif** (cas prudent),
+  courbe DC inchangée (50 kW jusqu'à 80 %). `demo.json` le dit (`paramsOrigin`, `paramsLabel`, `paramsNote`,
+  `sources`) et le site l'affiche : option « paramètres publiés, surface frontale estimée, chauffage supposé
+  résistif », même mention à côté de chaque résultat du Kona, détail dans les hypothèses. La mention « paramètres
+  génériques » n'est plus utilisée (aucun véhicule du jeu en `CLASS_DEFAULT`). Vérification et comparaison avant/après :
+  `website/docs/KONA_PARAMETRES.md` §6.
 - **Saisons** (hypothèses, pas des prévisions) : été 28 °C, départ le 15/07/2026 à 9 h ; hiver 2 °C, départ le
   15/01/2026 à 9 h (heure de Paris). Température constante sur tout le trajet, **vent nul**, pas de pluie. Elle est
   donnée au moteur par son entrée météo normale (un `WeatherField` : un point par échantillon `RouteWeatherPlan` et par
@@ -116,7 +120,7 @@ ci-dessus ; voir `website/docs/ANOMALIES_HESDIN_ROYAN.md` §2.
 
 Le pilote lit les trajets dans `trips.<jeu>.json` (départ, destinations, variantes, niveaux), demande au routeur, par
 lots, chaque itinéraire « par les bornes » dont il a besoin (`NeedRoute`), puis recommence ; jeu public : 194
-itinéraires, 6 tours. Les fichiers intermédiaires (`WORK/run-<jeu>/routes/*.json`, `WORK/run-<jeu>/results.json`,
+itinéraires, 6 tours avec `1a628482` ; 40 de plus, 5 tours, avec `be8d2328` (bornes différentes du Kona). Les fichiers intermédiaires (`WORK/run-<jeu>/routes/*.json`, `WORK/run-<jeu>/results.json`,
 avec le journal de chaque préparation) restent hors du site.
 
 ### 3.3 Mise en forme (Python)
@@ -124,7 +128,7 @@ avec le journal de chaque préparation) restent hors du site.
 - `assemble.py` : géométrie de l'itinéraire sans arrêt réduite à ≤ 280 sommets **d'origine** (Douglas-Peucker,
   tolérance de 5 m pour les trajets courts à ~250 m pour Annecy, donnée dans `geometryToleranceM`), 5 décimales ;
   profil d'altitude = ≤ 100 points d'origine du profil du routeur ; répartition par classe de route = somme des
-  longueurs du routeur ; arrondis. Pour tenir le budget JSON (≤ 450 Ko, 440 Ko obtenus) : `contributionsWh`
+  longueurs du routeur ; arrondis. Pour tenir le budget JSON (≤ 450 Ko, 430 Ko obtenus avec `be8d2328`) : `contributionsWh`
   (décomposition par cause de l'itinéraire final, gardée pour chaque résultat depuis la V3 du démonstrateur, qui
   explique les écarts été/hiver avec) omet les causes nulles, `energyStatus` n'est écrit que s'il
   n'est pas « dans la réserve », `costSource` devient un code (`qualicharge`, `indicatif-dc`, `indicatif-ac`,
@@ -153,7 +157,7 @@ Prérequis (une fois) :
 
 ```bash
 # Worktree moteur (n'écrit rien dans l'arbre de travail principal)
-git -C /home/user/volt worktree add /home/user/engine origin/claude/project-thread-gm7j0x   # 1a628482
+git -C /home/user/volt worktree add /home/user/engine origin/claude/project-thread-gm7j0x   # be8d2328
 cd /home/user/engine && git submodule update --init --recursive --depth 1 -j 8
 git apply /home/user/volt/website/tools/demo-pipeline/bench.patch
 # Paquets (conteneur Ubuntu 24.04)
@@ -177,7 +181,9 @@ website/tools/demo-pipeline/run.sh /home/user/engine WORK            # jeu publi
 website/tools/demo-pipeline/run.sh /home/user/engine WORK internal   # jeu interne Boufflers → WORK/out-internal/
 ```
 
-Durée : ~65 min pour le jeu public sur 4 cœurs (presque tout dans le routage par les bornes des longs trajets sans
+Relance du 18/12 au soir avec `be8d2328` : les 194 itinéraires déjà en cache (routeur inchangé) plus 40 nouveaux
+(bornes choisies différentes pour le Kona), ~25 min ; deux passes complètes donnent des `results.json` identiques hors
+journal. Première construction : ~65 min pour le jeu public sur 4 cœurs (presque tout dans le routage par les bornes des longs trajets sans
 autoroute, avec 39 cartes chargées) ; relancé, le cache `WORK/run-public/routes` rend le calcul quasi instantané. Le
 résultat est déterministe hors `generatedAt`.
 
@@ -202,29 +208,45 @@ Itinéraires sans arrêt (routeur, sans trafic) :
 | Vacances | Amiens → Annecy | autoroutes autorisées | 718,6 km | 6 h 38 | 95 % (A6, A40) | 585,9 km |
 | | | sans autoroute | 697,6 km | 11 h 21 | 0 % | 0 |
 
-Combinaisons : 420 dans `demo.json`, **413 « ok », 7 « unavailable »** (raison du moteur donnée pour chacune) :
+Combinaisons : 420 dans `demo.json`, **407 « ok », 13 « unavailable »** (raison du moteur donnée pour chacune ;
+avec le moteur `1a628482` : 413 et 7) :
 
-- Annecy avec autoroutes, e-208 (2020), été, départ 20, 40, 60 et 100 % (4) et Kona 40 % hiver (1) :
-  `NO_FEASIBLE_PLAN` ou `ROUTE_CHECK_FAILED`. Le contrôle sur l'itinéraire réel par les bornes trouve le plan court de
-  18 points, puis de 20 points après relèvement des marges ; à 80 % le même trajet passe. Constat transmis au moteur
-  (voir `ANOMALIES_HESDIN_ROYAN.md` §3) : publié tel quel.
-- Beauvais sans autoroute et Annecy sans autoroute, e-208 51 kWh, 20 %, hiver (2) : `ROUTE_FAILED`, le routeur ne
-  trouve pas d'itinéraire passant par la borne choisie (`RouteNotFound`, deux essais), comme l'app le dirait.
+- Annecy avec autoroutes, été, départ 20, 40, 60 et 100 % : e-208 (2020) (4, inchangé) et désormais **Kona** (4 ; le
+  Kona 40 % hiver, indisponible avant, passe) : `NO_FEASIBLE_PLAN` ou `ROUTE_CHECK_FAILED`. Le contrôle sur
+  l'itinéraire réel par les bornes trouve le plan court de 18 à 22 points, puis encore court après relèvement des
+  marges ; à 80 % le même trajet passe. Le Kona, qui consomme moins avec son profil, fait des étapes plus longues et
+  tombe dans le même cas que l'e-208. Constat transmis au moteur (`ANOMALIES_HESDIN_ROYAN.md` §3) : publié tel quel.
+- `ROUTE_FAILED` (5) : Beauvais sans autoroute, e-208 51 kWh et Kona, 20 %, hiver ; Paris sans autoroute, Kona, 20 et
+  40 %, hiver ; Annecy sans autoroute, e-208 51 kWh, 20 %, hiver. Le routeur ne trouve pas d'itinéraire passant par la
+  borne choisie (`RouteNotFound`, deux essais), comme l'app le dirait. **C'est chaque fois la même borne**, à 2,4 km du
+  départ (49,8761 ; 2,2804), injoignable quand les autoroutes sont évitées : une borne que le routeur ne peut pas
+  atteindre devrait être exclue et le plan refait (`ANOMALIES_HESDIN_ROYAN.md` §3).
 
 Ordres de grandeur (e-208 2020, départ 100 %, autoroutes) : Abbeville 9,9 kWh l'été, 11,8 l'hiver ; Beauvais 12,5 /
 14,8 ; Saint-Valery 13,2 / 15,7 ; Lille 27,9 / 32,9 ; Paris 26,5 / 31,2 ; Royan 129,5 kWh (19,7 kWh/100 km), 4 arrêts
 et 1 h 39 de recharge l'été, 152,9 kWh, 4 arrêts et 2 h 18 l'hiver ; Annecy l'hiver 168,9 kWh, 5 arrêts, 2 h 58.
 Nombre d'arrêts : trajets du quotidien et Saint-Valery 0 ou 1 ; Lille et Paris 0 ou 1 ; Royan 2 à 5 ; Annecy 2 à 7.
-Aucun résultat « sous la réserve » dans ce jeu.
+Ces chiffres de l'e-208 sont inchangés avec le moteur `be8d2328` (Amiens → Royan, e-208 2020, 80 %, autoroutes :
+130,9 kWh, 4 arrêts, 1 h 51 de recharge, 8 h 24 au total l'été ; 151,8 kWh, 4 arrêts, 2 h 29, 8 h 56 l'hiver, comme
+avant). Trois résultats sont « sous la réserve » (`energyStatus`), tous dus au correctif Hesdin (ci-dessous).
 
 Contrôle de vraisemblance :
 
 - distances cohérentes avec les itinéraires usuels (Amiens → Lille par l'A1 ~142 km, Amiens → Paris ~140 km) ;
 - bornes : toutes présentes dans le paquet IRVE aux mêmes coordonnées (`check.py`, 0 erreur), l'itinéraire final passe
   par elles ;
-- même comportement que le cas Hesdin : 5 résultats ont un dernier arrêt à moins de 11 km de l'arrivée pour quelques
-  points (ex. Beauvais, Kona, 40 %, été : arrêt à 1,2 km de l'arrivée, 13 → 19 %). C'est la sortie réelle du
-  planificateur, publiée telle quelle ; cause et correctif proposé dans `ANOMALIES_HESDIN_ROYAN.md` §1.
+- cas Hesdin : avec `1a628482`, 5 résultats avaient un dernier arrêt à moins de 11 km de l'arrivée pour quelques
+  points, dont 3 à moins de 5 km (Beauvais 40 % été, e-208 2020 et Kona ; Abbeville 40 % hiver, Kona). Avec
+  `be8d2328`, **plus aucun arrêt à moins de 5 km de l'arrivée** : les deux du Kona disparaissent parce qu'il consomme
+  moins (arrivée sans arrêt à 15,4 % à Beauvais, 15,1 % à Abbeville) ; ceux de l'e-208 sont sautés par le correctif, qui garde l'arrivée sous la
+  réserve et le dit. Trois résultats de l'e-208 changent ainsi, tous à 40 % : Beauvais été (e-208 2020 : 13,1 % à
+  l'arrivée sans l'arrêt de 7 min à 4 km ; e-208 51 kWh : 14,1 % au lieu d'un arrêt de 8 min à Hardivillers, à 25 km
+  de l'arrivée) et Abbeville hiver (e-208 2020 : 14,5 % au lieu d'un arrêt de 7 min au départ d'Amiens). Les deux
+  derniers montrent l'anomalie corrigée : l'appoint retiré revenait, plus long et ailleurs, après relèvement des
+  marges. Le site affiche pour eux « Marge réduite : arrivée prévue à … %, sous la réserve de 15 % ». Le moteur calcule
+  aussi l'autre choix (garder l'appoint : +6 à 7 min, arrivée à 15 à 17 %) ; il est gardé dans `results.json`
+  (`topUp`), pas publié dans `demo.json`. Restent 3 arrêts entre 10 et 11 km de l'arrivée (Lille 80 % hiver, e-208
+  51 kWh et Kona ; Paris 80 % hiver, e-208 2020), hors du périmètre du correctif (5 km).
 - l'arrivée prudente (`arrivalPrudentPct`) descend souvent sous 15 % alors que l'arrivée centrale respecte la
   réserve : règle du moteur (marge comptée une fois), expliquée sur le site plutôt que masquée.
 
@@ -241,8 +263,10 @@ Contrôle de vraisemblance :
   les doublons) : non rencontré ici, non reproduit.
 - Températures et vent fixes : la consommation réelle varie avec la météo, la charge, la conduite ; l'incertitude
   affichée (`prediction.uncertaintyPct`) est celle du moteur, pas une mesure.
-- Kona : paramètres de classe, pas ceux du modèle (dit dans `demo.json`). Les courbes de charge sont celles du
-  catalogue VoltNav ; la courbe de l'e-208 2023 reprend celle de 2020 (pas de courbe publiée).
+- Kona : paramètres publiés en partie, surface frontale estimée et chauffage supposé résistif (dit dans `demo.json` et
+  sur le site), courbe de recharge prudente (50 kW jusqu'à 80 %, recharges probablement 30 à 40 % trop longues,
+  `KONA_PARAMETRES.md` §4). Les courbes de charge sont celles du catalogue VoltNav ; la courbe de l'e-208 2023 reprend
+  celle de 2020 (pas de courbe publiée).
 - Coûts : prix indicatifs VoltNav quand QualiCharge ne publie pas de tarif pour le point (indiqué par arrêt dans
   `costSource`) ; péages `null`. `total` est `null` car les péages manquent.
 - Fond de carte : seules les régions téléchargées y figurent (cartes Nord et France limitées à 35 et 40 km des
@@ -260,7 +284,8 @@ Contrôle de vraisemblance :
 - Bornes : base IRVE consolidée, transport.data.gouv.fr, Licence Ouverte 2.0 (Etalab).
 - Tarifs : QualiCharge (DGEC), Licence Ouverte 2.0.
 - Natural Earth : domaine public.
-- Paramètres véhicules : sources citées dans `vehicles[].sources` (ev-database.org, evkx.net).
+- Paramètres véhicules : sources citées dans `vehicles[].sources` (ev-database.org, evkx.net, communiqué Hyundai) et,
+  pour le Kona, dans `docs/volt/vehicles/KONA_SX2_48.md` (branche du moteur).
 
 ## 8. Fichiers
 

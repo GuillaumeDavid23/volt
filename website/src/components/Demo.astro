@@ -1,7 +1,7 @@
 ---
 // Interactive demonstrator. Every figure is read from demo.json (engine output); the browser only selects.
 import { demo, frDate } from '../lib/content';
-import { categories, categoryOf, defaultSelection, ROUTE_LABELS, usesClassDefaults } from '../lib/demo-core';
+import { categories, categoryOf, defaultSelection, paramsFlag, ROUTE_LABELS } from '../lib/demo-core';
 import Glyph from './Glyph.astro';
 
 const data = demo();
@@ -45,7 +45,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
         <div class="ctl">
           <label for="demo-vehicle" class="lbl">Véhicule</label>
           <div class="select"><select id="demo-vehicle" name="vehicle">
-            {data.vehicles.map((v) => <option value={v.id} selected={v.id === sel.vehicle}>{v.name}{usesClassDefaults(v) ? ' · paramètres génériques' : ''}</option>)}
+            {data.vehicles.map((v) => <option value={v.id} selected={v.id === sel.vehicle}>{v.name}{paramsFlag(v) ? ` · ${paramsFlag(v)}` : ''}</option>)}
           </select></div>
         </div>
         <fieldset class="ctl ctl-soc">
@@ -127,7 +127,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
             {data.engine?.irvePackDate && <li>Base des bornes : {data.engine.irvePackDate}</li>}
             {data.seasons.map((s) => s.note && <li>{s.label} : {s.note}</li>)}
           </ul>
-          {data.vehicles.filter(usesClassDefaults).map((v) => <p class="flag-note"><strong>{v.name} :</strong> {v.paramsNote ?? 'paramètres physiques génériques (valeurs de classe), pas ceux du modèle.'} Ses résultats sont signalés comme tels.</p>)}
+          {data.vehicles.filter((v) => paramsFlag(v)).map((v) => <p class="flag-note"><strong>{v.name} ({paramsFlag(v)}) :</strong> {v.paramsNote ?? 'paramètres physiques génériques (valeurs de classe), pas ceux du modèle'}. Ses résultats sont signalés comme tels.</p>)}
           <p>Départ et arrivées sont des lieux publics (gare, centres-villes). Aucune donnée de conducteur ni de trajet réel n'est utilisée.</p>
           {data.attribution && data.attribution.length > 0 && <p class="attr">Sources : {data.attribution.join(' · ')}</p>}
         </div>

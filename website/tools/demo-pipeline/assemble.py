@@ -123,6 +123,36 @@ def rnd(v, n=0):
     return round(v, n) if n else int(round(v))
 
 
+# Wording of a vehicle's parameters, from what EnergyParamsCatalog says about them (origin, sources). A partly
+# published profile names what is estimated; only the Kona SX2 48 kWh is in that case (docs/volt/vehicles/KONA_SX2_48.md
+# on the engine branch).
+PARTLY_PUBLISHED_TEXT = {
+    "hyundai-kona-sx2-48": (
+        "paramètres publiés, surface frontale estimée, chauffage supposé résistif",
+        "masse (1 690 kg) et coefficient de traînée Cd 0,27 publiés (ev-database, Hyundai) ; surface frontale estimée "
+        "à 2,44 m² faute de valeur publiée (Cd·A ≈ {cda} m²) ; chauffage supposé résistif, car la pompe à chaleur "
+        "dépend du pays et de la finition ; courbe de recharge prudente du catalogue (50 kW jusqu'à 80 %). "
+        "Incertitude du modèle de 14 %, au lieu de 10 % pour des paramètres entièrement publiés",
+    ),
+}
+
+
+def params_text(v):
+    origin = v["paramsOrigin"]
+    if origin == "PUBLISHED":
+        return {"paramsNote": "paramètres physiques publiés (catalogue VoltNav EnergyParamsCatalog)"}
+    if origin == "PARTLY_PUBLISHED":
+        label, note = PARTLY_PUBLISHED_TEXT.get(
+            v["id"], ("paramètres en partie estimés", "paramètres en partie publiés, le reste estimé (sources)"))
+        return {"paramsLabel": label, "paramsNote": note.format(cda=f"{v['cdA']:.2f}".replace(".", ","))}
+    return {
+        "paramsLabel": "paramètres génériques",
+        "paramsNote": "le moteur n'a pas de paramètres physiques propres à ce modèle : il utilise des valeurs par "
+        "défaut de classe (aérodynamique, roulement, chauffage résistif), avec une incertitude élargie, comme "
+        "l'application",
+    }
+
+
 def result_entry(r, towns):
     out = {k: r[k] for k in ("scenario", "route", "vehicle", "soc", "season", "status")}
     if r["status"] != "ok":
@@ -227,10 +257,7 @@ def main():
         "dcPeakKw": v["dcPeakKw"],
         "maxAcKw": v["maxAcKw"],
         "paramsOrigin": v["paramsOrigin"],
-        "paramsNote": "paramètres physiques publiés (catalogue VoltNav EnergyParamsCatalog)"
-        if v["paramsOrigin"] == "PUBLISHED" else
-        "le moteur n'a pas encore de paramètres physiques propres à ce modèle : il utilise des valeurs par défaut "
-        "de classe (aérodynamique, roulement, chauffage résistif), avec une incertitude élargie, comme l'application",
+        **params_text(v),
         "sources": v["paramSources"],
         "source": "catalogue VoltNav (VehicleProfile)",
     } for v in meta["vehicles"]]
@@ -288,8 +315,8 @@ def main():
                 "Commune d'une borne : celle dont le territoire contient les coordonnées IRVE de la borne (API "
                 "Découpage administratif, geo.api.gouv.fr) ; absente si elle n'a pas pu être établie.",
                 "La température fixe est transmise au moteur par son entrée météo (comme une prévision fraîche) : "
-                "l'incertitude de l'arrivée prudente compte donc 4 % pour la météo, 10 % (paramètres publiés) ou "
-                "18 % (valeurs de classe) pour le véhicule.",
+                "l'incertitude de l'arrivée prudente compte donc 4 % pour la météo, 10 % (paramètres publiés), "
+                "14 % (paramètres en partie estimés) ou 18 % (valeurs de classe) pour le véhicule.",
             ],
         },
         "attribution": [

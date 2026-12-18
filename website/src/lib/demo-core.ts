@@ -27,6 +27,16 @@ export function usesClassDefaults(v: DemoVehicle | undefined): boolean {
   return v?.paramsOrigin === 'CLASS_DEFAULT';
 }
 
+/**
+ * Short wording to show next to a vehicle whose physical parameters are not all published (class defaults, or
+ * partly estimated as for the Kona); null when they are. The pipeline writes it (`paramsLabel`).
+ */
+export function paramsFlag(v: DemoVehicle | undefined): string | null {
+  if (!v || v.paramsOrigin === 'PUBLISHED' || v.paramsOrigin == null) return null;
+  if (v.paramsLabel) return v.paramsLabel;
+  return usesClassDefaults(v) ? 'paramètres génériques' : 'paramètres en partie estimés';
+}
+
 export function findResult(data: DemoData, s: Selection): DemoResult | undefined {
   return data.results.find(
     (r) => r.scenario === s.scenario && r.route === s.route && r.vehicle === s.vehicle && r.soc === s.soc && r.season === s.season,

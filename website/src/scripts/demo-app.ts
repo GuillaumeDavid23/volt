@@ -3,7 +3,7 @@
 import {
   availableValues, batteryPoints, categories, categoryOf, compareSeasons, contributionDeltas, CONTRIBUTION_LABELS, findResult, fmtDelta,
   fmtDuration, fmtEur, fmtKm, fmtKwh, fmtKwhPer100, fmtPct, isDemoData, isOk, kwhPer100, plural, repair, ROUTE_LABELS, seasonDeltas,
-  stationChanges, stopCountText, totalSeconds, usesClassDefaults,
+  paramsFlag, stationChanges, stopCountText, totalSeconds, usesClassDefaults,
 } from '../lib/demo-core';
 import type { DemoData, DemoResult, DemoSeason, DemoStop, Selection } from '../lib/demo-types';
 import { batterySvg, type BatterySeries } from '../lib/battery-svg';
@@ -178,8 +178,14 @@ export async function mount(root: HTMLElement): Promise<void> {
   const flagsOf = (r: DemoResult, s: Selection) => {
     const veh = data.vehicles.find((v) => v.id === s.vehicle);
     const below = r.energyStatus?.kind === 'belowReserve' ? r.energyStatus : undefined;
+    const label = paramsFlag(veh);
+    const spread = r.prediction?.uncertaintyPct != null ? ` (${esc(fmtPct(r.prediction.uncertaintyPct))})` : '';
     return [
-      usesClassDefaults(veh) ? `<p class="flag">${esc(veh?.name ?? '')} : paramètres physiques génériques (valeurs par défaut de classe), pas ceux du modèle. Résultat moins précis, incertitude élargie${r.prediction?.uncertaintyPct != null ? ` (${esc(fmtPct(r.prediction.uncertaintyPct))})` : ''}.</p>` : '',
+      usesClassDefaults(veh)
+        ? `<p class="flag">${esc(veh?.name ?? '')} : paramètres physiques génériques (valeurs par défaut de classe), pas ceux du modèle. Résultat moins précis, incertitude élargie${spread}.</p>`
+        : label
+          ? `<p class="flag">${esc(veh?.name ?? '')} : ${esc(label)}. Incertitude un peu plus large qu’avec des paramètres entièrement publiés${spread}.</p>`
+          : '',
       below ? `<p class="flag">Marge réduite : arrivée prévue à ${esc(fmtPct(below.arrivalPct))}${below.atCharger ? ' à une borne' : ''}, sous la réserve de ${esc(fmtPct(below.reservePct))} visée par le moteur.</p>` : '',
     ].join('');
   };

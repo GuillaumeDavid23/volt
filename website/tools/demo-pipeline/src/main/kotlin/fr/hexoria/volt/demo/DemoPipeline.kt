@@ -590,6 +590,18 @@ class TripSim(
             "tollKm" to route.tollM / M_PER_KM,
             "stops" to stops,
             "legs" to legs,
+            // A short top-up just before arriving that the planner skipped (default) or kept: the two outcomes the app
+            // offers the driver (EVRoutePlanner.TopUpChoice). Kept in results.json for the comparison, not published.
+            "topUp" to lastPlan?.topUp?.let {
+                linkedMapOf(
+                    "stationId" to it.stop.stationOnRoute.station.id,
+                    "kmBeforeArrival" to it.kmBeforeArrival,
+                    "extraS" to it.extraS,
+                    "arrivalWithPercent" to it.arrivalWithPercent,
+                    "arrivalWithoutPercent" to it.arrivalWithoutPercent,
+                    "kept" to it.kept,
+                )
+            },
             "costEur" to linkedMapOf(
                 "energyUsed" to (option.energyCost as? Money.Known)?.eur,
                 "energyUsedMissing" to (option.energyCost as? Money.Unknown)?.missing?.toList(),

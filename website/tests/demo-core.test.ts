@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   availableValues, batteryPoints, categories, categoryOf, compareSeasons, contributionDeltas, defaultSelection, findResult, fitFrame, fmtDelta, fmtDuration, fmtEur,
-  fmtKm, fmtKwhPer100, fmtPct, isDemoData, isOk, kwhPer100, pathD, repair, seasonDeltas, stationChanges, stopCountText, usesClassDefaults,
+  fmtKm, fmtKwhPer100, fmtPct, isDemoData, isOk, kwhPer100, paramsFlag, pathD, repair, seasonDeltas, stationChanges, stopCountText, usesClassDefaults,
 } from '../src/lib/demo-core.ts';
 import { batterySvg, niceStep } from '../src/lib/battery-svg.ts';
 import type { DemoData, Selection } from '../src/lib/demo-types.ts';
@@ -103,6 +103,24 @@ test('a vehicle on class default parameters is flagged', () => {
   assert.equal(usesClassDefaults(data.vehicles.find((v) => v.id === 'veh-b')), true);
   assert.equal(usesClassDefaults(data.vehicles.find((v) => v.id === 'veh-a')), false);
   assert.equal(usesClassDefaults(undefined), false);
+  assert.equal(paramsFlag(data.vehicles.find((v) => v.id === 'veh-b')), 'paramètres génériques');
+  assert.equal(paramsFlag(data.vehicles.find((v) => v.id === 'veh-a')), null);
+  assert.equal(paramsFlag(undefined), null);
+  assert.equal(paramsFlag({ id: 'x', name: 'X', paramsOrigin: 'PARTLY_PUBLISHED' }), 'paramètres en partie estimés');
+  assert.equal(paramsFlag({ id: 'x', name: 'X', paramsOrigin: 'PARTLY_PUBLISHED', paramsLabel: 'surface estimée' }), 'surface estimée');
+});
+
+test('the published vehicles say where their parameters come from', () => {
+  const real: DemoData = JSON.parse(readFileSync(new URL('../src/data/demo/demo.json', import.meta.url), 'utf8'));
+  const kona = real.vehicles.find((v) => v.id === 'hyundai-kona-sx2-48');
+  assert.equal(kona?.paramsOrigin, 'PARTLY_PUBLISHED');
+  assert.equal(paramsFlag(kona), 'paramètres publiés, surface frontale estimée, chauffage supposé résistif');
+  for (const id of ['peugeot-e208-2020', 'peugeot-e208-2023']) {
+    const v = real.vehicles.find((x) => x.id === id);
+    assert.equal(v?.paramsOrigin, 'PUBLISHED');
+    assert.equal(paramsFlag(v), null);
+  }
+  assert.ok(!real.vehicles.some((v) => paramsFlag(v) === 'paramètres génériques'));
 });
 
 test('the public data starts from Amiens and never names the internal start point', () => {

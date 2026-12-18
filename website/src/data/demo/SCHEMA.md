@@ -27,7 +27,8 @@ Le site ne calcule rien : il lit ce fichier. Une combinaison absente ou `"status
     { "id": "vacances", "label": "Vacances", "description": "…", "scenarios": ["royan", "annecy"] } ],
   "vehicles": [ { "id": "peugeot-e208-2020", "name": "Peugeot e-208 (2020)", "usableKwh": 46.3, "massKg": 1530,
                   "dcPeakKw": 99, "maxAcKw": 7.4,
-                  "paramsOrigin": "PUBLISHED",          // ou "CLASS_DEFAULT" : valeurs génériques, à signaler
+                  "paramsOrigin": "PUBLISHED",          // ou "PARTLY_PUBLISHED" / "CLASS_DEFAULT" : à signaler
+                  "paramsLabel": "…",                   // si PARTLY_PUBLISHED ou CLASS_DEFAULT : libellé court
                   "paramsNote": "…", "sources": ["…"], "source": "catalogue VoltNav (VehicleProfile)" } ],
   "seasons": [ { "id": "summer", "label": "Été", "outsideC": 28, "cabin": "climatisation",
                  "departure": "2026-07-15T09:00 (heure de Paris)", "note": "hypothèse de simulation …" },
@@ -86,8 +87,12 @@ Fond de carte `basemap-<id>.json` : GeoJSON `FeatureCollection` avec `bbox`, `so
 `processing`. Lignes `properties.kind` ∈ `motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `rail`, `river`,
 `coastline` (+ `name` pour les cours d'eau) ; points `kind` ∈ `city`, `town`, `village` avec `name`.
 
-Véhicules : `paramsOrigin` vaut `PUBLISHED` (paramètres physiques du modèle) ou `CLASS_DEFAULT` (valeurs génériques
-de classe : le site doit le signaler à côté de chaque résultat de ce véhicule, c'est le cas du Kona).
+Véhicules : `paramsOrigin` est l'origine donnée par `EnergyParamsCatalog` : `PUBLISHED` (paramètres physiques publiés
+pour ce modèle, cas des deux e-208), `PARTLY_PUBLISHED` (publiés en partie, le reste estimé ou supposé prudemment :
+cas du Kona depuis le moteur `be8d2328`, surface frontale estimée et chauffage supposé résistif) ou `CLASS_DEFAULT`
+(valeurs génériques de classe ; plus aucun véhicule du jeu public). Hors `PUBLISHED`, `paramsLabel` donne le libellé
+court que le site affiche dans le choix du véhicule et à côté de chacun de ses résultats, `paramsNote` le détail repris
+dans les hypothèses.
 
 Règles : aucune valeur interpolée à la main, aucune borne inventée ; la disponibilité des bornes n'est jamais affirmée ;
 ce qui manque reste `null` et le site l'écrit (« inconnu »). `contributionsWh` est la décomposition du moteur pour

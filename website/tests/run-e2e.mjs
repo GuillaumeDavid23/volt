@@ -115,15 +115,16 @@ for (const [w, h] of VIEWPORTS) {
       if (picked !== 'weekend') fail(`demonstrator: week-end selected a ${picked} destination`);
       const text = await page.locator('[data-demo] [data-out]').innerText();
       if (/Boufflers/i.test(text) || /Boufflers/i.test(await page.locator('[data-demo]').innerText())) fail('demonstrator: internal start point shown');
-      // A vehicle on class default parameters is flagged next to its results.
+      // A vehicle whose parameters are not all published (the Kona: frontal area estimated) is flagged by its result.
       checks++;
-      const kona = await page.locator('[data-demo] select[name=vehicle] option', { hasText: 'paramètres génériques' }).getAttribute('value');
-      if (!kona) fail('demonstrator: no vehicle option flagged as generic parameters');
+      const kona = await page.locator('[data-demo] select[name=vehicle] option', { hasText: 'surface frontale estimée' }).getAttribute('value');
+      if (!kona) fail('demonstrator: no vehicle option flagged as partly estimated parameters');
       else {
+        if (await page.locator('[data-demo] select[name=vehicle] option', { hasText: 'paramètres génériques' }).count()) fail('demonstrator: a vehicle is still labelled generic parameters');
         await page.selectOption('[data-demo] select[name=vehicle]', kona);
         await page.waitForTimeout(400);
-        const flagged = await page.locator('[data-demo] [data-out] .flag', { hasText: 'génériques' }).count();
-        if (!flagged) fail('demonstrator: class-default vehicle result is not flagged');
+        const flagged = await page.locator('[data-demo] [data-out] .flag', { hasText: 'surface frontale estimée' }).count();
+        if (!flagged) fail('demonstrator: partly estimated vehicle result is not flagged');
       }
       const img = await page.locator('[data-demo] svg[role=img]').count();
       if (!img) fail('demonstrator: map has no role=img');

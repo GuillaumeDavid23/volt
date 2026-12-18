@@ -25,6 +25,11 @@ import kotlin.math.abs
  * stops before it stay, and the rest of the trip after it is planned again ([EVRoutePlanner] from a charge to the
  * allowed maximum there); the screen says so before the driver picks it. A charger the car cannot reach from the
  * previous stop, or after which no plan reaches the destination, is not offered.
+ *
+ * Every choice offered holds the plan's own rules: the check leg by leg keeps every margin and reserve of [prefs]
+ * (the margins the shown plan was made with), never only the hard floor (campaign 5, N4, Amiens 30 %: the only
+ * choice, Oreve, reached Amiens above the floor but under the reserve; once built, « Route check short by 2.06
+ * points », then « No feasible trip »).
  */
 object StopReplacement {
     /** How far along the route, before or after the replaced stop, a charger can take its place. */
@@ -141,7 +146,7 @@ object StopReplacement {
 
     /**
      * The stops before [candidate] kept, [candidate] charged up to the allowed maximum, and a new plan from there to
-     * the destination with the chargers after it. Null when the result is not feasible.
+     * the destination with the chargers after it. Null when the result does not keep the plan's margins.
      */
     @Suppress("LongParameterList")
     private fun replanAfter(
@@ -165,7 +170,8 @@ object StopReplacement {
         val stops = before + ChargeStop(candidate, 0.0, 0.0, 0.0) + after.stops.map {
             it.copy(stationOnRoute = it.stationOnRoute.copy(routeKm = it.stationOnRoute.routeKm + at))
         }
-        return evaluate(route, stops, startSocPercent, profile, estimator, prefs).takeIf { it.check.feasible }
+        return evaluate(route, stops, startSocPercent, profile, estimator, prefs)
+            .takeIf { it.check.feasible && it.check.comfortable }
     }
 
     private class Evaluated(val plan: ChargePlan, val check: PlanCheckResult, val totalS: Double)

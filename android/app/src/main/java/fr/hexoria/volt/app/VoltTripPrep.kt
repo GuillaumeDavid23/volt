@@ -78,12 +78,12 @@ object VoltTripPrep {
     /** Stops VoltNav just put on the route, waiting for the router: (lat, lon) keys in route order. */
     private var expected: List<String>? = null
 
-    /** Chargers the driver took off this trip: never proposed again for the same destination. */
-    internal val excluded = mutableSetOf<String>()
-    private var excludedFor: String? = null
-
-    /** Chargers the driver chose in place of one of the plan's (« Remplacer »), for this destination. */
-    private val pinned = mutableSetOf<String>()
+    /**
+     * Chargers the driver chose (« Remplacer ») or took off for this destination, and those VoltNav left out: kept by
+     * every later plan of the trip, a replan from the position included, and on disk ([VoltDriverChoices]).
+     */
+    private val choices get() = VoltDriverChoices.choices
+    internal val excluded: Set<String> get() = choices.excluded
 
     /** The driver chose to simulate a full departure for this destination; never stored as a reading. */
     private var assumeFullFor: String? = null
@@ -245,7 +245,7 @@ object VoltTripPrep {
             // read again from it and its figures settled, never left from the route through the old chargers.
             expected = null
             (batteryInput(finishKey()) as? BatteryInput.Use)?.let {
-                VoltRouteAlternatives.refresh(appContext!!, gen, it.socPercent, prep.configured, excluded.toSet(), true)
+                VoltRouteAlternatives.refresh(appContext!!, gen, it.socPercent, prep.configured, excluded, true)
             }
             settleWithoutStops(gen)
             notifyListeners()
@@ -316,34 +316,22 @@ object VoltTripPrep {
      */
     @JvmStatic
     fun resumeFrom(snapshot: TripSnapshot) {
-        excludedFor = TripKey.place(snapshot.destination.lat, snapshot.destination.lon)
-        excluded.clear()
-        excluded += snapshot.excludedIds
-        pinned.clear()
-        pinned += snapshot.pinnedIds
+        appContext?.let { VoltDriverChoices.keep(it, snapshot) }
         VoltRouteAlternatives.forget()
         resuming = snapshot
-    }
-
-    /** Chargers pinned (« Remplacer ») and excluded for the current destination, for the trip snapshot. */
-    internal fun choices(): Pair<List<String>, List<String>> {
-        if (excludedFor == null || excludedFor != finishKey()) return emptyList<String>() to emptyList()
-        return pinned.toList() to excluded.toList()
     }
 
     private fun start(corridor: RouteCorridor, hasAutoStops: Boolean) {
         val ctx = appContext ?: return
         val finish = finishKey()
-        if (excludedFor != finish) {
-            excluded.clear()
-            pinned.clear()
-            excludedFor = finish
+        if (VoltDriverChoices.forDestination(ctx, finish)) {
+            VoltStopReplace.forget()
             resuming = null
             VoltRouteAlternatives.forget()
             VoltRouteChoice.clear()
         }
         val battery = batteryInput(finish)
-        val key = VoltTripInputs.keyFor(appContext!!, battery)
+        val key = VoltTripInputs.keyFor(ctx, battery)
         val current = prep.state
         val settled = settledOn(current, corridor, hasAutoStops)
         if (key == prep.key && settled) {
@@ -379,7 +367,7 @@ object VoltTripPrep {
             return
         }
         // A route through VoltNav's stops is not the trip's choice of routes: its variants all go by those chargers.
-        VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.configured, excluded.toSet(), !hasAutoStops)
+        VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.configured, excluded, !hasAutoStops)
         plan(gen, corridor, battery.socPercent, prep.prefs)
     }
 
@@ -419,13 +407,17 @@ object VoltTripPrep {
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
         val vehicle = profileOfPlan()
         val estimator = VoltVehicle.estimator
-        val priced = VoltChargeTariffs.plannerPrefs(appContext!!, prefs).copy(pinnedStationIds = pinned.toSet())
+        val ctx = appContext ?: return
+        val left = excluded.toSet()
         val ends = Framework.nativeGetRoutePoints().let { p ->
             (p.first().mLat to p.first().mLon) to (p.last().mLat to p.last().mLon)
         }
+        val along = VoltRouteCharging.stationsAlong(corridor)
+        val pinned = VoltDriverChoices.pinnedAhead(ctx, along.map { it.station.id }.toSet())
+        val priced = VoltChargeTariffs.plannerPrefs(ctx, prefs).copy(pinnedStationIds = pinned)
         worker.execute {
             val t0 = SystemClock.elapsedRealtime()
-            val all = VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded }
+            val all = along.filterNot { it.station.id in left }
             val stations = VoltChargeAvailability.mark(all)
             val t1 = SystemClock.elapsedRealtime()
             val planner = EVRoutePlanner(vehicle, estimator)
@@ -469,6 +461,13 @@ object VoltTripPrep {
 
     private fun onPlanned(gen: Int, plan: ChargePlan) {
         if (!prep.isCurrent(gen)) return
+        if (plan.pinnedDropped) {
+            Log.i(
+                TAG,
+                "No plan through the pinned chargers ${choices.pinned}: planned without them",
+            )
+        }
+        if (!plan.feasible && VoltStopReplace.revert(gen)) return
         lastPlan = plan
         lastCheck = null
         val needsRoute = prep.planned(gen, plan)
@@ -509,11 +508,8 @@ object VoltTripPrep {
         val km = placed
             ?: plan.stops.map { it.stationOnRoute.routeKm }.also { Log.w(TAG, "Stops not placed on the route") }
         val profile = profileOfPlan()
-        val driverPoints = VoltAutoStops.userStops().filterNot { it.mIsPassed }
-        val isDriverStop = { stop: ChargeStop ->
-            val st = stop.stationOnRoute.station
-            driverPoints.any { VoltAutoStops.near(it.mLat, it.mLon, st.lat, st.lon) }
-        }
+        // The driver's own stops and the chargers they chose (« Remplacer ») are never taken off.
+        val isDriverStop = VoltDriverChoices.keptStops()
         val pruned = StopPruning.prune(
             corridor.segments,
             km,
@@ -703,10 +699,11 @@ object VoltTripPrep {
         )
         // A charger the driver chose in place of another stays: they saw its detour.
         val bad = RoadDetours.excessive(detours, plan.stops.map { it.stationOnRoute.detourKm })
-            .filterNot { plan.stops[it].stationOnRoute.station.id in pinned }
+            .filterNot { plan.stops[it].stationOnRoute.station.id in choices.pinned }
         if (bad.isEmpty()) return false
         detourReplanFor = gen
-        bad.forEach { excluded += plan.stops[it].stationOnRoute.station.id }
+        bad.forEach { choices.exclude(plan.stops[it].stationOnRoute.station.id) }
+        appContext?.let { VoltDriverChoices.changed(it) }
         val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent ?: return false
         Log.i(TAG, "Leaving out ${bad.size} chargers with a long road detour, planning again")
         prep.replanning(gen)
@@ -717,8 +714,18 @@ object VoltTripPrep {
 
     private var detourReplanFor: Int? = null
 
+    /** Plans [gen] again from the plan's route, with the choices as they are now ([VoltStopReplace.revert]). */
+    internal fun planAgain(gen: Int): Boolean {
+        val base = planCorridor ?: return false
+        val soc = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent ?: return false
+        plan(gen, base, soc, prep.prefs)
+        return true
+    }
+
     internal fun batteryInput(finish: String?): BatteryInput {
         val t = VoltVehicle.snapshot()
+        // A resumed trip plans with the level its card announced (one decision, N2), until a newer reading.
+        VoltTripResume.heldLevel(finish, t.battery, t.usable)?.let { return it }
         return BatteryInput.choose(t.battery, t.usable, assumeFull = finish != null && finish == assumeFullFor)
     }
 
@@ -751,7 +758,7 @@ object VoltTripPrep {
             } else if (!atDriverStop) {
                 // The route check then sees a stop missing and plans again, without this charger.
                 Log.w(TAG, "Charging stop ${obj.title} is on another route point: left out")
-                excluded += stop.stationOnRoute.station.id
+                choices.exclude(stop.stationOnRoute.station.id)
             }
             free
         }
@@ -781,8 +788,8 @@ object VoltTripPrep {
      */
     @JvmStatic
     fun removeStop(point: RouteMarkData) {
-        VoltAutoStops.entry(point)?.let { excluded += it.stationId }
-        excludedFor = finishKey()
+        VoltAutoStops.entry(point)?.let { choices.exclude(it.stationId) }
+        appContext?.let { VoltDriverChoices.changed(it) }
         RoutingController.get().removeStop(RouteMarkType.Intermediate, point.mIntermediateIndex)
         VoltTripResume.onTripChanged()
     }
@@ -798,9 +805,9 @@ object VoltTripPrep {
         val ctx = appContext ?: return false
         val gen = prep.state.generation
         if (!prep.replaced(gen, choice.plan)) return false
-        excluded += replacedId
-        excludedFor = finishKey()
-        pinned += choice.station.station.id
+        choices.replaced(replacedId, choice.station.station.id)
+        VoltDriverChoices.changed(ctx)
+        VoltStopReplace.replacing(gen, replacedId, choice.station.station.id)
         Log.i(TAG, "Stop $replacedId replaced by ${choice.station.station.id}, others kept: ${choice.keepsOthers}")
         lastPlan = choice.plan
         lastCheck = null

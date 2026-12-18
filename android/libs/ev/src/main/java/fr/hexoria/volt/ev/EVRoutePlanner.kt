@@ -38,8 +38,11 @@ data class PlannerPreferences(
     val extraStopPenaltyS: Double = 20 * 60.0,
     val detourSpeedKmh: Double = 50.0,
     /**
-     * Chargers the driver chose to replace one of the plan's (« Remplacer »): never dropped by the pruning, so a
-     * later plan of the same trip can still keep them. A choice, not a rule: the search still weighs them.
+     * Chargers the driver chose to replace one of the plan's (« Remplacer »): a driver's choice, so every later plan
+     * of the trip (another level, a start moved to the current position, a retry with raised margins) stops there
+     * while they are ahead on the route (campaign 5, N3: a replan from the position went back to Lidl). Never
+     * dropped by the pruning. When no plan reaches the destination through them, the plan is made without them and
+     * says so ([ChargePlan.pinnedDropped]).
      */
     val pinnedStationIds: Set<String> = emptySet(),
     /**
@@ -115,6 +118,8 @@ data class ChargePlan(
     val metrics: PlannerMetrics = PlannerMetrics(),
     /** The first charger is reached with less than the usual margin: only possible that way from this level. */
     val lowFirstLeg: Boolean = false,
+    /** No plan reached the destination through the driver's pinned chargers: this one is made without them. */
+    val pinnedDropped: Boolean = false,
 ) {
     /**
      * Real estimated trip time: driving, detours, charging from the curve and plugging in. The only duration to show,
@@ -168,15 +173,14 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val stations = prune(usable, prefs)
         val t1 = System.nanoTime()
         val startSoc = floor(startSocPercent).toInt().coerceIn(0, 100)
-        var search = Search(routeProfile, stations, prefs, conditions)
-        var plan = search.run(startSoc)
-        if (!plan.feasible && prefs.firstLegMinSocPercent == null && prefs.stationMinSocPercent > LOW_FIRST_LEG) {
-            // Nothing reachable with the usual margin: try the nearest chargers with a thin one before giving up.
-            val low = Search(routeProfile, stations, prefs.copy(firstLegMinSocPercent = LOW_FIRST_LEG), conditions)
-            val lowPlan = low.run(startSoc)
-            if (lowPlan.feasible) {
-                search = low
-                plan = lowPlan.copy(lowFirstLeg = true)
+        var (search, plan) = runSearch(routeProfile, stations, prefs, conditions, startSoc)
+        if (!plan.feasible && stations.any { it.station.id in prefs.pinnedStationIds }) {
+            // The driver's chargers cannot be kept: a plan without them, said so, rather than no trip at all.
+            val free = prefs.copy(pinnedStationIds = emptySet())
+            val (s, p) = runSearch(routeProfile, prune(usable, free), free, conditions, startSoc)
+            if (p.feasible) {
+                search = s
+                plan = p.copy(pinnedDropped = true)
             }
         }
         plan = withoutLastTopUp(plan, routeProfile, startSoc.toDouble(), prefs)
@@ -192,6 +196,25 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         )
     }
 
+    /** One search, with a thin first-leg margin when nothing is reachable with the usual one. */
+    private fun runSearch(
+        route: RouteProfile,
+        stations: List<StationOnRoute>,
+        prefs: PlannerPreferences,
+        conditions: TripConditions,
+        startSoc: Int,
+    ): Pair<Search, ChargePlan> {
+        val search = Search(route, stations, prefs, conditions)
+        val plan = search.run(startSoc)
+        if (plan.feasible || prefs.firstLegMinSocPercent != null || prefs.stationMinSocPercent <= LOW_FIRST_LEG) {
+            return search to plan
+        }
+        // Nothing reachable with the usual margin: try the nearest chargers with a thin one before giving up.
+        val low = Search(route, stations, prefs.copy(firstLegMinSocPercent = LOW_FIRST_LEG), conditions)
+        val lowPlan = low.run(startSoc)
+        return if (lowPlan.feasible) low to lowPlan.copy(lowFirstLeg = true) else search to plan
+    }
+
     /**
      * A last stop that only adds a few points to keep the full arrival margin (Boufflers to Abbeville from 20 %:
      * 15 to 16 % two kilometres before arriving) is not worth stopping: it is dropped when the car still arrives
@@ -204,6 +227,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         prefs: PlannerPreferences,
     ): ChargePlan {
         val last = plan.stops.lastOrNull() ?: return plan
+        if (last.stationOnRoute.station.id in prefs.pinnedStationIds) return plan
         if (last.departureSocPercent - last.arrivalSocPercent >= TOP_UP_MAX_POINTS) return plan
         val previous = plan.stops.getOrNull(plan.stops.size - 2)
         val fromKm = previous?.stationOnRoute?.routeKm ?: 0.0
@@ -275,6 +299,11 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 min[i] = if (i == nodeKm.lastIndex) here else min(here, min[i + 1])
             }
         }
+
+        /** Nodes of the driver's pinned chargers: no leg may drive past one of them. */
+        private val required = BooleanArray(nodeKm.size) {
+            isStation(it) && stations[it - 1].station.id in prefs.pinnedStationIds
+        }
         private val detourKwh = DoubleArray(nodeKm.size) { detourKwhOf(it) }
         private val detourMarginKwh = DoubleArray(nodeKm.size) { detourMarginOf(it) }
         private val chargeCache = HashMap<Long, Double>()
@@ -319,7 +348,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
                 (suffixMinKwh[next] - fromKwh + detourKwh[from] / 2) / profile.usableCapacityKwh * 100 + minReserve >
                     maxDeparture
             }?.minus(1) ?: destination
-            for (next in from + 1..last) {
+            // A pinned charger ahead is the farthest this leg may go.
+            val until = (from + 1..last).firstOrNull { required[it] } ?: last
+            for (next in from + 1..until) {
                 val edge = edge(from, soc, next) ?: continue
                 edges++
                 val nextState = key(next, edge.arrivalSoc)
@@ -346,7 +377,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             val base = if (to == destination) prefs.arrivalMinSocPercent else firstLegReserve(from)
             val reserve = prefs.reservePercent(base, spreadKwh / profile.usableCapacityKwh * 100)
             val needed = ceil(legPercent + reserve)
-            if (from != 0 && needed <= soc) return null
+            // At a pinned charger the car stops even when it needs nothing there for this leg.
+            if (from != 0 && needed <= soc && !required[from]) return null
             if (needed > soc && (from == 0 || needed > prefs.maxChargeSocPercent)) return null
             val departure = maxOf(needed, soc.toDouble())
             val chargeS = if (from != 0) chargeSeconds(stations[from - 1], soc, departure.toInt()) else 0.0

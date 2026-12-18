@@ -11,10 +11,13 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.trip.BatteryInput
 import fr.hexoria.volt.ev.trip.ChargeSessions
 import fr.hexoria.volt.ev.trip.OpenSession
 import fr.hexoria.volt.ev.trip.ResumeLevel
+import fr.hexoria.volt.ev.trip.ResumeLevelHold
 import fr.hexoria.volt.ev.trip.ResumePlan
 import fr.hexoria.volt.ev.trip.ResumePolicy
 import fr.hexoria.volt.ev.trip.RouteState
@@ -23,6 +26,7 @@ import fr.hexoria.volt.ev.trip.SavedStop
 import fr.hexoria.volt.ev.trip.SnapshotStore
 import fr.hexoria.volt.ev.trip.StartupAction
 import fr.hexoria.volt.ev.trip.TripKeeper
+import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripSnapshot
 import fr.hexoria.volt.ev.trip.supersededBy
 import kotlin.math.roundToInt
@@ -130,9 +134,32 @@ object VoltTripResume {
     @JvmStatic
     fun saveRoute() = keeper.saveOnPause(routeState())
 
-    /** The driver closed the planning (MwmActivity.onPlanningCancelled): a kept or resumed trip ends there. */
+    /**
+     * The driver closed the planning (MwmActivity.onPlanningCancelled): a kept or resumed trip ends there, with its
+     * chargers. A plan screen dropped after a process death ends nothing ([TripKeeper.planningClosed]).
+     */
     @JvmStatic
-    fun onPlanningClosed() = keeper.planningClosed()
+    fun onPlanningClosed() {
+        if (!keeper.planningClosed()) return
+        levelHold = null
+        appContext?.let { VoltDriverChoices.clear(it) }
+    }
+
+    /** The resume card's level decision and the destination of its trip ([TripKey.place]), for the preparation. */
+    private var levelHold: Pair<String, ResumeLevelHold>? = null
+
+    /**
+     * The level the preparation of the resumed trip to [finish] uses: the one its card announced ([ResumeLevelHold]),
+     * null when there was no card for it, the hold is over or a newer reading came (campaign 5, N2).
+     */
+    internal fun heldLevel(finish: String?, battery: BatteryState?, usable: Boolean): BatteryInput? {
+        val (key, hold) = levelHold ?: return null
+        if (finish == null || finish != key) return null
+        return hold.input(battery, usable, now()) ?: run {
+            levelHold = null
+            null
+        }
+    }
 
     private fun routeState(): RouteState {
         val c = RoutingController.get()
@@ -166,7 +193,11 @@ object VoltTripResume {
 
     /** Called just before the guidance ends on arrival (VoltArrival): the trip is over, never offered again. */
     @JvmStatic
-    fun onArrived() = keeper.arrivedNow()
+    fun onArrived() {
+        keeper.arrivedNow()
+        levelHold = null
+        appContext?.let { VoltDriverChoices.clear(it) }
+    }
 
     /** The trip a charging session started now belongs to, null outside a trip. */
     @JvmStatic
@@ -218,7 +249,7 @@ object VoltTripResume {
         val position = MwmApplication.from(ctx).locationHelper.savedLocation
         val battery = VoltVehicle.snapshot().battery
         val info = RoutingController.get().cachedRoutingInfo
-        val (pinned, excluded) = VoltTripPrep.choices()
+        val (pinned, excluded) = VoltDriverChoices.forSnapshot(VoltTripPrep.finishKey())
         val snapshot = TripSnapshot(
             status = status,
             destination = SavedStop(finish.mLat, finish.mLon, finish.mTitle.orEmpty()),
@@ -259,18 +290,21 @@ object VoltTripResume {
             return
         }
         val here = MwmApplication.from(activity).locationHelper.savedLocation
-        when (val action = keeper.startup(now(), controller.isNavigating, here?.let { it.latitude to it.longitude })) {
+        val at = here?.let { it.latitude to it.longitude }
+        when (val action = keeper.startup(now(), controller.isNavigating, at) { rebuildFrom(activity, it) }) {
             // Organic Maps' own fallback, unchanged when there is nothing saved.
             StartupAction.Nothing -> controller.restoreRoute()
 
             StartupAction.ShowRunning -> Unit
 
-            // Restored and written again by the keeper; the kept route's charging stops stay VoltNav's, so a new plan
-            // may replace them, when the restored route is that trip's.
+            // Restored (or rebuilt from the snapshot) and written again by the keeper; the kept route's charging stops
+            // stay VoltNav's, so a new plan may replace them, and its chargers stay the driver's, when the restored
+            // route is that trip's.
             is StartupAction.RestorePlanning -> action.kept?.let { kept ->
                 val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish }
                 if (finish != null && !kept.supersededBy(finish.mLat, finish.mLon)) {
                     VoltAutoStops.restore(ResumePlan.of(kept, emptyList(), null).chargeStops)
+                    VoltDriverChoices.keep(activity, kept)
                 }
             }
 
@@ -284,37 +318,47 @@ object VoltTripResume {
     private fun offer(activity: Activity, s: TripSnapshot) {
         val ctx = activity.applicationContext
         val charging = s.charging && ChargeSessions.belongsTo(VoltChargeStore.openSession(ctx), s)
+        val hold = levelDecision(activity, s)
         val lines = listOfNotNull(
             VoltGarage.get(activity).vehicles.firstOrNull { it.id == s.vehicleId }?.name,
             remaining(activity, s),
             s.chargeStopsLeft.takeIf { it > 0 }?.let {
                 activity.resources.getQuantityString(R.plurals.volt_resume_charges_left, it, it)
             },
-            levelLine(activity, s),
+            levelText(activity, hold.level),
             activity.getString(R.string.volt_resume_charging).takeIf { charging },
         )
         MaterialAlertDialogBuilder(activity)
             .setTitle(activity.getString(R.string.volt_resume_title, s.destination.title.ifBlank { "…" }))
             .setMessage(lines.joinToString("\n"))
             .setCancelable(false)
-            .setPositiveButton(R.string.volt_resume_yes) { _, _ -> resume(activity, s) }
-            .setNegativeButton(R.string.volt_resume_new) { _, _ -> keeper.end() }
+            .setPositiveButton(R.string.volt_resume_yes) { _, _ -> resume(activity, s, hold) }
+            .setNegativeButton(R.string.volt_resume_new) { _, _ ->
+                keeper.end()
+                VoltDriverChoices.clear(ctx)
+            }
             .show()
     }
 
     /**
-     * The level the preparation will use, read now with its rule (B5): the trip's vehicle's when it is the active one,
-     * else « asked » would be a guess, so the line says the vehicle's level is checked.
+     * The level decision of the card, made once now with the preparation's rule (B5) and held for it (N2): the trip's
+     * vehicle's when it is the active one, else « asked » would be a guess, so the line says the level is checked.
      */
-    private fun levelLine(ctx: Context, s: TripSnapshot): String {
+    private fun levelDecision(ctx: Context, s: TripSnapshot): ResumeLevelHold {
         val sameVehicle = s.vehicleId == null || s.vehicleId == VoltGarage.selected(ctx)?.id
         val t = VoltVehicle.snapshot()
-        val level = if (sameVehicle) ResumeLevel.of(t.battery, t.usable, now()) else ResumeLevel.Asked(null, null)
-        return levelText(ctx, level)
+        return if (sameVehicle) {
+            ResumeLevelHold.decide(t.battery, t.usable, now())
+        } else {
+            ResumeLevelHold(ResumeLevel.Asked(null, null), now())
+        }
     }
 
     internal fun levelText(ctx: Context, level: ResumeLevel): String = when (level) {
-        is ResumeLevel.Used -> ctx.getString(
+        is ResumeLevel.Used -> level.uncertaintyPoints?.let {
+            // An estimate is told by its uncertainty: its age is the last update's, seconds (N2).
+            ctx.getString(R.string.volt_resume_level_estimate, level.socPercent.roundToInt(), it.roundToInt())
+        } ?: ctx.getString(
             R.string.volt_resume_level_used,
             level.socPercent.roundToInt(),
             ctx.getString(VoltBatteryUi.originLabel(level.origin)),
@@ -324,7 +368,10 @@ object VoltTripResume {
         is ResumeLevel.Asked -> {
             val last = level.lastSocPercent
             val age = level.ageMs
-            if (last != null && age != null) {
+            val uncertainty = level.uncertaintyPoints
+            if (last != null && uncertainty != null) {
+                ctx.getString(R.string.volt_resume_level_asked_uncertain, last.roundToInt(), uncertainty.roundToInt())
+            } else if (last != null && age != null) {
                 ctx.getString(R.string.volt_resume_level_asked_old, last.roundToInt(), VoltBatteryUi.age(ctx, age))
             } else {
                 ctx.getString(R.string.volt_resume_level_asked)
@@ -332,7 +379,9 @@ object VoltTripResume {
         }
     }
 
-    private fun resume(activity: Activity, s: TripSnapshot) {
+    private fun resume(activity: Activity, s: TripSnapshot, hold: ResumeLevelHold) {
+        // The preparation uses the level the card just announced (one decision, N2).
+        levelHold = TripKey.place(s.destination.lat, s.destination.lon) to hold
         val garage = VoltGarage.get(activity)
         val plan = ResumePlan.of(s, garage.vehicles.map { it.id }, garage.selectedId)
         // The trip's vehicle first: the plan, the level and the OBD2 profile are its own.

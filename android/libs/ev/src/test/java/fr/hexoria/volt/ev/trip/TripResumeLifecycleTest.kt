@@ -123,8 +123,9 @@ class TripResumeLifecycleTest {
         val cancelled = afterKill(guiding.copy(status = TripSnapshot.Status.CANCELLED, guiding = false))
         // « Arrêter et conserver »: the route is shown in planning, never guided.
         assertEquals(StartupAction.RestorePlanning(cancelled), start(cancelled))
-        // Organic Maps' route deleted (the planning was closed): the kept trip is over.
-        assertEquals(StartupAction.Forget(ResumeDecision.Reason.CANCELLED), start(cancelled, saved = false))
+        // Organic Maps' points gone (consumed by a restore, campaign 5 N1): the kept trip comes back from its
+        // snapshot. Closing the planning deletes the snapshot itself, so a kept snapshot is always a live trip.
+        assertEquals(StartupAction.RestorePlanning(cancelled), start(cancelled, saved = false))
     }
 
     @Test

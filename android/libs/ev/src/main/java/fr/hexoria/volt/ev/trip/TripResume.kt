@@ -290,8 +290,9 @@ object ResumeStartup {
     /**
      * The trip snapshot is the source of truth: an interrupted trip is offered even when Organic Maps' route points
      * are gone (campaign 4, N2: a resume consumed them and nothing wrote them again), its route then being rebuilt
-     * from the snapshot. A kept route (« Arrêter et conserver ») is shown only with Organic Maps' points: closing the
-     * planning deletes them and ends the kept trip.
+     * from the snapshot. A kept route (« Arrêter et conserver ») comes back in planning, from Organic Maps' points or,
+     * when they are gone, from the snapshot: closing the planning ends the kept trip and deletes its snapshot, so a
+     * kept snapshot is always a live trip.
      */
     @JvmStatic
     fun decide(
@@ -310,7 +311,7 @@ object ResumeStartup {
 
             // The driver stopped the guidance and kept the route: shown in planning as Organic Maps would, never
             // guided.
-            is ResumeDecision.Drop -> if (d.reason == ResumeDecision.Reason.CANCELLED && hasSavedRoute) {
+            is ResumeDecision.Drop -> if (d.reason == ResumeDecision.Reason.CANCELLED) {
                 StartupAction.RestorePlanning(snapshot)
             } else {
                 StartupAction.Forget(d.reason)
@@ -329,8 +330,9 @@ object ResumeStartup {
  */
 object KeptRoute {
     /**
-     * True to leave the saved points as they are instead of Organic Maps' rule. [keptRebuilding] is true while the
-     * planned route is a live trip's ([TripKeeper.tripRoute]): set at the keep, a resume or a restore in planning.
+     * True to write the route's points as they are now instead of Organic Maps' rule (which deletes them until the
+     * route is built). [keptRebuilding] is true while the planned route is a live trip's ([TripKeeper.tripRoute]): set
+     * at the keep, a resume or a restore in planning.
      */
     @JvmStatic
     fun keepSavedPoints(keptRebuilding: Boolean, navigating: Boolean, planning: Boolean, built: Boolean): Boolean =

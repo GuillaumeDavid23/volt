@@ -53,6 +53,15 @@ class TripKillCyclesTest {
 
         /** The open charging session's trip (null value: outside a trip), absent when no session is open. */
         var session: OpenSession? = null
+
+        /** VoltDriverChoices' line: the driver's chargers for the destination, written at each change. */
+        var choices: String? = null
+
+        /**
+         * MwmActivity's saved instance state holds the plan screen (RoutingPlanFragment): Android gives it back when
+         * the app is relaunched from the recent apps after a process death (campaign 5, N1).
+         */
+        var planScreen = false
     }
 
     /** Organic Maps' route marks and saved points, with its rules. Marks and routing state are memory. */
@@ -120,6 +129,8 @@ class TripKillCyclesTest {
         var startWhenReady = false
         var card: StartupAction.Offer? = null
         var cardLevel: ResumeLevel? = null
+        var cardHold: ResumeLevelHold? = null
+        val driverChoices = DriverChoices()
 
         fun garage(): Garage = GarageFile.parse(disk.garage)
 
@@ -140,16 +151,27 @@ class TripKillCyclesTest {
             return estimate ?: typed
         }
 
-        fun startup(): StartupAction {
-            val action = keeper.startup(now, navigationRunning = false, here = 48.01 to 0.21)
+        /**
+         * MwmActivity at start. Relaunched from the recent apps, onResumeFragments finds the plan screen Android gave
+         * back while nothing is planned and closes it (onPlanningCancelled, VoltTripResume.onPlanningClosed) before
+         * processStartupIntent calls VoltTripResume.onStartup.
+         */
+        fun startup(fromRecents: Boolean = true): StartupAction {
+            val nothingPlanned = !om.planning && !om.navigating
+            if (fromRecents && disk.planScreen && nothingPlanned) planningClosed()
+            val action = keeper.startup(now, navigationRunning = false, here = 48.01 to 0.21) { rebuildFrom(it) }
             when (action) {
                 is StartupAction.Offer -> {
                     card = action
                     val b = battery()
-                    cardLevel = ResumeLevel.of(b, b?.usableAt(now) == true, now)
+                    cardHold = ResumeLevelHold.decide(b, b?.usableAt(now) == true, now)
+                    cardLevel = cardHold!!.level
                 }
 
-                is StartupAction.RestorePlanning -> action.kept?.let { restoreAutoStops(it) }
+                is StartupAction.RestorePlanning -> action.kept?.let {
+                    restoreAutoStops(it)
+                    keepChoices(it)
+                }
 
                 else -> Unit
             }
@@ -167,8 +189,7 @@ class TripKillCyclesTest {
             val plan = ResumePlan.of(s, g.vehicles.map { it.id }, g.selectedId)
             plan.selectVehicleId?.let { disk.garage = GarageFile.toJson(g.select(it)) }
             restoreAutoStops(s)
-            pinned = s.pinnedIds
-            excluded = s.excludedIds
+            keepChoices(s)
             startWhenReady = plan.startGuidance
             val resumed = keeper.resume(s, now) { rebuildFrom(it) }
             chargingScreen = resumed.charging && ChargeSessions.belongsTo(disk.session, resumed)
@@ -181,6 +202,41 @@ class TripKillCyclesTest {
                 Mark(s.destination.lat, s.destination.lon, s.destination.title, Mark.Type.FINISH, false)
             om.planning = true
             om.built = false
+        }
+
+        /** VoltTripPrep.keepChoices: the snapshot's chargers for its destination, written at once. */
+        fun keepChoices(s: TripSnapshot) {
+            driverChoices.restore(TripKey.place(s.destination.lat, s.destination.lon), s.pinnedIds, s.excludedIds)
+            choicesChanged()
+            pinned = s.pinnedIds
+            excluded = s.excludedIds
+        }
+
+        fun choicesChanged() {
+            disk.choices = driverChoices.encode(now)
+        }
+
+        /** VoltTripPrep.start: the choices of the route's destination, from disk after a death. */
+        fun prepare() {
+            val finish = om.marks.last()
+            driverChoices.forDestination(TripKey.place(finish.lat, finish.lon), disk.choices, now)
+            pinned = driverChoices.pinned.toList()
+            excluded = driverChoices.excluded.toList()
+        }
+
+        /** « Remplacer » in the planning. */
+        fun replace(oldId: String, newId: String) {
+            driverChoices.replaced(oldId, newId)
+            choicesChanged()
+            pinned = driverChoices.pinned.toList()
+            excluded = driverChoices.excluded.toList()
+        }
+
+        /** VoltTripResume.onPlanningClosed. */
+        fun planningClosed() {
+            if (!keeper.planningClosed()) return
+            driverChoices.clear()
+            disk.choices = null
         }
 
         /** The router answers. */
@@ -259,8 +315,11 @@ class TripKillCyclesTest {
             keeper.charging(false, s, now)
         }
 
-        /** Home, another app in front: MwmActivity.onSaveInstanceState. */
-        fun home() = keeper.saveOnPause(om.state)
+        /** Home, another app in front: MwmActivity.onSaveInstanceState (with the plan screen when planning). */
+        fun home() {
+            disk.planScreen = om.planning
+            keeper.saveOnPause(om.state)
+        }
     }
 
     private val e208 = GarageVehicle(
@@ -555,11 +614,136 @@ class TripKillCyclesTest {
         assertEquals(ResumeLevel.Used(60.0, DataOrigin.MANUAL, 12 * minute), levels[0])
         assertEquals(ResumeLevel.Used(60.0, DataOrigin.MANUAL, 24 * minute), levels[1])
         // 36 and 48 min: typed too old, the estimate kept at 24 min carries on (an estimate, said so).
-        assertEquals(ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 12 * minute), levels[2])
-        assertEquals(ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 24 * minute), levels[3])
+        assertEquals(ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 12 * minute, uncertaintyPoints = 3.0), levels[2])
+        assertEquals(ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 24 * minute, uncertaintyPoints = 3.0), levels[3])
         // 60 min: the estimate kept at 24 min is past its 30 min too: the card says the level will be asked, with the
         // last typed level and its true age.
         assertEquals(ResumeLevel.Asked(60.0, 60 * minute), levels[4])
+    }
+
+    /** Where a death strikes after « Reprendre » or a restore: before the route is built, during it, after it. */
+    private enum class Step { AFTER_RESTORE, DURING_BUILD, AFTER_BUILD }
+
+    /** Brings [p] to [step] and kills it there, as the campaign did (Home, then « Stop » in the developer options). */
+    private fun killAt(p: Process, step: Step): Process {
+        when (step) {
+            // Killed in front, before any pause: the plan screen saved at the previous Home comes back.
+            Step.AFTER_RESTORE -> Unit
+
+            Step.DURING_BUILD -> p.home()
+
+            Step.AFTER_BUILD -> {
+                p.routeBuilt()
+                p.home()
+            }
+        }
+        assertNotNull("$step: Organic Maps' points on disk at the death", p.disk.omPoints)
+        return kill(p)
+    }
+
+    @Test
+    fun scenario2ResumeAChargeThenKillFiveTimesAtEveryStepRelaunchedFromRecents() {
+        // Campaign 5, N1: card from the launcher, « Reprendre » (charging), Home, kill; relaunched from the recent
+        // apps: no card (the plan screen's cleanup had erased the trip), Home during the rebuild, kill: « Where to? ».
+        var p = guidedTrip()
+        p.stopGuidance(nearCharger = true)
+        p.startSession()
+        p.home()
+        val tripId = TripSnapshot.parse(p.disk.snapshot!!)!!.tripId
+        p = kill(p)
+        assertTrue(p.startup(fromRecents = false) is StartupAction.Offer)
+        p.tapResume()
+        p.home()
+        repeat(CYCLES) { cycle ->
+            for (step in Step.entries) {
+                p = killAt(p, step)
+                val action = p.startup()
+                assertTrue("cycle $cycle, $step: $action", action is StartupAction.Offer)
+                assertTripKept(p.card!!.snapshot, tripId)
+                assertTrue(p.card!!.snapshot.charging)
+                assertFalse(p.tapResume().startGuidance)
+                assertTrue(p.chargingScreen)
+                assertEquals(setOf("IZIVIA-MAZE"), p.driverChoices.pinned)
+                assertEquals(listOf("Chez Paul", "⚡ Maze", "Royan"), p.om.marks.drop(1).map { it.title })
+            }
+        }
+    }
+
+    @Test
+    fun scenario3StopAndKeepWithAnOldSessionKilledFiveTimesAtEveryStep() {
+        val disk = Disk()
+        disk.session = OpenSession("trip-amiens")
+        var p = guidedTrip(disk)
+        p.stopGuidance(keep = true)
+        p.home()
+        repeat(CYCLES) { cycle ->
+            for (step in Step.entries) {
+                p = killAt(p, step)
+                // Once per cycle, whatever deleted Organic Maps' points: the snapshot brings the kept route back.
+                if (step == Step.DURING_BUILD && cycle % 2 == 0) p.disk.omPoints = null
+                val action = p.startup()
+                assertTrue("cycle $cycle, $step: $action", action is StartupAction.RestorePlanning)
+                assertNotNull("cycle $cycle, $step", (action as StartupAction.RestorePlanning).kept)
+                assertNull(p.card)
+                assertFalse(p.om.navigating)
+                assertTrue(p.om.planning)
+                assertEquals(listOf("Chez Paul", "⚡ Maze", "Royan"), p.om.marks.drop(1).map { it.title })
+                assertEquals("IZIVIA-MAZE", p.autoStops[46.58 to 0.34])
+                assertEquals(setOf("IZIVIA-MAZE"), p.driverChoices.pinned)
+                assertEquals(setOf("IONITY-LONGUE"), p.driverChoices.excluded)
+                assertNotNull(p.disk.omPoints)
+            }
+        }
+        // The driver closes the planning: the kept trip and its chargers end.
+        p.planningClosed()
+        p.om.delete()
+        assertNull(p.disk.choices)
+        p = kill(p)
+        assertEquals(StartupAction.Nothing, p.startup())
+    }
+
+    @Test
+    fun aReplacementInPlanningSurvivesFiveDeathsBeforeAnyGuidance() {
+        // Campaign 5, N3 (08:31): « Remplacer » in planning, kill: the replaced charger came back (memory only).
+        val disk = Disk()
+        disk.garage = GarageFile.toJson(Garage(listOf(e208), "e208"))
+        var p = Process(disk, t0)
+        p.om.marks = royanMarks.map { it.copy(passed = false) }
+        p.om.planning = true
+        p.prepare()
+        p.routeBuilt()
+        p.replace("FRLDL", "TOTAL-NIORT")
+        repeat(CYCLES) { cycle ->
+            for (step in Step.entries) {
+                p = killAt(p, step)
+                val action = p.startup()
+                // A bare planning: Organic Maps' points, protected through the rebuild.
+                assertEquals("cycle $cycle, $step", StartupAction.RestorePlanning(null), action)
+                assertTrue(p.keeper.tripRoute)
+                p.prepare()
+                assertEquals(listOf("TOTAL-NIORT"), p.pinned)
+                assertEquals(listOf("FRLDL"), p.excluded)
+            }
+        }
+    }
+
+    @Test
+    fun theHeldLevelIsTheOneThePreparationUses() {
+        // Campaign 5, N2: typed 60 % at t0; the card 29 min later says « used », the guidance then shortens the
+        // typed level to its drift budget: the preparation still plans with the level the card announced.
+        var p = guidedTrip()
+        p.home()
+        p = kill(p, after = 29 * minute)
+        assertTrue(p.startup() is StartupAction.Offer)
+        assertEquals(ResumeLevel.Used(60.0, DataOrigin.MANUAL, 29 * minute), p.cardLevel)
+        p.tapResume()
+        p.now += minute
+        val driving = p.battery()!!.let { it.copy(validUntilMs = it.timestampMs + 10 * minute) }
+        assertTrue(BatteryInput.choose(driving, driving.usableAt(p.now), false) is BatteryInput.Ask)
+        assertEquals(
+            BatteryInput.Use(60.0, DataOrigin.MANUAL),
+            p.cardHold!!.input(driving, driving.usableAt(p.now), p.now),
+        )
     }
 
     private companion object {

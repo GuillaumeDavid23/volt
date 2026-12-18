@@ -60,22 +60,7 @@ object VoltChargeChoiceDialog {
         val maxDetour = numberField(form, R.string.volt_choice_max_detour, c.maxDetourMin)
         val perEuro = numberField(form, R.string.volt_choice_seconds_per_euro, c.secondsPerEuro)
         perEuro.hint = ctx.getString(R.string.volt_choice_seconds_per_euro_hint, c.strategy.secondsPerEuro.roundToInt())
-        val reserve = numberField(form, R.string.volt_choice_reserve, c.arrivalReservePercent)
-        reserve.hint = ctx.getString(
-            R.string.volt_choice_reserve_hint,
-            PlannerPreferences().arrivalMinSocPercent.roundToInt(),
-        )
-        val strict = MaterialCheckBox(ctx).apply {
-            setText(R.string.volt_choice_reserve_strict)
-            isChecked = c.strictReserve
-        }
-        form.addView(strict)
-        form.addView(
-            TextView(ctx).apply {
-                setText(R.string.volt_choice_reserve_strict_note)
-                setTextAppearance(R.style.Volt_TextAppearance_Body_Secondary)
-            },
-        )
+        val (reserve, strict) = reserveFields(form, c)
         form.addView(TextView(ctx).apply { setText(R.string.volt_choice_note) })
         MaterialAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.volt_choice_title, vehicle.name))
@@ -97,6 +82,28 @@ object VoltChargeChoiceDialog {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** Battery wanted on arrival and whether it is strict (Hesdin: a short charge just before arriving). */
+    private fun reserveFields(form: LinearLayout, c: ChargeChoicePrefs): Pair<EditText, MaterialCheckBox> {
+        val ctx = form.context
+        val reserve = numberField(form, R.string.volt_choice_reserve, c.arrivalReservePercent)
+        reserve.hint = ctx.getString(
+            R.string.volt_choice_reserve_hint,
+            PlannerPreferences().arrivalMinSocPercent.roundToInt(),
+        )
+        val strict = MaterialCheckBox(ctx).apply {
+            setText(R.string.volt_choice_reserve_strict)
+            isChecked = c.strictReserve
+        }
+        form.addView(strict)
+        form.addView(
+            TextView(ctx).apply {
+                setText(R.string.volt_choice_reserve_strict_note)
+                setTextAppearance(R.style.Volt_TextAppearance_Body_Secondary)
+            },
+        )
+        return reserve to strict
     }
 
     /** « Ionity : 0,35 » per line; lines that do not read are ignored. */

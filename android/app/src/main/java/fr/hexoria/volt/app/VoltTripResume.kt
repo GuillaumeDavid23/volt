@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.trip.KeptRoute
 import fr.hexoria.volt.ev.trip.ResumePlan
 import fr.hexoria.volt.ev.trip.ResumePolicy
 import fr.hexoria.volt.ev.trip.ResumeStartup
@@ -71,8 +72,30 @@ object VoltTripResume {
         RoutingController.get().addRouteBuiltListener { onRouteBuilt() }
     }
 
+    /** Set by « Arrêter et conserver » until the kept route is built again in planning ([KeptRoute]). */
+    private var keptRebuilding = false
+
+    /**
+     * « Arrêter et conserver l'itinéraire », called while still guiding: saves the route points as they are now,
+     * so a process death during the rebuild in planning brings the route back in planning
+     * ([StartupAction.RestorePlanning]).
+     */
+    @JvmStatic
+    fun onKeepRoute() {
+        RoutingController.get().saveRoute()
+        keptRebuilding = true
+    }
+
+    /** Replaces Organic Maps' save of the route points in MwmActivity.onSaveInstanceState. */
+    @JvmStatic
+    fun saveRoute() {
+        val c = RoutingController.get()
+        if (!KeptRoute.keepSavedPoints(keptRebuilding, c.isNavigating, c.isPlanning, c.isBuilt)) c.saveRoute()
+    }
+
     /** A route planned to another destination replaces the interrupted trip: its card never comes back over it. */
     private fun onRouteBuilt() {
+        keptRebuilding = false
         val controller = RoutingController.get()
         if (!controller.isPlanning || controller.isNavigating) return
         val finish = Framework.nativeGetRoutePoints().lastOrNull { it.mPointType == RouteMarkType.Finish } ?: return
@@ -82,6 +105,7 @@ object VoltTripResume {
     private fun onNavigation(active: Boolean) {
         main.removeCallbacks(periodic)
         if (active) {
+            keptRebuilding = false
             arrivedFlag = false
             save(TripSnapshot.Status.DRIVING)
             main.postDelayed(periodic, SAVE_EVERY_MS)
@@ -197,7 +221,11 @@ object VoltTripResume {
             StartupAction.ShowRunning -> Unit
 
             is StartupAction.RestorePlanning -> {
-                if (action.forgetSnapshot) prefs()?.edit()?.remove(KEY)?.apply()
+                if (action.forgetSnapshot) {
+                    // The kept route's charging stops stay VoltNav's, so a new plan may replace them.
+                    load()?.let { s -> VoltAutoStops.restore(ResumePlan.of(s, emptyList(), null).chargeStops) }
+                    prefs()?.edit()?.remove(KEY)?.apply()
+                }
                 controller.restoreRoute()
             }
 

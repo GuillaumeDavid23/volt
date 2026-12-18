@@ -126,6 +126,25 @@ class TripResumeLifecycleTest {
     }
 
     @Test
+    fun aKeptRouteSurvivesAKillDuringItsRebuild() {
+        fun keep(kept: Boolean, navigating: Boolean, planning: Boolean, built: Boolean) =
+            KeptRoute.keepSavedPoints(kept, navigating, planning, built)
+        // Campaign 3: « Stop and keep the route », Home, then a system kill while the route was being rebuilt in
+        // planning. The points saved at the keep must stay on disk...
+        assertTrue(keep(kept = true, navigating = false, planning = true, built = false))
+        // ...so the next start shows the kept route in planning, without a card and without guidance.
+        val cancelled = afterKill(guiding.copy(status = TripSnapshot.Status.CANCELLED, guiding = false))
+        assertEquals(StartupAction.RestorePlanning(forgetSnapshot = true), start(cancelled, saved = true))
+        // Once rebuilt (or guided again, or without a keep), Organic Maps' own rule applies: built routes are saved,
+        // an unbuilt planning saves nothing.
+        assertFalse(keep(kept = true, navigating = false, planning = true, built = true))
+        assertFalse(keep(kept = true, navigating = true, planning = false, built = true))
+        assertFalse(keep(kept = false, navigating = false, planning = true, built = false))
+        // A cancel left no planning: nothing to keep.
+        assertFalse(keep(kept = true, navigating = false, planning = false, built = false))
+    }
+
+    @Test
     fun anExpiredTripIsForgotten() {
         assertEquals(
             StartupAction.Forget(ResumeDecision.Reason.EXPIRED),

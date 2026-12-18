@@ -306,6 +306,22 @@ object ResumeStartup {
 }
 
 /**
+ * Organic Maps' saved route points when the activity saves its state. Upstream deletes them in planning until the
+ * route is built, so that a restart never brings back an earlier route of that planning. A route kept with « Arrêter
+ * et conserver l'itinéraire » is rebuilt in planning (with VoltNav's charging stops, which can take a minute): its
+ * points, saved at the keep, must survive a process death during that rebuild (campaign 3: the kept route was lost).
+ */
+object KeptRoute {
+    /**
+     * True to leave the saved points as they are instead of Organic Maps' rule. [keptRebuilding] is set at the keep
+     * and cleared by the first route built or a new guidance.
+     */
+    @JvmStatic
+    fun keepSavedPoints(keptRebuilding: Boolean, navigating: Boolean, planning: Boolean, built: Boolean): Boolean =
+        keptRebuilding && planning && !navigating && !built
+}
+
+/**
  * What « Reprendre » does with an offered trip. The guidance restarts by itself only when it was running when the
  * app was killed; after a pause (charging, guidance stopped near a charger) the route is rebuilt and the driver
  * starts. The trip's vehicle comes back when it is still in the garage.

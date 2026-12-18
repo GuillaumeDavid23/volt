@@ -977,7 +977,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mSearchPageViewModel.persistSearchState(isSearchActive, query != null ? query : "",
                                             isSearchActive ? sheetState : BottomSheetBehavior.STATE_HIDDEN, isCategory);
 
-    RoutingController.get().saveRoute();
+    // VoltNav: same save, except for a route kept with "stop and keep" while it is rebuilt.
+    fr.hexoria.volt.app.VoltTripResume.saveRoute();
 
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
     outState.putBoolean(TRACK_RECORDING_PP_OPENED, isTrackRecordingPPOpened());

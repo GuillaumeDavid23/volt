@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 consistency sweep: shared sizes for texts that must never be cut. -->
+<resources>
+  <!-- The main button shrinks its single word down to this size rather than ending in « … ». In dp so that a 200 %
+       font still fits next to the three route buttons on a 320 dp screen. -->
+  <dimen name="volt_p2sweep_cta_min_text">14dp</dimen>
+  <dimen name="volt_p2sweep_cta_max_text">17sp</dimen>
+  <dimen name="volt_p2sweep_cta_padding">@dimen/volt_space_s</dimen>
+
+  <!-- Material standard medium duration (with fast_out_slow_in) for Volt state changes such as the vehicle marker
+       preview, instead of ad hoc values. -->
+  <integer name="volt_p2sweep_anim_medium">250</integer>
+
+  <!-- One option of a segmented choice (radius, feedback): narrow padding and a text that shrinks rather than ending
+       in « … » at large font sizes (« 100 km »), selection and disabled states shared with the other Volt tiles. -->
+  <style name="Volt.P2Sweep.Segment" parent="Volt.Button.Outlined">
+    <item name="android:paddingStart">@dimen/volt_space_xs</item>
+    <item name="android:paddingEnd">@dimen/volt_space_xs</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:textSize">15sp</item>
+    <item name="autoSizeTextType">uniform</item>
+    <item name="autoSizeMinTextSize">@dimen/volt_p2sweep_cta_min_text</item>
+    <item name="autoSizeMaxTextSize">15sp</item>
+    <item name="backgroundTint">@color/volt_p2sweep_segment_bg</item>
+    <item name="strokeColor">@color/volt_p2sweep_segment_stroke</item>
+    <item name="android:textColor">@color/volt_p2sweep_segment_text</item>
+  </style>
+
+  <declare-styleable name="VoltAdaptiveRow">
+    <!-- Also stack when a single-line text of the row is cut with « … » (a title beside a pill). -->
+    <attr name="voltStackOnEllipsis" format="boolean" />
+  </declare-styleable>
+</resources>

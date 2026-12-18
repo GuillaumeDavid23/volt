@@ -119,7 +119,7 @@
     tools:text="Typed at 07:58"
     tools:visibility="visible" />
 
-  <LinearLayout
+  <fr.hexoria.volt.app.ui.VoltAdaptiveRow
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="@dimen/volt_space_s"
@@ -147,5 +147,5 @@
       android:layout_height="wrap_content"
       android:layout_marginStart="@dimen/volt_space_s"
       android:text="@string/volt_garage_use" />
-  </LinearLayout>
+  </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 </LinearLayout>

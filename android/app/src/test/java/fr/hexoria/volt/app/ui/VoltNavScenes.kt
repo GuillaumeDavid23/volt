@@ -39,7 +39,7 @@ object VoltNavScenes {
         "62-nav-back" to ::back,
     )
 
-    private fun nav(a: AppCompatActivity, fill: (View) -> Unit): Bitmap {
+    internal fun nav(a: AppCompatActivity, expanded: Boolean = false, fill: (View) -> Unit): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
         val land = a.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -63,7 +63,7 @@ object VoltNavScenes {
         a.setContentView(root)
         VoltScreenshots.capture(a.window.decorView)
         // Collapsed: only the header is on screen, the buttons below it are off screen.
-        sheet.translationY = panel.findViewById<View>(R.id.content_frame).height.toFloat()
+        if (!expanded) sheet.translationY = panel.findViewById<View>(R.id.content_frame).height.toFloat()
         VoltNavButtons.follow(a.window.decorView)
         return VoltScreenshots.capture(a.window.decorView)
     }
@@ -85,7 +85,7 @@ object VoltNavScenes {
     )
 
     /** Royan: 7 h 25 of driving and 3 stops (2 h 17 of charging) left; the plan arrives with 15 %. */
-    private fun fillRoyan(p: View) {
+    internal fun fillRoyan(p: View) {
         val summary = NavTripSummary.compute(
             at1643(),
             7 * H + 25 * M,

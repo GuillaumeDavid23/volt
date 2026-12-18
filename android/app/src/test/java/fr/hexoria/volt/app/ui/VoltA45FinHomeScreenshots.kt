@@ -136,7 +136,7 @@ class VoltA45FinHomeScreenshots {
     }
 
     /** Home bar as VoltHomeBar lays it out, with the real vehicle card binding over the map placeholder. */
-    private fun homeBar(a: AppCompatActivity): Bitmap {
+    internal fun homeBar(a: AppCompatActivity): Bitmap {
         val bottom = LayoutInflater.from(a).inflate(R.layout.map_buttons_bottom, null)
         val chips = bottom.findViewById<ViewGroup>(R.id.volt_home_chips)
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
@@ -148,7 +148,7 @@ class VoltA45FinHomeScreenshots {
     }
 
     /** Open home sheet (half level drawn from the top of its content). */
-    private fun homeSheet(a: AppCompatActivity): Bitmap {
+    internal fun homeSheet(a: AppCompatActivity): Bitmap {
         val inflater = LayoutInflater.from(a)
         val sheet = inflater.inflate(R.layout.volt_home_sheet, null)
         sheet.setBackgroundResource(R.drawable.bg_volt_sheet)
@@ -173,7 +173,7 @@ class VoltA45FinHomeScreenshots {
         return overMap(a, sheet, top = top)
     }
 
-    private fun picker(a: AppCompatActivity): Bitmap {
+    internal fun picker(a: AppCompatActivity): Bitmap {
         a.setContentView(View(a).apply { setBackgroundColor(ContextCompat.getColor(a, R.color.volt_preview_map)) })
         VoltBatteryPicker.show(a) {}
         shadowOf(Looper.getMainLooper()).idle()
@@ -195,10 +195,10 @@ class VoltA45FinHomeScreenshots {
         return screen
     }
 
-    private fun garage(a: AppCompatActivity): Bitmap =
+    internal fun garage(a: AppCompatActivity): Bitmap =
         VoltScreenshots.fragmentScreen(a, R.string.volt_garage_title, VoltGarageFragment())
 
-    private fun dashboard(a: AppCompatActivity): Bitmap =
+    internal fun dashboard(a: AppCompatActivity): Bitmap =
         VoltScreenshots.fragmentScreen(a, R.string.volt_vehicle_title, VoltVehicleFragment())
 
     private fun sampleShortcuts(a: AppCompatActivity): List<HomeShortcut> = listOf(
@@ -250,7 +250,7 @@ class VoltA45FinHomeScreenshots {
         return bitmap
     }
 
-    private companion object {
+    internal companion object {
         const val HALF_RATIO = 0.55f
         const val TARGET_SHARE = 0.30f
         const val MIN_MS = 60_000L

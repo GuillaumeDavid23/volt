@@ -85,7 +85,7 @@ class ValidateTest(unittest.TestCase):
             if drop:
                 secs.pop(drop, None)
             fake_mwm(os.path.join(d, r + ".mwm"), secs)
-        open(os.path.join(d, "countries.txt"), "w").write("{}")
+        open(os.path.join(d, "countries.json"), "w").write("{}")
 
     def test_good_release_passes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -113,7 +113,7 @@ class ValidateTest(unittest.TestCase):
             os.makedirs(nd)
             secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS}
             fake_mwm(os.path.join(nd, "Island.mwm"), secs)
-            open(os.path.join(nd, "countries.txt"), "w").write("{}")
+            open(os.path.join(nd, "countries.json"), "w").write("{}")
             self.assertTrue(voltmaps.validate_release(nd, "", ["Island"], 0.15))
             self.assertEqual(voltmaps.validate_release(nd, "", ["Island"], 0.15, cross_mwm_exempt=["Island"]), [])
 

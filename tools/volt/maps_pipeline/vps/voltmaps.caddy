@@ -1,7 +1,7 @@
 # /opt/caddy-sites/voltmaps.caddy (imported by the shared Caddy). Static files only, read-only.
 # Layout expected by the app's map storage (libs/platform/downloader_utils.cpp, defines.hpp):
 #   /data_version.json                 newest version            -> written by voltmaps-vps on each switch
-#   /maps/<version>/countries.txt      region tree of a version
+#   /maps/<version>/countries.json      region tree of a version
 #   /maps/<version>/<Region>.mwm       the maps
 #   /meta.json                         server list (METASERVER_URL), static: {"servers":["https://maps.example.fr/"]}
 #   /irve/current/...                  daily charging-station packs (irve_daily.py)

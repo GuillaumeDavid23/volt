@@ -451,12 +451,12 @@ def cmd_generate(cfg, args, status):
     with open(os.path.join(cfg["state_dir"], f"measures-{version}.jsonl"), "a") as f:
         for m in measures:
             f.write(json.dumps(m) + "\n")
-    write_countries_txt(cfg, stage_dir, version)
+    write_countries_json(cfg, stage_dir, version)
     status.update(state="generated")
     return 0
 
 
-def write_countries_txt(cfg, stage_dir, version):
+def write_countries_json(cfg, stage_dir, version):
     sys.path.insert(0, os.path.join(cfg["omim_path"], "tools", "python"))
     from post_generation.hierarchy_to_countries import hierarchy_to_countries  # noqa: E402
 
@@ -464,7 +464,7 @@ def write_countries_txt(cfg, stage_dir, version):
     countries = hierarchy_to_countries(os.path.join(data, "old_vs_new.csv"), os.path.join(data, "borders_vs_osm.csv"),
                                        os.path.join(data, "countries_synonyms.csv"),
                                        os.path.join(data, "hierarchy.txt"), stage_dir, int(version))
-    with open(os.path.join(stage_dir, "countries.txt"), "w") as f:
+    with open(os.path.join(stage_dir, "countries.json"), "w") as f:
         json.dump(countries, f, ensure_ascii=False, indent=1)
 
 
@@ -493,8 +493,8 @@ def validate_release(stage_dir, previous_dir, regions, max_change, min_cross_mwm
             a, b = os.path.getsize(prev), os.path.getsize(path)
             if abs(b - a) > max_change * a:
                 problems.append(f"{r}: size {b} vs {a} in the last release")
-    if not os.path.exists(os.path.join(stage_dir, "countries.txt")):
-        problems.append("countries.txt missing")
+    if not os.path.exists(os.path.join(stage_dir, "countries.json")):
+        problems.append("countries.json missing (COUNTRIES_FILE read by the app)")
     return problems
 
 

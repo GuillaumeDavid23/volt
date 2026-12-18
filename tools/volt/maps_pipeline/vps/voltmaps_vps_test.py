@@ -37,7 +37,7 @@ class SignedDistributionTest(unittest.TestCase):
         os.makedirs(st)
         with open(os.path.join(st, "France_Picardy_Somme.mwm"), "wb") as f:
             f.write(content + version.encode())
-        with open(os.path.join(st, "countries.txt"), "w") as f:
+        with open(os.path.join(st, "countries.json"), "w") as f:
             f.write("{}")
         self.assertTrue(voltmaps.write_signed_manifest(st, version, key or self.key))
         shutil.copytree(st, os.path.join(self.root, "releases", version + ".partial"))
@@ -81,7 +81,7 @@ class SignedDistributionTest(unittest.TestCase):
             self.upload(v)
             self.srv.activate(v)
         # 261201 got damaged on disk after activation: rollback must skip it.
-        with open(os.path.join(self.root, "releases", "261201", "countries.txt"), "w") as f:
+        with open(os.path.join(self.root, "releases", "261201", "countries.json"), "w") as f:
             f.write("damaged")
         self.assertEqual(self.srv.rollback(), 0)
         self.assertEqual(self.srv.current(), "261101")

@@ -1788,6 +1788,83 @@ UNIT_CLASS_TEST(ProcessorTest, CuisineTest)
   }
 }
 
+// VoltNav: a cuisine word also finds eateries that carry it in their name but have no cuisine tag
+// ("Le Royal Kébab" in Crécy-en-Ponthieu, FB-010), without losing the tagged ones.
+UNIT_CLASS_TEST(ProcessorTest, CuisineNameWithoutTag)
+{
+  TestPOI named({1.0, 1.0}, "Le Royal Kébab", "fr");
+  named.SetTypes({{"amenity", "restaurant"}});
+
+  TestPOI tagged({1.0, 1.0}, "Romina", "fr");
+  tagged.SetTypes({{"amenity", "fast_food"}, {"cuisine", "kebab"}});
+
+  TestPOI shop({1.0, 1.0}, "Kebab Supplies", "en");
+  shop.SetTypes({{"shop", "hardware"}});
+
+  auto countryId = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(named);
+    builder.Add(tagged);
+    builder.Add(shop);
+  });
+
+  SetViewport(m2::RectD(-1, -1, 1, 1));
+
+  // The shop is not an eatery: a cuisine request stays limited to places to eat.
+  Rules rules{ExactMatch(countryId, named), ExactMatch(countryId, tagged)};
+  TEST(ResultsMatch("kebab ", rules), ());
+  TEST(ResultsMatch("kebab", rules), ());
+}
+
+// VoltNav: "St Riquier" and "Saint Riquir" must find the village Saint-Riquier, not only its homonymous streets,
+// even when more "Saint-*" villages than kMaxNumVillages compete. A trailing "St" stays a street.
+UNIT_CLASS_TEST(ProcessorTest, SaintAbbreviationAndMisprints)
+{
+  string const lang = "fr";
+  TestVillage riquier({0.0, 0.0}, "Saint-Riquier", lang, 0 /* rank */);
+  vector<TestVillage> others;
+  for (auto const * name : {"Saint-Léger", "Saint-Ouen", "Saint-Valery", "Saint-Quentin", "Saint-Blimont",
+                            "Saint-Maxent", "Saint-Riquier-ès-Plains"})
+    others.emplace_back(m2::PointD(0.01 * (others.size() + 1), 0.0), name, lang, 0 /* rank */);
+  TestStreet street({{-0.01, 0.01}, {0.0, 0.01}, {0.01, 0.01}}, "Rue de Saint-Riquier", lang);
+  TestStreet mainStreet({{-0.01, -0.01}, {0.0, -0.01}, {0.01, -0.01}}, "Main Street", "en");
+
+  auto const countryId = BuildCountry("Wonderland", [&](TestMwmBuilder & builder)
+  {
+    builder.Add(riquier);
+    for (auto const & village : others)
+      builder.Add(village);
+    builder.Add(street);
+    builder.Add(mainStreet);
+  });
+
+  SetViewport(m2::RectD(-0.02, -0.02, 0.02, 0.02));
+
+  auto const rankOf = [&](string const & query, TestFeature const & feature) -> double
+  {
+    auto const request = MakeRequest(query, "fr");
+    for (auto const & result : request->Results())
+      if (IsResultMatches(result, ExactMatch(countryId, feature)))
+        return result.GetRankingInfo().GetLinearModelRank();
+    return -1.0;
+  };
+  auto const finds = [&](string const & query, TestFeature const & feature) { return rankOf(query, feature) >= 0; };
+
+  // The abbreviation must score the village like the full name: without the expansion it fell from 0.51 to 0.15
+  // and was dropped behind other "Saint-*" villages in the real Somme map (tools/volt/search_bench, V06).
+  double const fullRank = rankOf("Saint-Riquier", riquier);
+  TEST_GREATER(fullRank, 0, ());
+  for (auto const * query : {"St Riquier", "st riquier ", "St-Riquier"})
+    TEST_ALMOST_EQUAL_ABS(rankOf(query, riquier), fullRank, 1e-6, (query));
+
+  // A misprint in the second word must not lose the village.
+  for (auto const * query : {"Saint Riquir", "St Riquir"})
+    TEST(finds(query, riquier), (query));
+
+  TEST(finds("Main St", mainStreet), ());
+  TEST(finds("Main St ", mainStreet), ());
+}
+
 UNIT_CLASS_TEST(ProcessorTest, OrganicTest)
 {
   TestPOI cafe(m2::PointD(1.0, 1.0), "Мечта ботаника", "ru");

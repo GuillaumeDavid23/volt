@@ -1,0 +1,524 @@
+#include "search/volt/places.hpp"
+
+#include "indexer/search_string_utils.hpp"
+
+#include "platform/platform.hpp"
+
+#include "geometry/distance_on_sphere.hpp"
+
+#include "base/file_name_utils.hpp"
+#include "base/logging.hpp"
+#include "base/string_utils.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <set>
+#include <unordered_map>
+
+#include <sqlite3.h>
+
+namespace search
+{
+namespace volt
+{
+namespace
+{
+size_t constexpr kFtsLimit = 400;
+size_t constexpr kTrigramLimit = 300;
+double constexpr kMinTokenSimilarity = 0.84;
+
+std::set<std::string> const kStopWords = {"le", "la", "les", "l",  "de", "du",  "des", "d",
+                                          "a",  "au", "aux", "en", "et", "the", "chez"};
+
+bool IsSeparator(strings::UniChar c)
+{
+  if (c < 0x80)
+    return !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'));
+  // Latin-1 punctuation, general punctuation, symbols and arrows, CJK punctuation.
+  return (c <= 0xBF) || (c >= 0x2000 && c <= 0x2BFF) || (c >= 0x3000 && c <= 0x303F);
+}
+
+std::vector<std::string> QueryTokens(std::string const & folded)
+{
+  std::vector<std::string> tokens;
+  for (auto & t : SplitTokens(folded))
+    if (!kStopWords.count(t))
+      tokens.push_back(std::move(t));
+  return tokens.empty() ? SplitTokens(folded) : tokens;
+}
+
+std::string Quote(std::string const & token)
+{
+  // Folded tokens hold no quote, but keep the FTS5 string syntax safe anyway.
+  std::string res = "\"";
+  for (char c : token)
+    if (c != '"')
+      res += c;
+  return res + "\"";
+}
+
+std::string ColumnText(sqlite3_stmt * stmt, int col)
+{
+  auto const * text = sqlite3_column_text(stmt, col);
+  return text ? reinterpret_cast<char const *>(text) : std::string();
+}
+
+class Statement
+{
+public:
+  Statement(sqlite3 * db, std::string const & sql)
+  {
+    if (sqlite3_prepare_v2(db, sql.c_str(), -1, &m_stmt, nullptr) != SQLITE_OK)
+    {
+      LOG(LWARNING, ("Places pack query failed:", sqlite3_errmsg(db), sql));
+      m_stmt = nullptr;
+    }
+  }
+  ~Statement() { sqlite3_finalize(m_stmt); }
+  Statement(Statement const &) = delete;
+  Statement & operator=(Statement const &) = delete;
+
+  sqlite3_stmt * Get() const { return m_stmt; }
+  bool Step() const { return m_stmt && sqlite3_step(m_stmt) == SQLITE_ROW; }
+
+private:
+  sqlite3_stmt * m_stmt = nullptr;
+};
+}  // namespace
+
+std::string FoldForSearch(std::string_view s)
+{
+  // Same normalisation as the map search engine (case, accents, ligatures), then our separators.
+  strings::UniString const us = NormalizeAndSimplifyString(s);
+
+  std::string out;
+  strings::UniString token;
+  auto const flush = [&]()
+  {
+    if (token.empty())
+      return;
+    std::string t = strings::ToUtf8(token);
+    if (t == "st")
+      t = "saint";
+    else if (t == "ste")
+      t = "sainte";
+    if (!out.empty())
+      out += ' ';
+    out += t;
+    token.clear();
+  };
+  for (auto c : us)
+    if (IsSeparator(c))
+      flush();
+    else
+      token.push_back(c);
+  flush();
+  return out;
+}
+
+std::vector<std::string> SplitTokens(std::string const & folded)
+{
+  std::vector<std::string> res;
+  for (auto const & t : strings::Tokenize(folded, " "))
+    res.emplace_back(t);
+  return res;
+}
+
+double JaroWinkler(std::string_view a, std::string_view b)
+{
+  if (a == b)
+    return 1.0;
+  int const la = static_cast<int>(a.size());
+  int const lb = static_cast<int>(b.size());
+  if (la == 0 || lb == 0)
+    return 0.0;
+  int const range = std::max(0, std::max(la, lb) / 2 - 1);
+  std::vector<bool> ma(la, false), mb(lb, false);
+  int m = 0;
+  for (int i = 0; i < la; ++i)
+  {
+    for (int j = std::max(0, i - range); j < std::min(lb, i + range + 1); ++j)
+    {
+      if (!mb[j] && a[i] == b[j])
+      {
+        ma[i] = mb[j] = true;
+        ++m;
+        break;
+      }
+    }
+  }
+  if (m == 0)
+    return 0.0;
+  int t = 0;
+  for (int i = 0, k = 0; i < la; ++i)
+  {
+    if (!ma[i])
+      continue;
+    while (!mb[k])
+      ++k;
+    t += a[i] != b[k];
+    ++k;
+  }
+  double const md = m;
+  double const sim = (md / la + md / lb + (md - t / 2.0) / md) / 3.0;
+  int p = 0;
+  while (p < std::min({4, la, lb}) && a[p] == b[p])
+    ++p;
+  return sim + p * 0.1 * (1.0 - sim);
+}
+
+double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & textTokens)
+{
+  if (queryTokens.empty() || textTokens.empty())
+    return 0.0;
+  double total = 0.0;
+  for (auto const & q : queryTokens)
+  {
+    double best = 0.0;
+    for (auto const & t : textTokens)
+    {
+      double s = 0.0;
+      if (t == q)
+        s = 1.0;
+      else if (q.size() >= 2 && t.starts_with(q))
+        s = 0.9;
+      else if (q.size() >= 4)
+      {
+        s = JaroWinkler(q, t);
+        if (s < kMinTokenSimilarity)
+          s = 0.0;
+      }
+      best = std::max(best, s);
+    }
+    total += best;
+  }
+  return total / queryTokens.size();
+}
+
+bool NamesMatch(std::string const & a, std::string const & b)
+{
+  if (a.empty() || b.empty())
+    return false;
+  if (a == b || JaroWinkler(a, b) >= 0.9)
+    return true;
+  if ((a.size() >= 5 && b.find(a) != std::string::npos) || (b.size() >= 5 && a.find(b) != std::string::npos))
+    return true;
+  auto const ta = QueryTokens(a);
+  auto const tb = QueryTokens(b);
+  size_t common = 0;
+  for (auto const & x : ta)
+    if (x.size() >= 3 && std::find(tb.begin(), tb.end(), x) != tb.end())
+      ++common;
+  return common >= 2 || (common == 1 && std::min(ta.size(), tb.size()) == 1);
+}
+
+// Pack -----------------------------------------------------------------------------------------------------------
+
+std::unique_ptr<Pack> Pack::Open(std::string const & path)
+{
+  std::unique_ptr<Pack> pack(new Pack());
+  if (!pack->Load(path))
+    return nullptr;
+  return pack;
+}
+
+Pack::~Pack()
+{
+  if (m_db)
+    sqlite3_close(m_db);
+}
+
+bool Pack::Load(std::string const & path)
+{
+  m_path = path;
+  if (sqlite3_open_v2(path.c_str(), &m_db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nullptr) != SQLITE_OK)
+  {
+    LOG(LWARNING, ("Cannot open places pack", path));
+    return false;
+  }
+  int schema = 0;
+  {
+    Statement st(m_db, "SELECT key, value FROM meta");
+    if (!st.Get())
+      return false;
+    while (st.Step())
+    {
+      auto const key = ColumnText(st.Get(), 0);
+      auto value = ColumnText(st.Get(), 1);
+      // Values are JSON scalars or strings: strip the quotes of plain strings.
+      if (value.size() >= 2 && value.front() == '"' && value.back() == '"')
+        value = value.substr(1, value.size() - 2);
+      if (key == "schema")
+        strings::to_int(value, schema);
+      else if (key == "region")
+        m_region = value;
+      else if (key == "generated")
+        m_generated = value;
+      else if (key == "attribution")
+        m_attribution = value;
+      else if (key == "unverified_label")
+        m_unverifiedLabel = value;
+    }
+  }
+  if (schema != kSchemaVersion || m_region.empty())
+  {
+    LOG(LWARNING, ("Unsupported places pack", path, "schema", schema, "region", m_region));
+    return false;
+  }
+  {
+    Statement st(m_db, "SELECT count(*) FROM place");
+    if (st.Step())
+      m_placesCount = static_cast<size_t>(sqlite3_column_int64(st.Get(), 0));
+  }
+  {
+    Statement st(m_db, "SELECT variant, canonical FROM synonym");
+    while (st.Step())
+      m_synonyms[ColumnText(st.Get(), 0)] = ColumnText(st.Get(), 1);
+  }
+  LOG(LINFO, ("Places pack", m_region, m_placesCount, "places, generated", m_generated));
+  return true;
+}
+
+void Pack::CollectIds(std::string const & table, std::string const & match, int limit, std::vector<int64_t> & ids) const
+{
+  Statement st(m_db, "SELECT rowid FROM " + table + " WHERE " + table + " MATCH ?1 ORDER BY rank LIMIT ?2");
+  if (!st.Get())
+    return;
+  sqlite3_bind_text(st.Get(), 1, match.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int(st.Get(), 2, limit);
+  while (st.Step())
+  {
+    auto const id = sqlite3_column_int64(st.Get(), 0);
+    if (std::find(ids.begin(), ids.end(), id) == ids.end())
+      ids.push_back(id);
+  }
+}
+
+std::vector<ScoredPlace> Pack::Search(std::vector<std::string> const & variants,
+                                      std::optional<ms::LatLon> const & pivot, size_t maxResults) const
+{
+  std::lock_guard lock(m_mutex);
+  std::vector<int64_t> ids;
+  for (auto const & variant : variants)
+  {
+    auto const tokens = QueryTokens(variant);
+    if (tokens.empty())
+      continue;
+    // 1. All tokens, the last one as a prefix; then any token.
+    for (std::string const op : {" AND ", " OR "})
+    {
+      std::string expr;
+      for (size_t i = 0; i < tokens.size(); ++i)
+      {
+        if (i)
+          expr += op;
+        expr += Quote(tokens[i]);
+        if (i + 1 == tokens.size())
+          expr += '*';
+      }
+      CollectIds("fts", expr, kFtsLimit, ids);
+      if (ids.size() >= maxResults)
+        break;
+    }
+    // 2. Typing errors: trigrams of the tokens of 4+ characters.
+    if (ids.size() < maxResults)
+    {
+      std::set<std::string> trigrams;
+      for (auto const & t : tokens)
+      {
+        strings::UniString const us = strings::MakeUniString(t);
+        if (us.size() < 4)
+          continue;
+        for (size_t i = 0; i + 3 <= us.size(); ++i)
+          trigrams.insert(strings::ToUtf8(strings::UniString(us.begin() + i, us.begin() + i + 3)));
+      }
+      std::string expr;
+      for (auto const & g : trigrams)
+        expr += (expr.empty() ? "" : " OR ") + Quote(g);
+      if (!expr.empty())
+        CollectIds("tri", expr, kTrigramLimit, ids);
+    }
+  }
+  if (ids.empty())
+    return {};
+
+  std::string in;
+  for (auto id : ids)
+    in += (in.empty() ? "" : ",") + std::to_string(id);
+  Statement st(m_db,
+               "SELECT p.id, p.sid, p.name, p.grp, p.label, p.address, p.city, p.sources, p.lat, p.lon, p.conf, "
+               "p.flags, p.updated, (SELECT group_concat(n.name, '\x1f') FROM name n WHERE n.place = p.id) "
+               "FROM place p WHERE p.id IN (" +
+                   in + ")");
+  std::vector<ScoredPlace> res;
+  while (st.Step())
+  {
+    ScoredPlace sp;
+    auto & p = sp.m_place;
+    auto * s = st.Get();
+    p.m_id = sqlite3_column_int64(s, 0);
+    p.m_stableId = ColumnText(s, 1);
+    p.m_name = ColumnText(s, 2);
+    p.m_group = ColumnText(s, 3);
+    p.m_label = ColumnText(s, 4);
+    p.m_address = ColumnText(s, 5);
+    p.m_city = ColumnText(s, 6);
+    p.m_sources = ColumnText(s, 7);
+    p.m_latLon = ms::LatLon(sqlite3_column_double(s, 8), sqlite3_column_double(s, 9));
+    p.m_confidence = sqlite3_column_type(s, 10) == SQLITE_NULL ? -1.0 : sqlite3_column_double(s, 10);
+    p.m_flags = static_cast<uint32_t>(sqlite3_column_int(s, 11));
+    p.m_updated = sqlite3_column_int64(s, 12);
+    std::string const allNames = ColumnText(s, 13);
+    for (auto const & n : strings::Tokenize(allNames, "\x1f"))
+      if (n != p.m_name)
+        p.m_otherNames.emplace_back(n);
+
+    std::string names = FoldForSearch(p.m_name);
+    for (auto const & n : p.m_otherNames)
+      names += " " + FoldForSearch(n);
+    auto const nameTokens = SplitTokens(names);
+    auto allTokens = nameTokens;
+    for (auto const & t : SplitTokens(FoldForSearch(p.m_city + " " + p.m_label)))
+      allTokens.push_back(t);
+
+    for (auto const & variant : variants)
+    {
+      auto const q = QueryTokens(variant);
+      sp.m_textScore = std::max(sp.m_textScore, 0.6 * TokenScore(q, allTokens) + 0.4 * TokenScore(q, nameTokens));
+    }
+    sp.m_score = sp.m_textScore;
+    if (pivot)
+    {
+      sp.m_distanceM = ms::DistanceOnEarth(*pivot, p.m_latLon);
+      sp.m_score /= 1.0 + sp.m_distanceM / 1000.0 / kDistanceHalfScoreKm;
+    }
+    sp.m_region = m_region;
+    if ((p.m_flags & kFlagConfirmedBySirene) == 0)
+      sp.m_unverifiedLabel = m_unverifiedLabel;
+    res.push_back(std::move(sp));
+  }
+  std::sort(res.begin(), res.end(), [](auto const & a, auto const & b) { return a.m_score > b.m_score; });
+  if (res.size() > maxResults)
+    res.resize(maxResults);
+  return res;
+}
+
+// PlacesIndex ------------------------------------------------------------------------------------------------------
+
+PlacesIndex & PlacesIndex::Instance()
+{
+  static PlacesIndex instance;
+  return instance;
+}
+
+bool PlacesIndex::AddPack(std::string const & path)
+{
+  std::shared_ptr<Pack> pack = Pack::Open(path);
+  if (!pack)
+    return false;
+  std::lock_guard lock(m_mutex);
+  std::erase_if(m_packs, [&](auto const & p) { return p->GetRegion() == pack->GetRegion(); });
+  m_packs.push_back(std::move(pack));
+  return true;
+}
+
+size_t PlacesIndex::LoadDirectory(std::string const & dir)
+{
+  Platform::FilesList files;
+  Platform::GetFilesByExt(dir, ".sqlite", files);
+  size_t loaded = 0;
+  for (auto const & f : files)
+    loaded += AddPack(base::JoinPath(dir, f)) ? 1 : 0;
+  return loaded;
+}
+
+void PlacesIndex::Clear()
+{
+  std::lock_guard lock(m_mutex);
+  m_packs.clear();
+}
+
+bool PlacesIndex::IsEmpty() const
+{
+  std::lock_guard lock(m_mutex);
+  return m_packs.empty();
+}
+
+std::vector<std::string> PlacesIndex::GetRegions() const
+{
+  std::lock_guard lock(m_mutex);
+  std::vector<std::string> res;
+  for (auto const & p : m_packs)
+    res.push_back(p->GetRegion());
+  return res;
+}
+
+std::vector<std::shared_ptr<Pack const>> PlacesIndex::GetPacks() const
+{
+  std::lock_guard lock(m_mutex);
+  return {m_packs.begin(), m_packs.end()};
+}
+
+std::vector<ScoredPlace> PlacesIndex::Search(std::string const & query, std::optional<ms::LatLon> const & pivot,
+                                             size_t maxResults) const
+{
+  std::vector<std::shared_ptr<Pack>> packs;
+  {
+    std::lock_guard lock(m_mutex);
+    packs = m_packs;
+  }
+  if (packs.empty())
+    return {};
+
+  std::string const folded = FoldForSearch(query);
+  if (folded.empty())
+    return {};
+
+  // Brand nicknames ("macdo" -> "mcdonald s"), longest variant first.
+  std::vector<std::string> variants = {folded};
+  std::vector<std::pair<std::string, std::string>> synonyms;
+  for (auto const & p : packs)
+    for (auto const & kv : p->GetSynonyms())
+      synonyms.emplace_back(kv);
+  std::sort(synonyms.begin(), synonyms.end(),
+            [](auto const & a, auto const & b) { return a.first.size() > b.first.size(); });
+  std::string const padded = " " + folded + " ";
+  for (auto const & [variant, canonical] : synonyms)
+  {
+    auto const pos = padded.find(" " + variant + " ");
+    if (pos == std::string::npos)
+      continue;
+    std::string replaced = padded;
+    replaced.replace(pos + 1, variant.size(), canonical);
+    strings::Trim(replaced);
+    variants.push_back(replaced);
+    break;
+  }
+
+  std::vector<ScoredPlace> all;
+  for (auto const & p : packs)
+  {
+    auto r = p->Search(variants, pivot, maxResults);
+    std::move(r.begin(), r.end(), std::back_inserter(all));
+  }
+  std::sort(all.begin(), all.end(), [](auto const & a, auto const & b) { return a.m_score > b.m_score; });
+
+  // Packs of neighbouring regions may hold the same place near their border.
+  std::vector<ScoredPlace> res;
+  for (auto & sp : all)
+  {
+    if (res.size() >= maxResults)
+      break;
+    auto const name = FoldForSearch(sp.m_place.m_name);
+    bool const dup = std::any_of(res.begin(), res.end(), [&](ScoredPlace const & r)
+    {
+      return ms::DistanceOnEarth(r.m_place.m_latLon, sp.m_place.m_latLon) <= 100.0 &&
+             NamesMatch(FoldForSearch(r.m_place.m_name), name);
+    });
+    if (!dup)
+      res.push_back(std::move(sp));
+  }
+  return res;
+}
+}  // namespace volt
+}  // namespace search

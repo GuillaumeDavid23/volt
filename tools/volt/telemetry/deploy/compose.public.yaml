@@ -1,0 +1,32 @@
+# VoltNav test telemetry, public HTTPS behind the VPS's existing Caddy (no Tailscale).
+# Nothing is published on the host: Caddy reaches the container through its Docker network.
+# Installation: docs/volt/TEST_TELEMETRY.md, section 7.
+services:
+  telemetry:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: voltnav-telemetry
+    user: "${TEL_UID}:${TEL_GID}"
+    environment:
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      LISTEN_HOST: 0.0.0.0
+      TRUST_PROXY: "1"          # client address = X-Forwarded-For written by Caddy
+      RATE_PER_MIN: ${RATE_PER_MIN:-120}
+      AUTH_FAILURES_MAX: "10"   # then the address is refused for 15 min
+      ADMIN_HTTP: "0"           # deletions by an admin only with manage.py on the VPS
+    volumes:
+      - ./telemetry-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 64
+    networks: [caddy]
+    restart: unless-stopped
+
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK}      # docker inspect <caddy container> --format '{{json .NetworkSettings.Networks}}'

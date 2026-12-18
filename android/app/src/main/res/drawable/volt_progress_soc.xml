@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Battery at a charge: arrival level (progress) and the part charged up to the departure level (secondary). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:id="@android:id/background">
+    <shape android:shape="rectangle">
+      <corners android:radius="2dp" />
+      <solid android:color="@color/volt_track_off" />
+    </shape>
+  </item>
+  <item android:id="@android:id/secondaryProgress">
+    <clip>
+      <shape android:shape="rectangle">
+        <corners android:radius="2dp" />
+        <solid android:color="@color/volt_brand" />
+      </shape>
+    </clip>
+  </item>
+  <item android:id="@android:id/progress">
+    <clip>
+      <shape android:shape="rectangle">
+        <corners android:radius="2dp" />
+        <solid android:color="@color/volt_energy" />
+      </shape>
+    </clip>
+  </item>
+</layer-list>

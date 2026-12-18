@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Navigation > Vehicle size (experimental). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginBottom="@dimen/volt_space_l"
+      android:text="@string/volt_size_intro"
+      android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+    <LinearLayout style="@style/Volt.Card">
+
+      <EditText
+        android:id="@+id/volt_size_height"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/volt_size_height"
+        android:importantForAutofill="no"
+        android:inputType="number" />
+
+      <EditText
+        android:id="@+id/volt_size_width"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/volt_size_width"
+        android:importantForAutofill="no"
+        android:inputType="number" />
+
+      <EditText
+        android:id="@+id/volt_size_length"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/volt_size_length"
+        android:importantForAutofill="no"
+        android:inputType="number" />
+
+      <EditText
+        android:id="@+id/volt_size_weight"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/volt_size_weight"
+        android:importantForAutofill="no"
+        android:inputType="number" />
+
+      <CheckBox
+        android:id="@+id/volt_size_trailer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_size_trailer" />
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/volt_size_status"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_size_no_data"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+  </LinearLayout>
+</ScrollView>

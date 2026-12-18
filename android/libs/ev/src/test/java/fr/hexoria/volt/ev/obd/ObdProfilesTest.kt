@@ -53,7 +53,7 @@ class ObdProfilesTest {
         val p = ObdProfiles.PEUGEOT_E208_2020
         assertEquals(50.0, p.signal(Signal.SOC_DISPLAY)!!.decode(hex("6400"))!!, 1e-9) // 25600/512
         assertEquals(360.0, p.signal(Signal.PACK_VOLTAGE)!!.decode(hex("1680"))!!, 1e-9) // 5760/16
-        assertEquals(20.0, p.signal(Signal.BATTERY_TEMP_AVG)!!.decode(hex("0258"))!!, 1e-9) // 600/10-40
+        assertEquals(20.0, p.signal(Signal.BATTERY_TEMP_AVG)!!.decode(hex("3C"))!!, 1e-9) // 60-40
         assertEquals(97.0, p.signal(Signal.SOH)!!.decode(hex("00" + "0610"))!!, 1e-9) // 1552/16, skips byte A
         assertEquals(0.0, p.signal(Signal.PACK_CURRENT)!!.decode(hex("00012C00"))!!, 1e-9) // 76800/64-1200
         assertNull(p.signal(Signal.SOH)!!.decode(hex("0006"))) // too short

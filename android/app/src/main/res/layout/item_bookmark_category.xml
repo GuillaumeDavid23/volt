@@ -1,18 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav UI 2.1 (My places): colored list tile first, visibility eye at the end, next to "more". -->
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/BookmarkListRow"
-  android:background="@drawable/bg_card_item_middle"
-  android:paddingStart="@dimen/dp_0">
+  android:background="@drawable/bg_card_item_middle">
 
-  <ImageView
-    android:id="@+id/eye"
-    style="@style/BookmarkListRow.VisibilityEye"
-    android:contentDescription="@string/hide"
-    app:srcCompat="@drawable/visibility_selector"
-    app:tint="?accentColorSelector" />
+  <FrameLayout
+    android:id="@+id/volt_list_tile"
+    android:layout_width="@dimen/volt_list_tile"
+    android:layout_height="@dimen/volt_list_tile"
+    android:layout_gravity="center_vertical"
+    android:layout_marginEnd="@dimen/volt_space_l"
+    android:background="@drawable/bg_volt_list_tile">
+    <ImageView
+      android:id="@+id/volt_list_icon"
+      android:layout_width="@dimen/volt_icon_tile_icon"
+      android:layout_height="@dimen/volt_icon_tile_icon"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      app:srcCompat="@drawable/ic_volt_pin" />
+  </FrameLayout>
 
   <LinearLayout style="@style/BookmarkListRow.Text">
     <TextView
@@ -26,6 +35,14 @@
       style="@style/BookmarkListRow.Subtitle"
       tools:text="42000000" />
   </LinearLayout>
+
+  <ImageView
+    android:id="@+id/eye"
+    style="@style/BookmarkListRow.VisibilityEye"
+    android:layout_marginEnd="0dp"
+    android:contentDescription="@string/hide"
+    app:srcCompat="@drawable/visibility_selector"
+    app:tint="?accentColorSelector" />
 
   <ImageView
     android:id="@+id/more"

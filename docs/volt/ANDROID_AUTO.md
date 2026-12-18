@@ -15,9 +15,11 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 | Bandeau de manœuvre marine, bouton « Démarrer » bleu VoltNav | ✅ | ✅ | — | ⬜ | ⬜ |
 | Textes VoltNav à la place d'Organic Maps sur l'écran voiture (localisation, écran pris par le téléphone, erreur de stockage) | ✅ | ✅ | — | ⬜ | ⬜ |
 | Diagnostic « Données fournies par la voiture » (modèle, batterie, autonomie via Android Auto) dans Aide | ✅ | ✅ | — | ⬜ | ⬜ |
+| Alpha 4 : tuiles Domicile et Travail en tête de l'écran carte, un appui lance le calcul de l'itinéraire (`reviews/ALPHA4_ANDROID_AUTO.md`) | ✅ | ✅ | ✅ ordre, limite de l'hôte, textes | ⬜ | ⬜ |
 
 ## Ce que Volt affiche dans la voiture
 
+- Écran carte (Alpha 4) : tuiles « Domicile » et « Travail » avant Rechercher, Catégories, Favoris et Paramètres. Lieu défini : distance à vol d'oiseau (ou son nom sans position), un appui ouvre la préparation de l'itinéraire. Lieu non défini : « À définir », un appui rappelle de le choisir sur le téléphone (aucun formulaire dans la voiture). Si l'hôte limite la grille à moins de 6 tuiles, les lieux non définis disparaissent d'abord, puis Catégories, puis Favoris.
 - Écran carte : une action « 62 % » dans la barre d'actions quand une lecture batterie fraîche existe. Un appui affiche l'autonomie estimée.
 - Navigation :
   - barre d'actions : « 62 % → ≈ 18 % » (ou « → ⚠ ≈ 8 % », « → ⚠ ≈ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;

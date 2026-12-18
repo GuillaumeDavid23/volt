@@ -1,0 +1,91 @@
+package fr.hexoria.volt.ev.garage
+
+import fr.hexoria.volt.ev.VehicleProfile
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VehicleCatalogTest {
+    private val json = """
+        {"version":1,"generated":"2026-12-16",
+         "sources":[{"id":"openev","name":"OpenEV Data","url":"https://example.org","licence":"CDLA-Permissive-2.0"}],
+         "entries":[
+          {"id":"openev:renault/5_e_tech/2024/r5","make":"Renault","model":"5 E-Tech","year":2024,"variant":"52 kWh",
+           "powertrain":"ELECTRIC","kind":"CAR","usableKwh":52.0,"maxAcKw":11.0,"maxDcKw":100,"wltpKm":410,
+           "massKg":1450,"heightMm":1498,"source":"openev"},
+          {"id":"ademe:clio","make":"Renault","model":"Clio","variant":"CLIO (91ch)","powertrain":"PETROL",
+           "fuel":"SP95_E10","kind":"CAR","liters100km":6.4,"massKg":1126,"source":"ademe"},
+          {"id":"ademe:broken","make":"X","model":"Y","powertrain":"STEAM","source":"ademe"}
+         ]}
+    """.trimIndent()
+
+    private val catalog = VehicleCatalog.parse(json)
+
+    @Test
+    fun brokenEntriesAreSkippedAndAttributionsKept() {
+        assertEquals(2, catalog.entries.size)
+        assertEquals(listOf("OpenEV Data (CDLA-Permissive-2.0), https://example.org"), catalog.attributions)
+    }
+
+    @Test
+    fun otherVersionOrGarbageGivesAnEmptyCatalog() {
+        assertTrue(VehicleCatalog.parse("""{"version":2,"entries":[]}""").entries.isEmpty())
+        assertTrue(VehicleCatalog.parse("not json").entries.isEmpty())
+    }
+
+    @Test
+    fun searchIgnoresCaseAccentsAndDashes() {
+        assertEquals("ademe:clio", (catalog.search("clio").single() as CatalogChoice.Open).entry.id)
+        assertEquals(1, catalog.search("RENAULT 5 é-tech").size)
+        assertEquals(1, catalog.search("5etech").size)
+        assertTrue(catalog.search("tesla").none { it is CatalogChoice.Open })
+    }
+
+    @Test
+    fun voltNavProfilesComeFirst() {
+        val hits = catalog.search("e208")
+        assertTrue(hits.isNotEmpty() && hits.all { it is CatalogChoice.Curated })
+        assertEquals(VehicleProfile.ALL.size, catalog.search("").size)
+    }
+
+    @Test
+    fun electricEntryBecomesAProviderVehicleWithEstimatedConsumptionAndCurve() {
+        val entry = catalog.entries.first { it.powertrain == Powertrain.ELECTRIC }
+        val v = VehicleCatalog.toVehicle(entry, "r5")
+        val b = v.battery!!
+        assertEquals("Renault 5 E-Tech (2024)", v.name)
+        assertEquals(Provenance.PROVIDER, b.usableKwh!!.provenance)
+        assertEquals(Provenance.ESTIMATED, b.consumptionWhKm!!.provenance)
+        assertEquals(152.0, b.consumptionWhKm!!.value, 0.0) // 52 kWh / 410 km x 1.2
+        assertNull(b.dcCurve)
+        assertEquals(Provenance.ESTIMATED, b.planningCurve()!!.provenance)
+        assertEquals(150, v.size.heightCm)
+        assertTrue(v.toEnergyProfile() != null)
+    }
+
+    @Test
+    fun combustionEntryHasFuelButNoBattery() {
+        val v = VehicleCatalog.toVehicle(catalog.entries.first { it.id == "ademe:clio" }, "clio")
+        assertNull(v.battery)
+        assertEquals(FuelType.SP95_E10, v.fuel!!.fuel)
+        assertEquals(6.4, v.fuel!!.consumptionL100km!!.value, 0.0)
+        assertNull(v.toEnergyProfile())
+    }
+
+    @Test
+    fun shippedCatalogParsesCompletelyAndFindsCommonCars() {
+        val file = File("../../app/src/main/assets/volt/${VehicleCatalog.FILE_NAME}")
+        val text = file.readText()
+        val lines = Regex("\"source\":").findAll(text).count()
+        val shipped = VehicleCatalog.parse(text)
+        assertEquals("every entry of the shipped file must parse", lines, shipped.entries.size)
+        assertTrue(shipped.search("kona electric").isNotEmpty())
+        assertTrue(shipped.search("clio").any { (it as? CatalogChoice.Open)?.entry?.powertrain == Powertrain.HYBRID })
+        // Every electric entry yields a vehicle the planner can use (missing figures get cautious estimates).
+        val electric = shipped.entries.filter { it.powertrain == Powertrain.ELECTRIC }
+        val usable = electric.count { VehicleCatalog.toVehicle(it, "x").toEnergyProfile() != null }
+        assertEquals(electric.size, usable)
+    }
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bookmark list card of the open home sheet. -->
+<LinearLayout
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:layout_width="@dimen/volt_home_list_card_width"
+  android:layout_height="wrap_content"
+  android:layout_marginEnd="@dimen/volt_space_s"
+  android:background="@drawable/bg_volt_home_tile"
+  android:clickable="true"
+  android:focusable="true"
+  android:orientation="vertical"
+  android:padding="@dimen/volt_space_m">
+  <FrameLayout
+    android:id="@+id/volt_list_tile"
+    android:layout_width="@dimen/volt_icon_tile"
+    android:layout_height="@dimen/volt_icon_tile"
+    android:layout_marginBottom="@dimen/volt_space_s"
+    android:background="@drawable/bg_volt_icon_tile">
+    <ImageView
+      android:id="@+id/volt_list_icon"
+      android:layout_width="@dimen/volt_icon_tile_icon"
+      android:layout_height="@dimen/volt_icon_tile_icon"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      app:srcCompat="@drawable/ic_volt_star"
+      app:tint="@color/volt_brand" />
+  </FrameLayout>
+  <TextView
+    android:id="@+id/volt_list_title"
+    style="@style/Volt.HomeChip.Title"
+    android:maxLines="2"
+    android:singleLine="false" />
+  <TextView
+    android:id="@+id/volt_list_subtitle"
+    style="@style/Volt.HomeChip.Subtitle" />
+</LinearLayout>

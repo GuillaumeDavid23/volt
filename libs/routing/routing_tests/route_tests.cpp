@@ -1,6 +1,8 @@
 #include "testing/testing.hpp"
 
 #include "routing/route.hpp"
+#include "routing/volt_route_profile.hpp"
+#include "routing/volt_stops.hpp"
 #include "routing/routing_helpers.hpp"
 #include "routing/turns.hpp"
 
@@ -128,6 +130,97 @@ UNIT_TEST(FinshRouteOnSomeDistanceToTheFinishPointTest)
       TEST_LESS(route.GetCurrentDistanceToEndMeters(), distToFinish, ());
     }
   }
+}
+
+UNIT_TEST(Volt_RemainingDistancesToCheckpoints)
+{
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+  FillSegmentInfo(kTestTimes, routeSegments);
+  double const toIntermediate = routeSegments[1].GetDistFromBeginningMeters();
+  double const toFinish = routeSegments.back().GetDistFromBeginningMeters();
+  route.SetRouteSegments(std::move(routeSegments));
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+
+  auto const at = [](m2::PointD const & p) { return geometry::PointWithAltitude(p, geometry::kDefaultAltitudeMeters); };
+  // An intermediate point after the second segment, then the finish.
+  route.SetSubroutes(vector<Route::SubrouteAttrs>{{at(kTestGeometry[0]), at(kTestGeometry[2]), 0, 2},
+                                                   {at(kTestGeometry[2]), at(kTestGeometry.back()), 2,
+                                                    kTestSegments.size()}});
+
+  auto distances = route.GetRemainingDistancesToCheckpointsM();
+  TEST_EQUAL(distances.size(), 2, ());
+  TEST_ALMOST_EQUAL_ABS(distances[0], toIntermediate, 1e-6, ());
+  TEST_ALMOST_EQUAL_ABS(distances[1], toFinish, 1e-6, ());
+
+  // Once the intermediate point is passed, only the finish is left.
+  route.PassNextSubroute();
+  distances = route.GetRemainingDistancesToCheckpointsM();
+  TEST_EQUAL(distances.size(), 1, ());
+  TEST_LESS_OR_EQUAL(distances[0], toFinish, ());
+}
+
+UNIT_TEST(Volt_RouteEnergyProfile)
+{
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+  FillSegmentInfo(kTestTimes, routeSegments);
+  route.SetRouteSegments(std::move(routeSegments));
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+
+  auto const profile = volt::GetRouteEnergyProfile(route);
+  auto const & segments = route.GetRouteSegments();
+  TEST_EQUAL(profile.size(), segments.size() + 1, ());
+  TEST(profile.front().m_latLon.EqualDxDy(mercator::ToLatLon(kTestGeometry.front()), 1e-9), ());
+  TEST_EQUAL(profile.front().m_distM, 0.0, ());
+  for (size_t i = 0; i < segments.size(); ++i)
+  {
+    TEST_EQUAL(profile[i + 1].m_distM, segments[i].GetDistFromBeginningMeters(), ());
+    TEST_EQUAL(profile[i + 1].m_timeS, segments[i].GetTimeFromBeginningSec(), ());
+    TEST_LESS_OR_EQUAL(profile[i].m_distM, profile[i + 1].m_distM, ());
+  }
+}
+
+UNIT_TEST(Volt_StopsAlongRoute)
+{
+  Route route;
+  route.SetRoutingSettings(GetRoutingSettings(VehicleType::Car));
+  vector<RouteSegment> routeSegments;
+  RouteSegmentsFrom(kTestSegments, kTestGeometry, kTestTurns, {}, routeSegments);
+  FillSegmentInfo(kTestTimes, routeSegments);
+  vector<double> along;
+  for (auto const & s : routeSegments)
+    along.push_back(s.GetDistFromBeginningMeters());
+  route.SetRouteSegments(std::move(routeSegments));
+  route.SetGeometry(kTestGeometry.begin(), kTestGeometry.end());
+  auto const at = [](m2::PointD const & p) { return geometry::PointWithAltitude(p, geometry::kDefaultAltitudeMeters); };
+  // One intermediate stop at (1, 1), the end of the second segment.
+  route.SetSubroutes(vector<Route::SubrouteAttrs>{{at(kTestGeometry[0]), at(kTestGeometry[2]), 0, 2},
+                                                   {at(kTestGeometry[2]), at(kTestGeometry.back()), 2,
+                                                    kTestSegments.size()}});
+
+  auto const stops = volt::GetStopsAlongRouteM(route);
+  TEST_EQUAL(stops.size(), 1, ());
+  TEST_ALMOST_EQUAL_ABS(stops[0], along[1], 1e-6, ());
+
+  // A point beside the route near (1, 3) projects after the existing stop; one near (0.5, 0.5) before it.
+  double const late = volt::ProjectAlongRouteM(route, {1.01, 3.0});
+  TEST_ALMOST_EQUAL_ABS(late, along[3], 1.0, ());
+  TEST_EQUAL(volt::PlaceStopAlongRoute(stops, late), 1, ("after the existing stop"));
+  double const early = volt::ProjectAlongRouteM(route, {0.51, 0.49});
+  TEST_GREATER(early, 0.0, ());
+  TEST_LESS(early, stops[0], ());
+  TEST_EQUAL(volt::PlaceStopAlongRoute(stops, early), 0, ("before the existing stop"));
+  TEST_EQUAL(volt::PlaceStopAlongRoute({}, early), 0, ());
+
+  auto const summary = volt::GetRouteSummary(route);
+  TEST_ALMOST_EQUAL_ABS(summary.m_distanceM, along.back(), 1e-6, ());
+  TEST_EQUAL(summary.m_tollM, 0.0, ());
+  TEST_ALMOST_EQUAL_ABS(summary.m_timeS, route.GetTotalTimeSec(), 1e-6, ());
 }
 
 UNIT_TEST(DistanceAndTimeToCurrentTurnTest)

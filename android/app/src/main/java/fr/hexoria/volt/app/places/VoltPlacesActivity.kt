@@ -1,0 +1,141 @@
+package fr.hexoria.volt.app.places
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.SwitchCompat
+import androidx.fragment.app.Fragment
+import app.organicmaps.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import java.util.concurrent.Executors
+
+/**
+ * "Offline shops": Places packs (Overture Maps and SIRENE, no OpenStreetMap data) whose places appear in the
+ * normal search results. No server yet: packs are imported from a file on the phone.
+ */
+class VoltPlacesActivity : VoltToolbarActivity() {
+    override fun getFragmentClass(): Class<out Fragment> = VoltPlacesFragment::class.java
+
+    override fun getToolbarTitle(): Int = R.string.volt_places_title
+
+    companion object {
+        @JvmStatic
+        fun intent(context: Context): Intent = Intent(context, VoltPlacesActivity::class.java)
+    }
+}
+
+class VoltPlacesFragment : Fragment() {
+    private lateinit var enabled: SwitchCompat
+    private lateinit var status: TextView
+    private lateinit var list: LinearLayout
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        uri?.let(::import)
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        inflater.inflate(R.layout.volt_screen_places, container, false)
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        enabled = view.findViewById(R.id.volt_places_enabled)
+        status = view.findViewById(R.id.volt_places_status)
+        list = view.findViewById(R.id.volt_places_list)
+        enabled.isChecked = VoltPlacesStore.isEnabled(requireContext())
+        enabled.setOnCheckedChangeListener { _, checked ->
+            val app = requireContext().applicationContext
+            worker.execute {
+                VoltPlacesStore.setEnabled(app, checked)
+                main.post { if (isAdded) refresh() }
+            }
+        }
+        view.findViewById<Button>(R.id.volt_places_import).setOnClickListener {
+            picker.launch(arrayOf("*/*"))
+        }
+        refresh()
+    }
+
+    override fun onDestroy() {
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun refresh() {
+        val app = requireContext().applicationContext
+        worker.execute {
+            val packs = VoltPlacesStore.installed(app)
+            main.post { if (isAdded) show(packs) }
+        }
+    }
+
+    private fun show(packs: List<PlacesPackInfo>) {
+        list.removeAllViews()
+        status.text = when {
+            packs.isEmpty() -> getString(R.string.volt_places_none)
+            !enabled.isChecked -> getString(R.string.volt_places_off)
+            else -> resources.getQuantityString(R.plurals.volt_places_count, packs.size, packs.size)
+        }
+        val inflater = LayoutInflater.from(requireContext())
+        for (pack in packs) {
+            val row = inflater.inflate(R.layout.volt_places_row, list, false)
+            row.findViewById<TextView>(R.id.volt_places_row_title).text =
+                getString(R.string.volt_places_row_title, regionName(pack.region), pack.places)
+            row.findViewById<TextView>(R.id.volt_places_row_summary).text =
+                getString(R.string.volt_places_row_summary, pack.generated.take(10), pack.attribution)
+            row.setOnClickListener { confirmDelete(pack) }
+            list.addView(row)
+        }
+    }
+
+    private fun regionName(region: String): String = when (region) {
+        "FR-80" -> "Somme"
+        "FR-62" -> "Pas-de-Calais"
+        else -> region
+    }
+
+    private fun confirmDelete(pack: PlacesPackInfo) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.volt_places_delete_title, regionName(pack.region)))
+            .setPositiveButton(R.string.volt_places_delete) { _, _ ->
+                val app = requireContext().applicationContext
+                worker.execute {
+                    VoltPlacesStore.delete(app, pack)
+                    main.post { if (isAdded) refresh() }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun import(uri: Uri) {
+        val app = requireContext().applicationContext
+        status.setText(R.string.volt_places_importing)
+        worker.execute {
+            val message = try {
+                val info = VoltPlacesStore.import(app, uri)
+                app.getString(R.string.volt_places_imported, regionName(info.region), info.places)
+            } catch (e: java.io.IOException) {
+                app.getString(R.string.volt_places_import_failed, e.message ?: "")
+            }
+            main.post {
+                Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+                if (isAdded) refresh()
+            }
+        }
+    }
+}

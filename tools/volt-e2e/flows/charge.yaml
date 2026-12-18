@@ -1,0 +1,65 @@
+# Alpha 3 (J4): charging stop from the vehicle screen. Level when plugging in typed, session running and
+# labelled as an estimate, then « I am leaving » confirms the level on the dashboard. Emulator in English.
+appId: fr.hexoria.volt.debug
+name: Charging stop and level confirmation
+tags: [e2e, alpha3]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- runFlow: sub/welcome.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Vehicle
+- scrollUntilVisible:
+    element:
+      id: volt_start_charge
+- tapOn:
+    id: volt_start_charge
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_main
+    timeout: 10000
+- assertVisible:
+    id: volt_charge_note
+    text: .*estimate.*
+- takeScreenshot: charge-before
+- tapOn:
+    id: volt_charge_main
+# Without a fresh battery level the slider asks the level when plugging in.
+- runFlow:
+    when:
+      visible:
+        id: volt_battery_picker_ok
+    commands:
+      - tapOn:
+          id: volt_battery_picker_ok
+- extendedWaitUntil:
+    visible:
+      id: volt_charge_state
+      text: Charging.*
+    timeout: 10000
+- assertVisible:
+    id: volt_charge_eta
+    text: .*min.*
+- takeScreenshot: charge-running
+- tapOn:
+    id: volt_charge_main
+- extendedWaitUntil:
+    visible:
+      id: volt_battery_picker_ok
+    timeout: 5000
+- takeScreenshot: charge-confirm
+- tapOn:
+    id: volt_battery_picker_ok
+# The level is recorded and the screen closes, back on the vehicle screen with no session running.
+- extendedWaitUntil:
+    visible:
+      id: volt_start_charge
+      text: Charging stop
+    timeout: 10000
+- assertVisible:
+    id: volt_source
+    text: Dashboard level typed by you

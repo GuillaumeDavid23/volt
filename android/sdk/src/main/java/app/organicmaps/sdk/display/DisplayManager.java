@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import app.organicmaps.sdk.util.log.DiagnosticSink;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.Objects;
 
@@ -115,6 +116,7 @@ public class DisplayManager
       mDevice.notify = true;
 
     mCurrentDisplayType = newDisplayType;
+    DiagnosticSink.state("display", newDisplayType.toString());
 
     if (mCurrentDisplayType == DisplayType.Device)
       onDisplayTypeChangedToDevice();

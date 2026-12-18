@@ -33,6 +33,9 @@
   <string name="volt_section_data">Data</string>
   <string name="volt_section_account">Account</string>
   <string name="volt_section_diagnostics">Diagnostics</string>
+  <string name="volt_diagnostics_export">Share crash reports</string>
+  <string name="volt_diagnostics_export_summary">Why VoltNav stopped (crash, freeze, memory), kept on this phone only. Nothing is sent without you.</string>
+  <string name="volt_diagnostics_none">No crash recorded on this phone.</string>
   <string name="volt_section_device">Phone</string>
   <string name="volt_section_vehicle">Vehicle</string>
   <string name="volt_section_network">Network</string>
@@ -86,6 +89,7 @@
   <string name="volt_menu_title">VoltNav</string>
   <string name="volt_state_loading">Loading…</string>
   <string name="volt_percent">%1$d %%</string>
+  <string name="volt_percent_stale">%1$d %% ?</string>
   <string name="volt_range_short">≈ %1$d km</string>
   <!-- Replacements for upstream strings that name Organic Maps in visible UI. -->
   <string name="volt_share_place_subject">%1$s on VoltNav</string>
@@ -96,6 +100,11 @@
   <string name="volt_storage_error_message">External storage is not accessible. The SD card may have been removed, damaged, or the file system is read-only. Please check your SD card.</string>
   <string name="volt_car_used_on_car_screen">VoltNav is now shown on the car screen.</string>
   <string name="volt_background_recording_warning">To keep track recording running when the screen is off, exclude VoltNav from battery optimization. On Samsung devices, add it to the \"Never sleeping apps\" list.</string>
+  <string name="volt_editor_note_hint">Describe errors on the map or things that cannot be edited with VoltNav</string>
+  <string name="volt_editor_category_unsuitable_text">VoltNav can only add simple point categories, that means no towns, roads, lakes, building outlines, etc. Please add such categories directly to <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. The Organic Maps <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guide</a> gives detailed step by step instructions.</string>
+  <string name="volt_login_osm_presentation">OpenStreetMap.org (OSM) is a community project to build a free and open map. It\'s the main source of map data in VoltNav and works similar to Wikipedia. You can add or edit places and they become available to millions of users all over the World.\nJoin the community and help to make a better map for everyone!</string>
+  <!-- Overrides the sdk string of the same name, also given to the core for shared messages. -->
+  <string name="share_my_position">I am here on VoltNav</string>
   <!-- Place page charging card -->
   <string name="volt_charger_here">IRVE station less than 25 m away</string>
   <string name="volt_charger_nearby">Nearest IRVE station, %1$d m away</string>
@@ -129,4 +138,64 @@
     <item quantity="one">%1$d charging stop on the way</item>
     <item quantity="other">%1$d charging stops on the way</item>
   </plurals>
+  <string name="volt_route_engine2_title">Experimental routing engine</string>
+  <string name="volt_route_engine2_summary">Off: the Alpha 1 engine. On: the profile below, still being validated on the road.</string>
+  <string name="volt_route_profile_title">Routing profile</string>
+  <string name="volt_route_profile_intelligent">Smart: avoids rat runs</string>
+  <string name="volt_route_profile_comfort">Comfort: main roads first</string>
+  <string name="volt_route_profile_economic">Economical: less energy, slightly longer</string>
+  <string name="volt_route_change_title">The new stop changes the route</string>
+  <string name="volt_route_change_time">Time: %1$s min</string>
+  <string name="volt_route_change_distance">Distance: %1$s km</string>
+  <string name="volt_route_change_toll">Toll roads: %1$s km</string>
+  <string name="volt_route_change_energy">Energy: %1$s kWh (estimate)</string>
+  <string name="volt_route_change_keep">Keep</string>
+  <plurals name="volt_route_change_undo">
+    <item quantity="one">Remove the stop</item>
+    <item quantity="other">Remove the stops</item>
+  </plurals>
+  <!-- Avoid areas (Routing Engine 2.0) -->
+  <string name="volt_avoid_title">Areas to avoid</string>
+  <string name="volt_avoid_summary">Keep car routes out of a town centre or a sector</string>
+  <string name="volt_avoid_intro">A forbidden area is used only if no other road exists, or if a stop or the destination is inside it. An area to avoid if possible is left when the detour stays reasonable. Each change rebuilds the planned route.</string>
+  <string name="volt_avoid_add">Add an area around the map centre</string>
+  <string name="volt_avoid_empty">No area yet. Centre the map on the place to avoid, then add an area.</string>
+  <string name="volt_avoid_delete">Delete</string>
+  <string name="volt_avoid_name_hint">Name (e.g. Amiens centre)</string>
+  <string name="volt_avoid_default_name">Area near %1$.4f, %2$.4f</string>
+  <string name="volt_avoid_radius">Radius</string>
+  <string name="volt_avoid_duration">Duration</string>
+  <string name="volt_avoid_permanent">Permanent</string>
+  <string name="volt_avoid_24h">24 hours</string>
+  <string name="volt_avoid_7d">7 days</string>
+  <string name="volt_avoid_strict">Forbidden (otherwise avoided if possible)</string>
+  <string name="volt_avoid_mode_strict">forbidden</string>
+  <string name="volt_avoid_mode_prefer">avoided if possible</string>
+  <string name="volt_avoid_make_prefer">Avoid if possible</string>
+  <string name="volt_avoid_make_strict">Forbid</string>
+  <string name="volt_avoid_until">until %1$s</string>
+  <string name="volt_avoid_expired">expired</string>
+  <string name="volt_avoid_added">Area added: %1$s</string>
+  <string name="volt_avoid_engine_off">These areas apply only when the experimental routing engine is on (Settings > Navigation > Route).</string>
+  <!-- Vehicle size (experimental) -->
+  <string name="volt_size_title">Vehicle size (experimental)</string>
+  <string name="volt_size_summary">Height, width, length, weight and trailer, for warnings only</string>
+  <string name="volt_size_intro">Experimental. VoltNav warns about a known restriction (low bridge, weight limit, no trailers) only when the maps contain it. Routes are not changed, and a route is never guaranteed to fit your vehicle.</string>
+  <string name="volt_size_height">Height (cm)</string>
+  <string name="volt_size_width">Width (cm)</string>
+  <string name="volt_size_length">Length (cm)</string>
+  <string name="volt_size_weight">Maximum weight (kg)</string>
+  <string name="volt_size_trailer">Towing a trailer</string>
+  <string name="volt_size_no_data">The current maps contain no height, width, length, weight or trailer restriction. Until restriction data is added, every route is shown as "no data".</string>
+  <string name="volt_size_route_title">Vehicle size: no data</string>
+  <string name="volt_size_route_no_data">The maps contain no size or weight restriction for this route. VoltNav cannot tell whether your vehicle fits: check the road signs.</string>
+  <string name="volt_size_route_no_conflict">No known restriction is below your vehicle on this route. Restrictions missing from the map may still exist: check the road signs.</string>
+  <string name="volt_size_route_conflicts">Known restrictions below your vehicle on this route: %1$s. Check the road signs.</string>
+  <string name="volt_size_route_title_conflict">Vehicle size: restriction on the route</string>
+  <string name="volt_size_route_title_ok">Vehicle size: no known restriction</string>
+  <string name="volt_size_limit_height">height</string>
+  <string name="volt_size_limit_width">width</string>
+  <string name="volt_size_limit_length">length</string>
+  <string name="volt_size_limit_weight">weight</string>
+  <string name="volt_size_limit_trailer">no trailers</string>
 </resources>

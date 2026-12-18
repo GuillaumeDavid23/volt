@@ -1,0 +1,14 @@
+# Subflow: back to the map, then search ${QUERY}. Called by runFlow with env QUERY.
+appId: fr.hexoria.volt.debug
+---
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 4
+    commands:
+      - back
+- tapOn: Where to?
+- inputText: ${QUERY}
+- pressKey: Enter
+- waitForAnimationToEnd

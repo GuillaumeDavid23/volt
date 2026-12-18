@@ -240,6 +240,11 @@ public final class MapManager
   public static native @Nullable String nativeFindCountry(double lat, double lon);
 
   /**
+   * Volt: batch version of {@link #nativeFindCountry}, one id per point ("" where no region).
+   */
+  public static native @NonNull String[] nativeFindCountries(@NonNull double[] lats, @NonNull double[] lons);
+
+  /**
    * Determines whether something is downloading now.
    */
   public static boolean isDownloading()

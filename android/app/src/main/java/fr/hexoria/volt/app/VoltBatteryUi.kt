@@ -1,9 +1,6 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
-import android.text.InputType
-import android.widget.EditText
-import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
@@ -46,10 +43,30 @@ object VoltBatteryUi {
             },
         )
         telemetry.uncertaintyPoints?.let {
-            lines += context.getString(R.string.volt_battery_uncertainty, it.roundToInt().coerceAtLeast(1))
+            lines +=
+                context.getString(
+                    R.string.volt_battery_uncertainty,
+                    it.roundToInt().coerceIn(1, fr.hexoria.volt.ev.SocEstimator.MAX_REPORTED_POINTS.toInt()),
+                )
         }
         if (obdWaitsForApproval()) lines += context.getString(R.string.volt_battery_obd_not_approved)
         return lines
+    }
+
+    /**
+     * One short line for the vehicle dashboard: where the live level comes from and its age, or, when it is not
+     * live (typed, estimated, stale, waiting), the sentence that says so. The level itself is shown next to it.
+     */
+    @JvmStatic
+    fun shortProvenance(context: Context, nowMs: Long = System.currentTimeMillis()): String {
+        val telemetry = VoltVehicle.snapshot(nowMs = nowMs)
+        val battery = telemetry.battery
+        val live =
+            telemetry.status == TelemetryStatus.LIVE_MEASURED || telemetry.status == TelemetryStatus.LIVE_SIMULATED
+        if (battery != null && live) {
+            return context.getString(sourceLabel(battery)) + " · " + age(context, battery.ageMs(nowMs))
+        }
+        return provenanceLines(context, nowMs).drop(if (battery != null) 1 else 0).joinToString("\n")
     }
 
     private fun obdWaitsForApproval(): Boolean {
@@ -72,6 +89,15 @@ object VoltBatteryUi {
         else -> R.string.volt_battery_source_other
     }
 
+    /** Short provenance of a level by its origin (measured, typed, estimated, simulated). */
+    @JvmStatic
+    fun originLabel(origin: DataOrigin): Int = when (origin) {
+        DataOrigin.SIMULATED -> R.string.volt_battery_source_sim
+        DataOrigin.MANUAL -> R.string.volt_battery_source_manual
+        DataOrigin.ESTIMATED -> R.string.volt_battery_source_estimated
+        DataOrigin.MEASURED -> R.string.volt_battery_source_obd
+    }
+
     fun age(context: Context, ageMs: Long): String {
         val s = (ageMs / MS_PER_S).coerceAtLeast(0)
         return if (s < SECONDS_PER_MIN) {
@@ -83,26 +109,9 @@ object VoltBatteryUi {
 
     /** Asks for the level shown on the dashboard. Called from any screen. */
     @JvmStatic
-    fun askManualLevel(context: Context, onDone: () -> Unit = {}) {
-        val input = EditText(context).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            hint = "0-100"
-        }
-        AlertDialog.Builder(context)
-            .setTitle(R.string.volt_manual_title)
-            .setMessage(R.string.volt_manual_message)
-            .setView(input)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                input.text.toString().toIntOrNull()?.takeIf { it in 0..MAX_SOC }?.let {
-                    VoltSetup.enterManual(context, it.toDouble())
-                    onDone()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
+    fun askManualLevel(context: Context, onDone: () -> Unit = {}) =
+        fr.hexoria.volt.app.ui.VoltBatteryPicker.show(context) { onDone() }
 
     private const val MS_PER_S = 1000L
     private const val SECONDS_PER_MIN = 60L
-    private const val MAX_SOC = 100
 }

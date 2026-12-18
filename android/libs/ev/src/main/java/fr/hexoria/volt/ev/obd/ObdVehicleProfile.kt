@@ -20,6 +20,8 @@ class ObdVehicleProfile(
     val navigationSoc: Signal = Signal.SOC_DISPLAY,
     /** Bump when a decoding formula changes: formulas are code and do not show in [fingerprint] otherwise. */
     val decoderVersion: Int = 1,
+    /** Cars this profile is written for ([ObdCompatibility]); not part of [fingerprint], it does not change a read. */
+    val fits: List<ObdFitment> = emptyList(),
 ) {
     /**
      * What a driver approval is worth: the commands sent, the bytes read, the signals, their confidence and the
@@ -64,10 +66,15 @@ object ObdProfiles {
     private const val ECMP_BMS_TX = "6B4"
     private const val ECMP_BMS_RX = "694"
 
-    /** GoingElectric / WiCAN sequence. Flow control set by hand: the BMS expects it from 6B4. */
-    private val ECMP_INIT = listOf(
-        "ATWS", "ATE0", "ATL0", "ATS0", "ATH1", "ATCAF1", "ATSP6", "ATAT1", "ATFCSD300000", "ATFCSM1",
-    )
+    /**
+     * GoingElectric / WiCAN sequence without the hand-set flow control (ATFCSD/ATFCSM1): every e-CMP read below is
+     * single-frame, so no flow control frame is ever sent, and the Vgate iCar Pro (ELM327 v2.3) answers "?" to
+     * ATFCSM1 (first e-208 reading, 17/12/2026). Add it back with the first multi-frame request.
+     */
+    private val ECMP_INIT = listOf("ATWS", "ATE0", "ATL0", "ATS0", "ATH1", "ATCAF1", "ATSP6", "ATAT1")
+
+    /** 2: D877 read as one byte (first e-208 reading), flow control dropped from [ECMP_INIT]. */
+    private const val ECMP_DECODER = 2
 
     private fun ecmp(did: String, intervalMs: Long, signal: ObdSignalDef) =
         ObdRequest("ecmp-$did", ECMP_BMS_TX, ECMP_BMS_RX, did, multiFrame = false, intervalMs, listOf(signal))
@@ -115,8 +122,9 @@ object ObdProfiles {
                     Signal.BATTERY_TEMP_AVG,
                     c(PidConfidence.SINGLE_SOURCE),
                     -40.0..80.0,
-                    listOf("WiCAN Mokka-e"),
-                ) { d -> Bytes.u16(d, 0)?.let { it / 10.0 - 40.0 } },
+                    listOf("OBDb Peugeot-e-208 (208_BAT_AVG_T)", "e-208 reading 17/12/2026: 1 byte, 0x30 = 8 °C"),
+                    note = "One byte, raw - 40. WiCAN Mokka-e's two-byte formula does not match the e-208.",
+                ) { d -> Bytes.u8(d, 0)?.let { it - 40.0 } },
             ),
             ecmp(
                 "D865",
@@ -142,6 +150,26 @@ object ObdProfiles {
         )
     }
 
+    private val ECMP_PHASE1 = 2019..2023
+    private val ECMP_PHASE2 = 2023..OPEN_END
+
+    /**
+     * The sources describe the e-208 (and the Mokka-e for some identifiers); the other e-CMP cars share the BMS family
+     * and are listed as platform matches, to be confirmed by the driver and the first readings.
+     */
+    private fun ecmpFits(years: IntRange) = listOf(
+        ObdFitment(listOf("Peugeot"), listOf("e-208"), years),
+        ObdFitment(listOf("Peugeot"), listOf("e-2008"), years, platform = true),
+        ObdFitment(listOf("Opel", "Vauxhall"), listOf("Corsa-e", "Corsa Electric"), years, platform = true),
+        ObdFitment(listOf("Opel", "Vauxhall"), listOf("Mokka-e", "Mokka Electric"), years, platform = true),
+        ObdFitment(
+            listOf("DS", "DS Automobiles"),
+            listOf("DS 3 Crossback E-Tense", "DS 3 E-Tense", "3 Crossback E-Tense"),
+            years,
+            platform = true,
+        ),
+    )
+
     /** Peugeot e-208 phase 1, 50 kWh gross, 100 kW / 136 ch (2019 to 2023). The car this research targets. */
     @JvmField
     val PEUGEOT_E208_2020 = ObdVehicleProfile(
@@ -150,7 +178,9 @@ object ObdProfiles {
         generationNote = "e-CMP, BMS 6B4/694, UDS 0x22 only. Car must be ON (READY).",
         energyProfile = VehicleProfile.PEUGEOT_E208_2020,
         init = ECMP_INIT,
+        decoderVersion = ECMP_DECODER,
         requests = ecmpRequests(cap = null),
+        fits = ecmpFits(ECMP_PHASE1),
     )
 
     /**
@@ -164,7 +194,9 @@ object ObdProfiles {
         generationNote = "Assumed identical to the 50 kWh e-CMP. Unverified.",
         energyProfile = VehicleProfile.PEUGEOT_E208_2023,
         init = ECMP_INIT,
+        decoderVersion = ECMP_DECODER,
         requests = ecmpRequests(cap = PidConfidence.ASSUMED),
+        fits = ecmpFits(ECMP_PHASE2),
     )
 
     // ---- Hyundai Kona Electric ----
@@ -174,6 +206,8 @@ object ObdProfiles {
 
     /** Default ELM flow control works for the Hyundai BMS (7E4/7EC). ATST96: 600 ms timeout as in WiCAN. */
     private val HKMC_INIT = listOf("ATWS", "ATE0", "ATL0", "ATS0", "ATH1", "ATCAF1", "ATSP6", "ATAT1", "ATST96")
+
+    private val KONA_NAMES = listOf("Kona Electric", "Kona EV", "Kona Electrique")
 
     private val KONA_SOURCES = listOf("JejuSoul OBD-PIDs-for-HKMC-EVs", "OBDb Hyundai-Kona", "WiCAN ioniq5-6/kona")
 
@@ -227,6 +261,7 @@ object ObdProfiles {
         energyProfile = null,
         init = HKMC_INIT,
         requests = konaRequests(cap = null),
+        fits = listOf(ObdFitment(listOf("Hyundai"), KONA_NAMES, 2018..2023)),
     )
 
     /**
@@ -241,6 +276,7 @@ object ObdProfiles {
         energyProfile = VehicleProfile.HYUNDAI_KONA_SX2_48,
         init = HKMC_INIT,
         requests = konaRequests(cap = PidConfidence.ASSUMED),
+        fits = listOf(ObdFitment(listOf("Hyundai"), KONA_NAMES, 2023..OPEN_END)),
     )
 
     @JvmField
@@ -254,4 +290,7 @@ object ObdProfiles {
     const val POLL_MEDIUM_MS = 20_000L
     const val POLL_SLOW_MS = 60_000L
     const val POLL_RARE_MS = 10 * 60_000L
+
+    /** Last year of a fitment still on sale: the range stays open. */
+    private const val OPEN_END = 2100
 }

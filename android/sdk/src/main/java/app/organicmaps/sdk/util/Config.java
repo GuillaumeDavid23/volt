@@ -143,6 +143,19 @@ public final class Config
     nativeSetBoolean(key, value);
   }
 
+  // VoltNav: routing profile read by the C++ router (libs/routing/volt_weighting.hpp).
+  @NonNull
+  public static String getVoltNavigationProfile()
+  {
+    return getString("VoltNavigationProfile", "fast");
+  }
+
+  // VoltNav: takes effect at the next route calculation.
+  public static void setVoltNavigationProfile(@NonNull String profile)
+  {
+    setString("VoltNavigationProfile", profile);
+  }
+
   @NonNull
   public static String getApplicationId()
   {
@@ -172,7 +185,8 @@ public final class Config
 
   public static boolean isAutodownloadEnabled()
   {
-    return getBool(KEY_DOWNLOADER_AUTO, true);
+    // Volt: off by default, no silent download until the map server question is settled.
+    return getBool(KEY_DOWNLOADER_AUTO, false);
   }
 
   public static void setAutodownloadEnabled(boolean enabled)

@@ -23,6 +23,7 @@ set(SRC
 
   # JNI sources
   app/organicmaps/sdk/search/DisplayedCategories.cpp
+  app/organicmaps/sdk/search/PlacesPacks.cpp
   app/organicmaps/sdk/search/SearchEngine.cpp
   app/organicmaps/sdk/search/SearchRecents.cpp
   app/organicmaps/sdk/routing/RoutingJni.cpp

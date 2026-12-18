@@ -33,6 +33,9 @@
   <string name="volt_section_data">Données</string>
   <string name="volt_section_account">Compte</string>
   <string name="volt_section_diagnostics">Diagnostic</string>
+  <string name="volt_diagnostics_export">Partager les rapports de plantage</string>
+  <string name="volt_diagnostics_export_summary">Pourquoi VoltNav s’est arrêté (plantage, blocage, mémoire), gardé sur ce téléphone. Rien n’est envoyé sans vous.</string>
+  <string name="volt_diagnostics_none">Aucun plantage enregistré sur ce téléphone.</string>
   <string name="volt_section_device">Téléphone</string>
   <string name="volt_section_vehicle">Véhicule</string>
   <string name="volt_section_network">Réseau</string>
@@ -86,6 +89,7 @@
   <string name="volt_menu_title">VoltNav</string>
   <string name="volt_state_loading">Chargement…</string>
   <string name="volt_percent">%1$d %%</string>
+  <string name="volt_percent_stale">%1$d %% ?</string>
   <string name="volt_range_short">≈ %1$d km</string>
   <!-- Remplacements des textes upstream qui nomment Organic Maps à l’écran. -->
   <string name="volt_share_place_subject">%1$s sur VoltNav</string>
@@ -96,6 +100,10 @@
   <string name="volt_storage_error_message">Le stockage externe est inaccessible. La carte SD a peut-être été retirée ou endommagée, ou le système de fichiers est en lecture seule. Vérifiez votre carte SD.</string>
   <string name="volt_car_used_on_car_screen">VoltNav est maintenant affiché sur l’écran de la voiture.</string>
   <string name="volt_background_recording_warning">Pour que l’enregistrement du trajet continue écran éteint, excluez VoltNav de l’optimisation de la batterie. Sur Samsung, ajoutez-la à la liste « Applications jamais en veille ».</string>
+  <string name="volt_editor_note_hint">Décrivez les erreurs sur la carte ou les éléments qui ne peuvent pas être modifiés avec VoltNav.</string>
+  <string name="volt_editor_category_unsuitable_text">VoltNav ne permet d\'ajouter que des catégories de points simples, c\'est-à-dire pas de villes, de routes, de lacs, de contours de bâtiments, etc. Merci d\'ajouter ces catégories directement sur <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Le <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guide</a> d\'Organic Maps donne des instructions détaillées étape par étape.</string>
+  <string name="volt_login_osm_presentation">OpenStreetMap.org (OSM) est un projet communautaire visant à créer une carte libre et ouverte. C\'est la principale source de données cartographiques de VoltNav et son fonctionnement est similaire à celui de Wikipédia. Vous pouvez ajouter ou modifier des lieux et ils deviennent accessibles à des millions d\'utilisateurs dans le monde entier.\nRejoignez la communauté et aidez-nous à créer une meilleure carte pour tout le monde !</string>
+  <string name="share_my_position">Je suis ici sur VoltNav</string>
   <!-- Encart borne de la fiche lieu -->
   <string name="volt_charger_here">Station IRVE à moins de 25 m</string>
   <string name="volt_charger_nearby">Station IRVE la plus proche, à %1$d m</string>
@@ -128,4 +136,64 @@
     <item quantity="many">%1$d arrêts de recharge sur le trajet</item>
     <item quantity="other">%1$d arrêts de recharge sur le trajet</item>
   </plurals>
+  <string name="volt_route_engine2_title">Moteur d\'itinéraires expérimental</string>
+  <string name="volt_route_engine2_summary">Éteint : le moteur de l\'Alpha 1. Allumé : le profil ci-dessous, encore en cours de validation sur route.</string>
+  <string name="volt_route_profile_title">Profil d\'itinéraire</string>
+  <string name="volt_route_profile_intelligent">Intelligent : évite les raccourcis par les petites rues</string>
+  <string name="volt_route_profile_comfort">Confort : grands axes en priorité</string>
+  <string name="volt_route_profile_economic">Économique : moins d\'énergie, un peu plus long</string>
+  <string name="volt_route_change_title">La nouvelle étape modifie l\'itinéraire</string>
+  <string name="volt_route_change_time">Durée : %1$s min</string>
+  <string name="volt_route_change_distance">Distance : %1$s km</string>
+  <string name="volt_route_change_toll">Péage : %1$s km</string>
+  <string name="volt_route_change_energy">Énergie : %1$s kWh (estimation)</string>
+  <string name="volt_route_change_keep">Garder</string>
+  <plurals name="volt_route_change_undo">
+    <item quantity="one">Retirer l\'étape</item>
+    <item quantity="other">Retirer les étapes</item>
+  </plurals>
+  <!-- Zones à éviter (Routing Engine 2.0) -->
+  <string name="volt_avoid_title">Zones à éviter</string>
+  <string name="volt_avoid_summary">Tenir les trajets en voiture à l\'écart d\'un centre-ville ou d\'un secteur</string>
+  <string name="volt_avoid_intro">Une zone interdite n\'est traversée que s\'il n\'existe aucune autre route, ou si une étape ou la destination s\'y trouve. Une zone à éviter si possible est contournée quand le détour reste raisonnable. Chaque modification recalcule l\'itinéraire en préparation.</string>
+  <string name="volt_avoid_add">Ajouter une zone autour du centre de la carte</string>
+  <string name="volt_avoid_empty">Aucune zone pour l\'instant. Centrez la carte sur le lieu à éviter, puis ajoutez une zone.</string>
+  <string name="volt_avoid_delete">Supprimer</string>
+  <string name="volt_avoid_name_hint">Nom (ex. centre d\'Amiens)</string>
+  <string name="volt_avoid_default_name">Zone près de %1$.4f, %2$.4f</string>
+  <string name="volt_avoid_radius">Rayon</string>
+  <string name="volt_avoid_duration">Durée</string>
+  <string name="volt_avoid_permanent">Permanente</string>
+  <string name="volt_avoid_24h">24 heures</string>
+  <string name="volt_avoid_7d">7 jours</string>
+  <string name="volt_avoid_strict">Interdite (sinon évitée si possible)</string>
+  <string name="volt_avoid_mode_strict">interdite</string>
+  <string name="volt_avoid_mode_prefer">évitée si possible</string>
+  <string name="volt_avoid_make_prefer">Éviter si possible</string>
+  <string name="volt_avoid_make_strict">Interdire</string>
+  <string name="volt_avoid_until">jusqu\'au %1$s</string>
+  <string name="volt_avoid_expired">expirée</string>
+  <string name="volt_avoid_added">Zone ajoutée : %1$s</string>
+  <string name="volt_avoid_engine_off">Ces zones ne s\'appliquent que si le moteur d\'itinéraires expérimental est allumé (Réglages > Navigation > Itinéraire).</string>
+  <!-- Gabarit du véhicule (expérimental) -->
+  <string name="volt_size_title">Gabarit du véhicule (expérimental)</string>
+  <string name="volt_size_summary">Hauteur, largeur, longueur, poids et remorque, pour avertir seulement</string>
+  <string name="volt_size_intro">Expérimental. VoltNav signale une restriction connue (pont bas, limite de poids, remorques interdites) seulement si les cartes la contiennent. L\'itinéraire n\'est pas modifié, et sa compatibilité avec votre véhicule n\'est jamais garantie.</string>
+  <string name="volt_size_height">Hauteur (cm)</string>
+  <string name="volt_size_width">Largeur (cm)</string>
+  <string name="volt_size_length">Longueur (cm)</string>
+  <string name="volt_size_weight">Poids total (kg)</string>
+  <string name="volt_size_trailer">Avec remorque</string>
+  <string name="volt_size_no_data">Les cartes actuelles ne contiennent aucune restriction de hauteur, largeur, longueur, poids ou remorque. Tant que ces données ne sont pas ajoutées, chaque trajet est indiqué « pas de données ».</string>
+  <string name="volt_size_route_title">Gabarit : pas de données</string>
+  <string name="volt_size_route_no_data">Les cartes ne contiennent aucune restriction de gabarit ou de poids pour ce trajet. VoltNav ne peut pas dire si votre véhicule passe : suivez la signalisation.</string>
+  <string name="volt_size_route_no_conflict">Aucune restriction connue n\'est inférieure à votre véhicule sur ce trajet. Des restrictions absentes de la carte peuvent exister : suivez la signalisation.</string>
+  <string name="volt_size_route_conflicts">Restrictions connues inférieures à votre véhicule sur ce trajet : %1$s. Suivez la signalisation.</string>
+  <string name="volt_size_route_title_conflict">Gabarit : restriction sur le trajet</string>
+  <string name="volt_size_route_title_ok">Gabarit : aucune restriction connue</string>
+  <string name="volt_size_limit_height">hauteur</string>
+  <string name="volt_size_limit_width">largeur</string>
+  <string name="volt_size_limit_length">longueur</string>
+  <string name="volt_size_limit_weight">poids</string>
+  <string name="volt_size_limit_trailer">remorque interdite</string>
 </resources>

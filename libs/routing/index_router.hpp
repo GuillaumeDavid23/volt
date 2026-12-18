@@ -91,6 +91,9 @@ public:
 
   void SwapAltRouteToActive() override;
 
+  /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
+  void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
+
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
   VehicleType GetVehicleType() const { return m_vehicleType; }
@@ -316,5 +319,9 @@ private:
 
   std::optional<RoutingOptions> m_requestRoutingOptions;
   RoutingOptions::RoadType m_previousRoutingOptions = 0;
+  volt::NavigationProfile m_previousNavigationProfile = volt::NavigationProfile::Fast;
+  // VoltNav: areas to avoid, as set by the caller, and as applied to the previous calculation.
+  std::vector<volt::AvoidArea> m_voltAvoidAreas;
+  volt::AvoidAreas m_previousAvoidAreas;
 };
 }  // namespace routing

@@ -1,0 +1,181 @@
+package fr.hexoria.volt.app
+
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.routing.RouteMarkType
+import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ChargerNames
+import fr.hexoria.volt.ev.ChargingStopMarks
+import fr.hexoria.volt.ev.EVRoutePlanner
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeReplanner
+import fr.hexoria.volt.ev.charge.Replan
+import java.util.concurrent.Executors
+import kotlin.math.roundToInt
+
+/**
+ * After a charge, once the driver confirmed the level (typed, or preset from an OBD2 measure): re-plans the rest of the
+ * route (A3-4). The car is stopped, so a dialog is fine. The driver's route is kept unless they accept a change;
+ * changing stops during guidance returns to the route preview, as any stop change does in VoltNav.
+ */
+object VoltChargeReplan {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Planned charging stops still ahead, as found on the route. */
+    private class Context(val travelledKm: Double, val planned: List<StationOnRoute>)
+
+    /**
+     * Checks the rest of the trip with [socPercent]. [onDone] runs when there is nothing to check or once the driver
+     * answered; [onChargeMore] when they choose to keep charging.
+     */
+    fun check(activity: Activity, socPercent: Double, onDone: () -> Unit, onChargeMore: () -> Unit) {
+        val controller = RoutingController.get()
+        val onRoute = (controller.isNavigating || controller.isPlanning) && controller.isVehicleRouterType
+        val corridor = Framework.nativeGetRouteEnergyProfile()?.takeIf { onRoute }?.let { RouteCorridor.fromFlat(it) }
+        if (corridor == null) {
+            onDone()
+            return
+        }
+        val travelledKm = (Framework.nativeGetRouteDistanceFromBeginM() / M_PER_KM).coerceAtLeast(0.0)
+        val stops = Framework.nativeGetRoutePoints()
+            .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
+            .filter { VoltAutoStops.isChargingStop(it) }
+            .map { it.mLat to it.mLon }
+        val profile = VoltVehicle.planningProfile()
+        val estimator = VoltVehicle.estimator
+        val prefs = VoltChargeTariffs.plannerPrefs(activity)
+        worker.execute {
+            val stations = VoltRouteCharging.stationsAlong(corridor)
+            val planned = ChargeReplanner.matching(stations, stops)
+            val result = ChargeReplanner(EVRoutePlanner(profile, estimator))
+                .replan(corridor.segments, travelledKm, socPercent, stations, planned, prefs)
+            main.post {
+                if (activity.isFinishing) return@post
+                show(activity, socPercent.roundToInt(), result, Context(travelledKm, planned), onDone, onChargeMore)
+            }
+        }
+    }
+
+    @Suppress("LongParameterList")
+    private fun show(
+        activity: Activity,
+        soc: Int,
+        result: Replan,
+        context: Context,
+        onDone: () -> Unit,
+        onChargeMore: () -> Unit,
+    ) {
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.volt_replan_title)
+            .setOnCancelListener { onDone() }
+        val arrival = result.arrivalSocPercent?.roundToInt()
+        when (result) {
+            is Replan.OnTrack -> {
+                // New targets for the stops ahead: the charging screen and the trip cost use them.
+                result.stops.forEach { VoltStopObjects.of(activity, it) }
+                dialog.setMessage(onTrack(activity, soc, result))
+                    .setPositiveButton(R.string.volt_replan_ok) { _, _ -> onDone() }
+            }
+
+            is Replan.FewerStops ->
+                dialog
+                    .setMessage(
+                        activity.getString(
+                            R.string.volt_replan_fewer,
+                            soc,
+                            result.skipped.joinToString(", ") { name(it) },
+                            arrival,
+                        ),
+                    )
+                    .setPositiveButton(R.string.volt_replan_remove) { _, _ ->
+                        change(activity, result.skipped, emptyList())
+                        onDone()
+                    }
+                    .setNegativeButton(R.string.volt_replan_keep) { _, _ -> onDone() }
+
+            is Replan.NewStops -> {
+                val plannedIds = context.planned.map { it.station.id }.toSet()
+                val added = result.plan.stops.filter { it.stationOnRoute.station.id !in plannedIds }
+                dialog.setMessage(
+                    activity.getString(
+                        R.string.volt_replan_new,
+                        soc,
+                        result.plan.stops.joinToString(", ") { name(it.stationOnRoute) },
+                        arrival,
+                    ),
+                ).setPositiveButton(R.string.volt_replan_update) { _, _ ->
+                    change(activity, result.replaced, added)
+                    onDone()
+                }.setNegativeButton(R.string.volt_replan_keep) { _, _ -> onDone() }
+            }
+
+            is Replan.Infeasible ->
+                dialog
+                    .setMessage(activity.getString(R.string.volt_replan_infeasible, soc))
+                    .setPositiveButton(R.string.volt_replan_charge_more) { _, _ -> onChargeMore() }
+                    .setNegativeButton(R.string.volt_replan_close) { _, _ -> onDone() }
+        }
+        dialog.show()
+    }
+
+    private fun onTrack(activity: Activity, soc: Int, result: Replan.OnTrack): String {
+        val arrival = result.arrivalSocPercent.roundToInt()
+        val next = result.stops.firstOrNull() ?: return activity.getString(R.string.volt_replan_direct, soc, arrival)
+        return activity.getString(
+            R.string.volt_replan_next,
+            soc,
+            name(next.stationOnRoute),
+            next.arrivalSocPercent.roundToInt(),
+            next.departureSocPercent.roundToInt(),
+            arrival,
+        )
+    }
+
+    private fun name(s: StationOnRoute) = ChargerNames.readable(s.station) ?: s.station.name
+
+    /** Takes [remove] off the route and adds [add], with one rebuild at the end. */
+    private fun change(activity: Activity, remove: List<StationOnRoute>, add: List<ChargeStop>) {
+        val controller = RoutingController.get()
+        val indexes = Framework.nativeGetRoutePoints()
+            .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
+            .filter { p -> remove.any { ChargeReplanner.isAt(p.mLat, p.mLon, it) } }
+            .map { it.mIntermediateIndex }
+            .sortedDescending()
+        val objects = add.map { VoltStopObjects.of(activity, it) }
+        if (indexes.isEmpty() && objects.isEmpty()) return
+        add.zip(objects).forEach { (stop, obj) ->
+            VoltAutoStops.put(obj.lat, obj.lon, VoltAutoStops.Entry(stop.stationOnRoute.station.id, stop, 0))
+        }
+        if (objects.isEmpty()) {
+            indexes.dropLast(1).forEach { Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, it) }
+            controller.removeStop(RouteMarkType.Intermediate, indexes.last())
+        } else {
+            indexes.forEach { Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, it) }
+            for (obj in objects.dropLast(1)) {
+                if (!Framework.nativeCouldAddIntermediatePoint()) break
+                Framework.nativeAddRoutePoint(
+                    obj.title,
+                    obj.subtitle,
+                    RouteMarkType.Intermediate,
+                    false,
+                    obj.lat,
+                    obj.lon,
+                    true,
+                )
+            }
+            controller.addStop(objects.last())
+        }
+        Toast.makeText(activity, R.string.volt_replan_applied, Toast.LENGTH_LONG).show()
+    }
+
+    private const val M_PER_KM = 1000.0
+}

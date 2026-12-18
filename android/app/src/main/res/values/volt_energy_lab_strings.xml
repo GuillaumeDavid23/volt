@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_energy_lab_title">Energy lab</string>
+  <string name="volt_energy_lab_summary">Prediction against the measured battery, derived energy, export</string>
+  <string name="volt_energy_lab_warning">Secondary screen for road tests. Values marked “derived” are computed by VoltNav from voltage × current read on the car, not reported by the car. Nothing here changes the energy settings.</string>
+  <string name="volt_energy_lab_trip">Current or last trip</string>
+  <string name="volt_energy_lab_derived">Energy derived from voltage × current</string>
+  <string name="volt_energy_lab_model">Energy model: contributions</string>
+  <string name="volt_energy_lab_obd">OBD2 values and validation</string>
+  <string name="volt_energy_lab_calibration">Calibration</string>
+  <string name="volt_energy_lab_sources">Sources, fallbacks and engine version</string>
+  <string name="volt_energy_lab_link">Bluetooth link</string>
+  <string name="volt_energy_lab_export">Export the trip</string>
+  <string name="volt_energy_lab_export_positions">Include precise GPS positions</string>
+  <string name="volt_energy_lab_export_note">The file holds no adapter address and no vehicle name: the vehicle is a pseudonymous id. Positions only if ticked.</string>
+  <string name="volt_energy_lab_not_available">not available</string>
+  <string name="volt_energy_lab_no_trip">No navigated trip yet since VoltNav started.</string>
+  <string name="volt_energy_lab_trip_running">Trip in progress</string>
+  <string name="volt_energy_lab_trip_last">Last trip (finished)</string>
+  <string name="volt_energy_lab_start_soc">Level at the start (measured): %1$s</string>
+  <string name="volt_energy_lab_now_soc">Level now: %1$s (%2$s)</string>
+  <string name="volt_energy_lab_prediction">Predicted arrival: %1$s at the start, %2$s now</string>
+  <string name="volt_energy_lab_drop">Points used: %1$s measured, %2$s predicted for this distance</string>
+  <string name="volt_energy_lab_error">Error so far: %1$s points (positive: the prediction is optimistic)</string>
+  <string name="volt_energy_lab_arrival_error">At arrival: %1$s points against the first prediction, real ÷ predicted use %2$s</string>
+  <string name="volt_energy_lab_distance">Distance: %1$s km of %2$s km</string>
+  <string name="volt_energy_lab_derived_note">Derived values (U × I integrated over time); holes in the readings are counted, never filled in.</string>
+  <string name="volt_energy_lab_sign_unknown">Current sign: unknown (%1$s)</string>
+  <string name="volt_energy_lab_sign_found">Current sign: established on this trip (%1$s)</string>
+  <string name="volt_energy_lab_meter">Used %1$s · regenerated %2$s (derived)</string>
+  <string name="volt_energy_lab_polarity">Positive current %1$s · negative current %2$s (sign unknown)</string>
+  <string name="volt_energy_lab_coverage">Measured %1$d min · gaps %2$d min · %3$d samples</string>
+  <string name="volt_energy_lab_power">Last power %1$s kW (raw sign), voltage and current %2$d ms apart</string>
+  <string name="volt_energy_lab_predicted_kwh">Predicted energy: %1$s</string>
+  <string name="volt_energy_lab_status_navigation">used by navigation</string>
+  <string name="volt_energy_lab_status_checked">checked on this car</string>
+  <string name="volt_energy_lab_status_lab_only">lab only</string>
+  <string name="volt_energy_lab_status_simulated">simulated</string>
+  <string name="volt_energy_lab_approved">Battery level approved by the driver for navigation</string>
+  <string name="volt_energy_lab_not_approved">Battery level not approved: navigation does not use it</string>
+  <string name="volt_energy_lab_check_none">Energy check: not running (no OBD2 or no vehicle)</string>
+  <string name="volt_energy_lab_check">Energy check: %1$s at levels %2$s</string>
+  <string name="volt_energy_lab_fit">Energy ÷ level → %1$s full · line: %2$s per 100 points, zero at %3$s %% · largest gap %4$s</string>
+  <string name="volt_energy_lab_soh_basis">For comparison: usable × SoH = %1$s (new battery %2$s)</string>
+  <string name="volt_energy_lab_interpretation">Reading: %1$s</string>
+  <string name="volt_energy_lab_fit_single">one level only, no conclusion</string>
+  <string name="volt_energy_lab_fit_close">levels too few or too close, no conclusion</string>
+  <string name="volt_energy_lab_fit_proportional">energy proportional to the level</string>
+  <string name="volt_energy_lab_fit_reserve" formatted="false">energy reaches zero above 0 %: a bottom reserve is left out</string>
+  <string name="volt_energy_lab_fit_below_zero" formatted="false">energy left at 0 % displayed: a reserve below the scale is included</string>
+  <string name="volt_energy_lab_battery_source">Battery level: %1$s · %2$s · %3$s</string>
+  <string name="volt_energy_lab_range_basis">Range based on: energy %1$s, consumption %2$s</string>
+  <string name="volt_energy_lab_fallback">Fallback: %1$s</string>
+  <string name="volt_energy_lab_engine">Energy engine: %1$s</string>
+  <string name="volt_obd_not_adapter_title">Not an OBD2 adapter?</string>
+  <string name="volt_obd_not_adapter_message">“%1$s” looks like earbuds, a headset, a watch or another device that is not an OBD2 adapter. Use it as the adapter anyway?</string>
+  <string name="volt_obd_not_adapter_use">Use it anyway</string>
+  <string name="volt_obd_not_adapter_label">audio or wearable device</string>
+  <string name="volt_obd_show_audio">Show audio and wearable devices (%1$d)</string>
+</resources>

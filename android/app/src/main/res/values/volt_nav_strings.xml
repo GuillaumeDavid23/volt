@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4 active navigation: panel, notification and back confirmation. -->
+<resources>
+  <!-- Under the remaining time: the planned charging time it includes. -->
+  <string name="volt_nav_duration_charge">incl. ⚡\u00A0%1$s</string>
+  <!-- A stop ahead has no planned charging time (trip restored): the time left counts driving only for it. -->
+  <string name="volt_nav_duration_charge_unknown">+ charging</string>
+  <string name="volt_nav_soc_value">%1$d %%</string>
+  <string name="volt_nav_soc_measured">OBD2</string>
+  <string name="volt_nav_soc_simulated">SIM</string>
+  <string name="volt_nav_soc_manual">manual</string>
+  <string name="volt_nav_soc_estimated">estimate</string>
+  <string name="volt_nav_soc_unknown">Battery level unknown</string>
+  <string name="volt_nav_dest_estimated">at arrival · estimate</string>
+  <string name="volt_nav_dest_planned">at arrival · planned</string>
+  <string name="volt_nav_dest_insufficient">Charging needed before arrival</string>
+  <string name="volt_nav_next_km">%1$d\u00A0km</string>
+  <string name="volt_nav_next_arrival">arr. %1$s</string>
+  <string name="volt_nav_next_soc">%1$d %% on arrival</string>
+  <string name="volt_nav_next_charge">⚡\u00A0%1$s</string>
+  <string name="volt_nav_next_unnamed">Next charging stop</string>
+  <string name="volt_nav_h_min">%1$d\u00A0h\u00A0%2$02d</string>
+  <string name="volt_nav_min">%1$d\u00A0min</string>
+  <!-- Notification lines. -->
+  <string name="volt_notif_battery">Battery %1$s (%2$s)</string>
+  <string name="volt_notif_battery_dest">Battery %1$s (%2$s) → %3$s %4$s</string>
+  <string name="volt_notif_next_stop">Charge: %1$s</string>
+  <!-- Back while navigating. -->
+  <string name="volt_nav_back_title">Stop navigation?</string>
+  <string name="volt_nav_back_continue">Continue navigation</string>
+  <string name="volt_nav_back_stop">Stop navigation</string>
+  <string name="volt_nav_back_keep">Stop and keep the route</string>
+</resources>

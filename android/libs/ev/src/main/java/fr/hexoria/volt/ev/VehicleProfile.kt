@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev
 
+import kotlin.jvm.JvmField
+
 enum class Connector { CCS, TYPE2, CHADEMO }
 
 /**
@@ -98,5 +100,23 @@ data class VehicleProfile(
 
         @JvmField
         val ALL = listOf(PEUGEOT_E208_2020, PEUGEOT_E208_2023, HYUNDAI_KONA_SX2_48)
+
+        /**
+         * Placeholder while no vehicle is configured: a cautious compact EV of no make (50 kWh usable, 170 Wh/km at
+         * 90 km/h, 50 kW DC tapering from 80 %). Estimates made with it are shown as estimates; it is never offered
+         * in the catalogue and never named to the driver as their car.
+         */
+        @JvmField
+        val GENERIC_EV = VehicleProfile(
+            id = "generic-ev",
+            displayName = "Generic electric vehicle",
+            usableCapacityKwh = 50.0,
+            dcCurve = ChargingCurve(listOf(0.0 to 50.0, 80.0 to 50.0, 90.0 to 22.0, 100.0 to 7.0)),
+            maxAcKw = 7.4,
+            connectors = setOf(Connector.CCS, Connector.TYPE2),
+            massKg = 1600.0,
+            referenceConsumptionWhKm = 170.0,
+            referenceSpeedKmh = 90.0,
+        )
     }
 }

@@ -1,0 +1,232 @@
+#include "testing/testing.hpp"
+
+#include "search/result.hpp"
+#include "search/volt/places.hpp"
+#include "search/volt/places_merge.hpp"
+
+#include "platform/platform.hpp"
+
+#include "geometry/mercator.hpp"
+
+#include "base/file_name_utils.hpp"
+#include "base/scope_guard.hpp"
+#include "base/string_utils.hpp"
+
+#include "geometry/distance_on_sphere.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <string>
+
+#include <sqlite3.h>
+
+namespace volt_places_tests
+{
+using namespace search;
+using namespace search::volt;
+
+// Crécy-en-Ponthieu, Somme.
+ms::LatLon const kCrecy(50.2516, 1.8828);
+
+void Exec(sqlite3 * db, std::string const & sql)
+{
+  char * err = nullptr;
+  TEST_EQUAL(sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &err), SQLITE_OK, (err ? err : ""));
+}
+
+// A pack with the schema written by tools/volt/places/build_pack.py.
+std::string MakePack(std::string const & name, std::string const & region)
+{
+  std::string const path = base::JoinPath(GetPlatform().TmpDir(), name);
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  Exec(db, R"(
+    CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE place(id INTEGER PRIMARY KEY, sid TEXT, name TEXT, grp TEXT, cat TEXT, label TEXT, lat REAL,
+                       lon REAL, cell INTEGER, address TEXT, city TEXT, sources TEXT, conf REAL, flags INTEGER,
+                       updated INTEGER);
+    CREATE TABLE synonym(variant TEXT PRIMARY KEY, canonical TEXT);
+    CREATE TABLE name(place INTEGER, kind TEXT, name TEXT);
+    CREATE VIRTUAL TABLE fts USING fts5(names, city, cat, content='', contentless_delete=1,
+                                        tokenize='unicode61 remove_diacritics 2', prefix='2 3');
+    CREATE VIRTUAL TABLE tri USING fts5(names, content='', contentless_delete=1, tokenize='trigram');
+    INSERT INTO meta VALUES ('schema', '1'), ('generated', '"2026-12-16T10:00:00Z"'),
+                            ('unverified_label', '"à vérifier"'), ('attribution', '"test"');
+    INSERT INTO synonym VALUES ('macdo', 'mcdonald s');
+    INSERT INTO place VALUES
+      (1, 'ov:a', 'My Kebab House', 'restauration', 'kebab', 'Kebab', 50.25163, 1.88291, 0,
+       '30 Rue du Maréchal Leclerc', 'Crécy-en-Ponthieu', 'Overture + Sirene', 0.27, 6, 0),
+      (2, 'ov:b', 'McDonald''s', 'restauration', 'fast_food', 'Restauration rapide', 50.1054, 1.8352, 0,
+       '', 'Abbeville', 'Overture', 0.9, 0, 0),
+      (3, 'sirene:c', 'Boulangerie Saint-Riquier', 'alimentation', '10.71C', 'Boulangerie', 50.1325, 1.9466, 0,
+       '', 'Saint-Riquier', 'Sirene', NULL, 8, 0);
+    INSERT INTO name VALUES (1, 'primary', 'My Kebab House'), (2, 'primary', 'McDonald''s'),
+                            (3, 'primary', 'Boulangerie Saint-Riquier');
+    INSERT INTO fts(rowid, names, city, cat) VALUES (1, 'my kebab house', 'crecy en ponthieu', 'kebab'),
+      (2, 'mcdonald s', 'abbeville', 'fast food'), (3, 'boulangerie saint riquier', 'saint riquier', 'boulangerie');
+    INSERT INTO tri(rowid, names) VALUES (1, 'my kebab house'), (2, 'mcdonald s'), (3, 'boulangerie saint riquier');
+  )");
+  Exec(db, "INSERT INTO meta VALUES ('region', '\"" + region + "\"')");
+  sqlite3_close(db);
+  return path;
+}
+
+struct PacksFixture
+{
+  PacksFixture() : m_path(MakePack("volt_places_test.sqlite", "FR-80"))
+  {
+    PlacesIndex::Instance().Clear();
+    TEST(PlacesIndex::Instance().AddPack(m_path), ());
+  }
+  ~PacksFixture()
+  {
+    PlacesIndex::Instance().Clear();
+    std::remove(m_path.c_str());
+  }
+  std::string m_path;
+};
+
+UNIT_TEST(VoltPlaces_Fold)
+{
+  TEST_EQUAL(FoldForSearch("Crécy-en-Ponthieu"), "crecy en ponthieu", ());
+  TEST_EQUAL(FoldForSearch("St Riquier"), "saint riquier", ());
+  TEST_EQUAL(FoldForSearch("  McDonald’s  "), "mcdonald s", ());
+  TEST_EQUAL(FoldForSearch("Œuf & Cie"), "oeuf cie", ());
+}
+
+UNIT_TEST(VoltPlaces_Scores)
+{
+  TEST_ALMOST_EQUAL_ABS(TokenScore({"kebab"}, {"my", "kebab", "house"}), 1.0, 1e-9, ());
+  TEST_ALMOST_EQUAL_ABS(TokenScore({"keb"}, {"kebab"}), 0.9, 1e-9, ());
+  TEST_GREATER(TokenScore({"kebap"}, {"kebab"}), 0.84, ());
+  TEST_ALMOST_EQUAL_ABS(TokenScore({"pizza"}, {"kebab"}), 0.0, 1e-9, ());
+  TEST(NamesMatch("le royal kebab", "royal kebab"), ());
+  TEST(!NamesMatch("le royal kebab", "my kebab house"), ());
+}
+
+UNIT_TEST(VoltPlaces_SearchExactTypoSynonymAbbreviation)
+{
+  PacksFixture f;
+  auto & index = PlacesIndex::Instance();
+  TEST_EQUAL(index.GetRegions(), std::vector<std::string>{"FR-80"}, ());
+
+  auto res = index.Search("my kebab house", kCrecy, 5);
+  TEST(!res.empty(), ());
+  TEST_EQUAL(res[0].m_place.m_name, "My Kebab House", ());
+  TEST_LESS(res[0].m_distanceM, 100.0, ());
+  // Confirmed by SIRENE: no "to be checked" label.
+  TEST(res[0].m_unverifiedLabel.empty(), ());
+
+  res = index.Search("my kebap hous", kCrecy, 5);
+  TEST(!res.empty(), ());
+  TEST_EQUAL(res[0].m_place.m_name, "My Kebab House", ());
+
+  res = index.Search("macdo", kCrecy, 5);
+  TEST(!res.empty(), ());
+  TEST_EQUAL(res[0].m_place.m_name, "McDonald's", ());
+  TEST_EQUAL(res[0].m_unverifiedLabel, "à vérifier", ());
+
+  res = index.Search("boulangerie st riquier", kCrecy, 5);
+  TEST(!res.empty(), ());
+  TEST_EQUAL(res[0].m_place.m_name, "Boulangerie Saint-Riquier", ());
+
+  TEST(index.Search("zzzz qqqq", kCrecy, 5).empty(), ());
+}
+
+UNIT_TEST(VoltPlaces_ReplacePackOfSameRegion)
+{
+  PacksFixture f;
+  auto const other = MakePack("volt_places_test2.sqlite", "FR-80");
+  SCOPE_GUARD(removeOther, [&] { std::remove(other.c_str()); });
+  TEST(PlacesIndex::Instance().AddPack(other), ());
+  TEST_EQUAL(PlacesIndex::Instance().GetRegions().size(), 1, ());
+}
+
+UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
+{
+  PacksFixture f;
+  auto const pivot = mercator::FromLatLon(kCrecy);
+  auto const places = PlacesIndex::Instance().Search("kebab", kCrecy, 10);
+  TEST(!places.empty(), ());
+
+  // A native result far away and unrelated keeps its place after the pack result.
+  Results results;
+  Result far(mercator::FromLatLon(ms::LatLon(50.95, 1.85)), "Kebab du Port");
+  far.SetType(Result::Type::LatLon);
+  results.AddResultNoChecks(std::move(far));
+  MergePlaces("kebab", places, pivot, results);
+  TEST_EQUAL(results.GetCount(), 2, ());
+  // LatLon results score as "keep first".
+  TEST_EQUAL(results[1].GetResultType(), Result::Type::VoltPlace, ());
+  TEST_EQUAL(results[1].GetString(), "My Kebab House", ());
+  TEST_EQUAL(results[1].GetLocalizedFeatureType(), "Kebab • Overture + Sirene", ());
+  TEST_EQUAL(results[1].GetFeatureDescription(results[1].GetLocalizedFeatureType()), "Kebab • Overture + Sirene", ());
+  TEST_EQUAL(results[1].GetPositionInResults(), 1, ());
+
+  // A native result with the same name within 100 m hides the pack place (deduplication on the device).
+  Results dup;
+  Result same(mercator::FromLatLon(ms::LatLon(50.25165, 1.88293)), "My Kebab House");
+  same.SetType(Result::Type::LatLon);
+  dup.AddResultNoChecks(std::move(same));
+  MergePlaces("kebab", places, pivot, dup);
+  TEST_EQUAL(dup.GetCount(), 1, ());
+}
+
+UNIT_TEST(VoltPlaces_LowTextScoreIsNotMerged)
+{
+  PacksFixture f;
+  // "house" alone matches My Kebab House through the OR query, with a weak text score.
+  auto const places = PlacesIndex::Instance().Search("pizzeria house napoli", kCrecy, 10);
+  TEST(!places.empty(), ());
+  TEST_LESS(places[0].m_textScore, kMinPlaceTextScore, ());
+  Results results;
+  MergePlaces("pizzeria house napoli", places, mercator::FromLatLon(kCrecy), results);
+  TEST_EQUAL(results.GetCount(), 0, ());
+}
+// Benchmark of tools/volt/places/scenarios_places.tsv on real packs, same rule as search_pack.py --bench.
+// Run with VOLT_PLACES_DIR=<dir of places-*.sqlite> VOLT_PLACES_SCENARIOS=<tsv>; skipped otherwise.
+UNIT_TEST(VoltPlaces_RealPacksBench)
+{
+  char const * dir = std::getenv("VOLT_PLACES_DIR");
+  char const * tsv = std::getenv("VOLT_PLACES_SCENARIOS");
+  if (!dir || !tsv)
+    return;
+  auto & index = PlacesIndex::Instance();
+  index.Clear();
+  TEST_GREATER(index.LoadDirectory(dir), 0, ());
+  std::ifstream in(tsv);
+  std::string line;
+  size_t n = 0, top1 = 0, top5 = 0;
+  std::vector<double> ms;
+  while (std::getline(in, line))
+  {
+    if (line.empty() || line[0] == '#')
+      continue;
+    auto const f = strings::Tokenize<std::string>(line, "\t");
+    double ulat, ulon, elat, elon, radius;
+    TEST(strings::to_double(f[3], ulat) && strings::to_double(f[4], ulon) && strings::to_double(f[6], elat) &&
+             strings::to_double(f[7], elon) && strings::to_double(f[8], radius),
+         (line));
+    auto const t0 = std::chrono::steady_clock::now();
+    auto const res = index.Search(f[2], ms::LatLon(ulat, ulon), 10);
+    ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+    std::optional<size_t> rank;
+    for (size_t i = 0; i < res.size() && !rank; ++i)
+      if (radius == 0 || ms::DistanceOnEarth(res[i].m_place.m_latLon, ms::LatLon(elat, elon)) <= radius)
+        rank = i + 1;
+    if (f[1] == "absent")
+      rank = rank ? std::nullopt : std::optional<size_t>(1);
+    ++n;
+    top1 += rank == 1u;
+    top5 += rank && *rank <= 5;
+    LOG(LINFO, (f[0], f[2], rank ? std::to_string(*rank) : "-", res.empty() ? "-" : res[0].m_place.m_name, ms.back()));
+  }
+  std::sort(ms.begin(), ms.end());
+  LOG(LINFO, (n, "scenarios, top1", top1, "top5", top5, "p50 ms", ms[ms.size() / 2], "max ms", ms.back()));
+  index.Clear();
+}
+}  // namespace volt_places_tests

@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.car.app.CarContext;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
@@ -22,6 +23,11 @@ import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.car.renderer.Renderer;
 import app.organicmaps.sdk.car.screens.BaseMapScreen;
+import fr.hexoria.volt.ev.places.CarHomeGrid;
+import fr.hexoria.volt.ev.places.CarHomeTile;
+import fr.hexoria.volt.ev.places.PlaceShortcut;
+import fr.hexoria.volt.ev.places.PlaceShortcutProvider;
+import fr.hexoria.volt.ev.places.ShortcutKind;
 
 public class MapScreen extends BaseMapScreen
 {
@@ -77,14 +83,33 @@ public class MapScreen extends BaseMapScreen
     final GridTemplate.Builder builder = new GridTemplate.Builder();
 
     final ItemList.Builder itemsBuilder = new ItemList.Builder();
-    itemsBuilder.addItem(createSearchItem());
-    itemsBuilder.addItem(createCategoriesItem());
-    itemsBuilder.addItem(createBookmarksItem());
-    itemsBuilder.addItem(createSettingsItem());
+    // Volt: Home and Work first (one tap to plan the route), within the host's grid limit.
+    final PlaceShortcut home = PlaceShortcutProvider.get(ShortcutKind.HOME);
+    final PlaceShortcut work = PlaceShortcutProvider.get(ShortcutKind.WORK);
+    for (CarHomeTile tile :
+         CarHomeGrid.INSTANCE.tiles(home != null, work != null, VoltCarPlaces.gridLimit(getCarContext())))
+    {
+      switch (tile)
+      {
+      case HOME -> itemsBuilder.addItem(createPlaceItem(ShortcutKind.HOME, home));
+      case WORK -> itemsBuilder.addItem(createPlaceItem(ShortcutKind.WORK, work));
+      case SEARCH -> itemsBuilder.addItem(createSearchItem());
+      case CATEGORIES -> itemsBuilder.addItem(createCategoriesItem());
+      case BOOKMARKS -> itemsBuilder.addItem(createBookmarksItem());
+      case SETTINGS -> itemsBuilder.addItem(createSettingsItem());
+      }
+    }
 
     builder.setHeader(createHeader());
     builder.setSingleList(itemsBuilder.build());
     return builder.build();
+  }
+
+  @NonNull
+  private Item createPlaceItem(@NonNull ShortcutKind kind, @Nullable PlaceShortcut place)
+  {
+    return VoltCarPlaces.createItem(getCarContext(), kind, place, getLocationHelper().getSavedLocation(),
+                                    () -> openPlace(place));
   }
 
   @NonNull
@@ -163,6 +188,16 @@ public class MapScreen extends BaseMapScreen
       return;
     getScreenManager().push(
         new BookmarkCategoriesScreen(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer()));
+  }
+
+  private void openPlace(@Nullable PlaceShortcut place)
+  {
+    // Details in UiHelpers.createSettingsAction()
+    if (place == null || getScreenManager().getTop() != this)
+      return;
+    getScreenManager().push(new PlaceScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
+                                .setMapObject(VoltCarPlaces.toMapObject(place))
+                                .build());
   }
 
   private void openSettings()

@@ -132,4 +132,61 @@ class SocEstimatorTest {
             VoltVehicle.use(null)
         }
     }
+
+    @Test
+    fun monotonicFixTimesNeverMeetTheWallClock() {
+        // Fixes carry the time since boot (here 3 h), readings the wall clock: an interrupted trip showed
+        // « ±14979497 points » when the two were compared.
+        val e = estimator()
+        e.anchor(
+            BatteryState(
+                96.0,
+                now,
+                DataOrigin.MANUAL,
+                source = TelemetrySource.MANUAL,
+                trust = DataTrust.TYPED_BY_DRIVER,
+            ),
+        )
+        var boot = 3 * 3_600_000L
+        repeat(600) {
+            now += 1000
+            boot += 1000
+            e.onFix(25.0, boot)
+        }
+        // Navigation stops, one minute without fixes.
+        now += 60_000
+        e.refresh()
+        val b = e.lastBattery!!
+        assertEquals(96.0 - 15 * 0.15 / 46 * 100, b.socPercent, 0.1)
+        assertTrue("${b.uncertaintyPoints}", b.uncertaintyPoints!! < SocEstimator.MAX_UNCERTAINTY_POINTS)
+        // Hours later it is stale, its uncertainty never beyond the whole battery.
+        now += 100L * 365 * 24 * 3_600_000
+        e.refresh()
+        assertEquals(SocEstimator.MAX_REPORTED_POINTS, e.lastBattery!!.uncertaintyPoints!!, 0.0)
+        assertFalse(e.lastBattery!!.usableAt(now))
+    }
+
+    @Test
+    fun anEstimateComesBackAsAnEstimate() {
+        val e = estimator()
+        val before = BatteryState(
+            88.0,
+            now - 60_000,
+            DataOrigin.ESTIMATED,
+            source = TelemetrySource.ESTIMATE,
+            trust = DataTrust.ESTIMATED,
+            uncertaintyPoints = 3.0,
+        )
+        e.resume(before)
+        val b = e.lastBattery!!
+        assertEquals(88.0, b.socPercent, 0.0)
+        assertEquals(DataOrigin.ESTIMATED, b.origin)
+        // One minute unseen since: half a point more.
+        assertEquals(3.5, b.uncertaintyPoints!!, 0.02)
+        assertTrue(b.usableAt(now))
+        // A typed level is not an estimate: refused.
+        val other = estimator()
+        other.resume(before.copy(origin = DataOrigin.MANUAL))
+        assertNull(other.lastBattery)
+    }
 }

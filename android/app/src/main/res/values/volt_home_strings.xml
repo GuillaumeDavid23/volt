@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VoltNav UI 2.1 home sheet. -->
+<resources>
+  <string name="volt_home_where_to">Where to?</string>
+  <string name="volt_home_more">More</string>
+  <string name="volt_home_expand">Show shortcuts, recent searches and my places</string>
+  <string name="volt_my_places">My places</string>
+  <string name="volt_home_chargers">Chargers</string>
+  <string name="volt_home_chargers_nearby">nearby</string>
+  <string name="volt_home_recent">recent</string>
+  <string name="volt_home_section_recent">Recent</string>
+  <string name="volt_home_section_places">My places</string>
+  <string name="volt_home_clear">Clear</string>
+  <string name="volt_home_see_all">See all</string>
+  <string name="volt_home_recent_empty">Your recent searches will appear here.</string>
+  <string name="volt_home_places_empty">No list yet. Save a place with the star of its card.</string>
+  <plurals name="volt_home_places_count">
+    <item quantity="one">%d place</item>
+    <item quantity="other">%d places</item>
+  </plurals>
+  <plurals name="volt_home_tracks_count">
+    <item quantity="one">%d track</item>
+    <item quantity="other">%d tracks</item>
+  </plurals>
+  <string name="volt_home_clear_recent_title">Clear recent searches?</string>
+  <string name="volt_home_vehicle">Vehicle</string>
+  <string name="volt_place_home">Home</string>
+  <string name="volt_place_work">Work</string>
+  <string name="volt_place_set">Set</string>
+  <string name="volt_place_set_title">Set %1$s</string>
+  <string name="volt_place_set_hint">Use your current position, or open a place (search or long press on the map) and choose \"%1$s\" on its card.</string>
+  <string name="volt_place_use_position">Use my position</string>
+  <string name="volt_place_change">Change</string>
+  <string name="volt_place_clear">Remove</string>
+  <string name="volt_place_saved">%1$s saved on this phone</string>
+  <string name="volt_place_position_of">Position of %1$s</string>
+  <string name="volt_place_save_as">Save as</string>
+  <string name="volt_places_history">History</string>
+  <string name="volt_nearby_summary">Download the map regions within 25, 50 or 100 km</string>
+  <string name="volt_home_nearby_offer">Suggested</string>
+  <string name="volt_place_route">Route</string>
+  <string name="volt_place_avoid">Avoid this area</string>
+  <string name="volt_place_avoid_added">Area of 1 km around %1$s added to the areas to avoid</string>
+  <string name="volt_place_avoid_engine_off">It only applies with the experimental routing engine (Settings, Navigation).</string>
+  <string name="volt_home_avoid_areas">Areas to avoid</string>
+</resources>

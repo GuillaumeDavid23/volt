@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 
 namespace df
 {
@@ -194,6 +195,7 @@ void MyPositionController::OnUpdateScreen(ScreenBase const & screen)
 void MyPositionController::SetVisibleViewport(m2::RectD const & rect)
 {
   m_visiblePixelRect = rect;
+  WarnIfRoutingOffsetDoesNotFit();
 }
 
 void MyPositionController::SetListener(ref_ptr<MyPositionController::Listener> listener)
@@ -403,6 +405,30 @@ void MyPositionController::NextMode(ScreenBase const & screen)
   }
 }
 
+double SmoothAutoScale(double current, double target, double elapsedSec)
+{
+  // Time constant of the smoothing: the zoom covers ~63 % of a speed change in this time.
+  double constexpr kTauSec = 3.0;
+  // Relative scale change below which the zoom does not move (speed fluctuating by a few km/h).
+  double constexpr kDeadBand = 0.08;
+  // Missing or inconsistent GPS times count as one fix interval.
+  double constexpr kDefaultElapsedSec = 1.0;
+  double constexpr kMaxElapsedSec = 5.0;
+
+  if (current <= 0.0 || target <= 0.0)
+    return target;
+
+  double const logDelta = std::log(target / current);
+  if (std::abs(logDelta) < std::log1p(kDeadBand))
+    return current;
+
+  if (!(elapsedSec > 0.0))
+    elapsedSec = kDefaultElapsedSec;
+  elapsedSec = std::min(elapsedSec, kMaxElapsedSec);
+  double const alpha = 1.0 - std::exp(-elapsedSec / kTauSec);
+  return current * std::exp(alpha * logDelta);
+}
+
 void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool isNavigable, ScreenBase const & screen)
 {
   auto const oldPose = GetDrawablePose();
@@ -417,8 +443,13 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
   if (info.m_speed > 0.0)
   {
     double const mercatorPerMeter = m_errorRadius / info.m_horizontalAccuracy;
-    m_autoScale2d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, false /* isPerspectiveAllowed */);
-    m_autoScale3d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, true /* isPerspectiveAllowed */);
+    double const target2d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, false /* isPerspectiveAllowed */);
+    double const target3d = mercatorPerMeter * CalculateZoomBySpeed(info.m_speed, true /* isPerspectiveAllowed */);
+    // VoltNav (FB-025): GPS fixes come about once per second; following each one made the zoom jerky.
+    double const elapsedSec = info.m_timestamp - m_lastAutoScaleTimestamp;
+    m_lastAutoScaleTimestamp = info.m_timestamp;
+    m_autoScale2d = SmoothAutoScale(m_autoScale2d, target2d, elapsedSec);
+    m_autoScale3d = SmoothAutoScale(m_autoScale3d, target3d, elapsedSec);
   }
   else
   {
@@ -761,13 +792,29 @@ m2::PointD MyPositionController::GetRotationPixelCenter() const
 
 m2::PointD MyPositionController::GetRoutingRotationPixelCenter() const
 {
-  return {m_visiblePixelRect.Center().x, m_visiblePixelRect.maxY() - m_positionRoutingOffsetY};
+  // VoltNav: the follow animation projects this anchor through the 3D view. Above the top of the viewport it lies
+  // beyond the horizon: the camera then jumps far away or out of the world (black map, then "Bad scale factor" in
+  // ScaleInto). An offset taller than the visible area (layouts of different surfaces or panels) keeps the anchor at
+  // its top.
+  return {m_visiblePixelRect.Center().x,
+          std::max(m_visiblePixelRect.maxY() - m_positionRoutingOffsetY, m_visiblePixelRect.minY())};
+}
+
+void MyPositionController::WarnIfRoutingOffsetDoesNotFit() const
+{
+  if (!m_visiblePixelRect.IsEmptyInterior() &&
+      m_visiblePixelRect.maxY() - m_positionRoutingOffsetY < m_visiblePixelRect.minY())
+  {
+    LOG(LWARNING, ("Routing offset", m_positionRoutingOffsetY, "does not fit the visible viewport", m_visiblePixelRect,
+                   "pixel rect", m_pixelRect));
+  }
 }
 
 void MyPositionController::UpdateRoutingOffsetY(bool useDefault, int offsetY)
 {
   double const vs = GetVisualScale();
   m_positionRoutingOffsetY = useDefault ? kPositionRoutingOffsetY * vs : offsetY + Arrow3d::GetMaxBottomSize() * vs;
+  WarnIfRoutingOffsetDoesNotFit();
 }
 
 m2::PointD MyPositionController::GetDrawablePosition() const

@@ -68,7 +68,9 @@ android {
     println('Version: ' + versionName)
     println('VersionCode: ' + versionCode)
     applicationId rootProject.ext.appId
-    buildConfigField 'String', 'SUPPORT_MAIL', '"android@organicmaps.app"'
+    // VoltNav: no support address yet. Bug reports open the share sheet without a recipient, so they never
+    // reach the Organic Maps team's mailboxes.
+    buildConfigField 'String', 'SUPPORT_MAIL', '""'
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'
@@ -82,8 +84,18 @@ android {
       ignoreExitValue = true
     }.standardOutput.asText.getOrElse('').trim()
     buildConfigField 'String', 'VOLT_COMMIT', "\"${voltCommit}\""
+    // Volt: test telemetry may only be offered in debug builds (docs/volt/TEST_TELEMETRY.md); off by default there too.
+    buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'false'
+    buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '""'
 
     ndk.debugSymbolLevel = 'full'
+    // Volt: ONNX Runtime (VoltNav Natural) ships 4 ABIs. Keep only those liborganicmaps.so is built for,
+    // with the same -Parm64/-Parm32/-Px86/-Px86_64 rule as sdk/build.gradle (none = all four).
+    def voltAbiProperties = ['armeabi-v7a': ['arm32', 'armeabi-v7a'], 'arm64-v8a': ['arm64', 'arm64-v8a'],
+                             'x86': ['x86'], 'x86_64': ['x86_64', 'x64']]
+    def voltAbis = voltAbiProperties.findAll { abi, props -> props.any { project.hasProperty(it) } }.keySet()
+    if (!voltAbis.isEmpty())
+      ndk.abiFilters.addAll(voltAbis)
   }
 
   flavorDimensions += 'default'
@@ -96,7 +108,6 @@ android {
       dimension 'default'
       isDefault = true
       versionName = android.defaultConfig.versionName + '-Google'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"googleplay@organicmaps.app"'
       buildConfigField 'String', 'REVIEW_URL', '"market://details?id=fr.hexoria.volt"'
     }
 
@@ -104,14 +115,12 @@ android {
       dimension 'default'
       applicationIdSuffix '.web'
       versionName = android.defaultConfig.versionName + '-Web'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"apk@organicmaps.app"'
       proguardFile 'proguard-rules-readable.pro'
     }
 
     fdroid {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-FDroid'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"fdroid@organicmaps.app"'
       proguardFile 'proguard-rules-readable.pro'
     }
 
@@ -119,7 +128,6 @@ android {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-Huawei'
       versionCode = HUAWEI_VERSION_CODE_BASE + android.defaultConfig.versionCode
-      buildConfigField 'String', 'SUPPORT_MAIL', '"huawei@organicmaps.app"'
       buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=fr.hexoria.volt"'
       proguardFile 'proguard-rules-readable.pro'
     }
@@ -150,6 +158,10 @@ android {
 
       // Enable jni debug build
       jniDebuggable true
+      // Volt: test telemetry can be offered (still off until the tester turns it on).
+      buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'true'
+      // Server address only (no token): the tester still pastes the device token and gives consent.
+      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
     }
 
     release {
@@ -279,6 +291,8 @@ dependencies {
   implementation libs.androidx.lifecycle
   implementation libs.google.material
   implementation libs.devnullorthrow.mpandroidchart
+  // Volt: VoltNav Natural (experimental voice, off by default), MIT
+  implementation libs.onnxruntime.android
 
   // Test Dependencies
   testImplementation libs.androidx.junit

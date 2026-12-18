@@ -1,0 +1,20 @@
+# Destination search on the world map shipped in the APK (no country map needed for big cities).
+appId: fr.hexoria.volt.debug
+name: Search
+tags: [e2e]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- runFlow: sub/welcome.yaml
+- tapOn: Where to?
+- inputText: Paris
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: Île-de-France, France
+    timeout: 20000
+- takeScreenshot: search-paris
+- back
+- back

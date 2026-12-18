@@ -1,0 +1,52 @@
+# OBD2 simulator (fake adapter and car): battery level shown and always labelled SIMULATED,
+# then switched off again. No real adapter, read-only by design.
+appId: fr.hexoria.volt.debug
+name: OBD2 simulation on and off
+tags: [e2e, obd]
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- runFlow: sub/welcome.yaml
+- tapOn:
+    id: menu_button
+- tapOn: Vehicle
+- assertVisible:
+    id: volt_source
+    text: (None|Dashboard level typed by you)
+- tapOn:
+    id: volt_simulation
+- extendedWaitUntil:
+    visible:
+      id: volt_soc
+      text: \d+ %
+    timeout: 20000
+- assertVisible:
+    id: volt_source
+    text: Simulation
+- assertVisible:
+    id: volt_soc_origin
+    text: .*SIMULATED.*
+- assertVisible:
+    id: volt_range
+    text: .*km
+- takeScreenshot: obd-sim-vehicle
+- back
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 10000
+- takeScreenshot: obd-sim-map
+- tapOn:
+    id: menu_button
+- tapOn: Vehicle
+- tapOn:
+    id: volt_simulation
+- extendedWaitUntil:
+    visible:
+      id: volt_source
+      text: (None|Dashboard level typed by you)
+    timeout: 10000
+- back

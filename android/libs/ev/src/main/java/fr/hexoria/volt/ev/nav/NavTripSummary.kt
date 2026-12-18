@@ -1,0 +1,98 @@
+package fr.hexoria.volt.ev.nav
+
+import fr.hexoria.volt.ev.trip.Remaining
+import fr.hexoria.volt.ev.trip.TripTimes
+
+/**
+ * A charging stop still ahead, as the plan describes it.
+ *
+ * @param kmAhead road distance from the car, null when geometry cannot tell.
+ * @param plannedArrivalSocPercent planned battery level on arrival at the stop, null when the plan detail is lost
+ * (trip restored after a restart).
+ * @param chargeSeconds planned charging duration, null when unknown.
+ */
+data class StopAhead(
+    val name: String?,
+    val kmAhead: Double?,
+    val plannedArrivalSocPercent: Double?,
+    val chargeSeconds: Long?,
+)
+
+/** The next charging stop, for the navigation panel and notification. [arrivalMs] is an estimate, null if unknown. */
+data class NextStop(
+    val name: String?,
+    val km: Double?,
+    val arrivalMs: Long?,
+    val plannedArrivalSocPercent: Double?,
+    val chargeSeconds: Long?,
+)
+
+/**
+ * What the driver needs during guidance: arrival at the destination charging included (the router alone only knows
+ * driving time, which made a 9 h 42 trip show 7 h 24), and the next charging stop apart from the destination.
+ *
+ * @param chargeTimeUnknown a stop ahead has no planned duration: [times] then counts less than the real trip.
+ */
+data class NavTripSummary(
+    val times: Remaining,
+    val remainingKm: Double?,
+    val stopsAhead: Int,
+    val chargeTimeUnknown: Boolean,
+    val next: NextStop?,
+) {
+    companion object {
+        /** A stop this close while a charging session is open is the one being charged. */
+        const val AT_STOP_KM = 0.5
+        private const val MS_PER_S = 1000L
+
+        /**
+         * @param driveSeconds the router's remaining driving time.
+         * @param remainingKm the router's remaining distance, null when unknown.
+         * @param stops charging stops not passed yet, in route order.
+         * @param chargingNowSeconds time left of a charging session in progress, null when not charging.
+         */
+        fun compute(
+            nowMs: Long,
+            driveSeconds: Long,
+            remainingKm: Double?,
+            stops: List<StopAhead>,
+            chargingNowSeconds: Long? = null,
+        ): NavTripSummary {
+            val charging = chargingNowSeconds?.coerceAtLeast(0)
+            val first = stops.firstOrNull()
+            // The stop being charged at is still "ahead" for the router until the car leaves: its time is the
+            // session's, not the plan's.
+            val ahead = if (charging != null && first?.kmAhead != null && first.kmAhead <= AT_STOP_KM) {
+                stops.drop(1)
+            } else {
+                stops
+            }
+            val charges = ahead.mapNotNull { it.chargeSeconds } + listOfNotNull(charging)
+            val times = TripTimes.remaining(nowMs, driveSeconds, charges)
+            val next = ahead.firstOrNull()?.let { s ->
+                NextStop(
+                    name = s.name,
+                    km = s.kmAhead,
+                    arrivalMs = arrivalAt(nowMs, s.kmAhead, remainingKm, times.driveSeconds, charging ?: 0),
+                    plannedArrivalSocPercent = s.plannedArrivalSocPercent,
+                    chargeSeconds = s.chargeSeconds,
+                )
+            }
+            return NavTripSummary(
+                times = times,
+                remainingKm = remainingKm?.takeIf { it.isFinite() && it >= 0 },
+                stopsAhead = ahead.size,
+                chargeTimeUnknown = ahead.any { it.chargeSeconds == null },
+                next = next,
+            )
+        }
+
+        /** Driving time to the stop in proportion of the distance: the router gives no time to intermediate points. */
+        private fun arrivalAt(nowMs: Long, km: Double?, remainingKm: Double?, driveS: Long, waitS: Long): Long? {
+            if (km == null || remainingKm == null) return null
+            if (!km.isFinite() || !(remainingKm > 0 && remainingKm.isFinite())) return null
+            val share = (km / remainingKm).coerceIn(0.0, 1.0)
+            return nowMs + (waitS + (driveS * share).toLong()) * MS_PER_S
+        }
+    }
+}

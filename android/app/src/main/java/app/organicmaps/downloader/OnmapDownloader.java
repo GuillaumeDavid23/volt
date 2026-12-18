@@ -112,7 +112,10 @@ public class OnmapDownloader
 
   public void updateState(boolean shouldAutoDownload)
   {
-    boolean showFrame = mCurrentCountry != null && !mCurrentCountry.present && !RoutingController.get().isNavigating();
+    // Volt: also hidden while a route is planned, where the planning sheet lists the maps the trip needs (the bubble
+    // stood mid-map, « Oise · Download », during the Amiens campaign).
+    boolean showFrame = mCurrentCountry != null && !mCurrentCountry.present && !RoutingController.get().isNavigating()
+                        && !RoutingController.get().isPlanning();
     if (showFrame)
     {
       boolean enqueued = (mCurrentCountry.status == CountryItem.STATUS_ENQUEUED);

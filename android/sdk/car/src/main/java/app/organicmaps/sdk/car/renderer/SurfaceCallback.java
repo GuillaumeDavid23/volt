@@ -12,6 +12,7 @@ import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.util.log.DiagnosticSink;
 import app.organicmaps.sdk.util.log.Logger;
 import java.util.Objects;
 
@@ -62,6 +63,10 @@ final class SurfaceCallback extends SurfaceCallbackBase
   public void onSurfaceAvailable(@NonNull SurfaceContainer surfaceContainer)
   {
     Logger.d(TAG, "Surface available " + surfaceContainer);
+    DiagnosticSink.event("AA surface available " + surfaceContainer.getWidth() + "x" + surfaceContainer.getHeight()
+                         + " dpi " + surfaceContainer.getDpi()
+                         + (mVirtualDisplay == null ? "" : " (reused display)"));
+    DiagnosticSink.state("aa.surface", "available");
 
     if (mVirtualDisplay == null)
     {
@@ -95,6 +100,8 @@ final class SurfaceCallback extends SurfaceCallbackBase
   public void onSurfaceDestroyed(@NonNull SurfaceContainer surfaceContainer)
   {
     Logger.d(TAG, "Surface destroyed");
+    DiagnosticSink.event("AA surface destroyed");
+    DiagnosticSink.state("aa.surface", "destroyed");
 
     stopPresenting();
     if (mVirtualDisplay != null)

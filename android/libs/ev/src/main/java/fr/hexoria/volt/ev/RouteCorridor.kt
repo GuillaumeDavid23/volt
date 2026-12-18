@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.energy.headingDeg
 import kotlin.math.ceil
 
 /** A route point as the router reports it: cumulative distance and time from the start, altitude if known. */
@@ -24,6 +25,14 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     val segments: List<RouteSegment> get() = chunks
     val lengthKm: Double get() = marks.lastOrNull()?.km ?: 0.0
 
+    /** Whether the map gave altitudes: without them every climb is 0 and the prediction is wider. */
+    var hasAltitudes: Boolean = false
+        private set
+
+    /** The segments still ahead with [remainingKm] to drive, the first one cut where the car is. */
+    fun segmentsAhead(remainingKm: Double): List<RouteSegment> =
+        fr.hexoria.volt.ev.charge.ChargeReplanner.remaining(chunks, (lengthKm - remainingKm).coerceAtLeast(0.0))
+
     init {
         require(points.size >= 2) { "A route needs at least two points" }
         val dense = densify(points)
@@ -38,7 +47,18 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
                 val seconds = p.timeS - start.timeS
                 val speed = if (seconds > 0) lengthKm / seconds * S_PER_H else FALLBACK_SPEED_KMH
                 val climb = if (startAlt.isFinite() && p.altM.isFinite()) p.altM - startAlt else 0.0
-                chunks.add(RouteSegment(lengthKm, speed.coerceIn(MIN_SPEED_KMH, MAX_SPEED_KMH), climb))
+                if (p.altM.isFinite()) hasAltitudes = true
+                chunks.add(
+                    RouteSegment(
+                        lengthKm,
+                        speed.coerceIn(MIN_SPEED_KMH, MAX_SPEED_KMH),
+                        climb,
+                        headingDeg = headingDeg(start.lat, start.lon, p.lat, p.lon),
+                        startS = start.timeS,
+                        lat = start.lat,
+                        lon = start.lon,
+                    ),
+                )
                 marks.add(Mark(p.lat, p.lon, p.distM / M_PER_KM))
             }
             start = p
@@ -93,6 +113,33 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         return (firstKm - travelled).coerceAtLeast(0.0)
     }
 
+    /**
+     * Distance from the start of the route to each of [points] (lat, lon), in route order: each point is searched
+     * after the previous one, and the first pass near it wins, so a route that comes back near a stop later does not
+     * move it. Null when a point is never within [OFF_ROUTE_KM] of the route.
+     */
+    fun kmOfStops(points: List<Pair<Double, Double>>): List<Double>? {
+        val out = ArrayList<Double>(points.size)
+        var from = 0
+        for ((lat, lon) in points) {
+            var bestIndex = -1
+            var bestKm = Double.MAX_VALUE
+            for (i in from until marks.size) {
+                val d = Geo.distanceKm(marks[i].lat, marks[i].lon, lat, lon)
+                if (d < bestKm) {
+                    bestKm = d
+                    bestIndex = i
+                } else if (bestKm <= NEAR_KM && d > bestKm + LEFT_KM) {
+                    break
+                }
+            }
+            if (bestIndex < 0 || bestKm > OFF_ROUTE_KM) return null
+            out += marks[bestIndex].km
+            from = bestIndex
+        }
+        return out
+    }
+
     /** Adds interpolated points so no gap exceeds [chunkKm]: long straight roads have few junctions. */
     private fun densify(points: List<RoutePoint>): List<RoutePoint> {
         val out = ArrayList<RoutePoint>(points.size)
@@ -128,6 +175,8 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
         private const val PASS_TOLERANCE_KM = 0.3
         private const val OFF_ROUTE_KM = 3.0
         private const val AMBIGUOUS_KM = 2.0
+        private const val NEAR_KM = 0.3
+        private const val LEFT_KM = 5.0
 
         /** Builds from the router's flat array: [lat, lon, distM, timeS, altM] per point. */
         @JvmStatic

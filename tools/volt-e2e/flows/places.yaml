@@ -1,0 +1,55 @@
+# Import of the FR-80 Places pack through the system file picker (e2e.sh puts the file in Download),
+# then a shop only the pack knows shows up in the search.
+appId: fr.hexoria.volt.debug
+name: Places pack import and search
+tags: [e2e, maps, places]
+---
+- stopApp: com.google.android.documentsui
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 60000
+- runFlow: sub/welcome.yaml
+# Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
+- runFlow: sub/locate.yaml
+# Before the import the shop is unknown (SIRENE only, not in OpenStreetMap): the result below comes from the pack.
+- tapOn: Where to?
+- inputText: Dagosto
+- pressKey: Enter
+- waitForAnimationToEnd
+- assertNotVisible: Dagosto Schengen
+- back
+- back
+- tapOn:
+    id: menu_button
+- tapOn: Settings
+- tapOn: Offline maps
+- scrollUntilVisible:
+    element: Offline shops
+- tapOn: Offline shops
+- tapOn: Import a pack file
+- extendedWaitUntil:
+    visible: places-FR-80.sqlite.gz
+    timeout: 20000
+- tapOn: places-FR-80.sqlite.gz
+- extendedWaitUntil:
+    visible: .*places imported.*
+    timeout: 60000
+- takeScreenshot: places-imported
+- back
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 10000
+- tapOn: Where to?
+- inputText: Dagosto
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: Dagosto Schengen
+    timeout: 20000
+- takeScreenshot: places-search-result
+- back
+- back

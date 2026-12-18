@@ -15,6 +15,8 @@ import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.sound.TtsPlayer
 import app.organicmaps.sdk.util.Config
 import app.organicmaps.sdk.util.Distance
+import fr.hexoria.volt.app.voice.natural.NaturalEngine
+import fr.hexoria.volt.app.voice.natural.NaturalVoice
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.voice.Announcement
 import fr.hexoria.volt.ev.voice.AnnouncementKey
@@ -59,13 +61,17 @@ object VoltNavVoice :
     const val KEY_LEVEL = "volt_voice_level"
     const val KEY_IN_NAVIGATION = "volt_voice_in_navigation"
     const val KEY_LAST_TRIP = "volt_voice_last_trip"
-    private val KEYS = setOf(KEY_MODE, KEY_ENGINE, KEY_VOICE, KEY_RATE, KEY_LEVEL, KEY_IN_NAVIGATION)
+    private val KEYS =
+        setOf(KEY_MODE, KEY_ENGINE, KEY_VOICE, KEY_RATE, KEY_LEVEL, KEY_IN_NAVIGATION, NaturalVoice.KEY_ENABLED)
 
     private const val TAG = "VoltNavVoice"
     private const val SILENCE_MS = 50L
     private const val NOTICE_VALIDITY_MS = 15_000L
     private const val TICK_MS = 1_000L
     private const val IDLE_CLOSE_MS = 10 * 60_000L
+
+    // Keys of announcements already said are only kept to skip a duplicate still queued: pruned past this size.
+    private const val MAX_ALERT_KEYS = 64
 
     // Only a safety ceiling for utterances whose end is never reported; ends come from real events.
     private const val CEILING_MS_PER_CHAR = 180L
@@ -78,6 +84,10 @@ object VoltNavVoice :
     private var focus: NavAudioFocus? = null
     private var choice = NavVoiceChoice()
     private var session: TtsEngineSession? = null
+
+    // VoltNav Natural (built-in voice), used instead of [session] when chosen; not retried after a failed load.
+    private var natural: NaturalEngine? = null
+    private var naturalFailed = false
 
     // Engine actually used to speak (the session once its offline voice is set; later VoltNav Natural).
     private var engine: NavSpeechEngine? = null
@@ -176,14 +186,49 @@ object VoltNavVoice :
     private fun openSession() {
         val ctx = app ?: return
         val pkg = choice.engine ?: return // system voice: the Organic Maps path speaks
+        if (pkg == NaturalEngine.ENGINE_ID) return openNatural(ctx)
         if (session?.enginePackage == pkg && session?.state != TtsEngineSession.State.FAILED) return
         closeSession()
         session = TtsEngineSession(ctx, pkg, this)
     }
 
+    private fun openNatural(ctx: Context) {
+        if (natural != null || naturalFailed) return
+        val dir = NaturalVoice.installedDir(ctx)
+        if (!NaturalVoice.isEnabled(ctx) || !NaturalVoice.supported || dir == null) {
+            // Switch off, old Android or pack missing: the system voice speaks.
+            trip.note("VoltNav Natural indisponible (interrupteur, Android ou modèle absent)")
+            naturalFailed = true
+            return
+        }
+        natural = NaturalEngine(dir, NaturalVoice.pack, naturalListener)
+    }
+
+    private val naturalListener = object : NaturalEngine.Listener, NavSpeechEngine.Callbacks by this {
+        override fun onReady(engine: NaturalEngine) {
+            if (engine !== natural) return
+            normalizer = SpeechNormalizer("fr", Phonemizer.SYSTEM_ENGINE)
+            this@VoltNavVoice.engine = engine
+            trip.engine = engine.engineId
+            trip.coldStartMs = engine.coldStartMs
+        }
+
+        override fun onInitFailed(engine: NaturalEngine, reason: String) {
+            if (engine !== natural) return
+            trip.note("VoltNav Natural n'a pas démarré : $reason")
+            breaker.onFailure(SystemClock.elapsedRealtime())
+            naturalFailed = true
+            natural = null
+            engine.close()
+        }
+    }
+
     private fun closeSession() {
         flush()
         engine = null
+        natural?.close()
+        natural = null
+        naturalFailed = false
         session?.close()
         session = null
     }
@@ -248,7 +293,7 @@ object VoltNavVoice :
         val neural = engineUsable(now)
         if (choice.engine != null && !neural) {
             trip.system++
-            if (session == null) openSession() // retry for the next instruction
+            if (session == null && natural == null) openSession() // retry for the next instruction
         }
         execute(queue.submit(request, if (neural) SpeechSource.NEURAL else SpeechSource.SYSTEM))
         scheduleTick()
@@ -315,6 +360,7 @@ object VoltNavVoice :
         if (repeats.isRepeat(announcement.id, now)) return AnnouncementVerdict.DUPLICATE
         val request = NavAnnouncementPlanner.request(announcement, routeVersion, ++sequence, now, normalizer)
         alertKeys[announcement.id] = request.key
+        if (alertKeys.size > MAX_ALERT_KEYS) alertKeys.values.retainAll { queue.isPending(it) }
         repeats.record(announcement.id, now)
         execute(queue.submit(request, if (engineUsable(now)) SpeechSource.NEURAL else SpeechSource.SYSTEM))
         scheduleTick()
@@ -592,6 +638,21 @@ object VoltNavVoice :
         }
         app?.let { ctx -> if (choice.inNavigation) prefs(ctx).edit { putString(KEY_LAST_TRIP, trip.summary()) } }
         closeSession()
+        alertKeys.clear()
+    }
+
+    /** Whether the VoltNav Natural model is loaded (native memory), for the memory samples. */
+    val naturalLoaded: Boolean get() = natural?.isReady == true
+
+    /**
+     * Memory pressure with no guidance (VoltMemory): the speech engine goes, VoltNav Natural's ONNX model with it.
+     * It is opened again when the next guidance starts. Never while navigating. Main thread.
+     */
+    @JvmStatic
+    fun releaseIdle(): Boolean {
+        if (RoutingController.get().isNavigating || (natural == null && session == null)) return false
+        closeSession()
+        return true
     }
 
     /** Counters of one navigation, saved at its end so the driver can check what was really used. */

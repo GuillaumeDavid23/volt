@@ -131,6 +131,8 @@ set(SRC
   route.cpp
   route.hpp
   route_point.hpp
+  route_speed_cameras.cpp
+  route_speed_cameras.hpp
   route_weight.cpp
   route_weight.hpp
   router.cpp
@@ -194,6 +196,18 @@ set(SRC
   turns_tts_text_i18n.hpp
   vehicle_mask.cpp
   vehicle_mask.hpp
+  volt_arrival.cpp
+  volt_arrival.hpp
+  volt_avoid.cpp
+  volt_avoid.hpp
+  volt_route_choice.cpp
+  volt_route_choice.hpp
+  volt_route_profile.cpp
+  volt_route_profile.hpp
+  volt_stops.cpp
+  volt_stops.hpp
+  volt_weighting.cpp
+  volt_weighting.hpp
   world_graph.cpp
   world_graph.hpp
 )

@@ -1,0 +1,123 @@
+package fr.hexoria.volt.app
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import app.organicmaps.sdk.Framework
+import fr.hexoria.volt.ev.EVRoutePlanner
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.cost.ChargeStopEnergy
+import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.cost.RouteCostQuote
+import fr.hexoria.volt.ev.cost.RouteVariant
+import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.trip.RouteValidation
+import fr.hexoria.volt.ev.trip.TripOption
+import fr.hexoria.volt.ev.trip.TripOptionId
+import java.util.concurrent.Executors
+
+/**
+ * A charging plan for every route the router proposes, not only the active one: an alternative that looks slower
+ * can need one charge less. Each becomes a [TripOption] of [VoltTripPrep.options], tagged with the request
+ * generation and its variant index, so a late answer for an older request is dropped. Planned with the same vehicle
+ * model, preferences and excluded chargers as the active route, and validated by its rules ([RouteValidation]: check
+ * against the configured reserves, margins raised and planned again when short), so a card never says « no charging
+ * stop » for a route arriving under the reserve. The router only exposes alternatives on the route
+ * without stops: their geometry is kept, so a new departure level plans them again instead of showing stale figures.
+ */
+object VoltRouteAlternatives {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Variants and geometry of the last route without stops for the current destination. */
+    private var cached: List<Pair<RouteVariant, RouteCorridor?>> = emptyList()
+
+    /** A new destination: the alternatives of the previous one are meaningless. */
+    fun forget() {
+        cached = emptyList()
+    }
+
+    /** Index of the shown route among the router's variants (0 when it offers one route). */
+    fun activeVariant(): Int = cached.indexOfFirst { it.first.active }.coerceAtLeast(0)
+
+    /**
+     * Plans every variant for request [generation]. Nothing when the router offers a single route. [routeIsTheTrip]
+     * false while the route goes through VoltNav's charging stops: its variants all pass by those chargers (Amiens
+     * 50 %: « 57 min · 61 km » through the old charger), so the geometry of the last route without them is kept.
+     */
+    @Suppress("LongParameterList")
+    fun refresh(
+        context: Context,
+        generation: Int,
+        soc: Double,
+        prefs: PlannerPreferences,
+        excluded: Set<String>,
+        routeIsTheTrip: Boolean,
+    ) {
+        val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
+        if (routeIsTheTrip) {
+            // Read the geometry on the main thread, where the routing session lives; plan off it.
+            cached = variants.indices.map { i ->
+                variants[i] to Framework.nativeGetRouteVariantEnergyProfile(i)?.let { RouteCorridor.fromFlat(it) }
+            }
+        }
+        val routes = cached.takeIf { it.size >= 2 } ?: return
+        val vehicle = VoltVehicle.planningProfile()
+        val estimator = VoltVehicle.estimator
+        val tariffs = TariffDefaults.filled(VoltGarage.selected(context)?.tariffs ?: EnergyTariffs())
+        val priced = VoltChargeTariffs.plannerPrefs(context, prefs)
+        worker.execute {
+            val options = routes.mapIndexedNotNull { i, (v, corridor) ->
+                if (corridor == null) return@mapIndexedNotNull null
+                val stations = VoltChargeAvailability.mark(
+                    VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded },
+                )
+                val planner = EVRoutePlanner(vehicle, estimator)
+                val validated = RouteValidation.validate(corridor.segments, soc, vehicle, estimator, priced) {
+                    planner.plan(corridor.segments, soc, stations, it)
+                }
+                val plan = validated.plan
+                val kwh = estimator.routeKwh(corridor.segments)
+                val stops = plan.stops.map {
+                    val stored = (it.departureSocPercent - it.arrivalSocPercent) / 100 * vehicle.usableCapacityKwh
+                    val kind = if (it.stationOnRoute.station.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
+                    val tariff = VoltChargeTariffs.tariff(it.stationOnRoute.station.id)
+                    ChargeStopEnergy(stored, it.chargeTimeS / SECONDS_PER_MIN, kind, tariff)
+                }
+                val start = soc / 100 * vehicle.usableCapacityKwh
+                val energy = RouteCostQuote.electric(kwh, start, stops, tariffs, v.facts).energy
+                val toll = when (val km = v.facts.tolledKm) {
+                    null -> TollInfo.Unknown
+                    else -> if (km > MIN_TOLLED_KM) TollInfo.Tolled(km) else TollInfo.None
+                }
+                TripOption.estimate(
+                    TripOptionId(generation, i),
+                    v.active,
+                    plan,
+                    corridor.segments,
+                    energy,
+                    toll,
+                    validation = validated,
+                )
+            }
+            main.post {
+                if (VoltTripPrep.prep.isCurrent(generation) && VoltTripPrep.options.offer(options)) {
+                    VoltTripPrep.notifyChanged()
+                    VoltTripPrep.considerPreferred()
+                }
+            }
+        }
+    }
+
+    /** Makes [option] the active route; the preparation cycle then plans it as any new route. */
+    @JvmStatic
+    fun select(option: TripOption): Boolean = Framework.nativeSelectRouteVariant(option.variant)
+
+    private const val AC_MAX_KW = 22.0
+    private const val SECONDS_PER_MIN = 60.0
+    private const val MIN_TOLLED_KM = 0.2
+}

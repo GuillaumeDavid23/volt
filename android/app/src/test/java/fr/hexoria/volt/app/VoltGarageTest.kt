@@ -1,0 +1,116 @@
+package fr.hexoria.volt.app
+
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
+import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.GarageEntries
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.range.LearnedConsumption
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** Alpha 3, milestone J1: the garage drives the vehicle the estimates use, without the native core. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
+class VoltGarageTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+
+    @Before
+    fun clean() {
+        VoltGarage.resetForTests()
+        VoltSetup.manual.clear()
+    }
+
+    @After
+    fun forget() = VoltGarage.resetForTests()
+
+    @Test
+    fun newDriverStartsWithAnEmptyGarageAndNoBatterySource() {
+        VoltSetup.start(app)
+        assertTrue(VoltGarage.get(app).vehicles.isEmpty())
+        assertNull(VoltVehicle.provider)
+    }
+
+    @Test
+    fun driverWhoTypedALevelKeepsTheirVehicle() {
+        PreferenceManager.getDefaultSharedPreferences(app).edit { putFloat("volt_manual_soc", 60f) }
+        VoltSetup.start(app)
+        assertEquals("peugeot-e208-2020", VoltGarage.get(app).selectedId)
+    }
+
+    @Test
+    fun petrolCarGetsNoBatteryFiguresAndTheTypedLevelIsDropped() {
+        VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
+        VoltSetup.enterManual(app, 70.0)
+        assertNotNull(VoltVehicle.freshBattery())
+
+        val clio = GarageEntries.manualFuel("clio", "Clio", Powertrain.PETROL, FuelType.SP95_E10, 5.8)
+        VoltGarage.update(app) { it.put(clio).select("clio") }
+        assertNull(VoltVehicle.provider)
+        assertNull(VoltSetup.manual.lastBattery)
+    }
+
+    @Test
+    fun switchingElectricVehicleUsesItsCapacityAndForgetsTheOldLevel() {
+        VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)) }
+        VoltSetup.enterManual(app, 55.0)
+        val kona = GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)
+        VoltGarage.update(app) { it.put(kona).select(kona.id) }
+        assertEquals(48.4, VoltVehicle.profile.usableCapacityKwh, 0.0)
+        assertNull(VoltSetup.manual.lastBattery)
+    }
+
+    @Test
+    fun garageSurvivesARestart() {
+        VoltGarage.update(app) { it.put(GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)) }
+        VoltGarage.resetForTests()
+        assertEquals("hyundai-kona-sx2-48", VoltGarage.get(app).selectedId)
+    }
+
+    @Test
+    fun learnedConsumptionStaysWithItsVehicle() {
+        val e208 = GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)
+        val kona = GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)
+        VoltGarage.update(app) { it.put(e208).put(kona) }
+        VoltSetup.start(app)
+        VoltGarage.recordLearning(
+            app,
+            e208.id,
+            LearnedConsumption(1.12, 3, 180.0, engineVersion = fr.hexoria.volt.ev.energy.EnergyEngine.VERSION),
+        )
+        assertEquals(1.12, VoltVehicle.estimator.correctionFactor, 1e-9)
+
+        VoltGarage.update(app) { it.select(kona.id) }
+        assertEquals(1.0, VoltVehicle.estimator.correctionFactor, 1e-9)
+
+        VoltGarage.update(app) { it.select(e208.id) }
+        assertEquals(1.12, VoltVehicle.estimator.correctionFactor, 1e-9)
+    }
+
+    @Test
+    fun factorLearnedBeforeTheGarageMovesToTheDriversVehicle() {
+        PreferenceManager.getDefaultSharedPreferences(app).edit {
+            putFloat("volt_manual_soc", 60f)
+            putFloat(VoltRouteCharging.KEY_CORRECTION, 1.1f)
+        }
+        VoltSetup.start(app)
+        // energy-2.0: the factor learned against the Alpha 1-3 model moves to the vehicle but is kept for reference
+        // only; the physics engine already counts what it compensated (cold, heating, climbs).
+        val learned = VoltGarage.selected(app)!!.learned
+        assertEquals(fr.hexoria.volt.ev.energy.EnergyEngine.VERSION, learned.engineVersion)
+        assertEquals(1.1, learned.legacyFactor!!, 1e-6)
+        assertEquals(1.0, VoltVehicle.estimator.correctionFactor, 1e-6)
+    }
+}

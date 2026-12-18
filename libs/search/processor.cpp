@@ -15,6 +15,7 @@
 #include "search/search_params.hpp"
 #include "search/utils.hpp"
 #include "search/utm_mgrs_coords_match.hpp"
+#include "search/volt/places_merge.hpp"
 
 #include "storage/country_info_getter.hpp"
 #include "storage/storage_defines.hpp"
@@ -84,6 +85,16 @@ void RemoveStopWordsIfNeeded(QueryTokens & tokens, strings::UniString & prefix)
     return;
 
   tokens.erase_if(&IsStopWord);
+}
+
+// VoltNav: in French "St"/"Ste" before a name means Saint/Sainte ("St Riquier"). The "st" -> "saint" synonym
+// alone does not let the locality scorer keep the village, so the token is expanded ("st" stays a synonym).
+// A trailing "St" is left as is: it is rather a street ("Main St").
+void ExpandSaintAbbreviations(QueryTokens & tokens, strings::UniString const & prefix)
+{
+  size_t const count = prefix.empty() && !tokens.empty() ? tokens.size() - 1 : tokens.size();
+  for (size_t i = 0; i < count; ++i)
+    ExpandSaintAbbreviation(tokens[i]);
 }
 
 void TrimLeadingSpaces(std::string & s)
@@ -261,6 +272,10 @@ void Processor::SetQuery(std::string const & query, bool categorialRequest /* = 
       m_query.m_tokens.pop_back();
     }
   }
+
+  static int8_t const kFrenchCode = CategoriesHolder::MapLocaleToInteger("fr");
+  if (m_inputLocaleCode == kFrenchCode)
+    ExpandSaintAbbreviations(m_query.m_tokens, m_query.m_prefix);
 
   QuerySliceOnRawStrings const tokenSlice(m_query.m_tokens, m_query.m_prefix);
 
@@ -567,6 +582,19 @@ void Processor::Search(SearchParams params)
 
   SetQuery(params.m_query, params.m_categorialRequest);
   SetViewport(viewport);
+
+  // VoltNav: results of the offline Places packs, merged into the native results (search/volt/places_merge.hpp).
+  if (params.m_mode == Mode::Everywhere && !volt::PlacesIndex::Instance().IsEmpty())
+  {
+    auto const pivot = GetPivotPoint(false /* viewportSearch */);
+    auto places = std::make_shared<std::optional<std::vector<volt::ScoredPlace>>>();
+    m_emitter.SetMerger([query = params.m_query, pivot, places](Results & results)
+    {
+      if (!*places)
+        *places = volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 3 * volt::kMaxPlacesInResults);
+      volt::MergePlaces(query, **places, pivot, results);
+    });
+  }
 
   // Used to store the earliest available cancellation status:
   // if the search has been cancelled, we need to pinpoint the reason

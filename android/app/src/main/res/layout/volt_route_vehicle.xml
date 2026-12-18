@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Route planning: the garage vehicle the estimates use, changeable in one tap (VoltRouteSummary). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_route_vehicle"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginTop="@dimen/volt_space_s"
+  android:background="?attr/selectableItemBackground"
+  android:gravity="center_vertical"
+  android:minHeight="48dp"
+  android:orientation="horizontal"
+  android:paddingStart="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_m"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <ImageView
+    android:layout_width="24dp"
+    android:layout_height="24dp"
+    android:importantForAccessibility="no"
+    app:srcCompat="@drawable/ic_volt_car"
+    app:tint="@color/volt_brand" />
+
+  <TextView
+    android:id="@+id/volt_route_vehicle_name"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/volt_space_m"
+    android:layout_weight="1"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:textAppearance="@style/Volt.TextAppearance.Body"
+    tools:text="Peugeot e-208 (2020)" />
+
+  <TextView
+    android:id="@+id/volt_route_vehicle_change"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/volt_space_s"
+    android:text="@string/volt_route_vehicle_change"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    android:textColor="@color/volt_brand"
+    android:textStyle="bold" />
+</LinearLayout>

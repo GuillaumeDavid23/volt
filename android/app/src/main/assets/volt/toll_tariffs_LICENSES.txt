@@ -1,0 +1,10 @@
+toll_tariffs.json
+
+Source : « Tarifs autoroutes APRR » (APRR et AREA), data.gouv.fr
+https://www.data.gouv.fr/datasets/tarifs-autoroutes-aprr
+Fichiers APRR 2026-02.csv et AREA 2026-02.csv, extraits des grilles tarifaires officielles par un particulier.
+Licence Ouverte / Open Licence 2.0 (Etalab).
+
+Transformé par tools/volt/toll_tariffs.py : noms de gares recollés quand l'extraction les avait coupés (réparation
+acceptée seulement si elle est unique), contrôles d'ordre des classes et de symétrie des prix. Données non officielles :
+à recouper avec les grilles publiées par APRR et AREA.

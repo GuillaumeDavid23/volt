@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- First OBD2 connection assistant (Alpha 4). -->
+<resources>
+  <string name="volt_setup_title">Connect my car</string>
+  <string name="volt_setup_summary">Three steps, no technical setting</string>
+  <string name="volt_setup_step">Step %1$d of 3</string>
+  <string name="volt_setup_plug_title">Plug in the adapter</string>
+  <string name="volt_setup_plug_steps">1. Plug the OBD2 adapter into the car\'s diagnostic socket, usually under the dashboard on the driver\'s side.\n2. Switch the car on (READY, or ignition on).\n3. Keep the phone close to the car.</string>
+  <string name="volt_setup_plug_note">VoltNav only reads data. It never changes anything in the car, and stops asking once the car is switched off.</string>
+  <string name="volt_setup_plug_done">It\'s plugged in and the car is on</string>
+  <string name="volt_setup_without_obd">I don\'t have an adapter</string>
+  <string name="volt_setup_without_obd_done">VoltNav works without an adapter: you can type the battery level shown on the dashboard when you prepare a trip.</string>
+  <string name="volt_setup_find_title">Choose your adapter</string>
+  <string name="volt_setup_searching">Looking for OBD2 adapters nearby…</string>
+  <string name="volt_setup_found">Pick your adapter. The most likely one comes first.</string>
+  <string name="volt_setup_found_one">Your adapter was found.</string>
+  <string name="volt_setup_none_found">No OBD2 adapter found. Check that it is plugged in and its light is on, that the car is on, then search again.</string>
+  <string name="volt_setup_search_again">Search again</string>
+  <string name="volt_setup_show_all">Show every Bluetooth device</string>
+  <string name="volt_setup_connect">Connect</string>
+  <string name="volt_setup_likely">OBD2 adapter</string>
+  <string name="volt_setup_paired">already paired</string>
+  <string name="volt_setup_needs_pairing">Android will ask to pair it</string>
+  <string name="volt_setup_permission">VoltNav needs permission to find nearby Bluetooth devices. It only looks for your adapter.</string>
+  <string name="volt_setup_permission_grant">Allow</string>
+  <string name="volt_setup_permission_settings">Open the app settings</string>
+  <string name="volt_setup_bluetooth_off">Bluetooth is off.</string>
+  <string name="volt_setup_bluetooth_on">Turn on Bluetooth</string>
+  <string name="volt_setup_pairing">Pairing… Confirm on the Android prompt (PIN usually 1234 or 0000).</string>
+  <string name="volt_setup_pairing_failed">Pairing did not complete. Try again, and use 1234 or 0000 if a PIN is asked.</string>
+  <string name="volt_setup_check_title">Checking with the car</string>
+  <string name="volt_setup_checking">Talking to the car…</string>
+  <string name="volt_setup_success">Connected. The car answers: battery %1$d %%.</string>
+  <string name="volt_setup_confirm_level">To be safe, VoltNav asks once: does the dashboard also show %1$d %%?</string>
+  <string name="volt_setup_confirm_yes">Yes, same level</string>
+  <string name="volt_setup_confirm_no">No, it\'s different</string>
+  <string name="volt_setup_confirm_no_done">VoltNav will not use this level for navigation. Your adapter stays saved; you can type the level by hand, and the OBD2 log will help fix the reading.</string>
+  <string name="volt_setup_finish">Done</string>
+  <string name="volt_setup_ready">Your car is connected. VoltNav reconnects by itself whenever the car is on.</string>
+  <string name="volt_setup_retry">Try again</string>
+  <string name="volt_setup_other_adapter">Choose another adapter</string>
+  <string name="volt_setup_asleep">The adapter answers but the car is silent. Switch the car on (READY), wait 10 seconds, then try again.</string>
+  <string name="volt_setup_no_battery">The car answers, but not with a battery level VoltNav can read for this model yet. Your adapter stays saved; type the level by hand meanwhile.</string>
+  <string name="volt_setup_adapter_silent">The device connects but does not answer like an OBD2 adapter. Unplug and replug it, then try again, or choose another device.</string>
+  <string name="volt_setup_unreachable">The adapter cannot be reached. Check it is plugged in and lit, that no other app or phone is connected to it, and stay close to the car.</string>
+  <string name="volt_setup_no_vehicle">Add your car in My vehicles first: VoltNav needs to know the model to read its battery.</string>
+  <string name="volt_setup_no_profile">VoltNav cannot read the battery of this model over OBD2 yet. The app works without it: type the level shown on the dashboard.</string>
+  <string name="volt_setup_open_garage">Open My vehicles</string>
+  <string name="volt_setup_advanced">Advanced setup (generic adapters, OBD2 lab)</string>
+</resources>

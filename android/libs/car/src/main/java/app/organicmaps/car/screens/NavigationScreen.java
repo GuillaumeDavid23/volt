@@ -13,6 +13,7 @@ import androidx.car.app.model.Action;
 import androidx.car.app.model.ActionStrip;
 import androidx.car.app.model.CarColor;
 import androidx.car.app.model.CarIcon;
+import androidx.car.app.model.CarText;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.NavigationManager;
 import androidx.car.app.navigation.NavigationManagerCallback;
@@ -66,6 +67,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   @Nullable
   private RoutingInfo mLastRoutingInfo;
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
+  private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -74,6 +76,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
   private boolean mRouteSimulationEnabled = false;
   private boolean mNavigationLifecycleStarted;
+  // Volt: true between navigationStarted() and the host's onStopNavigation() or onDestroy().
+  private boolean mHostNavigationActive;
 
   private NavigationScreen(@NonNull Builder builder)
   {
@@ -113,6 +117,12 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
     }
     getLocationHelper().removeListener(mLocationListener);
+    // Volt: the host has ended navigation, so NavigationManager.updateTrip() would now throw "Navigation is not
+    // started". The screen can outlive this call when the phone is the routing container (cancel() then never
+    // reaches this screen), so the periodic battery refresh must stop here, not only in onDestroy().
+    mHostNavigationActive = false;
+    if (mBatteryRefreshHandler != null)
+      mBatteryRefreshHandler.removeCallbacks(mBatteryRefresh);
     mNavigationCancelled = true;
     mRoutingController.cancel(false);
     updateSpeedLimit(null);
@@ -179,6 +189,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     ThemeUtils.update(getCarContext(), getSurfaceRenderer().isRenderingActive());
     mNavigationManager.setNavigationManagerCallback(this);
     mNavigationManager.navigationStarted();
+    mHostNavigationActive = true;
 
     updateSpeedLimitSignType();
     getLocationHelper().addListener(mLocationListener);
@@ -218,6 +229,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       mRoutingController.onSaveState(this);
     mRoutingController.detach(this);
     ThemeUtils.update(getCarContext(), getSurfaceRenderer().isRenderingActive());
+    mHostNavigationActive = false;
     if (mNavigationLifecycleStarted)
     {
       mNavigationManager.navigationEnded();
@@ -375,9 +387,15 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
       return;
     final RoutingInfo info = Framework.nativeGetRouteFollowingInfo();
     mLastRoutingInfo = info;
+    // Volt: a danger zone being crossed takes the place of the battery text (still in the action strip).
+    final CarText zoneText = VoltCarSpeedAssist.tripText(getCarContext());
+    // Volt: arrival and remaining time count the planned charging, like the phone panel and notification.
     mTrip = RoutingUtils.createTrip(getCarContext(), info, RoutingController.get().getEndPoint(), Colors.DISTANCE,
-                                    mVoltTrip.createTripText(getCarContext(), info));
-    mNavigationManager.updateTrip(mTrip);
+                                    zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info),
+                                    info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
+    mVoltSpeedAssist.maybeAlert(getCarContext());
+    if (mHostNavigationActive)
+      mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);
     invalidate();
   }

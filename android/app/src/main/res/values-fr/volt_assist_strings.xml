@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_assist_category">Aide à la conduite</string>
+  <string name="volt_assist_intro">Suit la loi du pays traversé. En France, seules des zones de danger sont annoncées, jamais l\'emplacement d\'un radar. Dans les pays dont la réglementation n\'a pas encore été vérifiée, rien n\'est annoncé. Les radars viennent de la carte hors ligne (OpenStreetMap) et peuvent manquer ou être périmés.</string>
+  <string name="volt_assist_zones">Zones de danger (France)</string>
+  <string name="volt_assist_zones_summary">Bandeau pendant la traversée d\'une zone</string>
+  <string name="volt_assist_zone_voice">Annoncer les zones de danger</string>
+  <string name="volt_assist_overspeed_voice">Annoncer un dépassement de la limite</string>
+  <string name="volt_assist_overspeed_voice_summary">Le panneau de vitesse passe déjà au rouge ; ceci ajoute un avertissement vocal</string>
+  <string name="volt_assist_tolerance">Marge au-dessus de la limite</string>
+  <string name="volt_assist_banner">Zone de danger · encore %1$s</string>
+  <string name="volt_assist_spoken_zone">Zone de danger sur %1$s</string>
+  <string name="volt_assist_spoken_overspeed">Vitesse limitée à %1$d</string>
+  <string name="volt_assist_km">%1$s km</string>
+  <string name="volt_assist_m">%1$d m</string>
+  <string name="volt_assist_km_spoken">%1$s kilomètres</string>
+  <string name="volt_assist_m_spoken">%1$d mètres</string>
+  <string-array name="volt_assist_tolerance_entries">
+    <item>Aucune</item>
+    <item>3 km/h</item>
+    <item>5 km/h</item>
+    <item>10 km/h</item>
+  </string-array>
+</resources>

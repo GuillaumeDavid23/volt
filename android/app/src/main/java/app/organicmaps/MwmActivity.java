@@ -148,7 +148,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   private boolean mIntentConsumed = false;
   private boolean mPreciseLocationDialogShown = false;
 
-  private static final String MAIN_MENU_ID = "MAIN_MENU_BOTTOM_SHEET";
+  public static final String MAIN_MENU_ID = "MAIN_MENU_BOTTOM_SHEET";
   private static final String LAYERS_MENU_ID = "LAYERS_MENU_BOTTOM_SHEET";
 
   private static final String POWER_SAVE_DISCLAIMER_SHOWN = "POWER_SAVE_DISCLAIMER_SHOWN";
@@ -259,7 +259,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // Planning can have no native points yet; it still takes precedence over recovery.
     final RoutingController routing = RoutingController.get();
     if (!routing.isPlanning() && !routing.isNavigating())
-      routing.restoreRoute();
+      // VoltNav: offer to resume an interrupted trip, or forget it (finished, cancelled, too old).
+      fr.hexoria.volt.app.VoltTripResume.onStartup(this);
   }
 
   /**
@@ -288,6 +289,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
         showTrackRecordingPP();
       return;
     }
+
+    // VoltNav UI 2.1: route to Home or Work, or open the search history, from My places.
+    if (fr.hexoria.volt.app.ui.home.VoltPlaceShortcuts.handleIntent(this, intent))
+      return;
 
     final long categoryId = intent.getLongExtra(EXTRA_CATEGORY_ID, -1);
     final long bookmarkId = intent.getLongExtra(EXTRA_BOOKMARK_ID, -1);
@@ -612,8 +617,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void refreshLightStatusBar()
   {
-    UiUtils.setLightStatusBar(this, !(ThemeUtils.isDarkTheme(this) || RoutingController.get().isPlanning()
-                                      || ChoosePositionMode.get() != ChoosePositionMode.None));
+    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), not a dark
+    // toolbar, so white icons were lost in the light map's labels (V3).
+    final boolean darkBehind = ThemeUtils.isDarkTheme(this) || ChoosePositionMode.get() != ChoosePositionMode.None;
+    UiUtils.setLightStatusBar(this, !darkBehind);
   }
 
   private void updateViewsInsets()
@@ -970,7 +977,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mSearchPageViewModel.persistSearchState(isSearchActive, query != null ? query : "",
                                             isSearchActive ? sheetState : BottomSheetBehavior.STATE_HIDDEN, isCategory);
 
-    RoutingController.get().saveRoute();
+    // VoltNav: same save, except for a route kept with "stop and keep" while it is rebuilt.
+    fr.hexoria.volt.app.VoltTripResume.saveRoute();
 
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
     outState.putBoolean(TRACK_RECORDING_PP_OPENED, isTrackRecordingPPOpened());
@@ -1160,7 +1168,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     final RoutingController routingController = RoutingController.get();
     return (closeBottomSheet(MAIN_MENU_ID) || closeBottomSheet(LAYERS_MENU_ID) || collapseNavMenu() || closePlacePage()
-            || closePositionChooser() || closeSearchFragment() || routingController.resetToPlanningStateIfNavigating()
+            || closePositionChooser() || closeSearchFragment()
+            // Volt (Alpha 4): back never stops guidance silently, the driver confirms.
+            || fr.hexoria.volt.app.VoltNavBack.onBack(this)
             || routingController.cancel());
   }
 
@@ -1435,6 +1445,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onPlanningCancelled()
   {
+    // VoltNav: closing the planning ends a kept or resumed trip.
+    fr.hexoria.volt.app.VoltTripResume.onPlanningClosed();
     closeFloatingToolbarsAndPanels();
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
     refreshLightStatusBar();
@@ -1497,6 +1509,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onCommonBuildError(int lastResultCode, @NonNull String[] lastMissingMaps)
   {
+    // VoltNav: missing maps are downloaded from one sheet with real progress, not two dialogs in a row.
+    if (fr.hexoria.volt.app.maps.VoltMapsDownload.showIfMapsMissing(this, lastResultCode, lastMissingMaps))
+      return;
     RoutingErrorDialogFragment fragment = RoutingErrorDialogFragment.create(
         getSupportFragmentManager().getFragmentFactory(), getApplicationContext(), lastResultCode, lastMissingMaps);
     fragment.show(getSupportFragmentManager(), RoutingErrorDialogFragment.class.getSimpleName());
@@ -2213,16 +2228,24 @@ public class MwmActivity extends BaseMwmFragmentActivity
     if (id.equals(MAIN_MENU_ID))
     {
       ArrayList<MenuBottomSheetItem> items = new ArrayList<>();
-      items.add(new MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus,
-                                        this::onAddPlaceOptionSelected));
+      // VoltNav UI 2.1: "Plus" grid, most used first. No "Donate" entry (it collected donations for Organic
+      // Maps); About VoltNav is in Settings only.
       items.add(new MenuBottomSheetItem(R.string.download_maps, R.drawable.ic_download, getDownloadMapsCounter(),
                                         this::onDownloadMapsOptionSelected));
-      // VoltNav: no "Donate" entry, it collected donations for Organic Maps.
-      items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.volt_nearby_title, R.drawable.ic_volt_pin,
+                                        () -> startActivity(fr.hexoria.volt.app.maps.VoltNearbyMapsActivity.intent(this))));
+      items.add(new MenuBottomSheetItem(R.string.volt_home_avoid_areas, R.drawable.ic_volt_route,
+                                        () -> startActivity(fr.hexoria.volt.app.VoltAvoidAreasActivity.intent(this))));
+      items.add(new MenuBottomSheetItem(R.string.volt_home_vehicle, R.drawable.ic_volt_car,
+                                        () -> startActivity(fr.hexoria.volt.app.VoltVehicleActivity.intent(
+                                            this, fr.hexoria.volt.app.VoltVehicleActivity.Section.VEHICLE))));
       items.add(new MenuBottomSheetItem(R.string.start_track_recording, R.drawable.ic_track_recording_off, -1,
                                         this::onTrackRecordingOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.share_my_location, R.drawable.ic_share,
                                         this::onShareLocationOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus,
+                                        this::onAddPlaceOptionSelected));
+      items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));
       return items;
     }
     return null;

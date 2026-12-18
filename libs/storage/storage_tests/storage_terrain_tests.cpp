@@ -122,7 +122,11 @@ public:
   void Remove(CountryId const & id) override
   {
     MapFilesDownloader::Remove(id);
+    bool const wasFirst = !m_queue.IsEmpty() && m_queue.GetFirstId() == id;
     m_queue.Remove(id);
+    // Like HttpMapFilesDownloader, which starts the next file right inside Remove.
+    if (m_startNextOnRemove && wasFirst && !m_queue.IsEmpty())
+      Start();
   }
 
   void Clear() override
@@ -161,6 +165,7 @@ public:
   }
 
   size_t m_requests = 0;
+  bool m_startNextOnRemove = false;
 
 private:
   void Download(QueuedCountry && country) override
@@ -583,6 +588,52 @@ UNIT_CLASS_TEST(StorageTerrainDownloadTest, MapOnlyCancelReleasesTerrainOfMissin
   std::set<CountryId> queued;
   pending.GetQueue().ForEachCountry([&](QueuedCountry const & country) { queued.insert(country.GetCountryId()); });
   TEST_EQUAL(queued, (std::set<CountryId>{"East", "N45E008"}), ());
+  storage.CancelDownloadNode("Group");
+  TEST(pending.GetQueue().IsEmpty(), ());
+}
+
+UNIT_CLASS_TEST(StorageTerrainDownloadTest, CancelStartsNoReleasedBlock)
+{
+  tests_support::ScopedFile countries("cancel_starts_next.json", R"({"id":"Countries","v":260101,
+    "g":[{"id":"Group","g":[{"id":"West","s":100},{"id":"East","s":200}]}]})");
+  tests_support::ScopedFile grid(TERRAIN_GRID_FILE, R"({"v":1,"blocks":[
+    {"id":"N45E008","sx":3,"sy":2,"s":30,"h":"aA"},
+    {"id":"N45E011","sx":3,"sy":2,"s":10,"h":"aA"},
+    {"id":"N45E014","sx":3,"sy":2,"s":20,"h":"aA"}],
+    "mwms":{"West":["N45E011","N45E014"],"East":["N45E008"]}})");
+  tests_support::ScopedDirCleanup const mapsDir(base::JoinPath(GetPlatform().WritableDir(), "260101"));
+  Storage storage("cancel_starts_next.json");
+  storage.Init([](auto const &, auto const &) {}, [](auto const &, auto const &) { return false; });
+  storage.SetEnabledIntegrityValidationForTesting(false);
+  auto downloader = std::make_unique<PendingTerrainDownloader>();
+  auto & pending = *downloader;
+  pending.m_startNextOnRemove = true;
+  storage.SetDownloaderForTesting(std::move(downloader));
+  // A progress observer, like the downloader screen: each start reports the batch progress.
+  size_t progressReports = 0;
+  storage.Subscribe([](CountryId const &) {}, [&](CountryId const &, auto const &) { ++progressReports; });
+  storage.DownloadNode("West");
+  storage.DownloadTerrain("East");
+  std::vector<CountryId> queued;
+  auto const readQueue = [&]
+  {
+    queued.clear();
+    pending.GetQueue().ForEachCountry([&](QueuedCountry const & country) { queued.push_back(country.GetCountryId()); });
+  };
+  readQueue();
+  TEST_EQUAL(queued, (std::vector<CountryId>{"West", "N45E011", "N45E014", "N45E008"}), ());
+  pending.Start();
+  // Cancelling the running map starts West's first block, and releasing that running block starts
+  // the next one: the start's progress report must find no released request, and no released block
+  // may be started (it has no request anymore).
+  storage.CancelDownloadNode("West");
+  readQueue();
+  TEST_EQUAL(queued, (std::vector<CountryId>{"N45E008"}), ());
+  TEST_GREATER(progressReports, 0, ());
+  TEST(storage.IsDownloadInProgress(), ());
+  NodeAttrs attrs;
+  storage.GetNodeAttrs("West", attrs);
+  TEST_EQUAL(attrs.m_status, NodeStatus::NotDownloaded, ());
   storage.CancelDownloadNode("Group");
   TEST(pending.GetQueue().IsEmpty(), ());
 }

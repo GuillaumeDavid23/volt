@@ -173,11 +173,44 @@ jobs:
             android/app/build/reports/tests
           retention-days: 14
 
+  # Before any delivery: the APK must install over every APK already delivered (versionCode above all of them)
+  # and contain the stable APKs its branch sits on. Register and procedure: docs/volt/RELEASES.md.
+  version:
+    name: Version guard
+    needs: plan
+    if: needs.plan.outputs.apk == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: tree:0 # full history for the ancestry check, without downloading old trees
+          sparse-checkout: |
+            tools/unix
+            tools/volt
+            docs/volt/releases
+
+      - name: Register and version script tests
+        run: python3 tools/volt/release_guard_test.py
+
+      - name: Check the versionCode and the stable fixes included
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          code=$(bash tools/unix/version.sh android_code)
+          echo "### versionCode $code ($(python3 tools/volt/release_guard.py code "$code"))" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/volt/release_guard.py --remote check --code "$code" --sha HEAD --branch "$BRANCH" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
   apk:
     name: Debug APK (google, arm64)
     needs: plan
     if: needs.plan.outputs.apk == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.name.outputs.sha }}
     steps:
       - name: Install build tools
         run: sudo apt-get update -y && sudo apt-get install -y ninja-build
@@ -206,25 +239,155 @@ jobs:
         env:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
-        run: ./gradlew -Parm64 assembleGoogleDebug
+        run: ./gradlew -Parm64 assembleGoogleDebug assembleGoogleDebugAndroidTest
 
       - name: Name APK after its commit
+        id: name
         run: |
           SHA=$(git rev-parse --short=8 HEAD)
           for f in android/app/build/outputs/apk/google/debug/*.apk; do mv "$f" "${f%.apk}-$SHA.apk"; done
           echo "VOLT_SHA=$SHA" >> "$GITHUB_ENV"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: VoltNav-google-debug-arm64-${{ env.VOLT_SHA }}
           path: android/app/build/outputs/apk/google/debug/*.apk
-          retention-days: 30
+          # Long enough for the upgrade test (smoke job) to start from an APK delivered weeks ago.
+          retention-days: 90
+
+      # Native symbols of this exact APK: a tombstone (Settings > Privacy > Diagnostic) is only symbolised with
+      # the unstripped libraries of the same build, matched by GNU build ID. See docs/volt/BUILD.md.
+      - name: Collect native symbols
+        run: |
+          out=native-symbols
+          mkdir -p "$out"
+          apk=$(ls android/app/build/outputs/apk/google/debug/*.apk | head -1)
+          version_code=$(basename "$apk" | sed -n 's/^VoltNav-\([0-9]*\)-.*/\1/p')
+          # AGP merges the unstripped libraries here before stripping them into the APK.
+          find android/app/build/intermediates/merged_native_libs -path '*/arm64-v8a/*.so' -exec cp {} "$out"/ \;
+          ls "$out"/liborganicmaps.so
+          {
+            echo "commit: $(git rev-parse HEAD)"
+            echo "versionCode: $version_code"
+            echo "apk: $(basename "$apk")"
+            echo "run: ${{ github.run_id }}"
+            for so in "$out"/*.so; do
+              echo "$(basename "$so") build-id: $(readelf -n "$so" | sed -n 's/.*Build ID: //p')"
+            done
+          } > "$out/BUILD_ID.txt"
+          cat "$out/BUILD_ID.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "VOLT_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+
+      - name: Upload native symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-native-symbols-arm64-${{ env.VOLT_VERSION_CODE }}-${{ env.VOLT_SHA }}
+          path: native-symbols/
+          # Large (unstripped Debug libraries): kept 60 days, long enough for a crash report from a test APK.
+          retention-days: 60
+
+      - name: Upload instrumented tests APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-androidTest-arm64-${{ env.VOLT_SHA }}
+          path: android/app/build/outputs/apk/androidTest/google/debug/*.apk
+          retention-days: 7
+
+  # An APK that builds but does not start is not ready: every APK the change needs is started on an
+  # emulator (tools/volt-e2e/smoke.sh, the same script as on the PC). See docs/volt/E2E_TESTS.md.
+  smoke:
+    name: Start on emulator (smoke)
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45 # fresh start, instrumented tests, then two updates in place
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/volt-e2e
+            tools/volt
+            docs/volt/releases
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-google-debug-arm64-${{ needs.apk.outputs.sha }}
+          path: apk
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: VoltNav-androidTest-arm64-${{ needs.apk.outputs.sha }}
+          path: apk-test
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install the emulator and the Android 17 image
+        run: |
+          . tools/volt-e2e/env.sh
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install platform-tools emulator "$VOLT_IMAGE" | grep -v '^\[' || true
+          tools/volt-e2e/emulator.sh create
+
+      - name: Boot the emulator
+        run: tools/volt-e2e/emulator.sh start --cold
+
+      - name: Smoke test
+        env:
+          VOLT_OUT: ${{ github.workspace }}/smoke
+        run: tools/volt-e2e/smoke.sh apk/*.apk
+
+      # VoltNav instrumented tests (fr.hexoria.volt) on the same emulator: what the JVM unit tests cannot
+      # see, such as Android's ICU regex. The app installed by the smoke test stays in place.
+      - name: Instrumented tests
+        run: tools/volt-e2e/instrumented.sh apk-test/*.apk
+
+      # Update in place from the APKs in service (the one on the phone, then the fallback): no data lost.
+      - name: Upgrade from the delivered APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -o pipefail
+          python3 tools/volt/release_guard.py --remote upgrade-from --max 2 > from.txt
+          cat from.txt
+          status=0
+          # The list is read on fd 3: smoke.sh (adb) reads stdin and would swallow the next lines.
+          while read -r run artifact sha256 name <&3; do
+            dir="old/$run"
+            if ! gh run download "$run" -n "$artifact" -D "$dir"; then
+              echo "::warning title=Upgrade test::$name: artifact $artifact of run $run unavailable, not tested"
+              continue
+            fi
+            old=$(ls "$dir"/*.apk | head -1)
+            if [ "$sha256" != - ] && [ "$(sha256sum "$old" | cut -d' ' -f1)" != "$sha256" ]; then
+              echo "::error title=Upgrade test::$name: SHA-256 differs from the register"; status=1; continue
+            fi
+            VOLT_OUT="$GITHUB_WORKSPACE/smoke/upgrade-$name" tools/volt-e2e/smoke.sh apk/*.apk --from "$old" \
+              < /dev/null || { echo "::error title=Upgrade test::update from $name failed (see smoke/upgrade-$name)"; status=1; }
+            echo "- update from $name: $([ -f "smoke/upgrade-$name/summary.txt" ] && tail -1 "smoke/upgrade-$name/summary.txt")" \
+              >> "$GITHUB_STEP_SUMMARY"
+          done 3< from.txt
+          exit $status
+
+      - name: Upload screenshots, logcat and report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoltNav-smoke-${{ needs.apk.outputs.sha }}
+          path: |
+            smoke
+            ~/voltnav-test/logs/emulator-*.log
+          retention-days: 14
 
   # The only check to require on main: it passes when every job the change needs has passed.
   gate:
     name: Ready to merge
-    needs: [plan, checks, apk]
+    needs: [plan, checks, version, apk, smoke]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -236,6 +399,8 @@ jobs:
           WANT_APK: ${{ needs.plan.outputs.apk }}
           CHECKS: ${{ needs.checks.result }}
           APK: ${{ needs.apk.result }}
+          VERSION: ${{ needs.version.result }}
+          SMOKE: ${{ needs.smoke.result }}
           EVENT: ${{ github.event_name }}
           DRAFT: ${{ github.event.pull_request.draft }}
         run: |
@@ -244,8 +409,14 @@ jobs:
           if [ "$WANT_CHECKS" = true ] && [ "$CHECKS" != success ]; then
             echo "::error::Tests and style: $CHECKS"; exit 1
           fi
+          if [ "$WANT_APK" = true ] && [ "$VERSION" != success ]; then
+            echo "::error::Version guard: $VERSION (versionCode or stable fixes, see docs/volt/RELEASES.md)"; exit 1
+          fi
           if [ "$WANT_APK" = true ] && [ "$APK" != success ]; then
             echo "::error::Debug APK: $APK"; exit 1
+          fi
+          if [ "$WANT_APK" = true ] && [ "$SMOKE" != success ]; then
+            echo "::error::Start on emulator: $SMOKE (the APK builds but did not pass the start test)"; exit 1
           fi
           # A draft has not had its full build yet: it becomes mergeable once marked ready.
           if [ "$EVENT" = pull_request ] && [ "$WANT_CHECKS" = true ] && [ "$WANT_APK" != true ]; then

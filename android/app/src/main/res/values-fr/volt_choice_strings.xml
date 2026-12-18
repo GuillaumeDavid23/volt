@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_choice_title">Préférences de recharge, %1$s</string>
+  <string name="volt_choice_button">Recharge</string>
+  <string name="volt_choice_strategy">Choix des bornes</string>
+  <string-array name="volt_choice_strategies">
+    <item>Rapide</item>
+    <item>Équilibré (recommandé)</item>
+    <item>Économique</item>
+  </string-array>
+  <string name="volt_choice_preferred">Réseaux préférés</string>
+  <string name="volt_choice_avoided">Réseaux à éviter</string>
+  <string name="volt_choice_none">aucun</string>
+  <string name="volt_choice_network_prices">Vos prix par réseau (abonnement ou tarif négocié, €/kWh)</string>
+  <string name="volt_choice_network_prices_hint">Ionity : 0,35</string>
+  <string name="volt_choice_max_price">Prix maximal souhaité (€/kWh, facultatif)</string>
+  <string name="volt_choice_max_detour">Détour maximal par arrêt (min, facultatif)</string>
+  <string name="volt_choice_seconds_per_euro">Avancé : secondes supplémentaires acceptées par euro économisé</string>
+  <string name="volt_choice_seconds_per_euro_hint">%1$d s pour ce choix</string>
+  <string name="volt_choice_note">Ce sont des préférences : VoltNav utilise quand même une autre borne si le trajet l\'exige, et l\'explique. Un prix inconnu n\'est jamais compté comme gratuit.</string>
+  <string name="volt_reason_saving">Ces bornes vous font économiser %1$s pour seulement %2$s de plus.</string>
+  <string name="volt_reason_saving_free">Ces bornes vous font économiser %1$s sans allonger le trajet.</string>
+  <string name="volt_reason_preferred_detour">Votre réseau préféré nécessiterait %1$s de plus.</string>
+  <string name="volt_reason_preferred_impossible">Votre réseau préféré n\'a pas de borne permettant ce trajet.</string>
+  <plurals name="volt_reason_over_limit">
+    <item quantity="one">Aucune borne compatible sous votre tarif souhaité sur une portion du trajet.</item>
+    <item quantity="other">Aucune borne compatible sous votre tarif souhaité sur certaines portions du trajet.</item>
+  </plurals>
+</resources>

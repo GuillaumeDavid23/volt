@@ -1,0 +1,22 @@
+#id	category	vehicle	lat1	lon1	lat2	lon2	note
+amiens-boulogne	autoroute-peage	car	49.8906	2.3078	50.7264	1.6147	A16 a peage vs D901/D940
+arras-calais	autoroute-peage	car	50.2910	2.7775	50.9513	1.8587	A26 a peage vs routes nationales
+amiens-lille	autoroute-peage	car	49.8906	2.3078	50.6366	3.0635	A1 a peage vs N25/N17
+amiens-arras	routes-paralleles	car	49.8906	2.3078	50.2910	2.7775	D919/N25 vs A29+A1
+abbeville-arras	routes-paralleles	car	50.1054	1.8338	50.2910	2.7775	D925/D939, pas d'autoroute directe
+stomer-boulogne	routes-paralleles	car	50.7500	2.2520	50.7264	1.6147	N42 vs petites routes
+bethune-lens	periurbain	car	50.5300	2.6400	50.4320	2.8330	bassin minier dense
+amiens-longueau	periurbain	car	49.8906	2.3078	49.8700	2.3600	sortie d'agglomeration
+amiens-nord-sud	urbain	car	49.9150	2.2950	49.8700	2.2950	traversee d'Amiens, raccourcis residentiels possibles
+lille-centre-fives	urbain	car	50.6366	3.0635	50.6290	3.0890	ville dense
+arras-intra	urbain	car	50.2925	2.7700	50.2830	2.7900	centre d'Arras
+abbeville-cayeux	rural	car	50.1054	1.8338	50.1810	1.4930	destination littorale rurale
+amiens-vaux	rural	car	49.8906	2.3078	49.9270	2.5460	village de la vallee de la Somme
+montreuil-wailly	rural	car	50.4640	1.7640	50.4030	1.7220	hameau, routes etroites
+doullens-fruges	rural	car	50.1570	2.3410	50.5150	2.1330	reseau departemental pur
+peronne-albert	rural	car	49.9320	2.9330	50.0020	2.6520	D938 vs petites routes
+berck-letouquet	littoral	car	50.4080	1.5920	50.5210	1.5880	cote d'Opale
+amiens-cathedrale-gare-pied	urbain	pedestrian	49.8945	2.3022	49.8906	2.3078	non-regression pieton
+arras-place-gare-pied	urbain	pedestrian	50.2925	2.7790	50.2870	2.7810	non-regression pieton
+amiens-longueau-velo	periurbain	bicycle	49.8906	2.3078	49.8700	2.3600	non-regression velo
+abbeville-stvalery-velo	rural	bicycle	50.1054	1.8338	50.1880	1.6330	non-regression velo

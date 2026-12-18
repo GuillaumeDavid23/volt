@@ -162,6 +162,7 @@ void SearchPanel::OnEverywhereSearchResults(uint64_t timestamp, search::Results 
     case search::Result::Type::PureSuggest: showDistance = false; break;
     case search::Result::Type::Feature:
     case search::Result::Type::Postcode:
+    case search::Result::Type::VoltPlace:
       m_pTable->setItem(rowCount, 0, CreateItem(res.GetLocalizedFeatureType()));
       break;
     case search::Result::Type::LatLon: m_pTable->setItem(rowCount, 0, CreateItem("LatLon")); break;

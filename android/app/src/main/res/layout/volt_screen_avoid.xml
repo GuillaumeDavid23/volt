@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Navigation > Avoid areas: circles the car route stays out of. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <TextView
+      android:id="@+id/volt_avoid_engine_off"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginBottom="@dimen/volt_space_l"
+      android:text="@string/volt_avoid_engine_off"
+      android:textAppearance="@style/Volt.TextAppearance.Body"
+      android:textStyle="bold" />
+
+    <LinearLayout style="@style/Volt.Card">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_avoid_intro"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_avoid_add"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:text="@string/volt_avoid_add" />
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/volt_avoid_empty"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_avoid_empty"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+    <LinearLayout
+      android:id="@+id/volt_avoid_list"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical" />
+  </LinearLayout>
+</ScrollView>

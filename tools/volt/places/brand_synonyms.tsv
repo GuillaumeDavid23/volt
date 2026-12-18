@@ -1,0 +1,19 @@
+# VoltNav Places: brand nicknames and common misspellings (written for VoltNav, Apache 2.0).
+# canonical<TAB>variants separated by |   (compared after folding: lower case, no accents, no punctuation)
+mcdonald s	mcdo|mc do|macdo|mac do|mac donald|mac donalds|mcdonald|mcdonalds|mc donald|mc donalds|macdonald|macdonalds
+burger king	bk|burgerking
+kfc	kentucky|kentucky fried chicken
+e leclerc	leclerc|centre leclerc|leclercq
+intermarche	inter|intermarcher|itm|intermarche super|intermarche contact
+carrefour	carouf|carefour|carrefour market|carrefour contact|carrefour city|carrefour express
+auchan	auchan supermarche|ma petite auchan|auchan pieton
+lidl	lidel|lidle
+aldi	aldy
+super u	hyper u|u express|systeme u|magasin u
+cocci market	coccimarket|cocci
+gamm vert	gammvert|gam vert
+decathlon	decat|deca
+la poste	poste|bureau de poste
+credit agricole	ca|credit agri
+caisse d epargne	caisse epargne|ce
+station total	total|totalenergies|total energies

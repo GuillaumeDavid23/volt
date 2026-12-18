@@ -1,0 +1,133 @@
+package fr.hexoria.volt.ev.telemetry
+
+import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.obd.CurrentSign
+import fr.hexoria.volt.ev.obd.LinkEvent
+import fr.hexoria.volt.ev.obd.LinkLossKind
+import fr.hexoria.volt.ev.obd.LinkLossReason
+import fr.hexoria.volt.ev.obd.ObdReading
+import fr.hexoria.volt.ev.obd.PidConfidence
+import fr.hexoria.volt.ev.obd.PolarityEnergy
+import fr.hexoria.volt.ev.obd.PowerSample
+import fr.hexoria.volt.ev.obd.Signal
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Trip records as the server reads them (tools/volt/telemetry/store.py): start, initial prediction, end. */
+class EnergyTripTelemetryTest {
+    private val out = mutableListOf<Pair<String, Map<String, Any?>>>()
+    private val trips = EnergyTripTelemetry({ type, fields -> out += type to fields }, { "trip-1" })
+    private val car = TripVehicle("ab12", "PEUGEOT_E208_2020", 46.3, null, "energy-2.0")
+
+    private fun of(type: String) = out.filter { it.first == type }.map { it.second }
+
+    private fun prediction(central: Double, prudent: Double, remainingM: Double, soc: TripSoc? = null) =
+        TripPrediction(central, prudent, remainingM, soc)
+
+    /** Boufflers → Hesdin as it was announced: 37 % at departure, 34 % predicted, about 30 % on arrival. */
+    @Test
+    fun aGuidedTripGivesTheServerItsErrorLine() {
+        trips.navigationStarted(0L, car)
+        val start = TripSoc(37.0, DataOrigin.MEASURED)
+        assertTrue(trips.tick(5_000L, start, prediction(34.0, 31.0, 15_500.0, start)))
+        assertFalse(trips.tick(35_000L, TripSoc(36.0, DataOrigin.MEASURED), prediction(33.0, 30.5, 12_000.0)))
+        trips.navigationStopped(1_200_000L, TripSoc(30.0, DataOrigin.MEASURED), 15_300.0)
+
+        val tripStart = of(TelemetryTypes.TRIP_START).single()
+        assertEquals("trip-1", tripStart["trip"])
+        assertEquals(37.0, tripStart["soc_start_pct"])
+        assertEquals("ab12", tripStart["vehicle"])
+        assertEquals("energy-2.0", tripStart["engine_version"])
+        assertEquals(15_500.0, tripStart["distance_m"])
+        val predictions = of(TelemetryTypes.ENERGY_PREDICTION)
+        assertEquals(listOf("initial", "periodic"), predictions.map { it["reason"] })
+        assertEquals(34.0, predictions[0]["soc_arrival_pct"])
+        assertEquals(31.0, predictions[0]["soc_arrival_prudent_pct"])
+        val end = of(TelemetryTypes.TRIP_END).single()
+        assertEquals(30.0, end["soc_end_pct"])
+        assertEquals(15_300.0, end["distance_m"])
+        assertEquals("cancelled", end["reason"]) // stopped 12 km before the end (no later tick)
+        // Records come in the order the server needs: trip_start before the initial prediction.
+        assertEquals(TelemetryTypes.TRIP_START, out.first().first)
+        assertNull(trips.tripId)
+    }
+
+    @Test
+    fun theStartWaitsForALevelThenGoesWithoutOne() {
+        trips.navigationStarted(0L, car)
+        assertFalse(trips.tick(10_000L, null, null))
+        assertTrue(of(TelemetryTypes.TRIP_START).isEmpty())
+        trips.tick(EnergyTripTelemetry.START_WAIT_MS, null, null)
+        val start = of(TelemetryTypes.TRIP_START).single()
+        assertFalse(start.containsKey("soc_start_pct"))
+    }
+
+    @Test
+    fun anEstimatedLevelIsNeverWrittenAsAMeasure() {
+        trips.navigationStarted(0L, car)
+        trips.tick(1_000L, TripSoc(37.0, DataOrigin.MANUAL), prediction(34.0, 31.0, 400.0))
+        trips.navigationStopped(900_000L, TripSoc(31.2, DataOrigin.ESTIMATED), 15_000.0)
+        assertEquals(37.0, of(TelemetryTypes.TRIP_START).single()["soc_start_pct"])
+        assertEquals(DataOrigin.MANUAL, of(TelemetryTypes.TRIP_START).single()["soc_source"])
+        val end = of(TelemetryTypes.TRIP_END).single()
+        assertFalse(end.containsKey("soc_end_pct"))
+        assertEquals(31.2, end["est_soc_end_pct"])
+        assertEquals("arrived", end["reason"])
+    }
+
+    @Test
+    fun aRecalculationNeverReplacesTheInitialPrediction() {
+        trips.navigationStarted(0L, car)
+        trips.recalculated("reroute", false, prediction(33.0, 30.0, 16_000.0))
+        // Before the initial one: only the route_recalc record.
+        assertTrue(of(TelemetryTypes.ENERGY_PREDICTION).isEmpty())
+        trips.tick(2_000L, TripSoc(37.0, DataOrigin.MEASURED), prediction(34.0, 31.0, 15_500.0))
+        trips.recalculated("charge_stops_changed", true, prediction(32.0, 29.0, 14_000.0))
+        assertEquals(listOf("initial", "recalc"), of(TelemetryTypes.ENERGY_PREDICTION).map { it["reason"] })
+        assertEquals(listOf(false, true), of(TelemetryTypes.ROUTE_RECALC).map { it["from_charge_plan"] })
+    }
+
+    @Test
+    fun energySamplesNameDerivedEnergyAndHideItWhileTheSignIsUnknown() {
+        val soc =
+            ObdReading(Signal.SOC_DISPLAY, 37.57, 0L, PidConfidence.SINGLE_SOURCE, DataOrigin.MEASURED, "ecmp-D410")
+        val sample = PowerSample(1_000L, 390.88 * 0.84, 390.88, 0.84, 40L)
+        val energy = PolarityEnergy(0.5, 0.1, 600.0, 0.0, 1.0)
+        val unknown = EnergyTelemetryFields.energySample("t", soc, sample, energy, CurrentSign.UNKNOWN)
+        assertFalse(unknown.containsKey("kwh_used"))
+        assertFalse(unknown.containsKey("power_kw"))
+        assertFalse(unknown.containsKey("current_a"))
+        assertEquals(0.5, unknown["kwh_positive"])
+        assertEquals("derived", unknown["trust"])
+        val known = EnergyTelemetryFields.energySample("t", soc, sample, energy, CurrentSign.DISCHARGE_POSITIVE)
+        assertEquals(0.5, known["kwh_used"])
+        assertEquals(0.1, known["kwh_regen"])
+        assertEquals(390.88 * 0.84 / 1000, known["power_kw"] as Double, 1e-12)
+        assertEquals(37.57, known["soc_pct"])
+        val negative = EnergyTelemetryFields.energySample("t", soc, sample, energy, CurrentSign.DISCHARGE_NEGATIVE)
+        assertEquals(-0.84, negative["current_a"] as Double, 1e-12)
+        assertEquals(0.1, negative["kwh_used"])
+        // Every key passes the privacy filter and follows the unit-suffix rule.
+        (unknown.keys + known.keys).forEach { assertTrue(it, TelemetryPolicy.allowedKey(it)) }
+    }
+
+    @Test
+    fun obdRecordsPassThePrivacyFilter() {
+        val reading =
+            ObdReading(Signal.PACK_VOLTAGE, 390.88, 0L, PidConfidence.SINGLE_SOURCE, DataOrigin.MEASURED, "ecmp-D815")
+        val sample = EnergyTelemetryFields.obdSample(reading)
+        assertEquals("V", sample["unit"])
+        assertEquals(Signal.PACK_VOLTAGE, sample[VoltTelemetry.SAMPLING_KEY])
+        val lost = EnergyTelemetryFields.obdLinkLost(
+            LinkEvent(0L, LinkLossReason.LINK_ERROR, LinkLossKind.ABNORMAL, true, "read failed"),
+            "BLE",
+        )
+        assertEquals(true, lost["moving"])
+        (sample.keys + lost.keys + EnergyTelemetryFields.obdLinkUp(1200L, "BLE").keys).forEach {
+            assertTrue(it, TelemetryPolicy.allowedKey(it))
+        }
+    }
+}

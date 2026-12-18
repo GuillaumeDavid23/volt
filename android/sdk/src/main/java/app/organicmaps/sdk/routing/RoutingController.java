@@ -129,6 +129,9 @@ public class RoutingController
   public interface RouteBuiltListener
   {
     void onRouteBuilt();
+
+    /** Any other result (cancelled, not found, maps missing), with its {@link ResultCodes} value. */
+    default void onRouteFailed(int resultCode) {}
   }
 
   private static final RoutingController sInstance = new RoutingController();
@@ -183,6 +186,9 @@ public class RoutingController
       final boolean built = mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS;
       if (built)
         onBuiltRoute();
+      else
+        for (final RouteBuiltListener listener : mRouteBuiltListeners)
+          listener.onRouteFailed(resultCode);
 
       // The core follows a track once a pending Start's approach is ready. Navigation observers must see it even
       // while the host is stopped; the host presents it in restore().

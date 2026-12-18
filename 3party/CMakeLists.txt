@@ -93,6 +93,8 @@ add_subdirectory(glaze)
 add_subdirectory(minizip)
 add_subdirectory(open-location-code)
 add_subdirectory(sperr)
+# VoltNav: SQLite with FTS5 for the Places packs.
+add_subdirectory(sqlite)
 add_subdirectory(stb_image)
 add_subdirectory(succinct)
 add_subdirectory(sz3)

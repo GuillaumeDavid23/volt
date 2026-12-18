@@ -1,0 +1,2 @@
+# Data an update may remove on purpose (one extended regex per line, matched against a whole line of
+# upgrade-data.txt, e.g. "pref volt_old_key"). Add a line only with the migration that removes it, and say why.

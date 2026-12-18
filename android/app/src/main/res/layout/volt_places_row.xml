@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One Places pack: region, count, date, sources. A tap offers to delete it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="?selectableItemBackground"
+  android:minHeight="@dimen/volt_row_height"
+  android:orientation="vertical"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingBottom="@dimen/volt_space_s">
+
+  <TextView
+    android:id="@+id/volt_places_row_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+  <TextView
+    android:id="@+id/volt_places_row_summary"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+</LinearLayout>

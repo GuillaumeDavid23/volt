@@ -25,6 +25,11 @@ class AnimationSystem;
 
 class DrapeNotifier;
 
+/// VoltNav (FB-025): follows the speed-based auto zoom scale `target` from `current` without jumps.
+/// Exponential smoothing in log space over a few seconds, with a dead band so that small speed fluctuations
+/// keep the zoom still. A non-positive `current` (unknown) returns `target`.
+double SmoothAutoScale(double current, double target, double elapsedSec);
+
 class MyPositionController
 {
 public:
@@ -147,6 +152,7 @@ private:
   bool UpdateViewportWithAutoZoom();
   m2::PointD GetRotationPixelCenter() const;
   m2::PointD GetRoutingRotationPixelCenter() const;
+  void WarnIfRoutingOffsetDoesNotFit() const;
 
   ArrowPose GetDrawablePose() const;
   void AnimateArrow(ArrowPose const & oldPose, ScreenBase const & screen);
@@ -184,6 +190,7 @@ private:
   bool m_enableAutoZoomInRouting;
   double m_autoScale2d;
   double m_autoScale3d;
+  double m_lastAutoScaleTimestamp = 0.0;  // VoltNav: GPS time of the last auto zoom update, for smoothing.
 
   base::Timer m_lastGPSBearingTimer;
   base::Timer m_routingNotFollowTimer;

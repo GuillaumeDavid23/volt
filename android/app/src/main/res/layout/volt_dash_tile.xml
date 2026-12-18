@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One figure of the vehicle dashboard: label, value, and what it rests on. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:layout_width="0dp"
+  android:layout_height="wrap_content"
+  android:layout_weight="1"
+  android:orientation="vertical"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingBottom="@dimen/volt_space_s">
+
+  <TextView
+    android:id="@+id/volt_tile_label"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    tools:text="VoltNav range" />
+
+  <TextView
+    android:id="@+id/volt_tile_value"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Value"
+    tools:text="≈ 96 km" />
+
+  <TextView
+    android:id="@+id/volt_tile_sub"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    tools:text="80–119 km · model" />
+</LinearLayout>

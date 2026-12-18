@@ -6,6 +6,7 @@ import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.TelemetryStatus
+import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -25,6 +26,16 @@ class ObdRobustnessTest {
         override fun drain(maxMs: Long) = Unit
     }
 
+    /**
+     * A provider as a hub source without its polling thread: the test runs [ObdVehicleDataProvider.pollOnce] itself.
+     * Started by [VoltVehicle.use], the real loop would poll concurrently and move [now] through the test's sleeper.
+     */
+    private class NoThread(inner: VehicleDataProvider) : VehicleDataProvider by inner {
+        override fun start() = Unit
+
+        override fun stop() = Unit
+    }
+
     private fun sim(profile: ObdVehicleProfile) = SimulatedElm327(profile, latencyMs = 0, sleeper = {})
 
     private fun provider(transport: ObdTransport, profile: ObdVehicleProfile, origin: DataOrigin) =
@@ -35,7 +46,7 @@ class ObdRobustnessTest {
         val profile = ObdProfiles.PEUGEOT_E208_2020
         val obd = provider(sim(profile), profile, DataOrigin.MEASURED)
         val manual = ManualVehicleDataProvider { now }
-        val hub = PriorityVehicleDataProvider(listOf(obd, manual)) { now }
+        val hub = PriorityVehicleDataProvider(listOf(NoThread(obd), manual)) { now }
         VoltVehicle.use(hub)
         try {
             obd.navigationApproved = true

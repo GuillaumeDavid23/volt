@@ -1,0 +1,8 @@
+charge_tariffs.tsv.gz
+
+Source : « Infrastructures de recharge pour véhicules électriques - Données ouvertes » (QualiCharge),
+Direction générale de l'énergie et du climat (DGEC), https://www.data.gouv.fr/datasets/infrastructures-de-recharge-pour-vehicules-electriques-donnees-ouvertes
+Fichiers qualicharge-irve-statique et qualicharge-irve-ocpi-tarifs, téléchargés le 17/12/2026.
+Licence : Licence Ouverte / Open Licence version 2.0 (Etalab).
+Transformation : tools/volt/charge_tariffs.py (tarif en vigueur du point le plus puissant de chaque station, TVA comprise).
+Les tarifs sont ceux de la recharge à l'acte publiés par les opérateurs ; ils peuvent changer sans préavis.

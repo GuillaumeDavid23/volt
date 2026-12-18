@@ -103,6 +103,7 @@ class BookmarkCategoriesAdapter(
         setName(category.name)
         setSize()
         setVisibilityState(category.isVisible)
+        fr.hexoria.volt.app.ui.home.VoltListStyle.bind(itemView, category.id)
         bindCardPosition(index == 0, index == categoryCount - 1)
     }
 

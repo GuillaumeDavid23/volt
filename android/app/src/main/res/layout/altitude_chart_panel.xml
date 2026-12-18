@@ -25,6 +25,9 @@
       android:layout_width="0dp"
       android:layout_height="wrap_content">
 
+      <!-- VoltNav: headline of an electric trip (destination, total time with charging). -->
+      <include layout="@layout/volt_trip_header" />
+
       <TextView
         android:id="@+id/time_vehicle"
         android:layout_width="match_parent"
@@ -38,6 +41,8 @@
 
       <!-- VoltNav: battery at arrival and charging stops of a car route. -->
       <include layout="@layout/volt_route_ev_summary" />
+
+      <include layout="@layout/volt_route_cost" />
 
       <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/time_elevation_line"
@@ -134,6 +139,20 @@
         tools:visibility="visible" />
     </FrameLayout>
   </LinearLayout>
+
+  <!-- VoltNav: rest of the electric trip summary, then the vehicle of the trip, full width below the buttons. -->
+  <include layout="@layout/volt_trip_summary" />
+
+  <include
+    layout="@layout/volt_route_vehicle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="@dimen/routing_plan_horizontal_padding"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:layout_marginEnd="@dimen/routing_plan_horizontal_padding" />
+
+  <!-- VoltNav: routes compared, timeline of the trip, technical details; full width below the summary. -->
+  <include layout="@layout/volt_trip_details" />
 
   <!-- Transit summary tile (see @layout/transit_summary_tile). Full-width and self-contained. -->
   <include

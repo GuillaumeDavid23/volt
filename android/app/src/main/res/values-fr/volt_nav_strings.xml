@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_nav_duration_charge">dont ⚡\u00A0%1$s</string>
+  <string name="volt_nav_duration_charge_unknown">+ recharge</string>
+  <string name="volt_nav_soc_value">%1$d %%</string>
+  <string name="volt_nav_soc_measured">OBD2</string>
+  <string name="volt_nav_soc_simulated">SIM</string>
+  <string name="volt_nav_soc_manual">manuel</string>
+  <string name="volt_nav_soc_estimated">estimé</string>
+  <string name="volt_nav_soc_unknown">Niveau de batterie inconnu</string>
+  <string name="volt_nav_dest_estimated">à l\'arrivée · estimé</string>
+  <string name="volt_nav_dest_planned">à l\'arrivée · prévu</string>
+  <string name="volt_nav_dest_insufficient">Recharge nécessaire avant l\'arrivée</string>
+  <string name="volt_nav_next_km">%1$d\u00A0km</string>
+  <string name="volt_nav_next_arrival">arr. %1$s</string>
+  <string name="volt_nav_next_soc">%1$d %% à l\'arrivée</string>
+  <string name="volt_nav_next_charge">⚡\u00A0%1$s</string>
+  <string name="volt_nav_next_unnamed">Prochaine recharge</string>
+  <string name="volt_nav_h_min">%1$d\u00A0h\u00A0%2$02d</string>
+  <string name="volt_nav_min">%1$d\u00A0min</string>
+  <string name="volt_notif_battery">Batterie %1$s (%2$s)</string>
+  <string name="volt_notif_battery_dest">Batterie %1$s (%2$s) → %3$s %4$s</string>
+  <string name="volt_notif_next_stop">Recharge : %1$s</string>
+  <string name="volt_nav_back_title">Arrêter la navigation ?</string>
+  <string name="volt_nav_back_continue">Continuer la navigation</string>
+  <string name="volt_nav_back_stop">Arrêter la navigation</string>
+  <string name="volt_nav_back_keep">Arrêter et conserver l\'itinéraire</string>
+</resources>

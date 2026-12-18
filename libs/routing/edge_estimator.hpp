@@ -3,6 +3,8 @@
 #include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/vehicle_mask.hpp"
+#include "routing/volt_avoid.hpp"
+#include "routing/volt_weighting.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
 #include "routing_common/vehicle_model.hpp"
@@ -13,6 +15,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <utility>
 
 class DataSource;
 
@@ -71,6 +74,23 @@ public:
   double GetTransitWalkWeightFactor() const { return m_transitWalkWeightFactor; }
   double GetTransitAltBoardingPenaltyS() const { return m_transitAltBoardingPenaltyS; }
 
+  /// VoltNav: car weight preferences (Purpose::Weight only, see volt_weighting.hpp). Fast = upstream.
+  void SetNavigationProfile(volt::NavigationProfile profile)
+  {
+    m_navigationProfile = profile;
+    m_voltWeights = &volt::GetCarWeightProfile(profile);
+  }
+  volt::NavigationProfile GetNavigationProfile() const { return m_navigationProfile; }
+  volt::CarWeightProfile const & GetVoltWeights() const { return *m_voltWeights; }
+  /// VoltNav: weight added to a turn of 30 degrees or more between two roads, see IndexGraph::GetPenalties().
+  double GetVoltTurnCost(Purpose purpose) const
+  {
+    return purpose == Purpose::Weight ? m_voltWeights->m_turnCostS : 0.0;
+  }
+  /// VoltNav: areas to avoid, applied by the car estimator to Purpose::Weight only (see volt_avoid.hpp).
+  void SetVoltAvoidAreas(volt::AvoidAreas areas) { m_voltAvoidAreas = std::move(areas); }
+  volt::AvoidAreas const & GetVoltAvoidAreas() const { return m_voltAvoidAreas; }
+
   /// A* heuristic: straight-line time at the maximum possible speed. Under RoadRoutingStrategy::DistanceBiased
   /// every estimator weight is >= distance / cap, so when the caller guarantees the search sees no
   /// edges priced by other models (leap edges and precomputed cross-mwm weights in
@@ -126,6 +146,9 @@ private:
   bool m_tightHeuristicAllowed = true;
   double m_transitWalkWeightFactor = 1.0;
   double m_transitAltBoardingPenaltyS = 0.0;
+  volt::NavigationProfile m_navigationProfile = volt::NavigationProfile::Fast;
+  volt::CarWeightProfile const * m_voltWeights = &volt::GetCarWeightProfile(volt::NavigationProfile::Fast);
+  volt::AvoidAreas m_voltAvoidAreas;
   ServiceEndings m_serviceEndings;
 
   // DataSource * m_dataSourcePtr;

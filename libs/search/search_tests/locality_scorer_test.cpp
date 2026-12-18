@@ -142,6 +142,12 @@ public:
     return it == m_belongsToMatchedRegion.end() ? false : it->second;
   }
 
+  // As the fuzzy retrieval does: |featureId| also found by |token| (a misprint of one of its names).
+  void AddMisprintRetrieval(string const & token, uint32_t featureId)
+  {
+    m_searchIndex.Add(NormalizeAndSimplifyString(token), featureId);
+  }
+
 protected:
   QueryParams m_params;
   unordered_map<uint32_t, vector<string>> m_names;
@@ -389,6 +395,46 @@ UNIT_CLASS_TEST(LocalityScorerTest, KeepNonOverlapping_AlternateRangePastLimit)
     if (l.GetFeatureIndex() == 0)
       ++f0count;
   TEST_GREATER(f0count, 1, ("alternate non-overlapping range dropped"));
+}
+
+// VoltNav (Alpha 4 campaign): a town typed exactly is kept before bigger cities found only through a misprint.
+UNIT_CLASS_TEST(LocalityScorerTest, ExactSmallTownBeforeMisprintedBigCities)
+{
+  enum
+  {
+    ID_ROYAN,
+    ID_ROANNE,
+    ID_ROMAN,
+  };
+
+  InitParams("royan", true /* lastTokenIsPrefix */);
+  AddLocality("Royan", ID_ROYAN, 20 /* rank */);
+  AddLocality("Roanne", ID_ROANNE, 60 /* rank */);
+  AddLocality("Roman", ID_ROMAN, 50 /* rank */);
+  AddMisprintRetrieval("royan", ID_ROANNE);
+  AddMisprintRetrieval("royan", ID_ROMAN);
+
+  TEST_EQUAL(GetTopLocalities(1 /* limit */), Ids({ID_ROYAN}), ());
+}
+
+UNIT_CLASS_TEST(LocalityScorerTest, LeMansBeforeMisprintedBigCities)
+{
+  enum
+  {
+    ID_LE_MANS,
+    ID_MANILA,
+    ID_MANISA,
+  };
+
+  // "le" is a stop word: only "mans" is searched.
+  InitParams("Le Mans", true /* lastTokenIsPrefix */);
+  AddLocality("Le Mans", ID_LE_MANS, 40 /* rank */);
+  AddLocality("Manila", ID_MANILA, 90 /* rank */);
+  AddLocality("Manisa", ID_MANISA, 60 /* rank */);
+  AddMisprintRetrieval("mans", ID_MANILA);
+  AddMisprintRetrieval("mans", ID_MANISA);
+
+  TEST_EQUAL(GetTopLocalities(1 /* limit */), Ids({ID_LE_MANS}), ());
 }
 
 }  // namespace locality_scorer_test

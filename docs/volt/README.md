@@ -24,6 +24,11 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - [NOTIFICATIONS.md](NOTIFICATIONS.md) : notification de navigation, Live Updates, futures alertes électriques
 - [DECISIONS.md](DECISIONS.md) : décisions et limites connues
 - [ROADMAP.md](ROADMAP.md)
+- [USER_FEEDBACK.md](USER_FEEDBACK.md) : registre des retours utilisateurs (identifiants, chantiers, critères d'acceptation, non-régression)
+- [VISION_PRODUCT.md](VISION_PRODUCT.md) : vision produit, principes exigés, benchmark, différenciation
+- [ALPHA3_PLAN.md](ALPHA3_PLAN.md) : plan de l'Alpha 3 (inventaire, périmètre, dépendances, sources et licences, scénarios de référence)
+- [ALPHA2_PLAN.md](ALPHA2_PLAN.md) : plan de l'Alpha 2 (chantiers, dépendances, vagues, critères)
+- [ALPHA2_TEST_PROTOCOL.md](ALPHA2_TEST_PROTOCOL.md) : protocole d'essais unique de l'Alpha 2 (téléphone, Android Auto, OBD2) ; livraison : [reviews/GLOBAL_ALPHA_2_REVIEW.md](reviews/GLOBAL_ALPHA_2_REVIEW.md)
 
 ## Licences et attributions
 

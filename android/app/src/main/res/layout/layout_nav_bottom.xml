@@ -21,17 +21,16 @@
     <include layout="@layout/bottom_sheet_handle" />
     <include layout="@layout/layout_nav_bottom_numbers" />
 
-    <!-- Volt: estimated battery at arrival. Hidden without a fresh battery reading. -->
+    <!-- Volt: danger zone being crossed (France only, never the camera position). Hidden otherwise. -->
     <LinearLayout
-      android:id="@+id/volt_nav_battery"
+      android:id="@+id/volt_nav_danger_zone"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:minHeight="@dimen/volt_battery_row_height"
       android:layout_marginStart="@dimen/volt_space_l"
       android:layout_marginEnd="@dimen/volt_space_l"
       android:layout_marginBottom="@dimen/volt_space_m"
-      android:background="@drawable/bg_volt_battery"
-      android:foreground="?selectableItemBackground"
+      android:background="@drawable/bg_volt_notice_warning"
       android:gravity="center_vertical"
       android:orientation="horizontal"
       android:paddingStart="@dimen/volt_space_l"
@@ -42,15 +41,89 @@
       tools:visibility="visible">
 
       <ImageView
-        android:id="@+id/volt_nav_battery_icon"
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:importantForAccessibility="no"
-        app:srcCompat="@drawable/ic_volt_battery"
-        app:tint="@color/volt_success" />
+        app:srcCompat="@drawable/ic_volt_warning"
+        app:tint="@color/volt_warning" />
 
       <TextView
-        android:id="@+id/volt_nav_battery_text"
+        android:id="@+id/volt_nav_danger_zone_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_m"
+        android:layout_weight="1"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        android:accessibilityLiveRegion="polite"
+        tools:text="Danger zone · 1.2 km left" />
+    </LinearLayout>
+
+    <!-- Volt (FB-029): stopped at or parked near the destination, arrival not confirmed. Guidance goes on; ending it
+         is only offered. Hidden otherwise. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_arrival_prompt"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_battery_row_height"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_battery"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_s"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:text="@string/volt_nav_arrival_probable"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        android:accessibilityLiveRegion="polite" />
+
+      <Button
+        android:id="@+id/volt_nav_arrival_end"
+        style="@style/Volt.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_nav_arrival_end" />
+    </LinearLayout>
+
+    <!-- Volt: next traffic event reported near the route (experimental, off by default). Hidden otherwise. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_traffic"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_battery_row_height"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_marginEnd="@dimen/volt_space_l"
+      android:layout_marginBottom="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_notice"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingTop="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_m"
+      android:paddingBottom="@dimen/volt_space_s"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <ImageView
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_warning"
+        app:tint="@color/volt_warning" />
+
+      <TextView
+        android:id="@+id/volt_nav_traffic_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/volt_space_m"
@@ -58,14 +131,129 @@
         android:maxLines="2"
         android:ellipsize="end"
         android:textAppearance="@style/Volt.TextAppearance.Battery"
-        tools:text="48 % at arrival (estimate)" />
+        android:accessibilityLiveRegion="polite"
+        tools:text="Closure reported in 12 km · N1 · Bison Futé 10:24" />
+    </LinearLayout>
+
+    <!-- Volt (Alpha 4): battery now (with its source) and at the destination (estimate or plan). One flat line,
+         no box: the map keeps the space. Hidden without a fresh reading and without a planned figure. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_battery"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_nav_line_height"
+      android:background="?selectableItemBackground"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_l"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+      <ImageView
+        android:id="@+id/volt_nav_battery_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_battery"
+        app:tint="@color/volt_success" />
+
+      <TextView
+        android:id="@+id/volt_nav_battery_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_s"
+        android:maxLines="1"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        tools:text="62 %" />
+
+      <TextView
+        android:id="@+id/volt_nav_battery_source"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_xs"
+        android:maxLines="1"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="OBD2" />
+
+      <TextView
+        android:id="@+id/volt_nav_battery_arrow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_s"
+        android:layout_marginEnd="@dimen/volt_space_s"
+        android:importantForAccessibility="no"
+        android:text="→"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:ignore="HardcodedText" />
+
+      <TextView
+        android:id="@+id/volt_nav_battery_dest"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textAppearance="@style/Volt.TextAppearance.Battery"
+        tools:text="18 %" />
+
+      <TextView
+        android:id="@+id/volt_nav_battery_dest_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_xs"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="à l'arrivée · prévu" />
+    </LinearLayout>
+
+    <!-- Volt (Alpha 4): next charging stop, apart from the destination. Hidden without a stop ahead. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_next_stop"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_nav_line_height"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_l"
+      android:paddingBottom="@dimen/volt_space_xs"
+      android:visibility="gone"
+      tools:visibility="visible">
 
       <ImageView
         android:layout_width="20dp"
         android:layout_height="20dp"
         android:importantForAccessibility="no"
-        app:srcCompat="@drawable/ic_volt_chevron"
-        app:tint="@color/volt_on_surface_secondary" />
+        app:srcCompat="@drawable/ic_volt_charging"
+        app:tint="@color/volt_brand" />
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_s"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/volt_nav_next_stop_name"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Battery"
+          tools:text="Ionity Poitiers Sud" />
+
+        <TextView
+          android:id="@+id/volt_nav_next_stop_detail"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:fontFeatureSettings="tnum"
+          android:maxLines="2"
+          android:textAppearance="@style/Volt.TextAppearance.Label"
+          tools:text="180 km · arr. 18:52 · 14 % à l'arrivée · ⚡ 45 min" />
+      </LinearLayout>
     </LinearLayout>
 
     <com.google.android.material.progressindicator.LinearProgressIndicator

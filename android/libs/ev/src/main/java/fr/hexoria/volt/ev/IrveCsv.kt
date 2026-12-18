@@ -88,9 +88,11 @@ object IrveCsv {
             Station(
                 lat = lat,
                 lon = lon,
-                network = clean(row["nom_enseigne"].ifEmpty { row["nom_operateur"] }),
+                // A numeric brand (« 692 ») is a reference, not a name: the operator then.
+                network = clean(row["nom_enseigne"].takeIf { b -> b.any { it.isLetter() } } ?: row["nom_operateur"]),
                 name = clean(row["nom_station"]),
                 pricing = takeCodePoints(clean(row["tarification"]), PRICING_MAX),
+                town = clean(row["consolidated_commune"]),
             )
         }
     }
@@ -124,6 +126,7 @@ object IrveCsv {
                 s.name,
                 card,
                 s.pricing,
+                s.town,
             ).joinToString("\t")
             writer.write(line)
             writer.write("\n")
@@ -174,6 +177,7 @@ object IrveCsv {
         val network: String,
         val name: String,
         val pricing: String,
+        val town: String,
     ) {
         var kw = 0.0
         val connectors = sortedSetOf<Char>()

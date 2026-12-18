@@ -112,6 +112,10 @@ private:
 
   uint32_t m_nextTurnIndex;
 
+  /// VoltNav: index of the roundabout exit whose number was already announced ("Then take the second exit"),
+  /// zero when none. Its "Leave the roundabout" at the exit itself is then skipped as redundant.
+  uint32_t m_announcedRoundaboutExitIndex = 0;
+
   GetTtsText m_getTtsText;
 
   /// Turn-after-next direction for display, or CarDirection::None.

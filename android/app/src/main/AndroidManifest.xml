@@ -62,6 +62,10 @@
     <intent>
       <action android:name="android.intent.action.TTS_SERVICE"/>
     </intent>
+    <!-- Volt (FB-027): without it, Android 11+ hides the speech recognizer and the search mic disappears. -->
+    <intent>
+      <action android:name="android.speech.action.RECOGNIZE_SPEECH"/>
+    </intent>
     <intent>
       <action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/>
     </intent>
@@ -77,6 +81,9 @@
       android:xlargeScreens="true"/>
 
   <!-- "android:resizeableActivity" allows free-form and split-screen modes -->
+  <!-- Volt: ONNX Runtime (VoltNav Natural) declares minSdk 24; it is only loaded on API 24+ (NaturalVoice.supported). -->
+  <uses-sdk tools:overrideLibrary="ai.onnxruntime"/>
+
   <application
       android:appCategory="maps"
       android:name=".MwmApplication"
@@ -486,8 +493,60 @@
         android:parentActivityName="fr.hexoria.volt.app.voice.VoiceSettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.voice.natural.NaturalLabActivity"
+        android:label="@string/volt_natural_title"
+        android:exported="false"
+        android:parentActivityName="fr.hexoria.volt.app.voice.VoiceSettingsActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.VoltVehicleActivity"
         android:label="@string/volt_vehicle_title"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.VoltTripFeedbackActivity"
+        android:label="@string/volt_feedback_settings_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.VoltChargeActivity"
+        android:label="@string/volt_charge_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+    <activity
+        android:name="fr.hexoria.volt.app.VoltGarageActivity"
+        android:label="@string/volt_garage_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <activity
+        android:name="fr.hexoria.volt.app.VoltAvoidAreasActivity"
+        android:label="@string/volt_avoid_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.VoltVehicleSizeActivity"
+        android:label="@string/volt_size_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.maps.VoltNearbyMapsActivity"
+        android:label="@string/volt_nearby_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.places.VoltPlacesActivity"
+        android:label="@string/volt_places_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.telemetry.VoltTelemetryActivity"
+        android:label="@string/volt_telemetry_title"
+        android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
@@ -496,8 +555,20 @@
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
     <activity
+        android:name="fr.hexoria.volt.app.obd.ObdSetupActivity"
+        android:label="@string/volt_setup_title"
+        android:exported="false"
+        android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
+
+    <activity
         android:name="fr.hexoria.volt.app.obd.ObdLabActivity"
         android:label="@string/volt_obd_lab_title"
+        android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
+
+    <activity
+        android:name="fr.hexoria.volt.app.obd.EnergyLabActivity"
+        android:label="@string/volt_energy_lab_title"
+        android:exported="false"
         android:parentActivityName="fr.hexoria.volt.app.VoltVehicleActivity" />
 
     <activity
@@ -523,7 +594,7 @@
         android:theme="@style/MwmTheme.CardBg"
         android:configChanges="orientation|screenLayout|screenSize"
         android:screenOrientation="fullUser"
-        android:label="@string/bookmarks_and_tracks"
+        android:label="@string/volt_my_places"
         android:parentActivityName="app.organicmaps.MwmActivity"
         android:windowSoftInputMode="adjustResize" />
 

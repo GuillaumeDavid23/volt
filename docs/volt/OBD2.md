@@ -71,9 +71,22 @@ Initialisation : `ATWS ATE0 ATL0 ATS0 ATH1 ATCAF1 ATSP6 ATAT1 ATFCSD300000 ATFCS
 | SoC affiché | `22 D410` | (A·256+B)/512 % | `CROSS_CHECKED` | GoingElectric, WiCAN e-208, EVNotify #205 |
 | Tension pack | `22 D815` | (A·256+B)/16 V | `SINGLE_SOURCE` (deux profils WiCAN de même origine ; classé « recoupé » à tort le 15/12) | WiCAN e-208, Mokka-e |
 | Courant pack | `22 D816` | 32 bits /64 − 1200 A, signe inconnu | `SINGLE_SOURCE` | WiCAN Mokka-e |
-| Température moyenne | `22 D877` | (A·256+B)/10 − 40 °C | `SINGLE_SOURCE` | WiCAN Mokka-e |
-| Énergie disponible | `22 D865` | raw/64, unité probable kWh | `SINGLE_SOURCE` | WiCAN Mokka-e |
-| SoH | `22 D860` | (B·256+C)/16 % | `SINGLE_SOURCE` | WiCAN e-208 |
+| Température moyenne | `22 D877` | A − 40 °C (un octet) | `SINGLE_SOURCE` | OBDb Peugeot-e-208 (`208_BAT_AVG_T`) ; relevé e-208 du 17/12/2026 (`30` = 8 °C). La formule WiCAN Mokka-e sur deux octets ne correspond pas à la e-208 |
+| Énergie disponible | `22 D865` | raw/64, unité probable kWh | `SINGLE_SOURCE` (code inchangé, voir note) | WiCAN Mokka-e ; OBDb Peugeot-e-208 (`208_HVBAT_KWH`, /64 kWh) |
+| SoH | `22 D860` | (B·256+C)/16 % | `SINGLE_SOURCE` (code inchangé, voir note) | WiCAN e-208 ; OBDb Peugeot-e-208 (`208_HVBAT_SOH`, bix 8, /16 %) |
+
+Note Alpha 4 (17/12/2026) : OBDb (github.com/OBDb/Peugeot-e-208, `signalsets/v3/default.json`, CC BY-SA) donne les mêmes
+formules pour `D865` et `D860`. Les niveaux de confiance du profil **ne sont pas relevés** dans le code : changer un niveau
+modifie l'empreinte du profil et annulerait la validation déjà donnée par le conducteur. L'énergie `D865` n'entre dans les
+calculs qu'après le contrôle automatique à trois niveaux (`EnergyCheck`, voir `RANGE_AUDIT.md`). OBDb documente aussi
+`D434` (température extérieure, ECU 6A2 → 682) et `D49C` (compteur) : non ajoutés pour la même raison, à faire avec la
+prochaine version du décodeur. Aucune source ne documente l'autonomie affichée par la voiture.
+
+Premier relevé réel (17/12/2026, e-208 2020, Vgate iCar Pro en SPP « Android-Vlink », ELM327 v2.3, voiture garée) :
+D410 = 37,57 % (confirmé par le conducteur sur le tableau de bord), D815 = 390,9 V, D816 = 0,84 A, D865 = 13,52 kWh,
+D860 = 90,56 %, D877 = 8 °C. `ATFCSM1` répond « ? » sur ce boîtier : le contrôle de flux manuel est retiré de
+l'initialisation e-CMP (toutes les lectures tiennent en une trame). Décodeur e-CMP passé en version 2 : la validation
+du niveau donnée avec l'Alpha 3 est à refaire une fois. Réponses brutes gardées en test : `ObdE208RealReadingTest`.
 
 Non trouvés en UDS : état de charge en cours, puissance de charge. OVMS travaille sur des trames diffusées (0x462, 0x522) sans décodage stable pour l'e-208.
 
@@ -103,10 +116,40 @@ Pas encore lus : indicateurs de charge (`0101` octet 7, bits 5 à 7 selon JejuSo
 | SoH | Lu, 1 source | Lu, recoupé | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
 | Température batterie | Lue (moyenne), 1 source | Lue (min/max), recoupée | Laboratoire |
 | Tension, courant | Lus, 1 source | Lus, recoupés | Laboratoire (navigation une fois `VEHICLE_VALIDATED`) |
-| Puissance instantanée | Calculée U×I dans le laboratoire, signe non validé | idem | Jamais transmise à la navigation |
+| Puissance instantanée, énergie consommée et récupérée | Calculées (U×I intégré, `MeasuredEnergyIntegrator`), signe du courant inconnu tant qu'aucun relevé en roulage ou en charge ne l'établit | idem | Laboratoire énergétique seulement, étiquetées « calculées » ; jamais transmises à la navigation |
 | Consommation réelle | Déduite des baisses de SoC mesuré par `TripEnergyMonitor` en navigation | idem | Pas de consommation instantanée |
 | Puissance de recharge | Non disponible voiture éteinte ; voiture allumée, U×I | idem | Non implémenté comme valeur dédiée |
 | Capacité utile estimée | Énergie ÷ SoC dans le laboratoire | Non (pas de PID énergie lu) | Estimation affichée comme telle |
+
+## Mesures dérivées et qualité de liaison (Alpha 4, 17/12/2026)
+
+Aucun PID ni formule nouvelle : tout ce qui suit est calculé à partir des valeurs déjà décodées.
+
+- **Puissance et énergie** (`obd/MeasuredEnergy.kt`). Une puissance P = U × I n'est formée que si la tension (D815) et
+  l'intensité (D816) ont été lues à 2 s d'écart au plus (`MAX_SKEW_MS`) ; chaque lecture ne sert qu'une fois. Deux
+  puissances successives à 45 s au plus (`MAX_GAP_MS`, un peu plus de deux périodes de 20 s) sont reliées par un
+  trapèze, coupé au passage par zéro. Au-delà, ou après une perte de liaison, un arrêt ou une mise en veille, le temps
+  est compté en trou (`EnergyMeter.gapS`) et rien n'est extrapolé. Seules les lectures `MEASURED` comptent : le
+  simulateur ne produit jamais de compteur. Ces valeurs sont **calculées** par VoltNav, jamais présentées comme
+  fournies par la voiture, et n'alimentent pas la navigation.
+- **Signe du courant D816**. Inconnu dans les sources (WiCAN Mokka-e). Le seul relevé réel (17/12/2026) est voiture
+  garée contact mis : +0,55 à +0,91 A, soit 200 à 350 W, ce qui *ressemble* à la consommation des auxiliaires avec un
+  courant de décharge positif, mais ne prouve rien (un décalage de zéro donnerait la même chose). `CurrentSign.UNKNOWN`
+  reste donc la valeur du profil. `CurrentSignDetector` établit le signe sur un trajet quand le niveau baisse (ou monte)
+  d'au moins 2 points pendant qu'au moins 1 Ah a été intégré sur 5 min ou plus ; le résultat est affiché dans le
+  laboratoire énergétique avec sa justification, sans être écrit dans le profil. Tant que le signe est inconnu, seules
+  les énergies par polarité (courant positif / négatif) sont montrées.
+- **Liaison** (`obd/LinkQuality.kt`). Chaque perte d'une liaison *ouverte* est classée : `NORMAL` (arrêt de la source,
+  veille de la voiture après 60 s de silence, erreur Bluetooth voiture à l'arrêt, échecs de requêtes alors que la
+  voiture était déjà muette) ou `ABNORMAL` (erreur Bluetooth pendant la navigation ou le roulage, échecs de requêtes
+  voiture allumée). Une tentative de réouverture qui échoue n'est **pas** une perte : elle est comptée à part, ce qui
+  évite de gonfler les compteurs quand la voiture est garée. Le temps de reconnexion est mesuré. Le journal porte une
+  ligne `link loss kind=… reason=… moving=…` par perte et chaque export commence par un bloc `# summary` (échanges,
+  valeurs décodées et rejetées par signal, commandes refusées « ? », erreurs par type, pertes par classe).
+- **Filtrage des appareils** (`DeviceFilter`, `ObdSetup`). Classe Bluetooth majeure (audio/vidéo, objet connecté,
+  téléphone, ordinateur…) et noms d'écouteurs, casques, montres : ces appareils ne sont jamais présélectionnés ni
+  listés par défaut dans l'assistant, l'écran de l'adaptateur et le laboratoire OBD2 ; « Afficher tout » les montre
+  avec une confirmation explicite.
 
 ## Batterie et charge
 

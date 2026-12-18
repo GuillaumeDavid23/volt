@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Same order as fr.hexoria.volt.ev.routing.NavigationProfile.EXPERIMENTAL. -->
+  <string-array name="volt_route_profile_entries" translatable="false">
+    <item>@string/volt_route_profile_intelligent</item>
+    <item>@string/volt_route_profile_comfort</item>
+    <item>@string/volt_route_profile_economic</item>
+  </string-array>
+  <string-array name="volt_route_profile_values" translatable="false">
+    <item>intelligent</item>
+    <item>comfort</item>
+    <item>economic</item>
+  </string-array>
+  <!-- Radius values in VoltAvoidAreasFragment.RADII_M, same order. -->
+  <string-array name="volt_avoid_radius_entries" translatable="false">
+    <item>500 m</item>
+    <item>1 km</item>
+    <item>2 km</item>
+    <item>5 km</item>
+  </string-array>
+  <!-- Durations in VoltAvoidAreasFragment.DURATIONS_MS, same order. -->
+  <string-array name="volt_avoid_duration_entries" translatable="false">
+    <item>@string/volt_avoid_permanent</item>
+    <item>@string/volt_avoid_24h</item>
+    <item>@string/volt_avoid_7d</item>
+  </string-array>
+</resources>

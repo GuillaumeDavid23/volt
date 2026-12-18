@@ -89,6 +89,15 @@ class BookmarkCategoriesFragment :
         BookmarkManager.INSTANCE.addCategoriesUpdatesListener(categoriesUpdatesListener)
     }
 
+    override fun onResume() {
+        super.onResume()
+        // VoltNav UI 2.1: Home, Work and History above the lists, refreshed when they change elsewhere.
+        fr.hexoria.volt.app.ui.home.VoltPlacesHeader.bind(
+            view?.findViewById(R.id.volt_places_header),
+            requireActivity(),
+        )
+    }
+
     override fun onStart() {
         super.onStart()
         BookmarkManager.INSTANCE.addLoadingListener(this)

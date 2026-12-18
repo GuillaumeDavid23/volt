@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev.notification
 
+import fr.hexoria.volt.ev.trip.TripTimes
+
 /**
  * Next maneuver, independent of the Organic Maps enums so it can be tested on the JVM.
  * Built from `CarDirection.name()` with [fromCarDirection].
@@ -56,6 +58,9 @@ enum class Maneuver {
  * @param distanceToManeuver already formatted by the platform (units, locale), e.g. "300 m".
  * @param remainingSeconds router estimate; zero or negative means unknown.
  * @param completionPercent 0..100 along the route, from the router.
+ * @param chargeSeconds planned charging time still ahead: arrival and time left include it (TripTimes).
+ * @param destination destination name, null when unnamed.
+ * @param energyLines battery and next charging stop, already worded with their provenance by the platform.
  */
 data class NavigationSnapshot(
     val distanceToManeuver: String?,
@@ -69,6 +74,9 @@ data class NavigationSnapshot(
     val remainingSeconds: Int?,
     val completionPercent: Double?,
     val nowMs: Long,
+    val chargeSeconds: Long = 0,
+    val destination: String? = null,
+    val energyLines: List<String> = emptyList(),
 )
 
 /** Localized pieces, provided by the Android layer from resources. */
@@ -105,6 +113,7 @@ interface NavigationNotificationLabels {
  * @param chip very short text for the status-bar chip of Android 16 Live Updates.
  * @param progressPercent route completion, null when unknown.
  * @param progressPoints positions (0..100) to mark on the progress bar, e.g. planned charging stops.
+ * @param details expanded-view lines after [thenLine]: destination with its arrival, battery, next charging stop.
  */
 data class NavigationNotificationContent(
     val title: String,
@@ -114,11 +123,14 @@ data class NavigationNotificationContent(
     val chip: String?,
     val progressPercent: Int?,
     val progressPoints: List<Int> = emptyList(),
-)
+    val details: List<String> = emptyList(),
+) {
+    /** Text of the expanded view: road, following turn and details, each on its line. */
+    val expandedText: String get() = listOfNotNull(text, thenLine).plus(details).joinToString("\n")
+}
 
 object NavigationNotificationFormatter {
     private const val SEPARATOR = " · "
-    private const val MS_PER_SECOND = 1000L
     private const val MAX_PERCENT = 100
 
     /** Used before the first route-following update, e.g. when the foreground service starts. */
@@ -144,12 +156,19 @@ object NavigationNotificationFormatter {
         val current = snapshot.currentStreet.clean()
         val text = next ?: current?.let(labels::onStreet)
 
-        val seconds = snapshot.remainingSeconds?.takeIf { it > 0 }
+        val times = snapshot.remainingSeconds?.takeIf { it > 0 }?.let {
+            TripTimes.remaining(snapshot.nowMs, it.toLong(), listOf(snapshot.chargeSeconds))
+        }
+        val arrival = times?.let { labels.arrival(labels.clock(it.arrivalMs)) }
         val summary = listOfNotNull(
-            seconds?.let { labels.arrival(labels.clock(snapshot.nowMs + it * MS_PER_SECOND)) },
-            seconds?.let(labels::duration),
+            arrival,
+            times?.let { labels.duration(it.totalSeconds.toInt()) },
             snapshot.remainingDistance.clean(),
         ).joinToString(SEPARATOR).ifEmpty { null }
+        // The destination's own line, so the arrival is never mistaken for the next charging stop's.
+        val destinationLine = snapshot.destination.clean()?.let { name ->
+            listOfNotNull(name, arrival).joinToString(SEPARATOR)
+        }
 
         val thenLine = labels.maneuver(snapshot.thenManeuver, 0).clean()
             ?.takeIf { snapshot.thenManeuver != Maneuver.NONE && snapshot.thenManeuver != Maneuver.STRAIGHT }
@@ -166,6 +185,7 @@ object NavigationNotificationFormatter {
                 ?.toInt()
                 ?.coerceAtMost(MAX_PERCENT),
             progressPoints = progressPoints.filter { it in 0..MAX_PERCENT }.distinct().sorted(),
+            details = listOfNotNull(destinationLine) + snapshot.energyLines.mapNotNull { it.clean() },
         )
     }
 

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Maps around you: regions within a radius, sizes, confirmation before any download. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:tools="http://schemas.android.com/tools"
+  style="@style/Volt.Screen">
+
+  <LinearLayout style="@style/Volt.Screen.Content">
+
+    <LinearLayout style="@style/Volt.Card">
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_nearby_radius"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+      <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/volt_nearby_radius"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_nearby_25"
+          style="@style/Volt.Button.Outlined"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:text="@string/volt_nearby_25" />
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_nearby_50"
+          style="@style/Volt.Button.Outlined"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:text="@string/volt_nearby_50" />
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_nearby_100"
+          style="@style/Volt.Button.Outlined"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:text="@string/volt_nearby_100" />
+      </com.google.android.material.button.MaterialButtonToggleGroup>
+
+      <TextView
+        android:id="@+id/volt_nearby_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:textAppearance="@style/Volt.TextAppearance.Body"
+        tools:text="2 regions within 25 km, 1 already on this phone." />
+
+      <LinearLayout
+        android:id="@+id/volt_nearby_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:orientation="vertical" />
+
+      <TextView
+        android:id="@+id/volt_nearby_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        tools:text="83 MB to download, 41 GB free afterwards. Wi-Fi." />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_nearby_download"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_l"
+        tools:text="Download 1 map (83 MB)" />
+    </LinearLayout>
+
+    <TextView
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:text="@string/volt_nearby_hint"
+      android:textAppearance="@style/Volt.TextAppearance.Label" />
+  </LinearLayout>
+</ScrollView>

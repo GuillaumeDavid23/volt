@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_search_not_found_title">Lieu introuvable ?</string>
+  <string name="volt_search_not_found_body">La recherche fonctionne hors ligne avec les cartes OpenStreetMap du %1$s. Un commerce ouvert ou renommé depuis, ou jamais ajouté à OpenStreetMap, n’y figure pas.</string>
+  <string name="volt_search_not_found_body_no_date">La recherche fonctionne hors ligne avec les cartes OpenStreetMap. Un commerce ouvert ou renommé récemment, ou jamais ajouté à OpenStreetMap, n’y figure pas.</string>
+  <string name="volt_search_not_found_retry">Chercher « %1$s »</string>
+  <string name="volt_search_not_found_download">Télécharger d’autres cartes</string>
+  <string name="volt_search_not_found_add_place">Ajouter ce lieu dans OpenStreetMap</string>
+  <string name="volt_voice_search_unavailable">Aucune application de reconnaissance vocale n’est disponible sur ce téléphone. Installez-en ou activez-en une (par exemple Google) dans les réglages Android.</string>
+</resources>

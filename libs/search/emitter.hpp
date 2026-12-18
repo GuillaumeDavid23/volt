@@ -6,6 +6,7 @@
 #include "base/logging.hpp"
 #include "base/timer.hpp"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -19,13 +20,19 @@ struct Result;
 class Emitter
 {
 public:
-  void Init(SearchParams::OnResults onResults)
+  // VoltNav: |merger| adds the Places pack results to a copy of the native results before each emit.
+  using Merger = std::function<void(Results &)>;
+
+  void Init(SearchParams::OnResults onResults, Merger merger = {})
   {
     m_onResults = std::move(onResults);
+    m_merger = std::move(merger);
     m_results.Clear();
     m_prevEmitSize = 0;
     m_timer.Reset();
   }
+
+  void SetMerger(Merger merger) { m_merger = std::move(merger); }
 
   bool AddResult(Result && res) { return m_results.AddResult(std::move(res)); }
   void AddResultNoChecks(Result && res) { m_results.AddResultNoChecks(std::move(res)); }
@@ -41,6 +48,13 @@ public:
                 "ms since the search has started."));
     m_prevEmitSize = m_results.GetCount();
 
+    if (m_merger)
+    {
+      Results merged = m_results;
+      m_merger(merged);
+      m_onResults(merged);
+      return;
+    }
     m_onResults(m_results);
   }
 
@@ -54,6 +68,7 @@ public:
 
 private:
   SearchParams::OnResults m_onResults;
+  Merger m_merger;
   Results m_results;
   size_t m_prevEmitSize = 0;
   base::Timer m_timer;

@@ -73,36 +73,63 @@ export interface EnergyFactorsFile { meta?: { engine?: string; status?: string; 
 
 export interface FaqItem { q: string; a: string; category: string }
 export const FAQ_CATEGORY_LABEL: Record<string, string> = {
-  installation: 'Installer VoltNav',
-  energie: 'Énergie et autonomie',
-  recharge: 'Recharge',
-  'hors-ligne': 'Hors connexion',
-  obd2: 'OBD2',
+  application: "L'application",
+  vehicule: "Votre voiture et l'OBD2",
+  energie: 'Batterie et estimations',
+  recharge: 'Recharge et coûts',
+  'hors-ligne': 'Sans connexion',
   'android-auto': 'Android Auto',
-  confidentialite: 'Confidentialité',
+  confidentialite: 'Vie privée',
   securite: 'Sécurité',
-  support: 'Assistance',
+  support: 'Nous contacter',
 };
 
 export type CompatLevel = 'tested' | 'simulated' | 'theoretical' | 'unsupported';
+/** OBD2 reading of a vehicle, in drivers' words (ObdSupportLevel in the app). */
 export const LEVEL_LABEL: Record<CompatLevel, string> = {
-  tested: 'Testé physiquement',
-  simulated: 'Simulé',
-  theoretical: 'Théorique',
+  tested: 'Validé sur une voiture',
+  simulated: 'Vérifié sur simulateur',
+  theoretical: 'Supposé, jamais essayé',
+  unsupported: 'Pas de lecture OBD2',
+};
+export const ADAPTER_LABEL: Record<CompatLevel, string> = {
+  tested: 'Utilisé en voiture',
+  simulated: 'Vérifié sur simulateur',
+  theoretical: 'Jamais essayé',
   unsupported: 'Non pris en charge',
 };
-export interface CompatVehicle {
-  profile?: string; name: string; samePlatform?: string[]; level: string; reads?: string[];
-  usedForNavigation?: string[]; fieldTest?: string; evidence?: string;
+/** What VoltNav knows of a vehicle's battery (VehicleProfile / catalogue, EnergyParamsCatalog origin). */
+export type EnergyLevel = 'detailed' | 'partly' | 'catalogue' | 'manual';
+export const ENERGY_LABEL: Record<EnergyLevel, string> = {
+  detailed: 'Profil détaillé',
+  partly: 'Profil détaillé, en partie estimé',
+  catalogue: 'Fiche du catalogue',
+  manual: 'À saisir vous-même',
+};
+export interface CompatObdProfile {
+  id: string; name: string; alsoFor?: string | null; level: CompatLevel; realCar?: string | null; reads?: string[]; evidence?: string;
 }
-export interface CompatAdapter { name: string; connection?: string; level: string; detail?: string; evidence?: string }
+export interface CompatAdapter { name: string; level: CompatLevel; detail?: string; evidence?: string }
 export interface CompatFile {
   updated?: string;
-  levels?: Partial<Record<CompatLevel, string>>;
-  vehicles?: CompatVehicle[];
+  reference?: string;
+  obdProfiles?: CompatObdProfile[];
   adapters?: CompatAdapter[];
-  catalogue?: { count?: number; electric?: number; combustionAndHybrid?: number; source?: string; note?: string; evidence?: string };
   notes?: string[];
+}
+export interface VehicleObdHit { profile: string; level: CompatLevel; platform: boolean }
+export interface VehicleVersion {
+  label: string; years: number[]; open: boolean; source: 'catalogue' | 'voltnav' | 'manual'; energy: EnergyLevel;
+  facts: { usableKwh?: number | null; dcKw?: number | null; acKw?: number | null; wltpKm?: number | null } | null;
+  note?: string; obd: VehicleObdHit[];
+}
+export interface VehicleRow {
+  id: string; make: string; model: string; aliases: string[]; years: number[]; open: boolean;
+  energy: EnergyLevel; obd: CompatLevel; obdPlatform: boolean; versions: VehicleVersion[];
+}
+export interface VehiclesFile {
+  meta: { generatedFrom: string; catalogEntries: number; electricEntries: number; nonElectricEntries: number; sources: { name: string; licence: string }[] };
+  rows: VehicleRow[];
 }
 
 export interface VersionItem { version: string; date?: string; status?: string; highlights?: string[]; limits?: string[] }
@@ -143,6 +170,10 @@ export function faq(): { category: string; title: string; items: FaqItem[] }[] |
 export function compat(): CompatFile | undefined {
   const f = file('compat');
   return isObj(f) ? (f as CompatFile) : undefined;
+}
+export function vehicles(): VehiclesFile | undefined {
+  const f = file('vehicles');
+  return isObj(f) && Array.isArray(f['rows']) ? (f as unknown as VehiclesFile) : undefined;
 }
 export function versions(): VersionItem[] | undefined {
   const f = file('versions');

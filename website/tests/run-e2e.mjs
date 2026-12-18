@@ -133,6 +133,82 @@ for (const [w, h] of VIEWPORTS) {
   await ctx.close();
 }
 
+// Compatibility: the vehicle search filters as you type, without accents, case or dashes; years must match.
+{
+  const { ctx, page, errors } = await openPage(1366, 900);
+  await page.goto(base + '/compatibilite');
+  const rows = page.locator('[data-list] > li');
+  const visible = () => page.locator('[data-list] > li:not([hidden])').evaluateAll((ls) => ls.map((l) => l.id));
+  const total = await rows.count();
+  checks++;
+  if (total < 100) fail(`compatibilite: ${total} vehicles listed`);
+  if (!(await page.locator('#q').isVisible())) fail('compatibilite: search field hidden with JavaScript');
+  for (const [q, must, mustNot] of [
+    ['e208', 'v-peugeot-e-208', 'v-peugeot-e-2008'],
+    ['E-208', 'v-peugeot-e-208', null],
+    ['peugeot 208 2020', 'v-peugeot-e-208', 'v-peugeot-e-3008'],
+    ['kona 2019', 'v-hyundai-kona-electric', null],
+    ['skoda', 'v-skoda-elroq', null],
+    ['citroen', 'v-citroen-e-c3', null],
+  ]) {
+    checks++;
+    await page.fill('#q', q);
+    const shown = await visible();
+    if (!shown.includes(must)) fail(`compatibilite: "${q}" does not show ${must} (${shown.slice(0, 5).join(',')})`);
+    if (mustNot && shown.includes(mustNot)) fail(`compatibilite: "${q}" shows ${mustNot}`);
+    if (shown.length >= total) fail(`compatibilite: "${q}" filters nothing`);
+    if (!(await page.locator('[data-none]').isHidden())) fail(`compatibilite: "${q}" shows the no-result message`);
+  }
+  checks++;
+  await page.fill('#q', 'peugeot 1998');
+  if ((await visible()).length !== 0) fail('compatibilite: a year no model has still shows rows');
+  await page.fill('#q', 'zzqx');
+  if (!(await page.locator('[data-none]').isVisible())) fail('compatibilite: no-result message missing');
+  if (!/navigation fonctionne/.test(await page.locator('[data-none]').innerText())) fail('compatibilite: no-result message does not say navigation works');
+  checks++;
+  await page.fill('#q', '');
+  await page.check('[data-only-obd]');
+  const obd = await page.locator('[data-list] > li:not([hidden])').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-obd')));
+  if (!obd.length || obd.some((l) => l === 'unsupported')) fail(`compatibilite: OBD2 filter shows ${obd.join(',')}`);
+  // Details open and close.
+  checks++;
+  const d = page.locator('#v-peugeot-e-208 details');
+  await d.locator('summary').click();
+  if (!(await d.evaluate((e) => e.open))) fail('compatibilite: vehicle details do not open');
+  if (!/Profil VoltNav/.test(await d.innerText())) fail('compatibilite: e-208 details lack the VoltNav profile');
+  await d.locator('summary').click();
+  if (await d.evaluate((e) => e.open)) fail('compatibilite: vehicle details do not close');
+  if (errors.length) fail(`compatibilite console: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Without JavaScript the whole vehicle list is shown and the search field is not.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto(base + '/compatibilite');
+  checks++;
+  const hidden = await page.locator('[data-list] > li[hidden]').count();
+  const all = await page.locator('[data-list] > li').count();
+  if (!all || hidden) fail(`compatibilite without JS: ${hidden} of ${all} rows hidden`);
+  if (await page.locator('#q').isVisible()) fail('compatibilite without JS: search field visible but inert');
+  await ctx.close();
+}
+
+// FAQ: reachable at /assistance#faq, grouped, with its FAQPage data.
+{
+  const { ctx, page } = await openPage(390, 844);
+  await page.goto(base + '/assistance#faq');
+  checks++;
+  if (!(await page.locator('#faq').count())) fail('assistance: no #faq anchor');
+  const groups = await page.locator('#faq section h2').count();
+  if (groups < 5) fail(`assistance: ${groups} FAQ groups`);
+  const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+  if (!ld.some((t) => t.includes('"FAQPage"'))) fail('assistance: no FAQPage JSON-LD');
+  if (await page.locator('form, input:not([type=search])').count()) fail('assistance: a form or input exists');
+  await ctx.close();
+}
+
 await browser.close();
 srv?.close();
 console.log(`${checks} checks, ${failures} failure(s) (${engine})`);

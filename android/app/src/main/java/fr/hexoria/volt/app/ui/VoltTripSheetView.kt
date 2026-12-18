@@ -14,6 +14,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
@@ -21,7 +22,9 @@ import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.EnergyStatus
+import fr.hexoria.volt.ev.trip.PrepEnergy
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RouteCardGrid
 import fr.hexoria.volt.ev.trip.TripComparison
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripSheet
@@ -75,6 +78,12 @@ object VoltTripSheetView {
         fun chargerDetails(step: TripSheet.Step.Charge) = Unit
 
         fun checkAvailability(button: View) = Unit
+
+        /** Opens the sheet on the timeline (« See the full timeline », first charge). */
+        fun showTimeline() = Unit
+
+        /** Opens the sheet on the route comparison (« Compare · 3 »). */
+        fun showRoutes() = Unit
     }
 
     /** Charges the driver opened, kept across the periodic rebinds. */
@@ -112,43 +121,121 @@ object VoltTripSheetView {
         }
         val totalS = option?.totalS?.roundToLong() ?: input.routerDriveS
         val km = option?.distanceKm ?: input.routerKm
-        header.findViewById<TextView>(R.id.volt_trip_total).text = total(ctx, totalS, km)
+        header.findViewById<TextView>(R.id.volt_trip_total).text =
+            total(ctx, totalS, km, option?.let { clock(ctx, it.arrivalMs(input.nowMs)) })
         // The rest of the summary sits full width below the headline and its buttons (volt_trip_summary).
         val summary = summaryOf(header)
         summary.isVisible = header.isVisible
         val facts = summary.findViewById<TextView>(R.id.volt_trip_facts)
         val energy = summary.findViewById<TextView>(R.id.volt_trip_energy)
-        facts.isVisible = option != null
-        energy.isVisible = option != null
-        if (option == null) return
-        val charges = if (option.stopCount == 0) {
-            ctx.getString(R.string.volt_trip_no_stop)
-        } else {
-            ctx.resources.getQuantityString(
-                R.plurals.volt_trip_charges_time,
-                option.stopCount,
-                option.stopCount,
-                duration(ctx, option.chargeS),
-            )
+        val block = summary.findViewById<View>(R.id.volt_prep_energy)
+        val routes = input.sheet?.routes.orEmpty()
+        summary.findViewById<MaterialButton>(R.id.volt_prep_compare)?.apply {
+            isVisible = option != null && routes.size > 1
+            text = ctx.getString(R.string.volt_prep_compare, routes.size)
+            setOnClickListener { actions.showRoutes() }
         }
-        facts.text = ctx.getString(R.string.volt_trip_facts_line, clock(ctx, option.arrivalMs(input.nowMs)), charges)
+        energy.isVisible = option != null
+        block?.isVisible = option != null
+        if (option == null) {
+            facts.isVisible = false
+            return
+        }
+        // « 5 recharges · 2 h 42 de charge »: the levels are in the energy line below, never repeated here.
+        facts.isVisible = option.stopCount > 0
+        facts.text = if (option.stopCount == 0) {
+            null
+        } else {
+            ctx.resources.getQuantityString(R.plurals.volt_trip_stops, option.stopCount, option.stopCount) + SEP +
+                ctx.getString(R.string.volt_prep_charge_time, duration(ctx, option.chargeS))
+        }
         energy.text = listOfNotNull(
-            option.arrivalSocPercent?.let { arrivalSoc(ctx, it, input.assumingFull) },
             VoltRouteCost.energyText(ctx, option.energyCost),
             input.tollPriced ?: tollShort(ctx, option.toll),
         ).joinToString(SEP)
         energy.setOnClickListener { actions.setPrices() }
+        val sheet = input.sheet
+        if (block != null &&
+            sheet != null
+        ) {
+            bindEnergy(block, PrepEnergy.of(sheet, departureSoc(input), input.nowMs), input, actions)
+        }
+    }
+
+    private fun departureSoc(input: Input): Double? = if (input.assumingFull) {
+        FULL
+    } else {
+        input.sheet?.steps?.filterIsInstance<TripSheet.Step.Departure>()?.firstOrNull()?.socPercent
+    }
+
+    /** Strip with both levels and the first charge; or the single line of a direct trip (A3 hybrid). */
+    private fun bindEnergy(block: View, e: PrepEnergy, input: Input, actions: Actions) {
+        val ctx = block.context
+        val charges = e as? PrepEnergy.WithCharges
+        block.findViewById<VoltEnergyStripView>(R.id.volt_prep_strip).strip = charges?.strip
+        listOf(R.id.volt_prep_strip_ends, R.id.volt_prep_first, R.id.volt_prep_timeline_link).forEach {
+            block.findViewById<View>(it).isVisible = charges != null
+        }
+        block.findViewById<View>(R.id.volt_prep_direct).isVisible = charges == null
+        val departure = e.departureSocPercent?.roundToInt()
+        val arrival = e.arrivalSocPercent?.roundToInt()?.coerceAtLeast(0)
+        if (charges == null) {
+            block.findViewById<TextView>(R.id.volt_prep_direct_line).text = when {
+                arrival == null -> null
+                departure == null || input.assumingFull -> arrivalSoc(ctx, arrival.toDouble(), input.assumingFull)
+                else -> ctx.getString(R.string.volt_prep_direct, departure, arrival)
+            }
+            block.findViewById<TextView>(R.id.volt_prep_direct_note).setText(R.string.volt_prep_direct_none)
+            // Without a timeline, the departure level is corrected here.
+            block.findViewById<View>(R.id.volt_prep_direct).setOnClickListener { actions.askLevel() }
+            return
+        }
+        block.findViewById<TextView>(R.id.volt_prep_strip_start).text = if (input.assumingFull) {
+            ctx.getString(R.string.volt_route_departure_full)
+        } else {
+            end(ctx, departure, R.string.volt_prep_departure)
+        }
+        block.findViewById<TextView>(R.id.volt_prep_strip_end).text = end(ctx, arrival, R.string.volt_prep_arrival)
+        val first = charges.first
+        block.findViewById<TextView>(R.id.volt_prep_first_when).text =
+            ctx.getString(R.string.volt_prep_first_charge, clock(ctx, charges.firstArrivalMs))
+        block.findViewById<TextView>(R.id.volt_prep_first_name).text =
+            first.name ?: ctx.getString(R.string.volt_charger_generic_name)
+        block.findViewById<TextView>(R.id.volt_prep_first_range).text = ctx.getString(
+            R.string.volt_prep_soc_range,
+            first.arrivalSocPercent.roundToInt().coerceAtLeast(0),
+            first.departureSocPercent.roundToInt(),
+        )
+        block.findViewById<TextView>(R.id.volt_prep_first_time).text = duration(ctx, first.chargeS)
+        block.findViewById<View>(R.id.volt_prep_first).setOnClickListener { actions.showTimeline() }
+        block.findViewById<View>(R.id.volt_prep_timeline_link).setOnClickListener { actions.showTimeline() }
+    }
+
+    /** « 95 % » in the value size, then « départ » below; the word alone when the level is not known. */
+    private fun end(ctx: Context, soc: Int?, label: Int): CharSequence {
+        val word = ctx.getString(label)
+        if (soc == null) return word
+        val text = SpannableStringBuilder(ctx.getString(R.string.volt_percent, soc))
+        text.setSpan(
+            TextAppearanceSpan(ctx, R.style.Volt_TextAppearance_CellValue),
+            0,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+        )
+        return text.append('\n').append(word)
     }
 
     /** The summary block of the sheet [header] belongs to; [header] itself in a layout without one. */
     @JvmStatic
     fun summaryOf(header: View): View = header.rootView.findViewById(R.id.volt_trip_summary) ?: header
 
-    /** « 9 h 42 » in the headline size, then «  681 km » smaller on the same line. */
-    private fun total(ctx: Context, seconds: Long, km: Double): CharSequence {
+    /** « 9 h 42 » in the headline size, then «  681 km · arr. 15:15 » smaller on the same line. */
+    private fun total(ctx: Context, seconds: Long, km: Double, arrival: String?): CharSequence {
         val text = SpannableStringBuilder(duration(ctx, seconds.toDouble()))
         val start = text.length
-        text.append(NBSP).append(NBSP).append(ctx.getString(R.string.volt_trip_km, km.roundToInt()))
+        val rest = arrival?.let { ctx.getString(R.string.volt_prep_km_arrival, km.roundToInt(), it) }
+            ?: ctx.getString(R.string.volt_trip_km, km.roundToInt())
+        text.append(NBSP).append(NBSP).append(rest)
         text.setSpan(
             TextAppearanceSpan(ctx, R.style.Volt_TextAppearance_Unit),
             start,
@@ -220,31 +307,47 @@ object VoltTripSheetView {
         val list = details.findViewById<LinearLayout>(R.id.volt_trip_alternatives)
         val cards = input.sheet?.routes.orEmpty()
         details.findViewById<View>(R.id.volt_trip_alternatives_title).isVisible = cards.isNotEmpty()
-        details.findViewById<View>(R.id.volt_trip_alternatives_scroll).isVisible = cards.isNotEmpty()
+        list.isVisible = cards.isNotEmpty()
         list.removeAllViews()
         val shownId = input.sheet?.shown?.id
         val inflater = LayoutInflater.from(ctx)
-        for (card in cards) {
+        val config = ctx.resources.configuration
+        // Four figures in a row, or 2 × 2 with a large font (A3 hybrid responsive checks).
+        val columns = RouteCardGrid.columns(config.fontScale, config.screenWidthDp)
+        cards.forEachIndexed { i, card ->
             val o = card.option
+            val isShown = o.id == shownId
             val row = inflater.inflate(R.layout.volt_trip_alternative, list, false)
+            row.findViewById<TextView>(R.id.volt_prep_alt_letter).text = letter(i)
             row.findViewById<TextView>(R.id.volt_trip_alt_tag).apply {
-                val tag = card.tag?.let { tagText(it) } ?: R.string.volt_trip_card_shown.takeIf { o.id == shownId }
+                val tag = card.tag?.let { tagText(it) } ?: R.string.volt_trip_card_shown.takeIf { isShown }
                 isInvisible = tag == null
                 tag?.let(::setText)
             }
             row.findViewById<TextView>(R.id.volt_trip_alt_title).text = duration(ctx, o.totalS)
-            val stops = cardEnergy(ctx, o)
+            grid(row, columns == 2)
+            bindCells(row, o, input)
             row.findViewById<TextView>(R.id.volt_trip_alt_text).text = listOf(
                 ctx.getString(R.string.volt_trip_km, o.distanceKm.roundToInt()),
-                stops,
-                listOf(cost(ctx, o.energyCost), tollCard(ctx, o.toll)).joinToString(SEP),
-            ).joinToString("\n")
+                tollCard(ctx, o.toll),
+            ).joinToString(SEP)
+            row.findViewById<TextView>(R.id.volt_prep_alt_verdict).apply {
+                val problem = o.energy != EnergyStatus.WithinReserve || !o.feasible
+                val line = cardEnergy(ctx, o).takeIf { problem || !o.checked }
+                isVisible = line != null
+                text = line
+                setTextColor(
+                    ContextCompat.getColor(
+                        ctx,
+                        if (problem) R.color.volt_warning else R.color.volt_on_surface_secondary,
+                    ),
+                )
+            }
             row.findViewById<TextView>(R.id.volt_trip_alt_delta).apply {
                 val line = card.vsShown?.let { delta(ctx, it) }
                 isVisible = line != null
                 text = line
             }
-            val isShown = o.id == shownId
             row.isSelected = isShown
             row.contentDescription = null
             // Every card but the shown route's can be chosen, whatever flag a late estimate carries.
@@ -252,6 +355,41 @@ object VoltTripSheetView {
             list.addView(row)
         }
     }
+
+    /** One row of four figures, or two rows of two ([twoByTwo]). */
+    private fun grid(row: View, twoByTwo: Boolean) {
+        row.findViewById<LinearLayout>(R.id.volt_prep_alt_cells).orientation =
+            if (twoByTwo) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        val gap = row.resources.getDimensionPixelSize(R.dimen.volt_space_s)
+        listOf(R.id.volt_prep_alt_row1, R.id.volt_prep_alt_row2).forEachIndexed { i, id ->
+            row.findViewById<View>(id).updateLayoutParams<LinearLayout.LayoutParams> {
+                width = if (twoByTwo) LinearLayout.LayoutParams.MATCH_PARENT else 0
+                weight = if (twoByTwo) 0f else 1f
+                topMargin = if (twoByTwo && i == 1) gap else 0
+            }
+        }
+    }
+
+    /** Arrival, charges, level on arrival and energy of one route card. */
+    private fun bindCells(row: View, o: TripOption, input: Input) {
+        val ctx = row.context
+        row.findViewById<TextView>(R.id.volt_prep_alt_arrival).text = clock(ctx, o.arrivalMs(input.nowMs))
+        row.findViewById<TextView>(R.id.volt_prep_alt_charges).text = if (o.stopCount == 0) {
+            ctx.getString(R.string.volt_prep_charges_none)
+        } else {
+            ctx.getString(R.string.volt_prep_charges_value, o.stopCount, duration(ctx, o.chargeS))
+        }
+        row.findViewById<TextView>(R.id.volt_prep_alt_soc).apply {
+            text = o.arrivalSocPercent?.let { ctx.getString(R.string.volt_percent, it.roundToInt().coerceAtLeast(0)) }
+                ?: DASH
+            val low = o.energy is EnergyStatus.BelowReserve
+            setTextColor(ContextCompat.getColor(ctx, if (low) R.color.volt_warning else R.color.volt_on_surface))
+        }
+        row.findViewById<TextView>(R.id.volt_prep_alt_energy).text = cost(ctx, o.energyCost)
+    }
+
+    /** A, B, C… in the router's order, as the labels on the map. */
+    private fun letter(i: Int): String = ('A' + i).toString()
 
     /**
      * The card's energy line, from its verdict against the reserves: « no charging stop » only for a route whose own
@@ -335,7 +473,10 @@ object VoltTripSheetView {
     private fun bindTimeline(details: View, input: Input, actions: Actions) {
         val list = details.findViewById<LinearLayout>(R.id.volt_trip_timeline)
         list.removeAllViews()
+        // A direct trip has no timeline (A3 hybrid): its one line is in the summary. A driver's stop keeps it.
         val steps = input.sheet?.steps.orEmpty()
+            .takeIf { all -> all.any { it is TripSheet.Step.Charge || it is TripSheet.Step.DriverStop } }
+            .orEmpty()
         details.findViewById<View>(R.id.volt_trip_timeline_title).isVisible = steps.isNotEmpty()
         steps.forEachIndexed { i, step ->
             val row = when (step) {
@@ -349,11 +490,12 @@ object VoltTripSheetView {
         }
     }
 
-    private fun baseRow(list: LinearLayout, icon: Int, tint: Int, name: String, line1: String?): View {
+    /** [tint] null keeps the icon's own colors (charge hexagon, arrival flag). */
+    private fun baseRow(list: LinearLayout, icon: Int, tint: Int?, name: String, line1: String?): View {
         val row = LayoutInflater.from(list.context).inflate(R.layout.volt_trip_stop, list, false)
         row.findViewById<ImageView>(R.id.volt_trip_stop_icon).apply {
             setImageResource(icon)
-            ImageViewCompat.setImageTintList(this, ContextCompat.getColorStateList(context, tint))
+            ImageViewCompat.setImageTintList(this, tint?.let { ContextCompat.getColorStateList(context, it) })
         }
         row.findViewById<TextView>(R.id.volt_trip_stop_name).text = name
         row.findViewById<TextView>(R.id.volt_trip_stop_line1).apply {
@@ -399,8 +541,8 @@ object VoltTripSheetView {
         }
         return baseRow(
             list,
-            R.drawable.ic_volt_flag,
-            R.color.volt_brand,
+            R.drawable.ic_volt_flag_tile,
+            null,
             input.destination ?: ctx.getString(R.string.volt_trip_arrival_title),
             detail,
         )
@@ -416,8 +558,8 @@ object VoltTripSheetView {
         val reach = clock(ctx, input.nowMs + (step.stop.driveFromStartS * MS).roundToLong())
         val row = baseRow(
             list,
-            R.drawable.ic_volt_charging,
-            R.color.volt_brand,
+            R.drawable.ic_volt_hex_charge,
+            null,
             name,
             ctx.getString(R.string.volt_trip_charge_line, km, reach, arrive, leave),
         )
@@ -467,6 +609,7 @@ object VoltTripSheetView {
     private fun clock(ctx: Context, ms: Long): String = DateFormat.getTimeFormat(ctx).format(Date(ms))
 
     private const val SEP = " · "
+    private const val DASH = "—"
     private const val NBSP = '\u00A0'
     private const val FULL = 100.0
     private const val MS = 1000.0

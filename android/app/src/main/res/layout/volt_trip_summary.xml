@@ -3,6 +3,7 @@
      and, when needed, the departure level question. Full width of the sheet: beside the reverse and options buttons
      it stopped at about three quarters of the screen (V1, Alpha 4 campaign). Shown with volt_trip_header. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/volt_trip_summary"
   android:layout_width="match_parent"
@@ -13,15 +14,39 @@
   android:visibility="gone"
   tools:visibility="visible">
 
-  <TextView
-    android:id="@+id/volt_trip_facts"
+  <!-- Charges and their time, with « Compare · 3 » when the router offers other routes. -->
+  <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_xxs"
-    android:textAppearance="@style/Volt.TextAppearance.Strong"
-    tools:text="Arrivée 02:25 · 3 recharges (2 h 17)" />
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
 
-  <!-- Energy facts; a tap sets one's own prices. -->
+    <TextView
+      android:id="@+id/volt_trip_facts"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:layout_marginTop="@dimen/volt_space_xxs"
+      android:textAppearance="@style/Volt.TextAppearance.Strong"
+      tools:text="5 recharges · 2 h 42 de charge" />
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_prep_compare"
+      style="@style/Volt.Button.Outlined"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:minHeight="@dimen/volt_touch_min"
+      android:paddingStart="@dimen/volt_space_l"
+      android:paddingEnd="@dimen/volt_space_l"
+      android:textColor="@color/volt_cyan"
+      android:visibility="gone"
+      app:strokeColor="@color/volt_cyan"
+      tools:text="Comparer · 3"
+      tools:visibility="visible" />
+  </LinearLayout>
+
+  <!-- Energy cost and toll; a tap sets one's own prices. -->
   <TextView
     android:id="@+id/volt_trip_energy"
     android:layout_width="match_parent"
@@ -30,7 +55,162 @@
     android:minHeight="@dimen/volt_touch_min"
     android:gravity="center_vertical"
     android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-    tools:text="15 % à l'arrivée · ≈ 38,40 € d'énergie · péage inconnu" />
+    tools:text="≈ 70 € d'énergie · péages inconnus" />
+
+  <!-- Alpha 4.5 energy line: strip, levels at both ends and first charge; or one line for a direct trip. -->
+  <LinearLayout
+    android:id="@+id/volt_prep_energy"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <fr.hexoria.volt.app.ui.VoltEnergyStripView
+      android:id="@+id/volt_prep_strip"
+      android:layout_width="match_parent"
+      android:layout_height="@dimen/volt_energy_strip_height"
+      android:layout_marginTop="@dimen/volt_space_s" />
+
+    <LinearLayout
+      android:id="@+id/volt_prep_strip_ends"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="horizontal">
+
+      <TextView
+        android:id="@+id/volt_prep_strip_start"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        tools:text="95 %\ndépart" />
+
+      <TextView
+        android:id="@+id/volt_prep_strip_end"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="end"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        tools:text="16 %\narrivée" />
+    </LinearLayout>
+
+    <!-- First charge: name, when, level in → out and duration. A tap opens the timeline. -->
+    <LinearLayout
+      android:id="@+id/volt_prep_first"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_m"
+      android:background="@drawable/bg_volt_prep_tile"
+      android:foreground="?selectableItemBackground"
+      android:gravity="center_vertical"
+      android:minHeight="@dimen/volt_touch_min"
+      android:orientation="horizontal"
+      android:padding="@dimen/volt_space_l">
+
+      <ImageView
+        android:layout_width="@dimen/volt_prep_hex"
+        android:layout_height="@dimen/volt_prep_hex"
+        android:layout_marginEnd="@dimen/volt_space_m"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_volt_hex_charge" />
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/volt_prep_first_when"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          tools:text="Première recharge · 06:46" />
+
+        <TextView
+          android:id="@+id/volt_prep_first_name"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:ellipsize="end"
+          android:maxLines="2"
+          android:textAppearance="@style/Volt.TextAppearance.Title"
+          tools:text="Lidl · Abbeville" />
+      </LinearLayout>
+
+      <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/volt_space_s"
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/volt_prep_first_range"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/Volt.TextAppearance.CellValue"
+          tools:text="15 → 90 %" />
+
+        <TextView
+          android:id="@+id/volt_prep_first_time"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          tools:text="56 min" />
+      </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/volt_prep_timeline_link"
+      style="@style/Volt.Disclosure"
+      android:gravity="center"
+      android:text="@string/volt_prep_timeline_link" />
+
+    <!-- Direct trip: no strip, no timeline link. -->
+    <LinearLayout
+      android:id="@+id/volt_prep_direct"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_s"
+      android:background="@drawable/bg_volt_prep_tile"
+      android:foreground="?selectableItemBackground"
+      android:gravity="center_vertical"
+      android:minHeight="@dimen/volt_touch_min"
+      android:orientation="horizontal"
+      android:padding="@dimen/volt_space_l">
+
+      <ImageView
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="@dimen/volt_space_m"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_volt_battery"
+        app:tint="@color/volt_energy" />
+
+      <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+          android:id="@+id/volt_prep_direct_line"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/Volt.TextAppearance.Title"
+          tools:text="82 % → 78 % à l'arrivée" />
+
+        <TextView
+          android:id="@+id/volt_prep_direct_note"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          tools:text="Aucune recharge nécessaire" />
+      </LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
 
   <LinearLayout
     android:id="@+id/volt_trip_status"

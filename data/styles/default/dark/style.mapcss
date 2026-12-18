@@ -19,6 +19,8 @@ colors
   RouteOutline-color: #04121F;
   RouteAlternative-color: #858C97;
   RouteAlternativeOutline-color: #0B1626;
+  RouteEnergyNearReserve-color: #FBBF24;
+  RouteEnergyBelowReserve-color: #F87171;
   RouteTrafficG0-color: #5E0F0D;
   RouteTrafficG1-color: #7F1311;
   RouteTrafficG2-color: #7F1311;

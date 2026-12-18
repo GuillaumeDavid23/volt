@@ -1,4 +1,4 @@
-# Étude : liens d'application VoltNav (Android App Links) sur voltnav.hexoria.fr
+# Étude : liens d'application VoltNav (Android App Links) sur volt.hexoria.fr
 
 - Date : 18/12/2026. Demande de Guillaume (validation de P5 et P6, 20h15) : liens VoltNav qui s'ouvrent dans l'app, ou à défaut sur le site officiel, **sans stocker les destinations côté serveur** si possible. À coordonner avec le chantier du site (PR 71).
 - État : **étude seulement**, rien n'est implémenté ni déployé. Contexte : P6 a retiré les filtres `omaps.app` et `ge0.me` ; le partage envoie aujourd'hui un lien neutre `https://www.openstreetmap.org/?mlat=…&mlon=…#map=z/lat/lon` (VoltNav propose toujours d'ouvrir les liens openstreetmap.org, sans vérification de domaine).
@@ -8,8 +8,8 @@
 Un lien **sans état**, où la destination est entièrement dans le **fragment** de l'URL (après `#`) :
 
 ```
-https://voltnav.hexoria.fr/l/#48.85809,2.29469,16,Tour%20Eiffel
-https://voltnav.hexoria.fr/l/#r=49.89434,2.29575;48.85809,2.29469   (trajet, plus tard)
+https://volt.hexoria.fr/l/#48.85809,2.29469,16,Tour%20Eiffel
+https://volt.hexoria.fr/l/#r=49.89434,2.29575;48.85809,2.29469   (trajet, plus tard)
 ```
 
 - Le navigateur **n'envoie jamais le fragment au serveur** (RFC 3986 §3.5, comportement de tous les navigateurs). Le serveur ne voit que `GET /l/` : aucune destination stockée, ni même journalisée. Les aperçus de liens des messageries (WhatsApp, Signal, etc.) chargent aussi `/l/` sans le fragment.
@@ -26,7 +26,7 @@ Rejeté : les liens courts avec stockage (`/l/Ab3x` → base de données). Ils o
      <action android:name="android.intent.action.VIEW"/>
      <category android:name="android.intent.category.DEFAULT"/>
      <category android:name="android.intent.category.BROWSABLE"/>
-     <data android:scheme="https" android:host="voltnav.hexoria.fr" android:pathPrefix="/l/"/>
+     <data android:scheme="https" android:host="volt.hexoria.fr" android:pathPrefix="/l/"/>
    </intent-filter>
    ```
    HTTPS seul (pas de `http`). Le contrôle `checkXxxPublicApkManifest` (P5/P6) devra autoriser ce domaine et continuer à refuser ceux d'Organic Maps.
@@ -36,7 +36,7 @@ Rejeté : les liens courts avec stockage (`/l/Ab3x` → base de données). Ils o
 
 ## 3. Côté site (chantier PR 71)
 
-1. `https://voltnav.hexoria.fr/.well-known/assetlinks.json`, servi en HTTPS, **sans redirection**, `Content-Type: application/json` :
+1. `https://volt.hexoria.fr/.well-known/assetlinks.json`, servi en HTTPS, **sans redirection**, `Content-Type: application/json` :
    ```json
    [{
      "relation": ["delegate_permission/common.handle_all_urls"],
@@ -56,12 +56,12 @@ Rejeté : les liens courts avec stockage (`/l/Ab3x` → base de données). Ils o
 - La vérification Android (Android 12+) se fait à l'installation et à la mise à jour ; si `assetlinks.json` est absent ou faux, le lien s'ouvre dans le navigateur, donc sur la page de repli : dégradation propre.
 - Certaines apps (navigateurs intégrés de messageries) ouvrent les liens dans leur propre vue web au lieu de l'app : la page de repli garde le bouton « Ouvrir dans VoltNav ».
 - Un lien partagé contient la destination en clair : c'est le but, et c'est le cas de tout lien de carte. À dire dans la politique (« le contenu d'un lien que vous partagez est visible par ses destinataires »).
-- Domaine : le site et la télémétrie utilisent aujourd'hui `volt.hexoria.fr` ; Guillaume parle de `voltnav.hexoria.fr`. Il faut **un seul domaine stable** (changer de domaine casse les liens déjà partagés). À trancher avec le chantier du site.
+- Domaine : **tranché par Guillaume le 18/12 à 21h31 : `volt.hexoria.fr`** (site, politique `https://volt.hexoria.fr/confidentialite`, liens d'app ; `/telemetrie/` inchangé). Un seul domaine stable : en changer casserait les liens déjà partagés.
 - iOS (plus tard) : même chemin `/l/` déclaré dans `apple-app-site-association` ; le fragment est aussi transmis à l'app.
 
 ## 5. Étapes proposées (dans l'ordre)
 
-1. Choix du domaine définitif (Guillaume, avec le chantier du site).
+1. ~~Choix du domaine~~ : `volt.hexoria.fr` (18/12).
 2. Page `/l/` et `assetlinks.json` (sans empreinte réelle tant que l'app n'est pas créée dans la Play Console), déployées avec le site après validation.
 3. Analyseur C++ + tests, filtre d'intention, contrôle de manifeste adapté.
 4. Création de l'app dans la Play Console (test interne) → empreinte de la clé de signature → `assetlinks.json` complet → vérification `adb shell pm get-app-links fr.hexoria.volt`.

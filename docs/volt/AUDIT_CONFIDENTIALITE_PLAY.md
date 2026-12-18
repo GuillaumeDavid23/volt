@@ -28,7 +28,7 @@
 | P5 | `VoltTelemetryActivity` n'est plus déclarée que dans le manifeste **debug** (APK Alpha). Les APK release, beta et profileable ne la contiennent plus. La télémétrie privée Alpha est conservée telle quelle (code, serveur, consentement, URL en debug). Garde-fous : test JVM `PublicBuildSeparationTest` (manifestes source et `VOLT_TELEMETRY_ALLOWED=true` dans le seul bloc `debug`) et contrôle Gradle `check<Variante>PublicApkManifest`, lancé automatiquement après chaque `assemble` non debug, qui lit le manifeste **réellement empaqueté** dans l'APK (`aapt2`) et échoue s'il y trouve la télémétrie, `omaps.app` ou `ge0.me`. | `app/src/debug/AndroidManifest.xml`, `groovy/volt-public-apk-check.gradle`, `app/build.gradle` |
 | P6 | Les deux filtres d'intention qui revendiquaient `omaps.app` et `ge0.me` sont **supprimés** (pas seulement l'`autoVerify`), ainsi que la ressource `autoVerify`. Conservés : `geo:` (VIEW et NAVIGATE, y compris la commande vocale), `geo.offline`, `geo.action`, liens `www.openstreetmap.org`, schémas `ge0://` et `om://`, réception de fichiers et de partages. Liens sortants : un lieu partagé contient désormais un lien neutre `https://www.openstreetmap.org/?mlat=…&mlon=…#map=…` (qui se rouvre dans VoltNav), les coordonnées et un lien `geo:` ; plus de lien `omaps.app` ni de « Télécharger Organic Maps », et plus de « sur Organic Maps » dans le texte (anglais et français neutres, autres langues : repli anglais). Le lien d'aide TTS vers le site Organic Maps est masqué. | `AndroidManifest.xml`, `libs/map/share.cpp`, `sdk/src/main/res/values*/strings.xml`, `VoiceInstructionsSettingsFragment.java` |
 
-Étude complémentaire (liens VoltNav sur voltnav.hexoria.fr, sans stockage des destinations) : `docs/volt/reviews/APP_LINKS_VOLTNAV.md`, transmise au chantier du site.
+Étude complémentaire (liens VoltNav sur volt.hexoria.fr, sans stockage des destinations) : `docs/volt/reviews/APP_LINKS_VOLTNAV.md`, transmise au chantier du site.
 
 ### 0.3 Vérifications faites dans le cloud (18/12, sur `a1734271`)
 
@@ -226,7 +226,7 @@ Plan proposé (à rédiger au nom d'Hexoria, avec un contact) :
 ## 9. À décider par Guillaume
 
 1. ~~P1 à P6~~ : validés le 18/12 et appliqués (§0).
-2. Domaine unique des liens VoltNav (volt.hexoria.fr ou voltnav.hexoria.fr) et suite de l'étude App Links.
+2. Suite de l'étude App Links (domaine retenu le 18/12 : volt.hexoria.fr).
 3. ~~Météo optionnelle~~ : oui (P4).
 4. Suppression des données : répondre « Non applicable » ou donner une adresse de contact.
 5. Une capture réseau sur le S26 avec l'APK googleRelease après les corrections, pour confirmer l'inventaire avant la soumission.

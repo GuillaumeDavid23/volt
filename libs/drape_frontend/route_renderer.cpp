@@ -18,6 +18,8 @@ namespace df
 {
 std::string const kRouteColor = "Route";
 std::string const kRouteOutlineColor = "RouteOutline";
+std::string const kRouteAlternativeColor = "RouteAlternative";
+std::string const kRouteAlternativeOutlineColor = "RouteAlternativeOutline";
 std::string const kRoutePedestrian = "RoutePedestrian";
 std::string const kRouteBicycle = "RouteBicycle";
 std::string const kRouteRuler = "RouteRuler";

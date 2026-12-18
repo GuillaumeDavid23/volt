@@ -870,8 +870,9 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
   if (!route.IsValid())
     return;
 
-  float const alphaMul = isActive ? 1.0f : kAlternativeRouteAlphaMul;
   auto const renderRouterType = GetRenderRouterType();
+  // Car alternatives get their own opaque colors (RouteAlternative*): a dimmed active color reads like a motorway.
+  float const alphaMul = isActive || renderRouterType == RouterType::Vehicle ? 1.0f : kAlternativeRouteAlphaMul;
   bool const isGeometric = renderRouterType == RouterType::Ruler || route.IsTrack();
 
   std::vector<RouteSegment> segments;
@@ -889,13 +890,15 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
                                         renderRouterType, isGeometric, approachMerc);
     if (!subroute)
       continue;
+    subroute->m_isAlternative = !isActive;
     subroute->m_alphaMul = alphaMul;
     switch (renderRouterType)
     {
     case RouterType::Vehicle:
     {
       subroute->m_routeType = df::RouteType::Car;
-      subroute->AddStyle(df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor));
+      subroute->AddStyle(isActive ? df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor)
+                                  : df::SubrouteStyle(df::kRouteAlternativeColor, df::kRouteAlternativeOutlineColor));
       // Skip traffic colors on alternatives — keep them visually muted and easy to distinguish.
       if (isActive)
       {

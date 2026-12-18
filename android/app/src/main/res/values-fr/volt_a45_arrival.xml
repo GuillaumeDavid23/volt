@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_arrival_check_title">Prévision au départ et arrivée réelle</string>
+  <string name="volt_arrival_check_note">Trajets guidés jusqu’à destination. Écart = niveau constaté moins niveau prévu au départ, seulement si le niveau d’arrivée est une lecture OBD2 récente ou a été saisi à destination. Fourchette = prévision ± son incertitude. Conservé sur ce téléphone uniquement.</string>
+  <string name="volt_arrival_check_empty">Aucun trajet enregistré. Un trajet est enregistré quand le guidage atteint la destination.</string>
+  <string name="volt_arrival_check_summary">%1$d trajets comparés sur %2$d (%3$d OBD2, %4$d saisis)\nÉcart moyen %5$s pts · écart absolu moyen %6$s pts\nDans la fourchette : %7$s</string>
+  <string name="volt_arrival_check_summary_none">%1$d trajets enregistrés, aucun avec un niveau d’arrivée mesuré : aucun écart calculé.</string>
+  <string name="volt_arrival_check_row_head">%1$s · %2$s · %3$s km</string>
+  <string name="volt_arrival_check_row_departure">Départ %1$s (%2$s) · prévu %3$s, fourchette %4$s</string>
+  <string name="volt_arrival_check_row_arrival">Arrivée %1$s (%2$s) · écart %3$s pts, %4$s</string>
+  <string name="volt_arrival_check_row_arrival_none">Arrivée %1$s (%2$s) · pas d’écart mesuré</string>
+  <string name="volt_arrival_check_in_band">dans la fourchette</string>
+  <string name="volt_arrival_check_out_band">hors fourchette</string>
+  <string name="volt_arrival_check_no_band">sans fourchette</string>
+  <string name="volt_arrival_check_with_stops">%1$d recharges prévues (arrivée du plan)</string>
+  <string name="volt_arrival_check_origin_measured">OBD2</string>
+  <string name="volt_arrival_check_origin_manual">saisi</string>
+  <string name="volt_arrival_check_origin_estimated">estimé</string>
+  <string name="volt_arrival_check_origin_simulated">simulé</string>
+  <string name="volt_arrival_check_measure_obd">mesuré OBD2</string>
+  <string name="volt_arrival_check_measure_typed">saisi à destination</string>
+  <string name="volt_arrival_check_measure_typed_earlier">saisi avant, pas le niveau d’arrivée</string>
+  <string name="volt_arrival_check_measure_estimated">estimé, pas une mesure</string>
+  <string name="volt_arrival_check_measure_stale">OBD2 trop ancien</string>
+  <string name="volt_arrival_check_measure_unverified">source non vérifiée</string>
+  <string name="volt_arrival_check_measure_simulated">simulé</string>
+  <string name="volt_arrival_check_measure_none">aucun</string>
+  <string name="volt_arrival_check_caveat_stops">Non compté : la recharge réelle à chaque arrêt n’est pas vérifiée.</string>
+  <string name="volt_arrival_check_caveat_plan">Non compté : les arrêts de recharge ont changé en route.</string>
+  <string name="volt_arrival_check_caveat_simulated">Non compté : niveau de départ simulé.</string>
+  <string name="volt_arrival_check_type">Saisir le niveau à l’arrivée</string>
+  <string name="volt_arrival_check_type_message">Niveau affiché au tableau de bord maintenant, à %1$s (arrivée à %2$s).</string>
+  <string name="volt_arrival_check_type_refused">Trop tard ou niveau déjà connu : non enregistré.</string>
+  <string name="volt_arrival_check_delete">Supprimer ces enregistrements</string>
+  <string name="volt_arrival_check_delete_confirm">Supprimer toutes les comparaisons départ/arrivée conservées sur ce téléphone ?</string>
+</resources>

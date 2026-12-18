@@ -19,6 +19,7 @@ import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.ArrivalCheckRecorder
 import fr.hexoria.volt.app.obd.EnergyLabRecorder
 import fr.hexoria.volt.app.obd.ObdDiagnosticJournal
 import fr.hexoria.volt.app.obd.ObdReadingsStore
@@ -498,6 +499,7 @@ object VoltSetup {
         estimate.addListener { _, battery -> keepEstimate(app, battery) }
         EnergyLabRecorder.install(app)
         VoltEnergyTelemetry.install(app)
+        ArrivalCheckRecorder.install(app)
         // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).
         ContextCompat.registerReceiver(
             app,

@@ -216,3 +216,18 @@ Test `BatteryCapacityTest.noConsumerAppliesTheSohTwice` : avec un SOH validé de
 ## 10. Arrivée par portion pour un trajet avec recharges
 
 `PlanCheckResult.arrivals()` → `PlanArrivals` : pour chaque portion (départ → borne 1 → … → destination), niveau de départ, arrivée **centrale**, arrivée prudente (centrale − écart de la portion), niveau visé à la borne, kWh, distance. Chaque portion part du niveau visé à la borne précédente : si le conducteur charge plus ou moins, les portions suivantes changent, d'où une comparaison prévision / réalité **portion par portion**. Champs de télémétrie : `docs/volt/TEST_TELEMETRY.md`, « Trajets avec recharges ». Test : `PlanArrivalsTest`.
+
+## 11. Prévision au départ contre batterie constatée à l'arrivée (laboratoire)
+
+Comparaison **locale** (rien n'est envoyé ; la télémétrie de test garde ses propres enregistrements, inchangés). Builds debug seulement, comme le laboratoire énergétique. Règles : `fr.hexoria.volt.ev.energy.ArrivalCheck` et `ArrivalJournal` ; câblage `app/obd/ArrivalCheckRecorder` ; affichage dans le laboratoire (`ArrivalCheckSection`). Tests `ArrivalCheckTest` (JVM) et `ArrivalCheckRecorderTest` (Robolectric).
+
+- **Départ** : au début du guidage (écouteur d'état de navigation), puis toutes les 15 s pendant au plus 5 min tant qu'il manque un niveau frais ou l'itinéraire. On garde : heure, destination (nom, jamais exporté), distance, niveau de départ et son origine (OBD2, saisi, estimé, simulé), arrivée **centrale** et **prudente**, nombre de recharges prévues, version du moteur, profil véhicule, température extérieure et sa source (capteur de la voiture, prévision, défaut saisonnier). Sans recharge : les chiffres de la navigation (`VoltVehicle.arrivalRange`). Avec recharges : l'arrivée finale du plan contrôlé (`PlanArrivals`), qui suppose chaque recharge faite au niveau visé.
+- **Fourchette** : centrale ± (centrale − prudente). Le moteur ne publie que le côté bas ; la symétrie est une **hypothèse**. Ancien moteur (prudente = centrale) : pas de fourchette.
+- **Arrivée** : au moment où le routeur termine le guidage à destination (`VoltArrival.onRouteFinished`, le même point que `VoltTripResume.onArrived`), lecture brute du niveau avec son origine et son heure.
+- **Ce qui compte comme mesuré** : une lecture OBD2 de moins de 2 min à l'arrivée, ou un niveau **saisi à destination** (saisi au plus 10 min avant l'arrivée, ou dans le laboratoire au plus 30 min après, toujours étiqueté « saisi »). Un niveau estimé, OBD2 trop ancien, saisi plus tôt, simulé ou d'une source non vérifiée est conservé et affiché avec son étiquette, **sans écart**.
+- **Écart** = niveau constaté − arrivée centrale prévue, en points ; « dans la fourchette » si une fourchette existe.
+- **Non comptés dans la synthèse** (mais affichés avec l'écart et la raison) : trajets avec recharges (la recharge réelle à chaque arrêt n'est pas vérifiée), arrêts de recharge modifiés en route, niveau de départ simulé.
+- **Pas de comparaison** : guidage arrêté avant la destination (abandon, pause à une borne, application fermée), autre destination en route (plus de 500 m d'écart), guidage relancé. Après une pause à une borne, le guidage repris est un nouveau trajet (borne → destination).
+- **Synthèse** sur les trajets comptés seulement : écart moyen, écart absolu moyen, part dans la fourchette.
+- **Stockage** : `files/volt/arrival_checks.jsonl`, une ligne JSON par trajet, 200 derniers trajets ; bouton de suppression dans le laboratoire. **Export** : ajouté à l'export CSV du laboratoire, anonymisé (ni destination ni position, heure de départ arrondie à l'heure).
+- Non couvert : la recharge réelle aux arrêts (comparaison par portion, §10) ; pas encore vérifié sur la voiture.

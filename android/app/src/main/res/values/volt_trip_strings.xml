@@ -78,6 +78,12 @@
   <string name="volt_maps_dl_pending_action">Download</string>
   <string name="volt_trip_availability_free">reported free %1$d min ago</string>
   <string name="volt_trip_availability_busy">reported busy %1$d min ago</string>
+  <string name="volt_trip_availability_out">reported out of service %1$d min ago</string>
+  <string name="volt_trip_availability_too_old">status too old to use (last report %1$s ago)</string>
+  <string name="volt_trip_availability_too_far">status not used: arrival more than 30 min away</string>
+  <string name="volt_age_min">%1$d min</string>
+  <string name="volt_age_h">%1$d h</string>
+  <string name="volt_age_days">%1$d days</string>
   <string name="volt_trip_check_availability">Check charger status now (about 7 MB)</string>
   <string name="volt_trip_availability_failed">Charger status could not be downloaded.</string>
   <string name="volt_maps_dl_more">Downloading the map of %1$s (%2$s) for the chosen charger…</string>

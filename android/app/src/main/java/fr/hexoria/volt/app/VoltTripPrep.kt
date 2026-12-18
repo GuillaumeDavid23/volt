@@ -187,7 +187,10 @@ object VoltTripPrep {
     }
 
     private fun select(option: TripOption) {
-        if (VoltRouteAlternatives.select(option)) return
+        // The variant index is the one of the routes without VoltNav's stops: on the route through the chargers the
+        // router's variants are other roads (Amiens 30 %, candidate 3: « route 1 » selected among the variants
+        // through the charger, then the rebuild without the stop fell back on route 0, shown with route 1's plan).
+        if (VoltAutoStops.ahead().isEmpty() && VoltRouteAlternatives.select(option)) return
         pendingVariant = option.variant
         VoltAutoStops.ahead().map { it.mIntermediateIndex }.sortedDescending()
             .forEach { Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, it) }
@@ -336,11 +339,7 @@ object VoltTripPrep {
         val battery = batteryInput(finish)
         val key = VoltTripInputs.keyFor(appContext!!, battery)
         val current = prep.state
-        val settled = when (current) {
-            is PrepState.Ready -> onRouteAsPlanned(current.plan?.stops.orEmpty(), hasAutoStops)
-            is PrepState.Unreachable -> !hasAutoStops
-            else -> false
-        }
+        val settled = settledOn(current, corridor, hasAutoStops)
         if (key == prep.key && settled) {
             notifyListeners()
             return
@@ -376,6 +375,15 @@ object VoltTripPrep {
         // A route through VoltNav's stops is not the trip's choice of routes: its variants all go by those chargers.
         VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.prefs, excluded.toSet(), !hasAutoStops)
         plan(gen, corridor, battery.socPercent, prep.prefs)
+    }
+
+    /** The current result already answers for this route: as planned, and, without stops, the route planned. */
+    private fun settledOn(current: PrepState, corridor: RouteCorridor, hasAutoStops: Boolean): Boolean {
+        // Without stops, the route built must also be the one planned: another variant is planned on its own.
+        val planned = planCorridor?.lengthKm ?: corridor.lengthKm
+        val same = hasAutoStops || TripPreparation.sameRoute(planned, corridor.lengthKm)
+        return same && (current as? PrepState.Ready)?.let { onRouteAsPlanned(it.plan?.stops.orEmpty(), hasAutoStops) }
+            ?: (current is PrepState.Unreachable && !hasAutoStops)
     }
 
     /**
@@ -547,6 +555,7 @@ object VoltTripPrep {
     private fun settleWithoutStops(gen: Int) {
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
         val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent ?: return
+        val planned = planCorridor
         val check = PlanCheck.run(
             corridor.segments,
             emptyList(),
@@ -557,7 +566,16 @@ object VoltTripPrep {
             prep.prefs,
         )
         lastCheck = check
-        settle(gen, check) { false }
+        val same = planned == null || TripPreparation.sameRoute(planned.lengthKm, corridor.lengthKm)
+        if (prep.settledWithoutStops(gen, check, same)) {
+            // Planned on another road, or short of the margins on this one: never « no charging stop » next to
+            // « Not reachable ». The built route is planned again (its alternatives were read when it was built).
+            Log.i(TAG, "Route without stops planned again: ${corridor.lengthKm.roundToInt()} km, ${check.legs.last()}")
+            planCorridor = corridor
+            plan(gen, corridor, battery, prep.prefs)
+            return
+        }
+        if (prep.state is PrepState.Ready) settle(gen, check) { false }
     }
 
     /**
@@ -803,7 +821,7 @@ object VoltTripPrep {
         )
         val subtitle = context.getString(
             R.string.volt_stop_subtitle,
-            s.network ?: "",
+            ChargerNames.operator(s.network) ?: "",
             s.maxPowerKw.roundToInt(),
             stop.arrivalSocPercent.roundToInt(),
             stop.departureSocPercent.roundToInt(),

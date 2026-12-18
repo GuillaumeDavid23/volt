@@ -26,6 +26,7 @@ import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
+import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
@@ -214,19 +215,45 @@ object VoltTripPanel {
     }
 
     /**
-     * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h);
-     * otherwise « disponibilité inconnue ».
+     * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h); otherwise why
+     * not: no status downloaded or published (« disponibilité inconnue »), report too old, or stop too far ahead.
      */
-    private fun availability(ctx: Context, stationId: String, km: Int): String {
-        val (shown, at) = VoltChargeAvailability.shown(stationId, km * SECONDS_PER_KM_AT_100)
-        val minutes = at?.let { ((System.currentTimeMillis() - it) / MS_PER_MIN).toInt() }
+    private fun availability(ctx: Context, stationId: String, km: Int): String =
+        when (val s = VoltChargeAvailability.explain(stationId, km * SECONDS_PER_KM_AT_100)) {
+            StatusShown.NotChecked, StatusShown.NoReport -> ctx.getString(R.string.volt_trip_availability_unknown)
+
+            is StatusShown.TooOld -> ctx.getString(R.string.volt_trip_availability_too_old, age(ctx, s.ageMs))
+
+            is StatusShown.TooFarAhead -> ctx.getString(R.string.volt_trip_availability_too_far)
+
+            is StatusShown.Reported -> {
+                val minutes = (s.ageMs / MS_PER_MIN).toInt()
+                when (s.availability) {
+                    Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, minutes)
+                    Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, minutes)
+                    Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, minutes)
+                    Availability.UNKNOWN -> ctx.getString(R.string.volt_trip_availability_unknown)
+                }
+            }
+        }
+
+    /** « 40 min », « 6 h », « 3 days »: the age of a report. */
+    private fun age(ctx: Context, ms: Long): String {
+        val minutes = ms / MS_PER_MIN
         return when {
-            minutes == null -> ctx.getString(R.string.volt_trip_availability_unknown)
-            shown == Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, minutes)
-            shown == Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, minutes)
-            else -> ctx.getString(R.string.volt_trip_availability_unknown)
+            minutes < MIN_PER_HOUR -> ctx.getString(R.string.volt_age_min, minutes.toInt())
+
+            minutes < 2 * HOURS_PER_DAY * MIN_PER_HOUR -> ctx.getString(
+                R.string.volt_age_h,
+                (minutes / MIN_PER_HOUR).toInt(),
+            )
+
+            else -> ctx.getString(R.string.volt_age_days, (minutes / (HOURS_PER_DAY * MIN_PER_HOUR)).toInt())
         }
     }
+
+    private const val MIN_PER_HOUR = 60L
+    private const val HOURS_PER_DAY = 24L
 
     /** One plain sentence per reason (Guillaume's wording, 17/12). */
     private fun reason(ctx: Context, r: ChoiceReason): String = when (r) {
@@ -284,7 +311,7 @@ object VoltTripPanel {
     private fun showDetails(ctx: Context, name: String, stop: ChargeStop?) {
         val s = stop?.stationOnRoute?.station
         val lines = listOfNotNull(
-            s?.network ?: ctx.getString(R.string.volt_charger_network_unknown),
+            ChargerNames.operator(s?.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
             s?.let { ctx.getString(R.string.volt_charger_power_kw, it.maxPowerKw.roundToInt().toString()) },
             s?.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
             s?.cardPayment?.let {

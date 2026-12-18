@@ -99,4 +99,34 @@ class ManualLevelsTest {
         val text = ManualLevels.EMPTY.leave("x", fresh).encode(now)
         assertEquals(false, ManualLevels.decode(text).levelOf("x", now)!!.estimated)
     }
+
+    /** S8, campaign 3: after a kill in guidance, the estimate of 1 min ago carries on instead of asking again. */
+    @Test
+    fun theEstimateCarriesOnAfterARestart() {
+        val now = t0 + 40 * 60_000
+        val estimate = BatteryState(
+            75.0,
+            now - 60_000,
+            DataOrigin.ESTIMATED,
+            source = fr.hexoria.volt.ev.TelemetrySource.ESTIMATE,
+            trust = fr.hexoria.volt.ev.DataTrust.ESTIMATED,
+            uncertaintyPoints = 4.0,
+        )
+        val stored = ManualLevels.decode(ManualLevels.EMPTY.leave("e208", estimate).encode(now))
+        // The typed 80 % expired while driving: the estimate comes back, still an estimate, with its uncertainty.
+        val expired = typed(80.0, until = t0 + 10 * 60_000)
+        val back = stored.estimateAfterRestart("e208", expired, now)!!
+        assertEquals(DataOrigin.ESTIMATED, back.origin)
+        assertEquals(75.0, back.socPercent, 0.0)
+        assertEquals(now - 60_000, back.timestampMs)
+        assertEquals(4.0, back.uncertaintyPoints!!, 1e-9)
+        // A typed level still usable comes first; another vehicle gets nothing; too old, the driver is asked.
+        val usable = typed(60.0, at = now - 60_000).copy(source = fr.hexoria.volt.ev.TelemetrySource.MANUAL)
+        assertNull(stored.estimateAfterRestart("e208", usable, now))
+        assertNull(stored.estimateAfterRestart("megane", null, now))
+        assertNull(stored.estimateAfterRestart("e208", null, now + BatteryState.MANUAL_MAX_AGE_MS))
+        // A typed level kept for a vehicle is never turned into an estimate.
+        val typedOnly = ManualLevels.EMPTY.leave("e208", typed(70.0, at = now - 60_000))
+        assertNull(typedOnly.estimateAfterRestart("e208", null, now))
+    }
 }

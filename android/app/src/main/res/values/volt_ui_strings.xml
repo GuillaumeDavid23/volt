@@ -89,6 +89,7 @@
   <string name="volt_menu_title">VoltNav</string>
   <string name="volt_state_loading">Loading…</string>
   <string name="volt_percent">%1$d %%</string>
+  <string name="volt_percent_stale">%1$d %% ?</string>
   <string name="volt_range_short">≈ %1$d km</string>
   <!-- Replacements for upstream strings that name Organic Maps in visible UI. -->
   <string name="volt_share_place_subject">%1$s on VoltNav</string>

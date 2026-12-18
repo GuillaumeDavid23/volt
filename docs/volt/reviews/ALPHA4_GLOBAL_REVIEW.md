@@ -510,3 +510,67 @@ Campagne émulateur globale sur la candidate 3 (b8e469db), nuit du 17 au 18/12. 
 - `libs/ev` : 864 tests, 0 échec ; ktlint et detekt (`libs/ev`, `app`) : verts.
 - App Robolectric (Google debug arm64) : 258 tests, 0 échec, 21 sautés (captures).
 - `storage_tests` de bureau (Linux, gcc, debug, `-DSKIP_QT_GUI=ON`) : 165 tests, 0 échec. Aucun fichier C++ nouveau, donc rien à ajouter aux projets Xcode.
+
+### 11.B Planification, disponibilité, noms, niveau
+
+Preuves : campagne émulateur du candidat 3 (`b8e469db`), `alpha4/campagne3/`. Corrigé et couvert par des tests JVM ; **rien n'est encore vérifié sur émulateur, téléphone ou voiture**.
+
+### 11.B1 A5, Amiens 30 % : « aucune recharge, 6 % » à côté de « Not reachable »
+
+- **Cause établie** (journal `A5-amiens30-volt.txt`, captures 06 et 07) :
+  - la route 0 (59 km, péage) est planifiée avec une recharge et contrôlée ; la route 1 (52 km, estimée sans recharge) la bat, et `considerPreferred` la choisit ;
+  - `select` appelait `nativeSelectRouteVariant(1)` alors que la route passait encore par la borne : l'index 1 désignait une variante **de la route par la borne**, pas la route 1 sans arrêt (construite en 250 ms, 25 bornes utilisables au lieu de 16) ;
+  - le plan fait sur cette variante (0 arrêt) a fait retirer la borne ; la reconstruction sans arrêt est retombée sur la variante par défaut du routeur, la route 0 ;
+  - `settleWithoutStops` a réglé la route 0 avec ce plan : son contrôle sans recharge donne 30 → 6 % (en-tête « 6 % on arrival », « no charging stop »), sous le plancher prudent (carte « Not reachable at this level ») ;
+  - toucher la carte 1 h 02 : la clé du trajet portait déjà « variante 1 » (celle de la route par la borne), l'état était prêt sans arrêt, donc `start` ne planifiait rien.
+- **Corrections** (génériques, aucune destination nommée) :
+  - `VoltTripPrep.select` ne choisit une variante directement que sur une route sans arrêt VoltNav ; sinon les arrêts sont retirés et la variante appliquée sur la route reconstruite (index des routes sans arrêt) ;
+  - `TripPreparation.settledWithoutStops` : une route sans arrêt n'est réglée que si c'est la route planifiée (`sameRoute`, à 0,5 km ou 1 % près) et si son contrôle tient les marges ; sinon elle est planifiée à nouveau (une fois pour une autre route, puis marges relevées comme pour une route par des bornes, au plus 2 fois, et « inaccessible » seulement sous le plancher) ;
+  - `start` ne considère plus le trajet réglé si la route construite n'est pas celle du plan : toucher une carte planifie toujours la route choisie.
+- **Tests** : `Campagne3A5Test` (5) : chiffres du journal reproduits (route 0 sans recharge 30 → 6 %, route 1 sans recharge, route 0 avec une recharge), plan d'une autre route jamais réglé, route courte sur ses marges jamais « prête sans recharge », reconstruction de la même route reconnue, ancienne requête ignorée.
+- **Rejeu** : Boufflers → Amiens à 30 % (niveau saisi). Attendu : une seule route affichée, en-tête, carte et guidage d'accord (soit la route 1 sans recharge si son contrôle tient les marges, soit une recharge) ; le journal peut dire « Route without stops planned again ». Toucher l'autre carte doit changer la route affichée.
+
+### 11.B2 Disponibilité des bornes toujours « inconnue »
+
+- **Cause établie** :
+  - la correspondance marche : sur des lignes QualiCharge réelles du 18/12 (Relais la Dentelle d'Alençon, e-Vadea Vivy), les points `FRHPCE…` vont bien à la station `FRHPCP…TOTEM` par `charge_points.tsv` livré ; 19 286 stations du paquet IRVE ont des points dans ce fichier ;
+  - le champ `horodatage` est l'heure du **dernier changement** du point. À 02 h 27 UTC, 8 363 points sur 89 248 avaient changé depuis 02 h 00 ; les arrêts de Royan avaient des signalements de plusieurs heures, et ils étaient à plus de 30 min de route. Les règles (15 min, 30 min devant) les écartaient, sans le dire.
+- **Correction** : les règles strictes ne changent pas. `AvailabilityPolicy.explain` dit pourquoi un statut n'est pas utilisé ; la ligne de l'arrêt affiche « statut trop ancien pour servir (dernier signalement il y a 7 h) », « statut non utilisé : arrivée dans plus de 30 min », « signalée hors service il y a N min », et « disponibilité inconnue » seulement sans statut. Le téléchargement journalise le nombre de signalements récents et l'âge du plus récent. La lecture de `charge_points.tsv` passe dans `ChargeAvailability.readPoints` (testée).
+- **Tests** : `ChargeAvailabilityTest.realLinesMatchTheShippedPointsAndOldReportsAreSaidTooOld`, `aRecentOutOfServiceReportIsToldWithItsAge`.
+- **Rejeu** : Royan, « Check charger status now » : chaque arrêt doit dire « trop ancien » ou « arrivée dans plus de 30 min » ; un arrêt à moins de 30 min avec un signalement de moins de 15 min doit dire « signalée libre il y a N min ». Lire la ligne `Statuses of … stations; N reported in the last 15 min`.
+- **Limite** : un point libre depuis 19 h et jamais changé reste « trop ancien » : le flux ne dit pas quand l'état a été confirmé pour la dernière fois. Assouplir la règle serait présenter une donnée non vérifiée comme sûre.
+
+### 11.B3 Royan : qualité du plan de recharge (analyse, pas de changement)
+
+- **Constat** (journal `royan96-volt.txt`) : 5 recharges, dont Lidl 16 → 88 % (50 min), Relais d'Alençon 14 → 41 % (14 min) puis Le Mans 58 km plus loin 11 → 77 % (36 min).
+- **Analyse** :
+  - le planificateur est un Dijkstra sur (borne, niveau) qui minimise conduite + détours + courbe de charge réelle + 5 min de branchement, **plus** une pénalité perçue de 20 min par arrêt (`extraStopPenaltyS`, décision documentée : « un conducteur préfère 4 arrêts à 5 même 10 min plus rapides ») et, avec les tarifs, les euros convertis en temps (stratégie équilibrée : 2 min par euro). Il recharge juste assez pour la borne suivante choisie ; « charger plus ici et sauter une borne » est exploré ;
+  - charger Lidl jusqu'à 88 % vient de la pénalité d'arrêt : sans elle, une recharge de plus est choisie ;
+  - les deux arrêts proches viennent de la courbe de la e-208 (lente au-dessus d'environ 50 %) : deux charges basses (16 → 41 puis 10 → 51) coûtent moins de temps qu'une haute (16 → 85, 43 min), branchement compris. Sur le téléphone, les prix (Le Mans publié, Relais estimé) poussent dans le même sens ;
+  - planchers d'arrivée 11 à 16 % : max(10 % en borne, 15 % à destination ; 5 % + écart de la portion). Cohérents avec le §6 bis.
+- **Chiffres** (Royan synthétique d'hiver de `RoyanPrudenceTest`, sans tarifs) : pénalité 20 ou 10 min : 5 arrêts, 511,8 min ; pénalité 5 ou 0 min : 6 arrêts, 504,1 min (−7,7 min, +1 arrêt, avec le même motif « deux arrêts proches » au Mans).
+- **Décision laissée à Guillaume** : la règle du testeur (« temps total réel, ne pas réduire artificiellement le nombre d'arrêts ») contredit la pénalité de 20 min. La baisser gagne environ 8 min sur ce Royan pour un arrêt de plus ; ce n'est pas une amélioration à objectif constant, donc rien n'est changé ici.
+
+### 11.B4 Noms et opérateurs des bornes
+
+- **Causes établies** (paquet IRVE livré) :
+  - « Lidl France » : le nom de station est un code (`LFR0204EVCP01`), remplacé par l'enseigne ; le paquet n'a pas la commune ;
+  - « Le Mans, France » : les lignes Tesla nomment la ville suivie du pays ;
+  - « 692 » : certaines lignes IZIVIA publient un numéro comme `nom_enseigne` ;
+  - « IONITY Longvilliers » près de Saumur : **erreur de la source**. La ligne `FRIONE437800` « IONITY Longvilliers » est à 47,4185 ; −0,1316 (Longué, 250 m de `FRIONE402100` « IONITY Longué-les-Cossonnières »), et la ligne « IONITY Lyon-Dagneux Sud » est aux coordonnées de Longvilliers. Le filtre de ±40 km de `StopReplacement` est correct : la borne est bien là, seul son nom est faux.
+- **Corrections** : `ChargerNames.readable` enlève « , France », met l'opérateur devant un nom qui n'est qu'une ville (« Tesla — Le Mans »), donne « opérateur — ville » pour un code quand la ville est connue, sinon l'opérateur ; `ChargerNames.operator` enlève le pays et la forme sociale (« Lidl », « Ionity ») et refuse un numéro ; `ChargerNames.network` remplace un numéro par la marque d'un nom « marque - lieu » (« IZIVIA FAST »). Le paquet gagne une colonne facultative `town` (`consolidated_commune`) dans `tools/volt/irve_pack.py` et `IrveCsv` (mise à jour sur le téléphone), et l'enseigne numérique y cède la place à l'opérateur. **Le paquet livré n'a pas été régénéré** (téléchargement IRVE refusé depuis cet environnement) : tant qu'il ne l'est pas, un code affiche l'opérateur seul (« Lidl »).
+- **Tests** : `ChargerNamesTest` (3 nouveaux, 1 modifié), `IrveCsvTest.aNumericBrandGivesWayToTheOperatorAndTheTownIsKept`.
+- **Rejeu** : Royan 96 % : « Lidl » (ou « Lidl — ville » après régénération du paquet), « Tesla — Le Mans » si Tesla est choisi, aucun opérateur numérique dans « Remplacer ».
+
+### 11.B5 Niveau après « Reprendre mon trajet » ; message « ? » (A7)
+
+- **Cause établie** : l'estimation (`SocEstimator`) ne vivait qu'en mémoire. Après l'arrêt par le système, le niveau saisi avait expiré en roulant, l'estimation était perdue : la préparation redemandait le niveau, alors que l'instantané du trajet affichait « 75 % (1 min) ».
+- **Correction** : l'estimation du véhicule actif est gardée avec les niveaux par véhicule (`ManualLevels`, au plus toutes les 30 s). Au redémarrage, `ManualLevels.estimateAfterRestart` la rend **comme estimation**, avec son incertitude et son heure, si le niveau saisi n'est plus utilisable, dans la même limite de 30 min qu'au changement de véhicule. Ordre inchangé : OBD2 récent > saisie valide > estimation > question.
+- **A7** : le message « Last reading older than 2 min: shown with "?" » est vrai maintenant : l'écran du véhicule affiche « 50 % ? » quand le niveau est ancien (`volt_percent_stale`).
+- **Tests** : `ManualLevelsTest.theEstimateCarriesOnAfterARestart`.
+- **Rejeu** : S8 : guidage Amiens avec un niveau saisi, rouler quelques minutes, `kill -9`, relancer, « Reprendre » : pas de question de niveau si l'estimation a moins de 30 min ; le panneau dit « estimation ». A7 : niveau ancien affiché avec « ? ».
+
+### Vérifications (11.B)
+
+- `libs/ev` : 875 tests, 0 échec ; app Robolectric (Google debug arm64) : 255 tests, 0 échec, 21 sautés.
+- ktlint et detekt (`libs/ev`, `app`) : verts. Aucun APK construit.

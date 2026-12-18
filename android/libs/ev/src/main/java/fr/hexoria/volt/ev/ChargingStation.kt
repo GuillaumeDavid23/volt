@@ -21,6 +21,8 @@ data class ChargingStation(
     val source: String,
     val availability: Availability = Availability.UNKNOWN,
     val availabilityTimestampMs: Long? = null,
+    /** Town of the station when the source gives it (IRVE `consolidated_commune`), for names that are codes. */
+    val town: String? = null,
 )
 
 /** A station projected on a route: where along it, and how far off it. */

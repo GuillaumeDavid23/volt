@@ -22,6 +22,18 @@ data class StationStatus(
 )
 
 object ChargeAvailability {
+    /** Reads `charge_points.tsv` (point id, tab, station id; « # » comments): the station of every charge point. */
+    fun readPoints(reader: BufferedReader): Map<String, String> {
+        val points = HashMap<String, String>()
+        reader.useLines { lines ->
+            lines.filterNot { it.startsWith("#") }.forEach { line ->
+                val tab = line.indexOf('\t')
+                if (tab > 0) points[line.substring(0, tab).trim()] = line.substring(tab + 1).trim()
+            }
+        }
+        return points
+    }
+
     /** Reads QualiCharge's dynamic CSV, keeping the newest report per point, grouped by station. */
     fun parse(reader: BufferedReader, stationOfPoint: (String) -> String?): Map<String, StationStatus> {
         val header = reader.readLine()?.split(',') ?: return emptyMap()
@@ -92,14 +104,45 @@ object AvailabilityPolicy {
     }
 
     /** The status to show for a stop reached in [etaS], or [Availability.UNKNOWN]. */
-    fun shown(status: StationStatus?, nowMs: Long, etaS: Double): Availability {
-        val s = status ?: return Availability.UNKNOWN
-        val age = ageMs(s, nowMs) ?: return Availability.UNKNOWN
+    fun shown(status: StationStatus?, nowMs: Long, etaS: Double): Availability =
+        (explain(status, loaded = true, nowMs = nowMs, etaS = etaS) as? StatusShown.Reported)?.availability
+            ?: Availability.UNKNOWN
+
+    /**
+     * What the stop's line says, and why. The rules above are unchanged; only the reason a status is not used is
+     * told (campaign 3: statuses of 21111 stations loaded, every stop still « availability unknown » although the
+     * stations had reports, hours old). The report's age comes first: an old report is « too old » whatever the
+     * stop's distance; a recent one for a stop reached later than [SHOW_MAX_ETA_S] is « too far ahead ».
+     */
+    fun explain(status: StationStatus?, loaded: Boolean, nowMs: Long, etaS: Double): StatusShown {
+        if (!loaded) return StatusShown.NotChecked
+        val s = status ?: return StatusShown.NoReport
+        val age = ageMs(s, nowMs) ?: return StatusShown.NoReport
         return when {
-            age > SHOW_MAX_AGE_MS || etaS > SHOW_MAX_ETA_S -> Availability.UNKNOWN
-            s.free > 0 -> Availability.AVAILABLE
-            s.occupied > 0 -> Availability.OCCUPIED
-            else -> Availability.UNKNOWN
+            age > SHOW_MAX_AGE_MS -> StatusShown.TooOld(age)
+            etaS > SHOW_MAX_ETA_S -> StatusShown.TooFarAhead(age)
+            s.free > 0 -> StatusShown.Reported(Availability.AVAILABLE, age)
+            s.occupied > 0 -> StatusShown.Reported(Availability.OCCUPIED, age)
+            s.outOfService > 0 && s.unknown == 0 -> StatusShown.Reported(Availability.OUT_OF_SERVICE, age)
+            else -> StatusShown.Reported(Availability.UNKNOWN, age)
         }
     }
+}
+
+/** What a stop's availability line says ([AvailabilityPolicy.explain]); ages in ms. */
+sealed interface StatusShown {
+    /** The driver has not downloaded the statuses. */
+    data object NotChecked : StatusShown
+
+    /** Downloaded, but nothing published for this station's points. */
+    data object NoReport : StatusShown
+
+    /** The newest report is older than [AvailabilityPolicy.SHOW_MAX_AGE_MS]: not used, said as too old. */
+    data class TooOld(val ageMs: Long) : StatusShown
+
+    /** A recent report, for a stop reached too late for it to mean anything. */
+    data class TooFarAhead(val ageMs: Long) : StatusShown
+
+    /** A recent report for a near stop, shown with its age, never as a promise. */
+    data class Reported(val availability: Availability, val ageMs: Long) : StatusShown
 }

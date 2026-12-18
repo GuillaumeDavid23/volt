@@ -15,12 +15,60 @@ object ChargerNames {
     /** « Zunder/294918 »: an operator name, a slash and a reference with digits (IRVE row, Royan 17/12). */
     private val OPERATOR_REF = Regex("^[\\p{L}][\\p{L} .&'-]*/[A-Za-z0-9*_\\-]*\\d{3,}[A-Za-z0-9*_\\-]*$")
 
+    /**
+     * The name to show. A real station name first, without a trailing country (« Le Mans, France »: Tesla rows name
+     * the town only, so the operator goes before it, « Tesla — Le Mans »). A name that is an identifier becomes
+     * « operator — town » when the [town] is known, else the operator alone ([operator]: « Lidl France » → « Lidl »).
+     */
     @JvmStatic
-    fun readable(name: String?, network: String?): String? {
-        val n = name?.trim().orEmpty()
-        val shown = if (n.isEmpty() || isIdentifier(n)) network?.trim()?.ifEmpty { null } else n
-        return shown?.let(::tidy)
+    @JvmOverloads
+    fun readable(name: String?, network: String?, town: String? = null): String? {
+        var n = name?.trim().orEmpty()
+        val country = COUNTRY_SUFFIX.find(n)
+        if (country != null) n = n.substring(0, country.range.first).trim()
+        val op = operator(network)
+        val place = town?.trim()?.ifEmpty { null }?.let(::tidy)
+        return when {
+            n.isEmpty() || isIdentifier(n) -> op?.let { o -> place?.let { "$o$DASH$it" } ?: o }
+            country != null && op != null && !n.contains(op, ignoreCase = true) -> "$op$DASH${tidy(n)}"
+            else -> tidy(n)
+        }
     }
+
+    /**
+     * The operator as a driver reads it: none for a numeric reference (« 692 », IZIVIA rows), without the country
+     * or the company form (« Lidl France » → « Lidl », « IONITY GMBH » → « Ionity »).
+     */
+    @JvmStatic
+    fun operator(network: String?): String? {
+        var n = network?.trim().orEmpty()
+        if (n.isEmpty() || n.none { it.isLetter() } || isIdentifier(n)) return null
+        while (true) {
+            val stripped = OPERATOR_SUFFIX.replace(n, "").trim()
+            if (stripped == n || stripped.none { it.isLetter() }) break
+            n = stripped
+        }
+        return tidy(n)
+    }
+
+    /**
+     * The network of an IRVE row: some publish a numeric reference as the brand (« 692 » for « IZIVIA FAST -
+     * McDonald's - Saumur »). Then the first part of a « brand - place » name is the brand, else there is none.
+     */
+    @JvmStatic
+    fun network(raw: String?, name: String?): String? {
+        val n = raw?.trim().orEmpty()
+        if (n.any { it.isLetter() }) return n
+        val head = name?.substringBefore(" - ", "")?.trim().orEmpty()
+        return head.takeIf { it.any { c -> c.isLetter() } && !isIdentifier(it) }
+    }
+
+    private const val DASH = " — "
+    private val COUNTRY_SUFFIX = Regex(",\\s*France$", RegexOption.IGNORE_CASE)
+    private val OPERATOR_SUFFIX = Regex(
+        "\\s+(France|GmbH|SAS|SASU|SA|SARL|SNC|S\\.A\\.S\\.?|S\\.A\\.?)$",
+        RegexOption.IGNORE_CASE,
+    )
 
     /**
      * « IONITY AIRE DE BAPAUME » → « Ionity Aire de Bapaume ». Only for text without any lower-case letter. Likely
@@ -65,7 +113,7 @@ object ChargerNames {
     private val ACRONYMS = setOf("SDE", "EDF", "ZAC", "SNCF", "SIEML", "SYDEV", "SDEY", "SDET", "FDEE", "SIEDA", "SDEC")
 
     @JvmStatic
-    fun readable(station: ChargingStation): String? = readable(station.name, station.network)
+    fun readable(station: ChargingStation): String? = readable(station.name, station.network, station.town)
 
     internal fun isIdentifier(name: String): Boolean {
         if (UUID_PART.containsMatchIn(name)) return true

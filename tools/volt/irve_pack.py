@@ -9,7 +9,8 @@ Usage: python3 -I tools/volt/irve_pack.py irve.csv android/app/src/main/assets/v
 The pack is gzip-compressed TSV. It is not named .gz because aapt would unpack and rename it in the APK.
 
 One row per station (id_station_itinerance), points of charge aggregated:
-id, lat, lon, max_kw, connectors (C=CCS, T=Type 2, H=CHAdeMO), points, network, name, card (1/0/empty), pricing
+id, lat, lon, max_kw, connectors (C=CCS, T=Type 2, H=CHAdeMO), points, network, name, card (1/0/empty), pricing,
+town (consolidated_commune; packs built before Alpha 4 campaign 3 have no town column)
 Stations with "Accès réservé" are dropped: they are not open to the public.
 
 The app converts the same CSV on the phone with IrveCsv.kt (android/libs/ev): keep both in sync.
@@ -54,8 +55,11 @@ def main(src, dst):
             newest = max(newest, row["datagouv_last_modified"])
             s = stations.setdefault(sid, {
                 "lat": lat, "lon": lon, "kw": 0.0, "conn": set(), "pdc": set(),
-                "network": clean(row["nom_enseigne"] or row["nom_operateur"]),
+                # A numeric brand ("692") is a reference, not a name: the operator then.
+                "network": clean(row["nom_enseigne"] if any(c.isalpha() for c in row["nom_enseigne"])
+                                 else row["nom_operateur"]),
                 "name": clean(row["nom_station"]), "card": None, "pricing": clean(row["tarification"])[:PRICING_MAX],
+                "town": clean(row.get("consolidated_commune", "")),
             })
             kw = power_kw(row["puissance_nominale"])
             if kw:
@@ -80,7 +84,7 @@ def main(src, dst):
             card = "" if s["card"] is None else ("1" if s["card"] else "0")
             conn = "".join(sorted(s["conn"]))
             out.write(f"{sid}\t{s['lat']:.5f}\t{s['lon']:.5f}\t{s['kw']:g}\t{conn}\t{len(s['pdc'])}\t"
-                      f"{s['network']}\t{s['name']}\t{card}\t{s['pricing']}\n")
+                      f"{s['network']}\t{s['name']}\t{card}\t{s['pricing']}\t{s['town']}\n")
 
 
 if __name__ == "__main__":

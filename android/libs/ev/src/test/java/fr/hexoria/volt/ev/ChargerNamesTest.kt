@@ -8,7 +8,8 @@ import org.junit.Test
 class ChargerNamesTest {
     @Test
     fun identifiersBecomeTheNetwork() {
-        assertEquals("Lidl France", ChargerNames.readable("LFR3108EVCP02", "Lidl France"))
+        // Campaign 3: the operator without its country (« Lidl France » was shown as a name).
+        assertEquals("Lidl", ChargerNames.readable("LFR3108EVCP02", "Lidl France"))
         assertEquals("Tohmo", ChargerNames.readable("Tohmo/83989879-7b90-4f9a-92b8-570ba48ec927", "Tohmo"))
         assertEquals("Ionity", ChargerNames.readable("FR*ION*E12345", "Ionity"))
         assertNull(ChargerNames.readable("LFR3108EVCP02", null))
@@ -82,5 +83,44 @@ class ChargerNamesTest {
             listOf("Zunder/294918", "Aire de Risle et Charentonne", "Zunder/111222", "Aire voisine"),
             named.map { it.name },
         )
+    }
+
+    /** Campaign 3 (Royan): « Lidl France » and « Le Mans, France » shown as names, « 692 » as an operator. */
+    @Test
+    fun operatorAndTownWhenTheNameSaysNothing() {
+        assertEquals("Lidl — Alençon", ChargerNames.readable("LFR0710EVCP02", "Lidl France", "ALENÇON"))
+        assertEquals("Tesla — Le Mans", ChargerNames.readable("Le Mans, France", "Tesla"))
+        assertEquals("Le Mans", ChargerNames.readable("Le Mans, France", null))
+        // The name already carries the operator: no repetition.
+        assertEquals(
+            "SIGEIF - 28 bis Avenue Henri Barbusse, 92220 Bagneux",
+            ChargerNames.readable("SIGEIF - 28 bis Avenue Henri Barbusse, 92220 Bagneux, France", "SIGEIF"),
+        )
+        // A real name is kept, the town is not added.
+        assertEquals(
+            "Relais la Dentelle d'Alencon",
+            ChargerNames.readable("Relais la Dentelle d'Alencon", "X", "Alençon"),
+        )
+    }
+
+    @Test
+    fun operatorsAreReadable() {
+        assertNull(ChargerNames.operator("692"))
+        assertNull(ChargerNames.operator(" "))
+        assertEquals("Lidl", ChargerNames.operator("Lidl France"))
+        assertEquals("Ionity", ChargerNames.operator("IONITY GMBH"))
+        assertEquals("TotalEnergies Charge Rapide", ChargerNames.operator("TotalEnergies Charge Rapide"))
+        assertEquals("France", ChargerNames.operator("France"))
+    }
+
+    @Test
+    fun aNumericNetworkTakesTheBrandOfTheName() {
+        assertEquals("IZIVIA FAST", ChargerNames.network("692", "IZIVIA FAST - McDonald's - Saumur"))
+        assertNull(ChargerNames.network("692", "Station sans marque"))
+        assertNull(ChargerNames.network("", null))
+        assertEquals("Tesla", ChargerNames.network("Tesla", "Le Mans, France"))
+        val row = "FRIZFPFAST164\t47.26510\t-0.09212\t150\tCT\t6\t692\tIZIVIA FAST - McDonald's - Saumur\t0\t"
+        assertEquals("IZIVIA FAST", IrvePack.parse(row)!!.network)
+        assertEquals("Saumur", IrvePack.parse("$row\tSaumur")!!.town)
     }
 }

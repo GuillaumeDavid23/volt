@@ -10,6 +10,7 @@ import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.sdk.bookmarks.data.MapObject
 import fr.hexoria.volt.app.VoltRouteCharging
+import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargerSummary
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VoltVehicle
@@ -40,7 +41,7 @@ object VoltChargerCard {
         val ctx = card.context
         card.findViewById<TextView>(R.id.volt_charger_title).text = title(ctx, summary)
         card.findViewById<TextView>(R.id.volt_charger_network).text =
-            summary.network ?: ctx.getString(R.string.volt_charger_network_unknown)
+            ChargerNames.operator(summary.network) ?: ctx.getString(R.string.volt_charger_network_unknown)
         card.findViewById<TextView>(R.id.volt_charger_power).text = power(ctx, summary)
         card.findViewById<TextView>(R.id.volt_charger_power_class).setText(powerClassLabel(summary.powerClass))
         card.findViewById<TextView>(R.id.volt_charger_points).text =

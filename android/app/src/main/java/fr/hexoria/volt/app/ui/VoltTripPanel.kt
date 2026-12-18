@@ -306,7 +306,7 @@ object VoltTripPanel {
     private fun showDetails(ctx: Context, name: String, stop: ChargeStop?) {
         val s = stop?.stationOnRoute?.station
         val lines = listOfNotNull(
-            s?.network ?: ctx.getString(R.string.volt_charger_network_unknown),
+            ChargerNames.operator(s?.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
             s?.let { ctx.getString(R.string.volt_charger_power_kw, it.maxPowerKw.roundToInt().toString()) },
             s?.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
             s?.cardPayment?.let {

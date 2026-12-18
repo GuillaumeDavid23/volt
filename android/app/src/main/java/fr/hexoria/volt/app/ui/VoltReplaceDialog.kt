@@ -56,7 +56,7 @@ object VoltReplaceDialog {
         val s = c.station.station
         val head = listOfNotNull(
             ChargerNames.readable(s) ?: ctx.getString(R.string.volt_charger_generic_name),
-            s.network?.takeIf { it.isNotBlank() && it != ChargerNames.readable(s) },
+            ChargerNames.operator(s.network)?.takeIf { ChargerNames.readable(s)?.contains(it) != true },
             ctx.getString(R.string.volt_charger_power_kw, s.maxPowerKw.roundToInt().toString()),
         ).joinToString(SEP)
         val time = when {

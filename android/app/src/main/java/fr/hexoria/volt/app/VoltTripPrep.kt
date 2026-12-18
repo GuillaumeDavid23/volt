@@ -822,7 +822,7 @@ object VoltTripPrep {
         )
         val subtitle = context.getString(
             R.string.volt_stop_subtitle,
-            s.network ?: "",
+            ChargerNames.operator(s.network) ?: "",
             s.maxPowerKw.roundToInt(),
             stop.arrivalSocPercent.roundToInt(),
             stop.departureSocPercent.roundToInt(),

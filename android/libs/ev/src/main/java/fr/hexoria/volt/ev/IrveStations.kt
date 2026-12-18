@@ -71,7 +71,7 @@ object IrvePack {
             maxPowerKw = kw,
             connectors = connectors,
             pointCount = f[5].toIntOrNull(),
-            network = f[6].ifBlank { null },
+            network = ChargerNames.network(f[6], f[7]),
             pricing = f[9].ifBlank { null },
             cardPayment = when (f[8]) {
                 "1" -> true
@@ -79,8 +79,12 @@ object IrvePack {
                 else -> null
             },
             source = SOURCE,
+            // Optional eleventh column (packs built since Alpha 4 campaign 3).
+            town = f.getOrNull(TOWN)?.trim()?.ifEmpty { null },
         )
     }
+
+    private const val TOWN = 10
 }
 
 /** Fixed-size lat/lon grid over a station list; good enough for a country-sized set. */

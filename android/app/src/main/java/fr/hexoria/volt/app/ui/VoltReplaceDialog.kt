@@ -37,10 +37,12 @@ object VoltReplaceDialog {
             val builder = MaterialAlertDialogBuilder(ctx)
                 .setTitle(ctx.getString(R.string.volt_replace_title, name))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.volt_replace_auto) { _, _ -> letVoltNavChoose(stationId) }
             if (choices.isEmpty()) {
+                // No other charger keeps the trip possible: « Laisser VoltNav choisir » would only take this one off
+                // (campaign 6 C1).
                 builder.setMessage(R.string.volt_replace_none)
             } else {
+                builder.setNeutralButton(R.string.volt_replace_auto) { _, _ -> letVoltNavChoose(stationId) }
                 builder.setItems(choices.map { line(ctx, it) }.toTypedArray()) { _, which ->
                     if (!VoltTripPrep.replaceStop(stationId, choices[which])) {
                         Toast.makeText(ctx, R.string.volt_replace_failed, Toast.LENGTH_LONG).show()

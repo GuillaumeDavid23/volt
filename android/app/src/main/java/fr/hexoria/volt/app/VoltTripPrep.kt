@@ -31,6 +31,7 @@ import fr.hexoria.volt.ev.cost.RouteFacts
 import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.BatteryInput
+import fr.hexoria.volt.ev.trip.ExclusionRescue
 import fr.hexoria.volt.ev.trip.FirstCharger
 import fr.hexoria.volt.ev.trip.PlanCheck
 import fr.hexoria.volt.ev.trip.PlanCheckResult
@@ -262,6 +263,7 @@ object VoltTripPrep {
     }
 
     private var repairedFor: Int? = null
+    private var strippedFor: Int? = null
 
     /**
      * The route through the chargers was not built. Never a stalled screen: the stops are put back once from a clean
@@ -269,9 +271,20 @@ object VoltTripPrep {
      * the route shown without VoltNav's stops. Missing maps are left to the maps sheet, which builds again.
      */
     private fun onRouteFailed(resultCode: Int) {
-        val finalizing = prep.state as? PrepState.Finalizing ?: return
         if (!applies() || Framework.nativeIsRouteBuilding() || resultCode == ResultCodes.NEED_MORE_MAPS) return
         val ctx = appContext ?: return
+        val finalizing = prep.state as? PrepState.Finalizing
+        if (finalizing == null) {
+            // A routing option changed under a ready plan (« éviter les péages », campaign 6 C6): its chargers may be
+            // out of reach on the new roads. Once, the route is built again without VoltNav's stops and planned anew.
+            val gen = prep.state.generation
+            if (VoltAutoStops.ahead().isEmpty() || strippedFor == gen) return
+            strippedFor = gen
+            Log.w(TAG, "Route through the chargers failed after an option change (result $resultCode): planning again")
+            expected = null
+            apply(ctx, emptyList())
+            return
+        }
         val gen = finalizing.generation
         expected = null
         Log.w(TAG, "Route through the chargers failed (result $resultCode)")
@@ -324,7 +337,8 @@ object VoltTripPrep {
     private fun start(corridor: RouteCorridor, hasAutoStops: Boolean) {
         val ctx = appContext ?: return
         val finish = finishKey()
-        if (VoltDriverChoices.forDestination(ctx, finish)) {
+        val from = Framework.nativeGetRoutePoints().firstOrNull()?.let { it.mLat to it.mLon }
+        if (VoltDriverChoices.forDestination(ctx, finish, from)) {
             VoltStopReplace.forget()
             resuming = null
             VoltRouteAlternatives.forget()
@@ -422,12 +436,16 @@ object VoltTripPrep {
             val t1 = SystemClock.elapsedRealtime()
             val planner = EVRoutePlanner(vehicle, estimator)
             // A report can be wrong: never let it make the trip impossible.
-            val plan = planner.plan(corridor.segments, soc, stations, priced).takeIf { it.feasible || stations == all }
+            val first = planner.plan(corridor.segments, soc, stations, priced).takeIf { it.feasible || stations == all }
                 ?: planner.plan(corridor.segments, soc, all, priced)
+            val (plan, released) = ExclusionRescue.choose(first, left) {
+                planner.plan(corridor.segments, soc, along, priced)
+            }
             trace.planned(t1 - t0, plan)
             val why = ChargeChoiceExplainer.explain(planner, corridor.segments, soc, stations, priced, plan)
             val rescue = if (plan.feasible) null else VoltTripInputs.firstCharger(corridor, soc, ends)
             main.post {
+                if (released.isNotEmpty()) VoltDriverChoices.release(ctx, released)
                 if (prep.isCurrent(gen)) {
                     reasons = why
                     firstCharger = rescue

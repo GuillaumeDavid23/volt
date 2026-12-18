@@ -20,8 +20,16 @@ internal object VoltDriverChoices {
     val choices = DriverChoices()
 
     /** The trip goes to [key]: true when the destination changed (choices then read back from disk, or none). */
-    fun forDestination(context: Context, key: String?): Boolean =
-        choices.forDestination(key, prefs(context).getString(KEY, null), System.currentTimeMillis())
+    fun forDestination(context: Context, key: String?, from: Pair<Double, Double>? = null): Boolean =
+        choices.forDestination(key, prefs(context).getString(KEY, null), System.currentTimeMillis(), from)
+
+    /** Excluded chargers the only feasible plan needs come back ([DriverChoices.release]). */
+    fun release(context: Context, ids: Collection<String>) {
+        val back = choices.release(ids)
+        if (back.isEmpty()) return
+        Log.w(TAG, "Excluded chargers $back are needed for a feasible trip: proposed again")
+        changed(context)
+    }
 
     /** The choices changed: written at once (commit: the next line may be a kill). */
     fun changed(context: Context) {

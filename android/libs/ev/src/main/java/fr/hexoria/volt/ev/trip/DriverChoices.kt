@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev.trip
 
+import fr.hexoria.volt.ev.Geo
+
 /**
  * The chargers the driver chose for one destination: pinned with « Remplacer », taken off with « Retirer » or
  * replaced, and those left out by VoltNav itself (long road detour, clash with a route point). They belong to the
@@ -13,6 +15,9 @@ class DriverChoices {
     var destination: String? = null
         private set
 
+    /** Where the trip for these choices left from, when known (lat to lon). */
+    private var origin: Pair<Double, Double>? = null
+
     private val pinnedIds = LinkedHashSet<String>()
     private val excludedIds = LinkedHashSet<String>()
 
@@ -24,12 +29,17 @@ class DriverChoices {
      * on disk, [encode]) when they are for [key] and not older than [MAX_AGE_MS], else from nothing. True when the
      * destination changed.
      */
-    fun forDestination(key: String?, saved: String?, nowMs: Long): Boolean {
+    fun forDestination(key: String?, saved: String?, nowMs: Long, from: Pair<Double, Double>? = null): Boolean {
         if (key == destination) return false
         pinnedIds.clear()
         excludedIds.clear()
         destination = key
-        val back = saved?.let { decode(it) }?.takeIf { it.destination == key && nowMs - it.savedAtMs in 0..MAX_AGE_MS }
+        origin = from
+        // Another trip to the same place (another departure, campaign 6 C2) does not inherit these choices: only the
+        // same trip coming back after a process death does.
+        val back = saved?.let { decode(it) }?.takeIf {
+            it.destination == key && nowMs - it.savedAtMs in 0..MAX_AGE_MS && sameDeparture(it.origin, from)
+        }
         back?.let {
             pinnedIds += it.pinned
             excludedIds += it.excluded
@@ -60,6 +70,16 @@ class DriverChoices {
         pinnedIds -= newId
     }
 
+    /**
+     * Excluded chargers that the only feasible plan needs ([ids]): never let an exclusion make the trip impossible
+     * (campaign 6 C1/C5). Returns those taken off the excluded list.
+     */
+    fun release(ids: Collection<String>): List<String> {
+        val back = ids.filter { it in excludedIds }
+        excludedIds -= back.toSet()
+        return back
+    }
+
     /** « Retirer », or VoltNav leaving a charger out: never proposed again for this destination. */
     fun exclude(id: String) {
         excludedIds += id
@@ -78,15 +98,17 @@ class DriverChoices {
 
     fun clear() {
         destination = null
+        origin = null
         pinnedIds.clear()
         excludedIds.clear()
     }
 
-    /** One line « destination|savedAt|pinned,…|excluded,… », null when there is nothing to keep. */
+    /** One line « destination|savedAt|pinned,…|excluded,…|lat;lon », null when there is nothing to keep. */
     fun encode(nowMs: Long): String? {
         val key = destination ?: return null
         if (pinnedIds.isEmpty() && excludedIds.isEmpty()) return null
-        return listOf(key, nowMs.toString(), pinnedIds.joinToString(","), excludedIds.joinToString(","))
+        val from = origin?.let { (lat, lon) -> "$lat;$lon" }.orEmpty()
+        return listOf(key, nowMs.toString(), pinnedIds.joinToString(","), excludedIds.joinToString(","), from)
             .joinToString("|")
     }
 
@@ -95,20 +117,35 @@ class DriverChoices {
         val savedAtMs: Long,
         val pinned: List<String>,
         val excluded: List<String>,
+        val origin: Pair<Double, Double>?,
     )
 
     companion object {
         /** As long as an interrupted trip is offered again ([ResumePolicy.MAX_AGE_MS]). */
         const val MAX_AGE_MS = ResumePolicy.MAX_AGE_MS
 
-        private const val FIELDS = 4
+        /** Two departures closer than this are the same trip's (a position fix moves a little between launches). */
+        const val SAME_DEPARTURE_KM = 2.0
+
+        private const val LEGACY_FIELDS = 4
+        private const val FIELDS = 5
+
+        private fun sameDeparture(saved: Pair<Double, Double>?, now: Pair<Double, Double>?): Boolean {
+            if (saved == null || now == null) return true
+            return Geo.distanceKm(saved.first, saved.second, now.first, now.second) <= SAME_DEPARTURE_KM
+        }
 
         private fun decode(line: String): Saved? {
             val f = line.trim().split('|')
-            if (f.size != FIELDS) return null
+            if (f.size != FIELDS && f.size != LEGACY_FIELDS) return null
             val time = f[1].toLongOrNull() ?: return null
             fun ids(s: String) = s.split(',').filter { it.isNotBlank() }
-            return Saved(f[0], time, ids(f[2]), ids(f[3]))
+            val from = f.getOrNull(FIELDS - 1)?.split(';')?.takeIf { it.size == 2 }?.let { p ->
+                val lat = p[0].toDoubleOrNull()
+                val lon = p[1].toDoubleOrNull()
+                if (lat != null && lon != null) lat to lon else null
+            }
+            return Saved(f[0], time, ids(f[2]), ids(f[3]), from)
         }
     }
 }

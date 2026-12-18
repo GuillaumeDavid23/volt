@@ -14,43 +14,35 @@ Rien ici n'est un avis juridique.
 |---|---|
 | Réglé (11) | 2, 6, 7, 8, 9, 14, 17*, 20 (GitHub), 21, 30, 31 |
 | Technique, à finir par Claude (7) | 3 (technique), 10, 11, 18, 20 (Hugging Face, Organic Maps), 26, 33 |
-| Décision ou action de Guillaume (17) | 1, 3 (domaine), 4, 5, 12, 13, 15, 16, 19, 22, 23, 24, 25, 27, 28, 29, 32 |
+| Décision ou action de Guillaume (17, dont 3 et 4 déjà tranchés : 15 restent) | 1, 3 (domaine), 4, 5, 12, 13, 15, 16, 19, 22, 23, 24, 25, 27, 28, 29, 32 |
 
 Les points 3 et 20 apparaissent dans deux catégories, d'où 35 entrées pour 33 points. \* 17 : base légale proposée dans le texte (intérêt légitime + interrupteur), une simple confirmation suffit.
 
-## Décisions de Guillaume, par ordre d'urgence
+## Liste consolidée des 17 points qui demandaient Guillaume (état au 18/12, 21 h 45)
 
-### Avant toute publication du site
+Deux sont déjà tranchés : le domaine (point 3, `volt.hexoria.fr`) et l'adresse de contact (point 4, `contact@volt.hexoria.fr`, que Guillaume crée). Il en reste **15**, rangés par échéance. Les mentions légales restent en brouillon jusqu'au point 12.
 
-| # | Sujet | Ce qu'il faut | Recommandation |
-|---|---|---|---|
-| 4 | Adresse de contact | Créer `contact@volt.hexoria.fr` (inscrite dans les pages comme « proposée, pas encore opérationnelle ») et la tester | Un alias de la boîte Hexoria ; ajouter l'enregistrement MX de `volt.hexoria.fr` chez le registrar |
-| 3 | Domaine unique | **Décidé le 18/12 à 21 h 31 : `volt.hexoria.fr`** pour le site, la politique, le contact et les liens d'app, à côté de la télémétrie (`/telemetrie/`, inchangée) | Rien à faire de plus ; l'URL de la politique sera `https://volt.hexoria.fr/confidentialite` |
-| 12 | Identité d'Hexoria | Un extrait Kbis ou RNE récent | Vérifier dénomination, capital, siège, RCS, TVA, téléphone ; je corrige les pages ensuite |
-| 13 | Hébergeur | Lire l'entité sur le contrat ou une facture IONOS, plus son téléphone (obligatoire) | Me transmettre l'entité exacte ; le téléphone de l'entité se trouve ensuite sur ses mentions légales |
-| 16 | Délégué à la protection des données | Confirmer qu'aucun n'est désigné | Aucun : l'activité ne suit pas les personnes à grande échelle |
-| 19 | Conservation des rapports et messages reçus | Fixer une durée | 12 mois au plus, ou suppression dès la correction |
+| # | Échéance | Sujet | Ce qu'il faut de Guillaume | Ma recommandation |
+|---|---|---|---|---|
+| 3 | — | Domaine unique | **Tranché** : `volt.hexoria.fr` | — |
+| 4 | Avant le site | Adresse de contact | **Décidé** : créer `contact@volt.hexoria.fr` (MX de `volt.hexoria.fr` à ajouter) et me dire quand elle fonctionne | Je retire alors la mention « pas encore opérationnelle » |
+| 12 | Avant le site | Identité d'Hexoria | Un extrait Kbis ou RNE récent | Je corrige les mentions légales ensuite et retire le brouillon |
+| 13 | Avant le site | Hébergeur | L'entité IONOS du contrat ou d'une facture | Je complète le nom, l'adresse et le téléphone (obligatoire) |
+| 16 | Avant le site | Délégué à la protection des données | Confirmer « aucun » | Aucun |
+| 19 | Avant le site | Conservation des messages et rapports reçus | Une durée | 12 mois au plus, ou dès la correction |
+| 1 | Avant Play (test fermé) | Licence des cartes Organic Maps | Demander l'accord écrit, ou attendre nos propres cartes | Écrire à Organic Maps maintenant, en parallèle du pilote de cartes ; seul point vraiment bloquant pour Play |
+| 5 | Avant Play (test fermé) | Formulaire Sécurité des données | Le saisir dans la Play Console | Après la capture réseau, avec les réponses de l'audit §7 |
+| 22 | Avant Play (test fermé) | Tranche d'âge | La choisir dans la Play Console | Adultes |
+| 27 | Avant toute diffusion publique | OBDb | Prévenir le projet | Je rédige le message, tu l'envoies |
+| 28 | Avant toute diffusion publique | Voix « Estelle » (Kyutai) | Envoyer le courriel préparé | Voix éteinte par défaut en attendant |
+| 29 | Avant toute diffusion publique | Tarifs de péage non officiels | Garder ou retirer | Garder avec la mention « estimation, source non officielle » |
+| 32 | Quand l'adresse existe | Accès au test privé | Ouvrir ou non une inscription | Rester fermé tant que le test se fait entre proches |
+| 15 | Avant une offre payante | Marque VoltNav | Recherche d'antériorité puis dépôt | INPI ou EUIPO ; d'ici là les CGU ne parlent pas de marque déposée |
+| 23 | Avant une offre payante | Clause de responsabilité des CGU | Relecture par un juriste | — |
+| 24 | Avant une offre payante | Médiateur de la consommation | En choisir un | Obligatoire avant toute vente aux particuliers |
+| 25 | Avant une offre payante | Juridiction pour les professionnels | Choisir | Tribunaux d'Amiens |
 
-### Avant le test fermé ou la publication sur Google Play
-
-| # | Sujet | Ce qu'il faut | Recommandation |
-|---|---|---|---|
-| 1 | Licence des cartes Organic Maps | Accord écrit d'Organic Maps, ou cartes produites par VoltNav | Demander l'accord maintenant (courriel à legal@organicmaps.app) tout en poursuivant le pilote de génération ; c'est le seul point vraiment bloquant pour Play |
-| 5 | Formulaire Sécurité des données | Le remplir dans la Play Console (obligatoire dès le test fermé) | Reprendre les réponses de l'audit §7 (position approximative collectée et partagée avec MET Norway, optionnelle) après la capture réseau (point 10) |
-| 22 | Tranche d'âge | La choisir dans la Play Console | Public adulte (application d'aide à la conduite) |
-| 27 | OBDb | Prévenir OBDb avant une diffusion publique | Un court message au projet, que je peux rédiger |
-| 28 | Voix « Estelle » (Kyutai) | Envoyer le courriel déjà préparé | Indispensable avant une version payante ; garder la voix éteinte par défaut en attendant |
-| 29 | Tarifs de péage | Garder ou non ce jeu de données non officiel | Le garder avec la mention « estimation, source non officielle », ou le retirer de la version publique |
-| 32 | Accès au test privé | Ouvrir ou non une inscription | Garder « pas d'inscription ouverte » tant que l'adresse de contact n'existe pas |
-
-### Avant une offre payante
-
-| # | Sujet | Recommandation |
-|---|---|---|
-| 15 | Marque VoltNav | Vérifier sa disponibilité (INPI, EUIPO) puis la déposer ; d'ici là, les CGU ne parlent pas de marque déposée |
-| 23 | Clause de responsabilité des CGU | Relecture par un juriste |
-| 24 | Médiateur de la consommation | Obligatoire avant toute vente aux particuliers ; à choisir à ce moment-là |
-| 25 | Juridiction pour les professionnels | Tribunaux d'Amiens |
+Point 17 (base légale de la météo) : intérêt légitime avec opposition par l'interrupteur, déjà inscrit ; une confirmation suffit, il n'est pas compté ici.
 
 ## Réglé
 

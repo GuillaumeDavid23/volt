@@ -2088,6 +2088,14 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeStopLocationFollow(JNIEn
   frm()->StopLocationFollow();
 }
 
+// Volt: route overview. Converts only; the box and its margins are computed in libs/ev (RouteOverview).
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowLatLonRect(JNIEnv *, jclass, jdouble minLat, jdouble minLon,
+                                                                       jdouble maxLat, jdouble maxLon)
+{
+  m2::RectD const rect(mercator::FromLatLon(minLat, minLon), mercator::FromLatLon(maxLat, maxLon));
+  frm()->ShowRect(m2::AnyRectD(rect), true /* animation */, false /* useVisibleViewport */);
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetSearchViewport(JNIEnv *, jclass, jdouble lat, jdouble lon,
                                                                           jint zoom)
 {

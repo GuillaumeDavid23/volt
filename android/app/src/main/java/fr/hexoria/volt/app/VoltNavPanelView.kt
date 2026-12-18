@@ -19,7 +19,8 @@ import fr.hexoria.volt.ev.nav.NavDisplay
 object VoltNavPanelView {
     /**
      * Wires the Volt commands of the panel once. [toggle] opens or folds the commands, [voiceSettings] opens the
-     * voice instructions settings (the same entry as when no voice is available).
+     * voice instructions settings (the same entry as when no voice is available). Overview and routes fold the
+     * commands first, so the map (or the preparation) is seen at once.
      */
     @JvmStatic
     fun install(activity: Activity, root: View, toggle: Runnable, voiceSettings: Runnable) {
@@ -28,6 +29,14 @@ object VoltNavPanelView {
         root.findViewById<View>(R.id.volt_nav_cell_now).setOnClickListener(vehicle)
         root.findViewById<View>(R.id.volt_nav_more).setOnClickListener { toggle.run() }
         root.findViewById<View>(R.id.volt_nav_cmd_voice_settings).setOnClickListener { voiceSettings.run() }
+        root.findViewById<View>(R.id.volt_nav_cmd_overview).setOnClickListener {
+            toggle.run()
+            VoltNavOverview.show(activity)
+        }
+        root.findViewById<View>(R.id.volt_nav_cmd_routes).setOnClickListener {
+            toggle.run()
+            VoltNavRoutes.reopen()
+        }
         root.findViewById<View>(R.id.volt_nav_cmd_search).setOnClickListener {
             toggle.run()
             // The map search button opens the along-route search (charging, parking, food, any place); a place found

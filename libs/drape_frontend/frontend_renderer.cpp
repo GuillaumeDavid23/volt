@@ -1553,7 +1553,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
         m_selectionShape->SetPosition(m_myPositionController->Position());
         m_selectionShape->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues);
       }
-      else if (selectedObject == SelectionShape::OBJECT_POI)
+      else if (selectedObject == SelectionShape::OBJECT_POI && m_selectionShape->HasSelectionGeometry())
       {
         m_selectionShape->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues);
       }
@@ -1567,8 +1567,11 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     m_gpsTrackRenderer->RenderTrack(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(),
                                     m_frameValues);
 
+    // The VoltNav pin of a selected place goes above labels and icons, like the selected track marker.
     if (m_selectionShape && (m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_USER_MARK ||
-                             m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_TRACK))
+                             m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_TRACK ||
+                             (m_selectionShape->GetSelectedObject() == SelectionShape::OBJECT_POI &&
+                              !m_selectionShape->HasSelectionGeometry())))
     {
       m_selectionShape->Render(m_context, make_ref(m_gpuProgramManager), modelView, GetCurrentZoom(), m_frameValues);
     }

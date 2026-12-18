@@ -18,6 +18,7 @@ Layout under ROOT (default /srv/voltmaps/publish, served read-only by the web se
   releases/<version>/.valid      written by activate after verification (not served)
   current -> releases/<version>  the only path clients use
   current.json                   {version, activated, previous}: small file for clients and the dashboard
+  data_version.json              [{"0": <version>}], the format the app's map storage checks
   state/events.jsonl             what happened, for the dashboard
 
 The public key (PEM, Ed25519) is given with --pubkey or VOLTMAPS_PUBKEY. The private key never
@@ -118,6 +119,12 @@ class Server:
         with open(info, "w") as f:
             json.dump({"version": version, "activated": now_iso(), "previous": previous}, f)
         os.replace(info, os.path.join(self.root, "current.json"))
+        # What the app's Storage::RunCountriesCheckAsync reads (SERVER_DATAVERSION_FILE): then it fetches
+        # maps/<version>/countries.txt and the regions under maps/<version>/ (see voltmaps.caddy).
+        dv = os.path.join(self.root, ".data_version.json.tmp")
+        with open(dv, "w") as f:
+            json.dump([{"0": int(version)}], f)
+        os.replace(dv, os.path.join(self.root, "data_version.json"))
 
     def activate(self, version):
         partial = os.path.join(self.releases, version + ".partial")

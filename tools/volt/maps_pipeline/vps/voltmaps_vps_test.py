@@ -3,6 +3,7 @@
 
 Uses real Ed25519 keys (openssl), real files and the real atomic switch."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -49,6 +50,8 @@ class SignedDistributionTest(unittest.TestCase):
             self.assertEqual(self.srv.current(), v)
         self.assertEqual(sorted(os.listdir(os.path.join(self.root, "releases"))), ["261201", "261218"])
         self.assertEqual(self.srv.verify(None), 0)
+        with open(os.path.join(self.root, "data_version.json")) as f:
+            self.assertEqual(json.load(f), [{"0": 261218}])
 
     def test_altered_file_is_refused_and_previous_kept(self):
         self.upload("261201")

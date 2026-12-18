@@ -1,13 +1,22 @@
 # /opt/caddy-sites/voltmaps.caddy (imported by the shared Caddy). Static files only, read-only.
-# The app reads https://maps.<domain>/current.json then https://maps.<domain>/current/<file>.
+# Layout expected by the app's map storage (libs/platform/downloader_utils.cpp, defines.hpp):
+#   /data_version.json                 newest version            -> written by voltmaps-vps on each switch
+#   /maps/<version>/countries.txt      region tree of a version
+#   /maps/<version>/<Region>.mwm       the maps
+#   /meta.json                         server list (METASERVER_URL), static: {"servers":["https://maps.example.fr/"]}
+#   /irve/current/...                  daily charging-station packs (irve_daily.py)
 maps.example.fr {
 	root * /srv/voltmaps/publish
-	@hidden path */.* /state/*
+	@hidden path */.* /state/* */.valid
 	respond @hidden 404
+	handle_path /maps/* {
+		root * /srv/voltmaps/publish/releases
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	header /data_version.json Cache-Control "no-cache"
 	header /current.json Cache-Control "no-cache"
-	header /current/manifest.json* Cache-Control "no-cache"
-	# Release files never change once published (new version = new directory).
-	header /releases/* Cache-Control "public, max-age=31536000, immutable"
+	header /irve/current.json Cache-Control "no-cache"
 	encode zstd gzip
 	file_server
 }

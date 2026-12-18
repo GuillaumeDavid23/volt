@@ -2,23 +2,29 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
+import fr.hexoria.volt.ev.TelemetryStatus
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageEntries
@@ -27,6 +33,7 @@ import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 class VoltGarageActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltGarageFragment::class.java
@@ -43,7 +50,11 @@ class VoltGarageActivity : VoltToolbarActivity() {
 class VoltGarageFragment : Fragment() {
     private lateinit var list: LinearLayout
     private lateinit var empty: View
+    private lateinit var count: TextView
+    private lateinit var askCard: View
     private lateinit var ask: SwitchCompat
+    private lateinit var marker: VehicleMarkerView
+    private lateinit var appearance: TextView
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_garage, container, false)
@@ -52,8 +63,15 @@ class VoltGarageFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         list = view.findViewById(R.id.volt_garage_list)
         empty = view.findViewById(R.id.volt_garage_empty)
+        count = view.findViewById(R.id.volt_garage_count)
         view.findViewById<Button>(R.id.volt_garage_add).setOnClickListener { askAdd() }
+        askCard = view.findViewById(R.id.volt_garage_ask_card)
         ask = view.findViewById(R.id.volt_garage_ask)
+        marker = view.findViewById(R.id.volt_garage_marker)
+        appearance = view.findViewById(R.id.volt_garage_appearance_summary)
+        view.findViewById<View>(R.id.volt_garage_appearance).setOnClickListener {
+            startActivity(Intent(requireContext(), VehicleAppearanceActivity::class.java))
+        }
         ask.setOnCheckedChangeListener { _, checked ->
             VoltGarage.update(requireContext()) { it.copy(askBeforeEachTrip = checked) }
         }
@@ -67,26 +85,73 @@ class VoltGarageFragment : Fragment() {
     private fun render() {
         val ctx = requireContext()
         val garage = VoltGarage.get(ctx)
-        empty.visibility = if (garage.vehicles.isEmpty()) View.VISIBLE else View.GONE
+        val vehicles = garage.vehicles
+        empty.visibility = if (vehicles.isEmpty()) View.VISIBLE else View.GONE
+        count.visibility = if (vehicles.isEmpty()) View.GONE else View.VISIBLE
+        count.text = resources.getQuantityString(R.plurals.volt_garage_a45_count, vehicles.size, vehicles.size)
         // Only meaningful with a choice to make.
-        ask.visibility = if (garage.vehicles.size > 1) View.VISIBLE else View.GONE
+        askCard.visibility = if (vehicles.size > 1) View.VISIBLE else View.GONE
         ask.isChecked = garage.askBeforeEachTrip
         list.removeAllViews()
         val inflater = LayoutInflater.from(ctx)
-        for (vehicle in garage.vehicles) {
+        // The active vehicle first, as on the home screen; the others keep their order.
+        for (vehicle in vehicles.sortedByDescending { it.id == garage.selectedId }) {
             val item = inflater.inflate(R.layout.volt_garage_item, list, false)
             val active = vehicle.id == garage.selectedId
+            if (active) {
+                item.setBackgroundResource(R.drawable.bg_volt_garage_active)
+                item.findViewById<View>(R.id.volt_garage_tile).setBackgroundResource(R.drawable.bg_volt_garage_tile)
+                item.findViewById<ImageView>(R.id.volt_garage_icon).imageTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.volt_cta_icon))
+                renderLevel(item, vehicle)
+            }
             item.findViewById<TextView>(R.id.volt_garage_name).text = vehicle.name
             item.findViewById<View>(R.id.volt_garage_active).visibility = if (active) View.VISIBLE else View.GONE
             item.findViewById<TextView>(R.id.volt_garage_detail).text = describe(vehicle)
             item.findViewById<Button>(R.id.volt_garage_use).apply {
                 visibility = if (active) View.GONE else View.VISIBLE
+                contentDescription = getString(R.string.volt_garage_use) + ", " + vehicle.name
                 setOnClickListener { use(vehicle) }
             }
             item.findViewById<Button>(R.id.volt_garage_edit).setOnClickListener { askEdit(vehicle) }
             item.findViewById<Button>(R.id.volt_garage_delete).setOnClickListener { askDelete(vehicle) }
             list.addView(item)
         }
+        renderAppearance()
+    }
+
+    /**
+     * Level of the active electric vehicle and where it comes from, as the vehicle dashboard shows it: an old level
+     * carries « ? », a level that is not measured says so in its source line.
+     */
+    private fun renderLevel(item: View, vehicle: GarageVehicle) {
+        if (vehicle.battery == null) return
+        val ctx = requireContext()
+        val telemetry = VoltVehicle.snapshot()
+        val battery = telemetry.battery
+        val source = item.findViewById<TextView>(R.id.volt_garage_source)
+        source.visibility = View.VISIBLE
+        source.text = VoltBatteryUi.shortProvenance(ctx)
+        if (battery == null) return
+        val percent = battery.socPercent.roundToInt()
+        item.findViewById<View>(R.id.volt_garage_level_row).visibility = View.VISIBLE
+        item.findViewById<ProgressBar>(R.id.volt_garage_level_bar).progress = percent
+        item.findViewById<TextView>(R.id.volt_garage_level).text = getString(
+            if (telemetry.status == TelemetryStatus.STALE) R.string.volt_percent_stale else R.string.volt_percent,
+            percent,
+        )
+        if (!telemetry.measured) source.setTextColor(ContextCompat.getColor(ctx, R.color.volt_warning))
+    }
+
+    /** The position marker as navigation draws it (same painter), with its style and colour. */
+    private fun renderAppearance() {
+        val value = VehicleAppearanceStore.load(requireContext())
+        marker.setAppearance(value, animate = false)
+        appearance.text = getString(
+            R.string.volt_garage_a45_appearance,
+            getString(VehicleAppearanceFragment.styleName(value.style)),
+            getString(VehicleAppearanceFragment.colorName(value.color)),
+        )
     }
 
     /** « Électrique · batterie 46,3 kWh (source de données) · 16 kWh/100 km (estimation) ». */

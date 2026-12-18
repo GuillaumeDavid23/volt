@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.ui
 
 import android.os.Bundle
+import android.text.method.LinkMovementMethod
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -31,6 +32,8 @@ class VoltAboutFragment : Fragment() {
         link(view, R.id.volt_source, R.string.volt_url_source)
         link(view, R.id.volt_upstream, R.string.volt_url_upstream)
         link(view, R.id.volt_osm, R.string.volt_url_osm)
+        // © OpenStreetMap contributors and © Organic Maps, each with its link (map data licence).
+        view.findViewById<TextView>(R.id.volt_about_attribution).movementMethod = LinkMovementMethod.getInstance()
         view.findViewById<View>(R.id.volt_licenses).setOnClickListener {
             (requireActivity() as BaseToolbarActivity).stackFragment(
                 CopyrightFragment::class.java,

@@ -85,7 +85,7 @@ internal fun stateText(state: ConnectionState?): Int = when (state) {
 /**
  * Dashboard of the selected vehicle (Alpha 4): connection, level, VoltNav's range, energy left, and the battery health
  * and temperature only once their decoding is validated. No address, no technical wording; actions appear only when
- * nothing is read automatically. The lab and the simulator are under Advanced settings.
+ * nothing is read automatically. The labs and the simulator are under Advanced settings, in debug builds only.
  */
 class VoltVehicleFragment : Fragment() {
     private lateinit var vehicle: TextView
@@ -170,6 +170,8 @@ class VoltVehicleFragment : Fragment() {
         manual.setOnClickListener { VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() } }
         charge = view.findViewById(R.id.volt_start_charge)
         charge.setOnClickListener { startActivity(VoltChargeActivity.intent(requireContext())) }
+        // OBD2 lab, energy lab and simulator: development tools, absent from builds that may reach testers.
+        view.findViewById<View>(R.id.volt_dev_tools).visibility = if (VoltDevTools.enabled) View.VISIBLE else View.GONE
         simulation.isChecked = VoltSetup.isSimulation(requireContext())
         simulation.setOnCheckedChangeListener { button, checked ->
             VoltHaptics.toggle(button)
@@ -393,6 +395,8 @@ class VoltObdFragment : Fragment() {
         view.findViewById<Button>(R.id.volt_open_obd_lab).setOnClickListener {
             startActivity(Intent(requireContext(), ObdLabActivity::class.java))
         }
+        view.findViewById<View>(R.id.volt_obd_lab_card).visibility =
+            if (VoltDevTools.enabled) View.VISIBLE else View.GONE
         view.findViewById<Button>(R.id.volt_bluetooth_settings).setOnClickListener {
             startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         }

@@ -38,9 +38,10 @@ class VoltSettingsCards private constructor(fragment: PreferenceFragmentCompat) 
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         val position = parent.getChildAdapterPosition(view)
         if (position == RecyclerView.NO_POSITION) return
-        if (isHeader(parent, position)) {
+        if (isHeader(parent, position) || isFree(parent, position)) {
             outRect.left = headerShift
             outRect.right = headerShift
+            if (position == (parent.adapter?.itemCount ?: 0) - 1) outRect.bottom = endSpace
             return
         }
         outRect.left = inset
@@ -53,7 +54,7 @@ class VoltSettingsCards private constructor(fragment: PreferenceFragmentCompat) 
         for (i in 0 until parent.childCount) {
             val child = parent.getChildAt(i)
             val position = parent.getChildAdapterPosition(child)
-            if (position == RecyclerView.NO_POSITION || isHeader(parent, position)) continue
+            if (position == RecyclerView.NO_POSITION || isHeader(parent, position) || isFree(parent, position)) continue
             val first = position == 0 || isHeader(parent, position - 1)
             val last = isLast(parent, position)
             val top = child.top + child.translationY
@@ -91,7 +92,13 @@ class VoltSettingsCards private constructor(fragment: PreferenceFragmentCompat) 
 
     private fun isLast(parent: RecyclerView, position: Int): Boolean {
         val count = parent.adapter?.itemCount ?: 0
-        return position == count - 1 || isHeader(parent, position + 1)
+        return position == count - 1 || isHeader(parent, position + 1) || isFree(parent, position + 1)
+    }
+
+    /** Rows drawn without a card, like the map data attribution at the end of the hub. */
+    private fun isFree(parent: RecyclerView, position: Int): Boolean {
+        val adapter = parent.adapter as? PreferenceGroupAdapter ?: return false
+        return adapter.getItem(position)?.key == VoltSettings.KEY_ATTRIBUTION
     }
 
     private fun isHeader(parent: RecyclerView, position: Int): Boolean {

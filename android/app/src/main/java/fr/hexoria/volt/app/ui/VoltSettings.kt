@@ -4,8 +4,11 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.preference.ListPreference
+import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import app.organicmaps.BuildConfig
+import app.organicmaps.R
 import app.organicmaps.downloader.DownloaderActivity
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VehicleAppearanceActivity
@@ -59,13 +62,45 @@ object VoltSettings {
             "volt_test_telemetry" to VoltTelemetryActivity.intent(context),
         )
         intents.forEach { (key, intent) ->
-            fragment.findPreference<androidx.preference.Preference>(key)?.intent = intent
+            fragment.findPreference<Preference>(key)?.intent = intent
         }
-        fragment.findPreference<androidx.preference.Preference>("volt_crash_reports")?.setOnPreferenceClickListener {
+        fragment.findPreference<Preference>("volt_crash_reports")?.setOnPreferenceClickListener {
             VoltDiagnostics.share(fragment.requireActivity())
             true
         }
         bindRoutingProfile(fragment, routingProfile)
+        // Test telemetry exists only in debug builds: elsewhere the row would only say it is unavailable.
+        if (!BuildConfig.VOLT_TELEMETRY_ALLOWED) remove(fragment, "volt_test_telemetry")
+        addAttribution(fragment)
+    }
+
+    /** Key of the map data attribution at the end of the settings hub. */
+    const val KEY_ATTRIBUTION = "volt_attribution"
+
+    private fun remove(fragment: PreferenceFragmentCompat, key: String) {
+        val pref = fragment.findPreference<Preference>(key) ?: return
+        pref.parent?.removePreference(pref)
+    }
+
+    /**
+     * « Map data © OpenStreetMap contributors and © Organic Maps » at the end of the hub (licence of the map files),
+     * opening About, where both have their links. Only on the hub itself, not on the nested screens.
+     */
+    private fun addAttribution(fragment: PreferenceFragmentCompat) {
+        val screen = fragment.preferenceScreen ?: return
+        if (screen.findPreference<Preference>("volt_about") == null) return
+        if (screen.findPreference<Preference>(KEY_ATTRIBUTION) != null) return
+        val context = fragment.requireContext()
+        screen.addPreference(
+            Preference(context).apply {
+                key = KEY_ATTRIBUTION
+                layoutResource = R.layout.volt_preference_attribution
+                summary = context.getString(R.string.volt_garage_a45_attribution)
+                isPersistent = false
+                order = Int.MAX_VALUE
+                intent = Intent(context, VoltAboutActivity::class.java)
+            },
+        )
     }
 
     /**

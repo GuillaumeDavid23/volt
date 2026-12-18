@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5, garage, settings, about and offline maps screens (A3 hybrid). -->
+<resources>
+  <plurals name="volt_garage_a45_count">
+    <item quantity="one">%d vehicle</item>
+    <item quantity="other">%d vehicles</item>
+  </plurals>
+  <string name="volt_garage_a45_active">active</string>
+  <string name="volt_garage_a45_add">+ Add a vehicle</string>
+  <string name="volt_garage_a45_on_map">Vehicle on the map</string>
+  <string name="volt_garage_a45_appearance">%1$s · %2$s</string>
+  <!-- Map data attribution required by the Organic Maps map files licence; links in About. -->
+  <string name="volt_garage_a45_attribution">Map data © OpenStreetMap contributors and © Organic Maps</string>
+  <string name="volt_garage_a45_about_attribution">Map data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL license. Map files: © <a href="https://organicmaps.app/">Organic Maps</a>.</string>
+  <string name="volt_garage_a45_maps_downloaded">On this phone</string>
+  <string name="volt_garage_a45_maps_queued">In progress</string>
+  <string name="volt_garage_a45_maps_offered">Around you</string>
+  <string name="volt_garage_a45_maps_row">%1$s · %2$s</string>
+</resources>

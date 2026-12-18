@@ -76,7 +76,10 @@ object VoltChargeAvailability {
             val recent = parsed.values.count { now - it.reportedAtMs in 0..AvailabilityPolicy.SHOW_MAX_AGE_MS }
             val newest = parsed.values.maxOfOrNull { it.reportedAtMs }?.let { (now - it) / MS_PER_MIN }
             // The report time is the point's last change: most are hours old, and only recent ones are shown.
-            Log.i(TAG, "Statuses of ${parsed.size} stations; $recent reported in the last 15 min; newest $newest min old")
+            Log.i(
+                TAG,
+                "Statuses of ${parsed.size} stations; $recent reported in the last 15 min; newest $newest min old",
+            )
         } finally {
             connection.disconnect()
         }

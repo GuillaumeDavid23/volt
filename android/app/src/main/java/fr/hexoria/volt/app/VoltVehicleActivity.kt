@@ -204,7 +204,13 @@ class VoltVehicleFragment : Fragment() {
             socBar.progress = 0
         } else {
             // An old level carries « ? », as the line below it says (A7, campaign 3).
-            val format = if (telemetry.status == TelemetryStatus.STALE) R.string.volt_percent_stale else R.string.volt_percent
+            val format = if (telemetry.status ==
+                TelemetryStatus.STALE
+            ) {
+                R.string.volt_percent_stale
+            } else {
+                R.string.volt_percent
+            }
             soc.text = getString(format, battery.socPercent.roundToInt())
             socBar.progress = battery.socPercent.roundToInt()
         }

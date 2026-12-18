@@ -83,7 +83,7 @@ class Campagne3A5Test {
         assertTrue(p.state is PrepState.Finalizing)
     }
 
-    /** On the route planned, a check that misses the margins plans again: never « no charging stop » and unreachable. */
+    /** On the route planned, a check short of the margins plans again: never « no charging stop » and unreachable. */
     @Test
     fun aRouteWithoutStopsShortOfTheMarginsIsNeverShownReadyWithoutCharge() {
         val p = TripPreparation()

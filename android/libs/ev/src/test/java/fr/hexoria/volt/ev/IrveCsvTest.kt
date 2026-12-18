@@ -140,7 +140,7 @@ class IrveCsvTest {
         assertNull(IrveCsv.powerKw(""))
     }
 
-    /** Campaign 3: « 692 » shown as an operator, « Lidl France » as a name: the town is kept, a numeric brand is not. */
+    /** Campaign 3: « 692 » shown as an operator: the town is kept, a numeric brand gives way to the operator. */
     @Test
     fun aNumericBrandGivesWayToTheOperatorAndTheTownIsKept() {
         val (_, pack) = convert(row("N", "N1", "150", ccs = "true", brand = "692", town = "Saumur"))

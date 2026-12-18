@@ -1,12 +1,12 @@
 package fr.hexoria.volt.ev.charge
 
 import fr.hexoria.volt.ev.Availability
+import java.io.File
+import java.util.zip.GZIPInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
-import java.util.zip.GZIPInputStream
 
 class ChargeAvailabilityTest {
     private val csv = """

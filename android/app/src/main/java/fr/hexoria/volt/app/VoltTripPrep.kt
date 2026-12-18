@@ -339,13 +339,7 @@ object VoltTripPrep {
         val battery = batteryInput(finish)
         val key = VoltTripInputs.keyFor(appContext!!, battery)
         val current = prep.state
-        // Without stops, the route built must also be the one planned: another variant is planned on its own.
-        val samePlanned = hasAutoStops || planCorridor?.let { TripPreparation.sameRoute(it.lengthKm, corridor.lengthKm) } != false
-        val settled = when (current) {
-            is PrepState.Ready -> onRouteAsPlanned(current.plan?.stops.orEmpty(), hasAutoStops) && samePlanned
-            is PrepState.Unreachable -> !hasAutoStops && samePlanned
-            else -> false
-        }
+        val settled = settledOn(current, corridor, hasAutoStops)
         if (key == prep.key && settled) {
             notifyListeners()
             return
@@ -381,6 +375,15 @@ object VoltTripPrep {
         // A route through VoltNav's stops is not the trip's choice of routes: its variants all go by those chargers.
         VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.prefs, excluded.toSet(), !hasAutoStops)
         plan(gen, corridor, battery.socPercent, prep.prefs)
+    }
+
+    /** The current result already answers for this route: as planned, and, without stops, the route planned. */
+    private fun settledOn(current: PrepState, corridor: RouteCorridor, hasAutoStops: Boolean): Boolean {
+        // Without stops, the route built must also be the one planned: another variant is planned on its own.
+        val planned = planCorridor?.lengthKm ?: corridor.lengthKm
+        val same = hasAutoStops || TripPreparation.sameRoute(planned, corridor.lengthKm)
+        return same && (current as? PrepState.Ready)?.let { onRouteAsPlanned(it.plan?.stops.orEmpty(), hasAutoStops) }
+            ?: (current is PrepState.Unreachable && !hasAutoStops)
     }
 
     /**
@@ -567,11 +570,7 @@ object VoltTripPrep {
         if (prep.settledWithoutStops(gen, check, same)) {
             // Planned on another road, or short of the margins on this one: never « no charging stop » next to
             // « Not reachable ». The built route is planned again (its alternatives were read when it was built).
-            Log.i(
-                TAG,
-                "Route without stops: planned on ${planned?.lengthKm?.roundToInt()} km, built " +
-                    "${corridor.lengthKm.roundToInt()} km, arrival ${check.arrivalSocPercent.roundToInt()} %: planning it",
-            )
+            Log.i(TAG, "Route without stops planned again: ${corridor.lengthKm.roundToInt()} km, ${check.legs.last()}")
             planCorridor = corridor
             plan(gen, corridor, battery, prep.prefs)
             return

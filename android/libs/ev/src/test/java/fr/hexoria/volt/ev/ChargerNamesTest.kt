@@ -97,7 +97,10 @@ class ChargerNamesTest {
             ChargerNames.readable("SIGEIF - 28 bis Avenue Henri Barbusse, 92220 Bagneux, France", "SIGEIF"),
         )
         // A real name is kept, the town is not added.
-        assertEquals("Relais la Dentelle d'Alencon", ChargerNames.readable("Relais la Dentelle d'Alencon", "X", "Alençon"))
+        assertEquals(
+            "Relais la Dentelle d'Alencon",
+            ChargerNames.readable("Relais la Dentelle d'Alencon", "X", "Alençon"),
+        )
     }
 
     @Test

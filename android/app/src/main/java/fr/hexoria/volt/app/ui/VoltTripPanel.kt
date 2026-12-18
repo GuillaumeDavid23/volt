@@ -242,7 +242,12 @@ object VoltTripPanel {
         val minutes = ms / MS_PER_MIN
         return when {
             minutes < MIN_PER_HOUR -> ctx.getString(R.string.volt_age_min, minutes.toInt())
-            minutes < 2 * HOURS_PER_DAY * MIN_PER_HOUR -> ctx.getString(R.string.volt_age_h, (minutes / MIN_PER_HOUR).toInt())
+
+            minutes < 2 * HOURS_PER_DAY * MIN_PER_HOUR -> ctx.getString(
+                R.string.volt_age_h,
+                (minutes / MIN_PER_HOUR).toInt(),
+            )
+
             else -> ctx.getString(R.string.volt_age_days, (minutes / (HOURS_PER_DAY * MIN_PER_HOUR)).toInt())
         }
     }

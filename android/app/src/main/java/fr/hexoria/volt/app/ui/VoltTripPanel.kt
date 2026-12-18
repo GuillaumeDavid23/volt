@@ -25,6 +25,7 @@ import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltTripPrep
+import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
@@ -108,6 +109,7 @@ object VoltTripPanel {
             tollDetail = toll?.second,
             pricesOwn = VoltRouteCost.ownPrices(ctx),
             reasons = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList(),
+            weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->

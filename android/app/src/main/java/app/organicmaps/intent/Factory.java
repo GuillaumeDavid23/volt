@@ -9,7 +9,6 @@ import androidx.annotation.NonNull;
 import androidx.core.content.IntentCompat;
 import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
-import app.organicmaps.editor.OsmLoginActivity;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Map;
 import app.organicmaps.sdk.api.ParsedRoutingData;
@@ -135,16 +134,8 @@ public class Factory
 
         return true;
       }
-      case RequestType.OAUTH2:
-      {
-        SearchEngine.INSTANCE.cancelInteractiveSearch();
-        target.forceCloseSearchFragment();
-
-        final String oauth2code = Framework.nativeGetParsedOAuth2Code();
-        OsmLoginActivity.OAuth2Callback(target, oauth2code);
-
-        return true;
-      }
+      // VoltNav has no OpenStreetMap sign-in: an OSM OAuth callback link is ignored.
+      case RequestType.OAUTH2: return false;
 
       // Menu and Settings url types should be implemented to support deeplinking.
       case RequestType.MENU:

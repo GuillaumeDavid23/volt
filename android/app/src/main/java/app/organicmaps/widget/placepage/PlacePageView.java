@@ -55,7 +55,6 @@ import app.organicmaps.sdk.bookmarks.data.TrackRecording;
 import app.organicmaps.sdk.bookmarks.data.TrackSelectionCandidate;
 import app.organicmaps.sdk.downloader.CountryItem;
 import app.organicmaps.sdk.downloader.MapManager;
-import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.location.LocationCompatExtractor;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.SensorListener;
@@ -356,11 +355,8 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     mTvRouteRef = mFrame.findViewById(R.id.tv__place_route_ref);
     mIvRouteRef = mFrame.findViewById(R.id.iv__place_route_ref);
     mEditPlace = mFrame.findViewById(R.id.ll__place_editor);
-    mEditPlace.setOnClickListener(this);
     mAddOrganisation = mFrame.findViewById(R.id.ll__add_organisation);
-    mAddOrganisation.setOnClickListener(this);
     mAddPlace = mFrame.findViewById(R.id.ll__place_add);
-    mAddPlace.setOnClickListener(this);
     mEditTopSpace = mFrame.findViewById(R.id.edit_top_space);
     mDetailsTopSpace = mFrame.findViewById(R.id.details_top_space);
     latlon.setOnLongClickListener(this);
@@ -723,33 +719,8 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
         mIvRouteRef.setImageResource(R.drawable.ic_category_bus);
     }
 
-    if (RoutingController.get().isNavigating() || RoutingController.get().isPlanning())
-    {
-      UiUtils.hide(mEditPlace, mAddOrganisation, mAddPlace, mEditTopSpace);
-    }
-    else
-    {
-      UiUtils.showIf(Editor.nativeShouldShowEditPlace(), mEditPlace);
-      UiUtils.showIf(Editor.nativeShouldShowAddBusiness(), mAddOrganisation);
-      UiUtils.showIf(Editor.nativeShouldShowAddPlace(), mAddPlace);
-      mEditPlace.setEnabled(Editor.nativeCanEditPlace());
-      mAddOrganisation.setEnabled(Editor.nativeCanEditPlace());
-      mAddPlace.setEnabled(Editor.nativeCanEditPlace());
-      TextView mTvEditPlace = mEditPlace.findViewById(R.id.tv__editor);
-      TextView mTvAddBusiness = mAddPlace.findViewById(R.id.tv__editor);
-      TextView mTvAddPlace = mAddPlace.findViewById(R.id.tv__editor);
-      final int editPlaceButtonColor =
-          Editor.nativeCanEditPlace()
-              // VoltNav A4.5: editor rows read like the other rows of the card.
-              ? ContextCompat.getColor(getContext(), R.color.volt_on_surface)
-              : getResources().getColor(R.color.button_accent_text_disabled);
-      mTvEditPlace.setTextColor(editPlaceButtonColor);
-      mTvAddBusiness.setTextColor(editPlaceButtonColor);
-      mTvAddPlace.setTextColor(editPlaceButtonColor);
-      UiUtils.showIf(
-          UiUtils.isVisible(mEditPlace) || UiUtils.isVisible(mAddOrganisation) || UiUtils.isVisible(mAddPlace),
-          mEditTopSpace);
-    }
+    // VoltNav has no OpenStreetMap editor (privacy audit P1): its rows stay hidden.
+    UiUtils.hide(mEditPlace, mAddOrganisation, mAddPlace, mEditTopSpace);
     final boolean isTrackOrRecording = mMapObject.isTrack() || mMapObject.isTrackRecording();
     final boolean isRelationTrack = mMapObject.isTrack() && ((Track) mMapObject).isRelationTrack();
     UiUtils.hideIf(mMapObject.isTrackRecording() || isRelationTrack, mShareButton);
@@ -840,16 +811,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     UiUtils.hideIf(mMapObject.isTrackRecording() || mMapObject.isTrack(), mFrame.findViewById(R.id.ll__place_latlon));
   }
 
-  private void addOrganisation()
-  {
-    ((MwmActivity) requireActivity()).showPositionChooserForEditor(true, true);
-  }
-
-  private void addPlace()
-  {
-    ((MwmActivity) requireActivity()).showPositionChooserForEditor(false, true);
-  }
-
   /// @todo
   /// - Why ll__place_editor and ll__place_latlon check if (mMapObject == null)
 
@@ -872,12 +833,6 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
       // A workaround to make single taps toggle the bottom sheet.
       mPlacePageViewListener.onPlacePageRequestToggleState();
     }
-    else if (id == R.id.ll__place_editor)
-      ((MwmActivity) requireActivity()).showEditor();
-    else if (id == R.id.ll__add_organisation)
-      addOrganisation();
-    else if (id == R.id.ll__place_add)
-      addPlace();
     else if (id == R.id.ll__place_latlon)
     {
       // One native call: fetch the formats available here and advance to the next (wrapping). From an

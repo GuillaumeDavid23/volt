@@ -58,6 +58,8 @@ object VoltTripSheetView {
         val tollDetail: String? = null,
         val pricesOwn: Boolean = false,
         val reasons: List<String> = emptyList(),
+        /** Where the weather of the estimate comes from (« Météo : prévisions MET Norway »), privacy audit P4. */
+        val weatherNote: String? = null,
         val carMaxKw: Int? = null,
         val stopCost: (TripSheet.Step.Charge) -> String? = { null },
         val availability: (TripSheet.Step.Charge) -> String? = { null },
@@ -288,8 +290,9 @@ object VoltTripSheetView {
             }
         }
         details.findViewById<TextView>(R.id.volt_trip_reasons).apply {
-            isVisible = input.reasons.isNotEmpty()
-            text = input.reasons.joinToString("\n")
+            val lines = input.reasons + listOfNotNull(input.weatherNote)
+            isVisible = lines.isNotEmpty()
+            text = lines.joinToString("\n")
         }
         details.findViewById<TextView>(R.id.volt_trip_prices).text = listOfNotNull(
             input.tollDetail,

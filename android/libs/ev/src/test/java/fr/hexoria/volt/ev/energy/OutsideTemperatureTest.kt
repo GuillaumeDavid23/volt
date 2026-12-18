@@ -66,6 +66,17 @@ class OutsideTemperatureTest {
         assertEquals(WeatherSource.FORECAST, none.second)
     }
 
+    /** Online weather turned off (privacy audit P4): no forecast at all, the car's reading first, then the season. */
+    @Test
+    fun withOnlineWeatherOffTheCarThenTheSeason() {
+        val withCar = EnergyEnvironment(measuredOutsideC = 3.0, measuredOutsideAtMs = now, departureMs = now)
+        assertEquals(WeatherSource.MEASURED, withCar.resolve(segmentAt(0.0), TripConditions()).second)
+        val withoutCar = EnergyEnvironment(departureMs = now)
+        val seasonal = withoutCar.resolve(segmentAt(0.0), TripConditions())
+        assertEquals(WeatherSource.SEASONAL_DEFAULT, seasonal.second)
+        assertEquals(SeasonalDefaults.tempC(now, lon), seasonal.first.outsideTempC, 0.0)
+    }
+
     @Test
     fun withoutAForecastTheReadingIsCarriedAndSaidSo() {
         val e = EnergyEnvironment(measuredOutsideC = 3.0, measuredOutsideAtMs = now, departureMs = now)

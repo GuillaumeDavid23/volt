@@ -16,6 +16,7 @@ import fr.hexoria.volt.app.VoltAvoidAreasActivity
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.VoltVehicleSizeActivity
+import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
@@ -69,6 +70,11 @@ object VoltSettings {
             true
         }
         bindRoutingProfile(fragment, routingProfile)
+        val weather = fragment.findPreference<SwitchPreferenceCompat>(VoltWeather.KEY_ONLINE)
+        weather?.setOnPreferenceChangeListener { pref, on ->
+            VoltWeather.onOnlineChanged(pref.context, on as Boolean)
+            true
+        }
         // Test telemetry exists only in debug builds: elsewhere the row would only say it is unavailable.
         if (!BuildConfig.VOLT_TELEMETRY_ALLOWED) remove(fragment, "volt_test_telemetry")
         addAttribution(fragment)

@@ -31,7 +31,6 @@
   <string name="volt_section_layers">Couches de la carte</string>
   <string name="volt_section_downloads">Téléchargements</string>
   <string name="volt_section_data">Données</string>
-  <string name="volt_section_account">Compte</string>
   <string name="volt_section_diagnostics">Diagnostic</string>
   <string name="volt_diagnostics_export">Partager les rapports de plantage</string>
   <string name="volt_diagnostics_export_summary">Pourquoi VoltNav s’est arrêté (plantage, blocage, mémoire), gardé sur ce téléphone. Rien n’est envoyé sans vous.</string>

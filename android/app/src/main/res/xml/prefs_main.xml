@@ -336,6 +336,11 @@
           android:summary="@string/pref_use_google_play"
           android:defaultValue="true" />
         <SwitchPreferenceCompat
+          android:key="volt_weather_online"
+          android:defaultValue="true"
+          android:title="@string/volt_weather_online_title"
+          android:summary="@string/volt_weather_online_summary" />
+        <SwitchPreferenceCompat
           android:key="@string/pref_search_history"
           android:title="@string/search_history_title"
           android:defaultValue="true" />
@@ -344,15 +349,6 @@
           android:title="@string/bookmarks_backup_title"
           android:summary="@string/bookmarks_backup_description"
           android:persistent="false" />
-      </androidx.preference.PreferenceCategory>
-      <androidx.preference.PreferenceCategory
-        android:key="volt_privacy_account"
-        android:title="@string/volt_section_account">
-        <Preference
-          android:key="@string/pref_osm_profile"
-          android:title="@string/profile"
-          android:widgetLayout="@layout/volt_preference_chevron"
-          tools:summary="LongLongUsernameHere" />
       </androidx.preference.PreferenceCategory>
       <androidx.preference.PreferenceCategory
         android:key="volt_privacy_diagnostics"

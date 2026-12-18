@@ -607,13 +607,6 @@
         android:parentActivityName="app.organicmaps.bookmarks.BookmarkCategoriesActivity"
         android:windowSoftInputMode="adjustResize" />
 
-    <activity
-        android:name="app.organicmaps.editor.EditorActivity"
-        android:configChanges="orientation|screenLayout|screenSize"
-        android:screenOrientation="fullUser"
-        android:label="@string/edit_place"
-        android:parentActivityName="app.organicmaps.MwmActivity"
-        android:windowSoftInputMode="adjustResize" />
 
     <activity
         android:name="app.organicmaps.routing.TransitDetailsActivity"
@@ -624,18 +617,8 @@
         android:label="@string/transit_details_title"
         android:parentActivityName="app.organicmaps.MwmActivity" />
 
-    <activity
-        android:name="app.organicmaps.editor.ProfileActivity"
-        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
 
-    <activity
-        android:name="app.organicmaps.editor.FeatureCategoryActivity"
-        android:parentActivityName="app.organicmaps.MwmActivity"
-        android:windowSoftInputMode="adjustResize" />
 
-    <activity
-        android:name="app.organicmaps.editor.OsmLoginActivity"
-        android:parentActivityName="app.organicmaps.MwmActivity" />
 
     <!-- "adjustNothing" would leave WindowInsetsCompat reporting no Type.ime() below API 30, where
          the platform has no IME inset type; BookmarkCategorySettingsActivity swaps it from API 30 -->

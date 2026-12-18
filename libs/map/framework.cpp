@@ -3143,13 +3143,9 @@ uint32_t Framework::GetBackgroundTilesAreaOpacity()
 
 bool Framework::IsWellFormedBackgroundTilesURL(std::string const & url)
 {
-  // Require an http(s):// scheme.
-  size_t hostStart;
-  if (url.starts_with("https://"))
-    hostStart = 8;
-  else if (url.starts_with("http://"))
-    hostStart = 7;
-  else
+  // VoltNav: HTTPS only, the app permits no cleartext traffic (privacy audit P2).
+  size_t constexpr hostStart = 8;
+  if (!url.starts_with("https://"))
     return false;
 
   // Require a non-empty host (everything up to the first '/' after the scheme).
@@ -4064,6 +4060,12 @@ std::optional<m2::PointD> Framework::GetCurrentPosition() const
 
 bool Framework::ParseSearchQueryCommand(search::SearchParams const & params)
 {
+#ifndef DEBUG
+  // VoltNav: the hidden "?..." debug commands (map download server, drape, routing, editor) exist only in
+  // debug builds; in public builds such a query is an ordinary search (privacy audit P2).
+  UNUSED_VALUE(params);
+  return false;
+#else
   if (ParseDrapeDebugCommand(params.m_query))
     return true;
   if (ParseSetGpsTrackMinAccuracyCommand(params.m_query))
@@ -4077,6 +4079,7 @@ bool Framework::ParseSearchQueryCommand(search::SearchParams const & params)
   if (ParseAllTypesDebugCommand(params))
     return true;
   return false;
+#endif
 }
 
 m2::PointD Framework::GetMinDistanceBetweenResults() const

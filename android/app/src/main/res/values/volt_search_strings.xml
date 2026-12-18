@@ -8,6 +8,5 @@
   <!-- %1$s: a shorter version of the query, e.g. "Kebab". -->
   <string name="volt_search_not_found_retry">Search “%1$s”</string>
   <string name="volt_search_not_found_download">Download more maps</string>
-  <string name="volt_search_not_found_add_place">Add this place to OpenStreetMap</string>
   <string name="volt_voice_search_unavailable">No speech recognition app is available on this phone. Install or enable one (for example Google) in the Android settings.</string>
 </resources>

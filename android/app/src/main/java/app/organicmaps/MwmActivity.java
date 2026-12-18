@@ -57,9 +57,6 @@ import app.organicmaps.base.BaseMwmFragmentActivity;
 import app.organicmaps.bookmarks.BookmarkCategoriesActivity;
 import app.organicmaps.downloader.DownloaderActivity;
 import app.organicmaps.downloader.OnmapDownloader;
-import app.organicmaps.editor.EditorActivity;
-import app.organicmaps.editor.FeatureCategoryActivity;
-import app.organicmaps.editor.OsmLoginActivity;
 import app.organicmaps.help.HelpActivity;
 import app.organicmaps.intent.Factory;
 import app.organicmaps.intent.IntentProcessor;
@@ -89,7 +86,6 @@ import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.display.DisplayType;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.downloader.UpdateInfo;
-import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
@@ -334,34 +330,16 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
   }
 
+  /**
+   * VoltNav has no OpenStreetMap editor (privacy audit P1): any OSM sign-in left by an older build is erased,
+   * silently, so no account token stays on the phone.
+   */
   private void migrateOAuthCredentials()
   {
     if (OsmOAuth.containsOAuth1Credentials())
-    {
-      // Remove old OAuth v1 secrets
       OsmOAuth.clearOAuth1Credentials();
-
-      // Notify user to re-login
-      dismissAlertDialog();
-      final DialogInterface.OnClickListener navigateToLoginHandler =
-          (dialog, which) -> startActivity(new Intent(MwmActivity.this, OsmLoginActivity.class));
-
-      final int marginBase = getResources().getDimensionPixelSize(R.dimen.margin_base);
-      final float textSize = getResources().getDimension(R.dimen.line_spacing_extra_1);
-      final TextView text = new TextView(this);
-      text.setText(getText(R.string.alert_reauth_message));
-      text.setPadding(marginBase, marginBase, marginBase, marginBase);
-      text.setTextSize(textSize);
-      text.setMovementMethod(LinkMovementMethod.getInstance());
-
-      mAlertDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                         .setTitle(R.string.login_osm)
-                         .setView(text)
-                         .setPositiveButton(R.string.login, navigateToLoginHandler)
-                         .setNegativeButton(R.string.cancel, null)
-                         .setOnDismissListener(dialog -> mAlertDialog = null)
-                         .show();
-    }
+    if (OsmOAuth.isAuthorized())
+      OsmOAuth.clearAuthorization();
   }
 
   private static void checkMeasurementSystem()
@@ -428,13 +406,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     SearchEngine.INSTANCE.setQuery(query);
     SearchEngine.INSTANCE.searchInteractive(query, false /* isCategory */, lang, System.nanoTime(),
                                             false /* isMapAndTable */, hasLocation, lat, lon);
-  }
-
-  public void showEditor()
-  {
-    // TODO(yunikkk) think about refactoring. It probably should be called in editor.
-    Editor.nativeStartEdit();
-    EditorActivity.start(this);
   }
 
   private void shareMyLocation()
@@ -700,31 +671,14 @@ public class MwmActivity extends BaseMwmFragmentActivity
         setResult(Activity.RESULT_OK, apiResult);
         finish();
         break;
-      case Editor:
-        if (Framework.nativeIsDownloadedMapAtScreenCenter())
-        {
-          // Snapshot the position now: by the time the user picks a category the viewport may
-          // have drifted (location follow, layout changes) and the recheck inside the JNI
-          // create call would land on a different — possibly unloaded — MWM.
-          final double[] editorCenter = Framework.nativeGetScreenRectCenter();
-          FeatureCategoryActivity.start(MwmActivity.this, editorCenter[0], editorCenter[1]);
-        }
-        else
-        {
-          dismissAlertDialog();
-          mAlertDialog = new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
-                             .setTitle(R.string.message_invalid_feature_position)
-                             .setPositiveButton(R.string.ok, null)
-                             .setOnDismissListener(dialog -> mAlertDialog = null)
-                             .show();
-        }
-        break;
       case Routing:
         final double[] routePoint = Framework.nativeGetScreenRectCenter();
         // An empty address is fine: the route point then falls back to formatted coordinates.
         RoutingController.get().onPoiSelected(MapObject.createMapObject(
             MapObject.POI, Framework.nativeGetAddress(routePoint[0], routePoint[1]), "", routePoint[0], routePoint[1]));
         break;
+      // VoltNav has no map editor, so the Editor mode is never set.
+      case Editor:
       case None: throw new IllegalStateException("Unexpected position chooser mode");
       }
       closePositionChooser();
@@ -751,11 +705,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
       setTitle(appName);
       mPointChooserTitle.setText(appName);
     }
-  }
-
-  public void showPositionChooserForEditor(boolean isBusiness, boolean applyPosition)
-  {
-    showPositionChooser(ChoosePositionMode.Editor, isBusiness, applyPosition);
   }
 
   public void showPositionChooserForRoutePoint()
@@ -2100,12 +2049,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     }
   }
 
-  public void onAddPlaceOptionSelected()
-  {
-    closeFloatingPanels();
-    showPositionChooserForEditor(false, false);
-  }
-
   public void onDownloadMapsOptionSelected()
   {
     RoutingController.get().cancel();
@@ -2243,8 +2186,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                         this::onTrackRecordingOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.share_my_location, R.drawable.ic_share,
                                         this::onShareLocationOptionSelected));
-      items.add(new MenuBottomSheetItem(R.string.placepage_add_place_button, R.drawable.ic_plus,
-                                        this::onAddPlaceOptionSelected));
       items.add(new MenuBottomSheetItem(R.string.settings, R.drawable.ic_settings, this::onSettingsOptionSelected));
       return items;
     }

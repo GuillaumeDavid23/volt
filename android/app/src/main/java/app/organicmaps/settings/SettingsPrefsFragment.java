@@ -15,12 +15,10 @@ import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.downloader.OnmapDownloader;
 import app.organicmaps.editor.LanguagesFragment;
-import app.organicmaps.editor.ProfileActivity;
 import app.organicmaps.help.HelpActivity;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.downloader.MapManager;
-import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.editor.data.Language;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.routing.RoutingOptions;
@@ -99,24 +97,11 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     pref.setSummary(hasOptions ? R.string.on : R.string.off);
   }
 
-  private void updateProfileSettingsPrefsSummary()
-  {
-    final Preference pref = getPreference(getString(R.string.pref_osm_profile));
-    if (OsmOAuth.isAuthorized())
-    {
-      final String username = OsmOAuth.getUsername();
-      pref.setSummary(username);
-    }
-    else
-      pref.setSummary(R.string.not_signed_in);
-  }
-
   @Override
   public void onResume()
   {
     super.onResume();
 
-    updateProfileSettingsPrefsSummary();
     updateVoiceInstructionsPrefsSummary();
     updateRoutingSettingsPrefsSummary();
     updateMapLanguageCodeSummary();
@@ -132,10 +117,6 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       {
         DrivingOptionsActivity.start(requireActivity());
         return true;
-      }
-      else if (key.equals(getString(R.string.pref_osm_profile)))
-      {
-        startActivity(new Intent(requireActivity(), ProfileActivity.class));
       }
       else if (key.equals(getString(R.string.pref_tts_screen)))
       {

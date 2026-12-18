@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Main dialog action (Volt.Fin2.Dialog.Positive): the CTA pill, also for the plain buttons of AppCompat dialogs. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/volt_ripple_on_brand">
+  <item>
+    <inset android:insetTop="4dp" android:insetBottom="4dp">
+      <shape android:shape="rectangle">
+        <corners android:radius="@dimen/volt_radius_pill" />
+        <solid android:color="@color/volt_cta_bg" />
+      </shape>
+    </inset>
+  </item>
+</ripple>

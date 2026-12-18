@@ -112,14 +112,15 @@ public class MenuBottomSheetFragment extends BottomSheetDialogFragment
     if (mMenuBottomSheetItems != null)
     {
       // VoltNav UI 2.1: the main menu ("Plus") is a grid.
-      final boolean grid = fr.hexoria.volt.app.ui.home.VoltMenuGrid.isGrid(getArguments());
+      final int columns = fr.hexoria.volt.app.ui.home.VoltMenuGrid.columns(getResources().getConfiguration());
+      final boolean grid = fr.hexoria.volt.app.ui.home.VoltMenuGrid.isGrid(getArguments()) && columns > 1;
       MenuAdapter menuAdapter = new MenuAdapter(mMenuBottomSheetItems, this::dismiss,
                                                 grid ? R.layout.volt_menu_grid_item : R.layout.bottom_sheet_menu_item);
       recyclerView.setAdapter(menuAdapter);
       if (grid)
       {
         recyclerView.setLayoutManager(
-            new GridLayoutManager(requireActivity(), fr.hexoria.volt.app.ui.home.VoltMenuGrid.COLUMNS));
+            new GridLayoutManager(requireActivity(), columns));
         final int padding = getResources().getDimensionPixelSize(R.dimen.volt_space_m);
         recyclerView.setPadding(padding, 0, padding, padding);
       }

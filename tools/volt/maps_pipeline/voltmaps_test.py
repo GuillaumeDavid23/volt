@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Unit tests for voltmaps.py: python3 -m unittest tools/volt/maps_pipeline/voltmaps_test.py"""
+
+import json
+import os
+import struct
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import voltmaps  # noqa: E402
+
+
+def varuint(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        if n:
+            out.append(b | 0x80)
+        else:
+            out.append(b)
+            return bytes(out)
+
+
+def fake_mwm(path, sections):
+    """Writes a FilesContainer-like file: u64 table offset, payloads, then the table."""
+    payload = bytearray()
+    table = bytearray(varuint(len(sections)))
+    offset = 8
+    for tag, size in sections.items():
+        table += varuint(len(tag)) + tag.encode() + varuint(offset) + varuint(size)
+        payload += b"x" * size
+        offset += size
+    with open(path, "wb") as f:
+        f.write(struct.pack("<Q", 8 + len(payload)) + payload + table)
+
+
+class MwmSectionsTest(unittest.TestCase):
+    def test_reads_tags_and_sizes(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "A.mwm")
+            fake_mwm(p, {"header": 32, "cross_mwm": 300})
+            self.assertEqual(voltmaps.mwm_sections(p), {"header": 32, "cross_mwm": 300})
+
+
+class PlanZonesTest(unittest.TestCase):
+    def regions(self):
+        # 4 x 3 grid of unit squares, weight 1 each.
+        r = {}
+        for i in range(4):
+            for j in range(3):
+                r[f"R{i}{j}"] = (i, j, i + 1, j + 1, j + 0.5, i + 0.5)
+        return r
+
+    def test_every_region_once_and_weight_bound(self):
+        r = self.regions()
+        w = {k: 1.0 for k in r}
+        zones = voltmaps.plan_zones(r, w, 3)
+        flat = [x for z in zones for x in z]
+        self.assertEqual(sorted(flat), sorted(r))
+        self.assertTrue(all(sum(w[x] for x in z) <= 3 for z in zones))
+
+    def test_single_heavy_region_gets_its_own_zone(self):
+        r = self.regions()
+        w = {k: 1.0 for k in r}
+        w["R00"] = 10
+        zones = voltmaps.plan_zones(r, w, 3)
+        self.assertIn(["R00"], zones)
+
+    def test_bbox_has_buffer(self):
+        r = self.regions()
+        self.assertEqual(voltmaps.zone_bbox(r, ["R00", "R11"], 0.25), (-0.25, -0.25, 2.25, 2.25))
+
+
+class ValidateTest(unittest.TestCase):
+    def make_release(self, d, regions, sizes=None, drop=None):
+        os.makedirs(d, exist_ok=True)
+        for r in regions:
+            secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS}
+            secs["cross_mwm"] = 30000
+            if sizes and r in sizes:
+                secs["features"] = sizes[r]
+            if drop:
+                secs.pop(drop, None)
+            fake_mwm(os.path.join(d, r + ".mwm"), secs)
+        open(os.path.join(d, "countries.txt"), "w").write("{}")
+
+    def test_good_release_passes(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make_release(os.path.join(d, "new"), ["A", "B"])
+            self.assertEqual(voltmaps.validate_release(os.path.join(d, "new"), "", ["A", "B"], 0.15), [])
+
+    def test_missing_section_and_region(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make_release(os.path.join(d, "new"), ["A"], drop="altitudes")
+            problems = voltmaps.validate_release(os.path.join(d, "new"), "", ["A", "B"], 0.15)
+            self.assertIn("A: section altitudes missing or empty", problems)
+            self.assertIn("B: missing", problems)
+
+    def test_size_jump_against_last_release(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.make_release(os.path.join(d, "old"), ["A"], sizes={"A": 100000})
+            self.make_release(os.path.join(d, "new"), ["A"], sizes={"A": 50000})
+            problems = voltmaps.validate_release(os.path.join(d, "new"), os.path.join(d, "old"), ["A"], 0.15)
+            self.assertEqual(len(problems), 1)
+            self.assertIn("size", problems[0])
+
+    def test_small_cross_mwm_unless_exempt(self):
+        with tempfile.TemporaryDirectory() as d:
+            nd = os.path.join(d, "new")
+            os.makedirs(nd)
+            secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS}
+            fake_mwm(os.path.join(nd, "Island.mwm"), secs)
+            open(os.path.join(nd, "countries.txt"), "w").write("{}")
+            self.assertTrue(voltmaps.validate_release(nd, "", ["Island"], 0.15))
+            self.assertEqual(voltmaps.validate_release(nd, "", ["Island"], 0.15, cross_mwm_exempt=["Island"]), [])
+
+
+class PublishTest(unittest.TestCase):
+    def test_atomic_switch_and_retention(self):
+        with tempfile.TemporaryDirectory() as d:
+            pub = os.path.join(d, "pub")
+            for v in ["261101", "261201", "261218", "261225"]:
+                st = os.path.join(d, "staging", v)
+                os.makedirs(st)
+                open(os.path.join(st, "A.mwm"), "w").write(v)
+                voltmaps.publish_local(st, pub, v, keep=2)
+            self.assertEqual(os.readlink(os.path.join(pub, "current")), os.path.join("releases", "261225"))
+            self.assertEqual(sorted(os.listdir(os.path.join(pub, "releases"))), ["261218", "261225"])
+            manifest = json.load(open(os.path.join(pub, "current", "manifest.json")))
+            self.assertEqual(manifest["version"], "261225")
+            self.assertIn("A.mwm", manifest["files"])
+
+
+class StatusTest(unittest.TestCase):
+    def test_status_and_events(self):
+        with tempfile.TemporaryDirectory() as d:
+            s = voltmaps.Status(os.path.join(d, "status.json"))
+            s.update(state="generating", zone=2)
+            s.event("zone_generated", zone=2, rc=0)
+            self.assertEqual(json.load(open(os.path.join(d, "status.json")))["zone"], 2)
+            self.assertIn("zone_generated", open(os.path.join(d, "events.jsonl")).read())
+
+
+class WorkersTest(unittest.TestCase):
+    def test_memory_bounds_parallelism(self):
+        self.assertEqual(voltmaps.adaptive_workers({"cpus": 6, "memory_gb": 5, "memory_per_region_gb": 2}), 2)
+        self.assertEqual(voltmaps.adaptive_workers({"cpus": 4, "memory_gb": 64, "memory_per_region_gb": 1}), 4)
+        self.assertEqual(voltmaps.adaptive_workers({"cpus": 4, "memory_gb": 0.5, "memory_per_region_gb": 1}), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

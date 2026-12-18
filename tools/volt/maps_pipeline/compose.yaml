@@ -1,0 +1,18 @@
+# One-shot job (run by a systemd timer or cron, not a daemon). Limits keep the other
+# services of the machine responsive. Values for the PC; see README.md for the VPS.
+services:
+  voltmaps:
+    image: voltmaps:latest
+    command: ["run"]
+    volumes:
+      - ${VOLTMAPS_WORK:-/srv/voltmaps/work}:/work
+      - ${VOLTMAPS_PUBLISH:-/srv/voltmaps/publish}:/publish
+      - ${HOME}/.ssh/voltmaps_publish:/home/voltmaps/.ssh:ro
+    environment:
+      VOLTMAPS_CONFIG: /work/voltmaps.json
+    cpus: ${VOLTMAPS_CPUS:-8}
+    mem_limit: ${VOLTMAPS_MEM:-20g}
+    memswap_limit: ${VOLTMAPS_MEM:-20g}
+    blkio_config:
+      weight: 100
+    restart: "no"

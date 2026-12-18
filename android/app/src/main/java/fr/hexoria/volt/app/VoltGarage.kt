@@ -74,9 +74,11 @@ object VoltGarage {
         val energyChanged = before.selected?.toEnergyProfile() != after.selected?.toEnergyProfile() ||
             before.selected?.powertrain != after.selected?.powertrain
         when {
-            vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true)
+            vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true, before.selectedId)
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
         }
+        // Vehicle or charging choices: the interrupted trip is saved with them at once.
+        VoltTripResume.onTripChanged()
     }
 
     /**
@@ -110,7 +112,7 @@ object VoltGarage {
         val after = garage.put(vehicle.copy(learned = learned))
         GarageFile.write(file(context), after)
         cached = after
-        if (after.selectedId == vehicleId) VoltVehicle.restoreCorrectionFactor(learned.effectiveFactor)
+        if (after.selectedId == vehicleId) VoltVehicle.restoreLearning(learned)
     }
 
     /** An id not used in [garage], readable when possible ([base], then base-2, base-3…). */

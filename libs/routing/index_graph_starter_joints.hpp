@@ -306,7 +306,8 @@ std::vector<Segment> IndexGraphStarterJoints<Graph>::ReconstructJoint(JointSegme
 
     auto path = it->second.m_path;
     ASSERT(!path.empty(), ());
-    if (path.front() == m_startSegment && path.back() == m_endSegment)
+    // A fake finish joint adds |m_endSegment| itself, an invisible one (real finish segment, as in leaps) adds nothing.
+    if (path.front() == m_startSegment && path.back() == m_endSegment && !IsRealSegment(m_endSegment))
       path.pop_back();
 
     return path;

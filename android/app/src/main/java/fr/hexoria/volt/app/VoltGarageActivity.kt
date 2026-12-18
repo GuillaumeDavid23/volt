@@ -12,12 +12,12 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Garage
@@ -28,7 +28,7 @@ import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
 import java.text.NumberFormat
 
-class VoltGarageActivity : BaseToolbarActivity() {
+class VoltGarageActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltGarageFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_garage_title
@@ -116,7 +116,7 @@ class VoltGarageFragment : Fragment() {
             return
         }
         // Never silently during guidance: the driver confirms, vehicle stopped.
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_switch_title)
             .setMessage(R.string.volt_garage_switch_text)
             .setPositiveButton(R.string.volt_garage_switch_confirm) { _, _ ->
@@ -147,7 +147,7 @@ class VoltGarageFragment : Fragment() {
         val battery = form.findViewById<EditText>(R.id.volt_garage_manual_battery)
         val consumption = form.findViewById<EditText>(R.id.volt_garage_manual_consumption)
         val dc = form.findViewById<EditText>(R.id.volt_garage_manual_dc)
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_other)
             .setView(form)
             .setPositiveButton(R.string.ok) { _, _ ->
@@ -210,7 +210,7 @@ class VoltGarageFragment : Fragment() {
                 it.consumptionL100km?.value,
             )
         }
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_edit)
             .setView(android.widget.ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
@@ -266,7 +266,7 @@ class VoltGarageFragment : Fragment() {
 
     private fun askDelete(vehicle: GarageVehicle) {
         val ctx = requireContext()
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setMessage(getString(R.string.volt_garage_delete_confirm, vehicle.name))
             .setPositiveButton(R.string.volt_garage_delete) { _, _ ->
                 VoltGarage.update(ctx) { it.remove(vehicle.id) }

@@ -10,8 +10,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
-import androidx.core.widget.ImageViewCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.MwmApplication;
@@ -26,9 +24,11 @@ import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import fr.hexoria.volt.app.VoltChargeOffer;
-import fr.hexoria.volt.app.VoltNavBattery;
+import fr.hexoria.volt.app.VoltNavPanelView;
+import fr.hexoria.volt.app.VoltNavTrip;
 import fr.hexoria.volt.app.radar.SpeedAssistCenter;
 import fr.hexoria.volt.app.traffic.TrafficCenter;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 public class NavMenu implements DefaultLifecycleObserver
@@ -47,8 +47,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private final TextView mDistanceUnits;
   private final LinearProgressIndicator mRouteProgress;
   private final View mBatteryRow;
-  private final TextView mBatteryText;
-  private final ImageView mBatteryIcon;
+  private final View mBottomFrame;
   private final View mDangerZoneRow;
   private final TextView mDangerZoneText;
   private final View mTrafficRow;
@@ -59,13 +58,7 @@ public class NavMenu implements DefaultLifecycleObserver
   private static final long BATTERY_REFRESH_MS = 15_000;
   @Nullable
   private RoutingInfo mLastInfo;
-  @Nullable
-  private VoltNavBattery.Level mBatteryLevel;
-  private final Runnable mBatteryRefresh = () ->
-  {
-    if (mLastInfo != null && RoutingController.get().isNavigating())
-      updateBattery(mLastInfo);
-  };
+  private final Runnable mBatteryRefresh = this::refreshBattery;
 
   private final AppCompatActivity mActivity;
   private final NavMenuListener mNavMenuListener;
@@ -126,9 +119,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mDistanceValue = bottomFrame.findViewById(R.id.distance_value);
     mDistanceUnits = bottomFrame.findViewById(R.id.distance_dimen);
     mRouteProgress = bottomFrame.findViewById(R.id.navigation_progress);
+    mBottomFrame = bottomFrame;
     mBatteryRow = bottomFrame.findViewById(R.id.volt_nav_battery);
-    mBatteryText = bottomFrame.findViewById(R.id.volt_nav_battery_text);
-    mBatteryIcon = bottomFrame.findViewById(R.id.volt_nav_battery_icon);
     mDangerZoneRow = bottomFrame.findViewById(R.id.volt_nav_danger_zone);
     mDangerZoneText = bottomFrame.findViewById(R.id.volt_nav_danger_zone_text);
     mTrafficRow = bottomFrame.findViewById(R.id.volt_nav_traffic);
@@ -149,6 +141,8 @@ public class NavMenu implements DefaultLifecycleObserver
 
     TtsPlayer.addStateChangedListener(mTtsStateListener);
     mActivity.getLifecycle().addObserver(this);
+    // Volt (Alpha 4): map buttons follow the real panel height.
+    fr.hexoria.volt.app.VoltNavButtons.install(mActivity);
   }
 
   @Override
@@ -258,10 +252,11 @@ public class NavMenu implements DefaultLifecycleObserver
     final long totalMinutes = Utils.getRoutingMinutes(seconds);
     final long hours = TimeUnit.MINUTES.toHours(totalMinutes);
     final long minutes = totalMinutes % 60;
-    mTimeMinuteValue.setText(String.valueOf(minutes));
+    // Volt: minutes always shown, two digits after the hours (« 9 h 00 », not « 9 h » read as a rounded figure).
+    mTimeMinuteValue.setText(hours > 0 ? String.format(Locale.ROOT, "%02d", minutes) : String.valueOf(minutes));
     String min = mActivity.getResources().getString(R.string.minute);
     mTimeMinuteUnits.setText(min);
-    UiUtils.showIf(hours == 0 || minutes > 0, mTimeMinuteUnits, mTimeMinuteValue);
+    UiUtils.show(mTimeMinuteUnits, mTimeMinuteValue);
     if (hours == 0)
     {
       UiUtils.hide(mTimeHourUnits, mTimeHourValue);
@@ -272,6 +267,12 @@ public class NavMenu implements DefaultLifecycleObserver
     UiUtils.setTextAndShow(mTimeHourUnits, hour);
   }
 
+  private void updateTime(@NonNull VoltNavTrip.Panel panel)
+  {
+    updateTimeLeft((int) Math.min(Integer.MAX_VALUE, panel.getTotalSeconds()));
+    mTimeEstimate.setText(panel.getArrivalClock());
+  }
+
   private void updateTimeEstimate(int seconds)
   {
     mTimeEstimate.setText(Utils.formatArrivalTime(mActivity, seconds));
@@ -279,11 +280,16 @@ public class NavMenu implements DefaultLifecycleObserver
 
   public void update(@NonNull RoutingInfo info)
   {
-    updateTime(info.totalTimeInSeconds);
+    // Volt (Alpha 4): destination arrival and time left include the planned charging time.
+    final VoltNavTrip.Panel panel = VoltNavTrip.panel(mActivity, info);
+    if (panel == null)
+      updateTime(info.totalTimeInSeconds);
+    else
+      updateTime(panel);
     mDistanceValue.setText(info.distToTarget.mDistanceStr);
     mDistanceUnits.setText(info.distToTarget.getUnitsStr(mActivity.getApplicationContext()));
     mRouteProgress.setProgressCompat((int) info.completionPercent, true);
-    updateBattery(info);
+    updateBattery(info, panel);
     updateDangerZone();
     updateTraffic();
     updateArrival();
@@ -313,54 +319,19 @@ public class NavMenu implements DefaultLifecycleObserver
     UiUtils.show(mTrafficRow);
   }
 
-  private void updateBattery(@NonNull RoutingInfo info)
+  private void refreshBattery()
+  {
+    if (mLastInfo != null && RoutingController.get().isNavigating())
+      updateBattery(mLastInfo, VoltNavTrip.panel(mActivity, mLastInfo));
+  }
+
+  private void updateBattery(@NonNull RoutingInfo info, @Nullable VoltNavTrip.Panel panel)
   {
     mLastInfo = info;
     VoltChargeOffer.onRouteProgress(mActivity);
     mBatteryRow.removeCallbacks(mBatteryRefresh);
-    final VoltNavBattery.Line line = VoltNavBattery.arrivalLine(mActivity, info);
-    if (line == null)
-    {
-      UiUtils.hide(mBatteryRow);
-      return;
-    }
-    UiUtils.setTextAndShow(mBatteryText, line.getText());
-    UiUtils.show(mBatteryRow);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
-    if (line.getLevel() != mBatteryLevel)
-      applyBatteryLevel(line.getLevel());
-  }
-
-  private void applyBatteryLevel(@NonNull VoltNavBattery.Level level)
-  {
-    mBatteryLevel = level;
-    final int background;
-    final int iconColor;
-    final int textColor;
-    switch (level)
-    {
-    case ALERT ->
-    {
-      background = R.drawable.bg_volt_battery_alert;
-      iconColor = R.color.volt_danger;
-      textColor = R.color.volt_on_danger_container;
-    }
-    case WARNING ->
-    {
-      background = R.drawable.bg_volt_battery_low;
-      iconColor = R.color.volt_warning;
-      textColor = R.color.volt_on_surface;
-    }
-    default ->
-    {
-      background = R.drawable.bg_volt_battery;
-      iconColor = R.color.volt_success;
-      textColor = R.color.volt_on_surface;
-    }
-    }
-    mBatteryRow.setBackgroundResource(background);
-    ImageViewCompat.setImageTintList(mBatteryIcon, ContextCompat.getColorStateList(mActivity, iconColor));
-    mBatteryText.setTextColor(ContextCompat.getColor(mActivity, textColor));
+    VoltNavPanelView.bind(mBottomFrame, panel);
   }
 
   public interface NavMenuListener

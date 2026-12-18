@@ -9,8 +9,8 @@ package fr.hexoria.volt.ev
  * @param battery last reading, possibly stale: show it with its age, never as current, when [usable] is false.
  * @param usable whether [battery] may feed calculations (allowed source, not stale).
  * @param arrival arrival estimate computed from [battery], null outside navigation or when [usable] is false.
- * @param rangeKm range estimate from [battery], null when [usable] is false.
- * @param vehicle consumption model used for [arrival] and [rangeKm].
+ * @param range VoltNav's range from [battery] ([fr.hexoria.volt.ev.range.RangeEstimator]), null when [usable] is false.
+ * @param vehicle consumption model used for [arrival] and [range].
  */
 data class VehicleTelemetry(
     val atMs: Long,
@@ -19,9 +19,12 @@ data class VehicleTelemetry(
     val battery: BatteryState?,
     val usable: Boolean,
     val arrival: ArrivalEstimate?,
-    val rangeKm: Double?,
+    val range: fr.hexoria.volt.ev.range.RangeEstimate?,
     val vehicle: VehicleProfile,
 ) {
+    /** The range figure to show ([range]'s cautious figure), or null. */
+    val rangeKm: Double? get() = range?.km
+
     /** Where the reading comes from (OBD2, manual, simulator…), or null without one. */
     val source: TelemetrySource? get() = battery?.source
 

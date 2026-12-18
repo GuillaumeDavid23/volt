@@ -1,47 +1,48 @@
 package fr.hexoria.volt.app.ui
 
 import android.content.Context
-import android.view.LayoutInflater
 import android.view.View
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
-import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.routing.RouteMarkData
 import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingInfo
-import app.organicmaps.sdk.util.StringUtils
-import app.organicmaps.util.Utils
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
+import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltGarage
-import fr.hexoria.volt.app.VoltRouteAlternatives
+import fr.hexoria.volt.app.VoltNavBattery
+import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.app.VoltRouteCharging
+import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
+import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.charge.ChoiceReason
+import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
-import fr.hexoria.volt.ev.trip.Leg
+import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RouteChoice
+import fr.hexoria.volt.ev.trip.TripOption
+import fr.hexoria.volt.ev.trip.TripSheet
 import kotlin.math.roundToInt
 
 /**
- * The VoltNav trip preparation inside the route planning sheet, in three levels as the sheet opens:
- * compact (total time with charging, distance, arrival level, number of charges, cost), intermediate (vehicle,
- * departure level, driving and charging times, routes compared) and detailed (timeline of stops and charges).
+ * The VoltNav trip preparation inside the route planning sheet (Alpha 4): gathers what the map engine and the app
+ * services know (route points, departure level, tolls, prices, availability) and hands it to [VoltTripSheetView],
+ * which draws the summary, the route cards and the timeline from the one [TripSheet] model.
  *
  * It shows one state at a time from [VoltTripPrep]: while chargers are searched, the panel says so instead of an
  * alarming « range too short »; a real, unsolved energy problem stays shown as such.
@@ -55,49 +56,115 @@ object VoltTripPanel {
         val details = root.findViewById<View>(R.id.volt_trip_details)
         val show = info != null && VoltTripPrep.applies()
         header.isVisible = show
+        VoltTripSheetView.summaryOf(header).isVisible = show
         details?.isVisible = show
         if (!show) return false
         val state = VoltTripPrep.state()
-        bindTotal(header, info!!, state)
-        bindStatus(header, state)
-        bindAsk(header, state)
-        details?.let { bindDetails(it, info, state) }
+        VoltTripSheetView.bind(header, details, input(header.context, info!!, state), Actions(header.context))
+        // Status, rescue button and level question are in the full-width summary below the headline.
+        val summary = VoltTripSheetView.summaryOf(header)
+        bindStatus(summary, state)
+        bindAsk(summary, state)
         return true
     }
 
-    private fun bindTotal(header: View, info: RoutingInfo, state: PrepState) {
-        val ctx = header.context
+    /**
+     * Bottom of the summary in the chart panel: the collapsed sheet ends there, so the routes, the timeline and the
+     * details are one drag away instead of covering the map (and its buttons) at once. The whole panel otherwise.
+     */
+    @JvmStatic
+    fun peekHeight(chartPanel: View): Int {
+        val details = chartPanel.findViewById<View>(R.id.volt_trip_details)
+        if (details == null || !details.isVisible || details.height == 0) return chartPanel.height
+        return details.top + chartPanel.paddingTop
+    }
+
+    private fun input(ctx: Context, info: RoutingInfo, state: PrepState): VoltTripSheetView.Input {
         val ready = state as? PrepState.Ready
-        val chargeS = ready?.let { it.check?.chargeTimeS ?: it.plan?.chargeTimeS } ?: 0.0
-        val totalS = info.totalTimeInSeconds + chargeS.roundToInt()
-        header.findViewById<TextView>(R.id.volt_trip_total).text = ctx.getString(
-            R.string.volt_trip_total,
-            StringUtils.nativeFormatRoutingDuration(totalS),
-            info.distToTarget.toString(ctx),
+        val points = Framework.nativeGetRoutePoints()
+            .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
+            .map { p ->
+                val id = VoltAutoStops.chargeEntry(p)?.stationId?.takeIf { VoltAutoStops.isChargingStop(p) }
+                TripSheet.RoutePoint(p.mTitle?.removePrefix(ChargingStopMarks.TITLE_PREFIX), id)
+            }
+        val departure = VoltTripPrep.lastCheck?.legs?.firstOrNull()?.socStart
+            ?: if (VoltTripPrep.isAssumingFull()) FULL else VoltVehicle.freshBattery()?.socPercent
+        val sheet = TripSheet.of(VoltTripPrep.options, departure, points)
+        val toll = VoltRouteCost.tollTexts(ctx)
+        return VoltTripSheetView.Input(
+            state = state,
+            sheet = sheet,
+            routerDriveS = info.totalTimeInSeconds.toLong(),
+            routerKm = VoltNavBattery.remainingKm(info) ?: 0.0,
+            destination = VoltNavTrip.destinationName(),
+            nowMs = System.currentTimeMillis(),
+            assumingFull = VoltTripPrep.isAssumingFull(),
+            departureNote = VoltVehicle.freshBattery()?.let { VoltBatteryUi.shortProvenance(ctx) },
+            tollPriced = toll?.first,
+            tollDetail = toll?.second,
+            pricesOwn = VoltRouteCost.ownPrices(ctx),
+            reasons = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList(),
+            carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
+            stopCost = { step -> stopCost(ctx, step) },
+            availability = { step ->
+                availability(
+                    ctx,
+                    step.stop.charge.stationOnRoute.station.id,
+                    step.stop.charge.stationOnRoute.routeKm.roundToInt(),
+                )
+            },
         )
-        val facts = header.findViewById<TextView>(R.id.volt_trip_facts)
-        facts.isVisible = ready != null
-        if (ready == null) return
-        val stops = ready.plan?.stops?.size ?: 0
-        val arrival = ready.check?.arrivalSocPercent ?: ready.plan?.arrivalSocPercent
-        val parts = listOfNotNull(
-            ctx.getString(R.string.volt_trip_arrival_at, Utils.formatArrivalTime(ctx, totalS)),
-            if (stops == 0) {
-                ctx.getString(R.string.volt_trip_no_stop)
+    }
+
+    private class Actions(private val ctx: Context) : VoltTripSheetView.Actions {
+        /**
+         * A route keeping the reserves is chosen at once; any other first says why (arrival under the reserve, not
+         * reachable, not kept once built) and offers explicit actions: never a tap that does nothing visible.
+         */
+        override fun chooseRoute(option: TripOption) {
+            val why = choiceWarning(ctx, option.energy)
+            if (why == null) {
+                VoltTripPrep.chooseAlternative(option)
+                return
+            }
+            val go = if (option.energy is EnergyStatus.BelowReserve) {
+                R.string.volt_trip_choice_plan_charge
             } else {
-                ctx.resources.getQuantityString(R.plurals.volt_trip_stops, stops, stops)
-            },
-            arrival?.let {
-                val res = if (VoltTripPrep.isAssumingFull()) {
-                    R.string.volt_trip_arrival_soc_assumed
-                } else {
-                    R.string.volt_trip_arrival_soc
-                }
-                ctx.getString(res, it.roundToInt().coerceAtLeast(0))
-            },
-            VoltRouteCost.shortEnergy(ctx),
-        )
-        facts.text = parts.joinToString(" · ")
+                R.string.volt_trip_choice_try
+            }
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.volt_trip_choice_title)
+                .setMessage(why)
+                .setPositiveButton(go) { _, _ -> VoltTripPrep.chooseAlternative(option) }
+                .setNegativeButton(R.string.volt_trip_choice_keep, null)
+                .show()
+        }
+
+        override fun askLevel() {
+            VoltBatteryPicker.show(ctx) { VoltTripPrep.onInputsChanged() }
+        }
+
+        override fun setPrices() = VoltRouteCost.editPrices(ctx) { VoltTripPrep.notifyChanged() }
+
+        override fun replaceCharger(stationId: String) = VoltReplaceDialog.show(ctx, stationId) { removeStop(it) }
+
+        override fun removeStop(stationId: String) {
+            Framework.nativeGetRoutePoints()
+                .firstOrNull { !it.mIsPassed && VoltAutoStops.chargeEntry(it)?.stationId == stationId }
+                ?.let { VoltTripPrep.removeStop(it) }
+        }
+
+        override fun chargerDetails(step: TripSheet.Step.Charge) =
+            showDetails(ctx, step.name ?: ctx.getString(R.string.volt_charger_generic_name), step.stop.charge)
+
+        override fun checkAvailability(button: View) {
+            button.isEnabled = false
+            VoltChargeAvailability.refresh(ctx) { ok ->
+                if (!ok) Toast.makeText(ctx, R.string.volt_trip_availability_failed, Toast.LENGTH_LONG).show()
+                VoltTripPrep.onInputsChanged()
+                VoltTripPrep.notifyChanged()
+            }
+        }
     }
 
     private fun bindStatus(header: View, state: PrepState) {
@@ -107,6 +174,14 @@ object VoltTripPanel {
         val progress = header.findViewById<ProgressBar>(R.id.volt_trip_progress)
         val (message, busy, alert) = when (state) {
             is PrepState.Routing -> Triple(ctx.getString(R.string.volt_trip_routing), true, false)
+
+            // Not energy-checked yet: said, with Start held until the check, never a ready-looking trip.
+            is PrepState.WaitingForStations -> Triple(
+                ctx.getString(R.string.volt_trip_waiting_stations) + "\n" +
+                    ctx.getString(R.string.volt_trip_start_after_check),
+                true,
+                false,
+            )
 
             is PrepState.Planning -> Triple(
                 ctx.getString(if (state.chargingNeeded) R.string.volt_trip_searching else R.string.volt_trip_checking),
@@ -122,26 +197,75 @@ object VoltTripPanel {
 
             else -> Triple(null, false, false)
         }
-        box.isVisible = message != null
-        text.text = message
+        // The route the driver chose and the preparation could not validate: told until another choice or trip.
+        val notice = VoltRouteChoice.notKept?.let { notKept(ctx, it) }
+        val shown = listOfNotNull(notice, message).joinToString("\n").ifEmpty { null }
+        box.isVisible = shown != null
+        text.text = shown
         progress.isVisible = busy
-        box.setBackgroundResource(if (alert) R.drawable.bg_volt_notice_warning else R.drawable.bg_volt_notice)
+        // Work in progress is a plain line with a spinner; only a real problem gets the warning container.
+        val warn = alert || notice != null
+        if (warn) box.setBackgroundResource(R.drawable.bg_volt_notice_warning) else box.background = null
+        val pad = if (warn) ctx.resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
+        box.setPaddingRelative(pad, box.paddingTop, pad, box.paddingBottom)
+        bindAction(header, state)
+    }
+
+    /** The one action under the status: load the charger list again, or charge first at a nearby charger. */
+    private fun bindAction(header: View, state: PrepState) {
+        val ctx = header.context
         val rescue = VoltTripPrep.firstCharger.takeIf { state is PrepState.Unreachable }
+        val stationsFailed = (state as? PrepState.Unreachable)?.reason in STATION_REASONS
         header.findViewById<MaterialButton>(R.id.volt_trip_first_charger).apply {
-            isVisible = rescue != null
-            rescue?.let {
-                this.text = ctx.getString(
-                    R.string.volt_trip_first_charger,
-                    ChargerNames.readable(it.station) ?: ctx.getString(R.string.volt_charger_generic_name),
-                    it.roadKm.roundToInt(),
-                )
+            isVisible = rescue != null || stationsFailed
+            when {
+                // Missing or failed charger list: one explicit action, the preparation plans by itself once loaded.
+                stationsFailed -> {
+                    this.text = ctx.getString(R.string.volt_trip_stations_retry)
+                    setOnClickListener { VoltRouteCharging.retry() }
+                }
+
+                rescue != null -> {
+                    this.text = ctx.getString(
+                        R.string.volt_trip_first_charger,
+                        ChargerNames.readable(rescue.station) ?: ctx.getString(R.string.volt_charger_generic_name),
+                        rescue.roadKm.roundToInt(),
+                    )
+                    setOnClickListener { VoltTripPrep.goViaFirstCharger(ctx) }
+                }
             }
-            setOnClickListener { VoltTripPrep.goViaFirstCharger(ctx) }
         }
     }
 
+    private val STATION_REASONS = setOf(PrepState.Reason.STATIONS_UNAVAILABLE, PrepState.Reason.STATIONS_ERROR)
+
+    /** Why a route card is not simply chosen; null for a route keeping the reserves. */
+    internal fun choiceWarning(ctx: Context, energy: EnergyStatus): String? = when (energy) {
+        EnergyStatus.WithinReserve -> null
+
+        is EnergyStatus.BelowReserve -> ctx.getString(
+            if (energy.atCharger) R.string.volt_trip_choice_below_charger else R.string.volt_trip_choice_below,
+            energy.arrivalPercent.roundToInt().coerceAtLeast(0),
+            energy.reservePercent.roundToInt(),
+        ) + "\n" + ctx.getString(R.string.volt_trip_choice_below_action)
+
+        EnergyStatus.Unreachable -> ctx.getString(R.string.volt_trip_choice_unreachable)
+
+        EnergyStatus.NotKept -> ctx.getString(R.string.volt_trip_choice_not_kept)
+    }
+
+    private fun notKept(ctx: Context, n: RouteChoice.Outcome.NotKept): String = ctx.getString(
+        when (n.reason) {
+            RouteChoice.Reason.NO_PLAN -> R.string.volt_trip_choice_refused
+            RouteChoice.Reason.OTHER_ROUTE -> R.string.volt_trip_choice_other_route
+        },
+        n.km.roundToInt(),
+    )
+
     private fun unreachable(ctx: Context, state: PrepState.Unreachable): String = when (state.reason) {
-        PrepState.Reason.NO_STATIONS_LOADED -> ctx.getString(R.string.volt_trip_no_stations)
+        PrepState.Reason.STATIONS_UNAVAILABLE -> ctx.getString(R.string.volt_trip_stations_unavailable)
+
+        PrepState.Reason.STATIONS_ERROR -> ctx.getString(R.string.volt_trip_stations_error)
 
         PrepState.Reason.ROUTE_FAILED -> ctx.getString(R.string.volt_trip_route_failed)
 
@@ -169,53 +293,46 @@ object VoltTripPanel {
         ask.findViewById<View>(R.id.volt_trip_ask_full).setOnClickListener { VoltTripPrep.assumeFullBattery() }
     }
 
-    private fun bindDetails(details: View, info: RoutingInfo, state: PrepState) {
-        val ctx = details.context
-        val ready = state as? PrepState.Ready
-        val chargeS = ready?.let { it.check?.chargeTimeS ?: it.plan?.chargeTimeS } ?: 0.0
-        details.findViewById<TextView>(R.id.volt_trip_split).apply {
-            isVisible = chargeS > 0
-            text = ctx.getString(
-                R.string.volt_trip_split,
-                StringUtils.nativeFormatRoutingDuration(info.totalTimeInSeconds),
-                StringUtils.nativeFormatRoutingDuration(chargeS.roundToInt()),
-            )
-        }
-        details.findViewById<TextView>(R.id.volt_trip_reasons).apply {
-            val lines = if (ready != null) VoltTripPrep.reasons.map { reason(ctx, it) } else emptyList()
-            isVisible = lines.isNotEmpty()
-            text = lines.joinToString("\n")
-        }
-        bindAlternatives(details)
-        bindTimeline(details, ready)
-        details.findViewById<MaterialButton>(R.id.volt_trip_check_availability).apply {
-            isVisible = ready?.plan?.stops?.isNotEmpty() == true
-            isEnabled = !VoltChargeAvailability.busy
-            setOnClickListener { button ->
-                button.isEnabled = false
-                VoltChargeAvailability.refresh(ctx) { ok ->
-                    if (!ok) Toast.makeText(ctx, R.string.volt_trip_availability_failed, Toast.LENGTH_LONG).show()
-                    VoltTripPrep.onInputsChanged()
-                    VoltTripPrep.notifyChanged()
+    /**
+     * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h); otherwise why
+     * not: no status downloaded or published (« disponibilité inconnue »), report too old, or stop too far ahead.
+     */
+    private fun availability(ctx: Context, stationId: String, km: Int): String =
+        when (val s = VoltChargeAvailability.explain(stationId, km * SECONDS_PER_KM_AT_100)) {
+            StatusShown.NotChecked, StatusShown.NoReport -> ctx.getString(R.string.volt_trip_availability_unknown)
+
+            is StatusShown.TooOld -> ctx.getString(R.string.volt_trip_availability_too_old, age(ctx, s.ageMs))
+
+            is StatusShown.TooFarAhead -> ctx.getString(R.string.volt_trip_availability_too_far)
+
+            is StatusShown.Reported -> {
+                val minutes = (s.ageMs / MS_PER_MIN).toInt()
+                when (s.availability) {
+                    Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, minutes)
+                    Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, minutes)
+                    Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, minutes)
+                    Availability.UNKNOWN -> ctx.getString(R.string.volt_trip_availability_unknown)
                 }
             }
         }
-    }
 
-    /**
-     * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h);
-     * otherwise « disponibilité inconnue ».
-     */
-    private fun availability(ctx: Context, stationId: String, km: Int): String {
-        val (shown, at) = VoltChargeAvailability.shown(stationId, km * SECONDS_PER_KM_AT_100)
-        val minutes = at?.let { ((System.currentTimeMillis() - it) / MS_PER_MIN).toInt() }
+    /** « 40 min », « 6 h », « 3 days »: the age of a report. */
+    private fun age(ctx: Context, ms: Long): String {
+        val minutes = ms / MS_PER_MIN
         return when {
-            minutes == null -> ctx.getString(R.string.volt_trip_availability_unknown)
-            shown == Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, minutes)
-            shown == Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, minutes)
-            else -> ctx.getString(R.string.volt_trip_availability_unknown)
+            minutes < MIN_PER_HOUR -> ctx.getString(R.string.volt_age_min, minutes.toInt())
+
+            minutes < 2 * HOURS_PER_DAY * MIN_PER_HOUR -> ctx.getString(
+                R.string.volt_age_h,
+                (minutes / MIN_PER_HOUR).toInt(),
+            )
+
+            else -> ctx.getString(R.string.volt_age_days, (minutes / (HOURS_PER_DAY * MIN_PER_HOUR)).toInt())
         }
     }
+
+    private const val MIN_PER_HOUR = 60L
+    private const val HOURS_PER_DAY = 24L
 
     /** One plain sentence per reason (Guillaume's wording, 17/12). */
     private fun reason(ctx: Context, r: ChoiceReason): String = when (r) {
@@ -225,180 +342,33 @@ object VoltTripPanel {
             ctx.getString(
                 R.string.volt_reason_saving,
                 VoltRouteCost.euros(ctx, r.eur),
-                StringUtils.nativeFormatRoutingDuration(r.extraS.roundToInt()),
+                VoltTripSheetView.duration(ctx, r.extraS),
             )
         }
 
         is ChoiceReason.PreferredCosts -> r.extraS?.let {
             ctx.getString(
                 R.string.volt_reason_preferred_detour,
-                StringUtils.nativeFormatRoutingDuration(it.roundToInt()),
+                VoltTripSheetView.duration(ctx, it),
             )
         } ?: ctx.getString(R.string.volt_reason_preferred_impossible)
 
         is ChoiceReason.OverPriceLimit -> ctx.resources.getQuantityString(R.plurals.volt_reason_over_limit, r.stops)
     }
 
-    private fun bindAlternatives(details: View) {
-        val ctx = details.context
-        val list = details.findViewById<LinearLayout>(R.id.volt_trip_alternatives)
-        val options = VoltTripPrep.alternatives
-        details.findViewById<View>(R.id.volt_trip_alternatives_title).isVisible = options.size >= 2
-        list.removeAllViews()
-        if (options.size < 2) return
-        val inflater = LayoutInflater.from(ctx)
-        for (o in options.sortedBy { it.totalTimeS }) {
-            val row = inflater.inflate(R.layout.volt_trip_alternative, list, false)
-            val stops = if (o.stops == 0) {
-                ctx.getString(R.string.volt_trip_no_stop)
-            } else {
-                ctx.resources.getQuantityString(R.plurals.volt_trip_stops, o.stops, o.stops)
-            }
-            val title = ctx.getString(
-                R.string.volt_trip_alt_title,
-                StringUtils.nativeFormatRoutingDuration(o.totalTimeS.roundToInt()),
-                if (o.plan.feasible) stops else ctx.getString(R.string.volt_trip_alt_infeasible),
-            )
-            row.findViewById<TextView>(R.id.volt_trip_alt_title).text =
-                if (o.active) "$title ${ctx.getString(R.string.volt_trip_alt_active)}" else title
-            row.findViewById<TextView>(R.id.volt_trip_alt_text).text = ctx.getString(
-                R.string.volt_trip_alt_text,
-                "${o.facts.distanceKm.roundToInt()} km",
-                VoltRouteCost.energyText(ctx, o.energy),
-                ctx.getString(
-                    when (o.tolled) {
-                        true -> R.string.volt_trip_alt_toll
-                        false -> R.string.volt_trip_alt_no_toll
-                        null -> R.string.volt_trip_alt_toll_unknown
-                    },
-                ),
-            )
-            row.isActivated = o.active
-            if (!o.active) row.setOnClickListener { VoltTripPrep.chooseAlternative(o) }
-            list.addView(row)
-        }
-    }
-
-    private fun bindTimeline(details: View, ready: PrepState.Ready?) {
-        val list = details.findViewById<LinearLayout>(R.id.volt_trip_timeline)
-        list.removeAllViews()
-        val title = details.findViewById<View>(R.id.volt_trip_timeline_title)
-        title.isVisible = ready != null
-        if (ready == null) return
-        val legs = ready.check?.legs.orEmpty()
-        val legByStation = legs.mapNotNull { l -> l.stop?.let { it.stationOnRoute.station.id to l } }.toMap()
-        departureSoc(legs)?.let { addRow(list, departure(list, it)) }
-        val points = Framework.nativeGetRoutePoints().filter { it.mPointType == RouteMarkType.Intermediate }
-        for (p in points.filterNot { it.mIsPassed }) {
-            val row = if (VoltAutoStops.isChargingStop(p)) {
-                val entry = VoltAutoStops.chargeEntry(p)
-                val stop = entry?.stop
-                    ?: ready.plan?.stops?.firstOrNull { it.stationOnRoute.station.id == entry?.stationId }
-                charge(list, p, stop, entry?.stationId?.let { legByStation[it] })
-            } else {
-                userStop(list, p)
-            }
-            addRow(list, row)
-        }
-        val arrival = ready.check?.arrivalSocPercent ?: ready.plan?.arrivalSocPercent
-        arrival?.let { addRow(list, arrivalRow(list, it)) }
-    }
-
-    private fun addRow(list: LinearLayout, row: View) = list.addView(row)
-
-    private fun departureSoc(legs: List<Leg>): Double? = legs.firstOrNull()?.socStart
-        ?: if (VoltTripPrep.isAssumingFull()) FULL else VoltVehicle.freshBattery()?.socPercent
-
     private const val FULL = 100.0
     private const val SECONDS_PER_MIN = 60.0
     private const val SECONDS_PER_KM_AT_100 = 36.0
     private const val MS_PER_MIN = 60_000L
 
-    private fun baseRow(list: LinearLayout, icon: Int, tint: Int, name: String): View {
-        val row = LayoutInflater.from(list.context).inflate(R.layout.volt_trip_stop, list, false)
-        row.findViewById<ImageView>(R.id.volt_trip_stop_icon).apply {
-            setImageResource(icon)
-            ImageViewCompat.setImageTintList(this, ContextCompat.getColorStateList(context, tint))
-        }
-        row.findViewById<TextView>(R.id.volt_trip_stop_name).text = name
-        row.findViewById<View>(R.id.volt_trip_stop_line1).isVisible = false
-        row.findViewById<View>(R.id.volt_trip_stop_line2).isVisible = false
-        row.findViewById<View>(R.id.volt_trip_stop_bar).isVisible = false
-        row.findViewById<View>(R.id.volt_trip_stop_actions).isVisible = false
-        return row
-    }
-
-    private fun departure(list: LinearLayout, soc: Double): View = baseRow(
-        list,
-        R.drawable.ic_volt_battery,
-        R.color.volt_success,
-        list.context.getString(R.string.volt_trip_start_line, soc.roundToInt()),
-    )
-
-    private fun userStop(list: LinearLayout, p: RouteMarkData): View {
-        val row = baseRow(list, R.drawable.ic_volt_pin, R.color.volt_on_surface_secondary, p.mTitle.orEmpty())
-        row.findViewById<TextView>(R.id.volt_trip_stop_line1).apply {
-            isVisible = true
-            text = list.context.getString(R.string.volt_trip_user_stop)
-        }
-        return row
-    }
-
-    private fun arrivalRow(list: LinearLayout, soc: Double): View = baseRow(
-        list,
-        R.drawable.ic_volt_flag,
-        R.color.volt_brand,
-        list.context.getString(R.string.volt_trip_arrival_line, soc.roundToInt().coerceAtLeast(0)),
-    )
-
-    private fun charge(list: LinearLayout, p: RouteMarkData, stop: ChargeStop?, leg: Leg?): View {
-        val ctx = list.context
-        val station = stop?.stationOnRoute?.station
-        val name = station?.let { ChargerNames.readable(it) }
-            ?: p.mTitle.orEmpty().removePrefix(fr.hexoria.volt.ev.ChargingStopMarks.TITLE_PREFIX)
-        val row = baseRow(list, R.drawable.ic_volt_charging, R.color.volt_brand, name)
-        if (station != null) {
-            val km = (leg?.endKm ?: stop.stationOnRoute.routeKm).roundToInt()
-            val carMax = VoltVehicle.profile.dcCurve.peakKw.roundToInt()
-            val parts = listOfNotNull(
-                ctx.getString(R.string.volt_trip_stop_where, km, station.maxPowerKw.roundToInt()),
-                ctx.getString(R.string.volt_trip_stop_car_max, carMax).takeIf { carMax < station.maxPowerKw },
-                availability(ctx, station.id, km),
-            )
-            row.findViewById<TextView>(R.id.volt_trip_stop_line1).apply {
-                isVisible = true
-                text = parts.joinToString(" · ")
-            }
-            val arrive = leg?.socArrival ?: stop.arrivalSocPercent
-            val leave = leg?.chargeTo ?: stop.departureSocPercent
-            val seconds = leg?.chargeTimeS ?: stop.chargeTimeS
-            val stored = (leave - arrive).coerceAtLeast(0.0) / 100 * VoltVehicle.profile.usableCapacityKwh
-            val cost = stopCost(ctx, stored, stop.price)
-            row.findViewById<TextView>(R.id.volt_trip_stop_line2).apply {
-                isVisible = true
-                text = listOfNotNull(
-                    ctx.getString(
-                        R.string.volt_trip_stop_levels,
-                        arrive.roundToInt(),
-                        leave.roundToInt(),
-                        StringUtils.nativeFormatRoutingDuration(seconds.roundToInt()),
-                    ),
-                    cost,
-                ).joinToString(" · ")
-            }
-            row.findViewById<ProgressBar>(R.id.volt_trip_stop_bar).apply {
-                isVisible = true
-                progress = arrive.roundToInt().coerceIn(0, 100)
-                secondaryProgress = leave.roundToInt().coerceIn(0, 100)
-            }
-        }
-        row.findViewById<View>(R.id.volt_trip_stop_actions).isVisible = true
-        row.findViewById<View>(R.id.volt_trip_stop_details).setOnClickListener { showDetails(ctx, name, stop) }
-        row.findViewById<View>(R.id.volt_trip_stop_remove).setOnClickListener { VoltTripPrep.removeStop(p) }
-        return row
-    }
-
     /** The station's published price when known, else the vehicle's fallback price, shown as an estimate. */
+    private fun stopCost(ctx: Context, step: TripSheet.Step.Charge): String? {
+        if (!step.useful) return null
+        val stored = (step.departureSocPercent - step.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
+            VoltVehicle.planningProfile().usableCapacityKwh
+        return stopCost(ctx, stored, step.stop.charge.price)
+    }
+
     private fun stopCost(ctx: Context, kwh: Double, price: ChargePricing.Price?): String? {
         val published = price?.takeIf { it.known }?.eurPerKwh
         if (published != null) {
@@ -420,7 +390,7 @@ object VoltTripPanel {
     private fun showDetails(ctx: Context, name: String, stop: ChargeStop?) {
         val s = stop?.stationOnRoute?.station
         val lines = listOfNotNull(
-            s?.network ?: ctx.getString(R.string.volt_charger_network_unknown),
+            ChargerNames.operator(s?.network) ?: ctx.getString(R.string.volt_charger_network_unknown),
             s?.let { ctx.getString(R.string.volt_charger_power_kw, it.maxPowerKw.roundToInt().toString()) },
             s?.pointCount?.let { "${ctx.getString(R.string.volt_charger_points_label)} : $it" },
             s?.cardPayment?.let {

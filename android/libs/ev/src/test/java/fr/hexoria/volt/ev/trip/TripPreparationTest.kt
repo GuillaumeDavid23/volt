@@ -125,4 +125,36 @@ class TripPreparationTest {
         // A few metres of GPS drift at the start do not restart the plan.
         assertEquals(TripKey.startPlace(50.2581, 2.0191), TripKey.startPlace(50.2583, 2.0193))
     }
+
+    @Test
+    fun uselessStopsAreRemovedOncePerRequest() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, reachesAlone = false)
+        assertTrue(p.planned(gen, withStop))
+        assertTrue(p.canPrune(gen))
+        val lighter = withStop.copy(stops = emptyList(), chargeTimeS = 0.0)
+        assertTrue(p.pruned(gen, lighter))
+        assertEquals(PrepState.Finalizing(gen, lighter), p.state)
+        assertFalse(p.canPrune(gen))
+        assertFalse(p.pruned(gen, lighter))
+        // The route without the stop is a little short of the margin, still above the floor: ready, shown as tight,
+        // never planned again into the same useless stop.
+        assertFalse(p.checked(gen, check(true, 2.0)))
+        assertEquals(PrepState.Ready(gen, lighter, check(true, 2.0)), p.state)
+        // A new request may prune again.
+        val next = p.request(key(soc = 80))
+        assertTrue(p.canPrune(next))
+    }
+
+    @Test
+    fun anUnfeasibleRouteAfterPruningIsPlannedAgain() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, reachesAlone = false)
+        p.planned(gen, withStop)
+        p.pruned(gen, withStop.copy(stops = emptyList()))
+        assertTrue(p.checked(gen, check(false, 12.0)))
+        assertTrue(p.state is PrepState.Planning)
+    }
 }

@@ -33,6 +33,9 @@
   <string name="volt_section_data">Data</string>
   <string name="volt_section_account">Account</string>
   <string name="volt_section_diagnostics">Diagnostics</string>
+  <string name="volt_diagnostics_export">Share crash reports</string>
+  <string name="volt_diagnostics_export_summary">Why VoltNav stopped (crash, freeze, memory), kept on this phone only. Nothing is sent without you.</string>
+  <string name="volt_diagnostics_none">No crash recorded on this phone.</string>
   <string name="volt_section_device">Phone</string>
   <string name="volt_section_vehicle">Vehicle</string>
   <string name="volt_section_network">Network</string>
@@ -86,6 +89,7 @@
   <string name="volt_menu_title">VoltNav</string>
   <string name="volt_state_loading">Loading…</string>
   <string name="volt_percent">%1$d %%</string>
+  <string name="volt_percent_stale">%1$d %% ?</string>
   <string name="volt_range_short">≈ %1$d km</string>
   <!-- Replacements for upstream strings that name Organic Maps in visible UI. -->
   <string name="volt_share_place_subject">%1$s on VoltNav</string>

@@ -29,6 +29,11 @@ bool StartsWithMisprints(strings::UniString const & doc, strings::UniString cons
   return false;
 }
 
+// VoltNav: a token matched only through a misprint counts for less than an exact one. With full weight, a query
+// equal to a small town's name ("royan", "le mans") tied with every bigger city one letter away (Roanne, Manila),
+// and the rank then pushed the town out of the kept localities (Alpha 4 campaign, 17/12).
+double constexpr kMisprintWeight = 0.8;
+
 // Accumulates frequencies of equal tokens in |tfs|. Result is sorted
 // by tokens.
 void SortAndMerge(std::vector<strings::UniString> tokens, std::vector<TokenFrequencyPair> & tfs)
@@ -181,7 +186,7 @@ double QueryVec::Similarity(IdfMap & docIdfs, DocVec const & rhs)
     {
       if (rsMatchTo[j] == kInvalidIndex && MatchesWithMisprints(m_tfs[i].m_token, rhs.GetToken(j)))
       {
-        dot += GetFullTokenWeight(i) * rhs.GetWeight(docIdfs, j);
+        dot += kMisprintWeight * GetFullTokenWeight(i) * rhs.GetWeight(docIdfs, j);
         rsMatchTo[j] = i;
         lsMatched[i] = true;
       }
@@ -205,7 +210,8 @@ double QueryVec::Similarity(IdfMap & docIdfs, DocVec const & rhs)
   for (size_t j = 0; j < rhs.GetNumTokens(); ++j)
   {
     auto const & t = rhs.GetToken(j);
-    if (!strings::StartsWith(t.begin(), t.end(), prefix.begin(), prefix.end()) && !StartsWithMisprints(t, prefix))
+    bool const exactPrefix = strings::StartsWith(t.begin(), t.end(), prefix.begin(), prefix.end());
+    if (!exactPrefix && !StartsWithMisprints(t, prefix))
       continue;
 
     auto const i = rsMatchTo[j];
@@ -245,7 +251,7 @@ double QueryVec::Similarity(IdfMap & docIdfs, DocVec const & rhs)
     }
 
     if (denom > 0)
-      similarityWithPrefix = std::max(similarityWithPrefix, num / denom);
+      similarityWithPrefix = std::max(similarityWithPrefix, (exactPrefix ? 1.0 : kMisprintWeight) * num / denom);
   }
 
   return std::max(similarityWithPrefix, similarityNoPrefix);

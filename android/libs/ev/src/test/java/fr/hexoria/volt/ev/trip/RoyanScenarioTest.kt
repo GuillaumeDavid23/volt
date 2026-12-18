@@ -5,11 +5,13 @@ import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.Geo
 import fr.hexoria.volt.ev.GridStationIndex
 import fr.hexoria.volt.ev.IrvePack
+import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.VehicleProfile
 import java.io.File
 import java.util.Locale
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -90,6 +92,52 @@ class RoyanScenarioTest {
         println(report)
     }
 
+    @Test
+    fun totalTimeIsDrivingPlusChargingEverywhere() {
+        val index = stations() ?: return
+        val corridor = corridor()
+        val candidates = corridor.stationsAlong(index)
+        for (soc in listOf(96.0, 50.0)) {
+            val plan = EVRoutePlanner(profile, estimator).plan(corridor.segments, soc, candidates)
+            val km = plan.stops.map { it.stationOnRoute.routeKm }
+            val check = PlanCheck.run(corridor.segments, km, plan.stops, soc, profile, estimator)
+            // Router time of the route through the stops: the corridor's own, as the phone would give it.
+            val routerS = corridor.segments.sumOf { it.lengthKm / it.speedKmh * 3600 }
+            val option = TripOption.checked(
+                TripOptionId(1, 0),
+                check,
+                routerS,
+                corridor.lengthKm,
+                fr.hexoria.volt.ev.cost.Money.ZERO,
+                fr.hexoria.volt.ev.routing.TollInfo.Unknown,
+            )
+            assertEquals(option.driveS + check.chargeTimeS, option.totalS, 1e-6)
+            assertEquals(check.chargeTimeS, option.chargeS, 1e-6)
+            val t = option.times(0L)
+            assertEquals(t.driveSeconds + t.chargeSeconds, t.totalSeconds)
+            assertEquals(t.totalSeconds * 1000, option.arrivalMs(0L))
+            // Each stop is reached after the charges before it, before the destination.
+            option.stops.zipWithNext().forEach { (a, b) -> assertTrue(b.driveFromStartS > a.driveFromStartS) }
+            assertTrue(option.stops.last().driveFromStartS < option.totalS)
+            // No stop of the plan, checked on its own route, is a null charge.
+            assertTrue(check.legs.filter { it.stop != null }.all { it.chargesUsefully })
+        }
+    }
+
+    @Test
+    fun aPlanMadeOnALongerVariantKeepsNoNullStop() {
+        val index = stations() ?: return
+        val long = corridor()
+        val plan = EVRoutePlanner(profile, estimator).plan(long.segments, 96.0, long.stationsAlong(index))
+        // The route through the chargers is 10 % shorter than the one the plan was made on.
+        val short = long.segments.map { it.copy(lengthKm = it.lengthKm * SHORTER) }
+        val km = plan.stops.map { it.stationOnRoute.routeKm * SHORTER }
+        val pruned = StopPruning.prune(short, km, plan.stops, 96.0, profile, estimator, PlannerPreferences(), { false })
+        assertTrue(pruned.check.feasible)
+        assertTrue(pruned.check.legs.filter { it.stop != null }.all { it.chargesUsefully })
+        assertTrue(pruned.kept.size <= plan.stops.size)
+    }
+
     private fun table(check: PlanCheckResult): String = buildString {
         append("| Portion | km | kWh | kWh/100 | SoC départ | SoC arrivée ")
         append("| Recharge jusqu'à | Durée | Borne | kW | Détour |\n")
@@ -119,5 +167,6 @@ class RoyanScenarioTest {
 
     private companion object {
         const val TOTAL_KM = 681.0
+        const val SHORTER = 0.9
     }
 }

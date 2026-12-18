@@ -13,8 +13,9 @@
         android:text="@string/volt_garage_intro"
         android:textAppearance="@style/Volt.TextAppearance.Body" />
 
-      <Button
+      <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_garage_add"
+        style="@style/Volt.Button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_l"

@@ -1,0 +1,151 @@
+package fr.hexoria.volt.app
+
+import android.app.Application
+import android.os.Looper
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.test.core.app.ApplicationProvider
+import app.organicmaps.R
+import fr.hexoria.volt.ev.BatteryState
+import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.nav.NavTripSummary
+import fr.hexoria.volt.ev.nav.StopAhead
+import java.util.Calendar
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "fr-rFR")
+class VoltNavTripTest {
+    private val context: Application = ApplicationProvider.getApplicationContext()
+    private val h = 3600L
+    private val m = 60L
+
+    private fun at(hour: Int, minute: Int) = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    private val royanStops = listOf(
+        StopAhead("Ionity Poitiers Sud", 180.0, 14.0, 45 * m),
+        StopAhead("Fastned Niort", 350.0, 12.0, 52 * m),
+        StopAhead("Tesla Saintes", 520.0, 15.0, 40 * m),
+    )
+
+    /** P0 Royan regression: 02:25 and 9 h 42 including 2 h 17 of charging, not 00:08 and 7 h 24. */
+    @Test
+    fun royanPanelShowsDestinationArrivalWithCharging() {
+        val summary = NavTripSummary.compute(at(16, 43), 7 * h + 25 * m, 612.0, royanStops)
+        val obd = BatteryState(62.0, System.currentTimeMillis(), DataOrigin.MEASURED, source = TelemetrySource.OBD2)
+        val panel = VoltNavTrip.panel(
+            context,
+            summary,
+            obd,
+            VoltNavTrip.Destination(15.0, planned = true, level = VoltNavBattery.Level.NORMAL),
+        )
+        assertEquals("02:25", panel.arrivalClock)
+        assertEquals(9 * h + 42 * m, panel.totalSeconds)
+        assertEquals("dont ⚡\u00A02\u00A0h\u00A017", panel.chargeNote)
+        assertEquals("62 %", panel.socNow)
+        assertEquals("OBD2", panel.socNowSource)
+        assertEquals("15 %", panel.socDest)
+        assertEquals("à l'arrivée · prévu", panel.socDestLabel)
+        assertEquals("Ionity Poitiers Sud", panel.nextName)
+        assertEquals("180\u00A0km · arr. 18:53 · 14 % à l'arrivée · ⚡\u00A045\u00A0min", panel.nextDetail)
+        val lines = VoltNavTrip.notificationLines(context, panel)
+        assertEquals("Batterie 62 % (OBD2) → 15 % à l'arrivée · prévu", lines[0])
+        assertTrue(lines[1].startsWith("Recharge : Ionity Poitiers Sud · 180"))
+    }
+
+    @Test
+    fun estimatesAndTypedLevelsAreNeverShownAsMeasured() {
+        val summary = NavTripSummary.compute(at(10, 0), 3600, 80.0, emptyList())
+        val manual = BatteryState(38.0, System.currentTimeMillis(), DataOrigin.MANUAL, source = TelemetrySource.MANUAL)
+        val panel = VoltNavTrip.panel(
+            context,
+            summary,
+            manual,
+            VoltNavTrip.Destination(19.0, planned = false, level = VoltNavBattery.Level.NORMAL),
+        )
+        assertEquals("manuel", panel.socNowSource)
+        assertEquals("à l'arrivée · estimé", panel.socDestLabel)
+        assertNull(panel.chargeNote)
+        assertNull(panel.nextName)
+        val estimated = BatteryState(40.0, System.currentTimeMillis(), DataOrigin.ESTIMATED)
+        assertEquals("estimé", VoltNavTrip.panel(context, summary, estimated, null).socNowSource)
+    }
+
+    @Test
+    fun noReadingNoBatteryAndInsufficientIsSaid() {
+        val summary = NavTripSummary.compute(at(10, 0), 3600, 80.0, emptyList())
+        val panel = VoltNavTrip.panel(
+            context,
+            summary,
+            null,
+            VoltNavTrip.Destination(null, planned = false, level = VoltNavBattery.Level.ALERT),
+        )
+        assertNull(panel.socNow)
+        assertNull(panel.socDest)
+        assertEquals("Recharge nécessaire avant l'arrivée", panel.socDestLabel)
+        assertEquals(emptyList<String>(), VoltNavTrip.notificationLines(context, panel))
+    }
+
+    @Test
+    fun restoredTripSaysChargingIsNotCounted() {
+        val summary = NavTripSummary.compute(at(10, 0), 3600, 80.0, listOf(StopAhead("A", 20.0, null, null)))
+        val panel = VoltNavTrip.panel(context, summary, null, null)
+        assertEquals("+ recharge", panel.chargeNote)
+        assertEquals("20\u00A0km · arr. 10:15", panel.nextDetail)
+    }
+
+    @Test
+    fun panelViewHidesWhatIsUnknown() {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        activity.setTheme(R.style.MwmTheme)
+        val root = LayoutInflater.from(activity).inflate(R.layout.layout_nav_bottom, null)
+        val summary = NavTripSummary.compute(at(16, 43), 7 * h + 25 * m, 612.0, royanStops)
+        VoltNavPanelView.bind(root, VoltNavTrip.panel(activity, summary, null, null))
+        assertEquals(View.GONE, root.findViewById<View>(R.id.volt_nav_battery).visibility)
+        assertEquals(View.VISIBLE, root.findViewById<View>(R.id.volt_nav_next_stop).visibility)
+        assertEquals("dont ⚡\u00A02\u00A0h\u00A017", root.findViewById<TextView>(R.id.volt_nav_duration_label).text)
+        VoltNavPanelView.bind(root, null)
+        assertEquals(View.GONE, root.findViewById<View>(R.id.volt_nav_next_stop).visibility)
+        assertEquals("Durée", root.findViewById<TextView>(R.id.volt_nav_duration_label).text)
+    }
+
+    @Test
+    fun backOffersTheThreeChoicesAndBackMeansContinue() {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        activity.setTheme(R.style.MwmTheme)
+        val chosen = mutableListOf<VoltNavBack.Choice>()
+        val dialog = VoltNavBack.ask(activity) { chosen += it }
+        shadowOf(Looper.getMainLooper()).idle()
+        val list = dialog.listView
+        assertEquals(3, list.adapter.count)
+        assertEquals("Continuer la navigation", list.adapter.getItem(0))
+        assertEquals("Arrêter et conserver l'itinéraire", list.adapter.getItem(1))
+        assertEquals("Arrêter la navigation", list.adapter.getItem(2))
+        // Asking again while shown does not stack a second dialog.
+        assertTrue(VoltNavBack.ask(activity) {} === dialog)
+        list.performItemClick(list.adapter.getView(1, null, list), 1, 1)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(VoltNavBack.Choice.STOP_KEEP_ROUTE), chosen)
+        // Dismissed by back: nothing is chosen, guidance goes on.
+        val again = VoltNavBack.ask(activity) { chosen += it }
+        again.cancel()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, chosen.size)
+    }
+}

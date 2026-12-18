@@ -55,7 +55,7 @@
   <string name="volt_picker_none">No vehicle found. Check the spelling or add it by hand.</string>
   <string name="volt_picker_manual">My vehicle is not listed: enter it by hand</string>
   <string name="volt_picker_sources">Figures from %1$s. They may be wrong: every value can be corrected.</string>
-  <string name="volt_picker_kwh">%1$s kWh</string>
+  <string name="volt_picker_kwh">%1$s kWh usable</string>
   <string name="volt_picker_dc">fast charging %1$s kW</string>
   <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">detailed profile with charging curve</string>
@@ -94,6 +94,7 @@
   <string name="volt_charge_soc">≈ %1$d %%</string>
   <string name="volt_charge_eta">About %1$d min to %2$d %%</string>
   <string name="volt_charge_target_reached">%1$d %% should be reached: check the dashboard</string>
+  <string name="volt_charge_already_above">Already at or above %1$d %%: no charge needed for this target</string>
   <string name="volt_charge_detail">%1$s kW now · %2$s kWh drawn · %3$d min</string>
   <string name="volt_charge_power_ac">%1$s kW, slow (AC)</string>
   <string name="volt_charge_power_dc">%1$s kW, fast (DC)</string>
@@ -128,6 +129,14 @@
   <string name="volt_compare_equivalent">The other route takes about the same time and costs about the same.</string>
   <string name="volt_compare_faster">%1$d min faster</string>
   <string name="volt_compare_slower">%1$d min slower</string>
+  <plurals name="volt_compare_more_stops">
+    <item quantity="one">one more charging stop</item>
+    <item quantity="other">%1$d more charging stops</item>
+  </plurals>
+  <plurals name="volt_compare_fewer_stops">
+    <item quantity="one">one charging stop less</item>
+    <item quantity="other">%1$d charging stops less</item>
+  </plurals>
   <string name="volt_compare_more">%1$s more energy</string>
   <string name="volt_compare_less">%1$s less energy</string>
   <string name="volt_compare_adds_toll">with toll</string>

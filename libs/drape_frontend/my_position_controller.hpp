@@ -152,6 +152,7 @@ private:
   bool UpdateViewportWithAutoZoom();
   m2::PointD GetRotationPixelCenter() const;
   m2::PointD GetRoutingRotationPixelCenter() const;
+  void WarnIfRoutingOffsetDoesNotFit() const;
 
   ArrowPose GetDrawablePose() const;
   void AnimateArrow(ArrowPose const & oldPose, ScreenBase const & screen);

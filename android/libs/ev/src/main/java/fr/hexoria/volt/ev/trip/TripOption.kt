@@ -1,0 +1,357 @@
+package fr.hexoria.volt.ev.trip
+
+import fr.hexoria.volt.ev.ChargePlan
+import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.routing.TollInfo
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+/**
+ * Stable identity of a proposed route: the preparation request ([generation]) it was computed for and the router's
+ * variant index. A result carrying another id is for another trip or another route and is dropped.
+ */
+data class TripOptionId(val generation: Int, val variant: Int)
+
+/** One charging stop of a [TripOption]: the charge as last computed, and the driving time from the start to it. */
+data class TripStop(val charge: ChargeStop, val driveFromStartS: Double, val driverStop: Boolean = false)
+
+/**
+ * One route proposed to the driver with its charging plan: the single model the comparison, the summary, the energy
+ * line and the navigation read, so they can never disagree. Times in seconds, levels in %.
+ *
+ * Two stages: an estimate ([checked] false) planned on the route without stops, then, for the active route, the
+ * figures of the route really built through the stops and checked leg by leg ([checked] true), which replace it.
+ *
+ * @param driveS driving time, detours to the chargers included.
+ * @param arrivalSocPercent estimated level at the destination, null when the departure level is unknown.
+ * @param energyCost energy the trip uses, priced; [Money.Unknown] when a price is missing.
+ * @param toll [TollInfo.Unknown] when the map data says nothing reliable.
+ * @param energy verdict against the configured reserves ([RouteValidation]): only a route [comparable] is tagged,
+ *   compared or switched to automatically.
+ */
+data class TripOption(
+    val id: TripOptionId,
+    val active: Boolean,
+    val driveS: Double,
+    val distanceKm: Double,
+    val stops: List<TripStop>,
+    val arrivalSocPercent: Double?,
+    val feasible: Boolean,
+    val energyCost: Money,
+    val toll: TollInfo,
+    val checked: Boolean,
+    val energy: EnergyStatus = if (feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
+) {
+    val variant: Int get() = id.variant
+
+    /**
+     * Keeps the configured reserves by the shown route's rules: the only routes « Fastest », the trade-offs and the
+     * automatic choice may read. A route that only arrives under the reserve is shown as such, never as a saving.
+     */
+    val comparable: Boolean get() = feasible && energy == EnergyStatus.WithinReserve
+
+    /** Charging time, plugging in included: always the sum of the stops. */
+    val chargeS: Double get() = stops.sumOf { it.charge.chargeTimeS }
+
+    /**
+     * Driving plus charging: what the trip really takes. Never a planner penalty
+     * ([fr.hexoria.volt.ev.ChargePlan.penaltyS]): the arrival, the « Fastest » tag and the route comparisons read this.
+     */
+    val totalS: Double get() = driveS + chargeS
+
+    val stopCount: Int get() = stops.size
+
+    /** Remaining times from the start, charging included in the arrival ([TripTimes]). */
+    fun times(nowMs: Long): Remaining =
+        TripTimes.remaining(nowMs, driveS.roundToLong(), stops.map { it.charge.chargeTimeS.roundToLong() })
+
+    /** Wall-clock arrival at the first charging stop (charging before it included), null without stops. */
+    fun nextStopArrivalMs(nowMs: Long): Long? = stops.firstOrNull()?.let {
+        nowMs +
+            (it.driveFromStartS * MS).roundToLong()
+    }
+
+    /** Wall-clock arrival at the destination, every charge included. */
+    fun arrivalMs(nowMs: Long): Long = times(nowMs).arrivalMs
+
+    companion object {
+        private const val MS = 1000.0
+        private const val S_PER_H = 3600.0
+
+        /**
+         * Estimate from a plan made on the route without stops ([segments]); driving time is the planner's (route
+         * plus estimated detours). With [validation] ([RouteValidation]), the arrival is its check's and the verdict
+         * its status.
+         */
+        @Suppress("LongParameterList")
+        fun estimate(
+            id: TripOptionId,
+            active: Boolean,
+            plan: ChargePlan,
+            segments: List<RouteSegment>,
+            energyCost: Money,
+            toll: TollInfo,
+            isDriverStop: (ChargeStop) -> Boolean = { false },
+            validation: RouteValidation.Result? = null,
+        ): TripOption {
+            var km = 0.0
+            var s = 0.0
+            val cumulative = segments.map { seg ->
+                km += seg.lengthKm
+                s += if (seg.speedKmh > 0) seg.lengthKm / seg.speedKmh * S_PER_H else 0.0
+                km to s
+            }
+            fun secondsAt(at: Double) = cumulative.firstOrNull { it.first >= at }?.second ?: s
+            var charged = 0.0
+            val stops = plan.stops.map { stop ->
+                val reach = secondsAt(stop.stationOnRoute.routeKm) + charged
+                charged += stop.chargeTimeS
+                TripStop(stop, reach, isDriverStop(stop))
+            }
+            return TripOption(
+                id = id,
+                active = active,
+                driveS = plan.driveTimeS,
+                distanceKm = km,
+                stops = stops,
+                arrivalSocPercent = (validation?.check?.arrivalSocPercent ?: plan.arrivalSocPercent)
+                    .takeIf { plan.feasible },
+                feasible = plan.feasible,
+                energyCost = energyCost,
+                toll = toll,
+                checked = false,
+                energy = validation?.status
+                    ?: if (plan.feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
+            )
+        }
+
+        /**
+         * The active route as built through its stops: driving time and distance from the router ([routerDriveS],
+         * [distanceKm]), each charge from the leg-by-leg [check]. Stops are the check's, in route order. [configured]
+         * are the driver's reserves, the verdict's reference (the check itself may run with raised margins).
+         */
+        @Suppress("LongParameterList")
+        fun checked(
+            id: TripOptionId,
+            check: PlanCheckResult,
+            routerDriveS: Double,
+            distanceKm: Double,
+            energyCost: Money,
+            toll: TollInfo,
+            isDriverStop: (ChargeStop) -> Boolean = { false },
+            configured: PlannerPreferences = PlannerPreferences(),
+        ): TripOption {
+            // The corridor's leg times scaled to the router's total, so stop arrivals add up to the summary.
+            val corridorS = check.driveTimeS
+            val scale = if (corridorS > 0) routerDriveS / corridorS else 1.0
+            var elapsed = 0.0
+            val stops = check.legs.mapNotNull { leg ->
+                elapsed += leg.driveS * scale
+                val stop = leg.stop ?: return@mapNotNull null
+                val charge = stop.copy(
+                    arrivalSocPercent = leg.socArrival,
+                    departureSocPercent = leg.chargeTo ?: leg.socArrival,
+                    chargeTimeS = leg.chargeTimeS,
+                )
+                TripStop(charge, elapsed, isDriverStop(stop)).also { elapsed += leg.chargeTimeS }
+            }
+            return TripOption(
+                id = id,
+                active = true,
+                driveS = routerDriveS,
+                distanceKm = distanceKm,
+                stops = stops,
+                arrivalSocPercent = check.arrivalSocPercent,
+                feasible = check.feasible,
+                energyCost = energyCost,
+                toll = toll,
+                checked = true,
+                energy = RouteValidation.status(check, configured),
+            )
+        }
+    }
+}
+
+/**
+ * The shown route against another, from the same [TripOption]s the summary reads, charging included:
+ * « 8 min gagnées » is only said when the totals differ by that much.
+ *
+ * @param minutesSaved positive when [TripOption] shown is faster than the other.
+ * @param extraStops positive when the shown route has more stops.
+ * @param energyEurMore positive when the shown route costs more energy; null when a price is unknown.
+ */
+data class TripComparison(
+    val shown: TripOptionId,
+    val other: TripOptionId,
+    val minutesSaved: Int,
+    val extraStops: Int,
+    val energyEurMore: Double?,
+    val toll: TollChange,
+) {
+    enum class TollChange { SAME, ADDS_TOLL, AVOIDS_TOLL, UNKNOWN }
+
+    val timeMatters: Boolean get() = abs(minutesSaved) >= MEANINGFUL_MINUTES
+    val costMatters: Boolean get() = energyEurMore != null && abs(energyEurMore) >= MEANINGFUL_EUR
+    val equivalent: Boolean get() = !timeMatters && !costMatters && extraStops == 0 &&
+        (toll == TollChange.SAME || toll == TollChange.UNKNOWN)
+
+    companion object {
+        const val MEANINGFUL_MINUTES = 3
+        const val MEANINGFUL_EUR = 0.5
+        private const val MIN_TOLLED_KM = 0.2
+        private const val CENTS = 100.0
+        private const val S_PER_MIN = 60.0
+
+        fun of(shown: TripOption, other: TripOption): TripComparison {
+            val a = shown.energyCost
+            val b = other.energyCost
+            val more = if (a is Money.Known &&
+                b is Money.Known
+            ) {
+                ((a.eur - b.eur) * CENTS).roundToInt() / CENTS
+            } else {
+                null
+            }
+            return TripComparison(
+                shown = shown.id,
+                other = other.id,
+                minutesSaved = ((other.totalS - shown.totalS) / S_PER_MIN).roundToInt(),
+                extraStops = shown.stopCount - other.stopCount,
+                energyEurMore = more,
+                toll = tollChange(tolled(shown.toll), tolled(other.toll)),
+            )
+        }
+
+        private fun tolled(t: TollInfo): Boolean? = when (t) {
+            TollInfo.None -> false
+            TollInfo.Unknown -> null
+            is TollInfo.Tolled -> t.tolledKm > MIN_TOLLED_KM
+        }
+
+        private fun tollChange(a: Boolean?, b: Boolean?): TollChange = when {
+            a == null || b == null -> TollChange.UNKNOWN
+            a == b -> TollChange.SAME
+            a -> TollChange.ADDS_TOLL
+            else -> TollChange.AVOIDS_TOLL
+        }
+    }
+}
+
+/**
+ * The routes proposed for the current preparation request. Results are tagged with their [TripOptionId]: one for an
+ * older generation is dropped, and a planner estimate never overwrites the checked figures of the same route.
+ *
+ * Checked figures outlive the request within one trip context (same trip, level and vehicle, another chosen route):
+ * a route that was built and checked keeps its real figures on its card instead of the planner's estimate (Amiens
+ * 30 %, candidate 2: the « 1 h 02 without charge » card was an estimate the real route did not keep, 1 h 06 with a
+ * charge once built).
+ */
+class TripOptions {
+    var generation: Int = 0
+        private set
+
+    var all: List<TripOption> = emptyList()
+        private set
+
+    private var context: Any? = null
+
+    /** Checked figures of the routes built in this context, by variant. */
+    private val tried = HashMap<Int, TripOption>()
+
+    /** Routes the driver chose that the preparation could not validate once built, in this context. */
+    private val notKept = HashSet<Int>()
+
+    /**
+     * A new request: everything before it is obsolete, except the checked figures of the same [context] (null: none
+     * kept).
+     */
+    fun reset(generation: Int, context: Any? = null) {
+        this.generation = generation
+        if (context == null || context != this.context) {
+            tried.clear()
+            notKept.clear()
+        }
+        this.context = context
+        all = emptyList()
+    }
+
+    /** Planner estimates of every route; false (and nothing changes) for another generation. */
+    fun offer(options: List<TripOption>): Boolean {
+        if (options.any { it.id.generation != generation }) return false
+        val checked = all.filter { it.checked && it.id.generation == generation }
+        val activeChecked = checked.firstOrNull { it.active }
+        all = options.map { o ->
+            checked.firstOrNull { it.id == o.id }
+                ?: tried[o.variant]?.takeIf { o.id != activeChecked?.id && !o.active }?.copy(id = o.id, active = false)
+                ?: o
+        }.map { if (it.variant in notKept && !it.active) it.copy(energy = EnergyStatus.NotKept) else it }
+            .ifEmpty { checked }
+        oneActive()
+        return true
+    }
+
+    /** Figures of the active route built through its stops; false (and nothing changes) for another generation. */
+    fun settle(option: TripOption): Boolean {
+        if (option.id.generation != generation || !option.checked) return false
+        val others = all.filterNot { it.id == option.id }.map { it.copy(active = false) }
+        all = (others + option).sortedBy { it.variant }
+        tried[option.variant] = option
+        notKept -= option.variant
+        return true
+    }
+
+    /**
+     * The route [variant] the driver chose could not be validated once built ([RouteChoice]): its card says so in
+     * this context and it is never chosen automatically.
+     */
+    fun notKept(variant: Int) {
+        notKept += variant
+        all = all.map { if (it.variant == variant && !it.active) it.copy(energy = EnergyStatus.NotKept) else it }
+    }
+
+    /** Only one route is shown: the checked one when there is one (a late estimate brings the router's old flag). */
+    private fun oneActive() {
+        val shown = all.firstOrNull { it.active && it.checked } ?: all.firstOrNull { it.active } ?: return
+        all = all.map { if (it.active && it.id != shown.id) it.copy(active = false) else it }
+    }
+
+    val active: TripOption? get() = all.firstOrNull { it.active }
+
+    /**
+     * Another route of this request that clearly beats the shown one once charging is counted (Amiens 30 %: shown
+     * 1 h 04 with a 7-min charge and 1,78 €, other 1 h 02 without charge and 1,11 €): not slower in total, no more
+     * stops, not dearer, no toll added, and better by one stop, [TripComparison.MEANINGFUL_MINUTES] or
+     * [TripComparison.MEANINGFUL_EUR]. Null while the shown route is not checked, or when none qualifies. The router
+     * picks its default on driving time alone; the app shows this one instead, unless the driver chose a route.
+     * A route whose figures are checked (built earlier in this context) is preferred to an estimate of equal total.
+     */
+    fun preferred(): TripOption? {
+        val shown = active?.takeIf { it.checked && it.feasible } ?: return null
+        return all.filter { it.id != shown.id && it.comparable && it.id.generation == generation }
+            .filter { beats(it, shown) }
+            .minWithOrNull(
+                compareBy<TripOption> { it.totalS }.thenBy { it.stopCount }.thenBy { !it.checked },
+            )
+    }
+    private fun beats(other: TripOption, shown: TripOption): Boolean {
+        val c = TripComparison.of(shown, other)
+        val dearer = c.energyEurMore?.let { it < 0 } ?: false
+        val addsToll = c.toll == TripComparison.TollChange.AVOIDS_TOLL
+        // Shown faster, other with more stops, other dearer, or the other adds a toll: not clearly better.
+        val worse = c.minutesSaved > 0 || c.extraStops < 0
+        if (worse || dearer || addsToll) return false
+        return c.extraStops > 0 || -c.minutesSaved >= TripComparison.MEANINGFUL_MINUTES || c.costMatters
+    }
+
+    /** The shown route against each other one, fastest other first; empty while the shown route is not checked. */
+    fun comparisons(): List<TripComparison> {
+        val shown = active?.takeIf { it.checked } ?: return emptyList()
+        return all.filter {
+            it.id != shown.id && it.comparable
+        }.sortedBy { it.totalS }.map { TripComparison.of(shown, it) }
+    }
+}

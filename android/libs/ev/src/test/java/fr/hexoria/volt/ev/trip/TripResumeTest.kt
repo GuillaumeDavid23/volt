@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.trip
 import fr.hexoria.volt.ev.DataOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TripResumeTest {
@@ -63,5 +64,42 @@ class TripResumeTest {
         assertEquals(ResumeDecision.Reason.MOVED_AWAY, reason(ResumePolicy.decide(snap, now, false, 50.258, 2.019)))
         // Far from the last position but much closer to Royan: still the same journey.
         assertEquals(ResumeDecision.Offer(snap), ResumePolicy.decide(snap, now, false, 46.0, -0.8))
+    }
+
+    @Test
+    fun theDriversChoicesSurviveAResume() {
+        val chosen = snap.copy(pinnedIds = listOf("IZIVIA-MAZE"), excludedIds = listOf("IONITY-LONGUE"))
+        assertEquals(chosen, TripSnapshot.parse(chosen.toJson()))
+        // A version 1 file has none.
+        val v1 = snap.toJson().substringBefore(",\"pinned\"") + "}"
+        assertEquals(emptyList<String>(), TripSnapshot.parse(v1)!!.pinnedIds)
+    }
+
+    @Test
+    fun theStopsLeftAreCheckedNotPlannedAgain() {
+        fun along(id: String, km: Double) = fr.hexoria.volt.ev.StationOnRoute(
+            fr.hexoria.volt.ev.ChargingStation(
+                id,
+                id,
+                0.0,
+                0.0,
+                150.0,
+                setOf(fr.hexoria.volt.ev.Connector.CCS),
+                source = "t",
+            ),
+            km,
+            0.3,
+        )
+        val trip = snap.copy(
+            stops = snap.stops + SavedStop(46.0, -0.6, "⚡ Saintes", chargeId = "FRS"),
+        )
+        // The passed stop (FRLDL) is not looked for; the others come back in route order.
+        val plan = ResumedStops.plan(trip, listOf(along("FRS", 250.0), along("FRX", 120.0), along("OTHER", 30.0)), 9e3)
+        assertEquals(listOf("FRX", "FRS"), plan!!.stops.map { it.stationOnRoute.station.id })
+        assertTrue(plan.feasible)
+        // A charger no longer on the route: planned again.
+        assertNull(ResumedStops.plan(trip, listOf(along("FRX", 120.0)), 9e3))
+        // No VoltNav stop left: nothing to check.
+        assertNull(ResumedStops.plan(snap.copy(stops = emptyList()), emptyList(), 9e3))
     }
 }

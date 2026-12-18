@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4 design system: route preparation sheet components (summary, route cards, timeline, disclosure).
+     Reused by any Volt bottom sheet that shows a trip. Night colors come from the volt_* color tokens. -->
+<resources>
+  <dimen name="volt_text_headline">28sp</dimen>
+  <dimen name="volt_route_card_width">152dp</dimen>
+  <dimen name="volt_timeline_rail">28dp</dimen>
+  <dimen name="volt_timeline_icon">20dp</dimen>
+  <dimen name="volt_timeline_line">2dp</dimen>
+  <dimen name="volt_touch_min">48dp</dimen>
+  <dimen name="volt_soc_bar_height">4dp</dimen>
+
+  <!-- Trip total in the sheet (the screen Headline is lighter): the one figure read at a glance. -->
+  <style name="Volt.TextAppearance.TripTotal">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">@dimen/volt_text_headline</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:letterSpacing">-0.01</item>
+  </style>
+
+  <!-- Short qualifier above a value (« Le plus rapide », « Vers Royan »). -->
+  <style name="Volt.TextAppearance.Tag">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">12sp</item>
+    <item name="android:textColor">@color/volt_brand</item>
+  </style>
+
+  <style name="Volt.TextAppearance.Strong">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:fontFeatureSettings">tnum</item>
+  </style>
+
+  <!-- Section label inside a sheet: sentence case, quieter than the screen SectionHeader. -->
+  <style name="Volt.SheetSection" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">@dimen/volt_space_l</item>
+    <item name="android:layout_marginBottom">@dimen/volt_space_xs</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Label</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+  </style>
+
+  <!-- Selectable route card: outlined, accent outline when selected (bg_volt_option). -->
+  <style name="Volt.RouteCard" parent="">
+    <item name="android:layout_width">@dimen/volt_route_card_width</item>
+    <item name="android:layout_height">match_parent</item>
+    <item name="android:layout_marginEnd">@dimen/volt_space_s</item>
+    <item name="android:background">@drawable/bg_volt_option</item>
+    <item name="android:foreground">?selectableItemBackground</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+    <item name="android:minHeight">@dimen/volt_touch_min</item>
+    <item name="android:orientation">vertical</item>
+    <item name="android:padding">@dimen/volt_space_m</item>
+  </style>
+
+  <!-- One timeline step: rail (icon + line) and texts. -->
+  <style name="Volt.TimelineStep" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">?selectableItemBackground</item>
+    <item name="android:minHeight">@dimen/volt_touch_min</item>
+    <item name="android:orientation">horizontal</item>
+  </style>
+
+  <!-- « Plus de détails » row: text button with a chevron, full width, 48dp. -->
+  <style name="Volt.Disclosure" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:minHeight">@dimen/volt_touch_min</item>
+    <item name="android:background">?selectableItemBackground</item>
+    <item name="android:drawablePadding">@dimen/volt_space_xs</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:textAppearance">@style/Volt.TextAppearance.Body</item>
+    <item name="android:textColor">@color/volt_brand</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+  </style>
+</resources>

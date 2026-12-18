@@ -33,14 +33,24 @@ sealed interface ArrivalEstimate {
         /**
          * Classifies a raw arrival SoC. Returns null for a value that is not a number, so nothing is shown.
          * A value above the current SoC cannot happen with the consumption model and is capped to [currentSoc].
+         *
+         * @param prudentSoc the prudent arrival (physics engine): the estimate shown stays [arrivalSoc], but the
+         * warning is raised as soon as the prudent figure falls under the reserve.
          */
         @JvmStatic
-        fun of(arrivalSoc: Double, currentSoc: Double, simulated: Boolean): ArrivalEstimate? {
+        @JvmOverloads
+        fun of(
+            arrivalSoc: Double,
+            currentSoc: Double,
+            simulated: Boolean,
+            prudentSoc: Double = arrivalSoc,
+        ): ArrivalEstimate? {
             if (!arrivalSoc.isFinite() || !currentSoc.isFinite()) return null
             val soc = arrivalSoc.coerceAtMost(currentSoc)
+            val prudent = if (prudentSoc.isFinite()) prudentSoc.coerceAtMost(soc) else soc
             return when {
                 soc < 0 -> Insufficient(soc, simulated)
-                soc < LOW_ARRIVAL_SOC_PERCENT -> Low(soc, simulated)
+                prudent < LOW_ARRIVAL_SOC_PERCENT -> Low(soc, simulated)
                 else -> Ok(soc, simulated)
             }
         }

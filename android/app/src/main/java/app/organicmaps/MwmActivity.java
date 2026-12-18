@@ -617,8 +617,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private void refreshLightStatusBar()
   {
-    UiUtils.setLightStatusBar(this, !(ThemeUtils.isDarkTheme(this) || RoutingController.get().isPlanning()
-                                      || ChoosePositionMode.get() != ChoosePositionMode.None));
+    // Volt: planning shows the map under the status bar (bottom sheet, side panel in landscape), not a dark
+    // toolbar, so white icons were lost in the light map's labels (V3).
+    final boolean darkBehind = ThemeUtils.isDarkTheme(this) || ChoosePositionMode.get() != ChoosePositionMode.None;
+    UiUtils.setLightStatusBar(this, !darkBehind);
   }
 
   private void updateViewsInsets()
@@ -975,7 +977,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mSearchPageViewModel.persistSearchState(isSearchActive, query != null ? query : "",
                                             isSearchActive ? sheetState : BottomSheetBehavior.STATE_HIDDEN, isCategory);
 
-    RoutingController.get().saveRoute();
+    // VoltNav: same save, except for a route kept with "stop and keep" while it is rebuilt.
+    fr.hexoria.volt.app.VoltTripResume.saveRoute();
 
     outState.putBoolean(POWER_SAVE_DISCLAIMER_SHOWN, mPowerSaveDisclaimerShown);
     outState.putBoolean(TRACK_RECORDING_PP_OPENED, isTrackRecordingPPOpened());
@@ -1165,7 +1168,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   {
     final RoutingController routingController = RoutingController.get();
     return (closeBottomSheet(MAIN_MENU_ID) || closeBottomSheet(LAYERS_MENU_ID) || collapseNavMenu() || closePlacePage()
-            || closePositionChooser() || closeSearchFragment() || routingController.resetToPlanningStateIfNavigating()
+            || closePositionChooser() || closeSearchFragment()
+            // Volt (Alpha 4): back never stops guidance silently, the driver confirms.
+            || fr.hexoria.volt.app.VoltNavBack.onBack(this)
             || routingController.cancel());
   }
 
@@ -1440,6 +1445,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   public void onPlanningCancelled()
   {
+    // VoltNav: closing the planning ends a kept or resumed trip.
+    fr.hexoria.volt.app.VoltTripResume.onPlanningClosed();
     closeFloatingToolbarsAndPanels();
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
     refreshLightStatusBar();

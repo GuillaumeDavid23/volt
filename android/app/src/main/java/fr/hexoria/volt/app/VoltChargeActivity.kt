@@ -17,11 +17,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.ui.VoltBatteryPicker
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.ChargeEta
 import fr.hexoria.volt.ev.charge.ChargeSession
 import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.cost.ChargerKind
@@ -29,7 +30,7 @@ import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 /** Charging stop screen (A3-4), opened from a planned stop, the vehicle screen or the navigation battery line. */
-class VoltChargeActivity : BaseToolbarActivity() {
+class VoltChargeActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltChargeFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_charge_title
@@ -213,7 +214,7 @@ class VoltChargeFragment : Fragment() {
             bar.progress = battery?.socPercent?.roundToInt() ?: 0
             val power = powers[v.findViewById<Spinner>(R.id.volt_charge_power).selectedItemPosition]
             val preview = battery?.let {
-                ChargeSession(
+                val minutes = ChargeSession(
                     VoltChargeStore.car(),
                     power.kind,
                     power.kw,
@@ -221,9 +222,13 @@ class VoltChargeFragment : Fragment() {
                     target.toDouble(),
                 )
                     .minutesBetween(it.socPercent, target.toDouble())
+                ChargeEta.of(it.socPercent, target.toDouble(), minutes)
             }
-            eta.text = preview?.let { getString(R.string.volt_charge_eta_preview, minutes(it), target) }
-                ?: getString(R.string.volt_charge_level_needed)
+            eta.text = when (preview) {
+                null -> getString(R.string.volt_charge_level_needed)
+                ChargeEta.Reached -> getString(R.string.volt_charge_already_above, target)
+                is ChargeEta.Minutes -> getString(R.string.volt_charge_eta_preview, preview.minutes, target)
+            }
             detail.text = VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_vehicle_unconfigured)
             mainButton.setText(R.string.volt_charge_start)
             return
@@ -236,10 +241,9 @@ class VoltChargeFragment : Fragment() {
         state.text = getString(R.string.volt_charge_running, p.uncertaintyPoints.roundToInt().coerceAtLeast(1))
         soc.text = getString(R.string.volt_charge_soc, p.socPercent.roundToInt())
         bar.progress = p.socPercent.roundToInt()
-        eta.text = if (p.remainingMin <= 0.5) {
-            getString(R.string.volt_charge_target_reached, session.targetSoc.roundToInt())
-        } else {
-            getString(R.string.volt_charge_eta, minutes(p.remainingMin), session.targetSoc.roundToInt())
+        eta.text = when (val e = ChargeEta.of(p.socPercent, session.targetSoc, p.remainingMin)) {
+            ChargeEta.Reached -> getString(R.string.volt_charge_target_reached, session.targetSoc.roundToInt())
+            is ChargeEta.Minutes -> getString(R.string.volt_charge_eta, e.minutes, session.targetSoc.roundToInt())
         }
         detail.text =
             getString(R.string.volt_charge_detail, number(p.powerKw), number(p.deliveredKwh), minutes(p.elapsedMin))

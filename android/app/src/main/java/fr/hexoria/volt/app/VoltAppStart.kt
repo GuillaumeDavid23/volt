@@ -1,11 +1,16 @@
 package fr.hexoria.volt.app
 
 import android.app.Application
+import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.places.VoltPlacesStore
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
+import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
 import fr.hexoria.volt.app.ui.VoltRouteVehicle
 import fr.hexoria.volt.app.ui.VoltVehicleWelcome
+import fr.hexoria.volt.app.ui.home.VoltPlaceStore
 import fr.hexoria.volt.app.voice.VoltNavVoice
+import fr.hexoria.volt.ev.places.PlaceShortcutProvider
+import fr.hexoria.volt.ev.places.PlaceShortcutSource
 
 /**
  * VoltNav hooks of [app.organicmaps.MwmApplication], split by whether the native core exists.
@@ -28,6 +33,11 @@ object VoltAppStart {
         VoltVehicleWelcome.init(app)
         fr.hexoria.volt.app.ui.VoltTripFeedback.init(app)
         VoltNavVoice.init(app)
+        // Android Auto reads Home and Work through libs/ev, without depending on the app module.
+        PlaceShortcutProvider.source = PlaceShortcutSource { VoltPlaceStore.get(app, it) }
+        VoltTelemetryHost.init(app) // before the crash handler, so a crash can carry the last events
+        VoltDiagnostics.install(app)
+        VoltLifecycle.install(app) // memory pressure: frees what no guidance needs (VoltNav Natural)
     }
 
     /** Once the maps are ready (MapsReadiness), on the main thread: the core can be called. */
@@ -37,5 +47,6 @@ object VoltAppStart {
         VoltGarage.onCoreReady(app)
         VoltPlacesStore.loadInBackground(app)
         SpeedAssistCenter.disableCoreCameraWarnings(app)
+        VoltTelemetryHost.onCoreReady(app)
     }
 }

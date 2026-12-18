@@ -108,7 +108,10 @@ object VoltVehiclePicker {
         }
     }
 
-    /** « Électrique · 46 kWh · recharge rapide 100 kW » or « Essence · CLIO (91ch) · 6,4 l/100 km ». */
+    /**
+     * « Électrique · 46 kWh utiles · recharge rapide 100 kW » or « Essence · CLIO (91ch) · 6,4 l/100 km ». The
+     * capacity is said usable: a variant name often carries the gross one (Megane « 40 kWh » · 38 kWh utiles).
+     */
     @JvmStatic
     fun detail(context: Context, choice: CatalogChoice): String {
         val n = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }

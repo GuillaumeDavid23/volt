@@ -357,6 +357,16 @@
           android:title="@string/enable_logging"
           android:summary="@string/enable_logging_warning_message"
           android:defaultValue="false" />
+        <Preference
+          android:key="volt_crash_reports"
+          android:title="@string/volt_diagnostics_export"
+          android:summary="@string/volt_diagnostics_export_summary"
+          android:persistent="false" />
+        <Preference
+          android:key="volt_test_telemetry"
+          android:title="@string/volt_telemetry_title"
+          android:summary="@string/volt_telemetry_entry_summary"
+          android:persistent="false" />
       </androidx.preference.PreferenceCategory>
     </androidx.preference.PreferenceScreen>
 

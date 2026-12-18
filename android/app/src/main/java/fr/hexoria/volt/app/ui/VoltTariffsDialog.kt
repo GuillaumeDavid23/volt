@@ -8,8 +8,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import app.organicmaps.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
@@ -40,7 +40,7 @@ object VoltTariffsDialog {
         )
         val tollClass = tollClassField(form, vehicle)
         form.addView(label(ctx, ctx.getString(R.string.volt_tariff_note)))
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.volt_tariff_title, vehicle.name))
             .setView(ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->

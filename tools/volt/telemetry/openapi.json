@@ -1,0 +1,1100 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "VoltNav test telemetry",
+  "version": "1",
+  "description": "Private test telemetry. Bearer tokens per client; roles device (ingest), reader (GET only), admin (GET + DELETE). Read-only access for agents = reader token. Details: docs/volt/TEST_TELEMETRY.md."
+ },
+ "servers": [
+  {
+   "url": "https://telemetrie.<tailnet>.ts.net"
+  }
+ ],
+ "security": [
+  {
+   "bearer": []
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "Event": {
+    "type": "object",
+    "required": [
+     "id",
+     "sid",
+     "t",
+     "type"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 100
+     },
+     "sid": {
+      "type": "string",
+      "maxLength": 64
+     },
+     "seq": {
+      "type": "integer"
+     },
+     "t": {
+      "type": "integer",
+      "description": "epoch ms"
+     },
+     "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]{0,47}$"
+     },
+     "f": {
+      "type": "object"
+     }
+    }
+   }
+  }
+ },
+ "paths": {
+  "/healthz": {
+   "get": {
+    "summary": "Liveness, no token",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/v1/ingest": {
+   "post": {
+    "summary": "Batch of telemetry records (gzip accepted). Idempotent: known ids are counted as duplicates.",
+    "x-role": "device",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "schema",
+         "events"
+        ],
+        "properties": {
+         "schema": {
+          "const": 1
+         },
+         "batch": {
+          "type": "string"
+         },
+         "events": {
+          "type": "array",
+          "maxItems": 5000,
+          "items": {
+           "$ref": "#/components/schemas/Event"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/me": {
+   "get": {
+    "summary": "Who am I (any role)",
+    "x-role": "any",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/me/data": {
+   "delete": {
+    "summary": "Delete everything this device sent",
+    "x-role": "device",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/stats": {
+   "get": {
+    "summary": "Counts and retention",
+    "x-role": "reader",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/schema": {
+   "get": {
+    "summary": "Event types and fields",
+    "x-role": "reader",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/openapi.json": {
+   "get": {
+    "summary": "This document",
+    "x-role": "reader",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/sessions": {
+   "get": {
+    "summary": "Sessions, newest first",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "device",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "vehicle",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "version",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/sessions/{sid}": {
+   "get": {
+    "summary": "Session summary, event counts by type, trips",
+    "x-role": "reader",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   },
+   "delete": {
+    "summary": "Delete a session",
+    "x-role": "admin",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/sessions/{sid}/events": {
+   "get": {
+    "summary": "Raw records (json, csv or ndjson)",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "type",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "trip",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "since",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "until",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/sessions/{sid}/track": {
+   "get": {
+    "summary": "GeoJSON track, speed and elevation summary",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "trip",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/sessions/{sid}/energy": {
+   "get": {
+    "summary": "SoC measured vs predicted, consumption, contributions, integrated power",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "trip",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/sessions/{sid}/obd": {
+   "get": {
+    "summary": "OBD2 links and signals",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "trip",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/sessions/{sid}/report.md": {
+   "get": {
+    "summary": "Technical report (Markdown)",
+    "x-role": "reader",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "text/markdown": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/trips": {
+   "get": {
+    "summary": "Trips with prediction errors",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "vehicle",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "engine",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/trips/{trip}": {
+   "get": {
+    "summary": "Trip, track and energy series",
+    "x-role": "reader",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/crashes": {
+   "get": {
+    "summary": "Crashes and abnormal exits with context, newest first",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/analysis/prediction-errors": {
+   "get": {
+    "summary": "Prediction error by group",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "group",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/analysis/performance": {
+   "get": {
+    "summary": "Frames, memory, graphics errors by version",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "since",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/analysis/obd": {
+   "get": {
+    "summary": "OBD2 links and signals over all sessions",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "since",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/analysis/versions": {
+   "get": {
+    "summary": "Comparison of VoltNav versions",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/report.md": {
+   "get": {
+    "summary": "Global technical report (Markdown)",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "since",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "text/markdown": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/devices/{id}/data": {
+   "delete": {
+    "summary": "Delete everything a device sent",
+    "x-role": "admin",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/crash-reports": {
+   "post": {
+    "summary": "Device: upload crash reports (exit text, gzip+base64 tombstone, breadcrumbs); idempotent by id",
+    "security": [
+     {
+      "bearer": []
+     }
+    ]
+   },
+   "get": {
+    "summary": "List crash reports",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/crash-reports/{device}/{id}": {
+   "get": {
+    "summary": "Decoded crash report",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/crash-reports/{device}/{id}/text": {
+   "get": {
+    "summary": "Crash report as text",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/crash-reports/{device}/{id}/tombstone.pb": {
+   "get": {
+    "summary": "Raw tombstone protobuf",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/crash-groups": {
+   "get": {
+    "summary": "Crashes grouped by signature",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/error-trend": {
+   "get": {
+    "summary": "Prediction error by version and day",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/conditions": {
+   "get": {
+    "summary": "Error by cold, wind, speed, relief",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/trip-types": {
+   "get": {
+    "summary": "Consumption by trip type",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/memory": {
+   "get": {
+    "summary": "Memory by version",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/android-auto": {
+   "get": {
+    "summary": "Android Auto stability",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/analysis/telemetry-cost": {
+   "get": {
+    "summary": "Measured telemetry cost",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "/v1/sessions/{sid}/memory": {
+   "get": {
+    "summary": "Session memory series",
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "data",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "real",
+        "emulator",
+        "synthetic",
+        "all"
+       ]
+      }
+     }
+    ]
+   }
+  }
+ }
+}

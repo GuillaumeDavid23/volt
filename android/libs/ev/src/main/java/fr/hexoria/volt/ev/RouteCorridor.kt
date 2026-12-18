@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev
 
+import fr.hexoria.volt.ev.energy.headingDeg
 import kotlin.math.ceil
 
 /** A route point as the router reports it: cumulative distance and time from the start, altitude if known. */
@@ -24,6 +25,14 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
     val segments: List<RouteSegment> get() = chunks
     val lengthKm: Double get() = marks.lastOrNull()?.km ?: 0.0
 
+    /** Whether the map gave altitudes: without them every climb is 0 and the prediction is wider. */
+    var hasAltitudes: Boolean = false
+        private set
+
+    /** The segments still ahead with [remainingKm] to drive, the first one cut where the car is. */
+    fun segmentsAhead(remainingKm: Double): List<RouteSegment> =
+        fr.hexoria.volt.ev.charge.ChargeReplanner.remaining(chunks, (lengthKm - remainingKm).coerceAtLeast(0.0))
+
     init {
         require(points.size >= 2) { "A route needs at least two points" }
         val dense = densify(points)
@@ -38,7 +47,18 @@ class RouteCorridor(points: List<RoutePoint>, private val chunkKm: Double = 1.0)
                 val seconds = p.timeS - start.timeS
                 val speed = if (seconds > 0) lengthKm / seconds * S_PER_H else FALLBACK_SPEED_KMH
                 val climb = if (startAlt.isFinite() && p.altM.isFinite()) p.altM - startAlt else 0.0
-                chunks.add(RouteSegment(lengthKm, speed.coerceIn(MIN_SPEED_KMH, MAX_SPEED_KMH), climb))
+                if (p.altM.isFinite()) hasAltitudes = true
+                chunks.add(
+                    RouteSegment(
+                        lengthKm,
+                        speed.coerceIn(MIN_SPEED_KMH, MAX_SPEED_KMH),
+                        climb,
+                        headingDeg = headingDeg(start.lat, start.lon, p.lat, p.lon),
+                        startS = start.timeS,
+                        lat = start.lat,
+                        lon = start.lon,
+                    ),
+                )
                 marks.add(Mark(p.lat, p.lon, p.distM / M_PER_KM))
             }
             start = p

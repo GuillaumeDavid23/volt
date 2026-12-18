@@ -15,7 +15,7 @@ class IrveCsvTest {
         "nom_enseigne", "nom_operateur", "id_station_itinerance", "nom_station", "condition_acces",
         "id_pdc_itinerance", "puissance_nominale", "prise_type_2", "prise_type_combo_ccs", "prise_type_chademo",
         "paiement_cb", "tarification", "colonne_future", "consolidated_longitude", "consolidated_latitude",
-        "datagouv_last_modified",
+        "datagouv_last_modified", "consolidated_commune",
     ).joinToString(",")
 
     @Suppress("LongParameterList")
@@ -33,9 +33,10 @@ class IrveCsvTest {
         pricing: String = "",
         brand: String = "Réseau A",
         modified: String = "2026-12-01T10:00:00+00:00",
+        town: String = "Paris",
     ) = listOf(
         brand, "Opérateur", station, "Station  $station", access, point, kw, t2, ccs, chademo, cb, pricing, "x",
-        lon, lat, modified,
+        lon, lat, modified, town,
     ).joinToString(",")
 
     private fun convert(vararg rows: String): Pair<IrveCsv.Stats, IrvePack.Result> {
@@ -110,7 +111,7 @@ class IrveCsvTest {
         // The pack itself is plain gzip TSV, same as tools/volt/irve_pack.py writes.
         val text = GZIPInputStream(out.toByteArray().inputStream()).bufferedReader().readText()
         assertEquals(
-            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\n",
+            "A\t48.85000\t2.35000\t50\tC\t1\tRéseau A\tStation A\t\t\tParis\n",
             text.lines().drop(4).joinToString("\n"),
         )
     }
@@ -137,5 +138,14 @@ class IrveCsvTest {
         assertEquals(22.0, IrveCsv.powerKw("22000")!!, 1e-9)
         assertEquals(999.0, IrveCsv.powerKw("999")!!, 1e-9)
         assertNull(IrveCsv.powerKw(""))
+    }
+
+    /** Campaign 3: « 692 » shown as an operator: the town is kept, a numeric brand gives way to the operator. */
+    @Test
+    fun aNumericBrandGivesWayToTheOperatorAndTheTownIsKept() {
+        val (_, pack) = convert(row("N", "N1", "150", ccs = "true", brand = "692", town = "Saumur"))
+        val station = pack.stations.single()
+        assertEquals("Opérateur", station.network)
+        assertEquals("Saumur", station.town)
     }
 }

@@ -11,6 +11,7 @@ import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltTolls
+import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
@@ -24,6 +25,8 @@ import fr.hexoria.volt.ev.cost.TariffDefaults
 import fr.hexoria.volt.ev.cost.VariantComparison
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.toll.TollEstimate
+import fr.hexoria.volt.ev.trip.TripComparison
+import fr.hexoria.volt.ev.trip.TripOption
 import java.text.NumberFormat
 import java.util.Currency
 import kotlin.math.roundToInt
@@ -52,19 +55,36 @@ object VoltRouteCost {
             isVisible = line != null
             text = line
         }
-        row.setOnClickListener {
-            val vehicle = VoltGarage.selected(ctx)
-            if (vehicle == null) {
-                ctx.startActivity(Intent(ctx, VoltGarageActivity::class.java))
-            } else {
-                VoltTariffsDialog.show(ctx, vehicle) { bind(anchor, true) }
-            }
-        }
+        row.setOnClickListener { editPrices(ctx) { bind(anchor, true) } }
     }
 
-    /** « ≈ 38 € d'énergie » or « coût de l'énergie inconnu » for the compact line; null without a route. */
-    @JvmStatic
-    fun shortEnergy(ctx: Context): String? = quote(ctx)?.first?.energy?.let { energyText(ctx, it) }
+    /**
+     * Tolls of the route on screen for the trip sheet: the priced short text when a grid matched its booths
+     * (« péage ≈ 31,20 € »), and the full explanation for the details; null without a route.
+     */
+    fun tollTexts(ctx: Context): Pair<String?, String>? {
+        val (cost, facts) = quote(ctx) ?: return null
+        val priced = (cost.toll as? TollEstimate.Priced)?.let {
+            ctx.getString(R.string.volt_trip_toll_priced, euros(ctx, it.eur))
+        }
+        return priced to tollText(ctx, cost, facts)
+    }
+
+    /** The driver set their own prices for the selected vehicle. */
+    fun ownPrices(ctx: Context): Boolean {
+        val energy = quote(ctx)?.first?.energy as? Money.Known ?: return false
+        return energy.provenance == Provenance.MANUAL
+    }
+
+    /** Opens the price dialog of the selected vehicle (or the garage without one). */
+    fun editPrices(ctx: Context, onDone: () -> Unit) {
+        val vehicle = VoltGarage.selected(ctx)
+        if (vehicle == null) {
+            ctx.startActivity(Intent(ctx, VoltGarageActivity::class.java))
+        } else {
+            VoltTariffsDialog.show(ctx, vehicle) { onDone() }
+        }
+    }
 
     @JvmStatic
     fun energyText(ctx: Context, energy: Money): String = when (energy) {
@@ -88,7 +108,7 @@ object VoltRouteCost {
         } else {
             VoltVehicle.freshBattery()?.socPercent
         }
-        val start = startSoc?.let { it / 100 * VoltVehicle.profile.usableCapacityKwh }
+        val start = startSoc?.let { VoltVehicle.capacity().energyAtKwh(it) }
         val cost = RouteCostQuote.electric(
             consumedKwh(distM, timeS),
             start,
@@ -122,6 +142,10 @@ object VoltRouteCost {
      * are priced with the same simple model (length and mean speed), so the difference is fair; null with one route.
      */
     private fun comparison(ctx: Context): String? {
+        // Electric trip being prepared: the same options as the summary, charging included, once the stops are known.
+        if (VoltTripPrep.applies()) {
+            return VoltTripPrep.options.comparisons().firstOrNull()?.let { tripPhrase(ctx, it) }
+        }
         val vehicle = VoltGarage.selected(ctx)
         val electric = vehicle == null || vehicle.toEnergyProfile() != null
         val tariffs = if (electric) TariffDefaults.filled(vehicle?.tariffs ?: EnergyTariffs()) else vehicle!!.tariffs
@@ -165,25 +189,59 @@ object VoltRouteCost {
         return ctx.getString(R.string.volt_compare_line, parts.joinToString(", "))
     }
 
+    private fun tripPhrase(ctx: Context, c: TripComparison): String {
+        if (c.equivalent) return ctx.getString(R.string.volt_compare_equivalent)
+        val parts = listOfNotNull(
+            c.minutesSaved.takeIf { c.timeMatters }?.let {
+                if (it > 0) {
+                    ctx.getString(R.string.volt_compare_faster, it)
+                } else {
+                    ctx.getString(R.string.volt_compare_slower, -it)
+                }
+            },
+            c.extraStops.takeIf { it != 0 }?.let {
+                if (it > 0) {
+                    ctx.resources.getQuantityString(R.plurals.volt_compare_more_stops, it, it)
+                } else {
+                    ctx.resources.getQuantityString(R.plurals.volt_compare_fewer_stops, -it, -it)
+                }
+            },
+            c.energyEurMore.takeIf { c.costMatters }?.let {
+                if (it > 0) {
+                    ctx.getString(R.string.volt_compare_more, euros(ctx, it))
+                } else {
+                    ctx.getString(R.string.volt_compare_less, euros(ctx, -it))
+                }
+            },
+            when (c.toll) {
+                TripComparison.TollChange.ADDS_TOLL -> ctx.getString(R.string.volt_compare_adds_toll)
+                TripComparison.TollChange.AVOIDS_TOLL -> ctx.getString(R.string.volt_compare_avoids_toll)
+                else -> null
+            },
+        )
+        return ctx.getString(R.string.volt_compare_line, parts.joinToString(", "))
+    }
+
     /** « ≈ 4,10 € d'énergie · péage sur 85 km, prix inconnu ». */
     private fun describe(ctx: Context, cost: RouteCost, facts: RouteFacts): String {
         val energy = when (val e = cost.energy) {
             is Money.Known -> ctx.getString(R.string.volt_cost_energy, euros(ctx, e.eur))
             is Money.Unknown -> ctx.getString(R.string.volt_cost_energy_missing)
         }
-        val toll = when (cost.toll) {
-            is TollEstimate.NoToll -> ctx.getString(R.string.volt_cost_no_toll)
+        return ctx.getString(R.string.volt_cost_line, energy, tollText(ctx, cost, facts))
+    }
 
-            is TollEstimate.Priced -> ctx.getString(
-                R.string.volt_cost_toll,
-                euros(ctx, (cost.toll as TollEstimate.Priced).eur),
-            )
+    private fun tollText(ctx: Context, cost: RouteCost, facts: RouteFacts): String = when (cost.toll) {
+        is TollEstimate.NoToll -> ctx.getString(R.string.volt_cost_no_toll)
 
-            else -> facts.tolledKm?.takeIf { it > 0 }
-                ?.let { ctx.getString(R.string.volt_cost_toll_unknown, it.roundToInt().coerceAtLeast(1)) }
-                ?: ctx.getString(R.string.volt_cost_toll_unchecked)
-        }
-        return ctx.getString(R.string.volt_cost_line, energy, toll)
+        is TollEstimate.Priced -> ctx.getString(
+            R.string.volt_cost_toll,
+            euros(ctx, (cost.toll as TollEstimate.Priced).eur),
+        )
+
+        else -> facts.tolledKm?.takeIf { it > 0 }
+            ?.let { ctx.getString(R.string.volt_cost_toll_unknown, it.roundToInt().coerceAtLeast(1)) }
+            ?: ctx.getString(R.string.volt_cost_toll_unchecked)
     }
 
     private fun hint(energy: Money): Int = when {

@@ -10,6 +10,7 @@ import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.ChargerNames
 import fr.hexoria.volt.ev.ChargingStopMarks
 import fr.hexoria.volt.ev.EVRoutePlanner
 import fr.hexoria.volt.ev.RouteCorridor
@@ -49,7 +50,7 @@ object VoltChargeReplan {
             .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
             .filter { VoltAutoStops.isChargingStop(it) }
             .map { it.mLat to it.mLon }
-        val profile = VoltVehicle.profile
+        val profile = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.estimator
         val prefs = VoltChargeTariffs.plannerPrefs(activity)
         worker.execute {
@@ -80,7 +81,7 @@ object VoltChargeReplan {
         when (result) {
             is Replan.OnTrack -> {
                 // New targets for the stops ahead: the charging screen and the trip cost use them.
-                result.stops.forEach { VoltTripPrep.stopObject(activity, it) }
+                result.stops.forEach { VoltStopObjects.of(activity, it) }
                 dialog.setMessage(onTrack(activity, soc, result))
                     .setPositiveButton(R.string.volt_replan_ok) { _, _ -> onDone() }
             }
@@ -139,7 +140,7 @@ object VoltChargeReplan {
         )
     }
 
-    private fun name(s: StationOnRoute) = s.station.name
+    private fun name(s: StationOnRoute) = ChargerNames.readable(s.station) ?: s.station.name
 
     /** Takes [remove] off the route and adds [add], with one rebuild at the end. */
     private fun change(activity: Activity, remove: List<StationOnRoute>, add: List<ChargeStop>) {
@@ -149,7 +150,7 @@ object VoltChargeReplan {
             .filter { p -> remove.any { ChargeReplanner.isAt(p.mLat, p.mLon, it) } }
             .map { it.mIntermediateIndex }
             .sortedDescending()
-        val objects = add.map { VoltTripPrep.stopObject(activity, it) }
+        val objects = add.map { VoltStopObjects.of(activity, it) }
         if (indexes.isEmpty() && objects.isEmpty()) return
         add.zip(objects).forEach { (stop, obj) ->
             VoltAutoStops.put(obj.lat, obj.lon, VoltAutoStops.Entry(stop.stationOnRoute.station.id, stop, 0))

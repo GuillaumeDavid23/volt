@@ -119,6 +119,9 @@ public final class Logger
   @Keep
   private static void log(int level, @Nullable String tag, @NonNull String msg, @Nullable Throwable tr)
   {
+    // Volt: keep native warnings and errors on disk before a Debug LOG(LERROR) aborts the process.
+    if (tag == null && level >= Log.WARN)
+      DiagnosticSink.nativeLog(level, msg);
     logImpl(level, tag, msg, tr, false /* addJavaSourcePoint */);
   }
 

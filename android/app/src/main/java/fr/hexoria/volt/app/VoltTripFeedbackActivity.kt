@@ -9,17 +9,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltTripFeedback
 import fr.hexoria.volt.ev.feedback.TripFeedback
 import fr.hexoria.volt.ev.feedback.TripRating
 import java.util.Date
 
 /** Settings > Trip feedback (A3-12): the driver's own notes, shared only if they choose to. */
-class VoltTripFeedbackActivity : BaseToolbarActivity() {
+class VoltTripFeedbackActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltTripFeedbackFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_feedback_settings_title
@@ -47,7 +47,7 @@ class VoltTripFeedbackFragment : Fragment() {
             startActivity(Intent.createChooser(send, getString(R.string.volt_feedback_share)))
         }
         view.findViewById<View>(R.id.volt_feedback_clear).setOnClickListener {
-            AlertDialog.Builder(ctx)
+            MaterialAlertDialogBuilder(ctx)
                 .setMessage(R.string.volt_feedback_clear_confirm)
                 .setPositiveButton(R.string.volt_feedback_clear) { _, _ ->
                     VoltTripFeedback.clear(ctx)

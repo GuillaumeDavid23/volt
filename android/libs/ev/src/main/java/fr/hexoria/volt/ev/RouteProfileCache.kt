@@ -20,6 +20,10 @@ class RouteProfileCache {
         return corridor
     }
 
+    /** The route cached last, whatever its generation (the last route followed, for reports). */
+    @Synchronized
+    fun last(): RouteCorridor? = corridor
+
     @Synchronized
     fun clear() {
         corridor = null

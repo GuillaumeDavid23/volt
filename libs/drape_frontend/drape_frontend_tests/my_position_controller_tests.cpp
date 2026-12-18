@@ -3,11 +3,15 @@
 #include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/drape_frontend_tests/visual_params_fixture.hpp"
 #include "drape_frontend/my_position_controller.hpp"
+#include "drape_frontend/screen_operations.hpp"
+#include "drape_frontend/user_event_stream.hpp"
 
 #include "geometry/mercator.hpp"
 #include "geometry/screenbase.hpp"
 
 #include <chrono>
+#include <cmath>
+#include <optional>
 
 namespace my_position_controller_tests
 {
@@ -85,6 +89,109 @@ UNIT_CLASS_TEST(VisualParamsFixture, ArrowAnimatesWithinTheTimeLimit)
   controller.OnLocationUpdate(fix, false, screen);
   TEST(!animations.GetArrowPose().has_value(), ());
   TEST(controller.GetDrawablePosition().EqualDxDy(controller.Position(), 1e-9), ());
+}
+
+namespace
+{
+// Records the screen anchor of the follow-and-rotate requests.
+class AnchorListener : public df::MyPositionController::Listener
+{
+public:
+  void PositionChanged(m2::PointD const &, bool) override {}
+  void ChangeModelView(m2::PointD const &, int, std::optional<df::ArrowPose> const &) override {}
+  void ChangeModelView(double, std::optional<df::ArrowPose> const &) override {}
+  void ChangeModelView(m2::RectD const &, std::optional<df::ArrowPose> const &) override {}
+  void ChangeModelView(m2::PointD const &, double, m2::PointD const & pxZero, int,
+                       std::optional<df::ArrowPose> const &) override
+  {
+    m_anchor = pxZero;
+  }
+  void ChangeModelView(double, m2::PointD const &, double, m2::PointD const & pxZero,
+                       std::optional<df::ArrowPose> const &) override
+  {
+    m_anchor = pxZero;
+  }
+
+  std::optional<m2::PointD> m_anchor;
+};
+
+// The anchor of the first fix in navigation on a car-like surface with the given routing offset.
+m2::PointD GetRoutingAnchor(m2::RectD const & visibleViewport, int routingOffsetY)
+{
+  ScreenBase screen;
+  screen.OnSize(0, 0, 1920, 720);
+  screen.SetFromRect(m2::AnyRectD(m2::RectD(-2.0, -2.0, 2.0, 2.0)));
+  df::AnimationSystem animations;
+  df::MyPositionController controller({location::FollowAndRotate,
+                                       0.0 /* timeInBackground */,
+                                       {},
+                                       true /* isRoutingActive */,
+                                       true /* isAutozoomEnabled */,
+                                       {}},
+                                      nullptr, animations);
+  AnchorListener listener;
+  controller.SetListener(make_ref(&listener));
+  controller.OnUpdateScreen(screen);
+  controller.SetVisibleViewport(visibleViewport);
+  controller.UpdateRoutingOffsetY(false /* useDefault */, routingOffsetY);
+
+  location::GpsInfo fix;
+  fix.m_latitude = 48.8;
+  fix.m_longitude = 2.3;
+  fix.m_horizontalAccuracy = 5.0;
+  fix.m_bearing = 180.0;
+  fix.m_speed = 25.0;
+  fix.m_timestamp = 1.0;
+  controller.OnLocationUpdate(fix, true /* isNavigable */, screen);
+  TEST_EQUAL(controller.GetCurrentMode(), location::FollowAndRotate, ());
+  TEST(listener.m_anchor.has_value(), ());
+  return *listener.m_anchor;
+}
+}  // namespace
+
+UNIT_CLASS_TEST(VisualParamsFixture, RoutingAnchorKeepsTheOffsetThatFits)
+{
+  m2::RectD const viewport(0.0, 0.0, 1920.0, 720.0);
+  auto const anchor = GetRoutingAnchor(viewport, 200);
+  TEST_EQUAL(anchor.x, viewport.Center().x, ());
+  TEST_ALMOST_EQUAL_ABS(anchor.y, 720.0 - 200.0 - df::Arrow3d::GetMaxBottomSize(), 1e-9, ());
+}
+
+// The Alpha 3 crash of 17/12 under Android Auto: a routing offset taller than the visible viewport put the anchor
+// above the top of the 3D view, beyond the horizon. The follow animation then moved the camera far away (black map)
+// and out of the world, and ScaleInto aborted on "Bad scale factor" in Debug.
+UNIT_CLASS_TEST(VisualParamsFixture, RoutingAnchorStaysInTheVisibleViewport)
+{
+  m2::RectD const viewport(0.0, 0.0, 1920.0, 720.0);
+  auto const anchor = GetRoutingAnchor(viewport, 838);
+  TEST_EQUAL(anchor, m2::PointD(viewport.Center().x, viewport.minY()), ());
+
+  // The 3D navigation view keeps this anchor in the world through an auto zoom sweep.
+  df::AnimationSystem animations;
+  df::UserEventStream stream(animations);
+  stream.AddEvent(make_unique_dp<df::ResizeEvent>(1920, 720));
+  stream.AddEvent(make_unique_dp<df::SetAutoPerspectiveEvent>(true));
+  auto const position = mercator::FromLatLon(48.8, 2.3);
+  auto center = make_unique_dp<df::SetCenterEvent>(position, 15, false /* isAnim */, false /* trackVisibleViewport */);
+  auto time = center->GetRequestTime();
+  stream.AddEvent(std::move(center));
+  bool changed, resized, active;
+  stream.ProcessEvents(changed, resized, active, time);
+  for (double autoScale : {2e-6, 1.2e-5, 1e-6, 1.5e-5})
+  {
+    auto event = make_unique_dp<df::FollowAndRotateEvent>(position, anchor, math::pi, autoScale);
+    time = event->GetRequestTime();
+    stream.AddEvent(std::move(event));
+    // Fine steps: the horizon sweeps over the screen with the scale.
+    for (int i = 0; i < 20000; ++i)
+    {
+      auto const & screen = stream.ProcessEvents(changed, resized, active, time + std::chrono::microseconds(300 * i));
+      TEST(df::CheckBorders(screen), (autoScale, i, screen.ClipRect()));
+      TEST_LESS(std::fabs(screen.GetOrg().y - position.y), 0.1, (autoScale, i, screen.GetOrg()));
+    }
+    TEST_ALMOST_EQUAL_ABS(stream.GetCurrentScreen().GetScale(), autoScale, 1e-12, ());
+    TEST(stream.GetCurrentScreen().isPerspective(), (autoScale));
+  }
 }
 
 // VoltNav (FB-025): the speed-based auto zoom follows the speed smoothly and ignores small fluctuations.

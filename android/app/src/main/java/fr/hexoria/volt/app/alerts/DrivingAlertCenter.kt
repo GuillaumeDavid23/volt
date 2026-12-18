@@ -176,7 +176,7 @@ object DrivingAlertCenter {
         elapsedMs = now,
         telemetry = readTelemetry(System.currentTimeMillis()),
         trip = info?.let(::tripInput) ?: TripInput(null, null, null, false),
-        model = EstimatorSocModel(VoltVehicle.profile, VoltVehicle.estimator),
+        model = EstimatorSocModel(VoltVehicle.planningProfile(), VoltVehicle.estimator, VoltVehicle.inTripRatio()),
     )
 
     /**

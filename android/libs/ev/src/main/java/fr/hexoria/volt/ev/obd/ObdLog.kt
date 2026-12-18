@@ -64,6 +64,7 @@ class ObdLog(private val capacity: Int = DEFAULT_CAPACITY, private val clock: ()
         val sb = StringBuilder()
         sb.append("# VoltNav OBD2 diagnostic log (anonymised)\n")
         header.forEach { sb.append("# ").append(anonymise(it)).append('\n') }
+        ObdJournalSummary.of(list).lines().forEach { sb.append("# summary ").append(it).append('\n') }
         sb.append("# t(s)\tkind\tcommand\tresponse\tdetail\n")
         list.forEach { e ->
             sb.append(String.format(Locale.ROOT, "%.3f", (e.timestampMs - t0) / 1000.0)).append('\t')
@@ -108,3 +109,82 @@ class ObdLog(private val capacity: Int = DEFAULT_CAPACITY, private val clock: ()
 
 /** Human-readable dump of [bytes] for the log ("62 D4 10 6E 3D"). */
 internal fun hexString(bytes: IntArray): String = bytes.joinToString(" ") { String.format(Locale.ROOT, "%02X", it) }
+
+/**
+ * Counts over a journal, written at the top of every export so a shared file says at a glance what happened: exchanges,
+ * values decoded or rejected per signal, adapter commands answered "?", errors by kind and link losses by
+ * classification ([LinkEvent]). Works on any journal, also one read back from a file.
+ */
+data class ObdJournalSummary(
+    val exchanges: Int,
+    val decoded: Map<String, Int>,
+    val invalid: Map<String, Int>,
+    val unknownCommands: Map<String, Int>,
+    val errors: Map<String, Int>,
+    val linkLosses: Map<LinkLossKind, Int>,
+    val linkLossesWhileMoving: Int,
+    val stops: Int,
+    val dormancies: Int,
+) {
+    fun lines(): List<String> = listOf(
+        "exchanges $exchanges",
+        "decoded " + counts(decoded),
+        "invalid " + counts(invalid),
+        "unknown_commands " + counts(unknownCommands),
+        "errors " + counts(errors),
+        "link_losses normal=${linkLosses[LinkLossKind.NORMAL] ?: 0}" +
+            " abnormal=${linkLosses[LinkLossKind.ABNORMAL] ?: 0}" +
+            " abnormal_while_moving=$linkLossesWhileMoving stops=$stops dormancy=$dormancies",
+    )
+
+    private fun counts(m: Map<String, Int>) =
+        if (m.isEmpty()) "-" else m.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value}" }
+
+    companion object {
+        private val VALUE = Regex("([A-Z_]+)=(INVALID\\(|-?[0-9])")
+
+        @JvmStatic
+        fun of(entries: List<ObdLogEntry>): ObdJournalSummary {
+            val decoded = mutableMapOf<String, Int>()
+            val invalid = mutableMapOf<String, Int>()
+            val unknown = mutableMapOf<String, Int>()
+            val errors = mutableMapOf<String, Int>()
+            val losses = mutableMapOf<LinkLossKind, Int>()
+            var moving = 0
+            var stops = 0
+            var dormancies = 0
+            var exchanges = 0
+            for (e in entries) {
+                val detail = e.detail.orEmpty()
+                when (e.kind) {
+                    ObdLogEntry.Kind.EXCHANGE -> {
+                        exchanges++
+                        if (Elm327.classify(e.raw.orEmpty()) == ResponseKind.UNKNOWN_COMMAND) {
+                            unknown.merge(e.command.orEmpty(), 1, Int::plus)
+                        }
+                        VALUE.findAll(detail).forEach { m ->
+                            val target = if (m.groupValues[2].startsWith("INVALID")) invalid else decoded
+                            target.merge(m.groupValues[1], 1, Int::plus)
+                        }
+                    }
+
+                    ObdLogEntry.Kind.ERROR -> errors.merge(errorKind(detail), 1, Int::plus)
+
+                    ObdLogEntry.Kind.EVENT -> {
+                        LinkQuality.parse(e.timestampMs, detail)?.let {
+                            losses.merge(it.kind, 1, Int::plus)
+                            if (it.kind == LinkLossKind.ABNORMAL && it.moving) moving++
+                        }
+                        if (detail == "stop") stops++
+                        if (detail.startsWith("polling stopped (VEHICLE_ASLEEP)")) dormancies++
+                    }
+                }
+            }
+            return ObdJournalSummary(exchanges, decoded, invalid, unknown, errors, losses, moving, stops, dormancies)
+        }
+
+        /** First words of an error ("link lost", "timeout", "BLE scan failed"…), without the variable part. */
+        private fun errorKind(detail: String): String =
+            detail.substringBefore(':').trim().replace(' ', '_').ifEmpty { "error" }
+    }
+}

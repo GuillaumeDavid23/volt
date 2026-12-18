@@ -14,8 +14,10 @@ import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import fr.hexoria.volt.app.VoltVehicleSizeActivity
 import fr.hexoria.volt.app.alerts.VoltAlertsActivity
+import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.places.VoltPlacesActivity
+import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
 import fr.hexoria.volt.app.voice.VoiceSettingsActivity
 import fr.hexoria.volt.ev.routing.NavigationProfile
 
@@ -54,9 +56,14 @@ object VoltSettings {
             "volt_vehicle_size" to VoltVehicleSizeActivity.intent(context),
             "volt_manage_maps" to Intent(context, DownloaderActivity::class.java),
             "volt_system_notifications" to notificationSettings(context.packageName),
+            "volt_test_telemetry" to VoltTelemetryActivity.intent(context),
         )
         intents.forEach { (key, intent) ->
             fragment.findPreference<androidx.preference.Preference>(key)?.intent = intent
+        }
+        fragment.findPreference<androidx.preference.Preference>("volt_crash_reports")?.setOnPreferenceClickListener {
+            VoltDiagnostics.share(fragment.requireActivity())
+            true
         }
         bindRoutingProfile(fragment, routingProfile)
     }

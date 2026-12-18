@@ -70,6 +70,9 @@ object VoltNavVoice :
     private const val TICK_MS = 1_000L
     private const val IDLE_CLOSE_MS = 10 * 60_000L
 
+    // Keys of announcements already said are only kept to skip a duplicate still queued: pruned past this size.
+    private const val MAX_ALERT_KEYS = 64
+
     // Only a safety ceiling for utterances whose end is never reported; ends come from real events.
     private const val CEILING_MS_PER_CHAR = 180L
 
@@ -357,6 +360,7 @@ object VoltNavVoice :
         if (repeats.isRepeat(announcement.id, now)) return AnnouncementVerdict.DUPLICATE
         val request = NavAnnouncementPlanner.request(announcement, routeVersion, ++sequence, now, normalizer)
         alertKeys[announcement.id] = request.key
+        if (alertKeys.size > MAX_ALERT_KEYS) alertKeys.values.retainAll { queue.isPending(it) }
         repeats.record(announcement.id, now)
         execute(queue.submit(request, if (engineUsable(now)) SpeechSource.NEURAL else SpeechSource.SYSTEM))
         scheduleTick()
@@ -634,6 +638,21 @@ object VoltNavVoice :
         }
         app?.let { ctx -> if (choice.inNavigation) prefs(ctx).edit { putString(KEY_LAST_TRIP, trip.summary()) } }
         closeSession()
+        alertKeys.clear()
+    }
+
+    /** Whether the VoltNav Natural model is loaded (native memory), for the memory samples. */
+    val naturalLoaded: Boolean get() = natural?.isReady == true
+
+    /**
+     * Memory pressure with no guidance (VoltMemory): the speech engine goes, VoltNav Natural's ONNX model with it.
+     * It is opened again when the next guidance starts. Never while navigating. Main thread.
+     */
+    @JvmStatic
+    fun releaseIdle(): Boolean {
+        if (RoutingController.get().isNavigating || (natural == null && session == null)) return false
+        closeSession()
+        return true
     }
 
     /** Counters of one navigation, saved at its end so the driver can check what was really used. */

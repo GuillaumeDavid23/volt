@@ -85,7 +85,11 @@ class VoltGarageTest {
         val kona = GarageVehicle.fromProfile(VehicleProfile.HYUNDAI_KONA_SX2_48)
         VoltGarage.update(app) { it.put(e208).put(kona) }
         VoltSetup.start(app)
-        VoltGarage.recordLearning(app, e208.id, LearnedConsumption(1.12, 3, 180.0))
+        VoltGarage.recordLearning(
+            app,
+            e208.id,
+            LearnedConsumption(1.12, 3, 180.0, engineVersion = fr.hexoria.volt.ev.energy.EnergyEngine.VERSION),
+        )
         assertEquals(1.12, VoltVehicle.estimator.correctionFactor, 1e-9)
 
         VoltGarage.update(app) { it.select(kona.id) }
@@ -102,9 +106,11 @@ class VoltGarageTest {
             putFloat(VoltRouteCharging.KEY_CORRECTION, 1.1f)
         }
         VoltSetup.start(app)
+        // energy-2.0: the factor learned against the Alpha 1-3 model moves to the vehicle but is kept for reference
+        // only; the physics engine already counts what it compensated (cold, heating, climbs).
         val learned = VoltGarage.selected(app)!!.learned
-        assertTrue(learned.active)
-        assertEquals(1.1, learned.factor, 1e-6)
-        assertEquals(1.1, VoltVehicle.estimator.correctionFactor, 1e-6)
+        assertEquals(fr.hexoria.volt.ev.energy.EnergyEngine.VERSION, learned.engineVersion)
+        assertEquals(1.1, learned.legacyFactor!!, 1e-6)
+        assertEquals(1.0, VoltVehicle.estimator.correctionFactor, 1e-6)
     }
 }

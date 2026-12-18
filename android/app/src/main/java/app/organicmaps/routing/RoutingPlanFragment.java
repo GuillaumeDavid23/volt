@@ -223,7 +223,11 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private final kotlin.jvm.functions.Function0<kotlin.Unit> mVoltTripListener = () -> {
     if (getView() != null && RoutingController.get().isBuilt())
+    {
       updateProgressLabels();
+      // The summary changes height with the preparation state: the peek follows it once laid out.
+      mChartPanel.post(this::updateSheetLayout);
+    }
     return kotlin.Unit.INSTANCE;
   };
 
@@ -323,7 +327,9 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     // Peek excludes the scrollable steps/list: it ends at the steps' top (or the full header when there are
     // none), while setMaxHeight caps a long list to scroll inside the sheet instead of covering the map.
     final boolean stepsVisible = mTransitStepsView.getVisibility() == View.VISIBLE;
-    final int chartHeader = stepsVisible ? getTransitStepsTop() : mChartPanel.getHeight();
+    // VoltNav: an electric trip peeks at its summary only; routes and timeline are one drag away.
+    final int chartHeader =
+        stepsVisible ? getTransitStepsTop() : fr.hexoria.volt.app.ui.VoltTripPanel.peekHeight(mChartPanel);
     final int peekHeight =
         mRoutingTypesContainer.getHeight() + chartHeader + mBottomButtonsMaxHeight + mPeekHeightMargins;
     mSheetBehavior.setPeekHeight(peekHeight);

@@ -2,6 +2,7 @@ package fr.hexoria.volt.app.obd
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice.BOND_BONDED
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
@@ -25,25 +26,28 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltSetup
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
-import fr.hexoria.volt.ev.obd.BleSerialProfiles
+import fr.hexoria.volt.ev.obd.AdapterCandidate
+import fr.hexoria.volt.ev.obd.DashboardNote
+import fr.hexoria.volt.ev.obd.FieldRecord
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.obd.ObdFit
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdLogEntry
 import fr.hexoria.volt.ev.obd.ObdProfiles
 import fr.hexoria.volt.ev.obd.ObdReading
+import fr.hexoria.volt.ev.obd.ObdSetup
 import fr.hexoria.volt.ev.obd.ObdSupportLevel
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.obd.ObdVehicleProfile
@@ -61,7 +65,7 @@ import kotlin.math.roundToInt
  * Experimental OBD2 lab: adapter search (BLE and paired Classic), vehicle profile, live state, decoded and raw
  * values, simulator and anonymised log export. Meant for tests with the car parked; navigation does not need it.
  */
-class ObdLabActivity : BaseToolbarActivity() {
+class ObdLabActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = ObdLabFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_obd_lab_title
@@ -84,10 +88,9 @@ class ObdLabFragment : Fragment() {
     private lateinit var approveButton: Button
     private lateinit var revokeButton: Button
 
-    private val found = linkedMapOf<String, Found>()
+    private val found = linkedMapOf<String, AdapterCandidate>()
     private var scanning = false
-
-    private data class Found(val address: String, val name: String?, val rssi: Int?, val ble: Boolean)
+    private lateinit var showAll: SwitchCompat
 
     private val requestPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { renderDevices() }
@@ -104,7 +107,7 @@ class ObdLabFragment : Fragment() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val d = result.device
             val name = result.scanRecord?.deviceName ?: runCatching { d.name }.getOrNull()
-            found[d.address] = Found(d.address, name, result.rssi, ble = true)
+            found[d.address] = ObdDevicePicker.candidate(d, d.bondState == BOND_BONDED, result.rssi, name)
             main.post { if (isAdded) renderDevices() }
         }
 
@@ -168,6 +171,12 @@ class ObdLabFragment : Fragment() {
         content.addView(permissionButton)
         scanButton = button(R.string.volt_obd_lab_scan) { if (scanning) stopScan() else startScan() }
         content.addView(scanButton)
+        // Audio and wearable devices (the earbuds of 17/12/2026) and unknown names only appear when asked for.
+        showAll = SwitchCompat(ctx).apply {
+            setText(R.string.volt_setup_show_all)
+            setOnCheckedChangeListener { _, _ -> renderDevices() }
+        }
+        content.addView(showAll)
         devices = RadioGroup(ctx)
         content.addView(devices)
         content.addView(
@@ -227,6 +236,12 @@ class ObdLabFragment : Fragment() {
         content.addView(button(R.string.volt_manual_button) { VoltBatteryUi.askManualLevel(requireContext()) })
         // The driver asks: restarts polling even if it stopped for a sleeping car (a few probes, then stops again).
         content.addView(button(R.string.volt_obd_lab_read_now) { VoltSetup.obdProvider?.wake("read now in lab") })
+        content.addView(button(R.string.volt_field_note) { askDashboardNote() })
+        content.addView(
+            button(R.string.volt_energy_lab_title) {
+                startActivity(Intent(requireContext(), EnergyLabActivity::class.java))
+            },
+        )
         content.addView(button(R.string.volt_obd_export_readings) { exportReadings() })
         val actions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(button(R.string.volt_obd_lab_export) { exportLog() })
@@ -274,7 +289,7 @@ class ObdLabFragment : Fragment() {
             adapterInfo.setText(R.string.volt_obd_lab_bluetooth_off)
             return
         }
-        found.keys.removeAll { found[it]?.ble == true }
+        found.clear()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         scanner.startScan(null, settings, scanCallback)
         scanning = true
@@ -304,7 +319,9 @@ class ObdLabFragment : Fragment() {
         devices.removeAllViews()
         knownDevices().forEachIndexed { i, f -> devices.addView(deviceRow(i + 1, f, f.address == selected)) }
         devices.setOnCheckedChangeListener { group, id ->
-            (group.findViewById<RadioButton>(id)?.tag as? Found)?.let { select(it) }
+            (group.findViewById<RadioButton>(id)?.tag as? AdapterCandidate)?.let { c ->
+                ObdDevicePicker.confirm(requireContext(), c) { select(c) }
+            }
         }
     }
 
@@ -325,37 +342,47 @@ class ObdLabFragment : Fragment() {
         }
     }
 
-    /** Paired devices plus scan results, likely OBD adapters first. Unnamed BLE devices (beacons...) are hidden. */
-    private fun knownDevices(): List<Found> {
-        val list = mutableListOf<Found>()
+    /**
+     * Paired devices plus scan results, ranked by the assistant's rules ([ObdSetup.rank]): likely adapters only, or
+     * every named device with "show all", audio and wearable devices last.
+     */
+    private fun knownDevices(): List<AdapterCandidate> {
+        val list = mutableListOf<AdapterCandidate>()
         if (VoltSetup.hasBluetoothPermission(requireContext())) {
-            bluetooth()?.bondedDevices.orEmpty().forEach {
-                list += Found(it.address, runCatching { it.name }.getOrNull(), null, ble = it.type == DEVICE_TYPE_LE)
-            }
+            bluetooth()?.bondedDevices.orEmpty().forEach { list += ObdDevicePicker.candidate(it, bonded = true) }
         }
-        list += found.values.filter { f -> f.name != null && list.none { it.address == f.address } }
-        return list.sortedWith(
-            compareByDescending<Found> { BleSerialProfiles.looksLikeObdAdapter(it.name) }
-                .thenByDescending { it.rssi ?: Int.MIN_VALUE },
-        )
+        list += found.values
+        val selected = VoltSetup.obdAddress(requireContext())
+        val ranked = ObdSetup.rank(list, showAll.isChecked)
+        // The adapter in use stays visible even when hidden by the filter, so it can be seen and replaced.
+        val current = list.firstOrNull { it.address.equals(selected, true) }
+            ?.takeIf { c -> ranked.none { it.address.equals(c.address, true) } }
+        return ranked + listOfNotNull(current)
     }
 
-    private fun deviceRow(id: Int, f: Found, checked: Boolean) = RadioButton(requireContext()).apply {
-        val kind = if (f.ble) "BLE" else getString(R.string.volt_obd_lab_paired)
-        val rssi = f.rssi?.let { " · $it dBm" } ?: ""
-        val hint = if (BleSerialProfiles.looksLikeObdAdapter(f.name)) " ★" else ""
+    private fun deviceRow(id: Int, c: AdapterCandidate, checked: Boolean) = RadioButton(requireContext()).apply {
+        val kind = if (c.transport == ObdSetup.Transport.BLE) "BLE" else getString(R.string.volt_obd_lab_paired)
+        val rssi = c.rssi?.let { " · $it dBm" } ?: ""
+        val hint = when {
+            c.likelyObd -> " ★"
+            c.notAdapter -> " · " + getString(R.string.volt_obd_not_adapter_label)
+            else -> ""
+        }
         this.id = id
-        text = "${f.name ?: "?"}$hint\n$kind · ${ObdLog.shortAddress(f.address)}$rssi"
-        tag = f
+        text = "${c.name ?: "?"}$hint\n$kind · ${ObdLog.shortAddress(c.address)}$rssi"
+        tag = c
         isChecked = checked
     }
 
-    private fun select(f: Found) {
+    private fun select(c: AdapterCandidate) {
         val ctx = requireContext()
         stopScan()
         if (VoltSetup.isSimulation(ctx)) simulation.isChecked = false // a real adapter replaces the simulator
-        VoltSetup.saveAdapter(ctx, f.address, f.name, if (f.ble) VoltSetup.Transport.BLE else VoltSetup.Transport.SPP)
-        VoltSetup.obdLog.event("adapter selected: ${f.name} ${if (f.ble) "BLE" else "SPP"}")
+        val transport = VoltSetup.Transport.valueOf(c.transport.name)
+        VoltSetup.saveAdapter(ctx, c.address, c.name, transport)
+        VoltSetup.obdLog.event(
+            "adapter selected: ${c.name} $transport likely=${c.likelyObd} notAdapter=${c.notAdapter}",
+        )
         renderDevices()
     }
 
@@ -570,7 +597,7 @@ class ObdLabFragment : Fragment() {
         val profile = obd.profile
         val soc = obd.readings[profile.navigationSoc]
         if (soc == null || System.currentTimeMillis() - soc.timestampMs > APPROVAL_MAX_AGE_MS) {
-            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_approve_need_reading)
+            MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_obd_approve_need_reading)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -582,7 +609,7 @@ class ObdLabFragment : Fragment() {
         } else {
             ""
         }
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_obd_approve)
             .setMessage(getString(R.string.volt_obd_approve_question, value) + warning)
             .setPositiveButton(R.string.volt_obd_approve_yes) { _, _ ->
@@ -598,7 +625,7 @@ class ObdLabFragment : Fragment() {
         val ctx = requireContext()
         val files = VoltSetup.readingsStore(ctx).files()
         if (files.isEmpty()) {
-            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_export_none)
+            MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_obd_export_none)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -620,6 +647,7 @@ class ObdLabFragment : Fragment() {
             "simulation ${VoltSetup.isSimulation(ctx)} ${VoltSetup.simulationScenario(ctx)}",
             "transport ${obd?.transportDescription ?: "none"}",
             "stats ${obd?.stats}",
+        ) + obd?.linkQuality?.summary()?.lines().orEmpty() + listOf(
             "exported ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(Date())}",
         )
         val dir = File(ctx.cacheDir, "obd").apply { mkdirs() }
@@ -644,7 +672,7 @@ class ObdLabFragment : Fragment() {
         val ctx = requireContext()
         val files = VoltSetup.diagnosticJournal(ctx).files()
         if (files.isEmpty()) {
-            AlertDialog.Builder(ctx).setMessage(R.string.volt_obd_export_none)
+            MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_obd_export_none)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
         }
@@ -654,6 +682,56 @@ class ObdLabFragment : Fragment() {
             .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         startActivity(Intent.createChooser(send, getString(R.string.volt_obd_diagnostic_export)))
+    }
+
+    /**
+     * Road tests (Alpha 4): the driver types what the car's dashboard shows; one CSV line keeps it next to every
+     * OBD2 value and VoltNav's range of that moment. Exported with the readings.
+     */
+    private fun askDashboardNote() {
+        val ctx = requireContext()
+        fun field(hint: Int) = android.widget.EditText(ctx).apply {
+            setHint(hint)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or
+                android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
+        }
+        val soc = field(R.string.volt_field_note_soc)
+        val range = field(R.string.volt_field_note_range)
+        val temp = field(R.string.volt_field_note_temp)
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(text(R.string.volt_field_note_hint, small = true))
+            addView(soc)
+            addView(range)
+            addView(temp)
+        }
+        MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.volt_field_note)
+            .setView(box)
+            .setPositiveButton(R.string.volt_field_note_save) { _, _ ->
+                fun value(e: android.widget.EditText) = e.text.toString().replace(',', '.').toDoubleOrNull()
+                saveDashboardNote(DashboardNote(System.currentTimeMillis(), value(soc), value(range), value(temp)))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun saveDashboardNote(note: DashboardNote) {
+        val ctx = requireContext()
+        val obd = VoltSetup.obdProvider
+        val row = FieldRecord.row(
+            note,
+            obd?.readings.orEmpty(),
+            fr.hexoria.volt.ev.VoltVehicle.snapshot().range,
+            VoltSetup.energyCheckResult(),
+            obd?.energyCheck?.levels.orEmpty(),
+        )
+        val file = File(File(ctx.filesDir, "obd").apply { mkdirs() }, FieldRecord.FILE_NAME)
+        if (!file.exists()) file.writeText(FieldRecord.HEADER + "\n")
+        file.appendText(row + "\n")
+        VoltSetup.obdLog.event("dashboard note saved")
+        android.widget.Toast.makeText(ctx, R.string.volt_field_note_saved, android.widget.Toast.LENGTH_SHORT).show()
     }
 
     // ---- Small view helpers ----
@@ -693,7 +771,6 @@ class ObdLabFragment : Fragment() {
         const val RAW_LINES = 60
         const val MS_PER_S = 1000
         const val MIN_SOC_FOR_CAPACITY = 20.0
-        const val DEVICE_TYPE_LE = 2 // BluetoothDevice.DEVICE_TYPE_LE
         const val APPROVAL_MAX_AGE_MS = 30_000L
         val DATE_FORMAT = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
     }

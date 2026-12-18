@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_about_weather">Météo des estimations d’énergie : données de MET Norway (api.met.no), CC BY 4.0. Demandée pour quelques points de l’itinéraire seulement (environ tous les 50 km, arrondis à une grille d’environ 10 km), gardée sur le téléphone et réutilisée. Sans réseau, la dernière prévision gardée ou une valeur de saison est utilisée et signalée comme telle.</string>
+</resources>

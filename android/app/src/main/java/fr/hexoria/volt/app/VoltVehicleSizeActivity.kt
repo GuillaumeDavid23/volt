@@ -8,12 +8,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.EditText
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
-import app.organicmaps.base.BaseToolbarActivity
 import app.organicmaps.sdk.Framework
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.routing.SizeCheck
 import fr.hexoria.volt.ev.routing.SizeLimit
 import fr.hexoria.volt.ev.routing.VehicleSize
@@ -62,7 +62,7 @@ object VoltVehicleSize {
                 R.string.volt_size_route_title_conflict to activity.getString(R.string.volt_size_route_conflicts, names)
             }
         }
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(title)
             .setMessage(text)
             .setPositiveButton(R.string.ok, null)
@@ -78,7 +78,7 @@ object VoltVehicleSize {
     }
 }
 
-class VoltVehicleSizeActivity : BaseToolbarActivity() {
+class VoltVehicleSizeActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = VoltVehicleSizeFragment::class.java
 
     override fun getToolbarTitle(): Int = R.string.volt_size_title

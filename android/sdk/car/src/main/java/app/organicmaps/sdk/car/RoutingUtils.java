@@ -45,6 +45,16 @@ public final class RoutingUtils
                                 @Nullable MapObject endPoint, @NonNull CarColor distanceColor,
                                 @Nullable CarText tripText)
   {
+    return createTrip(context, info, endPoint, distanceColor, tripText,
+                      info == null ? 0 : info.totalTimeInSeconds);
+  }
+
+  /// Volt: @param destinationSeconds remaining time to the destination, planned charging included.
+  @NonNull
+  public static Trip createTrip(@NonNull final CarContext context, @Nullable final RoutingInfo info,
+                                @Nullable MapObject endPoint, @NonNull CarColor distanceColor,
+                                @Nullable CarText tripText, int destinationSeconds)
+  {
     final Trip.Builder builder = new Trip.Builder();
 
     if (info == null || !info.distToTarget.isValid() || !info.distToTurn.isValid())
@@ -66,7 +76,7 @@ public final class RoutingUtils
       destinationBuilder.setName(" ");
 
     final TravelEstimate destinationEstimate =
-        createTravelEstimate(info.distToTarget, info.totalTimeInSeconds, distanceColor, tripText);
+        createTravelEstimate(info.distToTarget, destinationSeconds, distanceColor, tripText);
     builder.addDestination(destinationBuilder.build(), destinationEstimate);
 
     // TODO (AndrewShkrob): Use real distance and time estimates

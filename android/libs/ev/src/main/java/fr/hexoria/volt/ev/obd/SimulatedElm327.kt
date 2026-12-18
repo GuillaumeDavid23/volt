@@ -146,7 +146,7 @@ class SimulatedElm327(
 
         "D816" -> u32(((state.packCurrentA + 1200) * 64).toLong())
 
-        "D877" -> u16(((state.batteryTempC + 40) * 10).toInt())
+        "D877" -> intArrayOf((state.batteryTempC + 40).toInt() and 0xFF)
 
         "D865" -> u16((state.socPercent / 100 * state.usableKwh * 64).toInt())
 

@@ -9,6 +9,7 @@ import fr.hexoria.volt.ev.charge.ChargeStart
 import fr.hexoria.volt.ev.charge.ChargingCar
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
+import fr.hexoria.volt.ev.trip.OpenSession
 
 /**
  * The charging session in progress (at most one), kept across app restarts, and the stops of the current trip for the
@@ -17,6 +18,9 @@ import fr.hexoria.volt.ev.cost.ChargerKind
 object VoltChargeStore {
     private const val KEY = "volt_charge_session"
     private const val KEY_STOPS = "volt_charge_stops"
+
+    /** The trip the session was started on (absent: outside a trip, or saved before trip ids). */
+    private const val KEY_TRIP = "volt_charge_session_trip"
     private const val SEP = ";"
     private const val FIXED_FIELDS = 5
 
@@ -54,12 +58,23 @@ object VoltChargeStore {
         return session
     }
 
+    /** The open session by the trip it belongs to, null when none is open. */
+    @JvmStatic
+    fun openSession(context: Context): OpenSession? {
+        active(context) ?: return null
+        return OpenSession(PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_TRIP, null))
+    }
+
     @JvmStatic
     fun start(context: Context, session: ChargeSession) {
         cached = session
         powers = mutableListOf(session.startMs to session.stationKw)
+        val tripId = VoltTripResume.liveTripId()
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            if (tripId != null) putString(KEY_TRIP, tripId) else remove(KEY_TRIP)
+        }
         save(context, session)
-        VoltTripResume.onCharging(started = true)
+        VoltTripResume.onCharging(started = true, tripId)
     }
 
     @JvmStatic
@@ -83,11 +98,13 @@ object VoltChargeStore {
 
     @JvmStatic
     fun end(context: Context, stop: ChargeStopEnergy?) {
-        cached = null
-        VoltTripResume.onCharging(started = false)
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val tripId = prefs.getString(KEY_TRIP, null)
+        cached = null
+        VoltTripResume.onCharging(started = false, tripId)
         prefs.edit {
             remove(KEY)
+            remove(KEY_TRIP)
             if (stop != null) {
                 val line = "${stop.kind.name}$SEP${stop.storedKwh}$SEP${stop.durationMin}"
                 putString(KEY_STOPS, listOfNotNull(prefs.getString(KEY_STOPS, null), line).joinToString("\n"))

@@ -49,7 +49,7 @@
   <string name="volt_picker_none">Aucun véhicule trouvé. Vérifiez l\'orthographe ou saisissez-le à la main.</string>
   <string name="volt_picker_manual">Mon véhicule n\'est pas dans la liste : le saisir à la main</string>
   <string name="volt_picker_sources">Données : %1$s. Elles peuvent être inexactes : chaque valeur se corrige.</string>
-  <string name="volt_picker_kwh">%1$s kWh</string>
+  <string name="volt_picker_kwh">%1$s kWh utiles</string>
   <string name="volt_picker_dc">recharge rapide %1$s kW</string>
   <string name="volt_picker_liters">%1$s l/100 km</string>
   <string name="volt_picker_detailed">profil détaillé avec courbe de recharge</string>
@@ -88,6 +88,7 @@
   <string name="volt_charge_soc">≈ %1$d %%</string>
   <string name="volt_charge_eta">Environ %1$d min jusqu\'à %2$d %%</string>
   <string name="volt_charge_target_reached">%1$d %% devrait être atteint : vérifiez le tableau de bord</string>
+  <string name="volt_charge_already_above">Déjà à %1$d %% ou plus : aucune recharge nécessaire pour cet objectif</string>
   <string name="volt_charge_detail">%1$s kW maintenant · %2$s kWh tirés · %3$d min</string>
   <string name="volt_charge_power_ac">%1$s kW, lente (AC)</string>
   <string name="volt_charge_power_dc">%1$s kW, rapide (DC)</string>
@@ -122,6 +123,16 @@
   <string name="volt_compare_equivalent">L\'autre itinéraire prend à peu près le même temps et coûte à peu près autant.</string>
   <string name="volt_compare_faster">%1$d min plus rapide</string>
   <string name="volt_compare_slower">%1$d min plus lent</string>
+  <plurals name="volt_compare_more_stops">
+    <item quantity="one">une recharge de plus</item>
+    <item quantity="many">%1$d recharges de plus</item>
+    <item quantity="other">%1$d recharges de plus</item>
+  </plurals>
+  <plurals name="volt_compare_fewer_stops">
+    <item quantity="one">une recharge de moins</item>
+    <item quantity="many">%1$d recharges de moins</item>
+    <item quantity="other">%1$d recharges de moins</item>
+  </plurals>
   <string name="volt_compare_more">%1$s d\'énergie en plus</string>
   <string name="volt_compare_less">%1$s d\'énergie en moins</string>
   <string name="volt_compare_adds_toll">avec péage</string>

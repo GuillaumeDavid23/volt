@@ -1,0 +1,129 @@
+package fr.hexoria.volt.ev.energy
+
+import fr.hexoria.volt.ev.RouteSegment
+import fr.hexoria.volt.ev.garage.Garage
+import fr.hexoria.volt.ev.garage.GarageFile
+import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.range.CalibrationSample
+import fr.hexoria.volt.ev.range.EnergyCalibration
+import fr.hexoria.volt.ev.range.LearnedConsumption
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** SYNTHETIC learning windows. */
+class CalibrationTest {
+    private fun s(ratio: Double, km: Double = 30.0, speed: Double = 80.0, temp: Double? = 5.0, wet: Boolean = false) =
+        CalibrationSample(ratio, km, speed, temp, wet, measured = true)
+
+    @Test
+    fun oneTripNeverOverfits() {
+        // 30 km at +30 %: the factor moves by 30 / 130 of the gap only.
+        assertEquals(1 + 0.3 * 30 / 130, EnergyCalibration.globalFactor(listOf(s(1.3))), 1e-9)
+    }
+
+    @Test
+    fun manyTripsConvergeTowardsTheirMedian() {
+        val samples = List(20) { s(if (it % 2 == 0) 1.10 else 1.14) }
+        val factor = EnergyCalibration.globalFactor(samples)
+        assertTrue("$factor", factor in 1.08..1.14)
+    }
+
+    @Test
+    fun anOutlierIsLeftOutOnceThereIsEnoughHistory() {
+        val samples = List(6) { s(1.05) } + s(1.55)
+        val kept = EnergyCalibration.inliers(samples)
+        assertEquals(6, kept.size)
+        // The median does not follow the odd trip either way.
+        assertEquals(EnergyCalibration.globalFactor(List(6) { s(1.05) }), EnergyCalibration.globalFactor(kept), 1e-9)
+    }
+
+    @Test
+    fun bandsAdjustOnlyWithEnoughDrivingInThem() {
+        val motorway = List(6) { s(1.25, km = 40.0, speed = 120.0) }
+        val town = List(6) { s(1.0, km = 40.0, speed = 30.0) }
+        val all = motorway + town
+        val global = EnergyCalibration.globalFactor(all)
+        val fast = EnergyCalibration.factor(all, global, 125.0, 5.0, false)
+        val slow = EnergyCalibration.factor(all, global, 30.0, 5.0, false)
+        assertTrue("$fast $slow", fast > global && slow < fast && slow <= global)
+        // 20 km in town alone is below the band minimum: the town band says nothing then.
+        val fewTown = motorway + s(0.9, km = 20.0, speed = 30.0)
+        val g = EnergyCalibration.globalFactor(fewTown)
+        assertEquals(g * temperatureOnly(fewTown, g), EnergyCalibration.factor(fewTown, g, 30.0, 5.0, false), 1e-9)
+    }
+
+    /** The factor of [samples] for a speed outside every band with data (60 km/h: no window there). */
+    private fun temperatureOnly(samples: List<CalibrationSample>, global: Double) =
+        EnergyCalibration.factor(samples, global, 60.0, 5.0, false) / global
+
+    @Test
+    fun aFactorOfTheOldModelIsKeptButNotApplied() {
+        val old = LearnedConsumption(factor = 1.35, trips = 4, km = 160.0, measured = true)
+        val migrated = old.forEngine(EnergyEngine.VERSION)
+        assertEquals(EnergyEngine.VERSION, migrated.engineVersion)
+        assertEquals(1.35, migrated.legacyFactor!!, 0.0)
+        assertEquals(1.0, migrated.effectiveFactor, 0.0)
+        assertEquals(0, migrated.trips)
+        assertEquals(migrated, migrated.forEngine(EnergyEngine.VERSION))
+        assertNull(LearnedConsumption().forEngine(EnergyEngine.VERSION).legacyFactor)
+    }
+
+    @Test
+    fun theEstimatorAppliesTheLearnedBandsOnlyForItsEngine() {
+        val learned = LearnedConsumption(
+            factor = 1.1,
+            trips = 5,
+            km = 200.0,
+            measured = true,
+            engineVersion = EnergyEngine.VERSION,
+            samples = List(5) { s(1.1, km = 40.0) },
+        )
+        val base = EnergyFixtures.at(5.0)
+        val calibrated = fr.hexoria.volt.ev.EnergyConsumptionEstimator(
+            EnergyFixtures.E208,
+            physics = base.physics,
+            environment = base.environment,
+            learned = learned,
+        )
+        val segment = RouteSegment(10.0, 80.0)
+        val ratio = calibrated.segmentKwh(segment) / base.segmentKwh(segment)
+        assertEquals(1.1, ratio, 0.03)
+        assertTrue(calibrated.contributions(segment).calibrationWh > 0)
+        // Uncertainty narrows with learned km.
+        assertTrue(calibrated.planningShare(segment) < base.planningShare(segment))
+        val legacy = fr.hexoria.volt.ev.EnergyConsumptionEstimator(
+            EnergyFixtures.E208,
+            physics = base.physics,
+            environment = base.environment,
+            learned = learned.copy(engineVersion = EnergyEngine.LEGACY_VERSION),
+        )
+        assertEquals(base.segmentKwh(segment), legacy.segmentKwh(segment), 1e-12)
+    }
+
+    @Test
+    fun theGarageFileKeepsTheWindowsAndReadsOldFiles() {
+        val learned = LearnedConsumption(
+            factor = 1.08,
+            trips = 2,
+            km = 60.0,
+            measured = false,
+            engineVersion = EnergyEngine.VERSION,
+            samples = listOf(s(1.1), s(1.05, speed = Double.NaN, temp = null, wet = true)),
+            legacyFactor = 1.4,
+        )
+        val vehicle = GarageVehicle.fromProfile(EnergyFixtures.E208).copy(learned = learned)
+        val back = GarageFile.parse(GarageFile.toJson(Garage(listOf(vehicle), vehicle.id))).vehicle(vehicle.id)!!
+        assertEquals(learned.copy(samples = emptyList()), back.learned.copy(samples = emptyList()))
+        assertEquals(2, back.learned.samples.size)
+        assertEquals(1.1, back.learned.samples[0].ratio, 0.0)
+        assertTrue(back.learned.samples[1].speedKmh.isNaN() && back.learned.samples[1].wet)
+        // A file written before energy-2.0: no engine, the factor belongs to the old model.
+        val old = GarageFile.toJson(
+            Garage(listOf(vehicle.copy(learned = LearnedConsumption(1.3, 3, 90.0, true))), vehicle.id),
+        )
+            .replace(",\"engine\":\"energy-1\"", "")
+        assertEquals(EnergyEngine.LEGACY_VERSION, GarageFile.parse(old).vehicle(vehicle.id)!!.learned.engineVersion)
+    }
+}

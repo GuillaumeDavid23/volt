@@ -1,6 +1,6 @@
 # Avancement de VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json` le 17/12/2026 16:16 (heure de Paris). Ne pas modifier à la main. Formules : `docs/volt/status/README.md`.
+Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json` le 17/12/2026 18:07 (heure de Paris). Ne pas modifier à la main. Formules : `docs/volt/status/README.md`.
 
 ## Alpha 3 : étape 7/7, prête
 
@@ -39,7 +39,7 @@ Tests sur `d74475fd` : 6 réussis, 0 échoués, 0 en cours ; 1 à rejouer, 1 jam
 
 ## Agents
 
-- Préparer l'Alpha 4 : OBD2 et autonomie : Cadrage OBD2 et autonomie (validation automatique de l'énergie en 3 niveaux) (actualisé le 17/12/2026 15:40)
+- Préparer l'Alpha 4 : OBD2 et autonomie : Alpha 4 : candidate prête, campagne émulateur finale demandée (actualisé le 17/12/2026 18:07)
 - Rendre le tableau de suivi lisible : Refonte du tableau de suivi (sans toucher à l'Alpha 3) (actualisé le 17/12/2026 15:56)
 - Livrer l'Alpha 3 pour les essais réels : Alpha 3 livrée, en attente de l'essai routier (actualisé le 17/12/2026 16:16)
 

@@ -3,12 +3,12 @@ package fr.hexoria.volt.app.ui
 import android.content.Context
 import android.view.View
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.ev.routing.RouteStop
@@ -59,7 +59,7 @@ object VoltRouteVehicle {
         val garage = VoltGarage.get(ctx)
         val names = garage.vehicles.map { it.name } + ctx.getString(R.string.volt_route_vehicle_manage)
         val checked = garage.vehicles.indexOfFirst { it.id == garage.selectedId }
-        AlertDialog.Builder(ctx)
+        MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_route_vehicle_choose)
             .setSingleChoiceItems(names.toTypedArray(), checked) { dialog, which ->
                 dialog.dismiss()

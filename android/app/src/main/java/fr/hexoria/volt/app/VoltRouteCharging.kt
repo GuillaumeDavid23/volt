@@ -22,6 +22,8 @@ import fr.hexoria.volt.ev.IrvePack
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.StationOnRoute
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.charge.StationData
+import fr.hexoria.volt.ev.charge.StationDataStatus
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.ChargerKind
 import java.util.Locale
@@ -49,11 +51,16 @@ object VoltRouteCharging {
         /** Makes [VoltRouteCharging] use these stations. Cannot fail: everything was built before. */
         fun install() {
             synchronized(Stations) { stations = this }
+            data.set(StationData.loaded(index.size, date))
         }
 
         /** Startup load: never overwrites stations an update installed meanwhile. */
         fun installIfNone() {
-            synchronized(Stations) { if (stations == null) stations = this }
+            val installed = synchronized(Stations) {
+                if (stations == null) stations = this
+                stations
+            }
+            installed?.let { data.set(StationData.loaded(it.index.size, it.date)) }
         }
 
         companion object {
@@ -67,6 +74,13 @@ object VoltRouteCharging {
 
     @Volatile
     private var stations: Stations? = null
+
+    /**
+     * Loading, available, unavailable or failed: what the trip preparation waits for before planning charges
+     * ([VoltTripPrep]), and what it explains when the list is missing.
+     */
+    @JvmField
+    val data = StationDataStatus()
 
     private val index: GridStationIndex? get() = stations?.index
 
@@ -94,15 +108,30 @@ object VoltRouteCharging {
         worker.execute { loadPack(app) }
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun loadPack(context: Context) {
-        // Downloaded pack if usable and newest, else the one in the APK.
-        val loaded = IrvePackStore.load(context)
-        if (loaded == null) {
-            Log.e(TAG, "No usable station pack")
-            return
+        try {
+            // Downloaded pack if usable and newest, else the one in the APK.
+            val loaded = IrvePackStore.load(context)
+            if (loaded == null) {
+                Log.e(TAG, "No usable station pack")
+                data.set(StationData.Unavailable("no usable pack"))
+                return
+            }
+            Stations.of(loaded.pack).installIfNone()
+            Log.i(TAG, "Station pack: ${loaded.name}, ${loaded.pack.stations.size} stations, ${loaded.pack.header}")
+        } catch (e: Throwable) {
+            // Low memory, unreadable asset: whatever happens, the trip preparation must know and say it.
+            Log.e(TAG, "Station pack not loaded", e)
+            data.set(StationData.Error(e.message ?: e.javaClass.simpleName))
         }
-        Stations.of(loaded.pack).installIfNone()
-        Log.i(TAG, "Station pack: ${loaded.name}, ${loaded.pack.stations.size} stations, ${loaded.pack.header}")
+    }
+
+    /** « Réessayer » after a failed or missing pack: reads it again (the preparation then plans by itself). */
+    @JvmStatic
+    fun retry() {
+        val app = appContext ?: return
+        if (data.retry()) worker.execute { loadPack(app) }
     }
 
     /** Loaded stations within [radiusKm] of a point; empty before the pack is read. */

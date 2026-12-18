@@ -13,6 +13,7 @@ import app.organicmaps.sdk.util.Config;
 import app.organicmaps.sdk.util.ROMUtils;
 import app.organicmaps.sdk.util.Utils;
 import app.organicmaps.sdk.util.concurrency.UiThread;
+import app.organicmaps.sdk.util.log.DiagnosticSink;
 import app.organicmaps.sdk.util.log.Logger;
 
 /**
@@ -173,6 +174,8 @@ public final class Map
     Assert.debug(mLocationHelper != null, "LocationHelper must be initialized before calling onSurfaceCreated");
 
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated);
+    DiagnosticSink.event("surface created " + mDisplayType + " " + surfaceFrame.width() + "x" + surfaceFrame.height()
+                         + " dpi " + surfaceDpi);
     if (nativeIsEngineCreated())
     {
       if (sCurrentDpi != surfaceDpi)
@@ -184,6 +187,7 @@ public final class Map
       }
       if (!nativeAttachSurface(surface))
       {
+        DiagnosticSink.state("surface." + mDisplayType, "attach FAILED");
         if (mCallbackUnsupported != null)
           mCallbackUnsupported.report();
         return;
@@ -191,6 +195,7 @@ public final class Map
       mSurfaceCreated = true;
       mSurfaceAttached = true;
       mRequireResize = true;
+      DiagnosticSink.state("surface." + mDisplayType, "attached");
       nativeResumeSurfaceRendering();
       return;
     }
@@ -202,6 +207,7 @@ public final class Map
     if (!nativeCreateEngine(surface, surfaceDpi, firstStart, mLaunchByDeepLink, Config.getVersionCode(),
                             ROMUtils.isCustomROM()))
     {
+      DiagnosticSink.state("surface." + mDisplayType, "engine creation FAILED");
       if (mCallbackUnsupported != null)
         mCallbackUnsupported.report();
       return;
@@ -213,6 +219,9 @@ public final class Map
 
     mSurfaceCreated = true;
     mSurfaceAttached = true;
+    // Only OpenGL ES destroys its context on detach: this tells which graphics API the engine picked.
+    DiagnosticSink.state("graphics", nativeDestroySurfaceOnDetach() ? "OpenGLES3" : "Vulkan");
+    DiagnosticSink.state("surface." + mDisplayType, "attached (engine created)");
     nativeResumeSurfaceRendering();
     if (mMapRenderingListener != null)
       mMapRenderingListener.onRenderingCreated();
@@ -232,6 +241,8 @@ public final class Map
     if (!mSurfaceCreated || (!mRequireResize && isSurfaceCreating))
       return;
 
+    DiagnosticSink.event("surface changed " + mDisplayType + " " + surfaceFrame.width() + "x" + surfaceFrame.height());
+
     nativeSurfaceChanged(surface, surfaceFrame.width(), surfaceFrame.height());
 
     mRequireResize = false;
@@ -247,10 +258,13 @@ public final class Map
   public void onSurfaceDestroyed(boolean activityIsChangingConfigurations)
   {
     Logger.d(TAG, "mSurfaceCreated = " + mSurfaceCreated + ", mSurfaceAttached = " + mSurfaceAttached);
+    DiagnosticSink.event("surface destroyed " + mDisplayType + (mSurfaceAttached ? "" : " (not attached)")
+                         + (activityIsChangingConfigurations ? " config change" : ""));
     if (!mSurfaceCreated || !mSurfaceAttached)
       return;
 
     nativeDetachSurface(!activityIsChangingConfigurations);
+    DiagnosticSink.state("surface." + mDisplayType, "detached");
     mSurfaceCreated = !nativeDestroySurfaceOnDetach();
     mSurfaceAttached = false;
   }
@@ -303,14 +317,20 @@ public final class Map
   {
     // Pause/Resume can be called without surface creation/destroy.
     if (mSurfaceAttached)
+    {
+      DiagnosticSink.event("render pause " + mDisplayType);
       nativePauseSurfaceRendering();
+    }
   }
 
   public void onResume()
   {
     // Pause/Resume can be called without surface creation/destroy.
     if (mSurfaceAttached)
+    {
+      DiagnosticSink.event("render resume " + mDisplayType);
       nativeResumeSurfaceRendering();
+    }
   }
 
   public boolean isContextCreated()

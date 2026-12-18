@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltInsets
 import fr.hexoria.volt.app.voice.NavAudioFocus
 import fr.hexoria.volt.ev.voice.BenchSummary
 import fr.hexoria.volt.ev.voice.SynthesisOutcome
@@ -70,7 +71,7 @@ class NaturalLabActivity :
                 },
             )
         }
-        setContentView(ScrollView(this).apply { addView(content) })
+        setContentView(ScrollView(this).apply { addView(content) }.also(VoltInsets::wholeScreen))
         refresh()
     }
 

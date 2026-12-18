@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings > Electric vehicle: live battery card and data source. -->
+<!-- Settings > Electric vehicle: compact dashboard of the selected vehicle (Alpha 4). Only figures VoltNav can stand
+     behind are shown; the lab and the simulator live under Advanced settings. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/Volt.Screen">
@@ -15,16 +16,20 @@
         android:orientation="horizontal">
 
         <TextView
+          android:id="@+id/volt_dash_vehicle"
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1"
-          android:text="@string/volt_vehicle_battery"
-          android:textAppearance="@style/Volt.TextAppearance.Label" />
+          android:ellipsize="end"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Title"
+          tools:text="Peugeot e-208 (2020)" />
 
         <TextView
           android:id="@+id/volt_state"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_s"
           android:background="@drawable/bg_volt_status_pill"
           android:paddingStart="@dimen/volt_space_m"
           android:paddingTop="@dimen/volt_space_xs"
@@ -32,7 +37,7 @@
           android:paddingBottom="@dimen/volt_space_xs"
           android:textAppearance="@style/Volt.TextAppearance.Label"
           android:textColor="@color/volt_brand"
-          tools:text="Connected to the vehicle" />
+          tools:text="Connected" />
       </LinearLayout>
 
       <TextView
@@ -42,7 +47,7 @@
         android:layout_marginTop="@dimen/volt_space_s"
         android:textAppearance="@style/Volt.TextAppearance.Display"
         android:textSize="48sp"
-        tools:text="82 %" />
+        tools:text="38 %" />
 
       <ProgressBar
         android:id="@+id/volt_soc_bar"
@@ -52,7 +57,7 @@
         android:layout_marginTop="@dimen/volt_space_s"
         android:max="100"
         android:progressDrawable="@drawable/volt_progress_energy"
-        tools:progress="82" />
+        tools:progress="38" />
 
       <TextView
         android:id="@+id/volt_soc_origin"
@@ -62,7 +67,45 @@
         android:textAppearance="@style/Volt.TextAppearance.Label"
         tools:text="Measured 3 s ago" />
 
-      <!-- Fallback when OBD2 is off, silent or not approved (PR #9): stale after 30 min, never shown as measured. -->
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:orientation="horizontal">
+
+        <include
+          android:id="@+id/volt_tile_range"
+          layout="@layout/volt_dash_tile" />
+
+        <include
+          android:id="@+id/volt_tile_energy"
+          layout="@layout/volt_dash_tile" />
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/volt_tiles_battery"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <include
+          android:id="@+id/volt_tile_soh"
+          layout="@layout/volt_dash_tile" />
+
+        <include
+          android:id="@+id/volt_tile_temp"
+          layout="@layout/volt_dash_tile" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/volt_dash_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="Range calculated by VoltNav. The car's own range is not read." />
+
+      <!-- Only when nothing is read automatically: typed level, never shown as measured. -->
       <com.google.android.material.button.MaterialButton
         android:id="@+id/volt_manual_level"
         style="@style/Volt.Button.Tonal"
@@ -78,68 +121,16 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_vehicle_charge" />
-
-      <View
-        style="@style/Volt.Row.Divider"
-        android:layout_marginStart="0dp"
-        android:layout_marginTop="@dimen/volt_space_l" />
-
-      <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_m"
-        android:orientation="horizontal">
-
-        <LinearLayout
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:orientation="vertical">
-
-          <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/volt_vehicle_range"
-            android:textAppearance="@style/Volt.TextAppearance.Label" />
-
-          <TextView
-            android:id="@+id/volt_range"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Value"
-            tools:text="≈ 214 km" />
-        </LinearLayout>
-
-        <LinearLayout
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:orientation="vertical">
-
-          <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/volt_vehicle_source"
-            android:textAppearance="@style/Volt.TextAppearance.Label" />
-
-          <TextView
-            android:id="@+id/volt_source"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Value"
-            tools:text="OBD2" />
-        </LinearLayout>
-      </LinearLayout>
     </LinearLayout>
 
     <TextView
       style="@style/Volt.SectionHeader"
-      android:text="@string/volt_vehicle_source" />
+      android:text="@string/volt_dash_connection" />
 
     <LinearLayout style="@style/Volt.Card.Flush">
 
       <LinearLayout
-        android:id="@+id/volt_open_obd"
+        android:id="@+id/volt_open_setup"
         style="@style/Volt.Row">
 
         <ImageView
@@ -149,13 +140,43 @@
         <LinearLayout style="@style/Volt.Row.Texts">
 
           <TextView
+            android:id="@+id/volt_obd_title"
             style="@style/Volt.Row.Title"
             android:text="@string/volt_obd_title" />
 
           <TextView
             android:id="@+id/volt_obd_summary"
             style="@style/Volt.Row.Summary"
-            tools:text="vLinker MC+" />
+            tools:text="IOS-Vlink" />
+        </LinearLayout>
+
+        <include layout="@layout/volt_preference_chevron" />
+      </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+      style="@style/Volt.SectionHeader"
+      android:text="@string/volt_dash_advanced" />
+
+    <LinearLayout style="@style/Volt.Card.Flush">
+
+      <LinearLayout
+        android:id="@+id/volt_open_obd"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_code" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_dash_manual_adapter" />
+
+          <TextView
+            style="@style/Volt.Row.Summary"
+            android:text="@string/volt_dash_manual_adapter_summary" />
         </LinearLayout>
 
         <include layout="@layout/volt_preference_chevron" />
@@ -163,7 +184,57 @@
 
       <View style="@style/Volt.Row.Divider" />
 
-      <LinearLayout style="@style/Volt.Row">
+      <LinearLayout
+        android:id="@+id/volt_open_lab"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_code" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_obd_lab_title" />
+
+          <TextView
+            style="@style/Volt.Row.Summary"
+            android:text="@string/volt_dash_lab_summary" />
+        </LinearLayout>
+
+        <include layout="@layout/volt_preference_chevron" />
+      </LinearLayout>
+
+      <View style="@style/Volt.Row.Divider" />
+
+      <LinearLayout
+        android:id="@+id/volt_open_energy_lab"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_code" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_energy_lab_title" />
+
+          <TextView
+            style="@style/Volt.Row.Summary"
+            android:text="@string/volt_energy_lab_summary" />
+        </LinearLayout>
+
+        <include layout="@layout/volt_preference_chevron" />
+      </LinearLayout>
+
+      <View style="@style/Volt.Row.Divider" />
+
+      <LinearLayout
+        android:id="@+id/volt_simulation_row"
+        style="@style/Volt.Row">
 
         <ImageView
           style="@style/Volt.Row.Icon"

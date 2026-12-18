@@ -1,5 +1,7 @@
 # Points à valider ou à fournir avant publication
 
+> État au 18/12 soir : voir SYNTHESE_JURIDIQUE.md (réglé, technique, décision de Guillaume). La liste ci-dessous est la liste d'origine.
+
 Date : 18/12/2026. Concerne les brouillons `website/src/content/legal/confidentialite.md`, `cgu.md`, `mentions-legales.md` et les données `website/src/content/data/*.json`. Chaque point est aussi signalé dans le texte par `<mark data-validate>`. Rien ici n'est un avis juridique : une relecture par un juriste reste recommandée avant une diffusion publique ou une offre payante.
 
 ## A. Bloquant pour Google Play (même en test interne ou fermé)

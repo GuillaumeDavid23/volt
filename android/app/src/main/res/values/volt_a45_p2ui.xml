@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 finishing P2 UI: map control icons, attribution during guidance, place card bar at large fonts. -->
+<resources>
+  <!-- One optical size for every floating map control icon (outline, 2dp stroke), in a 52dp touch target. -->
+  <dimen name="volt_p2ui_map_control_icon">@dimen/volt_fincarto_map_control_icon</dimen>
+
+  <!-- Attribution during guidance: same quiet label as on the map, 13sp, ellipsized rather than overlapping a control. -->
+  <style name="Volt.P2Ui.NavAttribution" parent="Volt.FinCarto.Attribution">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:ellipsize">end</item>
+  </style>
+</resources>

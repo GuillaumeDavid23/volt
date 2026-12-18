@@ -8,4 +8,4 @@
   style="@style/Volt.FinCarto.MapControl"
   app:shapeAppearanceOverlay="@style/Volt.FinCarto.MapControl.Shape"
   android:contentDescription="@string/search"
-  app:srcCompat="@drawable/ic_search" />
+  app:srcCompat="@drawable/ic_volt_search" />

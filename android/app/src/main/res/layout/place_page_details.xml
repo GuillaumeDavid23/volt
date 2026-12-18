@@ -117,7 +117,9 @@
     <include android:visibility="gone" layout="@layout/place_page_add"/>
   </fr.hexoria.volt.app.places.VoltPlaceSection>
 
+  <!-- VoltNav: resized to the real action bar height (VoltPlaceBarClearance). -->
   <android.widget.Space
+    android:id="@+id/volt_place_bar_spacer"
     android:layout_width="match_parent"
     android:layout_height="@dimen/place_page_buttons_height"/>
 

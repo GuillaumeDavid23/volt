@@ -13,11 +13,11 @@
     android:id="@+id/nav_zoom_in"
     style="@style/Volt.MapButton.Grouped"
     android:contentDescription="@string/zoom_in"
-    app:srcCompat="@drawable/ic_plus" />
+    app:srcCompat="@drawable/ic_volt_plus" />
   <View style="@style/Volt.MapButton.Divider" />
   <ImageButton
     android:id="@+id/nav_zoom_out"
     style="@style/Volt.MapButton.Grouped"
     android:contentDescription="@string/zoom_out"
-    app:srcCompat="@drawable/ic_minus" />
+    app:srcCompat="@drawable/ic_volt_p2ui_minus" />
 </LinearLayout>

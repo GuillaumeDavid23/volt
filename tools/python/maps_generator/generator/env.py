@@ -527,10 +527,14 @@ class Env:
     def setup_borders(self):
         temp_borders = self.paths.generation_borders_path
         borders = PathProvider.borders_path()
-        for x in self.countries:
-            if x in WORLDS_NAMES:
-                continue
-
+        countries = [x for x in self.countries if x not in WORLDS_NAMES]
+        # VoltNav: a partial build (some regions only) still needs the borders of their neighbours.
+        # The affiliation index gives a whole grid cell to the only polygon it touches, so without
+        # the neighbour a region swallows the band past its border, and its cross-mwm transitions
+        # no longer match the neighbour's, built in another run.
+        if countries and os.environ.get("VOLT_ALL_BORDERS"):
+            countries = [f[: -len(".poly")] for f in os.listdir(borders) if f.endswith(".poly")]
+        for x in countries:
             poly = f"{x}.poly"
             make_symlink(os.path.join(borders, poly), os.path.join(temp_borders, poly))
         make_symlink(temp_borders, os.path.join(self.paths.draft_path, "borders"))

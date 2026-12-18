@@ -425,7 +425,7 @@ def cmd_generate(cfg, args, status):
             f.write(INI_TEMPLATE.format(omim=cfg["omim_path"], build=cfg["build_path"], out=out,
                                         threads=workers, osmctools=cfg["osmctools"], planet=zo5m,
                                         coasts=cfg["coasts_dir"], srtm=cfg["srtm_dir"]))
-        env = dict(os.environ, VOLT_LEAPS_THREADS=str(leaps_threads))
+        env = dict(os.environ, VOLT_LEAPS_THREADS=str(leaps_threads), VOLT_ALL_BORDERS="1")
         cmd = [sys.executable, "-m", "maps_generator", "--countries=" + ",".join(z["regions"]),
                "--without_countries=World*"]
         # Resume the zone's unfinished build (maps_generator keeps per-region, per-stage status files).

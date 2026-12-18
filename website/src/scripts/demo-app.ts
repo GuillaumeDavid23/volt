@@ -20,7 +20,7 @@ const noUnit = (v: string) => v.replace(/\u202FkWh(\/100\u202Fkm)?$/, '');
 const seasonClass = (s: DemoSeason) => (s.id === 'summer' || s.id === 'winter' ? s.id : 'other');
 
 const price = (x: DemoStop) => (x.costEur != null ? `${fmtEur(x.costEur)}${x.costSource && PRICE_SOURCE[x.costSource] ? ` (${PRICE_SOURCE[x.costSource]})` : ''}` : 'prix inconnu');
-const stopLine = (x: DemoStop) => [x.town ?? '', x.routeKm != null ? `km ${Math.round(x.routeKm)}` : '', x.powerKw != null ? `${Math.round(x.powerKw)} kW` : ''].filter(Boolean).join(' · ');
+const stopMeta = (x: DemoStop) => [x.routeKm != null ? `km\u00A0${Math.round(x.routeKm)}` : '', x.powerKw != null ? `${Math.round(x.powerKw)}\u00A0kW` : ''].filter(Boolean).join(' · ');
 
 export async function mount(root: HTMLElement): Promise<void> {
   const out = root.querySelector<HTMLElement>('[data-out]');
@@ -116,7 +116,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     const marker = g.querySelector<SVGGElement>(`.m-stop[data-stop="${i}"]`);
     if (!x || !marker) { hideTip(); return; }
     tip.innerHTML = `<b>${i + 1}. ${esc(x.name)}</b>${x.town ? `<span>${esc(x.town)}</span>` : ''}`
-      + `<span class="t-v">${x.routeKm != null ? `km ${Math.round(x.routeKm)} · ` : ''}${esc(fmtPct(x.arrivePct))} → ${esc(fmtPct(x.departPct))} · ${esc(fmtDuration(x.chargeS))}</span>`
+      + `<span class="t-v">${x.routeKm != null ? `km\u00A0${Math.round(x.routeKm)} · ` : ''}${esc(fmtPct(x.arrivePct))} → ${esc(fmtPct(x.departPct))} · ${esc(fmtDuration(x.chargeS))}</span>`
       + `<span>${esc(price(x))}</span><span>Disponibilité non vérifiée</span>`;
     tip.hidden = false;
     const b = box.getBoundingClientRect();
@@ -285,7 +285,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     const stops = r.stops ?? [];
     if (!stops.length) return '<p class="none">Pas de recharge : le trajet tient avec la marge de sécurité.</p>';
     return `<ol aria-label="Arrêts de recharge">${stops.map((x, i) => `<li><button type="button" class="stop" data-stop="${i}" aria-controls="demo-map">${HEX_ICON}
-        <span class="who"><b>${i + 1}. ${esc(x.name)}</b>${stopLine(x) ? `<span><span class="town">${esc(x.town ?? '')}</span>${x.town ? ' · ' : ''}${esc([x.routeKm != null ? `km ${Math.round(x.routeKm)}` : '', x.powerKw != null ? `${Math.round(x.powerKw)} kW` : ''].filter(Boolean).join(' · '))}</span>` : ''}${x.operator ? `<span>${esc(x.operator)}</span>` : ''}</span>
+        <span class="who"><b>${i + 1}. ${esc(x.name)}</b>${x.town || stopMeta(x) ? `<span>${x.town ? `<span class="town">${esc(x.town)}</span>${stopMeta(x) ? ' · ' : ''}` : ''}${esc(stopMeta(x))}</span>` : ''}${x.operator ? `<span>${esc(x.operator)}</span>` : ''}</span>
         <span class="v"><b>${esc(fmtPct(x.arrivePct))} → ${esc(fmtPct(x.departPct))}</b><span>${esc(fmtDuration(x.chargeS))}</span><span>${esc(price(x))}</span></span></button></li>`).join('')}</ol>
       <p class="avail">Disponibilité des bornes non vérifiée : elle se consulte dans l’app au moment du trajet. Survolez ou sélectionnez un arrêt pour le situer sur la carte.</p>`;
   };

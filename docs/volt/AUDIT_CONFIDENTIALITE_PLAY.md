@@ -4,9 +4,11 @@
 - Code audité : branche `claude/project-thread-gm7j0x` (candidate Alpha 4.5), commit `89449aa6`. Variante `googleRelease` (saveur `google`, type `release`). Le type `beta` (signature release, suffixe `.beta`) a les mêmes réglages réseau et les mêmes interrupteurs `BuildConfig`, sauf Firebase et Wear (voir §4).
 - Méthode : lecture du code (Kotlin, Java, C++, Gradle, manifeste, `private.h`), recherche systématique des appels réseau (`HttpURLConnection`, OkHttp `HttpClient.java`, `platform::HttpClient` C++, WebView), vérification des points d'entrée dans l'interface VoltNav, contrôle des URL depuis le cloud (toutes répondent en HTTPS sans redirection vers HTTP).
 - Non fait : aucune capture réseau sur téléphone (mitmproxy) et aucune compilation `googleRelease`. Les conclusions viennent du code. Une capture réseau sur le S26 avant la soumission confirmerait l'inventaire.
-- Version initiale : aucune modification, propositions en §6. **Mise à jour du 18/12 (soir)** : Guillaume a validé P1, P2, P3 et P4 (18/12, 19h39). Ils sont appliqués sur la branche `claude/project-thread-tq7v16` (issue de l'Alpha 4.5 `1a628482`). L'état réel après corrections est en §0 ; les sections 1 à 6 décrivent le code **avant** corrections et sont gardées pour la contre-expertise. P5 et P6 ne sont **pas** appliqués (en attente).
+- Version initiale : aucune modification, propositions en §6. **Mise à jour du 18/12 (soir)** : Guillaume a validé P1, P2, P3 et P4 (18/12, 19h39). Ils sont appliqués sur la branche `claude/project-thread-tq7v16` (issue de l'Alpha 4.5 `1a628482`). L'état réel après corrections est en §0 ; les sections 1 à 6 décrivent le code **avant** corrections et sont gardées pour la contre-expertise. Guillaume a ensuite validé P5 et P6 (18/12, 20h15) : appliqués sur la même branche (§0.2). Preuves et limites : §0.3 et §0.4.
 
-## 0. État après corrections (P1 à P4)
+## 0. État après corrections (P1 à P6)
+
+### 0.1 P1 à P4
 
 | # | Ce qui a été fait | Où |
 |---|---|---|
@@ -19,7 +21,34 @@
 
 **Tests.** Contrôles Volt (`ev` tests, ktlint, detekt) verts ; tests Robolectric ciblés : arbre des réglages (plus de profil OSM, interrupteur météo présent dans Confidentialité), état « Lieu introuvable ? » sans bouton Ajouter, météo en ligne allumée par défaut et effacement des prévisions à l'extinction ; test `ev` de la chaîne de température sans météo en ligne.
 
-**Observation réseau réelle : à faire.** Le conteneur cloud n'a pas d'accélération matérielle pour un émulateur. La capture (démarrage, arrière-plan, téléchargement de carte, météo allumée puis éteinte, navigation hors ligne) se fera sur le PC ou le S26 avec l'APK `profileable` (mêmes réglages que release, signée en debug). Le formulaire du §7 sera confirmé ou corrigé d'après cette capture.
+### 0.2 P5 et P6
+
+| # | Ce qui a été fait | Où |
+|---|---|---|
+| P5 | `VoltTelemetryActivity` n'est plus déclarée que dans le manifeste **debug** (APK Alpha). Les APK release, beta et profileable ne la contiennent plus. La télémétrie privée Alpha est conservée telle quelle (code, serveur, consentement, URL en debug). Garde-fous : test JVM `PublicBuildSeparationTest` (manifestes source et `VOLT_TELEMETRY_ALLOWED=true` dans le seul bloc `debug`) et contrôle Gradle `check<Variante>PublicApkManifest`, lancé automatiquement après chaque `assemble` non debug, qui lit le manifeste **réellement empaqueté** dans l'APK (`aapt2`) et échoue s'il y trouve la télémétrie, `omaps.app` ou `ge0.me`. | `app/src/debug/AndroidManifest.xml`, `groovy/volt-public-apk-check.gradle`, `app/build.gradle` |
+| P6 | Les deux filtres d'intention qui revendiquaient `omaps.app` et `ge0.me` sont **supprimés** (pas seulement l'`autoVerify`), ainsi que la ressource `autoVerify`. Conservés : `geo:` (VIEW et NAVIGATE, y compris la commande vocale), `geo.offline`, `geo.action`, liens `www.openstreetmap.org`, schémas `ge0://` et `om://`, réception de fichiers et de partages. Liens sortants : un lieu partagé contient désormais un lien neutre `https://www.openstreetmap.org/?mlat=…&mlon=…#map=…` (qui se rouvre dans VoltNav), les coordonnées et un lien `geo:` ; plus de lien `omaps.app` ni de « Télécharger Organic Maps », et plus de « sur Organic Maps » dans le texte (anglais et français neutres, autres langues : repli anglais). Le lien d'aide TTS vers le site Organic Maps est masqué. | `AndroidManifest.xml`, `libs/map/share.cpp`, `sdk/src/main/res/values*/strings.xml`, `VoiceInstructionsSettingsFragment.java` |
+
+Étude complémentaire (liens VoltNav sur voltnav.hexoria.fr, sans stockage des destinations) : `docs/volt/reviews/APP_LINKS_VOLTNAV.md`, transmise au chantier du site.
+
+### 0.3 Vérifications faites dans le cloud (18/12, sur `a1734271`)
+
+| Vérification | Résultat | Preuve |
+|---|---|---|
+| Manifestes fusionnés release, beta, profileable, debug | Télémétrie : 0, 0, 0, **1** (debug seulement). `omaps.app`, `ge0.me`, `autoVerify`, `usesCleartextTraffic` : 0 partout. `geo` : 4 filtres partout, openstreetmap.org : 1. | `preuves/manifestes_fusionnes.txt` |
+| APK profileable réellement compilée (C++ compris, réglages release) | Contrôle automatique passé. Manifeste binaire : aucune trace de télémétrie, d'éditeur OSM (`EditorActivity`, `OsmLoginActivity`, `ProfileActivity`), d'`omaps.app` ni de `ge0.me`. `network_security_config` : `cleartextTrafficPermitted=false`, aucune exception de domaine. Code dex : 0 occurrence de `volt.hexoria.fr/telemetrie`, `omaps.app`, `oauth2`, `openstreetmap.org/api` ; `api.met.no` présent (météo). | `preuves/apk_profileable_contenu.txt`, `apk/VoltNav-PRIVACY-profileable-a1734271.apk` (SHA-256 `6321cac6…9094`) |
+| Météo en ligne éteinte | Test `VoltWeatherOnlineTest.noForecastIsRequestedWhenItIsOff` : 0 requête sur un trajet Amiens → Paris quand le réglage est éteint, et des requêtes sur le même trajet quand il est allumé (le test sait donc détecter un appel). Les prévisions gardées sont effacées à l'extinction. | tests app |
+| Partage | `share_tests` (8 tests, dont le lien partagé qui se rouvre dans l'app) et `ge0_tests` verts sur bureau. | `preuves/tests_cpp_partage.txt` |
+| Communications au démarrage et en arrière-plan, d'après le code | Version publique : **aucune requête VoltNav au démarrage ni en arrière-plan**. Télémétrie : hôte jamais démarré (`VOLT_TELEMETRY_ALLOWED=false`, URL vide). Météo : seulement à la planification d'un trajet, et si le réglage est allumé. Bornes, disponibilités, voix Natural : sur action de l'utilisateur. Trafic : éteint par défaut, toutes les 6 min en navigation s'il est allumé. Cartes : métaserveur et CDN Organic Maps seulement lors d'un téléchargement de carte. Seul travail planifié : `NaturalInstallWorker`, lancé par l'utilisateur. Hors app : Google Play services (position fusionnée) et le système Android. | lecture du code (§3) |
+
+### 0.4 Limites restantes
+
+- **Capture réseau réelle : pas encore faite, obligatoire avant de valider le formulaire Play.** Le cloud n'a pas d'accélération matérielle pour un émulateur. Elle est demandée sur le PC (démarrage à froid sans geste, 5 min en arrière-plan, téléchargement d'une carte, trajet météo allumée puis éteinte, navigation en mode avion), avec l'APK ci-dessus. Les résultats « démarrage et arrière-plan » ci-dessus viennent du code et des tests, pas d'une mesure.
+- L'APK profileable est signée avec la clé debug et son écran À propos affiche `fa09cea1` (compilée avant le commit `a1734271`, même contenu). Ce n'est pas l'APK de production : la version Play sera signée par Google.
+- Les cartes viennent toujours des serveurs Organic Maps (`meta.omaps.app`, `cdn*.organicmaps.app`), avec la licence de données qui va avec : à déclarer dans la politique tant que l'infrastructure n'est pas remplacée.
+- Les fichiers KML exportés gardent l'espace de noms `https://omaps.app` et des liens d'icônes `https://omaps.app/placemarks/…` (format du fichier, rien n'est envoyé par l'app ; un logiciel qui ouvre ce fichier peut télécharger ces icônes).
+- La bibliothèque C++ de l'éditeur OSM reste compilée (`api.openstreetmap.org` présent dans le binaire) mais n'a plus aucun point d'entrée ni identifiant.
+- Les schémas `ge0://` et `om://` restent acceptés en entrée (compatibilité) : si Organic Maps est aussi installé, Android propose de choisir.
+- La mention « © Organic Maps » avec lien reste dans À propos : elle est imposée par la licence des fichiers de cartes.
 
 ## 1. Synthèse
 
@@ -152,7 +181,9 @@ Par ordre de priorité :
 | P6 | Retirer l'`autoVerify` sur `omaps.app` et `ge0.me` (liens d'application revendiquant les domaines Organic Maps) | Cohérence de marque, aucune vérification possible de toute façon | Petit |
 | P7 | Hors périmètre ici, déjà connu : remplacer les serveurs de cartes Organic Maps (licence de données, voir l'étude cartes). Une fois fait, O1 à O3 pointeront vers une infrastructure Hexoria. **La politique devra alors être mise à jour.** | — | — |
 
-## 7. Réponses au formulaire Sécurité des données (googleRelease, après P1 à P4 ; d'après le code, à confirmer par la capture réseau)
+## 7. Réponses au formulaire Sécurité des données (googleRelease, après P1 à P6 ; d'après le code et l'APK, à confirmer par la capture réseau)
+
+Réévaluation du 18/12 au soir, sans minimiser : la météo est allumée par défaut, donc la position approximative est bien collectée et partagée pour la plupart des utilisateurs, même si elle est optionnelle. Le contenu d'un partage (lieu, position) n'est pas une collecte : c'est l'utilisateur qui l'envoie lui-même, vers l'app de son choix.
 
 Le formulaire est obligatoire dès le test fermé. Le test interne seul en est dispensé, mais **une politique de confidentialité reste exigée** pour remplir le formulaire.
 
@@ -182,10 +213,11 @@ Plan proposé (à rédiger au nom d'Hexoria, avec un contact) :
 
 1. **Responsable** : Hexoria, contact (adresse à compléter). Il n'y a pas de compte VoltNav.
 2. **Principe** : la navigation, le calcul d'énergie, la recherche, les cartes téléchargées, l'historique, Mes lieux, le garage, les mesures OBD2 et les diagnostics restent sur le téléphone. Hexoria ne reçoit aucune donnée d'utilisation dans la version publique.
-3. **Position** : utilisée sur l'appareil pour la carte et le guidage (Google Play services peut fournir la position fusionnée, avec un interrupteur dans les réglages). Pour la météo, seules des zones d'environ 10 km le long du trajet sont envoyées à MET Norway (api.met.no), sans identifiant, avec mise en cache.
+3. **Position** : utilisée sur l'appareil pour la carte et le guidage (Google Play services peut fournir la position fusionnée, avec un interrupteur dans les réglages). Pour la météo, seules des zones d'environ 10 km le long du trajet sont envoyées à MET Norway (api.met.no), sans identifiant, avec mise en cache. Ce service est allumé par défaut et se coupe dans Réglages > Confidentialité > Météo en ligne ; éteint, VoltNav utilise la température extérieure lue en OBD2 si elle est fiable, sinon une moyenne de saison, et affiche la source utilisée.
 4. **Téléchargements de données publiques** sans position : bornes (transport.data.gouv.fr, QualiCharge), trafic (Bison Futé, si activé), voix Natural (Hugging Face, GitHub, si téléchargée), cartes (serveurs Organic Maps aujourd'hui : version de l'app, langue, régions demandées). Chaque serveur reçoit l'adresse IP selon sa propre politique (liens).
 5. **OBD2 et Android Auto** : données du véhicule lues localement, jamais transmises.
-6. **Partages volontaires** : rapports de plantage, retours de trajet, position, traces. Ils sont envoyés seulement par l'utilisateur, vers l'app de son choix.
+6. **Partages volontaires** : rapports de plantage, retours de trajet, position, traces. Ils sont envoyés seulement par l'utilisateur, vers l'app de son choix. Un lieu partagé contient ses coordonnées et un lien openstreetmap.org, visibles par les destinataires.
+6 bis. **Versions de test (Alpha)** : seules les versions de test distribuées aux testeurs peuvent proposer une télémétrie privée vers un serveur Hexoria, désactivée par défaut et soumise à consentement ; elle n'existe pas dans la version publique.
 7. **Sauvegarde Android** : Mes lieux et les réglages peuvent être inclus dans la sauvegarde Google de l'utilisateur. On peut la désactiver dans Android.
 8. **Sécurité** : HTTPS pour toutes les connexions (après P2), aucune publicité, aucun traceur, aucune revente.
 9. **Conservation et suppression** : les données sont sur l'appareil ; les effacer depuis Android ou désinstaller l'app les supprime.
@@ -193,8 +225,8 @@ Plan proposé (à rédiger au nom d'Hexoria, avec un contact) :
 
 ## 9. À décider par Guillaume
 
-1. ~~P1 à P4~~ : validés le 18/12 et appliqués (§0).
-2. P5 et P6 : en attente, rien n'est appliqué.
+1. ~~P1 à P6~~ : validés le 18/12 et appliqués (§0).
+2. Domaine unique des liens VoltNav (volt.hexoria.fr ou voltnav.hexoria.fr) et suite de l'étude App Links.
 3. ~~Météo optionnelle~~ : oui (P4).
 4. Suppression des données : répondre « Non applicable » ou donner une adresse de contact.
 5. Une capture réseau sur le S26 avec l'APK googleRelease après les corrections, pour confirmer l'inventaire avant la soumission.

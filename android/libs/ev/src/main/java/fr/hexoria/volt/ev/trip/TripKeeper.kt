@@ -95,21 +95,64 @@ object GuidanceEnd {
  * The battery line of the resume card, from the same reading and the same rule as the preparation that follows
  * ([BatteryInput.choose]): the card never announces a level that is then asked again (campaign 4, B5: « Last known
  * battery level: 80 % (48 s) », then the question, the typed level being past its 30 min).
+ *
+ * An estimate is dated by its last update, not by the level it carries on from: its [uncertaintyPoints] is what the
+ * card says of it, never that age (campaign 5, N2: « 80 % (estimate, 2 s) », « too old (3 s) »).
  */
 sealed interface ResumeLevel {
-    /** The preparation will use this level; [ageMs] is the reading's age. */
-    data class Used(val socPercent: Double, val origin: DataOrigin, val ageMs: Long) : ResumeLevel
+    /** The preparation will use this level; [ageMs] is the reading's age, [uncertaintyPoints] an estimate's. */
+    data class Used(
+        val socPercent: Double,
+        val origin: DataOrigin,
+        val ageMs: Long,
+        val uncertaintyPoints: Double? = null,
+    ) : ResumeLevel
 
-    /** The preparation will ask; [lastSocPercent] is the last known level, too old or not usable, if any. */
-    data class Asked(val lastSocPercent: Double?, val ageMs: Long?) : ResumeLevel
+    /** The preparation will ask; [lastSocPercent] is the last known level, too old or too uncertain, if any. */
+    data class Asked(val lastSocPercent: Double?, val ageMs: Long?, val uncertaintyPoints: Double? = null) :
+        ResumeLevel
 
     companion object {
         @JvmStatic
-        fun of(battery: BatteryState?, usable: Boolean, nowMs: Long): ResumeLevel =
-            when (val input = BatteryInput.choose(battery, usable, assumeFull = false)) {
-                is BatteryInput.Use -> Used(input.socPercent, input.origin, battery?.ageMs(nowMs) ?: 0L)
-                is BatteryInput.Ask -> Asked(input.prefill, battery?.ageMs(nowMs))
+        fun of(battery: BatteryState?, usable: Boolean, nowMs: Long): ResumeLevel {
+            val estimate = battery?.takeIf { it.origin == DataOrigin.ESTIMATED }?.uncertaintyPoints
+            return when (val input = BatteryInput.choose(battery, usable, assumeFull = false)) {
+                is BatteryInput.Use -> Used(input.socPercent, input.origin, battery?.ageMs(nowMs) ?: 0L, estimate)
+                is BatteryInput.Ask -> Asked(input.prefill, battery?.ageMs(nowMs), estimate)
             }
+        }
+    }
+}
+
+/**
+ * The resume card's level decision, held for the preparation of the resumed trip: ONE decision, made once with one
+ * reading and one clock, read by the card and by the preparation (campaign 5, N2: the card said « 80 % (estimate) »
+ * or « will be asked », the preparation decided again a minute later, after the guidance had shortened the typed
+ * level's validity or a GPS fix had changed the estimate's uncertainty, and did the opposite).
+ *
+ * It holds for [HOLD_MS] after the card (as long as a resumed guidance may start by itself), and until a reliable
+ * reading arrives after it (the driver types a level, OBD2 answers): a new reading always wins over the decision.
+ */
+data class ResumeLevelHold(val level: ResumeLevel, val decidedAtMs: Long) {
+    /** What the preparation uses at [nowMs] with the current [battery]; null when the hold is over. */
+    fun input(battery: BatteryState?, usable: Boolean, nowMs: Long): BatteryInput? {
+        if (nowMs < decidedAtMs || nowMs - decidedAtMs > HOLD_MS) return null
+        val newer = battery != null && usable && battery.origin != DataOrigin.ESTIMATED &&
+            battery.timestampMs > decidedAtMs
+        if (newer) return null
+        return when (level) {
+            is ResumeLevel.Used -> BatteryInput.Use(level.socPercent, level.origin)
+            is ResumeLevel.Asked -> BatteryInput.Ask(level.lastSocPercent, battery?.origin)
+        }
+    }
+
+    companion object {
+        const val HOLD_MS = 10 * 60_000L
+
+        /** The card's decision at [nowMs], from the reading the card shows. */
+        @JvmStatic
+        fun decide(battery: BatteryState?, usable: Boolean, nowMs: Long): ResumeLevelHold =
+            ResumeLevelHold(ResumeLevel.of(battery, usable, nowMs), nowMs)
     }
 }
 
@@ -132,8 +175,16 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
 
     fun snapshot(): TripSnapshot? = store.read()?.let(TripSnapshot::parse)
 
-    /** At start, before anything else touches the route. Performs everything but the card. */
-    fun startup(nowMs: Long, navigationRunning: Boolean, here: Pair<Double, Double>?): StartupAction {
+    /**
+     * At start, before anything else touches the route. Performs everything but the card. A kept trip whose Organic
+     * Maps points are gone comes back from the snapshot ([rebuild], in planning): the snapshot is the source of truth.
+     */
+    fun startup(
+        nowMs: Long,
+        navigationRunning: Boolean,
+        here: Pair<Double, Double>?,
+        rebuild: (TripSnapshot) -> Unit = {},
+    ): StartupAction {
         val action = ResumeStartup.decide(snapshot(), points.hasSaved(), nowMs, navigationRunning, here)
         when (action) {
             StartupAction.Nothing -> Unit
@@ -141,11 +192,13 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
             StartupAction.ShowRunning -> Unit
 
             is StartupAction.RestorePlanning -> {
-                points.restore()
+                val kept = action.kept
+                if (points.hasSaved() || kept == null) points.restore() else rebuild(kept)
                 // Loading consumed the file: written again at once, so a second death finds it.
                 points.saveNow()
-                tripRoute = action.kept != null
-                action.kept?.let { store.write(it.copy(lastActivityMs = nowMs).toJson()) }
+                // The restored route is protected through its rebuild, a bare planning as much as a kept trip.
+                tripRoute = true
+                kept?.let { store.write(it.copy(lastActivityMs = nowMs).toJson()) }
             }
 
             is StartupAction.Offer -> Unit
@@ -176,10 +229,18 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
         store.clear()
     }
 
-    /** The driver closed the planning (Organic Maps deleted its points): a kept or resumed trip ends there. */
-    fun planningClosed() {
+    /**
+     * The driver closed the planning (Organic Maps deleted its points): a kept, resumed or restored trip ends there.
+     * Only the trip whose route this process shows ([tripRoute]): a plan screen restored by Android after a process
+     * death and dropped before anything is planned (MwmActivity.onResumeFragments) is not the driver closing the
+     * trip (campaign 5, N1: relaunched from the recent apps, that cleanup erased the snapshot, the trip came back as
+     * a bare planning, and the next death during its rebuild lost it). True when a trip ended.
+     */
+    fun planningClosed(): Boolean {
+        if (!tripRoute) return false
         tripRoute = false
         store.clear()
+        return true
     }
 
     /** « Stop and keep the route », still guiding: the points as they are now, kept through the rebuild. */
@@ -189,15 +250,15 @@ class TripKeeper(private val store: SnapshotStore, private val points: SavedRout
         keeping = true
     }
 
-    /** The activity saves its state (Home, another app in front). */
+    /**
+     * The activity saves its state (Home, another app in front). While a live trip's route is rebuilt in planning,
+     * its points as they are now are written, whatever the build state (Organic Maps would delete them): a death at
+     * any moment of the rebuild finds them, and never an older route of that planning.
+     */
     fun saveOnPause(state: RouteState) {
-        if (!KeptRoute.keepSavedPoints(
-                tripRoute,
-                state.navigating,
-                state.planning,
-                state.built,
-            )
-        ) {
+        if (KeptRoute.keepSavedPoints(tripRoute, state.navigating, state.planning, state.built)) {
+            points.saveNow()
+        } else {
             points.saveAsOrganicMaps()
         }
     }

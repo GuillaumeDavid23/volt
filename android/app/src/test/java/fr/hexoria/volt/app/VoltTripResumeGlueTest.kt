@@ -113,4 +113,33 @@ class VoltTripResumeGlueTest {
         )
         assertEquals("The battery level will be asked", VoltTripResume.levelText(app, ResumeLevel.Asked(null, null)))
     }
+
+    @Test
+    fun anEstimateIsToldByItsUncertaintyNeverByItsUpdateAge() {
+        // Campaign 5, N2: « 80 % (estimate, 2 s) » and « too old (3 s) » on the card.
+        assertEquals(
+            "Battery level used: 80 % (estimate ± 7 points)",
+            VoltTripResume.levelText(app, ResumeLevel.Used(80.0, DataOrigin.ESTIMATED, 2_000L, 6.5)),
+        )
+        assertEquals(
+            "The battery level will be asked: the last estimate, 80 %, is too uncertain (± 9 points)",
+            VoltTripResume.levelText(app, ResumeLevel.Asked(80.0, 3_000L, 9.0)),
+        )
+    }
+
+    @Test
+    fun aPlanScreenDroppedAfterADeathEndsNeitherTheTripNorItsChargers() {
+        // Campaign 5, N1: relaunched from the recent apps, MwmActivity.onResumeFragments closes the plan screen
+        // Android gave back (onPlanningCancelled) before the trip is restored: nothing of this process' trip.
+        prefs.edit(commit = true) { putString("volt_trip_snapshot", trip(TripSnapshot.Status.CHARGING).toJson()) }
+        VoltDriverChoices.restore(app, "49.8940,2.2960", listOf("FRORVP8001"), listOf("FRIZFPFAST555"))
+        VoltDriverChoices.choices.clear() // the death: memory only
+        VoltTripResume.onPlanningClosed()
+        assertEquals("trip-amiens", saved().tripId)
+        assertTrue(VoltDriverChoices.forDestination(app, "49.8940,2.2960"))
+        assertEquals(setOf("FRORVP8001"), VoltDriverChoices.choices.pinned)
+        assertEquals(setOf("FRIZFPFAST555"), VoltDriverChoices.choices.excluded)
+        VoltDriverChoices.clear(app)
+        assertNull(prefs.getString("volt_driver_choices", null))
+    }
 }

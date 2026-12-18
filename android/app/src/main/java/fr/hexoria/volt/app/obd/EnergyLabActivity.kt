@@ -23,6 +23,7 @@ import fr.hexoria.volt.app.VoltSetup
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.ArrivalJournal
 import fr.hexoria.volt.ev.obd.CurrentSign
 import fr.hexoria.volt.ev.obd.EnergyCheck
 import fr.hexoria.volt.ev.obd.EnergyLabExport
@@ -65,6 +66,7 @@ class EnergyLabFragment : Fragment() {
     private lateinit var sources: TextView
     private lateinit var link: TextView
     private lateinit var positions: CheckBox
+    private lateinit var arrivals: ArrivalCheckSection
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -88,6 +90,7 @@ class EnergyLabFragment : Fragment() {
         calibration = section(content, R.string.volt_energy_lab_calibration)
         sources = section(content, R.string.volt_energy_lab_sources)
         link = section(content, R.string.volt_energy_lab_link)
+        arrivals = ArrivalCheckSection(requireContext(), content, ::header)
         content.addView(header(R.string.volt_energy_lab_export))
         positions = CheckBox(requireContext()).apply { setText(R.string.volt_energy_lab_export_positions) }
         content.addView(positions)
@@ -121,6 +124,7 @@ class EnergyLabFragment : Fragment() {
         calibration.text = calibrationLines(provider).joinToString("\n")
         sources.text = sourceLines(report).joinToString("\n")
         link.text = provider?.linkQuality?.summary()?.lines()?.joinToString("\n") ?: na()
+        arrivals.render()
     }
 
     private fun tripLines(t: EnergyLabTrip?): List<String> {
@@ -275,7 +279,8 @@ class EnergyLabFragment : Fragment() {
     private fun export() {
         val ctx = requireContext()
         val t = EnergyLabRecorder.trip
-        if (t == null) {
+        val checks = ArrivalCheckRecorder.checks()
+        if (t == null && checks.isEmpty()) {
             MaterialAlertDialogBuilder(ctx).setMessage(R.string.volt_energy_lab_no_trip)
                 .setPositiveButton(android.R.string.ok, null).show()
             return
@@ -286,16 +291,22 @@ class EnergyLabFragment : Fragment() {
             "current_sign ${EnergyLabRecorder.integrator.sign} (${EnergyLabRecorder.integrator.detector.evidence})",
             provider?.energyCheck?.fit()?.let { "energy_fit $it" },
         ) + calibrationLines(provider) + provider?.linkQuality?.summary()?.lines().orEmpty()
-        val text = EnergyLabExport.csv(
-            t,
-            EnergyLabRecorder.vehiclePseudonym(ctx),
-            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            meta,
-            runCatching { EnergyLabRecorder.reportSource?.report() }.getOrNull(),
-            positions.isChecked,
-        )
+        val tripCsv = t?.let {
+            EnergyLabExport.csv(
+                it,
+                EnergyLabRecorder.vehiclePseudonym(ctx),
+                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                meta,
+                runCatching { EnergyLabRecorder.reportSource?.report() }.getOrNull(),
+                positions.isChecked,
+            )
+        }
+        // Departure/arrival comparisons appended as a second table, anonymised (no destination, no position).
+        val text = listOfNotNull(tripCsv, checks.takeIf { it.isNotEmpty() }?.let(ArrivalJournal::csv))
+            .joinToString("\n")
         val dir = File(ctx.cacheDir, "obd").apply { mkdirs() }
-        val file = File(dir, "voltnav-energy-lab-${t.startedAtMs / MS_PER_S}.csv")
+        val stamp = (t?.startedAtMs ?: System.currentTimeMillis()) / MS_PER_S
+        val file = File(dir, "voltnav-energy-lab-$stamp.csv")
         file.writeText(text)
         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", file)
         val send = Intent(Intent.ACTION_SEND)

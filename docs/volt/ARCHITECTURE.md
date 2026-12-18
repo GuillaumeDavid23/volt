@@ -169,6 +169,8 @@ Collecte volontaire réservée aux builds debug, serveur privé et dashboard : [
 
 Outils de développement (Alpha 4.5, [PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md)) : `app/build.gradle` (`VOLT_DEV_TOOLS`, vrai en debug seulement), lu par `fr.hexoria.volt.app.VoltDevTools` ; laboratoires OBD2 et énergétique et simulateur OBD2 masqués et refermés hors debug. Aucun autre fichier amont.
 
+Comparaison prévision au départ / arrivée réelle (laboratoire énergétique, debug seulement, [ENERGY_MODEL.md](ENERGY_MODEL.md) §11) : règles dans `fr.hexoria.volt.ev.energy.ArrivalCheck` / `ArrivalJournal` (libs/ev), câblage `app/obd/ArrivalCheckRecorder` (installé par `VoltSetup` après la télémétrie, appelé par `VoltArrival.onRouteFinished`) et affichage `app/obd/ArrivalCheckSection` dans `EnergyLabActivity`. Aucun fichier amont touché ; la télémétrie de test n'est pas modifiée.
+
 Intégration des chantiers Alpha 4 (17/12) : énergie OBD2 dérivée (`energy.MeasuredEnergySource`) sur l'estimation en trajet (`VoltVehicle.tripEnergy.meter`), rapport du moteur dans le laboratoire énergétique (`energy.EnergyLabViews`, `EnergyLabRecorder.reportSource`), niveau saisi par véhicule (`VoltSetup.onVehicleChanged`) : câblage dans `VoltSetup` et `VoltGarage`, sans fichier amont.
 
 ## Places Engine (commerces hors ligne)

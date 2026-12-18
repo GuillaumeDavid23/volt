@@ -15,17 +15,20 @@ Measures, scenarios and costs: `docs/volt/reviews/MAPS_PILOT_FRANCE.md`.
 | Fetch OSM | `voltmaps fetch` | yes | First time: Geofabrik France `.osm.pbf` + md5 check, converted to `.o5m`. Afterwards: `osmupdate` applies the daily regional diffs (`osmupdate_base_url`), a few minutes instead of a 6 GB download. Falls back to a full download if diffs fail. |
 | Generate | `voltmaps generate [--zone 2,3 \| --regions A,B]` | yes | Per zone: `osmconvert -b=<bbox + 0.25°> --complete-ways --complete-multipolygons` (reused while the source and the bbox are unchanged), then `maps_generator` for the zone's regions only. An interrupted zone restarts with `--continue` from the last finished stage of each region (status files of `maps_generator`). Finished zones are skipped. |
 | Validate | `voltmaps validate --version YYMMDD` | — | Required sections present and non-empty (`altitudes`, `cross_mwm`, `routing`, `addr`, …), `cross_mwm` not suspiciously small (sign of an extract cut at the border), size within ±15 % of the last release, `countries.json` present, routing smoke bench (Boufflers routes + mountain + rural) ≥ 95 % found. |
-| Publish | `voltmaps publish --version YYMMDD` | yes | Refused unless validation passed. Copies to `releases/<version>.partial`, writes `manifest.json` (size + sha1 per file), renames, then switches the `current` symlink atomically. Keeps the last `keep_releases`. Local directory or `rsync` + `ssh` to the VPS. A failed run never touches `current`. |
-| All | `voltmaps run` | yes | fetch → generate → validate → publish; one lock per work dir, so an overlapping cron run exits. |
+| Publish | `voltmaps publish --version YYMMDD` | yes | Refused unless validation passed. Copies to `releases/<version>.partial`, writes `manifest.json` (size + sha256 per file) signed with Ed25519 (`signing_key`, refused unsigned for a remote), then either switches the local `current` symlink atomically or uploads with `rsync --partial --delay-updates` and asks the VPS to activate (`vps/voltmaps_vps.py`: re-checks signature, sizes and hashes, switches `current` and `data_version.json` atomically, rolls back on failure). Optional `archive_target` (NAS). A failed run never touches `current`. |
+| All | `voltmaps run` | yes | fetch → generate → validate → publish; one lock per work dir, so an overlapping run exits. The version is pinned in `state/run_version`: a resumed run continues the same version without fetching again. |
+| Due? | `voltmaps due` | — | Exit 0 when this month is not published yet (or a run is pending): the daily scheduler check runs `run` only then, so a PC that was off catches up. |
+| Rollback | `voltmaps rollback` | — | Previous valid release becomes `current` (local or on the VPS). |
+| Resources | `voltmaps resources` | — | CPUs and memory the chain will use: `VOLTMAPS_CPUS` / `VOLTMAPS_MEM_GB`, capped by the host and the container's cgroup. |
 | Status | `voltmaps status` | — | `state/status.json` (state, version, zone, regions, workers, problems) and `state/events.jsonl` (one line per step with seconds and peak RSS) for the dashboard. |
 
 Resource control:
 
-- `cpus`, `memory_gb`, `memory_per_region_gb` decide how many regions run at once
-  (`min(cpus, memory / per-region)`), and the leftover CPUs go to the per-region leaps threads
-  (`VOLT_LEAPS_THREADS`, see below).
+- `VOLTMAPS_CPUS` and `VOLTMAPS_MEM_GB` (compose `.env`) set the container limits and the chain's
+  budget; the chain also reads the cgroup (v1 or v2), so it never plans more than the container
+  gets. Regions in parallel = `min(cpus, memory / memory_per_region_gb)`, leftover CPUs go to the
+  per-region leaps threads (`VOLT_LEAPS_THREADS`).
 - Every heavy process runs under `nice -n 15` and `ionice -c 3` (idle I/O class).
-- `compose.yaml` adds hard container limits (`cpus`, `mem_limit`, no extra swap).
 
 ## Generator changes made for this chain
 
@@ -53,47 +56,28 @@ Resource control:
 
 ## Installation (procedure, not executed)
 
-On the machine that generates (PC with Docker Desktop/WSL2, or any Linux host):
+Step by step, in French, for Windows 11 + WSL2 and for the VPS: `docs/volt/MAPS_PIPELINE_INSTALL.md`.
 
-```bash
-git clone https://github.com/GuillaumeDavid23/volt && cd volt
-git submodule update --init --depth 1
-docker build -f tools/volt/maps_pipeline/Dockerfile -t voltmaps:$(git rev-parse --short HEAD) .
-docker tag voltmaps:$(git rev-parse --short HEAD) voltmaps:latest
-sudo mkdir -p /srv/voltmaps/{work,publish} && sudo chown 990 /srv/voltmaps/*
-cp tools/volt/maps_pipeline/voltmaps.example.json /srv/voltmaps/work/voltmaps.json   # edit cpus/memory/publish
-# copy coasts and altitude tiles into /srv/voltmaps/work/{coasts,srtm}
-docker compose -f tools/volt/maps_pipeline/compose.yaml run --rm voltmaps plan
-docker compose -f tools/volt/maps_pipeline/compose.yaml run --rm voltmaps run
-```
+- `schedule/`: daily check (`voltmaps-daily-check.sh`), systemd `voltmaps.service`/`.timer`
+  (`Persistent=true`) and the Windows Task Scheduler task `VoltMaps-Daily.xml` (daily 02:30 and
+  15 min after logon, "run as soon as possible after a missed start").
+- `vps/`: `voltmaps_vps.py` (activate / rollback / verify / list / prune), `voltmaps-ssh-gate`
+  (forced command: `rrsync` into the publish dir and those commands only), `voltmaps.caddy`
+  (static files, immutable cache for versioned maps), `irve_daily.py` (daily signed charging
+  station packs, independent of the maps).
+- `assets/`: altitude tiles (IGN BD ALTI + Copernicus) and coastline, prepared once.
 
-Monthly run with a systemd timer (or the Windows Task Scheduler calling `wsl docker compose …`):
-
-```ini
-# /etc/systemd/system/voltmaps.service
-[Service]
-Type=oneshot
-WorkingDirectory=/opt/volt
-ExecStart=/usr/bin/docker compose -f tools/volt/maps_pipeline/compose.yaml run --rm voltmaps run
-# /etc/systemd/system/voltmaps.timer
-[Timer]
-OnCalendar=*-*-01 01:00
-Persistent=true
-[Install]
-WantedBy=timers.target
-```
-
-Publication to the VPS: a dedicated SSH key (`~/.ssh/voltmaps_publish`, mounted read-only) allowed
-only for `rsync` into `/srv/voltmaps/publish` (forced command or `rrsync`), and
-`"publish_remote": {"host": "voltmaps@vps", "dir": "/srv/voltmaps/publish", "bwlimit_kbps": 20000}`.
-Caddy serves `/srv/voltmaps/publish/current` as static files; the app's `METASERVER_URL` and
-`DEFAULT_URLS_JSON` in `private.h` would point there (app change not done).
+The app reads a VoltNav server when built with `-Pvolt.mapsBaseUrl=https://…/` (CMake
+`VOLT_MAPS_BASE_URL`): maps from there, and `data_version.json` checked at startup.
 
 ## Tests
 
-`python3 -m unittest tools/volt/maps_pipeline/voltmaps_test.py` (mwm section table parsing, zone
-planning, validation rules, atomic publication and retention, status file, adaptive workers).
+`cd tools/volt/maps_pipeline && python3 -m unittest voltmaps_test.py vps/voltmaps_vps_test.py vps/irve_daily_test.py` (voltmaps 13, VPS side 6
+with real Ed25519 keys, IRVE 1).
 
 Bench files: `bench_routes_108.tsv` (108 routes incl. the 8 Boufflers routes) and
 `bench_addresses_387.tsv` (addresses sampled from OpenStreetMap, © OpenStreetMap contributors,
-ODbL), used with `volt_routing_bench` / `volt_search_bench`.
+ODbL), used with `volt_routing_bench` / `volt_search_bench`. `border_routes.py` writes routes that
+cross every border between two regions (two per border), to check the connections between maps,
+especially between zones generated separately. `energy_vs_obd.py` compares the predicted energy of
+two map sets with OBD2-measured trips.

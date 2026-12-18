@@ -6,7 +6,7 @@ Suite de `MAPS_SELF_GENERATION_STUDY.md` (PR 70). Pilote validé par Guillaume l
 
 ## 1. Réponse courte
 
-- **Oui, VoltNav peut générer ses cartes seul.** La chaîne complète (OSM → cartes `.mwm` avec routage, recherche, adresses, altitudes IGN) tourne avec notre propre dépôt. Une première zone de 15 régions (Bretagne, Normandie, Île-de-France, Somme) est générée et validée : 120 itinéraires sur 120 trouvés (OM 97, dont 75 identiques aux nôtres), 78 % des adresses trouvées en tête contre 75 % chez OM (§7).
+- **Oui, VoltNav peut générer ses cartes seul.** La chaîne complète (OSM → cartes `.mwm` avec routage, recherche, adresses, altitudes IGN) tourne avec notre propre dépôt. Une première zone de 15 régions (Bretagne, Normandie, Île-de-France, Somme) est générée et validée : sur les 97 itinéraires que les deux cartes calculent, 75 sont identiques (§7.2, banc à refaire avec les zones voisines chargées), 78 % des adresses trouvées en tête contre 75 % chez OM (§7).
 - **Le coût est du temps machine, pas de l'argent.** France entière ≈ 100 à 150 heures-cœur de calcul par mise à jour. Sur le PC de Guillaume (i5-14400F, 32 Go) : **une nuit par mois (8 à 10 h)**. Sur le VPS IONOS bridé pour protéger les autres applications : 35 à 40 h par mois, possible mais sans marge (§6).
 - **Recommandation : scénario 2.** Le PC génère (tâche planifiée mensuelle), valide, puis publie par `rsync` sur le VPS ; le VPS ne fait que servir des fichiers statiques (≈ 5 Go pour la France, deux versions gardées). Aucun frais supplémentaire, aucune session Claude nécessaire (§6).
 - **La chaîne est prête mais pas déployée** : `tools/volt/maps_pipeline/` (Docker, reprise après interruption, intermédiaires réutilisés, mises à jour OSM par différentiels, validation automatique avant publication, conservation de la dernière version bonne, fichiers d'état pour le dashboard) (§5).
@@ -143,10 +143,12 @@ Procédure d'installation reproductible : `tools/volt/maps_pipeline/README.md` (
 
 | | Organic Maps 261110 | VoltNav (zone 1) |
 |---|---|---|
-| Itinéraires trouvés | 97 / 120 | **120 / 120** |
+| Itinéraires trouvés | 97 / 120 | 120 / 120 (**non significatif**, voir ci-dessous) |
 | Temps de calcul médian | 3,57 s | 3,62 s |
 
-Les 23 échecs côté OM sont des points de départ ou d'arrivée introuvables ou des itinéraires introuvables : ce sont des adresses et des rues plus récentes que leurs données (notre OSM a cinq semaines de plus), pas une faiblesse de leur moteur. Sur les 97 trouvés des deux côtés : 75 identiques (moins de 0,5 % d'écart en distance et en durée) ; distance médiane +0,0 %, durée médiane −0,1 % (pire écart 5,1 %), énergie médiane +1,3 % (p90 +4,6 %). Les plus gros écarts (par exemple 34,4 → 24,4 km sur z1-008) sont des choix d'itinéraire différents, non analysés un par un.
+**Correction (18/12 soir).** Les 23 « échecs » d'OM ne sont pas des faiblesses de leurs données : les 23 trajets ont un point en Seine-Saint-Denis ou dans le Val-de-Marne, départements absents du banc. Avec ces deux cartes chargées, OM les calcule tous. Nos « 120 sur 120 » sont un artefact : une route qui traverse une frontière est gardée en entier dans la carte voisine, et notre moteur s'est accroché à ces tronçons (z1-013 : 32,2 km chez nous contre 41,3 km avec la bonne carte ; z1-022 : 73 contre 19 km). Le banc doit être refait avec les zones 1 et 2 chargées (§7.5).
+
+Sur les 97 trouvés des deux côtés : 75 identiques (moins de 0,5 % d'écart en distance et en durée) ; distance médiane +0,0 %, durée médiane −0,1 % (pire écart 5,1 %), énergie médiane +1,3 % (p90 +4,6 %). Les plus gros écarts (par exemple 34,4 → 24,4 km sur z1-008) sont des choix d'itinéraire différents, non analysés un par un.
 
 **Dénivelé positif : +15 % en médiane (p90 +49 %)** avec les altitudes IGN BD ALTI par rapport à celles d'OM. L'énergie ne bouge que de +1,3 % parce que la descente récupère une partie de la montée. L'IGN est plus fin (25 m) : c'est probablement plus juste, mais seul un relevé OBD2 en côte peut le trancher.
 

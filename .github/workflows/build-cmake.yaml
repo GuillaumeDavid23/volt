@@ -32,6 +32,7 @@ on:
       - '!data/strings/sound.txt'
       - '!data/strings/strings.txt'
       - '!docs/**'
+      - '!website/**'  # VoltNav site: own workflow (website.yaml)
       - '!packaging/**'
       - '!tools/**'
       - '!xcode/**'

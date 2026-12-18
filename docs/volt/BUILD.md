@@ -66,7 +66,24 @@ $ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-symbolizer \
   --obj=native-symbols/liborganicmaps.so 0x<pc relatif>
 ```
 
-Si les `build-id` diffèrent, la pile symbolisée est fausse : chercher l'artefact du bon commit (version donnée par les breadcrumbs) ou, faute de mieux, reconstruire ce commit sur la CI (même NDK, mêmes chemins : le `build-id` est souvent identique, à vérifier).
+Si les `build-id` diffèrent, ne pas symboliser avec ces bibliothèques : chercher l'artefact du bon commit (version donnée par le `BuildId` du tombstone ou les breadcrumbs), ou reconstruire ce commit comme ci-dessous.
+
+### Reconstruire les symboles d'une ancienne APK (recette prouvée le 18/12)
+
+Une APK sans artefact de symboles (par exemple l'Alpha 3 `d74475fd`) se symbolise en reconstruisant son commit **au même chemin que la CI**, `/home/runner/work/volt/volt`, avec le **NDK 29.0.14206865** et la même commande Gradle (debug, arm64). Le `build-id` GNU obtenu diffère en général (les informations de débogage ne sont pas reproductibles), mais les sections de code sont identiques octet pour octet : pour `d74475fd`, `.text` (29 357 000 octets), `.rodata` et `.data.rel.ro` ont le même SHA-256 que dans l'APK livrée (`BuildId 0e21eb63…` livré, `1beee62a…` reconstruit). Une adresse relative du tombstone désigne alors la même instruction, et la pile est exacte. Toujours faire la comparaison avant de symboliser :
+
+```bash
+B=$ANDROID_NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
+unzip -o VoltNav-….apk lib/arm64-v8a/liborganicmaps.so -d livre/
+for s in .text .rodata .data.rel.ro; do
+  $B/llvm-objcopy -O binary --only-section=$s livre/lib/arm64-v8a/liborganicmaps.so a.bin
+  $B/llvm-objcopy -O binary --only-section=$s reconstruit/liborganicmaps.so b.bin
+  echo "$s $(sha256sum < a.bin) $(sha256sum < b.bin)"   # les deux sommes doivent être égales
+done
+$B/llvm-symbolizer --obj=reconstruit/liborganicmaps.so 0x<pc relatif>
+```
+
+Un autre chemin de checkout ou un autre NDK change les adresses : la comparaison échoue et la symbolisation serait fausse. La copie non dépouillée de l'Alpha 3 est dans `project-files/alpha4/symboles/` (analyse du plantage du 17/12 : `reviews/ALPHA4_GLOBAL_REVIEW.md` §8).
 
 ## Fusionner upstream
 

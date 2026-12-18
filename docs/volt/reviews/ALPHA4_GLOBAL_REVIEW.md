@@ -91,7 +91,7 @@ présenté comme validé en voiture.
 - Domicile et Travail sont accessibles en un appui sur l'écran carte.
 - **Bug corrigé** : `updateTrip` était appelé après l'arrêt de la navigation par l'hôte, ce qui fait planter l'app.
 - **Journal des plantages** (Java, natif, ANR via ApplicationExitInfo) : local, partageable depuis les réglages.
-- **Cause du plantage de 18h52 : non établie.** L'hypothèse principale est une perte du GPU Vulkan.
+- **Cause du plantage du 17/12 (18:11, Paris) : établie par la symbolisation du tombstone** (§8) : le point d'ancrage du guidage passait au-dessus de l'horizon de la vue 3D, la caméra partait au loin (carte noire) puis hors du monde, et `ScaleInto` faisait un `LOG(LERROR)` qui arrête l'app en Debug. Corrigé dans `my_position_controller.cpp`. La mise en page Android Auto qui a envoyé ce décalage n'est pas identifiée : un avertissement la nommera.
 
 ### 3.7 Télémétrie de test (fil dédié, PR 65 et 66)
 - Elle est **éteinte par défaut**, demande un consentement explicite et n'est jamais nécessaire pour naviguer. Elle ne collecte pas de position précise par défaut et ne modifie jamais les paramètres énergétiques.
@@ -231,10 +231,49 @@ Demande P1 du testeur (§4). Traité dans la branche `alpha4/fin-energy`, couver
 
 Conséquence clé : **c'est un `LOG(LERROR)` ou un `LOG(LCRITICAL)` natif qui a arrêté l'app, et non un `CHECK` ou un `ASSERT`.** Un `CHECK`/`ASSERT` en échec passe par `AndroidAssertMessage` et fait son `assert(false)` dans le fichier qui l'appelle : l'abandon citerait alors `vulkan_base_context.cpp` ou un autre fichier, pas `logging.cpp`. Le texte de l'erreur n'était envoyé qu'à logcat (`Logger.log` en Java), il est donc perdu. Ce comportement est voulu en Debug et **n'est pas modifié** (consigne du testeur).
 
+### Symbolisation du tombstone du 17/12
+- **Build planté** : le tombstone donne `liborganicmaps.so` avec le `BuildId 0e21eb6325b1f6371d69097cb69717e3d6df044e`. C'est celui de l'APK Alpha 3 finale `VoltNav-ALPHA3-d74475fd-arm64.apk` (vérifié avec `llvm-readelf -n` sur la bibliothèque extraite de l'APK). La version plantée est donc l'Alpha 3 `d74475fd`, pas `39e88c3f`.
+- **Symboles** : cette APK n'avait pas d'artefact de symboles. Le commit `d74475fd` a été reconstruit au même chemin que la CI (`/home/runner/work/volt/volt`, NDK 29.0.14206865). Le `build-id` GNU diffère (`1beee62a…`, les informations de débogage changent), mais les sections de code sont identiques octet pour octet à la bibliothèque livrée (SHA-256 vérifiés : `.text` 29 357 000 octets, `.rodata`, `.data.rel.ro`). La symbolisation est donc exacte. Copie non dépouillée : `project-files/alpha4/symboles/liborganicmaps-0e21eb63-d74475fd-rebuilt-unstripped.so`. Recette : [BUILD.md](../BUILD.md#symboliser-un-plantage-natif-tombstone).
+- **Pile du fil « Thread-18 »** (le fil du rendu, `FrontendRenderer`) :
+
+| Trame | Fonction | Source |
+|---|---|---|
+| #02 | `AndroidLogMessage` | `android/sdk/.../core/logging.cpp:44` (`CHECK_LESS(level, g_LogAbortLevel)`) |
+| #03 | `df::ScaleInto(...)::$_0::operator()(double)` | `libs/drape_frontend/screen_operations.cpp:122` : `LOG(LERROR, ("Bad scale factor =", k, …))`, commentaire upstream « Will break in Debug, log in Release » (organicmaps#544) |
+| #04 | `df::ScaleInto` | `screen_operations.cpp:130` : branche `minY`, `k = (bound.minY − centre.y) / (clip.minY − centre.y)` |
+| #05, #06 | `df::Navigator::SetFromScreen` | `navigator.cpp:24` et `:17` : écran hors des bornes, donc `ScaleInto(tmp, GetWorldRect())` |
+| #07 | `df::UserEventStream::ProcessEvents` | `user_event_stream.cpp:275` : `m_navigator.SetFromScreen(*screen)` avec l'écran donné par l'animation en cours |
+| #08 | `FrontendRenderer::ProcessEvents` | `frontend_renderer.cpp:2770` |
+| #09 | `FrontendRenderer::RenderFrame` | `frontend_renderer.cpp:1863` |
+| #10 à #12 | boucle du rendu | `BaseRenderer`, `FrontendRenderer::Routine::Do` |
+
+- **Lecture** : ce n'est ni Vulkan, ni EGL, ni une texture, ni le routage (hypothèses ci-dessous, toutes écartées). Une **animation de la caméra** a produit un écran dont le centre est au sud de la limite du monde Mercator (y < −180). Le rectangle d'écran étant centré sur ce centre, `k` est négatif : `ScaleInto` ne peut pas ramener cet écran dans le monde et journalise l'erreur, ce qui arrête l'app en Debug. Une caméra qui regarde un point à des centaines ou des milliers de kilomètres, sans tuiles chargées, explique la **carte noire** juste avant.
+
+### Cause et correction
+**Mécanisme prouvé par des tests desktop.** En navigation, le mode « suivre et pivoter » place la position à un point d'ancrage de l'écran, `GetRoutingRotationPixelCenter` = (centre x de la zone visible, `zoneVisible.maxY − décalage`). Le décalage est celui de la mise en page (`UpdateMyPositionRoutingOffset` : hauteur des panneaux du bas, plus la base de la flèche). Rien ne bornait ce point : un décalage plus haut que la zone visible le place **au-dessus du haut de l'écran**. En 3D, chaque image de l'animation de suivi (`MapAnimation::Apply`, chemin `Follow`) fait `MatchGandP3d(position, ancre)` : elle inverse la projection 3D au pixel d'ancrage. Au-dessus du haut de la vue, ce pixel s'approche de l'horizon puis le dépasse (au-delà, le point est derrière la caméra) : la distance au sol devient énorme, change de signe, et la caméra part au loin. L'angle de la perspective automatique dépend de l'échelle (0 à 0,99 × 55°, champ de 60°). Pendant un zoom automatique, l'horizon balaie donc l'écran ; dès que le point d'ancrage est à plus de 0,118 × la hauteur de la vue au-dessus du haut (85 px sur un écran de 720 px), un zoom finit par passer sur l'horizon, et le centre de l'écran sort du monde.
+
+Reproduction (exploration desktop, vue 1920 × 720 en 3D, Paris, cap sud, zoom automatique de 2e-6 à 1,5e-5, images toutes les 0,1 ms) :
+- ancre à y = 600, 0, −80 ou −100 : l'écran reste à Paris ;
+- ancre à y = −150 : la caméra saute à environ 1 000 km (y Mercator 42,3 au lieu de 56,1), puis `Bad scale factor = -49515.1 … Clip rect = m2::Rect(…, -389.6, …, -389.6)` et abandon sur `logging.cpp` : **le même message, la même branche `minY` (ligne 130), la même pile** (`ProcessEvents` → `SetFromScreen` → `ScaleInto`) que le tombstone ;
+- ancre à y = −120 ou −200 : même abandon (branche `minY` ou `maxY` selon le cap).
+
+Les autres points d'ancrage passés à la caméra ne peuvent pas dépasser l'horizon : le centre de la zone visible (mode suivi, rotation, `SetAngle`), et les positions projetées par `PtoP3d` (toujours sous l'horizon). Le point de zoom des gestes en navigation est remplacé par ce même point d'ancrage (`CorrectScalePoint`). Le point d'ancrage du guidage est donc la seule entrée qui peut produire cet écran.
+
+**Correction** (`libs/drape_frontend/my_position_controller.cpp`, `GetRoutingRotationPixelCenter`, vers la ligne 793) : le point d'ancrage reste au plus haut au bord supérieur de la zone visible, `max(maxY − décalage, minY)`. Le bord haut de la vue est toujours sous l'horizon (l'angle maximal est choisi pour). Rien ne change quand le décalage tient dans la zone visible. Le `LOG(LERROR)` de `ScaleInto`, les assertions et `g_LogAbortLevel` ne sont **pas** touchés.
+
+**Diagnostic** (`WarnIfRoutingOffsetDoesNotFit`, même fichier) : quand le décalage ou la zone visible change et que le décalage ne tient pas, un `LOG(LWARNING)` écrit le décalage, la zone visible et la taille de la vue. Le journal natif en anneau garde les `WARNING` : le prochain cas nommera la mise en page fautive.
+
+**Ce qui n'est pas prouvé : quelle mise en page a envoyé ce décalage sous Android Auto.** La voiture envoie `updateMyPositionRoutingOffset(0)` (création, changement et affichage de sa surface), ce qui donne une ancre juste au-dessus du bas de la zone visible. Le téléphone envoie la hauteur de ses panneaux de navigation (`MwmActivity.updateBottomWidgetsOffset`, seulement si l'écran du téléphone est utilisé). Pistes non vérifiées : un décalage du téléphone appliqué au moteur pendant ou après le passage à la voiture (le moteur et `MyPositionController` sont partagés entre les deux surfaces), ou une zone visible très basse envoyée par l'hôte Android Auto. Sur le téléphone, une fiche de lieu ouverte en navigation (zone visible réduite au-dessus de la fiche, `PlacePageUtils`) sous un grand panneau de navigation produit le même cas ; la correction le couvre aussi. Le zoom automatique lissé de l'Alpha 3 (FB-025) change l'échelle à chaque point GPS : il fait passer l'horizon plus souvent, mais n'est pas la cause.
+
+**Tests** (`drape_frontend_tests`, `my_position_controller_tests.cpp`) :
+- `RoutingAnchorKeepsTheOffsetThatFits` : un décalage de 200 px garde l'ancre à `720 − 200 − base de la flèche`, comme avant ;
+- `RoutingAnchorStaysInTheVisibleViewport` : un décalage de 838 px (ancre à y = −149,68 sans la correction) donne l'ancre au bord haut ; puis, de bout en bout dans `UserEventStream` en 3D, quatre zooms automatiques image par image (pas de 0,3 ms) gardent l'écran dans le monde et à Paris. Sans la correction, ce test échoue (ancre à −149,68, puis caméra à plusieurs kilomètres de la position avec un décalage de 900 px).
+- 223 tests non GPU de `drape_frontend_tests` passent. Les tests GPU ne tournent pas dans le cloud (pas de contexte OpenGL).
+
 ### Quelle API graphique ?
 `Framework::CreateDrapeEngine` (`android/sdk/.../Framework.cpp:196`) choisit Vulkan par défaut sur Android (`ApiVersionFromString`, `drape_global.hpp:147`), sauf dans trois cas : API inférieure à 26, Vulkan interdit (`VulkanForbidden`, posé après une erreur fatale du cache de pipelines), ou GPU sur liste noire (`support_manager.cpp:99`, rien pour un S26). Sur le S26 Ultra, c'est donc **Vulkan, sauf si `?gl` a été saisi** ou si Vulkan a été interdit plus tôt. Les breadcrumbs l'enregistrent désormais (`graphics: Vulkan|OpenGLES3`).
 
-### Hypothèses classées (aucune n'est prouvée)
+### Hypothèses classées avant la symbolisation (toutes écartées par elle)
 Toutes les sources possibles de `LOG(LERROR|LCRITICAL)` natif ont été passées en revue : rendu, surfaces, JNI, routage, cœur. Classement selon la correspondance avec « carte noire **puis** SIGABRT au premier plan sous AA » :
 
 1. **Erreur EGL sur la surface de l'écran virtuel AA (si OpenGL ES).** `opengl/android_gl_utils.cpp:74` fait `LOG(LERROR)` pour chaque erreur EGL après un échec de `eglSwapBuffers`, `eglMakeCurrent` ou `eglQuerySurface` (`androidoglcontext.cpp:51,62,92`, `androidoglcontextfactory.cpp:114-226`). Une `EGL_BAD_SURFACE` ou `EGL_BAD_NATIVE_WINDOW` après le retrait de la surface de la voiture correspond exactement au symptôme : plus d'images (noir), puis abandon sur `logging.cpp:44`. **Condition : le moteur tournait en OpenGL ES**, ce qui n'est pas le cas par défaut.
@@ -271,7 +310,7 @@ Toutes les sources possibles de `LOG(LERROR|LCRITICAL)` natif ont été passées
 - **Run 50144629192** : seuls restent l'APK (119 Mo, bibliothèques dépouillées, jusqu'au 17/03/2027), l'APK de tests et la capture du smoke test. **Aucun symbole natif**, et ce n'est probablement pas le build planté (voir Faits).
 
 ### Ce qui reste inconnu
-Le texte exact du `LOG(LERROR)`, son fil et l'API graphique utilisée. Seuls le tombstone complet (s'il contient les dernières lignes de logcat) ou le prochain plantage avec le journal natif le diront.
+Le fil, la fonction et le message sont connus (symbolisation ci-dessus). Restent inconnus : la mise en page (décalage, zone visible) qui a placé l'ancre au-dessus de l'écran sous Android Auto, et l'API graphique utilisée (sans effet sur ce plantage). L'avertissement `Routing offset … does not fit the visible viewport …` du journal natif le dira.
 
 ### Ce que le testeur doit faire
 1. Installer une APK qui contient ce changement.
@@ -292,7 +331,8 @@ Build debug, `adb logcat -s OMcore:W` en parallèle, et `files/diagnostics/` vé
 3. **Déconnexion AA en navigation** : arrêter la DHU (ou `adb forward --remove-all`) en plein guidage, puis la relancer.
 4. Recommencer les étapes 1 à 3 après `?gl` puis un redémarrage (OpenGL ES, hypothèse 1), et après `?vulkan`.
 5. Pression mémoire : `adb shell am send-trim-memory fr.hexoria.volt.debug RUNNING_CRITICAL` pendant le guidage ; les breadcrumbs doivent montrer `trim memory 15`.
-6. Contrôle de l'instrumentation sans attendre un vrai plantage : saisir `?emulateNativeCrash` dans la recherche (`Framework.nativeMakeCrash`, `Framework.cpp:2060`, `CHECK(false)`). Il produit un `CRASH_NATIVE`. Après le redémarrage, la fiche doit avoir son `.native.log` (dernière ligne `E … CHECK(false) Diagnostic native crash!`) et son `.breadcrumbs.log`.
+6. **Cause du 17/12** (build debug **sans** la correction, par exemple l'Alpha 3 `d74475fd`, puis avec) : guidage en 3D sur la DHU, zoom automatique actif, vitesse variable (route simulée). Envoyer un grand décalage au moteur pendant que la voiture affiche la carte : ouvrir l'app sur le téléphone, déplier le panneau de navigation du bas, puis revenir à la voiture ; ou basculer téléphone ↔ voiture pendant que le panneau du téléphone change de taille. Sans la correction, attendu : carte noire ou très lointaine, puis `Bad scale factor` et SIGABRT. Avec la correction : la carte reste sur la position et `adb logcat -s OMcore:W` montre `Routing offset … does not fit the visible viewport …` avec les valeurs. Sur le téléphone seul : en navigation 3D, ouvrir une fiche de lieu dépliée haute pendant un changement de vitesse.
+7. Contrôle de l'instrumentation sans attendre un vrai plantage : saisir `?emulateNativeCrash` dans la recherche (`Framework.nativeMakeCrash`, `Framework.cpp:2060`, `CHECK(false)`). Il produit un `CRASH_NATIVE`. Après le redémarrage, la fiche doit avoir son `.native.log` (dernière ligne `E … CHECK(false) Diagnostic native crash!`) et son `.breadcrumbs.log`.
 
 ## 9. Mémoire et cycle de vie (demande P0 du testeur)
 

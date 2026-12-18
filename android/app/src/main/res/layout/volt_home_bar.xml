@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home sheet, collapsed level (UI 2.1): "Where to?" field, Plus button, shortcut chips. Swipe up or tap the
-     handle for the half and full levels (VoltHomeSheet). Bound by VoltHomeBar. -->
+<!-- Home sheet, collapsed level (UI 2.1, A3 hybrid): "Where to?" field first, Plus button, active vehicle and its
+     level, shortcut chips. Swipe up or tap the handle for the half and full levels (VoltHomeSheet). Bound by
+     VoltHomeBar. -->
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -63,7 +64,8 @@
         android:singleLine="true"
         android:text="@string/volt_home_where_to"
         android:textAppearance="@style/Volt.TextAppearance.RowTitle"
-        android:textColor="@color/volt_on_surface_secondary" />
+        android:textColor="@color/volt_on_surface_secondary"
+        android:textSize="@dimen/volt_home_field_text" />
     </LinearLayout>
 
     <ImageButton
@@ -76,6 +78,13 @@
       app:srcCompat="@drawable/ic_volt_grid"
       app:tint="@color/volt_brand" />
   </LinearLayout>
+
+  <include
+    layout="@layout/volt_home_vehicle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_m"
+    android:visibility="@integer/volt_home_vehicle_visibility" />
 
   <HorizontalScrollView
     android:id="@+id/volt_home_chips_scroll"

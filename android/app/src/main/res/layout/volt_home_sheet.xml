@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home sheet, half and full levels (UI 2.1, VoltHomeSheet): search, shortcuts, recent searches, my places. -->
+<!-- Home sheet, half and full levels (UI 2.1, A3 hybrid, VoltHomeSheet): search first, active vehicle, shortcuts,
+     recent searches (hidden when there are none), my places. -->
 <androidx.core.widget.NestedScrollView
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -53,7 +54,8 @@
           android:singleLine="true"
           android:text="@string/volt_home_where_to"
           android:textAppearance="@style/Volt.TextAppearance.RowTitle"
-          android:textColor="@color/volt_on_surface_secondary" />
+          android:textColor="@color/volt_on_surface_secondary"
+          android:textSize="@dimen/volt_home_field_text" />
       </LinearLayout>
       <ImageButton
         android:id="@+id/volt_sheet_more"
@@ -66,6 +68,12 @@
         app:tint="@color/volt_brand" />
     </LinearLayout>
 
+    <include
+      layout="@layout/volt_home_vehicle"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_m" />
+
     <LinearLayout
       android:id="@+id/volt_sheet_tiles"
       android:layout_width="match_parent"
@@ -74,6 +82,7 @@
       android:orientation="horizontal" />
 
     <LinearLayout
+      android:id="@+id/volt_sheet_recent_header"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:gravity="center_vertical"
@@ -96,13 +105,6 @@
       android:layout_height="wrap_content"
       android:background="@drawable/bg_volt_home_tile"
       android:orientation="vertical" />
-    <TextView
-      android:id="@+id/volt_sheet_recent_empty"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:paddingStart="@dimen/volt_space_xs"
-      android:text="@string/volt_home_recent_empty"
-      android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
 
     <LinearLayout
       android:layout_width="match_parent"

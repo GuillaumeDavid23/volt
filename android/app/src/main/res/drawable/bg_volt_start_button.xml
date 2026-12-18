@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Start button of route planning: same shape and colors as Volt.Button. RoutingProgressButton clips its
-     build-progress fill to this outline. -->
+<!-- Start button of route planning: same shape and colors as Volt.Button (volt_button_bg: CTA night blue by day,
+     cyan at night; disabled state included). RoutingProgressButton clips its build-progress fill to this outline. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/volt_ripple_on_brand">
   <item>
     <shape android:shape="rectangle">

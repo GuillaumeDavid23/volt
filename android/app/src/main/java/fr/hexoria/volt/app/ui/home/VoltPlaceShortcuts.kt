@@ -34,12 +34,16 @@ object VoltPlaceShortcuts {
         ShortcutKind.WORK -> R.drawable.ic_volt_work
     }
 
-    /** Straight-line distance from the last known position, or the place name when the position is unknown. */
+    /**
+     * Straight-line distance from the last known position, said as such, or the place name when the position is
+     * unknown. Never a driving time or distance: the home sheet has not computed any route.
+     */
     fun subtitle(context: Context, place: PlaceShortcut?): String {
-        if (place == null) return context.getString(R.string.volt_place_set)
+        if (place == null) return context.getString(R.string.volt_home_place_set_address)
         val here = MwmApplication.from(context).locationHelper.savedLocation
         val km = here?.let { place.straightLineKmFrom(it.latitude, it.longitude) }
-        return ShortcutDistance.label(km) ?: place.name
+        val label = ShortcutDistance.label(km) ?: return place.name
+        return context.getString(R.string.volt_home_place_straight, label)
     }
 
     internal fun shortcut(activity: Activity, kind: ShortcutKind, onChanged: () -> Unit): HomeShortcut {

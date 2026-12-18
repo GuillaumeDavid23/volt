@@ -41,10 +41,12 @@ def main():
             if not last <= s["routeKm"] <= r["distanceKm"]:
                 errors.append((key, "stop order/position", s["name"]))
             last = s["routeKm"]
+    if "origin" in demo and any(s["from"] != demo["origin"] for s in demo["scenarios"]):
+        errors.append(("scenarios", "a trip does not start from the public origin"))
     for k, v in sorted(status.items()):
         print(k, v)
     ok = [r for r in demo["results"] if r["status"] == "ok"]
-    for sc in ("hesdin", "amiens", "royan"):
+    for sc in [s["id"] for s in demo["scenarios"]]:
         for route in ("motorway", "noMotorway"):
             rs = [r for r in ok if r["scenario"] == sc and r["route"] == route]
             if not rs:

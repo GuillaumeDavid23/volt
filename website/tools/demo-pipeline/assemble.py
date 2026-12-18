@@ -6,15 +6,27 @@ Nothing is computed here but presentation: subsets of the router's own points (D
 vertices, the elevation keeps original profile points), sums of the router's segment lengths per road class,
 rounding. No value is interpolated.
 
-Usage: python3 -I assemble.py <work dir> <results.json> <out demo.json> <engine commit> <engine branch>
+Usage: python3 -I assemble.py <trips.json> <work dir> <results.json> <out demo.json> <engine commit> <engine branch>
 """
 import json
 import math
 import sys
 from datetime import datetime, timezone
 
-MAX_GEOM = 400
-MAX_ELEV = 200
+MAX_GEOM = 280
+MAX_ELEV = 100
+# contributionsWh (per-cause energy split) is kept for full-battery results only: it depends on the route, not on
+# the start level, and the site uses it for one summer/winter comparison (JSON budget, see DEMO_PIPELINE.md).
+CONTRIBUTIONS_SOC = 100
+COST_SOURCES = {"QualiCharge": "qualicharge", "prix indicatif VoltNav DC": "indicatif-dc",
+                "prix indicatif VoltNav AC": "indicatif-ac"}
+
+
+def cost_source(text):
+    for prefix, code in COST_SOURCES.items():
+        if text.startswith(prefix):
+            return code
+    return "inconnu"
 
 
 def xy(lon, lat, lat0):
@@ -123,8 +135,10 @@ def result_entry(r):
                 "roadKm": rnd(fc["roadKm"]), "arrivePct": rnd(fc["arrivePct"]),
             }
         return out
+    if r["energyStatus"]["kind"] != "withinReserve":
+        # Absent = withinReserve (the usual case); anything else is written and must be shown.
+        out["energyStatus"] = {k: (rnd(v, 1) if isinstance(v, float) else v) for k, v in r["energyStatus"].items()}
     out.update({
-        "energyStatus": {k: (rnd(v, 1) if isinstance(v, float) else v) for k, v in r["energyStatus"].items()},
         "distanceKm": rnd(r["distanceKm"], 1),
         "driveS": rnd(r["driveS"]),
         "chargeS": rnd(r["chargeS"]),
@@ -138,16 +152,15 @@ def result_entry(r):
         "name": s["name"],
         "operator": s["operator"],
         "irveId": s["id"],
-        "lat": r5(s["lat"]),
-        "lon": r5(s["lon"]),
+        "lat": round(s["lat"], 4),
+        "lon": round(s["lon"], 4),
         "routeKm": rnd(s["routeKm"]),
         "powerKw": rnd(s["powerKw"]),
         "arrivePct": rnd(s["arrivePct"]),
-        "arrivePrudentPct": rnd(s["arrivePrudentPct"]),
         "departPct": rnd(s["departPct"]),
         "chargeS": rnd(s["chargeS"]),
         "costEur": rnd(s["costEur"], 2),
-        "costSource": s["costSource"],
+        "costSource": cost_source(s["costSource"]),
     } for s in r["stops"]]
     c = r["costEur"]
     paid = c["paidOnTheWay"]
@@ -162,42 +175,46 @@ def result_entry(r):
     p = r["prediction"]
     if p:
         w = p["contributionsWh"]
-        out["contributionsWh"] = {k.removesuffix("_wh"): rnd(v) for k, v in w.items()}
+        if r["soc"] == CONTRIBUTIONS_SOC:
+            out["contributionsWh"] = {k.removesuffix("_wh"): rnd(v) for k, v in w.items()}
         out["prediction"] = {
-            "centralKwh": rnd(p["centralKwh"], 2),
-            "prudentKwh": rnd(p["prudentKwh"], 2),
+            "centralKwh": rnd(p["centralKwh"], 1),
+            "prudentKwh": rnd(p["prudentKwh"], 1),
             "uncertaintyPct": rnd(p["uncertaintyShare"] * 100, 1),
-            "paramsOrigin": p["paramsOrigin"],
         }
     return out
 
 
 def main():
-    work, results_path, out_path, commit, branch = sys.argv[1:6]
+    trips_path, work, results_path, out_path, commit, branch = sys.argv[1:7]
+    trips = json.load(open(trips_path, encoding="utf-8"))
     res = json.load(open(results_path))
     meta = res["meta"]
-    places = {
-        "boufflers": {"name": "Boufflers", "detail": "centre du village (80150)", "lat": 50.258, "lon": 2.019},
-        "hesdin": {"name": "Hesdin", "detail": "centre-ville, place d'Armes", "lat": 50.3735, "lon": 2.0379},
-        "amiens": {"name": "Amiens", "detail": "centre, hôtel de ville", "lat": 49.8941, "lon": 2.2958},
-        "royan": {"name": "Royan", "detail": "centre-ville", "lat": 45.6240, "lon": -1.0290},
-    }
+    origin = trips["origin"]
+    place = lambda p: {k: p[k] for k in ("name", "detail", "lat", "lon")}  # noqa: E731
+    places = {origin["id"]: place(origin)}
+    categories = []
     scenarios = []
-    for sc in ("hesdin", "amiens", "royan"):
-        routes = {}
-        base = {}
-        for v in ("motorway", "noMotorway"):
-            base[v] = json.load(open(f"{work}/routes/{sc}-{v}.json"))
-        for v in ("motorway", "noMotorway"):
-            r = base[v]
-            if r["code"] not in ("NoError", "HasWarnings"):
-                routes[v] = {"available": False, "reason": f"le routeur n'a pas trouvé d'itinéraire ({r['code']})"}
-            elif v == "noMotorway" and [p[:2] for p in r["profile"]] == [p[:2] for p in base["motorway"]["profile"]]:
-                routes[v] = {"available": False,
-                             "reason": "identique à l'itinéraire avec autoroutes (il n'en emprunte aucune)"}
-            else:
-                routes[v] = route_entry(r)
-        scenarios.append({"id": sc, "from": "boufflers", "to": sc, "routes": routes, "basemap": f"basemap-{sc}.json"})
+    for c in trips["categories"]:
+        categories.append({"id": c["id"], "label": c["label"], "description": c["description"],
+                           "scenarios": [t["id"] for t in c["trips"]]})
+        for t in c["trips"]:
+            places[t["id"]] = place(t)
+            variants = t.get("variants", ["motorway", "noMotorway"])
+            routes = {}
+            base = {v: json.load(open(f"{work}/routes/{t['id']}-{v}.json")) for v in variants}
+            for v in variants:
+                r = base[v]
+                if r["code"] not in ("NoError", "HasWarnings"):
+                    routes[v] = {"available": False, "reason": f"le routeur n'a pas trouvé d'itinéraire ({r['code']})"}
+                elif v == "noMotorway" and "motorway" in base and \
+                        [p[:2] for p in r["profile"]] == [p[:2] for p in base["motorway"].get("profile", [])]:
+                    routes[v] = {"available": False,
+                                 "reason": "identique à l'itinéraire avec autoroutes (il n'en emprunte aucune)"}
+                else:
+                    routes[v] = route_entry(r)
+            scenarios.append({"id": t["id"], "category": c["id"], "from": origin["id"], "to": t["id"],
+                              "routes": routes, "basemap": f"basemap-{t.get('basemap', c['basemap'])}.json"})
     unavailable_routes = {(s["id"], v) for s in scenarios for v, r in s["routes"].items() if not r["available"]}
     results = [result_entry(r) for r in res["results"] if (r["scenario"], r["route"]) not in unavailable_routes]
     vehicles = [{
@@ -210,8 +227,8 @@ def main():
         "paramsOrigin": v["paramsOrigin"],
         "paramsNote": "paramètres physiques publiés (catalogue VoltNav EnergyParamsCatalog)"
         if v["paramsOrigin"] == "PUBLISHED" else
-        "pas de paramètres physiques publiés dans le catalogue VoltNav : valeurs par défaut de classe (citadine), "
-        "incertitude élargie, comme dans l'application",
+        "le moteur n'a pas encore de paramètres physiques propres à ce modèle : il utilise des valeurs par défaut "
+        "de classe (aérodynamique, roulement, chauffage résistif), avec une incertitude élargie, comme l'application",
         "sources": v["paramSources"],
         "source": "catalogue VoltNav (VehicleProfile)",
     } for v in meta["vehicles"]]
@@ -256,10 +273,16 @@ def main():
                 "Coût (moteur TripCostEngine) : energyUsed = énergie consommée valorisée, la batterie de départ au prix "
                 "domicile (EDF Tarif Bleu base, indicatif) puis l'énergie rechargée à son prix ; charging = somme "
                 "payée aux bornes (tarif QualiCharge publié pour le point, sinon prix indicatif VoltNav AC 0,30 ou "
-                "DC 0,60 €/kWh, voir costSource). Péages non chiffrés : l'estimation de l'application (gares "
+                "DC 0,60 €/kWh ; costSource par arrêt : qualicharge = tarif publié pour ce point à l'heure la moins chère, "
+                "indicatif-dc ou indicatif-ac = prix indicatif VoltNav, inconnu). Péages non chiffrés : "
+                "l'estimation de l'application (gares "
                 "de péage lues sur la carte, barèmes embarqués APRR et AREA seulement) n'est pas reproduite ici, et "
-                "ces autoroutes (A16, A28, A10…) relèvent surtout d'autres sociétés ; seule la longueur à péage du "
+                "ces autoroutes (A16, A1, A29, A10, A6…) relèvent surtout d'autres sociétés ; seule la longueur à péage du "
                 "routeur est donnée (tollKm). total laissé à null.",
+                f"Départ : {origin['name']}, {origin['detail']} ; arrivées : centres-villes. Lieux publics seulement, "
+                "aucune adresse privée, aucune trace réelle, rien de la télémétrie.",
+                "Répartition de l'énergie par cause (contributionsWh) : donnée pour les départs à 100 % seulement "
+                "(elle dépend de l'itinéraire, pas du niveau de départ).",
                 "La température fixe est transmise au moteur par son entrée météo (comme une prévision fraîche) : "
                 "l'incertitude de l'arrivée prudente compte donc 4 % pour la météo, 10 % (paramètres publiés) ou "
                 "18 % (valeurs de classe) pour le véhicule.",
@@ -272,10 +295,12 @@ def main():
             "Tarifs de recharge : QualiCharge (DGEC), Licence Ouverte 2.0",
             "Côtes et cours d'eau à l'échelle de la France : Natural Earth (domaine public)",
         ],
+        "origin": origin["id"],
         "places": places,
+        "categories": categories,
         "vehicles": vehicles,
         "seasons": seasons,
-        "socLevels": [20, 40, 60, 80, 100],
+        "socLevels": trips["socLevels"],
         "scenarios": scenarios,
         "results": results,
     }

@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.PlannerPreferences
+import fr.hexoria.volt.ev.charge.StationData
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
@@ -78,6 +79,12 @@ sealed interface PrepState {
     /** The route is known, the departure level is not: nothing is planned until the driver gives it. */
     data class NeedsBattery(override val generation: Int, val prefill: Double?) : PrepState
 
+    /**
+     * The route and the level are known, the charger list is still loading ([StationData.Loading]): the trip is not
+     * energy-checked yet. Planning starts by itself once the list is there ([TripPreparation.stationsChanged]).
+     */
+    data class WaitingForStations(override val generation: Int) : PrepState
+
     /** Looking for the chargers. The route alone may not reach the destination: no alert is shown meanwhile. */
     data class Planning(override val generation: Int, val chargingNeeded: Boolean) : PrepState
 
@@ -90,7 +97,7 @@ sealed interface PrepState {
     /** No plan reaches the destination with this level, these chargers and this route. */
     data class Unreachable(override val generation: Int, val reason: Reason) : PrepState
 
-    enum class Reason { NO_FEASIBLE_PLAN, NO_STATIONS_LOADED, ROUTE_CHECK_FAILED, ROUTE_FAILED }
+    enum class Reason { NO_FEASIBLE_PLAN, STATIONS_UNAVAILABLE, STATIONS_ERROR, ROUTE_CHECK_FAILED, ROUTE_FAILED }
 }
 
 /**
@@ -111,6 +118,9 @@ class TripPreparation {
     /** Margins of the current attempt: the user's, raised after a failed route check. */
     var prefs: PlannerPreferences = PlannerPreferences()
         private set
+
+    /** The driver's preferences of the current request (reserves, choice), never the raised margins of [prefs]. */
+    val configured: PlannerPreferences get() = key?.prefs ?: prefs
 
     private var generation = 0
     private var retries = 0
@@ -159,7 +169,36 @@ class TripPreparation {
         return state
     }
 
-    fun noStations(gen: Int): PrepState = finish(gen, PrepState.Unreachable(gen, PrepState.Reason.NO_STATIONS_LOADED))
+    /**
+     * The level is known and planning needs the charger list. True when [data] is available: plan now. Otherwise the
+     * request waits for the list while it loads, or ends unreachable (not energy-checked) when there is none or it
+     * failed, and the screens say which.
+     */
+    fun stationsFor(gen: Int, data: StationData): Boolean {
+        if (!isCurrent(gen)) return false
+        if (data is StationData.Available) return true
+        state = heldFor(gen, data)
+        return false
+    }
+
+    /**
+     * The charger list changed. True when the current request was held for it and must now be planned: the caller
+     * starts the cycle again on the route already built. A request that already planned is left alone.
+     */
+    fun stationsChanged(data: StationData): Boolean {
+        val held = state is PrepState.WaitingForStations ||
+            (state as? PrepState.Unreachable)?.reason in STATION_REASONS
+        if (!held) return false
+        if (data is StationData.Available) return true
+        state = heldFor(state.generation, data)
+        return false
+    }
+
+    private fun heldFor(gen: Int, data: StationData): PrepState = when (data) {
+        is StationData.Error -> PrepState.Unreachable(gen, PrepState.Reason.STATIONS_ERROR)
+        is StationData.Unavailable -> PrepState.Unreachable(gen, PrepState.Reason.STATIONS_UNAVAILABLE)
+        else -> PrepState.WaitingForStations(gen)
+    }
 
     /** The planner answered. True when the router must now build the route through the chargers. */
     fun planned(gen: Int, plan: ChargePlan): Boolean {
@@ -257,12 +296,7 @@ class TripPreparation {
     private fun retryOrFinish(gen: Int, plan: ChargePlan, check: PlanCheckResult): Boolean {
         if (retries < MAX_RETRIES) {
             retries++
-            val raise = check.shortfallPercent.coerceAtLeast(1.0) + 1.0
-            prefs = prefs.copy(
-                stationMinSocPercent = prefs.stationMinSocPercent + raise,
-                arrivalMinSocPercent = prefs.arrivalMinSocPercent + raise,
-                marginRaisePercent = prefs.marginRaisePercent + raise,
-            )
+            prefs = prefs.raisedBy(check.shortfallPercent)
             state = PrepState.Planning(gen, chargingNeeded = true)
             return true
         }
@@ -315,6 +349,8 @@ class TripPreparation {
 
     companion object {
         const val MAX_RETRIES = 2
+
+        private val STATION_REASONS = setOf(PrepState.Reason.STATIONS_UNAVAILABLE, PrepState.Reason.STATIONS_ERROR)
 
         /** Two routes of the same request differing by less than this are the same road (a rebuild, rounding). */
         private const val SAME_ROUTE_KM = 0.5

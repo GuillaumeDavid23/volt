@@ -18,6 +18,8 @@ import fr.hexoria.volt.app.VoltChargeAvailability
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.app.VoltRouteCharging
+import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltTripPrep
 import fr.hexoria.volt.ev.Availability
 import fr.hexoria.volt.ev.ChargeStop
@@ -30,7 +32,9 @@ import fr.hexoria.volt.ev.charge.StatusShown
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepState
+import fr.hexoria.volt.ev.trip.RouteChoice
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripSheet
 import kotlin.math.roundToInt
@@ -113,7 +117,28 @@ object VoltTripPanel {
     }
 
     private class Actions(private val ctx: Context) : VoltTripSheetView.Actions {
-        override fun chooseRoute(option: TripOption) = VoltTripPrep.chooseAlternative(option)
+        /**
+         * A route keeping the reserves is chosen at once; any other first says why (arrival under the reserve, not
+         * reachable, not kept once built) and offers explicit actions: never a tap that does nothing visible.
+         */
+        override fun chooseRoute(option: TripOption) {
+            val why = choiceWarning(ctx, option.energy)
+            if (why == null) {
+                VoltTripPrep.chooseAlternative(option)
+                return
+            }
+            val go = if (option.energy is EnergyStatus.BelowReserve) {
+                R.string.volt_trip_choice_plan_charge
+            } else {
+                R.string.volt_trip_choice_try
+            }
+            MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.volt_trip_choice_title)
+                .setMessage(why)
+                .setPositiveButton(go) { _, _ -> VoltTripPrep.chooseAlternative(option) }
+                .setNegativeButton(R.string.volt_trip_choice_keep, null)
+                .show()
+        }
 
         override fun askLevel() {
             VoltBatteryPicker.show(ctx) { VoltTripPrep.onInputsChanged() }
@@ -150,6 +175,14 @@ object VoltTripPanel {
         val (message, busy, alert) = when (state) {
             is PrepState.Routing -> Triple(ctx.getString(R.string.volt_trip_routing), true, false)
 
+            // Not energy-checked yet: said, with Start held until the check, never a ready-looking trip.
+            is PrepState.WaitingForStations -> Triple(
+                ctx.getString(R.string.volt_trip_waiting_stations) + "\n" +
+                    ctx.getString(R.string.volt_trip_start_after_check),
+                true,
+                false,
+            )
+
             is PrepState.Planning -> Triple(
                 ctx.getString(if (state.chargingNeeded) R.string.volt_trip_searching else R.string.volt_trip_checking),
                 true,
@@ -164,29 +197,75 @@ object VoltTripPanel {
 
             else -> Triple(null, false, false)
         }
-        box.isVisible = message != null
-        text.text = message
+        // The route the driver chose and the preparation could not validate: told until another choice or trip.
+        val notice = VoltRouteChoice.notKept?.let { notKept(ctx, it) }
+        val shown = listOfNotNull(notice, message).joinToString("\n").ifEmpty { null }
+        box.isVisible = shown != null
+        text.text = shown
         progress.isVisible = busy
         // Work in progress is a plain line with a spinner; only a real problem gets the warning container.
-        if (alert) box.setBackgroundResource(R.drawable.bg_volt_notice_warning) else box.background = null
-        val pad = if (alert) ctx.resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
+        val warn = alert || notice != null
+        if (warn) box.setBackgroundResource(R.drawable.bg_volt_notice_warning) else box.background = null
+        val pad = if (warn) ctx.resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
         box.setPaddingRelative(pad, box.paddingTop, pad, box.paddingBottom)
+        bindAction(header, state)
+    }
+
+    /** The one action under the status: load the charger list again, or charge first at a nearby charger. */
+    private fun bindAction(header: View, state: PrepState) {
+        val ctx = header.context
         val rescue = VoltTripPrep.firstCharger.takeIf { state is PrepState.Unreachable }
+        val stationsFailed = (state as? PrepState.Unreachable)?.reason in STATION_REASONS
         header.findViewById<MaterialButton>(R.id.volt_trip_first_charger).apply {
-            isVisible = rescue != null
-            rescue?.let {
-                this.text = ctx.getString(
-                    R.string.volt_trip_first_charger,
-                    ChargerNames.readable(it.station) ?: ctx.getString(R.string.volt_charger_generic_name),
-                    it.roadKm.roundToInt(),
-                )
+            isVisible = rescue != null || stationsFailed
+            when {
+                // Missing or failed charger list: one explicit action, the preparation plans by itself once loaded.
+                stationsFailed -> {
+                    this.text = ctx.getString(R.string.volt_trip_stations_retry)
+                    setOnClickListener { VoltRouteCharging.retry() }
+                }
+
+                rescue != null -> {
+                    this.text = ctx.getString(
+                        R.string.volt_trip_first_charger,
+                        ChargerNames.readable(rescue.station) ?: ctx.getString(R.string.volt_charger_generic_name),
+                        rescue.roadKm.roundToInt(),
+                    )
+                    setOnClickListener { VoltTripPrep.goViaFirstCharger(ctx) }
+                }
             }
-            setOnClickListener { VoltTripPrep.goViaFirstCharger(ctx) }
         }
     }
 
+    private val STATION_REASONS = setOf(PrepState.Reason.STATIONS_UNAVAILABLE, PrepState.Reason.STATIONS_ERROR)
+
+    /** Why a route card is not simply chosen; null for a route keeping the reserves. */
+    internal fun choiceWarning(ctx: Context, energy: EnergyStatus): String? = when (energy) {
+        EnergyStatus.WithinReserve -> null
+
+        is EnergyStatus.BelowReserve -> ctx.getString(
+            if (energy.atCharger) R.string.volt_trip_choice_below_charger else R.string.volt_trip_choice_below,
+            energy.arrivalPercent.roundToInt().coerceAtLeast(0),
+            energy.reservePercent.roundToInt(),
+        ) + "\n" + ctx.getString(R.string.volt_trip_choice_below_action)
+
+        EnergyStatus.Unreachable -> ctx.getString(R.string.volt_trip_choice_unreachable)
+
+        EnergyStatus.NotKept -> ctx.getString(R.string.volt_trip_choice_not_kept)
+    }
+
+    private fun notKept(ctx: Context, n: RouteChoice.Outcome.NotKept): String = ctx.getString(
+        when (n.reason) {
+            RouteChoice.Reason.NO_PLAN -> R.string.volt_trip_choice_refused
+            RouteChoice.Reason.OTHER_ROUTE -> R.string.volt_trip_choice_other_route
+        },
+        n.km.roundToInt(),
+    )
+
     private fun unreachable(ctx: Context, state: PrepState.Unreachable): String = when (state.reason) {
-        PrepState.Reason.NO_STATIONS_LOADED -> ctx.getString(R.string.volt_trip_no_stations)
+        PrepState.Reason.STATIONS_UNAVAILABLE -> ctx.getString(R.string.volt_trip_stations_unavailable)
+
+        PrepState.Reason.STATIONS_ERROR -> ctx.getString(R.string.volt_trip_stations_error)
 
         PrepState.Reason.ROUTE_FAILED -> ctx.getString(R.string.volt_trip_route_failed)
 

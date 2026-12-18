@@ -124,6 +124,7 @@ object VoltTripPrep {
             },
         )
         RoutingController.get().addNavigationStateListener { active -> if (active) trace.reset() }
+        VoltTripStations.watch()
     }
 
     @JvmStatic
@@ -137,6 +138,7 @@ object VoltTripPrep {
     }
 
     private fun notifyListeners() {
+        if (applies()) VoltRouteChoice.judge(prep.state, planCorridor?.lengthKm, finishKey(), options)
         listeners.toList().forEach { it() }
         startIfResumed()
     }
@@ -183,6 +185,8 @@ object VoltTripPrep {
         if (option.id.generation != options.generation) return
         // The driver's choice: no automatic one any more for this trip and level.
         choiceKey()?.let { driverChoseFor = it }
+        // Its outcome is told: the route planned and ready, or why it could not be (never a silent return).
+        VoltRouteChoice.chose(option, finishKey(), prep.state.generation)
         select(option)
     }
 
@@ -240,7 +244,7 @@ object VoltTripPrep {
             // read again from it and its figures settled, never left from the route through the old chargers.
             expected = null
             (batteryInput(finishKey()) as? BatteryInput.Use)?.let {
-                VoltRouteAlternatives.refresh(appContext!!, gen, it.socPercent, prep.prefs, excluded.toSet(), true)
+                VoltRouteAlternatives.refresh(appContext!!, gen, it.socPercent, prep.configured, excluded.toSet(), true)
             }
             settleWithoutStops(gen)
             notifyListeners()
@@ -335,6 +339,7 @@ object VoltTripPrep {
             excludedFor = finish
             resuming = null
             VoltRouteAlternatives.forget()
+            VoltRouteChoice.clear()
         }
         val battery = batteryInput(finish)
         val key = VoltTripInputs.keyFor(appContext!!, battery)
@@ -361,8 +366,8 @@ object VoltTripPrep {
         prep.routeBuilt(gen, battery, reaches)
         notifyListeners()
         if (battery !is BatteryInput.Use) return
-        if (VoltRouteCharging.stationCount == 0) {
-            prep.noStations(gen)
+        // The route is there; the charges wait for the charger list (planned by [VoltTripStations] once it is).
+        if (!prep.stationsFor(gen, VoltRouteCharging.data.state)) {
             notifyListeners()
             return
         }
@@ -373,7 +378,7 @@ object VoltTripPrep {
             return
         }
         // A route through VoltNav's stops is not the trip's choice of routes: its variants all go by those chargers.
-        VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.prefs, excluded.toSet(), !hasAutoStops)
+        VoltRouteAlternatives.refresh(ctx, gen, battery.socPercent, prep.configured, excluded.toSet(), !hasAutoStops)
         plan(gen, corridor, battery.socPercent, prep.prefs)
     }
 
@@ -616,6 +621,7 @@ object VoltTripPrep {
             energy,
             toll,
             isDriverStop,
+            prep.configured,
         )
         options.settle(option)
         considerPreferred()

@@ -20,6 +20,7 @@ import com.google.android.material.button.MaterialButton
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
+import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepState
 import fr.hexoria.volt.ev.trip.TripComparison
 import fr.hexoria.volt.ev.trip.TripOption
@@ -232,13 +233,7 @@ object VoltTripSheetView {
                 tag?.let(::setText)
             }
             row.findViewById<TextView>(R.id.volt_trip_alt_title).text = duration(ctx, o.totalS)
-            val stops = if (!o.feasible) {
-                ctx.getString(R.string.volt_trip_card_infeasible)
-            } else if (o.stopCount == 0) {
-                ctx.getString(R.string.volt_trip_no_stop)
-            } else {
-                ctx.resources.getQuantityString(R.plurals.volt_trip_stops, o.stopCount, o.stopCount)
-            }
+            val stops = cardEnergy(ctx, o)
             row.findViewById<TextView>(R.id.volt_trip_alt_text).text = listOf(
                 ctx.getString(R.string.volt_trip_km, o.distanceKm.roundToInt()),
                 stops,
@@ -255,6 +250,35 @@ object VoltTripSheetView {
             // Every card but the shown route's can be chosen, whatever flag a late estimate carries.
             if (!isShown) row.setOnClickListener { actions.chooseRoute(o) }
             list.addView(row)
+        }
+    }
+
+    /**
+     * The card's energy line, from its verdict against the reserves: « no charging stop » only for a route whose own
+     * check keeps them; a route arriving under the reserve says so with both figures; other routes than the shown
+     * one are estimates until built and say it.
+     */
+    fun cardEnergy(ctx: Context, o: TripOption): String {
+        val e = o.energy
+        return when {
+            e is EnergyStatus.BelowReserve -> ctx.getString(
+                if (e.atCharger) R.string.volt_trip_card_below_charger else R.string.volt_trip_card_below,
+                e.arrivalPercent.roundToInt().coerceAtLeast(0),
+                e.reservePercent.roundToInt(),
+            )
+
+            e == EnergyStatus.NotKept -> ctx.getString(R.string.volt_trip_card_not_kept)
+
+            !o.feasible || e == EnergyStatus.Unreachable -> ctx.getString(R.string.volt_trip_card_infeasible)
+
+            else -> {
+                val stops = if (o.stopCount == 0) {
+                    ctx.getString(R.string.volt_trip_no_stop)
+                } else {
+                    ctx.resources.getQuantityString(R.plurals.volt_trip_stops, o.stopCount, o.stopCount)
+                }
+                if (o.checked) stops else ctx.getString(R.string.volt_trip_card_estimate, stops)
+            }
         }
     }
 

@@ -58,6 +58,20 @@ data class PlannerPreferences(
     fun reservePercent(base: Double, uncertaintyPercent: Double): Double =
         max(base, UNCERTAINTY_FLOOR_PERCENT + marginRaisePercent + uncertaintyPercent.coerceAtLeast(0.0))
 
+    /**
+     * Margins raised after a route check found the plan short by [shortfallPercent] points: the two minimums and the
+     * uncertainty floor together, so the raise bites whichever applies. The one rule for the shown route
+     * ([fr.hexoria.volt.ev.trip.TripPreparation]) and the route cards ([fr.hexoria.volt.ev.trip.RouteValidation]).
+     */
+    fun raisedBy(shortfallPercent: Double): PlannerPreferences {
+        val raise = shortfallPercent.coerceAtLeast(1.0) + 1.0
+        return copy(
+            stationMinSocPercent = stationMinSocPercent + raise,
+            arrivalMinSocPercent = arrivalMinSocPercent + raise,
+            marginRaisePercent = marginRaisePercent + raise,
+        )
+    }
+
     companion object {
         /** Level left in the prudent case (central minus spread): the route check's hard floor. */
         const val UNCERTAINTY_FLOOR_PERCENT = 5.0

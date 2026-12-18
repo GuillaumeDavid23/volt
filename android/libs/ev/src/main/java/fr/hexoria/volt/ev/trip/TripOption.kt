@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.trip
 
 import fr.hexoria.volt.ev.ChargePlan
 import fr.hexoria.volt.ev.ChargeStop
+import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.routing.TollInfo
@@ -29,6 +30,8 @@ data class TripStop(val charge: ChargeStop, val driveFromStartS: Double, val dri
  * @param arrivalSocPercent estimated level at the destination, null when the departure level is unknown.
  * @param energyCost energy the trip uses, priced; [Money.Unknown] when a price is missing.
  * @param toll [TollInfo.Unknown] when the map data says nothing reliable.
+ * @param energy verdict against the configured reserves ([RouteValidation]): only a route [comparable] is tagged,
+ *   compared or switched to automatically.
  */
 data class TripOption(
     val id: TripOptionId,
@@ -41,8 +44,15 @@ data class TripOption(
     val energyCost: Money,
     val toll: TollInfo,
     val checked: Boolean,
+    val energy: EnergyStatus = if (feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
 ) {
     val variant: Int get() = id.variant
+
+    /**
+     * Keeps the configured reserves by the shown route's rules: the only routes « Fastest », the trade-offs and the
+     * automatic choice may read. A route that only arrives under the reserve is shown as such, never as a saving.
+     */
+    val comparable: Boolean get() = feasible && energy == EnergyStatus.WithinReserve
 
     /** Charging time, plugging in included: always the sum of the stops. */
     val chargeS: Double get() = stops.sumOf { it.charge.chargeTimeS }
@@ -74,7 +84,8 @@ data class TripOption(
 
         /**
          * Estimate from a plan made on the route without stops ([segments]); driving time is the planner's (route
-         * plus estimated detours).
+         * plus estimated detours). With [validation] ([RouteValidation]), the arrival is its check's and the verdict
+         * its status.
          */
         @Suppress("LongParameterList")
         fun estimate(
@@ -85,6 +96,7 @@ data class TripOption(
             energyCost: Money,
             toll: TollInfo,
             isDriverStop: (ChargeStop) -> Boolean = { false },
+            validation: RouteValidation.Result? = null,
         ): TripOption {
             var km = 0.0
             var s = 0.0
@@ -106,17 +118,21 @@ data class TripOption(
                 driveS = plan.driveTimeS,
                 distanceKm = km,
                 stops = stops,
-                arrivalSocPercent = plan.arrivalSocPercent.takeIf { plan.feasible },
+                arrivalSocPercent = (validation?.check?.arrivalSocPercent ?: plan.arrivalSocPercent)
+                    .takeIf { plan.feasible },
                 feasible = plan.feasible,
                 energyCost = energyCost,
                 toll = toll,
                 checked = false,
+                energy = validation?.status
+                    ?: if (plan.feasible) EnergyStatus.WithinReserve else EnergyStatus.Unreachable,
             )
         }
 
         /**
          * The active route as built through its stops: driving time and distance from the router ([routerDriveS],
-         * [distanceKm]), each charge from the leg-by-leg [check]. Stops are the check's, in route order.
+         * [distanceKm]), each charge from the leg-by-leg [check]. Stops are the check's, in route order. [configured]
+         * are the driver's reserves, the verdict's reference (the check itself may run with raised margins).
          */
         @Suppress("LongParameterList")
         fun checked(
@@ -127,6 +143,7 @@ data class TripOption(
             energyCost: Money,
             toll: TollInfo,
             isDriverStop: (ChargeStop) -> Boolean = { false },
+            configured: PlannerPreferences = PlannerPreferences(),
         ): TripOption {
             // The corridor's leg times scaled to the router's total, so stop arrivals add up to the summary.
             val corridorS = check.driveTimeS
@@ -153,6 +170,7 @@ data class TripOption(
                 energyCost = energyCost,
                 toll = toll,
                 checked = true,
+                energy = RouteValidation.status(check, configured),
             )
         }
     }
@@ -244,13 +262,19 @@ class TripOptions {
     /** Checked figures of the routes built in this context, by variant. */
     private val tried = HashMap<Int, TripOption>()
 
+    /** Routes the driver chose that the preparation could not validate once built, in this context. */
+    private val notKept = HashSet<Int>()
+
     /**
      * A new request: everything before it is obsolete, except the checked figures of the same [context] (null: none
      * kept).
      */
     fun reset(generation: Int, context: Any? = null) {
         this.generation = generation
-        if (context == null || context != this.context) tried.clear()
+        if (context == null || context != this.context) {
+            tried.clear()
+            notKept.clear()
+        }
         this.context = context
         all = emptyList()
     }
@@ -264,7 +288,8 @@ class TripOptions {
             checked.firstOrNull { it.id == o.id }
                 ?: tried[o.variant]?.takeIf { o.id != activeChecked?.id && !o.active }?.copy(id = o.id, active = false)
                 ?: o
-        }.ifEmpty { checked }
+        }.map { if (it.variant in notKept && !it.active) it.copy(energy = EnergyStatus.NotKept) else it }
+            .ifEmpty { checked }
         oneActive()
         return true
     }
@@ -275,7 +300,17 @@ class TripOptions {
         val others = all.filterNot { it.id == option.id }.map { it.copy(active = false) }
         all = (others + option).sortedBy { it.variant }
         tried[option.variant] = option
+        notKept -= option.variant
         return true
+    }
+
+    /**
+     * The route [variant] the driver chose could not be validated once built ([RouteChoice]): its card says so in
+     * this context and it is never chosen automatically.
+     */
+    fun notKept(variant: Int) {
+        notKept += variant
+        all = all.map { if (it.variant == variant && !it.active) it.copy(energy = EnergyStatus.NotKept) else it }
     }
 
     /** Only one route is shown: the checked one when there is one (a late estimate brings the router's old flag). */
@@ -296,7 +331,7 @@ class TripOptions {
      */
     fun preferred(): TripOption? {
         val shown = active?.takeIf { it.checked && it.feasible } ?: return null
-        return all.filter { it.id != shown.id && it.feasible && it.id.generation == generation }
+        return all.filter { it.id != shown.id && it.comparable && it.id.generation == generation }
             .filter { beats(it, shown) }
             .minWithOrNull(
                 compareBy<TripOption> { it.totalS }.thenBy { it.stopCount }.thenBy { !it.checked },
@@ -316,7 +351,7 @@ class TripOptions {
     fun comparisons(): List<TripComparison> {
         val shown = active?.takeIf { it.checked } ?: return emptyList()
         return all.filter {
-            it.id != shown.id && it.feasible
+            it.id != shown.id && it.comparable
         }.sortedBy { it.totalS }.map { TripComparison.of(shown, it) }
     }
 }

@@ -7,4 +7,4 @@
   android:saveEnabled="false"
   style="@style/Volt.FinCarto.MapControl"
   android:contentDescription="@string/bookmarks"
-  app:srcCompat="@drawable/ic_bookmarks_and_tracks" />
+  app:srcCompat="@drawable/ic_volt_star" />

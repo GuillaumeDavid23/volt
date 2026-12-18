@@ -53,6 +53,10 @@ while read -r id rect scale types; do
 done
 python3 -I "$HERE/basemap.py" "$TRIPS" "$RUN" "$RUN/basemap-raw" "$WORK/ne" "$OUT"
 
-# 3. demo.json, then the consistency checks.
-python3 -I "$HERE/assemble.py" "$TRIPS" "$RUN" "$RUN/results.json" "$OUT/demo.json" "$COMMIT" "$BRANCH"
+# 3. Commune of each charging stop (official boundaries, from the IRVE coordinates; cached in the work dir).
+python3 -I "$HERE/stop_towns.py" "$RUN/results.json" "$ENGINE/android/app/src/main/assets/volt/irve_stations.pack" \
+  "$WORK/stop-towns-cache.json" "$RUN/towns.json"
+
+# 4. demo.json, then the consistency checks.
+python3 -I "$HERE/assemble.py" "$TRIPS" "$RUN" "$RUN/results.json" "$OUT/demo.json" "$COMMIT" "$BRANCH" "$RUN/towns.json"
 python3 -I "$HERE/check.py" "$OUT/demo.json" "$ENGINE/android/app/src/main/assets/volt/irve_stations.pack"

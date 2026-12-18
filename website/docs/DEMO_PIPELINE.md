@@ -124,10 +124,20 @@ avec le journal de chaque préparation) restent hors du site.
 - `assemble.py` : géométrie de l'itinéraire sans arrêt réduite à ≤ 280 sommets **d'origine** (Douglas-Peucker,
   tolérance de 5 m pour les trajets courts à ~250 m pour Annecy, donnée dans `geometryToleranceM`), 5 décimales ;
   profil d'altitude = ≤ 100 points d'origine du profil du routeur ; répartition par classe de route = somme des
-  longueurs du routeur ; arrondis. Pour tenir le budget JSON (≤ 400 Ko, 398 Ko obtenus) : `contributionsWh` n'est
-  gardé que pour les départs à 100 % (il dépend de l'itinéraire, pas du niveau), `energyStatus` n'est écrit que s'il
+  longueurs du routeur ; arrondis. Pour tenir le budget JSON (≤ 450 Ko, 440 Ko obtenus) : `contributionsWh`
+  (décomposition par cause de l'itinéraire final, gardée pour chaque résultat depuis la V3 du démonstrateur, qui
+  explique les écarts été/hiver avec) omet les causes nulles, `energyStatus` n'est écrit que s'il
   n'est pas « dans la réserve », `costSource` devient un code (`qualicharge`, `indicatif-dc`, `indicatif-ac`,
   `inconnu`), coordonnées des bornes à 4 décimales (~10 m ; `irveId` permet de retrouver la borne exacte).
+- `stop_towns.py` : commune de chaque borne retenue. Le paquet IRVE embarqué (10 colonnes) n'a pas de colonne commune,
+  et le `code_insee_commune` déclaré par les opérateurs est vide ou faux pour une partie des bornes du jeu (codes
+  postaux à la place du code INSEE, communes voisines ; constaté sur la base consolidée du 18/12/2026). La commune est
+  donc celle **dont le territoire contient les coordonnées IRVE de la borne**, demandée à l'API officielle Découpage
+  administratif (`https://geo.api.gouv.fr/communes?lat=…&lon=…`, COG), une requête par borne, mise en cache dans
+  `WORK/stop-towns-cache.json`. Sans réponse unique, la borne n'a pas de commune (champ absent) et le site n'en
+  affiche pas. Couverture : 110 bornes sur 110 (560 arrêts sur 560) au 18/12/2026. Contrôle : sur les 47 bornes pour lesquelles la base consolidée data.gouv.fr du 18/12 donne une
+  `consolidated_commune`, 42 concordent ; les 5 écarts : 3 stations IONITY rattachées par cette base à une ville à plus
+  de 70 km, une borne Lidl placée ailleurs dans cette base, une borne en limite de commune (Levernois / Beaune).
 - `basemap.py` : objets OSM des cartes (autoroutes, voies rapides, principales, voies ferrées pour la Somme, rivières
   nommées, villes, bourgs, villages proches des itinéraires), lignes de même nature raboutées, Douglas-Peucker
   (110 m Somme, 220 m Nord/Île-de-France, 900 m France), 5 décimales. Trois fonds de carte, paramétrés dans
@@ -260,6 +270,7 @@ Contrôle de vraisemblance :
 | `website/tools/demo-pipeline/build.gradle.kts`, `settings.gradle.kts`, `gradle.properties` | build JVM autonome de `libs/ev` + pilote |
 | `website/tools/demo-pipeline/src/main/kotlin/fr/hexoria/volt/demo/DemoPipeline.kt` | pilote : rejoue `VoltTripPrep` |
 | `website/tools/demo-pipeline/assemble.py`, `basemap.py`, `check.py` | mise en forme et contrôles |
+| `website/tools/demo-pipeline/stop_towns.py` | commune de chaque borne retenue (geo.api.gouv.fr, cache dans `WORK`) |
 | `website/tools/demo-pipeline/trips.public.json` | jeu public : départ (gare d'Amiens), catégories, destinations, variantes, niveaux, fonds de carte |
 | `website/tools/demo-pipeline/trips.internal.json` | jeu interne Boufflers (non-régression, jamais publié) |
 | `website/tools/demo-pipeline/run.sh` | enchaînement complet (`public` par défaut, `internal`) |

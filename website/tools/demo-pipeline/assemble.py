@@ -7,6 +7,8 @@ vertices, the elevation keeps original profile points), sums of the router's seg
 rounding. No value is interpolated.
 
 Usage: python3 -I assemble.py <trips.json> <work dir> <results.json> <out demo.json> <engine commit> <engine branch>
+                              [<towns.json>]
+<towns.json> (stop_towns.py): commune of each station by IRVE id; a station missing from it gets no "town".
 """
 import json
 import math
@@ -15,9 +17,8 @@ from datetime import datetime, timezone
 
 MAX_GEOM = 280
 MAX_ELEV = 100
-# contributionsWh (per-cause energy split) is kept for full-battery results only: it depends on the route, not on
-# the start level, and the site uses it for one summer/winter comparison (JSON budget, see DEMO_PIPELINE.md).
-CONTRIBUTIONS_SOC = 100
+# contributionsWh (per-cause energy split of the final route) is kept for every result, zero causes left out (JSON
+# budget, see DEMO_PIPELINE.md): the site explains each summer/winter difference with it.
 COST_SOURCES = {"QualiCharge": "qualicharge", "prix indicatif VoltNav DC": "indicatif-dc",
                 "prix indicatif VoltNav AC": "indicatif-ac"}
 
@@ -122,7 +123,7 @@ def rnd(v, n=0):
     return round(v, n) if n else int(round(v))
 
 
-def result_entry(r):
+def result_entry(r, towns):
     out = {k: r[k] for k in ("scenario", "route", "vehicle", "soc", "season", "status")}
     if r["status"] != "ok":
         out["reason"] = r["reason"]
@@ -161,6 +162,7 @@ def result_entry(r):
         "chargeS": rnd(s["chargeS"]),
         "costEur": rnd(s["costEur"], 2),
         "costSource": cost_source(s["costSource"]),
+        **({"town": towns[s["id"]]["town"]} if s["id"] in towns else {}),
     } for s in r["stops"]]
     c = r["costEur"]
     paid = c["paidOnTheWay"]
@@ -175,8 +177,7 @@ def result_entry(r):
     p = r["prediction"]
     if p:
         w = p["contributionsWh"]
-        if r["soc"] == CONTRIBUTIONS_SOC:
-            out["contributionsWh"] = {k.removesuffix("_wh"): rnd(v) for k, v in w.items()}
+        out["contributionsWh"] = {k.removesuffix("_wh"): rnd(v) for k, v in w.items() if rnd(v) != 0}
         out["prediction"] = {
             "centralKwh": rnd(p["centralKwh"], 1),
             "prudentKwh": rnd(p["prudentKwh"], 1),
@@ -187,6 +188,7 @@ def result_entry(r):
 
 def main():
     trips_path, work, results_path, out_path, commit, branch = sys.argv[1:7]
+    towns = json.load(open(sys.argv[7], encoding="utf-8")) if len(sys.argv) > 7 else {}
     trips = json.load(open(trips_path, encoding="utf-8"))
     res = json.load(open(results_path))
     meta = res["meta"]
@@ -216,7 +218,7 @@ def main():
             scenarios.append({"id": t["id"], "category": c["id"], "from": origin["id"], "to": t["id"],
                               "routes": routes, "basemap": f"basemap-{t.get('basemap', c['basemap'])}.json"})
     unavailable_routes = {(s["id"], v) for s in scenarios for v, r in s["routes"].items() if not r["available"]}
-    results = [result_entry(r) for r in res["results"] if (r["scenario"], r["route"]) not in unavailable_routes]
+    results = [result_entry(r, towns) for r in res["results"] if (r["scenario"], r["route"]) not in unavailable_routes]
     vehicles = [{
         "id": v["id"],
         "name": v["name"],
@@ -281,8 +283,10 @@ def main():
                 "routeur est donnée (tollKm). total laissé à null.",
                 f"Départ : {origin['name']}, {origin['detail']} ; arrivées : centres-villes. Lieux publics seulement, "
                 "aucune adresse privée, aucune trace réelle, rien de la télémétrie.",
-                "Répartition de l'énergie par cause (contributionsWh) : donnée pour les départs à 100 % seulement "
-                "(elle dépend de l'itinéraire, pas du niveau de départ).",
+                "Répartition de l'énergie par cause (contributionsWh) : décomposition du moteur pour l'itinéraire final "
+                "de chaque résultat ; une cause absente vaut 0.",
+                "Commune d'une borne : celle dont le territoire contient les coordonnées IRVE de la borne (API "
+                "Découpage administratif, geo.api.gouv.fr) ; absente si elle n'a pas pu être établie.",
                 "La température fixe est transmise au moteur par son entrée météo (comme une prévision fraîche) : "
                 "l'incertitude de l'arrivée prudente compte donc 4 % pour la météo, 10 % (paramètres publiés) ou "
                 "18 % (valeurs de classe) pour le véhicule.",

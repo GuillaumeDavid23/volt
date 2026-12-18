@@ -65,13 +65,14 @@ Le site ne calcule rien : il lit ce fichier. Une combinaison absente ou `"status
                    "routeKm": 92, "powerKw": 300,     // puissance maximale déclarée dans l'IRVE
                    "arrivePct": 14, "departPct": 61, "chargeS": 1426,   // lat/lon à 4 décimales
                    "costEur": 14.1,
-                   "costSource": "qualicharge" } ],   // qualicharge | indicatif-dc | indicatif-ac | inconnu
+                   "costSource": "qualicharge",       // qualicharge | indicatif-dc | indicatif-ac | inconnu
+                   "town": "Maucomble" } ],           // commune dont le territoire contient le point IRVE ; ABSENTE si inconnue
       "costEur": { "energyUsed": 91.51,   // énergie consommée valorisée (TripCostEngine), voir engine.notes
                    "charging": 90.63,     // somme payée aux bornes
                    "tolls": null, "total": null },
       "contributionsWh": { "speed": 134986, "elevation": 15625, "regen": -19209, "aux": 6869, "temp": 19704,
-                           "wind": 0, "weather": 0, "urban": 10169, "calibration": 0 },
-      // contributionsWh : seulement pour soc = 100 (dépend de l'itinéraire, pas du niveau de départ)
+                           "urban": 10169 },
+      // contributionsWh : pour chaque résultat « ok » (itinéraire final par les bornes) ; une cause nulle est omise (= 0)
       "prediction": { "centralKwh": 168.1, "prudentKwh": 186.3, "uncertaintyPct": 10.8 } },
     { "scenario": "annecy", "route": "motorway", "vehicle": "peugeot-e208-2020", "soc": 20, "season": "summer",
       "status": "unavailable",
@@ -93,3 +94,9 @@ ce qui manque reste `null` et le site l'écrit (« inconnu »). `contributionsWh
 l'itinéraire final (`speed` = roulement et air, `regen` négatif = récupération, `aux` = chauffage/climatisation et
 auxiliaires, `temp` = effet de la température sur pneus, air et batterie, `urban` = ralentissements et relances) ;
 leur somme ≈ `prediction.centralKwh` × 1000.
+
+Valeurs dérivées par le site (`src/lib/demo-core.ts`), uniquement de l'arithmétique sur ces champs :
+consommation moyenne = `energyKwh / distanceKm × 100` ; écarts du comparateur = valeur hiver − valeur été du même
+trajet, véhicule, niveau et variante (aucun écart si l'une des deux combinaisons n'est pas « ok ») ; nombre d'arrêts =
+longueur de `stops` ; courbe de batterie = segments droits entre les points du moteur (départ `soc`, `arrivePct` et
+`departPct` à `routeKm` de chaque arrêt, `arrivalPct` à `distanceKm`), sans point intermédiaire.

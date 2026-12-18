@@ -50,7 +50,10 @@ data class PlannerPreferences(
      * together with the two minimums above, so a raise always bites, whichever of them applies.
      */
     val marginRaisePercent: Double = 0.0,
-    /** [arrivalMinSocPercent] is a strict reserve ([ChargeChoicePrefs.strictReserve]): a last top-up is never dropped. */
+    /**
+     * [arrivalMinSocPercent] is a strict reserve ([ChargeChoicePrefs.strictReserve]): a last top-up is never
+     * dropped.
+     */
     val strictArrivalReserve: Boolean = false,
     /**
      * The driver chose, for this trip, to keep the short top-up just before arriving that VoltNav proposes to skip

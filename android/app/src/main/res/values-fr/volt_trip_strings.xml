@@ -71,9 +71,7 @@
     <item quantity="one">%d recharge restante</item>
     <item quantity="other">%d recharges restantes</item>
   </plurals>
-  <string name="volt_resume_level_used">Niveau de batterie utilisé : %1$d %% (%2$s, %3$s)</string>
   <string name="volt_resume_level_asked">Le niveau de batterie sera demandé</string>
-  <string name="volt_resume_level_asked_old">Le niveau de batterie sera demandé : le dernier, %1$d %%, est trop ancien (%2$s)</string>
   <string name="volt_resume_level_estimate">Niveau de batterie utilisé : %1$d %% (estimation ± %2$d points)</string>
   <string name="volt_resume_level_asked_uncertain">Le niveau de batterie sera demandé : la dernière estimation, %1$d %%, est trop incertaine (± %2$d points)</string>
   <string name="volt_resume_charging">Une recharge était en cours</string>
@@ -96,12 +94,11 @@
   <string name="volt_maps_dl_close">Fermer</string>
   <string name="volt_maps_dl_pending">Le trajet a besoin de %1$s (%2$s) avant de démarrer.</string>
   <string name="volt_maps_dl_pending_action">Télécharger</string>
-  <string name="volt_trip_availability_free">signalée libre il y a %1$d min</string>
-  <string name="volt_trip_availability_busy">signalée occupée il y a %1$d min</string>
-  <string name="volt_trip_availability_out">signalée hors service il y a %1$d min</string>
-  <string name="volt_trip_availability_too_old">statut trop ancien pour servir (dernier signalement il y a %1$s)</string>
+  <string name="volt_trip_availability_free">signalée libre %1$s</string>
+  <string name="volt_trip_availability_busy">signalée occupée %1$s</string>
+  <string name="volt_trip_availability_out">signalée hors service %1$s</string>
+  <string name="volt_trip_availability_too_old">statut trop ancien pour servir (dernier signalement %1$s)</string>
   <string name="volt_trip_availability_too_far">statut non utilisé : arrivée dans plus de 30 min</string>
-  <string name="volt_age_min">%1$d min</string>
   <string name="volt_age_h">%1$d h</string>
   <string name="volt_age_days">%1$d jours</string>
   <string name="volt_trip_check_availability">Vérifier l\'état des bornes (environ 7 Mo)</string>

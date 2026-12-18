@@ -338,33 +338,21 @@ object VoltTripPanel {
             is StatusShown.TooFarAhead -> ctx.getString(R.string.volt_trip_availability_too_far)
 
             is StatusShown.Reported -> {
-                val minutes = (s.ageMs / MS_PER_MIN).toInt()
+                val reported = age(ctx, s.ageMs)
                 when (s.availability) {
-                    Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, minutes)
-                    Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, minutes)
-                    Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, minutes)
+                    Availability.AVAILABLE -> ctx.getString(R.string.volt_trip_availability_free, reported)
+                    Availability.OCCUPIED -> ctx.getString(R.string.volt_trip_availability_busy, reported)
+                    Availability.OUT_OF_SERVICE -> ctx.getString(R.string.volt_trip_availability_out, reported)
                     Availability.UNKNOWN -> ctx.getString(R.string.volt_trip_availability_unknown)
                 }
             }
         }
 
-    /** « 40 min », « 6 h », « 3 days »: the age of a report. */
+    /** « 6 min ago », « yesterday at 10:06 »: when a report was made, the same words as a battery level. */
     private fun age(ctx: Context, ms: Long): String {
-        val minutes = ms / MS_PER_MIN
-        return when {
-            minutes < MIN_PER_HOUR -> ctx.getString(R.string.volt_age_min, minutes.toInt())
-
-            minutes < 2 * HOURS_PER_DAY * MIN_PER_HOUR -> ctx.getString(
-                R.string.volt_age_h,
-                (minutes / MIN_PER_HOUR).toInt(),
-            )
-
-            else -> ctx.getString(R.string.volt_age_days, (minutes / (HOURS_PER_DAY * MIN_PER_HOUR)).toInt())
-        }
+        val now = System.currentTimeMillis()
+        return VoltBatteryUi.whenText(ctx, now - ms, now)
     }
-
-    private const val MIN_PER_HOUR = 60L
-    private const val HOURS_PER_DAY = 24L
 
     /** One plain sentence per reason (Guillaume's wording, 17/12). */
     private fun reason(ctx: Context, r: ChoiceReason): String = when (r) {
@@ -391,7 +379,6 @@ object VoltTripPanel {
     private const val FULL = 100.0
     private const val SECONDS_PER_MIN = 60.0
     private const val SECONDS_PER_KM_AT_100 = 36.0
-    private const val MS_PER_MIN = 60_000L
 
     /** The station's published price when known, else the vehicle's fallback price, shown as an estimate. */
     private fun stopCost(ctx: Context, step: TripSheet.Step.Charge): String? {

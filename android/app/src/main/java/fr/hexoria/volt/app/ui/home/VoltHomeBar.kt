@@ -21,6 +21,7 @@ import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.places.ShortcutKind
+import fr.hexoria.volt.ev.ui.HomeLayout
 import kotlin.math.abs
 
 /**
@@ -145,8 +146,20 @@ object VoltHomeBar {
                 ContextCompat.getColorStateList(view.context, R.color.volt_energy),
             )
         }
-        view.findViewById<TextView>(R.id.volt_chip_title).text = shortcut.title
-        view.findViewById<TextView>(R.id.volt_chip_subtitle).apply {
+        val title = view.findViewById<TextView>(R.id.volt_chip_title)
+        title.text = shortcut.title
+        val subtitle = view.findViewById<TextView>(R.id.volt_chip_subtitle)
+        // Room grows with the font so « Set address » or « < 0.1 km as the crow flies » is never cut.
+        val config = parent.resources.configuration
+        val maxText = (
+            HomeLayout.chipTextMaxDp(config.fontScale, config.screenWidthDp) *
+                parent.resources.displayMetrics.density
+            ).toInt()
+        title.maxWidth = maxText
+        subtitle.maxWidth = maxText
+        subtitle.isSingleLine = false
+        subtitle.maxLines = 2
+        subtitle.apply {
             text = shortcut.subtitle
             isVisible = !shortcut.subtitle.isNullOrEmpty()
             if (shortcut.accentSubtitle) setTextColor(ContextCompat.getColor(context, R.color.volt_brand))

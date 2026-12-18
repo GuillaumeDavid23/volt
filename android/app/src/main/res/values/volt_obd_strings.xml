@@ -44,7 +44,7 @@
   <string name="volt_obd_lab_nav_waiting">Source configured, no trusted battery level yet: navigation keeps its estimates.</string>
   <string name="volt_obd_lab_nav_measured">Fresh measured battery level (less than 2 min), approved by you: used by navigation.</string>
   <string name="volt_obd_lab_nav_simulated">SIMULATED battery level, marked SIM everywhere.</string>
-  <string name="volt_obd_lab_nav_stale">Last reading older than 2 min: shown with \"?\", estimates that depend on it are hidden.</string>
+  <string name="volt_obd_lab_nav_stale">Old level, to confirm: estimates that depend on it are hidden.</string>
   <string name="volt_obd_lab_read_now">Read now</string>
   <string name="volt_obd_lab_export">Export log</string>
   <string name="volt_obd_lab_clear">Clear log</string>
@@ -77,11 +77,6 @@
   <string name="volt_manual_button">Enter the battery level shown on the dashboard</string>
   <string name="volt_manual_title">Battery level</string>
   <string name="volt_manual_message">Level shown on the dashboard, in %. Used for 30 minutes, then VoltNav asks again.</string>
-  <string name="volt_battery_line">Battery %1$d %% · %2$s · %3$s ago</string>
-  <string name="volt_battery_source_obd">OBD2 measure</string>
-  <string name="volt_battery_source_sim">SIMULATED</string>
-  <string name="volt_battery_source_manual">typed by you</string>
-  <string name="volt_battery_source_other">other source</string>
   <string name="volt_battery_nav_manual">Typed battery level (less than 30 min old): used by navigation as an estimate.</string>
   <string name="volt_battery_obd_not_approved">The adapter answers but its battery level is not approved yet: see the OBD2 lab.</string>
   <string name="volt_age_seconds">%1$d s</string>
@@ -90,9 +85,7 @@
   <string name="volt_obd_lab_profile_none">No vehicle chosen: VoltNav does not query the car until you pick its profile. The simulator uses the active vehicle’s profile, or the first of the list as a demonstration.</string>
   <string name="volt_obd_approval_outdated">Your earlier validation no longer applies (adapter or decoding changed): compare with the dashboard again.</string>
   <string name="volt_obd_add_comparison">Add a comparison with the dashboard</string>
-  <string name="volt_battery_source_obd_approved">OBD2 reading validated by you (provisional)</string>
   <string name="volt_battery_nav_estimated">Estimated from the last reliable level and the distance driven since. Corrected by the next OBD2 reading or typed level.</string>
-  <string name="volt_battery_source_estimated">estimate</string>
   <string name="volt_battery_uncertainty">Uncertainty: ±%1$d points</string>
   <string name="volt_obd_enabled">Use OBD2</string>
   <string name="volt_obd_enabled_hint">Off: VoltNav never opens the adapter or the simulator. Navigation keeps working with the level you type and the estimate.</string>

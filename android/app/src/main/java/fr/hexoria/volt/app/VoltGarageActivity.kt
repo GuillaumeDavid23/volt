@@ -23,7 +23,6 @@ import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
-import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Garage
@@ -32,6 +31,7 @@ import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.ui.LevelState
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -121,8 +121,8 @@ class VoltGarageFragment : Fragment() {
     }
 
     /**
-     * Level of the active electric vehicle and where it comes from, as the vehicle dashboard shows it: an old level
-     * carries « ? », a level that is not measured says so in its source line.
+     * Level of the active electric vehicle and its state, as the home card and the vehicle dashboard show it: an old
+     * level says « Old, to confirm » in its state line, never « ? ».
      */
     private fun renderLevel(item: View, vehicle: GarageVehicle) {
         if (vehicle.battery == null) return
@@ -136,11 +136,14 @@ class VoltGarageFragment : Fragment() {
         val percent = battery.socPercent.roundToInt()
         item.findViewById<View>(R.id.volt_garage_level_row).visibility = View.VISIBLE
         item.findViewById<ProgressBar>(R.id.volt_garage_level_bar).progress = percent
-        item.findViewById<TextView>(R.id.volt_garage_level).text = getString(
-            if (telemetry.status == TelemetryStatus.STALE) R.string.volt_percent_stale else R.string.volt_percent,
-            percent,
-        )
-        if (!telemetry.measured) source.setTextColor(ContextCompat.getColor(ctx, R.color.volt_warning))
+        item.findViewById<TextView>(R.id.volt_garage_level).text = getString(R.string.volt_percent, percent)
+        if (LevelState.of(
+                battery,
+                telemetry.status,
+            ).warn
+        ) {
+            source.setTextColor(ContextCompat.getColor(ctx, R.color.volt_warning))
+        }
     }
 
     /** The position marker as navigation draws it (same painter), with its style and colour. */

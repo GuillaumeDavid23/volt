@@ -19,7 +19,7 @@
   <FrameLayout
     android:id="@+id/volt_home_handle"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/volt_home_handle_area"
+    android:layout_height="@dimen/volt_finhome_handle"
     android:contentDescription="@string/volt_home_expand"
     android:focusable="true"
     android:clickable="true">
@@ -39,7 +39,8 @@
     <LinearLayout
       android:id="@+id/volt_home_search"
       android:layout_width="0dp"
-      android:layout_height="@dimen/volt_home_field_height"
+      android:layout_height="wrap_content"
+      android:minHeight="@dimen/volt_home_field_height"
       android:layout_weight="1"
       android:background="@drawable/bg_volt_home_field"
       android:clickable="true"
@@ -61,7 +62,9 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/volt_space_m"
         android:ellipsize="end"
-        android:singleLine="true"
+        android:maxLines="2"
+        android:paddingTop="@dimen/volt_space_xs"
+        android:paddingBottom="@dimen/volt_space_xs"
         android:text="@string/volt_home_where_to"
         android:textAppearance="@style/Volt.TextAppearance.RowTitle"
         android:textColor="@color/volt_on_surface_secondary"
@@ -83,7 +86,7 @@
     layout="@layout/volt_home_vehicle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_m"
+    android:layout_marginTop="@dimen/volt_space_s"
     android:visibility="@integer/volt_home_vehicle_visibility" />
 
   <HorizontalScrollView

@@ -1,13 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_home_vehicle_change">Changer de véhicule</string>
-  <string name="volt_home_vehicle_update">Mettre à jour</string>
   <string name="volt_home_vehicle_choose_title">Véhicule actif</string>
-  <string name="volt_home_vehicle_add">Ajouter un véhicule</string>
-  <string name="volt_home_vehicle_no_level">Niveau inconnu</string>
-  <string name="volt_home_vehicle_range">≈ %1$d km estimés</string>
-  <string name="volt_home_vehicle_read_at">%1$s à %2$s</string>
-  <string name="volt_home_vehicle_card_description">%1$s, batterie %2$s. Ouvrir le tableau de bord du véhicule</string>
   <string name="volt_home_place_set_address">Définir l’adresse</string>
   <string name="volt_home_place_straight">%1$s à vol d’oiseau</string>
 </resources>

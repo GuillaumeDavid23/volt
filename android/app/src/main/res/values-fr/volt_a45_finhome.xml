@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_finhome_state_obd">Mesuré par OBD2</string>
+  <string name="volt_finhome_state_car">Lu sur la voiture</string>
+  <string name="volt_finhome_state_manual">Saisi manuellement</string>
+  <string name="volt_finhome_state_estimated">Estimé</string>
+  <string name="volt_finhome_state_simulated">Simulé</string>
+  <string name="volt_finhome_state_old">Ancien, à confirmer</string>
+  <string name="volt_finhome_state_unknown">Inconnu</string>
+
+  <string name="volt_finhome_when_now">à l’instant</string>
+  <string name="volt_finhome_when_min">il y a %1$d min</string>
+  <string name="volt_finhome_when_today">aujourd’hui à %1$s</string>
+  <string name="volt_finhome_when_yesterday">hier à %1$s</string>
+  <string name="volt_finhome_when_date">le %1$s à %2$s</string>
+
+  <string name="volt_finhome_state_when">%1$s · %2$s</string>
+  <string name="volt_finhome_level_line">%1$d %% · %2$s</string>
+  <string name="volt_finhome_picker_last">Dernier niveau : %1$s</string>
+  <string name="volt_finhome_resume_used">Batterie : %1$s</string>
+  <string name="volt_finhome_resume_old">Batterie à confirmer : dernier niveau %1$d %%, %2$s</string>
+
+  <string name="volt_finhome_vehicle_add">Ajouter un véhicule</string>
+  <string name="volt_finhome_range">≈ %1$d km</string>
+  <string name="volt_finhome_vehicle_choose_desc">%1$s. Changer de véhicule</string>
+  <string name="volt_finhome_vehicle_garage_desc">%1$s. Ouvrir le garage</string>
+  <string name="volt_finhome_battery_edit_desc">Batterie %1$s. Modifier le niveau</string>
+  <string name="volt_finhome_battery_open_desc">Batterie %1$s. Ouvrir le tableau de bord du véhicule</string>
+  <string name="volt_finhome_set_level">Niveau inconnu · à saisir</string>
+</resources>

@@ -70,7 +70,6 @@
   <string name="volt_battery_picker_minus">Un pour cent de moins</string>
   <string name="volt_battery_picker_plus">Un pour cent de plus</string>
   <string name="volt_battery_picker_ok">Valider</string>
-  <string name="volt_battery_picker_current">VoltNav avait : %1$s</string>
   <string name="volt_route_departure_missing">Niveau de batterie au départ ? Touchez pour l\'indiquer</string>
   <string name="volt_route_departure">Départ : %1$s · touchez pour corriger</string>
   <string name="volt_charge_title">Arrêt recharge</string>

@@ -4,12 +4,9 @@
   <!-- Space kept under the right map buttons for the collapsed home sheet. -->
   <dimen name="volt_home_bar_clearance">176dp</dimen>
   <dimen name="volt_home_bar_elevation">6dp</dimen>
-  <dimen name="volt_home_handle_area">20dp</dimen>
   <dimen name="volt_home_field_height">56dp</dimen>
-  <dimen name="volt_home_chip_height">52dp</dimen>
   <dimen name="volt_home_chip_text_max">140dp</dimen>
   <dimen name="volt_home_tile_height">88dp</dimen>
-  <dimen name="volt_home_tile_text_max">96dp</dimen>
   <dimen name="volt_home_list_card_width">112dp</dimen>
   <dimen name="volt_menu_tile_height">108dp</dimen>
   <dimen name="volt_list_tile">44dp</dimen>

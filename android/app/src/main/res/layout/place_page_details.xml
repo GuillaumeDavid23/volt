@@ -4,13 +4,15 @@
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:background="?panel"
+  android:background="?ppBackground"
   android:orientation="vertical">
 
-
+  <!-- VoltNav A4.5: no grey gap under the preview; the id stays for PlacePageView. -->
   <include
     android:id="@+id/details_top_space"
-    layout="@layout/place_page_fat_shadow" />
+    layout="@layout/place_page_fat_shadow"
+    android:layout_width="match_parent"
+    android:layout_height="0dp" />
 
   <LinearLayout
     android:layout_width="match_parent"
@@ -23,6 +25,15 @@
 
     <!-- VoltNav UI 2.1: save the place as Home or Work (VoltPlaceShortcuts). -->
     <include layout="@layout/volt_place_shortcuts" />
+
+    <!-- VoltNav A4.5: "Information" section (VoltPlaceSection hides its title when empty). -->
+    <fr.hexoria.volt.app.places.VoltPlaceSection
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content">
+
+    <TextView
+      style="@style/Volt.Fin2Place.SectionTitle"
+      android:text="@string/volt_fin2place_info" />
 
     <LinearLayout
       android:id="@+id/plus_details"
@@ -68,13 +79,7 @@
     <include layout="@layout/place_page_self_service" />
 
     <include layout="@layout/place_page_outdoor_seating"/>
-
-
-    <!-- ToDo: Address is missing compared with iOS. It's shown in title but anyway .. -->
-
-    <include layout="@layout/place_page_latlon"/>
-
-    <include layout="@layout/place_page_open_in"/>
+    </fr.hexoria.volt.app.places.VoltPlaceSection>
   </LinearLayout>
 
   <androidx.fragment.app.FragmentContainerView
@@ -83,18 +88,34 @@
       android:layout_height="wrap_content"
       tools:layout="@layout/place_page_products_fragment" />
 
-  <include
-    layout="@layout/place_page_fat_shadow"
-    android:id="@+id/edit_top_space"
-    android:visibility="gone"
+  <!-- VoltNav A4.5: "More" section: coordinates, open in another app, edit the place, as plain rows. -->
+  <fr.hexoria.volt.app.places.VoltPlaceSection
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"/>
+    android:layout_height="wrap_content">
 
-  <include android:visibility="gone" layout="@layout/place_page_editor"/>
+    <TextView
+      style="@style/Volt.Fin2Place.SectionTitle"
+      android:text="@string/volt_fin2place_more" />
 
-  <include android:visibility="gone" layout="@layout/place_page_add_business"/>
+    <!-- ToDo: Address is missing compared with iOS. It's shown in title but anyway .. -->
 
-  <include android:visibility="gone" layout="@layout/place_page_add"/>
+    <include layout="@layout/place_page_latlon"/>
+
+    <include layout="@layout/place_page_open_in"/>
+
+    <include
+      layout="@layout/place_page_fat_shadow"
+      android:id="@+id/edit_top_space"
+      android:visibility="gone"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"/>
+
+    <include android:visibility="gone" layout="@layout/place_page_editor"/>
+
+    <include android:visibility="gone" layout="@layout/place_page_add_business"/>
+
+    <include android:visibility="gone" layout="@layout/place_page_add"/>
+  </fr.hexoria.volt.app.places.VoltPlaceSection>
 
   <android.widget.Space
     android:layout_width="match_parent"

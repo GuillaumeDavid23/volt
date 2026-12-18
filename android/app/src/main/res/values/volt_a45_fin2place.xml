@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 finishing: place card second level (quick actions, Information, More) and route planning header. -->
+<resources>
+  <string name="volt_fin2place_info">Information</string>
+  <string name="volt_fin2place_more">More</string>
+
+  <dimen name="volt_fin2place_row_min">56dp</dimen>
+  <dimen name="volt_fin2place_row_divider_start">56dp</dimen>
+  <dimen name="volt_fin2place_tile_min">72dp</dimen>
+  <dimen name="volt_fin2place_touch">48dp</dimen>
+
+  <!-- Section title of the place card second level. -->
+  <style name="Volt.Fin2Place.SectionTitle" parent="">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:paddingStart">@dimen/volt_space_l</item>
+    <item name="android:paddingEnd">@dimen/volt_space_l</item>
+    <item name="android:paddingTop">@dimen/volt_space_l</item>
+    <item name="android:paddingBottom">@dimen/volt_space_xs</item>
+    <item name="android:textAppearance">@style/Volt.Fin2Place.SectionTitleText</item>
+  </style>
+
+  <style name="Volt.Fin2Place.SectionTitleText" parent="Volt.TextAppearance">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">14sp</item>
+    <item name="android:textColor">@color/volt_on_surface_secondary</item>
+  </style>
+
+  <!-- Text of an information or action row. -->
+  <style name="Volt.Fin2Place.RowText" parent="Volt.TextAppearance">
+    <item name="android:textSize">16sp</item>
+  </style>
+
+  <!-- Quick action tile (Home, Work, Avoid this area): icon above a short label. -->
+  <style name="Volt.Fin2Place.Tile" parent="Volt.Button">
+    <item name="android:minHeight">@dimen/volt_fin2place_tile_min</item>
+    <item name="android:paddingStart">@dimen/volt_space_s</item>
+    <item name="android:paddingEnd">@dimen/volt_space_s</item>
+    <item name="android:paddingTop">@dimen/volt_space_s</item>
+    <item name="android:paddingBottom">@dimen/volt_space_s</item>
+    <item name="backgroundTint">@color/volt_surface_3</item>
+    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="android:textAppearance">@style/Volt.Fin2Place.TileText</item>
+    <item name="android:textAllCaps">false</item>
+    <item name="iconTint">@color/volt_icon</item>
+    <item name="iconGravity">top</item>
+    <item name="iconPadding">@dimen/volt_space_xs</item>
+    <item name="iconSize">24dp</item>
+    <item name="rippleColor">@color/volt_divider</item>
+    <item name="android:maxLines">2</item>
+  </style>
+
+  <style name="Volt.Fin2Place.TileText" parent="Volt.TextAppearance">
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textSize">14sp</item>
+  </style>
+</resources>

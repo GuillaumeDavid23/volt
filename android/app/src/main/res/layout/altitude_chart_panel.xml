@@ -103,25 +103,29 @@
       android:id="@+id/reverse_route_btn"
       android:layout_width="@dimen/height_block_base"
       android:layout_height="@dimen/height_block_base"
-      android:padding="@dimen/margin_half"
+      android:padding="@dimen/volt_space_m"
       android:scaleType="fitCenter"
-      android:background="?attr/selectableItemBackgroundBorderless"
+      android:background="@drawable/volt_fin2place_icon_button_bg"
       android:contentDescription="@string/reverse_route"
       app:srcCompat="@drawable/ic_swap_vert"
-      app:tint="?iconTint" />
+      app:tint="@color/volt_icon" />
 
     <FrameLayout
       android:id="@+id/driving_options_btn_container"
       android:layout_width="wrap_content"
-      android:layout_height="wrap_content">
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s">
 
+      <!-- VoltNav A4.5: A3 round options button, 48dp like reverse and close. -->
       <ImageView
         android:id="@+id/driving_options_btn_img"
-        android:layout_width="@dimen/margin_double"
-        android:layout_height="@dimen/margin_double"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_width="@dimen/volt_fin2place_touch"
+        android:layout_height="@dimen/volt_fin2place_touch"
+        android:padding="@dimen/volt_space_m"
+        android:background="@drawable/volt_fin2place_icon_button_bg"
+        android:contentDescription="@string/driving_options_title"
         app:srcCompat="@drawable/ic_menu_settings"
-        app:tint="?iconTint" />
+        app:tint="@color/volt_icon" />
 
       <!-- Layer 2: The Badge (on top of the icon) -->
       <TextView

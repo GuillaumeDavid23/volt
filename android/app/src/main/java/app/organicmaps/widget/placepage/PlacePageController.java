@@ -450,7 +450,8 @@ public class PlacePageController
                                ? mCurrentWindowInsets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
                                : 0;
     final boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-    final int bottomMargins = getResources().getDimensionPixelSize(R.dimen.margin_double);
+    // VoltNav A4.5: the peek stops right after the preview, no slice of the second level shows.
+    final int bottomMargins = 0;
     final View plusDetailsContainer = mPlacePage.findViewById(R.id.plus_details);
     // VoltNav: the A3 bar grows with large fonts (CTA on its own row), use its measured height then.
     final View buttonsLayout = requireView().findViewById(R.id.pp_buttons_layout);

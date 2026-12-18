@@ -149,14 +149,28 @@ object VoltPlaceShortcuts {
         val large = row.resources.configuration.fontScale >= LARGE_FONT
         buttons.orientation =
             if (large) android.widget.LinearLayout.VERTICAL else android.widget.LinearLayout.HORIZONTAL
-        listOf(R.id.volt_place_set_home, R.id.volt_place_set_work).forEachIndexed { i, id ->
-            val button = buttons.findViewById<View>(id)
+        val gap = row.resources.getDimensionPixelSize(R.dimen.volt_space_s)
+        listOf(R.id.volt_place_set_home, R.id.volt_place_set_work, R.id.volt_place_avoid).forEachIndexed { i, id ->
+            val button = buttons.findViewById<com.google.android.material.button.MaterialButton>(id)
+            // Large fonts: full-width rows, icon before the label; otherwise tiles, icon above.
+            button.iconGravity = if (large) {
+                com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START
+            } else {
+                com.google.android.material.button.MaterialButton.ICON_GRAVITY_TOP
+            }
+            button.minHeight = row.resources.getDimensionPixelSize(
+                if (large) R.dimen.volt_fin2place_row_min else R.dimen.volt_fin2place_tile_min,
+            )
             button.layoutParams = android.widget.LinearLayout.LayoutParams(
                 if (large) android.view.ViewGroup.LayoutParams.MATCH_PARENT else 0,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                // Side by side, tiles share the height of the tallest one (two-line label).
+                if (large) {
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                } else {
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                },
                 if (large) 0f else 1f,
             ).apply {
-                val gap = row.resources.getDimensionPixelSize(R.dimen.volt_space_s)
                 if (i > 0) if (large) topMargin = gap else marginStart = gap
             }
         }
@@ -179,7 +193,7 @@ object VoltPlaceShortcuts {
         }
         stackForLargeFont(row)
         // Not while driving: a new area only rebuilds a planned route, never the one being followed.
-        row.findViewById<View>(R.id.volt_place_avoid_row).isVisible = !RoutingController.get().isNavigating
+        row.findViewById<View>(R.id.volt_place_avoid).isVisible = !RoutingController.get().isNavigating
         row.findViewById<View>(R.id.volt_place_avoid).setOnClickListener {
             avoid(it.context, name, mapObject.lat, mapObject.lon)
         }

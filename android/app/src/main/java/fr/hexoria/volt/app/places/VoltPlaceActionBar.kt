@@ -51,7 +51,10 @@ object VoltPlaceActionBar {
      */
     @JvmStatic
     fun arrange(container: LinearLayout) {
-        if (container.resources.configuration.fontScale < LARGE_FONT) return
+        if (container.resources.configuration.fontScale < LARGE_FONT) {
+            narrow(container)
+            return
+        }
         val cta = (0 until container.childCount).map(container::getChildAt).firstOrNull { it.id == R.id.volt_place_cta }
         val others = (0 until container.childCount).map(container::getChildAt).filter { it !== cta }
         container.removeAllViews()
@@ -78,11 +81,21 @@ object VoltPlaceActionBar {
         container.addView(row)
     }
 
+    /** Below 360dp the CTA gives room to the labels beside it ("Sauvegarder" stays on one line) and drops its icon. */
+    private fun narrow(container: LinearLayout) {
+        if (container.resources.configuration.screenWidthDp >= NARROW_DP) return
+        val cta = container.findViewById<MaterialButton>(R.id.volt_place_cta) ?: return
+        (cta.layoutParams as? LinearLayout.LayoutParams)?.weight = NARROW_CTA_WEIGHT
+        cta.icon = null
+    }
+
     private fun View.marginStartPx(): Int = resources.getDimensionPixelSize(R.dimen.volt_space_s)
 
     private fun iconRow(view: View): Int = view.resources.getDimensionPixelSize(R.dimen.volt_button_height)
 
     private const val LARGE_FONT = 1.3f
+    private const val NARROW_DP = 360
+    private const val NARROW_CTA_WEIGHT = 1.4f
 
     /** The A3 outline icon of an upstream action icon, when there is one. */
     @JvmStatic

@@ -740,8 +740,8 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
       TextView mTvAddPlace = mAddPlace.findViewById(R.id.tv__editor);
       final int editPlaceButtonColor =
           Editor.nativeCanEditPlace()
-              ? ContextCompat.getColor(getContext(),
-                                       UiUtils.getStyledResourceId(getContext(), androidx.appcompat.R.attr.colorAccent))
+              // VoltNav A4.5: editor rows read like the other rows of the card.
+              ? ContextCompat.getColor(getContext(), R.color.volt_on_surface)
               : getResources().getColor(R.color.button_accent_text_disabled);
       mTvEditPlace.setTextColor(editPlaceButtonColor);
       mTvAddBusiness.setTextColor(editPlaceButtonColor);

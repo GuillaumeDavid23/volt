@@ -16,10 +16,12 @@ import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteProfileCache
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.NextStop
 import fr.hexoria.volt.ev.nav.StopAhead
 import fr.hexoria.volt.ev.trip.TripStop
+import fr.hexoria.volt.ev.ui.EnergyStrip
 import java.util.Date
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -46,6 +48,17 @@ object VoltNavTrip {
         val destLevel: VoltNavBattery.Level,
         val nextName: String?,
         val nextDetail: String?,
+        /** Alpha 4.5: direct trip (one line), trip with charging ahead (strip and trio), or nothing known. */
+        val energy: NavDisplay.EnergyLayout = NavDisplay.EnergyLayout.NONE,
+        /** What is left to drive: car, charging stops ahead, destination. Null on a direct trip. */
+        val strip: EnergyStrip? = null,
+        /** Trio, middle cell: planned level at the next stop (or its distance when the plan detail is lost). */
+        val nextCellValue: String? = null,
+        val nextCellLabel: String? = null,
+        /** Trio, arrival cell label: destination name (shortened) and where the figure comes from. */
+        val destCellLabel: String? = null,
+        /** The step line shared with the notification and Android Auto: « Next charge: Lidl · 155 km · 15 % ». */
+        val stepLine: String? = null,
     )
 
     private val profile = RouteProfileCache()
@@ -73,34 +86,94 @@ object VoltNavTrip {
         val summary = summary(context, info, now) ?: return null
         val telemetry = VoltVehicle.snapshot(nowMs = now)
         val battery = telemetry.battery?.takeIf { telemetry.usable }
-        return panel(context, summary, battery, destination(info, summary))
+        return panel(context, summary, battery, destination(info, summary), destinationName())
     }
 
     /** Wording of [summary]; separate from the route reads so it can be tested without the map engine. */
     @JvmStatic
-    fun panel(context: Context, summary: NavTripSummary, battery: BatteryState?, dest: Destination?): Panel {
+    @JvmOverloads
+    fun panel(
+        context: Context,
+        summary: NavTripSummary,
+        battery: BatteryState?,
+        dest: Destination?,
+        destName: String? = null,
+    ): Panel {
         val times = summary.times
-        val chargeNote = when {
-            summary.chargeTimeUnknown -> context.getString(R.string.volt_nav_duration_charge_unknown)
-
-            times.chargeSeconds > 0 ->
-                context.getString(R.string.volt_nav_duration_charge, duration(context, times.chargeSeconds))
-
-            else -> null
-        }
+        val chargeNote = chargeNote(context, summary)
         val next = summary.next
+        val labels = StepLabels(context)
+        val socDest = dest?.socPercent?.let { percent(context, it) }
+        val energy = NavDisplay.layout(summary, hasNow = battery != null, hasDest = dest != null)
         return Panel(
             arrivalClock = clock(context, times.arrivalMs),
             totalSeconds = times.totalSeconds,
             chargeNote = chargeNote,
             socNow = battery?.let { percent(context, it.socPercent) },
             socNowSource = battery?.let { context.getString(sourceLabel(it)) },
-            socDest = dest?.socPercent?.let { percent(context, it) },
+            socDest = socDest,
             socDestLabel = dest?.let { destLabel(context, it) },
             destLevel = dest?.level ?: VoltNavBattery.Level.NORMAL,
             nextName = next?.let { it.name ?: context.getString(R.string.volt_nav_next_unnamed) },
-            nextDetail = next?.let { nextDetail(context, it) },
+            nextDetail = next?.let { NavDisplay.stepDetail(it, labels, full = true) },
+            energy = energy,
+            strip = NavDisplay.strip(summary),
+            nextCellValue = next?.let { nextCellValue(context, it) },
+            nextCellLabel = next?.let { nextCellLabel(context, it, labels) },
+            destCellLabel = dest?.let { destCellLabel(context, it, destName) },
+            stepLine = next?.let {
+                context.getString(R.string.volt_nav_step_line, NavDisplay.stepLine(it, labels, false))
+            },
         )
+    }
+
+    private fun chargeNote(context: Context, summary: NavTripSummary): String? = when {
+        summary.chargeTimeUnknown -> context.getString(R.string.volt_nav_duration_charge_unknown)
+
+        summary.times.chargeSeconds > 0 ->
+            context.getString(R.string.volt_nav_duration_charge, duration(context, summary.times.chargeSeconds))
+
+        else -> null
+    }
+
+    private fun nextCellValue(context: Context, next: NextStop): String? =
+        next.plannedArrivalSocPercent?.takeIf { it.isFinite() }?.let { percent(context, it) }
+            ?: next.km?.takeIf {
+                it.isFinite() && it >= 0
+            }?.let { context.getString(R.string.volt_nav_next_km, it.roundToInt()) }
+
+    private fun nextCellLabel(context: Context, next: NextStop, labels: StepLabels): String {
+        val name = NavDisplay.shorten(next.name, NavDisplay.DEST_MAX_CHARS) ?: labels.unnamed
+        val hasSoc = next.plannedArrivalSocPercent?.isFinite() == true
+        val km = next.km?.takeIf { hasSoc && it.isFinite() && it >= 0 }?.let { labels.km(it.roundToInt()) }
+        val where = context.getString(R.string.volt_nav_trio_next, name)
+        // The level at the stop comes from the plan: always said.
+        return listOfNotNull(where, km, context.getString(R.string.volt_nav_planned).takeIf { hasSoc })
+            .joinToString(NavDisplay.SEPARATOR)
+    }
+
+    private fun destCellLabel(context: Context, dest: Destination, name: String?): String {
+        if (dest.socPercent == null) return context.getString(R.string.volt_nav_dest_insufficient)
+        val shortName = NavDisplay.shorten(name, NavDisplay.DEST_MAX_CHARS)
+        val where = shortName?.let { context.getString(R.string.volt_nav_trio_dest, it) }
+            ?: context.getString(R.string.volt_nav_trio_dest_unnamed)
+        val origin = context.getString(if (dest.planned) R.string.volt_nav_planned else R.string.volt_nav_soc_estimated)
+        return where + NavDisplay.SEPARATOR + origin
+    }
+
+    /** Step line words, from the app resources. */
+    private class StepLabels(private val context: Context) : NavDisplay.StepLabels {
+        override val unnamed: String = context.getString(R.string.volt_nav_next_unnamed)
+
+        override fun km(km: Int): String = context.getString(R.string.volt_nav_next_km, km)
+
+        override fun plannedSoc(percent: Int): String = context.getString(R.string.volt_nav_step_soc, percent)
+
+        override fun arrival(epochMs: Long): String =
+            context.getString(R.string.volt_nav_next_arrival, clock(context, epochMs))
+
+        override fun charge(seconds: Long): String =
+            context.getString(R.string.volt_nav_next_charge, duration(context, seconds))
     }
 
     private fun destLabel(context: Context, dest: Destination): String = context.getString(
@@ -111,18 +184,17 @@ object VoltNavTrip {
         },
     )
 
-    private fun nextDetail(context: Context, next: NextStop): String? = listOfNotNull(
-        next.km?.let { context.getString(R.string.volt_nav_next_km, it.roundToInt()) },
-        next.arrivalMs?.let { context.getString(R.string.volt_nav_next_arrival, clock(context, it)) },
-        next.plannedArrivalSocPercent?.let {
-            context.getString(R.string.volt_nav_next_soc, it.roundToInt().coerceAtLeast(0))
-        },
-        next.chargeSeconds?.let { context.getString(R.string.volt_nav_next_charge, duration(context, it)) },
-    ).joinToString(SEPARATOR).ifEmpty { null }
-
-    /** Battery and next charging stop lines of the notification, with the same provenance as the panel. */
+    /**
+     * Battery and next charging stop lines of the notification, with the same provenance and order as the panel:
+     * one battery line on a direct trip; with charging ahead, battery now, the step line, then the arrival.
+     */
     @JvmStatic
     fun notificationLines(context: Context, panel: Panel): List<String> {
+        val now = panel.socNow?.let { context.getString(R.string.volt_notif_battery, it, panel.socNowSource) }
+        if (panel.energy == NavDisplay.EnergyLayout.TRIO) {
+            val arrival = panel.destCellLabel?.let { label -> listOfNotNull(panel.socDest, label).joinToString(" ") }
+            return listOfNotNull(now, panel.stepLine, arrival)
+        }
         val battery = when {
             panel.socNow == null -> null
 
@@ -134,15 +206,9 @@ object VoltNavTrip {
                 panel.socDestLabel,
             )
 
-            else -> context.getString(R.string.volt_notif_battery, panel.socNow, panel.socNowSource)
+            else -> now
         }
-        val next = panel.nextName?.let {
-            context.getString(
-                R.string.volt_notif_next_stop,
-                listOfNotNull(it, panel.nextDetail).joinToString(SEPARATOR),
-            )
-        }
-        return listOfNotNull(battery, next)
+        return listOfNotNull(battery, panel.stepLine)
     }
 
     /** Name of the destination, or null when unnamed. */
@@ -227,7 +293,6 @@ object VoltNavTrip {
 
     private fun clock(context: Context, epochMs: Long): String = DateFormat.getTimeFormat(context).format(Date(epochMs))
 
-    private const val SEPARATOR = " · "
     private const val SECONDS_PER_MIN = 60L
     private const val MIN_PER_HOUR = 60L
     private const val MAX_PERCENT = 100

@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import fr.hexoria.volt.ev.nav.NavTripSummary;
+import fr.hexoria.volt.ev.nav.NextStop;
 
 /// The trip figures of the phone's navigation panel and notification, for Android Auto. The router alone gives the
 /// driving time: Android Auto showed an arrival without the planned charging time while the phone counted it.
@@ -35,5 +36,15 @@ public final class VoltCarTripSource
     if (summary == null)
       return info.totalTimeInSeconds;
     return (int) Math.min(Integer.MAX_VALUE, summary.getTimes().getTotalSeconds());
+  }
+
+  /// Alpha 4.5: the next charging stop as the phone panel sees it (name, distance, planned level), null without a
+  /// source or a stop ahead.
+  @Nullable
+  static NextStop nextStop(@NonNull RoutingInfo info)
+  {
+    final Source source = sSource;
+    final NavTripSummary summary = source == null ? null : source.summary(info);
+    return summary == null ? null : summary.getNext();
   }
 }

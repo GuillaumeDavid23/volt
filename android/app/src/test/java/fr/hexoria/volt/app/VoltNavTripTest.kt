@@ -11,6 +11,7 @@ import app.organicmaps.R
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.StopAhead
 import java.util.Calendar
@@ -63,10 +64,13 @@ class VoltNavTripTest {
         assertEquals("15 %", panel.socDest)
         assertEquals("à l'arrivée · prévu", panel.socDestLabel)
         assertEquals("Ionity Poitiers Sud", panel.nextName)
-        assertEquals("180\u00A0km · arr. 18:53 · 14 % à l'arrivée · ⚡\u00A045\u00A0min", panel.nextDetail)
+        assertEquals("180\u00A0km · 14 % prévus · arr. 18:53 · ⚡\u00A045\u00A0min", panel.nextDetail)
+        assertEquals(NavDisplay.EnergyLayout.TRIO, panel.energy)
+        // Notification: same order as the trio, now / next charge (the step line) / arrival.
         val lines = VoltNavTrip.notificationLines(context, panel)
-        assertEquals("Batterie 62 % (OBD2) → 15 % à l'arrivée · prévu", lines[0])
-        assertTrue(lines[1].startsWith("Recharge : Ionity Poitiers Sud · 180"))
+        assertEquals("Batterie 62 % (OBD2)", lines[0])
+        assertEquals("Prochaine recharge\u00A0: Ionity Poitiers Sud · 180\u00A0km · 14 % prévus", lines[1])
+        assertEquals("15 % à l'arrivée · prévu", lines[2])
     }
 
     @Test
@@ -108,6 +112,8 @@ class VoltNavTripTest {
         val panel = VoltNavTrip.panel(context, summary, null, null)
         assertEquals("+ recharge", panel.chargeNote)
         assertEquals("20\u00A0km · arr. 10:15", panel.nextDetail)
+        // Plan detail lost: the cell shows the distance, never an invented level.
+        assertEquals("20\u00A0km", panel.nextCellValue)
     }
 
     @Test

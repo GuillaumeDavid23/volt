@@ -59,23 +59,50 @@ import java.util.zip.GZIPInputStream
  * StopPruning -> PlanCheck -> retries with raised margins (TripPreparation) -> TripOption and cost. Nothing here
  * computes energy, charge or cost itself: it only wires the engine as the app does and writes what it answers.
  *
- * Usage: run --args="<bench binary> <maps dir> <resources dir> <work dir> <assets dir> <out results.json>"
+ * Usage: run --args="<bench binary> <maps dir> <resources dir> <work dir> <assets dir> <out results.json> <trips.json>"
+ * The trips (start, destinations, variants, levels) come from <trips.json>: trips.public.json for the website,
+ * trips.internal.json for the internal regression set (never published).
  */
 
-data class Scenario(val id: String, val fromLat: Double, val fromLon: Double, val toLat: Double, val toLon: Double)
+data class Scenario(
+    val id: String,
+    val fromLat: Double,
+    val fromLon: Double,
+    val toLat: Double,
+    val toLon: Double,
+    val variants: List<String> = listOf("motorway", "noMotorway"),
+)
 
 data class Season(val id: String, val tempC: Double, val departure: LocalDateTime)
 
 data class Variant(val id: String, val avoid: String)
 
-val SCENARIOS = listOf(
-    Scenario("hesdin", 50.258, 2.019, 50.3735, 2.0379),
-    Scenario("amiens", 50.258, 2.019, 49.8941, 2.2958),
-    Scenario("royan", 50.258, 2.019, 45.6240, -1.0290),
-)
 val VARIANTS = listOf(Variant("motorway", "none"), Variant("noMotorway", "motorway"))
 val VEHICLES = listOf(VehicleProfile.PEUGEOT_E208_2020, VehicleProfile.PEUGEOT_E208_2023, VehicleProfile.HYUNDAI_KONA_SX2_48)
-val SOCS = listOf(20, 40, 60, 80, 100)
+
+/** Trips of one set, read from trips.<set>.json (see website/docs/DEMO_PIPELINE.md). */
+class Trips(val scenarios: List<Scenario>, val socs: List<Int>)
+
+fun readTrips(file: File): Trips {
+    val root = MiniJson.parse(file.readText()) as Map<*, *>
+    val origin = root["origin"] as Map<*, *>
+    fun d(m: Map<*, *>, k: String) = (m[k] as Number).toDouble()
+    val scenarios = (root["categories"] as List<*>).flatMap { c ->
+        ((c as Map<*, *>)["trips"] as List<*>).map { t ->
+            val trip = t as Map<*, *>
+            Scenario(
+                trip["id"] as String,
+                d(origin, "lat"),
+                d(origin, "lon"),
+                d(trip, "lat"),
+                d(trip, "lon"),
+                (trip["variants"] as List<*>?)?.map { it as String } ?: VARIANTS.map { it.id },
+            )
+        }
+    }
+    val socs = (root["socLevels"] as List<*>).map { (it as Number).toInt() }
+    return Trips(scenarios, socs)
+}
 val PARIS: ZoneId = ZoneId.of("Europe/Paris")
 val SEASONS = listOf(
     Season("summer", 28.0, LocalDateTime.of(2026, 7, 15, 9, 0)),
@@ -627,14 +654,15 @@ fun runBench(bench: String, maps: String, res: String, work: File, keys: Collect
 }
 
 fun main(args: Array<String>) {
-    require(args.size == 6) { "bench maps res work assets out" }
+    require(args.size == 7) { "bench maps res work assets out trips.json" }
+    val trips = readTrips(File(args[6]))
     val (bench, maps, res) = Triple(args[0], args[1], args[2])
     val work = File(args[3]).apply { mkdirs() }
     val routesDir = File(work, "routes").apply { mkdirs() }
     val engine = Engine(File(args[4]))
     val routes = Routes(routesDir)
-    val combos = SCENARIOS.flatMap { sc ->
-        VARIANTS.flatMap { v -> VEHICLES.flatMap { p -> SOCS.flatMap { s -> SEASONS.map { se -> listOf(sc, v, p, s, se) } } } }
+    val combos = trips.scenarios.flatMap { sc ->
+        VARIANTS.filter { it.id in sc.variants }.flatMap { v -> VEHICLES.flatMap { p -> trips.socs.flatMap { s -> SEASONS.map { se -> listOf(sc, v, p, s, se) } } } }
     }
     var outcomes: List<Outcome>
     var round = 0

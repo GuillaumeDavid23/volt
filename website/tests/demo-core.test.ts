@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
-  availableValues, defaultSelection, findResult, fitFrame, fmtDuration, fmtEur, fmtKm, fmtPct, isDemoData, isOk, pathD, repair,
+  availableValues, categories, categoryOf, defaultSelection, findResult, fitFrame, fmtDuration, fmtEur, fmtKm, fmtPct, isDemoData, isOk, pathD, repair, usesClassDefaults,
 } from '../src/lib/demo-core.ts';
 import type { DemoData, Selection } from '../src/lib/demo-types.ts';
 import { mapSvg } from '../src/lib/map-svg.ts';
@@ -26,7 +26,7 @@ test('the default selection is a computed result, long trip first', () => {
 });
 
 test('an unavailable combination is never shown as a result', () => {
-  const s: Selection = { scenario: 'hesdin', route: 'motorway', vehicle: 'veh-a', soc: 20, season: 'winter' };
+  const s: Selection = { scenario: 'abbeville', route: 'motorway', vehicle: 'veh-a', soc: 20, season: 'winter' };
   const r = findResult(data, s);
   assert.ok(r);
   assert.equal(isOk(r), false);
@@ -35,15 +35,15 @@ test('an unavailable combination is never shown as a result', () => {
 });
 
 test('a route that was not computed disables its option', () => {
-  const s: Selection = { scenario: 'hesdin', route: 'motorway', vehicle: 'veh-a', soc: 80, season: 'summer' };
+  const s: Selection = { scenario: 'abbeville', route: 'motorway', vehicle: 'veh-a', soc: 80, season: 'summer' };
   assert.deepEqual([...availableValues(data, s, 'route')], ['motorway']);
   assert.deepEqual([...availableValues(data, { ...s, scenario: 'royan' }, 'route')].sort(), ['motorway', 'noMotorway']);
 });
 
 test('repair keeps the control the visitor changed and moves the others', () => {
-  const s: Selection = { scenario: 'hesdin', route: 'noMotorway', vehicle: 'veh-b', soc: 80, season: 'summer' };
+  const s: Selection = { scenario: 'abbeville', route: 'noMotorway', vehicle: 'veh-b', soc: 80, season: 'summer' };
   const fixed = repair(data, s, 'scenario');
-  assert.equal(fixed.scenario, 'hesdin');
+  assert.equal(fixed.scenario, 'abbeville');
   assert.equal(fixed.route, 'motorway');
   assert.equal(fixed.vehicle, 'veh-b');
   assert.ok(isOk(findResult(data, fixed)));
@@ -64,13 +64,13 @@ test('French formatting, and "inconnu" for what is missing', () => {
 });
 
 test('the projection keeps the frame inside the viewBox and north up', () => {
-  const pts = [[2.019, 50.258], [-1.029, 45.624]] as const;
+  const pts = [[2.3075, 49.8906], [-1.029, 45.624]] as const;
   const f = fitFrame(pts, 640, 520, 0.1);
   for (const p of pts) {
     const [x, y] = f.p(p);
     assert.ok(x >= 0 && x <= 640 && y >= 0 && y <= 520, `${x},${y}`);
   }
-  assert.ok(f.p(pts[0])[1] < f.p(pts[1])[1], 'Boufflers is north of Royan');
+  assert.ok(f.p(pts[0])[1] < f.p(pts[1])[1], 'Amiens is north of Royan');
   assert.match(pathD(pts, f), /^M[\d.]+ [\d.]+L[\d.]+ [\d.]+$/);
 });
 
@@ -80,10 +80,42 @@ test('the map draws the route, one hexagon per stop and escapes names', () => {
   const sc = data.scenarios.find((x) => x.id === s.scenario)!;
   const svg = mapSvg({
     basemap, route: sc.routes[s.route]!.geometry, stops: [...(r.stops ?? []), { lat: 48, lon: 1, label: '<b>' }],
-    from: data.places['boufflers'], to: data.places['royan'], width: 640, height: 520, labels: true, animate: true,
+    from: data.places['amiens'], to: data.places['royan'], width: 640, height: 520, labels: true, animate: true,
   });
   assert.equal((svg.match(/class="m-stop[" ]/g) ?? []).length, (r.stops?.length ?? 0) + 1);
   assert.ok(svg.includes('m-route m-draw'));
   assert.ok(svg.includes('&lt;b&gt;'));
   assert.ok(!svg.includes('<b>'));
+});
+
+test('every trip belongs to one category, picked before the destination', () => {
+  const cats = categories(data);
+  assert.deepEqual(cats.map((c) => c.id), ['quotidien', 'weekend', 'vacances']);
+  for (const sc of data.scenarios) assert.equal(categoryOf(data, sc.id)?.id, sc.category);
+  assert.equal(categoryOf(data, 'royan')?.label, 'Vacances');
+  const { categories: _omit, ...flat } = data;
+  assert.deepEqual(categories(flat)[0]?.scenarios, data.scenarios.map((s) => s.id));
+});
+
+test('a vehicle on class default parameters is flagged', () => {
+  assert.equal(usesClassDefaults(data.vehicles.find((v) => v.id === 'veh-b')), true);
+  assert.equal(usesClassDefaults(data.vehicles.find((v) => v.id === 'veh-a')), false);
+  assert.equal(usesClassDefaults(undefined), false);
+});
+
+test('the public data starts from Amiens and never names the internal start point', () => {
+  const real: DemoData = JSON.parse(readFileSync(new URL('../src/data/demo/demo.json', import.meta.url), 'utf8'));
+  assert.equal(real.origin, 'amiens');
+  for (const sc of real.scenarios) assert.equal(sc.from, 'amiens');
+  assert.ok(!/boufflers/i.test(JSON.stringify(real)));
+  assert.ok(new Set(real.categories?.map((c) => c.id)).size >= 3);
+});
+
+test('rivers are drawn as strokes, never as filled water areas', () => {
+  const svg = mapSvg({
+    basemap: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { kind: 'river', name: 'Somme' }, geometry: { type: 'LineString', coordinates: [[2.3, 49.9], [1.8, 50.1]] } }] },
+    route: [[2.3, 49.9], [1.8, 50.1]], width: 640, height: 520,
+  });
+  assert.ok(svg.includes('class="m-river"'));
+  assert.ok(!svg.includes('class="m-water"'));
 });

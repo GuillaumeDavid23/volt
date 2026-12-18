@@ -36,7 +36,7 @@ export function mapSvg(m: MapInput): string {
   const places: { x: number; y: number; name: string; rank: number }[] = [];
 
   // Basemap, painted in layers so roads never cover water labels etc.
-  const layers: Record<string, string[]> = { land: [], water: [], coast: [], boundary: [], 'road-minor': [], 'road-major': [], other: [], place: [] };
+  const layers: Record<string, string[]> = { land: [], water: [], river: [], coast: [], boundary: [], 'road-minor': [], 'road-major': [], other: [], place: [] };
   for (const feat of basemapFeatures(m.basemap)) {
     const kind = featureKind(feat);
     if (kind === 'place') {
@@ -52,9 +52,10 @@ export function mapSvg(m: MapInput): string {
     }
     const closed = kind === 'land' || (kind === 'water' && (feat.geometry?.type ?? '').includes('Polygon'));
     const d = geometryLines(feat.geometry).map((l) => pathD(l, f, closed)).join('');
-    if (d) layers[kind]!.push(d);
+    // Open water lines (rivers) are strokes: filling them would paint wedges across the map.
+    if (d) layers[kind === 'water' && !closed ? 'river' : kind]!.push(d);
   }
-  for (const k of ['land', 'water', 'coast', 'boundary', 'road-minor', 'road-major', 'other'] as const) {
+  for (const k of ['land', 'water', 'river', 'coast', 'boundary', 'road-minor', 'road-major', 'other'] as const) {
     const ds = layers[k]!;
     if (ds.length) out.push(`<path class="m-${k}" d="${ds.join('')}"/>`);
   }

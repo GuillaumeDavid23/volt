@@ -8,7 +8,7 @@ Inputs:
 Processing: lines of the same kind and name joined end to end, Douglas-Peucker (original vertices only), coordinates
 rounded to 5 decimals; places filtered by kind, distance to the route and population rank. Nothing is invented.
 
-Usage: python3 -I basemap.py <work dir> <raw dir> <natural earth dir> <out dir>
+Usage: python3 -I basemap.py <trips.json> <work dir> <raw dir> <natural earth dir> <out dir>
 """
 import json
 import math
@@ -16,40 +16,24 @@ import sys
 
 import shapefile  # pyshp
 
-SPECS = {
-    "hesdin": {
-        "bbox": [1.85, 50.20, 2.20, 50.43],
-        "lines": {"highway-trunk": "trunk", "highway-primary": "primary", "highway-secondary": "secondary",
-                  "highway-tertiary": "tertiary", "railway-rail": "rail", "waterway-river": "river"},
-        "tol": 12.0,
-        "min_len": 150.0,
-        "places": {"place-town": ("town", 99), "place-village": ("village", 99)},
-        "place_route_km": 99,
-        "corridor_km": None,
-        "natural_earth": False,
-    },
-    "amiens": {
-        "bbox": [1.80, 49.82, 2.50, 50.32],
-        "lines": {"highway-motorway": "motorway", "highway-trunk": "trunk", "highway-primary": "primary",
-                  "highway-secondary": "secondary", "railway-rail": "rail", "waterway-river": "river"},
-        "tol": 40.0,
-        "min_len": 600.0,
-        "places": {"place-city": ("city", 99), "place-town": ("town", 99), "place-village": ("village", 3.0)},
-        "place_route_km": 99,
-        "corridor_km": None,
-        "natural_earth": False,
-    },
-    "royan": {
-        "bbox": [-1.60, 45.30, 2.50, 50.45],
-        "lines": {"highway-motorway": "motorway", "highway-trunk": "trunk"},
-        "tol": 350.0,
-        "min_len": 4000.0,
-        "places": {"place-city": ("city", 99), "place-town": ("town", 12.0)},
-        "place_route_km": 99,
-        "corridor_km": 70.0,
-        "natural_earth": True,
-    },
-}
+def specs(trips):
+    """Basemap specs of trips.<set>.json, each with the trips drawn on it."""
+    out = {}
+    for bid, b in trips["basemaps"].items():
+        out[bid] = {
+            "bbox": [b["rect"][1], b["rect"][0], b["rect"][3], b["rect"][2]],
+            "lines": b["lines"],
+            "tol": b["tol"],
+            "min_len": b["minLen"],
+            "places": {k: (v[0], v[1]) for k, v in b["places"].items()},
+            "corridor_km": b["corridorKm"],
+            "natural_earth": b["naturalEarth"],
+            "trips": [],
+        }
+    for c in trips["categories"]:
+        for t in c["trips"]:
+            out[t.get("basemap", c["basemap"])]["trips"].append((t["id"], t.get("variants", ["motorway", "noMotorway"])))
+    return out
 
 
 def xy(lon, lat):
@@ -196,9 +180,11 @@ def natural_earth_lines(ne_dir, layer, bbox, name_field="name", min_rank=None):
 def build(sc, spec, work, raw_dir, ne_dir):
     bbox = spec["bbox"]
     routes = []
-    for v in ("motorway", "noMotorway"):
-        r = json.load(open(f"{work}/routes/{sc}-{v}.json"))
-        routes.append([[p[1], p[0]] for p in r["profile"]])
+    for trip, variants in spec["trips"]:
+        for v in variants:
+            r = json.load(open(f"{work}/routes/{trip}-{v}.json"))
+            if r.get("profile"):
+                routes.append([[p[1], p[0]] for p in r["profile"]])
     index = RouteIndex(routes)
     raw = json.load(open(f"{raw_dir}/{sc}.geojson"))
     corridor = spec["corridor_km"]
@@ -288,8 +274,9 @@ def build(sc, spec, work, raw_dir, ne_dir):
 
 
 def main():
-    work, raw_dir, ne_dir, out_dir = sys.argv[1:5]
-    for sc, spec in SPECS.items():
+    trips_path, work, raw_dir, ne_dir, out_dir = sys.argv[1:6]
+    trips = json.load(open(trips_path, encoding="utf-8"))
+    for sc, spec in specs(trips).items():
         data = build(sc, spec, work, raw_dir, ne_dir)
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         with open(f"{out_dir}/basemap-{sc}.json", "w", encoding="utf-8") as f:

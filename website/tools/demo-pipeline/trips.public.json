@@ -1,0 +1,217 @@
+{
+  "set": "public",
+  "note": "Démonstrateur public : départ de la gare d'Amiens, lieux publics uniquement (centres-villes, monuments).",
+  "origin": {
+    "id": "amiens",
+    "name": "Amiens",
+    "detail": "gare d'Amiens, parvis (place Alphonse-Fiquet)",
+    "lat": 49.8906,
+    "lon": 2.3075
+  },
+  "socLevels": [
+    20,
+    40,
+    60,
+    80,
+    100
+  ],
+  "categories": [
+    {
+      "id": "quotidien",
+      "label": "Quotidien",
+      "description": "Trajets de tous les jours dans la région : travail, rendez-vous, courses.",
+      "basemap": "somme",
+      "trips": [
+        {
+          "id": "abbeville",
+          "name": "Abbeville",
+          "detail": "centre-ville, place de l'Hôtel-de-Ville",
+          "lat": 50.1056,
+          "lon": 1.8352,
+          "variants": [
+            "motorway",
+            "noMotorway"
+          ]
+        },
+        {
+          "id": "beauvais",
+          "name": "Beauvais",
+          "detail": "centre-ville, place Jeanne-Hachette",
+          "lat": 49.4298,
+          "lon": 2.0817,
+          "variants": [
+            "motorway",
+            "noMotorway"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "weekend",
+      "label": "Week-end",
+      "description": "Une sortie de deux jours : la mer, une grande ville.",
+      "basemap": "nord",
+      "trips": [
+        {
+          "id": "saint-valery",
+          "name": "Saint-Valery-sur-Somme",
+          "detail": "baie de Somme, centre-ville",
+          "lat": 50.1858,
+          "lon": 1.6331,
+          "variants": [
+            "motorway",
+            "noMotorway"
+          ],
+          "basemap": "somme"
+        },
+        {
+          "id": "lille",
+          "name": "Lille",
+          "detail": "Grand-Place",
+          "lat": 50.6369,
+          "lon": 3.0633,
+          "variants": [
+            "motorway",
+            "noMotorway"
+          ]
+        },
+        {
+          "id": "paris",
+          "name": "Paris",
+          "detail": "place de l'Hôtel-de-Ville",
+          "lat": 48.8566,
+          "lon": 2.3522,
+          "variants": [
+            "motorway",
+            "noMotorway"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vacances",
+      "label": "Vacances",
+      "description": "Un long trajet avec plusieurs recharges : la côte atlantique, les Alpes.",
+      "basemap": "france",
+      "trips": [
+        {
+          "id": "royan",
+          "name": "Royan",
+          "detail": "centre-ville",
+          "lat": 45.624,
+          "lon": -1.029,
+          "variants": [
+            "motorway",
+            "noMotorway"
+          ]
+        },
+        {
+          "id": "annecy",
+          "name": "Annecy",
+          "detail": "centre-ville, hôtel de ville",
+          "lat": 45.8992,
+          "lon": 6.1294,
+          "variants": [
+            "motorway",
+            "noMotorway"
+          ]
+        }
+      ]
+    }
+  ],
+  "basemaps": {
+    "somme": {
+      "rect": [
+        49.33,
+        1.45,
+        50.33,
+        2.6
+      ],
+      "scale": 12,
+      "types": "highway-motorway,highway-trunk,highway-primary,place-city,place-town,place-village,waterway-river,railway-rail",
+      "lines": {
+        "highway-motorway": "motorway",
+        "highway-trunk": "trunk",
+        "highway-primary": "primary",
+        "railway-rail": "rail",
+        "waterway-river": "river"
+      },
+      "tol": 110.0,
+      "minLen": 1500.0,
+      "places": {
+        "place-city": [
+          "city",
+          99
+        ],
+        "place-town": [
+          "town",
+          99
+        ],
+        "place-village": [
+          "village",
+          1.0
+        ]
+      },
+      "corridorKm": null,
+      "naturalEarth": true
+    },
+    "nord": {
+      "rect": [
+        48.7,
+        1.85,
+        50.75,
+        3.3
+      ],
+      "scale": 11,
+      "types": "highway-motorway,highway-trunk,highway-primary,place-city,place-town,waterway-river",
+      "lines": {
+        "highway-motorway": "motorway",
+        "highway-trunk": "trunk",
+        "highway-primary": "primary",
+        "waterway-river": "river"
+      },
+      "tol": 220.0,
+      "minLen": 3000.0,
+      "places": {
+        "place-city": [
+          "city",
+          99
+        ],
+        "place-town": [
+          "town",
+          5.0
+        ]
+      },
+      "corridorKm": 35.0,
+      "naturalEarth": false
+    },
+    "france": {
+      "rect": [
+        45.3,
+        -1.6,
+        50.5,
+        6.7
+      ],
+      "scale": 10,
+      "types": "highway-motorway,highway-trunk,place-city,place-town,waterway-river",
+      "lines": {
+        "highway-motorway": "motorway",
+        "highway-trunk": "trunk"
+      },
+      "tol": 900.0,
+      "minLen": 8000.0,
+      "places": {
+        "place-city": [
+          "city",
+          99
+        ],
+        "place-town": [
+          "town",
+          8.0
+        ]
+      },
+      "corridorKm": 40.0,
+      "naturalEarth": true
+    }
+  }
+}

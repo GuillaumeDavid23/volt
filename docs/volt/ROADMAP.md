@@ -183,6 +183,23 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 | Corrections de la campagne 1 de l'Alpha 4 (A1 à A8, points mineurs, V1 à V3 : [`reviews/ALPHA4_CAMPAGNE1_FIXES.md`](reviews/ALPHA4_CAMPAGNE1_FIXES.md)) | développées, tests JVM, Robolectric et C++ (`search_tests`) ; **à rejouer sur l'émulateur puis sur téléphone** ; A7 câblé le 17/12 (`VoltSetup.onVehicleChanged`) ; barre d'état en paysage et marges système des écrans Volt corrigées dans le code le 17/12 (`reviews/ALPHA4_GLOBAL_REVIEW.md` §8), **à vérifier sur émulateur** |
 | Temps réel et pénalités du planificateur séparés (décision de Guillaume du 18/12 : 5 arrêts conservés sur Royan, la pénalité perçue de 20 min par arrêt et l'argent converti en temps ne servent qu'au choix, jamais à l'heure d'arrivée affichée) : `ChargePlan.totalTimeS` réel, `penaltyS` et `objectiveS` à part ([`reviews/ALPHA4_GLOBAL_REVIEW.md`](reviews/ALPHA4_GLOBAL_REVIEW.md) §11.C) | développé, tests JVM ; non revérifié sur téléphone ni Android Auto |
 
+## Alpha 4.5 : interface A3 hybride (intégrée sur branche, non essayée)
+
+Direction validée : [`docs/design/alpha45/a3-hybride/A3_HYBRIDE.md`](../design/alpha45/a3-hybride/A3_HYBRIDE.md). Intégration
+sur la branche `claude/project-thread-gm7j0x` (chantiers carto, nav, prep, puis navx). **Rien n'a été essayé sur
+téléphone, ni en voiture, ni sur Android Auto** : seuls les tests JVM, Robolectric, ktlint et detekt passent. Aucun
+algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
+
+| Point | État |
+|---|---|
+| Fondation : jetons de couleur jour/nuit, boutons CTA, bande énergie (`EnergyStrip`) | développée, tests JVM |
+| Préparation du trajet, comparaison des itinéraires, écran de recharge restylés A3 | développés, tests JVM et Robolectric ; **non essayés sur téléphone** |
+| Guidage : bandeau marine avec ligne « Puis », trio énergie ou ligne batterie, volet replié avec commandes libellées, notification et ligne Android Auto alignées | développé, tests JVM et Robolectric ; **non essayé sur téléphone ni sur Android Auto** |
+| Carte : palette A3 du style véhicule, alternatives voiture dans leurs propres couleurs, symbole de péage, borne hexagonale | développée, styles régénérés ; **rendu non vérifié sur téléphone (Vulkan et GL)** |
+| Guidage : « Vue d'ensemble » (trajet restant, nord en haut, dans la partie libre de la carte ; retour au suivi par le bouton de position ou seul après 20 s, comportement d'Organic Maps) | développée, cadre testé en JVM ; **non essayée sur téléphone** (à vérifier aussi en 3D et en paysage) |
+| Guidage : « Itinéraires » (retour à la préparation depuis la position, trajet, étapes et arrêts conservés comme « Arrêter et garder l'itinéraire ») | développé ; **non essayé sur téléphone**. Limite : le routeur ne propose pas d'alternatives sur un trajet avec étapes ; pour un trajet avec arrêts de recharge VoltNav, les alternatives lues au départ sont oubliées plutôt qu'affichées périmées, seul le trajet en cours est proposé |
+| Android Auto : vue d'ensemble et itinéraires pendant le guidage | non fait |
+
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 
 Demandé par Guillaume le 17/12/2026. **Rien n'est développé** : architecture et feuille de route seulement, l'Alpha 3 n'est pas retardée. Seul ajout immédiat utile à la navigation existante : la détection des signaux réellement fournis par chaque voiture (`SignalAvailability`, Alpha 3) et l'association véhicule / profil OBD2 indépendante de la marque (`docs/volt/OBD2_COMPATIBILITY.md`).

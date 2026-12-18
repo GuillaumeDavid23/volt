@@ -36,15 +36,15 @@
     <item name="android:textColorPrimary">?textDialogTheme</item>
     <item name="android:textSize">@dimen/text_size_body_1</item>
     <item name="android:windowTitleStyle">@style/MwmTheme.DialogTitleStyle</item>
-    <item name="alertDialogStyle">@style/MwmWidget.AlertDialog</item>
-    <item name="android:dialogCornerRadius" tools:targetApi="p">@dimen/dialog_corner_radius</item>
+    <item name="alertDialogStyle">@style/Volt.Fin2.AlertDialog.Compat</item>
+    <item name="android:dialogCornerRadius" tools:targetApi="p">@dimen/volt_fin2dialogs_radius</item>
     <item name="android:windowBackground">@drawable/bg_dialog_window</item>
     <!-- VoltNav: sentence-case pill buttons, larger title. -->
-    <item name="buttonBarPositiveButtonStyle">@style/Volt.Button.Dialog</item>
-    <item name="buttonBarNegativeButtonStyle">@style/Volt.Button.Dialog</item>
-    <item name="buttonBarNeutralButtonStyle">@style/Volt.Button.Dialog</item>
-    <item name="materialAlertDialogTitleTextStyle">@style/Volt.Dialog.Title</item>
-    <item name="materialAlertDialogBodyTextStyle">@style/Volt.Dialog.Body</item>
+    <item name="buttonBarPositiveButtonStyle">@style/Volt.Fin2.Dialog.Positive</item>
+    <item name="buttonBarNegativeButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
+    <item name="buttonBarNeutralButtonStyle">@style/Volt.Fin2.Dialog.Text</item>
+    <item name="materialAlertDialogTitleTextStyle">@style/Volt.Fin2.Dialog.Title</item>
+    <item name="materialAlertDialogBodyTextStyle">@style/Volt.Fin2.Dialog.Body</item>
   </style>
 
   <style name="MwmTheme.DialogTitleBase">

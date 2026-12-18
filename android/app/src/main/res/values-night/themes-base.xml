@@ -121,10 +121,19 @@
     <item name="elevationProfileSelectedPointTriangle">@drawable/ic_triangle</item>
     <item name="elevationProfileFloatingTriangle">@drawable/ic_triangle_elevation</item>
     <item name="elevationProfileColor">@color/elevation_profile</item>
-    <item name="android:popupMenuStyle">@style/PopupMenu</item>
+    <item name="android:popupMenuStyle">@style/Volt.Fin2.PopupMenu</item>
 
     <item name="bottomSheetStyle">@style/MwmWidget.BottomSheet</item>
-    <item name="bottomSheetDialogTheme">@style/MwmTheme.BottomSheetDialog</item>
+    <item name="bottomSheetDialogTheme">@style/Volt.Fin2.BottomSheetDialog</item>
+    <!-- VoltNav A4.5: dialogs, popup menus and snackbars (values/volt_a45_fin2dialogs.xml). -->
+    <item name="materialAlertDialogTheme">@style/Volt.Fin2.MaterialAlertDialog</item>
+    <item name="popupMenuStyle">@style/Volt.Fin2.PopupMenu</item>
+    <item name="listPopupWindowStyle">@style/Volt.Fin2.ListPopup</item>
+    <item name="textAppearanceLargePopupMenu">@style/Volt.Fin2.PopupMenu.Text</item>
+    <item name="textAppearanceSmallPopupMenu">@style/Volt.Fin2.PopupMenu.Text</item>
+    <item name="snackbarStyle">@style/Volt.Fin2.Snackbar</item>
+    <item name="snackbarTextViewStyle">@style/Volt.Fin2.Snackbar.Text</item>
+    <item name="snackbarButtonStyle">@style/Volt.Fin2.Snackbar.Action</item>
     <!-- VoltNav UI 2.0 design system (values/volt_theme.xml). -->
     <item name="colorSecondary">@color/volt_brand</item>
     <item name="colorOnSecondary">@color/volt_on_brand</item>

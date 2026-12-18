@@ -59,9 +59,14 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
             dismiss()
             VoltHomeActions.openMyPlaces(activity)
         }
+        bindVehicle(view)
         bindTiles(view.findViewById(R.id.volt_sheet_tiles))
         bindRecents(view)
         bindPlaces(view)
+    }
+
+    private fun bindVehicle(view: View) {
+        VoltHomeVehicle.bind(view, requireActivity()) { if (isAdded) bindVehicle(view) }
     }
 
     private fun bindTiles(tiles: ViewGroup) {
@@ -132,8 +137,9 @@ class VoltHomeSheet : BottomSheetDialogFragment() {
             }
             list.addView(row)
         }
+        // No section at all without recent searches: no placeholder text (A3 hybrid).
         list.isVisible = recents.isNotEmpty()
-        view.findViewById<View>(R.id.volt_sheet_recent_empty).isVisible = recents.isEmpty()
+        view.findViewById<View>(R.id.volt_sheet_recent_header).isVisible = recents.isNotEmpty()
         view.findViewById<View>(R.id.volt_sheet_recent_clear).apply {
             isVisible = recents.isNotEmpty()
             setOnClickListener {

@@ -12,7 +12,6 @@
   <string name="volt_home_section_places">My places</string>
   <string name="volt_home_clear">Clear</string>
   <string name="volt_home_see_all">See all</string>
-  <string name="volt_home_recent_empty">Your recent searches will appear here.</string>
   <string name="volt_home_places_empty">No list yet. Save a place with the star of its card.</string>
   <plurals name="volt_home_places_count">
     <item quantity="one">%d place</item>

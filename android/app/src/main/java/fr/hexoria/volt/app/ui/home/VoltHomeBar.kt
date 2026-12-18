@@ -18,6 +18,8 @@ import androidx.lifecycle.LifecycleOwner
 import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
+import fr.hexoria.volt.ev.VehicleDataProvider
+import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.places.ShortcutKind
 import kotlin.math.abs
 
@@ -40,11 +42,23 @@ object VoltHomeBar {
         listOf(R.id.volt_home_bar, R.id.volt_home_handle, R.id.volt_home_search).forEach {
             attachSwipe(bar.findViewById(it), swipe)
         }
+        keepMapButtonsAbove(frame, bar)
+        // The provider the listener was added to: a vehicle change may replace VoltVehicle.provider meanwhile.
+        var listened: VehicleDataProvider? = null
+        val vehicleListener = VehicleDataProvider.Listener { _, _ ->
+            bar.post { fragment.activity?.let { VoltHomeVehicle.bind(bar, it) { refresh(bar, fragment) } } }
+        }
         fragment.viewLifecycleOwner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onResume(owner: LifecycleOwner) {
                     VoltPlaceStore.onChanged = { refresh(bar, fragment) }
                     refresh(bar, fragment)
+                    listened = VoltVehicle.provider?.also { it.addListener(vehicleListener) }
+                }
+
+                override fun onPause(owner: LifecycleOwner) {
+                    listened?.removeListener(vehicleListener)
+                    listened = null
                 }
 
                 override fun onDestroy(owner: LifecycleOwner) {
@@ -58,10 +72,29 @@ object VoltHomeBar {
         if (fragment.isAdded) VoltHomeSheet.show(fragment.parentFragmentManager)
     }
 
-    /** Rebuilds the chips around the fixed "My places" chip: Home, Work, chargers, then the last searches. */
+    /**
+     * The right map buttons stay above the bar, whose height follows the vehicle card and the font size. The former
+     * fixed clearance is the minimum; a hidden bar (route planning) keeps it.
+     */
+    private fun keepMapButtonsAbove(frame: View, bar: View) {
+        val buttons = frame.findViewById<View>(R.id.map_buttons_inner_right) ?: return
+        val bottom = bar.parent as? View ?: return
+        val minimum = frame.resources.getDimensionPixelSize(R.dimen.volt_home_bar_clearance)
+        frame.viewTreeObserver.addOnGlobalLayoutListener {
+            val wanted = if (bottom.isShown) maxOf(minimum, bottom.height) else minimum
+            val params = buttons.layoutParams as? ViewGroup.MarginLayoutParams ?: return@addOnGlobalLayoutListener
+            if (params.bottomMargin != wanted) {
+                params.bottomMargin = wanted
+                buttons.layoutParams = params
+            }
+        }
+    }
+
+    /** Rebuilds the vehicle card and the chips around the fixed "My places" chip: Home, Work, chargers, recents. */
     fun refresh(bar: View, fragment: Fragment) {
         val chips = bar.findViewById<ViewGroup>(R.id.volt_home_chips) ?: return
         val activity = fragment.activity ?: return
+        VoltHomeVehicle.bind(bar, activity) { refresh(bar, fragment) }
         val fixed = chips.findViewById<View>(R.id.btn_bookmarks)
         chips.removeAllViews()
         nearbyMapsOffer(activity)?.let { chips.addView(chip(chips, it)) }

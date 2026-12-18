@@ -71,6 +71,8 @@
   <string name="volt_maps_dl_cancel">Arrêter le téléchargement</string>
   <string name="volt_maps_dl_resume">Reprendre le téléchargement</string>
   <string name="volt_maps_dl_close">Fermer</string>
+  <string name="volt_maps_dl_pending">Le trajet a besoin de %1$s (%2$s) avant de démarrer.</string>
+  <string name="volt_maps_dl_pending_action">Télécharger</string>
   <string name="volt_trip_availability_free">signalée libre il y a %1$d min</string>
   <string name="volt_trip_availability_busy">signalée occupée il y a %1$d min</string>
   <string name="volt_trip_check_availability">Vérifier l\'état des bornes (environ 7 Mo)</string>

@@ -74,6 +74,8 @@
   <string name="volt_maps_dl_cancel">Stop the download</string>
   <string name="volt_maps_dl_resume">Resume the download</string>
   <string name="volt_maps_dl_close">Close</string>
+  <string name="volt_maps_dl_pending">The trip needs %1$s (%2$s) before it can start.</string>
+  <string name="volt_maps_dl_pending_action">Download</string>
   <string name="volt_trip_availability_free">reported free %1$d min ago</string>
   <string name="volt_trip_availability_busy">reported busy %1$d min ago</string>
   <string name="volt_trip_check_availability">Check charger status now (about 7 MB)</string>

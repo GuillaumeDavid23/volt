@@ -19,8 +19,10 @@ import app.organicmaps.sdk.util.StringUtils
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.android.material.snackbar.Snackbar
 import fr.hexoria.volt.ev.maps.DownloadEta
 import fr.hexoria.volt.ev.trip.TripKey
+import java.lang.ref.WeakReference
 
 /**
  * The maps a trip needs, in one sheet instead of two dialogs in a row: which regions and how much, one button to
@@ -58,7 +60,12 @@ class VoltMapsDownload private constructor(
             ids.size,
             StringUtils.getFileSizeString(activity, size),
         ) + " : " + names.joinToString(", ")
-        dialog.setOnDismissListener { unsubscribe() }
+        dialog.setOnDismissListener {
+            unsubscribe()
+            // « Later », or closed once stopped or failed: the route stays unbuilt and Start greyed, so say why and
+            // offer the download again (campaign 3: nothing explained it, the trip had to be started again).
+            if (!finished && state != State.RUNNING) remind(activity, ids)
+        }
         // An open download that is not finished stays the driver's choice: no automatic route cancel here.
         render()
         dialog.show()
@@ -113,6 +120,7 @@ class VoltMapsDownload private constructor(
     private fun done() {
         if (finished) return
         finished = true
+        reminder?.get()?.dismiss()
         unsubscribe()
         if (dialog.isShowing) dialog.dismiss()
         RoutingController.get().checkAndBuildRoute()
@@ -186,6 +194,7 @@ class VoltMapsDownload private constructor(
          */
         @JvmStatic
         fun showIfMapsMissing(activity: Activity, resultCode: Int, missing: Array<String>): Boolean {
+            reminder?.get()?.dismiss()
             if (missing.isEmpty() || !ResultCodesHelper.isMoreMapsNeeded(resultCode)) return false
             if (!ResultCodesHelper.isDownloadable(resultCode, missing.size)) return false
             val size = MapManager.nativeGetRemainingDownloadSize(missing, true)
@@ -206,6 +215,35 @@ class VoltMapsDownload private constructor(
             }
             VoltMapsDownload(activity, missing).show()
             return true
+        }
+
+        /** The reminder of maps still missing for the planned trip, at most one; weak, it holds its activity. */
+        private var reminder: WeakReference<Snackbar>? = null
+
+        private var reminderListens = false
+
+        private fun remind(activity: Activity, ids: Array<String>) {
+            if (activity.isFinishing || !RoutingController.get().isPlanning) return
+            if (!reminderListens) {
+                // A route built (maps downloaded elsewhere, another destination) or a guidance makes it obsolete.
+                reminderListens = true
+                RoutingController.get().addRouteBuiltListener { reminder?.get()?.dismiss() }
+                RoutingController.get().addNavigationStateListener { reminder?.get()?.dismiss() }
+            }
+            if (ids.all { MapManager.nativeHasLatestVersion(it) }) return
+            val root = activity.findViewById<View>(android.R.id.content) ?: return
+            val names = ids.joinToString(", ") { CountryItem.fill(it).name }
+            val size = StringUtils.getFileSizeString(activity, MapManager.nativeGetRemainingDownloadSize(ids, true))
+            val bar = Snackbar.make(
+                root,
+                activity.getString(R.string.volt_maps_dl_pending, names, size),
+                Snackbar.LENGTH_INDEFINITE,
+            ).setAction(R.string.volt_maps_dl_pending_action) {
+                // The trip may have changed since: show the sheet only for a planning still waiting for these maps.
+                if (RoutingController.get().isPlanning) VoltMapsDownload(activity, ids).show()
+            }
+            reminder = WeakReference(bar)
+            bar.show()
         }
 
         /** Destination whose maps the driver accepted to download, so a second request for it is not asked again. */

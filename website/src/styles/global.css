@@ -251,6 +251,7 @@
   }
   .map .m-land { fill: var(--m-land); stroke: none; }
   .map .m-water { fill: var(--m-water); stroke: var(--m-coast); stroke-width: 0.6; }
+  .map .m-river { fill: none; stroke: var(--m-coast); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
   .map .m-coast { fill: none; stroke: var(--m-coast); stroke-width: 1; stroke-linejoin: round; }
   .map .m-boundary { fill: none; stroke: var(--m-bound); stroke-width: 0.8; stroke-dasharray: 3 3; }
   .map .m-road-minor, .map .m-other { fill: none; stroke: var(--m-minor); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; }

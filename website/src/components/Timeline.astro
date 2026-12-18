@@ -15,7 +15,8 @@ const season = data && sel ? data.seasons.find((s) => s.id === sel.season) : und
 const from = data && sc ? data.places[sc.from] : undefined;
 const to = data && sc ? data.places[sc.to] : undefined;
 const stops = ok ? r.stops ?? [] : [];
-const totalKm = (route?.distanceM ?? 0) / 1000;
+// Distance of the route through the chargers (the stops' km are counted on it), else the route without stops.
+const totalKm = ok && r.distanceKm != null ? r.distanceKm : (route?.distanceM ?? 0) / 1000;
 let prevKm = 0;
 ---
 {ok ? (
@@ -23,7 +24,7 @@ let prevKm = 0;
     <header class="tl-head">
       <p class="tl-title">{from?.name} → {to?.name}</p>
       <p class="tl-meta">
-        <span class="num">{fmtKm(route.distanceM)}</span>
+        <span class="num">{fmtKm(totalKm * 1000)}</span>
         <span><span class="num">{fmtDuration((r.driveS ?? 0) + (r.chargeS ?? 0))}</span> recharges comprises</span>
         <span><span class="num">{stops.length}</span> recharges, <span class="num">{fmtDuration(r.chargeS)}</span> à la borne</span>
       </p>

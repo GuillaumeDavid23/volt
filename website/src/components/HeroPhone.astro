@@ -16,6 +16,8 @@ const from = data && sc ? data.places[sc.from] : undefined;
 const to = data && sc ? data.places[sc.to] : undefined;
 const ok = isOk(r) && !!route?.available;
 const stops = ok ? (r.stops ?? []) : [];
+// Distance of the route through the chargers (same figure as the times), else the route without stops.
+const distM = ok ? (r.distanceKm != null ? r.distanceKm * 1000 : route.distanceM) : undefined;
 const totalS = ok ? (r.driveS ?? 0) + (r.chargeS ?? 0) : undefined;
 const svg = ok
   ? mapSvg({ basemap: basemap(sc?.basemap), route: route.geometry, stops, from, to, width: 390, height: 430, pad: 0.12, animate: true, labels: true })
@@ -25,7 +27,7 @@ const total = r?.costEur?.total ?? r?.costEur?.charging ?? null;
 const vehShort = veh?.name.replace(/\s*\(.*\)$/, '') ?? '';
 ---
 <figure class="phone-wrap">
-  <div class="phone" role="img" aria-label={ok && to && from ? `Écran de préparation de VoltNav : ${from.name} → ${to.name}, ${fmtKm(route.distanceM)}, ${plural(stops.length, 'recharge', 'recharges')}, arrivée à ${fmtPct(r.arrivalPct)}.` : 'Écran de préparation de trajet de VoltNav.'}>
+  <div class="phone" role="img" aria-label={ok && to && from ? `Écran de préparation de VoltNav : ${from.name} → ${to.name}, ${fmtKm(distM)}, ${plural(stops.length, 'recharge', 'recharges')}, arrivée à ${fmtPct(r.arrivalPct)}.` : 'Écran de préparation de trajet de VoltNav.'}>
     <div class="screen" aria-hidden="true">
       <div class="statusbar"><span class="sb-dots"><i></i><i></i><i></i></span><span class="sb-right"><i class="wifi"></i><i class="batt"></i></span></div>
       <div class="map-area" data-draw style="--draw-ms: 2200ms">
@@ -42,7 +44,7 @@ const vehShort = veh?.name.replace(/\s*\(.*\)$/, '') ?? '';
           <>
             <div class="sh-top">
               <span class="sh-time num">{fmtDuration(totalS)}</span>
-              <span class="sh-dist">{fmtKm(route.distanceM)}</span>
+              <span class="sh-dist">{fmtKm(distM)}</span>
             </div>
             <p class="sh-sub">
               {plural(stops.length, 'recharge', 'recharges')}{(r.chargeS ?? 0) > 0 && <> · {fmtDuration(r.chargeS)} de charge</>}
@@ -52,7 +54,7 @@ const vehShort = veh?.name.replace(/\s*\(.*\)$/, '') ?? '';
               <div class="band-rail"></div>
               <span class="b-node b-start" style="left:0%"></span>
               {stops.map((s) => (
-                <span class="b-node b-hex" style={`left:${Math.max(6, Math.min(94, ((s.routeKm ?? 0) * 1000 / (route.distanceM ?? 1)) * 100)).toFixed(1)}%`}>
+                <span class="b-node b-hex" style={`left:${Math.max(6, Math.min(94, ((s.routeKm ?? 0) * 1000 / (distM ?? 1)) * 100)).toFixed(1)}%`}>
                   <Glyph name="hex" size={18} />
                 </span>
               ))}

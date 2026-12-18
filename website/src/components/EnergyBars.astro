@@ -16,8 +16,9 @@ let pair: { label: string; r: DemoResult }[] = [];
 let ctx = '';
 if (data) {
   const veh = data.vehicles[0]?.id;
-  for (const scenario of ['amiens', 'royan', 'hesdin']) {
-    const soc = scenario === 'hesdin' ? 60 : 100;
+  // A daily trip first (the most common case), then the longer ones.
+  for (const scenario of ['beauvais', 'abbeville', 'lille', 'royan']) {
+    const soc = 100;
     const get = (season: string) => findResult(data, { scenario, route: 'motorway', vehicle: veh ?? '', soc, season });
     const s = get('summer'), w = get('winter');
     if (isOk(s) && isOk(w) && s.contributionsWh && w.contributionsWh) {

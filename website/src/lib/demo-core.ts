@@ -1,6 +1,6 @@
 // Pure helpers of the demonstrator: selection, availability, formatting, projection.
 // No computation of energy or time happens here: every number comes from demo.json.
-import type { Basemap, BasemapFeature, DemoData, DemoResult, LonLat, Selection } from './demo-types.ts';
+import type { Basemap, BasemapFeature, DemoCategory, DemoData, DemoResult, DemoVehicle, LonLat, Selection } from './demo-types.ts';
 
 export const ROUTE_LABELS: Record<string, string> = { motorway: 'Autoroutes autorisées', noMotorway: 'Éviter les autoroutes' };
 
@@ -9,6 +9,22 @@ export function isDemoData(x: unknown): x is DemoData {
   const d = x as Partial<DemoData>;
   return Array.isArray(d.scenarios) && Array.isArray(d.results) && Array.isArray(d.vehicles) && Array.isArray(d.seasons)
     && Array.isArray(d.socLevels) && typeof d.places === 'object' && d.places !== null;
+}
+
+/** Categories of trips (Quotidien, Week-end, Vacances); one implicit category when the data has none. */
+export function categories(data: DemoData): DemoCategory[] {
+  if (data.categories && data.categories.length > 0) return data.categories;
+  return [{ id: 'all', label: 'Trajets', scenarios: data.scenarios.map((s) => s.id) }];
+}
+
+/** Category of a scenario (the first that lists it). */
+export function categoryOf(data: DemoData, scenario: string): DemoCategory | undefined {
+  return categories(data).find((c) => c.scenarios.includes(scenario));
+}
+
+/** True when the engine used generic class values for this vehicle, not its own physical parameters. */
+export function usesClassDefaults(v: DemoVehicle | undefined): boolean {
+  return v?.paramsOrigin === 'CLASS_DEFAULT';
 }
 
 export function findResult(data: DemoData, s: Selection): DemoResult | undefined {

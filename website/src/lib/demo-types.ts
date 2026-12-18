@@ -15,6 +15,9 @@ export interface DemoVehicle {
   name: string;
   usableKwh?: number | null;
   source?: string;
+  /** PUBLISHED: physical parameters of this model; CLASS_DEFAULT: generic values of a compact EV (to be flagged). */
+  paramsOrigin?: 'PUBLISHED' | 'CLASS_DEFAULT' | string;
+  paramsNote?: string;
 }
 
 export interface DemoSeason {
@@ -36,8 +39,16 @@ export interface DemoRoute {
   tollStatus?: 'none' | 'known' | 'unknown' | string;
 }
 
+export interface DemoCategory {
+  id: string;
+  label: string;
+  description?: string;
+  scenarios: string[];
+}
+
 export interface DemoScenario {
   id: string;
+  category?: string;
   from: string;
   to: string;
   label?: string;
@@ -61,6 +72,8 @@ export interface DemoStop {
 
 export interface DemoCost {
   energyHome?: number | null;
+  /** Energy used on the trip, valued by the engine (start battery at the home price, then each charge at its price). */
+  energyUsed?: number | null;
   charging?: number | null;
   tolls?: number | null;
   total?: number | null;
@@ -75,6 +88,9 @@ export interface DemoResult {
   season: string;
   status: 'ok' | 'unavailable' | string;
   reason?: string;
+  distanceKm?: number | null;
+  energyStatus?: { kind: string; arrivalPct?: number; reservePct?: number; atCharger?: boolean } | null;
+  prediction?: { centralKwh?: number; prudentKwh?: number; uncertaintyPct?: number; paramsOrigin?: string } | null;
   driveS?: number | null;
   chargeS?: number | null;
   energyKwh?: number | null;
@@ -90,7 +106,10 @@ export interface DemoData {
   generatedAt?: string;
   engine?: { commit?: string; branch?: string; energyEngineVersion?: string; mapsVersion?: string; irvePackDate?: string; notes?: string[] };
   attribution?: string[];
+  /** Public start point of every trip. */
+  origin?: string;
   places: Record<string, DemoPlace>;
+  categories?: DemoCategory[];
   vehicles: DemoVehicle[];
   seasons: DemoSeason[];
   socLevels: number[];

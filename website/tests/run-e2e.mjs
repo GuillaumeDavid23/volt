@@ -100,6 +100,28 @@ for (const [w, h] of VIEWPORTS) {
       await page.waitForTimeout(400);
       const after = await page.locator('[data-demo] [aria-live]').first().innerText();
       if (before === after) fail('demonstrator: arrow key on the first radio group changed nothing');
+      // Category first, then a destination of that category only.
+      checks++;
+      const cats = await page.locator('[data-demo] input[name=category]').count();
+      if (cats < 3) fail(`demonstrator: ${cats} trip categories, expected 3 (quotidien, week-end, vacances)`);
+      await page.locator('[data-demo] input[name=category][value=weekend]').check({ force: true });
+      await page.waitForTimeout(400);
+      const shown = await page.locator('[data-demo] .seg-scn label:not([hidden])').evaluateAll((ls) => ls.map((l) => l.getAttribute('data-cat')));
+      if (!shown.length || shown.some((c) => c !== 'weekend')) fail(`demonstrator: week-end shows destinations ${shown.join(',')}`);
+      const picked = await page.locator('[data-demo] input[name=scenario]:checked').evaluate((i) => i.closest('label')?.getAttribute('data-cat'));
+      if (picked !== 'weekend') fail(`demonstrator: week-end selected a ${picked} destination`);
+      const text = await page.locator('[data-demo] [data-out]').innerText();
+      if (/Boufflers/i.test(text) || /Boufflers/i.test(await page.locator('[data-demo]').innerText())) fail('demonstrator: internal start point shown');
+      // A vehicle on class default parameters is flagged next to its results.
+      checks++;
+      const kona = await page.locator('[data-demo] select[name=vehicle] option', { hasText: 'paramètres génériques' }).getAttribute('value');
+      if (!kona) fail('demonstrator: no vehicle option flagged as generic parameters');
+      else {
+        await page.selectOption('[data-demo] select[name=vehicle]', kona);
+        await page.waitForTimeout(400);
+        const flagged = await page.locator('[data-demo] [data-out] .flag', { hasText: 'génériques' }).count();
+        if (!flagged) fail('demonstrator: class-default vehicle result is not flagged');
+      }
       const img = await page.locator('[data-demo] svg[role=img]').count();
       if (!img) fail('demonstrator: map has no role=img');
       if (errors.length) fail(`demonstrator console: ${errors.join(' | ')}`);

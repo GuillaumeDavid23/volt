@@ -9,4 +9,6 @@
   <string name="volt_weather_source_car_extrapolated">Météo : température extérieure lue sur la voiture (OBD2), supposée stable sur le trajet</string>
   <string name="volt_weather_source_seasonal">Météo : moyenne de saison, sans prévision ni mesure (estimation moins précise)</string>
   <string name="volt_weather_source_offline">%1$s · météo en ligne désactivée</string>
+  <string name="volt_privacy_policy_title">Politique de confidentialité</string>
+  <string name="volt_privacy_policy_summary">Ce que VoltNav envoie, à qui, et ce qui reste sur votre téléphone</string>
 </resources>

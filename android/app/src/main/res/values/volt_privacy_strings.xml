@@ -10,4 +10,7 @@
   <string name="volt_weather_source_car_extrapolated">Weather: outside temperature read on the car (OBD2), assumed to hold along the route</string>
   <string name="volt_weather_source_seasonal">Weather: seasonal average, no forecast or measurement (less accurate estimate)</string>
   <string name="volt_weather_source_offline">%1$s · online weather off</string>
+  <string name="volt_privacy_policy_title">Privacy policy</string>
+  <string name="volt_privacy_policy_summary">What VoltNav sends, to whom, and what stays on your phone</string>
+  <string name="volt_privacy_policy_url" translatable="false">https://volt.hexoria.fr/confidentialite</string>
 </resources>

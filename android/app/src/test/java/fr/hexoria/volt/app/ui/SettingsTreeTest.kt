@@ -98,6 +98,13 @@ class SettingsTreeTest {
     }
 
     @Test
+    fun privacyPolicyOpensTheVoltNavPage() {
+        val privacy = tree.findPreference<PreferenceScreen>("volt_cat_privacy")!!
+        val policy = privacy.findPreference<Preference>("volt_privacy_policy")
+        assertEquals("https://volt.hexoria.fr/confidentialite", policy!!.intent!!.data.toString())
+    }
+
+    @Test
     fun keysAreUnique() {
         val keys = all(tree).mapNotNull { it.key }
         assertEquals(keys.groupBy { it }.filterValues { it.size > 1 }.keys, emptySet<String>())

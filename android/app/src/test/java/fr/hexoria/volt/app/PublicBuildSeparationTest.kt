@@ -43,8 +43,17 @@ class PublicBuildSeparationTest {
             if (!manifest.exists()) continue
             val xml = manifest.readText()
             assertFalse(type, Regex("android:host=\"(omaps\\.app|ge0\\.me)\"").containsMatchIn(xml))
-            assertFalse(type, xml.contains("autoVerify"))
         }
+    }
+
+    @Test
+    fun onlyVoltNavLinksAreVerified() {
+        val xml = text("src/main/AndroidManifest.xml")
+        assertEquals(1, Regex("autoVerify").findAll(xml).count())
+        val filter = xml.substringAfter("android:autoVerify=\"true\">").substringBefore("</intent-filter>")
+        assertTrue(filter.contains("android:host=\"volt.hexoria.fr\""))
+        assertTrue(filter.contains("android:pathPrefix=\"/l/\""))
+        assertFalse(filter.contains("android:scheme=\"http\""))
     }
 
     @Test

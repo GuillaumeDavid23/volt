@@ -259,6 +259,16 @@ UNIT_TEST(MapApiUrl)
     TEST_ALMOST_EQUAL_ABS(p0.m_lon, 35.50664, kEps, ());
   }
   {
+    // VoltNav app link: the place and its name come from the fragment.
+    ParsedMapApi api("https://volt.hexoria.fr/l/#49.894067,2.295753,15,Gare");
+    TEST_EQUAL(api.GetRequestType(), UrlType::Map, ());
+    TEST_EQUAL(api.GetMapPoints().size(), 1, ());
+    MapPoint const & p0 = api.GetMapPoints()[0];
+    TEST_ALMOST_EQUAL_ABS(p0.m_lat, 49.894067, kEps, ());
+    TEST_ALMOST_EQUAL_ABS(p0.m_lon, 2.295753, kEps, ());
+    TEST_EQUAL(p0.m_name, "Gare", ());
+  }
+  {
     ParsedMapApi api("ftp://www.google.com/maps?q=55.751809,37.6130029");
     TEST_EQUAL(api.GetRequestType(), UrlType::Incorrect, ());
   }

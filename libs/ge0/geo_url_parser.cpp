@@ -6,6 +6,8 @@
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
 
+#include <vector>
+
 namespace geo
 {
 namespace
@@ -378,8 +380,71 @@ bool GeoURLInfo::SetLon(double x)
   return false;
 }
 
+bool ParseVoltNavLink(std::string_view raw, GeoURLInfo & info)
+{
+  size_t constexpr kMaxNameBytes = 200;
+  double constexpr kDefaultZoom = 16.0;
+
+  info.Reset();
+  if (!raw.starts_with(kVoltNavLinkPrefix))
+    return false;
+  raw.remove_prefix(kVoltNavLinkPrefix.size());
+  // Only "/l/#..." or "/l/index.html#...": the page is the web fallback, the fragment is the destination.
+  auto const hash = raw.find('#');
+  if (hash == std::string_view::npos)
+    return false;
+  if (auto const page = raw.substr(0, hash); !page.empty() && page != "index.html")
+    return false;
+
+  // Split by hand: an empty zoom ("lat,lon,,name") must keep the name in fourth place.
+  std::vector<std::string_view> fields;
+  for (std::string_view rest = raw.substr(hash + 1);;)
+  {
+    // The name is the rest of the fragment, even with a comma that a sender left unencoded.
+    auto const comma = fields.size() == 3 ? std::string_view::npos : rest.find(',');
+    fields.push_back(rest.substr(0, comma));
+    if (comma == std::string_view::npos)
+      break;
+    rest.remove_prefix(comma + 1);
+  }
+  if (fields.size() < 2)
+    return false;
+
+  double lat, lon;
+  if (!strings::to_double(fields[0], lat) || !strings::to_double(fields[1], lon) || !info.SetLat(lat) ||
+      !info.SetLon(lon))
+  {
+    info.Reset();
+    return false;
+  }
+
+  double zoom = kDefaultZoom;
+  if (fields.size() > 2 && !(strings::to_double(fields[2], zoom) && zoom >= 1.0))
+    zoom = kDefaultZoom;
+  info.SetZoom(zoom);
+
+  if (fields.size() > 3)
+  {
+    std::string name = url::UrlDecode(fields[3]);
+    if (name.size() > kMaxNameBytes)
+    {
+      // Cut on a UTF-8 character boundary.
+      size_t cut = kMaxNameBytes;
+      while (cut > 0 && (static_cast<unsigned char>(name[cut]) & 0xC0) == 0x80)
+        --cut;
+      name.resize(cut);
+    }
+    info.m_label = std::move(name);
+  }
+  return true;
+}
+
 bool UnifiedParser::Parse(std::string const & raw, GeoURLInfo & res)
 {
+  // Any other page of the VoltNav domain is not a place.
+  if (raw.starts_with("https://volt.hexoria.fr/") || raw.starts_with("http://volt.hexoria.fr/"))
+    return ParseVoltNavLink(raw, res);
+
   if (raw.starts_with("geo:"))
     return m_geoParser.Parse(raw, res);
 

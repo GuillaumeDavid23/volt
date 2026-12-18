@@ -148,7 +148,18 @@
         <data android:scheme="geo.action.offline" />
       </intent-filter>
 
-      <!-- VoltNav claims no Organic Maps web domain (omaps.app, ge0.me): privacy audit P6. -->
+      <!-- VoltNav claims no Organic Maps web domain (omaps.app, ge0.me): privacy audit P6.
+        Its own app links: https://volt.hexoria.fr/l/#lat,lon,zoom,name (docs/volt/reviews/APP_LINKS_VOLTNAV.md). -->
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW"/>
+
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+
+        <data android:scheme="https"/>
+        <data android:host="volt.hexoria.fr"/>
+        <data android:pathPrefix="/l/"/>
+      </intent-filter>
 
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />

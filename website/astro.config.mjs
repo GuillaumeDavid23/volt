@@ -17,7 +17,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // Legal drafts are public pages (Google Play needs them), the error pages are not.
-      filter: (page) => !/\/(404|500)$/.test(page),
+      filter: (page) => !/\/(404|500|l)$/.test(page),
       i18n: { defaultLocale: 'fr', locales: { fr: 'fr-FR' } },
     }),
   ],

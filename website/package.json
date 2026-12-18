@@ -10,7 +10,7 @@
     "preview": "astro preview --host 127.0.0.1 --port 4321",
     "check": "astro check",
     "test": "npm run test:unit && npm run test:links && npm run test:e2e",
-    "test:unit": "node --test tests/demo-core.test.ts",
+    "test:unit": "node --test tests/demo-core.test.ts tests/place-link.test.ts",
     "test:links": "node tests/check-links.mjs",
     "test:e2e": "BROWSER=chromium node tests/run-e2e.mjs && BROWSER=firefox node tests/run-e2e.mjs && BROWSER=webkit node tests/run-e2e.mjs",
     "fixture": "node tests/fixtures/make-fixture.mjs"

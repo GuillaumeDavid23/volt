@@ -10,8 +10,8 @@ Décision de Guillaume (18/12/2026, 21 h 31 puis confirmation à 21 h 44, heure 
 | `/` et les pages du site | Site officiel | Prêt (PR 71), non déployé | `voltnav-site:8080` |
 | `/confidentialite` | Politique de confidentialité, URL à saisir dans la Play Console et à lier depuis l'app | Brouillon | site |
 | `/cgu`, `/mentions-legales` | Pages légales | Brouillons (mentions légales en attente du Kbis) | site |
-| `/l/` | Page d'ouverture des liens d'app (coordonnées dans le fragment `#`, jamais envoyées au serveur) | Principe validé le 18/12, à faire | site (page statique) |
-| `/.well-known/assetlinks.json` | Vérification Android App Links | À faire quand l'empreinte de la clé Play sera connue | site (fichier statique, `application/json`, sans redirection) |
+| `/l/` | Page d'ouverture des liens d'app (coordonnées dans le fragment `#`, jamais envoyées au serveur) | Principe validé le 18/12, page faite sur la branche (non déployée), voir `LIENS_LIEUX.md` | site (page statique) |
+| `/.well-known/assetlinks.json` | Vérification Android App Links | Gabarit fait (liste d'empreintes VIDE : aucune app vérifiée tant qu'elle n'est pas remplie), empreinte de la clé Play à ajouter | site (fichier statique, `application/json`, sans redirection) |
 | `/cartes/`, `/packs/` | Réservés : cartes VoltNav et packs de lieux, si l'infrastructure de cartes est hébergée ici | Rien | futur bloc Caddy **avant** le bloc du site |
 
 Adresse de contact proposée : `contact@volt.hexoria.fr` (Guillaume la crée ; enregistrement MX à ajouter pour `volt.hexoria.fr`).

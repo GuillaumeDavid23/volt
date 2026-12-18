@@ -267,6 +267,55 @@ for (const [w, h] of VIEWPORTS) {
   await ctx.close();
 }
 
+// Place links /l/: reads the fragment locally, renders the name as text, and makes no request carrying it.
+{
+  const { ctx, page, errors } = await openPage(390, 844);
+  const urls = [];
+  page.on('request', (r) => urls.push(r.url()));
+  let dialogs = 0;
+  page.on('dialog', (d) => { dialogs++; d.dismiss(); });
+  const frag = '49.894067,2.295753,15,Gare%20d%E2%80%99Amiens%20%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E';
+  await page.goto(base + '/l/#' + frag);
+  await page.waitForLoadState('networkidle');
+  checks++;
+  const title = await page.locator('[data-place-title]').textContent();
+  if (title !== 'Gare d\u2019Amiens <img src=x onerror=alert(1)>') fail(`l: title ${JSON.stringify(title)}`);
+  if (await page.locator('main img').count()) fail('l: markup from the fragment was rendered');
+  if (dialogs) fail('l: a dialog opened');
+  if (!(await page.locator('[data-place-ok]').isVisible())) fail('l: place block hidden');
+  if ((await page.locator('[data-place-coords]').textContent()) !== '49.894067, 2.295753') fail('l: coordinates');
+  const osm = await page.locator('[data-place-osm]').getAttribute('href');
+  if (osm !== 'https://www.openstreetmap.org/?mlat=49.894067&mlon=2.295753#map=15/49.894067/2.295753') fail(`l: osm ${osm}`);
+  const app = await page.locator('[data-place-app]').getAttribute('href');
+  if (!app?.endsWith('/l/#' + frag)) fail(`l: app link ${app}`);
+  // Every request stays on the site and none carries the coordinates or the name.
+  for (const u of urls) {
+    if (!u.startsWith(base + '/')) fail(`l: third-party request ${u}`);
+    if (/49\.89|2\.2957|Amiens/.test(decodeURIComponent(u.split('#')[0]))) fail(`l: request carries the place ${u}`);
+  }
+  if (!(await page.locator('meta[name=robots][content=noindex]').count())) fail('l: not noindex');
+  // hashchange re-renders; an invalid fragment shows the explanation.
+  await page.evaluate(() => { location.hash = '#91,2'; });
+  await page.waitForTimeout(100);
+  if (await page.locator('[data-place-ok]').isVisible()) fail('l: invalid link shown as a place');
+  if (!(await page.locator('[data-place-bad]').isVisible())) fail('l: invalid link without explanation');
+  if (errors.length) fail(`l: errors ${errors.join(' | ')}`);
+  await ctx.close();
+  // Addresses: /l and /l.html lead to /l/, /l/index.html is the same page.
+  for (const [path, want] of [['/l', 301], ['/l.html', 301], ['/l/index.html', 200], ['/l/', 200], ['/.well-known/assetlinks.json', 200]]) {
+    checks++;
+    const r = await fetch(base + path, { redirect: 'manual' });
+    if (r.status !== want) fail(`l: ${path} -> ${r.status}`);
+    if (want === 301 && r.headers.get('location') !== '/l/') fail(`l: ${path} -> ${r.headers.get('location')}`);
+    if (path === '/l/' && !/connect-src 'none'/.test(r.headers.get('content-security-policy') ?? '')) fail('l: CSP without connect-src none');
+    if (path.endsWith('.json')) {
+      if (!(r.headers.get('content-type') ?? '').startsWith('application/json')) fail('assetlinks: content type');
+      const j = await r.json();
+      if (j[0]?.target?.package_name !== 'fr.hexoria.volt') fail('assetlinks: package');
+    }
+  }
+}
+
 await browser.close();
 srv?.close();
 console.log(`${checks} checks, ${failures} failure(s) (${engine})`);

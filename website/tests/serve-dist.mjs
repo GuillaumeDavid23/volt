@@ -12,6 +12,14 @@ export function serve(root, port = 0) {
   const srv = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     let p = decodeURIComponent(url.pathname);
+    // Place links, as in deploy/nginx.conf: /l/ (and /l/index.html) serve l.html, /l and /l.html lead to /l/.
+    if (p === '/l' || p === '/l.html') { res.writeHead(301, { Location: '/l/' + url.search }); res.end(); return; }
+    if (p === '/l/' || p === '/l/index.html') {
+      res.writeHead(200, { 'Content-Type': TYPES['.html'], 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
+        'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" });
+      res.end(await readFile(join(root, 'l.html')));
+      return;
+    }
     if (p.length > 1 && p.endsWith('/') && !p.includes('\\')) { res.writeHead(301, { Location: p.slice(0, -1) + url.search }); res.end(); return; }
     if (p.endsWith('.html') && p !== '/404.html' && p !== '/500.html') {
       res.writeHead(301, { Location: (p === '/index.html' ? '/' : p.slice(0, -5)) + url.search }); res.end(); return;

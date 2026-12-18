@@ -727,7 +727,7 @@ object VoltTripPrep {
         VoltAutoStops.ahead().map { it.mIntermediateIndex }.sortedDescending()
             .forEach { Framework.nativeRemoveRoutePoint(RouteMarkType.Intermediate, it) }
         val gen = prep.state.generation
-        val objects = stops.map { stopObject(ctx, it) }
+        val objects = stops.map { VoltStopObjects.of(ctx, it) }
         // Never two points at one place: the core cancels such a build and nothing would follow. A charger that is
         // already the driver's own stop is charged at there, and stays theirs; any other clash leaves it out.
         val drivers = VoltAutoStops.userStops().map { it.mLat to it.mLon }
@@ -807,34 +807,6 @@ object VoltTripPrep {
         apply(ctx, choice.plan.stops)
         VoltTripResume.onTripChanged()
         return true
-    }
-
-    /**
-     * Route point for a charging stop: remembered by [VoltChargeOffer] (target, energy for the trip cost), subtitle
-     * with the network, power and planned levels; a readable name even when the source only has an identifier.
-     */
-    fun stopObject(context: Context, stop: ChargeStop): MapObject {
-        val s = stop.stationOnRoute.station
-        val title = ChargingStopMarks.title(
-            ChargerNames.readable(s) ?: context.getString(R.string.volt_charger_generic_name),
-        )
-        val stored = (stop.departureSocPercent - stop.arrivalSocPercent).coerceAtLeast(0.0) / 100 *
-            profileOfPlan().usableCapacityKwh
-        val kind = if (s.maxPowerKw > AC_MAX_KW) ChargerKind.DC else ChargerKind.AC
-        VoltChargeOffer.remember(
-            title,
-            s.maxPowerKw,
-            stop.departureSocPercent,
-            ChargeStopEnergy(stored, stop.chargeTimeS / 60, kind),
-        )
-        val subtitle = context.getString(
-            R.string.volt_stop_subtitle,
-            ChargerNames.operator(s.network) ?: "",
-            s.maxPowerKw.roundToInt(),
-            stop.arrivalSocPercent.roundToInt(),
-            stop.departureSocPercent.roundToInt(),
-        )
-        return MapObject.createMapObject(MapObject.POI, title, subtitle, s.lat, s.lon)
     }
 
     /** Above this power a station is a fast (DC) one. */

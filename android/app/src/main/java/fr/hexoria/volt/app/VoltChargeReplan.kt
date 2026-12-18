@@ -81,7 +81,7 @@ object VoltChargeReplan {
         when (result) {
             is Replan.OnTrack -> {
                 // New targets for the stops ahead: the charging screen and the trip cost use them.
-                result.stops.forEach { VoltTripPrep.stopObject(activity, it) }
+                result.stops.forEach { VoltStopObjects.of(activity, it) }
                 dialog.setMessage(onTrack(activity, soc, result))
                     .setPositiveButton(R.string.volt_replan_ok) { _, _ -> onDone() }
             }
@@ -150,7 +150,7 @@ object VoltChargeReplan {
             .filter { p -> remove.any { ChargeReplanner.isAt(p.mLat, p.mLon, it) } }
             .map { it.mIntermediateIndex }
             .sortedDescending()
-        val objects = add.map { VoltTripPrep.stopObject(activity, it) }
+        val objects = add.map { VoltStopObjects.of(activity, it) }
         if (indexes.isEmpty() && objects.isEmpty()) return
         add.zip(objects).forEach { (stop, obj) ->
             VoltAutoStops.put(obj.lat, obj.lon, VoltAutoStops.Entry(stop.stationOnRoute.station.id, stop, 0))

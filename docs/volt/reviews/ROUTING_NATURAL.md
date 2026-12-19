@@ -29,13 +29,15 @@ matin), sur nos cartes 261218 (23 régions) et, pour les cas permanents, aussi s
    un demi-tour (pénalité 2 min).
 2. **Brèche ou bretelle à sens unique** (demi-tour « déguisé » en deux virages) : une voie à sens unique de
    moins de 60 m, entre des voies à sens unique de sens opposés, qu'on ne peut prendre qu'en venant à
-   contresens de la sortie, compte aussi comme un demi-tour. Une brèche qu'une rue à double sens ou une
-   autre direction dessert reste un carrefour ordinaire (c'est un tourne-à-gauche légal, ou peut-être le
-   départ du trajet). La première version, plus large, donnait un faux positif à Arras (départ sur une
-   petite rue à double sens) : resserrée et re-mesurée.
+   contresens de la sortie, coûte **un tiers** de la pénalité (40 s) : une brèche est faite pour faire
+   demi-tour, une pointe non. Une brèche qu'une rue à double sens ou une autre direction dessert reste un
+   carrefour ordinaire (tourne-à-gauche légal, ou peut-être le départ du trajet). Deux réglages écartés après
+   mesure : une version plus large donnait un faux positif à Arras (départ sur une petite rue à double
+   sens) ; la pénalité pleine (2 min) envoyait Arras → Lille à travers la ville (+97 s, avec un vrai
+   demi-tour) parce que l'arrivée était sur l'autre chaussée.
 3. **Proportionné, pas interdit** : la pénalité ne joue que sur le choix de l'itinéraire. Le temps de trajet
-   affiché n'est pas allongé. Si le détour coûte plus de 2 min, le demi-tour légal reste proposé
-   (cas « Lille, rue de la Barre » ci-dessous).
+   affiché n'est pas allongé. Si le détour coûte plus que la pénalité, le demi-tour légal reste proposé
+   (cas « Lille, rue de la Barre » et « Arras → Lille » ci-dessous).
 4. **Plantage corrigé** (`directions_engine.cpp`, CHECK ligne 193) : un itinéraire qui repasse sur la même voie
    (z1-088 Val-de-Marne → Ille-et-Vilaine) arrêtait l'app en debug.
 
@@ -46,9 +48,13 @@ Tests unitaires (`turn_penalty_tests.cpp`) : 4 nouveaux, qui échouent sans les 
 
 | Banc | Trajets | Modifiés | Distance | Temps | Énergie | Demi-tours hors giratoire |
 |---|---|---|---|---|---|---|
-| Interrégional et Nord (pointe seule) | 244 | 2 | +0,15 % | +0,02 % | +0,27 % | 12 → 12 (aucun de type pointe) |
-| Urbain court 1,5-5 km, Amiens / Abbeville / Arras / Lille (pointe + brèche) | 120 | 5 | +0,41 % | +0,32 % | +0,40 % | 5 → 1 |
+| Interrégional et Nord, 1-450 km | 244 | 3 | +0,15 % | +0,02 % | +0,26 % | 13 → 12 |
+| Urbain court 1,5-5 km, Amiens / Abbeville / Arras / Lille | 120 | 5 | +0,41 % | +0,32 % | +0,40 % | 5 → 1 |
 
+- Les 12 virages de plus de 150° restants sur les trajets longs (151-163°, la plupart sous le seuil de 160°)
+  sont surtout en Île-de-France, dont un même point à Paris emprunté par 4 trajets. Probablement des
+  bretelles en épingle : **non vérifié**, pas examinés un par un.
+- Trajets longs modifiés : Boufflers → Abbeville (pointe, +11 s), z1-076 (brèche, +21 s), z1-110 (voir plus bas).
 - Abbeville nord : 1,56 km avec demi-tour → 1,99 km par les deux giratoires (+11 s). Depuis Motoland :
   0,42 → 1,83 km. Boufflers → Abbeville : 25,82 → 26,25 km (+11 s).
 - Urbain : Abbeville-20 (même pointe, +85 s), Abbeville-10 et Lille-29 (pointes, +20 s et +18 s),
@@ -90,11 +96,11 @@ distance pour éviter des rues résidentielles), à mesurer de la même façon a
 
 ## 5. Tests permanents
 
-`tools/volt/maps_pipeline/regression/` (12 cas, horloge figée) : Abbeville nord et Motoland, Boufflers →
+`tools/volt/maps_pipeline/regression/` (13 cas, horloge figée) : Abbeville nord et Motoland, Boufflers →
 Hesdin / Abbeville / Amiens / Berck et retour, Amiens → Beauvais (raccord Somme/Oise), Amiens → Arras,
-z1-088 (plantage), Lille Ramponneau (bretelle) et Lille rue de la Barre (demi-tour nécessaire gardé).
+z1-088 (plantage), Lille Ramponneau (bretelle), Lille rue de la Barre et Arras → Lille (demi-tours nécessaires gardés).
 Vérifie : itinéraire trouvé, distance dans la plage, aucun demi-tour hors giratoire quand c'est attendu.
-Résultat : 12/12 sur nos cartes et 12/12 sur les cartes Organic Maps ; sans les correctifs, 3 échecs.
+Résultat : 13/13 sur nos cartes et 13/13 sur les cartes Organic Maps ; sans les correctifs, 3 échecs ; avec la pénalité pleine en brèche, Arras → Lille échoue.
 
 ## 6. Cartes avant/après
 

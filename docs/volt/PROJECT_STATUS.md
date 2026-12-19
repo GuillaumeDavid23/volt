@@ -68,6 +68,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 ## 5. Tests réalisés et validations terrain restantes
 
+- Campagne émulateur 4.5.2 sur 4510f5c6 (PC, 19/12 soir, x86_64) : 6 parcours + bouton Stop + recalcul hors itinéraire réussis avec les deux moteurs, aucun échec ; flows Maestro adaptés relus (4 contrôles affaiblis rétablis, moteur VoltNav prouvé par le journal). Altitudes : Amiens centre → La Flèche 87-92 s (avant 87-89 s), pic mémoire 648-657 Mo (avant 641-651), itinéraire identique. Ouverts : écran Energy lab affiche MEASURED_ENERGY en simulation (outil debug, non validé), seuil 300 km à vol d'oiseau (3 recherches ~30 s en dessous) = piste de vitesse, temps/mémoire S26 à mesurer.
 - Campagne émulateur 4.5.2 (PC, 19/12, APK 36b94db2 recompilée x86_64) : 6 parcours (garage, trajet, trajet avec recharge, OBD2 simulé, recharge, changement de moteur) + recalcul hors itinéraire réussis, aucun plantage ; 2 défauts corrigés (843edd66) ; non concluant : temps réels (à chronométrer sur S26 : Amiens → La Flèche), cartes Oise/Eure-et-Loir absentes de l'émulateur, borne changée après redémarrage (53 → 58 min, à reproduire). Flows Maestro adaptés à la 4.5 sur le PC (patch non commité).
 - Tests automatiques : 1413 (libs/ev, app Robolectric, libs/car) verts sur b3cc9295 (Kotlin identique dans 36b94db2) ; routing_tests complet vert sur 36b94db2 ; ktlint et detekt verts.
 - Captures Robolectric : `docs/design/alpha45/review-final/` (1048 + 278 paires avant/après 4.5.1 + stabilisation).

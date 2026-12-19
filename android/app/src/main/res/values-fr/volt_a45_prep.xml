@@ -31,7 +31,5 @@
   <string name="volt_prep_target">Objectif</string>
   <string name="volt_prep_departure_estimated">Départ estimé</string>
   <string name="volt_prep_basis_measured">Niveau mesuré par l\'adaptateur OBD2</string>
-  <string name="volt_prep_basis_typed">Niveau saisi à %1$s, lu sur le tableau de bord</string>
-  <string name="volt_prep_basis_estimated">Niveau estimé (± %1$d points), pas mesuré. Lisez le tableau de bord et mettez-le à jour pour un temps plus juste.</string>
   <string name="volt_prep_update_level">Mettre à jour le niveau</string>
 </resources>

@@ -31,7 +31,5 @@
   <string name="volt_prep_target">Target</string>
   <string name="volt_prep_departure_estimated">Estimated departure</string>
   <string name="volt_prep_basis_measured">Level measured by the OBD2 adapter</string>
-  <string name="volt_prep_basis_typed">Level typed at %1$s, from the dashboard</string>
-  <string name="volt_prep_basis_estimated">Estimated level (± %1$d points), not measured. Read the dashboard and update it for a better time.</string>
   <string name="volt_prep_update_level">Update the level</string>
 </resources>

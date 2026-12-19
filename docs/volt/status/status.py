@@ -2,7 +2,7 @@
 """VoltNav project status: one JSON source, a Markdown page and an HTML dashboard.
 
 Usage (from the repository root, Python 3.9+, no dependency, no AI):
-  status.py render                                  # rewrite PROJECT_STATUS.md and .html from the JSON
+  status.py render                                  # rewrite status/AVANCEMENT_GENERE.md and PROJECT_STATUS.html from the JSON
   status.py refresh                                 # read PR, commits and CI from GitHub (gh CLI), then render
   status.py set <ws> key=value …                    # workstream: step, next_action, status, release, local, …
                                                     #   "sub:<subtask>=<level>" (levels below)
@@ -31,7 +31,7 @@ import zoneinfo
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)  # docs/volt
 JSON_PATH = os.path.join(ROOT, "PROJECT_STATUS.json")
-MD_PATH = os.path.join(ROOT, "PROJECT_STATUS.md")
+MD_PATH = os.path.join(ROOT, "status", "AVANCEMENT_GENERE.md")
 HTML_PATH = os.path.join(ROOT, "PROJECT_STATUS.html")
 TEMPLATE_PATH = os.path.join(HERE, "dashboard.html")
 REPO = "GuillaumeDavid23/volt"

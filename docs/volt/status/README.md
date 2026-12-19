@@ -1,7 +1,7 @@
 # Suivi d'avancement de VoltNav
 
 Source unique : `docs/volt/PROJECT_STATUS.json`. Pages générées (ne pas modifier à la main) :
-`docs/volt/PROJECT_STATUS.md` (lisible sur GitHub) et `docs/volt/PROJECT_STATUS.html` (tableau de pilotage, même gabarit
+`docs/volt/status/AVANCEMENT_GENERE.md` (lisible sur GitHub ; `docs/volt/PROJECT_STATUS.md` est désormais tenu à la main par le fil principal) et `docs/volt/PROJECT_STATUS.html` (tableau de pilotage, même gabarit
 `dashboard.html` que le serveur). Accès permanent depuis le PC et le téléphone : conteneur Docker privé (NAS + Tailscale),
 voir `docs/volt/status/server/INSTALL.md`.
 

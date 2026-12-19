@@ -1,60 +1,90 @@
-# Avancement de VoltNav
+# État du projet VoltNav
 
-Généré par `docs/volt/status/status.py` depuis `PROJECT_STATUS.json` le 17/12/2026 18:07 (heure de Paris). Ne pas modifier à la main. Formules : `docs/volt/status/README.md`.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 19/12/2026, Alpha 4.5.2 consolidée.
 
-## Alpha 3 : étape 7/7, prête
+L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
-1. Rejeux émulateur de l'Alpha 3 terminés sans régression bloquante : **Validé** (6353e7ce : retrait d'une recharge, Royan 20 % (Recharger d'abord à …), Abbeville 20 % conformes ; avant : 96/50/100 %, reprise, trajet terminé, changement de destination)
-2. Aucun bug bloquant ouvert : **Validé** (Dernier bloquant (retrait d'une recharge → plan impossible) corrigé en 4fbf9474 et rejoué conforme)
-3. Non-régression vérifiée : Android Auto, OBD2, voix, réglages véhicules : **Validé** (Fumée 6353e7ce : voix, labo OBD2 simulé, Garage Modifier/Prix/Recharge ; aucun fichier Android Auto ni voix modifié depuis l'Alpha 2 ; Android Auto à valider en voiture)
-4. Travaux validés fusionnés (PR 43 → integration/alpha-3, « Ready to merge » vert) : **Validé** (PR 43 fusionnée dans integration/alpha-3 (d74475fd), Ready to merge vert)
-5. Vérifications finales sur le commit fusionné (CI complète + démarrage sur émulateur) : **Validé** (Run 50083860801 sur d74475fd : tests, style, APK, démarrage sur émulateur verts)
-6. Procédure d'essai réel e-208 (avec et sans OBD2, S26 Ultra, Android Auto) : **Validé** (docs/volt/ALPHA3_TEST_PROTOCOL.md (branche Alpha 3, 90d0bb7d))
-7. APK unique versionnée avec SHA-256 et changelog : **Validé** (alpha3/VoltNav-ALPHA3-d74475fd-arm64.apk, 2026.12.17-71, versionCode 26121771, SHA-256 eb2366b5…19fb7 = artefact CI ; docs/volt/CHANGELOG_ALPHA3.md)
+Niveaux de validation utilisés partout : **D** développé · **T** tests automatiques (JVM / Robolectric) · **S** simulé (données simulées) · **E** testé sur émulateur · **A** testé sur téléphone (S26 Ultra) · **V** validé en voiture · **AA** validé dans Android Auto.
 
-Validation des chantiers de la version : Développement 26/27 · Intégration dans l'app 23/26 · Validation automatisée 20/25 · Validation sur émulateur 8/25 · Validation physique 0/21
+## 1. Version Android de référence
 
-Tests sur `d74475fd` : 6 réussis, 0 échoués, 0 en cours ; 1 à rejouer, 1 jamais passés ; essais physiques restants 7/7 ; historique : 7 tests déjà réussis au moins une fois.
+| | |
+|---|---|
+| Version de référence | **Alpha 4.5.2 consolidée** : commit `b3cc9295` (4.5.1 `8f9910dc` + reconnexion OBD2 de la PR 73), branche `claude/project-thread-gm7j0x` (PR 69) |
+| APK de référence | `VoltNav-ALPHA452-consolidee-b3cc9295-arm64.apk`, versionCode 30507697, SHA-256 `5dc1bee5344652b03b5b3f8aecd336c27a7ca6d3f44ebcb235fe151c38bfcf36` (fichiers du projet, `alpha45/integration/apk/`) ; tests 1413 verts |
+| Version précédente | Alpha 4.5.1 `8f9910dc` (vc 30507590, SHA-256 `a6f0a890…221c`) : pré-release GitHub brouillon publiée depuis le PC, base des APK de test de rotation de clé |
+| Branche d'intégration | `claude/project-thread-gm7j0x` : toute correction finalisée y entre ; une seule APK de référence par version |
+| main | Inchangée depuis l'Alpha 2. Aucune fusion dans main sans validation de Guillaume |
 
-## Problèmes
+## 2. Fonctionnalités
 
-- Retrait d'une recharge : plan impossible : Validé
-- Licences Bison Futé Action B/C non signées : Reporté
+### Terminées (D + T, en attente de terrain sauf mention)
 
-## Ton intervention
+| Domaine | Contenu | Niveau |
+|---|---|---|
+| Interface A3 hybride | Accueil, recherche, fiche lieu, préparation, comparaison, chronologie, guidage, recharge, garage, réglages, dialogues ; finition 4.5.1 + stabilisation | D T ; E partiel (campagnes Alpha 4) ; A sur 89449aa6 seulement |
+| Planificateur électrique | Arrêts, réserve souhaitée / stricte, choix Hesdin (deux boutons), D2 (détours revérifiés à chaque plan), D6 (tolérance 0,5 point) | D T ; banc moteur réel (420 combinaisons) |
+| Énergie | Modèle energy-2.0, profils e-208 2020 et Kona 48 kWh sourcés, météo MET Norway, comparaison départ / arrivée (labo, debug) | D T ; V à faire |
+| OBD2 | Assistant 3 étapes, tableau de bord, décodeur e-208, lecture seule ; reconnexion automatique (4.5.2) | D T ; A partiel (Vgate 17/12) ; reconnexion : essai S26 à faire |
+| Confidentialité Play | PR 72 : éditeur OSM retiré, HTTPS, config distante, météo facultative, politique dans Réglages | D T ; capture réseau réelle à faire |
+| Télémétrie de test | Serveur VPS https://volt.hexoria.fr/telemetrie/, rapports de plantage | En service, bout en bout validé sur S26 le 18/12 |
+| Android Auto | Écrans existants, ligne d'étape, Domicile/Travail | D T ; AA réel à valider |
 
-### Indispensable maintenant (1)
+### Expérimentales
 
-- Installer l'APK finale de l'Alpha 3 et faire l'essai routier
+- Coloration énergétique du tracé : désactivée par défaut, inactive avec trafic.
+- Laboratoires OBD2 et énergie : outils de développement (`VOLT_DEV_TOOLS`).
 
-### Possible en parallèle (3)
+### Prévues
 
-- Essayer Android Auto (DHU sur le PC ou en voiture)
-- Essai OBD2 avec le Vgate iCar Pro sur la e-208
-- Vérifier la recherche (FB-024) et la recherche vocale (FB-027) sur le S26
+- Alpha 4.5.2 (reconnexion OBD2) puis essais routiers.
+- Mises à jour automatiques et signature privée (PR 74, étude) : continuent sans bloquer les livraisons.
+- Site officiel (PR 71) : mise en ligne autorisée le 19/12, en cours.
+- Stratégies Rapide / Équilibré / Confort et optimisation par borne : Alpha 5, non commencé.
 
-### Peut attendre une prochaine version (1)
+## 3. Branches et PR actives
 
-- Décider des licences Bison Futé Action B/C
+| PR | Branche | Cible | Rôle | État |
+|---|---|---|---|---|
+| 69 | `claude/project-thread-gm7j0x` | `claude/project-thread-0rzviz` | **Intégration Alpha 4.5.x** | Brouillon, tête de référence |
+| 73 | `claude/project-thread-vv12bs` | 69 | Reconnexion OBD2 | Intégrée dans la branche 69 pour la 4.5.2 (avance rapide) |
+| 74 | `claude/project-thread-lh3xhl` | 69 | Mises à jour automatiques et clé privée (`docs/volt/UPDATES.md`, `UPDATES_KEYS.md`) | Brouillon (fa2292de) ; option clé privée K1 + rotation validée par Guillaume le 19/12 sous réserve de l'essai émulateur |
+| 71 | `claude/project-thread-q35t5s` | main | Site officiel | Brouillon ; mise en ligne VPS en cours (c351feed) |
+| 72 | `claude/project-thread-tq7v16` | 69 | Confidentialité | Intégrée dans la 4.5.1 (76e98df2) |
+| 70 | `claude/project-thread-ewlifn` | integration/alpha-3 | Cartes et routage | **Fil Maps indépendant** |
+| 59 | `claude/project-thread-0rzviz` | integration/alpha-3 | Alpha 4 | Brouillon, base de la 69 |
+| 68 | `claude/project-thread-9kuf8b` | 59 | Télémétrie (image) | Brouillon, déjà déployé sur le VPS |
+| 50 | `claude/project-thread-ex02pm` | integration/alpha-3 | Trafic (licences Bison Futé) | En attente de licences |
 
-## Agents
+## 4. Bugs connus et priorités
 
-- Préparer l'Alpha 4 : OBD2 et autonomie : Alpha 4 : candidate prête, campagne émulateur finale demandée (actualisé le 17/12/2026 18:07)
-- Rendre le tableau de suivi lisible : Refonte du tableau de suivi (sans toucher à l'Alpha 3) (actualisé le 17/12/2026 15:56)
-- Livrer l'Alpha 3 pour les essais réels : Alpha 3 livrée, en attente de l'essai routier (actualisé le 17/12/2026 16:16)
+1. **Signature** : toutes les APK livrées sont signées avec la clé debug publique héritée de MAPS.ME (audit PR 74). Bloquant pour toute diffusion hors proches ; une clé privée est à créer hors dépôt.
+2. **Cartes** servies par Organic Maps (licence) : traité par le fil Maps.
+3. **Planificateur**, défauts non codés (audit `docs/volt/reviews/PLANNER_AUDIT.md`) : D3 marges relevées globalement, D5 appoint final contradictoire (10 % contre 15 %), D4 une borne injoignable abandonne le trajet (5 échecs restants), D1 aires du sens opposé, D7 plan fait sur un autre chemin que le contrôle.
+4. **OBD2** : causes du désappairage forcé non tranchées (H1-H5 de `docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`) ; recalcul du plan au retour des mesures non fait.
+5. **Guidage** : en paysage sur un écran de 320 dp de haut à 200 %, la ligne batterie cède au bandeau (choix assumé).
 
-## Chantiers
+## 5. Tests réalisés et validations terrain restantes
 
-| Chantier | Version | Développement | Intégration dans l'app | Validation automatisée | Validation sur émulateur | Validation physique | Actualisé |
-|---|---|---|---|---|---|---|---|
-| Alpha 2 stabilisée | Alpha 2 | 8/8 | 8/8 | 6/7 | 4/7 | 1/7 | 17/12/2026 15:59 |
-| Alpha 3 : fiabilisation et planificateur | Alpha 3 | 9/9 | 9/9 | 9/9 | 2/9 | 0/9 | 17/12/2026 16:16 |
-| Choix multicritère des bornes | Alpha 3 | 5/5 | 2/4 | 2/4 | 0/4 | 0/4 | 17/12/2026 15:10 |
-| Reprise de trajet | Alpha 3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 | 17/12/2026 15:56 |
-| Tests Android et qualité | Alpha 3 | 4/5 | 4/5 | 3/4 | 3/4 | — | 17/12/2026 15:10 |
-| Trafic (PR 50) | Alpha 4 | 3/3 | 2/2 | 2/2 | 0/2 | 0/2 | 17/12/2026 15:10 |
-| OBD2 | Alpha 4 | 4/4 | 4/4 | 4/4 | — | 0/4 | 17/12/2026 15:10 |
-| Android Auto | Alpha 3 | 3/3 | 3/3 | 1/3 | 0/3 | 0/3 | 17/12/2026 15:10 |
-| Péages | Alpha 3 | 2/2 | 2/2 | 2/2 | 0/2 | 0/2 | 17/12/2026 15:10 |
+- Tests automatiques : 1413 (libs/ev, app Robolectric, libs/car) verts sur b3cc9295 ; ktlint et detekt verts.
+- Captures Robolectric : `docs/design/alpha45/review-final/` (1048 + 278 paires avant/après 4.5.1 + stabilisation).
+- Émulateur : campagne unique avec carte réelle **à faire** (PC), protocole `campagne-pc/CAMPAGNE_GROUPEE_RECONNEXION.md` ; rotation de clé TEST ; capture réseau PR 72.
+- Téléphone S26 : 4.5.1 consolidée et reconnexion OBD2 (`docs/volt/OBD2_RECONNECT_TEST_S26.md`, 9 étapes).
+- Voiture : Hesdin réel, consommation Kona, OBD2 en roulant, Android Auto, comparaison départ / arrivée.
 
-Reporté : Comparer le profil Intelligent au standard sur 5 à 10 trajets avant d'en faire le défaut; Premier couloir calculé sans les cartes du trajet (743 km au lieu de 721 km vers Royan); Durée des calculs par les bornes : mesurer sur le S26 puis réduire; « Recharger d'abord à … » : distance par la route plutôt que ×1,35; Grilles des autres sociétés de péage ; noms des gares OSM sur 20 trajets; Gares en double dans le journal VoltTolls (cosmétique); Comparaison d'itinéraires et fiche de recharge sur Android Auto; Suggestion du véhicule par l'adaptateur ; confiance OBD2 d'après les relevés; Bison Futé et Predictive Traffic (PR 50); Smart Journey, pauses intelligentes; VoltNav Vehicle Intelligence; Trafic (PR 50) › Influence sur l'itinéraire; Android Auto › Coût et comparaison sur AA; Android Auto › Arrivée probable sur AA; Péages › Sanef et autres sociétés; Trafic (PR 50); OBD2
+## 6. Décisions en attente de Guillaume
+
+- D3 (réserve par tronçon au lieu du relèvement global) et D5 (seuil de l'appoint final, touche Hesdin) : changements d'algorithme.
+- Clé privée : Guillaume tape lui-même les commandes de `UPDATES_KEYS.md` §4 sur son PC (jamais dans le cloud), après l'essai de rotation ; accord de principe pour héberger les mises à jour sur le VPS (`/srv/voltnav-updates`).
+- Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@volt.hexoria.fr, empreintes de signature pour `assetlinks.json`.
+- Play : formulaire Sécurité des données après la capture réseau ; bascule du partage vers les liens VoltNav après mise en ligne de `/l/`.
+- Licences Bison Futé Action B/C (trafic).
+
+## 7. Feuille de route
+
+1. Alpha 4.5.2 : APK de référence, puis campagne émulateur unique (carte réelle) et essais S26 / voiture.
+2. Site en ligne (c351feed) avec les captures 4.5.1, puis démonstrateur régénéré avec D2.
+3. Capture réseau et dossier Play interne (proches).
+4. Planificateur : D4 puis D3 / D5 selon arbitrage ; intégration des correctifs moteur éprouvés transmis par le fil Maps.
+5. Mises à jour automatiques et signature privée.
+6. Alpha 5 : stratégies de recharge et optimisation énergétique.

@@ -25,11 +25,14 @@ const plainReason = (reason: string | undefined): string => {
   return code && text[code] ? text[code] : reason ?? 'pas de résultat validé par le moteur';
 };
 /** Results the site shows with a warning while the engine workstream analyses them. */
-const UNDER_REVIEW: { scenario: string; route: string; soc: number; season: string; note: string }[] = [
-  { scenario: 'annecy', route: 'motorway', soc: 80, season: 'summer', note: 'Résultat atypique, en cours d’analyse : en été, le moteur s’arrête plus tôt et plus souvent qu’en hiver sur ce trajet. Les autres niveaux de départ n’ont pas pu être calculés.' },
+const UNDER_REVIEW: { scenario: string; route: string; soc: number; season: string; vehicles: string[]; note: string }[] = [
+  {
+    scenario: 'annecy', route: 'motorway', soc: 80, season: 'summer', vehicles: ['peugeot-e208-2020', 'hyundai-kona-sx2-48'],
+    note: 'Résultat atypique, en cours d’analyse par l’équipe du moteur : en été, chaque recharge commence vers 30 à 40 % au lieu de descendre vers la réserve, la dernière monte plus haut que nécessaire, et les autres niveaux de départ (dont 100 %) n’ont pas pu être calculés. Le résultat est affiché tel que le moteur l’a produit.',
+  },
 ];
-const reviewNote = (s: { scenario: string; route: string; soc: number; season: string }) =>
-  UNDER_REVIEW.find((x) => x.scenario === s.scenario && x.route === s.route && x.soc === s.soc && x.season === s.season)?.note;
+const reviewNote = (s: { scenario: string; route: string; soc: number; season: string; vehicle: string }) =>
+  UNDER_REVIEW.find((x) => x.scenario === s.scenario && x.route === s.route && x.soc === s.soc && x.season === s.season && x.vehicles.includes(s.vehicle))?.note;
 const LABEL: Record<Key, string> = { scenario: 'Destination', route: 'Autoroutes', vehicle: 'Véhicule', soc: 'Batterie au départ', season: 'Saison' };
 const PRICE_SOURCE: Record<string, string> = { qualicharge: 'tarif publié', 'indicatif-dc': 'prix indicatif', 'indicatif-ac': 'prix indicatif' };
 const noUnit = (v: string) => v.replace(/\u202FkWh(\/100\u202Fkm)?$/, '');
@@ -230,16 +233,19 @@ export async function mount(root: HTMLElement): Promise<void> {
     const veh = data.vehicles.find((v) => v.id === s.vehicle);
     const cost = r.costEur;
     return `${flagsOf(r, s)}
-      <dl class="kpis">
-        <div class="kpi"><dt>Distance</dt><dd>${esc(fmtKm(r.distanceKm != null ? r.distanceKm * 1000 : null))}<small>${esc(ROUTE_LABELS[s.route] ?? '')}, par les bornes</small></dd></div>
+      <dl class="kpis kpis-main">
+        <div class="kpi arrival"><dt>Batterie à l’arrivée</dt><dd>${esc(fmtPct(r.arrivalPct))}<small>${r.arrivalPrudentPct != null ? `hypothèse prudente : ${esc(fmtPct(r.arrivalPrudentPct))}` : ''}</small></dd></div>
         <div class="kpi"><dt>Temps total</dt><dd>${esc(fmtDuration(totalSeconds(r)))}<small>dont ${esc(fmtDuration(r.driveS))} de conduite</small></dd></div>
         <div class="kpi"><dt>Recharges</dt><dd>${stops.length}<small>${stops.length ? `${esc(fmtDuration(r.chargeS))} à la borne` : 'aucune nécessaire'}</small></dd></div>
-        <div class="kpi arrival"><dt>Batterie à l’arrivée</dt><dd>${esc(fmtPct(r.arrivalPct))}<small>${r.arrivalPrudentPct != null ? `prudent : ${esc(fmtPct(r.arrivalPrudentPct))}` : ''}${veh ? ` · ${esc(veh.name)}` : ''}</small></dd></div>
-        <div class="kpi"><dt>Énergie consommée</dt><dd>${esc(fmtKwh(r.energyKwh))}<small>${season ? `${esc(season.label)}, ${season.outsideC ?? ''} °C` : ''}</small></dd></div>
-        <div class="kpi"><dt>Consommation moyenne</dt><dd>${kwhPer100(r) != null ? `${esc(fmtKwhPer100(kwhPer100(r)).replace(/\u202FkWh\/100\u202Fkm$/, ''))}<small>kWh/100 km</small>` : '<span class="unknown">inconnu</span>'}</dd></div>
         <div class="kpi"><dt>Payé aux bornes</dt><dd>${cost?.charging != null ? esc(fmtEur(cost.charging)) : '<span class="unknown">inconnu</span>'}<small>${stops.length ? plural(stops.length, 'recharge', 'recharges') : 'aucune recharge en route'}</small></dd></div>
+      </dl>
+      <details class="tech"><summary>Détails techniques : distance, énergie, consommation, coût total</summary>
+      <dl class="kpis kpis-tech">
+        <div class="kpi"><dt>Distance</dt><dd>${esc(fmtKm(r.distanceKm != null ? r.distanceKm * 1000 : null))}<small>${esc(ROUTE_LABELS[s.route] ?? '')}, par les bornes</small></dd></div>
+        <div class="kpi"><dt>Énergie consommée</dt><dd>${esc(fmtKwh(r.energyKwh))}<small>${season ? `${esc(season.label)}, ${season.outsideC ?? ''} °C` : ''}${veh ? ` · ${esc(veh.name)}` : ''}</small></dd></div>
+        <div class="kpi"><dt>Consommation moyenne</dt><dd>${kwhPer100(r) != null ? `${esc(fmtKwhPer100(kwhPer100(r)).replace(/\u202FkWh\/100\u202Fkm$/, ''))}<small>kWh/100 km</small>` : '<span class="unknown">inconnu</span>'}</dd></div>
         <div class="kpi"><dt>Coût énergétique total</dt><dd>${cost?.energyUsed != null ? esc(fmtEur(cost.energyUsed)) : '<span class="unknown">inconnu</span>'}<small>toute l’énergie du trajet</small></dd></div>
-      </dl>${costNotes}`;
+      </dl>${costNotes}</details>`;
   };
 
   const comparison = (s: Selection) => {
@@ -257,7 +263,18 @@ export async function mount(root: HTMLElement): Promise<void> {
     const head = (x: typeof A) => `<th role="columnheader" scope="col" class="col-${seasonClass(x.season)}${x.season.id === s.season ? ' is-detail' : ''}">${esc(x.season.label)}${x.season.outsideC != null ? `<small>${x.season.outsideC} °C</small>` : ''}</th>`;
     const missing = [A, B].filter((x) => !x.ok).map((x) => `<p class="flag">${esc(x.season.label)} : combinaison non calculée${x.result?.reason ? ` : ${esc(plainReason(x.result.reason))}` : ''}. Pas d’écart affiché.</p>`).join('');
     const ref = a ?? b;
-    return `${ref ? flagsOf(ref, s) : ''}${missing}
+    const card = (label: string, f: (r: DemoResult) => string, dv: string, sub?: (r: DemoResult) => string, arrival = false) => `
+      <div class="pk${arrival ? ' arrival' : ''}"><dt>${label}</dt><dd>
+        ${[A, B].map((x) => `<span class="pk-row ${seasonClass(x.season)}"><span class="pk-s">${esc(x.season.label)}</span><span class="pk-v">${x.ok && x.result ? esc(f(x.result)) : '<span class="unknown">non calculé</span>'}</span>${sub && x.ok && x.result ? `<small>${esc(sub(x.result))}</small>` : ''}</span>`).join('')}
+        <span class="pk-d${dv === 'identique' ? ' same' : ''}">${both ? `Écart : ${esc(dv)}` : 'Écart non calculé'}</span></dd></div>`;
+    const prio = `<dl class="pks">
+        ${card('Batterie à l’arrivée', (r) => fmtPct(r.arrivalPct), fmtDelta(d.arrivalPct, 'pct'), (r) => (r.arrivalPrudentPct != null ? `prudent : ${fmtPct(r.arrivalPrudentPct)}` : ''), true)}
+        ${card('Temps total', (r) => fmtDuration(totalSeconds(r)), fmtDelta(d.totalS, 'min'), (r) => `dont ${fmtDuration(r.chargeS ?? 0)} à la borne`)}
+        ${card('Recharges', (r) => String(r.stops?.length ?? 0), fmtDelta(d.stops, 'count'))}
+        ${card('Payé aux bornes', (r) => fmtEur(r.costEur?.charging), fmtDelta(d.charging, 'eur'))}
+      </dl>`;
+    return `${ref ? flagsOf(ref, s) : ''}${missing}${prio}
+      <details class="tech"><summary>Détails techniques : énergie, consommation, coûts, distance</summary>
       <div class="cmp-wrap"><table class="cmp" role="table">
         <caption class="visually-hidden">Même trajet, même voiture, même batterie au départ : ${esc(A.season.label)} et ${esc(B.season.label)}, et l’écart ${esc(B.season.label.toLowerCase())} moins ${esc(A.season.label.toLowerCase())}.</caption>
         <thead><tr role="row"><td role="cell" class="corner"></td>${head(A)}${head(B)}<th role="columnheader" scope="col" class="col-delta">Écart<small>${esc(B.season.label.toLowerCase())} − ${esc(A.season.label.toLowerCase())}</small></th></tr></thead>
@@ -272,7 +289,7 @@ export async function mount(root: HTMLElement): Promise<void> {
           ${row('Coût énergétique total', 'toute l’énergie du trajet', (r) => fmtEur(r.costEur?.energyUsed), fmtDelta(d.energyUsed, 'eur'))}
           ${row('Distance', 'par les bornes', (r) => fmtKm(r.distanceKm != null ? r.distanceKm * 1000 : null), fmtDelta(d.distanceKm, 'km'), true)}
         </tbody>
-      </table></div>${costNotes}`;
+      </table></div>${costNotes}</details>`;
   };
 
   /** Why the trip changes between the two seasons: only what the two engine results show. */
@@ -362,6 +379,11 @@ export async function mount(root: HTMLElement): Promise<void> {
         write(s);
       }
     }
+    const root0 = document.documentElement;
+    if (root0.dataset['voltSeason'] && root0.dataset['voltSeason'] !== s.season) {
+      root0.dataset['voltSeason'] = s.season;
+      document.dispatchEvent(new CustomEvent('volt:season', { detail: { season: s.season, from: 'demo' } }));
+    }
     adjust.hidden = !note;
     adjust.textContent = note;
     showCategory(s.scenario);
@@ -369,7 +391,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     const fd = new FormData(form);
     svg.dataset['theme'] = String(fd.get('theme') ?? 'night');
     const compare = fd.get('compare') === '1' && compareSeasons(data, s) !== undefined;
-    seasonLegend.textContent = compare ? 'Saison sur la carte' : 'Saison';
+    seasonLegend.textContent = compare ? 'Saison (carte)' : 'Saison';
     pinned = null;
     hideTip();
 
@@ -421,6 +443,10 @@ export async function mount(root: HTMLElement): Promise<void> {
   form.addEventListener('change', (e) => {
     const t = e.target;
     const name = t instanceof HTMLInputElement || t instanceof HTMLSelectElement ? t.name : '';
+    if (name === 'season') {
+      document.documentElement.dataset['voltSeason'] = String(read().season);
+      document.dispatchEvent(new CustomEvent('volt:season', { detail: { season: read().season, from: 'demo' } }));
+    }
     if (name === 'category' && t instanceof HTMLInputElement) {
       const next = firstOf(t.value, read());
       if (next) write(next);
@@ -430,6 +456,18 @@ export async function mount(root: HTMLElement): Promise<void> {
     void render(KEYS.includes(name as Key) ? (name as Key) : undefined);
   });
   window.addEventListener('resize', () => { if (pinned !== null) highlight(pinned); else hideTip(); });
+  // Season chosen in the first screen's answer card, before or after this demonstrator loaded.
+  const applySeason = (id: string | undefined) => {
+    const el = form.elements.namedItem('season');
+    if (!id || !(el instanceof RadioNodeList) || el.value === id || !data.seasons.some((x) => x.id === id)) return false;
+    el.value = id;
+    return true;
+  };
+  applySeason(document.documentElement.dataset['voltSeason']);
+  document.addEventListener('volt:season', (e) => {
+    const d = (e as CustomEvent<{ season: string; from: string }>).detail;
+    if (d.from !== 'demo' && applySeason(d.season)) void render('season');
+  });
   root.dataset['ready'] = 'true';
   await render();
 }

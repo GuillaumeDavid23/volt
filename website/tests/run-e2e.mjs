@@ -100,6 +100,19 @@ for (const [w, h] of VIEWPORTS) {
     if (now !== target || now === first) fail(`answer card: season ${first} -> ${now}, expected ${target}`);
     if ((await card.locator(`button[data-s="${target}"]`).getAttribute('aria-pressed')) !== 'true') fail('answer card: aria-pressed not updated');
     if (!/Simulation/.test(await card.innerText())) fail('answer card: simulation label missing');
+    // The demonstrator below follows the season chosen here, and the card follows the demonstrator.
+    const demo = page.locator('[data-demo]');
+    if (await demo.locator('form').count()) {
+      checks++;
+      await demo.scrollIntoViewIfNeeded();
+      await page.waitForSelector('[data-demo][data-ready="true"]', { timeout: 20000 });
+      const demoSeason = await page.evaluate(() => (document.querySelector('[data-demo] form').elements.namedItem('season')).value);
+      if (demoSeason !== target) fail(`season sync hero -> demo: ${demoSeason}, expected ${target}`);
+      await demo.locator(`input[name="season"][value="${first}"]`).check({ force: true });
+      await page.waitForTimeout(200);
+      const back = await card.locator(`button[data-s="${first}"]`).getAttribute('aria-pressed');
+      if (back !== 'true') fail(`season sync demo -> hero: card not on ${first}`);
+    }
     if (errors.length) fail(`answer card: console ${errors.join(' | ')}`);
   }
   await ctx.close();
@@ -166,6 +179,12 @@ for (const [w, h] of VIEWPORTS) {
       await page.locator('[data-demo] input[name=category][value=vacances]').check({ force: true });
       await page.locator('[data-demo] input[name=scenario][value=royan]').check({ force: true });
       await page.waitForTimeout(500);
+      // Four priority indicators first; the full table stays behind "Détails techniques" until opened.
+      checks++;
+      const pks = await page.locator('[data-demo] .pks .pk').count();
+      const closed = await page.locator('[data-demo] details.tech').evaluate((d) => !d.open).catch(() => false);
+      if (pks !== 4 || !closed) fail(`comparator: ${pks} priority indicators, details closed by default: ${closed}`);
+      await page.locator('[data-demo] details.tech > summary').click();
       checks++;
       const heads = await page.locator('[data-demo] .cmp thead th').allInnerTexts();
       if (heads.length !== 3 || !/été/i.test(heads[0]) || !/hiver/i.test(heads[1]) || !/écart/i.test(heads[2])) fail(`comparator: headers ${heads.join(' | ')}`);
@@ -204,6 +223,7 @@ for (const [w, h] of VIEWPORTS) {
       checks++;
       await page.locator('[data-demo] input[name=compare]').uncheck();
       await page.waitForTimeout(300);
+      await page.locator('[data-demo] details.tech > summary').click();
       const single = await page.locator('[data-demo] [data-out]').innerText();
       if (await page.locator('[data-demo] .cmp').count() || !/kWh\/100/.test(single)) fail('single view: comparator still shown or no kWh/100 km');
       if (errors.length) fail(`demonstrator V3 console: ${errors.join(' | ')}`);

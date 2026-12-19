@@ -65,10 +65,10 @@
     --paper-3: #d7e0ea;
     --ink: #0b1220;
     --ink-2: #3c4a60;
-    --ink-3: #5a6880;
+    --ink-3: #4b586e;
     --snow: #eef3f9;
-    --mist: #a9b7ca;
-    --steel: #8796ac;
+    --mist: #bccadb;
+    --steel: #9dacc1;
 
     --font: 'Roboto Flex', 'Roboto Flex Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -157,7 +157,7 @@
   .skip:focus { top: var(--space-4); }
 
   .rubric {
-    font-size: 0.78rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
+    font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--cyan); font-stretch: 100%;
   }
   .paper .rubric { color: var(--electric-ink); }

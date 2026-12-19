@@ -17,9 +17,7 @@ import imgMap from '../assets/landing/moteur-amiens-nuit.png';
 import phHero from '../assets/landing/photo-millau.jpg';
 import phCabin from '../assets/landing/photo-aa.webp';
 import phRoyan from '../assets/landing/photo-ete-cote.webp';
-import phRoad from '../assets/landing/photo-hero-route.webp';
 import phSomme from '../assets/landing/photo-somme.webp';
-import phPlug from '../assets/landing/photo-recharge.webp';
 
 const data = demo();
 const sel = data ? defaultSelection(data, { scenario: 'royan', route: 'motorway', soc: 80 }) : undefined;
@@ -137,10 +135,10 @@ const benefits = [
       </div>
 
       <article class="feat">
-        <div class="feat-media media-card">
-          <Picture class="plug" src={phRoad} alt="" formats={['webp']} fallbackFormat="jpg" widths={[600, 1000]} sizes="(min-width: 64rem) 34rem, 92vw" />
-          <div class="panel panel-prep"><Image src={imgPrep} alt="Préparation du trajet dans VoltNav : vers Amiens, 58 min, 63 km, environ 2,10 € d’énergie sans péage, 62 % au départ et 52 % à l’arrivée, aucune recharge nécessaire, Peugeot e-208." widths={[360, 720]} sizes="(min-width: 64rem) 22rem, 80vw" /></div>
-        </div>
+        <figure class="feat-media shot">
+          <div class="shot-screen"><Image src={imgPrep} alt="Préparation du trajet dans VoltNav : vers Amiens, 58 min, 63 km, environ 2,10 € d’énergie sans péage, 62 % au départ et 52 % à l’arrivée, aucune recharge nécessaire, Peugeot e-208." widths={[400, 800]} sizes="(min-width: 64rem) 26rem, 86vw" /></div>
+          <figcaption>Préparation du trajet · Alpha 4.5</figcaption>
+        </figure>
         <div class="feat-text">
           <p class="feat-n num">1</p>
           <h3>Planifier son trajet</h3>
@@ -150,7 +148,10 @@ const benefits = [
       </article>
 
       <article class="feat feat-rev">
-        <div class="feat-media media-phone"><Phone src={imgMap} alt="Carte de VoltNav de nuit sur Amiens, itinéraire en cyan du parc de la Hotoie au beffroi." width={280} /></div>
+        <figure class="feat-media shot">
+          <div class="shot-screen shot-map"><Image src={imgMap} alt="Carte de VoltNav de nuit sur Amiens, itinéraire en cyan du parc de la Hotoie au beffroi." widths={[400, 800]} sizes="(min-width: 64rem) 26rem, 86vw" /></div>
+          <figcaption>Carte de nuit · moteur de rendu de VoltNav</figcaption>
+        </figure>
         <div class="feat-text">
           <p class="feat-n num">2</p>
           <h3>Se laisser guider</h3>
@@ -160,10 +161,10 @@ const benefits = [
       </article>
 
       <article class="feat">
-        <div class="feat-media media-card">
-          <Picture class="plug" src={phPlug} alt="" formats={['webp']} fallbackFormat="jpg" widths={[600, 1000]} sizes="(min-width: 64rem) 34rem, 92vw" />
-          <div class="panel"><Image src={imgPanel} alt="Bandeau de guidage VoltNav : arrivée 02:25, 9 h 42 dont 2 h 17 de recharge, frise des arrêts, 14 % à la prochaine recharge, 15 % à l’arrivée." widths={[420, 840]} sizes="(min-width: 64rem) 26rem, 80vw" /></div>
-        </div>
+        <figure class="feat-media shot">
+          <div class="shot-screen"><Image src={imgPanel} alt="Bandeau de guidage VoltNav : arrivée 02:25, 9 h 42 dont 2 h 17 de recharge, frise des arrêts, 14 % à la prochaine recharge, 15 % à l’arrivée." widths={[400, 800]} sizes="(min-width: 64rem) 26rem, 86vw" /></div>
+          <figcaption>Bandeau de guidage · Alpha 4.5</figcaption>
+        </figure>
         <div class="feat-text">
           <p class="feat-n num">3</p>
           <h3>Recharger intelligemment</h3>
@@ -171,7 +172,7 @@ const benefits = [
           <ul class="ticks" role="list"><li>Niveau de sortie conseillé à chaque borne</li><li>Durée selon la puissance et la courbe de la voiture</li><li>Disponibilité des bornes affichée comme non garantie</li></ul>
         </div>
       </article>
-      <p class="shots-note">Écrans de l’application avec des données d’exemple. Les captures du téléphone arriveront avec la prochaine version.</p>
+      <p class="shots-note">Écrans de l’application avec des données d’exemple. Captures de l’Alpha 4.5 ; celles de la version 4.5.1 les remplaceront.</p>
     </div>
   </section>
 
@@ -316,12 +317,26 @@ const benefits = [
 
 <script>
   // Season switch of the answer card: shows the other real result, nothing is computed here.
+  // The season is shared with the demonstrator below (event 'volt:season' both ways).
   const card = document.querySelector<HTMLElement>('[data-answer]');
-  card?.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s]');
+  const showSeason = (id: string) => {
+    if (!card) return;
+    const b = card.querySelector<HTMLButtonElement>(`button[data-s="${id}"]`);
     if (!b) return;
     card.querySelectorAll<HTMLButtonElement>('button[data-s]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    card.querySelectorAll<HTMLElement>('[data-season]').forEach((x) => { x.hidden = x.dataset['season'] !== b.dataset['s']; });
+    card.querySelectorAll<HTMLElement>('[data-season]').forEach((x) => { x.hidden = x.dataset['season'] !== id; });
+  };
+  card?.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-s]');
+    const id = b?.dataset['s'];
+    if (!id) return;
+    showSeason(id);
+    document.documentElement.dataset['voltSeason'] = id;
+    document.dispatchEvent(new CustomEvent('volt:season', { detail: { season: id, from: 'hero' } }));
+  });
+  document.addEventListener('volt:season', (e) => {
+    const d = (e as CustomEvent<{ season: string; from: string }>).detail;
+    if (d.from !== 'hero') showSeason(d.season);
   });
 </script>
 
@@ -359,7 +374,7 @@ const benefits = [
   .hero h1 { font-size: clamp(3rem, 1.6rem + 6.5vw, 7rem); max-width: 10ch; color: #fff; }
   .q { color: var(--cyan); }
   .hero .lede { max-width: 38ch; color: #fff; font-size: var(--step-1); line-height: 1.4; }
-  .hero-credit { position: absolute; z-index: 2; right: var(--gutter); bottom: 0.6rem; font-size: 0.75rem; color: rgb(255 255 255 / 0.75); }
+  .hero-credit { position: absolute; z-index: 2; right: var(--gutter); bottom: 0.6rem; font-size: 0.8125rem; color: rgb(255 255 255 / 0.75); }
 
   .answer { justify-self: stretch; display: grid; gap: var(--space-3); padding: var(--space-5); border-radius: 18px; background: rgb(7 13 24 / 0.86); border: 1px solid rgb(255 255 255 / 0.14); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.6); max-width: 26rem; }
   .a-k { font-weight: 700; font-size: var(--step-1); }
@@ -391,12 +406,16 @@ const benefits = [
   .feat { display: grid; gap: var(--space-6); align-items: center; padding-block: clamp(1.5rem, 4vw, 3rem); }
   .feat + .feat { border-top: 1px solid var(--paper-3); }
   .feat-media { display: grid; place-items: center; }
-  .media-phone :global(.phone) { width: min(15rem, 62vw); }
-  .media-card { position: relative; border-radius: 20px; overflow: hidden; min-height: 20rem; }
-  .media-card :global(.plug) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .panel { position: relative; width: min(26rem, 86%); margin: 2.5rem auto; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px -18px rgb(0 0 0 / 0.6); }
-  .panel :global(img) { width: 100%; height: auto; }
-  .panel-prep { width: min(22rem, 80%); }
+  .shot { position: relative; margin: 0; display: grid; place-items: center; gap: var(--space-3); padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1.25rem, 4vw, 2.5rem) var(--space-4); border-radius: 22px; min-height: 19rem;
+    background: radial-gradient(90% 70% at 20% 10%, rgb(34 211 255 / 0.16), transparent 60%), radial-gradient(80% 60% at 90% 100%, rgb(83 216 161 / 0.12), transparent 60%), linear-gradient(160deg, #13284a, var(--night-900)); }
+  .shot::before { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, rgb(34 211 255 / 0.35), transparent); }
+  .shot-screen { position: relative; width: min(26rem, 100%); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.06); transition: transform .3s var(--ease-out); }
+  .shot:hover .shot-screen { transform: translateY(-3px); }
+  .shot-screen :global(img) { display: block; width: 100%; height: auto; }
+  .shot-map { aspect-ratio: 4 / 3; }
+  .shot-map :global(img) { height: 100%; object-fit: cover; object-position: 50% 55%; }
+  .shot figcaption { position: relative; font-size: 0.875rem; color: #d3dceb; }
+  @media (prefers-reduced-motion: reduce) { .shot-screen { transition: none; } .shot:hover .shot-screen { transform: none; } }
   .feat-text { display: grid; gap: var(--space-4); max-width: 34rem; }
   .feat-n { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff !important; font-weight: 800; }
   .feat h3 { font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.3rem); font-weight: 800; font-stretch: 85%; letter-spacing: -0.015em; }
@@ -457,7 +476,7 @@ const benefits = [
   .aa-fig { position: relative; margin: 0; border-radius: 22px; overflow: hidden; aspect-ratio: 1920 / 1277; box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.8); }
   .aa-fig :global(.aa-photo) { width: 100%; height: 100%; object-fit: cover; }
   .aa-slot { position: absolute; left: 25.3%; top: 33.5%; width: 34%; height: 32%; display: grid; place-items: center; padding: 0.5rem; text-align: center; font-size: clamp(0.7rem, 0.55rem + 0.5vw, 0.95rem); font-weight: 600; color: #fff; background: rgb(11 18 32 / 0.55); border: 1px dashed rgb(34 211 255 / 0.7); border-radius: 6px; }
-  .aa-fig figcaption { position: absolute; right: 0.8rem; bottom: 0.6rem; font-size: 0.72rem; color: rgb(255 255 255 / 0.8); text-shadow: 0 1px 4px rgb(0 0 0 / 0.8); }
+  .aa-fig figcaption { position: absolute; right: 0.8rem; bottom: 0.6rem; font-size: 0.8125rem; color: rgb(255 255 255 / 0.8); text-shadow: 0 1px 4px rgb(0 0 0 / 0.8); }
   @media (min-width: 64rem) { .aa-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
 
   /* Privacy */

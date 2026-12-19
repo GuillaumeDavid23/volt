@@ -15,7 +15,8 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   {data && sel ? (
     <>
       <div class="demo-grid">
-      <form class="controls" aria-label="Paramètres de la simulation">
+      <form class="controls" id="demo-form" aria-label="Paramètres de la simulation">
+        <p class="controls-title">Paramètres</p>
         <fieldset class="ctl ctl-cat">
           <legend>Type de trajet</legend>
           <div class="seg seg-cat">
@@ -57,7 +58,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
           </div>
           <p class="ctl-note" data-soc-note hidden></p>
         </fieldset>
-        <fieldset class="ctl">
+        <fieldset class="ctl ctl-half">
           <legend><span data-season-legend>Saison</span></legend>
           <div class="seg">
             {data.seasons.map((s) => (
@@ -65,7 +66,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
             ))}
           </div>
         </fieldset>
-        <fieldset class="ctl">
+        <fieldset class="ctl ctl-half">
           <legend>Autoroutes</legend>
           <div class="seg">
             {routeKeys.map((k) => (
@@ -76,13 +77,6 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
         <fieldset class="ctl ctl-view">
           <legend>Affichage</legend>
           <label class="check"><input type="checkbox" name="compare" value="1" checked /><span>Comparer été et hiver côte à côte</span></label>
-        </fieldset>
-        <fieldset class="ctl">
-          <legend>Carte</legend>
-          <div class="seg">
-            <label><input type="radio" name="theme" value="night" checked /><span>Nuit</span></label>
-            <label><input type="radio" name="theme" value="day" /><span>Jour</span></label>
-          </div>
         </fieldset>
       </form>
 
@@ -98,6 +92,11 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
           <div class="map-col">
             <p class="panel-title" data-map-title></p>
             <div class="map-box" data-draw style="--draw-ms: 1300ms">
+              <fieldset class="map-theme">
+                <legend class="visually-hidden">Fond de carte</legend>
+                <label><input type="radio" name="theme" value="night" form="demo-form" checked /><span>Nuit</span></label>
+                <label><input type="radio" name="theme" value="day" form="demo-form" /><span>Jour</span></label>
+              </fieldset>
               <svg id="demo-map" class="map" data-theme="night" viewBox="0 0 640 520" role="img" aria-labelledby="demo-map-title demo-map-desc" preserveAspectRatio="xMidYMid meet">
                 <title id="demo-map-title">Carte de l'itinéraire simulé</title>
                 <desc id="demo-map-desc">Chargement de l'itinéraire.</desc>
@@ -166,20 +165,54 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   @media (min-width: 75rem) {
     .demo-grid { grid-template-columns: minmax(17rem, 19rem) minmax(0, 1fr); gap: var(--space-7); align-items: start; }
     .controls {
-      grid-template-columns: 1fr; gap: var(--space-4); position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto;
-      padding: var(--space-5); border: 1px solid rgb(169 183 202 / 0.14); border-radius: var(--radius-l); background: var(--night-750);
+      grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-3); position: sticky; top: 4.75rem; max-height: calc(100vh - 5.25rem); overflow-y: auto;
+      padding: var(--space-4); border: 1px solid rgb(169 183 202 / 0.14); border-radius: var(--radius-l); background: var(--night-750);
       scrollbar-width: thin; scrollbar-color: var(--night-500) transparent;
     }
-    .controls .ctl-soc { grid-column: auto; }
+    .controls > * { grid-column: 1 / -1; }
+    .controls > .ctl-half { grid-column: auto; }
+    .controls .ctl-half .seg { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+    .controls .ctl-half .seg span { min-height: 2.25rem; }
+    .controls .ctl-half .seg small { display: inline; }
+    .controls .ctl-soc { grid-column: 1 / -1; }
+    .controls-title { display: none; }
     .controls .seg-cat small, .controls .seg-scn small { display: none; }
-    .controls .seg-cat span, .controls .seg-scn span { padding: 0.45rem 0.8rem; min-height: 2.5rem; }
+    .controls .seg-cat span, .controls .seg-scn span { padding: 0.35rem 0.7rem; min-height: 2.25rem; }
     .controls .seg-cat label { flex: 1 1 auto; }
     .controls .seg-scn label { flex: 1 1 8rem; }
-    .controls .seg span { min-height: 2.5rem; font-size: 0.9rem; }
+    .controls .seg span { min-height: 2.25rem; font-size: 0.9rem; padding-block: 0.3rem; }
+    .controls select { min-height: 2.4rem; }
+    .controls .check { min-height: 2.25rem; }
     .controls .seg-soc { gap: 4px; }
     .controls .seg-soc span { font-size: 0.82rem; padding-inline: 0; white-space: nowrap; }
     .controls legend, .controls .lbl { margin-bottom: var(--space-1); }
   }
+  .controls-title { font-size: var(--step-0); font-weight: 750; color: #fff; }
+  .map-theme { position: absolute; z-index: 1; top: 0.6rem; right: 0.6rem; display: flex; gap: 2px; padding: 3px; margin: 0; border: 0; border-radius: 999px; background: rgb(7 13 24 / 0.72); backdrop-filter: blur(6px); }
+  .map-theme label { position: relative; }
+  .map-theme input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .map-theme span { display: block; padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 650; color: var(--snow); }
+  .map-theme input:checked + span { background: var(--cyan); color: var(--cyan-ink); }
+  .map-theme input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
+  /* Four priority indicators, then the technical details on demand. */
+  .stage :global(.pks) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); }
+  .stage :global(.pk) { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border-radius: var(--radius-m); background: var(--night-750); border: 1px solid rgb(169 183 202 / 0.16); }
+  .stage :global(.pk dt) { font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mist); font-weight: 650; }
+  .stage :global(.pk dd) { margin: 0; display: grid; gap: var(--space-2); }
+  .stage :global(.pk-row) { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: var(--space-3); }
+  .stage :global(.pk-s) { font-size: 0.875rem; font-weight: 650; min-width: 3.2rem; }
+  .stage :global(.pk-row.summer .pk-s) { color: var(--amber); }
+  .stage :global(.pk-row.winter .pk-s) { color: var(--cyan); }
+  .stage :global(.pk-v) { font-size: var(--step-2); font-weight: 750; font-stretch: 75%; line-height: 1.05; font-variant-numeric: tabular-nums; text-align: right; }
+  .stage :global(.pk.arrival .pk-v) { color: var(--energy); }
+  .stage :global(.pk-row small) { grid-column: 1 / -1; text-align: right; color: var(--mist); font-size: 0.875rem; }
+  .stage :global(.pk-d) { justify-self: start; padding: 0.15rem 0.6rem; border-radius: 999px; background: rgb(34 211 255 / 0.1); color: var(--snow); font-size: 0.875rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stage :global(.pk-d.same) { background: rgb(169 183 202 / 0.1); color: var(--mist); }
+  .stage :global(.kpis-main) { margin-bottom: var(--space-4); }
+  .stage :global(.tech) { border-top: 1px solid rgb(169 183 202 / 0.16); padding-top: var(--space-3); }
+  .stage :global(.tech > summary) { cursor: pointer; font-weight: 650; color: var(--snow); padding-block: var(--space-2); }
+  .stage :global(.tech[open] > summary) { margin-bottom: var(--space-4); }
+  .stage :global(.kpis-tech) { margin-bottom: var(--space-2); }
   .check { display: flex; gap: var(--space-3); align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 600; font-size: 0.95rem; }
   .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--cyan); flex: none; margin: 0; }
   .check input:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
@@ -189,7 +222,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   .seg-cat label { flex: 1 1 12rem; }
   .seg-cat span { text-align: left; padding: 0.7rem 1rem; }
   .seg label[hidden] { display: none; }
-  legend, .lbl { font-size: 0.78rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); padding: 0; margin-bottom: var(--space-2); }
+  legend, .lbl { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); padding: 0; margin-bottom: var(--space-2); }
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .seg label { position: relative; flex: 1 1 auto; }
   .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
@@ -198,7 +231,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
     border: 1.5px solid var(--night-500); color: var(--snow); font-weight: 600; font-size: 0.95rem; line-height: 1.2; text-align: center;
     transition: background-color .15s, border-color .15s, color .15s;
   }
-  .seg small { font-weight: 500; color: var(--mist); font-size: 0.75rem; }
+  .seg small { font-weight: 500; color: var(--mist); font-size: 0.8125rem; }
   .seg-scn span { text-align: left; padding: 0.7rem 1rem; }
   .seg-scn small { order: 2; }
   .seg-scn label { flex: 1 1 14rem; }
@@ -223,10 +256,10 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   .mapstops { display: grid; gap: var(--space-5); align-items: start; }
   @media (min-width: 62rem) { .mapstops { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
   .map-col { display: grid; gap: var(--space-2); min-width: 0; }
-  .panel-title, .stage :global(.panel-title) { font-size: 0.78rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); }
+  .panel-title, .stage :global(.panel-title) { font-size: 0.8125rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mist); }
   .map-box { position: relative; border-radius: var(--radius-l); overflow: hidden; background: #142033; aspect-ratio: 640 / 520; }
   .map-box .map { width: 100%; height: 100%; transition: background-color .3s; }
-  .map-attr { position: absolute; left: 0.8rem; bottom: 0.5rem; font-size: 0.7rem; color: var(--mist); }
+  .map-attr { position: absolute; left: 0.8rem; bottom: 0.5rem; font-size: 0.8125rem; color: var(--mist); }
   .map-box:has(.map[data-theme='day']) .map-attr { color: var(--ink-2); }
   .results { min-width: 0; }
   .adjust { font-size: var(--step--1); color: var(--amber); border-left: 2px solid var(--amber); padding-left: var(--space-3); }
@@ -258,7 +291,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   .stage :global(.res-sub) { color: var(--mist); font-size: var(--step--1); }
   .stage :global(.kpis) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: var(--space-5) var(--space-4); }
   .stage :global(.kpi) { display: grid; gap: 0.15rem; align-content: start; }
-  .stage :global(.kpi dt) { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); font-weight: 600; }
+  .stage :global(.kpi dt) { font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); font-weight: 600; }
   .stage :global(.kpi dd) { margin: 0; font-size: var(--step-2); line-height: 1.05; font-variant-numeric: tabular-nums; font-stretch: 75%; font-weight: 750; letter-spacing: -0.01em; }
   .stage :global(.kpi dd small) { display: block; font-size: var(--step--1); font-weight: 500; font-stretch: 100%; color: var(--mist); letter-spacing: 0; margin-top: 0.35rem; line-height: 1.35; }
   .stage :global(.kpi.arrival dd) { color: var(--energy); }
@@ -270,10 +303,10 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   .stage :global(.cmp-wrap) { border: 1px solid rgb(169 183 202 / 0.16); border-radius: var(--radius-l); overflow: hidden; background: var(--night-750); }
   .stage :global(.cmp) { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .stage :global(.cmp th), .stage :global(.cmp td) { padding: 0.5rem 0.9rem; text-align: right; border-top: 1px solid rgb(169 183 202 / 0.1); vertical-align: baseline; }
-  .stage :global(.cmp thead th) { border-top: 0; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); font-weight: 650; padding-block: 0.8rem 0.6rem; }
+  .stage :global(.cmp thead th) { border-top: 0; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mist); font-weight: 650; padding-block: 0.8rem 0.6rem; }
   .stage :global(.cmp thead th small) { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; }
   .stage :global(.cmp th[scope=row]) { text-align: left; font-weight: 600; color: var(--snow); font-size: 0.92rem; }
-  .stage :global(.cmp th[scope=row] small) { display: inline; margin-left: 0.5rem; color: var(--mist); font-weight: 500; font-size: 0.75rem; }
+  .stage :global(.cmp th[scope=row] small) { display: inline; margin-left: 0.5rem; color: var(--mist); font-weight: 500; font-size: 0.8125rem; }
   .stage :global(.cmp td) { font-weight: 650; font-size: 1rem; white-space: nowrap; }
   .stage :global(.cmp .col-summer) { color: var(--amber); }
   .stage :global(.cmp .col-winter) { color: var(--cyan); }

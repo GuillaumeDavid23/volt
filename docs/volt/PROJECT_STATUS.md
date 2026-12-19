@@ -69,8 +69,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 - Tests automatiques : 1413 (libs/ev, app Robolectric, libs/car) verts sur b3cc9295 ; ktlint et detekt verts.
 - Captures Robolectric : `docs/design/alpha45/review-final/` (1048 + 278 paires avant/après 4.5.1 + stabilisation).
 - Émulateur : campagne unique avec carte réelle **à faire** (PC), protocole `campagne-pc/CAMPAGNE_GROUPEE_RECONNEXION.md` ; rotation de clé TEST ; capture réseau PR 72.
-- Téléphone S26 : 4.5.1 consolidée et reconnexion OBD2 (`docs/volt/OBD2_RECONNECT_TEST_S26.md`, 9 étapes).
-- Voiture : Hesdin réel, consommation Kona, OBD2 en roulant, Android Auto, comparaison départ / arrivée.
+- Téléphone S26 et voiture : **essai terrain unique** sur la 4.5.2 (`docs/volt/TERRAIN_ALPHA452.md`) : Bluetooth OBD2 (reprend les 9 étapes de `OBD2_RECONNECT_TEST_S26.md`), Android Auto, navigation, recharge (Hesdin, réserve), précision énergétique (labo « Prévision au départ et arrivée réelle »), télémétrie. Kona : pas de voiture à l'essai.
 
 ## 6. Décisions en attente de Guillaume
 

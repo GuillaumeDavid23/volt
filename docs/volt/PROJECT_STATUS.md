@@ -10,8 +10,8 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 | | |
 |---|---|
-| Version de référence | **Alpha 4.5.2 avec routage** : commit `36b94db2` = 4.5.1 `8f9910dc` (D2/D6) + reconnexion OBD2 (PR 73, `b3cc9295`) + correctifs de routage C++ du fil Maps (PR 70 `cca3b048`), branche `claude/project-thread-gm7j0x` (PR 69) |
-| APK de référence | `VoltNav-ALPHA452-routage-36b94db2-arm64.apk`, versionCode 30507718, SHA-256 `c67ca560a34c273ec93333a96303eb6a4702e2c4f7f527bf650b0a60b7367c74` (fichiers du projet, `alpha45/integration/apk/`). Bibliothèques natives entièrement recompilées : `liborganicmaps.so` Build ID `8e110c18…` (avant : `38b1abd2`), version non strippée à côté de l'APK. Tests : 1413 JVM/Robolectric verts (Kotlin inchangé depuis b3cc9295) + `routing_tests` complet vert sur 36b94db2. Contrôles de l'APK : marqueurs OBD2 (journal rfcomm), D2/D6 (`detourCheckAllowed`, `SHORTFALL_TOLERANCE_PERCENT`) et routage (journaux « VoltNav detour bound ») présents ; `release_guard verify-apk` OK |
+| Version de référence | **Alpha 4.5.2** : commit `843edd66` = `36b94db2` + 2 correctifs de la campagne émulateur (énergie simulée affichée « mesurée », message de gabarit répété) + client de mises à jour privées (versions de test) ; `36b94db2` = 4.5.1 `8f9910dc` (D2/D6) + reconnexion OBD2 (PR 73, `b3cc9295`) + correctifs de routage C++ du fil Maps (PR 70 `cca3b048`), branche `claude/project-thread-gm7j0x` (PR 69) |
+| APK de référence | `VoltNav-ALPHA452-843edd66-arm64.apk`, versionCode 30507903, SHA-256 `55472a678dbacb642ca480fec72ed783227d5de26ce936d61d2ff8815a75d965` (fichiers du projet, `alpha45/integration/apk/` ; l'APK 36b94db2 est dans `obsoletes/`). Natif identique à 36b94db2. Bibliothèques natives entièrement recompilées : `liborganicmaps.so` Build ID `8e110c18…` (avant : `38b1abd2`), version non strippée à côté de l'APK. Tests : 1413 JVM/Robolectric verts (Kotlin inchangé depuis b3cc9295) + `routing_tests` complet vert sur 36b94db2. Contrôles de l'APK : marqueurs OBD2 (journal rfcomm), D2/D6 (`detourCheckAllowed`, `SHORTFALL_TOLERANCE_PERCENT`) et routage (journaux « VoltNav detour bound ») présents ; `release_guard verify-apk` OK |
 | Versions précédentes | 4.5.2 sans routage `b3cc9295` (vc 30507697, SHA-256 `5dc1bee5…cf36`) et 4.5.1 `8f9910dc` (vc 30507590) : rangées dans `obsoletes/`. Aucune pré-release GitHub publiée pour elles |
 | Branche d'intégration | `claude/project-thread-gm7j0x` : toute correction finalisée y entre ; une seule APK de référence par version |
 | main | Inchangée depuis l'Alpha 2. Aucune fusion dans main sans validation de Guillaume |
@@ -68,6 +68,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 ## 5. Tests réalisés et validations terrain restantes
 
+- Campagne émulateur 4.5.2 (PC, 19/12, APK 36b94db2 recompilée x86_64) : 6 parcours (garage, trajet, trajet avec recharge, OBD2 simulé, recharge, changement de moteur) + recalcul hors itinéraire réussis, aucun plantage ; 2 défauts corrigés (843edd66) ; non concluant : temps réels (à chronométrer sur S26 : Amiens → La Flèche), cartes Oise/Eure-et-Loir absentes de l'émulateur, borne changée après redémarrage (53 → 58 min, à reproduire). Flows Maestro adaptés à la 4.5 sur le PC (patch non commité).
 - Tests automatiques : 1413 (libs/ev, app Robolectric, libs/car) verts sur b3cc9295 (Kotlin identique dans 36b94db2) ; routing_tests complet vert sur 36b94db2 ; ktlint et detekt verts.
 - Captures Robolectric : `docs/design/alpha45/review-final/` (1048 + 278 paires avant/après 4.5.1 + stabilisation).
 - Émulateur : campagne unique avec carte réelle **à faire** (PC), protocole `campagne-pc/CAMPAGNE_GROUPEE_RECONNEXION.md` ; rotation de clé TEST ; capture réseau PR 72.

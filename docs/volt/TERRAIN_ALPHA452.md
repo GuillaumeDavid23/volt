@@ -2,7 +2,7 @@
 
 Un seul protocole pour la journée d'essai : Bluetooth OBD2, Android Auto, navigation, précision énergétique et télémétrie. Il remplace, pour cette version, `ROAD_TEST_CHECKLIST.md` et `OBD2_RECONNECT_TEST_S26.md` (dont il reprend les étapes).
 
-- **APK** : `VoltNav-ALPHA452-routage-36b94db2-arm64.apk` (versionCode 30507718, SHA-256 `c67ca560a34c273ec93333a96303eb6a4702e2c4f7f527bf650b0a60b7367c74`), dossier projet `alpha45/integration/apk/`. Elle contient le routage corrigé du fil Maps (demi-tours, longue distance).
+- **APK** : `VoltNav-ALPHA452-843edd66-arm64.apk` (versionCode 30507903, SHA-256 `55472a678dbacb642ca480fec72ed783227d5de26ce936d61d2ff8815a75d965`), dossier projet `alpha45/integration/apk/`. Elle contient le routage corrigé du fil Maps (demi-tours, longue distance) et les deux correctifs de la campagne émulateur 4.5.2 (énergie du simulateur OBD2 marquée « simulée », message de gabarit seulement en cas de conflit). Natif identique à 36b94db2 (Build ID `8e110c18`).
 - **Matériel** : S26 Ultra, e-208 (2020), boîtier Vgate « Android-Vlink » (Bluetooth classique), câble Android Auto.
 - **Durée** : ~45 min à l'arrêt (bloc B) + un trajet d'au moins 30 min avec Android Auto (blocs C à E), idéalement un second trajet avec une recharge prévue.
 - **Ce qui est déjà acquis avant l'essai** : tout est **développé** et couvert par 1 413 tests unitaires ; rien de cette version n'est encore **validé en voiture** ni **dans Android Auto**. Les colonnes « Niveau » disent ce que l'essai doit faire passer à V (voiture) ou AA (Android Auto).

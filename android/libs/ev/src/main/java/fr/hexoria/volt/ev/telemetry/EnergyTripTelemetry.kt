@@ -102,13 +102,8 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     fun tick(nowMs: Long, soc: TripSoc?, prediction: TripPrediction?): Boolean {
         val trip = tripId ?: return false
         soc?.let { lastSoc = it }
-        prediction?.remainingM?.let {
-            if (routeM == null) routeM = it
-            val before = lastRemainingM
-            if (before == null || kotlin.math.abs(it - before) > STILL_M) lastMoveMs = nowMs
-            lastRemainingM = it
-        }
-        if ((lastRemainingM ?: Double.MAX_VALUE) <= ARRIVED_M && nowMs - lastMoveMs >= PARKED_MS) {
+        prediction?.remainingM?.let { remaining(nowMs, it) }
+        if (parkedAtDestination(nowMs)) {
             end(trip, nowMs, null, null, ENDED_PARKED)
             return false
         }
@@ -124,6 +119,16 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         initialSent = true
         return first
     }
+
+    private fun remaining(nowMs: Long, m: Double) {
+        if (routeM == null) routeM = m
+        val before = lastRemainingM
+        if (before == null || kotlin.math.abs(m - before) > STILL_M) lastMoveMs = nowMs
+        lastRemainingM = m
+    }
+
+    private fun parkedAtDestination(nowMs: Long) =
+        (lastRemainingM ?: Double.MAX_VALUE) <= ARRIVED_M && nowMs - lastMoveMs >= PARKED_MS
 
     /** The route was built again while navigating ([fromChargePlan]: VoltNav's charging stops changed). */
     @Synchronized

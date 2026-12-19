@@ -26,10 +26,7 @@ const plainReason = (reason: string | undefined): string => {
 };
 /** Results the site shows with a warning while the engine workstream analyses them. */
 const UNDER_REVIEW: { scenario: string; route: string; soc: number; season: string; vehicles: string[]; note: string }[] = [
-  {
-    scenario: 'annecy', route: 'motorway', soc: 80, season: 'summer', vehicles: ['peugeot-e208-2020', 'hyundai-kona-sx2-48'],
-    note: 'Résultat atypique, en cours d’analyse par l’équipe du moteur : en été, chaque recharge commence vers 30 à 40 % au lieu de descendre vers la réserve, la dernière monte plus haut que nécessaire, et les autres niveaux de départ (dont 100 %) n’ont pas pu être calculés. Le résultat est affiché tel que le moteur l’a produit.',
-  },
+  // Amiens -> Annecy in summer (e-208 2020, Kona): fixed in the engine by 8f9910dc (detours checked on every replan).
 ];
 const reviewNote = (s: { scenario: string; route: string; soc: number; season: string; vehicle: string }) =>
   UNDER_REVIEW.find((x) => x.scenario === s.scenario && x.route === s.route && x.soc === s.soc && x.season === s.season && x.vehicles.includes(s.vehicle))?.note;

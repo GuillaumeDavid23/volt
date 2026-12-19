@@ -185,7 +185,6 @@ class TripSim(
     private var planCorridor: RouteCorridor? = null
     private var lastPlan: ChargePlan? = null
     private val excluded = LinkedHashSet<String>()
-    private var detourReplanFor: Int? = null
     private var currentStops: List<ChargeStop> = emptyList()
     private var currentRoute: BuiltRoute? = null
     private var currentCorridor: RouteCorridor? = null
@@ -400,11 +399,11 @@ class TripSim(
     // VoltTripPrep.badDetours
     private fun badDetours(gen: Int, corridor: RouteCorridor, plan: ChargePlan, placed: List<Double>): Boolean {
         val base = planCorridor ?: return false
-        if (detourReplanFor == gen) return false
+        if (!prep.detourCheckAllowed(gen)) return false
         val detours = RoadDetours.perStop(plan.stops.map { it.stationOnRoute.routeKm }, placed, base.lengthKm, corridor.lengthKm)
         val bad = RoadDetours.excessive(detours, plan.stops.map { it.stationOnRoute.detourKm })
         if (bad.isEmpty()) return false
-        detourReplanFor = gen
+        prep.detourReplanned(gen)
         bad.forEach { excluded += plan.stops[it].stationOnRoute.station.id }
         log += "left out ${bad.size} chargers with a long road detour"
         prep.replanning(gen)

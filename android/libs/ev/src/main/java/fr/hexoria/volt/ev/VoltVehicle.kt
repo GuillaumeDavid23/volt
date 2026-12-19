@@ -10,6 +10,7 @@ import fr.hexoria.volt.ev.energy.InTripEstimate
 import fr.hexoria.volt.ev.energy.OutsideTemperature
 import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
 import fr.hexoria.volt.ev.energy.SocSource
+import fr.hexoria.volt.ev.energy.SteadyArrival
 import fr.hexoria.volt.ev.energy.VehicleEnergyParams
 import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.range.LearnedConsumption
@@ -68,6 +69,7 @@ object VoltVehicle {
             estimator = build(null, 1.0)
             consumptionLearned = false
             tripEnergy.reset()
+            steadyArrival.reset()
         }
         provider = newProvider
         newProvider?.start()
@@ -105,6 +107,12 @@ object VoltVehicle {
     @JvmField
     val tripEnergy = InTripEnergy(ArrivalEstimate.LOW_ARRIVAL_SOC_PERCENT)
 
+    /** The arrival shown while navigating, held against sub-point wander ([SteadyArrival]). */
+    private val steadyArrival = SteadyArrival()
+
+    @Volatile
+    private var navigating = false
+
     /** Remaining route segments for the arrival estimate, set by the app during navigation; null = flat estimate. */
     @Volatile
     @JvmStatic
@@ -138,6 +146,7 @@ object VoltVehicle {
         environment = EnergyEnvironment()
         routeAhead = null
         tripEnergy.reset()
+        steadyArrival.reset()
         estimator = build(null, 1.0)
         consumptionLearned = false
     }
@@ -153,6 +162,8 @@ object VoltVehicle {
      */
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        navigating = active
+        steadyArrival.reset()
         tripEnergy.reset()
         lastInTrip = null
         setEnvironment(environment.copy(cabinCold = !active, departureMs = nowMs))
@@ -207,7 +218,10 @@ object VoltVehicle {
      * closes its window on the old route, so a prediction is never compared with another route's distance.
      */
     @JvmStatic
-    fun routeChanged() = tripEnergy.routeChanged()
+    fun routeChanged() {
+        tripEnergy.routeChanged()
+        steadyArrival.reset()
+    }
 
     /** [e] with the car's outside temperature when it is reliable and recent ([OutsideTemperature]). */
     private fun withOutside(e: EnergyConsumptionEstimator, battery: BatteryState?, nowMs: Long) =
@@ -424,7 +438,9 @@ object VoltVehicle {
         ): ArrivalEstimate? {
             val simulated = battery.origin == DataOrigin.SIMULATED
             if (chargingStopsAhead) return ArrivalEstimate.ChargingPlanned(simulated)
-            val (arrival, prudent) = arrivalPair(battery, remainingKm, remainingS) ?: return null
+            val pair = arrivalPair(battery, remainingKm, remainingS) ?: return null
+            // Guidance only: a route preview or a comparison is never held to another route's figure.
+            val (arrival, prudent) = if (navigating) steadyArrival.steady(pair.first, pair.second) else pair
             return ArrivalEstimate.of(arrival, battery.socPercent, simulated, prudent)
         }
 

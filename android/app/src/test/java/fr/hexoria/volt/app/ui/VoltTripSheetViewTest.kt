@@ -41,6 +41,10 @@ class VoltTripSheetViewTest {
     /** Visible text with no-break and narrow spaces as plain spaces (locale data differs between JDKs). */
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString().replace(Regex("[\u00A0\u202F]"), " ")
 
+    private fun View.pills(): List<String> = findViewById<android.view.ViewGroup>(R.id.volt_trip_alt_delta).let { g ->
+        (0 until g.childCount).map { (g.getChildAt(it) as TextView).text.toString().replace('\u00A0', ' ') }
+    }
+
     private fun View.timeline(): List<View> =
         findViewById<LinearLayout>(R.id.volt_trip_timeline).let { l -> (0 until l.childCount).map(l::getChildAt) }
 
@@ -70,11 +74,14 @@ class VoltTripSheetViewTest {
         assertTrue(list.getChildAt(0).isSelected)
         assertEquals("Le plus rapide", list.getChildAt(0).text(R.id.volt_trip_alt_tag))
         assertEquals("Sans péage", list.getChildAt(1).text(R.id.volt_trip_alt_tag))
+        // B against the shown A: one pill per difference, its own figures below.
+        assertEquals("Par rapport à A", list.getChildAt(1).text(R.id.volt_trip_alt_vs))
         assertEquals(
-            "+24 min · −3,20 € · +1 recharge",
-            list.getChildAt(1).text(R.id.volt_trip_alt_delta),
+            listOf("+24 min", "−3,20 €", "1 recharge de plus", "−17 km", "+2 points à l'arrivée"),
+            list.getChildAt(1).pills(),
         )
-        assertFalse(list.getChildAt(0).findViewById<View>(R.id.volt_trip_alt_delta).visibility == View.VISIBLE)
+        assertEquals("arr. 02:49 · 17 % à l'arrivée", list.getChildAt(1).text(R.id.volt_trip_alt_arrival))
+        assertFalse(list.getChildAt(0).findViewById<View>(R.id.volt_trip_alt_compare).visibility == View.VISIBLE)
     }
 
     @Test

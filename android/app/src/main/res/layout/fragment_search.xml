@@ -3,6 +3,7 @@
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/MwmWidget.Floating"
   xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
   android:background="?windowBackgroundForced">
@@ -38,6 +39,10 @@
         style="@style/MwmWidget.TabLayout"
         android:layout_width="match_parent"
         android:layout_height="@dimen/tabs_height"
+        app:tabIndicatorColor="@color/volt_cyan"
+        app:tabPaddingStart="@dimen/volt_space_xs"
+        app:tabPaddingEnd="@dimen/volt_space_xs"
+        app:tabTextAppearance="@style/Volt.A451.SearchTabText"
         android:elevation="@dimen/appbar_elevation" />
       <View
         android:id="@+id/tabs_divider"

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Alpha 4.5.1 route comparison: differences of a route with the shown one. -->
+  <string name="volt_a451_vs">Compared with %1$s</string>
+  <string name="volt_a451_km_more">+%1$d km</string>
+  <string name="volt_a451_km_less">−%1$d km</string>
+  <plurals name="volt_a451_soc_more">
+    <item quantity="one">+%d point on arrival</item>
+    <item quantity="other">+%d points on arrival</item>
+  </plurals>
+  <plurals name="volt_a451_soc_less">
+    <item quantity="one">−%d point on arrival</item>
+    <item quantity="other">−%d points on arrival</item>
+  </plurals>
+  <string name="volt_a451_arrival">arr. %1$s</string>
+</resources>

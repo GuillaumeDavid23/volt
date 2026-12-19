@@ -7,6 +7,7 @@ import android.text.format.DateFormat
 import android.text.style.TextAppearanceSpan
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -14,7 +15,6 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
@@ -26,7 +26,6 @@ import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.EnergyStatus
 import fr.hexoria.volt.ev.trip.PrepEnergy
 import fr.hexoria.volt.ev.trip.PrepState
-import fr.hexoria.volt.ev.trip.RouteCardGrid
 import fr.hexoria.volt.ev.trip.TripComparison
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripSheet
@@ -158,8 +157,12 @@ object VoltTripSheetView {
         facts.text = if (option.stopCount == 0) {
             null
         } else {
-            ctx.resources.getQuantityString(R.plurals.volt_trip_stops, option.stopCount, option.stopCount) + SEP +
-                ctx.getString(R.string.volt_prep_charge_time, duration(ctx, option.chargeS))
+            items(
+                listOf(
+                    ctx.resources.getQuantityString(R.plurals.volt_trip_stops, option.stopCount, option.stopCount),
+                    ctx.getString(R.string.volt_prep_charge_time, duration(ctx, option.chargeS)),
+                ),
+            )
         }
         energy.text = listOfNotNull(
             VoltRouteCost.energyText(ctx, option.energyCost),
@@ -298,13 +301,14 @@ object VoltTripSheetView {
     @JvmStatic
     fun summaryOf(header: View): View = header.rootView.findViewById(R.id.volt_trip_summary) ?: header
 
-    /** « 9 h 42 » in the headline size, then «  681 km · arr. 15:15 » smaller on the same line. */
+    /** « 9 h 42 » in the headline size, then « 681 km · arr. 15:15 » smaller on the same line or the next. */
     private fun total(ctx: Context, seconds: Long, km: Double, arrival: String?): CharSequence {
         val text = SpannableStringBuilder(duration(ctx, seconds.toDouble()))
         val start = text.length
         val rest = arrival?.let { ctx.getString(R.string.volt_prep_km_arrival, km.roundToInt(), it) }
             ?: ctx.getString(R.string.volt_trip_km, km.roundToInt())
-        text.append(NBSP).append(NBSP).append(rest)
+        // The distance and arrival go under the duration as one block when the line is too narrow, never split.
+        text.append(NBSP).append(' ').append(items(rest.split(SEP)))
         text.setSpan(
             TextAppearanceSpan(ctx, R.style.Volt_TextAppearance_Unit),
             start,
@@ -379,14 +383,12 @@ object VoltTripSheetView {
         details.findViewById<View>(R.id.volt_trip_alternatives_title).isVisible = cards.isNotEmpty()
         list.isVisible = cards.isNotEmpty()
         list.removeAllViews()
-        val shownId = input.sheet?.shown?.id
+        val shown = input.sheet?.shown
+        val shownLetter = cards.indexOfFirst { it.option.id == shown?.id }.takeIf { it >= 0 }?.let(::letter)
         val inflater = LayoutInflater.from(ctx)
-        val config = ctx.resources.configuration
-        // Four figures in a row, or 2 × 2 with a large font (A3 hybrid responsive checks).
-        val columns = RouteCardGrid.columns(config.fontScale, config.screenWidthDp)
         cards.forEachIndexed { i, card ->
             val o = card.option
-            val isShown = o.id == shownId
+            val isShown = o.id == shown?.id
             val row = inflater.inflate(R.layout.volt_trip_alternative, list, false)
             row.findViewById<TextView>(R.id.volt_prep_alt_letter).text = letter(i)
             row.findViewById<TextView>(R.id.volt_trip_alt_tag).apply {
@@ -395,28 +397,21 @@ object VoltTripSheetView {
                 tag?.let(::setText)
             }
             row.findViewById<TextView>(R.id.volt_trip_alt_title).text = duration(ctx, o.totalS)
-            grid(row, columns == 2)
-            bindCells(row, o, input)
-            row.findViewById<TextView>(R.id.volt_trip_alt_text).text = listOf(
-                ctx.getString(R.string.volt_trip_km, o.distanceKm.roundToInt()),
-                tollCard(ctx, o.toll),
-            ).joinToString(SEP)
+            val vs = card.vsShown
+            row.findViewById<View>(R.id.volt_trip_alt_compare).isVisible = vs != null && shown != null
+            if (vs != null && shown != null) {
+                row.findViewById<TextView>(R.id.volt_trip_alt_vs).apply {
+                    isVisible = shownLetter != null
+                    text = shownLetter?.let { ctx.getString(R.string.volt_a451_vs, it) }
+                }
+                bindDeltas(row.findViewById(R.id.volt_trip_alt_delta), deltas(ctx, vs, o, shown))
+            }
+            bindFacts(row, o, input)
             row.findViewById<TextView>(R.id.volt_prep_alt_verdict).apply {
                 val problem = o.energy != EnergyStatus.WithinReserve || !o.feasible
-                val line = cardEnergy(ctx, o).takeIf { problem || !o.checked }
-                isVisible = line != null
-                text = line
-                setTextColor(
-                    ContextCompat.getColor(
-                        ctx,
-                        if (problem) R.color.volt_warning else R.color.volt_on_surface_secondary,
-                    ),
-                )
-            }
-            row.findViewById<TextView>(R.id.volt_trip_alt_delta).apply {
-                val line = card.vsShown?.let { delta(ctx, it) }
-                isVisible = line != null
-                text = line
+                isVisible = problem
+                text = cardEnergy(ctx, o).takeIf { problem }
+                setTextColor(ContextCompat.getColor(ctx, R.color.volt_warning))
             }
             row.isSelected = isShown
             row.contentDescription = null
@@ -426,36 +421,80 @@ object VoltTripSheetView {
         }
     }
 
-    /** One row of four figures, or two rows of two ([twoByTwo]). */
-    private fun grid(row: View, twoByTwo: Boolean) {
-        row.findViewById<LinearLayout>(R.id.volt_prep_alt_cells).orientation =
-            if (twoByTwo) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-        val gap = row.resources.getDimensionPixelSize(R.dimen.volt_space_s)
-        listOf(R.id.volt_prep_alt_row1, R.id.volt_prep_alt_row2).forEachIndexed { i, id ->
-            row.findViewById<View>(id).updateLayoutParams<LinearLayout.LayoutParams> {
-                width = if (twoByTwo) LinearLayout.LayoutParams.MATCH_PARENT else 0
-                weight = if (twoByTwo) 0f else 1f
-                topMargin = if (twoByTwo && i == 1) gap else 0
-            }
-        }
-    }
-
-    /** Arrival, charges, level on arrival and energy of one route card. */
-    private fun bindCells(row: View, o: TripOption, input: Input) {
+    /**
+     * « arr. 02:49 · 17 % à l'arrivée », then « 4 recharges · 3 h 02 de charge · ≈ 35,20 € · 664 km · sans péage ».
+     * Each item keeps its words together (no-break spaces): the lines wrap between items, never inside one.
+     */
+    private fun bindFacts(row: View, o: TripOption, input: Input) {
         val ctx = row.context
-        row.findViewById<TextView>(R.id.volt_prep_alt_arrival).text = clock(ctx, o.arrivalMs(input.nowMs))
-        row.findViewById<TextView>(R.id.volt_prep_alt_charges).text = if (o.stopCount == 0) {
-            ctx.getString(R.string.volt_prep_charges_none)
-        } else {
-            ctx.getString(R.string.volt_prep_charges_value, o.stopCount, duration(ctx, o.chargeS))
-        }
-        row.findViewById<TextView>(R.id.volt_prep_alt_soc).apply {
-            text = o.arrivalSocPercent?.let { ctx.getString(R.string.volt_percent, it.roundToInt().coerceAtLeast(0)) }
-                ?: DASH
+        val soc = o.arrivalSocPercent?.roundToInt()?.coerceAtLeast(0)
+        row.findViewById<TextView>(R.id.volt_trip_alt_arrival).apply {
+            text = items(
+                listOfNotNull(
+                    ctx.getString(R.string.volt_a451_arrival, clock(ctx, o.arrivalMs(input.nowMs))),
+                    soc?.let { ctx.getString(R.string.volt_trip_arrival_soc, it) },
+                ),
+            )
             val low = o.energy is EnergyStatus.BelowReserve
             setTextColor(ContextCompat.getColor(ctx, if (low) R.color.volt_warning else R.color.volt_on_surface))
         }
-        row.findViewById<TextView>(R.id.volt_prep_alt_energy).text = cost(ctx, o.energyCost)
+        val stops = if (o.stopCount == 0) {
+            ctx.getString(R.string.volt_trip_no_stop)
+        } else {
+            ctx.resources.getQuantityString(R.plurals.volt_trip_stops, o.stopCount, o.stopCount)
+        }
+        // A route not built yet is the planner's estimate, and says so where its charges are.
+        val charges = if (o.checked) stops else ctx.getString(R.string.volt_trip_card_estimate, stops)
+        row.findViewById<TextView>(R.id.volt_trip_alt_text).text = items(
+            listOfNotNull(
+                charges,
+                o.chargeS.takeIf { o.stopCount > 0 }
+                    ?.let { ctx.getString(R.string.volt_prep_charge_time, duration(ctx, it)) },
+                cost(ctx, o.energyCost),
+                ctx.getString(R.string.volt_trip_km, o.distanceKm.roundToInt()),
+                tollCard(ctx, o.toll),
+            ),
+        )
+    }
+
+    /**
+     * Items joined by « · », the separator never starting a line, and each figure kept with its unit (« 3 h 02 »,
+     * « 664 km », « ≈ 35,20 € »): narrow lines wrap between words, never inside a figure.
+     */
+    private fun items(parts: List<String>): String = parts.joinToString("$NBSP· ") { part ->
+        part.indices.joinToString("") { i ->
+            val c = part[i]
+            val glued = c == ' ' && (sticky(part.getOrNull(i - 1)) || sticky(part.getOrNull(i + 1)))
+            if (glued) NBSP.toString() else c.toString()
+        }
+    }
+
+    private fun sticky(c: Char?): Boolean = c != null && (c.isDigit() || c in "≈€%→")
+
+    /** One difference of a route with the shown one; [gain] true in its favour, false against, null neutral. */
+    data class Delta(val text: String, val gain: Boolean?)
+
+    private fun bindDeltas(group: ViewGroup, deltas: List<Delta>) {
+        group.removeAllViews()
+        val inflater = LayoutInflater.from(group.context)
+        deltas.forEach { d ->
+            val pill = inflater.inflate(R.layout.volt_a451_delta_pill, group, false) as TextView
+            pill.text = d.text.replace(' ', NBSP)
+            when (d.gain) {
+                true -> {
+                    pill.setBackgroundResource(R.drawable.bg_volt_a451_delta_gain)
+                    pill.setTextColor(ContextCompat.getColor(group.context, R.color.volt_success))
+                }
+
+                false -> {
+                    pill.setBackgroundResource(R.drawable.bg_volt_a451_delta_loss)
+                    pill.setTextColor(ContextCompat.getColor(group.context, R.color.volt_warning))
+                }
+
+                null -> Unit
+            }
+            group.addView(pill)
+        }
     }
 
     /** A, B, C… in the router's order, as the labels on the map. */
@@ -510,34 +549,60 @@ object VoltTripSheetView {
         is Money.Unknown -> ctx.getString(R.string.volt_trip_card_cost_unknown)
     }
 
-    /** This route against the shown one: « +24 min · −3,20 € · +1 recharge »; « équivalent » when nothing matters. */
-    fun delta(ctx: Context, c: TripComparison): String {
-        if (c.equivalent) return ctx.getString(R.string.volt_trip_delta_same)
+    /**
+     * The card's route [o] against the [shown] one ([c] is their comparison): time, energy cost, charges, then distance
+     * and level on arrival, each only when it differs enough to matter; « équivalent » when nothing does.
+     */
+    fun deltas(ctx: Context, c: TripComparison, o: TripOption, shown: TripOption): List<Delta> {
+        val out = mutableListOf<Delta>()
         // minutesSaved > 0: this card is faster than the shown route.
-        return listOfNotNull(
-            c.minutesSaved.takeIf { c.timeMatters }?.let {
-                if (it > 0) {
-                    ctx.getString(R.string.volt_trip_delta_min_less, it)
-                } else {
-                    ctx.getString(R.string.volt_trip_delta_min_more, -it)
-                }
-            },
-            c.energyEurMore.takeIf { c.costMatters }?.let {
-                val eur = VoltRouteCost.euros(ctx, abs(it))
-                if (it > 0) {
-                    ctx.getString(R.string.volt_trip_delta_eur_more, eur)
-                } else {
-                    ctx.getString(R.string.volt_trip_delta_eur_less, eur)
-                }
-            },
-            c.extraStops.takeIf { it != 0 }?.let {
-                if (it > 0) {
-                    ctx.resources.getQuantityString(R.plurals.volt_trip_delta_stops_more, it, it)
-                } else {
-                    ctx.resources.getQuantityString(R.plurals.volt_trip_delta_stops_less, -it, -it)
-                }
-            },
-        ).joinToString(SEP).ifEmpty { ctx.getString(R.string.volt_trip_delta_same) }
+        val minutes = c.minutesSaved
+        if (c.timeMatters) {
+            out += if (minutes > 0) {
+                Delta(ctx.getString(R.string.volt_trip_delta_min_less, minutes), true)
+            } else {
+                Delta(ctx.getString(R.string.volt_trip_delta_min_more, -minutes), false)
+            }
+        }
+        val eur = c.energyEurMore
+        if (c.costMatters && eur != null) {
+            val text = VoltRouteCost.euros(ctx, abs(eur))
+            out += if (eur > 0) {
+                Delta(ctx.getString(R.string.volt_trip_delta_eur_more, text), false)
+            } else {
+                Delta(ctx.getString(R.string.volt_trip_delta_eur_less, text), true)
+            }
+        }
+        val stops = c.extraStops
+        if (stops != 0) {
+            val res = if (stops > 0) R.plurals.volt_trip_delta_stops_more else R.plurals.volt_trip_delta_stops_less
+            out += Delta(ctx.resources.getQuantityString(res, abs(stops), abs(stops)), stops < 0)
+        }
+        val km = (o.distanceKm - shown.distanceKm).roundToInt()
+        if (km != 0) {
+            out +=
+                Delta(
+                    ctx.getString(
+                        if (km >
+                            0
+                        ) {
+                            R.string.volt_a451_km_more
+                        } else {
+                            R.string.volt_a451_km_less
+                        },
+                        abs(km),
+                    ),
+                    null,
+                )
+        }
+        val mine = o.arrivalSocPercent?.roundToInt()?.coerceAtLeast(0)
+        val theirs = shown.arrivalSocPercent?.roundToInt()?.coerceAtLeast(0)
+        if (mine != null && theirs != null && mine != theirs) {
+            val points = mine - theirs
+            val res = if (points > 0) R.plurals.volt_a451_soc_more else R.plurals.volt_a451_soc_less
+            out += Delta(ctx.resources.getQuantityString(res, abs(points), abs(points)), points > 0)
+        }
+        return out.ifEmpty { listOf(Delta(ctx.getString(R.string.volt_trip_delta_same), null)) }
     }
 
     private fun bindTimeline(details: View, input: Input, actions: Actions) {
@@ -679,7 +744,6 @@ object VoltTripSheetView {
     private fun clock(ctx: Context, ms: Long): String = DateFormat.getTimeFormat(ctx).format(Date(ms))
 
     private const val SEP = " · "
-    private const val DASH = "—"
     private const val NBSP = '\u00A0'
     private const val FULL = 100.0
     private const val MS = 1000.0

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5.1: charging stop screen (state, gauge, target already reached, where the level comes from). -->
+<resources>
+  <string name="volt_a451_charge_idle">Not charging</string>
+  <string name="volt_a451_charge_preview_label">Estimated charging time</string>
+  <string name="volt_a451_charge_reached_title">Target already reached</string>
+  <string name="volt_a451_charge_reached_body">You can leave now, or raise the target to charge more.</string>
+  <string name="volt_a451_charge_reached_full">Battery full: you can leave now.</string>
+  <string name="volt_a451_charge_reached_check">From the estimate: check the level on the dashboard before leaving.</string>
+  <string name="volt_a451_charge_raise">Raise the target to %1$d %%</string>
+  <string name="volt_a451_charge_leave_now">Leave without charging</string>
+  <string name="volt_a451_charge_basis_estimated">Estimated (± %1$d points), not measured: VoltNav does not read the charger.</string>
+  <string name="volt_a451_charge_basis_estimated_plain">Estimated level, not measured.</string>
+  <string name="volt_a451_charge_basis_typed">Typed at %1$s, read on the dashboard</string>
+  <string name="volt_a451_charge_set_level">Enter the level</string>
+  <string name="volt_a451_charge_station_power">Charger power</string>
+  <string name="volt_a451_charge_leave_at">Leave at</string>
+  <string name="volt_a451_charge_vehicle">Vehicle: %1$s</string>
+  <string name="volt_a451_charge_detail">≈ %1$s kW · %2$s kWh drawn · for %3$d min</string>
+  <string name="volt_a451_charge_gauge">Battery %1$d %%, %2$s, target %3$d %%</string>
+  <string name="volt_a451_charge_gauge_unknown">Battery level unknown, target %1$d %%</string>
+  <string name="volt_a451_charge_gauge_measured">measured</string>
+  <string name="volt_a451_charge_gauge_typed">typed</string>
+  <string name="volt_a451_charge_gauge_estimated">estimated</string>
+</resources>

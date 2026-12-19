@@ -1,235 +1,290 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Charging stop (Alpha 3, A3-4; Alpha 4.5): time left before leaving first, then level, target and departure;
-     the level says whether it is measured, typed or estimated. Confirmation before leaving. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Charging stop (Alpha 3, A3-4; Alpha 4.5; Alpha 4.5.1): time left before leaving first (or the estimated charging
+     time before starting), a battery gauge with the target, then level, target and departure; the level says whether
+     it is measured, typed or estimated. The content scrolls, the main action stays at the bottom of the screen. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
-  style="@style/Volt.Screen">
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@color/volt_bg"
+  android:orientation="vertical">
 
-  <LinearLayout style="@style/Volt.Screen.Content">
+  <ScrollView
+    android:id="@+id/volt_charge_scroll"
+    style="@style/Volt.Screen"
+    android:layout_height="0dp"
+    android:layout_weight="1">
 
-    <LinearLayout style="@style/Volt.Card">
+    <LinearLayout style="@style/Volt.Screen.Content">
 
-      <TextView
-        android:id="@+id/volt_charge_state"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="@style/Volt.TextAppearance.Tag"
-        android:textAllCaps="true"
-        android:letterSpacing="0.06"
-        tools:text="Charging" />
+      <LinearLayout style="@style/Volt.Card">
 
-      <!-- Alpha 4.5: while charging, the time left before leaving comes first. -->
-      <TextView
-        android:id="@+id/volt_prep_charge_time_label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:textAppearance="@style/Volt.TextAppearance.Label"
-        android:visibility="gone"
-        tools:text="Time left · estimate"
-        tools:visibility="visible" />
-
-      <TextView
-        android:id="@+id/volt_prep_charge_time"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="@style/Volt.TextAppearance.Display"
-        android:textSize="44sp"
-        android:visibility="gone"
-        tools:text="≈ 15 min"
-        tools:visibility="visible" />
-
-      <!-- Level now · target · estimated departure. -->
-      <LinearLayout
-        android:id="@+id/volt_prep_charge_cells"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_m"
-        android:baselineAligned="false"
-        android:orientation="horizontal"
-        android:visibility="gone"
-        tools:visibility="visible">
-
-        <LinearLayout
-          android:layout_width="0dp"
+        <!-- State: not charging / charging, in sentence case. -->
+        <TextView
+          android:id="@+id/volt_charge_state"
+          android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:orientation="vertical">
+          android:background="@drawable/bg_volt_status_pill"
+          android:paddingStart="@dimen/volt_space_m"
+          android:paddingTop="@dimen/volt_space_xs"
+          android:paddingEnd="@dimen/volt_space_m"
+          android:paddingBottom="@dimen/volt_space_xs"
+          android:textAppearance="@style/Volt.TextAppearance.Tag"
+          tools:text="Recharge en cours" />
 
-          <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/volt_prep_level_now"
-            android:textAppearance="@style/Volt.TextAppearance.Label" />
-
-          <TextView
-            android:id="@+id/volt_prep_charge_level"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Value"
-            tools:text="≈ 38 %" />
-        </LinearLayout>
-
-        <LinearLayout
-          android:layout_width="0dp"
+        <!-- Time left before leaving (charging) or estimated charging time (before starting). -->
+        <TextView
+          android:id="@+id/volt_prep_charge_time_label"
+          android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:orientation="vertical">
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:textAppearance="@style/Volt.TextAppearance.Label"
+          tools:text="Temps restant · estimation" />
 
-          <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/volt_prep_target"
-            android:textAppearance="@style/Volt.TextAppearance.Label" />
-
-          <TextView
-            android:id="@+id/volt_prep_charge_target"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Value"
-            tools:text="68 %" />
-        </LinearLayout>
-
-        <LinearLayout
-          android:layout_width="0dp"
+        <TextView
+          android:id="@+id/volt_prep_charge_time"
+          android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:orientation="vertical">
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.Display"
+          android:textSize="@dimen/volt_a451_charge_hero_max"
+          app:autoSizeMaxTextSize="@dimen/volt_a451_charge_hero_max"
+          app:autoSizeMinTextSize="@dimen/volt_a451_charge_hero_min"
+          app:autoSizeStepGranularity="1sp"
+          app:autoSizeTextType="uniform"
+          tools:text="≈ 15 min" />
 
-          <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/volt_prep_departure_estimated"
-            android:textAppearance="@style/Volt.TextAppearance.Label" />
+        <!-- Target already reached: said plainly, with the two ways out (leave, or raise the target). -->
+        <TextView
+          android:id="@+id/volt_charge_reached_title"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:textAppearance="@style/Volt.TextAppearance.Headline"
+          android:visibility="gone"
+          tools:text="Objectif déjà atteint" />
 
-          <TextView
-            android:id="@+id/volt_prep_charge_departure"
-            android:layout_width="wrap_content"
+        <!-- Under the title: what to do once the target is reached, or how to get a level. -->
+        <TextView
+          android:id="@+id/volt_charge_eta"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_xs"
+          android:textAppearance="@style/Volt.TextAppearance.Body"
+          android:visibility="gone"
+          tools:text="Batterie à 82 %, objectif 80 %. Vous pouvez repartir, ou relever l'objectif pour recharger." />
+
+        <fr.hexoria.volt.app.ui.VoltChargeGauge
+          android:id="@+id/volt_charge_gauge"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m" />
+
+        <!-- Level now · target · estimated departure; stacked when a value would not fit. -->
+        <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+          android:id="@+id/volt_prep_charge_cells"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:baselineAligned="false">
+
+          <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/Volt.TextAppearance.Value"
-            tools:text="13:56" />
-        </LinearLayout>
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/volt_prep_level_now"
+              android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+            <TextView
+              android:id="@+id/volt_prep_charge_level"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:textAppearance="@style/Volt.TextAppearance.Value"
+              tools:text="≈ 61 %" />
+          </LinearLayout>
+
+          <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/volt_prep_target"
+              android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+            <TextView
+              android:id="@+id/volt_prep_charge_target"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:textAppearance="@style/Volt.TextAppearance.Value"
+              tools:text="80 %" />
+          </LinearLayout>
+
+          <LinearLayout
+            android:id="@+id/volt_prep_charge_departure_cell"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/volt_prep_departure_estimated"
+              android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+            <TextView
+              android:id="@+id/volt_prep_charge_departure"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:textAppearance="@style/Volt.TextAppearance.Value"
+              tools:text="07:10" />
+          </LinearLayout>
+        </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
+
+        <!-- Where the level comes from: measured (OBD2), typed (dashboard) or estimated, said in one line. -->
+        <TextView
+          android:id="@+id/volt_prep_charge_basis"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:textAppearance="@style/Volt.TextAppearance.Body"
+          tools:background="@drawable/bg_volt_notice_warning"
+          tools:text="Estimé (± 4 points), pas mesuré : VoltNav ne lit pas la borne." />
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_prep_charge_update"
+          style="@style/Volt.Button.Tonal"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:text="@string/volt_prep_update_level"
+          android:visibility="gone"
+          tools:visibility="visible" />
+
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_charge_raise"
+          style="@style/Volt.Button.Tonal"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:visibility="gone"
+          tools:text="Relever l'objectif à 90 %" />
+
+        <TextView
+          android:id="@+id/volt_charge_detail"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          tools:text="≈ 50 kW · 11,7 kWh tirés · depuis 14 min" />
       </LinearLayout>
 
-      <!-- Before charging: level now and the preview of the time to the target. -->
-      <TextView
-        android:id="@+id/volt_charge_soc"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:textAppearance="@style/Volt.TextAppearance.Display"
-        android:textSize="48sp"
-        tools:text="54 %" />
+      <LinearLayout
+        style="@style/Volt.Card"
+        android:layout_marginTop="@dimen/volt_space_l">
 
-      <ProgressBar
-        android:id="@+id/volt_charge_bar"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:layout_marginTop="@dimen/volt_space_m"
-        android:max="100"
-        android:progressDrawable="@drawable/volt_progress_energy"
-        tools:progress="54" />
+        <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/volt_a451_charge_station_power"
+          android:textAppearance="@style/Volt.TextAppearance.Label" />
 
-      <TextView
-        android:id="@+id/volt_charge_eta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_m"
-        android:textAppearance="@style/Volt.TextAppearance.Title"
-        tools:text="About 18 min to 80 %" />
+        <Spinner
+          android:id="@+id/volt_charge_power"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:contentDescription="@string/volt_a451_charge_station_power"
+          android:minHeight="48dp" />
 
-      <TextView
-        android:id="@+id/volt_charge_detail"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_xs"
-        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-        tools:text="76 kW now · 12.3 kWh added · 14 min" />
+        <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_l"
+          android:baselineAligned="true"
+          android:orientation="horizontal">
 
-      <!-- Where the level comes from; an estimate is said, with the way to correct it. -->
-      <TextView
-        android:id="@+id/volt_prep_charge_basis"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_m"
-        android:padding="@dimen/volt_space_m"
-        android:textAppearance="@style/Volt.TextAppearance.Body"
-        android:visibility="gone"
-        tools:background="@drawable/bg_volt_notice_warning"
-        tools:text="Estimated level (± 4 points), not measured."
-        tools:visibility="visible" />
+          <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/volt_a451_charge_leave_at"
+            android:textAppearance="@style/Volt.TextAppearance.Title" />
+
+          <TextView
+            android:id="@+id/volt_charge_target_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/Volt.TextAppearance.Value.Accent"
+            tools:text="80 %" />
+        </LinearLayout>
+
+        <com.google.android.material.slider.Slider
+          android:id="@+id/volt_charge_target"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:contentDescription="@string/volt_charge_target_description"
+          android:stepSize="5"
+          android:valueFrom="20"
+          android:valueTo="100"
+          app:haloColor="@color/volt_brand_transparent"
+          app:haloRadius="@dimen/volt_a451_charge_slider_halo"
+          app:labelBehavior="gone"
+          app:thumbColor="@color/volt_brand"
+          app:thumbRadius="@dimen/volt_a451_charge_slider_thumb"
+          app:tickVisible="false"
+          app:trackColorActive="@color/volt_brand"
+          app:trackColorInactive="@color/volt_track_off"
+          app:trackHeight="@dimen/volt_a451_charge_slider_track" />
+
+        <TextView
+          android:id="@+id/volt_charge_vehicle"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_s"
+          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+          tools:text="Véhicule : Peugeot e-208 (2020)" />
+      </LinearLayout>
 
       <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_prep_charge_update"
-        style="@style/Volt.Button.Tonal"
+        android:id="@+id/volt_charge_cancel"
+        style="@style/Volt.Button.Text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_s"
-        android:text="@string/volt_prep_update_level"
-        android:visibility="gone"
-        tools:visibility="visible" />
-
-      <TextView
-        android:id="@+id/volt_charge_note"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_s"
-        android:text="@string/volt_charge_note"
-        android:textAppearance="@style/Volt.TextAppearance.Label" />
+        android:minHeight="48dp"
+        android:text="@string/volt_charge_cancel" />
     </LinearLayout>
+  </ScrollView>
 
-    <LinearLayout
-      style="@style/Volt.Card"
-      android:layout_marginTop="@dimen/volt_space_l">
-
-      <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/volt_charge_station_power"
-        android:textAppearance="@style/Volt.TextAppearance.Label" />
-
-      <Spinner
-        android:id="@+id/volt_charge_power"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp" />
-
-      <TextView
-        android:id="@+id/volt_charge_target_label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_m"
-        android:textAppearance="@style/Volt.TextAppearance.Label"
-        tools:text="Leave at 80 %" />
-
-      <com.google.android.material.slider.Slider
-        android:id="@+id/volt_charge_target"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/volt_charge_target_description"
-        android:stepSize="5"
-        android:valueFrom="20"
-        android:valueTo="100"
-        app:labelBehavior="gone" />
-    </LinearLayout>
+  <!-- Main action, always on screen whatever the font size. -->
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/volt_surface"
+    android:elevation="8dp"
+    android:paddingStart="@dimen/volt_card_inset"
+    android:paddingTop="@dimen/volt_space_m"
+    android:paddingEnd="@dimen/volt_card_inset"
+    android:paddingBottom="@dimen/volt_space_m">
 
     <com.google.android.material.button.MaterialButton
-      style="@style/Volt.Button"
       android:id="@+id/volt_charge_main"
+      style="@style/Volt.Button"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_l"
       android:minHeight="56dp"
-      tools:text="I am leaving" />
-
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_charge_cancel"
-      style="@style/Volt.Button.Text"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:minHeight="48dp"
-      android:text="@string/volt_charge_cancel" />
-  </LinearLayout>
-</ScrollView>
+      android:paddingStart="@dimen/volt_space_m"
+      android:paddingEnd="@dimen/volt_space_m"
+      tools:text="Je repars : confirmer le niveau" />
+  </FrameLayout>
+</LinearLayout>

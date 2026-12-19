@@ -73,10 +73,12 @@ Tests unitaires (`turn_penalty_tests.cpp`) : 4 nouveaux, qui échouent sans les 
   d'activité), sans aberration repérée.
 - **Boucles suspectes** (retour à moins de 25 m d'un point déjà passé, hors giratoire) : 2 sur 244, les deux
   légitimes (piste en limite Seine-et-Marne / Aisne, épingle à Gif-sur-Yvette).
-- **Écart restant** : z1-110 passe de 387,7 à 416,2 km avec le correctif (A16/A28 au lieu de l'A29). Ce
-  n'est pas un demi-tour : sur ces longues distances le moteur n'explore que des sauts précalculés entre
-  régions (« leaps ») qui ne sont pas optimaux ; avec les cartes Organic Maps on obtient 384 km. À étudier
-  avec les sauts de nos cartes (P2).
+- **z1-110 résolu** (Somme → Manche) : 387,7 km sans correctif, 416,2 avec, 384,3 maintenant (= cartes Organic
+  Maps, −16 min). Ce n'était pas un demi-tour : sur les longs trajets, le moteur choisissait un seul candidat sur
+  une estimation faite des poids précalculés entre régions, qui peut se tromper de plus que l'écart entre deux
+  candidats. Les candidats à moins de 3 % de la meilleure estimation (3 au plus) sont maintenant calculés en
+  entier et le plus léger est gardé. 244 trajets : seuls z1-110, Boufflers → Abbeville et z1-076 changent, temps
+  total −0,09 %, temps de calcul total non allongé (1 126 s contre 1 528 s sans correctif, mesure bruitée).
 
 ## 4. Petites rues résidentielles : profil « intelligent »
 
@@ -89,17 +91,34 @@ sur les mêmes bancs :
 | 244 trajets | 89 | −2,9 % | +0,3 % | −5,6 % | −19 % | 45,9 → 27,8 km (−39 %) |
 | 120 urbains | 42 | +2,3 % | +0,75 % | +2,7 % | −22 % | 21,5 → 9,6 km (−55 %) |
 
-Il évite bien les rues résidentielles empruntées pour quelques secondes, mais il fait parfois l'excès inverse :
-Abbeville-02 contourne la ville par la D901 (+2,4 km pour +10 s, +69 % d'énergie). **Recommandation : ne
-pas en faire le défaut tel quel.** Piste : borner le détour accepté (par exemple pas plus de 10 % de
-distance pour éviter des rues résidentielles), à mesurer de la même façon avant toute proposition.
+Il évitait bien les rues résidentielles, mais faisait parfois l'excès inverse : Abbeville-02 contournait la
+ville par la D901 (+2,4 km pour +10 s, +69 % d'énergie).
+
+**Borne de détour** (demandée par Guillaume le 19/12) : en profil intelligent, le moteur calcule
+aussi l'itinéraire rapide et ne garde le plus confortable que si ce qu'il coûte est payé par ce qu'il gagne :
+coût = temps en plus + 45 s par km en plus ; gain = 90 s par km de petite route évitée + 5 s par virage évité +
+120 s par kWh économisé (modèle énergétique générique) ; jamais plus de 25 % de distance en plus.
+
+| Banc 120 urbains (référence : profil rapide) | Distance | Temps | Énergie | Petites routes |
+|---|---|---|---|---|
+| Intelligent sans borne | +2,2 % | +0,7 % | +2,6 % | −22 % |
+| Intelligent borné | +0,06 % | +0,5 % | −0,5 % | −17 % |
+
+| Banc 244 longs (référence : profil rapide) | Distance | Temps | Énergie | Petites routes |
+|---|---|---|---|---|
+| Intelligent sans borne | −2,9 % | +0,3 % | −5,6 % | −19 % |
+| Intelligent borné (50 trajets sur 242 reviennent au rapide) | −2,9 % | +0,4 % | −5,6 % | −18 % |
+
+Abbeville-02 et Abbeville-23 (+3 km pour 2 s) reviennent à l'itinéraire rapide. Le profil rapide reste le défaut.
+Coût : deux calculs d'itinéraire quand le profil intelligent est choisi.
 
 ## 5. Tests permanents
 
 `tools/volt/maps_pipeline/regression/` (13 cas, horloge figée) : Abbeville nord et Motoland, Boufflers →
 Hesdin / Abbeville / Amiens / Berck et retour, Amiens → Beauvais (raccord Somme/Oise), Amiens → Arras,
 z1-088 (plantage), Lille Ramponneau (bretelle), Lille rue de la Barre et Arras → Lille (demi-tours nécessaires gardés).
-Vérifie : itinéraire trouvé, distance dans la plage, aucun demi-tour hors giratoire quand c'est attendu.
+Vérifie : itinéraire trouvé, distance dans la plage, aucun demi-tour hors giratoire quand c'est attendu. Une
+sortie vide ou incomplète, un banc en erreur ou un cas sans résultat est un échec (code de sortie 1).
 Résultat : 13/13 sur nos cartes et 13/13 sur les cartes Organic Maps ; sans les correctifs, 3 échecs ; avec la pénalité pleine en brèche, Arras → Lille échoue.
 
 ## 6. Cartes avant/après
@@ -115,4 +134,3 @@ Rouge = avant, vert = après, fond OpenStreetMap.
 - Points de départ ou d'arrivée dans une zone fermée (Notre-Dame de Paris, Grand-Place d'Arras le samedi
   matin) : « itinéraire introuvable » au lieu d'accrocher la rue ouverte la plus proche. Cause pas encore
   trouvée ; essais de correctif annulés.
-- z1-110 et les sauts interrégionaux (P2).

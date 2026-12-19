@@ -8,3 +8,4 @@ boufflers-berck	somme-pdc	car	50.261	2.021	50.4058	1.5925	Boufflers -> Berck (80
 berck-boufflers	somme-pdc	car	50.4058	1.5925	50.261	2.021	Berck -> Boufflers (62->80)
 amiens-beauvais	somme-oise	car	49.8942	2.2957	49.4295	2.0807	Amiens -> Beauvais (80->60), deux zones
 amiens-arras	somme-pdc	car	49.8942	2.2957	50.2910	2.7775	Amiens -> Arras (80->62), hors samedi matin
+z1-088	crash	car	48.81934	2.48628	48.10087	-1.79036	Val-de-Marne -> Ille-et-Vilaine : abandon CHECK directions_engine.cpp sur un demi-tour dans la même voie

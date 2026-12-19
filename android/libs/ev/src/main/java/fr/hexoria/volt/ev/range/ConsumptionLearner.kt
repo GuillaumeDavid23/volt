@@ -30,6 +30,27 @@ data class LearnedConsumption(
     /** The factor to apply: 1.0 until [active]. */
     val effectiveFactor: Double get() = if (active) factor else 1.0
 
+    /**
+     * How far the estimates can lean on what was learned: [LearningConfidence.NONE] until [active], then from the
+     * share the learned median really gets (inlier km / (km + [EnergyCalibration.GLOBAL_PRIOR_KM])) and the spread of
+     * the windows.
+     */
+    val confidence: LearningConfidence
+        get() {
+            if (!active) return LearningConfidence.NONE
+            val kept = EnergyCalibration.inliers(samples)
+            val keptKm = kept.sumOf { it.km }
+            val weight = keptKm / (keptKm + EnergyCalibration.GLOBAL_PRIOR_KM)
+            return when {
+                weight >= HIGH_WEIGHT && EnergyCalibration.spread(kept) <= HIGH_MAX_SPREAD -> LearningConfidence.HIGH
+                weight >= MEDIUM_WEIGHT -> LearningConfidence.MEDIUM
+                else -> LearningConfidence.LOW
+            }
+        }
+
+    /** Everything learned forgotten (the driver's reset): back to the physics model, same engine. */
+    fun cleared(): LearnedConsumption = LearnedConsumption(engineVersion = engineVersion)
+
     /** Factor for driving at [speedKmh] and [tempC] (bands, else the global one); 1.0 until [active]. */
     fun factorFor(speedKmh: Double, tempC: Double?, wet: Boolean): Double =
         if (active) EnergyCalibration.factor(samples, factor, speedKmh, tempC, wet) else 1.0
@@ -48,8 +69,20 @@ data class LearnedConsumption(
     companion object {
         const val MIN_TRIPS = 2
         const val MIN_KM = 40.0
+
+        /** The learned median carries at least 3/4 of the factor (300 km of inlier windows)… */
+        const val HIGH_WEIGHT = 0.75
+
+        /** …and the windows agree within 8 % on average ([EnergyCalibration.spread]) for a high confidence. */
+        const val HIGH_MAX_SPREAD = 0.08
+
+        /** Half of the factor (100 km of inlier windows). */
+        const val MEDIUM_WEIGHT = 0.5
     }
 }
+
+/** Confidence in a vehicle's learned consumption ([LearnedConsumption.confidence]). */
+enum class LearningConfidence { NONE, LOW, MEDIUM, HIGH }
 
 /**
  * One stretch between two reliable battery levels, reported by the SoC estimator when the second level arrives.

@@ -126,4 +126,21 @@ class CalibrationTest {
             .replace(",\"engine\":\"energy-1\"", "")
         assertEquals(EnergyEngine.LEGACY_VERSION, GarageFile.parse(old).vehicle(vehicle.id)!!.learned.engineVersion)
     }
+
+    /**
+     * Cold trips that were also town trips: the extra consumption is one effect seen by two bands. Fitted one after
+     * the other, cold town driving is not charged both band adjustments in full.
+     */
+    @Test
+    fun correlatedBandsAreNotCountedTwice() {
+        val coldTown = List(8) { s(1.30, km = 40.0, speed = 30.0, temp = 0.0) }
+        val mildMotorway = List(8) { s(1.00, km = 40.0, speed = 120.0, temp = 15.0) }
+        val all = coldTown + mildMotorway
+        val global = EnergyCalibration.globalFactor(all)
+        val f = EnergyCalibration.factor(all, global, 30.0, 0.0, false)
+        assertTrue("cold town $f", f <= 1.30)
+        // A town trip in mild weather keeps the town part: the speed band explained the history first.
+        val mildTown = EnergyCalibration.factor(all, global, 30.0, 15.0, false)
+        assertTrue("mild town $mildTown vs $global", mildTown > global)
+    }
 }

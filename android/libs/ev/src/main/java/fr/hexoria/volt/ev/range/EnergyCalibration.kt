@@ -54,7 +54,8 @@ enum class TempBand(val maxC: Double) {
  *  - shrinkage towards the physics model (1.0): the factor moves by km / (km + [GLOBAL_PRIOR_KM]) of the median's gap,
  *    so 20 km teach little and 300 km a lot;
  *  - bands (speed, temperature, rain) adjust the global factor the same way with their own, stronger prior
- *    ([BAND_PRIOR_KM]), and only with [MIN_BAND_KM] of driving in the band.
+ *    ([BAND_PRIOR_KM]), and only with [MIN_BAND_KM] of driving in the band; each kind of band is fitted on what the
+ *    previous ones leave (speed, then temperature, then rain), so correlated bands are not counted twice.
  */
 object EnergyCalibration {
     const val GLOBAL_PRIOR_KM = 100.0
@@ -89,13 +90,31 @@ object EnergyCalibration {
         wet: Boolean,
     ): Double {
         if (samples.isEmpty() || global <= 0) return global
-        val relative = samples.map { it.copy(ratio = it.ratio / global) }
-        val speed = SpeedBand.of(speedKmh)?.let { band ->
-            adjust(relative.filter { SpeedBand.of(it.speedKmh) == band })
+        // One pass of backfitting: each kind of band learns only what the previous ones leave unexplained, so a history
+        // where the cold trips were also the town trips does not count the same extra consumption twice.
+        var relative = samples.map { it.copy(ratio = it.ratio / global) }
+        val speedAdj = SpeedBand.entries.associateWith { b ->
+            adjust(relative.filter { SpeedBand.of(it.speedKmh) == b })
         }
-        val temp = TempBand.of(tempC)?.let { band -> adjust(relative.filter { TempBand.of(it.tempC) == band }) }
+        relative = relative.map { s -> s.copy(ratio = s.ratio / (SpeedBand.of(s.speedKmh)?.let(speedAdj::get) ?: 1.0)) }
+        val tempAdj = TempBand.entries.associateWith { b -> adjust(relative.filter { TempBand.of(it.tempC) == b }) }
+        relative = relative.map { s -> s.copy(ratio = s.ratio / (TempBand.of(s.tempC)?.let(tempAdj::get) ?: 1.0)) }
         val rain = adjust(relative.filter { it.wet == wet && it.tempC != null })
+        val speed = SpeedBand.of(speedKmh)?.let(speedAdj::get)
+        val temp = TempBand.of(tempC)?.let(tempAdj::get)
         return global * (speed ?: 1.0) * (temp ?: 1.0) * (rain ?: 1.0)
+    }
+
+    /**
+     * Spread of the [samples] ratios (meant for [inliers]): km-weighted mean absolute deviation from their median, 0
+     * with fewer than 2. A mean, not a median: two groups of trips that disagree must show, even half and half.
+     */
+    @JvmStatic
+    fun spread(samples: List<CalibrationSample>): Double {
+        val km = samples.sumOf { it.km }
+        if (samples.size < 2 || km <= 0) return 0.0
+        val median = weightedMedian(samples.map { it.ratio to it.km })
+        return samples.sumOf { abs(it.ratio - median) * it.km } / km
     }
 
     private fun adjust(band: List<CalibrationSample>): Double? {

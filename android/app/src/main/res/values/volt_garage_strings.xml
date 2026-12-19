@@ -181,4 +181,12 @@
     <item>Class 2: 2 to 3 m high, up to 3.5 t</item>
     <item>Class 5: motorcycle</item>
   </string-array>
+  <string name="volt_garage_learning_title">Consumption learned on your trips</string>
+  <string name="volt_garage_learning_none">Not enough measured driving yet: VoltNav uses its model.</string>
+  <string name="volt_garage_learning_state">%1$d stretches, %2$d km · %3$s %% against the model · confidence %4$s</string>
+  <string name="volt_garage_learning_low">low</string>
+  <string name="volt_garage_learning_medium">medium</string>
+  <string name="volt_garage_learning_high">high</string>
+  <string name="volt_garage_learning_reset">Reset learning</string>
+  <string name="volt_garage_learning_reset_confirm">Forget what VoltNav learned about the consumption of %1$s? Estimates go back to the model.</string>
 </resources>

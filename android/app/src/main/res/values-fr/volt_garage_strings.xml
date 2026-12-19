@@ -177,4 +177,12 @@
     <item>Classe 2 : de 2 à 3 m de haut, 3,5 t au plus</item>
     <item>Classe 5 : moto</item>
   </string-array>
+  <string name="volt_garage_learning_title">Consommation apprise sur vos trajets</string>
+  <string name="volt_garage_learning_none">Pas encore assez de trajets mesurés : VoltNav utilise son modèle.</string>
+  <string name="volt_garage_learning_state">%1$d tronçons, %2$d km · %3$s %% par rapport au modèle · confiance %4$s</string>
+  <string name="volt_garage_learning_low">faible</string>
+  <string name="volt_garage_learning_medium">moyenne</string>
+  <string name="volt_garage_learning_high">élevée</string>
+  <string name="volt_garage_learning_reset">Réinitialiser l\'apprentissage</string>
+  <string name="volt_garage_learning_reset_confirm">Oublier ce que VoltNav a appris sur la consommation de %1$s ? Les estimations reviennent au modèle.</string>
 </resources>

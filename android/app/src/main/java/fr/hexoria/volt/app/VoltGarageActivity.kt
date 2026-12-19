@@ -31,6 +31,7 @@ import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.garage.Provenance
 import fr.hexoria.volt.ev.garage.Sourced
+import fr.hexoria.volt.ev.range.LearningConfidence
 import fr.hexoria.volt.ev.ui.LevelState
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -271,6 +272,7 @@ class VoltGarageFragment : Fragment() {
         }
         val dc = b?.let { field(form, label(R.string.volt_garage_edit_dc, it.maxDcKw), it.maxDcKw?.value) }
         val ac = b?.let { field(form, label(R.string.volt_garage_edit_ac, it.maxAcKw), it.maxAcKw?.value) }
+        if (b != null) learning(form, vehicle)
         val liters = vehicle.fuel?.let {
             field(
                 form,
@@ -299,6 +301,52 @@ class VoltGarageFragment : Fragment() {
                     ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
             }
             .show()
+    }
+
+    /**
+     * What VoltNav learned on this vehicle's trips, with its confidence, and the reset (never automatic: a wrong level
+     * is already kept out by the learner; the driver resets after a change of tyres, of battery or of driving).
+     */
+    private fun learning(form: LinearLayout, vehicle: GarageVehicle) {
+        val ctx = form.context
+        val l = vehicle.learned
+        form.addView(
+            TextView(ctx).apply {
+                text = getString(R.string.volt_garage_learning_title)
+                setTextAppearance(R.style.Volt_TextAppearance_Label)
+                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_l), 0, 0)
+            },
+        )
+        val state = if (l.confidence == LearningConfidence.NONE) {
+            getString(R.string.volt_garage_learning_none)
+        } else {
+            val gap = ((l.factor - 1) * PERCENT).roundToInt()
+            getString(
+                R.string.volt_garage_learning_state,
+                l.trips,
+                l.km.roundToInt(),
+                (if (gap > 0) "+" else "") + gap,
+                getString(confidenceLabel(l.confidence)),
+            )
+        }
+        form.addView(TextView(ctx).apply { text = state })
+        if (l.trips == 0) return
+        form.addView(
+            Button(ctx, null, android.R.attr.borderlessButtonStyle).apply {
+                text = getString(R.string.volt_garage_learning_reset)
+                setOnClickListener {
+                    MaterialAlertDialogBuilder(ctx)
+                        .setMessage(getString(R.string.volt_garage_learning_reset_confirm, vehicle.name))
+                        .setPositiveButton(R.string.volt_garage_learning_reset) { _, _ ->
+                            VoltSetup.clearLearning(ctx.applicationContext, vehicle.id)
+                            isEnabled = false
+                            render()
+                        }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                }
+            },
+        )
     }
 
     /** « Capacité utile (kWh), source de données ». */
@@ -358,6 +406,15 @@ class VoltGarageFragment : Fragment() {
 
         /** Order of volt_garage_energy_entries. */
         private val ENERGIES = listOf(Powertrain.ELECTRIC, Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID)
+
+        private const val PERCENT = 100
+
+        @JvmStatic
+        fun confidenceLabel(c: LearningConfidence): Int = when (c) {
+            LearningConfidence.HIGH -> R.string.volt_garage_learning_high
+            LearningConfidence.MEDIUM -> R.string.volt_garage_learning_medium
+            LearningConfidence.LOW, LearningConfidence.NONE -> R.string.volt_garage_learning_low
+        }
 
         @JvmStatic
         fun kindLabel(p: Powertrain): Int = when (p) {

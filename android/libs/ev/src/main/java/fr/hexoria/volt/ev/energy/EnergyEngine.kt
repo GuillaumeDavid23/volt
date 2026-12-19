@@ -2,8 +2,12 @@ package fr.hexoria.volt.ev.energy
 
 /** Versions of VoltNav's energy engine, recorded with every prediction and every learned factor. */
 object EnergyEngine {
-    /** Physical model per route segment (docs/volt/ENERGY_MODEL.md). */
-    const val VERSION = "energy-2.0"
+    /**
+     * Physical model per route segment (docs/volt/ENERGY_MODEL.md). 2.1 (Alpha 4.5.3): light-load drivetrain losses
+     * fitted on WLTP and drivetrain efficiency 0.89. Factors learned against 2.0 partly compensated what 2.0 missed, so
+     * they are not applied on 2.1 ([fr.hexoria.volt.ev.range.LearnedConsumption.forEngine]).
+     */
+    const val VERSION = "energy-2.1"
 
     /** Alpha 1-3 model: reference consumption scaled by a speed curve, no weather, no aux. */
     const val LEGACY_VERSION = "energy-1"

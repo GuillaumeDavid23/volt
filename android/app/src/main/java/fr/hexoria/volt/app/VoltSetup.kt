@@ -199,7 +199,7 @@ object VoltSetup {
     private fun startLearning(app: Context) {
         appContext = app
         val vehicle = VoltGarage.selected(app)
-        // Physics engine (energy-2.0): a factor learned against the Alpha 1-3 model is kept for reference only
+        // Physics engine (energy-2.x): a factor learned against the Alpha 1-3 model is kept for reference only
         // (LearnedConsumption.forEngine), the empty garage's Alpha 2 factor is not applied either.
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
         val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId)
@@ -215,6 +215,15 @@ object VoltSetup {
     }
 
     private var learningFor: String? = null
+
+    /** The driver's reset of what was learned on [vehicleId]: saved, applied, and the open window dropped. */
+    @JvmStatic
+    fun clearLearning(app: Context, vehicleId: String) {
+        val vehicle = VoltGarage.get(app).vehicle(vehicleId) ?: return
+        val cleared = vehicle.learned.cleared()
+        VoltGarage.recordLearning(app, vehicleId, cleared)
+        if (learningFor == vehicleId) learner.reset(cleared)
+    }
     private var appContext: Context? = null
     private val learnedOnMain = Handler(Looper.getMainLooper())
 

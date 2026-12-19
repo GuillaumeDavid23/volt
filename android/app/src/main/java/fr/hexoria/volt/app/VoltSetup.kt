@@ -504,6 +504,8 @@ object VoltSetup {
         EnergyLabRecorder.install(app)
         VoltEnergyTelemetry.install(app)
         ArrivalCheckRecorder.install(app)
+        // Private updates: a periodic check only, nothing is installed without the tester (test builds only).
+        fr.hexoria.volt.app.update.VoltUpdates.schedule(app)
         installBluetoothEvents(app)
         // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 30 s).
         ContextCompat.registerReceiver(

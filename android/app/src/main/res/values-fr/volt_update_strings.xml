@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_update_title">Mises à jour</string>
+  <string name="volt_update_entry_summary">Nouvelles versions de test de VoltNav, depuis le serveur privé. Vos données et vos cartes sont conservées.</string>
+  <string name="volt_update_channel">Mises à jour de VoltNav</string>
+  <string name="volt_update_notif_available">VoltNav %1$s est disponible</string>
+  <string name="volt_update_notif_ready">VoltNav %1$s est prête à installer</string>
+  <string name="volt_update_installed">Version installée : %1$s</string>
+  <string name="volt_update_last_check">Dernière recherche : %1$s</string>
+  <string name="volt_update_never_checked">Pas encore recherché</string>
+  <string name="volt_update_checking">Recherche…</string>
+  <string name="volt_update_check_now">Rechercher maintenant</string>
+  <string name="volt_update_new">Nouveautés de %1$s</string>
+  <string name="volt_update_revoked">Votre version a été retirée : installez %1$s</string>
+  <string name="volt_update_size">Téléchargement : %1$d Mo</string>
+  <string name="volt_update_download">Télécharger</string>
+  <string name="volt_update_downloading">Téléchargement en arrière-plan. Avec « Wi-Fi uniquement », il attend le Wi-Fi.</string>
+  <string name="volt_update_install">Installer</string>
+  <string name="volt_update_install_summary">Vérifiée : signature, taille et empreinte. VoltNav redémarre après l’installation.</string>
+  <string name="volt_update_wait_trip">Un trajet est en cours : installez-la une fois arrivé.</string>
+  <string name="volt_update_settings">Réglages</string>
+  <string name="volt_update_channel_title">Canal</string>
+  <string name="volt_update_channel_alpha">Alpha (derniers essais, peut être instable)</string>
+  <string name="volt_update_channel_beta">Bêta</string>
+  <string name="volt_update_channel_stable">Stable</string>
+  <string name="volt_update_wifi_only">Wi-Fi uniquement</string>
+  <string name="volt_update_wifi_only_summary">Télécharge environ 200 Mo seulement en Wi-Fi.</string>
+  <string name="volt_update_auto">Rechercher automatiquement</string>
+  <string name="volt_update_auto_summary">Environ deux fois par jour. Rien n’est installé sans vous.</string>
+  <string name="volt_update_login">Identifiant de testeur</string>
+  <string name="volt_update_password">Mot de passe d’accès</string>
+  <string name="volt_update_password_set">Enregistré sur ce téléphone</string>
+  <string name="volt_update_password_empty">Non renseigné</string>
+  <string name="volt_update_error_access">Accès refusé : vérifiez votre identifiant et votre mot de passe de testeur.</string>
+  <string name="volt_update_error_server">Serveur de mises à jour indisponible. VoltNav réessaiera plus tard.</string>
+  <string name="volt_update_error_network">Pas de réseau. VoltNav réessaiera plus tard.</string>
+  <string name="volt_update_error_space">Pas assez d’espace libre pour le téléchargement.</string>
+  <string name="volt_update_error_manifest">La liste des versions n’a pas passé le contrôle de signature ou de date : rien n’a été proposé.</string>
+  <string name="volt_update_error_apk">Le fichier téléchargé n’a pas passé les contrôles (signature, taille ou empreinte) : il a été supprimé.</string>
+  <string name="volt_update_error_install">Android n’a pas installé la mise à jour. Votre version actuelle est inchangée.</string>
+</resources>

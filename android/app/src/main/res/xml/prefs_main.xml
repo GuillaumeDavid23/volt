@@ -377,6 +377,11 @@
           android:title="@string/volt_telemetry_title"
           android:summary="@string/volt_telemetry_entry_summary"
           android:persistent="false" />
+        <Preference
+          android:key="volt_updates"
+          android:title="@string/volt_update_title"
+          android:summary="@string/volt_update_entry_summary"
+          android:persistent="false" />
       </androidx.preference.PreferenceCategory>
     </androidx.preference.PreferenceScreen>
 

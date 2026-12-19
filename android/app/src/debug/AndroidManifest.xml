@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Private updates of the test builds (docs/volt/UPDATES.md §6): never in public APKs. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <application android:gwpAsanMode="always">
     <!-- Private test telemetry exists only in Alpha (debug) builds: privacy audit P5.
       Release, beta and profileable APKs must not declare it (checkPublicApkManifest). -->
@@ -7,5 +9,13 @@
         android:label="@string/volt_telemetry_title"
         android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <activity
+        android:name="fr.hexoria.volt.app.update.VoltUpdatesActivity"
+        android:label="@string/volt_update_title"
+        android:exported="false"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <receiver
+        android:name="fr.hexoria.volt.app.update.UpdateInstaller$StatusReceiver"
+        android:exported="false" />
   </application>
 </manifest>

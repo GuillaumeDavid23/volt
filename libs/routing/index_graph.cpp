@@ -465,6 +465,14 @@ RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment con
   {
     weightPenalty += m_estimator->GetUTurnPenalty(purpose);
   }
+  else if (u.GetFeatureId() != v.GetFeatureId() && IsReversal(u, v))
+  {
+    // VoltNav: turning back onto another road, e.g. from one carriageway to the other at the tip of a
+    // median, is a U-turn too. Without this it cost no more than a turn and routes used such tips.
+    // A route preference only: when the route keeps such a U-turn, its ETA is not lengthened.
+    if (purpose == EdgeEstimator::Purpose::Weight)
+      weightPenalty += m_estimator->GetUTurnPenalty(purpose);
+  }
   else if (u.GetFeatureId() != v.GetFeatureId())
   {
     double const turnPenalty =
@@ -489,7 +497,18 @@ bool IndexGraph::IsTurn(Segment const & u, Segment const & v) const
   // A road of another type may continue a road straight, e.g. a residential street becomes a service one.
   // A turn changes the direction by 30 degrees or more.
   double constexpr kMaxStraightCos = 0.8660254037844386;  // cos(30 degrees)
+  return DirectionCos(u, v) < kMaxStraightCos;
+}
 
+bool IndexGraph::IsReversal(Segment const & u, Segment const & v) const
+{
+  // Hairpin junctions between connected roads rarely exceed 150 degrees; carriageway tips are close to 180.
+  double constexpr kMinReversalCos = -0.9396926207859084;  // cos(160 degrees)
+  return DirectionCos(u, v) < kMinReversalCos;
+}
+
+double IndexGraph::DirectionCos(Segment const & u, Segment const & v) const
+{
   // Returns the travel direction of |segment| at its junction with the other segment. Segments may have zero
   // length, so the direction is taken to the nearest point of the road that differs from the junction.
   auto const getDirection = [this](Segment const & segment, bool junctionIsFront)
@@ -513,7 +532,9 @@ bool IndexGraph::IsTurn(Segment const & u, Segment const & v) const
 
   auto const in = getDirection(u, true /* junctionIsFront */);
   auto const out = getDirection(v, false /* junctionIsFront */);
-  return m2::DotProduct(in, out) < kMaxStraightCos * in.Length() * out.Length();
+  double const lengths = in.Length() * out.Length();
+  // A zero-length direction (degenerate road) counts as straight on.
+  return lengths > 0.0 ? m2::DotProduct(in, out) / lengths : 1.0;
 }
 
 WorldGraphMode IndexGraph::GetMode() const

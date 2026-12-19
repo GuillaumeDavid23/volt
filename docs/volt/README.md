@@ -38,3 +38,4 @@ Prototype. Batterie lue en OBD2 et affichée dans les réglages et dans Android 
 - Volt n'est ni affilié ni soutenu par Organic Maps, Stellantis ou Peugeot.
 - [TELEMETRY.md](TELEMETRY.md) : contrat commun des données véhicule (OBD2, saisie manuelle, simulateur, Android Auto).
 - [UPDATES.md](UPDATES.md) : audit et architecture proposée des mises à jour automatiques (canal privé signé, Google Play).
+- [UPDATES_KEYS.md](UPDATES_KEYS.md) : clés (création sur le PC, rotation K0→K1, signature locale, sauvegarde, secours des données).

@@ -158,4 +158,25 @@ void SaveNavigationProfileToSettings(NavigationProfile profile)
 {
   settings::Set(kNavigationProfileSetting, std::string(ToString(profile)));
 }
+bool KeepSmootherRoute(DetourSummary const & reference, DetourSummary const & smoother)
+{
+  // What a gain is worth, in seconds of extra driving time. Tuned on the Amiens / Abbeville / Arras / Lille and
+  // long-distance benches (docs/volt/reviews/ROUTING_NATURAL.md).
+  double constexpr kSPerMinorKmAvoided = 90.0;
+  double constexpr kSPerTurnAvoided = 5.0;
+  double constexpr kSPerKwhSaved = 120.0;
+  // Extra distance costs on its own (energy aside): wear, exposure, and a detour a driver notices.
+  double constexpr kSPerExtraKm = 45.0;
+  // And never more than a quarter of the reference distance, whatever the gain.
+  double constexpr kMaxExtraDistanceShare = 0.25;
+  if (smoother.m_distanceM > reference.m_distanceM * (1.0 + kMaxExtraDistanceShare))
+    return false;
+
+  double const cost =
+      (smoother.m_etaS - reference.m_etaS) + kSPerExtraKm * (smoother.m_distanceM - reference.m_distanceM) / 1000.0;
+  double const value = kSPerMinorKmAvoided * (reference.m_minorRoadsM - smoother.m_minorRoadsM) / 1000.0 +
+                       kSPerTurnAvoided * (static_cast<double>(reference.m_turns) - smoother.m_turns) +
+                       kSPerKwhSaved * (reference.m_energyKwh - smoother.m_energyKwh);
+  return cost <= value;
+}
 }  // namespace routing::volt

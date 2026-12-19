@@ -71,6 +71,24 @@ double GenericCarWhPerKm(double speedKMpH);
 /// Added weight (>= 0 s) for the energy of |distanceM| driven at |etaSpeedMpS|.
 double CalcCarEnergyCostS(CarWeightProfile const & profile, double distanceM, double etaSpeedMpS);
 
+/// What a car route costs and offers, for the detour bound of the smoother profiles.
+struct DetourSummary
+{
+  double m_distanceM = 0.0;
+  double m_etaS = 0.0;
+  // Residential, unclassified, living street, service and track roads.
+  double m_minorRoadsM = 0.0;
+  // Generic model (GenericCarWhPerKm), only to compare two routes.
+  double m_energyKwh = 0.0;
+  size_t m_turns = 0;
+};
+
+/// Detour bound of the Intelligent profile. The profile prefers bigger roads, but must not pay any price for
+/// it: the smoother route is kept only if what it costs (extra time, extra distance) is covered by what it
+/// gains (minor roads and turns avoided, energy saved). Otherwise the router keeps the |reference| route
+/// built with the upstream weights.
+bool KeepSmootherRoute(DetourSummary const & reference, DetourSummary const & smoother);
+
 /// Settings key holding the profile name, read by IndexRouter for each car route.
 inline std::string_view constexpr kNavigationProfileSetting = "VoltNavigationProfile";
 NavigationProfile LoadNavigationProfileFromSettings();

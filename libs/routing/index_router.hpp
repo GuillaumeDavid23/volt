@@ -122,6 +122,9 @@ private:
                                                   std::shared_ptr<AStarProgress> const & progress,
                                                   std::vector<Segment> & subroute);
 
+  // VoltNav: road classes, turns and generic energy of a built car route, for volt::KeepSmootherRoute.
+  volt::DetourSummary SummarizeRoute(Route const & route);
+
   RouterResultCode DoCalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                     RouterDelegate const & delegate, Route & route);
   RouterResultCode CalculateSubroute(Checkpoints const & checkpoints, size_t subrouteIdx,

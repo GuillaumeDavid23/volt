@@ -1197,7 +1197,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   starter.GetGraph().GetCrossMwmGraph().Purge();
 
   RoutesCalculator calculator(starter, delegate);
-  RoutingResultT const * bestC = nullptr;
+  // VoltNav: estimated weights of the candidates, to refine the closest ones and keep the really best.
+  std::vector<std::pair<RouteWeight, size_t>> estimates;
 
   {
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
@@ -1205,7 +1206,6 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     double const candidateContribution = kCandidatesStageContribution / (2 * candidates.size());
 
     // Select best candidate by calculating start/end sub-routes and using candidateMidWeights.
-    RouteWeight bestW = GetAStarWeightMax<RouteWeight>();
     for (size_t i = 0; i < candidates.size(); ++i)
     {
       auto const & c = candidates[i];
@@ -1216,26 +1216,32 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, candidateContribution);
 
       if (r1 && r2)
-      {
-        RouteWeight const w = r1->m_distance + candidateMidWeights[i] + r2->m_distance;
-        if (w < bestW)
-        {
-          bestW = w;
-          bestC = &c;
-        }
-      }
+        estimates.emplace_back(r1->m_distance + candidateMidWeights[i] + r2->m_distance, i);
     }
   }
 
   SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
   progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
 
-  if (bestC == nullptr)
+  if (estimates.empty())
     return RouterResultCode::RouteNotFound;
 
-  // Calculate route for the best candidate.
+  // VoltNav: the middle of a candidate is estimated with precomputed cross-mwm weights, which can be off by
+  // more than the gap between the best candidates (z1-110: +28 km, +158 s). Build the candidates whose
+  // estimate is close to the best one and keep the lightest real route.
+  size_t constexpr kMaxRefinedCandidates = 3;
+  double constexpr kRefineMargin = 1.03;
+  std::sort(estimates.begin(), estimates.end(), [](auto const & l, auto const & r) { return l.first < r.first; });
   RoutingResultT result;
-  ProcessLeapsJoints(bestC->m_path, starter, progress, calculator, result);
+  for (size_t k = 0; k < estimates.size() && k < kMaxRefinedCandidates; ++k)
+  {
+    if (k > 0 && estimates[k].first.GetWeight() > estimates[0].first.GetWeight() * kRefineMargin)
+      break;
+    RoutingResultT refined;
+    ProcessLeapsJoints(candidates[estimates[k].second].m_path, starter, progress, calculator, refined);
+    if (!refined.Empty() && (result.Empty() || refined.m_distance < result.m_distance))
+      result = std::move(refined);
+  }
 
   if (result.Empty())
     return RouterResultCode::RouteNotFound;

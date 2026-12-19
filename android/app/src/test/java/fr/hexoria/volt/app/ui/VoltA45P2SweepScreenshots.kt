@@ -31,7 +31,8 @@ import org.robolectric.shadows.ShadowDialog
 /**
  * Alpha 4.5 consistency sweep: every reachable Volt screen and dialog at 320 and 412 dp, font ×1.0 and ×2.0, day and
  * night, in French, reusing the scenes of the other capture tests. Skipped unless VOLT_SCREENSHOTS_DIR is set;
- * VOLT_SWEEP_ONLY (comma separated scene names) narrows the run. Vehicles, levels and places are test fixtures.
+ * VOLT_SWEEP_ONLY (comma separated scene names) narrows the run, VOLT_SWEEP_EXTRA=1 widens it. Vehicles, levels
+ * and places are test fixtures.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,6 +40,11 @@ import org.robolectric.shadows.ShadowDialog
 class VoltA45P2SweepScreenshots {
     private val outDir: File? = System.getenv("VOLT_SCREENSHOTS_DIR")?.let { File(it, "sweep") }
     private val only: Set<String>? = System.getenv("VOLT_SWEEP_ONLY")?.split(',')?.map { it.trim() }?.toSet()
+
+    /** VOLT_SWEEP_EXTRA=1 adds 600 and 800 dp and font × 1.5 to the grid. */
+    private val extra = System.getenv("VOLT_SWEEP_EXTRA") == "1"
+    private val sizes = if (extra) SIZES + EXTRA_SIZES else SIZES
+    private val fonts = if (extra) (FONTS + EXTRA_FONT).sorted() else FONTS
 
     @After
     fun tearDown() {
@@ -82,8 +88,8 @@ class VoltA45P2SweepScreenshots {
         val scenes = scenes().filter { only == null || it.first in only }
         val report = StringBuilder()
         for ((name, scene) in scenes) {
-            for ((width, height) in SIZES) {
-                for (font in FONTS) {
+            for ((width, height) in sizes) {
+                for (font in fonts) {
                     RuntimeEnvironment.setQualifiers("fr-rFR-w${width}dp-h${height}dp-port-$theme-xhdpi")
                     RuntimeEnvironment.setFontScale(font)
                     fixtures()
@@ -138,11 +144,13 @@ class VoltA45P2SweepScreenshots {
             "s01-accueil" to home::homeBar,
             "s02-accueil-deplie" to home::homeSheet,
             "s03-recherche" to legacy.getValue("20-search"),
+            "s03b-historique" to legacy.getValue("20b-search-history"),
             "s04-prep-directe" to legacy.getValue("70-prep-amiens"),
             "s05-prep-chronologie" to legacy.getValue("70b-prep-amiens-open"),
             "s06-prep-recharges" to legacy.getValue("71-prep-royan"),
             "s07-prep-recharges-ouvert" to legacy.getValue("71b-prep-royan-open"),
             "s08-comparaison" to legacy.getValue("72-prep-compare"),
+            "s08b-comparaison-cartes" to legacy.getValue("72b-prep-compare-cards"),
             "s09-recharge" to legacy.getValue("43-a3-charge"),
             "s10-guidage" to legacy.getValue("60-nav-royan"),
             "s11-guidage-deplie" to { a -> VoltNavScenes.nav(a, expanded = true) { p -> VoltNavScenes.fillRoyan(p) } },
@@ -180,5 +188,7 @@ class VoltA45P2SweepScreenshots {
         const val WIDE_PX = 2000
         val SIZES = listOf(320 to 640, 412 to 915)
         val FONTS = listOf(1.0f, 2.0f)
+        val EXTRA_SIZES = listOf(600 to 960, 800 to 1280)
+        const val EXTRA_FONT = 1.5f
     }
 }

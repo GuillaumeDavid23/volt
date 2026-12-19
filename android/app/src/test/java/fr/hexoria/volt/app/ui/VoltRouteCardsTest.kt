@@ -109,12 +109,12 @@ class VoltRouteCardsTest {
         val under = option(1, 62 * 60.0, 52.0, 0, EnergyStatus.BelowReserve(13.2, 15.0, false), checked = false)
         val p = panel(input(under), actions)
         val card = p.card(1)
-        assertEquals("52 km · sans péage", card.text(R.id.volt_trip_alt_text))
+        // An estimate says so where its charges are; energy, distance and toll follow on the same line.
+        assertEquals("sans recharge (estimation) · ≈ 2,00 € · 52 km · sans péage", card.text(R.id.volt_trip_alt_text))
         assertEquals("arrivée 13 %, sous votre réserve de 15 %", card.text(R.id.volt_prep_alt_verdict))
-        assertEquals("≈ 2,00 €", card.text(R.id.volt_prep_alt_energy))
         // Neither « Le plus rapide » nor a saving against the shown route.
         assertFalse(card.findViewById<View>(R.id.volt_trip_alt_tag).visibility == View.VISIBLE)
-        assertFalse(card.findViewById<View>(R.id.volt_trip_alt_delta).visibility == View.VISIBLE)
+        assertFalse(card.findViewById<View>(R.id.volt_trip_alt_compare).visibility == View.VISIBLE)
         card.performClick()
         assertEquals(1, chosen?.variant)
         // The panel then explains before anything changes, with the configured reserve.

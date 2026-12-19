@@ -142,12 +142,12 @@
   <string name="volt_trip_card_cost">≈ %1$s</string>
   <string name="volt_trip_card_cost_unknown">coût inconnu</string>
   <plurals name="volt_trip_delta_stops_more">
-    <item quantity="one">+%d recharge</item>
-    <item quantity="other">+%d recharges</item>
+    <item quantity="one">%d recharge de plus</item>
+    <item quantity="other">%d recharges de plus</item>
   </plurals>
   <plurals name="volt_trip_delta_stops_less">
-    <item quantity="one">−%d recharge</item>
-    <item quantity="other">−%d recharges</item>
+    <item quantity="one">%d recharge de moins</item>
+    <item quantity="other">%d recharges de moins</item>
   </plurals>
   <string name="volt_replace_title">Remplacer %1$s</string>
   <string name="volt_replace_searching">Recherche des bornes proches…</string>

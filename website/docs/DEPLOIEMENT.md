@@ -2,6 +2,15 @@
 
 **Statut : proposition. Rien n'est déployé.** Toute action sur le VPS attend l'accord explicite de Guillaume.
 
+## 0. Mise en ligne express (19/12/2026)
+
+`deploy/mise-en-ligne.sh` enchaîne la procédure du §3 sur le VPS, lancée à la main par Guillaume, en quatre commandes :
+`releve` (lecture seule, sortie à renvoyer à Claude), `installer` (conteneur `voltnav-site` construit depuis le commit
+validé, joignable seulement par Caddy), `basculer` (sauvegarde du fichier Caddy du domaine, remplacement de la seule ligne
+`respond "VoltNav" 200` par `reverse_proxy voltnav-site:8080`, validation, rechargement à chaud, `check-endpoints.sh`
+complet ; retour automatique à l'ancien fichier au moindre échec) et `retour`. Le bloc `/telemetrie` n'est jamais réécrit.
+Image vérifiée dans le cloud le 19/12 (construction Docker + 105 contrôles e2e contre le conteneur nginx).
+
 ## 1. Ce qui existe aujourd'hui (vérifié le 18/12/2026)
 
 | Élément | État | Source |

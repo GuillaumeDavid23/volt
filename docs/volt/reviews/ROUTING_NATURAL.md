@@ -1,0 +1,112 @@
+# Routage naturel : demi-tours déguisés, raccourcis, carrefours (19/12/2026)
+
+Demande de Guillaume (19/12, après le cas Abbeville Motoland) : comprendre le demi-tour absurde à l'entrée nord
+d'Abbeville, corriger la cause générale sans exception géographique, puis vérifier les demi-tours déguisés,
+les traversées de parking, les changements de direction absurdes, les petites rues préférées pour quelques
+secondes et les carrefours complexes, avec une pénalisation proportionnée, des mesures distance / temps /
+énergie, des tests permanents et des cartes avant/après.
+
+Tout est **mesuré** sur bureau (moteur Organic Maps de la branche, `volt_routing_bench`), horloge figée au
+vendredi 18/12/2026 22 h (`faketime`, car l'accès conditionnel dépend de l'heure : marché d'Arras le samedi
+matin), sur nos cartes 261218 (23 régions) et, pour les cas permanents, aussi sur les cartes Organic Maps
+261110. Rien n'est essayé sur téléphone ni en voiture : c'est l'étape 7-8 du protocole
+`ESSAI_ANDROID_CARTES.md` (project-files `maps-pilot/`). Aucune donnée OpenStreetMap n'a été modifiée.
+
+## 1. Cas Abbeville : la cause
+
+- Côte de la Justice (D1001) est à chaussées séparées au nord d'Abbeville : deux voies à sens unique
+  (OSM 251518069 vers le nord, 251518070 vers le sud) qui se rejoignent à la pointe du terre-plein
+  (nœud 5652504159). La seule restriction présente (no_u_turn 17929446) porte sur l'autre sens.
+- Le moteur tournait à droite depuis la route de Motoland, remontait 30 m et repartait vers le sud à la
+  pointe : un virage de 171°. Pour lui ce n'était pas un demi-tour : la pénalité de demi-tour (2 min)
+  ne visait que le retour sur **la même** voie. Passer d'une voie à l'autre coûtait un simple virage.
+- Même itinéraire avec les cartes Organic Maps et les nôtres : **ni les données ni le générateur ne sont en
+  cause, c'est l'algorithme**. Aucune modification OSM n'est proposée : rien n'indique une erreur de données (à confirmer sur le terrain si besoin).
+
+## 2. Correctifs (moteur C++, `libs/routing/index_graph.cpp`)
+
+1. **Pointe de terre-plein** : un changement de direction de 160° ou plus vers une autre voie compte comme
+   un demi-tour (pénalité 2 min).
+2. **Brèche ou bretelle à sens unique** (demi-tour « déguisé » en deux virages) : une voie à sens unique de
+   moins de 60 m, entre des voies à sens unique de sens opposés, qu'on ne peut prendre qu'en venant à
+   contresens de la sortie, compte aussi comme un demi-tour. Une brèche qu'une rue à double sens ou une
+   autre direction dessert reste un carrefour ordinaire (c'est un tourne-à-gauche légal, ou peut-être le
+   départ du trajet). La première version, plus large, donnait un faux positif à Arras (départ sur une
+   petite rue à double sens) : resserrée et re-mesurée.
+3. **Proportionné, pas interdit** : la pénalité ne joue que sur le choix de l'itinéraire. Le temps de trajet
+   affiché n'est pas allongé. Si le détour coûte plus de 2 min, le demi-tour légal reste proposé
+   (cas « Lille, rue de la Barre » ci-dessous).
+4. **Plantage corrigé** (`directions_engine.cpp`, CHECK ligne 193) : un itinéraire qui repasse sur la même voie
+   (z1-088 Val-de-Marne → Ille-et-Vilaine) arrêtait l'app en debug.
+
+Tests unitaires (`turn_penalty_tests.cpp`) : 4 nouveaux, qui échouent sans les correctifs ; toute la suite
+`routing_tests` passe.
+
+## 3. Résultats mesurés
+
+| Banc | Trajets | Modifiés | Distance | Temps | Énergie | Demi-tours hors giratoire |
+|---|---|---|---|---|---|---|
+| Interrégional et Nord (pointe seule) | 244 | 2 | +0,15 % | +0,02 % | +0,27 % | 12 → 12 (aucun de type pointe) |
+| Urbain court 1,5-5 km, Amiens / Abbeville / Arras / Lille (pointe + brèche) | 120 | 5 | +0,41 % | +0,32 % | +0,40 % | 5 → 1 |
+
+- Abbeville nord : 1,56 km avec demi-tour → 1,99 km par les deux giratoires (+11 s). Depuis Motoland :
+  0,42 → 1,83 km. Boufflers → Abbeville : 25,82 → 26,25 km (+11 s).
+- Urbain : Abbeville-20 (même pointe, +85 s), Abbeville-10 et Lille-29 (pointes, +20 s et +18 s),
+  Amiens-08 (tour de pâté de maisons par une brèche, +14 s), Lille-27 (demi-tour par la bretelle du
+  boulevard Vauban puis triangle dans le quartier, +29 s).
+- Le seul demi-tour restant (Lille-13) est légal et nécessaire : départ sur la mauvaise chaussée, brèche
+  de la rue de la Barre à 40 m ; le détour coûterait plus que la pénalité.
+- Échantillon de 150 demandes de demi-tour au bout d'un terre-plein (Somme / Pas-de-Calais) : 65 utilisaient
+  la pointe ; avec le correctif 45 changent (médiane +25 s et +290 m, 9 sur 10 sous +101 s et +1,2 km) et
+  25 gardent le demi-tour (détour de plus de 2 min).
+- Inventaire : **4 009 pointes de terre-plein sans restriction** en Somme / Pas-de-Calais / sud du Nord
+  (fichier `bouts_terre_plein_somme_pdc.geojson`, liens OSM), dont 58 à moins de 20 km de Boufflers ou
+  d'Abbeville. Elles sont toutes couvertes par la règle générale.
+- **Traversées de parking** : 0 m sur les 364 trajets, toutes variantes. Le moteur pénalise déjà fortement
+  les allées de parking. Voies de service au milieu d'un trajet : 7 km sur 19 770 km (dessertes de zones
+  d'activité), sans aberration repérée.
+- **Boucles suspectes** (retour à moins de 25 m d'un point déjà passé, hors giratoire) : 2 sur 244, les deux
+  légitimes (piste en limite Seine-et-Marne / Aisne, épingle à Gif-sur-Yvette).
+- **Écart restant** : z1-110 passe de 387,7 à 416,2 km avec le correctif (A16/A28 au lieu de l'A29). Ce
+  n'est pas un demi-tour : sur ces longues distances le moteur n'explore que des sauts précalculés entre
+  régions (« leaps ») qui ne sont pas optimaux ; avec les cartes Organic Maps on obtient 384 km. À étudier
+  avec les sauts de nos cartes (P2).
+
+## 4. Petites rues résidentielles : profil « intelligent »
+
+Le profil par défaut (« rapide ») reste celui d'Organic Maps plus les correctifs ci-dessus. Le profil
+« intelligent » existant (rues résidentielles ×1,3, desserte ×1,3, coût de virage 4 s, énergie) a été mesuré
+sur les mêmes bancs :
+
+| Banc | Modifiés | Distance | Temps | Énergie | Petites routes | Rues résidentielles en milieu de trajet |
+|---|---|---|---|---|---|---|
+| 244 trajets | 89 | −2,9 % | +0,3 % | −5,6 % | −19 % | 45,9 → 27,8 km (−39 %) |
+| 120 urbains | 42 | +2,3 % | +0,75 % | +2,7 % | −22 % | 21,5 → 9,6 km (−55 %) |
+
+Il évite bien les rues résidentielles empruntées pour quelques secondes, mais il fait parfois l'excès inverse :
+Abbeville-02 contourne la ville par la D901 (+2,4 km pour +10 s, +69 % d'énergie). **Recommandation : ne
+pas en faire le défaut tel quel.** Piste : borner le détour accepté (par exemple pas plus de 10 % de
+distance pour éviter des rues résidentielles), à mesurer de la même façon avant toute proposition.
+
+## 5. Tests permanents
+
+`tools/volt/maps_pipeline/regression/` (12 cas, horloge figée) : Abbeville nord et Motoland, Boufflers →
+Hesdin / Abbeville / Amiens / Berck et retour, Amiens → Beauvais (raccord Somme/Oise), Amiens → Arras,
+z1-088 (plantage), Lille Ramponneau (bretelle) et Lille rue de la Barre (demi-tour nécessaire gardé).
+Vérifie : itinéraire trouvé, distance dans la plage, aucun demi-tour hors giratoire quand c'est attendu.
+Résultat : 12/12 sur nos cartes et 12/12 sur les cartes Organic Maps ; sans les correctifs, 3 échecs.
+
+## 6. Cartes avant/après
+
+project-files `maps-pilot/routage-naturel/` : `abbeville/` (nord, Motoland, Boufflers → Abbeville),
+`breches/` (Lille Ramponneau, Amiens Boyeldieu), `profil-intelligent/` (Abbeville-02, Lille-22, Lille-30).
+Rouge = avant, vert = après, fond OpenStreetMap.
+
+## 7. Reste à faire
+
+- Essai sur émulateur puis en voiture (protocole P1, étapes 7-8).
+- Demi-tours par une brèche à double sens : non pénalisés volontairement (risque de faux positifs au départ).
+- Points de départ ou d'arrivée dans une zone fermée (Notre-Dame de Paris, Grand-Place d'Arras le samedi
+  matin) : « itinéraire introuvable » au lieu d'accrocher la rue ouverte la plus proche. Cause pas encore
+  trouvée ; essais de correctif annulés.
+- z1-110 et les sauts interrégionaux (P2).

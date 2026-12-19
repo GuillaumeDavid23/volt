@@ -698,11 +698,12 @@ object VoltTripPrep {
 
     /**
      * Road validation of the chosen chargers: a stop whose real detour is far beyond the planner's estimate (other
-     * carriageway, long exit loop) is left out and the trip planned again, once per preparation.
+     * carriageway, long exit loop) is left out and the trip planned again. Every new plan is checked, up to
+     * [TripPreparation.MAX_DETOUR_PASSES] times per preparation: a replacement can be on the other carriageway too.
      */
     private fun badDetours(gen: Int, corridor: RouteCorridor, plan: ChargePlan, placed: List<Double>): Boolean {
         val base = planCorridor ?: return false
-        if (detourReplanFor == gen) return false
+        if (!prep.detourCheckAllowed(gen)) return false
         val detours = RoadDetours.perStop(
             plan.stops.map { it.stationOnRoute.routeKm },
             placed,
@@ -719,7 +720,7 @@ object VoltTripPrep {
         val bad = RoadDetours.excessive(detours, plan.stops.map { it.stationOnRoute.detourKm })
             .filterNot { plan.stops[it].stationOnRoute.station.id in choices.pinned }
         if (bad.isEmpty()) return false
-        detourReplanFor = gen
+        prep.detourReplanned(gen)
         bad.forEach { choices.exclude(plan.stops[it].stationOnRoute.station.id) }
         appContext?.let { VoltDriverChoices.changed(it) }
         val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent ?: return false
@@ -729,8 +730,6 @@ object VoltTripPrep {
         plan(gen, base, battery, prep.prefs)
         return true
     }
-
-    private var detourReplanFor: Int? = null
 
     /** Plans [gen] again from the plan's route, with the choices as they are now ([VoltStopReplace.revert]). */
     internal fun planAgain(gen: Int): Boolean {

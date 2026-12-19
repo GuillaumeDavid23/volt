@@ -78,7 +78,7 @@ object RouteValidation {
             )
             val judged = if (p.lowFirstLeg) withLowFirstLeg(configured, p) else configured
             val result = Result(p, check, status(check, judged))
-            if (check.feasible && check.comfortable) return result
+            if (TripPreparation.holds(check)) return result
             if (check.feasible) reachable = result
             last = result
             prefs = prefs.raisedBy(check.shortfallPercent)
@@ -102,8 +102,10 @@ object RouteValidation {
                 else -> configured.stationMinSocPercent
             }
             val reserve = configured.reservePercent(base, leg.spreadPercent)
-            if (reserve - leg.socArrival > gap) {
-                gap = reserve - leg.socArrival
+            // A rounding shortfall the preparation keeps ([TripPreparation.holds]) is not « under the reserve ».
+            val short = reserve - leg.socArrival
+            if (short > gap && short > TripPreparation.SHORTFALL_TOLERANCE_PERCENT) {
+                gap = short
                 worst = EnergyStatus.BelowReserve(leg.socArrival, reserve, atCharger = leg.stop != null)
             }
         }

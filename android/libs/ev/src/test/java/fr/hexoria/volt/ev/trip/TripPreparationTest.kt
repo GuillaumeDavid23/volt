@@ -157,4 +157,52 @@ class TripPreparationTest {
         assertTrue(p.checked(gen, check(false, 12.0)))
         assertTrue(p.state is PrepState.Planning)
     }
+
+    @Test
+    fun aRoundingShortfallKeepsThePlanInsteadOfRaisingEveryMargin() {
+        // A rounding shortfall above the hard floor: no margin raised by 2 points for a hundredth of a point.
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, false)
+        assertTrue(p.planned(gen, withStop))
+        assertFalse(p.checked(gen, check(true, 0.06)))
+        assertTrue(p.state is PrepState.Ready)
+        assertEquals(PlannerPreferences(), p.prefs)
+    }
+
+    @Test
+    fun aRealShortfallStillPlansAgainAndAToleranceNeverBeatsTheFloor() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, false)
+        assertTrue(p.planned(gen, withStop))
+        assertTrue(p.checked(gen, check(true, TripPreparation.SHORTFALL_TOLERANCE_PERCENT + 0.1)))
+        assertFalse(TripPreparation.holds(check(false, 0.1)))
+    }
+
+    @Test
+    fun everyNewPlanOfARequestHasItsRoadDetoursChecked() {
+        // Amiens to Annecy, summer: the charger chosen in place of a bad one was on the other carriageway too
+        // (Relais de Creux Moreau, A6: 77 km driven for 0.4 km estimated) and was never checked.
+        val p = TripPreparation()
+        val gen = p.request(key())
+        repeat(TripPreparation.MAX_DETOUR_PASSES) {
+            assertTrue(p.detourCheckAllowed(gen))
+            p.detourReplanned(gen)
+        }
+        assertFalse(p.detourCheckAllowed(gen))
+        val next = p.request(key(soc = 80))
+        assertFalse(p.detourCheckAllowed(gen))
+        assertTrue(p.detourCheckAllowed(next))
+    }
+
+    @Test
+    fun aKeptRoundingShortfallIsNotShownUnderTheReserve() {
+        fun arriving(level: Double): PlanCheckResult {
+            val leg = Leg(0.0, 100.0, 10.0, 80.0, level, null, null, 0.0)
+            return PlanCheckResult(listOf(leg), true, false, 15.0 - level)
+        }
+        assertEquals(EnergyStatus.WithinReserve, RouteValidation.status(arriving(14.94), PlannerPreferences()))
+        assertTrue(RouteValidation.status(arriving(14.0), PlannerPreferences()) is EnergyStatus.BelowReserve)
+    }
 }

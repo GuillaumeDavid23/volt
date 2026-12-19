@@ -33,7 +33,7 @@ Correctif générique mesuré (détours revérifiés après chaque nouveau plan,
 
 Sur les 420 combinaisons du démonstrateur (7 destinations × 2 variantes × 3 véhicules × 5 niveaux × 2 saisons), les
 échecs passent de 13 à 5. Les 5 restants ont une autre cause (défaut 4). Les plans à marges relevées passent de 16 à
-4 (3 avec une tolérance d'arrondi), Annecy gagne 5 min en moyenne (jusqu'à 1 h), et aucun trajet ne s'allonge de plus de 5 min.
+4 (3 en écartant en plus la borne de l'étape courte), Annecy gagne 5 min en moyenne (jusqu'à 1 h), et aucun trajet ne s'allonge de plus de 5 min.
 
 Après correction, l'écart été/hiver est physique : 4 arrêts en été contre 5 en hiver, les deux à 15 % à l'arrivée.
 L'hiver consomme 170 kWh contre 146 kWh en été (+17 %).
@@ -173,7 +173,7 @@ Départ à 80 %, autoroutes autorisées (arrêts, arrivée, porte-à-porte, pay�
 | D3 | Une étape courte fait relever **toutes** les marges, de façon cumulative, et la borne fautive n'est jamais écartée | `TripPreparation.retryOrFinish`, `PlannerPreferences.raisedBy` | +19 puis +40 points ; arrivées de 29 à 55 % en borne | Corriger la cause (D2, D4) d'abord ; relever seulement la marge des étapes en cause (réserve par tronçon dans `EVRoutePlanner`) ; jamais de cumul au-delà d'un plafond | partiel (D2 + tolérance) ; la réserve par tronçon n'est pas mesurée |
 | D4 | Borne injoignable sans autoroute : le trajet entier est abandonné | `VoltTripPrep.onRouteFailed` (une seule nouvelle tentative, identique) | Les 5 échecs restants (`ROUTE_FAILED`) : toujours Burger King Amiens Sud en variante « sans autoroute » | Sur `RouteNotFound` par les bornes, écarter la borne la plus suspecte (atteinte seulement par autoroute) et replanifier, au lieu de rendre le trajet impossible | non |
 | D5 | Règles d'arrivée contradictoires : le planificateur retire un petit appoint si l'on arrive au-dessus de la marge **en borne** (10 %), le contrôle exige la réserve **de destination** (15 %) au-delà de 5 km | `EVRoutePlanner.withoutLastTopUp` / `TripPreparation.settledWithoutStops` | Paris en hiver : sans arrêt on arrive à 12 %, le contrôle relève les marges de 3,3 points, et le plan final ajoute un arrêt de 7 min pour arriver à 19 %. Saint-Valery (Kona, 40 %, été) : deux relèvements, puis un arrêt au km 2 pour arriver à 22 % | Une seule règle partagée : l'appoint retiré l'est aussi pour le contrôle (comme le correctif Hesdin à 5 km), ou il est proposé au conducteur (TopUpChoice) quelle que soit la distance | non |
-| D6 | Aucune tolérance : 0,06 point de manque provoque un relèvement de 2 points sur tout le trajet | `raisedBy` (`max(manque, 1) + 1`) | Annecy hiver 100 % : arrivée à 17 % au lieu de 15 % | Tolérance d'arrondi (0,5 point) quand le plan reste au-dessus du plancher | **oui** (1 cas) |
+| D6 | Aucune tolérance : le moindre manque relève toutes les marges d'au moins 2 points | `raisedBy` (`max(manque, 1) + 1`) | Annecy hiver 100 % : 0,06 point de manque, arrivée finale 17 % au lieu de 15 %. Mais l'arrivée prudente de la première étape y est au plancher de 5 %, donc ce relèvement-là est légitime | Tolérance d'arrondi (0,5 point) quand le plan reste au-dessus du plancher | aucun cas mesurable sur ces 420 trajets (garde-fou) |
 | D7 | Le plan est fait sur l'itinéraire sans arrêt, puis contrôlé sur un autre chemin (les points de passage changent la route) | `VoltTripPrep` (plan sur `planCorridor`) | Royan sans autoroute : itinéraire par les bornes 10 km plus court mais plus énergivore ; étape de 266 km pour un plan prévu juste | Replanifier sur l'itinéraire réellement construit quand il diffère nettement, avant de relever des marges | non |
 
 Autres constats, sans effet mesuré sur ces trajets :
@@ -213,3 +213,21 @@ routage (PR 70 : demi-tour en bout de terre-plein désormais pénalisé de 2 min
   (`subsets.py`), côté des bornes (`side.py`) ; `trips.annecy.json` (jeu réduit).
 - `planner-audit/destinations-80.md` : tableau des 7 destinations à 80 %.
 - Résultats bruts (avant, correctif 1, correctif 2, variantes) : `/mnt/project-files/audit-planificateur/`.
+
+## 9. Intégration de D2 et D6 (19/12, choix de Guillaume)
+
+Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
+
+- `TripPreparation.detourCheckAllowed` / `detourReplanned` (au plus `MAX_DETOUR_PASSES` = 5 replanifications par
+  calcul) remplacent le `detourReplanFor` de `VoltTripPrep`. Chaque nouveau plan voit ses détours réels contrôlés.
+- `TripPreparation.holds` : un contrôle faisable à 0,5 point ou moins des marges garde le plan
+  (`SHORTFALL_TOLERANCE_PERCENT`), dans la préparation comme dans les cartes d'itinéraires (`RouteValidation`). Un
+  tel écart n'est pas affiché « sous la réserve ».
+- Tests : 4 nouveaux tests dans `TripPreparationTest` ; 1 039 tests `libs/ev` verts, ktlint et detekt `libs/ev` et
+  `app` OK, `app` compilée.
+- Vérification sur le vrai moteur (pipeline relié aux nouvelles fonctions, Amiens → Annecy, 60 combinaisons) :
+  aboutis 51 → 59, plans à marges relevées 15 → 1, aucune arrivée au-dessus de 20 % avec recharge (6 avant),
+  −5,1 min en moyenne, aucun trajet plus long. L'e-208 2020 en été à 80 % donne 4 arrêts, 15 % et 9 h 17. Le relèvement
+  restant (hiver, 100 %) respecte le plancher prudent, comme expliqué en D6.
+- Non testé sur téléphone ni en voiture. Le coût du contrôle supplémentaire (un itinéraire par les bornes de plus
+  quand une borne est écartée) n'est pas mesuré sur le S26.

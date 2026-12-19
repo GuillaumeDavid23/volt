@@ -57,8 +57,8 @@ class VoltVehiclePhysicsTest {
         VoltVehicle.routeAhead = fr.hexoria.volt.ev.RouteAheadSource { route.segmentsAhead(it) }
         val t = VoltVehicle.snapshot(route.lengthKm, 920.0, false, nowMs = 0L)
         val arrival = t.arrival as ArrivalEstimate.Ok
-        // About 6 points by physics (BoufflersHesdinScenarioTest), against 3 with the Alpha 3 model.
-        assertEquals(31.0, arrival.socPercent, 0.7)
+        // About 7 points by physics since 4.5.3 (BoufflersHesdinScenarioTest), against 3 with the Alpha 3 model.
+        assertEquals(30.0, arrival.socPercent, 0.7)
         assertEquals(fr.hexoria.volt.ev.energy.EnergyEngine.VERSION, VoltVehicle.estimator.engineVersion)
         val report = VoltVehicle.energyReport(route.segments, route.hasAltitudes, nowMs = 0L)!!
         assertEquals(SocSource.OBD2, report.socSource)
@@ -77,9 +77,9 @@ class VoltVehiclePhysicsTest {
 
     @Test
     fun withoutObd2ATypedLevelWidensThePrudentArrival() {
-        start(typed(21.0))
+        start(typed(23.0))
         val typed = VoltVehicle.arrivalEstimate(15.5, 920.0, false, 0L)
-        start(obd(21.0, outside = null))
+        start(obd(23.0, outside = null))
         val measured = VoltVehicle.arrivalEstimate(15.5, 920.0, false, 0L)
         assertNotNull(typed)
         // Same central figure; only the typed reading is flagged low (prudent under the 15 % reserve).

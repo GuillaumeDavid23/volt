@@ -115,7 +115,10 @@ class PhysicsEnergyModelTest {
     @Test
     fun aHeatPumpNeedsLessThanAResistiveHeater() {
         val resistive = PhysicsEnergyModel(EnergyParamsCatalog.PEUGEOT_E208_2020.copy(heater = HeaterKind.RESISTIVE))
-        assertTrue(resistive.hvacKw(0.0) > model.hvacKw(0.0) * 1.5)
+        val pump = PhysicsEnergyModel(EnergyParamsCatalog.PEUGEOT_E208_2020.copy(heater = HeaterKind.HEAT_PUMP))
+        assertTrue(resistive.hvacKw(0.0) > pump.hvacKw(0.0) * 1.5)
+        // Unknown heater (the e-208 catalogue entry: sources disagree): the mean electric power of the two.
+        assertEquals((resistive.hvacKw(0.0) + pump.hvacKw(0.0)) / 2, model.hvacKw(0.0), 1e-9)
         assertEquals(0.0, model.hvacKw(20.0), 0.0)
         assertTrue(model.hvacKw(32.0) > 0) // air conditioning
     }

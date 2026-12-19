@@ -39,7 +39,9 @@ class PhysicsEnergyModel(val params: VehicleEnergyParams) {
             grade = m * G * segment.elevationDeltaM,
         )
         val traction = if (work.total >= 0) pulling(work, batteryTemp) else braking(work, batteryTemp, hours)
-        return traction + slowdowns(segment, v, batteryTemp) + auxiliaries(c, hours, segment.startS == 0.0)
+        // Drivetrain losses that do not scale with the wheel work: counted with the speed (driving) part.
+        val idle = EnergyContributions(speedWh = params.driveLossKw * hours * WH_PER_KWH)
+        return traction + idle + slowdowns(segment, v, batteryTemp) + auxiliaries(c, hours, segment.startS == 0.0)
     }
 
     /** Work at the wheels over a segment, J, by cause. */
@@ -115,10 +117,17 @@ class PhysicsEnergyModel(val params: VehicleEnergyParams) {
         else -> 0.0
     }
 
-    /** Heat per electric kWh: about 2.5 at 7 °C for a heat pump, falling towards 1.3 in hard frost. */
-    private fun heaterCop(outsideC: Double): Double = when (params.heater) {
-        HeaterKind.RESISTIVE -> 1.0
-        HeaterKind.HEAT_PUMP -> (HEAT_PUMP_COP_AT_0 + HEAT_PUMP_COP_PER_C * outsideC).coerceIn(MIN_COP, MAX_COP)
+    /**
+     * Heat per electric kWh: about 2.5 at 7 °C for a heat pump, falling towards 1.3 in hard frost. Unknown heater:
+     * the mean electric power of the two, so the COP that gives it (2 / (1 + 1 / COP)).
+     */
+    private fun heaterCop(outsideC: Double): Double {
+        val pump = (HEAT_PUMP_COP_AT_0 + HEAT_PUMP_COP_PER_C * outsideC).coerceIn(MIN_COP, MAX_COP)
+        return when (params.heater) {
+            HeaterKind.RESISTIVE -> 1.0
+            HeaterKind.HEAT_PUMP -> pump
+            HeaterKind.UNKNOWN -> 2 / (1 + 1 / pump)
+        }
     }
 
     private fun aero(density: Double, airSpeed: Double) = HALF * density * params.cdA * airSpeed * abs(airSpeed)

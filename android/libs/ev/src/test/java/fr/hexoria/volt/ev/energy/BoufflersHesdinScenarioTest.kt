@@ -44,25 +44,33 @@ class BoufflersHesdinScenarioTest {
     }
 
     /**
-     * Physics at 3 °C, cabin cold at departure, heat pump (ev-database): about 6.0 points, inside the 6-8 observed but
-     * at its low end. With a resistive heater about 7.1. Reported as is in ENERGY_MODEL.md, not tuned.
+     * Physics at 3 °C, cabin cold at departure. Energy-2.0 (Alpha 4 to 4.5.2) gave 6.0 points with a heat pump. Since
+     * 4.5.3 the e-208's heater is unknown (sources disagree) and the light-load drivetrain losses are fitted on the
+     * WLTP figure (EnergyParamsWltpTest), never on this trip: about 7.0 points, the middle of the 6-8 observed.
+     * With a heat pump about 6.6, resistive about 7.5. Reported as is in ENERGY_MODEL.md, not tuned.
      */
     @Test
     fun physicsPredictsAboutSixToSevenPointsWithoutTripCoefficient() {
         val cold = EnergyEnvironment(measuredOutsideC = 3.0, cabinCold = true)
-        val heatPump = points(EnergyFixtures.physics(env = cold))
-        assertEquals(6.0, heatPump, 0.4)
-        assertTrue(heatPump >= 5.5)
+        val unknownHeater = points(EnergyFixtures.physics(env = cold))
+        assertEquals(7.0, unknownHeater, 0.4)
+        val heatPump = points(
+            EnergyFixtures.physics(
+                env = cold,
+                params = EnergyParamsCatalog.PEUGEOT_E208_2020.copy(heater = HeaterKind.HEAT_PUMP),
+            ),
+        )
+        assertTrue(heatPump in 6.0..unknownHeater)
         val resistive = points(
             EnergyFixtures.physics(
                 env = cold,
                 params = EnergyParamsCatalog.PEUGEOT_E208_2020.copy(heater = HeaterKind.RESISTIVE),
             ),
         )
-        assertEquals(7.1, resistive, 0.4)
+        assertTrue(resistive in unknownHeater..8.0)
         // MET Norway forecast for Hesdin at 18 h UTC that evening: 5.8 °C (captured sample).
         val forecast = points(EnergyFixtures.physics(env = EnergyEnvironment(measuredOutsideC = 5.8, cabinCold = true)))
-        assertTrue(forecast in 5.3..heatPump)
+        assertTrue(forecast in 6.0..unknownHeater)
     }
 
     @Test
@@ -83,9 +91,10 @@ class BoufflersHesdinScenarioTest {
         assertTrue("$prudentPoints", prudentPoints in 6.5..8.0)
         assertEquals(EnergyEngine.VERSION, p.engineVersion)
         assertTrue("not_calibrated" in p.fallbacks)
-        // 6.7 points prudent (observed 7 ± 1). At 37 %, the prudent arrival is 29-30 %, the central 31 %.
+        // 4.5.3: 7.8 points prudent (observed 7 ± 1). At 37 %, the central arrival is 30 % (observed about 30), the
+        // prudent 29 %. Energy-2.0 before 4.5.3: central 31 %, prudent 29-30 %.
         val report = EnergyReport.of(0L, p, 37.0, SocSource.OBD2, E208_KWH_PER_POINT_SOH)
-        assertEquals(31.0, report.arrivalCentralSocPercent!!, 0.5)
-        assertTrue(report.arrivalPrudentSocPercent!! in 29.0..30.5)
+        assertEquals(30.0, report.arrivalCentralSocPercent!!, 0.5)
+        assertTrue(report.arrivalPrudentSocPercent!! in 28.5..29.5)
     }
 }

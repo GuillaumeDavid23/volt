@@ -48,23 +48,18 @@ object VoltVehicleSize {
     /** No restriction source exists yet: the maps thread adds one (vehicle_restrictions section) after Alpha 2. */
     fun checkCurrentRoute(size: VehicleSize): SizeCheck = VehicleSizeCheck.check(size, emptyList(), covered = false)
 
-    /** Shown once per new destination, only when a size is entered. */
+    /**
+     * Shown once per new destination, only when a size is entered and the route breaks one of its limits. Without
+     * restriction data (today's maps) the answer would always be "no data": the size screen says it once, the route
+     * says nothing, and no dialog piles up over the map download or route prompts (campaign 4.5.2).
+     */
     fun showRouteNotice(context: Context, size: VehicleSize) {
+        val check = checkCurrentRoute(size) as? SizeCheck.Conflicts ?: return
         val activity = MwmApplication.from(context).topActivity ?: return
-        val (title, text) = when (val check = checkCurrentRoute(size)) {
-            SizeCheck.NoData -> R.string.volt_size_route_title to activity.getString(R.string.volt_size_route_no_data)
-
-            SizeCheck.NoKnownConflict ->
-                R.string.volt_size_route_title_ok to activity.getString(R.string.volt_size_route_no_conflict)
-
-            is SizeCheck.Conflicts -> {
-                val names = check.conflicts.map { it.limit }.distinct().joinToString { activity.getString(label(it)) }
-                R.string.volt_size_route_title_conflict to activity.getString(R.string.volt_size_route_conflicts, names)
-            }
-        }
+        val names = check.conflicts.map { it.limit }.distinct().joinToString { activity.getString(label(it)) }
         MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setMessage(text)
+            .setTitle(R.string.volt_size_route_title_conflict)
+            .setMessage(activity.getString(R.string.volt_size_route_conflicts, names))
             .setPositiveButton(R.string.ok, null)
             .show()
     }

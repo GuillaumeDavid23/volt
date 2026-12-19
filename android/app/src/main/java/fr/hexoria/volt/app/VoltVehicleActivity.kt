@@ -281,13 +281,7 @@ class VoltVehicleFragment : Fragment() {
         energyTile.show(
             getString(R.string.volt_dash_energy),
             getString(R.string.volt_dash_energy_value, range.energyKwh),
-            getString(
-                when (range.energyBasis) {
-                    EnergyBasis.MEASURED_ENERGY -> R.string.volt_dash_energy_measured
-                    EnergyBasis.SOC_AND_HEALTH -> R.string.volt_dash_energy_soh
-                    EnergyBasis.SOC_AND_NEW_CAPACITY -> R.string.volt_dash_energy_new
-                },
-            ),
+            getString(energyBasisText(range.energyBasis)),
         )
         note.visibility = View.VISIBLE
         note.text = listOfNotNull(
@@ -295,6 +289,19 @@ class VoltVehicleFragment : Fragment() {
             getString(R.string.volt_dash_range_planner_note),
             energyCheckLine(),
         ).joinToString("\n")
+    }
+
+    private fun energyBasisText(basis: EnergyBasis): Int = when (basis) {
+        // The simulator feeds the same provider: never call its figures measured.
+        EnergyBasis.MEASURED_ENERGY -> if (VoltSetup.simulator != null) {
+            R.string.volt_dash_energy_simulated
+        } else {
+            R.string.volt_dash_energy_measured
+        }
+
+        EnergyBasis.SOC_AND_HEALTH -> R.string.volt_dash_energy_soh
+
+        EnergyBasis.SOC_AND_NEW_CAPACITY -> R.string.volt_dash_energy_new
     }
 
     /** Progress of the automatic energy check, while it matters: OBD2 on, energy not validated yet. */

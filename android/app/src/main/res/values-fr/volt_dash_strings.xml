@@ -24,6 +24,7 @@
   <string name="volt_dash_energy">Énergie restante</string>
   <string name="volt_dash_energy_value">%1$.1f kWh</string>
   <string name="volt_dash_energy_measured">mesurée par la voiture</string>
+  <string name="volt_dash_energy_simulated">simulée (simulateur OBD2), pas mesurée</string>
   <string name="volt_dash_energy_soh">estimée : niveau × capacité, usure comprise</string>
   <string name="volt_dash_energy_new">estimée : niveau × capacité d’une batterie neuve</string>
   <string name="volt_dash_soh">Santé batterie</string>

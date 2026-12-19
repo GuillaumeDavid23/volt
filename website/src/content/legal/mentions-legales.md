@@ -25,9 +25,12 @@ Guillaume David, président d'HEXORIA.
 
 Le site est hébergé par :
 
-**IONOS SE**
-Elgendorfer Str. 57, 56410 Montabaur, Allemagne
-<mark data-validate>Téléphone de l'hébergeur à ajouter (mention obligatoire). Entité contractante à confirmer d'après le contrat : IONOS SE ou IONOS Cloud S.L.U. (Espagne). Centre de données situé en Espagne d'après Hexoria.</mark>
+**IONOS SARL**
+7 place de la Gare, BP 70109, 57200 Sarreguemines Cedex, France
+RCS Sarreguemines B 431 303 775
+Téléphone : 09 70 80 89 11
+
+Le serveur est situé dans un centre de données en Espagne (Union européenne).
 
 ## Le site
 

@@ -1,0 +1,36 @@
+# PROPOSITION, NON DÉPLOYÉE. À compléter avec les relevés du VPS (/opt/caddy-sites/ et réseau Docker réels)
+# avant toute mise en place, et seulement avec l'accord de Guillaume.
+#
+# Point de départ : tools/volt/telemetry/deploy/voltnav-telemetry.caddy (état du dépôt au 18/12/2026).
+# Seul changement : le dernier bloc `handle { respond "VoltNav" 200 }` est remplacé par le site statique.
+# Le bloc /telemetrie est recopié à l'identique ; s'il diffère sur le VPS, c'est la version du VPS qui fait foi.
+#
+# Le commentaire d'origine réserve le reste du domaine aux cartes et aux packs : si des chemins de téléchargement
+# sont servis par ce domaine sur le VPS, ils doivent être ajoutés en `handle` AVANT le bloc final.
+#
+# Retour arrière : remettre le fichier d'origine dans /opt/caddy-sites/ puis `caddy reload` (la télémétrie
+# n'est pas touchée dans un sens ni dans l'autre).
+volt.hexoria.fr {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	redir /telemetrie /telemetrie/ 308
+	handle_path /telemetrie/* {
+		request_body {
+			max_size 4MB
+		}
+		# Admin deletions never leave the VPS (the server refuses them too); a device may still erase its own data.
+		@admin {
+			method DELETE
+			not path /v1/me/data
+		}
+		respond @admin 403
+		reverse_proxy voltnav-telemetry:8090
+	}
+	# Site officiel : conteneur voltnav-site (nginx non privilégié, lecture seule), sur le réseau Docker de Caddy.
+	handle {
+		reverse_proxy voltnav-site:8080
+	}
+}

@@ -1,0 +1,90 @@
+---
+// Same trip, same car, summer vs winter: the energy split computed by the engine (contributionsWh).
+import { demo } from '../lib/content';
+import { findResult, fmtKwh, isOk } from '../lib/demo-core';
+import type { DemoResult } from '../lib/demo-types';
+
+// Keys of EnergyContributions (libs/ev energy/EnergyEngine.kt), as exported by the demo pipeline.
+const LABELS: Record<string, string> = {
+  speed: "Vitesse (roulement et air)", elevation: 'Relief', urban: 'Arrêts et relances', aux: 'Chauffage ou climatisation',
+  temp: 'Froid (batterie, pneus, air)', wind: 'Vent', weather: 'Pluie ou neige', regen: 'Énergie récupérée', calibration: 'Correction apprise',
+};
+const ORDER = ['speed', 'elevation', 'urban', 'aux', 'temp', 'wind', 'weather', 'calibration'];
+
+const data = demo();
+let pair: { label: string; r: DemoResult }[] = [];
+let ctx = '';
+if (data) {
+  const veh = data.vehicles[0]?.id;
+  // A daily trip first (the most common case), then the longer ones.
+  for (const scenario of ['beauvais', 'abbeville', 'lille', 'royan']) {
+    const soc = 100;
+    const get = (season: string) => findResult(data, { scenario, route: 'motorway', vehicle: veh ?? '', soc, season });
+    const s = get('summer'), w = get('winter');
+    if (isOk(s) && isOk(w) && s.contributionsWh && w.contributionsWh) {
+      pair = [{ label: data.seasons.find((x) => x.id === 'summer')?.label ?? 'Été', r: s }, { label: data.seasons.find((x) => x.id === 'winter')?.label ?? 'Hiver', r: w }];
+      const sc = data.scenarios.find((x) => x.id === scenario);
+      const from = sc ? data.places[sc.from]?.name : '';
+      const to = sc ? data.places[sc.to]?.name : '';
+      ctx = `${from} → ${to}, ${data.vehicles[0]?.name ?? ''}`;
+      break;
+    }
+  }
+}
+const pos = (c: Record<string, number>) => Object.entries(c).filter(([k, v]) => k !== 'regen' && v > 0);
+const max = Math.max(1, ...pair.map((p) => pos(p.r.contributionsWh ?? {}).reduce((a, [, v]) => a + v, 0)));
+const keys = [...new Set(pair.flatMap((p) => pos(p.r.contributionsWh ?? {}).map(([k]) => k)))].sort((a, b) => (ORDER.indexOf(a) + 99 * +(ORDER.indexOf(a) < 0)) - (ORDER.indexOf(b) + 99 * +(ORDER.indexOf(b) < 0)));
+---
+{pair.length === 2 && (
+  <figure class="ebars">
+    <figcaption>
+      <span class="sim-tag">Simulation du moteur VoltNav</span>
+      <span class="ctx">{ctx}. Même route, même voiture, deux saisons.</span>
+    </figcaption>
+    <dl class="rows">
+      {pair.map((p) => {
+        const c = p.r.contributionsWh ?? {};
+        const total = pos(c).reduce((a, [, v]) => a + v, 0);
+        return (
+          <div class="row">
+            <dt>{p.label}</dt>
+            <dd>
+              <div class="bar" style={`--w:${(total / max * 100).toFixed(1)}%`}>
+                {keys.map((k) => (c[k] ?? 0) > 0 && <span class={`seg seg-${k}`} style={`flex:${c[k]}`} title={`${LABELS[k] ?? k} : ${fmtKwh((c[k] ?? 0) / 1000)}`}></span>)}
+              </div>
+              <span class="tot num">{fmtKwh(total / 1000)}</span>
+              {(c['regen'] ?? 0) < 0 && <span class="regen">après {fmtKwh(-(c['regen'] ?? 0) / 1000)} récupérés en descente et au freinage</span>}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+    <ul class="legend" role="list">
+      {keys.map((k) => <li><i class={`seg-${k}`}></i>{LABELS[k] ?? k}</li>)}
+    </ul>
+  </figure>
+)}
+<style>
+  .ebars { margin: 0; display: grid; gap: var(--space-5); }
+  figcaption { display: grid; gap: var(--space-2); }
+  .ctx { color: var(--mist); font-size: var(--step--1); }
+  .rows { display: grid; gap: var(--space-5); }
+  .row { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-4); align-items: start; }
+  dt { font-weight: 650; padding-top: 0.35rem; }
+  dd { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-4); align-items: center; }
+  .bar { width: var(--w); display: flex; height: 2.1rem; border-radius: 6px; overflow: hidden; gap: 2px; }
+  .tot { font-size: var(--step-1); }
+  .regen { grid-column: 1 / -1; font-size: var(--step--1); color: var(--energy); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--step--1); color: var(--mist); }
+  .legend i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.5rem; vertical-align: -0.05rem; }
+  .seg-speed { background: #22d3ff; }
+  .seg-wind { background: #1b8fc0; }
+  .seg-weather { background: #3d79a8; }
+  .seg-elevation { background: #7fa6d9; }
+  .seg-urban { background: #4b6491; }
+  .seg-aux { background: #eef3f9; }
+  .seg-temp { background: #a9b7ca; }
+  .seg-calibration { background: #5a6880; }
+  .bar span { min-width: 3px; }
+  @media (max-width: 30rem) { .row { grid-template-columns: 1fr; gap: var(--space-2); } dt { padding-top: 0; } }
+</style>

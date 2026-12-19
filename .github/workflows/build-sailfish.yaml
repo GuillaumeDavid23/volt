@@ -34,6 +34,7 @@ on:
       - '!data/strings/**'
       - data/strings/types_strings.txt
       - '!docs/**'
+      - '!website/**'  # VoltNav site: own workflow (website.yaml)
       - '!packaging/**'
       - '!xcode/**'
 

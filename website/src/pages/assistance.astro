@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Pending from '../components/Pending.astro';
+import { faq, paragraphs } from '../lib/content';
+
+const f = faq();
+const faqLd = f
+  ? [{
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: f.flatMap((g) => g.items.map((i) => ({
+        '@type': 'Question',
+        name: i.q,
+        acceptedAnswer: { '@type': 'Answer', text: paragraphs(i.a).join(' ') },
+      }))),
+    }]
+  : [];
+---
+<Base title="Questions fréquentes et assistance" description="Questions fréquentes sur VoltNav : alpha privée, compatibilité, OBD2, estimations de batterie, recharge, hors connexion, vie privée et contact." jsonLd={faqLd}>
+  <PageHead rubric="Assistance" title="Questions fréquentes." lede="La réponse courte d'abord, le détail en dessous. VoltNav est en alpha privée : ce qui suit décrit l'application telle qu'elle est aujourd'hui." />
+  <div class="paper body">
+    <div class="wrap layout">
+      <div class="faq" id="faq">
+        {f ? (
+          <>
+            <nav class="toc" aria-label="Thèmes des questions">
+              <ul role="list">{f.map((g) => <li><a href={`#faq-${g.category}`}>{g.title}</a></li>)}</ul>
+            </nav>
+            {f.map((g) => (
+              <section aria-labelledby={`faq-${g.category}`}>
+                <h2 id={`faq-${g.category}`}>{g.title}</h2>
+                {g.items.map((i) => {
+                  const [short, ...rest] = paragraphs(i.a);
+                  return (
+                    <details class="more qa">
+                      <summary>{i.q}</summary>
+                      <div class="a">
+                        <p class="short">{short}</p>
+                        {rest.map((p) => <p>{p}</p>)}
+                      </div>
+                    </details>
+                  );
+                })}
+              </section>
+            ))}
+          </>
+        ) : <Pending />}
+      </div>
+      <aside class="contact" aria-labelledby="contact">
+        <h2 id="contact">Nous écrire</h2>
+        <p>Une adresse dédiée ouvrira bientôt :</p>
+        <p class="mail">contact@volt.hexoria.fr</p>
+        <p class="note">Elle n'est pas encore active : n'y écrivez pas pour l'instant. En attendant : <a href="mailto:contact@hexoria.fr?subject=VoltNav">contact@hexoria.fr</a>. <mark data-validate>Adresse provisoire à confirmer.</mark></p>
+        <h3 id="testeurs">Devenir testeur</h3>
+        <p class="small">Pas d'inscription ouverte. Une liste d'attente pour les futurs testeurs ouvrira plus tard ; ce site ne recueille aucune adresse d'ici là.</p>
+        <h3 id="signaler">Signaler un problème</h3>
+        <ol>
+          <li>Notez ce que vous faisiez, l'heure, et si possible le trajet (départ et destination approximatifs suffisent).</li>
+          <li>Après un arrêt inattendu de l'app, vous pouvez joindre le rapport de diagnostic que VoltNav enregistre sur le téléphone. C'est vous qui choisissez de le partager ; rien n'est envoyé automatiquement.</li>
+          <li>Pour une erreur de carte (route, adresse, commerce), la correction se fait dans OpenStreetMap, dont VoltNav utilise les données.</li>
+        </ol>
+      </aside>
+    </div>
+  </div>
+</Base>
+<style>
+  .body { padding-block: var(--space-8) var(--space-9); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+  @media (max-width: 56rem) { .layout { grid-template-columns: 1fr; } }
+  .faq { scroll-margin-top: 6rem; }
+  .faq section { scroll-margin-top: 6rem; }
+  .faq section + section { margin-top: var(--space-7); }
+  .toc { margin-bottom: var(--space-7); }
+  .toc ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+  .toc a { display: inline-block; padding: 0.35em 0.8em; border: 1px solid rgb(11 18 32 / 0.2); border-radius: 999px; font-size: var(--step--1); font-weight: 600; text-decoration: none; }
+  .toc a:hover { border-color: var(--nav-blue-ink); }
+  h2 { font-size: var(--step-2); margin-bottom: var(--space-4); }
+  .qa { padding-block: var(--space-4); }
+  .qa summary { font-size: var(--step-0); align-items: baseline; }
+  .a { padding: var(--space-3) 0 0 1.25rem; color: var(--ink-2); display: grid; gap: var(--space-3); max-width: var(--measure); }
+  .a .short { color: var(--ink); font-weight: 600; }
+  .contact { position: sticky; top: 6rem; background: var(--night-800); color: var(--snow); border-radius: var(--radius-l); padding: var(--space-6); display: grid; gap: var(--space-3); }
+  @media (max-width: 56rem) { .contact { position: static; } }
+  .contact a { color: var(--cyan); }
+  .contact .mail { font-size: var(--step-1); font-weight: 650; overflow-wrap: anywhere; }
+  .contact .note, .contact .small { color: var(--mist); }
+  .contact h3 { margin-top: var(--space-4); font-size: var(--step-1); }
+  .contact ol { padding-left: 1.2rem; display: grid; gap: var(--space-2); color: var(--mist); font-size: var(--step--1); }
+  .note { font-size: var(--step--1); }
+  mark[data-validate] { background: rgb(251 191 36 / 0.25); color: inherit; padding: 0 0.2em; border-radius: 3px; box-shadow: inset 0 -2px 0 var(--amber); }
+</style>

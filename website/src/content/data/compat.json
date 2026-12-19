@@ -1,0 +1,75 @@
+{
+  "updated": "2026-12-18",
+  "reference": "Alpha en cours, branche claude/project-thread-gm7j0x au commit 7f0a2b4f",
+  "obdProfiles": [
+    {
+      "id": "peugeot-e208-2020",
+      "name": "Peugeot e-208 50 kWh (2019-2023)",
+      "alsoFor": "Même plateforme, à confirmer : Peugeot e-2008, Opel Corsa-e et Mokka-e, DS 3 Crossback E-Tense, mêmes années.",
+      "level": "simulated",
+      "realCar": "Premier essai réel le 17/12/2026, sur une e-208 de 2020 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges avec la voiture, 472 réponses valides, niveau de batterie lu à 37,6 % et confirmé une fois sur le tableau de bord. Ce n'est pas encore une validation : la comparaison sur trois niveaux de batterie reste à faire, et le décodeur corrigé depuis n'a pas encore été branché sur la voiture.",
+      "reads": ["niveau de batterie", "tension et courant de la batterie", "température de la batterie", "énergie disponible", "état de santé de la batterie"],
+      "evidence": "docs/volt/OBD2_COMPATIBILITY.md ; docs/volt/OBD2.md (premier relevé réel) ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md ; ObdVehicleProfile.kt (PEUGEOT_E208_2020, aucun signal VEHICLE_VALIDATED)"
+    },
+    {
+      "id": "peugeot-e208-2023",
+      "name": "Peugeot e-208 51 kWh (2023 et après)",
+      "alsoFor": "Même plateforme, à confirmer : Peugeot e-2008, Opel Corsa Electric et Mokka Electric, DS 3 E-Tense, 2023 et après.",
+      "level": "theoretical",
+      "realCar": null,
+      "reads": ["les mêmes demandes que la 50 kWh, sans source qui confirme ce modèle"],
+      "evidence": "ObdVehicleProfile.kt (PEUGEOT_E208_2023, toutes les valeurs ASSUMED)"
+    },
+    {
+      "id": "hyundai-kona-ev-gen1",
+      "name": "Hyundai Kona Electric 1re génération, 39 ou 64 kWh (2018-2023)",
+      "alsoFor": null,
+      "level": "simulated",
+      "realCar": null,
+      "reads": ["niveau de batterie (celui de la batterie et celui affiché)", "tension et courant de la batterie", "températures de la batterie", "état de santé de la batterie"],
+      "evidence": "ObdVehicleProfile.kt (HYUNDAI_KONA_EV_GEN1) ; docs/volt/OBD2.md"
+    },
+    {
+      "id": "hyundai-kona-ev-gen2-48",
+      "name": "Hyundai Kona Electric 2e génération (2023 et après)",
+      "alsoFor": null,
+      "level": "theoretical",
+      "realCar": null,
+      "reads": ["les mêmes demandes que la 1re génération, sans source qui confirme ce modèle"],
+      "evidence": "ObdVehicleProfile.kt (HYUNDAI_KONA_EV_GEN2_48, toutes les valeurs ASSUMED)"
+    }
+  ],
+  "adapters": [
+    {
+      "name": "Vgate iCar Pro, Bluetooth classique",
+      "level": "tested",
+      "detail": "Utilisé sur la e-208 le 17/12/2026 pendant trois trajets : reconnexion automatique, liaison stable. Une commande de démarrage que ce boîtier refusait a été retirée depuis.",
+      "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md §2-4"
+    },
+    {
+      "name": "Boîtiers Bluetooth basse consommation (BLE), dont le Vgate iCar Pro BLE",
+      "level": "theoretical",
+      "detail": "Prévus dans l'application, jamais essayés sur un boîtier réel.",
+      "evidence": "BleSerialProfiles.kt ; docs/volt/OBD2.md (Adaptateur BLE)"
+    },
+    {
+      "name": "Autres boîtiers ELM327 Bluetooth",
+      "level": "theoretical",
+      "detail": "Ils parlent le même langage, mais la qualité des copies varie beaucoup. Aucun autre modèle n'a été essayé.",
+      "evidence": "Elm327.kt"
+    },
+    {
+      "name": "Boîtiers Wi-Fi ou USB",
+      "level": "unsupported",
+      "detail": "Pas pris en charge : VoltNav ne se connecte qu'en Bluetooth.",
+      "evidence": "docs/volt/OBD2.md (transports BLE et SPP seulement)"
+    }
+  ],
+  "notes": [
+    "L'OBD2 est facultatif : VoltNav fonctionne entièrement sans boîtier, avec le niveau de batterie que vous saisissez.",
+    "Lecture seule : VoltNav ne fait que lire. Aucune écriture, aucun effacement de code défaut, aucune commande envoyée à un équipement de la voiture.",
+    "Une valeur lue ne sert à la navigation qu'après votre accord, une fois comparée au tableau de bord.",
+    "Débranchez le boîtier quand vous ne l'utilisez pas : il peut vider la petite batterie 12 V et garder des calculateurs éveillés.",
+    "Plusieurs demandes viennent de la base communautaire OBDb (licence CC BY-SA)."
+  ]
+}

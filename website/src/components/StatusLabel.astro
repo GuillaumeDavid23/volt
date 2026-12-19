@@ -1,0 +1,6 @@
+---
+import { STATUS_LABEL, statusOf } from '../lib/content';
+interface Props { status?: string | undefined; text?: string | undefined }
+const s = statusOf(Astro.props.status);
+---
+{s ? <span class="status" data-s={s}>{Astro.props.text ?? STATUS_LABEL[s]}</span> : Astro.props.status ? <span class="status">{Astro.props.status}</span> : null}

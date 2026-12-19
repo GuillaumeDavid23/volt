@@ -130,4 +130,34 @@ class EnergyTripTelemetryTest {
             assertTrue(it, TelemetryPolicy.allowedKey(it))
         }
     }
+
+    /** 19/12: the car was left 370 m from the destination, navigation on, and the trip never ended. */
+    @Test
+    fun aCarParkedNearTheDestinationEndsTheTrip() {
+        trips.navigationStarted(0L, car)
+        val start = TripSoc(58.6, DataOrigin.MEASURED)
+        trips.tick(5_000L, start, prediction(55.0, 52.0, 5_300.0, start))
+        trips.tick(400_000L, TripSoc(57.0, DataOrigin.MEASURED), prediction(56.6, 54.0, 370.0))
+        // GPS noise only, and no fresh level once the car sleeps.
+        trips.tick(500_000L, null, prediction(56.6, 54.0, 385.0))
+        assertTrue(of(TelemetryTypes.TRIP_END).isEmpty())
+        trips.tick(400_000L + EnergyTripTelemetry.PARKED_MS, null, null)
+        val end = of(TelemetryTypes.TRIP_END).single()
+        assertEquals("arrived", end["reason"])
+        assertEquals("parked", end["ended_by"])
+        assertEquals(57.0, end["soc_end_pct"])
+        assertEquals(null, trips.tripId)
+        // Navigation stopped later: nothing more.
+        trips.navigationStopped(900_000L, null, null)
+        assertEquals(1, of(TelemetryTypes.TRIP_END).size)
+    }
+
+    @Test
+    fun aLongStopFarFromTheDestinationDoesNotEndTheTrip() {
+        trips.navigationStarted(0L, car)
+        val start = TripSoc(58.6, DataOrigin.MEASURED)
+        trips.tick(5_000L, start, prediction(40.0, 37.0, 80_000.0, start))
+        trips.tick(3_600_000L, null, prediction(40.0, 37.0, 80_000.0))
+        assertTrue(of(TelemetryTypes.TRIP_END).isEmpty())
+    }
 }

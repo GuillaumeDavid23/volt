@@ -56,7 +56,9 @@ data class TripPrediction(
  *
  * - `trip_start` waits for a battery level ([START_WAIT_MS] at most), so `soc_start_pct` is the departure level.
  * - The `initial` prediction is the first one after `trip_start`; later ones are `periodic` or `recalc`.
- * - `trip_end` carries the last level seen; `reason` is `arrived` within [ARRIVED_M] of the destination.
+ * - `trip_end` carries the last level seen; `reason` is `arrived` within [ARRIVED_M] of the destination. A car left
+ *   parked there with navigation still on (switched off before the end, as on 19/12) ends the trip after [PARKED_MS]
+ *   without the remaining distance moving, `ended_by` = `parked` (otherwise `navigation`).
  * - An [DataOrigin.ESTIMATED] level (carried forward by the model itself) is written `est_soc_…_pct`: it would
  *   otherwise make the model look right by construction. Simulated levels keep their name and `soc_source`.
  */
@@ -74,6 +76,7 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     private var lastRemainingM: Double? = null
     private var lastDriven: TripPrediction? = null
     private var planChanged = false
+    private var lastMoveMs = 0L
 
     /** Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. */
     @Synchronized
@@ -88,6 +91,7 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         lastRemainingM = null
         lastDriven = null
         planChanged = false
+        lastMoveMs = nowMs
     }
 
     /**
@@ -100,7 +104,13 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         soc?.let { lastSoc = it }
         prediction?.remainingM?.let {
             if (routeM == null) routeM = it
+            val before = lastRemainingM
+            if (before == null || kotlin.math.abs(it - before) > STILL_M) lastMoveMs = nowMs
             lastRemainingM = it
+        }
+        if ((lastRemainingM ?: Double.MAX_VALUE) <= ARRIVED_M && nowMs - lastMoveMs >= PARKED_MS) {
+            end(trip, nowMs, null, null, ENDED_PARKED)
+            return false
         }
         if (!startSent) {
             if (soc == null && nowMs - startedMs < START_WAIT_MS) return false
@@ -140,6 +150,10 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
     @Synchronized
     fun navigationStopped(nowMs: Long, soc: TripSoc?, drivenM: Double?) {
         val trip = tripId ?: return
+        end(trip, nowMs, soc, drivenM, ENDED_NAVIGATION)
+    }
+
+    private fun end(trip: String, nowMs: Long, soc: TripSoc?, drivenM: Double?, endedBy: String) {
         if (!startSent) sendStart(trip, soc ?: lastSoc)
         val end = soc ?: lastSoc
         val fields = LinkedHashMap<String, Any?>()
@@ -152,6 +166,7 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
         fields["reason"] = if (arrived) "arrived" else "cancelled"
         // The initial whole-trip prediction is only comparable with a trip driven to its end on the same plan; any
         // other trip is compared on the driven portion only (in-trip window: observed vs predicted for it).
+        fields["ended_by"] = endedBy
         fields["prediction_comparable"] = arrived && !planChanged
         fields["driven_observed_kwh"] = lastDriven?.observedKwh
         fields["driven_predicted_kwh"] = lastDriven?.predictedKwh
@@ -211,6 +226,14 @@ class EnergyTripTelemetry(private val emit: (String, Map<String, Any?>) -> Unit,
 
         /** Navigation ending closer than this to the destination is an arrival. */
         const val ARRIVED_M = 1_000.0
+
+        /** Parked near the destination this long, navigation on: the trip ended there. */
+        const val PARKED_MS = 5 * 60_000L
+
+        /** Remaining distance changes under this are GPS noise, not driving. */
+        const val STILL_M = 30.0
+        const val ENDED_NAVIGATION = "navigation"
+        const val ENDED_PARKED = "parked"
 
         /** `soc_start_pct` / `est_soc_start_pct` and `soc_source`. */
         @JvmStatic

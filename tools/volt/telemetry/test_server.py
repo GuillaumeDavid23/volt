@@ -174,6 +174,80 @@ class ServerTest(ServerBase):
         self.assertIn("energy_prediction", self.call("GET", "/v1/schema", self.reader)[1]["types"])
 
 
+class PersistentConnectionTest(ServerBase):
+    """Early answers must not leave an unread body on a kept-alive connection (401 then 501 seen on the VPS)."""
+
+    def exchange(self, *requests, idle=0.5):
+        import socket
+
+        port = self.httpd.server_address[1]
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+            sock.sendall(b"".join(requests))
+            sock.settimeout(idle)
+            data = b""
+            try:
+                while True:
+                    chunk = sock.recv(65536)
+                    if not chunk:
+                        return data.decode("latin-1"), True  # the server closed the connection
+                    data += chunk
+            except TimeoutError:
+                return data.decode("latin-1"), False
+
+    @staticmethod
+    def post(path, body, token=None, extra=b""):
+        head = "POST %s HTTP/1.1\r\nHost: t\r\nContent-Type: application/json\r\n" % path
+        if token:
+            head += "Authorization: Bearer %s\r\n" % token
+        return head.encode() + extra + b"Content-Length: %d\r\n\r\n" % len(body) + body
+
+    GET_HEALTH = b"GET /healthz HTTP/1.1\r\nHost: t\r\n\r\n"
+
+    def statuses(self, text):
+        import re
+
+        return [int(m) for m in re.findall(r"HTTP/1\.1 (\d{3}) ", text)]
+
+    def test_refused_token_closes_the_connection_before_the_unread_body(self):
+        body = json.dumps({"schema": 1, "events": []}).encode()
+        text, closed = self.exchange(self.post("/v1/ingest", body), self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [401])
+        self.assertIn("Connection: close", text)
+        self.assertTrue(closed)
+
+    def test_too_large_body_closes_the_connection(self):
+        head = b"POST /v1/ingest HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer " + self.dev_token.encode()
+        head += b"\r\nContent-Length: %d\r\n\r\n" % (64 * 1024 * 1024)
+        text, closed = self.exchange(head + b"x" * 1024)
+        self.assertEqual(self.statuses(text), [413])
+        self.assertTrue(closed)
+
+    def test_bad_content_length_is_a_400_and_closes(self):
+        head = b"POST /v1/ingest HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer " + self.dev_token.encode()
+        text, closed = self.exchange(head + b"\r\nContent-Length: abc\r\n\r\n{}", self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [400])
+        self.assertTrue(closed)
+
+    def test_chunked_body_is_refused_and_closes(self):
+        head = b"POST /v1/ingest HTTP/1.1\r\nHost: t\r\nAuthorization: Bearer " + self.dev_token.encode()
+        text, closed = self.exchange(head + b"\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n")
+        self.assertEqual(self.statuses(text), [400])
+        self.assertTrue(closed)
+
+    def test_bad_json_once_read_keeps_the_connection_alive(self):
+        text, closed = self.exchange(self.post("/v1/ingest", b"{not json", self.dev_token), self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [400, 200])
+        self.assertFalse(closed)
+
+    def test_valid_requests_share_one_connection(self):
+        body = json.dumps({"schema": 1, "batch": "seg-1.jsonl", "events": []}).encode()
+        text, closed = self.exchange(self.post("/v1/ingest", body, self.dev_token), self.GET_HEALTH,
+                                     self.post("/v1/ingest", body), self.GET_HEALTH)
+        self.assertEqual(self.statuses(text), [200, 200, 401])  # the 401 closes before the last request
+        self.assertTrue(closed)
+        self.assertNotIn("501", text)
+
+
 def _pb_varint(n):
     out = b""
     while True:

@@ -304,7 +304,14 @@ def make_handler(api, limiter=None, trust_proxy=False):
             gz = "gzip" in (self.headers.get("Accept-Encoding") or "") and len(data) > 1024
             if gz:
                 data = gzip.compress(data, 5)
+            # An answer given before the request body was read (401, 413, bad Content-Length...) must close the
+            # connection: on a kept-alive one, the unread bytes would be parsed as the next request (RFC 9112 §9.3).
+            close = self.unread_body()
+            if close:
+                self.close_connection = True
             self.send_response(status)
+            if close:
+                self.send_header("Connection", "close")
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
@@ -326,11 +333,27 @@ def make_handler(api, limiter=None, trust_proxy=False):
                 api.store.touch_client(c["id"])
             return c
 
+        def unread_body(self):
+            if getattr(self, "body_read", False):
+                return False
+            if self.headers.get("Transfer-Encoding"):
+                return True  # chunked bodies are never read
+            length = (self.headers.get("Content-Length") or "0").strip()
+            return length != "0"
+
         def body(self):
-            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                raise BadRequest("bad Content-Length") from None
+            if self.headers.get("Transfer-Encoding"):
+                raise BadRequest("chunked bodies are not accepted, send Content-Length")
             if n < 0 or n > MAX_BODY:
                 raise PayloadTooLarge()
             raw = self.rfile.read(n) if n else b""
+            self.body_read = len(raw) == n
+            if not self.body_read:
+                raise BadRequest("body shorter than Content-Length")
             if (self.headers.get("Content-Encoding") or "").lower() == "gzip":
                 d = gzip.GzipFile(fileobj=io.BytesIO(raw))
                 raw = d.read(MAX_INFLATED + 1)
@@ -339,6 +362,7 @@ def make_handler(api, limiter=None, trust_proxy=False):
             return json.loads(raw.decode("utf-8")) if raw else None
 
         def handle_any(self, method):
+            self.body_read = False
             u = urlparse(self.path)
             try:
                 if method == "GET" and u.path == "/healthz":

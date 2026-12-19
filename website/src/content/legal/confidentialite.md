@@ -119,7 +119,7 @@ Si la sauvegarde Android est activée sur votre téléphone, Mes lieux et une pa
 
 Le site est statique. Il ne dépose aucun cookie, n'utilise aucun traceur ni outil de mesure d'audience, ne contient aucun formulaire et ne charge aucun service tiers (les polices sont hébergées sur le site).
 
-Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées <mark data-validate>30 jours au plus</mark>, puis supprimées. Le serveur est hébergé par IONOS <mark data-validate>(entité contractante à confirmer : IONOS SE en Allemagne ou IONOS Cloud S.L.U. en Espagne ; centre de données en Espagne d'après Hexoria)</mark>.
+Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées environ 30 jours, puis supprimées automatiquement. Le serveur est hébergé par IONOS <mark data-validate>(entité contractante à confirmer : IONOS SE en Allemagne ou IONOS Cloud S.L.U. en Espagne ; centre de données en Espagne d'après Hexoria)</mark>.
 
 ## 11. Télémétrie de test (testeurs volontaires seulement)
 
@@ -137,7 +137,7 @@ Pendant la phase de test privé, Hexoria utilise un outil privé de télémétri
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
-| Journaux d'erreur du serveur du site web | <mark data-validate>30 jours au plus.</mark> |
+| Journaux d'erreur du serveur du site web | Environ 30 jours (rotation quotidienne, suppression automatique). |
 | Télémétrie de test | 30 jours, ou moins si le testeur les supprime. |
 | Échanges avec Hexoria (messages, rapports envoyés) | 3 ans après le dernier échange. |
 

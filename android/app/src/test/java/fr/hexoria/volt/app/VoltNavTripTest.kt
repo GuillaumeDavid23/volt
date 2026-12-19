@@ -11,6 +11,7 @@ import app.organicmaps.R
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TelemetrySource
+import fr.hexoria.volt.ev.nav.NavDisplay
 import fr.hexoria.volt.ev.nav.NavTripSummary
 import fr.hexoria.volt.ev.nav.StopAhead
 import java.util.Calendar
@@ -57,16 +58,25 @@ class VoltNavTripTest {
         )
         assertEquals("02:25", panel.arrivalClock)
         assertEquals(9 * h + 42 * m, panel.totalSeconds)
-        assertEquals("dont ⚡\u00A02\u00A0h\u00A017", panel.chargeNote)
-        assertEquals("62 %", panel.socNow)
+        assertEquals("dont 2\u00A0h\u00A017 de recharge", panel.chargeNote)
+        assertEquals("62\u00A0%", panel.socNow)
         assertEquals("OBD2", panel.socNowSource)
-        assertEquals("15 %", panel.socDest)
+        assertEquals("15\u00A0%", panel.socDest)
         assertEquals("à l'arrivée · prévu", panel.socDestLabel)
         assertEquals("Ionity Poitiers Sud", panel.nextName)
-        assertEquals("180\u00A0km · arr. 18:53 · 14 % à l'arrivée · ⚡\u00A045\u00A0min", panel.nextDetail)
+        assertEquals("180\u00A0km · 14 % prévus · arr. 18:53 · ⚡\u00A045\u00A0min", panel.nextDetail)
+        assertEquals(NavDisplay.EnergyLayout.TRIO, panel.energy)
+        // Alpha 4.5.1 trio: the source once beside « now », the stop's short name and distance, « planned » once.
+        assertEquals("maintenant · OBD2", panel.trioNowLabel)
+        assertEquals("Ionity Poitiers Sud", panel.nextCellLabel)
+        assertEquals("dans 180\u00A0km", panel.nextCellDetail)
+        assertEquals("à l'arrivée", panel.trioDestLabel)
+        assertEquals("Recharge et arrivée\u00A0: niveaux prévus", panel.trioNote)
+        // Notification: same order as the trio, now / next charge (the step line) / arrival.
         val lines = VoltNavTrip.notificationLines(context, panel)
-        assertEquals("Batterie 62 % (OBD2) → 15 % à l'arrivée · prévu", lines[0])
-        assertTrue(lines[1].startsWith("Recharge : Ionity Poitiers Sud · 180"))
+        assertEquals("Batterie 62\u00A0% (OBD2)", lines[0])
+        assertEquals("Prochaine recharge\u00A0: Ionity Poitiers Sud · 180\u00A0km · 14 % prévus", lines[1])
+        assertEquals("15\u00A0% à l'arrivée · prévu", lines[2])
     }
 
     @Test
@@ -106,8 +116,10 @@ class VoltNavTripTest {
     fun restoredTripSaysChargingIsNotCounted() {
         val summary = NavTripSummary.compute(at(10, 0), 3600, 80.0, listOf(StopAhead("A", 20.0, null, null)))
         val panel = VoltNavTrip.panel(context, summary, null, null)
-        assertEquals("+ recharge", panel.chargeNote)
+        assertEquals("hors temps de recharge", panel.chargeNote)
         assertEquals("20\u00A0km · arr. 10:15", panel.nextDetail)
+        // Plan detail lost: the cell shows the distance, never an invented level.
+        assertEquals("20\u00A0km", panel.nextCellValue)
     }
 
     @Test
@@ -119,10 +131,14 @@ class VoltNavTripTest {
         VoltNavPanelView.bind(root, VoltNavTrip.panel(activity, summary, null, null))
         assertEquals(View.GONE, root.findViewById<View>(R.id.volt_nav_battery).visibility)
         assertEquals(View.VISIBLE, root.findViewById<View>(R.id.volt_nav_next_stop).visibility)
-        assertEquals("dont ⚡\u00A02\u00A0h\u00A017", root.findViewById<TextView>(R.id.volt_nav_duration_label).text)
+        assertEquals(
+            "dont 2\u00A0h\u00A017 de recharge",
+            root.findViewById<TextView>(R.id.volt_nav_duration_label).text,
+        )
         VoltNavPanelView.bind(root, null)
         assertEquals(View.GONE, root.findViewById<View>(R.id.volt_nav_next_stop).visibility)
-        assertEquals("Durée", root.findViewById<TextView>(R.id.volt_nav_duration_label).text)
+        // Nothing to add under the time left: no « Duration » label repeating it.
+        assertEquals(View.GONE, root.findViewById<TextView>(R.id.volt_nav_duration_label).visibility)
     }
 
     @Test

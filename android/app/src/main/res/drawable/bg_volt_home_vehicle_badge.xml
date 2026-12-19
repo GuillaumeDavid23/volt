@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vehicle badge of the home vehicle card: the CTA tile (night blue by day, cyan at night). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/volt_cta_bg" />
+  <corners android:radius="@dimen/volt_radius_s" />
+</shape>

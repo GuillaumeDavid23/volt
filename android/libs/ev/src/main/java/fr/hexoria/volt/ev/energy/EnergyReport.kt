@@ -55,6 +55,7 @@ data class EnergyPrediction(
             if ((weatherKm[WeatherSource.CACHED_FORECAST] ?: 0.0) > 0) add("weather_cached_forecast")
             if (!elevationKnown) add("no_elevation")
             if (paramsOrigin == ParamOrigin.CLASS_DEFAULT) add("vehicle_class_default")
+            if (paramsOrigin == ParamOrigin.PARTLY_PUBLISHED) add("vehicle_params_partly_estimated")
             if (!calibration.active) add("not_calibrated")
         }
 

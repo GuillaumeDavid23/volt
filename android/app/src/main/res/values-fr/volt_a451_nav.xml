@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a451_nav_now">maintenant</string>
+  <string name="volt_a451_nav_next_in">dans %1$s</string>
+  <string name="volt_a451_nav_dest_at">à %1$s</string>
+  <string name="volt_a451_nav_planned_both">Recharge et arrivée\u00A0: niveaux prévus</string>
+  <string name="volt_a451_nav_planned_next">Recharge\u00A0: niveau prévu</string>
+  <string name="volt_a451_nav_planned_dest">Arrivée\u00A0: niveau prévu</string>
+</resources>

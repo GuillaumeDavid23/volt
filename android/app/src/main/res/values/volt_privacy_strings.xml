@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Privacy audit for Google Play (docs/volt/AUDIT_CONFIDENTIALITE_PLAY.md). -->
+  <string name="volt_bg_tiles_https_only">Only https:// addresses are accepted: VoltNav never sends data unencrypted.</string>
+  <string name="volt_weather_online_title">Online weather</string>
+  <string name="volt_weather_online_summary">Makes energy estimates more accurate: cold, wind and rain change consumption a lot. Asks MET Norway for the forecast of a few areas of about 10 km along the route, without any identifier. Off: the car\'s outside temperature (OBD2) is used when it is reliable, otherwise a seasonal average.</string>
+  <string name="volt_weather_source_forecast">Weather: MET Norway forecast along the route</string>
+  <string name="volt_weather_source_cached">Weather: MET Norway forecast kept on the phone, several hours old</string>
+  <string name="volt_weather_source_car">Weather: outside temperature read on the car (OBD2)</string>
+  <string name="volt_weather_source_car_extrapolated">Weather: outside temperature read on the car (OBD2), assumed to hold along the route</string>
+  <string name="volt_weather_source_seasonal">Weather: seasonal average, no forecast or measurement (less accurate estimate)</string>
+  <string name="volt_weather_source_offline">%1$s · online weather off</string>
+  <string name="volt_privacy_policy_title">Privacy policy</string>
+  <string name="volt_privacy_policy_summary">What VoltNav sends, to whom, and what stays on your phone</string>
+  <string name="volt_privacy_policy_url" translatable="false">https://volt.hexoria.fr/confidentialite</string>
+</resources>

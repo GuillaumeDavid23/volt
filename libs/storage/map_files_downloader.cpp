@@ -4,7 +4,6 @@
 
 #include "platform/downloader_utils.hpp"
 #include "platform/http_client.hpp"
-#include "platform/locale.hpp"
 #include "platform/platform.hpp"
 #include "platform/products.hpp"
 #include "platform/servers_list.hpp"
@@ -87,9 +86,12 @@ void MapFilesDownloader::RunMetaConfigAsync()
       return;
     auto metaConfig = GetMetaConfig();
 
-    // Thread-safe.
-    settings::Update(metaConfig.settings);
-    products::ProductsSettings::Instance().Update(std::move(metaConfig.productsConfig));
+    // VoltNav: only the server lists are used. Settings and products pushed by the Organic Maps metaserver
+    // (donation link, promotions, support offers) are ignored, and any stored earlier are cleared, so no
+    // third party configures the app remotely (privacy audit P3). Thread-safe.
+    settings::Delete(settings::kDonateUrl);
+    settings::Delete(settings::kNY);
+    products::ProductsSettings::Instance().Update(std::nullopt);
 
     GetPlatform().RunTask(Platform::Thread::Gui,
                           [this, alive, metaConfigGeneration, servers = std::move(metaConfig.servers),
@@ -238,12 +240,6 @@ std::vector<std::string> MapFilesDownloader::MakeUrlList(std::string const & rel
   return urls;
 }
 
-std::string GetAcceptLanguage()
-{
-  auto const locale = platform::GetCurrentLocale();
-  return locale.m_language + "-" + locale.m_country;
-}
-
 downloader::MetaConfig MapFilesDownloader::LoadMetaConfig() const
 {
   Platform & pl = GetPlatform();
@@ -258,7 +254,7 @@ downloader::MetaConfig MapFilesDownloader::LoadMetaConfig() const
       request.SetRawHeader("X-OM-TerrainDataVersion", std::to_string(m_terrainDataVersion));
 
     request.SetRawHeader("X-OM-AppVersion", pl.Version());
-    request.SetRawHeader("Accept-Language", GetAcceptLanguage());
+    // VoltNav: no Accept-Language, it only localized the donation settings that are now ignored (P3).
 
     /// @DebugNote Uncomment to check donates flow.
     // request.SetRawHeader("X-OM-AppVersion", "2025.09.19-6-ios");  // "2025.09.15-18-FDroid"

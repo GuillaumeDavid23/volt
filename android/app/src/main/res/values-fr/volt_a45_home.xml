@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_home_vehicle_choose_title">Véhicule actif</string>
+  <string name="volt_home_place_set_address">Définir l’adresse</string>
+  <string name="volt_home_place_straight">%1$s à vol d’oiseau</string>
+</resources>

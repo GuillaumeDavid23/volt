@@ -28,7 +28,6 @@ import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.IrvePackUpdater
-import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.AdapterCandidate
@@ -39,6 +38,7 @@ import fr.hexoria.volt.ev.range.ConsumptionBasis
 import fr.hexoria.volt.ev.range.EnergyBasis
 import fr.hexoria.volt.ev.range.RangeEstimate
 import fr.hexoria.volt.ev.range.RangeEstimator
+import fr.hexoria.volt.ev.ui.LevelState
 import kotlin.math.roundToInt
 
 /**
@@ -85,7 +85,7 @@ internal fun stateText(state: ConnectionState?): Int = when (state) {
 /**
  * Dashboard of the selected vehicle (Alpha 4): connection, level, VoltNav's range, energy left, and the battery health
  * and temperature only once their decoding is validated. No address, no technical wording; actions appear only when
- * nothing is read automatically. The lab and the simulator are under Advanced settings.
+ * nothing is read automatically. The labs and the simulator are under Advanced settings, in debug builds only.
  */
 class VoltVehicleFragment : Fragment() {
     private lateinit var vehicle: TextView
@@ -170,6 +170,8 @@ class VoltVehicleFragment : Fragment() {
         manual.setOnClickListener { VoltBatteryUi.askManualLevel(requireContext()) { if (isAdded) render() } }
         charge = view.findViewById(R.id.volt_start_charge)
         charge.setOnClickListener { startActivity(VoltChargeActivity.intent(requireContext())) }
+        // OBD2 lab, energy lab and simulator: development tools, absent from builds that may reach testers.
+        view.findViewById<View>(R.id.volt_dev_tools).visibility = if (VoltDevTools.enabled) View.VISIBLE else View.GONE
         simulation.isChecked = VoltSetup.isSimulation(requireContext())
         simulation.setOnCheckedChangeListener { button, checked ->
             VoltHaptics.toggle(button)
@@ -200,22 +202,17 @@ class VoltVehicleFragment : Fragment() {
         vehicle.text = VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_dash_no_vehicle)
         state.setText(dashboardState(ctx))
         if (battery == null) {
-            soc.setText(R.string.volt_vehicle_no_data)
+            soc.setText(R.string.volt_a451_coherence_level_unknown)
             socBar.progress = 0
         } else {
-            // An old level carries « ? », as the line below it says (A7, campaign 3).
-            val format = if (telemetry.status ==
-                TelemetryStatus.STALE
-            ) {
-                R.string.volt_percent_stale
-            } else {
-                R.string.volt_percent
-            }
-            soc.text = getString(format, battery.socPercent.roundToInt())
+            // No « ? »: the state line below says « Old, to confirm » (LevelState, same words as the home card).
+            soc.text = getString(R.string.volt_percent, battery.socPercent.roundToInt())
             socBar.progress = battery.socPercent.roundToInt()
         }
-        origin.text = VoltBatteryUi.shortProvenance(ctx)
-        val notMeasured = battery != null && !telemetry.measured
+        // No level: the same words as the home card (« Niveau inconnu · à saisir »), not a bare « Inconnu ».
+        origin.text =
+            if (battery == null) getString(R.string.volt_finhome_set_level) else VoltBatteryUi.shortProvenance(ctx)
+        val notMeasured = battery != null && LevelState.of(battery, telemetry.status).warn
         origin.setTextColor(
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
         )
@@ -227,7 +224,11 @@ class VoltVehicleFragment : Fragment() {
 
     private fun renderRange(range: RangeEstimate?) {
         if (range == null) {
-            rangeTile.show(getString(R.string.volt_dash_range), getString(R.string.volt_vehicle_no_data), null)
+            rangeTile.show(
+                getString(R.string.volt_dash_range),
+                getString(R.string.volt_a451_coherence_range_unknown),
+                null,
+            )
             energyTile.hide()
             note.text = energyCheckLine()
             note.visibility = if (note.text.isNullOrEmpty()) View.GONE else View.VISIBLE
@@ -393,6 +394,8 @@ class VoltObdFragment : Fragment() {
         view.findViewById<Button>(R.id.volt_open_obd_lab).setOnClickListener {
             startActivity(Intent(requireContext(), ObdLabActivity::class.java))
         }
+        view.findViewById<View>(R.id.volt_obd_lab_card).visibility =
+            if (VoltDevTools.enabled) View.VISIBLE else View.GONE
         view.findViewById<Button>(R.id.volt_bluetooth_settings).setOnClickListener {
             startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         }

@@ -1474,6 +1474,19 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyPr
   return result;
 }
 
+// Volt (experimental energy coloring): flat [startM, endM, class] bands of the active route from
+// fr.hexoria.volt.ev.trip.EnergyColoring, null or empty for the normal line. Conversion only.
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRouteEnergyBands(JNIEnv * env, jclass, jdoubleArray flat)
+{
+  std::vector<double> values;
+  if (flat != nullptr)
+  {
+    values.resize(static_cast<size_t>(env->GetArrayLength(flat)));
+    env->GetDoubleArrayRegion(flat, 0, static_cast<jsize>(values.size()), values.data());
+  }
+  frm()->GetRoutingManager().SetVoltEnergyBands(volt::EnergyBandsFromFlat(values));
+}
+
 // Volt: flat [distM, lat, lon, motorway (0/1), limitKmh (NaN when unknown)] per speed camera on the current route,
 // or null without a route. Used only to build danger zones that hide the camera positions (fr.hexoria.volt.ev.radar).
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteSpeedCameras(JNIEnv * env, jclass)
@@ -2086,6 +2099,14 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetViewportCenter(JNIEnv
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeStopLocationFollow(JNIEnv *, jclass)
 {
   frm()->StopLocationFollow();
+}
+
+// Volt: route overview. Converts only; the box and its margins are computed in libs/ev (RouteOverview).
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowLatLonRect(JNIEnv *, jclass, jdouble minLat, jdouble minLon,
+                                                                       jdouble maxLat, jdouble maxLon)
+{
+  m2::RectD const rect(mercator::FromLatLon(minLat, minLon), mercator::FromLatLon(maxLat, maxLon));
+  frm()->ShowRect(m2::AnyRectD(rect), true /* animation */, false /* useVisibleViewport */);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetSearchViewport(JNIEnv *, jclass, jdouble lat, jdouble lon,

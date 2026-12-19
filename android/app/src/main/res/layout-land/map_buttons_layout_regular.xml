@@ -62,4 +62,13 @@
     android:layout_height="wrap_content"
     android:layout_alignParentBottom="true"
     android:layout_alignParentStart="true" />
+  <!-- Alpha 4.5: map data attribution (ODbL) always on the map, above the home sheet. -->
+  <fr.hexoria.volt.app.ui.VoltMapAttributionView
+    android:id="@+id/volt_map_attribution"
+    style="@style/Volt.FinCarto.Attribution"
+    android:layout_above="@+id/map_buttons_bottom"
+    android:layout_alignWithParentIfMissing="true"
+    android:layout_alignParentStart="true"
+    android:layout_toStartOf="@+id/map_buttons_inner_right"
+    android:layout_marginStart="@dimen/nav_frame_padding" />
 </RelativeLayout>

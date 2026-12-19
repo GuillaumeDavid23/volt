@@ -14,8 +14,8 @@
     android:layout_height="wrap_content"
     android:layout_gravity="center_vertical"
     android:layout_weight="1"
-    android:background="@drawable/routing_toolbar_pill_bg"
-    android:padding="@dimen/routing_toolbar_pill_padding">
+    android:background="@drawable/volt_fin2place_mode_track"
+    android:padding="2dp">
 
     <RadioGroup
       android:id="@+id/route_type"
@@ -26,43 +26,49 @@
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/vehicle"
         style="@style/MwmWidget.RoutingToolbarCell"
+        android:layout_height="@dimen/volt_fin2place_touch"
         android:button="@drawable/ic_car"
         android:checked="true" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/pedestrian"
         style="@style/MwmWidget.RoutingToolbarCell"
+        android:layout_height="@dimen/volt_fin2place_touch"
         android:button="@drawable/ic_pedestrian" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/transit"
         style="@style/MwmWidget.RoutingToolbarCell"
+        android:layout_height="@dimen/volt_fin2place_touch"
         android:button="@drawable/ic_transit" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/bicycle"
         style="@style/MwmWidget.RoutingToolbarCell"
+        android:layout_height="@dimen/volt_fin2place_touch"
         android:button="@drawable/ic_bike" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/ruler"
         style="@style/MwmWidget.RoutingToolbarCell"
+        android:layout_height="@dimen/volt_fin2place_touch"
         android:button="@drawable/ic_ruler_route" />
     </RadioGroup>
 
   </FrameLayout>
 
+  <!-- VoltNav A4.5: A3 round close button, 48dp. -->
   <ImageButton
     android:id="@+id/back"
-    android:layout_width="24dp"
-    android:layout_height="24dp"
+    android:layout_width="@dimen/volt_fin2place_touch"
+    android:layout_height="@dimen/volt_fin2place_touch"
     android:layout_gravity="center_vertical"
-    android:layout_marginStart="@dimen/margin_half_plus"
-    android:layout_marginEnd="@dimen/margin_quarter"
-    android:background="?attr/selectableItemBackgroundBorderless"
+    android:layout_marginStart="@dimen/volt_space_s"
+    android:background="@drawable/volt_fin2place_icon_button_bg"
     android:contentDescription="@string/close"
-    android:scaleType="centerInside"
-    app:srcCompat="@drawable/ic_close_rounded"
-    app:tint="?iconTint" />
+    android:padding="@dimen/volt_space_m"
+    android:scaleType="fitCenter"
+    app:srcCompat="@drawable/ic_close"
+    app:tint="@color/volt_icon" />
 
 </LinearLayout>

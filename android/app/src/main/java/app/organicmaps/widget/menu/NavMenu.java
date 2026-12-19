@@ -1,6 +1,5 @@
 package app.organicmaps.widget.menu;
 
-import android.content.Intent;
 import android.location.Location;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -84,6 +83,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mHeaderFrame.setOnClickListener(v -> toggleNavMenu());
     mHeaderFrame.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) -> setPeekHeight());
     mNavBottomSheetBehavior = BottomSheetBehavior.from(mActivity.findViewById(R.id.nav_bottom_sheet));
+    // Volt (stabilisation 4.5.1): the opened sheet stops under the manoeuvre banner.
+    VoltNavPanelView.capSheet(mActivity, mNavBottomSheetBehavior);
     mBottomSheetBackground = mActivity.findViewById(R.id.nav_bottom_sheet_background);
     mBottomSheetBackground.setOnClickListener(v -> collapseNavBottomSheet());
     mBottomSheetBackground.setVisibility(View.GONE);
@@ -92,6 +93,7 @@ public class NavMenu implements DefaultLifecycleObserver
       @Override
       public void onStateChanged(@NonNull View bottomSheet, int newState)
       {
+        VoltNavPanelView.onExpanded(bottomFrame, newState == BottomSheetBehavior.STATE_EXPANDED);
         if (newState == BottomSheetBehavior.STATE_COLLAPSED || newState == BottomSheetBehavior.STATE_HIDDEN)
         {
           mBottomSheetBackground.setVisibility(View.GONE);
@@ -127,8 +129,9 @@ public class NavMenu implements DefaultLifecycleObserver
     mArrivalRow = bottomFrame.findViewById(R.id.volt_nav_arrival_prompt);
     bottomFrame.findViewById(R.id.volt_nav_arrival_end).setOnClickListener(v -> onEndAtDestinationClicked());
     mTrafficText = bottomFrame.findViewById(R.id.volt_nav_traffic_text);
-    mBatteryRow.setOnClickListener(
-        v -> mActivity.startActivity(new Intent(mActivity, fr.hexoria.volt.app.VoltVehicleActivity.class)));
+    // Volt (Alpha 4.5): battery to the vehicle screen, « more » button, voice settings and along-route search.
+    VoltNavPanelView.install(mActivity, bottomFrame, this::toggleNavMenu,
+                             () -> mNavMenuListener.onTtsVoiceSettingsClicked());
 
     // Bottom frame buttons
     ImageView mSettings = bottomFrame.findViewById(R.id.settings);

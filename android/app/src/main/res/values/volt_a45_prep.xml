@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 (A3 hybrid): preparation, comparison, timeline and charging screens. -->
+<resources>
+  <!-- Preparation -->
+  <string name="volt_prep_km_arrival">%1$d km · arr. %2$s</string>
+  <string name="volt_prep_compare">Compare · %1$d</string>
+  <string name="volt_prep_charge_time">%1$s of charging</string>
+  <string name="volt_prep_departure">departure</string>
+  <string name="volt_prep_arrival">arrival</string>
+  <string name="volt_prep_first_charge">First charge · %1$s</string>
+  <string name="volt_prep_soc_range">%1$d → %2$d %%</string>
+  <string name="volt_prep_direct">%1$d %% → %2$d %% on arrival</string>
+  <string name="volt_prep_direct_none">No charging needed</string>
+  <string name="volt_prep_timeline_link">See the full timeline</string>
+  <!-- Comparison -->
+  <string name="volt_prep_cell_arrival">Arrival</string>
+  <string name="volt_prep_cell_charges">Charges</string>
+  <string name="volt_prep_cell_soc">On arrival</string>
+  <string name="volt_prep_cell_energy">Energy</string>
+  <string name="volt_prep_charges_none">none</string>
+  <string name="volt_prep_charges_value">%1$d · %2$s</string>
+  <!-- Charging screen -->
+  <string name="volt_prep_charging">Charging</string>
+  <string name="volt_prep_time_left">Time left</string>
+  <string name="volt_prep_time_left_estimate">Time left · estimate</string>
+  <string name="volt_prep_time_min">≈ %1$d min</string>
+  <string name="volt_prep_time_hours">≈ %1$d h %2$02d</string>
+  <string name="volt_prep_reached_measured">Target reached</string>
+  <string name="volt_prep_reached_estimate">Target probably reached</string>
+  <string name="volt_prep_level_now">Level now</string>
+  <string name="volt_prep_target">Target</string>
+  <string name="volt_prep_departure_estimated">Estimated departure</string>
+  <string name="volt_prep_basis_measured">Level measured by the OBD2 adapter</string>
+  <string name="volt_prep_update_level">Update the level</string>
+</resources>

@@ -48,6 +48,23 @@ ADEME_ENERGY = {
 }
 OPENEV_KIND = {"van": "VAN", "pickup": "CAR"}
 
+# OpenEV figures proven wrong for the cars sold in France, replaced at generation (docs/volt/VEHICLE_CATALOG.md).
+# Hyundai Kona Electric 2023-2025 is the 2nd generation (SX2), but OpenEV gives 36/58 kWh, 305/484 km and 4180 mm:
+# none of its versions (1st gen: 39.2/64 kWh, 305/484 km). ev-database cars 1829 (48 kWh) and 1830 (65 kWh).
+_KONA_SX2_48 = {"usableKwh": 48.4, "maxAcKw": 11, "maxDcKw": 75, "wltpKm": 377, "massKg": 1690,
+                "lengthMm": 4355, "widthMm": 1825, "heightMm": 1575, "variant": "48 kWh"}
+_KONA_SX2_65 = {"usableKwh": 65.4, "maxAcKw": 11, "maxDcKw": 105, "wltpKm": 514, "massKg": 1773,
+                "lengthMm": 4355, "widthMm": 1825, "heightMm": 1575, "variant": "65 kWh"}
+OPENEV_CORRECTIONS = {}
+for _year in (2023, 2024, 2025):
+    OPENEV_CORRECTIONS[f"openev:hyundai/kona_electric/{_year}/kona_electric"] = _KONA_SX2_48
+    OPENEV_CORRECTIONS[f"openev:hyundai/kona_electric/{_year}/kona_electric_long_range"] = _KONA_SX2_65
+
+
+def corrected(entry):
+    fix = OPENEV_CORRECTIONS.get(entry["id"])
+    return {**entry, **fix} if fix else entry
+
 
 def merge(low, high):
     if isinstance(low, dict) and isinstance(high, dict):
@@ -154,7 +171,7 @@ def ademe_entries(csv_path):
 
 
 def main(openev_root, ademe_csv, out_path):
-    electric = [openev_entry(p, v) for p, v in openev_vehicles(openev_root) if "FR" in v.get("markets", [])]
+    electric = [corrected(openev_entry(p, v)) for p, v in openev_vehicles(openev_root) if "FR" in v.get("markets", [])]
     thermal = ademe_entries(ademe_csv)
     entries = sorted(electric + thermal, key=lambda e: (e["make"].lower(), e["model"].lower(), -e.get("year", 0), e.get("variant", "")))
     catalogue = {

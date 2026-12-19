@@ -15,10 +15,14 @@ colors
   GuiText-opacity: 0.86;
   MyPositionAccuracy-color: #000000;
   MyPositionAccuracy-opacity: 0.08;
-  Selection-color: #1E96F0;
-  Selection-opacity: 0.64;
-  Route-color: #0087FF;
-  RouteOutline-color: #055FCD;
+  Selection-color: #0BB4E0;
+  Selection-opacity: 0.6;
+  Route-color: #0A72E8;
+  RouteOutline-color: #0B1D3A;
+  RouteAlternative-color: #7C8796;
+  RouteAlternativeOutline-color: #3C4656;
+  RouteEnergyNearReserve-color: #F59E0B;
+  RouteEnergyBelowReserve-color: #DC2626;
   RouteTrafficG0-color: #9B2300;
   RouteTrafficG1-color: #E82705;
   RouteTrafficG2-color: #E82705;

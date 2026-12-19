@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a451_coherence_logging_summary">Enregistre un journal détaillé sur ce téléphone pour analyser un problème. Il peut contenir des positions et n’est jamais envoyé tout seul. À activer seulement si on vous le demande, puis à désactiver.</string>
+</resources>

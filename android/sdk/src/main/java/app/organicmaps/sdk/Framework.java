@@ -320,6 +320,12 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();
 
+  /**
+   * Volt (experimental): energy bands of the active route, flat [startM, endM, class] as
+   * fr.hexoria.volt.ev.trip.EnergyColoring.toFlatMeters gives them; null for the normal line.
+   */
+  public static native void nativeSetRouteEnergyBands(@Nullable double[] flat);
+
   // Volt: [distM, timeS, tollM] of the whole current route, null without a route.
   @Nullable
   public static native double[] nativeGetRouteSummary();
@@ -547,6 +553,12 @@ public class Framework
 
   public static native void nativeSetViewportCenter(double lat, double lon, int zoom);
   public static native void nativeStopLocationFollow();
+
+  /**
+   * Volt: shows the WGS84 box north up, fitted to the whole map view (route overview during guidance). Does not stop
+   * the location follow mode: call {@link #nativeStopLocationFollow()} first.
+   */
+  public static native void nativeShowLatLonRect(double minLat, double minLon, double maxLat, double maxLon);
 
   public static native void nativeSetSearchViewport(double lat, double lon, int zoom);
 

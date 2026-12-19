@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One step of the trip timeline (VoltTripSheetView): a rail (icon and the line to the next step), then the step.
+<!-- One step of the trip timeline (VoltTripSheetView): a rail (icon and the continuous cyan line to the next step,
+     Alpha 4.5), then the step.
      A charge shows its essentials; a tap opens its technical line and its actions. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -25,9 +26,8 @@
       android:id="@+id/volt_trip_stop_rail"
       android:layout_width="@dimen/volt_timeline_line"
       android:layout_height="0dp"
-      android:layout_marginTop="@dimen/volt_space_xs"
       android:layout_weight="1"
-      android:background="@color/volt_divider" />
+      android:background="@color/volt_energy_fill" />
   </LinearLayout>
 
   <LinearLayout

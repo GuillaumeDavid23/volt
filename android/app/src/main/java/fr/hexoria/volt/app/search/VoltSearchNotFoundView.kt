@@ -22,15 +22,12 @@ class VoltSearchNotFoundView @JvmOverloads constructor(context: Context, attrs: 
         fun onRetry(query: String)
 
         fun onDownloadMaps()
-
-        fun onAddPlace()
     }
 
     var listener: Listener? = null
 
     private val body: TextView
     private val retry: MaterialButton
-    private val addPlace: MaterialButton
     private var relaxedQuery: String? = null
 
     init {
@@ -38,17 +35,14 @@ class VoltSearchNotFoundView @JvmOverloads constructor(context: Context, attrs: 
         LayoutInflater.from(context).inflate(R.layout.volt_search_not_found, this, true)
         body = findViewById(R.id.volt_not_found_body)
         retry = findViewById(R.id.volt_not_found_retry)
-        addPlace = findViewById(R.id.volt_not_found_add_place)
         retry.setOnClickListener { relaxedQuery?.let { listener?.onRetry(it) } }
         findViewById<MaterialButton>(R.id.volt_not_found_download).setOnClickListener { listener?.onDownloadMaps() }
-        addPlace.setOnClickListener { listener?.onAddPlace() }
     }
 
     /**
      * Updates the view for [query]. [mapsDate] is the date of the offline maps, null when unknown.
-     * [canAddPlace] is false during navigation, when the map editor must not open.
      */
-    fun bind(query: String, mapsDate: Date?, canAddPlace: Boolean) {
+    fun bind(query: String, mapsDate: Date?) {
         body.text = if (mapsDate != null) {
             val date = DateFormat.getDateInstance(DateFormat.LONG).format(mapsDate)
             context.getString(R.string.volt_search_not_found_body, date)
@@ -58,6 +52,5 @@ class VoltSearchNotFoundView @JvmOverloads constructor(context: Context, attrs: 
         relaxedQuery = SearchQueryRelaxer.relax(query)
         retry.isVisible = relaxedQuery != null
         relaxedQuery?.let { retry.text = context.getString(R.string.volt_search_not_found_retry, it) }
-        addPlace.isVisible = canAddPlace
     }
 }

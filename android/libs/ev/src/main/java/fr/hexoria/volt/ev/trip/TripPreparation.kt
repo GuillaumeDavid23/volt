@@ -125,6 +125,9 @@ class TripPreparation {
     private var generation = 0
     private var retries = 0
 
+    /** Road detour checks of the current request that left chargers out ([detourReplanned]). */
+    private var detourPasses = 0
+
     /** Generation in which useless stops were taken off: its next check settles rather than re-adding them. */
     private var prunedIn: Int? = null
 
@@ -140,6 +143,7 @@ class TripPreparation {
         key = newKey
         prefs = newKey.prefs
         retries = 0
+        detourPasses = 0
         prunedIn = null
         clearingIn = null
         otherRouteIn = null
@@ -211,6 +215,10 @@ class TripPreparation {
                 ),
             )
         }
+        // Same for an arrival kept at the charger margin once a last short top-up was dropped (Hesdin).
+        plan.relaxedArrivalPercent?.let {
+            prefs = prefs.copy(arrivalMinSocPercent = minOf(prefs.arrivalMinSocPercent, it))
+        }
         state = when {
             !plan.feasible -> PrepState.Unreachable(gen, PrepState.Reason.NO_FEASIBLE_PLAN)
             plan.stops.isEmpty() -> PrepState.Ready(gen, plan, null)
@@ -249,6 +257,19 @@ class TripPreparation {
         return true
     }
 
+    /**
+     * The road detours of the route through the chargers may be checked (true). Every new plan of a request is checked,
+     * not only the first: a charger chosen in place of a bad one can be on the other carriageway too (Amiens to Annecy,
+     * summer: Relais de Creux Moreau on the A6, 0.4 km estimated, 77 km driven), and a check that never sees it makes
+     * the route check raise every margin instead. At most [MAX_DETOUR_PASSES] replans per request, so it always ends.
+     */
+    fun detourCheckAllowed(gen: Int): Boolean = isCurrent(gen) && detourPasses < MAX_DETOUR_PASSES
+
+    /** Chargers with a long road detour were left out of [gen]: one more detour pass used. */
+    fun detourReplanned(gen: Int) {
+        if (isCurrent(gen)) detourPasses++
+    }
+
     /** The route through the chargers showed a bad charger (long road detour): back to planning, same request. */
     fun replanning(gen: Int) {
         if (isCurrent(gen) && state is PrepState.Finalizing) state = PrepState.Planning(gen, chargingNeeded = true)
@@ -276,7 +297,7 @@ class TripPreparation {
     fun checked(gen: Int, check: PlanCheckResult): Boolean {
         val finalizing = state as? PrepState.Finalizing
         if (!isCurrent(gen) || finalizing == null) return false
-        if (check.feasible && check.comfortable) {
+        if (holds(check)) {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
         }
@@ -329,7 +350,7 @@ class TripPreparation {
             state = PrepState.Planning(gen, chargingNeeded = false)
             return true
         }
-        if (check.feasible && check.comfortable) {
+        if (holds(check)) {
             state = PrepState.Ready(gen, plan, check)
             return false
         }
@@ -349,6 +370,22 @@ class TripPreparation {
 
     companion object {
         const val MAX_RETRIES = 2
+
+        /** Replans of one request after leaving out chargers with a long road detour ([detourCheckAllowed]). */
+        const val MAX_DETOUR_PASSES = 5
+
+        /**
+         * A route check short of the margins by at most this many points (rounding between the planner's whole
+         * percents and the check's exact levels) keeps the plan, instead of raising every margin by at least 2
+         * points. Only while the plan stays feasible: a prudent arrival under the hard floor is never tolerated
+         * (Amiens to Annecy, winter, 100 %: 0.06 point short with a prudent arrival at the 5 % floor is planned again).
+         */
+        const val SHORTFALL_TOLERANCE_PERCENT = 0.5
+
+        /** The check keeps the plan: comfortable, or short by a rounding only while above the hard floor. */
+        @JvmStatic
+        fun holds(check: PlanCheckResult): Boolean =
+            check.feasible && (check.comfortable || check.shortfallPercent <= SHORTFALL_TOLERANCE_PERCENT)
 
         private val STATION_REASONS = setOf(PrepState.Reason.STATIONS_UNAVAILABLE, PrepState.Reason.STATIONS_ERROR)
 

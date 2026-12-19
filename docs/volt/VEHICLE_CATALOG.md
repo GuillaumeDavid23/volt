@@ -38,6 +38,7 @@ Optional fields: `year`, `variant`, `fuel` (`FuelType` name), `usableKwh`, `maxA
 ## Known limits (checked on 16/12/2026)
 
 - OpenEV Data is young and uneven. Examples found while building the file: the e-208 2023 is listed with 46 kWh net, 100 kW motor and 362 km, which are the 2020 figures (ev-database gives 48.1 kWh for the 2023 car); the 2024 and 2025 e-208 show 50 kWh, which looks like the gross capacity; the Kona Electric "Standard Range" 2023 has the first-generation 39 kWh battery and 7.2 kW single-phase AC. Hence the provenance shown next to every value, the correction in « Mes véhicules », and VoltNav's own profiles listed first.
+- Corrections at generation (`OPENEV_CORRECTIONS` in `tools/volt/vehicle_catalog.py`, 18/12/2026): Hyundai Kona Electric 2023-2025 is the 2nd generation, but OpenEV gave it 36/58 kWh, 305/484 km and 4180 mm (none of its versions). Replaced by ev-database cars 1829 (48.4 kWh, 1690 kg, 75 kW DC, 377 km) and 1830 (65.4 kWh, 1773 kg, 105 kW DC, 514 km), 11 kW AC, 4355 × 1825 × 1575 mm, variants named « 48 kWh » / « 65 kWh ». The 48 kWh entries get the Kona physics parameters (`EnergyParamsCatalog`). `KonaParamsTest` checks the shipped file.
 - No charging curves and no consumption in OpenEV: both are estimates until trips or OBD2 correct them (lot A3-3).
 - 71 electric entries have no WLTP range (only Chinese cycles) and 39 no DC power: they use the cautious defaults.
 - ADEME lists the models currently homologated in France, without model years. Older combustion cars are typed by hand.

@@ -14,8 +14,9 @@
       app:drawableTint="@color/volt_brand"
       tools:text="Connected to the vehicle" />
 
-    <!-- OBD2 lab (PR #9): BLE search (Vgate iCar Pro), live values, data freshness, export. -->
+    <!-- OBD2 lab (PR #9): BLE search (Vgate iCar Pro), live values, data freshness, export. Debug builds only. -->
     <LinearLayout
+      android:id="@+id/volt_obd_lab_card"
       style="@style/Volt.Card"
       android:layout_marginTop="@dimen/volt_space_l">
 

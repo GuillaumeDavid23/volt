@@ -18,6 +18,8 @@ import fr.hexoria.volt.ev.RouteCorridor;
 import fr.hexoria.volt.ev.RouteProfileCache;
 import fr.hexoria.volt.ev.VehicleTelemetry;
 import fr.hexoria.volt.ev.VoltVehicle;
+import fr.hexoria.volt.ev.nav.NavDisplay;
+import fr.hexoria.volt.ev.nav.NextStop;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -53,12 +55,23 @@ final class VoltCarTrip
                                                             nextStop != null, System.currentTimeMillis());
     final CarTripText text =
         CarTripText.fromTelemetry(telemetry, () -> nextStop == null ? null : kmTo(nextStop, remainingKm));
-    return text == null ? null : toCarText(context, text);
+    if (text == null)
+      return null;
+    return toCarText(context, text, nextStop == null ? null : VoltCarTripSource.nextStop(info));
   }
 
   @VisibleForTesting
   @NonNull
   static CarText toCarText(@NonNull Context context, @NonNull CarTripText text)
+  {
+    return toCarText(context, text, null);
+  }
+
+  /// @param next the phone's view of the next charging stop: with it, the long text is the same step line as the
+  /// phone panel and notification (name, distance, planned level).
+  @VisibleForTesting
+  @NonNull
+  static CarText toCarText(@NonNull Context context, @NonNull CarTripText text, @Nullable NextStop next)
   {
     final String tag = switch (text.getOrigin())
     {
@@ -85,11 +98,63 @@ final class VoltCarTrip
     else
     {
       final Long km = ((CarTripText.ChargingStop) text).getKm();
-      longText = km == null ? context.getString(R.string.volt_car_charging_planned)
-                            : context.getString(R.string.volt_car_next_charging_stop, km);
+      if (next != null)
+        longText = context.getString(R.string.volt_car_step_line,
+                                     NavDisplay.stepLine(next, new StepLabels(context), false));
+      else
+        longText = km == null ? context.getString(R.string.volt_car_charging_planned)
+                              : context.getString(R.string.volt_car_next_charging_stop, km);
       shortText = km == null ? "⚡" : context.getString(R.string.volt_car_next_charging_stop_short, km);
     }
     return new CarText.Builder(tag + longText).addVariant(tag + shortText).build();
+  }
+
+  /// Step line words for Android Auto; the order is NavDisplay's.
+  private static final class StepLabels implements NavDisplay.StepLabels
+  {
+    @NonNull
+    private final Context mContext;
+
+    StepLabels(@NonNull Context context)
+    {
+      mContext = context;
+    }
+
+    @NonNull
+    @Override
+    public String getUnnamed()
+    {
+      return mContext.getString(R.string.volt_car_step_unnamed);
+    }
+
+    @NonNull
+    @Override
+    public String km(int km)
+    {
+      return mContext.getString(R.string.volt_car_step_km, km);
+    }
+
+    @NonNull
+    @Override
+    public String plannedSoc(int percent)
+    {
+      return mContext.getString(R.string.volt_car_step_soc, percent);
+    }
+
+    // The car line is the short form: no arrival or charging time.
+    @NonNull
+    @Override
+    public String arrival(long epochMs)
+    {
+      return "";
+    }
+
+    @NonNull
+    @Override
+    public String charge(long seconds)
+    {
+      return "";
+    }
   }
 
   @Nullable

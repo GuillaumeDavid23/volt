@@ -1043,6 +1043,12 @@ bool Storage::GetDebugMapDownloadServer(std::string & serverUrl) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
+#ifndef DEBUG
+  // VoltNav: a server set by the debug command of a test build is ignored by public builds (privacy audit P2).
+  UNUSED_VALUE(serverUrl);
+  return false;
+#endif
+
   std::string storedUrl;
   if (!settings::Get(kDebugMapDownloadServer, storedUrl))
     return false;

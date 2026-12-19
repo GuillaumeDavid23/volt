@@ -2,10 +2,10 @@
 <!-- Alpha 4 active navigation: panel, notification and back confirmation. -->
 <resources>
   <!-- Under the remaining time: the planned charging time it includes. -->
-  <string name="volt_nav_duration_charge">incl. ⚡\u00A0%1$s</string>
+  <string name="volt_nav_duration_charge">incl. %1$s of charging</string>
   <!-- A stop ahead has no planned charging time (trip restored): the time left counts driving only for it. -->
-  <string name="volt_nav_duration_charge_unknown">+ charging</string>
-  <string name="volt_nav_soc_value">%1$d %%</string>
+  <string name="volt_nav_duration_charge_unknown">charging time not included</string>
+  <string name="volt_nav_soc_value">%1$d\u00A0%%</string>
   <string name="volt_nav_soc_measured">OBD2</string>
   <string name="volt_nav_soc_simulated">SIM</string>
   <string name="volt_nav_soc_manual">manual</string>

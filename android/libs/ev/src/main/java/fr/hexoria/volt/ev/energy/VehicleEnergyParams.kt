@@ -10,6 +10,12 @@ enum class ParamOrigin {
     /** Published figures for this model (sources listed in [VehicleEnergyParams.sources]). */
     PUBLISHED,
 
+    /**
+     * Published figures for this model with one or more parameters derived or left cautious where nothing is
+     * published (named in [VehicleEnergyParams.sources]): the prediction is wider than [PUBLISHED].
+     */
+    PARTLY_PUBLISHED,
+
     /** Conservative defaults for a compact EV, derived from the mass: the prediction is wider. */
     CLASS_DEFAULT,
 }
@@ -94,6 +100,32 @@ object EnergyParamsCatalog {
     )
 
     /**
+     * Hyundai Kona Electric 2nd generation, 48.4 kWh (SX2, 2023+). Mass and dimensions from ev-database (car 1829), Cd
+     * 0.27 from Hyundai's launch release. No frontal area is published: 1.825 m × 1.575 m × 0.85 (the usual fill
+     * ratio of a car's outline) = 2.44 m², an ESTIMATE, hence [ParamOrigin.PARTLY_PUBLISHED]. The heat pump depends on
+     * the country and trim (ev-database): resistive heating, the cautious case, until the driver can say.
+     */
+    @JvmField
+    val HYUNDAI_KONA_SX2_48 = VehicleEnergyParams(
+        massKg = 1690.0,
+        cdA = KONA_SX2_CD * KONA_SX2_FRONTAL_M2,
+        heater = HeaterKind.RESISTIVE,
+        origin = ParamOrigin.PARTLY_PUBLISHED,
+        sources = listOf(
+            "ev-database.org car 1829 (Hyundai Kona Electric 48 kWh MY24-25): 1690 kg EU, 1825 × 1575 mm, " +
+                "heat pump varies by country",
+            "Hyundai Europe press release « All-new Kona » (2023): Cd 0.27",
+            "frontal area ESTIMATED 2.44 m² (width × height × 0.85, none published); heater assumed resistive",
+        ),
+    )
+
+    /** Open catalogue entries of the same car (OpenEV Data, corrected at generation: tools/volt/vehicle_catalog.py). */
+    private val KONA_SX2_48_CATALOG_IDS = (2023..2025).map { "openev:hyundai/kona_electric/$it/kona_electric" }.toSet()
+
+    private const val KONA_SX2_CD = 0.27
+    private const val KONA_SX2_FRONTAL_M2 = 1.825 * 1.575 * 0.85
+
+    /**
      * Parameters for [profile]: a known VoltNav profile by id or catalogue id, otherwise class defaults from its mass,
      * marked [ParamOrigin.CLASS_DEFAULT].
      */
@@ -101,7 +133,12 @@ object EnergyParamsCatalog {
     fun forProfile(profile: VehicleProfile, catalogId: String? = null): VehicleEnergyParams =
         when (catalogId ?: profile.id) {
             VehicleProfile.PEUGEOT_E208_2020.id -> PEUGEOT_E208_2020.copy(massKg = profile.massKg)
+
             VehicleProfile.PEUGEOT_E208_2023.id -> PEUGEOT_E208_2023.copy(massKg = profile.massKg)
+
+            VehicleProfile.HYUNDAI_KONA_SX2_48.id, in KONA_SX2_48_CATALOG_IDS ->
+                HYUNDAI_KONA_SX2_48.copy(massKg = profile.massKg)
+
             else -> classDefault(profile.massKg)
         }
 

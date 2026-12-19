@@ -44,12 +44,5 @@
       android:layout_marginTop="@dimen/volt_space_s"
       android:text="@string/volt_search_not_found_download" />
 
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_not_found_add_place"
-      style="@style/Volt.Button.Tonal"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_s"
-      android:text="@string/volt_search_not_found_add_place" />
   </LinearLayout>
 </merge>

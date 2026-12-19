@@ -72,6 +72,11 @@
           android:title="@string/volt_size_title"
           android:summary="@string/volt_size_summary"
           android:widgetLayout="@layout/volt_preference_chevron" />
+        <SwitchPreferenceCompat
+          android:key="volt_energy_coloring"
+          android:defaultValue="false"
+          android:title="@string/volt_energycolor_title"
+          android:summary="@string/volt_energycolor_summary" />
       </androidx.preference.PreferenceCategory>
 
       <androidx.preference.PreferenceCategory
@@ -322,6 +327,15 @@
       android:title="@string/volt_cat_privacy"
       android:summary="@string/volt_cat_privacy_summary"
       app:iconSpaceReserved="true">
+      <Preference
+        android:key="volt_privacy_policy"
+        android:title="@string/volt_privacy_policy_title"
+        android:summary="@string/volt_privacy_policy_summary"
+        android:persistent="false">
+        <intent
+          android:action="android.intent.action.VIEW"
+          android:data="@string/volt_privacy_policy_url" />
+      </Preference>
       <androidx.preference.PreferenceCategory
         android:key="@string/pref_privacy"
         android:title="@string/volt_section_data">
@@ -330,6 +344,11 @@
           android:title="@string/google_play_services"
           android:summary="@string/pref_use_google_play"
           android:defaultValue="true" />
+        <SwitchPreferenceCompat
+          android:key="volt_weather_online"
+          android:defaultValue="true"
+          android:title="@string/volt_weather_online_title"
+          android:summary="@string/volt_weather_online_summary" />
         <SwitchPreferenceCompat
           android:key="@string/pref_search_history"
           android:title="@string/search_history_title"
@@ -341,21 +360,12 @@
           android:persistent="false" />
       </androidx.preference.PreferenceCategory>
       <androidx.preference.PreferenceCategory
-        android:key="volt_privacy_account"
-        android:title="@string/volt_section_account">
-        <Preference
-          android:key="@string/pref_osm_profile"
-          android:title="@string/profile"
-          android:widgetLayout="@layout/volt_preference_chevron"
-          tools:summary="LongLongUsernameHere" />
-      </androidx.preference.PreferenceCategory>
-      <androidx.preference.PreferenceCategory
         android:key="volt_privacy_diagnostics"
         android:title="@string/volt_section_diagnostics">
         <SwitchPreferenceCompat
           android:key="@string/pref_enable_logging"
           android:title="@string/enable_logging"
-          android:summary="@string/enable_logging_warning_message"
+          android:summary="@string/volt_a451_coherence_logging_summary"
           android:defaultValue="false" />
         <Preference
           android:key="volt_crash_reports"

@@ -102,7 +102,14 @@ class BgTilesSettingsFragment : BaseMwmFragment() {
     }
 
     private fun refreshValidation() {
-        urlInputLayout.error = if (isConfigValid) null else getString(R.string.pref_bg_tiles_url_error)
+        urlInputLayout.error = when {
+            isConfigValid -> null
+
+            // VoltNav: cleartext is refused (privacy audit P2), so say why an http:// address is rejected.
+            currentUrl.startsWith("http://", ignoreCase = true) -> getString(R.string.volt_bg_tiles_https_only)
+
+            else -> getString(R.string.pref_bg_tiles_url_error)
+        }
     }
 }
 

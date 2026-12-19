@@ -11,9 +11,9 @@
   <string name="volt_choice_preferred">Preferred networks</string>
   <string name="volt_choice_avoided">Networks to avoid</string>
   <string name="volt_choice_none">none</string>
-  <string name="volt_choice_network_prices">Your prices by network (subscription or negotiated price, €/kWh)</string>
+  <string name="volt_choice_network_prices">Your prices by network (subscription or negotiated price, €/⁠kWh)</string>
   <string name="volt_choice_network_prices_hint">Ionity : 0.35</string>
-  <string name="volt_choice_max_price">Highest price wanted (€/kWh, optional)</string>
+  <string name="volt_choice_max_price">Highest price wanted (€/⁠kWh, optional)</string>
   <string name="volt_choice_max_detour">Longest detour per stop (min, optional)</string>
   <string name="volt_choice_seconds_per_euro">Advanced: extra seconds accepted per euro saved</string>
   <string name="volt_choice_seconds_per_euro_hint">%1$d s for this choice</string>

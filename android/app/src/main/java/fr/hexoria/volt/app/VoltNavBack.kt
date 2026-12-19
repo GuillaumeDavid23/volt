@@ -30,10 +30,7 @@ object VoltNavBack {
                 Choice.STOP -> routing.cancel()
 
                 // The upstream back behaviour: route kept, back to planning, and kept across a process death.
-                Choice.STOP_KEEP_ROUTE -> {
-                    VoltTripResume.onKeepRoute()
-                    routing.resetToPlanningStateIfNavigating()
-                }
+                Choice.STOP_KEEP_ROUTE -> VoltNavRoutes.reopen()
             }
         }
         return true

@@ -15,8 +15,9 @@ class RoutingToolbarButton @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : AppCompatRadioButton(context, attrs, defStyleAttr) {
     init {
-        setBackgroundResource(R.drawable.routing_toolbar_button)
-        buttonTintList = ContextCompat.getColorStateList(context, R.color.routing_toolbar_icon_tint)
+        // VoltNav A4.5: A3 travel mode pills (volt_a45_fin2place.xml).
+        setBackgroundResource(R.drawable.volt_fin2place_mode_bg)
+        buttonTintList = ContextCompat.getColorStateList(context, R.color.volt_fin2place_mode_icon)
         setPadding(0, 0, 0, 0)
         compoundDrawablePadding = 0
         gravity = Gravity.CENTER

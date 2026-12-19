@@ -402,7 +402,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     final boolean show = !mSearchRunning && mSearchAdapter.getItemCount() == 0 && mToolbarController.hasQuery();
 
     if (show)
-      mResultsPlaceholder.bind(getQuery(), mapsDate(), !RoutingController.get().isNavigating());
+      mResultsPlaceholder.bind(getQuery(), mapsDate());
     UiUtils.showIf(show, mResultsPlaceholder);
   }
 
@@ -430,13 +430,6 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     public void onDownloadMaps()
     {
       startActivity(new Intent(requireContext(), DownloaderActivity.class));
-    }
-
-    @Override
-    public void onAddPlace()
-    {
-      if (requireActivity() instanceof MwmActivity activity)
-        activity.showPositionChooserForEditor(true /* isBusiness */, false /* applyPosition */);
     }
   };
 
@@ -698,6 +691,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private boolean tryRecognizeHiddenCommand(@NonNull String query)
   {
+    // VoltNav: hidden test commands exist only in debug builds (privacy audit P2).
+    if (!fr.hexoria.volt.app.VoltDevTools.getEnabled())
+      return false;
     for (HiddenCommand command : getHiddenCommands())
     {
       if (command.execute(query))

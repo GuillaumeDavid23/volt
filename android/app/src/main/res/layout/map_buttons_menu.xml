@@ -3,7 +3,7 @@
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:id="@+id/menu_button"
-  style="@style/MwmWidget.MapButton.Square"
+  style="@style/Volt.FinCarto.MapControl"
   android:contentDescription="@string/menu"
-  app:shapeAppearanceOverlay="@style/MwmWidget.MapButton.Square"
-  app:srcCompat="@drawable/ic_menu_open" />
+  app:shapeAppearanceOverlay="@style/Volt.FinCarto.MapControl.Shape"
+  app:srcCompat="@drawable/ic_volt_p2ui_menu" />

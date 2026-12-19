@@ -1,13 +1,9 @@
 package app.organicmaps.widget.placepage;
 
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
-import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -18,8 +14,6 @@ import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import app.organicmaps.R;
 import app.organicmaps.sdk.routing.RoutingController;
-import app.organicmaps.util.Graphics;
-import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.WindowInsetUtils.PaddingInsetsListener;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import java.util.ArrayList;
@@ -103,8 +97,12 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
     final boolean needsStart = needsStart(RoutingController.get());
     List<PlacePageButton> shownButtons = collectButtons(buttons);
     mButtonsContainer.removeAllViews();
-    for (PlacePageButton button : shownButtons)
+    ((android.widget.LinearLayout) mButtonsContainer).setOrientation(android.widget.LinearLayout.HORIZONTAL);
+    // VoltNav: secondary actions first, the primary one as the A3 CTA on the right.
+    for (PlacePageButton button : fr.hexoria.volt.app.places.VoltPlaceActionBar.displayOrder(
+             shownButtons, b -> isPrimary(b.getType(), buttons, needsStart)))
       mButtonsContainer.addView(createButton(button, isPrimary(button.getType(), buttons, needsStart)));
+    fr.hexoria.volt.app.places.VoltPlaceActionBar.arrange((android.widget.LinearLayout) mButtonsContainer);
   }
 
   // A followed track has no route marks: its missing start point is not a step left to plan.
@@ -151,25 +149,16 @@ public final class PlacePageButtons extends Fragment implements Observer<List<Pl
 
   private View createButton(@NonNull final PlacePageButton current, boolean isPrimary)
   {
-    final Context context = requireContext();
-    LayoutInflater inflater = LayoutInflater.from(context);
-    View parent = inflater.inflate(R.layout.place_page_button, mButtonsContainer, false);
-
-    ImageView icon = parent.findViewById(R.id.icon);
-    TextView title = parent.findViewById(R.id.title);
-
-    title.setText(current.getTitle());
-    @AttrRes
-    final int tint;
+    // VoltNav: A3 action bar (VoltPlaceActionBar); "Route to" reads "Route" as the main action.
+    final View parent;
     if (isPrimary)
-      tint = androidx.appcompat.R.attr.colorAccent;
-    else if (current.getType() == ButtonType.BOOKMARK_DELETE)
-      tint = R.attr.iconTintActive;
+      parent = fr.hexoria.volt.app.places.VoltPlaceActionBar.primary(
+          mButtonsContainer, current.getIcon(),
+          getString(current.getType() == ButtonType.ROUTE_TO ? R.string.volt_place_route_short : current.getTitle()));
     else
-      tint = R.attr.iconTint;
-    icon.setImageDrawable(Graphics.tint(context, current.getIcon(), tint));
-    if (isPrimary)
-      title.setTextColor(ThemeUtils.getColor(context, tint));
+      parent = fr.hexoria.volt.app.places.VoltPlaceActionBar.secondary(
+          mButtonsContainer, current.getIcon(), getString(current.getTitle()),
+          current.getType() == ButtonType.BOOKMARK_DELETE);
     parent.setOnClickListener((view) -> {
       if (current.getType() == ButtonType.MORE)
         showMoreBottomSheet();

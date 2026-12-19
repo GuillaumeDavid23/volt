@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5.1, guidance: energy trio wording, attribution on one line, map buttons folded on short screens. -->
+<resources>
+  <item name="volt_nav_fit_folded" type="id" />
+  <item name="volt_a451_nav_panel" type="id" />
+  <item name="volt_a451_nav_level" type="id" />
+  <item name="volt_a451_nav_fit_key" type="id" />
+
+  <!-- Trio: one word under the level now (its source beside it), the next stop's short name and distance, the
+       destination. Whether the future levels are planned is said once, under the trio. -->
+  <string name="volt_a451_nav_now">now</string>
+  <string name="volt_a451_nav_next_in">in %1$s</string>
+  <string name="volt_a451_nav_dest_at">at %1$s</string>
+  <string name="volt_a451_nav_planned_both">Charge and arrival: planned levels</string>
+  <string name="volt_a451_nav_planned_next">Charge: planned level</string>
+  <string name="volt_a451_nav_planned_dest">Arrival: planned level</string>
+
+  <declare-styleable name="VoltMapAttributionView">
+    <!-- Shrinks the text to keep « © OpenStreetMap · Organic Maps » on one line between the map buttons. -->
+    <attr name="voltFitOneLine" format="boolean" />
+  </declare-styleable>
+
+  <!-- Where even the smallest size is too wide: the legal minimum (ODbL), the full credit stays in About. -->
+  <string name="volt_a451_map_attribution_short" translatable="false">© OpenStreetMap</string>
+  <!-- Smallest size the attribution shrinks to, whatever the font scale: still legible, never cut. -->
+  <dimen name="volt_a451_attribution_min_text">9dp</dimen>
+
+  <style name="Volt.A451.NavAttribution" parent="Volt.P2Ui.NavAttribution">
+    <item name="voltFitOneLine">true</item>
+  </style>
+</resources>

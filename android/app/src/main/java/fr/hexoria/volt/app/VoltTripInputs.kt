@@ -36,7 +36,8 @@ internal object VoltTripInputs {
             routing = RoutingOptions.getActiveRoadTypes(Router.Vehicle).sorted().joinToString(","),
             variant = variants.indexOfFirst { it.active }.coerceAtLeast(0),
             // Pricing and departure time are added when planning: they must not change the key.
-            prefs = PlannerPreferences(choice = vehicle?.chargeChoice ?: ChargeChoicePrefs()),
+            prefs = PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
+                .copy(keepLastTopUp = VoltTopUp.keeps(TripKey.place(finish.mLat, finish.mLon))),
             stationsVersion = listOf(
                 VoltRouteCharging.packDate,
                 VoltChargeTariffs.generated,

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Splash and About signature (VoltNav brand line). -->
+  <string name="volt_brand_tagline">Ваш електронавігатор</string>
+</resources>

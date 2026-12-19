@@ -6,9 +6,11 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
+import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -40,14 +42,17 @@ class SettingsTreeTest {
         listOf(pref) + if (pref is PreferenceGroup) all(pref) else emptyList()
     }
 
-    /** Keys of the upstream screen before the redesign, minus pref_help and pref_information (now About). */
+    /**
+     * Keys of the upstream screen before the redesign, minus pref_help and pref_information (now About) and
+     * pref_osm_profile (no OpenStreetMap editor, privacy audit P1).
+     */
     private val formerKeys = listOf(
         R.string.pref_3d, R.string.pref_3d_buildings, R.string.pref_auto_night_in_navigation, R.string.pref_auto_zoom,
         R.string.pref_autodownload, R.string.pref_bg_tiles_screen, R.string.pref_bookmarks_backup,
         R.string.pref_bookmarks_text_placement, R.string.pref_emulate_bad_external_storage,
         R.string.pref_enable_logging, R.string.pref_keep_screen_on, R.string.pref_large_fonts_size,
         R.string.pref_map_appearance, R.string.pref_map_locale, R.string.pref_munits, R.string.pref_navigation,
-        R.string.pref_osm_profile, R.string.pref_play_services, R.string.pref_power_management,
+        R.string.pref_play_services, R.string.pref_power_management,
         R.string.pref_privacy, R.string.pref_search_history, R.string.pref_settings_general,
         R.string.pref_show_downloaded_regions, R.string.pref_show_on_lock_screen, R.string.pref_show_zoom_buttons,
         R.string.pref_storage, R.string.pref_transliteration, R.string.pref_tts_screen, R.string.pref_use_mobile_data,
@@ -80,6 +85,26 @@ class SettingsTreeTest {
     }
 
     @Test
+    fun hasNoOpenStreetMapAccount() {
+        assertNull(tree.findPreference<Preference>(key(R.string.pref_osm_profile)))
+    }
+
+    @Test
+    fun onlineWeatherIsAPrivacyChoiceOnByDefault() {
+        val privacy = tree.findPreference<PreferenceScreen>("volt_cat_privacy")!!
+        val weather = privacy.findPreference<SwitchPreferenceCompat>("volt_weather_online")
+        assertNotNull(weather)
+        assertTrue(weather!!.summary.toString().contains("MET Norway"))
+    }
+
+    @Test
+    fun privacyPolicyOpensTheVoltNavPage() {
+        val privacy = tree.findPreference<PreferenceScreen>("volt_cat_privacy")!!
+        val policy = privacy.findPreference<Preference>("volt_privacy_policy")
+        assertEquals("https://volt.hexoria.fr/confidentialite", policy!!.intent!!.data.toString())
+    }
+
+    @Test
     fun keysAreUnique() {
         val keys = all(tree).mapNotNull { it.key }
         assertEquals(keys.groupBy { it }.filterValues { it.size > 1 }.keys, emptySet<String>())
@@ -95,7 +120,7 @@ class SettingsTreeTest {
             "volt_cat_offline" to listOf(R.string.pref_storage, R.string.pref_autodownload),
             "volt_cat_notifications" to listOf(R.string.pref_show_on_lock_screen),
             "volt_cat_connectivity" to listOf(R.string.pref_use_mobile_data),
-            "volt_cat_privacy" to listOf(R.string.pref_play_services, R.string.pref_osm_profile),
+            "volt_cat_privacy" to listOf(R.string.pref_play_services),
         ).forEach { (screenKey, prefs) ->
             val screen = tree.findPreference<PreferenceScreen>(screenKey)
             assertNotNull(screenKey, screen)

@@ -6,6 +6,7 @@ import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.Map
 import app.organicmaps.sdk.api.RequestType
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.obd.ArrivalCheckRecorder
 import fr.hexoria.volt.ev.nav.ArrivalMark
 
 /**
@@ -22,6 +23,7 @@ object VoltArrival {
     /** Called just before the navigation service cancels routing on arrival. */
     fun onRouteFinished() {
         VoltTripResume.onArrived()
+        ArrivalCheckRecorder.onArrived()
         val end = RoutingController.get().endPoint ?: return
         val url = ArrivalMark.url(end.lat, end.lon, end.title)
         // After the cancel that follows this call in the same main-thread task.

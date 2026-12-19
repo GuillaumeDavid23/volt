@@ -73,9 +73,7 @@
     <item quantity="one">%d charging stop left</item>
     <item quantity="other">%d charging stops left</item>
   </plurals>
-  <string name="volt_resume_level_used">Battery level used: %1$d %% (%2$s, %3$s)</string>
   <string name="volt_resume_level_asked">The battery level will be asked</string>
-  <string name="volt_resume_level_asked_old">The battery level will be asked: the last one, %1$d %%, is too old (%2$s)</string>
   <string name="volt_resume_level_estimate">Battery level used: %1$d %% (estimate ± %2$d points)</string>
   <string name="volt_resume_level_asked_uncertain">The battery level will be asked: the last estimate, %1$d %%, is too uncertain (± %2$d points)</string>
   <string name="volt_resume_charging">A charging session was in progress</string>
@@ -99,12 +97,11 @@
   <string name="volt_maps_dl_close">Close</string>
   <string name="volt_maps_dl_pending">The trip needs %1$s (%2$s) before it can start.</string>
   <string name="volt_maps_dl_pending_action">Download</string>
-  <string name="volt_trip_availability_free">reported free %1$d min ago</string>
-  <string name="volt_trip_availability_busy">reported busy %1$d min ago</string>
-  <string name="volt_trip_availability_out">reported out of service %1$d min ago</string>
-  <string name="volt_trip_availability_too_old">status too old to use (last report %1$s ago)</string>
+  <string name="volt_trip_availability_free">reported free %1$s</string>
+  <string name="volt_trip_availability_busy">reported busy %1$s</string>
+  <string name="volt_trip_availability_out">reported out of service %1$s</string>
+  <string name="volt_trip_availability_too_old">status too old to use (last report %1$s)</string>
   <string name="volt_trip_availability_too_far">status not used: arrival more than 30 min away</string>
-  <string name="volt_age_min">%1$d min</string>
   <string name="volt_age_h">%1$d h</string>
   <string name="volt_age_days">%1$d days</string>
   <string name="volt_trip_check_availability">Check charger status now (about 7 MB)</string>
@@ -148,12 +145,12 @@
   <string name="volt_trip_card_cost">≈ %1$s</string>
   <string name="volt_trip_card_cost_unknown">cost unknown</string>
   <plurals name="volt_trip_delta_stops_more">
-    <item quantity="one">+%d charge</item>
-    <item quantity="other">+%d charges</item>
+    <item quantity="one">%d more charge</item>
+    <item quantity="other">%d more charges</item>
   </plurals>
   <plurals name="volt_trip_delta_stops_less">
-    <item quantity="one">−%d charge</item>
-    <item quantity="other">−%d charges</item>
+    <item quantity="one">%d fewer charge</item>
+    <item quantity="other">%d fewer charges</item>
   </plurals>
   <string name="volt_replace_title">Replace %1$s</string>
   <string name="volt_replace_searching">Looking for chargers nearby…</string>

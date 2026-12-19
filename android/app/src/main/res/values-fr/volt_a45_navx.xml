@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5, navigation extras: route overview and other routes during guidance. -->
+<resources>
+  <string name="volt_navx_cmd_overview">Vue d\'ensemble</string>
+  <string name="volt_navx_cmd_routes">Itinéraires</string>
+</resources>

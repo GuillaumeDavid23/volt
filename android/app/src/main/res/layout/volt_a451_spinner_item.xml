@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5.1: selected value of a Volt selector (Spinner). Wraps instead of being cut at large font sizes. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/text1"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:gravity="center_vertical"
+  android:hyphenationFrequency="normal"
+  android:minHeight="48dp"
+  android:paddingStart="@dimen/volt_space_s"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingEnd="@dimen/volt_space_s"
+  android:paddingBottom="@dimen/volt_space_s"
+  android:textAppearance="@style/Volt.TextAppearance.Body"
+  android:textColor="@color/volt_on_surface" />

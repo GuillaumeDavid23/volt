@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5, écrans garage, réglages, à propos et cartes hors ligne (A3 hybride). -->
+<resources>
+  <plurals name="volt_garage_a45_count">
+    <item quantity="one">%d véhicule</item>
+    <item quantity="other">%d véhicules</item>
+  </plurals>
+  <string name="volt_garage_a45_active">actif</string>
+  <string name="volt_garage_a45_add">+ Ajouter un véhicule</string>
+  <string name="volt_garage_a45_on_map">Véhicule sur la carte</string>
+  <string name="volt_garage_a45_appearance">%1$s · %2$s</string>
+  <string name="volt_garage_a45_attribution">Données cartographiques © contributeurs OpenStreetMap et © Organic Maps</string>
+  <string name="volt_garage_a45_about_attribution">Données cartographiques : © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>, licence ODbL. Fichiers de cartes : © <a href="https://organicmaps.app/">Organic Maps</a>.</string>
+  <string name="volt_garage_a45_maps_downloaded">Sur ce téléphone</string>
+  <string name="volt_garage_a45_maps_queued">En cours</string>
+  <string name="volt_garage_a45_maps_offered">Autour de vous</string>
+  <string name="volt_garage_a45_maps_row">%1$s · %2$s</string>
+</resources>

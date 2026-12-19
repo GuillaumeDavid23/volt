@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Volt navigation header: street card, next maneuver card, lanes and a single speed widget. -->
+<!-- Volt navigation header (Alpha 4.5, A3 hybride): one banner with the next maneuver, its street and the « Then »
+     line; under it, current speed and limit side by side (start edge), then lanes. -->
 <androidx.constraintlayout.widget.ConstraintLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -12,133 +13,151 @@
   <!-- Receives the system bar insets as padding; the card inside keeps its margins. -->
   <FrameLayout
     android:id="@+id/street_frame"
-    android:layout_width="match_parent"
+    android:layout_width="@dimen/nav_menu_landscape_width"
     android:layout_height="wrap_content"
+    app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintTop_toTopOf="parent">
-    <FrameLayout
+    <!-- Alpha 4.5 (A3): night-blue banner, cyan arrow, distance and street large, « Then » band below. The card
+         grows with its text (two street lines, large fonts), never a fixed height. -->
+    <LinearLayout
+      android:id="@+id/volt_nav_banner_card"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginStart="@dimen/volt_space_s"
       android:layout_marginTop="@dimen/volt_space_s"
       android:layout_marginEnd="@dimen/volt_space_s"
-      android:background="@drawable/bg_volt_card"
+      android:background="@drawable/volt_nav_bg_banner"
       android:clickable="true"
       android:elevation="@dimen/volt_elevation_map"
-      android:focusable="false">
-      <TextView
-        android:id="@+id/street"
-        style="@style/MwmWidget.TextView.NavStreet"
+      android:focusable="false"
+      android:orientation="vertical">
+
+      <LinearLayout
+        android:id="@+id/nav_next_turn_frame"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_vertical"
-        android:gravity="center"
-        android:maxLines="2"
-        android:minHeight="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/volt_space_l"
+        android:paddingTop="@dimen/volt_space_m"
+        android:paddingEnd="@dimen/volt_space_l"
+        android:paddingBottom="@dimen/volt_space_m">
+
+        <ImageView
+          android:id="@+id/turn"
+          android:layout_width="@dimen/volt_nav_banner_arrow"
+          android:layout_height="@dimen/volt_nav_banner_arrow"
+          android:importantForAccessibility="no"
+          app:tint="@color/volt_nav_arrow"
+          tools:src="@drawable/ic_roundabout_exit_12" />
+
+        <LinearLayout
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_l"
+          android:layout_weight="1"
+          android:orientation="vertical">
+
+          <TextView
+            android:id="@+id/distance"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.NavBannerDistance"
+            tools:text="2,4 km" />
+
+          <TextView
+            android:id="@+id/street"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_xs"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="@style/Volt.TextAppearance.NavBannerStreet"
+            tools:text="Sortie 21 · Abbeville-Nord" />
+
+          <!-- Volt: written instruction, shown only where the screen is tall enough. -->
+          <TextView
+            android:id="@+id/volt_maneuver_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/volt_space_xxs"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.NavBannerThen"
+            android:visibility="gone"
+            tools:text="Prendre la 2e sortie"
+            tools:visibility="visible" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <!-- Maneuver right after the next one: « Then », its arrow and its street. -->
+      <LinearLayout
+        android:id="@+id/nav_next_next_turn_frame"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/volt_nav_bg_then"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/nav_next_next_turn_frame"
+        android:orientation="horizontal"
         android:paddingStart="@dimen/volt_space_l"
         android:paddingTop="@dimen/volt_space_xs"
         android:paddingEnd="@dimen/volt_space_l"
         android:paddingBottom="@dimen/volt_space_xs"
-        android:textAppearance="@style/Volt.TextAppearance.Street"
-        tools:text="D 928 Route Nationale"/>
-    </FrameLayout>
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:maxLines="1"
+          android:text="@string/volt_nav_then"
+          android:textAppearance="@style/Volt.TextAppearance.NavBannerThen" />
+
+        <ImageView
+          android:id="@id/turn"
+          android:layout_width="@dimen/volt_nav_banner_then_icon"
+          android:layout_height="@dimen/volt_nav_banner_then_icon"
+          android:layout_marginStart="@dimen/volt_space_m"
+          android:layout_marginEnd="@dimen/volt_space_m"
+          android:importantForAccessibility="no"
+          app:tint="@color/volt_nav_arrow"
+          tools:src="@drawable/ic_turn_left_sharp" />
+
+        <TextView
+          android:id="@+id/volt_nav_then_street"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:ellipsize="end"
+          android:maxLines="1"
+          android:textAppearance="@style/Volt.TextAppearance.NavBannerThen"
+          android:textColor="@color/volt_on_nav_banner"
+          tools:text="D 925" />
+      </LinearLayout>
+    </LinearLayout>
   </FrameLayout>
 
-  <RelativeLayout
+  <!-- Speed and limit; receives the start inset (side cutouts) from NavigationController. -->
+  <LinearLayout
     android:id="@+id/nav_next_turn_container"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:clickable="true"
-    android:clipToPadding="false"
-    android:elevation="@dimen/volt_elevation_map"
-    app:layout_constrainedWidth="true"
-    app:layout_constraintEnd_toStartOf="@id/nav_speed_limit"
-    app:layout_constraintHorizontal_bias="0"
-    app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintTop_toBottomOf="@id/street_frame">
-    <LinearLayout
-      android:id="@+id/nav_next_turn_frame"
+    android:orientation="horizontal"
+    app:layout_constraintStart_toEndOf="@id/street_frame"
+    app:layout_constraintTop_toTopOf="parent">
+
+    <!-- The only current-speed display: speed then limit, side by side. -->
+    <app.organicmaps.sdk.widgets.speedlimit.CombinedSpeedView
+      android:id="@+id/nav_speed_limit"
+      style="@style/Volt.CombinedSpeedView"
       android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
+      android:layout_height="68dp"
       android:layout_marginStart="@dimen/volt_space_s"
       android:layout_marginTop="@dimen/volt_space_s"
-      android:background="@drawable/bg_volt_card_accent"
-      android:elevation="@dimen/volt_elevation_map"
-      android:gravity="center_vertical"
-      android:minWidth="160dp"
-      android:orientation="horizontal"
-      android:paddingStart="@dimen/volt_space_m"
-      android:paddingTop="@dimen/volt_space_s"
-      android:paddingEnd="@dimen/volt_space_l"
-      android:paddingBottom="@dimen/volt_space_s">
-      <ImageView
-          android:id="@+id/turn"
-          android:layout_width="@dimen/volt_turn_icon"
-          android:layout_height="@dimen/volt_turn_icon"
-          android:importantForAccessibility="no"
-          app:tint="@color/volt_maneuver"
-          tools:src="@drawable/ic_roundabout_exit_12"/>
-
-      <View
-        android:layout_width="@dimen/volt_stroke"
-        android:layout_height="40dp"
-        android:layout_marginStart="@dimen/volt_space_m"
-        android:layout_marginEnd="@dimen/volt_space_m"
-        android:background="@color/volt_divider" />
-
-      <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-        <TextView
-          android:id="@+id/distance"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:includeFontPadding="false"
-          android:lines="1"
-          android:textAppearance="@style/Volt.TextAppearance.Display"
-          tools:text="2,5 km"/>
-
-        <!-- Volt: written instruction, shown only where the screen is tall enough. -->
-        <TextView
-          android:id="@+id/volt_maneuver_text"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="@dimen/volt_space_xxs"
-          android:ellipsize="end"
-          android:maxWidth="@dimen/volt_maneuver_text_max_width"
-          android:maxLines="1"
-          android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
-          android:visibility="gone"
-          tools:text="Prendre la 2e sortie"
-          tools:visibility="visible"/>
-      </LinearLayout>
-    </LinearLayout>
-
-    <!-- Maneuver right after the next one. -->
-    <FrameLayout
-      android:id="@+id/nav_next_next_turn_frame"
-      android:layout_width="wrap_content"
-      android:layout_height="@dimen/nav_next_next_turn_frame"
-      android:layout_below="@id/nav_next_turn_frame"
-      android:layout_alignStart="@id/nav_next_turn_frame"
-      android:layout_marginTop="@dimen/volt_space_xs"
-      android:background="@drawable/bg_volt_card"
-      android:elevation="@dimen/volt_elevation_map"
-      android:paddingStart="@dimen/volt_space_s"
-      android:paddingEnd="@dimen/volt_space_s"
-      android:visibility="gone"
-      tools:visibility="visible">
-      <ImageView
-        android:id="@id/turn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:importantForAccessibility="no"
-        android:padding="@dimen/margin_eighth"
-        app:tint="@color/volt_on_surface_secondary"
-        tools:src="@drawable/ic_turn_left_sharp"/>
-    </FrameLayout>
-  </RelativeLayout>
+      app:om_widget_current_speed_position="start" />
+  </LinearLayout>
 
   <app.organicmaps.sdk.widgets.lanes.LanesView
       android:id="@+id/lanes"
@@ -149,25 +168,13 @@
       android:layout_marginEnd="@dimen/volt_space_s"
       android:padding="@dimen/margin_half"
       android:visibility="gone"
-      app:layout_constraintStart_toEndOf="@id/nav_next_turn_container"
-      app:layout_constraintEnd_toStartOf="@id/nav_speed_limit"
-      app:layout_constraintTop_toBottomOf="@id/street_frame"
+      app:layout_constraintStart_toEndOf="@id/street_frame"
+      app:layout_constraintEnd_toEndOf="parent"
+      app:layout_constraintTop_toBottomOf="@id/nav_next_turn_container"
       app:lanesActiveLaneTintColor="@color/volt_on_surface"
       app:lanesInactiveLaneTintColor="@color/volt_on_surface_disabled"
       app:lanesBackgroundColor="@color/volt_surface_map"
       app:lanesCornerRadius="@dimen/volt_radius_s"
       app:lanesEditModeLanesCount="10"
       tools:visibility="visible" />
-
-  <!-- The only current-speed display: speed and limit together. -->
-  <app.organicmaps.sdk.widgets.speedlimit.CombinedSpeedView
-    android:id="@+id/nav_speed_limit"
-    style="@style/Volt.CombinedSpeedView"
-    android:layout_width="wrap_content"
-    android:layout_height="68dp"
-    android:layout_marginTop="@dimen/volt_space_s"
-    android:layout_marginEnd="@dimen/volt_space_s"
-    app:om_widget_current_speed_position="end"
-    app:layout_constraintEnd_toEndOf="parent"
-    app:layout_constraintTop_toBottomOf="@id/street_frame" />
 </androidx.constraintlayout.widget.ConstraintLayout>

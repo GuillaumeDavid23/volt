@@ -31,7 +31,6 @@
   <string name="volt_section_layers">Map layers</string>
   <string name="volt_section_downloads">Downloads</string>
   <string name="volt_section_data">Data</string>
-  <string name="volt_section_account">Account</string>
   <string name="volt_section_diagnostics">Diagnostics</string>
   <string name="volt_diagnostics_export">Share crash reports</string>
   <string name="volt_diagnostics_export_summary">Why VoltNav stopped (crash, freeze, memory), kept on this phone only. Nothing is sent without you.</string>
@@ -62,7 +61,7 @@
   <string name="volt_obd_none_paired">No paired Bluetooth Classic device. Bluetooth LE adapters such as the Vgate iCar Pro need no pairing: find them with the search in the OBD2 lab.</string>
   <string name="volt_obd_bluetooth_settings">Open Bluetooth settings</string>
   <string name="volt_obd_permission">VoltNav needs the Bluetooth permission to list your paired adapters.</string>
-  <string name="volt_obd_read_only">VoltNav only sends read requests to the car (OBD2 services 01, 09 and 22).</string>
+  <string name="volt_obd_read_only">VoltNav only reads data: it never changes anything in the car and never clears a fault.</string>
   <string name="volt_obd_disconnect">Do not use an adapter</string>
   <string name="volt_charging_database">Station database</string>
   <string name="volt_charging_availability">Real-time availability is not known: check on site or with the operator.</string>
@@ -198,4 +197,8 @@
   <string name="volt_size_limit_length">length</string>
   <string name="volt_size_limit_weight">weight</string>
   <string name="volt_size_limit_trailer">no trailers</string>
+  <plurals name="volt_energy_strip_description">
+    <item quantity="one">Trip with %d charging stop</item>
+    <item quantity="other">Trip with %d charging stops</item>
+  </plurals>
 </resources>

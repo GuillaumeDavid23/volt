@@ -64,6 +64,9 @@ data class EnergyEnvironment(
 object EnergyUncertainty {
     const val PUBLISHED_PARAMS = 0.10
     const val CLASS_DEFAULT_PARAMS = 0.18
+
+    /** Published figures with an estimated one (a frontal area, a heater): between the two. */
+    const val PARTLY_PUBLISHED_PARAMS = 0.14
     const val FORECAST = 0.04
     const val CACHED_FORECAST = 0.06
     const val MEASURED_TEMPERATURE = 0.05
@@ -82,7 +85,11 @@ object EnergyUncertainty {
 
     @JvmStatic
     fun share(origin: ParamOrigin, weather: WeatherSource, elevationKnown: Boolean, learnedKm: Double): Double {
-        val base = if (origin == ParamOrigin.PUBLISHED) PUBLISHED_PARAMS else CLASS_DEFAULT_PARAMS
+        val base = when (origin) {
+            ParamOrigin.PUBLISHED -> PUBLISHED_PARAMS
+            ParamOrigin.PARTLY_PUBLISHED -> PARTLY_PUBLISHED_PARAMS
+            ParamOrigin.CLASS_DEFAULT -> CLASS_DEFAULT_PARAMS
+        }
         val model = (base * kotlin.math.sqrt(LEARNING_KM / (LEARNING_KM + learnedKm.coerceAtLeast(0.0))))
             .coerceAtLeast(MIN_MODEL)
         val weatherShare = when (weather) {

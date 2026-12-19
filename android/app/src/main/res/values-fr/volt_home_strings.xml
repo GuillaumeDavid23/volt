@@ -11,7 +11,6 @@
   <string name="volt_home_section_places">Mes lieux</string>
   <string name="volt_home_clear">Effacer</string>
   <string name="volt_home_see_all">Tout voir</string>
-  <string name="volt_home_recent_empty">Vos recherches récentes apparaîtront ici.</string>
   <string name="volt_home_places_empty">Aucune liste pour l\'instant. Enregistrez un lieu avec l\'étoile de sa fiche.</string>
   <plurals name="volt_home_places_count">
     <item quantity="one">%d lieu</item>

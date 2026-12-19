@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primary action of the place card (Route, Add stop…): the A3 navy CTA, wider than the others. -->
+<com.google.android.material.button.MaterialButton
+  xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
+  android:id="@+id/volt_place_cta"
+  style="@style/Volt.Button"
+  android:layout_width="0dp"
+  android:layout_height="wrap_content"
+  android:layout_gravity="center_vertical"
+  android:layout_marginStart="@dimen/volt_space_s"
+  android:layout_marginEnd="@dimen/volt_space_s"
+  android:layout_weight="2"
+  android:ellipsize="end"
+  android:maxLines="2"
+  android:minHeight="@dimen/volt_button_height"
+  android:lineSpacingExtra="0dp"
+  android:paddingStart="@dimen/volt_space_m"
+  android:paddingEnd="@dimen/volt_space_m"
+  app:iconGravity="textStart"
+  app:iconSize="22dp" />

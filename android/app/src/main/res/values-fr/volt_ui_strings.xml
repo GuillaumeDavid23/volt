@@ -31,7 +31,6 @@
   <string name="volt_section_layers">Couches de la carte</string>
   <string name="volt_section_downloads">Téléchargements</string>
   <string name="volt_section_data">Données</string>
-  <string name="volt_section_account">Compte</string>
   <string name="volt_section_diagnostics">Diagnostic</string>
   <string name="volt_diagnostics_export">Partager les rapports de plantage</string>
   <string name="volt_diagnostics_export_summary">Pourquoi VoltNav s’est arrêté (plantage, blocage, mémoire), gardé sur ce téléphone. Rien n’est envoyé sans vous.</string>
@@ -62,7 +61,7 @@
   <string name="volt_obd_none_paired">Aucun appareil Bluetooth classique appairé. Les adaptateurs Bluetooth LE comme le Vgate iCar Pro ne s’appairent pas : trouvez-les avec la recherche du laboratoire OBD2.</string>
   <string name="volt_obd_bluetooth_settings">Ouvrir les réglages Bluetooth</string>
   <string name="volt_obd_permission">VoltNav a besoin de l’autorisation Bluetooth pour lister vos adaptateurs appairés.</string>
-  <string name="volt_obd_read_only">VoltNav n’envoie que des requêtes de lecture à la voiture (services OBD2 01, 09 et 22).</string>
+  <string name="volt_obd_read_only">VoltNav lit seulement des données : il ne modifie jamais rien dans la voiture et n’efface aucun défaut.</string>
   <string name="volt_obd_disconnect">Ne pas utiliser d’adaptateur</string>
   <string name="volt_charging_database">Base des bornes</string>
   <string name="volt_charging_availability">La disponibilité en temps réel n’est pas connue : vérifiez sur place ou auprès de l’opérateur.</string>
@@ -196,4 +195,8 @@
   <string name="volt_size_limit_length">longueur</string>
   <string name="volt_size_limit_weight">poids</string>
   <string name="volt_size_limit_trailer">remorque interdite</string>
+  <plurals name="volt_energy_strip_description">
+    <item quantity="one">Trajet avec %d recharge</item>
+    <item quantity="other">Trajet avec %d recharges</item>
+  </plurals>
 </resources>

@@ -149,14 +149,14 @@ public class SearchWheel implements View.OnClickListener
 
   private void resetSearchButtonImage()
   {
-    mSearchButton.setImageDrawable(Graphics.tint(mSearchButton.getContext(), R.drawable.ic_search));
+    mSearchButton.setImageDrawable(Graphics.tint(mSearchButton.getContext(), R.drawable.ic_volt_search));
   }
 
   private void refreshSearchButtonImage()
   {
     final SearchOption searchOption = mMapButtonsViewModel.getSearchOption().getValue();
     mSearchButton.setImageDrawable(Graphics.tint(
-        mSearchButton.getContext(), searchOption == null ? R.drawable.ic_routing_search_off : searchOption.mDrawable,
+        mSearchButton.getContext(), searchOption == null ? R.drawable.ic_volt_p2ui_close : searchOption.mDrawable,
         androidx.appcompat.R.attr.colorAccent));
     refreshOptions();
   }

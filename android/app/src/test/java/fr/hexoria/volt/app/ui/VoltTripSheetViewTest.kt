@@ -41,6 +41,10 @@ class VoltTripSheetViewTest {
     /** Visible text with no-break and narrow spaces as plain spaces (locale data differs between JDKs). */
     private fun View.text(id: Int) = findViewById<TextView>(id).text.toString().replace(Regex("[\u00A0\u202F]"), " ")
 
+    private fun View.pills(): List<String> = findViewById<android.view.ViewGroup>(R.id.volt_trip_alt_delta).let { g ->
+        (0 until g.childCount).map { (g.getChildAt(it) as TextView).text.toString().replace('\u00A0', ' ') }
+    }
+
     private fun View.timeline(): List<View> =
         findViewById<LinearLayout>(R.id.volt_trip_timeline).let { l -> (0 until l.childCount).map(l::getChildAt) }
 
@@ -50,10 +54,13 @@ class VoltTripSheetViewTest {
         val o: TripOption = VoltTripSamples.royan
         val ctx = p.context
         // 7 h 25 of driving + 2 h 17 of charging.
-        assertEquals("9 h 42  681 km", p.text(R.id.volt_trip_total))
+        assertEquals("9 h 42  681 km · arr. 02:25", p.text(R.id.volt_trip_total))
         assertEquals("9 h 42", VoltTripSheetView.duration(ctx, o.totalS).replace('\u00A0', ' '))
-        assertEquals("Arrivée 02:25 · 3 recharges (2 h 17)", p.text(R.id.volt_trip_facts))
-        assertEquals("15 % à l'arrivée · ≈ 38,40 € d'énergie · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        assertEquals("3 recharges · 2 h 17 de charge", p.text(R.id.volt_trip_facts))
+        assertEquals("≈ 38,40 € d'énergie · péage, prix inconnu", p.text(R.id.volt_trip_energy))
+        // Levels at both ends of the strip, never repeated in the lines above.
+        assertEquals("62 %\ndépart", p.text(R.id.volt_prep_strip_start))
+        assertEquals("15 %\narrivée", p.text(R.id.volt_prep_strip_end))
         assertEquals("Vers Royan", p.text(R.id.volt_trip_destination))
     }
 
@@ -67,11 +74,14 @@ class VoltTripSheetViewTest {
         assertTrue(list.getChildAt(0).isSelected)
         assertEquals("Le plus rapide", list.getChildAt(0).text(R.id.volt_trip_alt_tag))
         assertEquals("Sans péage", list.getChildAt(1).text(R.id.volt_trip_alt_tag))
+        // B against the shown A: one pill per difference, its own figures below.
+        assertEquals("Par rapport à A", list.getChildAt(1).text(R.id.volt_trip_alt_vs))
         assertEquals(
-            "+24 min · −3,20 € · +1 recharge",
-            list.getChildAt(1).text(R.id.volt_trip_alt_delta),
+            listOf("+24 min", "−3,20 €", "1 recharge de plus", "−17 km", "+2 points à l'arrivée"),
+            list.getChildAt(1).pills(),
         )
-        assertFalse(list.getChildAt(0).findViewById<View>(R.id.volt_trip_alt_delta).visibility == View.VISIBLE)
+        assertEquals("arr. 02:49 · 17 % à l'arrivée", list.getChildAt(1).text(R.id.volt_trip_alt_arrival))
+        assertFalse(list.getChildAt(0).findViewById<View>(R.id.volt_trip_alt_compare).visibility == View.VISIBLE)
     }
 
     @Test
@@ -114,10 +124,13 @@ class VoltTripSheetViewTest {
     @Test
     fun amiensWithoutChargeHasNoCardsNorCharges() {
         val p = panel(VoltTripSamples.amiensInput())
-        assertEquals("58 min  63 km", p.text(R.id.volt_trip_total))
-        assertEquals("Arrivée 17:41 · sans recharge", p.text(R.id.volt_trip_facts))
-        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_alternatives_scroll).visibility)
-        assertEquals(listOf("Départ · 62 %", "Amiens"), p.timeline().map { it.text(R.id.volt_trip_stop_name) })
+        assertEquals("58 min  63 km · arr. 17:41", p.text(R.id.volt_trip_total))
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_facts).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_trip_alternatives).visibility)
+        // Direct trip: one line, neither strip nor timeline.
+        assertEquals(View.VISIBLE, p.findViewById<View>(R.id.volt_prep_direct).visibility)
+        assertEquals(View.GONE, p.findViewById<View>(R.id.volt_prep_strip).visibility)
+        assertTrue(p.timeline().isEmpty())
     }
 
     @Test

@@ -3,6 +3,6 @@
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   android:id="@+id/track_recording_status"
-  style="@style/MwmWidget.MapButton"
+  style="@style/Volt.FinCarto.MapControl"
   android:tint="@color/accent_color_selector"
-  app:srcCompat="@drawable/ic_track_recording_status" />
+  app:srcCompat="@drawable/ic_volt_p2ui_record" />

@@ -8,7 +8,6 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -17,7 +16,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -33,8 +31,10 @@ import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltBatteryUi
+import fr.hexoria.volt.app.VoltDevTools
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltSetup
+import fr.hexoria.volt.app.ui.VoltSelectors
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
@@ -67,6 +67,15 @@ import kotlin.math.roundToInt
  */
 class ObdLabActivity : VoltToolbarActivity() {
     override fun getFragmentClass(): Class<out Fragment> = ObdLabFragment::class.java
+
+    override fun onSafeCreate(savedInstanceState: Bundle?) {
+        // Development tool: never opened in a build that may reach testers (VoltDevTools).
+        if (!VoltDevTools.enabled) {
+            finish()
+            return
+        }
+        super.onSafeCreate(savedInstanceState)
+    }
 
     override fun getToolbarTitle(): Int = R.string.volt_obd_lab_title
 }
@@ -144,9 +153,8 @@ class ObdLabFragment : Fragment() {
         content.addView(header(R.string.volt_obd_lab_profile))
         val profileSpinner = Spinner(ctx)
         // Entry 0 is "choose": no profile is ever picked for the driver, a real car is queried only once they choose.
-        profileSpinner.adapter = ArrayAdapter(
+        profileSpinner.adapter = VoltSelectors.adapter(
             ctx,
-            android.R.layout.simple_spinner_dropdown_item,
             listOf(getString(R.string.volt_obd_lab_profile_choose)) + ObdProfiles.ALL.map(::profileLabel),
         )
         profileSpinner.setSelection(VoltSetup.selectedProfile(ctx)?.let { ObdProfiles.ALL.indexOf(it) + 1 } ?: 0)
@@ -200,11 +208,7 @@ class ObdLabFragment : Fragment() {
         }
         content.addView(simulation)
         scenario = Spinner(ctx).apply {
-            adapter = ArrayAdapter(
-                ctx,
-                android.R.layout.simple_spinner_dropdown_item,
-                resources.getStringArray(R.array.volt_obd_lab_scenarios).toList(),
-            )
+            adapter = VoltSelectors.adapter(ctx, resources.getStringArray(R.array.volt_obd_lab_scenarios).toList())
             setSelection(VoltSetup.simulationScenario(ctx).ordinal)
             onItemSelectedListener = selection { i ->
                 if (VoltSetup.isSimulation(ctx)) {
@@ -217,7 +221,7 @@ class ObdLabFragment : Fragment() {
 
     private fun addLiveSection(content: LinearLayout) {
         content.addView(header(R.string.volt_obd_lab_state))
-        status = text(null, mono = true)
+        status = text(null)
         content.addView(status)
         content.addView(header(R.string.volt_obd_lab_values))
         values = text(null, mono = true)
@@ -243,10 +247,8 @@ class ObdLabFragment : Fragment() {
             },
         )
         content.addView(button(R.string.volt_obd_export_readings) { exportReadings() })
-        val actions = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(button(R.string.volt_obd_lab_export) { exportLog() })
-        actions.addView(button(R.string.volt_obd_lab_clear) { VoltSetup.obdLog.clear() })
-        content.addView(actions)
+        content.addView(button(R.string.volt_obd_lab_export) { exportLog() })
+        content.addView(button(R.string.volt_obd_lab_clear) { VoltSetup.obdLog.clear() })
         content.addView(
             SwitchCompat(requireContext()).apply {
                 setText(R.string.volt_obd_diagnostic)
@@ -738,26 +740,12 @@ class ObdLabFragment : Fragment() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).roundToInt()
 
-    private fun header(res: Int) = TextView(requireContext()).apply {
-        setText(res)
-        setTextAppearance(android.R.style.TextAppearance_Medium)
-        setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(20), 0, dp(4))
-    }
+    private fun header(res: Int) = LabViews.header(requireContext(), res)
 
     private fun text(res: Int?, bold: Boolean = false, mono: Boolean = false, small: Boolean = false) =
-        TextView(requireContext()).apply {
-            res?.let { setText(it) }
-            setTextAppearance(if (small) android.R.style.TextAppearance_Small else android.R.style.TextAppearance)
-            if (mono) typeface = Typeface.MONOSPACE
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-            setTextIsSelectable(mono)
-        }
+        LabViews.text(requireContext(), res, mono, small, bold)
 
-    private fun button(res: Int, onClick: () -> Unit) = Button(requireContext()).apply {
-        setText(res)
-        setOnClickListener { onClick() }
-    }
+    private fun button(res: Int, onClick: () -> Unit) = LabViews.button(requireContext(), res, onClick)
 
     private fun selection(onSelect: (Int) -> Unit) = object : AdapterView.OnItemSelectedListener {
         override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = onSelect(position)

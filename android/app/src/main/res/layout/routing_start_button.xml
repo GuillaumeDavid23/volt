@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav: pill button of the design system (sentence case, 52 dp). -->
+<!-- VoltNav (A3 hybrid): the single main button, harmonised with Volt.Button: CTA night blue by day, cyan at night,
+     56 dp, radius 16 dp, 17 sp, flat. RoutingProgressButton clips its build-progress fill to this outline. -->
 <app.organicmaps.widget.RoutingProgressButton
   xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   android:id="@+id/start"
   android:layout_width="0dp"
   android:layout_height="@dimen/volt_button_height"
@@ -11,10 +13,17 @@
   android:layout_weight="1"
   android:background="@drawable/bg_volt_start_button"
   android:gravity="center"
+  android:maxLines="1"
+  android:minHeight="@dimen/volt_button_height"
   android:minWidth="@dimen/primary_button_min_width"
-  android:paddingStart="@dimen/volt_space_l"
-  android:paddingEnd="@dimen/volt_space_l"
+  android:paddingStart="@dimen/volt_p2sweep_cta_padding"
+  android:paddingEnd="@dimen/volt_p2sweep_cta_padding"
+  android:stateListAnimator="@null"
   android:text="@string/p2p_start"
   android:textAllCaps="false"
   android:textAppearance="@style/Volt.TextAppearance.Button"
-  android:textColor="@color/volt_button_text" />
+  android:textColor="@color/volt_button_text"
+  app:autoSizeMaxTextSize="@dimen/volt_p2sweep_cta_max_text"
+  app:autoSizeMinTextSize="@dimen/volt_p2sweep_cta_min_text"
+  app:autoSizeStepGranularity="1sp"
+  app:autoSizeTextType="uniform" />

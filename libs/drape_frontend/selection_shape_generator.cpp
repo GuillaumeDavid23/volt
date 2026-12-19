@@ -22,6 +22,9 @@ namespace df
 namespace
 {
 std::string const kTrackSelectedSymbolName = "track_marker_selected";
+std::string const kSelectionPinSymbolName = "volt-selection-pin";
+// Vertical position of the pin tip in volt-selection-pin.svg (38.4 of 40 px), from the top.
+float const kSelectionPinTipRatio = 0.96f;
 float const kLeftSide = 1.0f;
 float const kCenter = 0.0f;
 float const kRightSide = -1.0f;
@@ -107,6 +110,53 @@ void GenerateJoinsTriangles(glsl::vec3 const & pivot, std::vector<glsl::vec2> co
     geometry.emplace_back(pivot, normals[3 * j + 2], colorCoord, len3);
   }
 }
+
+drape_ptr<RenderNode> GenerateSymbolQuad(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManager> mng,
+                                         std::string const & symbolName, float anchorRatioY)
+{
+  dp::TextureManager::SymbolRegion region;
+  mng->GetSymbolRegion(symbolName, region);
+  m2::RectF const & texRect = region.GetTexRect();
+  m2::PointF const pxSize = region.GetPixelSize();
+  float const halfWidth = 0.5f * pxSize.x;
+  // The point at anchorRatioY of the symbol height (from its top) lies on the selected position.
+  // Pixel normals grow downwards and the texRect "top" edge is the symbol's bottom row.
+  float const below = (1.0f - anchorRatioY) * pxSize.y;
+  float const above = below - pxSize.y;
+
+  size_t constexpr kVertexCount = 4;
+  buffer_vector<MarkerVertex, kVertexCount> buffer;
+  buffer.emplace_back(glsl::vec2(-halfWidth, below), glsl::ToVec2(texRect.LeftTop()));
+  buffer.emplace_back(glsl::vec2(-halfWidth, above), glsl::ToVec2(texRect.LeftBottom()));
+  buffer.emplace_back(glsl::vec2(halfWidth, below), glsl::ToVec2(texRect.RightTop()));
+  buffer.emplace_back(glsl::vec2(halfWidth, above), glsl::ToVec2(texRect.RightBottom()));
+
+  auto state = CreateRenderState(gpu::Program::Accuracy, DepthLayer::OverlayLayer);
+  state.SetColorTexture(region.GetTexture());
+  state.SetDepthTestEnabled(false);
+  state.SetTextureFilter(dp::TextureFilter::Nearest);
+  state.SetTextureIndex(region.GetTextureIndex());
+
+  drape_ptr<RenderNode> renderNode;
+  {
+    dp::Batcher batcher(dp::Batcher::IndexPerQuad, dp::Batcher::VertexPerQuad);
+    batcher.SetBatcherHash(static_cast<uint64_t>(BatcherBucket::Default));
+    dp::SessionGuard guard(context, batcher,
+                           [&renderNode](dp::RenderState const & state, drape_ptr<dp::RenderBucket> && b)
+    {
+      drape_ptr<dp::RenderBucket> bucket = std::move(b);
+      ASSERT(bucket->GetOverlayHandlesCount() == 0, ());
+      renderNode = make_unique_dp<RenderNode>(state, bucket->MoveBuffer());
+    });
+
+    dp::AttributeProvider provider(1 /* stream count */, kVertexCount);
+    provider.InitStream(0 /* stream index */, GetMarkerBindingInfo(), make_ref(buffer.data()));
+
+    batcher.InsertTriangleStrip(context, state, make_ref(&provider), nullptr);
+  }
+
+  return renderNode;
+}
 }  // namespace
 
 // static
@@ -169,45 +219,14 @@ drape_ptr<RenderNode> SelectionShapeGenerator::GenerateSelectionMarker(ref_ptr<d
 drape_ptr<RenderNode> SelectionShapeGenerator::GenerateTrackSelectionMarker(ref_ptr<dp::GraphicsContext> context,
                                                                             ref_ptr<dp::TextureManager> mng)
 {
-  dp::TextureManager::SymbolRegion region;
-  mng->GetSymbolRegion(kTrackSelectedSymbolName, region);
-  m2::RectF const & texRect = region.GetTexRect();
-  m2::PointF const pxSize = region.GetPixelSize();
-  float const halfWidth = 0.5f * pxSize.x;
-  float const halfHeight = 0.5f * pxSize.y;
+  return GenerateSymbolQuad(context, mng, kTrackSelectedSymbolName, 0.5f /* anchorRatioY */);
+}
 
-  size_t constexpr kVertexCount = 4;
-  buffer_vector<MarkerVertex, kVertexCount> buffer;
-  buffer.emplace_back(glsl::vec2(-halfWidth, halfHeight), glsl::ToVec2(texRect.LeftTop()));
-  buffer.emplace_back(glsl::vec2(-halfWidth, -halfHeight), glsl::ToVec2(texRect.LeftBottom()));
-  buffer.emplace_back(glsl::vec2(halfWidth, halfHeight), glsl::ToVec2(texRect.RightTop()));
-  buffer.emplace_back(glsl::vec2(halfWidth, -halfHeight), glsl::ToVec2(texRect.RightBottom()));
-
-  auto state = CreateRenderState(gpu::Program::Accuracy, DepthLayer::OverlayLayer);
-  state.SetColorTexture(region.GetTexture());
-  state.SetDepthTestEnabled(false);
-  state.SetTextureFilter(dp::TextureFilter::Nearest);
-  state.SetTextureIndex(region.GetTextureIndex());
-
-  drape_ptr<RenderNode> renderNode;
-  {
-    dp::Batcher batcher(dp::Batcher::IndexPerQuad, dp::Batcher::VertexPerQuad);
-    batcher.SetBatcherHash(static_cast<uint64_t>(BatcherBucket::Default));
-    dp::SessionGuard guard(context, batcher,
-                           [&renderNode](dp::RenderState const & state, drape_ptr<dp::RenderBucket> && b)
-    {
-      drape_ptr<dp::RenderBucket> bucket = std::move(b);
-      ASSERT(bucket->GetOverlayHandlesCount() == 0, ());
-      renderNode = make_unique_dp<RenderNode>(state, bucket->MoveBuffer());
-    });
-
-    dp::AttributeProvider provider(1 /* stream count */, kVertexCount);
-    provider.InitStream(0 /* stream index */, GetMarkerBindingInfo(), make_ref(buffer.data()));
-
-    batcher.InsertTriangleStrip(context, state, make_ref(&provider), nullptr);
-  }
-
-  return renderNode;
+// static
+drape_ptr<RenderNode> SelectionShapeGenerator::GenerateSelectionPin(ref_ptr<dp::GraphicsContext> context,
+                                                                    ref_ptr<dp::TextureManager> mng)
+{
+  return GenerateSymbolQuad(context, mng, kSelectionPinSymbolName, kSelectionPinTipRatio);
 }
 
 // static

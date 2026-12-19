@@ -1,11 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings > My vehicles: the garage. One active vehicle drives every estimate. -->
+<!-- Settings > My vehicles: the garage (A3). One active vehicle drives every estimate. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
   style="@style/Volt.Screen">
 
   <LinearLayout style="@style/Volt.Screen.Content">
 
-    <LinearLayout style="@style/Volt.Card">
+    <TextView
+      android:id="@+id/volt_garage_count"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingStart="@dimen/volt_space_s"
+      android:paddingEnd="@dimen/volt_space_s"
+      android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+      tools:text="2 vehicles" />
+
+    <!-- Empty garage: what it is for, shown only before the first vehicle. -->
+    <LinearLayout
+      android:id="@+id/volt_garage_empty"
+      style="@style/Volt.Card">
 
       <TextView
         android:layout_width="match_parent"
@@ -13,36 +26,76 @@
         android:text="@string/volt_garage_intro"
         android:textAppearance="@style/Volt.TextAppearance.Body" />
 
-      <com.google.android.material.button.MaterialButton
-        android:id="@+id/volt_garage_add"
-        style="@style/Volt.Button"
+      <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_l"
-        android:text="@string/volt_garage_add" />
-
-      <androidx.appcompat.widget.SwitchCompat
-        android:id="@+id/volt_garage_ask"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/volt_space_l"
-        android:minHeight="48dp"
-        android:text="@string/volt_garage_ask"
-        android:textAppearance="@style/Volt.TextAppearance.Body" />
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_garage_empty"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
     </LinearLayout>
-
-    <TextView
-      android:id="@+id/volt_garage_empty"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="@dimen/volt_space_l"
-      android:text="@string/volt_garage_empty"
-      android:textAppearance="@style/Volt.TextAppearance.Label" />
 
     <LinearLayout
       android:id="@+id/volt_garage_list"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:orientation="vertical" />
+
+    <LinearLayout
+      android:id="@+id/volt_garage_ask_card"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_m"
+      android:paddingTop="@dimen/volt_space_xs"
+      android:paddingBottom="@dimen/volt_space_xs">
+
+      <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/volt_garage_ask"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:text="@string/volt_garage_ask"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+    </LinearLayout>
+
+    <TextView
+      style="@style/Volt.SectionHeader"
+      android:text="@string/volt_garage_a45_on_map" />
+
+    <LinearLayout style="@style/Volt.Card.Flush">
+
+      <LinearLayout
+        android:id="@+id/volt_garage_appearance"
+        style="@style/Volt.Row">
+
+        <fr.hexoria.volt.app.VehicleMarkerView
+          android:id="@+id/volt_garage_marker"
+          android:layout_width="@dimen/volt_icon_tile"
+          android:layout_height="@dimen/volt_icon_tile"
+          android:layout_marginEnd="@dimen/volt_space_l"
+          android:importantForAccessibility="no" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_nav_appearance_title" />
+
+          <TextView
+            android:id="@+id/volt_garage_appearance_summary"
+            style="@style/Volt.Row.Summary"
+            tools:text="Mini car · Electric blue" />
+        </LinearLayout>
+
+        <include layout="@layout/volt_preference_chevron" />
+      </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_garage_add"
+      style="@style/Volt.Button.Outlined"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="@dimen/volt_space_xl"
+      android:minHeight="64dp"
+      android:text="@string/volt_garage_a45_add" />
   </LinearLayout>
 </ScrollView>

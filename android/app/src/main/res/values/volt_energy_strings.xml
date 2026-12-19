@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_about_weather">Weather for energy estimates: data from MET Norway (api.met.no), CC BY 4.0. Asked for a few points of the route only (about every 50 km, rounded to a grid of about 10 km), kept on the phone and reused. Without network, the last forecast kept or a seasonal default is used and shown as such.</string>
+  <string name="volt_about_weather">Weather for energy estimates: data from MET Norway (api.met.no), CC BY 4.0. Asked for a few points of the route only (about every 50 km, rounded to a grid of about 10 km), kept on the phone and reused. Without network, the last forecast kept or a seasonal default is used and shown as such. Can be turned off in Settings &gt; Privacy (Online weather).</string>
 </resources>

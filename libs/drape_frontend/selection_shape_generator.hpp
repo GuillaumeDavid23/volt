@@ -28,6 +28,10 @@ public:
   static drape_ptr<RenderNode> GenerateTrackSelectionMarker(ref_ptr<dp::GraphicsContext> context,
                                                             ref_ptr<dp::TextureManager> mng);
 
+  /// Pin symbol anchored by its tip, drawn like the track marker (Accuracy program, symbol texture).
+  static drape_ptr<RenderNode> GenerateSelectionPin(ref_ptr<dp::GraphicsContext> context,
+                                                    ref_ptr<dp::TextureManager> mng);
+
   /// Builds a selection line render node from an already-read polyline.
   /// Caller is responsible for fetching feature geometry (via MetalineManager / MapDataProvider)
   /// or passing in a pre-built polyline.

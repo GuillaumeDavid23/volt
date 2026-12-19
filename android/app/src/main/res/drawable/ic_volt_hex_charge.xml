@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 charging stop: night blue hexagon, cyan outline and bolt. Same in both themes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="26dp"
+  android:height="28dp"
+  android:viewportWidth="34"
+  android:viewportHeight="36">
+  <path
+    android:fillColor="@color/volt_hex_fill"
+    android:strokeColor="@color/volt_hex_stroke"
+    android:strokeWidth="2.4"
+    android:pathData="M17,1.5 L31.5,9.8 L31.5,26.2 L17,34.5 L2.5,26.2 L2.5,9.8 Z" />
+  <path
+    android:fillColor="@color/volt_hex_stroke"
+    android:pathData="M17.99,9.62 L11.19,18.85 L15.73,18.85 L15.08,25.82 L22.04,16.42 L17.42,16.42 Z" />
+</vector>

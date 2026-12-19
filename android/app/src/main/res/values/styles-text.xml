@@ -186,8 +186,9 @@
 
   <style name="MwmTextAppearance.PlacePage" parent="MwmTextAppearance.Body1"/>
 
-  <style name="MwmTextAppearance.PlacePage.Accent">
-    <item name="android:textColor">?colorAccent</item>
+  <!-- VoltNav A4.5: place card links read as plain rows (no blue everywhere). -->
+  <style name="MwmTextAppearance.PlacePage.Accent" parent="Volt.Fin2Place.RowText">
+    <item name="android:textColor">@color/volt_on_surface</item>
   </style>
 
   <style name="MwmTextAppearance.Tab" parent="MwmTextAppearance.Body3">

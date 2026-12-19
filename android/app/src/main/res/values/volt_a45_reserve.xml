@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_topup_title_below">Arrival at %1$d %%, under your %2$d %% reserve</string>
+  <string name="volt_topup_title_kept">Short charge %1$s before arriving to keep your %2$d %% reserve</string>
+  <string name="volt_topup_direct">Go on without charging · arrival %1$d %%</string>
+  <string name="volt_topup_keep">Keep the charge at %1$s · +%2$s · arrival %3$d %%</string>
+  <string name="volt_choice_reserve">Battery wanted on arrival (%)</string>
+  <string name="volt_choice_reserve_hint">VoltNav default: %1$d</string>
+  <string name="volt_choice_reserve_strict">Strict reserve: always charge rather than arrive under it</string>
+  <string name="volt_choice_reserve_strict_note">Otherwise, when only a short charge a few kilometres before arriving would keep it, VoltNav asks you.</string>
+</resources>

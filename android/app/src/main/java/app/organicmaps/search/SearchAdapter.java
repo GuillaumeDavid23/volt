@@ -5,6 +5,7 @@ import android.content.res.Resources;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.AttrRes;
 import androidx.annotation.NonNull;
@@ -16,6 +17,7 @@ import app.organicmaps.sdk.search.SearchResult;
 import app.organicmaps.util.Graphics;
 import app.organicmaps.util.ThemeUtils;
 import app.organicmaps.util.UiUtils;
+import fr.hexoria.volt.app.search.VoltSearchResultRow;
 
 class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHolder>
 {
@@ -107,6 +109,8 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
     final TextView mRegion;
     @NonNull
     final TextView mDistance;
+    @NonNull
+    final ImageView mIcon;
 
     @Override
     int getTintAttr()
@@ -123,6 +127,7 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       mDescription = view.findViewById(R.id.description);
       mRegion = view.findViewById(R.id.region);
       mDistance = view.findViewById(R.id.distance);
+      mIcon = view.findViewById(R.id.volt_result_icon);
     }
 
     @Override
@@ -141,6 +146,8 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       UiUtils.setTextAndHideIfEmpty(mDescription, mResult.description.description);
       mRegion.setText(mResult.getFormattedAddress(mRegion.getContext()));
       UiUtils.setTextAndHideIfEmpty(mDistance, mResult.description.distance.toString(mFrame.getContext()));
+      // VoltNav (A3): hexagonal badge for car chargers, category glyph otherwise; Volt state colors above.
+      VoltSearchResultRow.bindIcon(mIcon, mResult.description.localizedFeatureType);
     }
 
     private void formatOpeningHours(SearchResult result)
@@ -157,12 +164,12 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
           final String string = resources.getString(R.string.closes_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_yellow));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_warning));
         }
         else
         {
           UiUtils.setTextAndShow(mOpen, resources.getString(R.string.editor_time_open));
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_green));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_success));
         }
       }
       case SearchResult.OPEN_NOW_NO ->
@@ -173,12 +180,12 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
           final String string = resources.getString(R.string.opens_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_red));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_danger));
         }
         else
         {
           UiUtils.setTextAndShow(mOpen, resources.getString(R.string.closed));
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_red));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_danger));
         }
       }
       default -> UiUtils.hide(mOpen);

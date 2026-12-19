@@ -100,15 +100,15 @@ class VoltTripResumeGlueTest {
     @Test
     fun theCardSaysTheLevelUsedOrThatItWillBeAsked() {
         assertEquals(
-            "Battery level used: 60 % (typed by you, 12 min)",
+            "Battery: 60 % · Entered manually · 12 min ago",
             VoltTripResume.levelText(app, ResumeLevel.Used(60.0, DataOrigin.MANUAL, 12 * 60_000L)),
         )
         assertEquals(
-            "Battery level used: 55 % (estimate, 40 s)",
+            "Battery: 55 % · Estimated · just now",
             VoltTripResume.levelText(app, ResumeLevel.Used(55.0, DataOrigin.ESTIMATED, 40_000L)),
         )
         assertEquals(
-            "The battery level will be asked: the last one, 80 %, is too old (32 min)",
+            "Battery to confirm: last level 80 %, 32 min ago",
             VoltTripResume.levelText(app, ResumeLevel.Asked(80.0, 32 * 60_000L)),
         )
         assertEquals("The battery level will be asked", VoltTripResume.levelText(app, ResumeLevel.Asked(null, null)))

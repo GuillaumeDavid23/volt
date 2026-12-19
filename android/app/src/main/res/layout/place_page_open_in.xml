@@ -12,7 +12,7 @@
     android:id="@+id/iv__place_open_in"
     style="@style/PlacePageMetadataIcon"
     app:srcCompat="@drawable/ic_open_in"
-    app:tint="?colorAccent"/>
+    app:tint="@color/volt_on_surface_tertiary"/>
 
   <TextView
     android:id="@+id/tv__place_open_in"

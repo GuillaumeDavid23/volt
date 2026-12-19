@@ -26,7 +26,11 @@ object VoltPrepScenes {
         "71-prep-royan" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = false) },
         "71b-prep-royan-open" to { a -> sheet(a, VoltTripSamples.royanInput(), expanded = true, openFirst = true) },
         "72-prep-compare" to { a -> sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true) },
+        "72b-prep-compare-cards" to { a ->
+            sheet(a, VoltTripSamples.royanInput(routes = 3), expanded = true, scrollToRoutes = true)
+        },
         "73-prep-searching" to { a -> sheet(a, VoltTripSamples.searchingInput(), expanded = false) },
+        "74-prep-hesdin-topup" to { a -> sheet(a, VoltTripSamples.hesdinInput(), expanded = true) },
     )
 
     @Suppress("LongMethod")
@@ -35,6 +39,7 @@ object VoltPrepScenes {
         input: VoltTripSheetView.Input,
         expanded: Boolean,
         openFirst: Boolean = false,
+        scrollToRoutes: Boolean = false,
     ): Bitmap {
         val night = a.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
@@ -82,6 +87,14 @@ object VoltPrepScenes {
             }
         }
         fr.hexoria.volt.app.VoltNavButtons.besidePlanningSheet(a.window.decorView, planning = true)
+        if (scrollToRoutes) {
+            // The route cards (« Compare · 3 » opens the sheet there): the list from its title on.
+            val title = panel.findViewById<View>(R.id.volt_trip_alternatives_title)
+            val r = android.graphics.Rect()
+            title.getDrawingRect(r)
+            (panel as ViewGroup).offsetDescendantRectToMyCoords(title, r)
+            scroll.scrollTo(0, r.top)
+        }
         return VoltScreenshots.capture(a.window.decorView)
     }
 

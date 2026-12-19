@@ -18,6 +18,8 @@ namespace df
 {
 std::string const kRouteColor = "Route";
 std::string const kRouteOutlineColor = "RouteOutline";
+std::string const kRouteAlternativeColor = "RouteAlternative";
+std::string const kRouteAlternativeOutlineColor = "RouteAlternativeOutline";
 std::string const kRoutePedestrian = "RoutePedestrian";
 std::string const kRouteBicycle = "RouteBicycle";
 std::string const kRouteRuler = "RouteRuler";
@@ -517,8 +519,12 @@ void RouteRenderer::RenderSubroute(ref_ptr<dp::GraphicsContext> context, ref_ptr
   {
     params.m_outlineColor = glsl::ToVec4(df::GetColorConstant(style.m_outlineColor));
   }
-  params.m_fakeBorders =
-      glsl::vec2(subrouteData->m_subroute->m_headFakeDistance, subrouteData->m_subroute->m_tailFakeDistance);
+  // Volt: fake borders are distances along the whole subroute, while the lengths of a car style piece start at the
+  // piece (energy coloring, map/volt_energy_route_style.hpp). 0 for a single style, so other routes are unchanged.
+  auto const fakeOffset =
+      subrouteData->m_subroute->m_routeType == RouteType::Car ? subrouteData->m_distanceOffset : 0.0;
+  params.m_fakeBorders = glsl::vec2(subrouteData->m_subroute->m_headFakeDistance - fakeOffset,
+                                    subrouteData->m_subroute->m_tailFakeDistance - fakeOffset);
   params.m_fakeColor = glsl::ToVec4(df::GetColorConstant(kRouteFakeColor));
   params.m_fakeOutlineColor = glsl::ToVec4(df::GetColorConstant(kRouteFakeOutlineColor));
 

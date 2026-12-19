@@ -1,46 +1,130 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One vehicle of the garage (A3): icon tile, name and tag, figures with their source, level of the active one. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/Volt.Card"
-  android:layout_marginTop="@dimen/volt_space_l">
-
-  <TextView
-    android:id="@+id/volt_garage_name"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:textAppearance="@style/Volt.TextAppearance.Title"
-    tools:text="Peugeot e-208 (2020)" />
-
-  <TextView
-    android:id="@+id/volt_garage_active"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_xs"
-    android:text="@string/volt_garage_active"
-    android:textAppearance="@style/Volt.TextAppearance.Label"
-    android:textStyle="bold" />
-
-  <TextView
-    android:id="@+id/volt_garage_detail"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_xs"
-    android:textAppearance="@style/Volt.TextAppearance.Body"
-    tools:text="Électrique · batterie 46,3 kWh (fournisseur)" />
+  android:layout_marginTop="@dimen/volt_space_m">
 
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="@dimen/volt_space_s"
-    android:gravity="end"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
     android:orientation="horizontal">
 
-    <com.google.android.material.button.MaterialButton
-      android:id="@+id/volt_garage_use"
-      style="@style/Volt.Button.Text"
+    <FrameLayout
+      android:id="@+id/volt_garage_tile"
+      android:layout_width="56dp"
+      android:layout_height="56dp"
+      android:background="@drawable/bg_volt_icon_tile">
+
+      <ImageView
+        android:id="@+id/volt_garage_icon"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_volt_car"
+        app:tint="@color/volt_brand" />
+    </FrameLayout>
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:layout_weight="1"
+      android:orientation="vertical">
+
+      <com.google.android.material.chip.ChipGroup
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:chipSpacingHorizontal="@dimen/volt_space_s"
+        app:chipSpacingVertical="@dimen/volt_space_xxs">
+
+        <TextView
+          android:id="@+id/volt_garage_name"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/Volt.TextAppearance.Title"
+          android:textStyle="bold"
+          tools:text="Peugeot e-208 (2020)" />
+
+        <TextView
+          android:id="@+id/volt_garage_active"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_gravity="center_vertical"
+          android:background="@drawable/bg_volt_garage_pill"
+          android:contentDescription="@string/volt_garage_active"
+          android:paddingStart="@dimen/volt_space_m"
+          android:paddingTop="@dimen/volt_space_xxs"
+          android:paddingEnd="@dimen/volt_space_m"
+          android:paddingBottom="@dimen/volt_space_xxs"
+          android:text="@string/volt_garage_a45_active"
+          android:textAppearance="@style/Volt.TextAppearance.Label"
+          android:textColor="@color/volt_on_surface"
+          android:textStyle="bold" />
+      </com.google.android.material.chip.ChipGroup>
+
+      <TextView
+        android:id="@+id/volt_garage_detail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xxs"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+        tools:text="Électrique · batterie 46,3 kWh (fournisseur)" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <!-- Active electric vehicle: its current level, with where it comes from (never shown as measured if it is not). -->
+  <LinearLayout
+    android:id="@+id/volt_garage_level_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_l"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <ProgressBar
+      android:id="@+id/volt_garage_level_bar"
+      style="?android:attr/progressBarStyleHorizontal"
+      android:layout_width="0dp"
+      android:layout_height="8dp"
+      android:layout_weight="1"
+      android:importantForAccessibility="no"
+      android:max="100"
+      android:progressDrawable="@drawable/volt_progress_energy"
+      tools:progress="82" />
+
+    <TextView
+      android:id="@+id/volt_garage_level"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="@string/volt_garage_use" />
+      android:layout_marginStart="@dimen/volt_space_l"
+      android:textAppearance="@style/Volt.TextAppearance.Title"
+      android:textStyle="bold"
+      tools:text="82 %" />
+  </LinearLayout>
+
+  <TextView
+    android:id="@+id/volt_garage_source"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:textAppearance="@style/Volt.TextAppearance.Body.Secondary"
+    android:visibility="gone"
+    tools:text="Typed at 07:58"
+    tools:visibility="visible" />
+
+  <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/volt_space_s"
+    android:gravity="center_vertical|end"
+    android:orientation="horizontal">
 
     <com.google.android.material.button.MaterialButton
       android:id="@+id/volt_garage_edit"
@@ -55,5 +139,13 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:text="@string/volt_garage_delete" />
-  </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/volt_garage_use"
+      style="@style/Volt.Button.Outlined"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="@dimen/volt_space_s"
+      android:text="@string/volt_garage_use" />
+  </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 </LinearLayout>

@@ -299,4 +299,46 @@ UNIT_TEST(GeoURL_BadZoom)
   TEST_ALMOST_EQUAL_ABS(info.m_lon, 21.01547, kEps, ());
   TEST_GREATER_OR_EQUAL(info.m_zoom, 0.0, ());
 }
+
+// VoltNav app links: the destination is in the fragment only, see ParseVoltNavLink.
+UNIT_TEST(GeoURL_VoltNavLink)
+{
+  UnifiedParser parser;
+  GeoURLInfo info;
+
+  TEST(parser.Parse("https://volt.hexoria.fr/l/#49.894067,2.295753,15,Gare%20d%E2%80%99Amiens", info), ());
+  TEST_ALMOST_EQUAL_ABS(info.m_lat, 49.894067, kEps, ());
+  TEST_ALMOST_EQUAL_ABS(info.m_lon, 2.295753, kEps, ());
+  TEST_ALMOST_EQUAL_ABS(info.m_zoom, 15.0, kEps, ());
+  TEST_EQUAL(info.m_label, "Gare d\u2019Amiens", ());
+
+  // No zoom, empty zoom, bad zoom: the default zoom, the name kept.
+  TEST(parser.Parse("https://volt.hexoria.fr/l/#-33.5,151.25", info), ());
+  TEST_ALMOST_EQUAL_ABS(info.m_zoom, 16.0, kEps, ());
+  TEST(info.m_label.empty(), ());
+  TEST(parser.Parse("https://volt.hexoria.fr/l/index.html#48.8,2.3,,Paris", info), ());
+  TEST_ALMOST_EQUAL_ABS(info.m_zoom, 16.0, kEps, ());
+  TEST_EQUAL(info.m_label, "Paris", ());
+  TEST(parser.Parse("https://volt.hexoria.fr/l/#48.8,2.3,0,A,B", info), ());
+  TEST_ALMOST_EQUAL_ABS(info.m_zoom, 16.0, kEps, ());
+  TEST_EQUAL(info.m_label, "A,B", ());
+  TEST(parser.Parse("https://volt.hexoria.fr/l/#48.8,2.3,25", info), ());
+  TEST_ALMOST_EQUAL_ABS(info.m_zoom, 20.0, kEps, ());
+
+  // The name is cut at 200 bytes, on a character boundary.
+  std::string longName;
+  for (int i = 0; i < 150; ++i)
+    longName += "%C3%A9";  // é, 2 bytes
+  TEST(parser.Parse("https://volt.hexoria.fr/l/#48.8,2.3,12," + longName, info), ());
+  TEST_EQUAL(info.m_label.size(), 200, ());
+
+  // Rejected: no fragment, coordinates out of range or missing, another page of the site, plain http.
+  TEST(!parser.Parse("https://volt.hexoria.fr/l/", info), ());
+  TEST(!parser.Parse("https://volt.hexoria.fr/l/#91,2.3", info), ());
+  TEST(!parser.Parse("https://volt.hexoria.fr/l/#48.8", info), ());
+  TEST(!parser.Parse("https://volt.hexoria.fr/l/#abc,2.3", info), ());
+  TEST(!parser.Parse("https://volt.hexoria.fr/l/other#48.8,2.3", info), ());
+  TEST(!parser.Parse("https://volt.hexoria.fr/telemetrie/#48.8,2.3", info), ());
+  TEST(!parser.Parse("http://volt.hexoria.fr/l/#48.8,2.3", info), ());
+}
 }  // namespace geo_url_tests

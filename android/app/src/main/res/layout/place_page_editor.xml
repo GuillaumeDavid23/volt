@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:id="@+id/ll__place_editor"
   style="@style/PlacePageItemFrame"
   tools:visibility="visible">
+  <!-- VoltNav A4.5: an action row like the others. -->
+  <ImageView
+    style="@style/PlacePageMetadataIcon"
+    android:importantForAccessibility="no"
+    app:srcCompat="@drawable/ic_edit" />
+
   <TextView
     android:id="@+id/tv__editor"
     style="@style/PlacePageMetadataText.Button"
-    android:gravity="center"
-    android:text="@string/edit_place"/>
+    android:text="@string/edit_place" />
 </LinearLayout>

@@ -35,7 +35,7 @@
         android:text="@string/volt_marker_style_title"
         android:textAppearance="@style/Volt.TextAppearance.Title" />
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_m"
@@ -74,7 +74,7 @@
             style="@style/Volt.Option.Text"
             android:text="@string/volt_marker_arrow" />
         </LinearLayout>
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
     </LinearLayout>
 
     <!-- Vehicle color -->

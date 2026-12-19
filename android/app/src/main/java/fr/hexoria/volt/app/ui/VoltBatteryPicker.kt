@@ -40,11 +40,14 @@ object VoltBatteryPicker {
         val source = view.findViewById<TextView>(R.id.volt_battery_picker_source)
 
         val now = System.currentTimeMillis()
-        val known = VoltVehicle.snapshot(nowMs = now).battery
+        val snapshot = VoltVehicle.snapshot(nowMs = now)
+        val known = snapshot.battery
         val start = (preset ?: known?.socPercent?.roundToInt())?.coerceIn(0, MAX_LEVEL) ?: DEFAULT_LEVEL
-        val believed = presetSource ?: known?.let { VoltBatteryUi.provenanceLines(context, now).firstOrNull() }
+        // « Last level: 96 % · Old, to confirm · yesterday at 10:06 »: the same words as the home card.
+        val believed = presetSource ?: VoltBatteryUi.levelLine(context, snapshot)
+            ?.let { context.getString(R.string.volt_finhome_picker_last, it) }
         source.isVisible = believed != null
-        believed?.let { source.text = context.getString(R.string.volt_battery_picker_current, it) }
+        believed?.let { source.text = it }
 
         fun show(level: Int) {
             value.text = context.getString(R.string.volt_battery_picker_value, level)

@@ -132,7 +132,7 @@ et:Toidukaubad
 eu:Janari-denda|produktuak|jan
 fa:عطاری|غذا|فروشگاه
 fi:Elintarvikkeet|Ruoka
-fr:4Epiceries|5Nourriture|5Alimentation
+fr:4Épiceries|5Nourriture|5Alimentation
 he:מצרכים
 hi:3किराने का सामान
 hu:Élelmiszerek|élelmiszer|ennivaló|üzlet

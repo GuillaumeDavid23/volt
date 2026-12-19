@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5 (A3 hybride), home, search and results. Strings in English, French in values-fr. -->
+<resources>
+  <string name="volt_home_vehicle_choose_title">Active vehicle</string>
+  <string name="volt_home_place_set_address">Set address</string>
+  <!-- Straight-line distance of a Home or Work shortcut: never a driving distance or time. -->
+  <string name="volt_home_place_straight">%1$s as the crow flies</string>
+
+  <dimen name="volt_home_field_text">17sp</dimen>
+  <dimen name="volt_search_result_icon">40dp</dimen>
+  <dimen name="volt_search_result_glyph">24dp</dimen>
+
+  <!-- Vehicle card of the collapsed bar: gone in landscape (the map keeps its height), still in the open sheet. -->
+  <integer name="volt_home_vehicle_visibility">0</integer>
+</resources>

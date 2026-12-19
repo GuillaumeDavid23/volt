@@ -1,0 +1,31 @@
+# PROPOSITION, NON DÉPLOYÉE. Le nom du réseau externe est à confirmer avec les relevés du VPS
+# (réseau sur lequel le conteneur Caddy commun joint voltnav-telemetry).
+services:
+  voltnav-site:
+    image: voltnav-site:${VOLTNAV_SITE_TAG:-local}
+    build: ..
+    container_name: voltnav-site
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    # No published port: only Caddy reaches the site, over the shared Docker network.
+    networks: [caddy]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 60s
+      timeout: 3s
+      retries: 3
+      # Quick first checks so `up --wait` and the deployment see the container healthy within seconds.
+      start_period: 20s
+      start_interval: 2s
+
+networks:
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:?nom du réseau Docker de Caddy, à relever sur le VPS}

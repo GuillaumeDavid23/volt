@@ -1,0 +1,470 @@
+{
+  "meta": {
+    "reference": "Candidate Alpha 4.5 (version de test privée), état du code au 18/12/2026",
+    "statusLegend": {
+      "teste-reel": "Essayé sur le téléphone de test ou dans la voiture, d'après un compte rendu écrit. Cela ne veut pas dire « sans défaut » : le détail dit ce qui a été vu.",
+      "test-prive": "Présent et actif dans la version de test, vérifié par des tests automatiques, pas encore validé sur téléphone ou en voiture.",
+      "experimental": "Présent, mais éteint par défaut ou explicitement marqué expérimental.",
+      "developpement": "Partiellement écrit, pas utilisable par un testeur.",
+      "envisage": "Idée ou étude, aucun développement."
+    },
+    "offlineLegend": {
+      "true": "Fonctionne sans réseau.",
+      "false": "Demande une connexion.",
+      "partiel": "Fonctionne sans réseau avec des données gardées sur le téléphone ; une connexion les met à jour ou les complète."
+    }
+  },
+  "features": [
+    {
+      "id": "guidage-voiture",
+      "area": "navigation",
+      "title": "Guidage voiture pas à pas",
+      "summary": "VoltNav calcule l'itinéraire et vous guide virage par virage, à l'écran et à la voix.",
+      "detail": "Le calcul et le guidage viennent du moteur d'Organic Maps, qui travaille sur les cartes enregistrées dans le téléphone. Il a été utilisé sur le téléphone de test lors des essais des 16 et 17/12 ; ces essais ont fait remonter des défauts (zoom saccadé, annonces de rond-point en trop, fin de guidage à l'arrivée) qui ont été corrigés dans le code mais pas encore revérifiés sur la route.",
+      "status": "teste-reel",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/USER_FEEDBACK.md (FB-025, FB-026, FB-029) ; docs/volt/reviews/ALPHA2_FIELD_FEEDBACK.md"
+    },
+    {
+      "id": "cartes-hors-ligne",
+      "area": "hors-ligne",
+      "title": "Cartes enregistrées dans le téléphone",
+      "summary": "Les cartes se téléchargent région par région et servent ensuite sans réseau.",
+      "detail": "Les fichiers de cartes (données OpenStreetMap) viennent aujourd'hui des serveurs d'Organic Maps. VoltNav propose les régions autour de vous et signale, avant un trajet, les cartes qui manquent avec leur taille ; le téléchargement automatique est coupé par défaut. Une infrastructure de cartes indépendante est à l'étude.",
+      "status": "teste-reel",
+      "default": null,
+      "offline": "partiel",
+      "evidence": "docs/volt/USER_FEEDBACK.md (FB-006) ; docs/volt/CHANGELOG_ALPHA3.md (cartes manquantes) ; audit-play §3.1 (O3)"
+    },
+    {
+      "id": "recherche",
+      "area": "recherche",
+      "title": "Recherche d'adresses et de lieux",
+      "summary": "La recherche d'adresses, de villes et de commerces marche sans réseau, avec les cartes téléchargées.",
+      "detail": "Moteur de recherche d'Organic Maps, complété par VoltNav : « St » et « Saint », fautes de frappe courantes, résultats pendant la saisie. Utilisée sur le téléphone lors des essais ; les corrections qui ont suivi n'ont pas été revérifiées sur téléphone. Un commerce absent ou mal nommé dans OpenStreetMap reste introuvable.",
+      "status": "teste-reel",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/USER_FEEDBACK.md (FB-009, FB-010, FB-024) ; docs/volt/ROADMAP.md (A2-2, A2-11)"
+    },
+    {
+      "id": "recherche-vocale",
+      "area": "recherche",
+      "title": "Recherche d'une destination à la voix",
+      "summary": "Le bouton micro de la recherche passe par la reconnaissance vocale installée sur votre téléphone.",
+      "detail": "VoltNav n'écoute pas lui-même : il ouvre le service de reconnaissance vocale d'Android (Google, Samsung…). Lors d'un essai réel elle n'a pas fonctionné ; la cause probable a été corrigée dans le code, sans vérification sur téléphone depuis.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": "partiel",
+      "evidence": "docs/volt/reviews/ALPHA2_FIELD_FEEDBACK.md (FB-027)"
+    },
+    {
+      "id": "garage",
+      "area": "vehicule",
+      "title": "Mes véhicules",
+      "summary": "Vous choisissez votre voiture dans un catalogue intégré, ou vous saisissez ses caractéristiques.",
+      "detail": "Le catalogue embarqué compte 1 318 véhicules (760 électriques d'OpenEV Data, 558 thermiques et hybrides de l'ADEME). Chaque valeur affiche sa provenance et peut être corrigée ; plusieurs véhicules peuvent être enregistrés et le véhicule actif se change à la préparation du trajet. Les données de catalogue sont inégales et ne sont pas vérifiées une par une.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "android/app/src/main/assets/volt/vehicle_catalog.json ; docs/volt/VEHICLE_CATALOG.md ; docs/volt/CHANGELOG_ALPHA3.md"
+    },
+    {
+      "id": "niveau-depart",
+      "area": "energie",
+      "title": "Niveau de batterie au départ",
+      "summary": "Avant de calculer un trajet, VoltNav vous demande le niveau de batterie affiché par la voiture.",
+      "detail": "Le niveau n'est jamais supposé : 100 % seulement si vous le choisissez. Un niveau saisi est marqué comme tel et vieillit ; avec un adaptateur OBD2 validé, la valeur lue le remplace. La saisie a été utilisée sur le téléphone de test le 16/12.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/CHANGELOG_ALPHA3.md ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md §1"
+    },
+    {
+      "id": "estimation-arrivee",
+      "area": "energie",
+      "title": "Batterie estimée à l'arrivée",
+      "summary": "VoltNav estime le pourcentage de batterie qui vous restera à l'arrivée, avec une marge de prudence.",
+      "detail": "Le moteur énergétique « energy-2.0 » découpe la route en tronçons d'un kilomètre et compte la vitesse, le relief, la température, le vent, la pluie, le chauffage ou la climatisation et la récupération. Il n'a été vérifié que sur des scénarios synthétiques : l'objectif d'un écart de 1 à 2 points n'est pas atteint à ce jour. L'essai réel du 17/12, fait avec l'ancien moteur, prévoyait 34 % à l'arrivée pour environ 30 % constatés.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": "partiel",
+      "evidence": "docs/volt/ENERGY_MODEL.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/PhysicsEnergyModel.kt"
+    },
+    {
+      "id": "autonomie",
+      "area": "energie",
+      "title": "Autonomie affichée en fourchette",
+      "summary": "L'autonomie est donnée en fourchette, calculée par VoltNav, distincte de celle du tableau de bord.",
+      "detail": "Elle part de l'énergie lue par l'OBD2 une fois contrôlée, sinon du niveau × capacité utile × état de santé validé, sans facteur hiver fixe. Après l'essai du 17/12, le calcul corrigé donne environ 96 km là où la voiture affichait 80 km et l'ancienne version 123 km : l'écart reste à mesurer sur d'autres trajets.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/CHANGELOG_ALPHA4.md ; docs/volt/RANGE_AUDIT.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/BatteryCapacity.kt"
+    },
+    {
+      "id": "apprentissage-consommation",
+      "area": "energie",
+      "title": "Apprentissage de votre consommation",
+      "summary": "Au fil des trajets, VoltNav ajuste prudemment ses estimations à la consommation réelle de votre voiture.",
+      "detail": "Une fenêtre de mesure compte seulement entre deux niveaux fiables, sur au moins 20 km et 8 points ; la correction n'agit qu'après 2 fenêtres et 40 km, et reste bornée entre 0,75 et 1,6. Tout reste dans le téléphone. Aucune calibration réelle n'a encore été faite.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/ENERGY_MODEL.md §6 ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/range/ConsumptionLearner.kt"
+    },
+    {
+      "id": "meteo-energie",
+      "area": "energie",
+      "title": "Météo prise en compte dans les estimations",
+      "summary": "Température, vent et pluie prévus sur le trajet entrent dans le calcul d'énergie.",
+      "detail": "VoltNav demande les prévisions à MET Norway pour quelques points du trajet (environ un tous les 50 km, 20 au plus), ramenés au centre d'une grille d'environ 10 km. Sans réseau, la dernière prévision gardée ou une normale de saison est utilisée et signalée. Le réglage « Météo en ligne » (allumé par défaut) permet de couper ces demandes : VoltNav utilise alors la température lue par l'OBD2 si elle est fiable, sinon une moyenne de saison, et affiche la source utilisée.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": "partiel",
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/energy/Weather.kt ; android/app/src/main/java/fr/hexoria/volt/app/VoltWeather.kt ; audit-play §3.2 (V1)"
+    },
+    {
+      "id": "planificateur-recharge",
+      "area": "recharge",
+      "title": "Arrêts de recharge planifiés",
+      "summary": "Si la batterie ne suffit pas, VoltNav ajoute des arrêts de recharge sur le trajet et indique combien charger.",
+      "detail": "Le planificateur choisit des bornes de la base nationale IRVE le long de l'itinéraire, vérifie chaque portion sur la route réelle avec une marge à chaque borne et à destination, et retire un arrêt qui n'apporte rien. Le temps affiché est le temps réel ; les pénalités servant au choix n'y sont jamais ajoutées. Jamais validé sur un vrai long trajet.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/EVRoutePlanner.kt ; docs/volt/CHANGELOG_ALPHA3.md ; docs/volt/CHANGELOG_ALPHA4.md"
+    },
+    {
+      "id": "choix-bornes",
+      "area": "recharge",
+      "title": "Choix des bornes selon vos préférences",
+      "summary": "Vous pouvez préférer ou éviter des réseaux, indiquer vos abonnements et une stratégie rapide, équilibrée ou économique.",
+      "detail": "Le choix tient compte des prix publiés dans QualiCharge quand ils existent, du détour réel et de la puissance ; une phrase explique le choix. Une borne peut être remplacée ou retirée, et le trajet est recalculé.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeChoice.kt ; docs/volt/CHANGELOG_ALPHA3.md"
+    },
+    {
+      "id": "base-bornes",
+      "area": "recharge",
+      "title": "Base des bornes françaises intégrée",
+      "summary": "La liste des bornes publiques françaises est dans l'application et se met à jour d'un bouton.",
+      "detail": "Paquet compact issu de la base IRVE consolidée de transport.data.gouv.fr (Licence Ouverte 2.0), environ 44 000 stations à sa création. La mise à jour depuis l'application a passé 9 essais sur le téléphone de test le 15/12/2026.",
+      "status": "teste-reel",
+      "default": null,
+      "offline": "partiel",
+      "evidence": "docs/volt/ROADMAP.md (Phase 3) ; docs/volt/IRVE_REVIEW_REPORT.md ; android/app/src/main/assets/volt/irve_stations.pack"
+    },
+    {
+      "id": "etat-bornes",
+      "area": "recharge",
+      "title": "État des bornes en temps réel, sur demande",
+      "summary": "Un bouton récupère l'état publié des bornes de votre trajet ; il n'est utilisé que s'il est récent.",
+      "detail": "Données QualiCharge (environ 7 Mo) téléchargées seulement à votre demande, jamais en arrière-plan. Une borne annoncée libre peut être occupée ou en panne à votre arrivée : la disponibilité n'est jamais garantie, et l'application dit quand un état n'est pas utilisé.",
+      "status": "test-prive",
+      "default": null,
+      "offline": false,
+      "evidence": "android/app/src/main/java/fr/hexoria/volt/app/VoltChargeAvailability.kt ; audit-play §3.2 (V3)"
+    },
+    {
+      "id": "suivi-recharge",
+      "area": "recharge",
+      "title": "Accompagnement à la borne",
+      "summary": "Arrivé sur un arrêt prévu, VoltNav propose de suivre la recharge, puis vous fait confirmer le niveau avant de repartir.",
+      "detail": "La durée est estimée à partir de la puissance de la borne, de la courbe de charge du véhicule et d'une marge d'incertitude ; la suite du trajet est replanifiée avec le niveau confirmé. Rien n'est supposé si vous ne confirmez pas.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/charge/ChargeSession.kt ; docs/volt/CHANGELOG_ALPHA3.md"
+    },
+    {
+      "id": "cout-trajet",
+      "area": "recharge",
+      "title": "Coût estimé du trajet",
+      "summary": "VoltNav estime le coût de l'énergie, des recharges et, quand il le peut, des péages.",
+      "detail": "Les prix sont indicatifs et sourcés : tarifs publiés par les opérateurs dans QualiCharge, prix de l'électricité réglable par véhicule. Les péages sont chiffrés sur les grilles APRR et AREA seulement ; ailleurs l'application écrit « prix inconnu », jamais « gratuit ». Les prix réels peuvent différer.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/TripCostEngine.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/toll/TollEngine.kt ; android/app/src/main/assets/volt/toll_tariffs_LICENSES.txt"
+    },
+    {
+      "id": "comparaison-itineraires",
+      "area": "navigation",
+      "title": "Comparaison des itinéraires",
+      "summary": "Les itinéraires proposés sont comparés en temps, recharges comprises, en coût et en péage.",
+      "detail": "Une phrase résume l'écart avec l'autre itinéraire seulement quand il compte (au moins 3 minutes ou 0,50 €, ou un péage). Toucher une alternative la rend active et tout se recalcule. Sur un trajet avec étapes, le moteur ne propose pas d'alternatives.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/cost/RouteComparison.kt ; docs/volt/ROADMAP.md (A3-7, Alpha 4.5)"
+    },
+    {
+      "id": "panneau-guidage",
+      "area": "navigation",
+      "title": "Panneau de guidage électrique",
+      "summary": "Pendant le guidage, vous voyez l'heure d'arrivée recharges comprises, la batterie actuelle et prévue, et la prochaine recharge.",
+      "detail": "Nouvelle présentation de l'Alpha 4.5 : bandeau de manœuvre avec la consigne suivante, vue d'ensemble du trajet restant, retour aux itinéraires sans perdre les étapes. Chaque valeur de batterie indique sa provenance (mesurée, saisie, estimée). Non essayé sur téléphone dans cette présentation.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/ROADMAP.md (Alpha 4.5) ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/nav/NavTripSummary.kt"
+    },
+    {
+      "id": "reprise-trajet",
+      "area": "navigation",
+      "title": "Reprise du trajet après une interruption",
+      "summary": "Si l'application s'arrête en cours de route, elle propose de reprendre le guidage là où il en était.",
+      "detail": "Le trajet, ses étapes et ses arrêts de recharge sont gardés dans le téléphone et survivent à un arrêt forcé du système. Rien n'est repris après un trajet terminé.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/trip/TripResume.kt ; docs/volt/CHANGELOG_ALPHA3.md"
+    },
+    {
+      "id": "notification-guidage",
+      "area": "navigation",
+      "title": "Notification de guidage",
+      "summary": "La notification montre la prochaine manœuvre, l'arrivée, la batterie et la prochaine recharge, avec des boutons Voix et Arrêter.",
+      "detail": "Sur Android 16, elle peut s'afficher en « Live Update » ; son rendu sur One UI (Now Bar) et écran verrouillé n'a pas été vérifié.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/NOTIFICATIONS.md ; docs/volt/CHANGELOG_ALPHA4.md"
+    },
+    {
+      "id": "zones-danger",
+      "area": "navigation",
+      "title": "Zones de danger (France)",
+      "summary": "En France, VoltNav signale les zones de danger sans jamais donner l'emplacement exact des radars.",
+      "detail": "Les alertes radars d'Organic Maps, qui donnaient la position exacte, sont coupées : la loi française l'interdit. Hors de France, rien n'est affiché tant que la règle du pays n'est pas vérifiée. L'avertissement vocal de dépassement de vitesse est facultatif et éteint par défaut.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/radar/SpeedCameraRules.kt ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/radar/SpeedAssist.kt"
+    },
+    {
+      "id": "alertes-conduite",
+      "area": "navigation",
+      "title": "Alertes de conduite",
+      "summary": "Alertes facultatives : batterie faible, recharge à prévoir, arrêt hors de portée, lecture OBD2 perdue, arrivée.",
+      "detail": "Trois niveaux de priorité, sur des canaux de notification réglables dans Android. Une valeur estimée est toujours présentée comme estimée. Éteintes par défaut.",
+      "status": "experimental",
+      "default": "off",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/alerts/DrivingAlerts.kt (AlertPreferences.enabled = false)"
+    },
+    {
+      "id": "coloration-energie",
+      "area": "navigation",
+      "title": "Couleur du tracé selon l'énergie",
+      "summary": "En option, le tracé de l'itinéraire change de couleur selon la consommation prévue.",
+      "detail": "Fonction expérimentale de l'Alpha 4.5, éteinte par défaut ; le trafic reste prioritaire sur la couleur. Jamais essayée sur téléphone, en voiture ni dans Android Auto.",
+      "status": "experimental",
+      "default": "off",
+      "offline": true,
+      "evidence": "docs/volt/reviews/ALPHA45_ENERGY_COLORING.md ; android/app/src/main/java/fr/hexoria/volt/app/VoltEnergyColoring.kt"
+    },
+    {
+      "id": "moteur-itineraire-experimental",
+      "area": "navigation",
+      "title": "Profils d'itinéraire et zones à éviter",
+      "summary": "Un moteur d'itinéraire expérimental propose des profils (Intelligent, Économique, Rapide, Confort) et des zones circulaires à éviter.",
+      "detail": "Ces profils changent seulement le choix de la route, pas la durée affichée. Ils sont derrière un interrupteur éteint par défaut, faute d'essai routier ; les zones à éviter ne marchent qu'avec ce moteur. Polygones, villes et routes à éviter ne sont pas faits.",
+      "status": "experimental",
+      "default": "off",
+      "offline": true,
+      "evidence": "docs/volt/ROADMAP.md (A2-7, A2-8, A3-8) ; docs/volt/AVOID_AREAS.md"
+    },
+    {
+      "id": "trafic",
+      "area": "trafic",
+      "title": "Infos trafic (Bison Futé)",
+      "summary": "En option, VoltNav affiche le prochain événement signalé sur votre itinéraire (accident, travaux, fermeture).",
+      "detail": "Données publiques Bison Futé et DIR, réseau routier national non concédé seulement, parfois anciennes de plus de 30 minutes. Affichage seul : le trafic ne modifie pas l'itinéraire. Éteint par défaut.",
+      "status": "experimental",
+      "default": "off",
+      "offline": false,
+      "evidence": "android/app/src/main/java/fr/hexoria/volt/app/traffic/TrafficCenter.kt ; docs/volt/ROADMAP.md (A2-9)"
+    },
+    {
+      "id": "voix-systeme",
+      "area": "voix",
+      "title": "Consignes vocales",
+      "summary": "Les consignes sont lues par la voix de synthèse installée sur votre téléphone.",
+      "detail": "VoltNav utilise le moteur de synthèse vocale d'Android. Les annonces superflues de rond-point relevées lors d'un essai ont été corrigées dans le code, sans revérification sur route.",
+      "status": "teste-reel",
+      "default": "on",
+      "offline": "partiel",
+      "evidence": "docs/volt/reviews/ALPHA2_FIELD_FEEDBACK.md (FB-026)"
+    },
+    {
+      "id": "voix-natural",
+      "area": "voix",
+      "title": "Voix VoltNav Natural",
+      "summary": "Une voix française plus naturelle, calculée dans le téléphone, à télécharger si vous le souhaitez.",
+      "detail": "Modèle Pocket TTS de Kyutai converti pour le téléphone ; les fichiers viennent de GitHub et de Hugging Face au moment où vous les téléchargez. Éteinte par défaut, jamais essayée sur téléphone ni en voiture ; les droits sur la voix utilisée sont en cours de confirmation.",
+      "status": "experimental",
+      "default": "off",
+      "offline": "partiel",
+      "evidence": "docs/volt/licenses/VOLTNAV_NATURAL.md ; android/app/src/main/java/fr/hexoria/volt/app/voice/natural/NaturalVoice.kt"
+    },
+    {
+      "id": "obd2-lecture",
+      "area": "obd2",
+      "title": "Lecture de la batterie par un adaptateur OBD2",
+      "summary": "Avec un adaptateur Bluetooth branché sur la prise OBD2, VoltNav peut lire le niveau de batterie de certaines voitures.",
+      "detail": "Lecture seule : seules les requêtes de lecture d'une liste fermée sont envoyées. Une session réelle a eu lieu sur une Peugeot e-208 de 2020 le 17/12 avec un Vgate iCar Pro en Bluetooth classique : 684 échanges, niveau, tension, courant, énergie et état de santé lus, niveau comparé une fois au tableau de bord. La validation complète sur trois niveaux de batterie reste à faire, et la version actuelle du décodeur n'a pas encore lu la voiture.",
+      "status": "teste-reel",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md ; android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/Elm327.kt"
+    },
+    {
+      "id": "obd2-assistant",
+      "area": "obd2",
+      "title": "Assistant de connexion OBD2",
+      "summary": "Trois étapes pour trouver l'adaptateur, l'associer au véhicule et vérifier la lecture.",
+      "detail": "L'adaptateur est mémorisé par véhicule ; il n'est interrogé que pour le véhicule actif et son profil. La valeur lue ne sert à la navigation qu'après votre accord. Assistant non essayé sur téléphone.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/ROADMAP.md (Alpha 4) ; docs/volt/OBD2_COMPATIBILITY.md"
+    },
+    {
+      "id": "obd2-controle-energie",
+      "area": "obd2",
+      "title": "Contrôle automatique de l'énergie lue",
+      "summary": "L'énergie lue par l'OBD2 n'est utilisée qu'après un contrôle sur trois niveaux de batterie différents.",
+      "detail": "Tant que le contrôle n'est pas passé, l'autonomie reste calculée à partir du niveau et de la capacité du catalogue. Sur la e-208, l'analyse des relevés du 17/12 n'a pas permis de trancher : le contrôle n'est pas validé.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/EnergyCheck.kt ; docs/volt/reviews/ALPHA4_OBD2_EXPORTS_16-18.md §7"
+    },
+    {
+      "id": "obd2-ble",
+      "area": "obd2",
+      "title": "Adaptateurs OBD2 Bluetooth basse consommation (BLE)",
+      "summary": "Le code sait parler aux adaptateurs Bluetooth basse consommation, mais cela n'a jamais été essayé.",
+      "detail": "Les identifiants de service BLE viennent d'un seul témoignage public ; un repli générique est prévu. Seule la liaison Bluetooth classique a été utilisée en réel.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/obd/BleSerialProfiles.kt ; docs/volt/ROADMAP.md (Phase 2)"
+    },
+    {
+      "id": "android-auto-guidage",
+      "area": "android-auto",
+      "title": "VoltNav dans Android Auto",
+      "summary": "VoltNav s'affiche sur l'écran de la voiture avec la carte, la recherche, les bornes et le guidage.",
+      "detail": "Intégration d'Organic Maps complétée par VoltNav : catégorie bornes en tête, texte de batterie à côté de l'heure d'arrivée. Un guidage a été lancé dans la Peugeot e-208 le 17/12 : il s'affichait normalement, puis la carte est devenue noire et l'application a planté. Des causes possibles ont été corrigées sans être revérifiées ; Android Auto exige aussi une installation depuis Google Play pour l'écran de la voiture.",
+      "status": "test-prive",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/reviews/ALPHA4_ANDROID_AUTO.md ; docs/volt/ANDROID_AUTO.md"
+    },
+    {
+      "id": "android-auto-domicile",
+      "area": "android-auto",
+      "title": "Domicile et Travail en un appui dans Android Auto",
+      "summary": "Deux tuiles Domicile et Travail ouvrent directement la préparation du trajet sur l'écran de la voiture.",
+      "detail": "Les lieux se définissent sur le téléphone ; aucun formulaire dans la voiture. Non essayé dans la voiture. La vue d'ensemble et le choix d'itinéraires pendant le guidage ne sont pas faits dans Android Auto.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "docs/volt/reviews/ALPHA4_ANDROID_AUTO.md §1"
+    },
+    {
+      "id": "retours-trajet",
+      "area": "confidentialite",
+      "title": "Retours de trajet gardés sur le téléphone",
+      "summary": "Après un trajet guidé, VoltNav vous demande comment il s'est passé ; la réponse reste sur votre téléphone.",
+      "detail": "Bien, Moyen ou Mal, des sujets et un mot facultatif. Vous pouvez les relire, les partager vous-même ou les effacer dans Réglages, et choisir de ne plus être sollicité.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/feedback/TripFeedback.kt ; docs/volt/CHANGELOG_ALPHA3.md"
+    },
+    {
+      "id": "rapports-plantage",
+      "area": "confidentialite",
+      "title": "Rapports de plantage locaux",
+      "summary": "Les plantages sont enregistrés sur le téléphone ; vous choisissez de les partager ou non.",
+      "detail": "Au plus 30 fichiers dans le stockage privé de l'application. Rien n'est envoyé automatiquement : le partage passe par la feuille de partage d'Android, vers l'application de votre choix.",
+      "status": "test-prive",
+      "default": "on",
+      "offline": true,
+      "evidence": "android/libs/ev/src/main/java/fr/hexoria/volt/ev/diagnostics/ExitRecords.kt ; docs/volt/reviews/ALPHA4_ANDROID_AUTO.md §3-4"
+    },
+    {
+      "id": "telemetrie-test",
+      "area": "confidentialite",
+      "title": "Télémétrie de test (testeurs volontaires)",
+      "summary": "Dans les seules versions de test, un testeur peut choisir d'envoyer des mesures de trajet pour améliorer les estimations.",
+      "detail": "Éteinte par défaut, activée après un écran de consentement et un jeton individuel ; positions arrondies à environ 1 km, purge après 30 jours, suppression possible depuis l'application. Elle n'existe pas dans la version destinée à Google Play.",
+      "status": "test-prive",
+      "default": "off",
+      "offline": false,
+      "evidence": "docs/volt/TEST_TELEMETRY.md ; android/app/build.gradle (VOLT_TELEMETRY_ALLOWED)"
+    },
+    {
+      "id": "commerces-hors-ligne",
+      "area": "recherche",
+      "title": "Commerces hors ligne (packs régionaux)",
+      "summary": "Des packs régionaux de commerces complètent la recherche sans réseau.",
+      "detail": "Moteur présent dans l'application ; les seuls packs existants (Somme, Pas-de-Calais) sont des fichiers d'essai importés à la main, pour un usage privé. Aucun pack n'est distribué.",
+      "status": "experimental",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/ROADMAP.md (A2-14) ; docs/volt/PLACES_PACK_FORMAT.md"
+    },
+    {
+      "id": "gabarit-vehicule",
+      "area": "vehicule",
+      "title": "Gabarit du véhicule (hauteur, largeur, poids)",
+      "summary": "Vous pouvez saisir les dimensions de votre véhicule, mais les itinéraires n'en tiennent pas encore compte.",
+      "detail": "La saisie existe derrière le moteur d'itinéraire expérimental ; les cartes actuelles ne contiennent pas les restrictions de hauteur ou de poids, et l'application l'indique (« pas de données »). La prise en compte réelle attend la génération de ces données dans les cartes.",
+      "status": "developpement",
+      "default": "off",
+      "offline": true,
+      "evidence": "docs/volt/VEHICLE_RESTRICTIONS.md ; docs/volt/ROADMAP.md (A2-7, Reporté : restrictions réelles de gabarit)"
+    },
+    {
+      "id": "trafic-predictif",
+      "area": "trafic",
+      "title": "Trafic prévu selon l'heure de passage",
+      "summary": "Tenir compte des heures de pointe au moment où vous passerez sur chaque portion.",
+      "detail": "Chantier inscrit seulement : ni source ni code. Sans historique, la prévision sera « inconnue », jamais « fluide ».",
+      "status": "envisage",
+      "default": null,
+      "offline": false,
+      "evidence": "docs/volt/ROADMAP.md (VoltNav Predictive Traffic)"
+    },
+    {
+      "id": "strategies-recharge",
+      "area": "recharge",
+      "title": "Stratégies de recharge Rapide, Équilibré, Confort",
+      "summary": "Un seul réglage pour choisir entre moins de temps, moins d'arrêts ou plus de marge.",
+      "detail": "Étude pour une version ultérieure ; rien n'est développé.",
+      "status": "envisage",
+      "default": null,
+      "offline": true,
+      "evidence": "docs/volt/ROADMAP.md (Alpha 5)"
+    },
+    {
+      "id": "ios-carplay",
+      "area": "navigation",
+      "title": "iPhone et CarPlay",
+      "summary": "Une version iPhone et CarPlay est étudiée, sans développement à ce jour.",
+      "detail": "La logique métier est écrite pour pouvoir être réutilisée un jour ; seule une étude de portabilité existe.",
+      "status": "envisage",
+      "default": null,
+      "offline": null,
+      "evidence": "docs/volt/ROADMAP.md (iOS / CarPlay) ; docs/volt/KMP.md"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import Glyph from '../components/Glyph.astro';
+---
+<Base title="Erreur du serveur" noindex>
+  <section class="err">
+    <div class="wrap">
+      <p class="code num">500</p>
+      <h1>Le serveur a rencontré un problème.</h1>
+      <p class="lede">Réessayez dans un instant. Si le problème persiste, écrivez-nous.</p>
+      <div class="links">
+        <a class="btn btn-primary" href="/">Accueil <Glyph name="arrow" /></a>
+        <a class="btn btn-ghost" href="/assistance">Assistance</a>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .err { padding-block: var(--space-9); min-height: 60vh; }
+  .code { font-size: var(--step-5); color: var(--cyan); line-height: 1; }
+  h1 { font-size: var(--step-3); margin-top: var(--space-4); max-width: 20ch; }
+  .lede { margin-top: var(--space-4); }
+  .links { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-6); }
+</style>

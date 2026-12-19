@@ -1,0 +1,15 @@
+---
+// VoltNav logo (docs/branding/assets/voltnav-logo-*.svg, unchanged: the brand rules forbid recolouring it).
+import dark from '../assets/brand/voltnav-logo-dark.svg?raw';
+import light from '../assets/brand/voltnav-logo-light.svg?raw';
+interface Props { variant?: 'dark' | 'light'; height?: number }
+const { variant = 'dark', height = 28 } = Astro.props;
+// Each file has its own gradient/mask ids; strip the fixed size and title so it scales and is named once.
+const svg = (variant === 'dark' ? dark : light)
+  .replace(/<title>.*?<\/title>/, '')
+  .replace(/width="\d+" height="\d+"/, `height="${height}" width="${Math.round((439 / 128) * height)}" aria-hidden="true" focusable="false"`);
+---
+<span class="logo"><Fragment set:html={svg} /><span class="visually-hidden">VoltNav</span></span>
+<style>
+  .logo { display: inline-flex; align-items: center; line-height: 0; }
+</style>

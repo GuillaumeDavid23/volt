@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 10 88 102" width="88" height="102">
+  <title>VoltNav</title>
+  <defs>
+    <linearGradient id="s-arrow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00C8FF"/>
+      <stop offset="1" stop-color="#53D8A1"/>
+    </linearGradient>
+    <mask id="s-cut">
+      <path d="M64 14 L104 108 L64 89 L24 108 Z" fill="#fff"/>
+      <path d="M71 34 L50 68 L62 68 L56 94 L80 56 L67 56 Z" fill="#000" stroke="#000" stroke-width="7" stroke-linejoin="round"/>
+    </mask></defs>
+  <g transform="">
+    <path d="M64 14 L104 108 L64 89 L24 108 Z" fill="url(#s-arrow)" mask="url(#s-cut)" stroke-linejoin="round"/>
+    <path d="M71 34 L50 68 L62 68 L56 94 L80 56 L67 56 Z" fill="#F4F7FA"/>
+  </g>
+</svg>

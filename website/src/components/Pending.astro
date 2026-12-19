@@ -1,0 +1,11 @@
+---
+import { t } from '../i18n';
+---
+<div class="pending" role="note">
+  <p class="p-title">{t('pending.title')}</p>
+  <p>{t('pending.text')}</p>
+</div>
+<style>
+  .pending { border-left: 3px solid var(--amber); padding: var(--space-4) var(--space-5); background: rgb(251 191 36 / 0.08); border-radius: 0 var(--radius-s) var(--radius-s) 0; max-width: 52ch; }
+  .p-title { font-weight: 650; }
+</style>

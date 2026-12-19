@@ -1,0 +1,55 @@
+---
+// Android phone frame, flat titanium edges and a centred punch-hole (inspired by recent large Android flagships,
+// no brand or logo). The screen shows a real image; the caption says what it is.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** Rendered width of the phone in CSS px for the srcset (the frame itself is fluid). */
+  width?: number;
+  eager?: boolean;
+  class?: string;
+  /** Crop of the screen image: 'top' (default) or 'bottom'. */
+  focus?: 'top' | 'bottom';
+}
+const { src, alt, width = 320, eager = false, class: cls, focus = 'top' } = Astro.props;
+---
+<div class:list={['phone', cls]}>
+  <div class="ph-screen" data-focus={focus}>
+    <Image src={src} alt={alt} widths={[width, width * 2]} sizes={`${width}px`} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} />
+    <span class="ph-cam" aria-hidden="true"></span>
+  </div>
+</div>
+
+<style>
+  .phone {
+    --r: 7.5%;
+    position: relative;
+    aspect-ratio: 9 / 19.5;
+    width: 100%;
+    padding: 2.4%;
+    border-radius: calc(var(--r) * 1.15) / calc(var(--r) * 0.53);
+    background: linear-gradient(135deg, #8b9099, #3a3f47 45%, #22262c);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.18),
+      0 1px 0 rgb(255 255 255 / 0.06),
+      0 30px 60px -20px rgb(0 0 0 / 0.55);
+  }
+  .phone::before { /* side keys */
+    content: ''; position: absolute; right: -1.2%; top: 22%; width: 1.4%; height: 13%;
+    border-radius: 0 2px 2px 0; background: #4a4f57;
+  }
+  .ph-screen {
+    position: relative; height: 100%; overflow: hidden;
+    border-radius: calc(var(--r) * 0.95) / calc(var(--r) * 0.44);
+    background: #000;
+  }
+  .ph-screen :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .ph-screen[data-focus='bottom'] :global(img) { object-position: bottom; }
+  .ph-cam {
+    position: absolute; top: 1.4%; left: 50%; width: 3.2%; aspect-ratio: 1; translate: -50% 0;
+    border-radius: 50%; background: #05070a; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+  }
+</style>

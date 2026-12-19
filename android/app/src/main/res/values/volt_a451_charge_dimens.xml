@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5.1 charging stop screen. -->
+<resources>
+  <!-- Time left: as large as fits on one line, never below the headline size (fonts up to 200 %). -->
+  <dimen name="volt_a451_charge_hero_max">44sp</dimen>
+  <dimen name="volt_a451_charge_hero_min">24sp</dimen>
+  <dimen name="volt_a451_charge_slider_track">6dp</dimen>
+  <dimen name="volt_a451_charge_slider_thumb">12dp</dimen>
+  <dimen name="volt_a451_charge_slider_halo">24dp</dimen>
+</resources>

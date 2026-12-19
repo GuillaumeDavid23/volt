@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a451_charge_idle">Pas de recharge en cours</string>
+  <string name="volt_a451_charge_preview_label">Durée de recharge estimée</string>
+  <string name="volt_a451_charge_reached_title">Objectif déjà atteint</string>
+  <string name="volt_a451_charge_reached_body">Vous pouvez repartir maintenant, ou relever l\'objectif pour recharger.</string>
+  <string name="volt_a451_charge_reached_full">Batterie pleine : vous pouvez repartir maintenant.</string>
+  <string name="volt_a451_charge_reached_check">D\'après l\'estimation : vérifiez le niveau au tableau de bord avant de repartir.</string>
+  <string name="volt_a451_charge_raise">Relever l\'objectif à %1$d %%</string>
+  <string name="volt_a451_charge_leave_now">Repartir sans recharger</string>
+  <string name="volt_a451_charge_basis_estimated">Estimé (± %1$d points), pas mesuré : VoltNav ne lit pas la borne.</string>
+  <string name="volt_a451_charge_basis_estimated_plain">Niveau estimé, pas mesuré.</string>
+  <string name="volt_a451_charge_basis_typed">Saisi à %1$s, lu sur le tableau de bord</string>
+  <string name="volt_a451_charge_set_level">Indiquer le niveau</string>
+  <string name="volt_a451_charge_station_power">Puissance de la borne</string>
+  <string name="volt_a451_charge_leave_at">Repartir à</string>
+  <string name="volt_a451_charge_vehicle">Véhicule : %1$s</string>
+  <string name="volt_a451_charge_detail">≈ %1$s kW · %2$s kWh tirés · depuis %3$d min</string>
+  <string name="volt_a451_charge_gauge">Batterie %1$d %%, %2$s, objectif %3$d %%</string>
+  <string name="volt_a451_charge_gauge_unknown">Niveau de batterie inconnu, objectif %1$d %%</string>
+  <string name="volt_a451_charge_gauge_measured">mesuré</string>
+  <string name="volt_a451_charge_gauge_typed">saisi</string>
+  <string name="volt_a451_charge_gauge_estimated">estimé</string>
+</resources>

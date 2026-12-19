@@ -12,7 +12,6 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -21,7 +20,9 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import com.google.android.material.slider.Slider
 import fr.hexoria.volt.app.ui.VoltBatteryPicker
+import fr.hexoria.volt.app.ui.VoltChargeGauge
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.charge.ChargeEta
@@ -55,11 +56,14 @@ class VoltChargeActivity : VoltToolbarActivity() {
 }
 
 /**
- * Before: station power and target, « Démarrer la recharge » (the level when plugging in is asked if unknown).
- * During (Alpha 4.5): time left before leaving first, then the level (measured, typed or estimated: said), the target
- * and the estimated departure; power, energy added; power and target changeable, level updatable from the dashboard.
+ * Before: the estimated charging time to the target and the departure if started now, station power and target,
+ * « Démarrer la recharge » (the level when plugging in is asked if unknown). Already at or above the target: said
+ * plainly, with « Repartir sans recharger » and a button raising the target.
+ * During (Alpha 4.5): time left before leaving first, then a battery gauge with the target, the level (measured, typed
+ * or estimated: said, an estimate is hatched on the gauge), the target and the estimated departure; power, energy
+ * added; power and target changeable, level updatable from the dashboard.
  * Leaving: the driver confirms the level on the dashboard (slider preset on the estimate), which anchors the battery.
- * Only an OBD2 reading is a measure; the screen says which one it shows.
+ * Only an OBD2 reading is a measure; the screen says which one it shows. The main action stays on screen (Alpha 4.5.1).
  */
 class VoltChargeFragment : Fragment() {
     private data class Power(val kind: ChargerKind, val kw: Double)
@@ -87,6 +91,9 @@ class VoltChargeFragment : Fragment() {
     }
     private var binding = false
 
+    /** Not charging and already at or above the target: the main button leaves instead of starting. */
+    private var idleReached = false
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         inflater.inflate(R.layout.volt_screen_charge, container, false)
 
@@ -95,7 +102,7 @@ class VoltChargeFragment : Fragment() {
         root = view
         val ctx = requireContext()
         val spinner = view.findViewById<Spinner>(R.id.volt_charge_power)
-        spinner.adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, powers.map(::label))
+        spinner.adapter = ArrayAdapter(ctx, R.layout.volt_a451_charge_power_item, powers.map(::label))
         val session = VoltChargeStore.active(ctx)
         val askedKw = activity?.intent?.getDoubleExtra(VoltChargeActivity.EXTRA_KW, Double.NaN) ?: Double.NaN
         val initialKw = session?.stationKw ?: askedKw.takeIf { it.isFinite() } ?: DEFAULT_KW
@@ -142,7 +149,8 @@ class VoltChargeFragment : Fragment() {
         val ctx = requireContext()
         val session = VoltChargeStore.active(ctx)
         if (session == null) {
-            startSession()
+            // At or above the target before charging: the main action is to leave.
+            if (idleReached) activity?.finish() else startSession()
             return
         }
         val now = System.currentTimeMillis()
@@ -184,7 +192,12 @@ class VoltChargeFragment : Fragment() {
      */
     private fun updateLevel() {
         val ctx = requireContext()
-        val session = VoltChargeStore.active(ctx) ?: return
+        val session = VoltChargeStore.active(ctx)
+        if (session == null) {
+            // Not charging: the level now, typed from the dashboard.
+            VoltBatteryPicker.show(ctx) { if (isAdded) render() }
+            return
+        }
         val now = System.currentTimeMillis()
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(now), now)
         val source = basisText(shown)
@@ -218,113 +231,259 @@ class VoltChargeFragment : Fragment() {
         val v = root
         val session = VoltChargeStore.active(ctx)
         val target = v.findViewById<Slider>(R.id.volt_charge_target).value.roundToInt()
-        v.findViewById<TextView>(R.id.volt_charge_target_label).text = getString(R.string.volt_charge_target, target)
-        v.findViewById<View>(R.id.volt_charge_cancel).visibility = if (session == null) View.GONE else View.VISIBLE
-        if (session == null) renderIdle(ctx, v, target) else renderRunning(v, session)
+        v.findViewById<TextView>(R.id.volt_charge_target_label).text = getString(R.string.volt_percent, target)
+        v.findViewById<View>(R.id.volt_charge_cancel).isVisible = session != null
+        v.findViewById<TextView>(R.id.volt_charge_vehicle).text = VoltGarage.selected(ctx)?.name
+            ?.let { getString(R.string.volt_a451_charge_vehicle, it) }
+            ?: getString(R.string.volt_vehicle_unconfigured)
+        if (session == null) renderIdle(v, target) else renderRunning(v, session)
     }
 
-    /** Not charging: level now, preview of the time to the target, vehicle. */
-    private fun renderIdle(ctx: Context, v: View, target: Int) {
-        showRunning(v, false)
+    /**
+     * Not charging: the estimated charging time to the target and the departure if started now, or, at or above the
+     * target, « target already reached » with leaving or raising the target; with no level, how to give one.
+     */
+    private fun renderIdle(v: View, target: Int) {
         val battery = VoltVehicle.freshBattery()
-        v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_charge_ready)
-        v.findViewById<TextView>(R.id.volt_charge_soc).text =
-            battery?.let { getString(R.string.volt_percent, it.socPercent.roundToInt()) } ?: "—"
-        v.findViewById<ProgressBar>(R.id.volt_charge_bar).progress = battery?.socPercent?.roundToInt() ?: 0
-        val power = powers[v.findViewById<Spinner>(R.id.volt_charge_power).selectedItemPosition]
-        val preview = battery?.let {
-            val minutes = ChargeSession(
-                VoltChargeStore.car(),
-                power.kind,
-                power.kw,
-                ChargeStart(it.socPercent, 0.0, 0L),
-                target.toDouble(),
-            )
-                .minutesBetween(it.socPercent, target.toDouble())
-            ChargeEta.of(it.socPercent, target.toDouble(), minutes)
-        }
-        v.findViewById<TextView>(R.id.volt_charge_eta).text = when (preview) {
-            null -> getString(R.string.volt_charge_level_needed)
-            ChargeEta.Reached -> getString(R.string.volt_charge_already_above, target)
-            is ChargeEta.Minutes -> getString(R.string.volt_charge_eta_preview, preview.minutes, target)
-        }
-        v.findViewById<TextView>(R.id.volt_charge_detail).text =
-            VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_vehicle_unconfigured)
+        v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_a451_charge_idle)
+        v.findViewById<View>(R.id.volt_charge_detail).isVisible = false
         v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_charge_start)
+        idleReached = false
+        val update = v.findViewById<Button>(R.id.volt_prep_charge_update)
+        if (battery == null) {
+            renderNoLevel(v, target)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val level = battery.socPercent.roundToInt()
+        val basis = when (battery.origin) {
+            DataOrigin.MEASURED -> ChargeScreen.Basis.MEASURED
+            DataOrigin.MANUAL -> ChargeScreen.Basis.TYPED
+            DataOrigin.ESTIMATED, DataOrigin.SIMULATED -> ChargeScreen.Basis.ESTIMATED
+        }
+        val preview = preview(v, battery.socPercent, target)
+        showGauge(v, level, target, basis)
+        val departure = (preview as? ChargeEta.Minutes)?.let { clock(now + it.minutes * MS_PER_MIN) }
+        showCells(v, level, basis == ChargeScreen.Basis.ESTIMATED, target, departure)
+        showBasis(v, idleBasisText(battery, basis), basis == ChargeScreen.Basis.ESTIMATED)
+        update.isVisible = basis == ChargeScreen.Basis.ESTIMATED
+        update.setText(R.string.volt_prep_update_level)
+        when (preview) {
+            ChargeEta.Reached -> {
+                idleReached = true
+                showHero(v, null, null)
+                val raiseTo = raiseTarget(level, target)
+                showReached(
+                    v,
+                    getString(R.string.volt_a451_charge_reached_title),
+                    getString(
+                        if (raiseTo ==
+                            null
+                        ) {
+                            R.string.volt_a451_charge_reached_full
+                        } else {
+                            R.string.volt_a451_charge_reached_body
+                        },
+                    ),
+                    raiseTo,
+                )
+                v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_a451_charge_leave_now)
+            }
+
+            is ChargeEta.Minutes -> {
+                showHero(v, getString(R.string.volt_a451_charge_preview_label), timeLeft(preview.minutes))
+                showReached(v, null, null, null)
+            }
+        }
     }
 
-    /** Charging: time left first, then level, target and departure, with where the level comes from. */
+    /** No level known yet: an empty battery with the target, and the way to give the level. */
+    private fun renderNoLevel(v: View, target: Int) {
+        showGauge(v, null, target, null)
+        showHero(v, null, null)
+        showReached(v, null, getString(R.string.volt_charge_level_needed), null)
+        v.findViewById<View>(R.id.volt_prep_charge_cells).isVisible = false
+        v.findViewById<View>(R.id.volt_prep_charge_basis).isVisible = false
+        v.findViewById<Button>(R.id.volt_prep_charge_update).apply {
+            isVisible = true
+            setText(R.string.volt_a451_charge_set_level)
+        }
+    }
+
+    /** Time from [soc] to [target] at the selected station power, before any session. */
+    private fun preview(v: View, soc: Double, target: Int): ChargeEta {
+        val power = powers[v.findViewById<Spinner>(R.id.volt_charge_power).selectedItemPosition]
+        val minutes = ChargeSession(
+            VoltChargeStore.car(),
+            power.kind,
+            power.kw,
+            ChargeStart(soc, 0.0, 0L),
+            target.toDouble(),
+        )
+            .minutesBetween(soc, target.toDouble())
+        return ChargeEta.of(soc, target.toDouble(), minutes)
+    }
+
+    private fun idleBasisText(battery: BatteryState, basis: ChargeScreen.Basis): String = when (basis) {
+        ChargeScreen.Basis.MEASURED -> getString(R.string.volt_prep_basis_measured)
+
+        ChargeScreen.Basis.TYPED -> getString(R.string.volt_a451_charge_basis_typed, clock(battery.timestampMs))
+
+        ChargeScreen.Basis.ESTIMATED ->
+            battery.uncertaintyPoints
+                ?.let { getString(R.string.volt_a451_charge_basis_estimated, it.roundToInt().coerceAtLeast(1)) }
+                ?: getString(R.string.volt_a451_charge_basis_estimated_plain)
+    }
+
+    /** Charging: time left first, then the gauge, level, target and departure, with where the level comes from. */
     private fun renderRunning(v: View, session: ChargeSession) {
         val now = System.currentTimeMillis()
         val p = session.progressAt(now)
         binding = true
         v.findViewById<Spinner>(R.id.volt_charge_power).setSelection(closest(session.kind, session.stationKw))
         binding = false
-        showRunning(v, true)
+        idleReached = false
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(now), now)
         v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_prep_charging)
-        v.findViewById<TextView>(R.id.volt_prep_charge_time_label).setText(
-            if (shown.isEstimate) R.string.volt_prep_time_left_estimate else R.string.volt_prep_time_left,
-        )
-        v.findViewById<TextView>(R.id.volt_prep_charge_time).text = heroText(shown)
-        v.findViewById<TextView>(R.id.volt_prep_charge_level).text = getString(
-            if (shown.isEstimate) R.string.volt_charge_soc else R.string.volt_percent,
+        showGauge(v, shown.socPercent, shown.targetPercent, shown.basis)
+        showCells(
+            v,
             shown.socPercent,
+            shown.isEstimate,
+            shown.targetPercent,
+            shown.departureMs?.let(::clock),
         )
-        v.findViewById<TextView>(R.id.volt_prep_charge_target).text =
-            getString(R.string.volt_percent, shown.targetPercent)
-        v.findViewById<TextView>(R.id.volt_prep_charge_departure).text = shown.departureMs?.let(::clock) ?: "—"
-        v.findViewById<ProgressBar>(R.id.volt_charge_bar).progress = shown.socPercent
-        v.findViewById<TextView>(R.id.volt_charge_eta).apply {
-            isVisible = shown.eta == ChargeEta.Reached
-            text = getString(R.string.volt_charge_target_reached, shown.targetPercent).takeIf { isVisible }
-        }
-        v.findViewById<TextView>(R.id.volt_charge_detail).text =
-            getString(R.string.volt_charge_detail, number(p.powerKw), number(p.deliveredKwh), minutes(p.elapsedMin))
-        v.findViewById<TextView>(R.id.volt_prep_charge_basis).apply {
-            text = basisText(shown)
-            if (shown.isEstimate) setBackgroundResource(R.drawable.bg_volt_notice_warning) else background = null
-            val pad = if (shown.isEstimate) resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
-            setPadding(pad, pad, pad, pad)
+        showBasis(v, basisText(shown), shown.isEstimate)
+        v.findViewById<TextView>(R.id.volt_charge_detail).apply {
+            isVisible = true
+            text = getString(
+                R.string.volt_a451_charge_detail,
+                number(p.powerKw),
+                number(p.deliveredKwh),
+                minutes(p.elapsedMin),
+            )
         }
         // A measure needs no correction; a typed or estimated level can be read again on the dashboard.
-        v.findViewById<View>(R.id.volt_prep_charge_update).isVisible = shown.basis != ChargeScreen.Basis.MEASURED
-        v.findViewById<View>(R.id.volt_charge_note).isVisible = shown.isEstimate
+        v.findViewById<Button>(R.id.volt_prep_charge_update).apply {
+            isVisible = shown.basis != ChargeScreen.Basis.MEASURED
+            setText(R.string.volt_prep_update_level)
+        }
+        when (val e = shown.eta) {
+            is ChargeEta.Minutes -> {
+                showHero(
+                    v,
+                    getString(
+                        if (shown.isEstimate) R.string.volt_prep_time_left_estimate else R.string.volt_prep_time_left,
+                    ),
+                    timeLeft(e.minutes),
+                )
+                showReached(v, null, null, null)
+            }
+
+            ChargeEta.Reached -> {
+                showHero(v, null, null)
+                val measured = shown.basis == ChargeScreen.Basis.MEASURED
+                showReached(
+                    v,
+                    getString(
+                        if (measured) R.string.volt_prep_reached_measured else R.string.volt_prep_reached_estimate,
+                    ),
+                    if (measured) null else getString(R.string.volt_a451_charge_reached_check),
+                    raiseTarget(shown.socPercent, shown.targetPercent),
+                )
+            }
+        }
         v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_charge_leave)
     }
 
-    private fun heroText(shown: ChargeScreen): String = when (val e = shown.eta) {
-        is ChargeEta.Minutes -> timeLeft(e.minutes)
-
-        ChargeEta.Reached -> getString(
-            if (shown.basis == ChargeScreen.Basis.MEASURED) {
-                R.string.volt_prep_reached_measured
-            } else {
-                R.string.volt_prep_reached_estimate
-            },
-        )
+    /** The time left (or charging time) and its label; both hidden when null. */
+    private fun showHero(v: View, label: String?, time: String?) {
+        v.findViewById<TextView>(R.id.volt_prep_charge_time_label).apply {
+            isVisible = label != null
+            text = label
+        }
+        v.findViewById<TextView>(R.id.volt_prep_charge_time).apply {
+            isVisible = time != null
+            text = time
+        }
     }
 
-    /** Running: time left, level, target and departure; idle: level now and the preview to the target. */
-    private fun showRunning(v: View, running: Boolean) {
-        listOf(
-            R.id.volt_prep_charge_time_label,
-            R.id.volt_prep_charge_time,
-            R.id.volt_prep_charge_cells,
-            R.id.volt_prep_charge_basis,
-        ).forEach { v.findViewById<View>(it).isVisible = running }
-        v.findViewById<View>(R.id.volt_charge_soc).isVisible = !running
-        if (!running) {
-            v.findViewById<View>(R.id.volt_prep_charge_update).isVisible = false
-            v.findViewById<View>(R.id.volt_charge_note).isVisible = true
-            v.findViewById<View>(R.id.volt_charge_eta).isVisible = true
+    /** Target reached (or no level): a title, a line, and the button raising the target to [raiseTo]. */
+    private fun showReached(v: View, title: String?, body: String?, raiseTo: Int?) {
+        v.findViewById<TextView>(R.id.volt_charge_reached_title).apply {
+            isVisible = title != null
+            text = title
         }
+        v.findViewById<TextView>(R.id.volt_charge_eta).apply {
+            isVisible = body != null
+            text = body
+        }
+        v.findViewById<Button>(R.id.volt_charge_raise).apply {
+            isVisible = raiseTo != null
+            if (raiseTo != null) {
+                text = getString(R.string.volt_a451_charge_raise, raiseTo)
+                setOnClickListener { raise(raiseTo) }
+            }
+        }
+    }
+
+    private fun showGauge(v: View, level: Int?, target: Int, basis: ChargeScreen.Basis?) {
+        v.findViewById<VoltChargeGauge>(R.id.volt_charge_gauge).apply {
+            show(level, target, basis == ChargeScreen.Basis.ESTIMATED)
+            contentDescription = if (level == null) {
+                getString(R.string.volt_a451_charge_gauge_unknown, target)
+            } else {
+                val how = when (basis) {
+                    ChargeScreen.Basis.MEASURED -> R.string.volt_a451_charge_gauge_measured
+                    ChargeScreen.Basis.TYPED -> R.string.volt_a451_charge_gauge_typed
+                    else -> R.string.volt_a451_charge_gauge_estimated
+                }
+                getString(R.string.volt_a451_charge_gauge, level, getString(how), target)
+            }
+        }
+    }
+
+    /** Level, target and departure; no departure cell once the target is reached (the driver can leave now). */
+    private fun showCells(v: View, level: Int, estimate: Boolean, target: Int, departure: String?) {
+        v.findViewById<View>(R.id.volt_prep_charge_cells).isVisible = true
+        v.findViewById<TextView>(R.id.volt_prep_charge_level).text =
+            getString(if (estimate) R.string.volt_charge_soc else R.string.volt_percent, level)
+        v.findViewById<TextView>(R.id.volt_prep_charge_target).text = getString(R.string.volt_percent, target)
+        v.findViewById<TextView>(R.id.volt_prep_charge_departure).text = departure
+        v.findViewById<View>(R.id.volt_prep_charge_departure_cell).isVisible = departure != null
+    }
+
+    /** Where the level comes from; an estimate stands out (warning tint), a measure or a typed level does not. */
+    private fun showBasis(v: View, text: String, estimate: Boolean) {
+        v.findViewById<TextView>(R.id.volt_prep_charge_basis).apply {
+            isVisible = true
+            this.text = text
+            if (estimate) setBackgroundResource(R.drawable.bg_volt_notice_warning) else background = null
+            val pad = if (estimate) resources.getDimensionPixelSize(R.dimen.volt_space_m) else 0
+            setPadding(pad, pad, pad, pad)
+        }
+    }
+
+    /** Next ten above both the level and the target (90 % at 82 %), none once the battery is full. */
+    private fun raiseTarget(level: Int, target: Int): Int? =
+        ((maxOf(level, target) / RAISE_STEP + 1) * RAISE_STEP).takeIf { it <= MAX_SOC }
+
+    private fun raise(to: Int) {
+        val ctx = context ?: return
+        root.findViewById<Slider>(R.id.volt_charge_target).value = to.toFloat()
+        VoltChargeStore.active(ctx)?.let { VoltChargeStore.changeTarget(ctx, it, to.toDouble()) }
+        render()
     }
 
     private fun basisText(shown: ChargeScreen): String = when (shown.basis) {
         ChargeScreen.Basis.MEASURED -> getString(R.string.volt_prep_basis_measured)
-        ChargeScreen.Basis.TYPED -> getString(R.string.volt_prep_basis_typed, clock(shown.levelAtMs))
-        ChargeScreen.Basis.ESTIMATED -> getString(R.string.volt_prep_basis_estimated, shown.uncertaintyPoints ?: 1)
+
+        ChargeScreen.Basis.TYPED -> getString(R.string.volt_a451_charge_basis_typed, clock(shown.levelAtMs))
+
+        ChargeScreen.Basis.ESTIMATED -> getString(
+            R.string.volt_a451_charge_basis_estimated,
+            shown.uncertaintyPoints ?: 1,
+        )
     }
 
     private fun timeLeft(minutes: Int): String {
@@ -364,6 +523,9 @@ class VoltChargeFragment : Fragment() {
         const val DEFAULT_TARGET = 80.0
         const val TARGET_STEP = 5.0
         const val MIN_TARGET = 20.0
+        const val MAX_SOC = 100
+        const val RAISE_STEP = 10
+        const val MS_PER_MIN = 60_000L
 
         /** A typed or measured level when plugging in, as the battery estimator counts it. */
         const val START_UNCERTAINTY = 2.0

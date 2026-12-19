@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Charger power in the spinner: wraps instead of « 50 kW, rapide.. » at large font sizes. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/text1"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:gravity="center_vertical"
+  android:minHeight="48dp"
+  android:paddingStart="@dimen/volt_space_s"
+  android:paddingTop="@dimen/volt_space_xs"
+  android:paddingEnd="@dimen/volt_space_s"
+  android:paddingBottom="@dimen/volt_space_xs"
+  android:textAppearance="@style/Volt.TextAppearance.Body" />

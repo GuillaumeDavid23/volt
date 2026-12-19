@@ -43,6 +43,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <memory>
@@ -60,6 +61,7 @@ DEFINE_string(profile, "fast", "VoltNav car profile: fast|intelligent|economic|c
 DEFINE_string(label, "", "Engine label written in each line.");
 DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
+DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
 namespace
 {
@@ -175,15 +177,22 @@ public:
       auto const cig = m_cig;
       router = std::make_unique<IndexRouter>(
           type, true /* loadAltitudes: elevation for the energy figures, no effect on car weights */, *m_cpg,
-          [cig](m2::PointD const & pt) { return cig->GetRegionCountryId(pt); },
-          [cig](std::string const & id) { return cig->GetLimitRectForLeaf(id); }, m_numMwmIds,
-          MakeNumMwmTree(*m_numMwmIds, *m_cig), m_trafficCache, m_dataSource);
+          [cig](m2::PointD const & pt) { return cig->GetRegionCountryId(pt); }, [cig](std::string const & id) {
+        return cig->GetLimitRectForLeaf(id);
+      }, m_numMwmIds, MakeNumMwmTree(*m_numMwmIds, *m_cig), m_trafficCache, m_dataSource);
     }
     return *router;
   }
 
   // Road class of a feature ("motorway", "residential", "ferry"...), cached.
   std::string GetClass(Segment const & seg)
+  {
+    auto const full = GetType(seg);
+    return full.substr(0, full.find('-'));
+  }
+
+  // Highway type with its subtype ("service-parking_aisle", "primary-link"...), cached.
+  std::string GetType(Segment const & seg)
   {
     if (seg.GetMwmId() == kFakeNumMwmId)
       return "fake";
@@ -201,10 +210,7 @@ public:
       {
         auto const name = classif().GetReadableObjectName(type);
         if (name.rfind("highway-", 0) == 0 && cls == "other")
-        {
-          auto const rest = name.substr(8);
-          cls = rest.substr(0, rest.find('-'));
-        }
+          cls = name.substr(8);
         else if (name.rfind("route-ferry", 0) == 0)
           cls = "ferry";
       });
@@ -379,11 +385,10 @@ std::string StatsJson(RouteStats const & st)
   std::ostringstream o;
   o.precision(6);
   o << "{\"zone_m\":" << st.m_zoneM << ",\"eta_s\":" << st.m_etaS << ",\"distance_m\":" << st.m_distanceM
-    << ",\"toll_m\":" << st.m_tollM
-    << ",\"dirty_m\":" << st.m_dirtyM << ",\"minor_m\":" << st.m_minorM << ",\"ascent_m\":" << st.m_ascentM
-    << ",\"descent_m\":" << st.m_descentM << ",\"model_kwh\":" << st.m_kwh << ",\"maneuvers\":" << st.m_maneuvers
-    << ",\"sharp_turns\":" << st.m_sharpTurns << ",\"pedestrian_turns\":" << st.m_pedestrianTurns
-    << ",\"by_class_m\":{";
+    << ",\"toll_m\":" << st.m_tollM << ",\"dirty_m\":" << st.m_dirtyM << ",\"minor_m\":" << st.m_minorM
+    << ",\"ascent_m\":" << st.m_ascentM << ",\"descent_m\":" << st.m_descentM << ",\"model_kwh\":" << st.m_kwh
+    << ",\"maneuvers\":" << st.m_maneuvers << ",\"sharp_turns\":" << st.m_sharpTurns
+    << ",\"pedestrian_turns\":" << st.m_pedestrianTurns << ",\"by_class_m\":{";
   bool first = true;
   for (auto const & [cls, len] : st.m_byClass)
   {
@@ -400,6 +405,32 @@ struct RunResult
   double m_buildS = 0;
   std::vector<RouteStats> m_routes;
 };
+
+void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, bool avoidToll)
+{
+  std::ofstream out(FLAGS_geojson_dir + "/" + FLAGS_label + "_" + sc.m_id + (avoidToll ? "_notoll" : "") + ".geojson");
+  out << R"({"type":"FeatureCollection","features":[{"type":"Feature","properties":{"label":")" << Escape(FLAGS_label)
+      << R"("},"geometry":{"type":"LineString","coordinates":[)";
+  auto const & segs = route.GetRouteSegments();
+  for (size_t i = 0; i < segs.size(); ++i)
+  {
+    auto const ll = segs[i].GetJunction().ToLatLon();
+    out << (i ? "," : "") << "[" << std::fixed << std::setprecision(6) << ll.m_lon << "," << ll.m_lat << "]";
+  }
+  out << "]}}";
+  // One point per route segment: feature, segment and the turn announced at its end.
+  for (auto const & s : route.GetRouteSegments())
+  {
+    auto const ll = s.GetJunction().ToLatLon();
+    auto const & seg = s.GetSegment();
+    out << R"(,{"type":"Feature","properties":{"cls":")" << bench.GetType(seg) << R"(","fid":)" << seg.GetFeatureId()
+        << R"(,"seg":)" << seg.GetSegmentIdx() << R"(,"fwd":)" << seg.IsForward() << R"(,"turn":")"
+        << DebugPrint(s.GetTurn().m_turn) << R"(","t":)" << std::setprecision(1) << s.GetTimeFromBeginningSec()
+        << std::setprecision(6) << R"(},"geometry":{"type":"Point","coordinates":[)" << ll.m_lon << "," << ll.m_lat
+        << "]}}";
+  }
+  out << "]}\n";
+}
 
 RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
 {
@@ -422,13 +453,15 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   {
     RoutesResult routes("", 0);
     base::Timer timer;
-    res.m_code = router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjust */,
-                                       true /* needAlternatives */, delegate, routes);
+    res.m_code = router.CalculateRoute(checkpoints, m2::PointD::Zero(), false /* adjust */, true /* needAlternatives */,
+                                       delegate, routes);
     times.push_back(timer.ElapsedSeconds());
     if (i == 0 && routes.IsValid())
     {
       // Active route first, then the alternatives.
       res.m_routes.push_back(Analyze(bench, routes.GetActive(), sc));
+      if (!FLAGS_geojson_dir.empty())
+        WriteGeoJson(bench, routes.GetActive(), sc, avoidToll);
       for (size_t r = 0; r < routes.m_routes.size(); ++r)
         if (r != routes.m_activeIdx)
           res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc));
@@ -485,8 +518,7 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
     auto const & c = chosen[i];
     auto const & st = c.m_fromTollAllowed ? tollAllowed.m_routes[c.m_idx] : tollFree.m_routes[c.m_idx];
     o << (i ? "," : "") << "{\"reason\":\"" << DebugPrint(c.m_reason) << "\",\"eta_s\":" << st.m_etaS
-      << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM << ",\"model_kwh\":" << st.m_kwh
-      << "}";
+      << ",\"distance_m\":" << st.m_distanceM << ",\"toll_m\":" << st.m_tollM << ",\"model_kwh\":" << st.m_kwh << "}";
   }
   o << "]";
   return o.str();
@@ -526,8 +558,8 @@ int main(int argc, char ** argv)
 
     std::ostringstream o;
     o << "{\"engine\":\"" << engine << "\",\"id\":\"" << Escape(sc.m_id) << "\",\"category\":\""
-      << Escape(sc.m_category) << "\",\"vehicle\":\"" << sc.m_vehicle << "\",\"tolls_allowed\":"
-      << RunJson(tollAllowed);
+      << Escape(sc.m_category) << "\",\"vehicle\":\"" << sc.m_vehicle
+      << "\",\"tolls_allowed\":" << RunJson(tollAllowed);
     if (car)
     {
       o << ",\"tolls_avoided\":" << RunJson(tollFree);

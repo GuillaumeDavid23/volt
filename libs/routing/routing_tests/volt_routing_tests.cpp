@@ -222,8 +222,8 @@ UNIT_TEST(Volt_Avoid_Circle)
 UNIT_TEST(Volt_Avoid_Polygon)
 {
   // Concave "L": the notch must stay outside.
-  auto const area = AvoidArea::Polygon({{0.0, 0.0}, {0.0, 2.0}, {1.0, 2.0}, {1.0, 1.0}, {2.0, 1.0}, {2.0, 0.0}},
-                                       AvoidMode::Prefer);
+  auto const area =
+      AvoidArea::Polygon({{0.0, 0.0}, {0.0, 2.0}, {1.0, 2.0}, {1.0, 1.0}, {2.0, 1.0}, {2.0, 0.0}}, AvoidMode::Prefer);
   TEST(area.IsValid(), ());
   TEST(area.Contains({0.5, 0.5}), ());
   TEST(area.Contains({0.5, 1.5}), ());
@@ -238,8 +238,8 @@ UNIT_TEST(Volt_Avoid_Factor)
   AvoidAreas const none;
   TEST_EQUAL(none.CalcFactor(kCathedral, kStation), 1.0, ("no area: upstream weight"));
 
-  AvoidAreas const areas({AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Prefer),
-                          AvoidArea::Circle(kStation, 300.0, AvoidMode::Strict)});
+  AvoidAreas const areas(
+      {AvoidArea::Circle(kCathedral, 300.0, AvoidMode::Prefer), AvoidArea::Circle(kStation, 300.0, AvoidMode::Strict)});
   TEST_EQUAL(areas.CalcFactor(kLongueau, kLongueau), 1.0, ());
   TEST_EQUAL(areas.CalcFactor(kCathedral, kCathedral), kPreferAvoidFactor, ());
   // One end inside is enough, and the strictest area wins.
@@ -290,5 +290,24 @@ UNIT_TEST(Volt_Avoid_ParseFile)
   TEST_EQUAL(appAreas.size(), 1, ());
   TEST_EQUAL(appAreas[0].GetMode(), AvoidMode::Prefer, ());
   TEST(appAreas[0].Contains({49.894, 2.2957}), ());
+}
+UNIT_TEST(Volt_DetourBound)
+{
+  using routing::volt::DetourSummary;
+  using routing::volt::KeepSmootherRoute;
+  DetourSummary const reference{4000.0 /* m */, 420.0 /* s */, 1500.0 /* minor m */, 0.60 /* kWh */, 12};
+
+  // Same route: kept.
+  TEST(KeepSmootherRoute(reference, reference), ());
+  // 1 km of residential streets avoided for 20 s and 200 m more: worth it.
+  TEST(KeepSmootherRoute(reference, {4200.0, 440.0, 500.0, 0.62, 10}), ());
+  // A ring road 2.4 km longer for 10 s, nothing avoided, more energy: not worth it (Abbeville-02).
+  TEST(!KeepSmootherRoute(reference, {6400.0, 430.0, 1500.0, 1.0, 12}), ());
+  // 300 m of residential street avoided for 2 minutes more: not worth it.
+  TEST(!KeepSmootherRoute(reference, {4300.0, 540.0, 1200.0, 0.62, 12}), ());
+  // A ring road 3 km longer, same time, avoiding 1.2 km of streets but using 70 % more energy (Abbeville-23).
+  TEST(!KeepSmootherRoute({6620.0, 685.0, 1251.0, 0.62, 21}, {9582.0, 688.0, 9.0, 1.04, 16}), ());
+  // Faster, shorter and calmer: always kept.
+  TEST(KeepSmootherRoute(reference, {3900.0, 400.0, 1000.0, 0.58, 10}), ());
 }
 }  // namespace volt_routing_tests

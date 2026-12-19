@@ -33,6 +33,7 @@
 #include "indexer/feature.hpp"
 #include "indexer/feature_covering.hpp"
 #include "indexer/feature_data.hpp"
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/scales.hpp"
 
 #include "platform/settings.hpp"
@@ -532,6 +533,38 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
     if (doCalculate)
     {
       code = DoCalculateRoute(checkpoints, startDirection, delegate, route);
+
+      // VoltNav: the Intelligent profile's detour is bounded by what it gains (see volt::KeepSmootherRoute).
+      // Build the route with the upstream weights too and keep it when the smoother one is not worth it.
+      if (profile == volt::NavigationProfile::Intelligent &&
+          (code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) && !delegate.IsCancelled())
+      {
+        auto smootherLastRoute = std::move(m_lastRoute);
+        auto smootherLastFakeEdges = std::move(m_lastFakeEdges);
+        m_estimator->SetNavigationProfile(volt::NavigationProfile::Fast);
+        Route reference;
+        auto const referenceCode = DoCalculateRoute(checkpoints, startDirection, delegate, reference);
+        m_estimator->SetNavigationProfile(profile);
+        bool const referenceOk =
+            referenceCode == RouterResultCode::NoError || referenceCode == RouterResultCode::HasWarnings;
+        auto const referenceSummary = referenceOk ? SummarizeRoute(reference) : volt::DetourSummary();
+        auto const smootherSummary = SummarizeRoute(route);
+        LOG(LINFO, ("VoltNav detour bound, reference:", referenceSummary.m_distanceM, referenceSummary.m_etaS,
+                    referenceSummary.m_minorRoadsM, referenceSummary.m_energyKwh, referenceSummary.m_turns,
+                    "smoother:", smootherSummary.m_distanceM, smootherSummary.m_etaS, smootherSummary.m_minorRoadsM,
+                    smootherSummary.m_energyKwh, smootherSummary.m_turns));
+        if (referenceOk && !volt::KeepSmootherRoute(referenceSummary, smootherSummary))
+        {
+          LOG(LINFO, ("VoltNav: smoother route not worth its detour, keeping the reference one"));
+          route = std::move(reference);
+          code = referenceCode;
+        }
+        else
+        {
+          m_lastRoute = std::move(smootherLastRoute);
+          m_lastFakeEdges = std::move(smootherLastFakeEdges);
+        }
+      }
 
       // Compute an alternative alongside the active route. Only on a full (non-adjust) build and only
       // within a reasonable distance budget — the alternative search costs about 0.5-1x of the
@@ -1197,7 +1230,8 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   starter.GetGraph().GetCrossMwmGraph().Purge();
 
   RoutesCalculator calculator(starter, delegate);
-  RoutingResultT const * bestC = nullptr;
+  // VoltNav: estimated weights of the candidates, to refine the closest ones and keep the really best.
+  std::vector<std::pair<RouteWeight, size_t>> estimates;
 
   {
     SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
@@ -1205,7 +1239,6 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
     double const candidateContribution = kCandidatesStageContribution / (2 * candidates.size());
 
     // Select best candidate by calculating start/end sub-routes and using candidateMidWeights.
-    RouteWeight bestW = GetAStarWeightMax<RouteWeight>();
     for (size_t i = 0; i < candidates.size(); ++i)
     {
       auto const & c = candidates[i];
@@ -1216,26 +1249,32 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
       auto const * r2 = calculator.Calc2Times(c.m_path[sz - 2], c.m_path[sz - 1], progress, candidateContribution);
 
       if (r1 && r2)
-      {
-        RouteWeight const w = r1->m_distance + candidateMidWeights[i] + r2->m_distance;
-        if (w < bestW)
-        {
-          bestW = w;
-          bestC = &c;
-        }
-      }
+        estimates.emplace_back(r1->m_distance + candidateMidWeights[i] + r2->m_distance, i);
     }
   }
 
   SCOPE_GUARD(progressGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
   progress->AppendSubProgress(AStarSubProgress(1 - kLeapsStageContribution - kCandidatesStageContribution));
 
-  if (bestC == nullptr)
+  if (estimates.empty())
     return RouterResultCode::RouteNotFound;
 
-  // Calculate route for the best candidate.
+  // VoltNav: the middle of a candidate is estimated with precomputed cross-mwm weights, which can be off by
+  // more than the gap between the best candidates (z1-110: +28 km, +158 s). Build the candidates whose
+  // estimate is close to the best one and keep the lightest real route.
+  size_t constexpr kMaxRefinedCandidates = 3;
+  double constexpr kRefineMargin = 1.03;
+  std::sort(estimates.begin(), estimates.end(), [](auto const & l, auto const & r) { return l.first < r.first; });
   RoutingResultT result;
-  ProcessLeapsJoints(bestC->m_path, starter, progress, calculator, result);
+  for (size_t k = 0; k < estimates.size() && k < kMaxRefinedCandidates; ++k)
+  {
+    if (k > 0 && estimates[k].first.GetWeight() > estimates[0].first.GetWeight() * kRefineMargin)
+      break;
+    RoutingResultT refined;
+    ProcessLeapsJoints(candidates[estimates[k].second].m_path, starter, progress, calculator, refined);
+    if (!refined.Empty() && (result.Empty() || refined.m_distance < result.m_distance))
+      result = std::move(refined);
+  }
 
   if (result.Empty())
     return RouterResultCode::RouteNotFound;
@@ -2066,6 +2105,45 @@ bool IndexRouter::AreSpeedCamerasProhibited(NumMwmId mwmID) const
     return !enabled;
   }
   return false;
+}
+
+volt::DetourSummary IndexRouter::SummarizeRoute(Route const & route)
+{
+  volt::DetourSummary summary;
+  summary.m_distanceM = route.GetTotalDistanceMeters();
+  summary.m_etaS = route.GetTotalTimeSec();
+  std::map<std::pair<NumMwmId, uint32_t>, bool> minorRoads;
+  double prevDistM = 0.0;
+  double prevTimeS = 0.0;
+  for (auto const & rs : route.GetRouteSegments())
+  {
+    double const distM = rs.GetDistFromBeginningMeters() - prevDistM;
+    double const timeS = rs.GetTimeFromBeginningSec() - prevTimeS;
+    prevDistM = rs.GetDistFromBeginningMeters();
+    prevTimeS = rs.GetTimeFromBeginningSec();
+    if (timeS > 0.0)
+      summary.m_energyKwh += volt::GenericCarWhPerKm(distM / timeS * 3.6) * distM / 1e6;
+    if (!rs.GetTurn().IsTurnNone() && !rs.GetTurn().IsTurnReachedYourDestination())
+      ++summary.m_turns;
+
+    auto const & seg = rs.GetSegment();
+    if (!seg.IsRealSegment())
+      continue;
+    auto const [it, inserted] = minorRoads.emplace(std::make_pair(seg.GetMwmId(), seg.GetFeatureId()), false);
+    if (inserted)
+    {
+      auto const ft = m_dataSource.GetFeature({m_dataSource.GetMwmId(seg.GetMwmId()), seg.GetFeatureId()});
+      if (ft)
+      {
+        auto const cls = ftypes::GetHighwayClass(feature::TypesHolder(*ft));
+        it->second = cls == ftypes::HighwayClass::LivingStreet || cls == ftypes::HighwayClass::Service ||
+                     cls == ftypes::HighwayClass::ServiceMinor;
+      }
+    }
+    if (it->second)
+      summary.m_minorRoadsM += distM;
+  }
+  return summary;
 }
 
 bool IndexRouter::AreMwmsNear(IndexGraphStarter const & starter) const

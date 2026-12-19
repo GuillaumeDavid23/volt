@@ -171,6 +171,17 @@
           android:visibility="gone"
           tools:visibility="visible" />
 
+        <!-- Stabilisation 4.5.1: target already reached, leaving is offered right under the message. -->
+        <com.google.android.material.button.MaterialButton
+          android:id="@+id/volt_charge_leave_inline"
+          style="@style/Volt.Button"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="@dimen/volt_space_m"
+          android:text="@string/volt_a451_charge_leave_now"
+          android:visibility="gone"
+          tools:visibility="visible" />
+
         <com.google.android.material.button.MaterialButton
           android:id="@+id/volt_charge_raise"
           style="@style/Volt.Button.Tonal"
@@ -266,8 +277,9 @@
     </LinearLayout>
   </ScrollView>
 
-  <!-- Main action, always on screen whatever the font size. -->
+  <!-- Main action, always on screen whatever the font size (hidden while it sits in the card, target reached). -->
   <FrameLayout
+    android:id="@+id/volt_charge_bar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@color/volt_surface"

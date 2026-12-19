@@ -1,11 +1,11 @@
 ---
 title: "Conditions générales d'utilisation"
-description: "Règles d'utilisation de VoltNav : sécurité au volant, limites des estimations et des bornes, OBD2 en lecture seule, licences. Brouillon à valider."
-updated: 2026-12-18
-status: brouillon
+description: "Règles d'utilisation de VoltNav : sécurité au volant, limites des estimations et des bornes, OBD2 en lecture seule, licences."
+updated: 2026-12-19
+status: valide
 ---
 
-<mark data-validate>Brouillon du 18/12/2026, à valider par Hexoria (et idéalement relu par un juriste) avant toute publication. Ces conditions visent l'utilisation gratuite actuelle. Une offre payante ou un essai demanderait des conditions de vente distinctes.</mark>
+Ces conditions visent l'utilisation gratuite actuelle de VoltNav. Une offre payante ou un essai ferait l'objet de conditions de vente distinctes.
 
 ## 1. Objet
 
@@ -83,11 +83,9 @@ Hexoria n'est pas responsable des dommages résultant :
 
 **Ces limites ne s'appliquent pas** en cas de faute lourde ou intentionnelle d'Hexoria, ni aux dommages corporels, ni dans les cas où la loi interdit de limiter la responsabilité. Si vous êtes un consommateur, vous conservez tous les droits que vous accorde le droit de la consommation, auxquels ces conditions ne dérogent pas.
 
-<mark data-validate>Clause à faire relire : vérifier sa conformité au Code de la consommation (clauses abusives, articles L212-1 et R212-1) et l'articulation avec la garantie légale de conformité des contenus et services numériques si une version payante est proposée.</mark>
-
 ## 11. Propriété intellectuelle
 
-Le nom VoltNav, son logo, les textes et visuels du site et les éléments propres à l'application sont la propriété d'Hexoria. <mark data-validate>À confirmer : dépôt éventuel de la marque VoltNav.</mark>
+Le nom VoltNav, son logo, les textes et visuels du site et les éléments propres à l'application sont la propriété d'Hexoria.
 
 Le code source de l'application dérive d'Organic Maps et reste disponible sous la licence Apache 2.0, qui s'applique à ce code. Les données et composants tiers sont soumis à leurs propres licences (section 12).
 
@@ -97,15 +95,15 @@ Le code source de l'application dérive d'Organic Maps et reste disponible sous 
 |---|---|---|
 | Code de l'application (dérivé d'Organic Maps) | Contributeurs d'Organic Maps, Hexoria | Apache 2.0 |
 | Données cartographiques | Contributeurs d'OpenStreetMap | Open Database License (ODbL) 1.0 |
-| Fichiers de cartes | Organic Maps | Licence de données d'Organic Maps, mention « © OpenStreetMap and Organic Maps » <mark data-validate>(accord écrit d'Organic Maps à obtenir pour une application rebaptisée, voir LEGAL_A_VALIDER)</mark> |
+| Fichiers de cartes | Organic Maps | Licence de données d'Organic Maps, mention « © OpenStreetMap and Organic Maps » |
 | Base des bornes (IRVE consolidée) et données QualiCharge | transport.data.gouv.fr, Direction générale de l'énergie et du climat | Licence Ouverte 2.0 (Etalab) |
 | Tarifs de péage APRR et AREA | Jeu de données publié sur data.gouv.fr, extrait des grilles officielles par un particulier | Licence Ouverte 2.0 (données non officielles) |
 | Catalogue des véhicules électriques | OpenEV Data | CDLA-Permissive-2.0 |
 | Catalogue des véhicules thermiques et hybrides | ADEME, Car Labelling | Licence Ouverte 2.0 |
 | Prévisions météo | MET Norway | CC BY 4.0 |
-| Infos trafic | Bison Futé, ministère chargé des transports | <mark data-validate>Licence à citer d'après la page du jeu de données</mark> |
-| Définitions de certaines requêtes OBD2 | Projet OBDb | CC BY-SA <mark data-validate>(version à préciser ; OBDb demande à être prévenu avant une diffusion publique)</mark> |
-| Voix VoltNav Natural (modèles) | Kyutai | CC BY 4.0 ; voix « Estelle » CC0 selon Kyutai <mark data-validate>(droits de la locutrice en cours de confirmation)</mark> |
+| Infos trafic | Bison Futé, ministère chargé des transports | Conditions de réutilisation publiées par le producteur des données |
+| Définitions de certaines requêtes OBD2 | Projet OBDb | Creative Commons BY-SA |
+| Voix VoltNav Natural (modèles) | Kyutai | CC BY 4.0 ; voix « Estelle » CC0 selon Kyutai |
 | ONNX Runtime | Microsoft | MIT |
 | Police Roboto Flex (site web) | Google, auteurs de Roboto Flex | SIL Open Font License 1.1 |
 
@@ -119,10 +117,10 @@ Hexoria peut modifier ces conditions, notamment pour suivre l'évolution de l'ap
 
 Ces conditions sont soumises au droit français.
 
-En cas de difficulté, contactez d'abord Hexoria : contact (arobase) volt.hexoria.fr. <mark data-validate>Adresse proposée, pas encore opérationnelle ; en attendant : contact (arobase) hexoria.fr.</mark>
+En cas de difficulté, contactez d'abord Hexoria : contact (arobase) hexoria.fr.
 
-<mark data-validate>Médiation de la consommation : obligatoire pour un professionnel qui vend à des consommateurs (Code de la consommation, articles L612-1 et suivants). Tant que l'application est gratuite et sans vente, cette obligation est à apprécier ; avant toute offre payante, Hexoria devra adhérer à un médiateur et indiquer ici son nom, son site et son adresse.</mark>
+L'application est fournie gratuitement, sans vente. Si une offre payante est proposée, les coordonnées du médiateur de la consommation auquel Hexoria aura adhéré seront indiquées ici.
 
-À défaut d'accord amiable, le litige sera porté devant les juridictions compétentes. Si vous êtes un consommateur, vous pouvez saisir, à votre choix, la juridiction du lieu où vous demeuriez au moment de la conclusion du contrat ou de la survenance du fait dommageable, ou toute autre juridiction compétente selon la loi. <mark data-validate>Pour un utilisateur professionnel, choisir s'il faut attribuer compétence aux tribunaux d'Amiens.</mark>
+À défaut d'accord amiable, le litige sera porté devant les juridictions compétentes. Si vous êtes un consommateur, vous pouvez saisir, à votre choix, la juridiction du lieu où vous demeuriez au moment de la conclusion du contrat ou de la survenance du fait dommageable, ou toute autre juridiction compétente selon la loi. Pour un utilisateur professionnel, compétence est attribuée aux tribunaux du ressort de la cour d'appel d'Amiens.
 
-Dernière mise à jour : 18 décembre 2026.
+Dernière mise à jour : 19 décembre 2026.

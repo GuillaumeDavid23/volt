@@ -1,11 +1,9 @@
 ---
 title: "Mentions légales"
-description: "Éditeur, directeur de la publication, hébergeur, propriété intellectuelle et crédits du site et de l'application VoltNav. Brouillon à valider."
-updated: 2026-12-18
-status: brouillon
+description: "Éditeur, directeur de la publication, hébergeur, propriété intellectuelle et crédits du site et de l'application VoltNav."
+updated: 2026-12-19
+status: valide
 ---
-
-<mark data-validate>Brouillon du 18/12/2026. Les informations sur l'éditeur reprennent les mentions légales publiées par Hexoria sur hexoria.fr ; elles sont à confirmer par un extrait d'immatriculation (Kbis ou RNE) récent avant publication.</mark>
 
 ## Éditeur
 
@@ -17,7 +15,7 @@ Siège social : 6 rue Principale, 80150 Boufflers, France
 RCS Amiens 989 103 247 — SIRET 989 103 247 00015
 TVA intracommunautaire : FR19989103247
 Téléphone : 03 22 29 00 38
-E-mail : contact (arobase) volt.hexoria.fr <mark data-validate>(adresse proposée, pas encore opérationnelle ; en attendant : contact (arobase) hexoria.fr)</mark>
+E-mail : contact (arobase) hexoria.fr
 
 ## Directeur de la publication
 
@@ -56,6 +54,6 @@ La liste complète des licences figure dans les [conditions générales d'utilis
 
 ## Contact
 
-Pour toute question sur le site ou l'application : contact (arobase) volt.hexoria.fr (adresse proposée), ou par courrier à HEXORIA, 6 rue Principale, 80150 Boufflers.
+Pour toute question sur le site ou l'application : contact (arobase) hexoria.fr, ou par courrier à HEXORIA, 6 rue Principale, 80150 Boufflers.
 
 Dernière mise à jour : 18 décembre 2026.

@@ -1,11 +1,9 @@
 ---
 title: "Politique de confidentialité"
-description: "Ce que VoltNav fait de vos données : ce qui reste sur votre téléphone, ce qui part vers des services tiers, vos droits. Brouillon à valider."
-updated: 2026-12-18
-status: brouillon
+description: "Ce que VoltNav fait de vos données : ce qui reste sur votre téléphone, ce qui part vers des services tiers, vos droits."
+updated: 2026-12-19
+status: valide
 ---
-
-<mark data-validate>Brouillon du 18/12/2026, à valider par Hexoria avant toute publication. Il décrit la version de l'application destinée à Google Play après les corrections de confidentialité P1 à P6 décidées le 18/12/2026 (éditeur OpenStreetMap retiré, HTTPS imposé, configuration distante d'Organic Maps ignorée, météo en ligne désactivable, télémétrie absente des versions publiques, liens Organic Maps retirés). Il ne vaut que pour une version qui contient ces corrections, et reste à confirmer par une capture réseau de l'application réelle.</mark>
 
 ## En bref
 
@@ -20,9 +18,9 @@ status: brouillon
 
 Le responsable du traitement est **HEXORIA**, SASU au capital de 100 €, 6 rue Principale, 80150 Boufflers, France, immatriculée au RCS d'Amiens sous le numéro 989 103 247, éditrice de VoltNav.
 
-Contact pour toute question sur vos données : contact (arobase) volt.hexoria.fr, ou par courrier à l'adresse ci-dessus. <mark data-validate>Adresse proposée, pas encore opérationnelle : à créer et tester avant publication. Google Play exige un contact de confidentialité qui fonctionne. En attendant : contact (arobase) hexoria.fr.</mark>
+Contact pour toute question sur vos données : contact (arobase) hexoria.fr, ou par courrier à l'adresse ci-dessus.
 
-Hexoria n'a pas désigné de délégué à la protection des données. <mark data-validate>À confirmer : la désignation n'est pas obligatoire pour une activité qui ne suit pas les personnes à grande échelle, mais la décision appartient à Hexoria.</mark>
+Hexoria n'a pas désigné de délégué à la protection des données : cette désignation n'est pas obligatoire pour son activité, qui ne suit pas les personnes à grande échelle.
 
 ## 2. Ce que couvre cette politique
 
@@ -59,7 +57,7 @@ Vous pouvez effacer ces données depuis l'application (lieux, retours de trajet,
 
 VoltNav demande l'accès à la position précise pour la carte et le guidage. Il ne demande pas l'accès à la position en arrière-plan : la position n'est utilisée hors de l'écran que pendant un guidage ou un enregistrement de trace que vous avez lancé, signalé par une notification.
 
-La position est calculée par Android. Sur les téléphones équipés des services Google Play, elle peut être fournie par le service de localisation de Google (« Fused Location Provider »), que vous pouvez désactiver dans Réglages, Confidentialité, « Services de localisation de Google Play ». Le traitement fait par Google pour fournir ce service relève de la politique de confidentialité de Google. <mark data-validate>À confirmer : Google ne publie pas de fiche « Sécurité des données » pour la bibliothèque de localisation des services Google Play.</mark>
+La position est calculée par Android. Sur les téléphones équipés des services Google Play, elle peut être fournie par le service de localisation de Google (« Fused Location Provider »), que vous pouvez désactiver dans Réglages, Confidentialité, « Services de localisation de Google Play ». Le traitement fait par Google pour fournir ce service relève de la politique de confidentialité de Google.
 
 VoltNav n'envoie votre position à aucun serveur, sauf sous la forme approximative décrite pour la météo (section 6).
 
@@ -101,7 +99,7 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 | Traitement | Finalité | Base légale (RGPD, art. 6) |
 |---|---|---|
 | Position et données locales | Faire fonctionner la carte, le guidage et les estimations que vous demandez | Exécution du service que vous utilisez (art. 6.1.b) ; ces données ne quittent pas votre téléphone |
-| Zone météo envoyée à MET Norway | Améliorer l'estimation de la batterie à l'arrivée | Intérêt légitime d'Hexoria à fournir des estimations fiables (art. 6.1.f) ; vous pouvez vous y opposer à tout moment en coupant « Météo en ligne ». <mark data-validate>Base légale proposée, à confirmer par Hexoria.</mark> |
+| Zone météo envoyée à MET Norway | Améliorer l'estimation de la batterie à l'arrivée | Intérêt légitime d'Hexoria à fournir des estimations fiables (art. 6.1.f) ; vous pouvez vous y opposer à tout moment en coupant « Météo en ligne ». |
 | Adresse IP reçue par les serveurs contactés | Acheminer la demande | Intérêt légitime (art. 6.1.f) ; chaque service est responsable de ses propres journaux |
 | Télémétrie de test (testeurs seulement) | Mesurer la précision des estimations et corriger des défauts | Consentement (art. 6.1.a), retirable à tout moment |
 
@@ -111,7 +109,7 @@ Aucune décision automatisée produisant des effets juridiques à votre égard n
 
 En cas de plantage, l'application enregistre un rapport technique dans son stockage privé (30 fichiers au plus, les plus anciens supprimés). Rien n'est envoyé automatiquement dans la version Google Play : aucun service de collecte de plantages n'y est intégré.
 
-Vous pouvez partager vous-même ces rapports, un retour de trajet, votre position, un lieu, une trace ou un journal OBD2. Un lieu partagé contient ses coordonnées, un lien openstreetmap.org et un lien « geo: », visibles par les destinataires. Le partage passe par le menu de partage d'Android, vers l'application et le destinataire que vous choisissez. Ce que devient alors le fichier dépend de ce destinataire. Si vous envoyez un rapport à Hexoria, il sert uniquement à corriger le défaut et il est supprimé <mark data-validate>dans un délai à fixer par Hexoria (proposition : 12 mois au plus, ou dès que le défaut est corrigé)</mark>.
+Vous pouvez partager vous-même ces rapports, un retour de trajet, votre position, un lieu, une trace ou un journal OBD2. Un lieu partagé contient ses coordonnées, un lien openstreetmap.org et un lien « geo: », visibles par les destinataires. Le partage passe par le menu de partage d'Android, vers l'application et le destinataire que vous choisissez. Ce que devient alors le fichier dépend de ce destinataire. Si vous envoyez un rapport à Hexoria, il sert uniquement à corriger le défaut et il est supprimé dès que le défaut est corrigé, et au plus tard 12 mois après sa réception.
 
 ## 9. Sauvegarde Android
 
@@ -121,7 +119,7 @@ Si la sauvegarde Android est activée sur votre téléphone, Mes lieux et une pa
 
 Le site est statique. Il ne dépose aucun cookie, n'utilise aucun traceur ni outil de mesure d'audience, ne contient aucun formulaire et ne charge aucun service tiers (les polices sont hébergées sur le site).
 
-Comme tout serveur web, le serveur qui héberge le site enregistre des journaux techniques : adresse IP, date et heure, page demandée, navigateur. Ils servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f). Ils sont conservés <mark data-validate>durée à confirmer par Hexoria (configuration du serveur Caddy ; proposition : 30 jours au plus)</mark>, puis supprimés. Le serveur est hébergé par IONOS <mark data-validate>(entité contractante à confirmer : IONOS SE en Allemagne ou IONOS Cloud S.L.U. en Espagne ; centre de données en Espagne d'après Hexoria)</mark>.
+Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées <mark data-validate>30 jours au plus</mark>, puis supprimées. Le serveur est hébergé par IONOS <mark data-validate>(entité contractante à confirmer : IONOS SE en Allemagne ou IONOS Cloud S.L.U. en Espagne ; centre de données en Espagne d'après Hexoria)</mark>.
 
 ## 11. Télémétrie de test (testeurs volontaires seulement)
 
@@ -139,9 +137,9 @@ Pendant la phase de test privé, Hexoria utilise un outil privé de télémétri
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
-| Journaux du serveur du site web | <mark data-validate>À confirmer (proposition : 30 jours au plus).</mark> |
+| Journaux d'erreur du serveur du site web | <mark data-validate>30 jours au plus.</mark> |
 | Télémétrie de test | 30 jours, ou moins si le testeur les supprime. |
-| Échanges avec Hexoria (messages, rapports envoyés) | <mark data-validate>À fixer par Hexoria.</mark> |
+| Échanges avec Hexoria (messages, rapports envoyés) | 3 ans après le dernier échange. |
 
 ## 13. Destinataires et transferts hors de l'Union européenne
 
@@ -149,8 +147,8 @@ Hexoria ne transmet vos données à personne. Les destinataires de la section 6 
 
 - MET Norway est en Norvège, pays de l'Espace économique européen auquel le RGPD s'applique.
 - transport.data.gouv.fr et Bison Futé sont des services de l'État français.
-- GitHub et Hugging Face, contactés seulement si vous téléchargez la voix VoltNav Natural, ont leurs serveurs aux États-Unis. Le seul élément qu'ils reçoivent est l'adresse IP, au moment d'un téléchargement que vous déclenchez. GitHub, Inc. est certifiée au cadre de protection des données UE–États-Unis (Data Privacy Framework). Hugging Face a son établissement européen en France (Hugging Face SAS, Paris) et ne mentionne pas ce cadre dans sa politique. <mark data-validate>À relire par Hexoria : vérifier la certification de GitHub sur dataprivacyframework.gov au moment de la publication ; pour Hugging Face, envisager d'héberger les fichiers de la voix ailleurs (par exemple sur le serveur du site) pour supprimer ce transfert.</mark>
-- <mark data-validate>À vérifier : localisation des serveurs d'Organic Maps (le code cite des serveurs aux Pays-Bas et au Royaume-Uni ; le Royaume-Uni bénéficie d'une décision d'adéquation de la Commission européenne).</mark>
+- GitHub et Hugging Face, contactés seulement si vous téléchargez la voix VoltNav Natural, ont leurs serveurs aux États-Unis. Le seul élément qu'ils reçoivent est l'adresse IP, au moment d'un téléchargement que vous déclenchez. GitHub, Inc. est certifiée au cadre de protection des données UE–États-Unis (Data Privacy Framework). Hugging Face a son établissement européen en France (Hugging Face SAS, Paris) et ne mentionne pas ce cadre dans sa politique.
+- Les serveurs de téléchargement des cartes indiqués dans l'application sont situés aux Pays-Bas et au Royaume-Uni ; le Royaume-Uni bénéficie d'une décision d'adéquation de la Commission européenne.
 
 ## 14. Vos droits
 
@@ -158,7 +156,7 @@ Selon le RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement
 
 Comme Hexoria ne détient pas de données sur les utilisateurs de l'application publique, la plupart de ces droits s'exercent directement sur votre téléphone : effacer vos lieux, vos véhicules ou les données de l'application, exporter vos lieux, désactiver une fonction. Pour les données gardées par un service tiers (section 6), adressez-vous à ce service.
 
-Pour toute demande à Hexoria : contact (arobase) volt.hexoria.fr (adresse proposée, voir section 1) ou par courrier à l'adresse de la section 1. Une réponse vous sera donnée dans un délai d'un mois.
+Pour toute demande à Hexoria : contact (arobase) hexoria.fr ou par courrier à l'adresse de la section 1. Une réponse vous sera donnée dans un délai d'un mois.
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes).
 

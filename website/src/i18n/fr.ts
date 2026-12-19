@@ -20,7 +20,7 @@ export const fr = {
   'footer.notice': 'Mentions légales',
   'footer.publisher': 'VoltNav est développé par Hexoria, à Boufflers (Somme).',
   'footer.osm': "Cartes : © les contributeurs d'OpenStreetMap. VoltNav est fondé sur le logiciel libre Organic Maps.",
-  'footer.status': 'Application Android en test privé. Pas encore disponible sur Google Play.',
+  'footer.status': 'Alpha privée en cours. Application Android, pas encore disponible sur Google Play.',
   'draft.banner': 'Brouillon en attente de validation : ce texte n’est pas encore publié.',
   'draft.toValidate': 'À valider',
   'pending.title': 'Contenu en préparation',

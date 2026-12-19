@@ -1,0 +1,149 @@
+name: Site web - mise en production (manuelle)
+
+# PREPARED, NOT ENABLED. Updates the voltnav-site container on the VPS; Caddy and the telemetry are never touched.
+# Runs only when ALL of these hold (see website/docs/DEPLOIEMENT.md, section CI/CD):
+#   - started by hand (workflow_dispatch) on main, with the confirmation input typed exactly;
+#   - repository variable SITE_DEPLOY_ENABLED = true (absent today, so every job is skipped);
+#   - GitHub Environment site-production exists AND requires a reviewer (checked by the guard job, because
+#     GitHub would otherwise create a missing environment on the fly, without any protection);
+#   - the site is already live behind Caddy (first installation and the Caddy switch stay manual).
+# If the post-deployment checks fail, the previous image is started again and the run fails.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Taper « deployer volt.hexoria.fr » pour confirmer'
+        required: true
+        type: string
+
+concurrency:
+  group: website-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SITE_URL: https://volt.hexoria.fr
+  ENVIRONMENT: site-production
+
+jobs:
+  guard:
+    name: Garde-fous
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+      && vars.SITE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # GET /environments/{name}
+    steps:
+      - name: Check the confirmation, the branch and the protected environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          [ "$CONFIRM" = 'deployer volt.hexoria.fr' ] || { echo "::error::confirmation absente ou inexacte"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::main uniquement"; exit 1; }
+          if ! env_json=$(gh api "repos/$REPO/environments/$ENVIRONMENT" 2>/dev/null); then
+            echo "::error::l'environnement $ENVIRONMENT n'existe pas : le créer avec un relecteur obligatoire"; exit 1
+          fi
+          reviewers=$(jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length' <<< "$env_json")
+          branches=$(jq -r '.deployment_branch_policy != null' <<< "$env_json")
+          if [ "$reviewers" -lt 1 ] || [ "$branches" != true ]; then
+            echo "::error::$ENVIRONMENT doit exiger un relecteur et limiter les branches (main)"; exit 1
+          fi
+          echo "Garde-fous OK : main, confirmation, environnement protégé."
+
+  deploy:
+    name: Déploiement (approbation requise)
+    needs: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: site-production
+      url: https://volt.hexoria.fr
+    env:
+      SSH_HOST: ${{ secrets.SITE_DEPLOY_HOST }}
+      SSH_USER: ${{ secrets.SITE_DEPLOY_USER }}
+      CADDY_NETWORK: ${{ vars.SITE_CADDY_NETWORK }}
+      SITE_DIR: /opt/voltnav/site
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up SSH (pinned host key, no other host accepted)
+        env:
+          SSH_KEY: ${{ secrets.SITE_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SITE_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for v in SSH_HOST SSH_USER SSH_KEY KNOWN_HOSTS CADDY_NETWORK; do
+            [ -n "${!v}" ] || { echo "::error::$v vide : secret ou variable de l'environnement $ENVIRONMENT manquant"; exit 1; }
+          done
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $SSH_HOST
+            User $SSH_USER
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 15
+          EOF
+          ssh vps true
+
+      - name: Reference checks before the change (production must already pass them)
+        run: sh website/deploy/check-endpoints.sh "$SITE_URL"
+
+      - name: Refresh the deploy script on the VPS
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2029 # values expanded by the runner on purpose (commit hash, fixed paths)
+          ssh vps "mkdir -p $SITE_DIR && cat > $SITE_DIR/remote-update.sh.new && mv $SITE_DIR/remote-update.sh.new $SITE_DIR/remote-update.sh" \
+            < website/deploy/remote-update.sh
+
+      - name: Record the running version (rollback target)
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2029 # values expanded by the runner on purpose (commit hash, fixed paths)
+          prev=$(ssh vps "SITE_DIR=$SITE_DIR sh $SITE_DIR/remote-update.sh current")
+          echo "Version en service : $prev"
+          [[ "$prev" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::version en service '$prev' sans empreinte de commit : retour arrière impossible, mise à jour manuelle"; exit 1; }
+          echo "PREV_TAG=$prev" >> "$GITHUB_ENV"
+          echo "NEW_TAG=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_ENV"
+
+      - name: Copy the sources (git archive of website/ only)
+        run: |
+          # shellcheck disable=SC2029 # values expanded by the runner on purpose (commit hash, fixed paths)
+          git archive --format=tar HEAD website | ssh vps "SITE_DIR=$SITE_DIR sh $SITE_DIR/remote-update.sh install $NEW_TAG"
+
+      - name: Build and start the new version
+        run: |
+          # shellcheck disable=SC2029 # values expanded by the runner on purpose (commit hash, fixed paths)
+          ssh vps "SITE_DIR=$SITE_DIR CADDY_NETWORK=$CADDY_NETWORK sh $SITE_DIR/remote-update.sh up $NEW_TAG"
+
+      - name: Checks after the change
+        id: verify
+        run: |
+          sleep 5
+          sh website/deploy/check-endpoints.sh "$SITE_URL"
+
+      - name: Roll back to the previous image
+        if: failure() && env.PREV_TAG != '' && env.NEW_TAG != ''
+        run: |
+          set -euo pipefail
+          echo "::error::échec : retour à $PREV_TAG"
+          # shellcheck disable=SC2029 # values expanded by the runner on purpose (commit hash, fixed paths)
+          ssh vps "SITE_DIR=$SITE_DIR CADDY_NETWORK=$CADDY_NETWORK sh $SITE_DIR/remote-update.sh rollback $PREV_TAG"
+          sleep 5
+          sh website/deploy/check-endpoints.sh "$SITE_URL"
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy

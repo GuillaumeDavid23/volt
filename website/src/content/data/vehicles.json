@@ -1,0 +1,8765 @@
+{
+ "meta": {
+  "generatedFrom": "android/app/src/main/assets/volt/vehicle_catalog.json au commit 7f0a2b4f (fichier du 2026-12-16)",
+  "profilesFrom": "VehicleProfile.ALL, EnergyParamsCatalog.forProfile et ObdProfiles.ALL, recopiés dans tools/vehicles/build-vehicles.mjs",
+  "catalogEntries": 1318,
+  "electricEntries": 760,
+  "nonElectricEntries": 558,
+  "sources": [
+   {
+    "name": "OpenEV Data",
+    "licence": "CDLA-Permissive-2.0"
+   },
+   {
+    "name": "ADEME, Car Labelling",
+    "licence": "Licence Ouverte 2.0"
+   }
+  ]
+ },
+ "rows": [
+  {
+   "id": "audi-a6-e-tron",
+   "make": "Audi",
+   "model": "A6 e-tron",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Avant",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 94.9,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 700
+     },
+     "obd": []
+    },
+    {
+     "label": "Sportback",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 94.9,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 700
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "audi-e-tron-gt",
+   "make": "Audi",
+   "model": "e-tron GT",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "quattro",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 85,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 488
+     },
+     "obd": []
+    },
+    {
+     "label": "RS",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 85,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 472
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "audi-q4-e-tron",
+   "make": "Audi",
+   "model": "Q4 e-tron",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "40",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 48,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 341
+     },
+     "obd": []
+    },
+    {
+     "label": "40 Sportback",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 48,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 349
+     },
+     "obd": []
+    },
+    {
+     "label": "50",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 73,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    },
+    {
+     "label": "50 Sportback",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 73,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 534
+     },
+     "obd": []
+    },
+    {
+     "label": "quattro",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 73,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 488
+     },
+     "obd": []
+    },
+    {
+     "label": "quattro Sportback",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 73,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 502
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "audi-q6-e-tron",
+   "make": "Audi",
+   "model": "Q6 e-tron",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "quattro",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 94.9,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 625
+     },
+     "obd": []
+    },
+    {
+     "label": "quattro Sportback",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 94.9,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 640
+     },
+     "obd": []
+    },
+    {
+     "label": "SQ6",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 94.9,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 598
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "audi-q8-e-tron",
+   "make": "Audi",
+   "model": "Q8 e-tron",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "50",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 89,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 491
+     },
+     "obd": []
+    },
+    {
+     "label": "50 Sportback",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 89,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 505
+     },
+     "obd": []
+    },
+    {
+     "label": "55",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 582
+     },
+     "obd": []
+    },
+    {
+     "label": "55 Sportback",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "quattro",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 582
+     },
+     "obd": []
+    },
+    {
+     "label": "quattro Sportback",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "automobili-pininfarina-battista",
+   "make": "Automobili Pininfarina",
+   "model": "Battista",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 120,
+      "dcKw": 180,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "bmw-i4",
+   "make": "BMW",
+   "model": "i4",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "eDrive35",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 67.1,
+      "dcKw": 180,
+      "acKw": 11,
+      "wltpKm": 483
+     },
+     "obd": []
+    },
+    {
+     "label": "eDrive40",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.3,
+      "dcKw": 207,
+      "acKw": 11,
+      "wltpKm": 590
+     },
+     "obd": []
+    },
+    {
+     "label": "M50",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.3,
+      "dcKw": 207,
+      "acKw": 11,
+      "wltpKm": 516
+     },
+     "obd": []
+    },
+    {
+     "label": "xDrive40",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.3,
+      "dcKw": 207,
+      "acKw": 11,
+      "wltpKm": 549
+     },
+     "obd": []
+    },
+    {
+     "label": "eDrive40",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.3,
+      "dcKw": 207,
+      "acKw": 11,
+      "wltpKm": 598
+     },
+     "obd": []
+    },
+    {
+     "label": "M50",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.3,
+      "dcKw": 207,
+      "acKw": 11,
+      "wltpKm": 521
+     },
+     "obd": []
+    },
+    {
+     "label": "xDrive40",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.3,
+      "dcKw": 207,
+      "acKw": 11,
+      "wltpKm": 557
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "bmw-i5",
+   "make": "BMW",
+   "model": "i5",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "eDrive40",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.2,
+      "dcKw": 205,
+      "acKw": 11,
+      "wltpKm": 582
+     },
+     "obd": []
+    },
+    {
+     "label": "M60",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 81.2,
+      "dcKw": 205,
+      "acKw": 11,
+      "wltpKm": 512
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "bmw-i7",
+   "make": "BMW",
+   "model": "i7",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "M70",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 101.7,
+      "dcKw": 195,
+      "acKw": 22,
+      "wltpKm": 560
+     },
+     "obd": []
+    },
+    {
+     "label": "xDrive60",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 101.7,
+      "dcKw": 195,
+      "acKw": 11,
+      "wltpKm": 625
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "bmw-ix",
+   "make": "BMW",
+   "model": "iX",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "M60",
+     "years": [
+      2023,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 105.2,
+      "dcKw": 195,
+      "acKw": 11,
+      "wltpKm": 561
+     },
+     "obd": []
+    },
+    {
+     "label": "xDrive50",
+     "years": [
+      2023,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 105.2,
+      "dcKw": 195,
+      "acKw": 11,
+      "wltpKm": 630
+     },
+     "obd": []
+    },
+    {
+     "label": "M60",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 105.2,
+      "dcKw": 195,
+      "acKw": 11,
+      "wltpKm": 563
+     },
+     "obd": []
+    },
+    {
+     "label": "xDrive40",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 71,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 425
+     },
+     "obd": []
+    },
+    {
+     "label": "xDrive50",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 105.2,
+      "dcKw": 195,
+      "acKw": 11,
+      "wltpKm": 629
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "bmw-ix1",
+   "make": "BMW",
+   "model": "iX1",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "xDrive30",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 64.7,
+      "dcKw": 130,
+      "acKw": 11,
+      "wltpKm": 438
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "bmw-ix2",
+   "make": "BMW",
+   "model": "iX2",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "xDrive30",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 64.7,
+      "dcKw": 130,
+      "acKw": 11,
+      "wltpKm": 449
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "byd-dolphin",
+   "make": "BYD",
+   "model": "Dolphin",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Premium Extended Range",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 80,
+      "acKw": 11,
+      "wltpKm": 427
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 44,
+      "dcKw": 60,
+      "acKw": 7,
+      "wltpKm": 340
+     },
+     "obd": []
+    },
+    {
+     "label": "Boost",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 44,
+      "dcKw": 60,
+      "acKw": 7,
+      "wltpKm": 310
+     },
+     "obd": []
+    },
+    {
+     "label": "Comfort Extended Range",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 88,
+      "acKw": 11,
+      "wltpKm": 427
+     },
+     "obd": []
+    },
+    {
+     "label": "Premium Extended Range",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 88,
+      "acKw": 11,
+      "wltpKm": 427
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "byd-han",
+   "make": "BYD",
+   "model": "Han",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Flagship",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 85.4,
+      "dcKw": 120,
+      "acKw": 7,
+      "wltpKm": 521
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "byd-seal",
+   "make": "BYD",
+   "model": "Seal",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Premium",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 82.56,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 570
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 61,
+      "dcKw": 110,
+      "acKw": 11,
+      "wltpKm": 460
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard Performance",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 82.5,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    },
+    {
+     "label": "Dynamic",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 61.44,
+      "dcKw": 110,
+      "acKw": 11,
+      "wltpKm": 460
+     },
+     "obd": []
+    },
+    {
+     "label": "Performance",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 82.56,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "byd-song-plus",
+   "make": "BYD",
+   "model": "Song Plus",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Comfort",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 71.8,
+      "dcKw": 115,
+      "acKw": 11,
+      "wltpKm": 420
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "byd-yuan-plus",
+   "make": "BYD",
+   "model": "Yuan Plus",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Standard Range",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 49,
+      "dcKw": 70,
+      "acKw": 7,
+      "wltpKm": 320
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard Range Extended Range",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 70,
+      "acKw": 7,
+      "wltpKm": 420
+     },
+     "obd": []
+    },
+    {
+     "label": "Extended Range",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60.48,
+      "dcKw": 88,
+      "acKw": 7,
+      "wltpKm": 420
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard Range",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 49.92,
+      "dcKw": 70,
+      "acKw": 7,
+      "wltpKm": 345
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "citroen-e-berlingo",
+   "make": "Citroën",
+   "model": "ë-Berlingo",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 46,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 275
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "citroen-e-c3",
+   "make": "Citroën",
+   "model": "ë-C3",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 42,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 320
+     },
+     "obd": []
+    },
+    {
+     "label": "Electric 200",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 26,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 200
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "citroen-e-c4",
+   "make": "Citroën",
+   "model": "ë-C4",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 46,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 350
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "citroen-e-c4-x",
+   "make": "Citroën",
+   "model": "ë-C4 X",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 46,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 360
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "citroen-e-jumpy",
+   "make": "Citroën",
+   "model": "ë-Jumpy",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 46,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 230
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "citroen-e-spacetourer",
+   "make": "Citroën",
+   "model": "ë-Spacetourer",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 46,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 230
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "cupra-born",
+   "make": "Cupra",
+   "model": "Born",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 58,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 420
+     },
+     "obd": []
+    },
+    {
+     "label": "77 kWh",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 540
+     },
+     "obd": []
+    },
+    {
+     "label": "",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 58,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 425
+     },
+     "obd": []
+    },
+    {
+     "label": "77 kWh",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 545
+     },
+     "obd": []
+    },
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 58,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 430
+     },
+     "obd": []
+    },
+    {
+     "label": "77 kWh",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 550
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "cupra-raval",
+   "make": "Cupra",
+   "model": "Raval",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 55,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 440
+     },
+     "obd": []
+    },
+    {
+     "label": "VZ",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 55,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 430
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "cupra-tavascan",
+   "make": "Cupra",
+   "model": "Tavascan",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 175,
+      "acKw": 11,
+      "wltpKm": 450
+     },
+     "obd": []
+    },
+    {
+     "label": "VZ",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 185,
+      "acKw": 11,
+      "wltpKm": 440
+     },
+     "obd": []
+    },
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 175,
+      "acKw": 11,
+      "wltpKm": 455
+     },
+     "obd": []
+    },
+    {
+     "label": "VZ",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 185,
+      "acKw": 11,
+      "wltpKm": 445
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "dacia-spring",
+   "make": "Dacia",
+   "model": "Spring",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Essential",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 26.8,
+      "dcKw": 30,
+      "acKw": 7.4,
+      "wltpKm": 230
+     },
+     "obd": []
+    },
+    {
+     "label": "Essential Comfort",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 26.8,
+      "dcKw": 30,
+      "acKw": 7.4,
+      "wltpKm": 230
+     },
+     "obd": []
+    },
+    {
+     "label": "Essential Extreme",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 26.8,
+      "dcKw": 30,
+      "acKw": 7.4,
+      "wltpKm": 230
+     },
+     "obd": []
+    },
+    {
+     "label": "Essential",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 24.3,
+      "dcKw": 30,
+      "acKw": 7.4,
+      "wltpKm": 220
+     },
+     "obd": []
+    },
+    {
+     "label": "Essential Comfort",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 24.3,
+      "dcKw": 30,
+      "acKw": 7.4,
+      "wltpKm": 220
+     },
+     "obd": []
+    },
+    {
+     "label": "Essential Extreme",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 24.3,
+      "dcKw": 30,
+      "acKw": 7.4,
+      "wltpKm": 220
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ds-automobiles-ds-3-e-tense",
+   "make": "DS Automobiles",
+   "model": "DS 3 E-Tense",
+   "aliases": [
+    "DS 3 Crossback E-Tense"
+   ],
+   "years": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "simulated",
+   "obdPlatform": true,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 320
+     },
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": true
+      },
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": true
+      }
+     ]
+    },
+    {
+     "label": "DS 3 Crossback E-Tense",
+     "years": [
+      2019,
+      2020,
+      2021,
+      2022
+     ],
+     "open": false,
+     "source": "manual",
+     "energy": "manual",
+     "facts": null,
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ds-automobiles-ds-4-e-tense",
+   "make": "DS Automobiles",
+   "model": "DS 4 E-Tense",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 54,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ferrari-296-gtb",
+   "make": "Ferrari",
+   "model": "296 GTB",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 6.5,
+      "dcKw": null,
+      "acKw": 7.4,
+      "wltpKm": 25
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ferrari-sf90-spider",
+   "make": "Ferrari",
+   "model": "SF90 Spider",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 7,
+      "dcKw": null,
+      "acKw": 7.4,
+      "wltpKm": 25
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ferrari-sf90-stradale",
+   "make": "Ferrari",
+   "model": "SF90 Stradale",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 7,
+      "dcKw": null,
+      "acKw": 7.4,
+      "wltpKm": 25
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "fiat-500e",
+   "make": "Fiat",
+   "model": "500e",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 37.3,
+      "dcKw": 85,
+      "acKw": 11,
+      "wltpKm": 320
+     },
+     "obd": []
+    },
+    {
+     "label": "Icon",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 37.3,
+      "dcKw": 85,
+      "acKw": 11,
+      "wltpKm": 320
+     },
+     "obd": []
+    },
+    {
+     "label": "La Prima",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 37.3,
+      "dcKw": 85,
+      "acKw": 11,
+      "wltpKm": 320
+     },
+     "obd": []
+    },
+    {
+     "label": "Pop",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 37.3,
+      "dcKw": 85,
+      "acKw": 11,
+      "wltpKm": 320
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "fiat-600e",
+   "make": "Fiat",
+   "model": "600e",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 51,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "La Prima",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 51,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "Red",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 51,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "fiat-topolino",
+   "make": "Fiat",
+   "model": "Topolino",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 5.4,
+      "dcKw": null,
+      "acKw": 2.3,
+      "wltpKm": 75
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ford-capri-ev",
+   "make": "Ford",
+   "model": "Capri EV",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ford-e-tourneo-courier",
+   "make": "Ford",
+   "model": "E-Tourneo Courier",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 51,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 350
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ford-e-transit",
+   "make": "Ford",
+   "model": "E-Transit",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 64,
+      "dcKw": 115,
+      "acKw": 11.3,
+      "wltpKm": 317
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ford-e-transit-courier",
+   "make": "Ford",
+   "model": "E-Transit Courier",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 51,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 350
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ford-explorer-ev",
+   "make": "Ford",
+   "model": "Explorer EV",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ford-mustang-mach-e",
+   "make": "Ford",
+   "model": "Mustang Mach-E",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Extended Range",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 91,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 610
+     },
+     "obd": []
+    },
+    {
+     "label": "GT",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 82,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 490
+     },
+     "obd": []
+    },
+    {
+     "label": "Premium",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 82,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "Select",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 513
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "ford-puma-gen-e",
+   "make": "Ford",
+   "model": "Puma Gen-E",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 51,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 376
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "gac-aion-aion-es",
+   "make": "GAC Aion",
+   "model": "Aion ES",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 55.2,
+      "dcKw": 68,
+      "acKw": 6.6,
+      "wltpKm": 314
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "gac-aion-aion-v",
+   "make": "GAC Aion",
+   "model": "Aion V",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75.3,
+      "dcKw": 180,
+      "acKw": 6.6,
+      "wltpKm": 450
+     },
+     "obd": []
+    },
+    {
+     "label": "Elite",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75.3,
+      "dcKw": 180,
+      "acKw": 6.6,
+      "wltpKm": 450
+     },
+     "obd": []
+    },
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75.2,
+      "dcKw": 100,
+      "acKw": 7.2,
+      "wltpKm": 450
+     },
+     "obd": []
+    },
+    {
+     "label": "Elite",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75.2,
+      "dcKw": 100,
+      "acKw": 7.2,
+      "wltpKm": 450
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "gac-aion-aion-y",
+   "make": "GAC Aion",
+   "model": "Aion Y",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 63.2,
+      "dcKw": 75,
+      "acKw": 6.6,
+      "wltpKm": 340
+     },
+     "obd": []
+    },
+    {
+     "label": "Elite",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 63.2,
+      "dcKw": 75,
+      "acKw": 6.6,
+      "wltpKm": 340
+     },
+     "obd": []
+    },
+    {
+     "label": "Premium",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 63.2,
+      "dcKw": 75,
+      "acKw": 6.6,
+      "wltpKm": 340
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "genesis-electrified-g80",
+   "make": "Genesis",
+   "model": "Electrified G80",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 80.7,
+      "dcKw": 235,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "genesis-gv60",
+   "make": "Genesis",
+   "model": "GV60",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 74,
+      "dcKw": 235,
+      "acKw": 11,
+      "wltpKm": 451
+     },
+     "obd": []
+    },
+    {
+     "label": "Advanced",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 74,
+      "dcKw": 235,
+      "acKw": 11,
+      "wltpKm": 470
+     },
+     "obd": []
+    },
+    {
+     "label": "Performance",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 74,
+      "dcKw": 235,
+      "acKw": 11,
+      "wltpKm": 470
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "genesis-gv70-electrified",
+   "make": "Genesis",
+   "model": "GV70 Electrified",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 74,
+      "dcKw": 235,
+      "acKw": 11,
+      "wltpKm": 451
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "gwm-ora-03-gt",
+   "make": "GWM",
+   "model": "ORA 03 GT",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 61,
+      "dcKw": 60,
+      "acKw": 6.6,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "gwm-ora-03-skin",
+   "make": "GWM",
+   "model": "ORA 03 Skin",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 47,
+      "dcKw": 60,
+      "acKw": 6.6,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "hyundai-ioniq-5",
+   "make": "Hyundai",
+   "model": "IONIQ 5",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72.6,
+      "dcKw": 220,
+      "acKw": 11,
+      "wltpKm": 507
+     },
+     "obd": []
+    },
+    {
+     "label": "AWD",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72.6,
+      "dcKw": 220,
+      "acKw": 11,
+      "wltpKm": 480
+     },
+     "obd": []
+    },
+    {
+     "label": "N",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 78,
+      "dcKw": 220,
+      "acKw": 11,
+      "wltpKm": 350
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "hyundai-ioniq-6",
+   "make": "Hyundai",
+   "model": "IONIQ 6",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "AWD",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72.6,
+      "dcKw": 220,
+      "acKw": 11,
+      "wltpKm": 583
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72.6,
+      "dcKw": 220,
+      "acKw": 11,
+      "wltpKm": 614
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard Range",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 220,
+      "acKw": 11,
+      "wltpKm": 429
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "hyundai-ioniq-9",
+   "make": "Hyundai",
+   "model": "IONIQ 9",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range AWD",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 99.5,
+      "dcKw": 350,
+      "acKw": 11,
+      "wltpKm": 620
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "hyundai-kona-electric",
+   "make": "Hyundai",
+   "model": "Kona Electric",
+   "aliases": [],
+   "years": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "open": true,
+   "energy": "partly",
+   "obd": "simulated",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "48 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "partly",
+     "facts": {
+      "usableKwh": 48.4,
+      "dcKw": 75,
+      "acKw": 11,
+      "wltpKm": 377
+     },
+     "obd": [
+      {
+       "profile": "hyundai-kona-ev-gen2-48",
+       "level": "theoretical",
+       "platform": false
+      }
+     ]
+    },
+    {
+     "label": "Profil VoltNav « Hyundai Kona Electric 48 kWh (2023+) »",
+     "years": [
+      2023,
+      2024,
+      2025,
+      2026
+     ],
+     "open": true,
+     "source": "voltnav",
+     "energy": "partly",
+     "facts": {
+      "usableKwh": 48.4,
+      "dcKw": 50,
+      "acKw": 11
+     },
+     "note": "Masse et aérodynamique du constructeur, surface frontale estimée (aucune valeur publiée), chauffage supposé sans pompe à chaleur. Recharge rapide comptée à 50 kW, la moyenne annoncée, par prudence.",
+     "obd": [
+      {
+       "profile": "hyundai-kona-ev-gen2-48",
+       "level": "theoretical",
+       "platform": false
+      }
+     ]
+    },
+    {
+     "label": "65 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 65.4,
+      "dcKw": 105,
+      "acKw": 11,
+      "wltpKm": 514
+     },
+     "obd": [
+      {
+       "profile": "hyundai-kona-ev-gen2-48",
+       "level": "theoretical",
+       "platform": false
+      }
+     ]
+    },
+    {
+     "label": "1re génération, 39 ou 64 kWh",
+     "years": [
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023
+     ],
+     "open": false,
+     "source": "manual",
+     "energy": "manual",
+     "facts": null,
+     "obd": [
+      {
+       "profile": "hyundai-kona-ev-gen1",
+       "level": "simulated",
+       "platform": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jaguar-i-pace",
+   "make": "Jaguar",
+   "model": "I-PACE",
+   "aliases": [],
+   "years": [
+    2023,
+    2024
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84.7,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 470
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "land-rover-range-rover-evoque-phev",
+   "make": "Land Rover",
+   "model": "Range Rover Evoque PHEV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 15,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 66
+     },
+     "obd": []
+    },
+    {
+     "label": "P300e",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 15,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 66
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "land-rover-range-rover-phev",
+   "make": "Land Rover",
+   "model": "Range Rover PHEV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38.2,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 113
+     },
+     "obd": []
+    },
+    {
+     "label": "P460e",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38.2,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 113
+     },
+     "obd": []
+    },
+    {
+     "label": "P550e",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38.2,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 113
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "land-rover-range-rover-sport-phev",
+   "make": "Land Rover",
+   "model": "Range Rover Sport PHEV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38.2,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 113
+     },
+     "obd": []
+    },
+    {
+     "label": "P440e",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38.2,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 113
+     },
+     "obd": []
+    },
+    {
+     "label": "P550e",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38.2,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 113
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "land-rover-range-rover-velar-phev",
+   "make": "Land Rover",
+   "model": "Range Rover Velar PHEV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 17.1,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 53
+     },
+     "obd": []
+    },
+    {
+     "label": "P400e",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 17.1,
+      "dcKw": null,
+      "acKw": 7,
+      "wltpKm": 53
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "lexus-es-350e",
+   "make": "Lexus",
+   "model": "ES 350e",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 66,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "lexus-es-500e",
+   "make": "Lexus",
+   "model": "ES 500e",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 66,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "lexus-rz-450e",
+   "make": "Lexus",
+   "model": "RZ 450e",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 65.1,
+      "dcKw": 150,
+      "acKw": 6.6,
+      "wltpKm": 470
+     },
+     "obd": []
+    },
+    {
+     "label": "Luxury",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 65.1,
+      "dcKw": 150,
+      "acKw": 6.6,
+      "wltpKm": 470
+     },
+     "obd": []
+    },
+    {
+     "label": "Premium",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 65.1,
+      "dcKw": 150,
+      "acKw": 6.6,
+      "wltpKm": 470
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "lexus-ux-300e",
+   "make": "Lexus",
+   "model": "UX 300e",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50.3,
+      "dcKw": 50,
+      "acKw": 6.6,
+      "wltpKm": 315
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "lotus-eletre",
+   "make": "Lotus",
+   "model": "Eletre",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 350,
+      "acKw": 22,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "R+",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 350,
+      "acKw": 22,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "S",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 350,
+      "acKw": 22,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "lotus-emeya",
+   "make": "Lotus",
+   "model": "Emeya",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 102,
+      "dcKw": 402,
+      "acKw": 22,
+      "wltpKm": 610
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "maserati-grancabrio-folgore",
+   "make": "Maserati",
+   "model": "GranCabrio Folgore",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 83,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 450
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "maserati-granturismo-folgore",
+   "make": "Maserati",
+   "model": "GranTurismo Folgore",
+   "aliases": [],
+   "years": [
+    2023
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 83,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 450
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "maserati-grecale-folgore",
+   "make": "Maserati",
+   "model": "Grecale Folgore",
+   "aliases": [],
+   "years": [
+    2024
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 96,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "maserati-mc20-folgore",
+   "make": "Maserati",
+   "model": "MC20 Folgore",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 90,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 482
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mclaren-artura",
+   "make": "McLaren",
+   "model": "Artura",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 6.5,
+      "dcKw": null,
+      "acKw": 7.4,
+      "wltpKm": 30
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-cla-ev",
+   "make": "Mercedes-Benz",
+   "model": "CLA EV",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 82,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 792
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-eqa",
+   "make": "Mercedes-Benz",
+   "model": "EQA",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 426
+     },
+     "obd": []
+    },
+    {
+     "label": "300 4MATIC",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "350 4MATIC",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 395
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-eqb",
+   "make": "Mercedes-Benz",
+   "model": "EQB",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 419
+     },
+     "obd": []
+    },
+    {
+     "label": "300 4MATIC",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "300 4MATIC 7-Seater",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 390
+     },
+     "obd": []
+    },
+    {
+     "label": "350 4MATIC",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 395
+     },
+     "obd": []
+    },
+    {
+     "label": "350 4MATIC 7-Seater",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 385
+     },
+     "obd": []
+    },
+    {
+     "label": "7-Seater",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 410
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-eqe",
+   "make": "Mercedes-Benz",
+   "model": "EQE",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 590
+     },
+     "obd": []
+    },
+    {
+     "label": "350+",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 645
+     },
+     "obd": []
+    },
+    {
+     "label": "500 4MATIC",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 570
+     },
+     "obd": []
+    },
+    {
+     "label": "53 AMG",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 526
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-eqe-suv",
+   "make": "Mercedes-Benz",
+   "model": "EQE SUV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 550
+     },
+     "obd": []
+    },
+    {
+     "label": "500 4MATIC",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 530
+     },
+     "obd": []
+    },
+    {
+     "label": "53 AMG",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 488
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-eqs",
+   "make": "Mercedes-Benz",
+   "model": "EQS",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 784
+     },
+     "obd": []
+    },
+    {
+     "label": "53 AMG",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 586
+     },
+     "obd": []
+    },
+    {
+     "label": "580 4MATIC",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 720
+     },
+     "obd": []
+    },
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 110,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 799
+     },
+     "obd": []
+    },
+    {
+     "label": "53 AMG",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 110,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 601
+     },
+     "obd": []
+    },
+    {
+     "label": "580 4MATIC",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 110,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 735
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-eqs-suv",
+   "make": "Mercedes-Benz",
+   "model": "EQS SUV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 660
+     },
+     "obd": []
+    },
+    {
+     "label": "53 AMG",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 488
+     },
+     "obd": []
+    },
+    {
+     "label": "580 4MATIC",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 110,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 675
+     },
+     "obd": []
+    },
+    {
+     "label": "53 AMG",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 110,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 503
+     },
+     "obd": []
+    },
+    {
+     "label": "580 4MATIC",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 110,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 615
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-eqv",
+   "make": "Mercedes-Benz",
+   "model": "EQV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 55,
+      "dcKw": 110,
+      "acKw": 11,
+      "wltpKm": 365
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 85,
+      "dcKw": 110,
+      "acKw": 11,
+      "wltpKm": 365
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mercedes-benz-g-580-eq",
+   "make": "Mercedes-Benz",
+   "model": "G 580 EQ",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 108,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 470
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mg-motor-cyberster",
+   "make": "MG Motor",
+   "model": "Cyberster",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 73,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 342
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mg-motor-mg4",
+   "make": "MG Motor",
+   "model": "MG4",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Standard",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 49,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 350
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard Long Range",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 61,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 450
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard Standard Range",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 49,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 350
+     },
+     "obd": []
+    },
+    {
+     "label": "Trophy",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 61,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 450
+     },
+     "obd": []
+    },
+    {
+     "label": "XPower",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 61,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 385
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mg-motor-s5",
+   "make": "MG Motor",
+   "model": "S5",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Luxury",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 64,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 351
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mini-cooper-se",
+   "make": "Mini",
+   "model": "Cooper SE",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "SE",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 28.9,
+      "dcKw": 50,
+      "acKw": 11,
+      "wltpKm": 234
+     },
+     "obd": []
+    },
+    {
+     "label": "SE",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 51,
+      "dcKw": 95,
+      "acKw": 11,
+      "wltpKm": 303
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mini-countryman",
+   "make": "Mini",
+   "model": "Countryman",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "E",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 64.7,
+      "dcKw": 130,
+      "acKw": 11,
+      "wltpKm": 462
+     },
+     "obd": []
+    },
+    {
+     "label": "E SE ALL4",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 64.7,
+      "dcKw": 130,
+      "acKw": 11,
+      "wltpKm": 432
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "mitsubishi-eclipse-cross-ev",
+   "make": "Mitsubishi",
+   "model": "Eclipse Cross EV",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 87,
+      "dcKw": 150,
+      "acKw": 22,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-ec6",
+   "make": "NIO",
+   "model": "EC6",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "100 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 93,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "150 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 140,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-ec7",
+   "make": "NIO",
+   "model": "EC7",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "100 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 93,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "150 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 140,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-es6",
+   "make": "NIO",
+   "model": "ES6",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "100 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 93,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "150 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 140,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-es7",
+   "make": "NIO",
+   "model": "ES7",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "100 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 93,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "150 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 140,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-es8",
+   "make": "NIO",
+   "model": "ES8",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "100 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 93,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "150 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 140,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-et5",
+   "make": "NIO",
+   "model": "ET5",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "100 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 93,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "150 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 140,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-et7",
+   "make": "NIO",
+   "model": "ET7",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "100 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 93,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    },
+    {
+     "label": "150 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 140,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-et9",
+   "make": "NIO",
+   "model": "ET9",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 111,
+      "dcKw": 500,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nio-firefly-ev",
+   "make": "NIO",
+   "model": "Firefly EV",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 57,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": null
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nissan-ariya",
+   "make": "Nissan",
+   "model": "Ariya",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Engage",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 63,
+      "dcKw": 130,
+      "acKw": 7.4,
+      "wltpKm": 430
+     },
+     "obd": []
+    },
+    {
+     "label": "Engage 87 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 87,
+      "dcKw": 130,
+      "acKw": 7.4,
+      "wltpKm": 500
+     },
+     "obd": []
+    },
+    {
+     "label": "Engage AWD e-4ORCE",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 63,
+      "dcKw": 130,
+      "acKw": 7.4,
+      "wltpKm": 430
+     },
+     "obd": []
+    },
+    {
+     "label": "Engage AWD e-4ORCE 87 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 87,
+      "dcKw": 130,
+      "acKw": 7.4,
+      "wltpKm": 470
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nissan-ariya-nismo",
+   "make": "Nissan",
+   "model": "Ariya Nismo",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Nismo",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 66,
+      "dcKw": 130,
+      "acKw": 7.4,
+      "wltpKm": 420
+     },
+     "obd": []
+    },
+    {
+     "label": "Nismo B9",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 91,
+      "dcKw": 130,
+      "acKw": 7.4,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nissan-leaf",
+   "make": "Nissan",
+   "model": "LEAF",
+   "aliases": [],
+   "years": [
+    2023,
+    2024
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 40,
+      "dcKw": 50,
+      "acKw": 6.6,
+      "wltpKm": 270
+     },
+     "obd": []
+    },
+    {
+     "label": "62 kWh",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 62,
+      "dcKw": 50,
+      "acKw": 6.6,
+      "wltpKm": 385
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "nissan-micra-ev",
+   "make": "Nissan",
+   "model": "Micra EV",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 40,
+      "dcKw": 80,
+      "acKw": 11,
+      "wltpKm": 309
+     },
+     "obd": []
+    },
+    {
+     "label": "52 kWh",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 52,
+      "dcKw": 80,
+      "acKw": 11,
+      "wltpKm": 408
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "opel-corsa-e",
+   "make": "Opel",
+   "model": "Corsa-e",
+   "aliases": [
+    "Vauxhall",
+    "Corsa Electric"
+   ],
+   "years": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "open": true,
+   "energy": "manual",
+   "obd": "simulated",
+   "obdPlatform": true,
+   "versions": [
+    {
+     "label": "Corsa-e puis Corsa Electric",
+     "years": [
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ],
+     "open": true,
+     "source": "manual",
+     "energy": "manual",
+     "facts": null,
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": true
+      },
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "opel-mokka-e",
+   "make": "Opel",
+   "model": "Mokka-e",
+   "aliases": [
+    "Vauxhall",
+    "Mokka Electric"
+   ],
+   "years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "open": true,
+   "energy": "manual",
+   "obd": "simulated",
+   "obdPlatform": true,
+   "versions": [
+    {
+     "label": "Mokka-e puis Mokka Electric",
+     "years": [
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026
+     ],
+     "open": true,
+     "source": "manual",
+     "energy": "manual",
+     "facts": null,
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": true
+      },
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "peugeot-e-208",
+   "make": "Peugeot",
+   "model": "e-208",
+   "aliases": [],
+   "years": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "open": true,
+   "energy": "detailed",
+   "obd": "simulated",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Profil VoltNav « Peugeot e-208 (2020) »",
+     "years": [
+      2019,
+      2020,
+      2021,
+      2022,
+      2023
+     ],
+     "open": false,
+     "source": "voltnav",
+     "energy": "detailed",
+     "facts": {
+      "usableKwh": 46.3,
+      "dcKw": 99,
+      "acKw": 7.4
+     },
+     "note": "Courbe de recharge reconstituée d'après un essai publié. Masse, aérodynamique et pompe à chaleur publiées.",
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": false
+      }
+     ]
+    },
+    {
+     "label": "Profil VoltNav « Peugeot e-208 51 kWh (2023+) »",
+     "years": [
+      2023,
+      2024,
+      2025,
+      2026
+     ],
+     "open": true,
+     "source": "voltnav",
+     "energy": "detailed",
+     "facts": {
+      "usableKwh": 48.1,
+      "dcKw": 99,
+      "acKw": 11
+     },
+     "note": "Aucune courbe de recharge publiée : celle de la 50 kWh est reprise par prudence. Masse et aérodynamique publiées.",
+     "obd": [
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": false
+      }
+     ]
+    },
+    {
+     "label": "",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 46,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 362
+     },
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": false
+      },
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": false
+      }
+     ]
+    },
+    {
+     "label": "",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": [
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": false
+      }
+     ]
+    },
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 410
+     },
+     "obd": [
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "peugeot-e-408",
+   "make": "Peugeot",
+   "model": "e-408",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 453
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "peugeot-e-2008",
+   "make": "Peugeot",
+   "model": "e-2008",
+   "aliases": [],
+   "years": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "simulated",
+   "obdPlatform": true,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 46,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 345
+     },
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": true
+      },
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": true
+      }
+     ]
+    },
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 406
+     },
+     "obd": [
+      {
+       "profile": "peugeot-e208-2023",
+       "level": "theoretical",
+       "platform": true
+      }
+     ]
+    },
+    {
+     "label": "1re version, 50 kWh",
+     "years": [
+      2019,
+      2020,
+      2021,
+      2022
+     ],
+     "open": false,
+     "source": "manual",
+     "energy": "manual",
+     "facts": null,
+     "obd": [
+      {
+       "profile": "peugeot-e208-2020",
+       "level": "simulated",
+       "platform": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "peugeot-e-3008",
+   "make": "Peugeot",
+   "model": "e-3008",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 525
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range",
+     "years": [
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 96.9,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 700
+     },
+     "obd": []
+    },
+    {
+     "label": "Dual Motor",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 490
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 96.9,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 701
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "peugeot-e-5008",
+   "make": "Peugeot",
+   "model": "e-5008",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 96.9,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 668
+     },
+     "obd": []
+    },
+    {
+     "label": "Dual Motor",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 160,
+      "acKw": 11,
+      "wltpKm": 467
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "polestar-polestar-2",
+   "make": "Polestar",
+   "model": "Polestar 2",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range Dual Motor",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 540
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range Single Motor",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 540
+     },
+     "obd": []
+    },
+    {
+     "label": "Standard Range Single Motor",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 67,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 440
+     },
+     "obd": []
+    },
+    {
+     "label": "Performance Pack",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 540
+     },
+     "obd": []
+    },
+    {
+     "label": "Performance Pack Long Range Dual Motor",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 540
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "polestar-polestar-3",
+   "make": "Polestar",
+   "model": "Polestar 3",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range Dual Motor",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 107,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 610
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range Dual Motor Performance Pack",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 107,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 610
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "polestar-polestar-4",
+   "make": "Polestar",
+   "model": "Polestar 4",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range Dual Motor",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 22,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range Single Motor",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 200,
+      "acKw": 22,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "polestar-polestar-5",
+   "make": "Polestar",
+   "model": "Polestar 5",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Dual Motor",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 350,
+      "acKw": 22,
+      "wltpKm": 670
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "porsche-718-boxster",
+   "make": "Porsche",
+   "model": "718 Boxster",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "porsche-718-cayman",
+   "make": "Porsche",
+   "model": "718 Cayman",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "porsche-macan",
+   "make": "Porsche",
+   "model": "Macan",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 613
+     },
+     "obd": []
+    },
+    {
+     "label": "Turbo",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 591
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "porsche-taycan",
+   "make": "Porsche",
+   "model": "Taycan",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 71,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 431
+     },
+     "obd": []
+    },
+    {
+     "label": "4S",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 83.7,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 463
+     },
+     "obd": []
+    },
+    {
+     "label": "Turbo",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 83.7,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 450
+     },
+     "obd": []
+    },
+    {
+     "label": "Turbo S",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 83.7,
+      "dcKw": 270,
+      "acKw": 11,
+      "wltpKm": 440
+     },
+     "obd": []
+    },
+    {
+     "label": "Turbo GT",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 83.7,
+      "dcKw": 320,
+      "acKw": 11,
+      "wltpKm": 555
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "renault-4-e-tech",
+   "make": "Renault",
+   "model": "4 E-Tech",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "40 kWh",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 300
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "renault-5-e-tech",
+   "make": "Renault",
+   "model": "5 E-Tech",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "110 kW",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 50,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "40 kWh",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 300
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "renault-kangoo-e-tech",
+   "make": "Renault",
+   "model": "Kangoo E-Tech",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 43,
+      "dcKw": 50,
+      "acKw": 7.4,
+      "wltpKm": 300
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "renault-megane-e-tech-electric",
+   "make": "Renault",
+   "model": "Megane E-Tech Electric",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 57,
+      "dcKw": 130,
+      "acKw": 22,
+      "wltpKm": 470
+     },
+     "obd": []
+    },
+    {
+     "label": "40 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 38,
+      "dcKw": 130,
+      "acKw": 22,
+      "wltpKm": 300
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "renault-scenic-e-tech",
+   "make": "Renault",
+   "model": "Scenic E-Tech",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 84,
+      "dcKw": 150,
+      "acKw": 22,
+      "wltpKm": 620
+     },
+     "obd": []
+    },
+    {
+     "label": "60 kWh",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 57,
+      "dcKw": 150,
+      "acKw": 22,
+      "wltpKm": 430
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "rimac-nevera",
+   "make": "Rimac",
+   "model": "Nevera",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 120,
+      "dcKw": 500,
+      "acKw": 11,
+      "wltpKm": 550
+     },
+     "obd": []
+    },
+    {
+     "label": "Nevera R",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 120,
+      "dcKw": 500,
+      "acKw": 11,
+      "wltpKm": 550
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "rolls-royce-spectre",
+   "make": "Rolls-Royce",
+   "model": "Spectre",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 102,
+      "dcKw": 195,
+      "acKw": 22,
+      "wltpKm": 520
+     },
+     "obd": []
+    },
+    {
+     "label": "Black Badge",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 102,
+      "dcKw": 195,
+      "acKw": 22,
+      "wltpKm": 404
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "skoda-elroq",
+   "make": "Škoda",
+   "model": "Elroq",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 185,
+      "acKw": 11,
+      "wltpKm": 581
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "skoda-elroq-rs",
+   "make": "Škoda",
+   "model": "Elroq RS",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "RS",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 185,
+      "acKw": 11,
+      "wltpKm": 550
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "skoda-enyaq-coupe-iv",
+   "make": "Škoda",
+   "model": "Enyaq Coupé iV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "80",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 545
+     },
+     "obd": []
+    },
+    {
+     "label": "80x",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 515
+     },
+     "obd": []
+    },
+    {
+     "label": "RS",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 505
+     },
+     "obd": []
+    },
+    {
+     "label": "80",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 570
+     },
+     "obd": []
+    },
+    {
+     "label": "80x",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 540
+     },
+     "obd": []
+    },
+    {
+     "label": "RS",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 530
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "skoda-enyaq-iv",
+   "make": "Škoda",
+   "model": "Enyaq iV",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "60",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 58,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 400
+     },
+     "obd": []
+    },
+    {
+     "label": "80",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    },
+    {
+     "label": "80x",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 490
+     },
+     "obd": []
+    },
+    {
+     "label": "RS",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 125,
+      "acKw": 11,
+      "wltpKm": 480
+     },
+     "obd": []
+    },
+    {
+     "label": "60",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 58,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 410
+     },
+     "obd": []
+    },
+    {
+     "label": "80",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 550
+     },
+     "obd": []
+    },
+    {
+     "label": "80x",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    },
+    {
+     "label": "RS",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 510
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "smart-1",
+   "make": "Smart",
+   "model": "#1",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 62,
+      "dcKw": 150,
+      "acKw": 22,
+      "wltpKm": 440
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "smart-3",
+   "make": "Smart",
+   "model": "#3",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 62,
+      "dcKw": 150,
+      "acKw": 22,
+      "wltpKm": 440
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "tesla-model-3",
+   "make": "Tesla",
+   "model": "Model 3",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 678
+     },
+     "obd": []
+    },
+    {
+     "label": "Performance",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 79,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 528
+     },
+     "obd": []
+    },
+    {
+     "label": "Rear-Wheel Drive",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 57,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 554
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "tesla-model-s",
+   "make": "Tesla",
+   "model": "Model S",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 634
+     },
+     "obd": []
+    },
+    {
+     "label": "Plaid",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "tesla-model-x",
+   "make": "Tesla",
+   "model": "Model X",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 560
+     },
+     "obd": []
+    },
+    {
+     "label": "Plaid",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 543
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "tesla-model-y",
+   "make": "Tesla",
+   "model": "Model Y",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Long Range Long Range AWD",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 79,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 719
+     },
+     "obd": []
+    },
+    {
+     "label": "Long Range RWD",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 170,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "Performance",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 79,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 514
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "toyota-bz4x",
+   "make": "Toyota",
+   "model": "bZ4X",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Front-Wheel Drive",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 71.4,
+      "dcKw": 150,
+      "acKw": 6.6,
+      "wltpKm": 516
+     },
+     "obd": []
+    },
+    {
+     "label": "Front-Wheel Drive All-Wheel Drive",
+     "years": [
+      2023,
+      2024
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 71.4,
+      "dcKw": 150,
+      "acKw": 6.6,
+      "wltpKm": 470
+     },
+     "obd": []
+    },
+    {
+     "label": "Front-Wheel Drive",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 71.4,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 516
+     },
+     "obd": []
+    },
+    {
+     "label": "Front-Wheel Drive All-Wheel Drive",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 71.4,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 470
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "toyota-c-hr",
+   "make": "Toyota",
+   "model": "C-HR+",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Front-Wheel Drive",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    },
+    {
+     "label": "Front-Wheel Drive All-Wheel Drive",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 70,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 550
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "toyota-urban-cruiser",
+   "make": "Toyota",
+   "model": "Urban Cruiser",
+   "aliases": [],
+   "years": [
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 48,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 402
+     },
+     "obd": []
+    },
+    {
+     "label": "61 kWh",
+     "years": [
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 60,
+      "dcKw": 100,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volkswagen-id-buzz",
+   "make": "Volkswagen",
+   "model": "ID. Buzz",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "Cargo",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 423
+     },
+     "obd": []
+    },
+    {
+     "label": "PRO",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 423
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volkswagen-id-3",
+   "make": "Volkswagen",
+   "model": "ID.3",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "PRO",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 58,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 428
+     },
+     "obd": []
+    },
+    {
+     "label": "PRO S",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 559
+     },
+     "obd": []
+    },
+    {
+     "label": "GTX",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 175,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volkswagen-id-4",
+   "make": "Volkswagen",
+   "model": "ID.4",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "GTX",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 480
+     },
+     "obd": []
+    },
+    {
+     "label": "PRO",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volkswagen-id-5",
+   "make": "Volkswagen",
+   "model": "ID.5",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "GTX",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 480
+     },
+     "obd": []
+    },
+    {
+     "label": "PRO",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 77,
+      "dcKw": 135,
+      "acKw": 11,
+      "wltpKm": 520
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volkswagen-id-7",
+   "make": "Volkswagen",
+   "model": "ID.7",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "PRO",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 86,
+      "dcKw": 175,
+      "acKw": 11,
+      "wltpKm": 700
+     },
+     "obd": []
+    },
+    {
+     "label": "Tour",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 86,
+      "dcKw": 175,
+      "acKw": 11,
+      "wltpKm": 700
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volvo-ec40",
+   "make": "Volvo",
+   "model": "EC40",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 69,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 420
+     },
+     "obd": []
+    },
+    {
+     "label": "Twin Motor",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 69,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 413
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volvo-ex30",
+   "make": "Volvo",
+   "model": "EX30",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 49,
+      "dcKw": 153,
+      "acKw": 11,
+      "wltpKm": 344
+     },
+     "obd": []
+    },
+    {
+     "label": "69 kWh",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 66,
+      "dcKw": 153,
+      "acKw": 11,
+      "wltpKm": 480
+     },
+     "obd": []
+    },
+    {
+     "label": "Performance Twin Motor Performance",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 66,
+      "dcKw": 153,
+      "acKw": 11,
+      "wltpKm": 460
+     },
+     "obd": []
+    },
+    {
+     "label": "Twin Motor",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 66,
+      "dcKw": 153,
+      "acKw": 11,
+      "wltpKm": 460
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volvo-ex40",
+   "make": "Volvo",
+   "model": "EX40",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 69,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 425
+     },
+     "obd": []
+    },
+    {
+     "label": "Twin Motor",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 69,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 418
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "volvo-ex90",
+   "make": "Volvo",
+   "model": "EX90",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 107,
+      "dcKw": 250,
+      "acKw": 11,
+      "wltpKm": 600
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "voyah-courage",
+   "make": "Voyah",
+   "model": "Courage",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 476
+     },
+     "obd": []
+    },
+    {
+     "label": "All-Wheel Drive",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 75,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 446
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "voyah-dream",
+   "make": "Voyah",
+   "model": "Dream",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 102,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 482
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "voyah-free",
+   "make": "Voyah",
+   "model": "Free",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 100,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 500
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "zeekr-001",
+   "make": "Zeekr",
+   "model": "001",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 200,
+      "acKw": 22,
+      "wltpKm": 606
+     },
+     "obd": []
+    },
+    {
+     "label": "Extended Range 140 kWh Extended Range",
+     "years": [
+      2023
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 133,
+      "dcKw": 200,
+      "acKw": 22,
+      "wltpKm": 850
+     },
+     "obd": []
+    },
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 360,
+      "acKw": 22,
+      "wltpKm": 606
+     },
+     "obd": []
+    },
+    {
+     "label": "Extended Range 140 kWh Extended Range",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 133,
+      "dcKw": 360,
+      "acKw": 22,
+      "wltpKm": 850
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "zeekr-007",
+   "make": "Zeekr",
+   "model": "007",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 560
+     },
+     "obd": []
+    },
+    {
+     "label": "All-Wheel Drive",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 710
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "zeekr-7x",
+   "make": "Zeekr",
+   "model": "7X",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 495
+     },
+     "obd": []
+    },
+    {
+     "label": "All-Wheel Drive",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 72,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 495
+     },
+     "obd": []
+    },
+    {
+     "label": "All-Wheel Drive Extended Range All-Wheel Drive 100 kWh",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 640
+     },
+     "obd": []
+    },
+    {
+     "label": "Extended Range 100 kWh Extended Range",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 95,
+      "dcKw": 200,
+      "acKw": 11,
+      "wltpKm": 640
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "zeekr-009",
+   "make": "Zeekr",
+   "model": "009",
+   "aliases": [],
+   "years": [
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 102,
+      "dcKw": 200,
+      "acKw": 22,
+      "wltpKm": 604
+     },
+     "obd": []
+    },
+    {
+     "label": "Grand",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 102,
+      "dcKw": 200,
+      "acKw": 22,
+      "wltpKm": 604
+     },
+     "obd": []
+    },
+    {
+     "label": "Platinum",
+     "years": [
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 102,
+      "dcKw": 200,
+      "acKw": 22,
+      "wltpKm": 604
+     },
+     "obd": []
+    }
+   ]
+  },
+  {
+   "id": "zeekr-x",
+   "make": "Zeekr",
+   "model": "X",
+   "aliases": [],
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "open": false,
+   "energy": "catalogue",
+   "obd": "unsupported",
+   "obdPlatform": false,
+   "versions": [
+    {
+     "label": "",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 62,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 440
+     },
+     "obd": []
+    },
+    {
+     "label": "All-Wheel Drive",
+     "years": [
+      2023,
+      2024,
+      2025
+     ],
+     "open": false,
+     "source": "catalogue",
+     "energy": "catalogue",
+     "facts": {
+      "usableKwh": 62,
+      "dcKw": 150,
+      "acKw": 11,
+      "wltpKm": 440
+     },
+     "obd": []
+    }
+   ]
+  }
+ ]
+}

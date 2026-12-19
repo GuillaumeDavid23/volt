@@ -1,0 +1,69 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHead from './PageHead.astro';
+import Pending from './Pending.astro';
+import { frDate } from '../lib/content';
+import { t } from '../i18n';
+
+interface Props { id: string; fallbackTitle: string; rubric: string }
+const { id, fallbackTitle, rubric } = Astro.props;
+const entry = await getEntry('legal', id);
+const rendered = entry ? await render(entry) : undefined;
+const toValidate = entry?.body ? [...entry.body.matchAll(/<mark data-validate[^>]*>([\s\S]*?)<\/mark>/g)].map((m) => (m[1] ?? '').replace(/<[^>]+>/g, '').trim()) : [];
+const draft = !entry || entry.data.status !== 'valide';
+const title = entry?.data.title ?? fallbackTitle;
+---
+<Base title={title} description={entry?.data.description ?? fallbackTitle} type="article">
+  <PageHead rubric={rubric} title={title}>
+    {entry?.data.updated && <p class="upd">Version du {frDate(entry.data.updated)}</p>}
+  </PageHead>
+  {draft && (
+    <div class="draft" role="note">
+      <div class="wrap">
+        <p><strong>{t('draft.banner')}</strong>{toValidate.length > 0 && <> {toValidate.length} passage{toValidate.length > 1 ? 's' : ''} surligné{toValidate.length > 1 ? 's' : ''} attend{toValidate.length > 1 ? 'ent' : ''} une validation.</>}</p>
+      </div>
+    </div>
+  )}
+  <div class="paper body">
+    <div class="wrap legal-grid">
+      {rendered ? (
+        <>
+          {rendered.headings.filter((h) => h.depth === 2).length > 2 && (
+            <nav class="toc" aria-label="Sommaire">
+              <p class="rubric">Sommaire</p>
+              <ol class={rendered.headings.some((h) => h.depth === 2 && /^\d/.test(h.text)) ? "pre" : undefined}>{rendered.headings.filter((h) => h.depth === 2).map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+            </nav>
+          )}
+          <article class="legal"><rendered.Content /></article>
+        </>
+      ) : <Pending />}
+    </div>
+  </div>
+</Base>
+<style>
+  .upd { color: var(--mist); margin-top: var(--space-4); font-size: var(--step--1); }
+  .draft { background: var(--amber); color: #1c1200; padding-block: var(--space-3); font-size: var(--step--1); }
+  .body { padding-block: var(--space-8) var(--space-9); }
+  .legal-grid { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+  .toc { position: sticky; top: 6rem; font-size: var(--step--1); max-height: calc(100vh - 8rem); overflow: auto; }
+  .toc ol { padding-left: 1.1rem; margin-top: var(--space-3); display: grid; gap: var(--space-2); }
+  .toc ol.pre { list-style: none; padding-left: 0; }
+  .toc a { color: var(--ink-2); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; color: var(--ink); }
+  @media (max-width: 56rem) { .legal-grid { grid-template-columns: minmax(0, 1fr); } .toc { position: static; max-height: none; } }
+  .legal { max-width: 46rem; color: var(--ink-2); }
+  .legal :global(h2) { font-size: var(--step-2); color: var(--ink); margin-top: var(--space-7); margin-bottom: var(--space-3); scroll-margin-top: 6rem; }
+  .legal :global(h3) { font-size: var(--step-1); color: var(--ink); margin-top: var(--space-5); margin-bottom: var(--space-2); }
+  .legal { overflow-wrap: anywhere; min-width: 0; }
+  .legal :global(p), .legal :global(ul), .legal :global(ol), .legal :global(table) { margin-top: var(--space-3); }
+  .legal :global(ul), .legal :global(ol) { padding-left: 1.3rem; display: grid; gap: var(--space-1); }
+  .legal :global(strong) { color: var(--ink); }
+  .legal :global(table) { width: 100%; border-collapse: collapse; font-size: var(--step--1); display: block; overflow-x: auto; }
+  .legal :global(th), .legal :global(td) { text-align: left; vertical-align: top; padding: 0.55rem 0.8rem 0.55rem 0; border-bottom: 1px solid var(--paper-3); }
+  .legal :global(th) { color: var(--ink); font-weight: 650; border-bottom: 2px solid var(--ink); }
+  .legal :global(mark[data-validate]) { background: rgb(251 191 36 / 0.28); color: var(--ink); padding: 0.05em 0.2em; border-radius: 3px; box-shadow: inset 0 -2px 0 #d99a06; }
+  .legal :global(mark[data-validate])::before { content: 'À valider · '; font-weight: 700; font-size: 0.78em; letter-spacing: 0.03em; color: var(--amber-ink); }
+  .legal :global(blockquote) { border-left: 3px solid var(--nav-blue); padding-left: var(--space-4); margin-top: var(--space-4); }
+  .legal :global(a) { overflow-wrap: anywhere; }
+</style>

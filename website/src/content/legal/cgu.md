@@ -1,0 +1,128 @@
+---
+title: "Conditions générales d'utilisation"
+description: "Règles d'utilisation de VoltNav : sécurité au volant, limites des estimations et des bornes, OBD2 en lecture seule, licences. Brouillon à valider."
+updated: 2026-12-18
+status: brouillon
+---
+
+<mark data-validate>Brouillon du 18/12/2026, à valider par Hexoria (et idéalement relu par un juriste) avant toute publication. Ces conditions visent l'utilisation gratuite actuelle. Une offre payante ou un essai demanderait des conditions de vente distinctes.</mark>
+
+## 1. Objet
+
+Les présentes conditions encadrent l'utilisation de l'application Android VoltNav et du site web VoltNav, édités par HEXORIA, SASU, 6 rue Principale, 80150 Boufflers (RCS Amiens 989 103 247), ci-après « Hexoria ».
+
+VoltNav est une application de navigation pour véhicules électriques : cartes enregistrées dans le téléphone, guidage, estimation de la batterie à l'arrivée, planification des arrêts de recharge, et lecture facultative de données de la voiture par un adaptateur OBD2.
+
+Utiliser l'application vaut acceptation de ces conditions. La [politique de confidentialité](/confidentialite) explique le traitement de vos données.
+
+## 2. Accès et versions de test
+
+L'application est aujourd'hui distribuée gratuitement, en test privé, à un nombre limité de testeurs. Elle n'est pas vendue.
+
+Les versions de test sont **expérimentales**. Elles peuvent contenir des erreurs, planter, s'arrêter pendant un guidage, donner des estimations fausses ou changer sans préavis. Certaines fonctions sont marquées « expérimental » et éteintes par défaut. Une fonction présente dans l'application n'est pas pour autant validée en conditions réelles : l'état de chaque fonction est indiqué sur ce site.
+
+Hexoria peut suspendre ou arrêter une version de test à tout moment. L'accès suppose un téléphone Android compatible et, pour certaines fonctions, une connexion à Internet dont le coût reste à votre charge.
+
+## 3. Navigation et sécurité routière
+
+- **Vous restez seul responsable de votre conduite.** VoltNav est une aide. Il ne remplace ni votre attention, ni votre jugement, ni le code de la route.
+- **Le code de la route, la signalisation et les instructions des forces de l'ordre priment toujours** sur les consignes de l'application. Une consigne de l'application peut être fausse : route fermée, sens interdit, interdiction de tourner, restriction de hauteur ou de poids non connue des cartes.
+- **Ne manipulez pas le téléphone en roulant.** Réglez la destination, le véhicule et le niveau de batterie avant de partir. En roulant, confiez les réglages à un passager ou arrêtez-vous dans un endroit sûr. Tenir un téléphone en conduisant est interdit.
+- Fixez le téléphone dans un support qui ne gêne ni la vue ni les commandes, ni le déploiement des airbags.
+- Les zones de danger affichées en France ne sont pas exhaustives, et leur absence ne signifie pas qu'il n'y a pas de contrôle. Respectez les limitations de vitesse indiquées par la signalisation.
+
+## 4. Estimations d'énergie
+
+L'autonomie, le niveau de batterie à l'arrivée, les durées de recharge et les consommations affichés par VoltNav sont des **estimations**. Elles dépendent de modèles, de données publiques et d'hypothèses (vitesse des cartes, météo prévue, caractéristiques du véhicule tirées d'un catalogue) qui peuvent être inexactes.
+
+- Les estimations sont accompagnées d'une marge de prudence, qui ne garantit pas le résultat.
+- Le modèle n'est pas encore validé sur un nombre suffisant de trajets réels.
+- Une valeur saisie, estimée ou simulée est signalée comme telle ; elle n'est pas une mesure.
+- Gardez toujours une réserve d'énergie suffisante et fiez-vous en priorité aux informations de votre véhicule. Ne partez pas avec une marge que vous jugeriez insuffisante sans l'application.
+
+## 5. Bornes de recharge et tarifs
+
+- La liste des bornes provient de la base nationale publique des infrastructures de recharge. Elle peut être incomplète, ancienne ou fausse.
+- **La disponibilité d'une borne n'est jamais garantie.** L'état en temps réel, quand vous le demandez, provient des données publiées par les opérateurs et peut être faux ou dépassé. Une borne peut être occupée, en panne, réservée, inaccessible ou incompatible avec votre véhicule ou votre moyen de paiement.
+- Les tarifs de recharge sont ceux publiés par les opérateurs : ils sont indicatifs et peuvent changer sans préavis. Les péages ne sont chiffrés que sur une partie du réseau ; ailleurs, l'application indique que le prix est inconnu.
+- VoltNav ne vend pas de recharge et n'est pas partie à votre relation avec les opérateurs de recharge ou d'autoroute.
+
+## 6. Données cartographiques
+
+Les cartes proviennent d'OpenStreetMap, base de données collaborative, via les fichiers de cartes d'Organic Maps. Elles peuvent contenir des erreurs ou des omissions (routes, sens de circulation, limitations, adresses, commerces). Hexoria ne peut pas garantir leur exactitude. Les itinéraires peuvent emprunter des routes inadaptées à votre véhicule : vérifiez la signalisation.
+
+## 7. Compatibilité des véhicules
+
+- Les caractéristiques des véhicules du catalogue viennent de bases ouvertes et peuvent être inexactes ; vous pouvez les corriger.
+- La compatibilité OBD2 n'est jamais universelle. Elle est indiquée pour chaque profil selon le niveau de preuve : testé physiquement, simulé, théorique ou non pris en charge. Seuls quelques modèles ont un profil.
+- L'application fonctionne sans OBD2, avec le niveau de batterie que vous saisissez.
+
+## 8. Utilisation de l'OBD2
+
+- L'OBD2 est facultatif. Il demande un adaptateur Bluetooth compatible ELM327 branché sur la prise de diagnostic du véhicule.
+- VoltNav n'envoie que des **demandes de lecture** d'une liste fermée (services 01, 09 et 22, et commandes de configuration de l'adaptateur). L'application n'écrit rien dans le véhicule, n'efface aucun code défaut et ne commande aucun organe.
+- Un adaptateur reste un appareil tiers branché sur votre véhicule, dont la qualité varie selon les fabricants. Branchez-le et débranchez-le véhicule à l'arrêt. **Débranchez-le** quand vous ne l'utilisez pas, et immédiatement si un message d'alerte apparaît au tableau de bord ou si le véhicule se comporte anormalement.
+- Placez l'adaptateur et son câble de façon à ne pas gêner la conduite (pédales, genoux).
+- Vérifiez les conditions de votre constructeur et de votre garantie avant de brancher un appareil sur la prise de diagnostic.
+- Une valeur lue ne sert à la navigation qu'après votre accord dans le laboratoire OBD2.
+
+## 9. Android Auto
+
+L'affichage dans Android Auto dépend de Google, du constructeur et de l'écran du véhicule. Son fonctionnement n'est pas validé dans toutes les voitures. Les règles des sections 3 à 5 s'y appliquent de la même façon.
+
+## 10. Responsabilité
+
+Hexoria fournit l'application avec soin, dans l'état où elle se trouve, et s'efforce de corriger les défauts signalés. Compte tenu de son caractère expérimental et gratuit, Hexoria ne garantit pas que l'application soit exempte d'erreurs, disponible en permanence ou adaptée à un usage particulier.
+
+Hexoria n'est pas responsable des dommages résultant :
+
+- du non-respect du code de la route ou des présentes conditions ;
+- d'une manipulation du téléphone en conduisant ;
+- d'informations fournies par des tiers (cartes, bornes, tarifs, météo, trafic) ;
+- de l'usage d'un adaptateur OBD2 ou d'un équipement tiers.
+
+**Ces limites ne s'appliquent pas** en cas de faute lourde ou intentionnelle d'Hexoria, ni aux dommages corporels, ni dans les cas où la loi interdit de limiter la responsabilité. Si vous êtes un consommateur, vous conservez tous les droits que vous accorde le droit de la consommation, auxquels ces conditions ne dérogent pas.
+
+<mark data-validate>Clause à faire relire : vérifier sa conformité au Code de la consommation (clauses abusives, articles L212-1 et R212-1) et l'articulation avec la garantie légale de conformité des contenus et services numériques si une version payante est proposée.</mark>
+
+## 11. Propriété intellectuelle
+
+Le nom VoltNav, son logo, les textes et visuels du site et les éléments propres à l'application sont la propriété d'Hexoria. <mark data-validate>À confirmer : dépôt éventuel de la marque VoltNav.</mark>
+
+Le code source de l'application dérive d'Organic Maps et reste disponible sous la licence Apache 2.0, qui s'applique à ce code. Les données et composants tiers sont soumis à leurs propres licences (section 12).
+
+## 12. Licences tierces
+
+| Élément | Titulaire | Licence |
+|---|---|---|
+| Code de l'application (dérivé d'Organic Maps) | Contributeurs d'Organic Maps, Hexoria | Apache 2.0 |
+| Données cartographiques | Contributeurs d'OpenStreetMap | Open Database License (ODbL) 1.0 |
+| Fichiers de cartes | Organic Maps | Licence de données d'Organic Maps, mention « © OpenStreetMap and Organic Maps » <mark data-validate>(accord écrit d'Organic Maps à obtenir pour une application rebaptisée, voir LEGAL_A_VALIDER)</mark> |
+| Base des bornes (IRVE consolidée) et données QualiCharge | transport.data.gouv.fr, Direction générale de l'énergie et du climat | Licence Ouverte 2.0 (Etalab) |
+| Tarifs de péage APRR et AREA | Jeu de données publié sur data.gouv.fr, extrait des grilles officielles par un particulier | Licence Ouverte 2.0 (données non officielles) |
+| Catalogue des véhicules électriques | OpenEV Data | CDLA-Permissive-2.0 |
+| Catalogue des véhicules thermiques et hybrides | ADEME, Car Labelling | Licence Ouverte 2.0 |
+| Prévisions météo | MET Norway | CC BY 4.0 |
+| Infos trafic | Bison Futé, ministère chargé des transports | <mark data-validate>Licence à citer d'après la page du jeu de données</mark> |
+| Définitions de certaines requêtes OBD2 | Projet OBDb | CC BY-SA <mark data-validate>(version à préciser ; OBDb demande à être prévenu avant une diffusion publique)</mark> |
+| Voix VoltNav Natural (modèles) | Kyutai | CC BY 4.0 ; voix « Estelle » CC0 selon Kyutai <mark data-validate>(droits de la locutrice en cours de confirmation)</mark> |
+| ONNX Runtime | Microsoft | MIT |
+| Police Roboto Flex (site web) | Google, auteurs de Roboto Flex | SIL Open Font License 1.1 |
+
+La liste complète des licences des composants logiciels figure dans l'application (À propos, Licences open source).
+
+## 13. Modifications
+
+Hexoria peut modifier ces conditions, notamment pour suivre l'évolution de l'application. La date de mise à jour figure en haut de la page. Les nouvelles conditions s'appliquent à partir de leur publication ; en cas de changement important, une information sera donnée dans l'application.
+
+## 14. Droit applicable et litiges
+
+Ces conditions sont soumises au droit français.
+
+En cas de difficulté, contactez d'abord Hexoria : contact (arobase) volt.hexoria.fr. <mark data-validate>Adresse proposée, pas encore opérationnelle ; en attendant : contact (arobase) hexoria.fr.</mark>
+
+<mark data-validate>Médiation de la consommation : obligatoire pour un professionnel qui vend à des consommateurs (Code de la consommation, articles L612-1 et suivants). Tant que l'application est gratuite et sans vente, cette obligation est à apprécier ; avant toute offre payante, Hexoria devra adhérer à un médiateur et indiquer ici son nom, son site et son adresse.</mark>
+
+À défaut d'accord amiable, le litige sera porté devant les juridictions compétentes. Si vous êtes un consommateur, vous pouvez saisir, à votre choix, la juridiction du lieu où vous demeuriez au moment de la conclusion du contrat ou de la survenance du fait dommageable, ou toute autre juridiction compétente selon la loi. <mark data-validate>Pour un utilisateur professionnel, choisir s'il faut attribuer compétence aux tribunaux d'Amiens.</mark>
+
+Dernière mise à jour : 18 décembre 2026.

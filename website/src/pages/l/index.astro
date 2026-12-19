@@ -1,0 +1,97 @@
+---
+// Web fallback of a VoltNav place link (https://volt.hexoria.fr/l/#lat,lon[,zoom[,name]]).
+// The destination is in the fragment: the server only ever sees "GET /l/". The script below reads
+// location.hash, writes text into the page and builds links locally. It makes no request (no fetch,
+// no image, no beacon), and the page's CSP (deploy/nginx.conf) sets connect-src 'none' to enforce it.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Lieu partagé" description="Ouvrir un lieu partagé depuis VoltNav." noindex>
+  <meta slot="head" name="referrer" content="no-referrer" />
+  <section class="place" aria-labelledby="lieu-titre">
+    <div class="wrap stack" style="--flow: var(--space-5)">
+      <p class="rubric">Lieu partagé depuis VoltNav</p>
+      <h1 id="lieu-titre" data-place-title>Lien de lieu</h1>
+      <p class="coords num" data-place-coords hidden></p>
+
+      <div data-place-ok hidden class="stack" style="--flow: var(--space-4)">
+        <div class="links">
+          <a class="btn btn-primary" data-place-app href="/l/">Ouvrir dans VoltNav</a>
+          <a class="btn btn-ghost" data-place-geo href="/l/">Ouvrir dans une autre application</a>
+          <a class="btn btn-ghost" data-place-osm href="/l/" rel="noopener noreferrer" referrerpolicy="no-referrer">Voir sur OpenStreetMap</a>
+        </div>
+        <p class="muted small">
+          Sur un téléphone Android où VoltNav est installé, le premier bouton l'ouvre sur ce lieu. Sinon, les liens
+          ouvrent le lieu dans une autre application de cartes ou sur openstreetmap.org (site tiers, ouvert
+          seulement si vous cliquez).
+        </p>
+      </div>
+
+      <div data-place-bad class="stack" style="--flow: var(--space-4)">
+        <p class="lede" data-place-bad-text>Ce lien ne contient pas de lieu lisible.</p>
+        <noscript><p class="muted">Cette page lit le lieu dans l'adresse avec JavaScript, sans rien envoyer. Activez-le ou ouvrez le lien dans VoltNav.</p></noscript>
+        <div class="links"><a class="btn btn-ghost" href="/">Découvrir VoltNav</a></div>
+      </div>
+
+      <p class="muted small privacy">
+        Les coordonnées restent dans votre navigateur : elles sont écrites après le « # » de l'adresse,
+        une partie que les navigateurs n'envoient jamais au serveur. Cette page ne les transmet à personne
+        et ne garde aucune trace du lieu.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { fallbackLinks, fmtCoord, parsePlaceFragment } from '../../lib/place-link';
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
+
+  let shown = false;
+
+  function render(): void {
+    const ok = $('[data-place-ok]');
+    const bad = $('[data-place-bad]');
+    const title = $('[data-place-title]');
+    const coords = $('[data-place-coords]');
+    const app = $<HTMLAnchorElement>('[data-place-app]');
+    const geo = $<HTMLAnchorElement>('[data-place-geo]');
+    const osm = $<HTMLAnchorElement>('[data-place-osm]');
+    if (!ok || !bad || !title || !coords || !app || !geo || !osm) return;
+
+    const place = parsePlaceFragment(location.hash);
+    // In-page anchors (skip link "#contenu") change the fragment too: keep the place already shown.
+    if (!place && shown) return;
+    shown = !!place;
+    ok.hidden = !place;
+    bad.hidden = !!place;
+    coords.hidden = !place;
+    if (!place) {
+      title.textContent = 'Lien de lieu';
+      return;
+    }
+    // textContent only: the name comes from the address and is never interpreted as HTML.
+    title.textContent = place.name || 'Lieu sans nom';
+    coords.textContent = `${fmtCoord(place.lat)}, ${fmtCoord(place.lon)}`;
+    const links = fallbackLinks(place);
+    // Only on Android: an intent for the VoltNav package. Elsewhere the app cannot exist, so no button.
+    const android = /Android/i.test(navigator.userAgent);
+    app.hidden = !android;
+    app.href = android ? links.intent : '/l/';
+    geo.href = links.geo;
+    osm.href = links.osm;
+    document.title = `${title.textContent} · VoltNav`;
+  }
+
+  render();
+  addEventListener('hashchange', render);
+</script>
+
+<style>
+  .place { padding-block: var(--space-9); min-height: 60vh; }
+  h1 { font-size: var(--step-4); max-width: 24ch; overflow-wrap: anywhere; }
+  .coords { color: var(--cyan); font-size: var(--step-1); }
+  .links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+  [hidden] { display: none !important; }
+  .small { font-size: var(--step--1); max-width: 60ch; }
+  .privacy { border-top: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 18%, transparent); padding-top: var(--space-4); }
+</style>

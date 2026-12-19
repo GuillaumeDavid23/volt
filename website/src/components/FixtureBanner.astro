@@ -1,0 +1,9 @@
+---
+import { USING_FIXTURE } from '../lib/content';
+---
+{USING_FIXTURE && (
+  <p class="fixture" role="status">DONNÉES DE TEST SYNTHÉTIQUES (DEMO_FIXTURE=1) : aucun chiffre de cette page ne vient du moteur.</p>
+)}
+<style>
+  .fixture { background: #fbbf24; color: #04101f; font-weight: 700; text-align: center; padding: 0.6rem 1rem; font-size: 0.9rem; }
+</style>

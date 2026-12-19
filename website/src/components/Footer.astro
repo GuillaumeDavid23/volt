@@ -1,0 +1,48 @@
+---
+import Logo from './Logo.astro';
+import { t } from '../i18n';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap grid">
+    <div class="brand">
+      <Logo height={24} />
+      <p>{t('footer.publisher')}</p>
+      <p class="muted">{t('footer.status')}</p>
+    </div>
+    <nav aria-label="Pages du site">
+      <h2 class="rubric">VoltNav</h2>
+      <ul role="list">
+        <li><a href="/fonctionnalites">{t('nav.features')}</a></li>
+        <li><a href="/compatibilite">{t('nav.compat')}</a></li>
+        <li><a href="/#demonstration">{t('nav.demo')}</a></li>
+        <li><a href="/versions">{t('nav.versions')}</a></li>
+        <li><a href="/assistance">{t('nav.support')}</a></li>
+      </ul>
+    </nav>
+    <nav aria-label={t('footer.legal')}>
+      <h2 class="rubric">{t('footer.legal')}</h2>
+      <ul role="list">
+        <li><a href="/confidentialite">{t('footer.privacy')}</a></li>
+        <li><a href="/cgu">{t('footer.terms')}</a></li>
+        <li><a href="/mentions-legales">{t('footer.notice')}</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap base">
+    <p>{t('footer.osm')}</p>
+    <p>© {year} Hexoria · Ce site ne dépose aucun cookie et ne contient aucun traceur.</p>
+  </div>
+</footer>
+<style>
+  .site-footer { background: var(--night-900); color: var(--mist); padding-block: var(--space-8) var(--space-6); font-size: var(--step--1); }
+  .grid { display: grid; gap: var(--space-7); grid-template-columns: 2fr 1fr 1fr; }
+  @media (max-width: 48rem) { .grid { grid-template-columns: 1fr 1fr; } .brand { grid-column: 1 / -1; } }
+  .brand p { margin-top: var(--space-3); max-width: 38ch; }
+  .brand p:first-of-type { color: var(--snow); margin-top: var(--space-4); }
+  h2 { margin-bottom: var(--space-3); }
+  li + li { margin-top: var(--space-2); }
+  a { color: var(--snow); text-decoration: none; display: inline-block; padding-block: 0.35rem; }
+  a:hover { text-decoration: underline; }
+  .base { margin-top: var(--space-7); padding-top: var(--space-5); border-top: 1px solid rgb(169 183 202 / 0.12); display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); justify-content: space-between; }
+</style>

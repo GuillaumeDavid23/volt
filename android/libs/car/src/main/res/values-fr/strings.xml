@@ -22,7 +22,7 @@
     <!-- Search category for cafes, bars, restaurants; any changes should be duplicated in categories.txt @category_eat! -->
     <string name="category_eat">Un endroit pour manger</string>
     <!-- Search category for grocery stores; any changes should be duplicated in categories.txt @category_food! -->
-    <string name="category_food">Epiceries</string>
+    <string name="category_food">Épiceries</string>
     <!-- Search category for fuel stations; any changes should be duplicated in categories.txt @category_fuel! -->
     <string name="category_fuel">Stations-service</string>
     <!-- Search category for parking lots; any changes should be duplicated in categories.txt @category_parking! -->
@@ -70,8 +70,8 @@
     <string name="day_off_today">Fermé aujourd\'hui</string>
     <string name="midnight">Minuit</string>
     <string name="noon">Midi</string>
-    <string name="opens_in">Ouvert dans %s</string>
-    <string name="closes_in">Fermé dans %s</string>
+    <string name="opens_in">Ouvre dans %s</string>
+    <string name="closes_in">Ferme dans %s</string>
     <string name="closed">Fermé</string>
     <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>

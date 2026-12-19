@@ -91,7 +91,7 @@
 <message id="category_food">
 <extracomment>Search category for grocery stores; any changes should be duplicated in categories.txt @category_food!</extracomment>
 <source>Groceries</source>
-<translation>Epiceries</translation>
+<translation>Épiceries</translation>
 </message>
 <message id="category_transport">
 <extracomment>Search category for public transport; any changes should be duplicated in categories.txt @category_transport!</extracomment>

@@ -574,7 +574,9 @@ void RoutingManager::SetRouterImpl(RouterType type)
   // Ruler has no road profile and uses Transit session settings.
   VehicleType const vehicleType = RoutingOptions::GetVehicleType(type).value_or(VehicleType::Transit);
 
-  bool const loadAltitudes = vehicleType != VehicleType::Car;
+  // Volt: car routes load map altitudes too, for the EV energy model (routing::volt::GetRouteEnergyProfile). Car
+  // routing weights ignore them (GetCarClimbPenalty is 1), so the chosen route does not change.
+  bool const loadAltitudes = true;
 
   std::unique_ptr<IRouter> router;
   std::unique_ptr<AbsentRegionsFinder> absentFinder;

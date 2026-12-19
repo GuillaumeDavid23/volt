@@ -220,7 +220,7 @@ class EnergyLabFragment : Fragment() {
         if (check == null || capacity == null) return lines + getString(R.string.volt_energy_lab_check_none)
         lines += getString(
             R.string.volt_energy_lab_check,
-            (check.evaluate(capacity)).name,
+            (check.evaluate(capacity, p.throughputFullKwh)).name,
             check.levels.joinToString(" · ") { "$it %" }.ifEmpty { "—" },
         )
         val fit = check.fit() ?: return lines

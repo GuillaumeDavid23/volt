@@ -309,10 +309,14 @@ class VoltVehicleFragment : Fragment() {
         val obd = VoltSetup.obdProvider ?: return null
         if (VoltSetup.simulator != null) return null
         return when (VoltSetup.energyCheckResult()) {
-            EnergyCheck.Result.COLLECTING -> getString(
-                R.string.volt_dash_energy_check,
-                (obd.energyCheck?.samples?.size ?: 0).coerceAtMost(EnergyCheck.MIN_LEVELS),
-            )
+            EnergyCheck.Result.COLLECTING -> {
+                val levels = obd.energyCheck?.samples?.size ?: 0
+                if (levels >= EnergyCheck.MIN_LEVELS) {
+                    getString(R.string.volt_dash_energy_check_throughput)
+                } else {
+                    getString(R.string.volt_dash_energy_check, levels)
+                }
+            }
 
             EnergyCheck.Result.INCONSISTENT -> getString(R.string.volt_dash_energy_check_failed)
 

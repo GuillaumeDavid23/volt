@@ -33,6 +33,7 @@
   <string name="volt_dash_temp_value">%1$d °C</string>
   <string name="volt_dash_note">Autonomie calculée par VoltNav, pas celle affichée par la voiture.</string>
   <string name="volt_dash_energy_check">VoltNav vérifie encore l’énergie lue par l’adaptateur OBD2 (%1$d relevé(s) sur 3). En attendant, il l’estime à partir du niveau de batterie.</string>
+  <string name="volt_dash_energy_check_throughput">VoltNav a lu l’énergie à assez de niveaux et la compare maintenant à l’énergie mesurée par tension × courant en roulant. En attendant, il l’estime à partir du niveau de batterie.</string>
   <string name="volt_dash_energy_check_failed">Sur cette voiture, l’énergie lue par l’adaptateur OBD2 ne suit pas le niveau de batterie : VoltNav ne l’utilise pas.</string>
   <string name="volt_field_note">Noter les valeurs du tableau de bord</string>
   <string name="volt_field_note_hint">Saisissez ce que la voiture affiche maintenant. Laissez vide ce qui n’est pas affiché. Enregistré avec toutes les valeurs OBD2 de cet instant, sans position ni adresse.</string>

@@ -226,11 +226,18 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     @Volatile
     var usableCapacityKwh: Double? = null
 
+    /**
+     * Energy of 100 points of level measured on this car by voltage × current ([EnergyCheck.evaluate]); null while
+     * not measured, which keeps the remaining-energy signal out of the calculations.
+     */
+    @Volatile
+    var throughputFullKwh: Double? = null
+
     /** Whether the remaining energy read on this car passed [EnergyCheck] and may replace level × capacity. */
     val energyValidated: Boolean
         get() {
             val capacity = usableCapacityKwh ?: return false
-            return energyCheck?.evaluate(capacity) == EnergyCheck.Result.VALIDATED
+            return energyCheck?.evaluate(capacity, throughputFullKwh) == EnergyCheck.Result.VALIDATED
         }
 
     private var lastEnergySampleMs = Long.MIN_VALUE

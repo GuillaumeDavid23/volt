@@ -27,7 +27,22 @@ class EnergyCheckTest {
     @Test
     fun threeLevelsTwentyPointsApartValidate() {
         assertEquals(EnergyCheck.Result.COLLECTING, check(38.0, 45.0, 52.0).evaluate(capacity)) // 14 points only
-        assertEquals(EnergyCheck.Result.VALIDATED, check(38.0, 55.0, 80.0).evaluate(capacity))
+        assertEquals(EnergyCheck.Result.VALIDATED, check(38.0, 55.0, 80.0).evaluate(capacity, 35.58))
+    }
+
+    @Test
+    fun aPlausibleLineIsNotEnoughWithoutTheVoltageTimesCurrentMeasurement() {
+        // Field trip of 19/12/2026 (e-208): 72.35 -> 62.16 % took 4.66 kWh by voltage x current (45.8 kWh per 100
+        // points) while the signal read 26.66 -> 22.73 kWh (about 38.6 kWh per 100 points): not the usable energy.
+        val field = check(42.0, 62.0, 72.0) { s -> 0.386 * s - 1.27 }
+        assertEquals(EnergyCheck.Result.COLLECTING, field.evaluate(capacity))
+        assertEquals(EnergyCheck.Result.INCONSISTENT, field.evaluate(capacity, 45.8))
+        assertEquals(
+            EnergyCheck.Result.VALIDATED,
+            check(38.0, 55.0, 80.0) { s ->
+                s / 100 * 45.8
+            }.evaluate(capacity, 45.8),
+        )
     }
 
     @Test
@@ -65,8 +80,8 @@ class EnergyCheckTest {
     @Test
     fun aLaterInconsistentPairWithdrawsTheValidation() {
         val ok = check(38.0, 55.0, 80.0)
-        assertEquals(EnergyCheck.Result.VALIDATED, ok.evaluate(capacity))
-        assertEquals(EnergyCheck.Result.INCONSISTENT, ok.with(55.0, 30.0).evaluate(capacity))
+        assertEquals(EnergyCheck.Result.VALIDATED, ok.evaluate(capacity, 35.58))
+        assertEquals(EnergyCheck.Result.INCONSISTENT, ok.with(55.0, 30.0).evaluate(capacity, 35.58))
     }
 
     @Test
@@ -107,6 +122,10 @@ class EnergyCheckTest {
             now += 61_000
             p.pollOnce()
         }
+        assertFalse("not without the voltage × current cross-check", p.energyValidated)
+        p.throughputFullKwh = 35.58
+        now += 61_000
+        p.pollOnce()
         assertTrue(p.energyValidated)
         assertEquals(80.0 / 100 * 35.58, p.lastBattery!!.energyKwh!!, 0.05)
         assertEquals(3, stored.last().samples.size)

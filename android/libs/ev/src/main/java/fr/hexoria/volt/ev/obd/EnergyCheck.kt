@@ -42,15 +42,24 @@ data class EnergyCheck(
     val spreadPoints: Double
         get() = (samples.values.maxOfOrNull { it.first } ?: 0.0) - (samples.values.minOfOrNull { it.first } ?: 0.0)
 
-    /** Result for a vehicle of [usableCapacityKwh] (new battery). */
-    fun evaluate(usableCapacityKwh: Double): Result {
+    /**
+     * Result for a vehicle of [usableCapacityKwh] (new battery). [throughputFullKwh]: energy of 100 points of level
+     * measured on this car by pack voltage × current over real level drops, null while not measured. A straight,
+     * plausible line is not enough: on the e-208 of the field tests (19/12/2026) the signal rose 3.9 kWh while
+     * voltage × current measured 4.66 kWh over the same 10.2 points (45.8 kWh per 100 points), so the signal is not
+     * the usable energy. It is validated only when it agrees with that measurement within [MAX_THROUGHPUT_GAP].
+     */
+    @JvmOverloads
+    fun evaluate(usableCapacityKwh: Double, throughputFullKwh: Double? = null): Result {
         if (samples.size < MIN_LEVELS || spreadPoints < MIN_SPREAD_POINTS) return Result.COLLECTING
         val f = fit() ?: return Result.COLLECTING
         val full = f.pointsToFullKwh ?: return Result.COLLECTING
         val fits = f.maxResidualKwh <= maxResidualKwh(usableCapacityKwh)
         val plausible = full in usableCapacityKwh * MIN_FULL_SHARE..usableCapacityKwh * MAX_FULL_SHARE &&
             abs(f.interceptKwh ?: return Result.COLLECTING) <= usableCapacityKwh * MAX_ZERO_SHARE
-        return if (fits && plausible) Result.VALIDATED else Result.INCONSISTENT
+        if (!fits || !plausible) return Result.INCONSISTENT
+        val measured = throughputFullKwh?.takeIf { it.isFinite() && it > 0 } ?: return Result.COLLECTING
+        return if (abs(full - measured) <= measured * MAX_THROUGHPUT_GAP) Result.VALIDATED else Result.INCONSISTENT
     }
 
     /**
@@ -170,6 +179,9 @@ data class EnergyCheck(
         const val MIN_FULL_SHARE = 0.5
         const val MAX_FULL_SHARE = 1.05
         const val MAX_ZERO_SHARE = 0.15
+
+        /** Largest gap between the signal's full-battery energy and the voltage × current measurement. */
+        const val MAX_THROUGHPUT_GAP = 0.08
 
         /** About one and a half points of level: the reading of the level and of the energy are 1 point apart. */
         private const val RESIDUAL_SHARE = 0.015

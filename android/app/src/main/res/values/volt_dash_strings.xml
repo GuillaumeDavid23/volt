@@ -33,6 +33,7 @@
   <string name="volt_dash_temp_value">%1$d °C</string>
   <string name="volt_dash_note">Range calculated by VoltNav, not the one shown by the car.</string>
   <string name="volt_dash_energy_check">VoltNav is still checking the energy read by the OBD2 adapter (%1$d of 3 readings). Until then it estimates it from the battery level.</string>
+  <string name="volt_dash_energy_check_throughput">VoltNav has read the energy at enough levels and now compares it with the energy measured by voltage × current while driving. Until then it estimates it from the battery level.</string>
   <string name="volt_dash_energy_check_failed">On this car, the energy read by the OBD2 adapter does not follow the battery level: VoltNav does not use it.</string>
   <string name="volt_field_note">Note the dashboard values</string>
   <string name="volt_field_note_hint">Type what the car shows now. Leave a field empty if it is not shown. Saved with every OBD2 value of this moment, without position or address.</string>

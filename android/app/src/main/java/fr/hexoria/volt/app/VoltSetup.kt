@@ -481,7 +481,7 @@ object VoltSetup {
     fun energyCheckResult(): EnergyCheck.Result? {
         val obd = obdProvider ?: return null
         val capacity = obd.usableCapacityKwh ?: return null
-        return obd.energyCheck?.evaluate(capacity)
+        return obd.energyCheck?.evaluate(capacity, obd.throughputFullKwh)
     }
 
     fun readingsStore(context: Context): ObdReadingsStore =

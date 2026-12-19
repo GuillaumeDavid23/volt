@@ -32,7 +32,8 @@ class EnergyCheckFitTest {
         assertEquals(41.93, fit.pointsToFullKwh!!, 0.01)
         assertEquals(5.33, fit.zeroEnergySocPercent!!, 0.05)
         assertEquals(EnergyCheck.Interpretation.BOTTOM_RESERVE_EXCLUDED, fit.interpretation(usable))
-        assertEquals(EnergyCheck.Result.VALIDATED, c.evaluate(usable))
+        assertEquals(EnergyCheck.Result.COLLECTING, c.evaluate(usable))
+        assertEquals(EnergyCheck.Result.VALIDATED, c.evaluate(usable, 41.93))
     }
 
     @Test
@@ -42,7 +43,9 @@ class EnergyCheckFitTest {
         val fit = c.fit()!!
         assertEquals(35.99, fit.pointsToFullKwh!!, 0.01)
         assertEquals(EnergyCheck.Interpretation.PROPORTIONAL, fit.interpretation(usable))
-        assertEquals(EnergyCheck.Result.VALIDATED, c.evaluate(usable))
+        // Validated only if voltage × current agrees; the field measurement of 19/12 (45.8 kWh) rules it out.
+        assertEquals(EnergyCheck.Result.VALIDATED, c.evaluate(usable, 35.99))
+        assertEquals(EnergyCheck.Result.INCONSISTENT, c.evaluate(usable, 45.8))
     }
 
     @Test

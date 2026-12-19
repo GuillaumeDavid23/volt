@@ -2,7 +2,7 @@
 
 Un seul protocole pour la journée d'essai : Bluetooth OBD2, Android Auto, navigation, précision énergétique et télémétrie. Il remplace, pour cette version, `ROAD_TEST_CHECKLIST.md` et `OBD2_RECONNECT_TEST_S26.md` (dont il reprend les étapes).
 
-- **APK** : `VoltNav-ALPHA452-consolidee-b3cc9295-arm64.apk` (versionCode 30507697, SHA-256 `5dc1bee5344652b03b5b3f8aecd336c27a7ca6d3f44ebcb235fe151c38bfcf36`), dossier projet `alpha45/integration/apk/`.
+- **APK** : `VoltNav-ALPHA452-routage-36b94db2-arm64.apk` (versionCode 30507718, SHA-256 `c67ca560a34c273ec93333a96303eb6a4702e2c4f7f527bf650b0a60b7367c74`), dossier projet `alpha45/integration/apk/`. Elle contient le routage corrigé du fil Maps (demi-tours, longue distance).
 - **Matériel** : S26 Ultra, e-208 (2020), boîtier Vgate « Android-Vlink » (Bluetooth classique), câble Android Auto.
 - **Durée** : ~45 min à l'arrêt (bloc B) + un trajet d'au moins 30 min avec Android Auto (blocs C à E), idéalement un second trajet avec une recharge prévue.
 - **Ce qui est déjà acquis avant l'essai** : tout est **développé** et couvert par 1 413 tests unitaires ; rien de cette version n'est encore **validé en voiture** ni **dans Android Auto**. Les colonnes « Niveau » disent ce que l'essai doit faire passer à V (voiture) ou AA (Android Auto).
@@ -48,6 +48,7 @@ Choisir une destination à 30-60 km dont l'arrivée prévue est au-dessus de la 
 | C3 | Brancher Android Auto, lancer le guidage | VoltNav dans le lanceur ; ligne d'étape (manœuvre, distance, rue) ; heure d'arrivée cohérente avec le téléphone | AA |
 | C4 | Écran AA : Domicile/Travail, recherche, arrêt du guidage | Domicile/Travail seulement s'ils sont enregistrés ; aucun plantage | AA |
 | C5 | Téléphone pendant le guidage (portrait puis paysage) | Bandeau lisible, vitesse et commandes sans chevauchement ; batterie à l'arrivée visible ; volet déplié sous le bandeau | V |
+| C5b | Si le trajet passe par un terre-plein ou une brèche (type Abbeville D928) | Pas de demi-tour improbable proposé ; détour raisonnable par un giratoire | V |
 | C6 | Sortir volontairement de l'itinéraire une fois | Recalcul rapide, guidage jamais interrompu, arrivée prévue mise à jour | V, AA |
 | C7 | Arrêt contact coupé 2 min en cours de trajet (= ex-étape 8 OBD2) | Guidage conservé ; niveau marqué « estimé » pendant la coupure ; lecture OBD2 reprise dès qu'on roule | V, AA |
 | C8 | Écouter la voix sur 2-3 manœuvres | Annonces à temps, pas de doublon | V |

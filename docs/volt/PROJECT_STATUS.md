@@ -1,6 +1,6 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 19/12/2026, Alpha 4.5.2 consolidée.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 19/12/2026 15h20 (Paris), Alpha 4.5.2 avec routage.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
@@ -10,9 +10,9 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 | | |
 |---|---|
-| Version de référence | **Alpha 4.5.2 consolidée** : commit `b3cc9295` (4.5.1 `8f9910dc` + reconnexion OBD2 de la PR 73), branche `claude/project-thread-gm7j0x` (PR 69) |
-| APK de référence | `VoltNav-ALPHA452-consolidee-b3cc9295-arm64.apk`, versionCode 30507697, SHA-256 `5dc1bee5344652b03b5b3f8aecd336c27a7ca6d3f44ebcb235fe151c38bfcf36` (fichiers du projet, `alpha45/integration/apk/`) ; tests 1413 verts |
-| Version précédente | Alpha 4.5.1 `8f9910dc` (vc 30507590, SHA-256 `a6f0a890…221c`) : pré-release GitHub brouillon publiée depuis le PC, base des APK de test de rotation de clé |
+| Version de référence | **Alpha 4.5.2 avec routage** : commit `36b94db2` = 4.5.1 `8f9910dc` (D2/D6) + reconnexion OBD2 (PR 73, `b3cc9295`) + correctifs de routage C++ du fil Maps (PR 70 `cca3b048`), branche `claude/project-thread-gm7j0x` (PR 69) |
+| APK de référence | `VoltNav-ALPHA452-routage-36b94db2-arm64.apk`, versionCode 30507718, SHA-256 `c67ca560a34c273ec93333a96303eb6a4702e2c4f7f527bf650b0a60b7367c74` (fichiers du projet, `alpha45/integration/apk/`). Bibliothèques natives entièrement recompilées : `liborganicmaps.so` Build ID `8e110c18…` (avant : `38b1abd2`), version non strippée à côté de l'APK. Tests : 1413 JVM/Robolectric verts (Kotlin inchangé depuis b3cc9295) + `routing_tests` complet vert sur 36b94db2. Contrôles de l'APK : marqueurs OBD2 (journal rfcomm), D2/D6 (`detourCheckAllowed`, `SHORTFALL_TOLERANCE_PERCENT`) et routage (journaux « VoltNav detour bound ») présents ; `release_guard verify-apk` OK |
+| Versions précédentes | 4.5.2 sans routage `b3cc9295` (vc 30507697, SHA-256 `5dc1bee5…cf36`) et 4.5.1 `8f9910dc` (vc 30507590) : rangées dans `obsoletes/`. Aucune pré-release GitHub publiée pour elles |
 | Branche d'intégration | `claude/project-thread-gm7j0x` : toute correction finalisée y entre ; une seule APK de référence par version |
 | main | Inchangée depuis l'Alpha 2. Aucune fusion dans main sans validation de Guillaume |
 
@@ -23,11 +23,12 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 | Domaine | Contenu | Niveau |
 |---|---|---|
 | Interface A3 hybride | Accueil, recherche, fiche lieu, préparation, comparaison, chronologie, guidage, recharge, garage, réglages, dialogues ; finition 4.5.1 + stabilisation | D T ; E partiel (campagnes Alpha 4) ; A sur 89449aa6 seulement |
+| Routage C++ (fil Maps) | Demi-tours au bout des terre-pleins (120 s) et dans les brèches (40 s), fin du CHECK de directions_engine, 3 meilleurs candidats longue distance, détour borné du profil intelligent (non par défaut) | D T (routing_tests) ; banc bureau ; E et V à faire (Abbeville nord, trajet > 300 km) |
 | Planificateur électrique | Arrêts, réserve souhaitée / stricte, choix Hesdin (deux boutons), D2 (détours revérifiés à chaque plan), D6 (tolérance 0,5 point) | D T ; banc moteur réel (420 combinaisons) |
 | Énergie | Modèle energy-2.0, profils e-208 2020 et Kona 48 kWh sourcés, météo MET Norway, comparaison départ / arrivée (labo, debug) | D T ; V à faire |
 | OBD2 | Assistant 3 étapes, tableau de bord, décodeur e-208, lecture seule ; reconnexion automatique (4.5.2) | D T ; A partiel (Vgate 17/12) ; reconnexion : essai S26 à faire |
 | Confidentialité Play | PR 72 : éditeur OSM retiré, HTTPS, config distante, météo facultative, politique dans Réglages | D T ; capture réseau réelle à faire |
-| Télémétrie de test | Serveur VPS https://volt.hexoria.fr/telemetrie/, rapports de plantage | En service, bout en bout validé sur S26 le 18/12 |
+| Télémétrie de test | Serveur VPS https://volt.hexoria.fr/telemetrie/, rapports de plantage | En service, bout en bout validé sur S26 le 18/12 ; contrôlée après la mise en ligne du site (19/12 14h06 UTC) ; premier envoi réel du S26 depuis la bascule à confirmer |
 | Android Auto | Écrans existants, ligne d'étape, Domicile/Travail | D T ; AA réel à valider |
 
 ### Expérimentales
@@ -37,9 +38,9 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 ### Prévues
 
-- Alpha 4.5.2 (reconnexion OBD2) puis essais routiers.
+- Essais routiers de la 4.5.2 : protocole unique `docs/volt/TERRAIN_ALPHA452.md`.
 - Mises à jour automatiques et signature privée (PR 74, étude) : continuent sans bloquer les livraisons.
-- Site officiel (PR 71) : mise en ligne autorisée le 19/12, en cours.
+- Site officiel (PR 71) : **en ligne** depuis le 19/12 14h06 UTC (c351feed, conteneur `voltnav-site`), 12 contrôles sur 12 OK.
 - Stratégies Rapide / Équilibré / Confort et optimisation par borne : Alpha 5, non commencé.
 
 ## 3. Branches et PR actives
@@ -48,41 +49,42 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 |---|---|---|---|---|
 | 69 | `claude/project-thread-gm7j0x` | `claude/project-thread-0rzviz` | **Intégration Alpha 4.5.x** | Brouillon, tête de référence |
 | 73 | `claude/project-thread-vv12bs` | 69 | Reconnexion OBD2 | Intégrée dans la branche 69 pour la 4.5.2 (avance rapide) |
-| 74 | `claude/project-thread-lh3xhl` | 69 | Mises à jour automatiques et clé privée (`docs/volt/UPDATES.md`, `UPDATES_KEYS.md`) | Brouillon (fa2292de) ; option clé privée K1 + rotation validée par Guillaume le 19/12 sous réserve de l'essai émulateur |
-| 71 | `claude/project-thread-q35t5s` | main | Site officiel | Brouillon ; mise en ligne VPS en cours (c351feed) |
+| 74 | `claude/project-thread-lh3xhl` | 69 | Mises à jour automatiques et clé privée (`docs/volt/UPDATES.md`, `UPDATES_KEYS.md`) | Brouillon (fa2292de) ; clés K1/M1 créées sur le PC (19/12), éléments publics dans `android/app/update-keys/` ; rotation essayée sur émulateur : OK avec une **version pont** (K0 garde la capacité permission), à reporter dans la PR |
+| 71 | `claude/project-thread-q35t5s` | main | Site officiel | Brouillon ; c351feed en ligne sur le VPS |
 | 72 | `claude/project-thread-tq7v16` | 69 | Confidentialité | Intégrée dans la 4.5.1 (76e98df2) |
-| 70 | `claude/project-thread-ewlifn` | integration/alpha-3 | Cartes et routage | **Fil Maps indépendant** |
+| 70 | `claude/project-thread-ewlifn` | integration/alpha-3 | Cartes et routage | **Fil Maps indépendant** ; lot routage cca3b048 intégré dans la 4.5.2 (36b94db2) |
 | 59 | `claude/project-thread-0rzviz` | integration/alpha-3 | Alpha 4 | Brouillon, base de la 69 |
 | 68 | `claude/project-thread-9kuf8b` | 59 | Télémétrie (image) | Brouillon, déjà déployé sur le VPS |
 | 50 | `claude/project-thread-ex02pm` | integration/alpha-3 | Trafic (licences Bison Futé) | En attente de licences |
 
 ## 4. Bugs connus et priorités
 
-1. **Signature** : toutes les APK livrées sont signées avec la clé debug publique héritée de MAPS.ME (audit PR 74). Bloquant pour toute diffusion hors proches ; une clé privée est à créer hors dépôt.
+1. **Signature** : toutes les APK livrées sont encore signées avec la clé debug publique héritée de MAPS.ME. La clé privée K1 existe (empreinte `83a854f4…ac6b5f`) ; bascule après la confirmation par Guillaume de sa sauvegarde des secrets, via une version pont.
 2. **Cartes** servies par Organic Maps (licence) : traité par le fil Maps.
 3. **Planificateur**, défauts non codés (audit `docs/volt/reviews/PLANNER_AUDIT.md`) : D3 marges relevées globalement, D5 appoint final contradictoire (10 % contre 15 %), D4 une borne injoignable abandonne le trajet (5 échecs restants), D1 aires du sens opposé, D7 plan fait sur un autre chemin que le contrôle.
 4. **OBD2** : causes du désappairage forcé non tranchées (H1-H5 de `docs/volt/reviews/OBD2_BLUETOOTH_AUDIT.md`) ; recalcul du plan au retour des mesures non fait.
-5. **Guidage** : en paysage sur un écran de 320 dp de haut à 200 %, la ligne batterie cède au bandeau (choix assumé).
+5. **Télémétrie** : après un refus anticipé (401), la requête suivante sur la même connexion peut recevoir 501 (corps non lu). Correctif validé par Guillaume, sans redéploiement.
+6. **Guidage** : en paysage sur un écran de 320 dp de haut à 200 %, la ligne batterie cède au bandeau (choix assumé).
 
 ## 5. Tests réalisés et validations terrain restantes
 
-- Tests automatiques : 1413 (libs/ev, app Robolectric, libs/car) verts sur b3cc9295 ; ktlint et detekt verts.
+- Tests automatiques : 1413 (libs/ev, app Robolectric, libs/car) verts sur b3cc9295 (Kotlin identique dans 36b94db2) ; routing_tests complet vert sur 36b94db2 ; ktlint et detekt verts.
 - Captures Robolectric : `docs/design/alpha45/review-final/` (1048 + 278 paires avant/après 4.5.1 + stabilisation).
 - Émulateur : campagne unique avec carte réelle **à faire** (PC), protocole `campagne-pc/CAMPAGNE_GROUPEE_RECONNEXION.md` ; rotation de clé TEST ; capture réseau PR 72.
-- Téléphone S26 et voiture : **essai terrain unique** sur la 4.5.2 (`docs/volt/TERRAIN_ALPHA452.md`) : Bluetooth OBD2 (reprend les 9 étapes de `OBD2_RECONNECT_TEST_S26.md`), Android Auto, navigation, recharge (Hesdin, réserve), précision énergétique (labo « Prévision au départ et arrivée réelle »), télémétrie. Kona : pas de voiture à l'essai.
+- Téléphone S26 et voiture : **essai terrain unique** sur la 4.5.2 avec routage (`docs/volt/TERRAIN_ALPHA452.md`) : Bluetooth OBD2 (reprend les 9 étapes de `OBD2_RECONNECT_TEST_S26.md`), Android Auto, navigation, recharge (Hesdin, réserve), précision énergétique (labo « Prévision au départ et arrivée réelle »), télémétrie. Kona : pas de voiture à l'essai.
 
 ## 6. Décisions en attente de Guillaume
 
 - D3 (réserve par tronçon au lieu du relèvement global) et D5 (seuil de l'appoint final, touche Hesdin) : changements d'algorithme.
-- Clé privée : Guillaume tape lui-même les commandes de `UPDATES_KEYS.md` §4 sur son PC (jamais dans le cloud), après l'essai de rotation ; accord de principe pour héberger les mises à jour sur le VPS (`/srv/voltnav-updates`).
+- Clé privée : créée sur son PC le 19/12 (secrets protégés DPAPI, sauvegarde AES-256 testée, copie NAS) ; il recopie les 4 secrets dans son gestionnaire à son retour (seule action physique), puis bascule par version pont. Accord de principe pour héberger les mises à jour sur le VPS (`/srv/voltnav-updates`).
 - Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@volt.hexoria.fr, empreintes de signature pour `assetlinks.json`.
 - Play : formulaire Sécurité des données après la capture réseau ; bascule du partage vers les liens VoltNav après mise en ligne de `/l/`.
 - Licences Bison Futé Action B/C (trafic).
 
 ## 7. Feuille de route
 
-1. Alpha 4.5.2 : APK de référence, puis campagne émulateur unique (carte réelle) et essais S26 / voiture.
-2. Site en ligne (c351feed) avec les captures 4.5.1, puis démonstrateur régénéré avec D2.
+1. Alpha 4.5.2 avec routage : campagne émulateur unique (carte réelle, Abbeville nord, > 300 km) et essais S26 / voiture (`TERRAIN_ALPHA452.md`).
+2. Site : relecture des pages légales en ligne, captures 4.5.1, puis démonstrateur régénéré avec D2.
 3. Capture réseau et dossier Play interne (proches).
 4. Planificateur : D4 puis D3 / D5 selon arbitrage ; intégration des correctifs moteur éprouvés transmis par le fil Maps.
 5. Mises à jour automatiques et signature privée.

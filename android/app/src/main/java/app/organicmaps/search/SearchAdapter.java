@@ -146,7 +146,7 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
       UiUtils.setTextAndHideIfEmpty(mDescription, mResult.description.description);
       mRegion.setText(mResult.getFormattedAddress(mRegion.getContext()));
       UiUtils.setTextAndHideIfEmpty(mDistance, mResult.description.distance.toString(mFrame.getContext()));
-      // VoltNav (A3): hexagonal badge for car chargers, pin otherwise.
+      // VoltNav (A3): hexagonal badge for car chargers, category glyph otherwise; Volt state colors above.
       VoltSearchResultRow.bindIcon(mIcon, mResult.description.localizedFeatureType);
     }
 
@@ -164,12 +164,12 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
           final String string = resources.getString(R.string.closes_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_yellow));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_warning));
         }
         else
         {
           UiUtils.setTextAndShow(mOpen, resources.getString(R.string.editor_time_open));
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_green));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_success));
         }
       }
       case SearchResult.OPEN_NOW_NO ->
@@ -180,12 +180,12 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
           final String string = resources.getString(R.string.opens_in, time);
 
           UiUtils.setTextAndShow(mOpen, string);
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_red));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_danger));
         }
         else
         {
           UiUtils.setTextAndShow(mOpen, resources.getString(R.string.closed));
-          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.base_red));
+          mOpen.setTextColor(ContextCompat.getColor(mSearchFragment.getContext(), R.color.volt_danger));
         }
       }
       default -> UiUtils.hide(mOpen);

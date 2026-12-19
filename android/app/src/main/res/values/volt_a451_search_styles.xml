@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Alpha 4.5.1 search sheet tabs: sentence case, so « Catégories » keeps one word at 320 dp and font × 2. -->
+  <style name="Volt.A451.SearchTabText" parent="MwmTextAppearance.Body3">
+    <item name="android:textAllCaps">false</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:textColor">?android:textColorSecondary</item>
+  </style>
+</resources>

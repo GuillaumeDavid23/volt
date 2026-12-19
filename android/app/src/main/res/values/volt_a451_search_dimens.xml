@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Search glyph of the search sheet's field: narrower than its 40 dp slot so « Recherche » fits at font × 2. -->
+  <dimen name="volt_a451_search_glyph">32dp</dimen>
+</resources>

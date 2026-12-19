@@ -5,6 +5,11 @@
   xmlns:tools="http://schemas.android.com/tools"
   style="@style/MwmWidget.TextView.Search"
   android:textAlignment="viewStart"
+  android:singleLine="false"
+  android:maxLines="2"
+  android:ellipsize="end"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingBottom="@dimen/volt_space_s"
   app:drawableStartCompat="@drawable/ic_search_recent"
   app:drawableTint="@color/volt_on_surface_secondary"
   tools:text="Some recent query"/>

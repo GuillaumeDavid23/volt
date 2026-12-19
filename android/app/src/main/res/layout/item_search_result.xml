@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VoltNav (A3 hybrid): icon (hexagon for car chargers, pin otherwise, VoltSearchResultRow), title with the
-     distance on its right, category, address. -->
+<!-- VoltNav (A3 hybrid): icon (hexagon for car chargers, category glyph on a tile otherwise, VoltSearchResultRow),
+     title with the distance on its right, category with the opening state, address. -->
 <RelativeLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:tools="http://schemas.android.com/tools"
+  xmlns:app="http://schemas.android.com/apk/res-auto"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
   android:background="?selectableItemBackground"
@@ -18,7 +19,7 @@
       android:layout_width="@dimen/volt_search_result_icon"
       android:layout_height="@dimen/volt_search_result_icon"
       android:layout_alignParentStart="true"
-      android:layout_centerVertical="true"
+      android:layout_alignParentTop="true"
       android:layout_marginEnd="@dimen/volt_space_m"
       android:padding="@dimen/volt_space_s"
       android:scaleType="fitCenter"
@@ -48,33 +49,40 @@
       android:textAppearance="@style/Volt.TextAppearance.RowTitle"
       android:textColor="@color/volt_on_surface"
       android:ellipsize="end"
-      android:maxLines="2"
+      android:maxLines="3"
       tools:text="Long long title that wraps to multiple lines"/>
 
-  <TextView
-      android:id="@+id/description"
-      android:textAlignment="viewStart"
-      android:layout_width="wrap_content"
+  <!-- Category and opening state side by side; one under the other when the category would be cut. -->
+  <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+      android:id="@+id/volt_result_meta"
+      android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_toEndOf="@id/volt_result_icon"
       android:layout_below="@id/title"
-      android:layout_toStartOf="@id/open"
-      android:layout_marginEnd="@dimen/margin_half"
       android:layout_marginTop="@dimen/margin_quarter"
-      android:fontFamily="@font/organic_maps_emoji"
-      android:textAppearance="@style/Volt.TextAppearance.RowSummary"
-      android:maxLines="2"
-      android:ellipsize="end"
-      tools:text="Hotel \u2022 \u2605\u2605\u2605\u2605\u2605"/>
+      app:voltStackOnEllipsis="true">
 
-  <TextView
-      android:id="@+id/open"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_alignParentEnd="true"
-      android:layout_alignTop="@id/description"
-      android:text="@string/closed"
-      android:textAppearance="@style/Volt.TextAppearance.Label" />
+    <TextView
+        android:id="@+id/description"
+        android:textAlignment="viewStart"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="@font/organic_maps_emoji"
+        android:textAppearance="@style/Volt.TextAppearance.RowSummary"
+        android:maxLines="3"
+        android:ellipsize="end"
+        tools:text="Hotel \u2022 \u2605\u2605\u2605\u2605\u2605"/>
+
+    <TextView
+        android:id="@+id/open"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/margin_half"
+        android:text="@string/closed"
+        android:fontFamily="sans-serif-medium"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+  </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
   <TextView
       android:id="@+id/region"
@@ -82,7 +90,7 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_toEndOf="@id/volt_result_icon"
-      android:layout_below="@id/description"
+      android:layout_below="@id/volt_result_meta"
       android:layout_alignParentEnd="true"
       android:layout_marginTop="@dimen/margin_quarter"
       android:textAppearance="@style/Volt.TextAppearance.RowSummary"

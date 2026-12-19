@@ -466,15 +466,22 @@ RouteWeight IndexGraph::GetPenalties(EdgeEstimator::Purpose purpose, Segment con
   {
     weightPenalty += m_estimator->GetUTurnPenalty(purpose);
   }
-  else if (u.GetFeatureId() != v.GetFeatureId() &&
-           (IsReversal(u, v) || (purpose == EdgeEstimator::Purpose::Weight && IsUTurnViaConnector(u, v))))
+  else if (u.GetFeatureId() != v.GetFeatureId() && IsReversal(u, v))
   {
     // VoltNav: turning back onto another road, e.g. from one carriageway to the other at the tip of a
-    // median or through a short gap in it, is a U-turn too. Without this it cost no more than a turn and routes
-    // used such tips and gaps.
+    // median, is a U-turn too. Without this it cost no more than a turn and routes used such tips.
     // A route preference only: when the route keeps such a U-turn, its ETA is not lengthened.
     if (purpose == EdgeEstimator::Purpose::Weight)
       weightPenalty += m_estimator->GetUTurnPenalty(purpose);
+  }
+  else if (u.GetFeatureId() != v.GetFeatureId() && purpose == EdgeEstimator::Purpose::Weight &&
+           IsUTurnViaConnector(u, v))
+  {
+    // VoltNav: a gap in a median is built for turning back, so it costs less than a tip: enough to avoid
+    // gaps used to save a few seconds, not to send the route across town when the destination is on the
+    // other carriageway.
+    double constexpr kGapShareOfUTurn = 1.0 / 3.0;
+    weightPenalty += kGapShareOfUTurn * m_estimator->GetUTurnPenalty(purpose);
   }
   else if (u.GetFeatureId() != v.GetFeatureId())
   {

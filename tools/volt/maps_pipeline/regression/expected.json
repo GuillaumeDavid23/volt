@@ -1,5 +1,5 @@
 {
-  "_doc": "Attendus de routes.tsv. dist_km = [min, max]. no_reversal = aucun retour en arrière (>150 degrés) hors giratoire. Mesurés le 19/12/2026 sur les cartes VoltNav 261218 et Organic Maps 261110, moteur avec la pénalité de demi-tour au bout d'un terre-plein et dans une brèche à sens unique. lille-barre : demi-tour nécessaire, gardé malgré la pénalité.",
+  "_doc": "Attendus de routes.tsv. dist_km = [min, max]. no_reversal = aucun retour en arrière (>150 degrés) hors giratoire. Mesurés le 19/12/2026 sur les cartes VoltNav 261218 et Organic Maps 261110, moteur avec la pénalité de demi-tour au bout d'un terre-plein et dans une brèche à sens unique (un tiers de la pénalité). lille-barre : demi-tour nécessaire, gardé malgré la pénalité.",
   "abbeville-nord": {
     "dist_km": [
       1.8,
@@ -83,5 +83,12 @@
       3.0
     ],
     "no_reversal": false
+  },
+  "arras-lille": {
+    "dist_km": [
+      53.0,
+      55.0
+    ],
+    "no_reversal": true
   }
 }

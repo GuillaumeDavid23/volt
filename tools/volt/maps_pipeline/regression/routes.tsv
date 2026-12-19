@@ -11,3 +11,4 @@ amiens-arras	somme-pdc	car	49.8942	2.2957	50.2910	2.7775	Amiens -> Arras (80->62
 z1-088	crash	car	48.81934	2.48628	48.10087	-1.79036	Val-de-Marne -> Ille-et-Vilaine : abandon CHECK directions_engine.cpp sur un demi-tour dans la même voie
 lille-ramponneau	breche	car	50.649283	3.072304	50.638595	3.056276	Lille, Square du Ramponneau -> rue Esquermoise : pas de demi-tour par la bretelle du boulevard Vauban
 lille-barre	breche	car	50.638087	3.052490	50.620553	3.067174	Lille, départ sur la mauvaise chaussée : le demi-tour légal par la rue de la Barre reste permis
+arras-lille	breche	car	50.2910	2.7775	50.6366	3.0635	Arras -> Lille : arrivée sur l autre chaussée, le demi-tour par la brèche reste préférable à la traversée de la ville

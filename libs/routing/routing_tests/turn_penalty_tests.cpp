@@ -792,7 +792,8 @@ UNIT_TEST(TurnPenalty_MedianGapIsUTurn)
   worldGraph = BuildMedianGapGraph(0.002 /* northLength */, true /* sideRoad */);
   double const leftTurn =
       GetEdgeWeight(worldGraph->GetIndexGraphForTests(kTestNumMwmId), gap, southbound, true /* isOutgoing */);
-  TEST_ALMOST_EQUAL_ABS(uTurn, leftTurn + uTurnPenalty, kWeightEps, ());
+  // A third of a U-turn: a gap is built for turning back.
+  TEST_ALMOST_EQUAL_ABS(uTurn, leftTurn + uTurnPenalty / 3.0, kWeightEps, ());
 }
 
 UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_MedianGapRoute)
@@ -815,8 +816,8 @@ UNIT_CLASS_TEST(RestrictionTest, TurnPenalty_MedianGapRoute)
   TestRestrictions(viaLoop, Algorithm::Result::OK, MakeFakeEnding(0, 0, start, *m_graph),
                    MakeFakeEnding(1, 2, finish, *m_graph), {}, *this);
 
-  // A loop minutes away: the gap stays usable.
-  Init(BuildMedianGapGraph(0.03 /* northLength */, false /* sideRoad */));
+  // A loop a minute away: the gap stays usable.
+  Init(BuildMedianGapGraph(0.01 /* northLength */, false /* sideRoad */));
   vector<m2::PointD> const viaGap = {start, {0.0001, -0.001}, {0.0001, 0}, {-0.0001, 0}, {-0.0001, -0.001}, finish};
   TestRestrictions(viaGap, Algorithm::Result::OK, MakeFakeEnding(0, 0, start, *m_graph),
                    MakeFakeEnding(1, 2, finish, *m_graph), {}, *this);

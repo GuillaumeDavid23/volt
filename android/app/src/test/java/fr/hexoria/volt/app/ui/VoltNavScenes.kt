@@ -87,6 +87,11 @@ object VoltNavScenes {
             val header = panel.findViewById<View>(R.id.line_frame).height
             sheet.translationY = if (expanded) 0f else (sheet.height - header).toFloat()
             VoltNavButtons.follow(a.window.decorView)
+            // As NavMenu with VoltNavPanelView.capSheet: the opened sheet stops under the banner.
+            if (expanded) {
+                val max = VoltNavPanelView.sheetMaxHeight(root, root.findViewById(R.id.volt_nav_banner_card))
+                if (max > 0 && sheet.height > max) sheet.layoutParams = sheet.layoutParams.apply { height = max }
+            }
         }
         return VoltScreenshots.capture(a.window.decorView)
     }

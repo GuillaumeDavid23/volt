@@ -2,5 +2,5 @@
 <!-- Alpha 4.5.1: brand-coloured button text (tonal, text buttons), greyed when the button is disabled. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
   <item android:color="@color/volt_on_surface_disabled" android:state_enabled="false" />
-  <item android:color="@color/volt_brand" />
+  <item android:color="@color/volt_brand_on_tonal" />
 </selector>

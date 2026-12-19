@@ -40,6 +40,7 @@
 
     <!-- Remaining time · distance: the distance goes to the next line rather than being cut. -->
     <fr.hexoria.volt.app.ui.VoltFlowRow
+      android:id="@+id/volt_nav_figures"
       android:layout_width="match_parent"
       android:layout_height="wrap_content">
 

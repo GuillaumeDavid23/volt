@@ -83,6 +83,8 @@ public class NavMenu implements DefaultLifecycleObserver
     mHeaderFrame.setOnClickListener(v -> toggleNavMenu());
     mHeaderFrame.addOnLayoutChangeListener((view, i, i1, i2, i3, i4, i5, i6, i7) -> setPeekHeight());
     mNavBottomSheetBehavior = BottomSheetBehavior.from(mActivity.findViewById(R.id.nav_bottom_sheet));
+    // Volt (stabilisation 4.5.1): the opened sheet stops under the manoeuvre banner.
+    VoltNavPanelView.capSheet(mActivity, mNavBottomSheetBehavior);
     mBottomSheetBackground = mActivity.findViewById(R.id.nav_bottom_sheet_background);
     mBottomSheetBackground.setOnClickListener(v -> collapseNavBottomSheet());
     mBottomSheetBackground.setVisibility(View.GONE);

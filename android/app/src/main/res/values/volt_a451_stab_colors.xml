@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Stabilisation 4.5.1: brand text on tonal (light blue) buttons and text buttons. volt_brand on its 12 % tint
+       is 3.9:1 by day; this darker blue reaches 5.8:1 (WCAG AA). -->
+  <color name="volt_brand_on_tonal">#FF0657B8</color>
+</resources>

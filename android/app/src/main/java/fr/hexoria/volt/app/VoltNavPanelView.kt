@@ -2,12 +2,14 @@ package fr.hexoria.volt.app
 
 import android.app.Activity
 import android.content.Intent
+import android.util.TypedValue
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import fr.hexoria.volt.app.ui.VoltEnergyStripView
 import fr.hexoria.volt.ev.nav.NavDisplay
 
@@ -47,6 +49,33 @@ object VoltNavPanelView {
         }
     }
 
+    /**
+     * Stabilisation 4.5.1: the opened commands stop under the manoeuvre banner instead of covering it on a small
+     * phone; their part scrolls. Kept up to date when the banner or the screen changes size.
+     */
+    @JvmStatic
+    fun capSheet(activity: Activity, behavior: BottomSheetBehavior<View>) {
+        val parent = activity.findViewById<View>(R.id.nav_bottom_sheet_coordinator) ?: return
+        val banner = activity.findViewById<View>(R.id.volt_nav_banner_card) ?: return
+        val update = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val max = sheetMaxHeight(parent, banner)
+            if (behavior.maxHeight != max) behavior.maxHeight = max
+        }
+        parent.addOnLayoutChangeListener(update)
+        banner.addOnLayoutChangeListener(update)
+    }
+
+    /** Room for the opened sheet under the banner, or -1 (no limit) while the banner is not laid out. */
+    @JvmStatic
+    fun sheetMaxHeight(parent: View, banner: View): Int {
+        if (parent.height == 0 || banner.height == 0 || !banner.isShown) return NO_LIMIT
+        val parentAt = IntArray(2).also { parent.getLocationInWindow(it) }
+        val bannerAt = IntArray(2).also { banner.getLocationInWindow(it) }
+        val bannerBottom = bannerAt[1] + banner.height - parentAt[1]
+        val gap = parent.resources.getDimensionPixelSize(R.dimen.volt_space_s)
+        return (parent.height - bannerBottom - gap).coerceAtLeast(0)
+    }
+
     /** Turns the « more » button over while the commands are open. */
     @JvmStatic
     fun onExpanded(root: View, expanded: Boolean) {
@@ -77,8 +106,9 @@ object VoltNavPanelView {
      * Alpha 4.5.1: keeps the collapsed panel within [maxHeight] (the room left under the banner and the speed) on
      * a short screen or with large fonts. The trio first drops the stop's name and distance and the destination
      * name (they stay in the commands part), then gives way to the one battery line « now → at arrival · planned »,
-     * then the charging time included leaves the time line. Only where the banner would be covered otherwise (a
-     * landscape phone 320 dp high at 200 %), the battery line goes too: the turn comes first.
+     * then the charging time included leaves the time line, then the remaining time and distance (they stay in the
+     * commands part) so the battery line keeps its place next to the arrival time. Only where the banner would still
+     * be covered (none of the captured screens), the battery line goes too: the turn comes first.
      * The level now keeps its source and the later levels stay marked as planned at every step.
      */
     @JvmStatic
@@ -115,7 +145,7 @@ object VoltNavPanelView {
             root,
             panel?.takeIf {
                 (energy == NavDisplay.EnergyLayout.SIMPLE && level < LEVEL_TIME) ||
-                    (trio && level in LEVEL_LINE..LEVEL_TIGHT)
+                    (trio && level in LEVEL_LINE..LEVEL_ENERGY_SHORT)
             },
         )
         bindTrio(root, panel?.takeIf { trio && level < LEVEL_LINE })
@@ -124,6 +154,7 @@ object VoltNavPanelView {
             val keep = !label.text.isNullOrEmpty() && level < LEVEL_TIGHT
             label.visibility = if (keep) View.VISIBLE else View.GONE
         }
+        energyFirst(root, panel, level)
         if (trio && level == LEVEL_SHORT) {
             // A shortfall at the destination has no figure: its words stay.
             listOfNotNull(
@@ -131,6 +162,26 @@ object VoltNavPanelView {
                 R.id.volt_nav_cell_next_detail,
                 R.id.volt_nav_cell_dest_label.takeIf { panel?.socDest != null },
             ).forEach { root.findViewById<View>(it).visibility = View.GONE }
+        }
+    }
+
+    /**
+     * Stabilisation 4.5.1: on a landscape phone at 200 % the battery line outranks the remaining time (it stays in
+     * the commands part), then « à l'arrivée · prévu » becomes « prévu »; the level keeps its source.
+     */
+    private fun energyFirst(root: View, panel: VoltNavTrip.Panel?, level: Int) {
+        val energyFirst = level == LEVEL_ENERGY || level == LEVEL_ENERGY_SHORT
+        root.findViewById<View>(R.id.volt_nav_figures)?.visibility = if (energyFirst) View.GONE else View.VISIBLE
+        if (level == LEVEL_ENERGY_SHORT && panel?.socDest != null) {
+            root.text(R.id.volt_nav_battery_dest_label, root.context.getString(R.string.volt_nav_planned))
+        }
+        // Last resort before giving the battery up: a smaller arrival time.
+        root.findViewById<TextView>(R.id.time_estimate)?.let { eta ->
+            val full = eta.getTag(R.id.volt_a451_nav_level) as? Float ?: eta.textSize.also {
+                eta.setTag(R.id.volt_a451_nav_level, it)
+            }
+            val size = if (level == LEVEL_ENERGY_SHORT) full * SMALL_ETA else full
+            if (eta.textSize != size) eta.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
         }
     }
 
@@ -207,10 +258,14 @@ object VoltNavPanelView {
     }
 
     private const val HALF_TURN = 180f
+    private const val NO_LIMIT = -1
+    private const val SMALL_ETA = 0.6f
     private const val STRIP_MAX_FONT_SCALE = 1.5f
     private const val LEVEL_FULL = 0
     private const val LEVEL_SHORT = 1
     private const val LEVEL_LINE = 2
     private const val LEVEL_TIGHT = 3
-    private const val LEVEL_TIME = 4
+    private const val LEVEL_ENERGY = 4
+    private const val LEVEL_ENERGY_SHORT = 5
+    private const val LEVEL_TIME = 6
 }

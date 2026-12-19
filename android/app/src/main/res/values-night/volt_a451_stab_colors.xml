@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Cyan on its tint over the night surface is already 7.1:1. -->
+  <color name="volt_brand_on_tonal">#FF22D3FF</color>
+</resources>

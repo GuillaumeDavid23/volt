@@ -67,6 +67,9 @@ class VoltChargeScreenTest {
         assertFalse(v.findViewById<View>(R.id.volt_prep_charge_departure_cell).isShown)
         assertEquals("Relever l'objectif à 90 %", text(v, R.id.volt_charge_raise))
         assertEquals("Repartir sans recharger", text(v, R.id.volt_charge_main))
+        // Leaving sits in the card, right under the message; the bottom bar steps aside.
+        assertTrue(v.findViewById<View>(R.id.volt_charge_leave_inline).isShown)
+        assertFalse(v.findViewById<View>(R.id.volt_charge_bar).isShown)
     }
 
     @Test
@@ -85,6 +88,8 @@ class VoltChargeScreenTest {
         assertTrue(text(v, R.id.volt_prep_charge_time).startsWith("≈ "))
         assertEquals("90 %", text(v, R.id.volt_prep_charge_target))
         assertEquals("Démarrer la recharge", text(v, R.id.volt_charge_main))
+        assertTrue(v.findViewById<View>(R.id.volt_charge_bar).isShown)
+        assertFalse(v.findViewById<View>(R.id.volt_charge_leave_inline).isShown)
     }
 
     @Test

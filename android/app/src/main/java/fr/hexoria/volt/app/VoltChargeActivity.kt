@@ -249,6 +249,7 @@ class VoltChargeFragment : Fragment() {
         v.findViewById<View>(R.id.volt_charge_detail).isVisible = false
         v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_charge_start)
         idleReached = false
+        leaveInline(v, false)
         val update = v.findViewById<Button>(R.id.volt_prep_charge_update)
         if (battery == null) {
             renderNoLevel(v, target)
@@ -288,6 +289,7 @@ class VoltChargeFragment : Fragment() {
                     raiseTo,
                 )
                 v.findViewById<Button>(R.id.volt_charge_main).setText(R.string.volt_a451_charge_leave_now)
+                leaveInline(v, true)
             }
 
             is ChargeEta.Minutes -> {
@@ -343,6 +345,7 @@ class VoltChargeFragment : Fragment() {
         v.findViewById<Spinner>(R.id.volt_charge_power).setSelection(closest(session.kind, session.stationKw))
         binding = false
         idleReached = false
+        leaveInline(v, false)
         val shown = ChargeScreen.of(session, VoltVehicle.freshBattery(now), now)
         v.findViewById<TextView>(R.id.volt_charge_state).setText(R.string.volt_prep_charging)
         showGauge(v, shown.socPercent, shown.targetPercent, shown.basis)
@@ -405,6 +408,18 @@ class VoltChargeFragment : Fragment() {
         v.findViewById<TextView>(R.id.volt_prep_charge_time).apply {
             isVisible = time != null
             text = time
+        }
+    }
+
+    /**
+     * Stabilisation 4.5.1: with the target already reached before charging, « leave » sits right under that message
+     * in the card instead of at the bottom of the screen, far from it.
+     */
+    private fun leaveInline(v: View, inline: Boolean) {
+        v.findViewById<View>(R.id.volt_charge_bar).isVisible = !inline
+        v.findViewById<Button>(R.id.volt_charge_leave_inline).apply {
+            isVisible = inline
+            setOnClickListener { activity?.finish() }
         }
     }
 

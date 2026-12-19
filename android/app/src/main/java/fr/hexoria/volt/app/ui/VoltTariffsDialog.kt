@@ -2,7 +2,6 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -106,7 +105,7 @@ object VoltTariffsDialog {
         val names = ctx.resources.getStringArray(R.array.volt_toll_classes)
         form.addView(label(ctx, ctx.getString(R.string.volt_toll_class)))
         val spinner = Spinner(ctx).apply {
-            adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, names)
+            adapter = VoltSelectors.adapter(ctx, names)
             setSelection(choices.indexOf(vehicle.effectiveTollClass()?.value).coerceAtLeast(0))
         }
         form.addView(spinner)

@@ -67,8 +67,8 @@
 
   <!-- Secondary action next to a primary button. -->
   <style name="Volt.Button.Tonal">
-    <item name="backgroundTint">@color/volt_brand_transparent</item>
-    <item name="android:textColor">@color/volt_brand</item>
+    <item name="backgroundTint">@color/volt_a451_tonal_bg</item>
+    <item name="android:textColor">@color/volt_a451_brand_text</item>
     <item name="iconTint">@color/volt_brand</item>
     <item name="rippleColor">@color/volt_brand_transparent</item>
   </style>
@@ -90,14 +90,14 @@
     <item name="android:insetTop">0dp</item>
     <item name="android:insetBottom">0dp</item>
     <item name="cornerRadius">@dimen/volt_radius_cta</item>
-    <item name="strokeColor">@color/volt_stroke_strong</item>
-    <item name="android:textColor">@color/volt_on_surface</item>
+    <item name="strokeColor">@color/volt_a451_outlined_stroke</item>
+    <item name="android:textColor">@color/volt_a451_outlined_text</item>
     <item name="android:textAppearance">@style/Volt.TextAppearance.Button</item>
   </style>
 
   <style name="Volt.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
     <item name="android:minHeight">48dp</item>
-    <item name="android:textColor">@color/volt_brand</item>
+    <item name="android:textColor">@color/volt_a451_brand_text</item>
     <item name="android:textAppearance">@style/Volt.TextAppearance.Button</item>
     <item name="android:textSize">15sp</item>
     <item name="cornerRadius">@dimen/volt_radius_cta</item>

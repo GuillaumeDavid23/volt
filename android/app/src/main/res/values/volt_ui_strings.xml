@@ -61,7 +61,7 @@
   <string name="volt_obd_none_paired">No paired Bluetooth Classic device. Bluetooth LE adapters such as the Vgate iCar Pro need no pairing: find them with the search in the OBD2 lab.</string>
   <string name="volt_obd_bluetooth_settings">Open Bluetooth settings</string>
   <string name="volt_obd_permission">VoltNav needs the Bluetooth permission to list your paired adapters.</string>
-  <string name="volt_obd_read_only">VoltNav only sends read requests to the car (OBD2 services 01, 09 and 22).</string>
+  <string name="volt_obd_read_only">VoltNav only reads data: it never changes anything in the car and never clears a fault.</string>
   <string name="volt_obd_disconnect">Do not use an adapter</string>
   <string name="volt_charging_database">Station database</string>
   <string name="volt_charging_availability">Real-time availability is not known: check on site or with the operator.</string>

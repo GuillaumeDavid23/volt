@@ -43,6 +43,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:ellipsize="end"
+      android:hyphenationFrequency="normal"
       android:textAppearance="@style/Volt.TextAppearance.RowTitle"
       android:textColor="@color/volt_on_surface" />
 
@@ -51,7 +52,7 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="@dimen/volt_space_xxs"
-      android:maxLines="4"
+      android:hyphenationFrequency="normal"
       android:textAppearance="@style/Volt.TextAppearance.RowSummary" />
   </LinearLayout>
 

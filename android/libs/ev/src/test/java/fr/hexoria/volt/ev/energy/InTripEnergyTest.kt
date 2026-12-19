@@ -104,4 +104,43 @@ class InTripEnergyTest {
         val after = trip.observe(76.0, 7.3, perPoint, 0.0)!!
         assertEquals(before.predictedKwh, after.predictedKwh, 1e-9)
     }
+
+    /**
+     * 4.5.3: an OBD2 level read to the hundredth is the evidence, not a meter sampled every 20 s. With the level, the
+     * arrival in points hardly depends on the capacity used to convert: only the prior's share keeps it (here 4 kWh of
+     * evidence against 0.5), so two capacities 15 % apart land within a tenth of a point.
+     */
+    @Test
+    fun aFineMeasuredLevelIsPreferredAndTheCapacityCancelsOut() {
+        fun drive(kwhPerPoint: Double): InTripEstimate {
+            val trip = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(2.0, 1.0, 0.05) })
+            var e: InTripEstimate? = null
+            for (i in 0..60) {
+                // 4 kWh predicted for the stretch; the car uses 30 % more, read in steps under a fifth of a point.
+                val soc = 70.0 - 1.3 * 4.0 * i / 60.0 / 0.463
+                e = trip.observe(soc, 4.0 * (1 - i / 60.0) + 2.0, kwhPerPoint, 0.0)
+            }
+            return e!!
+        }
+        val a = drive(0.463)
+        val b = drive(0.463 * 0.85)
+        assertFalse(a.fromMeter)
+        assertEquals(a.centralArrivalSocPercent, b.centralArrivalSocPercent, 0.1)
+        assertTrue("ratio ${a.ratio}", a.ratio > 1.2)
+    }
+
+    @Test
+    fun aCoarselySampledMeterIsNotUsed() {
+        // Whole-point levels; a meter whose own uncertainty is 15 % of what it counted (20 s sampling) is left out.
+        var net = 0.0
+        val coarse = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(net, 1.0, net * 0.15) })
+        coarse.observe(50.0, 4.0, perPoint, 0.0)
+        net = 1.2
+        assertFalse(coarse.observe(49.0, 3.0, perPoint, 0.0)!!.fromMeter)
+        val fine = InTripEnergy(reservePercent = 15.0, meter = { ObservedEnergy(net, 1.0, 0.02) })
+        net = 0.0
+        fine.observe(50.0, 4.0, perPoint, 0.0)
+        net = 1.2
+        assertTrue(fine.observe(49.0, 3.0, perPoint, 0.0)!!.fromMeter)
+    }
 }

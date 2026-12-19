@@ -95,7 +95,7 @@ object ObdProfiles {
             ),
             ecmp(
                 "D815",
-                POLL_MEDIUM_MS,
+                POLL_ENERGY_MS,
                 ObdSignalDef(
                     Signal.PACK_VOLTAGE,
                     c(PidConfidence.SINGLE_SOURCE),
@@ -106,7 +106,7 @@ object ObdProfiles {
             ),
             ecmp(
                 "D816",
-                POLL_MEDIUM_MS,
+                POLL_ENERGY_MS,
                 ObdSignalDef(
                     Signal.PACK_CURRENT,
                     c(PidConfidence.SINGLE_SOURCE),
@@ -287,6 +287,13 @@ object ObdProfiles {
 
     /** Battery level: 10 s, reading it more often adds bus traffic for nothing. */
     const val POLL_FAST_MS = 10_000L
+
+    /**
+     * Pack voltage and current, read back to back (one request each on the e-CMP), so the energy meter integrates
+     * U × I finely: read every 20 s, a 26 min trip's energy was uncertain by about ±15 % (19/12/2026). Two short
+     * read-only requests every 2 s keep most of the link free.
+     */
+    const val POLL_ENERGY_MS = 2_000L
     const val POLL_MEDIUM_MS = 20_000L
     const val POLL_SLOW_MS = 60_000L
     const val POLL_RARE_MS = 10 * 60_000L

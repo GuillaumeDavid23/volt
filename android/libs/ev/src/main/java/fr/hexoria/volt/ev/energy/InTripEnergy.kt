@@ -15,8 +15,11 @@ fun interface ObservedEnergySource {
     fun observed(): ObservedEnergy?
 }
 
-/** A reading of an [ObservedEnergySource]: [netKwh] since the source started, [coverage] of the time measured. */
-data class ObservedEnergy(val netKwh: Double, val coverage: Double)
+/**
+ * A reading of an [ObservedEnergySource]: [netKwh] since the source started, [coverage] of the time measured, and
+ * [sigmaKwh] the sampling uncertainty of the integral (null: unknown).
+ */
+data class ObservedEnergy(val netKwh: Double, val coverage: Double, val sigmaKwh: Double? = null)
 
 /**
  * In-trip correction of the arrival estimate.
@@ -42,9 +45,16 @@ data class InTripEstimate(
  * new window, and closed windows are kept for the ratio.
  *
  * The ratio moves only as evidence accumulates: `1 + (observed / predicted − 1) × w`, with
- * `w = predicted / (predicted + prior)`; the prior is [SOC_PRIOR_KWH] with whole-percent SoC readings (±1 point on a
- * short stretch is noise) and [METER_PRIOR_KWH] with the energy meter. Driver stops are never touched here: when the
- * prudent arrival falls below the reserve, the app's existing alerts and replanning take over.
+ * `w = predicted / (predicted + prior)`. The evidence is chosen by its real noise (4.5.3):
+ *  - a measured SoC read to the hundredth (no reading error, and steps under [FINE_STEP_POINTS] seen: the e-208's
+ *    OBD2 level, not a Kona's half points nor a typed level): its drop, prior [DENSE_SOC_PRIOR_KWH]. The arrival
+ *    is in points, so the capacity mostly cancels out (drop × kWh per point / predicted, then back to points; only
+ *    the prior's share keeps it): a wrong capacity hardly biases it, which the energy meter cannot say;
+ *  - otherwise the energy meter when its sampling uncertainty is small ([MAX_METER_SIGMA_SHARE] of what it counted),
+ *    prior [METER_PRIOR_KWH];
+ *  - otherwise whole-percent or typed SoC readings, prior [SOC_PRIOR_KWH] (±1 point on a short stretch is noise).
+ * Driver stops are never touched here: when the prudent arrival falls below the reserve, the app's existing alerts and
+ * replanning take over.
  *
  * @param baseShare model uncertainty before any evidence (from [EnergyUncertainty]).
  */
@@ -61,6 +71,8 @@ class InTripEnergy(
     private var closedPredicted = 0.0
     private var lastSoc = Double.NaN
     private var routeChangePending = false
+    private var denseSoc = false
+    private var fineSteps = false
 
     /**
      * The route changed (another destination, a stop added or removed, a reroute): the next reading closes the window
@@ -81,6 +93,8 @@ class InTripEnergy(
         lastRemainingKwh = Double.NaN
         closedObserved = 0.0
         closedPredicted = 0.0
+        denseSoc = false
+        fineSteps = false
     }
 
     /**
@@ -95,6 +109,11 @@ class InTripEnergy(
         socErrorPoints: Double,
     ): InTripEstimate? {
         if (!socPercent.isFinite() || !remainingKwh.isFinite() || !(kwhPerPoint > 0)) return null
+        if (lastSoc.isFinite()) {
+            val step = kotlin.math.abs(socPercent - lastSoc)
+            if (step > 0.0 && step < FINE_STEP_POINTS) fineSteps = true
+        }
+        denseSoc = socErrorPoints <= 0.0 && fineSteps
         updateWindow(socPercent, remainingKwh, kwhPerPoint)
         lastRemainingKwh = remainingKwh
         lastSoc = socPercent
@@ -102,7 +121,11 @@ class InTripEnergy(
         val fromMeter = meterUsed != null
         val observed = closedObserved + (meterUsed ?: ((startSoc - socPercent) * kwhPerPoint))
         val predicted = closedPredicted + (startRemainingKwh - remainingKwh)
-        val prior = if (fromMeter) METER_PRIOR_KWH else SOC_PRIOR_KWH
+        val prior = when {
+            fromMeter -> METER_PRIOR_KWH
+            denseSoc -> DENSE_SOC_PRIOR_KWH
+            else -> SOC_PRIOR_KWH
+        }
         val ratio = ratio(observed, predicted, prior)
         val ahead = remainingKwh.coerceAtLeast(0.0) * ratio
         val central = socPercent - ahead / kwhPerPoint
@@ -149,7 +172,17 @@ class InTripEnergy(
         startMeterKwh = usableMeter()?.netKwh
     }
 
-    private fun usableMeter(): ObservedEnergy? = meter?.observed()?.takeIf { it.coverage >= MIN_COVERAGE }
+    /** The meter, unless a dense measured SoC is the better evidence or its own sampling is too coarse. */
+    private fun usableMeter(): ObservedEnergy? {
+        if (denseSoc) return null
+        return meter?.observed()?.takeIf { m ->
+            m.coverage >= MIN_COVERAGE &&
+                (
+                    m.sigmaKwh == null ||
+                        m.sigmaKwh <= MAX_METER_SIGMA_SHARE * kotlin.math.abs(m.netKwh) + METER_SIGMA_FLOOR_KWH
+                    )
+        }
+    }
 
     /** Energy the meter counted since the window started, when it covers enough of the time. */
     private fun meterUsedKwh(): Double? {
@@ -175,6 +208,19 @@ class InTripEnergy(
     companion object {
         const val SOC_PRIOR_KWH = 2.0
         const val METER_PRIOR_KWH = 0.5
+
+        /** OBD2 SoC to 1/512 of a point, every 10 s: the drop of the first kilometres is already reliable. */
+        const val DENSE_SOC_PRIOR_KWH = 0.5
+
+        /** A level that moved by less than this between two readings is read finer than half points. */
+        const val FINE_STEP_POINTS = 0.25
+
+        /**
+         * The meter is used only when its sampling uncertainty is under 10 % of what it counted (plus a small floor
+         * at the start): at the 20 s period of the Alpha 4 e-208 profile it was about 15 % (19/12/2026 trip).
+         */
+        const val MAX_METER_SIGMA_SHARE = 0.10
+        const val METER_SIGMA_FLOOR_KWH = 0.05
         const val MIN_PREDICTED_KWH = 0.2
         const val MIN_RATIO = 0.7
         const val MAX_RATIO = 1.8

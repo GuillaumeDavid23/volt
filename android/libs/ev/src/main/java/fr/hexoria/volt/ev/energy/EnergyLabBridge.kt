@@ -11,7 +11,9 @@ import java.util.Locale
  * consumption reported by the car.
  */
 class MeasuredEnergySource(private val integrator: MeasuredEnergyIntegrator) : ObservedEnergySource {
-    override fun observed(): ObservedEnergy? = integrator.meter()?.let { ObservedEnergy(it.netKwh, it.coverage) }
+    override fun observed(): ObservedEnergy? = integrator.meter()?.let {
+        ObservedEnergy(it.netKwh, it.coverage, it.sigmaKwh)
+    }
 }
 
 /** The energy lab's read-only view of [EnergyReport]: same figures as the screens, nothing recomputed. */

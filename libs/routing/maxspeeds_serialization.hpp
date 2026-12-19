@@ -131,12 +131,19 @@ public:
       WriteToSink(sink, static_cast<uint8_t>(s.m_forward));
       WriteToSink(sink, static_cast<uint8_t>(s.m_backward));
 
-      WriteToSink(sink, static_cast<uint8_t>(s.m_conditional));
+      // The reader expects a time whenever the conditional speed is set, so a time that
+      // cannot be serialized drops the conditional speed instead of desynchronizing the section.
+      std::vector<uint8_t> conditionalTime;
+      bool hasConditional = false;
       if (s.m_conditional != SpeedMacro::Undefined)
       {
-        BitWriter<Sink> bitWriter(sink);
-        serDes.Serialize(bitWriter, s.m_conditionalTime);
+        MemWriter<std::vector<uint8_t>> memWriter(conditionalTime);
+        BitWriter<MemWriter<std::vector<uint8_t>>> bitWriter(memWriter);
+        hasConditional = serDes.Serialize(bitWriter, s.m_conditionalTime);
       }
+      WriteToSink(sink, static_cast<uint8_t>(hasConditional ? s.m_conditional : SpeedMacro::Undefined));
+      if (hasConditional)
+        sink.Write(conditionalTime.data(), conditionalTime.size());
     }
 
     // Save HighwayType speeds, sorted by type.

@@ -41,8 +41,12 @@
 #include "base/timer.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <cstdlib>
 #include <map>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -274,7 +278,11 @@ void CalcCrossMwmTransitions(string const & mwmFile, string const & intermediate
 
       VehicleMask const oneWayMask = maskMaker.CalcOneWayMask(f);
       for (auto const & seg : crossMwmWayInfoIt->m_crossMwmSegments)
+      {
+        // Segments are counted on the OSM way: a feature that no longer matches it breaks the leaps.
+        CHECK_LESS(seg.m_segmentId + 1, f.GetPointsCount(), (osmId, featureId));
         builder.AddTransition(osmId, featureId, seg.m_segmentId, roadMask, oneWayMask, seg.m_forwardIsEnter);
+      }
     }
   });
 }
@@ -383,23 +391,43 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
 
   MwmValue mwmValue(LocalCountryFile(path, platform::CountryFile(country), 0 /* version */));
   uint32_t mwmNumRoads = DeserializeIndexGraphNumRoads(mwmValue, vhType);
-  IndexGraph graph(std::make_shared<Geometry>(GeometryLoader::CreateFromFile(mwmFile, vehicleModel), mwmNumRoads),
-                   EdgeEstimator::Create(vhType, *vehicleModel, nullptr /* trafficStash */, nullptr /* dataSource */,
-                                         nullptr /* numMvmIds */));
-  graph.SetCurrentTimeGetter([time = GetCurrentTimestamp()] { return time; });
-  DeserializeIndexGraph(mwmValue, vhType, graph);
+  auto const now = GetCurrentTimestamp();
+  auto const makeGraph = [&]()
+  {
+    auto g = std::make_unique<IndexGraph>(
+        std::make_shared<Geometry>(GeometryLoader::CreateFromFile(mwmFile, vehicleModel), mwmNumRoads),
+        EdgeEstimator::Create(vhType, *vehicleModel, nullptr /* trafficStash */, nullptr /* dataSource */,
+                              nullptr /* numMvmIds */));
+    g->SetCurrentTimeGetter([now] { return now; });
+    DeserializeIndexGraph(mwmValue, vhType, *g);
+    return g;
+  };
+  auto graphPtr = makeGraph();
+  IndexGraph & graph = *graphPtr;
 
-  std::map<Segment, std::map<Segment, RouteWeight>> weights;
+  using Weights = std::map<Segment, std::map<Segment, RouteWeight>>;
+  Weights weights;
 
   auto const & connector = builder.PrepareConnector(vhType);
   uint32_t const numEnters = connector.GetNumEnters();
-  uint32_t i = 0;
-  connector.ForEachEnter([&](uint32_t, Segment const & enter)
-  {
-    if (i % 10 == 0)
-      LOG(LINFO, ("Building leaps:", i, "/", numEnters, "waves passed"));
-    ++i;
+  std::vector<Segment> enters;
+  enters.reserve(numEnters);
+  connector.ForEachEnter([&](uint32_t, Segment const & enter) { enters.push_back(enter); });
 
+  // Volt: each wave is independent, so waves can run on several threads, each with its own graph
+  // (geometry caches are not thread-safe). Results go to std::map, so the output does not depend
+  // on the thread count. VOLT_LEAPS_THREADS unset or 1 keeps the upstream single-thread behaviour.
+  size_t threadsCount = 1;
+  if (char const * env = std::getenv("VOLT_LEAPS_THREADS"))
+    threadsCount = std::max(1, std::atoi(env));
+  threadsCount = std::min<size_t>(threadsCount, std::max<size_t>(1, enters.size()));
+
+  std::atomic<uint32_t> nextEnter{0};
+  std::atomic<uint32_t> doneCount{0};
+  std::mutex weightsMutex;
+
+  auto const processEnter = [&](IndexGraph & graph, Segment const & enter, Weights & weights)
+  {
     using Algorithm = AStarAlgorithm<JointSegment, JointEdge, RouteWeight>;
 
     Algorithm astar;
@@ -469,7 +497,33 @@ void FillWeights(string const & path, string const & mwmFile, string const & cou
         }
       }
     });
-  });
+  };
+
+  auto const worker = [&](IndexGraph & g)
+  {
+    Weights local;
+    for (uint32_t k = nextEnter++; k < enters.size(); k = nextEnter++)
+    {
+      processEnter(g, enters[k], local);
+      uint32_t const done = ++doneCount;
+      if (done % 10 == 0)
+        LOG(LINFO, ("Building leaps:", done, "/", numEnters, "waves passed"));
+    }
+    std::lock_guard lock(weightsMutex);
+    for (auto & [enter, exits] : local)
+      weights[enter].merge(exits);
+  };
+
+  std::vector<std::unique_ptr<IndexGraph>> graphs;
+  std::vector<std::thread> threads;
+  for (size_t t = 1; t < threadsCount; ++t)
+  {
+    graphs.push_back(makeGraph());
+    threads.emplace_back(worker, std::ref(*graphs.back()));
+  }
+  worker(graph);
+  for (auto & th : threads)
+    th.join();
 
   uint32_t edgesCount = 0;
   uint32_t badWeightsCount = 0;

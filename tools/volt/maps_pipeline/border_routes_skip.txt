@@ -1,0 +1,4 @@
+# Regions whose polygons (data/borders) touch only in the sea: their territorial waters meet,
+# but no road crosses from one to the other. Their "border" routes would start or end in the sea.
+# Found by volt_routing_bench (StartPointNotFound on both maps, Organic Maps and VoltNav).
+France_Nord-Pas-de-Calais_Pas-de-Calais | France_Upper Normandy  # the Somme lies between them on land

@@ -16,6 +16,7 @@
 #include "indexer/feature_algo.hpp"
 #include "indexer/feature_visibility.hpp"
 #include "indexer/features_vector.hpp"
+#include "indexer/ftypes_matcher.hpp"
 #include "indexer/postcodes_matcher.hpp"
 #include "indexer/road_shields_parser.hpp"
 #include "indexer/scales_patch.hpp"
@@ -438,6 +439,29 @@ std::optional<uint32_t> MatchObjectByName(std::string_view keyName, std::vector<
   return {};
 }
 
+// Search context without the editor checks of search::MwmContext: the generator has no edits, and the per-feature
+// editor lookup dominated the address matching time.
+class AddressMatchingContext : public search::MwmContextBase
+{
+public:
+  explicit AddressMatchingContext(MwmSet::MwmHandle handle)
+    : search::MwmContextBase(*handle.GetValue(), handle.GetId())
+    , m_handle(std::move(handle))
+  {}
+
+  // Same covering and scale as search::MwmContextBase::ForEachFeature.
+  template <class Fn>
+  void ForEachIndex(m2::RectD const & rect, Fn && fn) const
+  {
+    int const scale = GetMwmScale();
+    covering::CoveringGetter covering(rect, covering::ViewportWithLowLevels);
+    ForEachIndexImpl(covering.Get(scale), scale, fn);
+  }
+
+private:
+  MwmSet::MwmHandle m_handle;
+};
+
 void BuildAddressTable(FilesContainerR & container, std::string const & addressDataFile, Writer & streetsWriter,
                        Writer & placesWriter, uint32_t threadsCount)
 {
@@ -455,9 +479,7 @@ void BuildAddressTable(FilesContainerR & container, std::string const & addressD
     mwmId = regResult.first;
   }
 
-  // Thread-safe, because GetNearbyStreets/Places use only constant checkers from the ReverseGeocoder.
-  search::ReverseGeocoderBase reverseGeocoder;
-  std::vector<std::unique_ptr<search::MwmContext>> contexts(threadsCount);
+  std::vector<std::unique_ptr<AddressMatchingContext>> contexts(threadsCount);
 
   std::atomic<uint32_t> address = 0;
   std::atomic<uint32_t> missing = 0;
@@ -469,56 +491,114 @@ void BuildAddressTable(FilesContainerR & container, std::string const & addressD
   std::vector<uint32_t> streets(featuresCount, kInvalidFeatureId);
   std::vector<uint32_t> places(featuresCount, kInvalidFeatureId);
 
-  // Thread working function.
+  // Addresses are handed out in small batches: features are sorted geographically, so fixed per-thread ranges
+  // left one thread with the dense city while the others idled.
+  uint32_t constexpr kBatchSize = 256;
+  std::atomic<uint32_t> nextBatch = 0;
+
+  // Thread working function. Same lookups as ReverseGeocoderBase::GetNearbyStreets/Places (same covering and
+  // feature order, same filters and distances), but every feature is decoded once per thread: in a city most
+  // features of the 2-4 km lookup rects are buildings, re-read for each address.
   auto const fn = [&](uint32_t threadIdx)
   {
-    auto const fc = static_cast<uint64_t>(featuresCount);
-    auto const beg = static_cast<uint32_t>(fc * threadIdx / threadsCount);
-    auto const end = static_cast<uint32_t>(fc * (threadIdx + 1) / threadsCount);
+    auto & context = *contexts[threadIdx];
+    auto const & isStreetOrSquare = ftypes::IsStreetOrSquareChecker::Instance();
+    auto const & isLocality = ftypes::IsLocalityChecker::Instance();
+    auto const & isSuburb = ftypes::IsSuburbChecker::Instance();
 
-    for (uint32_t i = beg; i < end; ++i)
+    enum Kind : uint8_t
     {
-      auto const street = addrs[i].Get(feature::AddressData::Type::Street);
-      auto const place = addrs[i].Get(feature::AddressData::Type::Place);
-      if (street.empty() && place.empty())
-        continue;
+      Unknown = 0,
+      Checked = 1,
+      Street = 2,
+      Place = 4
+    };
+    std::vector<uint8_t> kinds;
+    std::unordered_map<uint32_t, std::unique_ptr<FeatureType>> named;
 
-      ++address;
-
-      std::optional<uint32_t> streetId, placeId;
-
-      auto ft = contexts[threadIdx]->GetFeature(i);
-      CHECK(ft, ());
-      auto const center = feature::GetCenter(*ft);
-
-      if (!street.empty())
+    auto const getNearby = [&](m2::PointD const & center, double radiusM, uint8_t kind)
+    {
+      std::vector<search::ReverseGeocoderBase::Street> objs;
+      context.ForEachIndex(mercator::RectByCenterXYAndSizeInMeters(center, radiusM), [&](uint32_t index)
       {
-        auto const streets = reverseGeocoder.GetNearbyStreets(*contexts[threadIdx], center, kStreetRadiusM);
-        streetId = MatchObjectByName(street, streets, [](std::string_view name)
-        { return search::GetStreetNameAsKey(name, false /* ignoreStreetSynonyms */); });
-
-        if (!streetId)
+        if (index >= kinds.size())
+          kinds.resize(index + 1, Unknown);
+        if (kinds[index] == Unknown)
         {
-          streetId = MatchObjectByName(street, streets, [](std::string_view name)
-          { return search::GetStreetNameAsKey(name, true /* ignoreStreetSynonyms */); });
+          kinds[index] = Checked;
+          auto ft = context.GetFeature(index);
+          if (ft && !ft->GetReadableName().empty())
+          {
+            if (isStreetOrSquare(*ft))
+              kinds[index] |= Street;
+            if (isLocality.GetType(*ft) >= ftypes::LocalityType::City || isSuburb(*ft))
+              kinds[index] |= Place;
+            if (kinds[index] != Checked)
+              named.emplace(index, std::move(ft));
+          }
         }
-      }
+        if (kinds[index] & kind)
+        {
+          auto & ft = *named.at(index);
+          objs.emplace_back(ft.GetID(), feature::GetMinDistanceMeters(ft, center), ft.GetReadableName(), ft.GetNames());
+        }
+      });
+      std::sort(objs.begin(), objs.end(), base::LessBy(&search::ReverseGeocoderBase::Street::m_distanceMeters));
+      return objs;
+    };
 
-      if (!place.empty())
-      {
-        auto const places = reverseGeocoder.GetNearbyPlaces(*contexts[threadIdx], center, kPlaceRadiusM);
-        placeId = MatchObjectByName(place, places, [](std::string_view name) { return strings::MakeUniString(name); });
-      }
+    while (true)
+    {
+      uint32_t const beg = nextBatch.fetch_add(kBatchSize);
+      if (beg >= featuresCount)
+        break;
+      uint32_t const end = std::min(featuresCount, beg + kBatchSize);
 
-      if (streetId || placeId)
+      for (uint32_t i = beg; i < end; ++i)
       {
-        if (streetId)
-          streets[i] = *streetId;
-        if (placeId)
-          places[i] = *placeId;
+        auto const street = addrs[i].Get(feature::AddressData::Type::Street);
+        auto const place = addrs[i].Get(feature::AddressData::Type::Place);
+        if (street.empty() && place.empty())
+          continue;
+
+        ++address;
+
+        std::optional<uint32_t> streetId, placeId;
+
+        auto ft = context.GetFeature(i);
+        CHECK(ft, ());
+        auto const center = feature::GetCenter(*ft);
+
+        if (!street.empty())
+        {
+          auto const streets = getNearby(center, kStreetRadiusM, Street);
+          streetId = MatchObjectByName(street, streets, [](std::string_view name)
+          { return search::GetStreetNameAsKey(name, false /* ignoreStreetSynonyms */); });
+
+          if (!streetId)
+          {
+            streetId = MatchObjectByName(street, streets, [](std::string_view name)
+            { return search::GetStreetNameAsKey(name, true /* ignoreStreetSynonyms */); });
+          }
+        }
+
+        if (!place.empty())
+        {
+          auto const places = getNearby(center, kPlaceRadiusM, Place);
+          placeId =
+              MatchObjectByName(place, places, [](std::string_view name) { return strings::MakeUniString(name); });
+        }
+
+        if (streetId || placeId)
+        {
+          if (streetId)
+            streets[i] = *streetId;
+          if (placeId)
+            places[i] = *placeId;
+        }
+        else
+          ++missing;
       }
-      else
-        ++missing;
     }
   };
 
@@ -527,7 +607,7 @@ void BuildAddressTable(FilesContainerR & container, std::string const & addressD
   for (uint32_t i = 0; i < threadsCount; ++i)
   {
     auto handle = dataSource.GetMwmHandleById(mwmId);
-    contexts[i] = std::make_unique<search::MwmContext>(std::move(handle));
+    contexts[i] = std::make_unique<AddressMatchingContext>(std::move(handle));
     threads.emplace_back(fn, i);
   }
 

@@ -1,8 +1,9 @@
 # Mises à jour automatiques de VoltNav : audit et proposition d'architecture
 
 État au 19/12/2026, branche de départ `claude/project-thread-gm7j0x` (4.5.1, `8f9910dc`).
-Proposition du 19/12 matin, **implémentée côté application et outils le 19/12 après-midi (§11)**. Toujours :
-**aucun workflow activé, rien sur le VPS, rien publié.** Les clés existent seulement sur le PC de Guillaume.
+Proposition du 19/12 matin, **implémentée le 19/12 après-midi (§11)**. Hébergement `/updates/` en ligne depuis le
+19/12 ~15h UTC (accord de Guillaume), vide : **aucune APK ni manifeste publié, aucun workflow activé.** Les clés
+existent seulement sur le PC de Guillaume.
 Les décisions à prendre par Guillaume sont regroupées au §9.
 
 ## 0. Résumé
@@ -102,8 +103,9 @@ profiteraient pas : aucun testeur connu n'en a.
 ## 3. Hébergement privé `volt.hexoria.fr/updates/`
 
 Isolation vis-à-vis du site et de la télémétrie :
-- dossier dédié `/srv/voltnav-updates/` (utilisateur système à part, lecture seule pour Caddy),
-  **sans conteneur** : des fichiers statiques suffisent ;
+- dossier dédié `/srv/voltnav-updates/`, servi par un petit conteneur `voltnav-updates` (caddy:2-alpine,
+  `/opt/voltnav/updates/`) qui le monte en lecture seule, sans port sur l'hôte, derrière le Caddy commun
+  (`handle_path /updates/*`) : le Caddy commun n'a pas eu à être recréé ;
 - un bloc `handle /updates/*` dans le fichier Caddy du domaine, qui ne touche ni `/telemetrie` ni le
   site ;
 - accès privé par `basic_auth` Caddy : un identifiant par testeur, les mots de passe sont stockés
@@ -354,7 +356,9 @@ Total récurrent prévu : **0 €**. Le quota disque et réseau du VPS reste à 
 | Absent des APK publiques : `VOLT_UPDATES_ALLOWED` faux hors debug, permission `REQUEST_INSTALL_PACKAGES` et composants seulement dans `src/debug`, contrôle `volt-public-apk-check.gradle` | `build.gradle`, `groovy/` | Développé |
 | Rédaction des manifestes : `add`, `revoke`, `promote` (séquence +1, validité 30 jours, 3 versions gardées, signataire K1 exigé) | `tools/volt/update_manifest.py` | Testé de bout en bout avec des clés jetables |
 | Signature du manifeste par M1 (mot de passe par `VOLT_M1_PASS` ou demandé, clé privée seulement dans un tube), revérifiée aussitôt | `tools/volt/sign_manifest.sh` | Testé avec des clés jetables |
-| Hébergement `/srv/voltnav-updates` + bloc Caddy avec accès par testeur | — | **Pas fait** : changement VPS, accord de Guillaume nécessaire |
+| Hébergement `/srv/voltnav-updates` + conteneur `voltnav-updates` + `handle_path /updates/*` avec basic_auth (testeur `guillaume`, mot de passe généré sur le PC, chiffré DPAPI, sauvegardé ; seul le bcrypt est sur le VPS) | VPS | **En ligne** 19/12 : 401 sans accès, 404 avec (vide), `no-cache` sur les manifestes, `Range` 206 ; site et télémétrie non redémarrés |
+| Inscription unique d'un testeur : lien ou QR code `https://volt.hexoria.fr/inscription-mises-a-jour#v1&u=…&p=…&c=…` (accès dans le fragment, jamais envoyé au serveur), confirmation une seule fois dans l'app, plus rien à saisir ensuite ; téléchargement automatique en Wi-Fi et installation sans confirmation Android dès que VoltNav s'est mise à jour elle-même une fois (Android 12+) | `UpdateInvite` (libs/ev, 4 tests), `VoltUpdatesActivity`, filtre d'intention debug, `tools/volt/updates_invite.py` (lien + QR, sur le PC) | Développé, non essayé sur appareil |
+| Lien vérifié (ouverture directe de VoltNav au scan du QR) : empreinte K1 pour `fr.hexoria.volt.debug` dans `website/public/.well-known/assetlinks.json` | site | Dans le dépôt, **à publier avec la bascule K1** (avant, le lien s'ouvre dans le navigateur) |
 | Bascule de signature K0 → K1 (version pont puis lignée stricte) | `UPDATES_KEYS.md` | En attente : sauvegarde personnelle des secrets confirmée par Guillaume |
 
 Publication d'une version (sur le PC de Guillaume, une fois l'hébergement accepté) :

@@ -38,4 +38,8 @@
   <string name="volt_update_error_manifest">La liste des versions n’a pas passé le contrôle de signature ou de date : rien n’a été proposé.</string>
   <string name="volt_update_error_apk">Le fichier téléchargé n’a pas passé les contrôles (signature, taille ou empreinte) : il a été supprimé.</string>
   <string name="volt_update_error_install">Android n’a pas installé la mise à jour. Votre version actuelle est inchangée.</string>
+  <string name="volt_update_invite_title">Recevoir les mises à jour de test</string>
+  <string name="volt_update_invite_message">Ce lien d’invitation associe ce téléphone aux mises à jour privées de VoltNav (testeur : %1$s, canal : %2$s). Vous n’aurez plus rien à saisir : les nouvelles versions seront proposées ici et en notification, et rien ne s’installe sans vous.</string>
+  <string name="volt_update_invite_accept">Activer</string>
+  <string name="volt_update_invite_invalid">Ce lien d’invitation n’est pas valide. Demandez-en un nouveau.</string>
 </resources>

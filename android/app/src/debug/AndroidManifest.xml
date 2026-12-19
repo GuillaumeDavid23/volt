@@ -9,11 +9,22 @@
         android:label="@string/volt_telemetry_title"
         android:exported="false"
         android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+    <!-- Exported for the tester's enrolment link or QR code only (UpdateInvite): the access is in the URL fragment,
+      never sent to the server, and is stored only after the tester confirms. -->
     <activity
         android:name="fr.hexoria.volt.app.update.VoltUpdatesActivity"
         android:label="@string/volt_update_title"
-        android:exported="false"
-        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />
+        android:exported="true"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:host="volt.hexoria.fr" />
+        <data android:path="/inscription-mises-a-jour" />
+      </intent-filter>
+    </activity>
     <receiver
         android:name="fr.hexoria.volt.app.update.UpdateInstaller$StatusReceiver"
         android:exported="false" />

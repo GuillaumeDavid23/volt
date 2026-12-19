@@ -38,4 +38,8 @@
   <string name="volt_update_error_manifest">The list of versions failed its signature or date check: nothing was offered.</string>
   <string name="volt_update_error_apk">The downloaded file failed its checks (signature, size or checksum): it was deleted.</string>
   <string name="volt_update_error_install">Android did not install the update. Your current version is unchanged.</string>
+  <string name="volt_update_invite_title">Get test updates</string>
+  <string name="volt_update_invite_message">This invitation link connects this phone to the private VoltNav updates (tester: %1$s, channel: %2$s). You will not need to type anything: new versions are offered here and in a notification, and nothing installs without you.</string>
+  <string name="volt_update_invite_accept">Turn on</string>
+  <string name="volt_update_invite_invalid">This invitation link is not valid. Ask for a new one.</string>
 </resources>

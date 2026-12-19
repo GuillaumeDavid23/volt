@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
@@ -15,8 +16,10 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.update.UpdateChannel
+import fr.hexoria.volt.ev.update.UpdateInvite
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -72,7 +75,48 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
         )
         addSettings(ctx, screen)
         refresh()
+        if (savedInstanceState == null) offerInvite()
     }
+
+    /** A tester's enrolment link or QR code (UpdateInvite): asked once, then nothing to type, ever. */
+    private fun offerInvite() {
+        val activity = requireActivity()
+        val data = activity.intent?.data ?: return
+        // Consumed whatever the answer: going back or rotating never asks again.
+        activity.intent = Intent(activity.intent).setData(null)
+        val invite = UpdateInvite.parse(data.scheme, data.host, data.path, data.encodedFragment)
+        if (invite == null) {
+            Toast.makeText(activity, R.string.volt_update_invite_invalid, Toast.LENGTH_LONG).show()
+            return
+        }
+        val channel = invite.channel ?: prefs.channel
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.volt_update_invite_title)
+            .setMessage(getString(R.string.volt_update_invite_message, invite.login, channelName(channel)))
+            .setPositiveButton(R.string.volt_update_invite_accept) { _, _ -> accept(invite, channel) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun accept(invite: UpdateInvite, channel: UpdateChannel) {
+        // Through the preferences on screen, so that they show the new values at once.
+        findPreference<EditTextPreference>("login")?.text = invite.login
+        findPreference<EditTextPreference>("password")?.text = invite.password
+        findPreference<ListPreference>("channel")?.value = channel.id
+        prefs.autoCheck = true
+        findPreference<SwitchPreferenceCompat>("auto_check")?.isChecked = true
+        prefs.lastError = null
+        VoltUpdates.schedule(requireContext().applicationContext)
+        checkNow()
+    }
+
+    private fun channelName(c: UpdateChannel): String = getString(
+        when (c) {
+            UpdateChannel.ALPHA -> R.string.volt_update_channel_alpha
+            UpdateChannel.BETA -> R.string.volt_update_channel_beta
+            UpdateChannel.STABLE -> R.string.volt_update_channel_stable
+        },
+    )
 
     override fun onResume() {
         super.onResume()

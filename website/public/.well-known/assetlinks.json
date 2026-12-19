@@ -1,10 +1,24 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "fr.hexoria.volt",
       "sha256_cert_fingerprints": []
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.hexoria.volt.debug",
+      "sha256_cert_fingerprints": [
+        "83:A8:54:F4:5E:94:0B:4C:60:27:5B:2A:2C:1F:FF:DB:49:4A:00:AE:A7:2C:62:A1:38:38:55:E2:84:AC:6B:5F"
+      ]
     }
   }
 ]

@@ -1,16 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Volt (Alpha 4.5, A3 hybride): arrival time large, then remaining time and distance on one line, both with the
      planned charging time; the charging time included goes under them. Current speed is shown once, next to the
-     speed limit in the top panel. Lines wrap at large font sizes, nothing has a fixed height. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     speed limit in the top panel. Lines wrap at large font sizes, nothing has a fixed height. Alpha 4.5.1: the
+     figures go under the arrival time when they do not fit beside it (VoltNavNumbersLayout), and the distance under
+     the time (VoltFlowRow), instead of being cut. -->
+<fr.hexoria.volt.app.ui.VoltNavNumbersLayout xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
   xmlns:tools="http://schemas.android.com/tools"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:baselineAligned="false"
-  android:gravity="center_vertical"
   android:minHeight="@dimen/volt_nav_line_height"
-  android:orientation="horizontal"
   android:paddingStart="@dimen/volt_space_l"
   android:paddingEnd="@dimen/volt_space_l"
   android:paddingBottom="@dimen/volt_space_s">
@@ -33,17 +32,16 @@
   </LinearLayout>
 
   <LinearLayout
-    android:layout_width="0dp"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_marginStart="@dimen/volt_space_m"
-    android:layout_weight="1"
+    android:layout_marginTop="@dimen/volt_space_xxs"
     android:orientation="vertical">
 
-    <!-- Remaining time · distance. -->
-    <LinearLayout
+    <!-- Remaining time · distance: the distance goes to the next line rather than being cut. -->
+    <fr.hexoria.volt.app.ui.VoltFlowRow
       android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="horizontal">
+      android:layout_height="wrap_content">
 
       <LinearLayout
         android:id="@+id/time_values_container"
@@ -87,20 +85,21 @@
           tools:text="min" />
       </LinearLayout>
 
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/volt_space_xs"
+        android:paddingEnd="@dimen/volt_space_xs"
+        android:importantForAccessibility="no"
+        android:tag="separator"
+        android:text="·"
+        android:textAppearance="@style/Volt.TextAppearance.Unit"
+        tools:ignore="HardcodedText" />
+
       <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:baselineAlignedChildIndex="1">
-
-        <TextView
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="@dimen/volt_space_xs"
-          android:layout_marginEnd="@dimen/volt_space_xs"
-          android:importantForAccessibility="no"
-          android:text="·"
-          android:textAppearance="@style/Volt.TextAppearance.Unit"
-          tools:ignore="HardcodedText" />
+        android:baselineAlignedChildIndex="0">
 
         <TextView
           android:id="@+id/distance_value"
@@ -119,7 +118,7 @@
           android:textAppearance="@style/Volt.TextAppearance.Unit"
           tools:text="km" />
       </LinearLayout>
-    </LinearLayout>
+    </fr.hexoria.volt.app.ui.VoltFlowRow>
 
     <!-- Volt (Alpha 4): the charging time included, when there is some. -->
     <TextView
@@ -146,4 +145,4 @@
     android:scaleType="center"
     app:srcCompat="@drawable/ic_expand_less"
     app:tint="@color/volt_on_surface" />
-</LinearLayout>
+</fr.hexoria.volt.app.ui.VoltNavNumbersLayout>

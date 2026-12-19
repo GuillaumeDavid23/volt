@@ -61,14 +61,21 @@
     android:padding="@dimen/nav_frame_padding"
     app:layout_constraintBottom_toBottomOf="parent"
     app:layout_constraintEnd_toEndOf="parent">
-    <include
-      layout="@layout/map_buttons_zoom"
+    <!-- Volt (Alpha 4.5.1): folded by VoltNavButtons when the column would reach the speed or the banner. -->
+    <FrameLayout
+      android:id="@+id/volt_nav_zoom_slot"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:layout_alignParentBottom="true"
-      android:layout_marginBottom="@dimen/zoom_buttons_margin"
+      android:layout_marginBottom="@dimen/margin_half"
+      android:clipChildren="false"
+      android:clipToPadding="false"
       app:layout_constraintBottom_toTopOf="@+id/my_position"
-      app:layout_constraintEnd_toEndOf="parent" />
+      app:layout_constraintEnd_toEndOf="parent">
+      <include
+        layout="@layout/map_buttons_zoom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+    </FrameLayout>
     <include
       layout="@layout/map_buttons_myposition"
       android:layout_width="wrap_content"
@@ -81,7 +88,7 @@
        their bottom, so it follows them above the panel (VoltNavButtons). Opens About. -->
   <fr.hexoria.volt.app.ui.VoltMapAttributionView
     android:id="@+id/volt_map_attribution"
-    style="@style/Volt.P2Ui.NavAttribution"
+    style="@style/Volt.A451.NavAttribution"
     android:layout_marginStart="@dimen/margin_half"
     android:layout_marginBottom="@dimen/nav_frame_padding"
     app:layout_constrainedWidth="true"

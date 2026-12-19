@@ -5,8 +5,6 @@
   <string name="volt_nav_step_line">Next charge: %1$s</string>
   <string name="volt_nav_step_soc">%1$d %% planned</string>
   <string name="volt_nav_planned">planned</string>
-  <string name="volt_nav_trio_now">Battery now</string>
-  <string name="volt_nav_trio_next">at charge %1$s</string>
   <string name="volt_nav_trio_dest">at %1$s · arrival</string>
   <string name="volt_nav_trio_dest_unnamed">at arrival</string>
   <string name="volt_nav_cmd_search">Search on route</string>

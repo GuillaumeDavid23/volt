@@ -164,62 +164,72 @@
         app:srcCompat="@drawable/ic_volt_battery"
         app:tint="@color/volt_success" />
 
-      <!-- Values and labels wrap as a whole line at large font sizes instead of being cut. -->
-      <LinearLayout
+      <!-- Values and labels wrap as a whole line at large font sizes instead of being cut (Alpha 4.5.1: the
+           arrival goes to the next line as a whole, without the arrow). -->
+      <fr.hexoria.volt.app.ui.VoltFlowRow
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/volt_space_s"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_weight="1">
 
-        <TextView
-          android:id="@+id/volt_nav_battery_text"
+        <LinearLayout
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:maxLines="1"
-          android:textAppearance="@style/Volt.TextAppearance.Battery"
-          tools:text="81 %" />
+          android:gravity="center_vertical">
 
-        <TextView
-          android:id="@+id/volt_nav_battery_source"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="@dimen/volt_space_xs"
-          android:maxLines="1"
-          android:textAppearance="@style/Volt.TextAppearance.Label"
-          tools:text="OBD2" />
+          <TextView
+            android:id="@+id/volt_nav_battery_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.Battery"
+            tools:text="81 %" />
+
+          <TextView
+            android:id="@+id/volt_nav_battery_source"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/volt_space_xs"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.Label"
+            tools:text="OBD2" />
+        </LinearLayout>
 
         <TextView
           android:id="@+id/volt_nav_battery_arrow"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:layout_marginStart="@dimen/volt_space_s"
-          android:layout_marginEnd="@dimen/volt_space_s"
+          android:paddingStart="@dimen/volt_space_s"
+          android:paddingEnd="@dimen/volt_space_s"
           android:importantForAccessibility="no"
+          android:tag="separator"
           android:text="→"
           android:textAppearance="@style/Volt.TextAppearance.Label"
           tools:ignore="HardcodedText" />
 
-        <TextView
-          android:id="@+id/volt_nav_battery_dest"
+        <LinearLayout
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:maxLines="1"
-          android:textAppearance="@style/Volt.TextAppearance.Battery"
-          tools:text="80 %" />
+          android:gravity="center_vertical">
 
-        <TextView
-          android:id="@+id/volt_nav_battery_dest_label"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="@dimen/volt_space_xs"
-          android:layout_weight="1"
-          android:ellipsize="end"
-          android:maxLines="2"
-          android:textAppearance="@style/Volt.TextAppearance.Label"
-          tools:text="à l'arrivée · estimé" />
-      </LinearLayout>
+          <TextView
+            android:id="@+id/volt_nav_battery_dest"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textAppearance="@style/Volt.TextAppearance.Battery"
+            tools:text="80 %" />
+
+          <TextView
+            android:id="@+id/volt_nav_battery_dest_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/volt_space_xs"
+            android:maxLines="2"
+            android:textAppearance="@style/Volt.TextAppearance.Label"
+            tools:text="à l'arrivée · estimé" />
+        </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltFlowRow>
     </LinearLayout>
 
     <!-- Volt (Alpha 4.5): charging stops ahead. The strip of what is left to drive (car, stops, destination) and the
@@ -242,7 +252,10 @@
         android:layout_marginBottom="@dimen/volt_space_s"
         android:importantForAccessibility="no" />
 
-      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
+      <!-- Alpha 4.5.1: side by side when the texts fit, one line per cell otherwise (VoltNavTrioRow). The source of
+           the level now is said in its cell; that the next levels are planned, once under the trio. -->
+      <fr.hexoria.volt.app.ui.VoltNavTrioRow
+        android:id="@+id/volt_nav_trio_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:baselineAligned="false"
@@ -273,19 +286,25 @@
               android:layout_marginStart="@dimen/volt_space_xs"
               android:maxLines="1"
               android:textAppearance="@style/Volt.TextAppearance.NavCellValue"
-              tools:text="92 %" />
+              tools:text="62 %" />
           </LinearLayout>
 
-          <TextView
-            android:id="@+id/volt_nav_cell_now_label"
-            style="@style/Volt.NavCell.Label"
-            tools:text="Batterie maintenant · OBD2" />
+          <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+              android:id="@+id/volt_nav_cell_now_label"
+              style="@style/Volt.NavCell.Label"
+              android:maxLines="2"
+              tools:text="maintenant · OBD2" />
+          </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
           android:id="@+id/volt_nav_cell_next"
           style="@style/Volt.NavCell"
-          android:layout_marginStart="@dimen/volt_space_s"
           android:background="@drawable/volt_nav_bg_cell_next">
 
           <LinearLayout
@@ -306,19 +325,31 @@
               android:layout_marginStart="@dimen/volt_space_xs"
               android:maxLines="1"
               android:textAppearance="@style/Volt.TextAppearance.NavCellValue"
-              tools:text="15 %" />
+              tools:text="14 %" />
           </LinearLayout>
 
-          <TextView
-            android:id="@+id/volt_nav_cell_next_label"
-            style="@style/Volt.NavCell.Label"
-            tools:text="à la recharge Lidl · 155 km · prévu" />
+          <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+              android:id="@+id/volt_nav_cell_next_label"
+              style="@style/Volt.NavCell.Label"
+              android:maxLines="2"
+              tools:text="Ionity Poitiers Sud" />
+
+            <TextView
+              android:id="@+id/volt_nav_cell_next_detail"
+              style="@style/Volt.NavCell.Label"
+              android:maxLines="1"
+              tools:text="dans 180 km" />
+          </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
           android:id="@+id/volt_nav_cell_dest"
-          style="@style/Volt.NavCell"
-          android:layout_marginStart="@dimen/volt_space_s">
+          style="@style/Volt.NavCell">
 
           <LinearLayout
             android:layout_width="wrap_content"
@@ -338,15 +369,31 @@
               android:layout_marginStart="@dimen/volt_space_xs"
               android:maxLines="1"
               android:textAppearance="@style/Volt.TextAppearance.NavCellValue"
-              tools:text="16 %" />
+              tools:text="15 %" />
           </LinearLayout>
 
-          <TextView
-            android:id="@+id/volt_nav_cell_dest_label"
-            style="@style/Volt.NavCell.Label"
-            tools:text="à Royan · arrivée · prévu" />
+          <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+              android:id="@+id/volt_nav_cell_dest_label"
+              style="@style/Volt.NavCell.Label"
+              android:maxLines="2"
+              tools:text="à Royan" />
+          </LinearLayout>
         </LinearLayout>
-      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
+      </fr.hexoria.volt.app.ui.VoltNavTrioRow>
+
+      <TextView
+        android:id="@+id/volt_nav_trio_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_xs"
+        android:maxLines="2"
+        android:textAppearance="@style/Volt.TextAppearance.Label"
+        tools:text="Recharge et arrivée : niveaux prévus" />
     </LinearLayout>
 
     <com.google.android.material.progressindicator.LinearProgressIndicator

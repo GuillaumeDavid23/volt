@@ -3,20 +3,74 @@ package fr.hexoria.volt.app.ui
 import android.content.Context
 import android.content.Intent
 import android.util.AttributeSet
+import android.util.TypedValue
 import androidx.appcompat.widget.AppCompatTextView
 import app.organicmaps.R
 
 /**
  * Map data attribution kept on the map (ODbL): "© OpenStreetMap · Organic Maps".
  * One tap opens About, where the full attribution and its links live.
+ *
+ * Alpha 4.5.1: with app:voltFitOneLine (guidance), the text shrinks to stay on one line between the map buttons
+ * instead of wrapping into a block that reached the buttons on a 320 dp phone or at 200 % font; it never goes below
+ * volt_a451_attribution_min_text: past that it says « © OpenStreetMap » alone (the full credit stays in About and
+ * in the spoken description). It follows the font size up to 130 %, as a discreet legal mention.
  */
 class VoltMapAttributionView
 @JvmOverloads
 constructor(context: Context, attrs: AttributeSet? = null) :
     AppCompatTextView(context, attrs) {
+    private val fitOneLine: Boolean
+    private val baseSizePx: Float = textSize.let { size ->
+        val scale = resources.configuration.fontScale
+        if (scale > MAX_FONT_SCALE) size / scale * MAX_FONT_SCALE else size
+    }
+    private val full: CharSequence = context.getString(R.string.volt_fincarto_map_attribution)
+    private val short: CharSequence = context.getString(R.string.volt_a451_map_attribution_short)
+    private val minSizePx: Float = resources.getDimension(R.dimen.volt_a451_attribution_min_text)
+
     init {
+        val array = context.obtainStyledAttributes(attrs, R.styleable.VoltMapAttributionView)
+        fitOneLine = array.getBoolean(R.styleable.VoltMapAttributionView_voltFitOneLine, false)
+        array.recycle()
         setText(R.string.volt_fincarto_map_attribution)
         contentDescription = context.getString(R.string.volt_fincarto_map_attribution_description)
         setOnClickListener { context.startActivity(Intent(context, VoltAboutActivity::class.java)) }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (fitOneLine && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+            val room = MeasureSpec.getSize(widthMeasureSpec) - totalPaddingLeft - totalPaddingRight
+            val current = textSize
+            val (label, size) = fit(full, room) ?: fit(short, room) ?: (short to minSizePx)
+            paint.textSize = current
+            if (text.toString() != label.toString()) text = label
+            if (size != current) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /** Narrowest width the attribution can take on one line: the short label at the smallest size. */
+    fun minFitWidth(): Int {
+        val current = paint.textSize
+        paint.textSize = minSizePx
+        val width = paint.measureText(short, 0, short.length)
+        paint.textSize = current
+        return kotlin.math.ceil(width).toInt() + totalPaddingLeft + totalPaddingRight
+    }
+
+    /** The size at which [label] holds on one line in [room], or null below the smallest size. */
+    private fun fit(label: CharSequence, room: Int): Pair<CharSequence, Float>? {
+        paint.textSize = baseSizePx
+        val width = paint.measureText(label, 0, label.length)
+        if (width <= room) return label to baseSizePx
+        // A hair below the exact ratio: the measured width is rounded up when laid out.
+        val size = baseSizePx * room / width * FIT_MARGIN
+        return if (size >= minSizePx) label to size else null
+    }
+
+    private companion object {
+        const val FIT_MARGIN = 0.98f
+        const val MAX_FONT_SCALE = 1.3f
     }
 }

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_nav_duration_charge">dont ⚡\u00A0%1$s</string>
-  <string name="volt_nav_duration_charge_unknown">+ recharge</string>
-  <string name="volt_nav_soc_value">%1$d %%</string>
+  <string name="volt_nav_duration_charge">dont %1$s de recharge</string>
+  <string name="volt_nav_duration_charge_unknown">hors temps de recharge</string>
+  <string name="volt_nav_soc_value">%1$d\u00A0%%</string>
   <string name="volt_nav_soc_measured">OBD2</string>
   <string name="volt_nav_soc_simulated">SIM</string>
   <string name="volt_nav_soc_manual">manuel</string>

@@ -54,9 +54,17 @@ object VoltNavTrip {
         val strip: EnergyStrip? = null,
         /** Trio, middle cell: planned level at the next stop (or its distance when the plan detail is lost). */
         val nextCellValue: String? = null,
+        /** Trio, middle cell: the stop's name (shortened), then « in 180 km » under it when the value is a level. */
         val nextCellLabel: String? = null,
-        /** Trio, arrival cell label: destination name (shortened) and where the figure comes from. */
+        val nextCellDetail: String? = null,
+        /** Notification arrival line: destination name (shortened) and where the figure comes from. */
         val destCellLabel: String? = null,
+        /** Trio, first cell: « now » and the source of the level, said once. */
+        val trioNowLabel: String? = null,
+        /** Trio, arrival cell: « at Royan », or that a charge is needed. */
+        val trioDestLabel: String? = null,
+        /** Under the trio, once: the levels after now are planned. */
+        val trioNote: String? = null,
         /** The step line shared with the notification and Android Auto: « Next charge: Lidl · 155 km · 15 % ». */
         val stepLine: String? = null,
     )
@@ -119,8 +127,12 @@ object VoltNavTrip {
             energy = energy,
             strip = NavDisplay.strip(summary),
             nextCellValue = next?.let { nextCellValue(context, it) },
-            nextCellLabel = next?.let { nextCellLabel(context, it, labels) },
+            nextCellLabel = nextCellLabel(next, labels),
+            nextCellDetail = nextCellDetail(context, next, labels),
             destCellLabel = dest?.let { destCellLabel(context, it, destName) },
+            trioNowLabel = trioNowLabel(context, battery),
+            trioDestLabel = trioDestLabel(context, dest, destName),
+            trioNote = trioNote(next, dest)?.let { context.getString(it) },
             stepLine = next?.let {
                 context.getString(R.string.volt_nav_step_line, NavDisplay.stepLine(it, labels, false))
             },
@@ -142,14 +154,39 @@ object VoltNavTrip {
                 it.isFinite() && it >= 0
             }?.let { context.getString(R.string.volt_nav_next_km, it.roundToInt()) }
 
-    private fun nextCellLabel(context: Context, next: NextStop, labels: StepLabels): String {
-        val name = NavDisplay.shorten(next.name, NavDisplay.DEST_MAX_CHARS) ?: labels.unnamed
-        val hasSoc = next.plannedArrivalSocPercent?.isFinite() == true
-        val km = next.km?.takeIf { hasSoc && it.isFinite() && it >= 0 }?.let { labels.km(it.roundToInt()) }
-        val where = context.getString(R.string.volt_nav_trio_next, name)
-        // The level at the stop comes from the plan: always said.
-        return listOfNotNull(where, km, context.getString(R.string.volt_nav_planned).takeIf { hasSoc })
-            .joinToString(NavDisplay.SEPARATOR)
+    private fun nextCellLabel(next: NextStop?, labels: StepLabels): String? =
+        next?.let { NavDisplay.shorten(it.name, NavDisplay.DEST_MAX_CHARS) ?: labels.unnamed }
+
+    /** « now · OBD2 »: the source of the level now, said once in the trio. */
+    private fun trioNowLabel(context: Context, battery: BatteryState?): String? = battery?.let {
+        context.getString(R.string.volt_a451_nav_now) + NavDisplay.SEPARATOR + context.getString(sourceLabel(it))
+    }
+
+    /** « in 180 km » under the name, only when the cell shows a level (else the distance is the value). */
+    private fun nextCellDetail(context: Context, next: NextStop?, labels: StepLabels): String? {
+        if (next?.plannedArrivalSocPercent?.isFinite() != true) return null
+        val km = next.km?.takeIf { it.isFinite() && it >= 0 } ?: return null
+        return context.getString(R.string.volt_a451_nav_next_in, labels.km(km.roundToInt()))
+    }
+
+    private fun trioDestLabel(context: Context, dest: Destination?, name: String?): String? {
+        if (dest == null) return null
+        if (dest.socPercent == null) return context.getString(R.string.volt_nav_dest_insufficient)
+        return NavDisplay.shorten(name, NavDisplay.DEST_MAX_CHARS)
+            ?.let { context.getString(R.string.volt_a451_nav_dest_at, it) }
+            ?: context.getString(R.string.volt_nav_trio_dest_unnamed)
+    }
+
+    /** Which planned levels the trio shows after « now », said once under it; null when none is planned. */
+    private fun trioNote(next: NextStop?, dest: Destination?): Int? {
+        val nextPlanned = next?.plannedArrivalSocPercent?.isFinite() == true
+        val destPlanned = dest?.socPercent != null && dest.planned
+        return when {
+            nextPlanned && destPlanned -> R.string.volt_a451_nav_planned_both
+            destPlanned -> R.string.volt_a451_nav_planned_dest
+            nextPlanned -> R.string.volt_a451_nav_planned_next
+            else -> null
+        }
     }
 
     private fun destCellLabel(context: Context, dest: Destination, name: String?): String {

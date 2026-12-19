@@ -286,21 +286,33 @@ for (const [w, h] of VIEWPORTS) {
   if ((await page.locator('[data-place-coords]').textContent()) !== '49.894067, 2.295753') fail('l: coordinates');
   const osm = await page.locator('[data-place-osm]').getAttribute('href');
   if (osm !== 'https://www.openstreetmap.org/?mlat=49.894067&mlon=2.295753#map=15/49.894067/2.295753') fail(`l: osm ${osm}`);
-  const app = await page.locator('[data-place-app]').getAttribute('href');
-  if (!app?.endsWith('/l/#' + frag)) fail(`l: app link ${app}`);
+  if (await page.locator('[data-place-app]').isVisible()) fail('l: app button shown outside Android');
+  // The skip link changes the fragment: the place must stay.
+  await page.evaluate(() => { location.hash = '#contenu'; });
+  await page.waitForTimeout(100);
+  if (!(await page.locator('[data-place-ok]').isVisible())) fail('l: place lost after #contenu');
   // Every request stays on the site and none carries the coordinates or the name.
   for (const u of urls) {
     if (!u.startsWith(base + '/')) fail(`l: third-party request ${u}`);
     if (/49\.89|2\.2957|Amiens/.test(decodeURIComponent(u.split('#')[0]))) fail(`l: request carries the place ${u}`);
   }
   if (!(await page.locator('meta[name=robots][content=noindex]').count())) fail('l: not noindex');
-  // hashchange re-renders; an invalid fragment shows the explanation.
-  await page.evaluate(() => { location.hash = '#91,2'; });
-  await page.waitForTimeout(100);
+  // An invalid link, opened as such, shows the explanation.
+  await page.goto(base + '/l/#91,2');
+  await page.reload();
   if (await page.locator('[data-place-ok]').isVisible()) fail('l: invalid link shown as a place');
   if (!(await page.locator('[data-place-bad]').isVisible())) fail('l: invalid link without explanation');
   if (errors.length) fail(`l: errors ${errors.join(' | ')}`);
   await ctx.close();
+  {
+    const c2 = await browser.newContext({ userAgent: 'Mozilla/5.0 (Linux; Android 16; SM-S948B) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36' });
+    const p2 = await c2.newPage();
+    await p2.goto(base + '/l/#48.8,2.3,12,Paris');
+    checks++;
+    const href = await p2.locator('[data-place-app]').getAttribute('href');
+    if (!(await p2.locator('[data-place-app]').isVisible()) || href !== 'intent:48.8,2.3?q=48.8,2.3(Paris)#Intent;scheme=geo;package=fr.hexoria.volt;end') fail(`l: android intent ${href}`);
+    await c2.close();
+  }
   // Addresses: /l and /l.html lead to /l/, /l/index.html is the same page.
   for (const [path, want] of [['/l', 301], ['/l.html', 301], ['/l/index.html', 200], ['/l/', 200], ['/.well-known/assetlinks.json', 200]]) {
     checks++;

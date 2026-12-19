@@ -20,7 +20,7 @@ import Base from '../../layouts/Base.astro';
           <a class="btn btn-ghost" data-place-osm href="/l/" rel="noopener noreferrer" referrerpolicy="no-referrer">Voir sur OpenStreetMap</a>
         </div>
         <p class="muted small">
-          Si VoltNav est installé, le bouton l'ouvre directement sur ce lieu. Sinon, les deux autres liens
+          Sur un téléphone Android où VoltNav est installé, le premier bouton l'ouvre sur ce lieu. Sinon, les liens
           ouvrent le lieu dans une autre application de cartes ou sur openstreetmap.org (site tiers, ouvert
           seulement si vous cliquez).
         </p>
@@ -46,6 +46,8 @@ import Base from '../../layouts/Base.astro';
 
   const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
 
+  let shown = false;
+
   function render(): void {
     const ok = $('[data-place-ok]');
     const bad = $('[data-place-bad]');
@@ -57,6 +59,9 @@ import Base from '../../layouts/Base.astro';
     if (!ok || !bad || !title || !coords || !app || !geo || !osm) return;
 
     const place = parsePlaceFragment(location.hash);
+    // In-page anchors (skip link "#contenu") change the fragment too: keep the place already shown.
+    if (!place && shown) return;
+    shown = !!place;
     ok.hidden = !place;
     bad.hidden = !!place;
     coords.hidden = !place;
@@ -67,9 +72,11 @@ import Base from '../../layouts/Base.astro';
     // textContent only: the name comes from the address and is never interpreted as HTML.
     title.textContent = place.name || 'Lieu sans nom';
     coords.textContent = `${fmtCoord(place.lat)}, ${fmtCoord(place.lon)}`;
-    // Same address: on a phone with VoltNav, the verified App Link opens the app on this place.
-    app.href = location.href;
     const links = fallbackLinks(place);
+    // Only on Android: an intent for the VoltNav package. Elsewhere the app cannot exist, so no button.
+    const android = /Android/i.test(navigator.userAgent);
+    app.hidden = !android;
+    app.href = android ? links.intent : '/l/';
     geo.href = links.geo;
     osm.href = links.osm;
     document.title = `${title.textContent} · VoltNav`;
@@ -84,6 +91,7 @@ import Base from '../../layouts/Base.astro';
   h1 { font-size: var(--step-4); max-width: 24ch; overflow-wrap: anywhere; }
   .coords { color: var(--cyan); font-size: var(--step-1); }
   .links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+  [hidden] { display: none !important; }
   .small { font-size: var(--step--1); max-width: 60ch; }
   .privacy { border-top: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 18%, transparent); padding-top: var(--space-4); }
 </style>

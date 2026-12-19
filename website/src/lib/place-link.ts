@@ -71,7 +71,7 @@ export function fmtCoord(v: number): string {
 }
 
 /** Fallback links built locally. Opening one is the user's choice; nothing is fetched by the page. */
-export function fallbackLinks(p: PlaceLink): { osm: string; geo: string } {
+export function fallbackLinks(p: PlaceLink): { osm: string; geo: string; intent: string } {
   const lat = fmtCoord(p.lat);
   const lon = fmtCoord(p.lon);
   const z = Math.min(19, Math.max(1, Math.round(p.zoom)));
@@ -79,5 +79,7 @@ export function fallbackLinks(p: PlaceLink): { osm: string; geo: string } {
   // geo: label in parentheses; the characters that would end the label or the URI are escaped.
   const label = p.name ? `(${encodeURIComponent(p.name).replace(/\(/g, '%28').replace(/\)/g, '%29')})` : '';
   const geo = `geo:${lat},${lon}?q=${lat},${lon}${label}`;
-  return { osm, geo };
+  // Android: same geo: target, handed to VoltNav only (a fragment link to the same page would not leave Chrome).
+  const intent = `intent:${geo.slice(4)}#Intent;scheme=geo;package=fr.hexoria.volt;end`;
+  return { osm, geo, intent };
 }

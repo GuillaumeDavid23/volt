@@ -15,10 +15,11 @@ Code : `src/lib/place-link.ts` (pur, testé par `tests/place-link.test.ts`, mêm
 
 ## Ce que fait la page (`src/pages/l/index.astro`)
 
-- Lit `location.hash` seulement. Le fragment n'est jamais envoyé au serveur par le navigateur.
+- Lit `location.hash` seulement. Un fragment qui n'est pas un lieu (lien d'évitement `#contenu`) ne remplace pas un lieu déjà affiché. Le fragment n'est jamais envoyé au serveur par le navigateur.
 - Écrit le nom avec `textContent` (jamais interprété comme HTML) et les coordonnées arrondies à 6 décimales.
-- Construit trois liens localement : « Ouvrir dans VoltNav » (même adresse : sur un téléphone avec l'app,
-  l'App Link vérifié l'ouvre), `geo:lat,lon?q=lat,lon(nom)` et `https://www.openstreetmap.org/?mlat=…&mlon=…#map=…`.
+- Construit trois liens localement : « Ouvrir dans VoltNav » (Android seulement : `intent:lat,lon?q=lat,lon(nom)#Intent;scheme=geo;package=fr.hexoria.volt;end`,
+  car un lien vers la même adresse ne fait qu'un saut de fragment et Chrome reste dans la page ; NON essayé sur téléphone, à vérifier pendant la campagne PC),
+  `geo:lat,lon?q=lat,lon(nom)` et `https://www.openstreetmap.org/?mlat=…&mlon=…#map=…`.
   Ces deux derniers ne sont suivis que si la personne clique (`rel="noopener noreferrer"`, `referrerpolicy="no-referrer"`).
 - Aucune requête : pas de `fetch`, d'image, de balise ou de stockage. En-têtes nginx propres à `/l/` :
   `connect-src 'none'`, `form-action 'none'`, `base-uri 'none'`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`.
@@ -36,5 +37,5 @@ aucune application et les liens s'ouvrent dans le navigateur (la page ci-dessus)
 avec l'empreinte SHA-256 de la clé de signature d'application Google Play (console Play → Intégrité de l'application),
 et celle de la clé de la version de test si elle doit ouvrir les liens. Servi en `application/json`, 200, sans redirection.
 
-Les variantes `.beta`/debug ont d'autres identifiants d'application : à ajouter comme entrées séparées seulement si
+Les APK de test (`fr.hexoria.volt.debug`, `.beta`, `.profileable`) ont d'autres identifiants d'application : à ajouter comme entrées séparées seulement si
 Guillaume le décide.

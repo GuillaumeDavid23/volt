@@ -41,4 +41,6 @@ test('fallback links stay on the coordinates and escape the label', () => {
   const l = fallbackLinks({ lat: 49.8940671234, lon: 2.295753, zoom: 20, name: 'A)B & C' });
   assert.equal(l.osm, 'https://www.openstreetmap.org/?mlat=49.894067&mlon=2.295753#map=19/49.894067/2.295753');
   assert.equal(l.geo, 'geo:49.894067,2.295753?q=49.894067,2.295753(A%29B%20%26%20C)');
+  assert.equal(l.intent, 'intent:49.894067,2.295753?q=49.894067,2.295753(A%29B%20%26%20C)#Intent;scheme=geo;package=fr.hexoria.volt;end');
+  assert.ok(!fallbackLinks({ lat: 1, lon: 2, zoom: 3, name: 'a#b;c' }).intent.includes('a#b'));
 });

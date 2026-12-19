@@ -12,7 +12,7 @@ const pw = require('@playwright/test');
 const engine = process.env.BROWSER ?? 'chromium';
 
 const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales', '/404'];
-const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440]];
+const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1440, 900], [1920, 1080], [3440, 1440]];
 const shots = process.env.SHOTS_DIR;
 
 const srv = process.env.BASE_URL ? null : await serve(new URL('../dist', import.meta.url).pathname);
@@ -81,6 +81,27 @@ for (const [w, h] of VIEWPORTS) {
   checks++;
   const skip = await page.evaluate(() => document.activeElement?.getAttribute('href'));
   if (skip !== '#contenu') fail(`first Tab stop is ${skip}, expected the skip link`);
+  await ctx.close();
+}
+
+// Hero answer card: the summer/winter buttons switch the engine result shown (only one season visible at a time).
+{
+  const { ctx, page, errors } = await openPage(390, 844);
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const card = page.locator('[data-answer]');
+  if (await card.count()) {
+    checks++;
+    const visible = async () => card.locator('[data-season]:visible').getAttribute('data-season');
+    const first = await visible();
+    const other = card.locator('button[data-s][aria-pressed="false"]').first();
+    const target = await other.getAttribute('data-s');
+    await other.click();
+    const now = await visible();
+    if (now !== target || now === first) fail(`answer card: season ${first} -> ${now}, expected ${target}`);
+    if ((await card.locator(`button[data-s="${target}"]`).getAttribute('aria-pressed')) !== 'true') fail('answer card: aria-pressed not updated');
+    if (!/Simulation/.test(await card.innerText())) fail('answer card: simulation label missing');
+    if (errors.length) fail(`answer card: console ${errors.join(' | ')}`);
+  }
   await ctx.close();
 }
 

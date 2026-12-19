@@ -17,6 +17,8 @@ Cela ne concerne que l'image, pas le reste du site.
 | interieur | interieur-2400.webp / -1200.webp / -800.jpg | Arkady Lifshits (Unsplash : overdriv3) | https://commons.wikimedia.org/wiki/File:Car_dashboard_on_highway_(Unsplash).jpg | CC0 | Aucune obligatoire. Mention de courtoisie : « Photo : Arkady Lifshits / Unsplash » |
 | telephone | telephone-2400.webp / -1200.webp / -800.jpg | Shixart1985 | https://commons.wikimedia.org/wiki/File:Smartphone_mounted_on_car_dashboard_during_a_drive_in_a_modern_vehicle_with_a_focus_on_navigation_use.jpg | CC BY 2.0 | « Smartphone mounted on car dashboard » — Shixart1985, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons, redimensionnée |
 | somme | somme-2400.webp / -1200.webp / -800.jpg | JackyM59 | https://commons.wikimedia.org/wiki/File:Baie_de_Somme_vue_de_Saint-Valery-sur-Somme_(04).jpg | CC BY-SA 4.0 | « Baie de Somme vue de Saint-Valery-sur-Somme » — JackyM59, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons, redimensionnée |
+| millau (hero V3.1) | src/assets/landing/photo-millau.jpg (1920 px, vignette Commons standard) | Stefan Krause | https://commons.wikimedia.org/wiki/File:Creissels_et_Viaduct_de_Millau.jpg | CC BY-SA 3.0 | « Creissels et Viaduct de Millau » — Stefan Krause, CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), via Wikimedia Commons, recadrée |
+| android-auto (V3.1) | src/assets/landing/photo-aa.webp (1920 px) | Mavila2 | https://commons.wikimedia.org/wiki/File:Android_Auto_in_usage.jpg | CC BY-SA 4.0 | « Android Auto in usage » — Mavila2, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons, écran flouté et redimensionnée |
 
 ## Ce qu'on voit, et les points d'attention
 
@@ -34,3 +36,9 @@ Cela ne concerne que l'image, pas le reste du site.
 - « Charging electric car 20180128 » (Santeri Viinamäki) : très belle ambiance d'hiver, mais la marque « MENNEKES » est lisible sur la poignée et le feu arrière de Tesla est reconnaissable.
 - « Paisai elurtua » (route enneigée, CC0) : badge GMC visible sur le hayon.
 - « Countryside road » (Aaron Burden, CC0) : route vide dans la brume, mais le marquage central jaune est typiquement nord-américain. Gardée en réserve dans raw/hero-alt.jpg.
+
+## Ajouts V3.1 (19/12/2026)
+
+- **millau** : viaduc de Millau depuis Creissels, village et prairies au premier plan, ciel bleu. Vignette Commons 1920 px (l'original 3431 px n'est pas téléchargeable depuis le cloud). Pas de plaque ni de visage identifiable.
+- **android-auto** : planche de bord d'une Peugeot 308 (aucun logo visible), écran central et téléphone sur support. L'écran affichait une autre application (Google Maps) : il est **flouté** pour ne pas laisser croire que c'est VoltNav, et le site y pose l'étiquette « Capture de VoltNav dans Android Auto à venir ». À remplacer par une vraie capture de VoltNav dans Android Auto.
+- Les photos **interieur** (Lifshits) et **hiver** (Zagórski) ne sont plus utilisées par l'accueil et ont été retirées du dossier src/assets/landing (originaux dans l'historique git).

@@ -55,6 +55,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
               <label><input type="radio" name="soc" value={s} checked={s === sel.soc} /><span class="num">{s} %</span></label>
             ))}
           </div>
+          <p class="ctl-note" data-soc-note hidden></p>
         </fieldset>
         <fieldset class="ctl">
           <legend><span data-season-legend>Saison</span></legend>
@@ -105,10 +106,10 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
               <div class="tip" data-tip hidden aria-hidden="true"></div>
               <p class="map-attr" data-attr>© les contributeurs d'OpenStreetMap</p>
             </div>
+            <figure class="batt-box" data-batt hidden></figure>
           </div>
           <div class="stops-col" data-stops></div>
         </div>
-        <figure class="batt-box" data-batt hidden></figure>
       </div>
       </div>
 
@@ -319,18 +320,20 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   .stops-col :global(.stop:focus-visible) { outline: 3px solid var(--cyan); outline-offset: 1px; }
   .stops-col :global(.stop svg) { color: var(--cyan); margin-top: 0.15rem; }
   .stops-col :global(.stop b) { display: block; font-weight: 650; overflow-wrap: anywhere; }
-  .stops-col :global(.stop span) { display: block; color: var(--mist); font-size: var(--step--1); }
+  .stops-col :global(.stop span) { display: block; color: #c3cfdd; font-size: var(--step--1); line-height: 1.45; }
   .stops-col :global(.stop .town) { display: inline; color: var(--snow); }
   .stops-col :global(.stop .v) { text-align: right; white-space: nowrap; }
   .stops-col :global(.stop .v b) { font-variant-numeric: tabular-nums; }
   .stops-col :global(.none) { color: var(--mist); }
-  .stops-col :global(.avail) { color: var(--mist); font-size: var(--step--1); margin-top: var(--space-2); }
+  .stops-col :global(.avail) { color: #c3cfdd; font-size: var(--step--1); margin-top: var(--space-2); }
 
   /* Battery level along the trip */
-  .batt-box { margin: 0; display: grid; gap: var(--space-3); }
+  .batt-box { margin: var(--space-5) 0 0; display: grid; gap: var(--space-3); }
+  .ctl-note { font-size: var(--step--1); color: #c9d4e2; line-height: 1.45; margin-top: var(--space-2); }
+  .stage :global(.review) { color: #ffd36b; border-left-color: #ffd36b; }
   .batt-box :global(.batt) { width: 100%; height: auto; display: block; }
   .batt-box :global(.b-grid) { stroke: rgb(169 183 202 / 0.14); stroke-width: 1; }
-  .batt-box :global(.b-tick) { fill: var(--mist); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .batt-box :global(.b-tick) { fill: #c3cfdd; font-size: 12px; font-variant-numeric: tabular-nums; }
   .batt-box :global(.b-reserve) { stroke: var(--energy); stroke-width: 1.2; stroke-dasharray: 2 4; }
   .batt-box :global(.b-reserve-t) { fill: var(--energy); font-size: 11px; }
   .batt-box :global(.b-line) { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 6 5; opacity: 0.85; }
@@ -346,7 +349,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
   .batt-box :global(.legend .l-summer i) { color: var(--amber); }
   .batt-box :global(.legend .l-winter i) { color: var(--cyan); }
   .batt-box :global(.legend .dashed i) { border-top-style: dashed; border-top-width: 2px; }
-  .batt-box :global(figcaption) { color: var(--mist); font-size: var(--step--1); max-width: 75ch; }
+  .batt-box :global(figcaption) { color: #c3cfdd; font-size: var(--step--1); max-width: 75ch; }
 
   .stage :global(.missing) { display: grid; gap: var(--space-2); padding: var(--space-5); border-radius: var(--radius-m); border: 1.5px dashed var(--night-500); }
   .stage :global(.missing b) { font-size: var(--step-1); }

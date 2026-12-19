@@ -14,6 +14,22 @@ const HEX_ICON = `<svg width="22" height="22" viewBox="-12 -12 24 24" aria-hidde
 
 type Key = keyof Selection;
 const KEYS: Key[] = ['scenario', 'route', 'vehicle', 'soc', 'season'];
+/** The engine's reason in the driver's words; the code stays in brackets for reference. */
+const plainReason = (reason: string | undefined): string => {
+  const code = reason?.match(/\(([A-Z_]+)\)/)?.[1];
+  const text: Record<string, string> = {
+    NO_FEASIBLE_PLAN: 'aucune suite de bornes ne permet d’arriver depuis ce niveau',
+    ROUTE_CHECK_FAILED: 'le moteur n’a pas pu valider l’itinéraire réel passant par les bornes',
+    ROUTE_FAILED: 'le calcul de l’itinéraire passant par les bornes a échoué',
+  };
+  return code && text[code] ? text[code] : reason ?? 'pas de résultat validé par le moteur';
+};
+/** Results the site shows with a warning while the engine workstream analyses them. */
+const UNDER_REVIEW: { scenario: string; route: string; soc: number; season: string; note: string }[] = [
+  { scenario: 'annecy', route: 'motorway', soc: 80, season: 'summer', note: 'Résultat atypique, en cours d’analyse : en été, le moteur s’arrête plus tôt et plus souvent qu’en hiver sur ce trajet. Les autres niveaux de départ n’ont pas pu être calculés.' },
+];
+const reviewNote = (s: { scenario: string; route: string; soc: number; season: string }) =>
+  UNDER_REVIEW.find((x) => x.scenario === s.scenario && x.route === s.route && x.soc === s.soc && x.season === s.season)?.note;
 const LABEL: Record<Key, string> = { scenario: 'Destination', route: 'Autoroutes', vehicle: 'Véhicule', soc: 'Batterie au départ', season: 'Saison' };
 const PRICE_SOURCE: Record<string, string> = { qualicharge: 'tarif publié', 'indicatif-dc': 'prix indicatif', 'indicatif-ac': 'prix indicatif' };
 const noUnit = (v: string) => v.replace(/\u202FkWh(\/100\u202Fkm)?$/, '');
@@ -36,6 +52,7 @@ export async function mount(root: HTMLElement): Promise<void> {
   const why = root.querySelector<HTMLElement>('[data-why]');
   const mapTitle = root.querySelector<HTMLElement>('[data-map-title]');
   const seasonLegend = root.querySelector<HTMLElement>('[data-season-legend]');
+  const socNote = root.querySelector<HTMLElement>('[data-soc-note]');
   if (!out || !form || !g || !svg || !desc || !adjust || !box || !tip || !stopsBox || !batt || !why || !mapTitle || !seasonLegend) return;
 
   let data: DemoData;
@@ -98,6 +115,19 @@ export async function mount(root: HTMLElement): Promise<void> {
         el.disabled = off;
         if (el instanceof HTMLInputElement) el.closest('label')?.setAttribute('title', off ? 'Combinaison non calculée' : '');
       });
+    }
+    // Why some starting levels are crossed out, from the engine's own reasons.
+    const off = data.socLevels.filter((v) => !isOk(findResult(data, { ...s, soc: v })));
+    if (socNote) {
+      socNote.hidden = !off.length;
+      const groups = new Map<string, number[]>();
+      for (const v of off) {
+        const why = plainReason(findResult(data, { ...s, soc: v })?.reason);
+        groups.set(why, [...(groups.get(why) ?? []), v]);
+      }
+      socNote.textContent = off.length
+        ? `Niveaux barrés : pas de résultat du moteur pour ce trajet. ${[...groups].map(([why, vs]) => `${vs.map((v) => `${v} %`).join(', ')} : ${why}.`).join(' ')}`
+        : '';
     }
   };
 
@@ -225,7 +255,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     const row = (label: string, sub: string, fa: (r: DemoResult) => string, dv: string, sep = false) =>
       `<tr role="row"${sep ? ' class="sep"' : ''}><th role="rowheader" scope="row">${label}${sub ? `<small>${sub}</small>` : ''}</th>${cell(A, a ? esc(fa(a)) : '')}${cell(B, b ? esc(fa(b)) : '')}${delta(dv)}</tr>`;
     const head = (x: typeof A) => `<th role="columnheader" scope="col" class="col-${seasonClass(x.season)}${x.season.id === s.season ? ' is-detail' : ''}">${esc(x.season.label)}${x.season.outsideC != null ? `<small>${x.season.outsideC} °C</small>` : ''}</th>`;
-    const missing = [A, B].filter((x) => !x.ok).map((x) => `<p class="flag">${esc(x.season.label)} : combinaison non calculée${x.result?.reason ? ` (${esc(x.result.reason)})` : ''}. Pas d’écart affiché.</p>`).join('');
+    const missing = [A, B].filter((x) => !x.ok).map((x) => `<p class="flag">${esc(x.season.label)} : combinaison non calculée${x.result?.reason ? ` : ${esc(plainReason(x.result.reason))}` : ''}. Pas d’écart affiché.</p>`).join('');
     const ref = a ?? b;
     return `${ref ? flagsOf(ref, s) : ''}${missing}
       <div class="cmp-wrap"><table class="cmp" role="table">
@@ -293,7 +323,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     return `<ol aria-label="Arrêts de recharge">${stops.map((x, i) => `<li><button type="button" class="stop" data-stop="${i}" aria-controls="demo-map">${HEX_ICON}
         <span class="who"><b>${i + 1}. ${esc(x.name)}</b>${x.town || stopMeta(x) ? `<span>${x.town ? `<span class="town">${esc(x.town)}</span>${stopMeta(x) ? ' · ' : ''}` : ''}${esc(stopMeta(x))}</span>` : ''}${x.operator ? `<span>${esc(x.operator)}</span>` : ''}</span>
         <span class="v"><b>${esc(fmtPct(x.arrivePct))} → ${esc(fmtPct(x.departPct))}</b><span>${esc(fmtDuration(x.chargeS))}</span><span>${esc(price(x))}</span></span></button></li>`).join('')}</ol>
-      <p class="avail">Disponibilité des bornes non vérifiée : elle se consulte dans l’app au moment du trajet. Survolez ou sélectionnez un arrêt pour le situer sur la carte.</p>`;
+      <p class="avail">Disponibilité des bornes non vérifiée : elle se consulte dans l’app au moment du trajet. Le nom est celui déclaré par l’opérateur dans la base nationale ; la commune est déduite de la position de la borne.</p>`;
   };
 
   const battery = (s: Selection, compare: boolean) => {
@@ -308,7 +338,7 @@ export async function mount(root: HTMLElement): Promise<void> {
     }
     if (!series.length) return '';
     // Draw at about the displayed size so the axis labels stay readable on phones.
-    const chartW = Math.round(Math.max(320, Math.min(900, root.querySelector<HTMLElement>('.stage')?.clientWidth ?? 640)));
+    const chartW = Math.round(Math.max(320, Math.min(900, root.querySelector<HTMLElement>('.map-col')?.clientWidth ?? 640)));
     const legend = series.length > 1
       ? `<ul class="legend">${series.map((x) => `<li class="l-${x.id}${x.main ? '' : ' dashed'}"><i></i>${esc(x.label)}${x.main ? ' (carte et arrêts)' : ''}</li>`).join('')}</ul>` : '';
     const summary = series.map((x) => `${x.label} : départ ${fmtPct(x.points[0]![1])}, ${x.stops?.length ? `${x.stops.map((st) => `${fmtPct(st.arrivePct)} puis ${fmtPct(st.departPct)} au km ${Math.round(st.routeKm ?? 0)}`).join(', ')}, ` : ''}arrivée ${fmtPct(x.points[x.points.length - 1]![1])}`).join('. ');
@@ -359,12 +389,13 @@ export async function mount(root: HTMLElement): Promise<void> {
       batt.hidden = true;
       why.innerHTML = '';
       mapTitle.textContent = '';
-      out.innerHTML = `<div class="missing"><b>Combinaison non calculée</b><span>${esc(route && !route.available && route.reason ? route.reason : r?.reason ?? 'Le moteur n’a pas de résultat validé pour ces paramètres.')}</span></div>`;
+      out.innerHTML = `<div class="missing"><b>Combinaison non calculée</b><span>${esc(plainReason(route && !route.available && route.reason ? route.reason : r?.reason))}.</span></div>`;
       return;
     }
     const head = `<div class="res-head"><p class="res-title">${esc(from?.name ?? '')} → ${esc(to?.name ?? '')}</p>
       <p class="res-sub">${esc(veh?.name ?? '')} · départ ${esc(fmtPct(s.soc))} · ${esc((ROUTE_LABELS[s.route] ?? '').toLowerCase())} · <span class="sim-tag">simulation</span></p></div>`;
-    out.innerHTML = head + (compare ? comparison(s) : single(r, s, season));
+    const review = compare ? [reviewNote({ ...s, season: 'summer' }), reviewNote({ ...s, season: 'winter' })].find(Boolean) : reviewNote(s);
+    out.innerHTML = head + (review ? `<p class="flag review">${esc(review)}</p>` : '') + (compare ? comparison(s) : single(r, s, season));
     why.innerHTML = compare ? explanation(s) : '';
     const stops = r.stops ?? [];
     shownStops = stops;

@@ -122,7 +122,7 @@ const origin = data ? data.places[data.origin ?? data.scenarios[0]?.from ?? ''] 
           </p>
           {data.engine?.notes && data.engine.notes.length > 0 && <ul>{data.engine.notes.map((n) => <li>{n}</li>)}</ul>}
           <ul class="facts">
-            {data.engine?.commit && <li>Version du moteur : <code>{data.engine.commit}</code>{data.engine.energyEngineVersion && <> · modèle d'énergie <code>{data.engine.energyEngineVersion}</code></>}</li>}
+            {data.engine?.commit && <li>Version du moteur : {data.engine.release && <>{data.engine.release} </>}<code>{data.engine.commit}</code>{data.engine.energyEngineVersion && <> · modèle d'énergie <code>{data.engine.energyEngineVersion}</code></>}</li>}
             {data.engine?.mapsVersion && <li>Cartes : version <code>{data.engine.mapsVersion}</code></li>}
             {data.engine?.irvePackDate && <li>Base des bornes : {data.engine.irvePackDate}</li>}
             {data.seasons.map((s) => s.note && <li>{s.label} : {s.note}</li>)}

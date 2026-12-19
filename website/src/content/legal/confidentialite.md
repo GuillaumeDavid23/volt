@@ -24,11 +24,12 @@ Hexoria n'a pas désigné de délégué à la protection des données : cette d�
 
 ## 2. Ce que couvre cette politique
 
-Elle couvre trois choses distinctes :
+Elle couvre quatre choses distinctes :
 
-1. **L'application Android VoltNav**, dans la version distribuée par Google Play (sections 3 à 9).
-2. **Le site web VoltNav** (section 10).
-3. **La télémétrie de test**, un outil privé réservé à quelques testeurs volontaires, qui n'existe que dans les versions de test et jamais dans la version Google Play (section 11).
+1. **L'application Android VoltNav**, dans la version distribuée par Google Play (sections 3 à 9) ;
+2. **Le site web VoltNav** (section 10) ;
+3. **La télémétrie de test**, un outil privé réservé à quelques testeurs volontaires, qui n'existe que dans les versions de test et jamais dans la version Google Play (section 11) ;
+4. **Les mises à jour privées des versions de test**, réservées aux mêmes testeurs (section 12).
 
 VoltNav est construit à partir du code d'Organic Maps, un projet libre indépendant d'Hexoria. Cette politique ne concerne que VoltNav.
 
@@ -131,7 +132,18 @@ Pendant la phase de test privé, Hexoria utilise un outil privé de télémétri
 - il ne transmet jamais le nom, les lieux enregistrés, les recherches, les adresses, les identifiants Bluetooth ni le numéro d'identification du véhicule ;
 - les données sont envoyées au serveur d'Hexoria (volt.hexoria.fr), protégées par jetons, et supprimées automatiquement après 30 jours ; le testeur peut les supprimer depuis l'application à tout moment.
 
-## 12. Durées de conservation
+## 12. Mises à jour privées des versions de test (testeurs seulement)
+
+Les testeurs reçoivent les nouvelles versions de test par un service privé d'Hexoria (volt.hexoria.fr), et non par Google Play. Ce service **n'existe pas dans la version distribuée par Google Play** : l'écran, le code et l'autorisation d'installer des applications en sont absents, ce que vérifie un contrôle automatique à chaque compilation.
+
+- **Identifiant individuel** : chaque testeur reçoit d'Hexoria un identifiant (un pseudonyme, pas son nom complet) et un mot de passe aléatoire, par un lien ou un QR code d'invitation remis en main propre ou par un canal privé. Le mot de passe est placé dans une partie du lien que le navigateur n'envoie jamais au serveur. L'application demande une seule confirmation, puis garde l'identifiant dans son stockage privé : le testeur n'a plus rien à saisir.
+- **Ce que garde le serveur** : l'identifiant et une empreinte irréversible du mot de passe (bcrypt), rien d'autre. Le mot de passe lui-même n'est conservé que sur le téléphone du testeur et dans le coffre chiffré d'Hexoria qui l'a créé.
+- **Ce que reçoit le serveur à chaque vérification** (environ deux fois par jour, et au téléchargement) : l'identifiant, l'adresse IP et le fichier demandé. Ces demandes ne sont pas journalisées ; seules les erreurs techniques le sont, comme pour le site (section 10). Le serveur ne reçoit ni la position, ni le modèle du téléphone, ni la liste des versions installées.
+- **Ce que garde l'application** : l'identifiant, le mot de passe, le canal choisi, la date de la dernière vérification et, le temps de l'installation, le fichier téléchargé. Ces données sont effacées en vidant les champs dans Réglages › Mises à jour ou en désinstallant l'application.
+- **Révocation** : Hexoria peut retirer un identifiant à tout moment ; l'accès est alors refusé dès la vérification suivante, sans effet sur l'application déjà installée ni sur vos données. Un testeur peut demander ce retrait à tout moment (section 15). Les identifiants sont retirés à la fin de la participation du testeur.
+- **Sécurité** : chaque version proposée est décrite dans une liste signée par une clé d'Hexoria ; l'application vérifie cette signature, l'empreinte du fichier et le certificat de l'application avant toute installation, et n'installe jamais rien sans l'accord du testeur ni pendant un guidage.
+
+## 13. Durées de conservation
 
 | Données | Durée |
 |---|---|
@@ -139,9 +151,11 @@ Pendant la phase de test privé, Hexoria utilise un outil privé de télémétri
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
 | Journaux d'erreur du serveur du site web | Environ 30 jours (rotation quotidienne, suppression automatique). |
 | Télémétrie de test | 30 jours, ou moins si le testeur les supprime. |
-| Échanges avec Hexoria (messages, rapports envoyés) | 3 ans après le dernier échange. |
+| Identifiant de mises à jour privées (empreinte du mot de passe sur le serveur) | Jusqu'à la fin de la participation du testeur ou sa demande de retrait. |
+| Rapports techniques que vous envoyez à Hexoria (rapports de plantage, journaux, exports OBD2, retours de trajet) | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. |
+| Correspondance avec Hexoria (vos messages et nos réponses, sans les rapports techniques joints) | 3 ans après le dernier échange. |
 
-## 13. Destinataires et transferts hors de l'Union européenne
+## 14. Destinataires et transferts hors de l'Union européenne
 
 Hexoria ne transmet vos données à personne. Les destinataires de la section 6 sont contactés directement par votre téléphone, chacun agissant comme responsable de ses propres traitements.
 
@@ -150,7 +164,7 @@ Hexoria ne transmet vos données à personne. Les destinataires de la section 6 
 - GitHub et Hugging Face, contactés seulement si vous téléchargez la voix VoltNav Natural, ont leurs serveurs aux États-Unis. Le seul élément qu'ils reçoivent est l'adresse IP, au moment d'un téléchargement que vous déclenchez. GitHub, Inc. est certifiée au cadre de protection des données UE–États-Unis (Data Privacy Framework). Hugging Face a son établissement européen en France (Hugging Face SAS, Paris) et ne mentionne pas ce cadre dans sa politique.
 - Les serveurs de téléchargement des cartes indiqués dans l'application sont situés aux Pays-Bas et au Royaume-Uni ; le Royaume-Uni bénéficie d'une décision d'adéquation de la Commission européenne.
 
-## 14. Vos droits
+## 15. Vos droits
 
 Selon le RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition, de limitation du traitement et de portabilité, et du droit de retirer votre consentement à tout moment quand il est la base du traitement.
 
@@ -160,16 +174,16 @@ Pour toute demande à Hexoria : contact (arobase) hexoria.fr ou par courrier à 
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes).
 
-## 15. Sécurité
+## 16. Sécurité
 
 Toutes les connexions de l'application se font en HTTPS : la configuration réseau refuse les connexions non chiffrées. Un fond satellite que vous ajoutez vous-même doit lui aussi utiliser une adresse https://. Les données locales sont dans le stockage privé de l'application, protégé par Android. Il n'y a ni publicité, ni traceur, ni revente de données.
 
-## 16. Mineurs
+## 17. Mineurs
 
 VoltNav est une application d'aide à la conduite automobile. Elle ne s'adresse pas aux enfants et ne collecte sciemment aucune donnée les concernant.
 
-## 17. Modifications
+## 18. Modifications
 
 Cette politique sera mise à jour quand l'application ou ses services changent. La date de mise à jour figure en haut de la page. En cas de changement important, une information sera donnée dans l'application ou sur ce site.
 
-Dernière mise à jour : 18 décembre 2026.
+Dernière mise à jour : 19 décembre 2026.

@@ -59,4 +59,4 @@ La liste complète des licences figure dans les [conditions générales d'utilis
 
 Pour toute question sur le site ou l'application : contact (arobase) hexoria.fr, ou par courrier à HEXORIA, 6 rue Principale, 80150 Boufflers.
 
-Dernière mise à jour : 18 décembre 2026.
+Dernière mise à jour : 19 décembre 2026.

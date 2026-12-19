@@ -121,6 +121,8 @@ En cas de difficulté, contactez d'abord Hexoria : contact (arobase) hexoria.fr.
 
 L'application est fournie gratuitement, sans vente. Si une offre payante est proposée, les coordonnées du médiateur de la consommation auquel Hexoria aura adhéré seront indiquées ici.
 
-À défaut d'accord amiable, le litige sera porté devant les juridictions compétentes. Si vous êtes un consommateur, vous pouvez saisir, à votre choix, la juridiction du lieu où vous demeuriez au moment de la conclusion du contrat ou de la survenance du fait dommageable, ou toute autre juridiction compétente selon la loi. Pour un utilisateur professionnel, compétence est attribuée aux tribunaux du ressort de la cour d'appel d'Amiens.
+À défaut d'accord amiable, le litige est porté devant la juridiction compétente selon les règles de droit commun. Si vous êtes un consommateur, vous pouvez saisir, à votre choix, la juridiction du lieu où vous demeuriez au moment de la conclusion du contrat ou de la survenance du fait dommageable (article R. 631-3 du Code de la consommation), ou toute autre juridiction compétente selon la loi.
+
+**Clause attributive de compétence (article 48 du Code de procédure civile) : si vous utilisez VoltNav en qualité de commerçant, tout litige entre vous et Hexoria, elle-même commerçante, relève de la compétence exclusive du tribunal de commerce d'Amiens.** Cette clause ne s'applique ni aux consommateurs, ni aux professionnels qui n'ont pas la qualité de commerçant (professions libérales, associations, collectivités…), pour lesquels les règles de droit commun s'appliquent.
 
 Dernière mise à jour : 19 décembre 2026.

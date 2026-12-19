@@ -408,6 +408,8 @@ internal object UpdateServer {
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
             instanceFollowRedirects = false
+            // The default names the phone model and Android version: the server needs neither (privacy policy §12).
+            setRequestProperty("User-Agent", "VoltNav-updates/1")
             if (p.login.isNotEmpty()) {
                 val auth = Base64.encodeToString("${p.login}:${p.password}".toByteArray(), Base64.NO_WRAP)
                 setRequestProperty("Authorization", "Basic $auth")

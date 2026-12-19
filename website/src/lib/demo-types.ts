@@ -113,7 +113,7 @@ export interface DemoData {
   schema: number;
   generatedAt?: string;
   engine?: {
-    commit?: string; branch?: string; energyEngineVersion?: string; mapsVersion?: string; irvePackDate?: string; notes?: string[];
+    release?: string; commit?: string; branch?: string; energyEngineVersion?: string; mapsVersion?: string; irvePackDate?: string; notes?: string[];
     plannerDefaults?: { arrivalMinSocPercent?: number; stationMinSocPercent?: number; maxChargeSocPercent?: number };
   };
   attribution?: string[];

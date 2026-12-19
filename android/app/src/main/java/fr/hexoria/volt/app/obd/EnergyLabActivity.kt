@@ -262,7 +262,9 @@ class EnergyLabFragment : Fragment() {
             ),
         )
         snap.range?.let {
-            lines += getString(R.string.volt_energy_lab_range_basis, it.energyBasis.name, it.consumptionBasis.name)
+            // The simulator feeds the OBD2 path: say so rather than show MEASURED_ENERGY bare.
+            val energy = if (VoltSetup.simulator != null) "${it.energyBasis.name} (SIMULATED)" else it.energyBasis.name
+            lines += getString(R.string.volt_energy_lab_range_basis, energy, it.consumptionBasis.name)
         }
         report?.sources?.forEach { lines += "· $it" }
         report?.fallbacks?.forEach { lines += getString(R.string.volt_energy_lab_fallback, it) }

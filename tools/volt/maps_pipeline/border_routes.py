@@ -80,6 +80,11 @@ def main():
     ap.add_argument("--per-border", type=int, default=2)
     ap.add_argument("--offset-km", type=float, default=6.0)
     ap.add_argument("--touch-m", type=float, default=200.0, help="vertices this close are a shared border")
+    ap.add_argument(
+        "--skip",
+        default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "border_routes_skip.txt"),
+        help="pairs of regions whose polygons touch only at sea (no road can cross), one 'A|B' per line",
+    )
     args = ap.parse_args()
 
     if args.regions:
@@ -87,6 +92,13 @@ def main():
     else:
         names = sorted(f[:-5] for f in os.listdir(args.borders) if f.startswith(args.prefix) and f.endswith(".poly"))
     polys = {n: load_poly(os.path.join(args.borders, n + ".poly")) for n in names}
+    skip = set()
+    if args.skip and os.path.exists(args.skip):
+        for line in open(args.skip):
+            line = line.split("#")[0].strip()
+            if "|" in line:
+                a, b = (x.strip() for x in line.split("|"))
+                skip.add((min(a, b), max(a, b)))
     cent = {n: centroid(r) for n, r in polys.items()}
 
     cell = 0.01  # ≈ 1 km grid of vertices
@@ -118,6 +130,8 @@ def main():
     out.write("#id\tcategory\tvehicle\tlat1\tlon1\tlat2\tlon2\tnote\n")
     missing = []
     for (a, b), pts in sorted(shared.items()):
+        if (a, b) in skip:
+            continue
         pts.sort()
         k = max(1, args.per_border)
         # Spread over the border first, then try the other shared points until k routes are placed.

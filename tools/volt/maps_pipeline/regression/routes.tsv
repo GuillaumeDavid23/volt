@@ -1,0 +1,10 @@
+#id	category	vehicle	lat1	lon1	lat2	lon2	note
+abbeville-nord	carrefour	car	50.134500	1.837550	50.123285	1.829674	Abbeville, D928 avant les giratoires -> centre
+abbeville-motoland	carrefour	car	50.125190	1.830146	50.123285	1.829674	Abbeville, sortie de Motoland -> centre
+boufflers-hesdin-lidl	somme-pdc	car	50.261	2.021	50.3652	2.0355	Boufflers -> Hesdin Lidl (80->62)
+boufflers-abbeville	somme	car	50.261	2.021	50.1055	1.8335	Boufflers -> Abbeville
+boufflers-amiens	somme	car	50.261	2.021	49.8942	2.2957	Boufflers -> Amiens
+boufflers-berck	somme-pdc	car	50.261	2.021	50.4058	1.5925	Boufflers -> Berck (80->62)
+berck-boufflers	somme-pdc	car	50.4058	1.5925	50.261	2.021	Berck -> Boufflers (62->80)
+amiens-beauvais	somme-oise	car	49.8942	2.2957	49.4295	2.0807	Amiens -> Beauvais (80->60), deux zones
+amiens-arras	somme-pdc	car	49.8942	2.2957	50.2910	2.7775	Amiens -> Arras (80->62), hors samedi matin

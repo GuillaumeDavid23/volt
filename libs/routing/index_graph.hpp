@@ -174,6 +174,9 @@ private:
   bool IsTurn(Segment const & u, Segment const & v) const;
   // True if v heads back the way u came (160 degrees or more), on another road.
   bool IsReversal(Segment const & u, Segment const & v) const;
+  // True if |u| ends a short one-way road that can only be entered from one-way roads heading back the way
+  // the one-way |v| goes.
+  bool IsUTurnViaConnector(Segment const & u, Segment const & v) const;
   // Cosine of the angle between the directions of travel on u and v at their junction.
   double DirectionCos(Segment const & u, Segment const & v) const;
 

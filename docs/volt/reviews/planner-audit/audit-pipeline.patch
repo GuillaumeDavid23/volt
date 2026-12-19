@@ -1,0 +1,167 @@
+--- a/website/tools/demo-pipeline/src/main/kotlin/fr/hexoria/volt/demo/DemoPipeline.kt	2026-12-19 09:57:20.595339054 +0000
++++ b/website/tools/demo-pipeline/src/main/kotlin/fr/hexoria/volt/demo/DemoPipeline.kt	2026-12-19 09:41:34.610930948 +0000
+@@ -109,6 +109,9 @@
+     Season("winter", 2.0, LocalDateTime.of(2026, 1, 15, 9, 0)),
+ )
+ const val DEPARTURE_MINUTE = 9 * 60
++val AUDIT_TOLERANCE = System.getenv("AUDIT_TOLERANCE")?.toDouble() ?: 0.0
++val AUDIT_EXCLUDE_SHORT = System.getenv("AUDIT_EXCLUDE_SHORT") != null
++val AUDIT_DETOUR_PASSES = System.getenv("AUDIT_DETOUR_PASSES")?.toInt() ?: 1
+ 
+ /** A route the router has not built yet: the driver collects them, builds them in one batch, and runs again. */
+ class NeedRoute(val key: RouteKey) : Exception()
+@@ -186,6 +189,8 @@
+     private var lastPlan: ChargePlan? = null
+     private val excluded = LinkedHashSet<String>()
+     private var detourReplanFor: Int? = null
++    private var detourPasses = 0
++    private var shortPasses = 0
+     private var currentStops: List<ChargeStop> = emptyList()
+     private var currentRoute: BuiltRoute? = null
+     private var currentCorridor: RouteCorridor? = null
+@@ -205,7 +210,9 @@
+         currentCorridor = corridor
+         // VoltTripPrep.start
+         val battery = BatteryInput.Use(soc, DataOrigin.MANUAL)
+-        val prefs = PlannerPreferences(choice = ChargeChoicePrefs())
++        val prefs = PlannerPreferences(choice = ChargeChoicePrefs()).let { p ->
++            System.getenv("AUDIT_STOP_PENALTY_S")?.toDouble()?.let { p.copy(extraStopPenaltyS = it) } ?: p
++        }
+         val key = TripKey(
+             start = TripKey.startPlace(scenario.fromLat, scenario.fromLon),
+             finish = TripKey.place(scenario.toLat, scenario.toLon),
+@@ -280,7 +287,12 @@
+         val first = planner.plan(corridor.segments, soc, stations, priced).takeIf { it.feasible || stations == all }
+             ?: planner.plan(corridor.segments, soc, all, priced)
+         val (plan, _) = ExclusionRescue.choose(first, left) { planner.plan(corridor.segments, soc, along, priced) }
+-        log += "plan on ${corridor.lengthKm.toInt()} km: feasible=${plan.feasible} stops=${plan.stops.size}"
++        log += "plan on ${corridor.lengthKm.toInt()} km: feasible=${plan.feasible} stops=${plan.stops.size} " +
++            "prefs station=${prefs.stationMinSocPercent} arrival=${prefs.arrivalMinSocPercent} raise=${prefs.marginRaisePercent} " +
++            "firstLeg=${prefs.firstLegMinSocPercent} lowFirstLeg=${plan.lowFirstLeg} relaxed=${plan.relaxedArrivalPercent} " +
++            "arr=${plan.arrivalSocPercent} stops=" + plan.stops.joinToString(" | ") {
++                "km${it.stationOnRoute.routeKm.toInt()} d${"%.1f".format(it.stationOnRoute.detourKm)} ${it.stationOnRoute.station.maxPowerKw.toInt()}kW ${it.arrivalSocPercent.toInt()}->${it.departureSocPercent.toInt()} [${it.stationOnRoute.station.id}|${(ChargerNames.readable(it.stationOnRoute.station.name, it.stationOnRoute.station.network, it.stationOnRoute.station.town) ?: it.stationOnRoute.station.name).replace('|', '/')}|${"%.4f".format(Locale.ROOT, it.stationOnRoute.station.lat)},${"%.4f".format(Locale.ROOT, it.stationOnRoute.station.lon)}]"
++            }
+         // VoltTripInputs.firstCharger: without a plan, a fast charger near the departure the car can still reach.
+         firstCharger = if (plan.feasible || corridor.lengthKm <= 0) {
+             null
+@@ -366,6 +378,16 @@
+         val plan = lastPlan ?: return
+         val points = plan.stops.map { it.stationOnRoute.station.lat to it.stationOnRoute.station.lon }
+         val placed = corridor.kmOfStops(points)
++        planCorridor?.let { base ->
++            if (placed != null) {
++                val det = RoadDetours.perStop(plan.stops.map { it.stationOnRoute.routeKm }, placed, base.lengthKm, corridor.lengthKm)
++                log += "detours on ${corridor.lengthKm.toInt()} km (base ${base.lengthKm.toInt()}): " + det.indices.joinToString(" | ") {
++                    "${plan.stops[it].stationOnRoute.station.id} est${"%.1f".format(Locale.ROOT, plan.stops[it].stationOnRoute.detourKm)} real${"%.1f".format(Locale.ROOT, det[it])} placed${"%.1f".format(Locale.ROOT, placed[it])}"
++                } + " checked=${detourReplanFor != gen || detourPasses < AUDIT_DETOUR_PASSES}"
++            } else {
++                log += "detours: stops not placed"
++            }
++        }
+         if (placed != null && badDetours(gen, corridor, plan, placed)) return
+         val km = placed ?: plan.stops.map { it.stationOnRoute.routeKm }.also { log += "stops not placed on the route" }
+         val profileOfPlan = VoltVehicle.planningProfile(departureMs)
+@@ -388,7 +410,38 @@
+                 return
+             }
+         }
+-        val result = PlanCheck.run(corridor.segments, km, plan.stops, soc, profileOfPlan, VoltVehicle.estimator, prep.prefs)
++        val checked0 = PlanCheck.run(corridor.segments, km, plan.stops, soc, profileOfPlan, VoltVehicle.estimator, prep.prefs)
++        log += "check on ${corridor.lengthKm.toInt()} km: feasible=${checked0.feasible} comfortable=${checked0.comfortable} " +
++            "short=${"%.2f".format(checked0.shortfallPercent)} legs=" + checked0.legs.joinToString(" | ") {
++                "${it.startKm.toInt()}-${it.endKm.toInt()} ${"%.1f".format(it.socStart)}->${"%.1f".format(it.socArrival)} " +
++                    "sp${"%.1f".format(it.spreadPercent)} to${it.chargeTo?.let { c -> "%.0f".format(c) }}"
++            }
++        var result = checked0
++        if (!result.comfortable && result.feasible && result.shortfallPercent <= AUDIT_TOLERANCE) {
++            log += "shortfall ${result.shortfallPercent} within tolerance: accepted"
++            result = result.copy(comfortable = true, shortfallPercent = 0.0)
++        }
++        if (!result.comfortable && AUDIT_EXCLUDE_SHORT && shortPasses < 3) {
++            val i = result.legs.indexOfFirst { leg ->
++                val base = if (leg.stop != null) prep.prefs.stationMinSocPercent else prep.prefs.arrivalMinSocPercent
++                leg.socArrival < prep.prefs.reservePercent(base, leg.spreadPercent) - 1e-6 || leg.socArrival - leg.spreadPercent < PlanCheck.HARD_FLOOR_PERCENT ||
++                    (leg.chargeTo != null && leg.chargeTo!! > prep.prefs.maxChargeSocPercent)
++            }
++            val culprit = when {
++                i < 0 -> null
++                result.legs[i].stop != null && result.legs[i].chargeTo!! > prep.prefs.maxChargeSocPercent -> result.legs[i + 1].stop ?: result.legs[i].stop
++                result.legs[i].stop != null -> result.legs[i].stop
++                else -> result.legs.getOrNull(i - 1)?.stop
++            }
++            if (culprit != null && culprit.stationOnRoute.station.id !in excluded) {
++                shortPasses++
++                excluded += culprit.stationOnRoute.station.id
++                log += "short leg $i: leaving out ${culprit.stationOnRoute.station.id} instead of raising margins"
++                prep.replanning(gen)
++                plan(gen, planCorridor ?: corridor, prep.prefs)
++                return
++            }
++        }
+         if (prep.checked(gen, result)) {
+             log += "route check short by ${result.shortfallPercent} points: planning again"
+             plan(gen, planCorridor ?: corridor, prep.prefs)
+@@ -400,11 +453,13 @@
+     // VoltTripPrep.badDetours
+     private fun badDetours(gen: Int, corridor: RouteCorridor, plan: ChargePlan, placed: List<Double>): Boolean {
+         val base = planCorridor ?: return false
+-        if (detourReplanFor == gen) return false
++        if (detourReplanFor == gen && detourPasses >= AUDIT_DETOUR_PASSES) return false
++        if (detourReplanFor != gen) detourPasses = 0
+         val detours = RoadDetours.perStop(plan.stops.map { it.stationOnRoute.routeKm }, placed, base.lengthKm, corridor.lengthKm)
+         val bad = RoadDetours.excessive(detours, plan.stops.map { it.stationOnRoute.detourKm })
+         if (bad.isEmpty()) return false
+         detourReplanFor = gen
++        detourPasses++
+         bad.forEach { excluded += plan.stops[it].stationOnRoute.station.id }
+         log += "left out ${bad.size} chargers with a long road detour"
+         prep.replanning(gen)
+@@ -622,10 +677,48 @@
+                 )
+             },
+             "engineLog" to log,
++            "subsets" to if (System.getenv("AUDIT_SUBSETS") != null) subsets(check, corridor, profileOfPlan) else null,
+         )
+         return Outcome(fields)
+     }
+ 
++    /**
++     * Audit: every subset of the final stops, checked by PlanCheck on the final route with the driver's configured
++     * margins (stops left out are driven past). Approximation: the route keeps the detours of the stops left out.
++     */
++    private fun subsets(check: PlanCheckResult, corridor: RouteCorridor, p: VehicleProfile): List<Map<String, Any?>> {
++        val stops = check.legs.mapNotNull { it.stop }
++        val km = check.legs.filter { it.stop != null }.map { it.endKm }
++        if (stops.size > 10) return emptyList()
++        val out = ArrayList<Map<String, Any?>>()
++        for (mask in 0 until (1 shl stops.size)) {
++            val idx = stops.indices.filter { mask and (1 shl it) != 0 }
++            for (prefs in listOf("configured" to prep.configured, "final" to prep.prefs)) {
++                val r = PlanCheck.run(corridor.segments, idx.map { km[it] }, idx.map { stops[it] }, soc, p, VoltVehicle.estimator, prefs.second)
++                val cost = r.legs.mapNotNull { leg ->
++                    val st = leg.stop ?: return@mapNotNull null
++                    val t = engine.tariffs.tariff(st.stationOnRoute.station.id)
++                    val kwh = leg.chargedPoints / 100 * p.usableCapacityKwh / ChargeStopEnergy.DC_EFFICIENCY
++                    (t?.takeIf { it.reliable }?.eurPerKwh ?: 0.60) * kwh
++                }.sum()
++                out += linkedMapOf(
++                    "keep" to idx,
++                    "prefs" to prefs.first,
++                    "feasible" to r.feasible,
++                    "comfortable" to r.comfortable,
++                    "shortfall" to r.shortfallPercent,
++                    "chargeS" to r.chargeTimeS,
++                    "driveS" to r.driveTimeS,
++                    "arrival" to r.arrivalSocPercent,
++                    "minArrival" to r.legs.minOf { it.socArrival },
++                    "maxChargeTo" to (r.legs.mapNotNull { it.chargeTo }.maxOrNull() ?: 0.0),
++                    "costApproxEur" to cost,
++                )
++            }
++        }
++        return out
++    }
++
+     private companion object {
+         const val M_PER_KM = 1000.0
+         const val AC_MAX_KW = 22.0

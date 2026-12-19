@@ -145,7 +145,8 @@ start_app() {
 
 install_apk() {
   # -g grants runtime permissions: the location dialog would otherwise sit on top of the map.
-  local out; out=$(VOLT_ADB_TIMEOUT_S=300 adb install -r -g "$1" 2>&1 | tail -1)
+  # adb may end with a blank line: keep the last non-empty one, which carries the failure reason.
+  local out; out=$(VOLT_ADB_TIMEOUT_S=300 adb install -r -g "$1" 2>&1 | tr -d '\r' | grep -v '^[[:space:]]*$' | tail -1)
   [ "$out" = Success ] || { fail "install $(basename "$1"): $out"; return 1; }
 }
 

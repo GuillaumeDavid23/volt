@@ -30,9 +30,18 @@ partir de la même APK 8f9910dc (versionCode 30507590), dans
 | F-rot-K1-vc+1 | K1 + lignée, versionCode + 1 (prochaine mise à jour normale) | Acceptée, données conservées |
 
 `apksigner verify` (fait) : B et F sont vérifiées en v3.1 avec rotation ; C et E portent seulement leur
-signataire. L'essai réel sur émulateur (`tools/volt-e2e/rotation_test.sh`) est dans la file du PC, juste
-après la campagne 4.5.1. Il comprend aussi l'export puis la restauration des données (§8). **Résultat :
-à venir.** Tant qu'il n'est pas passé, rien n'est considéré comme validé.
+signataire. **Résultat de l'essai sur émulateur (PC, Android 17, 19/12, clé K1 de test jetable refaite sur le PC)** :
+la lignée « stricte » de départ (K0 sans la capacité permission) est **refusée** par Android quand elle
+est installée par-dessus une version K0 (`INSTALL_FAILED_DUPLICATE_PERMISSION`). La migration fonctionne
+en deux versions :
+1. **version pont** : K1 + lignée pont (K0 garde installed-data **et** permission) : acceptée par-dessus
+   K0, l'app démarre, les réglages, fichiers et véhicule de test sont conservés ;
+2. **versions suivantes** : K1 + lignée stricte : acceptées par-dessus le pont, données conservées.
+Après le pont, les APK signées K0 sont refusées, même avec un versionCode plus haut ; une APK K1 sans
+lignée est refusée par-dessus K0. Export, désinstallation puis restauration (§8) : réglages et garage
+retrouvés. Non testé : cartes téléchargées (aucune sur l'émulateur), vrais trajets et associations
+OBD2, téléphone Samsung. `rotation_test.sh` a été réécrit en conséquence (six APK, pont et stricte
+séparés).
 
 Le versionCode de E et F a été changé directement dans le manifeste binaire (un seul entier), sans
 recompilation : le reste des octets est identique à 8f9910dc.
@@ -64,6 +73,12 @@ retirées :
 | permission | **non** | Une app signée K0 n'obtient plus nos permissions « signature » |
 | shared-uid, auth | **non** | Non utilisés par VoltNav, retirés par précaution |
 
+Version pont : pour la toute première version K1, K0 doit **garder** la capacité permission (sinon
+`INSTALL_FAILED_DUPLICATE_PERMISSION`, voir §1). Elle ne lui est retirée qu'à partir de la version
+suivante. Un téléphone resté en K0 doit donc toujours recevoir le pont d'abord : le manifeste de mise à
+jour l'impose par `min_installed_version_code` (la version stricte exige un versionCode installé ≥ celui
+du pont).
+
 **Risques qui restent** :
 1. **Android 9 à 12** : par défaut, `apksigner` n'applique la rotation qu'à partir d'Android 13 (v3.1,
    recommandation AOSP). Sur un appareil plus ancien, l'app reste vue comme signée K0, donc
@@ -92,7 +107,15 @@ WSL, là où tournent déjà `smoke.sh` et les campagnes.
 mkdir $HOME\voltnav-keys ; cd $HOME\voltnav-keys
 ```
 
-## 4. Création des clés (par Guillaume, une seule fois)
+## 4. Création des clés (une seule fois)
+
+**Fait le 19/12/2026** sur le PC de Guillaume, en Remote Control avec son accord : mots de passe
+aléatoires générés sur place et gardés seulement chiffrés par DPAPI (`voltnav-keys\secrets\`), jamais
+affichés ; sauvegarde AES-256 (OpenSSL, restaurable sous Linux, macOS ou Git Bash) testée, copie sur le
+NAS ; `Sign-VoltNav.ps1` signe sans ressaisie. Empreintes publiques : K1 `83a854f4…6b5f`, M1
+`b9bd6f93…e521`, M1-secours `8e29c9f6…3189` (fichiers dans `android/app/update-keys/`). Reste à faire par
+Guillaume lui-même : recopier les 4 secrets dans son gestionnaire (`Afficher-Secrets-VoltNav.ps1`), seule
+condition avant la bascule. Les commandes de référence restent ci-dessous.
 
 K1, signature des APK hors Play :
 ```powershell
@@ -125,6 +148,14 @@ apksigner lineage --in voltnav-k0-to-k1.lineage --print-certs -v
 `apksigner` demande les mots de passe : `12345678` pour K0 (déjà public), le tien pour K1. La dernière
 commande doit afficher, pour le signataire 1 (MAPS.ME), `installed data: true` et `false` pour toutes les
 autres capacités.
+
+Lignée pont (première version K1 seulement), déduite de la stricte avec K0 seule :
+```powershell
+apksigner lineage --in voltnav-k0-to-k1.lineage --out voltnav-k0-to-k1-pont.lineage `
+  --signer --ks k0-mapsme-debug.keystore --ks-key-alias debug --set-permission true
+```
+Fait le 19/12 : les deux lignées sont dans `android/app/update-keys/` (stricte SHA-256 `3c3fd9d4…ebd6`,
+pont `60d68e47…50b2`, identique à celle du PC).
 
 ## 5. Signer une version (localement, sur le PC)
 
@@ -165,11 +196,12 @@ keytool -exportcert -rfc -keystore voltnav-manifest-m1-secours.p12 -alias m1seco
 
 1. Guillaume crée les clés (§4) et dépose les éléments publics (§5).
 2. Export de secours des données du S26 (§8).
-3. Version pont : la prochaine APK livrée est signée avec `sign_private.sh`. Elle s'installe par-dessus
+3. Version pont : la prochaine APK livrée est signée avec `sign_private.sh --pont` (ou `Sign-VoltNav.ps1 -Pont`). Elle s'installe par-dessus
    la version actuelle, comme d'habitude.
 4. Contrôle sur le S26 : données présentes, et `apksigner` sur l'APK installée
    (`adb shell pm path fr.hexoria.volt.debug`) montre K1.
-5. Plus aucune APK signée K0 n'est livrée pour cette app. Les APK de CI sont marquées « intermédiaire,
+5. Les versions suivantes sont signées avec la lignée stricte (`sign_private.sh` sans option).
+6. Plus aucune APK signée K0 n'est livrée pour cette app. Les APK de CI sont marquées « intermédiaire,
    ne pas installer » dans `RELEASES.json`.
 
 ## 8. Secours : export et restauration des données

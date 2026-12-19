@@ -1,7 +1,8 @@
 # Mises à jour automatiques de VoltNav : audit et proposition d'architecture
 
 État au 19/12/2026, branche de départ `claude/project-thread-gm7j0x` (4.5.1, `8f9910dc`).
-Document de proposition seulement : **aucun workflow activé, aucun secret créé, rien sur le VPS, rien publié.**
+Proposition du 19/12 matin, **implémentée côté application et outils le 19/12 après-midi (§11)**. Toujours :
+**aucun workflow activé, rien sur le VPS, rien publié.** Les clés existent seulement sur le PC de Guillaume.
 Les décisions à prendre par Guillaume sont regroupées au §9.
 
 ## 0. Résumé
@@ -339,6 +340,34 @@ Rien de tout cela ne sera déclaré « fonctionne sur le téléphone » avant l'
 | Mises à jour delta (plus tard) | Patch binaire, environ −70 % de trafic | Temps de dev seulement |
 
 Total récurrent prévu : **0 €**. Le quota disque et réseau du VPS reste à confirmer.
+
+## 11. État de l'implémentation (19/12/2026)
+
+| Élément | Fichiers | État |
+|---|---|---|
+| Lecture et vérification du manifeste (schéma 1, https seulement, séquence, expiration, app, certificat K1, canaux, passerelle `min_installed_version_code`, révocations, ABI/SDK) | `android/libs/ev/.../ev/update/` (`UpdateManifest`, `UpdateTrust`, `UpdateCheck`, `DownloadedApkCheck`) | Développé, 12 tests JVM |
+| Certificats publics M1 et M1-secours compilés, empreinte K1 | `UpdateKeys` + `android/app/update-keys/` (test de concordance) | Développé |
+| Vérification croisée outils serveur → application : manifeste écrit par `update_manifest.py`, signé par `sign_manifest.sh` (openssl, DER), accepté par `UpdateCheck` ; modifié d'un octet, refusé | `libs/ev/src/test/resources/update/` (clés jetables) | Testé (JVM) |
+| Vérification toutes les 12 h, téléchargement repris (Range), Wi-Fi seulement en option, contrôle SHA-256 + taille + certificat de l'APK + appli + versionCode, notification | `app/.../app/update/VoltUpdates.kt` | Développé, non essayé sur appareil |
+| Installation par `PackageInstaller`, jamais pendant une navigation ou une préparation de trajet | `UpdateInstaller.kt` | Développé, non essayé |
+| Écran Réglages › Mises à jour (canal, Wi-Fi, vérification auto, identifiant d'accès, notes de version) | `VoltUpdatesActivity.kt`, `volt_update_strings.xml` (fr, en) | Développé, sans capture |
+| Absent des APK publiques : `VOLT_UPDATES_ALLOWED` faux hors debug, permission `REQUEST_INSTALL_PACKAGES` et composants seulement dans `src/debug`, contrôle `volt-public-apk-check.gradle` | `build.gradle`, `groovy/` | Développé |
+| Rédaction des manifestes : `add`, `revoke`, `promote` (séquence +1, validité 30 jours, 3 versions gardées, signataire K1 exigé) | `tools/volt/update_manifest.py` | Testé de bout en bout avec des clés jetables |
+| Signature du manifeste par M1 (mot de passe par `VOLT_M1_PASS` ou demandé, clé privée seulement dans un tube), revérifiée aussitôt | `tools/volt/sign_manifest.sh` | Testé avec des clés jetables |
+| Hébergement `/srv/voltnav-updates` + bloc Caddy avec accès par testeur | — | **Pas fait** : changement VPS, accord de Guillaume nécessaire |
+| Bascule de signature K0 → K1 (version pont puis lignée stricte) | `UPDATES_KEYS.md` | En attente : sauvegarde personnelle des secrets confirmée par Guillaume |
+
+Publication d'une version (sur le PC de Guillaume, une fois l'hébergement accepté) :
+
+```
+python3 tools/volt/update_manifest.py add beta.json --channel beta --apk VoltNav-….apk \
+    --version-name 4.5.2 --commit 36b94db2 --notes notes.json [--min-installed N]
+bash tools/volt/sign_manifest.sh beta.json          # M1 ; --secours pour M1-secours
+# puis copie de l'APK (apk/VoltNav-<versionCode>-<commit>-arm64.apk), de beta.json et beta.json.sig
+```
+
+Tant que les APK sont signées K0, l'application refuse tout manifeste (certificat attendu = K1) : rien ne
+peut être installé par ce canal avant la bascule, ce qui est voulu.
 
 ## Sources
 

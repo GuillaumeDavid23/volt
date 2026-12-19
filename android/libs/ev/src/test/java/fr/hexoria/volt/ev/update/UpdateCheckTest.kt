@@ -188,6 +188,26 @@ class UpdateCheckTest {
     }
 
     @Test
+    fun aManifestSignedByTheServerToolsIsAccepted() {
+        // Written by tools/volt/update_manifest.py and signed by sign_manifest.sh (openssl, DER), with throwaway keys.
+        val dir = File("src/test/resources/update")
+        val verifier = ManifestVerifier(listOf("M1" to UpdateKeys.publicKey(File(dir, "m1-test.crt").readText())))
+        val k1 = "55f880eae819de2a7d9d8d70e15cba31f59ea7f9c3483d34f0f309d20e6e47d9"
+        val m = SignedManifest(
+            UpdateChannel.BETA,
+            File(dir, "beta.json").readBytes(),
+            File(dir, "beta.json.sig").readBytes(),
+        )
+        val old = app.copy(versionCode = 30507600)
+        val d = UpdateCheck(verifier, k1).decide(old, listOf(m), emptyMap(), now)
+        assertEquals(30507718L, (d as UpdateDecision.Available).release.versionCode)
+        val altered = m.bytes.copyOf().also { it[it.size / 2] = 'x'.code.toByte() }
+        val tampered = SignedManifest(UpdateChannel.BETA, altered, m.signature)
+        val refused = UpdateCheck(verifier, k1).decide(old, listOf(tampered), emptyMap(), now)
+        assertTrue(refused is UpdateDecision.NoTrustedManifest)
+    }
+
+    @Test
     fun streamedChecksumMatchesTheWholeOne() {
         val data = ByteArray(10_000) { (it % 251).toByte() }
         val s = Sha256Stream()

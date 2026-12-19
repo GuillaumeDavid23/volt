@@ -63,10 +63,17 @@ object VoltUpdates {
 
     fun prefs(context: Context): UpdatePrefs = UpdatePrefs(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
 
-    /** Periodic check, every 12 h with a network. Does nothing on builds without private updates. */
+    /**
+     * Periodic check, every 12 h with a network. Does nothing on builds without private updates. Called at application
+     * start: a WorkManager that is not ready (unit tests, a broken start-up provider) only skips the check.
+     */
     fun schedule(context: Context) {
         if (!allowed) return
-        val work = WorkManager.getInstance(context)
+        val work = try {
+            WorkManager.getInstance(context)
+        } catch (@Suppress("SwallowedException") e: IllegalStateException) {
+            return
+        }
         if (!prefs(context).autoCheck) {
             work.cancelUniqueWork(CHECK_WORK)
             return

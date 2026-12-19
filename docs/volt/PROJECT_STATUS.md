@@ -39,7 +39,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 ### Prévues
 
 - Essais routiers de la 4.5.2 : protocole unique `docs/volt/TERRAIN_ALPHA452.md`.
-- Mises à jour automatiques et signature privée (PR 74, étude) : continuent sans bloquer les livraisons.
+- Mises à jour automatiques et signature privée : PR 74 intégrée dans cette branche (e4430c5d) ; client de mise à jour développé dans les APK de test seulement (vérification du manifeste signé, téléchargement repris, installation hors navigation, écran Réglages › Mises à jour) et outils serveur `update_manifest.py` / `sign_manifest.sh` testés de bout en bout avec des clés jetables (`docs/volt/UPDATES.md` §11). Rien essayé sur appareil, rien sur le VPS.
 - Site officiel (PR 71) : **en ligne** depuis le 19/12 14h06 UTC (c351feed, conteneur `voltnav-site`), 12 contrôles sur 12 OK.
 - Stratégies Rapide / Équilibré / Confort et optimisation par borne : Alpha 5, non commencé.
 
@@ -49,7 +49,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 |---|---|---|---|---|
 | 69 | `claude/project-thread-gm7j0x` | `claude/project-thread-0rzviz` | **Intégration Alpha 4.5.x** | Brouillon, tête de référence |
 | 73 | `claude/project-thread-vv12bs` | 69 | Reconnexion OBD2 | Intégrée dans la branche 69 pour la 4.5.2 (avance rapide) |
-| 74 | `claude/project-thread-lh3xhl` | 69 | Mises à jour automatiques et clé privée (`docs/volt/UPDATES.md`, `UPDATES_KEYS.md`) | Brouillon (fa2292de) ; clés K1/M1 créées sur le PC (19/12), éléments publics dans `android/app/update-keys/` ; rotation essayée sur émulateur : OK avec une **version pont** (K0 garde la capacité permission), à reporter dans la PR |
+| 74 | `claude/project-thread-lh3xhl` | 69 | Mises à jour automatiques et clé privée (`docs/volt/UPDATES.md`, `UPDATES_KEYS.md`) | Intégrée dans `claude/project-thread-gm7j0x` (e4430c5d) + corrections pont (a59238ce) ; clés K1/M1 créées sur le PC (19/12), éléments publics dans `android/app/update-keys/` ; rotation essayée sur émulateur : OK avec une **version pont** (K0 garde la capacité permission), à reporter dans la PR |
 | 71 | `claude/project-thread-q35t5s` | main | Site officiel | Brouillon ; c351feed en ligne sur le VPS |
 | 72 | `claude/project-thread-tq7v16` | 69 | Confidentialité | Intégrée dans la 4.5.1 (76e98df2) |
 | 70 | `claude/project-thread-ewlifn` | integration/alpha-3 | Cartes et routage | **Fil Maps indépendant** ; lot routage cca3b048 intégré dans la 4.5.2 (36b94db2) |

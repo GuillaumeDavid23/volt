@@ -297,3 +297,8 @@ Robolectric : 95 captures dans [`robolectric/15-dialogues-erreurs/`](robolectric
 La campagne émulateur groupée (`campagne-pc/CAMPAGNE_GROUPEE_RECONNEXION.md` dans les fichiers du projet) ajoutera ici un dossier `emulateur/` (captures réelles d'émulateur, Vulkan puis OpenGL, jour/nuit, petits et grands écrans, police 200 %), avec son commit.
 
 Ce dossier pèse environ 90 Mo : il sert à la revue de la PR et peut être retiré de la branche avant une fusion dans `main`.
+
+
+## Finition 4.5.1 (19/12, f1b90fe8)
+
+Captures avant (be8d2328) / après (f1b90fe8) des écrans modifiés : [a451/LISEZMOI.md](a451/LISEZMOI.md), planches dans [a451/planches/](a451/planches/). Origine Robolectric uniquement ; la campagne émulateur groupée complétera `emulateur/`.

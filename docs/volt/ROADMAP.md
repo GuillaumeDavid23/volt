@@ -171,6 +171,7 @@ Demandé par Guillaume le 17/12/2026 après l'essai réel (VoltNav 38 % / 123 km
 |---|---|
 | Autonomie fondée sur l'énergie lue (si contrôlée), sinon SoC × capacité × SoH ; SoH jamais appliqué deux fois ; pas de facteur hivernal fixe ; fourchette affichée ; prudence pour la planification | développé, tests unitaires |
 | Contrôle automatique de l'énergie OBD2 sur 3 niveaux de SoC (`EnergyCheck`) | développé, tests unitaires + simulateur ; **à valider sur la voiture** |
+| Connexion Bluetooth OBD2 fiabilisée (audit du 19/12 : socket RFCOMM orpheline, connexions concurrentes, veille non relevée ; reconnexion automatique 2/5/10/20/30 s, « Reconnecter le boîtier », états détaillés ; `reviews/OBD2_BLUETOOTH_AUDIT.md`) | développée, 13 tests JVM ; **non essayée sur le S26 ni dans la voiture** (`OBD2_RECONNECT_TEST_S26.md`) |
 | Apprentissage de la consommation sur la même base d'énergie (facteur max 1,6) | développé, tests unitaires ; à valider sur trajets réels |
 | Moteur énergétique physique `energy-2.0` (tronçons, météo MET Norway, incertitude, recalcul en trajet, apprentissage par bandes) : [`ENERGY_MODEL.md`](ENERGY_MODEL.md) | développé, tests JVM sur scénarios **synthétiques** ; **rien n'est validé sur route** ; objectif 1-2 points d'écart après calibration, non atteint à ce jour |
 | Assistant de connexion en 3 étapes (recherche, appairage, vérification) | développé, capture Robolectric ; **non essayé sur téléphone** |

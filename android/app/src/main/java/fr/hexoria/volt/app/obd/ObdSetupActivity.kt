@@ -390,7 +390,7 @@ class ObdSetupFragment : Fragment() {
         if (VoltSetup.isSimulation(ctx)) VoltSetup.saveSimulation(ctx, false, VoltSetup.simulationScenario(ctx))
         VoltSetup.saveAdapter(ctx, c.address, c.name, VoltSetup.Transport.valueOf(c.transport.name))
         VoltSetup.obdLog.event("setup: adapter ${c.transport} likely=${c.likelyObd} bonded=${c.bonded}")
-        VoltSetup.obdProvider?.wake("first connection assistant")
+        VoltSetup.obdProvider?.wake("first connection assistant", byDriver = true)
         main.removeCallbacks(tick)
         main.post(tick)
     }

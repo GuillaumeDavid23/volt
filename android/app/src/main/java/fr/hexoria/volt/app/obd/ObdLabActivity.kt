@@ -239,7 +239,11 @@ class ObdLabFragment : Fragment() {
         content.addView(revokeButton)
         content.addView(button(R.string.volt_manual_button) { VoltBatteryUi.askManualLevel(requireContext()) })
         // The driver asks: restarts polling even if it stopped for a sleeping car (a few probes, then stops again).
-        content.addView(button(R.string.volt_obd_lab_read_now) { VoltSetup.obdProvider?.wake("read now in lab") })
+        content.addView(
+            button(R.string.volt_obd_lab_read_now) {
+                VoltSetup.obdProvider?.wake("read now in lab", byDriver = true)
+            },
+        )
         content.addView(button(R.string.volt_field_note) { askDashboardNote() })
         content.addView(
             button(R.string.volt_energy_lab_title) {

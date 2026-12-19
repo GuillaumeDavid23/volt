@@ -39,6 +39,8 @@ class BleObdTransport(
 ) : ObdTransport {
     override val description: String get() = "BLE ${name ?: "?"} ${ObdLog.shortAddress(address)}"
 
+    override val linkKey: String get() = address
+
     private sealed class Event {
         data class Connection(val connected: Boolean, val status: Int) : Event()
 

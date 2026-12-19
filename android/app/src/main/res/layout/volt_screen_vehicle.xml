@@ -155,6 +155,46 @@
 
         <include layout="@layout/volt_preference_chevron" />
       </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/volt_obd_reconnect"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_link" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_obd_reconnect" />
+
+          <TextView
+            android:id="@+id/volt_obd_reconnect_summary"
+            style="@style/Volt.Row.Summary" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <LinearLayout
+        android:id="@+id/volt_obd_manage"
+        style="@style/Volt.Row">
+
+        <ImageView
+          style="@style/Volt.Row.Icon"
+          android:src="@drawable/ic_volt_set_code" />
+
+        <LinearLayout style="@style/Volt.Row.Texts">
+
+          <TextView
+            style="@style/Volt.Row.Title"
+            android:text="@string/volt_obd_manage" />
+
+          <TextView
+            android:id="@+id/volt_obd_manage_summary"
+            style="@style/Volt.Row.Summary" />
+        </LinearLayout>
+      </LinearLayout>
     </LinearLayout>
 
     <TextView

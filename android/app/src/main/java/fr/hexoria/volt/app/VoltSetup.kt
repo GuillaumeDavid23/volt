@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.content.edit
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -74,6 +76,7 @@ object VoltSetup {
     private const val KEY_OBD_TRANSPORT = "volt_obd_transport"
     private const val KEY_OBD_ENABLED = "volt_obd_enabled"
     private const val KEY_OBD_DIAGNOSTIC = "volt_obd_diagnostic"
+    private const val KEY_OBD_AUTO = "volt_obd_auto"
     private const val KEY_PROFILE = "volt_obd_profile"
     private const val KEY_SIMULATION = "volt_simulation"
     private const val KEY_SIM_SCENARIO = "volt_sim_scenario"
@@ -143,6 +146,7 @@ object VoltSetup {
         simulator = null
         val obd = energy?.let { createObdProvider(app, profile) }
         obd?.let {
+            it.automatic = isObdAutomatic(app)
             it.navigationApproved = isApproved(app, it.profile)
             it.active = navigating || motion.driving
             installEnergyCheck(app, it, energy.usableCapacityKwh)
@@ -489,7 +493,7 @@ object VoltSetup {
         // Before BLE support every saved adapter was a paired Bluetooth Classic one.
         return when (transportType(context)) {
             Transport.BLE -> BleObdTransport(context, address, name, obdLog) { obdProvider?.pollNow() }
-            Transport.SPP -> BluetoothSppTransport(address, name)
+            Transport.SPP -> BluetoothSppTransport(address, name, obdLog)
         }
     }
 
@@ -500,7 +504,8 @@ object VoltSetup {
         EnergyLabRecorder.install(app)
         VoltEnergyTelemetry.install(app)
         ArrivalCheckRecorder.install(app)
-        // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 60 s).
+        installBluetoothEvents(app)
+        // Bluetooth switched back on: retry now instead of waiting for the backoff (up to 30 s).
         ContextCompat.registerReceiver(
             app,
             object : BroadcastReceiver() {
@@ -570,9 +575,15 @@ object VoltSetup {
     private val motion = DrivingDetector()
     private var navigating = false
 
+    private var wasMoving = false
+
     private fun updateDriving(context: Context) {
         val driving = navigating || motion.driving
         obdProvider?.active = driving // driving or navigation starting wakes a stopped OBD2 poller
+        // The car moves again while a navigation kept [active] on (charging stop, car switched off and on): a poller
+        // stopped for a silent car must restart, which the unchanged [active] alone would not do.
+        if (motion.driving && !wasMoving) obdProvider?.wake("driving detected")
+        wasMoving = motion.driving
         manual.setDriving(if (driving) drivingBudgetMs() else null)
         saveManual(context)
     }
@@ -583,6 +594,72 @@ object VoltSetup {
         return ManualVehicleDataProvider.drivingBudgetMs(
             VoltVehicle.capacity().effectiveKwh,
             kwhPerKm * BUDGET_SPEED_KMH,
+        )
+    }
+
+    /**
+     * The driver's "Reconnect the adapter": closes the link and opens it again now, without unpairing anything.
+     * Without a source (OBD2 off, no adapter), restarts the setup so a newly chosen adapter is used.
+     */
+    @JvmStatic
+    fun reconnect(context: Context) {
+        val obd = obdProvider
+        if (obd == null) {
+            obdLog.event("reconnect requested without an OBD2 source: restarting the setup")
+            start(context)
+            return
+        }
+        if (paused) resume()
+        obd.reconnect("driver")
+    }
+
+    /**
+     * System Bluetooth events about the saved adapter, for the journal and a faster reaction: its link dropped (stop
+     * reading a dead socket), it connected (the car was switched on), its pairing changed (logged only: VoltNav never
+     * pairs or unpairs by itself).
+     */
+    private fun installBluetoothEvents(app: Context) {
+        val filter = IntentFilter().apply {
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            app,
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, intent: Intent) {
+                    val device = IntentCompat.getParcelableExtra(
+                        intent,
+                        BluetoothDevice.EXTRA_DEVICE,
+                        BluetoothDevice::class.java,
+                    )
+                    val address = device?.address ?: return
+                    if (!address.equals(obdAddress(c), ignoreCase = true)) return
+                    val obd = obdProvider
+                    when (intent.action) {
+                        BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                            obdLog.event("system: adapter Bluetooth link up")
+                            if (obd?.dormancy == ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE) {
+                                obd.wake("adapter link up")
+                            }
+                        }
+
+                        BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                            obdLog.event("system: adapter Bluetooth link down")
+                            obd?.adapterDisconnected("ACL disconnected")
+                        }
+
+                        BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                            val before = intent.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1)
+                            val now = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)
+                            obdLog.event("system: adapter pairing $before -> $now")
+                            if (now == BluetoothDevice.BOND_BONDED) obd?.wake("adapter paired")
+                        }
+                    }
+                }
+            },
+            filter,
+            ContextCompat.RECEIVER_EXPORTED, // system broadcasts
         )
     }
 
@@ -627,6 +704,38 @@ object VoltSetup {
     /** OBD2 master switch, on by default. Off: no adapter and no simulator is ever opened. */
     fun isObdEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_ENABLED, true)
+
+    /** Automatic connection to the saved adapter (default on); off, only "Reconnect" connects. */
+    fun isObdAutomatic(context: Context): Boolean =
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_AUTO, true)
+
+    fun setObdAutomatic(context: Context, on: Boolean) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_AUTO, on) }
+        obdLog.event("automatic connection ${if (on) "on" else "off"} by the driver")
+        obdProvider?.automatic = on
+        if (on) obdProvider?.wake("automatic connection on", byDriver = true)
+    }
+
+    /**
+     * VoltNav stops using the saved adapter: its address leaves the settings and the active vehicle. The Android
+     * pairing is left alone (the driver removes it in the Bluetooth settings if they wish).
+     */
+    fun forgetAdapter(context: Context) {
+        val address = obdAddress(context)
+        obdLog.event("adapter forgotten by the driver")
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            remove(KEY_OBD_ADDRESS)
+            remove(KEY_OBD_NAME)
+            remove(KEY_OBD_TRANSPORT)
+        }
+        if (address != null) {
+            VoltGarage.update(context) { garage ->
+                garage.vehicles.filter { it.obdAdapter.equals(address, ignoreCase = true) }
+                    .fold(garage) { g, v -> g.put(v.copy(obdAdapter = null)) }
+            }
+        }
+        start(context)
+    }
 
     fun setObdEnabled(context: Context, enabled: Boolean) {
         PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_ENABLED, enabled) }

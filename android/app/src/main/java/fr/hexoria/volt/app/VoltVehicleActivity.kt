@@ -23,6 +23,7 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.R
 import fr.hexoria.volt.app.obd.ObdDevicePicker
 import fr.hexoria.volt.app.obd.ObdLabActivity
+import fr.hexoria.volt.app.obd.ObdStatusUi
 import fr.hexoria.volt.app.ui.VoltHaptics
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.BatteryState
@@ -32,6 +33,7 @@ import fr.hexoria.volt.ev.VehicleDataProvider
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.obd.AdapterCandidate
 import fr.hexoria.volt.ev.obd.EnergyCheck
+import fr.hexoria.volt.ev.obd.ObdLinkState
 import fr.hexoria.volt.ev.obd.ObdLog
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.range.ConsumptionBasis
@@ -101,6 +103,8 @@ class VoltVehicleFragment : Fragment() {
     private lateinit var note: TextView
     private lateinit var obdTitle: TextView
     private lateinit var obdSummary: TextView
+    private lateinit var reconnectRow: View
+    private lateinit var manageRow: View
     private lateinit var simulation: SwitchCompat
     private lateinit var manual: View
     private lateinit var charge: android.widget.Button
@@ -157,6 +161,13 @@ class VoltVehicleFragment : Fragment() {
         view.findViewById<View>(R.id.volt_open_setup).setOnClickListener {
             startActivity(fr.hexoria.volt.app.obd.ObdSetupActivity.intent(requireContext()))
         }
+        reconnectRow = view.findViewById(R.id.volt_obd_reconnect)
+        manageRow = view.findViewById(R.id.volt_obd_manage)
+        reconnectRow.setOnClickListener {
+            VoltSetup.reconnect(requireContext())
+            obdSummary.setText(R.string.volt_obd_reconnect_done)
+        }
+        manageRow.setOnClickListener { manageAdapter() }
         view.findViewById<View>(R.id.volt_open_obd).setOnClickListener {
             startActivity(VoltVehicleActivity.intent(requireContext(), VoltVehicleActivity.Section.OBD))
         }
@@ -185,6 +196,8 @@ class VoltVehicleFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         VoltVehicle.provider?.addListener(listener)
+        // The driver looks at the car's data: a car switched on since the last silence gets one new try.
+        VoltSetup.obdProvider?.wake("vehicle screen opened")
         main.post(tick)
     }
 
@@ -337,24 +350,67 @@ class VoltVehicleFragment : Fragment() {
 
     private fun renderConnection(ctx: Context) {
         val address = VoltSetup.obdAddress(ctx)
-        if (address == null || !VoltSetup.isObdEnabled(ctx)) {
+        val saved = address != null && VoltSetup.isObdEnabled(ctx)
+        reconnectRow.visibility = if (saved && !VoltSetup.isSimulation(ctx)) View.VISIBLE else View.GONE
+        manageRow.visibility = if (address != null) View.VISIBLE else View.GONE
+        if (!saved) {
             obdTitle.setText(R.string.volt_dash_connect_car)
             obdSummary.setText(R.string.volt_dash_connect_car_summary)
         } else {
-            obdTitle.setText(R.string.volt_obd_title)
-            obdSummary.text = getString(R.string.volt_dash_adapter_saved, VoltSetup.obdName(ctx) ?: "OBD2")
+            obdTitle.text = getString(R.string.volt_dash_adapter_saved, VoltSetup.obdName(ctx) ?: "OBD2")
+            val obd = VoltSetup.obdProvider
+            obdSummary.text = if (obd == null || VoltSetup.isSimulation(ctx)) {
+                getString(R.string.volt_obd_title)
+            } else {
+                listOfNotNull(getString(ObdStatusUi.title(obd.linkState)), ObdStatusUi.help(ctx, obd))
+                    .joinToString("\n")
+            }
         }
+    }
+
+    /** Change adapter, automatic connection on/off, forget: never an Android unpairing. */
+    private fun manageAdapter() {
+        val ctx = requireContext()
+        val auto = VoltSetup.isObdAutomatic(ctx)
+        val items = arrayOf(
+            getString(R.string.volt_obd_manage_change),
+            getString(if (auto) R.string.volt_obd_manage_auto_off else R.string.volt_obd_manage_auto_on),
+            getString(R.string.volt_obd_manage_forget),
+        )
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.volt_obd_manage)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> startActivity(fr.hexoria.volt.app.obd.ObdSetupActivity.intent(ctx))
+                    1 -> VoltSetup.setObdAutomatic(ctx, !auto)
+                    else -> confirmForget(ctx)
+                }
+                if (isAdded) render()
+            }
+            .show()
+    }
+
+    private fun confirmForget(ctx: Context) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.volt_obd_manage_forget)
+            .setMessage(getString(R.string.volt_obd_forget_confirm, VoltSetup.obdName(ctx) ?: "OBD2"))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.volt_obd_manage_forget) { _, _ ->
+                VoltVehicle.provider?.removeListener(listener)
+                VoltSetup.forgetAdapter(ctx)
+                VoltVehicle.provider?.addListener(listener)
+                if (isAdded) render()
+            }
+            .show()
     }
 
     private fun dashboardState(ctx: Context): Int {
         if (VoltSetup.isSimulation(ctx)) return R.string.volt_dash_state_simulation
         val obd = VoltSetup.obdProvider ?: return R.string.volt_dash_state_none
-        return when {
-            obd.dormancy == ObdVehicleDataProvider.Dormancy.VEHICLE_ASLEEP -> R.string.volt_dash_state_asleep
-            obd.dormancy == ObdVehicleDataProvider.Dormancy.LINK_UNAVAILABLE -> R.string.volt_dash_state_lost
-            obd.connectionState == ConnectionState.CONNECTED -> R.string.volt_dash_state_live
-            obd.connectionState == ConnectionState.VEHICLE_ASLEEP -> R.string.volt_dash_state_asleep
-            obd.connectionState == ConnectionState.CONNECTING -> R.string.volt_dash_state_connecting
+        return when (obd.linkState) {
+            ObdLinkState.CONNECTED -> R.string.volt_dash_state_live
+            ObdLinkState.VEHICLE_SILENT, ObdLinkState.VEHICLE_ASLEEP -> R.string.volt_dash_state_asleep
+            ObdLinkState.CONNECTING -> R.string.volt_dash_state_connecting
             else -> R.string.volt_dash_state_lost
         }
     }

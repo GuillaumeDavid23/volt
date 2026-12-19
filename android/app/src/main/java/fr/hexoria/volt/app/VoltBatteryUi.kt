@@ -2,10 +2,12 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import app.organicmaps.R
+import fr.hexoria.volt.app.obd.ObdStatusUi
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VehicleTelemetry
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.obd.ObdLinkState
 import fr.hexoria.volt.ev.ui.HumanTime
 import fr.hexoria.volt.ev.ui.LevelState
 import java.time.ZoneId
@@ -64,7 +66,21 @@ object VoltBatteryUi {
             )
         }
         if (obdWaitsForApproval()) lines += context.getString(R.string.volt_battery_obd_not_approved)
+        obdIndicator(context)?.let { lines += it }
         return lines.joinToString("\n")
+    }
+
+    /**
+     * Discreet adapter state under the level, only when the saved adapter is not delivering live values (connected
+     * says nothing new; paused is normal in the background). Never a dialog or a notification.
+     */
+    @JvmStatic
+    fun obdIndicator(context: Context): String? {
+        val obd = VoltSetup.obdProvider ?: return null
+        if (VoltSetup.simulator != null) return null
+        val state = obd.linkState
+        if (state == ObdLinkState.CONNECTED || state == ObdLinkState.PAUSED) return null
+        return context.getString(R.string.volt_obd_link_indicator, context.getString(ObdStatusUi.title(state)))
     }
 
     /** The state of the level, one mapping for every screen ([LevelState]). */

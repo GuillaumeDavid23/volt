@@ -1,14 +1,12 @@
 package fr.hexoria.volt.app.obd
 
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -96,10 +94,7 @@ class EnergyLabFragment : Fragment() {
         content.addView(positions)
         content.addView(text(R.string.volt_energy_lab_export_note, small = true))
         content.addView(
-            Button(requireContext()).apply {
-                setText(R.string.volt_energy_lab_export)
-                setOnClickListener { export() }
-            },
+            LabViews.button(requireContext(), R.string.volt_energy_lab_export) { export() },
         )
         return ScrollView(requireContext()).apply { addView(content) }
     }
@@ -339,19 +334,10 @@ class EnergyLabFragment : Fragment() {
         return text(null, mono = true).also(content::addView)
     }
 
-    private fun header(res: Int) = TextView(requireContext()).apply {
-        setText(res)
-        setTextAppearance(android.R.style.TextAppearance_Medium)
-        setTypeface(typeface, Typeface.BOLD)
-        setPadding(0, dp(20), 0, dp(4))
-    }
+    private fun header(res: Int) = LabViews.header(requireContext(), res)
 
-    private fun text(res: Int?, mono: Boolean = false, small: Boolean = false) = TextView(requireContext()).apply {
-        res?.let { setText(it) }
-        setTextAppearance(if (small) android.R.style.TextAppearance_Small else android.R.style.TextAppearance)
-        if (mono) typeface = Typeface.MONOSPACE
-        setTextIsSelectable(mono)
-    }
+    private fun text(res: Int?, mono: Boolean = false, small: Boolean = false) =
+        LabViews.text(requireContext(), res, mono, small)
 
     private companion object {
         const val REFRESH_MS = 2_000L

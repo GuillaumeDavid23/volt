@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5.1 global consistency pass (OBD2, garage, settings, dialogs). -->
+<resources>
+  <!-- Vehicle dashboard with no battery level: one short placeholder instead of « No data » twice in large type. -->
+  <string name="volt_a451_coherence_level_unknown" formatted="false" translatable="false">–&#160;%</string>
+  <string name="volt_a451_coherence_range_unknown" translatable="false">–&#160;km</string>
+  <!-- Replaces the upstream summary that sends the driver to the Organic Maps support and its Help dialog. -->
+  <string name="volt_a451_coherence_logging_summary">Records a detailed log on this phone to analyse a problem. It may contain locations and is never sent by itself. Turn it on only when asked, then off again.</string>
+</resources>

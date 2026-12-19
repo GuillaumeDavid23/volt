@@ -365,7 +365,7 @@
         <SwitchPreferenceCompat
           android:key="@string/pref_enable_logging"
           android:title="@string/enable_logging"
-          android:summary="@string/enable_logging_warning_message"
+          android:summary="@string/volt_a451_coherence_logging_summary"
           android:defaultValue="false" />
         <Preference
           android:key="volt_crash_reports"

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alpha 4.5.1: tonal button background; a neutral grey when disabled so it no longer looks active. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:color="@color/volt_on_surface_disabled" android:alpha="0.12" android:state_enabled="false" />
+  <item android:color="@color/volt_brand_transparent" />
+</selector>

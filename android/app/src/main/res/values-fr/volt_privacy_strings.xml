@@ -2,7 +2,7 @@
 <resources>
   <string name="volt_bg_tiles_https_only">Seules les adresses https:// sont acceptées : VoltNav n’envoie jamais de données en clair.</string>
   <string name="volt_weather_online_title">Météo en ligne</string>
-  <string name="volt_weather_online_summary">Rend les estimations d’énergie plus précises : le froid, le vent et la pluie changent beaucoup la consommation. Demande à MET Norway la prévision de quelques zones d’environ 10 km le long du trajet, sans aucun identifiant. Désactivée : la température extérieure de la voiture (OBD2) est utilisée si elle est fiable, sinon une moyenne de saison.</string>
+  <string name="volt_weather_online_summary">Rend les estimations d’énergie plus précises : le froid, le vent et la pluie changent beaucoup la consommation. Demande à MET Norway la prévision de quelques zones d’environ 10 km le long du trajet, sans aucun identifiant. Désactivée : la température extérieure de la voiture (OBD2) est utilisée si elle est fiable, sinon une moyenne de saison.</string>
   <string name="volt_weather_source_forecast">Météo : prévisions MET Norway sur le trajet</string>
   <string name="volt_weather_source_cached">Météo : prévisions MET Norway gardées sur le téléphone, vieilles de plusieurs heures</string>
   <string name="volt_weather_source_car">Météo : température extérieure lue sur la voiture (OBD2)</string>

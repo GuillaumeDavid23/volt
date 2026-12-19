@@ -1,13 +1,10 @@
 package fr.hexoria.volt.app.obd
 
 import android.content.Context
-import android.graphics.Typeface
 import android.text.InputType
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -26,28 +23,15 @@ import java.util.Locale
  * labels, typing the arrival level, deletion. Display only: figures come from [ArrivalCheck] and [ArrivalSummary].
  */
 class ArrivalCheckSection(private val ctx: Context, content: LinearLayout, header: (Int) -> View) {
-    private val body = TextView(ctx).apply {
-        setTextAppearance(android.R.style.TextAppearance)
-        typeface = Typeface.MONOSPACE
-        setTextIsSelectable(true)
-    }
-    private val type = Button(ctx).apply {
-        setText(R.string.volt_arrival_check_type)
-        setOnClickListener { askLevel() }
-    }
-    private val delete = Button(ctx).apply {
-        setText(R.string.volt_arrival_check_delete)
-        setOnClickListener { confirmDelete() }
-    }
+    private val body = LabViews.text(ctx, null, mono = true)
+    private val type = LabViews.button(ctx, R.string.volt_arrival_check_type) { askLevel() }
+    private val delete = LabViews.button(ctx, R.string.volt_arrival_check_delete) { confirmDelete() }
     private var shown: List<ArrivalCheck>? = null
 
     init {
         content.addView(header(R.string.volt_arrival_check_title))
         content.addView(
-            TextView(ctx).apply {
-                setText(R.string.volt_arrival_check_note)
-                setTextAppearance(android.R.style.TextAppearance_Small)
-            },
+            LabViews.text(ctx, R.string.volt_arrival_check_note, small = true),
         )
         content.addView(body)
         content.addView(type)

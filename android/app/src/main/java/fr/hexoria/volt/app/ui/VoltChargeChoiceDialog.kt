@@ -2,7 +2,7 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
-import android.widget.ArrayAdapter
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -33,15 +33,14 @@ object VoltChargeChoiceDialog {
             orientation = LinearLayout.VERTICAL
             val pad = resources.getDimensionPixelSize(R.dimen.volt_space_l)
             setPadding(pad, pad, pad, 0)
+            // The form holds the first focus: no field is selected and no keyboard opens until the driver taps one.
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
         }
         form.addView(label(ctx, R.string.volt_choice_strategy))
         val strategies = ChargeStrategy.entries
         val strategy = Spinner(ctx).apply {
-            adapter = ArrayAdapter(
-                ctx,
-                android.R.layout.simple_spinner_dropdown_item,
-                ctx.resources.getStringArray(R.array.volt_choice_strategies),
-            )
+            adapter = VoltSelectors.adapter(ctx, ctx.resources.getStringArray(R.array.volt_choice_strategies))
             setSelection(strategies.indexOf(c.strategy))
         }
         form.addView(strategy)

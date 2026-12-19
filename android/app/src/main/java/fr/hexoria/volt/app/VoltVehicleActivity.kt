@@ -202,14 +202,16 @@ class VoltVehicleFragment : Fragment() {
         vehicle.text = VoltGarage.selected(ctx)?.name ?: getString(R.string.volt_dash_no_vehicle)
         state.setText(dashboardState(ctx))
         if (battery == null) {
-            soc.setText(R.string.volt_vehicle_no_data)
+            soc.setText(R.string.volt_a451_coherence_level_unknown)
             socBar.progress = 0
         } else {
             // No « ? »: the state line below says « Old, to confirm » (LevelState, same words as the home card).
             soc.text = getString(R.string.volt_percent, battery.socPercent.roundToInt())
             socBar.progress = battery.socPercent.roundToInt()
         }
-        origin.text = VoltBatteryUi.shortProvenance(ctx)
+        // No level: the same words as the home card (« Niveau inconnu · à saisir »), not a bare « Inconnu ».
+        origin.text =
+            if (battery == null) getString(R.string.volt_finhome_set_level) else VoltBatteryUi.shortProvenance(ctx)
         val notMeasured = battery != null && LevelState.of(battery, telemetry.status).warn
         origin.setTextColor(
             ContextCompat.getColor(ctx, if (notMeasured) R.color.volt_warning else R.color.volt_on_surface_secondary),
@@ -222,7 +224,11 @@ class VoltVehicleFragment : Fragment() {
 
     private fun renderRange(range: RangeEstimate?) {
         if (range == null) {
-            rangeTile.show(getString(R.string.volt_dash_range), getString(R.string.volt_vehicle_no_data), null)
+            rangeTile.show(
+                getString(R.string.volt_dash_range),
+                getString(R.string.volt_a451_coherence_range_unknown),
+                null,
+            )
             energyTile.hide()
             note.text = energyCheckLine()
             note.visibility = if (note.text.isNullOrEmpty()) View.GONE else View.VISIBLE

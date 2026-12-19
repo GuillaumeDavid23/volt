@@ -69,12 +69,13 @@
         android:textAppearance="@style/Volt.TextAppearance.Label"
         tools:text="Measured 3 s ago" />
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/volt_space_m"
         android:orientation="horizontal">
 
+        <!-- A45.1: the two figures stack when one would split a word (narrow screen, large font). -->
         <include
           android:id="@+id/volt_tile_range"
           layout="@layout/volt_dash_tile" />
@@ -82,9 +83,9 @@
         <include
           android:id="@+id/volt_tile_energy"
           layout="@layout/volt_dash_tile" />
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
-      <LinearLayout
+      <fr.hexoria.volt.app.ui.VoltAdaptiveRow
         android:id="@+id/volt_tiles_battery"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -97,7 +98,7 @@
         <include
           android:id="@+id/volt_tile_temp"
           layout="@layout/volt_dash_tile" />
-      </LinearLayout>
+      </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
       <TextView
         android:id="@+id/volt_dash_note"

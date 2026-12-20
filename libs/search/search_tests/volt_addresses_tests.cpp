@@ -79,11 +79,12 @@ std::string MakeAddressPack()
                                         tokenize='unicode61 remove_diacritics 2');
     INSERT INTO meta VALUES ('schema', '1'), ('kind', '"addresses"'), ('region', '"FR-80"'),
                             ('generated', '"2026-12-20T14:00:00+00:00"'), ('attribution', '"Base Adresse Nationale"'),
-                            ('label', '"Adresse"'), ('addresses', '4');
+                            ('label', '"Adresse"'), ('addresses', '6');
     INSERT INTO rep VALUES (1, 'bis');
     INSERT INTO fts(rowid, names, city) VALUES (1, 'chaussee saint pierre', 'amiens 80000'),
       (2, 'rue de la mairie', 'pende 80230'), (3, 'rue de la mare', 'pende 80230'),
-      (4, 'avenue du general leclerc', 'abbeville 80100');
+      (4, 'avenue du general leclerc', 'abbeville 80100'), (5, 'rue de vers', 'bacouel sur selle 80480'),
+      (6, 'rue de plachy', 'bacouel sur selle 80480');
   )");
   sqlite3_stmt * st = nullptr;
   TEST_EQUAL(sqlite3_prepare_v2(db, "INSERT INTO street VALUES (?1, ?2, ?3, NULL, ?4, NULL, ?5, ?6, 0, 0, ?7, ?8)", -1,
@@ -109,6 +110,9 @@ std::string MakeAddressPack()
   add(2, "80613_0010", "Rue de la Mairie", "Pendé", "80230", {{1, 0, 1, 50.1600, 1.5900}});
   add(3, "80613_0020", "Rue de la Mare", "Pendé", "80230", {{1, 0, 1, 50.1650, 1.5950}});
   add(4, "80001_0100", "Avenue du Général Leclerc", "Abbeville", "80100", {{12, 0, 1, 50.1050, 1.8350}});
+  // "Rue de Vers" shares the number and the long town name with "Rue de Plachy": 4 of 5 words.
+  add(5, "80048_0100", "Rue de Vers", "Bacouel-sur-Selle", "80480", {{9, 0, 1, 49.8336, 2.2233}});
+  add(6, "80048_0200", "Rue de Plachy", "Bacouel-sur-Selle", "80480", {{9, 0, 1, 49.8296, 2.2209}});
   sqlite3_finalize(st);
   sqlite3_close(db);
   return path;
@@ -199,6 +203,39 @@ UNIT_CLASS_TEST(AddressFixture, VoltAddresses_MergedFirstUnlessTheMapHasIt)
   withHouse.AddResult(Result(mercator::FromLatLon(49.89901, 2.30501), "Chaussée Saint-Pierre, 56"));
   MergeAddresses(res, withHouse);
   TEST_EQUAL(withHouse[0].GetString(), "Chaussée Saint-Pierre, 56", ());
+
+  // The map has it below the town: brought to the top, not copied.
+  Results belowTown;
+  belowTown.AddResult(Result(mercator::FromLatLon(49.894, 2.296), "Amiens"));
+  belowTown.AddResult(Result(mercator::FromLatLon(49.89901, 2.30501), "56, Chaussée Saint-Pierre"));
+  MergeAddresses(res, belowTown);
+  TEST_EQUAL(belowTown.GetCount(), 2, ());
+  TEST_EQUAL(belowTown[0].GetString(), "56, Chaussée Saint-Pierre", ());
+  TEST_EQUAL(belowTown[0].GetPositionInResults(), 0, ());
+  TEST_EQUAL(belowTown[1].GetPositionInResults(), 1, ());
+
+  // A street next to the address is not the address.
+  Results street;
+  street.AddResult(Result(mercator::FromLatLon(49.89901, 2.30501), "Chaussée Saint-Pierre"));
+  MergeAddresses(res, street);
+  TEST_EQUAL(street[0].GetResultType(), Result::Type::VoltPlace, ());
+}
+
+// Another street of the town that shares the number and the town is never shown, even when the map already
+// has the address asked for.
+UNIT_CLASS_TEST(AddressFixture, VoltAddresses_OtherStreetsOfTheTownAreNotMerged)
+{
+  auto const res = AddressIndex::Instance().Search("9 Rue de Plachy, Bacouel-sur-Selle", std::nullopt, 5);
+  TEST_GREATER_OR_EQUAL(res.size(), 2, ());
+  TEST_EQUAL(res[0].m_street, "Rue de Plachy", ());
+  Results results;
+  results.AddResult(Result(mercator::FromLatLon(49.8296, 2.2209), "Rue de Plachy, 9"));
+  MergeAddresses(res, results);
+  TEST_EQUAL(results.GetCount(), 1, ());
+  Results empty;
+  MergeAddresses(res, empty);
+  TEST_EQUAL(empty.GetCount(), 1, ());
+  TEST_EQUAL(empty[0].GetString(), "9 Rue de Plachy", ());
 }
 
 // The meta table is ordered by key like the generator's: "kind" is read before "schema".

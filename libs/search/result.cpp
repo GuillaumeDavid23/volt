@@ -296,6 +296,14 @@ void Results::InsertResultAt(size_t pos, Result && result)
   InsertResult(m_results.begin() + std::min(pos, m_results.size()), std::move(result));
 }
 
+void Results::MoveResultToFront(size_t pos)
+{
+  ASSERT_LESS(pos, m_results.size(), ());
+  std::rotate(m_results.begin(), m_results.begin() + pos, m_results.begin() + pos + 1);
+  for (size_t i = 0; i <= pos; ++i)
+    m_results[i].SetPositionInResults(static_cast<int32_t>(i));
+}
+
 void Results::Clear()
 {
   m_results.clear();

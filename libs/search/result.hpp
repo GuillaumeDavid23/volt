@@ -211,6 +211,8 @@ public:
 
   // VoltNav: inserts a Places pack result at |pos| (clamped to the end), see search/volt/places_merge.hpp.
   void InsertResultAt(size_t pos, Result && result);
+  // VoltNav: moves the result at |pos| to the front, when an address pack confirms it is the address asked for.
+  void MoveResultToFront(size_t pos);
 
   void Clear();
 

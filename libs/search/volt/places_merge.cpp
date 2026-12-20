@@ -3,7 +3,10 @@
 #include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 
+#include "base/string_utils.hpp"
+
 #include <algorithm>
+#include <optional>
 
 namespace search
 {
@@ -99,6 +102,22 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     ++added;
   }
 }
+
+namespace
+{
+// The map names an unnamed address "street, number" or "number, street" (ReverseGeocoder::FormatStreetHN).
+bool HasHouseNumber(std::string const & name)
+{
+  auto const parts = strings::Tokenize(name, ",");
+  auto const startsWithDigit = [](std::string_view p)
+  {
+    strings::Trim(p);
+    return !p.empty() && strings::IsASCIIDigit(p.front());
+  };
+  return parts.size() >= 2 && (startsWithDigit(parts.front()) || startsWithDigit(parts.back()));
+}
+}  // namespace
+
 Result MakeResult(AddressMatch const & a)
 {
   Result r(mercator::FromLatLon(a.m_latLon), a.m_numberText + " " + a.m_street);
@@ -113,21 +132,44 @@ Result MakeResult(AddressMatch const & a)
 
 void MergeAddresses(std::vector<AddressMatch> const & addresses, Results & results)
 {
+  if (addresses.empty())
+    return;
+  double const bestScore =
+      std::max_element(addresses.begin(), addresses.end(), [](AddressMatch const & a, AddressMatch const & b) {
+    return a.m_score < b.m_score;
+  })->m_score;
+  // A native result is the same address only if it carries a house number: a street or a town next to the
+  // address is not.
+  auto const sameNative = [&results](AddressMatch const & a) -> std::optional<size_t>
+  {
+    for (size_t i = 0; i < results.GetCount(); ++i)
+    {
+      auto const & r = results[i];
+      if (r.HasPoint() && !r.IsSuggest() && HasHouseNumber(r.GetString()) &&
+          ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), a.m_latLon) <= kSameAddressDistanceM)
+        return i;
+    }
+    return {};
+  };
   size_t added = 0;
+  bool first = true;
   for (auto const & a : addresses)
   {
     if (added >= kMaxAddressesInResults)
       break;
-    if (!a.m_numberFound || a.m_coverage < kMinAddressCoverage)
+    if (!a.m_numberFound || a.m_coverage < kMinAddressCoverage || a.m_score < bestScore - kMaxAddressScoreGap)
       continue;
-    bool const known = std::any_of(results.begin(), results.end(), [&a](Result const & r)
+    if (auto const i = sameNative(a))
     {
-      return r.HasPoint() && !r.IsSuggest() &&
-             ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), a.m_latLon) <= kSameAddressDistanceM;
-    });
-    if (known)
+      // The map has the best address too, maybe below a town or a street: brought to the top.
+      if (first && *i > added)
+        results.MoveResultToFront(*i);
+      first = false;
+      ++added;
       continue;
+    }
     results.InsertResultAt(added, MakeResult(a));
+    first = false;
     ++added;
   }
 }

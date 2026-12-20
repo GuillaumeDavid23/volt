@@ -35,6 +35,8 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
 size_t constexpr kMaxAddressesInResults = 2;
 double constexpr kMinAddressCoverage = 0.8;
 double constexpr kSameAddressDistanceM = 25.0;
+// An address scoring this much below the best match is another street: never shown.
+double constexpr kMaxAddressScoreGap = 0.5;
 
 Result MakeResult(AddressMatch const & address);
 void MergeAddresses(std::vector<AddressMatch> const & addresses, Results & results);

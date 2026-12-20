@@ -9,6 +9,8 @@
 
 #include "search/result.hpp"
 #include "search/search_params.hpp"
+#include "search/volt/addresses.hpp"
+#include "search/volt/places.hpp"
 
 #include "indexer/classificator_loader.hpp"
 #include "indexer/data_source.hpp"
@@ -38,6 +40,7 @@ DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
 DEFINE_bool(ranking, false, "Print the ranking info of the printed results");
 DEFINE_double(viewport_km, 10.0, "Half side of the square viewport around the user, km");
+DEFINE_string(packs_dir, "", "Directory of VoltNav Places and address packs merged into the results (none if empty)");
 
 using namespace search;
 using namespace search::search_quality;
@@ -143,6 +146,12 @@ int main(int argc, char * argv[])
 
   auto engine = InitSearchEngine(dataSource, FLAGS_locale, 1 /* numThreads */);
   engine->InitAffiliations();
+  if (!FLAGS_packs_dir.empty())
+  {
+    auto const places = search::volt::PlacesIndex::Instance().LoadDirectory(FLAGS_packs_dir);
+    auto const addresses = search::volt::AddressIndex::Instance().LoadDirectory(FLAGS_packs_dir);
+    LOG(LINFO, ("Packs loaded: places", places, "addresses", addresses));
+  }
 
   std::vector<Scenario> scenarios;
   if (!ReadScenarios(FLAGS_scenarios, scenarios))
@@ -177,21 +186,20 @@ int main(int argc, char * argv[])
     if (rank >= 1)
       ++found;
 
-    std::cout << s.m_id << '\t' << s.m_kind << '\t' << s.m_query << '\t' << (rank ? std::to_string(rank) : "-")
-              << '\t' << ms << '\t';
+    std::cout << s.m_id << '\t' << s.m_kind << '\t' << s.m_query << '\t' << (rank ? std::to_string(rank) : "-") << '\t'
+              << ms << '\t';
     for (size_t i = 0; i < results.size() && i < static_cast<size_t>(FLAGS_top); ++i)
       std::cout << (i ? " | " : "") << ResultName(results[i]);
     std::cout << '\n';
     if (FLAGS_ranking)
-    {
       for (size_t i = 0; i < results.size() && i < static_cast<size_t>(FLAGS_top); ++i)
-        std::cout << "  " << ResultName(results[i]) << ": linear=" << results[i].GetRankingInfo().GetLinearModelRank() << " " << DebugPrint(results[i].GetRankingInfo()) << '\n';
-    }
+        std::cout << "  " << ResultName(results[i]) << ": linear=" << results[i].GetRankingInfo().GetLinearModelRank()
+                  << " " << DebugPrint(results[i].GetRankingInfo()) << '\n';
   }
 
   auto const n = scenarios.size();
   std::cout << std::fixed << std::setprecision(0) << "\nTOTAL " << n << "  top1 " << top1 << " ("
-            << (n ? 100.0 * top1 / n : 0) << "%)  top5 " << top5 << " (" << (n ? 100.0 * top5 / n : 0)
-            << "%)  found " << found << " (" << (n ? 100.0 * found / n : 0) << "%)\n";
+            << (n ? 100.0 * top1 / n : 0) << "%)  top5 " << top5 << " (" << (n ? 100.0 * top5 / n : 0) << "%)  found "
+            << found << " (" << (n ? 100.0 * found / n : 0) << "%)\n";
   return 0;
 }

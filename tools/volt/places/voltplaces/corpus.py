@@ -30,5 +30,14 @@ def hit(r, s: dict) -> bool:
     if all(dist_m(r.lat, r.lon, la, lo) > s["radius"] for la, lo in _targets(s)):
         return False
     if s["kind"] == "categorie" and s["ecat"] != "-":
+        if s["ecat"].startswith("osm:"):  # holdout: the right kind is an OSM tag, mapped once here
+            from .taxonomy import osm_category  # noqa: PLC0415
+            k, _, v = s["ecat"][4:].partition("=")
+            return r.cat == osm_category({k: v})
         return r.cat == s["ecat"]
     return True
+
+
+def tags(s: dict) -> dict:
+    """key=value words of the note column (holdout strata)."""
+    return dict(w.split("=", 1) for w in s["note"].split() if "=" in w and not w.startswith("alt:"))

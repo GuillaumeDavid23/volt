@@ -322,6 +322,8 @@ class Engine:
             conf_f = 0.85 + 0.15 * (conf if conf is not None else 0.6)
             if res.flags & 16:
                 conf_f *= 0.7
+            if status == "moved":  # the successor is another result; keep the old address findable only
+                conf_f *= 0.3
             if res.flags & 64:
                 conf_f *= 0.8
             res.score = round(score * conf_f, 4)

@@ -51,17 +51,58 @@ def _zone(con, work, table):
       LEFT JOIN communes c ON ST_Contains(c.geom, ST_Point(o.lon, o.lat))""")
 
 
-def _brand_display(name: str, brand: str | None, cities: list) -> str:
-    """'MC DONALD'S' / 'Mac do Abbeville' / 'Intermarche' -> the brand's display name, when the name is nothing
-    but the brand (an alias of it) plus possibly the town. Anything more specific is kept as is."""
-    b = brands().get(brand) if brand else None
-    if not b or not name:
-        return name
-    city_toks = {t for c in cities if c for t in fold(c).split()}
-    rest = " ".join(t for t in fold(name).split() if t not in city_toks)
+# Words that describe a store format or a branch, not a business of their own: "City Amiens Saint Pierre"
+# (Carrefour City), "Super Friville" (Intermarché Super), "Agence Amiens" (a bank), "ALDI France".
+_FORMAT_WORDS = {"city", "express", "market", "contact", "super", "hyper", "drive", "proxi", "agence", "france",
+                 "magasin", "station", "relais", "centre", "local", "bio", "shop", "store", "sas", "sarl"}
+
+
+def _brand_forms(brand: str) -> set:
+    b = brands()[brand]
     forms = {fold(b.display), fold(brand), *(fold(a) for a in b.aliases)}
-    squeeze = {f.replace(" ", "") for f in forms}
-    return b.display if rest in forms or rest.replace(" ", "") in squeeze else name
+    return forms | {f.replace(" ", "") for f in forms}
+
+
+def _has_brand(name: str, forms: set) -> bool:
+    f = fold(name)
+    return any(x and (f"{x} " in f + " " and (f.startswith(x) or f" {x}" in f)) for x in forms) or \
+        f.replace(" ", "") in forms
+
+
+def _brand_display(name: str, brand: str | None, cities: list, others: list = ()) -> str:
+    """Shop sign first, never a bare legal or branch name, whatever source gave the name:
+    'MC DONALD'S' / 'Mac do Abbeville' -> "McDonald's"; 'City Amiens Saint Pierre' -> 'Carrefour City Amiens
+    Saint Pierre'; 'Asteriv' (the operating company of a Netto) -> another name of the group carrying the brand,
+    else 'Netto'. Generic rule: no town or brand specific code."""
+    if not brand or brand not in brands() or not name:
+        return name
+    b = brands()[brand]
+    forms = _brand_forms(brand)
+    city_toks = {t for c in cities if c for t in fold(c).split()}
+    toks = fold(name).split()
+    rest = [t for t in toks if t not in city_toks and t != "france"]
+    if " ".join(rest) in forms or "".join(rest) in forms:
+        return b.display
+    if _has_brand(name, forms):
+        return name
+    disp = fold(b.display).split()
+    if toks and (toks[0] in disp or toks[0] in _FORMAT_WORDS):
+        words = name.split()
+        if toks[0] in disp:
+            words = words[1:]
+        return f"{b.display} {' '.join(words)}".strip()
+    for o in others:  # another source names it with its sign
+        if o and _has_brand(o, forms):
+            return _brand_display(o, brand, cities)
+    return b.display
+
+
+def _since_ts(r: dict) -> int:
+    since = json.loads(r["attrs"] or "{}").get("state_since")
+    try:
+        return int(time.mktime(time.strptime(since[:10], "%Y-%m-%d"))) if since and since != "None" else 0
+    except ValueError:
+        return 0
 
 
 def canonical(recs: list[dict]) -> dict | None:
@@ -88,6 +129,13 @@ def canonical(recs: list[dict]) -> dict | None:
         if not ov_open:
             return None
         if conf_ov is None or conf_ov < 0.5 or providers == {"BrightQuery"} and conf_ov < 0.8:
+            return None
+    # Closed in the register after the last time any other source was updated: the others only repeat old
+    # information, so it is closed (not "possibly closed"). Without dates the contradiction is kept visible.
+    if si_closed and not (si_open or fu or an) and ov_open:
+        closed_at = max(_since_ts(r) for r in si_closed)
+        last_other = max((r["updated"] or 0) for r in ov_open)
+        if closed_at and last_other and last_other < closed_at:
             return None
     # Status: a contradiction is shown as "possibly closed", never resolved silently.
     if ov_open or si_open or fu or an:
@@ -125,7 +173,8 @@ def canonical(recs: list[dict]) -> dict | None:
     city = pos.get("city_geo") or (sir or {}).get("city") or (best_ov or {}).get("city")
     zone = f"FR-{citycode[:2]}" if citycode and not citycode.startswith("97") else f"FR-{pos['dep']}"
     raw_name = name
-    name = _brand_display(name, brand, [city, (best_ov or {}).get("city"), (sir or {}).get("city")])
+    name = _brand_display(name, brand, [city, (best_ov or {}).get("city"), (sir or {}).get("city")],
+                          [r.get("name") for r in sorted(recs, key=lambda r: SRC_RANK[r["src"]])])
     names = [name] if name == raw_name else [name, raw_name]
     for r in recs:
         for n in [r.get("name"), *(r.get("names_alt") or [])]:
@@ -175,6 +224,7 @@ def canonical(recs: list[dict]) -> dict | None:
                 postcode=postcode, citycode=citycode, city=city, zone=zone, phone=phone, website=website,
                 status=status, conf=conf, flags=flags, updated=updated, attrs=attrs, attr_src=attr_src,
                 sources=" + ".join(srcnames), keys=sorted(r["src_id"] for r in recs),
+                siret_open=[r["src_id"][6:] for r in si_open], siret_closed=[r["src_id"][6:] for r in si_closed],
                 licenses=sorted({r["license"] for r in recs if r["license"]}))
 
 
@@ -222,6 +272,38 @@ def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
+MOVE_MAX_KM = 20.0
+
+
+def detect_moves(places: list[dict]) -> int:
+    """A place whose only register record closed, while the same company (SIREN) has an open establishment of the
+    same kind nearby that is another place: it moved. The old place stays visible as 'moved' (with a pointer to the
+    new one) instead of being shown as possibly open; a closure without such a successor stays 'uncertain'."""
+    by_siren = defaultdict(list)
+    for p in places:
+        for s in p.get("siret_open") or []:
+            by_siren[s[:9]].append(p)
+    n = 0
+    for p in places:
+        if p["status"] != "uncertain" or p.get("siret_open") or not p.get("siret_closed"):
+            continue
+        group = categories()[p["cat"]].group
+        best = None
+        for s in p["siret_closed"]:
+            for q in by_siren.get(s[:9], []):
+                if q is p or categories()[q["cat"]].group != group:
+                    continue
+                d = dist_m(p["lat"], p["lon"], q["lat"], q["lon"])
+                if d <= MOVE_MAX_KM * 1000 and (best is None or d < best[0]):
+                    best = (d, q)
+        if best:
+            p["status"] = "moved"
+            p["attrs"]["moved_to"] = best[1]["vid"]
+            p["attr_src"]["moved_to"] = "sirene"
+            n += 1
+    return n
+
+
 def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None) -> dict:
     t0 = time.time()
     stats = {}
@@ -244,6 +326,7 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
         c["vid"], c["absorbed"] = reg.assign(c["keys"], c["zone"], day)
         places.append(c)
     stats["dropped"] = dict(dropped)
+    stats["moved"] = detect_moves(places)
     osm_matched, osm_extra = {}, []
     osm_data = None
     if osm_pkl and os.path.exists(osm_pkl):

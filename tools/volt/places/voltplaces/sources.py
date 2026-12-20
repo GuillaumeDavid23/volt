@@ -20,6 +20,16 @@ from . import hours as hours_mod
 from .taxonomy import detect_brand, naf_category, osm_category, overture_category
 from .text import fold, nice, phone_e164
 
+# Not open to the public: warehouses, head offices, back offices. Matched on the folded name and street.
+_NOT_PUBLIC = re.compile(r"\b(entrepot|entrepots|logistique|plate ?forme logistique|siege social|siege administratif|"
+                         r"e ?commerce|direction regionale|direction generale|services centraux|bureaux administratifs|"
+                         r"centre de distribution|base logistique|depot logistique)\b")
+
+
+def not_public(*texts) -> bool:
+    return any(t and _NOT_PUBLIC.search(fold(t)) for t in texts)
+
+
 OBS_COLUMNS = ("src", "src_id", "license", "name", "brand", "cat", "lat", "lon", "street", "postcode", "city",
                "citycode", "phone", "website", "status", "updated", "conf", "provider", "names_alt", "attrs")
 
@@ -61,7 +71,8 @@ def overture(parquet: str, out: str) -> dict:
       SELECT id, name, names.common, category, hierarchy, alt_categories, confidence, operating_status, websites,
              phones, brand.names.primary, brand.wikidata, addresses, sources, lat, lon
       FROM read_parquet('{parquet}') WHERE name IS NOT NULL""").fetchall()
-    out_rows, stats = [], {"read": len(rows), "unmapped": 0, "kept": 0, "closed": 0, "personal_dropped": 0}
+    out_rows, stats = [], {"read": len(rows), "unmapped": 0, "kept": 0, "closed": 0, "personal_dropped": 0,
+                           "not_public": 0}
     for (oid, name, common, cat, hier, alts, conf, status, webs, phones, brand, wikidata, addrs, srcs,
          lat, lon) in rows:
         vcat = overture_category(cat, hier)
@@ -80,6 +91,9 @@ def overture(parquet: str, out: str) -> dict:
         licenses = sorted({s["license"] for s in srcs or [] if s["license"]})
         upd = max((_ts(s["update_time"]) or 0 for s in srcs or [] if s["dataset"] != "Overture"), default=0) or None
         a = (addrs or [None])[0] or {}
+        if not_public(name, a.get("freeform")):
+            stats["not_public"] += 1
+            continue
         st = {"open": "open", "permanently_closed": "closed", "temporarily_closed": "temp_closed"}.get(status or "")
         if st == "closed":
             stats["closed"] += 1
@@ -113,7 +127,7 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
              e.dateDebut, e.dateDernierTraitementEtablissement, e.dateCreationEtablissement,
              nullif(trim(e.enseigne1Etablissement), ''), nullif(trim(e.denominationUsuelleEtablissement), ''),
              nullif(trim(u.denominationUsuelle1UniteLegale), ''), nullif(trim(u.denominationUniteLegale), ''),
-             u.categorieJuridiqueUniteLegale,
+             u.categorieJuridiqueUniteLegale, u.categorieEntreprise, e.etablissementSiege,
              concat_ws(' ', e.numeroVoieEtablissement, e.indiceRepetitionEtablissement, e.typeVoieEtablissement,
                        e.libelleVoieEtablissement),
              e.codePostalEtablissement, e.libelleCommuneEtablissement, g.x_longitude, g.y_latitude, g.qualite_xy
@@ -123,10 +137,11 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
       WHERE ({dep_filter}) AND e.statutDiffusionEtablissement = 'O' AND u.statutDiffusionUniteLegale = 'O'
         AND g.x_longitude IS NOT NULL
         AND (e.etatAdministratifEtablissement = 'A' OR e.dateDebut >= '{closed_since}')""").fetchall()
-    stats = {"read": len(rows), "naf_out": 0, "no_name": 0, "private_address": 0, "kept_open": 0, "kept_closed": 0}
+    stats = {"read": len(rows), "naf_out": 0, "no_name": 0, "private_address": 0, "not_public": 0, "kept_open": 0,
+             "kept_closed": 0}
     out_rows = []
-    for (siret, naf, commune, etat, since, upd, created, ens, du_e, du_u, den, catj, street, cp, city, lon, lat,
-         q) in rows:
+    for (siret, naf, commune, etat, since, upd, created, ens, du_e, du_u, den, catj, catent, siege, street, cp, city,
+         lon, lat, q) in rows:
         cat, sign = naf_category(naf)
         if cat is None:
             stats["naf_out"] += 1
@@ -138,6 +153,11 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
         name = usable or den
         if _BAD_STREET.search(street or "") or _BAD_NAME.search(name or ""):
             stats["private_address"] += 1
+            continue
+        # Head office of a large company without a shop sign (regional bank HQ, caisse locale, retail group
+        # office), warehouses and back offices: not a place customers go to.
+        if (siege and catent in ("GE", "ETI") and not (ens or du_e)) or not_public(name, street, du_u, den):
+            stats["not_public"] += 1
             continue
         status = "open" if etat == "A" else "closed"
         stats["kept_open" if status == "open" else "kept_closed"] += 1

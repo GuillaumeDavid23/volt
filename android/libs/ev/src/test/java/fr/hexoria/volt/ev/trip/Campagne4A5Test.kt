@@ -44,8 +44,10 @@ class Campagne4A5Test {
 
     @Test
     fun theLogFiguresAreReproduced() {
+        // The campaign's planner dropped the last top-up here, far from the destination; since D5 it keeps the charge
+        // the destination reserve needs, as the route check below asks.
         val plan = planner.plan(route1, 30.0, listOf(izivia))
-        assertTrue(plan.feasible && plan.stops.isEmpty())
+        assertTrue(plan.feasible && plan.stops.size == 1)
         val check = PlanCheck.run(route1, emptyList(), emptyList(), 30.0, profile, estimator)
         assertEquals(13.2, check.arrivalSocPercent, 0.3)
         assertTrue(check.feasible)

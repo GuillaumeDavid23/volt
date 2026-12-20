@@ -318,6 +318,9 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         val spread = route.marginBetween(fromKm, route.lengthKm) / profile.usableCapacityKwh * 100
         if (arrival < prefs.reservePercent(prefs.stationMinSocPercent, spread)) return plan
         val near = route.lengthKm - last.stationOnRoute.routeKm <= TOP_UP_NEAR_ARRIVAL_KM
+        // D5: further back, the destination reserve rules for the planner as for the route check. Dropping the stop
+        // there made the check raise every margin and bring back a longer one (Paris in winter: 7 min for 19 %).
+        if (!near) return plan
         val detourS = last.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_HOUR
         val choice = TopUpChoice(
             stop = last,
@@ -326,8 +329,8 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             arrivalWithPercent = plan.arrivalSocPercent,
             arrivalWithoutPercent = floor(arrival),
             kept = true,
-        ).takeIf { near }
-        if (near && (prefs.strictArrivalReserve || prefs.keepLastTopUp)) {
+        )
+        if (prefs.strictArrivalReserve || prefs.keepLastTopUp) {
             // The strict reserve keeps it silently; the driver's choice keeps it and still shows the other outcome.
             return if (prefs.strictArrivalReserve) plan else plan.copy(topUp = choice)
         }
@@ -336,10 +339,10 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             arrivalSocPercent = floor(arrival),
             driveTimeS = plan.driveTimeS - detourS,
             chargeTimeS = plan.chargeTimeS - last.chargeTimeS,
-            // Only a top-up just before arriving is not worth stopping. Further back, the route check still wants the
-            // destination margin and plans the charge it needs (campaign 4, A5 Amiens 30 %).
-            relaxedArrivalPercent = minOf(prefs.stationMinSocPercent, prefs.arrivalMinSocPercent).takeIf { near },
-            topUp = choice?.copy(kept = false),
+            // Only a top-up just before arriving is not worth stopping. Further back, the plan keeps the charge the
+            // destination margin needs (campaign 4, A5 Amiens 30 %).
+            relaxedArrivalPercent = minOf(prefs.stationMinSocPercent, prefs.arrivalMinSocPercent),
+            topUp = choice.copy(kept = false),
         )
     }
 

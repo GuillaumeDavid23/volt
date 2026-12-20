@@ -274,3 +274,20 @@ Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
   sauf si elle coûte plus d'un quart d'heure ; le contrôle des détours réels (D2) mesure ensuite la borne retenue.
 - Tests : `RouteCorridorFarSideTest` (côté, distance, route lente, circulation à gauche), 1 136 tests `libs/ev` verts.
   Abbeville (60 combinaisons) identique. L'effet sur Annecy et Royan reste à mesurer sur le PC (cartes multiples).
+
+## 13. D3 et D5 dans l'Alpha 5 (20/12)
+
+- **D3** : le contrôle dit maintenant quelle arrivée manque sa marge (`Shortfalls` : à une borne, à la première borne,
+  à la destination) et `PlannerPreferences.raisedFor` relève **seulement** cette marge, jusqu'au besoin de l'étape plus
+  le manque et un point, jamais au-delà de 30 % (`MAX_RAISED_MARGIN_PERCENT`). Une dernière étape courte ne relève
+  plus les marges de toutes les bornes, et une étape vers une borne ne relève plus la réserve de destination. Même
+  règle pour l'itinéraire affiché (`TripPreparation`) et les cartes d'itinéraires (`RouteValidation`). Au-delà du
+  plafond, le plan est montré serré (au-dessus du plancher) ou le trajet impossible, jamais relâché en silence.
+- **D5, règle retenue** : la réserve de destination fait foi pour le planificateur comme pour le contrôle. Une petite
+  recharge finale n'est retirée (avec le choix proposé au conducteur) qu'à 5 km ou moins de l'arrivée, la règle
+  Hesdin déjà validée. Plus loin, le planificateur la garde au lieu de la retirer puis de la voir revenir plus longue
+  après un relèvement de marges (Paris en hiver : 7 min pour arriver à 19 %). La réserve choisie par le conducteur
+  est donc respectée et rien n'est relâché sans qu'il le voie. L'autre lecture (proposer le choix à toute distance)
+  contredit la campagne 4 (A5 Amiens 30 %) et n'est pas retenue.
+- Tests : `Campagne4A5Test` (relèvement par marge, plafond), `ReserveChoiceTest` et `HesdinTopUpTest` inchangés et
+  verts, 1 137 tests `libs/ev`. Abbeville identique. Paris hiver et les trajets longs : à rejouer sur le PC.

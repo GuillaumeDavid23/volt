@@ -9,7 +9,7 @@ avis juridique ; les points marqués « à confirmer » doivent l'être avant la
 | Fichier | Contenu | Licence du fichier | Attribution affichée |
 |---|---|---|---|
 | `places-<zone>.sqlite.gz` (type `places`) | Overture, SIRENE, prix-carburants, annuaire service-public, liens IRVE, communes IGN | `cdla-permissive-2.0 AND apache-2.0 AND etalab-2.0` (champ `meta.license`) | « Overture Maps Foundation ; Foursquare ; INSEE SIRENE ; ministère de l'Économie (prix des carburants) ; IGN ADMIN EXPRESS ; IRVE data.gouv.fr » (champ `meta.attribution`) |
-| `places-osm-<zone>.sqlite.gz` (type `places-osm`) | POI, horaires et points d'accès issus d'OpenStreetMap, liens vers les lieux du cœur | **ODbL 1.0** (`meta.license = odbl-1.0`) | « © les contributeurs d'OpenStreetMap, ODbL » avec lien vers openstreetmap.org/copyright |
+| `places-osm-<zone>.sqlite.gz` (type `places-osm`) | POI, horaires et points d'accès issus d'OpenStreetMap, liens vers les lieux du cœur ; horaires La Poste (`attr.src = laposte`) | **ODbL 1.0** (`meta.license = odbl-1.0`) | « © les contributeurs d'OpenStreetMap, ODbL » avec lien vers openstreetmap.org/copyright ; « Horaires : La Poste, ODbL 1.0 (data.laposte.fr) » |
 
 Aucune donnée OSM n'entre dans le fichier `places` : ni nom, ni position, ni horaire. Le rapprochement OSM ↔ lieu
 est stocké dans le fichier ODbL (table `link`), pas dans le cœur. Le cœur reste donc utilisable sans ODbL.
@@ -22,7 +22,17 @@ ou un lien avec les données. Aucune obligation de partage à l'identique.
 **Apache-2.0 (enregistrements Foursquare dans Overture).** Usage commercial permis ; conserver la mention de
 licence et de copyright (NOTICE) avec les données redistribuées.
 
-**CC0 (AllThePlaces dans Overture).** Aucune obligation ; l'attribution est faite par courtoisie.
+**CC0 (AllThePlaces dans Overture).** Aucune obligation selon la licence affichée ; voir § 5 pour la réserve.
+Lignes d'attribution publiées par Overture (docs.overturemaps.org/attribution, lues le 20/12/2026) et recopiées
+dans `meta.sources` de chaque pack pour les fournisseurs présents : « Data from Meta. », « Data from Microsoft. »,
+« Data from PinMeTo. », « Data from DAC. », « Data from BrightQuery. », « Data from Uberall. »,
+« Data from OpenTravel Alliance. » (CDLA-Permissive-2.0) ; Foursquare (Apache-2.0) : « Copyright 2024 Foursquare
+Labs, Inc. All rights reserved. » + fichier NOTICE ; « Data from AllThePlaces. » (CC0-1.0).
+
+**ODbL 1.0 (La Poste, calendrier d'ouverture des points de contact).** Autorisé par Guillaume le 20/12/2026 dans
+la couche ODbL séparée seulement, avec attribution, provenance (`attr.src = laposte`, `hours_source` daté),
+exceptions (`hours_exceptions`) et expiration (`hours_valid_until`, fin du calendrier publié ; au-delà, l'horaire
+n'est plus affiché). Les positions viennent de la liste des points de contact (Licence Ouverte).
 
 **Licence Ouverte 2.0 (SIRENE, prix-carburants, IRVE, IGN, annuaire service-public, BPE).** Usage commercial permis ;
 mentionner la source et la date de dernière mise à jour. Elle est compatible avec CC-BY et l'OGL. SIRENE ajoute
@@ -50,8 +60,55 @@ diffusion publique, comme pour les cartes.
 ## 4. Ce qui reste à confirmer
 
 1. Lecture de l'ODbL §4.5 pour l'association des deux fichiers sur le téléphone (même question que les cartes ;
-   à traiter une fois pour toutes avec le fil Maps).
-2. Conditions de DATAtourisme fichier par fichier avant intégration.
-3. Licence des données La Poste.
-4. Attribution exacte attendue par Overture pour chaque fournisseur amont (Meta, Microsoft, Foursquare,
-   PinMeTo, AllThePlaces) : aujourd'hui « Overture Maps Foundation ; Foursquare ».
+   à traiter une fois pour toutes avec le fil Maps). Contrôles techniques faits : § 6.
+2. Conditions de DATAtourisme fichier par fichier avant intégration (aucune donnée intégrée aujourd'hui).
+3. ~~Licence des données La Poste~~ : ODbL (calendrier) et Licence Ouverte (liste des points), réglé le 20/12.
+4. ~~Attribution Overture par fournisseur~~ : lignes exactes relevées et écrites dans les packs (§ 2).
+5. AllThePlaces repris par Overture : décision à prendre sur la réserve du § 5.
+
+## 5. AllThePlaces (décision du 20/12/2026 : import direct suspendu)
+
+**Ce que c'est.** Projet libre (github.com/alltheplaces/alltheplaces) qui lit les localisateurs de magasins des
+sites des enseignes et publie le résultat sous CC0. Overture reprend ces données dans Places sous CC0-1.0.
+
+**Présence dans nos packs (mesuré, packs 2026-12-20-q2).** 2 623 lieux sur 59 210 (4,4 %) ont au moins un
+enregistrement Overture venant d'AllThePlaces ; 1 393 (2,4 %) n'ont que cette source. Ce sont surtout des
+agences bancaires (Crédit Agricole, Caisse d'Épargne, Crédit Mutuel, Société Générale), des supermarchés
+(E.Leclerc, Intermarché, Carrefour) et des stations (Total). Champs repris : nom, position, adresse, téléphone,
+site ; aucun horaire (le schéma Overture Places n'en a pas). Requête : `place.sources LIKE '%AllThePlaces%'`.
+
+**La contestation (sources originales).**
+- Forum de la communauté OpenStreetMap, « Is the license of alltheplaces suitable? », juin 2023 - janvier 2024
+  (community.openstreetmap.org/t/is-the-license-of-alltheplaces-suitable/99999). Arguments : la licence CC0
+  posée par le projet ne lève pas les droits de l'enseigne sur sa base (droit *sui generis* des bases de
+  données dans l'UE, directive 96/9/CE) ni les conditions d'utilisation de son site ; des contributeurs européens
+  écrivent les extracteurs ; risque d'un « blanchiment » de licence par une base tierce.
+- Position du Licensing Working Group de l'OSMF (compte rendu du 14/08/2023, cité dans le même fil le
+  05/01/2024) : pas de droit d'auteur sur des faits comme des horaires ; reprendre les horaires publiés par
+  l'établissement lui-même est acceptable ; le risque juridique de l'extraction pèse sur la personne qui la fait.
+  Des participants contestent que cette réponse, limitée aux horaires de premier rang, couvre le reste.
+- Forum OSM, « What you think about importing opening_hours data from AllThePlaces? »
+  (community.openstreetmap.org/t/…/120608) : débat sur l'import des horaires, sans conclusion juridique.
+Aucune décision de justice ni position d'Overture sur ce point n'a été trouvée.
+
+**Lecture pour VoltNav (non juridique).** Le risque porte sur le droit des bases de données des enseignes
+(extraction d'une partie substantielle) et sur les conditions d'utilisation de leurs sites, pas sur la licence
+CC0 elle-même. Pour 1 393 lieux il n'existe pas d'autre source dans le cœur. Options, à décider par Guillaume :
+(a) garder ces enregistrements, licence affichée par Overture, attribution « Data from AllThePlaces. » ;
+(b) les retirer du cœur quand aucune autre source ne confirme le lieu (−2,4 % de lieux, surtout agences et
+supermarchés, souvent aussi dans SIRENE sous un autre nom : à mesurer avant) ; (c) les garder pour la recherche
+mais sans téléphone ni site. Rien n'est changé en attendant.
+
+## 6. Séparation ODbL : ce qui a été vérifié (20/12/2026)
+
+- **Le cœur ne dépend pas d'OSM** : générés le même jour avec et sans le fichier OSM, les deux `places-FR-80`
+  et `places-FR-62` ont des tables identiques (place, name, ref, attr, alias, charger_link, commune, geo,
+  meta hors date de génération), comparées par empreinte SHA-256 table par table.
+- `validate.py` refuse un cœur contenant une référence `osm:` ; le rapprochement OSM ↔ cœur n'est stocké que
+  dans `places-osm` (table `link`).
+- Les horaires La Poste (ODbL) ne sont écrits que dans `places-osm` ; le cœur n'en contient aucun.
+- Le registre d'identifiants (non distribué) contient des clés OSM pour numéroter les lieux OSM seuls ; il ne
+  sort jamais de la machine de génération.
+- Reste à traiter avant diffusion publique : la fusion des résultats Places et des objets des cartes (eux aussi
+  ODbL) dans la barre de recherche unique de l'application, et le §4.5 (base collective) ci-dessus ; mise à
+  disposition de `places-osm` sous ODbL sur le serveur de packs.

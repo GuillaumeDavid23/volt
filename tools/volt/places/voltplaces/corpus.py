@@ -29,7 +29,7 @@ def hit(r, s: dict) -> bool:
     of the same brand in the town the user named)."""
     if all(dist_m(r.lat, r.lon, la, lo) > s["radius"] for la, lo in _targets(s)):
         return False
-    if s["kind"] == "categorie" and s["ecat"] != "-":
+    if s["kind"] in ("categorie", "autour") and s["ecat"] != "-":
         if s["ecat"].startswith("osm:"):  # holdout: the right kind is an OSM tag, mapped once here
             from .taxonomy import osm_category  # noqa: PLC0415
             k, _, v = s["ecat"][4:].partition("=")

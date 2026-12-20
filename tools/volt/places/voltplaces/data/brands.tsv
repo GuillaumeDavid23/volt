@@ -97,7 +97,7 @@ b b hotel	B&B Hotels	lodging.hotel	b and b|bb hotel|b b|bnb hotel
 premiere classe	Première Classe	lodging.hotel	1ere classe
 formule 1	hotelF1	lodging.hotel	f1|hotel f1|formule1
 la poste	La Poste	services.post_office	poste|bureau de poste
-credit agricole	Crédit Agricole	services.bank	ca|credit agri
+credit agricole	Crédit Agricole	services.bank	ca|credit agri|credit agric
 caisse d epargne	Caisse d'Épargne	services.bank	caisse epargne
 bnp paribas	BNP Paribas	services.bank	bnp
 societe generale	Société Générale	services.bank	sg|socgen

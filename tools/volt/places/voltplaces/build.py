@@ -7,6 +7,7 @@ communes.parquet (IGN ADMIN EXPRESS), osm.pkl (optional, ODbL layer). Registry: 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import pickle
@@ -18,7 +19,7 @@ import duckdb
 from . import access as access_mod
 from . import pack
 from .match import cluster, dist_m, pair_score
-from .registry import Registry
+from .registry import Registry, ZoneRegistries
 from .taxonomy import brands, categories
 from .text import fold, name_similarity
 
@@ -96,6 +97,8 @@ def _brand_display(name: str, brand: str | None, cities: list, others: list = ()
     for o in others:  # another source names it with its sign
         if o and _has_brand(o, strong):
             return _brand_display(o, brand, cities)
+    if city_toks & set(toks) and len(toks) <= 4:
+        return f"{b.display} {name}"  # a branch label ("Albert Gambetta"): keep it after the sign
     return b.display
 
 
@@ -309,7 +312,37 @@ def detect_moves(places: list[dict]) -> int:
     return n
 
 
-def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None) -> dict:
+def attach_laposte(obs: list[dict], core: list[dict], osm_extra: list[dict]) -> tuple[dict, list[dict]]:
+    """La Poste points -> ODbL attrs of the post office they describe (core place, else OSM-only place of the
+    layer), or a layer-only place. Never written into the core."""
+    attrs, extra = defaultdict(list), []
+    targets = [p for p in core if p["cat"] == "services.post_office"] + \
+              [o for o in osm_extra if o["cat"] == "services.post_office"]
+    grid = defaultdict(list)
+    for t in targets:
+        grid[(int(t["lat"] / 0.002), int(t["lon"] / 0.002))].append(t)
+    taken = set()
+    for o in obs:
+        radius = 150 if o["kind"] in ("bureau", "agence") else 40
+        best, bd = None, radius
+        cy, cx = int(o["lat"] / 0.002), int(o["lon"] / 0.002)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for t in grid.get((cy + dy, cx + dx), []):
+                    d = dist_m(o["lat"], o["lon"], t["lat"], t["lon"])
+                    if d < bd and t["vid"] not in taken:
+                        best, bd = t, d
+        a = json.loads(o["attrs"])
+        if best is not None:
+            taken.add(best["vid"])
+            attrs[best["vid"]] += [(k, v, "laposte") for k, v in a.items()] + [("laposte_id", o["src_id"][8:], "laposte")]
+        else:
+            extra.append(dict(o, sources="La Poste", attrs=json.dumps(a)))
+    return dict(attrs), extra
+
+
+def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None,
+        laposte_dir: str | None = None, registry_dir: str | None = None) -> dict:
     t0 = time.time()
     stats = {}
     recs = load_obs(work)
@@ -319,7 +352,7 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
     log("groups", len(groups))
     stats["groups"] = len(groups)
     stats["t_cluster_s"] = round(time.time() - t0, 1)
-    reg = Registry(os.path.join(work, "registry.sqlite"))
+    reg = ZoneRegistries(registry_dir, zones) if registry_dir else Registry(os.path.join(work, "registry.sqlite"))
     places, dropped = [], Counter()
     for g in groups:
         c = canonical([recs[i] for i in g])
@@ -332,6 +365,13 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
         places.append(c)
     stats["dropped"] = dict(dropped)
     stats["moved"] = detect_moves(places)
+    laposte_obs = []
+    if laposte_dir:
+        from . import laposte as laposte_mod
+        laposte_obs, stats["laposte"] = laposte_mod.load(os.path.join(laposte_dir, "poincont2.json"),
+                                                         os.path.join(laposte_dir, "ouvertur.csv"),
+                                                         [z[3:] for z in zones], datetime.date.fromisoformat(day))
+        log("laposte", stats["laposte"])
     osm_matched, osm_extra = {}, []
     osm_data = None
     if osm_pkl and os.path.exists(osm_pkl):
@@ -361,13 +401,19 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
             zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
             for o in zextra:
                 o["vid"], _ = reg.assign([o["src_id"]], z, day)
+            lp_attrs, lp_extra = ({}, [])
+            if laposte_obs:
+                lp_attrs, lp_extra = attach_laposte([o for o in laposte_obs if o["citycode"][:2] == z[3:]], zp, zextra)
+                for o in lp_extra:
+                    o["vid"], _ = reg.assign([o["src_id"]], z, day)
+                stats[z]["laposte"] = {"matched": len(lp_attrs), "layer_only": len(lp_extra)}
             log(z, "core written, access points")
-            acc = access_mod.compute(zp + zextra, osm_data) if osm_data else {}
+            acc = access_mod.compute(zp + zextra + lp_extra, osm_data) if osm_data else {}
             log(z, "access points", len(acc))
             stats[z]["osm_layer"] = pack.write_osm(os.path.join(out, f"places-osm-{z}.sqlite"), z,
-                                                   ZONE_MWM.get(z, []), zextra,
+                                                   ZONE_MWM.get(z, []), zextra + lp_extra,
                                                    {v: o for v, o in osm_matched.items() if v in present}, acc,
-                                                   day, source_date)
+                                                   day, source_date, lp_attrs)
     reg.commit()
     stats["t_total_s"] = round(time.time() - t0, 1)
     return stats
@@ -393,9 +439,12 @@ def main():
     ap.add_argument("--day", default=time.strftime("%Y-%m-%d"))
     ap.add_argument("--source-date", required=True, help="date of the newest source batch (shown to users)")
     ap.add_argument("--osm", default=None, help="osm.pkl from voltplaces.osm (ODbL layer)")
+    ap.add_argument("--laposte", default=None, help="dir with poincont2.json + ouvertur.csv (ODbL layer)")
+    ap.add_argument("--registry-dir", default=None,
+                    help="one registry file per zone (parallel lots); default: WORK/registry.sqlite")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm)
+    s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm, a.laposte, a.registry_dir)
     print(json.dumps(s, indent=1, ensure_ascii=False, default=str))
     with open(os.path.join(a.out, f"build-stats-{a.day}.json"), "w") as f:
         json.dump(s, f, indent=1, ensure_ascii=False, default=str)

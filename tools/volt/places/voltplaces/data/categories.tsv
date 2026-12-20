@@ -15,12 +15,12 @@ food.greengrocer	food	Primeur	Greengrocer	Obst- und Gemüsehändler	Groenteboer	
 food.specialty	food	Commerce alimentaire	Food shop	Feinkost	Delicatessenwinkel	Tienda de alimentación	Negozio alimentare	o	fromagerie|poissonnerie|chocolatier|confiserie|cave|caviste|epicerie fine
 food.vending	food	Distributeur alimentaire	Food vending machine	Lebensmittelautomat	Voedselautomaat	Máquina expendedora	Distributore automatico	de	distributeur|automate|casier|pizza automatique|distributeur de pain
 food.ice_cream	food	Glacier	Ice cream shop	Eisdiele	IJssalon	Heladería	Gelateria	eo	glace|glaces
-mobility.ev_charging	mobility	Borne de recharge	EV charging station	Ladestation	Laadpaal	Punto de recarga	Colonnina di ricarica	de	recharge|borne|borne electrique|superchargeur|ionity|chargeur
-mobility.fuel	mobility	Station-service	Fuel station	Tankstelle	Tankstation	Gasolinera	Distributore di benzina	do	essence|carburant|gazole|diesel|station essence|pompe
-mobility.parking	mobility	Parking	Parking	Parkplatz	Parkeerplaats	Aparcamiento	Parcheggio	d	stationnement|parc de stationnement|garer
+mobility.ev_charging	mobility	Borne de recharge	EV charging station	Ladestation	Laadpaal	Punto de recarga	Colonnina di ricarica	de	recharge|borne|borne electrique|superchargeur|ionity|chargeur|recharger|recharger ma voiture|recharger la voiture|charger ma voiture|charger la voiture|recharge electrique|point de recharge|borne de recharge electrique
+mobility.fuel	mobility	Station-service	Fuel station	Tankstelle	Tankstation	Gasolinera	Distributore di benzina	do	essence|carburant|gazole|diesel|station essence|pompe|faire le plein|faire de l essence|station service
+mobility.parking	mobility	Parking	Parking	Parkplatz	Parkeerplaats	Aparcamiento	Parcheggio	d	stationnement|parc de stationnement|garer|se garer|me garer|ou me garer|ou se garer|garer ma voiture|garer la voiture|place de parking|stationner|parking public
 mobility.park_ride	mobility	Parking relais	Park and ride	Park-and-Ride	P+R	Aparcamiento disuasorio	Parcheggio scambiatore	d	p+r|parc relais|parking relais
 mobility.carpool	mobility	Aire de covoiturage	Carpool parking	Pendlerparkplatz	Carpoolplaats	Aparcamiento de coche compartido	Parcheggio car pooling	d	covoiturage
-mobility.rest_area	mobility	Aire de repos	Rest area	Rastplatz	Parkeerplaats langs snelweg	Área de descanso	Area di sosta	de	aire|aire de repos|aire d autoroute
+mobility.rest_area	mobility	Aire de repos	Rest area	Rastplatz	Parkeerplaats langs snelweg	Área de descanso	Area di sosta	de	aire|aire de repos|aire d autoroute|aire de service|aire de repos autoroute
 mobility.service_area	mobility	Aire de services	Service area	Raststätte	Verzorgingsplaats	Área de servicio	Area di servizio	de	aire de service|aire d autoroute|relais
 mobility.car_repair	mobility	Garage	Car repair	Autowerkstatt	Garage	Taller mecánico	Officina	do	garagiste|mecanicien|reparation auto|pneus|controle technique|carrosserie
 mobility.car_wash	mobility	Station de lavage	Car wash	Autowaschanlage	Autowasstraat	Lavado de coches	Autolavaggio	d	lavage|lavage auto|aspirateur
@@ -38,7 +38,7 @@ services.bank	services	Banque	Bank	Bank	Bank	Banco	Banca	o	agence bancaire
 services.atm	services	Distributeur de billets	ATM	Geldautomat	Geldautomaat	Cajero automático	Bancomat	de	dab|distributeur|retrait|gab|cash
 services.post_office	services	Bureau de poste	Post office	Postamt	Postkantoor	Correos	Ufficio postale	o	la poste|poste|relais poste
 services.parcel_locker	services	Consigne colis	Parcel locker	Paketstation	Pakketautomaat	Taquilla de paquetes	Locker pacchi	d	point relais|locker|casier|consigne
-services.toilets	services	Toilettes publiques	Public toilets	Öffentliche Toilette	Openbaar toilet	Aseos públicos	Bagni pubblici	de	toilettes|wc|sanitaires
+services.toilets	services	Toilettes publiques	Public toilets	Öffentliche Toilette	Openbaar toilet	Aseos públicos	Bagni pubblici	de	toilettes|wc|sanitaires|toilette|wc publics|toilettes publiques
 services.drinking_water	services	Point d'eau potable	Drinking water	Trinkwasser	Drinkwater	Agua potable	Acqua potabile	de	eau|fontaine|robinet
 services.townhall	services	Mairie	Town hall	Rathaus	Gemeentehuis	Ayuntamiento	Municipio	o	hotel de ville|mairie annexe
 services.public_service	services	Service public	Public service	Behörde	Overheidsdienst	Servicio público	Ufficio pubblico	o	france services|prefecture|sous prefecture|caf|cpam|pole emploi|france travail|tresor public

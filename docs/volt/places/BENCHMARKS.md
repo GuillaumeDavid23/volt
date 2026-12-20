@@ -170,8 +170,8 @@ voiture), sorties 59 048 lieux. Préparation SIRENE (lecture du stock national d
 
 À faire avant la première génération France (rien de lancé) :
 
-1. **Un registre d'ids par zone** (`registry-FR-xx.sqlite`) au lieu d'un registre commun : condition pour lancer
-   des lots en parallèle sans conflit d'écriture ; les ids sont déjà préfixés par zone.
+1. ~~Un registre d'ids par zone~~ : fait le 20/12 (`--registry-dir`), voir
+   [FRANCE_INDUSTRIALISATION.md](FRANCE_INDUSTRIALISATION.md).
 2. Lancement par lot avec reprise (un lot raté se relance seul), `validate.py` par zone, publication de
    l'ensemble seulement si toutes les zones passent (jamais une génération incomplète).
 3. Même machine et même fenêtre que la chaîne des cartes (PC de Guillaume), après la fin de la génération des

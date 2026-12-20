@@ -61,6 +61,22 @@ Fichier `places-osm` seulement :
 Dans `places-osm`, la table `place` contient les lieux connus d'OSM seulement (`flags` 256), avec des ids
 `vn:` du même registre ; `attr` contient aussi les faits OSM des lieux du cœur (clé `sid` du cœur).
 
+Horaires La Poste (ODbL, depuis le 20/12/2026), dans `attr` du fichier `places-osm` avec `src = 'laposte'`, sur
+le `sid` du bureau de poste du cœur (ou d'un lieu de la couche, `sources = 'La Poste'`, quand le cœur n'a pas ce
+point de contact) :
+
+| `key` | Valeur |
+|---|---|
+| `opening_hours` | semaine régulière, sous-ensemble OSM (déduite du calendrier jour par jour ; absente si la semaine n'est pas régulière) |
+| `hours_exceptions` | JSON `[{"date": "2026-12-25", "hours": "off"}, …]` : jours qui diffèrent de la semaine régulière |
+| `hours_valid_until` | dernière date du calendrier publié : **au-delà, ne plus afficher l'horaire** |
+| `hours_source` | « La Poste AAAA-MM-JJ » (date de lecture) |
+| `postal_point` | `bureau`, `agence`, `relais`, `partenaire` |
+| `laposte_id` | identifiant du point de contact La Poste |
+
+Un même `sid` peut donc avoir `opening_hours` venant d'OSM et de La Poste : préférer `src = 'laposte'` tant que
+`hours_valid_until` n'est pas passé (source officielle, datée).
+
 ## 5. `flags`
 
 | Bit | Sens |

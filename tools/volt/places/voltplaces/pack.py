@@ -34,6 +34,35 @@ CORE_LICENSE = "cdla-permissive-2.0 AND apache-2.0 AND etalab-2.0"
 CORE_ATTRIBUTION = ("© Overture Maps Foundation (overturemaps.org/attribution) · Source : INSEE, base Sirene · "
                     "Ministère de l'Économie, prix des carburants · transport.data.gouv.fr, IRVE · DILA, annuaire service-public.fr")
 OSM_ATTRIBUTION = "© les contributeurs d'OpenStreetMap, ODbL 1.0"
+LAPOSTE_ATTRIBUTION = "Horaires : La Poste, ODbL 1.0 (data.laposte.fr)"
+
+
+# Overture Places upstream sources: licence and attribution line as published on docs.overturemaps.org/attribution
+# (read 20/12/2026). Only the providers present in a pack are listed in its meta.
+OVERTURE_UPSTREAM = {
+    "meta": ("CDLA-Permissive-2.0", "Data from Meta."), "Microsoft": ("CDLA-Permissive-2.0", "Data from Microsoft."),
+    "PinMeTo": ("CDLA-Permissive-2.0", "Data from PinMeTo."), "DAC": ("CDLA-Permissive-2.0", "Data from DAC."),
+    "BrightQuery": ("CDLA-Permissive-2.0", "Data from BrightQuery."), "Uberall": ("CDLA-Permissive-2.0", "Data from Uberall."),
+    "OpenTravel": ("CDLA-Permissive-2.0", "Data from OpenTravel Alliance."), "Krick": ("CDLA-Permissive-2.0", "Data from Krick."),
+    "RenderSEO": ("CDLA-Permissive-2.0", "Data from RenderSEO."), "Birdeye": ("CDLA-Permissive-2.0", "Data from Birdeye."),
+    "Foursquare": ("Apache-2.0", "Copyright 2024 Foursquare Labs, Inc. All rights reserved. Foursquare data was "
+                                 "transformed to the Overture schema."),
+    "AllThePlaces": ("CC0-1.0", "Data from AllThePlaces."),
+}
+
+
+def _overture_upstream(places) -> list[dict]:
+    seen = set()
+    for p in places:
+        s = p.get("sources") or ""
+        if "Overture (" in s:
+            seen |= {x.strip() for x in s.split("Overture (", 1)[1].split(")", 1)[0].split(",")}
+    return [{"name": f"Overture / {k}", "license": OVERTURE_UPSTREAM[k][0], "attribution": OVERTURE_UPSTREAM[k][1]}
+            for k in sorted(seen) if k in OVERTURE_UPSTREAM]
+
+
+def _attr_value(v):
+    return json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v
 
 _DDL = """
 PRAGMA page_size = 4096; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;
@@ -191,7 +220,7 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
         {"name": "Prix des carburants", "license": "Licence Ouverte 2.0", "attribution": "Ministère de l'Économie"},
         {"name": "IRVE consolidée", "license": "Licence Ouverte 2.0", "attribution": "transport.data.gouv.fr"},
         {"name": "Annuaire de l'administration", "license": "Licence Ouverte 2.0",
-         "attribution": "DILA, service-public.fr"}])
+         "attribution": "DILA, service-public.fr"}] + _overture_upstream(places))
     size = _finish(db, path)
     return {"places": len(places), "bytes": size, "seconds": round(time.time() - t0, 1),
             "by_category": dict(sorted(((k, v) for k, v in counts.items() if not k.startswith("_")),
@@ -199,9 +228,11 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
             "official": counts["_flag_official"], "with_hours": counts["_with_hours"]}
 
 
-def write_osm(path, zone, mwm, extra, matched, access, day, source_date) -> dict:
-    """ODbL layer. extra: OSM-only places (with vid); matched: vid -> OSM observation of a core place;
-    access: vid -> list of access candidates."""
+def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_attrs=None) -> dict:
+    """ODbL layer. extra: OSM-only (or La Poste-only) places (with vid); matched: vid -> OSM observation of a core
+    place; access: vid -> list of access candidates; odbl_attrs: vid -> [(key, value, src)] from other ODbL
+    sources (La Poste hours)."""
+    odbl_attrs = odbl_attrs or {}
     if os.path.exists(path):
         os.remove(path)
     db = sqlite3.connect(path)
@@ -212,7 +243,7 @@ def write_osm(path, zone, mwm, extra, matched, access, day, source_date) -> dict
     for pid, o in enumerate(extra, start=1):
         p = dict(o, names=[o["name"] or categories()[o["cat"]].labels["fr"]],
                  name=o["name"] or categories()[o["cat"]].labels["fr"],
-                 flags=F_OSM_ONLY | (0 if o["name"] else F_GENERIC_NAME), sources="OpenStreetMap",
+                 flags=F_OSM_ONLY | (0 if o["name"] else F_GENERIC_NAME), sources=o.get("sources", "OpenStreetMap"),
                  attrs=json.loads(o["attrs"] or "{}"), street=o.get("street"))
         db.execute(f"INSERT INTO place VALUES ({','.join('?' * 22)})", _place_row(pid, p))
         db.execute("INSERT INTO geo VALUES (?,?,?,?,?)", (pid, p["lat"], p["lat"], p["lon"], p["lon"]))
@@ -220,8 +251,11 @@ def write_osm(path, zone, mwm, extra, matched, access, day, source_date) -> dict
         db.execute("INSERT INTO ref VALUES (?,?,?)", (pid, ns, v))
         _index(db, pid, p, None)
         for k, v in p["attrs"].items():
-            db.execute("INSERT INTO attr VALUES (?,?,?,?,?)", (p["vid"], k, v, "osm", None))
+            db.execute("INSERT INTO attr VALUES (?,?,?,?,?)", (p["vid"], k, _attr_value(v), o.get("src", "osm"), None))
     n_attr = 0
+    for vid, kvs in odbl_attrs.items():
+        for k, v, src in kvs:
+            db.execute("INSERT INTO attr VALUES (?,?,?,?,?)", (vid, k, _attr_value(v), src, None))
     for vid, o in matched.items():
         db.execute("INSERT INTO link VALUES (?,?,?)", (vid, "osm", o["src_id"].partition(":")[2]))
         for k, v in json.loads(o["attrs"] or "{}").items():
@@ -238,8 +272,13 @@ def write_osm(path, zone, mwm, extra, matched, access, day, source_date) -> dict
             n_acc += 1
     db.execute("CREATE INDEX access_sid ON access(sid)")
     db.execute("CREATE INDEX link_sid ON link(sid)")
-    _common(db, zone, mwm, "places-osm", "odbl-1.0", OSM_ATTRIBUTION, day, source_date, len(extra),
-            [{"name": "OpenStreetMap", "license": "ODbL 1.0", "attribution": OSM_ATTRIBUTION}])
+    srcs = [{"name": "OpenStreetMap", "license": "ODbL 1.0", "attribution": OSM_ATTRIBUTION}]
+    attribution = OSM_ATTRIBUTION
+    if odbl_attrs or any(o.get("src") == "laposte" for o in extra):
+        srcs.append({"name": "La Poste", "license": "ODbL 1.0", "attribution": LAPOSTE_ATTRIBUTION,
+                     "url": "https://data.laposte.fr/datasets/laposte-ouvertur"})
+        attribution = f"{OSM_ATTRIBUTION} ; {LAPOSTE_ATTRIBUTION}"
+    _common(db, zone, mwm, "places-osm", "odbl-1.0", attribution, day, source_date, len(extra), srcs)
     db.execute("INSERT INTO meta VALUES ('requires', ?)", (json.dumps([f"places/{zone}"]),))
     size = _finish(db, path)
     return {"osm_only_places": len(extra), "matched_core": len(matched), "osm_attrs": n_attr,

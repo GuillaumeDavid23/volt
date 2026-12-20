@@ -222,18 +222,47 @@ class Engine:
         brand_text = it.brand
         pivot = (lat, lon) if lat is not None else None
         city_pivot = None
+        name_only_split = None
         if it.city and fold(it.city) in self.communes:
             city_pivot = self.communes[fold(it.city)][:2]
-        elif text:
-            rest, cp, cname = self._split_city(text, whole=bool(brand_text or it.categories))
-            if cp and (rest or brand_text or it.categories):
-                text, city_pivot, it.city = rest, cp, cname
-                it.text_is_category = bool(rest) and parse(rest).text_is_category
+        elif it.raw:
+            # Town split on the words as typed ("aire de jeux dourges", "jardin public fouquieres les lens"): the
+            # stop words belong to both category phrases and town names. The rest is read again on its own.
+            rest, cp, cname = self._split_city(it.raw, whole=True)
+            if cp and rest:
+                sub = parse(rest)
+                if sub.text or sub.brand or sub.categories:
+                    if not (sub.brand or sub.categories or brand_text or it.categories):
+                        # A pure name may end with a town name ("agence de l etoile"): also try it unsplit.
+                        name_only_split = (text, pivot)
+                    text, city_pivot, it.city = sub.text, cp, cname
+                    it.brand = brand_text = sub.brand or brand_text
+                    it.categories = sub.categories or it.categories
+                    it.text_is_category = sub.text_is_category
         if city_pivot:
             pivot = city_pivot
         if it.near_destination and route:
             pivot = route[-1]
         cands = []
+        radius = it.within_km or (8.0 if city_pivot else 15.0)
+        for _ in range(2):  # a category in a small town: widen once if nothing is that close
+            self._gather(it, text, brand_text, city_pivot, pivot, route, radius, cands)
+            if cands or it.within_km or not it.categories:
+                break
+            radius = 40.0
+        res = self._rank(q, it, text, pivot, city_pivot, cands, route, open_at, detour_fn, limit)
+        if name_only_split:
+            text0, pivot0 = name_only_split
+            it.city, cands0 = None, []
+            self._gather(it, text0, None, None, pivot0, route, radius, cands0)
+            best = {r.sid: r for r in res}
+            for r in self._rank(q, it, text0, pivot0, None, cands0, route, open_at, detour_fn, limit):
+                if r.sid not in best or best[r.sid].score < r.score:
+                    best[r.sid] = r
+            res = sorted(best.values(), key=lambda r: (-r.score, r.distance_m or 0, r.sid))[:limit]
+        return res
+
+    def _gather(self, it, text, brand_text, city_pivot, pivot, route, radius, cands):
         for pack in self.core + self.osm:
             ids = set()
             cats = it.categories if (it.text_is_category or not text) else []
@@ -249,7 +278,7 @@ class Engine:
                     ids |= {i for i in self._bbox_ids(pack, [], *city_pivot, 8.0)
                             if pack.db.execute("SELECT brand FROM place WHERE id = ?", (i,)).fetchone()[0] == brand_text}
             elif cats and pivot:
-                ids = self._bbox_ids(pack, cats, *pivot, it.within_km or (8.0 if city_pivot else 15.0))
+                ids = self._bbox_ids(pack, cats, *pivot, radius)
             elif cats:
                 ids = {r[0] for r in pack.db.execute(
                     f"SELECT id FROM place WHERE cat IN ({','.join('?' * len(cats))}) LIMIT 500", cats)}
@@ -264,6 +293,8 @@ class Engine:
                     FROM place p WHERE p.id IN ({','.join(map(str, ids))})""").fetchall()
             for r in rows:
                 cands.append((pack, r))
+
+    def _rank(self, q, it, text, pivot, city_pivot, cands, route, open_at, detour_fn, limit):
         out = {}
         qtoks = (text or "").split()
         city_f = None

@@ -101,6 +101,18 @@ def overture_category(primary: str | None, hierarchy: list | None) -> str | None
     return None
 
 
+def brand_within(legal_name: str | None, category: str | None) -> str | None:
+    """Brand named anywhere in a company's legal name ("CAISSE REGIONALE DU CREDIT MUTUEL NORD EUROPE"), for
+    establishments of large companies that carry no sign of their own. Multi-word forms only, same group."""
+    f = f" {fold(legal_name)} "
+    if not f.strip() or category is None:
+        return None
+    for alias, k in sorted(brand_aliases().items(), key=lambda a: -len(a[0])):
+        if " " in alias and f" {alias} " in f and brands()[k].category.split(".")[0] == category.split(".")[0]:
+            return k
+    return None
+
+
 def osm_category(tags: dict) -> str | None:
     for k, v, cat in osm_map():
         if tags.get(k) == v:

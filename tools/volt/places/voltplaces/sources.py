@@ -17,7 +17,7 @@ import re
 import duckdb
 
 from . import hours as hours_mod
-from .taxonomy import detect_brand, naf_category, osm_category, overture_category
+from .taxonomy import brand_within, detect_brand, naf_category, osm_category, overture_category
 from .text import fold, nice, phone_e164
 
 # Not open to the public: warehouses, head offices, back offices. Matched on the folded name and street.
@@ -146,7 +146,10 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
         if cat is None:
             stats["naf_out"] += 1
             continue
-        usable = ens or du_e or du_u
+        # The legal unit's usual name is company-wide ("WEBAVOO WEBAVOUS" for every Crédit Mutuel Nord Europe
+        # branch): for a large company it does not name the establishment, its brand does.
+        big = catent in ("GE", "ETI")
+        usable = ens or du_e or (None if big and (brand_within(den, cat) or brand_within(du_u, cat)) else du_u)
         if not usable and (catj == "1000" or sign or not den):
             stats["no_name"] += 1
             continue
@@ -170,7 +173,8 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
         alt = [nice(x) for x in {den, du_u, du_e} if x and x != name]
         out_rows.append(dict(
             src="sirene", src_id=f"siret:{siret}", license="etalab-2.0", name=nice(name),
-            brand=detect_brand(name, None, cat), cat=cat, lat=lat, lon=lon, street=nice(street), postcode=cp,
+            brand=detect_brand(name, None, cat) or (big and (brand_within(den, cat) or brand_within(du_u, cat)))
+            or None, cat=cat, lat=lat, lon=lon, street=nice(street), postcode=cp,
             city=nice(city), citycode=commune, status=status, updated=_ts(upd), conf=None, provider="SIRENE",
             names_alt=alt, attrs=json.dumps({"naf": naf, "created": str(created) if created else None, "state_since": str(since),
                                              "geo_quality": q, **({"hq_unsigned": True} if hq else {})})))

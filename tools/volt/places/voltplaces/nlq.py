@@ -38,6 +38,7 @@ class Intent:
     near_destination: bool = False
     city: str | None = None
     text_is_category: bool = False    # the free text only names categories ("boulangerie"): no name filter
+    raw: str = ""                     # folded words left after the intent phrases, stop words kept
 
 
 _ROUTE = [r"\bsur (?:mon|le|la|ma) (?:trajet|route|itineraire|chemin)\b", r"\ben route\b", r"\bsur la route\b",
@@ -93,6 +94,7 @@ def parse(q: str) -> Intent:
     if m := take(r"\b(?:a|au|aux|pres de|autour de|vers) ([a-z][a-z ]+?)\s*$"):
         it.city = m.group(1).strip()
     words = f.split()
+    it.raw = " ".join(words)
     # brand: longest alias first
     al = brand_aliases()
     for n in (4, 3, 2, 1):

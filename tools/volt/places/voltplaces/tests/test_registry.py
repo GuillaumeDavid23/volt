@@ -52,3 +52,24 @@ class RegistrySplitTest(unittest.TestCase):
         y, _ = r.assign(["ovt:b"], "FR-80", "d2")
         self.assertEqual(x, a)
         self.assertNotEqual(y, a)
+
+
+class ZoneRegistriesTest(unittest.TestCase):
+    def test_parallel_zones_and_border_move(self):
+        import tempfile
+
+        from voltplaces.registry import ZoneRegistries
+        d = tempfile.mkdtemp()
+        a = ZoneRegistries(d, ["FR-80"])
+        v80, _ = a.assign(["ovt:1"], "FR-80", "2026-12-20")
+        a.commit()
+        b = ZoneRegistries(d, ["FR-62"])  # another process, other zone
+        v62, _ = b.assign(["ovt:2"], "FR-62", "2026-12-20")
+        b.commit()
+        self.assertEqual((v80, v62), ("vn:FR-80:0000001", "vn:FR-62:0000001"))
+        # next month the place of ovt:1 is attributed to FR-62: new id there, old id aliased
+        c = ZoneRegistries(d, ["FR-62"])
+        v, absorbed = c.assign(["ovt:1"], "FR-62", "2027-01-20")
+        self.assertEqual(v, "vn:FR-62:0000002")
+        self.assertIn("vn:FR-80:0000001", absorbed)
+        self.assertIn(("vn:FR-80:0000001", "vn:FR-62:0000002"), c.aliases())

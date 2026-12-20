@@ -121,8 +121,10 @@ distance n'est faite à la génération.
 **Accès automobiles** (banc du fil Maps, `volt::ComputeAccess`, cartes 261218, 3 064 lieux / 8 167 candidats
 tirés du fichier `places/access/access-candidates-2026-12-20.tsv`) : rang 1 joint au réseau routier dans 100 %
 (entrée de parking OSM), 99,6 % (bord de parking), 97,4 % (voie la plus proche) ; 12 lieux sans aucun candidat
-joint (9 seulement sur une voie `service=driveway`, 3 injoignables). 0,24 s par candidat. Limite : « joint au
-réseau » ne prouve pas que c'est la bonne entrée (arrière d'un magasin) ; un candidat reste un candidat.
+joint (9 seulement sur une voie `service=driveway`, 3 injoignables). 0,24 s par candidat. Limite : ce taux compte un
+seuil de 150 m entre le candidat et la route, quasi insensible (99,58 % déjà à 10 m, les candidats étant posés
+sur la voie) ; Ok = « route atteignable à proximité », jamais « entrée ». Le fil Maps mesure la suite (distance
+pin → arrivée, 4 directions, obstacles OSM, corpus de 100 entrées relevées à la main).
 
 ## 3. France (estimé)
 

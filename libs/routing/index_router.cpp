@@ -1626,14 +1626,31 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestSegments(m2::PointD const & che
   // candidates, so A* can choose the best start/finish segment among several alternatives instead of
   // being locked onto the first (often not the best) nearby road. The intentional single codirectional
   // pick (a car starting in a known direction) short-circuits and is never widened.
+  std::vector<Edge> mainRoadEdges;
   for (double const radiusM : {double(kFirstSearchDistanceM), 500.0, 2000.0})
   {
     if (!FindBestEdges(checkpoint, direction, isOutgoing, radiusM, bestEdges, bestSegmentIsAlmostCodirectional))
       continue;
+    if (m_offMainRoads)
+    {
+      auto const isMainRoad = [this](Edge const & e)
+      {
+        auto const seg = GetSegmentByEdge(e);
+        auto const type = m_graph.GetIndexGraph(seg.GetMwmId()).GetRoadGeometry(seg.GetFeatureId()).GetHighwayType();
+        return type == HighwayType::HighwayMotorway || type == HighwayType::HighwayTrunk;
+      };
+      if (mainRoadEdges.empty())
+        mainRoadEdges = bestEdges;
+      base::EraseIf(bestEdges, isMainRoad);
+      if (bestEdges.empty())
+        continue;
+    }
     if (bestSegmentIsAlmostCodirectional || bestEdges.size() >= kMinRoadCandidates)
       break;
   }
 
+  if (bestEdges.empty())
+    bestEdges = std::move(mainRoadEdges);  // VoltNav: only main roads around, keep them.
   if (bestEdges.empty())
     return false;
 

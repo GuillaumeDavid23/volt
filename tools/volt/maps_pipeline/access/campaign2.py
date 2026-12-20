@@ -23,7 +23,7 @@ against OSM around it:
 Levels (exclusive, best first):
   verified  every direction arrives within 30 m of an entrance surveyed by hand, or
             drives in through a surveyed customer entrance and stops in the customer
-            parking (corpus only);
+            parking (corpus only); never when the place is beyond the opposite carriageway;
   probable  >= 3 of 4 directions arrive within 50 m of the pin, they agree
             (spread <= 60 m), and no arrival has a blocking finding;
   nearby    at least one direction arrives within 150 m (= "route atteignable");
@@ -317,7 +317,8 @@ def main():
                 through = any(seg_point_dist(xy(*e), T[i], T[i + 1])[0] <= 15
                               for k, e in entrances.get(pid, []) if k in ("client", "client?")
                               for i in range(len(T) - 1))
-                item["entrance_ok"] = bool(ent) and (min(ent) <= 30 or (through and "parking_reached" in item["findings"]))
+                item["entrance_ok"] = bool(ent) and "crosses_opposite_carriageway" not in item["findings"] and (
+                    min(ent) <= 30 or (through and "parking_reached" in item["findings"]))
             arrs.append(item)
             out.write("\t".join(str(x) for x in (
                 pid, r.get("kind"), r.get("rank"), pl["category"], ",".join(f"{c:.5f}" for c in arr.get("from", [])),

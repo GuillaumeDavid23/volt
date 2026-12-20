@@ -1,0 +1,51 @@
+id	group	name	category	dept	city	lat	lon
+vn:FR-62:0009012	q3d-supermarket	Anatolie Boucherie et Epicerie	food.supermarket	62	Calais	50.9485349	1.9009859
+vn:FR-62:0013854	q3d-supermarket	Carrefour Market	food.supermarket	62	Beaurains	50.26271156	2.79820307
+vn:FR-80:0011105	q3d-supermarket	E.Leclerc	food.supermarket	80	Muille-Villette	49.73206892	3.06596661
+vn:FR-62:0055565	q3d-supermarket	Intermarché SUPER Marconnelle et Drive	food.supermarket	62	Marconnelle	50.376922088384305	2.0094911706595218
+vn:FR-62:0001020	q3d-supermarket	Carrefour City Etaples	food.supermarket	62	Étaples	50.51357321	1.63703799
+vn:FR-80:0005238	q3d-supermarket	Intermarché	food.supermarket	80	Longueau	49.8700218	2.3613053
+vn:FR-62:0014143	q3d-supermarket	Lidl	food.supermarket	62	Bapaume	50.109968811001	2.846084980807917
+vn:FR-62:0022957	q3d-supermarket	Le Petit Cuisinier	food.supermarket	62	Vitry-en-Artois	50.332657625745334	2.976661139833658
+vn:FR-80:0005348	q3d-hypermarket	Sedima-France	food.hypermarket	80	Jumel	49.75836864	2.3531832
+vn:FR-80:0008415	q3d-hypermarket	SVPI & Quincaillerie	food.hypermarket	80	Moreuil	49.7888948	2.4559653
+vn:FR-62:0005258	q3d-hypermarket	Destock Land	food.hypermarket	62	Desvres	50.66606228	1.83475705
+vn:FR-62:0011226	q3d-hypermarket	Mieze Pesage	food.hypermarket	62	Tilques	50.772412	2.212
+vn:FR-62:0015941	q3d-fast_food	Au Cocotier	food.fast_food	62	Béthune	50.52328	2.65502
+vn:FR-62:0025274	q3d-fast_food	Friterie Gdc	food.fast_food	62	Calais	50.945003509521484	1.8777434825897217
+vn:FR-62:0034348	q3d-fast_food	Denis	food.fast_food	62	Lillers	50.56299591064453	2.4810099601745605
+vn:FR-62:0030500	q3d-fast_food	Divino	food.fast_food	62	Balinghem	50.860355377197266	1.9418777227401733
+vn:FR-62:0003068	q3d-fast_food	Ets Lecocq	food.fast_food	62	Auchel	50.5090922	2.4593844
+vn:FR-62:0002893	q3d-fast_food	McDonald's	food.fast_food	62	Saint-Pol-sur-Ternoise	50.388886	2.350911
+vn:FR-62:0008713	q3d-fast_food	La boca Del Diablo	food.fast_food	62	Calais	50.95880384	1.85007093
+vn:FR-62:0029580	q3d-fast_food	Oasis Food	food.fast_food	62	Lens	50.42693328857422	2.806591272354126
+vn:FR-62:0009671	q3d-fuel	TotalEnergies	mobility.fuel	62	Nielles-lès-Ardres	50.84777008	1.99619649
+vn:FR-80:0000694	q3d-fuel	TotalEnergies - SA GARAGE DU VIMEU	mobility.fuel	80	Feuquières-en-Vimeu	50.067137	1.606772
+vn:FR-80:0012079	q3d-fuel	Station Shell	mobility.fuel	80	Amiens	49.88899230957031	2.3102667331695557
+vn:FR-80:0016906	q3d-fuel	Station-service	mobility.fuel	80	Ault	50.09574	1.46088
+vn:FR-80:0016932	q3d-fuel	Station-service	mobility.fuel	80	Gamaches	49.984	1.574
+vn:FR-62:0011039	q3d-fuel	TotalEnergies Contact	mobility.fuel	62	Muncq-Nieurlet	50.84925025	2.11347538
+vn:FR-62:0012945	q3d-fuel	TotalEnergies Contact	mobility.fuel	62	Avesnes-le-Comte	50.27819524	2.53285908
+vn:FR-80:0003541	q3d-fuel	Intermarché	mobility.fuel	80	Guizancourt	49.742808	1.991155
+vn:FR-62:0015185	q3d-ev_charging	Powerdot Charging Station	mobility.ev_charging	62	Bruay-la-Buissière	50.493397	2.576935
+vn:FR-62:0007015	q3d-ev_charging	Electra Charging Station	mobility.ev_charging	62	Coquelles	50.92742118	1.80716728
+vn:FR-62:0021883	q3d-ev_charging	e-Totem Charging Station	mobility.ev_charging	62	Méricourt	50.405053	2.872914
+vn:FR-62:0013239	q3d-ev_charging	Powerdot Charging Station	mobility.ev_charging	62	Arras	50.28526597	2.74178023
+vn:FR-62:0013612	q3d-ev_charging	Electra Charging Station	mobility.ev_charging	62	Arras	50.281299	2.780894
+vn:FR-62:0000955	q3d-ev_charging	Powerdot Charging Station	mobility.ev_charging	62	Le Touquet-Paris-Plage	50.50698279	1.62311379
+vn:FR-62:0010124	q3d-diy	Rolin Gerard Michel Andre	shop.diy	62	Dennebrœucq	50.573347415364836	2.153666792351771
+vn:FR-80:0002497	q3d-diy	Energyclim	shop.diy	80	Abbeville	50.11113	1.83253
+vn:FR-80:0002390	q3d-diy	Bricogite	shop.diy	80	Abbeville	50.105449490184554	1.836892018791513
+vn:FR-62:0023556	q3d-diy	Mat Discount	shop.diy	62	Courcelles-lès-Lens	50.4064895	3.0132765
+vn:FR-80:0013835	q3d-garden	La Gloriette	shop.garden	80	Oisemont	49.95930862426758	1.770585298538208
+vn:FR-62:0000717	q3d-garden	Tulipe	shop.garden	62	Berck	50.41756122	1.59456476
+vn:FR-62:0036653	q3d-furniture	Litri-Nord 2	shop.furniture	62	Nœux-les-Mines	50.479896545410156	2.6673026084899902
+vn:FR-62:0023335	q3d-furniture	Centrakor Vitry en Artois	shop.furniture	62	Vitry-en-Artois	50.33124528	2.99437609
+vn:FR-62:0022905	q3d-sports	Au Poisson d'Etain	shop.sports	62	Hénin-Beaumont	50.41874531	2.96715862
+vn:FR-80:0011770	q3d-sports	Chasse Optique	shop.sports	80	Friville-Escarbotin	50.074623107910156	1.5335034132003784
+vn:FR-80:0008927	q3d-restaurant	L'Initial	food.restaurant	80	Fouilloy	49.89562979948802	2.5062598827819182
+vn:FR-62:0022815	q3d-restaurant	Micro Brasserie L'estoupette	food.restaurant	62	Riencourt-lès-Cagnicourt	50.20002	2.958243
+vn:FR-80:0001601	q3d-restaurant	Le Nomade	food.restaurant	80	Saint-Valery-sur-Somme	50.1803638	1.6239432
+vn:FR-62:0011639	q3d-restaurant	La Caze	food.restaurant	62	Saint-Omer	50.754168446729516	2.2620419978550133
+vn:FR-62:0022005	q3d-restaurant	Zigana Restaurant	food.restaurant	62	Fouquières-lès-Lens	50.41995098	2.89474836
+vn:FR-62:0002713	q3d-restaurant	Le petit Gauchin Traiteur & Restaurant	food.restaurant	62	Saint-Pol-sur-Ternoise	50.38309051	2.32999782

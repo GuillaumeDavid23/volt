@@ -228,6 +228,39 @@ corrigée.
 re-mesurer sur un **nouveau corpus** de 50 sites jamais vus. Celui-ci a désormais servi
 deux fois et ne peut plus être considéré comme indépendant.
 
+## 10. Nouveau corpus indépendant (50 sites, 20/12 soir)
+
+Le corpus du §4 ayant servi à régler, un **second corpus** a été tiré au hasard
+(graine 20261221, quotas : supermarchés 8, hypermarchés 4, restauration rapide 8,
+carburant 8, bornes 6, bricolage 4, jardinerie 2, ameublement 2, sport 2,
+restaurants 6), relevé à l'orthophoto IGN **avant** tout calcul, puis mesuré avec les
+règles figées (aucun réglage ensuite). Fichiers :
+`tools/volt/maps_pipeline/validation/access_corpus2/`.
+
+- 50 sites ; 45 exploitables ; **4 pins faux** (champ, maison, place de village) et
+  1 établissement non identifiable, renvoyés à Places (≈ 10 % de pins faux, comme au
+  §4).
+- **Pin Places seul : 40/45 (88,9 %)** avec l'entrée atteinte depuis les 4 directions
+  (42/45 depuis au moins une). Échecs : Tulipe, Carrefour Market, Lidl, Intermarché,
+  E.Leclerc (arrivée sur la rue, parking client non atteint).
+- **Pin + porte de parking (§8) : 39/45 (86,7 %)**. La porte corrige 3 grandes
+  surfaces (Carrefour Market Beaurains, Lidl Bapaume, Intermarché Longueau) mais en
+  dégrade 4 : commerce urbain (Carrefour City Étaples), bornes derrière une clôture
+  ou de l'autre côté de la chaussée (Electra Coquelles, e-Totem Méricourt), garage
+  (Garage du Vimeu). Bilan net −1 : la règle telle quelle **n'est pas retenue en
+  défaut**.
+- Niveau automatique « probable » (sans le corpus) : 34 sites, **juste pour 32 (94 %)** ;
+  « route proche seulement » : 3 sites, faux pour les 3 (confirme le §5 : la
+  proximité ne vaut pas entrée).
+- Critère ajouté après la mesure, sans effet sur elle : une arrivée sur la chaussée
+  opposée n'est jamais comptée comme entrée atteinte.
+
+**Lecture** : sur un échantillon représentatif (et non choisi pour sa difficulté
+comme au §4), le pin seul atteint déjà ≈ 89 % ; l'objectif de 90 % dépend surtout de
+la correction des pins faux par Places. Piste suivante, **non codée** : n'appliquer
+la porte de parking qu'aux catégories grandes surfaces (supermarché, hypermarché,
+bricolage, jardinerie, ameublement), à valider sur un troisième corpus neuf.
+
 ## Reproduire
 
 ```

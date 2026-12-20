@@ -286,7 +286,8 @@ ScreenBase const & UserEventStream::ProcessEvents(bool & modelViewChanged, bool 
       LOG(LWARNING, ("VoltNav: camera animation gave an unusable screen, kept the current one. Animation",
                      map ? static_cast<int>(map->GetType()) : -1, "screen org", screen->GetOrg(), "scale",
                      screen->GetScale(), "angle", screen->GetAngle(), "3d", screen->isPerspective(), "current org",
-                     current.GetOrg(), "scale", current.GetScale(), "pixel rect", current.PixelRect()));
+                     current.GetOrg(), "scale", current.GetScale(), "pixel rect", current.PixelRect(), "stage",
+                     map ? map->DescribeForLog() : std::string()));
       m_animationSystem.CancelMapAnimation();
     }
   }

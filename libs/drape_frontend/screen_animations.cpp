@@ -326,4 +326,15 @@ MapAnimation GetScaleAnimation(ScreenBase const & startScreen, ScreenBase const 
   stage.m_moveDuration = stage.m_scaleDuration;
   return MapAnimation(MapAnimation::Type::Zoom, stage, requestedAt);
 }
+std::string MapAnimation::DescribeForLog() const
+{
+  auto const pose = [](Pose const & p)
+  { return DebugPrint(p.m_position) + " scale " + std::to_string(p.m_scale) + " angle " + std::to_string(p.m_angle); };
+  return "path " + std::to_string(static_cast<int>(m_stage.m_path)) + " start " + pose(m_stage.m_start) + " end " +
+         pose(m_stage.m_end) + " pixel " + DebugPrint(m_stage.m_pixel) + " flight " +
+         std::to_string(m_stage.m_flightScale) + " durations " + std::to_string(m_stage.m_moveDuration) + "/" +
+         std::to_string(m_stage.m_scaleDuration) + "/" + std::to_string(m_stage.m_rotateDuration) + " elapsed " +
+         std::to_string(GetElapsed()) + " sync " + (m_syncArrow ? "1" : "0");
+}
+
 }  // namespace df

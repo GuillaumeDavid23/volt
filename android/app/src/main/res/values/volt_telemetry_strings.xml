@@ -44,7 +44,10 @@
   <string name="volt_telemetry_state_on">On</string>
   <string name="volt_telemetry_state_off">Off</string>
   <string name="volt_telemetry_state_last_ok">Last successful upload: %1$s</string>
-  <string name="volt_telemetry_state_pending">Waiting: %1$d kB of records, %2$d crash report(s)</string>
+  <plurals name="volt_telemetry_state_pending">
+    <item quantity="one">Waiting: %1$d kB of records, %2$d crash report</item>
+    <item quantity="other">Waiting: %1$d kB of records, %2$d crash reports</item>
+  </plurals>
   <string name="volt_telemetry_error_network">Last error: no network or server unreachable (%1$s). Data waits on the phone.</string>
   <string name="volt_telemetry_error_token">Last error: token refused (%1$s). Check the device token.</string>
   <string name="volt_telemetry_error_rate">Last error: too many requests (%1$s), retrying later.</string>
@@ -54,9 +57,22 @@
   <string name="volt_telemetry_crash_summary">Also sends the full report of each crash or forced close (native stack, last lines of the app log, context) to find its cause</string>
   <string name="volt_telemetry_crash_consent">Also send full crash reports. They hold the call stack, the phone model and the last lines of the VoltNav log, which may mention recent places or searches. Kept 30 days on the private server.</string>
   <string name="volt_telemetry_crash_send_old">Send the crash reports already recorded</string>
-  <string name="volt_telemetry_crash_send_old_summary">%1$d report(s) on the phone not sent yet, including those from before turning it on</string>
+  <plurals name="volt_telemetry_crash_send_old_summary">
+    <item quantity="one">%1$d report on the phone not sent yet, including those from before the consent</item>
+    <item quantity="other">%1$d reports on the phone not sent yet, including those from before the consent</item>
+  </plurals>
   <string name="volt_telemetry_crash_send_old_confirm">The crash and forced-close reports still on the phone, including those recorded before test telemetry was on, will be sent to the private server (call stack, last lines of the app log).</string>
   <string name="volt_telemetry_crash_send_accept">Send</string>
-  <string name="volt_telemetry_crash_sent">%1$d report(s) sent.</string>
   <string name="volt_telemetry_crash_need_on">Turn test telemetry on first.</string>
+  <string name="volt_telemetry_crash_none_new">No new report</string>
+  <plurals name="volt_telemetry_crash_received">
+    <item quantity="one">%1$d report received by the server</item>
+    <item quantity="other">%1$d reports received by the server</item>
+  </plurals>
+  <plurals name="volt_telemetry_crash_trace_missing">
+    <item quantity="one">Report received, trace missing</item>
+    <item quantity="other">%1$d reports received, trace missing</item>
+  </plurals>
+  <string name="volt_telemetry_crash_retry">Sending to retry: the report stays on the phone</string>
+  <string name="volt_telemetry_crash_last">Last crash reports: %1$s</string>
 </resources>

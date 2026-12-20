@@ -81,6 +81,11 @@ class TelemetryPrefs(context: Context) {
         get() = prefs.getLong(KEY_LAST_ATTEMPT, 0L)
         set(value) = prefs.edit { putLong(KEY_LAST_ATTEMPT, value) }
 
+    /** Last crash report round that had something to send ([fr.hexoria.volt.ev.telemetry.CrashSendOutcome.encode]). */
+    var lastCrashOutcome: String
+        get() = prefs.getString(KEY_LAST_CRASH_OUTCOME, "").orEmpty()
+        set(value) = prefs.edit { putString(KEY_LAST_CRASH_OUTCOME, value) }
+
     private companion object {
         const val NAME = "volt_test_telemetry"
         const val KEY_ENABLED = "enabled"
@@ -97,5 +102,6 @@ class TelemetryPrefs(context: Context) {
         const val KEY_LAST_OK = "last_ok_ms"
         const val KEY_LAST_ERROR = "last_error"
         const val KEY_LAST_ATTEMPT = "last_attempt_ms"
+        const val KEY_LAST_CRASH_OUTCOME = "last_crash_outcome"
     }
 }

@@ -25,6 +25,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.telemetry.CrashReportFiles
+import fr.hexoria.volt.ev.telemetry.CrashSendOutcome
 import fr.hexoria.volt.ev.telemetry.ExitFiles
 import fr.hexoria.volt.ev.telemetry.FrameStats
 import fr.hexoria.volt.ev.telemetry.PersistentQueue
@@ -86,6 +87,7 @@ object VoltTelemetryHost {
         val pendingBytes: Long,
         val pendingReports: Int,
         val olderReports: Int,
+        val lastCrash: CrashSendOutcome?,
     )
 
     /** Whether this build may offer telemetry at all (test builds only). */
@@ -156,18 +158,26 @@ object VoltTelemetryHost {
         val unsent = all.filter { it.stem !in prefs.sentReports }
         val since = if (prefs.crashReports) prefs.crashReportsSinceMs else Long.MAX_VALUE
         val newer = unsent.count { (readOrNull(it.text)?.let(CrashReportFiles::exitMs) ?: 0L) >= since }
-        return Status(started, prefs.lastOkMs, prefs.lastError, pendingBytes(), newer, unsent.size - newer)
+        return Status(
+            started,
+            prefs.lastOkMs,
+            prefs.lastError,
+            pendingBytes(),
+            newer,
+            unsent.size - newer,
+            CrashSendOutcome.decode(prefs.lastCrashOutcome),
+        )
     }
 
     /**
      * Sends the crash reports still on the phone, including those from before the consent (the driver asked for it on
-     * the settings screen). [done] gets the number sent, or -1 if the server refused or could not be reached.
+     * the settings screen). [done] gets what the server acknowledged.
      */
-    fun sendExistingCrashReports(done: (Int) -> Unit) {
-        val a = app ?: return done(-1)
+    fun sendExistingCrashReports(done: (CrashSendOutcome) -> Unit) {
+        val a = app ?: return done(CrashSendOutcome(0, 0, failed = true))
         io.execute {
-            val n = sendCrashReports(a, includeOlder = true)
-            main.post { done(n) }
+            val outcome = sendCrashReports(a, includeOlder = true)
+            main.post { done(outcome) }
         }
     }
 
@@ -257,41 +267,50 @@ object VoltTelemetryHost {
 
     /**
      * Native crash tombstones, ANRs, system kills and Java crashes recorded by VoltDiagnostics, one request each, with
-     * the crash-report consent only. Telemetry thread. Returns the number sent, or -1 at the first failure.
+     * the crash-report consent only. Telemetry thread. Stops at the first failure; the outcome is kept for the screen
+     * when something was tried.
      */
-    private fun sendCrashReports(a: Context, includeOlder: Boolean): Int {
+    private fun sendCrashReports(a: Context, includeOlder: Boolean): CrashSendOutcome {
         val prefs = TelemetryPrefs(a)
-        if (!started || (!prefs.crashReports && !includeOlder)) return 0
+        if (!started || (!prefs.crashReports && !includeOlder)) return CrashSendOutcome.NONE
         val all = CrashReportFiles.list(VoltDiagnostics.dir(a))
         val pending = CrashReportFiles.pending(all, prefs.sentReports, prefs.crashReportsSinceMs, includeOlder) {
             readOrNull(it.text)?.let(CrashReportFiles::exitMs)
         }
         var sent = 0
+        var withoutTrace = 0
+        var failed = false
         // Stops as soon as telemetry is turned off: nothing new leaves after the switch.
-        for (incident in pending.asSequence().takeWhile { started }) {
-            val code = sendOne(prefs, incident) ?: continue
+        for (incident in pending.asSequence().takeWhile { started && !failed }) {
+            val (code, traced) = sendOne(prefs, incident) ?: continue
             record(prefs, code)
-            if (code !in HTTP_OK_MIN..HTTP_OK_MAX) return -1
-            prefs.sentReports = prefs.sentReports + incident.stem
-            sent++
+            failed = code !in HTTP_OK_MIN..HTTP_OK_MAX
+            if (!failed) {
+                prefs.sentReports = prefs.sentReports + incident.stem
+                sent++
+                if (CrashSendOutcome.expectsTrace(incident) && !traced) withoutTrace++
+            }
         }
-        return sent
+        val outcome = CrashSendOutcome(sent, withoutTrace, failed)
+        if (pending.isNotEmpty()) prefs.lastCrashOutcome = outcome.encode()
+        return outcome
     }
 
-    /** HTTP status of one report, or null if its file can no longer be read. */
-    private fun sendOne(prefs: TelemetryPrefs, incident: CrashReportFiles.Incident): Int? {
+    /** HTTP status of one report and whether its trace went with it, or null if its file can no longer be read. */
+    private fun sendOne(prefs: TelemetryPrefs, incident: CrashReportFiles.Incident): Pair<Int, Boolean>? {
         val text = readOrNull(incident.text) ?: return null
+        val trace = incident.tombstone?.let(::gzipBase64)
         val body = CrashReportFiles.body(
             incident,
             text,
-            incident.tombstone?.let(::gzipBase64),
+            trace,
             VoltTelemetry.sessionId,
             BuildConfig.VERSION_NAME,
             BuildConfig.VERSION_CODE,
             BuildConfig.VOLT_COMMIT,
             CrashReportFiles.journalFor(CrashReportFiles.exitMs(text), VoltTelemetry.previousBreadcrumbs),
         )
-        return TelemetryHttp.postCrashReport(prefs.serverUrl, prefs.deviceToken, body)
+        return TelemetryHttp.postCrashReport(prefs.serverUrl, prefs.deviceToken, body) to (trace != null)
     }
 
     @Suppress("SwallowedException")

@@ -20,6 +20,7 @@ import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.ev.telemetry.CrashSendOutcome
 import fr.hexoria.volt.ev.telemetry.LocationPrecision
 import fr.hexoria.volt.ev.telemetry.TelemetryConsent
 import java.text.DateFormat
@@ -324,13 +325,9 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
             .setTitle(R.string.volt_telemetry_crash_send_old)
             .setMessage(R.string.volt_telemetry_crash_send_old_confirm)
             .setPositiveButton(R.string.volt_telemetry_crash_send_accept) { _, _ ->
-                VoltTelemetryHost.sendExistingCrashReports { n ->
+                VoltTelemetryHost.sendExistingCrashReports { outcome ->
                     if (!isAdded) return@sendExistingCrashReports
-                    Toast.makeText(
-                        requireContext(),
-                        if (n >= 0) getString(R.string.volt_telemetry_crash_sent, n) else errorText(prefs.lastError),
-                        Toast.LENGTH_LONG,
-                    ).show()
+                    Toast.makeText(requireContext(), crashText(outcome), Toast.LENGTH_LONG).show()
                     refreshStatus()
                 }
             }
@@ -418,7 +415,9 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         background({ VoltTelemetryHost.status(ctx) }) { s ->
             findPreference<Preference>(KEY_STATUS)?.summary = statusText(s)
             findPreference<Preference>(KEY_CRASH_OLD)?.summary =
-                getString(R.string.volt_telemetry_crash_send_old_summary, s.olderReports + s.pendingReports)
+                (s.olderReports + s.pendingReports).let {
+                    resources.getQuantityString(R.plurals.volt_telemetry_crash_send_old_summary, it, it)
+                }
         }
     }
 
@@ -427,9 +426,31 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         lines += getString(if (s.running) R.string.volt_telemetry_state_on else R.string.volt_telemetry_state_off)
         val last = if (s.lastOkMs > 0) format(s.lastOkMs) else getString(R.string.volt_telemetry_never)
         lines += getString(R.string.volt_telemetry_state_last_ok, last)
-        lines += getString(R.string.volt_telemetry_state_pending, s.pendingBytes / KB, s.pendingReports)
+        lines += resources.getQuantityString(
+            R.plurals.volt_telemetry_state_pending,
+            s.pendingReports,
+            s.pendingBytes / KB,
+            s.pendingReports,
+        )
         if (s.lastError.isNotEmpty()) lines += errorText(s.lastError)
+        s.lastCrash?.let { lines += getString(R.string.volt_telemetry_crash_last, crashText(it)) }
         return lines.joinToString("\n")
+    }
+
+    /** « No new report », « 2 reports received », « Report received, trace missing », « Sending to retry ». */
+    private fun crashText(outcome: CrashSendOutcome): String = when (outcome.state) {
+        CrashSendOutcome.State.NO_NEW_REPORT -> getString(R.string.volt_telemetry_crash_none_new)
+
+        CrashSendOutcome.State.RECEIVED ->
+            resources.getQuantityString(R.plurals.volt_telemetry_crash_received, outcome.received, outcome.received)
+
+        CrashSendOutcome.State.RECEIVED_TRACE_MISSING -> resources.getQuantityString(
+            R.plurals.volt_telemetry_crash_trace_missing,
+            outcome.receivedWithoutTrace,
+            outcome.receivedWithoutTrace,
+        )
+
+        CrashSendOutcome.State.RETRY_LATER -> getString(R.string.volt_telemetry_crash_retry)
     }
 
     private fun errorText(code: String): String = getString(

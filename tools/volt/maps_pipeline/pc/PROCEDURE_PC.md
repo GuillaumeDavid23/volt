@@ -6,6 +6,10 @@ Ne jamais lancer en même temps une compilation lourde ou l'émulateur.
 0. Préalables
    `mountpoint -q /mnt/wsl/voltmaps || exit 1` (sinon `D:\VoltNavMaps\Remonter-VoltMaps.ps1` en administrateur)
    `docker info > /dev/null || exit 1` (Docker Desktop démarré)
+   `mkdir -p /mnt/wsl/voltmaps/{night,secrets,work,publish,archive,tmp,src}` avec l'utilisateur WSL (la racine
+   du VHDX appartient à root : si refusé, créer ces dossiers une fois avec les droits de l'utilisateur)
+   Windows : mise en veille sur secteur sur « Jamais » pendant la génération ; garder WSL actif (une
+   veille ou un arrêt de WSL démonte le VHDX et coupe la génération)
 1. Code isolé sur le VHDX (jamais dans `~/project/VoltNav/volt`)
    `cd /mnt/wsl/voltmaps/src && git clone --depth 1 --branch claude/project-thread-ewlifn https://github.com/GuillaumeDavid23/volt.git && cd volt && git log --oneline -1`
    Si le clone demande une authentification :
@@ -19,6 +23,7 @@ Ne jamais lancer en même temps une compilation lourde ou l'émulateur.
           REQUIRE_MOUNT=/mnt/wsl/voltmaps
    tools/volt/maps_pipeline/pc/night.sh start
    ```
+   `night.sh` plafonne la mémoire à « RAM vue par WSL − 3 Go » (16 Go avec memory=20GB).
    Étapes, chacune sautée une fois faite : image (compile le générateur, 30 à 60 min estimées), altitudes
    IGN (en parallèle), côtes France (fichiers du dépôt), config, fetch France Geofabrik, generate (toutes
    les zones), validate.
@@ -27,7 +32,8 @@ Ne jamais lancer en même temps une compilation lourde ou l'émulateur.
 5. Reprise après coupure : remonter le VHDX, réexporter les MÊMES variables (même `VOLTMAPS_VERSION`),
    `night.sh start`. Chaque étape et chaque région reprend où elle en était, sauf les raccordements
    (leaps) de la région en cours, recalculés de zéro : éviter d'arrêter pendant cette phase.
-6. Garde-fous : arrêt propre si D: passe sous 15 Go libres (le VHDX dynamique ne rétrécit pas).
+6. Garde-fous : arrêt propre si D: passe sous 15 Go libres (le VHDX dynamique ne rétrécit pas). L'image
+   Docker se construit dans le disque de Docker Desktop sur C:, que ce garde-fou ne surveille pas.
 7. Durée estimée : plusieurs heures par zone ; la France entière en une à deux nuits.
 8. À rapporter au fil Maps : `night.sh status`, `tail -30 /mnt/wsl/voltmaps/night/generate.log`,
    `ls /mnt/wsl/voltmaps/work/staging/261220 | wc -l`, `du -sh /mnt/wsl/voltmaps/work/staging/261220`,

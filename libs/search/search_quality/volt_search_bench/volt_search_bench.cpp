@@ -12,6 +12,7 @@
 #include "search/volt/addresses.hpp"
 #include "search/volt/places.hpp"
 
+#include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
 #include "indexer/data_source.hpp"
 #include "indexer/search_string_utils.hpp"
@@ -20,6 +21,7 @@
 
 #include "platform/platform_tests_support/helpers.hpp"
 
+#include "base/assert.hpp"
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
 
@@ -29,6 +31,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -46,6 +49,9 @@ DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
 DEFINE_bool(ranking, false, "Print the ranking info of the printed results");
 DEFINE_double(viewport_km, 10.0, "Half side of the square viewport around the user, km");
+DEFINE_string(taxonomy_dir, "",
+              "VoltNav Places taxonomy (map_osm.tsv, categories.tsv): a categorie query then needs a result of the "
+              "expected category, as voltplaces corpus.hit() does");
 DEFINE_string(packs_dir, "", "Directory of VoltNav Places and address packs merged into the results (none if empty)");
 
 using namespace search;
@@ -65,6 +71,7 @@ struct Scenario
   double m_expectedLat = 0;
   double m_expectedLon = 0;
   double m_radiusM = 0;
+  std::string m_expectedCat;  // Column 11: Places category or osm:key=value, "-" for none.
   std::string m_note;
   /// Other right answers, from "alt:lat,lon|lat,lon" in the note (another shop of the brand in the named town).
   std::vector<m2::PointD> m_alternatives;
@@ -107,6 +114,8 @@ bool ReadScenarios(std::string const & path, std::vector<Scenario> & out)
     }
     if (f.size() > 9)
       s.m_note = f[9];
+    if (f.size() > 10 && f[10] != "-")
+      s.m_expectedCat = f[10];
     if (auto const at = s.m_note.find("alt:"); at != std::string::npos)
     {
       auto const end = s.m_note.find_first_of(" \t", at);
@@ -131,9 +140,88 @@ std::string ResultName(Result const & r)
   return s;
 }
 
+// Places taxonomy, to judge a categorie query as voltplaces corpus.hit() does.
+struct Taxonomy
+{
+  std::vector<std::pair<std::string, std::string>> m_osm;  // "amenity=bank" -> "services.bank", in order.
+  std::map<std::string, std::string> m_byLabel;            // French label -> category id.
+
+  bool Load(std::string const & dir)
+  {
+    auto const rows = [](std::string const & path, auto && fn)
+    {
+      std::ifstream in(path);
+      std::string line;
+      bool any = false;
+      while (std::getline(in, line))
+      {
+        if (line.empty() || line[0] == '#')
+          continue;
+        std::vector<std::string> f;
+        std::stringstream ss(line);
+        for (std::string c; std::getline(ss, c, '\t');)
+          f.push_back(c);
+        fn(f);
+        any = true;
+      }
+      return any;
+    };
+    bool const a = rows(dir + "/map_osm.tsv", [&](auto const & f)
+    {
+      if (f.size() >= 2)
+        m_osm.emplace_back(f[0], f[1]);
+    });
+    bool const b = rows(dir + "/categories.tsv", [&](auto const & f)
+    {
+      if (f.size() >= 3 && f[0] != "id")
+        m_byLabel[f[2]] = f[0];
+    });
+    return a && b;
+  }
+
+  std::string FromOsm(std::string const & kv) const
+  {
+    for (auto const & [k, c] : m_osm)
+      if (k == kv)
+        return c;
+    return {};
+  }
+
+  // A map feature by its types ("amenity-parking-underground" tries amenity=parking_underground, then
+  // amenity=parking); a pack place by its category label.
+  std::string Of(Result const & r) const
+  {
+    if (r.GetResultType() == Result::Type::VoltPlace)
+    {
+      auto const it = m_byLabel.find(r.GetLocalizedFeatureType());
+      return it == m_byLabel.end() ? std::string() : it->second;
+    }
+    if (r.GetResultType() != Result::Type::Feature)
+      return {};
+    auto const parts = strings::Tokenize<std::string>(classif().GetReadableObjectName(r.GetFeatureType()), "-");
+    if (parts.size() < 2)
+      return {};
+    for (size_t n = parts.size(); n >= 2; --n)
+    {
+      std::string v = parts[1];
+      for (size_t i = 2; i < n; ++i)
+        v += "_" + parts[i];
+      if (auto c = FromOsm(parts[0] + "=" + v); !c.empty())
+        return c;
+    }
+    return {};
+  }
+};
+
+Taxonomy g_taxonomy;
+bool g_useTaxonomy = false;
+
 // Returns the 1-based rank of the expected place, 0 if absent.
 size_t FindExpected(Scenario const & s, std::vector<Result> const & results)
 {
+  std::string expectedCat;
+  if (g_useTaxonomy && s.m_kind == "categorie" && !s.m_expectedCat.empty())
+    expectedCat = s.m_expectedCat.starts_with("osm:") ? g_taxonomy.FromOsm(s.m_expectedCat.substr(4)) : s.m_expectedCat;
   auto const expected = mercator::FromLatLon(s.m_expectedLat, s.m_expectedLon);
   auto const near = [&](m2::PointD const & p)
   {
@@ -148,6 +236,8 @@ size_t FindExpected(Scenario const & s, std::vector<Result> const & results)
   {
     auto const & r = results[i];
     if (!r.HasPoint() || !near(r.GetFeatureCenter()))
+      continue;
+    if (!expectedCat.empty() && g_taxonomy.Of(r) != expectedCat)
       continue;
     if (s.m_expectedName.empty() || Normalize(r.GetString()).find(s.m_expectedName) != std::string::npos)
       return i + 1;
@@ -166,6 +256,11 @@ int main(int argc, char * argv[])
 
   SetPlatformDirs(FLAGS_data_path, FLAGS_mwm_path);
   classificator::Load();
+  if (!FLAGS_taxonomy_dir.empty())
+  {
+    g_useTaxonomy = g_taxonomy.Load(FLAGS_taxonomy_dir);
+    CHECK(g_useTaxonomy, ("Cannot read the taxonomy in", FLAGS_taxonomy_dir));
+  }
 
   FrozenDataSource dataSource;
   InitDataSource(dataSource, FLAGS_mwm_list_path);

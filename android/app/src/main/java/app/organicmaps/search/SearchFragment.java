@@ -105,6 +105,11 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private long mRunningTimestamp;
   // A search started before this view existed (search reopened while it runs): its timestamp is adopted.
   private static final long ADOPT_RUNNING_SEARCH = Long.MIN_VALUE;
+  // VoltNav: where the list was when a result opened its place page, restored on the way back for the same query.
+  @Nullable
+  private static android.os.Parcelable sListState;
+  @Nullable
+  private static String sListStateQuery;
   @Nullable
   private String mRunningQuery;
   @Nullable
@@ -537,6 +542,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     {
       mSearchAdapter.refreshData(cachedResults);
       mShownQuery = cachedQuery;
+      if (sListState != null && TextUtils.equals(sListStateQuery, cachedQuery) && mResults.getLayoutManager() != null)
+        mResults.getLayoutManager().onRestoreInstanceState(sListState);
+      sListState = null;
       mSearchRunning = false;
       mToolbarController.showProgress(false);
       updateFrames();
@@ -729,6 +737,11 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       mSearchViewModel.notifyHistoryChanged();
     }
     SearchEngine.INSTANCE.setQuery(query);
+    if (mResults.getLayoutManager() != null)
+    {
+      sListState = mResults.getLayoutManager().onSaveInstanceState();
+      sListStateQuery = query;
+    }
     mToolbarController.deactivate();
 
     // Commit the pending route pick directly instead of opening a place page that asks the user to
@@ -754,6 +767,23 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     }
     SearchEngine.INSTANCE.selectResult(resultIndex);
+  }
+
+  // VoltNav (A5): the result goes into the route as a stop; the controller then closes the search.
+  void addResultAsStop(@NonNull SearchResult result)
+  {
+    if (!fr.hexoria.volt.app.search.VoltSearchResultActions.INSTANCE.canAddStop())
+      return;
+    final String query = getQuery();
+    if (Config.isSearchHistoryEnabled())
+    {
+      SearchRecents.add(query, requireContext());
+      mSearchViewModel.notifyHistoryChanged();
+    }
+    SearchEngine.INSTANCE.setQuery(query);
+    final String subtitle = result.description == null ? "" : result.description.localizedFeatureType;
+    RoutingController.get().addStop(
+        MapObject.createMapObject(MapObject.SEARCH, result.name, subtitle, result.lat, result.lon));
   }
 
   private void onSearchEnd()

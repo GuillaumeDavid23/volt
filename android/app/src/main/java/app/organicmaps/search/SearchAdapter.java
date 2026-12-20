@@ -141,6 +141,9 @@ class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.SearchDataViewHol
     {
       super.bind(result, order);
       setBackground();
+      // VoltNav (A5): long press = add as a stop, or the other places of the same name.
+      mFrame.setOnLongClickListener(v -> fr.hexoria.volt.app.search.VoltSearchResultActions.INSTANCE.show(
+          v, mResult.name, () -> mSearchFragment.addResultAsStop(mResult), name -> mSearchFragment.setQuery(name, false)));
 
       formatOpeningHours(mResult);
       UiUtils.setTextAndHideIfEmpty(mDescription, mResult.description.description);

@@ -12,56 +12,30 @@ Accord de Guillaume du 20/12/2026 (16h59 Paris). Une seule clé **Ed25519 « don
   (`/srv/voltmaps/keys/data-<empreinte>.pub.pem`, pour vérifier avant de servir).
 - Rien n'est publié sans signature valide, ni sans validation complète de la génération (§4).
 
-## 1. Création (une fois, sur le PC, quand la génération des cartes est terminée)
+## 1. Procédure (fil Maps, `tools/volt/maps_pipeline/pc/data_key.sh` et `pc/PUBLICATION.md`)
 
-Dans WSL, sur le disque VoltNav Maps (déjà prévu par `PROCEDURE_PC.md`, dossier `secrets/` réservé) :
+- La clé privée est chiffrée par DPAPI pour le compte Windows de Guillaume
+  (`%USERPROFILE%\voltnav-keys\data\data-ed25519-1.dpapi`) et n'est déchiffrée que dans un tube, le temps d'une
+  signature : jamais en clair sur un disque, ni dans le conteneur de génération.
+- `data_key.sh create` (une fois, après la génération des cartes) affiche la clé publique ; `backup` écrit la
+  sauvegarde chiffrée sur le NAS (AES-256, PBKDF2 600 000 tours, phrase de passe tapée par Guillaume) ; `check`
+  vérifie que la clé signe encore (après une mise à jour de Windows) ; `restore` la remet sur un nouveau PC.
+- Chaîne : `night.sh` génère et valide sans clé, puis `publish.sh maps`, `publish.sh packs FR`, `publish.sh catalog`
+  signent (seule étape qui touche la clé), vérifient localement comme le VPS, envoient et activent. Une version non
+  validée, incomplète ou modifiée depuis la validation est refusée avant la signature.
 
-```sh
-umask 077
-cd /mnt/wsl/voltmaps/secrets
-openssl genpkey -algorithm ed25519 -out data_ed25519.key          # privée, 600, jamais affichée
-openssl pkey -in data_ed25519.key -pubout -out data_ed25519.pub.pem
-openssl pkey -pubin -in data_ed25519.pub.pem -outform DER | sha256sum | cut -c1-16 > data_ed25519.fingerprint
-ln -sf data_ed25519.key release_ed25519.key                       # chemin lu par voltmaps (signing_key)
-```
+## 2. Côté application
 
-Seuls `data_ed25519.pub.pem` et l'empreinte sortent du PC (commit dans l'app, copie sur le VPS).
-
-## 2. Sauvegarde chiffrée sur le NAS
-
-```sh
-cd /mnt/wsl/voltmaps/secrets
-tar -c data_ed25519.key data_ed25519.pub.pem data_ed25519.fingerprint \
-  | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -out /mnt/z/voltnav-keys-sauvegarde/data-ed25519-$(date +%Y%m%d).tar.enc
-```
-
-La phrase de passe est tapée par Guillaume et rangée dans son gestionnaire de mots de passe, avec les secrets des clés
-K1/M1. Contrôle de la sauvegarde : déchiffrer dans un dossier temporaire, comparer l'empreinte, effacer le dossier.
+- Clés publiques dans `android/app/src/main/assets/volt/data-keys/data-ed25519-<n>.pub.pem` (au plus deux).
+- `VoltDataManager` vérifie `catalog.json.sig` et chaque `manifest.json.sig` (Ed25519 en Kotlin, Android n'a
+  Ed25519 qu'à partir de l'API 33) ; une signature fausse arrête tout, les données installées restent.
+- Sans clé publique dans l'APK, seule une version de test accepte un catalogue non signé et l'affiche.
 
 ## 3. Rotation et récupération
 
-- L'app embarque **jusqu'à deux** clés publiques : l'actuelle et la suivante. Une signature est acceptée si l'une
-  des deux la vérifie.
-- Rotation prévue : créer la clé suivante (§1, autre nom), publier une version de l'app qui contient les deux clés
-  publiques, attendre qu'elle soit installée par les testeurs, puis signer avec la nouvelle et retirer l'ancienne à la
-  version suivante.
-- Perte du PC : restaurer la sauvegarde (§2) sur une autre machine, vérifier l'empreinte, reprendre.
-- Clé compromise : arrêter toute publication, créer une nouvelle clé, publier une version de l'app qui ne contient
-  plus l'ancienne ; le VPS refuse ensuite toute version signée par l'ancienne (clé publique retirée de
-  `/srv/voltmaps/keys/`).
-
-## 4. Chaîne de publication automatique (PC)
-
-`voltmaps run` (fil Maps) puis la publication des packs enchaînent, sans intervention et sans exposer la clé :
-
-1. générer (cartes, packs) dans `work/` ;
-2. valider : `voltmaps validate` pour les cartes, `make_manifest.py` + contrôle natif de chaque pack (le moteur doit
-   l'ouvrir) ; une seule erreur arrête la chaîne, rien n'est envoyé ;
-3. signer les manifestes avec `secrets/data_ed25519.key` (lecture par le seul processus de signature, jamais copiée,
-   jamais écrite dans les journaux) ;
-4. envoyer par `rsync` vers `releases/<version>.partial` sur le VPS (clé SSH de dépôt limitée par
-   `voltmaps-ssh-gate` : rsync et commandes `voltmaps-vps` seulement) ;
-5. le VPS revérifie signature, tailles et SHA-256 avant de basculer le lien `current` ; en cas d'échec, l'ancienne
-   version reste servie.
-
-Une génération incomplète ou refusée par la validation n'atteint jamais l'étape 3.
+- `data_key.sh create data-ed25519-2`, puis une version de l'app qui embarque les deux clés publiques ; quand elle
+  est installée (champ `min_app`), signer avec la nouvelle et changer la clé publique du VPS ; retirer l'ancienne de
+  l'app à la version suivante.
+- Perte du PC ou profil Windows recréé : `data_key.sh restore` depuis le NAS, comparer la clé publique affichée à
+  celle de l'app.
+- Clé compromise : arrêter les publications, même chemin en urgence, et une version de l'app sans l'ancienne clé.

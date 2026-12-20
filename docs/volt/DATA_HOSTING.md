@@ -28,30 +28,33 @@ lecture seule, et un `handle_path` de plus dans le bloc VoltNav, appliqué par u
 | Adresses BAN | ≈ 260 Mo compressés (80/62 = 9,8 Mo pour 0,97 M d'adresses, × 27 ; E) | selon les sources ouvertes de chaque pays |
 | Lieux (fil Places) | inconnu : à mesurer sur FR-80 | idem |
 | Bornes IRVE | ≈ 1 Mo par jour, 7 jours gardés | — |
-| **Avec la conservation du §3** | **≈ 10 Go** | **≈ 55 à 60 Go** |
+| **Avec la conservation du §3 (3 versions)** | **≈ 15 Go + < 1 Go de packs** | **≈ 75 Go + ≈ 5 Go de packs** (50 Go avec 2 versions) |
 
-Le disque libre (148 Go) suffit pour la France et pour l'Europe en gardant plus de 80 Go aux autres sites. La mémoire
+Le disque libre (148 Go) suffit pour la France, et pour l'Europe en gardant près de 70 Go aux autres sites (plus avec
+2 versions). La mémoire
 et le processeur ne sont presque pas sollicités : un serveur de fichiers statiques.
 
 ## 3. Conservation des versions
 
-- Cartes : la version servie + la précédente (retour arrière immédiat) ; `voltmaps-vps prune` garde les 2 plus
-  récentes valides, jamais la version servie.
-- Packs : un fichier reste tant qu'un manifeste conservé le cite ; les autres sont supprimés au `prune`.
-- Catalogue : un seul `catalog.json` servi, l'ancien gardé à côté pour le retour arrière.
+- Cartes : 3 versions valides (`VOLTMAPS_KEEP`), jamais la version servie supprimée ; retour arrière `rollback`.
+- Packs : 3 publications par pays ; un fichier reste tant qu'une publication gardée le cite (`activate-packs` supprime
+  les autres) ; retour arrière `rollback-packs FR`.
+- Catalogue : 3 publications, retour arrière `rollback-catalog`. Le VPS refuse un catalogue qui ne décrit pas
+  exactement ce qu'il sert.
+- Procédure et commandes : `tools/volt/maps_pipeline/pc/PUBLICATION.md` (fil Maps).
 
 ## 4. Téléchargements et doublons
 
 - Fichiers statiques servis avec `Range` (reprise) et `ETag`/`Last-Modified` ; fichiers immuables en cache long, seuls
   `catalog.json`, `zones.json`, `data_version.json` et les manifestes en cache court.
-- Une région ou un pack inchangé d'une version à l'autre n'est pas recopié : `rsync --link-dest` vers la version
-  précédente (liens physiques, aucun octet en double sur le disque).
+- Un pack déjà publié n'est jamais renvoyé ni réécrit (`rsync --ignore-existing`, noms immuables) ; les cartes
+  changent à chaque version.
 - Sur le téléphone, chaque fichier n'est téléchargé qu'une fois (DATA_CONTRACT.md §4).
 
 ## 5. Déploiement (France), étapes
 
-1. PC : fin de la génération et de la validation des cartes (estimée le 21/12), création de la clé « données »
-   (DATA_KEYS.md §1-2).
+1. PC : fin de la génération et de la validation des cartes (estimée le 21/12), `data_key.sh create` + `backup`
+   (DATA_KEYS.md §1).
 2. VPS : `/srv/voltmaps/{publish,keys}` (propriétaire `voltmaps`, clé publique seulement), utilisateur `voltmaps` avec
    la clé SSH de dépôt du PC limitée par `voltmaps-ssh-gate`.
 3. VPS : conteneur `voltnav-data` (serveur statique non privilégié, `/srv/voltmaps/publish` monté en lecture seule)

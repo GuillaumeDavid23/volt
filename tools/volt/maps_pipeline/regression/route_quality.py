@@ -58,3 +58,24 @@ if __name__ == "__main__":
         if not f.endswith(".geojson") or f.endswith("_notoll.geojson"): continue
         rid = f[f.index("_")+1:-len(".geojson")]
         print(json.dumps(dict(id=rid, **analyse(os.path.join(gdir, f)))))
+
+def suspicious_loops(path):
+    """Loops (back within 25 m after 100 m - 2 km) whose path uses minor roads: disguised U-turns."""
+    g = json.load(open(path)); pts = g["features"][1:]
+    xy = [p["geometry"]["coordinates"] for p in pts]; pr = [p["properties"] for p in pts]
+    d = [0.0]
+    for i in range(1, len(xy)): d.append(d[-1] + hav(xy[i-1], xy[i]))
+    minor = ("service", "residential", "living_street", "unclassified", "track")
+    out = []; j0 = 0; last_i = -1
+    for i in range(len(xy)):
+        while d[i] - d[j0] > 2000: j0 += 1
+        for j in range(j0, i):
+            if d[i] - d[j] < 100: break
+            if hav(xy[i], xy[j]) < 25:
+                cls = {pr[k].get("cls", "").split("-")[0] for k in range(j + 1, i + 1)}
+                rb = any(pr[k]["turn"] in ("EnterRoundAbout", "LeaveRoundAbout", "StayOnRoundAbout") for k in range(j, i + 1))
+                if cls & set(minor) and not rb and i - last_i > 5 and min(d[j], d[-1] - d[i]) > 300:
+                    out.append(dict(lat=round(xy[i][1], 6), lon=round(xy[i][0], 6), loop_m=round(d[i] - d[j]), cls=sorted(cls)))
+                    last_i = i
+                break
+    return out

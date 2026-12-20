@@ -1,0 +1,201 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note
+B000	adresse	2 Rue du Haut Gabet, Quend	50.36537	1.63516	-	50.315368	1.635160	100	80120 entrée commune
+B001	adresse	2bis Rue de la Ville, Domvast	50.24861	1.92238	-	50.198609	1.922381	100	80150 entrée commune
+B002	adresse	56 Chaussée Saint-Pierre, Amiens	49.95267	2.30364	-	49.902674	2.303640	100	80080 autre commune
+B003	adresse	11 Au Gré du Vent, Amiens	49.92213	2.32463	-	49.872128	2.324630	100	80090 autre commune
+B004	adresse	61 Rue d'Assel, Rosières-en-Santerre	49.86869	2.71290	-	49.818694	2.712898	100	80170 bâtiment commune
+B005	adresse	173 La Ruelle, Lahoussoye	50.00194	2.48195	-	49.951939	2.481952	100	80800 entrée commune
+B006	adresse	9 Rue de Plachy, Bacouel-sur-Selle	49.87962	2.22086	-	49.829618	2.220859	100	80480 entrée commune
+B007	adresse	109 Avenue du Général Foy, Amiens	49.94035	2.28259	-	49.890352	2.282592	100	80000 autre commune
+B008	adresse	56 Rue des Églantines, Albert	50.03879	2.65273	-	49.988790	2.652731	100	80300 entrée commune
+B009	adresse	14 Rue des Vignes, Hangest-sur-Somme	50.02630	2.05280	-	49.976303	2.052797	100	80310 service technique commune
+B010	adresse	6 Chemin du Marais Saint Paul, Abbeville	50.15969	1.81503	-	50.109695	1.815029	100	80100 entrée inconnue
+B011	adresse	6 Rue d’En Haut, Saint-Léger-lès-Domart	50.10434	2.14326	-	50.054336	2.143259	100	80780 logement commune
+B012	adresse	5 Rue de Rollot, Remaugies	49.67549	2.66413	-	49.625486	2.664132	100	80500 logement commune
+B013	adresse	54 Rue Joliot Curie, Flixecourt	50.05840	2.08688	-	50.008399	2.086876	100	80420 logement commune
+B014	adresse	7 Rue des Annonciades, Roye	49.74902	2.78820	-	49.699017	2.788196	100	80700 bâtiment commune
+B015	adresse	15 Place d’Armes, Albert	50.05326	2.64763	-	50.003262	2.647632	100	80300 entrée commune
+B016	adresse	16 Rue du Maréchal Foch, Abbeville	50.15538	1.83399	-	50.105376	1.833987	100	80100 entrée inconnue
+B017	adresse	16bis Rue Burger, Amiens	49.93545	2.31518	-	49.885448	2.315182	100	80090 autre commune
+B018	adresse	3bis Rue de la Solitude, Doullens	50.21084	2.33728	-	50.160839	2.337280	100	80600 entrée commune
+B019	adresse	103 Rue des Alliés, Longueau	49.91777	2.35789	-	49.867769	2.357885	100	80330 entrée commune
+B020	adresse	25 Rue du 67e Régiment d’Infanterie, Bouchavesnes-Bergen	50.03382	2.92090	-	49.983820	2.920902	100	80200 logement commune
+B021	adresse	1 Rue de l'Eglise, Grouches-Luchuel	50.23151	2.37890	-	50.181509	2.378904	100	80600 entrée inconnue
+B022	adresse	12 Rue Albert Wamain, Corbie	49.96026	2.50375	-	49.910265	2.503750	100	80800 bâtiment commune
+B023	adresse	33 Residence Chenonceaux, Chaulnes	49.86069	2.80175	-	49.810690	2.801749	100	80320 logement commune
+B024	adresse	13 Rue des Fleurons, Caix	49.86569	2.64831	-	49.815689	2.648306	100	80170 bâtiment commune
+B025	adresse	4 Rue d'Aix, Amiens	49.92249	2.31624	-	49.872486	2.316243	100	80090 autre commune
+B026	adresse	364 Rue de la Motte, Saint-Quentin-la-Motte-Croix-au-Bailly	50.12490	1.44038	-	50.074898	1.440383	100	80880 entrée commune
+B027	adresse	32 Rue Fourquivillers, Coullemelle	49.71426	2.41800	-	49.664256	2.418004	100	80250 logement commune
+B028	adresse	709 Chemin du Gard, Rue	50.33599	1.67189	-	50.285987	1.671893	100	80120 bâtiment commune
+B029	adresse	31 Rue Henri Barbusse, Feuquières-en-Vimeu	50.11443	1.60590	-	50.064432	1.605897	100	80210 logement commune
+B030	adresse	9 Place Vogel, Flixecourt	50.06074	2.08050	-	50.010738	2.080498	100	80420 logement commune
+B031	adresse	8 Rue Wasse, Amiens	49.91421	2.33784	-	49.864209	2.337840	100	80090 autre commune
+B032	adresse	79 Rue de la Fontaine, Pernois	50.09925	2.18346	-	50.049255	2.183460	100	80670 entrée commune
+B033	adresse	20 Rue François Mitterrand, Embreville	50.08195	1.54133	-	50.031946	1.541333	100	80570 entrée commune
+B034	adresse	75 Rue Jean Jaurès, Woincourt	50.11105	1.53586	-	50.061054	1.535857	100	80520 segment inconnue
+B035	adresse	17 Rue René Naillon, Cappy	49.97704	2.75896	-	49.927042	2.758959	100	80340 entrée commune
+B036	adresse	122 Rue Faidherbe, Cayeux-sur-Mer	50.25247	1.53467	-	50.202466	1.534667	100	80410 segment commune
+B037	adresse	40 Rue De la Morlière, Amiens	49.94309	2.31052	-	49.893090	2.310523	100	80000 autre commune
+B038	adresse	10 Rue du Moulin, Authuille	50.09534	2.66720	-	50.045342	2.667196	100	80300 entrée commune
+B039	adresse	10 Impasse du Green Cottage, Rue	50.31697	1.66468	-	50.266968	1.664683	100	80120 bâtiment commune
+B040	adresse	22 Rue Sylvain Lenglet, Blangy-Tronville	49.92855	2.42094	-	49.878549	2.420942	100	80440 entrée commune
+B041	adresse	12 Rue au Lin, Amiens	49.94577	2.29569	-	49.895766	2.295689	100	80000 autre commune
+B042	adresse	5 Rue de Caix, Le Quesnel	49.82779	2.62337	-	49.777795	2.623373	100	80118 logement commune
+B043	adresse	28 Rue d'Eu, Ault	50.14985	1.44799	-	50.099852	1.447986	100	80460 logement commune
+B044	adresse	108 Rue Riolan, Amiens	49.93901	2.31487	-	49.889010	2.314867	100	80000 autre commune
+B045	adresse	35 Rue Soufflot, Amiens	49.91735	2.32600	-	49.867352	2.326001	100	80090 autre commune
+B046	adresse	166 Rue de Mons, Boismont	50.21560	1.65636	-	50.165603	1.656364	100	80230 bâtiment commune
+B047	adresse	15 Rue d'Aquitaine, Ailly-sur-Noye	49.80459	2.37196	-	49.754588	2.371957	100	80250 délivrance postale commune
+B048	adresse	15 Rue Pierre Curie, Gamaches	50.03503	1.55776	-	49.985032	1.557760	100	80220 entrée commune
+B049	adresse	2 Rue de la Paille, Baizieux	50.04245	2.52188	-	49.992449	2.521876	100	80300 entrée commune
+B050	adresse	32 Rue Camille Desmoulins, Amiens	49.93284	2.29306	-	49.882838	2.293060	100	80000 autre commune
+B051	adresse	15 Rue Vatable, Amiens	49.93570	2.31715	-	49.885701	2.317154	100	80090 autre commune
+B052	adresse	128 Rue Pointin, Amiens	49.93543	2.31196	-	49.885432	2.311955	100	80000 autre commune
+B053	adresse	16 Rue Martin Louchel, Woincourt	50.11611	1.53449	-	50.066112	1.534488	100	80520 parcelle cadastre
+B054	adresse	8 Route de Charny, Lafresguimont-Saint-Martin	49.85470	1.79727	-	49.804703	1.797269	100	80430 segment commune
+B055	adresse	18bis Rue de la Noëlle, Pont-Noyelles	49.98708	2.44089	-	49.937076	2.440891	100	80115 entrée commune
+B056	adresse	29 Rue Jean Catelas, Tully	50.13363	1.51349	-	50.083634	1.513488	100	80130 entrée commune
+B057	adresse	32bis Rue de la République, Ailly-sur-Noye	49.80506	2.36321	-	49.755065	2.363210	100	80250 délivrance postale commune
+B058	adresse	16 Rue Victor Hugo, Rosières-en-Santerre	49.86457	2.70203	-	49.814572	2.702029	100	80170 bâtiment commune
+B059	adresse	11 Rue de l'église, Arry	50.32670	1.72032	-	50.276697	1.720317	100	80120 logement commune
+B060	adresse	249 Boulevard Châteaudun, Amiens	49.93629	2.27860	-	49.886294	2.278599	100	80000 autre commune
+B061	adresse	75 Rue de la Tortille, Péronne	49.98862	2.90470	-	49.938617	2.904696	100	80200 entrée commune
+B062	adresse	15 Rue d'Abbeville, Amiens	49.95588	2.27059	-	49.905880	2.270588	100	80000 autre commune
+B063	adresse	7 Route de Paris, Hornoy-le-Bourg	49.90751	1.95666	-	49.857510	1.956661	100	80640 segment commune
+B064	adresse	5 Rue des Pommiers, Quend	50.37936	1.59513	-	50.329365	1.595129	100	80120 parcelle commune
+B065	adresse	17 Allée des Capucines, Amiens	49.94207	2.25368	-	49.892073	2.253677	100	80000 autre commune
+B066	adresse	158 Rue Laurendeau, Amiens	49.93481	2.29910	-	49.884807	2.299103	100	80000 autre commune
+B067	adresse	9 Rue de l'Eglise, Gruny	49.78026	2.82056	-	49.730257	2.820556	100	80700 segment inconnue
+B068	adresse	6b Rue de la Mairie, Bettembos	49.85383	1.87772	-	49.803830	1.877723	100	80290 bâtiment commune
+B069	adresse	7 Rue du Riez, Épehy	50.05302	3.13282	-	50.003020	3.132821	100	80740 entrée commune
+B070	adresse	20 Rue du Bellay, Amiens	49.93657	2.28291	-	49.886570	2.282908	100	80000 autre commune
+B071	adresse	23 Cour Vinque, Amiens	49.95365	2.30822	-	49.903653	2.308222	100	80080 autre commune
+B072	adresse	3 Rue Grande, Béthencourt-sur-Somme	49.84481	2.96697	-	49.794809	2.966967	100	80190 logement commune
+B073	adresse	105 Route de Merelessart, Allery	50.01590	1.89295	-	49.965904	1.892953	100	80270 entrée commune
+B074	adresse	42 Rue de Flandres, Marchélepot-Misery	49.88735	2.86638	-	49.837354	2.866381	100	80200 bâtiment commune
+B075	adresse	27 Rue de Chaulnes, Fay	49.93732	2.80923	-	49.887317	2.809229	100	80200 entrée commune
+B076	adresse	27 Rue Robert et Genevieve Gabard, Fressenneville	50.12008	1.57083	-	50.070078	1.570831	100	80390 logement commune
+B077	adresse	297 Chaussée d'Hocquet, Abbeville	50.15978	1.82226	-	50.109778	1.822258	100	80100 entrée inconnue
+B078	adresse	1 Campsart, Villers-Campsart	49.92466	1.83720	-	49.874656	1.837203	100	80140 logement commune
+B079	adresse	5 Rue de la Place, Ovillers-la-Boisselle	50.07074	2.69421	-	50.020743	2.694214	100	80300 entrée commune
+B080	adresse	36 Rue Delahaye, Amiens	49.95285	2.29119	-	49.902855	2.291190	100	80080 autre commune
+B081	adresse	5 Route de Chaussoy, Ailly-sur-Noye	49.79613	2.35050	-	49.746127	2.350499	100	80250 délivrance postale commune
+B082	adresse	17 Rue du Général Leclerc, Amiens	49.94529	2.29332	-	49.895286	2.293318	100	80000 autre commune
+B083	adresse	3 Rue de Riencourt, Cavillon	49.97181	2.08259	-	49.921811	2.082592	100	80310 entrée inconnue
+B084	adresse	7 Rue de Falvy, Matigny	49.84843	3.00253	-	49.798429	3.002533	100	80400 entrée commune
+B085	adresse	20 Rue Maurice Ducorroy, Friville-Escarbotin	50.14451	1.53834	-	50.094509	1.538344	100	80130 logement commune
+B086	adresse	26 Rue Paul Cézanne, Amiens	49.97227	2.29619	-	49.922268	2.296191	100	80080 autre commune
+B087	adresse	245 Rue d'Elbeuf, Amiens	49.93772	2.26949	-	49.887716	2.269490	100	80000 autre commune
+B088	adresse	230 Rue Jean Moulin, Amiens	49.92499	2.26619	-	49.874995	2.266194	100	80000 autre commune
+B089	adresse	366 Rue Léo Lagrange, Amiens	49.96039	2.31466	-	49.910392	2.314664	100	80080 autre commune
+B090	adresse	5 Rue du Pont Debray, Allaines	50.01375	2.94755	-	49.963754	2.947555	100	80200 bâtiment commune
+B091	adresse	36 Rue du Hamel, Villers-Bretonneux	49.91897	2.52638	-	49.868969	2.526383	100	80800 bâtiment commune
+B092	adresse	38 Rue Principale, Flers	50.09618	2.82044	-	50.046179	2.820440	100	80360 entrée inconnue
+B093	adresse	43 Rue Paul Carpentier, Doullens	50.20848	2.33950	-	50.158477	2.339505	100	80600 entrée commune
+B094	adresse	10 Rue de l'Abeille, Amiens	49.93635	2.27995	-	49.886355	2.279951	100	80000 autre commune
+B095	adresse	5 Rue de Paris, Roye	49.74755	2.78978	-	49.697548	2.789779	100	80700 bâtiment commune
+B096	adresse	18 Rue du 60e Regiment d’Infanterie, Ailly-sur-Somme	49.97800	2.19515	-	49.927997	2.195152	100	80470 logement commune
+B097	adresse	14 Cour Vinque, Amiens	49.95347	2.30835	-	49.903468	2.308346	100	80080 autre commune
+B098	adresse	119 Rue Charles de Gaulle, Gamaches	50.03712	1.55511	-	49.987122	1.555112	100	80220 logement commune
+B099	adresse	30 Rue De la Morlière, Amiens	49.94321	2.31013	-	49.893213	2.310126	100	80000 autre commune
+B100	adresse	4 Rue d'Estrée, Neuville-sous-Montreuil	50.52580	1.77338	-	50.475804	1.773378	100	62170 entrée commune
+B101	adresse	1415 Route d’Estaires, La Couture	50.64104	2.68776	-	50.591041	2.687755	100	62136 entrée commune
+B102	adresse	163 Rue du Docteur Albert Schweitzer, Calais	51.00572	1.88529	-	50.955722	1.885290	100	62100 entrée commune
+B103	adresse	484 Rue de Larville, Surques	50.80382	1.92483	-	50.753817	1.924831	100	62850 entrée inconnue
+B104	adresse	3 Rue d’Arras, Aix-Noulette	50.47612	2.71186	-	50.426116	2.711863	100	62160 entrée commune
+B105	adresse	11 Rue du Marais, Lespinoy	50.47751	1.87983	-	50.427509	1.879830	100	62990 segment commune
+B106	adresse	44 Rue François Brasme, Bully-les-Mines	50.49411	2.71929	-	50.444110	2.719289	100	62160 entrée commune
+B107	adresse	44 Rue Haute, Foncquevillers	50.20388	2.63151	-	50.153881	2.631508	100	62111 logement commune
+B108	adresse	50 Rue de Maquetra, Saint-Martin-Boulogne	50.77760	1.62377	-	50.727599	1.623767	100	62280 entrée commune
+B109	adresse	37 Rue du 8 Mai, Montigny-en-Gohelle	50.47050	2.92423	-	50.420500	2.924235	100	62640 segment commune
+B110	adresse	227 Rue de Valhuon, Diéval	50.48596	2.44091	-	50.435958	2.440913	100	62460 entrée inconnue
+B111	adresse	5 Rue Battez, Le Portel	50.75777	1.57469	-	50.707773	1.574686	100	62480 entrée inconnue
+B112	adresse	26 Rue de Béziers, Carvin	50.52134	2.94260	-	50.471338	2.942596	100	62220 logement commune
+B113	adresse	9 Allée des Muriers, Wissant	50.93331	1.66849	-	50.883311	1.668494	100	62179 entrée commune
+B114	adresse	61 Rue Wathieumetz, Saint-Michel-sur-Ternoise	50.42647	2.34874	-	50.376473	2.348736	100	62130 entrée inconnue
+B115	adresse	10 Rue Jean Lennes, Acheville	50.43372	2.88249	-	50.383720	2.882489	100	62320 entrée inconnue
+B116	adresse	64 Sentier des Ecoles, Carvin	50.54016	2.95412	-	50.490161	2.954125	100	62220 entrée commune
+B117	adresse	58 Rue du Faubourg d'Arras, Bapaume	50.16130	2.84661	-	50.111302	2.846609	100	62450 logement commune
+B118	adresse	2 Rue des Courtils, Bezinghem	50.66951	1.87492	-	50.619514	1.874918	100	62650  arcep
+B119	adresse	3 Rue Van Gogh, Saint-Pol-sur-Ternoise	50.43738	2.33832	-	50.387377	2.338318	100	62130 entrée commune
+B120	adresse	10 Residence Wacheux, Auchel	50.56033	2.46392	-	50.510331	2.463915	100	62260 segment commune
+B121	adresse	926 Rue Casimir Beugnet, Meurchin	50.54552	2.91052	-	50.495520	2.910521	100	62410 entrée commune
+B122	adresse	23 Rue de Pernes, Lillers	50.61103	2.48059	-	50.561029	2.480588	100	62190 entrée commune
+B123	adresse	67 Rue Saint Vinocq, Roquetoire	50.71081	2.32362	-	50.660814	2.323620	100	62120 entrée commune
+B124	adresse	60 Rue des Dahlias, Arras	50.34440	2.74133	-	50.294402	2.741328	100	62000 entrée inconnue
+B125	adresse	2 Rue de Payelleville, Verchocq	50.59960	2.06788	-	50.549601	2.067880	100	62560 entrée commune
+B126	adresse	40 Rue Georges Clemenceau, Biache-Saint-Vaast	50.35997	2.94455	-	50.309970	2.944549	100	62118 entrée commune
+B127	adresse	546 Rue du Centre, Lestrem	50.65573	2.70035	-	50.605734	2.700349	100	62136 segment commune
+B128	adresse	11 Résidence Nestor Calonne, Annay	50.51203	2.89434	-	50.462027	2.894345	100	62880 entrée commune
+B129	adresse	5 Rue d’Hinges, Gonnehem	50.61557	2.61034	-	50.565575	2.610337	100	62920 entrée commune
+B130	adresse	438 Rue Provins, Oye-Plage	51.02585	2.05332	-	50.975850	2.053322	100	62215 entrée commune
+B131	adresse	7 Rue Jean Legrand, La Capelle-lès-Boulogne	50.78195	1.70773	-	50.731946	1.707733	100	62360 entrée commune
+B132	adresse	11 Rue du 11 Novembre 1918, Hesdin-la-Forêt	50.43117	2.03867	-	50.381170	2.038670	100	62140 entrée commune
+B133	adresse	41 Rue Châteaubriand, Barlin	50.50506	2.61902	-	50.455057	2.619020	100	62620 segment inconnue
+B134	adresse	8 Residence le Cronquelet, Beaumerie-Saint-Martin	50.50397	1.79697	-	50.453966	1.796974	100	62170 segment inconnue
+B135	adresse	42 Rue Verte, Caffiers	50.88858	1.81315	-	50.838584	1.813151	100	62132 entrée commune
+B136	adresse	11 Rue de Cassel, Saint-Augustin	50.69671	2.27949	-	50.646710	2.279492	100	62120 parcelle commune
+B137	adresse	3 Rue des Hirondelles, Biache-Saint-Vaast	50.35956	2.93146	-	50.309555	2.931463	100	62118 entrée commune
+B138	adresse	670 Route Nationale, Marconnelle	50.42294	2.02012	-	50.372940	2.020121	100	62140 entrée inconnue
+B139	adresse	15 Rue du Pont Neuf, Calais	50.99999	1.85876	-	50.949991	1.858759	100	62100 entrée commune
+B140	adresse	195 Rue de Frévent, Avesnes-le-Comte	50.32533	2.52228	-	50.275330	2.522277	100	62810 entrée commune
+B141	adresse	375 Rue Calmette, Rety	50.84437	1.78234	-	50.794371	1.782340	100	62720 entrée commune
+B142	adresse	393 Rue Ferdinand Piers, Audruicq	50.93638	2.06986	-	50.886381	2.069861	100	62370 entrée inconnue
+B143	adresse	99 Rue de l'Esplanade, Bruay-la-Buissière	50.53362	2.53322	-	50.483622	2.533216	100	62700 entrée commune
+B144	adresse	33 Rue de Couderousse, Landrethun-le-Nord	50.88916	1.77838	-	50.839163	1.778375	100	62250 entrée commune
+B145	adresse	1 Rue Sainte Claire, Saint-Omer	50.79622	2.25839	-	50.746220	2.258391	100	62500 entrée commune
+B146	adresse	7 Rue d'Étrun, Dainville	50.33317	2.72448	-	50.283167	2.724476	100	62000 entrée commune
+B147	adresse	2 Rue du Sentier Militaire, Outreau	50.75737	1.58886	-	50.707372	1.588864	100	62230 entrée inconnue
+B148	adresse	325 Rue Joseph Lecas, Ramecourt	50.42120	2.30988	-	50.371200	2.309881	100	62130 segment commune
+B149	adresse	8 Résidence la Couture, Bailleul-Sir-Berthoult	50.39129	2.84338	-	50.341292	2.843384	100	62580 entrée inconnue
+B150	adresse	23 Rue Blanchart, Houdain	50.51409	2.54523	-	50.464093	2.545234	100	62150 entrée commune
+B151	adresse	115 Rue des Lucioles, Bruay-la-Buissière	50.53509	2.56214	-	50.485088	2.562139	100	62700 entrée commune
+B152	adresse	29bis Rue Rodolphe Minguet, Desvres	50.71858	1.84027	-	50.668581	1.840273	100	62240 segment commune
+B153	adresse	51 Avenue des Canadiens, Équihen-Plage	50.71909	1.57421	-	50.669088	1.574209	100	62224 entrée commune
+B154	adresse	27 Rue du Moulin, Pierremont	50.44552	2.26091	-	50.395518	2.260910	100	62130 entrée inconnue
+B155	adresse	65 Rue d'Ambleteuse, Boulogne-sur-Mer	50.78816	1.59755	-	50.738163	1.597554	100	62200 entrée commune
+B156	adresse	701 Rue des Harizoires, Mont-Bernanchon	50.63310	2.60779	-	50.583098	2.607793	100	62350 entrée inconnue
+B157	adresse	8 Rue des Glaieuls, Ferfay	50.58099	2.43350	-	50.530993	2.433501	100	62260 entrée commune
+B158	adresse	33 Rue au Sable, Wissant	50.93796	1.66718	-	50.887956	1.667184	100	62179 entrée commune
+B159	adresse	869 Rue des Sables, Saint-Hilaire-Cottes	50.62109	2.42655	-	50.571091	2.426550	100	62120 segment commune
+B160	adresse	53 Rue des Courbieres, Équirre	50.52329	2.23651	-	50.473295	2.236511	100	62134 entrée inconnue
+B161	adresse	355 Chemin aux Oeufs, Samer	50.68005	1.73668	-	50.630051	1.736677	100	62830 entrée commune
+B162	adresse	16 Rue de Zélucq, Tubersent	50.56332	1.69512	-	50.513322	1.695117	100	62630 entrée commune
+B163	adresse	43 Rue Sydney Bown, Guînes	50.91886	1.87280	-	50.868861	1.872804	100	62340 entrée commune
+B164	adresse	3 Rue des Deportes et Resistants, Allouagne	50.58581	2.51564	-	50.535812	2.515639	100	62157 entrée commune
+B165	adresse	3 Rue du Terril, Grenay	50.50532	2.72904	-	50.455320	2.729041	100	62160 entrée commune
+B166	adresse	5 Rue de l'Eglise, Wavrans-sur-l'Aa	50.73266	2.13870	-	50.682656	2.138701	100	62380 entrée inconnue
+B167	adresse	1bis Rue de Fauquembergues, Wavrans-sur-l'Aa	50.73031	2.14026	-	50.680307	2.140263	100	62380 entrée inconnue
+B168	adresse	73 Rue Paul Daguercar, Bruay-la-Buissière	50.53382	2.52783	-	50.483818	2.527826	100	62700 entrée commune
+B169	adresse	38 Rue Colbert, Calais	50.99541	1.84450	-	50.945411	1.844500	100	62100 entrée commune
+B170	adresse	29 Rue César Willefert, Hénin-Beaumont	50.47262	2.94411	-	50.422624	2.944109	100	62110 entrée inconnue
+B171	adresse	52 Route de Watten, Houlle	50.85290	2.17389	-	50.802901	2.173887	100	62910 entrée inconnue
+B172	adresse	11 Rue de Biarritz, Carvin	50.52639	2.94061	-	50.476391	2.940610	100	62220 logement commune
+B173	adresse	294 Rue Pascal, Hénin-Beaumont	50.46636	2.95994	-	50.416356	2.959941	100	62110 entrée inconnue
+B174	adresse	17 Rue des Crocus, Rollancourt	50.46289	2.12159	-	50.412894	2.121591	100	62770 bâtiment commune
+B175	adresse	34 Rue Victor Schoelcher, Bully-les-Mines	50.48794	2.71401	-	50.437939	2.714013	100	62160 entrée commune
+B176	adresse	49 Boulevard de l'Egalité, Calais	50.99571	1.86882	-	50.945707	1.868817	100	62100 entrée commune
+B177	adresse	141 Le Chemin des Anglais, Berck	50.46855	1.57605	-	50.418548	1.576055	100	62600 entrée commune
+B178	adresse	38 Rue Baudimont, Arras	50.34478	2.76522	-	50.294784	2.765217	100	62000 entrée inconnue
+B179	adresse	6 Rue de Guéret, Noyelles-sous-Lens	50.47055	2.88877	-	50.420552	2.888771	100	62221 entrée commune
+B180	adresse	37 Rue du Hasard, Oye-Plage	51.02449	2.04784	-	50.974489	2.047844	100	62215 entrée commune
+B181	adresse	17 Beguinage Robert Vannsteenkiste, Avion	50.46541	2.83570	-	50.415407	2.835699	100	62210 segment commune
+B182	adresse	28 Avenue de Normandie, Boulogne-sur-Mer	50.78774	1.61770	-	50.737741	1.617695	100	62200 entrée commune
+B183	adresse	20 Rue Joliot Curie, Méricourt	50.44794	2.87237	-	50.397936	2.872372	100	62680 entrée commune
+B184	adresse	11 Rue Pasteur, Courcelles-le-Comte	50.21136	2.77906	-	50.161356	2.779061	100	62121 entrée commune
+B185	adresse	3 Avenue Fernand Lobbedez, Arras	50.33451	2.77905	-	50.284511	2.779054	100	62000 entrée inconnue
+B186	adresse	88 Rue de Stalingrad, Harnes	50.49577	2.89403	-	50.445771	2.894034	100	62440 entrée commune
+B187	adresse	93 Rue du Marais, Cambrin	50.56765	2.73866	-	50.517650	2.738661	100	62149 entrée commune
+B188	adresse	14 Route du Fort Batard, Audruicq	50.93264	2.07978	-	50.882643	2.079783	100	62370 entrée inconnue
+B189	adresse	12bis Rue François Cousin, Lumbres	50.75113	2.12140	-	50.701130	2.121404	100	62380 segment inconnue
+B190	adresse	2 Rue de Tilloy, Savy-Berlette	50.39867	2.55756	-	50.348668	2.557559	100	62690 entrée commune
+B191	adresse	2bis Rue Principale d’Enguinehaut, Beussent	50.61779	1.78632	-	50.567786	1.786316	100	62170  arcep
+B192	adresse	30 Rue des Moissons, Duisans	50.35458	2.68305	-	50.304581	2.683048	100	62161 entrée commune
+B193	adresse	24 Rue du Muguet, Vitry-en-Artois	50.37783	2.99166	-	50.327835	2.991662	100	62490 entrée commune
+B194	adresse	11 Rue Léo Lagrange, Montigny-en-Gohelle	50.47540	2.92219	-	50.425405	2.922188	100	62640 entrée commune
+B195	adresse	41 Rue Principale, Alette	50.56904	1.83435	-	50.519040	1.834351	100	62650 entrée inconnue
+B196	adresse	17 Rue Mozart, Noyelles-Godault	50.46928	2.99065	-	50.419279	2.990652	100	62950 entrée inconnue
+B197	adresse	2 Cite Brulois Chevalier, Vendin-lès-Béthune	50.58867	2.59962	-	50.538668	2.599623	100	62232 entrée inconnue
+B198	adresse	16 Rue Simone Veil, Aix-Noulette	50.47373	2.71765	-	50.423729	2.717645	100	62160 parcelle commune
+B199	adresse	9 Rue des Mésanges, Biache-Saint-Vaast	50.36063	2.93257	-	50.310626	2.932566	100	62118 entrée commune

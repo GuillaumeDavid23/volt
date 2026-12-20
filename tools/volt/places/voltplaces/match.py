@@ -94,8 +94,12 @@ def pair_score(a: dict, b: dict) -> float | None:
     s += cat_score(a.get("cat"), b.get("cat"))
     s -= 0.25 * (d / radius) ** 2
     # Same building, different trades: shared words are only generic ones ("du centre", "de la gare").
+    # The town name is not a shared trait either ("Agence d'Ailly-sur-Noye" vs "Mairie d'Ailly-sur-Noye").
+    town = set(core_tokens(a.get("city") or "")) | set(core_tokens(b.get("city") or ""))
     ta, tb = set(core_tokens(a["name"])), set(core_tokens(b["name"]))
-    if sim < 0.75 and not (ta & tb - {"centre", "gare", "place", "france", "picardie", "cote", "opale"}):
+    if sim < 0.75 and not (ta & tb - town - {"centre", "gare", "place", "france", "picardie", "cote", "opale"}):
+        return None
+    if town and ta & tb and not (ta & tb - town) and cat_score(a.get("cat"), b.get("cat")) < 0:
         return None
     return s
 
@@ -126,6 +130,14 @@ def _grid(records, cell_deg=0.002):
     for i, r in enumerate(records):
         g[(int(r["lat"] / cell_deg), int(r["lon"] / cell_deg))].append(i)
     return g
+
+
+def _overture_pair_ok(a: dict, b: dict) -> bool:
+    d = dist_m(a["lat"], a["lon"], b["lat"], b["lon"])
+    if a.get("brand") and a["brand"] == b.get("brand") and a["cat"] == b["cat"] and d <= CHAIN_DIST_M:
+        return True
+    s = pair_score(a, b)
+    return s is not None and name_similarity(a["name"], b["name"]) >= 0.9 and d <= 60
 
 
 def cluster(records: list[dict]) -> list[list[int]]:
@@ -189,9 +201,14 @@ def cluster(records: list[dict]) -> list[list[int]]:
         ok = True
         for m in dsu.members[ri]:
             for n in dsu.members[rj]:
-                if records[m]["src"] == records[n]["src"] == "overture":
-                    continue
                 a, b = records[m], records[n]
+                if a["src"] == b["src"] == "overture":
+                    # Two Overture pins may only end up together if they could have been paired directly:
+                    # otherwise a register record in the middle chains two shops of one building.
+                    if not _overture_pair_ok(a, b):
+                        ok = False
+                        break
+                    continue
                 if pair_score(a, b) is None and not (
                         a.get("brand") and a["brand"] == b.get("brand") and cat_score(a["cat"], b["cat"]) >= 0
                         and dist_m(a["lat"], a["lon"], b["lat"], b["lon"]) <= CHAIN_DIST_M):

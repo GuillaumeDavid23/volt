@@ -29,6 +29,8 @@ class Registry:
           CREATE INDEX IF NOT EXISTS key_vid ON key(vid);
         """)
 
+    _claimed: dict
+
     def _next(self, zone: str) -> str:
         row = self.db.execute("SELECT next FROM seq WHERE zone = ?", (zone,)).fetchone()
         n = row[0] if row else 1
@@ -51,15 +53,21 @@ class Registry:
                 v = r[0]
             resolved.append(v)
         absorbed = []
+        # A group split since the last run: every part resolves to the same id. The first part keeps it, the
+        # others get a new one (an id is never given to two places of one run).
+        claimed = self.__dict__.setdefault("_claimed", {}).setdefault(day, set())
+        resolved = [v for v in resolved if v not in claimed]
         if resolved:
             c = Counter(resolved)
             vid = sorted(c, key=lambda v: (-c[v], v))[0]
             absorbed = sorted(set(resolved) - {vid})
             for a in absorbed:
                 self.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ?", (vid, a))
+                claimed.add(a)
         else:
             vid = self._next(zone)
             self.db.execute("INSERT INTO vn(vid, zone, created) VALUES (?, ?, ?)", (vid, zone, day))
+        claimed.add(vid)
         for k in keys:
             self.db.execute("""INSERT INTO key VALUES (?, ?, ?, ?) ON CONFLICT(src_key)
                                DO UPDATE SET vid = excluded.vid, last_seen = excluded.last_seen""", (k, vid, day, day))

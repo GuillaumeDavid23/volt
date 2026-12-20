@@ -21,6 +21,16 @@ class MatchTest(unittest.TestCase):
              rec("sirene", "Boulangerie du Centre", 50.0001, 1.0001, cat="food.bakery")]
         self.assertEqual(self.groups(r), [[0], [1]])
 
+    def test_register_does_not_chain_two_shops(self):
+        # "Agence d'Ailly-sur-Noye" (bank, SIRENE) shares only the town name with the town hall.
+        r = [rec("overture", "Caisse d'Épargne", 49.7568, 2.3631, cat="services.bank", brand="caisse d epargne",
+                 city="Ailly-sur-Noye"),
+             rec("overture", "Mairie d'Ailly-sur-Noye", 49.75675, 2.36246, cat="services.townhall",
+                 city="Ailly-sur-Noye"),
+             rec("sirene", "Agence d'Ailly sur Noye", 49.75711, 2.36248, cat="services.bank", city="Ailly-sur-Noye")]
+        self.assertNotIn([0, 1, 2], self.groups(r))
+        self.assertIn([1], self.groups(r))
+
     def test_different_brands_never_merge(self):
         r = [rec("overture", "Burger King", 50.0, 1.0, brand="burger king"),
              rec("sirene", "Quick", 50.0, 1.0, brand="quick")]

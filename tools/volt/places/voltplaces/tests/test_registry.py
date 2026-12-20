@@ -42,3 +42,13 @@ class RegistryTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegistrySplitTest(unittest.TestCase):
+    def test_split_group_gets_two_ids(self):
+        r = Registry(os.path.join(tempfile.mkdtemp(), "r.sqlite"))
+        a, _ = r.assign(["ovt:a", "ovt:b", "siret:1"], "FR-80", "d1")
+        x, _ = r.assign(["ovt:a", "siret:1"], "FR-80", "d2")
+        y, _ = r.assign(["ovt:b"], "FR-80", "d2")
+        self.assertEqual(x, a)
+        self.assertNotEqual(y, a)

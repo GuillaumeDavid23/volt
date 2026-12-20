@@ -270,8 +270,17 @@ Les 13 « gros écarts » de la première comparaison (jusqu'à 278 km chez OM c
 ### 11.7 Nuit du 19 au 20/12
 
 - Le PC n'a pas pu générer (20 Go libres sur C:, WSL limité à 12 Go, voir `MAPS_PIPELINE_INSTALL.md` §1) ; la
-  génération a repris dans le conteneur cloud : zone 3, puis World/WorldCoasts, puis zones 4 à 7 (état exact
-  dans `PROJECT_STATUS.md` et le message du matin).
+  génération a repris dans le conteneur cloud (4 vCPU, 15 Go) : zone 3, puis zones 4 à 7.
+- Zone 3 (16 régions, de la Bretagne sud au Limousin) : extraction 4 min, Features 1 h 22 (mesurés). L'étape
+  qui domine est le calcul des raccordements entre cartes (leaps) : 1 889 à 3 890 « vagues » par région à
+  ~3,5 s chacune, soit ~2 à 4 h par région et **~12 h pour la zone** sur 4 cœurs (estimation tirée des
+  journaux). Les zones 4 à 7 ne peuvent pas finir dans le conteneur cloud en une nuit : il faut le PC
+  (16 fils) ou plusieurs nuits.
+- World / WorldCoasts : **non produits**. Le sous-ensemble planète préparé le 18/12 (`Cw`) est inutilisable :
+  le filtrage en 3 passes a gardé 457 M de nœuds et **0 chemin, 0 relation** (journal `pass3`). La première
+  tentative s'est arrêtée faute de mémoire (13,9 Go). Refaire ce sous-ensemble demande la planète (~80 Go de
+  disque, absents du conteneur) : c'est une tâche pour le PC. En attendant, l'app garde World et WorldCoasts
+  d'Organic Maps livrés avec l'APK.
 - Recherche : 200 adresses tirées de la Base Adresse Nationale : 56 % en tête sur nos cartes comme sur celles
   d'Organic Maps ; voir `MAPS_OPEN_DATA_FR.md`.
 

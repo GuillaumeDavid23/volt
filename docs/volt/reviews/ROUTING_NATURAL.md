@@ -127,7 +127,45 @@ project-files `maps-pilot/routage-naturel/` : `abbeville/` (nord, Motoland, Bouf
 `breches/` (Lille Ramponneau, Amiens Boyeldieu), `profil-intelligent/` (Abbeville-02, Lille-22, Lille-30).
 Rouge = avant, vert = après, fond OpenStreetMap.
 
-## 7. Reste à faire
+## 7. Validation sur des trajets jamais utilisés pour le réglage (nuit du 19-20/12)
+
+Jeux distincts (`tools/volt/maps_pipeline/validation/`) : 24 trajets nommés autour d'Abbeville (Boufflers, centre,
+gare, Auberge Fleurie au 294 côte de la Justice sur la D1001, Saint-Riquier, Le Crotoy, Amiens, Hesdin) et 100
+trajets urbains aléatoires (graine 2026 : Abbeville élargi, Beauvais, Béthune, Saint-Quentin). Nos cartes 261218,
+horloge figée.
+
+| Profil rapide | Sans correctifs | Avec correctifs |
+|---|---|---|
+| Trajets modifiés | | 9 sur 124 |
+| Distance / temps / énergie | | +0,53 % / +0,43 % / +0,56 % |
+| Demi-tours (> 150°, hors giratoire) | 14 | **6, tous à moins de 500 m du départ ou à moins de 120 m de l'arrivée** |
+| Boucles déguisées par des petites rues | 0 | 0 |
+
+- **Auberge Fleurie** : c'est le secteur Motoland. Auberge Fleurie → centre et Boufflers → centre ne coupent plus
+  le terre-plein de la D1001 ; ils font le tour par les giratoires D1001/A28 et D928 (+11 s depuis Boufflers ;
+  +106 s depuis l'Auberge, qui est sur la chaussée montante). Cartes : project-files `maps-pilot/nuit-20dec/abbeville/`.
+- **Auberge Fleurie → Saint-Riquier** : le profil rapide évite désormais le demi-tour en passant par Drucat (D82,
+  +1,9 km, +43 s, 460 m de petite route en plus) ; le profil intelligent passe par la D925 sans petite route
+  (+0,8 km, +53 s). Choix du modèle de temps, pas un défaut.
+- **Les 6 demi-tours restants** sont des départs ou des arrivées sur la chaussée opposée d'une voie séparée
+  (Beauvais rue Jean Mermoz, Béthune, Saint-Quentin, côte de la Justice). Le moteur ne peut pas faire
+  autrement tant que le point d'arrivée est accroché à une seule chaussée.
+- **Défaut trouvé et corrigé (10de5f2a)** : le profil intelligent comparait les durées, alors que la pénalité de
+  demi-tour n'est que dans le poids ; à Beauvais il reprenait un demi-tour que le rapide évitait (-36 s affichées,
+  600 m de rue en moins). La borne de détour compte maintenant 120 s par demi-tour. Effet : 1 trajet sur 124,
+  0 sur les 120 urbains, 0 sur les 244 longs, 13/13 cas permanents.
+
+| Profil intelligent borné vs rapide (jeu de validation) | Distance | Temps | Énergie | Petites routes |
+|---|---|---|---|---|
+| 124 trajets | −0,17 % | +0,55 % | −0,66 % | −16,6 % |
+
+**Proposition non codée : arriver sur l'autre chaussée.** Quand la destination est à quelques mètres d'une voie
+séparée (Béthune : 2 m entre les deux chaussées), le moteur va jusqu'au bout de la bonne chaussée, quitte à faire
+un détour (+52 s, +0,5 km) ou un demi-tour. Accepter aussi la chaussée opposée à moins de 15 m, hors routes à
+chaussées séparées par une barrière (voies rapides), réglerait ces cas et celui d'Arras → Lille. C'est un choix de
+produit (le conducteur doit traverser à pied) : à trancher par Guillaume avant de coder.
+
+## 8. Reste à faire
 
 - Essai sur émulateur puis en voiture (protocole P1, étapes 7-8).
 - Demi-tours par une brèche à double sens : non pénalisés volontairement (risque de faux positifs au départ).

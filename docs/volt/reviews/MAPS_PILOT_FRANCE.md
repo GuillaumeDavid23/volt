@@ -267,6 +267,14 @@ Les 13 « gros écarts » de la première comparaison (jusqu'à 278 km chez OM c
 - Les raccordements avec les zones 3 à 7 (Boufflers → Royan, Strasbourg, Marseille) : à générer sur le PC.
 - La lecture par l'app Android : serveur de test prêt (`maps-pilot/serveur-test/`), essai sur l'émulateur du PC.
 
+### 11.7 Nuit du 19 au 20/12
+
+- Le PC n'a pas pu générer (20 Go libres sur C:, WSL limité à 12 Go, voir `MAPS_PIPELINE_INSTALL.md` §1) ; la
+  génération a repris dans le conteneur cloud : zone 3, puis World/WorldCoasts, puis zones 4 à 7 (état exact
+  dans `PROJECT_STATUS.md` et le message du matin).
+- Recherche : 200 adresses tirées de la Base Adresse Nationale : 56 % en tête sur nos cartes comme sur celles
+  d'Organic Maps ; voir `MAPS_OPEN_DATA_FR.md`.
+
 ## 12. Relief IGN et prévisions d'énergie
 
 **Ce que nos cartes changent.** Le moteur de VoltNav calcule l'énergie d'un itinéraire avec l'altitude stockée dans la carte (section `altitudes`). Organic Maps utilise des données SRTM/ASTER de 30 à 90 m ; nos cartes utilisent l'IGN BD ALTI à 25 m en France (Copernicus GLO-30 au-delà).
@@ -276,6 +284,7 @@ Les 13 « gros écarts » de la première comparaison (jusqu'à 278 km chez OM c
 | Dénivelé positif, 120 trajets de la zone 1 (zones 1 + 2 chargées) | **+17 % en médiane** (p90 +49 %) avec l'IGN | Mesuré |
 | Énergie prévue, mêmes trajets | **+1,6 % en médiane** (p90 +4,6 %) : la descente récupère une partie de la montée | Mesuré |
 | Boufflers → Hesdin, Abbeville, Amiens, Berck | Mêmes itinéraires qu'OM ; dénivelé +4 à +13 %, énergie +0,5 à +3 % (Hesdin : 2,14 contre 2,08 kWh ; Berck : 8,16 contre 8,10 kWh) | Mesuré (moteur, pas voiture) |
+| Jeu de validation distinct (115 trajets identiques sur les deux cartes, 20/12) | Dénivelé positif **+15 %**, énergie prévue **+2,0 %** au total (médiane +1,7 %, p90 6,6 %) | Mesuré |
 | Laquelle est la plus juste | L'IGN est plus fin et sans « marches » de 30 m, donc probablement plus juste, mais seul un relevé réel peut trancher | **À tester** |
 
 **Confrontation avec l'OBD2, prête mais pas faite.** `tools/volt/maps_pipeline/energy_vs_obd.py` calcule, pour une liste de trajets réels (départ, arrivée, kWh mesurés), l'énergie prévue avec les cartes Organic Maps et avec les nôtres, puis l'erreur de chaque prévision (médiane, moyenne des écarts absolus). Il manque les données : aucun trajet n'a encore été enregistré avec l'énergie mesurée par l'OBD2 (le relevé du 17/12 est un relevé à l'arrêt, et le signe du courant n'a été établi que le 18/12). Trajets proposés, aller et retour pour annuler le vent et la pente nette : Boufflers ↔ Hesdin (15 km, +213 m prévus), Boufflers ↔ Abbeville (26 km), Boufflers ↔ Amiens (60 km), Boufflers ↔ Berck (51 km), avec l'énergie OBD2 intégrée (tension × courant) et la température extérieure. L'erreur avant / après se calcule en une commande dès que 6 à 10 trajets sont enregistrés. Les écarts prévus entre les deux cartes (0,5 à 3 %) sont plus petits que l'effet de la température ou du chauffage : il faudra comparer à conditions semblables.

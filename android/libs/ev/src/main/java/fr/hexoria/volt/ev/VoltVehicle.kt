@@ -430,8 +430,11 @@ object VoltVehicle {
             if (trip != null && trip.predictedKwh > 0) {
                 return trip.centralArrivalSocPercent to trip.prudentArrivalSocPercent
             }
+            // No evidence yet (or a typed level still held): the in-trip figure is counted from the level's last
+            // change, so it does not climb while the level does not move; the model's share stays.
+            val shown = trip?.centralArrivalSocPercent?.takeIf { it.isFinite() } ?: central
             val share = est.planningShare(ahead?.firstOrNull() ?: flat) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
-            return central to central - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
+            return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
         }
 
         /** The estimator with the outside temperature of this reading, when reliable and recent. */

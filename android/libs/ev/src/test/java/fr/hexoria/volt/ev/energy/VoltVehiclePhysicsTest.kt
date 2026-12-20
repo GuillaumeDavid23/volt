@@ -86,4 +86,16 @@ class VoltVehiclePhysicsTest {
         assertEquals(measured!!.javaClass, ArrivalEstimate.Ok::class.java)
         assertTrue("$typed", typed is ArrivalEstimate.Low)
     }
+
+    /** 20/12 emulator: a typed 40 % held while driving made the arrival climb (18 → 26 %, then 18 → 20 %). */
+    @Test
+    fun aHeldTypedLevelKeepsTheArrivalWhileDriving() {
+        start(typed(40.0))
+        VoltVehicle.setNavigating(true, 0L)
+        val first = VoltVehicle.arrivalSocPercent(40.0, 2400.0, 0L)!!
+        // 4 minutes at 90 km/h: 6 km driven, the typed level still shown.
+        val later = VoltVehicle.arrivalSocPercent(34.0, 2160.0, 240_000L)!!
+        assertEquals(first, later, 0.3)
+        VoltVehicle.setNavigating(false, 0L)
+    }
 }

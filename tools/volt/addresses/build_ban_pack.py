@@ -60,7 +60,7 @@ def read_rows(paths):
             yield from csv.DictReader(f, delimiter=";")
 
 
-def build(paths, region, out):
+def build(paths, region, out, source_date=None):
     tmp = out + ".tmp"
     if os.path.exists(tmp):
         os.remove(tmp)
@@ -116,11 +116,14 @@ def build(paths, region, out):
     meta = {
         "schema": SCHEMA, "region": region, "kind": "addresses",
         "generated": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
+        # Date of the BAN batch (Last-Modified of the files), not the date of this build.
+        "source_date": source_date,
         "addresses": rows, "streets": len(streets),
         "sources": [{"name": "Base Adresse Nationale", "files": [os.path.basename(p) for p in paths],
                      "license": "Licence Ouverte 2.0", "url": "https://adresse.data.gouv.fr"}],
         "license": "Licence Ouverte 2.0",
         "attribution": "Base Adresse Nationale",
+        "label": "Adresse",
     }
     db.executemany("INSERT INTO meta VALUES (?,?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in meta.items()])
     db.commit()
@@ -140,9 +143,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--region", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--source-date", required=True, help="BAN batch date (Last-Modified), YYYY-MM-DD")
     ap.add_argument("files", nargs="+")
     a = ap.parse_args()
-    meta = build(a.files, a.region, a.out)
+    meta = build(a.files, a.region, a.out, a.source_date)
     print(json.dumps(meta, ensure_ascii=False))
 
 

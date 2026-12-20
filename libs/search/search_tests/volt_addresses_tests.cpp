@@ -1,0 +1,250 @@
+#include "testing/testing.hpp"
+
+#include "search/result.hpp"
+#include "search/volt/addresses.hpp"
+#include "search/volt/places.hpp"
+#include "search/volt/places_merge.hpp"
+
+#include "platform/platform.hpp"
+
+#include "geometry/distance_on_sphere.hpp"
+#include "geometry/mercator.hpp"
+
+#include "base/file_name_utils.hpp"
+#include "base/string_utils.hpp"
+
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include <sqlite3.h>
+
+namespace volt_addresses_tests
+{
+using namespace search;
+using namespace search::volt;
+
+void ExecSql(sqlite3 * db, std::string const & sql)
+{
+  char * err = nullptr;
+  TEST_EQUAL(sqlite3_exec(db, sql.c_str(), nullptr, nullptr, &err), SQLITE_OK, (err ? err : ""));
+}
+
+void PutLE(std::string & out, uint64_t v, size_t bytes)
+{
+  for (size_t i = 0; i < bytes; ++i)
+    out += static_cast<char>((v >> (8 * i)) & 0xFF);
+}
+
+struct Num
+{
+  uint32_t m_number;
+  uint16_t m_rep;
+  uint8_t m_pos;
+  double m_lat, m_lon;
+};
+
+std::string Blob(std::vector<Num> const & nums)
+{
+  std::string b;
+  for (auto const & n : nums)
+  {
+    PutLE(b, n.m_number, 4);
+    PutLE(b, n.m_rep, 2);
+    PutLE(b, n.m_pos, 1);
+    PutLE(b, static_cast<uint32_t>(static_cast<int32_t>(std::lround(n.m_lat * 1e6))), 4);
+    PutLE(b, static_cast<uint32_t>(static_cast<int32_t>(std::lround(n.m_lon * 1e6))), 4);
+  }
+  return b;
+}
+
+// A pack with the schema written by tools/volt/addresses/build_ban_pack.py.
+std::string MakeAddressPack()
+{
+  std::string const path = base::JoinPath(GetPlatform().TmpDir(), "volt_addresses_test.sqlite");
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  ExecSql(db, R"(
+    CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE street(id INTEGER PRIMARY KEY, voie TEXT, name TEXT, lieu_dit TEXT, city TEXT, old_city TEXT,
+                        insee TEXT, postcode TEXT, lat INTEGER, lon INTEGER, numbers INTEGER, nums BLOB);
+    CREATE TABLE rep(id INTEGER PRIMARY KEY, rep TEXT);
+    CREATE VIRTUAL TABLE fts USING fts5(names, city, content='', prefix='2 3',
+                                        tokenize='unicode61 remove_diacritics 2');
+    INSERT INTO meta VALUES ('schema', '1'), ('kind', '"addresses"'), ('region', '"FR-80"'),
+                            ('generated', '"2026-12-20T14:00:00+00:00"'), ('attribution', '"Base Adresse Nationale"'),
+                            ('label', '"Adresse"'), ('addresses', '4');
+    INSERT INTO rep VALUES (1, 'bis');
+    INSERT INTO fts(rowid, names, city) VALUES (1, 'chaussee saint pierre', 'amiens 80000'),
+      (2, 'rue de la mairie', 'pende 80230'), (3, 'rue de la mare', 'pende 80230'),
+      (4, 'avenue du general leclerc', 'abbeville 80100');
+  )");
+  sqlite3_stmt * st = nullptr;
+  TEST_EQUAL(sqlite3_prepare_v2(db, "INSERT INTO street VALUES (?1, ?2, ?3, NULL, ?4, NULL, ?5, ?6, 0, 0, ?7, ?8)", -1,
+                                &st, nullptr),
+             SQLITE_OK, ());
+  auto const add = [&](int id, char const * voie, char const * name, char const * city, char const * cp,
+                       std::vector<Num> const & nums)
+  {
+    auto const blob = Blob(nums);
+    sqlite3_bind_int(st, 1, id);
+    sqlite3_bind_text(st, 2, voie, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, name, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 4, city, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 5, "80000", -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 6, cp, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 7, static_cast<int>(nums.size()));
+    sqlite3_bind_blob(st, 8, blob.data(), static_cast<int>(blob.size()), SQLITE_TRANSIENT);
+    TEST_EQUAL(sqlite3_step(st), SQLITE_DONE, ());
+    sqlite3_reset(st);
+  };
+  add(1, "80021_1234", "Chaussée Saint-Pierre", "Amiens", "80000",
+      {{56, 0, 5, 49.8990, 2.3050}, {56, 1, 1, 49.8992, 2.3052}, {58, 0, 1, 49.8994, 2.3054}});
+  add(2, "80613_0010", "Rue de la Mairie", "Pendé", "80230", {{1, 0, 1, 50.1600, 1.5900}});
+  add(3, "80613_0020", "Rue de la Mare", "Pendé", "80230", {{1, 0, 1, 50.1650, 1.5950}});
+  add(4, "80001_0100", "Avenue du Général Leclerc", "Abbeville", "80100", {{12, 0, 1, 50.1050, 1.8350}});
+  sqlite3_finalize(st);
+  sqlite3_close(db);
+  return path;
+}
+
+struct AddressFixture
+{
+  AddressFixture() : m_path(MakeAddressPack())
+  {
+    AddressIndex::Instance().Clear();
+    TEST(AddressIndex::Instance().AddPack(m_path), ());
+  }
+  ~AddressFixture()
+  {
+    AddressIndex::Instance().Clear();
+    std::remove(m_path.c_str());
+  }
+  std::string m_path;
+};
+
+UNIT_TEST(VoltAddresses_ParseNumberRepPostcode)
+{
+  auto q = ParseAddressQuery("12 bis av. du Gal Leclerc 80100");
+  TEST_EQUAL(q.m_number, 12u, ());
+  TEST_EQUAL(q.m_rep, "bis", ());
+  TEST_EQUAL(q.m_postcode, "80100", ());
+  TEST_EQUAL(q.m_words, std::vector<std::string>({"avenue", "du", "general", "leclerc"}), ());
+
+  q = ParseAddressQuery("Rue de la Mairie 3b, Pendé");
+  TEST_EQUAL(q.m_number, 3u, ());
+  TEST_EQUAL(q.m_rep, "b", ());
+  TEST_EQUAL(q.m_words, std::vector<std::string>({"rue", "de", "la", "mairie", "pende"}), ());
+}
+
+UNIT_CLASS_TEST(AddressFixture, VoltAddresses_NumberRepAndEntrance)
+{
+  auto res = AddressIndex::Instance().Search("56 Chaussée Saint-Pierre, Amiens", std::nullopt, 5);
+  TEST(!res.empty(), ());
+  TEST(res[0].m_numberFound, ());
+  TEST_EQUAL(res[0].m_numberText, "56", ());
+  // The plain 56 (a dwelling), not 56 bis.
+  TEST_ALMOST_EQUAL_ABS(res[0].m_latLon.m_lat, 49.8990, 1e-6, ());
+  TEST_EQUAL(res[0].m_banId, "80021_1234_00056", ());
+
+  res = AddressIndex::Instance().Search("56 bis chaussee st pierre amiens", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_numberText, "56 bis", ());
+  TEST_EQUAL(res[0].m_positionType, 1, ());
+  TEST_EQUAL(res[0].m_banId, "80021_1234_00056_bis", ());
+}
+
+UNIT_CLASS_TEST(AddressFixture, VoltAddresses_TypoAbbreviationPostcodeNumberAfter)
+{
+  auto res = AddressIndex::Instance().Search("1 Rue de la Mairei, Pendé", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_street, "Rue de la Mairie", ());
+  res = AddressIndex::Instance().Search("12 av gal leclerc 80100", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_street, "Avenue du Général Leclerc", ());
+  TEST(res[0].m_numberFound, ());
+  res = AddressIndex::Instance().Search("Chaussée Saint-Pierre 58 Amiens", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_numberText, "58", ());
+}
+
+UNIT_CLASS_TEST(AddressFixture, VoltAddresses_UnknownNumberIsNeverTheAddress)
+{
+  auto const res = AddressIndex::Instance().Search("999 Chaussée Saint-Pierre Amiens", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_street, "Chaussée Saint-Pierre", ());
+  TEST(!res[0].m_numberFound, ());
+  TEST(res[0].m_numberText.empty(), ());
+
+  // A street without its number is not merged: the native search shows the street itself.
+  Results results;
+  MergeAddresses(res, results);
+  TEST_EQUAL(results.GetCount(), 0, ());
+}
+
+UNIT_CLASS_TEST(AddressFixture, VoltAddresses_MergedFirstUnlessTheMapHasIt)
+{
+  auto const res = AddressIndex::Instance().Search("56 Chaussée Saint-Pierre Amiens", std::nullopt, 5);
+  Results results;
+  results.AddResult(Result(mercator::FromLatLon(49.95, 2.35), "Chaussée Saint-Pierre"));
+  MergeAddresses(res, results);
+  TEST_GREATER_OR_EQUAL(results.GetCount(), 2, ());
+  TEST_EQUAL(results[0].GetString(), "56 Chaussée Saint-Pierre", ());
+  TEST_EQUAL(results[0].GetResultType(), Result::Type::VoltPlace, ());
+  TEST_EQUAL(results[0].GetAddress(), "80000 Amiens", ());
+
+  // The map already has this house number: no second copy.
+  Results withHouse;
+  withHouse.AddResult(Result(mercator::FromLatLon(49.89901, 2.30501), "Chaussée Saint-Pierre, 56"));
+  MergeAddresses(res, withHouse);
+  TEST_EQUAL(withHouse[0].GetString(), "Chaussée Saint-Pierre, 56", ());
+}
+
+UNIT_TEST(VoltAddresses_AnAddressPackIsNotAPlacesPack)
+{
+  auto const path = MakeAddressPack();
+  TEST(!PlacesIndex::Instance().AddPack(path), ());
+  std::remove(path.c_str());
+}
+
+// Bench on a real pack: VOLT_ADDRESS_PACK=<pack.sqlite> VOLT_ADDRESS_SCENARIOS=<bench.tsv>.
+UNIT_TEST(VoltAddresses_RealPackBench)
+{
+  char const * pack = std::getenv("VOLT_ADDRESS_PACK");
+  char const * tsv = std::getenv("VOLT_ADDRESS_SCENARIOS");
+  if (!pack || !tsv)
+    return;
+  auto & index = AddressIndex::Instance();
+  index.Clear();
+  TEST(index.AddPack(pack), ());
+  std::ifstream in(tsv);
+  std::string line;
+  size_t n = 0, top1 = 0, top5 = 0;
+  std::vector<double> ms;
+  while (std::getline(in, line))
+  {
+    if (line.empty() || line[0] == '#')
+      continue;
+    auto const f = strings::Tokenize<std::string>(line, "\t");
+    double ulat, ulon, elat, elon, radius;
+    TEST(strings::to_double(f[3], ulat) && strings::to_double(f[4], ulon) && strings::to_double(f[6], elat) &&
+             strings::to_double(f[7], elon) && strings::to_double(f[8], radius),
+         (line));
+    auto const t0 = std::chrono::steady_clock::now();
+    auto const res = index.Search(f[2], ms::LatLon(ulat, ulon), 5);
+    ms.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+    std::optional<size_t> rank;
+    for (size_t i = 0; i < res.size() && !rank; ++i)
+      if (ms::DistanceOnEarth(res[i].m_latLon, ms::LatLon(elat, elon)) <= radius)
+        rank = i + 1;
+    ++n;
+    top1 += rank == 1u;
+    top5 += rank && *rank <= 5;
+    if (rank != 1u)
+      LOG(LINFO, ("MISS", f[0], f[2], res.empty() ? "-" : res[0].m_street + " " + res[0].m_city));
+  }
+  std::sort(ms.begin(), ms.end());
+  LOG(LINFO, (n, "addresses, top1", top1, "top5", top5, "p50 ms", ms[ms.size() / 2], "p95 ms", ms[ms.size() * 95 / 100],
+              "max ms", ms.back()));
+  index.Clear();
+}
+}  // namespace volt_addresses_tests

@@ -258,6 +258,8 @@ bool Pack::Load(std::string const & path)
         m_attribution = value;
       else if (key == "unverified_label")
         m_unverifiedLabel = value;
+      else if (key == "kind" && value != "places")
+        schema = -1;  // An address pack (ADDRESS_PACK_FORMAT.md) in the same folder.
     }
   }
   if (schema != kSchemaVersion || m_region.empty())

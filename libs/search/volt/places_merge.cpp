@@ -99,5 +99,37 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     ++added;
   }
 }
+Result MakeResult(AddressMatch const & a)
+{
+  Result r(mercator::FromLatLon(a.m_latLon), a.m_numberText + " " + a.m_street);
+  r.SetType(Result::Type::VoltPlace);
+  std::string address = a.m_city;
+  if (!a.m_postcode.empty())
+    address = std::string(strings::Tokenize(a.m_postcode, " ").front()) + " " + address;
+  r.SetAddress(std::move(address));
+  r.SetVoltPlaceDescription(std::string(a.m_label));
+  return r;
+}
+
+void MergeAddresses(std::vector<AddressMatch> const & addresses, Results & results)
+{
+  size_t added = 0;
+  for (auto const & a : addresses)
+  {
+    if (added >= kMaxAddressesInResults)
+      break;
+    if (!a.m_numberFound || a.m_coverage < kMinAddressCoverage)
+      continue;
+    bool const known = std::any_of(results.begin(), results.end(), [&a](Result const & r)
+    {
+      return r.HasPoint() && !r.IsSuggest() &&
+             ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), a.m_latLon) <= kSameAddressDistanceM;
+    });
+    if (known)
+      continue;
+    results.InsertResultAt(added, MakeResult(a));
+    ++added;
+  }
+}
 }  // namespace volt
 }  // namespace search

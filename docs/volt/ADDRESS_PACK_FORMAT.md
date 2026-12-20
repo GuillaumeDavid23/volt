@@ -6,7 +6,7 @@ Un paquet d'adresses est un fichier SQLite par zone (`addresses-<ZONE>.sqlite`, 
 
 | Table | Colonnes | Rôle |
 |---|---|---|
-| `meta` | `key`, `value` (JSON) | `schema` = 1, `kind` = `addresses`, `region`, `generated` (UTC, date du lot et non date de vérification des adresses), `addresses`, `streets`, `sources` (fichiers, licence, URL), `license`, `attribution` |
+| `meta` | `key`, `value` (JSON) | `schema` = 1, `kind` = `addresses`, `region`, `generated` (UTC, date de construction du pack), `source_date` (date du lot BAN, en-tête Last-Modified des fichiers ; ni l'une ni l'autre n'est une date de vérification sur le terrain), `label`, `addresses`, `streets`, `sources` (fichiers, licence, URL), `license`, `attribution` |
 | `street` | `id`, `voie` (identifiant FANTOIR de la BAN, vide s'il manque), `name`, `lieu_dit`, `city`, `old_city` (commune déléguée), `insee`, `postcode` (codes séparés par des espaces), `lat`, `lon` (centre des numéros, micro-degrés), `numbers`, `nums` | Une voie ou un lieu-dit d'une commune |
 | `rep` | `id`, `rep` | Indices de répétition tels qu'écrits dans la BAN (`bis`, `ter`, `a`…) |
 | `fts` | FTS5 sans contenu `names`, `city` | `names` : nom de la voie, alias, lieux-dits ; `city` : commune, commune déléguée, codes postaux. Texte replié comme les paquets de lieux, et types de voie abrégés dépliés (`av` → `avenue`, `bd` → `boulevard`…). Préfixes 2 et 3 |

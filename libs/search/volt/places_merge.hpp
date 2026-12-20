@@ -1,6 +1,7 @@
 #pragma once
 
 #include "search/result.hpp"
+#include "search/volt/addresses.hpp"
 #include "search/volt/places.hpp"
 
 #include "geometry/point2d.hpp"
@@ -28,5 +29,14 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
 
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
                  std::optional<m2::PointD> const & pivot, Results & results);
+// Address pack results (docs/volt/ADDRESS_PACK_FORMAT.md): only a found house number whose street and commune
+// explain the query is merged, first, unless a native result already sits on that address. A street match without
+// its number is left to the native search, which knows the streets.
+size_t constexpr kMaxAddressesInResults = 2;
+double constexpr kMinAddressCoverage = 0.8;
+double constexpr kSameAddressDistanceM = 25.0;
+
+Result MakeResult(AddressMatch const & address);
+void MergeAddresses(std::vector<AddressMatch> const & addresses, Results & results);
 }  // namespace volt
 }  // namespace search

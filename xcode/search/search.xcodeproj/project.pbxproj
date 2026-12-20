@@ -121,7 +121,9 @@
 		40EAD7E02329310B0025013B /* postcode_points.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 40EAD7DE2329310B0025013B /* postcode_points.cpp */; };
 		44A871BA2A1F917400A80D62 /* utm_mgrs_coords_match.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44A871B82A1F917400A80D62 /* utm_mgrs_coords_match.cpp */; };
 		44A871BB2A1F917400A80D62 /* utm_mgrs_coords_match.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 44A871B92A1F917400A80D62 /* utm_mgrs_coords_match.hpp */; };
+		F0E1A5D0C0DE0A11A0000001 /* addresses.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E1A5D0C0DE0A11A0000003 /* addresses.cpp */; };
 		F0E196DAB4329EFC9B2038B3 /* places.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E1723ED592AF20231A94B8 /* places.cpp */; };
+		F0E1A5D0C0DE0A11A0000002 /* addresses.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */; };
 		F0E1B7EB797EB53A61C3F171 /* places.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E11E06BA4C6D5D247175C3 /* places.hpp */; };
 		F0E16FE16550B8783841970D /* places_merge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E164328211BB90F603B658 /* places_merge.cpp */; };
 		F0E1466394DFD7C0E6467A77 /* places_merge.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1C8C9060A30D74163D81A /* places_merge.hpp */; };
@@ -395,7 +397,9 @@
 		40EAD7E1232931410025013B /* postcode_points_tests.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = postcode_points_tests.cpp; sourceTree = "<group>"; };
 		44A871B82A1F917400A80D62 /* utm_mgrs_coords_match.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = utm_mgrs_coords_match.cpp; sourceTree = "<group>"; };
 		44A871B92A1F917400A80D62 /* utm_mgrs_coords_match.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = utm_mgrs_coords_match.hpp; sourceTree = "<group>"; };
+		F0E1A5D0C0DE0A11A0000003 /* addresses.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/addresses.cpp; sourceTree = "<group>"; };
 		F0E1723ED592AF20231A94B8 /* places.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/places.cpp; sourceTree = "<group>"; };
+		F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/addresses.hpp; sourceTree = "<group>"; };
 		F0E11E06BA4C6D5D247175C3 /* places.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/places.hpp; sourceTree = "<group>"; };
 		F0E164328211BB90F603B658 /* places_merge.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/places_merge.cpp; sourceTree = "<group>"; };
 		F0E1C8C9060A30D74163D81A /* places_merge.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/places_merge.hpp; sourceTree = "<group>"; };
@@ -856,7 +860,9 @@
 				3461C9A11D79949600E6E6F5 /* utils.hpp */,
 				44A871B82A1F917400A80D62 /* utm_mgrs_coords_match.cpp */,
 				44A871B92A1F917400A80D62 /* utm_mgrs_coords_match.hpp */,
+				F0E1A5D0C0DE0A11A0000003 /* addresses.cpp */,
 				F0E1723ED592AF20231A94B8 /* places.cpp */,
+				F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */,
 				F0E11E06BA4C6D5D247175C3 /* places.hpp */,
 				F0E164328211BB90F603B658 /* places_merge.cpp */,
 				F0E1C8C9060A30D74163D81A /* places_merge.hpp */,
@@ -933,6 +939,7 @@
 				0810EC371D6D9D2E00ABFEE7 /* displayed_categories.hpp in Headers */,
 				347F332A1C4540A8009758CC /* search_index_values.hpp in Headers */,
 				44A871BB2A1F917400A80D62 /* utm_mgrs_coords_match.hpp in Headers */,
+				F0E1A5D0C0DE0A11A0000002 /* addresses.hpp in Headers */,
 				F0E1B7EB797EB53A61C3F171 /* places.hpp in Headers */,
 				F0E1466394DFD7C0E6467A77 /* places_merge.hpp in Headers */,
 				39BBC13C1F9FD65C009D1687 /* highlighting.hpp in Headers */,
@@ -1220,6 +1227,7 @@
 				39AEF84C1FB45D7800943FC9 /* feature_loader.cpp in Sources */,
 				3441CE521CFC1D7000CF30D4 /* query_params.cpp in Sources */,
 				44A871BA2A1F917400A80D62 /* utm_mgrs_coords_match.cpp in Sources */,
+				F0E1A5D0C0DE0A11A0000001 /* addresses.cpp in Sources */,
 				F0E196DAB4329EFC9B2038B3 /* places.cpp in Sources */,
 				F0E16FE16550B8783841970D /* places_merge.cpp in Sources */,
 				670F88741CE4C032003F68BA /* types_skipper.cpp in Sources */,

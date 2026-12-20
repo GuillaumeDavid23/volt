@@ -583,16 +583,31 @@ void Processor::Search(SearchParams params)
   SetQuery(params.m_query, params.m_categorialRequest);
   SetViewport(viewport);
 
-  // VoltNav: results of the offline Places packs, merged into the native results (search/volt/places_merge.hpp).
-  if (params.m_mode == Mode::Everywhere && !volt::PlacesIndex::Instance().IsEmpty())
+  // VoltNav: results of the offline Places and address packs, merged into the native results
+  // (search/volt/places_merge.hpp). Each pack search runs once per query, at the first emit.
+  bool const hasPlaces = !volt::PlacesIndex::Instance().IsEmpty();
+  bool const hasAddresses = !volt::AddressIndex::Instance().IsEmpty();
+  if (params.m_mode == Mode::Everywhere && (hasPlaces || hasAddresses))
   {
     auto const pivot = GetPivotPoint(false /* viewportSearch */);
     auto places = std::make_shared<std::optional<std::vector<volt::ScoredPlace>>>();
-    m_emitter.SetMerger([query = params.m_query, pivot, places](Results & results)
+    auto addresses = std::make_shared<std::optional<std::vector<volt::AddressMatch>>>();
+    m_emitter.SetMerger([query = params.m_query, pivot, places, addresses, hasPlaces, hasAddresses](Results & results)
     {
-      if (!*places)
-        *places = volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 3 * volt::kMaxPlacesInResults);
-      volt::MergePlaces(query, **places, pivot, results);
+      if (hasPlaces)
+      {
+        if (!*places)
+          *places =
+              volt::PlacesIndex::Instance().Search(query, mercator::ToLatLon(pivot), 3 * volt::kMaxPlacesInResults);
+        volt::MergePlaces(query, **places, pivot, results);
+      }
+      if (hasAddresses)
+      {
+        if (!*addresses)
+          *addresses =
+              volt::AddressIndex::Instance().Search(query, mercator::ToLatLon(pivot), 2 * volt::kMaxAddressesInResults);
+        volt::MergeAddresses(**addresses, results);
+      }
     });
   }
 

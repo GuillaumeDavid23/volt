@@ -83,7 +83,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 ## 6. Décisions en attente de Guillaume
 
 - **PC** : disque C: presque plein (5,4 Go libres, disque virtuel WSL de 275 Go non compacté) ; compacter (arrêt de WSL et Docker) ou créer un disque ext4 sur D: pour les cartes (recommandation du fil Maps).
-- **Pompe à chaleur de la e-208** : oui ou non (les sources se contredisent ; environ 1 point d'écart par trajet en hiver).
+- ~~Pompe à chaleur de la e-208~~ : **non** (Guillaume, 20/12). Choix « Chauffage de l'habitacle » ajouté dans Garage > Modifier ; à régler sur « Sans pompe à chaleur » sur le S26.
 - Saisie de la charge (passagers, bagages) dans la 4.6 : facteur absent du modèle.
 
 - D3 (réserve par tronçon au lieu du relèvement global) et D5 (seuil de l'appoint final, touche Hesdin) : changements d'algorithme.

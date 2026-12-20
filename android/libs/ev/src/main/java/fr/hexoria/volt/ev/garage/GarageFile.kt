@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.energy.EnergyEngine
+import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.CalibrationSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.MiniJson
@@ -100,6 +101,7 @@ object GarageFile {
         tariffsJson(v.tariffs)
         field("obdAdapter", v.obdAdapter)
         field("obdProfileId", v.obdProfileId)
+        field("heater", v.heater?.name)
         if (v.chargeChoice != ChargeChoicePrefs()) chargeChoiceJson(v.chargeChoice)
         if (v.learned.trips > 0 || v.learned.legacyFactor != null) learnedJson(v.learned)
         append('}')
@@ -195,6 +197,7 @@ object GarageFile {
             obdProfileId = m["obdProfileId"] as? String,
             learned = (m["learned"] as? Map<*, *>)?.let(::learned) ?: LearnedConsumption(),
             chargeChoice = (m["chargeChoice"] as? Map<*, *>)?.let(::chargeChoice) ?: ChargeChoicePrefs(),
+            heater = (m["heater"] as? String)?.let { enumOrNull<HeaterKind>(it) },
         )
     }
 

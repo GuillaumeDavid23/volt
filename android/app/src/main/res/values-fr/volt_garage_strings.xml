@@ -185,4 +185,8 @@
   <string name="volt_garage_learning_high">élevée</string>
   <string name="volt_garage_learning_reset">Réinitialiser l\'apprentissage</string>
   <string name="volt_garage_learning_reset_confirm">Oublier ce que VoltNav a appris sur la consommation de %1$s ? Les estimations reviennent au modèle.</string>
+  <string name="volt_garage_heater_title">Chauffage de l\'habitacle</string>
+  <string name="volt_garage_heater_unknown">Je ne sais pas</string>
+  <string name="volt_garage_heater_pump">Pompe à chaleur</string>
+  <string name="volt_garage_heater_resistive">Sans pompe à chaleur</string>
 </resources>

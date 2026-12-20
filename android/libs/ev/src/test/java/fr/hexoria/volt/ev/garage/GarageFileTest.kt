@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.nio.file.Files
@@ -16,6 +17,7 @@ class GarageFileTest {
         name = "Kona \"famille\"",
         year = 2024,
         obdAdapter = "11:22:33:44:55:66",
+        heater = HeaterKind.RESISTIVE,
         learned = LearnedConsumption(factor = 1.08, trips = 3, km = 212.5, measured = true),
         tollClass = Sourced.manual(TollClass.CLASS_1),
         tariffs = EnergyTariffs(
@@ -53,6 +55,13 @@ class GarageFileTest {
         assertEquals(kona.battery!!.consumptionWhKm, b.consumptionWhKm)
         assertEquals(kona.battery!!.connectors, b.connectors)
         assertEquals(kona.battery!!.dcCurve!!.value.points, b.dcCurve!!.value.points)
+    }
+
+    @Test
+    fun aHeaterNotGivenStaysUnset() {
+        val back = GarageFile.parse(GarageFile.toJson(Garage().put(van)))
+        assertEquals(null, back.vehicle("van")!!.heater)
+        assertTrue(!GarageFile.toJson(Garage().put(van)).contains("heater"))
     }
 
     @Test

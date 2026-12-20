@@ -98,7 +98,7 @@ Pour un tronçon de longueur L, vitesse v (routeur), dénivelé Δh, durée t = 
 | η traction / récupération | 0,89 / 0,70 (2.0 : 0,85) | 0,97 onduleur × 0,95 moteur × 0,97 réducteur, ordres de grandeur publiés | idem |
 | Pertes à faible charge P₀ | 1,17 kW | **calée** pour retrouver la consommation WLTP officielle côté batterie (ev-database : 136 Wh/km TEL, 139 TEH) sur les quatre phases WLTC à 23 °C ; Kona 0,75 kW sur 128 Wh/km | 1,17 kW (prudent) |
 | Récupération max | 50 kW | hypothèse prudente (non publiée) | 50 kW |
-| Chauffage | **inconnu** (moyenne résistif / pompe) depuis la 2.1 | ev-database 1168 la dit « standard », fiches-auto.fr (e-208 2019) « en option » : les sources se contredisent — **à confirmer sur la voiture de Guillaume** (réglage à venir) | résistif |
+| Chauffage | **inconnu** (moyenne résistif / pompe) depuis la 2.1 | ev-database 1168 la dit « standard », fiches-auto.fr (e-208 2019) « en option » : les sources se contredisent — réglable par véhicule dans **Garage > Modifier** (« Chauffage de l'habitacle » : je ne sais pas / pompe à chaleur / sans pompe à chaleur, `GarageVehicle.heater`, null = valeur du catalogue) ; la e-208 de Guillaume n'en a pas (20/12) | résistif |
 | Auxiliaires, pertes habitacle, mise en température | 0,25 kW, 0,08 kW/°C, 0,025 kWh/°C | ordres de grandeur, documentés dans `VehicleEnergyParams` | idem |
 
 Fiches par véhicule (chaque paramètre avec sa source et son statut, hypothèses, modèle contre références par vitesse et température) : [`vehicles/PEUGEOT_E208_2020.md`](vehicles/PEUGEOT_E208_2020.md), [`vehicles/KONA_SX2_48.md`](vehicles/KONA_SX2_48.md). Test `ReferenceConsumptionTest`.
@@ -182,7 +182,7 @@ Nouveaux tests JVM (`libs/ev/src/test/.../energy/`) : physique (somme des contri
 
 ## 8. Points ouverts
 
-1. Confirmer la distance réelle Boufflers → Lidl Hesdin et le type de chauffage de la e-208 de Guillaume (pompe à chaleur ou résistif : 6,0 contre 7,1 points).
+1. Confirmer la distance réelle Boufflers → Lidl Hesdin et ~~le type de chauffage de la e-208 de Guillaume~~ : résistif (sans pompe à chaleur, réponse du 20/12, réglé dans le Garage).
 2. Valider sur route : relever pour chaque trajet départ, arrivée, distance, température ; comparer avec `EnergyReport`.
 3. ~~Brancher le compteur d'énergie OBD2~~ fait le 17/12 : `MeasuredEnergySource` (énergie dérivée U × I, nulle tant que le signe du courant est inconnu) est posé sur `VoltVehicle.tripEnergy.meter` par `VoltSetup` quand l'OBD2 est actif. Le signe n'étant établi qu'en cours de trajet (`CurrentSignDetector`, 2 points de baisse et 5 min de mesure), le premier tronçon se compte toujours sur la baisse de SOC ; dès que le compteur répond (couverture ≥ 80 %), ce tronçon est clos et le compteur prend le relais (`InTripEnergy`, test `MeasuredEnergyInTripTest`). Le rapport du moteur alimente le laboratoire énergétique (`EnergyLabViews`). Non essayé en voiture.
 4. La prévision météo n'arrive qu'après le premier plan d'un itinéraire jamais vu : le plan suivant (ou le recalcul en navigation) l'utilise. Replanifier à l'arrivée de la météo reste à décider (risque de clignotement).

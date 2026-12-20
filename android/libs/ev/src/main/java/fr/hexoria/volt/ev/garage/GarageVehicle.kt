@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
 
@@ -121,6 +122,11 @@ data class GarageVehicle(
     val learned: LearnedConsumption = LearnedConsumption(),
     /** How the charge planner picks chargers for this vehicle; the default needs no configuration. */
     val chargeChoice: ChargeChoicePrefs = ChargeChoicePrefs(),
+    /**
+     * Cabin heating as the driver gave it in the Garage (heat pump or not); null: not asked, the catalogue's value
+     * ([fr.hexoria.volt.ev.energy.EnergyParamsCatalog]) stays, UNKNOWN for a model sold with and without one.
+     */
+    val heater: HeaterKind? = null,
 ) {
     init {
         require(id.isNotBlank()) { "Vehicle id is blank" }

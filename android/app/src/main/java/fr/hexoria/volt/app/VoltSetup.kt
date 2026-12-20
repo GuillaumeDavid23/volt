@@ -202,7 +202,7 @@ object VoltSetup {
         // Physics engine (energy-2.x): a factor learned against the Alpha 1-3 model is kept for reference only
         // (LearnedConsumption.forEngine), the empty garage's Alpha 2 factor is not applied either.
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
-        val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId)
+        val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)
         VoltVehicle.useEnergyModel(params, knowledge)
         // Saved once in the new format, the old factor kept in legacyFactor (start runs on the main thread).
         if (vehicle != null && knowledge != vehicle.learned) VoltGarage.recordLearning(app, vehicle.id, knowledge)

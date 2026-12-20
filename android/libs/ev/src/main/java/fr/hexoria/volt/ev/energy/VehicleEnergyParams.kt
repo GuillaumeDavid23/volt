@@ -157,7 +157,13 @@ object EnergyParamsCatalog {
      * marked [ParamOrigin.CLASS_DEFAULT].
      */
     @JvmStatic
-    fun forProfile(profile: VehicleProfile, catalogId: String? = null): VehicleEnergyParams =
+    fun forProfile(
+        profile: VehicleProfile,
+        catalogId: String? = null,
+        heater: HeaterKind? = null,
+    ): VehicleEnergyParams = catalogued(profile, catalogId).let { if (heater == null) it else it.copy(heater = heater) }
+
+    private fun catalogued(profile: VehicleProfile, catalogId: String?): VehicleEnergyParams =
         when (catalogId ?: profile.id) {
             VehicleProfile.PEUGEOT_E208_2020.id -> PEUGEOT_E208_2020.copy(massKg = profile.massKg)
 

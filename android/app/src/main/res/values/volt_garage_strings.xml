@@ -189,4 +189,13 @@
   <string name="volt_garage_learning_high">high</string>
   <string name="volt_garage_learning_reset">Reset learning</string>
   <string name="volt_garage_learning_reset_confirm">Forget what VoltNav learned about the consumption of %1$s? Estimates go back to the model.</string>
+  <string name="volt_garage_heater_title">Cabin heating</string>
+  <string name="volt_garage_heater_unknown">I don\'t know</string>
+  <string name="volt_garage_heater_pump">Heat pump</string>
+  <string name="volt_garage_heater_resistive">No heat pump</string>
+  <string-array name="volt_garage_heater_entries">
+    <item>@string/volt_garage_heater_unknown</item>
+    <item>@string/volt_garage_heater_pump</item>
+    <item>@string/volt_garage_heater_resistive</item>
+  </string-array>
 </resources>

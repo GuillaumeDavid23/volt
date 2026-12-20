@@ -24,6 +24,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.app.ui.VoltVehiclePicker
 import fr.hexoria.volt.ev.VoltVehicle
+import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.garage.FuelType
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageEntries
@@ -272,6 +273,7 @@ class VoltGarageFragment : Fragment() {
         }
         val dc = b?.let { field(form, label(R.string.volt_garage_edit_dc, it.maxDcKw), it.maxDcKw?.value) }
         val ac = b?.let { field(form, label(R.string.volt_garage_edit_ac, it.maxAcKw), it.maxAcKw?.value) }
+        val heater = b?.let { heater(form, vehicle) }
         if (b != null) learning(form, vehicle)
         val liters = vehicle.fuel?.let {
             field(
@@ -285,7 +287,8 @@ class VoltGarageFragment : Fragment() {
             .setView(android.widget.ScrollView(ctx).apply { addView(form) })
             .setPositiveButton(R.string.ok) { _, _ ->
                 val label = name.text.toString().trim().ifEmpty { vehicle.name }
-                val fixed = vehicle.copy(name = label).corrected(
+                val heating = if (heater == null) vehicle.heater else HEATER_CHOICES[heater.selectedItemPosition]
+                val fixed = vehicle.copy(name = label, heater = heating).corrected(
                     usableKwh = capacity?.let(::decimal),
                     consumptionWhKm = consumption?.let(::decimal)?.times(WH_KM_PER_KWH_100KM),
                     maxDcKw = dc?.let(::decimal),
@@ -301,6 +304,28 @@ class VoltGarageFragment : Fragment() {
                     ?.let { fr.hexoria.volt.app.ui.VoltTariffsDialog.show(ctx, it) { render() } }
             }
             .show()
+    }
+
+    /** Heat pump or not: the driver's answer replaces the catalogue (UNKNOWN for the e-208, sold with or without). */
+    private fun heater(form: LinearLayout, vehicle: GarageVehicle): Spinner {
+        val ctx = form.context
+        form.addView(
+            TextView(ctx).apply {
+                text = getString(R.string.volt_garage_heater_title)
+                setTextAppearance(R.style.Volt_TextAppearance_Label)
+                setPadding(0, resources.getDimensionPixelSize(R.dimen.volt_space_l), 0, 0)
+            },
+        )
+        val spinner = Spinner(ctx).apply {
+            adapter = android.widget.ArrayAdapter.createFromResource(
+                ctx,
+                R.array.volt_garage_heater_entries,
+                android.R.layout.simple_spinner_dropdown_item,
+            )
+            setSelection(HEATER_CHOICES.indexOf(vehicle.heater).coerceAtLeast(0))
+        }
+        form.addView(spinner)
+        return spinner
     }
 
     /**
@@ -408,6 +433,9 @@ class VoltGarageFragment : Fragment() {
         private val ENERGIES = listOf(Powertrain.ELECTRIC, Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID)
 
         private const val PERCENT = 100
+
+        /** Rows of volt_garage_heater_entries: not given, heat pump, resistive. */
+        private val HEATER_CHOICES = listOf(null, HeaterKind.HEAT_PUMP, HeaterKind.RESISTIVE)
 
         @JvmStatic
         fun confidenceLabel(c: LearningConfidence): Int = when (c) {

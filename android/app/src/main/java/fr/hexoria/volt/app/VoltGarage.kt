@@ -72,7 +72,8 @@ object VoltGarage {
         cached = after
         val vehicleChanged = before.selectedId != after.selectedId
         val energyChanged = before.selected?.toEnergyProfile() != after.selected?.toEnergyProfile() ||
-            before.selected?.powertrain != after.selected?.powertrain
+            before.selected?.powertrain != after.selected?.powertrain ||
+            before.selected?.heater != after.selected?.heater
         when {
             vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true, before.selectedId)
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)

@@ -8,7 +8,7 @@ Protocole court pour le S26 Ultra et la e-208. Les blocs OBD2, Android Auto et t
 
 ## Une question avant l'essai
 
-Votre e-208 a-t-elle la **pompe à chaleur** ? (option selon la finition ; bon de commande, fiche de la voiture, ou concession). La 4.5.3 prend la moyenne des deux cas tant que ce n'est pas connu ; l'écart est d'environ 1 point par trajet en hiver.
+Chauffage : la e-208 de Guillaume **n'a pas de pompe à chaleur** (réponse du 20/12). Dans **Garage > Modifier**, régler « Chauffage de l'habitacle » sur **Sans pompe à chaleur** avant le premier trajet mesuré. Sans réponse (« Je ne sais pas »), la 4.5.3 prend la moyenne des deux cas ; l'écart est d'environ 0,5 à 1 point par trajet en hiver.
 
 ## A. Installation (5 min)
 

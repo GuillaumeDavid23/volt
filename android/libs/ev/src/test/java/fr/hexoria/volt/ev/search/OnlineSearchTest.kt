@@ -65,4 +65,25 @@ class OnlineSearchTest {
         assertEquals(null, r[1].sourceDate)
         assertTrue(OnlineSearchJson.results("<html>").isEmpty())
     }
+
+    @Test
+    fun onlineResultsAlreadyShownLocallyAreDropped() {
+        fun online(name: String, lat: Double, lon: Double) = OnlineResult(name, "", lat, lon, true, "BAN", null)
+        val local = listOf(
+            LocalPoint("Rue de Plachy, 12", 49.8500, 2.2000),
+            LocalPoint("Boulangerie Dupont", 49.9000, 2.3000),
+        )
+        val kept = SearchDedup.dropKnown(
+            listOf(
+                online("12 Rue de Plachy", 49.85010, 2.20010), // same number, 13 m away
+                online("14 Rue de Plachy", 49.85020, 2.20020), // another number
+                online("Boulangerie DUPONT", 49.90050, 2.30000), // same name, 56 m
+                online("Boulangerie Dupont", 49.91000, 2.30000), // same name, 1.1 km: another shop
+                online("14 Rue de Plachy", 49.85021, 2.20021), // duplicate inside the online answer
+            ),
+            local,
+        )
+        assertEquals(listOf("14 Rue de Plachy", "Boulangerie Dupont"), kept.map { it.name })
+        assertEquals(49.91, kept.last().lat, 1e-9)
+    }
 }

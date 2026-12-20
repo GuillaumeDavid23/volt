@@ -17,9 +17,11 @@ import app.organicmaps.sdk.util.ConnectionState
 import app.organicmaps.sdk.util.Distance
 import fr.hexoria.volt.ev.nav.ArrivalMark
 import fr.hexoria.volt.ev.search.LocalOutcome
+import fr.hexoria.volt.ev.search.LocalPoint
 import fr.hexoria.volt.ev.search.OnlineResult
 import fr.hexoria.volt.ev.search.OnlineSearchJson
 import fr.hexoria.volt.ev.search.OnlineSearchPolicy
+import fr.hexoria.volt.ev.search.SearchDedup
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
@@ -81,6 +83,9 @@ object VoltOnlineSearch {
         if (!isActive(app) || !OnlineSearchPolicy.shouldAsk(query, outcome, enabled = true, online = online)) return
         val mine = generation.get()
         val url = endpoint(app)
+        val localPoints = local.filter {
+            it.type == SearchResult.TYPE_RESULT
+        }.map { LocalPoint(it.name, it.lat, it.lon) }
         val position = MwmApplication.from(app).locationHelper.savedLocation
         val lat = position?.latitude
         val lon = position?.longitude
@@ -90,8 +95,9 @@ object VoltOnlineSearch {
                 val results = runCatching { post(url, OnlineSearchJson.request(query, lat, lon)) }
                     .onFailure { Log.w(TAG, "Online search failed: ${it.javaClass.simpleName}") }
                     .getOrDefault(emptyList())
-                if (results.isEmpty()) return@execute
-                val rows = results.map { toSearchResult(app, it) }.toTypedArray()
+                val fresh = SearchDedup.dropKnown(results, localPoints)
+                if (fresh.isEmpty()) return@execute
+                val rows = fresh.map { toSearchResult(app, it) }.toTypedArray()
                 main.post { if (generation.get() == mine && isActive(app)) onResults(rows) }
             }
         }, OnlineSearchPolicy.DEBOUNCE_MS)

@@ -25,6 +25,6 @@ services:
     mem_limit: ${VOLTMAPS_MEM_GB:-20}g
     memswap_limit: ${VOLTMAPS_MEM_GB:-20}g
     pids_limit: 4096
-    blkio_config:
-      weight: 100
+    # No blkio_config: WSL2 kernels lack io.weight and the container would not start; voltmaps.py
+    # already runs its tools under ionice -c 3.
     restart: "no"

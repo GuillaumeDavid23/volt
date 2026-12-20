@@ -60,6 +60,12 @@ s_image() {
 }
 
 s_alt() {
+  # A previous run's container may still be working: wait for it instead of clashing on its name.
+  if [ -n "$(docker ps -q -f name='^voltmaps-alt$')" ]; then
+    echo "waiting for the running voltmaps-alt"; docker wait voltmaps-alt
+    [ "$(ls "$W/alt/srtm" 2> /dev/null | wc -l)" -gt 0 ] || return 1
+    docker run --rm -v "$W":/w mirror.gcr.io/library/busybox:latest chown -R 990:990 /w/alt; return 0
+  fi
   docker run --rm --name voltmaps-alt --cpus "$CPUS" -v "$REPO":/repo:ro -v "$W":/w \
     ghcr.io/osgeo/gdal:ubuntu-small-latest bash -c \
     "apt-get update -qq && apt-get install -y -qq p7zip-full zip curl > /dev/null \
@@ -97,6 +103,8 @@ s_planet() {
 run_all() {
   mkdir -p "$N" "$W" "$BASE"/{publish,secrets,archive}
   echo $$ > "$N/run.pid"
+  # Whatever ends the run, stop its watchdog and disk guard.
+  trap 'kill "$(cat "$N/watchdog.pid" 2> /dev/null)" "$(cat "$N/guard.pid" 2> /dev/null)" 2> /dev/null' EXIT
   rm -f "$N/deadline.reached"
   local de=0; [ "$DEADLINE" = none ] || de=$(deadline_epoch)
   log "run start: version $VERSION, deadline $([ "$DEADLINE" = none ] && echo none || date -u -d @"$de" +%FT%TZ), cpus $CPUS, mem $MEMG GB, $(df -h --output=avail "$BASE" | tail -1) free"

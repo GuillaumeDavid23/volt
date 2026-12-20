@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import app.organicmaps.R
 import app.organicmaps.downloader.MapManagerHelper
@@ -12,7 +13,6 @@ import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.search.PlacesPacks
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.color.MaterialColors
 import java.util.concurrent.Executors
 
 /**
@@ -35,8 +35,9 @@ class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: Attri
         gravity = Gravity.CENTER_VERTICAL
         val pad = resources.getDimensionPixelSize(R.dimen.margin_base)
         setPadding(pad, pad / 2, pad / 2, pad / 2)
-        setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer))
-        text.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
+        // Volt colours, day and night: the app theme is Material Components, without the Material 3 container roles.
+        setBackgroundColor(ContextCompat.getColor(context, R.color.volt_surface_high))
+        text.setTextColor(ContextCompat.getColor(context, R.color.volt_on_surface))
         addView(text, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         download.setText(R.string.volt_a5_search_missing_map_download)
         addView(download, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))

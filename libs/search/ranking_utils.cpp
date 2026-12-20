@@ -122,6 +122,18 @@ bool IsStopWord(UniString const & s)
   return swChecker.Has(s);
 }
 
+LevenshteinDFA const & TokenDFACache::Get(UniString const & token)
+{
+  auto it = m_dfas.find(token);
+  if (it != m_dfas.end())
+    return it->second;
+  // Bounded: a batch rarely holds more distinct words, and a DFA is a few kilobytes.
+  size_t constexpr kMaxDFAs = 8192;
+  if (m_dfas.size() >= kMaxDFAs)
+    m_dfas.clear();
+  return m_dfas.emplace(token, BuildLevenshteinDFA(token)).first->second;
+}
+
 TokensVector::TokensVector(std::string_view name)
 {
   ForEachNormalizedToken(name, [this](strings::UniString && token)

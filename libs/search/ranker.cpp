@@ -208,6 +208,7 @@ public:
       auto const updateScore = [&](std::string_view name)
       {
         TokensVector vec(name);
+        vec.SetCache(&m_dfaCache);
         // Name consists of stop words only.
         if (vec.Size() == 0)
           return;
@@ -225,6 +226,7 @@ public:
           // Searching for "Santa Fe" should rank "Avenida Santa Fe" like FULL_MATCH or FULL_PREFIX, but not SUBSTRING.
           {
             TokensVector cleaned(RemoveStreetSynonyms(vec.GetTokens()));
+            cleaned.SetCache(&m_dfaCache);
             UpdateNameScores(cleaned, lang, slice, bestScores);
             UpdateNameScores(cleaned, lang, sliceNoCategories, bestScores);
           }
@@ -232,6 +234,7 @@ public:
           for (auto & variant : ModifyDACHStreet(vec.GetTokens()))
           {
             TokensVector modified(std::move(variant));
+            modified.SetCache(&m_dfaCache);
             UpdateNameScores(modified, lang, slice, bestScores);
             UpdateNameScores(modified, lang, sliceNoCategories, bestScores);
           }
@@ -676,6 +679,8 @@ private:
   ReverseGeocoder const & m_reverseGeocoder;
   Geocoder::Params const & m_params;
   bool m_isViewportMode;
+  // VoltNav: GetNameScores() is const but builds DFAs of the names' words; they are shared by the whole batch.
+  mutable TokenDFACache m_dfaCache;
 
   std::unique_ptr<FeaturesLoaderGuard> m_loader;
 };

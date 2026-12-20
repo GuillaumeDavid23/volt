@@ -8,8 +8,9 @@ search queued after the list (`--viewport` = a `--typing --viewport_mode` output
 (`--key_ms`, default 180 ms between keys).
 
 Per keystroke: time until the engine shows results for that text or a longer one (`first`). Per query: time from the
-last key until the final text's results (`final`), and from the first key until an engine list holds the expected
-place in its first 5 (`relevant`, needs the rank column). Narrowing the old rows on the device is not counted.
+last key until the final text's results (`final`), from the first key until an engine list holds the expected
+place in its first 5 (`relevant`, needs the rank column), and the same from the key that first lets the engine rank it
+there (`relevant from its key`: what the engine and the waiting rules add to the typing). Narrowing the old rows on the device is not counted.
 
   typing_sim.py typing.out [--viewport vp.out] [--debounce 200] [--short_debounce 400] [--guard 800]
 """
@@ -79,13 +80,16 @@ def simulate(prefixes, vp, args):
         first.append(min(later) - kt if later else None)
     last = len(keys) - 1
     final = [ts - keys[last] for ts, i in shown if i == last]
-    relevant = None
-    for ts, i in shown:
+    def ranks_it(i):
         rank = prefixes[i].get("rank", "-")
-        if rank.isdigit() and 0 < int(rank) <= 5:
-            relevant = ts
-            break
-    return first, (min(final) if final else None), relevant
+        return rank.isdigit() and 0 < int(rank) <= 5
+
+    relevant = next((ts for ts, i in shown if ranks_it(i)), None)
+    # From the key that first lets the engine rank the place in its first 5: the wait the engine and the waiting
+    # rules add, without the typing itself.
+    decisive = next((n for n in range(len(prefixes)) if ranks_it(n)), None)
+    from_key = relevant - keys[decisive] if relevant is not None and decisive is not None else None
+    return first, (min(final) if final else None), relevant, from_key
 
 
 def pct(v, p):
@@ -104,18 +108,20 @@ def main():
     args = ap.parse_args()
     rows = load(args.typing)
     vps = load(args.viewport) if args.viewport else {}
-    first, final, relevant, missing = [], [], [], 0
+    first, final, relevant, from_key, missing = [], [], [], [], 0
     for qid, prefixes in rows.items():
-        f, fin, rel = simulate(prefixes, vps.get(qid), args)
+        f, fin, rel, fk = simulate(prefixes, vps.get(qid), args)
         first += f
         final.append(fin)
         if rel is None:
             missing += 1
         else:
             relevant.append(rel)
+            from_key.append(fk)
     print(f"keys={len(first)} queries={len(rows)} key_ms={args.key_ms} debounce={args.debounce}/{args.short_debounce} "
           f"guard={args.guard} viewport={'yes' if args.viewport else 'no'}")
-    for name, v in (("first (per key)", first), ("final (from last key)", final), ("relevant (from 1st key)", relevant)):
+    for name, v in (("first (per key)", first), ("final (from last key)", final), ("relevant (from 1st key)", relevant),
+                    ("relevant (from its key)", from_key)):
         print(f"  {name:24} p50 {pct(v, .5)}  p95 {pct(v, .95)}  p99 {pct(v, .99)}  n={sum(x is not None for x in v)}")
     print(f"  queries never relevant while typing: {missing}")
     if relevant:

@@ -67,7 +67,7 @@ def word_match(q, words, last):
 
 class Pack:
     def __init__(self, path):
-        self.db = sqlite3.connect(path)
+        self.db = sqlite3.connect(path, uri=path.startswith("file:"))
         self.reps = {i: r for i, r in self.db.execute("SELECT id, rep FROM rep")}
 
     def candidates(self, rest):

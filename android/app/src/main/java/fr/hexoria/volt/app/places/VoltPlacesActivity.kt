@@ -10,14 +10,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import java.util.concurrent.Executors
 
@@ -67,7 +71,38 @@ class VoltPlacesFragment : Fragment() {
         view.findViewById<Button>(R.id.volt_places_import).setOnClickListener {
             picker.launch(arrayOf("*/*"))
         }
+        bindOnlineSearch(view)
         refresh()
+    }
+
+    private fun bindOnlineSearch(view: View) {
+        val ctx = requireContext()
+        val toggle = view.findViewById<SwitchCompat>(R.id.volt_online_search_enabled)
+        val onlineStatus = view.findViewById<TextView>(R.id.volt_online_search_status)
+        val endpoint = view.findViewById<EditText>(R.id.volt_online_search_endpoint)
+        fun showStatus() {
+            onlineStatus.setText(
+                when {
+                    !VoltOnlineSearch.isEnabled(ctx) -> R.string.volt_online_search_off
+                    VoltOnlineSearch.isActive(ctx) -> R.string.volt_online_search_on
+                    else -> R.string.volt_online_search_unavailable
+                },
+            )
+        }
+        toggle.isChecked = VoltOnlineSearch.isEnabled(ctx)
+        toggle.setOnCheckedChangeListener { _, checked ->
+            VoltOnlineSearch.setEnabled(ctx, checked)
+            showStatus()
+        }
+        if (BuildConfig.DEBUG) {
+            endpoint.visibility = View.VISIBLE
+            endpoint.setText(VoltOnlineSearch.endpoint(ctx))
+            endpoint.doAfterTextChanged {
+                VoltOnlineSearch.setEndpoint(ctx, it?.toString().orEmpty())
+                showStatus()
+            }
+        }
+        showStatus()
     }
 
     override fun onDestroy() {

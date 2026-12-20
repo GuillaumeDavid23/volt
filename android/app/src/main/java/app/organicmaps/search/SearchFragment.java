@@ -55,6 +55,7 @@ import app.organicmaps.widget.SearchShimmerView;
 import app.organicmaps.widget.SearchToolbarController;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.tabs.TabLayout;
+import fr.hexoria.volt.app.search.VoltOnlineSearch;
 import fr.hexoria.volt.app.search.VoltSearchNotFoundView;
 import fr.hexoria.volt.ev.search.SearchThrottle;
 import java.util.ArrayList;
@@ -108,6 +109,9 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private String mRunningQuery;
   @Nullable
   private String mShownQuery;
+  // VoltNav: the results of the core, which online results (VoltOnlineSearch) may follow in the list.
+  @Nullable
+  private SearchResult[] mCoreResults;
 
   // Last (hasQuery, activeTab) snapshot applied by syncNestedScrollingState(); both null until the
   // first call. Used to skip the repeat work / requestLayout() when neither input changed.
@@ -743,6 +747,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       return;
     }
 
+    // VoltNav: an online result is not in the core's results.
+    if (mCoreResults != null && resultIndex >= mCoreResults.length)
+    {
+      VoltOnlineSearch.show(result);
+      return;
+    }
     SearchEngine.INSTANCE.selectResult(resultIndex);
   }
 
@@ -863,6 +873,31 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (timestamp != mRunningTimestamp)
       return;
     onSearchEnd();
+    completeOnline();
+  }
+
+  /** VoltNav: online results after the local ones, only if the user switched the complement on. */
+  private void completeOnline()
+  {
+    final String query = mRunningQuery;
+    if (!isAdded() || query == null || !query.equals(getQuery()))
+      return;
+    // No update at all means the core found nothing for this text.
+    final SearchResult[] core =
+        query.equals(mShownQuery) && mCoreResults != null ? mCoreResults : new SearchResult[0];
+    VoltOnlineSearch.onLocalResults(requireContext(), query, core, online -> {
+      if (!isAdded() || !query.equals(getQuery()) || (core.length > 0 && core != mCoreResults))
+        return kotlin.Unit.INSTANCE;
+      final SearchResult[] all = java.util.Arrays.copyOf(core, core.length + online.length);
+      System.arraycopy(online, 0, all, core.length, online.length);
+      mCoreResults = core;
+      mShownQuery = query;
+      hideShimmer();
+      updateFrames();
+      mSearchAdapter.refreshData(all);
+      updateResultsPlaceholder();
+      return kotlin.Unit.INSTANCE;
+    });
   }
 
   /** Volt (FB-024): hides results that no longer fit the text (deletion, other query) until the new ones come. */
@@ -900,6 +935,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   private void refreshSearchResults(@NonNull SearchResult[] results)
   {
+    VoltOnlineSearch.cancel();
+    mCoreResults = results;
     mSearchRunning = true;
     hideShimmer();
     updateFrames();
@@ -1156,6 +1193,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     {
       if (!isAdded())
         return;
+      VoltOnlineSearch.cancel();
 
       mSearchViewModel.setCurrentToolbarCategorical(isCategory());
 

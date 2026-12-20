@@ -54,6 +54,60 @@
         android:text="@string/volt_places_import" />
     </LinearLayout>
 
+    <!-- Optional online complement, off by default (VoltOnlineSearch). -->
+    <LinearLayout
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l">
+
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:labelFor="@+id/volt_online_search_enabled"
+          android:text="@string/volt_online_search_title"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+        <androidx.appcompat.widget.SwitchCompat
+          android:id="@+id/volt_online_search_enabled"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_m"
+          android:contentDescription="@string/volt_online_search_title" />
+      </LinearLayout>
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_online_search_explain"
+        android:textAppearance="@style/Volt.TextAppearance.Label" />
+
+      <TextView
+        android:id="@+id/volt_online_search_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <!-- Test builds only: address of the local prototype (tools/volt/search_server). -->
+      <EditText
+        android:id="@+id/volt_online_search_endpoint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:hint="@string/volt_online_search_endpoint"
+        android:importantForAutofill="no"
+        android:inputType="textUri"
+        android:minHeight="48dp"
+        android:visibility="gone" />
+    </LinearLayout>
+
     <TextView
       android:layout_width="match_parent"
       android:layout_height="wrap_content"

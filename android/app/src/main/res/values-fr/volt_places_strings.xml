@@ -22,4 +22,12 @@
   <string name="volt_addresses_row_title">%1$s · %2$d adresses</string>
   <string name="volt_addresses_row_summary">Lot BAN du %1$s · %2$s</string>
   <string name="volt_addresses_imported">%1$s : %2$d adresses importées.</string>
+  <string name="volt_online_search_title">Compléter les recherches en ligne</string>
+  <string name="volt_online_search_explain">Désactivé par défaut. Une fois activé, quand la recherche sur le téléphone ne trouve pas l’adresse saisie ou presque rien, le texte saisi et une position arrondie à environ 1 km sont envoyés au service de recherche de VoltNav, seulement quand la saisie est finie. Ni l’historique, ni la position exacte, ni un identifiant ne sont envoyés et le service ne garde pas les recherches. Le désactiver arrête tout envoi immédiatement.</string>
+  <string name="volt_online_search_off">Désactivé : aucune recherche ne sort du téléphone.</string>
+  <string name="volt_online_search_on">Activé : les recherches mal trouvées sur le téléphone sont complétées en ligne.</string>
+  <string name="volt_online_search_unavailable">Le service de recherche en ligne de VoltNav n’est pas encore ouvert : rien n’est envoyé pour l’instant.</string>
+  <string name="volt_online_search_endpoint">Adresse du service (essais)</string>
+  <string name="volt_online_result_type">En ligne</string>
+  <string name="volt_online_result_source_dated">%1$s · lot du %2$s</string>
 </resources>

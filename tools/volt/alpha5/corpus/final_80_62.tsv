@@ -1,0 +1,363 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note	expected_cat
+# VALIDATION FINALE Alpha 5, 360 recherches (final_corpus.py, graine 20261221), tirées des packs Places q3f sans OSM.
+# Ne jamais régler dessus : lire seulement les totaux.
+F0001	nom	Absntl	50.46286	1.68881	Absntl	50.405056	1.563460	250	src=Sirene	-
+F0002	nom	Marechalle Antoine	50.27731	2.92721	Marechalle Antoine	50.291431	2.765753	250	src=Sirene	-
+F0003	nom	Coupe Chic Prix Choc	50.64999	1.62113	Coupe Chic Prix Choc	50.666729	1.603337	250	src=Sirene	-
+F0004	nom	Les Sables de Riez	49.84831	2.32165	Les Sables de Riez	49.867607	2.307793	250	src=Sirene	-
+F0005	nom	La Boutique des Artisans	50.70335	2.28396	La Boutique des Artisans	50.736694	2.273922	250	src=Sirene	-
+F0006	nom	Patricia Coiffure	50.06052	3.21866	Patricia Coiffure	50.070068	3.060018	250	src=Sirene	-
+F0007	nom	B.b.f. Autos	50.46399	2.80236	B.b.f. Autos	50.420525	2.776046	250	src=Sirene	-
+F0008	nom	Armand Thiery	49.83076	2.35941	Armand Thiery	49.870000	2.390000	250	src=Overture_(AllThePlaces)	-
+F0009	nom	Médiathèque Michel Berger	50.39432	3.00153	Médiathèque Michel Berger	50.417677	2.992848	250	src=Overture_(meta)	-
+F0010	nom	Atelier Patrice Dersigny	49.97707	2.27063	Atelier Patrice Dersigny	49.886741	2.294984	250	src=Overture_(BrightQuery)	-
+F0011	nom	Camping Bouscarel	50.91534	2.07683	Camping Bouscarel	50.987009	2.042259	250	src=Overture_(BrightQuery)_+_Sirene	-
+F0012	nom	Kmil Beauty Nail'S	49.98333	1.49749	Kmil Beauty Nail'S	50.029808	1.490021	250	src=Sirene	-
+F0013	nom	Salon du Lac	50.86411	1.80882	Salon du Lac	50.856650	1.974702	250	src=Overture_(BrightQuery,_meta)_+_Sirene	-
+F0014	nom	Le kiosque kebab	49.90866	2.34946	Le kiosque kebab	49.896788	2.282476	250	src=Overture_(BrightQuery,_meta)	-
+F0015	nom	Le Neptune Tabac	50.50391	2.66591	Le Neptune Tabac	50.538388	2.638352	250	src=Overture_(meta)_+_Sirene	-
+F0016	nom	Power Fit Club	50.31941	1.91994	Power Fit Club	50.370495	2.048326	250	src=Overture_(BrightQuery,_meta)	-
+F0017	nom	Station de Lavage de l'Inqueterie	50.69510	1.61579	Station de Lavage de l'Inqueterie	50.733501	1.670194	250	src=Sirene	-
+F0018	nom	AD CARROSSERIE ET GARAGE EXPERT PACHY	50.42148	2.98946	AD CARROSSERIE ET GARAGE EXPERT PACHY	50.443418	3.061864	250	src=Overture_(Foursquare)_+_Sirene	-
+F0019	nom	Pharmacie Cayeux	50.38585	1.71810	Pharmacie Cayeux	50.414778	1.611923	250	src=Overture_(BrightQuery)_+_Sirene	-
+F0020	nom	Hydrostar	50.16993	1.92984	Hydrostar	50.119125	1.819389	250	src=Sirene	-
+F0021	nom	E.Leclerc Station Service	50.42662	2.54531	E.Leclerc Station Service	50.474450	2.665463	250	src=Overture_(AllThePlaces)	-
+F0022	nom	Belle en Somme	50.15228	1.47312	Belle en Somme	50.157443	1.552753	250	src=Overture_(BrightQuery,_meta)	-
+F0023	nom	Electricité Rubigny	49.94760	2.34281	Electricité Rubigny	49.870940	2.316622	250	src=Overture_(BrightQuery)	-
+F0024	nom	La Marinière	50.60591	1.45731	La Marinière	50.632570	1.579324	250	src=Overture_(meta)_+_Sirene	-
+F0025	nom	Studio Comme J'Aime	50.73349	2.20030	Studio Comme J'Aime	50.738869	2.257069	250	src=Sirene	-
+F0026	nom	Association Pour la Sauvegarde et la Valorisation du Musee Vivant 14-18	50.45412	2.79576	Association Pour la Sauvegarde et la Valorisation du Musee Vivant 14-18	50.462463	2.714819	250	src=Sirene	-
+F0027	nom	Total Relais Transmarck	50.97645	1.98181	Total Relais Transmarck	50.948534	1.947773	250	src=Overture_(meta)	-
+F0028	nom	Service des impôts des particuliers (SIP) - Longuenesse	50.72279	2.39649	Service des impôts des particuliers (SIP) - Longuenesse	50.740101	2.272521	250	src=Annuaire_service-public	-
+F0029	nom	Villa Vent Couvert	50.52613	1.58980	Villa Vent Couvert	50.493400	1.611816	250	src=Overture_(BrightQuery)	-
+F0030	nom	Super'Market	50.43364	3.00385	Super'Market	50.429878	2.946340	250	src=Sirene	-
+F0031	nom	MERCEDES Techstar Rivery	49.97119	2.46103	MERCEDES Techstar Rivery	49.912074	2.340073	250	src=Overture_(BrightQuery,_meta)	-
+F0032	nom	Au moulin de Floringhem	50.51503	2.57235	Au moulin de Floringhem	50.496129	2.425964	250	src=Overture_(meta)_+_Sirene	-
+F0033	nom	Audika - Audioprothésiste Bruay-la-Buissière	50.53625	2.62921	Audika - Audioprothésiste Bruay-la-Buissière	50.490047	2.564332	250	src=Overture_(Uberall)	-
+F0034	nom	Brasserie BBS	50.12707	1.56664	Brasserie BBS	50.060715	1.609883	250	src=Overture_(BrightQuery,_meta)	-
+F0035	nom	Bochard	50.53414	2.74073	Bochard	50.571243	2.784876	250	src=Sirene	-
+F0036	nom	Code & Bike	50.22970	2.53051	Code & Bike	50.276180	2.526280	250	src=Overture_(meta)_+_Sirene	-
+F0037	nom	Centrale Square	50.35542	2.75956	Centrale Square	50.412941	2.833077	250	src=Sirene	-
+F0038	nom	Caisse Reg Credit Agric Mut Nord France	50.25207	2.81354	Caisse Reg Credit Agric Mut Nord France	50.292603	2.779853	250	src=Sirene	-
+F0039	nom	Le Loft	50.03008	1.94999	Le Loft	50.088851	1.819077	250	src=Overture_(meta)	-
+F0040	nom	CAISSE DE CREDIT MUTUEL BEAURAINS	50.20814	2.87799	CAISSE DE CREDIT MUTUEL BEAURAINS	50.264620	2.779218	250	src=Overture_(AllThePlaces)_+_Sirene	-
+F0041	nom	Subway	50.55404	2.69449	Subway	50.528298	2.642082	250	src=Overture_(meta)_+_Sirene	-
+F0042	nom	Cycles Tandem	50.83125	2.30944	Cycles Tandem	50.761710	2.228766	250	src=Overture_(meta)_+_Sirene	-
+F0043	nom	Agra	50.30499	2.83868	Agra	50.297304	2.781218	250	src=Overture_(Foursquare)_+_Sirene	-
+F0044	nom	V.P. Coiffure	50.61357	2.04531	V.P. Coiffure	50.568458	1.903329	250	src=Overture_(meta)_+_Sirene	-
+F0045	nom	SARL DUQUENOY FRERES	50.85901	1.96310	SARL DUQUENOY FRERES	50.880014	2.079722	250	src=Overture_(AllThePlaces,_BrightQuery,_Foursquare)_+_Sirene	-
+F0046	nom	Tendances Chics	50.75960	2.36592	Tendances Chics	50.772310	2.293900	250	src=Overture_(meta)	-
+F0047	nom	Vaast Ets	50.48097	3.03964	Vaast Ets	50.424994	2.950978	250	src=Overture_(Uberall)	-
+F0048	nom	Parcours Aventure d'Olhain	50.41864	2.61887	Parcours Aventure d'Olhain	50.438260	2.580843	250	src=Overture_(meta)	-
+F0049	nom	La Gaillette D'or	50.52883	2.65915	La Gaillette D'or	50.541738	2.607487	250	src=Overture_(meta)_+_Sirene	-
+F0050	nom	Eurocarrefour-Location	50.79831	2.23732	Eurocarrefour-Location	50.745350	2.253469	250	src=Sirene	-
+F0051	nom	Canton de Lumbres	50.60654	2.17777	Canton de Lumbres	50.699167	2.093056	250	src=Overture_(meta)	-
+F0052	nom	La Ferme Dupont	50.57219	2.59977	La Ferme Dupont	50.592714	2.666174	250	src=Overture_(BrightQuery)	-
+F0053	nom	Les ciseaux de Margot	50.38551	2.66778	Les ciseaux de Margot	50.392118	2.711274	250	src=Overture_(BrightQuery,_meta)_+_Sirene	-
+F0054	nom	Clovis	50.36090	2.67240	Clovis	50.355579	2.769949	250	src=Sirene	-
+F0055	nom	Crédit Agricole	50.43080	1.66111	Crédit Agricole	50.410885	1.724532	250	src=Overture_(AllThePlaces)	-
+F0056	nom	Sn la ferme du bon porc	50.64908	1.98375	Sn la ferme du bon porc	50.643574	1.850665	250	src=Overture_(meta)_+_Sirene	-
+F0057	nom	Restaurant Nemrut	50.03256	1.88911	Restaurant Nemrut	50.054053	1.903302	250	src=Overture_(BrightQuery)_+_Sirene	-
+F0058	nom	Vincent Boucher	50.29106	2.08411	Vincent Boucher	50.198616	2.154563	250	src=Sirene	-
+F0059	nom	Thompie	50.86465	1.64879	Thompie	50.851387	1.612030	250	src=Sirene	-
+F0060	nom	Autofit	50.42887	2.80036	Autofit	50.473495	2.744714	250	src=Sirene	-
+F0061	nom	S.a.s Evolu Car	50.01383	1.55842	S.a.s Evolu Car	50.065331	1.608024	250	src=Sirene	-
+F0062	nom	Logeny	50.26514	1.50331	Logeny	50.173058	1.496297	250	src=Sirene	-
+F0063	nom	Intermarché	49.88857	2.44441	Intermarché	49.866081	2.376814	250	src=Sirene	-
+F0064	nom	Centre Culturel d'Hardelot	50.64254	1.64155	Centre Culturel d'Hardelot	50.632793	1.579891	250	src=Sirene	-
+F0065	nom	Centre communal d'action sociale (CCAS) - Servins	50.41718	2.70926	Centre communal d'action sociale (CCAS) - Servins	50.409730	2.642073	250	src=Annuaire_service-public	-
+F0066	nom	La beauté des sirènes	50.79865	2.02247	La beauté des sirènes	50.816057	2.156402	250	src=Overture_(BrightQuery,_meta)_+_Sirene	-
+F0067	nom	Le Studio de Marie	50.16317	2.29970	Le Studio de Marie	50.170734	2.265038	250	src=Sirene	-
+F0068	nom	Friterie Blendecquoise	50.76246	2.28954	Friterie Blendecquoise	50.742378	2.248687	250	src=Sirene	-
+F0069	nom	Powerdot Charging Station	50.64259	2.39931	Powerdot Charging Station	50.661302	2.394851	250	src=Overture_(Uberall)	-
+F0070	nom	Le Fleuron 62	50.35418	2.85861	Le Fleuron 62	50.287537	2.786369	250	src=Sirene	-
+F0071	nom	Golding Cars	50.48067	3.03085	Golding Cars	50.438774	3.064991	250	src=Sirene	-
+F0072	nom	Des Veterinaires de Rue	50.29002	1.61619	Des Veterinaires de Rue	50.262783	1.666364	250	src=Sirene	-
+F0073	nom	Canton of Bertincourt	50.05292	2.94808	Canton of Bertincourt	50.090556	2.990833	250	src=Overture_(meta)	-
+F0074	nom	Jean de la Dune	50.35205	1.53271	Jean de la Dune	50.320972	1.548649	250	src=Sirene	-
+F0075	nom	La Cahute de la Mer	50.76997	2.17906	La Cahute de la Mer	50.749206	2.251490	250	src=Overture_(BrightQuery,_meta)	-
+F0076	nom	Is'habille	50.15206	2.81682	Is'habille	50.101886	2.850417	250	src=Overture_(BrightQuery)_+_Sirene	-
+F0077	nom	Car&truck Cleaning	49.94764	2.97861	Car&truck Cleaning	49.944466	3.070487	250	src=Sirene	-
+F0078	nom	Synapse Consulting	49.92359	2.33356	Synapse Consulting	49.865421	2.308239	250	src=Sirene	-
+F0079	nom	Boulanger Fleurs	50.87631	1.80976	Boulanger Fleurs	50.812370	1.750616	250	src=Sirene	-
+F0080	nom	Mairie - Caumont	50.23786	2.15484	Mairie - Caumont	50.288779	2.030602	250	src=Annuaire_service-public	-
+F0081	nom	Kandy	50.68382	2.43399	Kandy	50.636944	2.417896	250	src=Sirene	-
+F0082	nom	Centre communal d'action sociale (CCAS) - Lorgies	50.56501	2.73269	Centre communal d'action sociale (CCAS) - Lorgies	50.568157	2.790750	250	src=Annuaire_service-public	-
+F0083	nom	Parc du Centre-Ville	50.97956	1.83288	Parc du Centre-Ville	50.948502	1.857820	250	src=Overture_(meta)	-
+F0084	nom	Delouka Coiffure Albert	50.05221	2.59550	Delouka Coiffure Albert	50.002861	2.651796	250	src=Overture_(meta)	-
+F0085	nom	Aire de Rocquigny	50.06327	3.03766	Aire de Rocquigny	50.048535	2.934416	250	src=Overture_(Uberall)	-
+F0086	nom	Au Petit Paris	50.49992	2.99172	Au Petit Paris	50.494740	2.958770	250	src=Sirene	-
+F0087	nom	Chenje	50.33380	2.65248	Chenje	50.432327	2.672747	250	src=Sirene	-
+F0088	nom	Fleurazur	50.44502	2.99992	Fleurazur	50.421148	2.949209	250	src=Overture_(meta)_+_Sirene	-
+F0089	nom	Mfdg	50.25288	2.38598	Mfdg	50.279976	2.540465	250	src=Sirene	-
+F0090	nom	Cl Coiffure	50.94928	1.86197	Cl Coiffure	50.927647	1.887534	250	src=Sirene	-
+F0091	nom_commune	Ob Pieces Auto Arras	50.33136	3.26271	Ob Pieces Auto	50.293261	2.768031	250	src=Overture_(BrightQuery)_+_Sirene	-
+F0092	nom_commune	Marie Laure Desvres	50.40610	1.98015	Marie Laure	50.667591	1.834957	250	src=Sirene	-
+F0093	nom_commune	Laverie Revolution Laundry Aix-Noulette	50.42439	2.58549	Laverie Revolution Laundry	50.442818	2.695642	250	src=Overture_(Uberall)	-
+F0094	nom_commune	La royale Billy-Montigny	50.69407	3.05265	La royale	50.417374	2.913082	250	src=Overture_(meta)_+_Sirene	-
+F0095	nom_commune	Radiologie-IRM Divion	50.26402	2.51783	Radiologie-IRM	50.477882	2.491286	250	src=Overture_(meta)	-
+F0096	nom_commune	Camping Paradis Les Galets de la Molliere Cayeux-sur-Mer	50.08774	1.46851	Camping Paradis Les Galets de la Molliere	50.202600	1.526294	250	src=Overture_(meta)	-
+F0097	nom_commune	La Mi-Temps Lens	50.18878	2.87014	La Mi-Temps	50.433308	2.821681	250	src=Overture_(meta)_+_Sirene	-
+F0098	nom_commune	Pascal Coste Aire sur la lys - C.cial Carrefour Aire-sur-la-Lys	50.59098	2.48326	Pascal Coste Aire sur la lys - C.cial Carrefour	50.632670	2.423170	250	src=Overture_(meta)	-
+F0099	nom_commune	Les Tresors de Charlotte Saint-Maulvis	49.88450	1.64744	Les Tresors de Charlotte	49.901279	1.827148	250	src=Sirene	-
+F0100	nom_commune	La Civette Saint-Valery-sur-Somme	50.24010	1.87152	La Civette	50.185403	1.642712	250	src=Overture_(meta)_+_Sirene	-
+F0101	nom_commune	Eirl Louasse Judicael Desvres	50.45555	1.54899	Eirl Louasse Judicael	50.668964	1.832194	250	src=Sirene	-
+F0102	nom_commune	Ass Sporting Club Section Football Saint-Nicolas	50.35975	2.27076	Ass Sporting Club Section Football	50.302391	2.777812	250	src=Sirene	-
+F0103	nom_commune	Lidl Sallaumines	50.48277	3.23820	Lidl	50.423305	2.847908	250	src=Overture_(Foursquare,_Uberall,_meta)_+_Sirene	-
+F0104	nom_commune	C E G Jules Verne Rosières-en-Santerre	49.93530	3.18134	C E G Jules Verne	49.816347	2.699002	250	src=Overture_(meta)	-
+F0105	nom_commune	Hôtel des Ventes Boulogne/mer Saint-Martin-Boulogne	50.48681	1.33283	Hôtel des Ventes Boulogne/mer	50.728000	1.671510	250	src=Overture_(meta)	-
+F0106	nom_commune	Maison du Département Solidarité (MDS) - Site de Noeux-les-Mines Nœux-les-Mines	50.63146	2.34910	Maison du Département Solidarité (MDS) - Site de Noeux-les-Mines	50.465078	2.670172	250	src=Annuaire_service-public	-
+F0107	nom_commune	Centrale Viande Sarl Saint-Pol-sur-Ternoise	50.43220	2.56165	Centrale Viande Sarl	50.381594	2.337140	250	src=Overture_(meta)_+_Sirene	-
+F0108	nom_commune	Sailly-au-Bois Sailly-au-Bois	50.07396	2.43364	Sailly-au-Bois	50.121400	2.596100	250	src=Overture_(meta)	-
+F0109	nom_commune	Carrosserie Copin Abbeville	50.07480	1.90000	Carrosserie Copin	50.110580	1.831750	250	src=Overture_(BrightQuery)_+_Sirene	-
+F0110	nom_commune	Crédit Agricole Nord de France Lumbres	50.89733	2.24626	Crédit Agricole Nord de France	50.705932	2.122880	250	src=Overture_(meta)_+_Sirene	-
+F0111	nom_commune	Parking Amiens Perret Amiens	49.90809	2.60088	Parking Amiens Perret	49.889488	2.305576	250	src=Overture_(AllThePlaces)	-
+F0112	nom_commune	Vmr Manutention Rebreuve-Ranchicourt	50.43025	2.77678	Vmr Manutention	50.435802	2.554784	250	src=Sirene	-
+F0113	nom_commune	Besson Chaussures Calais	51.00321	1.72256	Besson Chaussures	50.937947	1.845400	250	src=Overture_(meta)	-
+F0114	nom_commune	Mairie - Grigny Grigny	50.34085	2.42278	Mairie - Grigny	50.385399	2.066680	250	src=Annuaire_service-public	-
+F0115	nom_commune	Le Passe Temps Lens	50.48889	3.02806	Le Passe Temps	50.452385	2.819331	250	src=Sirene	-
+F0116	nom_commune	Aire de Croisilles Croisilles	50.29692	2.56271	Aire de Croisilles	50.191131	2.872869	250	src=Overture_(Uberall)	-
+F0117	nom_commune	Mairie Ligny sur Canche Ligny-sur-Canche	50.23749	2.34112	Mairie Ligny sur Canche	50.285112	2.255954	250	src=Overture_(meta)	-
+F0118	nom_commune	Le Moon Vintage Amiens	49.95993	2.09106	Le Moon Vintage	49.896870	2.299309	250	src=Sirene	-
+F0119	nom_commune	Manake Institut Andres	50.91442	1.87964	Manake Institut	50.863400	1.917723	250	src=Sirene	-
+F0120	nom_commune	Aricia Boulogne-sur-Mer	50.73953	1.67842	Aricia	50.720352	1.604568	250	src=Sirene	-
+F0121	nom_commune	AG7 Lens Lens	50.62139	2.60590	AG7 Lens	50.430180	2.825950	250	src=Overture_(meta)	-
+F0122	nom_commune	Co2s Glisy	50.06794	2.07265	Co2s	49.872635	2.382137	250	src=Sirene	-
+F0123	nom_commune	Zeeman Vendin-le-Vieil	50.66535	2.85443	Zeeman	50.456980	2.833050	250	src=Overture_(meta)	-
+F0124	nom_commune	Kevcleanauto Saint-Laurent-Blangy	50.47137	2.89474	Kevcleanauto	50.304424	2.795219	250	src=Sirene	-
+F0125	nom_commune	Old Blighty Tea Room Ovillers-la-Boisselle	49.90176	3.06309	Old Blighty Tea Room	50.019431	2.691874	250	src=Overture_(meta)	-
+F0126	nom_commune	Sdf le Marchand Stempniak Béthune	50.74358	2.46720	Sdf le Marchand Stempniak	50.529827	2.631866	250	src=Sirene	-
+F0127	nom_commune	Histoire d'Or Amiens	49.84337	2.36947	Histoire d'Or	49.908146	2.303809	250	src=Sirene	-
+F0128	nom_commune	Mybmx Amiens	49.95736	2.57043	Mybmx	49.895287	2.285155	250	src=Sirene	-
+F0129	nom_commune	L'oree Du Bois Landrethun-lès-Ardres	50.92204	1.93966	L'oree Du Bois	50.807435	1.973731	250	src=Overture_(BrightQuery)_+_Sirene	-
+F0130	nom_commune	Aldi Marche Bois Grenier Beaurainville	50.42068	2.33454	Aldi Marche Bois Grenier	50.419891	1.888635	250	src=Sirene	-
+F0131	nom_commune	Synergie Automobiles Arras	50.46412	2.60896	Synergie Automobiles	50.298131	2.738818	250	src=Overture_(meta)_+_Sirene	-
+F0132	nom_commune	Motor Box Hénin-Beaumont	50.34252	3.20901	Motor Box	50.412713	2.965916	250	src=Overture_(meta)	-
+F0133	nom_commune	Roger Pierre-Antoine Malpart	50.00037	2.72320	Roger Pierre-Antoine	49.692593	2.498703	250	src=Sirene	-
+F0134	nom_commune	Mairie - Ruminghem Recques-sur-Hem	50.94081	2.12211	Mairie - Ruminghem	50.835999	2.087100	250	src=Annuaire_service-public	-
+F0135	nom_commune	The Moto Delerue Experience Noyelles-sous-Lens	50.27495	2.37700	The Moto Delerue Experience	50.430295	2.871769	250	src=Overture_(meta)	-
+F0136	nom_commune	Sarah T Saint-Étienne-au-Mont	50.78391	1.30630	Sarah T	50.679893	1.629757	250	src=Sirene	-
+F0137	nom_commune	L.f. Distributions Marles-les-Mines	50.18091	2.37420	L.f. Distributions	50.499523	2.490327	250	src=Sirene	-
+F0138	nom_commune	Mairie - Framerville-Rainecourt Framerville-Rainecourt	49.94996	2.25761	Mairie - Framerville-Rainecourt	49.861509	2.714155	250	src=Annuaire_service-public	-
+F0139	nom_commune	Dutoitproxi Carvin	50.62663	2.91477	Dutoitproxi	50.493904	2.959366	250	src=Sirene	-
+F0140	nom_commune	L'Hippodrome Wingles	50.75707	3.01126	L'Hippodrome	50.497120	2.869398	250	src=Overture_(meta)_+_Sirene	-
+F0141	nom_commune	Mobalpa Hénin-Beaumont	50.53362	2.63433	Mobalpa	50.386082	2.964195	250	src=Sirene	-
+F0142	nom_commune	Générale d'Optique Amiens	50.07154	2.59693	Générale d'Optique	49.920274	2.302334	250	src=Overture_(AllThePlaces)	-
+F0143	nom_commune	France services - Haisnes Haisnes	50.65117	3.19486	France services - Haisnes	50.494750	2.806190	250	src=Annuaire_service-public	-
+F0144	nom_commune	Rotisserie Verdet Vendin-le-Vieil	50.18817	2.85838	Rotisserie Verdet	50.454147	2.845879	250	src=Sirene	-
+F0145	nom_commune	La Poste Cucq	50.57216	1.57824	La Poste	50.480869	1.589354	250	src=Overture_(Foursquare)_+_Sirene	-
+F0146	nom_commune	Gite Pet-friendly Terres d'Opale Nesles	50.71744	1.24028	Gite Pet-friendly Terres d'Opale	50.631350	1.659760	250	src=Overture_(meta)	-
+F0147	nom_commune	Ardres Bridge Cottage Ardres	50.93313	2.08114	Ardres Bridge Cottage	50.888521	1.991823	250	src=Overture_(BrightQuery,_meta)	-
+F0148	nom_commune	Camping La Nouvelle Aventure Audincthun	50.76452	2.15829	Camping La Nouvelle Aventure	50.577488	2.147274	250	src=Overture_(BrightQuery)	-
+F0149	nom_commune	Vitry Presse Vitry-en-Artois	50.35421	2.44700	Vitry Presse	50.325825	2.980741	250	src=Sirene	-
+F0150	nom_commune	Defilots Saint-Omer	51.01009	2.45911	Defilots	50.746326	2.256471	250	src=Sirene	-
+F0151	nom_faute	Jarrdinerie Desmidt	50.94544	1.99302	Jardinerie Desmidt	50.871105	2.073550	250	typo=1	-
+F0152	nom_faute	Au Bazr d'Antan	50.03164	1.84906	Au Bazar d'Antan	50.048332	1.899437	250	typo=1	-
+F0153	nom_faute	Le Paeier Alim	50.43902	2.81652	Le Panier Alim	50.437626	2.867417	250	typo=1	-
+F0154	nom_faute	Cenrte communal d'action sociale (CCAS) - Maisnil	50.34528	2.40709	Centre communal d'action sociale (CCAS) - Maisnil	50.350213	2.362616	250	typo=1	-
+F0155	nom_faute	Maison Crarles Burbure	50.48519	2.47050	Maison Charles Burbure	50.521426	2.456509	250	typo=1	-
+F0156	nom_faute	Les Broderies De Cinddy	50.30550	2.30573	Les Broderies De Cindy	50.243440	2.255454	250	typo=1	-
+F0157	nom_faute	Brocanae de la Sensée	50.19292	3.04028	Brocante de la Sensée	50.214809	3.067542	250	typo=1	-
+F0158	nom_faute	Au P'Tit Sommme	50.26107	1.79780	Au P'Tit Somme	50.211868	1.783486	250	typo=1	-
+F0159	nom_faute	Biloux Igor K - Le Touquet	50.52952	1.62199	Bijoux Igor K - Le Touquet	50.520700	1.592818	250	typo=1	-
+F0160	nom_faute	Friteie du Parc	50.36137	2.66667	Friterie du Parc	50.446854	2.737813	250	typo=1	-
+F0161	nom_faute	Auiace	50.20743	2.86186	Audace	50.247705	2.871049	250	typo=1	-
+F0162	nom_faute	Gare de Farus	50.35900	2.80039	Gare de Farbus	50.357500	2.830940	250	typo=1	-
+F0163	nom_faute	La Faabrique d'Alye	49.90913	2.17676	La Fabrique d'Alye	49.811703	2.203532	250	typo=1	-
+F0164	nom_faute	Viuame	50.19301	2.91913	Vitame	50.175726	3.001490	250	typo=1	-
+F0165	nom_faute	Mairre - Maresville	50.47691	1.74429	Mairie - Maresville	50.524217	1.732144	250	typo=1	-
+F0166	nom_faute	Maiire de Warluzel	50.20512	2.50348	Mairie de Warluzel	50.229183	2.470193	250	typo=1	-
+F0167	nom_faute	CASH SERVICES ROYE 9 BD DU GAL LECLEnC	49.77150	2.75414	CASH SERVICES ROYE 9 BD DU GAL LECLERC	49.699373	2.790104	250	typo=1	-
+F0168	nom_faute	DEKRA contrôle technique Étapels	50.58026	1.77705	DEKRA contrôle technique Étaples	50.520248	1.662087	250	typo=1	-
+F0169	nom_faute	Lmnp Indivision Crosnier Fulon	50.49131	1.60768	Lmnp Indivision Crosnier Foulon	50.515274	1.578811	250	typo=1	-
+F0170	nom_faute	La Terrsse	50.59674	1.62127	La Terrasse	50.575466	1.580647	250	typo=1	-
+F0171	nom_faute	Domaine des Tuorelles	50.78610	1.72218	Domaine des Tourelles	50.839775	1.816484	250	typo=1	-
+F0172	nom_faute	Du Parel au Même	50.43220	2.84949	Du Pareil au Même	50.510684	2.785219	250	typo=1	-
+F0173	nom_faute	Centre commnal d'action sociale (CCAS) - Dromesnil	49.84866	1.80391	Centre communal d'action sociale (CCAS) - Dromesnil	49.879365	1.866410	250	typo=1	-
+F0174	nom_faute	Le Bistort de l'Authie	50.40288	1.64048	Le Bistrot de l'Authie	50.344962	1.569697	250	typo=1	-
+F0175	nom_faute	Mily Nalis	50.56497	2.60389	Mily Nails	50.522480	2.640319	250	typo=1	-
+F0176	nom_faute	Capone Brasesrie	50.19840	2.79990	Capone Brasserie	50.291217	2.779063	250	typo=1	-
+F0177	nom_faute	Maison de la Recerche en Environnement Naturel	50.74605	1.64792	Maison de la Recherche en Environnement Naturel	50.762104	1.605539	250	typo=1	-
+F0178	nom_faute	Heeritage Cars	50.35047	2.78777	Heritage Cars	50.429212	2.868128	250	typo=1	-
+F0179	nom_faute	Ld Picees Auto	50.35820	2.95981	Ld Pieces Auto	50.423000	2.958614	250	typo=1	-
+F0180	nom_faute	Tribnal d'Instance d'Arras	50.35971	2.79328	Tribunal d'Instance d'Arras	50.293709	2.768410	250	typo=1	-
+F0181	nom_faute	Atris Cimmunication	50.44618	2.86050	Atris Communication	50.421782	2.794046	250	typo=1	-
+F0182	nom_faute	Cherry Nils	50.48607	2.65673	Cherry Nails	50.446033	2.615230	250	typo=1	-
+F0183	nom_faute	La Toque Balnche	50.38567	3.00198	La Toque Blanche	50.446208	2.905317	250	typo=1	-
+F0184	nom_faute	Suzuki Baeuvais	49.99920	2.18824	Suzuki Beauvais	49.914470	2.246920	250	typo=1	-
+F0185	nom_faute	Behaj	50.43445	2.91064	Belhaj	50.488976	2.973583	250	typo=1	-
+F0186	nom_faute	AMC Servaces	49.72610	2.51318	AMC Services	49.650024	2.591666	250	typo=1	-
+F0187	nom_faute	A Fteur de Pot	50.34450	2.77316	A Fleur de Pot	50.428707	2.834908	250	typo=1	-
+F0188	nom_faute	Reniassance Car 62	50.45053	2.85688	Renaissance Car 62	50.492691	2.857228	250	typo=1	-
+F0189	nom_faute	Passion Broc Filxecourt	50.01815	1.94432	Passion Broc Flixecourt	50.017108	2.083524	250	typo=1	-
+F0190	nom_faute	Réserve naturelle régionale du marias de Condette	50.67617	1.70948	Réserve naturelle régionale du marais de Condette	50.642778	1.613056	250	typo=1	-
+F0191	nom_faute	Crédit Agrucole	50.30972	2.84114	Crédit Agricole	50.261148	2.757978	250	typo=1	-
+F0192	nom_faute	Mc Stadio	50.33606	2.99355	Mc Studio	50.341068	3.044983	250	typo=1	-
+F0193	nom_faute	La Cahuute	50.82456	1.55821	La Cahute	50.763680	1.631810	250	typo=1	-
+F0194	nom_faute	Nighhtburger	50.33863	2.96699	Nightburger	50.423340	3.017075	250	typo=1	-
+F0195	nom_faute	B Beaty	50.51688	2.97584	B Beauty	50.427162	2.932738	250	typo=1	-
+F0196	nom_faute	Pandra	50.38895	2.99722	Pandora	50.412151	2.982242	250	typo=1	-
+F0197	nom_faute	Caaptain Velo	51.00523	1.82812	Captain Velo	50.934891	1.798284	250	typo=1	-
+F0198	nom_faute	Picees Automobiles	50.79878	2.13694	Pieces Automobiles	50.892670	2.140800	250	typo=1	-
+F0199	nom_faute	Leroy Dominique Jacuqes	50.00032	1.65639	Leroy Dominique Jacques	50.060768	1.610954	250	typo=1	-
+F0200	nom_faute	Cllairmarais	50.43995	2.06534	Clairmarais	50.463100	2.082500	250	typo=1	-
+F0201	enseigne	Subway Vendin-le-Vieil	50.59443	2.85919	Subway	50.475618	2.858929	250	alt:-	-
+F0202	enseigne	Esso Rely	50.55087	2.26526	Esso	50.572669	2.377257	250	alt:50.569321,2.355260|50.574814,2.376332	-
+F0203	enseigne	Carrefour Market Aix-Noulette	50.13127	2.81651	Carrefour Market	50.442740	2.695810	250	alt:50.430746,2.705542	-
+F0204	enseigne	Aldi Marche Beaumetz-lès-Loges	50.31566	2.31498	Aldi Marche	50.242889	2.670260	250	alt:-	-
+F0205	enseigne	Crédit Agricole Nord de France Vimy	50.24144	2.85024	Crédit Agricole Nord de France	50.373827	2.809452	250	alt:-	-
+F0206	enseigne	Banque Populaire du Nord Saint-Omer	50.95948	2.19604	Banque Populaire du Nord	50.748843	2.250965	250	alt:-	-
+F0207	enseigne	Lidl Vitry-en-Artois	50.53161	2.74162	Lidl	50.332350	2.977110	250	alt:-	-
+F0208	enseigne	Société Générale Amiens	50.12270	1.97964	Société Générale	49.875188	2.271631	250	alt:49.911470,2.252030|49.874848,2.285392|49.878629,2.268340|49.904570,2.306920|49.891752,2.301913|49.890823,2.301381|49.893922,2.294240	-
+F0209	enseigne	McDonald's Amiens	49.94208	2.78821	McDonald's	49.907363	2.318782	250	alt:49.891811,2.300518|49.900741,2.287602	-
+F0210	enseigne	Spar Fontaine-sur-Somme	49.90925	2.34415	Spar	50.029123	1.939719	250	alt:-	-
+F0211	enseigne	Caisse d'Épargne Boulogne-sur-Mer	50.82792	1.21848	Caisse d'Épargne	50.717183	1.614572	250	alt:50.736489,1.612257|50.722658,1.607654	-
+F0212	enseigne	Crédit Agricole Brebières	50.55910	2.80493	Crédit Agricole	50.337635	3.023593	250	alt:-	-
+F0213	enseigne	TotalEnergies Leubringhen	51.00688	1.48128	TotalEnergies	50.861660	1.734217	250	alt:-	-
+F0214	enseigne	Société Générale Albert Gambetta Albert	49.88804	2.57235	Société Générale Albert Gambetta	50.003899	2.647338	250	alt:-	-
+F0215	enseigne	Société Générale Flixecourt	50.12065	1.71116	Société Générale	50.016025	2.080033	250	alt:-	-
+F0216	enseigne	Aldi Marche Arques	50.76904	2.36832	Aldi Marche	50.732224	2.276815	250	alt:-	-
+F0217	enseigne	Lidl Billy-Berclau	50.59164	2.68270	Lidl	50.510131	2.847974	250	alt:-	-
+F0218	enseigne	Lidl Muille-Villette	49.37756	3.02630	Lidl	49.730582	3.067459	250	alt:-	-
+F0219	enseigne	Crédit Agricole Marles-les-Mines	50.43926	2.54649	Crédit Agricole	50.499927	2.496061	250	alt:-	-
+F0220	enseigne	Basic-Fit Brebières	50.59877	3.28678	Basic-Fit	50.339096	3.013934	250	alt:-	-
+F0221	enseigne	Marie Blachère Marquise	50.79277	1.57784	Marie Blachère	50.824400	1.708170	250	alt:-	-
+F0222	enseigne	Bricomarché Marles-les-Mines	50.37158	2.33265	Bricomarché	50.503923	2.511302	250	alt:-	-
+F0223	enseigne	E.Leclerc Samer	50.90422	1.96653	E.Leclerc	50.639255	1.759014	250	alt:50.639692,1.755307	-
+F0224	enseigne	Carrefour Market Vendin-lès-Béthune	50.45142	2.54840	Carrefour Market	50.541100	2.608050	250	alt:50.541023,2.608254	-
+F0225	enseigne	Netto Liévin	50.41731	2.62896	Netto	50.419626	2.779025	250	alt:-	-
+F0226	enseigne	Subway Carvin	50.25777	3.14853	Subway	50.481796	2.963742	250	alt:50.503464,2.954050	-
+F0227	enseigne	Inter-Buvettes Harbonnières	49.91150	2.95511	Inter-Buvettes	49.848438	2.669003	250	alt:-	-
+F0228	enseigne	Buffalo Grill Noyelles-Godault	50.19583	3.16960	Buffalo Grill	50.419872	2.991409	250	alt:50.416374,2.977674	-
+F0229	enseigne	Carrefour Contact Rouvroy Rouvroy	50.47934	2.51213	Carrefour Contact Rouvroy	50.407375	2.910890	250	alt:-	-
+F0230	enseigne	Crédit Agricole Hornoy-le-Bourg	49.67670	1.61749	Crédit Agricole	49.848303	1.903017	250	alt:-	-
+F0231	enseigne	DEKRA contrôle technique Berck (AUTO - MOTO) Berck	50.10537	1.44774	DEKRA contrôle technique Berck (AUTO - MOTO)	50.401408	1.600927	250	alt:-	-
+F0232	enseigne	Auchan Supermarché Autingues	50.54691	2.04660	Auchan Supermarché	50.852097	1.987173	250	alt:50.851924,1.986391	-
+F0233	enseigne	Boulanger Amiens	49.91165	2.33372	Boulanger	49.867221	2.280771	250	alt:49.867367,2.280747	-
+F0234	enseigne	Auchan Béthune	50.37263	2.67902	Auchan	50.522549	2.630650	250	alt:-	-
+F0235	enseigne	Auchan Calais	51.15456	2.18076	Auchan	50.946094	1.867593	250	alt:-	-
+F0236	enseigne	Spar Wissant	50.97427	1.43643	Spar	50.885186	1.661098	250	alt:-	-
+F0237	enseigne	Caisse Regionale du Credit Mutuel Nord Europe Beaurainville	50.42235	1.50705	Caisse Regionale du Credit Mutuel Nord Europe	50.423351	1.896200	250	alt:-	-
+F0238	enseigne	DEKRA contrôle technique Coyecques (AUTO - MOTO) Coyecques	50.44445	1.78492	DEKRA contrôle technique Coyecques (AUTO - MOTO)	50.596280	2.175745	250	alt:-	-
+F0239	enseigne	TotalEnergies Widehem	50.64290	1.54221	TotalEnergies	50.576772	1.638319	250	alt:-	-
+F0240	enseigne	ALDI Nord Gamaches	50.12574	1.78001	ALDI Nord	49.976096	1.575210	250	alt:-	-
+F0241	enseigne	Intermarché Tilloy-lès-Mofflaines	50.48207	3.12793	Intermarché	50.275060	2.816700	250	alt:-	-
+F0242	enseigne	La Halle Mode & Accessoires Montdidier	49.59829	2.54847	La Halle Mode & Accessoires	49.647076	2.585524	250	alt:-	-
+F0243	enseigne	Picard Coquelles	50.89208	2.22889	Picard	50.942921	1.807097	250	alt:-	-
+F0244	enseigne	Gamm Vert Croisilles	50.10577	2.43944	Gamm Vert	50.196581	2.884157	250	alt:-	-
+F0245	enseigne	La Poste Licques	50.82265	1.79554	La Poste	50.784969	1.933683	250	alt:-	-
+F0246	enseigne	Esso Assevillers Ouest Assevillers	49.86669	2.40842	Esso Assevillers Ouest	49.896542	2.833817	250	alt:-	-
+F0247	enseigne	Aldi Attin	50.31215	1.39123	Aldi	50.487180	1.741990	250	alt:-	-
+F0248	enseigne	McDonald's Audruicq	50.86479	2.48619	McDonald's	50.870994	2.071025	250	alt:-	-
+F0249	enseigne	Intermarché Super Saint-Valery-Sur-Somme Saint-Valery-sur-Somme	50.18200	1.81411	Intermarché Super Saint-Valery-Sur-Somme	50.176806	1.641861	250	alt:-	-
+F0250	enseigne	TotalEnergies RELAIS DES 2 CAPS Leubringhen	50.73429	2.08928	TotalEnergies RELAIS DES 2 CAPS	50.861813	1.735290	250	alt:-	-
+F0251	enseigne	IONITY Charging Station Roye	49.65962	2.72024	IONITY Charging Station	49.707386	2.775369	250	alt:-	-
+F0252	enseigne	Action Wingles	50.58680	2.64369	Action	50.490509	2.854624	250	alt:50.486821,2.858366	-
+F0253	enseigne	E.Leclerc Leulinghem	50.73296	2.05584	E.Leclerc	50.723335	2.171943	250	alt:-	-
+F0254	enseigne	Station-service BP Aire des Hauts de France EST Assevillers	49.72459	3.17821	Station-service BP Aire des Hauts de France EST	49.888857	2.840557	250	alt:-	-
+F0255	enseigne	La Poste Béthune	50.38841	3.00439	La Poste	50.532217	2.641549	250	alt:50.519290,2.630418	-
+F0256	enseigne	Crédit Agricole Avroult	50.86324	2.05165	Crédit Agricole	50.634031	2.145761	250	alt:-	-
+F0257	enseigne	Electra Charging Station Noyelles-Godault	50.50826	3.18419	Electra Charging Station	50.412536	2.985812	250	alt:-	-
+F0258	enseigne	Total Raffinage Marketing Beuvrequen	51.00693	1.50774	Total Raffinage Marketing	50.795697	1.680306	250	alt:-	-
+F0259	enseigne	Carrefour Express Amiens Beauvais Amiens	49.83927	2.05519	Carrefour Express Amiens Beauvais	49.892577	2.292716	250	alt:-	-
+F0260	enseigne	Intermarché Bruay-la-Buissière	50.67910	2.78044	Intermarché	50.473864	2.537528	250	alt:50.476086,2.536618	-
+F0261	categorie	parc, jardin Voyennes	49.70150	3.09117	-	49.768716	2.981743	3000	gen=1	leisure.park
+F0262	categorie	pharmacie Ruitz	50.50627	2.71906	-	50.467344	2.594201	3000	gen=1	services.pharmacy
+F0263	categorie	garage Monchy-le-Preux	50.02568	2.78851	-	50.266703	2.896811	3000	gen=1	mobility.car_repair
+F0264	categorie	supermarché Biache-Saint-Vaast	50.35641	2.41851	-	50.311358	2.937217	3000	gen=1	food.supermarket
+F0265	categorie	restaurant Le Touquet-Paris-Plage	50.56427	1.59647	-	50.512166	1.602467	3000	gen=1	food.restaurant
+F0266	categorie	service public Pendé	50.27031	1.10990	-	50.159529	1.593134	3000	gen=1	services.public_service
+F0267	categorie	institut de beauté Dainville	50.10511	2.74428	-	50.276074	2.710940	3000	gen=1	services.beauty
+F0268	categorie	théâtre, salle de spectacle Marchélepot-Misery	49.89733	3.23097	-	49.841983	2.889230	3000	gen=1	leisure.theatre
+F0269	categorie	station de lavage Hénin-Beaumont	50.45011	3.01908	-	50.418954	2.953162	3000	gen=1	mobility.car_wash
+F0270	categorie	service public Saint-Sauveur	49.73451	2.37677	-	49.946001	2.207028	3000	gen=1	services.public_service
+F0271	categorie	jardinerie Verton	50.14802	1.76697	-	50.402542	1.645808	3000	gen=1	shop.garden
+F0272	categorie	monument Wissant	51.08864	2.11657	-	50.887582	1.681776	3000	gen=1	leisure.monument
+F0273	categorie	épicerie Vendin-lès-Béthune	50.32342	2.75436	-	50.547273	2.608992	3000	gen=1	food.convenience
+F0274	categorie	agence de voyages Desvres	50.68838	2.02460	-	50.676528	1.820819	3000	gen=1	services.travel_agency
+F0275	categorie	articles de sport Saint-Martin-lez-Tatinghem	50.65146	2.27526	-	50.749589	2.215131	3000	gen=1	shop.sports
+F0276	categorie	institut de beauté Saint-Léonard	50.67153	1.39830	-	50.694671	1.620662	3000	gen=1	services.beauty
+F0277	categorie	théâtre, salle de spectacle Aix-Noulette	50.39420	3.26627	-	50.423371	2.711263	3000	gen=1	leisure.theatre
+F0278	categorie	parc, jardin Ault	50.18478	1.84022	-	50.094360	1.449066	3000	gen=1	leisure.park
+F0279	categorie	institut de beauté Hulluch	50.65025	2.79899	-	50.485502	2.807360	3000	gen=1	services.beauty
+F0280	categorie	boucherie Longueau	49.87009	2.02098	-	49.872687	2.356187	3000	gen=1	food.butcher
+F0281	categorie	animalerie Coquelles	50.94014	1.88581	-	50.927533	1.806120	3000	gen=1	shop.pet
+F0282	categorie	articles de sport Ailly-sur-Somme	49.86485	1.79831	-	49.915643	2.185124	3000	gen=1	shop.sports
+F0283	categorie	concessionnaire Quevauvillers	49.76595	1.80141	-	49.813398	2.073039	3000	gen=1	mobility.car_dealer
+F0284	categorie	restaurant Mametz	50.87224	2.15599	-	50.627434	2.306747	3000	gen=1	food.restaurant
+F0285	categorie	camping Woignarue	49.84556	1.63556	-	50.123432	1.491543	3000	gen=1	lodging.camping
+F0286	categorie	articles de sport Marquion	50.34893	3.07383	-	50.206402	3.093334	3000	gen=1	shop.sports
+F0287	categorie	bibliothèque Feuchy	50.29461	2.61048	-	50.283778	2.851499	3000	gen=1	leisure.library
+F0288	categorie	chambre d'hôtes, gîte Péronne	49.64336	2.85520	-	49.926248	2.925360	3000	gen=1	lodging.guest_house
+F0289	categorie	plage Noyelles-Godault	50.36417	2.98831	-	50.417171	2.990153	3000	gen=1	leisure.beach
+F0290	categorie	articles de sport Saint-Josse	50.56089	1.72686	-	50.482990	1.662655	3000	gen=1	shop.sports
+F0291	categorie	musée Tully	49.99147	1.78034	-	50.082294	1.515137	3000	gen=1	leisure.museum
+F0292	categorie	bar Montdidier	49.73167	2.40875	-	49.647426	2.563022	3000	gen=1	food.bar
+F0293	categorie	boulangerie Bouvigny-Boyeffles	50.34643	2.42271	-	50.423255	2.667964	3000	gen=1	food.bakery
+F0294	categorie	bar Noyelles-lès-Vermelles	50.48802	2.49507	-	50.491589	2.730575	3000	gen=1	food.bar
+F0295	categorie	station-service Nœux-les-Mines	50.69160	2.78293	-	50.475754	2.665647	3000	gen=1	mobility.fuel
+F0296	categorie	parking Équihen-Plage	50.48921	1.26255	-	50.679051	1.579842	3000	gen=1	mobility.parking
+F0297	categorie	aéroport Vendin-le-Vieil	50.50286	3.00107	-	50.472883	2.858672	3000	gen=1	mobility.airport
+F0298	categorie	restauration rapide Berteaucourt-les-Dames	49.92247	1.73810	-	50.043391	2.152600	3000	gen=1	food.fast_food
+F0299	categorie	épicerie Fresnicourt-le-Dolmen	50.54768	2.91468	-	50.425522	2.603185	3000	gen=1	food.convenience
+F0300	categorie	restauration rapide Ferfay	50.55185	2.80940	-	50.522733	2.431442	3000	gen=1	food.fast_food
+F0301	categorie	bazar, discount Auchel	50.41027	2.42917	-	50.510677	2.471891	3000	gen=1	shop.discount
+F0302	categorie	pièces auto Witternesse	50.83660	2.62299	-	50.612871	2.363937	3000	gen=1	shop.car_parts
+F0303	categorie	vêtements Revelles	49.93334	2.21153	-	49.839444	2.108606	3000	gen=1	shop.clothes
+F0304	categorie	commerce alimentaire Drouvin-le-Marais	50.54584	2.50005	-	50.489789	2.630600	3000	gen=1	food.specialty
+F0305	categorie	banque Vaulx-Vraucourt	50.22317	2.83285	-	50.142646	2.907562	3000	gen=1	services.bank
+F0306	categorie	chambre d'hôtes, gîte Noyelles-sous-Bellonne	50.41562	3.04875	-	50.310435	3.021690	3000	gen=1	lodging.guest_house
+F0307	categorie	bibliothèque Fouquières-lès-Lens	50.63505	2.68882	-	50.428449	2.905290	3000	gen=1	leisure.library
+F0308	categorie	consigne colis Verquigneul	50.37198	2.63589	-	50.502724	2.662214	3000	gen=1	services.parcel_locker
+F0309	categorie	commerce Hangest-en-Santerre	49.62144	2.12370	-	49.753077	2.602764	3000	gen=1	shop.other
+F0310	categorie	agence immobilière Maisnil-lès-Ruitz	50.39999	2.60614	-	50.447098	2.575809	3000	gen=1	services.estate_agent
+F0311	categorie	tabac Ruitz	50.57448	2.97570	-	50.467344	2.594201	3000	gen=1	shop.tobacco
+F0312	categorie	bar Aire-sur-la-Lys	50.55040	2.12397	-	50.645212	2.395526	3000	gen=1	food.bar
+F0313	categorie	service public Avroult	50.48616	2.16499	-	50.630870	2.148169	3000	gen=1	services.public_service
+F0314	categorie	centre commercial Essars	50.64422	2.67693	-	50.548308	2.662640	3000	gen=1	shop.mall
+F0315	categorie	attraction Grenay	50.26249	2.97685	-	50.449405	2.745507	3000	gen=1	leisure.attraction
+F0316	categorie	commerce alimentaire Acq	50.30018	2.95629	-	50.350854	2.656026	3000	gen=1	food.specialty
+F0317	categorie	boulangerie Ablain-Saint-Nazaire	50.42658	2.89726	-	50.398705	2.699154	3000	gen=1	food.bakery
+F0318	categorie	glacier Vitry-en-Artois	50.30733	3.10116	-	50.325177	2.982341	3000	gen=1	food.ice_cream
+F0319	categorie	pharmacie Saint-Augustin	51.00573	2.21291	-	50.650147	2.281128	3000	gen=1	services.pharmacy
+F0320	categorie	opticien Bois-Bernard	50.08917	2.66196	-	50.376081	2.917968	3000	gen=1	shop.optician
+F0321	autour	garage	50.82351	2.09020	-	50.823513	2.090199	3000	gen=1	mobility.car_repair
+F0322	autour	supermarché	50.95241	1.86646	-	50.952410	1.866457	3000	gen=1	food.supermarket
+F0323	autour	concessionnaire	49.95307	2.34831	-	49.953073	2.348315	3000	gen=1	mobility.car_dealer
+F0324	autour	service public	50.51439	2.48891	-	50.514387	2.488911	3000	gen=1	services.public_service
+F0325	autour	laverie	50.16250	2.35969	-	50.162497	2.359686	3000	gen=1	services.laundry
+F0326	autour	animalerie	50.02601	2.09767	-	50.026013	2.097675	3000	gen=1	shop.pet
+F0327	autour	boulangerie	50.31495	2.59608	-	50.314951	2.596080	3000	gen=1	food.bakery
+F0328	autour	garage	50.83647	1.92443	-	50.836466	1.924431	3000	gen=1	mobility.car_repair
+F0329	autour	bar	50.87700	1.80762	-	50.876996	1.807619	3000	gen=1	food.bar
+F0330	autour	agence immobilière	50.49604	2.85788	-	50.496036	2.857885	3000	gen=1	services.estate_agent
+F0331	autour	pièces auto	50.48937	2.75321	-	50.489368	2.753214	3000	gen=1	shop.car_parts
+F0332	autour	fleuriste	50.49817	2.50242	-	50.498170	2.502424	3000	gen=1	shop.florist
+F0333	autour	commerce alimentaire	50.17192	1.51033	-	50.171918	1.510328	3000	gen=1	food.specialty
+F0334	autour	parc, jardin	50.28493	2.83056	-	50.284932	2.830558	3000	gen=1	leisure.park
+F0335	autour	banque	50.62071	2.16056	-	50.620710	2.160562	3000	gen=1	services.bank
+F0336	autour	boulangerie	50.82383	1.60647	-	50.823828	1.606474	3000	gen=1	food.bakery
+F0337	autour	boucherie	50.54722	2.44042	-	50.547215	2.440419	3000	gen=1	food.butcher
+F0338	autour	restauration rapide	50.46488	1.77532	-	50.464882	1.775317	3000	gen=1	food.fast_food
+F0339	autour	mairie	50.22669	1.69729	-	50.226689	1.697286	3000	gen=1	services.townhall
+F0340	autour	gare	50.53588	2.47480	-	50.535879	2.474799	3000	gen=1	mobility.train_station
+F0341	autour	musée	50.04762	1.68500	-	50.047620	1.684997	3000	gen=1	leisure.museum
+F0342	autour	chambre d'hôtes, gîte	50.36223	2.92852	-	50.362232	2.928518	3000	gen=1	lodging.guest_house
+F0343	autour	boucherie	50.78909	2.20624	-	50.789089	2.206238	3000	gen=1	food.butcher
+F0344	autour	pharmacie	50.51463	2.81684	-	50.514629	2.816842	3000	gen=1	services.pharmacy
+F0345	autour	boulangerie	50.60670	2.18307	-	50.606697	2.183071	3000	gen=1	food.bakery
+F0346	autour	gare	50.33384	2.93551	-	50.333840	2.935509	3000	gen=1	mobility.train_station
+F0347	autour	restaurant	50.80068	1.92786	-	50.800682	1.927860	3000	gen=1	food.restaurant
+F0348	autour	garage	50.57013	2.66591	-	50.570127	2.665906	3000	gen=1	mobility.car_repair
+F0349	autour	plage	50.88790	1.68164	-	50.887901	1.681640	3000	gen=1	leisure.beach
+F0350	autour	bureau de poste	50.95015	1.96182	-	50.950154	1.961816	3000	gen=1	services.post_office
+F0351	autour	banque	50.28144	2.69551	-	50.281440	2.695508	3000	gen=1	services.bank
+F0352	autour	commerce	49.84669	2.35455	-	49.846690	2.354550	3000	gen=1	shop.other
+F0353	autour	articles de sport	50.86445	1.93252	-	50.864449	1.932523	3000	gen=1	shop.sports
+F0354	autour	supermarché	50.32134	2.89169	-	50.321338	2.891691	3000	gen=1	food.supermarket
+F0355	autour	centre commercial	50.73199	1.62610	-	50.731994	1.626100	3000	gen=1	shop.mall
+F0356	autour	concessionnaire	50.10488	1.59951	-	50.104881	1.599511	3000	gen=1	mobility.car_dealer
+F0357	autour	parc, jardin	50.82633	1.61536	-	50.826334	1.615360	3000	gen=1	leisure.park
+F0358	autour	vétérinaire	50.70325	1.69619	-	50.703248	1.696190	3000	gen=1	services.veterinary
+F0359	autour	mairie	50.18365	2.82974	-	50.183649	2.829736	3000	gen=1	services.townhall
+F0360	autour	opticien	50.38916	2.74541	-	50.389160	2.745406	3000	gen=1	shop.optician

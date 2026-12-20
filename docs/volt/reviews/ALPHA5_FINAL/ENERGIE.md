@@ -69,3 +69,19 @@ rattrape par paliers.
 
 Objectifs de précision (médiane < 2 pts, 90 % < 4) : **non mesurables** sur 3 trajets. Il faut une dizaine de
 trajets mesurés (protocole [PROTOCOLE_S26_E208.md](PROTOCOLE_S26_E208.md) §4).
+
+## 4. Contre-expertise du 20/12 au soir (P4)
+
+Relu, rien recalibré. Le moteur ne peut pas se caler sur deux trajets, par construction :
+
+| Point demandé | Ce que fait le code | Conclusion |
+|---|---|---|
+| Capacité utile | Catalogue 46,3 kWh ; l'énergie restante OBD2 n'est prise comme capacité que si elle recoupe U × I (4.5.2) | Juste à 18-19 °C (46,0 mesurés) ; l'écart d'hiver est dans la conversion kWh → %, pas dans la capacité (§3) |
+| Température batterie | Perte batterie froide sur la récupération seulement ; la conversion kWh → % ne dépend pas de la température | Manque connu (§3.1), pas codé sans le protocole froid/tiède |
+| Chauffage | Résistif / pompe à chaleur / inconnu, réglé dans le Garage | Réglage du S26 à vérifier (« Sans pompe à chaleur ») |
+| Trajets courts | L'apprentissage ne prend un échantillon qu'à partir de 20 km **et** 8 points de batterie (`ConsumptionLearner.MIN_WINDOW_KM`, `MIN_DROP_POINTS`), échantillon écarté hors 0,6-1,6, facteur borné 0,75-1,6 et changé de 0,15 au plus par échantillon, actif après 2 trajets et 40 km | Les trajets courts du 20/12 (≈ 10 km, 3-4 points) **ne nourrissent pas** l'apprentissage. Un trajet comme Abbeville → Boufflers (10 points) ne donne qu'un échantillon, rétréci vers 1 (médiane robuste) et limité à 0,15 : pas de calage sur deux trajets |
+| Fiabilité OBD2 | Niveau fin + U × I toutes les 2 s ; niveau affiché qui rattrape par paliers (−0,7 pt en 34 s) ; énergie restante OBD2 bloquée si incohérente | Les écarts de moins d'1 point sur un trajet court sont du bruit de mesure, pas un défaut du modèle |
+
+Prochaine mesure utile : le protocole ≥ 30 km tiède puis froid, OBD2 de bout en bout
+([PROTOCOLE_S26_E208.md](PROTOCOLE_S26_E208.md) §4). Objectifs de précision toujours **non mesurables** avant une
+dizaine de trajets.

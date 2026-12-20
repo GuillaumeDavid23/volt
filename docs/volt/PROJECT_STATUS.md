@@ -27,7 +27,7 @@ sur le S26 Ultra · Voit validé en voiture. Détail par fonction : [`reviews/AL
 | Chantier / bloc | D | T | I | VV | Tél | Voit |
 |---|---|---|---|---|---|---|
 | App : stabilité (garde-fou caméra, `app_exit`, accusés de plantage) | oui | oui | oui | non | non | non |
-| App : recherche unifiée (BAN, Places, index national, instantanée, Eu/BK/McDo) | oui | oui + bancs 3/12/26 dép. | oui | R (écran de recherche, plantage corrigé c0d14e08) | non | — |
+| App : recherche unifiée (BAN, Places, index national, instantanée, Eu/BK/McDo ; contre-expertise 20/12 soir : packs d'abord, 2e passe annulable, « quoi + commune », corpus final indépendant, voir reviews/ALPHA5_FINAL/CONTRE_EXPERTISE.md) | oui | oui + bancs 3/12/26 dép. (12 dép. à froid : pertinent p95 1 467 → 445 ms, objectifs pas atteints ; corpus final 288 → 284 en tête) | oui | R (écran de recherche, plantage corrigé c0d14e08) | non | — |
 | App : données hors ligne (catalogue, manifestes, Ed25519, gestionnaire) | oui | oui | oui | non | non | — |
 | App : interface (menu, réglages, accueil, arrêt du guidage) | oui | oui | oui | R | non | non |
 | App : planificateur D1-D7, accès réels des bornes | oui | oui (JVM) ; C++ compilé, non exécuté | oui | non | non | non |

@@ -17,6 +17,21 @@ qu'une compilation. Scripts dans `tools/volt/alpha5/`, outils Maps dans `tools/v
 | 8 | APK de référence | `build_apk.sh <sortie>` (arm64) | ~40 min | `VoltNav-ALPHA5-<commit>-arm64.apk` | Rapport, PROJECT_STATUS, [VERSIONS.md](VERSIONS.md) à jour |
 | 9 | Hébergement des cartes et packs sur le VPS | `voltmaps_vps.py` (fil Maps) | — | `/maps/`, `/packs/` | **Accord explicite de Guillaume** au moment du déploiement, télémétrie intacte |
 
+## Données sur le S26 sans VPS
+
+Les packs ne sont pas dans l'APK (sauf l'index national). Sur le S26 :
+
+1. Copier par USB dans `Téléchargements` les 5 fichiers (SHA-256 vérifiés avant) :
+   `addresses-FR-80-62.sqlite.gz` (`/mnt/project-files/alpha5/packs/`, 9,8 Mo) et, depuis
+   `/mnt/project-files/places/2026-12-20-q3f/alpha/`, `places-FR-80.sqlite.gz`, `places-FR-62.sqlite.gz`,
+   `places-osm-FR-80.sqlite.gz`, `places-osm-FR-62.sqlite.gz` (35,5 Mo à eux quatre).
+2. VoltNav → Recherche hors ligne → Importer → sélectionner les 5 fichiers d'un coup (sélection multiple,
+   `8645255f`). Un message par fichier. Décompressés : ≈ 135 Mo dans le stockage privé de l'app.
+3. Vérifier la liste des packs (régions FR-80, FR-62, FR-80-62) puis chercher « Carrefour Roye », « 12 rue … »
+   d'une adresse connue, « gare Abbeville ».
+
+Le registre Places (`registry*.sqlite`) n'est **pas** à copier sur le téléphone : il sert seulement à la génération.
+
 ## Ce qui reste conditionné
 
 - Recherche sur la France entière : le banc `volt_search_bench` n'est pas construit sur le PC. Soit le construire

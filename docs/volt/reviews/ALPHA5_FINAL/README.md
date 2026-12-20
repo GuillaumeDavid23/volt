@@ -24,6 +24,7 @@ Rien de l'Alpha 5 n'est encore validé sur téléphone ni en voiture.
 
 | Fichier | Contenu |
 |---|---|
+| [CONTRE_EXPERTISE.md](CONTRE_EXPERTISE.md) | **Mise à jour du 20/12 au soir** après la revue indépendante : vitesse et pertinence de la recherche avant/après, P4, branche candidate |
 | [FONCTIONNALITES.md](FONCTIONNALITES.md) | Ce que l'Alpha 5 apporte, avec le niveau de preuve de chaque point |
 | [CORRECTIFS.md](CORRECTIFS.md) | Liste des correctifs, avec leur commit |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture finale : données hors ligne, recherche unifiée, planificateur, énergie |

@@ -4,10 +4,10 @@
 
 | # | Domaine | Problème | Gravité | Piste |
 |---|---|---|---|---|
-| 1 | Stabilité | Déclencheur exact du plantage natif du 20/12 non prouvé (le garde-fou évite l'abandon) | Haute tant que non revu en voiture | Garder `app_exit` et les rapports ; essai AA long |
-| 2 | Recherche | Temps de réponse loin des cibles dès 12 départements : premier résultat pertinent p95 > 1 s par requête, et ~4 s depuis sa touche en frappe continue (simulateur) ; les suggestions < 100 ms ne viennent que de l'affinage local | Haute pour l'échelle France | Index de préfixes 2-3 lettres (enseignes, communes, sigles), cartes proches pour les saisies courtes, mesure sur le S26 ([BANCS.md](BANCS.md)) |
-| 3 | Recherche | « Carrefour Roye » à 90 km : le Carrefour Contact d'Amiens passe devant celui de Roye (son ancien nom « Royal Market » ressemble à « roye ») | Moyenne | Un mot qui est une commune ne doit pas valoir par ressemblance |
-| 4 | Recherche | « gare Angers » : Station Hangest en tête ; « Leclerc Caen » : Leclerc Jouet (Ifs) en tête ; « Auchan Berck » : Billy-Berclau en tête (Berck 3e) ; « Abeville » : Rue d'Abeville puis Abbeville | Moyenne | Mêmes règles de commune ; données Places hors 80/62 absentes |
+| 1 | Stabilité | Déclencheur exact du plantage natif du 20/12 non prouvé (le garde-fou évite l'abandon) | Haute tant que non revu en voiture | Garder `app_exit` et les rapports ; essai AA long ; l'animation fautive est maintenant décrite dans le journal (`fbbd4e98`) |
+| 2 | Recherche | Objectifs de temps pas atteints au p95 (12 départements à froid, cloud) : première liste 139 ms (cible 100), premier résultat pertinent 445 ms (cible 300), liste stable 989 ms (cible 700) ; première frappe de la session 2,3 s ; plus de changements de tête d'une frappe à l'autre (305 contre 244 sur 717) | Haute pour l'échelle France | Index de préfixes des enseignes (schéma Places), cartes proches pour la 2e passe, mesure sur le S26 ([CONTRE_EXPERTISE.md](CONTRE_EXPERTISE.md) §1) |
+| 3 | Recherche | Lecture « quoi + commune » : corrige Carrefour Roye, gare Angers, Leclerc Caen, Auchan Berck, Eu, Y, mais le corpus final indépendant perd 4 premiers rangs (288 → 284, top 5 322 → 325) | Moyenne | Analyse sur le corpus de diagnostic ; bloc isolé, peut être coupé ([CONTRE_EXPERTISE.md](CONTRE_EXPERTISE.md) §2) |
+| 4 | Recherche | « Abeville » (faute seule) : Rue d'Abeville puis Abbeville ; doublons pack/carte d'un même lieu (« Château de Rambures ») ; données Places hors 80/62 absentes (seule la commune est proposée) | Faible | Faute seule sur une commune ; fusion des doublons pack/carte |
 | 5 | Recherche | « WC » : toilettes sans nom, la liste ne montre que la commune | Faible | Afficher le type quand le nom manque (à vérifier à l'émulateur) |
 | 6 | Android Auto | Pas de « Arrêter et garder la destination » (2 boutons max sur cet écran) | Faible | Autre modèle d'écran |
 | 7 | Énergie | Conversion kWh → % plus basse batterie froide (37-40 contre 46 kWh/100 %) non modélisée ; crédit de vent prévu pris entier | Moyenne (hiver) | Protocole ≥ 30 km tiède/froid, puis apprentissage par température ([ENERGIE.md](ENERGIE.md)) |
@@ -18,6 +18,7 @@
 | 12 | Cartes | World/WorldCoasts encore Organic Maps ; cartes France 261220 en génération | Haute avant diffusion | Fil Maps |
 | 13 | Lieux | Lieux DATAtourisme trouvés à 59 % ; sans AllThePlaces, 294 pins sur 1 077 bougent de plus de 50 m (profil commercial) | Moyenne | Fil Places |
 | 14 | Données | Clé « données » pas encore créée, catalogue par défaut absent, rien hébergé sur le VPS | Bloquant pour les mises à jour de données, pas pour l'APK | Après la génération (accord du 20/12) |
+| 15 | Tests | `search_integration_tests` : `ProcessorTest_SkipSuggestWithAddress` échoue, déjà avant la contre-expertise (sources de `e9590a88`) | Faible | Hérité d'un changement de recherche antérieur ; à corriger ou documenter |
 
 ## Éléments non vérifiés
 

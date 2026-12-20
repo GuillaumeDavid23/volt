@@ -26,6 +26,11 @@ défaut est corrigé ; aucun n'a encore été revu sur le S26 ni en voiture.
 | 19 | **L'écran de recherche plantait à l'ouverture** (barre « carte manquante » : couleur Material 3 absente du thème) | Captures Robolectric de cette nuit | c0d14e08 | Test qui gonfle l'écran jour et nuit |
 | 20 | Menu Plus : mots coupés en 2 colonnes à 320-390 dp ; les captures montraient d'anciens items | Revue des écrans | f87557b0 (2 colonnes dès 400 dp, captures avec les vrais items) | Captures 320/360/390/412 |
 | 21 | Page Recherche hors ligne : « jamais d'OpenStreetMap » faux depuis la couche horaires OSM | Revue des écrans | 2537ec38 | Relu |
+| 22 | Index national : les départements passaient pour des communes (« Nord », « Somme ») | Corpus de diagnostic | 531a4fe1 | Tests C++, bancs |
+| 23 | Banc : « catégorie » et « autour » exigeaient le nom attendu, pas le moteur Python (faux écart de 10 points) | Comparaison ligne à ligne | d4634e6c (`--category_only`) | dev jugé pareil : 87 % contre 83,9 % |
+| 24 | Recherche annulée encore fusionnée avec les packs (retardait la frappe suivante) | Revue du code | 511bfc56 | Banc de frappe |
+| 25 | Commune exacte noyée sous les communes plus peuplées qui commencent pareil (« Y ») | Contrôles ciblés | 511bfc56 | Banc |
+| 26 | Import des packs fichier par fichier (5 fichiers pour 80/62) | Revue P5 | 8645255f | ktlint, detekt |
 
-Essai non retenu : distances comptées depuis la commune nommée dans la requête (« Carrefour Roye »). Il améliore
+Essai non retenu (toujours) : distances comptées depuis la commune nommée dans la requête (« Carrefour Roye »). Il améliore
 les cas visés mais fait perdre 5 premiers rangs sur le corpus `osm` ([BANCS.md](BANCS.md) §2).

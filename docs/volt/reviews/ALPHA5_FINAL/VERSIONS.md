@@ -21,8 +21,24 @@
 
 ## Commits de l'Alpha 5 (du plus récent au plus ancien)
 
-58 commits depuis la 4.5.3 `f13b164d` (plus ce dossier). Liste : `git log f13b164d..HEAD`.
+69 commits depuis la 4.5.3 `f13b164d` avant la mise à jour de ce dossier du 20/12 au soir. Liste : `git log f13b164d..HEAD`.
 
+Contre-expertise du 20/12 au soir ([CONTRE_EXPERTISE.md](CONTRE_EXPERTISE.md)) :
+
+- `531a4fe1` [search] Départements are not communes; town reading needs a real name match
+- `c90aca9e` [search] Near Montreuil-sur-Mer, "carrefour montreuil" is not Montreuil (93)
+- `1dde54be` [tools] Final validation corpus of the unified search (seed 20261221)
+- `8645255f` [android] Import several packs at once; national index without Places
+- `fbbd4e98` [drape] Describe the refused camera animation in the guard warning
+- `511bfc56` [search] Instant first results, typed communes, "what + commune" queries
+- `d4634e6c` [search] Bench: progressive batches, load times, category judged as Places
+- `e76eb9ea` [routing] Keep maxspeeds readable when a conditional time can't be saved (repris de la PR 70)
+- `f98ec97e` [platform] Optional VoltNav map server and data_version check (repris de la PR 70)
+
+Avant :
+
+- `e9590a88` [docs] Alpha 5 benches: typing on 3 departments with the national index
+- `6175a86f` [docs] Alpha 5 final dossier and six-level status of the three workstreams
 - `56e0be3a` [tools] Alpha 5 scripts: planner replay before/after and APK build
 - `f87557b0` [android] Plus menu: two columns from 400 dp, captures show the real items
 - `2537ec38` [android] Offline search page: say that hours come from the OSM layer

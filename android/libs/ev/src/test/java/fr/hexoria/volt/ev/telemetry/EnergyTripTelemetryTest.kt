@@ -160,4 +160,72 @@ class EnergyTripTelemetryTest {
         trips.tick(3_600_000L, null, prediction(40.0, 37.0, 80_000.0))
         assertTrue(of(TelemetryTypes.TRIP_END).isEmpty())
     }
+
+    /** 20/12: navigation started 2 s before the OBD2 link reopened; the start waits for the measured level. */
+    @Test
+    fun theStartWaitsBrieflyForAMeasuredLevel() {
+        trips.navigationStarted(0L, car)
+        assertFalse(trips.tick(1_000L, TripSoc(52.26, DataOrigin.ESTIMATED), prediction(49.4, 49.0, 8_500.0)))
+        assertTrue(of(TelemetryTypes.TRIP_START).isEmpty())
+        trips.tick(15_000L, TripSoc(52.56, DataOrigin.MEASURED), prediction(49.7, 49.3, 8_469.0))
+        assertEquals(52.56, of(TelemetryTypes.TRIP_START).single()["soc_start_pct"])
+    }
+
+    @Test
+    fun withoutAMeasureTheEstimateStartsTheTripAfterTheWait() {
+        trips.navigationStarted(0L, car)
+        trips.tick(EnergyTripTelemetry.MEASURED_WAIT_MS, TripSoc(52.26, DataOrigin.ESTIMATED), null)
+        assertEquals(52.26, of(TelemetryTypes.TRIP_START).single()["est_soc_start_pct"])
+    }
+
+    /**
+     * 20/12: parked 1 km short of the destination, the car fell asleep (no more OBD2 level) and navigation stayed on
+     * for 23 min. The trip ends after [EnergyTripTelemetry.PARKED_AWAY_MS] with the level read on arrival.
+     */
+    @Test
+    fun parkedShortOfTheDestinationEndsWithTheLevelReadOnArrival() {
+        trips.navigationStarted(0L, car)
+        trips.tick(1_000L, TripSoc(54.06, DataOrigin.MEASURED), prediction(52.8, 52.6, 4_300.0))
+        trips.tick(300_000L, TripSoc(52.86, DataOrigin.MEASURED), prediction(52.4, 52.2, 1_100.0))
+        var t = 315_000L
+        while (t < 300_000L + EnergyTripTelemetry.PARKED_AWAY_MS) {
+            trips.tick(t, TripSoc(52.5, DataOrigin.ESTIMATED), prediction(52.1, 51.9, 1_100.0))
+            assertTrue(of(TelemetryTypes.TRIP_END).isEmpty())
+            t += 15_000L
+        }
+        trips.tick(t, TripSoc(52.4, DataOrigin.ESTIMATED), prediction(52.0, 51.8, 1_100.0))
+        val end = of(TelemetryTypes.TRIP_END).single()
+        assertEquals(52.86, end["soc_end_pct"])
+        assertEquals("parked", end["ended_by"])
+        assertEquals("cancelled", end["reason"])
+    }
+
+    @Test
+    fun aLevelReadBeforeTheCarMovedIsNotTheEndLevel() {
+        trips.navigationStarted(0L, car)
+        trips.tick(1_000L, TripSoc(54.0, DataOrigin.MEASURED), prediction(52.8, 52.6, 4_300.0))
+        trips.tick(60_000L, TripSoc(53.5, DataOrigin.ESTIMATED), prediction(52.7, 52.5, 3_000.0))
+        trips.navigationStopped(70_000L, TripSoc(53.4, DataOrigin.ESTIMATED), 1_300.0)
+        assertEquals(53.4, of(TelemetryTypes.TRIP_END).single()["est_soc_end_pct"])
+    }
+
+    /** 20/12: navigation went on 24 m from the destination after the arrival; that is no trip. */
+    @Test
+    fun aNavigationRestartedAtTheDestinationSendsNothing() {
+        val open = mutableListOf<String?>()
+        val t = EnergyTripTelemetry({ type, fields -> out += type to fields }, { "trip-2" }, { open += it })
+        t.navigationStarted(0L, car)
+        t.tick(1_000L, TripSoc(47.9, DataOrigin.MEASURED), prediction(47.9, 47.8, 24.0))
+        assertTrue(out.isEmpty())
+        assertNull(t.tripId)
+        assertEquals(listOf("trip-2", null), open)
+    }
+
+    /** 20/12: a native crash left a trip open; the next one names it. */
+    @Test
+    fun aTripResumedAfterTheAppDiedNamesThePreviousOne() {
+        trips.navigationStarted(0L, car, resumedFrom = "trip-0")
+        trips.tick(1_000L, TripSoc(54.06, DataOrigin.MEASURED), prediction(52.8, 52.6, 4_300.0))
+        assertEquals("trip-0", of(TelemetryTypes.TRIP_START).single()["resumed_from"])
+    }
 }

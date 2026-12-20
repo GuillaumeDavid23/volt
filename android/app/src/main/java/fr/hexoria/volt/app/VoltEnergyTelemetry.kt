@@ -3,6 +3,8 @@ package fr.hexoria.volt.app
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
@@ -45,7 +47,14 @@ object VoltEnergyTelemetry {
 
     private var app: Context? = null
     private val main = Handler(Looper.getMainLooper())
-    private val trips = EnergyTripTelemetry(VoltTelemetry::emit) { UUID.randomUUID().toString() }
+    private const val KEY_OPEN_TRIP = "volt_telemetry_open_trip"
+    private val trips = EnergyTripTelemetry(VoltTelemetry::emit, { UUID.randomUUID().toString() }, ::keepOpenTrip)
+
+    /** The open trip id survives a process death, so the next trip can name the one a crash left open. */
+    private fun keepOpenTrip(id: String?) {
+        val ctx = app ?: return
+        PreferenceManager.getDefaultSharedPreferences(ctx).edit { putString(KEY_OPEN_TRIP, id) }
+    }
     private var stopsAhead = 0
     private var lastWeatherMs = 0L
     private var planSent = false
@@ -80,6 +89,8 @@ object VoltEnergyTelemetry {
     private fun start() {
         if (!VoltTelemetry.active) return
         val battery = VoltVehicle.snapshot().battery
+        val ctx = app ?: return
+        val leftOpen = PreferenceManager.getDefaultSharedPreferences(ctx).getString(KEY_OPEN_TRIP, null)
         trips.navigationStarted(
             System.currentTimeMillis(),
             TripVehicle(
@@ -89,7 +100,9 @@ object VoltEnergyTelemetry {
                 sohPercent = battery?.sohPercent,
                 engineVersion = VoltVehicle.estimator.engineVersion,
                 capacity = VoltVehicle.capacity(),
+                heater = VoltVehicle.energyParams?.heater?.name,
             ),
+            leftOpen,
         )
         stopsAhead = VoltNavBattery.chargingStopsAheadCount()
         planSent = false

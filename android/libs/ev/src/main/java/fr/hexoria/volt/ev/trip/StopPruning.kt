@@ -89,11 +89,10 @@ object StopPruning {
         val gone = plan.stops.filter { it.stationOnRoute.station.id in ids }
         return plan.copy(
             stops = left,
-            driveTimeS = plan.driveTimeS - gone.sumOf { it.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_H },
+            driveTimeS = plan.driveTimeS - gone.sumOf { it.stationOnRoute.detourS(prefs.detourSpeedKmh) },
             chargeTimeS = left.sumOf { it.chargeTimeS },
         )
     }
 
     private const val EPSILON = 1e-6
-    private const val S_PER_H = 3600.0
 }

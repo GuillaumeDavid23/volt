@@ -292,6 +292,25 @@ Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
 - Tests : `Campagne4A5Test` (relèvement par marge, plafond), `ReserveChoiceTest` et `HesdinTopUpTest` inchangés et
   verts, 1 137 tests `libs/ev`. Abbeville identique. Paris hiver et les trajets longs : à rejouer sur le PC.
 
+## 13 bis. D1 par les accès réels (20/12 soir)
+
+- Moteur (fil Maps, 65f2fb1f repris) : `routing::volt::ComputeAccess` route du vrai tronçon amont de l'itinéraire,
+  sur la chaussée parcourue, jusqu'à la borne puis de la borne vers l'aval ; détour = aller + retour − itinéraire
+  direct. Mesures banc Maps (cartes 261218) : A1 aire Cœur des Hauts-de-France côté Est 95 s, côté Ouest 1 066 s ;
+  A16 Vignacourt Est 86 s, Ouest 1 442 s ; 0,1 à 0,2 s par borne.
+- Application : `RoutingManager::RequestVoltAccess` / `TakeVoltAccess` (libs/map) calculent sur un **routeur et un
+  fil à part**, créés pour le lot : la construction d'itinéraire n'attend jamais, et le routeur principal (non sûr en
+  parallèle) n'est pas touché. Le JNI ne fait que convertir. `StationAccess` (libs/ev) n'interroge que les bornes à
+  300 m au plus d'un tronçon ≥ 90 km/h, des deux côtés (24 au plus, 3 s pour le lot) ; une réponse trouvée remplace
+  le détour estimé (km et temps) et lève le soupçon `farSide` ; sans réponse (trop loin, inaccessible, hors délai)
+  l'estimation et la règle des 150 m restent. Seule la préparation du trajet l'utilise ; remplacement de borne,
+  cartes d'itinéraires et replanification en route gardent l'estimation (étape suivante si la mesure le justifie).
+- Niveaux : développé ; testé automatiquement (`StationAccessTest` dont le choix du planificateur qui suit les
+  détours mesurés, 1 140+ tests `libs/ev` verts, C++ compilé hors NDK) ; **pas encore compilé dans une APK, ni mesuré
+  sur cartes réelles ni en voiture**. Le journal `VoltNav access: N asked, {statuts}, X ms` donne le surcoût de calcul.
+- Cas ouvert (Maps) : un point urbain (50,1065 ; 1,837) rend « inaccessible », non analysé ; sans effet ici (pas de
+  route rapide, donc pas interrogé).
+
 ## 14. Validation finale demandée par Guillaume (20/12, 17h50 Paris)
 
 À faire avant de valider l'Alpha 5, sur le PC (cartes complètes du démonstrateur), sans bloquer les autres chantiers.
@@ -304,4 +323,4 @@ Niveaux distingués partout : développé · testé automatiquement · validé s
 | Détours vérifiés dans les deux sens de circulation (aller et retour, aires des deux chaussées) | à faire (PC) |
 | Surcoût de calcul des nouvelles tentatives (D4, D7 : nombre de plans et de routes par calcul, temps) | à faire (banc puis S26) |
 | Pas de recharge inutile ni de trajet trop prudent (arrivée > 20 % avec recharge, marges relevées sans cause) | à faire (PC) |
-| D1 par la topologie routière et les accès automobiles réels des bornes (au lieu du côté de la route) | à concevoir, avec le fil Maps (donnée C++) |
+| D1 par la topologie routière et les accès automobiles réels des bornes (au lieu du côté de la route) | développé + testé auto (§13 bis) ; à mesurer sur le PC (APK, Annecy/Royan, journal `access`) |

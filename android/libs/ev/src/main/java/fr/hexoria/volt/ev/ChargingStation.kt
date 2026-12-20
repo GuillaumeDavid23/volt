@@ -36,7 +36,18 @@ data class StationOnRoute(
      * whose real detour [detourKm] does not show ([RouteCorridor.stationsAlong]). The planner avoids it when it can.
      */
     val farSide: Boolean = false,
-)
+    /** Within [RouteCorridor.ACCESS_CHECK_M] of a fast road, either side: worth asking the router its real access. */
+    val nearFastRoad: Boolean = false,
+    /** Extra driving time measured by the router from the route and back ([StationAccess]); null = estimated. */
+    val measuredDetourS: Double? = null,
+) {
+    /** Extra driving time of the stop: measured when known, else [detourKm] at [speedKmh]. */
+    fun detourS(speedKmh: Double): Double = measuredDetourS ?: (detourKm / speedKmh * S_PER_HOUR)
+
+    private companion object {
+        const val S_PER_HOUR = 3600.0
+    }
+}
 
 /** Any source of stations. Implementations: IRVE file, OSM map data, test fixtures. */
 fun interface ChargingStationProvider {

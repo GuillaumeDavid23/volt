@@ -321,7 +321,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         // D5: further back, the destination reserve rules for the planner as for the route check. Dropping the stop
         // there made the check raise every margin and bring back a longer one (Paris in winter: 7 min for 19 %).
         if (!near) return plan
-        val detourS = last.stationOnRoute.detourKm / prefs.detourSpeedKmh * S_PER_HOUR
+        val detourS = last.stationOnRoute.detourS(prefs.detourSpeedKmh)
         val choice = TopUpChoice(
             stop = last,
             kmBeforeArrival = route.lengthKm - last.stationOnRoute.routeKm,
@@ -545,7 +545,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         private fun choicePenalty(st: StationOnRoute, price: ChargePricing.Price?): Double = prefs.choice.penaltyS(
             st.station.network,
             price?.takeIf { it.known }?.eurPerKwh,
-            st.detourKm / prefs.detourSpeedKmh * MIN_PER_HOUR,
+            st.detourS(prefs.detourSpeedKmh) / S_PER_MIN,
         ) + if (st.farSide) FAR_SIDE_PENALTY_S else 0.0
 
         private fun build(end: Long): ChargePlan {
@@ -592,7 +592,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             return estimator.planningMarginKwh(RouteSegment(stations[i - 1].detourKm, prefs.detourSpeedKmh), conditions)
         }
 
-        private fun detourS(i: Int) = if (isStation(i)) stations[i - 1].detourKm / prefs.detourSpeedKmh * 3600 else 0.0
+        private fun detourS(i: Int) = if (isStation(i)) stations[i - 1].detourS(prefs.detourSpeedKmh) else 0.0
     }
 
     private class Charge(
@@ -613,7 +613,6 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
 
     private companion object {
         const val NS_PER_MS = 1_000_000L
-        const val MIN_PER_HOUR = 60.0
         const val S_PER_MIN = 60.0
         const val MIN_PER_DAY = 24 * 60
 

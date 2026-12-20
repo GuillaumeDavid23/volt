@@ -430,11 +430,13 @@ object VoltTripPrep {
         val ends = Framework.nativeGetRoutePoints().let { p ->
             (p.first().mLat to p.first().mLon) to (p.last().mLat to p.last().mLon)
         }
-        val along = VoltRouteCharging.stationsAlong(corridor)
-        val pinned = VoltDriverChoices.pinnedAhead(ctx, along.map { it.station.id }.toSet())
+        val guessed = VoltRouteCharging.stationsAlong(corridor)
+        val access = VoltStationAccess.ask(guessed)
+        val pinned = VoltDriverChoices.pinnedAhead(ctx, guessed.map { it.station.id }.toSet())
         val priced = VoltChargeTariffs.plannerPrefs(ctx, prefs).copy(pinnedStationIds = pinned)
         worker.execute {
             val t0 = SystemClock.elapsedRealtime()
+            val along = VoltStationAccess.applied(guessed, access)
             val all = along.filterNot { it.station.id in left }
             val stations = VoltChargeAvailability.mark(all)
             val t1 = SystemClock.elapsedRealtime()

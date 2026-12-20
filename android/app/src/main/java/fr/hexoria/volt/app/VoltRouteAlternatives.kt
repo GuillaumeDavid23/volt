@@ -65,7 +65,11 @@ object VoltRouteAlternatives {
                 variants[i] to Framework.nativeGetRouteVariantEnergyProfile(i)?.let { RouteCorridor.fromFlat(it) }
             }
         }
-        val routes = cached.takeIf { it.size >= 2 } ?: return
+        val routes = cached.takeIf { it.size >= 2 }
+        if (routes == null) {
+            VoltTripPrep.trace.timeline.variantsReady(cached.size)
+            return
+        }
         val vehicle = VoltVehicle.planningProfile()
         val estimator = VoltVehicle.estimator
         val tariffs = TariffDefaults.filled(VoltGarage.selected(context)?.tariffs ?: EnergyTariffs())
@@ -105,6 +109,7 @@ object VoltRouteAlternatives {
                 )
             }
             main.post {
+                if (VoltTripPrep.prep.isCurrent(generation)) VoltTripPrep.trace.timeline.variantsReady(options.size)
                 if (VoltTripPrep.prep.isCurrent(generation) && VoltTripPrep.options.offer(options)) {
                     VoltTripPrep.notifyChanged()
                     VoltTripPrep.considerPreferred()

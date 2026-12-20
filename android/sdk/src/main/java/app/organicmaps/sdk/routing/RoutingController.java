@@ -130,6 +130,9 @@ public class RoutingController
   {
     void onRouteBuilt();
 
+    /** A route build starts from {@link #build()} (VoltNav times the request). Rebuilds while navigating do not. */
+    default void onRouteBuildStarted() {}
+
     /** Any other result (cancelled, not found, maps missing), with its {@link ResultCodes} value. */
     default void onRouteFailed(int resultCode) {}
   }
@@ -481,6 +484,8 @@ public class RoutingController
     setBuildState(BuildState.BUILDING);
     if (mContainer != null)
       mContainer.onStartRouteBuilding();
+    for (final RouteBuiltListener listener : mRouteBuiltListeners)
+      listener.onRouteBuildStarted();
 
     updatePlan();
 

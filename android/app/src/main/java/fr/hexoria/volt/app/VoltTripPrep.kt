@@ -108,7 +108,7 @@ object VoltTripPrep {
     private var planProfile: VehicleProfile? = null
     internal fun profileOfPlan(): VehicleProfile = planProfile ?: VoltVehicle.planningProfile()
 
-    private val trace = VoltPrepTrace(TAG)
+    internal val trace = VoltPrepTrace(TAG)
 
     @JvmStatic
     fun init(context: Context) {
@@ -124,6 +124,7 @@ object VoltTripPrep {
                 }
             },
         )
+        trace.watch()
         RoutingController.get().addNavigationStateListener { active -> if (active) trace.reset() }
         VoltTripStations.watch()
         VoltEnergyColoring.watch(context)
@@ -226,8 +227,8 @@ object VoltTripPrep {
             notifyListeners()
             return
         }
-        trace.routeBuilt()
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
+        trace.routeBuilt(corridor?.lengthKm)
         if (corridor == null) {
             prep.reset()
             notifyListeners()
@@ -278,7 +279,7 @@ object VoltTripPrep {
             // A routing option changed under a ready plan (« éviter les péages », campaign 6 C6): its chargers may be
             // out of reach on the new roads. Once, the route is built again without VoltNav's stops and planned anew.
             val gen = prep.state.generation
-            if (VoltAutoStops.ahead().isEmpty() || strippedFor == gen) return
+            if (VoltAutoStops.ahead().isEmpty() || strippedFor == gen) return trace.timeline.failed()
             strippedFor = gen
             Log.w(TAG, "Route through the chargers failed after an option change (result $resultCode): planning again")
             expected = null
@@ -294,6 +295,7 @@ object VoltTripPrep {
             return
         }
         prep.buildFailed(gen)
+        trace.timeline.failed()
         notifyListeners()
         apply(ctx, emptyList())
     }
@@ -595,7 +597,7 @@ object VoltTripPrep {
             plan(gen, corridor, battery, prep.prefs)
             return
         }
-        if (prep.state is PrepState.Ready) settle(gen, check) { false }
+        if (prep.state is PrepState.Ready) settle(gen, check) { false }.also { trace.timeline.planReady(0, true) }
     }
 
     /**

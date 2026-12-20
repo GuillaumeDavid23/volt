@@ -67,8 +67,11 @@ DEFINE_string(access, "",
 DEFINE_string(reach, "",
               "TSV of access candidates: id, category, dept, kind, rank, confidence, lat, lon. Routes from the "
               "department's reference point to each candidate and prints one JSON line per candidate.");
-DEFINE_string(reach_from, "80=49.8942,2.2957;62=50.2910,2.7775",
-              "Reference start per department: dept=lat,lon;... ('*' for any other department).");
+DEFINE_string(reach_from,
+              "49.8942,2.2957;50.1056,1.8350;49.9297,2.9330;49.6487,2.5650;50.2910,2.7775;50.7264,1.6147;"
+              "50.9513,1.8587;50.7500,2.2520;50.5300,2.6400;50.4320,2.8300;50.4660,1.7650;50.3800,2.3300",
+              "Reference starts on the public network \"lat,lon;...\": the nearest one is used. Defaults: town "
+              "centres of the Somme and the Pas-de-Calais.");
 DEFINE_double(reach_snap_m, 150.0, "A candidate farther than this from the road it snaps to is TooFar.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
@@ -585,22 +588,22 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
 
 #ifndef VOLT_BASELINE
 // Whether a car reaches an access candidate (parking entrance, parking edge, road) from the public network:
-// a normal route from a reference point of the department, plus how far the candidate is from the road
+// a normal route from the nearest reference point, plus how far the candidate is from the road
 // the route ends on.
 int RunReach(Bench & bench)
 {
-  std::map<std::string, ms::LatLon> from;
+  std::vector<ms::LatLon> from;
   {
     std::istringstream in(FLAGS_reach_from);
     std::string item;
     while (std::getline(in, item, ';'))
     {
-      auto const eq = item.find('=');
       double lat = 0, lon = 0;
-      CHECK(eq != std::string::npos && std::sscanf(item.c_str() + eq + 1, "%lf,%lf", &lat, &lon) == 2, (item));
-      from[item.substr(0, eq)] = ms::LatLon(lat, lon);
+      CHECK_EQUAL(std::sscanf(item.c_str(), "%lf,%lf", &lat, &lon), 2, (item));
+      from.emplace_back(lat, lon);
     }
   }
+  CHECK(!from.empty(), ());
   auto & router = bench.GetRouter(VehicleType::Car);
   std::ifstream in(FLAGS_reach);
   CHECK(in, ("Cannot open", FLAGS_reach));
@@ -617,18 +620,15 @@ int RunReach(Bench & bench)
     if (f.size() < 8 || f[0] == "id")
       continue;
     ms::LatLon const point(std::stod(f[6]), std::stod(f[7]));
-    auto it = from.find(f[2]);
-    if (it == from.end())
-      it = from.find("*");
-    CHECK(it != from.end(), ("No reference point for department", f[2]));
-
+    auto const start = *std::min_element(from.begin(), from.end(), [&point](auto const & a, auto const & b)
+    { return ms::DistanceOnEarth(a, point) < ms::DistanceOnEarth(b, point); });
     RouterDelegate delegate((RoutingOptions()));
     delegate.SetTimeout(120);
     RoutesResult routes("", 0);
     base::Timer timer;
     auto const code =
-        router.CalculateRoute(Checkpoints(mercator::FromLatLon(it->second), mercator::FromLatLon(point)),
-                              m2::PointD::Zero(), false /* adjust */, false /* needAlternatives */, delegate, routes);
+        router.CalculateRoute(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(point)), m2::PointD::Zero(),
+                              false /* adjust */, false /* needAlternatives */, delegate, routes);
     double const buildS = timer.ElapsedSeconds();
     std::string status = "Unreachable";
     std::string cls = "none";
@@ -637,7 +637,6 @@ int RunReach(Bench & bench)
     {
       Route const route(routes.GetActive());
       auto const & rs = route.GetRouteSegments();
-      // The route ends with a fake segment from the projection on the road to the candidate itself.
       // The route ends on fake segments from the projection on the last real road to the candidate.
       for (size_t i = rs.size(); i-- > 0;)
       {

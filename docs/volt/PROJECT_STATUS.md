@@ -1,10 +1,34 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 20/12/2026 (nuit, Paris), Alpha 4.5.3 précision énergétique.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 20/12/2026 16h45 Paris, coordination des trois chantiers et Alpha 5.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
 Niveaux de validation utilisés partout : **D** développé · **T** tests automatiques (JVM / Robolectric) · **S** simulé (données simulées) · **E** testé sur émulateur · **A** testé sur téléphone (S26 Ultra) · **V** validé en voiture · **AA** validé dans Android Auto.
+
+## 0. Suivi global des trois chantiers
+
+Chantiers permanents depuis le 20/12 : **Application** (fil principal, branche `claude/project-thread-gm7j0x`, PR 69),
+**Maps** (cartes et routage, PR 70), **Places** (POI, branche du fil Places). Contrat commun des données :
+[`DATA_CONTRACT.md`](DATA_CONTRACT.md). Une seule APK de référence, assemblée par Application.
+
+| Chantier | Fait | Reste à intégrer | Blocages |
+|---|---|---|---|
+| Application (Alpha 5) | Garde-fou caméra NaN + `app_exit` (P0 plantage natif, non validé en voiture) ; chronologie de calcul d'itinéraire ; packs d'adresses BAN 80/62 dans la recherche native (99,5 % en tête sur 200 adresses contre 52 %) ; manifeste + installeur repris ; complément de recherche en ligne (éteint, sans service) ; niveau batterie daté de sa mesure ; accusés des rapports de plantage ; menu rapide 2 colonnes ; contrat commun des données | Gestionnaire de téléchargements commun (catalogue v2, cartes + packs) ; recherche unique + déduplication par identifiants sources ; réglages en 6 entrées ; écran télémétrie ; date par type de données ; planificateur D1/D3/D4/D5/D7 ; analyse énergie ; campagne émulateur unique ; APK Alpha 5 | Hébergement `/packs/` et `/maps/` sur le VPS (accord de Guillaume) ; clé Ed25519 « données » à créer sur le PC |
+| Maps | Pilote France, correctifs générateur, routage (demi-tours) intégré dans la 4.5.2 ; zones 1 et 2 validées ; génération France complète en cours sur le PC (fin estimée 21/12 matin) ; publication signée `voltmaps_vps.py` ; comparaison au manifeste (`reviews/MAPS_DATA_CATALOG.md`) | `zones.json` (ISO ↔ régions de carte) ; `voltmaps publish` → `catalog.json` ; validation des cartes France 261220 ; World/WorldCoasts | PC occupé jusqu'au 21/12 ; hébergement des cartes (accord) ; Europe ≈ 25 Go/version et 100-120 h de génération (machine ou plusieurs nuits = décision) |
+| Places | Lancé le 20/12 15h33 UTC : audit et sources | Packs `places-<zone>` au format `PlacesIndex` avec identifiants `vn:` et sources ; points d'accès automobiles ; banc de 83 lieux | Aucun pour l'instant |
+
+| Dépendance | De → vers | État |
+|---|---|---|
+| Contrat des données (catalogue, manifestes, identifiants) | Application → Maps, Places | Publié 74a116e0, Maps d'accord |
+| `zones.json` | Maps → Application, Places | À faire (Maps) ; les packs déclarent déjà `mwm` |
+| Cartes France 261220 | Maps → Application (APK, bancs) | En génération ; l'APK garde 261110 en attendant |
+| Pack lieux FR-80 | Places → Application (recherche) | À venir ; la recherche lit déjà le format Places schéma 1 |
+| Correctifs moteur éprouvés | Maps → Application | Par message, intégrés par vagues |
+| Serveur commun `/maps/` `/packs/` `/irve/` | Maps (publication) + Application (catalogue) | Outils prêts côté cartes ; hébergement = accord de Guillaume |
+
+Règle : aucun chantier n'attend un autre pour coder. Application lit les packs déposés à la main (`/mnt/project-files/`)
+tant que rien n'est hébergé ; Places produit selon le contrat sans toucher au code de l'app ; Maps publie hors ligne.
 
 ## 1. Version Android de référence
 

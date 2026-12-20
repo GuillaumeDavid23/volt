@@ -377,8 +377,8 @@ En plus de ces échecs, les pins faux sont un problème de données : 5 dans le 
 jardins, station-service Poix sur une maison, Kuehne Nagel Harnes dans un lotissement,
 TotalEnergies Étaing dans les champs), transmis à Places.
 
-**Où est la marge.** Les artefacts de mesure (5) sont réglés par le critère v2 s'il est retenu,
-seulement s'il est accepté comme définition. Il ne s'agit pas d'un gain de routage. Le seul levier
+**Où est la marge.** Le critère v2 récupère 4 des 5 artefacts de mesure (TotalEnergies Havrincourt s'arrête sur une voie de service, pas une allée),
+mais seulement s'il est accepté comme définition : ce n'est pas un gain de routage. Le seul levier
 de routage net est l'algorithme d'arrivée (6 cas) : viser la voie qui longe la façade client
 plutôt que la voie la plus proche du pin. Les cibles de parking essayées jusqu'ici (porte, centre,
 allée, voie de service) ne battent pas le pin. Une règle de façade devra être écrite puis

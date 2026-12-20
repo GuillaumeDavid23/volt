@@ -156,7 +156,8 @@ public class NavMenu implements DefaultLifecycleObserver
 
   private void onStopClicked()
   {
-    mNavMenuListener.onStopClicked();
+    // Volt (Alpha 5): Stop asks « Continuer / Arrêter et garder la destination / Terminer », as Back does.
+    fr.hexoria.volt.app.VoltNavBack.onStopClicked(mActivity);
   }
 
   /** Volt (FB-029): the user confirms a probable arrival; the destination stays on the map as after an arrival. */

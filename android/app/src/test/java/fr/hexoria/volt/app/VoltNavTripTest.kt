@@ -150,9 +150,9 @@ class VoltNavTripTest {
         shadowOf(Looper.getMainLooper()).idle()
         val list = dialog.listView
         assertEquals(3, list.adapter.count)
-        assertEquals("Continuer la navigation", list.adapter.getItem(0))
-        assertEquals("Arrêter et conserver l'itinéraire", list.adapter.getItem(1))
-        assertEquals("Arrêter la navigation", list.adapter.getItem(2))
+        assertEquals("Continuer", list.adapter.getItem(0))
+        assertEquals("Arrêter et garder la destination", list.adapter.getItem(1))
+        assertEquals("Terminer", list.adapter.getItem(2))
         // Asking again while shown does not stack a second dialog.
         assertTrue(VoltNavBack.ask(activity) {} === dialog)
         list.performItemClick(list.adapter.getView(1, null, list), 1, 1)

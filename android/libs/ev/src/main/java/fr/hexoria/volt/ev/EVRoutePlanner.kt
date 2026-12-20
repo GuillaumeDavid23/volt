@@ -333,6 +333,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             .flatMap { window ->
                 val kept = window.sortedWith(
                     compareBy<StationOnRoute> { rank(it) }
+                        .thenBy { it.farSide }
                         .thenByDescending { usefulKw(it) }
                         .thenBy { it.detourKm },
                 ).take(PRUNE_KEEP)
@@ -512,7 +513,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
             st.station.network,
             price?.takeIf { it.known }?.eurPerKwh,
             st.detourKm / prefs.detourSpeedKmh * MIN_PER_HOUR,
-        )
+        ) + if (st.farSide) FAR_SIDE_PENALTY_S else 0.0
 
         private fun build(end: Long): ChargePlan {
             val stops = ArrayList<ChargeStop>()
@@ -592,6 +593,13 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
         /** A dropped top-up this close to the destination lets the car arrive with the charger margin (Hesdin). */
         const val TOP_UP_NEAR_ARRIVAL_KM = 5.0
         const val S_PER_HOUR = 3600.0
+
+        /**
+         * Perceived cost of a charger suspected on the other carriageway ([StationOnRoute.farSide]): one on the right
+         * side wins unless it costs a quarter of an hour more, and the road check (D2) still measures the real detour.
+         * A choice penalty only, never driving time.
+         */
+        const val FAR_SIDE_PENALTY_S = 900.0
 
         /** Typical French fast-charging price per delivered kWh, standing in for an unknown price. */
         const val REFERENCE_EUR_PER_KWH = 0.55

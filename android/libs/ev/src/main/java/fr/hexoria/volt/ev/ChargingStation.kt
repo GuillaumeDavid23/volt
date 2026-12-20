@@ -31,6 +31,11 @@ data class StationOnRoute(
     val routeKm: Double,
     /** Extra distance to reach the station and come back to the route (round trip). */
     val detourKm: Double,
+    /**
+     * Close to a fast road on the side of the oncoming traffic: probably a service area of the other carriageway,
+     * whose real detour [detourKm] does not show ([RouteCorridor.stationsAlong]). The planner avoids it when it can.
+     */
+    val farSide: Boolean = false,
 )
 
 /** Any source of stations. Implementations: IRVE file, OSM map data, test fixtures. */

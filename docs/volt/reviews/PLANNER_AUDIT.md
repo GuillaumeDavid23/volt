@@ -261,3 +261,16 @@ Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
 - Tests : 1 test `TripPreparationTest` ; pilote du démonstrateur aligné ; Abbeville 60 combinaisons strictement
   identiques avant/après (D7 jamais déclenché). Le cas Royan sans autoroute reste à rejouer sur le PC (cartes
   multiples), puis sur le S26.
+
+## 12. D1 dans l'Alpha 5 (20/12)
+
+- `RouteCorridor.stationsAlong` marque `farSide` une borne à 150 m au plus d'un tronçon que le routeur parcourt à
+  90 km/h ou plus, du côté de la circulation opposée (à gauche en France ; à droite si `drivesOnRight = false`, pour
+  l'Europe). La mesure se fait sur les points du routeur, pas sur les échantillons de 1 km dont les cordes coupent les
+  courbes de plus de 150 m. C'est la règle du §6 (9 vrais positifs, 2 faux, 3 manqués sur 156 bornes d'Annecy et
+  Royan).
+- Le planificateur ne la rend pas inaccessible : elle passe après les autres dans le tri par fenêtre de 2 km et coûte
+  15 min de pénalité de choix (`FAR_SIDE_PENALTY_S`), jamais du temps de conduite. Une borne du bon côté gagne donc,
+  sauf si elle coûte plus d'un quart d'heure ; le contrôle des détours réels (D2) mesure ensuite la borne retenue.
+- Tests : `RouteCorridorFarSideTest` (côté, distance, route lente, circulation à gauche), 1 136 tests `libs/ev` verts.
+  Abbeville (60 combinaisons) identique. L'effet sur Annecy et Royan reste à mesurer sur le PC (cartes multiples).

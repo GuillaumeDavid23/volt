@@ -64,7 +64,7 @@ objectifs téléphone.
 | Cartes | Version | first p50 / p95 | full p50 / p95 / p99 (ms) | RSS max | CPU |
 |---|---|---|---|---|---|
 | 3 dép. | avant index national (q3all) | 173 / 630 | 189 / 657 / 1 411 | 186 Mo | 225 s |
-| 3 dép. | index national (q3nat) | TYP3_FIRST | TYP3_FULL | TYP3_RSS | TYP3_CPU |
+| 3 dép. | index national (q3nat) | 170 / 601 | 180 / 612 / 1 238 | 200 Mo | 217 s |
 | 12 dép. | avant index national (q3all) | 320 / 1 437 | 420 / 1 692 / 3 184 | 380 Mo | 503 s |
 | 12 dép. | index national (q3nat) | 305 / 1 445 | 374 / 1 560 / 3 169 | 368 Mo | 456 s |
 | 12 dép. | + classement DFA (220da194) | 252 / 1 344 | 287 / 1 423 / 2 569 | 375 Mo | 381 s |

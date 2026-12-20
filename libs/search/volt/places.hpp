@@ -80,7 +80,21 @@ struct ScoredPlace
   double m_distanceM = -1.0;
   std::string m_region;
   std::string m_unverifiedLabel;  // Pack text ("to be checked") for a place SIRENE does not confirm, else empty.
+  std::string m_openingHours;     // OSM opening_hours of the place (places-osm layer), empty when unknown.
 };
+
+// A commune of a pack (schema 2), to read "parking Houdain" as a category around a town.
+struct Commune
+{
+  std::string m_folded;
+  ms::LatLon m_center;
+  int64_t m_population = 0;
+};
+
+// Text score of a place found by its category ("aire de jeux", "se garer"): as good as its name typed.
+double constexpr kCategoryMatchScore = 0.95;
+double constexpr kGenericRadiusM = 8000.0;
+double constexpr kGenericFarRadiusM = 40000.0;
 
 class Pack
 {
@@ -95,6 +109,16 @@ public:
 
   std::string const & GetPath() const { return m_path; }
   std::string const & GetRegion() const { return m_region; }
+  /// "places" (core) or "places-osm" (OpenStreetMap layer, ODbL: its own places and attributes of the core's).
+  std::string const & GetKind() const { return m_kind; }
+  std::vector<Commune> const & GetCommunes() const { return m_communes; }
+  /// Category ids by folded word or phrase ("se garer" -> mobility.parking), from the pack's catword table.
+  std::map<std::string, std::vector<std::string>> const & GetCategoryWords() const { return m_categoryWords; }
+  /// The places of these categories within radiusM of center, nearest first.
+  std::vector<ScoredPlace> SearchCategory(std::vector<std::string> const & categories, std::string const & phrase,
+                                          ms::LatLon const & center, double radiusM, size_t maxResults) const;
+  /// An attribute of a place by its stable id ("opening_hours"), empty when the pack has none.
+  std::string GetAttribute(std::string const & stableId, std::string const & key) const;
   std::string const & GetGenerated() const { return m_generated; }
   std::string const & GetAttribution() const { return m_attribution; }
   std::string const & GetUnverifiedLabel() const { return m_unverifiedLabel; }
@@ -108,16 +132,22 @@ public:
 private:
   Pack() = default;
   bool Load(std::string const & path);
+  std::vector<ScoredPlace> Score(std::vector<int64_t> const & ids, std::vector<std::string> const & variants,
+                                 std::optional<ms::LatLon> const & pivot, size_t maxResults) const;
   void CollectIds(std::string const & table, std::string const & match, int limit, std::vector<int64_t> & ids) const;
 
   sqlite3 * m_db = nullptr;
   mutable std::mutex m_mutex;
   std::string m_path;
   std::string m_region;
+  std::string m_kind;
+  bool m_hasAttributes = false;
   std::string m_generated;
   std::string m_attribution;
   std::string m_unverifiedLabel;
   size_t m_placesCount = 0;
+  std::vector<Commune> m_communes;
+  std::map<std::string, std::vector<std::string>> m_categoryWords;
   std::map<std::string, std::string> m_synonyms;  // Folded variant -> folded brand name.
 };
 
@@ -127,7 +157,7 @@ class PlacesIndex
 public:
   static PlacesIndex & Instance();
 
-  // Loads a pack; a pack already loaded for the same region is replaced. Returns false if unreadable.
+  // Loads a pack; a pack already loaded for the same region and kind is replaced. Returns false if unreadable.
   bool AddPack(std::string const & path);
   // Loads every *.sqlite pack of |dir|. Returns the number of packs loaded.
   size_t LoadDirectory(std::string const & dir);

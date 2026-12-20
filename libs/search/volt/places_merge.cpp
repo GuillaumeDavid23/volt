@@ -2,6 +2,8 @@
 
 #include "indexer/ftypes_matcher.hpp"
 
+#include "opening_hours/opening_hours.hpp"
+
 #include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 
@@ -9,6 +11,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <ctime>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -26,6 +30,15 @@ double constexpr kInsertMargin = 0.05;
 // Above any pack place: suggestions, addresses and towns named as asked.
 double constexpr kPinnedScore = 2.0;
 double constexpr kTownNameScore = 0.85;
+
+// Minutes to a transition, capped as the map's results do: the list only tells apart the next hour.
+uint16_t MinutesUntil(time_t now, time_t transition)
+{
+  if (transition <= now)
+    return 0;
+  auto const minutes = (transition - now) / 60;
+  return static_cast<uint16_t>(std::min<time_t>(minutes, std::numeric_limits<uint16_t>::max()));
+}
 
 std::vector<std::string> Tokens(std::string const & s)
 {
@@ -49,6 +62,19 @@ Result MakeResult(ScoredPlace const & sp)
     desc += (desc.empty() ? "" : " • ") + sp.m_unverifiedLabel;
   r.SetVoltPlaceDescription(std::move(desc));
   r.SetVoltPlaceCategory(std::string(p.m_label));
+  // Open or closed only from real hours (OpenStreetMap layer); none, nothing is shown. Device time zone: the packs
+  // cover the region the device is in.
+  if (!sp.m_openingHours.empty())
+  {
+    if (osmoh::OpeningHours const oh{sp.m_openingHours}; oh.IsValid())
+    {
+      time_t const now = time(nullptr);
+      auto const info = oh.GetInfo(now);
+      if (info.state != osmoh::RuleState::Unknown)
+        r.SetOpeningState(info.state == osmoh::RuleState::Open ? osm::Yes : osm::No,
+                          MinutesUntil(now, info.nextTimeOpen), MinutesUntil(now, info.nextTimeClosed));
+    }
+  }
   return r;
 }
 

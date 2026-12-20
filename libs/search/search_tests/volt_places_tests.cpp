@@ -51,6 +51,10 @@ std::string MakePack(std::string const & name, std::string const & region, int s
                        lon REAL, cell INTEGER, address TEXT, city TEXT, sources TEXT, conf REAL, flags INTEGER,
                        updated INTEGER);
     CREATE TABLE synonym(variant TEXT PRIMARY KEY, canonical TEXT);
+    CREATE TABLE commune(code TEXT, name TEXT, folded TEXT, lat REAL, lon REAL, population INTEGER, kind TEXT);
+    CREATE TABLE catword(word TEXT, cat TEXT);
+    INSERT INTO commune VALUES ('80716', 'Saint-Riquier', 'saint riquier', 50.1330, 1.9470, 1200, 'commune');
+    INSERT INTO catword VALUES ('du pain', '10.71C');
     CREATE TABLE name(place INTEGER, kind TEXT, name TEXT);
     CREATE VIRTUAL TABLE fts USING fts5(names, city, cat, content='', contentless_delete=1,
                                         tokenize='unicode61 remove_diacritics 2', prefix='2 3');
@@ -162,7 +166,7 @@ UNIT_TEST(VoltPlaces_ReplacePackOfSameRegion)
 }
 
 // Schema 2 (Places 20/12) adds tables to schema 1; its ODbL companion file has the same region and a place table.
-UNIT_TEST(VoltPlaces_Schema2IsReadAndTheOsmCompanionIsNotACorePack)
+UNIT_TEST(VoltPlaces_Schema2AndTheOsmLayerAreRead)
 {
   PlacesIndex::Instance().Clear();
   auto const v2 = MakePack("volt_places_v2.sqlite", "FR-62", 2, "places");
@@ -174,11 +178,36 @@ UNIT_TEST(VoltPlaces_Schema2IsReadAndTheOsmCompanionIsNotACorePack)
     for (auto const & p : {v2, v3, osm})
       std::remove(p.c_str());
   });
+  {
+    sqlite3 * db = nullptr;
+    TEST_EQUAL(sqlite3_open(osm.c_str(), &db), SQLITE_OK, ());
+    Exec(db, R"(
+      CREATE TABLE attr(sid TEXT, key TEXT, value TEXT, src TEXT, updated INTEGER);
+      INSERT INTO attr VALUES ('ov:a', 'opening_hours', '24/7', 'osm', NULL), ('ov:b', 'opening_hours', 'off', 'osm', NULL);
+    )");
+    sqlite3_close(db);
+  }
   TEST(PlacesIndex::Instance().AddPack(v2), ());
   TEST(!PlacesIndex::Instance().AddPack(v3), ());
-  TEST(!PlacesIndex::Instance().AddPack(osm), ());
-  TEST_EQUAL(PlacesIndex::Instance().GetRegions().size(), 1, ());
-  TEST(!PlacesIndex::Instance().Search("kebab", kCrecy, 5).empty(), ());
+  // The OpenStreetMap layer sits beside the core pack of its region instead of replacing it.
+  TEST(PlacesIndex::Instance().AddPack(osm), ());
+  TEST_EQUAL(PlacesIndex::Instance().GetPacks().size(), 2, ());
+  TEST_EQUAL(PlacesIndex::Instance().GetRegions(), std::vector<std::string>{"FR-62"}, ());
+
+  // Its hours complete the core's place; real hours only, so the list can say open or closed.
+  auto const kebab = PlacesIndex::Instance().Search("kebab", kCrecy, 5);
+  TEST(!kebab.empty(), ());
+  TEST_EQUAL(kebab[0].m_openingHours, "24/7", ());
+  TEST(MakeResult(kebab[0]).IsOpenNow() == osm::Yes, ());
+  // A category around the town typed: no word of the name, found by its category near Saint-Riquier.
+  auto const bread = PlacesIndex::Instance().Search("du pain Saint-Riquier", kCrecy, 5);
+  TEST(!bread.empty(), ());
+  TEST_EQUAL(bread[0].m_place.m_name, "Boulangerie Saint-Riquier", ());
+  TEST_GREATER_OR_EQUAL(bread[0].m_textScore, kCategoryMatchScore, ());
+  auto const bakery = PlacesIndex::Instance().Search("boulangerie saint riquier", kCrecy, 5);
+  TEST(!bakery.empty(), ());
+  TEST(bakery[0].m_openingHours.empty(), ());
+  TEST(MakeResult(bakery[0]).IsOpenNow() == osm::Unknown, ());
 }
 
 UNIT_TEST(VoltPlaces_MergeIntoNativeResults)

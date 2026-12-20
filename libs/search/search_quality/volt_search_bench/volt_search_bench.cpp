@@ -220,7 +220,7 @@ bool g_useTaxonomy = false;
 size_t FindExpected(Scenario const & s, std::vector<Result> const & results)
 {
   std::string expectedCat;
-  if (g_useTaxonomy && s.m_kind == "categorie" && !s.m_expectedCat.empty())
+  if (g_useTaxonomy && (s.m_kind == "categorie" || s.m_kind == "autour") && !s.m_expectedCat.empty())
     expectedCat = s.m_expectedCat.starts_with("osm:") ? g_taxonomy.FromOsm(s.m_expectedCat.substr(4)) : s.m_expectedCat;
   auto const expected = mercator::FromLatLon(s.m_expectedLat, s.m_expectedLon);
   auto const near = [&](m2::PointD const & p)

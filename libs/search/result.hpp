@@ -67,6 +67,12 @@ public:
   // name (category and « à vérifier » when no official register confirms it).
   void SetVoltPlaceCategory(std::string && category) { m_voltCategory = std::move(category); }
   void SetVoltPlaceDescription(std::string && desc) { m_details.m_description = std::move(desc); }
+  void SetOpeningState(osm::YesNoUnknown open, uint16_t minutesUntilOpen, uint16_t minutesUntilClosed)
+  {
+    m_details.m_isOpenNow = open;
+    m_details.m_minutesUntilOpen = minutesUntilOpen;
+    m_details.m_minutesUntilClosed = minutesUntilClosed;
+  }
 
   // For Type::PureSuggest.
   Result(std::string str, std::string && suggest);

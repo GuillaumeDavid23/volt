@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <ctime>
 #include <set>
 #include <unordered_map>
 
@@ -306,8 +307,10 @@ bool Pack::Load(std::string const & path)
         kind = value;
     }
   }
-  // An address pack (ADDRESS_PACK_FORMAT.md) shares the folder: skipped quietly.
-  if (kind != "places")
+  // An address pack (ADDRESS_PACK_FORMAT.md) shares the folder: skipped quietly. The OpenStreetMap layer has the
+  // same tables: its places are searched with the core's, its attributes complete them.
+  m_kind = kind;
+  if (kind != "places" && kind != "places-osm")
   {
     LOG(LDEBUG, ("Not a places pack", path, "kind", kind));
     return false;
@@ -321,6 +324,23 @@ bool Pack::Load(std::string const & path)
     Statement st(m_db, "SELECT count(*) FROM place");
     if (st.Step())
       m_placesCount = static_cast<size_t>(sqlite3_column_int64(st.Get(), 0));
+  }
+  if (schema >= 2)
+  {
+    // Packs of schema 2 carry both tables; a test pack may not (a warning, nothing found).
+    Statement communes(m_db, "SELECT folded, lat, lon, population FROM commune");
+    while (communes.Step())
+      m_communes.push_back(
+          {ColumnText(communes.Get(), 0),
+           ms::LatLon(sqlite3_column_double(communes.Get(), 1), sqlite3_column_double(communes.Get(), 2)),
+           sqlite3_column_int64(communes.Get(), 3)});
+    Statement words(m_db, "SELECT word, cat FROM catword");
+    while (words.Step())
+      m_categoryWords[ColumnText(words.Get(), 0)].push_back(ColumnText(words.Get(), 1));
+  }
+  {
+    Statement st(m_db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'attr'");
+    m_hasAttributes = st.Step();
   }
   {
     Statement st(m_db, "SELECT variant, canonical FROM synonym");
@@ -391,6 +411,12 @@ std::vector<ScoredPlace> Pack::Search(std::vector<std::string> const & variants,
         CollectIds("tri", expr, kTrigramLimit, ids);
     }
   }
+  return Score(ids, variants, pivot, maxResults);
+}
+
+std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vector<std::string> const & variants,
+                                     std::optional<ms::LatLon> const & pivot, size_t maxResults) const
+{
   if (ids.empty())
     return {};
 
@@ -454,6 +480,166 @@ std::vector<ScoredPlace> Pack::Search(std::vector<std::string> const & variants,
   return res;
 }
 
+std::vector<ScoredPlace> Pack::SearchCategory(std::vector<std::string> const & categories, std::string const & phrase,
+                                              ms::LatLon const & center, double radiusM, size_t maxResults) const
+{
+  if (categories.empty())
+    return {};
+  std::lock_guard lock(m_mutex);
+  // A box around the center, then the exact distance.
+  double const dLat = radiusM / 111320.0;
+  double const dLon = dLat / std::max(0.1, std::cos(center.m_lat * M_PI / 180.0));
+  std::string in;
+  for (auto const & c : categories)
+    in += (in.empty() ? "" : ",") + Quote(c);
+  for (auto & c : in)
+    if (c == '"')
+      c = '\'';
+  // The app's SQLite has no R*Tree module: the category index, then the box on the columns.
+  Statement st(m_db, "SELECT id, lat, lon FROM place WHERE cat IN (" + in +
+                         ") AND lat BETWEEN ?1 AND ?2 AND lon BETWEEN ?3 AND ?4");
+  if (!st.Get())
+    return {};
+  sqlite3_bind_double(st.Get(), 1, center.m_lat - dLat);
+  sqlite3_bind_double(st.Get(), 2, center.m_lat + dLat);
+  sqlite3_bind_double(st.Get(), 3, center.m_lon - dLon);
+  sqlite3_bind_double(st.Get(), 4, center.m_lon + dLon);
+  std::vector<std::pair<double, int64_t>> near;
+  while (st.Step())
+  {
+    ms::LatLon const ll(sqlite3_column_double(st.Get(), 1), sqlite3_column_double(st.Get(), 2));
+    double const d = ms::DistanceOnEarth(center, ll);
+    if (d <= radiusM)
+      near.emplace_back(d, sqlite3_column_int64(st.Get(), 0));
+  }
+  std::sort(near.begin(), near.end());
+  if (near.size() > maxResults)
+    near.resize(maxResults);
+  std::vector<int64_t> ids;
+  for (auto const & [d, id] : near)
+    ids.push_back(id);
+  // The category is what was asked: as good as a name match. The center (the town named, or the user) orders them.
+  auto res = Score(ids, {phrase}, center, maxResults);
+  for (auto & sp : res)
+  {
+    sp.m_textScore = std::max(sp.m_textScore, kCategoryMatchScore);
+    sp.m_score = sp.m_textScore / (1.0 + sp.m_distanceM / 1000.0 / kDistanceHalfScoreKm);
+  }
+  return res;
+}
+
+std::string Pack::GetAttribute(std::string const & stableId, std::string const & key) const
+{
+  if (!m_hasAttributes || stableId.empty())
+    return {};
+  std::lock_guard lock(m_mutex);
+  Statement st(m_db, "SELECT value FROM attr WHERE sid = ? AND key = ? LIMIT 1");
+  if (!st.Get())
+    return {};
+  sqlite3_bind_text(st.Get(), 1, stableId.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(st.Get(), 2, key.c_str(), -1, SQLITE_TRANSIENT);
+  return st.Step() ? ColumnText(st.Get(), 0) : std::string();
+}
+
+namespace
+{
+std::string Today()
+{
+  time_t const now = time(nullptr);
+  std::tm tm{};
+  localtime_r(&now, &tm);
+  char buf[16];
+  std::strftime(buf, sizeof(buf), "%Y-%m-%d", &tm);
+  return buf;
+}
+
+// The place's hours as they apply today (PACK_FORMAT.md §4): none past hours_valid_until, and a dated exception
+// (« fermé le 25 décembre ») instead of the weekly hours on its day.
+std::string HoursForToday(Pack const & pack, std::string const & stableId)
+{
+  auto hours = pack.GetAttribute(stableId, "opening_hours");
+  if (hours.empty())
+    return {};
+  auto const today = Today();
+  if (auto const until = pack.GetAttribute(stableId, "hours_valid_until"); !until.empty() && until < today)
+    return {};
+  auto const exceptions = pack.GetAttribute(stableId, "hours_exceptions");
+  if (auto const at = exceptions.find("\"" + today + "\""); at != std::string::npos)
+  {
+    auto const key = exceptions.find("\"hours\"", at);
+    auto const open = key == std::string::npos ? key : exceptions.find('"', exceptions.find(':', key));
+    auto const close = open == std::string::npos ? open : exceptions.find('"', open + 1);
+    if (close != std::string::npos)
+      hours = exceptions.substr(open + 1, close - open - 1);
+  }
+  return hours;
+}
+
+// "parking Houdain", "aire de jeux Bayenghem-lès-Éperlecques", "se garer": a category, around the town named at the
+// end of the query (words as typed, small words included), else around the user. Nothing when the rest of the query
+// is not a category word of the packs: names are the full-text search's job.
+std::vector<ScoredPlace> SearchGeneric(std::vector<std::shared_ptr<Pack>> const & packs, std::string const & folded,
+                                       std::optional<ms::LatLon> const & pivot, size_t maxResults)
+{
+  auto const tokens = SplitTokens(folded);
+  if (tokens.empty())
+    return {};
+  std::optional<ms::LatLon> center;
+  size_t whatSize = tokens.size();
+  // The longest town at the end, the most populated when two packs or two towns share the name.
+  for (size_t k = tokens.size() - 1; k >= 1 && !center; --k)
+  {
+    std::string town;
+    for (size_t i = tokens.size() - k; i < tokens.size(); ++i)
+      town += (town.empty() ? "" : " ") + tokens[i];
+    int64_t best = -1;
+    for (auto const & p : packs)
+    {
+      for (auto const & c : p->GetCommunes())
+      {
+        if (c.m_folded == town && c.m_population > best)
+        {
+          best = c.m_population;
+          center = c.m_center;
+        }
+      }
+    }
+    if (center)
+      whatSize = tokens.size() - k;
+  }
+  if (!center)
+    center = pivot;
+  if (!center)
+    return {};
+  std::string what;
+  for (size_t i = 0; i < whatSize; ++i)
+    what += (what.empty() ? "" : " ") + tokens[i];
+
+  std::vector<std::string> categories;
+  for (auto const & p : packs)
+  {
+    auto const & words = p->GetCategoryWords();
+    if (auto const it = words.find(what); it != words.end())
+      for (auto const & c : it->second)
+        if (std::find(categories.begin(), categories.end(), c) == categories.end())
+          categories.push_back(c);
+  }
+  if (categories.empty())
+    return {};
+  // Near the town first; once farther when nothing is there (a village without a pharmacy).
+  for (double const radiusM : {kGenericRadiusM, kGenericFarRadiusM})
+  {
+    std::vector<ScoredPlace> res;
+    for (auto const & p : packs)
+      for (auto & sp : p->SearchCategory(categories, what, *center, radiusM, maxResults))
+        res.push_back(std::move(sp));
+    if (!res.empty())
+      return res;
+  }
+  return {};
+}
+}  // namespace
+
 // PlacesIndex ------------------------------------------------------------------------------------------------------
 
 PlacesIndex & PlacesIndex::Instance()
@@ -468,7 +654,8 @@ bool PlacesIndex::AddPack(std::string const & path)
   if (!pack)
     return false;
   std::lock_guard lock(m_mutex);
-  std::erase_if(m_packs, [&](auto const & p) { return p->GetRegion() == pack->GetRegion(); });
+  std::erase_if(m_packs,
+                [&](auto const & p) { return p->GetRegion() == pack->GetRegion() && p->GetKind() == pack->GetKind(); });
   m_packs.push_back(std::move(pack));
   return true;
 }
@@ -500,7 +687,8 @@ std::vector<std::string> PlacesIndex::GetRegions() const
   std::lock_guard lock(m_mutex);
   std::vector<std::string> res;
   for (auto const & p : m_packs)
-    res.push_back(p->GetRegion());
+    if (std::find(res.begin(), res.end(), p->GetRegion()) == res.end())
+      res.push_back(p->GetRegion());
   return res;
 }
 
@@ -552,6 +740,8 @@ std::vector<ScoredPlace> PlacesIndex::Search(std::string const & query, std::opt
     auto r = p->Search(variants, pivot, maxResults);
     std::move(r.begin(), r.end(), std::back_inserter(all));
   }
+  for (auto & sp : SearchGeneric(packs, folded, pivot, maxResults))
+    all.push_back(std::move(sp));
   std::sort(all.begin(), all.end(), [](auto const & a, auto const & b) { return a.m_score > b.m_score; });
 
   // Packs of neighbouring regions may hold the same place near their border.
@@ -568,6 +758,18 @@ std::vector<ScoredPlace> PlacesIndex::Search(std::string const & query, std::opt
     });
     if (!dup)
       res.push_back(std::move(sp));
+  }
+  // Opening hours come from the OpenStreetMap layer of the place's region, for its own places and the core's.
+  for (auto & sp : res)
+  {
+    for (auto const & p : packs)
+    {
+      if (p->GetRegion() != sp.m_region)
+        continue;
+      sp.m_openingHours = HoursForToday(*p, sp.m_place.m_stableId);
+      if (!sp.m_openingHours.empty())
+        break;
+    }
   }
   return res;
 }

@@ -71,6 +71,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  * distance.
  * @param capacity estimates only: the [BatteryCapacity] of the reliable reading the estimate started from, so its
  * points keep the same kWh value ([BatteryCapacity.of]). Never a measure of its own.
+ * @param sourceAtMs estimates only: time of the reliable reading the value was carried from. [timestampMs] is when
+ * the estimate was computed; reading it again from a cache never makes the level newer ([sourceTimeMs]).
  */
 data class BatteryState(
     val socPercent: Double,
@@ -88,12 +90,16 @@ data class BatteryState(
     val vehicleId: String? = null,
     val uncertaintyPoints: Double? = null,
     val capacity: BatteryCapacity? = null,
+    val sourceAtMs: Long? = null,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }
     }
 
     fun ageMs(nowMs: Long): Long = nowMs - timestampMs
+
+    /** When the level was last read from the car or typed: what the driver is shown as the level's time. */
+    val sourceTimeMs: Long get() = sourceAtMs ?: timestampMs
 
     /**
      * Too old for calculations: older than [maxAgeMs], past [validUntilMs], or dated in the future by more than

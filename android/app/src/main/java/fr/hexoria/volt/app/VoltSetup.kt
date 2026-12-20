@@ -393,18 +393,7 @@ object VoltSetup {
             estimate.clear()
             when {
                 back == null -> Unit
-
-                back.estimated -> estimate.resume(
-                    BatteryState(
-                        back.socPercent,
-                        back.timestampMs,
-                        DataOrigin.ESTIMATED,
-                        source = TelemetrySource.ESTIMATE,
-                        trust = DataTrust.ESTIMATED,
-                        uncertaintyPoints = back.uncertaintyPoints,
-                    ),
-                )
-
+                back.estimated -> estimate.resume(back.asEstimate())
                 else -> manual.restore(back.socPercent, back.timestampMs, back.validUntilMs)
             }
             saveManual(context)

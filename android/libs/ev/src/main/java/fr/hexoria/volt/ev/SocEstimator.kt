@@ -27,6 +27,9 @@ class SocEstimator(
     private var anchorSoc = Double.NaN
     private var anchorUncertainty = 0.0
     private var anchorMs = 0L
+
+    /** Time of the reliable reading the estimate comes from, carried through restarts and vehicle switches. */
+    private var anchorSourceMs = 0L
     private var usedKwh = 0.0
     private var rawKwh = 0.0
     private var driveS = 0.0
@@ -126,6 +129,7 @@ class SocEstimator(
             else -> TYPED_POINTS
         }
         anchorMs = reading.timestampMs
+        anchorSourceMs = reading.sourceTimeMs
         usedKwh = 0.0
         rawKwh = 0.0
         driveS = 0.0
@@ -154,6 +158,7 @@ class SocEstimator(
             anchorSoc = estimate.socPercent
             anchorUncertainty = error
             anchorMs = estimate.timestampMs
+            anchorSourceMs = estimate.sourceTimeMs
             usedKwh = 0.0
             rawKwh = 0.0
             driveS = 0.0
@@ -218,6 +223,7 @@ class SocEstimator(
             trust = DataTrust.ESTIMATED,
             uncertaintyPoints = uncertainty,
             capacity = carried,
+            sourceAtMs = anchorSourceMs,
         )
         val previous = lastPublished
         if (previous != null && sameAs(previous, reading)) return null

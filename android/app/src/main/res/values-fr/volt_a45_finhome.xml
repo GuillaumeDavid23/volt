@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="volt_finhome_state_obd">Mesuré par OBD2</string>
+  <string name="volt_finhome_state_obd">OBD2 en direct</string>
   <string name="volt_finhome_state_car">Lu sur la voiture</string>
   <string name="volt_finhome_state_manual">Saisi manuellement</string>
   <string name="volt_finhome_state_estimated">Estimé</string>
   <string name="volt_finhome_state_simulated">Simulé</string>
-  <string name="volt_finhome_state_old">Ancien, à confirmer</string>
+  <string name="volt_finhome_state_old">À confirmer</string>
   <string name="volt_finhome_state_unknown">Inconnu</string>
 
   <string name="volt_finhome_when_now">à l’instant</string>
@@ -27,4 +27,8 @@
   <string name="volt_finhome_battery_edit_desc">Batterie %1$s. Modifier le niveau</string>
   <string name="volt_finhome_battery_open_desc">Batterie %1$s. Ouvrir le tableau de bord du véhicule</string>
   <string name="volt_finhome_set_level">Niveau inconnu · à saisir</string>
+  <string name="volt_finhome_manual_when">Saisi %1$s</string>
+  <string name="volt_finhome_estimated_when">Estimé depuis le niveau %1$s</string>
+  <string name="volt_battery_to_confirm_detail">Dernier niveau connu : %1$s, %2$s. Trop ancien ou trop incertain pour les calculs : touchez le niveau pour le corriger.</string>
+  <string name="volt_level_origin_obd">Mesuré par OBD2</string>
 </resources>

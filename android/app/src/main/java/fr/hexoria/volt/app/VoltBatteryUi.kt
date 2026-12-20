@@ -28,6 +28,7 @@ object VoltBatteryUi {
         val battery = telemetry.battery
         val lines = mutableListOf<String>()
         levelLine(context, telemetry)?.let { lines += it }
+        toConfirmDetail(context, telemetry)?.let { lines += it }
         lines += context.getString(
             when (status) {
                 TelemetryStatus.NO_SOURCE -> R.string.volt_obd_lab_nav_none
@@ -95,16 +96,40 @@ object VoltBatteryUi {
         LevelState.UNKNOWN -> R.string.volt_finhome_state_unknown
     }
 
-    /** « Entered manually · 15 min ago », « Old, to confirm · yesterday at 10:06 », or « Unknown ». */
+    /**
+     * « OBD2 live », « Entered 5 min ago », « Estimated from the level of 10:06 », « To confirm » or « Unknown ».
+     * The time is the one of the reading the level comes from ([BatteryState.sourceTimeMs]), never the time a cache
+     * was read again. Why a level is to confirm, and since when, is in [provenanceLines].
+     */
     @JvmStatic
     fun stateLine(context: Context, telemetry: VehicleTelemetry): String {
         val state = LevelState.of(telemetry.battery, telemetry.status)
-        val label = context.getString(stateLabel(state))
-        val battery = telemetry.battery ?: return label
+        val battery = telemetry.battery ?: return context.getString(stateLabel(state))
+        val sourceWhen = whenText(context, battery.sourceTimeMs, telemetry.atMs)
+        return when (state) {
+            LevelState.MANUAL -> context.getString(R.string.volt_finhome_manual_when, sourceWhen)
+
+            LevelState.ESTIMATED -> context.getString(R.string.volt_finhome_estimated_when, sourceWhen)
+
+            LevelState.MEASURED_CAR -> context.getString(
+                R.string.volt_finhome_state_when,
+                context.getString(stateLabel(state)),
+                sourceWhen,
+            )
+
+            else -> context.getString(stateLabel(state))
+        }
+    }
+
+    /** « Last known level: Entered manually, yesterday at 10:06. Too old or too uncertain for calculations. » */
+    @JvmStatic
+    fun toConfirmDetail(context: Context, telemetry: VehicleTelemetry): String? {
+        val battery = telemetry.battery ?: return null
+        if (LevelState.of(battery, telemetry.status) != LevelState.OLD_TO_CONFIRM) return null
         return context.getString(
-            R.string.volt_finhome_state_when,
-            label,
-            whenText(context, battery.timestampMs, telemetry.atMs),
+            R.string.volt_battery_to_confirm_detail,
+            context.getString(originLabel(battery.origin)),
+            whenText(context, battery.sourceTimeMs, telemetry.atMs),
         )
     }
 
@@ -150,7 +175,10 @@ object VoltBatteryUi {
 
     /** State of a fresh level by its origin, for a level already known to be usable. */
     @JvmStatic
-    fun originLabel(origin: DataOrigin): Int = stateLabel(LevelState.fresh(origin))
+    fun originLabel(origin: DataOrigin): Int = when (origin) {
+        DataOrigin.MEASURED -> R.string.volt_level_origin_obd
+        else -> stateLabel(LevelState.fresh(origin))
+    }
 
     /** A duration such as a link uptime: « 14 s », « 12 min », « 3 h », « 2 days », never « 1680 min ». */
     fun age(context: Context, ageMs: Long): String {

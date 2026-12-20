@@ -237,6 +237,7 @@ bool Pack::Load(std::string const & path)
     return false;
   }
   int schema = 0;
+  std::string kind = "places";  // Places packs predate the key.
   {
     Statement st(m_db, "SELECT key, value FROM meta");
     if (!st.Get())
@@ -258,9 +259,15 @@ bool Pack::Load(std::string const & path)
         m_attribution = value;
       else if (key == "unverified_label")
         m_unverifiedLabel = value;
-      else if (key == "kind" && value != "places")
-        schema = -1;  // An address pack (ADDRESS_PACK_FORMAT.md) in the same folder.
+      else if (key == "kind")
+        kind = value;
     }
+  }
+  // An address pack (ADDRESS_PACK_FORMAT.md) shares the folder: skipped quietly.
+  if (kind != "places")
+  {
+    LOG(LDEBUG, ("Not a places pack", path, "kind", kind));
+    return false;
   }
   if (schema != kSchemaVersion || m_region.empty())
   {

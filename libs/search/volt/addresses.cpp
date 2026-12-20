@@ -2,8 +2,11 @@
 
 #include "search/volt/places.hpp"
 
+#include "platform/platform.hpp"
+
 #include "geometry/distance_on_sphere.hpp"
 
+#include "base/file_name_utils.hpp"
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
 
@@ -228,7 +231,8 @@ bool AddressPack::Load(std::string const & path)
   }
   if (schema != kSchemaVersion || kind != "addresses" || m_region.empty())
   {
-    LOG(LWARNING, ("Unsupported address pack", path, "schema", schema, "kind", kind));
+    // A Places pack shares the directory: not an error.
+    LOG(kind == "places" ? LDEBUG : LWARNING, ("Unsupported address pack", path, "schema", schema, "kind", kind));
     return false;
   }
   m_reps.assign(1, std::string());
@@ -420,6 +424,16 @@ bool AddressIndex::AddPack(std::string const & path)
   std::erase_if(m_packs, [&pack](auto const & p) { return p->GetRegion() == pack->GetRegion(); });
   m_packs.push_back(std::move(pack));
   return true;
+}
+
+size_t AddressIndex::LoadDirectory(std::string const & dir)
+{
+  Platform::FilesList files;
+  Platform::GetFilesByExt(dir, ".sqlite", files);
+  size_t loaded = 0;
+  for (auto const & f : files)
+    loaded += AddPack(base::JoinPath(dir, f)) ? 1 : 0;
+  return loaded;
 }
 
 void AddressIndex::Clear()

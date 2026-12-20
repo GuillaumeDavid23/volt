@@ -11,25 +11,29 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
-/** A Places pack on this phone, as described by the core (see [PlacesPacks]). */
+/**
+ * A Places or address pack on this phone, as described by the core (see [PlacesPacks]). [date] is the
+ * generation date of a Places pack and the source batch date of an address pack.
+ */
 data class PlacesPackInfo(
     val region: String,
     val places: Int,
     val generated: String,
     val attribution: String,
     val path: String,
+    val isAddresses: Boolean = false,
 ) {
     companion object {
         fun parse(description: String): PlacesPackInfo? {
             val f = description.split(PlacesPacks.FIELD_SEPARATOR)
             if (f.size < 5) return null
-            return PlacesPackInfo(f[0], f[1].toIntOrNull() ?: 0, f[2], f[3], f[4])
+            return PlacesPackInfo(f[0], f[1].toIntOrNull() ?: 0, f[2], f[3], f[4], f.getOrNull(5) == "addresses")
         }
     }
 }
 
 /**
- * Offline Places packs: files in `files/places`, loaded into the native search when enabled.
+ * Offline Places and address packs: files in `files/places`, loaded into the native search when enabled.
  * There is no download server yet: packs are imported from a local file (.sqlite or .sqlite.gz).
  */
 object VoltPlacesStore {
@@ -63,7 +67,7 @@ object VoltPlacesStore {
     fun installed(context: Context): List<PlacesPackInfo> =
         dir(context).listFiles { f -> f.name.endsWith(".sqlite") }.orEmpty()
             .mapNotNull { f -> PlacesPacks.nativeInspect(f.absolutePath)?.let(PlacesPackInfo::parse) }
-            .sortedBy { it.region }
+            .sortedWith(compareBy({ it.isAddresses }, { it.region }))
 
     /** Copies a pack chosen by the user, checks it, and replaces the pack of the same region. */
     @Synchronized
@@ -74,8 +78,9 @@ object VoltPlacesStore {
             checkIo(input != null) { "Cannot open $uri" }
             unzipIfNeeded(input!!).use { src -> tmp.outputStream().use { src.copyTo(it) } }
             val info = PlacesPacks.nativeInspect(tmp.absolutePath)?.let(PlacesPackInfo::parse)
-            checkIo(info != null && REGION.matches(info.region)) { "Not a VoltNav Places pack" }
-            val target = File(dir(context), "places-${info!!.region}.sqlite")
+            checkIo(info != null && REGION.matches(info.region)) { "Not a VoltNav pack" }
+            val prefix = if (info!!.isAddresses) "addresses" else "places"
+            val target = File(dir(context), "$prefix-${info.region}.sqlite")
             checkIo(tmp.renameTo(target)) { "Cannot store the pack" }
             reload(context)
             return info.copy(path = target.absolutePath)

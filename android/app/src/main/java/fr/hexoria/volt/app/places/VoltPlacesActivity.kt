@@ -93,10 +93,16 @@ class VoltPlacesFragment : Fragment() {
         val inflater = LayoutInflater.from(requireContext())
         for (pack in packs) {
             val row = inflater.inflate(R.layout.volt_places_row, list, false)
-            row.findViewById<TextView>(R.id.volt_places_row_title).text =
-                getString(R.string.volt_places_row_title, regionName(pack.region), pack.places)
-            row.findViewById<TextView>(R.id.volt_places_row_summary).text =
-                getString(R.string.volt_places_row_summary, pack.generated.take(10), pack.attribution)
+            row.findViewById<TextView>(R.id.volt_places_row_title).text = getString(
+                if (pack.isAddresses) R.string.volt_addresses_row_title else R.string.volt_places_row_title,
+                regionName(pack.region),
+                pack.places,
+            )
+            row.findViewById<TextView>(R.id.volt_places_row_summary).text = getString(
+                if (pack.isAddresses) R.string.volt_addresses_row_summary else R.string.volt_places_row_summary,
+                pack.generated.take(10),
+                pack.attribution,
+            )
             row.setOnClickListener { confirmDelete(pack) }
             list.addView(row)
         }
@@ -105,6 +111,7 @@ class VoltPlacesFragment : Fragment() {
     private fun regionName(region: String): String = when (region) {
         "FR-80" -> "Somme"
         "FR-62" -> "Pas-de-Calais"
+        "FR-80-62" -> "Somme et Pas-de-Calais"
         else -> region
     }
 
@@ -128,7 +135,11 @@ class VoltPlacesFragment : Fragment() {
         worker.execute {
             val message = try {
                 val info = VoltPlacesStore.import(app, uri)
-                app.getString(R.string.volt_places_imported, regionName(info.region), info.places)
+                app.getString(
+                    if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
+                    regionName(info.region),
+                    info.places,
+                )
             } catch (e: java.io.IOException) {
                 app.getString(R.string.volt_places_import_failed, e.message ?: "")
             }

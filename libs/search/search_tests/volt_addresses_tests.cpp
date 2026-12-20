@@ -7,6 +7,8 @@
 
 #include "platform/platform.hpp"
 
+#include "coding/internal/file_data.hpp"
+
 #include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 
@@ -69,7 +71,7 @@ std::string MakeAddressPack()
   sqlite3 * db = nullptr;
   TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
   ExecSql(db, R"(
-    CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
+    CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
     CREATE TABLE street(id INTEGER PRIMARY KEY, voie TEXT, name TEXT, lieu_dit TEXT, city TEXT, old_city TEXT,
                         insee TEXT, postcode TEXT, lat INTEGER, lon INTEGER, numbers INTEGER, nums BLOB);
     CREATE TABLE rep(id INTEGER PRIMARY KEY, rep TEXT);
@@ -199,11 +201,28 @@ UNIT_CLASS_TEST(AddressFixture, VoltAddresses_MergedFirstUnlessTheMapHasIt)
   TEST_EQUAL(withHouse[0].GetString(), "Chaussée Saint-Pierre, 56", ());
 }
 
+// The meta table is ordered by key like the generator's: "kind" is read before "schema".
 UNIT_TEST(VoltAddresses_AnAddressPackIsNotAPlacesPack)
 {
   auto const path = MakeAddressPack();
   TEST(!PlacesIndex::Instance().AddPack(path), ());
+  TEST(!Pack::Open(path), ());
+  TEST(AddressPack::Open(path), ());
   std::remove(path.c_str());
+}
+
+UNIT_TEST(VoltAddresses_LoadDirectoryKeepsOnlyAddressPacks)
+{
+  auto const dir = base::JoinPath(GetPlatform().TmpDir(), "volt_addresses_dir");
+  TEST(Platform::MkDirChecked(dir), ());
+  auto const path = MakeAddressPack();
+  auto const inDir = base::JoinPath(dir, "addresses-FR-80.sqlite");
+  TEST(base::RenameFileX(path, inDir), ());
+  AddressIndex::Instance().Clear();
+  TEST_EQUAL(AddressIndex::Instance().LoadDirectory(dir), 1, ());
+  TEST_EQUAL(PlacesIndex::Instance().LoadDirectory(dir), 0, ());
+  AddressIndex::Instance().Clear();
+  Platform::RmDirRecursively(dir);
 }
 
 // Bench on a real pack: VOLT_ADDRESS_PACK=<pack.sqlite> VOLT_ADDRESS_SCENARIOS=<bench.tsv>.

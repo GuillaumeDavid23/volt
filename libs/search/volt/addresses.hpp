@@ -95,6 +95,8 @@ public:
 
   // Loads a pack; a pack already loaded for the same region is replaced. Returns false if unreadable.
   bool AddPack(std::string const & path);
+  // Loads the address packs among the *.sqlite files of a directory, the other packs are skipped.
+  size_t LoadDirectory(std::string const & dir);
   void Clear();
   bool IsEmpty() const;
   std::vector<std::shared_ptr<AddressPack const>> GetPacks() const;

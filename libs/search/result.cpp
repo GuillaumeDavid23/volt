@@ -89,15 +89,17 @@ std::string Result::GetLocalizedFeatureType() const
   {
   case Type::Feature: return GetLocalizedTypeName(m_mainType);
   case Type::Postcode: return platform::GetLocalizedString("postal_code");
-  case Type::VoltPlace: return GetDescription();
+  case Type::VoltPlace: return m_voltCategory;
   default: return {};
   }
 }
 
 std::string Result::GetFeatureDescription(std::string res) const
 {
-  // VoltNav: the description is already the localized type of a Places pack result.
-  if (res.empty() || m_resultType == Type::VoltPlace)
+  // VoltNav: a Places pack result has its own line (category, « à vérifier »).
+  if (m_resultType == Type::VoltPlace)
+    return GetDescription();
+  if (res.empty())
     return res;
 
   auto const append = [&res](std::string_view sv)

@@ -11,6 +11,7 @@
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <set>
 #include <unordered_map>
@@ -210,6 +211,33 @@ double PlaceTextScore(std::vector<std::string> const & queryTokens, std::vector<
   return 0.6 * TokenScore(queryTokens, allTokens) + 0.4 * TokenScore(named, nameTokens);
 }
 
+double TownFit(std::vector<std::string> const & queryTokens, std::vector<std::vector<std::string>> const & townParts)
+{
+  auto const isIn = [](std::string const & t, std::initializer_list<std::string_view> words)
+  { return std::find(words.begin(), words.end(), t) != words.end(); };
+  bool neighbour = false;
+  for (auto const & part : townParts)
+  {
+    // The town's own word comes first, after a postcode or an article: "62140 Hesdin-la-Forêt", "Le Touquet".
+    size_t lead = 0;
+    while (lead + 1 < part.size() &&
+           (std::isdigit(static_cast<unsigned char>(part[lead][0])) || isIn(part[lead], {"le", "la", "les", "l"})))
+      ++lead;
+    for (size_t i = lead; i < part.size(); ++i)
+    {
+      if (isIn(part[i], {"de", "du", "des", "d", "la", "le", "les", "l", "sur", "en", "au", "aux"}) ||
+          std::find(queryTokens.begin(), queryTokens.end(), part[i]) == queryTokens.end())
+        continue;
+      if (i == lead)
+        return 1.0;
+      // "Auchy-lès-Hesdin", "Rue d'Hesdin": near or towards the town, not in it. "Saint-Martin-Boulogne" stays neutral.
+      if (isIn(part[i - 1], {"les", "lez", "pres", "sous", "d", "de", "du", "des"}))
+        neighbour = true;
+    }
+  }
+  return neighbour ? kNeighbourTownFactor : 1.0;
+}
+
 bool NamesMatch(std::string const & a, std::string const & b)
 {
   if (a.empty() || b.empty())
@@ -406,7 +434,10 @@ std::vector<ScoredPlace> Pack::Search(std::vector<std::string> const & variants,
 
     for (auto const & variant : variants)
       sp.m_textScore = std::max(sp.m_textScore, PlaceTextScore(QueryTokens(variant), nameTokens, townTokens, {}));
-    sp.m_score = sp.m_textScore;
+    double townFit = 0.0;
+    for (auto const & variant : variants)
+      townFit = std::max(townFit, TownFit(QueryTokens(variant), {townTokens}));
+    sp.m_score = sp.m_textScore * townFit;
     if (pivot)
     {
       sp.m_distanceM = ms::DistanceOnEarth(*pivot, p.m_latLon);

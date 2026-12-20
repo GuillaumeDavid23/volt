@@ -198,8 +198,8 @@ UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
   // LatLon results score as "keep first".
   TEST_EQUAL(results[1].GetResultType(), Result::Type::VoltPlace, ());
   TEST_EQUAL(results[1].GetString(), "My Kebab House", ());
-  TEST_EQUAL(results[1].GetLocalizedFeatureType(), "Kebab • Overture + Sirene", ());
-  TEST_EQUAL(results[1].GetFeatureDescription(results[1].GetLocalizedFeatureType()), "Kebab • Overture + Sirene", ());
+  TEST_EQUAL(results[1].GetLocalizedFeatureType(), "Kebab", ());
+  TEST_EQUAL(results[1].GetFeatureDescription(results[1].GetLocalizedFeatureType()), "Kebab", ());
   TEST_EQUAL(results[1].GetPositionInResults(), 1, ());
 
   // A native result with the same name within 100 m hides the pack place (deduplication on the device).

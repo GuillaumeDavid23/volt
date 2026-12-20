@@ -63,7 +63,9 @@ public:
 
   void SetAddress(std::string && address) { m_address = std::move(address); }
   void SetType(Result::Type type) { m_resultType = type; }
-  // VoltNav: localized category and provenance of a Type::VoltPlace result.
+  // VoltNav: localized category of a Type::VoltPlace result (its type, for the icon) and the line shown under its
+  // name (category and « à vérifier » when no official register confirms it).
+  void SetVoltPlaceCategory(std::string && category) { m_voltCategory = std::move(category); }
   void SetVoltPlaceDescription(std::string && desc) { m_details.m_description = std::move(desc); }
 
   // For Type::PureSuggest.
@@ -176,6 +178,7 @@ private:
 
 public:
   // Careful when moving: the order of destructors is important.
+  std::string m_voltCategory;
   Details m_details;
 };
 

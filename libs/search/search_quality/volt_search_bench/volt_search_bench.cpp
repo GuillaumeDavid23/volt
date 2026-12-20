@@ -23,6 +23,9 @@
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
 
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -35,6 +38,9 @@
 DEFINE_string(data_path, "", "Path to data directory (resources dir)");
 DEFINE_string(mwm_path, "", "Path to mwm files (writable dir)");
 DEFINE_string(mwm_list_path, "", "File with the mwm names to load, one per line");
+DEFINE_bool(typing, false,
+            "Search every prefix of each query as typed (2 characters and more): latency percentiles of the first "
+            "and the final results, and how often the first result changes once the query is complete enough.");
 DEFINE_string(scenarios, "", "TSV file with the queries");
 DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
@@ -180,21 +186,74 @@ int main(int argc, char * argv[])
     return 1;
   }
 
-  size_t top1 = 0, top5 = 0, found = 0;
-  std::cout << "id\tkind\tquery\trank\tms\ttop results\n";
-  for (auto const & s : scenarios)
+  auto const makeParams = [](Scenario const & s, std::string const & query)
   {
     auto const user = mercator::FromLatLon(s.m_userLat, s.m_userLon);
     SearchParams params;
-    params.m_query = s.m_query;
+    params.m_query = query;
     params.m_inputLocale = FLAGS_locale;
     params.m_position = user;
     params.m_viewport = mercator::RectByCenterXYAndSizeInMeters(user, FLAGS_viewport_km * 1000);
     params.m_mode = Mode::Everywhere;
     params.m_maxNumResults = SearchParams::kDefaultNumResultsEverywhere;
     params.m_needAddress = true;  // As the app does (SearchAPI::SearchEverywhere): the merge compares towns too.
+    return params;
+  };
 
-    TestSearchRequest request(*engine, params);
+  if (FLAGS_typing)
+  {
+    // As typed: the app searches again at every character (and cancels the previous search). Each prefix is run to
+    // its end here, so the figures are the latency of one keystroke, not of a whole typing session.
+    std::vector<double> first, full;
+    size_t flips = 0, prefixes = 0;
+    std::cout << "id\tquery\tprefix\tfirst_ms\tfull_ms\ttop\n";
+    for (auto const & s : scenarios)
+    {
+      auto const u = strings::MakeUniString(s.m_query);
+      std::string previousTop;
+      for (size_t n = 2; n <= u.size(); ++n)
+      {
+        auto const prefix = strings::ToUtf8(strings::UniString(u.begin(), u.begin() + n));
+        if (prefix.back() == ' ')
+          continue;  // A space adds no character to search.
+        TestSearchRequest request(*engine, makeParams(s, prefix));
+        request.Run();
+        auto const & results = request.Results();
+        double const f = std::chrono::duration<double, std::milli>(request.FirstResultsTime()).count();
+        double const t = std::chrono::duration<double, std::milli>(request.ResponseTime()).count();
+        full.push_back(t);
+        if (!results.empty())
+          first.push_back(f);
+        std::string const top = results.empty() ? "" : ResultName(results[0]);
+        // A flip: the first result changes between two prefixes of 4 characters or more, both with results.
+        if (n >= 5 && !previousTop.empty() && !top.empty() && top != previousTop)
+          ++flips;
+        if (n >= 5 && !previousTop.empty() && !top.empty())
+          ++prefixes;
+        previousTop = top;
+        std::cout << s.m_id << '\t' << s.m_query << '\t' << prefix << '\t' << std::lround(f) << '\t' << std::lround(t)
+                  << '\t' << top << '\n';
+      }
+    }
+    auto const pct = [](std::vector<double> v, double p)
+    {
+      if (v.empty())
+        return 0.0;
+      std::sort(v.begin(), v.end());
+      return v[std::min(v.size() - 1, static_cast<size_t>(p * v.size()))];
+    };
+    std::cout << std::fixed << std::setprecision(0) << "\nTYPING " << full.size() << " keystrokes  first p50 "
+              << pct(first, 0.5) << " p95 " << pct(first, 0.95) << " p99 " << pct(first, 0.99) << "  full p50 "
+              << pct(full, 0.5) << " p95 " << pct(full, 0.95) << " p99 " << pct(full, 0.99) << " ms  top flips "
+              << flips << "/" << prefixes << "\n";
+    return 0;
+  }
+
+  size_t top1 = 0, top5 = 0, found = 0;
+  std::cout << "id\tkind\tquery\trank\tms\ttop results\n";
+  for (auto const & s : scenarios)
+  {
+    TestSearchRequest request(*engine, makeParams(s, s.m_query));
     request.Run();
     auto const & results = request.Results();
     auto const ms = std::chrono::duration_cast<std::chrono::milliseconds>(request.ResponseTime()).count();

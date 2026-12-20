@@ -42,12 +42,13 @@ Result MakeResult(ScoredPlace const & sp)
   if (!p.m_city.empty())
     address += (address.empty() ? "" : ", ") + p.m_city;
   r.SetAddress(std::move(address));
-  // "Category • sources • to be checked": a pack place is never shown as verified unless SIRENE confirms it.
+  // "Category • to be checked": a pack place is never shown as verified unless SIRENE confirms it. The sources are on
+  // its card, not in the list (one line per result).
   std::string desc = p.m_label;
-  for (auto const * part : {&p.m_sources, &sp.m_unverifiedLabel})
-    if (!part->empty())
-      desc += (desc.empty() ? "" : " • ") + *part;
+  if (!sp.m_unverifiedLabel.empty())
+    desc += (desc.empty() ? "" : " • ") + sp.m_unverifiedLabel;
   r.SetVoltPlaceDescription(std::move(desc));
+  r.SetVoltPlaceCategory(std::string(p.m_label));
   return r;
 }
 
@@ -69,6 +70,10 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
   // a pack place whose category is the word; distance orders them.
   if (score == 0)
     score = 1.0;
+  std::vector<std::vector<std::string>> townParts;
+  for (auto const & part : strings::Tokenize(result.GetAddress(), ","))
+    townParts.push_back(Tokens(std::string(part)));
+  score *= TownFit(queryTokens, townParts);
   if (pivot && result.HasPoint())
   {
     double const d = ms::DistanceOnEarth(mercator::ToLatLon(*pivot), mercator::ToLatLon(result.GetFeatureCenter()));

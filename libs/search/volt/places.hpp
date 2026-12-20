@@ -42,6 +42,12 @@ double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std:
 double PlaceTextScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & nameTokens,
                       std::vector<std::string> const & townTokens, std::vector<std::string> const & otherTokens);
 
+// Factor for a place whose town the query names only as a neighbour: "banque hesdin" names Hesdin-la-Forêt (the word
+// leads the town's name) but not Auchy-lès-Hesdin or a "Rue d'Hesdin" elsewhere (the word comes later). 1 when the
+// query names none of its towns. Each part is one comma-separated piece of an address, folded and split.
+double constexpr kNeighbourTownFactor = 0.8;
+double TownFit(std::vector<std::string> const & queryTokens, std::vector<std::vector<std::string>> const & townParts);
+
 // True if two folded names designate the same place (equal, close spelling, inclusion or shared words).
 bool NamesMatch(std::string const & foldedA, std::string const & foldedB);
 

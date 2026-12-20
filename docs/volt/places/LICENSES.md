@@ -123,6 +123,11 @@ Mis en œuvre le même soir :
 | Distributeurs de billets, consignes à colis, parkings : aucune source ouverte connue | 244 | demandes aux opérateurs (banques, Amazon, Effia…) |
 | Aucune autre source trouvée | 597 | surtout garages, agences, magasins de vêtements : SIRENE à rapprocher par SIRET d'enseigne, ou demandes de partenariat |
 
+**Variantes de distribution (demande du 20/12/2026, 21h22 Paris).** `build --profile alpha` garde toutes les
+sources (référence des bancs) ; `build --profile commercial` exclut AllThePlaces par défaut et l'écrit dans
+`meta.profile`. Les deux variantes sont générées et mesurées à chaque livraison (`BENCHMARKS.md` §2 quinquies),
+y compris sur le corpus indépendant d'OSM `bench/indep_80_62.tsv`.
+
 ## 6. Séparation ODbL : ce qui a été vérifié (20/12/2026)
 
 - **Le cœur ne dépend pas d'OSM** : générés le même jour avec et sans le fichier OSM, les deux `places-FR-80`

@@ -60,6 +60,15 @@ def load_parking_gates(path: str) -> dict:
     return gates
 
 
+def load_pin_on_road(path: str) -> dict:
+    """vid -> comma list of roundabout / carriageway / median from the Maps thread's TSV, which then replaces the
+    build's own detection (one geometry owner: Maps)."""
+    with open(path, encoding="utf-8") as f:
+        head = f.readline().rstrip("\n").split("\t")
+        rows = [dict(zip(head, line.rstrip("\n").split("\t"))) for line in f if line.strip()]
+    return {r["id"]: r["flags"] for r in rows if r.get("flags")}
+
+
 def exclude_upstream(recs: list[dict], providers) -> tuple[list[dict], int]:
     """Drops every Overture record citing one of these upstream datasets, even when another dataset also backs
     it: Overture does not say which fields came from which dataset in a way we keep, so the safe cut is the
@@ -396,10 +405,11 @@ def attach_laposte(obs: list[dict], core: list[dict], osm_extra: list[dict]) -> 
 def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None,
         laposte_dir: str | None = None, registry_dir: str | None = None,
         exclude_providers: tuple[str, ...] = (), parking_gates: str | None = None,
-        profile: str | None = None) -> dict:
+        profile: str | None = None, pin_on_road: str | None = None) -> dict:
     t0 = time.time()
     stats = {"profile": profile} if profile else {}
     gates = load_parking_gates(parking_gates) if parking_gates else {}
+    pin_flags = load_pin_on_road(pin_on_road) if pin_on_road else None
     profile_meta = {"name": profile, "excluded_upstream": list(exclude_providers)} if profile else None
     recs = load_obs(work)
     if exclude_providers:
@@ -479,7 +489,8 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
                     acc.setdefault(vid, []).append(c)
                     n_gates += 1
             stats[z]["parking_gates"] = n_gates
-            on_road = access_mod.pins_on_road(zp + zextra + lp_extra, osm_data)
+            on_road = ({v: f for v, f in pin_flags.items() if v in here} if pin_flags is not None
+                       else access_mod.pins_on_road(zp + zextra + lp_extra, osm_data))
             for vid, v in on_road.items():
                 lp_attrs.setdefault(vid, []).append(("pin_on_road", v, "osm"))
             stats[z]["pin_on_road"] = dict(Counter(on_road.values()))
@@ -524,6 +535,8 @@ def main():
     ap.add_argument("--exclude-upstream", default="",
                     help="comma-separated Overture datasets to leave out, e.g. AllThePlaces")
     ap.add_argument("--parking-gates", default=None, help="parking-gate TSV from the Maps thread (ODbL layer)")
+    ap.add_argument("--pin-on-road", default=None,
+                    help="pin-on-road TSV from the Maps thread; replaces the build's own detection")
     ap.add_argument("--profile", choices=sorted(PROFILES), default=None,
                     help="alpha: all sources (benchmarks); commercial: distribution without AllThePlaces")
     a = ap.parse_args()
@@ -532,7 +545,7 @@ def main():
     if a.profile:
         excl = tuple(dict.fromkeys(PROFILES[a.profile] + excl))
     s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm, a.laposte, a.registry_dir, excl,
-            a.parking_gates, a.profile)
+            a.parking_gates, a.profile, a.pin_on_road)
     print(json.dumps(s, indent=1, ensure_ascii=False, default=str))
     with open(os.path.join(a.out, f"build-stats-{a.day}.json"), "w") as f:
         json.dump(s, f, indent=1, ensure_ascii=False, default=str)

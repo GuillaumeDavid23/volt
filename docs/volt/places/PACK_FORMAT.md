@@ -73,8 +73,24 @@ Fichier `places-osm` seulement :
 
 | Table | Colonnes | Rôle |
 |---|---|---|
-| `access` | `sid`, `kind`, `lat`, `lon`, `conf`, `way`, `note` | points d'accès voiture candidats : `parking_entrance`, `parking`, `road` ; `conf` 0-1 ; `note` : `oneway`, `dual_carriageway` |
+| `access` | `sid`, `kind`, `lat`, `lon`, `conf`, `way`, `note` | points d'accès voiture candidats : `parking_entrance`, `parking`, `road`, `parking_gate` ; `conf` 0-1 ; `note` : `oneway`, `dual_carriageway`, `road_between` |
 | `link` | `sid`, `ns`, `id` | lieu du cœur ↔ objet OSM |
+
+`parking_gate` (depuis le 20/12/2026 soir, option `--parking-gates` du build) : porte du parking client calculée
+par le fil Maps (intersection d'une voie publique et du contour d'un parking OSM public ou clients à moins de 60 m
+du pin). Gardée seulement quand la voie la plus proche du pin ne passe pas déjà dans ce parking (10 880 lieux
+en 80/62). `way` = id OSM du parking ; `note = road_between` quand une voie coupe la ligne porte → pin (souvent
+l'allée du site, parfois le parking d'en face). `conf` 0,6 : **jamais au-delà de « accès probable »**.
+
+Attribut `pin_on_road` (fichier `places-osm`, `src = 'osm'`, depuis le 20/12/2026 soir) : le pin tombe sur la
+chaussée (`carriageway`) ou sur un giratoire, anneau ou îlot central (`roundabout`). Règle générique, sans
+exception par établissement : distance du pin à l'axe d'une voie inférieure à sa demi-largeur type (autoroute
+10 m, voie express 8 m, primaire 6 m, secondaire 5 m, tertiaire 4 m, bretelles 3,5 à 5 m, desserte 3 m), ou pin
+à moins de 6 m d'un anneau, ou pin à l'intérieur d'un giratoire fermé. Usage : **ne jamais router directement à
+un tel pin** ; prendre `parking_gate`, puis le meilleur autre candidat, sinon le pin avec l'avertissement
+« accès à vérifier ». Mesuré sur le cœur q3 80/62 (59 224 lieux) : 128 `roundabout`, 4 876 `carriageway`. Quick
+Abbeville est détecté `roundabout`. La règle `carriageway` sur les voies de desserte reste large (pins
+d'adresse posés sur l'axe de la rue) : à confirmer avec le fil Maps sur ses 100 sites avant d'en faire un refus.
 
 Dans `places-osm`, la table `place` contient les lieux connus d'OSM seulement (`flags` 256), avec des ids
 `vn:` du même registre ; `attr` contient aussi les faits OSM des lieux du cœur (clé `sid` du cœur).
@@ -114,6 +130,8 @@ Valeurs JSON. Clés : `kind`, `schema` (2), `format_schema`, `region` et `zones`
 (jour de génération), `source_date` (date des sources, obligatoire au contrat), `generated`, `places`,
 `sources` (liste nom, licence, attribution), `license` (SPDX), `attribution` (texte affiché),
 `unverified_label`, `possibly_closed_label`, `stale_label`, `lang`, et `requires` pour `places-osm`.
+`profile` (si le build en reçoit un) : `{"name": "alpha" | "commercial", "excluded_upstream": [...]}`. `commercial`
+= distribution sans AllThePlaces (LICENSES §5) ; `alpha` = toutes les sources, référence des bancs.
 
 ## 7. Compatibilité et contrôle
 

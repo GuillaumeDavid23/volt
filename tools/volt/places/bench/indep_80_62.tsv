@@ -1,0 +1,652 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note	expected_cat
+# INDÉPENDANT D'OSM, gelé (650 recherches, graine fixe, make_indep_corpus.py) : agrégats seulement, ne jamais régler dessus. src=dt DATAtourisme (Licence Ouverte), src=sr SIRENE créés depuis 06/2025, src=ch enseignes SIRENE.
+I0001	nom	La Poissonnerie Gourmande	50.71862	1.56960	La Poissonnerie Gourmande	50.721371	1.596978	250	src=dt dep=62 grp=food maj=2026	-
+I0002	nom	Le Charlemagne	50.90777	1.67983	Le Charlemagne	50.884245	1.663743	250	src=dt dep=62 grp=food maj=2024	-
+I0003	nom	Parc Hôtel	50.44710	2.92317	Parc Hôtel	50.480692	2.965965	250	src=dt dep=62 grp=food maj=2025	-
+I0004	nom	Rialto	50.51390	1.59655	Rialto	50.523370	1.584027	250	src=dt dep=62 grp=food maj=2026	-
+I0005	nom	The Spoon	50.51686	1.62309	The Spoon	50.500730	1.598123	250	src=dt dep=62 grp=food maj=2026	-
+I0006	nom	L'Ambroisie	50.43014	1.73082	L'Ambroisie	50.458780	1.711274	250	src=dt dep=62 grp=food maj=2024	-
+I0007	nom	iCi Le Touquet	50.52038	1.60671	iCi Le Touquet	50.523460	1.583975	250	src=dt dep=62 grp=food maj=2026	-
+I0008	nom	Au Soleil d'Or	50.47661	1.80939	Au Soleil d'Or	50.458200	1.827543	250	src=dt dep=62 grp=food maj=2026	-
+I0009	nom	Au Coeur Chaud	50.42299	1.63877	Au Coeur Chaud	50.414386	1.612605	250	src=dt dep=62 grp=food maj=2026	-
+I0010	nom	La Table de Marrakech	50.26674	2.73461	La Table de Marrakech	50.289930	2.761350	250	src=dt dep=62 grp=food maj=2025	-
+I0011	nom	Le Palais de Matsuyama	50.71099	1.64351	Le Palais de Matsuyama	50.722676	1.606725	250	src=dt dep=62 grp=food maj=2026	-
+I0012	nom	The Original's Le Neptune Boutique Hôtel	50.41205	1.61948	The Original's Le Neptune Boutique Hôtel	50.408992	1.561324	250	src=dt dep=62 grp=food maj=2026	-
+I0013	nom	Food Truck Entr'Amis	50.41573	1.65558	Food Truck Entr'Amis	50.413908	1.626614	250	src=dt dep=62 grp=food maj=2026	-
+I0014	nom	Aux saveurs des gourmets	50.52215	2.14046	Aux saveurs des gourmets	50.499378	2.128205	250	src=dt dep=62 grp=food maj=2026	-
+I0015	nom	L'Archipelle	50.72877	1.57971	L'Archipelle	50.706711	1.570639	250	src=dt dep=62 grp=food maj=2025	-
+I0016	nom	La Grenouillère	50.48136	1.77763	La Grenouillère	50.471088	1.754547	250	src=dt dep=62 grp=food maj=2026	-
+I0017	nom	La Chaumière	50.71430	2.28657	La Chaumière	50.728500	2.247366	250	src=dt dep=62 grp=food maj=2026	-
+I0018	nom	Table de pique-nique de Bimont	50.52708	1.86752	Table de pique-nique de Bimont	50.542017	1.898169	250	src=dt dep=62 grp=food maj=2025	-
+I0019	nom	Table de pique-nique Vincly	50.57231	2.18408	Table de pique-nique Vincly	50.559029	2.170155	250	src=dt dep=62 grp=food maj=2024	-
+I0020	nom	Restaurant La Toque Blanche	50.47942	2.92496	Restaurant La Toque Blanche	50.446270	2.905288	250	src=dt dep=62 grp=food maj=2024	-
+I0021	nom	Maison Lejeune	50.50186	1.79710	Maison Lejeune	50.514741	1.810841	250	src=dt dep=62 grp=food maj=2026	-
+I0022	nom	La Rose Sur Mer	50.73602	1.57164	La Rose Sur Mer	50.725646	1.601355	250	src=dt dep=62 grp=food maj=2025	-
+I0023	nom	Au chant du grill	50.42466	2.05793	Au chant du grill	50.410690	2.046345	250	src=dt dep=62 grp=food maj=2025	-
+I0024	nom	Latte Coffee	50.37805	1.51995	Latte Coffee	50.404607	1.563266	250	src=dt dep=62 grp=food maj=2026	-
+I0025	nom	Le Kiosque à Pizzas	50.72241	2.07417	Le Kiosque à Pizzas	50.709626	2.109126	250	src=dt dep=62 grp=food maj=2026	-
+I0026	nom	SENSAS FRITES	50.46303	2.83326	SENSAS FRITES	50.437637	2.821131	250	src=dt dep=62 grp=food maj=2026	-
+I0027	nom	Mamacita Pizza	50.47056	1.63658	Mamacita Pizza	50.454028	1.613586	250	src=dt dep=62 grp=food maj=2025	-
+I0028	nom	La Canopée	49.90410	2.38568	La Canopée	49.874113	2.368697	250	src=dt dep=80 grp=food maj=2026	-
+I0029	nom	La Taverne de Duchenot	50.76952	2.24557	La Taverne de Duchenot	50.749258	2.250688	250	src=dt dep=62 grp=food maj=2026	-
+I0030	nom	Brasserie Petit Saint Pierre	50.73459	2.22955	Brasserie Petit Saint Pierre	50.758396	2.260394	250	src=dt dep=62 grp=food maj=2025	-
+I0031	nom	Traiteur Ludovic Carlu	50.58167	1.95274	Traiteur Ludovic Carlu	50.597576	1.923085	250	src=dt dep=62 grp=food maj=2024	-
+I0032	nom	Froggy's Tavern	50.46929	1.77077	Froggy's Tavern	50.462102	1.759871	250	src=dt dep=62 grp=food maj=2026	-
+I0033	nom	Au Pin Gourmet	50.47177	1.63466	Au Pin Gourmet	50.476629	1.614444	250	src=dt dep=62 grp=food maj=2026	-
+I0034	nom	La Rose des Sables	49.80121	2.69442	La Rose des Sables	49.822184	2.710534	250	src=dt dep=80 grp=food maj=2024	-
+I0035	nom	Le Village Suisse	50.53482	1.62394	Le Village Suisse	50.522360	1.589159	250	src=dt dep=62 grp=food maj=2026	-
+I0036	nom	Le Loup de Mer	50.83140	1.60408	Le Loup de Mer	50.824058	1.592756	250	src=dt dep=62 grp=food maj=2026	-
+I0037	nom	Le Wine not	50.51211	1.58402	Le Wine not	50.523224	1.583668	250	src=dt dep=62 grp=food maj=2026	-
+I0038	nom	Poto	50.77345	2.15529	Poto	50.749289	2.151648	250	src=dt dep=62 grp=food maj=2026	-
+I0039	nom	Café du Moulin	50.52680	1.74622	Café du Moulin	50.491147	1.728310	250	src=dt dep=62 grp=food maj=2024	-
+I0040	nom	Le Ranch	50.76781	1.62520	Le Ranch	50.765603	1.609407	250	src=dt dep=62 grp=food maj=2026	-
+I0041	nom	Au Vieux Jack	50.81372	1.75368	Au Vieux Jack	50.846576	1.783659	250	src=dt dep=62 grp=food maj=2025	-
+I0042	nom	L'Imprévu	50.41796	1.58428	L'Imprévu	50.462209	1.577797	250	src=dt dep=62 grp=food maj=2025	-
+I0043	nom	Grizzly - Smash burger & Fries	50.74949	1.64957	Grizzly - Smash burger & Fries	50.721493	1.603314	250	src=dt dep=62 grp=food maj=2026	-
+I0044	nom	Table de pique-nique Herly	50.51846	1.95622	Table de pique-nique Herly	50.547447	1.986839	250	src=dt dep=62 grp=food maj=2024	-
+I0045	nom	O-PHENIX	50.00950	2.68466	O-PHENIX	50.000430	2.651300	250	src=dt dep=80 grp=food maj=2024	-
+I0046	nom	Le Plaisance	50.70927	1.59346	Le Plaisance	50.723772	1.607233	250	src=dt dep=62 grp=food maj=2026	-
+I0047	nom	Brussel's Café	50.29481	2.75499	Brussel's Café	50.291630	2.779200	250	src=dt dep=62 grp=food maj=2025	-
+I0048	nom	Boulangerie Evrard	50.50438	2.13931	Boulangerie Evrard	50.514886	2.130708	250	src=dt dep=62 grp=food maj=2024	-
+I0049	nom	L'Osmoze	50.50738	1.65277	L'Osmoze	50.516030	1.594113	250	src=dt dep=62 grp=food maj=2026	-
+I0050	nom	La Houblonnière	50.40465	1.61481	La Houblonnière	50.404912	1.596906	250	src=dt dep=62 grp=food maj=2026	-
+I0051	nom	Cool K'Cahuete	50.71435	1.52288	Cool K'Cahuete	50.693257	1.575068	250	src=dt dep=62 grp=food maj=2026	-
+I0052	nom	Le Pavillon	50.54484	1.54255	Le Pavillon	50.520290	1.593058	250	src=dt dep=62 grp=food maj=2026	-
+I0053	nom	Mc Donald's	50.70469	1.58651	Mc Donald's	50.707514	1.608142	250	src=dt dep=62 grp=food maj=2026	-
+I0054	nom	Table de pique-nique Verchin	50.47653	2.13150	Table de pique-nique Verchin	50.494347	2.186194	250	src=dt dep=62 grp=food maj=2024	-
+I0055	nom	LE STROM	50.77133	2.27996	LE STROM	50.751873	2.262586	250	src=dt dep=62 grp=food maj=2024	-
+I0056	nom	Aux Enfants - Cucq	50.46701	1.67237	Aux Enfants - Cucq	50.485418	1.612710	250	src=dt dep=62 grp=food maj=2026	-
+I0057	nom	Le Patio	50.45588	1.74487	Le Patio	50.463038	1.760034	250	src=dt dep=62 grp=food maj=2026	-
+I0058	nom	Le Bistrot du Vingt	50.72366	1.67150	Le Bistrot du Vingt	50.722715	1.606881	250	src=dt dep=62 grp=food maj=2026	-
+I0059	nom	Restaurant La Ferme du Vert	50.80837	1.71330	Restaurant La Ferme du Vert	50.779985	1.750000	250	src=dt dep=62 grp=food maj=2026	-
+I0060	nom	Boulangerie Les Plaisirs de Pauline	50.37102	1.63698	Boulangerie Les Plaisirs de Pauline	50.401414	1.643547	250	src=dt dep=62 grp=food maj=2026	-
+I0061	nom	Méli Mélo	50.38973	1.50973	Méli Mélo	50.404452	1.562773	250	src=dt dep=62 grp=food maj=2026	-
+I0062	nom	Restaurant l'Authentique	50.25363	2.79482	Restaurant l'Authentique	50.287290	2.779030	250	src=dt dep=62 grp=food maj=2024	-
+I0063	nom	Le Petit Conchilois	50.39424	1.68109	Le Petit Conchilois	50.372161	1.663068	250	src=dt dep=62 grp=food maj=2026	-
+I0064	nom	A Table	50.51548	1.54061	A Table	50.522760	1.584365	250	src=dt dep=62 grp=food maj=2026	-
+I0065	nom	Le Rétro	50.40671	2.82737	Le Rétro	50.432743	2.833911	250	src=dt dep=62 grp=food maj=2025	-
+I0066	nom	L'Outback	50.71602	1.61821	L'Outback	50.724671	1.605489	250	src=dt dep=62 grp=food maj=2026	-
+I0067	nom	Le rétro	50.54439	2.58160	Le rétro	50.541704	2.607579	250	src=dt dep=62 grp=food maj=2025	-
+I0068	nom	Les Copains	50.73111	1.63109	Les Copains	50.723619	1.602370	250	src=dt dep=62 grp=food maj=2025	-
+I0069	nom	Subway	50.74757	1.60666	Subway	50.722095	1.606718	250	src=dt dep=62 grp=food maj=2026	-
+I0070	nom	La Baraca Latina	50.87791	1.97146	La Baraca Latina	50.894478	2.031183	250	src=dt dep=62 grp=food maj=2026	-
+I0071	nom	Best western la Métairie	50.48100	2.56861	Best western la Métairie	50.506940	2.591200	250	src=dt dep=62 grp=food maj=2024	-
+I0072	nom	La Squadra	50.48927	1.58384	La Squadra	50.510496	1.627627	250	src=dt dep=62 grp=food maj=2026	-
+I0073	nom	A la bonne frite	50.53795	1.93794	A la bonne frite	50.568622	1.904176	250	src=dt dep=62 grp=food maj=2026	-
+I0074	nom	Le Sandaga	50.70074	1.61546	Le Sandaga	50.725923	1.615363	250	src=dt dep=62 grp=food maj=2026	-
+I0075	nom	Le Shamrock Irish Pub	50.64434	1.52131	Le Shamrock Irish Pub	50.632654	1.582384	250	src=dt dep=62 grp=food maj=2026	-
+I0076	nom	Côté Sud	50.51326	1.62905	Côté Sud	50.516320	1.579087	250	src=dt dep=62 grp=food maj=2026	-
+I0077	nom	Café Brasserie des Etangs de Fressin	50.42087	2.07849	Café Brasserie des Etangs de Fressin	50.452931	2.063684	250	src=dt dep=62 grp=food maj=2026	-
+I0078	nom	Buffalo Grill	50.50121	1.66749	Buffalo Grill	50.509332	1.629115	250	src=dt dep=62 grp=food maj=2026	-
+I0079	nom	Au Royal	50.72585	1.65413	Au Royal	50.725315	1.628665	250	src=dt dep=62 grp=food maj=2025	-
+I0080	nom	A Ch'Forno	50.48447	1.53281	A Ch'Forno	50.479240	1.576828	250	src=dt dep=62 grp=food maj=2026	-
+I0081	nom	La Petite Faim	50.84669	1.64291	La Petite Faim	50.885872	1.660276	250	src=dt dep=62 grp=food maj=2026	-
+I0082	nom	L'AUBERGE DES 2 CAPS	50.88034	1.57016	L'AUBERGE DES 2 CAPS	50.851795	1.612827	250	src=dt dep=62 grp=food maj=2024	-
+I0083	nom	Auberge du Blaisel - Restaurant Agape	50.67423	1.80357	Auberge du Blaisel - Restaurant Agape	50.686976	1.758972	250	src=dt dep=62 grp=food maj=2026	-
+I0084	nom	Table de pique-nique Coupelle Neuve	50.53404	2.12286	Table de pique-nique Coupelle Neuve	50.502844	2.123575	250	src=dt dep=62 grp=food maj=2026	-
+I0085	nom	The Loch Games	50.70931	1.63451	The Loch Games	50.724985	1.603637	250	src=dt dep=62 grp=food maj=2025	-
+I0086	nom	LES PIADINES DE FAUSTINE	50.41558	2.80090	LES PIADINES DE FAUSTINE	50.429083	2.819140	250	src=dt dep=62 grp=food maj=2026	-
+I0087	nom	A L'Cabane	50.80396	2.27608	A L'Cabane	50.774073	2.298758	250	src=dt dep=62 grp=food maj=2025	-
+I0088	nom	Restaurant Le Berthier - Hôtel Château Clery	50.70450	1.65662	Restaurant Le Berthier - Hôtel Château Clery	50.666223	1.679572	250	src=dt dep=62 grp=food maj=2026	-
+I0089	nom	Les Petites Cocottes	50.50022	1.52856	Les Petites Cocottes	50.523660	1.582647	250	src=dt dep=62 grp=food maj=2026	-
+I0090	nom	Bar Brasserie Lef & Ducat	50.74172	1.57198	Bar Brasserie Lef & Ducat	50.724550	1.602197	250	src=dt dep=62 grp=food maj=2026	-
+I0091	nom	Le Fournil	50.53170	2.09662	Le Fournil	50.538329	2.107957	250	src=dt dep=62 grp=food maj=2026	-
+I0092	nom	Café de la Mairie	50.72160	2.23069	Café de la Mairie	50.707694	2.182186	250	src=dt dep=62 grp=food maj=2026	-
+I0093	nom	La Pataterie	50.39556	1.57345	La Pataterie	50.403553	1.591049	250	src=dt dep=62 grp=food maj=2026	-
+I0094	nom	Estaminet La cervoise tiède	50.49008	2.80707	Estaminet La cervoise tiède	50.488081	2.829216	250	src=dt dep=62 grp=food maj=2024	-
+I0095	nom	Feel Good	50.79559	1.59936	Feel Good	50.810800	1.604978	250	src=dt dep=62 grp=food maj=2026	-
+I0096	nom	Le Marigny	50.58567	1.63608	Le Marigny	50.589433	1.614106	250	src=dt dep=62 grp=food maj=2025	-
+I0097	nom	L'Ancrage Bar de Plage au Crotoy	50.20900	1.64280	L'Ancrage Bar de Plage au Crotoy	50.217430	1.619660	250	src=dt dep=80 grp=food maj=2025	-
+I0098	nom	Le Cafe de la Poste	50.66251	2.43981	Le Cafe de la Poste	50.639345	2.400773	250	src=dt dep=62 grp=food maj=2026	-
+I0099	nom	La Strada	50.51204	1.58597	La Strada	50.524228	1.583698	250	src=dt dep=62 grp=food maj=2026	-
+I0100	nom	Le For Eat	50.84192	1.60712	Le For Eat	50.824058	1.592756	250	src=dt dep=62 grp=food maj=2024	-
+I0101	nom	La Taverne	50.38383	1.89084	La Taverne	50.388273	1.824897	250	src=dt dep=62 grp=food maj=2026	-
+I0102	nom	Le Double L	50.36749	2.58817	Le Double L	50.342440	2.578110	250	src=dt dep=62 grp=food maj=2024	-
+I0103	nom	Pub Le Saint Patrick	50.62266	1.54036	Pub Le Saint Patrick	50.632023	1.581705	250	src=dt dep=62 grp=food maj=2026	-
+I0104	nom	Les Margats de Raoul	50.83507	1.59964	Les Margats de Raoul	50.823676	1.591749	250	src=dt dep=62 grp=food maj=2026	-
+I0105	nom	La Fontaine d'Inville	50.17897	3.08390	La Fontaine d'Inville	50.154402	3.102349	250	src=dt dep=62 grp=food maj=2024	-
+I0106	nom	La Mie Câline	50.70905	1.57778	La Mie Câline	50.722825	1.605805	250	src=dt dep=62 grp=food maj=2024	-
+I0107	nom	Chez Débo	50.71133	1.62718	Chez Débo	50.723858	1.607437	250	src=dt dep=62 grp=food maj=2026	-
+I0108	nom	Catherinette	50.36717	2.30304	Catherinette	50.373977	2.366017	250	src=dt dep=62 grp=food maj=2024	-
+I0109	nom	RESTAURANT LE RELAIS DU ROMELAERE	50.78464	2.30753	RESTAURANT LE RELAIS DU ROMELAERE	50.768494	2.299318	250	src=dt dep=62 grp=food maj=2024	-
+I0110	nom	La Cabane d'Edmond	50.47344	1.61817	La Cabane d'Edmond	50.481470	1.590826	250	src=dt dep=62 grp=food maj=2026	-
+I0111	nom	Le Deck (Bar)	50.52558	1.56476	Le Deck (Bar)	50.513740	1.578135	250	src=dt dep=62 grp=shop maj=2025	-
+I0112	nom	Cocci Market	50.42801	1.58658	Cocci Market	50.462436	1.577826	250	src=dt dep=62 grp=shop maj=2025	-
+I0113	nom	La Ferme Des Sainte-Catherine	50.29716	2.83094	La Ferme Des Sainte-Catherine	50.306902	2.764591	250	src=dt dep=62 grp=shop maj=2025	-
+I0114	nom	Centre de cryothérapie de l'Artois	50.43538	2.88688	Centre de cryothérapie de l'Artois	50.426874	2.830349	250	src=dt dep=62 grp=shop maj=2025	-
+I0115	nom	L'Atelier des Archers	50.41463	1.62217	L'Atelier des Archers	50.412900	1.647776	250	src=dt dep=62 grp=shop maj=2025	-
+I0116	nom	Le café Terrils du 11/19	50.43260	2.72877	Le café Terrils du 11/19	50.443046	2.789925	250	src=dt dep=62 grp=shop maj=2026	-
+I0117	nom	Sale Gosse	50.53282	1.65303	Sale Gosse	50.523200	1.587149	250	src=dt dep=62 grp=shop maj=2026	-
+I0118	nom	K-Way	50.51926	1.60993	K-Way	50.523724	1.585041	250	src=dt dep=62 grp=shop maj=2026	-
+I0119	nom	Philippe Dacheville (Géomètre Expert)	50.51541	1.57309	Philippe Dacheville (Géomètre Expert)	50.526409	1.590624	250	src=dt dep=62 grp=shop maj=2026	-
+I0120	nom	L'ATELIER DE CHARLOTTE	50.44188	1.59586	L'ATELIER DE CHARLOTTE	50.480517	1.584372	250	src=dt dep=62 grp=shop maj=2024	-
+I0121	nom	Biocoop	50.41226	1.53514	Biocoop	50.400874	1.597606	250	src=dt dep=62 grp=shop maj=2025	-
+I0122	nom	Tipi Magique et Grain de Sable	50.40445	1.61236	Tipi Magique et Grain de Sable	50.414509	1.612400	250	src=dt dep=62 grp=shop maj=2026	-
+I0123	nom	Au petit Prim'Heurt	50.73169	1.59838	Au petit Prim'Heurt	50.707489	1.573061	250	src=dt dep=62 grp=shop maj=2026	-
+I0124	nom	Atelier l'effet déco	50.67584	1.59894	Atelier l'effet déco	50.655194	1.626292	250	src=dt dep=62 grp=shop maj=2024	-
+I0125	nom	Fauli Flore	50.48340	1.70620	Fauli Flore	50.455187	1.755766	250	src=dt dep=62 grp=shop maj=2024	-
+I0126	nom	Culin'R	50.50031	1.61199	Culin'R	50.498046	1.634073	250	src=dt dep=62 grp=shop maj=2026	-
+I0127	nom	Ma Petite Famille Française	50.52964	1.61744	Ma Petite Famille Française	50.523320	1.583704	250	src=dt dep=62 grp=shop maj=2026	-
+I0128	nom	Garage de la Madelon	50.41916	1.65679	Garage de la Madelon	50.386758	1.611072	250	src=dt dep=62 grp=shop maj=2025	-
+I0129	nom	Vinophilie	50.46746	1.70722	Vinophilie	50.465600	1.761913	250	src=dt dep=62 grp=shop maj=2026	-
+I0130	nom	Min Tiot Poulet	50.38668	1.62585	Min Tiot Poulet	50.418277	1.634715	250	src=dt dep=62 grp=shop maj=2026	-
+I0131	nom	Sable et Mer	50.43067	1.61143	Sable et Mer	50.410077	1.562333	250	src=dt dep=62 grp=shop maj=2026	-
+I0132	nom	Aux ciseaux d'or	50.40807	1.66628	Aux ciseaux d'or	50.409114	1.627974	250	src=dt dep=62 grp=shop maj=2025	-
+I0133	nom	AFR Cycles	50.43662	1.61009	AFR Cycles	50.408395	1.588438	250	src=dt dep=62 grp=shop maj=2026	-
+I0134	nom	Dipsonic	50.36940	1.55880	Dipsonic	50.401827	1.597561	250	src=dt dep=62 grp=shop maj=2026	-
+I0135	nom	Chocolat de Beussent Lachelle - Planteur chocolatier	50.49816	1.59302	Chocolat de Beussent Lachelle - Planteur chocolatier	50.522620	1.584282	250	src=dt dep=62 grp=shop maj=2026	-
+I0136	nom	Les Petits Bouchons de Waben	50.37065	1.61129	Les Petits Bouchons de Waben	50.379561	1.653434	250	src=dt dep=62 grp=shop maj=2025	-
+I0137	nom	Couteaux du Temps plié	50.35135	1.71361	Couteaux du Temps plié	50.371009	1.673143	250	src=dt dep=62 grp=shop maj=2026	-
+I0138	nom	Brice Portraits	50.55992	1.75556	Brice Portraits	50.519191	1.784245	250	src=dt dep=62 grp=shop maj=2024	-
+I0139	nom	Georges-Félix COHEN  - Photographies	50.54313	1.62007	Georges-Félix COHEN  - Photographies	50.513719	1.611239	250	src=dt dep=62 grp=shop maj=2025	-
+I0140	nom	Mon idylle	50.57094	1.54950	Mon idylle	50.575607	1.579611	250	src=dt dep=62 grp=shop maj=2026	-
+I0141	nom	Thomas Libersa	48.87732	2.40942	Thomas Libersa	48.868533	2.434178	250	src=dt dep=62 grp=shop maj=2024	-
+I0142	nom	Dephi (Isampro)	50.42073	1.63288	Dephi (Isampro)	50.394208	1.651213	250	src=dt dep=62 grp=shop maj=2025	-
+I0143	nom	Altalys Propreté Littoral	50.53795	1.64856	Altalys Propreté Littoral	50.523910	1.590775	250	src=dt dep=62 grp=shop maj=2025	-
+I0144	nom	Le Souffle de l'eau	50.37942	1.60068	Le Souffle de l'eau	50.393991	1.634083	250	src=dt dep=62 grp=shop maj=2026	-
+I0145	nom	LUMA Second Life Fashion	50.54400	1.58141	LUMA Second Life Fashion	50.520190	1.593847	250	src=dt dep=62 grp=shop maj=2026	-
+I0146	nom	S.A. Masse	50.52493	2.12528	S.A. Masse	50.515368	2.134460	250	src=dt dep=62 grp=shop maj=2024	-
+I0147	nom	Cycl'Aventures	50.52039	1.62764	Cycl'Aventures	50.507987	1.627287	250	src=dt dep=62 grp=shop maj=2024	-
+I0148	nom	CRÈCHE HAPPY ZOU	50.73592	1.62782	CRÈCHE HAPPY ZOU	50.725777	1.631941	250	src=dt dep=62 grp=shop maj=2024	-
+I0149	nom	Epicerie Via Canestrelli	50.40966	1.50981	Epicerie Via Canestrelli	50.407234	1.564015	250	src=dt dep=62 grp=shop maj=2026	-
+I0150	nom	Poissonnerie La Marine	50.18471	1.69939	Poissonnerie La Marine	50.211246	1.687274	250	src=dt dep=80 grp=shop maj=2026	-
+I0151	nom	Le Pery Bar	50.40781	1.52736	Le Pery Bar	50.405397	1.568740	250	src=dt dep=62 grp=shop maj=2026	-
+I0152	nom	Les Artillonnages, galerie atelier	49.88452	2.28888	Les Artillonnages, galerie atelier	49.894595	2.315033	250	src=dt dep=80 grp=shop maj=2026	-
+I0153	nom	Mike VTC (Chauffeur privé VTC du particulier au professionnel)	50.49200	1.60008	Mike VTC (Chauffeur privé VTC du particulier au professionnel)	50.521781	1.591319	250	src=dt dep=62 grp=shop maj=2026	-
+I0154	nom	Maître Roy Nansion	50.52789	1.60700	Maître Roy Nansion	50.524568	1.586326	250	src=dt dep=62 grp=shop maj=2026	-
+I0155	nom	Maison Lepage	50.51946	1.56445	Maison Lepage	50.522598	1.589200	250	src=dt dep=62 grp=shop maj=2026	-
+I0156	nom	Les Pipelettes	50.52989	1.62417	Les Pipelettes	50.523571	1.584438	250	src=dt dep=62 grp=shop maj=2026	-
+I0157	nom	Cuisinella	50.43140	1.56388	Cuisinella	50.451940	1.614962	250	src=dt dep=62 grp=shop maj=2024	-
+I0158	nom	La Case à Moules	50.52344	1.57324	La Case à Moules	50.481138	1.587809	250	src=dt dep=62 grp=shop maj=2026	-
+I0159	nom	Le Khedive	50.77513	1.62332	Le Khedive	50.764494	1.607959	250	src=dt dep=62 grp=shop maj=2025	-
+I0160	nom	La fromagerie de Marine	49.90744	2.98320	La fromagerie de Marine	49.928840	2.933960	250	src=dt dep=80 grp=shop maj=2025	-
+I0161	nom	Immo Côte d'Opale	50.39061	1.56001	Immo Côte d'Opale	50.409140	1.566881	250	src=dt dep=62 grp=shop maj=2026	-
+I0162	nom	Instant Beauté	50.50040	1.84425	Instant Beauté	50.518203	1.830438	250	src=dt dep=62 grp=shop maj=2024	-
+I0163	nom	Les sources de Métigny	49.91403	1.90870	Les sources de Métigny	49.943854	1.928708	250	src=dt dep=80 grp=shop maj=2026	-
+I0164	nom	Agence des 4 Saisons	50.49460	1.61280	Agence des 4 Saisons	50.523030	1.586190	250	src=dt dep=62 grp=shop maj=2026	-
+I0165	nom	La maison bohème de Wimereux	50.78436	1.61247	La maison bohème de Wimereux	50.768958	1.608514	250	src=dt dep=62 grp=shop maj=2025	-
+I0166	nom	Biocoop Opale Bio	50.75794	1.64936	Biocoop Opale Bio	50.725247	1.605736	250	src=dt dep=62 grp=shop maj=2026	-
+I0167	nom	Le Cordier	50.39891	1.53839	Le Cordier	50.404666	1.564206	250	src=dt dep=62 grp=shop maj=2024	-
+I0168	nom	Centre Auto Roady	50.37518	1.56950	Centre Auto Roady	50.413201	1.606590	250	src=dt dep=62 grp=shop maj=2025	-
+I0169	nom	Carrefour City	50.55623	1.55190	Carrefour City	50.523420	1.584946	250	src=dt dep=62 grp=shop maj=2026	-
+I0170	nom	Biscuiterie de la Côte d'Opale	50.70718	1.61667	Biscuiterie de la Côte d'Opale	50.728741	1.582398	250	src=dt dep=62 grp=shop maj=2026	-
+I0171	nom	La Ferme du Vert	50.78637	1.72325	La Ferme du Vert	50.778248	1.751406	250	src=dt dep=62 grp=lodging maj=2026	-
+I0172	nom	Aire d'accueil des champs de mémoire du bas-pays	50.56934	2.68211	Aire d'accueil des champs de mémoire du bas-pays	50.580436	2.745588	250	src=dt dep=62 grp=lodging maj=2024	-
+I0173	nom	Hôtel Opal'Inn	50.74870	1.64203	Hôtel Opal'Inn	50.732596	1.595304	250	src=dt dep=62 grp=lodging maj=2026	-
+I0174	nom	L'Atrium	50.51899	2.63212	L'Atrium	50.532477	2.638915	250	src=dt dep=62 grp=lodging maj=2026	-
+I0175	nom	Camping Les Charmilles	50.82206	2.15940	Camping Les Charmilles	50.811903	2.197807	250	src=dt dep=62 grp=lodging maj=2026	-
+I0176	nom	B&B Hôtel Arras Centre Les Places	50.27248	2.75580	B&B Hôtel Arras Centre Les Places	50.290815	2.779340	250	src=dt dep=62 grp=lodging maj=2025	-
+I0177	nom	Camping Les Cytises	50.69880	1.63177	Camping Les Cytises	50.676976	1.644182	250	src=dt dep=62 grp=lodging maj=2026	-
+I0178	nom	Camping Nielles Aventures	50.68138	2.09799	Camping Nielles Aventures	50.682253	2.061314	250	src=dt dep=62 grp=lodging maj=2024	-
+I0179	nom	Camping Fort Lapin	50.97627	1.85914	Camping Fort Lapin	50.957150	1.811160	250	src=dt dep=62 grp=lodging maj=2025	-
+I0180	nom	Camping le Beaucamp	50.81677	1.58483	Camping le Beaucamp	50.818439	1.631252	250	src=dt dep=62 grp=lodging maj=2026	-
+I0181	nom	Les Jardins d'Ulysse	50.51943	1.62094	Les Jardins d'Ulysse	50.498322	1.633203	250	src=dt dep=62 grp=lodging maj=2026	-
+I0182	nom	Camping Le Lansbergues	50.75738	2.25392	Camping Le Lansbergues	50.785393	2.217949	250	src=dt dep=62 grp=lodging maj=2024	-
+I0183	nom	Camping du Val d'Authie	50.24511	2.00083	Camping du Val d'Authie	50.272831	2.019189	250	src=dt dep=62 grp=lodging maj=2026	-
+I0184	nom	Camping Les Pins	50.84822	1.68768	Camping Les Pins	50.871429	1.746931	250	src=dt dep=62 grp=lodging maj=2025	-
+I0185	nom	Camping Le Vivier	50.84952	1.97577	Camping Le Vivier	50.871956	1.973534	250	src=dt dep=62 grp=lodging maj=2024	-
+I0186	nom	Camping La Tentation	50.61915	2.00764	Camping La Tentation	50.592142	2.062226	250	src=dt dep=62 grp=lodging maj=2024	-
+I0187	nom	Camping Les Prés de l'Abbaye	50.20880	3.13364	Camping Les Prés de l'Abbaye	50.251399	3.122178	250	src=dt dep=62 grp=lodging maj=2026	-
+I0188	nom	Ibis Styles Boulogne Centre Cathédrale	50.70789	1.58075	Ibis Styles Boulogne Centre Cathédrale	50.727454	1.618059	250	src=dt dep=62 grp=lodging maj=2026	-
+I0189	nom	Hôtel Ibis Styles	50.50754	2.61285	Hôtel Ibis Styles	50.495353	2.582740	250	src=dt dep=62 grp=lodging maj=2024	-
+I0190	nom	Camping du Verger	50.44864	1.74197	Camping du Verger	50.431361	1.713667	250	src=dt dep=62 grp=lodging maj=2026	-
+I0191	nom	Hôtel "La plage"	50.80994	1.56735	Hôtel "La plage"	50.820679	1.595420	250	src=dt dep=62 grp=lodging maj=2026	-
+I0192	nom	Hôtel Le Vivier Wissant - Rivière	50.85286	1.66450	Hôtel Le Vivier Wissant - Rivière	50.885902	1.663830	250	src=dt dep=62 grp=lodging maj=2026	-
+I0193	nom	Novotel Lens Noyelles	50.41379	2.95975	Novotel Lens Noyelles	50.414671	2.980074	250	src=dt dep=62 grp=lodging maj=2026	-
+I0194	nom	Camping Holiday Village	50.52425	2.15069	Camping Holiday Village	50.545395	2.169519	250	src=dt dep=62 grp=lodging maj=2024	-
+I0195	nom	Hôtel Ibis Béthune Centre gare	50.48294	2.64985	Hôtel Ibis Béthune Centre gare	50.521721	2.642565	250	src=dt dep=62 grp=lodging maj=2024	-
+I0196	nom	La Pagosie : aires de camping-car	50.47108	1.68594	La Pagosie : aires de camping-car	50.436722	1.657563	250	src=dt dep=62 grp=lodging maj=2024	-
+I0197	nom	Au Domaine de Waben	50.40900	1.61355	Au Domaine de Waben	50.376123	1.654770	250	src=dt dep=62 grp=lodging maj=2026	-
+I0198	nom	Camping L'Hermitage	50.67992	2.28205	Camping L'Hermitage	50.704463	2.254233	250	src=dt dep=62 grp=lodging maj=2024	-
+I0199	nom	Ibis Budget Saint-Omer Centre	50.75173	2.28296	Ibis Budget Saint-Omer Centre	50.742620	2.256267	250	src=dt dep=62 grp=lodging maj=2024	-
+I0200	nom	Hôtel Histoire de Bristrot	50.60396	2.45801	Hôtel Histoire de Bristrot	50.613935	2.462129	250	src=dt dep=62 grp=lodging maj=2024	-
+I0201	nom	Camping Les Prés de la Ternoise	50.44820	2.29296	Camping Les Prés de la Ternoise	50.450770	2.253952	250	src=dt dep=62 grp=lodging maj=2026	-
+I0202	nom	Camping Ferme St Jean - Mme Randoux	50.84589	1.64937	Camping Ferme St Jean - Mme Randoux	50.824587	1.594799	250	src=dt dep=62 grp=lodging maj=2026	-
+I0203	nom	Brit Hôtel	50.94551	1.83315	Brit Hôtel	50.948813	1.853573	250	src=dt dep=62 grp=lodging maj=2024	-
+I0204	nom	Aire de camping-car de Verton	50.39354	1.60596	Aire de camping-car de Verton	50.401275	1.649581	250	src=dt dep=62 grp=lodging maj=2025	-
+I0205	nom	L'aire de camping-cars Arras Vallée de la Scarpe	50.30140	2.82104	L'aire de camping-cars Arras Vallée de la Scarpe	50.297390	2.775750	250	src=dt dep=62 grp=lodging maj=2025	-
+I0206	nom	Camping La Riviera	50.58092	2.05957	Camping La Riviera	50.579598	1.998359	250	src=dt dep=62 grp=lodging maj=2026	-
+I0207	nom	Hôtel Mercure Centre Arras	50.27057	2.74823	Hôtel Mercure Centre Arras	50.286756	2.778767	250	src=dt dep=62 grp=lodging maj=2025	-
+I0208	nom	Camping Au Vert de l'Authie	50.21694	2.10518	Camping Au Vert de l'Authie	50.216310	2.159991	250	src=dt dep=62 grp=lodging maj=2026	-
+I0209	nom	Camping Les Oyats	51.02870	2.03127	Camping Les Oyats	50.992052	1.997428	250	src=dt dep=62 grp=lodging maj=2025	-
+I0210	nom	La Forêt - Stella-Plage	50.47682	1.60949	La Forêt - Stella-Plage	50.473569	1.591697	250	src=dt dep=62 grp=lodging maj=2026	-
+I0211	nom	Camping le Petit Rio	50.20763	1.75195	Camping le Petit Rio	50.189240	1.724680	250	src=dt dep=80 grp=lodging maj=2024	-
+I0212	nom	Camping Cristal d'Opale	50.58581	1.57140	Camping Cristal d'Opale	50.573756	1.585134	250	src=dt dep=62 grp=lodging maj=2025	-
+I0213	nom	Les espaces du Lensotel	50.43374	2.78377	Les espaces du Lensotel	50.461025	2.830291	250	src=dt dep=62 grp=lodging maj=2025	-
+I0214	nom	Hôtel de la Baie de Wissant	50.86983	1.64269	Hôtel de la Baie de Wissant	50.886814	1.660025	250	src=dt dep=62 grp=lodging maj=2026	-
+I0215	nom	Hôtel B&B Calais Centre Saint-Pierre	50.89727	1.86321	Hôtel B&B Calais Centre Saint-Pierre	50.938279	1.860615	250	src=dt dep=62 grp=lodging maj=2025	-
+I0216	nom	Camping Clairette	50.95672	2.07632	Camping Clairette	50.996440	2.049791	250	src=dt dep=62 grp=lodging maj=2026	-
+I0217	nom	Les Voiles des 2 Caps	50.89978	1.71913	Les Voiles des 2 Caps	50.882967	1.709283	250	src=dt dep=62 grp=lodging maj=2026	-
+I0218	nom	Hôtel Saint Jean	50.77703	1.63654	Hôtel Saint Jean	50.770610	1.611906	250	src=dt dep=62 grp=lodging maj=2026	-
+I0219	nom	Les peupliers de l'Authie	50.24057	2.09367	Les peupliers de l'Authie	50.234608	2.104865	250	src=dt dep=62 grp=lodging maj=2026	-
+I0220	nom	Camping Le paradis fleuri	50.27505	3.15005	Camping Le paradis fleuri	50.265260	3.137865	250	src=dt dep=62 grp=lodging maj=2026	-
+I0221	nom	Ibis Styles Calais Centre	50.95600	1.90061	Ibis Styles Calais Centre	50.957782	1.849574	250	src=dt dep=62 grp=lodging maj=2024	-
+I0222	nom	Hôtel Le Flobart	50.68461	1.53300	Hôtel Le Flobart	50.706739	1.571412	250	src=dt dep=62 grp=lodging maj=2026	-
+I0223	nom	Ferme de l'Horloge	50.87781	1.71281	Ferme de l'Horloge	50.862919	1.649678	250	src=dt dep=62 grp=lodging maj=2026	-
+I0224	nom	Aire de camping-cars d'Avion	50.41849	2.76144	Aire de camping-cars d'Avion	50.415133	2.831045	250	src=dt dep=62 grp=lodging maj=2026	-
+I0225	nom	Aire de Camping-cars d'Avesnes au Mont	50.56231	2.03693	Aire de Camping-cars d'Avesnes au Mont	50.549508	1.972030	250	src=dt dep=62 grp=lodging maj=2026	-
+I0226	nom	Le Danieli	50.69703	1.59339	Le Danieli	50.722116	1.607653	250	src=dt dep=62 grp=lodging maj=2025	-
+I0227	nom	B&B Hôtel Béthune-Bruay-la-Buissière	50.47857	2.60301	B&B Hôtel Béthune-Bruay-la-Buissière	50.492158	2.576589	250	src=dt dep=62 grp=lodging maj=2024	-
+I0228	nom	Camping Les Noires Mottes	50.93561	1.82262	Camping Les Noires Mottes	50.946195	1.756110	250	src=dt dep=62 grp=lodging maj=2026	-
+I0229	nom	Camping du Halloy	50.38953	1.53914	Camping du Halloy	50.398001	1.566627	250	src=dt dep=62 grp=lodging maj=2026	-
+I0230	nom	Camping La Ferme de la Vausserie	50.74079	1.72854	Camping La Ferme de la Vausserie	50.744949	1.763841	250	src=dt dep=62 grp=lodging maj=2024	-
+I0231	nom	Eglise Saint-Eloi	50.49042	2.02623	Eglise Saint-Eloi	50.478373	2.017932	250	src=dt dep=62 grp=leisure maj=2024	-
+I0232	nom	Le skate-park - Stade-Parc	50.48814	2.55241	Le skate-park - Stade-Parc	50.472513	2.537876	250	src=dt dep=62 grp=leisure maj=2024	-
+I0233	nom	Château comtal / Musée de Boulogne-sur-Mer	50.72701	1.54874	Château comtal / Musée de Boulogne-sur-Mer	50.725638	1.616094	250	src=dt dep=62 grp=leisure maj=2026	-
+I0234	nom	La Compagnie du Dragon	50.96983	1.79234	La Compagnie du Dragon	50.965785	1.845605	250	src=dt dep=62 grp=leisure maj=2026	-
+I0235	nom	Eglise Saint-Pierre	50.58962	1.89992	Eglise Saint-Pierre	50.608687	1.918914	250	src=dt dep=62 grp=leisure maj=2024	-
+I0236	nom	Le Spot musée de la Brasserie Castelain	50.46306	2.83067	Le Spot musée de la Brasserie Castelain	50.485467	2.831841	250	src=dt dep=62 grp=leisure maj=2026	-
+I0237	nom	Abbaye de Belval	50.43560	2.32856	Abbaye de Belval	50.416602	2.338494	250	src=dt dep=62 grp=leisure maj=2024	-
+I0238	nom	Dédales d'Opale - Le laby de Fanny	50.91201	1.70495	Dédales d'Opale - Le laby de Fanny	50.880128	1.667465	250	src=dt dep=62 grp=leisure maj=2026	-
+I0239	nom	Musée du Libertador San Martin	50.71678	1.59637	Musée du Libertador San Martin	50.724621	1.609618	250	src=dt dep=62 grp=leisure maj=2026	-
+I0240	nom	Monument aux Morts	50.51611	1.71774	Monument aux Morts	50.520474	1.705038	250	src=dt dep=62 grp=leisure maj=2024	-
+I0241	nom	Club Question pour un Champion	50.37135	1.76691	Club Question pour un Champion	50.406600	1.724853	250	src=dt dep=62 grp=leisure maj=2024	-
+I0242	nom	Golf d'Hardelot	50.65666	1.65360	Golf d'Hardelot	50.636150	1.599396	250	src=dt dep=62 grp=leisure maj=2025	-
+I0243	nom	Jardin de plantes mellifères d'Histoire d'Abeille	50.37291	1.93030	Jardin de plantes mellifères d'Histoire d'Abeille	50.381887	1.990713	250	src=dt dep=62 grp=leisure maj=2024	-
+I0244	nom	Parc de l'ancienne Abbaye d'Etrun	50.33372	2.70655	Parc de l'ancienne Abbaye d'Etrun	50.314530	2.701950	250	src=dt dep=62 grp=leisure maj=2024	-
+I0245	nom	Arras, de haut en bas	50.29976	2.75719	Arras, de haut en bas	50.291085	2.777102	250	src=dt dep=62 grp=leisure maj=2026	-
+I0246	nom	Monument aux Morts	50.53557	1.74474	Monument aux Morts	50.561048	1.699759	250	src=dt dep=62 grp=leisure maj=2024	-
+I0247	nom	Centre Equestre des 4 vents	50.55798	2.11837	Centre Equestre des 4 vents	50.525213	2.075505	250	src=dt dep=62 grp=leisure maj=2024	-
+I0248	nom	Saudemont, Village Patrimoine	50.21872	3.07369	Saudemont, Village Patrimoine	50.243879	3.040525	250	src=dt dep=62 grp=leisure maj=2025	-
+I0249	nom	Monument aux Morts	50.47843	1.72538	Monument aux Morts	50.485754	1.693732	250	src=dt dep=62 grp=leisure maj=2024	-
+I0250	nom	L'Odyssée Padel	50.91579	2.15159	L'Odyssée Padel	50.887698	2.117824	250	src=dt dep=62 grp=leisure maj=2026	-
+I0251	nom	Abbaye Saint Paul	50.72631	2.21046	Abbaye Saint Paul	50.727742	2.188936	250	src=dt dep=62 grp=leisure maj=2024	-
+I0252	nom	Cinéma Desvres	50.66741	1.81075	Cinéma Desvres	50.666413	1.831653	250	src=dt dep=62 grp=leisure maj=2025	-
+I0253	nom	Cimetière Chinois de Saint-Etienne-au-Mont	50.69563	1.57674	Cimetière Chinois de Saint-Etienne-au-Mont	50.670811	1.634950	250	src=dt dep=62 grp=leisure maj=2026	-
+I0254	nom	La Chartreuse de Neuville	50.44216	1.82818	La Chartreuse de Neuville	50.472501	1.786968	250	src=dt dep=62 grp=leisure maj=2026	-
+I0255	nom	Jardins de la Paix : Le Jardin des Songes	49.90696	2.32969	Jardins de la Paix : Le Jardin des Songes	49.903490	2.299530	250	src=dt dep=80 grp=leisure maj=2024	-
+I0256	nom	Vestiges de l'Abbaye Saint-Bertin	50.75943	2.28341	Vestiges de l'Abbaye Saint-Bertin	50.750666	2.263999	250	src=dt dep=62 grp=leisure maj=2025	-
+I0257	nom	Potager Conservatoire	50.77307	2.24955	Potager Conservatoire	50.755611	2.248303	250	src=dt dep=62 grp=leisure maj=2026	-
+I0258	nom	Ecurie de la Haye	50.63751	1.58372	Ecurie de la Haye	50.631673	1.649070	250	src=dt dep=62 grp=leisure maj=2026	-
+I0259	nom	Eglise Saint-Omer	50.53780	2.19081	Eglise Saint-Omer	50.545506	2.164638	250	src=dt dep=62 grp=leisure maj=2024	-
+I0260	nom	Stade nautique Loisinord	50.51653	2.69670	Stade nautique Loisinord	50.476983	2.679946	250	src=dt dep=62 grp=leisure maj=2026	-
+I0261	nom	Statue équestre du Field Marshal Douglas Haig	50.46638	1.79912	Statue équestre du Field Marshal Douglas Haig	50.461197	1.760852	250	src=dt dep=62 grp=leisure maj=2026	-
+I0262	nom	Le parc des Faitelles	50.50176	2.86212	Le parc des Faitelles	50.463036	2.851270	250	src=dt dep=62 grp=leisure maj=2025	-
+I0263	nom	Espace culturel	50.42740	2.63267	Espace culturel	50.451609	2.607808	250	src=dt dep=62 grp=leisure maj=2024	-
+I0264	nom	Aquagym Le Touquet	50.49990	1.60421	Aquagym Le Touquet	50.518977	1.597187	250	src=dt dep=62 grp=leisure maj=2025	-
+I0265	nom	Manège Baby Love	50.48064	1.53424	Manège Baby Love	50.462178	1.577966	250	src=dt dep=62 grp=leisure maj=2026	-
+I0266	nom	Eglise St Martin	50.85070	2.02800	Eglise St Martin	50.852810	2.067186	250	src=dt dep=62 grp=leisure maj=2025	-
+I0267	nom	Le Château de Péronne	49.94740	2.95082	Le Château de Péronne	49.929226	2.932548	250	src=dt dep=80 grp=leisure maj=2025	-
+I0268	nom	Laser Quest	50.37949	1.55620	Laser Quest	50.403602	1.592341	250	src=dt dep=62 grp=leisure maj=2026	-
+I0269	nom	Le Touret Military Cemetery and Memorial	50.55940	2.73623	Le Touret Military Cemetery and Memorial	50.563967	2.749041	250	src=dt dep=62 grp=leisure maj=2026	-
+I0270	nom	ESCAPE BOLLAERT	50.40668	2.77519	ESCAPE BOLLAERT	50.434040	2.814177	250	src=dt dep=62 grp=leisure maj=2024	-
+I0271	nom	LE MUSÉE DU COMPAGNONNAGE, LA MAISON ROBESPIERRE	50.29738	2.80389	LE MUSÉE DU COMPAGNONNAGE, LA MAISON ROBESPIERRE	50.290670	2.772728	250	src=dt dep=62 grp=leisure maj=2026	-
+I0272	nom	Jardin  des Collines	50.38692	2.24316	Jardin  des Collines	50.360965	2.215846	250	src=dt dep=62 grp=leisure maj=2024	-
+I0273	nom	Habarcq, Village Patrimoine	50.30841	2.66028	Habarcq, Village Patrimoine	50.305940	2.611410	250	src=dt dep=62 grp=leisure maj=2025	-
+I0274	nom	Mémorial National Australien de Viller-Bretonneux	49.88754	2.47085	Mémorial National Australien de Viller-Bretonneux	49.887040	2.513020	250	src=dt dep=80 grp=leisure maj=2026	-
+I0275	nom	L’Anneau de la Mémoire	50.36324	2.68232	L’Anneau de la Mémoire	50.399856	2.718432	250	src=dt dep=62 grp=leisure maj=2026	-
+I0276	nom	La poudrière Napoléonienne	50.76251	1.62049	La poudrière Napoléonienne	50.730917	1.598145	250	src=dt dep=62 grp=leisure maj=2026	-
+I0277	nom	Les Ecuries d'Opale	50.44735	1.63171	Les Ecuries d'Opale	50.438542	1.649433	250	src=dt dep=62 grp=leisure maj=2026	-
+I0278	nom	La Paroisse Saint Martin	50.36852	1.63268	La Paroisse Saint Martin	50.382208	1.621327	250	src=dt dep=62 grp=leisure maj=2025	-
+I0279	nom	Football Club Saint Josse	50.48752	1.62579	Football Club Saint Josse	50.465921	1.660095	250	src=dt dep=62 grp=leisure maj=2024	-
+I0280	nom	Les Baraques Military Cemetery	50.96413	1.77441	Les Baraques Military Cemetery	50.942098	1.741784	250	src=dt dep=62 grp=leisure maj=2026	-
+I0281	nom	KBO Karine Baillet Organisation	50.55003	1.62460	KBO Karine Baillet Organisation	50.514345	1.621660	250	src=dt dep=62 grp=services maj=2026	-
+I0282	nom	Le Touquet Events	50.52810	1.61819	Le Touquet Events	50.523470	1.584684	250	src=dt dep=62 grp=services maj=2026	-
+I0283	nom	Clévacances Pas-de-Calais	50.79717	1.68129	Clévacances Pas-de-Calais	50.770883	1.638569	250	src=dt dep=62 grp=services maj=2025	-
+I0284	nom	Communauté de Communes du Haut-Pays du Montreuillois	50.53676	2.13350	Communauté de Communes du Haut-Pays du Montreuillois	50.513736	2.127790	250	src=dt dep=62 grp=services maj=2026	-
+I0285	nom	Office de Tourisme de Berck-sur-Mer	50.40210	1.57907	Office de Tourisme de Berck-sur-Mer	50.405263	1.560020	250	src=dt dep=62 grp=services maj=2025	-
+I0286	nom	Service Tourisme Pays d'Opale - Antenne d'Ardres	50.95575	1.87035	Service Tourisme Pays d'Opale - Antenne d'Ardres	50.959237	1.850403	250	src=dt dep=62 grp=services maj=2025	-
+I0287	nom	Office de Tourisme Terres et Merveilles - Bureau de Quend-Plage	50.33638	1.59568	Office de Tourisme Terres et Merveilles - Bureau de Quend-Plage	50.322361	1.553614	250	src=dt dep=80 grp=services maj=2025	-
+I0288	nom	BUREAU D'INFORMATION TOURISTIQUE DE WIMEREUX	50.75590	1.60382	BUREAU D'INFORMATION TOURISTIQUE DE WIMEREUX	50.770071	1.608584	250	src=dt dep=62 grp=services maj=2026	-
+I0289	nom	Groupe scolaire Prévert Curie	50.45269	1.66253	Groupe scolaire Prévert Curie	50.419241	1.637631	250	src=dt dep=62 grp=services maj=2024	-
+I0290	nom	Bureau d'information touristique de Neufchâtel-Hardelot	50.65670	1.61993	Bureau d'information touristique de Neufchâtel-Hardelot	50.632687	1.581472	250	src=dt dep=62 grp=services maj=2026	-
+I0291	nom	La Poste	50.50134	1.53757	La Poste	50.522080	1.583965	250	src=dt dep=62 grp=services maj=2025	-
+I0292	nom	Office de Tourisme Destination Le Tréport-Mers - Bureau d’accueil touristique de Mers-les-Bains	50.06616	1.37001	Office de Tourisme Destination Le Tréport-Mers - Bureau d’accueil touristique de Mers-les-Bains	50.066182	1.384593	250	src=dt dep=80 grp=services maj=2025	-
+I0293	nom	Mairie	50.44467	1.68109	Mairie	50.414430	1.728523	250	src=dt dep=62 grp=services maj=2025	-
+I0294	nom	Mairie	50.55474	1.62904	Mairie	50.542954	1.659631	250	src=dt dep=62 grp=services maj=2025	-
+I0295	nom	Office de Tourisme de Calais XXL	50.94397	1.82751	Office de Tourisme de Calais XXL	50.955218	1.850638	250	src=dt dep=62 grp=services maj=2025	-
+I0296	nom	Office de Tourisme du Territoire Nord Picardie	50.14476	2.37935	Office de Tourisme du Territoire Nord Picardie	50.155285	2.340865	250	src=dt dep=80 grp=services maj=2025	-
+I0297	nom	Office de Tourisme des Loisirs et des Congrès Arras Pays d'Artois	50.27133	2.73538	Office de Tourisme des Loisirs et des Congrès Arras Pays d'Artois	50.291128	2.777191	250	src=dt dep=62 grp=services maj=2024	-
+I0298	nom	Office de Tourisme Baie de Somme, Bureau de St-Valery-sur-Somme	50.17911	1.70940	Office de Tourisme Baie de Somme, Bureau de St-Valery-sur-Somme	50.181816	1.643949	250	src=dt dep=80 grp=services maj=2025	-
+I0299	nom	Office de Tourisme de la région de Béthune-Bruay	50.51368	2.64751	Office de Tourisme de la région de Béthune-Bruay	50.529860	2.640112	250	src=dt dep=62 grp=services maj=2024	-
+I0300	nom	Point info Louvre Lens	50.40379	2.80270	Point info Louvre Lens	50.430879	2.804294	250	src=dt dep=62 grp=services maj=2025	-
+I0301	nom	Optic Gl	49.81861	2.72554	Optic Gl	49.825584	2.713473	250	src=sr dep=80 grp=shop cree=2025-09	-
+I0302	nom	Clotilde Martin	50.90730	1.88101	Clotilde Martin	50.907463	1.933828	250	src=sr dep=62 grp=shop cree=2026-06	-
+I0303	nom	Sweet Shop	49.87672	2.23794	Sweet Shop	49.892990	2.295733	250	src=sr dep=80 grp=shop cree=2026-05	-
+I0304	nom	L'Atelier de Clemence	50.35519	2.03305	L'Atelier de Clemence	50.374077	2.037500	250	src=sr dep=62 grp=shop cree=2026-05	-
+I0305	nom	Arthome	50.50930	2.71288	Arthome	50.488544	2.724812	250	src=sr dep=62 grp=shop cree=2025-11	-
+I0306	nom	L'Ame Antique	50.53296	2.57830	L'Ame Antique	50.529560	2.638182	250	src=sr dep=62 grp=shop cree=2025-07	-
+I0307	nom	La Ferme du Bon Porc	50.63720	1.83649	La Ferme du Bon Porc	50.643867	1.849668	250	src=sr dep=62 grp=shop cree=2026-04	-
+I0308	nom	Naturhouse	50.74190	2.22105	Naturhouse	50.752789	2.257988	250	src=sr dep=62 grp=shop cree=2025-09	-
+I0309	nom	L.a'Nimalerie By Pro Duck	50.91036	1.91143	L.a'Nimalerie By Pro Duck	50.913544	1.930668	250	src=sr dep=62 grp=shop cree=2025-07	-
+I0310	nom	Vps Verny Pieces Services	50.49665	2.16102	Vps Verny Pieces Services	50.462933	2.142789	250	src=sr dep=62 grp=shop cree=2025-08	-
+I0311	nom	Poidvin Primeurs	50.07184	1.39956	Poidvin Primeurs	50.064564	1.380655	250	src=sr dep=80 grp=shop cree=2025-11	-
+I0312	nom	Sailly Market	50.49913	2.67828	Sailly Market	50.503197	2.693022	250	src=sr dep=62 grp=shop cree=2025-12	-
+I0313	nom	La Fromagerie Hesdinoise	50.34157	2.06705	La Fromagerie Hesdinoise	50.373898	2.036975	250	src=sr dep=62 grp=shop cree=2026-01	-
+I0314	nom	Antiquites de l'Artois	50.26757	2.70908	Antiquites de l'Artois	50.277470	2.773562	250	src=sr dep=62 grp=shop cree=2025-07	-
+I0315	nom	Archea	50.41129	2.79047	Archea	50.428833	2.817504	250	src=sr dep=62 grp=shop cree=2026-07	-
+I0316	nom	Style Addict	50.31359	2.76869	Style Addict	50.290649	2.772501	250	src=sr dep=62 grp=shop cree=2026-07	-
+I0317	nom	Tape a l'Oeil	50.10836	1.85340	Tape a l'Oeil	50.097988	1.864176	250	src=sr dep=80 grp=shop cree=2026-07	-
+I0318	nom	Iris Optique	49.92071	2.22729	Iris Optique	49.880459	2.256090	250	src=sr dep=80 grp=shop cree=2026-08	-
+I0319	nom	Optiwalle	50.43188	2.94107	Optiwalle	50.419647	2.926413	250	src=sr dep=62 grp=shop cree=2025-11	-
+I0320	nom	Orange	49.85140	2.28724	Orange	49.892433	2.298972	250	src=sr dep=80 grp=shop cree=2026-03	-
+I0321	nom	Lucas	49.83823	2.38201	Lucas	49.862637	2.382615	250	src=sr dep=80 grp=shop cree=2025-11	-
+I0322	nom	Centre Monalisa	50.44535	3.05495	Centre Monalisa	50.433250	2.986944	250	src=sr dep=62 grp=shop cree=2025-08	-
+I0323	nom	Dyapason	50.39396	2.33464	Dyapason	50.381756	2.336391	250	src=sr dep=62 grp=shop cree=2025-10	-
+I0324	nom	Fairytopia	50.40880	2.70457	Fairytopia	50.452332	2.692085	250	src=sr dep=62 grp=shop cree=2025-09	-
+I0325	nom	Styl' et Vous	49.67592	2.76036	Styl' et Vous	49.698418	2.791545	250	src=sr dep=80 grp=shop cree=2026-02	-
+I0326	nom	Pharmacie Guynemer	49.93228	2.33054	Pharmacie Guynemer	49.911057	2.300684	250	src=sr dep=80 grp=shop cree=2025-09	-
+I0327	nom	Spfpl Gob1	50.26867	2.81818	Spfpl Gob1	50.292309	2.769222	250	src=sr dep=62 grp=shop cree=2026-01	-
+I0328	nom	Go l'Avenue	50.40879	2.83889	Go l'Avenue	50.421482	2.856029	250	src=sr dep=62 grp=shop cree=2025-12	-
+I0329	nom	Le Fil'Itinerant	49.93669	2.23065	Le Fil'Itinerant	49.911716	2.248771	250	src=sr dep=80 grp=shop cree=2026-04	-
+I0330	nom	Cali Shop	50.50652	2.93599	Cali Shop	50.496506	2.958701	250	src=sr dep=62 grp=shop cree=2025-10	-
+I0331	nom	Motion Composites	50.39594	1.64074	Motion Composites	50.410172	1.653428	250	src=sr dep=62 grp=shop cree=2025-12	-
+I0332	nom	Pharmacie Lestavel Germain	50.67419	1.58771	Pharmacie Lestavel Germain	50.678032	1.570058	250	src=sr dep=62 grp=shop cree=2026-05	-
+I0333	nom	Besson Chaussures	50.47919	2.85536	Besson Chaussures	50.465179	2.828635	250	src=sr dep=62 grp=shop cree=2025-09	-
+I0334	nom	Perf&soins Hdf	50.43784	2.75223	Perf&soins Hdf	50.421970	2.780407	250	src=sr dep=62 grp=shop cree=2026-03	-
+I0335	nom	Lulu & Chlo	50.15239	1.59831	Lulu & Chlo	50.185627	1.642296	250	src=sr dep=80 grp=shop cree=2026-04	-
+I0336	nom	Pharmacie Lesay	50.35963	2.88410	Pharmacie Lesay	50.398350	2.879428	250	src=sr dep=62 grp=shop cree=2026-04	-
+I0337	nom	Maison Boulonnaise	50.74033	1.62371	Maison Boulonnaise	50.721825	1.611097	250	src=sr dep=62 grp=shop cree=2025-09	-
+I0338	nom	Segondo	50.29271	2.68550	Segondo	50.298069	2.739561	250	src=sr dep=62 grp=shop cree=2025-11	-
+I0339	nom	Blanc du Nil	50.25309	1.63394	Blanc du Nil	50.215511	1.625202	250	src=sr dep=80 grp=shop cree=2026-06	-
+I0340	nom	Audition Mangin	49.88577	2.27472	Audition Mangin	49.861290	2.279433	250	src=sr dep=80 grp=shop cree=2026-06	-
+I0341	nom	Planete Cath'	50.88967	2.04830	Planete Cath'	50.879997	1.981129	250	src=sr dep=62 grp=shop cree=2026-04	-
+I0342	nom	Le Coq Zen	50.09986	1.80082	Le Coq Zen	50.105415	1.834466	250	src=sr dep=80 grp=shop cree=2026-04	-
+I0343	nom	Spfpl Catherine Renaux	50.47243	1.57558	Spfpl Catherine Renaux	50.506790	1.594669	250	src=sr dep=62 grp=shop cree=2026-04	-
+I0344	nom	Les Arrageoises	50.31813	2.76188	Les Arrageoises	50.316044	2.745190	250	src=sr dep=62 grp=shop cree=2026-08	-
+I0345	nom	Krys	50.09512	1.82751	Krys	50.096886	1.872250	250	src=sr dep=80 grp=shop cree=2026-06	-
+I0346	nom	Roti	49.92678	2.31447	Roti	49.895523	2.295638	250	src=sr dep=80 grp=shop cree=2025-12	-
+I0347	nom	Qg du Cycliste	50.46708	1.74825	Qg du Cycliste	50.465755	1.768538	250	src=sr dep=62 grp=shop cree=2025-09	-
+I0348	nom	Vapocig	50.67822	1.52206	Vapocig	50.705788	1.573970	250	src=sr dep=62 grp=shop cree=2026-06	-
+I0349	nom	Golden Avenue	50.52003	2.58297	Golden Avenue	50.530693	2.640491	250	src=sr dep=62 grp=shop cree=2026-08	-
+I0350	nom	Lbv Hauts de France	49.94298	2.92130	Lbv Hauts de France	49.915497	2.926963	250	src=sr dep=80 grp=shop cree=2025-10	-
+I0351	nom	Graine d'Amour	50.59355	1.55610	Graine d'Amour	50.575760	1.612341	250	src=sr dep=62 grp=shop cree=2026-05	-
+I0352	nom	De Pharmaciens d'Officine Pharmacie de l'Audomarois	50.76709	2.30378	De Pharmaciens d'Officine Pharmacie de l'Audomarois	50.755375	2.259348	250	src=sr dep=62 grp=shop cree=2025-09	-
+I0353	nom	Le Comptoir de Mathilde	50.06287	1.89171	Le Comptoir de Mathilde	50.097897	1.854404	250	src=sr dep=80 grp=shop cree=2025-10	-
+I0354	nom	Cali Lab (le Labo)	50.56393	2.60660	Cali Lab (le Labo)	50.527649	2.643080	250	src=sr dep=62 grp=shop cree=2026-01	-
+I0355	nom	Chepy Market	50.04212	1.59009	Chepy Market	50.063515	1.645548	250	src=sr dep=80 grp=shop cree=2026-02	-
+I0356	nom	Les Gourmandises de Coralie	49.63314	2.55240	Les Gourmandises de Coralie	49.651398	2.570983	250	src=sr dep=80 grp=shop cree=2026-03	-
+I0357	nom	Montdidier Motoculture	49.64718	2.53525	Montdidier Motoculture	49.648857	2.581357	250	src=sr dep=80 grp=shop cree=2026-10	-
+I0358	nom	Little Market	50.42038	2.91355	Little Market	50.419109	2.944308	250	src=sr dep=62 grp=shop cree=2025-06	-
+I0359	nom	Df Produel	50.66290	2.33645	Df Produel	50.640045	2.393393	250	src=sr dep=62 grp=shop cree=2025-06	-
+I0360	nom	Le Bazar d'Epy	50.05052	3.13348	Le Bazar d'Epy	50.007904	3.128828	250	src=sr dep=80 grp=shop cree=2026-01	-
+I0361	nom	Le Skay Bar	50.21221	1.94604	Le Skay Bar	50.206196	1.982004	250	src=sr dep=80 grp=shop cree=2026-04	-
+I0362	nom	La Binocle Angres	50.36920	2.75499	La Binocle Angres	50.410625	2.758640	250	src=sr dep=62 grp=shop cree=2025-07	-
+I0363	nom	Passerelle	50.66547	1.63074	Passerelle	50.635715	1.594041	250	src=sr dep=62 grp=shop cree=2026-06	-
+I0364	nom	Gambetta Shop	50.38880	2.76449	Gambetta Shop	50.419746	2.779846	250	src=sr dep=62 grp=shop cree=2026-02	-
+I0365	nom	Entre Parentheses	50.77008	2.31538	Entre Parentheses	50.735119	2.294378	250	src=sr dep=62 grp=shop cree=2026-10	-
+I0366	nom	Lulu & Chlo la Deco	50.17885	1.65271	Lulu & Chlo la Deco	50.185600	1.641485	250	src=sr dep=80 grp=shop cree=2026-01	-
+I0367	nom	Jm Home Concept	50.91986	1.88854	Jm Home Concept	50.954601	1.860614	250	src=sr dep=62 grp=shop cree=2026-07	-
+I0368	nom	Les Pepites d'Ophelie	50.73560	2.23441	Les Pepites d'Ophelie	50.748447	2.254097	250	src=sr dep=62 grp=shop cree=2025-06	-
+I0369	nom	Collection des 4	50.41838	2.66834	Collection des 4	50.447182	2.646680	250	src=sr dep=62 grp=shop cree=2026-09	-
+I0370	nom	Les Hesperides	49.89489	2.29393	Les Hesperides	49.899403	2.258375	250	src=sr dep=80 grp=shop cree=2026-09	-
+I0371	nom	O Cuisto	50.87781	2.11519	O Cuisto	50.877300	2.082825	250	src=sr dep=62 grp=food cree=2026-08	-
+I0372	nom	Chez Emrah	50.60631	1.59061	Chez Emrah	50.617439	1.639638	250	src=sr dep=62 grp=food cree=2025-09	-
+I0373	nom	French Diner	50.06036	1.93392	French Diner	50.053616	1.902777	250	src=sr dep=80 grp=food cree=2026-02	-
+I0374	nom	Le Cabestan By Dorine	50.93239	1.84140	Le Cabestan By Dorine	50.955841	1.864986	250	src=sr dep=62 grp=food cree=2025-10	-
+I0375	nom	Bella Pizza	50.49008	1.73254	Bella Pizza	50.484039	1.758824	250	src=sr dep=62 grp=food cree=2026-04	-
+I0376	nom	Lilou Cafe	50.32991	2.84636	Lilou Cafe	50.302990	2.873359	250	src=sr dep=62 grp=food cree=2026-06	-
+I0377	nom	Guilmain Pere et Fils	50.70989	2.18172	Guilmain Pere et Fils	50.696987	2.245141	250	src=sr dep=62 grp=food cree=2025-10	-
+I0378	nom	Naruto Fantastique	49.88558	2.30459	Naruto Fantastique	49.894970	2.296494	250	src=sr dep=80 grp=food cree=2026-04	-
+I0379	nom	Le Mylena	50.35113	1.58287	Le Mylena	50.319283	1.606058	250	src=sr dep=80 grp=food cree=2026-04	-
+I0380	nom	Past'Amici	50.56555	2.42966	Past'Amici	50.573078	2.412842	250	src=sr dep=62 grp=food cree=2026-05	-
+I0381	nom	La Frite Fraiche	50.36912	1.74155	La Frite Fraiche	50.405025	1.729224	250	src=sr dep=62 grp=food cree=2026-01	-
+I0382	nom	L'Instant	50.42949	3.01037	L'Instant	50.420891	2.951923	250	src=sr dep=62 grp=food cree=2025-06	-
+I0383	nom	La Reine Mere	50.26175	2.76006	La Reine Mere	50.291443	2.779115	250	src=sr dep=62 grp=food cree=2026-09	-
+I0384	nom	Aux Trois Pigeons	50.02755	2.69684	Aux Trois Pigeons	50.003895	2.647720	250	src=sr dep=80 grp=food cree=2025-07	-
+I0385	nom	Le 23	50.20668	1.66617	Le 23	50.176517	1.647348	250	src=sr dep=80 grp=food cree=2026-05	-
+I0386	nom	Crecy Pizza	50.21700	1.89657	Crecy Pizza	50.252502	1.883129	250	src=sr dep=80 grp=food cree=2026-11	-
+I0387	nom	Famimosa	50.44503	2.92374	Famimosa	50.442413	2.901359	250	src=sr dep=62 grp=food cree=2025-06	-
+I0388	nom	3 Brasseurs	50.39154	3.00224	3 Brasseurs	50.409428	2.979631	250	src=sr dep=62 grp=food cree=2025-09	-
+I0389	nom	Samb Omar Diene Junior Goudiaby	50.93234	1.86963	Samb Omar Diene Junior Goudiaby	50.947342	1.851704	250	src=sr dep=62 grp=food cree=2026-06	-
+I0390	nom	O.s.a	50.39940	1.57420	O.s.a	50.411476	1.578557	250	src=sr dep=62 grp=food cree=2025-07	-
+I0391	nom	La Frite Doree	49.74555	3.04713	La Frite Doree	49.755955	3.071548	250	src=sr dep=80 grp=food cree=2026-07	-
+I0392	nom	Lt le Sulky	50.15731	1.69439	Lt le Sulky	50.179619	1.643503	250	src=sr dep=80 grp=food cree=2026-01	-
+I0393	nom	Le Vincennes	50.60184	2.51801	Le Vincennes	50.612534	2.463604	250	src=sr dep=62 grp=food cree=2026-08	-
+I0394	nom	Nk Delices Afro-Fusion	49.85482	2.29017	Nk Delices Afro-Fusion	49.872124	2.331604	250	src=sr dep=80 grp=food cree=2026-05	-
+I0395	nom	Roncini	50.49974	2.96497	Roncini	50.486336	2.959229	250	src=sr dep=62 grp=food cree=2025-09	-
+I0396	nom	Chez Madeleine	50.74441	1.61457	Chez Madeleine	50.724125	1.609115	250	src=sr dep=62 grp=food cree=2025-07	-
+I0397	nom	Le Chalet des Gourmands	50.78631	1.62591	Le Chalet des Gourmands	50.807217	1.600259	250	src=sr dep=62 grp=food cree=2026-06	-
+I0398	nom	Guet'Compagny	50.49240	2.58423	Guet'Compagny	50.517414	2.598713	250	src=sr dep=62 grp=food cree=2025-10	-
+I0399	nom	Graill'Night	49.82858	2.33956	Graill'Night	49.870747	2.334999	250	src=sr dep=80 grp=food cree=2026-03	-
+I0400	nom	La Civette	50.03085	2.59074	La Civette	50.004677	2.645901	250	src=sr dep=80 grp=food cree=2025-12	-
+I0401	nom	Aux 4 Saisons	50.51627	1.72580	Aux 4 Saisons	50.474812	1.726309	250	src=sr dep=62 grp=food cree=2025-10	-
+I0402	nom	Sonbar Oasis	49.89710	2.29774	Sonbar Oasis	49.906376	2.317590	250	src=sr dep=80 grp=food cree=2026-06	-
+I0403	nom	Le Piton de la Fournaise	49.87356	2.28705	Le Piton de la Fournaise	49.890163	2.301524	250	src=sr dep=80 grp=food cree=2026-09	-
+I0404	nom	Dar Lounge	50.39330	3.01716	Dar Lounge	50.426674	3.054098	250	src=sr dep=62 grp=food cree=2026-02	-
+I0405	nom	Enguerrand & C	50.99599	1.87891	Enguerrand & C	50.956936	1.852988	250	src=sr dep=62 grp=food cree=2025-08	-
+I0406	nom	O Pizza Six	49.84269	2.29743	O Pizza Six	49.873817	2.247355	250	src=sr dep=80 grp=food cree=2026-09	-
+I0407	nom	Memphis Coffee	50.70505	2.24403	Memphis Coffee	50.740234	2.260545	250	src=sr dep=62 grp=food cree=2026-01	-
+I0408	nom	Pizza Tasty Bapaume	50.13793	2.80824	Pizza Tasty Bapaume	50.101868	2.850260	250	src=sr dep=62 grp=food cree=2026-04	-
+I0409	nom	Sonam Kitchen	49.91693	2.91692	Sonam Kitchen	49.940647	2.924144	250	src=sr dep=80 grp=food cree=2026-03	-
+I0410	nom	Iodaline	50.25367	2.73080	Iodaline	50.289341	2.772028	250	src=sr dep=62 grp=food cree=2025-10	-
+I0411	nom	Allo Pizza	50.46155	2.88833	Allo Pizza	50.439316	2.874943	250	src=sr dep=62 grp=food cree=2026-07	-
+I0412	nom	Le Bounty	50.95481	1.82394	Le Bounty	50.959007	1.849884	250	src=sr dep=62 grp=food cree=2025-12	-
+I0413	nom	Resto Liz	50.48807	2.93785	Resto Liz	50.491596	2.956527	250	src=sr dep=62 grp=food cree=2026-02	-
+I0414	nom	Lu' Pizza	50.49086	2.89626	Lu' Pizza	50.463699	2.879066	250	src=sr dep=62 grp=food cree=2026-05	-
+I0415	nom	Brunch, la Night	50.12346	1.86274	Brunch, la Night	50.110359	1.829547	250	src=sr dep=80 grp=food cree=2026-05	-
+I0416	nom	Sushi Wok	49.74498	3.05207	Sushi Wok	49.746906	3.072000	250	src=sr dep=80 grp=food cree=2026-01	-
+I0417	nom	La Petite Marinella	50.31407	2.79916	La Petite Marinella	50.272762	2.779344	250	src=sr dep=62 grp=food cree=2025-09	-
+I0418	nom	L' Argana	50.43873	2.85934	L' Argana	50.432831	2.832420	250	src=sr dep=62 grp=food cree=2026-03	-
+I0419	nom	Youten	50.27293	2.83034	Youten	50.304211	2.791823	250	src=sr dep=62 grp=food cree=2026-02	-
+I0420	nom	Les Pirates de Carnac	50.27104	1.69196	Les Pirates de Carnac	50.265911	1.668574	250	src=sr dep=80 grp=food cree=2026-04	-
+I0421	nom	Pouletos Mivoix	50.92537	1.94032	Pouletos Mivoix	50.950119	1.893068	250	src=sr dep=62 grp=food cree=2026-07	-
+I0422	nom	Ovnifood	49.89844	2.54441	Ovnifood	49.865601	2.532132	250	src=sr dep=80 grp=food cree=2026-10	-
+I0423	nom	Le Dory'Ginal	50.23938	3.17885	Le Dory'Ginal	50.251221	3.124360	250	src=sr dep=62 grp=food cree=2026-07	-
+I0424	nom	Brame	50.56712	1.98579	Brame	50.542496	1.987158	250	src=sr dep=62 grp=food cree=2027-02	-
+I0425	nom	Kowok Js Amiens	49.85343	2.27205	Kowok Js Amiens	49.891628	2.292023	250	src=sr dep=80 grp=food cree=2025-06	-
+I0426	nom	Flash Food 62	50.29857	3.06255	Flash Food 62	50.334877	3.021447	250	src=sr dep=62 grp=food cree=2025-09	-
+I0427	nom	Le Living	49.89406	2.24717	Le Living	49.895607	2.303416	250	src=sr dep=80 grp=food cree=2025-07	-
+I0428	nom	La Kribienne	50.48127	3.06686	La Kribienne	50.486153	2.998321	250	src=sr dep=62 grp=food cree=2026-07	-
+I0429	nom	L'Escale des Routiers	49.84113	2.88673	L'Escale des Routiers	49.850285	2.875914	250	src=sr dep=80 grp=food cree=2026-06	-
+I0430	nom	Haykakane	50.15357	2.06814	Haykakane	50.165077	2.100602	250	src=sr dep=80 grp=food cree=2026-04	-
+I0431	nom	Bgt Restauration	49.94707	2.95270	Bgt Restauration	49.915779	2.934166	250	src=sr dep=80 grp=food cree=2026-01	-
+I0432	nom	So Salade	50.71002	1.57877	So Salade	50.722115	1.603720	250	src=sr dep=62 grp=food cree=2026-08	-
+I0433	nom	Maison Beldi	50.40782	3.00322	Maison Beldi	50.418056	3.017826	250	src=sr dep=62 grp=food cree=2026-01	-
+I0434	nom	Le Sepia	50.41566	2.76896	Le Sepia	50.422699	2.780093	250	src=sr dep=62 grp=food cree=2025-10	-
+I0435	nom	Le Narval	49.99578	2.58427	Le Narval	50.002037	2.643523	250	src=sr dep=80 grp=food cree=2025-09	-
+I0436	nom	Au Fil du Temps	50.00405	2.31309	Au Fil du Temps	50.028103	2.319555	250	src=sr dep=80 grp=food cree=2026-03	-
+I0437	nom	Chez Min-Ro	50.49108	2.64786	Chez Min-Ro	50.474907	2.583163	250	src=sr dep=62 grp=food cree=2025-07	-
+I0438	nom	Frit'Equestre	50.44557	2.84726	Frit'Equestre	50.436501	2.818791	250	src=sr dep=62 grp=food cree=2025-12	-
+I0439	nom	Born To C'Rock	49.90033	2.97089	Born To C'Rock	49.911602	3.017592	250	src=sr dep=80 grp=food cree=2026-05	-
+I0440	nom	Le Narval	50.50937	2.48067	Le Narval	50.519413	2.455975	250	src=sr dep=62 grp=food cree=2025-10	-
+I0441	nom	Maison Rosea	50.50991	2.98093	Maison Rosea	50.494995	2.948697	250	src=sr dep=62 grp=services cree=2026-07	-
+I0442	nom	Picpic Glamm	50.57402	2.54883	Picpic Glamm	50.588085	2.575589	250	src=sr dep=62 grp=services cree=2025-09	-
+I0443	nom	L'Atelier de Sophie	49.91764	2.28354	L'Atelier de Sophie	49.886276	2.305364	250	src=sr dep=80 grp=services cree=2026-04	-
+I0444	nom	L'Hair du Temps 62	50.36717	2.06928	L'Hair du Temps 62	50.402111	2.100298	250	src=sr dep=62 grp=services cree=2026-03	-
+I0445	nom	Perfectionniste Nail'S By Neila	50.46408	2.98622	Perfectionniste Nail'S By Neila	50.439865	3.028221	250	src=sr dep=62 grp=services cree=2025-11	-
+I0446	nom	Eurocoiffure	50.49020	2.63602	Eurocoiffure	50.459064	2.614102	250	src=sr dep=62 grp=services cree=2025-06	-
+I0447	nom	La Beaute de Celeste	50.51876	2.67581	La Beaute de Celeste	50.538273	2.626263	250	src=sr dep=62 grp=services cree=2025-10	-
+I0448	nom	Maison Freyja	50.85667	2.01312	Maison Freyja	50.878468	2.072670	250	src=sr dep=62 grp=services cree=2026-09	-
+I0449	nom	Aurea Institut	50.72923	2.26883	Aurea Institut	50.715458	2.264320	250	src=sr dep=62 grp=services cree=2026-07	-
+I0450	nom	M Perfect Beauty	49.96118	2.55161	M Perfect Beauty	49.953663	2.535561	250	src=sr dep=80 grp=services cree=2026-06	-
+I0451	nom	Mbell'Hair	49.97925	2.46620	Mbell'Hair	49.936592	2.444326	250	src=sr dep=80 grp=services cree=2025-07	-
+I0452	nom	Aliciane Delaire	50.72746	2.17299	Aliciane Delaire	50.700703	2.122100	250	src=sr dep=62 grp=services cree=2026-04	-
+I0453	nom	Rcl Barber	50.39723	2.84753	Rcl Barber	50.408550	2.836469	250	src=sr dep=62 grp=services cree=2025-12	-
+I0454	nom	Eurostyl Coiffure	50.38710	2.97745	Eurostyl Coiffure	50.421696	2.947560	250	src=sr dep=62 grp=services cree=2025-07	-
+I0455	nom	Laverie du Centre	50.46533	2.47800	Laverie du Centre	50.478291	2.544162	250	src=sr dep=62 grp=services cree=2025-11	-
+I0456	nom	Ln Beauty Nails	49.89896	2.45797	Ln Beauty Nails	49.899940	2.480451	250	src=sr dep=80 grp=services cree=2026-09	-
+I0457	nom	S Nail Studio	50.73562	2.29827	S Nail Studio	50.738136	2.277508	250	src=sr dep=62 grp=services cree=2026-03	-
+I0458	nom	Escapade Spa & Beaute	50.57374	2.54579	Escapade Spa & Beaute	50.560139	2.487180	250	src=sr dep=62 grp=services cree=2025-09	-
+I0459	nom	Kmi.nails	50.39084	2.92638	Kmi.nails	50.409573	2.944119	250	src=sr dep=62 grp=services cree=2026-01	-
+I0460	nom	Am Studiocils	50.74345	1.60380	Am Studiocils	50.725826	1.602559	250	src=sr dep=62 grp=services cree=2025-06	-
+I0461	nom	C. Buy Beauty	50.94328	1.92240	C. Buy Beauty	50.946163	1.854277	250	src=sr dep=62 grp=services cree=2026-05	-
+I0462	nom	Barber Zk	50.69597	1.58815	Barber Zk	50.721695	1.609570	250	src=sr dep=62 grp=services cree=2025-12	-
+I0463	nom	O Sens de Grace	50.31773	2.91584	O Sens de Grace	50.324139	2.976860	250	src=sr dep=62 grp=services cree=2025-09	-
+I0464	nom	Yvy Coiffure	50.70344	1.61443	Yvy Coiffure	50.733627	1.613636	250	src=sr dep=62 grp=services cree=2026-08	-
+I0465	nom	Khol Me Amelie	50.64096	2.47294	Khol Me Amelie	50.625240	2.452007	250	src=sr dep=62 grp=services cree=2026-02	-
+I0466	nom	Legend Barber Barbershop	50.97053	1.88558	Legend Barber Barbershop	50.954166	1.864756	250	src=sr dep=62 grp=services cree=2026-07	-
+I0467	nom	Nailsby.marion	50.07978	1.80401	Nailsby.marion	50.095341	1.828082	250	src=sr dep=80 grp=services cree=2026-03	-
+I0468	nom	Enora Beauty	50.51387	2.96571	Enora Beauty	50.488949	3.003199	250	src=sr dep=62 grp=services cree=2025-11	-
+I0469	nom	Douceur des Ongles	50.44828	2.61491	Douceur des Ongles	50.454128	2.598811	250	src=sr dep=62 grp=services cree=2026-06	-
+I0470	nom	Rob'Omatique	49.89741	2.26141	Rob'Omatique	49.887341	2.268773	250	src=sr dep=80 grp=services cree=2025-10	-
+I0471	nom	Auto'Ccaz des 7 Vallees	50.44516	1.91759	Auto'Ccaz des 7 Vallees	50.434361	1.916517	250	src=sr dep=62 grp=mobility cree=2026-07	-
+I0472	nom	Kbr Detailing	50.26934	3.08395	Kbr Detailing	50.236095	3.060850	250	src=sr dep=62 grp=mobility cree=2025-06	-
+I0473	nom	Zolfaghari Automobile	50.39535	2.86602	Zolfaghari Automobile	50.432030	2.827923	250	src=sr dep=62 grp=mobility cree=2026-07	-
+I0474	nom	Garage Mansion	50.27714	2.78446	Garage Mansion	50.273998	2.721130	250	src=sr dep=62 grp=mobility cree=2025-11	-
+I0475	nom	Vgrf Hauts-de-France	50.08999	1.86487	Vgrf Hauts-de-France	50.103760	1.859502	250	src=sr dep=80 grp=mobility cree=2025-09	-
+I0476	nom	Geoffrey Auto Service	50.47776	2.76242	Geoffrey Auto Service	50.520596	2.750075	250	src=sr dep=62 grp=mobility cree=2025-08	-
+I0477	nom	Dk Motors	49.86197	2.32245	Dk Motors	49.874664	2.326399	250	src=sr dep=80 grp=mobility cree=2025-11	-
+I0478	nom	Jb Auto	50.42381	2.90607	Jb Auto	50.430016	2.879842	250	src=sr dep=62 grp=mobility cree=2026-05	-
+I0479	nom	Garage Davril	50.47153	1.62287	Garage Davril	50.464066	1.649363	250	src=sr dep=62 grp=mobility cree=2026-04	-
+I0480	nom	Garage Ch Mecano	50.05864	2.10733	Garage Ch Mecano	50.095444	2.107787	250	src=sr dep=80 grp=mobility cree=2025-08	-
+I0481	nom	Nex Automobile	49.91752	2.33326	Nex Automobile	49.883503	2.291811	250	src=sr dep=80 grp=mobility cree=2025-11	-
+I0482	nom	Mh Cars	50.49993	2.94082	Mh Cars	50.472290	2.984814	250	src=sr dep=62 grp=mobility cree=2026-10	-
+I0483	nom	Vp Custom Car	50.55088	2.45552	Vp Custom Car	50.560699	2.484669	250	src=sr dep=62 grp=mobility cree=2025-10	-
+I0484	nom	Max Concept Car	50.75787	2.27817	Max Concept Car	50.744175	2.262210	250	src=sr dep=62 grp=mobility cree=2025-09	-
+I0485	nom	X Motors	50.26685	2.86814	X Motors	50.268311	2.800376	250	src=sr dep=62 grp=mobility cree=2026-01	-
+I0486	nom	Mn Auto 80	49.89403	2.27701	Mn Auto 80	49.915337	2.278407	250	src=sr dep=80 grp=mobility cree=2026-02	-
+I0487	nom	Aix Recup Auto	50.33850	2.43196	Aix Recup Auto	50.367294	2.388897	250	src=sr dep=62 grp=mobility cree=2025-10	-
+I0488	nom	Aa Automotive	50.87930	2.10576	Aa Automotive	50.874809	2.079947	250	src=sr dep=62 grp=mobility cree=2026-01	-
+I0489	nom	Perf Motors	50.49272	2.43446	Perf Motors	50.531300	2.434216	250	src=sr dep=62 grp=mobility cree=2026-07	-
+I0490	nom	Am-Auto	49.86677	2.31327	Am-Auto	49.878113	2.306690	250	src=sr dep=80 grp=mobility cree=2025-12	-
+I0491	nom	Le Qg Detente	50.64750	2.32556	Le Qg Detente	50.690403	2.340990	250	src=sr dep=62 grp=lodging cree=2026-08	-
+I0492	nom	Chez Severine House	50.78052	1.72765	Chez Severine House	50.811981	1.711531	250	src=sr dep=62 grp=lodging cree=2026-06	-
+I0493	nom	Camping les Pres de la Ternoise	50.42846	2.25390	Camping les Pres de la Ternoise	50.450790	2.254017	250	src=sr dep=62 grp=lodging cree=2026-10	-
+I0494	nom	Wimdream	50.76672	1.57634	Wimdream	50.762600	1.607437	250	src=sr dep=62 grp=lodging cree=2026-08	-
+I0495	nom	Entre 2	50.06704	1.43752	Entre 2	50.063210	1.389044	250	src=sr dep=80 grp=lodging cree=2026-06	-
+I0496	nom	Guillaume-Abbeville	50.07726	1.78673	Guillaume-Abbeville	50.107952	1.825546	250	src=sr dep=80 grp=lodging cree=2025-06	-
+I0497	nom	Les Portes du Hable	50.17023	1.52480	Les Portes du Hable	50.162262	1.493629	250	src=sr dep=80 grp=lodging cree=2025-06	-
+I0498	nom	Les Gites de l'Ancienne Ecole et Mairie	50.26168	2.31288	Les Gites de l'Ancienne Ecole et Mairie	50.285248	2.256069	250	src=sr dep=62 grp=lodging cree=2026-01	-
+I0499	nom	Indivision Splisgart-Lasselin	50.45723	2.98802	Indivision Splisgart-Lasselin	50.496590	2.965193	250	src=sr dep=62 grp=lodging cree=2025-09	-
+I0500	nom	Le Faidherbe	50.71334	1.61108	Le Faidherbe	50.722973	1.606133	250	src=sr dep=62 grp=lodging cree=2025-07	-
+I0501	enseigne	Crédit Mutuel Wingles	50.49481	2.85404	Caisse Regionale du Credit Mutuel Nord Europe	50.494808	2.854035	250	src=ch dep=62 brand=credit_mutuel alt:50.494808,2.854035	-
+I0502	enseigne	McDonald's Saint-Martin-Boulogne	50.73077	1.65987	Mc Donald'S	50.726925	1.644861	250	src=ch dep=62 brand=mcdonald_s alt:50.734615,1.674874	-
+I0503	enseigne	Aldi Montdidier	49.64312	2.56107	Aldi Marche	49.643120	2.561073	250	src=ch dep=80 brand=aldi	-
+I0504	enseigne	Intermarché Noyelles-Sous-Lens	50.43172	2.86417	Intermarche	50.431725	2.864165	250	src=ch dep=62 brand=intermarche	-
+I0505	enseigne	La Poste Oisemont	49.95550	1.76571	La Poste	49.955482	1.764727	250	src=ch dep=80 brand=la_poste alt:49.955517,1.766691	-
+I0506	enseigne	Intermarché Verquin	50.50232	2.65277	Intermarche	50.502323	2.652771	250	src=ch dep=62 brand=intermarche	-
+I0507	enseigne	KFC Calais	50.94085	1.83646	Kfc	50.940845	1.836458	250	src=ch dep=62 brand=kfc	-
+I0508	enseigne	Carrefour City Saint-Omer	50.74586	2.25848	Carrefour City	50.745861	2.258480	250	src=ch dep=62 brand=carrefour_city	-
+I0509	enseigne	Intermarché Camon	49.90058	2.34022	Intermarche	49.900578	2.340218	250	src=ch dep=80 brand=intermarche	-
+I0510	enseigne	Action Amiens	49.89713	2.28660	Action	49.924496	2.308240	250	src=ch dep=80 brand=action alt:49.860744,2.282011 alt:49.906136,2.269548	-
+I0511	enseigne	La Poste Nesle	49.75680	2.90977	La Poste	49.756802	2.909774	250	src=ch dep=80 brand=la_poste	-
+I0512	enseigne	La Poste Merlimont	50.45422	1.61448	La Poste	50.454224	1.614480	250	src=ch dep=62 brand=la_poste	-
+I0513	enseigne	Basic-Fit Outreau	50.70660	1.59035	Basic Fit	50.706596	1.590348	250	src=ch dep=62 brand=basic_fit	-
+I0514	enseigne	Lidl Bapaume	50.10557	2.86244	Lidl	50.105568	2.862438	250	src=ch dep=62 brand=lidl	-
+I0515	enseigne	La Poste Annezin	50.53464	2.60913	La Poste	50.533936	2.620331	250	src=ch dep=62 brand=la_poste alt:50.535343,2.597929	-
+I0516	enseigne	Netto Guarbecque	50.61228	2.49216	Netto	50.612282	2.492162	250	src=ch dep=62 brand=netto	-
+I0517	enseigne	Gamm Vert Bruay-La-Buissiere	50.49517	2.58457	Gamm Vert	50.495174	2.584569	250	src=ch dep=62 brand=gamm_vert	-
+I0518	enseigne	Caisse d'Épargne Calais	50.95079	1.86350	Agence de Calais Paul Bert	50.953262	1.852478	250	src=ch dep=62 brand=caisse_d_epargne alt:50.946926,1.854874 alt:50.952190,1.883163	-
+I0519	enseigne	La Poste Loos-En-Gohelle	50.45604	2.79343	La Poste	50.456043	2.793435	250	src=ch dep=62 brand=la_poste	-
+I0520	enseigne	Cocci Market Albert	50.00437	2.64665	Cocci Market	50.004368	2.646654	250	src=ch dep=80 brand=cocci_market	-
+I0521	enseigne	Carrefour Contact Racquinghem	50.69588	2.35467	Carrefour Contact	50.695877	2.354666	250	src=ch dep=62 brand=carrefour_contact	-
+I0522	enseigne	La Poste Licques	50.78519	1.93368	La Poste	50.785194	1.933677	250	src=ch dep=62 brand=la_poste	-
+I0523	enseigne	La Poste Evin-Malmaison	50.43819	3.03377	La Poste	50.438187	3.033766	250	src=ch dep=62 brand=la_poste	-
+I0524	enseigne	Carrefour City Bethune	50.53117	2.63986	Carrefour City	50.532982	2.642627	250	src=ch dep=62 brand=carrefour_city alt:50.533104,2.642654 alt:50.527420,2.634290	-
+I0525	enseigne	Carrefour Market Labourse	50.48682	2.68639	Market Truck	50.486816	2.686387	250	src=ch dep=62 brand=carrefour_market	-
+I0526	enseigne	Carrefour Market Feuquieres-En-Vimeu	50.06165	1.59380	Carrefour Market	50.061626	1.593760	250	src=ch dep=80 brand=carrefour_market alt:50.061680,1.593847	-
+I0527	enseigne	Crédit Agricole Desvres	50.66722	1.83641	Caisse Reg Credit Agric Mut Nord France	50.667221	1.836415	250	src=ch dep=62 brand=credit_agricole alt:50.667221,1.836415	-
+I0528	enseigne	Lidl Calais	50.94371	1.86983	Lidl	50.939453	1.870335	250	src=ch dep=62 brand=lidl alt:50.947937,1.917651 alt:50.943745,1.821508	-
+I0529	enseigne	Gamm Vert Marquise	50.81226	1.69980	Gamm Vert	50.812260	1.699802	250	src=ch dep=62 brand=gamm_vert	-
+I0530	enseigne	Caisse d'Épargne Fruges	50.51399	2.13350	Agence de Fruges	50.513992	2.133496	250	src=ch dep=62 brand=caisse_d_epargne	-
+I0531	enseigne	La Poste Cuinchy	50.52175	2.74685	La Poste	50.521751	2.746846	250	src=ch dep=62 brand=la_poste	-
+I0532	enseigne	Courtepaille Sailly-Labourse	50.50543	2.70633	Courtepaille	50.501095	2.696461	250	src=ch dep=62 brand=courtepaille alt:50.509766,2.716203	-
+I0533	enseigne	Domino's Bruay-La-Buissiere	50.48734	2.55886	Domino'S Pizza	50.487335	2.558857	250	src=ch dep=62 brand=domino_s	-
+I0534	enseigne	Buffalo Grill Longueau	49.86789	2.36302	Buffalo Grill	49.867889	2.363021	250	src=ch dep=80 brand=buffalo_grill	-
+I0535	enseigne	Leroy Merlin Longueau	49.86716	2.36847	Leroy Merlin	49.867165	2.368466	250	src=ch dep=80 brand=leroy_merlin	-
+I0536	enseigne	Crédit Mutuel Isbergues	50.61919	2.47071	Caisse Credit Mutuel Aire-sur-la-Lys	50.619190	2.470714	250	src=ch dep=62 brand=credit_mutuel alt:50.619190,2.470714	-
+I0537	enseigne	Boulangerie Ange Calais	50.93811	1.86153	Ange	50.938114	1.861533	250	src=ch dep=62 brand=ange	-
+I0538	enseigne	Crédit Agricole Domart-En-Ponthieu	50.07589	2.12142	Caisse Regionale de Credit Agricole Mutuel Brie Picardie	50.075886	2.121421	250	src=ch dep=80 brand=credit_agricole	-
+I0539	enseigne	Burger King Coquelles	50.94040	1.80680	Burger King	50.940403	1.806804	250	src=ch dep=62 brand=burger_king	-
+I0540	enseigne	Noz Divion	50.47186	2.52589	Noz	50.471859	2.525889	250	src=ch dep=62 brand=noz alt:50.471859,2.525889	-
+I0541	enseigne	Carrefour Market Beaurainville	50.42157	1.89015	Carrefour Market	50.421570	1.890148	250	src=ch dep=62 brand=carrefour_market	-
+I0542	enseigne	Lidl Audruicq	50.86977	2.07019	Lidl	50.869774	2.070191	250	src=ch dep=62 brand=lidl	-
+I0543	enseigne	Carrefour Market Bully-Les-Mines	50.44917	2.72395	Market Bully	50.453777	2.720815	250	src=ch dep=62 brand=carrefour_market alt:50.446362,2.729621 alt:50.447361,2.721406	-
+I0544	enseigne	La Poste Arques	50.73651	2.29056	La Poste	50.734486	2.296705	250	src=ch dep=62 brand=la_poste alt:50.738537,2.284424	-
+I0545	enseigne	Lidl Rang-Du-Fliers	50.41303	1.60875	Lidl	50.413029	1.608754	250	src=ch dep=62 brand=lidl	-
+I0546	enseigne	Aldi Bapaume	50.10603	2.85813	Aldi Marche	50.106121	2.862947	250	src=ch dep=62 brand=aldi alt:50.105843,2.848492 alt:50.106121,2.862947	-
+I0547	enseigne	La Poste Ailly-Le-Haut-Clocher	50.07489	1.99589	La Poste	50.074886	1.995885	250	src=ch dep=80 brand=la_poste	-
+I0548	enseigne	La Poste Hornoy-Le-Bourg	49.84664	1.90112	La Poste	49.846638	1.901116	250	src=ch dep=80 brand=la_poste	-
+I0549	enseigne	Caisse d'Épargne Bruay-La-Buissiere	50.48073	2.54698	Agence de Bruay la Buissiere	50.480732	2.546984	250	src=ch dep=62 brand=caisse_d_epargne	-
+I0550	enseigne	LCL Saint-Omer	50.75118	2.25365	Credit Lyonnais	50.751183	2.253653	250	src=ch dep=62 brand=lcl	-
+I0551	enseigne	Caisse d'Épargne Henin-Beaumont	50.42189	2.94597	Agence d'Henin Beaumont Centre	50.421890	2.945966	250	src=ch dep=62 brand=caisse_d_epargne	-
+I0552	enseigne	Buffalo Grill Carvin	50.49910	2.94303	Buffalo Grill	50.499096	2.943028	250	src=ch dep=62 brand=buffalo_grill alt:50.499096,2.943028	-
+I0553	enseigne	Aldi Salouel	49.87026	2.26011	Aldi Marche	49.870258	2.260115	250	src=ch dep=80 brand=aldi	-
+I0554	enseigne	Subway Bruay-La-Buissiere	50.49215	2.56591	Subway	50.492149	2.565910	250	src=ch dep=62 brand=subway	-
+I0555	enseigne	CGR Abbeville	50.11636	1.82629	Cgr Cinemas Abbeville la Sucrerie	50.116360	1.826293	250	src=ch dep=80 brand=cgr	-
+I0556	enseigne	Bricomarché Marles Les Mines	50.50393	2.51075	Bricomarche	50.503929	2.510751	250	src=ch dep=62 brand=bricomarche	-
+I0557	enseigne	Crédit Agricole Mazingarbe	50.47288	2.71845	Caisse Reg Credit Agric Mut Nord France	50.472878	2.718454	250	src=ch dep=62 brand=credit_agricole	-
+I0558	enseigne	Crédit Agricole Marquion	50.21161	3.08539	Caisse Reg Credit Agric Mut Nord France	50.211609	3.085392	250	src=ch dep=62 brand=credit_agricole	-
+I0559	enseigne	Carrefour Express Loos-En-Gohelle	50.45714	2.79280	Carrefour Express	50.457142	2.792803	250	src=ch dep=62 brand=carrefour_express	-
+I0560	enseigne	La Poste Nœux-Les-Mines	50.47686	2.68370	La Poste	50.476860	2.683701	250	src=ch dep=62 brand=la_poste	-
+I0561	enseigne	Crédit Agricole Courrieres	50.45713	2.94840	Caisse Reg Credit Agric Mut Nord France	50.457130	2.948401	250	src=ch dep=62 brand=credit_agricole	-
+I0562	enseigne	Caisse d'Épargne Rue	50.27098	1.67135	Agence de Rue	50.270977	1.671347	250	src=ch dep=80 brand=caisse_d_epargne	-
+I0563	enseigne	Caisse d'Épargne Wimereux	50.76851	1.61175	Agence de Wimereux	50.768509	1.611751	250	src=ch dep=62 brand=caisse_d_epargne	-
+I0564	enseigne	La Poste Berck	50.40273	1.58475	La Poste	50.405884	1.568081	250	src=ch dep=62 brand=la_poste alt:50.399586,1.601428	-
+I0565	enseigne	Intermarché Sainte-Catherine	50.31424	2.76503	Intermarche	50.314243	2.765025	250	src=ch dep=62 brand=intermarche	-
+I0566	enseigne	Crédit Agricole Leforest	50.43880	3.06070	Caisse Reg Credit Agric Mut Nord France	50.438797	3.060703	250	src=ch dep=62 brand=credit_agricole	-
+I0567	enseigne	Caisse d'Épargne Vimy	50.37333	2.80856	Agence de Vimy	50.373325	2.808558	250	src=ch dep=62 brand=caisse_d_epargne	-
+I0568	enseigne	La Poste Auchy-Les-Mines	50.51149	2.78622	La Poste	50.511486	2.786224	250	src=ch dep=62 brand=la_poste	-
+I0569	enseigne	LCL Calais	50.94739	1.85438	Credit Lyonnais	50.947388	1.854381	250	src=ch dep=62 brand=lcl	-
+I0570	enseigne	Carrefour Vendin-Le-Vieil	50.46105	2.82453	Carrefour	50.461048	2.824532	250	src=ch dep=62 brand=carrefour	-
+I0571	enseigne	ibis Bruay-La-Buissiere	50.49460	2.58114	Ibis Styles	50.494598	2.581145	250	src=ch dep=62 brand=ibis	-
+I0572	enseigne	Carrefour City Berck	50.40476	1.56418	Carrefour City	50.404762	1.564180	250	src=ch dep=62 brand=carrefour_city	-
+I0573	enseigne	Burger King Roye	49.70627	2.77902	Burger King	49.707970	2.775805	250	src=ch dep=80 brand=burger_king alt:49.702881,2.785448 alt:49.707970,2.775805	-
+I0574	enseigne	Bricomarché Roye	49.70615	2.77375	Bricomarche	49.706154	2.773752	250	src=ch dep=80 brand=bricomarche	-
+I0575	enseigne	Carrefour Market Desvres	50.66930	1.82397	Carrefour Market	50.669304	1.823966	250	src=ch dep=62 brand=carrefour_market	-
+I0576	enseigne	Picard Abbeville	50.11140	1.83580	Picard Surgeles	50.111397	1.835801	250	src=ch dep=80 brand=picard	-
+I0577	enseigne	La Poste Houdain	50.45167	2.53531	La Poste	50.451672	2.535306	250	src=ch dep=62 brand=la_poste	-
+I0578	enseigne	Crédit Agricole Therouanne	50.63665	2.25811	Caisse Reg Credit Agric Mut Nord France	50.636654	2.258114	250	src=ch dep=62 brand=credit_agricole	-
+I0579	enseigne	Aldi Libercourt	50.47855	3.00774	Aldi Marche	50.478550	3.007737	250	src=ch dep=62 brand=aldi	-
+I0580	enseigne	Carrefour Market Moreuil	49.78994	2.46895	Carrefour Market	49.789940	2.468952	250	src=ch dep=80 brand=carrefour_market	-
+I0581	enseigne	Vival Remilly-Wirquin	50.66965	2.16302	Vival	50.669647	2.163018	250	src=ch dep=62 brand=vival	-
+I0582	enseigne	Aldi Gamaches	49.97614	1.57486	Aldi Marche Gamaches	49.976143	1.574856	250	src=ch dep=80 brand=aldi	-
+I0583	enseigne	La Poste Cucq	50.48393	1.60646	La Poste	50.480686	1.589427	250	src=ch dep=62 brand=la_poste alt:50.487183,1.623497	-
+I0584	enseigne	La Poste Violaines	50.54249	2.78835	La Poste	50.542488	2.788346	250	src=ch dep=62 brand=la_poste	-
+I0585	enseigne	Boulanger Fouquieres-Les-Bethune	50.51196	2.62089	Boulanger	50.511955	2.620892	250	src=ch dep=62 brand=boulanger	-
+I0586	enseigne	Bricomarché Abbeville	50.11787	1.83057	Bricomarche	50.117867	1.830567	250	src=ch dep=80 brand=bricomarche	-
+I0587	enseigne	Carrefour Express Le Portel	50.70713	1.57521	Carrefour Express	50.707134	1.575213	250	src=ch dep=62 brand=carrefour_express alt:50.707134,1.575213	-
+I0588	enseigne	Société Générale Vitry-En-Artois	50.32905	2.98074	Vitry en Artois	50.329048	2.980740	250	src=ch dep=62 brand=societe_generale	-
+I0589	enseigne	Carrefour Market Cagny	49.85923	2.34677	Carrefour Market	49.859234	2.346765	250	src=ch dep=80 brand=carrefour_market	-
+I0590	enseigne	Maxi Zoo Amiens	49.89392	2.28943	Maxi Zoo	49.917847	2.297044	250	src=ch dep=80 brand=maxi_zoo alt:49.870003,2.281822	-
+I0591	enseigne	LCL Albert	50.00243	2.64958	Credit Lyonnais	50.002430	2.649580	250	src=ch dep=80 brand=lcl	-
+I0592	enseigne	Crédit Mutuel Audruicq	50.87849	2.08187	Caisse Credit Mutuel Ardres	50.878490	2.081868	250	src=ch dep=62 brand=credit_mutuel alt:50.878490,2.081868	-
+I0593	enseigne	But Marconne	50.36674	2.02901	But Cosy	50.366745	2.029006	250	src=ch dep=62 brand=but	-
+I0594	enseigne	La Poste Meurchin	50.49549	2.88963	La Poste	50.495495	2.889631	250	src=ch dep=62 brand=la_poste	-
+I0595	enseigne	La Poste Angres	50.40949	2.75568	La Poste	50.409489	2.755680	250	src=ch dep=62 brand=la_poste	-
+I0596	enseigne	Carrefour Market Fruges	50.50930	2.13171	Carrefour Market	50.509300	2.131708	250	src=ch dep=62 brand=carrefour_market	-
+I0597	enseigne	Action Rang-Du-Fliers	50.41576	1.61137	Action	50.415764	1.611369	250	src=ch dep=62 brand=action	-
+I0598	enseigne	LCL Peronne	49.92998	2.93630	Credit Lyonnais	49.929977	2.936301	250	src=ch dep=80 brand=lcl	-
+I0599	enseigne	Carrefour Market Courrieres	50.45494	2.94249	Market Services	50.454937	2.942487	250	src=ch dep=62 brand=carrefour_market	-
+I0600	enseigne	O'Tacos Calais	50.95984	1.84839	O'Tacos	50.959835	1.848387	250	src=ch dep=62 brand=o_tacos	-
+I0601	enseigne	Intermarché Cucq	50.48515	1.61438	Intermarche	50.485149	1.614384	250	src=ch dep=62 brand=intermarche	-
+I0602	enseigne	Decathlon Vendin-Le-Vieil	50.46339	2.82880	Decathlon	50.463387	2.828803	250	src=ch dep=62 brand=decathlon	-
+I0603	enseigne	McDonald's Saint-Martin-Lez-Tatinghem	50.75933	2.22059	Mcdonald'S	50.759335	2.220592	250	src=ch dep=62 brand=mcdonald_s	-
+I0604	enseigne	Caisse d'Épargne Lens	50.43015	2.82400	Agence Lens Leon Blum	50.438320	2.793930	250	src=ch dep=62 brand=caisse_d_epargne alt:50.427166,2.833635 alt:50.427341,2.835742 alt:50.427792,2.832701	-
+I0605	enseigne	Maxi Zoo Montdidier	49.64707	2.58414	Maxi Zoo	49.647072	2.584140	250	src=ch dep=80 brand=maxi_zoo	-
+I0606	enseigne	Crédit Agricole Wizernes	50.71108	2.23163	Caisse Reg Credit Agric Mut Nord France	50.711079	2.231626	250	src=ch dep=62 brand=credit_agricole	-
+I0607	enseigne	Marie Blachère Carvin	50.47853	2.93037	Boulangerie Marie Blachere	50.478527	2.930368	250	src=ch dep=62 brand=marie_blachere	-
+I0608	enseigne	Noz Nœux-Les-Mines	50.46725	2.67463	Noz	50.467247	2.674630	250	src=ch dep=62 brand=noz	-
+I0609	enseigne	BP Calais	50.95574	1.86484	Bp	50.955738	1.864835	250	src=ch dep=62 brand=bp	-
+I0610	enseigne	BNP Paribas Audruicq	50.87859	2.07990	Bnp Paribas	50.878586	2.079903	250	src=ch dep=62 brand=bnp_paribas	-
+I0611	enseigne	Action Duisans	50.30524	2.72593	Action	50.305244	2.725932	250	src=ch dep=62 brand=action	-
+I0612	enseigne	La Poste Ailly-Sur-Noye	49.76180	2.36486	La Poste	49.756680	2.361942	250	src=ch dep=80 brand=la_poste alt:49.766926,2.367786	-
+I0613	enseigne	Darty Saint-Martin-Boulogne	50.72800	1.64266	Darty	50.727997	1.642657	250	src=ch dep=62 brand=darty	-
+I0614	enseigne	E.Leclerc Arras	50.28111	2.78194	Centre Leclerc	50.281113	2.781939	250	src=ch dep=62 brand=e_leclerc	-
+I0615	enseigne	La Poste Rang-Du-Fliers	50.41658	1.63757	La Poste	50.416576	1.637565	250	src=ch dep=62 brand=la_poste	-
+I0616	enseigne	Proxi Chepy	50.06433	1.64585	Proxi	50.064335	1.645847	250	src=ch dep=80 brand=proxi	-
+I0617	enseigne	Basic-Fit Auchel	50.51358	2.47557	Basic Fit	50.513584	2.475566	250	src=ch dep=62 brand=basic_fit	-
+I0618	enseigne	La Foir'Fouille Calais	50.94590	1.89820	Foir Fouille	50.945904	1.898201	250	src=ch dep=62 brand=la_foir_fouille	-
+I0619	enseigne	Carrefour Express Sainte-Catherine	50.30487	2.76260	Carrefour Express	50.304874	2.762599	250	src=ch dep=62 brand=carrefour_express alt:50.304874,2.762599	-
+I0620	enseigne	La Poste Beuvry	50.52151	2.68245	La Poste	50.521511	2.682449	250	src=ch dep=62 brand=la_poste	-
+I0621	enseigne	Crédit Agricole Beuvry	50.52234	2.68222	Caisse Reg Credit Agric Mut Nord France	50.522335	2.682220	250	src=ch dep=62 brand=credit_agricole	-
+I0622	enseigne	Intersport Glisy	49.86691	2.38063	Intersport	49.866913	2.380634	250	src=ch dep=80 brand=intersport alt:49.866913,2.380634 alt:49.866913,2.380634 alt:49.866913,2.380634 alt:49.866913,2.380634	-
+I0623	enseigne	La Poste Haisnes	50.50538	2.80804	La Poste	50.505379	2.808039	250	src=ch dep=62 brand=la_poste	-
+I0624	enseigne	Weldom Montdidier	49.64673	2.58457	Weldom	49.646729	2.584570	250	src=ch dep=80 brand=weldom	-
+I0625	enseigne	Carrefour Contact Billy Montigny	50.41927	2.91218	Carrefour Contact	50.419270	2.912184	250	src=ch dep=62 brand=carrefour_contact	-
+I0626	enseigne	La Poste Marœuil	50.32290	2.70505	La Poste	50.322903	2.705051	250	src=ch dep=62 brand=la_poste	-
+I0627	enseigne	Gamm Vert Campagne-Les-Hesdin	50.39142	1.86497	Gamm Vert	50.391418	1.864972	250	src=ch dep=62 brand=gamm_vert	-
+I0628	enseigne	O'Tacos Noyelles-Godault	50.41392	2.98946	O'Tacos	50.413918	2.989463	250	src=ch dep=62 brand=o_tacos	-
+I0629	enseigne	Lidl Lievin	50.43162	2.75195	Lidl	50.431622	2.751946	250	src=ch dep=62 brand=lidl	-
+I0630	enseigne	LCL Le Touquet-Paris-Plage	50.52375	1.58582	Credit Lyonnais	50.523746	1.585824	250	src=ch dep=62 brand=lcl	-
+I0631	enseigne	Intermarché Fouilloy	49.89726	2.49404	Intermarche	49.897263	2.494044	250	src=ch dep=80 brand=intermarche	-
+I0632	enseigne	Crédit Agricole Villers-Bocage	49.99801	2.31834	Caisse Regionale de Credit Agricole Mutuel Brie Picardie	49.998013	2.318344	250	src=ch dep=80 brand=credit_agricole	-
+I0633	enseigne	Subway Coquelles	50.93374	1.81125	Subway	50.933739	1.811246	250	src=ch dep=62 brand=subway	-
+I0634	enseigne	Auchan Supermarché Corbie	49.90787	2.51078	Auchan Supermarche	49.907917	2.511128	250	src=ch dep=80 brand=auchan_supermarche alt:49.907829,2.510427	-
+I0635	enseigne	La Poste Grenay	50.45315	2.74340	La Poste	50.453148	2.743404	250	src=ch dep=62 brand=la_poste	-
+I0636	enseigne	But Vauchelles-Les-Quesnoy	50.09506	1.87380	But le Juste Prix	50.095058	1.873804	250	src=ch dep=80 brand=but	-
+I0637	enseigne	Courtepaille Calais	50.94242	1.83768	Courtepaille	50.942417	1.837682	250	src=ch dep=62 brand=courtepaille alt:50.942417,1.837682	-
+I0638	enseigne	Intermarché Saint-Riquier	50.12852	1.93916	Intermarche	50.128525	1.939160	250	src=ch dep=80 brand=intermarche	-
+I0639	enseigne	La Poste Billy-Montigny	50.41776	2.91006	La Poste	50.417755	2.910064	250	src=ch dep=62 brand=la_poste	-
+I0640	enseigne	Primark Noyelles-Godault	50.41381	2.97777	Primark France	50.413807	2.977772	250	src=ch dep=62 brand=primark	-
+I0641	enseigne	Crédit Agricole Dury	49.85951	2.28224	Caisse Regionale de Credit Agricole Mutuel Brie Picardie	49.859509	2.282238	250	src=ch dep=80 brand=credit_agricole	-
+I0642	enseigne	Super U Albert	50.00507	2.66180	Super U	50.005066	2.661796	250	src=ch dep=80 brand=super_u alt:50.005066,2.661796	-
+I0643	enseigne	Carrefour Contact Ault	50.09589	1.46052	Carrefour Contact	50.095890	1.460521	250	src=ch dep=80 brand=carrefour_contact	-
+I0644	enseigne	Carrefour Market Wimille	50.76474	1.61786	Carrefour Market	50.764736	1.617855	250	src=ch dep=62 brand=carrefour_market	-
+I0645	enseigne	Proxi Beauval	50.10854	2.33409	Proxi	50.108543	2.334090	250	src=ch dep=80 brand=proxi	-
+I0646	enseigne	Lidl Rue	50.26389	1.66657	Lidl	50.263885	1.666569	250	src=ch dep=80 brand=lidl	-
+I0647	enseigne	Leroy Merlin Calais	50.94595	1.81151	Leroy Merlin	50.945953	1.811515	250	src=ch dep=62 brand=leroy_merlin	-
+I0648	enseigne	Intermarché Acheux-En-Amienois	50.07108	2.52517	Intermarche	50.071083	2.525169	250	src=ch dep=80 brand=intermarche	-
+I0649	enseigne	Proxi Evin-Malmaison	50.43891	3.03032	Proxi	50.438911	3.030319	250	src=ch dep=62 brand=proxi	-
+I0650	enseigne	E.Leclerc Nœux-Les-Mines	50.47637	2.68091	Societe de Distribution Noeuxoise	50.477283	2.678611	250	src=ch dep=62 brand=e_leclerc alt:50.476406,2.679420 alt:50.476360,2.688426 alt:50.475414,2.677191	-

@@ -139,3 +139,4 @@ Le seul calage (P₀) utilise le WLTP officiel. Les trajets de Guillaume n'ont s
 5. Charge (passagers, bagages) non saisissable.
 6. Le banc de routage cloud ne trouve pas les itinéraires du Pas-de-Calais ni depuis Boufflers centre : Hesdin rejoué sur tracé synthétique.
 7. Rien n'est validé en voiture avec la 4.5.3.
+8. Relief : sur 115 trajets identiques, les cartes générées par VoltNav (relief IGN 25 m) donnent +15 % de dénivelé et +2,0 % d'énergie prévue par rapport aux cartes Organic Maps (SRTM), mesure du fil Maps du 20/12. Laquelle est juste reste à trancher avec des trajets OBD2 réels.

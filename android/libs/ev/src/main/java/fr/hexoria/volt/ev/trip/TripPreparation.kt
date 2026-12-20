@@ -295,15 +295,23 @@ class TripPreparation {
     fun canPrune(gen: Int): Boolean = isCurrent(gen) && prunedIn != gen
 
     /**
-     * The route through the chargers is built and checked. Returns true when a new plan must be made with the
-     * raised margins now in [prefs].
+     * The route through the chargers is built and checked. Returns true when a new plan must be made: with the raised
+     * margins now in [prefs], or first, when [otherRoute] says the route built is not the road the plan was made on
+     * ([onOtherRoad]), with the same margins on the route built.
      */
-    fun checked(gen: Int, check: PlanCheckResult): Boolean {
+    fun checked(gen: Int, check: PlanCheckResult, otherRoute: Boolean = false): Boolean {
         val finalizing = state as? PrepState.Finalizing
         if (!isCurrent(gen) || finalizing == null) return false
         if (holds(check)) {
             state = PrepState.Ready(gen, finalizing.plan, check)
             return false
+        }
+        if (otherRoute && otherRouteIn != gen) {
+            // D7: the route through the chargers is not the road the plan was made on (Royan without motorways:
+            // 10 km shorter but hungrier). Planned again on the road really built, once, before raising any margin.
+            otherRouteIn = gen
+            state = PrepState.Planning(gen, chargingNeeded = true)
+            return true
         }
         if (prunedIn == gen && check.feasible) {
             // Short of the margins but above the floor once useless stops were removed: shown as tight (the screens
@@ -417,10 +425,27 @@ class TripPreparation {
         private const val SAME_ROUTE_KM = 0.5
         private const val SAME_ROUTE_SHARE = 0.01
 
+        /** A route through the stops that differs from the planned road plus its detours by more than this. */
+        private const val OTHER_ROAD_KM = 2.0
+        private const val OTHER_ROAD_SHARE = 0.02
+
+        /**
+         * The route through the stops of [plan], [builtKm] long, follows the road of [plannedKm] (null: unknown) the
+         * plan was made on, its stops' estimated detours aside. True when the router took another road to reach them
+         * (D7).
+         */
+        @JvmStatic
+        fun onOtherRoad(plannedKm: Double?, plan: ChargePlan, builtKm: Double): Boolean {
+            if (plannedKm == null) return false
+            val detoursKm = plan.stops.sumOf { it.stationOnRoute.detourKm }
+            return abs(builtKm - plannedKm - detoursKm) > max(OTHER_ROAD_KM, plannedKm * OTHER_ROAD_SHARE)
+        }
+
         /**
          * A plan made on a route of [plannedKm] applies to the route built, [builtKm] long. Alternatives of one trip
          * differ by kilometres (Amiens: 52 and 59 km); a rebuild of the same road by metres.
          */
+
         @JvmStatic
         fun sameRoute(plannedKm: Double, builtKm: Double): Boolean =
             abs(plannedKm - builtKm) <= max(SAME_ROUTE_KM, plannedKm * SAME_ROUTE_SHARE)

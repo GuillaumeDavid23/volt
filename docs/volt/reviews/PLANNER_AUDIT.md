@@ -246,3 +246,18 @@ Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
   itinéraires entre plusieurs cartes, que le banc du conteneur cloud ne construit plus (`RouteNotFound` même sans
   borne). Non-régression vérifiée sur Abbeville (60 combinaisons, toutes abouties, D4 jamais déclenché). À rejouer sur
   le PC avec les 39 cartes du démonstrateur, puis sur le S26.
+
+## 11. D7 dans l'Alpha 5 (20/12)
+
+- Le contrôle étape par étape portait déjà sur l'itinéraire réellement construit par les bornes. Ce qui manquait :
+  quand ce contrôle échouait, le nouveau plan était refait sur l'ancien itinéraire sans arrêt, avec des marges
+  relevées. Désormais, si l'itinéraire par les bornes ne suit pas la route planifiée (écart de longueur, détours
+  estimés des arrêts déduits, au-delà de 2 km ou 2 %, `TripPreparation.onOtherRoad`), le trajet est d'abord
+  replanifié **sur l'itinéraire construit, avec les mêmes marges**, une fois par calcul. Le relèvement des marges
+  ne vient qu'ensuite.
+- Le corridor de planification suit chaque nouveau plan (`planCorridor` posé par `plan`), donc le contrôle des détours
+  et les reprises comparent toujours au bon itinéraire. Le contrôle des détours et D4 sont regroupés dans
+  `VoltStopChecks`.
+- Tests : 1 test `TripPreparationTest` ; pilote du démonstrateur aligné ; Abbeville 60 combinaisons strictement
+  identiques avant/après (D7 jamais déclenché). Le cas Royan sans autoroute reste à rejouer sur le PC (cartes
+  multiples), puis sur le S26.

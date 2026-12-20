@@ -240,4 +240,27 @@ class TripPreparationTest {
         assertEquals(1, UnreachableStop.suspect(stops) { it.stationOnRoute.station.id == "c" })
         assertEquals(null, UnreachableStop.suspect(stops) { true })
     }
+
+    @Test
+    fun aRouteThroughTheStopsOnAnotherRoadIsPlannedAgainOnItBeforeRaisingMargins() {
+        // Planned on 300 km, stop 1 km off: 301 km follows the same road, 290 km took another one (Royan, D7).
+        assertFalse(TripPreparation.onOtherRoad(300.0, withStop, 301.0))
+        assertTrue(TripPreparation.onOtherRoad(300.0, withStop, 290.0))
+        assertFalse(TripPreparation.onOtherRoad(null, withStop, 290.0))
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, reachesAlone = false)
+        p.planned(gen, withStop)
+        val margins = p.prefs
+        assertTrue(p.checked(gen, check(true, 3.0), otherRoute = true))
+        assertEquals(margins, p.prefs)
+        // Once per request: the next short check raises the margins as before.
+        p.planned(gen, withStop)
+        assertTrue(p.checked(gen, check(true, 3.0), otherRoute = true))
+        assertNotEquals(margins, p.prefs)
+        // A check that holds is never planned again, other road or not.
+        p.planned(gen, withStop)
+        assertFalse(p.checked(gen, check(true, 0.0), otherRoute = true))
+        assertTrue(p.state is PrepState.Ready)
+    }
 }

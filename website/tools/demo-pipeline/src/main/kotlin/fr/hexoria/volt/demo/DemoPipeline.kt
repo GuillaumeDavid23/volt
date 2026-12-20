@@ -397,8 +397,10 @@ class TripSim(
             }
         }
         val result = PlanCheck.run(corridor.segments, km, plan.stops, soc, profileOfPlan, VoltVehicle.estimator, prep.prefs)
-        if (prep.checked(gen, result)) {
-            log += "route check short by ${result.shortfallPercent} points: planning again"
+        val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
+        if (prep.checked(gen, result, other)) {
+            log += "route check short by ${result.shortfallPercent} points (other road: $other): planning again"
+            if (other) planCorridor = corridor
             plan(gen, planCorridor ?: corridor, prep.prefs)
         } else {
             settle(result)

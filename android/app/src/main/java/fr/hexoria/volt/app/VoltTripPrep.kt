@@ -286,14 +286,15 @@ object VoltTripPrep {
             apply(ctx, emptyList())
             return
         }
-        val gen = finalizing.generation.also { expected = null }
+        val gen = finalizing.generation
+        expected = null
         Log.w(TAG, "Route through the chargers failed (result $resultCode)")
         if (repairedFor !== finalizing.plan) {
             repairedFor = finalizing.plan
             apply(ctx, finalizing.plan.stops)
             return
         }
-        if (VoltUnreachableStops.leaveOut(gen, finalizing.plan)) return
+        if (VoltStopChecks.leaveOut(gen, finalizing.plan)) return
         prep.buildFailed(gen)
         trace.timeline.failed()
         notifyListeners()
@@ -421,6 +422,7 @@ object VoltTripPrep {
     }
 
     private fun plan(gen: Int, corridor: RouteCorridor, soc: Double, prefs: PlannerPreferences) {
+        planCorridor = corridor
         val vehicle = profileOfPlan()
         val estimator = VoltVehicle.estimator
         val ctx = appContext ?: return
@@ -524,7 +526,7 @@ object VoltTripPrep {
         }
         // Where geometry cannot place a stop (a loop), the planner's own position is used rather than nothing.
         val placed = corridor.kmOfStops(points.map { it.mLat to it.mLon })
-        if (placed != null && badDetours(gen, corridor, plan, placed)) return
+        if (placed != null && VoltStopChecks.badDetours(gen, corridor, plan, placed)) return
         val km = placed
             ?: plan.stops.map { it.stationOnRoute.routeKm }.also { Log.w(TAG, "Stops not placed on the route") }
         val profile = profileOfPlan()
@@ -563,9 +565,10 @@ object VoltTripPrep {
             prep.prefs,
         )
         lastCheck = result
-        if (prep.checked(gen, result)) {
-            Log.i(TAG, "Route check short by ${result.shortfallPercent} points, planning again")
-            plan(gen, planCorridor ?: corridor, battery, prep.prefs)
+        val other = TripPreparation.onOtherRoad(planCorridor?.lengthKm, plan, corridor.lengthKm)
+        if (prep.checked(gen, result, other)) {
+            Log.i(TAG, "Route check short by ${result.shortfallPercent} points (other road: $other), planning again")
+            plan(gen, planCorridor.takeUnless { other } ?: corridor, battery, prep.prefs)
         } else {
             trace.ready(plan, result)
             settle(gen, result, isDriverStop)
@@ -593,7 +596,6 @@ object VoltTripPrep {
             // Planned on another road, or short of the margins on this one: never « no charging stop » next to
             // « Not reachable ». The built route is planned again (its alternatives were read when it was built).
             Log.i(TAG, "Route without stops planned again: ${corridor.lengthKm.roundToInt()} km, ${check.legs.last()}")
-            planCorridor = corridor
             plan(gen, corridor, battery, prep.prefs)
             return
         }
@@ -696,41 +698,6 @@ object VoltTripPrep {
             val st = s.stationOnRoute.station
             candidates.firstOrNull { VoltAutoStops.near(it.mLat, it.mLon, st.lat, st.lon) } ?: return null
         }
-    }
-
-    /**
-     * Road validation of the chosen chargers: a stop whose real detour is far beyond the planner's estimate (other
-     * carriageway, long exit loop) is left out and the trip planned again. Every new plan is checked, up to
-     * [TripPreparation.MAX_DETOUR_PASSES] times per preparation: a replacement can be on the other carriageway too.
-     */
-    private fun badDetours(gen: Int, corridor: RouteCorridor, plan: ChargePlan, placed: List<Double>): Boolean {
-        val base = planCorridor ?: return false
-        if (!prep.detourCheckAllowed(gen)) return false
-        val detours = RoadDetours.perStop(
-            plan.stops.map { it.stationOnRoute.routeKm },
-            placed,
-            base.lengthKm,
-            corridor.lengthKm,
-        )
-        Log.i(
-            TAG,
-            "road detours km ${detours.map {
-                it.roundToInt()
-            }}, route ${base.lengthKm.roundToInt()} -> ${corridor.lengthKm.roundToInt()} km",
-        )
-        // A charger the driver chose in place of another stays: they saw its detour.
-        val bad = RoadDetours.excessive(detours, plan.stops.map { it.stationOnRoute.detourKm })
-            .filterNot { plan.stops[it].stationOnRoute.station.id in choices.pinned }
-        if (bad.isEmpty()) return false
-        prep.detourReplanned(gen)
-        bad.forEach { choices.exclude(plan.stops[it].stationOnRoute.station.id) }
-        appContext?.let { VoltDriverChoices.changed(it) }
-        val battery = (batteryInput(finishKey()) as? BatteryInput.Use)?.socPercent ?: return false
-        Log.i(TAG, "Leaving out ${bad.size} chargers with a long road detour, planning again")
-        prep.replanning(gen)
-        notifyListeners()
-        plan(gen, base, battery, prep.prefs)
-        return true
     }
 
     /** Plans [gen] again from the plan's route, with the choices as they are now ([VoltStopReplace.revert]). */

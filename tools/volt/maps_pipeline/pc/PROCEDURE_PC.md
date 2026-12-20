@@ -1,0 +1,34 @@
+# Génération France sur le PC (WSL2 + Docker Desktop, VHDX ext4 sur D:)
+
+Aucun World/WorldCoasts ici (`PLANET` non défini). Rien ne sort du PC (`publish_remote` = null).
+Ne jamais lancer en même temps une compilation lourde ou l'émulateur.
+
+0. Préalables
+   `mountpoint -q /mnt/wsl/voltmaps || exit 1` (sinon `D:\VoltNavMaps\Remonter-VoltMaps.ps1` en administrateur)
+   `docker info > /dev/null || exit 1` (Docker Desktop démarré)
+1. Code isolé sur le VHDX (jamais dans `~/project/VoltNav/volt`)
+   `cd /mnt/wsl/voltmaps/src && git clone --depth 1 --branch claude/project-thread-ewlifn https://github.com/GuillaumeDavid23/volt.git && cd volt && git log --oneline -1`
+   Si le clone demande une authentification :
+   `git -C ~/project/VoltNav/volt-a452t fetch origin claude/project-thread-ewlifn && git -C ~/project/VoltNav/volt-a452t worktree add /mnt/wsl/voltmaps/src/volt FETCH_HEAD`
+2. Docker voit le VHDX
+   `docker run --rm -v /mnt/wsl/voltmaps:/b mirror.gcr.io/library/busybox:latest sh -c "touch /b/work/.t && ls -la /b/work/.t && rm /b/work/.t"`
+3. Lancement détaché (depuis `/mnt/wsl/voltmaps/src/volt`)
+   ```
+   export VOLTMAPS_HOME=/mnt/wsl/voltmaps TMPDIR=/mnt/wsl/voltmaps/tmp VOLTMAPS_VERSION=261220 \
+          VOLTMAPS_CPUS=12 VOLTMAPS_MEM_GB=17 DEADLINE_UTC=none GUARD_DIR=/mnt/d GUARD_MIN_GB=15 \
+          REQUIRE_MOUNT=/mnt/wsl/voltmaps
+   tools/volt/maps_pipeline/pc/night.sh start
+   ```
+   Étapes, chacune sautée une fois faite : image (compile le générateur, 30 à 60 min estimées), altitudes
+   IGN (en parallèle), côtes France (fichiers du dépôt), config, fetch France Geofabrik, generate (toutes
+   les zones), validate.
+4. Suivi : `tools/volt/maps_pipeline/pc/night.sh status` ; journal `/mnt/wsl/voltmaps/night/night.log`.
+   Arrêt : `night.sh stop`.
+5. Reprise après coupure : remonter le VHDX, réexporter les MÊMES variables (même `VOLTMAPS_VERSION`),
+   `night.sh start`. Chaque étape et chaque région reprend où elle en était, sauf les raccordements
+   (leaps) de la région en cours, recalculés de zéro : éviter d'arrêter pendant cette phase.
+6. Garde-fous : arrêt propre si D: passe sous 15 Go libres (le VHDX dynamique ne rétrécit pas).
+7. Durée estimée : plusieurs heures par zone ; la France entière en une à deux nuits.
+8. À rapporter au fil Maps : `night.sh status`, `tail -30 /mnt/wsl/voltmaps/night/generate.log`,
+   `ls /mnt/wsl/voltmaps/work/staging/261220 | wc -l`, `du -sh /mnt/wsl/voltmaps/work/staging/261220`,
+   `df -h /mnt/wsl/voltmaps /mnt/d`. En cas d'échec : les 50 dernières lignes du `.log` de l'étape.

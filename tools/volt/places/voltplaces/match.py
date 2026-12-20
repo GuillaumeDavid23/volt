@@ -23,6 +23,7 @@ FUEL_DIST_M = 150.0
 THRESHOLD = 0.62
 CHAIN_DIST_M = 500.0
 FRANCHISE_DIST_M = 80.0
+TWIN_DIST_M = 30.0
 # Category groups that are often confused between sources (a bakery coded as a shop, a bar as a restaurant...).
 COMPATIBLE = [{"food.restaurant", "food.fast_food", "food.cafe", "food.bar", "food.ice_cream"},
               {"food.bakery", "food.specialty", "food.cafe"},
@@ -218,6 +219,43 @@ def cluster(records: list[dict]) -> list[list[int]]:
                 break
         if ok:
             dsu.union(ri, rj)
+    # Register twins: the same shop sign at the same spot registered twice (successor company whose predecessor is
+    # still listed open, or a pin of another source left alone). A group of a single record whose name is the
+    # same as a group within TWIN_DIST_M, with a compatible category, joins it: one shop for the user.
+    same_name = defaultdict(list)
+    for i, r in enumerate(sub):
+        if r["name"]:
+            same_name[fold(r["name"])].append(i)
+    for idx in same_name.values():
+        if len(idx) < 2:
+            continue
+        idx = sorted(idx, key=lambda i: sub[i]["lat"])
+        for k, i in enumerate(idx):
+            for j in idx[k + 1:]:
+                a, b = sub[i], sub[j]
+                if (b["lat"] - a["lat"]) * 111320 > TWIN_DIST_M:
+                    break
+                ri, rj = dsu.find(named[i]), dsu.find(named[j])
+                if ri == rj or min(len(dsu.members[ri]), len(dsu.members[rj])) != 1:
+                    continue
+                if (not a["name"] or not b["name"] or name_similarity(a["name"], b["name"]) < 0.97
+                        or cat_score(a["cat"], b["cat"]) < 0
+                        or dist_m(a["lat"], a["lon"], b["lat"], b["lon"]) > TWIN_DIST_M):
+                    continue
+                single = records[dsu.members[ri][0]] if len(dsu.members[ri]) == 1 else records[dsu.members[rj][0]]
+                other = rj if len(dsu.members[ri]) == 1 else ri
+                if single["src"] == "overture" and not all(
+                        _overture_pair_ok(single, records[m]) for m in dsu.members[other]
+                        if records[m]["src"] == "overture"):
+                    continue
+                if single["src"] == "sirene":
+                    reg = [records[m] for m in dsu.members[other] if records[m]["src"] == "sirene"]
+                    # Two registrations: only at the very same street number (else two shops, e.g. two units of
+                    # one chain in a mall).
+                    if reg and not all(_number(single.get("street")) and
+                                       _number(single.get("street")) == _number(r.get("street")) for r in reg):
+                        continue
+                dsu.union(ri, rj)
     # Franchises: a chain store is often registered under its operating company's name ("Amirest657" runs the
     # Quick of Abbeville). A brand group with no SIRENE takes the closest still-alone SIRENE establishment of the
     # same category within FRANCHISE_DIST_M, if that establishment carries no other brand.

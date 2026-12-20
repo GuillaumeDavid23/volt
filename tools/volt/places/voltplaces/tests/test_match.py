@@ -42,6 +42,18 @@ class MatchTest(unittest.TestCase):
              rec("sirene", "Lidl", 50.0003, 1.0, cat="food.supermarket", brand="lidl")]
         self.assertEqual(len(cluster(r)), 2)
 
+    def test_register_twins_join(self):
+        # Same sign, same street number: one shop registered by two companies (successor not yet closing the old).
+        r = [rec("overture", "Le Nautilus", 50.0, 1.0, cat="food.bar", street="3 Rue du Port"),
+             rec("sirene", "Le Nautilus", 50.0, 1.0001, cat="food.bar", street="3 Rue du Port"),
+             rec("sirene", "Le Nautilus", 50.0001, 1.0001, cat="food.bar", street="3 rue du Port")]
+        self.assertEqual(self.groups(r), [[0, 1, 2]])
+
+    def test_register_twins_other_number_stay_apart(self):
+        r = [rec("sirene", "Armand Thiery", 50.0, 1.0, cat="shop.clothes", street="4 Rue Haute"),
+             rec("sirene", "Armand Thiery", 50.0001, 1.0, cat="shop.clothes", street="12 Rue Haute")]
+        self.assertEqual(self.groups(r), [[0], [1]])
+
     def test_fuel_joins_nearest_station(self):
         r = [rec("overture", "Total Access", 50.0, 1.0, cat="mobility.fuel", brand="total"),
              rec("fuel", None, 50.0005, 1.0, cat="mobility.fuel")]

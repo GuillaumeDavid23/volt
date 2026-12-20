@@ -83,7 +83,9 @@ def _brand_display(name: str, brand: str | None, cities: list, others: list = ()
     rest = [t for t in toks if t not in city_toks and t != "france"]
     if " ".join(rest) in forms or "".join(rest) in forms:
         return b.display
-    if _has_brand(name, forms):
+    # A bare format word alias ('market', 'city') is how ATP names the branch, not the sign itself.
+    strong = {f for f in forms if f not in _FORMAT_WORDS}
+    if _has_brand(name, strong):
         return name
     disp = fold(b.display).split()
     if toks and (toks[0] in disp or toks[0] in _FORMAT_WORDS):
@@ -92,7 +94,7 @@ def _brand_display(name: str, brand: str | None, cities: list, others: list = ()
             words = words[1:]
         return f"{b.display} {' '.join(words)}".strip()
     for o in others:  # another source names it with its sign
-        if o and _has_brand(o, forms):
+        if o and _has_brand(o, strong):
             return _brand_display(o, brand, cities)
     return b.display
 
@@ -123,6 +125,9 @@ def canonical(recs: list[dict]) -> dict | None:
     conf_ov = best_ov["conf"] if best_ov and best_ov["conf"] is not None else None
     official = bool(si_open or fu or an)
 
+    # Unsigned head office of a large company with nothing else at that spot: offices, not a place to go to.
+    if si and not (ov or fu or an) and all(json.loads(r["attrs"] or "{}").get("hq_unsigned") for r in si):
+        return None
     # Publication filter: an official registry confirms it, or Overture is confident and not a bare business register.
     providers = set("+".join(r["provider"] or "" for r in ov).split("+")) - {""}
     if not official:

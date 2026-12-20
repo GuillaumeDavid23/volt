@@ -68,6 +68,62 @@ dont la mesure est à faire par le fil Application avec le même corpus. Compara
 actuelle : idem, banc natif `volt_search_bench` du fil Application (le corpus a les mêmes colonnes que
 `tools/volt/search_bench/scenarios.tsv`).
 
+## 2 bis. Deuxième itération qualité (mesuré, génération du 20/12 soir)
+
+Packs livrés dans `/mnt/project-files/places/2026-12-20-q2/` (résultats bruts dans `bancs/`).
+
+**Corpus indépendant** `bench/holdout_80_62.tsv` : 534 recherches tirées une fois (graine fixe) d'OSM, gelé
+avant tout réglage et jamais utilisé pour régler (seuls les agrégats sont lus). Requêtes : nom exact 168, nom
+avec faute 168, enseigne 96, catégorie 102 ; 80 : 258, 62 : 276 ; urbain 166, intermédiaire 184, rural 184.
+Les réponses attendues viennent d'OSM : « cœur seul » sous-estime (les lieux OSM seuls n'y sont pas),
+« cœur + OSM » surestime. Les deux sont donnés.
+
+| Strate | n | Cœur seul top 1 / top 5 / trouvé | Cœur + OSM top 1 / top 5 / trouvé |
+|---|---|---|---|
+| **Total** | 534 | 58,2 / 67,6 / 68,2 % | **80,1 / 89,0 / 90,3 %** |
+| Somme (80) | 258 | 58,9 / 69,4 / 70,2 % | 79,8 / 87,6 / 89,1 % |
+| Pas-de-Calais (62) | 276 | 57,6 / 65,9 / 66,3 % | 80,4 / 90,2 / 91,3 % |
+| Urbain | 166 | 59,0 / 71,1 / 72,9 % | 77,7 / 88,6 / 91,6 % |
+| Intermédiaire | 184 | 62,0 / 68,5 / 68,5 % | 84,2 / 90,8 / 91,3 % |
+| Rural | 184 | 53,8 / 63,6 / 63,6 % | 78,3 / 87,5 / 88,0 % |
+| Sans faute | 366 | 62,8 / 72,4 / 73,2 % | 80,1 / 89,1 / 90,4 % |
+| Avec faute | 168 | 48,2 / 57,1 / 57,1 % | 80,4 / 88,7 / 89,9 % |
+| Alimentation / restauration | 115 | 71,3 / 82,6 / 82,6 % | 78,3 / 87,8 / 87,8 % |
+| Loisirs | 62 | 14,5 / 22,6 / 24,2 % | 77,4 / 88,7 / 93,5 % |
+| Hébergement | 72 | 81,9 / 88,9 / 88,9 % | 91,7 / 97,2 / 97,2 % |
+| Mobilité | 84 | 39,3 / 48,8 / 50,0 % | 79,8 / 89,3 / 91,7 % |
+| Services | 108 | 63,9 / 73,1 / 73,1 % | 75,9 / 84,3 / 85,2 % |
+| Commerces | 93 | 63,4 / 73,1 / 74,2 % | 80,6 / 89,2 / 90,3 % |
+
+Objectifs fixés par Guillaume : 90 % en tête, 98 % dans les 5, 99 % trouvés. **Pas atteints** : l'écart est
+d'abord du rappel (10 % des lieux attendus introuvables, surtout parcs, aires, parkings et services publics
+sans nom commercial) puis du classement (9 points entre top 1 et top 5). La génération précédente (avant cette
+itération) donnait exactement les mêmes taux sur ce corpus (58,2 / 67,6 / 68,2 et 80,1 / 89,0 / 90,3) : les
+corrections de cette itération portent sur des lieux que ce corpus, tiré d'OSM, ne contient presque pas
+(noms juridiques, entrepôts, doublons). Elles se voient sur les autres corpus :
+
+| Corpus | Livraison précédente | Après |
+|---|---|---|
+| Manuel 25, cœur seul (top 1 / top 5) | 76 / 96 % | **80 / 100 %** |
+| OSM 312, cœur seul | 76,6 / 84,3 % | 76,6 / 85,3 % (trouvés 86,9 %) |
+| OSM 312, cœur + OSM | 79,2 / 88,8 % | 79,5 / 89,1 % (trouvés 91,0 %) |
+
+Latence (moteur Python de référence, pas le moteur natif) : p95 200 ms cœur seul sur le corpus indépendant
+(recherche floue par trigrammes) ; l'objectif p95 < 100 ms se mesure sur le moteur natif du fil Application.
+
+**Doublons à 250 m** (`bench/dedup_check.py`) : paires de lieux distincts au même nom à moins de 250 m, 974 avant,
+662 après (80 : 250 → 166 ; 62 : 724 → 496). Échantillon relu avant correction : la plupart étaient un même
+commerce enregistré deux fois (successeur et prédécesseur ouverts au registre, même numéro de rue), désormais
+fusionnés ; les paires restantes sont surtout des enseignes à deux adresses distinctes (boutiques homme / femme,
+agences d'une même banque), qu'une fusion à 250 m sur le seul nom réunirait à tort. Aucune fusion par la seule
+distance n'est faite à la génération.
+
+**Accès automobiles** (banc du fil Maps, `volt::ComputeAccess`, cartes 261218, 3 064 lieux / 8 167 candidats
+tirés du fichier `places/access/access-candidates-2026-12-20.tsv`) : rang 1 joint au réseau routier dans 100 %
+(entrée de parking OSM), 99,6 % (bord de parking), 97,4 % (voie la plus proche) ; 12 lieux sans aucun candidat
+joint (9 seulement sur une voie `service=driveway`, 3 injoignables). 0,24 s par candidat. Limite : « joint au
+réseau » ne prouve pas que c'est la bonne entrée (arrière d'un magasin) ; un candidat reste un candidat.
+
 ## 3. France (estimé)
 
 Facteurs d'échelle 80/62 → France, mesurés sur les sources :
@@ -86,12 +142,38 @@ Paris et les métropoles ont plus de lieux par habitant, d'où la borne haute) :
 | Lieux publiés (cœur) | 1,9 à 2,8 millions |
 | Packs cœur | 1,8 à 2,6 Go bruts, **0,7 à 1,0 Go gzip** (≈ 0,36 Ko gzip par lieu) |
 | Couche OSM | 1,4 à 2,1 Go bruts, 0,4 à 0,6 Go gzip |
-| Génération | rapprochement en Python 2 h 30 à 3 h 30 sur 1 cœur (251 s × facteur, si linéaire), accès voiture 1 h 45 à 2 h 30 ; la RAM d'une génération en une fois n'est pas mesurée (1,3 Go pour 80/62) : **génération par région** (découpage naturel par département, bordures prises par un tampon de 2 km) sous 2 Go |
+| Génération | voir § 3 bis |
 | Téléchargement mensuel par département moyen | ~10 Mo gzip (cœur) + 6 Mo (OSM) |
 
 Réductions identifiées, non encore mesurées : retirer `source` (doublon de `ref` gardé pour le schéma 1),
 diff entre versions (la plupart des lieux ne changent pas d'un mois à l'autre), réduire `charger_link` aux
 lieux de catégories utiles pendant une recharge.
+
+## 3 bis. Industrialiser la génération France (estimé à partir de mesures du 20/12 soir)
+
+Mesuré sur le pilote (génération du 20/12 soir, 4 vCPU, Python mono-cœur) : **394 s** au total dont
+rapprochement 231 s, **pic de mémoire 2,2 Go** (RSS échantillonné toutes les 5 s, phase couche OSM + accès
+voiture), sorties 59 048 lieux. Préparation SIRENE (lecture du stock national déjà converti, 6 départements) : 35 s.
+
+| Grandeur | Estimation France | Hypothèse |
+|---|---|---|
+| Découpage | 1 lot = 1 département (zone ISO 3166-2, région .mwm de référence du contrat), voisins lus pour les bordures | comme le pilote |
+| Durée séquentielle | 3 h 45 à 5 h 30 | 394 s × facteur 34-49 (linéaire, mesuré sur 2 lots seulement) |
+| Durée sur le PC (4 lots en parallèle) | **1 h à 1 h 30** | 16 threads, 20 Go WSL ; pas en même temps que la génération des cartes |
+| Mémoire | ~2,2 Go par lot moyen, 4 à 5 Go pour Paris / Nord (densité ×2) ; 4 lots ≈ 12 Go | proportionnelle aux observations du lot |
+| Disque de travail | ~15 Go (SIRENE national 2,1 Go converti, Overture France ~1,5 Go, OSM France 4,6 Go, sorties) | |
+| Préparation | SIRENE 5-10 min, Overture France 10-20 min (débit S3), OSM France 20-40 min (pyosmium) | |
+| Packs produits | cœur 0,7 à 1,0 Go gzip, couche OSM 0,4 à 0,6 Go gzip | § 3 |
+| Serveur | 2 versions gardées (courante + précédente) ≈ 3 Go ; aucun calcul côté serveur | |
+
+À faire avant la première génération France (rien de lancé) :
+
+1. **Un registre d'ids par zone** (`registry-FR-xx.sqlite`) au lieu d'un registre commun : condition pour lancer
+   des lots en parallèle sans conflit d'écriture ; les ids sont déjà préfixés par zone.
+2. Lancement par lot avec reprise (un lot raté se relance seul), `validate.py` par zone, publication de
+   l'ensemble seulement si toutes les zones passent (jamais une génération incomplète).
+3. Même machine et même fenêtre que la chaîne des cartes (PC de Guillaume), après la fin de la génération des
+   cartes ; jamais sur le VPS.
 
 ## 4. Europe (estimé)
 

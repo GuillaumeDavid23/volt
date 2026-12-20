@@ -151,7 +151,7 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
             src = {"ovt": "overture", "siret": "sirene", "fuel": "prix-carburants", "spl": "annuaire"}.get(ns, ns)
             db.execute("INSERT INTO source VALUES (?,?,?,?,?)", (pid, src, v, None, p.get("updated")))
         for k, v in (p.get("attrs") or {}).items():
-            if k in ("naf", "geo_quality", "state_since"):
+            if k in ("naf", "geo_quality", "state_since", "hq_unsigned"):
                 continue
             db.execute("INSERT INTO attr VALUES (?,?,?,?,?)",
                        (p["vid"], k, v if isinstance(v, str) else json.dumps(v, ensure_ascii=False),

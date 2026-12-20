@@ -35,7 +35,7 @@ application qui ne connaît pas `places-osm` l'ignore (règle du contrat sur les
 | `postcode`, `citycode` | code postal, code INSEE de la commune | NULL |
 | `phone` | E.164 (`+33321…`) | NULL |
 | `website` | URL | NULL |
-| `status` | `open`, `temp_closed`, `uncertain` (sources contradictoires) | `open` seulement si une source l'affirme |
+| `status` | `open`, `temp_closed`, `uncertain` (sources contradictoires), `moved` (registre fermé, même entreprise ouverte ailleurs à < 20 km : `attr.moved_to` donne l'id du nouveau lieu) | `open` seulement si une source l'affirme |
 | `hours` | `opening_hours` (sous-ensemble OSM) **si la source est sous la licence du fichier** | NULL |
 
 ## 4. Tables ajoutées

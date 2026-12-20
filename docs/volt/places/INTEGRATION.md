@@ -22,7 +22,14 @@ packs et ce document.
 5. `charger_link` : services à pied d'une borne (`station` = `id_station_itinerance` du flux `chargers`).
 6. Fichier `places-osm` : `attr` (`opening_hours`, `wheelchair`, `toilets`…) par `sid` du cœur, et
    `access` : naviguer vers le meilleur candidat (`max(conf)`) plutôt que vers le pin du lieu ; garder le pin
-   en secours si aucun candidat.
+   en secours si aucun candidat. **Un candidat n'est jamais une entrée validée** : ne pas l'afficher comme
+   « entrée voiture ». Validation conseillée côté application avec `volt::ComputeAccess` (fil Maps) : meilleur
+   candidat d'abord, puis le suivant, au plus 24 appels par lot (≈ 0,24 s par candidat mesuré), résultat valable
+   pour la version de cartes installée seulement (jamais figé dans le pack).
+7. `place.status = 'moved'` : le lieu a déménagé, `attr.moved_to` donne le `sid` du nouveau lieu ; à montrer
+   comme « a déménagé » et à classer après le nouveau.
+8. `attr.pay_at_pump_24_7` (carburant) : paiement par carte à la pompe 24 h/24 d'après le registre ; ce n'est
+   pas l'horaire de la boutique.
 
 ## 3. Contrat de données (proposition)
 

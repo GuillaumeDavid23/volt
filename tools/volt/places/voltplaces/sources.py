@@ -156,9 +156,15 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
             continue
         # Head office of a large company without a shop sign (regional bank HQ, caisse locale, retail group
         # office), warehouses and back offices: not a place customers go to.
-        if (siege and catent in ("GE", "ETI") and not (ens or du_e)) or not_public(name, street, du_u, den):
+        # The legal unit's names describe the head office ("DIRECTION GENERALE DE LA POSTE"): only read for it.
+        if not_public(name, street) or (siege and not_public(du_u, den)):
             stats["not_public"] += 1
             continue
+        # Head office of a large company without a shop sign: often only offices (regional bank HQ, retail group),
+        # sometimes also the shop (a dealer group's main site). Published only if another source shows a place
+        # open to the public there (canonical()).
+        hq = bool(siege and catent in ("GE", "ETI") and not (ens or du_e))
+        stats["hq_unsigned"] = stats.get("hq_unsigned", 0) + hq
         status = "open" if etat == "A" else "closed"
         stats["kept_open" if status == "open" else "kept_closed"] += 1
         alt = [nice(x) for x in {den, du_u, du_e} if x and x != name]
@@ -167,7 +173,7 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
             brand=detect_brand(name, None, cat), cat=cat, lat=lat, lon=lon, street=nice(street), postcode=cp,
             city=nice(city), citycode=commune, status=status, updated=_ts(upd), conf=None, provider="SIRENE",
             names_alt=alt, attrs=json.dumps({"naf": naf, "created": str(created) if created else None, "state_since": str(since),
-                                             "geo_quality": q})))
+                                             "geo_quality": q, **({"hq_unsigned": True} if hq else {})})))
     write_obs(out_rows, out)
     return stats
 
@@ -205,6 +211,9 @@ def fuel(path: str, deps: list[str], out: str) -> dict:
         attrs = {"fuel_types": fuels, "services": services, "highway": d.get("pop") == "A"}
         if oh:
             attrs["opening_hours"] = oh
+        # Card payment at the pump around the clock: a fact of the register, not the hours of the shop.
+        if d.get("horaires_automate_24_24") == "Oui":
+            attrs["pay_at_pump_24_7"] = True
         out_rows.append(dict(
             src="fuel", src_id=f"fuel:{d['id']}", license="etalab-2.0", name=None, brand=None,
             cat="mobility.fuel", lat=g["lat"], lon=g["lon"], street=nice(d.get("adresse")), postcode=cp,

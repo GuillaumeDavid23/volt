@@ -161,7 +161,7 @@ def _finish(db, path):
     return os.path.getsize(path)
 
 
-def write_core(path, zone, mwm, places, irve, aliases, day, source_date, communes=()) -> dict:
+def write_core(path, zone, mwm, places, irve, aliases, day, source_date, communes=(), profile=None) -> dict:
     if os.path.exists(path):
         os.remove(path)
     db = sqlite3.connect(path)
@@ -221,6 +221,8 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
         {"name": "IRVE consolidée", "license": "Licence Ouverte 2.0", "attribution": "transport.data.gouv.fr"},
         {"name": "Annuaire de l'administration", "license": "Licence Ouverte 2.0",
          "attribution": "DILA, service-public.fr"}] + _overture_upstream(places))
+    if profile:
+        db.execute("INSERT INTO meta VALUES ('profile', ?)", (json.dumps(profile, ensure_ascii=False),))
     size = _finish(db, path)
     return {"places": len(places), "bytes": size, "seconds": round(time.time() - t0, 1),
             "by_category": dict(sorted(((k, v) for k, v in counts.items() if not k.startswith("_")),
@@ -228,7 +230,7 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
             "official": counts["_flag_official"], "with_hours": counts["_with_hours"]}
 
 
-def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_attrs=None) -> dict:
+def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_attrs=None, profile=None) -> dict:
     """ODbL layer. extra: OSM-only (or La Poste-only) places (with vid); matched: vid -> OSM observation of a core
     place; access: vid -> list of access candidates; odbl_attrs: vid -> [(key, value, src)] from other ODbL
     sources (La Poste hours)."""
@@ -274,12 +276,15 @@ def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_at
     db.execute("CREATE INDEX link_sid ON link(sid)")
     srcs = [{"name": "OpenStreetMap", "license": "ODbL 1.0", "attribution": OSM_ATTRIBUTION}]
     attribution = OSM_ATTRIBUTION
-    if odbl_attrs or any(o.get("src") == "laposte" for o in extra):
+    if any(src == "laposte" for kvs in odbl_attrs.values() for _, _, src in kvs) or \
+            any(o.get("src") == "laposte" for o in extra):
         srcs.append({"name": "La Poste", "license": "ODbL 1.0", "attribution": LAPOSTE_ATTRIBUTION,
                      "url": "https://data.laposte.fr/datasets/laposte-ouvertur"})
         attribution = f"{OSM_ATTRIBUTION} ; {LAPOSTE_ATTRIBUTION}"
     _common(db, zone, mwm, "places-osm", "odbl-1.0", attribution, day, source_date, len(extra), srcs)
     db.execute("INSERT INTO meta VALUES ('requires', ?)", (json.dumps([f"places/{zone}"]),))
+    if profile:
+        db.execute("INSERT INTO meta VALUES ('profile', ?)", (json.dumps(profile, ensure_ascii=False),))
     size = _finish(db, path)
     return {"osm_only_places": len(extra), "matched_core": len(matched), "osm_attrs": n_attr,
             "access_points": n_acc, "bytes": size, "seconds": round(time.time() - t0, 1)}

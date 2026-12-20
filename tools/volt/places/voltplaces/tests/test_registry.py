@@ -40,6 +40,17 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.r.missing("FR-80", "2027-03-01", set()), [])
 
 
+    def test_osm_only_place_later_matched_becomes_alias(self):
+        import tempfile
+
+        from voltplaces.registry import Registry
+        r = Registry(tempfile.mktemp())
+        osm_only, _ = r.assign(["osm:w1"], "FR-62", "2026-12-20")
+        core, _ = r.assign(["ovt:9"], "FR-62", "2026-12-21")
+        self.assertEqual(r.attach("osm:w1", core, "2026-12-21"), osm_only)
+        self.assertIn((osm_only, core), r.aliases())
+        self.assertIsNone(r.attach("osm:w1", core, "2026-12-22"))
+
 if __name__ == "__main__":
     unittest.main()
 

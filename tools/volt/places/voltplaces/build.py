@@ -43,6 +43,23 @@ def load_obs(work: str, names=("overture", "sirene", "fuel", "annuaire")) -> lis
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def load_parking_gates(path: str) -> dict:
+    """vid -> access candidate from the Maps thread's parking-gate TSV (ODbL, OSM). Only rows where the road to the
+    pin does not already run inside the parking: there the gate is a better arrival than the pin. Never above
+    "probable": a gate is a candidate, not a verified entrance."""
+    gates = {}
+    with open(path, encoding="utf-8") as f:
+        head = f.readline().rstrip("\n").split("\t")
+        for line in f:
+            r = dict(zip(head, line.rstrip("\n").split("\t")))
+            if r.get("pin_road_in_parking") != "0":
+                continue
+            gates[r["id"]] = {"kind": "parking_gate", "lat": float(r["lat"]), "lon": float(r["lon"]), "conf": 0.6,
+                              "way": r.get("parking_osm_id") or None,
+                              "note": "road_between" if r.get("road_between") == "1" else None}
+    return gates
+
+
 def exclude_upstream(recs: list[dict], providers) -> tuple[list[dict], int]:
     """Drops every Overture record citing one of these upstream datasets, even when another dataset also backs
     it: Overture does not say which fields came from which dataset in a way we keep, so the safe cut is the
@@ -378,9 +395,12 @@ def attach_laposte(obs: list[dict], core: list[dict], osm_extra: list[dict]) -> 
 
 def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None,
         laposte_dir: str | None = None, registry_dir: str | None = None,
-        exclude_providers: tuple[str, ...] = ()) -> dict:
+        exclude_providers: tuple[str, ...] = (), parking_gates: str | None = None,
+        profile: str | None = None) -> dict:
     t0 = time.time()
-    stats = {}
+    stats = {"profile": profile} if profile else {}
+    gates = load_parking_gates(parking_gates) if parking_gates else {}
+    profile_meta = {"name": profile, "excluded_upstream": list(exclude_providers)} if profile else None
     recs = load_obs(work)
     if exclude_providers:
         recs, n = exclude_upstream(recs, exclude_providers)
@@ -419,6 +439,8 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
         log("places", len(places), "attaching OSM")
         osm_matched, osm_extra = attach_osm(places, osm_data["pois"])
         log("osm matched", len(osm_matched), "osm only", len(osm_extra))
+        # An OSM-only place of an earlier run now matched to a core place: its id becomes an alias.
+        stats["osm_absorbed"] = sum(1 for v, o in osm_matched.items() if reg.attach(o["src_id"], v, day))
         stats["osm"] = {"pois": len(osm_data["pois"]), "matched": len(osm_matched), "osm_only": len(osm_extra)}
     irve = duckdb.connect().execute(f"SELECT * FROM '{work}/irve_stations.parquet'").fetchdf().to_dict("records")
     commune_names = duckdb.connect().execute(f"SELECT * FROM '{work}/commune_names.parquet'").fetchdf().to_dict(
@@ -436,7 +458,7 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
         core = os.path.join(out, f"places-{z}.sqlite")
         communes = [c for c in commune_names if f"FR-{c['dep']}" == z]
         stats[z] = pack.write_core(core, z, ZONE_MWM.get(z, []), zp + stale, irve, reg.aliases(), day, source_date,
-                                   communes)
+                                   communes, profile_meta)
         if osm_data is not None:
             zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
             for o in zextra:
@@ -450,10 +472,22 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
             log(z, "core written, access points")
             acc = access_mod.compute(zp + zextra + lp_extra, osm_data) if osm_data else {}
             log(z, "access points", len(acc))
+            here = present | {o["vid"] for o in zextra + lp_extra}
+            n_gates = 0
+            for vid, c in gates.items():
+                if vid in here:
+                    acc.setdefault(vid, []).append(c)
+                    n_gates += 1
+            stats[z]["parking_gates"] = n_gates
+            on_road = access_mod.pins_on_road(zp + zextra + lp_extra, osm_data)
+            for vid, v in on_road.items():
+                lp_attrs.setdefault(vid, []).append(("pin_on_road", v, "osm"))
+            stats[z]["pin_on_road"] = dict(Counter(on_road.values()))
+            log(z, "pins on road", len(on_road))
             stats[z]["osm_layer"] = pack.write_osm(os.path.join(out, f"places-osm-{z}.sqlite"), z,
                                                    ZONE_MWM.get(z, []), zextra + lp_extra,
                                                    {v: o for v, o in osm_matched.items() if v in present}, acc,
-                                                   day, source_date, lp_attrs)
+                                                   day, source_date, lp_attrs, profile_meta)
     reg.commit()
     stats["t_total_s"] = round(time.time() - t0, 1)
     return stats
@@ -471,6 +505,11 @@ def _zone_points(work: str, obs: list[dict]) -> list[str | None]:
     return [f"FR-{z[i]}" if z.get(i) else None for i in range(len(obs))]
 
 
+# Distribution profiles. commercial leaves out AllThePlaces (rights to re-examine before any paid version,
+# LICENSES.md §5); alpha keeps every source and is the benchmark reference.
+PROFILES = {"alpha": (), "commercial": ("AllThePlaces",)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
@@ -484,10 +523,16 @@ def main():
                     help="one registry file per zone (parallel lots); default: WORK/registry.sqlite")
     ap.add_argument("--exclude-upstream", default="",
                     help="comma-separated Overture datasets to leave out, e.g. AllThePlaces")
+    ap.add_argument("--parking-gates", default=None, help="parking-gate TSV from the Maps thread (ODbL layer)")
+    ap.add_argument("--profile", choices=sorted(PROFILES), default=None,
+                    help="alpha: all sources (benchmarks); commercial: distribution without AllThePlaces")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     excl = tuple(x for x in a.exclude_upstream.split(",") if x)
-    s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm, a.laposte, a.registry_dir, excl)
+    if a.profile:
+        excl = tuple(dict.fromkeys(PROFILES[a.profile] + excl))
+    s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm, a.laposte, a.registry_dir, excl,
+            a.parking_gates, a.profile)
     print(json.dumps(s, indent=1, ensure_ascii=False, default=str))
     with open(os.path.join(a.out, f"build-stats-{a.day}.json"), "w") as f:
         json.dump(s, f, indent=1, ensure_ascii=False, default=str)

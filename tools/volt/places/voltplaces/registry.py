@@ -73,6 +73,19 @@ class Registry:
                                DO UPDATE SET vid = excluded.vid, last_seen = excluded.last_seen""", (k, vid, day, day))
         return vid, absorbed
 
+    def attach(self, key: str, vid: str, day: str) -> str | None:
+        """A source key now part of place `vid` (an OSM-only place matched to a core place): its former id, if
+        any, becomes an alias of `vid` so that favourites follow. Returns that former id."""
+        r = self.db.execute("SELECT vid FROM key WHERE src_key = ?", (key,)).fetchone()
+        old = r[0] if r else None
+        claimed = self.__dict__.setdefault("_claimed", {}).setdefault(day, set())
+        if old and old != vid and old not in claimed:
+            self.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ? AND replaced_by IS NULL", (vid, old))
+            claimed.add(old)
+        self.db.execute("""INSERT INTO key VALUES (?, ?, ?, ?) ON CONFLICT(src_key)
+                           DO UPDATE SET vid = excluded.vid, last_seen = excluded.last_seen""", (key, vid, day, day))
+        return old if old != vid else None
+
     def seen(self, vid: str, day: str, snapshot: dict) -> None:
         self.db.execute("UPDATE vn SET last_seen = ?, snapshot = ? WHERE vid = ?",
                         (day, json.dumps(snapshot, ensure_ascii=False, default=str), vid))
@@ -134,6 +147,21 @@ class ZoneRegistries:
             reg.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ?", (vid, old))
             absorbed.append(old)
         return vid, absorbed
+
+    def attach(self, key: str, vid: str, day: str) -> str | None:
+        zone = vid.split(":")[1]
+        got = self.own[zone].attach(key, vid, day)
+        if got:
+            return got
+        # The former id may sit in another zone's file: the alias is recorded in the zone of `vid`.
+        for db in [r.db for z, r in self.own.items() if z != zone] + self.others:
+            r = db.execute("SELECT vid FROM key WHERE src_key = ?", (key,)).fetchone()
+            if r and r[0] != vid:
+                reg = self.own[zone]
+                reg.db.execute("INSERT OR IGNORE INTO vn(vid, zone, created) VALUES (?, ?, ?)", (r[0], zone, day))
+                reg.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ? AND replaced_by IS NULL", (vid, r[0]))
+                return r[0]
+        return None
 
     def seen(self, vid: str, day: str, snapshot: dict) -> None:
         self.own[vid.split(":")[1]].seen(vid, day, snapshot)

@@ -188,3 +188,54 @@ def candidates(idx: Index, place: dict) -> list[dict]:
 def compute(places: list[dict], osm: dict) -> dict:
     idx = Index(osm)
     return {p["vid"]: c for p in places if (c := candidates(idx, p))}
+
+
+# A pin closer than this to a road's centre line lies on the roadway itself (half a typical width of that class).
+ON_ROAD_M = {"motorway": 10.0, "trunk": 8.0, "primary": 6.0, "secondary": 5.0, "tertiary": 4.0,
+             "motorway_link": 5.0, "trunk_link": 5.0, "primary_link": 4.0, "secondary_link": 4.0,
+             "tertiary_link": 3.5, "unclassified": 3.0, "residential": 3.0}
+RING_M = 6.0
+
+
+def pins_on_road(places: list[dict], osm: dict) -> dict:
+    """vid -> 'roundabout' (pin inside or on a roundabout) or 'carriageway' (pin on the roadway of a road), from
+    OSM geometry only. Generic rule, no per-place exception: such a pin is a geocoding or data error, and routing
+    to it ends in the middle of traffic. ODbL-derived: goes to the OSM layer."""
+    cell = 0.002
+    seg = defaultdict(list)
+    roads = [r for r in osm["roads"] if r["hw"] in ON_ROAD_M or r.get("junction") in ("roundabout", "circular")]
+    for ri, r in enumerate(roads):
+        pts = r["pts"]
+        for k in range(len(pts) - 1):
+            (la1, lo1), (la2, lo2) = pts[k], pts[k + 1]
+            for cy in range(int(min(la1, la2) / cell), int(max(la1, la2) / cell) + 1):
+                for cx in range(int(min(lo1, lo2) / cell), int(max(lo1, lo2) / cell) + 1):
+                    seg[(cy, cx)].append((ri, k))
+    out = {}
+    for p in places:
+        lat, lon = p["lat"], p["lon"]
+        xy = _xy(lat, lat, lon)
+        cy, cx = int(lat / cell), int(lon / cell)
+        hit = None
+        near = set()
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for ri, k in seg.get((cy + dy, cx + dx), []):
+                    near.add(ri)
+                    r = roads[ri]
+                    d, _ = _proj(xy, _xy(lat, *r["pts"][k]), _xy(lat, *r["pts"][k + 1]))
+                    ring = r.get("junction") in ("roundabout", "circular")
+                    if ring and d <= RING_M:
+                        hit = "roundabout"
+                    elif not ring and d <= ON_ROAD_M.get(r["hw"], 0.0) and hit is None:
+                        hit = "carriageway"
+        if hit != "roundabout":
+            for ri in near:
+                r = roads[ri]
+                if r.get("junction") in ("roundabout", "circular") and len(r["pts"]) > 3 and r["pts"][0] == r["pts"][-1]:
+                    if _inside(xy, [_xy(lat, *q) for q in r["pts"]]):
+                        hit = "roundabout"
+                        break
+        if hit:
+            out[p["vid"]] = hit
+    return out

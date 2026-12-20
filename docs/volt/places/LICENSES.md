@@ -22,6 +22,11 @@ ou un lien avec les données. Aucune obligation de partage à l'identique.
 **Apache-2.0 (enregistrements Foursquare dans Overture).** Usage commercial permis ; conserver la mention de
 licence et de copyright (NOTICE) avec les données redistribuées.
 
+**Licence Ouverte 2.0 (IGN BD ORTHO, positions relevées à la main).** Les positions et entrées de
+`verified_positions.tsv` ont été lues sur l'orthophoto IGN (WMS data.geopf.fr). Usage commercial permis ;
+mentionner la source « IGN, BD ORTHO » (dans `meta.sources` du cœur dès qu'un lieu en dépend). Aucune imagerie
+propriétaire n'a servi.
+
 **CC0 (AllThePlaces dans Overture).** Aucune obligation selon la licence affichée ; voir § 5 pour la réserve.
 Lignes d'attribution publiées par Overture (docs.overturemaps.org/attribution, lues le 20/12/2026) et recopiées
 dans `meta.sources` de chaque pack pour les fournisseurs présents : « Data from Meta. », « Data from Microsoft. »,

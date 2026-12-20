@@ -120,12 +120,15 @@ def _index(db, pid, p, label):
     for n in p["names"]:
         if n and fold(n) not in {fold(x) for x in names}:
             names.append(n)
+    brand_name = None
     if p.get("brand") and p["brand"] in brands():
         d = brands()[p["brand"]].display
         if fold(d) not in {fold(x) for x in names}:
             names.append(d)
+            brand_name = d
+    # Only the brand's own display name is labelled brand: a sign name from SIRENE is an alternative name.
     db.executemany("INSERT INTO name VALUES (?,?,?)",
-                   [(pid, "primary" if i == 0 else ("brand" if n == names[-1] and p.get("brand") and i else "alt"), n)
+                   [(pid, "primary" if i == 0 else ("brand" if n == brand_name else "alt"), n)
                     for i, n in enumerate(names)])
     folded = " | ".join(fold(n) for n in names)
     db.execute("INSERT INTO fts(rowid, names, city, cat) VALUES (?,?,?,?)",

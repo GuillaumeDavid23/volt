@@ -59,19 +59,19 @@ data class DataPackManifest(val country: String, val issuedAt: String, val files
          * kind are skipped (a newer server may offer more); files of a known kind are all kept, whatever their
          * schema: [DataPackPlan] decides what this app can read.
          */
-        fun parse(json: String): DataPackManifest {
+        fun parse(json: String, allowTestHost: Boolean = false): DataPackManifest {
             val root = requireNotNull(MiniJson.parse(json) as? Map<*, *>) { "manifest is not an object" }
             require((root["schema"] as? Number)?.toLong() == SCHEMA) { "unknown manifest schema ${root["schema"]}" }
             val files = root.list("files").mapNotNull { p ->
                 val m = requireNotNull(p as? Map<*, *>) { "file is not an object" }
-                DataPackKind.of(m["kind"] as? String)?.let { entry(it, m) }
+                DataPackKind.of(m["kind"] as? String)?.let { entry(it, m, allowTestHost) }
             }
             val ids = files.map { it.id }
             require(ids.size == ids.toSet().size) { "two files with the same id" }
             return DataPackManifest(root.string("country"), root.string("issued_at"), files)
         }
 
-        private fun entry(kind: DataPackKind, m: Map<*, *>): DataPackEntry {
+        private fun entry(kind: DataPackKind, m: Map<*, *>, allowTestHost: Boolean): DataPackEntry {
             val id = m.string("id")
             require(ID.matches(id) && id.startsWith(kind.id + "/")) { "bad id $id" }
             val zones = m.strings("zones")
@@ -94,7 +94,7 @@ data class DataPackManifest(val country: String, val issuedAt: String, val files
                 version = m.string("version"),
                 sourceDate = sourceDate,
                 generated = m["generated"] as? String ?: "",
-                url = https(m.string("url")),
+                url = https(m.string("url"), allowTestHost),
                 gzip = compression == "gzip",
                 size = size,
                 sha256 = sha(m["sha256"]),
@@ -107,8 +107,10 @@ data class DataPackManifest(val country: String, val issuedAt: String, val files
             )
         }
 
-        internal fun https(url: String): String {
-            require(url.startsWith("https://")) { "url must be https: $url" }
+        /** The emulator's host (10.0.2.2) is only for test builds: the local campaign of docs/volt/DATA_PACKS.md. */
+        internal fun https(url: String, allowTestHost: Boolean = false): String {
+            val ok = url.startsWith("https://") || (allowTestHost && url.startsWith("http://10.0.2.2:"))
+            require(ok) { "url must be https: $url" }
             return url
         }
 
@@ -156,7 +158,7 @@ data class DataCatalog(val issuedAt: String, val maps: MapsRelease?, val packs: 
     companion object {
         private val COUNTRY = Regex("^[A-Z]{2}$")
 
-        fun parse(json: String): DataCatalog = with(DataPackManifest) {
+        fun parse(json: String, allowTestHost: Boolean = false): DataCatalog = with(DataPackManifest) {
             val root = requireNotNull(MiniJson.parse(json) as? Map<*, *>) { "catalog is not an object" }
             require((root["schema"] as? Number)?.toLong() == DataPackManifest.SCHEMA) {
                 "unknown catalog schema ${root["schema"]}"
@@ -165,7 +167,12 @@ data class DataCatalog(val issuedAt: String, val maps: MapsRelease?, val packs: 
                 val countries = requireNotNull(m["countries"] as? Map<*, *>) { "missing maps.countries" }
                 val version = m.long("version")
                 require(version in 100_101..991_231) { "map version must be YYMMDD: $version" }
-                MapsRelease(version, m.string("source_date"), https(countries.string("url")), sha(countries["sha256"]))
+                MapsRelease(
+                    version,
+                    m.string("source_date"),
+                    https(countries.string("url"), allowTestHost),
+                    sha(countries["sha256"]),
+                )
             }
             val packs = root.list("packs").map { p ->
                 val m = requireNotNull(p as? Map<*, *>) { "pack manifest ref is not an object" }
@@ -173,7 +180,13 @@ data class DataCatalog(val issuedAt: String, val maps: MapsRelease?, val packs: 
                 require(COUNTRY.matches(country)) { "bad country $country" }
                 val roots = m.list("mwm_roots").filterIsInstance<String>()
                 require(roots.isNotEmpty()) { "$country has no mwm_roots" }
-                CountryManifestRef(country, roots, https(m.string("url")), sha(m["sha256"]), m.long("size"))
+                CountryManifestRef(
+                    country,
+                    roots,
+                    https(m.string("url"), allowTestHost),
+                    sha(m["sha256"]),
+                    m.long("size"),
+                )
             }
             require(packs.map { it.country }.toSet().size == packs.size) { "two manifests for one country" }
             DataCatalog(root.string("issued_at"), maps, packs)

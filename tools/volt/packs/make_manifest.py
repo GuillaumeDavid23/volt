@@ -99,7 +99,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("packs", nargs="+")
     a = ap.parse_args()
-    if not a.base_url.startswith("https://"):
+    # http://10.0.2.2:<port>/ = the host seen from the Android emulator, for the local test campaign only.
+    if not (a.base_url.startswith("https://") or a.base_url.startswith("http://10.0.2.2:")):
         sys.exit("base url must be https")
     with open(a.zones, encoding="utf-8") as f:
         zones = json.load(f)["zones"]

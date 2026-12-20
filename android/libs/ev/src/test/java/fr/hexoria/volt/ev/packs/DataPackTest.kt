@@ -58,6 +58,10 @@ class DataPackTest {
     @Test
     fun refusesPlainHttpDuplicatesAndFilesWithoutRegionAndSkipsUnknownKinds() {
         assertThrows { DataPackManifest.parse(manifest(file(url = "http://volt.hexoria.fr/x.gz"))) }
+        val local = manifest(file(url = "http://10.0.2.2:8788/x.gz"))
+        assertThrows { DataPackManifest.parse(local) }
+        assertEquals(1, DataPackManifest.parse(local, allowTestHost = true).files.size)
+        assertThrows { DataPackManifest.parse(manifest(file(url = "http://evil.example/x.gz")), allowTestHost = true) }
         assertThrows { DataPackManifest.parse(manifest(file(), file())) }
         assertThrows { DataPackManifest.parse(manifest(file(mwm = ""))) }
         assertThrows { DataPackManifest.parse(manifest(file(id = "places/FR-80"))) }

@@ -91,7 +91,7 @@ object VoltDataManager {
     fun catalogUrl(context: Context): String? {
         if (!BuildConfig.DEBUG) return null
         val url = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CATALOG_URL, "").orEmpty()
-        return url.trim().takeIf { it.startsWith("https://") || it.startsWith("http://10.0.2.2") }
+        return url.trim().takeIf { it.startsWith("https://") || it.startsWith("http://10.0.2.2:") }
     }
 
     fun setCatalogUrl(context: Context, url: String) =
@@ -161,9 +161,11 @@ object VoltDataManager {
     }
 
     private fun plan(context: Context, url: String): State {
-        val catalog = DataCatalog.parse(String(fetch(url, null), Charsets.UTF_8))
+        val catalog = DataCatalog.parse(String(fetch(url, null), Charsets.UTF_8), BuildConfig.DEBUG)
         val regions = mapRegions()
-        val manifests = catalog.manifestsFor(regions).map { DataPackManifest.parse(String(fetch(it.url, it.sha256))) }
+        val manifests = catalog.manifestsFor(regions).map {
+            DataPackManifest.parse(String(fetch(it.url, it.sha256)), BuildConfig.DEBUG)
+        }
         val installed = installed(context)
         val device = DataPackDevice(
             freeBytes = VoltPlacesStore.dir(context).usableSpace,

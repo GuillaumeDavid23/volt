@@ -33,3 +33,12 @@ document n'a jamais été publié et n'est plus lu.
 Reste à faire : branchement de l'écran « Cartes et données » (date par type de données, Wi-Fi seulement) et
 hébergement `/packs/` (accord requis), signature du manifeste à aligner sur celle des mises à jour
 ([UPDATES.md](UPDATES.md)) avant toute diffusion hors des testeurs.
+
+## Essai local (campagne émulateur)
+
+`tools/volt/packs/local_catalog.sh <zones.json> <pack.sqlite.gz>…` construit un manifeste FR et un catalogue (cartes
+absentes : le stockage d'Organic Maps garde son propre serveur) et les sert sur `http://10.0.2.2:8788/catalog.json`,
+l'hôte vu depuis l'émulateur Android. Dans un build de test, Réglages › Recherche hors ligne › « Mises à jour des
+données » : saisir cette adresse, Vérifier, puis Télécharger. Seuls les builds de test acceptent `http://10.0.2.2:`
+(manifeste, catalogue et `network_security_config` de debug) ; un build de production n'a aucune adresse de catalogue.
+`catalog.json` est écrit par `make_catalog.py` (lit le `manifest.json` signé des cartes publié par `voltmaps publish`).

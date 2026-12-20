@@ -11,7 +11,11 @@ import app.organicmaps.MwmActivity
  */
 object VoltMenuGrid {
     const val COLUMNS = 2
-    private const val TWO_COLUMNS_DP = 300f
+
+    // At 320 dp the captures showed « Téléchar-ger », « Enregi-strer », « Paramètr-es » split mid-word and « Cartes
+    // autour de (vous) » cut: a tile leaves ~64 dp of text. From 400 dp (S26 at its default zoom: 412) a tile leaves
+    // ~110 dp, enough for the longest single word of the menu.
+    private const val TWO_COLUMNS_DP = 400f
 
     @JvmStatic
     fun isGrid(arguments: Bundle?): Boolean = arguments?.getString("id") == MwmActivity.MAIN_MENU_ID

@@ -193,12 +193,18 @@ def attach_osm(places: list[dict], osm_pois: list[dict]) -> tuple[dict, list[dic
     return matched, extra
 
 
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
 def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None) -> dict:
     t0 = time.time()
     stats = {}
     recs = load_obs(work)
     stats["observations"] = dict(Counter(r["src"] for r in recs))
+    log("observations", stats["observations"])
     groups = cluster(recs)
+    log("groups", len(groups))
     stats["groups"] = len(groups)
     stats["t_cluster_s"] = round(time.time() - t0, 1)
     reg = Registry(os.path.join(work, "registry.sqlite"))
@@ -217,7 +223,9 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
     osm_data = None
     if osm_pkl and os.path.exists(osm_pkl):
         osm_data = pickle.load(open(osm_pkl, "rb"))
+        log("places", len(places), "attaching OSM")
         osm_matched, osm_extra = attach_osm(places, osm_data["pois"])
+        log("osm matched", len(osm_matched), "osm only", len(osm_extra))
         stats["osm"] = {"pois": len(osm_data["pois"]), "matched": len(osm_matched), "osm_only": len(osm_extra)}
     irve = duckdb.connect().execute(f"SELECT * FROM '{work}/irve_stations.parquet'").fetchdf().to_dict("records")
     commune_names = duckdb.connect().execute(f"SELECT * FROM '{work}/commune_names.parquet'").fetchdf().to_dict(
@@ -240,7 +248,9 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
             zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
             for o in zextra:
                 o["vid"], _ = reg.assign([o["src_id"]], z, day)
+            log(z, "core written, access points")
             acc = access_mod.compute(zp + zextra, osm_data) if osm_data else {}
+            log(z, "access points", len(acc))
             stats[z]["osm_layer"] = pack.write_osm(os.path.join(out, f"places-osm-{z}.sqlite"), z,
                                                    ZONE_MWM.get(z, []), zextra,
                                                    {v: o for v, o in osm_matched.items() if v in present}, acc,

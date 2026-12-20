@@ -1,0 +1,13 @@
+# To add inside the existing volt.hexoria.fr site block (not a new site). No query strings in logs.
+handle_path /places-api/* {
+	reverse_proxy voltnav-places-api-1:8080
+}
+log {
+	format filter {
+		request>uri query {
+			delete q
+			delete lat
+			delete lon
+		}
+	}
+}

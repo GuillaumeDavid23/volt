@@ -86,7 +86,9 @@ Attribut `pin_on_road` (fichier `places-osm`, `src = 'osm'`, depuis le 20/12/202
 chaussée (`carriageway`) ou sur un giratoire, anneau ou îlot central (`roundabout`). Règle générique, sans
 exception par établissement : distance du pin à l'axe d'une voie inférieure à sa demi-largeur type (autoroute
 10 m, voie express 8 m, primaire 6 m, secondaire 5 m, tertiaire 4 m, bretelles 3,5 à 5 m, desserte 3 m), ou pin
-à moins de 6 m d'un anneau, ou pin à l'intérieur d'un giratoire fermé. Usage : **ne jamais router directement à
+à moins de 6 m d'un anneau, ou pin à l'intérieur d'un giratoire fermé. Depuis q3d, la valeur vient du fichier du fil Maps
+(`build --pin-on-road`, propriétaire unique de la géométrie) : liste séparée par des virgules de `roundabout`,
+`carriageway`, `median` (entre deux chaussées opposées). Usage : **ne jamais router directement à
 un tel pin** ; prendre `parking_gate`, puis le meilleur autre candidat, sinon le pin avec l'avertissement
 « accès à vérifier ». Mesuré sur le cœur q3 80/62 (59 224 lieux) : 128 `roundabout`, 4 876 `carriageway`. Quick
 Abbeville est détecté `roundabout`. La règle `carriageway` sur les voies de desserte reste large (pins

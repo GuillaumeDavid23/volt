@@ -192,6 +192,45 @@ mention d'AllThePlaces dans les packs. Top 1 / top 5 / trouvés :
 Le corpus gelé est tiré d'OSM : la couche ODbL compense l'essentiel des lieux retirés, et le cœur seul perd
 0,7 point. Ces corpus ne mesurent donc pas bien la perte pour un utilisateur sans la couche OSM.
 
+## 2 quinquies. Variantes alpha / commerciale et corpus indépendant d'OSM (mesuré, 20/12 au soir)
+
+Packs q3c (`/mnt/project-files/places/2026-12-20-q3c/`) : `alpha` = toutes sources, `commercial` = sans
+AllThePlaces (`build --profile commercial`). Corpus `bench/indep_80_62.tsv` (650 recherches, gelé, agrégats
+seulement) : `dt` = DATAtourisme (Licence Ouverte, indépendant d'OSM **et** de toutes les sources du build),
+`sr` = établissements SIRENE créés depuis juin 2025 (indépendant d'OSM, pas du cœur), `ch` = enseignes SIRENE
+« enseigne + commune » (même réserve). Top 1 / top 5 / trouvés, cœur + couche OSM :
+
+| Corpus | alpha | commerciale |
+|---|---|---|
+| holdout (534) | 82,4 / 91,6 / 93,1 | 82,8 / 91,6 / 93,1 |
+| holdout, cœur seul | 60,3 / 70,4 / 71,5 | 59,7 / 69,7 / 70,8 |
+| dev (360) | 83,9 / 92,8 / 93,3 | 83,9 / 92,8 / 93,3 |
+| indépendant (650) | 69,5 / 76,6 / 77,4 | 69,8 / 76,8 / 77,4 |
+| … `dt` DATAtourisme (300) | 51,0 / 57,7 / 59,0 | 51,0 / 57,7 / 59,0 |
+| … `sr` commerces récents (200) | 87,0 / 91,0 / 91,0 | 87,5 / 91,0 / 91,0 |
+| … `ch` enseignes (150) | 83,3 / 95,3 / 96,0 | 84,0 / 96,0 / 96,0 |
+| indépendant, cœur seul | 69,1 / 75,2 / 76,0 | 69,1 / 75,1 / 75,7 |
+
+Lecture :
+- **Sans AllThePlaces, la recherche ne perd rien de mesurable**, y compris sur les enseignes et les commerces
+  récents : SIRENE couvre ces magasins. Les familles `sr` et `ch` viennent de SIRENE, donc c'est une borne basse
+  de la perte ; `dt` n'a pas d'enseignes nationales.
+- **La perte réelle est la précision du pin.** Sur les 2 619 lieux qui citent AllThePlaces, 1 542 disparaissent
+  (surtout distributeurs, consignes, agences sans enseigne SIRENE) et 1 077 restent ; parmi eux 294 bougent de
+  plus de 50 m et 424 de 10 à 50 m, et 687 retombent sur une position d'adresse (`pin = adresse`) au lieu du
+  bâtiment. Cela touche directement l'accès voiture (Carrefour Amiens et Liévin ont un bon pin grâce à ATP).
+- **Le corpus indépendant révèle un vrai trou** que les corpus tirés d'OSM cachaient : lieux touristiques
+  DATAtourisme (restaurants, hébergements, sites, commerces de l'office de tourisme) trouvés à 59 % seulement.
+  Piste : intégrer DATAtourisme (Licence Ouverte) comme source du cœur, à mesurer sur un autre tirage que ce
+  corpus gelé.
+
+**Pins sur le mauvais bâtiment (8 échecs d'accès du fil Maps, positions relevées sur orthophoto).** Règle
+générique essayée : « plus grand bâtiment commercial (≥ 1 500 m²) du parking client le plus proche ». Elle
+améliore 1 site (E.Leclerc Doullens 49 → 3 m), en dégrade 2 (Carrefour Amiens 38 → 67 m, Carrefour Liévin
+9 → 37 m), laisse les autres faux (Leroy Merlin Amiens : le pin est déjà dans le bâtiment voisin). **Non retenue.**
+Un bâtiment OSM nommé de l'enseigne n'existe que pour 2 sites sur 8. Les bonnes positions de grandes surfaces
+viennent surtout des localisateurs de magasins (AllThePlaces, ou les enseignes en direct via les partenariats).
+
 ## 3. France (estimé)
 
 Facteurs d'échelle 80/62 → France, mesurés sur les sources :

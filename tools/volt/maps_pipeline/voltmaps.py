@@ -10,7 +10,8 @@ Commands (see README.md):
   fetch      download or update the OSM extract (o5m)
   generate   build all zones, one zone, or a list of regions (resumable)
   validate   check a staged release before publication
-  publish    sign the manifest, upload, let the VPS verify and switch "current" atomically
+  manifest   write manifest.json of a validated version, to be signed outside the container
+  publish    check (or make) the signature, upload, let the VPS verify and switch "current" atomically
   rollback   serve the previous valid release again
   resources  print the CPUs/memory the pipeline will use (container limits included)
   run        fetch + generate + validate + publish, for cron/systemd; resumes an interrupted release
@@ -550,8 +551,10 @@ def cmd_validate(cfg, args, status):
     stage_dir = os.path.join(cfg["staging_dir"], version)
     regions = [f[:-4] for f in os.listdir(stage_dir) if f.endswith(".mwm")]
     prev = os.path.join(cfg["publish_dir"], "current") if cfg.get("publish_dir") else ""
-    problems = validate_release(stage_dir, prev, regions, cfg["max_size_change"],
-                                cfg.get("min_cross_mwm_bytes", 20000), cfg.get("cross_mwm_exempt", []))
+    # Never publish an incomplete version: every region of the regions file must be there.
+    problems = [f"{r}: region not generated" for r in region_names(cfg) if r not in regions]
+    problems += validate_release(stage_dir, prev, regions, cfg["max_size_change"],
+                                 cfg.get("min_cross_mwm_bytes", 20000), cfg.get("cross_mwm_exempt", []))
     problems += run_benches(cfg, stage_dir)
     with open(os.path.join(stage_dir, "..", f"validation-{version}.json"), "w") as f:
         json.dump({"version": version, "problems": problems, "regions": len(regions)}, f, indent=1)
@@ -663,20 +666,76 @@ def archive(cfg, stage_dir, version, status):
     return rc
 
 
-def cmd_publish(cfg, args, status):
-    version = args.version
+def validated(cfg, version):
+    """True when the version passed validate with no problem and nothing changed since."""
     stage_dir = os.path.join(cfg["staging_dir"], version)
     report = os.path.join(stage_dir, "..", f"validation-{version}.json")
     if not os.path.exists(report) or json.load(open(report))["problems"]:
-        status.event("publish_refused", version=version)
+        return False
+    newest = max((os.path.getmtime(os.path.join(stage_dir, f)) for f in os.listdir(stage_dir) if f.endswith(".mwm")),
+                 default=0)
+    return os.path.getmtime(report) >= newest
+
+
+def cmd_manifest(cfg, args, status):
+    """Writes manifest.json of a validated version, for a signature made outside the container
+    (pc/data_key.sh sign: the private key never enters it). A previous signature is removed."""
+    version = args.version
+    stage_dir = os.path.join(cfg["staging_dir"], version)
+    if not validated(cfg, version):
+        status.event("manifest_refused", version=version)
         return 4
     # zones.json (ISO zones <-> map regions, docs/volt/DATA_CONTRACT.md) travels with the maps it describes.
     zones_file = cfg.get("zones_file", os.path.join(os.path.dirname(os.path.abspath(__file__)), "zones.json"))
     if os.path.exists(zones_file):
         shutil.copyfile(zones_file, os.path.join(stage_dir, "zones.json"))
-    signed = write_signed_manifest(stage_dir, version, cfg.get("signing_key"),
-                                   {"osm_timestamp": cfg.get("_osm_timestamp") or osm_timestamp(cfg),
-                                    "generator": cfg.get("generator_commit")})
+    sig = os.path.join(stage_dir, "manifest.json.sig")
+    if os.path.exists(sig):
+        os.remove(sig)
+    write_signed_manifest(stage_dir, version, None, {"osm_timestamp": cfg.get("_osm_timestamp") or osm_timestamp(cfg),
+                                                     "generator": cfg.get("generator_commit")})
+    status.event("manifest", version=version)
+    print(os.path.join(stage_dir, "manifest.json"))
+    return 0
+
+
+def signed_problems(stage_dir, pubkey):
+    """Same checks as the VPS before it serves a version (vps/voltmaps_vps.py verify_release)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "vps"))
+    from voltmaps_vps import verify_release  # noqa: E402
+
+    return verify_release(stage_dir, pubkey)
+
+
+def cmd_publish(cfg, args, status):
+    version = args.version
+    stage_dir = os.path.join(cfg["staging_dir"], version)
+    if not validated(cfg, version):
+        status.event("publish_refused", version=version)
+        return 4
+    if cfg.get("signing_key"):
+        # Key available to the container (tests, servers without a separate signer).
+        rc = cmd_manifest(cfg, args, status)
+        man = os.path.join(stage_dir, "manifest.json")
+        signed = rc == 0 and subprocess.call(["openssl", "pkeyutl", "-sign", "-inkey", cfg["signing_key"], "-rawin",
+                                              "-in", man, "-out", man + ".sig"]) == 0
+    elif cfg.get("signing_pubkey") and not os.path.exists(os.path.join(stage_dir, "manifest.json.sig")):
+        # Two-step publication: write the manifest and stop; pc/data_key.sh signs it, then publish again.
+        cmd_manifest(cfg, args, status)
+        status.update(state="awaiting_signature", version=version)
+        status.event("awaiting_signature", version=version)
+        return 5
+    elif cfg.get("signing_pubkey"):
+        # Signed outside the container (pc/data_key.sh): the manifest must still describe the files exactly
+        # and carry a good signature, as the VPS will check.
+        problems = signed_problems(stage_dir, cfg["signing_pubkey"])
+        signed = not problems
+        if problems:
+            status.event("publish_refused_signature", version=version, problems=problems[:10])
+            return 4
+    else:
+        cmd_manifest(cfg, args, status)
+        signed = False
     if cfg.get("publish_remote") and not signed:
         status.event("publish_refused_unsigned", version=version)
         return 4
@@ -748,7 +807,7 @@ def cmd_due(cfg, args, status):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=os.environ.get("VOLTMAPS_CONFIG", DEFAULT_CONFIG))
-    ap.add_argument("command", choices=["plan", "fetch", "generate", "validate", "publish", "rollback", "run",
+    ap.add_argument("command", choices=["plan", "fetch", "generate", "validate", "manifest", "publish", "rollback", "run",
                                         "status", "resources", "due"])
     ap.add_argument("--zone", help="zone ids, comma separated")
     ap.add_argument("--regions", help="region names, comma separated (targeted build)")
@@ -774,7 +833,7 @@ def main(argv=None):
         return 0
     with Lock(os.path.join(cfg["state_dir"], "voltmaps.lock")):
         return {"fetch": cmd_fetch, "generate": cmd_generate, "validate": cmd_validate,
-                "publish": cmd_publish, "rollback": cmd_rollback, "run": cmd_run}[args.command](cfg, args, status)
+                "manifest": cmd_manifest, "publish": cmd_publish, "rollback": cmd_rollback, "run": cmd_run}[args.command](cfg, args, status)
 
 
 if __name__ == "__main__":

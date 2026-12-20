@@ -5,6 +5,8 @@
 #   /maps/<version>/<Region>.mwm       the maps
 #   /meta.json                         server list (METASERVER_URL), static: {"servers":["https://maps.example.fr/"]}
 #   /irve/current/...                  daily charging-station packs (irve_daily.py)
+#   /catalog.json(.sig)                signed catalogue -> catalog/current/ (voltmaps-vps activate-catalog)
+#   /packs/<CC>/manifest.json(.sig)    signed packs manifest -> packs/<CC>/current/ ; files immutable
 #   /zones.json                        ISO zones <-> map regions of the current version (docs/volt/DATA_CONTRACT.md)
 maps.example.fr {
 	root * /srv/voltmaps/publish
@@ -16,9 +18,19 @@ maps.example.fr {
 		file_server
 	}
 	rewrite /zones.json /current/zones.json
+	rewrite /catalog.json /catalog/current/catalog.json
+	rewrite /catalog.json.sig /catalog/current/catalog.json.sig
+	@packs_manifest path_regexp pm ^/packs/([A-Z]{2})/manifest\.json(\.sig)?$
+	rewrite @packs_manifest /packs/{re.pm.1}/current/manifest.json{re.pm.2}
+	@packs_files path_regexp ^/packs/[A-Z]{2}/(addresses|places|chargers)/
+	header @packs_files Cache-Control "public, max-age=31536000, immutable"
+	@releases_dirs path_regexp ^/(packs/[A-Z]{2}|catalog)/releases/
+	respond @releases_dirs 404
 	header /zones.json Cache-Control "no-cache"
 	header /data_version.json Cache-Control "no-cache"
 	header /current.json Cache-Control "no-cache"
+	header /catalog.json* Cache-Control "no-cache"
+	header /packs/*/manifest.json* Cache-Control "no-cache"
 	header /irve/current.json Cache-Control "no-cache"
 	encode zstd gzip
 	file_server

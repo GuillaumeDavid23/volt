@@ -155,6 +155,53 @@ class PublishTest(unittest.TestCase):
             self.assertEqual(manifest["version"], "261225")
             self.assertIn("A.mwm", manifest["files"])
 
+    def test_external_signature_two_steps(self):
+        import subprocess
+        import types
+
+        with tempfile.TemporaryDirectory() as d:
+            key, pub = os.path.join(d, "k.pem"), os.path.join(d, "k.pub")
+            subprocess.check_call(["openssl", "genpkey", "-algorithm", "ed25519", "-out", key])
+            subprocess.check_call(["openssl", "pkey", "-in", key, "-pubout", "-out", pub])
+            st = os.path.join(d, "staging", "261220")
+            os.makedirs(st)
+            open(os.path.join(st, "A.mwm"), "w").write("a")
+            open(os.path.join(d, "zones.json"), "w").write("{}")
+            cfg = {"staging_dir": os.path.join(d, "staging"), "state_dir": d, "publish_dir": os.path.join(d, "pub"),
+                   "keep_releases": 2, "signing_pubkey": pub, "zones_file": os.path.join(d, "zones.json")}
+            args = types.SimpleNamespace(version="261220")
+            status = voltmaps.Status(os.path.join(d, "status.json"))
+            # Not validated: refused.
+            self.assertEqual(voltmaps.cmd_publish(cfg, args, status), 4)
+            json.dump({"problems": []}, open(os.path.join(d, "staging", "validation-261220.json"), "w"))
+            # Validated, not signed yet: manifest written, publication waits.
+            self.assertEqual(voltmaps.cmd_publish(cfg, args, status), 5)
+            man = os.path.join(st, "manifest.json")
+            self.assertIn("zones.json", json.load(open(man))["files"])
+            subprocess.check_call(["openssl", "pkeyutl", "-sign", "-inkey", key, "-rawin", "-in", man,
+                                   "-out", man + ".sig"])
+            # A file changed after the signature: refused by the signature check.
+            open(os.path.join(st, "zones.json"), "w").write("{} ")
+            self.assertEqual(voltmaps.cmd_publish(cfg, args, status), 4)
+            open(os.path.join(st, "zones.json"), "w").write("{}")
+            # A map changed after validation: validate again before publishing.
+            open(os.path.join(st, "A.mwm"), "w").write("a")
+            os.utime(os.path.join(d, "staging", "validation-261220.json"), (1, 1))
+            self.assertEqual(voltmaps.cmd_publish(cfg, args, status), 4)
+            os.utime(os.path.join(d, "staging", "validation-261220.json"))
+            self.assertEqual(voltmaps.cmd_publish(cfg, args, status), 0)
+            self.assertEqual(os.readlink(os.path.join(d, "pub", "current")), os.path.join("releases", "261220"))
+
+    def test_validated_needs_a_report_newer_than_the_maps(self):
+        with tempfile.TemporaryDirectory() as d:
+            st = os.path.join(d, "staging", "261220")
+            os.makedirs(st)
+            rep = os.path.join(d, "staging", "validation-261220.json")
+            json.dump({"problems": []}, open(rep, "w"))
+            open(os.path.join(st, "A.mwm"), "w").write("a")
+            os.utime(rep, (1, 1))
+            self.assertFalse(voltmaps.validated({"staging_dir": os.path.join(d, "staging")}, "261220"))
+
 
 class StatusTest(unittest.TestCase):
     def test_status_and_events(self):

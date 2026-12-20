@@ -11,6 +11,12 @@ Nothing is ever served before it is verified:
   verify [<version>]  re-check a release (default: current); exit 1 if it is broken
   list                releases, marks valid/broken/current
   prune               keep the newest N valid releases (default 3), never the current one
+  activate-packs CC ID  verify packs/CC/releases/ID[.partial]/manifest.json (signature, every file listed,
+                      size + SHA-256, URL inside packs/CC/) then switch packs/CC/current; prune files
+                      that no kept manifest lists
+  activate-catalog ID verify catalog/releases/ID[.partial]/catalog.json and that everything it points to
+                      is what is served now (current maps, zones.json, current manifest of each country)
+  rollback-packs CC | rollback-catalog
 
 Layout under ROOT (default /srv/voltmaps/publish, served read-only by the web server):
 
@@ -87,9 +93,151 @@ def verify_release(rel_dir, pubkey):
     return problems
 
 
+# ------------------------------------------------------------------ packs and catalogue (DATA_CONTRACT.md)
+# packs/<CC>/<kind>/<file>              immutable files, name = content + version, uploaded once (no duplicate)
+# packs/<CC>/releases/<id>/manifest.json(.sig)   one signed manifest per publication
+# packs/<CC>/current -> releases/<id>   served as /packs/<CC>/manifest.json(.sig)
+# catalog/releases/<id>/catalog.json(.sig), catalog/current   served as /catalog.json(.sig)
+# <id> = 14 digits (YYYYMMDDhhmmss of issued_at). A catalogue is only activated when everything it points
+# to is what clients read right now: current maps version, zones.json, current manifest of each country.
+
+def signature_problems(path, pubkey):
+    if not os.path.exists(path) or not os.path.exists(path + ".sig"):
+        return [os.path.basename(path) + " or its signature missing"]
+    return [] if verify_signature(path, path + ".sig", pubkey) else ["bad signature of " + os.path.basename(path)]
+
+
+def url_to_path(root, base_url, url):
+    """Local file behind one of our URLs, None when the URL is not ours or escapes the tree."""
+    if not url.startswith(base_url):
+        return None
+    rel = url[len(base_url):]
+    if not rel or rel.startswith("/") or ".." in rel.split("/") or "\\" in rel:
+        return None
+    if rel.startswith("maps/"):  # served from releases/ by the web server (voltmaps.caddy)
+        rel = "releases/" + rel[len("maps/"):]
+    elif rel == "zones.json":
+        rel = "current/zones.json"
+    elif rel.startswith("packs/") and rel.endswith("/manifest.json") and rel.count("/") == 2:
+        rel = rel[: -len("manifest.json")] + "current/manifest.json"
+    return os.path.join(root, rel)
+
+
+def verify_packs(root, country, rel_dir, pubkey, base_url):
+    man = os.path.join(rel_dir, "manifest.json")
+    problems = signature_problems(man, pubkey)
+    if problems:
+        return problems
+    m = json.load(open(man))
+    if m.get("schema") != 2 or m.get("country") != country:
+        return [f"manifest schema/country {m.get('schema')}/{m.get('country')}"]
+    seen = set()
+    for f in m.get("files", []):
+        fid, url = f.get("id"), f.get("url", "")
+        if fid in seen:
+            problems.append(f"{fid}: duplicate id")
+        seen.add(fid)
+        path = url_to_path(root, base_url, url)
+        if not path or not path.startswith(os.path.join(root, "packs", country) + os.sep) or "/releases/" in path:
+            problems.append(f"{fid}: url outside packs/{country}/")
+        elif not os.path.isfile(path):
+            problems.append(f"{fid}: file missing")
+        elif os.path.getsize(path) != f.get("size") or sha256(path) != f.get("sha256"):
+            problems.append(f"{fid}: size or sha256 mismatch")
+    return problems
+
+
+def verify_catalog(root, rel_dir, pubkey, base_url):
+    cat = os.path.join(rel_dir, "catalog.json")
+    problems = signature_problems(cat, pubkey)
+    if problems:
+        return problems
+    c = json.load(open(cat))
+    if c.get("schema") != 2:
+        return [f"catalog schema {c.get('schema')}"]
+    current = os.path.join(root, "current")
+    cur = os.path.basename(os.readlink(current)) if os.path.islink(current) else None
+    maps = c.get("maps") or {}
+    if str(maps.get("version")) != str(cur):
+        problems.append(f"maps version {maps.get('version')} is not the current one ({cur})")
+    refs = [("maps countries", (maps.get("countries") or {}))] + [("zones", c.get("zones") or {})]
+    refs += [("packs " + str(p.get("country")), p) for p in c.get("packs", [])]
+    for what, ref in refs:
+        path = url_to_path(root, base_url, ref.get("url", ""))
+        if not path or not os.path.isfile(path):
+            problems.append(f"{what}: {ref.get('url')} not served")
+        elif sha256(path) != ref.get("sha256") or ("size" in ref and os.path.getsize(path) != ref["size"]):
+            problems.append(f"{what}: sha256 or size differs from what is served")
+    return problems
+
+
+class Channel:
+    """Signed documents with releases/<id>/ + an atomic "current" link (packs of a country, catalogue)."""
+
+    def __init__(self, srv, path, doc, verify):
+        self.srv, self.path, self.doc, self.verify = srv, path, doc, verify
+        self.releases = os.path.join(path, "releases")
+
+    def current(self):
+        link = os.path.join(self.path, "current")
+        return os.path.basename(os.readlink(link)) if os.path.islink(link) else None
+
+    def switch(self, rid):
+        tmp = os.path.join(self.path, ".current.tmp")
+        if os.path.lexists(tmp):
+            os.remove(tmp)
+        os.symlink(os.path.join("releases", rid), tmp)
+        os.replace(tmp, os.path.join(self.path, "current"))
+
+    def activate(self, rid, label):
+        partial, final = os.path.join(self.releases, rid + ".partial"), os.path.join(self.releases, rid)
+        src = partial if os.path.isdir(partial) else final
+        if not os.path.isdir(src):
+            self.srv.event("activate_refused", what=label, id=rid, problems=["not uploaded"])
+            return 2
+        problems = self.verify(src)
+        if problems:
+            self.srv.event("activate_refused", what=label, id=rid, problems=problems[:20])
+            return 3
+        if src == partial:
+            if os.path.isdir(final):
+                shutil.rmtree(final)
+            os.rename(partial, final)
+        previous = self.current()
+        self.switch(rid)
+        self.srv.event("activated", what=label, id=rid, previous=previous)
+        self.prune(label)
+        return 0
+
+    def rollback(self, label):
+        cur = self.current()
+        for rid in sorted((r for r in os.listdir(self.releases) if not r.endswith(".partial") and r < (cur or "")),
+                          reverse=True):
+            if not self.verify(os.path.join(self.releases, rid)):
+                self.switch(rid)
+                self.srv.event("rolled_back", what=label, id=rid, from_id=cur)
+                return 0
+        self.srv.event("rollback_impossible", what=label, current=cur)
+        return 5
+
+    def kept(self):
+        rels = sorted(r for r in os.listdir(self.releases) if not r.endswith(".partial"))
+        keep = set(rels[-self.srv.keep:])
+        if self.current():
+            keep.add(self.current())
+        return rels, keep
+
+    def prune(self, label):
+        rels, keep = self.kept()
+        for r in rels:
+            if r not in keep:
+                shutil.rmtree(os.path.join(self.releases, r), ignore_errors=True)
+                self.srv.event("pruned", what=label, id=r)
+
+
 class Server:
-    def __init__(self, root, pubkey, keep):
-        self.root, self.pubkey, self.keep = root, pubkey, keep
+    def __init__(self, root, pubkey, keep, base_url="https://volt.hexoria.fr/"):
+        self.root, self.pubkey, self.keep, self.base_url = root, pubkey, keep, base_url
         self.releases = os.path.join(root, "releases")
         self.state = os.path.join(root, "state")
         os.makedirs(self.releases, exist_ok=True)
@@ -188,6 +336,34 @@ class Server:
         self.event("verify", version=version or self.current(), problems=problems[:20])
         return 1 if problems else 0
 
+    def packs(self, country):
+        path = os.path.join(self.root, "packs", country)
+        os.makedirs(os.path.join(path, "releases"), exist_ok=True)
+        return Channel(self, path, "manifest.json",
+                       lambda d: verify_packs(self.root, country, d, self.pubkey, self.base_url))
+
+    def catalog(self):
+        path = os.path.join(self.root, "catalog")
+        os.makedirs(os.path.join(path, "releases"), exist_ok=True)
+        return Channel(self, path, "catalog.json", lambda d: verify_catalog(self.root, d, self.pubkey, self.base_url))
+
+    def prune_pack_files(self, country):
+        """Files of a country no kept manifest lists any more (kept = the last N publications)."""
+        ch = self.packs(country)
+        _, keep = ch.kept()
+        used = set()
+        for r in keep:
+            m = json.load(open(os.path.join(ch.releases, r, "manifest.json")))
+            used.update(url_to_path(self.root, self.base_url, f["url"]) for f in m.get("files", []))
+        for dirpath, dirnames, files in os.walk(ch.path):
+            dirnames[:] = [x for x in dirnames if x != "releases"]
+            for f in files:
+                p = os.path.join(dirpath, f)
+                if p not in used and not f.startswith("."):
+                    os.remove(p)
+                    self.event("pruned_file", country=country, file=os.path.relpath(p, ch.path))
+        return 0
+
     def list(self):
         cur = self.current()
         for v in sorted(os.listdir(self.releases)):
@@ -198,21 +374,40 @@ class Server:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["activate", "rollback", "verify", "list", "prune"])
-    ap.add_argument("version", nargs="?")
+    ap.add_argument("command", choices=["activate", "rollback", "verify", "list", "prune", "activate-packs",
+                                        "rollback-packs", "activate-catalog", "rollback-catalog"])
+    ap.add_argument("version", nargs="?", help="YYMMDD for maps; country code for packs; id for the catalogue")
+    ap.add_argument("id", nargs="?", help="activate-packs: publication id (14 digits)")
     ap.add_argument("--root", default=os.environ.get("VOLTMAPS_ROOT", DEFAULT_ROOT))
     ap.add_argument("--pubkey", default=os.environ.get("VOLTMAPS_PUBKEY", "/etc/voltmaps/release_ed25519.pub"))
     ap.add_argument("--keep", type=int, default=int(os.environ.get("VOLTMAPS_KEEP", "3")))
+    ap.add_argument("--base-url", default=os.environ.get("VOLTMAPS_BASE_URL", "https://volt.hexoria.fr/"))
     args = ap.parse_args(argv)
-    if args.version and (not args.version.isdigit() or len(args.version) != 6):
+    rid_ok = lambda v: bool(v) and v.isdigit() and len(v) == 14  # noqa: E731
+    if args.command in ("activate", "verify") and args.version and (not args.version.isdigit() or len(args.version) != 6):
         sys.exit("version must be YYMMDD")
-    srv = Server(args.root, args.pubkey, args.keep)
+    if args.command.endswith("-packs") and not (args.version and len(args.version) == 2 and args.version.isupper()):
+        sys.exit("packs need a country code (FR)")
+    if args.command == "activate-packs" and not rid_ok(args.id):
+        sys.exit("activate-packs needs an id of 14 digits")
+    if args.command == "activate-catalog" and not rid_ok(args.version):
+        sys.exit("activate-catalog needs an id of 14 digits")
+    srv = Server(args.root, args.pubkey, args.keep, args.base_url)
     with open(os.path.join(srv.state, "lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if args.command == "activate":
             if not args.version:
                 sys.exit("activate needs a version")
             return srv.activate(args.version)
+        if args.command == "activate-packs":
+            rc = srv.packs(args.version).activate(args.id, "packs " + args.version)
+            return rc or srv.prune_pack_files(args.version)
+        if args.command == "rollback-packs":
+            return srv.packs(args.version).rollback("packs " + args.version)
+        if args.command == "activate-catalog":
+            return srv.catalog().activate(args.version, "catalog")
+        if args.command == "rollback-catalog":
+            return srv.catalog().rollback("catalog")
         if args.command == "rollback":
             return srv.rollback()
         if args.command == "verify":

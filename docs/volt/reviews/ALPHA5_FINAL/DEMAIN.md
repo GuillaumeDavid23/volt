@@ -1,0 +1,28 @@
+# Après la génération des cartes : ordre de marche pour l'APK Alpha 5
+
+Tout ce qui suit se fait sur le PC de Guillaume (session Remote Control), **après** la fin de la génération France
+(`validate.done` présent, aucune génération en cours), une étape lourde à la fois, jamais l'émulateur en même temps
+qu'une compilation. Scripts dans `tools/volt/alpha5/`, outils Maps dans `tools/volt/maps_pipeline/pc/`.
+
+| # | Étape | Commande | Durée estimée | Sortie | Condition de passage |
+|---|---|---|---|---|---|
+| 0 | Fil Maps : zone 18 (Seine-Saint-Denis + Saint-Nazaire) | `git -C /mnt/wsl/voltmaps/src/volt pull --ff-only` (≥ 936ecd15), `rm /mnt/wsl/voltmaps/night/{image,validate,generate}.done`, `night.sh start` (mêmes variables) | nuit | cartes 261220 complètes | — |
+| 1 | Fil Maps : validation France | `tools/volt/maps_pipeline/pc/validate_france.sh 261220 [référence]` | ~1-2 h | `night/checks-261220/SUMMARY.txt` | Tous les cas permanents OK (Quick Abbeville, Lidl Hesdin 4 directions), 23 trajets réels |
+| 2 | Clé Ed25519 « données » | `data_key.sh` du fil Maps (DPAPI, jamais dans Git, journaux ni VPS) | 10 min | clé publique dans `android/app/src/main/assets/volt/data-keys/` | Guillaume présent ; sauvegarde NAS chiffrée |
+| 3 | Rejeu du planificateur avant/après | `tools/volt/alpha5/rejeu_planificateur.sh <travail>` (4.5.3 contre tête) | ~2 × 65 min au 1er passage | `alpha5-rejeu/comparaison.txt` | Les 5 anciens `ROUTE_FAILED` aboutissent ou sont expliqués ; aucune arrivée > 20 % après recharge sans cause ; passes de plan et durées comparées |
+| 4 | Build complet arm64 + x86_64 | `tools/volt/alpha5/build_apk.sh <sortie> x86_64` puis `… arm64` | ~40 min chacun | APK + .so non dépouillée + SHA256SUMS | Tests, ktlint, detekt verts ; `release_guard verify-apk` OK |
+| 5 | Données de l'émulateur | Packs BAN 80/62 (`/mnt/project-files/alpha5/packs/`), Places q3f alpha (`/mnt/project-files/places/2026-12-20-q3f/alpha/`, registre gardé), cartes 261220 du test | 10 min | — | SHA-256 vérifiés |
+| 6 | Campagne émulateur unique (x86_64) | Protocole [ECRANS.md](ECRANS.md) §3 + parcours Maestro existants | ~3 h | captures avant/après, logcat, rapport | 0 plantage, 0 ANR ; écarts notés |
+| 7 | Corrections de la campagne | Une vague, puis rebuild de l'étape 4 seulement | — | — | Pas de nouvelle campagne complète : seuls les écrans corrigés sont repassés |
+| 8 | APK de référence | `build_apk.sh <sortie>` (arm64) | ~40 min | `VoltNav-ALPHA5-<commit>-arm64.apk` | Rapport, PROJECT_STATUS, [VERSIONS.md](VERSIONS.md) à jour |
+| 9 | Hébergement des cartes et packs sur le VPS | `voltmaps_vps.py` (fil Maps) | — | `/maps/`, `/packs/` | **Accord explicite de Guillaume** au moment du déploiement, télémétrie intacte |
+
+## Ce qui reste conditionné
+
+- Recherche sur la France entière : le banc `volt_search_bench` n'est pas construit sur le PC. Soit le construire
+  dans WSL (`cmake --build <build> --target volt_search_bench`, ~30 min), soit copier quelques cartes 261220 dans
+  le cloud. Mesure du S26 pendant l'essai ([PROTOCOLE_S26_E208.md](PROTOCOLE_S26_E208.md) §2).
+- Les packs BAN et Places ne sont **pas** dans l'APK (seul l'index national l'est, 4,5 Mo) : sur le S26, ils
+  s'installent par « Recherche hors ligne » → Importer, ou par le catalogue une fois hébergé.
+- Le patch de routage du fil Maps (`routage-increment-10de5f2a.patch`) est **déjà dans la branche** (fd3809bd,
+  4.5.3) : rien à intégrer. `ComputeAccess` aussi (a3878e9f).

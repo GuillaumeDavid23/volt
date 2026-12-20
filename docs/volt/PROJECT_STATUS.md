@@ -1,6 +1,6 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 19/12/2026 15h20 (Paris), Alpha 4.5.2 avec routage.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 20/12/2026 (nuit, Paris), Alpha 4.5.3 précision énergétique.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
@@ -10,7 +10,8 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 | | |
 |---|---|
-| Version de référence | **Alpha 4.5.2** : commit `4510f5c6` = `843edd66` + 2 correctifs d'énergie issus des trajets réels (altitudes des cartes chargées pour le calcul d'énergie des trajets en voiture, sans changer l'itinéraire choisi ; capacité OBD2 validée seulement si elle recoupe l'énergie mesurée V×I) ; `843edd66` = `36b94db2` + 2 correctifs de la campagne émulateur + client de mises à jour privées ; `36b94db2` = 4.5.1 `8f9910dc` (D2/D6) + reconnexion OBD2 (PR 73) + routage C++ du fil Maps (PR 70 `cca3b048`), branche `claude/project-thread-gm7j0x` (PR 69) |
+| Version candidate | **Alpha 4.5.3** (précision énergétique) : commit `a92c1cbc` = `4510f5c6` + moteur `energy-2.1` (pertes de transmission à faible charge calées sur le WLTP officiel, rendement 0,89, chauffage e-208 « inconnu »), U × I e-208 toutes les 2 s avec incertitude, prévision en roulant fondée sur le niveau OBD2 fin, apprentissage versionné avec confiance et réinitialisation (Garage > Modifier), bandes sans double comptage, arrivée affichée stable, trajet de télémétrie clos garé près de l'arrivée, Energy lab « (SIMULATED) ». APK `VoltNav-ALPHA453-a92c1cbc-arm64.apk`, versionCode 30508320, SHA-256 `4ef3c0b8583dcf3bed469a802bc566e3619788c26e890da4e33e1ed59134bb1d`, même certificat que la 4.5.2 (installable par-dessus), natif identique à 4510f5c6 (Build ID `25d8755d…`, pas de changement C++). Tests : 1448 JVM/Robolectric (ev + app + car) verts, ktlint/detekt verts, `release_guard verify-apk` OK. Campagne émulateur : voir §5. Rapport : `docs/volt/reviews/PRECISION_ENERGIE_453.md` ; essai : `docs/volt/TERRAIN_ALPHA453.md` |
+| Retour arrière | **Alpha 4.5.2** : commit `4510f5c6` = `843edd66` + 2 correctifs d'énergie issus des trajets réels (altitudes des cartes chargées pour le calcul d'énergie des trajets en voiture, sans changer l'itinéraire choisi ; capacité OBD2 validée seulement si elle recoupe l'énergie mesurée V×I) ; `843edd66` = `36b94db2` + 2 correctifs de la campagne émulateur + client de mises à jour privées ; `36b94db2` = 4.5.1 `8f9910dc` (D2/D6) + reconnexion OBD2 (PR 73) + routage C++ du fil Maps (PR 70 `cca3b048`), branche `claude/project-thread-gm7j0x` (PR 69) |
 | APK de référence | `VoltNav-ALPHA452-4510f5c6-arm64.apk`, versionCode 30507978, SHA-256 `3f936e34894db9a48a3c9c200d47688c6f5a113f644dfacd2af843dfad26a249` (fichiers du projet, `alpha45/integration/apk/` ; 843edd66 et 36b94db2 dans `obsoletes/`). Natif recompilé de zéro (changement C++ `routing_manager.cpp`) : `liborganicmaps.so` Build ID `25d8755d…`, version non strippée à côté de l'APK. Tests : 1431 JVM/Robolectric (ev + app + car) verts, 0 échec. `release_guard verify-apk` OK. Analyse énergie : `docs/volt/reviews/TERRAIN_ENERGIE_19DEC.md` |
 | Versions précédentes | 4.5.2 sans routage `b3cc9295` (vc 30507697, SHA-256 `5dc1bee5…cf36`) et 4.5.1 `8f9910dc` (vc 30507590) : rangées dans `obsoletes/`. Aucune pré-release GitHub publiée pour elles |
 | Branche d'intégration | `claude/project-thread-gm7j0x` : toute correction finalisée y entre ; une seule APK de référence par version |
@@ -25,7 +26,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 | Interface A3 hybride | Accueil, recherche, fiche lieu, préparation, comparaison, chronologie, guidage, recharge, garage, réglages, dialogues ; finition 4.5.1 + stabilisation | D T ; E partiel (campagnes Alpha 4) ; A sur 89449aa6 seulement |
 | Routage C++ (fil Maps) | Demi-tours au bout des terre-pleins (120 s) et dans les brèches (40 s), fin du CHECK de directions_engine, 3 meilleurs candidats longue distance, détour borné du profil intelligent (non par défaut) | D T (routing_tests) ; banc bureau ; E et V à faire (Abbeville nord, trajet > 300 km) |
 | Planificateur électrique | Arrêts, réserve souhaitée / stricte, choix Hesdin (deux boutons), D2 (détours revérifiés à chaque plan), D6 (tolérance 0,5 point) | D T ; banc moteur réel (420 combinaisons) |
-| Énergie | Modèle energy-2.0, profils e-208 2020 et Kona 48 kWh sourcés, météo MET Norway, comparaison départ / arrivée (labo, debug) | D T ; V à faire |
+| Énergie | Modèle energy-2.1 (4.5.3), profils e-208 2020 et Kona 48 kWh sourcés et calés sur le WLTP, météo MET Norway, apprentissage par véhicule avec confiance et réinitialisation, comparaison départ / arrivée (labo, debug) | D T ; rejoué sur 3 trajets réels (optimiste de 1,4 à 2,4 points) ; V à faire |
 | OBD2 | Assistant 3 étapes, tableau de bord, décodeur e-208, lecture seule ; reconnexion automatique (4.5.2) | D T ; A partiel (Vgate 17/12) ; reconnexion : essai S26 à faire |
 | Confidentialité Play | PR 72 : éditeur OSM retiré, HTTPS, config distante, météo facultative, politique dans Réglages | D T ; capture réseau réelle à faire |
 | Télémétrie de test | Serveur VPS https://volt.hexoria.fr/telemetrie/, rapports de plantage | En service, bout en bout validé sur S26 le 18/12 ; contrôlée après la mise en ligne du site (19/12 14h06 UTC) ; premier envoi réel du S26 depuis la bascule à confirmer |
@@ -68,6 +69,8 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 ## 5. Tests réalisés et validations terrain restantes
 
+- Alpha 4.5.3 (20/12, nuit) : 1448 tests verts ; rejeu des trajets réels (Quick Abbeville → Boufflers : −3,8 → −2,4 points ; Hesdin reconstitué : −2,4 → −1,4 ; trajet court partiel : +0,1 → +0,5) ; contrôles WLTP et références publiées verts. Objectifs (médiane < 2 points, 90 % < 4) **non mesurables** sur 3 trajets. Campagne émulateur groupée sur le PC : en cours au moment de l'écriture (résultat ajouté ici à la fin).
+
 - Campagne émulateur 4.5.2 sur 4510f5c6 (PC, 19/12 soir, x86_64) : 6 parcours + bouton Stop + recalcul hors itinéraire réussis avec les deux moteurs, aucun échec ; flows Maestro adaptés relus (4 contrôles affaiblis rétablis, moteur VoltNav prouvé par le journal). Altitudes : Amiens centre → La Flèche 87-92 s (avant 87-89 s), pic mémoire 648-657 Mo (avant 641-651), itinéraire identique. Ouverts : écran Energy lab affiche MEASURED_ENERGY en simulation (outil debug, non validé), seuil 300 km à vol d'oiseau (3 recherches ~30 s en dessous) = piste de vitesse, temps/mémoire S26 à mesurer.
 - Campagne émulateur 4.5.2 (PC, 19/12, APK 36b94db2 recompilée x86_64) : 6 parcours (garage, trajet, trajet avec recharge, OBD2 simulé, recharge, changement de moteur) + recalcul hors itinéraire réussis, aucun plantage ; 2 défauts corrigés (843edd66) ; non concluant : temps réels (à chronométrer sur S26 : Amiens → La Flèche), cartes Oise/Eure-et-Loir absentes de l'émulateur, borne changée après redémarrage (53 → 58 min, à reproduire). Flows Maestro adaptés à la 4.5 sur le PC (patch non commité).
 - Tests automatiques : 1413 (libs/ev, app Robolectric, libs/car) verts sur b3cc9295 (Kotlin identique dans 36b94db2) ; routing_tests complet vert sur 36b94db2 ; ktlint et detekt verts.
@@ -77,6 +80,9 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 ## 6. Décisions en attente de Guillaume
 
+- **Pompe à chaleur de la e-208** : oui ou non (les sources se contredisent ; environ 1 point d'écart par trajet en hiver).
+- Saisie de la charge (passagers, bagages) dans la 4.6 : facteur absent du modèle.
+
 - D3 (réserve par tronçon au lieu du relèvement global) et D5 (seuil de l'appoint final, touche Hesdin) : changements d'algorithme.
 - Clé privée : créée sur son PC le 19/12 (secrets protégés DPAPI, sauvegarde AES-256 testée, copie NAS) ; il recopie les 4 secrets dans son gestionnaire à son retour (seule action physique), puis bascule par version pont. Accord de principe pour héberger les mises à jour sur le VPS (`/srv/voltnav-updates`).
 - Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@volt.hexoria.fr, empreintes de signature pour `assetlinks.json`.
@@ -85,7 +91,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 ## 7. Feuille de route
 
-1. Alpha 4.5.2 avec routage : campagne émulateur unique (carte réelle, Abbeville nord, > 300 km) et essais S26 / voiture (`TERRAIN_ALPHA452.md`).
+1. Alpha 4.5.3 : essais S26 / e-208 (`TERRAIN_ALPHA453.md` + blocs OBD2/AA de `TERRAIN_ALPHA452.md`), une dizaine de trajets mesurés avant de juger la précision ; recouper la capacité par U × I à 2 s.
 2. Site : relecture des pages légales en ligne, captures 4.5.1, puis démonstrateur régénéré avec D2.
 3. Capture réseau et dossier Play interne (proches).
 4. Planificateur : D4 puis D3 / D5 selon arbitrage ; intégration des correctifs moteur éprouvés transmis par le fil Maps.

@@ -460,7 +460,7 @@ object VoltTelemetryHost {
         // Exits from before the consent stay on the phone.
         val start = maxOf(prefs.exitWatermarkMs, consentSinceMs)
         val exits = files.sortedBy { it.name }
-            .mapNotNull { readOrNull(it)?.let(ExitFiles::parse) }
+            .mapNotNull { f -> readOrNull(f)?.let { ExitFiles.parse(it, f.name.removeSuffix(".txt")) } }
             .filter { (it["exit_ms"] as Long) > start }
         val journal = VoltTelemetry.previousBreadcrumbs
         exits.forEach { exit ->

@@ -44,12 +44,43 @@ class FrameStatsAndExitFilesTest {
         assertEquals(412000L, f["pss_kb"])
         assertEquals("\"main\" prio=5 tid=1 Blocked", f["trace"])
         assertEquals(false, f.containsKey("device") || f.containsKey("process"))
+        assertEquals(ExitFiles.TRACE_COMPLETE, f["trace_state"])
+    }
+
+    private fun nativeExit(traceLine: String?) = listOfNotNull(
+        "VoltNav process exit (local record, Android ApplicationExitInfo)",
+        "time: 2026-12-20T12:43:40.393Z (1797770620393)",
+        "reason: CRASH_NATIVE (5)",
+        "status: 6",
+        traceLine,
+        "native log and breadcrumbs: none for this process",
+    ).joinToString("\n")
+
+    @Test
+    fun aNativeCrashNamesItsReportAndWhatTheTraceIs() {
+        // 20/12: the exit said "trace: null" while the full tombstone was in the crash report sent 3 min later.
+        val stem = "exit-20261220-124340-CRASH_NATIVE"
+        val complete = ExitFiles.parse(
+            nativeExit("trace: $stem.tombstone.pb (646142 bytes, complete)"),
+            stem,
+        )!!
+        assertEquals(stem, complete["report"])
+        assertEquals(ExitFiles.TRACE_COMPLETE, complete["trace_state"])
+        assertEquals(true, complete["tombstone"])
+        assertNull("the ANR text only", complete["trace"])
+        val cut = ExitFiles.parse(
+            nativeExit("trace: $stem.tombstone.pb (2097152 bytes, TRUNCATED at 2097152 bytes, may not decode)"),
+            stem,
+        )!!
+        assertEquals(ExitFiles.TRACE_TRUNCATED, cut["trace_state"])
+        assertEquals(ExitFiles.TRACE_MISSING, ExitFiles.parse(nativeExit(null), stem)!!["trace_state"])
     }
 
     @Test
     fun lowMemoryIsNotACrashAndGarbageIsIgnored() {
         val f = ExitFiles.parse("time: x (5)\nreason: LOW_MEMORY (3)\n")!!
         assertEquals(false, f["crash"])
+        assertNull("no trace expected", f["trace_state"])
         assertNull(ExitFiles.parse("nothing here"))
     }
 }

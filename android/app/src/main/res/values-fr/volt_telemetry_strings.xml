@@ -75,4 +75,8 @@
   </plurals>
   <string name="volt_telemetry_crash_retry">Envoi à réessayer : le rapport reste sur le téléphone</string>
   <string name="volt_telemetry_crash_last">Derniers rapports de plantage : %1$s</string>
+  <string name="volt_telemetry_explain_short">Réservée aux testeurs. Si vous l’activez, VoltNav envoie à un serveur de test privé des mesures de trajet (batterie, consommation, OBD2, itinéraires) et les plantages, avec des identifiants pseudonymes et des positions arrondies à 1 km par défaut. Supprimées après 30 jours. La navigation ne dépend jamais du serveur.</string>
+  <string name="volt_telemetry_details_show">Détails de ce qui est envoyé</string>
+  <string name="volt_telemetry_details_hide">Masquer les détails</string>
+  <string name="volt_telemetry_advanced">Avancé</string>
 </resources>

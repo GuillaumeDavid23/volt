@@ -56,11 +56,12 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
             Preference(ctx).apply {
                 isSelectable = false
                 isIconSpaceReserved = false
-                val explain = R.string.volt_telemetry_explain
+                val explain = R.string.volt_telemetry_explain_short
                 setSummary(if (VoltTelemetryHost.allowed) explain else R.string.volt_telemetry_unavailable)
             },
         )
         if (!VoltTelemetryHost.allowed) return
+        addDetails(screen)
 
         screen.addPreference(
             Preference(ctx).apply {
@@ -127,11 +128,40 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         screen.addPreference(action(R.string.volt_telemetry_crash_send_old, KEY_CRASH_OLD) { confirmSendOld() })
     }
 
+    /** What is sent, kept behind one tap: the screen opens on the short text and the switches. */
+    private fun addDetails(screen: PreferenceScreen) {
+        val ctx = screen.context
+        val full = Preference(ctx).apply {
+            key = KEY_DETAILS_TEXT
+            isSelectable = false
+            isIconSpaceReserved = false
+            isVisible = false
+            setSummary(R.string.volt_telemetry_explain)
+        }
+        screen.addPreference(
+            Preference(ctx).apply {
+                key = KEY_DETAILS
+                setTitle(SHOW_DETAILS)
+                isIconSpaceReserved = false
+                isPersistent = false
+                setOnPreferenceClickListener {
+                    full.isVisible = !full.isVisible
+                    setTitle(if (full.isVisible) R.string.volt_telemetry_details_hide else SHOW_DETAILS)
+                    true
+                }
+            },
+        )
+        screen.addPreference(full)
+    }
+
     private fun addServer(screen: PreferenceScreen) {
         val ctx = screen.context
+        // Under « Avancé »: the test builds already hold the address and the testers rarely change it.
         val server = PreferenceCategory(ctx).apply {
-            setTitle(R.string.volt_telemetry_server)
+            key = KEY_ADVANCED
+            setTitle(R.string.volt_telemetry_advanced)
             isIconSpaceReserved = false
+            initialExpandedChildrenCount = 0
         }
         screen.addPreference(server)
         server.addPreference(
@@ -467,7 +497,7 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
 
     private fun toast(text: Int) = Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show()
 
-    private companion object {
+    internal companion object {
         const val PREFS_NAME = "volt_test_telemetry"
         const val KEY_ENABLED = "enabled"
         const val KEY_LOCATION = "location"
@@ -476,6 +506,10 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
         const val KEY_STATUS = "status"
         const val KEY_CRASH = "crash_reports_switch"
         const val KEY_CRASH_OLD = "crash_reports_old"
+        const val KEY_DETAILS = "details"
+        val SHOW_DETAILS = R.string.volt_telemetry_details_show
+        const val KEY_DETAILS_TEXT = "details_text"
+        const val KEY_ADVANCED = "advanced"
         const val HTTP_OK = 200
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_FORBIDDEN = 403

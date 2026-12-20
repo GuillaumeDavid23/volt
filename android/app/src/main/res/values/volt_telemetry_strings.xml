@@ -75,4 +75,8 @@
   </plurals>
   <string name="volt_telemetry_crash_retry">Sending to retry: the report stays on the phone</string>
   <string name="volt_telemetry_crash_last">Last crash reports: %1$s</string>
+  <string name="volt_telemetry_explain_short">For testers only. Once on, VoltNav sends trip measurements (battery, consumption, OBD2, routes) and crashes to a private test server, with pseudonymous ids and positions rounded to 1 km by default. Deleted after 30 days. Navigation never depends on the server.</string>
+  <string name="volt_telemetry_details_show">Details of what is sent</string>
+  <string name="volt_telemetry_details_hide">Hide details</string>
+  <string name="volt_telemetry_advanced">Advanced</string>
 </resources>

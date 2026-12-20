@@ -321,6 +321,19 @@ public class Framework
   public static native double[] nativeGetRouteEnergyProfile();
 
   /**
+   * Volt (planner D1): asks the real road access from the active car route to charging stations given as flat
+   * [lat, lon, routeM, ...]; the batch stops after budgetS. Main thread. Returns a request id, 0 without a car route.
+   */
+  public static native long nativeVoltRequestStationAccess(@NonNull double[] latLonRouteM, double budgetS);
+
+  /**
+   * Volt (planner D1): flat [status, detourS, detourM] per station of the request, status 0 = found, 1 = too far,
+   * 2 = no road access, 3 = out of time; null when not ready after waitS (the request is dropped). Any thread.
+   */
+  @Nullable
+  public static native double[] nativeVoltTakeStationAccess(long requestId, double waitS);
+
+  /**
    * Volt (experimental): energy bands of the active route, flat [startM, endM, class] as
    * fr.hexoria.volt.ev.trip.EnergyColoring.toFlatMeters gives them; null for the normal line.
    */

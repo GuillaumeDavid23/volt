@@ -973,6 +973,78 @@ void RoutingManager::InsertSingleRoute(RouteBase const & route, bool isActive, d
   CollectRoadPointWarnings(route, roadWarnings);
 }
 
+uint64_t RoutingManager::RequestVoltAccess(std::vector<VoltAccessPoint> const & points, double budgetS)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (points.empty() || m_currentRouterType != RouterType::Vehicle || !m_routingSession.IsRouteValid())
+    return 0;
+  // A copy: the session may replace its route while the access legs run.
+  auto route = std::make_shared<routing::Route>(*m_routingSession.GetRoute());
+  std::vector<routing::volt::AccessQuery> queries;
+  queries.reserve(points.size());
+  for (auto const & p : points)
+    queries.push_back({p.m_point, routing::volt::NearestRouteSegment(*route, p.m_point, p.m_routeM)});
+  routing::volt::AccessParams params;
+  params.m_deadline =
+      std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                             std::chrono::duration<double>(std::max(0.0, budgetS)));
+
+  auto promise = std::make_shared<std::promise<VoltAccessResults>>();
+  uint64_t id = 0;
+  {
+    std::lock_guard lock(m_voltAccessMutex);
+    id = ++m_voltAccessCounter;
+    m_voltAccess.emplace(id, promise->get_future().share());
+  }
+  if (!m_voltAccessThread)
+    m_voltAccessThread = std::make_unique<base::DelayedThreadPool>(1 /* threadsCount */);
+  m_voltAccessThread->Push([this, route, queries = std::move(queries), params, promise]()
+  {
+    VoltAccessResults results(queries.size());
+    try
+    {
+      // A router of its own (IndexRouter is not thread-safe), made for this batch so it never outlives the maps.
+      auto const countryFileGetter = [this](m2::PointD const & p)
+      { return m_callbacks.m_countryInfoGetter().GetRegionCountryId(p); };
+      auto const getMwmRectByName = [this](std::string const & countryId)
+      { return m_callbacks.m_countryInfoGetter().GetLimitRectForLeaf(countryId); };
+      routing::IndexRouter router(routing::VehicleType::Car, false /* loadAltitudes */,
+                                  m_callbacks.m_countryParentNameGetterFn, countryFileGetter, getMwmRectByName,
+                                  m_numMwmIDs, m_numMwmTree, m_routingSession, m_callbacks.m_dataSourceGetter());
+      results = routing::volt::ComputeAccess(router, *route, queries, params);
+    }
+    catch (RootException const & e)
+    {
+      LOG(LWARNING, ("Volt access failed:", e.Msg()));  // Unreachable for all: the planner keeps its estimate.
+    }
+    promise->set_value(std::move(results));
+  });
+  return id;
+}
+
+std::optional<RoutingManager::VoltAccessResults> RoutingManager::TakeVoltAccess(uint64_t id, double waitS)
+{
+  std::shared_future<VoltAccessResults> future;
+  {
+    std::lock_guard lock(m_voltAccessMutex);
+    auto const it = m_voltAccess.find(id);
+    if (it == m_voltAccess.end())
+      return std::nullopt;
+    future = it->second;
+    m_voltAccess.erase(it);
+  }
+  if (future.wait_for(std::chrono::duration<double>(std::max(0.0, waitS))) != std::future_status::ready)
+    return std::nullopt;
+  try
+  {
+    return future.get();
+  }
+  catch (std::future_error const &)
+  {
+    return std::nullopt;  // Skipped at shutdown.
+  }
+}
+
 void RoutingManager::SetVoltEnergyBands(std::vector<::volt::EnergyBand> && bands)
 {
   auto const result = m_routingSession.GetLastResult();

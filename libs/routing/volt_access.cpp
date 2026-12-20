@@ -14,6 +14,9 @@
 #include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 
+#include <cmath>
+#include <limits>
+
 namespace routing
 {
 RouterResultCode IndexRouter::CalculateVoltAccessLeg(m2::PointD const & from, Segment const * fromSegment,
@@ -94,6 +97,24 @@ size_t FindAround(std::vector<RouteSegment> const & rs, size_t idx, double aroun
   return best;
 }
 }  // namespace
+
+size_t NearestRouteSegment(Route const & route, ms::LatLon const & point, double routeM, double windowM)
+{
+  auto const & rs = route.GetRouteSegments();
+  auto const p = mercator::FromLatLon(point);
+  size_t best = 0;
+  double bestM = std::numeric_limits<double>::max();
+  for (size_t i = 0; i < rs.size(); ++i)
+  {
+    if (routeM >= 0 && std::abs(rs[i].GetDistFromBeginningMeters() - routeM) > windowM)
+      continue;
+    double const d = mercator::DistanceOnEarth(rs[i].GetJunction().GetPoint(), p);
+    if (d < bestM)
+      bestM = d, best = i;
+  }
+  // Nothing in the window (a stale distance): the whole route.
+  return bestM == std::numeric_limits<double>::max() && routeM >= 0 ? NearestRouteSegment(route, point) : best;
+}
 
 std::vector<AccessResult> ComputeAccess(IndexRouter & router, Route const & route,
                                         std::vector<AccessQuery> const & queries, AccessParams const & params)

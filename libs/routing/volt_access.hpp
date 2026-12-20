@@ -59,6 +59,10 @@ struct AccessResult
 
 std::string DebugPrint(AccessResult::Status s);
 
+/// Index in Route::GetRouteSegments() of the segment closest to |point|. With |routeM| >= 0, only segments within
+/// |windowM| of that distance along the route count (a route passing twice near the same station).
+size_t NearestRouteSegment(Route const & route, ms::LatLon const & point, double routeM = -1, double windowM = 3000);
+
 /// One result per query, same order. |router| must be the router that built |route| (same maps) and must not be
 /// computing another route at the same time (IndexRouter is not thread-safe).
 std::vector<AccessResult> ComputeAccess(IndexRouter & router, Route const & route,

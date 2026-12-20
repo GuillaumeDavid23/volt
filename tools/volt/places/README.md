@@ -1,4 +1,26 @@
-# VoltNav Places Engine : banc et prototype de packs
+# VoltNav Places
+
+Chaîne de génération des points d'intérêt VoltNav (Python 3.11+, `pip install duckdb osmium pyarrow py7zr`).
+Rien de ce dossier n'est embarqué dans l'APK. Documentation : `docs/volt/places/` (ARCHITECTURE, SOURCES,
+LICENSES, PACK_FORMAT, API, BENCHMARKS, INTEGRATION, PROJECT_STATUS).
+
+## Chaîne (pilote 80/62)
+
+```bash
+ADMIN_EXPRESS_URL=... ./fetch_sources.sh RAW 2026-12-16.0 "1.30 49.50 3.25 51.15" \
+    picardie/somme nord_pas_de_calais/pas_de_calais picardie/oise picardie/aisne nord_pas_de_calais/nord
+python3 -m voltplaces.prepare --raw RAW --work WORK --deps 80,62
+python3 -m voltplaces.build --work WORK --out OUT --zones FR-80,FR-62 --day 2026-12-20 --source-date 2026-12-16 \
+    --osm WORK/osm.pkl                      # garde WORK/registry.sqlite : il porte les ids stables
+python3 -m voltplaces.validate OUT --previous PUBLISHED --corpus bench/corpus_manual.tsv   # 0 = publiable
+python3 bench/run_bench.py OUT bench/corpus_manual.tsv --core-only
+python3 bench/pack_stats.py OUT
+python3 -m unittest discover -s voltplaces/tests -t .
+```
+
+API complémentaire : `server/` (non déployée, voir `docs/volt/places/API.md`).
+
+## Outils de l'étude du 16/12 (schéma 1, conservés pour mémoire)
 
 Outils de bureau (Python 3.11+, `pip install duckdb osmium`). Rien de ce dossier n'est embarqué dans l'APK. Rapport : `docs/volt/reviews/GLOBAL_REVIEW_PLACES.md`.
 

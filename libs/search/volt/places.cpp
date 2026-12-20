@@ -195,6 +195,21 @@ double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std:
   return total / queryTokens.size();
 }
 
+double PlaceTextScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & nameTokens,
+                      std::vector<std::string> const & townTokens, std::vector<std::string> const & otherTokens)
+{
+  auto allTokens = nameTokens;
+  allTokens.insert(allTokens.end(), townTokens.begin(), townTokens.end());
+  allTokens.insert(allTokens.end(), otherTokens.begin(), otherTokens.end());
+  std::vector<std::string> what;
+  for (auto const & q : queryTokens)
+    if (std::find(townTokens.begin(), townTokens.end(), q) == townTokens.end())
+      what.push_back(q);
+  // Only town words: the place is asked by its town ("Abbeville"), its name decides alone.
+  auto const & named = what.empty() ? queryTokens : what;
+  return 0.6 * TokenScore(queryTokens, allTokens) + 0.4 * TokenScore(named, nameTokens);
+}
+
 bool NamesMatch(std::string const & a, std::string const & b)
 {
   if (a.empty() || b.empty())
@@ -269,7 +284,7 @@ bool Pack::Load(std::string const & path)
     LOG(LDEBUG, ("Not a places pack", path, "kind", kind));
     return false;
   }
-  if (schema != kSchemaVersion || m_region.empty())
+  if (schema < kMinSchemaVersion || schema > kSchemaVersion || m_region.empty())
   {
     LOG(LWARNING, ("Unsupported places pack", path, "schema", schema, "region", m_region));
     return false;
@@ -385,16 +400,12 @@ std::vector<ScoredPlace> Pack::Search(std::vector<std::string> const & variants,
     std::string names = FoldForSearch(p.m_name);
     for (auto const & n : p.m_otherNames)
       names += " " + FoldForSearch(n);
-    auto const nameTokens = SplitTokens(names);
-    auto allTokens = nameTokens;
-    for (auto const & t : SplitTokens(FoldForSearch(p.m_city + " " + p.m_label)))
-      allTokens.push_back(t);
+    // The category is part of the name: "boulangerie" names a bakery as the map's type does.
+    auto const nameTokens = SplitTokens(names + " " + FoldForSearch(p.m_label));
+    auto const townTokens = SplitTokens(FoldForSearch(p.m_city));
 
     for (auto const & variant : variants)
-    {
-      auto const q = QueryTokens(variant);
-      sp.m_textScore = std::max(sp.m_textScore, 0.6 * TokenScore(q, allTokens) + 0.4 * TokenScore(q, nameTokens));
-    }
+      sp.m_textScore = std::max(sp.m_textScore, PlaceTextScore(QueryTokens(variant), nameTokens, townTokens, {}));
     sp.m_score = sp.m_textScore;
     if (pivot)
     {

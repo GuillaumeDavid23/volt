@@ -38,7 +38,8 @@ void Exec(sqlite3 * db, std::string const & sql)
 }
 
 // A pack with the schema written by tools/volt/places/build_pack.py.
-std::string MakePack(std::string const & name, std::string const & region)
+std::string MakePack(std::string const & name, std::string const & region, int schema = 1,
+                     std::string const & kind = {})
 {
   std::string const path = base::JoinPath(GetPlatform().TmpDir(), name);
   std::remove(path.c_str());
@@ -54,7 +55,7 @@ std::string MakePack(std::string const & name, std::string const & region)
     CREATE VIRTUAL TABLE fts USING fts5(names, city, cat, content='', contentless_delete=1,
                                         tokenize='unicode61 remove_diacritics 2', prefix='2 3');
     CREATE VIRTUAL TABLE tri USING fts5(names, content='', contentless_delete=1, tokenize='trigram');
-    INSERT INTO meta VALUES ('schema', '1'), ('generated', '"2026-12-16T10:00:00Z"'),
+    INSERT INTO meta VALUES ('generated', '"2026-12-16T10:00:00Z"'),
                             ('unverified_label', '"à vérifier"'), ('attribution', '"test"');
     INSERT INTO synonym VALUES ('macdo', 'mcdonald s');
     INSERT INTO place VALUES
@@ -70,7 +71,9 @@ std::string MakePack(std::string const & name, std::string const & region)
       (2, 'mcdonald s', 'abbeville', 'fast food'), (3, 'boulangerie saint riquier', 'saint riquier', 'boulangerie');
     INSERT INTO tri(rowid, names) VALUES (1, 'my kebab house'), (2, 'mcdonald s'), (3, 'boulangerie saint riquier');
   )");
-  Exec(db, "INSERT INTO meta VALUES ('region', '\"" + region + "\"')");
+  Exec(db, "INSERT INTO meta VALUES ('region', '\"" + region + "\"'), ('schema', '" + std::to_string(schema) + "')");
+  if (!kind.empty())
+    Exec(db, "INSERT INTO meta VALUES ('kind', '\"" + kind + "\"')");
   sqlite3_close(db);
   return path;
 }
@@ -106,6 +109,18 @@ UNIT_TEST(VoltPlaces_Scores)
   TEST_ALMOST_EQUAL_ABS(TokenScore({"pizza"}, {"kebab"}), 0.0, 1e-9, ());
   TEST(NamesMatch("le royal kebab", "royal kebab"), ());
   TEST(!NamesMatch("le royal kebab", "my kebab house"), ());
+}
+
+// The town asked for does not make a name: « Fruges Carrosserie » is not « carrefour fruges ».
+UNIT_TEST(VoltPlaces_TownWordsDoNotMakeTheName)
+{
+  std::vector<std::string> const q = {"carrefour", "fruges"};
+  double const store = PlaceTextScore(q, {"carrefour", "market", "supermarche"}, {"fruges"}, {});
+  double const garage = PlaceTextScore(q, {"fruges", "carrosserie", "garage"}, {"fruges"}, {});
+  TEST_ALMOST_EQUAL_ABS(store, 1.0, 1e-9, ());
+  TEST_LESS(garage, store - 0.05, ());
+  // Only town words: the name decides ("Abbeville" asked, « Auto Clean Abbeville » in Drucat).
+  TEST_ALMOST_EQUAL_ABS(PlaceTextScore({"abbeville"}, {"abbeville"}, {"abbeville"}, {}), 1.0, 1e-9, ());
 }
 
 UNIT_TEST(VoltPlaces_SearchExactTypoSynonymAbbreviation)
@@ -144,6 +159,26 @@ UNIT_TEST(VoltPlaces_ReplacePackOfSameRegion)
   SCOPE_GUARD(removeOther, [&] { std::remove(other.c_str()); });
   TEST(PlacesIndex::Instance().AddPack(other), ());
   TEST_EQUAL(PlacesIndex::Instance().GetRegions().size(), 1, ());
+}
+
+// Schema 2 (Places 20/12) adds tables to schema 1; its ODbL companion file has the same region and a place table.
+UNIT_TEST(VoltPlaces_Schema2IsReadAndTheOsmCompanionIsNotACorePack)
+{
+  PlacesIndex::Instance().Clear();
+  auto const v2 = MakePack("volt_places_v2.sqlite", "FR-62", 2, "places");
+  auto const v3 = MakePack("volt_places_v3.sqlite", "FR-59", 3, "places");
+  auto const osm = MakePack("volt_places_osm.sqlite", "FR-62", 2, "places-osm");
+  SCOPE_GUARD(remove, [&]
+  {
+    PlacesIndex::Instance().Clear();
+    for (auto const & p : {v2, v3, osm})
+      std::remove(p.c_str());
+  });
+  TEST(PlacesIndex::Instance().AddPack(v2), ());
+  TEST(!PlacesIndex::Instance().AddPack(v3), ());
+  TEST(!PlacesIndex::Instance().AddPack(osm), ());
+  TEST_EQUAL(PlacesIndex::Instance().GetRegions().size(), 1, ());
+  TEST(!PlacesIndex::Instance().Search("kebab", kCrecy, 5).empty(), ());
 }
 
 UNIT_TEST(VoltPlaces_MergeIntoNativeResults)

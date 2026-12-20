@@ -1,5 +1,7 @@
 #include "search/volt/places_merge.hpp"
 
+#include "indexer/ftypes_matcher.hpp"
+
 #include "geometry/distance_on_sphere.hpp"
 #include "geometry/mercator.hpp"
 
@@ -18,8 +20,12 @@ namespace volt
 {
 namespace
 {
-double constexpr kDuplicateDistanceM = 100.0;
+// A shop's map point is often its building, the pack's its entrance or its car park: 250 m for the same name.
+double constexpr kDuplicateDistanceM = 250.0;
 double constexpr kInsertMargin = 0.05;
+// Above any pack place: suggestions, addresses and towns named as asked.
+double constexpr kPinnedScore = 2.0;
+double constexpr kTownNameScore = 0.85;
 
 std::vector<std::string> Tokens(std::string const & s)
 {
@@ -48,11 +54,21 @@ Result MakeResult(ScoredPlace const & sp)
 double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
                          std::optional<m2::PointD> const & pivot)
 {
-  auto const nameTokens = Tokens(result.GetString());
-  auto allTokens = nameTokens;
-  for (auto const & t : Tokens(result.GetAddress() + " " + result.GetLocalizedFeatureType()))
-    allTokens.push_back(t);
-  double score = 0.6 * TokenScore(queryTokens, allTokens) + 0.4 * TokenScore(queryTokens, nameTokens);
+  // The type counts as a name, as a pack place's category does: "boulangerie" finds the bakery "Au Bon Pain" as well
+  // as the pack's "Boulangerie La Pépite", and distance then orders them. The address names the town.
+  auto nameTokens = Tokens(result.GetString());
+  for (auto const & t : Tokens(result.GetLocalizedFeatureType()))
+    nameTokens.push_back(t);
+  auto const townTokens = Tokens(result.GetAddress());
+  // A town named as asked stays above the pack: "Amiens" is the city, not the « Hôtel d'Amiens » 2 km away.
+  if (TokenScore(queryTokens, nameTokens) >= kTownNameScore &&
+      ftypes::IsLocalityChecker::Instance().GetType(result.GetFeatureType()) != ftypes::LocalityType::None)
+    return kPinnedScore;
+  double score = PlaceTextScore(queryTokens, nameTokens, townTokens, {});
+  // Found by the engine with no word in common: matched by its type ("banque" → Crédit Agricole). As good a match as
+  // a pack place whose category is the word; distance orders them.
+  if (score == 0)
+    score = 1.0;
   if (pivot && result.HasPoint())
   {
     double const d = ms::DistanceOnEarth(mercator::ToLatLon(*pivot), mercator::ToLatLon(result.GetFeatureCenter()));
@@ -71,7 +87,8 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
   std::vector<double> nativeScores;
   nativeScores.reserve(results.GetCount());
   for (auto const & r : results)
-    nativeScores.push_back(r.GetResultType() == Result::Type::Feature ? ScoreNativeResult(r, queryTokens, pivot) : 2.0);
+    nativeScores.push_back(r.GetResultType() == Result::Type::Feature ? ScoreNativeResult(r, queryTokens, pivot)
+                                                                      : kPinnedScore);
 
   size_t added = 0;
   for (auto const & sp : places)

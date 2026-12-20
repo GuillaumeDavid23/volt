@@ -60,6 +60,8 @@ struct Scenario
   double m_expectedLon = 0;
   double m_radiusM = 0;
   std::string m_note;
+  /// Other right answers, from "alt:lat,lon|lat,lon" in the note (another shop of the brand in the named town).
+  std::vector<m2::PointD> m_alternatives;
 };
 
 std::string Normalize(std::string const & s)
@@ -99,6 +101,17 @@ bool ReadScenarios(std::string const & path, std::vector<Scenario> & out)
     }
     if (f.size() > 9)
       s.m_note = f[9];
+    if (auto const at = s.m_note.find("alt:"); at != std::string::npos)
+    {
+      auto const end = s.m_note.find_first_of(" \t", at);
+      for (auto const & pt : strings::Tokenize<std::string>(s.m_note.substr(at + 4, end - at - 4), "|"))
+      {
+        double lat = 0, lon = 0;
+        auto const ll = strings::Tokenize<std::string>(pt, ",");
+        if (ll.size() == 2 && strings::to_double(ll[0], lat) && strings::to_double(ll[1], lon))
+          s.m_alternatives.push_back(mercator::FromLatLon(lat, lon));
+      }
+    }
     out.push_back(std::move(s));
   }
   return true;
@@ -116,12 +129,19 @@ std::string ResultName(Result const & r)
 size_t FindExpected(Scenario const & s, std::vector<Result> const & results)
 {
   auto const expected = mercator::FromLatLon(s.m_expectedLat, s.m_expectedLon);
+  auto const near = [&](m2::PointD const & p)
+  {
+    if (mercator::DistanceOnEarth(p, expected) <= s.m_radiusM)
+      return true;
+    for (auto const & alt : s.m_alternatives)
+      if (mercator::DistanceOnEarth(p, alt) <= s.m_radiusM)
+        return true;
+    return false;
+  };
   for (size_t i = 0; i < results.size(); ++i)
   {
     auto const & r = results[i];
-    if (!r.HasPoint())
-      continue;
-    if (mercator::DistanceOnEarth(r.GetFeatureCenter(), expected) > s.m_radiusM)
+    if (!r.HasPoint() || !near(r.GetFeatureCenter()))
       continue;
     if (s.m_expectedName.empty() || Normalize(r.GetString()).find(s.m_expectedName) != std::string::npos)
       return i + 1;
@@ -172,6 +192,7 @@ int main(int argc, char * argv[])
     params.m_viewport = mercator::RectByCenterXYAndSizeInMeters(user, FLAGS_viewport_km * 1000);
     params.m_mode = Mode::Everywhere;
     params.m_maxNumResults = SearchParams::kDefaultNumResultsEverywhere;
+    params.m_needAddress = true;  // As the app does (SearchAPI::SearchEverywhere): the merge compares towns too.
 
     TestSearchRequest request(*engine, params);
     request.Run();

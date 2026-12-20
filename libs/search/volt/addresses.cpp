@@ -238,8 +238,8 @@ bool AddressPack::Load(std::string const & path)
   }
   if (schema != kSchemaVersion || kind != "addresses" || m_region.empty())
   {
-    // A Places pack shares the directory: not an error.
-    LOG(kind == "places" ? LDEBUG : LWARNING, ("Unsupported address pack", path, "schema", schema, "kind", kind));
+    // Places packs share the directory: not an error.
+    LOG(kind == "addresses" ? LWARNING : LDEBUG, ("Unsupported address pack", path, "schema", schema, "kind", kind));
     return false;
   }
   m_reps.assign(1, std::string());

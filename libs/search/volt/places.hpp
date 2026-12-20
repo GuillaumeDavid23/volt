@@ -35,6 +35,13 @@ double JaroWinkler(std::string_view a, std::string_view b);
 // text token starts with the query token, Jaro-Winkler (>= 0.84) for query tokens of 4+ characters.
 double TokenScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & textTokens);
 
+// Text score of a place for the search and the merge with the map's results, the same on both sides:
+// 0.6 × all its words (name, town, category or type, address) + 0.4 × its name and category alone, the name part
+// measured without the query words that name its town. "carrefour fruges" then needs "carrefour" in the name:
+// « Fruges Carrosserie » no longer passes for it because the town is in its name.
+double PlaceTextScore(std::vector<std::string> const & queryTokens, std::vector<std::string> const & nameTokens,
+                      std::vector<std::string> const & townTokens, std::vector<std::string> const & otherTokens);
+
 // True if two folded names designate the same place (equal, close spelling, inclusion or shared words).
 bool NamesMatch(std::string const & foldedA, std::string const & foldedB);
 
@@ -72,7 +79,9 @@ struct ScoredPlace
 class Pack
 {
 public:
-  static int constexpr kSchemaVersion = 1;
+  static int constexpr kSchemaVersion = 2;
+  /// Schema 2 only adds tables and columns to schema 1 (docs/volt/places/INTEGRATION.md): both are read.
+  static int constexpr kMinSchemaVersion = 1;
 
   // Opens a pack read-only. Returns nullptr if the file is not a readable pack of a supported schema.
   static std::unique_ptr<Pack> Open(std::string const & path);

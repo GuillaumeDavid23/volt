@@ -21,9 +21,12 @@ comparer aucune estimation à une mesure. Il reste seulement un profil roulé : 
 - **Énergie à la batterie** (tension × courant intégrés, 1 565 s couvertes sur 1 579, aucun trou de plus de 45 s) :
   5,22 kWh consommés, 0,56 kWh récupérés, soit **4,66 kWh nets**. Cela fait **158 Wh/km** sur 29,4 km.
 - **Niveau** : 72,35 → 62,16 %, soit 10,19 points.
-- **Capacité utile de la voiture** : 4,66 kWh ÷ 10,19 points donnent **45,8 kWh pour 100 points**. C'est 1 % sous
-  les 46,3 kWh du catalogue, que VoltNav utilise (`capacity_source = catalogue`). Cet écart est inférieur à la
-  résolution du niveau et du courant OBD2 : **la capacité de 46,3 kWh est confirmée** sur ce trajet.
+- **Capacité utile de la voiture** : 4,66 kWh ÷ 10,19 points donnent **45,8 kWh pour 100 points**, 1 % sous les
+  46,3 kWh du catalogue, que VoltNav utilise (`capacity_source = catalogue`). **Correction du 20/12 (contre-expertise
+  4.5.3)** : ce n'est **pas** une confirmation. Tension et courant n'étaient lus que toutes les 20 s : sur un trajet
+  de ville et de route, l'intégrale peut se tromper de ±0,6 à 0,75 kWh (1 écart-type, soit ±13 à 16 % de 4,66 kWh ;
+  rééchantillonnage par moitiés : 3,1 à 6,6 kWh). Une seule mesure de ce bruit est **compatible** avec 46,3 kWh, elle
+  ne la confirme pas. La 4.5.3 lit tension et courant toutes les 2 s et calcule l'incertitude de chaque intégrale.
 - **SoH lu (90,6 %)** : il ne doit pas être appliqué à 46,3 kWh. 46,3 × 0,906 donnerait 41,9 kWh, soit 9 % sous la
   mesure. Il se rapporte vraisemblablement à la capacité brute (50 kWh × 0,906 = 45,3 kWh). VoltNav ne l'applique pas
   aujourd'hui (signal à source unique) : c'est correct.
@@ -99,7 +102,8 @@ Aucune de ces causes n'est compensée par un coefficient : le moteur n'a pas ét
   d'Amiens → La Flèche).
 - **`EnergyCheck`** : l'énergie restante lue par l'OBD2 n'est validée que si elle concorde à 8 % près avec la capacité
   mesurée par tension × courant (`throughputFullKwh`). Sans cette mesure, elle reste hors des calculs. Le tableau de
-  bord le dit au conducteur. VoltNav garde 46,3 kWh, ce que la mesure du 19/12 confirme.
+  bord le dit au conducteur. VoltNav garde 46,3 kWh, avec lequel la mesure du 19/12 est compatible (pas une
+  confirmation : voir la correction du §1).
 
 ## 6. Données manquantes, à relever en priorité
 

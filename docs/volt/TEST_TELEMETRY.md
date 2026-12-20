@@ -84,7 +84,7 @@ Producteur : `VoltEnergyTelemetry` (règles dans `EnergyTelemetryFields.chargePl
 - `charge_plan` (une fois par trajet guidé dès que le plan contrôlé existe, `reason=initial` ; puis `reason=recalc` quand les arrêts VoltNav changent) : `trip`, `reason`, `stops`, `legs`, `arrival_pct` (arrivée finale centrale), `arrival_prudent_pct`, `margin_pct` (centrale − prudente), et pour chaque portion N = 1… (8 au plus, `legs_truncated` sinon) : `legN_end_m` (distance depuis le départ sur la route finale), `legN_kwh`, `legN_start_pct`, `legN_arrival_pct`, `legN_arrival_prudent_pct`, `legN_depart_pct` (niveau visé à la borne, vide pour la destination), `legN_to_stop`.
 - `energy_prediction` avec des arrêts devant : `soc_arrival_pct` reste vide (l'écran n'affiche rien), `plan_arrival_pct` = arrivée finale centrale du plan, `soc_arrival_prudent_pct` = arrivée finale prudente du plan.
 - `trip_start` : `effective_kwh`, `capacity_source` (`measured`, `validated_soh`, `catalogue`), `applied_soh_pct` (vide sauf `validated_soh`).
-- `trip_end` : `prediction_comparable` (vrai seulement pour un trajet arrivé sans changement d'arrêts VoltNav), `driven_observed_kwh`, `driven_predicted_kwh` (portion roulée, correction en trajet).
+- `trip_end` : `ended_by` (`navigation`, ou `parked` quand la voiture est restée 5 min à moins de 1 km de l'arrivée, guidage ouvert, 4.5.3), `prediction_comparable` (vrai seulement pour un trajet arrivé sans changement d'arrêts VoltNav), `driven_observed_kwh`, `driven_predicted_kwh` (portion roulée, correction en trajet).
 
 Chaque portion part du niveau `legN_depart_pct` de la borne précédente : comparer `legN_arrival_pct` au niveau réel à l'arrivée à la borne N, pas l'arrivée finale à un trajet où le conducteur a chargé autrement.
 

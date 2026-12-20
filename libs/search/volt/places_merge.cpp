@@ -317,6 +317,17 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
       // Somme alone): the town first, not the « Station Hangest » of the maps, so the map can be offered. Not for a
       // corrected town.
       auto const listed = std::find(groups.begin(), groups.end(), 1);
+      // "carrefour montreuil" near Montreuil-sur-Mer means it, not Montreuil (Seine-Saint-Denis).
+      auto const nearLongerTown = [&]
+      {
+        if (!pivot)
+          return false;
+        auto const user = mercator::ToLatLon(*pivot);
+        for (auto const & a : NationalIndex::Instance().CommunesStartingWith(town->m_town + " ", 20))
+          if (ms::DistanceOnEarth(user, a.m_center) <= NationalIndex::kNearTownKm * 1000)
+            return true;
+        return false;
+      };
       // A category asked for: the map results in the town match it by their type, whatever their name.
       bool const typedInTown = category && std::any_of(results.begin(), results.end(), [&](Result const & r)
       {
@@ -341,7 +352,7 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
         std::rotate(towns.begin(), towns.begin() + i, towns.begin() + i + 1);
         namedTown = std::move(towns);
       }
-      else if (town->m_typed.empty())
+      else if (town->m_typed.empty() && !nearLongerTown())
       {
         for (auto const & a : NationalIndex::Instance().CommunesStartingWith(town->m_town, 8))
         {

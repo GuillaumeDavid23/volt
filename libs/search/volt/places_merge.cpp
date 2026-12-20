@@ -6,7 +6,11 @@
 #include "base/string_utils.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace search
 {
@@ -105,16 +109,33 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
 
 namespace
 {
-// The map names an unnamed address "street, number" or "number, street" (ReverseGeocoder::FormatStreetHN).
-bool HasHouseNumber(std::string const & name)
+// A house number folded for comparison: "12 bis", "12bis" and "12B" are the same, "12" and "12 c" are not.
+std::string FoldHouseNumber(std::string_view n)
+{
+  std::string out;
+  for (char c : n)
+    if (c != ' ')
+      out += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  for (auto const & [word, letter] : {std::pair<std::string_view, char>{"quater", 'q'}, {"bis", 'b'}, {"ter", 't'}})
+    if (auto const at = out.find(word); at != std::string::npos)
+      out.replace(at, word.size(), 1, letter);
+  return out;
+}
+
+// The house number of a native result: the map names an unnamed address "street, number" or "number, street"
+// (ReverseGeocoder::FormatStreetHN). Empty when the name carries none.
+std::string NativeHouseNumber(std::string const & name)
 {
   auto const parts = strings::Tokenize(name, ",");
-  auto const startsWithDigit = [](std::string_view p)
+  if (parts.size() < 2)
+    return {};
+  for (auto p : {parts.front(), parts.back()})
   {
     strings::Trim(p);
-    return !p.empty() && strings::IsASCIIDigit(p.front());
-  };
-  return parts.size() >= 2 && (startsWithDigit(parts.front()) || startsWithDigit(parts.back()));
+    if (!p.empty() && strings::IsASCIIDigit(p.front()))
+      return FoldHouseNumber(p);
+  }
+  return {};
 }
 }  // namespace
 
@@ -138,14 +159,15 @@ void MergeAddresses(std::vector<AddressMatch> const & addresses, Results & resul
       std::max_element(addresses.begin(), addresses.end(), [](AddressMatch const & a, AddressMatch const & b) {
     return a.m_score < b.m_score;
   })->m_score;
-  // A native result is the same address only if it carries a house number: a street or a town next to the
-  // address is not.
+  // A native result is the same address only if it carries the same house number, suffix included: a street or a
+  // town next to the address is not, nor the plain 12 next to the 12 C asked for.
   auto const sameNative = [&results](AddressMatch const & a) -> std::optional<size_t>
   {
+    auto const number = FoldHouseNumber(a.m_numberText);
     for (size_t i = 0; i < results.GetCount(); ++i)
     {
       auto const & r = results[i];
-      if (r.HasPoint() && !r.IsSuggest() && HasHouseNumber(r.GetString()) &&
+      if (r.HasPoint() && !r.IsSuggest() && NativeHouseNumber(r.GetString()) == number &&
           ms::DistanceOnEarth(mercator::ToLatLon(r.GetFeatureCenter()), a.m_latLon) <= kSameAddressDistanceM)
         return i;
     }

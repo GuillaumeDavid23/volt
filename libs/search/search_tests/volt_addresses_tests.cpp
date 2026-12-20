@@ -79,12 +79,13 @@ std::string MakeAddressPack()
                                         tokenize='unicode61 remove_diacritics 2');
     INSERT INTO meta VALUES ('schema', '1'), ('kind', '"addresses"'), ('region', '"FR-80"'),
                             ('generated', '"2026-12-20T14:00:00+00:00"'), ('attribution', '"Base Adresse Nationale"'),
-                            ('label', '"Adresse"'), ('addresses', '6');
+                            ('label', '"Adresse"'), ('addresses', '8');
     INSERT INTO rep VALUES (1, 'bis');
     INSERT INTO fts(rowid, names, city) VALUES (1, 'chaussee saint pierre', 'amiens 80000'),
       (2, 'rue de la mairie', 'pende 80230'), (3, 'rue de la mare', 'pende 80230'),
       (4, 'avenue du general leclerc', 'abbeville 80100'), (5, 'rue de vers', 'bacouel sur selle 80480'),
-      (6, 'rue de plachy', 'bacouel sur selle 80480');
+      (6, 'rue de plachy', 'bacouel sur selle 80480'), (7, 'route de clairmarais', 'saint omer 62500'),
+      (8, 'route de saint omer', 'clairmarais 62500');
   )");
   sqlite3_stmt * st = nullptr;
   TEST_EQUAL(sqlite3_prepare_v2(db, "INSERT INTO street VALUES (?1, ?2, ?3, NULL, ?4, NULL, ?5, ?6, 0, 0, ?7, ?8)", -1,
@@ -113,6 +114,9 @@ std::string MakeAddressPack()
   // "Rue de Vers" shares the number and the long town name with "Rue de Plachy": 4 of 5 words.
   add(5, "80048_0100", "Rue de Vers", "Bacouel-sur-Selle", "80480", {{9, 0, 1, 49.8336, 2.2233}});
   add(6, "80048_0200", "Rue de Plachy", "Bacouel-sur-Selle", "80480", {{9, 0, 1, 49.8296, 2.2209}});
+  // Each street is named after the other town: only the words after the comma say which town is meant.
+  add(7, "62765_0100", "Route de Clairmarais", "Saint-Omer", "62500", {{51, 0, 1, 50.7600, 2.2750}});
+  add(8, "62227_0100", "Route de Saint-Omer", "Clairmarais", "62500", {{51, 0, 1, 50.7700, 2.3000}});
   sqlite3_finalize(st);
   sqlite3_close(db);
   return path;
@@ -221,6 +225,24 @@ UNIT_CLASS_TEST(AddressFixture, VoltAddresses_MergedFirstUnlessTheMapHasIt)
   TEST_EQUAL(street[0].GetResultType(), Result::Type::VoltPlace, ());
 }
 
+// The plain 56 of the map is not the 56 bis asked for; the map's own 56 bis is.
+UNIT_CLASS_TEST(AddressFixture, VoltAddresses_TheSuffixMakesTheAddress)
+{
+  auto const res = AddressIndex::Instance().Search("56 bis chaussee st pierre amiens", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_numberText, "56 bis", ());
+  Results plain;
+  plain.AddResult(Result(mercator::FromLatLon(49.89921, 2.30521), "56, Chaussée Saint-Pierre"));
+  MergeAddresses(res, plain);
+  TEST_EQUAL(plain[0].GetString(), "56 bis Chaussée Saint-Pierre", ());
+  TEST_EQUAL(plain[0].GetResultType(), Result::Type::VoltPlace, ());
+  Results same;
+  same.AddResult(Result(mercator::FromLatLon(49.95, 2.35), "Chaussée Saint-Pierre"));
+  same.AddResult(Result(mercator::FromLatLon(49.89921, 2.30521), "56B, Chaussée Saint-Pierre"));
+  MergeAddresses(res, same);
+  TEST_EQUAL(same.GetCount(), 2, ());
+  TEST_EQUAL(same[0].GetString(), "56B, Chaussée Saint-Pierre", ());
+}
+
 // Another street of the town that shares the number and the town is never shown, even when the map already
 // has the address asked for.
 UNIT_CLASS_TEST(AddressFixture, VoltAddresses_OtherStreetsOfTheTownAreNotMerged)
@@ -236,6 +258,24 @@ UNIT_CLASS_TEST(AddressFixture, VoltAddresses_OtherStreetsOfTheTownAreNotMerged)
   MergeAddresses(res, empty);
   TEST_EQUAL(empty.GetCount(), 1, ());
   TEST_EQUAL(empty[0].GetString(), "9 Rue de Plachy", ());
+}
+
+UNIT_TEST(VoltAddresses_WordsAfterTheLastCommaNameTheTown)
+{
+  TEST_EQUAL(ParseAddressQuery("51 Route de Clairmarais, Saint-Omer").m_townFrom, 3, ());
+  TEST_EQUAL(ParseAddressQuery("51 Route de Clairmarais Saint-Omer").m_townFrom, 5, ());
+  TEST_EQUAL(ParseAddressQuery("Rue de la Mairie 3b, Pendé").m_townFrom, 4, ());
+  // A comma with nothing after it, or nothing before it, says nothing.
+  TEST_EQUAL(ParseAddressQuery("12 rue X,").m_townFrom, 2, ());
+}
+
+UNIT_CLASS_TEST(AddressFixture, VoltAddresses_TheTownAfterTheCommaWins)
+{
+  auto res = AddressIndex::Instance().Search("51 Route de Clairmarais, Saint-Omer", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_street, "Route de Clairmarais", ());
+  TEST_EQUAL(res[0].m_city, "Saint-Omer", ());
+  res = AddressIndex::Instance().Search("51 Route de Saint-Omer, Clairmarais", std::nullopt, 5);
+  TEST_EQUAL(res[0].m_street, "Route de Saint-Omer", ());
 }
 
 // The meta table is ordered by key like the generator's: "kind" is read before "schema".

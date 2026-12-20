@@ -29,6 +29,9 @@ struct AddressQuery
   std::string m_rep;       // "bis", "ter", "quater" or one letter, folded; empty if none.
   std::string m_postcode;  // 5 digits, empty if none.
   std::vector<std::string> m_words;
+  // Index in m_words of the first word after the last comma ("12 rue X, Town"): those words name the town first.
+  // m_words.size() when the query has no such comma.
+  size_t m_townFrom = 0;
 };
 
 AddressQuery ParseAddressQuery(std::string_view query);

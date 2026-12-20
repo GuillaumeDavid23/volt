@@ -33,3 +33,30 @@ mesure le pack qu'avec un pack national (environ 26 millions d'adresses, ordre d
 Échecs restants (variantes) : homonymes sans commune (« 10 Rue Neuve », « 1 Avenue Léon Blum »), apostrophe
 typographique avec deux communes au même code postal, une faute sur deux lettres. Résultats bruts :
 project-files `alpha5/recherche/`.
+
+## Contrôle final : échantillon indépendant et mesure stricte (20/12 soir)
+
+- **Échantillon jamais vu** : 300 adresses BAN (150 Somme, 150 Pas-de-Calais), graine 20261220 tirée après le gel des
+  règles, requête « numéro [suffixe] voie, commune », départ à 5,5 km (`tools/volt/addresses/ban_sample.py`).
+- **Mesure stricte** (`tools/volt/addresses/strict_score.py`) : le premier résultat doit être à moins de 100 m **et**
+  porter le numéro exact, suffixe compris (bis, ter, lettre), sur la même voie. La mesure « en tête » du banc ne
+  regarde que la distance.
+- Cartes 261110 Somme, Pas-de-Calais, Nord, World, WorldCoasts ; banc natif cloud, pas le S26.
+
+| | Cartes seules | Pack, avant | Pack, après les 2 correctifs |
+|---|---|---|---|
+| En tête à moins de 100 m | 54,3 % | 99,3 % | **99,7 %** |
+| Adresse exacte en tête (stricte) | 25,0 % | 97,0 % | **98,3 %** |
+| Temps médian (p90) | 341 ms (920) | 365 ms (929) | même ordre |
+
+Correctifs issus de ce contrôle (règles générales, aucune adresse codée) :
+
+1. **Commune après la dernière virgule** (`AddressQuery::m_townFrom`) : « 51 Route de Clairmarais, Saint-Omer » donnait
+   la route de Saint-Omer à Clairmarais. Les mots après la virgule comptent d'abord comme commune.
+2. **Suffixe** (`places_merge.cpp`) : le 12 de la carte n'est plus pris pour le 12 C demandé ; seul un numéro de la
+   carte identique, suffixe compris (« 56 bis » = « 56B »), évite la copie du pack.
+
+Restent 5 écarts stricts : 4 où la carte et la BAN nomment la voie autrement (« Rue » / « Avenue Léo Lagrange »,
+« Macquinghem » / « Maquinghen ») avec le bon point en tête, et 1 suffixe « n » de la BAN absent de la carte.
+Non-régression : 300 variantes 97 % / 99 % / 99 % (inchangé) ; 83 lieux et commerces identiques avec et sans pack.
+Tests `search_tests` : 3 nouveaux, tous les tests `VoltAddresses_*` et `VoltPlaces*` verts.

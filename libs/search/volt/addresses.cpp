@@ -175,6 +175,13 @@ AddressQuery ParseAddressQuery(std::string_view query)
       q.m_words.push_back(t);
     }
   }
+  q.m_townFrom = q.m_words.size();
+  if (auto const comma = query.rfind(','); comma != std::string_view::npos)
+  {
+    auto const before = ParseAddressQuery(query.substr(0, comma)).m_words.size();
+    if (before > 0 && before < q.m_words.size())
+      q.m_townFrom = before;
+  }
   return q;
 }
 
@@ -334,7 +341,9 @@ std::vector<AddressMatch> AddressPack::Search(AddressQuery const & query, std::o
         score += 0.2 * std::max(inName, inCity);
         continue;
       }
-      double const best = std::max(inName, 0.9 * inCity);
+      // After the last comma the driver names the town: « 51 route de Clairmarais, Saint-Omer » is not the route
+      // de Saint-Omer in Clairmarais.
+      double const best = i >= query.m_townFrom ? std::max(0.9 * inName, inCity) : std::max(inName, 0.9 * inCity);
       score += best;
       explained += std::max(inName, inCity);
       ++words;

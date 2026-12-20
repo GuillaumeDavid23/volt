@@ -141,8 +141,16 @@ class InTripEnergy(
             else -> SOC_PRIOR_KWH
         }
         val ratio = ratio(observed, predicted, prior)
-        val ahead = remainingKwh.coerceAtLeast(0.0) * ratio
-        val central = socPercent - ahead / kwhPerPoint
+        // The level is true when it was read changing, not later: between two changes (or for a typed level held for
+        // kilometres) the car keeps using energy the level does not show yet. The arrival is counted from the last
+        // change, with the energy that was still to drive then, so it neither drifts up nor wanders between readings.
+        val (anchorSoc, anchorRemaining) = when {
+            fromMeter -> socPercent to remainingKwh
+            edgeSoc.isFinite() -> edgeSoc to edgeRemaining
+            else -> startSoc to startRemainingKwh
+        }
+        val ahead = anchorRemaining.coerceAtLeast(0.0) * ratio
+        val central = anchorSoc - ahead / kwhPerPoint
         // Evidence narrows the model part of the uncertainty, never below the floor.
         val share = (baseShare * sqrt(prior / (prior + predicted.coerceAtLeast(0.0)))).coerceAtLeast(MIN_SHARE)
         val prudent = central - (ahead * share) / kwhPerPoint - socErrorPoints

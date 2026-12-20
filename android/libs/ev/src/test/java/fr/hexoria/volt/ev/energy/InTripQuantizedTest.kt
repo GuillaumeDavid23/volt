@@ -62,4 +62,14 @@ class InTripQuantizedTest {
         assertTrue(late.zipWithNext { a, b -> abs(b - a) }.all { it < 0.3 })
         assertEquals(70.0 - tripKwh * 1.2 / kwhPerPoint, centrals.last(), 0.3)
     }
+
+    /** A typed level is held for kilometres (until 5 % would be used): the arrival must not climb meanwhile. */
+    @Test
+    fun aHeldTypedLevelDoesNotMakeTheArrivalClimb() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        val first = trip.observe(40.0, 10.0, kwhPerPoint, 2.0)!!
+        var last = first
+        for (i in 1..240) last = trip.observe(40.0, 10.0 - i * 0.01, kwhPerPoint, 2.0)!!
+        assertEquals(first.centralArrivalSocPercent, last.centralArrivalSocPercent, 0.05)
+    }
 }

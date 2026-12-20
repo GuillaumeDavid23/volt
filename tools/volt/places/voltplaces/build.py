@@ -338,7 +338,11 @@ def _pin_precision(pos: dict, best_ov: dict | None, providers: set) -> str:
     if pos is not best_ov:
         if pos["src"] == "sirene":
             return _SIRENE_PIN.get(str(json.loads(pos["attrs"] or "{}").get("geo_quality")), "adresse")
-        return "lieu"  # fuel registry, public-service directory: the station or office itself
+        if pos["src"] == "fuel":
+            # Coordinates declared by the station, unchecked: 2 of the wrong pins of the Maps corpora 2 and 4
+            # (20/12) are registry-only stations in fields or on a house.
+            return "adresse"
+        return "lieu"  # public-service directory: the office itself
     if providers == {"Foursquare"}:
         return "douteuse"
     if providers == {"BrightQuery"}:

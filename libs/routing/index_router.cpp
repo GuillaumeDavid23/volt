@@ -551,8 +551,9 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         auto const smootherSummary = SummarizeRoute(route);
         LOG(LINFO, ("VoltNav detour bound, reference:", referenceSummary.m_distanceM, referenceSummary.m_etaS,
                     referenceSummary.m_minorRoadsM, referenceSummary.m_energyKwh, referenceSummary.m_turns,
-                    "smoother:", smootherSummary.m_distanceM, smootherSummary.m_etaS, smootherSummary.m_minorRoadsM,
-                    smootherSummary.m_energyKwh, smootherSummary.m_turns));
+                    referenceSummary.m_reversals, "smoother:", smootherSummary.m_distanceM, smootherSummary.m_etaS,
+                    smootherSummary.m_minorRoadsM, smootherSummary.m_energyKwh, smootherSummary.m_turns,
+                    smootherSummary.m_reversals));
         if (referenceOk && !volt::KeepSmootherRoute(referenceSummary, smootherSummary))
         {
           LOG(LINFO, ("VoltNav: smoother route not worth its detour, keeping the reference one"));
@@ -2115,8 +2116,31 @@ volt::DetourSummary IndexRouter::SummarizeRoute(Route const & route)
   std::map<std::pair<NumMwmId, uint32_t>, bool> minorRoads;
   double prevDistM = 0.0;
   double prevTimeS = 0.0;
+  // Reversals, as measured on the benches (route_quality.py): two stretches of at least 5 m, less than 30 m
+  // apart, heading more than 160 degrees apart. Catches a turn back through a 3 m link as well.
+  double constexpr kMinStretchM = 5.0;
+  double constexpr kMaxGapM = 30.0;
+  double const kCosReversal = std::cos(math::DegToRad(160.0));
+  m2::PointD prevPoint = route.GetPoly().Front();
+  m2::PointD prevDirection = m2::PointD::Zero();
+  double prevStretchEndM = 0.0;
   for (auto const & rs : route.GetRouteSegments())
   {
+    auto const point = rs.GetJunction().GetPoint();
+    double const stretchM = rs.GetDistFromBeginningMeters() - prevDistM;
+    if (stretchM >= kMinStretchM && !(point - prevPoint).IsAlmostZero())
+    {
+      auto const direction = (point - prevPoint).Normalize();
+      if (!prevDirection.IsAlmostZero() && prevDistM - prevStretchEndM < kMaxGapM &&
+          m2::DotProduct(prevDirection, direction) < kCosReversal)
+      {
+        ++summary.m_reversals;
+      }
+      prevDirection = direction;
+      prevStretchEndM = rs.GetDistFromBeginningMeters();
+    }
+    prevPoint = point;
+
     double const distM = rs.GetDistFromBeginningMeters() - prevDistM;
     double const timeS = rs.GetTimeFromBeginningSec() - prevTimeS;
     prevDistM = rs.GetDistFromBeginningMeters();

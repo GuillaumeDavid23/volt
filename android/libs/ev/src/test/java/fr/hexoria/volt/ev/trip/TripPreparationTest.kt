@@ -205,4 +205,39 @@ class TripPreparationTest {
         assertEquals(EnergyStatus.WithinReserve, RouteValidation.status(arriving(14.94), PlannerPreferences()))
         assertTrue(RouteValidation.status(arriving(14.0), PlannerPreferences()) is EnergyStatus.BelowReserve)
     }
+
+    @Test
+    fun anUnreachableChargerIsLeftOutAFewTimesThenTheTripFails() {
+        val p = TripPreparation()
+        val gen = p.request(key())
+        p.routeBuilt(gen, use, reachesAlone = false)
+        repeat(TripPreparation.MAX_UNREACHABLE_PASSES) {
+            assertTrue(p.planned(gen, withStop))
+            assertTrue(p.leaveOutUnreachable(gen))
+            assertEquals(PrepState.Planning(gen, chargingNeeded = true), p.state)
+        }
+        assertTrue(p.planned(gen, withStop))
+        assertFalse(p.leaveOutUnreachable(gen))
+        assertEquals(PrepState.Unreachable(gen, PrepState.Reason.ROUTE_FAILED), p.buildFailed(gen))
+        // A new request has its passes again; an old generation never changes the state.
+        val next = p.request(key(soc = 80))
+        p.routeBuilt(next, use, reachesAlone = false)
+        assertTrue(p.planned(next, withStop))
+        assertFalse(p.leaveOutUnreachable(gen))
+        assertTrue(p.leaveOutUnreachable(next))
+    }
+
+    @Test
+    fun theChargerFarthestFromTheRouteIsSuspectedFirstNeverTheDriversOwn() {
+        fun at(id: String, detourKm: Double) = stop.copy(
+            stationOnRoute = stop.stationOnRoute.copy(
+                station = stop.stationOnRoute.station.copy(id = id),
+                detourKm = detourKm,
+            ),
+        )
+        val stops = listOf(at("a", 0.4), at("b", 2.6), at("c", 2.6), at("d", 1.0))
+        assertEquals(2, UnreachableStop.suspect(stops) { false })
+        assertEquals(1, UnreachableStop.suspect(stops) { it.stationOnRoute.station.id == "c" })
+        assertEquals(null, UnreachableStop.suspect(stops) { true })
+    }
 }

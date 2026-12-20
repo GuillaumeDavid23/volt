@@ -45,6 +45,7 @@ import fr.hexoria.volt.ev.trip.TripKey
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import fr.hexoria.volt.ev.trip.TripPreparation
+import fr.hexoria.volt.ev.trip.UnreachableStop
 import java.io.File
 import java.security.MessageDigest
 import java.time.LocalDateTime
@@ -331,14 +332,22 @@ class TripSim(
         onRouteBuilt(corridor, stops.isEmpty())
     }
 
-    private var repairedFor: Int? = null
+    private var repairedFor: ChargePlan? = null
 
+    // VoltTripPrep.onRouteFailed, VoltUnreachableStops.leaveOut (D4)
     private fun onRouteFailed() {
         val finalizing = prep.state as? PrepState.Finalizing ?: return
         val gen = finalizing.generation
-        if (repairedFor != gen) {
-            repairedFor = gen
+        if (repairedFor !== finalizing.plan) {
+            repairedFor = finalizing.plan
             apply(finalizing.plan.stops)
+            return
+        }
+        val suspect = UnreachableStop.suspect(finalizing.plan.stops) { false }
+        if (suspect != null && planCorridor != null && prep.leaveOutUnreachable(gen)) {
+            excluded += finalizing.plan.stops[suspect].stationOnRoute.station.id
+            log += "left out an unreachable charger"
+            plan(gen, planCorridor!!, prep.prefs)
             return
         }
         prep.buildFailed(gen)

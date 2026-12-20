@@ -128,6 +128,9 @@ class TripPreparation {
     /** Road detour checks of the current request that left chargers out ([detourReplanned]). */
     private var detourPasses = 0
 
+    /** Chargers of the current request left out because the route through them could not be built. */
+    private var unreachablePasses = 0
+
     /** Generation in which useless stops were taken off: its next check settles rather than re-adding them. */
     private var prunedIn: Int? = null
 
@@ -144,6 +147,7 @@ class TripPreparation {
         prefs = newKey.prefs
         retries = 0
         detourPasses = 0
+        unreachablePasses = 0
         prunedIn = null
         clearingIn = null
         otherRouteIn = null
@@ -357,6 +361,23 @@ class TripPreparation {
         return retryOrFinish(gen, plan, check)
     }
 
+    /**
+     * The router could not build the route through the chargers of [gen], even from a clean slate. True when one
+     * charger may be left out and the trip planned again ([UnreachableStop]), at most [MAX_UNREACHABLE_PASSES] times
+     * per request: the state goes back to planning. False when the request is not the current one, is not waiting
+     * for that route, or has used its passes: then [buildFailed] gives the final answer.
+     */
+    fun leaveOutUnreachable(gen: Int): Boolean {
+        if (!isCurrent(gen) || state !is PrepState.Finalizing ||
+            unreachablePasses >= MAX_UNREACHABLE_PASSES
+        ) {
+            return false
+        }
+        unreachablePasses++
+        state = PrepState.Planning(gen, chargingNeeded = true)
+        return true
+    }
+
     /** The router could not build the route through the chargers: a final answer, never a stalled screen. */
     fun buildFailed(gen: Int): PrepState {
         if (state !is PrepState.Finalizing) return state
@@ -373,6 +394,9 @@ class TripPreparation {
 
         /** Replans of one request after leaving out chargers with a long road detour ([detourCheckAllowed]). */
         const val MAX_DETOUR_PASSES = 5
+
+        /** Replans of one request after leaving out a charger the router could not reach ([leaveOutUnreachable]). */
+        const val MAX_UNREACHABLE_PASSES = 3
 
         /**
          * A route check short of the margins by at most this many points (rounding between the planner's whole

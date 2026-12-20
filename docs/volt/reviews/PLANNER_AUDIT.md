@@ -231,3 +231,18 @@ Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
   restant (hiver, 100 %) respecte le plancher prudent, comme expliqué en D6.
 - Non testé sur téléphone ni en voiture. Le coût du contrôle supplémentaire (un itinéraire par les bornes de plus
   quand une borne est écartée) n'est pas mesuré sur le S26.
+
+## 10. D4 dans l'Alpha 5 (20/12)
+
+- Quand l'itinéraire par les bornes ne se construit pas, même après la reconstruction à blanc, VoltNav écarte la borne
+  la plus suspecte et replanifie, au plus `TripPreparation.MAX_UNREACHABLE_PASSES` = 3 fois par calcul, avant de
+  déclarer le trajet impossible (`ROUTE_FAILED`). Le routeur ne dit pas quel point il n'atteint pas : la première
+  écartée est la borne la plus éloignée de l'itinéraire selon l'estimation du planificateur (`UnreachableStop`).
+  Les étapes du conducteur et les bornes qu'il a choisies ne sont jamais écartées ; une borne écartée revient si aucun
+  plan faisable ne s'en passe (`ExclusionRescue`). Chaque nouveau plan a droit à sa propre reconstruction à blanc.
+- Code : `libs/ev` `UnreachableStop`, `TripPreparation.leaveOutUnreachable` (2 tests) ; app `VoltUnreachableStops` ;
+  pilote du démonstrateur aligné.
+- **Non mesuré sur les cas d'échec** : les 5 cas `ROUTE_FAILED` (Beauvais, Paris, Annecy sans autoroute) demandent des
+  itinéraires entre plusieurs cartes, que le banc du conteneur cloud ne construit plus (`RouteNotFound` même sans
+  borne). Non-régression vérifiée sur Abbeville (60 combinaisons, toutes abouties, D4 jamais déclenché). À rejouer sur
+  le PC avec les 39 cartes du démonstrateur, puis sur le S26.

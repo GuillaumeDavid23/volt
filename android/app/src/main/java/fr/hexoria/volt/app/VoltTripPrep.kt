@@ -263,7 +263,7 @@ object VoltTripPrep {
         start(corridor, autoNow.isNotEmpty())
     }
 
-    private var repairedFor: Int? = null
+    private var repairedFor: ChargePlan? = null
     private var strippedFor: Int? = null
 
     /**
@@ -286,14 +286,14 @@ object VoltTripPrep {
             apply(ctx, emptyList())
             return
         }
-        val gen = finalizing.generation
-        expected = null
+        val gen = finalizing.generation.also { expected = null }
         Log.w(TAG, "Route through the chargers failed (result $resultCode)")
-        if (repairedFor != gen) {
-            repairedFor = gen
+        if (repairedFor !== finalizing.plan) {
+            repairedFor = finalizing.plan
             apply(ctx, finalizing.plan.stops)
             return
         }
+        if (VoltUnreachableStops.leaveOut(gen, finalizing.plan)) return
         prep.buildFailed(gen)
         trace.timeline.failed()
         notifyListeners()

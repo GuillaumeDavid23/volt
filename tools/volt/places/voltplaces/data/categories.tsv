@@ -15,8 +15,8 @@ food.greengrocer	food	Primeur	Greengrocer	Obst- und Gemüsehändler	Groenteboer	
 food.specialty	food	Commerce alimentaire	Food shop	Feinkost	Delicatessenwinkel	Tienda de alimentación	Negozio alimentare	o	fromagerie|poissonnerie|chocolatier|confiserie|cave|caviste|epicerie fine
 food.vending	food	Distributeur alimentaire	Food vending machine	Lebensmittelautomat	Voedselautomaat	Máquina expendedora	Distributore automatico	de	distributeur|automate|casier|pizza automatique|distributeur de pain
 food.ice_cream	food	Glacier	Ice cream shop	Eisdiele	IJssalon	Heladería	Gelateria	eo	glace|glaces
-mobility.ev_charging	mobility	Borne de recharge	EV charging station	Ladestation	Laadpaal	Punto de recarga	Colonnina di ricarica	de	recharge|borne|borne electrique|superchargeur|ionity|chargeur|recharger|recharger ma voiture|recharger la voiture|charger ma voiture|charger la voiture|recharge electrique|point de recharge|borne de recharge electrique
-mobility.fuel	mobility	Station-service	Fuel station	Tankstelle	Tankstation	Gasolinera	Distributore di benzina	do	essence|carburant|gazole|diesel|station essence|pompe|faire le plein|faire de l essence|station service
+mobility.ev_charging	mobility	Borne de recharge	EV charging station	Ladestation	Laadpaal	Punto de recarga	Colonnina di ricarica	de	recharge|borne|borne electrique|superchargeur|ionity|chargeur|recharger|recharger ma voiture|recharger la voiture|charger ma voiture|charger la voiture|recharge electrique|point de recharge|borne de recharge electrique|irve|borne ve|borne irve|supercharger
+mobility.fuel	mobility	Station-service	Fuel station	Tankstelle	Tankstation	Gasolinera	Distributore di benzina	do	essence|carburant|gazole|diesel|station essence|pompe|faire le plein|faire de l essence|station service|sp95|sp98|e10|e85|gpl|gasoil
 mobility.parking	mobility	Parking	Parking	Parkplatz	Parkeerplaats	Aparcamiento	Parcheggio	d	stationnement|parc de stationnement|garer|se garer|me garer|ou me garer|ou se garer|garer ma voiture|garer la voiture|place de parking|stationner|parking public
 mobility.park_ride	mobility	Parking relais	Park and ride	Park-and-Ride	P+R	Aparcamiento disuasorio	Parcheggio scambiatore	d	p+r|parc relais|parking relais
 mobility.carpool	mobility	Aire de covoiturage	Carpool parking	Pendlerparkplatz	Carpoolplaats	Aparcamiento de coche compartido	Parcheggio car pooling	d	covoiturage
@@ -26,23 +26,23 @@ mobility.car_repair	mobility	Garage	Car repair	Autowerkstatt	Garage	Taller mecá
 mobility.car_wash	mobility	Station de lavage	Car wash	Autowaschanlage	Autowasstraat	Lavado de coches	Autolavaggio	d	lavage|lavage auto|aspirateur
 mobility.car_dealer	mobility	Concessionnaire	Car dealer	Autohaus	Autodealer	Concesionario	Concessionaria	o	concession|vente voiture|automobiles
 mobility.car_rental	mobility	Location de voitures	Car rental	Autovermietung	Autoverhuur	Alquiler de coches	Autonoleggio	o	loueur|location
-mobility.train_station	mobility	Gare	Train station	Bahnhof	Station	Estación de tren	Stazione	d	gare sncf|sncf|ter|tgv
+mobility.train_station	mobility	Gare	Train station	Bahnhof	Station	Estación de tren	Stazione	d	gare sncf|sncf|ter|tgv|gare|rer
 mobility.airport	mobility	Aéroport	Airport	Flughafen	Luchthaven	Aeropuerto	Aeroporto	d	aerodrome
 mobility.bus_station	mobility	Gare routière	Bus station	Busbahnhof	Busstation	Estación de autobuses	Autostazione	d	autocar|gare routiere
 services.pharmacy	services	Pharmacie	Pharmacy	Apotheke	Apotheek	Farmacia	Farmacia	deo	pharma|parapharmacie
-services.hospital	services	Hôpital	Hospital	Krankenhaus	Ziekenhuis	Hospital	Ospedale	d	urgences|chu|ch|clinique|centre hospitalier
+services.hospital	services	Hôpital	Hospital	Krankenhaus	Ziekenhuis	Hospital	Ospedale	d	urgences|chu|ch|clinique|centre hospitalier|chr|chru|hopital
 services.doctor	services	Médecin	Doctor	Arzt	Huisarts	Médico	Medico	o	generaliste|cabinet medical|maison de sante|docteur
 services.dentist	services	Dentiste	Dentist	Zahnarzt	Tandarts	Dentista	Dentista	o	chirurgien dentiste
 services.veterinary	services	Vétérinaire	Veterinarian	Tierarzt	Dierenarts	Veterinario	Veterinario	o	veto|clinique veterinaire
 services.bank	services	Banque	Bank	Bank	Bank	Banco	Banca	o	agence bancaire
-services.atm	services	Distributeur de billets	ATM	Geldautomat	Geldautomaat	Cajero automático	Bancomat	de	dab|distributeur|retrait|gab|cash
+services.atm	services	Distributeur de billets	ATM	Geldautomat	Geldautomaat	Cajero automático	Bancomat	de	dab|distributeur|retrait|gab|cash|distributeur de billets
 services.post_office	services	Bureau de poste	Post office	Postamt	Postkantoor	Correos	Ufficio postale	o	la poste|poste|relais poste
 services.parcel_locker	services	Consigne colis	Parcel locker	Paketstation	Pakketautomaat	Taquilla de paquetes	Locker pacchi	d	point relais|locker|casier|consigne
 services.toilets	services	Toilettes publiques	Public toilets	Öffentliche Toilette	Openbaar toilet	Aseos públicos	Bagni pubblici	de	toilettes|wc|sanitaires|toilette|wc publics|toilettes publiques
 services.drinking_water	services	Point d'eau potable	Drinking water	Trinkwasser	Drinkwater	Agua potable	Acqua potabile	de	eau|fontaine|robinet
 services.townhall	services	Mairie	Town hall	Rathaus	Gemeentehuis	Ayuntamiento	Municipio	o	hotel de ville|mairie annexe
-services.public_service	services	Service public	Public service	Behörde	Overheidsdienst	Servicio público	Ufficio pubblico	o	france services|prefecture|sous prefecture|caf|cpam|pole emploi|france travail|tresor public
-services.police	services	Police, gendarmerie	Police	Polizei	Politie	Policía	Polizia	d	commissariat|gendarmerie|poste de police
+services.public_service	services	Service public	Public service	Behörde	Overheidsdienst	Servicio público	Ufficio pubblico	o	france services|prefecture|sous prefecture|caf|cpam|pole emploi|france travail|tresor public|msap|urssaf
+services.police	services	Police, gendarmerie	Police	Polizei	Politie	Policía	Polizia	d	commissariat|gendarmerie|poste de police|gendarmerie nationale|police nationale|police municipale
 services.laundry	services	Laverie	Laundry	Waschsalon	Wasserette	Lavandería	Lavanderia	eo	laverie automatique|pressing
 services.hairdresser	services	Coiffeur	Hairdresser	Friseur	Kapper	Peluquería	Parrucchiere	o	coiffure|barbier
 services.beauty	services	Institut de beauté	Beauty salon	Kosmetikstudio	Schoonheidssalon	Salón de belleza	Centro estetico	o	esthetique|onglerie|spa
@@ -75,7 +75,7 @@ shop.pet	shop	Animalerie	Pet shop	Zoohandlung	Dierenwinkel	Tienda de animales	Ne
 shop.furniture	shop	Ameublement	Furniture	Möbelhaus	Meubelwinkel	Muebles	Mobili	o	meubles|literie|decoration
 shop.sports	shop	Articles de sport	Sports shop	Sportgeschäft	Sportwinkel	Tienda de deportes	Articoli sportivi	o	sport|velo|cycles
 shop.books	shop	Librairie, presse	Books and newspapers	Buchhandlung	Boekhandel	Librería	Libreria	o	presse|journaux|maison de la presse|papeterie
-shop.tobacco	shop	Tabac	Tobacconist	Tabakladen	Tabakswinkel	Estanco	Tabaccheria	o	bureau de tabac|bar tabac|fdj|loto
+shop.tobacco	shop	Tabac	Tobacconist	Tabakladen	Tabakswinkel	Estanco	Tabaccheria	o	bureau de tabac|bar tabac|fdj|loto|pmu|tabac presse
 shop.florist	shop	Fleuriste	Florist	Blumenladen	Bloemist	Floristería	Fiorista	o	fleurs
 shop.optician	shop	Opticien	Optician	Optiker	Opticien	Óptica	Ottico	o	lunettes|audition|audioprothesiste
 shop.beauty_shop	shop	Parfumerie, cosmétiques	Perfumery	Parfümerie	Parfumerie	Perfumería	Profumeria	o	parfum|cosmetique

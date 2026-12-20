@@ -195,4 +195,20 @@
     <item quantity="one">Trajet avec %d recharge</item>
     <item quantity="other">Trajet avec %d recharges</item>
   </plurals>
+  <string name="volt_cat_garage">Mon garage</string>
+  <string name="volt_cat_garage_summary">Véhicules, batterie, OBD2, retours de trajet</string>
+  <string name="volt_cat_navigation_voice">Navigation et voix</string>
+  <string name="volt_cat_navigation_voice_summary">Itinéraires, guidage, voix, alertes</string>
+  <string name="volt_cat_charging_costs">Recharge et coûts</string>
+  <string name="volt_cat_charging_costs_summary">Prix de l’énergie, base des bornes</string>
+  <string name="volt_energy_prices_title">Prix de l’énergie</string>
+  <string name="volt_energy_prices_summary">Électricité à la maison, bornes publiques : réglés par véhicule dans Mon garage</string>
+  <string name="volt_cat_maps_display">Cartes et affichage</string>
+  <string name="volt_cat_maps_display_summary">Cartes hors ligne, recherche hors ligne, thème, unités</string>
+  <string name="volt_cat_data_privacy">Données et confidentialité</string>
+  <string name="volt_cat_data_privacy_summary">Météo en ligne, historique, données mobiles, diagnostic</string>
+  <string name="volt_cat_about_support">À propos et assistance</string>
+  <string name="volt_cat_about_support_summary">Version, diagnostic à envoyer, licences</string>
+  <string name="volt_section_test_tools">Outils de test</string>
+  <string name="volt_about_row_title">Version et licences</string>
 </resources>

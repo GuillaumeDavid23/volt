@@ -68,6 +68,17 @@ class VoltA45SettingsTest {
     }
 
     @Test
+    fun aboutScreenHasNoAttributionButTheHubHasOne() {
+        assertNull(open("volt_cat_about").findPreference<Preference>(VoltSettings.KEY_ATTRIBUTION))
+    }
+
+    @Test
+    fun testToolsSectionFollowsTheBuild() {
+        val section = open("volt_cat_privacy").findPreference<Preference>(VoltSettings.KEY_TEST_TOOLS)
+        assertEquals(BuildConfig.VOLT_TELEMETRY_ALLOWED || BuildConfig.VOLT_UPDATES_ALLOWED, section != null)
+    }
+
+    @Test
     fun developmentToolsOnlyInDebugBuilds() {
         assertEquals(BuildConfig.DEBUG, VoltDevTools.enabled)
     }

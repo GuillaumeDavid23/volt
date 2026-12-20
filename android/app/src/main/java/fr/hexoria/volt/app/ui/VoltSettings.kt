@@ -47,6 +47,7 @@ object VoltSettings {
         val context = fragment.requireContext()
         val intents = mapOf(
             "volt_garage" to VoltGarageActivity.intent(context),
+            "volt_energy_prices" to VoltGarageActivity.intent(context),
             "volt_trip_feedback" to fr.hexoria.volt.app.VoltTripFeedbackActivity.intent(context),
             "volt_vehicle" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.VEHICLE),
             "volt_obd" to VoltVehicleActivity.intent(context, VoltVehicleActivity.Section.OBD),
@@ -84,12 +85,18 @@ object VoltSettings {
         addAttribution(fragment)
     }
 
+    /** Section of the test builds only (test telemetry, private updates). */
+    const val KEY_TEST_TOOLS = "volt_test_tools"
+
     /** Key of the map data attribution at the end of the settings hub. */
     const val KEY_ATTRIBUTION = "volt_attribution"
 
     private fun remove(fragment: PreferenceFragmentCompat, key: String) {
         val pref = fragment.findPreference<Preference>(key) ?: return
-        pref.parent?.removePreference(pref)
+        val parent = pref.parent ?: return
+        parent.removePreference(pref)
+        // "Outils de test" disappears with its last row: a public build shows no empty section.
+        if (parent.preferenceCount == 0 && parent.key == KEY_TEST_TOOLS) parent.parent?.removePreference(parent)
     }
 
     /**
@@ -98,7 +105,8 @@ object VoltSettings {
      */
     private fun addAttribution(fragment: PreferenceFragmentCompat) {
         val screen = fragment.preferenceScreen ?: return
-        if (screen.findPreference<Preference>("volt_about") == null) return
+        // The hub is the root screen (no key); nested screens have one.
+        if (screen.key != null || screen.findPreference<Preference>("volt_about") == null) return
         if (screen.findPreference<Preference>(KEY_ATTRIBUTION) != null) return
         val context = fragment.requireContext()
         screen.addPreference(

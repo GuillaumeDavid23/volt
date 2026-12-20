@@ -113,19 +113,54 @@ class SettingsTreeTest {
     @Test
     fun preferencesLandInThePromisedCategory() {
         mapOf(
-            "volt_cat_navigation" to
-                listOf(R.string.prefs_routing, R.string.pref_auto_zoom, R.string.pref_keep_screen_on),
-            "volt_cat_voice" to listOf(R.string.pref_tts_screen),
-            "volt_cat_display" to listOf(R.string.pref_map_appearance, R.string.pref_munits, R.string.pref_map_locale),
-            "volt_cat_offline" to listOf(R.string.pref_storage, R.string.pref_autodownload),
-            "volt_cat_notifications" to listOf(R.string.pref_show_on_lock_screen),
-            "volt_cat_connectivity" to listOf(R.string.pref_use_mobile_data),
-            "volt_cat_privacy" to listOf(R.string.pref_play_services),
+            "volt_cat_navigation" to listOf(
+                R.string.prefs_routing,
+                R.string.pref_auto_zoom,
+                R.string.pref_keep_screen_on,
+                R.string.pref_tts_screen,
+                R.string.pref_show_on_lock_screen,
+            ),
+            "volt_cat_display" to listOf(
+                R.string.pref_map_appearance,
+                R.string.pref_munits,
+                R.string.pref_map_locale,
+                R.string.pref_storage,
+                R.string.pref_autodownload,
+            ),
+            "volt_cat_privacy" to listOf(R.string.pref_play_services, R.string.pref_use_mobile_data),
         ).forEach { (screenKey, prefs) ->
             val screen = tree.findPreference<PreferenceScreen>(screenKey)
             assertNotNull(screenKey, screen)
             prefs.forEach { assertNotNull("${key(it)} in $screenKey", screen!!.findPreference<Preference>(key(it))) }
         }
+        mapOf(
+            "volt_cat_garage" to listOf("volt_garage", "volt_vehicle", "volt_obd", "volt_trip_feedback"),
+            "volt_cat_navigation" to listOf("volt_nav_voice", "volt_nav_alerts", "volt_avoid_areas"),
+            "volt_cat_charging" to listOf("volt_energy_prices", "volt_charging"),
+            "volt_cat_display" to listOf("volt_nearby_maps", "volt_places", "volt_manage_maps", "volt_nav_appearance"),
+            "volt_cat_privacy" to listOf("volt_privacy_policy", "volt_weather_online", "volt_test_telemetry"),
+            "volt_cat_about" to listOf("volt_about", "volt_crash_reports"),
+        ).forEach { (screenKey, keys) ->
+            val screen = tree.findPreference<PreferenceScreen>(screenKey)!!
+            keys.forEach { assertNotNull("$it in $screenKey", screen.findPreference<Preference>(it)) }
+        }
+    }
+
+    /** Alpha 5 brief: six entries at the top of the hub, nothing else. */
+    @Test
+    fun hubHasSixEntries() {
+        val top = (0 until tree.preferenceCount).map { tree.getPreference(it).key }
+        assertEquals(
+            listOf(
+                "volt_cat_garage",
+                "volt_cat_navigation",
+                "volt_cat_charging",
+                "volt_cat_display",
+                "volt_cat_privacy",
+                "volt_cat_about",
+            ),
+            top,
+        )
     }
 
     @Test

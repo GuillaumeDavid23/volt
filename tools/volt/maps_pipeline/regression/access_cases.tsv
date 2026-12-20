@@ -1,0 +1,5 @@
+# id	from_lat	from_lon	to_lat	to_lon	station_lat	station_lon	expect	note
+a1n-coeur-est	49.70	2.80	50.10	2.85	49.88622	2.83873	near	A1 northbound, Aire Coeur des Hauts-de-France Est (same carriageway)
+a1n-coeur-ouest	49.70	2.80	50.10	2.85	49.88858	2.83748	far	A1 northbound, Aire Coeur des Hauts-de-France Ouest (other carriageway)
+a16-vignacourt-est	49.894	2.296	50.105	1.835	49.99152	2.18009	near	A16 towards Abbeville, Aire de Vignacourt Est
+a16-vignacourt-ouest	49.894	2.296	50.105	1.835	49.99167	2.17884	far	A16 towards Abbeville, Aire de Vignacourt Ouest

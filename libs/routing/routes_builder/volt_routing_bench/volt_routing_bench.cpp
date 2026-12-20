@@ -626,9 +626,9 @@ int RunReach(Bench & bench)
     delegate.SetTimeout(120);
     RoutesResult routes("", 0);
     base::Timer timer;
-    auto const code = router.CalculateRoute(Checkpoints(mercator::FromLatLon(it->second), mercator::FromLatLon(point)),
-                                            m2::PointD::Zero(), false /* adjust */, false /* needAlternatives */,
-                                            delegate, routes);
+    auto const code =
+        router.CalculateRoute(Checkpoints(mercator::FromLatLon(it->second), mercator::FromLatLon(point)),
+                              m2::PointD::Zero(), false /* adjust */, false /* needAlternatives */, delegate, routes);
     double const buildS = timer.ElapsedSeconds();
     std::string status = "Unreachable";
     std::string cls = "none";
@@ -655,9 +655,9 @@ int RunReach(Bench & bench)
     std::ostringstream o;
     o.precision(7);
     o << "{\"id\":\"" << Escape(f[0]) << "\",\"category\":\"" << Escape(f[1]) << "\",\"dept\":\"" << Escape(f[2])
-      << "\",\"kind\":\"" << Escape(f[3]) << "\",\"rank\":\"" << Escape(f[4]) << "\",\"confidence\":\""
-      << Escape(f[5]) << "\",\"lat\":" << point.m_lat << ",\"lon\":" << point.m_lon << ",\"code\":\""
-      << DebugPrint(code) << "\",\"status\":\"" << status << "\",\"snap_m\":" << snapM << ",\"road\":\"" << cls
+      << "\",\"kind\":\"" << Escape(f[3]) << "\",\"rank\":\"" << Escape(f[4]) << "\",\"confidence\":\"" << Escape(f[5])
+      << "\",\"lat\":" << point.m_lat << ",\"lon\":" << point.m_lon << ",\"code\":\"" << DebugPrint(code)
+      << "\",\"status\":\"" << status << "\",\"snap_m\":" << snapM << ",\"road\":\"" << cls
       << "\",\"length_m\":" << lengthM << ",\"time_s\":" << timeS << ",\"build_s\":" << buildS << "}";
     std::printf("%s\n", o.str().c_str());
     std::fflush(stdout);

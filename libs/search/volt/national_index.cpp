@@ -147,6 +147,131 @@ bool NationalIndex::IsAreaName(std::string const & folded) const
   return it != m_names.end() && it->m_folded == folded;
 }
 
+bool OneEdit(std::string_view a, std::string_view b)
+{
+  if (a == b || (a.size() > b.size() ? a.size() - b.size() : b.size() - a.size()) > 1)
+    return false;
+  if (a.size() == b.size())
+  {
+    std::vector<size_t> diff;
+    for (size_t i = 0; i < a.size() && diff.size() <= 2; ++i)
+      if (a[i] != b[i])
+        diff.push_back(i);
+    return diff.size() == 1 ||
+           (diff.size() == 2 && diff[1] == diff[0] + 1 && a[diff[0]] == b[diff[1]] && a[diff[1]] == b[diff[0]]);
+  }
+  if (a.size() > b.size())
+    std::swap(a, b);
+  size_t i = 0;
+  while (i < a.size() && a[i] == b[i])
+    ++i;
+  return a.substr(i) == b.substr(i + 1);
+}
+
+std::optional<TownReading> NationalIndex::ReadTown(std::vector<std::string> const & tokens,
+                                                   std::optional<ms::LatLon> const & user) const
+{
+  std::lock_guard lock(m_mutex);
+  if (m_names.empty() || tokens.size() < 2)
+    return {};
+  auto const near = [&](NamedArea const & a)
+  { return !user || ms::DistanceOnEarth(*user, a.m_center) <= kNearTownKm * 1000; };
+  auto const communes = [&](std::string const & folded)
+  {
+    std::vector<ms::LatLon> centers;
+    auto [from, to] = std::equal_range(m_names.begin(), m_names.end(), NamedArea{folded},
+                                       [](auto const & a, auto const & b) { return a.m_folded < b.m_folded; });
+    for (auto it = from; it != to; ++it)
+      if (!it->m_dep.empty() && (it->m_population >= kFarTownPopulation || near(*it)))
+        centers.push_back(it->m_center);
+    return centers;
+  };
+  auto const isCommune = [&](std::string const & folded)
+  {
+    auto const it = std::lower_bound(m_names.begin(), m_names.end(), folded,
+                                     [](NamedArea const & a, std::string const & s) { return a.m_folded < s; });
+    return it != m_names.end() && it->m_folded == folded;
+  };
+  auto const join = [&](size_t from, size_t to)
+  {
+    std::string s;
+    for (size_t i = from; i < to; ++i)
+      s += (s.empty() ? "" : " ") + tokens[i];
+    return s;
+  };
+  size_t const n = tokens.size();
+  // "Le Crotoy" is the town, not "le" in Crotoy.
+  if (isCommune(join(0, n)))
+    return {};
+  // What is asked in the town needs a word of its own: not "le" nor "de".
+  auto const asks = [&](size_t from, size_t to)
+  {
+    for (size_t i = from; i < to; ++i)
+      if (!kSmallWords.count(tokens[i]))
+        return true;
+    return false;
+  };
+  for (size_t k = std::min<size_t>(4, n - 1); k >= 1; --k)
+  {
+    if (auto const tail = join(n - k, n); !kSmallWords.count(tail) && asks(0, n - k))
+      if (auto c = communes(tail); !c.empty())
+        return TownReading{{tokens.begin(), tokens.end() - k}, tail, std::move(c)};
+    if (auto const head = join(0, k); !kSmallWords.count(head) && asks(k, n))
+      if (auto c = communes(head); !c.empty())
+        return TownReading{{tokens.begin() + k, tokens.end()}, head, std::move(c)};
+  }
+  // One typing error in the town ("leclerc abeville"): a single big town of one word one edit away.
+  for (bool const last : {true, false})
+  {
+    auto const & word = last ? tokens.back() : tokens.front();
+    if (word.size() < 6 || isCommune(word))
+      continue;
+    std::string hit;
+    size_t hits = 0;
+    for (auto const & a : m_names)
+    {
+      if (a.m_dep.empty() || a.m_population < 2000 || a.m_folded.find(' ') != std::string::npos ||
+          !OneEdit(word, a.m_folded) || a.m_folded == hit || !near(a))
+        continue;
+      hit = a.m_folded;
+      ++hits;
+    }
+    if (hits == 1)
+    {
+      std::vector<std::string> rest(tokens.begin() + (last ? 0 : 1), tokens.end() - (last ? 1 : 0));
+      auto centers = communes(hit);
+      std::erase_if(centers,
+                    [&](ms::LatLon const & c) { return user && ms::DistanceOnEarth(*user, c) > kNearTownKm * 1000; });
+      return TownReading{std::move(rest), hit, std::move(centers), word};
+    }
+  }
+  return {};
+}
+
+std::vector<NamedArea> NationalIndex::CommunesStartingWith(std::string const & folded, size_t max) const
+{
+  std::lock_guard lock(m_mutex);
+  std::vector<NamedArea const *> found;
+  for (auto it = std::lower_bound(m_names.begin(), m_names.end(), folded,
+                                  [](NamedArea const & a, std::string const & s) { return a.m_folded < s; });
+       it != m_names.end() && it->m_folded.starts_with(folded); ++it)
+  {
+    if (!it->m_dep.empty())
+      found.push_back(&*it);
+  }
+  // The whole name first: "y" is the village of Y, not only the start of a hundred bigger towns.
+  std::sort(found.begin(), found.end(), [&](auto const * a, auto const * b)
+  {
+    bool const ea = a->m_folded == folded;
+    bool const eb = b->m_folded == folded;
+    return ea != eb ? ea : a->m_population > b->m_population;
+  });
+  std::vector<NamedArea> res;
+  for (size_t i = 0; i < found.size() && i < max; ++i)
+    res.push_back(*found[i]);
+  return res;
+}
+
 std::vector<NamedArea> NationalIndex::AreasEndingQuery(std::vector<std::string> const & tokens, size_t max) const
 {
   std::lock_guard lock(m_mutex);

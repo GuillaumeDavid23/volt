@@ -686,6 +686,7 @@ bool PlacesIndex::AddPack(std::string const & path)
   if (!pack)
     return false;
   std::lock_guard lock(m_mutex);
+  m_cache.clear();
   std::erase_if(m_packs,
                 [&](auto const & p) { return p->GetRegion() == pack->GetRegion() && p->GetKind() == pack->GetKind(); });
   m_packs.push_back(std::move(pack));
@@ -706,6 +707,7 @@ void PlacesIndex::Clear()
 {
   std::lock_guard lock(m_mutex);
   m_packs.clear();
+  m_cache.clear();
 }
 
 bool PlacesIndex::IsEmpty() const
@@ -732,6 +734,34 @@ std::vector<std::shared_ptr<Pack const>> PlacesIndex::GetPacks() const
 
 std::vector<ScoredPlace> PlacesIndex::Search(std::string const & query, std::optional<ms::LatLon> const & pivot,
                                              size_t maxResults) const
+{
+  // Pivot to about 500 m, and the day: opening hours are read for today.
+  std::string key = query + '\x1f' + std::to_string(maxResults) + '\x1f' + std::to_string(time(nullptr) / 86400);
+  if (pivot)
+    key += '\x1f' + std::to_string(std::lround(pivot->m_lat * 200)) + ',' +
+           std::to_string(std::lround(pivot->m_lon * 200));
+  {
+    std::lock_guard lock(m_mutex);
+    for (auto it = m_cache.begin(); it != m_cache.end(); ++it)
+    {
+      if (it->first != key)
+        continue;
+      auto res = it->second;
+      if (it != m_cache.begin())
+        m_cache.splice(m_cache.begin(), m_cache, it);
+      return res;
+    }
+  }
+  auto res = SearchUncached(query, pivot, maxResults);
+  std::lock_guard lock(m_mutex);
+  m_cache.emplace_front(std::move(key), res);
+  if (m_cache.size() > kCacheSize)
+    m_cache.pop_back();
+  return res;
+}
+
+std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, std::optional<ms::LatLon> const & pivot,
+                                                     size_t maxResults) const
 {
   std::vector<std::shared_ptr<Pack>> packs;
   {
@@ -774,6 +804,47 @@ std::vector<ScoredPlace> PlacesIndex::Search(std::string const & query, std::opt
   }
   for (auto & sp : SearchGeneric(packs, folded, pivot, maxResults))
     all.push_back(std::move(sp));
+
+  // A query naming a commune ("carrefour roye") is also read as its rest around that commune, scored with a short
+  // distance from it: the better of the two readings counts for each place. The reading from the user is never
+  // dropped: "action abbeville" typed in Abbeville keeps its nearest store.
+  if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(folded), pivot); town && !town->m_rest.empty())
+  {
+    std::string const rest = strings::JoinStrings(town->m_rest, " ");
+    std::vector<std::string> restVariants = {rest};
+    for (auto const & [variant, canonical] : synonyms)
+    {
+      std::string const p = " " + rest + " ";
+      if (auto const pos = p.find(" " + variant + " "); pos != std::string::npos)
+      {
+        std::string replaced = p;
+        replaced.replace(pos + 1, variant.size(), canonical);
+        strings::Trim(replaced);
+        restVariants.push_back(replaced);
+        break;
+      }
+    }
+    for (auto const & center : town->m_centers)
+    {
+      for (auto const & p : packs)
+      {
+        for (auto & sp : p->Search(restVariants, center, maxResults))
+        {
+          double const d = ms::DistanceOnEarth(center, sp.m_place.m_latLon);
+          if (d > kTownReadingRadiusKm * 1000)
+            continue;
+          sp.m_score = sp.m_textScore / (1.0 + d / 1000.0 / kTownReadingHalfScoreKm);
+          sp.m_distanceM = pivot ? ms::DistanceOnEarth(*pivot, sp.m_place.m_latLon) : -1.0;
+          auto const same = std::find_if(all.begin(), all.end(), [&](ScoredPlace const & a)
+          { return a.m_place.m_stableId == sp.m_place.m_stableId && a.m_region == sp.m_region; });
+          if (same == all.end())
+            all.push_back(std::move(sp));
+          else if (sp.m_score > same->m_score)
+            same->m_score = sp.m_score;
+        }
+      }
+    }
+  }
   std::sort(all.begin(), all.end(), [](auto const & a, auto const & b) { return a.m_score > b.m_score; });
 
   // Packs of neighbouring regions may hold the same place near their border.

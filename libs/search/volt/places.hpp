@@ -7,6 +7,7 @@
 #include "geometry/latlon.hpp"
 
 #include <cstdint>
+#include <list>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -75,6 +76,11 @@ struct Place
 uint32_t constexpr kFlagConfirmedBySirene = 2;
 uint32_t constexpr kFlagLowConfidence = 4;
 uint32_t constexpr kFlagSireneOnly = 8;
+
+// A commune named in the query ("carrefour roye"): its places within kTownReadingRadiusKm, at half score at
+// kTownReadingHalfScoreKm from its centre (see PlacesIndex::Search, ScoreNativeResult).
+double constexpr kTownReadingHalfScoreKm = 4.0;
+double constexpr kTownReadingRadiusKm = 8.0;
 
 struct ScoredPlace
 {
@@ -171,12 +177,20 @@ public:
   std::vector<std::string> GetRegions() const;
   std::vector<std::shared_ptr<Pack const>> GetPacks() const;
 
+  // Results are kept for the last kCacheSize searches (same query, pivot within a few hundred metres, same day),
+  // until a pack is loaded or removed: a query typed again or a letter erased costs nothing.
   std::vector<ScoredPlace> Search(std::string const & query, std::optional<ms::LatLon> const & pivot,
                                   size_t maxResults) const;
 
+  static size_t constexpr kCacheSize = 32;
+
 private:
+  std::vector<ScoredPlace> SearchUncached(std::string const & query, std::optional<ms::LatLon> const & pivot,
+                                          size_t maxResults) const;
+
   mutable std::mutex m_mutex;
   std::vector<std::shared_ptr<Pack>> m_packs;
+  mutable std::list<std::pair<std::string, std::vector<ScoredPlace>>> m_cache;  // Most recent first.
 };
 }  // namespace volt
 }  // namespace search

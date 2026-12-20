@@ -305,6 +305,115 @@ UNIT_TEST(VoltPlaces_TownNamedAsTypedGoesFirst)
     TEST_EQUAL(results[i].GetPositionInResults(), static_cast<int32_t>(i), ());
 }
 
+namespace
+{
+// A national index of a few communes, cleared at the end of the test.
+std::string MakeNationalIndex(std::string const & name, std::string const & rows)
+{
+  auto const path = base::JoinPath(GetPlatform().TmpDir(), name);
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  std::string const sql =
+      "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);"
+      "INSERT INTO meta VALUES ('kind','places-index'),('schema','1'),('country','FR');"
+      "CREATE TABLE area(code TEXT PRIMARY KEY, level TEXT, name TEXT, dep TEXT, lat REAL, lon REAL, population "
+      "INTEGER);"
+      "CREATE TABLE area_name(code TEXT, folded TEXT);" +
+      rows;
+  TEST_EQUAL(sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr), SQLITE_OK, ());
+  sqlite3_close(db);
+  TEST(NationalIndex::Instance().Add(path), ());
+  return path;
+}
+}  // namespace
+
+UNIT_TEST(VoltPlaces_OneEdit)
+{
+  TEST(OneEdit("abeville", "abbeville"), ());
+  TEST(OneEdit("amines", "amiens"), ());  // Two neighbours swapped.
+  TEST(OneEdit("amiems", "amiens"), ());
+  TEST(!OneEdit("amiens", "amiens"), ());
+  TEST(!OneEdit("abvile", "abbeville"), ());
+  TEST(!OneEdit("amisne", "amiens"), ());
+}
+
+UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
+{
+  auto const path = MakeNationalIndex(
+      "volt_read_town.sqlite",
+      "INSERT INTO area VALUES ('80001','commune','Abbeville','80',50.10,1.83,22000),"
+      "('80002','commune','Roye','80',49.70,2.79,5800),('85003','commune','Roye','85',46.6,-1.0,300),"
+      "('80004','commune','Amiens','80',49.89,2.30,133000),('80005','commune','Amy','80',49.65,2.83,200),"
+      "('76255','commune','Eu','76',50.05,1.42,4600),('75056','commune','Paris','75',48.86,2.35,2100000),"
+      "('75118','arrondissement_municipal','Paris 18e Arrondissement','75',48.89,2.35,190000),"
+      "('80006','commune','Abbevillers','80',47.4,6.9,900);"
+      "INSERT INTO area_name VALUES ('80001','abbeville'),('80002','roye'),('85003','roye'),('80004','amiens'),"
+      "('80005','amy'),('76255','eu'),('75056','paris'),('75118','paris 18e arrondissement'),('75118','paris'),"
+      "('80006','abbevillers');");
+  SCOPE_GUARD(cleanIndex, [&path]
+  {
+    NationalIndex::Instance().Clear();
+    std::remove(path.c_str());
+  });
+  auto const & index = NationalIndex::Instance();
+
+  // Last words, every homonym kept; first words too; the town alone is no reading.
+  auto town = index.ReadTown({"carrefour", "roye"});
+  TEST(town, ());
+  TEST_EQUAL(town->m_rest, (std::vector<std::string>{"carrefour"}), ());
+  TEST_EQUAL(town->m_centers.size(), 2, ());
+  town = index.ReadTown({"amiens", "gare"});
+  TEST(town && town->m_town == "amiens", ());
+  TEST(!index.ReadTown({"amiens"}), ());
+  // One typing error, only to a single big town: "abeville" is Abbeville, not the small Abbevillers.
+  town = index.ReadTown({"leclerc", "abeville"});
+  TEST(town && town->m_town == "abbeville", ());
+  TEST_EQUAL(town->m_rest, (std::vector<std::string>{"leclerc"}), ());
+  TEST(!index.ReadTown({"leclerc", "zzzzzz"}), ());
+  // From Amiens: the small Roye of Vendée is too far to be meant, Paris is not.
+  ms::LatLon const amiens(49.89, 2.30);
+  town = index.ReadTown({"carrefour", "roye"}, amiens);
+  TEST(town && town->m_centers.size() == 1, ());
+  TEST(index.ReadTown({"gare", "paris"}, amiens), ());
+  TEST(!index.ReadTown({"leclerc", "abeville"}, ms::LatLon(43.3, 5.4)), ());  // A typo only near the user.
+
+  // Communes typed: a whole name first, by its displayed name; a beginning after the first three results.
+  Results results;
+  for (auto const * name : {"A", "B", "C", "D"})
+    results.AddResultNoChecks(Result(m2::PointD(0, 0), name));
+  AddTypedCommunes("ami", mercator::FromLatLon(49.9, 2.3), results);
+  TEST_EQUAL(results[3].GetString(), "Amiens", ());
+  TEST_EQUAL(results[3].GetResultType(), Result::Type::VoltPlace, ());
+  Results paris;
+  AddTypedCommunes("paris", {}, paris);
+  TEST_EQUAL(paris.GetCount(), 1, ());
+  TEST_EQUAL(paris[0].GetString(), "Paris", ());
+  // Two letters only for a whole name.
+  Results am;
+  AddTypedCommunes("am", {}, am);
+  TEST_EQUAL(am.GetCount(), 0, ());
+  Results eu;
+  AddTypedCommunes("eu", {}, eu);
+  TEST_EQUAL(eu.GetCount(), 1, ());
+  // Already found by the engine near the same place: not added again.
+  Results known;
+  known.AddResultNoChecks(Result(mercator::FromLatLon(50.05, 1.42), "Eu"));
+  AddTypedCommunes("eu", {}, known);
+  TEST_EQUAL(known.GetCount(), 1, ());
+}
+
+UNIT_TEST(VoltPlaces_Reorder)
+{
+  Results results;
+  for (auto const * name : {"a", "b", "c"})
+    results.AddResultNoChecks(Result(m2::PointD(0, 0), name));
+  results.Reorder({2, 0, 1});
+  TEST_EQUAL(results[0].GetString(), "c", ());
+  TEST_EQUAL(results[2].GetString(), "b", ());
+  TEST_EQUAL(results[1].GetPositionInResults(), 1, ());
+}
+
 UNIT_TEST(VoltPlaces_LowTextScoreIsNotMerged)
 {
   PacksFixture f;

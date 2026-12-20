@@ -239,6 +239,19 @@ public:
 
   bookmarks::Results const & GetBookmarksResults() const;
 
+  // VoltNav: results in a new order, |order| being a permutation of the current positions.
+  void Reorder(std::vector<size_t> const & order)
+  {
+    ASSERT_EQUAL(order.size(), m_results.size(), ());
+    std::vector<Result> reordered;
+    reordered.reserve(order.size());
+    for (size_t i : order)
+      reordered.push_back(std::move(m_results[i]));
+    m_results = std::move(reordered);
+    for (size_t i = 0; i < m_results.size(); ++i)
+      m_results[i].SetPositionInResults(base::asserted_cast<uint32_t>(i));
+  }
+
   /// @deprecated Fucntion is obsolete (used in tests) and doesn't take into account bookmarks.
   template <typename Fn>
   void SortBy(Fn && comparator)

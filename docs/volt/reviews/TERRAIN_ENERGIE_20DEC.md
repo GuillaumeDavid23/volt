@@ -8,7 +8,7 @@ Analyse faite dans le cloud le 20/12 ; mêmes méthodes que [TERRAIN_ENERGIE_19D
 | Heure | Événement |
 |---|---|
 | 13:38:01 | Trajet 1, route 9,42 km, départ 56,54 % (OBD2), prévu 53,19 % à l'arrivée |
-| 13:43:40 | **Plantage natif** (`CRASH_NATIVE`, tombstone présent, pas de trace remontée), en roulant ~75 km/h, Android Auto et guidage actifs |
+| 13:43:40 | **Plantage natif** (`CRASH_NATIVE`, tombstone complet reçu dans `/v1/crash-reports`), en roulant ~75 km/h, Android Auto et guidage actifs |
 | 13:43:43 | Relance automatique, guidage repris : nouveau trajet `ddaea65b` (départ 54,06 %) ; l'ancien `ef10a99d` reste ouvert |
 | ~13:48:40 | Garé à ~1,1 km (distance de route) de la destination, 52,86 % lu ; guidage laissé actif |
 | 13:49:47 | Voiture endormie, plus de niveau OBD2 |
@@ -52,4 +52,4 @@ Pour trancher : un trajet plus long (≥ 30 km) batterie tiède, et un autre bat
 
 ## 5. Plantage natif
 
-Cause inconnue à ce stade : la télémétrie indique un tombstone mais ne transmet pas la trace. Récupération demandée par adb sur le téléphone (dropbox `data_app_native_crash` ou bugreport). À suivre avant toute diffusion.
+Correction du 20/12 au soir : la trace n'était pas perdue. Le rapport complet (tombstone, journal natif) est arrivé sur `/v1/crash-reports` ; `trace` d'`app_exit` ne porte que les ANR. Analyse et correctif : [CRASH_NATIF_20DEC.md](CRASH_NATIF_20DEC.md). L'adb n'est plus nécessaire.

@@ -59,7 +59,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 | 50 | `claude/project-thread-ex02pm` | integration/alpha-3 | Trafic (licences Bison Futé) | En attente de licences |
 
 ## 4. Bugs connus et priorités
-- **P0 plantage natif en roulant (20/12 13:43 Paris, f13b164d, guidage + Android Auto)** : relance automatique 3 s après, cause inconnue (tombstone non remonté par la télémétrie ; à lire par adb, S26 branché au PC). Trajets du 20/12 : écart −0,8 et −1,5 à −1,8 pt (optimiste), batterie à 9 °C, 1 % ≈ 0,37-0,40 kWh mesuré en U × I à 2 s : capacité ou effet du froid, non tranché. Défauts de télémétrie (découpage, niveaux manquants) corrigés 7b328b73. Rapport `reviews/TERRAIN_ENERGIE_20DEC.md`.
+- **P0 plantage natif en roulant (20/12 13:43 Paris, f13b164d, guidage + Android Auto)** : relance automatique 3 s après. Tombstone bien reçu et symbolisé : caméra du guidage devenue NaN, abandon Debug dans `ScaleInto` (même chemin que le 17/12). Garde-fou `882af5cf` + zoom auto sans NaN, déclencheur exact non prouvé, **non validé en voiture** : `reviews/CRASH_NATIF_20DEC.md`. Trajets du 20/12 : écart −0,8 et −1,5 à −1,8 pt (optimiste), batterie à 9 °C, 1 % ≈ 0,37-0,40 kWh mesuré en U × I à 2 s : capacité ou effet du froid, non tranché. Défauts de télémétrie (découpage, niveaux manquants) corrigés 7b328b73. Rapport `reviews/TERRAIN_ENERGIE_20DEC.md`.
 
 1. **Signature** : toutes les APK livrées sont encore signées avec la clé debug publique héritée de MAPS.ME. La clé privée K1 existe (empreinte `83a854f4…ac6b5f`) ; bascule après la confirmation par Guillaume de sa sauvegarde des secrets, via une version pont.
 2. **Cartes** servies par Organic Maps (licence) : traité par le fil Maps.

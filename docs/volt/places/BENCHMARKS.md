@@ -126,6 +126,40 @@ seuil de 150 m entre le candidat et la route, quasi insensible (99,58 % déjà �
 sur la voie) ; Ok = « route atteignable à proximité », jamais « entrée ». Le fil Maps mesure la suite (distance
 pin → arrivée, 4 directions, obstacles OSM, corpus de 100 entrées relevées à la main).
 
+## 2 ter. Troisième itération (mesuré, génération du 20/12 au soir, packs `2026-12-20-q3`)
+
+Nominatif = types nom, nom_faute, enseigne ; générique = categorie (mot de tous les jours + commune) et, dans le
+corpus de développement, autour (mot seul). **Corpus gelé** (534, mesure seulement) :
+
+| Corpus gelé, cœur + couche ODbL | n | q2 top 1 / top 5 / trouvé | q3 top 1 / top 5 / trouvé |
+|---|---|---|---|
+| **Total** | 534 | 80,1 / 89,0 / 90,3 % | **82,4 / 91,6 / 93,1 %** |
+| Nominatif | 432 | 79,9 / 89,4 / 91,0 % | 80,8 / 90,3 / 92,1 % |
+| Générique | 102 | 81,4 / 87,3 / 87,3 % | 89,2 / 97,1 / 97,1 % |
+| Sans faute / avec faute | 366 / 168 | 80,1 / 89,1 et 80,4 / 88,7 % (top 1 / top 5) | 83,1 / 92,6 et 81,0 / 89,3 % |
+| Urbain / intermédiaire / rural | 166 / 184 / 184 | 77,7 / 84,2 / 78,3 % (top 1) | 78,9 / 85,9 / 82,1 % |
+| Somme / Pas-de-Calais | 258 / 276 | 79,8 / 80,4 % (top 1) | 81,8 / 83,0 % |
+| Cœur seul (total) | 534 | 58,2 / 67,6 / 68,2 % | 60,3 / 70,4 / 71,5 % |
+
+**Corpus de développement** (`bench/dev_80_62.tsv`, 360, sert au réglage) : générique 75,0 / 84,7 → 88,9 / 98,6 %
+(top 1 / top 5), nominatif 80,6 / 87,0 → 80,6 / 88,9 %. Corpus manuel 25 : 80 / 100 % (inchangé) ; OSM 312 avec
+couche : 79,8 / 89,4 / 91,0 %.
+
+Objectifs (90 / 98 / 99 %) : pas atteints. Le générique en est proche (89 / 97 / 97 %). Le nominatif bloque :
+un lieu sur douze attendu par son nom n'est pas trouvé, et les fautes de frappe en cœur seul restent à 48 %.
+Latence Python p95 : 320 ms avec la couche (double recherche découpée / non découpée) ; à surveiller sur le
+moteur natif.
+
+**Moteur C++ de l'application** (mesure du fil Application sur q2, avant ces règles, cartes 261110 + BAN) :
+corpus gelé 71,8 / 81,2 / 91,0 % ; type générique 15 / 27 sur 102 (top 1 / top 5) contre 20 / 38 avec les
+cartes seules : la fusion de l'application fait reculer le générique, d'où les règles transmises au fil
+Application (découpage de la commune sur les mots tapés, recherche non découpée en plus pour un nom pur,
+élargissement unique à 40 km). Mesure sur q3 attendue.
+
+**Horaires par catégorie** (q3, cœur + couche ODbL) : 12,1 % au total ; lieux à moins de 400 m d'une borne 13,4 % ;
+bureaux de poste 59 % (33 % avant La Poste) ; pharmacies 60 % ; carburant 40 % ; supermarchés 30 % ; restaurants
+7,8 % ; restauration rapide 6,0 % ; aires de repos 1 sur 22. Détail : `bancs/hours.md`.
+
 ## 3. France (estimé)
 
 Facteurs d'échelle 80/62 → France, mesurés sur les sources :

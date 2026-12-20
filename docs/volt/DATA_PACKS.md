@@ -33,6 +33,8 @@ changement du VPS qui attend l'accord de Guillaume. D'ici là, les packs s'impor
   puis un seul `rename` atomique. Tout échec ou une annulation laisse le pack précédent en place.
 - Fichiers installés : `files/places/<kind>-<region>.sqlite`, chargés par `VoltPlacesStore` avec les packs importés.
 
+Le contrat commun à tous les types de données (cartes, relief, bornes, Europe) est [DATA_CONTRACT.md](DATA_CONTRACT.md) ; ce document décrit le schéma 1, lu pendant l'Alpha 5.
+
 Reste à faire : branchement de l'écran « Cartes et données » (date par type de données, Wi-Fi seulement) et
 hébergement `/packs/` (accord requis), signature du manifeste à aligner sur celle des mises à jour
 ([UPDATES.md](UPDATES.md)) avant toute diffusion hors des testeurs.

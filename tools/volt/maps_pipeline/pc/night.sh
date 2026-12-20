@@ -8,7 +8,8 @@
 # stopped zone resumes where it was). Everything lives under $VOLTMAPS_HOME (default ~/voltmaps).
 # Env: DEADLINE_UTC=HH:MM or none (default 04:50), VOLTMAPS_VERSION (default 261220: keep it across nights so the
 # run resumes instead of starting a new version), VOLTMAPS_CPUS / VOLTMAPS_MEM_GB (default: 12 / 20,
-# capped by what WSL sees), PLANET=1 to also download the planet for World/WorldCoasts (needs 250 GB).
+# capped by what WSL sees), GUARD_DIR / GUARD_MIN_GB (stop when that drive has
+# less free space, default 15 GB), REQUIRE_MOUNT (refuse to start if not a mount point), PLANET=1 to also download the planet for World/WorldCoasts (needs 250 GB).
 set -uo pipefail
 ACTION=${1:-status}
 HERE=$(cd "$(dirname "$0")/.." && pwd)          # tools/volt/maps_pipeline
@@ -105,6 +106,17 @@ run_all() {
   [ "$DEADLINE" = none ] || ( sleep $((de - $(date +%s))); touch "$N/deadline.reached"
     docker stop -t 300 voltmaps-night voltmaps-alt > /dev/null 2>&1; echo "$(date -u +%FT%TZ) deadline: stopped" >> "$N/night.log" ) &
   echo $! > "$N/watchdog.pid"
+  # Disk guard: the dynamic VHDX never shrinks, so stop before the host drive fills (GUARD_DIR=/mnt/d).
+  if [ -n "${GUARD_DIR:-}" ]; then
+    ( while sleep 300; do
+        local f; f=$(df -BG --output=avail "$GUARD_DIR" | tail -1 | tr -dc 0-9)
+        if [ "$f" -lt "${GUARD_MIN_GB:-15}" ]; then
+          touch "$N/deadline.reached"; docker stop -t 300 voltmaps-night voltmaps-alt > /dev/null 2>&1
+          echo "$(date -u +%FT%TZ) disk guard: $GUARD_DIR ${f} GB free, stopped" >> "$N/night.log"; break
+        fi
+      done ) &
+    echo $! > "$N/guard.pid"
+  fi
   chown_work
   ( step alt s_alt ) &
   local alt_pid=$!
@@ -127,12 +139,13 @@ run_all() {
     step validate VM validate --version "$VERSION"
     date -u +%FT%TZ > "$N/generate.done"
   fi
-  kill "$(cat "$N/watchdog.pid")" 2> /dev/null
+  kill "$(cat "$N/watchdog.pid")" "$(cat "$N/guard.pid" 2> /dev/null)" 2> /dev/null
   log "run end"
 }
 
 case $ACTION in
   start)
+    if [ -n "${REQUIRE_MOUNT:-}" ] && ! mountpoint -q "$REQUIRE_MOUNT"; then echo "$REQUIRE_MOUNT not mounted"; exit 1; fi
     mkdir -p "$N"
     if [ -f "$N/run.pid" ] && kill -0 "$(cat "$N/run.pid")" 2> /dev/null; then echo "already running"; exit 0; fi
     setsid nohup "$0" _run > "$N/nohup.out" 2>&1 < /dev/null &

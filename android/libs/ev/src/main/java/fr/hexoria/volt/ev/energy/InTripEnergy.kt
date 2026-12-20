@@ -74,6 +74,17 @@ class InTripEnergy(
     private var denseSoc = false
     private var fineSteps = false
 
+    // Coarse levels read often (whole or half points polled every few seconds, Kona): the first and the latest level
+    // change of the window, with the energy still to drive then. A change is when the true level crossed a step, so
+    // two changes give an exact drop; the window start does not (it falls anywhere inside a step), and comparing with
+    // it made the arrival jump by points at each step (Kona at the simulator, 20/12). Readings sparser than the steps
+    // (a typed level, each reading a new value) keep the drop from the window start.
+    private var sampledWithinSteps = false
+    private var edgeSoc0 = Double.NaN
+    private var edgeRemaining0 = Double.NaN
+    private var edgeSoc = Double.NaN
+    private var edgeRemaining = Double.NaN
+
     /**
      * The route changed (another destination, a stop added or removed, a reroute): the next reading closes the window
      * on the old route and opens one on the new. Without it a shorter new route would look like kilometres driven.
@@ -95,6 +106,15 @@ class InTripEnergy(
         closedPredicted = 0.0
         denseSoc = false
         fineSteps = false
+        clearEdges()
+    }
+
+    private fun clearEdges() {
+        sampledWithinSteps = false
+        edgeSoc0 = Double.NaN
+        edgeRemaining0 = Double.NaN
+        edgeSoc = Double.NaN
+        edgeRemaining = Double.NaN
     }
 
     /**
@@ -109,18 +129,12 @@ class InTripEnergy(
         socErrorPoints: Double,
     ): InTripEstimate? {
         if (!socPercent.isFinite() || !remainingKwh.isFinite() || !(kwhPerPoint > 0)) return null
-        if (lastSoc.isFinite()) {
-            val step = kotlin.math.abs(socPercent - lastSoc)
-            if (step > 0.0 && step < FINE_STEP_POINTS) fineSteps = true
-        }
-        denseSoc = socErrorPoints <= 0.0 && fineSteps
-        updateWindow(socPercent, remainingKwh, kwhPerPoint)
-        lastRemainingKwh = remainingKwh
-        lastSoc = socPercent
+        noteReading(socPercent, remainingKwh, kwhPerPoint, socErrorPoints)
         val meterUsed = meterUsedKwh()
         val fromMeter = meterUsed != null
-        val observed = closedObserved + (meterUsed ?: ((startSoc - socPercent) * kwhPerPoint))
-        val predicted = closedPredicted + (startRemainingKwh - remainingKwh)
+        val (windowObserved, windowPredicted) = windowEvidence(meterUsed, socPercent, remainingKwh, kwhPerPoint)
+        val observed = closedObserved + windowObserved
+        val predicted = closedPredicted + windowPredicted
         val prior = when {
             fromMeter -> METER_PRIOR_KWH
             denseSoc -> DENSE_SOC_PRIOR_KWH
@@ -140,7 +154,46 @@ class InTripEnergy(
      * is announced ([routeChanged]) or seen: the energy left grew, or fell by far more than the battery lost since the
      * last reading (a closer destination). The old window is closed at the last reading on the old route.
      */
-    private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double) {
+    private fun noteReading(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double, socErrorPoints: Double) {
+        if (lastSoc.isFinite()) {
+            val step = kotlin.math.abs(socPercent - lastSoc)
+            if (step > 0.0 && step < FINE_STEP_POINTS) fineSteps = true
+        }
+        denseSoc = socErrorPoints <= 0.0 && fineSteps
+        val opened = updateWindow(socPercent, remainingKwh, kwhPerPoint)
+        if (!opened && lastSoc.isFinite()) {
+            if (socPercent != lastSoc) onLevelChange(socPercent, remainingKwh) else sampledWithinSteps = true
+        }
+        lastRemainingKwh = remainingKwh
+        lastSoc = socPercent
+    }
+
+    /** Energy used and predicted in the open window, from the best evidence (see the class doc). */
+    private fun windowEvidence(meterUsed: Double?, soc: Double, remaining: Double, kwhPerPoint: Double) = when {
+        meterUsed != null -> meterUsed to (startRemainingKwh - remaining)
+        denseSoc || !sampledWithinSteps -> (startSoc - soc) * kwhPerPoint to (startRemainingKwh - remaining)
+        else -> edgeEvidence(kwhPerPoint)
+    }
+
+    private fun onLevelChange(socPercent: Double, remainingKwh: Double) {
+        if (!edgeSoc0.isFinite()) {
+            edgeSoc0 = socPercent
+            edgeRemaining0 = remainingKwh
+        }
+        edgeSoc = socPercent
+        edgeRemaining = remainingKwh
+    }
+
+    /** Drop and prediction between the first and the latest level change of the window; nothing before two. */
+    private fun edgeEvidence(kwhPerPoint: Double): Pair<Double, Double> =
+        if (edgeSoc0.isFinite() && edgeSoc != edgeSoc0) {
+            (edgeSoc0 - edgeSoc) * kwhPerPoint to (edgeRemaining0 - edgeRemaining)
+        } else {
+            0.0 to 0.0
+        }
+
+    /** @return true when a new window was opened by this reading. */
+    private fun updateWindow(socPercent: Double, remainingKwh: Double, kwhPerPoint: Double): Boolean {
         val newRoute = routeChangePending || otherRoute(socPercent, remainingKwh, kwhPerPoint)
         routeChangePending = false
         val charged = startSoc.isFinite() && socPercent > startSoc + CHARGE_POINTS
@@ -148,13 +201,16 @@ class InTripEnergy(
             val closeAt = if (lastSoc.isFinite()) lastSoc else socPercent
             if (startSoc.isFinite() && !charged) closeWindow(closeAt, kwhPerPoint)
             openWindow(socPercent, remainingKwh)
+            return true
         } else if (startMeterKwh == null && usableMeter() != null) {
             // The meter became usable mid-window (current sign established, enough coverage): the stretch so far is
             // closed on the SoC drop, the meter counts from here.
             lastRemainingKwh = remainingKwh
             closeWindow(socPercent, kwhPerPoint)
             openWindow(socPercent, remainingKwh)
+            return true
         }
+        return false
     }
 
     /** The energy left grew, or fell by far more than the battery lost since the last reading. */
@@ -167,6 +223,7 @@ class InTripEnergy(
     }
 
     private fun openWindow(socPercent: Double, remainingKwh: Double) {
+        clearEdges()
         startSoc = socPercent
         startRemainingKwh = remainingKwh
         startMeterKwh = usableMeter()?.netKwh
@@ -198,10 +255,10 @@ class InTripEnergy(
     }
 
     private fun closeWindow(socNow: Double, kwhPerPoint: Double) {
-        val predicted = startRemainingKwh - lastRemainingKwh
+        val (observed, predicted) = windowEvidence(meterUsedKwh(), socNow, lastRemainingKwh, kwhPerPoint)
         if (predicted > MIN_PREDICTED_KWH) {
             closedPredicted += predicted
-            closedObserved += meterUsedKwh() ?: ((startSoc - socNow) * kwhPerPoint)
+            closedObserved += observed
         }
     }
 

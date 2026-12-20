@@ -47,6 +47,14 @@ public:
   TimeDurationT FirstResultsTime() const;
   std::vector<search::Result> const & Results() const;
 
+  // Every batch emitted, with its time since the start (benchmarks of progressive results).
+  struct Batch
+  {
+    TimeDurationT m_time;
+    std::vector<search::Result> m_results;
+  };
+  std::vector<Batch> const & Batches() const;
+
 protected:
   TestSearchRequest(TestSearchEngine & engine, std::string const & query, std::string const & locale, Mode mode,
                     m2::RectD const & viewport, SearchParams::OnStarted const & onStarted,
@@ -69,6 +77,7 @@ protected:
 
   base::Timer m_timer;
   TimeDurationT m_startTime, m_endTime, m_firstResultsTime{};
+  std::vector<Batch> m_batches;
 
   TestSearchEngine & m_engine;
   SearchParams m_params;

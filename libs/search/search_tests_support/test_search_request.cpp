@@ -79,6 +79,13 @@ vector<search::Result> const & TestSearchRequest::Results() const
   return m_results;
 }
 
+vector<TestSearchRequest::Batch> const & TestSearchRequest::Batches() const
+{
+  lock_guard<mutex> lock(m_mu);
+  CHECK(m_done, ("This function may be called only when request is processed."));
+  return m_batches;
+}
+
 void TestSearchRequest::Start()
 {
   m_engine.Search(m_params);
@@ -126,6 +133,7 @@ void TestSearchRequest::OnResults(search::Results const & results)
 {
   lock_guard<mutex> lock(m_mu);
   m_results.assign(results.begin(), results.end());
+  m_batches.push_back({m_timer.TimeElapsed() - m_startTime, m_results});
   if (m_firstResultsTime == TimeDurationT{} && results.GetCount() > 0)
     m_firstResultsTime = m_timer.TimeElapsed();
   if (results.IsEndMarker())

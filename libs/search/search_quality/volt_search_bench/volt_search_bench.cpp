@@ -25,6 +25,7 @@
 #include "base/assert.hpp"
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
+#include "base/timer.hpp"
 
 #include <sys/resource.h>
 
@@ -57,6 +58,9 @@ DEFINE_double(viewport_km, 10.0, "Half side of the square viewport around the us
 DEFINE_string(taxonomy_dir, "",
               "VoltNav Places taxonomy (map_osm.tsv, categories.tsv): a categorie query then needs a result of the "
               "expected category, as voltplaces corpus.hit() does");
+DEFINE_bool(category_only, false,
+            "With --taxonomy_dir, a categorie or autour query is right with any place of the expected category near "
+            "the target, whatever its name, exactly as corpus.hit() (the name is required otherwise)");
 DEFINE_string(packs_dir, "", "Directory of VoltNav Places and address packs merged into the results (none if empty)");
 
 using namespace search;
@@ -244,7 +248,8 @@ size_t FindExpected(Scenario const & s, std::vector<Result> const & results)
       continue;
     if (!expectedCat.empty() && g_taxonomy.Of(r) != expectedCat)
       continue;
-    if (s.m_expectedName.empty() || Normalize(r.GetString()).find(s.m_expectedName) != std::string::npos)
+    if ((FLAGS_category_only && !expectedCat.empty()) || s.m_expectedName.empty() ||
+        Normalize(r.GetString()).find(s.m_expectedName) != std::string::npos)
       return i + 1;
   }
   return 0;
@@ -270,15 +275,26 @@ int main(int argc, char * argv[])
   FrozenDataSource dataSource;
   InitDataSource(dataSource, FLAGS_mwm_list_path);
 
+  base::Timer loadTimer;
   auto engine = InitSearchEngine(dataSource, FLAGS_locale, 1 /* numThreads */);
   engine->InitAffiliations();
+  double const engineMs = loadTimer.ElapsedMilliseconds();
+  double placesMs = 0, addressesMs = 0, nationalMs = 0;
   if (!FLAGS_packs_dir.empty())
   {
+    loadTimer.Reset();
     auto const places = search::volt::PlacesIndex::Instance().LoadDirectory(FLAGS_packs_dir);
+    placesMs = loadTimer.ElapsedMilliseconds();
+    loadTimer.Reset();
     auto const addresses = search::volt::AddressIndex::Instance().LoadDirectory(FLAGS_packs_dir);
+    addressesMs = loadTimer.ElapsedMilliseconds();
+    loadTimer.Reset();
     search::volt::NationalIndex::Instance().LoadDirectory(FLAGS_packs_dir);
+    nationalMs = loadTimer.ElapsedMilliseconds();
     LOG(LINFO, ("Packs loaded: places", places, "addresses", addresses));
   }
+  std::cout << "LOAD engine_ms " << engineMs << " places_ms " << placesMs << " addresses_ms " << addressesMs
+            << " national_index_ms " << nationalMs << "\n";
 
   std::vector<Scenario> scenarios;
   if (!ReadScenarios(FLAGS_scenarios, scenarios))
@@ -306,7 +322,9 @@ int main(int argc, char * argv[])
   {
     // As typed: the app searches again at every character (and cancels the previous search). Each prefix is run to
     // its end here, so the figures are the latency of one keystroke, not of a whole typing session.
-    std::vector<double> first, full;
+    std::vector<double> first, full, relevant, stable;
+    double coldFull = 0;
+    bool firstKeystroke = true;
     size_t flips = 0, prefixes = 0;
     std::cout << "id\tquery\tprefix\tfirst_ms\tfull_ms\trank\ttop\n";
     // Warm: every prefix once before measuring (the engine's caches filled, as after a few searches in the app).
@@ -340,6 +358,41 @@ int main(int argc, char * argv[])
         full.push_back(t);
         if (!results.empty())
           first.push_back(f);
+        // Progressive results: when the expected place first shows in the top 5 (only for keystrokes whose final
+        // list has it there), and when the top 5 first reaches its final order (results stabilised).
+        auto const ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
+        auto const top5 = [](std::vector<Result> const & rs)
+        {
+          std::string k;
+          for (size_t i = 0; i < rs.size() && i < 5; ++i)
+            k += ResultName(rs[i]) + "|";
+          return k;
+        };
+        size_t const finalRank = FindExpected(s, results);
+        auto const finalTop = top5(results);
+        bool relevantSeen = false, stableSeen = false;
+        for (auto const & b : request.Batches())
+        {
+          if (!relevantSeen && finalRank >= 1 && finalRank <= 5)
+          {
+            size_t const r = FindExpected(s, b.m_results);
+            if (r >= 1 && r <= 5)
+            {
+              relevant.push_back(ms(b.m_time));
+              relevantSeen = true;
+            }
+          }
+          if (!stableSeen && !results.empty() && top5(b.m_results) == finalTop)
+          {
+            stable.push_back(ms(b.m_time));
+            stableSeen = true;
+          }
+        }
+        if (firstKeystroke)
+        {
+          coldFull = t;
+          firstKeystroke = false;
+        }
         std::string const top = results.empty() ? "" : ResultName(results[0]);
         // A flip: the first result changes between two prefixes of 4 characters or more, both with results.
         if (n >= 5 && !previousTop.empty() && !top.empty() && top != previousTop)
@@ -363,6 +416,9 @@ int main(int argc, char * argv[])
               << pct(first, 0.5) << " p95 " << pct(first, 0.95) << " p99 " << pct(first, 0.99) << "  full p50 "
               << pct(full, 0.5) << " p95 " << pct(full, 0.95) << " p99 " << pct(full, 0.99) << " ms  top flips "
               << flips << "/" << prefixes << "\n";
+    std::cout << "PROGRESSIVE relevant_top5 n " << relevant.size() << " p50 " << pct(relevant, 0.5) << " p95 "
+              << pct(relevant, 0.95) << "  stable n " << stable.size() << " p50 " << pct(stable, 0.5) << " p95 "
+              << pct(stable, 0.95) << " ms  first_keystroke_of_run " << coldFull << " ms\n";
     // Memory and CPU of the whole run (maps, packs and caches included).
     rusage usage{};
     getrusage(RUSAGE_SELF, &usage);

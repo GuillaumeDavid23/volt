@@ -64,6 +64,12 @@ DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
 DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
+DEFINE_string(reach, "",
+              "TSV of access candidates: id, category, dept, kind, rank, confidence, lat, lon. Routes from the "
+              "department's reference point to each candidate and prints one JSON line per candidate.");
+DEFINE_string(reach_from, "80=49.8942,2.2957;62=50.2910,2.7775",
+              "Reference start per department: dept=lat,lon;... ('*' for any other department).");
+DEFINE_double(reach_snap_m, 150.0, "A candidate farther than this from the road it snaps to is TooFar.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
 namespace
@@ -576,12 +582,95 @@ std::string ChoiceJson(RunResult const & tollFree, RunResult const & tollAllowed
   return o.str();
 }
 #endif
+
+#ifndef VOLT_BASELINE
+// Whether a car reaches an access candidate (parking entrance, parking edge, road) from the public network:
+// a normal route from a reference point of the department, plus how far the candidate is from the road
+// the route ends on.
+int RunReach(Bench & bench)
+{
+  std::map<std::string, ms::LatLon> from;
+  {
+    std::istringstream in(FLAGS_reach_from);
+    std::string item;
+    while (std::getline(in, item, ';'))
+    {
+      auto const eq = item.find('=');
+      double lat = 0, lon = 0;
+      CHECK(eq != std::string::npos && std::sscanf(item.c_str() + eq + 1, "%lf,%lf", &lat, &lon) == 2, (item));
+      from[item.substr(0, eq)] = ms::LatLon(lat, lon);
+    }
+  }
+  auto & router = bench.GetRouter(VehicleType::Car);
+  std::ifstream in(FLAGS_reach);
+  CHECK(in, ("Cannot open", FLAGS_reach));
+  std::string line;
+  while (std::getline(in, line))
+  {
+    if (line.empty() || line[0] == '#')
+      continue;
+    std::vector<std::string> f;
+    std::istringstream ls(line);
+    std::string cell;
+    while (std::getline(ls, cell, '\t'))
+      f.push_back(cell);
+    if (f.size() < 8 || f[0] == "id")
+      continue;
+    ms::LatLon const point(std::stod(f[6]), std::stod(f[7]));
+    auto it = from.find(f[2]);
+    if (it == from.end())
+      it = from.find("*");
+    CHECK(it != from.end(), ("No reference point for department", f[2]));
+
+    RouterDelegate delegate((RoutingOptions()));
+    delegate.SetTimeout(120);
+    RoutesResult routes("", 0);
+    base::Timer timer;
+    auto const code = router.CalculateRoute(Checkpoints(mercator::FromLatLon(it->second), mercator::FromLatLon(point)),
+                                            m2::PointD::Zero(), false /* adjust */, false /* needAlternatives */,
+                                            delegate, routes);
+    double const buildS = timer.ElapsedSeconds();
+    std::string status = "Unreachable";
+    std::string cls = "none";
+    double snapM = -1, lengthM = -1, timeS = -1;
+    if ((code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) && routes.IsValid())
+    {
+      Route const route(routes.GetActive());
+      auto const & rs = route.GetRouteSegments();
+      // The route ends with a fake segment from the projection on the road to the candidate itself.
+      // The route ends on fake segments from the projection on the last real road to the candidate.
+      for (size_t i = rs.size(); i-- > 0;)
+      {
+        if (rs[i].GetSegment().IsRealSegment())
+        {
+          cls = bench.GetType(rs[i].GetSegment());
+          snapM = ms::DistanceOnEarth(mercator::ToLatLon(rs[i].GetJunction().GetPoint()), point);
+          break;
+        }
+      }
+      lengthM = route.GetTotalDistanceMeters();
+      timeS = route.GetTotalTimeSec();
+      status = snapM >= 0 && snapM <= FLAGS_reach_snap_m ? "Ok" : "TooFar";
+    }
+    std::ostringstream o;
+    o.precision(7);
+    o << "{\"id\":\"" << Escape(f[0]) << "\",\"category\":\"" << Escape(f[1]) << "\",\"dept\":\"" << Escape(f[2])
+      << "\",\"kind\":\"" << Escape(f[3]) << "\",\"rank\":\"" << Escape(f[4]) << "\",\"confidence\":\""
+      << Escape(f[5]) << "\",\"lat\":" << point.m_lat << ",\"lon\":" << point.m_lon << ",\"code\":\""
+      << DebugPrint(code) << "\",\"status\":\"" << status << "\",\"snap_m\":" << snapM << ",\"road\":\"" << cls
+      << "\",\"length_m\":" << lengthM << ",\"time_s\":" << timeS << ",\"build_s\":" << buildS << "}";
+    std::printf("%s\n", o.str().c_str());
+    std::fflush(stdout);
+  }
+  return 0;
+}
+#endif
 }  // namespace
 
 int main(int argc, char ** argv)
 {
   gflags::ParseCommandLineFlags(&argc, &argv, true);
-  CHECK(!FLAGS_scenarios.empty(), ("--scenarios is required"));
+  CHECK(!FLAGS_scenarios.empty() || !FLAGS_reach.empty(), ("--scenarios or --reach is required"));
   if (!FLAGS_data_path.empty())
     GetPlatform().SetWritableDirForTests(FLAGS_data_path);
   if (!FLAGS_resources_path.empty())
@@ -597,6 +686,10 @@ int main(int argc, char ** argv)
 #endif
 
   Bench bench;
+#ifndef VOLT_BASELINE
+  if (!FLAGS_reach.empty())
+    return RunReach(bench);
+#endif
   for (auto const & sc : LoadScenarios(FLAGS_scenarios))
   {
     if (!FLAGS_only.empty() && sc.m_id != FLAGS_only)

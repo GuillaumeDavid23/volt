@@ -1,0 +1,44 @@
+import os
+import tempfile
+import unittest
+
+from voltplaces.registry import Registry
+
+
+class RegistryTest(unittest.TestCase):
+    def setUp(self):
+        self.path = os.path.join(tempfile.mkdtemp(), "r.sqlite")
+        self.r = Registry(self.path)
+
+    def test_stable_across_runs_and_sources(self):
+        v1, _ = self.r.assign(["ovt:a", "siret:1"], "FR-80", "2026-12-01")
+        self.assertEqual(v1, "vn:FR-80:0000001")
+        # Overture id disappears, SIRENE stays: same id.
+        v2, _ = self.r.assign(["siret:1"], "FR-80", "2027-01-01")
+        self.assertEqual(v1, v2)
+        # New Overture id joins later: same id.
+        v3, _ = self.r.assign(["ovt:b", "siret:1"], "FR-80", "2027-02-01")
+        self.assertEqual(v1, v3)
+
+    def test_merge_keeps_majority_and_aliases(self):
+        a, _ = self.r.assign(["ovt:a", "siret:1"], "FR-80", "d1")
+        b, _ = self.r.assign(["ovt:b"], "FR-80", "d1")
+        c, absorbed = self.r.assign(["ovt:a", "siret:1", "ovt:b"], "FR-80", "d2")
+        self.assertEqual(c, a)
+        self.assertEqual(absorbed, [b])
+        self.assertEqual(self.r.aliases(), [(b, a)])
+
+    def test_numbers_never_reused(self):
+        self.r.assign(["ovt:a"], "FR-62", "d1")
+        v, _ = self.r.assign(["ovt:z"], "FR-62", "d2")
+        self.assertEqual(v, "vn:FR-62:0000002")
+
+    def test_missing_within_grace(self):
+        v, _ = self.r.assign(["ovt:a"], "FR-80", "2026-12-01")
+        self.r.seen(v, "2026-12-01", {"vid": v, "name": "X"})
+        self.assertEqual([s["vid"] for s in self.r.missing("FR-80", "2026-12-20", set())], [v])
+        self.assertEqual(self.r.missing("FR-80", "2027-03-01", set()), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

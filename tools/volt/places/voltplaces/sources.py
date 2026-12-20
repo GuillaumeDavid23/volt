@@ -1,0 +1,220 @@
+"""Source extractors. Each writes observations with the common schema OBS_COLUMNS to <work>/obs_<src>.parquet.
+
+Licences (details in docs/volt/places/LICENSES.md):
+  overture  CDLA-Permissive-2.0 (Meta, Uberall, PinMeTo, Microsoft...) / Apache-2.0 (Foursquare) per record
+  sirene    Licence Ouverte 2.0 (etalab-2.0), INSEE
+  fuel      Licence Ouverte 2.0, Ministère de l'Économie (prix-carburants)
+  irve      Licence Ouverte 2.0, consolidation transport.data.gouv.fr (used to link places to chargers only)
+  osm       ODbL 1.0: only ever written to the separate places-osm file, never into the core pack
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import re
+
+import duckdb
+
+from . import hours as hours_mod
+from .taxonomy import detect_brand, naf_category, osm_category, overture_category
+from .text import fold, nice, phone_e164
+
+OBS_COLUMNS = ("src", "src_id", "license", "name", "brand", "cat", "lat", "lon", "street", "postcode", "city",
+               "citycode", "phone", "website", "status", "updated", "conf", "provider", "names_alt", "attrs")
+
+
+def _ts(s) -> int | None:
+    if not s:
+        return None
+    try:
+        return int(dt.datetime.fromisoformat(str(s).replace("Z", "+00:00")[:25]).replace(
+            tzinfo=dt.timezone.utc).timestamp())
+    except ValueError:
+        try:
+            return int(dt.datetime.strptime(str(s)[:10], "%Y-%m-%d").replace(tzinfo=dt.timezone.utc).timestamp())
+        except ValueError:
+            return None
+
+
+def write_obs(rows: list[dict], path: str) -> int:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    types = {"lat": pa.float64(), "lon": pa.float64(), "updated": pa.int64(), "conf": pa.float64(),
+             "names_alt": pa.list_(pa.string())}
+    cols = {c: pa.array([r.get(c) for r in rows], type=types.get(c, pa.string())) for c in OBS_COLUMNS}
+    pq.write_table(pa.table(cols), path, compression="zstd")
+    return len(rows)
+
+
+# --- Overture Places -------------------------------------------------------------------------------------------
+
+# Sign-required categories: a person's name is the norm there, BrightQuery-only records are dropped.
+_PERSONAL = {"services.doctor", "services.dentist", "services.hairdresser", "services.beauty",
+             "services.estate_agent", "services.veterinary"}
+
+
+def overture(parquet: str, out: str) -> dict:
+    con = duckdb.connect()
+    rows = con.execute(f"""
+      SELECT id, name, names.common, category, hierarchy, alt_categories, confidence, operating_status, websites,
+             phones, brand.names.primary, brand.wikidata, addresses, sources, lat, lon
+      FROM read_parquet('{parquet}') WHERE name IS NOT NULL""").fetchall()
+    out_rows, stats = [], {"read": len(rows), "unmapped": 0, "kept": 0, "closed": 0, "personal_dropped": 0}
+    for (oid, name, common, cat, hier, alts, conf, status, webs, phones, brand, wikidata, addrs, srcs,
+         lat, lon) in rows:
+        vcat = overture_category(cat, hier)
+        if vcat is None:
+            for a in alts or []:
+                vcat = overture_category(a, None)
+                if vcat:
+                    break
+        if vcat is None:
+            stats["unmapped"] += 1
+            continue
+        providers = sorted({s["dataset"] for s in srcs or [] if s["dataset"] and s["dataset"] != "Overture"})
+        if vcat in _PERSONAL and providers == ["BrightQuery"]:
+            stats["personal_dropped"] += 1
+            continue
+        licenses = sorted({s["license"] for s in srcs or [] if s["license"]})
+        upd = max((_ts(s["update_time"]) or 0 for s in srcs or [] if s["dataset"] != "Overture"), default=0) or None
+        a = (addrs or [None])[0] or {}
+        st = {"open": "open", "permanently_closed": "closed", "temporarily_closed": "temp_closed"}.get(status or "")
+        if st == "closed":
+            stats["closed"] += 1
+        alt = [v for v in (common or {}).values() if v and v != name]
+        attrs = {}
+        if wikidata:
+            attrs["brand_wikidata"] = wikidata
+        out_rows.append(dict(
+            src="overture", src_id=f"ovt:{oid}", license=" AND ".join(licenses).lower(), name=name,
+            brand=detect_brand(name, brand, vcat), cat=vcat, lat=lat, lon=lon, street=a.get("freeform"),
+            postcode=a.get("postcode"), city=a.get("locality"), citycode=None,
+            phone=phone_e164((phones or [None])[0]), website=(webs or [None])[0], status=st, updated=upd,
+            conf=conf, provider="+".join(providers), names_alt=alt, attrs=json.dumps(attrs) if attrs else None))
+    stats["kept"] = write_obs(out_rows, out)
+    return stats
+
+
+# --- SIRENE ----------------------------------------------------------------------------------------------------
+
+_BAD_STREET = re.compile(r"\b(APPT|APT|APPARTEMENT|ETAGE|BAT|BATIMENT|CHEZ|RESIDENCE)\b")
+_BAD_NAME = re.compile(r"(A|À) DOMICILE|\bMOBILE\b|AMBULANT|\bHOLDING\b|\bSCI\b")
+
+
+def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_since: str = "2023-01-01") -> dict:
+    """Public-facing establishments with a usable name. Closed ones (etat F since closed_since) are kept with
+    status 'closed' so that other sources' stale records can be flagged, never displayed as open."""
+    con = duckdb.connect()
+    dep_filter = " OR ".join(f"e.codeCommuneEtablissement LIKE '{d}%'" for d in deps)
+    rows = con.execute(f"""
+      SELECT e.siret, e.activitePrincipaleEtablissement, e.codeCommuneEtablissement, e.etatAdministratifEtablissement,
+             e.dateDebut, e.dateDernierTraitementEtablissement, e.dateCreationEtablissement,
+             nullif(trim(e.enseigne1Etablissement), ''), nullif(trim(e.denominationUsuelleEtablissement), ''),
+             nullif(trim(u.denominationUsuelle1UniteLegale), ''), nullif(trim(u.denominationUniteLegale), ''),
+             u.categorieJuridiqueUniteLegale,
+             concat_ws(' ', e.numeroVoieEtablissement, e.indiceRepetitionEtablissement, e.typeVoieEtablissement,
+                       e.libelleVoieEtablissement),
+             e.codePostalEtablissement, e.libelleCommuneEtablissement, g.x_longitude, g.y_latitude, g.qualite_xy
+      FROM read_parquet('{etab}') e
+      JOIN read_parquet('{geoloc}') g USING (siret)
+      JOIN read_parquet('{ul}') u ON u.siren = e.siren
+      WHERE ({dep_filter}) AND e.statutDiffusionEtablissement = 'O' AND u.statutDiffusionUniteLegale = 'O'
+        AND g.x_longitude IS NOT NULL
+        AND (e.etatAdministratifEtablissement = 'A' OR e.dateDebut >= '{closed_since}')""").fetchall()
+    stats = {"read": len(rows), "naf_out": 0, "no_name": 0, "private_address": 0, "kept_open": 0, "kept_closed": 0}
+    out_rows = []
+    for (siret, naf, commune, etat, since, upd, created, ens, du_e, du_u, den, catj, street, cp, city, lon, lat,
+         q) in rows:
+        cat, sign = naf_category(naf)
+        if cat is None:
+            stats["naf_out"] += 1
+            continue
+        usable = ens or du_e or du_u
+        if not usable and (catj == "1000" or sign or not den):
+            stats["no_name"] += 1
+            continue
+        name = usable or den
+        if _BAD_STREET.search(street or "") or _BAD_NAME.search(name or ""):
+            stats["private_address"] += 1
+            continue
+        status = "open" if etat == "A" else "closed"
+        stats["kept_open" if status == "open" else "kept_closed"] += 1
+        alt = [nice(x) for x in {den, du_u, du_e} if x and x != name]
+        out_rows.append(dict(
+            src="sirene", src_id=f"siret:{siret}", license="etalab-2.0", name=nice(name),
+            brand=detect_brand(name, None, cat), cat=cat, lat=lat, lon=lon, street=nice(street), postcode=cp,
+            city=nice(city), citycode=commune, status=status, updated=_ts(upd), conf=None, provider="SIRENE",
+            names_alt=alt, attrs=json.dumps({"naf": naf, "created": str(created) if created else None, "state_since": str(since),
+                                             "geo_quality": q})))
+    write_obs(out_rows, out)
+    return stats
+
+
+# --- Prix des carburants ---------------------------------------------------------------------------------------
+
+_FUEL_SERVICES = {
+    "Toilettes publiques": "toilets", "Boutique alimentaire": "shop_food", "Boutique non alimentaire": "shop",
+    "Restauration à emporter": "takeaway", "Restauration sur place": "restaurant", "Bornes électriques": "ev_charging",
+    "DAB (Distributeur automatique de billets)": "atm", "Station de gonflage": "air", "Lavage automatique": "car_wash",
+    "Lavage manuel": "car_wash_manual", "Wifi": "wifi", "Aire de camping-cars": "motorhome", "Douches": "showers",
+    "Bar": "bar", "Relais colis": "parcel", "Piste poids lourds": "hgv", "Laverie": "laundry",
+    "Espace bébé": "baby_changing", "Automate CB 24/24": "card_24_7", "Vente de gaz domestique (Butane, Propane)": "gas",
+}
+
+
+def fuel(path: str, deps: list[str], out: str) -> dict:
+    data = json.load(open(path, encoding="utf-8"))
+    out_rows = []
+    for d in data:
+        cp = str(d.get("cp") or "")
+        if not any(cp.startswith(x) for x in deps):
+            continue
+        g = d.get("geom") or {}
+        if not g.get("lat"):
+            continue
+        services = sorted({_FUEL_SERVICES.get(s, None) for s in
+                           (json.loads(d["services"]).get("service", []) if d.get("services") else [])} - {None})
+        prices = json.loads(d["prix"]) if d.get("prix") else []
+        if isinstance(prices, dict):
+            prices = [prices]
+        fuels = sorted({p["@nom"] for p in prices})
+        upd = max((_ts(p.get("@maj")) or 0 for p in prices), default=0) or None
+        oh = hours_mod.from_prix_carburants(d.get("horaires"))
+        attrs = {"fuel_types": fuels, "services": services, "highway": d.get("pop") == "A"}
+        if oh:
+            attrs["opening_hours"] = oh
+        out_rows.append(dict(
+            src="fuel", src_id=f"fuel:{d['id']}", license="etalab-2.0", name=None, brand=None,
+            cat="mobility.fuel", lat=g["lat"], lon=g["lon"], street=nice(d.get("adresse")), postcode=cp,
+            city=nice(d.get("ville")), status="open", updated=upd, provider="prix-carburants",
+            attrs=json.dumps(attrs, ensure_ascii=False)))
+    write_obs(out_rows, out)
+    return {"kept": len(out_rows)}
+
+
+# --- IRVE (link only) ------------------------------------------------------------------------------------------
+
+def irve_stations(csv: str, bbox: tuple[float, float, float, float], out: str) -> dict:
+    """One row per IRVE station (id_station_itinerance) inside bbox: position, max power, connectors.
+    Kept apart (chargers flow): only used to attach 'ev_charging' facts and charger links to places."""
+    con = duckdb.connect()
+    xmin, ymin, xmax, ymax = bbox
+    con.execute(f"""
+      COPY (
+        WITH p AS (
+          SELECT *, try_cast(trim(split_part(trim(coordonneesXY, '[] '), ',', 1)) AS DOUBLE) lon,
+                    try_cast(trim(split_part(trim(coordonneesXY, '[] '), ',', 2)) AS DOUBLE) lat
+          FROM read_csv('{csv}', all_varchar=true, header=true))
+        SELECT id_station_itinerance station, any_value(nom_station) name, any_value(nom_enseigne) brand,
+               any_value(nom_operateur) operator, any_value(implantation_station) implantation,
+               any_value(adresse_station) address, any_value(code_insee_commune) citycode,
+               avg(lat) lat, avg(lon) lon, count(*) pdc,
+               max(try_cast(puissance_nominale AS DOUBLE)) max_kw,
+               bool_or(lower(prise_type_combo_ccs) IN ('true','1')) ccs, bool_or(lower(prise_type_2) IN ('true','1')) t2,
+               bool_or(lower(prise_type_chademo) IN ('true','1')) chademo, bool_or(lower(prise_type_ef) IN ('true','1')) ef,
+               any_value(horaires) opening, any_value(condition_acces) access_cond, max(date_maj) updated
+        FROM p WHERE lat BETWEEN {ymin} AND {ymax} AND lon BETWEEN {xmin} AND {xmax} AND id_station_itinerance IS NOT NULL
+        GROUP BY 1) TO '{out}' (FORMAT parquet)""")
+    return {"stations": con.execute(f"SELECT count(*) FROM '{out}'").fetchone()[0]}

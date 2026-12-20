@@ -1,0 +1,84 @@
+# VoltNav Places taxonomy. id: stable, never renamed (packs and app settings refer to it).
+# flags: d = useful to drivers (route search), e = good during an EV charging stop (walkable break), o = opening hours matter.
+# syn_fr: extra French search words (folded at build time), | separated.
+id	group	fr	en	de	nl	es	it	flags	syn_fr
+food.restaurant	food	Restaurant	Restaurant	Restaurant	Restaurant	Restaurante	Ristorante	deo	resto|restau|brasserie|bistrot|bouchon|creperie|pizzeria|traiteur
+food.fast_food	food	Restauration rapide	Fast food	Schnellrestaurant	Fastfood	Comida rápida	Fast food	deo	fast food|fastfood|burger|kebab|tacos|sandwicherie|snack|friterie|frite
+food.cafe	food	Café	Café	Café	Café	Cafetería	Caffè	deo	cafe|salon de the|coffee
+food.bar	food	Bar	Bar	Bar	Bar	Bar	Bar	o	pub|bistro|brasserie
+food.bakery	food	Boulangerie	Bakery	Bäckerei	Bakkerij	Panadería	Panetteria	deo	boulanger|patisserie|viennoiserie|pain
+food.supermarket	food	Supermarché	Supermarket	Supermarkt	Supermarkt	Supermercado	Supermercato	deo	supermarche|grande surface|courses|market
+food.hypermarket	food	Hypermarché	Hypermarket	Verbrauchermarkt	Hypermarkt	Hipermercado	Ipermercato	deo	hyper|hypermarche
+food.convenience	food	Épicerie	Convenience store	Lebensmittelgeschäft	Buurtwinkel	Tienda de conveniencia	Alimentari	deo	superette|epicerie|alimentation|proxi
+food.butcher	food	Boucherie	Butcher	Metzgerei	Slagerij	Carnicería	Macelleria	o	charcuterie|boucher
+food.greengrocer	food	Primeur	Greengrocer	Obst- und Gemüsehändler	Groenteboer	Frutería	Fruttivendolo	o	fruits et legumes|marche
+food.specialty	food	Commerce alimentaire	Food shop	Feinkost	Delicatessenwinkel	Tienda de alimentación	Negozio alimentare	o	fromagerie|poissonnerie|chocolatier|confiserie|cave|caviste|epicerie fine
+food.vending	food	Distributeur alimentaire	Food vending machine	Lebensmittelautomat	Voedselautomaat	Máquina expendedora	Distributore automatico	de	distributeur|automate|casier|pizza automatique|distributeur de pain
+food.ice_cream	food	Glacier	Ice cream shop	Eisdiele	IJssalon	Heladería	Gelateria	eo	glace|glaces
+mobility.ev_charging	mobility	Borne de recharge	EV charging station	Ladestation	Laadpaal	Punto de recarga	Colonnina di ricarica	de	recharge|borne|borne electrique|superchargeur|ionity|chargeur
+mobility.fuel	mobility	Station-service	Fuel station	Tankstelle	Tankstation	Gasolinera	Distributore di benzina	do	essence|carburant|gazole|diesel|station essence|pompe
+mobility.parking	mobility	Parking	Parking	Parkplatz	Parkeerplaats	Aparcamiento	Parcheggio	d	stationnement|parc de stationnement|garer
+mobility.park_ride	mobility	Parking relais	Park and ride	Park-and-Ride	P+R	Aparcamiento disuasorio	Parcheggio scambiatore	d	p+r|parc relais|parking relais
+mobility.carpool	mobility	Aire de covoiturage	Carpool parking	Pendlerparkplatz	Carpoolplaats	Aparcamiento de coche compartido	Parcheggio car pooling	d	covoiturage
+mobility.rest_area	mobility	Aire de repos	Rest area	Rastplatz	Parkeerplaats langs snelweg	Área de descanso	Area di sosta	de	aire|aire de repos|aire d autoroute
+mobility.service_area	mobility	Aire de services	Service area	Raststätte	Verzorgingsplaats	Área de servicio	Area di servizio	de	aire de service|aire d autoroute|relais
+mobility.car_repair	mobility	Garage	Car repair	Autowerkstatt	Garage	Taller mecánico	Officina	do	garagiste|mecanicien|reparation auto|pneus|controle technique|carrosserie
+mobility.car_wash	mobility	Station de lavage	Car wash	Autowaschanlage	Autowasstraat	Lavado de coches	Autolavaggio	d	lavage|lavage auto|aspirateur
+mobility.car_dealer	mobility	Concessionnaire	Car dealer	Autohaus	Autodealer	Concesionario	Concessionaria	o	concession|vente voiture|automobiles
+mobility.car_rental	mobility	Location de voitures	Car rental	Autovermietung	Autoverhuur	Alquiler de coches	Autonoleggio	o	loueur|location
+mobility.train_station	mobility	Gare	Train station	Bahnhof	Station	Estación de tren	Stazione	d	gare sncf|sncf|ter|tgv
+mobility.airport	mobility	Aéroport	Airport	Flughafen	Luchthaven	Aeropuerto	Aeroporto	d	aerodrome
+mobility.bus_station	mobility	Gare routière	Bus station	Busbahnhof	Busstation	Estación de autobuses	Autostazione	d	autocar|gare routiere
+services.pharmacy	services	Pharmacie	Pharmacy	Apotheke	Apotheek	Farmacia	Farmacia	deo	pharma|parapharmacie
+services.hospital	services	Hôpital	Hospital	Krankenhaus	Ziekenhuis	Hospital	Ospedale	d	urgences|chu|ch|clinique|centre hospitalier
+services.doctor	services	Médecin	Doctor	Arzt	Huisarts	Médico	Medico	o	generaliste|cabinet medical|maison de sante|docteur
+services.dentist	services	Dentiste	Dentist	Zahnarzt	Tandarts	Dentista	Dentista	o	chirurgien dentiste
+services.veterinary	services	Vétérinaire	Veterinarian	Tierarzt	Dierenarts	Veterinario	Veterinario	o	veto|clinique veterinaire
+services.bank	services	Banque	Bank	Bank	Bank	Banco	Banca	o	agence bancaire
+services.atm	services	Distributeur de billets	ATM	Geldautomat	Geldautomaat	Cajero automático	Bancomat	de	dab|distributeur|retrait|gab|cash
+services.post_office	services	Bureau de poste	Post office	Postamt	Postkantoor	Correos	Ufficio postale	o	la poste|poste|relais poste
+services.parcel_locker	services	Consigne colis	Parcel locker	Paketstation	Pakketautomaat	Taquilla de paquetes	Locker pacchi	d	point relais|locker|casier|consigne
+services.toilets	services	Toilettes publiques	Public toilets	Öffentliche Toilette	Openbaar toilet	Aseos públicos	Bagni pubblici	de	toilettes|wc|sanitaires
+services.drinking_water	services	Point d'eau potable	Drinking water	Trinkwasser	Drinkwater	Agua potable	Acqua potabile	de	eau|fontaine|robinet
+services.townhall	services	Mairie	Town hall	Rathaus	Gemeentehuis	Ayuntamiento	Municipio	o	hotel de ville|mairie annexe
+services.public_service	services	Service public	Public service	Behörde	Overheidsdienst	Servicio público	Ufficio pubblico	o	france services|prefecture|sous prefecture|caf|cpam|pole emploi|france travail|tresor public
+services.police	services	Police, gendarmerie	Police	Polizei	Politie	Policía	Polizia	d	commissariat|gendarmerie|poste de police
+services.laundry	services	Laverie	Laundry	Waschsalon	Wasserette	Lavandería	Lavanderia	eo	laverie automatique|pressing
+services.hairdresser	services	Coiffeur	Hairdresser	Friseur	Kapper	Peluquería	Parrucchiere	o	coiffure|barbier
+services.beauty	services	Institut de beauté	Beauty salon	Kosmetikstudio	Schoonheidssalon	Salón de belleza	Centro estetico	o	esthetique|onglerie|spa
+services.estate_agent	services	Agence immobilière	Estate agent	Immobilienmakler	Makelaar	Inmobiliaria	Agenzia immobiliare	o	immobilier
+services.travel_agency	services	Agence de voyages	Travel agency	Reisebüro	Reisbureau	Agencia de viajes	Agenzia di viaggi	o	voyages
+lodging.hotel	lodging	Hôtel	Hotel	Hotel	Hotel	Hotel	Albergo	d	hotellerie|motel|auberge
+lodging.camping	lodging	Camping	Campsite	Campingplatz	Camping	Camping	Campeggio	d	terrain de camping|aire de camping car|camping car
+lodging.guest_house	lodging	Chambre d'hôtes, gîte	Guest house	Pension	Gastenverblijf	Casa rural	Affittacamere	d	gite|chambres d hotes|maison d hotes
+lodging.caravan_site	lodging	Aire de camping-car	Motorhome area	Wohnmobilstellplatz	Camperplaats	Área de autocaravanas	Area camper	d	camping car|aire camping car
+leisure.museum	leisure	Musée	Museum	Museum	Museum	Museo	Museo	o	exposition|galerie
+leisure.monument	leisure	Monument	Monument	Denkmal	Monument	Monumento	Monumento		patrimoine|chateau|eglise|cathedrale|abbaye|memorial|site historique|beffroi
+leisure.beach	leisure	Plage	Beach	Strand	Strand	Playa	Spiaggia	e	bord de mer
+leisure.park	leisure	Parc, jardin	Park	Park	Park	Parque	Parco	e	jardin|square|espace vert|jardin public
+leisure.playground	leisure	Aire de jeux	Playground	Spielplatz	Speeltuin	Parque infantil	Parco giochi	e	jeux enfants|toboggan
+leisure.dog_park	leisure	Espace canin	Dog park	Hundewiese	Hondenuitlaatplaats	Parque para perros	Area cani	e	chien|caniparc
+leisure.cinema	leisure	Cinéma	Cinema	Kino	Bioscoop	Cine	Cinema	o	cine|film
+leisure.attraction	leisure	Attraction	Attraction	Sehenswürdigkeit	Attractie	Atracción	Attrazione	o	parc d attractions|zoo|aquarium|parc animalier|loisirs
+leisure.viewpoint	leisure	Point de vue	Viewpoint	Aussichtspunkt	Uitzichtpunt	Mirador	Punto panoramico	d	panorama|belvedere|vue
+leisure.picnic	leisure	Aire de pique-nique	Picnic site	Picknickplatz	Picknickplaats	Merendero	Area picnic	de	pique nique|table
+leisure.sports	leisure	Équipement sportif	Sports centre	Sportzentrum	Sportcentrum	Centro deportivo	Centro sportivo	o	salle de sport|piscine|stade|gymnase|fitness|tennis|golf
+leisure.theatre	leisure	Théâtre, salle de spectacle	Theatre	Theater	Theater	Teatro	Teatro	o	spectacle|concert|salle des fetes
+leisure.library	leisure	Bibliothèque	Library	Bibliothek	Bibliotheek	Biblioteca	Biblioteca	o	mediatheque
+leisure.tourism_info	leisure	Office de tourisme	Tourist information	Touristeninformation	VVV	Oficina de turismo	Ufficio turistico	o	tourisme|syndicat d initiative
+shop.mall	shop	Centre commercial	Shopping centre	Einkaufszentrum	Winkelcentrum	Centro comercial	Centro commerciale	do	galerie marchande|zone commerciale
+shop.diy	shop	Bricolage	DIY store	Baumarkt	Bouwmarkt	Bricolaje	Fai da te	o	quincaillerie|materiaux|outillage
+shop.electronics	shop	Électroménager, électronique	Electronics	Elektronik	Elektronica	Electrónica	Elettronica	o	electromenager|hifi|informatique|telephonie|multimedia
+shop.clothes	shop	Vêtements	Clothes	Bekleidung	Kleding	Ropa	Abbigliamento	o	pret a porter|habillement|mode|chaussures
+shop.garden	shop	Jardinerie	Garden centre	Gartencenter	Tuincentrum	Centro de jardinería	Garden center	o	pepiniere|jardin|graines
+shop.pet	shop	Animalerie	Pet shop	Zoohandlung	Dierenwinkel	Tienda de animales	Negozio di animali	o	animaux|croquettes
+shop.furniture	shop	Ameublement	Furniture	Möbelhaus	Meubelwinkel	Muebles	Mobili	o	meubles|literie|decoration
+shop.sports	shop	Articles de sport	Sports shop	Sportgeschäft	Sportwinkel	Tienda de deportes	Articoli sportivi	o	sport|velo|cycles
+shop.books	shop	Librairie, presse	Books and newspapers	Buchhandlung	Boekhandel	Librería	Libreria	o	presse|journaux|maison de la presse|papeterie
+shop.tobacco	shop	Tabac	Tobacconist	Tabakladen	Tabakswinkel	Estanco	Tabaccheria	o	bureau de tabac|bar tabac|fdj|loto
+shop.florist	shop	Fleuriste	Florist	Blumenladen	Bloemist	Floristería	Fiorista	o	fleurs
+shop.optician	shop	Opticien	Optician	Optiker	Opticien	Óptica	Ottico	o	lunettes|audition|audioprothesiste
+shop.beauty_shop	shop	Parfumerie, cosmétiques	Perfumery	Parfümerie	Parfumerie	Perfumería	Profumeria	o	parfum|cosmetique
+shop.discount	shop	Bazar, discount	Variety store	Discounter	Dumpstore	Bazar	Discount	o	destockage|solderie|tout a 1 euro
+shop.car_parts	shop	Pièces auto	Car parts	Autoteile	Auto-onderdelen	Recambios	Ricambi auto	do	accessoires auto|pieces detachees
+shop.other	shop	Commerce	Shop	Geschäft	Winkel	Tienda	Negozio	o	boutique|magasin

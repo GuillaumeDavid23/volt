@@ -1,0 +1,282 @@
+"""Pipeline: observations -> zones -> groups -> canonical places with stable ids -> packs.
+
+python3 -m voltplaces.build --work W --out O --zones FR-80,FR-62 --day 2026-12-20 [--source-date 2026-12-16]
+Inputs in W: obs_overture.parquet, obs_sirene.parquet (optional), obs_fuel.parquet, irve_stations.parquet,
+communes.parquet (IGN ADMIN EXPRESS), osm.pkl (optional, ODbL layer). Registry: W/registry.sqlite.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pickle
+import time
+from collections import Counter, defaultdict
+
+import duckdb
+
+from . import access as access_mod
+from . import pack
+from .match import cluster, dist_m, pair_score
+from .registry import Registry
+from .taxonomy import brands, categories
+from .text import name_similarity
+
+ZONE_MWM = {  # owned by the Maps workstream (zones.json); copied here until that table is published
+    "FR-80": ["France_Picardy_Somme"], "FR-62": ["France_Nord-Pas-de-Calais_Pas-de-Calais"],
+    "FR-59": ["France_Nord-Pas-de-Calais_Nord", "France_Nord-Pas-de-Calais_Lille"],
+    "FR-60": ["France_Picardy_Oise"], "FR-02": ["France_Picardy_Aisne"],
+    "FR-76": ["France_Upper-Normandy_Seine-Maritime"],
+}
+SRC_RANK = {"overture": 0, "fuel": 1, "sirene": 2, "osm": 3}
+
+
+def load_obs(work: str, names=("overture", "sirene", "fuel")) -> list[dict]:
+    con = duckdb.connect()
+    con.execute("LOAD spatial")
+    parts = [f"SELECT * FROM '{work}/obs_{n}.parquet'" for n in names if os.path.exists(f"{work}/obs_{n}.parquet")]
+    con.execute(f"CREATE TABLE o AS {' UNION ALL '.join(parts)}")
+    _zone(con, work, "o")
+    cur = con.execute("SELECT * FROM o WHERE dep IS NOT NULL")
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+def _zone(con, work, table):
+    """Adds citycode_geo and dep from the commune polygon containing each point (IGN ADMIN EXPRESS)."""
+    con.execute(f"""CREATE OR REPLACE TABLE communes AS SELECT code_insee, nom, dep, ST_GeomFromWKB(wkb) geom
+                    FROM '{work}/communes.parquet'""")
+    con.execute(f"""CREATE OR REPLACE TABLE {table} AS
+      SELECT o.*, c.code_insee citycode_geo, c.nom city_geo, c.dep dep FROM {table} o
+      LEFT JOIN communes c ON ST_Contains(c.geom, ST_Point(o.lon, o.lat))""")
+
+
+def canonical(recs: list[dict]) -> dict | None:
+    """One place from a group of observations; None if the group is not good enough to publish."""
+    by = defaultdict(list)
+    for r in recs:
+        by[r["src"]].append(r)
+    ov = sorted(by["overture"], key=lambda r: -(r["conf"] or 0))
+    si = by["sirene"]
+    fu = by["fuel"]
+    si_open = [r for r in si if r["status"] == "open"]
+    si_closed = [r for r in si if r["status"] == "closed"]
+    ov_open = [r for r in ov if r["status"] in ("open", None)]
+    ov_closed = [r for r in ov if r["status"] == "closed"]
+    ov_temp = [r for r in ov if r["status"] == "temp_closed"]
+    best_ov = ov_open[0] if ov_open else (ov[0] if ov else None)
+    conf_ov = best_ov["conf"] if best_ov and best_ov["conf"] is not None else None
+    official = bool(si_open or fu)
+
+    # Publication filter: an official registry confirms it, or Overture is confident and not a bare business register.
+    providers = set("+".join(r["provider"] or "" for r in ov).split("+")) - {""}
+    if not official:
+        if not ov_open:
+            return None
+        if conf_ov is None or conf_ov < 0.5 or providers == {"BrightQuery"} and conf_ov < 0.8:
+            return None
+    # Status: a contradiction is shown as "possibly closed", never resolved silently.
+    if ov_open or si_open or fu:
+        if (si_closed and not si_open) or (ov_closed and not ov_open):
+            status = "uncertain"
+        elif ov_temp and not ov_open:
+            status = "temp_closed"
+        else:
+            status = "open"
+    else:
+        return None  # every source says closed
+
+    main = best_ov or (si_open[0] if si_open else None) or (fu[0] if fu else None)
+    name = (best_ov or {}).get("name") or (si_open[0]["name"] if si_open else None)
+    brand = Counter(r["brand"] for r in recs if r.get("brand")).most_common(1)
+    brand = brand[0][0] if brand else None
+    generic_name = False
+    if not name:
+        name = brands()[brand].display if brand else None
+    if not name:
+        name, generic_name = categories()[main["cat"]].labels["fr"], True
+    cat = (best_ov or {}).get("cat") or (si_open[0]["cat"] if si_open else None) or main["cat"]
+    if fu:
+        cat = "mobility.fuel"
+    # Position: Overture (shop pin) > fuel registry > SIRENE (geocoded address).
+    pos = best_ov or (fu[0] if fu else None) or si_open[0]
+    sir = (si_open or si or [None])[0]
+    street = (sir or {}).get("street") or (best_ov or {}).get("street") or (fu[0]["street"] if fu else None)
+    postcode = (sir or {}).get("postcode") or (fu[0]["postcode"] if fu else None) or (best_ov or {}).get("postcode")
+    citycode = (sir or {}).get("citycode") or pos.get("citycode_geo")
+    city = pos.get("city_geo") or (sir or {}).get("city") or (best_ov or {}).get("city")
+    zone = f"FR-{citycode[:2]}" if citycode and not citycode.startswith("97") else f"FR-{pos['dep']}"
+    names = [name]
+    for r in recs:
+        for n in [r.get("name"), *(r.get("names_alt") or [])]:
+            if n and all(name_similarity(n, x) < 0.97 for x in names):
+                names.append(n)
+    attrs, attr_src = {}, {}
+    for r in sorted(recs, key=lambda r: SRC_RANK[r["src"]]):
+        for k, v in json.loads(r["attrs"] or "{}").items():
+            if k not in attrs and v not in (None, "", []):
+                attrs[k], attr_src[k] = v, r["src"]
+    phone = next((r["phone"] for r in ov if r.get("phone")), None)
+    website = next((r["website"] for r in ov if r.get("website")), None)
+    updated = max((r["updated"] or 0 for r in recs), default=0) or None
+    # Confidence 0..1: Overture's own score, raised by official confirmation, lowered by contradictions.
+    conf = conf_ov if conf_ov is not None else 0.6
+    if si_open:
+        conf = max(conf, 0.75) + 0.1
+    if fu:
+        conf = max(conf, 0.85)
+    if len(providers - {"BrightQuery"}) >= 2:
+        conf += 0.05
+    if status == "uncertain":
+        conf -= 0.3
+    conf = round(min(max(conf, 0.0), 1.0), 2)
+    flags = (pack.F_OFFICIAL if official else 0) | (pack.F_LOW_CONF if conf_ov is not None and conf_ov < 0.5 else 0)
+    flags |= pack.F_REGISTRY_ONLY if (si and not ov) else 0
+    flags |= pack.F_UNCERTAIN if status == "uncertain" else 0
+    flags |= pack.F_TEMP_CLOSED if status == "temp_closed" else 0
+    flags |= pack.F_GENERIC_NAME if generic_name else 0
+    srcnames = []
+    if ov:
+        srcnames.append("Overture" + (f" ({', '.join(sorted(providers))})" if providers else ""))
+    if si:
+        srcnames.append("Sirene")
+    if fu:
+        srcnames.append("Prix des carburants")
+    cities = []
+    for c in [city, (sir or {}).get("city"), *(r.get("city") for r in recs), *(r.get("city_geo") for r in recs)]:
+        if c and c not in cities:
+            cities.append(c)
+    return dict(name=name, names=names, cities=cities, brand=brand, cat=cat, lat=pos["lat"], lon=pos["lon"], street=street,
+                postcode=postcode, citycode=citycode, city=city, zone=zone, phone=phone, website=website,
+                status=status, conf=conf, flags=flags, updated=updated, attrs=attrs, attr_src=attr_src,
+                sources=" + ".join(srcnames), keys=sorted(r["src_id"] for r in recs),
+                licenses=sorted({r["license"] for r in recs if r["license"]}))
+
+
+def attach_osm(places: list[dict], osm_pois: list[dict]) -> tuple[dict, list[dict]]:
+    """OSM features matched to core places (vid -> osm obs) and unmatched OSM features (ODbL layer only)."""
+    from .osm import to_obs
+
+    grid = defaultdict(list)
+    for i, p in enumerate(places):
+        grid[(int(p["lat"] / 0.002), int(p["lon"] / 0.002))].append(i)
+    matched, extra, used = {}, [], set()
+    cand = []
+    obs = [to_obs(p) for p in osm_pois]
+    core = [dict(src="core", name=p["name"], names_alt=p["names"][1:4], brand=p["brand"], cat=p["cat"],
+                 lat=p["lat"], lon=p["lon"], phone=p["phone"], website=p["website"], street=p["street"])
+            for p in places]
+    for j, o in enumerate(obs):
+        cy, cx = int(o["lat"] / 0.002), int(o["lon"] / 0.002)
+        best, bs = None, 0.62
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for i in grid.get((cy + dy, cx + dx), []):
+                    p = places[i]
+                    a = core[i]
+                    if not o["name"]:
+                        if o["cat"] == p["cat"] and dist_m(o["lat"], o["lon"], p["lat"], p["lon"]) < 60:
+                            s = 0.7
+                        else:
+                            continue
+                    else:
+                        s = pair_score(a, o)
+                    if s is not None and s > bs:
+                        best, bs = i, s
+        cand.append((bs, j, best))
+    for s, j, i in sorted(cand, key=lambda t: -t[0]):
+        if i is not None and i not in used:
+            used.add(i)
+            matched[places[i]["vid"]] = obs[j]
+        else:
+            extra.append(obs[j])
+    return matched, extra
+
+
+def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None) -> dict:
+    t0 = time.time()
+    stats = {}
+    recs = load_obs(work)
+    stats["observations"] = dict(Counter(r["src"] for r in recs))
+    groups = cluster(recs)
+    stats["groups"] = len(groups)
+    stats["t_cluster_s"] = round(time.time() - t0, 1)
+    reg = Registry(os.path.join(work, "registry.sqlite"))
+    places, dropped = [], Counter()
+    for g in groups:
+        c = canonical([recs[i] for i in g])
+        if c is None:
+            dropped["filtered_or_closed"] += 1
+            continue
+        if c["zone"] not in zones:
+            continue
+        c["vid"], c["absorbed"] = reg.assign(c["keys"], c["zone"], day)
+        places.append(c)
+    stats["dropped"] = dict(dropped)
+    osm_matched, osm_extra = {}, []
+    osm_data = None
+    if osm_pkl and os.path.exists(osm_pkl):
+        osm_data = pickle.load(open(osm_pkl, "rb"))
+        osm_matched, osm_extra = attach_osm(places, osm_data["pois"])
+        stats["osm"] = {"pois": len(osm_data["pois"]), "matched": len(osm_matched), "osm_only": len(osm_extra)}
+    irve = duckdb.connect().execute(f"SELECT * FROM '{work}/irve_stations.parquet'").fetchdf().to_dict("records")
+    commune_names = duckdb.connect().execute(f"SELECT * FROM '{work}/commune_names.parquet'").fetchdf().to_dict(
+        "records")
+    ozone = _zone_points(work, osm_extra) if osm_data is not None else []
+    for z in zones:
+        zp = [p for p in places if p["zone"] == z]
+        present = {p["vid"] for p in zp}
+        stale = [s for s in reg.missing(z, day, present)]
+        for s in stale:
+            s["flags"] = s.get("flags", 0) | pack.F_STALE
+        for p in zp:
+            snap = {k: v for k, v in p.items() if k not in ("absorbed",)}
+            reg.seen(p["vid"], day, snap)
+        core = os.path.join(out, f"places-{z}.sqlite")
+        communes = [c for c in commune_names if f"FR-{c['dep']}" == z]
+        stats[z] = pack.write_core(core, z, ZONE_MWM.get(z, []), zp + stale, irve, reg.aliases(), day, source_date,
+                                   communes)
+        if osm_data is not None:
+            zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
+            for o in zextra:
+                o["vid"], _ = reg.assign([o["src_id"]], z, day)
+            acc = access_mod.compute(zp + zextra, osm_data) if osm_data else {}
+            stats[z]["osm_layer"] = pack.write_osm(os.path.join(out, f"places-osm-{z}.sqlite"), z,
+                                                   ZONE_MWM.get(z, []), zextra,
+                                                   {v: o for v, o in osm_matched.items() if v in present}, acc,
+                                                   day, source_date)
+    reg.commit()
+    stats["t_total_s"] = round(time.time() - t0, 1)
+    return stats
+
+
+def _zone_points(work: str, obs: list[dict]) -> list[str | None]:
+    if not obs:
+        return []
+    con = duckdb.connect()
+    con.execute("LOAD spatial")
+    con.execute("CREATE TABLE o (i INTEGER, lat DOUBLE, lon DOUBLE)")
+    con.executemany("INSERT INTO o VALUES (?,?,?)", [(i, o["lat"], o["lon"]) for i, o in enumerate(obs)])
+    _zone(con, work, "o")
+    z = dict(con.execute("SELECT i, dep FROM o").fetchall())
+    return [f"FR-{z[i]}" if z.get(i) else None for i in range(len(obs))]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--zones", default="FR-80,FR-62")
+    ap.add_argument("--day", default=time.strftime("%Y-%m-%d"))
+    ap.add_argument("--source-date", required=True, help="date of the newest source batch (shown to users)")
+    ap.add_argument("--osm", default=None, help="osm.pkl from voltplaces.osm (ODbL layer)")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm)
+    print(json.dumps(s, indent=1, ensure_ascii=False, default=str))
+    with open(os.path.join(a.out, f"build-stats-{a.day}.json"), "w") as f:
+        json.dump(s, f, indent=1, ensure_ascii=False, default=str)
+
+
+if __name__ == "__main__":
+    main()

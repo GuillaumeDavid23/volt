@@ -47,6 +47,16 @@ def _ts(s) -> int | None:
             return None
 
 
+def _batches(cur, size: int = 50_000):
+    """Rows of a DuckDB cursor without materialising them all: fetchall() of a national Overture extract with its
+    nested columns needs > 8 GB of Python objects (measured 20/12, lot of 13 departments, 1.4 M rows)."""
+    while True:
+        chunk = cur.fetchmany(size)
+        if not chunk:
+            return
+        yield from chunk
+
+
 def write_obs(rows: list[dict], path: str) -> int:
     import pyarrow as pa
     import pyarrow.parquet as pq
@@ -67,14 +77,15 @@ _PERSONAL = {"services.doctor", "services.dentist", "services.hairdresser", "ser
 
 def overture(parquet: str, out: str) -> dict:
     con = duckdb.connect()
-    rows = con.execute(f"""
+    cur = con.execute(f"""
       SELECT id, name, names.common, category, hierarchy, alt_categories, confidence, operating_status, websites,
              phones, brand.names.primary, brand.wikidata, addresses, sources, lat, lon
-      FROM read_parquet('{parquet}') WHERE name IS NOT NULL""").fetchall()
-    out_rows, stats = [], {"read": len(rows), "unmapped": 0, "kept": 0, "closed": 0, "personal_dropped": 0,
+      FROM read_parquet('{parquet}') WHERE name IS NOT NULL""")
+    out_rows, stats = [], {"read": 0, "unmapped": 0, "kept": 0, "closed": 0, "personal_dropped": 0,
                            "not_public": 0}
     for (oid, name, common, cat, hier, alts, conf, status, webs, phones, brand, wikidata, addrs, srcs,
-         lat, lon) in rows:
+         lat, lon) in _batches(cur):
+        stats["read"] += 1
         vcat = overture_category(cat, hier)
         if vcat is None:
             for a in alts or []:
@@ -136,12 +147,13 @@ def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_si
       JOIN read_parquet('{ul}') u ON u.siren = e.siren
       WHERE ({dep_filter}) AND e.statutDiffusionEtablissement = 'O' AND u.statutDiffusionUniteLegale = 'O'
         AND g.x_longitude IS NOT NULL
-        AND (e.etatAdministratifEtablissement = 'A' OR e.dateDebut >= '{closed_since}')""").fetchall()
-    stats = {"read": len(rows), "naf_out": 0, "no_name": 0, "private_address": 0, "not_public": 0, "kept_open": 0,
+        AND (e.etatAdministratifEtablissement = 'A' OR e.dateDebut >= '{closed_since}')""")
+    stats = {"read": 0, "naf_out": 0, "no_name": 0, "private_address": 0, "not_public": 0, "kept_open": 0,
              "kept_closed": 0}
     out_rows = []
     for (siret, naf, commune, etat, since, upd, created, ens, du_e, du_u, den, catj, catent, siege, street, cp, city,
-         lon, lat, q) in rows:
+         lon, lat, q) in _batches(rows):
+        stats["read"] += 1
         cat, sign = naf_category(naf)
         if cat is None:
             stats["naf_out"] += 1

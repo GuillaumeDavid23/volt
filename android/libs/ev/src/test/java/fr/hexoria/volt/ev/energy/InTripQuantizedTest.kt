@@ -46,4 +46,20 @@ class InTripQuantizedTest {
         val half = drive(1.3)[900]
         assertTrue("half $half", half < 70.0 - tripKwh * 1.15 / kwhPerPoint)
     }
+
+    /** e-208: level to the hundredth but read every 10 s, readings of the route every second. */
+    @Test
+    fun aFineLevelReadEveryTenSecondsDoesNotSawtoothEither() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        val centrals = mutableListOf<Double>()
+        var soc = 70.0
+        for (i in 0..1800) {
+            val used = tripKwh * i / 1800
+            if (i % 10 == 0) soc = 70.0 - used * 1.2 / kwhPerPoint
+            trip.observe(soc, tripKwh - used, kwhPerPoint, 0.0)?.let { centrals += it.centralArrivalSocPercent }
+        }
+        val late = centrals.drop(120)
+        assertTrue(late.zipWithNext { a, b -> abs(b - a) }.all { it < 0.3 })
+        assertEquals(70.0 - tripKwh * 1.2 / kwhPerPoint, centrals.last(), 0.3)
+    }
 }

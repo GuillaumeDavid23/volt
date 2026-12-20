@@ -171,7 +171,17 @@ class InTripEnergy(
     /** Energy used and predicted in the open window, from the best evidence (see the class doc). */
     private fun windowEvidence(meterUsed: Double?, soc: Double, remaining: Double, kwhPerPoint: Double) = when {
         meterUsed != null -> meterUsed to (startRemainingKwh - remaining)
-        denseSoc || !sampledWithinSteps -> (startSoc - soc) * kwhPerPoint to (startRemainingKwh - remaining)
+
+        // A fine level is exact at the window start, but it is read every 10 s while the route advances at every
+        // reading: compared with the prediction at its own last change, not the current one (a 10 s sawtooth else).
+        denseSoc -> if (edgeSoc.isFinite()) {
+            (startSoc - edgeSoc) * kwhPerPoint to (startRemainingKwh - edgeRemaining)
+        } else {
+            0.0 to 0.0
+        }
+
+        !sampledWithinSteps -> (startSoc - soc) * kwhPerPoint to (startRemainingKwh - remaining)
+
         else -> edgeEvidence(kwhPerPoint)
     }
 

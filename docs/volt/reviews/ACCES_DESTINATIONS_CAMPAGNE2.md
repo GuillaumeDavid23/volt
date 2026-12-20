@@ -174,6 +174,60 @@ aller dans la couche séparée `places-osm-FR-xx`, pas dans le cœur Places.
 pour `lieu`, 3 sur 6 pour `douteuse`. L'échantillon est trop petit pour régler une
 règle ; ne pas calculer « probable » sur `rue`, `commune` ou `douteuse` reste prudent.
 
+## 9. Vers 90 % : échecs restants, détection des pins sur la chaussée (20/12, 21h30)
+
+Consignes de Guillaume (21h22) : analyser les 2 régressions et les 21 échecs, vérifier Quick
+Abbeville, détecter les coordonnées sur un giratoire ou une chaussée, règles génériques
+seulement.
+
+**Correctif générique retenu** : les parkings OSM cartographiés en multipolygone
+(relations) étaient ignorés (`osm_context.py`) ; +657 parkings en 80/62. Exemple : le
+parking clients de l'Aldi de Doullens. Corpus (pin + porte) : **62/82 (76 %)** au lieu
+de 61. 3 054 lieux : « probable » 75,8 %, parking client atteint 54,6 %.
+
+**Quick Abbeville** : entrée atteinte depuis les 4 directions avec la porte du parking
+(arrivée dans le parking, à 21 m de l'entrée relevée).
+
+**Les 20 échecs restants**
+- 8 pins sur le mauvais bâtiment ou hors du site : toit voisin, maison voisine,
+  milieu d'avenue, côté livraison (Super U Calais, Leroy Merlin Amiens et Arras,
+  Carrefour Amiens et Liévin, Carrefour Contact Amiens, E.Leclerc Doullens, IONITY
+  Roye). À corriger côté Places.
+- 7 arrivées dans un parking du site, mais ni à moins de 30 m de l'entrée relevée ni
+  en passant par elle (aires de Saint-Hilaire-Cottes, Lidl Béthune, McDonald's
+  Noyelles-Godault, Burger King Amiens, McDonald's Glisy, Carrefour Location Dury).
+  Certaines sont peut-être justes ; le critère reste strict, il n'a pas été assoupli
+  après coup.
+- 3 sans parking OSM exploitable : McDonald's Calais, Aldi Albert, Carrefour Market
+  Arras (barrière levante sur l'approche).
+- 2 régressions dues à la porte : ESSO Amiens Henriville (la piste donne sur le
+  boulevard, la porte choisie est celle d'un parking voisin) et Carrefour Express
+  Amiens (supérette sans parking, parking public de l'autre côté de la rue).
+
+**Règles essayées et non retenues** (toutes mesurées, aucune n'améliore le total)
+- Pas de porte pour les stations-service : 62 (corrige Henriville, perd Assevillers Est).
+- Porte seulement si le parking touche le pin (≤ 25 m) ou si aucune voie ne les sépare : 60.
+- Remplacer le pin Places par l'objet OSM de même nom : 57 (≤ 50 m) à 48 (≤ 400 m).
+  Les positions Places sont meilleures que celles d'OSM sur ce corpus.
+
+**Détection des coordonnées sur la chaussée** (`pin_on_road.py`, 80 753 lieux Places
+q3b 80/62, fichier `pin-on-road-FR-80-62-2026-12-20.tsv`)
+- `roundabout` : dans un anneau junction=roundabout, îlot central compris (93 lieux) ;
+- `carriageway` : à moins d'une demi-largeur de l'axe d'une route ouverte aux voitures
+  (5 m pour les routes principales, 3 m pour les autres ; voies de service exclues) :
+  4 959 lieux, dont 722 parkings et 37 bornes, souvent légitimes en voirie ;
+- `median` : entre deux chaussées à sens unique de la même route, de sens opposés
+  (1 653 lieux).
+Sur le corpus, la détection repère Quick Abbeville et Super U Calais ; elle signale
+aussi des commerces de centre-ville dont le pin est sur la rue (sans conséquence pour
+l'arrivée). C'est un indicateur pour Places, pas une correction : pour ces lieux,
+garder au plus « route atteignable à proximité » tant que la position n'est pas
+corrigée.
+
+**Pour atteindre 90 % (74/82)** : corriger les 8 pins mal placés (Places), puis
+re-mesurer sur un **nouveau corpus** de 50 sites jamais vus. Celui-ci a désormais servi
+deux fois et ne peut plus être considéré comme indépendant.
+
 ## Reproduire
 
 ```
@@ -183,6 +237,7 @@ corpus_entrances.py --corpus corpus.tsv --verified corpus_verified.tsv --out cor
 osm_poi_match.py --osm hdf.osm.pbf --places places.tsv --out osm_targets.tsv   # cible Organic Maps
 campaign2.py --runs out*.jsonl --pins pins.tsv --context ctx.pkl --entrances corpus_entrances.tsv --out res
 parking_targets.py --places res/places-ours.tsv --pins pins.tsv --context ctx.pkl --out parking.tsv
+pin_on_road.py --places places.tsv --context ctx.pkl --out pin_flags.tsv
 ```
 Bancs lancés sous `faketime '2026-12-18 22:00:00'`. Résultats détaillés :
 `/mnt/project-files/places/access/maps-reach/campaign2/`.

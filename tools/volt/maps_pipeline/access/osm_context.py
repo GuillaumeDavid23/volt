@@ -6,7 +6,7 @@
 Keeps, within --radius of a point: car roads (with highway, oneway, access,
 motor_vehicle, service, name, ref), barrier nodes, linear barriers (fence, wall,
 hedge, guard rail, jersey barrier, retaining wall), railways, rivers and
-canals, and amenity=parking areas. Coordinates are WGS84 (lat, lon)."""
+canals, and amenity=parking areas (closed ways and multipolygon relations). Coordinates are WGS84 (lat, lon)."""
 
 import argparse
 import csv
@@ -70,6 +70,19 @@ class Handler(osmium.SimpleHandler):
         else:
             kind = bar or ("railway" if rw else "waterway")
             self.linear.append({"id": w.id, "pts": pts, "kind": kind, "tags": {k: v for k, v in t}})
+
+    def area(self, a):
+        # Car parks mapped as multipolygon relations (closed ways are already taken by way()).
+        if a.from_way() or a.tags.get("amenity") != "parking":
+            return
+        for ring in a.outer_rings():
+            try:
+                pts = [(n.lat, n.lon) for n in ring]
+            except osmium.InvalidLocationError:
+                continue
+            if pts and any(self.near(*p) for p in pts):
+                self.parkings.append({"id": a.orig_id(), "pts": pts, "tags": {k: v for k, v in a.tags},
+                                      "relation": True})
 
 
 def main():

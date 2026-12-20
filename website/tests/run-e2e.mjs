@@ -12,7 +12,7 @@ const pw = require('@playwright/test');
 const engine = process.env.BROWSER ?? 'chromium';
 
 const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales', '/404'];
-const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1440, 900], [1920, 1080], [3440, 1440]];
+const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [3440, 1440]];
 const shots = process.env.SHOTS_DIR;
 
 const srv = process.env.BASE_URL ? null : await serve(new URL('../dist', import.meta.url).pathname);
@@ -84,37 +84,68 @@ for (const [w, h] of VIEWPORTS) {
   await ctx.close();
 }
 
-// Hero answer card: the summer/winter buttons switch the engine result shown (only one season visible at a time).
+// Hero stage: engine simulation labelled as such, real phone screen described.
 {
   const { ctx, page, errors } = await openPage(390, 844);
   await page.goto(base + '/', { waitUntil: 'networkidle' });
-  const card = page.locator('[data-answer]');
-  if (await card.count()) {
+  const stage = page.locator('.hero figure.stage');
+  if (await stage.count()) {
     checks++;
-    const visible = async () => card.locator('[data-season]:visible').getAttribute('data-season');
+    const cap = await stage.locator('figcaption').innerText();
+    if (!/Simulation/.test(cap) || !/moteur VoltNav/.test(cap)) fail(`hero: simulation caption missing (${cap})`);
+    if (!(await stage.locator('svg.map[role=img]').getAttribute('aria-label'))) fail('hero: map has no accessible name');
+    if (!(await stage.locator('.phone img').getAttribute('alt'))) fail('hero: phone screen has no alt text');
+  }
+  if (errors.length) fail(`hero: console ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Journey: four steps become tabs; arrows move between them and show one real screen at a time.
+{
+  const { ctx, page, errors } = await openPage(1366, 900);
+  await page.goto(base + '/#parcours', { waitUntil: 'networkidle' });
+  const tabs = page.locator('[data-journey] [role=tab]');
+  checks++;
+  if ((await tabs.count()) !== 4) fail(`journey: ${await tabs.count()} tabs, expected 4`);
+  else {
+    await tabs.first().focus();
+    await page.keyboard.press('ArrowDown');
+    const sel = await page.locator('[data-journey] [role=tab][aria-selected=true]').getAttribute('data-step');
+    const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-step'));
+    const panels = await page.locator('[data-journey] [role=tabpanel]:visible').count();
+    if (sel !== 'vehicule' || focused !== 'vehicule' || panels !== 1) fail(`journey: after ArrowDown selected ${sel}, focus ${focused}, ${panels} visible panels`);
+    await page.keyboard.press('End');
+    if ((await page.locator('[data-journey] [role=tab][aria-selected=true]').getAttribute('data-step')) !== 'demarrer') fail('journey: End does not select the last step');
+  }
+  if (errors.length) fail(`journey: console ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Energy flow: summer/winter switch shows one engine breakdown, labelled as a simulation, synced with the demonstrator.
+{
+  const { ctx, page, errors } = await openPage(1366, 900);
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  const flow = page.locator('[data-energy-flow]');
+  if (await flow.count()) {
+    checks++;
+    const visible = async () => flow.locator('[data-season]:visible').getAttribute('data-season');
     const first = await visible();
-    const other = card.locator('button[data-s][aria-pressed="false"]').first();
+    const other = flow.locator('button[data-s][aria-pressed="false"]').first();
     const target = await other.getAttribute('data-s');
     await other.click();
-    const now = await visible();
-    if (now !== target || now === first) fail(`answer card: season ${first} -> ${now}, expected ${target}`);
-    if ((await card.locator(`button[data-s="${target}"]`).getAttribute('aria-pressed')) !== 'true') fail('answer card: aria-pressed not updated');
-    if (!/Simulation/.test(await card.innerText())) fail('answer card: simulation label missing');
-    // The demonstrator below follows the season chosen here, and the card follows the demonstrator.
+    if ((await visible()) !== target) fail(`energy flow: season ${first} -> ${await visible()}, expected ${target}`);
+    if (!/Simulation/.test(await flow.innerText())) fail('energy flow: simulation label missing');
     const demo = page.locator('[data-demo]');
     if (await demo.locator('form').count()) {
       checks++;
       await demo.scrollIntoViewIfNeeded();
       await page.waitForSelector('[data-demo][data-ready="true"]', { timeout: 20000 });
-      const demoSeason = await page.evaluate(() => (document.querySelector('[data-demo] form').elements.namedItem('season')).value);
-      if (demoSeason !== target) fail(`season sync hero -> demo: ${demoSeason}, expected ${target}`);
       await demo.locator(`input[name="season"][value="${first}"]`).check({ force: true });
       await page.waitForTimeout(200);
-      const back = await card.locator(`button[data-s="${first}"]`).getAttribute('aria-pressed');
-      if (back !== 'true') fail(`season sync demo -> hero: card not on ${first}`);
+      if ((await flow.locator(`button[data-s="${first}"]`).getAttribute('aria-pressed')) !== 'true') fail(`season sync demo -> energy flow: not on ${first}`);
     }
-    if (errors.length) fail(`answer card: console ${errors.join(' | ')}`);
   }
+  if (errors.length) fail(`energy flow: console ${errors.join(' | ')}`);
   await ctx.close();
 }
 

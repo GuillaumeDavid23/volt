@@ -1,0 +1,126 @@
+---
+// The four steps of a trip in the app, each shown with a real screen of VoltNav (sample data).
+// Without JavaScript every step and screen is visible; with it, the steps become a tab list.
+import { Image } from 'astro:assets';
+import s1 from '../../assets/landing/v4/etape-1-lieu.png';
+import s2 from '../../assets/landing/v4/etape-2-vehicule.png';
+import s3 from '../../assets/landing/v4/etape-3-comparer.png';
+import s4 from '../../assets/landing/v4/etape-4-guidage.png';
+
+const steps = [
+  { id: 'chercher', t: 'Rechercher une destination', p: 'Une adresse, une ville, un lieu : la recherche fonctionne aussi sans réseau dans les cartes téléchargées.', img: s1,
+    alt: 'Fiche d’un lieu dans VoltNav : Mairie de Nemours, à 1,2 km, boutons Depuis, Sauvegarder et Itinéraire.' },
+  { id: 'vehicule', t: 'Choisir son véhicule', p: 'Votre voiture, sa batterie et sa consommation. Plusieurs véhicules peuvent être enregistrés.', img: s2,
+    alt: 'Écran Mes véhicules : Peugeot e-208 (2020) active, batterie 46,3 kWh, 16 kWh/100 km estimés.' },
+  { id: 'comparer', t: 'Comparer les itinéraires', p: 'Durée, recharges, coût de l’énergie et batterie à l’arrivée, pour chaque itinéraire proposé.', img: s3,
+    alt: 'Préparation vers Royan : 9 h 42, 681 km, 3 recharges, 2 h 17 de charge, environ 38,40 € d’énergie, 62 % au départ et 15 % à l’arrivée, bouton Comparer · 3.' },
+  { id: 'demarrer', t: 'Démarrer la navigation', p: 'L’heure d’arrivée, le temps de recharge et le niveau prévu à chaque borne restent sous les yeux.', img: s4,
+    alt: 'Bandeau de guidage : arrivée 02:25, 9 h 42 dont 2 h 17 de recharge, 62 % maintenant, 14 % à la prochaine recharge, 15 % prévu à l’arrivée.' },
+];
+---
+<div class="journey" data-journey>
+  <ol class="j-steps" role="list">
+    {steps.map((s, i) => (
+      <li>
+        <button type="button" class="j-step" id={`j-tab-${s.id}`} data-step={s.id}>
+          <span class="j-n num">{i + 1}</span>
+          <span class="j-t">{s.t}</span>
+          <span class="j-p">{s.p}</span>
+        </button>
+      </li>
+    ))}
+  </ol>
+  <div class="j-stage">
+    {steps.map((s) => (
+      <figure class="j-panel" id={`j-panel-${s.id}`} data-panel={s.id}>
+        <Image src={s.img} alt={s.alt} widths={[360, 720]} sizes="(min-width: 64rem) 26rem, 88vw" loading="lazy" />
+      </figure>
+    ))}
+    <p class="j-note">Écrans réels de l’application, données d’exemple.</p>
+  </div>
+</div>
+
+<script>
+  // Turns the list into tabs (arrow keys, Home/End). Without JS, all screens stay listed.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-journey]')) {
+    root.classList.add('is-tabs');
+    root.querySelector('.j-steps')?.setAttribute('role', 'tablist');
+    root.querySelectorAll('.j-steps > li').forEach((li) => li.setAttribute('role', 'presentation'));
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('.j-step')];
+    for (const t of tabs) {
+      const id = t.dataset['step'];
+      t.setAttribute('role', 'tab');
+      t.setAttribute('aria-controls', `j-panel-${id}`);
+      const p = root.querySelector<HTMLElement>(`[data-panel="${id}"]`);
+      p?.setAttribute('role', 'tabpanel');
+      p?.setAttribute('aria-labelledby', t.id);
+    }
+    const show = (t: HTMLButtonElement, focus = false) => {
+      for (const x of tabs) {
+        const on = x === t;
+        x.setAttribute('aria-selected', String(on));
+        x.tabIndex = on ? 0 : -1;
+        const p = root.querySelector<HTMLElement>(`[data-panel="${x.dataset['step']}"]`);
+        if (p) { p.toggleAttribute('data-on', on); p.hidden = !on; }
+      }
+      if (focus) t.focus();
+    };
+    show(tabs[0]!);
+    root.addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLButtonElement>('.j-step');
+      if (t) show(t);
+    });
+    root.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      if (i < 0) return;
+      const k = e.key;
+      const n = k === 'ArrowDown' || k === 'ArrowRight' ? i + 1 : k === 'ArrowUp' || k === 'ArrowLeft' ? i - 1 : k === 'Home' ? 0 : k === 'End' ? tabs.length - 1 : null;
+      if (n === null) return;
+      e.preventDefault();
+      show(tabs[(n + tabs.length) % tabs.length]!, true);
+    });
+  }
+</script>
+
+<style>
+  .journey { display: grid; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .j-steps { display: grid; gap: 0; position: relative; list-style: none; padding: 0; margin: 0; }
+  .j-steps::before { /* the route rail */
+    content: ''; position: absolute; left: 1.15rem; top: 1.6rem; bottom: 1.6rem; width: 2px; background: var(--paper-3);
+  }
+  .j-step {
+    position: relative; display: grid; grid-template-columns: 2.3rem minmax(0, 1fr); column-gap: var(--space-4); row-gap: 0.25rem;
+    width: 100%; text-align: left; padding: var(--space-4) var(--space-3) var(--space-4) 0; background: none; border: 0; border-radius: 14px;
+    color: var(--ink);
+  }
+  .j-n {
+    grid-row: span 2; z-index: 1; display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%;
+    background: var(--paper); border: 2px solid var(--paper-3); color: var(--ink-2); font-size: 1rem;
+    transition: background-color .25s, border-color .25s, color .25s;
+  }
+  .j-t { font-size: var(--step-1); font-weight: 700; line-height: 1.2; align-self: center; }
+  .j-p { color: var(--ink-2); max-width: 40ch; }
+  .is-tabs .j-step { cursor: pointer; }
+  .is-tabs .j-step[aria-selected='false'] .j-p { display: none; }
+  .is-tabs .j-step[aria-selected='false'] .j-t { color: var(--ink-3); }
+  .is-tabs .j-step:hover .j-t { color: var(--ink); }
+  .j-step[aria-selected='true'] .j-n, :not(.is-tabs) > .j-steps .j-n { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .j-step:focus-visible { outline: 3px solid var(--nav-blue); outline-offset: 2px; }
+
+  .j-stage {
+    position: relative; display: grid; gap: var(--space-4); justify-items: center; padding: clamp(1.5rem, 4vw, 3rem);
+    border-radius: 28px; background: var(--night-800);
+    background-image: radial-gradient(70% 60% at 50% 0%, rgb(10 114 232 / 0.28), transparent 70%);
+  }
+  .j-panel { margin: 0; width: min(27rem, 100%); }
+  .is-tabs .j-panel[data-on] { animation: j-in .45s var(--ease-out) both; }
+  .j-panel :global(img) { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 30px 60px -28px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(255 255 255 / 0.07); }
+  :not(.is-tabs) > .j-stage { gap: var(--space-6); }
+  .j-note { font-size: 0.875rem; color: var(--mist) !important; }
+  @keyframes j-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .is-tabs .j-panel[data-on] { animation: none; } .j-n { transition: none; } }
+  @media (min-width: 64rem) {
+    .journey { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+    .j-stage { min-height: 32rem; align-content: center; }
+  }
+</style>

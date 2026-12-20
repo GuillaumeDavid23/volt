@@ -47,6 +47,15 @@ def _ts(s) -> int | None:
             return None
 
 
+def _duckdb():
+    """DuckDB with a memory cap: the national SIRENE join otherwise takes > 11 GB (killed, 20/12) instead of
+    spilling to disk. VOLTPLACES_DUCKDB_MEMORY overrides the 4 GB default."""
+    import os
+    import tempfile
+    return duckdb.connect(config={"memory_limit": os.environ.get("VOLTPLACES_DUCKDB_MEMORY", "4GB"),
+                                  "temp_directory": os.path.join(tempfile.gettempdir(), "voltplaces-duckdb")})
+
+
 def _batches(cur, size: int = 50_000):
     """Rows of a DuckDB cursor without materialising them all: fetchall() of a national Overture extract with its
     nested columns needs > 8 GB of Python objects (measured 20/12, lot of 13 departments, 1.4 M rows)."""
@@ -76,7 +85,7 @@ _PERSONAL = {"services.doctor", "services.dentist", "services.hairdresser", "ser
 
 
 def overture(parquet: str, out: str) -> dict:
-    con = duckdb.connect()
+    con = _duckdb()
     cur = con.execute(f"""
       SELECT id, name, names.common, category, hierarchy, alt_categories, confidence, operating_status, websites,
              phones, brand.names.primary, brand.wikidata, addresses, sources, lat, lon
@@ -131,7 +140,7 @@ _BAD_NAME = re.compile(r"(A|À) DOMICILE|\bMOBILE\b|AMBULANT|\bHOLDING\b|\bSCI\b
 def sirene(etab: str, geoloc: str, ul: str, deps: list[str], out: str, closed_since: str = "2023-01-01") -> dict:
     """Public-facing establishments with a usable name. Closed ones (etat F since closed_since) are kept with
     status 'closed' so that other sources' stale records can be flagged, never displayed as open."""
-    con = duckdb.connect()
+    con = _duckdb()
     dep_filter = " OR ".join(f"e.codeCommuneEtablissement LIKE '{d}%'" for d in deps)
     rows = con.execute(f"""
       SELECT e.siret, e.activitePrincipaleEtablissement, e.codeCommuneEtablissement, e.etatAdministratifEtablissement,
@@ -244,7 +253,7 @@ def fuel(path: str, deps: list[str], out: str) -> dict:
 def irve_stations(csv: str, bbox: tuple[float, float, float, float], out: str) -> dict:
     """One row per IRVE station (id_station_itinerance) inside bbox: position, max power, connectors.
     Kept apart (chargers flow): only used to attach 'ev_charging' facts and charger links to places."""
-    con = duckdb.connect()
+    con = _duckdb()
     xmin, ymin, xmax, ymax = bbox
     con.execute(f"""
       COPY (

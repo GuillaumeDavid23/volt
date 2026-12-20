@@ -2,7 +2,7 @@
 # Builds the altitude tiles the generator reads (SRTM_PATH): <N..E..>.SRTMGL1.hgt.zip, 1" (3601x3601, int16).
 # IGN BD ALTI 25 m over metropolitan France (Licence Ouverte 2.0, attribution "IGN"), Copernicus GLO-30
 # elsewhere in the tile (licence Copernicus DEM, attribution in the report). Run once; ~3 GB of IGN
-# downloads, ~1.5 h on 4 cores, 974 MB of tiles for 148 tiles (lat 41..51, lon -6..10).
+# downloads, ~1.5 h on 4 cores, about 1 GB for 165 tiles (lat 41..51, lon -6..10; the pilot had 148).
 # Needs gdal (gdalbuildvrt, gdalwarp, gdal_translate), 7z, zip, curl, python3. Easiest:
 #   docker run --rm -v $PWD:/w -w /w ghcr.io/osgeo/gdal:ubuntu-small-latest bash -c \
 #     "apt-get update && apt-get install -y p7zip-full zip curl && tools/volt/maps_pipeline/assets/build_altitudes.sh /w/alt"

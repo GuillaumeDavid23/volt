@@ -48,7 +48,8 @@ final class VoltCarTrip
   {
     if (info == null || info.distToTarget == null || !info.distToTarget.isValid())
       return null;
-    final double remainingKm = VoltCarUi.toKm(info.distToTarget);
+    // Precise distance (the displayed one is rounded to the km): the arrival must not jump every kilometre.
+    final double remainingKm = VoltVehicle.remainingKm(VoltCarUi.toKm(info.distToTarget), info.completionPercent);
     final RouteMarkData nextStop = nextChargingStop();
     // One battery reading for the estimate and its origin tag.
     final VehicleTelemetry telemetry = VoltVehicle.snapshot(remainingKm, (double) info.totalTimeInSeconds,

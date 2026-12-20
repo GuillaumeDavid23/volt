@@ -261,6 +261,8 @@ object VoltSetup {
                 if (onMain) Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } else null
             }?.segmentsAhead(remainingKm)
         }
+        // The router's display distance is rounded to the km: the estimates take the precise one from this length.
+        VoltVehicle.routeLengthKm = { routeCache.lengthKm(routeGeneration) }
         // The energy lab shows the engine's report of the same route as the arrival estimate.
         EnergyLabRecorder.reportSource = EnergyReportSource {
             val (segments, elevationKnown) = reportSegments() ?: return@EnergyReportSource null

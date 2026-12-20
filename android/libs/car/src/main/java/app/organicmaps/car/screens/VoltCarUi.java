@@ -28,7 +28,8 @@ final class VoltCarUi
     final boolean onRoute = info != null && info.distToTarget != null && info.distToTarget.isValid();
     // One read of the vehicle state for the level, its tag and the arrival estimate.
     final VehicleTelemetry telemetry =
-        onRoute ? VoltVehicle.snapshot(toKm(info.distToTarget), (double) info.totalTimeInSeconds, chargingStopsAhead(),
+        onRoute ? VoltVehicle.snapshot(VoltVehicle.remainingKm(toKm(info.distToTarget), info.completionPercent),
+                                       (double) info.totalTimeInSeconds, chargingStopsAhead(),
                                        System.currentTimeMillis())
                 : VoltVehicle.snapshot();
     final String label = VoltVehicle.shortLabel(telemetry);

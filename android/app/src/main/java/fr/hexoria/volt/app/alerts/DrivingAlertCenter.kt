@@ -199,6 +199,7 @@ object DrivingAlertCenter {
 
     private fun tripInput(info: RoutingInfo): TripInput {
         val remainingKm = info.distToTarget.meters().takeIf { it.isFinite() }?.div(METERS_PER_KM)
+            ?.let { fr.hexoria.volt.ev.VoltVehicle.remainingKm(it, info.completionPercent) }
         val remainingS = info.totalTimeInSeconds.toDouble().takeIf { it >= 0 }
         val stops = Framework.nativeGetRoutePoints().filter {
             !it.mIsPassed && fr.hexoria.volt.app.VoltAutoStops.isChargingStop(it)

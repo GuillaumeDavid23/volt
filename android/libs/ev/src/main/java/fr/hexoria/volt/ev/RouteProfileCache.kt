@@ -20,6 +20,10 @@ class RouteProfileCache {
         return corridor
     }
 
+    /** Length of the cached route when it is of [generation], else null. */
+    @Synchronized
+    fun lengthKm(generation: Int): Double? = corridor?.takeIf { generation == this.generation }?.lengthKm
+
     /** The route cached last, whatever its generation (the last route followed, for reports). */
     @Synchronized
     fun last(): RouteCorridor? = corridor

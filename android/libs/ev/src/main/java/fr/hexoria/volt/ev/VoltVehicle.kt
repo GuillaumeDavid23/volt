@@ -118,6 +118,16 @@ object VoltVehicle {
     @JvmStatic
     var routeAhead: RouteAheadSource? = null
 
+    /** Length of the route being followed (km), set by the app; null when unknown ([RemainingDistance]). */
+    @Volatile
+    @JvmStatic
+    var routeLengthKm: (() -> Double?)? = null
+
+    /** The distance left for the estimates: [displayedKm] of the router made precise with its [completionPercent]. */
+    @JvmStatic
+    fun remainingKm(displayedKm: Double, completionPercent: Double): Double =
+        RemainingDistance.km(displayedKm, routeLengthKm?.invoke(), completionPercent)
+
     /** Switches to the physics engine with [params] and what was [learned] on this vehicle (migrated if older). */
     @JvmStatic
     fun useEnergyModel(params: VehicleEnergyParams, learned: LearnedConsumption) {

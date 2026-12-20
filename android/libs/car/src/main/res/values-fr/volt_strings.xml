@@ -30,4 +30,8 @@
   <string name="volt_car_place_work">Travail</string>
   <string name="volt_car_place_not_set">À définir</string>
   <string name="volt_car_place_set_on_phone">%1$s n\'est pas défini. Sur le téléphone, ouvrez un lieu dans VoltNav et choisissez « %1$s ».</string>
+  <string name="volt_aa_stop_title">Arrêter le guidage ?</string>
+  <string name="volt_aa_stop_message">Le guidage continue tant que vous ne choisissez pas Terminer.</string>
+  <string name="volt_aa_stop_continue">Continuer</string>
+  <string name="volt_aa_stop_end">Terminer</string>
 </resources>

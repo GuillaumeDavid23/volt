@@ -33,4 +33,8 @@
   <string name="volt_car_place_work">Work</string>
   <string name="volt_car_place_not_set">Set on phone</string>
   <string name="volt_car_place_set_on_phone">%1$s is not set. On the phone, open a place in VoltNav and choose “%1$s”.</string>
+  <string name="volt_aa_stop_title">Stop guidance?</string>
+  <string name="volt_aa_stop_message">Guidance goes on until you choose End.</string>
+  <string name="volt_aa_stop_continue">Continue</string>
+  <string name="volt_aa_stop_end">End</string>
 </resources>

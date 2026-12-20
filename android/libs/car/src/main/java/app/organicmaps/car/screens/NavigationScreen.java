@@ -238,6 +238,17 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     updateSpeedLimit(null);
   }
 
+  // After the confirmation screen has closed, so the end of the navigation pops this screen, not the dialog.
+  private void stopNavigationFromCar()
+  {
+    new Handler(Looper.getMainLooper()).post(() -> {
+      if (!mRoutingController.isNavigating())
+        return;
+      mNavigationCancelled = true;
+      mRoutingController.cancel();
+    });
+  }
+
   @NonNull
   private ActionStrip createActionStrip()
   {
@@ -252,8 +263,13 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
         finish();
         return;
       }
-      mNavigationCancelled = true;
-      mRoutingController.cancel();
+      // Volt (Alpha 5): as on the phone, Stop asks first; a touch on the car screen is easily a wrong one.
+      getScreenManager().push(new ErrorScreen.Builder(getCarContext(), getOrganicMapsContext())
+                                  .setTitle(R.string.volt_aa_stop_title)
+                                  .setErrorMessage(R.string.volt_aa_stop_message)
+                                  .setPositiveButton(R.string.volt_aa_stop_continue, null)
+                                  .setNegativeButton(R.string.volt_aa_stop_end, this::stopNavigationFromCar)
+                                  .build());
     });
 
     final ActionStrip.Builder builder = new ActionStrip.Builder();

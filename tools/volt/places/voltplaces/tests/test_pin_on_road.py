@@ -52,3 +52,20 @@ class ParkingGatesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PinIncoherentTest(unittest.TestCase):
+    def test_field_and_no_building(self):
+        from array import array
+        b = (array("f", [LAT]), array("f", [LON]), array("f", [10 * M_LAT]))  # one building at the origin
+        field = [(LAT + 500 * M_LAT + dy * M_LAT, LON + dx * M_LON) for dy, dx in
+                 ((0, 0), (0, 200), (200, 200), (200, 0), (0, 0))]
+        osm = {"buildings": b, "land": [("farmland", field)]}
+        places = [
+            {"vid": "shop", "cat": "food.bakery", "lat": LAT + 30 * M_LAT, "lon": LON},  # next to the building
+            {"vid": "field", "cat": "mobility.fuel", "lat": LAT + 600 * M_LAT, "lon": LON + 100 * M_LON},
+            {"vid": "lonely", "cat": "shop.furniture", "lat": LAT - 300 * M_LAT, "lon": LON},
+            {"vid": "charger", "cat": "mobility.ev_charging", "lat": LAT - 300 * M_LAT, "lon": LON},  # no building needed
+        ]
+        self.assertEqual(access.pins_incoherent(places, osm), {"field": "open_land", "lonely": "no_building"})
+        self.assertEqual(access.pins_incoherent(places, {"roads": []}), {})

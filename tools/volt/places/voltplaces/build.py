@@ -43,6 +43,11 @@ def load_obs(work: str, names=("overture", "sirene", "fuel", "annuaire")) -> lis
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+# Parking gates help large stores whose entrance faces their own car park; measured to hurt urban shops, fenced
+# chargers and garages (Maps corpus 2, 20/12/2026), so only these categories get one.
+GATE_CATEGORIES = {"food.supermarket", "food.hypermarket", "shop.diy", "shop.garden", "shop.furniture"}
+
+
 def load_parking_gates(path: str) -> dict:
     """vid -> access candidate from the Maps thread's parking-gate TSV (ODbL, OSM). Only rows where the road to the
     pin does not already run inside the parking: there the gate is a better arrival than the pin. Never above
@@ -58,6 +63,50 @@ def load_parking_gates(path: str) -> dict:
                               "way": r.get("parking_osm_id") or None,
                               "note": "road_between" if r.get("road_between") == "1" else None}
     return gates
+
+
+VERIFIED_TSV = os.path.join(os.path.dirname(__file__), "data", "verified_positions.tsv")
+VERIFIED_SOURCE = "IGN BD ORTHO (Licence Ouverte 2.0), relevé au bureau"
+
+
+def load_verified(path: str = VERIFIED_TSV) -> dict:
+    """vid -> {lat, lon, entrances, date, note}: positions read by hand on open orthophotos. Data, not code: any
+    place can be listed, none is special-cased in the rules. Empty lat = incoherent pin, right place not found."""
+    out = {}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("#") or not line.strip():
+                continue
+            c = (line.rstrip("\n").split("\t") + [""] * 6)[:6]
+            ents = [[float(x) for x in e.split(",")] for e in c[3].split("|") if e]
+            out[c[0]] = dict(lat=float(c[1]) if c[1] else None, lon=float(c[2]) if c[2] else None,
+                             entrances=ents, date=c[4], note=c[5])
+    return out
+
+
+def apply_verified(places: list[dict], verified: dict) -> int:
+    n = 0
+    for p in places:
+        v = verified.get(p.get("vid"))
+        if not v:
+            continue
+        p.setdefault("attrs", {})
+        p.setdefault("attr_src", {})
+        if v["lat"] is None:
+            p["attrs"]["pin"] = "douteuse"
+            p["attrs"]["pin_source"] = f"{VERIFIED_SOURCE} {v['date']} : {v['note'] or 'position incohérente'}"
+        else:
+            p["attrs"]["pin_original"] = [p["lat"], p["lon"]]
+            p["lat"], p["lon"] = v["lat"], v["lon"]
+            p["attrs"]["pin"] = "releve_ortho"
+            p["attrs"]["pin_source"] = f"{VERIFIED_SOURCE} {v['date']}"
+            if v["entrances"]:
+                p["attrs"]["entrances"] = v["entrances"]
+        for k in ("pin", "pin_source", "pin_original", "entrances"):
+            if k in p["attrs"]:
+                p["attr_src"][k] = "volt"
+        n += 1
+    return n
 
 
 def load_pin_on_road(path: str) -> dict:
@@ -456,6 +505,7 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
     commune_names = duckdb.connect().execute(f"SELECT * FROM '{work}/commune_names.parquet'").fetchdf().to_dict(
         "records")
     ozone = _zone_points(work, osm_extra) if osm_data is not None else []
+    stats["verified_positions"] = apply_verified(places, load_verified())
     for z in zones:
         zp = [p for p in places if p["zone"] == z]
         present = {p["vid"] for p in zp}
@@ -483,9 +533,10 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
             acc = access_mod.compute(zp + zextra + lp_extra, osm_data) if osm_data else {}
             log(z, "access points", len(acc))
             here = present | {o["vid"] for o in zextra + lp_extra}
+            big_box = {p["vid"] for p in zp + zextra + lp_extra if p.get("cat") in GATE_CATEGORIES}
             n_gates = 0
             for vid, c in gates.items():
-                if vid in here:
+                if vid in big_box:
                     acc.setdefault(vid, []).append(c)
                     n_gates += 1
             stats[z]["parking_gates"] = n_gates
@@ -494,6 +545,10 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
             for vid, v in on_road.items():
                 lp_attrs.setdefault(vid, []).append(("pin_on_road", v, "osm"))
             stats[z]["pin_on_road"] = dict(Counter(on_road.values()))
+            incoherent = access_mod.pins_incoherent(zp + zextra + lp_extra, osm_data)
+            for vid, v in incoherent.items():
+                lp_attrs.setdefault(vid, []).append(("pin_check", v, "osm"))
+            stats[z]["pin_check"] = dict(Counter(incoherent.values()))
             log(z, "pins on road", len(on_road))
             stats[z]["osm_layer"] = pack.write_osm(os.path.join(out, f"places-osm-{z}.sqlite"), z,
                                                    ZONE_MWM.get(z, []), zextra + lp_extra,

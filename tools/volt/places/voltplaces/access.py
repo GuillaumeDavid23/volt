@@ -239,3 +239,70 @@ def pins_on_road(places: list[dict], osm: dict) -> dict:
         if hit:
             out[p["vid"]] = hit
     return out
+
+
+# Categories whose place is a building: a pin far from any building, or inside a field or a wood, is incoherent.
+BUILDING_CATS = {c for c in (
+    "food.restaurant", "food.fast_food", "food.cafe", "food.bar", "food.bakery", "food.supermarket",
+    "food.hypermarket", "food.convenience", "food.butcher", "food.greengrocer", "food.specialty", "mobility.fuel",
+    "mobility.car_repair", "mobility.car_dealer", "mobility.car_rental", "services.pharmacy", "services.hospital",
+    "services.doctor", "services.dentist", "services.veterinary", "services.bank", "services.post_office",
+    "services.townhall", "services.public_service", "services.police", "services.laundry", "services.hairdresser",
+    "services.beauty", "services.estate_agent", "services.travel_agency", "lodging.hotel", "lodging.guest_house",
+    "leisure.museum", "leisure.cinema", "leisure.theatre", "leisure.library")} | {
+    "shop.mall", "shop.diy", "shop.electronics", "shop.clothes", "shop.garden", "shop.pet", "shop.furniture",
+    "shop.sports", "shop.books", "shop.tobacco", "shop.florist", "shop.optician", "shop.beauty_shop", "shop.discount",
+    "shop.car_parts", "shop.other"}
+NO_BUILDING_M = 80.0
+
+
+def pins_incoherent(places: list[dict], osm: dict) -> dict:
+    """vid -> 'open_land' (pin inside a field, meadow, wood, water) or 'no_building' (no building within 80 m) for
+    places that are buildings. Generic rule; ODbL-derived (OSM buildings and land use), so OSM layer only. Needs
+    osm['buildings'] and osm['land'] (voltplaces.osm since 20/12/2026 evening); returns {} without them."""
+    if "buildings" not in osm or "land" not in osm:
+        return {}
+    cell = 0.001
+    grid = defaultdict(list)
+    b_lat, b_lon, b_ext = osm["buildings"]
+    for i in range(len(b_lat)):
+        grid[(int(b_lat[i] / cell), int(b_lon[i] / cell))].append(i)
+    lcell = 0.01
+    lgrid = defaultdict(list)
+    for kind, pts in osm["land"]:
+        if kind == "grass":  # urban lawns and roundabout islands: not a sign of a wrong pin (osm.pkl of 20/12 has them)
+            continue
+        las, los = [p[0] for p in pts], [p[1] for p in pts]
+        box = (min(las), max(las), min(los), max(los))
+        for cy in range(int(box[0] / lcell), int(box[1] / lcell) + 1):
+            for cx in range(int(box[2] / lcell), int(box[3] / lcell) + 1):
+                lgrid[(cy, cx)].append((box, pts))
+    out = {}
+    for p in places:
+        if p.get("cat") not in BUILDING_CATS:
+            continue
+        lat, lon = p["lat"], p["lon"]
+        xy = _xy(lat, lat, lon)
+        on_land = False
+        for (a, b, c, d), pts in lgrid.get((int(lat / lcell), int(lon / lcell)), []):
+            if a <= lat <= b and c <= lon <= d and _inside(xy, [_xy(lat, *q) for q in pts]):
+                on_land = True
+                break
+        near = False
+        cy, cx = int(lat / cell), int(lon / cell)
+        for dy in (-2, -1, 0, 1, 2):
+            for dx in (-2, -1, 0, 1, 2):
+                for i in grid.get((cy + dy, cx + dx), []):
+                    d = math.hypot((b_lat[i] - lat) * 111_320, (b_lon[i] - lon) * 111_320 * math.cos(math.radians(lat)))
+                    if d - b_ext[i] * 111_320 <= NO_BUILDING_M:
+                        near = True
+                        break
+                if near:
+                    break
+            if near:
+                break
+        if on_land:
+            out[p["vid"]] = "open_land"
+        elif not near:
+            out[p["vid"]] = "no_building"
+    return out

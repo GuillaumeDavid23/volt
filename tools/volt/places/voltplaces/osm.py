@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import pickle
 
+from array import array
+
 import osmium
 
 from .taxonomy import detect_brand, osm_category
@@ -32,10 +34,19 @@ DRIVABLE = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassifi
             "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "living_street", "road"}
 
 
+# Land where a shop or a fuel station cannot stand: a pin inside is a data error (closed ways only; multipolygon
+# fields and woods are missed, which only lowers recall).
+OPEN_LAND = {"farmland", "meadow", "forest", "orchard", "vineyard", "wood", "scrub", "heath", "wetland",
+             "water", "grassland"}
+
+
 class _H(osmium.SimpleHandler):
     def __init__(self):
         super().__init__()
         self.pois, self.parkings, self.entrances, self.roads = [], [], [], []
+        # Buildings as compact columns (centroid, half-diagonal in degrees): millions of them.
+        self.b_lat, self.b_lon, self.b_ext = array("f"), array("f"), array("f")
+        self.land = []
 
     def _poi(self, kind, oid, tags, lat, lon):
         t = {tg.k: tg.v for tg in tags if tg.k in KEEP_TAGS}
@@ -80,6 +91,14 @@ class _H(osmium.SimpleHandler):
             return
         if not w.is_closed() and tags.get("amenity") != "parking":
             return
+        if "building" in tags and len(pts) >= 4:
+            las, los = [p[0] for p in pts], [p[1] for p in pts]
+            self.b_lat.append((min(las) + max(las)) / 2)
+            self.b_lon.append((min(los) + max(los)) / 2)
+            self.b_ext.append(max(max(las) - min(las), (max(los) - min(los)) * 0.65) / 2)
+        land = tags.get("landuse") or tags.get("natural")
+        if land in OPEN_LAND and len(pts) >= 4 and "building" not in tags:
+            self.land.append((land, pts))
         lat = sum(p[0] for p in pts[:-1] or pts) / max(1, len(pts[:-1] or pts))
         lon = sum(p[1] for p in pts[:-1] or pts) / max(1, len(pts[:-1] or pts))
         if tags.get("amenity") == "parking":
@@ -102,10 +121,11 @@ def extract(pbfs: list[str], out_pickle: str) -> dict:
             pois.append(p)
     data = dict(pois=pois, parkings=list({p["id"]: p for p in h.parkings}.values()),
                 entrances=list({e["id"]: e for e in h.entrances}.values()),
-                roads=list({r["id"]: r for r in h.roads}.values()))
+                roads=list({r["id"]: r for r in h.roads}.values()),
+                buildings=(h.b_lat, h.b_lon, h.b_ext), land=h.land)
     with open(out_pickle, "wb") as f:
         pickle.dump(data, f, protocol=5)
-    return {k: len(v) for k, v in data.items()}
+    return {k: len(v[0]) if k == "buildings" else len(v) for k, v in data.items()}
 
 
 def to_obs(p: dict) -> dict:

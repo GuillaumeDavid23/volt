@@ -1,0 +1,22 @@
+# Positions relevées à la main sur orthophoto IGN BD ORTHO (WMS data.geopf.fr, Licence Ouverte 2.0), au bureau, pas sur le terrain.
+# Relevé du fil Maps le 20/12/2026 (campagne accès 2, ACCES_DESTINATIONS_CAMPAGNE2.md). Ces lieux sont exclus de toute mesure future.
+# lat/lon vides = position jugée incohérente, bon lieu non trouvé dans l'image : le pin reste mais passe « douteuse ».
+# id	lat	lon	entrances	date	note
+vn:FR-62:0007964	50.937354	1.859735	50.937822,1.859179	2026-12-20	magasin à 170 m à l'est du pin
+vn:FR-80:0007572	49.924954	2.302651	49.924720,2.303558	2026-12-20	pin sur le bâtiment voisin
+vn:FR-62:0017880	50.301026	2.728101	50.300910,2.728833|50.301961,2.728101	2026-12-20	
+vn:FR-80:0007597	49.920165	2.302543	49.921333,2.303088|49.919347,2.302906	2026-12-20	
+vn:FR-62:0019569	50.420678	2.770718	50.421146,2.769252|50.421613,2.771818	2026-12-20	pin juste, entrées ajoutées
+vn:FR-80:0007532	49.910235	2.293979	49.910352,2.293616|49.910001,2.293979	2026-12-20	
+vn:FR-80:0008100	50.156513	2.344099	50.156746,2.344464	2026-12-20	pin sur la cour de livraison
+vn:FR-80:0009901	49.707386	2.775369	49.707619,2.775188	2026-12-20	abri de recharge, pin sur un toit voisin à 110 m
+vn:FR-62:0055565				2026-12-20	maison, aucun supermarché visible
+vn:FR-80:0016932				2026-12-20	champ, aucun bâtiment à moins de 100 m
+vn:FR-80:0003541				2026-12-20	champ, aucun bâtiment à moins de 100 m
+vn:FR-62:0023335				2026-12-20	champ ; zone commerciale au sud de la voie ferrée, magasin non visible
+vn:FR-62:0022141				2026-12-20	corpus 3 : pin sur un carrefour de zone logistique
+vn:FR-80:0003660				2026-12-20	corpus 3 : pin sur une maison, magasin et pistes vers 150 m à l'est
+vn:FR-62:0029770				2026-12-20	corpus 3 : commerce introuvable à l'adresse
+vn:FR-62:0034030				2026-12-20	corpus 3 : commerce introuvable à l'adresse
+vn:FR-62:0039110				2026-12-20	corpus 3 : commerce introuvable à l'adresse
+vn:FR-80:0009575				2026-12-20	corpus 3 : usine, pas un hypermarché

@@ -65,6 +65,13 @@ Mesure (corpus de 100 sites complexes relevés à la main par le fil Maps, 20/12
 pins faux 1/63 pour Overture hors Foursquare, 4/16 Foursquare seul, 6/17 SIRENE seul. `conf` reste la
 confiance d'existence du lieu, `pin` la précision de sa position : ce sont deux choses distinctes.
 
+Valeur `releve_ortho` (depuis q3e) : position relevée à la main sur l'orthophoto IGN BD ORTHO (Licence Ouverte
+2.0, attribution « IGN, BD ORTHO » ajoutée à `meta.sources`), au bureau et non sur le terrain. Elle vient du
+fichier de données `voltplaces/data/verified_positions.tsv` (daté, aucune exception dans le code). Attributs
+associés (`src = 'volt'`) : `pin_source` (méthode et date), `pin_original` (`[lat, lon]` remplacé),
+`entrances` (`[[lat, lon], …]` entrées client relevées). Une ligne sans position = pin jugé incohérent, bon lieu
+non trouvé : `pin = douteuse` et `pin_source` dit pourquoi.
+
 Attribut `upstream` (cœur, `src = 'volt'`) : liste JSON des jeux de données amont d'Overture qui décrivent le
 lieu, fusions comprises (`["AllThePlaces","meta"]`). Sert à l'audit des licences et à l'option de génération
 `--exclude-upstream`.
@@ -88,11 +95,27 @@ exception par établissement : distance du pin à l'axe d'une voie inférieure �
 10 m, voie express 8 m, primaire 6 m, secondaire 5 m, tertiaire 4 m, bretelles 3,5 à 5 m, desserte 3 m), ou pin
 à moins de 6 m d'un anneau, ou pin à l'intérieur d'un giratoire fermé. Depuis q3d, la valeur vient du fichier du fil Maps
 (`build --pin-on-road`, propriétaire unique de la géométrie) : liste séparée par des virgules de `roundabout`,
-`carriageway`, `median` (entre deux chaussées opposées). Usage : **ne jamais router directement à
-un tel pin** ; prendre `parking_gate`, puis le meilleur autre candidat, sinon le pin avec l'avertissement
-« accès à vérifier ». Mesuré sur le cœur q3 80/62 (59 224 lieux) : 128 `roundabout`, 4 876 `carriageway`. Quick
+`carriageway`, `median` (entre deux chaussées opposées). Usage (règle du fil Maps) : pour `roundabout`, `median`, et
+`carriageway` hors parkings et bornes, ne pas dépasser le niveau « route atteignable à proximité » et afficher
+« accès à vérifier » tant que la position n'est pas corrigée. Mesuré sur le cœur q3 80/62 (59 224 lieux) : 128 `roundabout`, 4 876 `carriageway`. Quick
 Abbeville est détecté `roundabout`. La règle `carriageway` sur les voies de desserte reste large (pins
 d'adresse posés sur l'axe de la rue) : à confirmer avec le fil Maps sur ses 100 sites avant d'en faire un refus.
+
+Attribut `pin_check` (fichier `places-osm`, `src = 'osm'`, depuis q3e) : position incohérente pour un lieu qui
+est un bâtiment (commerces, restauration, carburant, garages, services, hôtels, musées…). `open_land` = pin dans
+un champ, une prairie, un bois, un verger ou l'eau (polygones OSM fermés ; pelouses exclues) ; `no_building` =
+aucun bâtiment OSM à moins de 80 m. Mesure (corpus d'accès du fil Maps) : corpus 1 (réglage) 1 pin faux sur 11
+détecté, 0 fausse alerte sur 89 ; corpus 2 (vu pendant l'exploration, donc pas tout à fait neutre) 3 sur 4,
+0 sur 46. Les autres pins faux du corpus 1 sont des adresses SIRENE déjà marquées `rue`, `commune` ou `adresse`.
+Usage : traiter comme `pin = douteuse` (jamais « accès probable », afficher « position à vérifier »).
+
+Portes de parking (`parking_gate`) : **absentes des packs depuis q3e**. Sur deux corpus aléatoires du fil Maps,
+aucune règle de porte ne bat le pin seul (corpus 2 : porte 39/45, pin 40/45 ; corpus 3 : porte 35/44, pin 36/44,
+grandes surfaces seulement 33/44). L'option `--parking-gates` reste dans le code (limitée aux supermarchés,
+hypermarchés, bricolage, jardinerie, ameublement) pour une future règle validée.
+
+Pins faux du corpus 3 (jamais vu avant la mesure) : la détection `pin_check` n'en attrape aucun sur 7. Elle trouve
+les pins perdus en campagne (champ, bois, aucun bâtiment), pas les pins sur le mauvais bâtiment d'une zone bâtie.
 
 Dans `places-osm`, la table `place` contient les lieux connus d'OSM seulement (`flags` 256), avec des ids
 `vn:` du même registre ; `attr` contient aussi les faits OSM des lieux du cœur (clé `sid` du cœur).

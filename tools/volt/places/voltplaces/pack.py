@@ -220,7 +220,10 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
         {"name": "Prix des carburants", "license": "Licence Ouverte 2.0", "attribution": "Ministère de l'Économie"},
         {"name": "IRVE consolidée", "license": "Licence Ouverte 2.0", "attribution": "transport.data.gouv.fr"},
         {"name": "Annuaire de l'administration", "license": "Licence Ouverte 2.0",
-         "attribution": "DILA, service-public.fr"}] + _overture_upstream(places))
+         "attribution": "DILA, service-public.fr"}] + _overture_upstream(places) + (
+        [{"name": "IGN BD ORTHO (positions relevées à la main)", "license": "Licence Ouverte 2.0",
+          "attribution": "IGN, BD ORTHO"}]
+        if any((p.get("attrs") or {}).get("pin") == "releve_ortho" for p in places) else []))
     if profile:
         db.execute("INSERT INTO meta VALUES ('profile', ?)", (json.dumps(profile, ensure_ascii=False),))
     size = _finish(db, path)

@@ -14,3 +14,18 @@ class ExcludeUpstreamTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VerifiedPositionsTest(unittest.TestCase):
+    def test_file_loads_and_applies(self):
+        from voltplaces import build
+        v = build.load_verified()
+        self.assertGreaterEqual(len(v), 12)
+        moved = {"vid": "vn:FR-80:0008100", "lat": 50.1567, "lon": 2.3434, "attrs": {"pin": "lieu"}, "attr_src": {}}
+        bad = {"vid": "vn:FR-80:0016932", "lat": 50.0, "lon": 2.0, "attrs": {"pin": "lieu"}, "attr_src": {}}
+        other = {"vid": "vn:FR-80:0000001", "lat": 50.0, "lon": 2.0, "attrs": {"pin": "lieu"}, "attr_src": {}}
+        self.assertEqual(build.apply_verified([moved, bad, other], v), 2)
+        self.assertEqual((moved["lat"], moved["attrs"]["pin"]), (50.156513, "releve_ortho"))
+        self.assertEqual(moved["attrs"]["pin_original"], [50.1567, 2.3434])
+        self.assertEqual((bad["lat"], bad["attrs"]["pin"]), (50.0, "douteuse"))
+        self.assertEqual(other["attrs"], {"pin": "lieu"})

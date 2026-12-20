@@ -33,9 +33,12 @@ packs et ce document.
    « proche seulement » (0/13 juste : ne rien promettre). Voir aussi `attr.pin` (PACK_FORMAT §4) : ne pas router
    directement au pin quand il vaut `rue`, `commune` ou `douteuse`. Appel conseillé : au plus 24 appels par lot
    (≈ 0,24 s mesuré), résultat valable pour la version de cartes installée seulement (jamais figé dans le pack).
-   Depuis le 20/12 soir : `attr.pin_on_road` (`roundabout` / `carriageway`) interdit de router directement au
-   pin ; `access.kind = 'parking_gate'` (porte du parking client, fil Maps) est alors la première cible, au mieux
-   « accès probable ». Les arrivées depuis les 4 directions restent testées par le fil Maps.
+   Depuis le 20/12 soir : `attr.pin_on_road` (`roundabout` / `carriageway` / `median`) : ne pas dépasser le niveau
+   « route atteignable à proximité » (sauf parkings et bornes pour `carriageway`), règle du fil Maps. Les arrivées depuis les 4 directions restent testées par le fil Maps.
+   Depuis q3e : `attr.pin_check` (couche OSM) ou `attr.pin = douteuse` → pas de niveau « probable », message
+   « position à vérifier » ; `attr.pin = releve_ortho` → router vers `attr.entrances` (relevées sur orthophoto
+   IGN, niveau « relevée orthophoto », pas « vérifiée sur place »). Plus de porte de parking dans les packs :
+   destination par défaut = le pin (mesure du fil Maps sur 3 corpus).
 7. `place.status = 'moved'` : le lieu a déménagé, `attr.moved_to` donne le `sid` du nouveau lieu ; à montrer
    comme « a déménagé » et à classer après le nouveau.
 8. `attr.pay_at_pump_24_7` (carburant) : paiement par carte à la pompe 24 h/24 d'après le registre ; ce n'est

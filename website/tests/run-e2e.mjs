@@ -12,7 +12,7 @@ const pw = require('@playwright/test');
 const engine = process.env.BROWSER ?? 'chromium';
 
 const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales', '/404'];
-const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [3440, 1440]];
+const VIEWPORTS = [[320, 640], [360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [3440, 1440]];
 const shots = process.env.SHOTS_DIR;
 
 const srv = process.env.BASE_URL ? null : await serve(new URL('../dist', import.meta.url).pathname);
@@ -119,6 +119,40 @@ for (const [w, h] of VIEWPORTS) {
     for (const img of await page.locator('.shots img').all()) if (!(await img.getAttribute('alt'))) fail('quick: app screen without alt text');
   }
   if (errors.length) fail(`quick: console ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Old V4 anchors of the home page follow their sections to /fonctionnalites; the answer card's trip opens the full simulator.
+{
+  const { ctx, page, errors } = await openPage(1366, 900);
+  for (const [from, to] of [['energie', 'energie'], ['confidentialite', 'confidentialite'], ['parcours-titre', 'parcours'], ['android-auto', 'android-auto']]) {
+    checks++;
+    await page.goto(base + '/#' + from, { waitUntil: 'networkidle' });
+    const u = new URL(page.url());
+    if (u.pathname !== '/fonctionnalites' || u.hash !== '#' + to || !(await page.locator('#' + to).count())) fail(`anchor /#${from} -> ${page.url()}`);
+  }
+  for (const keep of ['demonstration', 'faq', 'alpha']) {
+    await page.goto(base + '/#' + keep, { waitUntil: 'networkidle' });
+    if (new URL(page.url()).pathname !== '/') fail(`anchor /#${keep} left the home page`);
+  }
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  if (await page.locator('#q-data').count()) {
+    checks++;
+    await page.click('[data-s="winter"]');
+    await page.click('[data-q="edit"]');
+    await page.selectOption('#q-settings select[name="place"]', 'annecy');
+    await page.selectOption('#q-settings select[name="vehicle"]', 'peugeot-e208-2023');
+    await page.selectOption('#q-settings select[name="soc"]', '60');
+    await page.click('#q-settings button[type=submit]');
+    await page.click('[data-q="more"]');
+    await page.click('#q-info a[data-full]');
+    await page.waitForURL(/fonctionnalites/);
+    await page.waitForSelector('[data-demo][data-ready="true"]', { timeout: 20000 });
+    await page.waitForTimeout(300);
+    const v = await page.evaluate(() => { const f = document.querySelector('[data-demo] form'); const fd = new FormData(f); return [fd.get('scenario'), fd.get('vehicle'), fd.get('soc'), fd.get('route'), fd.get('season')].join('|'); });
+    if (v !== 'annecy|peugeot-e208-2023|60|motorway|winter') fail(`full simulator opened on ${v}`);
+  }
+  if (errors.length) fail(`anchors/handoff: console ${errors.join(' | ')}`);
   await ctx.close();
 }
 

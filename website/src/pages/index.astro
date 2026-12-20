@@ -61,12 +61,23 @@ const app = {
 };
 ---
 <Base title="À combien j’arrive ?" description="VoltNav estime la batterie à l’arrivée et prévoit vos recharges en chemin. GPS pour voiture électrique, sur Android, en alpha privée." jsonLd={[app]}>
+  <script is:inline>
+    // Sections of the V4 home page now on /fonctionnalites: old links (/#energie…) follow them.
+    (function () {
+      var moved = { parcours: 1, energie: 1, recharges: 1, 'hors-connexion': 1, voiture: 1, 'android-auto': 1, confidentialite: 1, projet: 1 };
+      var alias = { 'parcours-titre': 'parcours', 'energie-titre': 'energie', 'recharges-titre': 'recharges', 'offline-titre': 'hors-connexion', 'voiture-titre': 'voiture', 'aa-titre': 'android-auto', 'privacy-titre': 'confidentialite', 'projet-titre': 'projet', 'demonstration-titre': 'demonstration' };
+      var h = decodeURIComponent(location.hash.slice(1));
+      var to = alias[h] || h;
+      if (moved[to]) location.replace('/fonctionnalites#' + to);
+      else if (to !== h) location.replace('#' + to);
+    })();
+  </script>
   <FixtureBanner />
 
   <section class="hero" id="demonstration" aria-labelledby="titre" data-quick>
     <div class="land" aria-hidden="true">
       <Picture src={roadSummer} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" widths={[768, 1200, 1536]} sizes="100vw" loading="eager" fetchpriority="high" class="road" />
-      <Picture src={roadWinter} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" widths={[768, 1200, 1536]} sizes="100vw" loading="lazy" fetchpriority="low" class="road cold" />
+      <template data-cold><Picture src={roadWinter} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" widths={[768, 1200, 1536]} sizes="100vw" loading="lazy" fetchpriority="low" class="road cold" /></template>
     </div>
     <div class="wrap">
       <div class="copy">
@@ -96,8 +107,8 @@ const app = {
             <p data-q="error" hidden>Simulation indisponible pour ces réglages. Essayez un autre niveau de batterie.</p>
           </div>
           <div class="actions">
-            <a class="action" href="/fonctionnalites#simulateur" data-q="edit">Modifier le trajet <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19" /></svg></a>
-            <a class="more" href="/fonctionnalites#simulateur" data-q="more">Voir le détail du calcul</a>
+            <a class="action" href="/fonctionnalites#simulateur" data-q="edit" data-full>Modifier le trajet <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19" /></svg></a>
+            <a class="more" href="/fonctionnalites#simulateur" data-q="more" data-full>Voir le détail du calcul</a>
           </div>
         </div>
       ) : (
@@ -167,7 +178,7 @@ const app = {
         <p>Le scénario prudent tient compte d’une consommation plus élevée. Il ne garantit pas un minimum à l’arrivée.</p>
         <p><small>{engineNote}</small></p>
         <p data-q="kona" hidden>Certains paramètres du Kona sont estimés, dont la surface frontale et le type de chauffage.</p>
-        <a href="/fonctionnalites#simulateur">Ouvrir le simulateur complet</a>
+        <a href="/fonctionnalites#simulateur" data-full>Ouvrir le simulateur complet, sur ce trajet</a>
       </dialog>
       <script type="application/json" id="q-data" set:html={JSON.stringify({ table, cities, cars, seasons, pick })} />
     </>
@@ -196,7 +207,17 @@ const app = {
     const time = (s: number) => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
     const eur = (v: number) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
 
+    // The winter photo is fetched after the page has loaded (or at the first winter click), not with the first screen.
+    const land = root.querySelector<HTMLElement>('.land');
+    const addCold = () => {
+      const tpl = land?.querySelector<HTMLTemplateElement>('template[data-cold]');
+      if (tpl && land) { land.append(tpl.content.cloneNode(true)); tpl.remove(); }
+    };
+    if (document.readyState === 'complete') setTimeout(addCold, 1500);
+    else addEventListener('load', () => setTimeout(addCold, 1500), { once: true });
     const render = () => {
+      if (season === 'winter') addCold();
+      syncLinks();
       const r = d.table[[state.place, state.vehicle, state.soc, state.route, season].join('|')] ?? null;
       root.classList.toggle('winter', season === 'winter');
       root.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['s'] === season)));
@@ -215,6 +236,11 @@ const app = {
       set('stops', n ? `${n} recharge${n > 1 ? 's' : ''}` : 'Sans recharge');
       set('numbers', `Amiens → ${d.cities[state.place]} · ${d.seasons[season].text} · ${Math.round(km)} km · ${time(seconds)}${n ? ` dont ${time(charge)} de recharge.` : ', sans recharge.'}`);
       set('costs', n ? `Aux bornes : ${cost === null ? 'prix inconnu' : eur(cost)}.` : 'Aucun achat à la borne. L’énergie de départ reste à votre charge.');
+    };
+    // The full simulator opens on the same trip, season included.
+    const syncLinks = () => {
+      const qs = new URLSearchParams({ trajet: state.place, vehicule: state.vehicle, batterie: state.soc, itineraire: state.route, saison: season });
+      document.querySelectorAll<HTMLAnchorElement>('a[data-full]').forEach((a) => { a.href = `/fonctionnalites?${qs}#simulateur`; });
     };
 
     root.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.addEventListener('click', () => {

@@ -330,6 +330,60 @@ l'entrée réelle des grands parkings. OSM ne la donne pas de façon fiable : la
 parfois celle d'un voisin. Les corpus 1 à 3 ont tous servi : toute nouvelle règle devra être
 validée sur un corpus n° 4.
 
+## 12. Contre-expertise : corpus n° 4, causes des échecs, objectif de 90 % (20/12, nuit)
+
+**Référence** : Places q3f (`places/2026-12-20-q3f/alpha`) est la seule référence. Le corpus 4 en
+est tiré. Les fichiers des corpus 2 et 3 gardent le nom du lot dont ils ont été tirés (q3b,
+q3d) : c'est leur historique, pas une référence. Aucun script Maps ne pointe vers un lot Places
+précis (`sample_corpus.py --packs` est obligatoire).
+
+**Corpus 4** (`validation/access_corpus4/`, graine 20261223, q3f alpha, à plus de 300 m des
+sites des corpus 1 à 3, donc hors `verified_positions.tsv` de Places). Protocole écrit avant le
+tirage : destination = pin q3f seul, aucune porte ; deux critères mesurés, le strict (référence
+historique, polygone de parking requis) et le critère v2 (`campaign2.py
+--aisle_counts_as_parking` : après passage à moins de 15 m de l'entrée client relevée, l'arrêt
+sur une allée de parking OSM compte comme « dans le parking » même sans polygone). Aucune autre
+variante, aucun seuil changé.
+
+50 sites, 41 exploitables, 5 pins faux, 3 non identifiés, 1 sans accueil clients.
+
+| Corpus | Strict | Critère v2 |
+|---|---|---|
+| 2 (q3b, 2e usage) | 40/45 | 42/45 |
+| 3 (q3d, 2e usage) | 36/44 | 37/44 |
+| **4 (q3f, 1er usage)** | **32/41 (78,0 %)** | **33/41 (80,5 %)** |
+| Total des 3 corpus aléatoires | 108/130 (83,1 %) | 112/130 (86,2 %) |
+
+Sur 2 et 3, le critère v2 a été appliqué après coup ; seul le corpus 4 le mesure tel qu'il était
+annoncé. **L'objectif de 90 % n'est pas atteint** et rien n'a été réglé pour l'atteindre. Quick
+Abbeville et Lidl Hesdin restent bons dans les 4 directions (`regression/check_reach.py`). Le
+moteur n'a pas changé : aucune régression d'accès légal n'est possible par cette mesure.
+
+**Causes des 22 échecs stricts (13 sur les corpus 2-3, 9 sur le corpus 4)**, en regardant
+l'arrivée de chaque direction :
+
+| Cause | Corpus 2-3 | Corpus 4 | Cas |
+|---|---|---|---|
+| Artefact de mesure (passe à l'entrée, s'arrête sur une allée ou une voie de service du site sans polygone de parking) | 4 | 1 | Carrefour Market Beaurains, Lidl Bapaume, Electra Le Touquet, TotalEnergies Havrincourt ; Carrefour Market Verton |
+| Algorithme d'arrivée (voie la plus proche du pin = route arrière, de livraison ou d'un voisin) | 2 | 4 | Intermarché Longueau, Van Marcke ; Point Vert Sains-en-Gohelle, Panofrance Arras, Vama Motoculture, Came Picardie |
+| Autre accès à la légalité non vérifiée (la voiture entre par un accès non relevé) | 4 | 1 | Sodiloison, Intersport, Carrefour City Pernes, E.Leclerc Muille ; Routier Boves (arrivée sur la 2x2 voies) |
+| Restriction d'accès (OSM : allée privée ou barrière avant l'arrivée) | 0 | 1 | Aux Délices Turc Rivery |
+| Données Places (pin à plus de 30 m de la cible) | 1 | 1 | Intermarché Albert (pompes) ; TotalEnergies Widehem (bornes à 34 m) |
+| Graphe (cour non cartographiée) | 1 | 0 | Mozaic Garden |
+| Relevé imprécis | 1 | 1 | Tulipe ; Dutriaux (entrée « client? » de confiance basse) |
+
+En plus de ces échecs, les pins faux sont un problème de données : 5 dans le corpus 4
+(Friterie de la Gare Abbeville sur les voies, station Carrefour Aire-sur-la-Lys dans des
+jardins, station-service Poix sur une maison, Kuehne Nagel Harnes dans un lotissement,
+TotalEnergies Étaing dans les champs), transmis à Places.
+
+**Où est la marge.** Les artefacts de mesure (5) sont réglés par le critère v2 s'il est retenu,
+seulement s'il est accepté comme définition. Il ne s'agit pas d'un gain de routage. Le seul levier
+de routage net est l'algorithme d'arrivée (6 cas) : viser la voie qui longe la façade client
+plutôt que la voie la plus proche du pin. Les cibles de parking essayées jusqu'ici (porte, centre,
+allée, voie de service) ne battent pas le pin. Une règle de façade devra être écrite puis
+validée sur un corpus n° 5 avant toute mise par défaut. Les portes de parking restent hors défaut.
+
 ## Reproduire
 
 ```

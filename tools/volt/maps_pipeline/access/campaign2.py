@@ -23,7 +23,8 @@ against OSM around it:
 Levels (exclusive, best first):
   verified  every direction arrives within 30 m of an entrance surveyed by hand, or
             drives in through a surveyed customer entrance and stops in the customer
-            parking (corpus only); never when the place is beyond the opposite carriageway;
+            parking (an amenity=parking polygon; with --aisle_counts_as_parking, or a
+            service=parking_aisle road) (corpus only); never when the place is beyond the opposite carriageway;
   probable  >= 3 of 4 directions arrive within 50 m of the pin, they agree
             (spread <= 60 m), and no arrival has a blocking finding;
   nearby    at least one direction arrives within 150 m (= "route atteignable");
@@ -269,6 +270,9 @@ def main():
     ap.add_argument("--entrances")
     ap.add_argument("--out", required=True)
     ap.add_argument("--label", default="ours")
+    ap.add_argument("--aisle_counts_as_parking", action="store_true",
+                    help="criterion v2: after a surveyed customer entrance, stopping on an OSM parking aisle counts as "
+                         "in the customer parking even without an amenity=parking polygon (default: polygon required)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     pins, alias = load_pins(a.pins)
@@ -317,8 +321,10 @@ def main():
                 through = any(seg_point_dist(xy(*e), T[i], T[i + 1])[0] <= 15
                               for k, e in entrances.get(pid, []) if k in ("client", "client?")
                               for i in range(len(T) - 1))
+                in_site = "parking_reached" in item["findings"] or (
+                    a.aisle_counts_as_parking and arr.get("road") == "service-parking_aisle")
                 item["entrance_ok"] = bool(ent) and "crosses_opposite_carriageway" not in item["findings"] and (
-                    min(ent) <= 30 or (through and "parking_reached" in item["findings"]))
+                    min(ent) <= 30 or (through and in_site))
             arrs.append(item)
             out.write("\t".join(str(x) for x in (
                 pid, r.get("kind"), r.get("rank"), pl["category"], ",".join(f"{c:.5f}" for c in arr.get("from", [])),

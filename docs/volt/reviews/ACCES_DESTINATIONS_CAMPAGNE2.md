@@ -1,0 +1,159 @@
+# Accès automobile aux destinations — seconde campagne (20/12/2026)
+
+Demande de Guillaume du 20/12 (19h43 Paris) après audit de `reach_places.py` :
+seuils 10 à 150 m, qualité réelle des destinations, plusieurs directions d'arrivée,
+corpus indépendant de 100 établissements complexes vérifiés à la main, comparaison
+avec Organic Maps d'origine, quatre niveaux distincts. **La proximité géométrique
+n'est jamais comptée comme une entrée automobile.**
+
+Ce qui est mesuré ici : calcul d'itinéraire réel (moteur VoltNav, cartes 261218
+80/62 et voisines) et contrôles automatiques sur OpenStreetMap (extrait du 18/12).
+Le corpus est vérifié **au bureau** sur orthophoto IGN (Licence Ouverte) + OSM,
+pas sur le terrain. Rien n'a été essayé en voiture.
+
+## 1. Le 99,6 % de la première campagne
+
+Mesuré au seuil **150 m**, distance **candidat d'accès → route** (candidats faibles
+track/path/driveway exclus). Il ne varie presque pas avec le seuil :
+
+| seuil | 10 m | 25 m | 50 m | 100 m | 150 m |
+|---|---|---|---|---|---|
+| candidat → route (1re campagne) | 99,58 % | 99,58 % | 99,58 % | 99,58 % | 99,61 % |
+
+Cause : les candidats Places sont déjà posés sur la voie (projection sur la route la
+plus proche, ou bord de bâtiment). Ce chiffre dit seulement que le routeur trouve
+une route à côté du candidat. **Il ne prouve rien sur l'entrée.** Places a corrigé sa
+doc (d7af5ee7) : « Ok » = « route atteignable à proximité » uniquement.
+
+## 2. Seconde campagne : mêmes lieux, mesure pin → arrivée
+
+3 054 lieux (les 3 064 moins 10 fusions de la q2 de Places), 11 191 cibles : le pin
+du lieu + les 8 137 candidats q2. Pour chaque cible, **4 itinéraires** depuis 2 km
+au nord, à l'est, au sud et à l'ouest (`volt_routing_bench --reach_compass_m=2000`),
+avec le point d'arrivée réel et les 300 derniers mètres roulés.
+
+Distance **pin du lieu → point d'arrivée** (la direction la plus favorable / les 4) :
+
+| cible | 10 m | 25 m | 50 m | 100 m | 150 m |
+|---|---|---|---|---|---|
+| pin, meilleure direction | 57,2 % | 86,3 % | 95,2 % | 99,3 % | 99,7 % |
+| pin, les 4 directions | 56,8 % | 85,8 % | 94,6 % | 98,8 % | 99,1 % |
+| candidat rang 1 Places, 4 directions | 14,8 % | 37,8 % | 56,8 % | 79,1 % | 92,6 % |
+| (candidat rang 1 → route, ancien critère) | 96,9 % | 99,7 % | 99,8 % | 99,8 % | 99,8 % |
+
+Directions : le point d'arrivée est **le même pour les 4 directions** dans 99,6 %
+des lieux. C'est le comportement du moteur hérité d'Organic Maps : la destination
+est projetée sur la voie la plus proche, quel que soit le côté d'où l'on vient ;
+seule l'approche change. Les approches sont contrôlées une à une (§3).
+
+## 3. Contrôles de qualité (OSM autour de chaque arrivée)
+
+Part des 3 054 lieux (destination = pin) où au moins une direction déclenche le
+contrôle :
+
+| contrôle | lieux |
+|---|---|
+| parking client (OSM, ≤ 60 m du pin) atteint | 36,2 % |
+| parking client présent mais **non atteint** (arrivée sur la rue) | 20,5 % |
+| barrière fermée sur les 300 derniers mètres (portail, barrière levante, bollard, blocs) | 2,3 % |
+| voie privée ou livraison sur l'approche | 1,2 % |
+| arrivée sur voie privée / livraison | 1,0 % |
+| autoroute ou voie rapide à moins de 60 m du lieu (information) | 1,5 % |
+| clôture, mur, haie, glissière entre l'arrivée et le lieu | 0,5 % |
+| arrivée sur chemin ou zone piétonne | 0,6 % |
+| arrivée sur autoroute / voie rapide | 0,2 % |
+| cours d'eau / voie ferrée entre l'arrivée et le lieu | 0,2 % |
+| autre route ou chaussée opposée entre l'arrivée et le lieu | 0 % |
+| approche à contresens d'un sens unique (contrôle de cohérence) | 0,1 % (4 lieux, à revoir : probablement un défaut d'appariement sur chaussées séparées) |
+
+Avec le candidat rang 1 Places comme destination, la ligne arrivée → lieu traverse
+**une autre route dans 34 % des lieux** et une chaussée opposée dans 12,4 % : le
+candidat « bord de bâtiment » est souvent du mauvais côté.
+
+Limite : ces contrôles ne voient que ce qui est dans OSM. Une route parallèle sans
+accès (talus, haie non cartographiée) ou une entrée de livraison non étiquetée
+passent inaperçues : c'est précisément ce que le corpus mesure (§4).
+
+## 4. Corpus indépendant : 100 établissements complexes
+
+`tools/volt/maps_pipeline/validation/access_corpus/` : 2 demandés (Lidl Hesdin,
+Quick Abbeville), 16 aires d'autoroute (bornes et carburant, A1/A16/A26/A28/A29), 29 en
+zones commerciales d'Amiens, 53 autres sites complexes (hypers, drives, centres-villes).
+Relevé à la main sur orthophoto IGN + surcouche OSM, grille de 13 m, entrées
+client / livraison / piétonne / privée. 82 sites ont une entrée automobile client
+identifiée ; 11 pins Places sont faux (lieu ailleurs ou introuvable sur l'image,
+surtout des fiches issues de SIRENE seul), 4 lieux non identifiés, 1 entrepôt sans
+accueil client.
+
+« Entrée atteinte » = les 4 directions arrivent à moins de 30 m d'une entrée client
+relevée, ou entrent par elle et s'arrêtent dans le parking client.
+
+| destination calculée | sites | entrée atteinte (4 directions) |
+|---|---|---|
+| **Organic Maps d'origine** (objet OSM, cartes OM 261110) | 69 trouvés dans OSM | **38 (55 %)** |
+| VoltNav, pin Places, mêmes 69 sites | 69 | **49 (71 %)** |
+| VoltNav, pin Places, tous | 82 | 56 (68 %) |
+| VoltNav, candidat rang 1 Places | 82 | 47 (57 %) |
+
+13 des 82 sites n'existent pas dans OSM : Organic Maps ne peut pas les trouver.
+Par groupe (pin Places) : demandés 1/2 (Lidl Hesdin oui, Quick Abbeville non : pin
+dans le giratoire), autoroute 9/14, zones d'Amiens 17/23, autres 29/43.
+
+Fiabilité des niveaux automatiques, vérifiée sur le corpus (pin Places) :
+- « accès probable » : 41 sur 54 réellement à l'entrée (**76 %**) ;
+- « route atteignable à proximité » seulement : **0 sur 13** à l'entrée.
+
+Quelques échecs sont des arrivées dans le bon parking mais à plus de 30 m du point
+relevé (aires d'autoroute de Saint-Hilaire-Cottes, Leroy Merlin Amiens) : le critère
+est volontairement strict, rien n'a été ajusté après coup.
+
+## 5. Comparaison avec Organic Maps d'origine (3 054 lieux)
+
+- Mêmes pins sur cartes OM 261110 et sur nos cartes : point d'arrivée identique pour
+  346 cibles sur 357 (le moteur VoltNav ne change pas la logique de destination).
+- Organic Maps route vers l'objet OSM : 1 704 des 3 054 lieux (56 %) ont un objet OSM
+  correspondant à moins de 400 m ; les 1 350 autres sont introuvables dans OM.
+- Objet → arrivée sur cartes OM (1 704) : 46,7 / 82,5 / 92,2 / 99,2 / 100 % à
+  10/25/50/100/150 m ; pin Places → arrivée sur nos cartes, mêmes lieux : 59,0 / 87,0 /
+  95,2 / 99,5 / 100 %.
+- Niveaux, mêmes 1 704 lieux, mesurés depuis le pin Places : OM probable 49 %,
+  proche 39 %, incertain 11,7 % ; VoltNav probable 70 %, proche 30 %, incertain 0,1 %.
+  (Biais à connaître : quand l'objet OSM est loin du pin Places, c'est parfois le pin
+  qui est faux. La comparaison non biaisée est celle du corpus, §4.)
+
+## 6. Les quatre niveaux
+
+| niveau | règle | 3 054 lieux (pin) |
+|---|---|---|
+| Entrée automobile vérifiée | corpus seulement : entrée client relevée atteinte | 12 (0,4 %) |
+| Accès automobile probable | ≥ 3 directions, toutes à ≤ 50 m du pin, accord ≤ 60 m, aucun contrôle bloquant (§3, dont parking client non atteint) | 2 193 (71,8 %) |
+| Route atteignable à proximité | au moins une arrivée à ≤ 150 m, rien de plus | 840 (27,5 %) |
+| Destination incertaine | rien à ≤ 150 m | 9 (0,3 %) |
+
+Avec le candidat rang 1 comme destination : 0,3 / 41,8 / 51,1 / 6,8 %.
+
+## 7. Conclusions et suites proposées
+
+1. Garder le pin Places comme destination ; **ne pas remplacer le pin par le candidat
+   rang 1** (moins bon partout : 57 % contre 68 % sur le corpus).
+2. « Accès probable » n'est fiable qu'à ~76 % sur sites complexes : à afficher comme
+   tel, jamais comme une entrée.
+3. Gain le plus net : quand un parking client OSM existe et que l'arrivée reste sur
+   la rue (20,5 % des lieux), router vers l'entrée de ce parking (porte d'accès du
+   polygone sur la voirie publique). À coder et mesurer sur le corpus.
+4. Places : 11 % de pins faux dans le corpus, surtout fiches SIRENE seules ou
+   Foursquare ; marquer leur confiance plus bas ou les exclure du routage direct.
+5. Corpus à confirmer sur le terrain pour les 16 aires d'autoroute (sens de
+   circulation).
+
+## Reproduire
+
+```
+osm_context.py --osm hdf.osm.pbf --points allpts.tsv --out ctx.pkl --radius 2200
+volt_routing_bench --data_path=<cartes> --resources_path=<res> --reach=in.tsv --reach_compass_m=2000 > out.jsonl
+corpus_entrances.py --corpus corpus.tsv --verified corpus_verified.tsv --out corpus_entrances.tsv
+osm_poi_match.py --osm hdf.osm.pbf --places places.tsv --out osm_targets.tsv   # cible Organic Maps
+campaign2.py --runs out*.jsonl --pins pins.tsv --context ctx.pkl --entrances corpus_entrances.tsv --out res
+```
+Bancs lancés sous `faketime '2026-12-18 22:00:00'`. Résultats détaillés :
+`/mnt/project-files/places/access/maps-reach/campaign2/`.

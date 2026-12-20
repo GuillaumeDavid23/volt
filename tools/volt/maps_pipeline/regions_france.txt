@@ -19,8 +19,8 @@ France_Burgundy_Saone-et-Loire
 France_Burgundy_Yonne
 France_Centre-Val de Loire_Cher
 France_Centre-Val de Loire_Eure-et-Loir
-France_Centre-Val de Loire_Indre-et-Loire
 France_Centre-Val de Loire_Indre
+France_Centre-Val de Loire_Indre-et-Loire
 France_Centre-Val de Loire_Loir-et-Cher
 France_Centre-Val de Loire_Loiret
 France_Champagne-Ardenne
@@ -30,6 +30,7 @@ France_Free County_South
 France_Ile-de-France_Essonne
 France_Ile-de-France_Hauts-de-Seine
 France_Ile-de-France_Paris
+France_Ile-de-France_Seine-Saint-Denis
 France_Ile-de-France_Seine-et-Marne
 France_Ile-de-France_Val-dOise
 France_Ile-de-France_Val-de-Marne
@@ -53,12 +54,13 @@ France_Midi-Pyrenees_Gers
 France_Midi-Pyrenees_Haute-Garonne
 France_Midi-Pyrenees_Hautes-Pyrenees
 France_Midi-Pyrenees_Lot
-France_Midi-Pyrenees_Tarn-et-Garonne
 France_Midi-Pyrenees_Tarn
+France_Midi-Pyrenees_Tarn-et-Garonne
 France_Nord-Pas-de-Calais_Lille
 France_Nord-Pas-de-Calais_Nord
 France_Nord-Pas-de-Calais_Pas-de-Calais
 France_Pays de la Loire_Loire-Atlantique_Nantes
+France_Pays de la Loire_Loire-Atlantique_Saint-Nazaire
 France_Pays de la Loire_Maine-et-Loire
 France_Pays de la Loire_Mayenne
 France_Pays de la Loire_Sarthe
@@ -66,8 +68,8 @@ France_Pays de la Loire_Vendee
 France_Picardy_Aisne
 France_Picardy_Oise
 France_Picardy_Somme
-France_Poitou-Charentes_Charente-Maritime
 France_Poitou-Charentes_Charente
+France_Poitou-Charentes_Charente-Maritime
 France_Poitou-Charentes_Deux-Sevres
 France_Poitou-Charentes_Vienne
 France_Provence-Alpes-Cote dAzur_Alpes-de-Haute-Provence

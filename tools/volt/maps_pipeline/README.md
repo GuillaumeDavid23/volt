@@ -52,7 +52,8 @@ Resource control:
 |---|---|---|
 | Coastline `latest_coasts.geom/.rawgeom` | `coasts_dir` | Yearly. Built from the planet coastline (`natural=coastline` ways + their nodes, ≈ 0.6 GB pbf) with `generator_tool --make_coasts`. |
 | Altitude tiles `N49E002.SRTMGL1.hgt.zip` | `srtm_dir` | Once. IGN BD ALTI 25 m over France (Licence Ouverte 2.0), Copernicus GLO-30 elsewhere; scripts in the report's annex. 165 tiles on a fresh run (the pilot had 148: the lon -6 and 10 edge columns were added later; they only cover borders and sea), about 1 GB. |
-| `regions_france.txt` | here | When the region list changes. |
+| `regions_france.txt` | here | When the region list changes (89 regions of metropolitan France; regions added after a plan get new zones). |
+| `zones.json` | here, built by `zones_table.py` from OSM département polygons ∩ region borders | When regions or départements change. Copied into each release and served at `/zones.json`. |
 
 ## Installation (procedure, not executed)
 

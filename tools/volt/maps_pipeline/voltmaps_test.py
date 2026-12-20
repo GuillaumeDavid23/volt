@@ -74,6 +74,27 @@ class PlanZonesTest(unittest.TestCase):
         self.assertEqual(voltmaps.zone_bbox(r, ["R00", "R11"], 0.25), (-0.25, -0.25, 2.25, 2.25))
 
 
+    def test_regions_added_after_the_plan_get_new_zones(self):
+        with tempfile.TemporaryDirectory() as d:
+            borders = os.path.join(d, "omim", "data", "borders")
+            os.makedirs(borders)
+            for n, x in (("A", 0), ("B", 1), ("C", 5)):
+                with open(os.path.join(borders, n + ".poly"), "w") as f:
+                    f.write(f"{n}\n1\n {x} 0\n {x + 1} 0\n {x + 1} 1\n {x} 1\nEND\nEND\n")
+            with open(os.path.join(d, "regions.txt"), "w") as f:
+                f.write("A\nB\nC\n")
+            cfg = {"omim_path": os.path.join(d, "omim"), "regions_file": os.path.join(d, "regions.txt"),
+                   "state_dir": d, "zone_max_weight": 700, "buffer_deg": 0.25}
+            planned = [{"id": 1, "regions": ["A", "B"], "bbox": [0, 0, 2, 1], "weight": 120}]
+            zones, added = voltmaps.plan_missing(cfg, planned)
+            self.assertEqual([z["regions"] for z in added], [["C"]])
+            self.assertEqual(added[0]["id"], 2)
+            self.assertEqual(zones[0], planned[0])
+            with open(os.path.join(d, "zones.json")) as f:
+                self.assertEqual(len(json.load(f)), 2)
+            self.assertEqual(voltmaps.plan_missing(cfg, zones)[1], [])
+
+
 class ValidateTest(unittest.TestCase):
     def make_release(self, d, regions, sizes=None, drop=None):
         os.makedirs(d, exist_ok=True)

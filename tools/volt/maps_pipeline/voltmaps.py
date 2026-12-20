@@ -25,6 +25,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -215,9 +216,34 @@ def zone_bbox(regions, names, buffer_deg):
             max(regions[n][2] for n in names) + buffer_deg, max(regions[n][3] for n in names) + buffer_deg)
 
 
+def region_names(cfg):
+    return [l.strip() for l in open(cfg["regions_file"]) if l.strip() and not l.startswith("#")]
+
+
+def plan_missing(cfg, zones):
+    """Regions added to the regions file after the plan: extra zones appended with new ids, so the
+    zones already generated (and their done markers) keep their numbers."""
+    planned = {r for z in zones for r in z["regions"]}
+    missing = [n for n in region_names(cfg) if n not in planned]
+    if not missing:
+        return zones, []
+    borders = os.path.join(cfg["omim_path"], "data", "borders")
+    regions = {n: read_poly_bbox(os.path.join(borders, n + ".poly")) for n in missing}
+    weights = {n: (b[2] - b[0]) * (b[3] - b[1]) * 60.0 for n, b in regions.items()}
+    next_id = max((z["id"] for z in zones), default=0) + 1
+    added = []
+    for i, z in enumerate(plan_zones(regions, weights, cfg["zone_max_weight"])):
+        added.append({"id": next_id + i, "regions": z, "bbox": zone_bbox(regions, z, cfg["buffer_deg"]),
+                      "weight": round(sum(weights[n] for n in z))})
+    zones = zones + added
+    with open(os.path.join(cfg["state_dir"], "zones.json"), "w") as f:
+        json.dump(zones, f, indent=1)
+    return zones, added
+
+
 def cmd_plan(cfg, args):
     borders = os.path.join(cfg["omim_path"], "data", "borders")
-    names = [l.strip() for l in open(cfg["regions_file"]) if l.strip() and not l.startswith("#")]
+    names = region_names(cfg)
     regions = {n: read_poly_bbox(os.path.join(borders, n + ".poly")) for n in names}
     # Weight = size of the region in the last release when known, else its bounding box area.
     weights = {}
@@ -375,7 +401,9 @@ def adaptive_workers(cfg):
 def cmd_generate(cfg, args, status):
     if not os.path.exists(os.path.join(cfg["state_dir"], "zones.json")):
         cmd_plan(cfg, args)  # first run on a new machine
-    zones = load_zones(cfg)
+    zones, added = plan_missing(cfg, load_zones(cfg))
+    for z in added:
+        status.event("zone_added", zone=z["id"], regions=z["regions"])
     if args.regions:
         wanted = set(args.regions.split(","))
         selected = []
@@ -541,6 +569,19 @@ def sha256(path):
     return h.hexdigest()
 
 
+def osm_timestamp(cfg):
+    """Replication timestamp of the OSM source (the catalogue's source_date), None if unknown."""
+    o5m = os.path.join(cfg.get("osm_dir", ""), "source.o5m")
+    if not os.path.exists(o5m):
+        return None
+    try:
+        out = subprocess.run([os.path.join(cfg["osmctools"], "osmconvert"), o5m, "--out-timestamp"],
+                             capture_output=True, text=True, timeout=120).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out if re.match(r"^\d{4}-\d{2}-\d{2}T", out) else None
+
+
 def write_signed_manifest(stage_dir, version, key, extra=None):
     """manifest.json (size + SHA-256 of every file) and manifest.json.sig (Ed25519, openssl).
 
@@ -629,8 +670,13 @@ def cmd_publish(cfg, args, status):
     if not os.path.exists(report) or json.load(open(report))["problems"]:
         status.event("publish_refused", version=version)
         return 4
+    # zones.json (ISO zones <-> map regions, docs/volt/DATA_CONTRACT.md) travels with the maps it describes.
+    zones_file = cfg.get("zones_file", os.path.join(os.path.dirname(os.path.abspath(__file__)), "zones.json"))
+    if os.path.exists(zones_file):
+        shutil.copyfile(zones_file, os.path.join(stage_dir, "zones.json"))
     signed = write_signed_manifest(stage_dir, version, cfg.get("signing_key"),
-                                   {"osm_timestamp": cfg.get("_osm_timestamp"), "generator": cfg.get("generator_commit")})
+                                   {"osm_timestamp": cfg.get("_osm_timestamp") or osm_timestamp(cfg),
+                                    "generator": cfg.get("generator_commit")})
     if cfg.get("publish_remote") and not signed:
         status.event("publish_refused_unsigned", version=version)
         return 4

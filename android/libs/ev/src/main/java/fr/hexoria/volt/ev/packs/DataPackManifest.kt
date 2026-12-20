@@ -138,7 +138,20 @@ data class DataPackManifest(val country: String, val issuedAt: String, val files
 data class DataCatalog(val issuedAt: String, val maps: MapsRelease?, val packs: List<CountryManifestRef>) {
     data class MapsRelease(val version: Long, val sourceDate: String, val countriesUrl: String, val sha256: String)
 
-    data class CountryManifestRef(val country: String, val url: String, val sha256: String, val size: Long)
+    /** [mwmRoots]: top nodes of the Organic Maps region tree the country covers ("France"). */
+    data class CountryManifestRef(
+        val country: String,
+        val mwmRoots: List<String>,
+        val url: String,
+        val sha256: String,
+        val size: Long,
+    ) {
+        fun covers(region: String): Boolean = mwmRoots.any { region == it || region.startsWith(it + "_") }
+    }
+
+    /** Country manifests worth fetching for the map regions the user has. */
+    fun manifestsFor(regions: Set<String>): List<CountryManifestRef> =
+        packs.filter { ref -> regions.any { ref.covers(it) } }
 
     companion object {
         private val COUNTRY = Regex("^[A-Z]{2}$")
@@ -158,7 +171,9 @@ data class DataCatalog(val issuedAt: String, val maps: MapsRelease?, val packs: 
                 val m = requireNotNull(p as? Map<*, *>) { "pack manifest ref is not an object" }
                 val country = m.string("country")
                 require(COUNTRY.matches(country)) { "bad country $country" }
-                CountryManifestRef(country, https(m.string("url")), sha(m["sha256"]), m.long("size"))
+                val roots = m.list("mwm_roots").filterIsInstance<String>()
+                require(roots.isNotEmpty()) { "$country has no mwm_roots" }
+                CountryManifestRef(country, roots, https(m.string("url")), sha(m["sha256"]), m.long("size"))
             }
             require(packs.map { it.country }.toSet().size == packs.size) { "two manifests for one country" }
             DataCatalog(root.string("issued_at"), maps, packs)

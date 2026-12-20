@@ -15,7 +15,7 @@ document n'a jamais été publié et n'est plus lu.
 - Générateur : `tools/volt/packs/make_manifest.py --country FR --zones zones.json --base-url https://volt.hexoria.fr/packs/FR/ --out manifest.json *.sqlite.gz`
   (lit `kind`, `region` ou `zones`, `schema`, `source_date` dans la table `meta` de chaque pack ; `zones.json` vient
   du chantier Maps). Le pack BAN de l'Alpha 5 (`region` = `FR-80-62`) devient `addresses/FR-80+FR-62`.
-- Exemple réel : `/mnt/project-files/alpha5/packs/manifest.example.json` (+ `zones.example.json`, deux zones).
+- Exemple réel : `/mnt/project-files/alpha5/packs/manifest.example.json` (zones.json du chantier Maps, 936ecd15).
 
 ## Côté téléphone (`android/libs/ev/.../ev/packs`)
 

@@ -47,4 +47,16 @@
   <string name="volt_menu_record">Record</string>
   <string name="volt_menu_record_stop">Stop recording</string>
   <string name="volt_menu_share">Share</string>
+  <string name="volt_data_title">Data updates (test)</string>
+  <string name="volt_data_catalog_hint">Catalog address (https://…/catalog.json)</string>
+  <string name="volt_data_wifi_only">Wi-Fi only</string>
+  <string name="volt_data_check">Check</string>
+  <string name="volt_data_download">Download (%1$s)</string>
+  <string name="volt_data_stop">Stop</string>
+  <string name="volt_data_none">No catalog set.</string>
+  <string name="volt_data_running">Checking…</string>
+  <string name="volt_data_downloading">Downloading %1$s…</string>
+  <string name="volt_data_result">Catalog maps: %1$s. %2$d up to date, %3$d to download, %4$d waiting (Wi-Fi, space or app update).</string>
+  <string name="volt_data_failed">Failed: %1$s. Installed data is kept.</string>
+  <string name="volt_data_cancelled">Stopped. Installed data is kept.</string>
 </resources>

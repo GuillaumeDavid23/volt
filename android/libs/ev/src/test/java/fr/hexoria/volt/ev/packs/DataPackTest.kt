@@ -72,11 +72,13 @@ class DataPackTest {
             """{"schema": 2, "issued_at": "2026-12-21T09:00:00Z",
                "maps": {"version": 261220, "source_date": "2026-12-19",
                         "countries": {"url": "https://volt.hexoria.fr/maps/261220/countries.json", "sha256": "$h"}},
-               "packs": [{"country": "FR", "url": "https://volt.hexoria.fr/packs/FR/manifest.json",
+               "packs": [{"country": "FR", "mwm_roots": ["France"], "url": "https://volt.hexoria.fr/packs/FR/manifest.json",
                           "sha256": "$h", "size": 41200}]}""",
         )
         assertEquals(261220L, c.maps?.version)
         assertEquals("FR", c.packs.single().country)
+        assertEquals(1, c.manifestsFor(setOf("France_Picardy_Somme", "Belgium_Hainaut")).size)
+        assertTrue(c.manifestsFor(setOf("Francentral_X", "World")).isEmpty())
         assertThrows {
             DataCatalog.parse(
                 """{"schema": 2, "issued_at": "x", "maps": {"version": 2026122, "source_date": "x",

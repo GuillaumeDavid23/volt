@@ -21,8 +21,10 @@ import androidx.fragment.app.Fragment
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.ev.packs.DataPackAction
 import java.util.concurrent.Executors
 
 /**
@@ -72,7 +74,77 @@ class VoltPlacesFragment : Fragment() {
             picker.launch(arrayOf("*/*"))
         }
         bindOnlineSearch(view)
+        if (BuildConfig.DEBUG) bindDataManager(view)
         refresh()
+    }
+
+    private val dataListener = VoltDataManager.Listener { showData(it) }
+    private var dataStatus: TextView? = null
+    private var dataAction: Button? = null
+
+    private fun bindDataManager(view: View) {
+        val ctx = requireContext()
+        view.findViewById<View>(R.id.volt_data_card).visibility = View.VISIBLE
+        val catalog = view.findViewById<EditText>(R.id.volt_data_catalog)
+        catalog.setText(VoltDataManager.catalogUrl(ctx).orEmpty())
+        catalog.doAfterTextChanged { VoltDataManager.setCatalogUrl(ctx, it?.toString().orEmpty()) }
+        val wifi = view.findViewById<SwitchCompat>(R.id.volt_data_wifi_only)
+        wifi.isChecked = VoltDataManager.isWifiOnly(ctx)
+        wifi.setOnCheckedChangeListener { _, checked -> VoltDataManager.setWifiOnly(ctx, checked) }
+        dataStatus = view.findViewById(R.id.volt_data_status)
+        dataAction = view.findViewById<Button>(R.id.volt_data_action).apply {
+            setOnClickListener {
+                val s = VoltDataManager.state
+                when {
+                    s.running -> VoltDataManager.cancel()
+                    s.pending.isNotEmpty() -> VoltDataManager.downloadAll(ctx)
+                    else -> VoltDataManager.check(ctx)
+                }
+            }
+        }
+        VoltDataManager.addListener(dataListener)
+    }
+
+    private fun showData(s: VoltDataManager.State) {
+        val status = dataStatus ?: return
+        val action = dataAction ?: return
+        status.text = dataText(s)
+        action.text = when {
+            s.running -> getString(R.string.volt_data_stop)
+
+            s.pending.isNotEmpty() -> getString(
+                R.string.volt_data_download,
+                android.text.format.Formatter.formatShortFileSize(requireContext(), s.pending.sumOf { it.entry.size }),
+            )
+
+            else -> getString(R.string.volt_data_check)
+        }
+        if (!s.running && s.checkedAtMs != null) refresh()
+    }
+
+    private fun dataText(s: VoltDataManager.State): String {
+        val upToDate = s.actions.count { it is DataPackAction.UpToDate }
+        return when {
+            s.running && s.current != null -> getString(R.string.volt_data_downloading, s.current)
+
+            s.running -> getString(R.string.volt_data_running)
+
+            s.lastCancelled -> getString(R.string.volt_data_cancelled)
+
+            s.lastError == VoltDataManager.NO_CATALOG -> getString(R.string.volt_data_none)
+
+            s.lastError != null -> getString(R.string.volt_data_failed, s.lastError)
+
+            s.checkedAtMs == null -> ""
+
+            else -> getString(
+                R.string.volt_data_result,
+                s.mapsVersion?.toString() ?: "—",
+                upToDate,
+                s.pending.size,
+                s.actions.size - s.pending.size - upToDate,
+            )
+        }
     }
 
     private fun bindOnlineSearch(view: View) {
@@ -106,6 +178,7 @@ class VoltPlacesFragment : Fragment() {
     }
 
     override fun onDestroy() {
+        VoltDataManager.removeListener(dataListener)
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -146,7 +219,7 @@ class VoltPlacesFragment : Fragment() {
     private fun regionName(region: String): String = when (region) {
         "FR-80" -> "Somme"
         "FR-62" -> "Pas-de-Calais"
-        "FR-80-62" -> "Somme et Pas-de-Calais"
+        "FR-80-62", "FR-80+FR-62" -> "Somme et Pas-de-Calais"
         else -> region
     }
 

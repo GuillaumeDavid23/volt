@@ -15,7 +15,8 @@ publié, n'est plus lu ; détails côté téléphone : [DATA_PACKS.md](DATA_PACK
 - Il déclare aussi `zones` : codes **ISO 3166-2** (`FR-80`, `BE-WHT`, `DE-NW`) ou **ISO 3166-1** pour un petit pays
   (`LU`, `MC`), utilisés pour nommer les fichiers (`places-FR-80`), les afficher et les produire. France
   métropolitaine = département (`FR-2A`/`FR-2B` pour la Corse ; `FR-75` pour Paris, `FR-75C` accepté à la lecture).
-- La correspondance zone ↔ régions de carte est la table `zones.json` (§2), tenue par le chantier Maps :
+- La correspondance zone ↔ régions de carte est la table `zones.json` (§2), tenue par le chantier Maps
+  (`tools/volt/maps_pipeline/zones.json`, outil `zones_table.py` : `{"zones": {"FR-80": {"name", "country", "mwm", "share"}}}`) :
   `FR-80` → `France_Picardy_Somme` ; `FR-44` → deux régions (Nantes, Saint-Nazaire). Un fichier qui couvre une région
   partagée par deux zones est listé une fois et téléchargé une fois (§4).
 - Un fichier couvre **une zone** par défaut. Un fichier multi-zone (ex. lot BAN `FR-80`+`FR-62`) est permis mais ne
@@ -49,7 +50,7 @@ https://volt.hexoria.fr/zones.json                         table zones ↔ régi
  "maps": {"version": 261220, "source_date": "2026-12-19",
           "countries": {"url": "https://volt.hexoria.fr/maps/261220/countries.json", "sha256": "…"}},
  "zones": {"url": "https://volt.hexoria.fr/zones.json", "sha256": "…"},
- "packs": [{"country": "FR", "issued_at": "2026-12-21T09:00:00Z",
+ "packs": [{"country": "FR", "mwm_roots": ["France"], "issued_at": "2026-12-21T09:00:00Z",
             "url": "https://volt.hexoria.fr/packs/FR/manifest.json", "sha256": "…", "size": 41200}]}
 ```
 
@@ -77,6 +78,9 @@ https://volt.hexoria.fr/zones.json                         table zones ↔ régi
 | `license`, `attribution` | Identifiant SPDX en minuscules et texte affiché dans « À propos ». Les données ODbL restent dans des fichiers séparés des autres licences. |
 | `requires` | Optionnel : `id` d'autres fichiers indispensables. |
 | `min_app` | Optionnel : `versionCode` minimal. |
+
+Dans `catalog.json`, `mwm_roots` donne les nœuds de l'arbre Organic Maps couverts par le pays (`France` couvre
+`France_Picardy_Somme`) : le téléphone ne lit que les manifestes des pays de ses régions.
 
 URL non HTTPS, SHA-256 mal formé, `id` en double ou taille ≤ 0 → manifeste refusé en entier.
 

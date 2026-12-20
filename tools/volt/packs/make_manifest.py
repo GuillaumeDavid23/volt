@@ -5,7 +5,7 @@ Usage: make_manifest.py --country FR --zones zones.json --base-url https://volt.
          --out manifest.json pack.sqlite.gz [...]
 Reads kind, zones (or region), schema, source_date, generated, license and attribution from the meta table of each
 decompressed pack. zones.json (made by the Maps work) gives the map regions of each ISO zone:
-{"zones": [{"id": "FR-80", "mwm": ["France_Picardy_Somme"]}, ...]}.
+{"zones": {"FR-80": {"name": "Somme", "mwm": ["France_Picardy_Somme"]}, ...}}.
 """
 import re
 import argparse
@@ -102,7 +102,9 @@ def main():
     if not a.base_url.startswith("https://"):
         sys.exit("base url must be https")
     with open(a.zones, encoding="utf-8") as f:
-        mwm_of = {z["id"]: z["mwm"] for z in json.load(f)["zones"]}
+        zones = json.load(f)["zones"]
+    # zones.json of the Maps work: {"zones": {"FR-80": {"mwm": [...], ...}}}; a list of {"id", "mwm"} also works.
+    mwm_of = {k: v["mwm"] for k, v in zones.items()} if isinstance(zones, dict) else {z["id"]: z["mwm"] for z in zones}
     files = [entry(p, a.base_url, mwm_of) for p in a.packs]
     ids = [f["id"] for f in files]
     if len(ids) != len(set(ids)):

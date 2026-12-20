@@ -79,8 +79,12 @@ object VoltPlacesStore {
             unzipIfNeeded(input!!).use { src -> tmp.outputStream().use { src.copyTo(it) } }
             val info = PlacesPacks.nativeInspect(tmp.absolutePath)?.let(PlacesPackInfo::parse)
             checkIo(info != null && REGION.matches(info.region)) { "Not a VoltNav pack" }
-            val prefix = if (info!!.isAddresses) "addresses" else "places"
-            val target = File(dir(context), "$prefix-${info.region}.sqlite")
+            val kind = if (info!!.isAddresses) "addresses" else "places"
+            // Same name as a downloaded copy (DataPackEntry.fileName): never two files for one pack.
+            val id = fr.hexoria.volt.ev.packs.InstalledDataPack.idOf(kind, info.region)
+            val target = File(dir(context), id.replace('/', '-') + ".sqlite")
+            dir(context).listFiles { f -> f.name == "$kind-${info.region}.sqlite" && f != target }
+                ?.forEach { it.delete() }
             checkIo(tmp.renameTo(target)) { "Cannot store the pack" }
             reload(context)
             return info.copy(path = target.absolutePath)

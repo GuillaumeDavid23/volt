@@ -108,6 +108,67 @@
         android:visibility="gone" />
     </LinearLayout>
 
+    <!-- Common download manager (VoltDataManager): test builds only until a signed catalog is published. -->
+    <LinearLayout
+      android:id="@+id/volt_data_card"
+      style="@style/Volt.Card"
+      android:layout_marginTop="@dimen/volt_space_l"
+      android:visibility="gone">
+
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/volt_data_title"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <EditText
+        android:id="@+id/volt_data_catalog"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:hint="@string/volt_data_catalog_hint"
+        android:importantForAutofill="no"
+        android:inputType="textUri"
+        android:minHeight="48dp" />
+
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:labelFor="@+id/volt_data_wifi_only"
+          android:text="@string/volt_data_wifi_only"
+          android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+        <androidx.appcompat.widget.SwitchCompat
+          android:id="@+id/volt_data_wifi_only"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="@dimen/volt_space_m"
+          android:contentDescription="@string/volt_data_wifi_only" />
+      </LinearLayout>
+
+      <TextView
+        android:id="@+id/volt_data_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:textAppearance="@style/Volt.TextAppearance.Body" />
+
+      <com.google.android.material.button.MaterialButton
+        android:id="@+id/volt_data_action"
+        style="@style/Volt.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_m"
+        android:text="@string/volt_data_check" />
+    </LinearLayout>
+
     <TextView
       android:layout_width="match_parent"
       android:layout_height="wrap_content"

@@ -46,4 +46,16 @@
   <string name="volt_menu_record">Enregistrer</string>
   <string name="volt_menu_record_stop">Arrêter l’enregistrement</string>
   <string name="volt_menu_share">Partager</string>
+  <string name="volt_data_title">Mises à jour des données (test)</string>
+  <string name="volt_data_catalog_hint">Adresse du catalogue (https://…/catalog.json)</string>
+  <string name="volt_data_wifi_only">Wi-Fi seulement</string>
+  <string name="volt_data_check">Vérifier</string>
+  <string name="volt_data_download">Télécharger (%1$s)</string>
+  <string name="volt_data_stop">Arrêter</string>
+  <string name="volt_data_none">Aucun catalogue configuré.</string>
+  <string name="volt_data_running">Vérification…</string>
+  <string name="volt_data_downloading">Téléchargement de %1$s…</string>
+  <string name="volt_data_result">Cartes du catalogue : %1$s. %2$d à jour, %3$d à télécharger, %4$d en attente (Wi-Fi, place ou mise à jour de l’app).</string>
+  <string name="volt_data_failed">Échec : %1$s. Les données installées sont gardées.</string>
+  <string name="volt_data_cancelled">Arrêté. Les données installées sont gardées.</string>
 </resources>

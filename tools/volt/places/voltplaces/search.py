@@ -86,16 +86,17 @@ class Engine:
             except sqlite3.OperationalError:
                 pass
 
-    def _split_city(self, text: str) -> tuple[str, tuple | None, str | None]:
-        """'lidl hesdin' -> ('lidl', commune centre, 'hesdin'). Trailing then leading words, longest first."""
+    def _split_city(self, text: str, whole: bool = False) -> tuple[str, tuple | None, str | None]:
+        """'lidl hesdin' -> ('lidl', commune centre, 'hesdin'). Trailing then leading words, longest first.
+        whole: the brand or category was already taken out of the query, so the rest may be only the town."""
         w = text.split()
         for n in (4, 3, 2, 1):
-            if len(w) > n or (len(w) == n and n >= 1):
+            if len(w) > n or (whole and len(w) == n):
                 tail = " ".join(w[-n:])
-                if tail in self.communes and len(w) > n:
+                if tail in self.communes:
                     return " ".join(w[:-n]), self.communes[tail][:2], tail
                 head = " ".join(w[:n])
-                if head in self.communes and len(w) > n:
+                if head in self.communes:
                     return " ".join(w[n:]), self.communes[head][:2], head
         return text, None, None
 
@@ -224,7 +225,7 @@ class Engine:
         if it.city and fold(it.city) in self.communes:
             city_pivot = self.communes[fold(it.city)][:2]
         elif text:
-            rest, cp, cname = self._split_city(text)
+            rest, cp, cname = self._split_city(text, whole=bool(brand_text or it.categories))
             if cp and (rest or brand_text or it.categories):
                 text, city_pivot, it.city = rest, cp, cname
                 it.text_is_category = bool(rest) and parse(rest).text_is_category

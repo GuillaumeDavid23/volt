@@ -5,18 +5,18 @@ M002	enseigne	lidl	50.37719	2.04287	Lidl	50.365188	2.035776	250	plus proche	-
 M003	enseigne	quick abbeville	50.2588	2.01656	Quick	50.097925	1.866216	250	franchise	-
 M004	surnom	mcdo abbeville	50.2588	2.01656	McDonald's	50.101563	1.857169	250	surnom	-
 M005	surnom	mcdo	50.37719	2.04287	McDonald's	50.363828	2.036596	250	-	-
-M006	enseigne	burger king amiens	49.89872	2.27245	Burger King	49.891718	2.301364	250	-	-
-M007	surnom	bk arras	50.28906	2.77469	Burger King	50.29694	2.782396	250	abréviation	-
+M006	enseigne	burger king amiens	49.89872	2.27245	Burger King	49.891718	2.301364	250	alt:49.875701,2.280702|49.919309,2.303691	-
+M007	surnom	bk arras	50.28906	2.77469	Burger King	50.29694	2.782396	250	abréviation alt:50.263438,2.796462	-
 M008	enseigne	intermarche hesdin	50.2588	2.01656	Intermarché Super	50.37338	2.023099	250	magasin à Marconnelle	-
 M009	enseigne	leclerc abbeville	50.2588	2.01656	Leclerc	50.058725	1.89671	250	-	-
 M010	surnom	leclerc doullens	50.15143	2.35338	E.Leclerc	50.156368	2.344087	250	-	-
-M011	enseigne	carrefour berck	50.41496	1.58358	Carrefour	50.405013	1.600009	250	-	-
-M012	enseigne	auchan arras	50.28906	2.77469	Auchan	50.299951	2.730783	250	-	-
+M011	enseigne	carrefour berck	50.41496	1.58358	Carrefour Express	50.408174	1.590443	250	alt:50.408687,1.570877|50.405326,1.598311|50.405013,1.600009|50.404806,1.563903	-
+M012	enseigne	auchan arras	50.28906	2.77469	Auchan	50.299951	2.730783	250	alt:50.304047,2.725604	-
 M013	enseigne	decathlon amiens	49.89872	2.27245	Decathlon	49.869043	2.280348	250	-	-
 M014	faute	intermarcher auxi	50.23655	2.12599	Intermarché Super	50.227873	2.118785	250	faute	-
-M015	faute	mac donald arras	50.28906	2.77469	McDonald's	50.282846	2.737753	250	faute	-
-M016	faute	carefour le touquet	50.51217	1.60247	Carrefour Market	50.510981	1.622882	250	faute	-
-M017	faute	lidel berck	50.41496	1.58358	Lidl	50.40301	1.597118	250	faute	-
+M015	faute	mac donald arras	50.28906	2.77469	McDonald's	50.282846	2.737753	250	faute alt:50.300636,2.738538|50.268045,2.799593	-
+M016	faute	carefour le touquet	50.51217	1.60247	Carrefour Market	50.510981	1.622882	250	faute alt:50.523428,1.584817|50.513542,1.636965|50.515869,1.646235	-
+M017	faute	lidel berck	50.41496	1.58358	Lidl	50.40301	1.597118	250	faute alt:50.412690,1.608430	-
 M018	categorie	boulangerie	50.37719	2.04287	Le Fournil des Sept Vallees	50.374251	2.040661	1362	-	food.bakery
 M019	categorie	pharmacie	50.15143	2.35338	Pharmacie Delgrange	50.155992	2.342066	1952	-	services.pharmacy
 M020	categorie	station essence	50.23655	2.12599	Intermarché Super	50.227167	2.118332	2177	-	mobility.fuel

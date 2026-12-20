@@ -16,8 +16,18 @@ def load(path: str) -> list[dict]:
     return rows
 
 
+def _targets(s: dict) -> list[tuple[float, float]]:
+    out = [(s["elat"], s["elon"])]
+    for w in s["note"].split():
+        if w.startswith("alt:"):
+            out += [tuple(map(float, x.split(","))) for x in w[4:].split("|")]
+    return out
+
+
 def hit(r, s: dict) -> bool:
-    if dist_m(r.lat, r.lon, s["elat"], s["elon"]) > s["radius"]:
+    """Right place: within radius of the expected position, or of an equally right alternative (another store
+    of the same brand in the town the user named)."""
+    if all(dist_m(r.lat, r.lon, la, lo) > s["radius"] for la, lo in _targets(s)):
         return False
     if s["kind"] == "categorie" and s["ecat"] != "-":
         return r.cat == s["ecat"]

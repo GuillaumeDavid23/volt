@@ -64,6 +64,8 @@ class Index:
         self.pgrid = defaultdict(list)
         for i, p in enumerate(self.parkings):
             self.pgrid[(int(p["lat"] / CELL), int(p["lon"] / CELL))].append(i)
+        self._poly = {}
+        self._entry = {}
         self.egrid = defaultdict(list)
         for e in osm["entrances"]:
             if e["kind"] == "parking" and (e.get("access") or "yes") not in _BAD_ACCESS:
@@ -92,22 +94,51 @@ class Index:
         out = sorted(((d, q, self.roads[ri]) for ri, (d, q) in best.items()), key=lambda x: x[0])
         return out[:k]
 
+    def poly(self, i):
+        """Car park outline projected around its own centre (cached: car parks serve many places)."""
+        if i not in self._poly:
+            pk = self.parkings[i]
+            self._poly[i] = [_xy(pk["lat"], a, b) for a, b in pk["pts"]]
+        return self._poly[i]
+
+    def entry(self, i):
+        """(entrance nodes on the outline, edge point closest to a public road) of car park i, cached."""
+        if i in self._entry:
+            return self._entry[i]
+        pk = self.parkings[i]
+        poly = self.poly(i)
+        ents = []
+        for dy in range(-1, 2):
+            for dx in range(-1, 2):
+                for e in self.egrid.get((int(pk["lat"] / CELL) + dy, int(pk["lon"] / CELL) + dx), []):
+                    ep = _xy(pk["lat"], e["lat"], e["lon"])
+                    if len(poly) > 1 and min(_proj(ep, poly[j], poly[j + 1])[0] for j in range(len(poly) - 1)) < 25:
+                        ents.append(e)
+        best = None
+        if not ents:
+            for vla, vlo in pk["pts"]:
+                rr = self.nearest_roads(vla, vlo, radius_m=30, k=1)
+                if rr and rr[0][2]["hw"] != "service" and (best is None or rr[0][0] < best[0]):
+                    best = (rr[0][0], (vla, vlo))
+        self._entry[i] = (ents, best)
+        return self._entry[i]
+
     def parkings_near(self, lat, lon):
-        p = _xy(lat, lat, lon)
         out = []
         cy0, cx0 = int(lat / CELL), int(lon / CELL)
         for dy in range(-2, 3):
             for dx in range(-2, 3):
                 for i in self.pgrid.get((cy0 + dy, cx0 + dx), []):
                     pk = self.parkings[i]
-                    poly = [_xy(lat, a, b) for a, b in pk["pts"]]
+                    p = _xy(pk["lat"], lat, lon)
+                    poly = self.poly(i)
                     if len(poly) >= 4 and _inside(p, poly):
                         d = 0.0
                     else:
                         d = min(_proj(p, poly[j], poly[j + 1])[0] for j in range(len(poly) - 1)) if len(poly) > 1 \
                             else math.hypot(p[0] - poly[0][0], p[1] - poly[0][1])
                     if d <= _MAX_PARKING_M:
-                        out.append((d, pk))
+                        out.append((d, i))
         return sorted(out, key=lambda x: x[0])
 
 
@@ -127,18 +158,9 @@ def candidates(idx: Index, place: dict) -> list[dict]:
     lat, lon = place["lat"], place["lon"]
     out = []
     street = fold(place.get("street") or "")
-    for d, pk in idx.parkings_near(lat, lon)[:2]:
-        if pk.get("parking") in ("underground", "multi-storey") and d > 0:
-            pass
-        lat0 = pk["lat"]
-        ents = []
-        for dy in range(-1, 2):
-            for dx in range(-1, 2):
-                for e in idx.egrid.get((int(pk["lat"] / CELL) + dy, int(pk["lon"] / CELL) + dx), []):
-                    poly = [_xy(lat0, a, b) for a, b in pk["pts"]]
-                    ep = _xy(lat0, e["lat"], e["lon"])
-                    if len(poly) > 1 and min(_proj(ep, poly[j], poly[j + 1])[0] for j in range(len(poly) - 1)) < 25:
-                        ents.append(e)
+    for d, i in idx.parkings_near(lat, lon)[:2]:
+        pk = idx.parkings[i]
+        ents, best = idx.entry(i)
         note = ";".join(x for x in (f"parking={pk.get('parking') or 'surface'}",
                                     f"fee={pk['fee']}" if pk.get("fee") else None,
                                     f"maxheight={pk['maxheight']}" if pk.get("maxheight") else None,
@@ -147,16 +169,10 @@ def candidates(idx: Index, place: dict) -> list[dict]:
             for e in ents[:2]:
                 out.append(dict(kind="parking_entrance", lat=e["lat"], lon=e["lon"], conf=0.9 if d == 0 else 0.8,
                                 way=f"w{pk['id']}", note=note))
-        else:
+        elif best:
             # Edge of the car park closest to a public road (not a parking aisle): where cars come in.
-            best = None
-            for vla, vlo in pk["pts"]:
-                rr = idx.nearest_roads(vla, vlo, radius_m=30, k=1)
-                if rr and rr[0][2]["hw"] != "service" and (best is None or rr[0][0] < best[0]):
-                    best = (rr[0][0], (vla, vlo))
-            if best:
-                out.append(dict(kind="parking", lat=best[1][0], lon=best[1][1], conf=0.7 if d == 0 else 0.6,
-                                way=f"w{pk['id']}", note=note))
+            out.append(dict(kind="parking", lat=best[1][0], lon=best[1][1], conf=0.7 if d == 0 else 0.6,
+                            way=f"w{pk['id']}", note=note))
     roads = idx.nearest_roads(lat, lon)
     for d, q, r in roads:
         named_like_address = bool(r.get("name") and street and fold(r["name"]) in street)

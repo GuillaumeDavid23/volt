@@ -49,7 +49,7 @@ application qui ne connaît pas `places-osm` l'ignore (règle du contrat sur les
 | `alias` | `old`, `new` | ancien id stable → id actuel après une fusion |
 | `commune` | `code`, `name`, `folded`, `lat`, `lon`, `population`, `kind` | communes et communes déléguées de la zone, pour « intermarché hesdin » |
 | `geo` | R-tree `id`, `minlat`, `maxlat`, `minlon`, `maxlon` | recherche par position, rectangle ou couloir d'itinéraire |
-| `charger_link` | `place`, `station`, `dist_m` | jusqu'à 5 stations IRVE à moins de 400 m (distance à vol d'oiseau) ; `station` = `id_station_itinerance` du flux `chargers` |
+| `charger_link` | `place`, `station`, `dist_m` | jusqu'à 3 stations IRVE à moins de 400 m (distance à vol d'oiseau) ; `station` = `id_station_itinerance` du flux `chargers` |
 
 Fichier `places-osm` seulement :
 

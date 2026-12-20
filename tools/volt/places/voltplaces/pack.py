@@ -66,7 +66,9 @@ def _catwords(cat: str) -> str:
     c = categories().get(cat)
     if not c:
         return ""
-    words = [fold(x) for x in [*c.labels.values(), *c.synonyms]]
+    # French label and synonyms only: the other languages are in `catword` (one row per word, not per place),
+    # which keeps the full-text index small (all languages per place doubled its size).
+    words = [fold(x) for x in [c.labels["fr"], *c.synonyms]]
     return " ".join(dict.fromkeys(w for w in words if w))
 
 
@@ -165,7 +167,7 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
                     if d <= 400:
                         near.append((d, s))
         near.sort(key=lambda t: t[0])
-        for d, s in near[:5]:
+        for d, s in near[:3]:
             db.execute("INSERT INTO charger_link VALUES (?,?,?)", (pid, s["station"], round(d)))
         if near and near[0][0] <= 80 and p["cat"] != "mobility.ev_charging":
             best = max((s for d, s in near if d <= 80), key=lambda s: s["max_kw"] or 0)

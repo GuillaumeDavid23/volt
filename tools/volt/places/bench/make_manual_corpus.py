@@ -30,7 +30,7 @@ SPECS = [
      "magasin à Marconnelle"),
     ("enseigne", "leclerc abbeville", "Boufflers 80", r"leclerc", "food", "Abbeville 80", 8, ""),
     ("surnom", "leclerc doullens", "Doullens 80", r"leclerc", "food", "Doullens 80", 5, ""),
-    ("enseigne", "carrefour berck", "Berck 62", r"^carrefour$", "food.supermarket", "Berck 62", 4, ""),
+    ("enseigne", "carrefour berck", "Berck 62", r"^carrefour", "food", "Berck 62", 4, ""),
     ("enseigne", "auchan arras", "Arras 62", r"^auchan", "food.supermarket", "Arras 62", 8, ""),
     ("enseigne", "decathlon amiens", "Amiens 80", r"decathlon", "shop", "Amiens 80", 10, ""),
     ("faute", "intermarcher auxi", "Auxi-le-Château 62", r"intermarch", "food", "Auxi-le-Château 62", 4, "faute"),
@@ -75,6 +75,11 @@ def main():
         # A category query is satisfied by any place of that category near the user: radius = distance of the
         # nearest OSM one + 1 km. A named query wants that very place (250 m).
         radius = 250 if kind != "categorie" else round(dist_m(ulat, ulon, p["lat"], p["lon"]) + 1000)
+        # "carrefour berck": any Carrefour of Berck is a right answer. Without a town, only the nearest one.
+        town_named = near.rsplit(" ", 1)[0].lower().split("-")[0] in q
+        alts = [c[1] for c in cands[1:]] if kind != "categorie" and town_named else []
+        if alts:
+            note = (note + " " if note else "") + "alt:" + "|".join(f"{a['lat']:.6f},{a['lon']:.6f}" for a in alts)
         out.append("\t".join(str(x) for x in (
             f"M{i:03d}", kind, q, round(ulat, 5), round(ulon, 5), p["tags"].get("name", "-"), round(p["lat"], 6),
             round(p["lon"], 6), radius, note or "-", cat if kind == "categorie" else "-")))

@@ -20,13 +20,13 @@ from . import pack
 from .match import cluster, dist_m, pair_score
 from .registry import Registry
 from .taxonomy import brands, categories
-from .text import name_similarity
+from .text import fold, name_similarity
 
 ZONE_MWM = {  # owned by the Maps workstream (zones.json); copied here until that table is published
     "FR-80": ["France_Picardy_Somme"], "FR-62": ["France_Nord-Pas-de-Calais_Pas-de-Calais"],
     "FR-59": ["France_Nord-Pas-de-Calais_Nord", "France_Nord-Pas-de-Calais_Lille"],
     "FR-60": ["France_Picardy_Oise"], "FR-02": ["France_Picardy_Aisne"],
-    "FR-76": ["France_Upper-Normandy_Seine-Maritime"],
+    "FR-76": ["France_Upper Normandy"],
 }
 SRC_RANK = {"overture": 0, "fuel": 1, "sirene": 2, "osm": 3}
 
@@ -49,6 +49,19 @@ def _zone(con, work, table):
     con.execute(f"""CREATE OR REPLACE TABLE {table} AS
       SELECT o.*, c.code_insee citycode_geo, c.nom city_geo, c.dep dep FROM {table} o
       LEFT JOIN communes c ON ST_Contains(c.geom, ST_Point(o.lon, o.lat))""")
+
+
+def _brand_display(name: str, brand: str | None, cities: list) -> str:
+    """'MC DONALD'S' / 'Mac do Abbeville' / 'Intermarche' -> the brand's display name, when the name is nothing
+    but the brand (an alias of it) plus possibly the town. Anything more specific is kept as is."""
+    b = brands().get(brand) if brand else None
+    if not b or not name:
+        return name
+    city_toks = {t for c in cities if c for t in fold(c).split()}
+    rest = " ".join(t for t in fold(name).split() if t not in city_toks)
+    forms = {fold(b.display), fold(brand), *(fold(a) for a in b.aliases)}
+    squeeze = {f.replace(" ", "") for f in forms}
+    return b.display if rest in forms or rest.replace(" ", "") in squeeze else name
 
 
 def canonical(recs: list[dict]) -> dict | None:
@@ -106,7 +119,9 @@ def canonical(recs: list[dict]) -> dict | None:
     citycode = (sir or {}).get("citycode") or pos.get("citycode_geo")
     city = pos.get("city_geo") or (sir or {}).get("city") or (best_ov or {}).get("city")
     zone = f"FR-{citycode[:2]}" if citycode and not citycode.startswith("97") else f"FR-{pos['dep']}"
-    names = [name]
+    raw_name = name
+    name = _brand_display(name, brand, [city, (best_ov or {}).get("city"), (sir or {}).get("city")])
+    names = [name] if name == raw_name else [name, raw_name]
     for r in recs:
         for n in [r.get("name"), *(r.get("names_alt") or [])]:
             if n and all(name_similarity(n, x) < 0.97 for x in names):

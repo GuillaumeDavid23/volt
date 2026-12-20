@@ -5,14 +5,13 @@ import android.os.Bundle
 import app.organicmaps.MwmActivity
 
 /**
- * The main menu of the map ("Plus", UI 2.1) is shown as a grid of tiles; other menus stay lists. The grid keeps whole
- * words in its labels: fewer columns on a narrow screen or with large text, the list of rows when even two would
- * break them.
+ * The main menu of the map ("Plus") is shown as two columns of compact tiles with Settings across the bottom (Alpha 5,
+ * no tile left alone on a last row); other menus stay lists. The grid keeps whole words in its labels: with a narrow
+ * screen or large text it becomes the list of rows.
  */
 object VoltMenuGrid {
-    const val COLUMNS = 3
-    private const val THREE_COLUMNS_DP = 280f
-    private const val TWO_COLUMNS_DP = 200f
+    const val COLUMNS = 2
+    private const val TWO_COLUMNS_DP = 300f
 
     @JvmStatic
     fun isGrid(arguments: Bundle?): Boolean = arguments?.getString("id") == MwmActivity.MAIN_MENU_ID
@@ -25,10 +24,10 @@ object VoltMenuGrid {
     @JvmStatic
     fun columns(widthDp: Int, fontScale: Float): Int {
         val textWidth = widthDp / fontScale.coerceAtLeast(1f)
-        return when {
-            textWidth >= THREE_COLUMNS_DP -> COLUMNS
-            textWidth >= TWO_COLUMNS_DP -> 2
-            else -> 1
-        }
+        return if (textWidth >= TWO_COLUMNS_DP) COLUMNS else 1
     }
+
+    /** Columns taken by the item at [position] of [count]: the last one (Settings) spans the whole row. */
+    @JvmStatic
+    fun span(position: Int, count: Int, columns: Int): Int = if (position == count - 1) columns else 1
 }

@@ -77,13 +77,16 @@ class VoltA45Fin2DialogsScreenshots {
     /** The "Plus" grid never breaks a word: fewer columns, then rows, as the text grows. */
     @Test
     fun menuColumns() {
-        assertEquals(3, VoltMenuGrid.columns(412, 1.0f))
-        assertEquals(3, VoltMenuGrid.columns(320, 1.0f))
-        assertEquals(3, VoltMenuGrid.columns(412, 1.3f))
-        assertEquals(2, VoltMenuGrid.columns(320, 1.3f))
-        assertEquals(2, VoltMenuGrid.columns(412, 2.0f))
+        // Alpha 5: two columns, a list at large text or on a narrow screen.
+        assertEquals(2, VoltMenuGrid.columns(412, 1.0f))
+        assertEquals(2, VoltMenuGrid.columns(320, 1.0f))
+        assertEquals(2, VoltMenuGrid.columns(412, 1.3f))
+        assertEquals(1, VoltMenuGrid.columns(320, 1.3f))
+        assertEquals(1, VoltMenuGrid.columns(412, 2.0f))
         assertEquals(1, VoltMenuGrid.columns(320, 2.0f))
-        assertEquals(3, VoltMenuGrid.columns(320, 0.85f))
+        assertEquals(2, VoltMenuGrid.columns(320, 0.85f))
+        assertEquals(2, VoltMenuGrid.span(6, 7, 2))
+        assertEquals(1, VoltMenuGrid.span(5, 7, 2))
     }
 
     @Test

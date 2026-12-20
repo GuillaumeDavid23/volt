@@ -1,5 +1,7 @@
 #include "search/volt/places.hpp"
 
+#include "search/volt/national_index.hpp"
+
 #include "indexer/search_string_utils.hpp"
 
 #include "platform/platform.hpp"
@@ -239,6 +241,31 @@ double TownFit(std::vector<std::string> const & queryTokens, std::vector<std::ve
   return neighbour ? kNeighbourTownFactor : 1.0;
 }
 
+double OtherTownFit(std::vector<std::string> const & queryTokens, std::vector<std::string> const & placeTokens)
+{
+  auto const & index = NationalIndex::Instance();
+  if (index.IsEmpty() || queryTokens.size() < 2)
+    return 1.0;
+  auto const joined = [](std::vector<std::string> const & t, size_t from)
+  {
+    std::string s;
+    for (size_t i = from; i < t.size(); ++i)
+      s += (s.empty() ? "" : " ") + t[i];
+    return s;
+  };
+  // The query ends with a town ("carrefour roye"): a place whose town and name do not hold it comes after. Saint-
+  // Martin-Boulogne holds "boulogne", the « Carrefour Market Montreuil » of Écuires holds "montreuil".
+  std::string const place = " " + joined(placeTokens, 0) + " ";
+  for (size_t from = 1; from < queryTokens.size(); ++from)
+  {
+    auto const town = joined(queryTokens, from);
+    if (!index.IsAreaName(town))
+      continue;
+    return place.find(" " + town + " ") != std::string::npos ? 1.0 : kOtherTownFactor;
+  }
+  return 1.0;
+}
+
 bool NamesMatch(std::string const & a, std::string const & b)
 {
   if (a.empty() || b.empty())
@@ -462,7 +489,12 @@ std::vector<ScoredPlace> Pack::Score(std::vector<int64_t> const & ids, std::vect
       sp.m_textScore = std::max(sp.m_textScore, PlaceTextScore(QueryTokens(variant), nameTokens, townTokens, {}));
     double townFit = 0.0;
     for (auto const & variant : variants)
-      townFit = std::max(townFit, TownFit(QueryTokens(variant), {townTokens}));
+    {
+      auto placeTokens = townTokens;
+      placeTokens.insert(placeTokens.end(), nameTokens.begin(), nameTokens.end());
+      townFit = std::max(townFit, std::min(TownFit(QueryTokens(variant), {townTokens}),
+                                           OtherTownFit(SplitTokens(variant), placeTokens)));
+    }
     sp.m_score = sp.m_textScore * townFit;
     if (pivot)
     {

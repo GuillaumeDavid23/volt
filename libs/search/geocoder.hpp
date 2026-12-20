@@ -33,6 +33,8 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
+#include <string>
 #include <vector>
 
 class CategoriesHolder;
@@ -203,6 +205,10 @@ private:
 
   bool CityHasPostcode(BaseContext const & ctx) const;
 
+  // VoltNav: the maps a query needs (SelectVoltMwms) and whether the last word is a prefix of one or two letters.
+  void SelectVoltMwms(bool inViewport);
+  bool IsShortPrefixQuery() const;
+
   template <typename Fn>
   void ForEachCountry(ExtendedMwmInfos const & infos, Fn && fn);
 
@@ -357,6 +363,10 @@ private:
 
   // Features matcher for layers intersection.
   std::map<MwmSet::MwmId, std::unique_ptr<FeaturesLayerMatcher>> m_matchersCache;
+
+  // VoltNav: maps of the towns the national index finds in the query, and whether the other far maps are skipped.
+  std::set<std::string> m_voltAreaMwms;
+  bool m_voltRestrictMwms = false;
   FeaturesLayerMatcher * m_matcher;
 
   // Path finder for interpretations.

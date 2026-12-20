@@ -10,6 +10,7 @@
 #include "search/result.hpp"
 #include "search/search_params.hpp"
 #include "search/volt/addresses.hpp"
+#include "search/volt/national_index.hpp"
 #include "search/volt/places.hpp"
 
 #include "indexer/classificator.hpp"
@@ -24,6 +25,8 @@
 #include "base/assert.hpp"
 #include "base/logging.hpp"
 #include "base/string_utils.hpp"
+
+#include <sys/resource.h>
 
 #include <algorithm>
 #include <chrono>
@@ -45,6 +48,7 @@ DEFINE_bool(typing, false,
             "Search every prefix of each query as typed (2 characters and more): latency percentiles of the first "
             "and the final results, and how often the first result changes once the query is complete enough.");
 DEFINE_bool(viewport_mode, false, "Search the viewport only, as the app does for the map marks before its list");
+DEFINE_bool(warm, false, "--typing: run every prefix once before measuring (warm caches); cold otherwise");
 DEFINE_string(scenarios, "", "TSV file with the queries");
 DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
@@ -272,6 +276,7 @@ int main(int argc, char * argv[])
   {
     auto const places = search::volt::PlacesIndex::Instance().LoadDirectory(FLAGS_packs_dir);
     auto const addresses = search::volt::AddressIndex::Instance().LoadDirectory(FLAGS_packs_dir);
+    search::volt::NationalIndex::Instance().LoadDirectory(FLAGS_packs_dir);
     LOG(LINFO, ("Packs loaded: places", places, "addresses", addresses));
   }
 
@@ -303,7 +308,21 @@ int main(int argc, char * argv[])
     // its end here, so the figures are the latency of one keystroke, not of a whole typing session.
     std::vector<double> first, full;
     size_t flips = 0, prefixes = 0;
-    std::cout << "id\tquery\tprefix\tfirst_ms\tfull_ms\ttop\n";
+    std::cout << "id\tquery\tprefix\tfirst_ms\tfull_ms\trank\ttop\n";
+    // Warm: every prefix once before measuring (the engine's caches filled, as after a few searches in the app).
+    if (FLAGS_warm)
+    {
+      for (auto const & s : scenarios)
+      {
+        auto const u = strings::MakeUniString(s.m_query);
+        for (size_t n = 2; n <= u.size(); ++n)
+        {
+          TestSearchRequest request(*engine,
+                                    makeParams(s, strings::ToUtf8(strings::UniString(u.begin(), u.begin() + n))));
+          request.Run();
+        }
+      }
+    }
     for (auto const & s : scenarios)
     {
       auto const u = strings::MakeUniString(s.m_query);
@@ -328,8 +347,9 @@ int main(int argc, char * argv[])
         if (n >= 5 && !previousTop.empty() && !top.empty())
           ++prefixes;
         previousTop = top;
+        size_t const rank = FindExpected(s, results);
         std::cout << s.m_id << '\t' << s.m_query << '\t' << prefix << '\t' << std::lround(f) << '\t' << std::lround(t)
-                  << '\t' << top << '\n';
+                  << '\t' << (rank ? std::to_string(rank) : "-") << '\t' << top << '\n';
       }
     }
     auto const pct = [](std::vector<double> v, double p)
@@ -343,6 +363,11 @@ int main(int argc, char * argv[])
               << pct(first, 0.5) << " p95 " << pct(first, 0.95) << " p99 " << pct(first, 0.99) << "  full p50 "
               << pct(full, 0.5) << " p95 " << pct(full, 0.95) << " p99 " << pct(full, 0.99) << " ms  top flips "
               << flips << "/" << prefixes << "\n";
+    // Memory and CPU of the whole run (maps, packs and caches included).
+    rusage usage{};
+    getrusage(RUSAGE_SELF, &usage);
+    std::cout << "RESOURCES max_rss_mb " << usage.ru_maxrss / 1024 << " cpu_s "
+              << usage.ru_utime.tv_sec + usage.ru_stime.tv_sec << "\n";
     return 0;
   }
 

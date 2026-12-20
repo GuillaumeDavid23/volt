@@ -117,9 +117,13 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
 
   std::vector<double> nativeScores;
   nativeScores.reserve(results.GetCount());
+  std::vector<bool> namedTown;
   for (auto const & r : results)
-    nativeScores.push_back(r.GetResultType() == Result::Type::Feature ? ScoreNativeResult(r, queryTokens, pivot)
-                                                                      : kPinnedScore);
+  {
+    bool const feature = r.GetResultType() == Result::Type::Feature;
+    nativeScores.push_back(feature ? ScoreNativeResult(r, queryTokens, pivot) : kPinnedScore);
+    namedTown.push_back(feature && nativeScores.back() == kPinnedScore);
+  }
 
   size_t added = 0;
   for (auto const & sp : places)
@@ -148,9 +152,14 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
         break;
       }
     }
+    // Never above a town named as typed, wherever the engine put it: "Eu" is the town before « Europcar ».
+    for (size_t i = pos; i < nativeScores.size(); ++i)
+      if (namedTown[i])
+        pos = i + 1;
     // A place scoring lower than everything goes after the native results, still sorted by its own score.
     results.InsertResultAt(pos, MakeResult(sp));
     nativeScores.insert(nativeScores.begin() + pos, sp.m_score);
+    namedTown.insert(namedTown.begin() + pos, false);
     ++added;
   }
 }

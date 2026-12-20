@@ -46,6 +46,10 @@ double PlaceTextScore(std::vector<std::string> const & queryTokens, std::vector<
 // leads the town's name) but not Auchy-lès-Hesdin or a "Rue d'Hesdin" elsewhere (the word comes later). 1 when the
 // query names none of its towns. Each part is one comma-separated piece of an address, folded and split.
 double constexpr kNeighbourTownFactor = 0.8;
+// Factor for a place outside the town that ends the query, known by the national index ("carrefour roye" typed: the
+// Carrefour of Amiens comes after those of Roye). 1 without an index or when the query names no town at its end.
+double constexpr kOtherTownFactor = 0.7;
+double OtherTownFit(std::vector<std::string> const & queryTokens, std::vector<std::string> const & placeTokens);
 double TownFit(std::vector<std::string> const & queryTokens, std::vector<std::vector<std::string>> const & townParts);
 
 // True if two folded names designate the same place (equal, close spelling, inclusion or shared words).

@@ -161,6 +161,8 @@ set(SRC
   # VoltNav Places Engine (docs/volt/PLACES_PACK_FORMAT.md).
   volt/addresses.cpp
   volt/addresses.hpp
+  volt/national_index.cpp
+  volt/national_index.hpp
   volt/places.cpp
   volt/places.hpp
   volt/places_merge.cpp

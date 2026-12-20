@@ -125,6 +125,8 @@
 		F0E196DAB4329EFC9B2038B3 /* places.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E1723ED592AF20231A94B8 /* places.cpp */; };
 		F0E1A5D0C0DE0A11A0000002 /* addresses.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */; };
 		F0E1B7EB797EB53A61C3F171 /* places.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E11E06BA4C6D5D247175C3 /* places.hpp */; };
+		F0E1A11CE0000000000000A3 /* national_index.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E1A11CE0000000000000A1 /* national_index.cpp */; };
+		F0E1A11CE0000000000000A4 /* national_index.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1A11CE0000000000000A2 /* national_index.hpp */; };
 		F0E16FE16550B8783841970D /* places_merge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F0E164328211BB90F603B658 /* places_merge.cpp */; };
 		F0E1466394DFD7C0E6467A77 /* places_merge.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F0E1C8C9060A30D74163D81A /* places_merge.hpp */; };
 		44CAB5F82A1F928200819330 /* utm_mgrs_coords_match_test.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44CAB5F72A1F928200819330 /* utm_mgrs_coords_match_test.cpp */; };
@@ -401,6 +403,8 @@
 		F0E1723ED592AF20231A94B8 /* places.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/places.cpp; sourceTree = "<group>"; };
 		F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/addresses.hpp; sourceTree = "<group>"; };
 		F0E11E06BA4C6D5D247175C3 /* places.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/places.hpp; sourceTree = "<group>"; };
+		F0E1A11CE0000000000000A1 /* national_index.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/national_index.cpp; sourceTree = "<group>"; };
+		F0E1A11CE0000000000000A2 /* national_index.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/national_index.hpp; sourceTree = "<group>"; };
 		F0E164328211BB90F603B658 /* places_merge.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = volt/places_merge.cpp; sourceTree = "<group>"; };
 		F0E1C8C9060A30D74163D81A /* places_merge.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = volt/places_merge.hpp; sourceTree = "<group>"; };
 		44CAB5F72A1F928200819330 /* utm_mgrs_coords_match_test.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = utm_mgrs_coords_match_test.cpp; sourceTree = "<group>"; };
@@ -864,6 +868,8 @@
 				F0E1723ED592AF20231A94B8 /* places.cpp */,
 				F0E1A5D0C0DE0A11A0000004 /* addresses.hpp */,
 				F0E11E06BA4C6D5D247175C3 /* places.hpp */,
+				F0E1A11CE0000000000000A1 /* national_index.cpp */,
+				F0E1A11CE0000000000000A2 /* national_index.hpp */,
 				F0E164328211BB90F603B658 /* places_merge.cpp */,
 				F0E1C8C9060A30D74163D81A /* places_merge.hpp */,
 				A6AC51F4530431FF25DDC591 /* os_grid_coords_match.cpp */,
@@ -941,6 +947,7 @@
 				44A871BB2A1F917400A80D62 /* utm_mgrs_coords_match.hpp in Headers */,
 				F0E1A5D0C0DE0A11A0000002 /* addresses.hpp in Headers */,
 				F0E1B7EB797EB53A61C3F171 /* places.hpp in Headers */,
+				F0E1A11CE0000000000000A4 /* national_index.hpp in Headers */,
 				F0E1466394DFD7C0E6467A77 /* places_merge.hpp in Headers */,
 				39BBC13C1F9FD65C009D1687 /* highlighting.hpp in Headers */,
 				347F33161C4540A8009758CC /* cancel_exception.hpp in Headers */,
@@ -1229,6 +1236,7 @@
 				44A871BA2A1F917400A80D62 /* utm_mgrs_coords_match.cpp in Sources */,
 				F0E1A5D0C0DE0A11A0000001 /* addresses.cpp in Sources */,
 				F0E196DAB4329EFC9B2038B3 /* places.cpp in Sources */,
+				F0E1A11CE0000000000000A3 /* national_index.cpp in Sources */,
 				F0E16FE16550B8783841970D /* places_merge.cpp in Sources */,
 				670F88741CE4C032003F68BA /* types_skipper.cpp in Sources */,
 				45A008521FE9088400D77690 /* doc_vec.cpp in Sources */,

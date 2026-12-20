@@ -2,6 +2,7 @@
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 
 #include "search/volt/addresses.hpp"
+#include "search/volt/national_index.hpp"
 #include "search/volt/places.hpp"
 
 #include <string>
@@ -32,13 +33,15 @@ JNIEXPORT jint Java_app_organicmaps_sdk_search_PlacesPacks_nativeLoadDirectory(J
 {
   auto const path = jni::ToNativeString(env, dir);
   return static_cast<jint>(search::volt::PlacesIndex::Instance().LoadDirectory(path) +
-                           search::volt::AddressIndex::Instance().LoadDirectory(path));
+                           search::volt::AddressIndex::Instance().LoadDirectory(path) +
+                           search::volt::NationalIndex::Instance().LoadDirectory(path));
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_search_PlacesPacks_nativeClear(JNIEnv *, jclass)
 {
   search::volt::PlacesIndex::Instance().Clear();
   search::volt::AddressIndex::Instance().Clear();
+  search::volt::NationalIndex::Instance().Clear();
 }
 
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_search_PlacesPacks_nativeGetPacks(JNIEnv * env, jclass)

@@ -7,6 +7,8 @@
 #include "drape_frontend/user_event_stream.hpp"
 
 #include "geometry/mercator.hpp"
+
+#include "base/math.hpp"
 #include "geometry/screenbase.hpp"
 
 #include <chrono>
@@ -236,5 +238,60 @@ UNIT_TEST(SmoothAutoScale_BadTimeCountsAsOneFix)
 {
   TEST_EQUAL(df::SmoothAutoScale(1.0, 2.0, 0.0), df::SmoothAutoScale(1.0, 2.0, 1.0), ());
   TEST_EQUAL(df::SmoothAutoScale(1.0, 2.0, 100.0), df::SmoothAutoScale(1.0, 2.0, 5.0), ());
+}
+
+// VoltNav (native crashes of 17/12 and 20/12): a camera animation that leaves the world, or turns NaN, must not reach
+// ScaleInto, whose LOG(LERROR) aborts Debug builds while driving.
+UNIT_TEST(UsableCameraScreen_RejectsNonFiniteAndBeyondThePole)
+{
+  ScreenBase screen;
+  screen.OnSize(0, 0, 1200, 600);
+  screen.SetFromRect(m2::AnyRectD(m2::RectD(2.0, 58.0, 2.1, 58.05)));
+  TEST(df::IsUsableCameraScreen(screen), (screen.ClipRect()));
+
+  ScreenBase beyond = screen;
+  beyond.SetOrg(m2::PointD(2.0, -389.6));
+  TEST(!df::IsUsableCameraScreen(beyond), (beyond.ClipRect()));
+
+  ScreenBase nan = screen;
+  nan.SetOrg(m2::PointD(math::Nan(), 58.0));
+  TEST(!df::IsUsableCameraScreen(nan), (nan.ClipRect()));
+}
+
+UNIT_CLASS_TEST(VisualParamsFixture, AnchorBeyondTheHorizonNeverGivesAnUnusableScreen)
+{
+  // The 17/12 reproduction: the anchor 150 px above a 1920x720 3D view, without the GetRoutingRotationPixelCenter
+  // bound. The camera used to jump ~1000 km and ScaleInto logged "Bad scale factor"; now the bad frames are dropped.
+  df::AnimationSystem animations;
+  df::UserEventStream stream(animations);
+  stream.AddEvent(make_unique_dp<df::ResizeEvent>(1920, 720));
+  stream.AddEvent(make_unique_dp<df::SetAutoPerspectiveEvent>(true));
+  auto const position = mercator::FromLatLon(48.8, 2.3);
+  auto center = make_unique_dp<df::SetCenterEvent>(position, 15, false /* isAnim */, false /* trackVisibleViewport */);
+  auto time = center->GetRequestTime();
+  stream.AddEvent(std::move(center));
+  bool changed, resized, active;
+  stream.ProcessEvents(changed, resized, active, time);
+  for (double autoScale : {2e-6, 1.5e-5, 1e-6, 1.2e-5})
+  {
+    auto event = make_unique_dp<df::FollowAndRotateEvent>(position, m2::PointD(960, -150), math::pi, autoScale);
+    time = event->GetRequestTime();
+    stream.AddEvent(std::move(event));
+    for (int i = 0; i < 20000; ++i)
+    {
+      auto const & screen = stream.ProcessEvents(changed, resized, active, time + std::chrono::microseconds(300 * i));
+      TEST(df::IsUsableCameraScreen(screen), (autoScale, i, screen.ClipRect()));
+    }
+  }
+}
+
+UNIT_TEST(SmoothAutoScale_NonFiniteNeverSticks)
+{
+  double const nan = math::Nan();
+  // A fix without accuracy gives a NaN target: the zoom stays.
+  TEST_EQUAL(df::SmoothAutoScale(1.0, nan, 1.0), 1.0, ());
+  TEST_EQUAL(df::SmoothAutoScale(1.0, math::Infinity(), 1.0), 1.0, ());
+  // A zoom already broken takes the next good target.
+  TEST_EQUAL(df::SmoothAutoScale(nan, 2.0, 1.0), 2.0, ());
 }
 }  // namespace my_position_controller_tests

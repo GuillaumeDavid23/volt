@@ -7,6 +7,8 @@
 
 #include "geometry/mercator.hpp"
 
+#include "base/math.hpp"
+
 #include "platform/platform.hpp"
 
 #include <algorithm>
@@ -73,6 +75,21 @@ bool CheckBorders(ScreenBase const & screen)
 
   // Y must stay between the poles. X is intentionally unchecked — the world wraps at the antimeridian.
   return r.minY() >= worldR.minY() && r.maxY() <= worldR.maxY();
+}
+
+bool IsUsableCameraScreen(ScreenBase const & screen)
+{
+  // math::is_finite: std::isfinite is folded to true under -ffast-math.
+  m2::RectD const & r = screen.ClipRect();
+  m2::RectD const & worldR = df::GetWorldRect();
+  if (!math::is_finite(screen.GetScale()) || !math::is_finite(screen.GetAngle()) ||
+      !math::is_finite(screen.GetOrg().x) || !math::is_finite(screen.GetOrg().y) || !math::is_finite(r.minX()) ||
+      !math::is_finite(r.maxX()) || !math::is_finite(r.minY()) || !math::is_finite(r.maxY()))
+    return false;
+  // ScaleInto shrinks the clip rect around its centre: a centre beyond a pole gives it a negative factor.
+  double const y = r.Center().y;
+  return screen.GetScale() > 0.0 && r.minX() <= r.maxX() && r.minY() <= r.maxY() && y > worldR.minY() &&
+         y < worldR.maxY();
 }
 
 bool CanShrinkInto(ScreenBase const & screen, m2::RectD const & boundRect)

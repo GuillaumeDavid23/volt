@@ -115,8 +115,14 @@ class Handler(BaseHTTPRequestHandler):
                                 "took_ms": round((time.perf_counter() - t) * 1000, 1),
                                 "attribution": sorted({pk.meta.get("attribution", "") for pk in engine().packs})})
 
+    def _client(self) -> str:
+        # Behind Caddy every request comes from the proxy: rate-limit on the forwarded client address (kept in
+        # memory only, never logged). The container port is not published, so the header cannot be forged.
+        fwd = self.headers.get("X-Forwarded-For")
+        return fwd.split(",")[0].strip() if fwd else self.client_address[0]
+
     def do_GET(self):
-        if not allowed(self.client_address[0]):
+        if not allowed(self._client()):
             return self._send(429, {"error": "rate limited"})
         path, _, qs = self.path.partition("?")
         if path == "/v1/health":
@@ -127,7 +133,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/v1/search":
             from urllib.parse import parse_qs
             p = {k: v[0] for k, v in parse_qs(qs).items()}
-            return self._search(p)
+            try:
+                return self._search(p)
+            except (TypeError, ValueError):
+                return self._send(400, {"error": "bad parameters"})
         if path.startswith("/v1/place/"):
             vid = path[len("/v1/place/"):]
             e = engine()
@@ -149,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):
-        if not allowed(self.client_address[0]):
+        if not allowed(self._client()):
             return self._send(429, {"error": "rate limited"})
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_BODY:

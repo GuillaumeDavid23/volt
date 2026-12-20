@@ -1,0 +1,92 @@
+# VoltNav Places : format des packs (schéma 2)
+
+Le schéma 2 **étend** le schéma 1 ([../PLACES_PACK_FORMAT.md](../PLACES_PACK_FORMAT.md)) sans rien changer à
+ses tables ni au sens de ses colonnes. Le lecteur natif `libs/search/volt/places.cpp` n'a qu'à accepter
+`schema` 1 **ou** 2 (aujourd'hui il refuse tout schéma ≠ 1) et à ignorer les packs dont `meta.kind` n'est pas
+`places`. Producteur : `tools/volt/places/voltplaces/pack.py`. Distribution, manifeste et signature : contrat
+commun [../DATA_CONTRACT.md](../DATA_CONTRACT.md).
+
+## 1. Fichiers
+
+| Nom | Type (`meta.kind`) | Licence | Obligatoire |
+|---|---|---|---|
+| `places-FR-80.sqlite.gz` | `places` | CDLA-Permissive-2.0 + Apache-2.0 + Licence Ouverte 2.0 | oui |
+| `places-osm-FR-80.sqlite.gz` | `places-osm` (proposé au contrat) | ODbL 1.0 | non ; `meta.requires = ["places/FR-80"]` |
+
+Un pack par zone ISO 3166-2 (département en France), champ `mwm` = région .mwm de référence (contrat). Une
+application qui ne connaît pas `places-osm` l'ignore (règle du contrat sur les types inconnus).
+
+## 2. Tables du schéma 1 (inchangées)
+
+`meta`, `place`, `source`, `name`, `synonym`, `fts`, `tri` : voir le schéma 1. Précisions :
+
+- `place.sid` est l'identifiant stable VoltNav `vn:FR-80:0001234` (au lieu de `ov:`/`sirene:` du schéma 1).
+  Il n'est jamais réutilisé. Un lieu fusionné garde l'id majoritaire ; l'autre devient un alias (table `alias`).
+- `place.id` est un numéro interne au fichier, qui change d'une version à l'autre : ne jamais le stocker.
+- `fts.city` contient toutes les communes du lieu (commune déléguée et commune nouvelle, commune SIRENE et
+  commune Overture si elles diffèrent).
+- `source.license` vaut NULL : la licence est celle du fichier.
+
+## 3. Colonnes ajoutées à `place`
+
+| Colonne | Contenu | Inconnu |
+|---|---|---|
+| `brand` | clé de marque (`mcdonalds`, `lidl`, voir `data/brands.tsv`) | NULL |
+| `postcode`, `citycode` | code postal, code INSEE de la commune | NULL |
+| `phone` | E.164 (`+33321…`) | NULL |
+| `website` | URL | NULL |
+| `status` | `open`, `temp_closed`, `uncertain` (sources contradictoires) | `open` seulement si une source l'affirme |
+| `hours` | `opening_hours` (sous-ensemble OSM) **si la source est sous la licence du fichier** | NULL |
+
+## 4. Tables ajoutées
+
+| Table | Colonnes | Rôle |
+|---|---|---|
+| `ref` | `place`, `ns`, `id` | identifiants sources : `ovt` (GERS Overture), `siret`, `fuel` (prix-carburants), `osm` (fichier ODbL seulement) |
+| `attr` | `sid`, `key`, `value`, `src`, `updated` | faits par lieu avec leur source : `opening_hours`, `fuels`, `services`, `highway`, `drive_through`, `toilets`, `wheelchair`, `maxheight`, `parking_fee`, `ev_charging_nearby`… ; `value` texte ou JSON |
+| `category` | `id`, `grp`, `labels` (JSON par langue), `flags` | taxonomie (80 catégories, 6 groupes) ; `flags` : `d` conducteur, `e` VE, `o` ouvert tard |
+| `catword` | `word`, `cat` | mots (plié) → catégorie, toutes langues et synonymes : « boulangerie », « bakery », « pain » |
+| `alias` | `old`, `new` | ancien id stable → id actuel après une fusion |
+| `commune` | `code`, `name`, `folded`, `lat`, `lon`, `population`, `kind` | communes et communes déléguées de la zone, pour « intermarché hesdin » |
+| `geo` | R-tree `id`, `minlat`, `maxlat`, `minlon`, `maxlon` | recherche par position, rectangle ou couloir d'itinéraire |
+| `charger_link` | `place`, `station`, `dist_m` | jusqu'à 5 stations IRVE à moins de 400 m (distance à vol d'oiseau) ; `station` = `id_station_itinerance` du flux `chargers` |
+
+Fichier `places-osm` seulement :
+
+| Table | Colonnes | Rôle |
+|---|---|---|
+| `access` | `sid`, `kind`, `lat`, `lon`, `conf`, `way`, `note` | points d'accès voiture candidats : `parking_entrance`, `parking`, `road` ; `conf` 0-1 ; `note` : `oneway`, `dual_carriageway` |
+| `link` | `sid`, `ns`, `id` | lieu du cœur ↔ objet OSM |
+
+Dans `places-osm`, la table `place` contient les lieux connus d'OSM seulement (`flags` 256), avec des ids
+`vn:` du même registre ; `attr` contient aussi les faits OSM des lieux du cœur (clé `sid` du cœur).
+
+## 5. `flags`
+
+| Bit | Sens |
+|---|---|
+| 2 | confirmé par un registre officiel ouvert (SIRENE actif, prix-carburants) |
+| 4 | confiance Overture < 0,5, gardé grâce à un registre |
+| 8 | registre seul (position = adresse géocodée) |
+| 16 | sources contradictoires sur l'ouverture : afficher `meta.possibly_closed_label` |
+| 32 | fermé temporairement |
+| 64 | absent des dernières sources, gardé pendant 45 jours : afficher `meta.stale_label` |
+| 128 | aucun vrai nom connu : `name` = libellé de catégorie |
+| 256 | OSM seulement (fichier `places-osm`) |
+
+## 6. `meta`
+
+Valeurs JSON. Clés : `kind`, `schema` (2), `format_schema`, `region` et `zones` (`FR-80`), `mwm`, `version`
+(jour de génération), `source_date` (date des sources, obligatoire au contrat), `generated`, `places`,
+`sources` (liste nom, licence, attribution), `license` (SPDX), `attribution` (texte affiché),
+`unverified_label`, `possibly_closed_label`, `stale_label`, `lang`, et `requires` pour `places-osm`.
+
+## 7. Compatibilité et contrôle
+
+- SQLite ≥ 3.43 pour FTS5 `contentless_delete` (déjà requis par le schéma 1 ; le moteur natif embarque SQLite).
+- Toute colonne ou table ajoutée plus tard est facultative pour le lecteur. Un changement de sens incrémente
+  `schema`.
+- Normalisation `fold` identique à `FoldForSearch` (schéma 1).
+- Avant publication, `validate.py` refuse un pack si : schéma ou `meta` incomplets, `PRAGMA integrity_check`
+  en échec, id stable en double, nombre de lieux hors ±15 % de la version publiée (sauf `--accept-change`),
+  ou banc de recherche minimal en régression.

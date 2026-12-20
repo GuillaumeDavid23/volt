@@ -1,0 +1,29 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note	expected_cat
+# Hand-written specs (make_manual_corpus.py); expected positions from OpenStreetMap (ODbL).
+M001	enseigne	lidl hesdin	50.2588	2.01656	Lidl	50.365188	2.035776	250	Lidl de Hesdin	-
+M002	enseigne	lidl	50.37719	2.04287	Lidl	50.365188	2.035776	250	plus proche	-
+M003	enseigne	quick abbeville	50.2588	2.01656	Quick	50.097925	1.866216	250	franchise	-
+M004	surnom	mcdo abbeville	50.2588	2.01656	McDonald's	50.101563	1.857169	250	surnom	-
+M005	surnom	mcdo	50.37719	2.04287	McDonald's	50.363828	2.036596	250	-	-
+M006	enseigne	burger king amiens	49.89872	2.27245	Burger King	49.891718	2.301364	250	-	-
+M007	surnom	bk arras	50.28906	2.77469	Burger King	50.29694	2.782396	250	abréviation	-
+M008	enseigne	intermarche hesdin	50.2588	2.01656	Intermarché Super	50.37338	2.023099	250	magasin à Marconnelle	-
+M009	enseigne	leclerc abbeville	50.2588	2.01656	Leclerc	50.058725	1.89671	250	-	-
+M010	surnom	leclerc doullens	50.15143	2.35338	E.Leclerc	50.156368	2.344087	250	-	-
+M011	enseigne	carrefour berck	50.41496	1.58358	Carrefour	50.405013	1.600009	250	-	-
+M012	enseigne	auchan arras	50.28906	2.77469	Auchan	50.299951	2.730783	250	-	-
+M013	enseigne	decathlon amiens	49.89872	2.27245	Decathlon	49.869043	2.280348	250	-	-
+M014	faute	intermarcher auxi	50.23655	2.12599	Intermarché Super	50.227873	2.118785	250	faute	-
+M015	faute	mac donald arras	50.28906	2.77469	McDonald's	50.282846	2.737753	250	faute	-
+M016	faute	carefour le touquet	50.51217	1.60247	Carrefour Market	50.510981	1.622882	250	faute	-
+M017	faute	lidel berck	50.41496	1.58358	Lidl	50.40301	1.597118	250	faute	-
+M018	categorie	boulangerie	50.37719	2.04287	Le Fournil des Sept Vallees	50.374251	2.040661	1362	-	food.bakery
+M019	categorie	pharmacie	50.15143	2.35338	Pharmacie Delgrange	50.155992	2.342066	1952	-	services.pharmacy
+M020	categorie	station essence	50.23655	2.12599	Intermarché Super	50.227167	2.118332	2177	-	mobility.fuel
+M021	categorie	supermarche	50.2588	2.01656	Aldi	50.22897	2.10843	8327	village sans magasin	food.supermarket
+M022	categorie	hotel	50.51217	1.60247	Holiday Inn Resort Le Touquet	50.516586	1.596864	1631	-	lodging.hotel
+M023	categorie	restaurant	50.41496	1.58358	Chez Mireille	50.416092	1.577633	1440	-	food.restaurant
+# M024 categorie 'toilettes': no OSM target near Abbeville 80
+M025	categorie	gare	50.28906	2.77469	Arras	50.286641	2.781695	1566	-	mobility.train_station
+# M026 frontiere 'lidl auxi': no OSM target near Auxi-le-Château 62
+M027	frontiere	intermarche doullens	50.23655	2.12599	Intermarché Super	50.160969	2.340669	250	magasin dans le 80, utilisateur dans le 62	-

@@ -81,6 +81,8 @@ struct DetourSummary
   // Generic model (GenericCarWhPerKm), only to compare two routes.
   double m_energyKwh = 0.0;
   size_t m_turns = 0;
+  // Turning back (heading change over 160 degrees): a U-turn the router paid a penalty for, not in the ETA.
+  size_t m_reversals = 0;
 };
 
 /// Detour bound of the Intelligent profile. The profile prefers bigger roads, but must not pay any price for

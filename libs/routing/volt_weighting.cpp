@@ -169,11 +169,15 @@ bool KeepSmootherRoute(DetourSummary const & reference, DetourSummary const & sm
   double constexpr kSPerExtraKm = 45.0;
   // And never more than a quarter of the reference distance, whatever the gain.
   double constexpr kMaxExtraDistanceShare = 0.25;
+  // A turn back costs what the router charges for a U-turn (Purpose::Weight only, absent from the ETA): without
+  // it a smoother route could bring back a U-turn the fast one avoided.
+  double constexpr kSPerReversal = 120.0;
   if (smoother.m_distanceM > reference.m_distanceM * (1.0 + kMaxExtraDistanceShare))
     return false;
 
   double const cost =
-      (smoother.m_etaS - reference.m_etaS) + kSPerExtraKm * (smoother.m_distanceM - reference.m_distanceM) / 1000.0;
+      (smoother.m_etaS - reference.m_etaS) + kSPerExtraKm * (smoother.m_distanceM - reference.m_distanceM) / 1000.0 +
+      kSPerReversal * (static_cast<double>(smoother.m_reversals) - static_cast<double>(reference.m_reversals));
   double const value = kSPerMinorKmAvoided * (reference.m_minorRoadsM - smoother.m_minorRoadsM) / 1000.0 +
                        kSPerTurnAvoided * (static_cast<double>(reference.m_turns) - smoother.m_turns) +
                        kSPerKwhSaved * (reference.m_energyKwh - smoother.m_energyKwh);

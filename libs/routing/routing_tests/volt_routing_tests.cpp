@@ -309,5 +309,10 @@ UNIT_TEST(Volt_DetourBound)
   TEST(!KeepSmootherRoute({6620.0, 685.0, 1251.0, 0.62, 21}, {9582.0, 688.0, 9.0, 1.04, 16}), ());
   // Faster, shorter and calmer: always kept.
   TEST(KeepSmootherRoute(reference, {3900.0, 400.0, 1000.0, 0.58, 10}), ());
+  // 600 m of streets avoided and 36 s faster, but through a U-turn the fast route avoided (Beauvais, validation
+  // set of 19/12): the U-turn costs what the router charges for it, so the smoother route is not kept.
+  DetourSummary const fast{5191.0, 500.0, 785.0, 0.70, 14, 0};
+  TEST(!KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 1}), ());
+  TEST(KeepSmootherRoute(fast, {5389.0, 464.0, 182.0, 0.74, 14, 0}), ());
 }
 }  // namespace volt_routing_tests

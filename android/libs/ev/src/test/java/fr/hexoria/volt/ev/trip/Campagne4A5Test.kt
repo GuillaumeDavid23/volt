@@ -216,6 +216,32 @@ class Campagne4A5Test {
         p.planned(g, ChargePlan(true, emptyList(), 13.0, 3700.0, 0.0))
         val check = PlanCheck.run(route1, emptyList(), emptyList(), 30.0, profile, estimator)
         assertTrue(p.settledWithoutStops(g, check, sameRoute = true))
-        assertEquals(PlannerPreferences().raisedBy(check.shortfallPercent), p.prefs)
+        assertEquals(PlannerPreferences().raisedFor(check), p.prefs)
+        // D3: a short arrival raises the destination reserve only, never the charger margins.
+        assertEquals(PlannerPreferences().stationMinSocPercent, p.prefs.stationMinSocPercent, 1e-9)
+        assertTrue(p.prefs.arrivalMinSocPercent > PlannerPreferences().arrivalMinSocPercent)
+    }
+
+    @Test
+    fun aShortChargerLegRaisesTheChargerMarginOnlyAndNeverPastTheCeiling() {
+        val short =
+            PlanCheckResult(emptyList(), true, false, 3.0, Shortfalls(stopPercent = 3.0, stopNeedPercent = 12.0))
+        val raised = PlannerPreferences().raisedFor(short)
+        assertEquals(12.0 + 4.0, raised.stationMinSocPercent, 1e-9)
+        assertEquals(15.0, raised.arrivalMinSocPercent, 1e-9)
+        assertEquals(0.0, raised.marginRaisePercent, 1e-9)
+        val huge =
+            PlanCheckResult(
+                emptyList(),
+                true,
+                false,
+                40.0,
+                Shortfalls(arrivalPercent = 40.0, arrivalNeedPercent = 15.0),
+            )
+        assertEquals(
+            PlannerPreferences.MAX_RAISED_MARGIN_PERCENT,
+            PlannerPreferences().raisedFor(huge).arrivalMinSocPercent,
+            1e-9,
+        )
     }
 }

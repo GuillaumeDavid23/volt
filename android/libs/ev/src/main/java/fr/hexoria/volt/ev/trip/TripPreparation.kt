@@ -329,7 +329,7 @@ class TripPreparation {
     private fun retryOrFinish(gen: Int, plan: ChargePlan, check: PlanCheckResult): Boolean {
         if (retries < MAX_RETRIES) {
             retries++
-            prefs = prefs.raisedBy(check.shortfallPercent)
+            prefs = prefs.raisedFor(check)
             state = PrepState.Planning(gen, chargingNeeded = true)
             return true
         }

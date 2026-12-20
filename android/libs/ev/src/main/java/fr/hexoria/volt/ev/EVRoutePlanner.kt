@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargePricing
 import fr.hexoria.volt.ev.cost.ChargeStopEnergy
 import fr.hexoria.volt.ev.cost.Money
+import fr.hexoria.volt.ev.trip.PlanCheckResult
 import java.util.PriorityQueue
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -85,7 +86,36 @@ data class PlannerPreferences(
         )
     }
 
+    /**
+     * Margins raised after a route check ([check]) fell short, D3 of the planner audit: only the margin that fell
+     * short, to what that leg needed plus the shortfall and a point, never above [MAX_RAISED_MARGIN_PERCENT]. A short
+     * last leg no longer raises every charger margin (+19 then +40 points on Annecy), nor a short charger leg the
+     * destination reserve. Without the detail (older results), as [raisedBy].
+     */
+    fun raisedFor(check: PlanCheckResult): PlannerPreferences {
+        val f = check.shortfalls
+        if (!f.known) return raisedBy(check.shortfallPercent)
+        fun up(base: Double, need: Double, short: Double): Double = if (short <= 0) {
+            base
+        } else {
+            max(base, minOf(MAX_RAISED_MARGIN_PERCENT, max(base, need) + short.coerceAtLeast(1.0) + 1.0))
+        }
+        val firstLeg = firstLegMinSocPercent
+        return copy(
+            stationMinSocPercent = up(stationMinSocPercent, f.stopNeedPercent, f.stopPercent),
+            firstLegMinSocPercent = if (f.firstLeg && firstLeg != null) {
+                up(firstLeg, f.stopNeedPercent, f.stopPercent)
+            } else {
+                firstLeg
+            },
+            arrivalMinSocPercent = up(arrivalMinSocPercent, f.arrivalNeedPercent, f.arrivalPercent),
+        )
+    }
+
     companion object {
+        /** A raised margin never goes past this: beyond it the plan is shown as tight, or the trip unreachable. */
+        const val MAX_RAISED_MARGIN_PERCENT = 30.0
+
         /** Level left in the prudent case (central minus spread): the route check's hard floor. */
         const val UNCERTAINTY_FLOOR_PERCENT = 5.0
 

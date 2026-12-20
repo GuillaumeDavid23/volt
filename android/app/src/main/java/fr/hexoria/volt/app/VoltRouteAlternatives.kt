@@ -19,6 +19,7 @@ import fr.hexoria.volt.ev.trip.RouteValidation
 import fr.hexoria.volt.ev.trip.TripOption
 import fr.hexoria.volt.ev.trip.TripOptionId
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * A charging plan for every route the router proposes, not only the active one: an alternative that looks slower
@@ -32,6 +33,9 @@ import java.util.concurrent.Executors
 object VoltRouteAlternatives {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+
+    /** Generation of the last request: the worker drops the plans of an older one instead of finishing them. */
+    private val latest = AtomicInteger(Int.MIN_VALUE)
 
     /** Variants and geometry of the last route without stops for the current destination. */
     private var cached: List<Pair<RouteVariant, RouteCorridor?>> = emptyList()
@@ -58,6 +62,7 @@ object VoltRouteAlternatives {
         excluded: Set<String>,
         routeIsTheTrip: Boolean,
     ) {
+        latest.set(generation)
         val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
         if (routeIsTheTrip) {
             // Read the geometry on the main thread, where the routing session lives; plan off it.
@@ -76,6 +81,8 @@ object VoltRouteAlternatives {
         val priced = VoltChargeTariffs.plannerPrefs(context, prefs)
         worker.execute {
             val options = routes.mapIndexedNotNull { i, (v, corridor) ->
+                // A newer request replaced this one: its plans would be thrown away on the main thread anyway.
+                if (latest.get() != generation) return@execute
                 if (corridor == null) return@mapIndexedNotNull null
                 val stations = VoltChargeAvailability.mark(
                     VoltRouteCharging.stationsAlong(corridor).filterNot { it.station.id in excluded },
@@ -94,10 +101,7 @@ object VoltRouteAlternatives {
                 }
                 val start = soc / 100 * vehicle.usableCapacityKwh
                 val energy = RouteCostQuote.electric(kwh, start, stops, tariffs, v.facts).energy
-                val toll = when (val km = v.facts.tolledKm) {
-                    null -> TollInfo.Unknown
-                    else -> if (km > MIN_TOLLED_KM) TollInfo.Tolled(km) else TollInfo.None
-                }
+                val toll = tollOf(v)
                 TripOption.estimate(
                     TripOptionId(generation, i),
                     v.active,
@@ -116,6 +120,11 @@ object VoltRouteAlternatives {
                 }
             }
         }
+    }
+
+    private fun tollOf(v: RouteVariant): TollInfo = when (val km = v.facts.tolledKm) {
+        null -> TollInfo.Unknown
+        else -> if (km > MIN_TOLLED_KM) TollInfo.Tolled(km) else TollInfo.None
     }
 
     /** Makes [option] the active route; the preparation cycle then plans it as any new route. */

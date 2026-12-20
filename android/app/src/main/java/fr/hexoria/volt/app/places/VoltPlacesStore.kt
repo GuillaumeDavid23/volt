@@ -108,7 +108,13 @@ object VoltPlacesStore {
     @Synchronized
     fun reload(context: Context) {
         PlacesPacks.nativeClear()
-        if (isEnabled(context)) PlacesPacks.nativeLoadDirectory(dir(context).absolutePath)
+        if (isEnabled(context)) {
+            PlacesPacks.nativeLoadDirectory(dir(context).absolutePath)
+        } else {
+            // The communes still choose the maps to search and fill the first results: the switch is for the places.
+            File(dir(context), BUNDLED_INDEX_FILE).takeIf { it.exists() }
+                ?.let { PlacesPacks.nativeLoadNationalIndex(it.absolutePath) }
+        }
     }
 
     /** Packs found in the directory, loaded or not (the switch may be off). */

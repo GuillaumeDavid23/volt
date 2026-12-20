@@ -50,8 +50,9 @@ class VoltPlacesFragment : Fragment() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        uri?.let(::import)
+    // Several files at once: the addresses, the places and their OpenStreetMap layer of each region are separate packs.
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
+        if (uris.isNotEmpty()) import(uris)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
@@ -237,22 +238,24 @@ class VoltPlacesFragment : Fragment() {
             .show()
     }
 
-    private fun import(uri: Uri) {
+    private fun import(uris: List<Uri>) {
         val app = requireContext().applicationContext
         status.setText(R.string.volt_places_importing)
         worker.execute {
-            val message = try {
-                val info = VoltPlacesStore.import(app, uri)
-                app.getString(
-                    if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
-                    regionName(info.region),
-                    info.places,
-                )
-            } catch (e: java.io.IOException) {
-                app.getString(R.string.volt_places_import_failed, e.message ?: "")
+            val messages = uris.map { uri ->
+                try {
+                    val info = VoltPlacesStore.import(app, uri)
+                    app.getString(
+                        if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
+                        regionName(info.region),
+                        info.places,
+                    )
+                } catch (e: java.io.IOException) {
+                    app.getString(R.string.volt_places_import_failed, e.message ?: "")
+                }
             }
             main.post {
-                Toast.makeText(app, message, Toast.LENGTH_LONG).show()
+                Toast.makeText(app, messages.joinToString("\n"), Toast.LENGTH_LONG).show()
                 if (isAdded) refresh()
             }
         }

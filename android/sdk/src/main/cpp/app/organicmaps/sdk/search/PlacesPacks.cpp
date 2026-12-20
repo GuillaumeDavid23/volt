@@ -37,6 +37,12 @@ JNIEXPORT jint Java_app_organicmaps_sdk_search_PlacesPacks_nativeLoadDirectory(J
                            search::volt::NationalIndex::Instance().LoadDirectory(path));
 }
 
+JNIEXPORT jboolean Java_app_organicmaps_sdk_search_PlacesPacks_nativeLoadNationalIndex(JNIEnv * env, jclass,
+                                                                                       jstring path)
+{
+  return search::volt::NationalIndex::Instance().Add(jni::ToNativeString(env, path)) ? JNI_TRUE : JNI_FALSE;
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_search_PlacesPacks_nativeClear(JNIEnv *, jclass)
 {
   search::volt::PlacesIndex::Instance().Clear();

@@ -21,6 +21,9 @@ public final class PlacesPacks
 
   public static native void nativeClear();
 
+  /** Loads only the national index of the communes (places-index), used even when the Places packs are off. */
+  public static native boolean nativeLoadNationalIndex(@NonNull String path);
+
   @NonNull
   public static native String[] nativeGetPacks();
 

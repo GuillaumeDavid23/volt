@@ -72,6 +72,8 @@ DEFINE_string(reach_from,
               "50.9513,1.8587;50.7500,2.2520;50.5300,2.6400;50.4320,2.8300;50.4660,1.7650;50.3800,2.3300",
               "Reference starts on the public network \"lat,lon;...\": the nearest one is used. Defaults: town "
               "centres of the Somme and the Pas-de-Calais.");
+DEFINE_double(reach_compass_m, 0.0,
+              "If > 0, route to each candidate from 4 starts at this distance (N, E, S, W) instead of a town.");
 DEFINE_double(reach_snap_m, 150.0, "A candidate farther than this from the road it snaps to is TooFar.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
@@ -620,44 +622,95 @@ int RunReach(Bench & bench)
     if (f.size() < 8 || f[0] == "id")
       continue;
     ms::LatLon const point(std::stod(f[6]), std::stod(f[7]));
-    auto const start = *std::min_element(from.begin(), from.end(), [&point](auto const & a, auto const & b)
-    { return ms::DistanceOnEarth(a, point) < ms::DistanceOnEarth(b, point); });
-    RouterDelegate delegate((RoutingOptions()));
-    delegate.SetTimeout(120);
-    RoutesResult routes("", 0);
-    base::Timer timer;
-    auto const code =
-        router.CalculateRoute(Checkpoints(mercator::FromLatLon(start), mercator::FromLatLon(point)), m2::PointD::Zero(),
-                              false /* adjust */, false /* needAlternatives */, delegate, routes);
-    double const buildS = timer.ElapsedSeconds();
-    std::string status = "Unreachable";
-    std::string cls = "none";
-    double snapM = -1, lengthM = -1, timeS = -1;
-    if ((code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) && routes.IsValid())
+    std::vector<ms::LatLon> starts;
+    if (FLAGS_reach_compass_m > 0)
     {
-      Route const route(routes.GetActive());
-      auto const & rs = route.GetRouteSegments();
-      // The route ends on fake segments from the projection on the last real road to the candidate.
-      for (size_t i = rs.size(); i-- > 0;)
-      {
-        if (rs[i].GetSegment().IsRealSegment())
-        {
-          cls = bench.GetType(rs[i].GetSegment());
-          snapM = ms::DistanceOnEarth(mercator::ToLatLon(rs[i].GetJunction().GetPoint()), point);
-          break;
-        }
-      }
-      lengthM = route.GetTotalDistanceMeters();
-      timeS = route.GetTotalTimeSec();
-      status = snapM >= 0 && snapM <= FLAGS_reach_snap_m ? "Ok" : "TooFar";
+      // Arrivals from the four directions, to see whether the destination depends on the approach.
+      double const dLat = FLAGS_reach_compass_m / 111320.0;
+      double const dLon = dLat / std::cos(point.m_lat * M_PI / 180.0);
+      starts = {{point.m_lat + dLat, point.m_lon},
+                {point.m_lat, point.m_lon + dLon},
+                {point.m_lat - dLat, point.m_lon},
+                {point.m_lat, point.m_lon - dLon}};
+    }
+    else
+    {
+      starts.push_back(*std::min_element(from.begin(), from.end(), [&point](auto const & a, auto const & b)
+      { return ms::DistanceOnEarth(a, point) < ms::DistanceOnEarth(b, point); }));
     }
     std::ostringstream o;
-    o.precision(7);
+    o.precision(9);
     o << "{\"id\":\"" << Escape(f[0]) << "\",\"category\":\"" << Escape(f[1]) << "\",\"dept\":\"" << Escape(f[2])
       << "\",\"kind\":\"" << Escape(f[3]) << "\",\"rank\":\"" << Escape(f[4]) << "\",\"confidence\":\"" << Escape(f[5])
-      << "\",\"lat\":" << point.m_lat << ",\"lon\":" << point.m_lon << ",\"code\":\"" << DebugPrint(code)
-      << "\",\"status\":\"" << status << "\",\"snap_m\":" << snapM << ",\"road\":\"" << cls
-      << "\",\"length_m\":" << lengthM << ",\"time_s\":" << timeS << ",\"build_s\":" << buildS << "}";
+      << "\",\"lat\":" << point.m_lat << ",\"lon\":" << point.m_lon;
+    std::ostringstream arrivals;
+    arrivals.precision(9);
+    for (size_t k = 0; k < starts.size(); ++k)
+    {
+      RouterDelegate delegate((RoutingOptions()));
+      delegate.SetTimeout(120);
+      RoutesResult routes("", 0);
+      base::Timer timer;
+      auto const code =
+          router.CalculateRoute(Checkpoints(mercator::FromLatLon(starts[k]), mercator::FromLatLon(point)),
+                                m2::PointD::Zero(), false /* adjust */, false /* needAlternatives */, delegate, routes);
+      double const buildS = timer.ElapsedSeconds();
+      std::string status = "Unreachable";
+      std::string cls = "none";
+      double snapM = -1, lengthM = -1, timeS = -1;
+      ms::LatLon proj = point;
+      std::ostringstream tail;
+      tail.precision(9);
+      if ((code == RouterResultCode::NoError || code == RouterResultCode::HasWarnings) && routes.IsValid())
+      {
+        Route const route(routes.GetActive());
+        auto const & rs = route.GetRouteSegments();
+        // The route ends on fake segments from the projection on the last real road to the candidate.
+        size_t last = rs.size();
+        for (size_t i = rs.size(); i-- > 0;)
+        {
+          if (rs[i].GetSegment().IsRealSegment())
+          {
+            last = i;
+            cls = bench.GetType(rs[i].GetSegment());
+            proj = mercator::ToLatLon(rs[i].GetJunction().GetPoint());
+            snapM = ms::DistanceOnEarth(proj, point);
+            break;
+          }
+        }
+        // The last ~300 m driven before the projection, for the destination checks.
+        if (last < rs.size())
+        {
+          double driven = 0;
+          size_t first = last;
+          while (first > 0 && driven < 300)
+          {
+            driven +=
+                mercator::DistanceOnEarth(rs[first - 1].GetJunction().GetPoint(), rs[first].GetJunction().GetPoint());
+            --first;
+          }
+          for (size_t i = first; i <= last; ++i)
+          {
+            auto const ll = mercator::ToLatLon(rs[i].GetJunction().GetPoint());
+            tail << (i == first ? "" : ",") << "[" << ll.m_lat << "," << ll.m_lon << "]";
+          }
+        }
+        lengthM = route.GetTotalDistanceMeters();
+        timeS = route.GetTotalTimeSec();
+        status = snapM >= 0 && snapM <= FLAGS_reach_snap_m ? "Ok" : "TooFar";
+      }
+      if (k == 0)
+      {
+        o << ",\"code\":\"" << DebugPrint(code) << "\",\"status\":\"" << status << "\",\"snap_m\":" << snapM
+          << ",\"road\":\"" << cls << "\",\"length_m\":" << lengthM << ",\"time_s\":" << timeS
+          << ",\"build_s\":" << buildS;
+      }
+      arrivals << (k ? "," : "") << "{\"from\":[" << starts[k].m_lat << "," << starts[k].m_lon << "],\"status\":\""
+               << status << "\",\"snap_m\":" << snapM << ",\"road\":\"" << cls << "\",\"proj\":[" << proj.m_lat << ","
+               << proj.m_lon << "],\"length_m\":" << lengthM << ",\"time_s\":" << timeS << ",\"tail\":[" << tail.str()
+               << "]}";
+    }
+    o << ",\"arrivals\":[" << arrivals.str() << "]}";
     std::printf("%s\n", o.str().c_str());
     std::fflush(stdout);
   }

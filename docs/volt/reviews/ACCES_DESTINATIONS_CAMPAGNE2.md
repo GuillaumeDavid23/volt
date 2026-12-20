@@ -146,6 +146,34 @@ Avec le candidat rang 1 comme destination : 0,3 / 41,8 / 51,1 / 6,8 %.
 5. Corpus à confirmer sur le terrain pour les 16 aires d'autoroute (sens de
    circulation).
 
+## 8. Piste « parking client » (mesurée le 20/12 au soir)
+
+Règle fixée avant mesure (`access/parking_targets.py`) : pour un lieu dont l'arrivée
+reste sur la rue alors qu'un parking OSM public ou clients existe à ≤ 60 m du pin
+(626 lieux sur 3 054), viser soit le **centre** du parking le plus proche, soit sa
+**porte** : point où une voie automobile ouverte au public coupe le contour, le
+plus proche du pin (509 lieux en ont une dans OSM).
+
+| destination | corpus : entrée atteinte (82) | 3 054 lieux : parking atteint | « probable » |
+|---|---|---|---|
+| pin (référence) | 56 (68 %) | 36,2 % | 71,8 % |
+| centre du parking | 55 (67 %) | 56,6 % | 74,4 % |
+| **porte du parking**, sinon pin | **61 (74 %)** : 7 gagnés, 2 perdus | 52,9 % | 75,5 % |
+| porte, sinon centre | 61 (74 %) | 56,6 % | 76,4 % |
+
+Limite : pour 272 des 509 portes (53 %), la ligne arrivée → pin coupe une autre voie :
+c'est souvent une allée de service du même site, mais parfois le parking d'en face.
+N'utiliser la porte que s'il n'y a aucune coupure ramène le corpus à 57/82 : la
+coupure seule ne distingue pas les deux cas. La porte reste donc au niveau « accès
+probable », jamais « entrée vérifiée ».
+
+Licence : le parking et sa porte viennent d'OSM (ODbL). Une cible pré-calculée doit
+aller dans la couche séparée `places-osm-FR-xx`, pas dans le cœur Places.
+
+`attr.pin` (Places q3b) : sur le corpus, « probable » est juste dans 33 cas sur 42
+pour `lieu`, 3 sur 6 pour `douteuse`. L'échantillon est trop petit pour régler une
+règle ; ne pas calculer « probable » sur `rue`, `commune` ou `douteuse` reste prudent.
+
 ## Reproduire
 
 ```
@@ -154,6 +182,7 @@ volt_routing_bench --data_path=<cartes> --resources_path=<res> --reach=in.tsv --
 corpus_entrances.py --corpus corpus.tsv --verified corpus_verified.tsv --out corpus_entrances.tsv
 osm_poi_match.py --osm hdf.osm.pbf --places places.tsv --out osm_targets.tsv   # cible Organic Maps
 campaign2.py --runs out*.jsonl --pins pins.tsv --context ctx.pkl --entrances corpus_entrances.tsv --out res
+parking_targets.py --places res/places-ours.tsv --pins pins.tsv --context ctx.pkl --out parking.tsv
 ```
 Bancs lancés sous `faketime '2026-12-18 22:00:00'`. Résultats détaillés :
 `/mnt/project-files/places/access/maps-reach/campaign2/`.

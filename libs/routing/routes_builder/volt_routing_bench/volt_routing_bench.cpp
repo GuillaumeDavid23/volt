@@ -75,6 +75,8 @@ DEFINE_string(reach_from,
 DEFINE_double(reach_compass_m, 0.0,
               "If > 0, route to each candidate from 4 starts at this distance (N, E, S, W) instead of a town.");
 DEFINE_double(reach_snap_m, 150.0, "A candidate farther than this from the road it snaps to is TooFar.");
+DEFINE_string(dump_regions, "",
+              "Write every region of packed_polygons.bin to this TSV (id, rect, outlines in WGS84) and exit.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
 
 namespace
@@ -719,14 +721,49 @@ int RunReach(Bench & bench)
 #endif
 }  // namespace
 
+// One line per region: id, min lat, min lon, max lat, max lon, outlines ("lat,lon lat,lon|...").
+int DumpRegions(std::string const & path)
+{
+  auto const reader = storage::CountryInfoReader::CreateCountryInfoReader(GetPlatform());
+  std::ofstream out(path);
+  out << std::setprecision(7);
+  auto const & countries = reader->GetCountries();
+  for (size_t id = 0; id < countries.size(); ++id)
+  {
+    auto const & rect = countries[id].m_rect;
+    auto const lb = mercator::ToLatLon(rect.LeftBottom());
+    auto const rt = mercator::ToLatLon(rect.RightTop());
+    out << countries[id].m_countryId << '\t' << lb.m_lat << '\t' << lb.m_lon << '\t' << rt.m_lat << '\t' << rt.m_lon
+        << '\t';
+    bool firstRegion = true;
+    for (auto const & region : reader->LoadRegionsFromDisk(id))
+    {
+      if (!firstRegion)
+        out << '|';
+      firstRegion = false;
+      bool firstPoint = true;
+      region.ForEachPoint([&](m2::PointD const & pt)
+      {
+        auto const ll = mercator::ToLatLon(pt);
+        out << (firstPoint ? "" : " ") << ll.m_lat << ',' << ll.m_lon;
+        firstPoint = false;
+      });
+    }
+    out << '\n';
+  }
+  return 0;
+}
+
 int main(int argc, char ** argv)
 {
   gflags::ParseCommandLineFlags(&argc, &argv, true);
-  CHECK(!FLAGS_scenarios.empty() || !FLAGS_reach.empty(), ("--scenarios or --reach is required"));
   if (!FLAGS_data_path.empty())
     GetPlatform().SetWritableDirForTests(FLAGS_data_path);
   if (!FLAGS_resources_path.empty())
     GetPlatform().SetResourceDir(FLAGS_resources_path);
+  if (!FLAGS_dump_regions.empty())
+    return DumpRegions(FLAGS_dump_regions);
+  CHECK(!FLAGS_scenarios.empty() || !FLAGS_reach.empty(), ("--scenarios or --reach is required"));
 
 #ifndef VOLT_BASELINE
   auto const profile = volt::NavigationProfileFromString(FLAGS_profile);

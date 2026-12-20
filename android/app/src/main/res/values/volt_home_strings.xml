@@ -59,4 +59,5 @@
   <string name="volt_data_result">Catalog maps: %1$s. %2$d up to date, %3$d to download, %4$d waiting (Wi-Fi, space or app update).</string>
   <string name="volt_data_failed">Failed: %1$s. Installed data is kept.</string>
   <string name="volt_data_cancelled">Stopped. Installed data is kept.</string>
+  <string name="volt_data_unsigned">Unsigned catalog: accepted in a test build only.</string>
 </resources>

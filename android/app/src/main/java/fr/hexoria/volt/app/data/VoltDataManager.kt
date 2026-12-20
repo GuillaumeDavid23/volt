@@ -17,6 +17,7 @@ import fr.hexoria.volt.ev.packs.DataPackDevice
 import fr.hexoria.volt.ev.packs.DataPackInstaller
 import fr.hexoria.volt.ev.packs.DataPackManifest
 import fr.hexoria.volt.ev.packs.DataPackPlan
+import fr.hexoria.volt.ev.packs.Ed25519
 import fr.hexoria.volt.ev.packs.InstalledDataPack
 import java.io.File
 import java.io.IOException
@@ -43,6 +44,7 @@ object VoltDataManager {
     private const val READ_TIMEOUT_MS = 30_000
     private const val MAX_MANIFEST_BYTES = 4L * 1024 * 1024
     private val MAP_VERSION_DIR = Regex("^\\d{6}$")
+    private const val KEYS_DIR = "volt/data-keys"
 
     /** Snapshot delivered on the main thread. */
     data class State(
@@ -55,6 +57,8 @@ object VoltDataManager {
         val current: String? = null,
         val lastError: String? = null,
         val lastCancelled: Boolean = false,
+        /** Test build without a data key yet: the catalog was accepted unsigned (docs/volt/DATA_KEYS.md). */
+        val unsigned: Boolean = false,
     ) {
         val pending: List<DataPackAction.Download> get() = actions.filterIsInstance<DataPackAction.Download>()
     }
@@ -161,10 +165,15 @@ object VoltDataManager {
     }
 
     private fun plan(context: Context, url: String): State {
-        val catalog = DataCatalog.parse(String(fetch(url, null), Charsets.UTF_8), BuildConfig.DEBUG)
+        val keys = dataKeys(context)
+        val catalogBytes = fetch(url, null)
+        val unsigned = !checkSignature(catalogBytes, url, keys)
+        val catalog = DataCatalog.parse(String(catalogBytes, Charsets.UTF_8), BuildConfig.DEBUG)
         val regions = mapRegions()
         val manifests = catalog.manifestsFor(regions).map {
-            DataPackManifest.parse(String(fetch(it.url, it.sha256)), BuildConfig.DEBUG)
+            val bytes = fetch(it.url, it.sha256)
+            checkSignature(bytes, it.url, keys)
+            DataPackManifest.parse(String(bytes, Charsets.UTF_8), BuildConfig.DEBUG)
         }
         val installed = installed(context)
         val device = DataPackDevice(
@@ -178,7 +187,28 @@ object VoltDataManager {
             mapsVersion = catalog.maps?.version,
             actions = DataPackPlan.plan(manifests, regions, installed, device),
             unused = DataPackPlan.unused(manifests, regions, installed),
+            unsigned = unsigned,
         )
+    }
+
+    /** Public data keys shipped in the app (assets/volt/data-keys, one PEM file each): the current one and the next. */
+    private fun dataKeys(context: Context): List<ByteArray> =
+        context.assets.list(KEYS_DIR).orEmpty().filter { it.endsWith(".pub.pem") }.map { name ->
+            Ed25519.publicKeyFromPem(context.assets.open("$KEYS_DIR/$name").bufferedReader().use { it.readText() })
+        }
+
+    /**
+     * Checks `<url>.sig` against the shipped keys. Returns false only for a test build that has no key yet (the
+     * catalog is then marked unsigned); any other failure throws, and nothing from that document is used.
+     */
+    private fun checkSignature(bytes: ByteArray, url: String, keys: List<ByteArray>): Boolean {
+        if (keys.isEmpty()) {
+            ensure(BuildConfig.DEBUG) { "no data key in this build" }
+            return false
+        }
+        val signature = fetch("$url.sig", null)
+        ensure(keys.any { Ed25519.verify(it, bytes, signature) }) { "$url: bad signature" }
+        return true
     }
 
     private fun install(context: Context, planned: State): State {

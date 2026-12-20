@@ -218,3 +218,70 @@ def irve_stations(csv: str, bbox: tuple[float, float, float, float], out: str) -
         FROM p WHERE lat BETWEEN {ymin} AND {ymax} AND lon BETWEEN {xmin} AND {xmax} AND id_station_itinerance IS NOT NULL
         GROUP BY 1) TO '{out}' (FORMAT parquet)""")
     return {"stations": con.execute(f"SELECT count(*) FROM '{out}'").fetchone()[0]}
+
+
+# --- Annuaire de l'administration (service-public.fr) -------------------------------------------------------------
+# Licence Ouverte 2.0 (DILA). Only services with a public reception; the people attached to a service
+# (affectation_personne) are personal data and are never read.
+
+_ANNUAIRE_CAT = {
+    "mairie": "services.townhall", "mairie_mobile": None, "police_municipale": "services.police",
+    "gendarmerie": "services.police", "commissariat_police": "services.police",
+    **{k: "services.public_service" for k in (
+        "france_services", "france_travail", "cpam", "caf", "carsat", "msa", "sip", "sie", "tresorerie",
+        "sous_pref", "prefecture", "mission_locale", "point_justice", "mds", "pmi", "cio", "ccas",
+        "point_accueil_numerique", "maison_handicapees", "mda", "cij", "urssaf", "centre_impots_fonciers",
+        "pif", "prudhommes", "tribunal_judiciaire", "tgi", "ti")},
+}
+_DAYS = {"Lundi": "Mo", "Mardi": "Tu", "Mercredi": "We", "Jeudi": "Th", "Vendredi": "Fr", "Samedi": "Sa",
+         "Dimanche": "Su"}
+
+
+def annuaire_hours(raw: str | None) -> str | None:
+    """plage_ouverture JSON -> opening_hours. None when empty or when a range has a free-text comment (often an
+    exception we cannot read reliably): unknown stays unknown."""
+    if not raw:
+        return None
+    parts = []
+    for p in json.loads(raw):
+        if (p.get("commentaire") or "").strip():
+            return None
+        d1, d2 = _DAYS.get(p.get("nom_jour_debut")), _DAYS.get(p.get("nom_jour_fin") or p.get("nom_jour_debut"))
+        if not d1 or not d2:
+            return None
+        spans = [f"{p[f'valeur_heure_debut_{i}'][:5]}-{p[f'valeur_heure_fin_{i}'][:5]}" for i in (1, 2)
+                 if p.get(f"valeur_heure_debut_{i}") and p.get(f"valeur_heure_fin_{i}")]
+        if not spans:
+            return None
+        parts.append(f"{d1 if d1 == d2 else d1 + '-' + d2} {','.join(spans)}")
+    return "; ".join(parts) or None
+
+
+def annuaire(path: str, deps: list[str], out: str) -> dict:
+    """Export JSON of api-lannuaire-administration (records of the départements)."""
+    rows, skipped = [], 0
+    for d in json.load(open(path, encoding="utf-8")):
+        if not any(str(d.get("code_insee_commune") or "").startswith(x) for x in deps):
+            continue
+        pivot = json.loads(d["pivot"]) if d.get("pivot") else []
+        cat = _ANNUAIRE_CAT.get(pivot[0]["type_service_local"]) if pivot else None
+        addr = next((a for a in json.loads(d.get("adresse") or "[]") if a.get("latitude")), None)
+        if not cat or not addr:
+            skipped += 1
+            continue
+        tel = json.loads(d["telephone"])[0]["valeur"] if d.get("telephone") and json.loads(d["telephone"]) else None
+        web = json.loads(d["site_internet"])[0]["valeur"] if d.get("site_internet") and json.loads(
+            d["site_internet"]) else None
+        attrs = {"service_type": pivot[0]["type_service_local"]}
+        oh = annuaire_hours(d.get("plage_ouverture"))
+        if oh:
+            attrs["opening_hours"] = oh
+        rows.append(dict(
+            src="annuaire", src_id=f"spl:{d['id']}", license="etalab-2.0", name=d["nom"], brand=None, cat=cat,
+            lat=float(addr["latitude"]), lon=float(addr["longitude"]), street=addr.get("numero_voie") or None,
+            postcode=addr.get("code_postal"), city=addr.get("nom_commune"), citycode=d.get("code_insee_commune"),
+            phone=phone_e164(tel) if tel else None, website=web, status="open",
+            updated=_ts(d.get("date_modification_datetime")), provider="service-public.fr",
+            attrs=json.dumps(attrs, ensure_ascii=False)))
+    write_obs(rows, out)
+    return {"kept": len(rows), "skipped": skipped, "with_hours": sum('"opening_hours"' in r["attrs"] for r in rows)}

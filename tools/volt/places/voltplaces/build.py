@@ -28,10 +28,10 @@ ZONE_MWM = {  # owned by the Maps workstream (zones.json); copied here until tha
     "FR-60": ["France_Picardy_Oise"], "FR-02": ["France_Picardy_Aisne"],
     "FR-76": ["France_Upper Normandy"],
 }
-SRC_RANK = {"overture": 0, "fuel": 1, "sirene": 2, "osm": 3}
+SRC_RANK = {"overture": 0, "annuaire": 1, "fuel": 1, "sirene": 2, "osm": 3}
 
 
-def load_obs(work: str, names=("overture", "sirene", "fuel")) -> list[dict]:
+def load_obs(work: str, names=("overture", "sirene", "fuel", "annuaire")) -> list[dict]:
     con = duckdb.connect()
     con.execute("LOAD spatial")
     parts = [f"SELECT * FROM '{work}/obs_{n}.parquet'" for n in names if os.path.exists(f"{work}/obs_{n}.parquet")]
@@ -72,6 +72,7 @@ def canonical(recs: list[dict]) -> dict | None:
     ov = sorted(by["overture"], key=lambda r: -(r["conf"] or 0))
     si = by["sirene"]
     fu = by["fuel"]
+    an = by["annuaire"]
     si_open = [r for r in si if r["status"] == "open"]
     si_closed = [r for r in si if r["status"] == "closed"]
     ov_open = [r for r in ov if r["status"] in ("open", None)]
@@ -79,7 +80,7 @@ def canonical(recs: list[dict]) -> dict | None:
     ov_temp = [r for r in ov if r["status"] == "temp_closed"]
     best_ov = ov_open[0] if ov_open else (ov[0] if ov else None)
     conf_ov = best_ov["conf"] if best_ov and best_ov["conf"] is not None else None
-    official = bool(si_open or fu)
+    official = bool(si_open or fu or an)
 
     # Publication filter: an official registry confirms it, or Overture is confident and not a bare business register.
     providers = set("+".join(r["provider"] or "" for r in ov).split("+")) - {""}
@@ -89,7 +90,7 @@ def canonical(recs: list[dict]) -> dict | None:
         if conf_ov is None or conf_ov < 0.5 or providers == {"BrightQuery"} and conf_ov < 0.8:
             return None
     # Status: a contradiction is shown as "possibly closed", never resolved silently.
-    if ov_open or si_open or fu:
+    if ov_open or si_open or fu or an:
         if (si_closed and not si_open) or (ov_closed and not ov_open):
             status = "uncertain"
         elif ov_temp and not ov_open:
@@ -99,8 +100,8 @@ def canonical(recs: list[dict]) -> dict | None:
     else:
         return None  # every source says closed
 
-    main = best_ov or (si_open[0] if si_open else None) or (fu[0] if fu else None)
-    name = (best_ov or {}).get("name") or (si_open[0]["name"] if si_open else None)
+    main = best_ov or (an[0] if an else None) or (si_open[0] if si_open else None) or (fu[0] if fu else None)
+    name = (best_ov or {}).get("name") or (an[0]["name"] if an else None) or (si_open[0]["name"] if si_open else None)
     brand = Counter(r["brand"] for r in recs if r.get("brand")).most_common(1)
     brand = brand[0][0] if brand else None
     generic_name = False
@@ -109,13 +110,17 @@ def canonical(recs: list[dict]) -> dict | None:
     if not name:
         name, generic_name = categories()[main["cat"]].labels["fr"], True
     cat = (best_ov or {}).get("cat") or (si_open[0]["cat"] if si_open else None) or main["cat"]
+    if an:
+        cat = an[0]["cat"]  # the official directory knows what the service is
     if fu:
         cat = "mobility.fuel"
-    # Position: Overture (shop pin) > fuel registry > SIRENE (geocoded address).
-    pos = best_ov or (fu[0] if fu else None) or si_open[0]
+    # Position: Overture (shop pin) > fuel registry > public directory > SIRENE (geocoded address).
+    pos = best_ov or (fu[0] if fu else None) or (an[0] if an else None) or si_open[0]
     sir = (si_open or si or [None])[0]
-    street = (sir or {}).get("street") or (best_ov or {}).get("street") or (fu[0]["street"] if fu else None)
-    postcode = (sir or {}).get("postcode") or (fu[0]["postcode"] if fu else None) or (best_ov or {}).get("postcode")
+    street = ((sir or {}).get("street") or (an[0]["street"] if an else None) or (best_ov or {}).get("street")
+              or (fu[0]["street"] if fu else None))
+    postcode = ((sir or {}).get("postcode") or (an[0]["postcode"] if an else None)
+                or (fu[0]["postcode"] if fu else None) or (best_ov or {}).get("postcode"))
     citycode = (sir or {}).get("citycode") or pos.get("citycode_geo")
     city = pos.get("city_geo") or (sir or {}).get("city") or (best_ov or {}).get("city")
     zone = f"FR-{citycode[:2]}" if citycode and not citycode.startswith("97") else f"FR-{pos['dep']}"
@@ -131,17 +136,20 @@ def canonical(recs: list[dict]) -> dict | None:
         for k, v in json.loads(r["attrs"] or "{}").items():
             if k not in attrs and v not in (None, "", []):
                 attrs[k], attr_src[k] = v, r["src"]
-    phone = next((r["phone"] for r in ov if r.get("phone")), None)
-    website = next((r["website"] for r in ov if r.get("website")), None)
+    phone = next((r["phone"] for r in [*an, *ov] if r.get("phone")), None)
+    website = next((r["website"] for r in [*ov, *an] if r.get("website")), None)
     updated = max((r["updated"] or 0 for r in recs), default=0) or None
     # Confidence 0..1: Overture's own score, raised by official confirmation, lowered by contradictions.
     conf = conf_ov if conf_ov is not None else 0.6
     if si_open:
         conf = max(conf, 0.75) + 0.1
-    if fu:
+    if fu or an:
         conf = max(conf, 0.85)
     if len(providers - {"BrightQuery"}) >= 2:
         conf += 0.05
+    if providers == {"Foursquare"} and not official:
+        # Foursquare-only records are often stale (study of 16/12: most never updated since 2020-2022)
+        conf = min(conf, 0.55)
     if status == "uncertain":
         conf -= 0.3
     conf = round(min(max(conf, 0.0), 1.0), 2)
@@ -157,6 +165,8 @@ def canonical(recs: list[dict]) -> dict | None:
         srcnames.append("Sirene")
     if fu:
         srcnames.append("Prix des carburants")
+    if an:
+        srcnames.append("Annuaire service-public")
     cities = []
     for c in [city, (sir or {}).get("city"), *(r.get("city") for r in recs), *(r.get("city_geo") for r in recs)]:
         if c and c not in cities:

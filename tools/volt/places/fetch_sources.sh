@@ -3,13 +3,14 @@
 # Usage: fetch_sources.sh RAW OVERTURE_RELEASE "XMIN YMIN XMAX YMAX" OSM_EXTRACT...
 #   OSM_EXTRACT: paths under download.openstreetmap.fr/extracts/europe/france/, e.g.
 #                picardie/somme nord_pas_de_calais/pas_de_calais
-# Env: ADMIN_EXPRESS_URL  IGN ADMIN EXPRESS COG CARTO GPKG .7z on data.geopf.fr (yearly; copy the link of the
+# Env: DEPS  département codes for the directory export (default "80 62")
+#      ADMIN_EXPRESS_URL  IGN ADMIN EXPRESS COG CARTO GPKG .7z on data.geopf.fr (yearly; copy the link of the
 #                         current edition from geoservices.ign.fr/adminexpress, Licence Ouverte 2.0).
 # data.gouv.fr hosts drop long connections: every download is resumable and retried (--http1.1 -C -).
 set -euo pipefail
 RAW=$1; RELEASE=$2; BBOX=$3; shift 3
 HERE=$(cd "$(dirname "$0")" && pwd)
-mkdir -p "$RAW"/{admin,overture,sirene,fuel,irve,osm}
+mkdir -p "$RAW"/{admin,overture,sirene,fuel,annuaire,irve,osm}
 
 get() { # out url
   for _ in $(seq 1 60); do
@@ -44,6 +45,13 @@ get "$RAW/irve/irve_statique.csv" "$IRVE"
 
 # Fuel prices instant flow v2 (every 10 min; positions, services, opening hours)
 get "$RAW/fuel/flux.json" "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/exports/json"
+
+# Annuaire de l'administration (service-public.fr, Licence Ouverte 2.0): public services of the départements, without
+# the people attached to them. DEPS: space-separated département codes (default: 80 62).
+W=$(for d in ${DEPS:-80 62}; do printf 'startswith(code_insee_commune,"%s") or ' "$d"; done | sed 's/ or $//')
+get "$RAW/annuaire/annuaire.json" "https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/json?$(python3 -c "
+import sys, urllib.parse
+print(urllib.parse.urlencode({'where': sys.argv[1], 'select': 'id,nom,pivot,type_organisme,categorie,adresse,plage_ouverture,telephone,site_internet,code_insee_commune,date_modification_datetime,siret'}))" "$W")"
 
 # IGN communes
 [ -n "${ADMIN_EXPRESS_URL:-}" ] && get "$RAW/admin/ae.7z" "$ADMIN_EXPRESS_URL" && (cd "$RAW/admin" && python3 -c "

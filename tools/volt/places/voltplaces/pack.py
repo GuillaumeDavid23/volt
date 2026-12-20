@@ -32,7 +32,7 @@ F_OSM_ONLY = 256        # places-osm file: known only from OpenStreetMap
 
 CORE_LICENSE = "cdla-permissive-2.0 AND apache-2.0 AND etalab-2.0"
 CORE_ATTRIBUTION = ("© Overture Maps Foundation (overturemaps.org/attribution) · Source : INSEE, base Sirene · "
-                    "Ministère de l'Économie, prix des carburants · transport.data.gouv.fr, IRVE")
+                    "Ministère de l'Économie, prix des carburants · transport.data.gouv.fr, IRVE · DILA, annuaire service-public.fr")
 OSM_ATTRIBUTION = "© les contributeurs d'OpenStreetMap, ODbL 1.0"
 
 _DDL = """
@@ -148,7 +148,7 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
         for k in p["keys"]:
             ns, _, v = k.partition(":")
             db.execute("INSERT INTO ref VALUES (?,?,?)", (pid, ns, v))
-            src = {"ovt": "overture", "siret": "sirene", "fuel": "prix-carburants"}.get(ns, ns)
+            src = {"ovt": "overture", "siret": "sirene", "fuel": "prix-carburants", "spl": "annuaire"}.get(ns, ns)
             db.execute("INSERT INTO source VALUES (?,?,?,?,?)", (pid, src, v, None, p.get("updated")))
         for k, v in (p.get("attrs") or {}).items():
             if k in ("naf", "geo_quality", "state_since"):
@@ -189,7 +189,9 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
          "attribution": "© Overture Maps Foundation"},
         {"name": "Base Sirene (INSEE)", "license": "Licence Ouverte 2.0", "attribution": "Source : INSEE, base Sirene"},
         {"name": "Prix des carburants", "license": "Licence Ouverte 2.0", "attribution": "Ministère de l'Économie"},
-        {"name": "IRVE consolidée", "license": "Licence Ouverte 2.0", "attribution": "transport.data.gouv.fr"}])
+        {"name": "IRVE consolidée", "license": "Licence Ouverte 2.0", "attribution": "transport.data.gouv.fr"},
+        {"name": "Annuaire de l'administration", "license": "Licence Ouverte 2.0",
+         "attribution": "DILA, service-public.fr"}])
     size = _finish(db, path)
     return {"places": len(places), "bytes": size, "seconds": round(time.time() - t0, 1),
             "by_category": dict(sorted(((k, v) for k, v in counts.items() if not k.startswith("_")),

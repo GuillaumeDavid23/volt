@@ -38,3 +38,17 @@ class HoursTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnnuaireHoursTest(unittest.TestCase):
+    def test_ranges_and_comment(self):
+        import json
+
+        from voltplaces.sources import annuaire_hours
+        p = {"nom_jour_debut": "Lundi", "nom_jour_fin": "Jeudi", "valeur_heure_debut_1": "09:00:00",
+             "valeur_heure_fin_1": "12:00:00", "valeur_heure_debut_2": "14:00:00", "valeur_heure_fin_2": "17:00:00",
+             "commentaire": ""}
+        self.assertEqual(annuaire_hours(json.dumps([p])), "Mo-Th 09:00-12:00,14:00-17:00")
+        # A free-text exception cannot be read reliably: unknown, not guessed.
+        self.assertIsNone(annuaire_hours(json.dumps([dict(p, commentaire="fermé pendant les vacances")])))
+        self.assertIsNone(annuaire_hours(None))

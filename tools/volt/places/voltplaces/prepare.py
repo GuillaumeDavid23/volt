@@ -7,6 +7,7 @@ RAW layout (as written by fetch_sources.sh):
   overture/places.parquet     Overture places of the bbox (extract_overture.py)
   sirene/{etab,geoloc,ul}.parquet
   fuel/flux.json              prix-carburants instant flow
+  annuaire/annuaire.json      service-public.fr directory export of the départements
   irve/irve_statique.csv      consolidated IRVE
   osm/*.osm.pbf               départements of the zone and their neighbours (border places)
 WORK gets: communes.parquet, commune_names.parquet, obs_{overture,sirene,fuel}.parquet, irve_stations.parquet,
@@ -24,7 +25,7 @@ import duckdb
 
 from . import osm, sources
 
-STEPS = ("admin", "overture", "sirene", "fuel", "irve", "osm")
+STEPS = ("admin", "overture", "sirene", "fuel", "annuaire", "irve", "osm")
 
 
 def admin(gpkg: str, work: str) -> dict:
@@ -76,6 +77,8 @@ def main(argv=None) -> int:
                                       f"{raw}/sirene/ul.parquet", deps, f"{work}/obs_sirene.parquet")
         elif s == "fuel":
             stats[s] = sources.fuel(f"{raw}/fuel/flux.json", deps, f"{work}/obs_fuel.parquet")
+        elif s == "annuaire":
+            stats[s] = sources.annuaire(f"{raw}/annuaire/annuaire.json", deps, f"{work}/obs_annuaire.parquet")
         elif s == "irve":
             stats[s] = sources.irve_stations(f"{raw}/irve/irve_statique.csv",
                                              tuple(map(float, a.bbox.split(","))), f"{work}/irve_stations.parquet")

@@ -16,6 +16,7 @@ tout service propriétaire (conditions d'utilisation et droit des bases de donn�
 | SIRENE établissements (stock 01/12/2026) + géolocalisation INSEE (11/2026) | Licence Ouverte 2.0 (Etalab) | stock mensuel, API quotidienne | 156 845 établissements retenus avant filtre (115 917 ouverts, 40 936 fermés) | Lambert 93 de l'adresse, qualité variable | non | existence officielle, fermetures, enseignes, exploitant (franchises) |
 | Prix des carburants (flux instantané v2) | Licence Ouverte 2.0 | toutes les 10 min | 973 stations | point déclaré par la station | oui (par jour, souvent partiel) | stations, carburants, services, horaires ; prix = dynamique, hors packs |
 | IRVE consolidée (transport.data.gouv.fr, 20/12) | Licence Ouverte 2.0 | consolidation quotidienne | stations du rectangle 80/62 | point déclaré | champ libre, rarement exploitable | **lien seulement** (`charger_link`) ; le flux `chargers` reste celui du fil Application |
+| Annuaire de l'administration (service-public.fr, export du 20/12) | Licence Ouverte 2.0 (DILA) | mise à jour continue | 3 231 services, 2 809 retenus (mairies, police, gendarmerie, France services, CAF, CPAM, trésoreries…), 1 815 avec horaires lisibles | adresse géocodée | oui (plages par jour ; ignorées si un commentaire libre les accompagne) | existence officielle, horaires, téléphones des services publics ; les agents nommés ne sont jamais lus |
 | IGN ADMIN EXPRESS COG CARTO 2026 | Licence Ouverte 2.0 | annuelle (+ mises à jour) | toutes les communes et communes déléguées | polygones | - | découpage par département, pivot commune de la recherche (Hesdin dans Hesdin-la-Forêt) |
 | OpenStreetMap (Geofabrik / openstreetmap.fr, 20/12) | **ODbL 1.0** | quotidienne | 36 072 POI, 10 822 rapprochés d'un lieu du cœur, 25 250 OSM seulement | nœuds, polygones, entrées, parkings, voirie | oui (`opening_hours`) | **fichier séparé `places-osm`** : horaires, accès voiture, POI absents ailleurs |
 
@@ -23,7 +24,6 @@ tout service propriétaire (conditions d'utilisation et droit des bases de donn�
 
 | Source | Licence | Intérêt | Point bloquant |
 |---|---|---|---|
-| Annuaire de l'administration (service-public.fr, API Annuaire) | Licence Ouverte 2.0 | mairies, La Poste partenaires, France services, CAF, préfectures, avec horaires et accessibilité | aucun ; prochain lot |
 | Base permanente des équipements (BPE, INSEE) | Licence Ouverte 2.0 | couverture exhaustive santé, enseignement, sport, commerces par grandes familles, géolocalisés | annuelle, pas de noms pour beaucoup d'équipements : sert à vérifier une couverture, pas à nommer |
 | DATAtourisme | Licence Ouverte 2.0 (annoncée par le producteur, à confirmer fichier par fichier) | restaurants, hôtels, sites touristiques, horaires d'ouverture, accessibilité | téléchargement par flux après création d'un compte diffuseur gratuit : à faire avec Guillaume (compte nominatif) |
 | La Poste : points de contact et horaires | à confirmer | bureaux, relais, horaires détaillés | serveur datanova injoignable depuis le conteneur le 20/12 |

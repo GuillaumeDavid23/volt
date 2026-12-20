@@ -18,7 +18,7 @@ from collections import defaultdict
 from .taxonomy import categories
 from .text import core_tokens, fold, name_similarity, web_host
 
-MAX_DIST_M = {"overture": 120.0, "sirene": 200.0, "fuel": 150.0, "osm": 120.0}
+MAX_DIST_M = {"overture": 120.0, "sirene": 200.0, "fuel": 150.0, "annuaire": 150.0, "osm": 120.0}
 FUEL_DIST_M = 150.0
 THRESHOLD = 0.62
 CHAIN_DIST_M = 500.0
@@ -141,7 +141,7 @@ def cluster(records: list[dict]) -> list[list[int]]:
                 if j <= i:
                     continue
                 a, b = sub[i], sub[j]
-                if a["src"] == b["src"] == "sirene":
+                if a["src"] == b["src"] and a["src"] in ("sirene", "annuaire"):
                     continue
                 s = pair_score(a, b)
                 if s is None and not (a["src"] == b["src"] == "overture"):

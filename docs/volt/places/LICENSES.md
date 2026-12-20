@@ -8,7 +8,7 @@ avis juridique ; les points marqués « à confirmer » doivent l'être avant la
 
 | Fichier | Contenu | Licence du fichier | Attribution affichée |
 |---|---|---|---|
-| `places-<zone>.sqlite.gz` (type `places`) | Overture, SIRENE, prix-carburants, liens IRVE, communes IGN | `cdla-permissive-2.0 AND apache-2.0 AND etalab-2.0` (champ `meta.license`) | « Overture Maps Foundation ; Foursquare ; INSEE SIRENE ; ministère de l'Économie (prix des carburants) ; IGN ADMIN EXPRESS ; IRVE data.gouv.fr » (champ `meta.attribution`) |
+| `places-<zone>.sqlite.gz` (type `places`) | Overture, SIRENE, prix-carburants, annuaire service-public, liens IRVE, communes IGN | `cdla-permissive-2.0 AND apache-2.0 AND etalab-2.0` (champ `meta.license`) | « Overture Maps Foundation ; Foursquare ; INSEE SIRENE ; ministère de l'Économie (prix des carburants) ; IGN ADMIN EXPRESS ; IRVE data.gouv.fr » (champ `meta.attribution`) |
 | `places-osm-<zone>.sqlite.gz` (type `places-osm`) | POI, horaires et points d'accès issus d'OpenStreetMap, liens vers les lieux du cœur | **ODbL 1.0** (`meta.license = odbl-1.0`) | « © les contributeurs d'OpenStreetMap, ODbL » avec lien vers openstreetmap.org/copyright |
 
 Aucune donnée OSM n'entre dans le fichier `places` : ni nom, ni position, ni horaire. Le rapprochement OSM ↔ lieu
@@ -24,7 +24,7 @@ licence et de copyright (NOTICE) avec les données redistribuées.
 
 **CC0 (AllThePlaces dans Overture).** Aucune obligation ; l'attribution est faite par courtoisie.
 
-**Licence Ouverte 2.0 (SIRENE, prix-carburants, IRVE, IGN, annuaire, BPE).** Usage commercial permis ;
+**Licence Ouverte 2.0 (SIRENE, prix-carburants, IRVE, IGN, annuaire service-public, BPE).** Usage commercial permis ;
 mentionner la source et la date de dernière mise à jour. Elle est compatible avec CC-BY et l'OGL. SIRENE ajoute
 une règle propre : ne jamais publier un établissement non diffusible (respectée par le filtre, voir
 [SOURCES.md](SOURCES.md) §4), et respecter le droit d'opposition à la prospection, sans objet ici.

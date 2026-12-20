@@ -118,6 +118,7 @@ Le seul calage (P₀) utilise le WLTP officiel. Les trajets de Guillaume n'ont s
 
 - Preuve choisie selon son bruit : niveau OBD2 fin (e-208) > compteur U × I à faible incertitude > niveau entier ou saisi.
 - Arrivée affichée stable (bande morte 0,6 point), état « arrivée basse » sans clignotement.
+- Niveau en demi-points lu souvent (Kona) : la baisse est comptée entre deux changements de niveau, pas depuis le début de la fenêtre (qui tombe n'importe où dans une marche). Défaut trouvé par la campagne émulateur de la nuit (arrivée Kona sautant jusqu'à 7 points au simulateur) ; test `InTripQuantizedTest` : écart < 0,6 point au lieu de 2.
 - Alertes de recharge : réarmement et écart minimal existants (5 min, 60 s) ; aucun arrêt modifié automatiquement en roulant.
 - **Fourchette** : non affichée. Une plage « 23 % (20-26 %) » laisserait croire à une incertitude calibrée ; les parts actuelles sont des choix. À réexaminer après une dizaine de trajets mesurés.
 

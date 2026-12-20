@@ -36,15 +36,25 @@ def meta_of(gz_path):
                 tmp.write(chunk)
         tmp.flush()
         db = sqlite3.connect(f"file:{tmp.name}?mode=ro", uri=True)
-        meta = {k: json.loads(v) for k, v in db.execute("SELECT key, value FROM meta")}
+        meta = {k: json_or_text(v) for k, v in db.execute("SELECT key, value FROM meta")}
         db.close()
     return meta
+
+
+def json_or_text(value):
+    """Places packs store JSON values in meta, the national index and address packs plain text."""
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError):
+        return value
 
 
 DEFAULT_LICENSES = {
     "addresses": ("etalab-2.0", "Base Adresse Nationale (IGN, DGFiP, collectivités)"),
     "chargers": ("etalab-2.0", "Base nationale des IRVE (data.gouv.fr)"),
     "places-osm": ("odbl-1.0", "© les contributeurs d'OpenStreetMap"),
+    # National index (communes, postcodes, brands): its attribution comes from its meta.
+    "places-index": ("etalab-2.0 AND apache-2.0", None),
 }
 # A companion file is useless without its core pack: installed and removed with it.
 REQUIRES = {"places-osm": "places"}
@@ -53,7 +63,7 @@ ZONE = re.compile(r"^[A-Z]{2}(-[A-Z0-9]{1,3})?$")
 
 def zones_of(meta, path):
     """ISO zones of a pack: meta "zones" (comma list), else its region; the Alpha 5 BAN pack says FR-80-62."""
-    raw = meta.get("zones") or meta["region"]
+    raw = meta.get("zones") or meta.get("region") or meta["country"]
     if isinstance(raw, list):  # Places packs write a JSON list.
         raw = ",".join(raw)
     zones = raw.split(",") if "," in raw else raw.split("+")
@@ -73,7 +83,8 @@ def entry(path, base_url, mwm_of):
     if not source_date:
         sys.exit(f"{path}: no source_date nor generated in meta")
     zones = zones_of(meta, path)
-    mwm = sorted({m for z in zones for m in mwm_of.get(z, [])})
+    # A country-wide file (the national index, zone "FR") covers every map region of the country's zones.
+    mwm = sorted({m for z in zones for k, ms in mwm_of.items() if k == z or k.startswith(z + "-") for m in ms})
     if not mwm:
         sys.exit(f"{path}: zones {zones} have no map region in the zones table")
     license_id, attribution = DEFAULT_LICENSES.get(kind, (None, None))

@@ -34,6 +34,14 @@ Reste à faire : branchement de l'écran « Cartes et données » (date par type
 hébergement `/packs/` (accord requis), signature du manifeste à aligner sur celle des mises à jour
 ([UPDATES.md](UPDATES.md)) avant toute diffusion hors des testeurs.
 
+## Index national (`places-index-FR`, Alpha 5)
+
+Fichier du pipeline Places (`docs/volt/places/NATIONAL_INDEX.md`) : communes, communes déléguées, départements, régions, codes postaux, enseignes et catégories, sans aucune carte détaillée. Le moteur (`libs/search/volt/national_index.*`) s'en sert pour choisir les cartes à fouiller (« carrefour roy » → Royan, Roye) et l'app pour proposer la carte d'une commune trouvée mais non téléchargée (`VoltMissingMapBar`).
+
+- Embarqué dans l'APK : `assets/volt/places-index-FR.sqlite.gz` + `places-index-FR.version` (date de génération). Au démarrage, `VoltPlacesStore` le copie dans `files/places/places-index-FR.sqlite` sauf si le téléphone en a déjà un aussi récent (`BundledPack.shouldInstall`).
+- Mis à jour sans nouvelle APK : entrée `kind: places-index`, id `places-index/FR`, zone `FR` du manifeste du pays ; `make_manifest.py` lui donne toutes les régions de carte du pays, donc tout utilisateur d'une carte française reçoit la mise à jour. Une copie téléchargée plus récente n'est jamais écrasée par celle de l'APK.
+- Licences : etalab-2.0 (IGN ADMIN EXPRESS, base officielle des codes postaux de La Poste) et Apache-2.0 (enseignes) ; pas d'ODbL. Attribution dans `assets/volt/places-index-FR_LICENSES.txt` et la table `meta`.
+
 ## Essai local (campagne émulateur)
 
 `tools/volt/packs/local_catalog.sh <zones.json> <pack.sqlite.gz>…` construit un manifeste FR et un catalogue (cartes

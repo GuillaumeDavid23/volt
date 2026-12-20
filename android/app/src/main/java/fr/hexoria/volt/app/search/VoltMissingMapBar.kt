@@ -1,0 +1,103 @@
+package fr.hexoria.volt.app.search
+
+import android.content.Context
+import android.util.AttributeSet
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.isVisible
+import app.organicmaps.R
+import app.organicmaps.downloader.MapManagerHelper
+import app.organicmaps.sdk.downloader.CountryItem
+import app.organicmaps.sdk.downloader.MapManager
+import app.organicmaps.sdk.search.PlacesPacks
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
+import java.util.concurrent.Executors
+
+/**
+ * Shown under the results when the query names a town (national index, `places-index-FR`) whose map is not on the
+ * phone: "Hesdin-la-Forêt (62) is on the Pas-de-Calais map, not downloaded". The town is found without its map;
+ * its shops and addresses need the map, which the button downloads.
+ */
+class VoltMissingMapBar @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    LinearLayout(context, attrs) {
+    private val text = TextView(context)
+    private val download = MaterialButton(context)
+    private var query: String? = null
+    private var countryId: String? = null
+
+    /** Called with the bar's height when it shows or hides, to keep the last results above it. */
+    var onShown: ((Int) -> Unit)? = null
+
+    init {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        val pad = resources.getDimensionPixelSize(R.dimen.margin_base)
+        setPadding(pad, pad / 2, pad / 2, pad / 2)
+        setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer))
+        text.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
+        addView(text, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        download.setText(R.string.volt_a5_search_missing_map_download)
+        addView(download, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        download.setOnClickListener {
+            countryId?.let { id -> MapManagerHelper.warn3gAndDownload(context, id) { hide() } }
+        }
+        isVisible = false
+    }
+
+    /** Looks the query up off the main thread; a newer query cancels the answer of an older one. */
+    fun update(query: String?) {
+        this.query = query
+        if (query.isNullOrBlank()) {
+            hide()
+            return
+        }
+        WORKER.execute {
+            val missing = find(query)
+            post { if (this.query == query) show(missing) }
+        }
+    }
+
+    private fun show(missing: Missing?) {
+        if (missing == null) {
+            hide()
+            return
+        }
+        countryId = missing.countryId
+        text.text = context.getString(R.string.volt_a5_search_missing_map, missing.town, missing.map)
+        isVisible = true
+        post { onShown?.invoke(height) }
+    }
+
+    private fun hide() {
+        countryId = null
+        if (!isVisible) return
+        isVisible = false
+        onShown?.invoke(0)
+    }
+
+    private data class Missing(val town: String, val countryId: String, val map: String)
+
+    private companion object {
+        val WORKER = Executors.newSingleThreadExecutor { r -> Thread(r, "VoltMissingMap") }
+
+        fun find(query: String): Missing? {
+            // The first town named that lies on a map decides: if its map is here (or coming), the search covers it.
+            val town = PlacesPacks.nativeAreasEndingQuery(query, 3).asSequence()
+                .map { it.split(PlacesPacks.FIELD_SEPARATOR) }
+                .mapNotNull { f ->
+                    val lat = f.getOrNull(2)?.toDoubleOrNull()
+                    val lon = f.getOrNull(3)?.toDoubleOrNull()
+                    val id = if (lat != null && lon != null) MapManager.nativeFindCountry(lat, lon) else null
+                    id?.let { f to it }
+                }
+                .firstOrNull() ?: return null
+            val (f, id) = town
+            val status = MapManager.nativeGetStatus(id)
+            if (status != CountryItem.STATUS_DOWNLOADABLE && status != CountryItem.STATUS_FAILED) return null
+            val name = if (f[1].isEmpty()) f[0] else "${f[0]} (${f[1]})"
+            return Missing(name, id, MapManager.nativeGetName(id))
+        }
+    }
+}

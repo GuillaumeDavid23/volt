@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.search.PlacesPacks
+import app.organicmaps.sdk.util.log.Logger
+import fr.hexoria.volt.ev.packs.BundledPack
+import fr.hexoria.volt.ev.packs.InstalledDataPack
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
@@ -12,8 +15,9 @@ import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
 /**
- * A Places or address pack on this phone, as described by the core (see [PlacesPacks]). [date] is the
- * generation date of a Places pack and the source batch date of an address pack.
+ * A data pack on this phone, as described by the core (see [PlacesPacks]). [generated] is the generation date of a
+ * Places pack or of the national index, and the source batch date of an address pack. [kind] is the meta kind
+ * (places, places-osm, addresses, places-index), the first part of its manifest id.
  */
 data class PlacesPackInfo(
     val region: String,
@@ -21,13 +25,21 @@ data class PlacesPackInfo(
     val generated: String,
     val attribution: String,
     val path: String,
-    val isAddresses: Boolean = false,
+    val kind: String = "places",
 ) {
+    val isAddresses: Boolean get() = kind == "addresses"
+
+    /** The national index (communes, postcodes), shipped in the APK: not a pack the user manages. */
+    val isNationalIndex: Boolean get() = kind == "places-index"
+
+    /** Manifest id, also the name of the installed file (DataPackEntry.fileName). */
+    val id: String get() = InstalledDataPack.idOf(kind, region)
+
     companion object {
         fun parse(description: String): PlacesPackInfo? {
             val f = description.split(PlacesPacks.FIELD_SEPARATOR)
             if (f.size < 5) return null
-            return PlacesPackInfo(f[0], f[1].toIntOrNull() ?: 0, f[2], f[3], f[4], f.getOrNull(5) == "addresses")
+            return PlacesPackInfo(f[0], f[1].toIntOrNull() ?: 0, f[2], f[3], f[4], f.getOrNull(5) ?: "places")
         }
     }
 }
@@ -38,6 +50,10 @@ data class PlacesPackInfo(
  */
 object VoltPlacesStore {
     const val KEY_ENABLED = "volt_places_enabled"
+    private const val TAG = "VoltPlaces"
+    private const val BUNDLED_INDEX = "volt/places-index-FR.sqlite.gz"
+    private const val BUNDLED_INDEX_VERSION = "volt/places-index-FR.version"
+    private const val BUNDLED_INDEX_FILE = "places-index-FR.sqlite"
     private val REGION = Regex("[A-Z0-9-]{2,16}")
 
     fun dir(context: Context): File = File(context.filesDir, "places").apply { mkdirs() }
@@ -54,7 +70,39 @@ object VoltPlacesStore {
     @JvmStatic
     fun loadInBackground(context: Context) {
         val app = context.applicationContext
-        Thread({ reload(app) }, "VoltPlaces").start()
+        Thread({
+            installBundledIndex(app)
+            reload(app)
+        }, "VoltPlaces").start()
+    }
+
+    /**
+     * Copies the national index shipped in the APK (assets/volt) unless the phone has one as recent, downloaded
+     * through the data manifest (kind places-index): the index is updated without a new APK.
+     */
+    @Synchronized
+    private fun installBundledIndex(context: Context) {
+        val bundled = try {
+            context.assets.open(BUNDLED_INDEX_VERSION).bufferedReader().use { it.readText().trim() }
+        } catch (_: IOException) {
+            return
+        }
+        val target = File(dir(context), BUNDLED_INDEX_FILE)
+        val current = target.takeIf { it.exists() }
+            ?.let { PlacesPacks.nativeInspect(it.absolutePath) }
+            ?.let(PlacesPackInfo::parse)
+            ?.generated
+        if (!BundledPack.shouldInstall(current, bundled)) return
+        val tmp = File(dir(context), "index.tmp")
+        try {
+            GZIPInputStream(context.assets.open(BUNDLED_INDEX)).use { src -> tmp.outputStream().use { src.copyTo(it) } }
+            checkIo(tmp.renameTo(target)) { "Cannot store the national index" }
+            Logger.i(TAG, "National index $bundled installed from the APK")
+        } catch (e: IOException) {
+            Logger.e(TAG, "National index not installed", e)
+        } finally {
+            tmp.delete()
+        }
     }
 
     @Synchronized
@@ -79,10 +127,9 @@ object VoltPlacesStore {
             unzipIfNeeded(input!!).use { src -> tmp.outputStream().use { src.copyTo(it) } }
             val info = PlacesPacks.nativeInspect(tmp.absolutePath)?.let(PlacesPackInfo::parse)
             checkIo(info != null && REGION.matches(info.region)) { "Not a VoltNav pack" }
-            val kind = if (info!!.isAddresses) "addresses" else "places"
+            val kind = info!!.kind
             // Same name as a downloaded copy (DataPackEntry.fileName): never two files for one pack.
-            val id = fr.hexoria.volt.ev.packs.InstalledDataPack.idOf(kind, info.region)
-            val target = File(dir(context), id.replace('/', '-') + ".sqlite")
+            val target = File(dir(context), info.id.replace('/', '-') + ".sqlite")
             dir(context).listFiles { f -> f.name == "$kind-${info.region}.sqlite" && f != target }
                 ?.forEach { it.delete() }
             checkIo(tmp.renameTo(target)) { "Cannot store the pack" }

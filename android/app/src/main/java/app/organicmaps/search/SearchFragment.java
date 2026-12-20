@@ -71,6 +71,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private SearchFragmentListener mSearchFragmentListener;
   private View mResultsFrame;
   @Nullable
+  private fr.hexoria.volt.app.search.VoltMissingMapBar mMissingMap;
+  @Nullable
   private RecyclerView mResults;
   private int mNavH = 0;
   private int mExpandedOffset = 0;
@@ -497,6 +499,11 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     root.findViewById(R.id.choose_on_map).setOnClickListener(v -> mSearchFragmentListener.onChooseOnMapClicked());
     mResultsFrame = root.findViewById(R.id.results_frame);
     mResults = mResultsFrame.findViewById(R.id.recycler);
+    mMissingMap = mResultsFrame.findViewById(R.id.volt_missing_map);
+    mMissingMap.setOnShown(height -> {
+      mResults.setPadding(mResults.getPaddingLeft(), height, mResults.getPaddingRight(), mResults.getPaddingBottom());
+      return kotlin.Unit.INSTANCE;
+    });
     setRecyclerScrollListener(mResults);
     ViewCompat.setOnApplyWindowInsetsListener(mResults, (v, insets) -> {
       mNavH = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
@@ -914,8 +921,7 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
     if (!isAdded() || query == null || !query.equals(getQuery()))
       return;
     // No update at all means the core found nothing for this text.
-    final SearchResult[] core =
-        query.equals(mShownQuery) && mCoreResults != null ? mCoreResults : new SearchResult[0];
+    final SearchResult[] core = query.equals(mShownQuery) && mCoreResults != null ? mCoreResults : new SearchResult[0];
     VoltOnlineSearch.onLocalResults(requireContext(), query, core, online -> {
       if (!isAdded() || !query.equals(getQuery()) || (core.length > 0 && core != mCoreResults))
         return kotlin.Unit.INSTANCE;
@@ -1225,6 +1231,12 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       if (!isAdded())
         return;
       VoltOnlineSearch.cancel();
+      // VoltNav (A5): a town whose map is missing is still found by the national index; offer its map.
+      if (mMissingMap != null)
+        mMissingMap.update(fr.hexoria.volt.ev.search.SearchRefine.significantChars(query)
+                                   < fr.hexoria.volt.ev.search.SearchRefine.MIN_ENGINE_CHARS
+                               ? null
+                               : query);
 
       mSearchViewModel.setCurrentToolbarCategorical(isCategory());
 
@@ -1239,7 +1251,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       // VoltNav (A5): one letter is not searched (seconds over the whole map for little); the history and the
       // favourites tabs stay up instead. Two letters already find BK, WC, A1, CHU.
       if (fr.hexoria.volt.ev.search.SearchRefine.significantChars(query)
-          < fr.hexoria.volt.ev.search.SearchRefine.MIN_ENGINE_CHARS && !query.startsWith("?"))
+              < fr.hexoria.volt.ev.search.SearchRefine.MIN_ENGINE_CHARS
+          && !query.startsWith("?"))
       {
         mSearchAdapter.clear();
         mShownQuery = null;

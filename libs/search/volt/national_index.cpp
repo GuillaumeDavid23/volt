@@ -24,7 +24,57 @@ std::string Text(sqlite3_stmt * st, int col)
   auto const * t = sqlite3_column_text(st, col);
   return t ? reinterpret_cast<char const *>(t) : std::string();
 }
+
+// A meta value, plain text or a JSON string.
+std::string MetaValue(sqlite3 * db, char const * key)
+{
+  sqlite3_stmt * st = nullptr;
+  std::string v;
+  if (sqlite3_prepare_v2(db, "SELECT value FROM meta WHERE key = ?1", -1, &st, nullptr) == SQLITE_OK)
+  {
+    sqlite3_bind_text(st, 1, key, -1, SQLITE_STATIC);
+    if (sqlite3_step(st) == SQLITE_ROW)
+      v = Text(st, 0);
+  }
+  sqlite3_finalize(st);
+  if (v.size() >= 2 && v.front() == '"' && v.back() == '"')
+    v = v.substr(1, v.size() - 2);
+  return v;
+}
+
+sqlite3 * OpenReadOnly(std::string const & path)
+{
+  sqlite3 * db = nullptr;
+  if (sqlite3_open_v2(path.c_str(), &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nullptr) != SQLITE_OK)
+  {
+    sqlite3_close(db);
+    return nullptr;
+  }
+  return db;
+}
 }  // namespace
+
+std::optional<NationalIndexInfo> NationalIndex::Inspect(std::string const & path)
+{
+  sqlite3 * db = OpenReadOnly(path);
+  if (!db)
+    return {};
+  std::optional<NationalIndexInfo> info;
+  if (MetaValue(db, "kind") == "places-index")
+  {
+    info.emplace();
+    info->m_country = MetaValue(db, "country");
+    info->m_generated = MetaValue(db, "generated");
+    info->m_attribution = MetaValue(db, "attribution");
+    sqlite3_stmt * st = nullptr;
+    if (sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM area", -1, &st, nullptr) == SQLITE_OK &&
+        sqlite3_step(st) == SQLITE_ROW)
+      info->m_names = static_cast<size_t>(sqlite3_column_int64(st, 0));
+    sqlite3_finalize(st);
+  }
+  sqlite3_close(db);
+  return info;
+}
 
 NationalIndex & NationalIndex::Instance()
 {
@@ -34,34 +84,23 @@ NationalIndex & NationalIndex::Instance()
 
 bool NationalIndex::Add(std::string const & path)
 {
-  sqlite3 * db = nullptr;
-  if (sqlite3_open_v2(path.c_str(), &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nullptr) != SQLITE_OK)
-  {
-    sqlite3_close(db);
+  sqlite3 * db = OpenReadOnly(path);
+  if (!db)
     return false;
-  }
   std::vector<NamedArea> names;
-  bool ok = false;
+  bool const ok = MetaValue(db, "kind") == "places-index";
   sqlite3_stmt * st = nullptr;
-  if (sqlite3_prepare_v2(db, "SELECT value FROM meta WHERE key = 'kind'", -1, &st, nullptr) == SQLITE_OK &&
-      sqlite3_step(st) == SQLITE_ROW)
-  {
-    auto kind = Text(st, 0);
-    if (kind.size() >= 2 && kind.front() == '"')
-      kind = kind.substr(1, kind.size() - 2);
-    ok = kind == "places-index";
-  }
-  sqlite3_finalize(st);
   // Communes (delegated ones carry their own centre) and départements; regions are too wide to choose maps.
   char const * const sql =
-      "SELECT n.folded, a.lat, a.lon, a.population FROM area_name n JOIN area a ON a.code = n.code "
+      "SELECT n.folded, a.name, a.dep, a.lat, a.lon, a.population FROM area_name n JOIN area a ON a.code = n.code "
       "WHERE a.level IN ('commune', 'commune_deleguee', 'commune_associee', 'arrondissement_municipal', 'departement') "
       "AND a.lat IS NOT NULL";
   if (ok && sqlite3_prepare_v2(db, sql, -1, &st, nullptr) == SQLITE_OK)
   {
     while (sqlite3_step(st) == SQLITE_ROW)
-      names.push_back({Text(st, 0), ms::LatLon(sqlite3_column_double(st, 1), sqlite3_column_double(st, 2)),
-                       sqlite3_column_int64(st, 3)});
+      names.push_back({Text(st, 0), Text(st, 1), Text(st, 2),
+                       ms::LatLon(sqlite3_column_double(st, 3), sqlite3_column_double(st, 4)),
+                       sqlite3_column_int64(st, 5)});
     sqlite3_finalize(st);
   }
   sqlite3_close(db);
@@ -106,6 +145,33 @@ bool NationalIndex::IsAreaName(std::string const & folded) const
   auto const it = std::lower_bound(m_names.begin(), m_names.end(), folded,
                                    [](NamedArea const & a, std::string const & s) { return a.m_folded < s; });
   return it != m_names.end() && it->m_folded == folded;
+}
+
+std::vector<NamedArea> NationalIndex::AreasEndingQuery(std::vector<std::string> const & tokens, size_t max) const
+{
+  std::lock_guard lock(m_mutex);
+  std::vector<NamedArea> res;
+  for (size_t s = 0; s < tokens.size() && res.size() < max; ++s)
+  {
+    std::string phrase;
+    bool meaningful = false;
+    for (size_t e = s; e < tokens.size(); ++e)
+    {
+      phrase += (phrase.empty() ? "" : " ") + tokens[e];
+      meaningful = meaningful || !kSmallWords.count(tokens[e]);
+    }
+    if (!meaningful)
+      continue;
+    auto [from, to] = std::equal_range(m_names.begin(), m_names.end(), NamedArea{phrase},
+                                       [](auto const & a, auto const & b) { return a.m_folded < b.m_folded; });
+    std::vector<NamedArea> found(from, to);
+    std::sort(found.begin(), found.end(),
+              [](auto const & a, auto const & b) { return a.m_population > b.m_population; });
+    for (auto const & a : found)
+      if (res.size() < max)
+        res.push_back(a);
+  }
+  return res;
 }
 
 std::vector<ms::LatLon> NationalIndex::MatchAreas(std::vector<std::string> const & tokens, bool lastIsPrefix,

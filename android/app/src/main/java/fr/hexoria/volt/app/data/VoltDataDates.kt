@@ -28,8 +28,9 @@ object VoltDataDates {
     /** Background thread: reads the packs through the native search. */
     fun summary(context: Context): String {
         val packs = VoltPlacesStore.installed(context)
-        fun newest(addresses: Boolean) =
-            packs.filter { it.isAddresses == addresses }.maxOfOrNull { it.generated.take(10) }?.let(::frenchDate)
+        fun newest(addresses: Boolean) = packs.filter { !it.isNationalIndex && it.isAddresses == addresses }
+            .maxOfOrNull { it.generated.take(10) }
+            ?.let(::frenchDate)
         val none = context.getString(R.string.volt_data_date_none)
         return context.getString(
             R.string.volt_data_dates,

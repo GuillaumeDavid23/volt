@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,13 +21,27 @@ namespace volt
 struct NamedArea
 {
   std::string m_folded;  // "hesdin la foret"
+  std::string m_name;    // "Hesdin-la-Forêt"
+  std::string m_dep;     // "62", empty for a département itself
   ms::LatLon m_center;
   int64_t m_population = 0;
+};
+
+// Meta of an index file, for the data manager (version = generation date).
+struct NationalIndexInfo
+{
+  std::string m_country;
+  std::string m_generated;
+  std::string m_attribution;
+  size_t m_names = 0;
 };
 
 class NationalIndex
 {
 public:
+  /// Meta of an index file without loading it; nullopt for another kind of file.
+  static std::optional<NationalIndexInfo> Inspect(std::string const & path);
+
   static NationalIndex & Instance();
 
   // Loads an index file (kind places-index); rows of another country are added. Returns false if unreadable.
@@ -42,6 +57,10 @@ public:
   /// Runs of small words alone ("le", "de la") name nothing.
   std::vector<ms::LatLon> MatchAreas(std::vector<std::string> const & tokens, bool lastIsPrefix,
                                      size_t maxPerPhrase) const;
+
+  /// Areas whose whole name ends the query ("carrefour royan" → Royan, "lidl hesdin la foret"), the longest name
+  /// first, then the most populated: the town the user asks for, whose map can be offered when not downloaded.
+  std::vector<NamedArea> AreasEndingQuery(std::vector<std::string> const & tokens, size_t max) const;
 
   /// Whether a folded phrase is the whole name of an area ("roye", "hesdin la foret").
   bool IsAreaName(std::string const & folded) const;

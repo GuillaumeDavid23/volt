@@ -186,7 +186,7 @@ class VoltPlacesFragment : Fragment() {
     private fun refresh() {
         val app = requireContext().applicationContext
         worker.execute {
-            val packs = VoltPlacesStore.installed(app)
+            val packs = VoltPlacesStore.installed(app).filterNot { it.isNationalIndex }
             main.post { if (isAdded) show(packs) }
         }
     }

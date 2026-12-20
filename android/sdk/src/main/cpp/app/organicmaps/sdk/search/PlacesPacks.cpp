@@ -16,7 +16,7 @@ char constexpr kSep = '\x1f';
 std::string Describe(search::volt::Pack const & p)
 {
   return p.GetRegion() + kSep + std::to_string(p.GetPlacesCount()) + kSep + p.GetGenerated() + kSep +
-         p.GetAttribution() + kSep + p.GetPath() + kSep + "places";
+         p.GetAttribution() + kSep + p.GetPath() + kSep + p.GetKind();
 }
 
 // The date of an address pack is the date of its source batch, the one the user can compare with the BAN.
@@ -59,7 +59,21 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_search_PlacesPacks_nativeInspect(JNIE
   auto const file = jni::ToNativeString(env, path);
   if (auto const addresses = search::volt::AddressPack::Open(file))
     return jni::ToJavaString(env, Describe(*addresses));
+  if (auto const index = search::volt::NationalIndex::Inspect(file))
+    return jni::ToJavaString(env, index->m_country + kSep + std::to_string(index->m_names) + kSep + index->m_generated +
+                                      kSep + index->m_attribution + kSep + file + kSep + "places-index");
   auto const pack = search::volt::Pack::Open(file);
   return pack ? jni::ToJavaString(env, Describe(*pack)) : nullptr;
+}
+
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_search_PlacesPacks_nativeAreasEndingQuery(JNIEnv * env, jclass,
+                                                                                          jstring query, jint max)
+{
+  auto const tokens = search::volt::SplitTokens(search::volt::FoldForSearch(jni::ToNativeString(env, query)));
+  std::vector<std::string> res;
+  for (auto const & a : search::volt::NationalIndex::Instance().AreasEndingQuery(tokens, static_cast<size_t>(max)))
+    res.push_back(a.m_name + kSep + a.m_dep + kSep + std::to_string(a.m_center.m_lat) + kSep +
+                  std::to_string(a.m_center.m_lon));
+  return jni::ToJavaStringArray(env, res);
 }
 }

@@ -119,10 +119,7 @@ object VoltDataManager {
 
     /** Packs on the phone with their manifest id; the version of a pack is its source date. */
     fun installed(context: Context): List<InstalledDataPack> = VoltPlacesStore.installed(context).map {
-        InstalledDataPack(
-            InstalledDataPack.idOf(if (it.isAddresses) "addresses" else "places", it.region),
-            it.generated,
-        )
+        InstalledDataPack(it.id, it.generated)
     }
 
     /** Main thread. Reads the catalog and plans, downloading nothing. */
@@ -234,7 +231,7 @@ object VoltDataManager {
 
     private fun sameId(file: File): String? = PlacesPacks.nativeInspect(file.absolutePath)
         ?.let { fr.hexoria.volt.app.places.PlacesPackInfo.parse(it) }
-        ?.let { InstalledDataPack.idOf(if (it.isAddresses) "addresses" else "places", it.region) }
+        ?.id
 
     private fun open(url: String, from: Long): DataPackInstaller.Download {
         val c = connect(url)

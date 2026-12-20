@@ -9,6 +9,9 @@ enum class DataPackKind(val id: String, val schemas: Set<Long>) {
 
     /** OSM opening hours and car access points of the places pack of the same zone (ODbL, separate file). */
     PLACES_OSM("places-osm", setOf(2L)),
+
+    /** National index of a country (communes, postcodes, brands): picks the maps to search. Shipped in the APK too. */
+    PLACES_INDEX("places-index", setOf(1L)),
     CHARGERS("chargers", emptySet()),
     ;
 

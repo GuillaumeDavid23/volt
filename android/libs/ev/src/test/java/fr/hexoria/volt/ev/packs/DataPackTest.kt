@@ -132,6 +132,29 @@ class DataPackTest {
     }
 
     @Test
+    fun theNationalIndexIsUpdatedForAnyRegionOfItsCountryAndNeverReplacedByAnOlderBundledCopy() {
+        val index = file(
+            id = "places-index/FR",
+            kind = "places-index",
+            mwm = "\"France_Picardy_Somme\", \"France_Upper Normandy\"",
+        ).replace("\"zones\": [\"FR-80\"]", "\"zones\": [\"FR\"]")
+        val m = DataPackManifest.parse(manifest(index))
+        assertEquals(DataPackKind.PLACES_INDEX, m.files.single().kind)
+        assertEquals("places-index-FR.sqlite", m.files.single().fileName)
+        assertEquals("places-index/FR", InstalledDataPack.idOf("places-index", "FR"))
+        val device = DataPackDevice(10L shl 30, false, true)
+        val older = listOf(InstalledDataPack("places-index/FR", "2026-12-01"))
+        val plan = DataPackPlan.plan(listOf(m), setOf("France_Upper Normandy"), older, device)
+        assertTrue(plan.single() is DataPackAction.Download)
+
+        assertTrue(BundledPack.shouldInstall(null, "2026-12-20"))
+        assertTrue(BundledPack.shouldInstall("2026-12-01", "2026-12-20"))
+        assertFalse(BundledPack.shouldInstall("2026-12-20", "2026-12-20"))
+        // A newer index downloaded since the APK was built stays.
+        assertFalse(BundledPack.shouldInstall("2027-01-15", "2026-12-20"))
+    }
+
+    @Test
     fun installedPacksGetTheIdOfTheManifest() {
         assertEquals("addresses/FR-80+FR-62", InstalledDataPack.idOf("addresses", "FR-80-62"))
         assertEquals("places/FR-80", InstalledDataPack.idOf("places", "FR-80"))

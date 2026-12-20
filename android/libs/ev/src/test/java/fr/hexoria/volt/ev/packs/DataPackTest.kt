@@ -26,63 +26,110 @@ class DataPackTest {
         "%02x".format(it)
     }
 
-    private fun manifest(
-        sourceDate: String = "2026-12-18",
+    private fun file(
+        id: String = "addresses/FR-80",
         schema: Long = 1,
-        url: String = "https://volt.hexoria.fr/packs/addresses-FR-80-62.sqlite.gz",
-        extra: String = "",
+        url: String = "https://volt.hexoria.fr/packs/FR/addresses/addresses-FR-80-2026-12-18.sqlite.gz",
+        mwm: String = "\"France_Picardy_Somme\"",
+        kind: String = "addresses",
     ) = """
-        {"schema": 1, "issued_at": "2026-12-20T15:00:00Z", "packs": [
-          {"kind": "addresses", "region": "FR-80-62", "schema": $schema, "source_date": "$sourceDate",
-           "generated": "2026-12-20T15:01:03+00:00", "url": "$url",
-           "size": ${gz.size}, "sha256": "${sha(gz)}",
-           "installed_size": ${content.size}, "installed_sha256": "${sha(content)}"}
-          $extra
-        ]}
+        {"id": "$id", "kind": "$kind", "zones": ["FR-80"], "mwm": [$mwm],
+         "format": "sqlite", "format_schema": $schema, "version": "2026-12-18", "source_date": "2026-12-18",
+         "generated": "2026-12-20T15:01:03Z", "url": "$url", "compression": "gzip",
+         "size": ${gz.size}, "sha256": "${sha(gz)}",
+         "installed_size": ${content.size}, "installed_sha256": "${sha(content)}",
+         "license": "etalab-2.0", "attribution": "Base Adresse Nationale"}
     """.trimIndent()
 
-    private fun entry() = DataPackManifest.parse(manifest()).packs.single()
+    private fun manifest(vararg files: String = arrayOf(file())) =
+        """{"schema": 2, "country": "FR", "issued_at": "2026-12-20T15:00:00Z", "files": [${files.joinToString()}]}"""
+
+    private fun entry() = DataPackManifest.parse(manifest()).files.single()
 
     @Test
     fun parsesAndKeepsBatchDateApartFromBuildDate() {
         val e = entry()
         assertEquals(DataPackKind.ADDRESSES, e.kind)
         assertEquals("2026-12-18", e.sourceDate)
-        assertEquals("addresses-FR-80-62.sqlite", e.fileName)
+        assertEquals(listOf("France_Picardy_Somme"), e.mwm)
+        assertEquals("addresses-FR-80.sqlite", e.fileName)
     }
 
     @Test
-    fun refusesPlainHttpAndSkipsUnknownKinds() {
-        assertThrows { DataPackManifest.parse(manifest(url = "http://volt.hexoria.fr/x.gz")) }
-        val more = """, {"kind": "traffic", "region": "FR", "url": "https://x"}"""
-        assertEquals(1, DataPackManifest.parse(manifest(extra = more)).packs.size)
+    fun refusesPlainHttpDuplicatesAndFilesWithoutRegionAndSkipsUnknownKinds() {
+        assertThrows { DataPackManifest.parse(manifest(file(url = "http://volt.hexoria.fr/x.gz"))) }
+        assertThrows { DataPackManifest.parse(manifest(file(), file())) }
+        assertThrows { DataPackManifest.parse(manifest(file(mwm = ""))) }
+        assertThrows { DataPackManifest.parse(manifest(file(id = "places/FR-80"))) }
+        val traffic = file(id = "traffic/FR-80", kind = "traffic")
+        assertEquals(1, DataPackManifest.parse(manifest(file(), traffic)).files.size)
+    }
+
+    @Test
+    fun catalogPointsToTheMapsAndTheCountryManifests() {
+        val h = sha(gz)
+        val c = DataCatalog.parse(
+            """{"schema": 2, "issued_at": "2026-12-21T09:00:00Z",
+               "maps": {"version": 261220, "source_date": "2026-12-19",
+                        "countries": {"url": "https://volt.hexoria.fr/maps/261220/countries.json", "sha256": "$h"}},
+               "packs": [{"country": "FR", "url": "https://volt.hexoria.fr/packs/FR/manifest.json",
+                          "sha256": "$h", "size": 41200}]}""",
+        )
+        assertEquals(261220L, c.maps?.version)
+        assertEquals("FR", c.packs.single().country)
+        assertThrows {
+            DataCatalog.parse(
+                """{"schema": 2, "issued_at": "x", "maps": {"version": 2026122, "source_date": "x",
+                "countries": {"url": "https://a", "sha256": "$h"}}, "packs": []}""",
+            )
+        }
+    }
+
+    @Test
+    fun aFileSharedByTwoRegionsOrTwoManifestsIsPlannedOnce() {
+        val both =
+            file(
+                id = "addresses/FR-80+FR-62",
+                mwm = "\"France_Picardy_Somme\", \"France_Nord-Pas-de-Calais_Pas-de-Calais\"",
+            )
+        val m = DataPackManifest.parse(manifest(both))
+        val regions = setOf("France_Picardy_Somme", "France_Nord-Pas-de-Calais_Pas-de-Calais")
+        val actions = DataPackPlan.plan(listOf(m, m), regions, emptyList(), DataPackDevice(10L shl 30, false, true))
+        assertEquals(1, actions.size)
+        val installed =
+            listOf(InstalledDataPack("addresses/FR-80+FR-62", "2026-12-18"), InstalledDataPack("places/X", "1"))
+        assertEquals(installed.take(1), DataPackPlan.unused(listOf(m), setOf("France_Picardy_Aisne"), installed))
+        assertTrue(DataPackPlan.unused(listOf(m), setOf("France_Picardy_Somme"), installed).isEmpty())
+    }
+
+    @Test
+    fun installedPacksGetTheIdOfTheManifest() {
+        assertEquals("addresses/FR-80+FR-62", InstalledDataPack.idOf("addresses", "FR-80-62"))
+        assertEquals("places/FR-80", InstalledDataPack.idOf("places", "FR-80"))
+        assertEquals("places/BE-WHT", InstalledDataPack.idOf("places", "BE-WHT"))
     }
 
     @Test
     fun planCoversVersionsSpaceAndNetwork() {
-        val m = DataPackManifest.parse(manifest())
-        val regions = setOf("FR-80-62")
+        val m = listOf(DataPackManifest.parse(manifest()))
+        val regions = setOf("France_Picardy_Somme")
         val big = 10L shl 30
         fun plan(installed: List<InstalledDataPack> = emptyList(), free: Long = big, metered: Boolean = false) =
             DataPackPlan.plan(m, regions, installed, DataPackDevice(free, metered, wifiOnly = true)).single()
 
         assertTrue(plan() is DataPackAction.Download)
-        val old = InstalledDataPack(DataPackKind.ADDRESSES, "FR-80-62", "2026-11-01")
+        val old = InstalledDataPack("addresses/FR-80", "2026-11-01")
         assertEquals(old, (plan(listOf(old)) as DataPackAction.Download).replaces)
-        assertTrue(plan(listOf(old.copy(sourceDate = "2026-12-18"))) is DataPackAction.UpToDate)
-        assertTrue(plan(listOf(old.copy(sourceDate = "2027-01-02"))) is DataPackAction.OlderThanInstalled)
+        assertTrue(plan(listOf(old.copy(version = "2026-12-18"))) is DataPackAction.UpToDate)
+        assertTrue(plan(listOf(old.copy(version = "2027-01-02"))) is DataPackAction.OlderThanInstalled)
         assertTrue(plan(metered = true) is DataPackAction.WaitingForWifi)
         assertTrue(plan(free = DataPackPlan.RESERVE_BYTES) is DataPackAction.NotEnoughSpace)
-        assertTrue(DataPackPlan.plan(m, setOf("FR-59"), emptyList(), DataPackDevice(big, false, true)).isEmpty())
-        val newer = DataPackManifest.parse(manifest(schema = 2))
         assertTrue(
-            DataPackPlan.plan(
-                newer,
-                regions,
-                emptyList(),
-                DataPackDevice(big, false, true),
-            ).single() is DataPackAction.NeedsAppUpdate,
+            DataPackPlan.plan(m, setOf("France_Nord_Nord"), emptyList(), DataPackDevice(big, false, true)).isEmpty(),
         )
+        val newer = listOf(DataPackManifest.parse(manifest(file(schema = 2))))
+        val device = DataPackDevice(big, false, true)
+        assertTrue(DataPackPlan.plan(newer, regions, emptyList(), device).single() is DataPackAction.NeedsAppUpdate)
     }
 
     private class Server(val data: ByteArray, val cutAt: Int? = null, val honoursRange: Boolean = true) :

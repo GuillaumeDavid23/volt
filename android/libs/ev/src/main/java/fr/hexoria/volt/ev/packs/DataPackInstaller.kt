@@ -43,7 +43,13 @@ class DataPackInstaller(
             val downloadOk = sha256(part) == entry.sha256
             if (!downloadOk) part.delete()
             ensure(downloadOk) { "Pack ${entry.fileName}: checksum mismatch, download discarded" }
-            GZIPInputStream(part.inputStream().buffered()).use { src -> unpacked.outputStream().use { src.copyTo(it) } }
+            if (entry.gzip) {
+                GZIPInputStream(part.inputStream().buffered()).use { src ->
+                    unpacked.outputStream().use { src.copyTo(it) }
+                }
+            } else {
+                part.inputStream().use { src -> unpacked.outputStream().use { src.copyTo(it) } }
+            }
             ensure(unpacked.length() == entry.installedSize && sha256(unpacked) == entry.installedSha256) {
                 "Pack ${entry.fileName}: decompressed file does not match the manifest"
             }

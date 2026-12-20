@@ -6,25 +6,21 @@ JSON et des fichiers `.sqlite.gz` servis en HTTPS statique (chemin réservé `ht
 voir `website/docs/DOMAINE.md`). **Rien n'est encore hébergé** : la mise en ligne de `/packs/` est un
 changement du VPS qui attend l'accord de Guillaume. D'ici là, les packs s'importent depuis un fichier.
 
-## Manifeste (`schema` 1)
+## Manifeste
 
-```json
-{"schema": 1, "issued_at": "2026-12-20T15:18:14+00:00", "packs": [
-  {"kind": "addresses", "region": "FR-80-62", "schema": 1, "source_date": "2026-12-18",
-   "generated": "2026-12-20T15:01:03+00:00", "url": "https://volt.hexoria.fr/packs/addresses-FR-80-62.sqlite.gz",
-   "size": 9814028, "sha256": "4274e8a5…", "installed_size": 24510464, "installed_sha256": "c1ff8937…"}]}
-```
+Le manifeste suit le contrat commun [DATA_CONTRACT.md](DATA_CONTRACT.md) (schéma 2 : un manifeste par pays, champ
+`mwm` des régions de carte couvertes, `id` stable, licence par fichier). Le schéma 1 de la première version de ce
+document n'a jamais été publié et n'est plus lu.
 
-- `source_date` : date du lot source (BAN : en-tête Last-Modified des fichiers), affichée à l'utilisateur ;
-  `generated` : date de construction. Aucune des deux n'est une vérification sur le terrain.
-- `size`/`sha256` : fichier compressé téléchargé ; `installed_size`/`installed_sha256` : fichier SQLite installé.
-- Une URL non HTTPS rend le manifeste invalide ; un `kind` inconnu est ignoré (serveur plus récent que l'app).
-- Générateur : `tools/volt/packs/make_manifest.py --base-url https://volt.hexoria.fr/packs/ --out manifest.json *.sqlite.gz`
-  (lit `kind`, `region`, `schema`, `source_date` dans la table `meta` de chaque pack).
+- Générateur : `tools/volt/packs/make_manifest.py --country FR --zones zones.json --base-url https://volt.hexoria.fr/packs/FR/ --out manifest.json *.sqlite.gz`
+  (lit `kind`, `region` ou `zones`, `schema`, `source_date` dans la table `meta` de chaque pack ; `zones.json` vient
+  du chantier Maps). Le pack BAN de l'Alpha 5 (`region` = `FR-80-62`) devient `addresses/FR-80+FR-62`.
+- Exemple réel : `/mnt/project-files/alpha5/packs/manifest.example.json` (+ `zones.example.json`, deux zones).
 
 ## Côté téléphone (`android/libs/ev/.../ev/packs`)
 
-- `DataPackPlan` (sans entrée/sortie) : seulement les régions choisies ; schéma de pack plus récent que l'app →
+- `DataPackPlan` (sans entrée/sortie) : seulement les fichiers qui couvrent une région de carte choisie, chacun une
+  fois même s'il est listé par plusieurs régions ; `unused` liste ceux qu'aucune région ne demande plus ; schéma de pack plus récent que l'app →
   « mise à jour de l'app nécessaire », le pack installé reste ; même `source_date` → à jour ; `source_date` plus
   ancienne que l'installée → jamais de retour en arrière silencieux ; réseau facturé avec « Wi-Fi seulement » →
   attente ; place insuffisante (fichier compressé + décompressé + réserve de 200 Mo) → refus avec le manque.
@@ -33,7 +29,6 @@ changement du VPS qui attend l'accord de Guillaume. D'ici là, les packs s'impor
   puis un seul `rename` atomique. Tout échec ou une annulation laisse le pack précédent en place.
 - Fichiers installés : `files/places/<kind>-<region>.sqlite`, chargés par `VoltPlacesStore` avec les packs importés.
 
-Le contrat commun à tous les types de données (cartes, relief, bornes, Europe) est [DATA_CONTRACT.md](DATA_CONTRACT.md) ; ce document décrit le schéma 1, lu pendant l'Alpha 5.
 
 Reste à faire : branchement de l'écran « Cartes et données » (date par type de données, Wi-Fi seulement) et
 hébergement `/packs/` (accord requis), signature du manifeste à aligner sur celle des mises à jour

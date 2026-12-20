@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""Writes the data pack manifest (docs/volt/DATA_PACKS.md) for compressed packs (*.sqlite.gz).
+"""Writes the pack manifest of one country (docs/volt/DATA_CONTRACT.md §3) for compressed packs (*.sqlite.gz).
 
-Usage: make_manifest.py --base-url https://volt.hexoria.fr/packs/ --out manifest.json pack.sqlite.gz [...]
-Reads kind, region, schema, source_date and generated from the meta table of each decompressed pack.
+Usage: make_manifest.py --country FR --zones zones.json --base-url https://volt.hexoria.fr/packs/FR/ \
+         --out manifest.json pack.sqlite.gz [...]
+Reads kind, zones (or region), schema, source_date, generated, license and attribution from the meta table of each
+decompressed pack. zones.json (made by the Maps work) gives the map regions of each ISO zone:
+{"zones": [{"id": "FR-80", "mwm": ["France_Picardy_Somme"]}, ...]}.
 """
+import re
 import argparse
 import datetime
 import gzip
@@ -37,34 +41,76 @@ def meta_of(gz_path):
     return meta
 
 
-def entry(path, base_url):
+DEFAULT_LICENSES = {
+    "addresses": ("etalab-2.0", "Base Adresse Nationale (IGN, DGFiP, collectivités)"),
+    "chargers": ("etalab-2.0", "Base nationale des IRVE (data.gouv.fr)"),
+}
+ZONE = re.compile(r"^[A-Z]{2}(-[A-Z0-9]{1,3})?$")
+
+
+def zones_of(meta, path):
+    """ISO zones of a pack: meta "zones" (comma list), else its region; the Alpha 5 BAN pack says FR-80-62."""
+    raw = meta.get("zones") or meta["region"]
+    zones = raw.split(",") if "," in raw else raw.split("+")
+    legacy = re.fullmatch(r"([A-Z]{2})((?:-[0-9]{2})+)", raw)
+    if legacy and len(zones) == 1 and raw.count("-") > 1:
+        zones = [legacy.group(1) + "-" + d for d in raw.split("-")[1:]]
+    for z in zones:
+        if not ZONE.match(z):
+            sys.exit(f"{path}: zone {z} is not an ISO 3166-2 code")
+    return zones
+
+
+def entry(path, base_url, mwm_of):
     meta = meta_of(path)
     kind = meta.get("kind", "places")
     source_date = meta.get("source_date") or str(meta.get("generated", ""))[:10]
     if not source_date:
         sys.exit(f"{path}: no source_date nor generated in meta")
+    zones = zones_of(meta, path)
+    mwm = sorted({m for z in zones for m in mwm_of.get(z, [])})
+    if not mwm:
+        sys.exit(f"{path}: zones {zones} have no map region in the zones table")
+    license_id, attribution = DEFAULT_LICENSES.get(kind, (None, None))
+    # meta may hold a display name ("Licence Ouverte 2.0"): only a SPDX-like id replaces the default.
+    if re.fullmatch(r"[a-z0-9.+-]+", str(meta.get("license", ""))):
+        license_id = meta["license"]
+    attribution = attribution or meta.get("attribution")
+    if not license_id or not attribution:
+        sys.exit(f"{path}: license and attribution must be in meta")
     sha, size = sha256_of(path)
     installed_sha, installed_size = sha256_of(path, gzip.open)
     return {
-        "kind": kind, "region": meta["region"], "schema": int(meta["schema"]),
-        "source_date": source_date, "generated": meta.get("generated", ""),
-        "url": base_url.rstrip("/") + "/" + os.path.basename(path),
+        "id": kind + "/" + "+".join(zones), "kind": kind, "zones": zones, "mwm": mwm,
+        "format": "sqlite", "format_schema": int(meta["schema"]),
+        "version": meta.get("version", source_date), "source_date": source_date,
+        "generated": meta.get("generated", ""),
+        "url": base_url.rstrip("/") + "/" + kind + "/" + os.path.basename(path), "compression": "gzip",
         "size": size, "sha256": sha, "installed_size": installed_size, "installed_sha256": installed_sha,
+        "license": license_id, "attribution": attribution,
     }
 
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--country", required=True)
+    ap.add_argument("--zones", required=True, help="zones.json: ISO zone to map regions")
     ap.add_argument("--base-url", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("packs", nargs="+")
     a = ap.parse_args()
     if not a.base_url.startswith("https://"):
         sys.exit("base url must be https")
+    with open(a.zones, encoding="utf-8") as f:
+        mwm_of = {z["id"]: z["mwm"] for z in json.load(f)["zones"]}
+    files = [entry(p, a.base_url, mwm_of) for p in a.packs]
+    ids = [f["id"] for f in files]
+    if len(ids) != len(set(ids)):
+        sys.exit("two packs with the same id")
     manifest = {
-        "schema": 1,
+        "schema": 2, "country": a.country,
         "issued_at": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
-        "packs": [entry(p, a.base_url) for p in a.packs],
+        "files": files,
     }
     tmp = a.out + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

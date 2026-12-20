@@ -3,8 +3,8 @@
 Ce contrat est commun aux trois chantiers : **Maps** produit les cartes `.mwm` (relief inclus) et la table des zones, **Places** produit les
 packs de lieux (POI), **Application** produit les packs d'adresses (BAN) et de bornes, et les télécharge tous avec un
 seul gestionnaire. Un producteur qui a besoin d'autre chose propose une modification de ce document ; aucun format
-parallèle. Version du contrat : **2** (le manifeste `schema` 1 de [DATA_PACKS.md](DATA_PACKS.md) n'a jamais été
-publié ; l'app lit les deux pendant l'Alpha 5).
+parallèle. Version du contrat : **2** (le schéma 1, jamais
+publié, n'est plus lu ; détails côté téléphone : [DATA_PACKS.md](DATA_PACKS.md)).
 
 ## 1. Régions et zones
 

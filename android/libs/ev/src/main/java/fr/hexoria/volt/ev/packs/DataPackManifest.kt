@@ -2,10 +2,11 @@ package fr.hexoria.volt.ev.packs
 
 import fr.hexoria.volt.ev.voice.natural.MiniJson
 
-/** Kinds of search data packs, each with the pack schemas this app reads (docs/volt/DATA_PACKS.md). */
+/** Kinds of data packs, each with the pack schemas this app reads (docs/volt/DATA_CONTRACT.md §3). */
 enum class DataPackKind(val id: String, val schemas: Set<Long>) {
     ADDRESSES("addresses", setOf(1L)),
     PLACES("places", setOf(1L)),
+    CHARGERS("chargers", emptySet()),
     ;
 
     companion object {
@@ -14,95 +15,173 @@ enum class DataPackKind(val id: String, val schemas: Set<Long>) {
 }
 
 /**
- * One pack offered by the static HTTPS server. [sourceDate] is the date of the source batch (BAN, Overture,
- * SIRENE), never a field-verification date; [generated] is when the pack was built.
+ * One file of a country manifest. [mwm] lists the map regions it covers: the user picks map regions, never
+ * pack zones. [sourceDate] is the date of the source batch (BAN, Overture, IRVE), never a field-verification
+ * date; [version] orders the releases of the same [id].
  */
 data class DataPackEntry(
+    val id: String,
     val kind: DataPackKind,
-    val region: String,
+    val zones: List<String>,
+    val mwm: List<String>,
     val schema: Long,
+    val version: String,
     val sourceDate: String,
     val generated: String,
     val url: String,
-    /** Size and SHA-256 of the compressed file as downloaded. */
+    val gzip: Boolean,
+    /** Size and SHA-256 of the file as downloaded. */
     val size: Long,
     val sha256: String,
-    /** Size and SHA-256 of the SQLite file once decompressed: what is installed. */
+    /** Size and SHA-256 of the installed file (the decompressed SQLite). */
     val installedSize: Long,
     val installedSha256: String,
+    val license: String,
+    val attribution: String,
+    val requires: List<String> = emptyList(),
+    val minApp: Long = 0,
 ) {
     /** Name of the installed file, the one the native search loads (see VoltPlacesStore). */
-    val fileName: String get() = "${kind.id}-$region.sqlite"
+    val fileName: String get() = id.replace('/', '-') + ".sqlite"
 }
 
-/** The manifest of the data packs, independent of the maps (docs/volt/DATA_PACKS.md). */
-data class DataPackManifest(val issuedAt: String, val packs: List<DataPackEntry>) {
+/** The packs of one country (docs/volt/DATA_CONTRACT.md §3). */
+data class DataPackManifest(val country: String, val issuedAt: String, val files: List<DataPackEntry>) {
     companion object {
-        const val SCHEMA = 1L
+        const val SCHEMA = 2L
         private val SHA256 = Regex("^[0-9a-f]{64}$")
-        private val REGION = Regex("^[A-Z0-9-]{2,16}$")
+        private val ZONE = Regex("^[A-Z]{2}(-[A-Z0-9]{1,3})?$")
+        private val ID = Regex("^[a-z]+/[A-Z0-9+-]{2,40}$")
         private val DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
         /**
-         * Parses a manifest. Throws [IllegalArgumentException] for anything malformed. Packs of an unknown kind
-         * are skipped (a newer server may offer more), packs of a known kind are all kept, whatever their schema:
-         * [DataPackPlan] decides what this app can read.
+         * Parses a country manifest. Throws [IllegalArgumentException] for anything malformed. Files of an unknown
+         * kind are skipped (a newer server may offer more); files of a known kind are all kept, whatever their
+         * schema: [DataPackPlan] decides what this app can read.
          */
         fun parse(json: String): DataPackManifest {
             val root = requireNotNull(MiniJson.parse(json) as? Map<*, *>) { "manifest is not an object" }
             require((root["schema"] as? Number)?.toLong() == SCHEMA) { "unknown manifest schema ${root["schema"]}" }
-            val packs = root.list("packs").mapNotNull { p ->
-                val m = requireNotNull(p as? Map<*, *>) { "pack is not an object" }
+            val files = root.list("files").mapNotNull { p ->
+                val m = requireNotNull(p as? Map<*, *>) { "file is not an object" }
                 DataPackKind.of(m["kind"] as? String)?.let { entry(it, m) }
             }
-            val keys = packs.map { it.kind to it.region }
-            require(keys.size == keys.toSet().size) { "two packs for the same kind and region" }
-            return DataPackManifest(root.string("issued_at"), packs)
+            val ids = files.map { it.id }
+            require(ids.size == ids.toSet().size) { "two files with the same id" }
+            return DataPackManifest(root.string("country"), root.string("issued_at"), files)
         }
 
         private fun entry(kind: DataPackKind, m: Map<*, *>): DataPackEntry {
-            val url = m.string("url")
-            require(url.startsWith("https://")) { "pack url must be https" }
-            val region = m.string("region")
-            require(REGION.matches(region)) { "bad region $region" }
+            val id = m.string("id")
+            require(ID.matches(id) && id.startsWith(kind.id + "/")) { "bad id $id" }
+            val zones = m.strings("zones")
+            require(zones.isNotEmpty() && zones.all { ZONE.matches(it) }) { "bad zones $zones" }
+            val mwm = m.strings("mwm")
+            require(mwm.isNotEmpty()) { "$id covers no map region" }
             val sourceDate = m.string("source_date")
             require(DATE.matches(sourceDate)) { "bad source_date $sourceDate" }
+            val compression = m["compression"] as? String ?: "gzip"
+            require(compression == "gzip" || compression == "none") { "unsupported compression $compression" }
             val size = m.long("size")
             val installedSize = m.long("installed_size")
-            require(size > 0 && installedSize > 0) { "pack sizes must be positive" }
+            require(size > 0 && installedSize > 0) { "file sizes must be positive" }
             return DataPackEntry(
+                id = id,
                 kind = kind,
-                region = region,
-                schema = m.long("schema"),
+                zones = zones,
+                mwm = mwm,
+                schema = m.long("format_schema"),
+                version = m.string("version"),
                 sourceDate = sourceDate,
                 generated = m["generated"] as? String ?: "",
-                url = url,
+                url = https(m.string("url")),
+                gzip = compression == "gzip",
                 size = size,
                 sha256 = sha(m["sha256"]),
                 installedSize = installedSize,
                 installedSha256 = sha(m["installed_sha256"]),
+                license = m.string("license"),
+                attribution = m.string("attribution"),
+                requires = (m["requires"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+                minApp = (m["min_app"] as? Number)?.toLong() ?: 0,
             )
         }
 
-        private fun sha(v: Any?): String {
+        internal fun https(url: String): String {
+            require(url.startsWith("https://")) { "url must be https: $url" }
+            return url
+        }
+
+        internal fun sha(v: Any?): String {
             val s = requireNotNull((v as? String)?.lowercase()) { "missing sha256" }
             require(SHA256.matches(s)) { "bad sha256 $v" }
             return s
         }
 
-        private fun Map<*, *>.string(key: String): String = requireNotNull(this[key] as? String) { "missing $key" }
+        internal fun Map<*, *>.string(key: String): String = requireNotNull(this[key] as? String) { "missing $key" }
 
-        private fun Map<*, *>.long(key: String): Long =
+        internal fun Map<*, *>.long(key: String): Long =
             requireNotNull((this[key] as? Number)?.toLong()) { "missing $key" }
 
-        private fun Map<*, *>.list(key: String): List<*> = requireNotNull(this[key] as? List<*>) { "missing $key" }
+        internal fun Map<*, *>.list(key: String): List<*> = requireNotNull(this[key] as? List<*>) { "missing $key" }
+
+        private fun Map<*, *>.strings(key: String): List<String> = list(key).map {
+            requireNotNull(it as? String) { "$key holds a non-string" }
+        }
+    }
+}
+
+/**
+ * The root catalog (docs/volt/DATA_CONTRACT.md §3): the map release, read by the Organic Maps storage, and the
+ * pack manifest of each country. One entry point for every offline data type.
+ */
+data class DataCatalog(val issuedAt: String, val maps: MapsRelease?, val packs: List<CountryManifestRef>) {
+    data class MapsRelease(val version: Long, val sourceDate: String, val countriesUrl: String, val sha256: String)
+
+    data class CountryManifestRef(val country: String, val url: String, val sha256: String, val size: Long)
+
+    companion object {
+        private val COUNTRY = Regex("^[A-Z]{2}$")
+
+        fun parse(json: String): DataCatalog = with(DataPackManifest) {
+            val root = requireNotNull(MiniJson.parse(json) as? Map<*, *>) { "catalog is not an object" }
+            require((root["schema"] as? Number)?.toLong() == DataPackManifest.SCHEMA) {
+                "unknown catalog schema ${root["schema"]}"
+            }
+            val maps = (root["maps"] as? Map<*, *>)?.let { m ->
+                val countries = requireNotNull(m["countries"] as? Map<*, *>) { "missing maps.countries" }
+                val version = m.long("version")
+                require(version in 100_101..991_231) { "map version must be YYMMDD: $version" }
+                MapsRelease(version, m.string("source_date"), https(countries.string("url")), sha(countries["sha256"]))
+            }
+            val packs = root.list("packs").map { p ->
+                val m = requireNotNull(p as? Map<*, *>) { "pack manifest ref is not an object" }
+                val country = m.string("country")
+                require(COUNTRY.matches(country)) { "bad country $country" }
+                CountryManifestRef(country, https(m.string("url")), sha(m["sha256"]), m.long("size"))
+            }
+            require(packs.map { it.country }.toSet().size == packs.size) { "two manifests for one country" }
+            DataCatalog(root.string("issued_at"), maps, packs)
+        }
     }
 }
 
 /** A pack already on the phone, as the native search describes it. */
-data class InstalledDataPack(val kind: DataPackKind, val region: String, val sourceDate: String)
+data class InstalledDataPack(val id: String, val version: String) {
+    companion object {
+        private val LEGACY_REGION = Regex("^([A-Z]{2})((?:-\\d{2}){2,})$")
 
-/** What to do with one pack of the manifest. */
+        /** Manifest id of a pack from its meta kind and region, as tools/volt/packs/make_manifest.py builds it. */
+        fun idOf(kind: String, region: String): String {
+            val legacy = LEGACY_REGION.matchEntire(region)
+            val zones = legacy?.let { m -> m.groupValues[2].drop(1).split('-').map { m.groupValues[1] + "-" + it } }
+                ?: region.split(',', '+')
+            return kind + "/" + zones.joinToString("+")
+        }
+    }
+}
+
+/** What to do with one file of the manifests. */
 sealed interface DataPackAction {
     val entry: DataPackEntry
 
@@ -124,30 +203,42 @@ sealed interface DataPackAction {
 }
 
 /** What the phone looks like when the packs are checked. */
-data class DataPackDevice(val freeBytes: Long, val metered: Boolean, val wifiOnly: Boolean)
+data class DataPackDevice(
+    val freeBytes: Long,
+    val metered: Boolean,
+    val wifiOnly: Boolean,
+    val appVersionCode: Long = Long.MAX_VALUE,
+)
 
-/** Decides, without any I/O, what to download. Only packs of the regions the user chose are considered. */
+/**
+ * Decides, without any I/O, what to download for the map regions the user has. A file listed by several regions
+ * or several manifests is planned once (docs/volt/DATA_CONTRACT.md §4).
+ */
 object DataPackPlan {
     /** Free space kept for the maps and the system after a pack is installed. */
     const val RESERVE_BYTES = 200L * 1024 * 1024
 
+    /** Files of [manifests] covering at least one of [regions], each id once. */
+    fun wanted(manifests: List<DataPackManifest>, regions: Set<String>): List<DataPackEntry> =
+        manifests.flatMap { it.files }.filter { f -> f.mwm.any { it in regions } }.distinctBy { it.id }
+
     fun plan(
-        manifest: DataPackManifest,
+        manifests: List<DataPackManifest>,
         regions: Set<String>,
         installed: List<InstalledDataPack>,
         device: DataPackDevice,
     ): List<DataPackAction> {
         var free = device.freeBytes
-        return manifest.packs.filter { it.region in regions }.map { e ->
-            val current = installed.firstOrNull { it.kind == e.kind && it.region == e.region }
-            // The compressed file and the decompressed one coexist until the rename.
-            val needed = e.size + e.installedSize
+        return wanted(manifests, regions).map { e ->
+            val current = installed.firstOrNull { it.id == e.id }
+            // The downloaded file and the decompressed one coexist until the rename.
+            val needed = if (e.gzip) e.size + e.installedSize else e.size
             when {
-                e.schema !in e.kind.schemas -> DataPackAction.NeedsAppUpdate(e)
+                e.schema !in e.kind.schemas || e.minApp > device.appVersionCode -> DataPackAction.NeedsAppUpdate(e)
 
-                current != null && current.sourceDate == e.sourceDate -> DataPackAction.UpToDate(e)
+                current != null && current.version == e.version -> DataPackAction.UpToDate(e)
 
-                current != null && current.sourceDate > e.sourceDate -> DataPackAction.OlderThanInstalled(e)
+                current != null && current.version > e.version -> DataPackAction.OlderThanInstalled(e)
 
                 device.metered && device.wifiOnly -> DataPackAction.WaitingForWifi(e)
 
@@ -159,5 +250,19 @@ object DataPackPlan {
                 }
             }
         }
+    }
+
+    /**
+     * Installed packs the server manages but no chosen region needs any more. A pack imported from a file (not in
+     * any manifest) is never listed: the user removes it by hand.
+     */
+    fun unused(
+        manifests: List<DataPackManifest>,
+        regions: Set<String>,
+        installed: List<InstalledDataPack>,
+    ): List<InstalledDataPack> {
+        val known = manifests.flatMap { m -> m.files.map { it.id } }.toSet()
+        val keep = wanted(manifests, regions).map { it.id }.toSet()
+        return installed.filter { it.id in known && it.id !in keep }
     }
 }

@@ -51,6 +51,24 @@ application qui ne connaît pas `places-osm` l'ignore (règle du contrat sur les
 | `geo` | R-tree `id`, `minlat`, `maxlat`, `minlon`, `maxlon` | recherche par position, rectangle ou couloir d'itinéraire |
 | `charger_link` | `place`, `station`, `dist_m` | jusqu'à 3 stations IRVE à moins de 400 m (distance à vol d'oiseau) ; `station` = `id_station_itinerance` du flux `chargers` |
 
+Attribut `pin` (cœur, depuis le 20/12/2026 soir, `src = 'volt'`) : ce que désigne la position du lieu.
+
+| Valeur | Origine de la position | Usage conseillé |
+|---|---|---|
+| `lieu` | Overture (Meta, Microsoft, AllThePlaces…), registre des carburants, annuaire service-public | pin utilisable comme destination (avec les candidats d'accès) |
+| `adresse` | SIRENE géocodé au numéro, ou BrightQuery seul | adresse postale : sur un grand site, peut être loin de l'entrée client |
+| `rue` | SIRENE, numéro non trouvé (position au hasard dans la rue) | ne pas router au pin ; afficher « position approximative » |
+| `commune` | SIRENE, rue inconnue (position au hasard dans la commune) | ne pas router au pin ni l'afficher comme position |
+| `douteuse` | Foursquare seul dans Overture | souvent périmé ou décalé : avertir, ne pas router sans confirmation |
+
+Mesure (corpus de 100 sites complexes relevés à la main par le fil Maps, 20/12, cas difficiles donc pessimiste) :
+pins faux 1/63 pour Overture hors Foursquare, 4/16 Foursquare seul, 6/17 SIRENE seul. `conf` reste la
+confiance d'existence du lieu, `pin` la précision de sa position : ce sont deux choses distinctes.
+
+Attribut `upstream` (cœur, `src = 'volt'`) : liste JSON des jeux de données amont d'Overture qui décrivent le
+lieu, fusions comprises (`["AllThePlaces","meta"]`). Sert à l'audit des licences et à l'option de génération
+`--exclude-upstream`.
+
 Fichier `places-osm` seulement :
 
 | Table | Colonnes | Rôle |

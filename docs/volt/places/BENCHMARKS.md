@@ -154,11 +154,43 @@ moteur natif.
 corpus gelé 71,8 / 81,2 / 91,0 % ; type générique 15 / 27 sur 102 (top 1 / top 5) contre 20 / 38 avec les
 cartes seules : la fusion de l'application fait reculer le générique, d'où les règles transmises au fil
 Application (découpage de la commune sur les mots tapés, recherche non découpée en plus pour un nom pur,
-élargissement unique à 40 km). Mesure sur q3 attendue.
+élargissement unique à 40 km).
+
+**Moteur C++ sur q3** (fil Application, 20/12 20h40 Paris, moteur gm7j0x 322e0c59, cartes 261110 + BAN, couche
+`places-osm` cherchée avec le cœur, règles 1 et 3 reprises, règle 2 « nom pur relu sans découpage » non reprise),
+top 1 / top 5 / trouvés :
+
+| Corpus | Cartes seules | q2 | q3 |
+|---|---|---|---|
+| Développement (360, sert au réglage) | 68,1 / 80,9 / 83,9 % | 67,9 / 81,7 / 86,4 % | 76,5 / 90,3 / 97,5 % |
+| Gelé (534, agrégat seulement) | 73,3 / 83,6 / 89,3 % | 72,0 / 80,6 / 90,5 % | 72,5 / 80,4 / 94,4 % |
+
+Sur le corpus gelé, le type générique fait 20/38 sur 102 avec les cartes seules et 18/29 avec q3 ; les
+recherches par enseigne passent de 82 à 78 en tête sur 96. Le moteur Python fait 82,4 / 91,6 / 93,1 % sur les
+mêmes packs : l'écart vient du classement dans la fusion avec les résultats des cartes, pas des données.
+Le réglage continue côté application sur le corpus de développement, jamais sur le corpus gelé.
 
 **Horaires par catégorie** (q3, cœur + couche ODbL) : 12,1 % au total ; lieux à moins de 400 m d'une borne 13,4 % ;
 bureaux de poste 59 % (33 % avant La Poste) ; pharmacies 60 % ; carburant 40 % ; supermarchés 30 % ; restaurants
 7,8 % ; restauration rapide 6,0 % ; aires de repos 1 sur 22. Détail : `bancs/hours.md`.
+
+## 2 quater. Packs q3b et génération sans AllThePlaces (mesuré, 20/12 au soir)
+
+Packs `2026-12-20-q3b` = q3 + `attr.pin` (précision de la position) + `attr.upstream` (jeux amont d'Overture) ;
+mêmes lieux, mêmes identifiants (0 différence de `sid` avec q3), recherche inchangée.
+
+Génération d'essai avec `--exclude-upstream AllThePlaces` (non livrée) : 5 644 enregistrements Overture retirés,
+1 641 lieux de moins (17 522 au lieu de 17 989 en 80, 40 061 au lieu de 41 235 en 62, −2,8 %), plus aucune
+mention d'AllThePlaces dans les packs. Top 1 / top 5 / trouvés :
+
+| Corpus | q3 | sans AllThePlaces |
+|---|---|---|
+| Gelé (534), cœur + couche ODbL | 82,4 / 91,6 / 93,1 % | 82,8 / 91,6 / 93,1 % |
+| Gelé (534), cœur seul | 60,3 / 70,4 / 71,5 % | 59,7 / 69,7 / 70,8 % |
+| Développement (360), cœur + couche | 83,9 / 92,8 / 93,3 % | 83,9 / 92,8 / 93,3 % |
+
+Le corpus gelé est tiré d'OSM : la couche ODbL compense l'essentiel des lieux retirés, et le cœur seul perd
+0,7 point. Ces corpus ne mesurent donc pas bien la perte pour un utilisateur sans la couche OSM.
 
 ## 3. France (estimé)
 

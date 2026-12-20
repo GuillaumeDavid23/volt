@@ -122,9 +122,12 @@ class ZoneRegistries:
         q = f"SELECT src_key, vid FROM key WHERE src_key IN ({','.join('?' * len(keys))})"
         known_here = {k for k, _ in reg.db.execute(q, keys)}
         moved = set()
-        for db in [r.db for z, r in self.own.items() if z != zone] + self.others:
-            for k, v in db.execute(q, [k for k in keys if k not in known_here]):
-                moved.add(v)
+        unknown = [k for k in keys if k not in known_here]
+        if unknown:
+            q2 = f"SELECT src_key, vid FROM key WHERE src_key IN ({','.join('?' * len(unknown))})"
+            for db in [r.db for z, r in self.own.items() if z != zone] + self.others:
+                for k, v in db.execute(q2, unknown):
+                    moved.add(v)
         vid, absorbed = reg.assign(keys, zone, day)
         for old in sorted(moved - {vid}):
             reg.db.execute("INSERT OR IGNORE INTO vn(vid, zone, created) VALUES (?, ?, ?)", (old, zone, day))

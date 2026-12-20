@@ -73,3 +73,15 @@ class ZoneRegistriesTest(unittest.TestCase):
         self.assertEqual(v, "vn:FR-62:0000002")
         self.assertIn("vn:FR-80:0000001", absorbed)
         self.assertIn(("vn:FR-80:0000001", "vn:FR-62:0000002"), c.aliases())
+
+    def test_zone_keys_partly_known_here(self):
+        import tempfile
+
+        from voltplaces.registry import ZoneRegistries
+        d = tempfile.mkdtemp()
+        a = ZoneRegistries(d, ["FR-80", "FR-62"])
+        v, _ = a.assign(["ovt:1"], "FR-80", "2026-12-20")
+        a.commit()
+        # one key known in this zone, one new: no other zone to look the new one up in is no error
+        v2, _ = a.assign(["ovt:1", "siret:9"], "FR-80", "2026-12-21")
+        self.assertEqual(v, v2)

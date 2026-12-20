@@ -24,10 +24,15 @@ packs et ce document.
    `access` : naviguer vers le meilleur candidat (`max(conf)`) plutôt que vers le pin du lieu ; garder le pin
    en secours si aucun candidat. **Un candidat n'est jamais une entrée** : ne pas l'afficher comme « entrée
    voiture ». Un résultat Ok de `volt::ComputeAccess` (fil Maps) veut dire seulement « route atteignable à
-   proximité », pas « entrée » ni « accès automobile » : les niveaux « accès automobile probable » et « entrée
-   vérifiée » viendront des contrôles du fil Maps, avec leur règle mesurée. Appel conseillé : meilleur candidat
-   d'abord, puis le suivant, au plus 24 appels par lot (≈ 0,24 s par candidat mesuré), résultat valable pour la
-   version de cartes installée seulement (jamais figé dans le pack).
+   proximité », pas « entrée » ni « accès automobile ». Seconde campagne du fil Maps (20/12,
+   `docs/volt/reviews/ACCES_DESTINATIONS_CAMPAGNE2.md`, 100 sites complexes relevés à la main) : l'entrée client
+   est atteinte par les 4 directions depuis le pin dans 68 % des cas, depuis le candidat rang 1 dans 57 % ;
+   **router vers le pin, pas vers le candidat rang 1** (les candidats « edge » sont souvent du mauvais côté du
+   bâtiment, les `entrance` OSM souvent des portes piétonnes). Niveaux calculés sur le pin : « vérifiée »
+   (corpus seulement), « probable » (juste à 76 % sur le corpus : à afficher comme probable, jamais comme sûr),
+   « proche seulement » (0/13 juste : ne rien promettre). Voir aussi `attr.pin` (PACK_FORMAT §4) : ne pas router
+   directement au pin quand il vaut `rue`, `commune` ou `douteuse`. Appel conseillé : au plus 24 appels par lot
+   (≈ 0,24 s mesuré), résultat valable pour la version de cartes installée seulement (jamais figé dans le pack).
 7. `place.status = 'moved'` : le lieu a déménagé, `attr.moved_to` donne le `sid` du nouveau lieu ; à montrer
    comme « a déménagé » et à classer après le nouveau.
 8. `attr.pay_at_pump_24_7` (carburant) : paiement par carte à la pompe 24 h/24 d'après le registre ; ce n'est

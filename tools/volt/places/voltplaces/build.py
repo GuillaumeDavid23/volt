@@ -43,6 +43,15 @@ def load_obs(work: str, names=("overture", "sirene", "fuel", "annuaire")) -> lis
     return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def exclude_upstream(recs: list[dict], providers) -> tuple[list[dict], int]:
+    """Drops every Overture record citing one of these upstream datasets, even when another dataset also backs
+    it: Overture does not say which fields came from which dataset in a way we keep, so the safe cut is the
+    whole record. The place survives if another source (SIRENE, registries, other Overture records) has it."""
+    drop = set(providers)
+    kept = [r for r in recs if r["src"] != "overture" or not drop & set((r["provider"] or "").split("+"))]
+    return kept, len(recs) - len(kept)
+
+
 def _zone(con, work, table):
     """Adds citycode_geo and dep from the commune polygon containing each point (IGN ADMIN EXPRESS)."""
     con.execute(f"""CREATE OR REPLACE TABLE communes AS SELECT code_insee, nom, dep, ST_GeomFromWKB(wkb) geom
@@ -172,6 +181,7 @@ def canonical(recs: list[dict]) -> dict | None:
         cat = "mobility.fuel"
     # Position: Overture (shop pin) > fuel registry > public directory > SIRENE (geocoded address).
     pos = best_ov or (fu[0] if fu else None) or (an[0] if an else None) or si_open[0]
+    pin = _pin_precision(pos, best_ov, providers)
     sir = (si_open or si or [None])[0]
     street = ((sir or {}).get("street") or (an[0]["street"] if an else None) or (best_ov or {}).get("street")
               or (fu[0]["street"] if fu else None))
@@ -193,6 +203,10 @@ def canonical(recs: list[dict]) -> dict | None:
         for k, v in json.loads(r["attrs"] or "{}").items():
             if k not in attrs and v not in (None, "", []):
                 attrs[k], attr_src[k] = v, r["src"]
+    attrs["pin"], attr_src["pin"] = pin, "volt"
+    if providers:
+        # Overture upstream datasets behind this place, merged ones included (AllThePlaces audit, 20/12).
+        attrs["upstream"], attr_src["upstream"] = sorted(providers), "volt"
     phone = next((r["phone"] for r in [*an, *ov] if r.get("phone")), None)
     website = next((r["website"] for r in [*ov, *an] if r.get("website")), None)
     updated = max((r["updated"] or 0 for r in recs), default=0) or None
@@ -234,6 +248,27 @@ def canonical(recs: list[dict]) -> dict | None:
                 sources=" + ".join(srcnames), keys=sorted(r["src_id"] for r in recs),
                 siret_open=[r["src_id"][6:] for r in si_open], siret_closed=[r["src_id"][6:] for r in si_closed],
                 licenses=sorted({r["license"] for r in recs if r["license"]}))
+
+
+# SIRENE geocoding quality (qualite_xy): 1x street sure, 2x street probable, 33 street unknown; x1 number found,
+# x2 random position along the street.
+_SIRENE_PIN = {"11": "adresse", "21": "adresse", "12": "rue", "22": "rue", "33": "commune"}
+
+
+def _pin_precision(pos: dict, best_ov: dict | None, providers: set) -> str:
+    """What the pin points at, for routing: 'lieu' (the place itself), 'adresse' (a geocoded postal address,
+    which on a large site can be far from the customer entrance), 'rue', 'commune', or 'douteuse' (a
+    Foursquare-only record, often stale or misplaced). Measured on the Maps thread's 100-site corpus (20/12):
+    wrong pins 1/63 for Overture other providers, 4/16 Foursquare-only, 6/17 SIRENE-only."""
+    if pos is not best_ov:
+        if pos["src"] == "sirene":
+            return _SIRENE_PIN.get(str(json.loads(pos["attrs"] or "{}").get("geo_quality")), "adresse")
+        return "lieu"  # fuel registry, public-service directory: the station or office itself
+    if providers == {"Foursquare"}:
+        return "douteuse"
+    if providers == {"BrightQuery"}:
+        return "adresse"  # business register, geocoded like SIRENE
+    return "lieu"
 
 
 def attach_osm(places: list[dict], osm_pois: list[dict]) -> tuple[dict, list[dict]]:
@@ -342,10 +377,15 @@ def attach_laposte(obs: list[dict], core: list[dict], osm_extra: list[dict]) -> 
 
 
 def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None,
-        laposte_dir: str | None = None, registry_dir: str | None = None) -> dict:
+        laposte_dir: str | None = None, registry_dir: str | None = None,
+        exclude_providers: tuple[str, ...] = ()) -> dict:
     t0 = time.time()
     stats = {}
     recs = load_obs(work)
+    if exclude_providers:
+        recs, n = exclude_upstream(recs, exclude_providers)
+        stats["excluded_upstream"] = {"providers": list(exclude_providers), "overture_records": n}
+        log("excluded upstream", stats["excluded_upstream"])
     stats["observations"] = dict(Counter(r["src"] for r in recs))
     log("observations", stats["observations"])
     groups = cluster(recs)
@@ -442,9 +482,12 @@ def main():
     ap.add_argument("--laposte", default=None, help="dir with poincont2.json + ouvertur.csv (ODbL layer)")
     ap.add_argument("--registry-dir", default=None,
                     help="one registry file per zone (parallel lots); default: WORK/registry.sqlite")
+    ap.add_argument("--exclude-upstream", default="",
+                    help="comma-separated Overture datasets to leave out, e.g. AllThePlaces")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm, a.laposte, a.registry_dir)
+    excl = tuple(x for x in a.exclude_upstream.split(",") if x)
+    s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm, a.laposte, a.registry_dir, excl)
     print(json.dumps(s, indent=1, ensure_ascii=False, default=str))
     with open(os.path.join(a.out, f"build-stats-{a.day}.json"), "w") as f:
         json.dump(s, f, indent=1, ensure_ascii=False, default=str)

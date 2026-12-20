@@ -97,7 +97,31 @@ CC0 elle-même. Pour 1 393 lieux il n'existe pas d'autre source dans le cœur. O
 (a) garder ces enregistrements, licence affichée par Overture, attribution « Data from AllThePlaces. » ;
 (b) les retirer du cœur quand aucune autre source ne confirme le lieu (−2,4 % de lieux, surtout agences et
 supermarchés, souvent aussi dans SIRENE sous un autre nom : à mesurer avant) ; (c) les garder pour la recherche
-mais sans téléphone ni site. Rien n'est changé en attendant.
+mais sans téléphone ni site.
+
+**Décision de Guillaume (20/12/2026, 20h46 Paris).** Conserver pour l'Alpha les données AllThePlaces venues
+d'Overture ; marquer leur provenance lieu par lieu, fusions comprises ; pouvoir les exclure à la génération ;
+chercher d'autres sources pour les lieux qui n'ont qu'elles ; réexaminer les droits avant toute
+commercialisation ; toujours aucun import direct d'AllThePlaces.
+
+Mis en œuvre le même soir :
+- `attr.upstream` (cœur, `src = 'volt'`) : liste JSON des jeux de données amont d'Overture derrière chaque lieu
+  (`["AllThePlaces","meta"]`…), y compris quand le lieu fusionne plusieurs enregistrements. Packs
+  `2026-12-20-q3b` : 2 619 lieux citent AllThePlaces (766 en 80, 1 853 en 62).
+- `python3 -m voltplaces.build … --exclude-upstream AllThePlaces` : retire, avant le regroupement, tout
+  enregistrement Overture qui cite ce jeu, même s'il en cite un autre (Overture ne dit pas assez finement quel
+  champ vient d'où pour faire mieux sans risque). Le lieu reste s'il a une autre source. La ligne d'attribution
+  disparaît alors des métadonnées. Effet mesuré (`BENCHMARKS.md` §2 quater) : 1 641 lieux de moins (−2,8 %), recherche quasi inchangée sur les corpus (tirés d'OSM).
+- Sources de remplacement pour les 1 402 lieux qui n'ont qu'AllThePlaces (liste
+  `/mnt/project-files/places/atp/atp-seul-2026-12-20.tsv`, tri automatique à vérifier) :
+
+| Piste | Lieux | Suite |
+|---|---|---|
+| Doublon probable : même enseigne à moins de 150 m d'un lieu d'une autre source | 87 | règle de fusion à corriger ; le lieu survit à l'exclusion |
+| Voisin de même catégorie à moins de 60 m, autre nom | 313 | à vérifier : souvent le même lieu sous sa raison sociale SIRENE |
+| Objet OSM rattaché (couche ODbL seulement) | 161 | survit dans la couche séparée, pas dans le cœur |
+| Distributeurs de billets, consignes à colis, parkings : aucune source ouverte connue | 244 | demandes aux opérateurs (banques, Amazon, Effia…) |
+| Aucune autre source trouvée | 597 | surtout garages, agences, magasins de vêtements : SIRENE à rapprocher par SIRET d'enseigne, ou demandes de partenariat |
 
 ## 6. Séparation ODbL : ce qui a été vérifié (20/12/2026)
 

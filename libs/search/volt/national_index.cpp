@@ -90,9 +90,11 @@ bool NationalIndex::Add(std::string const & path)
   std::vector<NamedArea> names;
   bool const ok = MetaValue(db, "kind") == "places-index";
   sqlite3_stmt * st = nullptr;
-  // Communes (delegated ones carry their own centre) and départements; regions are too wide to choose maps.
+  // Communes (delegated ones carry their own centre) and départements; regions are too wide to choose maps. A
+  // département has no département of its own (NamedArea::m_dep): never taken for a commune (« Nord »).
   char const * const sql =
-      "SELECT n.folded, a.name, a.dep, a.lat, a.lon, a.population FROM area_name n JOIN area a ON a.code = n.code "
+      "SELECT n.folded, a.name, CASE a.level WHEN 'departement' THEN '' ELSE a.dep END, a.lat, a.lon, a.population "
+      "FROM area_name n JOIN area a ON a.code = n.code "
       "WHERE a.level IN ('commune', 'commune_deleguee', 'commune_associee', 'arrondissement_municipal', 'departement') "
       "AND a.lat IS NOT NULL";
   if (ok && sqlite3_prepare_v2(db, sql, -1, &st, nullptr) == SQLITE_OK)

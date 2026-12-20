@@ -124,9 +124,10 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
     double nearest = std::numeric_limits<double>::max();
     for (auto const & c : town->m_centers)
       nearest = std::min(nearest, ms::DistanceOnEarth(at, c));
-    // Only for a name that matches what is asked: « Rue de Misery » is in the town, not a gendarmerie.
+    // Only for a name that matches what is asked: « Rue de Misery » is in the town, not a gendarmerie, and
+    // « Eurotunnel » only looks like "euromaster".
     if (double const text = PlaceTextScore(town->m_rest, nameTokens, townTokens, {});
-        text > 0 && nearest <= kTownReadingRadiusKm * 1000)
+        text >= kMinPlaceTextScore && nearest <= kTownReadingRadiusKm * 1000)
       score = std::max(score, text / (1.0 + nearest / 1000.0 / kTownReadingHalfScoreKm));
   }
   return score;
@@ -284,7 +285,7 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
           !ftypes::IsStreetOrSquareChecker::Instance()(r.GetFeatureType()))
         return true;
       // Near the town, for a name that matches what is asked: not the hippodrome for "maorie d'yonval".
-      if (!r.HasPoint() || PlaceTextScore(town->m_rest, nameTokens, {}, {}) <= 0)
+      if (!r.HasPoint() || PlaceTextScore(town->m_rest, nameTokens, {}, {}) < kMinPlaceTextScore)
         return false;
       auto const at = mercator::ToLatLon(r.GetFeatureCenter());
       return std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)

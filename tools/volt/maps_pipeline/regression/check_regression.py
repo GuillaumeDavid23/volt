@@ -15,18 +15,24 @@ sys.path.insert(0, HERE)
 from route_quality import analyse  # noqa: E402
 
 
+def clock_prefix(clock):
+    """faketime prefix; an empty clock runs at the real time (conditional access may then differ)."""
+    return ["faketime", clock] if clock else []
+
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bench", required=True)
     ap.add_argument("--data", required=True, help="writable dir with <version>/*.mwm")
     ap.add_argument("--resources", required=True)
-    ap.add_argument("--clock", default="2026-12-18 22:00:00", help="faketime clock (a Friday night)")
+    ap.add_argument("--clock", default="2026-12-18 22:00:00", help="faketime clock (a Friday night); empty = real clock (no faketime)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     out = args.out or tempfile.mkdtemp(prefix="volt_regression_")
     os.makedirs(out, exist_ok=True)
     expected = json.load(open(os.path.join(HERE, "expected.json")))
-    cmd = ["faketime", args.clock, args.bench, f"--data_path={args.data}", f"--resources_path={args.resources}",
+    cmd = clock_prefix(args.clock) + [args.bench, f"--data_path={args.data}", f"--resources_path={args.resources}",
            "--launches=1", "--label=reg", f"--scenarios={os.path.join(HERE, 'routes.tsv')}", f"--geojson_dir={out}"]
     res = subprocess.run(cmd, capture_output=True, text=True)
     failures = 0

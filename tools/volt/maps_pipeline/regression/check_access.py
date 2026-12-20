@@ -12,6 +12,12 @@ import subprocess
 import sys
 import tempfile
 
+
+def clock_prefix(clock):
+    """faketime prefix; an empty clock runs at the real time (conditional access may then differ)."""
+    return ["faketime", clock] if clock else []
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -29,7 +35,7 @@ def main():
         cid, flat, flon, tlat, tlon, slat, slon, expect, note = line.rstrip("\n").split("\t")
         with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as f:
             f.write(f"{cid}\taccess\tcar\t{flat}\t{flon}\t{tlat}\t{tlon}\t{note}\n")
-        out = subprocess.run(["faketime", a.clock, a.bench, f"--data_path={a.data}", f"--resources_path={a.resources}",
+        out = subprocess.run(clock_prefix(a.clock) + [a.bench, f"--data_path={a.data}", f"--resources_path={a.resources}",
                               f"--scenarios={f.name}", "--launches=1", f"--access={slat},{slon}"],
                              capture_output=True, text=True).stdout
         os.unlink(f.name)

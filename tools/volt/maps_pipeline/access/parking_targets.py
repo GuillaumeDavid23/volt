@@ -10,10 +10,17 @@ the pin and writes two --reach targets:
   parking_centre  centroid of the polygon;
   parking_gate    where a car road open to the public crosses the polygon outline,
                   nearest to the pin (absent when no road enters the parking in OSM).
-Both rules are fixed before measuring; the hand-surveyed corpus is never used to
-choose between them."""
+  parking_aisle   (measurement only) public car road inside the parking nearest to the pin;
+  service_road    (measurement only, places without parking) nearest public service road.
+
+Report ACCES_DESTINATIONS_CAMPAGNE2.md §11: on two random corpora the gate does not beat the pin
+(it helps big stores, hurts street-front shops). Not applied by default; the only rule without a
+loss on the three corpora is "gate only when the nearest car road stays > 15 m from the pin"
+(pin_road_m column), not yet confirmed on a corpus where it fires. Aisle, service-road and
+"no gate for fuel/EV" targets were measured and not kept."""
 
 import argparse
+import collections
 import csv
 import math
 import os
@@ -21,7 +28,7 @@ import pickle
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from campaign2 import FAST, WEAK_ROADS, Checker, cross, no_access, xy  # noqa: E402
+from campaign2 import FAST, WEAK_ROADS, Checker, cross, inside, no_access, seg_point_dist, xy  # noqa: E402
 
 KX = xy(0, 1)[0]
 
@@ -75,6 +82,47 @@ def parking_gate(chk, pin):
     return pk, centroid(ring), best[1] if best else None
 
 
+def public_car_road(road):
+    t = road["tags"]
+    return t.get("highway") not in FAST and t.get("highway") not in WEAK_ROADS and not no_access(t)
+
+
+def nearest_on(road, k, P):
+    (x1, y1), (x2, y2) = road["xy"][k], road["xy"][k + 1]
+    _, s = seg_point_dist(P, (x1, y1), (x2, y2))
+    return x1 + s * (x2 - x1), y1 + s * (y2 - y1)
+
+
+def parking_aisle(chk, pin, pk):
+    """Point of a public car road inside the parking outline nearest to the pin, or None.
+
+    Stops the car in the customer parking next to the shop rather than at its edge."""
+    P = xy(*pin)
+    ring = pk["xy"] if pk["xy"][0] == pk["xy"][-1] else pk["xy"] + [pk["xy"][0]]
+    best = None
+    for i, k in chk.roads.around(P, 250):
+        road = chk.roads.items[i]
+        if not public_car_road(road):
+            continue
+        a, b = road["xy"][k], road["xy"][k + 1]
+        if not inside(ring, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)):
+            continue
+        q = nearest_on(road, k, P)
+        d = math.hypot(q[0] - P[0], q[1] - P[1])
+        if best is None or d < best[0]:
+            best = (d, q)
+    return best[1] if best else None
+
+
+def service_road(chk, pin, radius=60):
+    """Nearest point of a public highway=service road within radius of the pin (site access road), or None.
+
+    Fallback for places without an OSM parking: the site's own access road rather than the street."""
+    P = xy(*pin)
+    d, road, k = chk.roads.closest(P, radius, lambda r: r["tags"].get("highway") == "service" and public_car_road(r))
+    return nearest_on(road, k, P) if road else None
+
+
 def road_between(chk, a, b):
     """True when a car road (not touching a) crosses segment a-b."""
     for r in chk.roads.crossing(a, b):
@@ -90,7 +138,7 @@ def all_places(a, chk):
     """Gate for every place with a customer parking, whatever its routed arrival."""
     n = 0
     with open(a.out, "w") as f:
-        f.write("id\tlat\tlon\tgate_to_pin_m\troad_between\tpin_road_in_parking\tparking_osm_id\n")
+        f.write("id\tlat\tlon\tgate_to_pin_m\troad_between\tpin_road_in_parking\tparking_osm_id\tpin_road_m\n")
         for r in csv.DictReader(open(a.all_places), delimiter="\t"):
             pin = (float(r["lat"]), float(r["lon"]))
             res = parking_gate(chk, pin)
@@ -110,7 +158,7 @@ def all_places(a, chk):
                 in_park = chk.parking_dist(pk, (x1 + t * vx, y1 + t * vy)) <= 15
             lat, lon = to_ll(g)
             f.write(f"{r['id']}\t{lat:.7f}\t{lon:.7f}\t{math.hypot(g[0] - P[0], g[1] - P[1]):.0f}\t"
-                    f"{int(road_between(chk, g, P))}\t{int(in_park)}\tw{pk['id']}\n")
+                    f"{int(road_between(chk, g, P))}\t{int(in_park)}\tw{pk['id']}\t{(f'{d:.0f}' if road else '')}\n")
             n += 1
     print(n, "places with a parking gate")
 
@@ -119,6 +167,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--places", help="places-<label>.tsv of campaign2.py (measurement mode)")
     ap.add_argument("--pins")
+    ap.add_argument("--every_place", action="store_true",
+                    help="targets for every place, not only parking_not_reached (rule comparison)")
     ap.add_argument("--all_places", help="TSV id, lat, lon: gate for every place (delivery mode)")
     ap.add_argument("--context", required=True)
     ap.add_argument("--out", required=True)
@@ -127,25 +177,35 @@ def main():
     if a.all_places:
         return all_places(a, chk)
     pins = {r["id"]: r for r in csv.DictReader(open(a.pins), delimiter="\t")}
-    n = gates = 0
+    n = 0
+    kinds = collections.Counter()
     with open(a.out, "w") as f:
         f.write("id\tcategory\tdept\tkind\trank\tconfidence\tlat\tlon\n")
         for r in csv.DictReader(open(a.places), delimiter="\t"):
             findings = r.get("findings") or ""
-            if r["mode"] != "pin" or "parking_not_reached" not in findings:
+            if r["mode"] != "pin" or (not a.every_place and "parking_not_reached" not in findings):
                 continue
             pin = (float(pins[r["id"]]["lat"]), float(pins[r["id"]]["lon"]))
-            res = parking_gate(chk, pin)
-            if not res:
-                continue
-            _, c, g = res
             dept = r["id"].split(":")[1].split("-")[1]
-            f.write(f"{r['id']}\t{r['category']}\t{dept}\tparking_centre\t0\t1\t%.7f\t%.7f\n" % to_ll(c))
-            n += 1
-            if g:
-                gates += 1
-                f.write(f"{r['id']}\t{r['category']}\t{dept}\tparking_gate\t0\t1\t%.7f\t%.7f\n" % to_ll(g))
-    print(n, "places with a parking target,", gates, "with a gate")
+            out = {}
+            res = parking_gate(chk, pin)
+            if res:
+                pk, c, g = res
+                out["parking_centre"] = c
+                if g:
+                    out["parking_gate"] = g
+                q = parking_aisle(chk, pin, pk)
+                if q:
+                    out["parking_aisle"] = q
+            elif a.every_place:
+                q = service_road(chk, pin)
+                if q:
+                    out["service_road"] = q
+            for kind, p in out.items():
+                f.write(f"{r['id']}\t{r['category']}\t{dept}\t{kind}\t0\t1\t%.7f\t%.7f\n" % to_ll(p))
+                kinds[kind] += 1
+            n += bool(out)
+    print(n, "places with a target", dict(kinds))
 
 
 if __name__ == "__main__":

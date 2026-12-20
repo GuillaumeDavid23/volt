@@ -9,4 +9,4 @@ catégorie), relevés à l'orthophoto IGN (Licence Ouverte) avant toute mesure.
 - `corpus2_entrances.tsv` : entrées converties en coordonnées (`corpus_entrances.py`).
 
 Relevé au bureau, pas sur le terrain. Ne pas s'en servir pour régler une règle : il a
-servi une fois (rapport ACCES_DESTINATIONS_CAMPAGNE2.md §10).
+servi deux fois (rapport ACCES_DESTINATIONS_CAMPAGNE2.md §10 et §11).

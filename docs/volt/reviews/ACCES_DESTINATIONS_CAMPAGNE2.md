@@ -261,6 +261,75 @@ la correction des pins faux par Places. Piste suivante, **non codée** : n'appli
 la porte de parking qu'aux catégories grandes surfaces (supermarché, hypermarché,
 bricolage, jardinerie, ameublement), à valider sur un troisième corpus neuf.
 
+## 11. Nuit du 20 au 21/12 : échecs, régressions, corpus indépendant n° 3
+
+Consignes (20/12, 21h55) : traiter les 20 échecs, analyser les 7 arrivées dans les parkings,
+corriger les 2 régressions, prévoir un repli pour les 3 parkings inexploités, garder Quick
+Abbeville comme test permanent, ne pas assouplir les critères, valider sur un corpus neuf.
+
+**Mesures communes.** Les corpus 1 et 2 ont été re-mesurés avec le critère actuel (arrivée sur
+la chaussée opposée jamais comptée) et le contexte OSM avec multipolygones. Corpus 1 : 84 sites
+comptés (tous sauf pins faux, non identifiés et sans accueil clients ; le §4 en comptait 82, dont
+le filtre écartait aussi 2 commerces de rue piétonne sans entrée voiture, comptés ici en échec).
+
+| destination | corpus 1 (choisi, 84) | corpus 2 (aléatoire, 45) | corpus 3 (aléatoire, neuf, 44) |
+|---|---|---|---|
+| pin Places seul | 57 (68 %) | 40 (89 %) | **36 (82 %)** |
+| porte du parking si parking non atteint (§8) | 59 | 39 | 35 |
+| idem, sauf stations et bornes (règle pré-enregistrée pour le corpus 3) | 61 | 42 | 33 |
+| allée du parking la plus proche du pin | 57 | 39 | non mesuré |
+| porte seulement si l'arrivée au pin est à > 15 m | 57 | 43 | 36 (ne se déclenche pas) |
+| + voie de service du site quand il n'y a pas de parking OSM | 58 | 41 | non mesuré |
+
+**Conclusion.** Sur deux corpus tirés au hasard, aucune cible de parking ne fait mieux que le pin
+Places. La porte aide les grandes surfaces et les fast-foods de zone commerciale (corpus 1, choisi
+pour sa difficulté). Elle dégrade les commerces sur rue (Pause Délices, O'Naan Burger, Chantiers
+Defer Dubois sur le corpus 3) et les bornes et stations en voirie (corpus 2). La règle
+« sauf stations et bornes », fixée avant le corpus 3, y perd 3 sites : **elle n'est pas retenue**.
+**Le pin reste la destination par défaut.** La règle « > 15 m » n'a fait perdre aucun site, mais
+elle a été déduite des corpus 1 et 2 et ne s'est déclenchée sur aucun site du corpus 3 : elle
+n'est pas confirmée. Elle est fournie en option (colonne `pin_road_m` du fichier des portes) au
+niveau « probable » au plus.
+
+**Les 2 régressions** (ESSO Amiens Henriville, Carrefour Express Amiens) disparaissent dès que
+la porte n'est pas appliquée par défaut. Aucune règle générique ne les corrige tout en gardant les
+gains de la porte.
+
+**Les 7 arrivées dans un parking du site** (corpus 1) : 4 passent à 13-19 m de l'entrée relevée
+(IONITY A26 ouest, IONITY Roye, Lidl Béthune, McDonald's Noyelles-Godault). Elles sont
+probablement justes, mais la précision du relevé (case de 13 m, tolérance 15 m) ne permet pas de
+le confirmer : elles restent « probable », sans assouplir le critère. Une vient d'un pin sur le
+mauvais bâtiment (Leroy Merlin Amiens, renvoyé à Places). Deux entrent par un autre accès
+légal : Burger King, dans le parking d'un hypermarché, et Fastned A26, arrivé aux bornes par
+l'allée VL alors que l'entrée relevée est la bretelle de l'aire. Viser l'allée la plus proche du
+pin ne rapproche aucune de ces arrivées de l'entrée.
+
+**Repli sans parking OSM** (McDonald's Calais, Aldi Albert, Carrefour Market Arras) : viser la
+voie de service du site gagne Aldi et E.Leclerc sur le corpus 1, mais perd des restaurants de
+village et des artisans sur le corpus 2. Ce repli n'est pas retenu : le repli reste le pin, avec un
+niveau au plus « probable ».
+
+**Tests permanents** : `regression/check_reach.py` + `reach_cases.tsv` vérifient Quick
+Abbeville (porte du parking) et Lidl Hesdin (pin), depuis 4 directions, sur l'entrée relevée,
+sans passer par la cour de livraison. Les deux sont OK sur les cartes 261218.
+
+**Corpus 3** (`validation/access_corpus3/`, graine 20261222, mêmes quotas, à plus de 300 m des
+corpus 1 et 2, outil `access/sample_corpus.py`) : 50 sites, 44 exploitables, 2 pins faux,
+3 non identifiés, 1 sans accueil clients. Niveau automatique « probable » juste pour 27/32
+(84 %) ; « route proche seulement » faux pour 3/3. Pin → arrivée, meilleure direction : 66 % à
+10 m, 88 % à 25 m, 94 % à 50 m. Échecs du pin : grands parkings où l'arrivée reste sur la voie la
+plus proche du pin (Sodiloison, Intersport Courrières, Van Marcke, Carrefour City Pernes), une
+station dont le pin est à 30 m des pistes (Intermarché Albert), une borne derrière une barrière
+(Electra Le Touquet), une cour de matériaux (Mozaic Garden), une petite station en angle de rue
+(TotalEnergies Contact Airaines).
+
+**Où en est l'objectif de 90 %** : sur les deux corpus aléatoires, le pin seul fait 76/89 (85 %).
+Le levier principal reste la position des pins : Places corrige les pins faux et ajoute la
+détection des coordonnées incohérentes. Un gain du côté du routage demanderait de connaître
+l'entrée réelle des grands parkings. OSM ne la donne pas de façon fiable : la porte choisie est
+parfois celle d'un voisin. Les corpus 1 à 3 ont tous servi : toute nouvelle règle devra être
+validée sur un corpus n° 4.
+
 ## Reproduire
 
 ```

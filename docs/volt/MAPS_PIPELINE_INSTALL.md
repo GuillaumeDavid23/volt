@@ -17,6 +17,25 @@ l'automatisation, `assets/` pour les fichiers préparés une fois).
 | VPS IONOS | Ubuntu 24.04, `python3`, `openssl`, `rsync` (fournit `rrsync`), 15 Go pour trois versions de la France ; Caddy existant |
 | NAS (facultatif) | Un partage monté dans WSL ou joignable en `rsync`/SSH |
 
+### État constaté du PC de Guillaume (inventaire du 19/12/2026, 23h25 UTC, lecture seule)
+
+| Besoin | Constaté | Conséquence |
+|---|---|---|
+| 120 Go libres sur le disque WSL | `ext4.vhdx` sur C:, **20 Go réels** libres (D: 141 Go, NAS Z: 94 Go) | génération impossible en l'état ; remplir C: gênerait aussi Windows et l'émulateur |
+| 20 à 24 Go de RAM pour WSL | `memory=12GB` | la phase « features » d'une zone a mesuré 12,8 Go dans le cloud : risque d'échec |
+| Docker | moteur 29.10.1 dans WSL, déjà utilisé par un autre projet | ne pas redémarrer WSL sans prévenir |
+
+Trois façons de débloquer, à choisir par Guillaume (aucune n'a été faite) :
+1. **Disque virtuel ext4 dédié sur D:** (`New-VHD` ou Gestion des disques, puis `wsl --mount --vhd D:\voltmaps.vhdx --bare`,
+   `mkfs.ext4`, montage sur `~/voltmaps`) : demande les droits administrateur, ne touche pas C:. **Recommandé.**
+2. Déplacer toute la distribution WSL sur D: (`wsl --export` / `--import`) : plus lourd, arrête Docker.
+3. Libérer 100 Go sur C:.
+Dans tous les cas, passer `memory=20GB` dans `.wslconfig` demande un `wsl --shutdown` (Docker et ses conteneurs
+s'arrêtent) : à faire à un moment choisi par Guillaume. `/mnt/d` (partage Windows) n'est pas une solution : trop lent
+pour les accès aléatoires du générateur.
+
+En attendant, la génération tourne dans le conteneur cloud (4 vCPU, environ 4 h par zone).
+
 ## 2. PC : WSL2 et Docker
 
 1. Limiter WSL (fichier `%UserProfile%\.wslconfig`, puis `wsl --shutdown`) :

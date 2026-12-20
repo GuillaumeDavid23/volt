@@ -291,3 +291,17 @@ Guillaume a choisi d'intégrer D2 et D6 dans la 4.5.1 avant les essais.
   contredit la campagne 4 (A5 Amiens 30 %) et n'est pas retenue.
 - Tests : `Campagne4A5Test` (relèvement par marge, plafond), `ReserveChoiceTest` et `HesdinTopUpTest` inchangés et
   verts, 1 137 tests `libs/ev`. Abbeville identique. Paris hiver et les trajets longs : à rejouer sur le PC.
+
+## 14. Validation finale demandée par Guillaume (20/12, 17h50 Paris)
+
+À faire avant de valider l'Alpha 5, sur le PC (cartes complètes du démonstrateur), sans bloquer les autres chantiers.
+Niveaux distingués partout : développé · testé automatiquement · validé sur cartes réelles · validé en voiture.
+
+| Vérification | État |
+|---|---|
+| Rejouer les 5 anciens `ROUTE_FAILED` (Beauvais ×2, Paris ×2, Annecy, sans autoroute) | à faire (PC) |
+| Avant/après sur Annecy, Royan, Paris, Beauvais, Amiens (arrêts, durée, arrivée, relèvements, échecs) | à faire (PC) ; Abbeville fait, identique |
+| Détours vérifiés dans les deux sens de circulation (aller et retour, aires des deux chaussées) | à faire (PC) |
+| Surcoût de calcul des nouvelles tentatives (D4, D7 : nombre de plans et de routes par calcul, temps) | à faire (banc puis S26) |
+| Pas de recharge inutile ni de trajet trop prudent (arrivée > 20 % avec recharge, marges relevées sans cause) | à faire (PC) |
+| D1 par la topologie routière et les accès automobiles réels des bornes (au lieu du côté de la route) | à concevoir, avec le fil Maps (donnée C++) |

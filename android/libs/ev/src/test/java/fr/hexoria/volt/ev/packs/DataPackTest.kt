@@ -109,6 +109,29 @@ class DataPackTest {
     }
 
     @Test
+    fun theOsmCompanionComesAndGoesWithItsPlacesPack() {
+        val core = file(id = "places/FR-80", kind = "places", schema = 2)
+        val osm = file(id = "places-osm/FR-80", kind = "places-osm", schema = 2)
+            .replace("\"license\"", "\"requires\": [\"places/FR-80\"], \"license\"")
+        val somme = setOf("France_Picardy_Somme")
+        val device = DataPackDevice(10L shl 30, false, true)
+        val both = DataPackManifest.parse(manifest(core, osm))
+        assertEquals(listOf("places/FR-80"), both.files.last().requires)
+        assertEquals(
+            listOf("places/FR-80", "places-osm/FR-80"),
+            DataPackPlan.plan(listOf(both), somme, emptyList(), device).map {
+                assertTrue(it is DataPackAction.Download)
+                it.entry.id
+            },
+        )
+        // Without its core file in the manifest, the companion is neither downloaded nor kept.
+        val alone = DataPackManifest.parse(manifest(osm))
+        assertTrue(DataPackPlan.plan(listOf(alone), somme, emptyList(), device).isEmpty())
+        val installed = listOf(InstalledDataPack("places-osm/FR-80", "2026-12-18"))
+        assertEquals(installed, DataPackPlan.unused(listOf(alone), somme, installed))
+    }
+
+    @Test
     fun installedPacksGetTheIdOfTheManifest() {
         assertEquals("addresses/FR-80+FR-62", InstalledDataPack.idOf("addresses", "FR-80-62"))
         assertEquals("places/FR-80", InstalledDataPack.idOf("places", "FR-80"))

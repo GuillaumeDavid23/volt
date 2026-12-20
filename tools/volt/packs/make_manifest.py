@@ -44,13 +44,18 @@ def meta_of(gz_path):
 DEFAULT_LICENSES = {
     "addresses": ("etalab-2.0", "Base Adresse Nationale (IGN, DGFiP, collectivités)"),
     "chargers": ("etalab-2.0", "Base nationale des IRVE (data.gouv.fr)"),
+    "places-osm": ("odbl-1.0", "© les contributeurs d'OpenStreetMap"),
 }
+# A companion file is useless without its core pack: installed and removed with it.
+REQUIRES = {"places-osm": "places"}
 ZONE = re.compile(r"^[A-Z]{2}(-[A-Z0-9]{1,3})?$")
 
 
 def zones_of(meta, path):
     """ISO zones of a pack: meta "zones" (comma list), else its region; the Alpha 5 BAN pack says FR-80-62."""
     raw = meta.get("zones") or meta["region"]
+    if isinstance(raw, list):  # Places packs write a JSON list.
+        raw = ",".join(raw)
     zones = raw.split(",") if "," in raw else raw.split("+")
     legacy = re.fullmatch(r"([A-Z]{2})((?:-[0-9]{2})+)", raw)
     if legacy and len(zones) == 1 and raw.count("-") > 1:
@@ -73,14 +78,15 @@ def entry(path, base_url, mwm_of):
         sys.exit(f"{path}: zones {zones} have no map region in the zones table")
     license_id, attribution = DEFAULT_LICENSES.get(kind, (None, None))
     # meta may hold a display name ("Licence Ouverte 2.0"): only a SPDX-like id replaces the default.
-    if re.fullmatch(r"[a-z0-9.+-]+", str(meta.get("license", ""))):
+    # An SPDX expression of several ids is kept as is ("cdla-permissive-2.0 AND apache-2.0 AND etalab-2.0").
+    if re.fullmatch(r"[a-z0-9.+-]+(?: (?:AND|OR) [a-z0-9.+-]+)*", str(meta.get("license", ""))):
         license_id = meta["license"]
     attribution = attribution or meta.get("attribution")
     if not license_id or not attribution:
         sys.exit(f"{path}: license and attribution must be in meta")
     sha, size = sha256_of(path)
     installed_sha, installed_size = sha256_of(path, gzip.open)
-    return {
+    out = {
         "id": kind + "/" + "+".join(zones), "kind": kind, "zones": zones, "mwm": mwm,
         "format": "sqlite", "format_schema": int(meta["schema"]),
         "version": meta.get("version", source_date), "source_date": source_date,
@@ -89,6 +95,9 @@ def entry(path, base_url, mwm_of):
         "size": size, "sha256": sha, "installed_size": installed_size, "installed_sha256": installed_sha,
         "license": license_id, "attribution": attribution,
     }
+    if kind in REQUIRES:
+        out["requires"] = [REQUIRES[kind] + "/" + "+".join(zones)]
+    return out
 
 
 def main():

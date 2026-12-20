@@ -5,7 +5,10 @@ import fr.hexoria.volt.ev.voice.natural.MiniJson
 /** Kinds of data packs, each with the pack schemas this app reads (docs/volt/DATA_CONTRACT.md §3). */
 enum class DataPackKind(val id: String, val schemas: Set<Long>) {
     ADDRESSES("addresses", setOf(1L)),
-    PLACES("places", setOf(1L)),
+    PLACES("places", setOf(1L, 2L)),
+
+    /** OSM opening hours and car access points of the places pack of the same zone (ODbL, separate file). */
+    PLACES_OSM("places-osm", setOf(2L)),
     CHARGERS("chargers", emptySet()),
     ;
 
@@ -51,7 +54,7 @@ data class DataPackManifest(val country: String, val issuedAt: String, val files
         const val SCHEMA = 2L
         private val SHA256 = Regex("^[0-9a-f]{64}$")
         private val ZONE = Regex("^[A-Z]{2}(-[A-Z0-9]{1,3})?$")
-        private val ID = Regex("^[a-z]+/[A-Z0-9+-]{2,40}$")
+        private val ID = Regex("^[a-z]+(-[a-z]+)*/[A-Z0-9+-]{2,40}$")
         private val DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
         /**
@@ -246,9 +249,15 @@ object DataPackPlan {
     /** Free space kept for the maps and the system after a pack is installed. */
     const val RESERVE_BYTES = 200L * 1024 * 1024
 
-    /** Files of [manifests] covering at least one of [regions], each id once. */
-    fun wanted(manifests: List<DataPackManifest>, regions: Set<String>): List<DataPackEntry> =
-        manifests.flatMap { it.files }.filter { f -> f.mwm.any { it in regions } }.distinctBy { it.id }
+    /**
+     * Files of [manifests] covering at least one of [regions], each id once. A companion ([DataPackEntry.requires],
+     * the OSM file of a places pack) only comes with its core file: it is removed with it too ([unused]).
+     */
+    fun wanted(manifests: List<DataPackManifest>, regions: Set<String>): List<DataPackEntry> {
+        val covering = manifests.flatMap { it.files }.filter { f -> f.mwm.any { it in regions } }.distinctBy { it.id }
+        val ids = covering.map { it.id }.toSet()
+        return covering.filter { f -> f.requires.all { it in ids } }
+    }
 
     fun plan(
         manifests: List<DataPackManifest>,

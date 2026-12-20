@@ -67,7 +67,7 @@ https://volt.hexoria.fr/zones.json                         table zones ↔ régi
 | Champ | Règle |
 |---|---|
 | `id` | `<kind>/<zone>` (ou `<kind>/<zone>+<zone>` pour un multi-zone), stable d'une version à l'autre : clé de mise à jour. Unique. |
-| `kind` | `addresses`, `places`, `chargers` (réservés : `terrain`, `traffic`). Un type inconnu est ignoré (serveur plus récent que l'app). |
+| `kind` | `addresses`, `places`, `places-osm`, `chargers` (réservés : `terrain`, `traffic`). `places-osm` (ODbL, schéma 2) : horaires OSM et points d'accès voiture des lieux du pack `places` de la même zone, fichier séparé (ODbL jamais mêlé au cœur), `requires` = `places/<zone>` : proposé avec le cœur, supprimé avec lui ; le lecteur natif des lieux l'ignore (`meta.kind`). Un type inconnu est ignoré (serveur plus récent que l'app). |
 | `mwm` | Régions de carte couvertes. Jamais vide. Champ de filtrage. |
 | `zones` | Codes ISO du §1. Jamais vide. |
 | `format`, `format_schema` | `sqlite` (packs FTS5) ; `format_schema` illisible par l'app → « mise à jour de l'app nécessaire », le fichier installé reste. |

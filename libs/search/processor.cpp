@@ -587,13 +587,14 @@ void Processor::Search(SearchParams params)
   // (search/volt/places_merge.hpp). Each pack search runs once per query, at the first emit.
   bool const hasPlaces = !volt::PlacesIndex::Instance().IsEmpty();
   bool const hasAddresses = !volt::AddressIndex::Instance().IsEmpty();
-  if (params.m_mode == Mode::Everywhere && (hasPlaces || hasAddresses))
+  if (params.m_mode == Mode::Everywhere)
   {
     auto const pivot = GetPivotPoint(false /* viewportSearch */);
     auto places = std::make_shared<std::optional<std::vector<volt::ScoredPlace>>>();
     auto addresses = std::make_shared<std::optional<std::vector<volt::AddressMatch>>>();
     m_emitter.SetMerger([query = params.m_query, pivot, places, addresses, hasPlaces, hasAddresses](Results & results)
     {
+      volt::PromoteTownsNamedAsTyped(query, results);
       if (hasPlaces)
       {
         if (!*places)

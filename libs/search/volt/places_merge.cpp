@@ -1,5 +1,7 @@
 #include "search/volt/places_merge.hpp"
 
+#include "search/volt/national_index.hpp"
+
 #include "indexer/ftypes_matcher.hpp"
 
 #include "opening_hours/opening_hours.hpp"
@@ -87,8 +89,13 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
   for (auto const & t : Tokens(result.GetLocalizedFeatureType()))
     nameTokens.push_back(t);
   auto const townTokens = Tokens(result.GetAddress());
-  // A town named as asked stays above the pack: "Amiens" is the city, not the « Hôtel d'Amiens » 2 km away.
-  if (TokenScore(queryTokens, nameTokens) >= kTownNameScore &&
+  // A town named as asked stays above the pack: "Amiens" is the city, not the « Hôtel d'Amiens » 2 km away. Its name
+  // starts with a typed word, whole or of 3 letters at least: "bk" names neither « Shegaon Bk » nor « Bkrashislung ».
+  auto const ownTokens = Tokens(result.GetString());
+  bool const startsAsTyped =
+      !ownTokens.empty() && std::any_of(queryTokens.begin(), queryTokens.end(), [&](auto const & q)
+  { return q == ownTokens.front() || (q.size() >= 3 && TokenScore({q}, {ownTokens.front()}) >= kTownNameScore); });
+  if (startsAsTyped && TokenScore(queryTokens, nameTokens) >= kTownNameScore &&
       ftypes::IsLocalityChecker::Instance().GetType(result.GetFeatureType()) != ftypes::LocalityType::None)
     return kPinnedScore;
   double score = PlaceTextScore(queryTokens, nameTokens, townTokens, {});
@@ -106,6 +113,27 @@ double ScoreNativeResult(Result const & result, std::vector<std::string> const &
     score /= 1.0 + d / 1000.0 / kDistanceHalfScoreKm;
   }
   return score;
+}
+
+void PromoteTownsNamedAsTyped(std::string const & query, Results & results)
+{
+  // Only a commune of the national index: « Manhattan », « Izmir » are the kebab nearby, not the far city.
+  auto const queryTokens = Tokens(query);
+  auto const & index = NationalIndex::Instance();
+  if (queryTokens.empty() || index.IsEmpty() || !index.IsAreaName(strings::JoinStrings(queryTokens, " ")))
+    return;
+  std::vector<size_t> towns;
+  for (size_t i = 0; i < results.GetCount(); ++i)
+  {
+    auto const & r = results[i];
+    if (r.GetResultType() == Result::Type::Feature &&
+        ftypes::IsLocalityChecker::Instance().GetType(r.GetFeatureType()) != ftypes::LocalityType::None &&
+        Tokens(r.GetString()) == queryTokens)
+      towns.push_back(i);
+  }
+  // Moved last first, each one shifted by the towns already moved in front of it: the engine's order is kept.
+  for (size_t k = towns.size(); k > 0; --k)
+    results.MoveResultToFront(towns[k - 1] + (towns.size() - k));
 }
 
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,

@@ -27,6 +27,11 @@ Result MakeResult(ScoredPlace const & place);
 double ScoreNativeResult(Result const & result, std::vector<std::string> const & queryTokens,
                          std::optional<m2::PointD> const & pivot);
 
+// Towns whose whole name is the query go first, in the engine's order, when the query is a commune of the national
+// index: "Eu" is the town, not « European Netherlands », and "Ham" the Somme town before Hamburg. A name only
+// starting with the query keeps its place.
+void PromoteTownsNamedAsTyped(std::string const & query, Results & results);
+
 void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & places,
                  std::optional<m2::PointD> const & pivot, Results & results);
 // Address pack results (docs/volt/ADDRESS_PACK_FORMAT.md): only a found house number whose street and commune

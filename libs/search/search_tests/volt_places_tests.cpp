@@ -1,8 +1,13 @@
 #include "testing/testing.hpp"
 
 #include "search/result.hpp"
+#include "search/volt/national_index.hpp"
 #include "search/volt/places.hpp"
 #include "search/volt/places_merge.hpp"
+
+#include "indexer/classificator.hpp"
+#include "indexer/classificator_loader.hpp"
+#include "indexer/mwm_set.hpp"
 
 #include "platform/platform.hpp"
 
@@ -19,6 +24,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <memory>
 #include <string>
 
 #include <sqlite3.h>
@@ -238,6 +244,65 @@ UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
   dup.AddResultNoChecks(std::move(same));
   MergePlaces("kebab", places, pivot, dup);
   TEST_EQUAL(dup.GetCount(), 1, ());
+}
+
+UNIT_TEST(VoltPlaces_TownNamedAsTypedGoesFirst)
+{
+  classificator::Load();
+  MwmSet::MwmId const mwm(std::make_shared<MwmInfo>());
+  auto const town = classif().GetTypeByPath({"place", "town"});
+  auto const village = classif().GetTypeByPath({"place", "village"});
+  auto const shop = classif().GetTypeByPath({"shop", "car"});
+  Results results;
+  auto add = [&](std::string const & name, uint32_t type)
+  {
+    Result r(m2::PointD(0, 0), name);
+    r.FromFeature(FeatureID(mwm, static_cast<uint32_t>(results.GetCount())), type, type, {});
+    results.AddResultNoChecks(std::move(r));
+  };
+  add("European Netherlands", town);
+  add("Eu", shop);
+  add("Eu", town);
+  add("Europe", village);
+  add("Eu", village);
+  add("Manhattan", town);
+
+  // Without the national index, or for a name that is no commune, nothing moves.
+  PromoteTownsNamedAsTyped("eu ", results);
+  TEST_EQUAL(results[0].GetString(), "European Netherlands", ());
+
+  auto const path = base::JoinPath(GetPlatform().TmpDir(), "volt_promote_index.sqlite");
+  std::remove(path.c_str());
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  TEST_EQUAL(sqlite3_exec(db,
+                          "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);"
+                          "INSERT INTO meta VALUES ('kind','places-index'),('schema','1'),('country','FR');"
+                          "CREATE TABLE area(code TEXT PRIMARY KEY, level TEXT, name TEXT, dep TEXT, lat REAL, "
+                          "lon REAL, population INTEGER);"
+                          "CREATE TABLE area_name(code TEXT, folded TEXT);"
+                          "INSERT INTO area VALUES ('76255','commune','Eu','76',50.05,1.42,4600);"
+                          "INSERT INTO area_name VALUES ('76255','eu');",
+                          nullptr, nullptr, nullptr),
+             SQLITE_OK, ());
+  sqlite3_close(db);
+  SCOPE_GUARD(cleanIndex, [&path]
+  {
+    NationalIndex::Instance().Clear();
+    std::remove(path.c_str());
+  });
+  TEST(NationalIndex::Instance().Add(path), ());
+  PromoteTownsNamedAsTyped("manhattan", results);
+  TEST_EQUAL(results[0].GetString(), "European Netherlands", ());
+  PromoteTownsNamedAsTyped("eu ", results);
+  std::vector<std::string> order;
+  for (auto const & r : results)
+    order.push_back(r.GetString() + (r.GetFeatureType() == shop ? " shop" : ""));
+  TEST_EQUAL(order, (std::vector<std::string>{"Eu", "Eu", "European Netherlands", "Eu shop", "Europe", "Manhattan"}),
+             ());
+  TEST_EQUAL(results[1].GetFeatureType(), village, ());
+  for (size_t i = 0; i < results.GetCount(); ++i)
+    TEST_EQUAL(results[i].GetPositionInResults(), static_cast<int32_t>(i), ());
 }
 
 UNIT_TEST(VoltPlaces_LowTextScoreIsNotMerged)

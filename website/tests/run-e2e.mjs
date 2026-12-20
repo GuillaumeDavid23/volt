@@ -84,26 +84,48 @@ for (const [w, h] of VIEWPORTS) {
   await ctx.close();
 }
 
-// Hero stage: engine simulation labelled as such, real phone screen described.
+// Home answer card (mock-up of 20/12): engine figures, season switch, settings dialog, unavailable combinations.
 {
   const { ctx, page, errors } = await openPage(390, 844);
   await page.goto(base + '/', { waitUntil: 'networkidle' });
-  const stage = page.locator('.hero figure.stage');
-  if (await stage.count()) {
+  if (await page.locator('#q-data').count()) {
     checks++;
-    const cap = await stage.locator('figcaption').innerText();
-    if (!/Simulation/.test(cap) || !/moteur VoltNav/.test(cap)) fail(`hero: simulation caption missing (${cap})`);
-    if (!(await stage.locator('svg.map[role=img]').getAttribute('aria-label'))) fail('hero: map has no accessible name');
-    if (!(await stage.locator('.phone img').getAttribute('alt'))) fail('hero: phone screen has no alt text');
+    const data = JSON.parse(await page.locator('#q-data').textContent());
+    const pct = () => page.locator('[data-q="pct"]').innerText();
+    const want = (k) => `${Math.round(data.table[k][0])} %`;
+    const key = (place, season, soc = '80', vehicle = 'peugeot-e208-2020', route = 'motorway') => [place, vehicle, soc, route, season].join('|');
+    if ((await pct()) !== want(key('lille', 'summer'))) fail(`quick: first answer ${await pct()}, expected ${want(key('lille', 'summer'))}`);
+    if (!/Simulation/.test(await page.locator('.hero .hint').innerText())) fail('quick: simulation label missing');
+    await page.click('[data-s="winter"]');
+    if ((await pct()) !== want(key('lille', 'winter'))) fail(`quick: winter answer ${await pct()}`);
+    if ((await page.locator('[data-s="winter"]').getAttribute('aria-pressed')) !== 'true') fail('quick: winter not pressed');
+    await page.click('[data-q="edit"]');
+    if (!(await page.locator('#q-settings').isVisible())) fail('quick: settings dialog not opened');
+    await page.selectOption('#q-settings select[name="place"]', 'royan');
+    await page.click('#q-settings button[type=submit]');
+    if ((await pct()) !== want(key('royan', 'winter')) || (await page.locator('[data-q="city"]').innerText()) !== 'Royan') fail('quick: settings not applied');
+    const missing = Object.entries(data.table).find(([, v]) => v === null);
+    if (missing) {
+      const [place, vehicle, soc, route, season] = missing[0].split('|');
+      if (season !== 'winter') await page.click('[data-s="summer"]');
+      await page.click('[data-q="edit"]');
+      for (const [k, v] of Object.entries({ place, vehicle, soc, route })) await page.selectOption(`#q-settings select[name="${k}"]`, v);
+      await page.click('#q-settings button[type=submit]');
+      if (!(await page.locator('[data-q="error"]').isVisible()) || (await page.locator('[data-q="ok"]').isVisible())) fail(`quick: ${missing[0]} not shown as unavailable`);
+    }
+    await page.click('[data-q="more"]');
+    if (!/Alpha/.test(await page.locator('#q-info').innerText())) fail('quick: detail dialog without the engine version');
+    await page.keyboard.press('Escape');
+    for (const img of await page.locator('.shots img').all()) if (!(await img.getAttribute('alt'))) fail('quick: app screen without alt text');
   }
-  if (errors.length) fail(`hero: console ${errors.join(' | ')}`);
+  if (errors.length) fail(`quick: console ${errors.join(' | ')}`);
   await ctx.close();
 }
 
 // Journey: four steps become tabs; arrows move between them and show one real screen at a time.
 {
   const { ctx, page, errors } = await openPage(1366, 900);
-  await page.goto(base + '/#parcours', { waitUntil: 'networkidle' });
+  await page.goto(base + '/fonctionnalites#parcours', { waitUntil: 'networkidle' });
   const tabs = page.locator('[data-journey] [role=tab]');
   checks++;
   if ((await tabs.count()) !== 4) fail(`journey: ${await tabs.count()} tabs, expected 4`);
@@ -124,7 +146,7 @@ for (const [w, h] of VIEWPORTS) {
 // Energy flow: summer/winter switch shows one engine breakdown, labelled as a simulation, synced with the demonstrator.
 {
   const { ctx, page, errors } = await openPage(1366, 900);
-  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.goto(base + '/fonctionnalites', { waitUntil: 'networkidle' });
   const flow = page.locator('[data-energy-flow]');
   if (await flow.count()) {
     checks++;
@@ -152,7 +174,7 @@ for (const [w, h] of VIEWPORTS) {
 // Demonstrator: loads lazily, every control works from the keyboard, unavailable combinations are disabled.
 {
   const { ctx, page, errors } = await openPage(1366, 900, 'reduce');
-  await page.goto(base + '/#demonstration');
+  await page.goto(base + '/fonctionnalites#simulateur');
   const demo = page.locator('[data-demo]');
   if (await demo.count()) {
     await page.waitForTimeout(1500);
@@ -202,7 +224,7 @@ for (const [w, h] of VIEWPORTS) {
 // Demonstrator V3: summer/winter comparator, computed wording, stop markers linked to the list, battery chart.
 {
   const { ctx, page, errors } = await openPage(1366, 900, 'reduce');
-  await page.goto(base + '/#demonstration');
+  await page.goto(base + '/fonctionnalites#simulateur');
   const demo = page.locator('[data-demo]');
   if (await demo.count()) {
     await page.waitForTimeout(1500);

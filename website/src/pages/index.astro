@@ -1,33 +1,53 @@
 ---
-import { Picture, Image } from 'astro:assets';
+// Home page from Guillaume's mock-up (20/12): one question, its answer for a real trip, the app in three screens,
+// three questions. The depth of the V4 (full simulator, energy, charging, OBD2, privacy) lives on /fonctionnalites.
+// Every figure of the answer card comes from demo.json (engine output); the browser only selects.
+import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Glyph from '../components/Glyph.astro';
-import FactorIcon from '../components/FactorIcon.astro';
-import Demo from '../components/Demo.astro';
-import Timeline from '../components/Timeline.astro';
 import FixtureBanner from '../components/FixtureBanner.astro';
-import HeroStage from '../components/v4/HeroStage.astro';
-import Journey from '../components/v4/Journey.astro';
-import EnergyFlow from '../components/v4/EnergyFlow.astro';
-import { energyFactors, faq, features, vehicles } from '../lib/content';
+import { demo, frDate } from '../lib/content';
+import { isOk } from '../lib/demo-core';
 
-import imgLevel from '../assets/landing/v4/vehicule-niveau.png';
-import phCabin from '../assets/landing/photo-aa.webp';
-import phRoyan from '../assets/landing/photo-ete-cote.webp';
-import phSomme from '../assets/landing/photo-somme.webp';
+import roadSummer from '../assets/landing/v5/route-ete.webp';
+import roadWinter from '../assets/landing/v5/route-hiver.webp';
+import shotNav from '../assets/landing/v5/app-guidage.webp';
+import shotPlan from '../assets/landing/v5/app-preparation.webp';
+import shotMap from '../assets/landing/v5/app-carte-nuit.webp';
 
-const ef = energyFactors();
-const factors = ef?.factors ?? [];
-const groups = [
-  { key: 'oui', title: 'Pris en compte', items: factors.filter((f) => f.taken === true) },
-  { key: 'partiel', title: 'En partie', items: factors.filter((f) => f.taken === 'partiel') },
-  { key: 'non', title: 'Pas encore', items: factors.filter((f) => f.taken === false) },
-].filter((g) => g.items.length);
-const feats = features()?.features ?? [];
-const aa = feats.find((f) => f.id === 'android-auto-guidage');
-const vf = vehicles();
-const makes = vf ? new Set(vf.rows.map((r) => r.make)).size : 0;
-const faqItems = (faq() ?? []).flatMap((g) => g.items).slice(0, 7);
+const data = demo();
+const pick = { place: 'lille', vehicle: 'peugeot-e208-2020', soc: '80', route: 'motorway' };
+
+// Compact table for the answer card: [arrival %, prudent %, total s, km, stops, charging s, paid at chargers €].
+type Row = [number, number, number, number, number, number, number | null] | null;
+const table: Record<string, Row> = {};
+for (const r of data?.results ?? []) {
+  const key = [r.scenario, r.vehicle, r.soc, r.route, r.season].join('|');
+  table[key] = isOk(r)
+    ? [r.arrivalPct ?? 0, r.arrivalPrudentPct ?? r.arrivalPct ?? 0, (r.driveS ?? 0) + (r.chargeS ?? 0), r.distanceKm ?? 0, (r.stops ?? []).length, r.chargeS ?? 0, r.costEur?.charging ?? null]
+    : null;
+}
+const cities = Object.fromEntries((data?.scenarios ?? []).map((s) => [s.id, data?.places[s.to]?.name ?? s.id]));
+const cars = Object.fromEntries((data?.vehicles ?? []).map((v) => [v.id, v.name]));
+const seasonOf = (id: string) => data?.seasons.find((s) => s.id === id);
+const sLabel = (id: string) => { const s = seasonOf(id); return s ? `${s.label} · ${s.outsideC ?? ''} °C` : id; };
+const sText = (id: string) => { const s = seasonOf(id); return s ? `${s.label}, ${s.outsideC ?? ''} °C` : id; };
+const seasons = { summer: { button: sLabel('summer'), text: sText('summer') }, winter: { button: sLabel('winter'), text: sText('winter') } };
+const engineNote = data
+  ? `Simulation précalculée le ${frDate(data.generatedAt)} avec l’${data.engine?.release ?? 'application'}. Batterie neuve, température constante, sans vent, pluie ni trafic. Disponibilité des bornes inconnue. Tarifs indicatifs, hors péages. Estimations en cours de validation sur route.`
+  : '';
+
+// Server-side render of the default answer, so the card is complete without JavaScript and does not shift.
+const first = table[[pick.place, pick.vehicle, pick.soc, pick.route, 'summer'].join('|')];
+const time = (s: number) => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const pct = (v: number) => `${Math.round(v)} %`;
+const prudent = (a: number, low: number) => `Scénario prudent : ${Math.round(low) === Math.round(a) ? low.toLocaleString('fr-FR') : Math.round(low)} %`;
+const stopsText = (n: number) => (n ? `${n} recharge${n > 1 ? 's' : ''}` : 'Sans recharge');
+
+const shots = [
+  { id: 'nav', title: 'Suivre les recharges', text: 'Voyez la batterie prévue à la prochaine borne et à destination.', img: shotNav, alt: 'Bandeau de guidage avec 14 % prévus à la borne et 15 % à l’arrivée.', cap: 'Écran de guidage · Alpha 4.5 · Autre trajet', w: 365 },
+  { id: 'plan', title: 'Préparer le départ', text: 'Comparez la durée, le coût estimé et la batterie à l’arrivée.', img: shotPlan, alt: 'Préparation d’un trajet de 63 km vers Amiens, sans recharge.', cap: 'Préparation · Alpha 4.5 · Autre trajet', w: 365 },
+  { id: 'map', title: 'Rouler hors connexion', text: 'Téléchargez la carte avant de partir pour garder le guidage sans réseau.', img: shotMap, alt: 'Itinéraire de nuit à Amiens sur la carte VoltNav.', cap: 'Carte de nuit · © les contributeurs d’OpenStreetMap', w: 178 },
+];
 
 const app = {
   '@context': 'https://schema.org',
@@ -39,411 +59,361 @@ const app = {
   publisher: { '@id': 'https://volt.hexoria.fr/#hexoria' },
   inLanguage: 'fr',
 };
-
-// What works without a network, checked in the code of the Alpha 4.5.x (googleRelease variant).
-const offline = [
-  'La carte et le guidage vocal',
-  'La recherche d’adresses et de lieux',
-  'Le calcul de l’itinéraire',
-  'Les arrêts de recharge, avec la base des bornes et les tarifs connus enregistrés dans l’application',
-  'L’estimation de la batterie, avec une température de saison',
-];
-const online = [
-  'Télécharger ou mettre à jour les cartes',
-  'Mettre à jour la base des bornes',
-  'Vérifier l’état d’une borne, à votre demande',
-  'La météo du trajet, facultative',
-  'Les informations routières, éteintes par défaut',
-];
 ---
-<Base title="L’électrique, en toute simplicité" jsonLd={[app]}>
+<Base title="À combien j’arrive ?" description="VoltNav estime la batterie à l’arrivée et prévoit vos recharges en chemin. GPS pour voiture électrique, sur Android, en alpha privée." jsonLd={[app]}>
   <FixtureBanner />
 
-  <!-- A. Hero -->
-  <section class="hero" aria-labelledby="hero-titre">
-    <div class="wrap hero-grid">
-      <div class="hero-copy">
-        <p class="hero-status"><span class="dot" aria-hidden="true"></span>Application Android · alpha privée</p>
-        <h1 id="hero-titre"><span class="wordmark">VoltNav</span><span class="tagline">L’électrique, en toute simplicité.</span></h1>
-        <p class="lede">Un GPS qui comprend votre voiture, anticipe vos recharges et vous accompagne sur chaque trajet.</p>
-        <div class="ctas">
-          <a class="btn btn-primary" href="#parcours">Découvrir VoltNav <Glyph name="arrow" /></a>
-          <a class="btn btn-ghost" href="#demonstration">Explorer la démonstration</a>
-        </div>
-        <p class="hero-note">Développé en France par Hexoria. Accès sur invitation pendant les essais.</p>
+  <section class="hero" id="demonstration" aria-labelledby="titre" data-quick>
+    <div class="land" aria-hidden="true">
+      <Picture src={roadSummer} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" widths={[768, 1200, 1536]} sizes="100vw" loading="eager" fetchpriority="high" class="road" />
+      <Picture src={roadWinter} alt="" formats={['avif', 'webp']} fallbackFormat="jpg" widths={[768, 1200, 1536]} sizes="100vw" loading="lazy" fetchpriority="low" class="road cold" />
+    </div>
+    <div class="wrap">
+      <div class="copy">
+        <p class="eyebrow">GPS pour voiture électrique</p>
+        <h1 id="titre">À combien<br />j’arrive<em>&nbsp;?</em></h1>
+        <p class="sub-title">VoltNav estime la batterie à l’arrivée et prévoit vos recharges en chemin.</p>
       </div>
-      <HeroStage />
+
+      {first ? (
+        <div class="box">
+          <div class="trip">
+            <p class="route">Amiens <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19" /></svg> <span data-q="city">{cities[pick.place]}</span></p>
+            <p class="desc" data-q="car">{cars[pick.vehicle]} · départ à {pick.soc} %</p>
+            <div class="season" role="group" aria-label="Saison du trajet">
+              <button type="button" data-s="summer" aria-pressed="true"><svg class="i sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3" /><path d="M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.5 6.5M17.5 17.5L19 19M5 19L6.5 17.5M17.5 6.5L19 5" /></svg>{seasons.summer.button}</button>
+              <button type="button" data-s="winter" aria-pressed="false"><svg class="i snow" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2V22M3.34 7L20.66 17M3.34 17L20.66 7M9 4L12 7L15 4M9 20L12 17L15 20M4 10L7.6 9.5L6.7 6M4 14L7.6 14.5L6.7 18M20 10L16.4 9.5L17.3 6M20 14L16.4 14.5L17.3 18" /></svg>{seasons.winter.button}</button>
+            </div>
+          </div>
+          <div class="result" aria-live="polite" aria-atomic="true">
+            <div data-q="ok">
+              <div class="bignum"><b data-q="pct">{pct(first[0])}</b><p>à l’arrivée<small data-q="prudent">{prudent(first[0], first[1])}</small></p></div>
+              <div class="metrics">
+                <span><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7V12L15 14" /></svg><span data-q="duration">{time(first[2])}</span></span>
+                <span><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2L4 14H11L10 22L20 10H13Z" /></svg><span data-q="stops">{stopsText(first[4])}</span></span>
+              </div>
+            </div>
+            <p data-q="error" hidden>Simulation indisponible pour ces réglages. Essayez un autre niveau de batterie.</p>
+          </div>
+          <div class="actions">
+            <a class="action" href="/fonctionnalites#simulateur" data-q="edit">Modifier le trajet <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19" /></svg></a>
+            <a class="more" href="/fonctionnalites#simulateur" data-q="more">Voir le détail du calcul</a>
+          </div>
+        </div>
+      ) : (
+        <p class="box">Les résultats de la simulation ne sont pas disponibles pour le moment.</p>
+      )}
+      <p class="hint">Simulation VoltNav · Hors trafic en direct</p>
     </div>
   </section>
 
-  <!-- B. Navigation -->
-  <section id="parcours" class="band paper" aria-labelledby="parcours-titre">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="rubric">Le parcours</p>
-        <h2 id="parcours-titre">Quatre gestes, et la route est prête.</h2>
-      </header>
-      <Journey />
-    </div>
-  </section>
-
-  <!-- Demonstrator -->
-  <section id="demonstration" class="band demo-band" aria-labelledby="demonstration-titre">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="rubric">Démonstration</p>
-        <h2 id="demonstration-titre">À combien j’arrive<span class="q">&nbsp;?</span></h2>
-        <p class="lede">Sept trajets au départ de la gare d’Amiens. Changez la voiture, la batterie, la saison ou les autoroutes : chaque résultat a été calculé à l’avance par le vrai moteur de VoltNav.</p>
-      </header>
-      <Demo />
-    </div>
-  </section>
-
-  <!-- C. Energy -->
-  <section id="energie" class="band deep energy" aria-labelledby="energie-titre">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="rubric">Intelligence énergétique</p>
-        <h2 id="energie-titre">Pourquoi une voiture ne consomme jamais pareil.</h2>
-        <p class="lede">La vitesse, les montées, le froid ou la climatisation changent l’énergie d’un même trajet. VoltNav compte chacun de ces postes, puis garde une marge.</p>
-      </header>
-      <EnergyFlow />
-      <div class="factors">
-        {groups.map((g) => (
-          <div class="f-col" data-k={g.key}>
-            <h3>{g.title}</h3>
-            <ul role="list">
-              {g.items.map((f) => (
-                <li><FactorIcon id={f.id} /><div><b>{f.title}</b><span>{f.simple}</span></div></li>
-              ))}
-            </ul>
+  <section class="product" id="application" aria-labelledby="app-titre">
+    <div class="wrap duo">
+      <div>
+        <p class="eyebrow">L’application Android</p>
+        <h2 id="app-titre">Et sur la route&nbsp;?</h2>
+        <div class="switch" role="group" aria-label="Aperçus de l’application">
+          {shots.map((s, i) => (
+            <button type="button" data-p={s.id} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="app-shot"><span>{s.title}<small>{s.text}</small></span></button>
+          ))}
+        </div>
+        <a class="link" href="/compatibilite">Vérifier ma voiture <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19" /></svg></a>
+      </div>
+      <figure class="shots" id="app-shot">
+        {shots.map((s, i) => (
+          <div class="shot" data-shot={s.id} data-cap={s.cap} hidden={i !== 0}>
+            <Picture src={s.img} alt={s.alt} formats={['avif', 'webp']} fallbackFormat="webp" widths={[s.w, s.w * 2]} sizes={`${s.w}px`} class={s.id === 'map' ? 'map' : undefined} />
           </div>
         ))}
-      </div>
-      <details class="more tech">
-        <summary>Lecture technique : comment chaque facteur est calculé</summary>
-        <dl>
-          {factors.map((f) => f.technical && (<><dt>{f.title}</dt><dd>{f.technical}</dd></>))}
-        </dl>
-        {ef?.meta?.status && <p class="small muted">{ef.meta.status}</p>}
-      </details>
-    </div>
-  </section>
-
-  <!-- D. Charging chronology -->
-  <section id="recharges" class="band dark charge" aria-labelledby="recharges-titre">
-    <div class="wrap charge-grid">
-      <div class="charge-copy">
-        <header class="sec-head">
-          <p class="rubric">Recharges</p>
-          <h2 id="recharges-titre">Un long trajet, étape par étape.</h2>
-          <p class="lede">Avant de partir, vous savez où vous arrêter, combien de temps, à quel niveau repartir et, quand le tarif est publié, combien payer.</p>
-        </header>
-        <figure class="royan">
-          <Picture src={phRoyan} alt="La plage du Chay à Royan, un carrelet blanc sur pilotis au bord de l’océan." formats={['webp']} fallbackFormat="jpg" widths={[600, 1000]} sizes="(min-width: 64rem) 32rem, 92vw" />
-          <figcaption>Royan, l’arrivée du trajet calculé.</figcaption>
-        </figure>
-      </div>
-      <Timeline />
-    </div>
-  </section>
-
-  <!-- E. Offline -->
-  <section id="hors-connexion" class="band paper offline" aria-labelledby="offline-titre">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="rubric">Hors connexion</p>
-        <h2 id="offline-titre">Pas de réseau ? La route continue.</h2>
-        <p class="lede">Les cartes des régions téléchargées sont enregistrées dans le téléphone. Voici ce qui fonctionne sans réseau, et ce qui en demande.</p>
-      </header>
-      <div class="split">
-        <div class="col no-net">
-          <h3><Glyph name="offline" size={24} /> Sans réseau</h3>
-          <ul role="list" class="ticks">{offline.map((x) => <li>{x}</li>)}</ul>
-        </div>
-        <div class="col net">
-          <h3><Glyph name="online" size={24} /> Avec une connexion</h3>
-          <ul role="list" class="dots">{online.map((x) => <li>{x}</li>)}</ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- F. Vehicle and OBD2 -->
-  <section id="voiture" class="band paper-2 car" aria-labelledby="voiture-titre">
-    <div class="wrap car-grid">
-      <figure class="car-shot">
-        <Image src={imgLevel} alt="Écran Véhicule électrique : Peugeot e-208 (2020), 82 %, saisi manuellement il y a 15 minutes, autonomie VoltNav environ 239 km, énergie restante 38 kWh." widths={[360, 720]} sizes="(min-width: 64rem) 22rem, 80vw" />
-        <figcaption>Écran réel, données d’exemple : le niveau est marqué « saisi manuellement », avec son âge.</figcaption>
-      </figure>
-      <div class="car-copy">
-        <header class="sec-head">
-          <p class="rubric">Votre voiture · OBD2</p>
-          <h2 id="voiture-titre">Estimé ou mesuré, toujours dit.</h2>
-          <p class="lede">VoltNav part du niveau que vous saisissez. Avec un adaptateur OBD2 Bluetooth, facultatif, il peut le lire dans la voiture.</p>
-        </header>
-        <div class="em">
-          <div><h3>Estimé</h3><p>Saisi par vous ou calculé depuis le dernier relevé. L’écran indique sa source et son âge, et les recharges sont prévues sur la valeur prudente.</p></div>
-          <div><h3>Mesuré</h3><p>Lu dans la voiture par l’adaptateur, puis contrôlé avant d’être utilisé. Si la lecture n’est pas fiable, VoltNav revient à l’estimation et le signale.</p></div>
-        </div>
-        <ul role="list" class="ticks">
-          <li><b>Lecture seule.</b> VoltNav n’envoie que des demandes de lecture (services OBD2 01, 09 et 22) : jamais d’écriture, de réglage ni de commande.</li>
-          <li><b>Compatibilité au cas par cas.</b> Elle dépend de la voiture et de l’adaptateur. Les essais en cours portent sur une Peugeot e-208 avec un Vgate iCar Pro.</li>
-          <li><b>Sans adaptateur,</b> tout fonctionne avec le niveau saisi et les valeurs du catalogue.</li>
-        </ul>
-        <div class="ctas">
-          <a class="btn btn-dark" href="/compatibilite">Chercher ma voiture <Glyph name="arrow" /></a>
-        </div>
-        {vf && <p class="small muted">{vf.rows.length} modèles de {makes} marques, d’après OpenEV Data et l’ADEME.</p>}
-      </div>
-    </div>
-  </section>
-
-  <!-- G. Android Auto -->
-  <section id="android-auto" class="aa" aria-labelledby="aa-titre">
-    <div class="wrap aa-grid">
-      <div class="aa-copy">
-        <p class="tag"><span class="status" data-s={aa?.status ?? 'experimental'}>Expérimental</span></p>
-        <h2 id="aa-titre">Android Auto, en essai.</h2>
-        <p class="lede">La carte, les bornes et le guidage de VoltNav sont prévus sur l’écran de la voiture. Ils ne sont pas encore validés en voiture : ils seront annoncés quand ils le seront.</p>
-        <p class="small muted">Pas d’iPhone ni de CarPlay pour l’instant.</p>
-      </div>
-      <figure class="aa-fig">
-        <Picture class="aa-photo" src={phCabin} alt="Planche de bord d’une voiture avec son écran central Android Auto et un téléphone sur son support." formats={['webp']} fallbackFormat="jpg" widths={[700, 1200, 1920]} sizes="(min-width: 64rem) 40rem, 92vw" />
-        <span class="aa-slot">Capture de VoltNav dans Android Auto à venir</span>
-        <figcaption>Photo d’illustration, écran flouté.</figcaption>
+        <figcaption data-q="caption">{shots[0]?.cap}</figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- H. Privacy -->
-  <section id="confidentialite" class="band paper privacy" aria-labelledby="privacy-titre">
-    <div class="wrap">
-      <header class="sec-head">
-        <p class="rubric">Confidentialité</p>
-        <h2 id="privacy-titre">Vos trajets restent dans votre téléphone.</h2>
-        <p class="lede">Ce que fait la version de l’application destinée au public. Un contrôle des échanges réseau de la version finale est prévu avant sa publication.</p>
-      </header>
-      <ul class="facts" role="list">
-        <li><Glyph name="lock" size={24} /><h3>Sans compte</h3><p>Ni inscription, ni publicité. Véhicules, lieux et trajets sont enregistrés sur l’appareil.</p></li>
-        <li><Glyph name="offline" size={24} /><h3>Calculs sur l’appareil</h3><p>Itinéraires, énergie et recharges sont calculés dans le téléphone, pas sur un serveur.</p></li>
-        <li><Glyph name="online" size={24} /><h3>Météo minimale</h3><p>Seules des zones d’environ 11 km sont envoyées au service météo MET Norway. Elle se coupe dans les réglages.</p></li>
-        <li><Glyph name="plug" size={24} /><h3>Pas de suivi</h3><p>Aucune mesure d’usage dans la version publique. La télémétrie de test est réservée aux versions de développement.</p></li>
-      </ul>
-      <p><a class="lnk" href="/confidentialite">Politique de confidentialité</a></p>
-    </div>
-  </section>
-
-  <!-- Project -->
-  <section id="projet" class="project" aria-labelledby="projet-titre">
-    <Picture class="project-photo" src={phSomme} alt="La baie de Somme vue de Saint-Valery-sur-Somme, petit phare rouge et blanc sous un grand ciel." formats={['webp']} fallbackFormat="jpg" widths={[800, 1400, 2400]} sizes="100vw" />
-    <div class="wrap project-grid">
-      <div class="stack">
-        <h2 id="projet-titre">Né dans la Somme, de trajets bien réels.</h2>
-        <p class="lede">VoltNav est développé en France par Hexoria, une entreprise indépendante installée dans la Somme. L’application est née de vrais trajets en voiture électrique et d’une question simple : avec combien de batterie va-t-on arriver ?</p>
-        <p>Elle s’appuie sur les cartes libres d’OpenStreetMap, par Organic Maps, et sur la base nationale des bornes publiques.</p>
+  <section class="faq" id="faq" aria-labelledby="faq-titre">
+    <div class="wrap duo">
+      <div>
+        <h2 id="faq-titre">Avant de partir</h2>
+        <a class="link" href="/assistance#faq">Toutes les questions <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12H21M14 5L21 12L14 19" /></svg></a>
       </div>
-      <ol class="road" role="list" aria-label="Feuille de route">
-        <li data-now><b>Alpha privée</b><span>En cours. Un petit groupe essaie l’application en voiture.</span></li>
-        <li><b>Test interne Google Play</b><span>Pour quelques proches.</span></li>
-        <li><b>Test fermé</b><span>Davantage de testeurs, avant toute publication.</span></li>
-        <li><b>Google Play</b><span>Quand les essais sur route seront concluants.</span></li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- FAQ -->
-  <section id="faq" class="band paper faq" aria-labelledby="faq-titre">
-    <div class="wrap faq-grid">
-      <div class="stack">
-        <h2 id="faq-titre">Questions fréquentes</h2>
-        <p><a class="lnk" href="/assistance#faq">Toutes les questions</a></p>
-      </div>
-      <div class="qa">
-        {faqItems.map((q) => (
-          <details>
-            <summary>{q.q}</summary>
-            {q.a.split('\n\n').map((p) => <p>{p}</p>)}
-          </details>
-        ))}
+      <div>
+        <details id="alpha"><summary>Comment essayer VoltNav&nbsp;?</summary><p>L’alpha Android est sur invitation. L’application n’est pas encore sur Google Play. La simulation ci-dessus est accessible à tous.</p></details>
+        <details><summary>Faut-il un boîtier OBD2&nbsp;?</summary><p>Non. Saisissez le pourcentage du tableau de bord. La lecture automatique reste facultative sur les véhicules compatibles.</p></details>
+        <details><summary>Et si la batterie baisse plus vite&nbsp;?</summary><p>Le scénario prudent indique une arrivée moins favorable. Les conditions réelles peuvent encore faire varier le résultat. <a href="/fonctionnalites#energie">Comprendre l’estimation</a></p></details>
       </div>
     </div>
   </section>
 
-  <section id="alpha" class="band alpha-band" aria-labelledby="alpha-titre">
-    <div class="wrap alpha-grid">
-      <h2 id="alpha-titre">Alpha privée en cours.</h2>
-      <p class="lede">L’accès se fait sur invitation. Il n’y a pas encore d’inscription et ce site ne recueille aucune adresse.</p>
-      <div class="ctas">
-        <a class="btn btn-primary" href="#demonstration">Explorer la démonstration <Glyph name="arrow" /></a>
-        <a class="btn btn-ghost" href="/fonctionnalites">Toutes les fonctionnalités</a>
-      </div>
-    </div>
-  </section>
-
-  <aside class="credits wrap" aria-label="Crédits photo">
-    <p>Photos via Wikimedia Commons : « Plage du Chay et carrelet, Royan », ThierryCollard, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">CC BY-SA 4.0</a>, redimensionnée ; « Baie de Somme vue de Saint-Valery-sur-Somme », JackyM59, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">CC BY-SA 4.0</a>, redimensionnée ; « Android Auto in usage », Mavila2, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">CC BY-SA 4.0</a>, écran flouté et redimensionnée. Cartes : © les contributeurs d’OpenStreetMap.</p>
+  <aside class="credits" aria-label="Crédits">
+    <p class="wrap">Visuels de route générés par IA, à titre d’illustration. Écrans : captures de l’application VoltNav, d’autres trajets que la simulation.</p>
   </aside>
+
+  {first && (
+    <>
+      <dialog id="q-settings" aria-labelledby="q-settings-t">
+        <form method="dialog" data-q="form">
+          <div class="d-top"><h2 id="q-settings-t">Trajet depuis Amiens</h2><button class="close" type="button" aria-label="Fermer">×</button></div>
+          <label>Destination<select name="place">{Object.entries(cities).map(([v, t]) => <option value={v} selected={v === pick.place}>{t}</option>)}</select></label>
+          <label>Véhicule<select name="vehicle">{Object.entries(cars).map(([v, t]) => <option value={v} selected={v === pick.vehicle}>{t}</option>)}</select></label>
+          <label>Batterie au départ<select name="soc">{(data?.socLevels ?? []).map((v) => <option value={String(v)} selected={String(v) === pick.soc}>{v} %</option>)}</select></label>
+          <label>Itinéraire<select name="route"><option value="motorway" selected>Autoroutes autorisées</option><option value="noMotorway">Éviter les autoroutes</option></select></label>
+          <button class="action" type="submit">Voir le résultat</button>
+        </form>
+      </dialog>
+      <dialog id="q-info" aria-labelledby="q-info-t">
+        <div class="d-top"><h2 id="q-info-t">Détail du calcul</h2><button class="close" type="button" aria-label="Fermer">×</button></div>
+        <p data-q="numbers"></p>
+        <p data-q="costs"></p>
+        <p>Le scénario prudent tient compte d’une consommation plus élevée. Il ne garantit pas un minimum à l’arrivée.</p>
+        <p><small>{engineNote}</small></p>
+        <p data-q="kona" hidden>Certains paramètres du Kona sont estimés, dont la surface frontale et le type de chauffage.</p>
+        <a href="/fonctionnalites#simulateur">Ouvrir le simulateur complet</a>
+      </dialog>
+      <script type="application/json" id="q-data" set:html={JSON.stringify({ table, cities, cars, seasons, pick })} />
+    </>
+  )}
 </Base>
 
+<script>
+  type Row = [number, number, number, number, number, number, number | null] | null;
+  interface QuickData {
+    table: Record<string, Row>;
+    cities: Record<string, string>;
+    cars: Record<string, string>;
+    seasons: Record<'summer' | 'winter', { button: string; text: string }>;
+    pick: { place: string; vehicle: string; soc: string; route: string };
+  }
+  const raw = document.getElementById('q-data')?.textContent;
+  const root = document.querySelector<HTMLElement>('[data-quick]');
+  if (raw && root) {
+    const d = JSON.parse(raw) as QuickData;
+    const state = { ...d.pick };
+    let season: 'summer' | 'winter' = document.documentElement.dataset['voltSeason'] === 'winter' ? 'winter' : 'summer';
+    const q = <T extends HTMLElement = HTMLElement>(k: string) => document.querySelector<T>(`[data-q="${k}"]`);
+    const set = (k: string, s: string) => { const el = q(k); if (el) el.textContent = s; };
+    const settings = document.getElementById('q-settings') as HTMLDialogElement | null;
+    const info = document.getElementById('q-info') as HTMLDialogElement | null;
+    const time = (s: number) => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+    const eur = (v: number) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+
+    const render = () => {
+      const r = d.table[[state.place, state.vehicle, state.soc, state.route, season].join('|')] ?? null;
+      root.classList.toggle('winter', season === 'winter');
+      root.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset['s'] === season)));
+      set('city', d.cities[state.place] ?? state.place);
+      set('car', `${d.cars[state.vehicle] ?? state.vehicle} · départ à ${state.soc} %${state.route === 'motorway' ? '' : ' · sans autoroute'}`);
+      const ok = q('ok'), err = q('error'), costs = q('costs'), kona = q('kona');
+      if (ok) ok.hidden = !r;
+      if (err) err.hidden = !!r;
+      if (kona) kona.hidden = !state.vehicle.includes('kona');
+      if (costs) costs.hidden = !r;
+      if (!r) { set('numbers', 'Aucun résultat précalculé pour cette combinaison.'); return; }
+      const [arrival, low, seconds, km, n, charge, cost] = r;
+      set('pct', `${Math.round(arrival)} %`);
+      set('prudent', `Scénario prudent : ${Math.round(low) === Math.round(arrival) ? low.toLocaleString('fr-FR') : Math.round(low)} %`);
+      set('duration', time(seconds));
+      set('stops', n ? `${n} recharge${n > 1 ? 's' : ''}` : 'Sans recharge');
+      set('numbers', `Amiens → ${d.cities[state.place]} · ${d.seasons[season].text} · ${Math.round(km)} km · ${time(seconds)}${n ? ` dont ${time(charge)} de recharge.` : ', sans recharge.'}`);
+      set('costs', n ? `Aux bornes : ${cost === null ? 'prix inconnu' : eur(cost)}.` : 'Aucun achat à la borne. L’énergie de départ reste à votre charge.');
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-s]').forEach((b) => b.addEventListener('click', () => {
+      season = b.dataset['s'] === 'winter' ? 'winter' : 'summer';
+      document.documentElement.dataset['voltSeason'] = season;
+      document.dispatchEvent(new CustomEvent('volt:season', { detail: { season, from: 'quick' } }));
+      render();
+    }));
+    q('edit')?.addEventListener('click', (e) => {
+      if (!settings) return;
+      e.preventDefault();
+      const form = settings.querySelector('form');
+      if (form) for (const [k, v] of Object.entries(state)) { const el = form.elements.namedItem(k); if (el instanceof HTMLSelectElement) el.value = v; }
+      settings.showModal();
+    });
+    settings?.querySelector('form')?.addEventListener('submit', (e) => {
+      const form = e.currentTarget as HTMLFormElement;
+      for (const k of Object.keys(state) as (keyof typeof state)[]) { const el = form.elements.namedItem(k); if (el instanceof HTMLSelectElement) state[k] = el.value; }
+      render();
+    });
+    q('more')?.addEventListener('click', (e) => { if (!info) return; e.preventDefault(); info.showModal(); });
+    document.querySelectorAll<HTMLButtonElement>('dialog .close').forEach((b) => b.addEventListener('click', () => b.closest('dialog')?.close()));
+    document.querySelectorAll<HTMLDialogElement>('dialog').forEach((dlg) => dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); }));
+    render();
+  }
+
+  // The "Alpha privée" pill of the header opens the matching answer.
+  const openAlpha = () => { if (location.hash === '#alpha') (document.getElementById('alpha') as HTMLDetailsElement | null)?.setAttribute('open', ''); };
+  addEventListener('hashchange', openAlpha);
+  openAlpha();
+
+  // App screens: one selected at a time.
+  const shotButtons = document.querySelectorAll<HTMLButtonElement>('[data-p]');
+  shotButtons.forEach((b) => b.addEventListener('click', () => {
+    shotButtons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    document.querySelectorAll<HTMLElement>('[data-shot]').forEach((s) => {
+      s.hidden = s.dataset['shot'] !== b.dataset['p'];
+      if (!s.hidden) { const cap = document.querySelector('[data-q="caption"]'); if (cap) cap.textContent = s.dataset['cap'] ?? ''; }
+    });
+  }));
+</script>
+
 <style>
-  .band { padding-block: clamp(4rem, 8vw, 7.5rem); }
-  .paper { background: var(--paper); color: var(--ink); }
-  .paper-2 { background: #fff; color: var(--ink); }
-  .dark { background: var(--night-800); }
-  .deep { background: var(--night-900); }
-  h1, h2 { font-weight: 800; font-stretch: 82%; letter-spacing: -0.02em; line-height: 1.02; }
-  h2 { font-size: clamp(2.1rem, 1.4rem + 3vw, 3.75rem); max-width: 17ch; }
-  h3 { font-size: var(--step-1); font-weight: 700; line-height: 1.2; }
-  .sec-head { display: grid; gap: var(--space-4); margin-bottom: clamp(2rem, 4vw, 3.5rem); }
-  .sec-head .lede { max-width: 58ch; }
-  .paper .lede, .paper p, .paper-2 .lede, .paper-2 p { color: var(--ink-2); }
-  .paper h2, .paper h3, .paper-2 h2, .paper-2 h3 { color: var(--ink); }
-  .paper-2 .rubric { color: var(--electric-ink); }
-  .stack { display: grid; gap: var(--space-5); align-content: start; }
-  .lnk { font-weight: 600; color: var(--cyan); text-underline-offset: 0.2em; }
-  .paper .lnk { color: var(--electric-ink); }
-  .ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-  .btn-dark { background: var(--ink); color: var(--paper); }
-  .btn-dark:hover { background: var(--night-600); }
-  .q { color: var(--cyan); }
-  .ticks { display: grid; gap: var(--space-3); }
-  .ticks li { position: relative; padding-left: 1.7rem; color: var(--ink-2); }
-  .ticks li::before { content: ''; position: absolute; left: 0.1rem; top: 0.45em; width: 0.85rem; height: 0.45rem; border-left: 2.5px solid var(--energy-ink); border-bottom: 2.5px solid var(--energy-ink); rotate: -45deg; }
-  .ticks b { color: var(--ink); }
-  @media (prefers-reduced-motion: reduce) { .btn, .btn:hover { transition: none; transform: none; } }
+  button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  .i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .eyebrow { font-weight: 680; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.75rem; color: var(--energy); display: flex; gap: 10px; align-items: center; }
+  .eyebrow::before { content: ''; height: 2px; width: 25px; background: currentColor; }
+  h1, h2 { font-weight: 740; letter-spacing: -0.028em; text-wrap: balance; }
 
   /* Hero */
-  .hero {
-    position: relative; overflow: hidden; color: #fff; padding-block: clamp(2.5rem, 6vw, 5rem) clamp(3rem, 6vw, 5.5rem);
-    background:
-      radial-gradient(60% 70% at 78% 30%, rgb(10 114 232 / 0.22), transparent 70%),
-      radial-gradient(40% 50% at 10% 100%, rgb(34 211 255 / 0.08), transparent 70%),
-      var(--night-900);
+  .hero { position: relative; isolation: isolate; overflow: hidden; background: #08151f; color: #fff; }
+  .land { position: absolute; inset: 0 0 auto; height: calc(100% - 4.5rem); z-index: -1; }
+  .land :global(.road) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 63%; }
+  .land :global(.cold) { opacity: 0; transition: opacity 0.45s; }
+  .winter .land :global(.cold) { opacity: 1; }
+  .land::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(5 16 30 / 0.93), rgb(4 17 29 / 0.73) 29%, rgb(5 17 28 / 0.02) 61%), linear-gradient(0deg, #08151f 0%, transparent 34%, transparent 80%, rgb(9 20 34 / 0.25)); }
+  .copy { padding: clamp(62px, 6.6vw, 106px) 0 clamp(56px, 6vw, 100px); }
+  h1 { font-size: clamp(74px, 7.5vw, 110px); line-height: 0.96; margin: 20px 0 24px; color: #fff; }
+  h1 em { font-style: normal; color: var(--cyan); }
+  .sub-title { font-size: clamp(18px, 1.55vw, 22px); max-width: 435px; line-height: 1.41; color: #f1f6fc; letter-spacing: -0.012em; }
+
+  .box { display: grid; grid-template-columns: 1.15fr 1.36fr auto; align-items: center; gap: clamp(20px, 3vw, 54px); padding: 30px 36px; background: rgb(17 34 53 / 0.97); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 24px; box-shadow: 0 12px 35px rgb(2 13 24 / 0.15); }
+  .trip { min-width: 0; }
+  .route { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: clamp(21px, 1.8vw, 27px); font-weight: 720; letter-spacing: -0.03em; line-height: 1.2; }
+  .route .i { width: 24px; height: 24px; color: var(--cyan); }
+  .desc { color: var(--mist); font-size: 0.875rem; line-height: 1.4; margin: 6px 0 16px; }
+  .season { display: flex; padding: 4px; border-radius: 13px; background: #051321; width: fit-content; gap: 4px; }
+  .season button { font-size: 0.875rem; font-weight: 600; display: flex; align-items: center; gap: 8px; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 10px; color: #dce7f0; }
+  .season button[aria-pressed='true'] { background: #263f54; color: #fff; }
+  .season button:hover { background: #1b3247; }
+  .sun { color: #ffcb56; }
+  .snow { color: #87defe; }
+  .result { border-left: 1px solid rgb(255 255 255 / 0.15); padding-left: clamp(22px, 3vw, 50px); font-variant-numeric: tabular-nums; }
+  .bignum { display: flex; align-items: center; gap: 18px; }
+  .bignum b { font-size: clamp(54px, 5vw, 75px); letter-spacing: -0.055em; font-weight: 770; line-height: 1.09; color: var(--energy); white-space: nowrap; }
+  .bignum p { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+  .bignum small { font-size: 0.875rem; font-weight: 430; color: var(--mist); display: block; }
+  .metrics { display: flex; align-items: center; gap: 10px 20px; margin-top: 12px; flex-wrap: wrap; font-weight: 550; }
+  .metrics > span { display: inline-flex; align-items: center; gap: 7px; }
+  .metrics .i { color: var(--cyan); }
+  .actions { display: grid; gap: 8px; justify-items: center; }
+  .action { display: flex; align-items: center; justify-content: center; gap: 22px; color: var(--cyan-ink); background: var(--cyan); border-radius: 13px; padding: 0 24px; min-height: 54px; font-weight: 680; white-space: nowrap; text-decoration: none; }
+  .action:hover { background: #76e5ff; }
+  .more { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; color: #d2e0eb; text-decoration: underline; text-underline-offset: 4px; }
+  .hint { font-size: 0.8125rem; color: var(--mist); padding: 15px 0 25px; text-align: center; }
+
+  /* App */
+  .product { background: var(--paper); color: var(--ink); }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 9%; align-items: center; padding-block: 86px; }
+  .product .eyebrow { color: #007157; }
+  h2 { font-size: clamp(40px, 4vw, 60px); line-height: 1.03; margin: 16px 0 24px; color: var(--ink); }
+  .switch { border-top: 1px solid #cfdae2; }
+  .switch button { display: flex; text-align: left; width: 100%; justify-content: space-between; align-items: center; border-bottom: 1px solid #cfdae2; padding: 17px 0; color: #425568; font-size: 1.1875rem; font-weight: 640; gap: 16px; }
+  .switch button::after { content: '+'; font-size: 24px; font-weight: 400; }
+  .switch button[aria-pressed='true'] { color: #006689; }
+  .switch button[aria-pressed='true']::after { content: '−'; }
+  .switch small { display: none; font-size: 1rem; font-weight: 420; color: #334b5f; margin-top: 5px; }
+  .switch [aria-pressed='true'] small { display: block; }
+  .link { display: inline-flex; align-items: center; gap: 12px; font-weight: 630; min-height: 44px; margin-top: 16px; color: #005d80; text-decoration: none; }
+  .link:hover { text-decoration: underline; text-underline-offset: 5px; }
+  .shots { min-height: 475px; display: grid; align-content: center; justify-items: center; gap: 16px; background: #e4edf1; border-radius: 25px; padding: 22px 6%; margin: 0; }
+  .shot { display: contents; }
+  .shot[hidden] { display: none; }
+  .shots :global(img) { display: block; width: 100%; max-width: 365px; height: auto; border-radius: 18px; box-shadow: 0 15px 30px rgb(7 23 41 / 0.16); }
+  .shots :global(img.map) { width: 178px; border: 5px solid #19242d; border-radius: 25px; }
+  .shots figcaption { text-align: center; color: #38546a; font-size: 0.8125rem; }
+
+  /* FAQ */
+  .faq { background: #fff; color: var(--ink); }
+  .faq .duo { padding-block: 64px; align-items: start; }
+  .faq h2 { margin: 0; }
+  .faq .link { margin: 0; }
+  details { border-bottom: 1px solid #d5dfe6; }
+  summary { cursor: pointer; list-style: none; padding: 18px 0; display: flex; justify-content: space-between; align-items: center; font-size: 1.125rem; font-weight: 630; gap: 10px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; color: #006689; font-size: 22px; }
+  details[open] summary::after { content: '−'; }
+  details p { color: #334b5f; margin-bottom: 20px; }
+  details a { color: #005d80; text-decoration: underline; }
+  .credits { background: #fff; padding-bottom: var(--space-5); }
+  .credits p { font-size: 0.8125rem; color: var(--ink-3); }
+
+  /* Dialogs */
+  dialog { background: #102236; color: #fff; border: 1px solid #40566d; padding: 26px; width: min(470px, 94%); border-radius: 20px; max-height: 92dvh; }
+  dialog::backdrop { background: rgb(2 10 22 / 0.79); }
+  dialog h2 { font-size: 29px; margin: 0; color: #fff; }
+  .d-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  dialog label { display: block; font-size: 0.9375rem; color: #cddbe7; margin: 15px 0; }
+  select { display: block; width: 100%; background: #081625; border: 1px solid #53677d; border-radius: 10px; padding: 12px 8px; margin-top: 6px; color: #fff; font: inherit; }
+  dialog .action { width: 100%; margin-top: 24px; }
+  .close { font-size: 30px; height: 44px; width: 44px; color: #fff; }
+  dialog p { margin: 12px 0; color: #cbd9e6; }
+  dialog a { text-decoration: underline; color: var(--cyan); }
+  dialog small { font-size: 0.875rem; }
+
+  @media (min-width: 103rem) { .land :global(.road) { object-position: 50% 54%; } }
+  @media (max-width: 68.75rem) {
+    .box { padding: 26px 22px; gap: 20px; grid-template-columns: 1fr 1.2fr auto; }
+    .action { padding: 0 17px; gap: 10px; }
+    .season button { padding: 0 10px; }
+    .result { padding-left: 20px; }
+    .metrics { font-size: 0.9375rem; gap: 10px; }
+    .bignum { gap: 10px; }
+    .duo { gap: 6%; }
+    .sub-title { max-width: 370px; }
   }
-  .hero-grid { display: grid; gap: clamp(2.5rem, 6vw, 4rem); align-items: center; }
-  .hero-copy { display: grid; gap: var(--space-5); align-content: center; }
-  .hero-status { display: inline-flex; align-items: center; gap: 0.6em; font-size: 0.875rem; font-weight: 600; color: var(--mist); }
-  .hero-status .dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--energy); box-shadow: 0 0 0 4px rgb(83 216 161 / 0.18); }
-  .hero h1 { display: grid; gap: 0.6rem; }
-  .wordmark { font-size: clamp(3.6rem, 1.8rem + 8vw, 8.25rem); line-height: 0.9; letter-spacing: -0.035em; font-stretch: 78%; }
-  .tagline { font-size: clamp(1.6rem, 1.1rem + 2.1vw, 2.75rem); font-weight: 700; font-stretch: 88%; color: var(--cyan); letter-spacing: -0.015em; line-height: 1.1; }
-  .hero .lede { color: var(--snow); max-width: 34ch; font-size: var(--step-1); }
-  .hero-note { font-size: var(--step--1); color: var(--mist); }
-  @media (min-width: 64rem) {
-    .hero { min-height: min(56rem, 100svh - 4rem); display: grid; align-items: center; }
-    .hero-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+  @media (max-width: 57.5rem) {
+    .box { grid-template-columns: 1fr 1.1fr; }
+    .actions { display: flex; align-items: center; gap: 22px; grid-column: 1 / -1; }
+    .action, .more { flex: 1; justify-content: center; }
+    .land { height: calc(100% - 205px); }
+    .sub-title { max-width: 345px; }
+    .copy { padding: 55px 0; }
+    .shots { min-height: 420px; }
+    .duo { padding-block: 54px; }
+    .switch button { font-size: 1.0625rem; }
   }
-  @media (min-width: 120rem) { .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-
-  .demo-band { background: var(--night-800); }
-
-  /* Energy */
-  .energy .lede { color: var(--snow); }
-  .factors { display: grid; gap: var(--space-6); margin-block: clamp(2.5rem, 5vw, 4rem) var(--space-6); }
-  .f-col h3 { font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--energy); margin-bottom: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid rgb(169 183 202 / 0.18); }
-  .f-col[data-k='partiel'] h3 { color: var(--amber); }
-  .f-col[data-k='non'] h3 { color: var(--steel); }
-  .f-col ul { display: grid; gap: var(--space-4); }
-  .f-col li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start; }
-  .f-col :global(.f-icon) { width: 1.75rem; height: 1.75rem; color: var(--cyan); margin-top: 0.1rem; }
-  .f-col[data-k='partiel'] :global(.f-icon) { color: var(--amber); }
-  .f-col[data-k='non'] :global(.f-icon) { color: var(--steel); }
-  .f-col b { display: block; color: #fff; font-weight: 650; }
-  .f-col span { color: #c3cfdd; font-size: var(--step--1); }
-  .tech dl { display: grid; gap: var(--space-2) var(--space-6); margin: var(--space-5) 0; }
-  .tech dt { font-weight: 650; color: #fff; }
-  .tech dd { margin: 0 0 var(--space-3); color: #c3cfdd; font-size: var(--step--1); max-width: 80ch; }
-  @media (min-width: 64rem) {
-    .factors { grid-template-columns: 2fr 1fr; }
-    .f-col[data-k='oui'] ul { grid-template-columns: 1fr 1fr; column-gap: var(--space-6); }
-    .f-col[data-k='oui'] { grid-row: span 2; }
-    .f-col[data-k='non'] { grid-column: 2; }
-    .tech dl { grid-template-columns: minmax(12rem, 0.3fr) 1fr; }
-    .tech dd { margin: 0; }
+  @media (max-width: 43.75rem) {
+    .copy { padding: 37px 0 34px; }
+    .eyebrow { font-size: 0.625rem; letter-spacing: 0.115em; gap: 7px; }
+    .eyebrow::before { width: 17px; }
+    h1 { font-size: clamp(48px, 12vw, 70px); margin: 15px 0 16px; }
+    .sub-title { font-size: 1.0625rem; max-width: min(66%, 300px); line-height: 1.36; text-shadow: 0 1px 5px #081626; }
+    .land { height: 336px; }
+    .land :global(.road) { object-position: 36% 50%; }
+    .land::after { background: linear-gradient(90deg, rgb(6 19 33 / 0.87) 0%, rgb(6 19 33 / 0.61) 43%, rgb(6 19 33 / 0) 76%), linear-gradient(0deg, #08151f 0%, transparent 30%); }
+    .box { padding: 21px 20px 12px; display: flex; flex-direction: column; align-items: stretch; gap: 16px; border-radius: 20px; }
+    .route { font-size: 23px; gap: 7px; }
+    .desc { margin: 5px 0 12px; }
+    .season { width: 100%; }
+    .season button { padding: 0 5px; flex: 1; }
+    .result { padding: 0; border-left: 0; }
+    .bignum { gap: 16px; }
+    .bignum b { font-size: 56px; }
+    .bignum p { font-size: 1.0625rem; }
+    .metrics { gap: 15px; margin-top: 6px; }
+    .actions { display: grid; gap: 2px; justify-items: stretch; }
+    .action { min-height: 48px; gap: 17px; }
+    .hint { padding: 12px 0 20px; font-size: 0.75rem; }
+    .duo { display: flex; flex-direction: column; gap: 20px; padding-block: 44px; align-items: stretch; }
+    .faq .duo { padding-block: 42px; align-items: stretch; }
+    .shots { min-height: 0; padding: 24px 6% 18px; }
+    .shots :global(img.map) { width: 148px; }
+    h2 { font-size: 37px; }
+    .switch button { padding: 13px 0; }
+    .link { margin-top: 10px; }
+    summary { font-size: 1rem; }
+    .switch small { font-size: 0.9375rem; }
   }
-
-  /* Charging chronology */
-  .charge-grid { display: grid; gap: clamp(2rem, 5vw, 4rem); }
-  .charge .lede { color: var(--snow); }
-  .royan { margin: 0; display: grid; gap: var(--space-2); }
-  .royan :global(img) { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 22px; }
-  .royan figcaption { font-size: 0.8125rem; color: var(--mist); }
-  @media (min-width: 64rem) {
-    .charge-grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); align-items: start; }
-    .charge-copy { position: sticky; top: 6rem; }
+  @media (max-width: 23.125rem) {
+    .copy { padding: 24px 0; }
+    .sub-title { font-size: 1rem; max-width: 69%; }
+    h1 { font-size: 42px; }
+    .box { padding: 16px 14px 9px; gap: 12px; }
+    .bignum b { font-size: 49px; }
+    .bignum small, .desc { font-size: 0.8125rem; }
+    .metrics { gap: 10px; font-size: 0.875rem; }
+    .season button { gap: 6px; font-size: 0.8125rem; }
+    .land { height: 296px; }
   }
-
-  /* Offline */
-  .split { display: grid; gap: var(--space-6); }
-  .split .col { display: grid; gap: var(--space-4); align-content: start; padding-top: var(--space-5); border-top: 3px solid var(--ink); }
-  .split .net { border-top-color: var(--paper-3); }
-  .split h3 { display: flex; align-items: center; gap: 0.6rem; }
-  .split h3 :global(svg) { color: var(--electric-ink); }
-  .dots { display: grid; gap: var(--space-3); }
-  .dots li { position: relative; padding-left: 1.7rem; color: var(--ink-2); }
-  .dots li::before { content: ''; position: absolute; left: 0.25rem; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 2px solid var(--ink-3); }
-  @media (min-width: 48rem) { .split { grid-template-columns: 1fr 1fr; gap: var(--space-8); } }
-
-  /* Vehicle and OBD2 */
-  .car-grid { display: grid; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
-  .car-shot { margin: 0; display: grid; gap: var(--space-3); justify-items: center; padding: clamp(1.5rem, 4vw, 2.75rem); border-radius: 28px; background: var(--night-800); background-image: radial-gradient(70% 60% at 50% 0%, rgb(83 216 161 / 0.16), transparent 70%); }
-  .car-shot :global(img) { width: min(22rem, 100%); height: auto; border-radius: 18px; box-shadow: 0 30px 60px -28px rgb(0 0 0 / 0.9); }
-  .car-shot figcaption { font-size: 0.875rem; color: var(--mist); max-width: 34ch; text-align: center; }
-  .car-copy { display: grid; gap: var(--space-6); }
-  .car-copy .sec-head { margin-bottom: 0; }
-  .em { display: grid; gap: var(--space-4); }
-  .em > div { display: grid; gap: var(--space-2); padding-left: var(--space-4); border-left: 3px solid var(--amber-ink); }
-  .em > div + div { border-left-color: var(--energy-ink); }
-  .em h3 { font-size: var(--step-0); }
-  @media (min-width: 40rem) { .em { grid-template-columns: 1fr 1fr; } }
-  @media (min-width: 64rem) { .car-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
-
-  /* Android Auto */
-  .aa { background: radial-gradient(120% 90% at 85% 40%, #17345c 0%, var(--night-950) 62%); padding-block: clamp(4rem, 9vw, 7rem); }
-  .aa-grid { display: grid; gap: var(--space-7); align-items: center; }
-  .aa-copy { display: grid; gap: var(--space-5); }
-  .aa-copy h2 { color: #fff; }
-  .aa-copy .lede { max-width: 40ch; color: var(--snow); }
-  .aa-fig { position: relative; margin: 0; border-radius: 22px; overflow: hidden; aspect-ratio: 1920 / 1277; box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.8); }
-  .aa-fig :global(.aa-photo) { width: 100%; height: 100%; object-fit: cover; }
-  .aa-slot { position: absolute; left: 25.3%; top: 33.5%; width: 34%; height: 32%; display: grid; place-items: center; padding: 0.5rem; text-align: center; font-size: clamp(0.7rem, 0.55rem + 0.5vw, 0.95rem); font-weight: 600; color: #fff; background: rgb(11 18 32 / 0.55); border: 1px dashed rgb(34 211 255 / 0.7); border-radius: 6px; }
-  .aa-fig figcaption { position: absolute; right: 0.8rem; bottom: 0.6rem; font-size: 0.8125rem; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 4px rgb(0 0 0 / 0.8); }
-  @media (min-width: 64rem) { .aa-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
-
-  /* Privacy: four statements on a rule, no cards */
-  .facts { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin-bottom: var(--space-6); }
-  .facts li { display: grid; gap: var(--space-2); align-content: start; padding-top: var(--space-4); border-top: 2px solid var(--ink); color: var(--electric-ink); }
-
-  /* Project */
-  .project :global(.project-photo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .project { position: relative; overflow: hidden; background: var(--night-900); padding-block: clamp(5rem, 10vw, 9rem); }
-  .project::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(7 13 24 / 0.94) 15%, rgb(7 13 24 / 0.35) 100%); }
-  .project-grid { position: relative; z-index: 1; display: grid; gap: var(--space-7); }
-  .project h2 { color: #fff; }
-  .project .lede, .project p { color: var(--snow); max-width: 56ch; }
-  .road { display: grid; border-left: 2px solid rgb(169 183 202 / 0.4); padding-left: var(--space-5); }
-  .road li { position: relative; display: grid; gap: 2px; padding-block: var(--space-3); }
-  .road li::before { content: ''; position: absolute; left: calc(-1 * var(--space-5) - 7px); top: 1.05rem; width: 12px; height: 12px; border-radius: 50%; background: var(--night-900); border: 2px solid var(--mist); }
-  .road li[data-now]::before { background: var(--energy); border-color: var(--energy); box-shadow: 0 0 0 5px rgb(83 216 161 / 0.2); }
-  .road b { color: #fff; }
-  .road span { color: #c3cfdd; font-size: var(--step--1); }
-  @media (min-width: 64rem) { .project-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); align-items: end; } }
-
-  /* FAQ + alpha */
-  .faq-grid { display: grid; gap: var(--space-6); }
-  .qa details { border-bottom: 1px solid var(--paper-3); }
-  .qa summary { cursor: pointer; padding: 1rem 2rem 1rem 0; font-weight: 600; color: var(--ink); list-style: none; position: relative; min-height: 44px; }
-  .qa summary::-webkit-details-marker { display: none; }
-  .qa summary::after { content: '+'; position: absolute; right: 0.25rem; top: 0.9rem; font-size: 1.3em; color: var(--electric-ink); transition: rotate .2s; }
-  .qa details[open] summary::after { rotate: 45deg; }
-  .qa details p { padding-bottom: var(--space-3); max-width: 64ch; }
-  @media (min-width: 64rem) { .faq-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
-  .alpha-band { background: linear-gradient(120deg, #0a5fc2, #0b1220 70%); }
-  .alpha-grid { display: grid; gap: var(--space-5); }
-  .alpha-band h2 { color: #fff; }
-  .alpha-grid .lede { max-width: 52ch; color: var(--snow); }
-  .credits { padding-block: var(--space-5); }
-  .credits p { font-size: var(--step--1); color: var(--steel); }
-  .credits a { color: inherit; }
+  @media (prefers-reduced-motion: reduce) { .land :global(.cold) { transition: none; } }
 </style>

@@ -211,4 +211,7 @@
   <string name="volt_cat_about_support_summary">Version, diagnostic à envoyer, licences</string>
   <string name="volt_section_test_tools">Outils de test</string>
   <string name="volt_about_row_title">Version et licences</string>
+  <string name="volt_data_dates_title">Dates des données</string>
+  <string name="volt_data_dates">Cartes : version du %1$s\nAdresses (BAN) : lot du %2$s\nLieux : pack du %3$s\nBornes (IRVE) : fichier du %4$s</string>
+  <string name="volt_data_date_none">absent</string>
 </resources>

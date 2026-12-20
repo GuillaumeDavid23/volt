@@ -183,6 +183,11 @@
       android:key="volt_offline_downloads"
       android:title="@string/volt_section_downloads">
       <Preference
+        android:key="volt_data_dates"
+        android:title="@string/volt_data_dates_title"
+        android:persistent="false"
+        android:selectable="false" />
+      <Preference
         android:key="volt_nearby_maps"
         android:title="@string/volt_nearby_title"
         android:summary="@string/volt_nearby_summary"

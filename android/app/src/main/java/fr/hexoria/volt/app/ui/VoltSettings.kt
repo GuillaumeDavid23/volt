@@ -73,6 +73,7 @@ object VoltSettings {
             true
         }
         bindRoutingProfile(fragment, routingProfile)
+        bindDataDates(fragment)
         val weather = fragment.findPreference<SwitchPreferenceCompat>(VoltWeather.KEY_ONLINE)
         weather?.setOnPreferenceChangeListener { pref, on ->
             VoltWeather.onOnlineChanged(pref.context, on as Boolean)
@@ -140,6 +141,17 @@ object VoltSettings {
             setting.set(value as String)
             true
         }
+    }
+
+    /** Reads the packs off the main thread; the row stays without a summary if the screen is gone by then. */
+    private fun bindDataDates(fragment: PreferenceFragmentCompat) {
+        val row = fragment.findPreference<Preference>("volt_data_dates") ?: return
+        val app = fragment.requireContext().applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        Thread({
+            val text = runCatching { fr.hexoria.volt.app.data.VoltDataDates.summary(app) }.getOrNull()
+            main.post { if (text != null && fragment.isAdded) row.summary = text }
+        }, "VoltDataDates").start()
     }
 
     private fun notificationSettings(packageName: String): Intent =

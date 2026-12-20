@@ -62,8 +62,9 @@ s_image() {
 s_alt() {
   # A previous run's container may still be working: wait for it instead of clashing on its name.
   if [ -n "$(docker ps -q -f name='^voltmaps-alt$')" ]; then
-    echo "waiting for the running voltmaps-alt"; docker wait voltmaps-alt
-    [ "$(ls "$W/alt/srtm" 2> /dev/null | wc -l)" -gt 0 ] || return 1
+    echo "waiting for the running voltmaps-alt"
+    local rc; rc=$(docker wait voltmaps-alt); echo "voltmaps-alt exited $rc"
+    [ "$rc" = 0 ] && [ "$(ls "$W/alt/srtm" 2> /dev/null | wc -l)" -gt 0 ] || return 1
     docker run --rm -v "$W":/w mirror.gcr.io/library/busybox:latest chown -R 990:990 /w/alt; return 0
   fi
   docker run --rm --name voltmaps-alt --cpus "$CPUS" -v "$REPO":/repo:ro -v "$W":/w \

@@ -1,8 +1,38 @@
 [
   {
+    "version": "Alpha 4.5.3",
+    "date": "2026-12-20",
+    "status": "en essai",
+    "highlights": [
+      "Estimation d'énergie affinée : pertes de la transmission à faible charge, lecture plus fréquente de la batterie par l'OBD2 sur la Peugeot e-208.",
+      "Apprentissage de la consommation par véhicule, avec un indice de confiance et une remise à zéro dans le Garage.",
+      "Type de chauffage de l'habitacle (pompe à chaleur ou résistif) à choisir pour chaque véhicule.",
+      "Niveau à l'arrivée plus stable pendant le guidage."
+    ],
+    "limits": [
+      "Version candidate : pas encore essayée en voiture.",
+      "La précision énergétique n'a été comparée qu'à trois trajets réels."
+    ]
+  },
+  {
+    "version": "Alpha 4.5.2",
+    "date": "2026-12-19",
+    "status": "version de référence des essais",
+    "highlights": [
+      "Reconnexion automatique de l'adaptateur OBD2 Bluetooth.",
+      "Altitudes des cartes prises en compte dans le calcul d'énergie des trajets en voiture.",
+      "Demi-tours mieux placés par le calcul d'itinéraire, au bout des terre-pleins.",
+      "Arrêts de recharge : les détours vers une borne sont revérifiés à chaque calcul."
+    ],
+    "limits": [
+      "La reconnexion OBD2 reste à essayer sur téléphone.",
+      "Android Auto n'est pas validé en voiture."
+    ]
+  },
+  {
     "version": "Alpha 4.5",
     "date": "2026-12-18",
-    "status": "en cours",
+    "status": "remplacée",
     "highlights": [
       "Nouvelle présentation de la préparation du trajet, de la comparaison des itinéraires et de l'écran de recharge.",
       "Pendant le guidage : bandeau de manœuvre avec la consigne suivante, énergie restante et prochaine recharge mieux lisibles.",

@@ -1,7 +1,7 @@
 ---
 title: "Conditions générales d'utilisation"
 description: "Règles d'utilisation de VoltNav : sécurité au volant, limites des estimations et des bornes, OBD2 en lecture seule, licences."
-updated: 2026-12-19
+updated: 2026-12-20
 status: valide
 ---
 
@@ -37,6 +37,7 @@ L'autonomie, le niveau de batterie à l'arrivée, les durées de recharge et les
 
 - Les estimations sont accompagnées d'une marge de prudence, qui ne garantit pas le résultat.
 - Le modèle n'est pas encore validé sur un nombre suffisant de trajets réels.
+- Les passagers et les bagages ne sont pas comptés dans la masse du véhicule. L'usure de la batterie n'est prise en compte que si sa mesure a été validée ; sinon la capacité d'une batterie neuve est utilisée.
 - Une valeur saisie, estimée ou simulée est signalée comme telle ; elle n'est pas une mesure.
 - Gardez toujours une réserve d'énergie suffisante et fiez-vous en priorité aux informations de votre véhicule. Ne partez pas avec une marge que vous jugeriez insuffisante sans l'application.
 
@@ -64,11 +65,11 @@ Les cartes proviennent d'OpenStreetMap, base de données collaborative, via les 
 - Un adaptateur reste un appareil tiers branché sur votre véhicule, dont la qualité varie selon les fabricants. Branchez-le et débranchez-le véhicule à l'arrêt. **Débranchez-le** quand vous ne l'utilisez pas, et immédiatement si un message d'alerte apparaît au tableau de bord ou si le véhicule se comporte anormalement.
 - Placez l'adaptateur et son câble de façon à ne pas gêner la conduite (pédales, genoux).
 - Vérifiez les conditions de votre constructeur et de votre garantie avant de brancher un appareil sur la prise de diagnostic.
-- Une valeur lue ne sert à la navigation qu'après votre accord dans le laboratoire OBD2.
+- Une valeur lue ne sert à la navigation qu'après votre accord dans l'assistant de connexion OBD2.
 
 ## 9. Android Auto
 
-L'affichage dans Android Auto dépend de Google, du constructeur et de l'écran du véhicule. Son fonctionnement n'est pas validé dans toutes les voitures. Les règles des sections 3 à 5 s'y appliquent de la même façon.
+L'affichage dans Android Auto dépend de Google, du constructeur et de l'écran du véhicule. Son fonctionnement n'est pas encore validé en voiture. Les règles des sections 3 à 5 s'y appliquent de la même façon.
 
 ## 10. Responsabilité
 

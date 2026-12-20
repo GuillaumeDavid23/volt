@@ -362,7 +362,7 @@
       "title": "VoltNav dans Android Auto",
       "summary": "VoltNav s'affiche sur l'écran de la voiture avec la carte, la recherche, les bornes et le guidage.",
       "detail": "Intégration d'Organic Maps complétée par VoltNav : catégorie bornes en tête, texte de batterie à côté de l'heure d'arrivée. Un guidage a été lancé dans la Peugeot e-208 le 17/12 : il s'affichait normalement, puis la carte est devenue noire et l'application a planté. Des causes possibles ont été corrigées sans être revérifiées ; Android Auto exige aussi une installation depuis Google Play pour l'écran de la voiture.",
-      "status": "test-prive",
+      "status": "experimental",
       "default": null,
       "offline": true,
       "evidence": "docs/volt/reviews/ALPHA4_ANDROID_AUTO.md ; docs/volt/ANDROID_AUTO.md"
@@ -373,7 +373,7 @@
       "title": "Domicile et Travail en un appui dans Android Auto",
       "summary": "Deux tuiles Domicile et Travail ouvrent directement la préparation du trajet sur l'écran de la voiture.",
       "detail": "Les lieux se définissent sur le téléphone ; aucun formulaire dans la voiture. Non essayé dans la voiture. La vue d'ensemble et le choix d'itinéraires pendant le guidage ne sont pas faits dans Android Auto.",
-      "status": "test-prive",
+      "status": "experimental",
       "default": "on",
       "offline": true,
       "evidence": "docs/volt/reviews/ALPHA4_ANDROID_AUTO.md §1"

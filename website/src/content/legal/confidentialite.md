@@ -1,7 +1,7 @@
 ---
 title: "Politique de confidentialité"
 description: "Ce que VoltNav fait de vos données : ce qui reste sur votre téléphone, ce qui part vers des services tiers, vos droits."
-updated: 2026-12-19
+updated: 2026-12-20
 status: valide
 ---
 
@@ -43,8 +43,8 @@ Les données suivantes sont créées et gardées dans le stockage de l'applicati
 | Vos lieux enregistrés (Domicile, Travail, favoris, listes) | Les retrouver et y aller rapidement. |
 | L'historique de recherche | Vous reproposer vos recherches récentes. |
 | Les traces que vous enregistrez | Seulement si vous lancez vous-même l'enregistrement d'une trace. |
-| Vos véhicules (modèle, capacité de batterie, consommation, prix de l'électricité) | Les estimations d'énergie, de recharge et de coût. |
-| Le niveau de batterie saisi ou lu, la consommation apprise | Estimer l'autonomie et l'arrivée, et les améliorer au fil des trajets. |
+| Vos véhicules (modèle, capacité de batterie, type de chauffage, consommation, prix de l'électricité) | Les estimations d'énergie, de recharge et de coût. |
+| Le niveau de batterie saisi ou lu, la consommation apprise | Estimer l'autonomie et l'arrivée, et les améliorer au fil des trajets. La consommation apprise se remet à zéro depuis la fiche du véhicule. |
 | Les mesures OBD2 et leurs journaux (voir section 5) | Afficher l'état de la batterie et diagnostiquer la liaison. |
 | Le trajet en cours | Reprendre le guidage si l'application s'arrête. |
 | Les prévisions météo gardées en cache | Éviter de redemander la même zone. |
@@ -79,7 +79,7 @@ Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l
 
 | Service | Quand | Ce qui est transmis | Destinataire |
 |---|---|---|---|
-| Météo en ligne des estimations d'énergie | À la préparation d'un trajet, si le réglage « Météo en ligne » est allumé (il l'est par défaut) | Coordonnées du centre de zones d'environ 10 km le long du trajet (20 au plus), version de l'application ; aucun identifiant | MET Norway (institut météorologique norvégien), api.met.no |
+| Météo en ligne des estimations d'énergie | À chaque calcul ou nouveau calcul d'itinéraire, pour les zones absentes du cache ou dont la prévision date de plus de 2 heures, si le réglage « Météo en ligne » est allumé (il l'est par défaut) | Coordonnées du centre de zones d'environ 10 km le long du trajet (20 au plus), version de l'application ; aucun identifiant | MET Norway (institut météorologique norvégien), api.met.no |
 | Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées | Serveurs d'Organic Maps (meta.omaps.app, cdn*.organicmaps.app) |
 | Base nationale des bornes | Quand vous lancez la mise à jour | Aucune donnée en dehors de l'adresse IP | transport.data.gouv.fr (État français) |
 | État des bornes en temps réel | Quand vous le demandez pour un trajet | Aucune donnée en dehors de l'adresse IP : le fichier national est téléchargé en entier | proxy.transport.data.gouv.fr (données QualiCharge) |
@@ -89,7 +89,7 @@ Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l
 
 Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; la zone météo indique approximativement votre trajet. Ni Hexoria ni ces services ne reçoivent de VoltNav votre position précise, votre nom ou vos lieux enregistrés.
 
-**Météo en ligne.** Vous pouvez couper ce service dans Réglages, Confidentialité, « Météo en ligne ». Il n'est alors plus rien envoyé à MET Norway et les prévisions gardées sont effacées. Les estimations utilisent la température extérieure lue par l'OBD2 si elle est fiable, sinon une moyenne de saison ; le volet du trajet indique la source utilisée. Les estimations d'énergie peuvent alors être moins précises.
+**Météo en ligne.** Vous pouvez couper ce service dans Réglages, Confidentialité, « Météo en ligne ». Il n'est alors plus rien envoyé à MET Norway et les prévisions gardées sont effacées. Les estimations utilisent alors la dernière prévision gardée, sinon une moyenne de saison ; le volet du trajet indique la source utilisée. Les estimations d'énergie peuvent alors être moins précises.
 
 **Cartes.** Les fichiers de cartes viennent aujourd'hui des serveurs d'Organic Maps, un projet indépendant d'Hexoria. De la réponse de leur serveur, VoltNav n'utilise que la liste des serveurs de téléchargement ; aucun autre réglage envoyé par ce serveur n'est appliqué. Une infrastructure de cartes propre à VoltNav est à l'étude : si elle remplace ces serveurs, ce tableau changera.
 
@@ -120,7 +120,9 @@ Si la sauvegarde Android est activée sur votre téléphone, Mes lieux et une pa
 
 Le site est statique. Il ne dépose aucun cookie, n'utilise aucun traceur ni outil de mesure d'audience, ne contient aucun formulaire et ne charge aucun service tiers (les polices sont hébergées sur le site).
 
-Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées environ 30 jours, puis supprimées automatiquement. Le serveur est hébergé par IONOS SARL (Sarreguemines, France), dans un centre de données situé en Espagne (Union européenne).
+Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs techniques (par exemple un service momentanément indisponible) sont journalisées, avec l'adresse IP, la date et l'heure et la page demandée. Elles servent à la sécurité et au bon fonctionnement du site, sur la base de l'intérêt légitime d'Hexoria (art. 6.1.f), et sont conservées environ 30 jours, puis supprimées automatiquement. Si vous ouvrez un lien de la forme volt.hexoria.fr/l/…, Android peut demander au serveur du site un fichier public (assetlinks.json) pour vérifier que l'application VoltNav est autorisée à ouvrir ces liens. Cette demande ne contient que les informations techniques habituelles d'une connexion ; le lieu partagé est placé après le signe « # » du lien et n'est jamais envoyé au serveur.
+
+Le serveur est hébergé par IONOS SARL (Sarreguemines, France), dans un centre de données situé en Espagne (Union européenne).
 
 ## 11. Télémétrie de test (testeurs volontaires seulement)
 
@@ -147,7 +149,7 @@ Les testeurs reçoivent les nouvelles versions de test par un service privé d'H
 
 | Données | Durée |
 |---|---|
-| Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. |
+| Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est gardé 14 jours (50 Mo au plus) et les relevés OBD2 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
 | Journaux d'erreur du serveur du site web | Environ 30 jours (rotation quotidienne, suppression automatique). |
 | Télémétrie de test | 30 jours, ou moins si le testeur les supprime. |

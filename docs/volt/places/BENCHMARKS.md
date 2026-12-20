@@ -231,6 +231,15 @@ améliore 1 site (E.Leclerc Doullens 49 → 3 m), en dégrade 2 (Carrefour Amien
 Un bâtiment OSM nommé de l'enseigne n'existe que pour 2 sites sur 8. Les bonnes positions de grandes surfaces
 viennent surtout des localisateurs de magasins (AllThePlaces, ou les enseignes en direct via les partenariats).
 
+## 2 sexies. Ville avec une faute de frappe (20/12 nuit, développement)
+
+« leclerc abeville » ne trouvait pas la ville : le moteur de référence exigeait le nom exact. Repli générique
+(`search._split_city`) : premier ou dernier mot de 6 lettres ou plus, à une seule modification (lettre en moins,
+en trop, changée ou deux lettres voisines inversées) d'une seule commune de 2 000 habitants ou plus. Vérification
+`bench/town_typo_check.py` (enseigne + ville avec une faute, 193 requêtes tirées, graine 4242) : 94,3 % → 97,4 %
+en tête. Holdout, dev et corpus indépendant inchangés (82,4 / 83,9 / 69,5 % en tête). Règle à reporter dans le
+moteur natif.
+
 ## 3. France (estimé)
 
 Facteurs d'échelle 80/62 → France, mesurés sur les sources :

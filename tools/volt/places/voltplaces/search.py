@@ -28,6 +28,22 @@ ROUTE_CORRIDOR_KM = 3.0
 SPEED_DETOUR_KMH = 40.0   # detour estimate when no router is given: 2 x offset x 1.3 at this speed
 
 
+def _one_edit(a: str, b: str) -> bool:
+    """True when a and b differ by one insertion, deletion, substitution or swap of two neighbours."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        diff = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1 and a[diff[0]] == b[diff[1]]
+                                  and a[diff[1]] == b[diff[0]])
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i:] == b[i + 1:]
+
+
 @dataclass
 class Result:
     sid: str
@@ -98,7 +114,26 @@ class Engine:
                 head = " ".join(w[:n])
                 if head in self.communes:
                     return " ".join(w[n:]), self.communes[head][:2], head
+        # One typo in a town name ("leclerc abeville"): last or first word, 6+ letters, towns of 2 000+ people,
+        # and only when a single town is one edit away.
+        if len(w) > 1 or whole:
+            for word, rest in ((w[-1], w[:-1]), (w[0], w[1:])):
+                if len(word) >= 6 and word not in self.communes:
+                    hits = [c for c in self._big_towns.get(len(word), []) + self._big_towns.get(len(word) - 1, [])
+                            + self._big_towns.get(len(word) + 1, []) if _one_edit(word, c)]
+                    if len(hits) == 1:
+                        return " ".join(rest), self.communes[hits[0]][:2], hits[0]
         return text, None, None
+
+    @property
+    def _big_towns(self) -> dict:
+        if not hasattr(self, "_big_towns_cache"):
+            by_len = {}
+            for f, (_, _, pop) in self.communes.items():
+                if (pop or 0) >= 2000 and " " not in f:
+                    by_len.setdefault(len(f), []).append(f)
+            self._big_towns_cache = by_len
+        return self._big_towns_cache
 
     @classmethod
     def from_dir(cls, d: str) -> "Engine":
@@ -243,6 +278,7 @@ class Engine:
             pivot = city_pivot
         if it.near_destination and route:
             pivot = route[-1]
+        self.last_pivot = (pivot, "commune" if city_pivot else ("utilisateur" if pivot else None), it.city)
         cands = []
         radius = it.within_km or (8.0 if city_pivot else 15.0)
         for _ in range(2):  # a category in a small town: widen once if nothing is that close

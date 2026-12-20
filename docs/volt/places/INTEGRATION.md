@@ -4,6 +4,9 @@ Destinataire : fil Application (gestionnaire de téléchargements, manifeste, ba
 lecteur natif `libs/search/volt/places.cpp`). Places ne touche pas au code de l'application ; il produit les
 packs et ce document.
 
+**Packs de référence de l'Alpha 5 : q3f** (`/mnt/project-files/places/2026-12-20-q3f/alpha/`, commit 9051abce,
+registre dans `registre/`). Toute autre version citée ici (q2 à q3e) est historique.
+
 ## 1. Lecteur natif : changement minimal
 
 - Accepter `meta.schema` 1 **ou** 2 (aujourd'hui `schema != kSchemaVersion` refuse le pack).

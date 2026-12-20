@@ -285,30 +285,28 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_search_SearchEngine_nativeRunInterac
       {},  // Empty m_onCompleted callback
   };
 
-  // TODO (@alexzatsepin): set up vparams.m_onCompleted here and use
-  // HotelsClassifier for hotel queries detection.
-  // Don't move vparams here, because it's used below.
-  g_framework->NativeFramework()->GetSearchAPI().SearchInViewport(vparams);
-
+  // VoltNav: the list first. The engine runs one query at a time, so a viewport search posted first (map marks,
+  // under the search sheet while typing) delayed every list update by its whole duration (p50 80 ms, p95 280 ms).
+  jboolean started = JNI_TRUE;
   if (isMapAndTable)
   {
     search::EverywhereSearchParams eparams{
-        std::move(vparams.m_query),
-        std::move(vparams.m_inputLocale),
+        vparams.m_query,
+        vparams.m_inputLocale,
         {},  // default timeout
         static_cast<bool>(isCategory),
         std::bind(&OnResults, std::placeholders::_1, timestamp, isMapAndTable, hasPosition, lat, lon)};
 
-    if (g_framework->NativeFramework()->GetSearchAPI().SearchEverywhere(std::move(eparams)))
-    {
+    started =
+        g_framework->NativeFramework()->GetSearchAPI().SearchEverywhere(std::move(eparams)) ? JNI_TRUE : JNI_FALSE;
+    if (started)
       g_queryTimestamp = timestamp;
-      return JNI_TRUE;
-    }
-    return JNI_FALSE;
   }
 
+  g_framework->NativeFramework()->GetSearchAPI().SearchInViewport(vparams);
+
   // Viewport-only search (isMapAndTable == false): always considered started.
-  return JNI_TRUE;
+  return started;
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_search_SearchEngine_nativeRunSearchMaps(JNIEnv * env, jclass clazz,

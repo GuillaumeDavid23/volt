@@ -44,6 +44,7 @@ DEFINE_string(mwm_list_path, "", "File with the mwm names to load, one per line"
 DEFINE_bool(typing, false,
             "Search every prefix of each query as typed (2 characters and more): latency percentiles of the first "
             "and the final results, and how often the first result changes once the query is complete enough.");
+DEFINE_bool(viewport_mode, false, "Search the viewport only, as the app does for the map marks before its list");
 DEFINE_string(scenarios, "", "TSV file with the queries");
 DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
@@ -289,8 +290,9 @@ int main(int argc, char * argv[])
     params.m_inputLocale = FLAGS_locale;
     params.m_position = user;
     params.m_viewport = mercator::RectByCenterXYAndSizeInMeters(user, FLAGS_viewport_km * 1000);
-    params.m_mode = Mode::Everywhere;
-    params.m_maxNumResults = SearchParams::kDefaultNumResultsEverywhere;
+    params.m_mode = FLAGS_viewport_mode ? Mode::Viewport : Mode::Everywhere;
+    params.m_maxNumResults =
+        FLAGS_viewport_mode ? SearchParams::kDefaultNumResultsInViewport : SearchParams::kDefaultNumResultsEverywhere;
     params.m_needAddress = true;  // As the app does (SearchAPI::SearchEverywhere): the merge compares towns too.
     return params;
   };

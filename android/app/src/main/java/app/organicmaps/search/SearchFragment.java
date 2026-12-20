@@ -94,8 +94,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
 
   // Debouncer for runSearch() — collapses bursts of keystrokes into a single engine invocation.
   // searchInteractive() fans out to both SearchInViewport + EverywhereSearch internally, so the
-  // saving doubles for the per-prefix cost. ~200 ms matches the Material Design autocomplete guidance.
-  private static final long SEARCH_DEBOUNCE_MS = 200;
+  // saving doubles for the per-prefix cost. ~200 ms matches the Material Design autocomplete guidance;
+  // VoltNav: longer after a one-letter word (SearchRefine.debounceMs).
   private final Handler mSearchDebounceHandler = new Handler(Looper.getMainLooper());
   private final Runnable mDebouncedRunSearch = this::runSearch;
   // Volt (FB-024): lets a running search show results before the next keystroke replaces it.
@@ -813,7 +813,8 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
   private void runSearchDebounced()
   {
     mSearchDebounceHandler.removeCallbacks(mDebouncedRunSearch);
-    mSearchDebounceHandler.postDelayed(mDebouncedRunSearch, SEARCH_DEBOUNCE_MS);
+    mSearchDebounceHandler.postDelayed(mDebouncedRunSearch,
+                                       fr.hexoria.volt.ev.search.SearchRefine.debounceMs(getQuery()));
   }
 
   private void runSearch()
@@ -1235,7 +1236,23 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
         return;
       }
 
+      // VoltNav (A5): one letter is not searched (seconds over the whole map for little); the history and the
+      // favourites tabs stay up instead. Two letters already find BK, WC, A1, CHU.
+      if (fr.hexoria.volt.ev.search.SearchRefine.significantChars(query)
+          < fr.hexoria.volt.ev.search.SearchRefine.MIN_ENGINE_CHARS && !query.startsWith("?"))
+      {
+        mSearchAdapter.clear();
+        mShownQuery = null;
+        stopSearch();
+        UiUtils.hide(mResultsFrame);
+        UiUtils.show(mTabFrame, mPager);
+        return;
+      }
+
       dropResultsNotFitting(query);
+      // VoltNav (A5): the rows of the shorter text that no longer fit go at once, before the engine answers.
+      if (mShownQuery != null)
+        mSearchAdapter.narrowTo(query);
 
       if (tryRecognizeHiddenCommand(query))
       {

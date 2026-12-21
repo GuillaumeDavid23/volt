@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs a corpus (scenarios.tsv format + optional expected_cat) against VoltNav Places packs.
 
-Usage: run_bench.py PACKS_DIR CORPUS.tsv [--core-only] [--out RESULTS.tsv]
+Usage: run_bench.py PACKS_DIR CORPUS.tsv [--core-only] [--out RESULTS.tsv] [--national places-index-FR.sqlite]
 Metrics: top 1, top 5, found in 20, by kind; latency p50/p95/p99 (warm, single thread); peak RSS.
 """
 import argparse
@@ -29,12 +29,13 @@ def main():
     ap.add_argument("corpus")
     ap.add_argument("--core-only", action="store_true")
     ap.add_argument("--out")
+    ap.add_argument("--national", help="places-index-FR.sqlite: every French commune known (as in the application)")
     ap.add_argument("--by", default="", help="comma list of note tags to break down by, e.g. dep,zone,grp,typo")
     a = ap.parse_args()
     files = sorted(glob.glob(os.path.join(a.packs, "places-*.sqlite")))
     if a.core_only:
         files = [f for f in files if "places-osm-" not in f]
-    e = Engine(files)
+    e = Engine(files, national_index=a.national)
     rows = load(a.corpus)
     for s in rows[:20]:  # warm-up (page cache), not measured
         e.search(s["q"], s["ulat"], s["ulon"], limit=20)

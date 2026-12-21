@@ -248,6 +248,31 @@ Python strict : **184/193 (95,3 %)** au lieu de 97,4 %. Écart réel avec le C++
 « commune lointaine ou faute non repliée » (calas → Cabriès, liein, moreiul, isberguse, longeau), que le repli
 corrige une fois porté.
 
+### Évaluateur strict commun et vraies communes (21/12)
+
+`bench/strict_eval.py` juge de la même façon le moteur Python et le C++ (`volt_search_bench`, option `--cpp`) :
+juste = 1er résultat de l'enseigne attendue (clé d'enseigne des packs, famille comprise : « carrefour » accepte
+Carrefour Market ; sinon les mots du résultat commencent par ceux de l'enseigne) **et** dans la commune attendue.
+Corpus `bench/town_typo_strict_193.tsv` (développement, ids du banc C++) : 7 requêtes sont marquées ambiguës car le
+mot tapé est une vraie commune (calas → Calas 13, clais → Clais 76, hordain → Hordain 59, longeau, feuges).
+
+| Moteur | Clairs (186) | Ambiguës (7) |
+|---|---|---|
+| Python q3f, packs seuls | 178 (95,7 %) | 7 « corrigées » vers la grande ville voisine |
+| Python q3f + index national | 178 (95,7 %) | 0 : vraie commune respectée, « hors des données installées » |
+| C++ avant (e9590a88) | 88 (47,3 %) | 2 |
+| C++ après (8170cc1e, sans repli) | 149 (80,1 %) | 1 |
+
+Vraies communes à une lettre d'une commune de 2 000 habitants ou plus : **2 305 paires en France** (189 touchent
+80/62 : Mareuil/Moreuil, Chalais/Calais, Bourges/Dourges…). Règle générique ajoutée au moteur de référence quand il
+reçoit l'index national (`Engine(..., national_index=)`, `run_bench.py --national`) : un mot qui est une commune
+n'est jamais corrigé ; la correction ne vise que les communes installées ; une commune connue seulement de l'index
+national compte en fin de requête, jamais en tête (« marie blachère » n'est pas Marie, 06) ; une enseigne suivie
+d'une telle commune ne renvoie rien (« hors des données installées », à l'application de proposer le département) ;
+une catégorie ou un nom est relu sans la commune. Sans index national le moteur est inchangé.
+Effet (avec index national) : dev 83,9 / 92,8 / 93,3 % inchangé ; holdout 82,4 → 82,0 % en tête (2 requêtes sur
+534, agrégat seulement, non réglé dessus) ; indépendant 69,5 % en tête inchangé, trouvés 77,4 → 77,2 %.
+
 ## 3. France (estimé)
 
 Facteurs d'échelle 80/62 → France, mesurés sur les sources :

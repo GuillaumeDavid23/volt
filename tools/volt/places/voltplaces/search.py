@@ -86,7 +86,7 @@ class _Pack:
 
 
 class Engine:
-    def __init__(self, paths: list[str]):
+    def __init__(self, paths: list[str], national_index: str | None = None):
         self.packs = [_Pack(p) for p in paths]
         self.core = [p for p in self.packs if p.kind == "places"]
         self.osm = [p for p in self.packs if p.kind == "places-osm"]
@@ -101,6 +101,17 @@ class Engine:
                         self.communes[f] = (la, lo, pop)
             except sqlite3.OperationalError:
                 pass
+        self.local_communes = set(self.communes)  # communes of the installed packs
+        if national_index:
+            # Every French commune, not only those of the installed packs: a real commune that looks like a typo of
+            # a bigger town ("hordain" / Houdain, "clais" / Calais) is never corrected, and a commune without an
+            # installed pack becomes the pivot (results there or nothing, never the look-alike town).
+            db = sqlite3.connect(f"file:{national_index}?mode=ro", uri=True)
+            for f, la, lo, pop in db.execute("""SELECT n.folded, a.lat, a.lon, a.population FROM area_name n
+                                                JOIN area a ON a.code = n.code WHERE a.level = 'commune'"""):
+                if f not in self.communes:
+                    self.communes[f] = (la, lo, pop)
+            db.close()
 
     def _split_city(self, text: str, whole: bool = False) -> tuple[str, tuple | None, str | None]:
         """'lidl hesdin' -> ('lidl', commune centre, 'hesdin'). Trailing then leading words, longest first.
@@ -109,13 +120,21 @@ class Engine:
         for n in (4, 3, 2, 1):
             if len(w) > n or (whole and len(w) == n):
                 tail = " ".join(w[-n:])
-                if tail in self.communes:
+                if tail in self.local_communes:
                     return " ".join(w[:-n]), self.communes[tail][:2], tail
                 head = " ".join(w[:n])
-                if head in self.communes:
+                if head in self.local_communes:
                     return " ".join(w[n:]), self.communes[head][:2], head
+        # A commune known only from the national index counts at the end of the query, never at its start: the
+        # first words are the shop's name far more often ("marie blachere ..." is not the town of Marie, 06).
+        for n in (4, 3, 2, 1):
+            if len(w) > n or (whole and len(w) == n):
+                tail = " ".join(w[-n:])
+                if tail in self.communes:
+                    return " ".join(w[:-n]), self.communes[tail][:2], tail
         # One typo in a town name ("leclerc abeville"): last or first word, 6+ letters, towns of 2 000+ people,
-        # and only when a single town is one edit away.
+        # and only when a single town is one edit away (or a single one among the installed packs). A word that is
+        # itself a commune is never corrected.
         if len(w) > 1 or whole:
             for word, rest in ((w[-1], w[:-1]), (w[0], w[1:])):
                 if len(word) >= 6 and word not in self.communes:
@@ -129,7 +148,10 @@ class Engine:
     def _big_towns(self) -> dict:
         if not hasattr(self, "_big_towns_cache"):
             by_len = {}
-            for f, (_, _, pop) in self.communes.items():
+            # Installed communes only: a typo is corrected towards the user's data, never towards a far town
+            # ("maison" is not Manson, 63); the national index only stops real communes from being corrected.
+            for f in self.local_communes:
+                pop = self.communes[f][2]
                 if (pop or 0) >= 2000 and " " not in f:
                     by_len.setdefault(len(f), []).append(f)
             self._big_towns_cache = by_len
@@ -258,9 +280,14 @@ class Engine:
         pivot = (lat, lon) if lat is not None else None
         city_pivot = None
         name_only_split = None
-        if it.city and fold(it.city) in self.communes:
+        unsplit = None
+        explicit_far = None
+        if it.city and fold(it.city) in self.local_communes:
             city_pivot = self.communes[fold(it.city)][:2]
         elif it.raw:
+            if it.city and fold(it.city) in self.communes:
+                explicit_far = it.city  # "à hordain": a commune known only from the national index
+            unsplit = (text, brand_text, it.brand, it.categories, it.text_is_category)
             # Town split on the words as typed ("aire de jeux dourges", "jardin public fouquieres les lens"): the
             # stop words belong to both category phrases and town names. The rest is read again on its own.
             rest, cp, cname = self._split_city(it.raw, whole=True)
@@ -274,11 +301,30 @@ class Engine:
                     it.brand = brand_text = sub.brand or brand_text
                     it.categories = sub.categories or it.categories
                     it.text_is_category = sub.text_is_category
+        town_words = far_town = None
+        if explicit_far and not city_pivot:
+            self.last_pivot = (self.communes[fold(explicit_far)][:2], "hors_donnees", explicit_far)
+            return []
+        if city_pivot and it.city and fold(it.city) not in self.local_communes:
+            # A commune of the national index whose pack is not installed ("leroy merlin clais", Clais 76): nothing
+            # installed is in that town, and the nearby stores would answer another question; the application
+            # offers that department's download. The words may also end a local name ("pharmacie royer"): the
+            # query is read unsplit.
+            self.last_pivot, far_town = (city_pivot, "hors_donnees", it.city), it.city
+            if unsplit is None:  # town given explicitly ("à hordain")
+                return []
+            # Filter only a brand query ("subway calas" must not answer with the Subway of Amiens); a category or a
+            # name read unsplit keeps its usual results ("pharmacie de l hotel de ville", Ville 60).
+            town_words = fold(it.city).split() if brand_text else None
+            text, brand_text, it.brand, it.categories, it.text_is_category = unsplit
+            city_pivot, name_only_split, it.city = None, None, None
         if city_pivot:
             pivot = city_pivot
         if it.near_destination and route:
             pivot = route[-1]
         self.last_pivot = (pivot, "commune" if city_pivot else ("utilisateur" if pivot else None), it.city)
+        if far_town:
+            self.last_pivot = (pivot, "hors_donnees", far_town)
         cands = []
         radius = it.within_km or (8.0 if city_pivot else 15.0)
         for _ in range(2):  # a category in a small town: widen once if nothing is that close
@@ -286,7 +332,8 @@ class Engine:
             if cands or it.within_km or not it.categories:
                 break
             radius = 40.0
-        res = self._rank(q, it, text, pivot, city_pivot, cands, route, open_at, detour_fn, limit)
+        keep = limit * 5 if town_words else limit  # filtered on the town words below
+        res = self._rank(q, it, text, pivot, city_pivot, cands, route, open_at, detour_fn, keep)
         if name_only_split:
             text0, pivot0 = name_only_split
             it.city, cands0 = None, []
@@ -296,6 +343,8 @@ class Engine:
                 if r.sid not in best or best[r.sid].score < r.score:
                     best[r.sid] = r
             res = sorted(best.values(), key=lambda r: (-r.score, r.distance_m or 0, r.sid))[:limit]
+        if town_words:
+            res = [r for r in res if all(w in fold(r.name).split() for w in town_words)][:limit]
         return res
 
     def _gather(self, it, text, brand_text, city_pivot, pivot, route, radius, cands):

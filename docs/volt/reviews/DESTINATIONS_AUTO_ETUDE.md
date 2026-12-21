@@ -268,3 +268,25 @@ Le critère de 30 m reste la référence ; le critère fonctionnel est publié �
 4. Aucune activation par défaut avant le corpus 7 et l'accord de Guillaume.
 
 Protocole proposé : `tools/volt/maps_pipeline/validation/access_corpus7/PROTOCOLE_PROPOSE.md`.
+
+### 11.8 Sources et table access q3h (Places, b5d55040, branche o5i3ww)
+
+Mesures de Places sur les 67 sites C6 avec entrée client relevée (docs/volt/places/ACCESS_SOURCES.md) :
+
+| Source | Mesure |
+|---|---|
+| Base nationale des lieux de stationnement | 826 parcs publics de grandes villes, figée depuis 01/2024 ; aucun site C6 à moins de 500 m : inutile pour ces échecs |
+| IRVE | implantation fiable (12/13 en parking) ; la station n'est pas l'entrée (4/13 à moins de 30 m) |
+| BD TOPO IGN | voie publique à moins de 15 m de l'entrée 55/67 ; entrée dans un parking BD TOPO 5/67 ; « ayants droit » sur la voie la plus proche de 7 entrées client vérifiées, donc pas d'interdiction automatique |
+| Portes OSM | 16/33 à moins de 30 m de l'entrée (Wilson 0,33-0,65), 10 portes sur des sites sans entrée client ; aucun critère simple ne sépare bonnes et mauvaises portes |
+
+Schéma q3h (PACK_FORMAT §4 bis) :
+- objets lot, lot_access, place_lot et charger, avec ids stables ;
+- une ligne par provenance, l'ODbL restant dans places-osm ;
+- confiance = probabilité calibrée par famille, avec intervalle dans meta.access_calibration.
+
+Aujourd'hui, une porte OSM vaut 0,48 et seul un accès vérifié sur orthophoto dépasse 0,8. Règle commune Maps et
+Places : en dessous du seuil, un accès n'est jamais préféré au pin pour le temps, et le pin est toujours gardé.
+
+Conséquence : aucune source ouverte mesurée ne fournit aujourd'hui des entrées de parking client fiables à grande
+échelle. Le gain de q3h dépendra des accès dérivés que Places calibrera ; il sera jugé sur le corpus 7.

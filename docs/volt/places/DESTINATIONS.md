@@ -39,3 +39,11 @@ vérifier » (niveau de confiance abaissé, pas de suppression). Réglée sur le
 optimistes ; la mesure qui compte se fera sur le corpus 6. Les faux restants (pin sur une maison, une seule source
 Overture) ne se voient pas sans image ni contour de bâtiment : c'est la limite des données, pas une règle à ajouter.
 Script : `bench/pin_anomalies.py`.
+
+**Mesure préenregistrée sur le corpus 6 de Maps (21/12, règle figée à 9f19ce8a, une seule mesure)** : 120 sites
+évaluables (19 départements), 32 jugés faux ou non identifiés. Signalés : **9 faux sur 32 (28 %)**, 5 justes sur 88
+(5,7 %). Résultat nettement en dessous du jeu de développement (43 % / 4 %), comme attendu d'une règle réglée sur
+celui-ci. Les faux manqués sont surtout des lieux connus de SIRENE seule dans des catégories de grand format
+(hypermarché, ameublement, centre commercial : grossistes, sièges, enseignes absentes) et des pins Overture sur
+un bâtiment sans commerce. Le corpus 6 devient jeu de développement ; toute nouvelle règle se mesurera sur un
+corpus 7 préenregistré. Rien n'est activé.

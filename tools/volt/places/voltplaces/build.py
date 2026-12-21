@@ -529,12 +529,12 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
         if osm_data is not None:
             zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
             for o in zextra:
-                o["vid"], _ = reg.assign([o["src_id"]], z, day)
+                o["vid"], _ = reg.assign([o["src_id"]], z, day, layer="osm")
             lp_attrs, lp_extra = ({}, [])
             if laposte_obs:
                 lp_attrs, lp_extra = attach_laposte([o for o in laposte_obs if o["citycode"][:2] == z[3:]], zp, zextra)
                 for o in lp_extra:
-                    o["vid"], _ = reg.assign([o["src_id"]], z, day)
+                    o["vid"], _ = reg.assign([o["src_id"]], z, day, layer="osm")
                 stats[z]["laposte"] = {"matched": len(lp_attrs), "layer_only": len(lp_extra)}
             log(z, "core written, access points")
             acc = access_mod.compute(zp + zextra + lp_extra, osm_data) if osm_data else {}

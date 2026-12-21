@@ -17,6 +17,9 @@ from collections import Counter
 GRACE_DAYS = 45
 
 
+OSM_FIRST = 5_000_001  # first number of OSM-only places in a zone (core: 1 to 4 999 999)
+
+
 class Registry:
     def __init__(self, path: str):
         self.db = sqlite3.connect(path)
@@ -41,14 +44,20 @@ class Registry:
 
     _claimed: dict
 
-    def _next(self, zone: str) -> str:
-        row = self.db.execute("SELECT next FROM seq WHERE zone = ?", (zone,)).fetchone()
-        n = row[0] if row else 1
-        self.db.execute("INSERT OR REPLACE INTO seq VALUES (?, ?)", (zone, n + 1))
+    def _next(self, zone: str, layer: str = "core") -> str:
+        # OSM-only places (ODbL layer) are numbered from their own sequence: otherwise the ids of the core would
+        # depend on how many OSM places were numbered before them (LICENSES.md §7). Ids given before keep theirs.
+        key = zone if layer == "core" else f"{zone}/osm"
+        row = self.db.execute("SELECT next FROM seq WHERE zone = ?", (key,)).fetchone()
+        n = row[0] if row else (1 if layer == "core" else OSM_FIRST)
+        if layer == "core" and n >= OSM_FIRST:
+            raise RuntimeError(f"{zone}: core numbering reached the ODbL layer range")
+        self.db.execute("INSERT OR REPLACE INTO seq VALUES (?, ?)", (key, n + 1))
         return f"vn:{zone}:{n:07d}"
 
-    def assign(self, keys: list[str], zone: str, day: str) -> tuple[str, list[str]]:
-        """vn id for a group of source keys, and the ids it absorbs (aliases)."""
+    def assign(self, keys: list[str], zone: str, day: str, layer: str = "core") -> tuple[str, list[str]]:
+        """vn id for a group of source keys, and the ids it absorbs (aliases). layer: 'core' or 'osm' (an OSM-only
+        place of the ODbL layer)."""
         q = f"SELECT vid FROM key WHERE src_key IN ({','.join('?' * len(keys))})"
         found = [r[0] for r in self.db.execute(q, keys)]
         # follow aliases
@@ -75,7 +84,7 @@ class Registry:
                 self.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ?", (vid, a))
                 claimed.add(a)
         else:
-            vid = self._next(zone)
+            vid = self._next(zone, layer)
             self.db.execute("INSERT INTO vn(vid, zone, created) VALUES (?, ?, ?)", (vid, zone, day))
         claimed.add(vid)
         for k in keys:
@@ -142,7 +151,7 @@ class ZoneRegistries:
             if z not in self.own:
                 self.others.append(sqlite3.connect(f"file:{path}?mode=ro", uri=True))
 
-    def assign(self, keys: list[str], zone: str, day: str) -> tuple[str, list[str]]:
+    def assign(self, keys: list[str], zone: str, day: str, layer: str = "core") -> tuple[str, list[str]]:
         reg = self.own[zone]
         # Keys that another zone knows and this one does not: the place moved across the border.
         q = f"SELECT src_key, vid FROM key WHERE src_key IN ({','.join('?' * len(keys))})"
@@ -154,7 +163,7 @@ class ZoneRegistries:
             for db in [r.db for z, r in self.own.items() if z != zone] + self.others:
                 for k, v in db.execute(q2, unknown):
                     moved.add(v)
-        vid, absorbed = reg.assign(keys, zone, day)
+        vid, absorbed = reg.assign(keys, zone, day, layer)
         for old in sorted(moved - {vid}):
             reg.db.execute("INSERT OR IGNORE INTO vn(vid, zone, created) VALUES (?, ?, ?)", (old, zone, day))
             reg.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ?", (vid, old))

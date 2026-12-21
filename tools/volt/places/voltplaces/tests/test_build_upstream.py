@@ -29,3 +29,10 @@ class VerifiedPositionsTest(unittest.TestCase):
         self.assertEqual(moved["attrs"]["pin_original"], [50.1567, 2.3434])
         self.assertEqual((bad["lat"], bad["attrs"]["pin"]), (50.0, "douteuse"))
         self.assertEqual(other["attrs"], {"pin": "lieu"})
+
+    def test_matches_by_source_key(self):
+        from voltplaces import build
+        v = {"siret:123": {"lat": None, "lon": None, "entrances": [], "date": "2026-12-21", "note": "test"}}
+        p = {"vid": "vn:FR-14:0000001", "keys": ["ovt:x", "siret:123"], "lat": 49.0, "lon": 0.5, "attrs": {"pin": "lieu"}, "attr_src": {}}
+        self.assertEqual(build.apply_verified([p], v), 1)
+        self.assertEqual(p["attrs"]["pin"], "douteuse")

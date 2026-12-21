@@ -71,7 +71,7 @@ VERIFIED_SOURCE = "IGN BD ORTHO (Licence Ouverte 2.0), relevé au bureau"
 
 
 def load_verified(path: str = VERIFIED_TSV) -> dict:
-    """vid -> {lat, lon, entrances, date, note}: positions read by hand on open orthophotos. Data, not code: any
+    """vid or source key -> {lat, lon, entrances, date, note}: positions read by hand on open orthophotos. Data, not code: any
     place can be listed, none is special-cased in the rules. Empty lat = incoherent pin, right place not found."""
     out = {}
     with open(path, encoding="utf-8") as f:
@@ -88,7 +88,8 @@ def load_verified(path: str = VERIFIED_TSV) -> dict:
 def apply_verified(places: list[dict], verified: dict) -> int:
     n = 0
     for p in places:
-        v = verified.get(p.get("vid"))
+        # By VoltNav id, or by a source key (ovt:…, siret:…) for places found before they had a stable id here.
+        v = verified.get(p.get("vid")) or next((verified[k] for k in p.get("keys", ()) if k in verified), None)
         if not v:
             continue
         p.setdefault("attrs", {})

@@ -1,0 +1,401 @@
+id	entrances	confidence	notes
+irve:FRALNP25013027	client:K5;client?:O15	moyenne	Parking du supermarché, entrée principale depuis le giratoire nord; second parking sud relié à la rue à l'est incertain
+irve:FRMOTE5235186	client:K11;client?:K15	moyenne	Concession Renault à l'ouest de la route; parking clients devant le bâtiment, entrée nord sûre, sud probable
+irve:FRPD1PACTANM	client:L12	moyenne	Parking commun des commerces au sud de l'avenue; entrée depuis l'avenue au droit du pin
+irve:FRROSE298	client:M14	moyenne	Petit bâtiment commercial au pin, cour ouverte sur la rue au sud
+irve:FRLMSE1234637249	pin_faux	basse	arbitrage : site possible à 130 m du pin : pin hors site
+irve:FRLDLPLFR3425EVCP	non_identifie	basse	arbitrage : borne non localisable
+irve:FRROSE247	client:N12	moyenne	Bâtiment d'activité au pin; voie de desserte du parking depuis la route au nord-est
+irve:FRSWSE1234787828	client?:N13	basse	Pin sur la mairie en centre-ville; emplacement des bornes et entrée du parking non visibles
+irve:FRSWSP1536044	client:L13;client?:N8	moyenne	Parking du Super U au pin, entrée sur la rue au sud; accès nord possible
+irve:FRPD1PSYUSAU	client:L14;client:I9	moyenne	Parking du Super U entre le magasin et l'immeuble; entrées sud (giratoire) et nord-ouest
+irve:FRSWSE132446	client?:L16	basse	Concession Skoda; contre-allée le long de la route, raccordement sud probable; barrières au nord (L4, L10)
+irve:FRMSIPWALLBOXPULSARPRO1210176	non_identifie	basse	Zone d'activité; pin contre un entrepôt, établissement et cour d'accès non identifiables
+irve:FREMOP20270AL	client:L15;client?:N10	moyenne	Bâtiment commercial au pin avec parkings nord et sud; entrée sud sur la route, accès nord par la rue à l'est probable
+irve:FRMBZPKSRKY1	client:K14;client?:O8	moyenne	Parking devant le bâtiment au pin, entrée depuis la rue au sud; accès nord par la voie de service possible
+irve:FRZP1PEAC57784	non_identifie	basse	arbitrage : hôtel non identifié
+irve:FRLDLPLFR4127EVCP	client:K14;client?:K12	moyenne	Zone commerciale; parking du bâtiment ouest accessible depuis le carrefour du pin
+irve:FRZP1PEAC49937	non_identifie	basse	Pin au centre d'un giratoire; garage non identifiable parmi les bâtiments voisins
+irve:FRLDLPLFR0780EVCP	client:N17;client?:W12	moyenne	Grand parking de supermarché, pin au coin sud-ouest; voie d'accès depuis la route du giratoire au sud; accès est sur l'avenue possible
+irve:FRPD1PHF1SRG	client:K11	moyenne	Bâtiment allongé de l'hôtel au pin avec parking; accès par la voie de service à l'ouest, barrière OSM en K11
+irve:FRSWSE1000138209	client:K10;client?:O14	moyenne	Concession automobile au pin dans zone d'activité; parking nord sur la rue de ceinture, cour sud probable
+irve:FRLDLPLFR3920EVCP	client?:M13	basse	Pin au bord d'un giratoire de zone commerciale; établissement des bornes non déterminé, voie de desserte sud-est
+irve:FRPD1PITMCRB	client:L15;client?:K19	moyenne	Intermarché au pin, parking au sud; entrées depuis la rue à l'ouest
+irve:FRPD1PITMSVT	client:K14;client:E18;client?:O15	moyenne	Intermarché au sud, pin sur la route au nord du parking; entrées depuis la route au nord et depuis le giratoire ouest
+irve:Non concerné	non_identifie	basse	arbitrage : borne de particulier, accès non déterminable
+irve:FRPD1PMBRCSL	client:M12;client?:P19	haute	Mr.Bricolage à l'est de la route; entrée du parking au droit du pin, accès sud par le giratoire probable
+irve:FRSWSE1000148642	client?:P9	basse	Site Salomon (bureaux), pin dans la cour entre bâtiments; usage public incertain, barrières OSM près de l'accès nord-est
+irve:FRPD1PATLSGM	client:J14;client?:K17	moyenne	Station Esso et parking avec bornes au pin; entrée depuis la route ouest, accès sud probable
+irve:FRSWSE1234663279	client:N12;client?:G10	moyenne	U Express au nord, parking devant le magasin; entrée depuis le petit giratoire est, accès ouest depuis la route principale possible
+irve:FRLDLPLFR3284EVCP	client:P10;client?:J8	moyenne	Parking au nord du bâtiment du pin; entrée par la voie à l'est, accès par la boucle nord-ouest possible
+irve:FRPD1PACCVIL	client:L12	moyenne	Hôtel au sud de la route avec parking; entrée directe depuis la route au pin
+irve:FRSWSE1000149993	client:K6;client:Q12;client?:J16	moyenne	Parking de l'Hyper U, pin près de la station; entrées nord depuis la route principale et est depuis le giratoire, accès sud possible
+irve:FREVBP1936003	client:O11;client?:I10	moyenne	Leclerc Express au pin, parking nord; entrée depuis la voie venant du giratoire est
+irve:FRPD1PCRISPM	client:M14;client:N17;client?:N6	moyenne	Jardiland à l'est, parking devant; entrées sur la route au pin et par la rue au sud, accès nord possible
+irve:FRVIAP122048	client?:H13;client?:M9	basse	Hôtel B&B (bâtiment haut) avec parkings ouest et nord-est; entrées incertaines, barrière OSM en G12
+irve:FRROSE732	client:K12	moyenne	Domaine viticole, cour au pin ouverte sur la rue du village à l'ouest
+irve:FRETIP2B020A	client:R12	moyenne	Hôtel au sud-est de la route, pin sur la route; entrée de la cour et du parking de l'hôtel sur la route
+irve:FRLDLPLFR3778EVCP	client?:M12	basse	Zone d'activité, pin sur une voie de desserte; établissement des bornes incertain, probablement le parking à ombrières à l'est
+irve:FRROSE323	client?:L12	moyenne	Logis hôtel-restaurant au pin en bord de route; stationnement devant le bâtiment, accès direct depuis la route
+irve:FRETIP31396A	client:K11	haute	Carrefour Contact à l'est, parking avec bornes au pin; entrée unique depuis la rue à l'ouest
+irve:FRSE1PSE31RVTA	client:N12;client?:H13	moyenne	Parking de zone d'activité au pin; entrée depuis la route au nord, accès depuis le giratoire ouest probable
+vn:FR-18:0005893	non_identifie	basse	Pin au cœur d'un îlot de centre ancien; nom de personne, commerce non identifiable
+vn:FR-2B:0002086	client:M17;client?:N9	moyenne	Zone commerciale, pin dans le parking longeant l'avenue; entrée par la voie depuis le giratoire sud, accès nord possible
+vn:FR-31:0001880	client?:B16;client?:F1	basse	Grand centre commercial, pin sur la toiture près d'une entrée piétonne; parking ouest dont les entrées sont en bord ou hors image
+vn:FR-25:0008461	client:K15;client?:L9	moyenne	Stokomani au pin, parking ouest et sud; entrée depuis la rue au sud-ouest, accès nord possible
+vn:FR-31:0012517	client:P10	moyenne	Petit centre commercial au pin, parking au nord; entrée depuis la rue à l'est près du giratoire
+vn:FR-31:0011498	pin_faux	haute	Pin dans un jardin public; aucun hypermarché à proximité
+vn:FR-93:0014398	pin_faux	moyenne	Pin sur un immeuble résidentiel en bord d'autoroute; aucun centre commercial visible
+vn:FR-40:0009401	client:I18;client:V11;client?:P14	moyenne	Centre commercial au pin entouré de parkings; entrées depuis les giratoires sud-ouest et est, accès sud depuis l'avenue probable
+vn:FR-31:0026792	pas_client	basse	Grand bâtiment de type bureaux ou établissement public avec parkings; pas un centre commercial
+vn:FR-56:0012795	client:L13;client?:K10	moyenne	Bâtiment commercial au pin avec cour devant; entrée depuis la rue au sud, accès nord possible
+vn:FR-18:0003505	client:G13;client:I17;client?:N6	moyenne	Gifi au pin dans zone commerciale; entrées depuis la voie du giratoire ouest et depuis l'avenue sud-ouest, accès nord possible
+vn:FR-74:0002717	urbain:M12;client?:L15	basse	Magasin en pied d'immeuble sur l'avenue; parking propre incertain au sud du bâtiment
+vn:FR-49:0004258	non_identifie	basse	Pin sur une place de centre-ville; nom de quartier, aucun centre commercial identifiable
+vn:FR-93:0016900	pin_faux	basse	arbitrage : aucun grand magasin pour les deux annotateurs
+vn:FR-56:0004686	urbain:M12	basse	Galerie en centre ancien; pin dans un îlot, façade probable sur la rue à l'est
+vn:FR-31:0021012	pin_faux	basse	arbitrage : aucun centre commercial pour les deux annotateurs
+vn:FR-93:0017126	client?:S15;client?:V12	basse	Pin au bord de l'avenue; grand bâtiment commercial probable à l'est, entrées du parking incertaines
+vn:FR-49:0002483	pin_faux	haute	Pin à l'entrée d'une maison isolée au milieu des champs; aucun pôle commercial
+vn:FR-49:0000260	client:J7;client:G19;client?:N4	moyenne	Grand magasin au pin avec parking ouest; entrées par les giratoires nord-ouest et sud-ouest, accès nord possible
+vn:FR-93:0005920	non_identifie	basse	Pin près de la gare RER, secteur urbain dense; magasin non identifiable
+vn:FR-31:0024694	pin_faux	haute	Pin dans une résidence d'habitat collectif; aucun centre commercial
+vn:FR-31:0005945	client?:M9	basse	Boutique dans l'aérogare de l'aéroport, probablement en zone réservée; seule la voie de dépose devant le terminal est accessible
+vn:FR-31:0025433	client:K15;client?:M18	moyenne	Centre de congrès au pin; boucle de dépose devant l'entrée depuis la rue au sud-ouest, parking sud probable
+vn:FR-49:0000808	non_identifie	basse	Pin dans un îlot de centre ancien; commerce non identifiable
+vn:FR-93:0011409	client?:V9;client?:G15	basse	arbitrage : union des accès des deux annotateurs (aucun accès commun à 30 m)
+vn:FR-2B:0006119	client:M12	moyenne	Magasin au pin avec petit parking à l'est, ouvert sur l'avenue
+vn:FR-93:0016150	client?:O21	basse	Carrefour des Quatre-Routes, marché au sud-est; seul le parking en toiture au sud est identifiable, entrée incertaine
+vn:FR-93:0013617	client:M13;client?:D9	moyenne	Grand magasin d'usine au pin, parking à l'ouest; entrée depuis le quai à l'est au pin, accès nord-ouest possible
+vn:FR-31:0013549	client?:N14	moyenne	Fournisseur professionnel dans petite zone d'activité; cour d'accès depuis la rue à l'est
+vn:FR-2B:0000390	urbain:L12	moyenne	Petit commerce de centre-ville sur rue, sans parking propre
+vn:FR-93:0005477	urbain:L12;client?:K14	basse	Commerce en pied d'ensemble résidentiel sur l'avenue; entrée de parking souterrain possible au sud-ouest
+vn:FR-49:0011425	client:O7;client?:J10	moyenne	Village de magasins d'usine, pin sur un bâtiment est; grand parking au nord-est, entrée depuis le giratoire nord, accès ouest possible; barrières OSM sur les accès
+vn:FR-49:0013772	urbain:L13	basse	Association de commerçants d'une place de centre-ville; pas d'établissement unique, trottoir de la place au pin
+vn:FR-56:0009163	pin_faux	haute	Pin sur une maison en lotissement; aucun centre commercial
+vn:FR-74:0000340	urbain:L13	moyenne	Galerie commerciale de centre-ville; parvis au pin ouvert sur la rue au sud, parking propre non visible
+vn:FR-18:0004070	client:J13;client?:K10	moyenne	Bricomarché à l'est, parking au pin; entrée depuis la route principale à l'ouest, accès nord possible
+vn:FR-25:0011938	client:O21;client:D19	moyenne	Hypermarché Leclerc, pin sur la toiture; parking sud avec entrées depuis le giratoire sud et la route à l'ouest
+vn:FR-04:0001801	non_identifie	basse	arbitrage : magasin non identifié avec certitude
+vn:FR-49:0004603	pas_client	basse	arbitrage : entreprise classée hypermarché à tort, accueil public incertain
+vn:FR-40:0011507	client:G9;livraison:O10	moyenne	Magasin de bricolage Leclerc au pin, parking à l'ouest partagé avec l'hypermarché; entrée par la voie nord, voie de service à l'est
+vn:FR-40:0008497	client:L9;client?:N14	moyenne	Magasin au pin près du giratoire; parking nord accessible depuis l'avenue, petit parking sud possible
+vn:FR-31:0024527	client:K10	moyenne	Magasin à 40 m au nord du pin (pin dans un jardin); parking le long de la route, entrée sud sur la route
+vn:FR-56:0000616	pas_client	moyenne	Dépôt d'entreprise de collecte des déchets; pas d'accueil client en voiture identifiable
+vn:FR-31:0025460	non_identifie	basse	arbitrage : entreprise non identifiée
+vn:FR-2B:0007435	pin_faux	haute	Pin dans un lotissement de maisons; aucun magasin de bricolage
+vn:FR-2B:0005369	client:N11;client?:P11	moyenne	Mr.Bricolage au pin, parking devant sur la route nationale; cour matériaux à l'est possible
+vn:FR-56:0006566	client?:K12;client?:I2	moyenne	Leroy Merlin à l'ouest (cour matériaux et grand parking nord); pin sur la route près de l'entrée de la cour, entrée du parking client incertaine
+vn:FR-93:0014805	client?:L12;client?:Q17	basse	arbitrage : union des accès des deux annotateurs (aucun accès commun à 30 m)
+vn:FR-74:0001382	client:K14;client?:S17	moyenne	Metro (libre-service de gros) à l'ouest avec parking au sud-est; accès par la voie interne, barrières OSM en K13 et sur la voie est
+vn:FR-2B:0005504	pin_faux	moyenne	Pin sur une maison en lotissement; aucun commerce visible
+vn:FR-31:0027835	client?:M12	basse	Bâtiment d'entreprise en zone d'activité avec parking ouvert sur la rue au nord; activité probablement professionnelle
+vn:FR-25:0000997	client?:O14	basse	Négoce de matériaux en zone d'activité; cour accessible par la voie au sud, accueil du public incertain
+vn:FR-40:0003828	client:O9;client?:P15	moyenne	Bricomarché au pin, parking à l'est; entrée depuis le giratoire à l'est, petit parking sud possible
+vn:FR-40:0007200	client:I10;client?:M8	moyenne	Bricomarché au pin, parking au nord-ouest; entrée depuis le giratoire ouest, accès depuis l'avenue au nord possible
+vn:FR-18:0002423	client:N7;client?:F10	moyenne	Gifi au pin, parking au nord; entrée par la voie depuis l'avenue nord, accès ouest avec barrières OSM
+vn:FR-49:0000197	client:M10;client?:N16	moyenne	Promocash au pin, parking le long de la façade est; entrée par la voie nord, accès sud possible
+vn:FR-52:0004650	client:M9;client?:Q10	moyenne	But au pin, parking au nord; entrée depuis la route au nord, accès par le parking voisin à l'est possible
+vn:FR-74:0023504	client:M15;client?:J14	moyenne	Bricomarché au nord du parking du pin; entrée depuis la rue au sud près du giratoire, accès ouest par la cour possible
+vn:FR-31:0027270	client:L14;client?:J10	moyenne	Distributeur électrique au pin dans zone d'activité; parking devant accessible depuis la rue au sud, accès nord-ouest possible
+vn:FR-49:0011811	client:N12;client?:K9	moyenne	Distributeur électrique au pin; parking est accessible depuis la voie venant du nord, parking nord possible
+vn:FR-56:0005460	client?:G13	moyenne	magasin en zone d'activité, grande cour ouverte côté ouest sur la route G; accès exact au parvis incertain (ouvert le long de H9-H14)
+vn:FR-93:0015488	urbain:M13	moyenne	magasin sur l'avenue, pas de parking propre visible
+vn:FR-40:0000011	pas_client	moyenne	site industriel (stockage, papeterie/emballage), aucune surface de vente; pin sur la route
+vn:FR-56:0004238	client?:M13	basse	hangar bleu avec cour ouverte sur la route; nature de l'activité incertaine, pas d'hypermarché visible
+vn:FR-18:0003557	pin_faux	haute	champs et route, aucun commerce
+vn:FR-18:0000840	client:J11	moyenne	station de l'aire côté sud-ouest; entrée piste depuis la voie de l'aire J11; bretelle d'entrée de l'aire côté nord-ouest probable; pont U12 possible accès autre sens
+vn:FR-31:0019573	client?:K14	basse	entreprise Castres Equipement visible (cour, véhicules) sur contre-allée; pas de piste carburant visible
+vn:FR-31:0015345	client:K7	moyenne	pin sur boutique de l'aire; pistes carburant K-M9-10 entrée par K7 depuis l'aire; aire aussi reliée au réseau local (J1, barrière H11)
+vn:FR-52:0003336	client:O10	haute	station sur l'aire; bretelle d'entrée orange Q9 puis piste O10; aire d'un seul sens
+vn:FR-40:0005399	pas_client	basse	parking poids lourds de relais routier; station de lavage PL non localisée avec certitude, pas d'accueil VL
+vn:FR-40:0004397	client?:K11	basse	aire au nord de l'autoroute; piste carburant probable K-L10; bretelle d'entrée depuis l'est (X18); pin dans le parking PL
+vn:FR-52:0001043	client?:L11	basse	aire complexe; pin sur zone à barrières L11/K14 près d'un grand auvent I-K9; station non identifiée avec certitude
+vn:FR-31:0005087	client:L17	moyenne	aire à l'est de l'autoroute; pin sur la boutique/station, piste au sud K14-L16 accessible depuis les voies venant de la bretelle d'entrée au sud (O23)
+vn:FR-49:0007567	non_identifie	basse	arbitrage : aucune station visible (chantier)
+vn:FR-04:0003949	client?:G22;client?:J10	basse	arbitrage : union des accès des deux annotateurs (aucun accès commun à 30 m)
+vn:FR-74:0001322	client:N10	haute	station (auvent rouge) sur l'aire côté nord-ouest; bretelle d'entrée R8 depuis le nord-est; autre aire/station en face côté sud-est
+vn:FR-40:0005944	pin_faux	moyenne	pin sur l'autoroute, aucune station visible dans l'image
+vn:FR-74:0001308	pin_faux	moyenne	pin dans les arbres au bord de l'autoroute, aucune station visible
+vn:FR-40:0018350	client?:M7	basse	aire au nord-ouest de l'autoroute; pin sur boucle de voie; station probable bâtiment N-P6-8, entrée incertaine
+vn:FR-93:0001801	client:L11	haute	station en bord de voie rapide, sens unique; entrée L11 depuis la chaussée orange, sortie P13
+vn:FR-31:0003251	client:J11;client?:O13	moyenne	station Super U; entrée depuis le giratoire I10-I11; accès est possible depuis la rue O13
+vn:FR-52:0000114	client:K11	moyenne	aire à l'ouest de l'autoroute; station sous l'auvent I-J11-12, entrée depuis la voie de l'aire K11; bretelle d'entrée au nord (P3)
+vn:FR-93:0007568	client:M11;client:M14	moyenne	station en retrait de l'avenue côté ouest; deux accès sur l'avenue M11 et M14, sens d'usage non vérifié
+vn:FR-40:0005947	client:L17	moyenne	station de l'aire; entrée par le sud L17 depuis le giratoire H19 (flèches vers le nord), sortie vers O13
+vn:FR-74:0003816	client:I14	haute	station côté sud de l'autoroute; bretelle d'entrée à l'ouest (B15), entrée piste I14 vers l'est; aire en face côté nord
+vn:FR-74:0017610	client:M11	moyenne	station au nord de l'autoroute (auvent J-K11); bretelle d'entrée à l'est (S12); autre station en face côté sud L21
+vn:FR-74:0035422	client:M12	moyenne	petite station contre le giratoire; entrée piste depuis le giratoire M12; parking boutique au nord L10
+vn:FR-49:0012856	client:L11;client?:M14	moyenne	station U au sud du parking du supermarché; entrée par le nord L11 (flèche), accès sud M14 depuis la voie du giratoire probable
+vn:FR-31:0013049	client:L14	moyenne	aire au nord de l'autoroute, pistes K-N11-12 entrées par le sud L14; bretelle d'entrée orange au sud-est (O18); accès service barrière Q16
+vn:FR-93:0009308	client?:K11;client?:L15	basse	station AS 24 (cartes professionnelles, surtout PL) sur terre-plein le long de l'autoroute; accès depuis la rue K11 et L15
+vn:FR-25:0017008	pin_faux	moyenne	bois au bord de l'autoroute, chemin de service à barrière; aucune station visible
+vn:FR-74:0016361	non_identifie	basse	arbitrage : station Auchan non identifiée
+vn:FR-93:0033224	client?:O10;client?:L11	basse	arbitrage : union des accès des deux annotateurs (aucun accès commun à 30 m)
+vn:FR-74:0005661	pin_faux	basse	arbitrage : maison et jardin, aucune station
+vn:FR-31:0018634	client:J13	haute	aire au sud de l'autoroute; bretelle d'entrée au sud-ouest (B16, H14); piste sous l'auvent vert K-L12-13 entrée J13; accès service au nord H5 en pointillé
+vn:FR-2B:0006139	client:K15	moyenne	station côté est de la 2x2 voies; contre-allée entrée probable au sud K15 (sens nord), sortie vers M8
+vn:FR-31:0005742	urbain:L12	moyenne	restaurant sur rue près du giratoire, pas de parking propre
+vn:FR-2B:0009294	urbain:K12	moyenne	commerce en rez-de-chaussée sur la rue principale; place/parking public à l'est
+vn:FR-2B:0003605	client:L16;client?:N10	moyenne	bâtiment commercial avec parking; entrée sud L16 près du giratoire, accès est N10 sur la route principale probable
+vn:FR-93:0011807	urbain:L13	basse	restaurant dans un pavillon entre l'avenue et la voie du giratoire; façade/porte d'accès incertaine
+vn:FR-93:0009931	client:K11;client?:J13	moyenne	restaurant en pied d'immeuble avec parking K10-L13; entrée depuis l'avenue K11, accès possible par la rue ouest J13
+vn:FR-56:0013304	urbain:L13	moyenne	restaurant sur rue du centre-ville, places de stationnement le long de la rue
+vn:FR-93:0012660	urbain:K12	moyenne	supérette en pied d'immeuble sur l'avenue, pas de parking propre
+vn:FR-2B:0010956	client:N11	moyenne	magasin dans un bâtiment commercial avec parking ouvert sur la 2x2 voies (chaussée sud) N11; accès secondaire possible par la rue nord L8
+vn:FR-2B:0000072	urbain:M13	moyenne	restaurant à l'angle d'un grand bâtiment sur la rue, pas de parking propre
+vn:FR-93:0008574	urbain:L11	moyenne	restaurant en pied d'immeuble arrondi, façade sur la rue au nord
+vn:FR-04:0001667	urbain:L12	moyenne	restaurant en centre ancien sur rue, pas de parking propre
+vn:FR-93:0012105	urbain:L12	moyenne	restaurant en pied d'immeuble sur l'avenue, pas de parking propre
+vn:FR-31:0009626	client:E12;client?:N12	moyenne	restaurant derrière la contre-allée de stationnement le long de l'avenue; entrée ouest E12 par la rue transversale, accès est N12 près du giratoire probable
+vn:FR-18:0004252	client?:K13	basse	maison près du giratoire au bord de la route; petite cour K13-K14, enseigne non vérifiable
+vn:FR-74:0012030	urbain:M14	basse	commerce en pied d'immeuble, façade probable sur l'avenue au sud; enseigne non vérifiable
+vn:FR-74:0015785	client?:K14	moyenne	kiosque à pizza probable en bordure du parking du supermarché; entrée du parking par la voie K13-K14 depuis la route principale
+vn:FR-74:0018236	client?:K12	basse	pin entre deux immeubles près d'un petit parking ouvert sur la route K12; bâtiment du restaurant incertain
+vn:FR-49:0004891	urbain:L13	moyenne	restaurant à l'angle du giratoire et de la rue, pas de parking propre visible
+vn:FR-31:0017534	urbain:L12	moyenne	restaurant en centre-ville sur l'avenue
+vn:FR-40:0002623	urbain:L12	moyenne	restaurant sur la rue principale du village; petite cour arrière L13-M14 non vérifiée
+vn:FR-31:0026995	urbain:L12	moyenne	magasin en pied d'immeuble sur l'avenue, pas de parking propre
+vn:FR-56:0002964	urbain:L12	moyenne	snack à l'angle sur la rue principale; grand parking public en face M-O8-12
+vn:FR-40:0002852	client?:K11	basse	petit bâtiment le long de la 2x2 voies; parvis L11, accès probable par la rue latérale K10-K11; parking ouest J11-K13 non vérifié
+vn:FR-49:0021043	urbain:L12	moyenne	restaurant à l'angle du boulevard en centre-ville, pas de parking propre
+vn:FR-93:0012046	urbain:L11	moyenne	pizzeria en pied d'immeuble sur l'avenue
+vn:FR-2B:0005729	client:N11;client?:N18	moyenne	magasin dans bâtiment commercial avec parking en façade le long de la 2x2 voies; accès depuis la chaussée ouest (sens sud) N11, autre accès possible N18
+vn:FR-93:0023354	urbain:L12	moyenne	pizzeria en pied d'immeuble sur l'avenue
+vn:FR-25:0005542	urbain:L12	moyenne	restaurant dans un bâtiment au bord de la route près du giratoire; petite cour non vérifiée
+vn:FR-93:0032665	urbain:L11	basse	café dans un ensemble de bureaux; façade probable sur l'avenue au nord, accès piéton
+vn:FR-04:0003009	client:N12;client:L15	moyenne	station entre l'avenue et la route diagonale; accès est N12 et sud L15, sens non vérifiés
+vn:FR-25:0008731	pin_faux	moyenne	maison au bord de la route, aucune station-service visible
+vn:FR-25:0006471	client:J12;client?:N13	moyenne	superchargeurs probables sous l'auvent L12 au nord d'un parking de zone commerciale; entrée parking J12 depuis la voie du giratoire I10, accès est N13 possible
+vn:FR-74:0024817	client?:G12	basse	station probable sous l'auvent H-J11-13 entre la route et le parking du centre commercial; pin au coin du parking
+vn:FR-56:0026462	pin_faux	moyenne	maisons de ville le long de la rue, aucune station-service visible
+vn:FR-74:0023241	pin_faux	moyenne	maison dans un quartier résidentiel, aucune station visible
+vn:FR-25:0012679	non_identifie	basse	pin sur le toit de l'hypermarché Carrefour; station carburant non visible dans l'image
+vn:FR-74:0007727	client:K12;client?:N12	moyenne	petite station en bordure de l'avenue; piste ouverte sur la rue, entrées K12 et N12 probables
+vn:FR-40:0009018	client:J13	moyenne	station probable sous le petit auvent J12-13 en bordure de la route; accès depuis la route J13
+vn:FR-04:0003060	client:N12;client?:L10;client?:N6	basse	arbitrage : union des accès des deux annotateurs (aucun accès commun à 30 m)
+vn:FR-2B:0006441	pin_faux	moyenne	terrain arboré derrière des immeubles, aucune station visible
+vn:FR-25:0008554	pin_faux	moyenne	maison individuelle; aucune station au pin (station possible hors zone au nord-ouest A3)
+vn:FR-2B:0000240	client?:M12	basse	petite station probable en bord d'avenue L-M11-13; pistes non distinguées
+vn:FR-93:0003705	client:M11;client?:K12	moyenne	station sous auvent L12 au bord de l'avenue; entrée M11 depuis l'avenue, accès possible par la rue ouest K12
+vn:FR-2B:0003013	client?:M12	basse	bâtiment au bord de la route avec petit parvis M12-N13 entre barrières; station non confirmée
+vn:FR-2B:0005221	non_identifie	basse	arbitrage : aucune pompe visible
+vn:FR-93:0001735	pin_faux	moyenne	immeuble de bureaux/logements, aucune piste ni auvent visible
+vn:FR-56:0026291	client?:M12	basse	petits bâtiments au bord de la route; automate carburant possible en bord de voie, non confirmé
+vn:FR-52:0004270	client:K13;client?:M14	moyenne	station sous auvent L12-M13 à l'angle de l'avenue et du parking du supermarché; entrée K13 depuis l'avenue, accès possible depuis le parking M14
+vn:FR-56:0015357	client?:L12	basse	bâtiments au bord de la route avec petit parvis; station non confirmée
+vn:FR-40:0015974	client?:L11	moyenne	restaurant dans une maison de bourg avec cour ouverte sur la route L11; terrain gravillonné en face K-M8-10 possiblement parking
+vn:FR-74:0034530	urbain:L12	moyenne	snack sur la rue principale du centre ancien
+vn:FR-93:0025306	urbain:L12	moyenne	commerce d'angle au carrefour en quartier pavillonnaire, pas de parking propre
+vn:FR-74:0034906	client:N13	moyenne	bâtiment d'activités avec parking en façade K-N13 ouvert sur l'avenue N13; nature de l'enseigne non vérifiable
+vn:FR-93:0039501	urbain:L12	moyenne	restaurant en pied de tour sur la rue, pas de parking propre
+vn:FR-93:0034741	urbain:L12	moyenne	restaurant sur rue en centre-ville
+vn:FR-40:0012287	urbain:L13	moyenne	restaurant sur la rue près du giratoire, centre-ville
+vn:FR-93:0026511	urbain:L12	basse	quartier pavillonnaire; aucun commerce visible, porte sur la rue M probable
+vn:FR-49:0019632	urbain:L12	moyenne	commerce sur place piétonne en centre-ville, accès voiture limité aux rues voisines
+vn:FR-56:0026326	pas_client	basse	arbitrage : activité à domicile
+vn:FR-49:0015959	pas_client	moyenne	résidence clôturée (restaurant interne); entrée sur la rue est M13
+vn:FR-2B:0009045	pas_client	basse	arbitrage : activité à domicile
+vn:FR-25:0011548	urbain:M14	basse	restaurant probable dans le bâtiment L-M13-14 sur la rue principale; petite cour arrière L12 non vérifiée
+vn:FR-25:0014908	urbain:M13	moyenne	restaurant en centre historique près de la place, sur rue
+vn:FR-56:0006414	pin_faux	moyenne	pin sur un carrefour entre champs; artisan possiblement installé dans le hameau au nord, sans accueil visible
+vn:FR-74:0020965	client?:K13;client?:N12	moyenne	restaurant sur place près du giratoire, petit parking J11-K12 accès depuis la rue principale; giratoire N11-N12
+vn:FR-74:0004083	client?:N11	basse	restaurant d'altitude sur domaine skiable, accès par piste carrossable seulement, accès voiture public douteux
+vn:FR-74:0015374	urbain:L12	moyenne	commerce en pied d'immeuble, angle de rue en centre-ville, pas de parking propre
+vn:FR-74:0030472	client:N13;client?:N18	moyenne	magasin M12 avec parking devant, accès depuis la route principale N13; voie de desserte arrière sortant vers N18
+vn:FR-74:0021155	client:N13;client?:L3	moyenne	restaurant au bout du bâtiment commercial, parking commun accès principal depuis la route au sud N13, second accès nord vers L3
+vn:FR-74:0027297	urbain:L13	moyenne	restaurant en bord de route principale, pas de parking propre visible; stationnement public en face J11-K14
+vn:FR-74:0012884	client:O13	moyenne	restaurant isolé en forêt, accès par voie de service depuis S19 jusqu'à la cour O13
+vn:FR-74:0014920	urbain:L12	moyenne	hôtel-restaurant sur rue principale de Morzine; parking arrière M12-N13 d'accès incertain
+vn:FR-74:0019453	pas_client	moyenne	maison individuelle en zone pavillonnaire, artisan peintre sans accueil public
+vn:FR-74:0010058	urbain:L13	moyenne	vieille ville d'Annecy, rue piétonne devant la porte, accès voiture restreint
+vn:FR-74:0018889	pas_client	moyenne	petits bâtiments résidentiels dans un hameau, artisan menuisier sans magasin visible
+vn:FR-74:0014812	client:M13;client?:N14	moyenne	restaurant de station au bord de la route, stationnement longitudinal L13-M13 et N14-O13 le long de la route
+vn:FR-74:0016930	pas_client	moyenne	maison/petit immeuble sur rue résidentielle, entreprise artisanale sans accueil public visible
+vn:FR-74:0004332	client?:K13	basse	restaurant d'altitude au départ de remontée, accès par piste depuis la route de montagne K12-K13, ouverture au public en voiture incertaine
+vn:FR-74:0020691	pin_faux	haute	pin en pleine forêt, aucun bâtiment; nom REIGNIER incohérent
+vn:FR-74:0016470	client?:M13	moyenne	restaurant M13-M14 en bord de route d'accès au camping/hôtel, petite cour de stationnement N13 depuis la route L12-M13
+vn:FR-74:0026149	urbain:M12;client?:J14	basse	hôtel-restaurant de village sur la rue M12; cour/parking à l'arrière I12-J13 d'accès et d'usage incertains
+vn:FR-74:0000028	urbain:L12	moyenne	centre ancien de Thonon, angle de rues, pas de parking propre
+vn:FR-74:0003588	pas_client	moyenne	maison individuelle avec piscine, artisan à domicile sans accueil public
+vn:FR-25:0014882	urbain:K12	basse	bâtiment en centre de Seloncourt sur la rue principale K12; cour arrière via voie L11 sans certitude d'usage client
+vn:FR-25:0008036	client:J11;client?:M15	moyenne	supérette L11-M11 avec parking devant ouvert sur la route H9-N16, accès principal J11, second accès probable M15
+vn:FR-25:0002991	pas_client	moyenne	bâtiment industriel en zone d'activités, entreprise de maintenance sans accueil public
+vn:FR-25:0016627	client?:L11	basse	zone résidentielle, petite cour L10-L11 sur la route principale; aucune enseigne visible, possible food truck ou vente à emporter
+vn:FR-25:0002458	client:M13;client?:H13	moyenne	magasin K10-M12 avec parking devant le long de la rue de la zone, accès M13 près du pin
+vn:FR-25:0002424	client:K13	moyenne	petit bâtiment d'activité en zone, parking devant accès depuis la rue K13
+vn:FR-25:0009830	urbain:L12	moyenne	centre historique de Besançon, rue étroite piétonne ou semi-piétonne, pas de parking propre
+vn:FR-25:0004714	urbain:L12	moyenne	brasserie en tête de pont dans le centre d'Ornans, sur rue, pas de parking propre
+vn:FR-25:0002734	urbain:L13	moyenne	centre-ville de Pontarlier, commerce sur la rue principale, parking public proche K8-K11
+vn:FR-25:0006910	urbain:L12;client?:N13	moyenne	commerce sur rue avec stationnement longitudinal devant K12-N12, rue reliée à l'avenue N13
+vn:FR-25:0007053	client:W10;client?:V22;client?:Q2	moyenne	hypermarché, grand parking client à l'est, accès principal par giratoire W10, accès sud vers giratoire V23 et nord Q2 probables
+vn:FR-25:0007611	client:K12	moyenne	ferme-auberge isolée au bord de la route de montagne, cour K12-L12 ouverte sur la route
+vn:FR-25:0013944	client:N15	moyenne	jardinerie au bout du bâtiment commercial, parking K14-M16 devant, accès depuis la voie de desserte N15; grand parking nord appartient au magasin voisin
+vn:FR-25:0000883	client:L11;client?:M13	moyenne	pizzeria L12 avec grande cour gravillonnée J11-K13 ouverte sur la rue du giratoire, accès L11
+vn:FR-25:0006674	urbain:M12;client?:L12	moyenne	pizzeria sur la rue principale M12; parking public J12-L13 juste derrière accessible par L12
+vn:FR-25:0004699	pas_client	moyenne	maison individuelle en zone résidentielle, probable domiciliation du food truck
+vn:FR-25:0013010	pas_client	moyenne	maison individuelle en lotissement, cuisiniste à domicile sans showroom visible
+vn:FR-25:0007534	urbain:M12;client?:L10	moyenne	restaurant de village au bord de la rue M12; cour gravillonnée J11-K12 derrière, accès probable par L10
+vn:FR-25:0004325	client:P12;client?:L14	moyenne	restaurant M12-M13 près du giratoire, parking N10-O12 à l'est accès depuis la rue P12; accès ouest L14 depuis la route principale incertain
+vn:FR-56:0013478	client:M11;client?:I10	moyenne	station de l'Intermarché M11-N12 en bordure de la rue, accès direct M11; aussi via le parking du magasin depuis I10
+vn:FR-56:0027423	pin_faux	moyenne	pin dans des jardins derrière des maisons, aucune station-service visible à proximité immédiate
+vn:FR-56:0007060	pas_client	moyenne	corps de ferme isolé, chemin d'accès arrivant à la cour K13, aucun commerce visible
+vn:FR-56:0023076	pas_client	basse	pin dans un jardin de lotissement, aucune activité nautique visible, probable domiciliation
+vn:FR-56:0026515	pin_faux	moyenne	pin sur une parcelle en construction dans un lotissement, aucun restaurant visible
+vn:FR-56:0021166	urbain:L13	moyenne	boutique en pied d'immeuble à un carrefour du centre de Lorient, pas de parking propre
+vn:FR-56:0007344	non_identifie	basse	grand bâtiment de centre-ville sous le pin, aspect d'équipement public; magasin Leclerc non identifiable ici, parkings publics autour
+vn:FR-56:0015237	pas_client	basse	hameau résidentiel, pin en bord de route devant une maison, pas de magasin de meubles visible
+vn:FR-56:0000902	urbain:L12	moyenne	restaurant en pied d'immeuble sur rue de Lorient, stationnement sur rue
+vn:FR-56:0009690	urbain:K12	basse	petite maison de village en bord de rue K11-K13, crêperie non identifiable avec certitude, pas de parking propre
+vn:FR-56:0017944	client:K12;client?:K10	moyenne	petite station sur aire gravillonnée K10-L13 en bord de route départementale, accès direct depuis la route
+vn:FR-56:0005765	urbain:L12	moyenne	centre historique piéton de Vannes, ruelle, accès voiture restreint
+vn:FR-56:0015287	urbain:L13	moyenne	crêperie en pied d'immeuble face à la place, parking public sur les quais L15-N17
+vn:FR-56:0005024	urbain:L12	moyenne	restaurant dans une rangée de maisons sur la rue principale, pas de parking propre
+vn:FR-56:0004143	pin_faux	moyenne	pin sur une route départementale en forêt, aucun restaurant visible; maisons seulement en Q22
+vn:FR-56:0006432	client:J6;client?:F16;client?:L17	moyenne	magasin dans un centre commercial, parking en anneau devant K13-M13; accès à l'anneau depuis la rue nord J6 et la route sud F16/L17
+vn:FR-56:0025570	urbain:L13	moyenne	commerce d'angle en centre-ville de Pontivy, stationnement sur rue et place voisine
+vn:FR-56:0006959	urbain:L12;client?:J12	moyenne	restaurant en front de mer sur la route de la plage, stationnement longitudinal sur la route; petite cour arrière via voie J12 incertaine
+vn:FR-2B:0009975	pin_faux	moyenne	pin dans un terrain en friche boisé, aucun bâtiment commercial; zone d'activités et dépôt de bateaux à l'ouest
+vn:FR-2B:0007443	client:K13;client?:K11	moyenne	bâtiment commercial L12-M13 en zone d'activités, parking devant accès depuis la contre-allée K13 le long de la nationale, accès nord K11
+vn:FR-2B:0010720	client?:F15	basse	pin en forêt à côté d'une maison avec piscine K13; chemin d'accès depuis la route F15; établissement non identifié avec certitude
+vn:FR-2B:0010161	client?:K12	basse	bâtiment en contrebas du village de Canari près de la route, accès voiture incertain depuis la route J11-K12
+vn:FR-2B:0004686	non_identifie	basse	pin sur un grand terrain nu (parking saisonnier?) entre la route et la plage; paillotes de plage en O11-P12 et R15, établissement non identifiable
+vn:FR-2B:0003030	client:M10	moyenne	restaurant L12-M12 avec parking K10-L13, accès par la voie descendant de la route N8 jusqu'à M10; barrière au sud K14
+vn:FR-2B:0000261	urbain:L12	moyenne	restaurant en bord de l'avenue principale de Bastia, petit espace devant L13, pas de parking propre identifiable
+vn:FR-2B:0011252	client:J12;client?:M12	moyenne	domaine isolé, cour K12-L12 desservie par chemin depuis le hameau nord H11-J12; autre chemin M12 incertain
+vn:FR-2B:0007006	non_identifie	basse	pin sur la route de colline, maisons isolées J13 et M11 autour, aucun restaurant identifiable
+vn:FR-2B:0008518	urbain:L12	moyenne	restaurant à un carrefour du centre de Bastia, pas de parking propre
+vn:FR-2B:0006072	urbain:M12	basse	pin au pied d'un immeuble de cité, restaurant non visible, rue de desserte M12 devant
+vn:FR-2B:0005038	urbain:L12	moyenne	boutique dans la vieille ville de L'Île-Rousse, ruelle, parking public au sud M19-T22
+vn:FR-2B:0007825	non_identifie	basse	pin sur un bâtiment résidentiel avec piscine près du réservoir, restaurant non identifiable
+vn:FR-2B:0001756	client:N8;client:F16;client?:R9;client?:N20	moyenne	hypermarché, parking est N9-R14 accès depuis la rue nord N8 et l'avenue est R9; parking sud accès depuis la route ouest F16 et la rue sud N20
+vn:FR-2B:0004276	client:J11	moyenne	restaurant isolé L11-M12 avec cour gravillonnée K11-K12 au bout de la route venant de l'ouest J11
+vn:FR-2B:0001516	urbain:L12;client?:N13	moyenne	pizzeria en centre de Ghisonaccia donnant sur une petite place stationnée K12-M13, ouverte sur les rues K13 et N13
+vn:FR-2B:0009836	non_identifie	basse	pin dans un jardin arboré, petites constructions, restaurant non identifiable; route au sud M14
+vn:FR-2B:0007656	pas_client	basse	ensemble de hangars L13-N14 avec cour sur la route, aspect de dépôt plutôt que station-service, pas de pistes ni auvent visible
+vn:FR-18:0009819	pas_client	moyenne	maison individuelle avec piscine en lotissement, aucune activité de restauration visible
+vn:FR-18:0008982	client?:M11;client?:L8	basse	bâtiment L11-M12 dans un parc d'activités, parking K12-L16 à l'ouest; accès probable depuis la rue M11 ou par la voie nord L8; barrière au sud L17
+vn:FR-18:0006020	urbain:L12	moyenne	restaurant sur rue du centre de Bourges, grand parking public en face G12-K13
+vn:FR-18:0000073	client:L1;client?:I16	moyenne	magasin de bricolage L10-O16 au sud du grand parking commun K2-P9, accès au parking par le nord L1; cour matériaux clôturée accès probable par la route ouest I16
+vn:FR-18:0002800	urbain:M13	basse	bâtiment de centre-bourg entre deux rues, marbrerie non identifiée avec certitude, pas de parking propre
+vn:FR-18:0007203	pas_client	basse	pin dans un pré près de maisons rurales, aucune activité de restauration visible, probable domiciliation
+vn:FR-18:0001402	urbain:L12	basse	bâtiment au carrefour près du giratoire, commerce non identifié avec certitude; cour arrière M14-N15 d'accès incertain
+vn:FR-18:0009815	urbain:M12	basse	restaurant en cœur d'îlot du centre de Bourges, façade probable sur la rue M12-N12
+vn:FR-18:0004734	client:M11;client?:O11	moyenne	négoce de matériaux, parking client K11-L12 devant le bâtiment accès depuis la départementale M11; cour de stockage arrière via voie O11 (barrière sur la voie N11)
+vn:FR-18:0000225	urbain:L12	moyenne	snack sur l'avenue, façade sur rue, pas de parking propre
+vn:FR-18:0004930	client:K12;client?:H15	moyenne	restaurant au nord du bâtiment commercial L12-N14, parking J12-K14 accès depuis la rue de desserte K12; accès sud-ouest H15 incertain
+vn:FR-18:0000470	client:N16;client?:K15	basse	pin décalé sur une maison; le dépôt de bricolage est au sud (bâtiment M18-N23 et cour N17-T19), accès depuis la rue de desserte N16, accès ouest K15 probable
+vn:FR-18:0003299	urbain:L12	moyenne	restaurant en bordure de la place centrale, grand parking public M11-S14 en face, pas de parking propre
+vn:FR-18:0003176	client:Q7;client?:S12	moyenne	hypermarché avec drive, parking client M6-R13 accès depuis l'avenue Q7 et par la voie sud S12; point drive probable N15-O16 non confirmé
+vn:FR-18:0001395	urbain:L12	moyenne	commerce sur la place du village, stationnement public J11-L11 en face
+vn:FR-18:0003719	urbain:L12	moyenne	restaurant en bord de Loire au pied du pont, stationnement longitudinal le long de la rue L2-L11, pas de parking propre
+vn:FR-18:0009697	non_identifie	basse	pin dans un champ; petits bâtiments avec parking O10-P12 et grand bâtiment R17-T21 à proximité, magasin de meubles non identifiable
+vn:FR-18:0003053	pas_client	moyenne	corps de ferme isolé le long de la route, artisan sans accueil public visible; accès cour L12-L13 depuis la route
+vn:FR-52:0001791	non_identifie	basse	pin sur une rangée de maisons en bord de route; grand bâtiment avec parking K8-N10 en face (accès M11) pourrait être le commerce, sans certitude
+vn:FR-52:0001531	urbain:L12	moyenne	centre ancien de Chaumont, boutique sur rue étroite, pas de parking propre
+vn:FR-52:0003797	client:K10;client?:O11	moyenne	bâtiment de négoce K13-M16 avec parking client J10-N12 devant, ouvert sur la rue au nord K10, second accès O11
+vn:FR-52:0001277	urbain:L13	basse	maison de village avec petit dégagement sur la rue L13, boutique non identifiable avec certitude, possible activité à domicile
+vn:FR-52:0001891	urbain:L12	moyenne	restaurant à un carrefour du centre de Châteauvillain, pas de parking propre
+vn:FR-52:0002891	client:I12;client?:I16	moyenne	magasin M12-O17 avec parking J12-L17 à l'ouest, desservi par la voie interne I11-I18 reliée à la route principale I11 et au giratoire H18
+vn:FR-52:0000358	urbain:L12	moyenne	restaurant sur la rue principale du centre ancien de Langres, pas de parking propre
+vn:FR-52:0001750	urbain:L12	moyenne	agence commerciale en angle de rue près de la gare, cour arrière M12 probablement privée
+vn:FR-52:0000192	client:I11;client?:I14	moyenne	magasin au pin dans zone commerciale, parking commun à l'ouest desservi par la rue nord-sud en H
+vn:FR-52:0002713	urbain:L12	moyenne	restaurant en centre-ville sur la rue, pas de parking propre
+vn:FR-52:0000755	non_identifie	basse	pin dans un village de chalets; restaurant probablement au bâtiment d'accueil F7 ou à la plage, non distingué
+vn:FR-52:0000734	client:K15;client?:T10;livraison:K9	moyenne	supermarché au pin, parking client au sud via la rue en K15, parking est depuis la route en T10, camions à l'ouest
+vn:FR-52:0005094	client:J13	moyenne	restaurant au pin, cour gravillonnée à l'ouest ouverte sur la route
+vn:FR-52:0004703	client:H8	moyenne	pin en façade ouest d'un grand magasin, parking client à l'ouest accès depuis le giratoire par H8; cellule literie non distinguée
+vn:FR-52:0005225	client?:L13	basse	pin sur maison de village avec cour sur la rue, activité non visible
+vn:FR-52:0002970	client:L17;client?:I13	moyenne	pin sur bâtiment bordant le parking du supermarché, entrée parking depuis la route au sud en L17
+vn:FR-52:0003673	client?:M22	basse	bâtiment de la carrière au pin, accès par les pistes depuis le sud, clientèle surtout professionnelle
+vn:FR-52:0002415	urbain:L12	haute	restaurant en centre-ville sur la rue principale
+vn:FR-93:0010507	urbain:L13	haute	restaurant d'angle en centre urbain, devant la porte sur la rue
+vn:FR-93:0039876	non_identifie	basse	pin dans un ensemble résidentiel, aucun commerce visible; probable activité à domicile
+vn:FR-93:0037360	non_identifie	basse	pin dans la cour d'un immeuble résidentiel, commerce non visible
+vn:FR-93:0035061	non_identifie	basse	pin sur barre d'immeuble HLM, pas de commerce identifiable
+vn:FR-93:0031943	urbain:L11	moyenne	restaurant en rez-de-chaussée face à la place de la gare, sans parking propre
+vn:FR-93:0026433	client?:N15	basse	pin dans une cour-parking en cœur d'îlot, accès par passage au sud-est avec barrière OSM en N15; activité non visible
+vn:FR-93:0029931	urbain:L13	basse	pin au bord de la rue au pied d'immeubles, devanture non distinguée
+vn:FR-93:0022311	urbain:M12	moyenne	restaurant sur rue en centre urbain
+vn:FR-93:0031661	client?:V13	basse	restauration dans un centre commercial, pin au milieu du toit; parkings au nord et à l'est, entrées surtout hors image
+vn:FR-93:0004486	urbain:L13	haute	restaurant sur l'avenue principale, sans parking
+vn:FR-93:0032165	client?:L9;client?:N9	basse	pin sur des maisons; une probable station avec auvent au nord (L-M 7-9) desservie depuis l'avenue en L9 et N9
+vn:FR-93:0003472	client:K12;client?:M12	moyenne	bornes dans un petit parking clos au pin, entrée depuis la rue sud-ouest en K12, barrières OSM en K12 et M12
+vn:FR-93:0005664	urbain:L12	moyenne	supérette sur rue, pas de parking propre
+vn:FR-93:0016257	urbain:L12	moyenne	magasin bio sur l'avenue, pas de parking propre
+vn:FR-93:0017747	client:M13	moyenne	pin au carrefour; station du supermarché au sud-est, accès par la voie de service en M13; parking du magasin au sud
+vn:FR-93:0005409	urbain:L13	moyenne	crêperie en centre-ville près de la place, sans parking propre
+vn:FR-93:0016358	urbain:L12	moyenne	restaurant sur rue en centre-ville
+vn:FR-93:0018963	pas_client	moyenne	pin sur le toit d'un entrepôt logistique, pas d'accueil public visible
+vn:FR-40:0016536	client:K12;client?:R12;client?:O23	moyenne	restaurant dans une galerie commerciale au bord du grand parking, entrée principale depuis la route ouest en K12
+vn:FR-40:0010412	urbain:L13	haute	café sur la rue principale du village
+vn:FR-40:0004464	client:M11;client?:K11	moyenne	négoce de matériaux au pin, cour ouverte sur la rue au nord en M11, petit accès à l'ouest du magasin
+vn:FR-40:0011773	client?:L5;client?:H14	basse	pin dans un pré derrière le centre du village; restaurant probable dans les bâtiments au nord, parkings au nord (accès L5) et au sud (accès H14)
+vn:FR-40:0014171	urbain:L13	moyenne	restaurant sur rue en centre-ville
+vn:FR-40:0016562	client?:L13	basse	pin devant un atelier en zone artisanale, cour ouverte sur la rue; activité non confirmée
+vn:FR-40:0009216	urbain:M13	moyenne	restaurant d'angle en centre-ville sur la rue
+vn:FR-40:0009350	client:M12;client?:T11	moyenne	bornes probablement en bordure ouest du parking du supermarché; entrée depuis la branche sud du giratoire en M12, autre entrée à l'est en T11
+vn:FR-40:0003854	client:J10;client?:L10	moyenne	station du supermarché (auvent J11-K12) près du pin, accès depuis le giratoire en J10 et depuis la rue nord en L10
+vn:FR-40:0001454	urbain:L13	moyenne	crêperie sur la rue principale avec parvis, parkings publics à proximité
+vn:FR-40:0003667	urbain:L12	moyenne	restaurant sur rue près de la plage, bâtiment exact incertain, parkings publics voisins
+vn:FR-40:0004331	urbain:L13;client?:P12	moyenne	restaurant de plage sur la rue, grand parking public de plage à l'est (entrée P12)
+vn:FR-40:0013845	urbain:L12	moyenne	commerce sur rue en centre-ville, pas de parking propre
+vn:FR-40:0011339	client:N14;client?:J13	moyenne	restaurant isolé au pin avec parking au sud, entrée depuis la route principale en N14, accès secondaire par la voie ouest
+vn:FR-40:0016329	client:L14	moyenne	magasin au pin avec cour-parking ouverte sur la route au sud
+vn:FR-40:0009538	urbain:L12	moyenne	restaurant sur l'avenue, petit bâtiment sans parking propre visible
+vn:FR-40:0011428	urbain:L13	moyenne	restaurant en bastide au bord de la place à arcades, rue carrossable au sud du bâtiment
+vn:FR-40:0002009	non_identifie	basse	pin sur une maison en zone pavillonnaire, aucun restaurant visible
+vn:FR-31:0039712	urbain:L12	moyenne	restaurant sur l'avenue en centre-ville
+vn:FR-31:0022533	urbain:L13	moyenne	restaurant sur le boulevard près du rond-point, sans parking propre
+vn:FR-31:0007875	urbain:L12	moyenne	restaurant sur rue en centre ancien
+vn:FR-31:0019099	client?:M13	basse	petit bâtiment isolé au bord de la route avec cour, ressemble à une maison; commerce non confirmé
+vn:FR-31:0006867	client:N13	moyenne	club-house du club de tennis, aire de stationnement gravillonnée N11-O13 ouverte sur la route en N13
+vn:FR-31:0042036	urbain:L11	basse	pin en cœur d'îlot près du carrefour, devanture non identifiée; parking public le long de l'avenue à l'est
+vn:FR-31:0001351	client:L11;client?:L14	moyenne	restaurant au pin avec parking au nord, entrée depuis la route en L11, autre accès au sud (barrière OSM L14)
+vn:FR-31:0013103	client?:M12	basse	hameau rural, atelier probable dans les bâtiments au pin, accès par le chemin venant du nord-est
+vn:FR-31:0040628	urbain:K12	basse	pin dans une place piétonne en centre ancien, rue carrossable la plus proche à l'ouest
+vn:FR-31:0013372	urbain:L11	basse	pin en cœur d'îlot du centre ancien en damier, rue nord la plus proche; façade exacte inconnue
+vn:FR-31:0044802	pas_client	basse	pin dans une enceinte clôturée (campus administratif ou militaire), aucune station publique visible; probable cuve interne
+vn:FR-31:0009813	pas_client	basse	pin sur une maison en lotissement, probable siège d'entreprise artisanale sans accueil
+vn:FR-31:0004037	client:M15;client?:O17;client?:N10;livraison:I7	moyenne	supermarché au pin, parking à l'est; entrée par la rue sud en M15, autres accès possibles au sud-est et au nord; quai de livraison au nord-ouest
+vn:FR-31:0000678	client:M13	moyenne	pin à l'entrée de la cour menant au bâtiment est (P-S 9-11), cour ouverte sur la route en M13
+vn:FR-31:0008130	urbain:L12	moyenne	restaurant sur rue en centre ancien
+vn:FR-31:0016113	client:J14;client?:L11	moyenne	pin sur la station du supermarché; magasin au sud avec grand parking, entrée depuis la rue en J14, station desservie depuis le giratoire en L11
+vn:FR-31:0010504	urbain:L12	moyenne	restaurant en bordure d'allée arborée en centre-ville, sans parking propre
+vn:FR-31:0037379	non_identifie	basse	pin sur une maison en lotissement, aucun commerce visible
+vn:FR-04:0000380	client?:M12	basse	petit bâtiment au bord de la route avec cour, activité d'entreprise non confirmée
+vn:FR-04:0003144	client:L10	moyenne	restaurant au pin dans un bâtiment commercial, parking autour accessible depuis la rue nord en L10
+vn:FR-04:0005688	client:L13;client?:M11	moyenne	restaurant au pin avec parking au sud-est, accès depuis la route au carrefour en L13, voie de service au nord
+vn:FR-04:0007215	client?:N11	basse	pin dans un jardin près d'une maison rurale, accès par le chemin depuis la route en N11; activité non visible
+vn:FR-04:0000616	client?:L14	moyenne	restaurant d'hôtel au pin en bout de route, accès par la cour depuis le sud
+vn:FR-04:0006795	client:K13;client?:G14	basse	pin sur le pont; aire à l'ouest avec petit bâtiment, probable station, accessible depuis la route en K13 et G14
+vn:FR-04:0003936	client:M11;client?:K13	moyenne	pépinière au pin, cour ouverte sur la route principale en M11, voie latérale au sud-ouest
+vn:FR-04:0006416	urbain:L11	basse	pin dans le centre ancien à ruelles étroites, rue carrossable la plus proche au nord
+vn:FR-04:0005920	client?:M16	basse	pin dans la cité fortifiée piétonne, accès voiture seulement jusqu'au pont-porte en M16 et aux parkings au sud
+vn:FR-04:0009044	pin_faux	moyenne	pin dans la cour d'une résidence d'habitation, aucun lac ni paillote à proximité
+vn:FR-04:0006638	urbain:L13	moyenne	restaurant d'hôtel en centre-ville sur rue, sans parking propre visible
+vn:FR-04:0008389	urbain:L12	moyenne	restaurant sur la traversée du centre ancien, parkings publics à l'ouest et au sud
+vn:FR-04:0008997	urbain:L12	moyenne	restaurant dans le village perché, sur la rue carrossable qui le contourne
+vn:FR-04:0002231	urbain:L12	moyenne	commerce sur la rue principale du village
+vn:FR-04:0002651	urbain:M12;client?:K10	moyenne	restaurant en bordure de l'avenue et du grand parking public (entrée nord K10)
+vn:FR-04:0003626	urbain:L13	moyenne	commerce d'angle en centre-ville sur l'avenue
+vn:FR-04:0005750	client?:O13;client?:O8	basse	pin à l'ouest de la route sur un bâtiment sans pistes; station probable dans l'enceinte du supermarché U à l'est, entrées depuis la route en O13 et O8
+vn:FR-04:0002853	client?:J13	basse	pin sur un hangar agricole, cour ouverte sur la route en J13; pizzeria non visible (possible vente à la ferme)
+vn:FR-49:0013445	client:K13;client?:N11	moyenne	magasin au pin en zone commerciale, parking devant à l'ouest accessible depuis la rue en K13
+vn:FR-49:0021542	client?:O13	basse	pin près d'un bâtiment rond (salle de spectacle), petit parking au sud-est accessible en O13; restaurant non distingué
+vn:FR-49:0010115	client?:N13	basse	propriété dans un hameau, accès par l'allée depuis la route en N13; restaurant non confirmé
+vn:FR-49:0021379	client:K13	moyenne	restauration rapide au pin, parking à l'ouest et au nord ouvert sur la rue en K13
+vn:FR-49:0003215	urbain:K12	moyenne	restaurant sur rue en centre-ville, sans parking propre
+vn:FR-49:0012433	non_identifie	basse	pin au carrefour central du bourg, établissement non distingué
+vn:FR-49:0022256	non_identifie	basse	pin sur un immeuble résidentiel avec parking de résidence, aucun commerce visible
+vn:FR-49:0005133	client:M11	moyenne	auberge au bord de la rivière, placette de stationnement devant ouverte sur la rue en M11
+vn:FR-49:0014056	urbain:M10	basse	pin en secteur piéton du centre près du tramway, rue carrossable la plus proche au nord
+vn:FR-49:0021918	client:K12	moyenne	pizzeria dans une petite maison au bord de la route, allée depuis le carrefour en K12
+vn:FR-49:0022695	client:K14;client:N13	moyenne	station au pin avec auvent, piste ouverte sur la route principale par deux accès (K14 et N13)
+vn:FR-49:0008266	client?:K8;client?:U9	basse	boutique dans un centre commercial en anneau, parking central accessible par les voies internes au nord-ouest et au nord-est
+vn:FR-49:0005192	client?:H11;client?:E15	basse	pin à l'entrée de l'hypermarché; station probable au bord du parking (N-O 14-16), accès par le grand parking depuis la route ouest et le giratoire
+vn:FR-49:0022382	non_identifie	basse	pin sur une maison au bord de la route, aucun restaurant visible; probable entreprise à domicile
+vn:FR-49:0005636	urbain:L14	basse	pin sur un petit bâtiment de bourg près d'une placette, façade exacte incertaine; rue au sud
+vn:FR-49:0013427	client?:P10;client?:J14	basse	pin sur un immeuble au cœur d'un îlot à parkings clôturés; restaurant non distingué, accès probables depuis les rues est et ouest
+vn:FR-49:0016424	client:J12;client?:M14	moyenne	dépôt agricole au pin, cour accessible depuis la route par la voie de service en J12, autre accès au sud-est (barrière OSM M14)
+vn:FR-49:0014641	client:L14	moyenne	restaurant au pin avec petit parking devant, ouvert sur la rue en L14

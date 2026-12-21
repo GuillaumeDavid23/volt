@@ -53,6 +53,19 @@ KX = 111320.0 * math.cos(math.radians(LAT0))
 G = 50.0  # grid cell (m)
 
 
+def set_lat0(lat):
+    """Moves the local metric frame to latitude lat. Every Index built afterwards, and xy/dist, use it."""
+    global LAT0, KX
+    LAT0 = lat
+    KX = 111320.0 * math.cos(math.radians(lat))
+
+
+def dist_local(a, b):
+    """Metres between two (lat, lon) points, scaled at their own latitude (any region)."""
+    k = 111320.0 * math.cos(math.radians((a[0] + b[0]) / 2))
+    return math.hypot((a[1] - b[1]) * k, (a[0] - b[0]) * 111320.0)
+
+
 def xy(lat, lon):
     return lon * KX, lat * 111320.0
 
@@ -138,6 +151,32 @@ def no_access(tags):
         if tags.get(k):
             return tags[k] in NO_ACCESS
     return False
+
+
+class BandedChecker:
+    """Checkers per 0.5 degree latitude band, each in a frame centred on its band (scale error < 0.5 %).
+
+    The fixed pilot frame (LAT0 50.3) shrinks east-west distances by up to 16 % in southern France. Call
+    `for_lat(lat)` before judging a place: it moves the frame to the band and returns that band's checker."""
+
+    BAND = 0.5
+    MARGIN = 0.05  # degrees of context kept beyond the band (about 5 km)
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.cache = {}
+
+    def for_lat(self, lat):
+        b = round(lat / self.BAND)
+        lo, hi = (b - 0.5) * self.BAND - self.MARGIN, (b + 0.5) * self.BAND + self.MARGIN
+        set_lat0(b * self.BAND)
+        if b not in self.cache:
+            def keep(it):
+                if "pts" in it:
+                    return any(lo <= q[0] <= hi for q in it["pts"])
+                return lo <= it["lat"] <= hi
+            self.cache[b] = Checker({k: [dict(it) for it in v if keep(it)] for k, v in self.ctx.items()})
+        return self.cache[b]
 
 
 class Checker:

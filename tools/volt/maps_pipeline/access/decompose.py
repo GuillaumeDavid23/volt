@@ -50,7 +50,7 @@ import pickle
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from campaign2 import WEAK_ROADS, Checker, dist, no_access, seg_point_dist, xy  # noqa: E402
+from campaign2 import WEAK_ROADS, BandedChecker, dist, no_access, seg_point_dist, xy  # noqa: E402
 
 RESTRICTION = ("tail_private_or_delivery", "tail_against_oneway")
 CRITICAL = {"arrival_fast_road", "crosses_opposite_carriageway", "tail_against_oneway", "arrival_private_or_delivery",
@@ -88,7 +88,7 @@ def main():
     def conf_of(run):
         return kconf.get(run["kind"], float(run.get("confidence") or 0))
 
-    chk = Checker(pickle.load(open(a.context, "rb")))
+    banded = BandedChecker(pickle.load(open(a.context, "rb")))
     pins = {r["id"]: (float(r["lat"]), float(r["lon"])) for r in csv.DictReader(open(a.pins), delimiter="\t")}
     ent = collections.defaultdict(list)
     for r in csv.DictReader(open(a.entrances), delimiter="\t"):
@@ -141,6 +141,8 @@ def main():
     for sid, L in runs.items():
         if sid not in pins or sid not in ver:
             continue
+        chk = banded.for_lat(pins[sid][0])
+        place_ctx.clear()
         v = ver[sid]
         st = status_of(v["entrances"])
         kinds = [k for k, _ in ent[sid]]

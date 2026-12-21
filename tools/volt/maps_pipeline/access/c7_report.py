@@ -27,7 +27,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from campaign2 import dist  # noqa: E402
+from campaign2 import dist_local as dist  # noqa: E402
 
 TAU = 0.8
 CONTROL = "temoin"

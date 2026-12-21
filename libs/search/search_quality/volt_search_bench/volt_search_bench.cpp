@@ -59,6 +59,11 @@ DEFINE_int32(keystroke_ms, 0,
              "one-letter word), its 800 ms minimum life of a running search and the cancellation of the previous "
              "one; latencies counted from the last keystroke. 0: every prefix run to its end, one after the other");
 DEFINE_int32(backspace, 0, "--keystroke_ms: then delete this many characters, one per keystroke");
+DEFINE_int32(debounce_ms, 200, "--keystroke_ms: wait after a keystroke (SearchRefine.DEBOUNCE_MS)");
+DEFINE_int32(short_debounce_ms, 400, "--keystroke_ms: wait after a one-letter last word (SHORT_LAST_WORD_DEBOUNCE_MS)");
+DEFINE_int32(min_life_ms, 800, "--keystroke_ms: a running search is kept at least this long (SearchThrottle)");
+DEFINE_bool(cancel_on_keystroke, false,
+            "--keystroke_ms: a keystroke cancels the running search at once (its text is obsolete), before the wait");
 DEFINE_bool(paste, false, "--keystroke_ms: the whole query arrives in one keystroke (paste, voice, history)");
 DEFINE_string(scenarios, "", "TSV file with the queries");
 DEFINE_string(locale, "fr", "Locale of the queries");
@@ -283,6 +288,17 @@ public:
     std::lock_guard<std::mutex> lock(m_mu);
     return m_done;
   }
+  bool WaitFor(std::chrono::milliseconds timeout)
+  {
+    std::unique_lock<std::mutex> lock(m_mu);
+    return m_cv.wait_for(lock, timeout, [this] { return m_done; });
+  }
+  size_t NumBatches() const
+  {
+    std::lock_guard<std::mutex> lock(m_mu);
+    return m_batches.size();
+  }
+  std::string const & Query() const { return m_params.m_query; }
 
 private:
   std::weak_ptr<ProcessorHandle> m_handle;
@@ -294,7 +310,7 @@ int64_t DebounceMs(std::string const & text)
   std::vector<std::string> words;
   strings::Tokenize(text, " ", [&words](std::string_view w) { words.emplace_back(w); });
   bool const shortLast = words.size() >= 2 && strings::MakeUniString(words.back()).size() == 1 && text.back() != ' ';
-  return shortLast ? 400 : 200;
+  return shortLast ? FLAGS_short_debounce_ms : FLAGS_debounce_ms;
 }
 
 /// SearchRefine.significantChars: letters and digits; below 2 the app does not search (and stops the running one).
@@ -313,13 +329,16 @@ struct KeystrokeOutcome
   int64_t m_finalStartMs = 0;  // Since the last keystroke.
   size_t m_started = 0;
   size_t m_cancelled = 0;
+  size_t m_shownBefore = 0;                                 // Earlier searches that showed a list before the final one.
+  size_t m_neverEnded = 0;                                  // Searches that sent no end marker within 20 s.
+  std::vector<std::unique_ptr<KeystrokeRequest>> m_leaked;  // Kept alive: the engine may still call them.
 };
 
 template <typename MakeParams>
 KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::string> const & texts, int64_t keystrokeMs,
                                 MakeParams const & makeParams)
 {
-  constexpr int64_t kMinLifeMs = 800;  // SearchThrottle.DEFAULT_MIN_LIFE_MS.
+  int64_t const kMinLifeMs = FLAGS_min_life_ms;  // SearchThrottle.DEFAULT_MIN_LIFE_MS.
   using Clock = std::chrono::steady_clock;
   auto const t0 = Clock::now();
   auto const now = [&t0] { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0).count(); };
@@ -337,6 +356,11 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
     {
       text = texts[next++];
       pendingAt = t + DebounceMs(text);
+      if (FLAGS_cancel_on_keystroke && running && !running->Done())
+      {
+        running->Cancel();
+        ++out.m_cancelled;
+      }
       if (SignificantChars(text) < 2)
       {
         pendingAt = -1;
@@ -375,7 +399,23 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
   for (auto & r : old)
-    r->Wait();
+  {
+    // A search that never sends its end marker, even cancelled, is a bug of the engine: reported, not waited for.
+    if (!r->WaitFor(std::chrono::seconds(20)))
+    {
+      ++out.m_neverEnded;
+      LOG(LWARNING, ("Search never ended:", r->Query(), "batches", r->NumBatches()));
+      std::cerr << "NEVER_ENDED\t" << r->Query() << "\tbatches " << r->NumBatches() << "\n";
+      out.m_leaked.push_back(std::move(r));
+      continue;
+    }
+    for (auto const & b : r->Batches())
+      if (!b.m_results.empty())
+      {
+        ++out.m_shownBefore;
+        break;
+      }
+  }
   out.m_finalStartMs = runningStart - lastKeystroke;
   out.m_final = std::move(running);
   return out;
@@ -447,7 +487,8 @@ int main(int argc, char * argv[])
   if (FLAGS_typing && FLAGS_keystroke_ms > 0)
   {
     std::vector<double> first, relevant, stable, end;
-    size_t started = 0, cancelled = 0, keystrokes = 0;
+    size_t started = 0, cancelled = 0, keystrokes = 0, shownBefore = 0, neverEnded = 0;
+    std::vector<std::unique_ptr<KeystrokeRequest>> leaked;
     auto const ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
     auto const top5 = [](std::vector<Result> const & rs)
     {
@@ -466,13 +507,23 @@ int main(int argc, char * argv[])
       else
         for (size_t n = 1; n <= u.size(); ++n)
           texts.push_back(strings::ToUtf8(strings::UniString(u.begin(), u.begin() + n)));
+      // Deletions stop at 2 significant characters: below, the app searches nothing (its tabs come back).
       for (int i = 1; i <= FLAGS_backspace && static_cast<size_t>(i) < u.size(); ++i)
-        texts.push_back(strings::ToUtf8(strings::UniString(u.begin(), u.end() - i)));
+      {
+        auto t = strings::ToUtf8(strings::UniString(u.begin(), u.end() - i));
+        if (SignificantChars(t) < 2)
+          break;
+        texts.push_back(std::move(t));
+      }
       keystrokes += texts.size();
-      auto const out =
+      auto out =
           TypeInRealTime(*engine, texts, FLAGS_keystroke_ms, [&](std::string const & q) { return makeParams(s, q); });
       started += out.m_started;
       cancelled += out.m_cancelled;
+      shownBefore += out.m_shownBefore;
+      neverEnded += out.m_neverEnded;
+      for (auto & r : out.m_leaked)
+        leaked.push_back(std::move(r));
       auto const & req = *out.m_final;
       auto const & results = req.Results();
       double const start = out.m_finalStartMs;
@@ -518,7 +569,8 @@ int main(int argc, char * argv[])
     std::cout << std::fixed << std::setprecision(0) << "\nKEYSTROKES every " << FLAGS_keystroke_ms << " ms"
               << (FLAGS_paste ? " paste" : "") << " backspace " << FLAGS_backspace << ": " << scenarios.size()
               << " queries, " << keystrokes << " keystrokes, " << started << " searches started, " << cancelled
-              << " cancelled\nAFTER_LAST_KEYSTROKE ms";
+              << " cancelled, " << shownBefore << " lists shown before the final one, " << neverEnded
+              << " never ended\nAFTER_LAST_KEYSTROKE ms";
     line("first", first);
     line("relevant_top5", relevant);
     line("stable", stable);

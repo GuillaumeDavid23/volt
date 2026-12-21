@@ -39,6 +39,7 @@
 #include "base/stl_helpers.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "defines.hpp"
 
@@ -950,6 +951,25 @@ void Geocoder::ForEachCountry(ExtendedMwmInfos const & extendedInfos, Fn && fn)
     if (info->GetType() == MwmInfo::COUNTRY && m_voltRestrictMwms && !mwmType.m_viewportIntersected &&
         !mwmType.m_containsUserPosition && !mwmType.m_containsMatchedCity &&
         !m_voltAreaMwms.count(info->GetCountryName()))
+    {
+      continue;
+    }
+    // VoltNav experiment (branch claude/search-exp-alpha5 only): progressive selection. Past VOLT_EXP_NEAR_KM from
+    // the viewport, a map is read only while fewer than VOLT_EXP_NEAR_MIN results are found.
+    static double const expNearM = []
+    {
+      auto const * v = std::getenv("VOLT_EXP_NEAR_KM");
+      return v ? std::atof(v) * 1000 : 0.0;
+    }();
+    static size_t const expNearMin = []
+    {
+      auto const * v = std::getenv("VOLT_EXP_NEAR_MIN");
+      return v ? static_cast<size_t>(std::atoi(v)) : size_t{10};
+    }();
+    if (expNearM > 0 && info->GetType() == MwmInfo::COUNTRY && !mwmType.m_viewportIntersected &&
+        !mwmType.m_containsUserPosition && !mwmType.m_containsMatchedCity &&
+        !m_voltAreaMwms.count(info->GetCountryName()) && extendedInfos.m_infos[i].m_score > expNearM &&
+        m_preRanker.Size() >= expNearMin)
     {
       continue;
     }

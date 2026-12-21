@@ -94,3 +94,23 @@ Pour les aires d'autoroute, l'aire devient deux destinations, une par chaussée,
 3. Score de confiance sur dev.
 4. PREREG C6 commité, tirage, relevé.
 5. Une seule mesure sur C6, puis rapport. Décision d'activation par Guillaume.
+
+## 9. Premières mesures sur les corpus de développement C1-C5 (21/12)
+Ces mesures sont faites sur les corpus déjà utilisés (C1-C5), sans aucun réglage. Le critère est strict, et C2-C5 sont comptés sur les sites valides. Le choix « dynamique » prend, pour chaque direction, l'accès qui donne le trajet le plus court en temps (variante A, oracle).
+
+| variante | C1 | C2-C5 |
+|---|---|---|
+| pin seul (référence, identique au §13) | 62/82 | 150/176 (85,2 %) |
+| porte OSM du parking si elle existe | 63/82 | 139/176 (79,0 %) |
+| dynamique pin + porte OSM | 63/82 | 142/176 (80,7 %) |
+| dynamique pin + accès relevés | 63/82 | 164/176 (93,2 %) |
+| accès relevés seuls (plafond, circulaire) | 67/82 | 171/176 (97,2 %) |
+
+Lecture :
+- Le choix dynamique ne sert que si les accès sont justes. Avec les portes OSM, il dégrade le résultat.
+- Avec de vrais accès client relevés, il dépasse 90 %. Cette mesure est en partie circulaire, puisque les accès relevés servent aussi de vérité. La preuve viendra du corpus 6, avec des accès tirés de données et non du relevé.
+- Le levier est donc la source des accès client, pas l'algorithme de choix.
+
+Scripts et résultats : places/destinations/maps-multi-acces/.
+
+Référence Places : depuis le 21/12, c'est q3g (places/2026-12-21-q3g/) ; q3f reste gelé. Le corpus 6 sera tiré de q3g et de la base de tirage. Les évolutions iront dans q3h.

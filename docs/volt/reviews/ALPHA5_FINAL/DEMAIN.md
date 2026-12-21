@@ -17,6 +17,34 @@ qu'une compilation. Scripts dans `tools/volt/alpha5/`, outils Maps dans `tools/v
 | 8 | APK de référence | `build_apk.sh <sortie>` (arm64) | ~40 min | `VoltNav-ALPHA5-<commit>-arm64.apk` | Rapport, PROJECT_STATUS, [VERSIONS.md](VERSIONS.md) à jour |
 | 9 | Hébergement des cartes et packs sur le VPS | `voltmaps_vps.py` (fil Maps) | — | `/maps/`, `/packs/` | **Accord explicite de Guillaume** au moment du déploiement, télémétrie intacte |
 
+## Validation de l'accès réel aux bornes (D1, contre-expertise du 21/12)
+
+État : développé et testé automatiquement (`StationAccessTest`, moteur `ComputeAccess` vérifié dans le cloud par
+`check_access.py` du fil Maps : aires de Vignacourt et du Cœur des Hauts-de-France, bon côté < 300 s, côté opposé
+> 600 s). **Jamais exécuté dans une APK** : le chemin JNI → routeur dédié → retour au planificateur n'a tourné nulle
+part. Cette validation se fait pendant l'étape 6 (même campagne émulateur, pas de campagne à part), sur cartes 261220.
+
+1. Référence moteur (avant l'APK, PC, quelques minutes) :
+   `tools/volt/maps_pipeline/regression/check_access.py --bench <volt_routing_bench> --data <cartes 261220> --resources data/`.
+   Doit sortir 0 (4/4). Sinon : arrêter là, le problème est dans les cartes ou le moteur, pas dans l'app.
+2. Dans l'émulateur, préparer ces trajets (e-208, 80 % au départ, hiver puis été) avec
+   `adb logcat -s VoltNav:I` ouvert :
+   les deux trajets de `access_cases.tsv` (A1 vers le nord, départ 49,70 ; 2,80 ; A16 vers Abbeville, départ
+   49,894 ; 2,296), puis Amiens gare → Paris, Amiens → Annecy, Amiens → Royan. Sur les deux premiers, baisser la
+   batterie de départ (20-25 %) pour que l'aire testée soit un arrêt envisagé.
+3. Relever pour chacun la ligne `access: N asked, {OK=…, TOO_FAR=…, UNREACHABLE=…, TIMEOUT=…}, X ms`.
+
+| Critère | Passe si | Sinon |
+|---|---|---|
+| Le chemin tourne | une ligne `access:` par préparation de trajet comportant une route rapide ; aucun plantage ni ANR | blocage APK : chercher dans le logcat natif (`RequestVoltAccess`) |
+| Surcoût | X ≤ 4 000 ms (budget 3 s + 1 s de marge) sur chaque trajet ; noter la médiane | au-delà : réduire `MAX_QUERIES` (24) après mesure, pas avant |
+| Réponses utiles | `OK` majoritaire ; `TIMEOUT` = 0 sur les deux trajets A1/A16 | `TIMEOUT` fréquents : le routeur dédié démarre trop tard (cartes non chargées) |
+| Bon côté choisi | sur les trajets A1/A16, aucun arrêt sur l'aire **Ouest** (autre chaussée) quand l'aire Est (même sens) convient | comparer avec l'APK 4.5.3 (règle des 150 m seule) sur le même trajet |
+| Pas de régression | `compare_rejeu.py` (étape 3) sans `REGRESSION` ; mêmes arrêts ou meilleurs sur Annecy/Royan | exception écrite dans `rejeu_exceptions.tsv` avec sa raison, ou correction |
+
+Ce qui reste hors de cette validation : le remplacement de borne, les cartes d'itinéraires et la replanification en
+route gardent l'estimation (PLANNER_AUDIT §13 bis) ; la voiture (aucune affirmation avant un essai réel).
+
 ## Données sur le S26 sans VPS
 
 Les packs ne sont pas dans l'APK (sauf l'index national). Sur le S26 :

@@ -117,6 +117,8 @@ Référence Places : depuis le 21/12, c'est q3g (places/2026-12-21-q3g/) ; q3f r
 
 ## 10. Mesure unique sur le corpus 6 (21/12)
 
+Correction (contre-expertise du 21/12) : le corpus 6 n'est pas entièrement indépendant géographiquement. Il compte 13 sites dans les départements de développement (9 dans le Pas-de-Calais, 4 dans la Somme). Hors 80/62 : pin 66/90 (73,3 %), plafond 74/90. Voir §11.
+
 Relevé commité avant la mesure (2265a374) : 103 sites avec accès client ou urbain, 11 pins faux, 17 non identifiés,
 4 sans accueil client. Départs centrés sur le premier accès relevé, cartes VoltNav 261218. Portes de parking OSM
 calculées avant la mesure pour tous les sites (parking_targets.py --all_places, 43 sites, SHA-256 86d70dbc…).
@@ -149,3 +151,120 @@ Lecture :
 Suite proposée, sans activation : accès client issus de données pour les bornes en parking privé et les centres
 commerciaux (table access q3h de Places), mesurés sur un corpus 7 préenregistré. Le corpus 6 rejoint les corpus de
 développement. Données : places/destinations/maps-multi-acces/corpus6/.
+
+## 11. Contre-expertise du 21/12 : décomposition, sensibilité, derniers mètres
+
+Outil : `tools/volt/maps_pipeline/access/decompose.py` (diagnostic, rien n'est activé). Relevés gelés inchangés.
+Corpus : C2-C5 (aléatoires, développement) et C6 (passé en développement après sa mesure unique). C1 (choisi à la main)
+est donné à part : pin 62/82, D 81/82.
+
+### 11.1 Classement des sites du corpus 6
+
+| Statut | Sites |
+|---|---|
+| Pin faux (aucun établissement au point) | 11 |
+| Lieu non identifiable sur l'orthophoto | 17 |
+| Établissement sans accueil client (bureau, exploitation) | 4 |
+| Valides (accès relevé) | 103 |
+| dont échecs du pin | 28 : 15 sans bon candidat issu des données, 6 mauvais choix, 4 mauvais segment, 3 voie absente du graphe |
+
+Seuls les 4 cas « mauvais segment » relèvent du routeur lui-même. Aucun échec ne vient d'une restriction d'accès.
+
+### 11.2 Décomposition A/B/C/D (strict, sites valides)
+
+| Variante | C2-C5 (176) | C6 (103) | C6, accès parking « client » seuls (60) |
+|---|---|---|---|
+| A. Pin seul | 150 (85,2 % [79-90]) | 75 (72,8 % [64-81]) | 37 (61,7 %) |
+| B. Accès issus des données (portes OSM), choix du plus rapide | 142 | 68 | 35 |
+| C. Accès relevés à la main, choix du plus rapide | 164 | 85 | 46 |
+| Dd. Meilleure arrivée parmi pin + portes OSM (oracle) | 158 | 81 | 43 |
+| D. Meilleure arrivée parmi tous les candidats (oracle) | 176 | 96 | 55 |
+
+Intervalles de Wilson à 95 %. Tests exacts de McNemar appariés (pertes/gains contre A) :
+- C6 : B 9/2 (p = 0,065) ; C 4/14 (p = 0,031) ; Dd 0/6 (p = 0,031) ;
+- C2-C5 : B 12/4 (p = 0,077) ; C 3/17 (p = 0,003) ; Dd 0/8 (p = 0,008).
+
+Lecture :
+- 85/103 n'est pas un plafond. Avec les mêmes candidats, un bon choix donne 96/103 (D). Le choix du « plus rapide »
+  perd 11 sites sur C6, car le pin est souvent plus rapide que la vraie entrée. Il ne faut pas choisir automatiquement
+  le trajet le plus court vers un accès peu fiable.
+- Avec les seules données (pin + portes OSM), le meilleur choix possible donne +6 sur C6 et +8 sur C2-C5 sans aucune
+  perte. Le « plus rapide » en perd au contraire 7 et 8. Le levier est double : une source d'accès client, et une
+  règle de choix fondée sur la fiabilité de l'accès, pas sur le temps.
+- Quand on vise la bonne entrée, le routeur l'atteint dans 96 % (C6) à 100 % (C2-C5) des sites. Les échecs viennent
+  surtout du point visé, et rarement du graphe (3 sites C6) ou de la projection (4 sites C6).
+
+### 11.3 Sensibilité (C6, pin)
+
+| Sous-ensemble | n | Pin | Plafond C | Oracle D |
+|---|---|---|---|---|
+| Confiance moyenne | 66 | 52 (79 %) | 57 | 63 |
+| Confiance basse | 36 | 23 (64 %) | 27 | 32 |
+| Confiance haute | 1 | 0 | 1 | 1 |
+| Accès parking « client » | 60 | 37 (62 %) | 46 | 55 |
+| Seulement « client? » | 7 | 4 | 5 | 7 |
+| Entrée sur rue « urbain » | 36 | 34 (94 %) | 34 | 34 |
+| Sans les sites « client? » seuls | 96 | 71 (74 %) | 80 | 89 |
+| Hors départements 80/62 | 90 | 66 (73 %) | 74 | 85 |
+
+Sur C2-C5, les entrées sur rue réussissent 67/67, contre 76/101 pour les accès de parking : le chiffre global mélange
+un cas presque toujours réussi et le vrai problème. À l'avenir, publier les deux séparément.
+
+### 11.4 Derniers mètres
+
+Les 54 échecs du pin sur C2-C6 arrivent tous au même point depuis les 4 directions (278 des 279 sites valides aussi).
+Le mécanisme est `IndexRouter::PointsOnEdgesSnapping::FindBestEdges` :
+- l'arrivée retient jusqu'à 10 arêtes proches du point visé (recherche à 40 m, puis 500 et 2 000 m si moins de 2) ;
+- elle écarte les impasses et les arêtes « clôturées », c'est-à-dire séparées du point par une autre voie (`IsFencedOff`) ;
+- l'arrivée se fait ensuite sur la projection, et la liaison hors route vers le point favorise l'arête la plus proche.
+
+La direction d'approche n'intervient donc pas. Quand le pin est au milieu d'un parking ou d'un bâtiment, l'arête la plus
+proche est une allée ou une voie de service, souvent à l'arrière ou chez le voisin.
+
+Arrivées des 54 échecs :
+- types de voie : service 20, allée de parking 16, voie principale ou résidentielle 13, accès privé 3, chemin 2 ;
+- distance à l'entrée relevée : 30 à 118 m, médiane 52 m ;
+- parking client non atteint : 16 ; arrivée sur voie privée ou de livraison : 4 ; barrière : 2.
+
+Critère fonctionnel indépendant des 30 m : une direction réussit si l'arrivée est à l'entrée, ou si l'itinéraire légal
+vers l'accès relevé, depuis le même départ, passe à moins de 15 m de l'arrivée sans barrière, voie privée ni sens
+interdit. Le conducteur n'a alors qu'à continuer tout droit.
+
+| Variante | C2-C5 | C6 |
+|---|---|---|
+| A | 155/176 | 79/103 |
+| B | 151 | 73 |
+| C | 170 | 90 |
+
+Le critère de 30 m reste la référence ; le critère fonctionnel est publié à côté.
+
+### 11.5 Ce qui se fait sans régénérer les cartes
+
+- Accès client dans les packs Places (table access q3h) : aucune donnée cartographique nouvelle.
+- Moteur : `MakeFakeEnding` accepte déjà plusieurs segments d'arrivée. On peut lui donner ceux des accès fiables d'un
+  lieu, pour une seule recherche A* au lieu de N itinéraires. Le choix doit être pondéré par la fiabilité de l'accès,
+  et le pin doit rester en repli. C'est une évolution du moteur, livrée dans l'APK.
+- Seuls les 3 sites C6 sans voie dans OSM demandent des données de carte, donc une génération.
+- Coût mesuré du banc (multi-itinéraires, 4 directions) : 265 candidats en 194 s, soit 0,73 s par candidat. La
+  variante arrivées multiples du routeur coûterait une seule recherche.
+
+### 11.6 Limites et résultats négatifs
+
+- Relevés au bureau sur orthophoto : 1 confiance haute sur 103 ; pas de terrain ; un seul annotateur.
+- Les accès relevés servent à la fois de candidat (C, D) et de vérité : C et D sont circulaires, c'est un diagnostic.
+- C6 a servi une fois pour décider. Il est maintenant un corpus de développement, comme C1-C5.
+- Les portes de parking OSM avec le choix du plus rapide perdent sur tous les corpus. Elles ne sont pas retenues.
+- Aucun résultat ne permet de parler de 90 % au niveau national.
+
+### 11.7 Recommandation pour q3h
+
+1. Table access q3h (Places) avec des objets distincts : lieu, parking, accès du parking, bornes. Un parking peut
+   desservir plusieurs lieux, et un lieu peut avoir plusieurs accès. Chaque accès porte provenance, millésime,
+   licence, sens, type, restrictions et confiance. Les accès OSM vont dans la couche ODbL, les accès dérivés dans le
+   cœur, et le pin reste toujours en repli.
+2. Priorité des sources : bornes en parking privé et centres commerciaux (C6 : 7/15 et 4/10 avec le pin).
+3. Choix de l'accès par fiabilité puis par temps. Un accès en dessous d'un seuil de confiance n'est jamais préféré
+   au pin. La règle est réglée sur C1-C6 puis jugée une seule fois sur le corpus 7.
+4. Aucune activation par défaut avant le corpus 7 et l'accord de Guillaume.
+
+Protocole proposé : `tools/volt/maps_pipeline/validation/access_corpus7/PROTOCOLE_PROPOSE.md`.

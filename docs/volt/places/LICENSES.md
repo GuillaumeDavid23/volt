@@ -146,3 +146,30 @@ y compris sur le corpus indépendant d'OSM `bench/indep_80_62.tsv`.
 - Reste à traiter avant diffusion publique : la fusion des résultats Places et des objets des cartes (eux aussi
   ODbL) dans la barre de recherche unique de l'application, et le §4.5 (base collective) ci-dessus ; mise à
   disposition de `places-osm` sous ODbL sur le serveur de packs.
+
+## 7. Audit complémentaire de la séparation ODbL (21/12/2026, contre-expertise)
+
+Ceci est un relevé technique, **pas un avis juridique** : la conformité reste à confirmer par un juriste avant
+toute commercialisation.
+
+| Point | Constat | Suite |
+|---|---|---|
+| Alias d'identifiants (`alias`) | **Écart trouvé.** Quand un lieu OSM seul d'une génération précédente est rapproché d'un lieu du cœur, son ancien id devient un alias du nouveau. Ce fait vient du rapprochement avec OSM et était écrit dans le **cœur** : 1 284 alias sur 1 554 dans q3f (ids VoltNav seulement, aucun nom ni position OSM). La vérification du § 6 ne l'avait pas vu : elle comparait deux générations faites sur un registre neuf, où ce cas ne se produit pas. En plus, chaque pack du cœur contenait les alias de toutes les zones. | Corrigé pour la prochaine génération (26326627) : ces alias vont dans `places-osm-FR-xx` ; registres existants migrés à l'ouverture ; un pack ne garde que les alias de sa zone. q3f reste la référence et n'est pas regénéré. À refaire : la comparaison avec/sans OSM sur un registre **déjà utilisé**. |
+| Liens (`link`, `charger_link`) | `link` (lieu ↔ objet OSM) seulement dans `places-osm` ; `charger_link` (lieu ↔ station IRVE, Licence Ouverte) dans le cœur. | conforme au découpage |
+| Attributs dérivés d'OSM | `pin_on_road` (fichier du fil Maps, calculé sur les routes OSM), `pin_check` (bâtiments et occupation du sol OSM), points d'accès, horaires OSM : tous écrits dans `places-osm` avec `src = osm`. `pin`, `pin_source`, `entrances` du cœur viennent des sources du cœur et des relevés sur orthophotographie IGN (Licence Ouverte). | conforme |
+| Index national et `places-brands-FR` | communes IGN, codes postaux La Poste (Licence Ouverte), SIRENE, Overture : aucune donnée OSM. | peut aller dans l'APK |
+| Fusion et dédoublonnage des résultats dans l'application | La liste affichée mêle cartes (OSM), Places cœur et couche ODbL : c'est une œuvre produite (affichage), qui demande l'attribution OSM visible, pas le partage du cœur. Le dédoublonnage choisit une ligne à l'affichage et n'écrit rien dans les packs. | vérifier côté application que l'attribution « © les contributeurs d'OpenStreetMap » est visible quand une ligne vient des cartes ou de `places-osm` |
+| Caches | Le cache de recherche proposé (HYBRID_SEARCH.md § 5) garde 50 requêtes 24 h en mémoire : extraction non substantielle. Ne jamais écrire un cache persistant qui fusionne `places-osm` et le cœur dans une même base. | règle à respecter par l'application |
+| Exports (favoris, trajets, partage d'un lieu) | quelques fiches à la fois : non substantiel ; garder la mention de source dans l'export d'une fiche issue d'OSM. | à vérifier côté application |
+| Serveur (complément en ligne, non déployé) | réponses = œuvre produite, attribution déjà renvoyée (`attribution` dans la réponse) ; le serveur lit les mêmes packs séparés. | conforme sur le papier |
+
+**Mise à disposition des bases dérivées (prête, rien de publié).** `places-osm-FR-xx` est une base dérivée
+d'OpenStreetMap : en la distribuant, on doit la proposer sous ODbL 1.0. Proposition : la publier telle quelle à côté
+des packs (`/packs/FR/places-osm/<version>/`), avec un `LISEZMOI` (licence ODbL 1.0, date de l'extrait OSM, version,
+attribution, lien vers le code de génération `tools/volt/places/`), conserver les versions publiées autant que les
+packs (rétention commune), et lister dans le manifeste la licence de chaque fichier (`license` SPDX, déjà présent).
+Le cœur (`places-FR-xx`) et l'index national restent sous leurs licences d'origine (Licence Ouverte, CDLA,
+Apache, CC0) sans obligation de partage à l'identique.
+
+**Profil commercial.** `--profile commercial` exclut AllThePlaces (vérifié 20/12 : −1 641 lieux, recherche
+inchangée sur le corpus indépendant) ; à garder pour toute version payante.

@@ -12,8 +12,8 @@ within 60 m, if it is not the road the pin already snaps to (15 m). Other places
 
 Report ACCES_DESTINATIONS_CAMPAGNE2.md §13: on corpora 1-4 (all already used, so
 development data, and the street-front exclusion was added after seeing three losses there)
-it gives 5 gains and 0 losses (C2-C4 random: 108 -> 112 of 130); it must be confirmed on the pre-registered corpus 5 before
-anyone turns it on.
+it gives 5 gains and 0 losses (C2-C4 random: 108 -> 112 of 130). On the pre-registered corpus 5
+it gave 0 gain and 1 loss (§13): not retained, kept as a study tool only.
 
 Writes <out_dir>/in_facade.tsv and pins_facade.tsv (only the places where the rule fires,
 --reach and campaign2.py --pins formats) and facade.log."""

@@ -31,7 +31,8 @@ strict criterion, or when the legal route to a surveyed customer access from the
 15 m of the arrival, ends at that access, and carries no barrier, private road or wrong-way segment in
 its last metres: the driver arriving there only has to carry on along the road to reach the entrance.
 
-Failure causes (variant A and B, exclusive, in this order):
+`sel_reasonR` says why rule R missed a good data candidate (below_tau, critical, not_fastest).
+Failure causes (variants A, B and R, exclusive, in this order):
   selection      a pin or data-derived candidate reaches the entrance (oracle Dd), the variant did not pick it;
   no_data_candidate  only a surveyed access reaches the entrance (no good candidate from data);
   graph          no car road open to the public within 15 m of every surveyed customer entrance in OSM,
@@ -94,10 +95,11 @@ def main():
         if r["lat"]:
             ent[r["id"]].append((r["kind"], (float(r["lat"]), float(r["lon"]))))
     ver = {r["id"]: r for r in csv.DictReader(open(a.verified), delimiter="\t")}
-    strat = {}
+    strat, meta = {}, {}
     if a.corpus:
         for r in csv.DictReader(open(a.corpus), delimiter="\t"):
             strat[r["id"]] = r.get("stratum") or r.get("group") or r.get("category", "")
+            meta[r["id"]] = (r.get("group", ""), r.get("dept", ""), r.get("density", ""))
     runs = collections.defaultdict(list)
     for line in open(a.cand):
         try:
@@ -258,11 +260,25 @@ def main():
                 return "restriction"
             return "segment"
 
+        # Why a good data candidate was not taken by rule R: confidence under --tau, critical arrival, or slower.
+        good_data = [ci for ci in range(len(L)) if kind[ci] in data_kinds
+                     and any(J.get((ci, j)) and J[(ci, j)][0] for j in computable)]
+        sel_reason = ""
+        if st == "entree" and res["Dd"] and not res["R"] and good_data:
+            if all(conf_of(L[ci]) < a.tau for ci in good_data):
+                sel_reason = "below_tau"
+            elif all(any(critical(ci, j) for j in computable if okarr(ci, j)) for ci in good_data):
+                sel_reason = "critical"
+            else:
+                sel_reason = "not_fastest"
+        best_conf = max((conf_of(L[ci]) for ci in good_data), default="")
+
         conf = v.get("confidence", "")
         uncertain = conf == "basse" or (bool(kinds) and all(k in ("client?", "livraison") for k in kinds))
         only_urbain = bool(kinds) and not any(k in ("client", "client?") for k in kinds)
         rows.append({
-            "id": sid, "stratum": strat.get(sid, ""), "status": st, "confidence": conf,
+            "id": sid, "stratum": strat.get(sid, ""), "group": meta.get(sid, ("", "", ""))[0],
+            "dept": meta.get(sid, ("", "", ""))[1], "density": meta.get(sid, ("", "", ""))[2], "status": st, "confidence": conf,
             "access": "urbain" if only_urbain else ("client?" if not any(k == "client" for k in kinds) else "client")
             if st == "entree" else "",
             **{v: int(res[v]) for v in VARIANTS + ("Dd", "D")},
@@ -271,7 +287,8 @@ def main():
             **{"crit" + v: crit[v] for v in VARIANTS},
             **{"reg" + v: creg[v] for v in VARIANTS if v != "A"},
             "dirs": f"{len(computable)}/{n}",
-            "causeA": cause("A"), "causeB": cause("B"), "uncertain": int(uncertain and st == "entree"),
+            "causeA": cause("A"), "causeB": cause("B"), "causeR": cause("R"), "sel_reasonR": sel_reason,
+            "best_good_data_conf": best_conf if best_conf == "" else f"{best_conf:.2f}", "uncertain": int(uncertain and st == "entree"),
             "same_arrival": int(len(arr_pin) >= 3 and spread <= 5), "pin_entrance_m": "" if ent_m is None else
             f"{ent_m:.0f}", "pin_road": ";".join(sorted({x.get("road", "") for x in arr_pin})),
             "road_at_entrance": int(road_at_entrance), "pin_findings": ",".join(pin_f)})
@@ -292,7 +309,9 @@ def main():
         f"{v} {sum(r['reg' + v] for r in rows)}" for v in VARIANTS if v != "A"))
     nc = [r["id"] for r in rows if r["dirs"] != "4/4"]
     print(f"  directions not computable from the start: {len(nc)} sites {nc}")
-    for v in "AB":
+    print(f"  rule R not taking a good data candidate: "
+          f"{dict(collections.Counter(r['sel_reasonR'] for r in valid if r['sel_reasonR']))}")
+    for v in ("A", "B", "R"):
         c = collections.Counter(r["cause" + v] for r in valid if r["cause" + v])
         u = sum(r["uncertain"] for r in valid if r["cause" + v])
         print(f"  causes {v}: {dict(c)}, of which uncertain survey {u}")

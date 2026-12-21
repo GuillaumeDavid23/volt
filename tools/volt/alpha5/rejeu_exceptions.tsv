@@ -1,0 +1,4 @@
+# Régressions acceptées du rejeu du planificateur (compare_rejeu.py --exceptions). Une ligne par combinaison et
+# par règle, avec sa raison vérifiée ; jamais pour faire passer un rejeu sans l'avoir examiné.
+# Règles : route_failed_toujours, plus_de_trajet, arret_en_plus, arrivee_sous_minimum, recharge_inutile, plus_long, detour
+# scenario	route	vehicle	soc	season	règle	raison

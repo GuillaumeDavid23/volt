@@ -49,5 +49,10 @@ for side in avant apres; do
   echo "$side $c $(( $(date +%s) - start )) s" | tee -a "$OUT/durees.txt"
 done
 
+# Code de sortie : 0 sans régression non expliquée, 1 régressions ou cas manquants, 2 paramètres différents.
+set +e
 python3 -I "$REPO/tools/volt/alpha5/compare_rejeu.py" "$OUT/avant/results.json" "$OUT/apres/results.json" \
-  | tee "$OUT/comparaison.txt"
+  --exceptions "$REPO/tools/volt/alpha5/rejeu_exceptions.tsv" > "$OUT/comparaison.txt"
+code=$?
+cat "$OUT/comparaison.txt"
+exit $code

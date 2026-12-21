@@ -16,7 +16,7 @@
 | Cartes | 261110 dans l'APK actuelle ; 261220 en génération | téléchargées | ODbL (OpenStreetMap) |
 | Index national des communes | 2026-12-20 | **dans l'APK** (`assets/volt/places-index-FR.sqlite.gz`, 4,5 Mo) | Etalab 2.0 (IGN, La Poste) + Apache 2.0 |
 | Adresses BAN Somme + Pas-de-Calais | lot BAN du 18/12, 966 328 adresses | `/mnt/project-files/alpha5/packs/` (import) | Etalab 2.0 |
-| Lieux Places (cœur + couche OSM) | q3f (remplace q3e/q3d/q3c, mêmes identifiants) | `/mnt/project-files/places/2026-12-20-q3f/alpha/` + registre | Overture (CDLA/Apache/CC0), SIRENE (Etalab), couche OSM ODbL, La Poste ODbL |
+| Lieux Places (cœur + couche OSM) | **q3g** du 21/12 (validée par Guillaume ; mêmes identifiants et pertinence que q3f, alias OSM déplacés dans la couche ODbL) ; q3f gelée = retour arrière | `/mnt/project-files/places/2026-12-21-q3g/alpha/` + `registre/` (SHA-256 : `alpha/SHA256SUMS.txt`) | Overture (CDLA/Apache/CC0), SIRENE (Etalab), couche OSM ODbL, La Poste ODbL |
 | Bornes IRVE | paquet du 18/12 | dans l'APK | Etalab 2.0 |
 
 ## Commits de l'Alpha 5 (du plus récent au plus ancien)

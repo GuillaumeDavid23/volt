@@ -11,7 +11,7 @@ qu'une compilation. Scripts dans `tools/volt/alpha5/`, outils Maps dans `tools/v
 | 2 | Clé Ed25519 « données » | `data_key.sh` du fil Maps (DPAPI, jamais dans Git, journaux ni VPS) | 10 min | clé publique dans `android/app/src/main/assets/volt/data-keys/` | Guillaume présent ; sauvegarde NAS chiffrée |
 | 3 | Rejeu du planificateur avant/après | `tools/volt/alpha5/rejeu_planificateur.sh <travail>` (4.5.3 contre tête) | ~2 × 65 min au 1er passage | `alpha5-rejeu/comparaison.txt` | Les 5 anciens `ROUTE_FAILED` aboutissent ou sont expliqués ; aucune arrivée > 20 % après recharge sans cause ; passes de plan et durées comparées |
 | 4 | Build complet arm64 + x86_64 | `tools/volt/alpha5/build_apk.sh <sortie> x86_64` puis `… arm64` | ~40 min chacun | APK + .so non dépouillée + SHA256SUMS | Tests, ktlint, detekt verts ; `release_guard verify-apk` OK |
-| 5 | Données de l'émulateur | Packs BAN 80/62 (`/mnt/project-files/alpha5/packs/`), Places q3f alpha (`/mnt/project-files/places/2026-12-20-q3f/alpha/`, registre gardé), cartes 261220 du test | 10 min | — | SHA-256 vérifiés |
+| 5 | Données de l'émulateur | Packs BAN 80/62 (`/mnt/project-files/alpha5/packs/`), Places **q3g** alpha (`/mnt/project-files/places/2026-12-21-q3g/alpha/`, registre gardé ; q3f gelée = retour arrière), cartes 261220 du test | 10 min | — | SHA-256 vérifiés |
 | 6 | Campagne émulateur unique (x86_64) | Protocole [ECRANS.md](ECRANS.md) §3 + parcours Maestro existants | ~3 h | captures avant/après, logcat, rapport | 0 plantage, 0 ANR ; écarts notés |
 | 7 | Corrections de la campagne | Une vague, puis rebuild de l'étape 4 seulement | — | — | Pas de nouvelle campagne complète : seuls les écrans corrigés sont repassés |
 | 8 | APK de référence | `build_apk.sh <sortie>` (arm64) | ~40 min | `VoltNav-ALPHA5-<commit>-arm64.apk` | Rapport, PROJECT_STATUS, [VERSIONS.md](VERSIONS.md) à jour |
@@ -51,7 +51,7 @@ Les packs ne sont pas dans l'APK (sauf l'index national). Sur le S26 :
 
 1. Copier par USB dans `Téléchargements` les 5 fichiers (SHA-256 vérifiés avant) :
    `addresses-FR-80-62.sqlite.gz` (`/mnt/project-files/alpha5/packs/`, 9,8 Mo) et, depuis
-   `/mnt/project-files/places/2026-12-20-q3f/alpha/`, `places-FR-80.sqlite.gz`, `places-FR-62.sqlite.gz`,
+   `/mnt/project-files/places/2026-12-21-q3g/alpha/` (référence validée par Guillaume le 21/12 ; `SHA256SUMS.txt` du dossier fait foi), `places-FR-80.sqlite.gz`, `places-FR-62.sqlite.gz`,
    `places-osm-FR-80.sqlite.gz`, `places-osm-FR-62.sqlite.gz` (35,5 Mo à eux quatre).
 2. VoltNav → Recherche hors ligne → Importer → sélectionner les 5 fichiers d'un coup (sélection multiple,
    `8645255f`). Un message par fichier. Décompressés : ≈ 135 Mo dans le stockage privé de l'app.

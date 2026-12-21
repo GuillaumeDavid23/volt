@@ -38,7 +38,7 @@ libc) gardé avec le rapport.
 | 1 | Premier lancement, écran de démarrage | Aucun plantage ; index national installé (journal) |
 | 2 | Recherche : « Eu », « BK », « Carrefour Roye », une adresse BAN, « WC », une commune sans sa carte | Ordre conforme à [BANCS.md](BANCS.md) §3 ; bandeau de téléchargement ; temps affichés dans le journal |
 | 3 | Accueil, menu Plus, Mes lieux, Réglages (6 entrées), Véhicule | Pas de mot coupé ; carte véhicule renseignée ou absente, jamais vide |
-| 4 | Recherche hors ligne → Importer packs BAN et Places q3f, « Mises à jour des données » (debug) | Dates par type ; attributions OSM et La Poste visibles |
+| 4 | Recherche hors ligne → Importer packs BAN et Places q3g, « Mises à jour des données » (debug) | Dates par type ; attributions OSM et La Poste visibles |
 | 5 | Préparation d'un trajet Amiens → Lille puis Amiens → Royan, comparaison des itinéraires | Arrêts proposés, niveau d'arrivée, journal « VoltNav access » (durée du calcul d'accès) |
 | 6 | Guidage simulé, bouton Arrêter | Trois choix (Continuer / Arrêter et garder la destination / Terminer) |
 | 7 | Carte | Échelle, attributions, aucun écran NaN (le garde-fou caméra écrit un LWARNING s'il refuse) |

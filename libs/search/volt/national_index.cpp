@@ -171,20 +171,29 @@ bool OneEdit(std::string_view a, std::string_view b)
 }
 
 std::optional<TownReading> NationalIndex::ReadTown(std::vector<std::string> const & tokens,
-                                                   std::optional<ms::LatLon> const & user) const
+                                                   std::optional<ms::LatLon> const & user,
+                                                   std::vector<std::string> const & installedRegions) const
 {
   std::lock_guard lock(m_mutex);
   if (m_names.empty() || tokens.size() < 2)
     return {};
   auto const near = [&](NamedArea const & a)
   { return !user || ms::DistanceOnEarth(*user, a.m_center) <= kNearTownKm * 1000; };
-  auto const communes = [&](std::string const & folded)
+  auto const installed = [&](NamedArea const & a)
+  {
+    return installedRegions.empty() ||
+           std::find(installedRegions.begin(), installedRegions.end(), "FR-" + a.m_dep) != installedRegions.end();
+  };
+  // installedOnly: the first words are the shop's name far more often than a far town ("marie blachere ...", "aire
+  // de jeux" is not Aire, Ardennes): a commune there counts only in the installed packs' regions.
+  auto const communes = [&](std::string const & folded, bool installedOnly = false)
   {
     std::vector<ms::LatLon> centers;
     auto [from, to] = std::equal_range(m_names.begin(), m_names.end(), NamedArea{folded},
                                        [](auto const & a, auto const & b) { return a.m_folded < b.m_folded; });
     for (auto it = from; it != to; ++it)
-      if (!it->m_dep.empty() && (it->m_population >= kFarTownPopulation || near(*it)))
+      if (!it->m_dep.empty() && (it->m_population >= kFarTownPopulation || near(*it)) &&
+          (!installedOnly || installed(*it)))
         centers.push_back(it->m_center);
     return centers;
   };
@@ -219,7 +228,7 @@ std::optional<TownReading> NationalIndex::ReadTown(std::vector<std::string> cons
       if (auto c = communes(tail); !c.empty())
         return TownReading{{tokens.begin(), tokens.end() - k}, tail, std::move(c)};
     if (auto const head = join(0, k); !kSmallWords.count(head) && asks(k, n))
-      if (auto c = communes(head); !c.empty())
+      if (auto c = communes(head, true /* installedOnly */); !c.empty())
         return TownReading{{tokens.begin() + k, tokens.end()}, head, std::move(c)};
   }
   // One typing error in the town ("leclerc abeville"): a single big town of one word one edit away.
@@ -234,6 +243,8 @@ std::optional<TownReading> NationalIndex::ReadTown(std::vector<std::string> cons
     {
       if (a.m_dep.empty() || a.m_population < 2000 || a.m_folded.find(' ') != std::string::npos ||
           !OneEdit(word, a.m_folded) || a.m_folded == hit || !near(a))
+        continue;
+      if (!installed(a))
         continue;
       hit = a.m_folded;
       ++hits;

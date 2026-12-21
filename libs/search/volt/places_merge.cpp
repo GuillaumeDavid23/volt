@@ -245,7 +245,8 @@ void MergePlaces(std::string const & query, std::vector<ScoredPlace> const & pla
     return;
   auto const queryTokens = Tokens(query);
   auto town = NationalIndex::Instance().ReadTown(
-      queryTokens, pivot ? std::optional<ms::LatLon>(mercator::ToLatLon(*pivot)) : std::nullopt);
+      queryTokens, pivot ? std::optional<ms::LatLon>(mercator::ToLatLon(*pivot)) : std::nullopt,
+      PlacesIndex::Instance().GetRegions());
   // A corrected town is a guess: a name holding the word as typed says it was no typing error ("boulangerie basset"
   // is « Basset Frères », not a bakery in La Bassée).
   if (town && !town->m_typed.empty())

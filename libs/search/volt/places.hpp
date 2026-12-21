@@ -81,6 +81,10 @@ uint32_t constexpr kFlagSireneOnly = 8;
 // kTownReadingHalfScoreKm from its centre (see PlacesIndex::Search, ScoreNativeResult).
 double constexpr kTownReadingHalfScoreKm = 4.0;
 double constexpr kTownReadingRadiusKm = 8.0;
+// Places found around the user only, out of the commune a query names (see PlacesIndex::Search).
+double constexpr kOutOfNamedTownFactor = 0.5;
+// Text score from which a place answers what is asked (merge, town reading).
+double constexpr kMinPlaceTextScore = 0.75;
 
 struct ScoredPlace
 {

@@ -808,7 +808,11 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
   // A query naming a commune ("carrefour roye") is also read as its rest around that commune, scored with a short
   // distance from it: the better of the two readings counts for each place. The reading from the user is never
   // dropped: "action abbeville" typed in Abbeville keeps its nearest store.
-  if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(folded), pivot); town && !town->m_rest.empty())
+  std::vector<std::string> regions;
+  for (auto const & p : packs)
+    regions.push_back(p->GetRegion());
+  if (auto const town = NationalIndex::Instance().ReadTown(SplitTokens(folded), pivot, regions);
+      town && !town->m_rest.empty())
   {
     std::string const rest = strings::JoinStrings(town->m_rest, " ");
     std::vector<std::string> restVariants = {rest};
@@ -824,6 +828,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
         break;
       }
     }
+    bool foundInTown = false;
     for (auto const & center : town->m_centers)
     {
       for (auto const & p : packs)
@@ -834,6 +839,7 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           if (d > kTownReadingRadiusKm * 1000)
             continue;
           sp.m_score = sp.m_textScore / (1.0 + d / 1000.0 / kTownReadingHalfScoreKm);
+          foundInTown = foundInTown || sp.m_textScore >= kMinPlaceTextScore;
           sp.m_distanceM = pivot ? ms::DistanceOnEarth(*pivot, sp.m_place.m_latLon) : -1.0;
           auto const same = std::find_if(all.begin(), all.end(), [&](ScoredPlace const & a)
           { return a.m_place.m_stableId == sp.m_place.m_stableId && a.m_region == sp.m_region; });
@@ -842,6 +848,23 @@ std::vector<ScoredPlace> PlacesIndex::SearchUncached(std::string const & query, 
           else if (sp.m_score > same->m_score)
             same->m_score = sp.m_score;
         }
+      }
+    }
+    // What is asked exists in that town: what was found from the user only, out of the town and not named after it,
+    // answers another question ("carrefour market moreiul" typed in Amiens is not the store of Amiens). Kept, below.
+    // Nothing there ("aire de jeux willencourt", a village): the nearest ones from the user stay as they are.
+    if (foundInTown)
+    {
+      auto const townWords = SplitTokens(town->m_typed.empty() ? town->m_town : town->m_typed);
+      for (auto & sp : all)
+      {
+        bool const inTown = std::any_of(town->m_centers.begin(), town->m_centers.end(), [&](ms::LatLon const & c)
+        { return ms::DistanceOnEarth(c, sp.m_place.m_latLon) <= kTownReadingRadiusKm * 1000; });
+        if (inTown)
+          continue;
+        auto const nameWords = SplitTokens(FoldForSearch(sp.m_place.m_name));
+        if (std::search(nameWords.begin(), nameWords.end(), townWords.begin(), townWords.end()) == nameWords.end())
+          sp.m_score *= kOutOfNamedTownFactor;
       }
     }
   }

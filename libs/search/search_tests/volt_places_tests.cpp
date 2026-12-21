@@ -377,6 +377,14 @@ UNIT_TEST(VoltPlaces_ReadTownAndTypedCommunes)
   TEST(town && town->m_centers.size() == 1, ());
   TEST(index.ReadTown({"gare", "paris"}, amiens), ());
   TEST(!index.ReadTown({"leclerc", "abeville"}, ms::LatLon(43.3, 5.4)), ());  // A typo only near the user.
+  // With the installed packs' regions: a typo is corrected towards their communes only, and a commune elsewhere names
+  // the town only at the end of the query ("eu ..." first is not Eu, Seine-Maritime, without its pack).
+  std::vector<std::string> const somme = {"FR-80"};
+  TEST(index.ReadTown({"leclerc", "abeville"}, {}, somme), ());
+  TEST(!index.ReadTown({"leclerc", "abeville"}, {}, {"FR-62"}), ());
+  TEST(index.ReadTown({"gare", "eu"}, {}, somme), ());
+  TEST(!index.ReadTown({"eu", "gare"}, {}, somme), ());
+  TEST(index.ReadTown({"amiens", "gare"}, {}, somme), ());
 
   // Communes typed: a whole name first, by its displayed name; a beginning after the first three results.
   Results results;

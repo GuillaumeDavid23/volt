@@ -20,7 +20,6 @@ namespace volt
 // before the first feature result that scores lower with the same text and distance score, so the
 // order of the native results is kept.
 size_t constexpr kMaxPlacesInResults = 10;
-double constexpr kMinPlaceTextScore = 0.75;
 
 Result MakeResult(ScoredPlace const & place);
 

@@ -86,8 +86,11 @@ public:
   /// is only the town, or names none.
   /// With the user's position, a commune of fewer than kFarTownPopulation people counts only within kNearTownKm, and
   /// so does a corrected one: "boulangerie basset" is no typo of Bassens (Gironde), "… (ruines)" not Ruines (Cantal).
+  /// With the regions of the installed packs ("FR-80"), a typing error is corrected only towards their communes, as
+  /// the reference engine of Places does ("houdin" is Houdain, 62, not Houdan, 78).
   std::optional<TownReading> ReadTown(std::vector<std::string> const & tokens,
-                                      std::optional<ms::LatLon> const & user = {}) const;
+                                      std::optional<ms::LatLon> const & user = {},
+                                      std::vector<std::string> const & installedRegions = {}) const;
 
   static int64_t constexpr kFarTownPopulation = 10000;
   static double constexpr kNearTownKm = 150.0;

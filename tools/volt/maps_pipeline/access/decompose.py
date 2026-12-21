@@ -75,11 +75,13 @@ def main():
     ap.add_argument("--label", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--aisle_counts_as_parking", action="store_true")
+    ap.add_argument("--data_kinds", default="gate", help="candidate kinds derived from data (variants B, R, Dd)")
     ap.add_argument("--tau", type=float, default=0.8, help="rule R: minimum access confidence")
     ap.add_argument("--kind_conf", default="", help="confidence per candidate kind, e.g. gate=0.48,survey=0.9 "
                     "(default: the run's confidence column)")
     a = ap.parse_args()
 
+    data_kinds = tuple(a.data_kinds.split(","))
     kconf = dict((k, float(x)) for k, x in (p.split("=") for p in a.kind_conf.split(",") if p))
 
     def conf_of(run):
@@ -174,11 +176,11 @@ def main():
             if var == "A":
                 return 0
             if var in ("B", "C"):
-                allowed = ("pin", "gate") if var == "B" else ("pin", "survey")
+                allowed = ("pin",) + data_kinds if var == "B" else ("pin", "survey")
                 c = [ci for ci in range(len(L)) if kind[ci] in allowed and okarr(ci, j)]
                 return min(c, key=lambda ci: L[ci]["arrivals"][j]["time_s"]) if c else 0
             # Pre-registered rule: reliability, then accessibility, then travel time; the pin otherwise.
-            allowed = ("gate",) if var == "R" else ("survey",)
+            allowed = data_kinds if var == "R" else ("survey",)
             c = [ci for ci in range(len(L)) if kind[ci] in allowed and conf_of(L[ci]) >= a.tau
                  and okarr(ci, j) and not critical(ci, j)]
             return min(c, key=lambda ci: L[ci]["arrivals"][j]["time_s"]) if c else 0
@@ -218,7 +220,7 @@ def main():
             func[var] = st == "entree" and arrived >= 3 and all(fok)
             res4[var] = res[var] and arrived == n and all4
             crit[var], creg[var] = ncrit, nreg
-        for var, allowed in (("D", ("pin", "gate", "survey")), ("Dd", ("pin", "gate"))):
+        for var, allowed in (("D", ("pin", "survey") + data_kinds), ("Dd", ("pin",) + data_kinds)):
             d_ok, arrived = [], 0
             for j in computable:
                 js = [J.get((ci, j)) for ci in range(len(L)) if kind[ci] in allowed]

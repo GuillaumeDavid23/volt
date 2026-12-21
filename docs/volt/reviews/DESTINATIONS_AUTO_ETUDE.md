@@ -330,3 +330,61 @@ Lecture :
 - Avec les portes OSM actuelles, trop peu fiables, la règle s'abstient et retombe exactement sur le pin.
 - Le gain dépend donc entièrement de la fiabilité des accès q3h. Rs est circulaire (accès relevés = vérité) : il
   montre ce que la règle peut faire, pas ce qu'elle fera.
+
+### 11.10 Entrées déduites de la topologie routière OSM (demande du 21/12, avec Places)
+
+Outil : `tools/volt/maps_pipeline/access/topo_entrances.py`. Les entrées produites dérivent d'OSM : elles iraient dans
+la couche places-osm (ODbL), jamais dans le cœur.
+
+Méthode, pour chaque lieu :
+1. Parkings clients : tous les parkings ouverts au public à moins de 60 m du pin. Un parking peut servir plusieurs
+   lieux.
+2. Voies internes : les voies de service (allées, accès, service) qui passent dans ces parkings, prolongées le long
+   des voies de service connectées jusqu'à 200 m du pin.
+3. Entrées : chaque nœud où ces voies internes rejoignent une rue ouverte à la circulation, hors voie rapide.
+   Pour chacune, on note le sens permis (entrée, sortie, les deux) et les restrictions à moins de 25 m (barrière,
+   accès privé ou livraison). Toutes les entrées légitimes sont gardées.
+
+Couverture et précision géométrique, comparées aux accès client relevés :
+
+| Corpus | Lieux avec accès client relevé | dont avec entrée déduite | Entrées à ≤ 30 m d'un accès client | Accès client retrouvés |
+|---|---|---|---|---|
+| C1 | 69 | 49 | 62/164 | 47/105 |
+| C2-C5 | 109 | 59 | 67/217 | 47/139 |
+| C6 | 67 | 32 | 29/104 | 20/87 |
+
+Précision par tranche (C1-C6 réunis, 485 entrées) :
+
+| Tranche | Entrées à ≤ 30 m d'un accès client |
+|---|---|
+| Entrée à < 50 m du pin | 84/117 (72 %) |
+| 50 à 100 m | 44/143 (31 %) |
+| ≥ 100 m | 29/225 (13 %) |
+| Rang 1 (la plus proche du pin) | 77/140 (55 %) |
+| 1 ou 2 entrées sur le site | 56/102 (55 %) |
+| Avec restriction | 9/32 (28 %) |
+
+À titre de comparaison, Places mesure 16/33 pour les portes OSM sur C6.
+
+Itinéraires sur C2-C6, 279 sites valides. La confiance de chaque entrée est la précision de sa tranche de distance :
+0,72, 0,31 ou 0,13, calibrée sur ces mêmes corpus de développement.
+
+| Variante | Réussites strictes | Fonctionnel | Régressions critiques |
+|---|---|---|---|
+| A. Pin | 225 | 234 | référence |
+| B. Pin + entrées déduites, plus rapide | 179 | — | 29 |
+| R, seuil 0,3 | 194 | 216 | 0 |
+| R, seuil 0,6 | 213 | 229 | 0 |
+| R, seuil 0,8 (s'abstient : aucune entrée n'atteint 0,8) | 225 (= pin) | 234 | 0 |
+| Dd. Oracle pin + entrées déduites | 240 | — | diagnostic |
+
+Résultat négatif :
+- La topologie fournit de bons candidats : l'oracle gagne 15 sites.
+- Mais aucune caractéristique mesurée ne les distingue assez des mauvais. Même la meilleure tranche, juste à 72 %,
+  fait perdre des sites quand elle remplace un pin qui était bon.
+- La règle par fiabilité s'abstient correctement au seuil de 0,8 : aucune perte et aucune arrivée critique.
+
+Les entrées déduites ne sont pas retenues comme destination. Elles peuvent servir d'indice pour Places (association
+lieu-parking, sens, restrictions) si une autre source les confirme : IRVE, BD TOPO, orthophoto.
+
+Le seuil de 0,8 de la règle R est fixé ici, sur les corpus de développement, avant le corpus 7.

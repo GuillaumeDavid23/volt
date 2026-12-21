@@ -18,7 +18,7 @@
   <string name="volt_places_delete_title">Supprimer le pack %1$s ?</string>
   <string name="volt_places_delete">Supprimer</string>
   <string name="volt_places_hint">Les lieux viennent d’Overture Maps et du répertoire SIRENE ; les horaires et certains lieux viennent d’une couche OpenStreetMap séparée (© contributeurs OpenStreetMap, ODbL) et de La Poste. Un lieu déjà sur la carte n’apparaît pas deux fois. Les lieux non confirmés par SIRENE sont marqués « à vérifier ». Les adresses viennent de la Base Adresse Nationale ; la date affichée est celle du lot BAN, pas une vérification sur le terrain. Un numéro absent du pack n’est jamais présenté comme l’adresse. Pas encore de serveur de téléchargement : les packs s’importent depuis un fichier du téléphone.</string>
-  <string name="volt_about_places">Commerces hors ligne : © Overture Maps Foundation (CDLA-Permissive-2.0, Apache 2.0, CC0 selon la source) et répertoire SIRENE de l’INSEE (Licence Ouverte 2.0). Packs sous ODbL, sans données OpenStreetMap. Adresses : Base Adresse Nationale (Licence Ouverte 2.0).</string>
+  <string name="volt_about_places">Lieux hors ligne : © Overture Maps Foundation (CDLA-Permissive-2.0, Apache 2.0, CC0 selon la source), répertoire SIRENE de l’INSEE, prix des carburants, IRVE et annuaire service-public.fr (Licence Ouverte 2.0). Couche séparée « places-osm » : © les contributeurs d’OpenStreetMap et horaires de La Poste (ODbL 1.0). Adresses : Base Adresse Nationale (Licence Ouverte 2.0).</string>
   <string name="volt_addresses_row_title">%1$s · %2$d adresses</string>
   <string name="volt_addresses_row_summary">Lot BAN du %1$s · %2$s</string>
   <string name="volt_addresses_imported">%1$s : %2$d adresses importées.</string>

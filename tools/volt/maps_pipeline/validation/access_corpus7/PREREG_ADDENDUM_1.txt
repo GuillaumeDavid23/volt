@@ -17,6 +17,5 @@ Effet mesuré sur les corpus de développement :
 
 Non concernés : le tirage (sample_corpus6/7.dist_m et le rendu des images de relevé calculent déjà à la latitude
 locale) et la conversion des cases du relevé en coordonnées (render_site.grid_to_latlon, idem).
-Reste tel quel parce que gelé : la couche q3h de Places, dont les distances au pin (tranches de confiance
-osm_topo_lt50 etc.) viennent de topo_entrances.py avec l'ancien repère. C'est une propriété des données gelées,
-signalée à Places pour q3i.
+Couche q3h de Places : non concernée. Elle est produite par le prototype Places (tools/volt/places, voltplaces/
+access.py) qui projette dans un repère centré sur la latitude de chaque lieu ou parking (vérifié par Places le 21/12).

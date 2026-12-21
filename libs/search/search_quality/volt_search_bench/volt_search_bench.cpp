@@ -30,14 +30,18 @@
 #include <sys/resource.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <gflags/gflags.h>
@@ -50,6 +54,12 @@ DEFINE_bool(typing, false,
             "and the final results, and how often the first result changes once the query is complete enough.");
 DEFINE_bool(viewport_mode, false, "Search the viewport only, as the app does for the map marks before its list");
 DEFINE_bool(warm, false, "--typing: run every prefix once before measuring (warm caches); cold otherwise");
+DEFINE_int32(keystroke_ms, 0,
+             "--typing in real time: one character every N ms, with the app's debounce (200 ms, 400 after a "
+             "one-letter word), its 800 ms minimum life of a running search and the cancellation of the previous "
+             "one; latencies counted from the last keystroke. 0: every prefix run to its end, one after the other");
+DEFINE_int32(backspace, 0, "--keystroke_ms: then delete this many characters, one per keystroke");
+DEFINE_bool(paste, false, "--keystroke_ms: the whole query arrives in one keystroke (paste, voice, history)");
 DEFINE_string(scenarios, "", "TSV file with the queries");
 DEFINE_string(locale, "fr", "Locale of the queries");
 DEFINE_int32(top, 5, "Number of results printed for every query");
@@ -254,6 +264,122 @@ size_t FindExpected(Scenario const & s, std::vector<Result> const & results)
   }
   return 0;
 }
+
+/// The app's search launching (SearchFragment.runSearchDebounced/runSearch, SearchRefine.debounceMs,
+/// SearchThrottle): what a person typing at a steady pace actually waits for.
+class KeystrokeRequest : public TestSearchRequest
+{
+public:
+  using TestSearchRequest::TestSearchRequest;
+
+  void StartKeepingHandle() { m_handle = m_engine.Search(m_params); }
+  void Cancel()
+  {
+    if (auto h = m_handle.lock())
+      h->Cancel();
+  }
+  bool Done() const
+  {
+    std::lock_guard<std::mutex> lock(m_mu);
+    return m_done;
+  }
+
+private:
+  std::weak_ptr<ProcessorHandle> m_handle;
+};
+
+int64_t DebounceMs(std::string const & text)
+{
+  // SearchRefine.debounceMs: 400 ms after a one-letter last word of a query of two words or more, 200 otherwise.
+  std::vector<std::string> words;
+  strings::Tokenize(text, " ", [&words](std::string_view w) { words.emplace_back(w); });
+  bool const shortLast = words.size() >= 2 && strings::MakeUniString(words.back()).size() == 1 && text.back() != ' ';
+  return shortLast ? 400 : 200;
+}
+
+/// SearchRefine.significantChars: letters and digits; below 2 the app does not search (and stops the running one).
+size_t SignificantChars(std::string const & text)
+{
+  size_t n = 0;
+  for (auto const c : strings::MakeUniString(text))
+    if (c > 127 || std::isalnum(static_cast<int>(c)))
+      ++n;
+  return n;
+}
+
+struct KeystrokeOutcome
+{
+  std::unique_ptr<KeystrokeRequest> m_final;
+  int64_t m_finalStartMs = 0;  // Since the last keystroke.
+  size_t m_started = 0;
+  size_t m_cancelled = 0;
+};
+
+template <typename MakeParams>
+KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::string> const & texts, int64_t keystrokeMs,
+                                MakeParams const & makeParams)
+{
+  constexpr int64_t kMinLifeMs = 800;  // SearchThrottle.DEFAULT_MIN_LIFE_MS.
+  using Clock = std::chrono::steady_clock;
+  auto const t0 = Clock::now();
+  auto const now = [&t0] { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0).count(); };
+  std::vector<std::unique_ptr<KeystrokeRequest>> old;
+  std::unique_ptr<KeystrokeRequest> running;
+  int64_t runningStart = 0, pendingAt = -1;
+  std::string runningText, text;
+  size_t next = 0;
+  KeystrokeOutcome out;
+  int64_t const lastKeystroke = keystrokeMs * static_cast<int64_t>(texts.size() - 1);
+  while (true)
+  {
+    int64_t const t = now();
+    if (next < texts.size() && t >= keystrokeMs * static_cast<int64_t>(next))
+    {
+      text = texts[next++];
+      pendingAt = t + DebounceMs(text);
+      if (SignificantChars(text) < 2)
+      {
+        pendingAt = -1;
+        if (running && !running->Done())
+        {
+          running->Cancel();
+          ++out.m_cancelled;
+        }
+      }
+    }
+    if (pendingAt >= 0 && t >= pendingAt)
+    {
+      if (running && !running->Done() && t - runningStart < kMinLifeMs)
+      {
+        pendingAt = runningStart + kMinLifeMs;
+      }
+      else
+      {
+        if (running && !running->Done())
+        {
+          running->Cancel();
+          ++out.m_cancelled;
+        }
+        if (running)
+          old.push_back(std::move(running));
+        running = std::make_unique<KeystrokeRequest>(engine, makeParams(text));
+        running->StartKeepingHandle();
+        runningStart = t;
+        runningText = text;
+        pendingAt = -1;
+        ++out.m_started;
+      }
+    }
+    if (next == texts.size() && pendingAt < 0 && running && runningText == texts.back() && running->Done())
+      break;
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  for (auto & r : old)
+    r->Wait();
+  out.m_finalStartMs = runningStart - lastKeystroke;
+  out.m_final = std::move(running);
+  return out;
+}
 }  // namespace
 
 int main(int argc, char * argv[])
@@ -317,6 +443,92 @@ int main(int argc, char * argv[])
     params.m_needAddress = true;  // As the app does (SearchAPI::SearchEverywhere): the merge compares towns too.
     return params;
   };
+
+  if (FLAGS_typing && FLAGS_keystroke_ms > 0)
+  {
+    std::vector<double> first, relevant, stable, end;
+    size_t started = 0, cancelled = 0, keystrokes = 0;
+    auto const ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
+    auto const top5 = [](std::vector<Result> const & rs)
+    {
+      std::string k;
+      for (size_t i = 0; i < rs.size() && i < 5; ++i)
+        k += ResultName(rs[i]) + "|";
+      return k;
+    };
+    std::cout << "id\tquery\tfinal\tstart_ms\tfirst_ms\trelevant_ms\tstable_ms\tend_ms\trank\ttop\n";
+    for (auto const & s : scenarios)
+    {
+      auto const u = strings::MakeUniString(s.m_query);
+      std::vector<std::string> texts;
+      if (FLAGS_paste)
+        texts.push_back(s.m_query);
+      else
+        for (size_t n = 1; n <= u.size(); ++n)
+          texts.push_back(strings::ToUtf8(strings::UniString(u.begin(), u.begin() + n)));
+      for (int i = 1; i <= FLAGS_backspace && static_cast<size_t>(i) < u.size(); ++i)
+        texts.push_back(strings::ToUtf8(strings::UniString(u.begin(), u.end() - i)));
+      keystrokes += texts.size();
+      auto const out =
+          TypeInRealTime(*engine, texts, FLAGS_keystroke_ms, [&](std::string const & q) { return makeParams(s, q); });
+      started += out.m_started;
+      cancelled += out.m_cancelled;
+      auto const & req = *out.m_final;
+      auto const & results = req.Results();
+      double const start = out.m_finalStartMs;
+      double const f = results.empty() ? -1 : start + ms(req.FirstResultsTime());
+      double const e = start + ms(req.ResponseTime());
+      if (f >= 0)
+        first.push_back(f);
+      end.push_back(e);
+      size_t const rank = FindExpected(s, results);
+      double r = -1, st = -1;
+      for (auto const & b : req.Batches())
+      {
+        if (r < 0 && rank >= 1 && rank <= 5)
+        {
+          size_t const br = FindExpected(s, b.m_results);
+          if (br >= 1 && br <= 5)
+            r = start + ms(b.m_time);
+        }
+        if (st < 0 && !results.empty() && top5(b.m_results) == top5(results))
+          st = start + ms(b.m_time);
+      }
+      if (r >= 0)
+        relevant.push_back(r);
+      if (st >= 0)
+        stable.push_back(st);
+      std::cout << s.m_id << '\t' << s.m_query << '\t' << texts.back() << '\t' << std::lround(start) << '\t'
+                << std::lround(f) << '\t' << std::lround(r) << '\t' << std::lround(st) << '\t' << std::lround(e) << '\t'
+                << (rank ? std::to_string(rank) : "-") << '\t' << (results.empty() ? "" : ResultName(results[0]))
+                << '\n';
+    }
+    auto const pct = [](std::vector<double> v, double p)
+    {
+      if (v.empty())
+        return 0.0;
+      std::sort(v.begin(), v.end());
+      return v[std::min(v.size() - 1, static_cast<size_t>(p * v.size()))];
+    };
+    auto const line = [&pct](char const * name, std::vector<double> const & v)
+    {
+      std::cout << "  " << name << " n " << v.size() << " p50 " << pct(v, 0.5) << " p95 " << pct(v, 0.95) << " p99 "
+                << pct(v, 0.99);
+    };
+    std::cout << std::fixed << std::setprecision(0) << "\nKEYSTROKES every " << FLAGS_keystroke_ms << " ms"
+              << (FLAGS_paste ? " paste" : "") << " backspace " << FLAGS_backspace << ": " << scenarios.size()
+              << " queries, " << keystrokes << " keystrokes, " << started << " searches started, " << cancelled
+              << " cancelled\nAFTER_LAST_KEYSTROKE ms";
+    line("first", first);
+    line("relevant_top5", relevant);
+    line("stable", stable);
+    line("end", end);
+    rusage usage{};
+    getrusage(RUSAGE_SELF, &usage);
+    std::cout << "\nRESOURCES max_rss_mb " << usage.ru_maxrss / 1024 << " cpu_s "
+              << usage.ru_utime.tv_sec + usage.ru_stime.tv_sec << "\n";
+    return 0;
+  }
 
   if (FLAGS_typing)
   {

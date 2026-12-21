@@ -24,6 +24,9 @@ Rien de l'Alpha 5 n'est encore validé sur téléphone ni en voiture.
 
 | Fichier | Contenu |
 |---|---|
+| [BILAN_21DEC.md](BILAN_21DEC.md) | **Contre-expertise du 21/12** : PR, commits, avant/après, frappe réelle, Places q3g, chemin critique, GO/NO GO |
+| [LICENCES_APP.md](LICENCES_APP.md) | Séparation ODbL et attributions côté application |
+| [SIGNATURE.md](SIGNATURE.md) | Transition vers une signature APK privée (état, sans changement de clé) |
 | [CONTRE_EXPERTISE.md](CONTRE_EXPERTISE.md) | **Mise à jour du 20/12 au soir** après la revue indépendante : vitesse et pertinence de la recherche avant/après, P4, branche candidate |
 | [FONCTIONNALITES.md](FONCTIONNALITES.md) | Ce que l'Alpha 5 apporte, avec le niveau de preuve de chaque point |
 | [CORRECTIFS.md](CORRECTIFS.md) | Liste des correctifs, avec leur commit |

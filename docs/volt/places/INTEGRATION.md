@@ -14,7 +14,8 @@ registre dans `registre/`). Toute autre version citée ici (q2 à q3e) est histo
   même `region` : sans ce filtre il remplacerait le cœur).
 - Rien d'autre n'est obligatoire : toutes les tables et colonnes du schéma 1 sont présentes avec le même sens.
 - `place.sid` = id stable `vn:FR-80:0001234`. À utiliser pour les favoris, l'historique et le dédoublonnage
-  avec l'API. Un id fusionné est dans `alias(old, new)`.
+  avec l'API. Un id fusionné est dans `alias(old, new)` (du cœur, ou de `places-osm` s'il vient d'OSM) :
+  résolution et cas non résolus dans ID_STABILITY.md.
 
 ## 2. Ce qui s'ajoute quand l'application est prête (facultatif, dans cet ordre)
 

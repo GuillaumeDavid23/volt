@@ -152,6 +152,37 @@ point de contact) :
 Un même `sid` peut donc avoir `opening_hours` venant d'OSM et de La Poste : préférer `src = 'laposte'` tant que
 `hours_valid_until` n'est pas passé (source officielle, datée).
 
+### 4 bis. Parkings, accès et bornes (proposition q3h, contre-expertise du 21/12/2026, pas encore produite)
+
+Objectif : un parking peut servir plusieurs lieux, un lieu peut avoir plusieurs entrées ; le commerce, le parking,
+ses accès et les bornes sont des objets distincts. Les mesures des sources sont dans `ACCESS_SOURCES.md`.
+Mêmes tables dans les deux fichiers ; une ligne va dans le cœur ou dans `places-osm` **selon sa provenance**
+(OSM, cartes dérivées d'OSM, base nationale des stationnements = ODbL → `places-osm` ; orthophoto IGN, BD TOPO,
+IRVE = Licence Ouverte → cœur). Une ligne n'est jamais faite de deux provenances de licences différentes.
+
+| Table | Colonnes | Rôle |
+|---|---|---|
+| `lot` | `lid`, `kind`, `name`, `lat`, `lon`, `cap`, `height_max`, `cond`, `src`, `src_id`, `src_date`, `license` | un parking ou une aire : `kind` = `client`, `public`, `couvert`, `aire_service`, `station_recharge` ; `lat`/`lon` = centre du parking (jamais une entrée) ; `cond` = `libre`, `clients`, `abonnes`, `reserve`, NULL |
+| `lot_access` | `aid`, `lid`, `lat`, `lon`, `dir`, `use`, `carriageway`, `restrict`, `src`, `src_id`, `src_date`, `license`, `verified`, `conf`, `conf_bucket` | une entrée ou sortie du parking ; `restrict` = liste JSON (`barriere`, `hauteur:210`, `horaires`, `peage`, `bdtopo_ayants_droit`) ; `conf` = probabilité calibrée (ci-dessous) ; `conf_bucket` = famille de calibrage |
+| `place_lot` | `sid`, `lid`, `role`, `src`, `conf` | lien lieu ↔ parking, plusieurs par lieu et par parking ; `role` = `dedie`, `partage` (centre commercial), `public_proche`, `borne` |
+| `charger` | `irve_id`, `lid`, `sid`, `lat`, `lon`, `implantation`, `cond`, `src_date` | station IRVE comme objet à part ; sa position n'est **jamais** un accès |
+
+Identifiants : `lid` et `aid` sont stables (`vn:FR-80:L0000001`, `vn:FR-80:A0000001`), numérotés par le registre
+de la zone dans leurs propres suites, comme les lieux (ID_STABILITY.md).
+
+Confiance : `conf` = part des accès de la même famille (`conf_bucket`, par exemple `osm_gate`, `ortho_verified`)
+trouvés à moins de 30 m d'une entrée client vérifiée sur les corpus de développement, avec son intervalle dans
+`meta.access_calibration` (`{"osm_gate": {"n": 33, "ok": 16, "p": 0.48, "ci95": [0.33, 0.65]}}`). Mesure du 21/12
+sur C6 : `osm_gate` 0,48 ; seul `ortho_verified` est au-dessus de 0,8. Règle proposée au lecteur et au routeur :
+un accès sous le seuil fixé par l'étude n'est jamais préféré au pin pour gagner du temps ; parmi les accès au-dessus
+du seuil, le choix se fait au temps de trajet.
+
+Repli : `place.lat`/`lon` (le pin) ne change jamais à cause de cette table ; un lieu sans `place_lot`, ou un
+lecteur qui ignore ces tables, garde exactement le comportement de q3g. La table `access` actuelle reste lue telle
+quelle tant que le lecteur ne connaît pas `lot_access`.
+
+Non produit : commerces de rue (le pin y réussit déjà, voir ACCESS_SOURCES.md §2).
+
 ## 5. `flags`
 
 | Bit | Sens |

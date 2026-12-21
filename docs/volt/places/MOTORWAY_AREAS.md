@@ -2,7 +2,7 @@
 
 État au 21/12/2026. **Aucune règle de fusion n'est activée.** Ce document fixe le modèle, les règles candidates et
 le protocole de mesure ; la règle ne sera codée puis activée qu'après mesure sur le corpus inédit (§ 4) et
-comparaison avec la référence q3f.
+comparaison avec la référence q3g (q3f avant le 21/12).
 
 ## 1. Constat (80/62, BENCHMARKS.md « Pins faux transmis par le fil Maps »)
 

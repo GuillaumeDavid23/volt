@@ -4,8 +4,15 @@ Destinataire : fil Application (gestionnaire de téléchargements, manifeste, ba
 lecteur natif `libs/search/volt/places.cpp`). Places ne touche pas au code de l'application ; il produit les
 packs et ce document.
 
-**Packs de référence de l'Alpha 5 : q3f** (`/mnt/project-files/places/2026-12-20-q3f/alpha/`, commit 9051abce,
-registre dans `registre/`). Toute autre version citée ici (q2 à q3e) est historique.
+**Packs de référence de l'Alpha 5 : q3g** (validée par Guillaume le 21/12/2026,
+`/mnt/project-files/places/2026-12-21-q3g/alpha/`, code 2a925446, registre dans `registre/`, empreintes dans
+`alpha/SHA256SUMS.txt`). q3f (`2026-12-20-q3f/`, 9051abce) reste gelée : référence historique et retour arrière.
+Les évolutions suivantes vont dans une candidate q3h. Toute autre version citée ici (q2 à q3e) est historique.
+
+Ce qui change pour le lecteur entre q3f et q3g : rien dans le schéma (meta.schema 2, mêmes tables) ; les alias
+d'ids issus d'OSM sont dans la table `alias` de `places-osm` et non plus du cœur, et chaque cœur ne porte que les
+alias de sa zone. Un favori ou un historique enregistré avec un id ancien se résout donc par `alias` du cœur, puis
+`alias` de `places-osm` (ID_STABILITY.md) ; sans couche ODbL installée, garder la copie de la fiche.
 
 ## 1. Lecteur natif : changement minimal
 

@@ -10,7 +10,7 @@ Android Auto.
 | P0 | Sources et licences | fait (4 points à confirmer avant diffusion publique) | [SOURCES.md](SOURCES.md), [LICENSES.md](LICENSES.md) |
 | P1 | Collecte réelle 80/62 | fait | Overture, SIRENE, carburants, IRVE, IGN, annuaire service-public, OSM du 16-20/12 ; `fetch_sources.sh` + `prepare.py` |
 | P2 | Normalisation, rapprochement, ids stables | fait | 24 tests ; 2e itération qualité : enseigne d'abord, entrepôts et sièges sans public écartés, fermetures datées, déménagements, doublons d'enregistrement |
-| P3 | Packs schéma 2 FR-80, FR-62 + couche ODbL (OSM, horaires La Poste) | fait | **référence unique q3f** : `/mnt/project-files/places/2026-12-20-q3f/alpha/` (9051abce ; q2 à q3e = historique), [PACK_FORMAT.md](PACK_FORMAT.md) |
+| P3 | Packs schéma 2 FR-80, FR-62 + couche ODbL (OSM, horaires La Poste) | fait | **référence q3g** (21/12) : `/mnt/project-files/places/2026-12-21-q3g/alpha/` (2a925446) ; q3f gelée = retour arrière ; q2 à q3e = historique ; suivante = q3h, [PACK_FORMAT.md](PACK_FORMAT.md) |
 | P3 | Garde-fou de publication | fait | `voltplaces/validate.py` |
 | P4 | Recherche locale (moteur de référence Python) | fait, objectifs pas atteints | corpus gelé 534 : 82,4 % en tête, 91,6 % top 5, 93,1 % trouvés (objectif 90 / 98 / 99) ; générique 89 / 97 / 97 % ; [BENCHMARKS.md](BENCHMARKS.md) § 2 ter |
 | P4 | Recherche locale native sur le téléphone | intégrée par le fil Application | banc natif du fil Application |

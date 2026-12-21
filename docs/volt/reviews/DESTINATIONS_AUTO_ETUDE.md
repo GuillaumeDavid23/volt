@@ -1,0 +1,96 @@
+# Étude « qualité des destinations automobiles » (Maps + Places)
+
+Demandée par Guillaume le 21/12/2026 après la contre-expertise (ACCES_DESTINATIONS_CAMPAGNE2.md §13).
+Statut : cadrage. Rien n'est activé dans l'application. L'APK Alpha 5 n'attend pas cette étude.
+
+## 1. Point de départ mesuré
+- Sur 4 corpus aléatoires (C2-C5), le critère strict donne 150/176 sites valides (85,2 %). Avec le pin Places seul, la cible est d'environ 90 %.
+- La carte n'a pas d'effet : le banc apparié OM/VoltNav donne 457 mesures identiques. Le gain doit donc venir de la destination elle-même : bon point, bon accès, bon côté.
+- Les échecs de C4 et C5 se répartissent ainsi :
+  - pins faux ou décalés de plus de 30 m : environ 1/3 ;
+  - mauvaise voie d'arrivée (voie arrière ou voisine) : environ 1/3 ;
+  - accès client ambigu ou réservé : le reste.
+- Aucune des règles géométriques globales essayées n'a battu le pin (porte de parking, façade, objet OSM).
+
+## 2. Principe retenu : une destination = plusieurs accès
+Un lieu n'a plus un seul point d'arrivée mais une liste d'accès :
+
+| champ | valeurs |
+|---|---|
+| sid | id Places du lieu |
+| lat, lon | point de l'accès sur la voie |
+| kind | client, livraison, personnel, borne, piéton |
+| sens | entrée, sortie, les deux |
+| chaussée | pour une aire d'autoroute ou une voie séparée : ref + sens de circulation |
+| source | relevé ortho, OSM, graphe Maps, Places (provenance par ligne ; OSM = couche places-osm ODbL) |
+| confiance | 0-1, cf. §5 |
+
+Seuls les accès `client` d'entrée sont des destinations. Les accès livraison et personnel servent seulement à les exclure. On n'impose jamais un accès unique quand plusieurs accès client sont légitimes.
+
+## 3. Choix dynamique de l'accès
+L'itinéraire réel choisit l'accès. Trois variantes à comparer :
+- **A. Oracle.** On calcule un itinéraire vers chaque accès et on garde le plus court en temps. Cela donne la borne haute, avec un coût de N calculs.
+- **B. Arrivées multiples dans le routeur.** IndexRouter relie déjà un point d'arrivée à plusieurs arêtes (MakeFakeEnding sur finishSegments) ; on y ajouterait les accès comme arrivées équivalentes. Le coût est d'un seul calcul. C'est la variante visée si elle égale A.
+- **C. Choix par direction d'approche.** On prend l'accès dont la chaussée ou le côté correspond au sens de l'itinéraire, sur un trajet calculé vers le pin. Ce n'est pas cher, mais c'est seulement une approximation.
+
+Pour les aires d'autoroute, l'aire devient deux destinations, une par chaussée, et l'itinéraire choisit celle de son sens.
+- Le relevé des sens est fait : places/motorway/corpus_motorway_v1_maps.tsv.
+- Places regroupe les doublons de stations (physical_group).
+
+## 4. Chantiers par thème
+| thème | Maps | Places |
+|---|---|---|
+| Coordonnées aberrantes | pin sur chaussée/giratoire (pin_on_road.py), pin inatteignable, accroche autoroute | écart entre sources (Overture/SIRENE+BAN/OSM/IRVE), commune ≠ commune du pin, pin_check |
+| Accès client / livraison | contrôles campaign2 (privé, barrière, sens interdit) | horaires/étiquettes livraison OSM, relevés |
+| Deux sens des aires | sens par le graphe (fait le 21/12) | groupes physiques, doublons |
+| Bornes réellement accessibles | ComputeAccess, barrière, parking privé ou souterrain | champ IRVE `condition_acces`, horaires, niveau |
+| Terre-pleins, voies séparées | crosses_opposite_carriageway, arrivée chaussée opposée ≠ entrée | — |
+| Centres commerciaux, parkings | entrées de parking client par le graphe | liste des enseignes de la galerie → accès du centre |
+| Commerce ≠ destination auto | accès séparé du pin | position du commerce gardée pour l'affichage |
+| Score de confiance | atteignabilité, contrôles | accord des sources, type de pin |
+
+## 5. Score de confiance (proposition à calibrer)
+- Il combine :
+  - l'accord des sources sur la position (moins de 30 m) ;
+  - le type de pin (lieu / adresse / rue / commune) ;
+  - le résultat de pin_on_road et de pin_check ;
+  - l'atteignabilité depuis les 4 directions ;
+  - l'absence d'alerte bloquante ;
+  - la présence d'un accès relevé.
+- Il se calibre sur les corpus déjà utilisés (C1-C5, servent de dev) et se vérifie une fois sur C6.
+- Usage prévu : sous un seuil, l'app annonce « arrivée approximative » et ne prétend pas amener à l'entrée.
+
+## 6. Corpus 6 (préenregistré, indépendant)
+- Tirage après le commit du PREREG, graine 20261225.
+- 120 sites dans les départements couverts par les 23 cartes VoltNav : au moins 15 départements, au plus 10 sites par département.
+- 70 sites complexes :
+  - grandes surfaces à 2 accès ou plus : 15 ;
+  - centres commerciaux ou parcs d'activités commerciales : 15 ;
+  - aires d'autoroute hors corpus_motorway_v1 : 10 ;
+  - bornes en parking privé, souterrain ou d'hôtel : 15 ;
+  - sites le long d'une double chaussée ou d'un terre-plein : 15.
+- 50 témoins tirés au hasard, toutes familles (comme C2-C5), pour vérifier qu'aucune famille ne recule.
+- Base de tirage :
+  - places-brands-FR, IRVE national (Licence Ouverte) et le lot national Places ;
+  - OSM seulement pour les centres commerciaux et les doubles chaussées, sans réglage dessus.
+- Relevé : orthophoto IGN, tous les accès client légitimes avec leur sens d'entrée, accès livraison notés. Le relevé est fait au bureau, pas sur le terrain.
+- Critères :
+  - principal = strict actuel, une arrivée à n'importe quel accès client légitime comptant comme réussie ;
+  - secondaire = accès choisi à moins de 60 s du meilleur accès légitime depuis la même direction.
+- Les deux métriques (valide / global) sont présentées, par famille.
+- Objectif : plus de 90 % strict sur les sites valides, et aucune famille témoin à plus de 1 site sous le pin seul.
+- C1-C5 restent gelés : on ne les modifie jamais. Ils servent de jeu de développement, puisqu'ils ont déjà été utilisés.
+
+## 7. Garde-fous
+- Aucune activation par défaut sans preuve sur C6.
+- Le moteur n'est modifié que derrière une option, et la génération France n'est pas touchée.
+- L'APK Alpha 5 n'est pas bloquée.
+- Aucune donnée OSM publique n'est modifiée.
+- Les accès issus d'OSM restent dans places-osm (ODbL).
+
+## 8. Ordre de marche
+1. Contrat de la table d'accès avec Places (schéma, provenance).
+2. Variantes A et C sur C1-C5 dans le banc (sans moteur), puis B si A apporte un gain.
+3. Score de confiance sur dev.
+4. PREREG C6 commité, tirage, relevé.
+5. Une seule mesure sur C6, puis rapport. Décision d'activation par Guillaume.

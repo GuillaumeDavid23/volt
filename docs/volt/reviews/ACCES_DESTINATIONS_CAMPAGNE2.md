@@ -384,6 +384,71 @@ plutôt que la voie la plus proche du pin. Les cibles de parking essayées jusqu
 allée, voie de service) ne battent pas le pin. Une règle de façade devra être écrite puis
 validée sur un corpus n° 5 avant toute mise par défaut. Les portes de parking restent hors défaut.
 
+## 13. Benchmark apparié Organic Maps / VoltNav, deux métriques, façade client, corpus n° 5 (21/12)
+
+**Correction de présentation.** Le seul comparatif direct publié jusqu'ici est celui du corpus 1
+(§4) : sur les 69 sites que l'objet OSM permet de trouver, Organic Maps 38/69 et VoltNav 49/69.
+Un « 83 % contre 55 % » mélange deux dénominateurs et ne doit pas être cité comme comparatif.
+
+**Protocole apparié** (`access/paired_inputs.py`, `volt_routing_bench` colonnes
+`start_lat/start_lon`) : mêmes sites, mêmes 4 départs à 2 km centrés sur l'entrée client relevée
+(et non plus sur la destination), même critère, même moteur (build VoltNav ; la logique d'arrivée
+n'est pas modifiée par VoltNav, §5). Destinations : pin Places q3f (VoltNav) ou objet OSM portant
+le nom à moins de 400 m de l'entrée (ce que trouve Organic Maps, `osm_poi_match.py`). Données :
+cartes VoltNav 261218 (OSM du 18/12) et cartes Organic Maps 261110. 4 bras sur les corpus 1 à 4,
+puis sur le corpus 5.
+
+**Effet des données cartographiques** : nul sur ces mesures. Pour une même destination, le
+niveau obtenu est identique sur les deux jeux de cartes dans les 457 mesures (300 sites × pin, 157 × objet OSM). L'arrivée exacte
+diffère sur 7 sites sur 250, et les temps de parcours sur environ 165 (vitesses), sans changer
+le résultat. Tout l'écart vient de la destination choisie.
+
+**Deux métriques** (critère strict ; « valide » = site avec entrée client relevée et destination
+existante ; « global » = tous les sites tirés, pins faux, non identifiés, sans accueil et
+introuvables comptés en échec) :
+
+| Corpus | VoltNav valide | VoltNav global | OM valide | OM global | Apparié VoltNav / OM |
+|---|---|---|---|---|---|
+| 1 (sites complexes choisis) | 61/82 (74 %) | 61/100 | 40/71 (56 %) | 40/100 | 53/71 / 40/71 |
+| 2 à 4 (aléatoires, déjà utilisés) | 108/130 (83,1 %) | 108/150 (72 %) | 41/59 (69 %) | 41/150 (27 %) | 48/59 / 41/59 |
+| **5 (aléatoire, préenregistré, 1er usage)** | **42/46 (91,3 %)** | **42/50 (84 %)** | 5/13 | 5/50 | 12/13 / 5/13 |
+| 2 à 5 | 150/176 (85,2 %) | 150/200 (75 %) | 46/72 | 46/200 | 60/72 / 46/72 |
+
+Sur le corpus 5, le critère v2 donne les mêmes chiffres que le strict. Organic Maps ne trouve
+un objet OSM nommé que pour 13 des 50 sites. Détail des sites non valides sur 2 à 5 : 13 pins
+faux, 9 non identifiés, 2 sans accueil clients ; 2 sites piétons sur le corpus 1.
+
+Le 91 % du corpus 5 dépasse l'objectif sur un seul corpus de 46 sites. L'intervalle est large
+(environ 80 à 97 %), et ce corpus compte beaucoup de commerces de rue (20 entrées « urbain »).
+Sur l'ensemble des corpus aléatoires, VoltNav est à **85 %** : l'objectif de 90 % n'est pas
+démontré.
+
+**Règle « façade client »** (`access/facade_targets.py`, désactivée partout). Si le pin n'est pas
+à moins de 15 m d'une rue, et qu'il est dans un bâtiment d'au moins 300 m² avec un parking public
+à moins de 25 m, la destination devient la voie de service la plus proche du milieu de la façade
+tournée vers le plus grand de ces parkings. La règle a été mise au point sur les corpus 1 à 4 :
+5 gains et 0 perte, après l'ajout de l'exclusion « commerce de rue » qui supprimait 3 pertes. Elle
+était préenregistrée avant le tirage du corpus 5 (162ce35a). Une autre règle, « viser l'entrée
+OSM du bâtiment », a été essayée d'abord : 0 gain et 3 pertes sur 18 sites, écartée.
+Sur le corpus 5, la règle façade se déclenche 4 fois : **0 gain, 1 perte** (Memphis Lens 2, en
+façade d'une galerie) et 1 amélioration de niveau (Powerdot Verquin, de proche à probable).
+**Non retenue**, conformément au protocole. Elle reste un outil d'étude.
+
+**Échecs du corpus 5 (4)** : Powerdot Verquin (pin sur le toit, arrivée par l'allée arrière
+derrière une barrière : algorithme d'arrivée), TotalEnergies Nesle (pin dans le parking voisin à
+47 m des pistes : données), Milence Roye (pin à l'entrée de la voie d'accès, pôle à 70 m : données,
+relevé de confiance basse), Picardie Dépannage (arrivée sur la route extérieure à 43 m de l'entrée
+de la cour : algorithme d'arrivée). Pins faux transmis à Places : Netto Flesselles
+(FR-80:0004022), Eurarco Le Crotoy (FR-80:0001284, dans la baie).
+
+**Dépendances vis-à-vis de la génération France.** Ces mesures n'en dépendent pas : elles
+utilisent les cartes Somme/Pas-de-Calais disponibles dans le cloud. En revanche, le rejeu des
+5 anciens ROUTE_FAILED du planificateur (Annecy, Royan…) exige les cartes des régions traversées,
+absentes des 23 cartes du cloud : il se fera sur le PC après la génération
+(`pc/validate_france.sh`, `tools/volt/alpha5/rejeu_planificateur.sh`). L'accès C++ aux bornes est
+vérifié dans le cloud par `regression/check_access.py` sur nos cartes. Son exécution Android
+(fils dédiés, délai, journal « VoltNav access ») ne se mesure que dans l'APK.
+
 ## Reproduire
 
 ```

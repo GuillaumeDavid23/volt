@@ -173,6 +173,11 @@ Valeurs JSON. Clés : `kind`, `schema` (2), `format_schema`, `region` et `zones`
 `unverified_label`, `possibly_closed_label`, `stale_label`, `lang`, et `requires` pour `places-osm`.
 `profile` (si le build en reçoit un) : `{"name": "alpha" | "commercial", "excluded_upstream": [...]}`. `commercial`
 = distribution sans AllThePlaces (LICENSES §5) ; `alpha` = toutes les sources, référence des bancs.
+`build` (à partir de q3h) : identifiant de génération `AAAA-MM-JJ-xxxxxxxx`, le même dans le cœur et dans sa couche
+`places-osm` d'une zone. Le lecteur n'associe la couche ODbL à son cœur que si les deux `build` sont égaux ; sinon il
+ouvre le cœur seul (comportement « sans couche OSM », vérifié par l'Application sur q3g) et signale l'écart. Absent
+des deux fichiers (packs jusqu'à q3g inclus) = rien à comparer, accepté. `validate.py` refuse une génération dont une
+couche n'a pas le `build` de son cœur ou n'a pas de cœur.
 
 ## 7. Compatibilité et contrôle
 

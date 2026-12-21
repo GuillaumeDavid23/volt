@@ -115,6 +115,13 @@ def _common(db, zone, mwm, kind, license_, attribution, day, source_date, count,
     db.executemany("INSERT INTO meta VALUES (?,?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in meta.items()])
 
 
+def _build_meta(db, build):
+    # One id per generation, written in the core and in its ODbL layer: a reader pairs the two files of a zone only
+    # when they carry the same id (an ODbL layer from another generation may point at ids the core no longer has).
+    if build:
+        db.execute("INSERT INTO meta VALUES ('build', ?)", (json.dumps(build),))
+
+
 def _index(db, pid, p, label):
     names = []
     for n in p["names"]:
@@ -164,7 +171,7 @@ def _finish(db, path):
     return os.path.getsize(path)
 
 
-def write_core(path, zone, mwm, places, irve, aliases, day, source_date, communes=(), profile=None) -> dict:
+def write_core(path, zone, mwm, places, irve, aliases, day, source_date, communes=(), profile=None, build=None) -> dict:
     if os.path.exists(path):
         os.remove(path)
     db = sqlite3.connect(path)
@@ -227,6 +234,7 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
         [{"name": "IGN BD ORTHO (positions relevées à la main)", "license": "Licence Ouverte 2.0",
           "attribution": "IGN, BD ORTHO"}]
         if any((p.get("attrs") or {}).get("pin") == "releve_ortho" for p in places) else []))
+    _build_meta(db, build)
     if profile:
         db.execute("INSERT INTO meta VALUES ('profile', ?)", (json.dumps(profile, ensure_ascii=False),))
     size = _finish(db, path)
@@ -237,7 +245,7 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
 
 
 def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_attrs=None, profile=None,
-              aliases=()) -> dict:
+              aliases=(), build=None) -> dict:
     """ODbL layer. extra: OSM-only (or La Poste-only) places (with vid); matched: vid -> OSM observation of a core
     place; access: vid -> list of access candidates; odbl_attrs: vid -> [(key, value, src)] from other ODbL
     sources (La Poste hours)."""
@@ -291,6 +299,7 @@ def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_at
     _common(db, zone, mwm, "places-osm", "odbl-1.0", attribution, day, source_date, len(extra), srcs)
     db.executemany("INSERT OR IGNORE INTO alias VALUES (?,?)", aliases)
     db.execute("INSERT INTO meta VALUES ('requires', ?)", (json.dumps([f"places/{zone}"]),))
+    _build_meta(db, build)
     if profile:
         db.execute("INSERT INTO meta VALUES ('profile', ?)", (json.dumps(profile, ensure_ascii=False),))
     size = _finish(db, path)

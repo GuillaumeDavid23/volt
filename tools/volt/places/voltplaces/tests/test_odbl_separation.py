@@ -6,6 +6,7 @@ a few OSM features. Each test builds packs with build.run in a temporary directo
 """
 from __future__ import annotations
 
+import glob
 import os
 import pickle
 import shutil
@@ -91,8 +92,8 @@ def _rows(path, table):
 def _meta(path):
     db = sqlite3.connect(path)
     try:
-        # generated = wall-clock time of the build, the only value allowed to differ.
-        return {k: v for k, v in db.execute("SELECT key, value FROM meta") if k != "generated"}
+        # generated (wall-clock time) and build (random generation id) are the only values allowed to differ.
+        return {k: v for k, v in db.execute("SELECT key, value FROM meta") if k not in ("generated", "build")}
     finally:
         db.close()
 
@@ -181,6 +182,19 @@ class OdblSeparationTest(unittest.TestCase):
                 "SELECT sid, name FROM place"))
             for name, sid in a.items():
                 self.assertEqual(b.get(name), sid, (chain, name))
+
+    def test_layer_paired_with_its_core_generation(self):
+        from voltplaces import validate
+        for day in ("2026-12-01", "2026-12-15"):
+            self.assertEqual(validate.check_pairs([self.core("with", day), self.layer("with", day)]), [])
+        # An ODbL layer left over from the previous generation next to a new core is refused.
+        mixed = os.path.join(self.tmp, "mixed")
+        os.makedirs(mixed, exist_ok=True)
+        shutil.copy(self.core("with", "2026-12-15"), mixed)
+        shutil.copy(self.layer("with", "2026-12-01"), mixed)
+        errs = validate.check_pairs(sorted(glob.glob(os.path.join(mixed, "places-*.sqlite"))))
+        self.assertEqual(len(errs), 1)
+        self.assertIn("core build", errs[0])
 
     def test_matched_osm_attributes_only_in_layer(self):
         core = sqlite3.connect(self.core("with", "2026-12-01"))

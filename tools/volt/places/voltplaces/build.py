@@ -11,6 +11,7 @@ import datetime
 import json
 import os
 import pickle
+import secrets
 import sqlite3
 import time
 from collections import Counter, defaultdict
@@ -466,6 +467,7 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
     gates = load_parking_gates(parking_gates) if parking_gates else {}
     pin_flags = load_pin_on_road(pin_on_road) if pin_on_road else None
     profile_meta = {"name": profile, "excluded_upstream": list(exclude_providers)} if profile else None
+    build_id = f"{day}-{secrets.token_hex(4)}"
     recs = load_obs(work)
     live_keys = {r["src_id"] for r in recs}  # before any exclusion: an excluded record is not a missing place
     if exclude_providers:
@@ -531,7 +533,7 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
         # OSM matching go to the ODbL layer.
         core_aliases = [a for a in reg.aliases() if a[1].startswith(f"vn:{z}:")]
         stats[z] = pack.write_core(core, z, ZONE_MWM.get(z, []), zp + stale, irve, core_aliases, day, source_date,
-                                   communes, profile_meta)
+                                   communes, profile_meta, build=build_id)
         if osm_data is not None:
             zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
             for o in zextra:
@@ -567,7 +569,8 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
                                                    ZONE_MWM.get(z, []), zextra + lp_extra,
                                                    {v: o for v, o in osm_matched.items() if v in present}, acc,
                                                    day, source_date, lp_attrs, profile_meta,
-                                                   [a for a in reg.aliases(osm=True) if a[1].startswith(f"vn:{z}:")])
+                                                   [a for a in reg.aliases(osm=True) if a[1].startswith(f"vn:{z}:")],
+                                                   build=build_id)
     reg.commit()
     stats["t_total_s"] = round(time.time() - t0, 1)
     return stats

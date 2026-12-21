@@ -68,6 +68,30 @@ def check_pack(path: str, previous: str | None, accept_change: bool) -> list[str
     return errors
 
 
+def check_pairs(packs: list[str]) -> list[str]:
+    """The ODbL layer of a zone must come from the same generation as its core (same meta.build)."""
+    errors = []
+    by_name = {os.path.basename(p): p for p in packs}
+    for name, path in by_name.items():
+        if not name.startswith("places-osm-"):
+            continue
+        core = by_name.get(name.replace("places-osm-", "places-", 1))
+        if core is None:
+            errors.append(f"{path}: ODbL layer without its core pack")
+            continue
+        builds = []
+        for p in (core, path):
+            db = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+            try:
+                builds.append(_meta(db).get("build"))
+            finally:
+                db.close()
+        # Packs before q3h carry no build id: nothing to compare, accepted as before.
+        if builds[0] != builds[1]:
+            errors.append(f"{path}: build {builds[1]} != core build {builds[0]}")
+    return errors
+
+
 def check_corpus(packs_dir: str, corpus: str, min_top5: float = 0.8) -> list[str]:
     from .corpus import hit, load  # noqa: PLC0415
     from .search import Engine  # noqa: PLC0415
@@ -93,6 +117,7 @@ def main(argv=None) -> int:
     for p in packs:
         prev = os.path.join(a.previous, os.path.basename(p)) if a.previous else None
         errors += check_pack(p, prev, a.accept_change)
+    errors += check_pairs(packs)
     if a.corpus and not errors:
         errors += check_corpus(a.new_dir, a.corpus)
     for e in errors:

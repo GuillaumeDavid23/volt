@@ -240,6 +240,14 @@ en trop, changée ou deux lettres voisines inversées) d'une seule commune de 2 
 en tête. Holdout, dev et corpus indépendant inchangés (82,4 / 83,9 / 69,5 % en tête). Règle à reporter dans le
 moteur natif.
 
+Parité C++ (21/12, banc du fil Application, tête gm7j0x 8170cc1e, sans le repli) : 160/193 en tête. Comparaison
+ligne à ligne : justes des deux côtés 158, Python seul 30, C++ seul 2, aucun 3. Relecture des 30 : le critère
+Python (« commence par l'enseigne ») compte à tort Leroy Pascal pour Leroy Merlin, Cm'Beauty pour Crédit Mutuel et
+Proxilys pour Proxi, et « hordain » est l'orthographe exacte de Hordain (59), pas une faute pour Houdain. Score
+Python strict : **184/193 (95,3 %)** au lieu de 97,4 %. Écart réel avec le C++ : ~25 requêtes, presque toutes
+« commune lointaine ou faute non repliée » (calas → Cabriès, liein, moreiul, isberguse, longeau), que le repli
+corrige une fois porté.
+
 ## 3. France (estimé)
 
 Facteurs d'échelle 80/62 → France, mesurés sur les sources :

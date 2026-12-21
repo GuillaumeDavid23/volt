@@ -114,3 +114,38 @@ Lecture :
 Scripts et résultats : places/destinations/maps-multi-acces/.
 
 Référence Places : depuis le 21/12, c'est q3g (places/2026-12-21-q3g/) ; q3f reste gelé. Le corpus 6 sera tiré de q3g et de la base de tirage. Les évolutions iront dans q3h.
+
+## 10. Mesure unique sur le corpus 6 (21/12)
+
+Relevé commité avant la mesure (2265a374) : 103 sites avec accès client ou urbain, 11 pins faux, 17 non identifiés,
+4 sans accueil client. Départs centrés sur le premier accès relevé, cartes VoltNav 261218. Portes de parking OSM
+calculées avant la mesure pour tous les sites (parking_targets.py --all_places, 43 sites, SHA-256 86d70dbc…).
+Aucune table access q3h n'était livrée : la variante 2 ne contient donc que les portes OSM.
+
+| Destination | Strict, valides | v2, valides | Global (135) | Critère 60 s |
+|---|---|---|---|---|
+| 1. Pin Places q3g (référence) | 75/103 = 72,8 % | 76/103 | 75 | 64/67 |
+| 2. Dynamique pin + portes OSM | 68/103 = 66,0 % | 69/103 | 68 | 65/67 |
+| 3. Plafond : dynamique pin + accès relevés (information) | 85/103 = 82,5 % | 85/103 | 85 | 67/67 |
+
+Par strate, strict (pin / pin + portes / plafond) : aire d'autoroute 6/6/5 sur 8, borne privée 7/7/11 sur 15,
+centre commercial 4/4/8 sur 10, double chaussée 9/8/10 sur 13, grande surface 5/5/4 sur 7, source unique 9/9/9 sur 9,
+témoins 35/29/38 sur 41.
+
+Décision selon la règle préenregistrée : aucune variante n'atteint 90 %, la variante 2 perd 7 sites (6 témoins) ;
+le pin reste la destination. Rien n'est activé.
+
+Lecture :
+- Le corpus 6 est plus difficile que C2-C5 (72,8 % contre 85,2 %) : il a été construit pour cela (60 % de sites complexes).
+  Les témoins seuls font 35/41 (85 %), au niveau des corpus aléatoires.
+- Les 28 échecs du pin ont tous la même arrivée dans les 4 directions ; l'arrivée est à 30-40 m de l'entrée relevée
+  pour 8 d'entre eux, 40-60 m pour 9, 60-100 m pour 9, au-delà pour 2. Le seuil de 30 m n'est pas modifié.
+- Bornes en parking privé (IRVE) : 8 échecs sur 15. Le point IRVE est dans le parking et l'arrivée reste sur la rue.
+  Avec les accès relevés, 11/15 : c'est la strate où un accès de parking connu rapporte le plus.
+- Les portes OSM aident les témoins aussi peu que sur C2-C5 et les dégradent (commerces de rue).
+- Même avec les accès relevés, 18 sites restent en échec (accès non atteignable par le routeur, chaussée opposée,
+  arrivée sur une voie de service voisine) : sources d'accès ET choix de l'arrivée sont à traiter ensemble.
+
+Suite proposée, sans activation : accès client issus de données pour les bornes en parking privé et les centres
+commerciaux (table access q3h de Places), mesurés sur un corpus 7 préenregistré. Le corpus 6 rejoint les corpus de
+développement. Données : places/destinations/maps-multi-acces/corpus6/.

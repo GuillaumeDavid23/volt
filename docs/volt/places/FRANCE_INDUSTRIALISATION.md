@@ -1,6 +1,7 @@
 # VoltNav Places : passer à la France entière
 
-État au 20/12/2026, soir. **Rien n'est lancé.** Chaque chiffre est marqué *mesuré* (pilote Somme + Pas-de-Calais,
+État au 20/12/2026, soir. **Rien n'est lancé.** Mise à jour du 21/12 : les § 2-3 sont remplacés par des mesures sur 13
+départements dans [NATIONAL_COVERAGE.md](NATIONAL_COVERAGE.md) (France estimée à 2,26 M lieux, 1,27 Go gzip, ~6 h en série). Chaque chiffre est marqué *mesuré* (pilote Somme + Pas-de-Calais,
 conteneur 4 vCPU, Python mono-cœur) ou *estimé* (mesure × facteur d'échelle, hypothèse écrite).
 
 ## 1. Ce qui est prêt

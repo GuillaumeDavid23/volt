@@ -102,3 +102,12 @@ couche ODbL. Aucun seuil n'est réglé sur le corpus 7 ; celui de la règle R (0
 - « À moins de 30 m de l'entrée relevée » ne dit pas qu'on peut entrer légalement en voiture : c'est la métrique de
   Maps (arrivée effective) qui tranche.
 - Les données d'exploitants n'ont pas été mesurées (serveur injoignable) ; à refaire.
+
+## 6. Couche d'accès q3h du corpus 7 (gelée le 21/12 vers 15h Paris)
+
+`bench/access_q3h_sites.py` calcule `lot`, `lot_access`, `place_lot` et `charger` pour les 400 sites du corpus 7, à
+partir des seules données gelées (sites, OSM, packs q3h, IRVE) et de la calibration
+`voltplaces/data/access_calibration_c6.json` (`bench/access_calibration_build.py`, C6 seulement, faite avant le
+tirage). Aucun relevé du corpus 7 n'a été lu. 1 920 accès candidats sur 397 sites, 429 parkings, 539 liens IRVE
+exacts ; **0 accès à 0,8 ou plus**, donc la règle R garde le pin partout. Dépôt et empreintes :
+`/mnt/project-files/places/corpus7-base/acces-q3h/` (`SHA256SUMS.txt`).

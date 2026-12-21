@@ -101,6 +101,7 @@ def bnls(sites, path):
 
 
 def irve(sites, ent, path):
+    """Exact match by id_station_itinerance first (corpus ids are irve:<id>), then nearest station within 150 m."""
     st = {}
     for r in csv.DictReader(open(path, encoding="utf-8")):
         try:
@@ -108,22 +109,30 @@ def irve(sites, ent, path):
                                                        float(r["consolidated_longitude"]), r["implantation_station"]))
         except ValueError:
             continue
+    match = collections.Counter()
     imp = collections.Counter()
     d_ent = []
     for sid, s in sites.items():
         if s["stratum"] != "borne_privee":
             continue
         la, lo = float(s["lat"]), float(s["lon"])
-        best = min(st.values(), key=lambda v: dist(la, lo, v[0], v[1]))
-        if dist(la, lo, best[0], best[1]) > 150:
-            imp["(none within 150 m)"] += 1
+        hit = st.get(sid.split(":", 1)[1]) if sid.startswith("irve:") else None
+        if hit:
+            how = "exacte"
+        else:
+            best = min(st.values(), key=lambda v: dist(la, lo, v[0], v[1]))
+            hit, how = (best, "approchee_150m") if dist(la, lo, best[0], best[1]) <= 150 else (None, "absente")
+        match[how] += 1
+        if not hit:
             continue
-        imp[best[2]] += 1
+        imp[(how, hit[2])] += 1
         cl = [e for e in ent[sid] if e[0] in CLIENT]
         if cl:
-            d_ent.append(min(dist(best[0], best[1], e[1], e[2]) for e in cl))
+            d_ent.append(min(dist(hit[0], hit[1], e[1], e[2]) for e in cl))
     d_ent.sort()
-    print("IRVE implantation (borne_privee):", dict(imp))
+    print("IRVE match (borne_privee):", dict(match))
+    print("IRVE implantation by match:", {f"{k[0]}/{k[1]}": v for k, v in imp.items()},
+          "(the stratum was drawn from IRVE: not an independent check of the classifier)")
     print("IRVE station -> verified client entrance, m:", [round(x) for x in d_ent],
           "within 30 m:", sum(x <= 30 for x in d_ent), "/", len(d_ent))
 

@@ -47,6 +47,32 @@ Choix du fichier : un fichier séparé `places-brands-FR` (kind `places-brands`)
 `places-index-FR`, car il change chaque mois (ouvertures, fermetures) alors que les communes changent une fois par
 an ; les deux sont petits et se mettent à jour sans l'APK (§ 6). Schéma provisoire déjà transmis au fil Application.
 
+### 2 bis. Commune saisie et correction proposée (contrat Application, 21/12/2026)
+
+Décision de Guillaume (21/12) : **la commune réellement saisie garde la priorité absolue**. Une correction peut être
+**proposée** explicitement, jamais substituée automatiquement.
+
+Règles (moteur de référence Python `voltplaces/search.py`, à reproduire dans le C++ du fil Application) :
+
+1. Un mot qui est une vraie commune française (index national) **n'est jamais corrigé**. Si elle est installée, elle
+   sert de pivot ; sinon la recherche répond « hors données » pour cette commune (`last_pivot = (…,
+   "hors_donnees", commune)`) et l'application propose le téléchargement de son département. Jamais les magasins
+   de la ville qui lui ressemble.
+2. Si ce mot est en plus à une lettre d'**une seule** commune installée de 2 000 habitants ou plus, le moteur
+   renvoie une offre à côté des résultats : `last_suggestion = {"kind": "commune", "typed": "calas", "proposed":
+   "Calais", "query": "subway calais"}`. Elle ne change ni les résultats ni leur ordre.
+3. Un mot qui n'est **pas** une commune et qui est à une lettre d'une seule grande commune installée (« abeville »)
+   reste corrigé comme avant ; l'application affiche alors la commune retenue (« Résultats à Abbeville »), sans offre.
+
+Affichage attendu côté application : une ligne au-dessus des résultats, « Vouliez-vous dire **Calais** ? », qui
+relance la recherche avec `query` quand on la touche. Rien n'est mémorisé : la même faute reproduit la même offre.
+
+Mesures (packs q3f + index national, 21/12) : les 7 requêtes ambiguës du corpus de développement
+`bench/town_typo_strict_193.tsv` (calas ×3, clais, longeau, hordain, feuges) restent sur la commune tapée et
+reçoivent toutes l'offre attendue (Calais ×4, Longueau, Houdain, Fruges) ; **aucune offre** sur les 186 requêtes
+claires de ce corpus ni sur les 359 du corpus de développement ; corpus gelés, agrégats seulement : 1 offre sur 534
+(holdout, non examinée) et 0 sur 650 (indépendant). Résultats inchangés (l'offre n'entre pas dans le classement).
+
 ## 3. Complément national sur le VPS (étage 3)
 
 - **Un seul relais VoltNav** : le serveur de recherche du fil Application (`tools/volt/search_server`, fournisseurs

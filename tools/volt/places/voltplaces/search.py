@@ -94,11 +94,14 @@ class Engine:
         for p in self.packs:
             self.synonyms.update(p.synonyms)
         self.communes = {}  # folded name -> (lat, lon, population), largest first
+        self.commune_names = {}  # folded name -> name as written (installed packs)
+        self.last_suggestion = None
         for p in self.core:
             try:
-                for f, la, lo, pop in p.db.execute("SELECT folded, lat, lon, population FROM commune"):
+                for f, nm, la, lo, pop in p.db.execute("SELECT folded, name, lat, lon, population FROM commune"):
                     if f not in self.communes or (pop or 0) > (self.communes[f][2] or 0):
                         self.communes[f] = (la, lo, pop)
+                        self.commune_names[f] = nm
             except sqlite3.OperationalError:
                 pass
         self.local_communes = set(self.communes)  # communes of the installed packs
@@ -143,6 +146,23 @@ class Engine:
                     if len(hits) == 1:
                         return " ".join(rest), self.communes[hits[0]][:2], hits[0]
         return text, None, None
+
+    def _alternative(self, typed: str | None, raw: str) -> dict | None:
+        """A real commune typed by the user that is also one letter away from a single installed town of 2 000+
+        people ("calas" / Calais): the search keeps the typed commune; this is only offered to the user as an
+        explicit alternative, never substituted. None when the typed word is not a commune as typed."""
+        f = fold(typed or "")
+        words = fold(raw).split()
+        if not f or " " in f or f not in self.communes or f not in words or len(f) < 5:
+            return None
+        hits = [c for n in (len(f) - 1, len(f), len(f) + 1) for c in self._big_towns.get(n, [])
+                if c != f and _one_edit(f, c)]
+        if len(hits) != 1:
+            return None
+        i = len(words) - 1 - words[::-1].index(f)
+        query = " ".join(words[:i] + [hits[0]] + words[i + 1:])
+        return {"kind": "commune", "typed": typed, "proposed": self.commune_names.get(hits[0], hits[0]),
+                "query": query}
 
     @property
     def _big_towns(self) -> dict:
@@ -302,6 +322,7 @@ class Engine:
                     it.categories = sub.categories or it.categories
                     it.text_is_category = sub.text_is_category
         town_words = far_town = None
+        self.last_suggestion = self._alternative(explicit_far or it.city, it.raw or q)
         if explicit_far and not city_pivot:
             self.last_pivot = (self.communes[fold(explicit_far)][:2], "hors_donnees", explicit_far)
             return []

@@ -388,3 +388,15 @@ Les entrées déduites ne sont pas retenues comme destination. Elles peuvent ser
 lieu-parking, sens, restrictions) si une autre source les confirme : IRVE, BD TOPO, orthophoto.
 
 Le seuil de 0,8 de la règle R est fixé ici, sur les corpus de développement, avant le corpus 7.
+
+### 11.11 Erratum de l'instrument (21/12, avant la mesure du corpus 7)
+
+Le critère strict calculait les distances dans un repère fixe centré sur 50,3° N. Hors de 80/62, il sous-estimait
+les distances est-ouest : environ 5 % vers 48°, jusqu'à 16 % en Corse. Correction : un repère par bande de 0,5° de
+latitude (e8040b05, `validation/access_corpus7/PREREG_ADDENDUM_1.txt`).
+
+- C2 à C5 : tous les résultats sont inchangés.
+- C6 : A 75, B 68, R 75 et Dd 81 sont inchangés.
+- C6, valeurs corrigées : C passe de 85 à 87, D de 96 à 97 et Rs de 94 à 95. Les arrivées critiques de C passent de 48 à 43 et ses régressions critiques de 35 à 30.
+
+Les conclusions du §10 et du §11 ne changent pas.

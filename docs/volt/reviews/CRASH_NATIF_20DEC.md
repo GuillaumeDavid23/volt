@@ -49,6 +49,31 @@ Tests (`drape_frontend_tests`, bureau) :
 - `UsableCameraScreen_RejectsNonFiniteAndBeyondThePole` et `SmoothAutoScale_NonFiniteNeverSticks`.
 - 218 tests non GPU passent. Les tests GPU demandent un contexte OpenGL absent du cloud.
 
+## 4 bis. Contre-expertise du 21/12 : banc aléatoire de commandes caméra
+
+La remarque de la contre-expertise est juste : le garde-fou montre seulement que **deux** reproductions n'arrivent plus à `ScaleInto`. Un banc plus large a donc été écrit (`my_position_controller_tests.cpp`, espace `camera_fuzz`). Il envoie à `UserEventStream` 200 séquences de 2 000 commandes tirées au hasard, avec une graine fixe :
+- suivi avec rotation (ancre du guidage, zoom automatique ou niveau fixe) ;
+- rotations, passage 2D/3D, centrage, rectangles, zoom, déplacement, défilement (`onScroll` d'Android Auto), zone visible ;
+- changements de taille de surface (téléphone portrait et paysage, Android Auto 800 × 480, 1920 × 720, première mise en page 1 × 1) ;
+- cadence d'images variable (même image, 60 i/s, image bloquée, retour après 3 minutes en arrière-plan).
+
+Chaque image est vérifiée (`IsUsableCameraScreen`) et tout `LOG(LERROR)` est compté, puisqu'il arrête l'APK Debug.
+
+Deux profils sont testés :
+- **« comme l'app »** : France, ancre dans la vue, gestes d'amplitude normale, zooms de rue en guidage ;
+- **« extrême »** : bords du monde, ancre hors de la vue, défilements de plusieurs écrans.
+
+**Résultat avant correctif : une 2e voie d'abandon, hors animation.** Chacune des 200 séquences « comme l'app » finit par un `Bad scale factor` (en moyenne après ~300 commandes). Il suffit de **faire glisser ou tourner une carte dézoomée au-delà d'un pôle**. Le centre de l'écran sort du monde, `ScaleInto` calcule un facteur négatif et journalise l'erreur fatale. Ce chemin ne passe pas par l'animation, donc le garde-fou de `882af5cf` ne le voyait pas. Le défilement d'Android Auto (`Framework::Scroll`) l'atteint directement. Le guidage seul (suivi avec rotation à des zooms de rue) ne l'a jamais produit.
+
+**Correctif** : avant de réduire l'écran, `ScaleInto` ramène d'abord son centre entre les pôles. Les facteurs restent ainsi positifs. Le `LOG(LERROR)` n'est pas retiré : il reste pour un écran NaN, que le garde-fou d'animation intercepte déjà.
+
+**Après correctif** : 0 image inutilisable et 0 erreur sur 400 000 commandes « comme l'app » et 400 000 « extrêmes ». Le garde-fou d'animation refuse encore 1 219 écrans dans le profil « comme l'app », tous issus de rotations ou de sauts animés à l'échelle du monde, et aucun en guidage. Dans le profil « extrême », il en refuse 2 109 en suivi, à cause des zooms monde et de l'ancre hors de la vue. Le test `ScaleInto_CentreBeyondAPoleComesBack` couvre les deux pôles et un écran plus haut que le monde.
+
+Ce que cela prouve, et ce que cela ne prouve pas :
+- Le 20/12, l'écran était **NaN**, pas au-delà d'un pôle. Le banc ne reproduit toujours pas ce NaN avec des commandes finies : sa source reste inconnue. Le garde-fou l'intercepte, et son avertissement la nommera.
+- La 2e voie trouvée (défilement ou rotation au-delà d'un pôle) est **réelle et maintenant fermée**. Elle ne correspond pas à la pile du 20/12.
+- Rien n'est validé en voiture.
+
 ## 5. Télémétrie (`e35d24b4`)
 
 `app_exit` porte désormais `report`, l'id du rapport complet, et `trace_state` (`complete`, `truncated` ou `missing`). Un plantage natif sans trace devient visible, et on ne lit plus `trace: null` comme une trace perdue. La chaîne VoltDiagnostics → ExitRecords → CrashReportFiles → VoltTelemetryHost → serveur a fonctionné de bout en bout le 20/12. Les fichiers annexes sont écrits avant le `.txt`, donc le scan ne voit jamais un rapport à moitié écrit.

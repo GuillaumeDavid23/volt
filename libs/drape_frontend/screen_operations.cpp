@@ -124,6 +124,17 @@ void ScaleInto(ScreenBase & screen, m2::RectD const & boundRect)
   m2::RectD clipRect = screen.ClipRect();
   bool changed = false;
 
+  // VoltNav: a centre beyond a pole (a zoomed-out map scrolled or rotated on Android Auto, a camera jump) gave the
+  // factors below a negative sign and a LOG(LERROR) that aborts Debug builds. Bring the centre back first.
+  double const halfY = std::min(clipRect.SizeY(), boundRect.SizeY()) / 2;
+  double const centerY = clipRect.Center().y;
+  double const insideY = std::clamp(centerY, boundRect.minY() + halfY, boundRect.maxY() - halfY);
+  if (insideY != centerY)
+  {
+    clipRect.Offset(0, insideY - centerY);
+    changed = true;
+  }
+
   auto const DoScale = [&](double k)
   {
     // https://github.com/organicmaps/organicmaps/issues/544

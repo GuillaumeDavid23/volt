@@ -671,4 +671,32 @@ UNIT_CLASS_TEST(VisualParamsFixture, Navigator_PerspectiveScaleAndRotate_KeepsBo
   TEST(PointsClose(g2After, g2Before, 0.05 * fingerSpan), (g2Before, g2After));
 }
 
+// VoltNav: a zoomed-out map scrolled or rotated past a pole (Android Auto onScroll) used to give ScaleInto a negative
+// factor and a LOG(LERROR), fatal in Debug builds.
+UNIT_TEST(ScaleInto_CentreBeyondAPoleComesBack)
+{
+  m2::RectD const world = df::GetWorldRect();
+  for (double centreY : {world.maxY() + 30.0, world.minY() - 200.0, world.maxY() - 1.0})
+  {
+    ScreenBase screen;
+    screen.OnSize(0, 0, 1920, 720);
+    screen.SetFromRect(m2::AnyRectD(m2::RectD(-60.0, -40.0, 60.0, 40.0)));
+    screen.SetOrg(m2::PointD(10.0, centreY));
+    df::ScaleInto(screen, world);
+    m2::RectD const clip = screen.ClipRect();
+    TEST(df::IsUsableCameraScreen(screen), (centreY, clip));
+    TEST_GREATER_OR_EQUAL(clip.minY(), world.minY() - 1e-6, (centreY, clip));
+    TEST_LESS_OR_EQUAL(clip.maxY(), world.maxY() + 1e-6, (centreY, clip));
+  }
+
+  // Taller than the world: centred on the equator and scaled down.
+  ScreenBase tall;
+  tall.OnSize(0, 0, 400, 2000);
+  tall.SetFromRect(m2::AnyRectD(m2::RectD(-100.0, -500.0, 100.0, 500.0)));
+  tall.SetOrg(m2::PointD(0.0, 400.0));
+  df::ScaleInto(tall, world);
+  TEST_LESS_OR_EQUAL(tall.ClipRect().SizeY(), world.SizeY() + 1e-6, (tall.ClipRect()));
+  TEST(df::IsUsableCameraScreen(tall), (tall.ClipRect()));
+}
+
 }  // namespace screen_operations_tests

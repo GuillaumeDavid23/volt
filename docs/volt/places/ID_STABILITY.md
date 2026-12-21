@@ -26,7 +26,8 @@ numéro**. Ne pas déduire la couche d'un id de son numéro : chercher l'id dans
 | Deux lieux reconnus comme un seul | l'id majoritaire reste, l'autre devient alias | `alias` du cœur |
 | Lieu OSM seul ensuite trouvé par une source du cœur | nouvel id du cœur, l'ancien devient alias | `alias` de **`places-osm`** seulement (fait dérivé d'OSM, LICENSES.md § 7) |
 | Lieu passé dans une autre zone (limite de département) | nouvel id de l'autre zone, l'ancien devient alias | `alias` du pack de la nouvelle zone |
-| Lieu absent des sources | gardé 45 jours avec le drapeau 64 (`meta.stale_label`), puis retiré, **sans alias** | — |
+| Lieu absent des sources | gardé 45 jours avec le drapeau 64 (`meta.stale_label`), puis retiré, **sans alias** ; seulement s'il était dans la génération publiée précédente (`build --previous`) et qu'aucune de ses sources n'est encore observée | — |
+| Lieu écarté par une règle (fermé, bureau sans enseigne, jeu de données exclu) alors que sa source existe encore | retiré tout de suite, pas gardé 45 jours | — |
 | Lieu revenu après son retrait | même id si une de ses clés de source revient (le registre les garde) | `place.sid` |
 | Lieu nouveau | numéro suivant de sa plage ; un numéro n'est jamais réutilisé | `place.sid` |
 
@@ -56,6 +57,10 @@ limiter à 8 sauts).
 - **Registre** : perdre le registre d'une zone renumérote toute la zone (tous les favoris passent en « non
   résolu »). Il doit être sauvegardé avant chaque signature (chaîne PC, `pc/publish.sh`), et une génération ne
   part jamais d'un registre neuf quand une version a déjà été publiée.
+- **Registre avancé seulement par les générations publiées** : un essai fait sur le registre de référence y laisse
+  des ids que la génération suivante republiait comme « gardés 45 jours » (trouvé par le diff q3f → q3g : 22 lieux,
+  surtout des entrepôts et bureaux écartés par une règle). Corrigé : `--previous` (seuls les ids de la génération
+  publiée précédente peuvent être gardés) et un lieu dont une source est encore observée n'est jamais « absent ».
 - **Candidate à côté de la référence** : une candidate (q3g…) part d'une **copie** des registres de la référence
   (q3f) ; les registres de q3f ne sont jamais modifiés.
 - **Tests permanents** (`voltplaces/tests/test_odbl_separation.py`, données synthétiques, 2 s) :

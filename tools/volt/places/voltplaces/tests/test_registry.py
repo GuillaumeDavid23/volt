@@ -39,6 +39,15 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual([s["vid"] for s in self.r.missing("FR-80", "2026-12-20", set())], [v])
         self.assertEqual(self.r.missing("FR-80", "2027-03-01", set()), [])
 
+    def test_filtered_place_is_not_stale(self):
+        # Its source is still observed today but a rule (closed, unsigned office…) removed it: not "absent".
+        v, _ = self.r.assign(["ovt:a", "siret:1"], "FR-80", "2026-12-01")
+        self.r.seen(v, "2026-12-01", {"vid": v, "name": "X"})
+        self.assertEqual(self.r.missing("FR-80", "2026-12-20", set(), live_keys={"siret:1"}), [])
+        self.assertEqual([s["vid"] for s in self.r.missing("FR-80", "2026-12-20", set(), live_keys={"ovt:z"})], [v])
+        # Not in the previous published generation (a trial build produced it): not kept either.
+        self.assertEqual(self.r.missing("FR-80", "2026-12-20", set(), published={"vn:FR-80:0009999"}), [])
+
 
     def test_osm_only_place_later_matched_becomes_alias(self):
         import tempfile

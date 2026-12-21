@@ -11,6 +11,7 @@ import datetime
 import json
 import os
 import pickle
+import sqlite3
 import time
 from collections import Counter, defaultdict
 
@@ -458,13 +459,14 @@ def attach_laposte(obs: list[dict], core: list[dict], osm_extra: list[dict]) -> 
 def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_pkl: str | None,
         laposte_dir: str | None = None, registry_dir: str | None = None,
         exclude_providers: tuple[str, ...] = (), parking_gates: str | None = None,
-        profile: str | None = None, pin_on_road: str | None = None) -> dict:
+        profile: str | None = None, pin_on_road: str | None = None, previous: str | None = None) -> dict:
     t0 = time.time()
     stats = {"profile": profile} if profile else {}
     gates = load_parking_gates(parking_gates) if parking_gates else {}
     pin_flags = load_pin_on_road(pin_on_road) if pin_on_road else None
     profile_meta = {"name": profile, "excluded_upstream": list(exclude_providers)} if profile else None
     recs = load_obs(work)
+    live_keys = {r["src_id"] for r in recs}  # before any exclusion: an excluded record is not a missing place
     if exclude_providers:
         recs, n = exclude_upstream(recs, exclude_providers)
         stats["excluded_upstream"] = {"providers": list(exclude_providers), "overture_records": n}
@@ -513,7 +515,10 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
     for z in zones:
         zp = [p for p in places if p["zone"] == z]
         present = {p["vid"] for p in zp}
-        stale = [s for s in reg.missing(z, day, present)]
+        prev = os.path.join(previous, f"places-{z}.sqlite") if previous else None
+        published = ({s for (s,) in sqlite3.connect(f"file:{prev}?mode=ro", uri=True).execute("SELECT sid FROM place")}
+                     if prev and os.path.exists(prev) else None)
+        stale = [s for s in reg.missing(z, day, present, live_keys, published)]
         for s in stale:
             s["flags"] = s.get("flags", 0) | pack.F_STALE
         for p in zp:
@@ -600,6 +605,8 @@ def main():
     ap.add_argument("--parking-gates", default=None, help="parking-gate TSV from the Maps thread (ODbL layer)")
     ap.add_argument("--pin-on-road", default=None,
                     help="pin-on-road TSV from the Maps thread; replaces the build's own detection")
+    ap.add_argument("--previous", default=None,
+                    help="packs of the previous published generation: only their ids can be kept as stale")
     ap.add_argument("--profile", choices=sorted(PROFILES), default=None,
                     help="alpha: all sources (benchmarks); commercial: distribution without AllThePlaces")
     a = ap.parse_args()
@@ -608,7 +615,7 @@ def main():
     if a.profile:
         excl = tuple(dict.fromkeys(PROFILES[a.profile] + excl))
     s = run(a.work, a.out, a.zones.split(","), a.day, a.source_date, a.osm, a.laposte, a.registry_dir, excl,
-            a.parking_gates, a.profile, a.pin_on_road)
+            a.parking_gates, a.profile, a.pin_on_road, a.previous)
     print(json.dumps(s, indent=1, ensure_ascii=False, default=str))
     with open(os.path.join(a.out, f"build-stats-{a.day}.json"), "w") as f:
         json.dump(s, f, indent=1, ensure_ascii=False, default=str)

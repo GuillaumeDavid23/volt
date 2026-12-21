@@ -110,12 +110,23 @@ class Registry:
         self.db.execute("UPDATE vn SET last_seen = ?, snapshot = ? WHERE vid = ?",
                         (day, json.dumps(snapshot, ensure_ascii=False, default=str), vid))
 
-    def missing(self, zone: str, day: str, present: set) -> list[dict]:
-        """Snapshots of ids of `zone` not produced today but seen within GRACE_DAYS (kept as stale)."""
+    def missing(self, zone: str, day: str, present: set, live_keys: set | None = None,
+                published: set | None = None) -> list[dict]:
+        """Snapshots of ids of `zone` not produced today but seen within GRACE_DAYS (kept as stale).
+        live_keys: source keys observed today. An id one of whose keys is still observed is not absent from the
+        sources: a rule filtered it (closed, unsigned office, excluded dataset) or it went into another group, so it
+        is not kept as stale (that would publish again what a rule removed).
+        published: ids of the previous published generation, when known. Only those can be kept as stale: a trial
+        build that advanced the registry without being published must not bring back what it alone produced."""
         out = []
         for vid, last, snap in self.db.execute(
                 """SELECT vid, last_seen, snapshot FROM vn WHERE zone = ? AND replaced_by IS NULL AND snapshot IS NOT NULL
                    AND julianday(?) - julianday(last_seen) <= ?""", (zone, day, GRACE_DAYS)):
+            if published is not None and vid not in published:
+                continue
+            if live_keys is not None and any(k in live_keys for (k,) in self.db.execute(
+                    "SELECT src_key FROM key WHERE vid = ?", (vid,))):
+                continue
             if vid not in present and last != day:
                 s = json.loads(snap)
                 s["stale_since"] = last
@@ -189,8 +200,9 @@ class ZoneRegistries:
     def seen(self, vid: str, day: str, snapshot: dict) -> None:
         self.own[vid.split(":")[1]].seen(vid, day, snapshot)
 
-    def missing(self, zone: str, day: str, present: set) -> list[dict]:
-        return self.own[zone].missing(zone, day, present)
+    def missing(self, zone: str, day: str, present: set, live_keys: set | None = None,
+                published: set | None = None) -> list[dict]:
+        return self.own[zone].missing(zone, day, present, live_keys, published)
 
     def aliases(self, osm: bool = False) -> list[tuple[str, str]]:
         return [a for r in self.own.values() for a in r.aliases(osm)]

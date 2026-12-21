@@ -85,3 +85,33 @@ Relu, rien recalibré. Le moteur ne peut pas se caler sur deux trajets, par cons
 Prochaine mesure utile : le protocole ≥ 30 km tiède puis froid, OBD2 de bout en bout
 ([PROTOCOLE_S26_E208.md](PROTOCOLE_S26_E208.md) §4). Objectifs de précision toujours **non mesurables** avant une
 dizaine de trajets.
+
+## 5. Instrumentation (contre-expertise du 21/12)
+
+Demande : séparer consommation, température, capacité utile, auxiliaires et erreur de prévision, **sans recalibrer**
+la e-208. La télémétrie de l'app n'est pas modifiée (consigne : fonctionnement inchangé) ; tout ce qu'il faut y est
+déjà envoyé (`trip_start` capacité et chauffage, `energy_contrib` contributions prévues, `trip_end` énergie prévue et
+mesurée du chemin roulé, `weather`, OBD2 U × I, niveau et `BATTERY_TEMP_AVG` de la e-208). Ce qui manquait, c'est la
+décomposition systématique : elle était faite à la main pour les trajets du 20/12.
+
+`tools/volt/telemetry/energy_decomposition.py TRIP.json EVENTS.json…` sort maintenant, pour chaque trajet, un bloc
+`breakdown` :
+
+| Champ | Ce que c'est |
+|---|---|
+| `error_pts` | baisse prévue au départ − baisse mesurée (négatif = plus consommé que prévu) |
+| `path_pts` | part due au chemin réellement roulé (prévision de l'app pour ce chemin contre celle du départ) |
+| `energy_pts` | part due à l'énergie du modèle (U × I mesuré contre prévision du chemin roulé) : **consommation** |
+| `conversion_pts` | part due à la conversion kWh → points (kWh par point mesuré contre capacité du modèle) : **capacité utile / froid** |
+| `unexplained_pts` | reste (niveau de départ, arrondis) ; doit rester proche de 0 |
+| `battery_temp_c`, `outside_temp_c` | min / moyenne / max sur le trajet : **température** |
+| `predicted_wh` | contributions prévues (`aux_wh` = **auxiliaires** dont chauffage, `temp_wh`, `regen_wh`…) |
+| `capacity_model_kwh`, `kwh_per_100_measured`, `heater` | capacité utilisée par le modèle, capacité apparente mesurée, réglage chauffage |
+
+Chaque part vaut `null` quand une donnée manque, jamais une valeur supposée. Test :
+`tools/volt/telemetry/test_energy_decomposition.py` (le trajet 2 du 20/12 reconstitué donne −1,84 = −0,23 − 0,61 −
+1,00, reste 0). Limite : la puissance du chauffage n'est lue par aucun signal OBD2, donc les auxiliaires mesurés ne
+sont pas isolables de la traction ; seuls les auxiliaires **prévus** sont donnés.
+
+Usage prévu : après chaque trajet du protocole froid/tiède, une ligne par trajet dans un tableau ; la conversion par
+plage de température batterie ne sera apprise qu'avec assez de trajets complets (§3), et validée sur d'autres trajets.

@@ -33,7 +33,7 @@
   "cross_mwm_exempt": [
     "France_Corsica"
   ],
-  "bench_resources": "/work/bench/res/",
+  "bench_resources": "/opt/omim/data/",
   "benches": {
     "routing_scenarios": "/opt/voltmaps/pipeline/smoke_routes.tsv",
     "routing_min_ok": 0.95

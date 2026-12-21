@@ -60,6 +60,8 @@ def load_config(path):
     cfg.setdefault("buffer_deg", 0.25)
     cfg.setdefault("keep_releases", 3)
     cfg.setdefault("max_size_change", 0.15)
+    # Resources of the image (Dockerfile copies data/ there): packed_polygons.bin, classificator, etc.
+    cfg.setdefault("bench_resources", "/opt/omim/data/")
     return cfg
 
 
@@ -532,6 +534,10 @@ def run_benches(cfg, stage_dir):
     problems = []
     bench = cfg.get("benches") or {}
     if bench.get("routing_scenarios") and os.path.exists(os.path.join(cfg["build_path"], "volt_routing_bench")):
+        res = cfg["bench_resources"]
+        if not os.path.exists(os.path.join(res, "packed_polygons.bin")):
+            # volt_routing_bench would stop on a CHECK (country_info_getter) and report 0 routes.
+            return problems + [f"bench_resources {res}: packed_polygons.bin missing (use /opt/omim/data/ in the image)"]
         out = os.path.join(stage_dir, "..", "bench_routing.jsonl")
         data_root = os.path.dirname(stage_dir)
         with open(out, "w") as f:

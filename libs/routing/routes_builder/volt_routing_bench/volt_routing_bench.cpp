@@ -65,8 +65,10 @@ DEFINE_string(only, "", "Run only the scenario with this id.");
 DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
 DEFINE_string(reach, "",
-              "TSV of access candidates: id, category, dept, kind, rank, confidence, lat, lon. Routes from the "
-              "department's reference point to each candidate and prints one JSON line per candidate.");
+              "TSV of access candidates: id, category, dept, kind, rank, confidence, lat, lon[, start_lat, start_lon]. "
+              "Routes from the department's reference point to each candidate and prints one JSON line per "
+              "candidate. With --reach_compass_m, the optional start columns centre the 4 starts, so that two "
+              "destinations of the same site share their starts.");
 DEFINE_string(reach_from,
               "49.8942,2.2957;50.1056,1.8350;49.9297,2.9330;49.6487,2.5650;50.2910,2.7775;50.7264,1.6147;"
               "50.9513,1.8587;50.7500,2.2520;50.5300,2.6400;50.4320,2.8300;50.4660,1.7650;50.3800,2.3300",
@@ -628,12 +630,13 @@ int RunReach(Bench & bench)
     if (FLAGS_reach_compass_m > 0)
     {
       // Arrivals from the four directions, to see whether the destination depends on the approach.
+      ms::LatLon const centre = f.size() >= 10 && !f[8].empty() ? ms::LatLon(std::stod(f[8]), std::stod(f[9])) : point;
       double const dLat = FLAGS_reach_compass_m / 111320.0;
-      double const dLon = dLat / std::cos(point.m_lat * M_PI / 180.0);
-      starts = {{point.m_lat + dLat, point.m_lon},
-                {point.m_lat, point.m_lon + dLon},
-                {point.m_lat - dLat, point.m_lon},
-                {point.m_lat, point.m_lon - dLon}};
+      double const dLon = dLat / std::cos(centre.m_lat * M_PI / 180.0);
+      starts = {{centre.m_lat + dLat, centre.m_lon},
+                {centre.m_lat, centre.m_lon + dLon},
+                {centre.m_lat - dLat, centre.m_lon},
+                {centre.m_lat, centre.m_lon - dLon}};
     }
     else
     {

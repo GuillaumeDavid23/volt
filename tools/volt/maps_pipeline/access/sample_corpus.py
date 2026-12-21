@@ -8,6 +8,7 @@ successive corpora are comparable. Places within 300 m of a site of an earlier c
 are skipped, and so are places already listed there."""
 
 import argparse
+import collections
 import csv
 import glob
 import math
@@ -32,6 +33,8 @@ def main():
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--exclude", nargs="*", default=[], help="earlier corpora (TSV with id, lat, lon)")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--balance_depts", action="store_true",
+                    help="split each category quota evenly between the departments of the packs")
     a = ap.parse_args()
     old = []
     for p in a.exclude:
@@ -48,13 +51,19 @@ def main():
     rng = random.Random(a.seed)
     rng.shuffle(rows)
     taken, picked = {c: 0 for c in QUOTAS}, []
+    depts = sorted({r[0].split(":")[1] for r in rows})
+    by_dept = collections.Counter()
     for sid, name, cat, city, lat, lon in rows:
         if taken[cat] >= QUOTAS[cat] or sid in old_ids:
+            continue
+        dept = sid.split(":")[1]
+        if a.balance_depts and by_dept[(cat, dept)] >= -(-QUOTAS[cat] // len(depts)):
             continue
         if any(dist_m((lat, lon), (o[1], o[2])) < EXCLUDE_M for o in old + picked):
             continue
         picked.append((sid, lat, lon, name, cat, city))
         taken[cat] += 1
+        by_dept[(cat, dept)] += 1
     with open(a.out, "w") as f:
         f.write("id\tgroup\tname\tcategory\tdept\tcity\tlat\tlon\n")
         for sid, lat, lon, name, cat, city in picked:

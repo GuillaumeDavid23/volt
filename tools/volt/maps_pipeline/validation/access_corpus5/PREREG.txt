@@ -1,0 +1,14 @@
+Pré-enregistré 2026-12-21, avant tirage et relevé du corpus 5 (graine 20261224, Places q3f alpha, quotas de
+sample_corpus.py répartis à parts égales entre Somme et Pas-de-Calais (--balance_depts), exclusion 300 m des corpus 1-4).
+Départs : 4 directions à 2 km, centrées sur la première entrée client relevée (sinon urbain, sinon pin), identiques pour
+toutes les destinations (volt_routing_bench, colonnes start_lat/start_lon).
+Destinations mesurées, et aucune autre :
+  1. pin Places q3f (référence) ;
+  2. règle façade client (access/facade_targets.py tel que commité avant le tirage, seuils inchangés) ;
+  3. objet OSM le plus proche portant le nom (osm_poi_match.py, rayon 400 m autour du même centre) = Organic Maps.
+Cartes : VoltNav 261218 pour 1-3 ; Organic Maps 261110 pour 1 et 3 (effet des données).
+Critères : strict (référence) et v2 (--aisle_counts_as_parking) publiés séparément.
+Métriques : (a) qualité d'arrivée sur destinations valides (sites avec entrée relevée et destination existante),
+(b) réussite globale sur les 50 sites, pins faux, absents, non identifiés et sans accueil détaillés.
+Règle façade : proposée pour activation seulement si sur ce corpus gains - pertes >= 1 et pertes <= 1 (critère strict),
+et toujours après accord de Guillaume. Sinon elle reste désactivée. Aucun réglage après la mesure.

@@ -290,3 +290,43 @@ Places : en dessous du seuil, un accès n'est jamais préféré au pin pour le t
 
 Conséquence : aucune source ouverte mesurée ne fournit aujourd'hui des entrées de parking client fiables à grande
 échelle. Le gain de q3h dépendra des accès dérivés que Places calibrera ; il sera jugé sur le corpus 7.
+
+### 11.9 Ajustements du 21/12 (Guillaume) : directions, sécurité des arrivées, règle de sélection
+
+decompose.py (version de ce commit) ajoute :
+- le décompte des directions ;
+- les arrivées critiques ;
+- la règle de sélection R, fixée avant le corpus 7 : fiabilité d'abord, puis accessibilité, puis temps de parcours,
+  avec repli sur le pin.
+
+Directions :
+- Une direction est « non calculable » quand aucun candidat n'arrive depuis ce départ. C'est une panne côté départ,
+  documentée par site (colonne dirs).
+- Un candidat choisi qui n'arrive pas compte comme un échec.
+- La règle historique (au moins 3 directions, toutes à l'entrée) n'écarte que 4 sites valides à 3 directions sur
+  C1-C6, et 3 sites sans aucune arrivée (pins faux ou non identifiés).
+- Résultat en 4/4 directions exigées : C2-C5 pin 148/176 au lieu de 150, et C6 inchangé (75). Les deux sont publiés.
+
+Arrivées critiques, comptées par direction : voie rapide, chaussée opposée, sens interdit, voie privée ou de
+livraison, barrière, entrée de livraison relevée. Une régression est une direction critique pour la variante alors
+que le pin ne l'est pas.
+
+Règle R : on garde les accès de confiance ≥ 0,8, on écarte ceux dont l'arrivée depuis cette direction est absente
+ou critique, et on prend le plus rapide des restants ; sinon le pin. Rs applique la même règle aux accès relevés
+(confiance fixée à 0,9 pour le diagnostic), ce qui teste la règle quand les accès sont bons.
+
+| Variante | C2-C5 strict (176) | C6 strict (103) | Régressions critiques C2-C5 / C6 |
+|---|---|---|---|
+| A. Pin | 150 | 75 | référence |
+| B. Portes OSM, plus rapide | 142 | 68 | 12 / 6 |
+| C. Accès relevés, plus rapide | 164 | 85 | 14 / 35 |
+| R. Portes OSM (confiance 0,48), règle | 150 (= pin) | 75 (= pin) | 0 / 0 |
+| Rs. Accès relevés, règle | 175 | 94 | 0 / 0 |
+| D. Oracle | 176 | 96 | diagnostic |
+
+Lecture :
+- Choisir le plus rapide crée des arrivées dangereuses ou illégales, même avec les bons accès (C : 35 régressions
+  sur C6). La règle par fiabilité puis accessibilité n'en crée aucune et s'approche de l'oracle (94 contre 96).
+- Avec les portes OSM actuelles, trop peu fiables, la règle s'abstient et retombe exactement sur le pin.
+- Le gain dépend donc entièrement de la fiabilité des accès q3h. Rs est circulaire (accès relevés = vérité) : il
+  montre ce que la règle peut faire, pas ce qu'elle fera.

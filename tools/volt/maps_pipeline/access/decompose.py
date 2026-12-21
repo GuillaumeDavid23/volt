@@ -11,7 +11,17 @@ four starts. Variants, per direction:
   B  fastest arrival among pin and data-derived accesses;
   C  fastest arrival among pin and surveyed accesses;
   D  any computed candidate whose arrival is at the entrance (oracle, diagnostic only);
-  Dd the same oracle restricted to the pin and data-derived accesses.
+  Dd the same oracle restricted to the pin and data-derived accesses;
+  R  pre-registered rule on data-derived accesses: keep accesses with confidence >= --tau, drop those whose arrival
+     from this direction is not found or critical, take the fastest of the rest; the pin when none is left;
+  Rs the same rule on the surveyed accesses (diagnostic of the rule with good accesses).
+Directions: a direction is "not computable" when no candidate at all arrives from that start (start-side
+failure, documented per site in `dirs`); a chosen candidate that does not arrive is a failure. A site succeeds
+with at least 3 computable directions, all at the entrance (historical campaign2.py rule); `s4*` columns give
+the stricter 4/4 directions result.
+Critical arrivals (counted per direction, all sites): fast road, across the opposite carriageway, wrong-way,
+private or delivery road, barrier in the last metres, at a surveyed delivery entrance. `reg*` counts the
+directions where a variant is critical while the pin is not.
 A site succeeds when at least 3 directions arrive and every arriving direction meets the strict criterion
 of campaign2.py (30 m from a surveyed customer/street entrance, or through a customer entrance into the
 parking, never across the opposite carriageway).
@@ -42,6 +52,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from campaign2 import WEAK_ROADS, Checker, dist, no_access, seg_point_dist, xy  # noqa: E402
 
 RESTRICTION = ("tail_private_or_delivery", "tail_against_oneway")
+CRITICAL = {"arrival_fast_road", "crosses_opposite_carriageway", "tail_against_oneway", "arrival_private_or_delivery",
+            "tail_private_or_delivery"}
+VARIANTS = ("A", "B", "C", "R", "Rs")
 
 
 def status_of(entrances):
@@ -62,7 +75,15 @@ def main():
     ap.add_argument("--label", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--aisle_counts_as_parking", action="store_true")
+    ap.add_argument("--tau", type=float, default=0.8, help="rule R: minimum access confidence")
+    ap.add_argument("--kind_conf", default="", help="confidence per candidate kind, e.g. gate=0.48,survey=0.9 "
+                    "(default: the run's confidence column)")
     a = ap.parse_args()
+
+    kconf = dict((k, float(x)) for k, x in (p.split("=") for p in a.kind_conf.split(",") if p))
+
+    def conf_of(run):
+        return kconf.get(run["kind"], float(run.get("confidence") or 0))
 
     chk = Checker(pickle.load(open(a.context, "rb")))
     pins = {r["id"]: (float(r["lat"]), float(r["lon"])) for r in csv.DictReader(open(a.pins), delimiter="\t")}
@@ -127,20 +148,55 @@ def main():
                 J[(ci, j)] = judge(sid, arr) if st == "entree" else None
         kind = [r["kind"] for r in L]
 
-        def pick(allowed, j):
-            best = None
-            for ci, r in enumerate(L):
-                if kind[ci] in allowed and j < len(r["arrivals"]) and r["arrivals"][j].get("status") == "Ok":
-                    if best is None or r["arrivals"][j]["time_s"] < L[best]["arrivals"][j]["time_s"]:
-                        best = ci
-            return best if best is not None else 0
+        def okarr(ci, j):
+            return j < len(L[ci]["arrivals"]) and L[ci]["arrivals"][j].get("status") == "Ok" \
+                and bool(L[ci]["arrivals"][j].get("proj"))
 
-        res = {}
-        func = {}
-        for var, allowed in (("A", ("pin",)), ("B", ("pin", "gate")), ("C", ("pin", "survey"))):
-            oks, fok, arrived = [], [], 0
-            for j in range(n):
-                ci = pick(allowed, j)
+        def critical(ci, j):
+            """Critical findings of one arrival (unsafe or illegal), also for sites without a survey."""
+            arr = L[ci]["arrivals"][j]
+            if (ci, j) not in F:
+                if sid not in place_ctx:
+                    place_ctx[sid] = chk.place(pins[sid])
+                F[(ci, j)] = chk.arrival(pins[sid], arr, place_ctx[sid])
+            out = [x for x in F[(ci, j)] if x in CRITICAL or x.startswith("tail_barrier_")]
+            liv = [dist(arr["proj"], p) for k, p in ent[sid] if k == "livraison"]
+            cli = [dist(arr["proj"], p) for k, p in ent[sid] if k in ("client", "client?", "urbain")]
+            if liv and min(liv) <= 30 and (not cli or min(cli) > 30):
+                out.append("at_delivery_entrance")
+            return out
+
+        F = {}
+        # A direction is not computable when no candidate at all arrives from that start (start-side failure).
+        computable = [j for j in range(n) if any(okarr(ci, j) for ci in range(len(L)))]
+
+        def choose(var, j):
+            if var == "A":
+                return 0
+            if var in ("B", "C"):
+                allowed = ("pin", "gate") if var == "B" else ("pin", "survey")
+                c = [ci for ci in range(len(L)) if kind[ci] in allowed and okarr(ci, j)]
+                return min(c, key=lambda ci: L[ci]["arrivals"][j]["time_s"]) if c else 0
+            # Pre-registered rule: reliability, then accessibility, then travel time; the pin otherwise.
+            allowed = ("gate",) if var == "R" else ("survey",)
+            c = [ci for ci in range(len(L)) if kind[ci] in allowed and conf_of(L[ci]) >= a.tau
+                 and okarr(ci, j) and not critical(ci, j)]
+            return min(c, key=lambda ci: L[ci]["arrivals"][j]["time_s"]) if c else 0
+
+        res, func, res4, crit, creg = {}, {}, {}, {}, {}
+        for var in VARIANTS:
+            oks, fok, arrived, all4, ncrit, nreg = [], [], 0, True, 0, 0
+            for j in computable:
+                ci = choose(var, j)
+                if not okarr(ci, j):
+                    oks.append(False)
+                    fok.append(False)
+                    all4 = False
+                    continue
+                cr = critical(ci, j)
+                ncrit += bool(cr)
+                if var != "A" and cr and okarr(0, j) and not critical(0, j):
+                    nreg += 1
                 jd = J.get((ci, j))
                 if jd is None:
                     continue
@@ -160,12 +216,15 @@ def main():
                 fok.append(good)
             res[var] = st == "entree" and arrived >= 3 and all(oks)
             func[var] = st == "entree" and arrived >= 3 and all(fok)
+            res4[var] = res[var] and arrived == n and all4
+            crit[var], creg[var] = ncrit, nreg
         for var, allowed in (("D", ("pin", "gate", "survey")), ("Dd", ("pin", "gate"))):
             d_ok, arrived = [], 0
-            for j in range(n):
+            for j in computable:
                 js = [J.get((ci, j)) for ci in range(len(L)) if kind[ci] in allowed]
                 js = [x for x in js if x is not None]
                 if not js:
+                    d_ok.append(False)
                     continue
                 arrived += 1
                 d_ok.append(any(x[0] for x in js))
@@ -204,8 +263,12 @@ def main():
             "id": sid, "stratum": strat.get(sid, ""), "status": st, "confidence": conf,
             "access": "urbain" if only_urbain else ("client?" if not any(k == "client" for k in kinds) else "client")
             if st == "entree" else "",
-            "A": int(res["A"]), "B": int(res["B"]), "C": int(res["C"]), "D": int(res["D"]), "Dd": int(res["Dd"]),
-            "fA": int(func["A"]), "fB": int(func["B"]), "fC": int(func["C"]),
+            **{v: int(res[v]) for v in VARIANTS + ("Dd", "D")},
+            **{"f" + v: int(func[v]) for v in VARIANTS},
+            **{"s4" + v: int(res4[v]) for v in VARIANTS},
+            **{"crit" + v: crit[v] for v in VARIANTS},
+            **{"reg" + v: creg[v] for v in VARIANTS if v != "A"},
+            "dirs": f"{len(computable)}/{n}",
             "causeA": cause("A"), "causeB": cause("B"), "uncertain": int(uncertain and st == "entree"),
             "same_arrival": int(len(arr_pin) >= 3 and spread <= 5), "pin_entrance_m": "" if ent_m is None else
             f"{ent_m:.0f}", "pin_road": ";".join(sorted({x.get("road", "") for x in arr_pin})),
@@ -219,8 +282,14 @@ def main():
     valid = [r for r in rows if r["status"] == "entree"]
     print(f"{a.label}: {len(rows)} sites, {len(valid)} valid, statuses "
           f"{dict(collections.Counter(r['status'] for r in rows))}")
-    print("  strict    " + " ".join(f"{v} {sum(r[v] for r in valid)}" for v in ("A", "B", "C", "Dd", "D")))
-    print("  functional " + " ".join(f"{v} {sum(r['f' + v] for r in valid)}" for v in "ABC"))
+    print("  strict     " + " ".join(f"{v} {sum(r[v] for r in valid)}" for v in VARIANTS + ("Dd", "D")))
+    print("  4/4 dirs   " + " ".join(f"{v} {sum(r['s4' + v] for r in valid)}" for v in VARIANTS))
+    print("  functional " + " ".join(f"{v} {sum(r['f' + v] for r in valid)}" for v in VARIANTS))
+    print("  critical arrivals (all sites, directions) " + " ".join(
+        f"{v} {sum(r['crit' + v] for r in rows)}" for v in VARIANTS) + " | regressions vs A " + " ".join(
+        f"{v} {sum(r['reg' + v] for r in rows)}" for v in VARIANTS if v != "A"))
+    nc = [r["id"] for r in rows if r["dirs"] != "4/4"]
+    print(f"  directions not computable from the start: {len(nc)} sites {nc}")
     for v in "AB":
         c = collections.Counter(r["cause" + v] for r in valid if r["cause" + v])
         u = sum(r["uncertain"] for r in valid if r["cause" + v])

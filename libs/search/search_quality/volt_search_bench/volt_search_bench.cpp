@@ -64,6 +64,12 @@ DEFINE_int32(short_debounce_ms, 400, "--keystroke_ms: wait after a one-letter la
 DEFINE_int32(min_life_ms, 800, "--keystroke_ms: a running search is kept at least this long (SearchThrottle)");
 DEFINE_bool(cancel_on_keystroke, false,
             "--keystroke_ms: a keystroke cancels the running search at once (its text is obsolete), before the wait");
+DEFINE_bool(cancel_after_first_batch, false,
+            "--keystroke_ms: the minimum life only holds until the running search has shown results (Alpha 5.1 study)");
+DEFINE_bool(keep_if_blank, false,
+            "--keystroke_ms: the minimum life only holds while no list fitting the text is on screen (Alpha 5.1 study)");
+DEFINE_int32(delete_debounce_ms, -1, "--keystroke_ms: wait after a deletion (-1: as any keystroke)");
+DEFINE_int32(paste_debounce_ms, -1, "--keystroke_ms: wait after several characters at once (-1: as any keystroke)");
 DEFINE_bool(paste, false, "--keystroke_ms: the whole query arrives in one keystroke (paste, voice, history)");
 DEFINE_string(scenarios, "", "TSV file with the queries");
 DEFINE_string(locale, "fr", "Locale of the queries");
@@ -162,6 +168,34 @@ std::string ResultName(Result const & r)
   if (!r.GetAddress().empty())
     s += ", " + r.GetAddress();
   return s;
+}
+
+/// Identity of a destination, stable from one list to the next: two shops of the same name stay apart. A map feature
+/// by its feature id; a Places pack place by its name and position (~1 m; packs give no id to the engine's results).
+std::string ResultKey(Result const & r)
+{
+  switch (r.GetResultType())
+  {
+  case Result::Type::Feature: return "f:" + DebugPrint(r.GetFeatureID());
+  case Result::Type::PureSuggest:
+  case Result::Type::SuggestFromFeature: return "s:" + r.GetSuggestionString();
+  default: break;
+  }
+  std::string k = (r.GetResultType() == Result::Type::VoltPlace ? "p:" : "o:") + r.GetString();
+  if (r.HasPoint())
+  {
+    auto const ll = mercator::ToLatLon(r.GetFeatureCenter());
+    k += "@" + std::to_string(std::lround(ll.m_lat * 1e5)) + "," + std::to_string(std::lround(ll.m_lon * 1e5));
+  }
+  return k;
+}
+
+std::string TopKeys(std::vector<Result> const & rs, size_t n)
+{
+  std::string k;
+  for (size_t i = 0; i < rs.size() && i < n; ++i)
+    k += ResultKey(rs[i]) + "|";
+  return k;
 }
 
 // Places taxonomy, to judge a categorie query as voltplaces corpus.hit() does.
@@ -299,6 +333,25 @@ public:
     return m_batches.size();
   }
   std::string const & Query() const { return m_params.m_query; }
+  // Since the submission (the engine runs one search at a time: a search may wait for the previous one).
+  double StartedAfterMs() const
+  {
+    std::lock_guard<std::mutex> lock(m_mu);
+    return std::chrono::duration<double, std::milli>(m_startTime).count();
+  }
+  double EndedAfterMs() const
+  {
+    std::lock_guard<std::mutex> lock(m_mu);
+    return std::chrono::duration<double, std::milli>(m_endTime).count();
+  }
+
+  bool HasShown() const
+  {
+    std::lock_guard<std::mutex> lock(m_mu);
+    return m_firstResultsTime != TimeDurationT{};
+  }
+
+  int64_t m_submitMs = 0;  // Session time of the submission.
 
 private:
   std::weak_ptr<ProcessorHandle> m_handle;
@@ -323,6 +376,31 @@ size_t SignificantChars(std::string const & text)
   return n;
 }
 
+/// SearchThrottle.resultsFit: results of |searched| may stay while the field holds |current| typed further.
+bool ResultsFit(std::string const & searched, std::string const & current)
+{
+  auto const norm = [](std::string const & q)
+  {
+    std::string out;
+    bool space = false;
+    for (auto const c : strings::MakeUniString(q))
+    {
+      if (c == ' ' || c == '\t')
+      {
+        space = !out.empty();
+        continue;
+      }
+      if (space)
+        out += ' ';
+      space = false;
+      out += strings::ToUtf8(strings::MakeLowerCase(strings::UniString(1, c)));
+    }
+    return out;
+  };
+  auto const s = norm(searched);
+  return !s.empty() && norm(current).starts_with(s);
+}
+
 struct KeystrokeOutcome
 {
   std::unique_ptr<KeystrokeRequest> m_final;
@@ -332,6 +410,16 @@ struct KeystrokeOutcome
   size_t m_shownBefore = 0;                                 // Earlier searches that showed a list before the final one.
   size_t m_neverEnded = 0;                                  // Searches that sent no end marker within 20 s.
   std::vector<std::unique_ptr<KeystrokeRequest>> m_leaked;  // Kept alive: the engine may still call them.
+  // Replay of the screen (ReplayScreen): keystrokes and searches started, in session time.
+  std::vector<std::pair<int64_t, std::string>> m_keys;
+  struct Start
+  {
+    int64_t m_ms;
+    std::string m_text;
+    KeystrokeRequest const * m_req;  // Null for a search that never ended (its results are not read).
+  };
+  std::vector<Start> m_starts;
+  std::vector<std::unique_ptr<KeystrokeRequest>> m_ended;  // Earlier searches, kept for the replay.
 };
 
 template <typename MakeParams>
@@ -346,6 +434,7 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
   std::unique_ptr<KeystrokeRequest> running;
   int64_t runningStart = 0, pendingAt = -1;
   std::string runningText, text;
+  std::string shownText;  // Text whose results are on screen (SearchFragment.mShownQuery), empty if none.
   size_t next = 0;
   KeystrokeOutcome out;
   int64_t const lastKeystroke = keystrokeMs * static_cast<int64_t>(texts.size() - 1);
@@ -354,8 +443,18 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
     int64_t const t = now();
     if (next < texts.size() && t >= keystrokeMs * static_cast<int64_t>(next))
     {
+      auto const before = strings::MakeUniString(text).size();
       text = texts[next++];
-      pendingAt = t + DebounceMs(text);
+      out.m_keys.emplace_back(t, text);
+      auto const after = strings::MakeUniString(text).size();
+      int64_t wait = DebounceMs(text);
+      if (after < before && FLAGS_delete_debounce_ms >= 0)
+        wait = FLAGS_delete_debounce_ms;
+      else if (after > before + 1 && FLAGS_paste_debounce_ms >= 0)
+        wait = FLAGS_paste_debounce_ms;
+      pendingAt = t + wait;
+      if (!shownText.empty() && !ResultsFit(shownText, text))
+        shownText.clear();
       if (FLAGS_cancel_on_keystroke && running && !running->Done())
       {
         running->Cancel();
@@ -371,9 +470,17 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
         }
       }
     }
+    if (running && !runningText.empty() && runningText != shownText && ResultsFit(runningText, text) &&
+        running->HasShown())
+      shownText = runningText;
     if (pendingAt >= 0 && t >= pendingAt)
     {
-      if (running && !running->Done() && t - runningStart < kMinLifeMs)
+      bool hold = running && !running->Done() && t - runningStart < kMinLifeMs;
+      if (hold && FLAGS_cancel_after_first_batch && running->HasShown())
+        hold = false;
+      if (hold && FLAGS_keep_if_blank && !shownText.empty())
+        hold = false;
+      if (hold)
       {
         pendingAt = runningStart + kMinLifeMs;
       }
@@ -387,7 +494,9 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
         if (running)
           old.push_back(std::move(running));
         running = std::make_unique<KeystrokeRequest>(engine, makeParams(text));
+        running->m_submitMs = t;
         running->StartKeepingHandle();
+        out.m_starts.push_back({t, text, running.get()});
         runningStart = t;
         runningText = text;
         pendingAt = -1;
@@ -406,6 +515,9 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
       ++out.m_neverEnded;
       LOG(LWARNING, ("Search never ended:", r->Query(), "batches", r->NumBatches()));
       std::cerr << "NEVER_ENDED\t" << r->Query() << "\tbatches " << r->NumBatches() << "\n";
+      for (auto & st : out.m_starts)
+        if (st.m_req == r.get())
+          st.m_req = nullptr;
       out.m_leaked.push_back(std::move(r));
       continue;
     }
@@ -415,10 +527,234 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
         ++out.m_shownBefore;
         break;
       }
+    out.m_ended.push_back(std::move(r));
   }
   out.m_finalStartMs = runningStart - lastKeystroke;
   out.m_final = std::move(running);
   return out;
+}
+
+std::vector<std::string> FoldedTokens(std::string const & s)
+{
+  std::vector<std::string> out;
+  auto const u = NormalizeAndSimplifyString(s);
+  strings::UniString cur;
+  for (auto const c : u)
+  {
+    if (strings::IsASCIIDigit(c) || strings::IsASCIILatin(c) || c > 127)
+      cur.push_back(c);
+    else if (!cur.empty())
+      out.push_back(strings::ToUtf8(cur)), cur.clear();
+  }
+  if (!cur.empty())
+    out.push_back(strings::ToUtf8(cur));
+  return out;
+}
+
+/// SearchRefine.keep (SearchAdapter.narrowTo): the rows whose name, type or address still begin every word typed;
+/// all of them when none would (the list never empties while the engine works).
+std::vector<Result> NarrowTo(std::string const & query, std::vector<Result> const & rows)
+{
+  auto const words = FoldedTokens(query);
+  if (words.empty())
+    return rows;
+  std::vector<Result> kept;
+  for (auto const & r : rows)
+  {
+    std::vector<std::string> tw;
+    for (auto const * t : {&r.GetString(), &r.GetAddress()})
+      for (auto & w : FoldedTokens(*t))
+        tw.push_back(std::move(w));
+    if (r.IsSuggest())
+      for (auto & w : FoldedTokens(r.GetSuggestionString()))
+        tw.push_back(std::move(w));
+    if (r.GetResultType() == Result::Type::Feature || r.GetResultType() == Result::Type::VoltPlace)
+      for (auto & w : FoldedTokens(r.GetLocalizedFeatureType()))
+        tw.push_back(std::move(w));
+    bool const all = std::all_of(words.begin(), words.end(), [&](std::string const & w)
+    { return std::any_of(tw.begin(), tw.end(), [&](std::string const & x) { return x.starts_with(w); }); });
+    if (all)
+      kept.push_back(r);
+  }
+  return kept.empty() ? rows : kept;
+}
+
+/// What the person sees, replayed from the keystrokes and the batches of every search as SearchFragment handles
+/// them (onTextChanged: rows that no longer fit are dropped, the others narrowed; onResultsUpdate: only the latest
+/// search, and only while its text still fits the field). Times since the last keystroke, -1 when never.
+struct Screen
+{
+  double m_engineFirst = -1;    // First non-empty batch of the final search.
+  double m_shownFirst = -1;     // First moment a list is on screen (0 if one already is at the last keystroke).
+  double m_relevant = -1;       // Expected place in the top 5 shown.
+  double m_durable = -1;        // ... and staying there until the end.
+  double m_top1Settled = -1;    // Last change of the first row (0 if none since the last keystroke).
+  double m_top5Settled = -1;    // Last change of the 5 first rows.
+  double m_end = -1;            // End marker of the final search.
+  double m_emptyAfterLast = 0;  // Blank list (2 characters and more typed) after the last keystroke.
+  double m_emptyTotal = 0;      // ... over the whole typing.
+  size_t m_finalRank = 0;
+  size_t m_changes = 0;  // Changes of the 5 first rows over the whole typing.
+  std::string m_top;
+};
+
+Screen ReplayScreen(Scenario const & s, KeystrokeOutcome const & out)
+{
+  struct Event
+  {
+    double m_t;
+    int m_kind;  // 0 keystroke, 1 search started, 2 batch.
+    size_t m_i;
+    std::vector<Result> const * m_results;
+  };
+  std::vector<Event> ev;
+  for (size_t i = 0; i < out.m_keys.size(); ++i)
+    ev.push_back({static_cast<double>(out.m_keys[i].first), 0, i, nullptr});
+  for (size_t i = 0; i < out.m_starts.size(); ++i)
+  {
+    auto const & st = out.m_starts[i];
+    ev.push_back({static_cast<double>(st.m_ms), 1, i, nullptr});
+    if (!st.m_req)
+      continue;
+    double const base = st.m_ms + st.m_req->StartedAfterMs();
+    for (auto const & b : st.m_req->Batches())
+      ev.push_back({base + std::chrono::duration<double, std::milli>(b.m_time).count(), 2, i, &b.m_results});
+  }
+  std::stable_sort(ev.begin(), ev.end(), [](Event const & a, Event const & b) { return a.m_t < b.m_t; });
+
+  Screen sc;
+  double const last = static_cast<double>(out.m_keys.back().first);
+  auto const & fin = *out.m_final;
+  double const finBase = out.m_starts.back().m_ms + fin.StartedAfterMs();
+  double const end = out.m_starts.back().m_ms + fin.EndedAfterMs();
+  sc.m_end = end - last;
+  for (auto const & b : fin.Batches())
+    if (!b.m_results.empty())
+    {
+      sc.m_engineFirst = finBase + std::chrono::duration<double, std::milli>(b.m_time).count() - last;
+      break;
+    }
+
+  std::string field, shownQuery, runningQuery;
+  bool hasShown = false, hasRunning = false;
+  long running = -1;
+  std::vector<Result> engineRows, shown;
+  // Screen states: time and rows; the state in force at the last keystroke is kept as the first one.
+  std::vector<std::pair<double, std::vector<Result>>> states;
+  double emptySince = -1;
+  auto const setShown = [&](double t, std::vector<Result> rows)
+  {
+    bool const wasEmpty = shown.empty();
+    if (TopKeys(rows, 5) != TopKeys(shown, 5))
+      ++sc.m_changes;
+    shown = std::move(rows);
+    if (SignificantChars(field) >= 2)
+    {
+      if (!wasEmpty && shown.empty())
+        emptySince = t;
+      if (wasEmpty && !shown.empty() && emptySince >= 0)
+      {
+        sc.m_emptyTotal += t - emptySince;
+        if (t > last)
+          sc.m_emptyAfterLast += t - std::max(emptySince, last);
+        emptySince = -1;
+      }
+    }
+    if (t >= last)
+      states.emplace_back(t, shown);
+  };
+  for (auto const & e : ev)
+  {
+    if (e.m_t > end)
+      break;
+    if (e.m_kind == 0)
+    {
+      bool const wasCounting = SignificantChars(field) >= 2;
+      field = out.m_keys[e.m_i].second;
+      bool const counting = SignificantChars(field) >= 2;
+      if (!counting)
+      {
+        hasShown = hasRunning = false;
+        running = -1;
+        if (wasCounting && emptySince >= 0)
+          sc.m_emptyTotal += e.m_t - emptySince;
+        emptySince = -1;
+        engineRows.clear();
+        setShown(e.m_t, {});
+      }
+      else
+      {
+        if (!wasCounting && shown.empty())
+          emptySince = e.m_t;
+        if (hasShown && !ResultsFit(shownQuery, field))
+        {
+          hasShown = false;
+          engineRows.clear();
+          setShown(e.m_t, {});
+        }
+        else if (hasShown)
+          setShown(e.m_t, NarrowTo(field, engineRows));
+        else if (e.m_t >= last)
+          setShown(e.m_t, shown);
+      }
+    }
+    else if (e.m_kind == 1)
+    {
+      running = static_cast<long>(e.m_i);
+      runningQuery = out.m_starts[e.m_i].m_text;
+      hasRunning = true;
+    }
+    else if (hasRunning && static_cast<long>(e.m_i) == running && ResultsFit(runningQuery, field))
+    {
+      shownQuery = runningQuery;
+      hasShown = true;
+      engineRows = *e.m_results;
+      setShown(e.m_t, engineRows);  // refreshData: the engine's rows as they are, not narrowed.
+    }
+  }
+  if (emptySince >= 0 && SignificantChars(field) >= 2)
+  {
+    sc.m_emptyTotal += end - emptySince;
+    sc.m_emptyAfterLast += end - std::max(emptySince, last);
+  }
+  if (states.empty() || states.front().first > last)
+    states.insert(states.begin(), {last, shown});  // Unreachable in practice: the last keystroke makes a state.
+
+  sc.m_finalRank = FindExpected(s, shown);
+  sc.m_top = shown.empty() ? "" : ResultName(shown[0]);
+  for (auto const & [t, rows] : states)
+    if (!rows.empty())
+    {
+      sc.m_shownFirst = t - last;
+      break;
+    }
+  auto const inTop5 = [&s](std::vector<Result> const & rows)
+  {
+    size_t const r = FindExpected(s, rows);
+    return r >= 1 && r <= 5;
+  };
+  for (auto const & [t, rows] : states)
+    if (inTop5(rows))
+    {
+      sc.m_relevant = t - last;
+      break;
+    }
+  if (inTop5(shown))
+  {
+    size_t i = states.size();
+    while (i > 0 && inTop5(states[i - 1].second))
+      --i;
+    sc.m_durable = states[i].first - last;
+  }
+  sc.m_top1Settled = sc.m_top5Settled = 0;
+  for (size_t i = 1; i < states.size(); ++i)
+  {
+    if (TopKeys(states[i].second, 1) != TopKeys(states[i - 1].second, 1))
+      sc.m_top1Settled = states[i].first - last;
+    if (TopKeys(states[i].second, 5) != TopKeys(states[i - 1].second, 5))
+      sc.m_top5Settled = states[i].first - last;
+  }
+  return sc;
 }
 }  // namespace
 
@@ -487,7 +823,9 @@ int main(int argc, char * argv[])
   if (FLAGS_typing && FLAGS_keystroke_ms > 0)
   {
     std::vector<double> first, relevant, stable, end;
-    size_t started = 0, cancelled = 0, keystrokes = 0, shownBefore = 0, neverEnded = 0;
+    std::vector<double> engineFirst, shownFirst, scrRelevant, durable, top1Settled, top5Settled, emptyAfter, emptyTotal;
+    std::vector<double> durableAll, top1RightAll;  // Every query: -1 when never.
+    size_t started = 0, cancelled = 0, keystrokes = 0, shownBefore = 0, neverEnded = 0, changes = 0;
     std::vector<std::unique_ptr<KeystrokeRequest>> leaked;
     auto const ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
     auto const top5 = [](std::vector<Result> const & rs)
@@ -497,7 +835,9 @@ int main(int argc, char * argv[])
         k += ResultName(rs[i]) + "|";
       return k;
     };
-    std::cout << "id\tquery\tfinal\tstart_ms\tfirst_ms\trelevant_ms\tstable_ms\tend_ms\trank\ttop\n";
+    std::cout << "id\tquery\tfinal\tstart_ms\tfirst_ms\trelevant_ms\tstable_ms\tend_ms\trank\ttop"
+                 "\tscreen_first\tscreen_relevant\tdurable\ttop1_settled\ttop5_settled\tempty_after\tempty_total"
+                 "\tscreen_rank\tchanges\n";
     for (auto const & s : scenarios)
     {
       auto const u = strings::MakeUniString(s.m_query);
@@ -526,7 +866,8 @@ int main(int argc, char * argv[])
         leaked.push_back(std::move(r));
       auto const & req = *out.m_final;
       auto const & results = req.Results();
-      double const start = out.m_finalStartMs;
+      // Since the submission: the final search may wait for the engine (one search at a time).
+      double const start = out.m_finalStartMs + req.StartedAfterMs();
       double const f = results.empty() ? -1 : start + ms(req.FirstResultsTime());
       double const e = start + ms(req.ResponseTime());
       if (f >= 0)
@@ -549,10 +890,31 @@ int main(int argc, char * argv[])
         relevant.push_back(r);
       if (st >= 0)
         stable.push_back(st);
+      auto const sc = ReplayScreen(s, out);
+      auto const add = [](std::vector<double> & v, double x)
+      {
+        if (x >= 0)
+          v.push_back(x);
+      };
+      add(engineFirst, sc.m_engineFirst);
+      add(shownFirst, sc.m_shownFirst);
+      add(scrRelevant, sc.m_relevant);
+      add(durable, sc.m_durable);
+      add(top1Settled, sc.m_top1Settled);
+      add(top5Settled, sc.m_top5Settled);
+      emptyAfter.push_back(sc.m_emptyAfterLast);
+      emptyTotal.push_back(sc.m_emptyTotal);
+      durableAll.push_back(sc.m_durable);
+      top1RightAll.push_back(sc.m_finalRank == 1 ? sc.m_top1Settled : -1);
+      changes += sc.m_changes;
       std::cout << s.m_id << '\t' << s.m_query << '\t' << texts.back() << '\t' << std::lround(start) << '\t'
                 << std::lround(f) << '\t' << std::lround(r) << '\t' << std::lround(st) << '\t' << std::lround(e) << '\t'
                 << (rank ? std::to_string(rank) : "-") << '\t' << (results.empty() ? "" : ResultName(results[0]))
-                << '\n';
+                << '\t' << std::lround(sc.m_shownFirst) << '\t' << std::lround(sc.m_relevant) << '\t'
+                << std::lround(sc.m_durable) << '\t' << std::lround(sc.m_top1Settled) << '\t'
+                << std::lround(sc.m_top5Settled) << '\t' << std::lround(sc.m_emptyAfterLast) << '\t'
+                << std::lround(sc.m_emptyTotal) << '\t' << (sc.m_finalRank ? std::to_string(sc.m_finalRank) : "-")
+                << '\t' << sc.m_changes << '\n';
     }
     auto const pct = [](std::vector<double> v, double p)
     {
@@ -575,6 +937,39 @@ int main(int argc, char * argv[])
     line("relevant_top5", relevant);
     line("stable", stable);
     line("end", end);
+    std::cout << "\nSCREEN ms after the last keystroke (n = queries counted, out of " << scenarios.size() << ")\n";
+    line("engine_first", engineFirst);
+    std::cout << '\n';
+    line("shown_first", shownFirst);
+    std::cout << '\n';
+    line("relevant_top5", scrRelevant);
+    std::cout << '\n';
+    line("relevant_durable", durable);
+    std::cout << '\n';
+    line("top1_settled", top1Settled);
+    std::cout << '\n';
+    line("top5_settled", top5Settled);
+    std::cout << '\n';
+    line("empty_after_last", emptyAfter);
+    std::cout << '\n';
+    line("empty_while_typing", emptyTotal);
+    double sumEmpty = 0;
+    for (auto const x : emptyTotal)
+      sumEmpty += x;
+    std::cout << "\n  empty_while_typing total_s " << sumEmpty / 1000 << ", changes of the 5 first rows " << changes;
+    std::cout << "\nREACHED share of all " << scenarios.size() << " queries by:";
+    auto const share = [&scenarios](std::vector<double> const & v, double t)
+    {
+      size_t n = 0;
+      for (auto const x : v)
+        n += x >= 0 && x <= t;
+      return 100.0 * n / scenarios.size();
+    };
+    std::cout << std::setprecision(1);
+    for (int const t : {100, 200, 300, 500, 700, 1000, 2000})
+      std::cout << "\n  " << t << " ms  relevant_durable " << share(durableAll, t) << " %  top1_right_settled "
+                << share(top1RightAll, t) << " %";
+    std::cout << std::setprecision(0);
     rusage usage{};
     getrusage(RUSAGE_SELF, &usage);
     std::cout << "\nRESOURCES max_rss_mb " << usage.ru_maxrss / 1024 << " cpu_s "

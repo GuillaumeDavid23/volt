@@ -83,6 +83,22 @@ Fichier `places-osm` seulement :
 | `access` | `sid`, `kind`, `lat`, `lon`, `conf`, `way`, `note` | points d'accès voiture candidats : `parking_entrance`, `parking`, `road`, `parking_gate` ; `conf` 0-1 ; `note` : `oneway`, `dual_carriageway`, `road_between` |
 | `link` | `sid`, `ns`, `id` | lieu du cœur ↔ objet OSM |
 
+**Accès multiples (étude « destinations automobiles », accord Maps + Places du 21/12/2026, pas encore produit).**
+Un lieu = une liste d'accès ; l'itinéraire choisit l'accès, on n'impose pas une destination unique quand un site a
+plusieurs accès clients légitimes. Colonnes ajoutées à `access`, toutes **nullables** (un lecteur actuel les ignore) :
+
+| Colonne | Valeurs |
+|---|---|
+| `use` | `client`, `livraison`, `personnel`, `borne` (NULL = inconnu, traité comme `client` probable) |
+| `dir` | `entree`, `sortie`, `les_deux` |
+| `carriageway` | aires d'autoroute : chaussée et sens d'où l'accès est atteint (`A16 sud`), sinon NULL |
+| `src` | `osm`, `maps` (calcul sur nos cartes), `ortho` (relevé orthophoto IGN), `irve`, `volt` |
+| `verified` | date de la dernière vérification, NULL si calculé seulement |
+
+Règle de couche : un accès calculé sur OSM ou sur nos cartes (dérivées d'OSM) va dans `places-osm` ; le cœur reçoit
+une table `access` de même schéma **seulement** pour les accès sans donnée OSM (relevés sur orthophotographie IGN,
+position d'une station IRVE). Rien n'est activé par défaut sans mesure sur le corpus préenregistré de l'étude.
+
 `parking_gate` (depuis le 20/12/2026 soir, option `--parking-gates` du build) : porte du parking client calculée
 par le fil Maps (intersection d'une voie publique et du contour d'un parking OSM public ou clients à moins de 60 m
 du pin). Gardée seulement quand la voie la plus proche du pin ne passe pas déjà dans ce parking (10 880 lieux

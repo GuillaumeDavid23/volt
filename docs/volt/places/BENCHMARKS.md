@@ -273,6 +273,22 @@ une catégorie ou un nom est relu sans la commune. Sans index national le moteur
 Effet (avec index national) : dev 83,9 / 92,8 / 93,3 % inchangé ; holdout 82,4 → 82,0 % en tête (2 requêtes sur
 534, agrégat seulement, non réglé dessus) ; indépendant 69,5 % en tête inchangé, trouvés 77,4 → 77,2 %.
 
+### Pins faux transmis par le fil Maps (corpus 4, 21/12)
+
+- 5 pins faux : marqués `douteuse` dans `voltplaces/data/verified_positions.tsv` ; une station connue seulement
+  du fichier carburants a maintenant la précision `adresse` (coordonnées déclarées, non vérifiées) au lieu de
+  `lieu` (d049b173). Effet à la prochaine génération ; q3f inchangé.
+- 2 pins décalés, tous deux des stations TotalEnergies de l'A16 venues du localisateur de l'enseigne (Uberall) :
+  Widehem, un seul lieu pour une aire à deux côtés (le côté Ouest n'existe que dans IRVE, à 591 m) ; Leubringhen
+  (aire des Deux Caps), **5 lieux carburant pour une station** (ATP, meta, Uberall, « Total Marketing France »,
+  fichier carburants à 231 m du pin retenu).
+- Mesure générique sur 80/62 : 19 aires d'autoroute dans le fichier carburants, **16 avec plusieurs lieux carburant
+  à moins de 400 m** (59 lieux au total) : stations réelles des deux sens, anciennes enseignes (Avia, Dyneff, Total à
+  Havrincourt) et doublons purs. C'est le problème « aire d'en face » du planificateur, côté données.
+- Règle proposée, **non codée** (à valider sur un corpus inédit du fil Maps) : une aire d'autoroute est ancrée sur
+  les entrées du fichier carburants (une par sens) ; un lieu carburant d'Overture à moins de 400 m rejoint l'ancre
+  de même enseigne la plus proche ; une enseigne absente du fichier carburants et de SIRENE devient incertaine.
+
 ## 3. France (estimé)
 
 Facteurs d'échelle 80/62 → France, mesurés sur les sources :

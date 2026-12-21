@@ -28,6 +28,16 @@ class Registry:
           CREATE TABLE IF NOT EXISTS run(day TEXT PRIMARY KEY, places INTEGER, new INTEGER, merged INTEGER);
           CREATE INDEX IF NOT EXISTS key_vid ON key(vid);
         """)
+        # via = 'osm' when the alias comes from matching an OSM-only place to a core place: that fact is derived
+        # from ODbL data and is published in the ODbL layer only (LICENSES.md).
+        if "via" not in {r[1] for r in self.db.execute("PRAGMA table_info(vn)")}:
+            self.db.execute("ALTER TABLE vn ADD COLUMN via TEXT")
+            # Registries written before (q3f and earlier): an alias whose new place holds the OSM key that created
+            # the old id the same day came from OSM matching.
+            self.db.execute("""UPDATE vn SET via = 'osm' WHERE replaced_by IS NOT NULL AND EXISTS (
+                                 SELECT 1 FROM key k WHERE k.vid = vn.replaced_by AND k.src_key LIKE 'osm:%'
+                                 AND k.first_seen = vn.created)""")
+            self.db.commit()
 
     _claimed: dict
 
@@ -80,7 +90,8 @@ class Registry:
         old = r[0] if r else None
         claimed = self.__dict__.setdefault("_claimed", {}).setdefault(day, set())
         if old and old != vid and old not in claimed:
-            self.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ? AND replaced_by IS NULL", (vid, old))
+            self.db.execute("UPDATE vn SET replaced_by = ?, via = 'osm' WHERE vid = ? AND replaced_by IS NULL",
+                            (vid, old))
             claimed.add(old)
         self.db.execute("""INSERT INTO key VALUES (?, ?, ?, ?) ON CONFLICT(src_key)
                            DO UPDATE SET vid = excluded.vid, last_seen = excluded.last_seen""", (key, vid, day, day))
@@ -102,8 +113,10 @@ class Registry:
                 out.append(s)
         return out
 
-    def aliases(self) -> list[tuple[str, str]]:
-        return list(self.db.execute("SELECT vid, replaced_by FROM vn WHERE replaced_by IS NOT NULL"))
+    def aliases(self, osm: bool = False) -> list[tuple[str, str]]:
+        """Aliases (old id, new id): those found through OSM matching (osm=True) or all the others."""
+        cond = "via = 'osm'" if osm else "via IS NULL OR via <> 'osm'"
+        return list(self.db.execute(f"SELECT vid, replaced_by FROM vn WHERE replaced_by IS NOT NULL AND ({cond})"))
 
     def commit(self):
         self.db.commit()
@@ -159,7 +172,8 @@ class ZoneRegistries:
             if r and r[0] != vid:
                 reg = self.own[zone]
                 reg.db.execute("INSERT OR IGNORE INTO vn(vid, zone, created) VALUES (?, ?, ?)", (r[0], zone, day))
-                reg.db.execute("UPDATE vn SET replaced_by = ? WHERE vid = ? AND replaced_by IS NULL", (vid, r[0]))
+                reg.db.execute("UPDATE vn SET replaced_by = ?, via = 'osm' WHERE vid = ? AND replaced_by IS NULL",
+                               (vid, r[0]))
                 return r[0]
         return None
 
@@ -169,8 +183,8 @@ class ZoneRegistries:
     def missing(self, zone: str, day: str, present: set) -> list[dict]:
         return self.own[zone].missing(zone, day, present)
 
-    def aliases(self) -> list[tuple[str, str]]:
-        return [a for r in self.own.values() for a in r.aliases()]
+    def aliases(self, osm: bool = False) -> list[tuple[str, str]]:
+        return [a for r in self.own.values() for a in r.aliases(osm)]
 
     def commit(self):
         for r in self.own.values():

@@ -48,7 +48,9 @@ class RegistryTest(unittest.TestCase):
         osm_only, _ = r.assign(["osm:w1"], "FR-62", "2026-12-20")
         core, _ = r.assign(["ovt:9"], "FR-62", "2026-12-21")
         self.assertEqual(r.attach("osm:w1", core, "2026-12-21"), osm_only)
-        self.assertIn((osm_only, core), r.aliases())
+        # Found through OSM matching: published in the ODbL layer only, never in the core pack.
+        self.assertIn((osm_only, core), r.aliases(osm=True))
+        self.assertNotIn((osm_only, core), r.aliases())
         self.assertIsNone(r.attach("osm:w1", core, "2026-12-22"))
 
 if __name__ == "__main__":

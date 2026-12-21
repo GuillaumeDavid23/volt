@@ -236,7 +236,8 @@ def write_core(path, zone, mwm, places, irve, aliases, day, source_date, commune
             "official": counts["_flag_official"], "with_hours": counts["_with_hours"]}
 
 
-def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_attrs=None, profile=None) -> dict:
+def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_attrs=None, profile=None,
+              aliases=()) -> dict:
     """ODbL layer. extra: OSM-only (or La Poste-only) places (with vid); matched: vid -> OSM observation of a core
     place; access: vid -> list of access candidates; odbl_attrs: vid -> [(key, value, src)] from other ODbL
     sources (La Poste hours)."""
@@ -288,6 +289,7 @@ def write_osm(path, zone, mwm, extra, matched, access, day, source_date, odbl_at
                      "url": "https://data.laposte.fr/datasets/laposte-ouvertur"})
         attribution = f"{OSM_ATTRIBUTION} ; {LAPOSTE_ATTRIBUTION}"
     _common(db, zone, mwm, "places-osm", "odbl-1.0", attribution, day, source_date, len(extra), srcs)
+    db.executemany("INSERT OR IGNORE INTO alias VALUES (?,?)", aliases)
     db.execute("INSERT INTO meta VALUES ('requires', ?)", (json.dumps([f"places/{zone}"]),))
     if profile:
         db.execute("INSERT INTO meta VALUES ('profile', ?)", (json.dumps(profile, ensure_ascii=False),))

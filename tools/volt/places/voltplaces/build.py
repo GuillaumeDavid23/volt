@@ -521,7 +521,10 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
             reg.seen(p["vid"], day, snap)
         core = os.path.join(out, f"places-{z}.sqlite")
         communes = [c for c in commune_names if f"FR-{c['dep']}" == z]
-        stats[z] = pack.write_core(core, z, ZONE_MWM.get(z, []), zp + stale, irve, reg.aliases(), day, source_date,
+        # Aliases of this zone's places only (q3f carried every zone's aliases in each pack); those found through
+        # OSM matching go to the ODbL layer.
+        core_aliases = [a for a in reg.aliases() if a[1].startswith(f"vn:{z}:")]
+        stats[z] = pack.write_core(core, z, ZONE_MWM.get(z, []), zp + stale, irve, core_aliases, day, source_date,
                                    communes, profile_meta)
         if osm_data is not None:
             zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
@@ -557,7 +560,8 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
             stats[z]["osm_layer"] = pack.write_osm(os.path.join(out, f"places-osm-{z}.sqlite"), z,
                                                    ZONE_MWM.get(z, []), zextra + lp_extra,
                                                    {v: o for v, o in osm_matched.items() if v in present}, acc,
-                                                   day, source_date, lp_attrs, profile_meta)
+                                                   day, source_date, lp_attrs, profile_meta,
+                                                   [a for a in reg.aliases(osm=True) if a[1].startswith(f"vn:{z}:")])
     reg.commit()
     stats["t_total_s"] = round(time.time() - t0, 1)
     return stats

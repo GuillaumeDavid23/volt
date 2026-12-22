@@ -522,3 +522,16 @@ gradle.taskGraph.whenReady { graph ->
     throw new GradleException('Release and playtest builds need -Pvolt.mapsBaseUrl=<VoltNav map server>: ' +
                               'without it the app would download maps from Organic Maps servers.')
 }
+
+// Volt: Android vitals names the commit of a crash from this file. The Android plugin looks for .git beside gradlew and
+// finds none, since the repository root is one level up.
+tasks.matching { it.name ==~ /extract\w+VersionControlInfo/ }.configureEach { task ->
+  def revision = providers.exec { commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.map { it.trim() }
+  task.inputs.property('voltRevision', revision)
+  task.doLast {
+    task.outputs.files.each { out ->
+      def file = out.isDirectory() ? new File(out, 'version-control-info.textproto') : out
+      file.text = "repositories {\n  system: GIT\n  local_root_path: \"\$PROJECT_DIR\"\n  revision: \"${revision.get()}\"\n}\n"
+    }
+  }
+}

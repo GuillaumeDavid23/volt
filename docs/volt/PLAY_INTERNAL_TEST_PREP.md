@@ -62,6 +62,8 @@ produit un bundle non signé, que Google refuserait : c'est le cas du nuage et d
 
 `-Parm64` couvre les téléphones récents. Un proche sur un ancien téléphone 32 bits ne verrait pas l'application.
 
+Le bundle doit aussi contenir symboles C++, table R8 et commit ([ANDROID_VITALS.md](ANDROID_VITALS.md)).
+
 Ensuite : import à la main dans la Console, notes de version (§8), entrée dans `RELEASES.json` avec
 `"line": "play-internal"`, archive du bundle, de `mapping.txt` et des bibliothèques non réduites. Enfin
 `manage.py release` avec `"channel": "play"` pour que le back-office suive la version.

@@ -5,7 +5,8 @@
 
 Refuses: another application ID, a debuggable build, the private updater or a development screen, the tester programme
 in a production bundle (or its absence in a test one), a 64-bit library not aligned on 16 KB, a versionCode that does
-not exceed the last one sent to Play, no signature, or the public debug key; and, so that VoltNav depends on no file or
+not exceed the last one sent to Play, a crash that Android vitals could not read (C++ symbols, R8 mapping, commit:
+docs/volt/ANDROID_VITALS.md), no signature, or the public debug key; and, so that VoltNav depends on no file or
 server of the Organic Maps team, any binary data file whose origin is not in play_bundle_assets.tsv and any address of
 their servers in the code. Links to their site (attribution) are kept. Prints the figures to write down.
 Nothing is sent anywhere. Python 3.9+; keytool (any JDK) reads the signature.
@@ -32,6 +33,10 @@ FORBIDDEN = ("fr.hexoria.volt.app.update.", "fr.hexoria.volt.app.telemetry.", "R
 SERVERS = re.compile(rb"(?:meta|cdn[\w-]*)\.(?:organicmaps|omaps)\.(?:app|com)")
 ASSETS = "base/assets/"
 BINARY = (".mwm", ".twm", ".bin", ".dat", ".pack", ".sqlite", ".db", ".spv", ".onnx", ".zip", ".gz", ".mwm.diff", ".ttf", ".otf")
+META = "BUNDLE-METADATA/com.android.tools.build."
+VCS = "base/root/META-INF/version-control-info.textproto"
+BUILD_ID = re.compile(rb"\x04\0\0\0\x14\0\0\0\x03\0\0\0GNU\0(.{20})", re.S)  # GNU build id note, SHA-1
+OWN_LIBS = ("liborganicmaps.so",)  # ONNX Runtime ships without symbols
 TESTERS = "fr.hexoria.volt.app.testers."
 LEDGER = Path(__file__).resolve().parents[2] / "docs/volt/releases/RELEASES.json"
 
@@ -73,6 +78,27 @@ def dependencies(bundle, allowed):
     return wrong
 
 
+def readable_crashes(bundle):
+    """(what would leave a crash of this version unreadable, commit, {library: build id})."""
+    names, wrong, ids = set(bundle.namelist()), [], {}
+    m = re.search(rb'revision:\s*"([0-9a-f]{40})"', bundle.read(VCS)) if VCS in names else None
+    if not m:
+        wrong.append("no commit in %s" % VCS)
+    if META + "obfuscation/proguard.map" not in names:
+        wrong.append("no R8 mapping")
+    for n in sorted(names):
+        if n.startswith("base/lib/") and n.endswith(OWN_LIBS):
+            abi, lib = n.split("/")[2:]
+            found = BUILD_ID.search(bundle.read(n))
+            ids["%s/%s" % (abi, lib)] = found and found.group(1).hex()
+            symbols = "%sdebugsymbols/%s/%s.dbg" % (META, abi, lib)
+            if symbols not in names:
+                wrong.append("no C++ symbols with lines for %s/%s" % (abi, lib))
+            elif not found or found.group(0) not in bundle.read(symbols):
+                wrong.append("the C++ symbols of %s/%s are those of another build" % (abi, lib))
+    return wrong, m and m.group(1).decode(), ids
+
+
 def problems(bundle, production=False, previous=0, allowed=None):
     """(what is wrong, what to write down) for an open bundle, signature aside."""
     wrong, names = [], bundle.namelist()
@@ -95,9 +121,11 @@ def problems(bundle, production=False, previous=0, allowed=None):
     if not any("/arm64-v8a/liborganicmaps.so" in n for n in libs):
         wrong.append("no arm64 engine")
     wrong += dependencies(bundle, origins() if allowed is None else allowed)
+    unreadable, commit, build_ids = readable_crashes(bundle)
+    wrong += unreadable
     return wrong, {"version_code": int(code) if (code or "").isdigit() else None, "version_name": attribute(manifest, "versionName"),
                    "abis": sorted({n.split("/")[2] for n in libs}),
-                   "mapping": any(n.endswith("proguard.map") for n in names), "native_symbols": any("debugsymbols" in n for n in names)}
+                   "commit": commit, "build_ids": build_ids}
 
 
 def signer(path):

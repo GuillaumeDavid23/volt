@@ -25,13 +25,21 @@ def field(name, value):
     return b"\x12" + bytes([len(name)]) + name.encode() + b"\x1a" + bytes([len(value)]) + value.encode()
 
 
-def bundle(package="fr.hexoria.volt", code="200", extra=(TESTERS,), align=16384, engine=ENGINE, debuggable="false", files=()):
+def bundle(package="fr.hexoria.volt", code="200", extra=(TESTERS,), align=16384, engine=ENGINE, debuggable="false", files=(),
+           commit="c" * 40, symbols=b"\x01" * 20, mapping=True):
     raw = io.BytesIO()
     with zipfile.ZipFile(raw, "w") as z:
         manifest = field("package", package) + field("versionCode", code) + field("versionName", "1-test")
         manifest += field("debuggable", debuggable) + b"".join(field("name", e) for e in extra)
         z.writestr("base/manifest/AndroidManifest.xml", manifest)
-        z.writestr(engine, elf(align))
+        note = b"\x04\0\0\0\x14\0\0\0\x03\0\0\0GNU\0"
+        z.writestr(engine, elf(align) + note + b"\x01" * 20)
+        if commit:
+            z.writestr(play_bundle.VCS, 'repositories {\n  revision: "%s"\n}\n' % commit)
+        if symbols:
+            z.writestr(play_bundle.META + "debugsymbols/" + engine[len("base/lib/"):] + ".dbg", note + symbols)
+        if mapping:
+            z.writestr(play_bundle.META + "obfuscation/proguard.map", "")
         for name, data in files:
             z.writestr(name, data)
     return zipfile.ZipFile(raw)
@@ -47,6 +55,14 @@ class PlayBundle(unittest.TestCase):
         wrong, facts = play_bundle.problems(bundle(), previous=199)
         self.assertEqual([], wrong)
         self.assertEqual((200, "1-test", ["arm64-v8a"]), (facts["version_code"], facts["version_name"], facts["abis"]))
+
+    def test_a_crash_must_be_readable(self):
+        facts = play_bundle.problems(bundle())[1]
+        self.assertEqual(("c" * 40, {"arm64-v8a/liborganicmaps.so": "01" * 20}), (facts["commit"], facts["build_ids"]))
+        self.refused("no commit", commit=None)
+        self.refused("no C++ symbols", symbols=None)
+        self.refused("another build", symbols=b"\x02" * 20)
+        self.refused("no R8 mapping", mapping=False)
 
     def test_a_production_bundle_has_no_tester_programme(self):
         self.assertEqual([], play_bundle.problems(bundle(extra=()), production=True)[0])

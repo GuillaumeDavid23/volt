@@ -36,6 +36,7 @@ set(SRC
   transit_display_tests.cpp
   transit_rendering_tests.cpp
   transit_route_info_tests.cpp
+  vehicle_motion_tests.cpp
   volt_energy_route_style_tests.cpp
 )
 

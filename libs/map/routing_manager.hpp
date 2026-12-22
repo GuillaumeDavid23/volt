@@ -478,7 +478,7 @@ private:
   std::vector<RouteMarkData> ReadAndDeleteSavedRoutePoints() const;
   std::vector<RouteMarkData> GetRoutePointsToSave() const;
 
-  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info);
+  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info, bool isNewFix);
 
   RouteBuildingCallback m_routingBuildingCallback;
   RouteSpeedCamShowCallback m_routeSpeedCamShowCallback;
@@ -492,6 +492,7 @@ private:
   Delegate & m_delegate;
 
   BookmarkManager * m_bmManager = nullptr;
+  extrapolation::DisplaySmoother m_displaySmoother;
   extrapolation::Extrapolator m_extrapolator;
 
   struct FollowSession

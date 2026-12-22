@@ -40,6 +40,7 @@
 #include "coding/file_writer.hpp"
 
 #include "base/logging.hpp"
+#include "base/math.hpp"
 #include "base/scope_guard.hpp"
 #include "base/small_map.hpp"
 #include "base/stl_helpers.hpp"
@@ -48,6 +49,8 @@
 #include <glaze/json.hpp>
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <map>
 #include <utility>
 
@@ -356,7 +359,8 @@ std::string DebugPrint(FollowTrackResult result)
 RoutingManager::RoutingManager(Callbacks && callbacks, Delegate & delegate)
   : m_callbacks(std::move(callbacks))
   , m_delegate(delegate)
-  , m_extrapolator([this](location::GpsInfo const & gpsInfo) { this->OnExtrapolatedLocationUpdate(gpsInfo); })
+  , m_extrapolator([this](location::GpsInfo const & gpsInfo, bool isNewFix)
+{ OnExtrapolatedLocationUpdate(gpsInfo, isNewFix); })
 {
   m_routingSession.Init(
 #ifdef SHOW_ROUTE_DEBUG_MARKS
@@ -537,6 +541,7 @@ void RoutingManager::OnLocationUpdate(location::GpsInfo const & info)
 void RoutingManager::OnLocationLost()
 {
   m_extrapolator.Reset();
+  m_displaySmoother.Reset();
   m_gpsInfoCache.reset();
 }
 
@@ -2360,13 +2365,30 @@ std::vector<RouteMarkData> RoutingManager::GetRoutePointsToSave() const
   return result;
 }
 
-void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info)
+void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info, bool isNewFix)
 {
   location::GpsInfo gpsInfo(info);
   if (!m_drapeEngine)
     m_gpsInfoCache = std::make_unique<location::GpsInfo>(gpsInfo);
 
   auto routeMatchingInfo = GetRouteMatchingInfo(gpsInfo);
+
+  // Volt: the route following above gets the predicted location at once, only the map shows a smoothed one.
+  auto const target = mercator::FromLatLon(gpsInfo.GetLatLon());
+  double const nowSec = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  auto const shown = m_displaySmoother.Update({target, gpsInfo.m_bearing}, gpsInfo.m_speed, isNewFix, nowSec);
+  auto const latLon = mercator::ToLatLon(shown.m_position);
+  gpsInfo.m_latitude = latLon.m_lat;
+  gpsInfo.m_longitude = latLon.m_lon;
+  gpsInfo.m_bearing = shown.m_bearing;
+  // The passed part of the route line ends under the vehicle.
+  if (routeMatchingInfo.HasDistanceFromBegin() && shown.m_bearing >= 0.0)
+  {
+    double const angle = math::DegToRad(shown.m_bearing);
+    double const ahead = m2::DotProduct(shown.m_position - target, {std::sin(angle), std::cos(angle)});
+    routeMatchingInfo.Set(routeMatchingInfo.GetPosition(), routeMatchingInfo.GetIndexInRoute(),
+                          std::max(0.0, routeMatchingInfo.GetDistanceFromBegin() + ahead));
+  }
   m_drapeEngine.SafeCall(&df::DrapeEngine::SetGpsInfo, gpsInfo, m_routingSession.IsNavigable(), routeMatchingInfo);
 }
 

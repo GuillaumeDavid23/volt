@@ -90,17 +90,19 @@ object VoltEnergyTelemetry {
         if (!VoltTelemetry.active) return
         val battery = VoltVehicle.snapshot().battery
         val ctx = app ?: return
+        val garage = VoltGarage.selected(ctx)
         val leftOpen = PreferenceManager.getDefaultSharedPreferences(ctx).getString(KEY_OPEN_TRIP, null)
         trips.navigationStarted(
             System.currentTimeMillis(),
             TripVehicle(
                 pseudonym = vehiclePseudonym() ?: "",
-                profileId = VoltVehicle.profile.id,
+                profileId = garage?.catalogId ?: VoltVehicle.profile.id.takeIf { garage == null },
                 usableKwh = VoltVehicle.profile.usableCapacityKwh,
                 sohPercent = battery?.sohPercent,
                 engineVersion = VoltVehicle.estimator.engineVersion,
                 capacity = VoltVehicle.capacity(),
                 heater = VoltVehicle.energyParams?.heater?.name,
+                garage = garage,
             ),
             leftOpen,
         )

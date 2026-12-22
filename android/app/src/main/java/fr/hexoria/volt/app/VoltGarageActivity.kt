@@ -232,7 +232,7 @@ class VoltGarageFragment : Fragment() {
                         }
                         add { g ->
                             GarageEntries.manualElectric(
-                                VoltGarage.newId(g, MANUAL_ID),
+                                VoltGarage.newId(),
                                 label,
                                 kwh,
                                 perHundred?.let { it * WH_KM_PER_KWH_100KM },
@@ -243,7 +243,7 @@ class VoltGarageFragment : Fragment() {
 
                     else -> add { g ->
                         val fuel = if (kind == Powertrain.DIESEL) FuelType.DIESEL else FuelType.SP95_E10
-                        GarageEntries.manualFuel(VoltGarage.newId(g, MANUAL_ID), label, kind, fuel, perHundred)
+                        GarageEntries.manualFuel(VoltGarage.newId(), label, kind, fuel, perHundred)
                     }
                 }
             }
@@ -410,8 +410,6 @@ class VoltGarageFragment : Fragment() {
         NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(value)
 
     companion object {
-        private const val MANUAL_ID = "vehicle"
-
         /** kWh per 100 km × 10 = Wh per km. */
         internal const val WH_KM_PER_KWH_100KM = 10.0
 

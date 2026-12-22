@@ -821,7 +821,7 @@ object VoltSetup {
         }
         // The profile picked in the lab is the active car's OBD2 profile (ObdCompatibility.associate).
         VoltGarage.update(context) { garage ->
-            ObdCompatibility.associate(garage, profile, navigating) { VoltGarage.newId(garage, it) }
+            ObdCompatibility.associate(garage, profile, navigating) { VoltGarage.newId() }
         }
         if (previous != null && previous.energyProfile != profile.energyProfile) {
             manual.clear()

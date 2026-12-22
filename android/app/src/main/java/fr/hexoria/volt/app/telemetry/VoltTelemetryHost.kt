@@ -22,6 +22,7 @@ import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.telemetry.CrashReportFiles
@@ -352,6 +353,7 @@ object VoltTelemetryHost {
 
     private fun sessionStart(a: Context, prefs: TelemetryPrefs): Map<String, Any?> {
         val vehicle = VoltVehicle.snapshot().vehicle
+        val garage = VoltGarage.selected(a)
         return mapOf(
             "app_version" to BuildConfig.VERSION_NAME,
             "version_code" to BuildConfig.VERSION_CODE,
@@ -359,7 +361,10 @@ object VoltTelemetryHost {
             "build_type" to BuildConfig.BUILD_TYPE,
             "flavor" to BuildConfig.FLAVOR,
             "vehicle" to Pseudonym.of(prefs.salt, "vehicle:" + vehicle.id),
-            "vehicle_profile" to vehicle.id,
+            "vehicle_profile" to if (garage == null) vehicle.id else garage.catalogId,
+            "vehicle_id" to garage?.id,
+            "powertrain" to garage?.powertrain?.name,
+            "fuel" to garage?.fuel?.fuel?.name,
             "usable_kwh" to vehicle.usableCapacityKwh,
             "install" to Pseudonym.of(prefs.salt, "install"),
             "phone_model" to Build.MODEL,

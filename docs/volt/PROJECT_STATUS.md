@@ -9,11 +9,11 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 
 ## État au 22/12 soir (Alpha 6)
 
-**Référence Alpha 5 figée** : `b458f0dd`, APK arm64 `VoltNav-ALPHA5-b458f0dd-arm64-voltmaps.apk` (versionCode 30512151, SHA-256 `24d0738e…3d35`), x86_64 `8e25cdb4…c576`, clé debug publique `96d62881…59f4`. Archivée sur le PC ; tag `alpha-5-ref` créé localement, poussé après accord. Verdict du 22/12 midi : GO diagnostic S26, GO sous conditions essai personnel France + Belgique, NO GO proches.
+**Référence Alpha 5 figée** : `b458f0dd`, APK arm64 `VoltNav-ALPHA5-b458f0dd-arm64-voltmaps.apk` (versionCode 30512151, SHA-256 `24d0738e…3d35`), x86_64 `8e25cdb4…c576`, clé debug publique `96d62881…59f4`. Archivée sur le PC ; tag `alpha-5-ref` poussé le 22/12. Scénarios Maestro Alpha 5 publiés (`baf9fe9b`…`754a4a9a`, vérifiés sans secret ni donnée personnelle). Les APK debug ne sont jamais publiées comme versions officielles. Verdict du 22/12 midi : GO diagnostic S26, GO sous conditions essai personnel France + Belgique, NO GO proches.
 
 | Chantier | Existe | Développé (D/T) | Émulateur (E) | Réel (A/V/AA) | Blocage / action de Guillaume |
 |---|---|---|---|---|---|
-| Alpha 5 stable | `b458f0dd` | oui | C1-C10 sauf mot de passe faux et stockage plein ; Royan, Annecy, Lille sans plantage | trajets du 22/12 (S26, e-208, OBD2, AA) | pousser le tag |
+| Alpha 5 stable | `b458f0dd` | oui | C1-C10 sauf mot de passe faux et stockage plein ; Royan, Annecy, Lille sans plantage | trajets du 22/12 (S26, e-208, OBD2, AA) | — |
 | Testeurs + télémétrie (3-4) | PR 77 prototype | prototype | non | non | clé d'envoi Play, console, invitations ; commande VPS lecture seule |
 | Énergie (5) | `energy-2.1` | à faire | — | arrivée 40,8 % pour 40,9 % prévus ; pic affiché 44,1 % à 5,8 min | — |
 | Recharge dynamique, destination, retour (6-7) | planificateur D1-D7 | à faire | — | — | — |

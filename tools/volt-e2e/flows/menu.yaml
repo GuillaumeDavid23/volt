@@ -11,16 +11,23 @@ tags: [e2e]
 - runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
-- assertVisible: Download Maps
-- assertVisible: Maps around you
+- assertVisible: Offline maps
 - assertVisible: Areas to avoid
-- assertVisible: Vehicle
+- assertVisible: My garage
+# Offline maps opens Maps around you since Alpha 5.
+- tapOn: Offline maps
+- assertVisible: Maps around you
+- back
+- tapOn:
+    id: menu_button
 - tapOn: Settings
+- tapOn: ^My garage$
 - assertVisible: Electric vehicle
 - tapOn: Electric vehicle
 - takeScreenshot: settings-ev
 - back
-- tapOn: Voice and announcements
+- back
+- tapOn: ^Navigation and voice$
 - takeScreenshot: settings-voice
 - back
 - back

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Simulated GPS through the emulator console, one fix per second:
 #   gps.sh start <lat> <lon> | set <lat> <lon> | stop
+# An optional third value in the "pos" file is the speed in knots (geo fix altitude satellites velocity).
 # The fix goes through the emulator's GPS like a real receiver. Maestro's setLocation is not used: each
 # call re-creates its mock providers, the app sees the location switched off and refuses to navigate
 # ("Current location is unknown").
@@ -17,8 +18,8 @@ case "${1:-}" in
     adb shell appops set dev.mobile.maestro android:mock_location deny 2> /dev/null || true
     setsid nohup bash -c "
       while true; do
-        read -r lat lon < '$STATE/pos'
-        timeout 5 adb emu geo fix \"\$lon\" \"\$lat\" > /dev/null 2>&1
+        kt=; read -r lat lon kt < '$STATE/pos'
+        timeout 5 adb emu geo fix \"\$lon\" \"\$lat\" \${kt:+0 10 \$kt} > /dev/null 2>&1
         sleep 1
       done" > /dev/null 2>&1 < /dev/null &
     echo $! > "$STATE/pid"

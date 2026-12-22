@@ -40,4 +40,16 @@ class PackLayersTest {
         assertEquals(PackLayers.Problem.OTHER_BUILD, PackLayers.problem(true, "q3h-1", "q3h-2"))
         assertEquals(PackLayers.Problem.OTHER_BUILD, PackLayers.problem(true, "q3h-1", null))
     }
+
+    @Test
+    fun packsWithoutBuildAreMatchedByVersionAndSourceDate() {
+        val q3gCore = PackLayers.identity(null, "2026-12-21", "2026-12-16")
+        val q3gLayer = PackLayers.identity(null, "2026-12-21", "2026-12-16")
+        val olderLayer = PackLayers.identity(null, "2026-12-19", "2026-12-16")
+        assertEquals(null, PackLayers.problem(true, q3gCore, q3gLayer))
+        assertEquals(PackLayers.Problem.OTHER_BUILD, PackLayers.problem(true, q3gCore, olderLayer))
+        assertEquals(PackLayers.Problem.OTHER_BUILD, PackLayers.problem(true, "q3h-1", q3gLayer))
+        assertEquals("q3h-1", PackLayers.identity("q3h-1", "2026-12-21", "2026-12-16"))
+        assertEquals(null, PackLayers.identity(null, null, null))
+    }
 }

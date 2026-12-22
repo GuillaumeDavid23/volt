@@ -1,0 +1,31 @@
+# Subflow: reach the home screen. After a restart the app reopens the last route: close it first.
+appId: fr.hexoria.volt.debug
+---
+- extendedWaitUntil:
+    visible:
+      id: (.*:id/)?(volt_home_search|back|nav_bottom_frame|button2)
+    timeout: 60000
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 3
+    commands:
+      # « Resume your trip? » after the app was stopped during navigation.
+      - tapOn:
+          text: Start a new trip
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: nav_bottom_frame
+          commands:
+            - back
+            # Dialog "Stop navigation?": End stops, Stop and keep the destination keeps it.
+            - tapOn: ^End$
+      - tapOn:
+          id: back
+          optional: true
+      - waitForAnimationToEnd
+- assertVisible:
+    id: volt_home_search

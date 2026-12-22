@@ -19,7 +19,7 @@ Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des te
 | L'e-mail est facultatif et ne sert pas à la récupération. Clé par téléphone, code de 20 caractères, profil perdu sans les deux | Testeurs | | | codé, non déployé | |
 | Identifiants : user_id, installation_id, vehicle_id, trip_id, session_id (où, qui, durée) | Testeurs | | | prévu | |
 | Créer un profil n'active jamais la télémétrie (me/telemetry appelé seulement après le consentement) | Testeurs / Application | | | codé côté serveur ; écrans à faire | |
-| L'immatriculation n'est pas gardée après l'identification (service tiers éventuel nommé) | Application | | | prévu | |
+| L'immatriculation n'est pas gardée ; aucun service tiers (PLATE_LOOKUP.md, pas d'API en Alpha 6) | Énergie | | | décidé | |
 
 ## 2. Télémétrie et programme de testeurs
 
@@ -63,6 +63,7 @@ Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des te
 ## 6. Flux réseau réels
 
 Attendus du fil Application : la liste par variante et une capture réseau réelle de l'APK Alpha 6.
+Fil Application (gm7j0x c078f312) : plus aucun serveur Organic Maps (c9ec27da) ; nouveaux flux vers volt.hexoria.fr seulement : traffic/traffic-FR.json + fichier nommé (5 min en guidage, si trafic allumé), packs/fuel/fuel-prices-FR.json (≤ 1/h, véhicule à carburant). Aucune position, destination ni identifiant ; Authorization du testeur sur la version privée seulement. Capture réseau par variante : campagne commune. Relevé de production : audit_retention.sh prêt, demande root = accord de Guillaume.
 Déjà décidé : les cartes se téléchargent sans compte, sans invitation et sans télémétrie ; le serveur ne voit que l'adresse IP, pour la limite de débit.
 
 ## 7. Points à trancher par Guillaume

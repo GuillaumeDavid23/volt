@@ -84,10 +84,11 @@ Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l
 | Service | Quand | Ce qui est transmis | Destinataire |
 |---|---|---|---|
 | Météo en ligne des estimations d'énergie | À chaque calcul ou nouveau calcul d'itinéraire, pour les zones absentes du cache ou dont la prévision date de plus de 2 heures, si le réglage « Météo en ligne » est allumé (il l'est par défaut) | Coordonnées du centre de zones d'environ 10 km le long du trajet (20 au plus), version de l'application ; aucun identifiant | MET Norway (institut météorologique norvégien), api.met.no |
-| Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées ; aucun compte ni invitation n'est nécessaire | <mark data-validate>Serveur de cartes d'Hexoria (volt.hexoria.fr) quand il sera ouvert, sinon serveurs d'Organic Maps : à fixer selon la version distribuée</mark> |
+| Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées ; aucun compte ni invitation n'est nécessaire | Serveur d'Hexoria (volt.hexoria.fr) <mark data-validate>(capture réseau de la version distribuée à faire)</mark> |
 | Base nationale des bornes | Quand vous lancez la mise à jour | Aucune donnée en dehors de l'adresse IP | transport.data.gouv.fr (État français) |
 | État des bornes en temps réel | Quand vous le demandez pour un trajet | Aucune donnée en dehors de l'adresse IP : le fichier national est téléchargé en entier | proxy.transport.data.gouv.fr (données QualiCharge) |
-| Infos trafic | Seulement si vous les activez (éteintes par défaut), toutes les 6 minutes pendant le guidage | Aucune donnée en dehors de l'adresse IP : fichier national, sans position | Bison Futé (ministère chargé des transports) |
+| Infos trafic | Seulement si « Afficher les informations trafic » est allumé (éteint par défaut), toutes les 5 minutes pendant le guidage | Aucune position, destination ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr), qui reprend les données publiques de Bison Futé |
+| Prix des carburants | Au plus une fois par heure, seulement si le véhicule choisi consomme du carburant | Aucune position ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr) |
 | Voix VoltNav Natural | Seulement si vous la téléchargez (éteinte par défaut) | Aucune donnée en dehors de l'adresse IP | GitHub et Hugging Face |
 | Fond satellite | Seulement si vous saisissez vous-même l'adresse d'un serveur | Coordonnées des tuiles de la zone affichée | Le serveur que vous avez choisi |
 
@@ -95,7 +96,7 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 
 **Météo en ligne.** Vous pouvez couper ce service dans Réglages, Confidentialité, « Météo en ligne ». Il n'est alors plus rien envoyé à MET Norway et les prévisions gardées sont effacées. Les estimations utilisent alors la dernière prévision gardée, sinon une moyenne de saison ; le volet du trajet indique la source utilisée. Les estimations d'énergie peuvent alors être moins précises.
 
-**Cartes.** Les fichiers de cartes viennent aujourd'hui des serveurs d'Organic Maps, un projet indépendant d'Hexoria. De la réponse de leur serveur, VoltNav n'utilise que la liste des serveurs de téléchargement ; aucun autre réglage envoyé par ce serveur n'est appliqué. Une infrastructure de cartes propre à VoltNav est à l'étude : si elle remplace ces serveurs, ce tableau changera.
+**Cartes.** Les versions de VoltNav ne contactent plus aucun serveur d'Organic Maps : cartes, trafic et prix des carburants viennent du serveur d'Hexoria. Ces demandes ne contiennent ni position, ni destination, ni identifiant ; seule une version de test installée hors de Google Play y ajoute l'accès de son testeur.
 
 **Pas de compte tiers.** L'application ne contient pas d'éditeur OpenStreetMap ni de connexion à un compte tiers (Google, Apple, OpenStreetMap ou autre). Le seul compte possible est le profil VoltNav facultatif (section 11).
 
@@ -139,7 +140,7 @@ Vous pouvez utiliser VoltNav sans profil. Le profil sert seulement à vous recon
 - **Ce que crée le serveur** : un identifiant de profil tiré au sort, et pour chaque téléphone (trois au plus) un identifiant et une clé d'accès secrète. Le serveur ne garde qu'une empreinte de cette clé. Sur le téléphone, elle est protégée par le coffre de clés d'Android.
 - **Récupération** : vous pouvez noter un code de récupération de 20 caractères, affiché une seule fois. Pour changer de téléphone, vous pouvez aussi utiliser l'ancien. **Sans l'ancien téléphone et sans ce code, le profil ne peut pas être récupéré**, même avec l'adresse e-mail : celle-ci n'est pas vérifiée et ne sert pas à la récupération. Vos véhicules, lieux et réglages restent sur le téléphone et ne dépendent pas du profil.
 - **Ce que le profil ne fait pas** : il n'active aucun envoi de mesures. Il ne contient ni votre position, ni vos lieux, ni vos véhicules.
-- **Immatriculation** : si vous l'utilisez pour identifier votre véhicule, elle n'est ni enregistrée, ni journalisée, ni envoyée à la télémétrie. <mark data-validate>Service d'identification éventuel : à nommer ici s'il en est retenu un.</mark>
+- **Immatriculation** : si vous l'utilisez pour identifier votre véhicule, elle n'est ni enregistrée, ni journalisée, ni envoyée à la télémétrie. Aucun service d'identification par immatriculation n'est utilisé à ce jour.
 - **Où** : sur le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne. Les mesures de télémétrie sont gardées dans une base séparée, qui ne contient ni pseudo ni e-mail. <mark data-validate>À vérifier en production.</mark>
 - **Vous pouvez** voir et exporter ce que le serveur détient sur vous, modifier votre pseudo et votre e-mail, et supprimer votre profil (section 15).
 

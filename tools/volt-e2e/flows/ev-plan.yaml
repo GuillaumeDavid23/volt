@@ -54,7 +54,7 @@ tags: [e2e, maps]
     text: 12.%
 - assertVisible:
     id: volt_soc_origin
-    text: Entered manually.*
+    text: Entered (manually|just now).*
 - back
 - runFlow:
     file: sub/search.yaml

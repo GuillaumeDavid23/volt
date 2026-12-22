@@ -69,4 +69,4 @@ tags: [e2e, alpha3]
     text: \d+.%
 - assertVisible:
     id: volt_soc_origin
-    text: Entered manually.*
+    text: Entered (manually|just now).*

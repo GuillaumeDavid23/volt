@@ -121,3 +121,21 @@ Modèle **gelé** avant le corpus 8 : `voltplaces/data/q3i_model_c7.json` (entra
 s'applique avec `bench/q3i_score.py` à tous les accès d'une liste de sites, valides ou non, sans lire de vérité
 terrain. Copie gelée et empreintes : `/mnt/project-files/places/destinations/q3i-places/frozen-model/`
 (`SHA256SUMS.txt`). Règle à préenregistrer pour le corpus 8 : R à 0,8, plus haute confiance puis temps, sinon pin.
+
+## 9. Diagnostic côté données sur C7, corpus de développement (22/12, retour de Guillaume)
+
+Script : `bench/q3i_diag_c7.py`. Il lit la vérité de C7 et jamais celle de C8. Les 313 sites ont au moins un accès. Sortie par site : `sites_pin_c7.tsv`, qui sert d'entrée à l'approche comparative de Maps.
+
+| Cas | Sites |
+|---|---|
+| pin réussi | 238 |
+| pin raté, le bon accès est classé premier | 13 |
+| pin raté, un bon accès existe mais n'est pas premier | 26 |
+| pin raté, aucun bon accès | 36 (dont 6 sans entrée client relevée) |
+
+- **Bons accès non retenus (26) : un biais structurel.** Dans les 26 cas sur 26, le bon accès est plus loin du pin que celui qui passe devant. Dans 17 cas, ce dernier est une simple projection sur la route (`osm_road_0.4`). Le modèle a appris que « près du pin » veut dire « juste ». C'est vrai quand le pin est bon, donc dans 76 % des cas, et faux précisément quand il est raté. Aucun réglage de seuil n'y remédie. Il faut une variable qui dise que le pin est douteux.
+- **P(pin réussi) avec les données seules : faible.** En validation croisée par département, avec le nombre de sources, l'écart entre elles, l'origine du pin, la distance à la route, le lot et la famille, l'AUC vaut 0,645. Sous 0,6, le score retient 29 sites, dont 13 des 75 échecs. Les données Places ne suffisent donc pas à reconnaître un pin raté. L'approche comparative dépend des variables d'arrivée de Maps.
+- **Sites sans bon accès (30 avec entrée relevée).** Dans 28 cas, le candidat le plus proche est à 30-100 m de l'entrée réelle. Dans 23 cas, une route OSM passe à moins de 15 m de l'entrée. Le candidat manque donc, alors que la route existe : il faudrait générer des points d'entrée le long des façades sur rue du lot, ou d'après la vue de Maps. Sur les aires d'autoroute (8), l'entrée est la bretelle, qui relève du sens de circulation (Maps).
+- **Bornes privées (34 valides) : l'IRVE ne départage pas.** Toutes les stations sont déclarées « Accès libre ». Les 10 échecs du pin sont presque tous en « 24/7 », comme les réussites. Le gabarit est rarement renseigné, et de façon hétérogène. Horaires et restrictions IRVE ne sont pas des indices de pin raté. Ils restent une information à afficher, sans être garantis.
+
+Conséquence pour C8 : avec ces données, la règle comparative ne peut pas dépasser le gain actuel de 1 à 2 sites sans de nouvelles variables, venues des arrivées de Maps ou de nouveaux candidats. C8 n'est donc pas à consommer maintenant.

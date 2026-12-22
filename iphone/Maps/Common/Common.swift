@@ -8,7 +8,7 @@ final class AppConstants: NSObject {
   // The last 5% are left for validating and registering files, including applying diffs.
   static let maxProgress: Float = 0.95
   static let openStreetMapURL = "https://www.openstreetmap.org/"
-  static let contactEmail = "contact@volt.hexoria.fr"
+  static let contactEmail = "contact@hexoria.fr"
   static let siteURL = "https://volt.hexoria.fr/"
 }
 

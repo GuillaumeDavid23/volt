@@ -153,14 +153,16 @@ Ce sont deux choix distincts du profil, et distincts entre eux. Vous pouvez part
 |---|---|
 | Stabilité | Plantages et erreurs (erreur, pile d'appels, dernières lignes du journal), fluidité, mémoire, batterie du téléphone, modèle, version d'Android |
 | Navigation | Durée d'une recherche, nombre de caractères, rang du résultat choisi, nouveaux calculs d'itinéraire. **Jamais les mots tapés** |
-| Énergie | Trajets (distance, durée, vitesse, altitude), véhicule et motorisation, consommation prévue et constatée, mesures OBD2 |
+| Énergie | Trajets (distance, durée, vitesse, altitude), véhicule (identifiant tiré au sort, motorisation, carburant), consommation prévue et constatée, mesures OBD2. Aucune immatriculation |
 | Traces détaillées | La position pendant le guidage, précise. Les 500 premiers et derniers mètres de chaque trajet et les alentours de Domicile et Travail sont masqués avant l'envoi |
 
 Une position ne part qu'avec « Traces détaillées ». Ne sont jamais envoyés : vos lieux enregistrés, vos recherches, les adresses, les identifiants Bluetooth, le numéro d'identification du véhicule (VIN) ni l'immatriculation.
 
 **Signalements.** Vous pouvez écrire un signalement. Y joindre la position, la destination ou une capture d'écran est un choix séparé, case par case.
 
-**Pseudonymisation.** Les mesures sont rattachées à un identifiant de téléphone, pas à votre nom. Si vous avez un profil, Hexoria peut relier ces mesures à votre pseudo : elles sont **pseudonymisées, pas anonymes**. <mark data-validate>Une fiche par pseudo dans le tableau de bord d'Hexoria (trajets 30 jours, sans carte ni position ni adresse, chaque consultation journalisée) ne sera ouverte qu'avec un nouveau texte de consentement : à décrire ici à ce moment-là.</mark>
+**Pseudonymisation et fiche de suivi.** Les mesures sont rattachées à un identifiant de téléphone tiré au sort, pas à votre nom. Si vous avez un profil, elles sont rattachées à votre pseudo, ou au nom donné à l'inscription au programme : elles sont **pseudonymisées, pas anonymes**. Si vous l'acceptez dans le texte de consentement (version 2), l'équipe VoltNav peut ouvrir une fiche à votre nom de profil, avec vos véhicules, vos trajets (jour, distance, durée, énergie), les erreurs et la qualité de la recherche. Cette fiche ne contient ni carte ni position. Chaque ouverture d'une fiche est inscrite dans un journal gardé un an. Un accord donné sur un texte plus ancien n'ouvre pas de fiche : la question vous est reposée.
+
+**Positions.** Si vous choisissez « Traces détaillées », des positions sont bien envoyées au serveur et y restent 30 jours, même si elles n'apparaissent pas dans la fiche.
 
 **Rien ne part sans votre choix.** Créer un profil ou rejoindre le programme n'ouvre aucun droit d'envoi : le téléphone ne le demande qu'au moment où vous choisissez un premier type de mesures.
 
@@ -186,6 +188,7 @@ Les versions de test installées hors de Google Play peuvent recevoir leurs mise
 | Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
 | Signalements écrits | 12 mois. Captures jointes : 90 jours après la clôture du signalement. |
 | Copies de secours du serveur des profils | 14 jours. <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark> |
+| Journal des ouvertures de fiches de suivi | 1 an. |
 | Liste des suppressions (identifiants tirés au sort et dates, sans nom) | 60 jours. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître des données supprimées. |
 | Rapports que vous envoyez vous-même à Hexoria par e-mail | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. |
 | Correspondance avec Hexoria | 3 ans après le dernier échange. |

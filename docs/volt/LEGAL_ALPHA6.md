@@ -66,11 +66,14 @@ Attendus du fil Application : la liste par variante et une capture réseau réel
 Fil Application (gm7j0x c078f312) : plus aucun serveur Organic Maps (c9ec27da) ; nouveaux flux vers volt.hexoria.fr seulement : traffic/traffic-FR.json + fichier nommé (5 min en guidage, si trafic allumé), packs/fuel/fuel-prices-FR.json (≤ 1/h, véhicule à carburant). Aucune position, destination ni identifiant ; Authorization du testeur sur la version privée seulement. Capture réseau par variante : campagne commune. Relevé de production : audit_retention.sh prêt, demande root = accord de Guillaume.
 Déjà décidé : les cartes se téléchargent sans compte, sans invitation et sans télémétrie ; le serveur ne voit que l'adresse IP, pour la limite de débit.
 
-## 7. Points à trancher par Guillaume
+## 7. Décisions de Guillaume (22/12, 21h23 Paris)
 
-- L'âge minimal pour le profil et la télémétrie (brouillon : 15 ans).
-- La clause de suspension d'un profil dans les CGU (§2 bis).
-- Le service d'identification par immatriculation, s'il y en a un (partage à déclarer).
-- La fiche par pseudo dans le tableau de bord : elle demande un nouveau texte de consentement avant d'ouvrir.
+- Âge minimal de 15 ans pour le profil ; navigation sans compte pour tous.
+- Télémétrie facultative, avec un consentement distinct des CGU.
+- Suspension possible pour fraude, abus des API, attaque ou violation grave des CGU. Elle ne coupe ni la navigation hors ligne ni les droits RGPD, et elle prévoit une notification et une contestation. **À implémenter et vérifier** : notification dans l'app et le serveur, et maintien de la suppression des données pour un profil suspendu.
+- Les trois actions restent distinctes.
+- Publication seulement quand les fonctions sont opérationnelles et vérifiées côté serveur et app.
+- Toujours ouvert : le service d'identification par immatriculation (aucun en Alpha 6) et la fiche par testeur (consentement v2, a9892810).
+
 - Volontaire sans profil : suppression depuis l'app seulement (clé du téléphone) ; par e-mail impossible à relier ; mesures 30 j, accès 365 j sans usage (IDENTITY §6).
 - S'inscrire ou rejoindre n'ouvre aucun droit d'envoi : demandé au premier niveau choisi.

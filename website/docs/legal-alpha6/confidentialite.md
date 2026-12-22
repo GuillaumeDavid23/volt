@@ -229,7 +229,7 @@ Toutes les connexions de l'application se font en HTTPS : la configuration rése
 
 ## 17. Mineurs
 
-VoltNav est une application d'aide à la conduite automobile, destinée aux conducteurs. L'âge n'est pas demandé. Le profil et la télémétrie volontaire ne s'adressent pas aux mineurs de moins de 15 ans <mark data-validate>(âge à confirmer par Guillaume)</mark>.
+VoltNav est une application d'aide à la conduite automobile, destinée aux conducteurs. L'âge n'est pas demandé. Le profil et la télémétrie volontaire sont réservés aux personnes de 15 ans ou plus. La navigation sans compte reste ouverte à tous.
 
 ## 18. Modifications
 

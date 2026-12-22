@@ -35,7 +35,13 @@ Hexoria peut suspendre ou arrêter une version de test à tout moment. L'accès 
 
 **Programme de testeurs.** Il se rejoint sur invitation. Il donne accès à des versions en avance et à des missions d'essai facultatives. Les versions de test sont soumises à la section 2. Vous pouvez quitter le programme à tout moment ; Hexoria peut y mettre fin, pour vous ou pour tous, à tout moment.
 
-**Fin.** Vous pouvez supprimer votre profil à tout moment, depuis l'application ou sans elle ([Supprimer vos données](/suppression-donnees)). Hexoria peut suspendre ou supprimer un profil en cas d'usage contraire à ces conditions, après vous en avoir informé quand c'est possible. <mark data-validate>Clause de suspension à valider par Guillaume.</mark>
+**Âge.** Le profil et la télémétrie volontaire sont réservés aux personnes de 15 ans ou plus. La navigation sans compte est ouverte à tous.
+
+**Consentement distinct.** Accepter ces conditions ne vaut pas accord pour la télémétrie : elle se choisit à part, et se retire à tout moment.
+
+**Fin.** Vous pouvez à tout moment supprimer la télémétrie, quitter le programme de testeurs ou supprimer votre profil : ce sont trois gestes distincts, depuis l'application ou sans elle ([Supprimer vos données](/suppression-donnees)).
+
+**Suspension.** Hexoria peut suspendre un profil en cas de fraude, d'abus des services en ligne de VoltNav (par exemple des requêtes automatisées en masse), d'attaque informatique ou de violation grave de ces conditions. La suspension vous est notifiée avec son motif, dans l'application ou à l'adresse e-mail du profil si vous en avez donné une. Vous pouvez la contester en écrivant à contact@hexoria.fr ; Hexoria réexamine la décision et vous répond. Une suspension ne coupe ni la navigation, ni les cartes déjà téléchargées, ni l'usage hors ligne, et ne vous empêche pas d'exercer vos droits sur vos données, y compris leur suppression. <mark data-validate>Notification de suspension : à vérifier dans l'app et le serveur.</mark>
 
 ## 3. Navigation et sécurité routière
 

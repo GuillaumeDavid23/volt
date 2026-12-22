@@ -93,6 +93,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=${{ matrix.arch }} COMPILER_INDEX_STORE_ENABLE=NO \
+            VOLT_EXCLUDED_SOURCES=${{ matrix.arch == 'x86_64' && 'blake3_neon.c' || '' }} \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
           grep -E '(^|[^-])(error|fatal error):|Undefined symbols|ld: |BUILD (SUCCEEDED|FAILED)' \

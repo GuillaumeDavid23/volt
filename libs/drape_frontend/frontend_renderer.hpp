@@ -3,6 +3,7 @@
 #include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/base_renderer.hpp"
 #include "drape_frontend/drape_api_renderer.hpp"
+#include "drape_frontend/follow_frame_rate.hpp"
 #include "drape_frontend/frame_values.hpp"
 #include "drape_frontend/gps_track_renderer.hpp"
 #include "drape_frontend/gui/layer_render.hpp"
@@ -473,6 +474,7 @@ private:
     static uint32_t constexpr kMaxInactiveFrames = 2;
   };
   FrameData m_frameData;
+  FollowFrameRate m_followFrameRate;
 
 #ifdef DEBUG
   bool m_isTeardowned;

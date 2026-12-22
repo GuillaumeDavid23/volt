@@ -55,6 +55,7 @@ float constexpr kIsometryAngle = static_cast<float>(math::pi) * 76.0f / 180.0f;
 double constexpr kVSyncInterval = 0.06;
 // Metal/Vulkan rendering is fast, so we can decrease sync inverval.
 double constexpr kVSyncIntervalMetalVulkan = 0.03;
+double constexpr kMinMessagesTime = 0.004;
 
 std::string const kTransitBackgroundColor = "TransitBackground";
 
@@ -2017,9 +2018,16 @@ void FrontendRenderer::RenderFrame()
   }
   else
   {
-    auto const syncInverval = (m_apiVersion == dp::ApiVersion::Metal || m_apiVersion == dp::ApiVersion::Vulkan)
-                                ? kVSyncIntervalMetalVulkan
-                                : kVSyncInterval;
+    bool const isFollowing = m_myPositionController->IsRouteFollowingActive();
+    auto syncInverval = (m_apiVersion == dp::ApiVersion::Metal || m_apiVersion == dp::ApiVersion::Vulkan)
+                          ? kVSyncIntervalMetalVulkan
+                          : kVSyncInterval;
+    // Messages must leave time to present this frame, but a slow frame still leaves some time to load tiles.
+    if (isFollowing)
+    {
+      syncInverval = std::min(syncInverval, std::max(0.75 * m_followFrameRate.GetFrameTime(),
+                                                     m_frameData.m_timer.ElapsedSeconds() + kMinMessagesTime));
+    }
 
     double availableTime;
     do
@@ -2044,12 +2052,12 @@ void FrontendRenderer::RenderFrame()
 #endif
 
   // Limit fps in following mode.
-  double constexpr kFrameTime = 1.0 / 30.0;
-  auto const ft = m_frameData.m_timer.ElapsedSeconds();
-  if (!canSuspend && ft < kFrameTime && m_myPositionController->IsRouteFollowingActive())
+  if (!canSuspend && m_myPositionController->IsRouteFollowingActive())
   {
-    auto const ms = static_cast<uint32_t>((kFrameTime - ft) * 1000);
-    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+    auto const workTime = m_frameData.m_timer.ElapsedSeconds();
+    m_followFrameRate.OnFrame(workTime);
+    if (double const pause = m_followFrameRate.GetFrameTime() - workTime; pause > 0.0)
+      std::this_thread::sleep_for(std::chrono::duration<double>(pause));
   }
 
   m_frameData.m_frameTime = m_frameData.m_timer.ElapsedSeconds();

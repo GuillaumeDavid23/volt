@@ -322,8 +322,8 @@ void RuleDrawer::ProcessAreaAndPointStyle(FeatureType & f, Stylist const & s)
       m_context->GetBackgroundMode() == dp::BackgroundMode::Satellite ? m_context->GetAreaOpacity() : 1.0f;
 
   // A dark map has no sun, and a motorway shows too many buildings for too short a time.
-  bool const hasShadow =
-      is3dBuilding && !MapStyleIsDark(m_mapStyle) && areaOpacity == 1.0f && !m_context->GetMapContext().m_isFastRoad;
+  bool const hasShadow = is3dBuilding && !MapStyleIsDark(m_mapStyle) && areaOpacity == 1.0f &&
+                         m_context->GetMapContext().m_road != RoadContext::Fast;
 
   ApplyAreaFeature apply(m_applyParams, f, s.m_captionDescriptor, isBuilding, m_isMwmBorder(types),
                          areaMinHeight /* minPosZ */, areaHeight /* posZ */, hasShadow, areaOpacity);

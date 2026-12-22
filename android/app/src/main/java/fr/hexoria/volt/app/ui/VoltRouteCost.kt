@@ -285,9 +285,8 @@ object VoltRouteCost {
 
     /** In the app's language (« 4,10 € » in French), whatever the JVM default locale. */
     @JvmStatic
-    fun euros(ctx: Context, eur: Double): String =
-        NumberFormat.getCurrencyInstance(ctx.resources.configuration.locales[0])
-            .apply { currency = Currency.getInstance("EUR") }.format(eur)
+    fun euros(ctx: Context, eur: Double): String = NumberFormat.getCurrencyInstance(uiLocale(ctx))
+        .apply { currency = Currency.getInstance("EUR") }.format(eur)
 
     private const val FULL = 100.0
     private const val M_PER_KM = 1000.0

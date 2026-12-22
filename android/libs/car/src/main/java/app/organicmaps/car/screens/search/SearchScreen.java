@@ -47,6 +47,9 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   @Nullable
   private String mSearchedQuery = null;
   private long mSearchTimestamp;
+  // Volt: how many results that search gave. Until its first answer, mResults is still the list of an older text.
+  private int mResultCount = NO_ANSWER;
+  private static final int NO_ANSWER = -1;
   @NonNull
   private final Handler mHandler = new Handler(Looper.getMainLooper());
   @NonNull
@@ -128,8 +131,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     refreshWhenQuiet();
   }
 
-  /// Volt: searches the current text unless its search already runs or ended. A dictation can hide this screen, and
-  /// the host may report the text while it is hidden: the search then waits for onStart().
+  /// Volt: searches the current text unless its search already runs or found something. A dictation can hide this
+  /// screen, and the host may report the text while it is hidden: the search then waits for onStart().
   private void runSearch()
   {
     final String query = mInput.getQuery();
@@ -139,13 +142,27 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     SearchEngine.INSTANCE.cancel();
     mSearchedQuery = query;
     mSearchTimestamp = System.nanoTime();
+    mResultCount = NO_ANSWER;
 
     final MapObject location = getLocationHelper().getMyPosition();
     final boolean hasLocation = location != null;
     final double lat = hasLocation ? location.getLat() : 0;
     final double lon = hasLocation ? location.getLon() : 0;
-    VoltCarSearchDiagnostics.TRACE.searchStarted(
-        SearchEngine.INSTANCE.search(getCarContext(), query, false, mSearchTimestamp, hasLocation, lat, lon));
+    final boolean started =
+        SearchEngine.INSTANCE.search(getCarContext(), query, false, mSearchTimestamp, hasLocation, lat, lon);
+    VoltCarSearchDiagnostics.TRACE.searchStarted(started);
+    if (!started)
+      onSearchEnded();
+  }
+
+  /// Volt: without any result, the list of an older text must not stay under the new one, nor a loading indicator, and
+  /// the same words said again must search again.
+  private void onSearchEnded()
+  {
+    if (mResultCount == NO_ANSWER)
+      showResults(new SearchResult[0]);
+    if (mResultCount == 0)
+      mSearchedQuery = null;
   }
 
   private void cancelSearch()
@@ -196,9 +213,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   @Override
   public void onResultsEnd(long timestamp)
   {
-    // Volt: a search that ends without any answer must not leave the loading indicator on.
-    if (mSearchedQuery != null && timestamp == mSearchTimestamp && mResults == null)
-      showResults(new SearchResult[0]);
+    if (mSearchedQuery != null && timestamp == mSearchTimestamp)
+      onSearchEnded();
   }
 
   private void showResults(@NonNull SearchResult[] results)
@@ -209,6 +225,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     for (int i = 0; i < resultsSize; i++)
       builder.addItem(createResultItem(results[i], i));
     mResults = builder.build();
+    mResultCount = results.length;
     refreshWhenQuiet();
   }
 

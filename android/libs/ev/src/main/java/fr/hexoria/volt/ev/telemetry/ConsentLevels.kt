@@ -15,6 +15,12 @@ enum class ConsentLevel(val id: String) {
 
     /** Positions during guidance. A separate agreement: [TraceGuard] still hides the ends of trips. */
     TRACE("trace"),
+
+    /**
+     * Extracts of trips kept a year on the private server to check each new energy model. Sends nothing more: it only
+     * lets what [ENERGY] sends be kept longer, so it needs [ENERGY].
+     */
+    CORPUS("corpus"),
     ;
 
     companion object {
@@ -30,7 +36,7 @@ object ConsentLevels {
     /** Raise when the wording or the content of a level changes: the tester is asked again. */
     const val TEXT_VERSION = 2
 
-    private val ANY = ConsentLevel.entries.toSet()
+    private val ANY = ConsentLevel.entries.toSet() - ConsentLevel.CORPUS
     private val TECH = setOf(ConsentLevel.TECH)
     private val NAV = setOf(ConsentLevel.NAV)
     private val ENERGY = setOf(ConsentLevel.ENERGY)
@@ -77,7 +83,24 @@ object ConsentLevels {
                 "soc_source", "driven_observed_kwh", "driven_predicted_kwh", "obd_paired",
                 "vehicle_id", "powertrain", "fuel",
                 "fuel_pred_l", "fuel_start_l", "fuel_end_l", "fuel_used_l", "fuel_source",
+                "speed_mps", "alt_m", "accel_mps2", "temp_c", "soc_pred_end_pct",
             ).associateWith { ConsentLevel.ENERGY }
+
+    /**
+     * What a record that several levels may send (`session_start`, `trip_start`, `gps`...) says whichever of them was
+     * chosen. A field of such a record found neither here nor in [FIELDS] is not sent: nobody was told about it.
+     */
+    val SHARED: Set<String> = setOf(
+        "app_version", "version_code", "commit", "build_type", "flavor", "package", "emulator", "install",
+        "crash_reports", "engine_version", "consent_version", "location", "reason", "sampled_out",
+        "overflowed", "rejected", "dropped_full", "bytes_sent", "requests", "cpu_ms", "pending_kb",
+        "period_s", "trip", "distance_m", "duration_ms", "remaining_m", "ended_by", "prediction_comparable",
+        "resumed_from", "map_version", "car_screen", "nav",
+    )
+
+    /** [chosen] without what cannot stand alone. */
+    fun coherent(chosen: Set<ConsentLevel>): Set<ConsentLevel> =
+        if (ConsentLevel.ENERGY in chosen) chosen else chosen - ConsentLevel.CORPUS
 
     /** The tester's choice for the telemetry server; [erase] also deletes what the levels taken back sent. */
     fun choice(levels: Set<ConsentLevel>, atMs: Long, erase: Boolean): String = Json.write(
@@ -93,8 +116,11 @@ object ConsentLevels {
 
     /** [fields] without what [levels] do not cover; null when the whole record must not exist. */
     fun keep(type: String, fields: Map<String, Any?>, levels: Set<ConsentLevel>): Map<String, Any?>? {
-        if (TYPES[type].orEmpty().none { it in levels }) return null
-        return fields.filterKeys { k -> FIELDS[k].let { it == null || it in levels } }
+        val senders = TYPES[type].orEmpty()
+        if (senders.none { it in levels }) return null
+        return fields.filterKeys { k ->
+            FIELDS[k]?.let { it in levels } ?: (senders.size == 1 || k in SHARED)
+        }
     }
 
     /** A record waiting on disk, under the new [levels] after one was withdrawn; null = delete it. */

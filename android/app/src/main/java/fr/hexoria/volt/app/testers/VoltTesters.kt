@@ -78,8 +78,8 @@ object VoltTesters {
         TesterClient.Installation(TesterStore(context).installId, BuildConfig.VERSION_CODE, "android")
 
     /** Exchanges an invitation for this phone's own access. Blocking. */
-    fun enroll(context: Context, code: String, name: String, email: String?): TesterReply {
-        val reply = client.enroll(code, name, email, installation(context))
+    fun enroll(context: Context, code: String, name: String, email: String?, age15: Boolean): TesterReply {
+        val reply = client.enroll(code, name, email, age15, installation(context))
         val access = (reply as? TesterReply.Ok)?.let { TesterClient.access(it.value) }
         if (reply is TesterReply.Ok && access == null) return TesterReply.Unreachable
         access?.let { save(context, it) }
@@ -127,6 +127,7 @@ object VoltTesters {
         store.profile = profile
         store.user = user
         store.lastSyncMs = System.currentTimeMillis()
+        VoltSuspension.tell(context, user?.suspension)
     }
 
     // ---- consent ---------------------------------------------------------------------------------------------------
@@ -186,7 +187,14 @@ object VoltTesters {
         return reply is TesterReply.Ok && flush(context)
     }
 
+    /** Contests the suspension of this user. Blocking. */
+    fun appeal(context: Context, message: String): TesterReply =
+        call(context) { login, key -> appeal(login, key, message) }
+            .also { reply -> ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.let { keep(context, it) } }
+
     private fun flush(context: Context): Boolean {
+        // Suspended: the reports wait on the phone, and a withdrawal still reaches the telemetry.
+        if (TesterStore(context).user?.suspension != null) return VoltTelemetryHost.sendChoice(context)
         val reports = outbox(context).flush { body -> call(context) { login, key -> report(login, key, body) } }
         return openTelemetry(context) && VoltTelemetryHost.sendChoice(context) && reports
     }

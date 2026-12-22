@@ -211,7 +211,10 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - 🟡 Numéros de maison retirés de la carte, sauf dans la rue de destination à l'approche d'une adresse précise (images de rendu PC)
 - 🟡 Contenu de la carte selon la vitesse, le type de route, la proximité de la destination et la motorisation (tests C++, images de rendu PC)
 - 🟡 Événements routiers sur la carte : confirmés, non confirmés, prévus, périmés (tests C++, images de rendu PC ; JNI jamais compilé ni essayé sur téléphone)
-- 🟡 Style de conduite allégé ; trois variantes jour et nuit : Clarté, Graphite, Nature (choix de Guillaume attendu)
+- 🟡 Trois thèmes de carte sélectionnables, jour et nuit : Clarté (par défaut, choisie par Guillaume le 22/12), Graphite et Nature ([MAP_THEMES.md](MAP_THEMES.md)) ; réglage sur le téléphone (tests JVM et C++, images de rendu PC), à ajouter dans Android Auto et iOS par leurs chantiers
+- 🟡 Itinéraire toujours dessiné au-dessus des bâtiments, qui sont plus bas et plus pâles autour d'un itinéraire (images de rendu PC)
+- 🟡 Caméra : zoom selon la vitesse et la prochaine manœuvre, inclinaison conservée sur autoroute (tests C++ ; jamais essayé sur téléphone)
+- 🟡 Pictogrammes VoltNav par famille de lieux, couleurs du trafic séparées de celles des routes
 - 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
@@ -264,6 +267,7 @@ A4-0 (registre de capacités, provenance calculée, profil service 01 standard e
 | Comportement de la jauge appris par véhicule, corpus permanent de cinq trajets jugé sur quatre mesures ([étude](reviews/BATTERIE_PAR_VEHICULE.md)) | développé, tests JVM et rejeu ; une seule voiture réelle ; **non essayé en voiture** |
 | Thermiques et hybrides : consommation en litres, réservoir, autonomie, arrêts carburant, apprentissage par véhicule | développé, tests JVM ; écrans vérifiés par captures sur ordinateur ; **aucun véhicule réel** |
 | Rentabilité d'un détour carburant : litres achetés, carburant et temps du détour, sortie d'une autoroute à péage signalée (prix du péage **inconnu, non compté**) | développé, tests JVM et Robolectric ; **jamais essayé sur téléphone ni en voiture** |
+| Stations de supermarché et enseignes préférées, suivies seulement si l’enseigne est assez sûre, jamais au prix d’un long détour ; automate 24 h/24 et enseigne à confirmer signalés | développé, tests JVM et Robolectric ; **jamais essayé sur téléphone ni en voiture** ; attend le nouveau fichier des enseignes |
 | Rejeu privé des trajets réels (`tools/volt/energy_bench`) | essayé sur cinq trajets électriques ; service de prêt des testeurs **non déployé** ; aucun trajet essence, diesel ou hybride |
 | Itinéraire économique selon le véhicule | développé, tests JVM ; sur [six trajets types](reviews/ITINERAIRE_ECONOMIQUE_6CAS.md) il garde toujours l'itinéraire recommandé ; **non essayé en route** |
 | OBD2 standard (niveau, débit, type de carburant) pour les voitures sans batterie | développé, simulateur ; **aucune voiture réelle** |

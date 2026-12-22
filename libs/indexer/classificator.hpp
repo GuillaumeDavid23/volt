@@ -272,3 +272,4 @@ Classificator & classif();
 // Accessor for a specific style's tree, for the loader and tile readers that must not observe a
 // concurrent style switch.
 Classificator & classif(MapStyle mapStyle);
+Classificator & classif(MapStyle mapStyle, MapTheme theme);

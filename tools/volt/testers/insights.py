@@ -51,11 +51,11 @@ def overview(store, telemetry):
     now = store.clock()
     testers, devices = store.testers(), []
     for t in testers:
-        devices += [d for d in t["devices"] if not d["revoked_ms"] and not t["disabled_ms"]]
+        devices += [d for d in t["devices"] if not d["revoked_ms"] and not t["suspended_ms"]]
     health = telemetry.read(HEALTH)
     reports = store.reports()
     return {
-        "testers": sum(1 for t in testers if not t["disabled_ms"]),
+        "testers": sum(1 for t in testers if not t["suspended_ms"]),
         "devices": len(devices),
         "active_7d": sum(1 for d in devices if (d["last_seen_ms"] or 0) > now - 7 * DAY_MS),
         "invitations_open": sum(1 for i in store.invitations()
@@ -92,7 +92,7 @@ def profiles(store, telemetry):
     for p in store.sharing_phones():
         phones.setdefault(p["tester"], []).append(p)
     sheets = _sheets(telemetry, [p["telemetry_client"] for ps in phones.values() for p in ps])
-    testers = [t for t in store.testers() if not t["disabled_ms"]]
+    testers = [t for t in store.testers() if not t["suspended_ms"]]
     rows = [p for p in (_person(t, phones.get(t["id"], []), sheets or {}) for t in testers) if p]
     return {"telemetry": sheets is not None, "rows": rows, "others": len(testers) - len(rows)}
 
@@ -115,8 +115,8 @@ def profile(store, telemetry, tid):
 def releases(store, telemetry):
     health = {h["version_code"]: h for h in telemetry.read(HEALTH) or []}
     installed = Counter(d["version_code"] for t in store.testers() for d in t["devices"]
-                        if not d["revoked_ms"] and not t["disabled_ms"])
-    active = [store.device(d["id"]) for t in store.testers() for d in t["devices"] if not d["revoked_ms"] and not t["disabled_ms"]]
+                        if not d["revoked_ms"] and not t["suspended_ms"])
+    active = [store.device(d["id"]) for t in store.testers() for d in t["devices"] if not d["revoked_ms"] and not t["suspended_ms"]]
     codes = sorted({r["version_code"] for r in store.releases()} | set(health), reverse=True)
     out = []
     for i, vc in enumerate(codes):

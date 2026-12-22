@@ -18,6 +18,7 @@ import analysis  # noqa: E402
 import base64  # noqa: E402
 import shutil  # noqa: E402
 import demo_data  # noqa: E402
+import store  # noqa: E402
 import tombstone  # noqa: E402
 from server import Api, Limiter, make_handler  # noqa: E402
 from store import DAY_MS, Store, now_ms  # noqa: E402
@@ -453,6 +454,33 @@ class TripsAndCrashReportsTest(ServerBase):
         body, _ = self.crash_body("exit-20261217-171102-CRASH_NATIVE")
         body["reports"][0]["tombstone_gz_b64"] = "not base64!"
         self.assertEqual(self.call("POST", "/v1/crash-reports", self.dev_token, body)[1]["rejected"], 1)
+
+
+class ConsentTableTest(ServerBase):
+    def test_whatever_is_chosen_a_field_needs_its_own_level(self):
+        fields = {k: 1 for k in [*store.FIELD_LEVEL, *store.SHARED, "a_new_field"]}
+        names = ("tech", "nav", "energy", "trace")
+        for bits in range(16):
+            chosen = [n for i, n in enumerate(names) if bits >> i & 1]
+            for etype in ("session_start", "trip_start", "gps"):
+                want = {k for k, lv in store.FIELD_LEVEL.items() if lv in chosen} | store.SHARED
+                got = store.keep_consented(etype, fields, chosen)
+                self.assertEqual(want if set(store.TYPE_LEVELS[etype]) & set(chosen) else None, got and set(got), (etype, chosen))
+
+    def test_traces_alone_hold_neither_speed_nor_altitude(self):
+        cid, _ = self.store.add_client("phone", "device", made_by="x")
+        self.store.set_consents(cid, {"levels": ["trace", "energy"], "t": 1, "text_version": 2})
+        fix = {"lat": 49.12345, "lon": 2.12345, "speed_mps": 20.5, "alt_m": 80.0, "accel_mps2": 0.1, "nav": True}
+
+        def send(seq):
+            e = {"id": "s:%d" % seq, "sid": "s", "seq": seq, "t": store.now_ms(), "type": "gps", "f": fix}
+            self.assertEqual(1, self.store.ingest(cid, {"schema": 1, "events": [e]})["accepted"])
+
+        send(1)
+        self.store.set_consents(cid, {"levels": ["trace"], "t": 2, "text_version": 2, "erase": True})
+        send(2)
+        for r in self.store.db().execute("SELECT f FROM events"):
+            self.assertEqual({"lat", "lon", "nav"}, set(json.loads(r["f"])))
 
 
 class TombstoneTest(unittest.TestCase):

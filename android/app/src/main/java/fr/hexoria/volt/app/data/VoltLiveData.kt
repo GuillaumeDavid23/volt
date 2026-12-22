@@ -26,6 +26,7 @@ object VoltLiveData {
     enum class Feed(val indexPath: String, internal val etagKey: String, internal val shaKey: String) {
         TRAFFIC("traffic/traffic-FR.json", "volt_live_traffic_etag", "volt_live_traffic_sha"),
         FUEL("packs/fuel/fuel-prices-FR.json", "volt_live_fuel_etag", "volt_live_fuel_sha"),
+        FUEL_BRANDS("packs/fuel/fuel-brands-osm-FR.json", "volt_live_fuel_brands_etag", "volt_live_fuel_brands_sha"),
     }
 
     sealed interface Outcome {
@@ -57,8 +58,8 @@ object VoltLiveData {
     }
 
     /**
-     * Fuel prices at most once an hour, and only when the selected vehicle burns fuel: an electric car never
-     * downloads them. [done] runs on the worker thread.
+     * Fuel prices, then their OpenStreetMap brands, at most once an hour, and only when the selected vehicle burns
+     * fuel: an electric car never downloads them. [done] runs on the worker thread: Updated when either changed.
      */
     fun refreshFuelIfDue(context: Context, done: (Outcome) -> Unit = {}) {
         val app = context.applicationContext
@@ -68,7 +69,11 @@ object VoltLiveData {
         if (now - prefs.getLong(KEY_FUEL_CHECKED, 0L) < FUEL_EVERY_MS) return
         prefs.edit { putLong(KEY_FUEL_CHECKED, now) }
         worker.execute {
-            val outcome = refresh(app, Feed.FUEL)
+            val prices = refresh(app, Feed.FUEL)
+            // OpenStreetMap brands (weekly on the server, unchanged most hours): prices still work without them,
+            // and new brands alone are reported as an update so the screens read them.
+            val brands = if (prices !is Outcome.Failed) refresh(app, Feed.FUEL_BRANDS) else null
+            val outcome = if (prices is Outcome.Unchanged && brands is Outcome.Updated) brands else prices
             // No network when the app started: not an hour without prices.
             if (outcome is Outcome.Failed) prefs.edit { putLong(KEY_FUEL_CHECKED, now - FUEL_EVERY_MS + FUEL_RETRY_MS) }
             done(outcome)
@@ -89,6 +94,7 @@ object VoltLiveData {
             val code = c.responseCode
             if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
                 c.disconnect()
+                if (forgetIfMissing(app, feed)) return refresh(app, feed)
                 if (feed == Feed.TRAFFIC && traffic == null) loadTraffic(app, null)
                 return Outcome.Unchanged
             }
@@ -112,6 +118,17 @@ object VoltLiveData {
         } catch (e: Exception) {
             Outcome.Failed(e.javaClass.simpleName)
         }
+    }
+
+    /** Same index, but the file behind it is gone or unreadable: true once forgotten, to ask again unconditionally. */
+    private fun forgetIfMissing(context: Context, feed: Feed): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (installed(context, feed) || prefs.getString(feed.etagKey, null) == null) return false
+        prefs.edit {
+            remove(feed.etagKey)
+            remove(feed.shaKey)
+        }
+        return true
     }
 
     private fun download(context: Context, feed: Feed, name: String, sha256: String, auth: String?) {
@@ -141,11 +158,14 @@ object VoltLiveData {
     private fun installed(context: Context, feed: Feed) = when (feed) {
         Feed.TRAFFIC -> trafficFile(context).isFile
         Feed.FUEL -> fuelCache(context).load("FR") != null
+        Feed.FUEL_BRANDS -> fuelCache(context).loadBrands("FR") != null
     }
 
     private fun install(context: Context, feed: Feed, input: InputStream, sha256: String) {
         when (feed) {
             Feed.FUEL -> fuelCache(context).install("FR", input, sha256)
+
+            Feed.FUEL_BRANDS -> fuelCache(context).installBrands("FR", input, sha256)
 
             Feed.TRAFFIC -> {
                 val bytes = read(input, MAX_TRAFFIC_BYTES)

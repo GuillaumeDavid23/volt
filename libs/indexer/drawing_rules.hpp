@@ -134,6 +134,7 @@ RulesHolder & GetCurrentRules();
 // Accessor for a specific style's holder, for the loader and tile readers that must not observe a
 // concurrent style switch.
 RulesHolder & GetRules(MapStyle mapStyle);
+RulesHolder & GetRules(MapStyle mapStyle, MapTheme theme);
 
 // Decodes mapStyle's drawing-rules file (a valid WritableDir override if present, else the bundled
 // one). The family file holds all variants; pass the result to RulesHolder::LoadFromFormat per

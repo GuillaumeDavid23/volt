@@ -107,19 +107,18 @@ internal object VoltFuelStopsDialog {
     private fun prefs(ctx: Context, prices: FuelPrices, onChange: () -> Unit) {
         val p = VoltFuelStops.prefs(ctx)
         val form = column(ctx)
-        val brands = prices.stations.mapNotNull { it.probableBrand }.groupingBy { it }.eachCount()
+        val brands = prices.stations.mapNotNull { it.brand }.groupingBy { it }.eachCount()
             .entries.sortedByDescending { it.value }.take(BRANDS).map { it.key }
         val preferred = p.preferredBrands.toMutableSet()
         val avoided = p.avoidedBrands.toMutableSet()
         form.addView(brandsButton(ctx, R.string.volt_fuel_brands_preferred, brands, preferred))
         form.addView(brandsButton(ctx, R.string.volt_fuel_brands_avoided, brands, avoided))
+        val supermarkets = checkBox(ctx, R.string.volt_fuel_supermarkets, p.supermarkets)
+        // Nothing to prefer while the file does not say which stations they are.
+        if (p.supermarkets || prices.stations.any { it.supermarket == true }) form.addView(supermarkets)
         val detour = numberField(form, R.string.volt_fuel_max_detour, p.maxDetourMin)
         val liters = numberField(form, R.string.volt_fuel_usual_liters, p.liters)
-        val e10 = MaterialCheckBox(ctx).apply {
-            setText(R.string.volt_fuel_accepts_e10)
-            isChecked = p.acceptsE10
-            buttonTintList = ContextCompat.getColorStateList(ctx, R.color.volt_brand)
-        }
+        val e10 = checkBox(ctx, R.string.volt_fuel_accepts_e10, p.acceptsE10)
         form.addView(e10)
         val rank = RadioGroup(ctx)
         RefuelRank.entries.forEach { r ->
@@ -148,12 +147,19 @@ internal object VoltFuelStopsDialog {
                         liters = liters.positive(),
                         rank = chosen ?: p.rank,
                         acceptsE10 = e10.isChecked,
+                        supermarkets = supermarkets.isChecked,
                     ),
                 )
                 onChange()
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun checkBox(ctx: Context, label: Int, checked: Boolean) = MaterialCheckBox(ctx).apply {
+        setText(label)
+        isChecked = checked
+        buttonTintList = ContextCompat.getColorStateList(ctx, R.color.volt_brand)
     }
 
     private fun label(rank: RefuelRank) = when (rank) {

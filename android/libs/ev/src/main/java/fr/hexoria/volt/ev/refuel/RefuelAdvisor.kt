@@ -19,7 +19,9 @@ data class PumpPrice(val eurPerLiter: Double, val atS: Long, val fresh: Boolean 
  * in [prices]: unknown is never cheap.
  * @param oldPrices declared too long ago to be compared: shown with their date only.
  * @param open at the time the car gets there; null when its hours are unknown.
- * @param brand probable only: a preference may follow it, no promise may.
+ * @param brand never a certainty; [brandSure] when sure enough for a preference to follow it.
+ * @param supermarket null when unknown.
+ * @param cardPump24h fuel by card at any hour: [open] then holds whatever the shop's hours, which may be over.
  * @param tollUnknown reaching it means leaving a tolled motorway and coming back: that toll may differ and VoltNav has
  * no price for it. Said to the driver, never counted as free.
  */
@@ -38,6 +40,9 @@ data class FuelStop(
     val lon: Double = 0.0,
     val accessToConfirm: Boolean = false,
     val tollUnknown: Boolean = false,
+    val brandSure: Boolean = true,
+    val supermarket: Boolean? = null,
+    val cardPump24h: Boolean = false,
 )
 
 /** What the driver prefers; all of it gives way when the tank may run dry. */
@@ -50,6 +55,8 @@ data class RefuelPrefs(
     val rank: RefuelRank = RefuelRank.RECOMMENDED,
     /** The driver accepts E10 in a car set to SP95 or SP98. */
     val acceptsE10: Boolean = false,
+    /** Supermarket stations count like a preferred brand. */
+    val supermarkets: Boolean = false,
 )
 
 enum class RefuelRank {
@@ -93,7 +100,7 @@ object RefuelAdvisor {
     /** A price two days old may have moved, a toll may come on top: the saving must be larger. VoltNav's choice. */
     const val MIN_SAVING_UNSURE_EUR = 2.0
 
-    /** What a station of a preferred brand is worth to the driver, in the ranking only, never in the saving shown. */
+    /** What a preferred brand or a supermarket is worth to the driver: in the ranking, never in the saving shown. */
     private const val BRAND_EUR = 1.5
 
     /** Detours this close are the same to a driver. */
@@ -220,9 +227,12 @@ object RefuelAdvisor {
     /** [money] with the driver's time and taste; last without a price. */
     private fun total(c: RefuelChoice, r: Request): Double {
         val price = c.price ?: return Double.MAX_VALUE
-        val taste = if (isIn(c.stop.brand, r.prefs.preferredBrands)) BRAND_EUR else 0.0
+        val taste = if (isLiked(c.stop, r.prefs)) BRAND_EUR else 0.0
         return money(c.stop, price, r) + c.stop.detourS / max(1.0, r.secondsPerEuro) - taste
     }
+
+    private fun isLiked(s: FuelStop, p: RefuelPrefs) =
+        s.brandSure && (isIn(s.brand, p.preferredBrands) || (p.supermarkets && s.supermarket == true))
 
     private fun isIn(brand: String?, brands: Set<String>) =
         brand != null && brands.any { it.equals(brand, ignoreCase = true) }

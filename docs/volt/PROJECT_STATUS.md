@@ -1,11 +1,58 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « État au 22/12 soir » fait foi.
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « Convergence Alpha 6 » fait foi.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
 Niveaux de validation utilisés partout : **D** développé · **T** tests automatiques (JVM / Robolectric) · **S** simulé (données simulées) · **E** testé sur émulateur · **A** testé sur téléphone (S26 Ultra) · **V** validé en voiture · **AA** validé dans Android Auto.
 
+
+## Convergence Alpha 6 (fait foi, mise à jour à chaque fusion)
+
+Branche d'intégration unique : **`claude/project-thread-gm7j0x`** (PR 69, brouillon, jamais vers `main` sans accord). Tête : voir
+`git log -1` de la branche. Plus de nouveau chantier sans accord de Guillaume (22/12) ; les chantiers engagés se terminent.
+
+Niveaux, colonne par colonne : **Codé** · **Intégré** (dans gm7j0x) · **Compilé** (APK/AAB Android ou app iOS) · **Ordi**
+(tests automatiques ou banc) · **Émul.** (émulateur, DHU pour Android Auto) · **Tél.** (S26) · **Voiture**. Une fonction
+n'est jamais « validée » sur ses seuls tests automatiques.
+
+| Chantier | Codé | Intégré | Compilé | Ordi | Émul. | Tél. | Voiture | Blocage / reste avant livraison |
+|---|---|---|---|---|---|---|---|---|
+| Énergie : jauge par voiture, autonomie, arrivée, recharge en route, destination et retour, itinéraire économique, catalogue 3 819 voitures | oui | oui (PR 83, 87, 90) | APK debug à refaire | oui ; rejeu e-208 sur 5 trajets | non | non | non | campagne ; trajets e-208 batterie froide et tiède ; OBD2 de bout en bout |
+| Thermiques et hybrides : litres, réservoir, arrêts carburant, coût du détour, supermarchés, enseignes | oui | oui | APK debug à refaire | oui (OBD2 essence/diesel : simulateur seulement) | non | non | non | aucun vrai véhicule thermique essayé ; prix et enseignes servis par le VPS (non déployé) |
+| Prix des carburants (collecte, format, cache, âge, enseignes OSM) | oui | oui (Places 0003-0007, 6287a902) | non | oui | non | non | — | collecte serveur horaire + enseignes hebdomadaires : accord de Guillaume |
+| Trafic Bison Futé B + C + DIR : relais, fichier national, bandeau, carte, AA, sens | oui | oui | APK debug à refaire | oui (relais : flux ouvert réel 284 événements ; 10 tests) | non | non | non | **relais non en service : accord écrit de Guillaume** ; droit de rediffusion en version publique à confirmer dans la licence signée ; calcul parallèle sur graphe (Cartes) engagé |
+| Carte : fluidité 60 i/s, palettes, 3D, contexte, événements routiers, zoom sans saut | oui | oui (PR 80, 86) | JNI jamais compilé NDK avant la campagne | tests C++ et rendus sur PC | non | non | non | dernier lot (thèmes, caméra, densité) à venir ; 14 points `reviews/CARTE_ALPHA6.md` §9 ; chaleur et batterie au téléphone seulement |
+| Android Auto : dictée micro AA, véhicule et batterie, carburant, questions, événements routiers, itinéraire gardé | oui | oui (PR 79, 81, 82) | non | JVM seulement | non (DHU à faire) | non | non | dictée validée seulement en voiture ; CAR_FUEL à retirer de la version Play |
+| Testeurs, profil, télémétrie volontaire, corpus privé, 15 ans, suspension | oui | oui (PR 77, 85, 89) | AAB de contrôle seulement | oui (97 tests serveur) | non | non | — | service testeurs non déployé (`/testeurs/api` 404) ; images à reconstruire : accord |
+| Premier démarrage (5 écrans) | étapes communes seulement | `ev/onboarding` | — | oui | — | — | — | écrans Android à écrire après retour de Guillaume sur les maquettes ; ne bloque pas le premier test interne |
+| Indépendance d'Organic Maps : serveurs, World/WorldCoasts/frontières à nous, relief retiré, licences | oui | oui (c9ec27da, PR 85, 2e51acff) | APK googlePlaytest x86_64 (PC) : contenu vérifié | `independence_check` OK | non | non | — | capture réseau de l'APK et de l'AAB réels ; liens `omaps.app`, OAuth OSM et Kayak dans `private.h` avant public |
+| Cartes France seule 261223 (89 régions 261220 + nos World) | oui | `data/volt-france/` | — | validate 0 problème, banc 13/13, `check_release` OK | rendu non vu | non | — | **publication VPS + accès sans mot de passe à `/maps/261223/` et `/maps/LICENSE.txt` : accord écrit** |
+| Infrastructure cartes (pays sans nouvelle version, paire `countries.json` + frontières) | C++ (1ad268d1, corrigé NDK 8b5b3a82) | partiel | — | tests natifs | — | — | — | JNI, VoltDataManager, `/play/catalog.json` : après le premier test interne |
+| Belgique, Luxembourg | non commencé | — | — | — | — | — | — | engagé par Cartes, hors première distribution |
+| Recherche Places (packs, transaction, règle cœur/couche) | oui | oui (0001-0002) | Alpha 5 seulement | bancs | Alpha 5 seulement | — | — | banc de bout en bout R1-R6 + AVD à mesurer dans la campagne |
+| iPhone | module commun + app | PR 78, 84 ; PR 88 ouverte | Release arm64 non signée (avant nos cartes) | 1 110 tests natifs (Linux) | jamais démarrée | non | — | compte Apple (dépense, Guillaume) ; ne bloque pas Android |
+| Site et textes juridiques | oui | PR 75 ouverte | e2e 170/170 | — | — | — | — | politique en ligne fausse pour la version Play ; `/testeurs-confidentialite` et `/suppression-donnees` 404 ; mise en ligne avec le service testeurs (accord) ; Kbis/RNE |
+
+### Ordre de fusion restant
+1. Dernier lot du fil Carte (thèmes), dès son commit. 2. PR 75 site, après reprise de la tête gm7j0x (le site se déploie à part).
+3. PR 88 iPhone en dernier (aucun effet Android). PR 76 (outils Places serveur) et PR 70 (outils cartes) : outils seulement,
+rien dans l'APK, après la campagne. PR 50 (licences B/C), 59, 68, 71 : historiques ; 59 et 71 déjà contenus, 50 et 68 à
+vérifier avant toute fermeture (aucune fermeture sans récupération).
+
+### Accords écrits de Guillaume en attente
+- Dépôt 261223 sur le VPS (réinstaller `voltmaps_vps.py` et `voltmaps-ssh-gate` ad1b5709), accès sans mot de passe limité à `/maps/261223/` et `/maps/LICENSE.txt`.
+- Relais Bison Futé avec identifiants (conteneur dédié).
+- Clé jetable sur le PC pour signer l'APK googlePlaytest d'essai (émulateur seulement, puis supprimée).
+- Service testeurs + site à jour (même bascule), collecte des carburants, puis clé K2, signature et console Play.
+
+### Campagne commune (après la dernière fusion, une seule APK)
+APK debug arm64 + x86_64 et googlePlaytest x86_64 depuis la même tête, puis émulateur → DHU → S26 → voiture : scénarios de
+`ALPHA6_PLAN.md` §5, `CARTE_ALPHA6.md` §9, `ANDROID_AUTO.md` « Protocole d'essai », 5 scénarios carburant (énergie),
+6 vérifications prix/enseignes (Places), 6 points googlePlaytest et §7 bis (testeurs), capture réseau, banc recherche
+R1-R6. Points connus : `VoltTelemetryTest.crashIsWrittenSynchronouslyWithBreadcrumbs` instable (1 échec sur 3, code de
+télémétrie non modifié) ; lint : desugaring de `libs/ev`, `UpdateInstaller` (permission), RestrictedApi et autres
+erreurs préexistantes ; contrôle natif NDK à ajouter avant fusion quand `libs/` change.
 
 ## État au 22/12 soir (Alpha 6)
 

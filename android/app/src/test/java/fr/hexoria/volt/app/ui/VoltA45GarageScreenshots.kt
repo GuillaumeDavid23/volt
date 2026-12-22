@@ -98,6 +98,7 @@ class VoltA45GarageScreenshots {
 
                     override fun set(value: String) = Unit
                 },
+                FakeMapTheme(),
             )
             VoltSettingsCards.install(this)
             listView.scrollToPosition((listView.adapter?.itemCount ?: 1) - 1)

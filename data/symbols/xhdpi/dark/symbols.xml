@@ -503,21 +503,21 @@
   <symbol minX="1320" maxY="652" name="chemist-m" minY="612" maxX="1360"/>
   <symbol minX="1360" maxY="652" name="cheese-m" minY="612" maxX="1400"/>
   <symbol minX="1400" maxY="652" name="charity_shop-m" minY="612" maxX="1440"/>
-  <symbol minX="1440" maxY="652" name="charging-station-m" minY="612" maxX="1480"/>
-  <symbol minX="1480" maxY="652" name="cemetery-m" minY="612" maxX="1520"/>
-  <symbol minX="1520" maxY="652" name="cave-m" minY="612" maxX="1560"/>
-  <symbol minX="1560" maxY="652" name="caterer-m" minY="612" maxX="1600"/>
-  <symbol minX="1600" maxY="652" name="casino-m" minY="612" maxX="1640"/>
-  <symbol minX="1640" maxY="652" name="carpenter-m" minY="612" maxX="1680"/>
-  <symbol minX="1680" maxY="652" name="caravan_site-m" minY="612" maxX="1720"/>
-  <symbol minX="1720" maxY="652" name="caravan-shop-m" minY="612" maxX="1760"/>
-  <symbol minX="1760" maxY="652" name="car_shop-m" minY="612" maxX="1800"/>
-  <symbol minX="1800" maxY="652" name="car_sharing-m" minY="612" maxX="1840"/>
-  <symbol minX="1840" maxY="652" name="car-wash-m" minY="612" maxX="1880"/>
-  <symbol minX="1880" maxY="652" name="car-repair-m" minY="612" maxX="1920"/>
-  <symbol minX="1920" maxY="652" name="car-part-m" minY="612" maxX="1960"/>
-  <symbol minX="1960" maxY="652" name="cannon-m" minY="612" maxX="2000"/>
-  <symbol minX="2000" maxY="652" name="campsite-m" minY="612" maxX="2040"/>
+  <symbol minX="1440" maxY="652" name="charging-station-m" minY="612" maxX="1478"/>
+  <symbol minX="1478" maxY="652" name="cemetery-m" minY="612" maxX="1518"/>
+  <symbol minX="1518" maxY="652" name="cave-m" minY="612" maxX="1558"/>
+  <symbol minX="1558" maxY="652" name="caterer-m" minY="612" maxX="1598"/>
+  <symbol minX="1598" maxY="652" name="casino-m" minY="612" maxX="1638"/>
+  <symbol minX="1638" maxY="652" name="carpenter-m" minY="612" maxX="1678"/>
+  <symbol minX="1678" maxY="652" name="caravan_site-m" minY="612" maxX="1718"/>
+  <symbol minX="1718" maxY="652" name="caravan-shop-m" minY="612" maxX="1758"/>
+  <symbol minX="1758" maxY="652" name="car_shop-m" minY="612" maxX="1798"/>
+  <symbol minX="1798" maxY="652" name="car_sharing-m" minY="612" maxX="1838"/>
+  <symbol minX="1838" maxY="652" name="car-wash-m" minY="612" maxX="1878"/>
+  <symbol minX="1878" maxY="652" name="car-repair-m" minY="612" maxX="1918"/>
+  <symbol minX="1918" maxY="652" name="car-part-m" minY="612" maxX="1958"/>
+  <symbol minX="1958" maxY="652" name="cannon-m" minY="612" maxX="1998"/>
+  <symbol minX="1998" maxY="652" name="campsite-m" minY="612" maxX="2038"/>
   <symbol minX="0" maxY="692" name="cafe-m" minY="652" maxX="40"/>
   <symbol minX="40" maxY="692" name="cable-car-m" minY="652" maxX="80"/>
   <symbol minX="80" maxY="692" name="butcher-m" minY="652" maxX="120"/>
@@ -786,36 +786,36 @@
   <symbol minX="1018" maxY="824" name="college-s" minY="796" maxX="1046"/>
   <symbol minX="1046" maxY="824" name="city_gate-s" minY="796" maxX="1074"/>
   <symbol minX="1074" maxY="824" name="christian-s" minY="796" maxX="1102"/>
-  <symbol minX="1102" maxY="824" name="charging-station-s" minY="796" maxX="1130"/>
-  <symbol minX="1130" maxY="824" name="cave-s" minY="796" maxX="1158"/>
-  <symbol minX="1158" maxY="824" name="caravan_site-s" minY="796" maxX="1186"/>
-  <symbol minX="1186" maxY="824" name="car-repair-s" minY="796" maxX="1214"/>
-  <symbol minX="1214" maxY="824" name="campsite-s" minY="796" maxX="1242"/>
-  <symbol minX="1242" maxY="824" name="cable-car-s" minY="796" maxX="1270"/>
-  <symbol minX="1270" maxY="824" name="bus-s" minY="796" maxX="1298"/>
-  <symbol minX="1298" maxY="824" name="buddhist-s" minY="796" maxX="1326"/>
-  <symbol minX="1326" maxY="824" name="bcontrol-s" minY="796" maxX="1354"/>
-  <symbol minX="1354" maxY="824" name="alpine_hut-s" minY="796" maxX="1382"/>
-  <symbol minX="1382" maxY="824" name="airport-s" minY="796" maxX="1410"/>
-  <symbol minX="1410" maxY="822" name="transit_tram-m" minY="796" maxX="1436"/>
-  <symbol minX="1436" maxY="822" name="transit_train-s" minY="796" maxX="1456"/>
-  <symbol minX="1456" maxY="822" name="transit_subway-m" minY="796" maxX="1482"/>
-  <symbol minX="1482" maxY="822" name="transit_monorail-m" minY="796" maxX="1504"/>
-  <symbol minX="1504" maxY="822" name="transit_bus-m" minY="796" maxX="1530"/>
-  <symbol minX="1530" maxY="822" name="subway-sendai-m" minY="796" maxX="1570"/>
-  <symbol minX="1570" maxY="822" name="subway-sanfrancisco-s" minY="796" maxX="1610"/>
-  <symbol minX="1610" maxY="822" name="subway-sanfrancisco-m" minY="796" maxX="1650"/>
-  <symbol minX="1650" maxY="822" name="subway-paris-s" minY="796" maxX="1676"/>
-  <symbol minX="1676" maxY="822" name="subway-novosibirsk-s" minY="796" maxX="1714"/>
-  <symbol minX="1714" maxY="822" name="subway-novosibirsk-m" minY="796" maxX="1754"/>
-  <symbol minX="1754" maxY="822" name="subway-moscow-s" minY="796" maxX="1780"/>
-  <symbol minX="1780" maxY="822" name="subway-madrid-s" minY="796" maxX="1816"/>
-  <symbol minX="1816" maxY="822" name="subway-lyon-s" minY="796" maxX="1848"/>
-  <symbol minX="1848" maxY="822" name="subway-kryvyirih-s" minY="796" maxX="1882"/>
-  <symbol minX="1882" maxY="822" name="subway-kiev-m" minY="796" maxX="1920"/>
-  <symbol minX="1920" maxY="822" name="subway-kharkiv-s" minY="796" maxX="1960"/>
-  <symbol minX="1960" maxY="822" name="subway-hongkong-s" minY="796" maxX="1988"/>
-  <symbol minX="1988" maxY="822" name="subway-fukuoka-m" minY="796" maxX="2028"/>
+  <symbol minX="1102" maxY="824" name="charging-station-s" minY="796" maxX="1128"/>
+  <symbol minX="1128" maxY="824" name="cave-s" minY="796" maxX="1156"/>
+  <symbol minX="1156" maxY="824" name="caravan_site-s" minY="796" maxX="1184"/>
+  <symbol minX="1184" maxY="824" name="car-repair-s" minY="796" maxX="1212"/>
+  <symbol minX="1212" maxY="824" name="campsite-s" minY="796" maxX="1240"/>
+  <symbol minX="1240" maxY="824" name="cable-car-s" minY="796" maxX="1268"/>
+  <symbol minX="1268" maxY="824" name="bus-s" minY="796" maxX="1296"/>
+  <symbol minX="1296" maxY="824" name="buddhist-s" minY="796" maxX="1324"/>
+  <symbol minX="1324" maxY="824" name="bcontrol-s" minY="796" maxX="1352"/>
+  <symbol minX="1352" maxY="824" name="alpine_hut-s" minY="796" maxX="1380"/>
+  <symbol minX="1380" maxY="824" name="airport-s" minY="796" maxX="1408"/>
+  <symbol minX="1408" maxY="822" name="transit_tram-m" minY="796" maxX="1434"/>
+  <symbol minX="1434" maxY="822" name="transit_train-s" minY="796" maxX="1454"/>
+  <symbol minX="1454" maxY="822" name="transit_subway-m" minY="796" maxX="1480"/>
+  <symbol minX="1480" maxY="822" name="transit_monorail-m" minY="796" maxX="1502"/>
+  <symbol minX="1502" maxY="822" name="transit_bus-m" minY="796" maxX="1528"/>
+  <symbol minX="1528" maxY="822" name="subway-sendai-m" minY="796" maxX="1568"/>
+  <symbol minX="1568" maxY="822" name="subway-sanfrancisco-s" minY="796" maxX="1608"/>
+  <symbol minX="1608" maxY="822" name="subway-sanfrancisco-m" minY="796" maxX="1648"/>
+  <symbol minX="1648" maxY="822" name="subway-paris-s" minY="796" maxX="1674"/>
+  <symbol minX="1674" maxY="822" name="subway-novosibirsk-s" minY="796" maxX="1712"/>
+  <symbol minX="1712" maxY="822" name="subway-novosibirsk-m" minY="796" maxX="1752"/>
+  <symbol minX="1752" maxY="822" name="subway-moscow-s" minY="796" maxX="1778"/>
+  <symbol minX="1778" maxY="822" name="subway-madrid-s" minY="796" maxX="1814"/>
+  <symbol minX="1814" maxY="822" name="subway-lyon-s" minY="796" maxX="1846"/>
+  <symbol minX="1846" maxY="822" name="subway-kryvyirih-s" minY="796" maxX="1880"/>
+  <symbol minX="1880" maxY="822" name="subway-kiev-m" minY="796" maxX="1918"/>
+  <symbol minX="1918" maxY="822" name="subway-kharkiv-s" minY="796" maxX="1958"/>
+  <symbol minX="1958" maxY="822" name="subway-hongkong-s" minY="796" maxX="1986"/>
+  <symbol minX="1986" maxY="822" name="subway-fukuoka-m" minY="796" maxX="2026"/>
   <symbol minX="0" maxY="850" name="subway-bucharest-s" minY="824" maxX="38"/>
   <symbol minX="38" maxY="850" name="subway-brussel-s" minY="824" maxX="78"/>
   <symbol minX="78" maxY="850" name="subway-barcelona-s" minY="824" maxX="114"/>

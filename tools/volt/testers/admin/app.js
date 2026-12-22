@@ -289,7 +289,7 @@ const pages = {
 };
 const PLATFORM = { android: 'Android', ios: 'iPhone' };
 const POWER = { ELECTRIC: 'Électrique', PETROL: 'Essence', DIESEL: 'Diesel', HYBRID: 'Hybride', PLUG_IN_HYBRID: 'Hybride rechargeable' };
-const LEVEL = { tech: 'Stabilité', nav: 'Navigation', energy: 'Énergie', trace: 'Traces' };
+const LEVEL = { tech: 'Stabilité', nav: 'Navigation', energy: 'Énergie', trace: 'Traces', corpus: 'Trajets d’essai' };
 const PROBLEM = { crash: 'Plantage', app_exit: 'Arrêt anormal', error: 'Erreur', download_error: 'Téléchargement', gfx_error: 'Affichage' };
 const ENDED = { arrived: 'Arrivé', cancelled: 'Interrompu' };
 const FILTERS = [
@@ -338,17 +338,35 @@ async function sheet(id) {
 
 const NAV = { overview: 'Ensemble', testers: 'Testeurs', profiles: 'Fiches', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', equipment: 'Appareils', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
 
+const REASONS = [['fraud', 'Fraude'], ['api_abuse', 'Abus des API'], ['attack', 'Attaque informatique'], ['terms', 'Violation grave des CGU']];
+
+function suspend(t) {
+  ask('Suspendre ' + t.name + ' ?', [
+    h('p', null, 'Les versions privées, les signalements et les missions s\'arrêtent. La navigation, les cartes et les droits sur ses données restent. La personne est prévenue dans l\'application et peut contester.'),
+    field('reason', 'Motif', REASONS, 'terms'),
+    field('message', 'Faits reprochés, tels que la personne les lira', { tag: 'textarea', rows: 4, maxlength: 1000, required: true }),
+  ], 'Suspendre', async (v) => { await api('testers/' + t.id + '/suspend', v); toast('Accès suspendu.'); });
+}
+
+function answerAppeal(t) {
+  ask('Contestation de ' + t.name, [
+    h('p', null, 'Suspendu pour : ' + Object.fromEntries(REASONS)[t.suspend_reason] + '. ' + t.suspend_text), h('blockquote', null, t.appeal_text),
+    field('message', 'Réponse, lue par la personne', { tag: 'textarea', rows: 4, maxlength: 1000, required: true }, t.appeal_answer || ''),
+  ], 'Répondre', async (v) => { await api('testers/' + t.id + '/answer', v); toast('Réponse enregistrée.'); });
+}
+
 function testerCard(t) {
   const change = (body, done) => act(() => api('testers/' + t.id, body), done);
   return h('article', { class: 'card stack' },
-    h('div', { class: 'row' }, h('h3', null, t.name), t.disabled_ms && tag('Suspendu', 'bad'), tag(t.grp), tag(channel(t.channel))),
+    h('div', { class: 'row' }, h('h3', null, t.name), t.suspended_ms && tag(t.appeal_ms && !t.appeal_answer ? 'Suspendu, contestation à lire' : 'Suspendu', 'bad'), tag(t.grp), tag(channel(t.channel))),
     t.devices.map((d) => h('div', { class: 'row small' },
       h('span', null, d.revoked_ms ? 'Téléphone révoqué' : 'Version ' + (d.version_code || 'inconnue') + ', vu ' + (d.last_seen_ms ? 'le ' + day(d.last_seen_ms) : 'jamais')),
       !d.revoked_ms && h('button', { class: 'danger', onclick: act(() => api('devices/' + encodeURIComponent(d.id) + '/revoke', {}), 'Téléphone révoqué.') }, 'Révoquer'))),
     h('div', { class: 'row' },
       h('button', { onclick: () => invite(t) }, 'Nouveau téléphone'),
       h('button', { onclick: () => ask('Groupe et canal de ' + t.name, [field('group', 'Groupe', { maxlength: 40, required: true }, t.grp), field('channel', 'Canal', CHANNELS, t.channel)], 'Enregistrer', async (v) => { await api('testers/' + t.id, v); }) }, 'Modifier'),
-      h('button', { onclick: change({ disabled: !t.disabled_ms }, t.disabled_ms ? 'Accès rétabli.' : 'Accès suspendu.') }, t.disabled_ms ? 'Rétablir' : 'Suspendre'),
+      t.suspended_ms ? h('button', { onclick: act(() => api('testers/' + t.id + '/lift', {}), 'Suspension levée.') }, 'Lever la suspension') : h('button', { onclick: () => suspend(t) }, 'Suspendre'),
+      t.appeal_ms && h('button', { onclick: () => answerAppeal(t) }, t.appeal_answer ? 'Modifier la réponse' : 'Répondre'),
       h('button', { class: 'danger', onclick: () => sure('Supprimer ' + t.name + ' ?', 'Son compte, ses téléphones, ses signalements et toute la télémétrie de ses téléphones seront effacés. C\'est définitif.', 'Tout supprimer', () => api('testers/' + t.id, null, 'DELETE'), 'Testeur supprimé.') }, 'Supprimer')));
 }
 

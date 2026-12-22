@@ -42,7 +42,8 @@ public class HelpScreen extends BaseMapScreen
   public void onCreate(@NonNull LifecycleOwner owner)
   {
     super.onCreate(owner);
-    mCarData.start();
+    if (VoltCarDataProbe.isAvailable(getCarContext()))
+      mCarData.start();
   }
 
   @Override
@@ -94,11 +95,14 @@ public class HelpScreen extends BaseMapScreen
     builder.addItem(createVersionInfo());
     builder.addItem(createDataVersionInfo());
     // Volt: what the car reports through Android Auto, to check on a road test whether it exposes its battery.
-    builder.addItem(new Row.Builder()
-                        .setTitle(getCarContext().getString(R.string.volt_car_data_title))
-                        .addText(mCarData.modelText())
-                        .addText(mCarData.energyText())
-                        .build());
+    if (VoltCarDataProbe.isAvailable(getCarContext()))
+    {
+      builder.addItem(new Row.Builder()
+                          .setTitle(getCarContext().getString(R.string.volt_car_data_title))
+                          .addText(mCarData.modelText())
+                          .addText(mCarData.energyText())
+                          .build());
+    }
     // Volt: how far the last car search went, to tell a dictation Android Auto never delivered from an empty search.
     builder.addItem(new Row.Builder()
                         .setTitle(getCarContext().getString(R.string.volt_car_search_diag_title))

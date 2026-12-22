@@ -36,6 +36,24 @@ Ce que ces chiffres montrent :
 - **Les bornes rapides sont plus nombreuses que les stations-service sur l'A1**, mais il s'agit souvent de plusieurs stations IRVE sur une même aire. Il faut les regrouper par aire avant d'annoncer quoi que ce soit.
 - **La couverture OSM des aires est incomplète** : une seule aire de services cartographiée sur un sens de l'A16. Les services déclarés dans le flux carburants (toilettes, restauration) la complètent, avec leur source affichée.
 
+### 2 bis. Écarts par sens de circulation, avec l'accès calculé par Maps (22/12)
+
+Script : `bench/route_alerts_gaps_by_side.py`. Entrée : l'accès par sens de Maps (`maps-pilot/guidage/acces_par_sens_A16_A1_A26.tsv`, cartes 261218, document commun §7.1). Un arrêt compte pour un sens seulement si Maps l'a classé « direct » (détour d'au plus 2 min) ou « court » (au plus 6 min) depuis une chaussée de ce sens. Résultats : `alertes-trajet/ecarts_par_sens_A16_A1_A26.json`.
+
+| Axe, sens (km) | Carburant : stations (écart max, km) | Dont « direct » | Bornes CCS ≥ 150 kW | Dont « direct » | Toilettes |
+|---|---|---|---|---|---|
+| A16, sens 1 (313) | 11 (86) | 4 (95) | 12 (86) | 1 | 9 (61) |
+| A16, sens 2 (313) | 9 (86) | 3 (37) | 13 (86) | 1 | 8 (62) |
+| A1, sens 1 (210) | 14 (75) | 7 (129) | 17 (73) | 6 (94) | 21 (62) |
+| A1, sens 2 (210) | 14 (75) | 7 (96) | 23 (73) | 7 (94) | 23 (62) |
+| A26, sens 1 (249) | 4 (35) | 4 (35) | 4 (32) | 3 (35) | 7 (35) |
+| A26, sens 2 (248) | 4 (35) | 4 (35) | 5 (32) | 4 (35) | 12 (23) |
+
+- **Avec l'accès routier, l'A16 redevient symétrique** : 11 et 9 stations, contre 2 et 8 par la géométrie seule. Les chiffres du §2 sur le côté de la route sont donc à remplacer par ceux-ci.
+- **Sur l'A16, presque toutes les bornes rapides sont « courtes » : on y accède par une sortie.** Une seule est « directe » dans chaque sens. Une alerte « dernière borne rapide » doit donc annoncer le détour, et non une aire.
+- **L'écart sans arrêt est plus grand que la géométrie ne le laissait croire** : environ 75 km sur l'A1 et 86 km sur l'A16, toutes sorties courtes comprises. Si l'on ne garde que les arrêts « directs », il atteint 95 à 129 km.
+- **Limites** : l'A26 n'est couverte qu'en partie, parce que l'Aisne est hors des cartes du cloud et que 104 arrêts n'ont pas été calculés dans un sens. 86 arrêts n'ont aucune chaussée à moins de 800 m du centre de leur groupe. C'est un diagnostic routier sur les cartes 261218, pas une vérification sur le terrain.
+
 ## 3. Architecture proposée
 
 1. **Données (Places, hors ligne).** Un index « lieux de trajet » par pays, dérivé des packs, de l'ordre de 2 à 4 Mo compressés pour la France (estimation à mesurer). Chaque objet est un arrêt possible, avec un regroupement par aire. Pour chaque arrêt :
@@ -69,4 +87,4 @@ Ce que ces chiffres montrent :
 
 1. Regrouper par aire les stations carburant et IRVE et les emprises OSM, sur le corpus autoroutes v1, puis mesurer les doublons et les aires vides.
 2. Mesurer la couverture des flux IRVE dynamiques sur les aires des Hauts-de-France : part des points de charge avec un état et fraîcheur de cet état.
-3. Recommencer §2 avec les côtés de Maps à la place de la géométrie.
+3. ~~Recommencer §2 avec les côtés de Maps~~ : fait, voir §2 bis. À étendre aux cartes du PC pour l'A26 et l'Aisne.

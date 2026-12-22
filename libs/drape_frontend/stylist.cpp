@@ -152,6 +152,9 @@ void CaptionDescription::Init(FeatureType & f, int8_t deviceLang, int zoomLevel,
       m_mainText.clear();
       m_mainTextLang = StringUtf8Multilang::kUnsupportedLanguageCode;
     }
+    // Volt: the numbers are only read above, to hide the names that repeat them. The map never shows them; the search
+    // and the place page take them from the feature.
+    m_houseNumberText.clear();
   }
 }
 

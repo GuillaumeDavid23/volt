@@ -8,12 +8,15 @@
 #include "indexer/feature_visibility.hpp"
 #include "indexer/map_object.hpp"
 #include "indexer/map_style_reader.hpp"
+#include "indexer/scales.hpp"
 
 #include "drape/hatching_decl.hpp"
 
 #include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <string>
+#include <vector>
 
 namespace
 {
@@ -80,6 +83,27 @@ void TestSameRules(df::Stylist const & actual, df::Stylist const & expected)
   TEST(std::equal(actual.m_lineRules.begin(), actual.m_lineRules.end(), expected.m_lineRules.begin(),
                   expected.m_lineRules.end()),
        ());
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_NoHouseNumbers)
+{
+  auto const & cl = classif();
+  for (auto const style : kStyles)
+  {
+    GetStyleReader().SetCurrentStyle(style);
+    for (auto const & path : std::vector<std::vector<std::string>>{{"building", "address"}, {"building"}, {"shop"}})
+    {
+      SampleFeature object(cl.GetTypeByPath(path), feature::GeomType::Point);
+      auto feature = FeatureType::CreateFromMapObject(object);
+      TEST_EQUAL(feature->GetHouseNumber(), "12", ());
+      for (uint8_t zoom = 16; zoom <= scales::GetUpperStyleScale(); ++zoom)
+      {
+        df::Stylist const stylist(*feature, zoom, StringUtf8Multilang::kEnglishCode, style);
+        TEST(stylist.m_houseNumberRule == nullptr, (style, zoom));
+        TEST(!stylist.m_captionDescriptor.IsHouseNumberExists(), (style, zoom));
+      }
+    }
+  }
 }
 
 UNIT_TEST(Stylist_IsHatching)

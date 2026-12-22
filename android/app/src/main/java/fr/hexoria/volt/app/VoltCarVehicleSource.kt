@@ -13,6 +13,7 @@ import fr.hexoria.volt.ev.cost.Money
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
 import fr.hexoria.volt.ev.garage.Sourced
 import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The phone's garage and battery level for the Android Auto vehicle screen: same data, same words. */
@@ -52,7 +53,7 @@ class VoltCarVehicleSource(private val context: Context) : VoltCarVehicle.Source
         @VisibleForTesting
         internal fun fuelLines(context: Context, level: Sourced<Double>?, outlook: TripEnergyOutlook?): List<String> {
             val left = level?.let {
-                val liters = NumberFormat.getNumberInstance(context.resources.configuration.locales[0])
+                val liters = NumberFormat.getNumberInstance(Locale.getDefault())
                     .apply { maximumFractionDigits = 0 }.format(it.value)
                 val origin = context.getString(VoltGarageFragment.provenanceLabel(it.provenance))
                 context.getString(R.string.volt_car_fuel_level, liters, origin)

@@ -101,7 +101,7 @@ public final class VoltCarVoice
   /// Stops listening without any search.
   public void cancel()
   {
-    if (mAttempt != null)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && mAttempt != null)
       mAttempt.finish();
   }
 

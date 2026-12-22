@@ -55,8 +55,9 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
   approbation de Guillaume. Il est le seul à voir les secrets : clé App Store Connect (`.p8`), son identifiant, l'émetteur.
 - Signature gérée par Apple avec cette clé (`-allowProvisioningUpdates`), donc pas de certificat dans le dépôt.
 - Numéro de version commun avec Android (`tools/unix/version.sh`), symboles de plantage (`dSYM`) gardés avec chaque version.
-- Avant la première signature : remplacer l'identifiant `app.organicmaps`, l'équipe `9Z6432XD7L`, le domaine `omaps.app` et
-  le conteneur iCloud d'Organic Maps, retirer CarPlay des droits tant qu'Apple ne l'a pas accordé.
+- Identité posée : nom VoltNav, identifiant `fr.hexoria.volt` (comme Android), icône et logo VoltNav. L'équipe Apple, le domaine
+  `omaps.app`, iCloud, les notifications et CarPlay d'Organic Maps sont retirés des droits : chacun revient quand le compte
+  Apple de VoltNav l'a obtenu. Sans iCloud, les favoris restent sur l'iPhone.
 
 ## 4. TestFlight
 
@@ -92,10 +93,11 @@ Pour les proches : testeurs externes avec un lien, sans leur ouvrir le compte Ap
 ## 7. Première Alpha iPhone : ordre
 
 1. Compilation et démarrage dans le simulateur.
-2. Identité VoltNav (nom, icône, couleurs, liens) et retrait de l'éditeur OpenStreetMap, comme sur Android.
+2. Identité VoltNav : nom, identifiant et icône faits ; restent les couleurs, les textes et liens « Organic Maps », et le retrait de l'éditeur OpenStreetMap, comme sur Android.
 3. Cartes et packs VoltNav (catalogue signé, identifiant testeur) à la place des serveurs d'Organic Maps.
-4. Véhicule, batterie saisie à la main, arrivée estimée sur l'itinéraire.
-5. Bornes et arrêts de recharge.
+4. Véhicule et énergie selon la motorisation : batterie, ou carburant (litres, coût, autonomie). Jamais de batterie ni de recharge
+   pour un thermique, sur l'iPhone comme dans CarPlay. Niveau saisi à la main, arrivée estimée sur l'itinéraire.
+5. Bornes et arrêts de recharge, ou stations-service.
 6. Télémétrie facultative et inscription (contrat du fil testeurs, PR 77).
 7. TestFlight.
 

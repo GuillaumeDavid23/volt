@@ -13,6 +13,10 @@ aucun coût ; clé Ed25519 « données » générée sur son PC, indépendante d
   (fil Application). Seule la clé publique circule.
 - Sauvegarde chiffrée sur le NAS : `data_key.sh backup 'Z:\voltnav-keys-sauvegarde\data-ed25519-1.pem.enc'`
   (AES-256, PBKDF2 600 000 tours, phrase de passe tapée par Guillaume et notée hors du PC).
+- Phrases de passe : lues au clavier (`/dev/tty`), demandées deux fois à la sauvegarde (12 caractères minimum),
+  transmises à openssl par l'environnement, jamais sur la ligne de commande. `backup` relit le fichier écrit et
+  vérifie qu'il redonne la même clé publique ; il refuse d'écraser un fichier existant ; `restore` ne stocke rien
+  si la phrase est fausse. Test sans Windows : `pc/data_key_test.sh`.
 - Contrôle : `data_key.sh check` (déchiffre, signe, vérifie). À faire après chaque mise à jour de Windows.
 - Récupération (nouveau PC, profil Windows recréé) : `data_key.sh restore '<sauvegarde>'` puis comparer la
   clé publique affichée à celle de l'app.

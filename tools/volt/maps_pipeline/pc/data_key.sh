@@ -11,6 +11,8 @@
 #   data_key.sh restore <windows-path> [name]  backup -> DPAPI on this PC (recovery, new PC)
 #   data_key.sh check [name]           the key decrypts and signs a test message
 # Runs in WSL; needs openssl and powershell.exe (Windows PowerShell 5.1).
+# Passphrases are read from the terminal (/dev/tty), never from a pipe or the command line, and reach openssl
+# through the environment (-pass env:). VOLT_KEY_PASS already set skips the prompt: for pc/data_key_test.sh only.
 set -euo pipefail
 umask 077
 PS="powershell.exe -NoProfile -NonInteractive -Command"
@@ -35,6 +37,24 @@ unprotect() {  # DPAPI file -> stdout (PEM), only ever into a pipe
     \$o = [Console]::OpenStandardOutput(); \$o.Write(\$b, 0, \$b.Length); \$o.Flush()" | tr -d '\r'
 }
 
+read_pass() {  # $1 prompt, $2 "confirm" -> exported VOLT_KEY_PASS (unset by the caller)
+  [ -n "${VOLT_KEY_PASS:-}" ] && { export VOLT_KEY_PASS; return; }
+  local p1 p2
+  read -rs -p "$1 " p1 < /dev/tty; echo >&2
+  if [ "${2:-}" = confirm ]; then
+    read -rs -p "Confirmer la phrase de passe : " p2 < /dev/tty; echo >&2
+    [ "$p1" = "$p2" ] || { echo "les deux phrases diffèrent, rien n'est écrit" >&2; exit 2; }
+    [ ${#p1} -ge 12 ] || { echo "phrase trop courte (12 caractères minimum), rien n'est écrit" >&2; exit 2; }
+  fi
+  export VOLT_KEY_PASS=$p1
+}
+
+ps_read() {  # Windows file -> stdout
+  $PS "\$o = [Console]::OpenStandardOutput(); \$b = [IO.File]::ReadAllBytes('$1'); \$o.Write(\$b, 0, \$b.Length)"
+}
+
+ENC="-aes-256-cbc -pbkdf2 -iter 600000"
+
 cmd=${1:-}; shift || true
 case "$cmd" in
   create)
@@ -53,15 +73,29 @@ case "$cmd" in
     echo "signed $man ($name, $(sha256sum "$man" | cut -c1-16))" ;;
   backup)
     dest=$1; name=${2:-$NAME_DEFAULT}
-    echo "Phrase de passe de la sauvegarde (à noter hors du PC) :" >&2
-    unprotect "$name" | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "pass:$(read -rs p; echo "$p")" \
+    $PS "if (Test-Path '$dest') { [Console]::Error.WriteLine('exists: $dest'); exit 3 }" \
+      || { echo "refused: $dest exists (choose another file name)" >&2; exit 3; }
+    read_pass "Phrase de passe de la sauvegarde (à noter hors du PC) :" confirm
+    # shellcheck disable=SC2086
+    unprotect "$name" | openssl enc $ENC -salt -pass env:VOLT_KEY_PASS \
       | $PS "\$f = [IO.File]::Create('$dest'); [Console]::OpenStandardInput().CopyTo(\$f); \$f.Close()"
-    echo "backup written: $dest" >&2 ;;
+    # Read the backup back: it must decrypt with this passphrase to the same key.
+    want=$(unprotect "$name" | openssl pkey -pubout)
+    # shellcheck disable=SC2086
+    got=$(ps_read "$dest" | openssl enc -d $ENC -pass env:VOLT_KEY_PASS 2> /dev/null | openssl pkey -pubout 2> /dev/null) || got=
+    unset VOLT_KEY_PASS
+    [ -n "$got" ] && [ "$got" = "$want" ] || { echo "backup check FAILED: $dest does not restore this key" >&2; exit 4; }
+    echo "backup written and checked (same public key): $dest" >&2 ;;
   restore)
     src=$1; name=${2:-$NAME_DEFAULT}
-    echo "Phrase de passe de la sauvegarde :" >&2
-    $PS "\$o = [Console]::OpenStandardOutput(); \$b = [IO.File]::ReadAllBytes('$src'); \$o.Write(\$b, 0, \$b.Length)" \
-      | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "pass:$(read -rs p; echo "$p")" | protect "$name"
+    read_pass "Phrase de passe de la sauvegarde :"
+    # The key stays in memory (never a file) and is stored only if it decrypts to a valid Ed25519 key.
+    # shellcheck disable=SC2086
+    key=$(ps_read "$src" | openssl enc -d $ENC -pass env:VOLT_KEY_PASS 2> /dev/null | openssl pkey 2> /dev/null) || key=
+    unset VOLT_KEY_PASS
+    [ -n "$key" ] || { echo "restore refused: wrong passphrase or damaged backup, nothing stored" >&2; exit 4; }
+    printf '%s\n' "$key" | protect "$name"
+    unset key
     unprotect "$name" | openssl pkey -pubout ;;
   check)
     name=${1:-$NAME_DEFAULT}

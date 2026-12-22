@@ -116,21 +116,27 @@ ClassifObject const * ClassifObject::GetObject(size_t i) const
 /////////////////////////////////////////////////////////////////////////////////////////
 namespace
 {
-Classificator & GetClassifImpl(MapStyle mapStyle)
+Classificator & GetClassifImpl(MapStyle mapStyle, MapTheme theme)
 {
-  static Classificator c[MapStyleCount];
-  return c[mapStyle];
+  // The trees of a theme are never replaced when another one is chosen, as background readers can still use them.
+  static Classificator c[kMapThemeCount][MapStyleCount];
+  return c[static_cast<size_t>(theme)][mapStyle];
 }
 }  // namespace
 
 Classificator & classif()
 {
-  return GetClassifImpl(GetStyleReader().GetCurrentStyle());
+  return classif(GetStyleReader().GetCurrentStyle());
 }
 
 Classificator & classif(MapStyle mapStyle)
 {
-  return GetClassifImpl(mapStyle);
+  return classif(mapStyle, GetStyleReader().GetCurrentTheme());
+}
+
+Classificator & classif(MapStyle mapStyle, MapTheme theme)
+{
+  return GetClassifImpl(mapStyle, theme);
 }
 
 namespace ftype

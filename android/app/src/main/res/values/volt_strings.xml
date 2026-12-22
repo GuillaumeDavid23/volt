@@ -22,6 +22,10 @@
   <!-- Navigation appearance -->
   <string name="volt_nav_appearance_title">Navigation appearance</string>
   <string name="volt_nav_appearance_summary">Vehicle icon, color and halo</string>
+  <string name="volt_map_theme_title">Map theme</string>
+  <string name="volt_map_theme_clarte">Clarté: colored main roads, balanced</string>
+  <string name="volt_map_theme_graphite">Graphite: slate tones, sober</string>
+  <string name="volt_map_theme_nature">Nature: stronger greens and water</string>
   <string name="volt_marker_style_title">Icon style</string>
   <string name="volt_marker_car">Mini car</string>
   <string name="volt_marker_arrow">Classic arrow</string>

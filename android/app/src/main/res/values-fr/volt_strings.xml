@@ -22,6 +22,10 @@
   <!-- Apparence de navigation -->
   <string name="volt_nav_appearance_title">Apparence de navigation</string>
   <string name="volt_nav_appearance_summary">Icône du véhicule, couleur et halo</string>
+  <string name="volt_map_theme_title">Thème de la carte</string>
+  <string name="volt_map_theme_clarte">Clarté : grands axes colorés, équilibré</string>
+  <string name="volt_map_theme_graphite">Graphite : tons d’ardoise, sobre</string>
+  <string name="volt_map_theme_nature">Nature : verts et eau plus marqués</string>
   <string name="volt_marker_style_title">Style de l’icône</string>
   <string name="volt_marker_car">Mini voiture</string>
   <string name="volt_marker_arrow">Flèche classique</string>

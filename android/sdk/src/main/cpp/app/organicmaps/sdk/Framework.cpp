@@ -447,6 +447,20 @@ MapStyle Framework::GetMapStyle() const
   return m_work.GetMapStyle();
 }
 
+void Framework::SetMapTheme(MapTheme theme, bool isRenderingActive)
+{
+  // Vulkan keeps its geometry and textures, see MarkMapStyle().
+  if (isRenderingActive || m_vulkanContextFactory)
+    m_work.SetMapTheme(theme);
+  else
+    m_work.MarkMapTheme(theme);
+}
+
+MapTheme Framework::GetMapTheme() const
+{
+  return m_work.GetMapTheme();
+}
+
 void Framework::Save3dMode(bool allow3d, bool allow3dBuildings)
 {
   m_work.Save3dMode(allow3d, allow3dBuildings);

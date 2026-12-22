@@ -13,6 +13,7 @@ import androidx.preference.SwitchPreferenceCompat
 import androidx.preference.TwoStatePreference
 import app.organicmaps.R
 import app.organicmaps.downloader.DownloaderActivity
+import app.organicmaps.sdk.MapTheme
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltVehicleActivity
 import org.junit.Assert.assertEquals
@@ -84,13 +85,16 @@ class SettingsInteractionTest {
         }
     }
 
-    private fun boundHub(routingProfile: VoltSettings.RoutingProfileSetting): HubFragment {
+    private fun boundHub(
+        routingProfile: VoltSettings.RoutingProfileSetting,
+        mapTheme: VoltSettings.MapThemeSetting = FakeMapTheme(),
+    ): HubFragment {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java).also {
             it.get().setTheme(R.style.MwmTheme)
         }.setup().get()
         val hub = HubFragment()
         activity.supportFragmentManager.beginTransaction().add(android.R.id.content, hub).commitNow()
-        VoltSettings.bind(hub, routingProfile)
+        VoltSettings.bind(hub, routingProfile, mapTheme)
         return hub
     }
 
@@ -120,13 +124,24 @@ class SettingsInteractionTest {
     }
 
     @Test
+    fun mapThemeIsTheOneOfTheNativeEngine() {
+        val setting = FakeMapTheme(MapTheme.Graphite)
+        val theme = boundHub(FakeRoutingProfile("fast"), setting).findPreference<ListPreference>("volt_map_theme")!!
+        assertEquals(MapTheme.entries.map { it.name }, theme.entryValues.map { it.toString() })
+        assertEquals("Graphite", theme.value)
+
+        theme.callChangeListener("Nature")
+        assertEquals(MapTheme.Nature, setting.value)
+    }
+
+    @Test
     fun voltRowsOpenTheirScreens() {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java).also {
             it.get().setTheme(R.style.MwmTheme)
         }.setup().get()
         val hub = HubFragment()
         activity.supportFragmentManager.beginTransaction().add(android.R.id.content, hub).commitNow()
-        VoltSettings.bind(hub, FakeRoutingProfile("fast"))
+        VoltSettings.bind(hub, FakeRoutingProfile("fast"), FakeMapTheme())
 
         fun target(key: String) = hub.findPreference<Preference>(key)!!.intent?.component?.className
         assertEquals(VoltVehicleActivity::class.java.name, target("volt_vehicle"))

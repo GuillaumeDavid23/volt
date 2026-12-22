@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Alpha 6: the one question at a time to the driver (VoltQuestionText), and what its answer did. -->
+  <string name="volt_a6_ask_comfort">Charge advised · %1$s%2$d %% at arrival</string>
+  <string name="volt_a6_ask_comfort_stop">Charge advised · %1$s%2$d %% at the next stop</string>
+  <string name="volt_a6_ask_risk">%1$sThe battery may not last to your destination</string>
+  <string name="volt_a6_ask_risk_stop">%1$sThe battery may not last to the next stop</string>
+  <string name="volt_a6_ask_station">%1$s in %2$s: %3$s detour, %4$s charge, then %5$d %% at arrival</string>
+  <string name="volt_a6_ask_station_stop">%1$s in %2$s: %3$s detour, %4$s charge, then %5$d %% at the next stop</string>
+  <string name="volt_a6_ask_no_station">No suitable charger known within reach on this route. Slow down and look for a charger.</string>
+  <string name="volt_a6_ask_backup">Fallback: %1$s in %2$s</string>
+  <string name="volt_a6_add_stop">Add stop</string>
+  <string name="volt_a6_go_on">Continue</string>
+  <string name="volt_a6_yes">Yes</string>
+  <string name="volt_a6_no">No</string>
+  <string name="volt_a6_do_not_know">I don’t know</string>
+  <string name="volt_a6_change_level">Change</string>
+  <string name="volt_a6_enter_level">Enter level</string>
+  <string name="volt_a6_not_charged">Not charged</string>
+  <string name="volt_a6_ask_level">Is your battery still at %1$d %%?</string>
+  <string name="volt_a6_ask_after_charge">Did you charge? What level does the dashboard show?</string>
+  <string name="volt_a6_ask_charge_there">Can you charge at %1$s?</string>
+  <string name="volt_a6_ask_charge_there_unnamed">Can you charge at your destination?</string>
+  <string name="volt_a6_say_comfort">Charge advised. Estimated arrival at %1$d percent. Charger in %2$d kilometres.</string>
+  <string name="volt_a6_say_comfort_stop">Charge advised before the next stop. Charger in %1$d kilometres.</string>
+  <string name="volt_a6_say_risk">Caution, the battery may not last. Charger in %1$d kilometres.</string>
+  <string name="volt_a6_say_risk_none">Caution, the battery may not last, and no suitable charger is known on this route.</string>
+  <string name="volt_a6_stop_added">Stop added. Your destination has not changed.</string>
+  <string name="volt_a6_stop_not_added">This stop could not be added. Your route goes on.</string>
+</resources>

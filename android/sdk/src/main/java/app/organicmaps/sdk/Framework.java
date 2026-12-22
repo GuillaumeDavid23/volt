@@ -321,6 +321,18 @@ public class Framework
   public static native double[] nativeGetRouteEnergyProfile();
 
   /**
+   * Volt (Alpha 6): adds a stop while driving. Guidance follows the present route until the one through the stop is
+   * ready (a normal route-built event), and keeps it when there is none. Main thread.
+   * @param position place of the stop among the intermediate points still ahead
+   * @return false when it cannot even be tried
+   */
+  public static native boolean nativeVoltAddStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
+                                                               double lat, double lon, int position);
+
+  /** Outcome of the last {@link #nativeVoltAddStopWhileFollowing}: 0 none, 1 building, 2 added, 3 failed. */
+  public static native int nativeVoltStopStatus();
+
+  /**
    * Volt (planner D1): asks the real road access from the active car route to charging stations given as flat
    * [lat, lon, routeM, ...]; the batch stops after budgetS. Main thread. Returns a request id, 0 without a car route.
    */

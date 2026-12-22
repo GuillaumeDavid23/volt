@@ -1763,6 +1763,22 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeAddRoutePoint(JNIEnv
   return frm()->GetRoutingManager().AddRoutePoint(std::move(data), optimize);
 }
 
+// Volt (Alpha 6): a stop added while driving, the guidance going on meanwhile.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltAddStopWhileFollowing(JNIEnv * env, jclass,
+                                                                                      jstring title, jstring subtitle,
+                                                                                      jdouble lat, jdouble lon,
+                                                                                      jint position)
+{
+  return frm()->GetRoutingManager().AddVoltStopWhileFollowing(
+      MakeRouteMarkData(env, title, subtitle, RouteMarkType::Intermediate, false /* isMyPosition */, lat, lon),
+      static_cast<size_t>(position));
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeVoltStopStatus(JNIEnv *, jclass)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().GetVoltStopStatus());
+}
+
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeContinueRouteToPoint(JNIEnv * env, jclass, jstring title,
                                                                                  jstring subtitle,
                                                                                  jboolean isMyPosition, jdouble lat,

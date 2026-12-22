@@ -241,6 +241,14 @@ Lecture seule ; liste blanche des requêtes (`Elm327.isAllowed`) ; arrêt des in
 
 A4-0 (registre de capacités, provenance calculée, profil service 01 standard en simulation) → A4-7 et A4-2 (servent directement recharge, coût et autonomie) → A4-4, A4-6, A4-11 → A4-9, A4-10, A4-14 → A4-12, A4-13 après décision sur la liste blanche et la base d'explications.
 
+## Alpha 6 : énergie et recharges
+
+| Élément | État |
+|---|---|
+| Arrivée stable au départ (retard de la jauge) et part prolongée selon le type de route ([rapport](reviews/PRECISION_ENERGIE_ALPHA6.md)) | développé, tests JVM et rejeu de 5 trajets réels ; **non essayé en voiture** |
+| Consommation et effet de la batterie froide appris séparément | développé, tests JVM ; **non essayé en voiture** |
+| Recharge proposée en route si la batterie baisse plus vite que prévu : une question (« Ajouter l'arrêt » / « Continuer »), refus respecté tant que la situation ne change pas, guidage conservé pendant le calcul | développé, tests JVM et `routing_tests` ; écran, voix et JNI compilés seulement ; **non essayé sur téléphone, en voiture ni dans Android Auto** |
+
 ## Alpha 5 (à l'étude, non développé)
 
 Demandé par Guillaume le 18/12/2026. **Pas développé dans l'Alpha 4** : études seulement. L'Alpha 4 garde le planificateur actuel (20 min perçues par arrêt, 5 arrêts sur Royan) ; ces pénalités restent dans l'objectif du choix et ne sont jamais ajoutées au temps affiché (§11.C de [`reviews/ALPHA4_GLOBAL_REVIEW.md`](reviews/ALPHA4_GLOBAL_REVIEW.md)).

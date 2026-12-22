@@ -1,7 +1,7 @@
 package app.organicmaps.widget.menu;
 
-import android.location.Location;
 import android.graphics.drawable.Drawable;
+import android.location.Location;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -132,6 +132,9 @@ public class NavMenu implements DefaultLifecycleObserver
     // Volt (Alpha 4.5): battery to the vehicle screen, « more » button, voice settings and along-route search.
     VoltNavPanelView.install(mActivity, bottomFrame, this::toggleNavMenu,
                              () -> mNavMenuListener.onTtsVoiceSettingsClicked());
+
+    // Volt (Alpha 6): the question waiting for the driver (charge to add, level to confirm).
+    fr.hexoria.volt.app.VoltQuestionCard.install(mActivity, bottomFrame);
 
     // Bottom frame buttons
     ImageView mSettings = bottomFrame.findViewById(R.id.settings);
@@ -333,6 +336,7 @@ public class NavMenu implements DefaultLifecycleObserver
   {
     mLastInfo = info;
     VoltChargeOffer.onRouteProgress(mActivity);
+    fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, info);
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
     VoltNavPanelView.bind(mBottomFrame, panel);

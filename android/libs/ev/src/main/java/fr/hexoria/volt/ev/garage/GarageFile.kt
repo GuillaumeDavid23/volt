@@ -120,6 +120,8 @@ object GarageFile {
                 append("{\"r\":").append(s.ratio).append(",\"km\":").append(s.km)
                 if (s.speedKmh.isFinite()) append(",\"v\":").append(s.speedKmh)
                 s.tempC?.takeIf { it.isFinite() }?.let { append(",\"t\":").append(it) }
+                s.energyRatio?.takeIf { it.isFinite() }?.let { append(",\"e\":").append(it) }
+                s.packTempC?.takeIf { it.isFinite() }?.let { append(",\"b\":").append(it) }
                 append(",\"wet\":").append(s.wet).append(",\"m\":").append(s.measured).append('}')
             }
             append(']')
@@ -240,6 +242,8 @@ object GarageFile {
             tempC = m["t"] as? Double,
             wet = m["wet"] == true,
             measured = m["m"] == true,
+            energyRatio = (m["e"] as? Double)?.takeIf { it.isFinite() && it > 0 },
+            packTempC = m["b"] as? Double,
         )
     }
 

@@ -22,7 +22,8 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 | Android Auto (9) | écrans AA, voix | à faire | — | recherche vocale défaillante (Guillaume) | essai voiture |
 | Carte (10-11) | rendu OM, caméra | à faire | — | sauts du véhicule (Guillaume) | — |
 | iPhone (12-13) | `libs/ev` portable, étude PR 32 | PR 78 : workflow, packs SQLite, identité ; 885 tests `libs/ev` en natif Linux ; jamais compilé sur Mac | — | — | compte Apple, Mac distant (dépense) |
-| Cartes | 89 mwm 261220 sur le VPS | oui | appliquées et téléchargées à l'émulateur | Belgique 12/12 au banc | LU/DE/CH/IT/ES non mesurés ; retour 261223 jamais publié |
+| Indépendance d'Organic Maps (ALPHA6_PLAN §3 ter) | CDN OM utilisé pour le relief et 1 072 régions | serveurs OM coupés dans les builds VoltNav (c9ec27da) | capture réseau à faire | — | Play bloqué jusqu'à conformité (décision du 22/12) |
+| Cartes | 89 mwm 261220 sur le VPS, intégrité contrôlée le 22/12 (`check_release.py` rc=0) | oui | appliquées et téléchargées à l'émulateur | Belgique 12/12 au banc | LU/DE/CH/IT/ES non mesurés ; retour 261223 jamais publié |
 
 Essais émulateur : file commune tenue par le fil principal ([`ALPHA6_PLAN.md`](ALPHA6_PLAN.md) §5). Une compilation ou un simulateur n'est jamais compté comme un essai réel.
 
@@ -155,7 +156,7 @@ tant que rien n'est hébergé ; Places produit selon le contrat sans toucher au 
 
 - ~~D3 / D5~~ : traités dans l'Alpha 5 (D3 : seule la marge en défaut est relevée, plafond 30 % ; D5 : au-delà de 5 km la réserve de destination fait foi, règle Hesdin inchangée en dessous). À confirmer par les rejeux.
 - Clé privée : créée sur son PC le 19/12 (secrets protégés DPAPI, sauvegarde AES-256 testée, copie NAS) ; il recopie les 4 secrets dans son gestionnaire à son retour (seule action physique), puis bascule par version pont. Accord de principe pour héberger les mises à jour sur le VPS (`/srv/voltnav-updates`).
-- Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@volt.hexoria.fr, empreintes de signature pour `assetlinks.json`.
+- Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@hexoria.fr, empreintes de signature pour `assetlinks.json`.
 - Play : formulaire Sécurité des données après la capture réseau ; bascule du partage vers les liens VoltNav après mise en ligne de `/l/`.
 - Licences Bison Futé Action B/C (trafic).
 

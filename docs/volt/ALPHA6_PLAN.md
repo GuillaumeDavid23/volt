@@ -94,7 +94,7 @@ En cours entre fils (22/12 soir) :
 | Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | fait : `DataPackTransaction` 575687fb (8 tests), branché e29dae17 (téléchargements groupés par cœur, reprise avant le premier chargement natif, échange sous le verrou de `VoltPlacesStore`) ; import manuel encore fichier par fichier ; non essayé à l'émulateur |
 | Intégrité des cartes 261220 (`check_release.py`, ewlifn 94e53b4d) sur le vrai dossier publié | Cartes → Application (PC) | Cartes | lancé sur le PC le 22/12 soir |
 | Même règle de régions voisines pour cartes et packs (proposition 50 km en Wi-Fi) | Cartes + Recherche | Testeurs (décision produit) | proposé |
-| Prix des carburants `fuel-prices-FR` (national, ~810 Ko, quotidien ; format `docs/volt/places/FUEL_DATA.md`, o5i3ww 5c6e48d1) | Recherche → Énergie | Application (hébergement) | hébergement prévu sur le VPS privé `/packs/` avec les autres packs, même manifeste signé ; rien publié, à publier avec le prochain lot de packs |
+| Prix des carburants | Recherche → Énergie | Application | remplacé par l'infrastructure automatisée (§3 ter) |
 | Règle cœur/couche aussi en C++ (`PlacesIndex::LoadDirectory`) | Recherche | iPhone | fait 3398cc96 (+ test corrigé 2e commit : `VoltPlaces_TownNamedAsTypedGoesFirst` abandonnait en Debug, test seulement) |
 | Type du résultat choisi pour les compteurs de qualité (`SearchQualityMeter.chosen`) | Testeurs | Application | sur la branche testeurs (PR 77), branché quand la liste unique expose la source de la ligne |
 | Profil économique selon la motorisation | Cartes ↔ Énergie | — | interface en cours |
@@ -139,6 +139,27 @@ services). Il n'existe pas de modèle de consommation thermique physique, ni d'i
 | Interface adaptée : plus de batterie ni de puissance de recharge pour un thermique ; consommation, litres, coût, autonomie si connue, stations | Énergie (contenu) + Application (téléphone) + Android Auto + iPhone/CarPlay | modèle | même logique métier sur les trois écrans |
 | Télémétrie : champs carburant ajoutés sans toucher aux existants | Testeurs + Énergie | — | télémétrie existante intouchée |
 | Scénarios essence, diesel, hybride, électrique × urbain, rural, autoroute, vallonné ; non-régression du moteur électrique (rejeu des trajets réels) | Énergie (JVM) + Application (campagne) | modèle | dans la campagne globale Alpha 6 |
+
+## 3 ter. Indépendance d'Organic Maps, relief, confidentialité, prix des carburants (22/12 soir)
+
+**Distribution Google Play bloquée jusqu'à la conformité complète** (Guillaume, 22/12 19h07). Les tests internes
+français n'attendent ni l'Europe ni le relief.
+
+| Travail | Fil | État |
+|---|---|---|
+| Aucun serveur Organic Maps dans les builds VoltNav : listes de serveurs filtrées (y compris `meta.json`), pas de redirection suivie, Release/Playtest refusés sans `volt.mapsBaseUrl`, contrôle `tools/volt/independence/` | Application | fait c9ec27da (tests C++/JVM, rien à l'émulateur) ; capture réseau à la prochaine campagne : zéro requête vers `*.organicmaps.app` / `omaps.app` |
+| Catalogue sans les 1 072 régions de repli (arbre = ce que nous hébergeons) | Cartes | à faire ; publication VPS avec accord de Guillaume |
+| World.mwm / WorldCoasts.mwm à nous, étude `packed_polygons.bin`, inventaire et licences des binaires hérités (polices, icônes, symboles, sons, classificateur) | Cartes (cartes), Application (ressources de l'APK) | à faire |
+| Contrôle automatique avant chaque livraison Android et iOS : fichiers embarqués, licences, dépendances réseau | Testeurs (`play_bundle.py`, AAB) + Application (sources) + iPhone | sources fait ; AAB en cours |
+| Relief indépendant : IGN pour la France, meilleure source nationale par pays, puis Copernicus/SRTM ; contrôles de précision | Cartes + Carte et rendu 3D | à faire ; en attendant, courbes de niveau et ombrage masqués (affichage seulement, le routage et l'énergie lisent les altitudes des cartes) |
+| Partage de liens `omaps.app`, liens de don et d'affiliation hérités | Application | à remplacer par volt.hexoria.fr |
+| Chaîne cartographique industrialisée (sources, reprise, publication, versions, dernière génération gardée, VPS possible), puis Belgique + Luxembourg, frontières et énergie entre pays | Cartes ; file PC/VPS par Application | à faire ; France 261220 non régénérée |
+| Mise à jour des cartes indépendante de l'app, dernière génération fonctionnelle conservée | Application + Cartes | catalogue signé déjà en place (`ApplyVerifiedCountries`) ; retour arrière à outiller |
+| Télémétrie volontaire pour toute installation (Play compris) : standard / testeur volontaire / testeur désactivé ; mise à jour privée coupée pour Play ; quitter le programme, supprimer ses données | Testeurs (pilote) + Application (app) + Site (page) | à faire ; page de suppression en brouillon, non publiée |
+| Serveur : effacement définitif de la base, purge des identifiants d'appareil, anciennes copies de la base, durée des sauvegardes, limite des journaux Docker ; restauration sans retour des données supprimées | Application (commande root fournie à Guillaume) + Testeurs | à faire ; aucune donnée d'autres projets touchée, `mana-metric-caddy-1` intouché |
+| Adresse de contact unique `contact@hexoria.fr` (existante ; aussi RGPD et suppression), plus aucune autre adresse | Site (site) + Application (app, docs) + iPhone + Testeurs (fiches stores) | app et docs faits ; site par le fil site |
+| Prix des carburants : collecte automatique côté serveur (horaire si la source le permet), même données Android/iOS, cache hors ligne, date affichée, prix anciens signalés, filtre par carburant, coût du détour, jamais de prix nul par défaut, extensible à l'Europe | Recherche (outil) + Énergie (détour, coût) + Application (app, mise en service serveur) | à faire ; aucun fichier statique déposé |
+| Banc recherche de bout en bout : p50/p95/p99, mémoire, annulation des recherches obsolètes | Recherche + Application | à lancer, dans la campagne commune |
 
 ## 4. Télémétrie des essais du 22/12 (transmise au chantier batterie)
 

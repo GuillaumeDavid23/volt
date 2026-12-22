@@ -1,0 +1,173 @@
+# VoltNav sur iPhone (Alpha 6, sections 12 et 13)
+
+État au 22/12/2026. Compléments : `KMP.md` (partage du code Kotlin), `reviews/PORTABILITY_IOS.md` (inventaire du 16/12).
+Rien ici n'a tourné sur un vrai iPhone, dans une voiture ou avec CarPlay.
+
+## 1. État
+
+| Élément | État | Preuve |
+|---|---|---|
+| Socle iOS d'Organic Maps (`iphone/`, `xcode/`, CarPlay) | présent, presque intact dans le fork | `git diff` avec `upstream/master` |
+| Fichiers C++ VoltNav dans les projets Xcode | complets ; il manquait SQLite (packs Places et adresses), ajouté | `tools/volt/xcode_sources_check.py` |
+| Compilation de l'app pour iPhone (sans signature) | workflow prêt, **pas encore exécuté** | `.github/workflows/volt-ios.yaml` |
+| Démarrage dans le simulateur, captures | idem | idem |
+| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 914 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
+| Packs Places, adresses et index national : **mêmes fichiers** et même SQLite 3.55.0 qu'Android | branchés au démarrage ; pas encore exécutés sur iOS | `MWMPlacesPacks`, recherche contrôlée dans `volt-ios.yaml` |
+| Installation des packs : reprise, SHA-256, remplacement atomique | même code qu'Android, tests réussis en natif | `DataPackInstaller`, `DataPackTest` |
+| Mêmes entrées, mêmes résultats | 480 cas, 966 nombres identiques au dernier bit (JVM contre natif Linux) ; reste à faire sur le simulateur iOS | `tools/volt/compare_model_traces.py` |
+
+## 2. Décision d'architecture : hybride
+
+| Couche | Choix | Raison |
+|---|---|---|
+| Carte, recherche, routage, packs | C++ commun (`libs/`) | déjà partagé par Organic Maps |
+| Énergie, batterie à l'arrivée, recharge, véhicules, OBD2 (décodage), apprentissage, météo | Kotlin de `libs/ev`, compilé aussi pour iOS | un seul moteur, aucune réécriture, mêmes tests |
+| Écrans, Bluetooth, voix, stockage, CarPlay | natif (Swift sur iPhone) | imposé par les systèmes |
+
+Écarté : tout descendre en C++ (réécrire environ 200 fichiers et leurs tests, avec un risque pour Android) ; tout réécrire en
+Swift (deux moteurs à garder identiques).
+
+Android ne change pas : `libs/ev` reste compilé comme avant. Le module iOS lit les mêmes fichiers et remplace les quelques
+appels Java par des équivalents (`src/commonMain/kotlin/jvm`). Seule modification de `libs/ev` : `ObdTransport`, `ObdReading`
+et `ObdStats` sont sortis de `ObdVehicleDataProvider.kt` vers `ObdTransport.kt`.
+
+Bornes IRVE, tarifs, péages, catalogue de véhicules et garage : lus par le même code et depuis les mêmes fichiers.
+
+Pas encore partagés (`jvm-only.txt`) : boucle OBD2 et ses verrous (threads), file de télémétrie, trafic, voix Natural,
+mises à jour privées (inutiles sur iPhone : TestFlight s'en charge). La signature du catalogue (Ed25519) sera vérifiée par
+CryptoKit. La règle « pas de couche OSM sans son cœur » est commune (`PackLayers`) ; l'app iPhone doit
+encore lire `build`, `version` et `source_date` des packs et l'appeler avant d'en installer.
+
+Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle le module depuis un seul thread.
+
+## 3. Chaîne de compilation sans Mac
+
+- 22/12/2026 : aucune machine `xcode-27` attribuée (« not acquired by Runner », abandon après 15 min, panne signalée par d'autres
+  projets). Les tâches utilisent donc `macos-26` et `macos-26-intel` (Xcode 26.6), aussi standard et gratuites.
+- Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de
+  disque annoncés). Les étiquettes `-large` et `-xlarge` sont payantes : ne jamais les utiliser.
+- Trois tâches : app simulateur + démarrage + captures, app iPhone en Release, code Kotlin partagé.
+- Aucun secret, permission `contents: read`, événement `pull_request` (jamais `pull_request_target`) : le code d'une
+  proposition extérieure ne peut rien lire.
+- Durée, disque et besoin d'un cache : à mesurer sur la première exécution. Le cache du dépôt (10 Go) est partagé avec Android.
+
+### Signature et TestFlight (plus tard, après le compte Apple)
+
+- Workflow séparé, lancé à la main, sur la branche de livraison seulement, dans un « environment » GitHub avec
+  approbation de Guillaume. Il est le seul à voir les secrets : clé App Store Connect (`.p8`), son identifiant, l'émetteur.
+- Signature gérée par Apple avec cette clé (`-allowProvisioningUpdates`), donc pas de certificat dans le dépôt.
+- Numéro de version commun avec Android (`tools/unix/version.sh`), symboles de plantage (`dSYM`) gardés avec chaque version.
+- Identité posée : nom VoltNav, identifiant `fr.hexoria.volt` (comme Android), icône et logo VoltNav. L'équipe Apple, le domaine
+  `omaps.app`, iCloud, les notifications et CarPlay d'Organic Maps sont retirés des droits : chacun revient quand le compte
+  Apple de VoltNav l'a obtenu. Sans iCloud, les favoris restent sur l'iPhone.
+
+## 4. TestFlight
+
+| | Internes | Externes |
+|---|---|---|
+| Nombre | 100 | 10 000 |
+| Qui | membres du compte App Store Connect | toute personne avec un e-mail ou un lien public |
+| Validation Apple | non | oui pour la première version d'un groupe, souvent allégée ensuite |
+| Durée d'une version | 90 jours | 90 jours |
+
+Pour les proches : testeurs externes avec un lien, sans leur ouvrir le compte Apple de l'entreprise. Guillaume en interne.
+
+## 5. OBD2 sur iPhone
+
+- La page du fabricant du Vgate iCar Pro BLE 4.0 cite deux noms Bluetooth : `IOS-VLINK` et `ANDROID-VLINK`. Le boîtier de Guillaume est lu
+  aujourd'hui par `Android-Vlink` (Bluetooth classique), inaccessible à une app iPhone. `IOS-VLINK` est la piste BLE.
+- **À vérifier sur le boîtier de Guillaume** : que `IOS-Vlink` apparaît bien, et ses services. `BleSerialProfiles` connaît
+  déjà les dispositions 18F0, FFF0 et FFE0.
+- Reste à écrire en Swift : la liaison CoreBluetooth derrière `ObdTransport`, la reconnexion et l'arrière-plan. Le décodage,
+  la liste blanche en lecture seule et les profils sont déjà partagés. Sans boîtier, le mode manuel reste complet.
+
+## 6. CarPlay
+
+- Présent dans Organic Maps : carte, tableau de bord, recherche, aperçu, guidage, vitesse, alertes. À ajouter : batterie,
+  arrivée estimée, arrêts de recharge, bornes, choix entre itinéraires.
+- L'autorisation est donnée par Apple à un compte et une app : celle d'Organic Maps ne se transfère pas. Demande sur
+  <https://developer.apple.com/contact/carplay/>, après l'inscription. L'app iPhone n'en dépend pas.
+
+- Les catégories « navigation » et « recharge » ne se cumulent pas ([guide CarPlay](https://developer.apple.com/download/files/CarPlay-Developer-Guide.pdf)) :
+  VoltNav demandera **navigation** (`com.apple.developer.carplay-maps`) et montrera les bornes dans les listes et la carte
+  de navigation. Cinq écrans empilés au plus. Tester CarPlay demande un profil qui contient cette autorisation.
+
+## 7. Première Alpha iPhone : ordre
+
+1. Compilation et démarrage dans le simulateur.
+2. Identité VoltNav : nom, identifiant et icône faits ; textes, liens et éditeur OpenStreetMap retirés (§7 bis) ; restent les couleurs.
+3. Cartes et packs VoltNav (catalogue signé, identifiant testeur) à la place des serveurs d'Organic Maps.
+4. Véhicule et énergie selon la motorisation : batterie, ou carburant (litres, coût, autonomie). Jamais de batterie ni de recharge
+   pour un thermique, sur l'iPhone comme dans CarPlay. Niveau saisi à la main, arrivée estimée sur l'itinéraire.
+5. Bornes et arrêts de recharge, ou stations-service.
+6. Télémétrie facultative et inscription (contrat du fil testeurs, PR 77).
+7. TestFlight.
+
+## 7 bis. Indépendance d'Organic Maps : inventaire iPhone (22/12/2026)
+
+Liste des fichiers copiés dans l'app, lue dans le projet Xcode. Rien n'a encore été vérifié sur une app compilée ; le
+contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android) le fera.
+
+| Élément | Origine et licence | État |
+|---|---|---|
+| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | fichiers d'Organic Maps, `DATA_LICENSE.txt` (pas de changement de marque sans accord écrit) | **bloquant**, remplacés par ceux du fil Cartes dans `data/`, l'iPhone en hérite |
+| `drules_*.bin` | calculés depuis les styles du dépôt, mais visés par la clause « autres .bin » | à régénérer par nous |
+| Code2000 (partagiciel) et Khmer OS (LGPL) | retirées sur Android et iPhone | remplacées par des polices Noto (OFL) : khmer, tamoul, télougou, kannada, gujarati, gurmukhi, odia, éthiopien, mongol, thâna. Perdus : écritures rares (yi, cherokee, syllabaire canadien étendu, runes, syriaque) et chiffres cerclés ; latin, cyrillique, grec, arabe, hébreu et chinois/japonais/coréen inchangés |
+| `fonts/organic_maps_emoji.ttf` | « Copyright 2025, david », licence non précisée | à clarifier ou remplacer |
+| autres polices | Noto, Jomolhari, Padauk : OFL ; Droid Sans Fallback, Roboto : Apache 2.0 ; DejaVu : libre | conservées, mentions à garder |
+| `Alert 5.m4a` | origine et licence inconnues | remplacé par un son créé pour VoltNav |
+| logos de réseaux sociaux, dons, compte OpenStreetMap (`Images.xcassets`) | marques de tiers | plus affichés ; images encore dans l'app, à retirer |
+| `icudt78l.dat` | ICU, licence Unicode | conservé |
+
+Réseau : l'app n'a qu'un serveur de cartes, `VOLT_MAPS_BASE_URL` (`xcode/common.xcconfig`,
+https://volt.hexoria.fr/, comme Android). Tant que ce service est fermé, l'app reçoit une erreur 401 et ne télécharge rien.
+Un fichier obtenu par redirection vers un autre fournisseur est refusé. L'identifiant du
+testeur n'est joint qu'aux adresses de ce serveur, y compris pour les téléchargements en arrière-plan d'iOS. HTTPS est
+obligatoire. Décision du 22/12 : le téléchargement des cartes sera ouvert sans compte ni invitation, par le même service
+que pour Android (fil Application), après validation des licences. Le relief n'est demandé qu'à
+ce serveur, qui n'en a pas encore : la couche des courbes de niveau est masquée, comme sur Android, jusqu'aux fichiers
+produits par VoltNav, communs aux deux systèmes. Les altitudes du calcul d'énergie sont dans les cartes, non concernées.
+
+Contact : contact@hexoria.fr est l'adresse officielle dans l'app (`AppConstants.contactEmail`), et celle à déclarer dans
+la fiche App Store (assistance, confidentialité, demandes RGPD et suppression des données).
+
+Liens : comptes sociaux, dons, actualités, courriel et éditeur OpenStreetMap d'Organic Maps ne sont plus proposés. Le nom
+est remplacé à la lecture des traductions (`L()`). La page des licences garde les mentions d'Organic Maps et
+d'OpenStreetMap.
+
+## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
+
+Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit
+que les écrans. Rien n'est encore codé. Règles lues le 22/12 dans les
+[App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (5.1.1, 5.1.2, 4.8) et la page
+[suppression de compte](https://developer.apple.com/support/offering-account-deletion-in-your-app/) :
+
+- naviguer sans compte ni donnée personnelle ; aucune fonction soumise à la télémétrie ou à la localisation ;
+- **supprimer le compte depuis l'app**, facile à trouver. Un e-mail à envoyer ne suffit pas ; une page web convient si l'app
+  ouvre directement celle où la suppression se termine. Un compte créé automatiquement doit aussi pouvoir l'être. Annoncer
+  le délai et confirmer la fin ; une simple désactivation est refusée ;
+- consentement avant toute donnée d'usage, même anonyme, et retrait facile ; lien vers la politique dans l'app ;
+- une connexion par Google ou Facebook obligerait à proposer un service équivalent respectueux de la vie privée. Notre
+  propre système de compte n'y oblige pas : ne pas en ajouter ;
+- refus de la localisation : proposer le choix manuel de la région.
+
+Choix proposés : le secret du profil dans le trousseau (Keychain), qui survit en pratique à une désinstallation ;
+`installation_id` hors du trousseau, pour rester propre à chaque installation ; ni identifiant publicitaire ni pistage.
+La fiche App Store devra déclarer ces données comme liées à l'utilisateur dès que des trajets sont rattachés à un pseudo.
+
+## 8. Ce que Guillaume devra faire
+
+| Quand | Action | Coût |
+|---|---|---|
+| Maintenant | Réactiver GitHub Actions dans les réglages du dépôt | 0 € |
+| Après une app qui démarre dans le simulateur | Inscrire la SASU Hexoria au programme Apple Developer | 99 USD par an |
+| Ensuite | Créer la clé App Store Connect et la déposer dans GitHub | 0 € |
+| Ensuite | Demander l'autorisation CarPlay | 0 € |
+
+Apple demande pour une société : compte Apple avec double authentification, dénomination légale, numéro D-U-N-S (gratuit
+dans la plupart des pays), site public et adresse e-mail au domaine de la société, pouvoir d'engager la société.
+
+Sources (22/12/2026) : [machines GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners),
+[inscription Apple](https://developer.apple.com/support/enrollment/),
+[TestFlight](https://developer.apple.com/help/app-store-connect/test-a-beta-version/overview-of-testflight/),
+[CarPlay](https://developer.apple.com/carplay/), [Vgate iCar Pro](https://www.vgatemall.com/products-detail/i-9/).

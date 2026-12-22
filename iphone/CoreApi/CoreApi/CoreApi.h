@@ -22,6 +22,7 @@ FOUNDATION_EXPORT const unsigned char CoreApiVersionString[];
 #import <CoreApi/MWMMapOverlayManager.h>
 #import <CoreApi/MWMMapSearchResult.h>
 #import <CoreApi/MWMNetworkPolicy.h>
+#import <CoreApi/MWMPlacesPacks.h>
 #import <CoreApi/MWMSearchFrameworkHelper.h>
 #import <CoreApi/MWMStorage.h>
 #import <CoreApi/MWMTrack.h>

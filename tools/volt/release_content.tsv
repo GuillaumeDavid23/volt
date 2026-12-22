@@ -16,7 +16,6 @@ fonts/01_dejavusans.ttf	*	DejaVu fonts	Bitstream Vera licence	DejaVu Sans
 fonts/02_droidsans-fallback.ttf	*	Droid Sans Fallback, Android	Apache-2.0	Droid Sans Fallback
 fonts/03_jomolhari-id-a3d.ttf	*	Jomolhari, Christopher Fynn	OFL-1.1	Jomolhari
 fonts/04_padauk.ttf	*	Padauk, SIL	OFL-1.1	Padauk
-fonts/05_khmeros.ttf	*	Khmer OS	LGPL-2.1 (data/copyright.html), under review by the maps thread	Khmer OS
 fonts/07_roboto_medium.ttf	*	Roboto, Google	Apache-2.0	>Roboto<
 fonts/organic_maps_emoji.ttf	*	Organic Maps source code (data/fonts)	to confirm by the maps thread	-
 *Assets.car	*	iOS image catalogues, iphone/Maps/Resources (Organic Maps source code, Apple compiler)	Apache-2.0	-

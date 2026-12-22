@@ -19,7 +19,7 @@ import org.junit.Test;
 import org.mockito.Answers;
 import org.mockito.MockedStatic;
 
-/// Alpha 4 (road test 17/12): after the host stops navigation, NavigationManager.updateTrip() throws
+/// Alpha 4: after the host stops navigation, NavigationManager.updateTrip() throws
 /// "Navigation is not started". The 30 s battery refresh must not call it while the screen is still alive.
 public class VoltNavigationStopTest
 {

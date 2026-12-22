@@ -36,7 +36,7 @@ du moteur, à 60 images par seconde. « Figées » : images où la voiture n'ava
 | Signal perdu 5 s | 9,3 % | 7,1 % | 130 % | 87 % |
 | 50 km/h sans itinéraire | 78,4 % | 0 % | 197 % | 7 % |
 
-Rotation maximale dans les virages : 60 °/s avant, 36 °/s après. Un trajet réel du 22/12, rejoué hors du dépôt, donne
+Rotation maximale dans les virages : 60 °/s avant, 36 °/s après. Un trajet réel, rejoué hors du dépôt, donne
 le même sens : figées 1,6 → 0,1 % avec itinéraire et 77,8 → 0,3 % sans.
 
 Limites : à l'arrêt, la voiture dérive un peu plus qu'avant (14 m cumulés contre 2 m avec itinéraire, sur 22 minutes),

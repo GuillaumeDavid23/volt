@@ -185,7 +185,7 @@ public class VoltCarQuestionTest
   @Test
   public void theAlertKeepsTheTwoButtonsTheHostAllows()
   {
-    ask(new DriverQuestion.ChargeThere("Abbeville"));
+    ask(new DriverQuestion.ChargeThere("Chartres"));
     assertEquals(2, mVisible.getActions().size());
   }
 

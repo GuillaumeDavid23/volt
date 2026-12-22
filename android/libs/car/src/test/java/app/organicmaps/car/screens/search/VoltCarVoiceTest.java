@@ -115,9 +115,9 @@ public class VoltCarVoiceTest
     assertNull(mAudio.getLastAbandonedAudioFocusRequest());
 
     final Bundle results = new Bundle();
-    results.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(List.of("Abbeville")));
+    results.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(List.of("Chartres")));
     recognizer().triggerOnResults(results);
-    assertEquals(List.of("Abbeville"), mHeard);
+    assertEquals(List.of("Chartres"), mHeard);
     assertMusicResumed();
   }
 

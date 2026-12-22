@@ -29,7 +29,7 @@
 | 2.3 | Fautes : « Intermache Doullens », « Carefour Abbeville », « boulangrie Hesdin » | Le bon magasin en tête |
 | 2.4 | Courts : « BK », « McDo », « CHU Amiens », « A1 », « WC » | Burger King ; McDonald's ; CHU ; péage A1 ; toilettes |
 | 2.5 | Communes : « Eu », « Ham », « Rue », « Abbeville » | La commune en tête |
-| 2.6 | Adresse : un numéro + rue de Boufflers ou d'Abbeville | L'adresse exacte en tête |
+| 2.6 | Adresse : un numéro + rue d'un village ou d'Abbeville | L'adresse exacte en tête |
 | 2.7 | Commune lointaine sans sa carte : « Angers » ou « Caen » | Bandeau « … est sur la carte « … », pas encore téléchargée » + bouton Télécharger (ne pas télécharger en 4G) |
 | 2.8 | Ouvrir un résultat, revenir | La liste revient à la même position |
 | 2.9 | Appui long sur un résultat | Ajouter comme étape / même enseigne |
@@ -39,7 +39,7 @@
 
 | # | Trajet | À noter |
 |---|---|---|
-| 3.1 | Boufflers → Amiens, niveau réel | Trajet direct, arrivée |
+| 3.1 | départ rural → Amiens, niveau réel | Trajet direct, arrivée |
 | 3.2 | Amiens → Royan à 80 % | Arrêts, arrivée, durée ; aucune arrivée > 20 % après une recharge |
 | 3.3 | Amiens → Annecy à 80 % | Arrêts et arrivée (le banc donne 4-6 arrêts selon la saison, arrivée ~15 %) ; plus d'arrivée à 35 % après recharge |
 | 3.4 | Amiens → Beauvais sans autoroute à 20 % | Plus de « trajet impossible » (ancien `ROUTE_FAILED`) |

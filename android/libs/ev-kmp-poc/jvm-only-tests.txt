@@ -3,6 +3,7 @@ fr/hexoria/volt/ev/IrvePackUpdateTest.kt
 fr/hexoria/volt/ev/TelemetryContractTest.kt
 fr/hexoria/volt/ev/diagnostics/ExitRecordsTest.kt
 fr/hexoria/volt/ev/diagnostics/NativeDiagnosticsTest.kt
+fr/hexoria/volt/ev/energy/PrivateBenchTest.kt
 fr/hexoria/volt/ev/nav/ArrivalMarkTest.kt
 fr/hexoria/volt/ev/obd/ElmStreamTest.kt
 fr/hexoria/volt/ev/obd/EnergyCheckTest.kt

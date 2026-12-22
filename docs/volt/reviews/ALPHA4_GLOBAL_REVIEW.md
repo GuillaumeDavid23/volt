@@ -23,7 +23,7 @@ présenté comme validé en voiture.
 | Domaine | Document |
 |---|---|
 | Audit de l'autonomie (123 km affichés contre 80 km sur la voiture) | `docs/volt/RANGE_AUDIT.md` |
-| Moteur énergétique energy-2.0, audit de Boufflers → Hesdin | `docs/volt/ENERGY_MODEL.md` |
+| Moteur énergétique energy-2.0, audit de trajet court vers la ville voisine | `docs/volt/ENERGY_MODEL.md` |
 | Mesure OBD2 (V×I, liaison, filtrage, laboratoire énergétique) | `reviews/ALPHA4_OBD2_MEASURE.md`, `docs/volt/OBD2.md` |
 | Planificateur (arrêt inutile, modèle d'itinéraire unique, durées) | `reviews/ALPHA4_PLANNER.md` |
 | Navigation (arrivée avec recharges, retour, panneau, notification) | `reviews/ALPHA4_NAVIGATION.md` |
@@ -45,7 +45,7 @@ présenté comme validé en voiture.
 
 ### 3.2 Autonomie et moteur énergétique
 - **Audit** : l'écart de 123 km contre 80 km venait de l'énergie (SoC × 46,3 kWh, soit +30 % par rapport aux 13,52 kWh lus) et d'une consommation de référence trop basse pour l'hiver (+19 %).
-- **Boufflers → Hesdin** (37 % → 30 % réels, 34 % prévus) : l'ancien moteur utilisait un seul segment plat, sans froid ni chauffage ni relief, et prévoyait 3,7 points. Un test le reproduit.
+- **trajet court vers la ville voisine** (37 % → 30 % réels, 34 % prévus) : l'ancien moteur utilisait un seul segment plat, sans froid ni chauffage ni relief, et prévoyait 3,7 points. Un test le reproduit.
 - **energy-2.0** : un modèle physique par segment de 1 km qui prend en compte :
   - le roulement, l'air (densité, vent dans l'axe) et la pente ;
   - la récupération plafonnée et réduite à froid ;
@@ -87,11 +87,11 @@ présenté comme validé en voiture.
 - **Écran Véhicule électrique** en tableau de bord, et assistant de connexion OBD2 en trois étapes.
 - **Design system** : styles communs, dialogues Material, boutons Volt.
 
-### 3.6 Android Auto (retour d'essai du 17/12, 18h52 : carte noire puis plantage)
+### 3.6 Android Auto (retour d'essai : carte noire puis plantage)
 - Domicile et Travail sont accessibles en un appui sur l'écran carte.
 - **Bug corrigé** : `updateTrip` était appelé après l'arrêt de la navigation par l'hôte, ce qui fait planter l'app.
 - **Journal des plantages** (Java, natif, ANR via ApplicationExitInfo) : local, partageable depuis les réglages.
-- **Cause du plantage du 17/12 (18:11, Paris) : établie par la symbolisation du tombstone** (§8) : le point d'ancrage du guidage passait au-dessus de l'horizon de la vue 3D, la caméra partait au loin (carte noire) puis hors du monde, et `ScaleInto` faisait un `LOG(LERROR)` qui arrête l'app en Debug. Corrigé dans `my_position_controller.cpp`. La mise en page Android Auto qui a envoyé ce décalage n'est pas identifiée : un avertissement la nommera.
+- **Cause du plantage : établie par la symbolisation du tombstone** (§8) : le point d'ancrage du guidage passait au-dessus de l'horizon de la vue 3D, la caméra partait au loin (carte noire) puis hors du monde, et `ScaleInto` faisait un `LOG(LERROR)` qui arrête l'app en Debug. Corrigé dans `my_position_controller.cpp`. La mise en page Android Auto qui a envoyé ce décalage n'est pas identifiée : un avertissement la nommera.
 
 ### 3.7 Télémétrie de test (fil dédié, PR 65 et 66)
 - Elle est **éteinte par défaut**, demande un consentement explicite et n'est jamais nécessaire pour naviguer. Elle ne collecte pas de position précise par défaut et ne modifie jamais les paramètres énergétiques.
@@ -145,7 +145,7 @@ sans rejeu sur émulateur pour l'instant.
 6. **Température extérieure** : la prévision météo l'emporte sur la mesure de la voiture. C'est un choix à revoir.
 7. **Télémétrie** : un trajet avec des recharges VoltNav n'a pas de prévision centrale à l'arrivée, donc pas de ligne d'erreur dans le tableau de bord.
 8. **Écran** : chevauchement de la barre d'état en paysage (V3) ; « Tout mettre à jour (38 Mo) » après un téléchargement (cause probablement upstream, non vérifiée).
-9. **Plantage Android Auto de 18h52** : cause non établie. Les exports OBD complets du 16 et du 17/12 (684 échanges) n'ont pas encore été fournis, donc les 34 erreurs Bluetooth ne sont pas reclassées.
+9. **Plantage Android Auto** : cause non établie. Les exports OBD complets du 16 et du 17/12 (684 échanges) n'ont pas encore été fournis, donc les 34 erreurs Bluetooth ne sont pas reclassées.
 10. **Licences** : MET Norway (CC BY 4.0, attribution dans « À propos »), OBDb (CC BY-SA, à prévenir avant une diffusion publique), ev-database utilisé seulement comme référence documentaire.
 
 ## 6 bis. Anomalies du rejeu de la candidate 2 : causes et corrections
@@ -214,24 +214,24 @@ Demande P1 du testeur (§4). Traité dans la branche `alpha4/fin-energy`, couver
 1. Assistant de connexion, puis reconnexion automatique au lancement suivant.
 2. Trois niveaux de batterie espacés de 20 points ou plus, en notant les valeurs du tableau de bord (laboratoire OBD2), puis export.
 3. Un trajet guidé de 20 min ou plus avec l'OBD2, puis une recharge contact mis (signe du courant), avec l'export du laboratoire énergétique.
-4. Refaire Boufflers → Hesdin : distance au compteur, chauffage, export.
-5. Android Auto de nuit : les tuiles Domicile/Travail, puis l'export des diagnostics après installation (pour récupérer la trace de 18h52 si Android l'a gardée).
+4. Refaire trajet court vers la ville voisine : distance au compteur, chauffage, export.
+5. Android Auto de nuit : les tuiles Domicile/Travail, puis l'export des diagnostics après installation (pour récupérer la trace si Android l'a gardée).
 6. Couper le Bluetooth en roulant : on doit voir une perte « anormale » et le temps de reconnexion.
 
-## 8. Plantage natif du 17/12 (SIGABRT, `logging.cpp:44`)
+## 8. Premier plantage natif (SIGABRT, `logging.cpp:44`)
 
 ### Faits
-- Fiche `38340553-exit-20261217-171133-CRASH_NATIVE` : 17/12 à **17:11:33 UTC (18:11 à Paris)**, `CRASH_NATIVE`, statut 6 (SIGABRT), **premier plan** (importance 100), RSS 526 Mo. Tombstone enregistré sur le téléphone mais **coupé à 262 144 octets** (ancienne limite), et pas encore transmis. Lecture préliminaire du testeur : `logging.cpp:44 AndroidLogMessage(...) : assertion "false" failed`. Juste avant, sous Android Auto en navigation, la carte est devenue entièrement noire.
+- Fiche de plantage : `CRASH_NATIVE`, statut 6 (SIGABRT), **premier plan** (importance 100), RSS 526 Mo. Tombstone enregistré sur le téléphone mais **coupé à 262 144 octets** (ancienne limite), et pas encore transmis. Lecture préliminaire du testeur : `logging.cpp:44 AndroidLogMessage(...) : assertion "false" failed`. Juste avant, sous Android Auto en navigation, la carte est devenue entièrement noire.
 - Autres fiches : 3 `LOW_MEMORY` et 1 `SIGNALED` 9, toutes **en arrière-plan** : ce sont des arrêts système normaux, pas des plantages.
-- **La version plantée n'est pas forcément `39e88c3f`.** La ligne `app:` des fiches était la version qui a écrit la fiche (au démarrage suivant), pas celle qui a planté : Android garde l'historique d'une mise à jour à l'autre, et toutes les fiches, même celles du 16/12, portent `30505189`. Le run 50144629192 (`39e88c3f`) a démarré à 19:59 UTC, **après** le plantage de 17:11 UTC. L'APK installée à ce moment était sans doute une autre version (Alpha 3 finale `d74475fd` ou une candidate, non vérifié). Le `build-id` du tombstone tranchera. La ligne s'appelle désormais `recorded by:`.
-- Heure : le §3.6 parle de 18h52, la fiche dit 18:11 heure de Paris. Il faut vérifier s'il s'agit du même événement.
+- **La version plantée n'est pas forcément `39e88c3f`.** La ligne `app:` des fiches était la version qui a écrit la fiche (au démarrage suivant), pas celle qui a planté : Android garde l'historique d'une mise à jour à l'autre, et toutes les fiches, même celles du 16/12, portent `30505189`. Le run 50144629192 (`39e88c3f`) a démarré à 19:59 UTC, **après** le plantage. L'APK installée à ce moment était sans doute une autre version (Alpha 3 finale `d74475fd` ou une candidate, non vérifié). Le `build-id` du tombstone tranchera. La ligne s'appelle désormais `recorded by:`.
+- L'heure de la fiche diffère de 40 min de celle du retour d'essai (§3.6) : il faut vérifier s'il s'agit du même événement.
 
 ### Ce que veut dire `logging.cpp:44`
 `android/sdk/.../core/logging.cpp:44` est `CHECK_LESS(level, base::g_LogAbortLevel, …)` dans `AndroidLogMessage`. L'APK debug compile le C++ en `CMAKE_BUILD_TYPE=Debug`, donc `DEBUG` est défini et `GetDefaultLogAbortLevel()` vaut `LERROR`. Le `CHECK` échoue, puis `ASSERT_CRASH()` = `assert(false)`, d'où le message `assertion "false" failed` qui cite cette ligne.
 
 Conséquence clé : **c'est un `LOG(LERROR)` ou un `LOG(LCRITICAL)` natif qui a arrêté l'app, et non un `CHECK` ou un `ASSERT`.** Un `CHECK`/`ASSERT` en échec passe par `AndroidAssertMessage` et fait son `assert(false)` dans le fichier qui l'appelle : l'abandon citerait alors `vulkan_base_context.cpp` ou un autre fichier, pas `logging.cpp`. Le texte de l'erreur n'était envoyé qu'à logcat (`Logger.log` en Java), il est donc perdu. Ce comportement est voulu en Debug et **n'est pas modifié** (consigne du testeur).
 
-### Symbolisation du tombstone du 17/12
+### Symbolisation du tombstone
 - **Build planté** : le tombstone donne `liborganicmaps.so` avec le `BuildId 0e21eb6325b1f6371d69097cb69717e3d6df044e`. C'est celui de l'APK Alpha 3 finale `VoltNav-ALPHA3-d74475fd-arm64.apk` (vérifié avec `llvm-readelf -n` sur la bibliothèque extraite de l'APK). La version plantée est donc l'Alpha 3 `d74475fd`, pas `39e88c3f`.
 - **Symboles** : cette APK n'avait pas d'artefact de symboles. Le commit `d74475fd` a été reconstruit au même chemin que la CI (`/home/runner/work/volt/volt`, NDK 29.0.14206865). Le `build-id` GNU diffère (`1beee62a…`, les informations de débogage changent), mais les sections de code sont identiques octet pour octet à la bibliothèque livrée (SHA-256 vérifiés : `.text` 29 357 000 octets, `.rodata`, `.data.rel.ro`). La symbolisation est donc exacte. Copie non dépouillée : `project-files/alpha4/symboles/liborganicmaps-0e21eb63-d74475fd-rebuilt-unstripped.so`. Recette : [BUILD.md](../BUILD.md#symboliser-un-plantage-natif-tombstone).
 - **Pile du fil « Thread-18 »** (le fil du rendu, `FrontendRenderer`) :
@@ -314,7 +314,7 @@ Le fil, la fonction et le message sont connus (symbolisation ci-dessus). Restent
 
 ### Ce que le testeur doit faire
 1. Installer une APK qui contient ce changement.
-2. Paramètres › Confidentialité › Diagnostic › **Partager les rapports de plantage** : un seul zip, à envoyer tel quel. Il contient `SUMMARY.txt`, les fiches, le tombstone de 17:11 (coupé à 256 Ko, il sera peut-être illisible) et le journal du processus en cours.
+2. Paramètres › Confidentialité › Diagnostic › **Partager les rapports de plantage** : un seul zip, à envoyer tel quel. Il contient `SUMMARY.txt`, les fiches, le tombstone (coupé à 256 Ko, il sera peut-être illisible) et le journal du processus en cours.
 3. Après le prochain plantage, rouvrir l'app une fois (c'est le démarrage qui enregistre la fiche et y joint journal et breadcrumbs), puis partager de nouveau.
 
 ### Scénario à rejouer (émulateur et Desktop Head Unit, non faisable dans le cloud)
@@ -331,7 +331,7 @@ Build debug, `adb logcat -s OMcore:W` en parallèle, et `files/diagnostics/` vé
 3. **Déconnexion AA en navigation** : arrêter la DHU (ou `adb forward --remove-all`) en plein guidage, puis la relancer.
 4. Recommencer les étapes 1 à 3 après `?gl` puis un redémarrage (OpenGL ES, hypothèse 1), et après `?vulkan`.
 5. Pression mémoire : `adb shell am send-trim-memory fr.hexoria.volt.debug RUNNING_CRITICAL` pendant le guidage ; les breadcrumbs doivent montrer `trim memory 15`.
-6. **Cause du 17/12** (build debug **sans** la correction, par exemple l'Alpha 3 `d74475fd`, puis avec) : guidage en 3D sur la DHU, zoom automatique actif, vitesse variable (route simulée). Envoyer un grand décalage au moteur pendant que la voiture affiche la carte : ouvrir l'app sur le téléphone, déplier le panneau de navigation du bas, puis revenir à la voiture ; ou basculer téléphone ↔ voiture pendant que le panneau du téléphone change de taille. Sans la correction, attendu : carte noire ou très lointaine, puis `Bad scale factor` et SIGABRT. Avec la correction : la carte reste sur la position et `adb logcat -s OMcore:W` montre `Routing offset … does not fit the visible viewport …` avec les valeurs. Sur le téléphone seul : en navigation 3D, ouvrir une fiche de lieu dépliée haute pendant un changement de vitesse.
+6. **Cause du premier plantage** (build debug **sans** la correction, par exemple l'Alpha 3 `d74475fd`, puis avec) : guidage en 3D sur la DHU, zoom automatique actif, vitesse variable (route simulée). Envoyer un grand décalage au moteur pendant que la voiture affiche la carte : ouvrir l'app sur le téléphone, déplier le panneau de navigation du bas, puis revenir à la voiture ; ou basculer téléphone ↔ voiture pendant que le panneau du téléphone change de taille. Sans la correction, attendu : carte noire ou très lointaine, puis `Bad scale factor` et SIGABRT. Avec la correction : la carte reste sur la position et `adb logcat -s OMcore:W` montre `Routing offset … does not fit the visible viewport …` avec les valeurs. Sur le téléphone seul : en navigation 3D, ouvrir une fiche de lieu dépliée haute pendant un changement de vitesse.
 7. Contrôle de l'instrumentation sans attendre un vrai plantage : saisir `?emulateNativeCrash` dans la recherche (`Framework.nativeMakeCrash`, `Framework.cpp:2060`, `CHECK(false)`). Il produit un `CRASH_NATIVE`. Après le redémarrage, la fiche doit avoir son `.native.log` (dernière ligne `E … CHECK(false) Diagnostic native crash!`) et son `.breadcrumbs.log`.
 
 ## 9. Mémoire et cycle de vie (demande P0 du testeur)
@@ -434,7 +434,7 @@ Séquences (référence = R après le premier itinéraire calculé et démarré)
 |---|---|---|
 | S1 | 10 recalculs en guidage (simulation de trajet `?autodrive` ou GPX, sortir de l'itinéraire 10 fois) | Java Heap +8 Mo au plus, Native Heap +20 Mo au plus, PSS +30 Mo au plus ; fils ±2 |
 | S2 | 5 aller-retours d'écrans : Réglages, Garage, Laboratoire énergétique, Places, écran de recharge ; plus 2 rotations | après GC : `Activities` = 1 (MwmActivity seule), `ViewRootImpl` = 1 ; Views ±10 % ; PSS +15 Mo au plus |
-| S3 | Téléchargement d'une région (≈ 100 Mo) puis 2 min d'attente | PSS revenu à +30 Mo de la référence ; pas de fil `DownloaderService` restant ; aucun plantage à la fin (régression du 17/12) |
+| S3 | Téléchargement d'une région (≈ 100 Mo) puis 2 min d'attente | PSS revenu à +30 Mo de la référence ; pas de fil `DownloaderService` restant ; aucun plantage à la fin (régression déjà vue) |
 | S4 | Session OBD2 simulée de 15 min (laboratoire OBD2, simulateur), puis arrêt | Java +5 Mo, natif +5 Mo au plus ; un seul fil `volt-obd` pendant, aucun après ; journal sans « paused » tant que l'app est visible |
 | S5 | Android Auto (DHU) : connexion, guidage 2 min, déconnexion, × 3 | PSS +40 Mo au plus après le 3e cycle ; `Activities` inchangé ; Graphics revenu à ±20 Mo ; journal `VoltLifecycle`/OBD : lecture continue pendant la session, pause seulement après déconnexion **et** app en arrière-plan sans guidage |
 | S6 | Guidage, écran verrouillé 10 min (`adb shell input keyevent 26`), puis une autre app devant 5 min | annonces vocales entendues, notification à jour, `procState` FGS tout du long ; `memory` toutes les 60 s avec `nav: true` ; pas de trou de plus de 10 s entre deux `obd_sample` (sinon : ouvrir le sujet du verrou de réveil, §8.3) ; PSS stable ±20 Mo |
@@ -568,7 +568,7 @@ Preuves : campagne émulateur du candidat 3 (`b8e469db`), `alpha4/campagne3/`. C
   - `TripPreparation.settledWithoutStops` : une route sans arrêt n'est réglée que si c'est la route planifiée (`sameRoute`, à 0,5 km ou 1 % près) et si son contrôle tient les marges ; sinon elle est planifiée à nouveau (une fois pour une autre route, puis marges relevées comme pour une route par des bornes, au plus 2 fois, et « inaccessible » seulement sous le plancher) ;
   - `start` ne considère plus le trajet réglé si la route construite n'est pas celle du plan : toucher une carte planifie toujours la route choisie.
 - **Tests** : `Campagne3A5Test` (5) : chiffres du journal reproduits (route 0 sans recharge 30 → 6 %, route 1 sans recharge, route 0 avec une recharge), plan d'une autre route jamais réglé, route courte sur ses marges jamais « prête sans recharge », reconstruction de la même route reconnue, ancienne requête ignorée.
-- **Rejeu** : Boufflers → Amiens à 30 % (niveau saisi). Attendu : une seule route affichée, en-tête, carte et guidage d'accord (soit la route 1 sans recharge si son contrôle tient les marges, soit une recharge) ; le journal peut dire « Route without stops planned again ». Toucher l'autre carte doit changer la route affichée.
+- **Rejeu** : départ rural → Amiens à 30 % (niveau saisi). Attendu : une seule route affichée, en-tête, carte et guidage d'accord (soit la route 1 sans recharge si son contrôle tient les marges, soit une recharge) ; le journal peut dire « Route without stops planned again ». Toucher l'autre carte doit changer la route affichée.
 
 ### 11.B2 Disponibilité des bornes toujours « inconnue »
 
@@ -631,7 +631,7 @@ Preuves : campagne émulateur 4 sur `b81e5a20` (rapport `RAPPORT_CAMPAGNE4_ALPHA
 
 - **Constat** (A5, Amiens 30 %) : route affichée 1 h 05, 61 km, 1 recharge, 16 % à l'arrivée (cohérent). 2ᵉ carte « Le plus rapide » : 1 h 02, 52 km, « sans recharge », « −3 min · −0,64 € · −1 recharge ». Touchée deux fois : « No plan from 30.0 % », la route 1 h 05 revient, rien n'est dit. Son contrôle donne 30 → 13,2 %, sous la réserve de 15 %.
 - **Causes établies** :
-  - la carte d'une autre route était l'estimation brute du planificateur (`VoltRouteAlternatives.refresh`, `TripOption.estimate`). Le planificateur retire une dernière petite recharge dès que l'arrivée garde la marge **d'une borne** (10 %, `EVRoutePlanner.withoutLastTopUp`, règle de Boufflers → Abbeville), alors que le contrôle de la route affichée (`PlanCheck`) juge la destination sur la réserve **d'arrivée** (15 %). Deux règles différentes : la carte annonçait « sans recharge » et « −1 recharge » pour un trajet que la préparation refuse ensuite ;
+  - la carte d'une autre route était l'estimation brute du planificateur (`VoltRouteAlternatives.refresh`, `TripOption.estimate`). Le planificateur retire une dernière petite recharge dès que l'arrivée garde la marge **d'une borne** (10 %, `EVRoutePlanner.withoutLastTopUp`, règle de départ rural → Abbeville), alors que le contrôle de la route affichée (`PlanCheck`) juge la destination sur la réserve **d'arrivée** (15 %). Deux règles différentes : la carte annonçait « sans recharge » et « −1 recharge » pour un trajet que la préparation refuse ensuite ;
   - « Le plus rapide », les écarts et le choix automatique (`TripSheet.tags`, `TripOptions.comparisons`, `TripOptions.preferred`) comparaient toutes les routes `feasible`, donc aussi celle-là ;
   - le toucher : la route 1 est planifiée à nouveau avec marges relevées, une recharge, détour routier de 9 km écarté, contrôle court de 7,3 points, puis « No plan ». Les arrêts sont retirés et le routeur reconstruit sa variante par défaut (route 0) : nouvelle demande, même plan qu'avant, **aucun message** (`VoltTripPrep.onPlanned` → `apply(emptyList())` → `onRouteBuilt` → `start`).
 - **Correction** (aucune destination nommée, aucun 15 % écrit en dur : la réserve est celle des préférences du trajet, `TripKey.prefs`, aujourd'hui les valeurs de `PlannerPreferences`, sans réglage utilisateur ni réglage par trajet) :
@@ -640,7 +640,7 @@ Preuves : campagne émulateur 4 sur `b81e5a20` (rapport `RAPPORT_CAMPAGNE4_ALPHA
   - toucher une carte fait toujours quelque chose de visible. Route dans la réserve : elle est choisie et planifiée avec ses arrêts. Sinon, une fenêtre explique (« Sur cette route, vous arriveriez avec environ 13 %, sous votre réserve de 15 %. ») avec deux actions : « Ajouter une recharge » (la route est choisie et planifiée avec une recharge) ou « Garder l'itinéraire affiché » ; pour une route inaccessible ou déjà refusée : « Essayer quand même » ou « Garder l'itinéraire affiché ». Aucun réglage de réserve par trajet n'existe, donc pas d'« Accepter 13 % pour ce trajet » ;
   - `RouteChoice` (libs/ev, suivi par `VoltRouteChoice`) juge le choix au premier résultat final d'une demande postérieure au toucher : gardé (prête, même route à 0,5 km ou 1 % près), ou non gardé (aucun plan dans la réserve une fois la route construite, ou autre route construite). Le panneau l'affiche dans le bandeau d'avertissement (« La route de 52 km choisie n'a pas été retenue : une fois calculée avec ses vrais détours, aucun plan de recharge n'y respecte votre réserve. ») et la carte dit « non validée une fois calculée » ; elle n'est plus jamais choisie automatiquement dans ce contexte.
 - **Tests** : `Campagne4A5Test` (11, JVM) : chiffres du journal (plan sans arrêt, contrôle 13,2 %), la carte planifie la recharge que la réserve exige, sans borne la carte dit « 13 % sous 15 % », réserve configurée (12 % → tenue, 20 % → réserve 20), route sous le plancher inaccessible, une route sous la réserve n'est ni « la plus rapide » ni un gain ni un choix automatique, verdict de la route affichée lu sur son contrôle, choix non gardé (séquence du journal) puis jugé une seule fois, choix gardé, autre route, liste de bornes absente ignorée, route non gardée conservée dans le contexte, règle de relèvement partagée. `VoltRouteCardsTest` (3, Robolectric, français) : texte de la carte A5, pas d'étiquette ni d'écart, le toucher arrive au choix et l'explication cite 13 % et 15 % ; « (estimation) » et « non validée » ; rien de « vérifié » pendant le chargement des bornes. Non-régression : `AmiensScenarioTest`, `Campagne3A5Test`, `RoyanScenarioTest`, `RoyanPrudenceTest`, `TripSheetTest`, `VoltTripSheetViewTest` inchangés et verts.
-- **Rejeu** : Boufflers → Amiens, niveau saisi 30 %. Attendu : la 2ᵉ carte n'est plus « Le plus rapide · sans recharge » ; elle montre soit « 1 recharge (estimation) » avec son vrai temps, soit « arrivée 13 %, sous votre réserve de 15 % » sans étiquette ni écart. La toucher : soit la route est choisie et planifiée avec sa recharge, soit la fenêtre explique et propose « Ajouter une recharge » / « Garder l'itinéraire affiché ». Si la route choisie est refusée une fois construite, le bandeau le dit et la carte devient « non validée une fois calculée » ; journal : `Driver chose route 1 (52 km)` puis `Chosen route 1 (52 km) not kept: NO_PLAN`. Contrôle Amiens 50 % : 54 min sans recharge, cartes inchangées (« Le plus rapide », « Sans péage »).
+- **Rejeu** : départ rural → Amiens, niveau saisi 30 %. Attendu : la 2ᵉ carte n'est plus « Le plus rapide · sans recharge » ; elle montre soit « 1 recharge (estimation) » avec son vrai temps, soit « arrivée 13 %, sous votre réserve de 15 % » sans étiquette ni écart. La toucher : soit la route est choisie et planifiée avec sa recharge, soit la fenêtre explique et propose « Ajouter une recharge » / « Garder l'itinéraire affiché ». Si la route choisie est refusée une fois construite, le bandeau le dit et la carte devient « non validée une fois calculée » ; journal : `Driver chose route 1 (52 km)` puis `Chosen route 1 (52 km) not kept: NO_PLAN`. Contrôle Amiens 50 % : 54 min sans recharge, cartes inchangées (« Le plus rapide », « Sans péage »).
 
 ### 11.E Chargement des bornes
 

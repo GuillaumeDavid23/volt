@@ -4,20 +4,20 @@ import fr.hexoria.volt.ev.EnergyConsumptionEstimator
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
 import fr.hexoria.volt.ev.energy.EnergyFixtures.E208_KWH_PER_POINT_SOH
-import fr.hexoria.volt.ev.energy.EnergyFixtures.boufflersHesdin
+import fr.hexoria.volt.ev.energy.EnergyFixtures.winterTownTrip
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Boufflers → Lidl Hesdin, 17/12/2026 evening (docs/volt/ENERGY_MODEL.md §1): e-208 2020, SoH 90.56 % read by OBD2,
+ * Rural start → next town (docs/volt/ENERGY_MODEL.md §1): e-208 2020, SoH 90.56 % read by OBD2,
  * departure 37 %, VoltNav predicted 34 %, the car arrived at about 30 % (7 points ± 1 of display rounding).
  *
- * The route is SYNTHETIC (see [EnergyFixtures.boufflersHesdin]); the physics parameters are the catalogue ones, with
+ * The route is SYNTHETIC (see [EnergyFixtures.winterTownTrip]); the physics parameters are the catalogue ones, with
  * no coefficient for this trip. The expected band is wide on purpose: it tests the order of magnitude, not a fit.
  */
-class BoufflersHesdinScenarioTest {
-    private val route = boufflersHesdin()
+class WinterTownTripTest {
+    private val route = winterTownTrip()
 
     private fun points(estimator: EnergyConsumptionEstimator) =
         estimator.routeKwh(route.segments) / E208_KWH_PER_POINT_SOH

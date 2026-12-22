@@ -23,7 +23,7 @@ data class Pruned(
  * Takes VoltNav's useless charging stops off a plan checked on its final route.
  *
  * The planner works on the route without stops; the router, given the chargers, may build another, shorter route
- * where a stop is no longer needed (Boufflers → Amiens: plan on 75 km, route through the charger 63 km, stop at
+ * where a stop is no longer needed (Rural start → Amiens: plan on 75 km, route through the charger 63 km, stop at
  * 29 → 29 %, 0 kWh). Such a stop, below [PlanCheck.MIN_USEFUL_POINTS], is removed when the check without it still
  * keeps every margin it kept with it. The driver's own stops ([isDriverStop]) are never removed here: only the driver
  * takes them off.

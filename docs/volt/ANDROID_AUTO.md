@@ -66,7 +66,7 @@ Au passage, une ligne touchée ouvre le lieu affiché et non celui qui occupe le
 
 Limite de l'hôte constatée par ce projet : quand Android Auto a vidé le champ, il ignore souvent le texte renvoyé par l'app. Les résultats sont justes mais le champ reste vide. VoltNav met donc aussi le texte entendu dans l'indication grise du champ (à vérifier sur DHU).
 
-Une phrase naturelle est comprise : « emmène-moi à Abbeville » cherche « Abbeville » (`SpokenDestination`, français et anglais).
+Une phrase naturelle est comprise : « emmène-moi à Chartres » cherche « Chartres » (`SpokenDestination`, français et anglais).
 
 ### Un seul micro ; essai du micro VoltNav dans l'Aide
 
@@ -122,10 +122,10 @@ Quand la session voiture se ferme, la bibliothèque `androidx.car.app` demande e
 
 DHU, dans la campagne Alpha 6 (fil Application) :
 
-1. Recherche > micro du champ > « Abbeville », puis « Emmène-moi à la gare d'Amiens ». Attendu : résultats, et texte visible dans le champ ou en gris.
+1. Recherche > micro du champ > « Chartres », puis « Emmène-moi à la gare d'Orléans ». Attendu : résultats, et texte visible dans le champ ou en gris.
 2. Aide > « Dernière recherche en voiture ». Attendu : « texte reçu, résultats trouvés ».
 3. Même dictée avec une musique en cours, puis pendant un guidage, puis téléphone verrouillé, puis en mode avion.
-4. Aide > « Essai du micro (diagnostic) » : permission, puis « Abbeville », mêmes quatre situations. Avec la commande DHU `mic reject on` : message clair, musique qui reprend.
+4. Aide > « Essai du micro (diagnostic) » : permission, puis « Chartres », mêmes quatre situations. Avec la commande DHU `mic reject on` : message clair, musique qui reprend.
 5. Batterie > corriger le niveau, enregistrer : même valeur sur le téléphone.
 6. Véhicule essence sélectionné : aucune batterie sur la carte, en guidage ni dans l'écran véhicule ; catégorie carburant présente. Revenir à la e-208 : tout réapparaît.
 7. Guidage simulé avec une batterie trop basse : alerte de recharge, « Continuer » la retire du téléphone ; recommencer, répondre sur le téléphone ; recommencer, laisser expirer puis répondre depuis l'écran batterie ; « Ajouter l'arrêt » garde le guidage actif, les étapes et la destination, et la voiture annonce le résultat. Conseil sans signe, risque de ne pas arriver avec triangle rouge. Après « Continuer », rien ne revient tant que l'arrivée prévue ne perd pas 3 points.

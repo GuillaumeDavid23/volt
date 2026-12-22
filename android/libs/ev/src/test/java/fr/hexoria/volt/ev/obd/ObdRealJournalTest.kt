@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Decoding regression on every real journal of `src/test/resources/obd/` (first one: Peugeot e-208 2020, Vgate iCar
- * Pro SPP, 17/12/2026 15:35, car on and parked). Every 0x22 answer must decode, with today's decoder, to a plausible
+ * Pro SPP, car on and parked). Every 0x22 answer must decode, with today's decoder, to a plausible
  * value; values the journal recorded at the time must be found again, except the ones that decoder rejected.
  */
 class ObdRealJournalTest {
@@ -71,7 +71,7 @@ class ObdRealJournalTest {
 
     @Test
     fun the1535ExportInFigures() {
-        val j = journals.first { it.name.contains("2026-12-17-1535") }
+        val j = journals.first { it.name.contains("e208-vgate-parked") }
         val values = j.exchanges.flatMap { decode(j.profile, it).orEmpty() }.groupBy({ it.signal }, { it.value })
         assertEquals(setOf(37.57), values.getValue(Signal.SOC_DISPLAY).map { Math.round(it * 100) / 100.0 }.toSet())
         assertEquals(390.88, values.getValue(Signal.PACK_VOLTAGE).first(), 0.01)

@@ -1,8 +1,8 @@
-# Décomposition de l'écart d'énergie, trajets du 20/12 (Alpha 5)
+# Décomposition de l'écart d'énergie, deux trajets batterie froide (Alpha 5)
 
-Source : télémétrie de test (sessions `11fbc926`, `7d0208c8`), Alpha 4.5.3 `f13b164d`, moteur `energy-2.1`, e-208
-2020, batterie 9-10 °C. Aucune coordonnée ici. Outil : `tools/volt/telemetry/energy_decomposition.py` (lit les
-exports JSON de la télémétrie, sans rien envoyer). Suite de [TERRAIN_ENERGIE_20DEC.md](TERRAIN_ENERGIE_20DEC.md),
+Source : télémétrie de test, Alpha 4.5.3 `f13b164d`, moteur `energy-2.1`, e-208
+2020, batterie 9-10 °C. Ni lieu, ni date, ni identifiant ici. Outil : `tools/volt/telemetry/energy_decomposition.py` (lit les
+exports JSON de la télémétrie, sans rien envoyer). Suite de [TERRAIN_ENERGIE_2.md](TERRAIN_ENERGIE_2.md),
 demandée par le cahier Alpha 5 (§5, « Énergie et OBD2 »).
 
 ## 1. Méthode
@@ -13,7 +13,7 @@ demandée par le cahier Alpha 5 (§5, « Énergie et OBD2 »).
 - **Conversion énergie → points** mesurée deux fois : rapport global (énergie ÷ baisse) et pente de la régression du
   niveau sur l'énergie cumulée (tous les niveaux lus, toutes les ~10 s), avec l'écart type des résidus.
 - **Prévision de départ figée** : la première prévision du trajet (`predictions[0]`), jamais une prévision faite en
-  roulant. Celles-ci sont jugées à part (TERRAIN_ENERGIE_20DEC §2 : ±0,4 pt dès la 4ᵉ minute).
+  roulant. Celles-ci sont jugées à part (TERRAIN_ENERGIE_2 §2 : ±0,4 pt dès la 4ᵉ minute).
 - Signal : U × I toutes les 2,04 s (médiane), au plus 3,2 s d'écart sur le trajet 2, aucun trou ; niveau OBD2 au
   1/512 de point, lu toutes les ~10 s ; courant de −136 A (récupération) à +219 A.
 
@@ -34,7 +34,7 @@ demandée par le cahier Alpha 5 (§5, « Énergie et OBD2 »).
   mesure de capacité sur quelques points est donc fragile, même à 2 s.
 - L'énergie disponible annoncée par la batterie (`AVAILABLE_ENERGY`) donne la même tendance sur le trajet 2 :
   18,61 → 17,05 kWh (1,56 kWh), et 18,61 kWh à 52,66 %, soit environ 35 kWh pour 100 %. Elle reste un indice, pas une
-  référence (elle ne suivait pas U × I le 19/12).
+  référence (elle ne suivait pas U × I sur le trajet A).
 
 ## 3. Décomposition de l'écart à l'arrivée
 
@@ -58,14 +58,14 @@ prévue. L'énergie elle-même est sous-estimée de 5 % (trajet 1) à 19 % (traj
 
 ## 4. Ce qui n'est pas tranché, et ce qui n'est pas fait
 
-- **Capacité ou froid ?** 36,6-39,6 kWh pour 100 % à 9 °C, contre 45,9 ± 15 % à 18 °C le 19/12 (U × I à 20 s). Les
+- **Capacité ou froid ?** 36,6-39,6 kWh pour 100 % à 9 °C, contre 45,9 ± 15 % à 18 °C sur le trajet A (U × I à 20 s). Les
   deux lectures restent ouvertes : capacité utile plus basse que le catalogue, ou énergie par point plus faible
   batterie froide (et niveau affiché qui rattrape par paliers). Deux trajets courts ne suffisent pas. **Rien n'est
   corrigé** : ni 38 kWh figés, ni SOH appliqué, ni +15 % pour tous, ni `AVAILABLE_ENERGY` comme vérité.
 - **Chauffage** : la voiture de Guillaume est en chauffage résistif (sans pompe à chaleur, réglage `f13b164d`). Les
   auxiliaires prévus (271 Wh, ~1,3 kW en moyenne) incluent le chauffage, mais aucun signal OBD2 lu ne donne sa
   puissance : la part chauffage de l'écart de +12 % sur la traction n'est pas isolable ici.
-- **Récupération surestimée** (376 prévus, 310 mesurés) : même sens que le 19/12 (1,33 prévu, 0,56 mesuré), écart
+- **Récupération surestimée** (376 prévus, 310 mesurés) : même sens que sur le trajet A (1,33 prévu, 0,56 mesuré), écart
   plus faible depuis `energy-2.1`.
 
 ## 5. Suite proposée (sans compensation)

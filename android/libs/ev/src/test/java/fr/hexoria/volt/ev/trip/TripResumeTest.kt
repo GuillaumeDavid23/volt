@@ -61,7 +61,7 @@ class TripResumeTest {
         )
         assertEquals(ResumeDecision.Reason.ARRIVED, reason(ResumePolicy.decide(snap, now, false, 45.625, -1.03)))
         // Back home, 230 km from where the trip stopped and farther from Royan: another day, another trip.
-        assertEquals(ResumeDecision.Reason.MOVED_AWAY, reason(ResumePolicy.decide(snap, now, false, 50.258, 2.019)))
+        assertEquals(ResumeDecision.Reason.MOVED_AWAY, reason(ResumePolicy.decide(snap, now, false, 50.250, 2.040)))
         // Far from the last position but much closer to Royan: still the same journey.
         assertEquals(ResumeDecision.Offer(snap), ResumePolicy.decide(snap, now, false, 46.0, -0.8))
     }

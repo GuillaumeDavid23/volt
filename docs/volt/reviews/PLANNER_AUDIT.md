@@ -203,7 +203,7 @@ Autres constats, sans effet mesuré sur ces trajets :
    et aucun relèvement de marge non expliqué.
 
 L'algorithme est gelé pendant la finition 4.5.1. Rien de ce qui précède n'est codé dans `libs/ev` ni dans
-l'application. Le cas Boufflers → Abbeville (terre-plein près de l'Auberge Fleurie) est traité par le fil cartes et
+l'application. Le cas du terre-plein en sortie de village est traité par le fil cartes et
 routage (PR 70 : demi-tour en bout de terre-plein désormais pénalisé de 2 min). Il n'est pas repris ici.
 
 ## 8. Fichiers

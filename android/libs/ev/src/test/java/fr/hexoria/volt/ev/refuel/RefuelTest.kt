@@ -137,6 +137,22 @@ class RefuelTest {
     }
 
     @Test
+    fun `a toll nobody can price must be covered by a larger saving`() {
+        val fresh = cheap.copy(prices = price(1.853))
+        assertEquals("cheap", RefuelAdvisor.choose(listOf(onRoad, fresh), request)!!.stop.id)
+        val exit = fresh.copy(tollUnknown = true)
+        assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, exit), request)!!.stop.id)
+        assertEquals("cheap", RefuelAdvisor.choose(listOf(onRoad, cheap.copy(tollUnknown = true)), request)!!.stop.id)
+    }
+
+    @Test
+    fun `a preferred brand never imposes a long detour`() {
+        val liked = request.copy(prefs = RefuelPrefs(preferredBrands = setOf("Super")))
+        val far = cheap.copy(prices = price(1.94), brand = "Super", detourKm = 10.0, detourS = 900.0)
+        assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, far), liked)!!.stop.id)
+    }
+
+    @Test
     fun `a closed station is never proposed and unknown hours are not closed`() {
         val closed = cheap.copy(open = false)
         assertEquals(listOf("road"), RefuelAdvisor.rank(listOf(onRoad, closed), request).map { it.stop.id })

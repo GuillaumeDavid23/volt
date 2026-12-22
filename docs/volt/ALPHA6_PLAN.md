@@ -49,7 +49,7 @@ mesurés. Retour arrière vers 261110 = publier une version plus récente (26122
 identifiant, reprise, fichier abîmé, suppression, redirection CDN sans fuite d'identifiant ; recherche (la ligne touchée
 ouvre son lieu) ; import de packs (même date refusée, abîmé refusé) ; accès réel des bornes (Lille 24/24, Paris 13/13,
 A16 3/3, A1 15/21, Royan avec « Accès à confirmer ») ; plantages Annecy et Royan corrigés.
-**Sur téléphone/voiture** : trajets du 22/12 Boufflers → Abbeville et Abbeville → Le Ponchel (S26, e-208, OBD2, AA) ;
+**Sur téléphone/voiture** : trajets réels (S26, e-208, OBD2, AA) ;
 routage naturel apprécié par Guillaume ; énergie : arrivée réelle 40,8 % pour 40,9 % prévus, mais estimation montée à
 44,1 % en route (voir §4).
 
@@ -148,13 +148,13 @@ français n'attendent ni l'Europe ni le relief.
 | Travail | Fil | État |
 |---|---|---|
 | Aucun serveur Organic Maps dans les builds VoltNav : listes de serveurs filtrées (y compris `meta.json`), pas de redirection suivie, Release/Playtest refusés sans `volt.mapsBaseUrl`, contrôle `tools/volt/independence/` | Application | fait c9ec27da (tests C++/JVM, rien à l'émulateur) ; capture réseau à la prochaine campagne : zéro requête vers `*.organicmaps.app` / `omaps.app` |
-| Catalogue sans les 1 072 régions de repli (arbre = ce que nous hébergeons) | Cartes | à faire ; publication VPS avec accord de Guillaume |
-| World.mwm / WorldCoasts.mwm à nous, étude `packed_polygons.bin`, inventaire et licences des binaires hérités (polices, icônes, symboles, sons, classificateur) | Cartes (cartes), Application (ressources de l'APK) | à faire |
-| Contrôle automatique avant chaque livraison Android et iOS : fichiers embarqués, licences, dépendances réseau | Testeurs (`play_bundle.py`, AAB) + Application (sources) + iPhone | sources fait ; AAB en cours |
+| Catalogue sans les 1 072 régions de repli (arbre = ce que nous hébergeons) | Cartes | fait : version 261223 France seule (89 régions 261220 + nos World), `countries.json` 5550cd36…, préparée sur le PC (validate 0 problème, banc 13/13, `check_release` OK) ; dépôt VPS sans activation et accès sans mot de passe à `/maps/261223/` en attente de l'accord de Guillaume |
+| World.mwm / WorldCoasts.mwm à nous, étude `packed_polygons.bin`, inventaire et licences des binaires hérités (polices, icônes, symboles, sons, classificateur) | Cartes (cartes), Application (ressources de l'APK) | fait pour la variante Play (`data/volt-france/`, PR 85) ; licences validées par Cartes (`INDEPENDANCE_CARTO.md` §1 et §4) ; `twm_grid.json` retiré |
+| Contrôle automatique avant chaque livraison Android et iOS : fichiers embarqués, licences, dépendances réseau | Testeurs (`play_bundle.py`, AAB) + Application (sources) + iPhone | fait : AAB googlePlaytest 30512389 sans autre refus que la signature ; APK x86_64 vérifiée sur le PC ; **essai émulateur non fait** (signature d'essai en attente) |
 | Relief indépendant : IGN pour la France, meilleure source nationale par pays, puis Copernicus/SRTM ; contrôles de précision | Cartes + Carte et rendu 3D | à faire ; en attendant, courbes de niveau et ombrage masqués (affichage seulement, le routage et l'énergie lisent les altitudes des cartes) |
 | Partage de liens `omaps.app`, liens de don et d'affiliation hérités | Application | à remplacer par volt.hexoria.fr |
 | Chaîne cartographique industrialisée (sources, reprise, publication, versions, dernière génération gardée, VPS possible), puis Belgique + Luxembourg, frontières et énergie entre pays | Cartes ; file PC/VPS par Application | à faire ; France 261220 non régénérée |
-| Mise à jour des cartes indépendante de l'app, dernière génération fonctionnelle conservée | Application + Cartes | catalogue signé déjà en place (`ApplyVerifiedCountries`) ; retour arrière à outiller |
+| Mise à jour des cartes indépendante de l'app, dernière génération fonctionnelle conservée ; nouveaux pays sans nouvelle version (format commun `docs/volt/MAPS_INFRA.md`) | Application + Cartes | catalogue signé en place en debug (`ApplyVerifiedCountries`) ; à faire : builds Play qui lisent `/play/catalog.json`, paire `countries.json` + `packed_polygons.bin` vérifiée par SHA-256 (patch C++ par Cartes), prune keep ≥ 2 sur le VPS ; pas nécessaire au premier test interne |
 | Télémétrie volontaire pour toute installation (Play compris) : standard / testeur volontaire / testeur désactivé ; mise à jour privée coupée pour Play ; quitter le programme, supprimer ses données | Testeurs (pilote) + Application (app) + Site (page) | à faire ; page de suppression en brouillon, non publiée |
 | Serveur : effacement définitif de la base, purge des identifiants d'appareil, anciennes copies de la base, durée des sauvegardes, limite des journaux Docker ; restauration sans retour des données supprimées | Application (commande root fournie à Guillaume) + Testeurs | à faire ; aucune donnée d'autres projets touchée, `mana-metric-caddy-1` intouché |
 | Adresse de contact unique `contact@hexoria.fr` (existante ; aussi RGPD et suppression), plus aucune autre adresse | Site (site) + Application (app, docs) + iPhone + Testeurs (fiches stores) | app et docs faits ; site par le fil site |
@@ -166,10 +166,9 @@ français n'attendent ni l'Europe ni le relief.
 | Premier démarrage (5 écrans : profil, véhicule, cartes, testeurs, prêt ; reprise après fermeture ; clair/sombre ; Android et iOS) | Application (pilote, écrans) + Testeurs (profil, identifiants `user_id`/`installation_id`/`vehicle_id`/`trip_id`/`session_id`, consentement distinct, suppression authentifiée) + Énergie (catalogue véhicules, étude API immatriculation) + Cartes (régions voisines) + iPhone | maquettes https://claude.ai/artifact/GPa8Eo1Zcr5WUfobuo1Bze ; étapes communes `ev/onboarding/FirstRun.kt` (675bbb9a) ; profil `ev/testers` + `IDENTITY.md` (6xsel4) ; ne retarde pas le premier test interne |
 | Bison Futé B et C exploités (relais VPS, fichier national normalisé sans position, carte, itinéraire, AA, iOS ; trafic en parallèle sans changer le guidage, puis routage dynamique après essais) | Application (inventaire, relais, surveillance, lecture `libs/ev`) + Cartes (graphe, calcul parallèle, comparaison en direct) + Carte (couche) + AA + iPhone + Énergie | inventaire réel en cours sur le PC ; aucune archive d'événement (licence), attribution producteur + heure, règles anti-détour de traffic.md ; identifiants seulement sur le PC (DPAPI) et, avec accord, sur le VPS |
 
-## 4. Télémétrie des essais du 22/12 (transmise au chantier batterie)
+## 4. Télémétrie des essais réels (transmise au chantier batterie)
 
-Exports privés `/mnt/project-files/alpha6/telemetrie-essais-22dec/` (traces GPS : jamais dans le dépôt). Boufflers →
-Abbeville : 52,3 → 40,8 % mesurés OBD2, 25,9 km, 36 min, prévu au départ 40,9 %. L'arrivée affichée monte à 44,1 % à
+Exports privés, hors du dépôt. Un trajet d'une demi-heure : arrivée réelle 40,8 %, prévu au départ 40,9 %. L'arrivée affichée monte à 44,1 % à
 5,8 min (rapport en trajet 0,75 : 0,30 kWh observés contre 0,58 prévus, 23,2 km restants), revient à 41-42 % vers 9 min.
 Le rapport en trajet est appliqué tôt, sur peu de kilomètres : cela va dans le sens de l'hypothèse de Guillaume (début
 sur routes à 80 km/h extrapolé), à confirmer par le chantier batterie avant tout correctif.

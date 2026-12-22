@@ -1,6 +1,7 @@
 #include "storage/country_info_getter.hpp"
 
 #include "storage/country_decl.hpp"
+#include "storage/country_tree.hpp"
 
 #include "indexer/feature.hpp"
 
@@ -155,7 +156,7 @@ std::unique_ptr<CountryInfoReader> CountryInfoReader::CreateCountryInfoReader(Pl
 {
   try
   {
-    CountryInfoReader * result = new CountryInfoReader(platform.GetReader(PACKED_POLYGONS_FILE));
+    CountryInfoReader * result = new CountryInfoReader(platform.GetReader(storage::PackedPolygonsFileToRead()));
     return std::unique_ptr<CountryInfoReader>(result);
   }
   catch (RootException const & e)

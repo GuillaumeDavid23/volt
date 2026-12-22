@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.sdk.search.PlacesPacks
 import app.organicmaps.sdk.util.log.Logger
+import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.packs.BundledPack
 import fr.hexoria.volt.ev.packs.InstalledDataPack
 import java.io.BufferedInputStream
@@ -95,7 +96,9 @@ object VoltPlacesStore {
         if (!BundledPack.shouldInstall(current, bundled)) return
         val tmp = File(dir(context), "index.tmp")
         try {
-            GZIPInputStream(context.assets.open(BUNDLED_INDEX)).use { src -> tmp.outputStream().use { src.copyTo(it) } }
+            PackedAsset.stream(BUNDLED_INDEX, context.assets::open).use { src ->
+                tmp.outputStream().use { src.copyTo(it) }
+            }
             checkIo(tmp.renameTo(target)) { "Cannot store the national index" }
             Logger.i(TAG, "National index $bundled installed from the APK")
         } catch (e: IOException) {

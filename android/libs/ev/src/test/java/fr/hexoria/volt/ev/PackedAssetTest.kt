@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.zip.GZIPOutputStream
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,6 +25,16 @@ class PackedAssetTest {
         // Sources and other packagings: the gzipped file.
         val sources = opener(mapOf("volt/charge_tariffs.tsv.gz" to gz("c\td")))
         assertEquals("c\td", PackedAsset.reader("volt/charge_tariffs.tsv", sources).readText())
+    }
+
+    @Test
+    fun streamsBinaryFilesEitherWay() {
+        val bytes = byteArrayOf(0x53, 0x51, 0x00, -1)
+        val apk = opener(mapOf("volt/places-index-FR.sqlite" to bytes))
+        assertArrayEquals(bytes, PackedAsset.stream("volt/places-index-FR.sqlite.gz", apk).readBytes())
+        val raw = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()
+        val sources = opener(mapOf("volt/places-index-FR.sqlite.gz" to raw))
+        assertArrayEquals(bytes, PackedAsset.stream("volt/places-index-FR.sqlite.gz", sources).readBytes())
     }
 
     @Test(expected = FileNotFoundException::class)

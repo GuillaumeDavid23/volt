@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Checks what is really inside a delivery of VoltNav, Android or iOS, before it is given to anyone.
+
+  release_content.py <file.aab | file.apk | file.ipa | VoltNav.app>
+
+The same rules for the two systems, on the built package and not on the sources:
+  1. Origin and licence: every binary file is in release_content.tsv, with its sha256 when it is a fixed file. This
+     refuses the files that the Organic Maps team makes (World, WorldCoasts, packed_polygons) and those without licence.
+  2. Network: no code names a map, terrain or settings server of the Organic Maps team.
+  3. Credits: copyright.html is there, with OpenStreetMap, Organic Maps (Apache-2.0) and each file that asks for it.
+Links to the sites of OpenStreetMap and Organic Maps are credits and are kept. An address built at run time or a
+framework calling home is not seen here: only a network capture shows it. Exit 1 on a refusal. Python 3.9+.
+"""
+
+import argparse
+import fnmatch
+import hashlib
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+LIST = Path(__file__).with_name("release_content.tsv")
+# Not organicmaps.app itself (credit link). The address is their map server, asked when their settings server is down.
+SERVERS = re.compile(rb"(?:meta|cdn[\w-]*)\.(?:organicmaps|omaps)\.(?:app|com)|162\.55\.100\.169")
+BINARY = (".mwm", ".twm", ".bin", ".dat", ".pack", ".sqlite", ".db", ".spv", ".onnx", ".zip", ".gz", ".mwm.diff", ".ttf", ".otf",
+          ".car", ".metallib", ".mlmodel", ".mlmodelc")
+MACH_O = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
+IOS_ROOT = re.compile(r"^(?:Payload/)?[^/]+\.app/")
+IOS_PART = re.compile(r"^(.*?\.(?:framework|appex|bundle))/")
+CREDITS = (b"https://www.openstreetmap.org/", b"ODbL", b"Organic Maps", b"Apache License")
+
+
+class Folder:
+    """An .app directory, read like an archive."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+
+    def namelist(self):
+        return sorted("%s/%s" % (self.path.name, f.relative_to(self.path).as_posix()) for f in self.path.rglob("*") if f.is_file())
+
+    def read(self, name):
+        return (self.path.parent / name).read_bytes()
+
+
+def origins(text=None):
+    """[(path pattern, sha256 or *, words of copyright.html or -)] of the binary files VoltNav may ship."""
+    lines = (LIST.read_text(encoding="utf-8") if text is None else text).splitlines()
+    rows = [line.split("\t") for line in lines if line and not line.startswith("#")]
+    return [(r[0], r[1], r[4] if len(r) > 4 else "-") for r in rows]
+
+
+def data(names):
+    """{path in the package's data: name in the archive}; empty when the package is of no known kind."""
+    for root in ("base/assets/", "assets/"):
+        found = {n[len(root):]: n for n in names if n.startswith(root)}
+        if found:
+            return found
+    return {IOS_ROOT.sub("", n): n for n in names if IOS_ROOT.match(n)}
+
+
+def code(name, content):
+    return name.endswith((".dex", ".so")) or content[:4] in MACH_O
+
+
+def problems(package, allowed=None):
+    """What must not leave in an open package: a zipfile.ZipFile or a Folder."""
+    allowed, names = origins() if allowed is None else allowed, package.namelist()
+    files, wrong, credits = data(names), [], set()
+    if not files:
+        return ["neither an Android nor an iOS package"]
+    binaries, parts = {}, set()
+    for path, name in files.items():
+        if path.endswith(BINARY):
+            binaries[path] = name
+        part = IOS_PART.match(path)
+        if part and IOS_ROOT.match(name):
+            parts.add(part.group(1))
+        elif IOS_ROOT.match(name) and path.endswith(".dylib"):
+            parts.add(path)
+    for path in sorted(set(binaries) | parts):
+        rows = [r for r in allowed if fnmatch.fnmatchcase(path, r[0])]
+        sums = [r[1] for r in rows]
+        if not rows:
+            wrong.append("%s: origin and licence not in %s" % (path, LIST.name))
+        elif "*" not in sums and hashlib.sha256(package.read(binaries[path])).hexdigest() not in sums:
+            wrong.append("%s: not the file recorded in %s" % (path, LIST.name))
+        credits.update(r[2] for r in rows if r[2] != "-")
+    for name in names:
+        if name.startswith("BUNDLE-METADATA/"):
+            continue  # symbols for Google, not in the phone
+        content = package.read(name) if name.endswith((".dex", ".so")) or IOS_ROOT.match(name) else b""
+        if code(name, content):
+            wrong += ["%s calls %s" % (name, h.decode()) for h in sorted(set(SERVERS.findall(content)))]
+    page = package.read(files["copyright.html"]) if "copyright.html" in files else None
+    if page is None:
+        return wrong + ["no copyright.html: the licences must be shown"]
+    return wrong + ["copyright.html does not mention %s" % w.decode()
+                    for w in [*CREDITS, *sorted(c.encode() for c in credits)] if w not in page]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("package", type=Path)
+    path = p.parse_args().package
+    if path.is_dir():
+        wrong = problems(Folder(path))
+    else:
+        with zipfile.ZipFile(path) as z:
+            wrong = problems(z)
+        print(json.dumps({"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}))
+    for w in wrong:
+        print("REFUSED: " + w, file=sys.stderr)
+    print("content: %s" % ("%d refusal(s)" % len(wrong) if wrong else "OK"))
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

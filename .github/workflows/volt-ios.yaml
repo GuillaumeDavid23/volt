@@ -17,6 +17,7 @@ on:
       - xcode/**
       - tools/volt/compare_model_traces.py
       - tools/volt/independence/**
+      - tools/volt/release_content.*
       - tools/volt/places/make_test_pack.py
       - tools/volt/xcode_sources_check.py
       - '!**/*.md'
@@ -100,6 +101,17 @@ jobs:
             df -h / | tail -1
           } | sed "s#$RUNNER_TEMP/dd/##" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+      # Report only for now: the world maps and one font are still those of Organic Maps, so the check refuses the app.
+      # It must block the build before the first TestFlight delivery (docs/volt/IOS.md 7 bis).
+      - name: Report the files, licences and servers of the app
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          app=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' | head -1)
+          python3 tools/volt/release_content.py "$app" > "$RUNNER_TEMP/out/release_content.txt" 2>&1 \
+            || echo "::warning::The app is not deliverable yet, see release_content.txt"
+          head -80 "$RUNNER_TEMP/out/release_content.txt" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Proves that the app starts and draws in the simulator, nothing more: not a test on a real iPhone.
       - name: Start in the simulator

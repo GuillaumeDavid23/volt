@@ -1,0 +1,26 @@
+# Binary files allowed in a delivery of VoltNav, Android or iOS: path in the package's data (Android: under assets/; iOS:
+# in the .app), sha256 of the exact file or "*" (built from this repository at each compilation), origin, licence, and
+# the words that copyright.html must hold ("-": nothing to credit there). release_content.py refuses any other binary
+# file, and a file whose sha256 differs. A file made by the Organic Maps team (DATA_LICENSE.txt: written permission for
+# a rebranded app) must never be listed (nor fonts/06_code2000.ttf, shareware: data/copyright.html). World.mwm,
+# WorldCoasts.mwm and packed_polygons.bin wait for the ones VoltNav produces itself.
+drules_*.bin	*	compiled from data/styles (Organic Maps source code)	Apache-2.0	-
+symbols/*	*	compiled from data/styles (Organic Maps source code)	Apache-2.0	-
+vulkan_shaders/shaders_pack.spv	*	compiled from libs/shaders (Organic Maps source code)	Apache-2.0	-
+icudt78l.dat	*	ICU data, Unicode Inc.	Unicode-3.0	ICU
+volt/irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licence Ouverte 2.0	-
+volt/places-index-FR.sqlite	*	VoltNav Places pipeline, see volt/places-index-FR_LICENSES.txt	see file	-
+geoid_model.bin	47a9d82838bd3398ff56830d8f1aacc152de4fb2462ee8acac4e2505b69ce0f7	tools/python/geoid/generate_geoid.py, AndroidX geoid model	Apache-2.0	-
+fonts/00_Noto*.ttf	*	Noto fonts, Google	OFL-1.1	Noto
+fonts/01_dejavusans.ttf	*	DejaVu fonts	Bitstream Vera licence	DejaVu Sans
+fonts/02_droidsans-fallback.ttf	*	Droid Sans Fallback, Android	Apache-2.0	Droid Sans Fallback
+fonts/03_jomolhari-id-a3d.ttf	*	Jomolhari, Christopher Fynn	OFL-1.1	Jomolhari
+fonts/04_padauk.ttf	*	Padauk, SIL	OFL-1.1	Padauk
+fonts/05_khmeros.ttf	*	Khmer OS	LGPL-2.1 (data/copyright.html), under review by the maps thread	Khmer OS
+fonts/07_roboto_medium.ttf	*	Roboto, Google	Apache-2.0	>Roboto<
+fonts/organic_maps_emoji.ttf	*	Organic Maps source code (data/fonts)	to confirm by the maps thread	-
+*Assets.car	*	iOS image catalogues, iphone/Maps/Resources (Organic Maps source code, Apple compiler)	Apache-2.0	-
+shaders_metal.metallib	*	compiled from libs/shaders (Organic Maps source code)	Apache-2.0	-
+Frameworks/minizip.framework	*	minizip, 3party/minizip	Zlib	minizip
+Frameworks/Chart.framework	*	iphone/Chart (Organic Maps source code)	Apache-2.0	-
+PlugIns/OMapsWidgetExtension.appex	*	iOS widget (Organic Maps source code)	Apache-2.0	-

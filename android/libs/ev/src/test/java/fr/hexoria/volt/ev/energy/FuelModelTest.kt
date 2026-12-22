@@ -91,7 +91,7 @@ class FuelModelTest {
     }
 
     @Test
-    fun `heating is free, air conditioning is not`() {
+    fun `heating is free air conditioning is not`() {
         fun at(v: GarageVehicle, c: Double, on: Boolean) =
             model(v).liters(road(50.0), environment(c, false), TripConditions(c, on))
         assertEquals(at(petrol, 0.0, false), at(petrol, 0.0, true), 1e-9)
@@ -108,14 +108,14 @@ class FuelModelTest {
     }
 
     @Test
-    fun `no consumption, no model`() {
+    fun `no consumption no model`() {
         assertNull(FuelModel.forVehicle(GarageEntries.manualFuel("v", "Car", Powertrain.PETROL, FuelType.SP95)))
         assertNull(FuelModel.forVehicle(car(Powertrain.PETROL, FuelType.SP95, 0.6)))
         assertNull(FuelModel.forVehicle(GarageVehicle.fromProfile(VehicleProfile.PEUGEOT_E208_2020)))
     }
 
     @Test
-    fun `an official figure is raised to real driving, but never used for a plug-in hybrid`() {
+    fun `an official figure is raised to real driving but never used for a plug-in hybrid`() {
         val spec = FuelSpec(FuelType.DIESEL, consumptionL100km = Sourced(5.0, Provenance.PROVIDER, "ADEME"))
         val real = FuelModel.realAverage(Powertrain.DIESEL, spec)
         assertEquals(5.0 * 1.181, real!!.value, 1e-9)

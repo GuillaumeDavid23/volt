@@ -68,6 +68,7 @@ object VoltGarage {
         val before = get(context)
         val after = change(before)
         if (after == before) return
+        if (before.selectedId != after.selectedId) VoltFuel.onTripChanged()
         GarageFile.write(file(context), after)
         cached = after
         val vehicleChanged = before.selectedId != after.selectedId

@@ -29,7 +29,7 @@ class TripEnergyPlannerTest {
     )
 
     @Test
-    fun `a diesel has litres and a cost, never a battery`() {
+    fun `a diesel has litres and a cost never a battery`() {
         val o = TripEnergyPlanner(diesel, mild).outlook(route, Sourced.manual(40.0))
         assertNull(o.battery)
         val fuel = o.fuel!!
@@ -53,7 +53,7 @@ class TripEnergyPlannerTest {
     }
 
     @Test
-    fun `what is unknown is named, not guessed`() {
+    fun `what is unknown is named not guessed`() {
         val o = TripEnergyPlanner(GarageEntries.manualFuel("p", "Petrol", Powertrain.PETROL, FuelType.SP95), mild)
             .outlook(route)
         assertNull(o.fuel)

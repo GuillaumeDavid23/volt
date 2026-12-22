@@ -14,6 +14,8 @@ import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.cost.RouteCostQuote
 import fr.hexoria.volt.ev.cost.RouteVariant
 import fr.hexoria.volt.ev.cost.TariffDefaults
+import fr.hexoria.volt.ev.routing.EconomyCandidate
+import fr.hexoria.volt.ev.routing.RouteShape
 import fr.hexoria.volt.ev.routing.TollInfo
 import fr.hexoria.volt.ev.trip.RouteValidation
 import fr.hexoria.volt.ev.trip.TripOption
@@ -40,9 +42,29 @@ object VoltRouteAlternatives {
     /** Variants and geometry of the last route without stops for the current destination. */
     private var cached: List<Pair<RouteVariant, RouteCorridor?>> = emptyList()
 
+    /** Their shapes, in the same order; read only for the economic profile. */
+    private var shapes: List<RouteShape?> = emptyList()
+
     /** A new destination: the alternatives of the previous one are meaningless. */
     fun forget() {
         cached = emptyList()
+        shapes = emptyList()
+    }
+
+    /** [option] for the economic choice, charging included; null when its geometry is not known. */
+    internal fun economy(option: TripOption): EconomyCandidate? {
+        val (variant, corridor) = cached.getOrNull(option.variant) ?: return null
+        val kwh = VoltVehicle.estimator.routeKwh((corridor ?: return null).segments)
+        val shape = shapes.getOrNull(option.variant)
+        return EconomyCandidate(
+            option.totalS,
+            option.distanceKm,
+            kwh,
+            option.energyCost,
+            shape?.minorKm,
+            variant.facts.tolledKm,
+            shape?.uTurns ?: 0,
+        )
     }
 
     /** Index of the shown route among the router's variants (0 when it offers one route). */
@@ -66,9 +88,9 @@ object VoltRouteAlternatives {
         val variants = RouteVariant.fromFlat(Framework.nativeGetRouteVariants())
         if (routeIsTheTrip) {
             // Read the geometry on the main thread, where the routing session lives; plan off it.
-            cached = variants.indices.map { i ->
-                variants[i] to Framework.nativeGetRouteVariantEnergyProfile(i)?.let { RouteCorridor.fromFlat(it) }
-            }
+            val profiles = variants.indices.map { Framework.nativeGetRouteVariantEnergyProfile(it) }
+            cached = variants.indices.map { i -> variants[i] to profiles[i]?.let { RouteCorridor.fromFlat(it) } }
+            shapes = profiles.mapIndexed { i, profile -> VoltEconomyRoute.shape(i, profile) }
         }
         val routes = cached.takeIf { it.size >= 2 }
         if (routes == null) {

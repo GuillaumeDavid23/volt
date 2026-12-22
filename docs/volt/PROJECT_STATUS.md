@@ -1,10 +1,31 @@
 # État du projet VoltNav
 
-Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 21/12/2026 matin, contre-expertise du 21/12 ([`reviews/ALPHA5_FINAL/BILAN_21DEC.md`](reviews/ALPHA5_FINAL/BILAN_21DEC.md) : GO pour lancer la chaîne de l'APK après validation des cartes, NO GO pour remettre une APK aujourd'hui) ; avant : finalisation Alpha 5 (dossier [`reviews/ALPHA5_FINAL/`](reviews/ALPHA5_FINAL/README.md), matrice à 6 niveaux §0.1).
+Document tenu à la main par le fil principal (« VoltNav : application, produit et infrastructure »). Mis à jour à chaque livraison. Dernière mise à jour : 22/12/2026 soir, lancement de l'Alpha 6 (plan et audit : [`ALPHA6_PLAN.md`](ALPHA6_PLAN.md)). Les sections 0 à 7 plus bas datent d'avant le 22/12 et sont gardées comme historique ; la section « État au 22/12 soir » fait foi.
 
 L'ancien tableau généré par `docs/volt/status/status.py` (Alpha 3) est désormais écrit dans `docs/volt/status/AVANCEMENT_GENERE.md`.
 
 Niveaux de validation utilisés partout : **D** développé · **T** tests automatiques (JVM / Robolectric) · **S** simulé (données simulées) · **E** testé sur émulateur · **A** testé sur téléphone (S26 Ultra) · **V** validé en voiture · **AA** validé dans Android Auto.
+
+
+## État au 22/12 soir (Alpha 6)
+
+**Référence Alpha 5 figée** : `b458f0dd`, APK arm64 `VoltNav-ALPHA5-b458f0dd-arm64-voltmaps.apk` (versionCode 30512151, SHA-256 `24d0738e…3d35`), x86_64 `8e25cdb4…c576`, clé debug publique `96d62881…59f4`. Archivée sur le PC ; tag `alpha-5-ref` poussé le 22/12. Scénarios Maestro Alpha 5 publiés (`baf9fe9b`…`754a4a9a`, vérifiés sans secret ni donnée personnelle). Les APK debug ne sont jamais publiées comme versions officielles. Verdict du 22/12 midi : GO diagnostic S26, GO sous conditions essai personnel France + Belgique, NO GO proches.
+
+| Chantier | Existe | Développé (D/T) | Émulateur (E) | Réel (A/V/AA) | Blocage / action de Guillaume |
+|---|---|---|---|---|---|
+| Alpha 5 stable | `b458f0dd` | oui | C1-C10 sauf mot de passe faux et stockage plein ; Royan, Annecy, Lille sans plantage | trajets du 22/12 (S26, e-208, OBD2, AA) | — |
+| Testeurs + télémétrie (3-4) | PR 77 prototype | prototype | non | non | clé d'envoi Play, console, invitations ; commande VPS lecture seule |
+| Énergie (5) | `energy-2.1` | à faire | — | arrivée 40,8 % pour 40,9 % prévus ; pic affiché 44,1 % à 5,8 min | — |
+| Recharge dynamique, destination, retour (6-7) | planificateur D1-D7 | à faire | — | — | — |
+| Thermiques et hybrides (Alpha 6, ALPHA6_PLAN §3 bis) | garage (motorisation, carburant), coût L/100 renseigné | modèle à faire | — | — | — |
+| Sans OBD2 (8) | saisie manuelle partielle | à faire | — | — | — |
+| Android Auto (9) | écrans AA, voix | à faire | — | recherche vocale défaillante (Guillaume) | essai voiture |
+| Carte (10-11) | rendu OM, caméra | à faire | — | sauts du véhicule (Guillaume) | — |
+| iPhone (12-13) | `libs/ev` portable, étude PR 32 | PR 78 : workflow, packs SQLite, identité ; 885 tests `libs/ev` en natif Linux ; jamais compilé sur Mac | — | — | compte Apple, Mac distant (dépense) |
+| Indépendance d'Organic Maps (ALPHA6_PLAN §3 ter) | CDN OM utilisé pour le relief et 1 072 régions | serveurs OM coupés dans les builds VoltNav (c9ec27da) | capture réseau à faire | — | Play bloqué jusqu'à conformité (décision du 22/12) |
+| Cartes | 89 mwm 261220 sur le VPS, intégrité contrôlée le 22/12 (`check_release.py` rc=0) | oui | appliquées et téléchargées à l'émulateur | Belgique 12/12 au banc | LU/DE/CH/IT/ES non mesurés ; retour 261223 jamais publié |
+
+Essais émulateur : file commune tenue par le fil principal ([`ALPHA6_PLAN.md`](ALPHA6_PLAN.md) §5). Une compilation ou un simulateur n'est jamais compté comme un essai réel.
 
 ## 0. Suivi global des trois chantiers
 

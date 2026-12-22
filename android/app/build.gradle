@@ -96,7 +96,8 @@ android {
     // Volt: private updates from volt.hexoria.fr/updates (docs/volt/UPDATES.md §6), test builds only: a Play build must
     // never update itself (REQUEST_INSTALL_PACKAGES and the update screen are refused in public APKs).
     buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'false'
-    // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers.
+    // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers,
+    // allowed for local debug builds only (see the release guard at the end of this file).
     buildConfigField 'String', 'VOLT_MAPS_BASE_URL', "\"${findProperty('volt.mapsBaseUrl') ?: ''}\""
 
     ndk.debugSymbolLevel = 'full'
@@ -496,4 +497,15 @@ huaweiPublish {
       releaseNotes = new ReleaseNotesExtension(releaseDescriptions, true)
     }
   }
+}
+
+// Volt: a build meant for testers or users never downloads from Organic Maps servers (cartographic independence,
+// Alpha 6): release and playtest builds need their own map server.
+gradle.taskGraph.whenReady { graph ->
+  def distributed = graph.allTasks.any { t ->
+    t.project == project && (t.name ==~ /(assemble|bundle|package)\w*(Release|Playtest)/)
+  }
+  if (distributed && !findProperty('volt.mapsBaseUrl'))
+    throw new GradleException('Release and playtest builds need -Pvolt.mapsBaseUrl=<VoltNav map server>: ' +
+                              'without it the app would download maps from Organic Maps servers.')
 }

@@ -180,6 +180,7 @@ public class MwmApplication extends Application implements Application.ActivityL
     VoltUpdates.INSTANCE.applyMapsCredentials(this);
     mOrganicMaps.init();
     // VoltNav: new maps only through the signed data catalog on builds with a private map server.
+    fr.hexoria.volt.app.data.VoltTerrain.applyAtStart();
     fr.hexoria.volt.app.data.VoltDataManager.INSTANCE.checkAtStart(this);
   }
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fuel vehicles (Alpha 6). -->
+<resources>
+  <string name="volt_fuel_trip">≈ %1$s l · %2$s l/100 km</string>
+  <string name="volt_fuel_range">Range ≈ %1$d km</string>
+  <string name="volt_fuel_refuel">Refuel within about %1$d km</string>
+  <string name="volt_fuel_refuel_now">Refuel before you leave</string>
+  <string name="volt_fuel_missing_consumption">Enter this vehicle\'s average consumption</string>
+  <string name="volt_fuel_missing_level">Enter the fuel left to see the range</string>
+  <string name="volt_fuel_tank">Tank (l)</string>
+  <string name="volt_fuel_level">Fuel left (l)</string>
+  <string name="volt_fuel_hybrid_title">Hybrid type</string>
+  <string name="volt_fuel_hybrid_unknown">I don\'t know</string>
+  <string name="volt_fuel_hybrid_full">Can drive on electricity alone</string>
+  <string name="volt_fuel_hybrid_mild">Light assistance (mild hybrid)</string>
+  <string name="volt_fuel_filled">I refuelled</string>
+  <string name="volt_fuel_filled_liters">Litres added</string>
+  <string name="volt_fuel_filled_full">Full tank</string>
+  <string name="volt_fuel_filled_odometer">Odometer (km), optional: learns the real consumption</string>
+</resources>

@@ -210,9 +210,11 @@ data class GarageVehicle(
     /**
      * Energy profile for the existing electric engines (consumption estimator, charge planner), or null when a
      * figure they cannot do without is unknown: usable capacity, consumption, a charging curve. The mass falls back
-     * to [DEFAULT_MASS_KG], used only for the elevation term.
+     * to [DEFAULT_MASS_KG], used only for the elevation term. Null too for a plug-in hybrid: these engines plan fast
+     * charging stops along the road, which it neither needs nor accepts; its trips are counted on fuel for now.
      */
     fun toEnergyProfile(): VehicleProfile? {
+        if (powertrain.burnsFuel) return null
         val spec = battery ?: return null
         val capacity = spec.usableKwh?.takeIf { it.provenance.usableInCalculations } ?: return null
         val consumption = spec.consumptionWhKm?.takeIf { it.provenance.usableInCalculations } ?: return null

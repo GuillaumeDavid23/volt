@@ -35,9 +35,31 @@ class DataPackInstaller(
     /** Downloads (resuming if possible), checks and installs [entry]. Returns the installed file. */
     @Throws(IOException::class)
     fun install(entry: DataPackEntry, opener: Opener, isCancelled: () -> Boolean = { false }): File {
+        val staged = prepare(entry, opener, isCancelled)
+        try {
+            ensure(!isCancelled()) { "Cancelled" }
+            val target = File(dir, entry.fileName)
+            ensure(rename(staged, target)) { "Cannot install ${entry.fileName}" }
+            return target
+        } finally {
+            staged.delete()
+        }
+    }
+
+    /** File where [prepare] leaves a checked pack, ready to be switched in. */
+    fun stagedFile(entry: DataPackEntry): File = File(dir, entry.fileName + STAGED)
+
+    /**
+     * Downloads (resuming if possible) and checks [entry] without touching the installed pack: returns
+     * [stagedFile], whose size and SHA-256 match the manifest and which [check] accepted. [DataPackTransaction]
+     * switches several staged files in together.
+     */
+    @Throws(IOException::class)
+    fun prepare(entry: DataPackEntry, opener: Opener, isCancelled: () -> Boolean = { false }): File {
         dir.mkdirs()
         val part = partFile(entry)
         val unpacked = File(dir, entry.fileName + ".tmp")
+        val staged = stagedFile(entry)
         try {
             download(entry, part, opener, isCancelled)
             val downloadOk = sha256(part) == entry.sha256
@@ -55,13 +77,19 @@ class DataPackInstaller(
             }
             ensure(check(unpacked)) { "Pack ${entry.fileName}: not readable by this app" }
             ensure(!isCancelled()) { "Cancelled" }
-            val target = File(dir, entry.fileName)
-            ensure(rename(unpacked, target)) { "Cannot install ${entry.fileName}" }
+            staged.delete()
+            ensure(rename(unpacked, staged)) { "Cannot stage ${entry.fileName}" }
             part.delete()
-            return target
+            return staged
         } finally {
             unpacked.delete()
         }
+    }
+
+    /** Bytes still to download for [entry] (a partial download is resumed). */
+    fun remainingDownload(entry: DataPackEntry): Long {
+        val have = partFile(entry).let { if (it.exists()) it.length() else 0L }
+        return if (have > entry.size) entry.size else entry.size - have
     }
 
     private fun download(entry: DataPackEntry, part: File, opener: Opener, isCancelled: () -> Boolean) {
@@ -102,6 +130,7 @@ class DataPackInstaller(
 
     companion object {
         private const val BUFFER = 64 * 1024
+        internal const val STAGED = ".staged"
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")

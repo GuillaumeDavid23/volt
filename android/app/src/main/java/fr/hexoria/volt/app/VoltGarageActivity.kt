@@ -282,6 +282,7 @@ class VoltGarageFragment : Fragment() {
                 it.consumptionL100km?.value,
             )
         }
+        val fuel = vehicle.fuel?.let { VoltFuelForm(form, vehicle, ::field) }
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.volt_garage_edit)
             .setView(android.widget.ScrollView(ctx).apply { addView(form) })
@@ -294,8 +295,9 @@ class VoltGarageFragment : Fragment() {
                     maxDcKw = dc?.let(::decimal),
                     maxAcKw = ac?.let(::decimal),
                     liters100km = liters?.let(::decimal),
+                    tankLiters = fuel?.tank?.let(::decimal),
                 )
-                VoltGarage.update(ctx) { it.put(fixed) }
+                VoltGarage.update(ctx) { it.put(fuel?.applyTo(fixed) ?: fixed) }
                 render()
             }
             .setNegativeButton(R.string.cancel, null)

@@ -4,6 +4,9 @@
 
 #include "base/assert.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace df
 {
 namespace
@@ -170,10 +173,12 @@ std::vector<glsl::vec2> GenerateJoinNormals(dp::LineJoin joinType, glsl::vec2 co
   else
   {
     double const segmentAngle = math::pi / 8.0;
-    double const fullAngle = acos(glsl::dot(normal1, normal2));
-    int segmentsCount = static_cast<int>(fullAngle / segmentAngle);
-    if (segmentsCount == 0)
-      segmentsCount = 1;
+    // A U-turn gives opposite normals whose dot product can round just below -1: acos returned NaN, the segment
+    // count became negative and reserve() threw std::length_error (VoltNav, Royan route, 22/12). The count is
+    // bounded too, since NaN checks are unreliable under fast math.
+    double const fullAngle = acos(std::clamp(static_cast<double>(glsl::dot(normal1, normal2)), -1.0, 1.0));
+    int constexpr kMaxSegments = 8;  // pi / segmentAngle
+    int const segmentsCount = std::clamp(static_cast<int>(fullAngle / segmentAngle), 1, kMaxSegments);
 
     double const angle = fullAngle / segmentsCount * (isLeft ? -1.0 : 1.0);
     glsl::vec2 const normalizedNormal = glsl::normalize(normal1);

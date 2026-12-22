@@ -42,7 +42,8 @@ check reach python3 /p/regression/check_reach.py --bench $B --data /maps/ --reso
 for s in france_trips:/p/validation/france_trips.tsv bench108:/p/bench_routes_108.tsv abbeville:/p/validation/val_abbeville.tsv; do
   name=${s%%:*}; f=${s#*:}
   want $name || continue
-  $B --data_path=/maps/ --resources_path=$R --scenarios=$f --launches=3 --label=new > $name.new.jsonl 2> $name.new.err
+  python3 /p/regression/peak_rss.py $name.new.mem.txt \
+    $B --data_path=/maps/ --resources_path=$R --scenarios=$f --launches=3 --label=new > $name.new.jsonl 2> $name.new.err
   if [ -d /ref ]; then
     $B --data_path=/ref/ --resources_path=$R --scenarios=$f --launches=3 --label=ref > $name.ref.jsonl 2> $name.ref.err
     python3 /p/regression/compare_bench.py $name.new.jsonl $name.ref.jsonl > $name.txt 2>&1
@@ -58,7 +59,8 @@ docker run --rm -v "$N":/n mirror.gcr.io/library/busybox:latest chown -R "$(id -
   echo "Cartes $VERSION ($n mwm), contrôles du $(date -u +%FT%TZ), référence : ${REF:-aucune}"
   cat "$OUT/rc.txt"
   for f in regression access reach; do [ -f "$OUT/$f.txt" ] && { echo "== $f"; tail -4 "$OUT/$f.txt"; }; done
-  for f in france_trips bench108 abbeville; do [ -f "$OUT/$f.txt" ] && { echo "== $f"; tail -3 "$OUT/$f.txt"; }; done
+  for f in france_trips bench108 abbeville; do [ -f "$OUT/$f.txt" ] && { echo "== $f"; tail -3 "$OUT/$f.txt";
+    cat "$OUT/$f.new.mem.txt" 2> /dev/null; }; done
 } > "$OUT/SUMMARY.txt"
 cat "$OUT/SUMMARY.txt"
 grep -q "rc=[1-9]" "$OUT/rc.txt" && exit 3 || exit 0

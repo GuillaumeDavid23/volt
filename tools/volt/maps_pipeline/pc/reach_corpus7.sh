@@ -39,13 +39,14 @@ t0=$(date +%s)
 # No faketime in the image: real clock. Every variant is measured in the same run, so the paired comparison holds;
 # time-conditional restrictions may differ from the dev corpora measured at a fixed Friday-night clock.
 docker run --rm --name voltmaps-checks --cpus 4 --entrypoint bash \
-  -v "$BASE/work/staging/$VERSION":/maps/$VERSION:ro -v "$C7":/c7 "$IMAGE" -c '
+  -v "$BASE/work/staging/$VERSION":/maps/$VERSION:ro -v "$C7":/c7 -v "$HERE":/p:ro "$IMAGE" -c '
 B=/opt/voltmaps/bin/volt_routing_bench
 $B --help 2>&1 | grep -q reach_compass_m || { echo "image without --reach_compass_m: rebuild it (night.sh image step)"; exit 3; }
-$B --data_path=/maps/ --resources_path=/opt/omim/data --reach=/c7/cand.tsv --reach_compass_m=2000 \
+python3 /p/regression/peak_rss.py /c7/results/memory.txt \
+  $B --data_path=/maps/ --resources_path=/opt/omim/data --reach=/c7/cand.tsv --reach_compass_m=2000 \
   > /c7/results/cand.jsonl 2> /c7/results/cand.err'
 rc=$?
 { echo "version $VERSION image $IMAGE $(docker image inspect -f '{{.Id}}' "$IMAGE")"; echo "rc=$rc in $(( $(date +%s) - t0 )) s";
-  echo "lines $(wc -l < "$OUT/cand.jsonl") for $(($(wc -l < "$C7/cand.tsv") - 1)) inputs"; date -u +%FT%TZ; } > "$OUT/run.txt"
+  echo "lines $(wc -l < "$OUT/cand.jsonl") for $(($(wc -l < "$C7/cand.tsv") - 1)) inputs"; cat "$OUT/memory.txt" 2> /dev/null; date -u +%FT%TZ; } > "$OUT/run.txt"
 cat "$OUT/run.txt"
 exit $rc

@@ -1,10 +1,10 @@
 {
   "set": "internal",
-  "note": "Jeu INTERNE de non-régression (Boufflers, cas Hesdin et Royan des campagnes). Jamais publié sur le site : run.sh refuse d'écrire ce jeu dans src/data/demo.",
-  "origin": { "id": "boufflers", "name": "Boufflers", "detail": "centre du village (80150)", "lat": 50.258, "lon": 2.019 },
+  "note": "Jeu INTERNE de non-régression (départ rural, cas de référence). Jamais publié sur le site : run.sh refuse d'écrire ce jeu dans src/data/demo.",
+  "origin": { "id": "rural", "name": "Départ rural", "detail": "point de test", "lat": 50.250, "lon": 2.040 },
   "socLevels": [20, 40, 60, 80, 100],
   "categories": [
-    { "id": "interne", "label": "Interne", "description": "Cas de référence des campagnes d'essai.", "basemap": "france",
+    { "id": "interne", "label": "Interne", "description": "Cas de référence.", "basemap": "france",
       "trips": [
         { "id": "hesdin", "name": "Hesdin", "detail": "centre-ville, place d'Armes", "lat": 50.3735, "lon": 2.0379, "variants": ["motorway", "noMotorway"] },
         { "id": "amiens", "name": "Amiens", "detail": "centre, hôtel de ville", "lat": 49.8941, "lon": 2.2958, "variants": ["motorway", "noMotorway"] },

@@ -30,7 +30,7 @@ Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, régl
 
 ## 2. Sans l'application
 
-Écrivez à **contact@hexoria.fr**, avec pour objet « Suppression de mes données VoltNav », ou par courrier : Hexoria, Suppression des données VoltNav, 6 rue Principale, 80150 Boufflers, France.
+Écrivez à **contact@hexoria.fr**, avec pour objet « Suppression de mes données VoltNav », ou par courrier : Hexoria, Suppression des données VoltNav, 6 rue Principale, 80150 Boufflers, France. <!-- trip-privacy: ok -->
 
 Indiquez le geste voulu (supprimer la télémétrie, quitter le programme, supprimer le compte), et **de quoi prouver que le profil est le vôtre** :
 

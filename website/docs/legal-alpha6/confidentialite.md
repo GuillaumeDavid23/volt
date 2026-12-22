@@ -17,7 +17,7 @@ status: brouillon
 
 ## 1. Qui est responsable
 
-Le responsable du traitement est **HEXORIA**, SASU au capital de 100 €, 6 rue Principale, 80150 Boufflers, France, immatriculée au RCS d'Amiens sous le numéro 989 103 247, éditrice de VoltNav.
+Le responsable du traitement est **HEXORIA**, SASU au capital de 100 €, 6 rue Principale, 80150 Boufflers, France, immatriculée au RCS d'Amiens sous le numéro 989 103 247, éditrice de VoltNav. <!-- trip-privacy: ok -->
 
 Contact pour toute question sur vos données : contact (arobase) hexoria.fr, ou par courrier à l'adresse ci-dessus.
 

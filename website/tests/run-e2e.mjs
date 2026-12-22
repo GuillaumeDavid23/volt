@@ -235,7 +235,7 @@ for (const [w, h] of VIEWPORTS) {
       const picked = await page.locator('[data-demo] input[name=scenario]:checked').evaluate((i) => i.closest('label')?.getAttribute('data-cat'));
       if (picked !== 'weekend') fail(`demonstrator: week-end selected a ${picked} destination`);
       const text = await page.locator('[data-demo] [data-out]').innerText();
-      if (/Boufflers/i.test(text) || /Boufflers/i.test(await page.locator('[data-demo]').innerText())) fail('demonstrator: internal start point shown');
+      if (/départ rural/i.test(text) || /départ rural/i.test(await page.locator('[data-demo]').innerText())) fail('demonstrator: internal start point shown');
       // A vehicle whose parameters are not all published (the Kona: frontal area estimated) is flagged by its result.
       checks++;
       const kona = await page.locator('[data-demo] select[name=vehicle] option', { hasText: 'surface frontale estimée' }).getAttribute('value');

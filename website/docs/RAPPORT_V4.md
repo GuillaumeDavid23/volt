@@ -44,7 +44,7 @@ Décision à prendre (non modifiée) : la politique donne `contact (arobase) hex
 | Écrans du parcours et de l'OBD2 | Captures réelles de l'interface (Robolectric), données d'exemple, marquées comme telles |
 | Photos | Wikimedia Commons, licences citées en bas de page |
 
-Aucun domicile, trajet privé ni donnée de testeur. Boufflers n'apparaît que dans les mentions légales (siège d'Hexoria).
+Aucun domicile, trajet privé ni donnée de testeur. L'adresse du siège d'Hexoria n'apparaît que dans les mentions légales.
 
 ## 4. Tests (20/12/2026, cloud)
 

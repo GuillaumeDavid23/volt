@@ -9,7 +9,7 @@ Ces conditions visent l'utilisation gratuite actuelle de VoltNav. Une offre paya
 
 ## 1. Objet
 
-Les présentes conditions encadrent l'utilisation de l'application VoltNav, du profil VoltNav facultatif, du programme de testeurs et du site web VoltNav, édités par HEXORIA, SASU, 6 rue Principale, 80150 Boufflers (RCS Amiens 989 103 247), ci-après « Hexoria ».
+Les présentes conditions encadrent l'utilisation de l'application VoltNav, du profil VoltNav facultatif, du programme de testeurs et du site web VoltNav, édités par HEXORIA, SASU, 6 rue Principale, 80150 Boufflers (RCS Amiens 989 103 247), ci-après « Hexoria ». <!-- trip-privacy: ok -->
 
 VoltNav est une application de navigation pour véhicules électriques : cartes enregistrées dans le téléphone, guidage, estimation de la batterie à l'arrivée, planification des arrêts de recharge, et lecture facultative de données de la voiture par un adaptateur OBD2.
 

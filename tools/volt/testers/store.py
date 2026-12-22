@@ -16,6 +16,9 @@ import codes
 
 DAY_MS = 86400000
 CHANNELS = ("dev", "alpha", "beta", "stable")
+# Google Play Internal Testing: another application id (fr.hexoria.volt), installed and updated by Play alone. This
+# server follows its versions but never hands out a file for it, and no private version reaches it.
+PLAY = "play"
 CATEGORIES = ("route", "exit", "blocked_road", "destination", "charging", "range", "voice", "display", "suggestion",
               "other")
 SOURCES = ("form", "marker", "trip")
@@ -167,7 +170,7 @@ class Store:
         label = text(label, 60, required=True)
         if not GROUP_RE.match(grp or ""):
             raise Refused("bad_request")
-        one_of(channel, CHANNELS)
+        one_of(channel, CHANNELS + (PLAY,))
         one_of(kind, ("invitation", "group", "transfer"))
         number(max_uses, 1, 100)
         number(days, 1, 365)
@@ -301,7 +304,7 @@ class Store:
                     raise Refused("bad_request")
                 db.execute("UPDATE testers SET grp=? WHERE id=?", (grp, tid))
             if channel is not None:
-                db.execute("UPDATE testers SET channel=? WHERE id=?", (one_of(channel, CHANNELS), tid))
+                db.execute("UPDATE testers SET channel=? WHERE id=?", (one_of(channel, CHANNELS + (PLAY,)), tid))
             if note is not None:
                 db.execute("UPDATE testers SET note=? WHERE id=?", (text(note, 500), tid))
 
@@ -347,12 +350,12 @@ class Store:
     def device_may_download(self, device, path):
         """Any file, except the APK of a version held back from this device."""
         m = APK_RE.search(path)
-        return not m or self.offered(device, int(m.group(1)))
+        return not m or device["channel"] != PLAY and self.offered(device, int(m.group(1)))
 
     # ---- releases ------------------------------------------------------------------------------------------------
     def put_release(self, r):
         vc = number(r.get("version_code"), 1, 2 ** 31)
-        row = (vc, text(r.get("name"), 60, required=True), one_of(r.get("channel"), CHANNELS),
+        row = (vc, text(r.get("name"), 60, required=True), one_of(r.get("channel"), CHANNELS + (PLAY,)),
                one_of(r.get("state"), RELEASE_STATES, "paused"), json.dumps(groups(r.get("groups", []))),
                number(r.get("percent"), 0, 100, 100), r.get("size"), r.get("sha256"), text(r.get("file"), 120) or None,
                text(r.get("notes"), 4000), text(r.get("fixes"), 2000), self.clock())
@@ -390,19 +393,30 @@ class Store:
         r = self.release(vc)
         if not r:
             return True
+        if PLAY in (r["channel"], device["channel"]):
+            # Play decides who gets it; here a version is only marked defective, and the app then says so.
+            return r["channel"] == device["channel"] and r["state"] != "withdrawn"
         if r["state"] != "active" or CHANNELS.index(r["channel"]) < CHANNELS.index(device["channel"]):
             return False
         if r["groups"] and device["grp"] not in r["groups"]:
             return False
         return bucket(device["id"], vc) < r["percent"]
 
+    def newest(self, did):
+        """The newest open version of this device's channel, or None."""
+        device = self.device(did)
+        return next((r["version_code"] for r in self.releases()
+                     if r["state"] == "active" and self.offered(device, r["version_code"])), None)
+
     def held(self, device):
         return [r["version_code"] for r in self.releases() if not self.offered(device, r["version_code"])]
 
     def apk_for(self, invitation):
         """Newest version a new device of this invitation would get, ignoring the percentage: it has nothing yet."""
+        if invitation["channel"] == PLAY:
+            return None
         for r in self.releases():
-            ok = r["state"] == "active" and r["file"] and (not r["groups"] or invitation["grp"] in r["groups"])
+            ok = r["channel"] != PLAY and r["state"] == "active" and r["file"] and (not r["groups"] or invitation["grp"] in r["groups"])
             if ok and CHANNELS.index(r["channel"]) >= CHANNELS.index(invitation["channel"]):
                 return r
         return None

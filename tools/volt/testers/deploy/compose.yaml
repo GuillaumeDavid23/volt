@@ -11,6 +11,8 @@ services:
       LISTEN_HOST: 0.0.0.0
       TRUST_PROXY: "1"
       PUBLIC_URL: https://volt.hexoria.fr
+      PLAY_TEST_URL: ${PLAY_TEST_URL:-}   # opt-in link of Google Play Internal Testing
+      IOS_TEST_URL: ${IOS_TEST_URL:-}     # TestFlight link, once it exists
       TELEMETRY_URL: http://voltnav-telemetry:8090
       TELEMETRY_PROVISION_FILE: /run/secrets/provision
       TELEMETRY_READER_FILE: /run/secrets/reader

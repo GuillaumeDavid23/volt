@@ -93,14 +93,15 @@ function ask(title, fields, button, send) {
 
 const sure = (title, text, button, what, done) => ask(title, [h('p', null, text)], button, async () => { await what(); toast(done); });
 
-const CHANNELS = [['dev', 'Développement'], ['alpha', 'Alpha privée'], ['beta', 'Bêta']];
+const CHANNELS = [['play', 'Google Play (test interne)'], ['dev', 'Développement'], ['alpha', 'Alpha privée'], ['beta', 'Bêta']];
 const channel = (c) => (CHANNELS.find(([v]) => v === c) || [c, c === 'stable' ? 'Stable' : c])[1];
-const CATEGORY = { route: 'Mauvais itinéraire', exit: 'Mauvaise sortie', blocked_road: 'Route bloquée', destination: 'Mauvaise destination', charging: 'Recharge', range: 'Autonomie', voice: 'Voix', display: 'Affichage', suggestion: 'Suggestion', other: 'Autre' };
+const CATEGORY = { route: 'Mauvais itinéraire', exit: 'Mauvaise sortie', blocked_road: 'Route bloquée', destination: 'Adresse introuvable ou fausse', charging: 'Recharge', range: 'Batterie incorrecte', voice: 'Voix et guidage', display: 'Affichage', suggestion: 'Suggestion', other: 'Autre' };
 const STATUS = { new: ['Nouveau', 'warn'], confirmed: ['Confirmé', 'warn'], in_progress: ['En cours', ''], fixed: ['Corrigé', 'good'], closed: ['Clos', ''] };
 const SOURCE = { form: 'formulaire', marker: 'repère posé en route', trip: 'fin de trajet' };
 const STATE = { active: ['Ouverte', 'good'], paused: ['En pause', 'warn'], withdrawn: ['Retirée', 'bad'] };
 const METRIC = { crash_free: ['Sessions sans plantage', pct], route_p95_ms: ['Calcul d\'itinéraire (95 %)', ms], search_p95_ms: ['Recherche (95 %)', ms], energy_abs_error_pts: ['Écart batterie à l\'arrivée', (v) => num(v, 1) + ' pt'], recalc_per_trip: ['Recalculs par trajet', (v) => num(v, 1)] };
 const VERDICT = { worse: ['▲ Moins bien', 'bad'], better: ['✓ Mieux', 'good'], same: ['Stable', ''], too_few: ['Trop peu de données', ''] };
+const EVIDENCE = { measured: ['Mesurée', 'good'], confirmed: ['Confirmée', ''], simulated: ['Simulée', 'warn'], unknown: ['Origine inconnue', 'warn'] };
 const away = () => empty('La télémétrie ne répond pas. Les chiffres reviendront avec elle ; le reste fonctionne.');
 
 const changes = (list) => list.map((c) => h('div', { class: 'row small' }, tag(...VERDICT[c.verdict]),
@@ -117,6 +118,7 @@ const pages = {
       h('div', { class: 'tiles' },
         tile(num(o.testers), 'Testeurs', num(o.invitations_open) + ' invitation(s) utilisable(s)'),
         tile(num(o.active_7d) + ' / ' + num(o.devices), 'Téléphones actifs', 'sur 7 jours'),
+        o.up_to_date.of > 0 && tile(num(o.up_to_date.count) + ' / ' + num(o.up_to_date.of), 'À jour', 'dernière version de leur canal'),
         tile(num(o.reports_open), 'Signalements ouverts', num(o.reports_new) + ' nouveau(x)'),
         o.shared && tile(num(o.shared.km) + ' km', 'Partagés', num(o.shared.trips) + ' trajets'),
         last && tile(pct(last.crash_free), 'Sessions sans plantage', 'version ' + last.version_code + ', ' + num(last.sessions_tech) + ' sessions')),
@@ -191,12 +193,31 @@ const pages = {
     ];
   },
 
+  async equipment() {
+    const { phones, vehicles } = await api('equipment');
+    const list = (rows, name, none) => (rows === null ? away() : rows.length ? table([
+      { name, of: (r) => r.name }, { name: 'Sessions', num: true, of: (r) => num(r.sessions) },
+      { name: 'Sans plantage', num: true, of: (r) => pct(r.crash_free) }, { name: 'Blocages', num: true, of: (r) => num(r.anr) },
+      { name: 'Images saccadées', num: true, of: (r) => pct(r.janky_share) }, { name: 'Erreurs graphiques', num: true, of: (r) => num(r.gfx_errors) },
+      { name: 'Itinéraire (95 %)', num: true, of: (r) => ms(r.route_p95_ms) },
+      { name: 'OBD2 perdu en route', num: true, of: (r) => num(r.obd_lost) },
+      { name: 'Écart batterie', num: true, of: (r) => (r.energy_abs_error_pts === null ? '–' : num(r.energy_abs_error_pts, 1) + ' pt sur ' + num(r.energy_trips)) },
+      { name: 'Signalements', num: true, of: (r) => num(r.reports) },
+    ], rows) : empty(none));
+    return [
+      head('Appareils', 'Un problème touche-t-il tout le monde, un téléphone ou une voiture ? Un tiret : personne ne partage cette mesure.'),
+      h('h2', null, 'Par téléphone'), list(phones, 'Modèle', 'Aucun téléphone ne partage le niveau Stabilité.'),
+      h('h2', null, 'Par véhicule'), list(vehicles, 'Véhicule', 'Aucun téléphone ne partage le niveau Énergie.'),
+    ];
+  },
+
   async energy() {
     const { rows, telemetry, min_trips: least } = await api('energy');
     return [
-      head('Énergie', 'Écart entre la batterie prévue et la batterie constatée à l\'arrivée, par véhicule et par version.'),
+      head('Énergie', 'Écart entre la batterie prévue et la batterie constatée à l\'arrivée, par véhicule et par version. « Mesurée » : lue dans la voiture au départ et à l\'arrivée. « Confirmée » : au moins un niveau saisi par le conducteur. Un trajet sans niveau réel n\'a pas d\'écart.'),
       !telemetry ? away() : rows.length ? table([
         { name: 'Véhicule', of: (r) => r.vehicle_profile }, { name: 'Version', of: (r) => r.app_version },
+        { name: 'Batterie', of: (r) => tag(...(EVIDENCE[r.evidence] || EVIDENCE.unknown)) },
         { name: 'Trajets', num: true, of: (r) => num(r.trips) },
         { name: 'Écart moyen', num: true, of: (r) => (r.mean_abs_error_energy_pts === null ? '–' : num(r.mean_abs_error_energy_pts, 1) + ' pt') },
         { name: 'Tendance', of: (r) => (r.mean_error_energy_pts === null ? '–' : (r.mean_error_energy_pts > 0 ? '+' : '') + num(r.mean_error_energy_pts, 1) + ' pt') },
@@ -226,7 +247,7 @@ const pages = {
         { name: 'Sur', of: (a) => a.target || '' }, { name: 'Détail', of: (a) => a.detail || '' }], rows)];
   },
 };
-const NAV = { overview: 'Ensemble', testers: 'Testeurs', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
+const NAV = { overview: 'Ensemble', testers: 'Testeurs', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', equipment: 'Appareils', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
 
 function testerCard(t) {
   const change = (body, done) => act(() => api('testers/' + t.id, body), done);
@@ -245,7 +266,7 @@ function testerCard(t) {
 function invite(tester) {
   ask(tester ? 'Nouveau téléphone pour ' + tester.name : 'Inviter un testeur', [
     !tester && field('label', 'Prénom ou pseudonyme', { required: true, maxlength: 60, autocomplete: 'off' }),
-    !tester && h('div', { class: 'pair' }, field('group', 'Groupe', { required: true, maxlength: 40 }, 'proches'), field('channel', 'Canal', CHANNELS, 'alpha')),
+    !tester && h('div', { class: 'pair' }, field('group', 'Groupe', { required: true, maxlength: 40 }, 'proches'), field('channel', 'Installation', CHANNELS, 'play')),
     h('div', { class: 'pair' }, field('max_uses', 'Téléphones autorisés', { type: 'number', min: 1, max: 100 }, tester ? 1 : 2), field('days', 'Valable (jours)', { type: 'number', min: 1, max: 365 }, 30)),
     !tester && field('kind', 'Pour', [['invitation', 'Une seule personne'], ['group', 'Un groupe : chaque téléphone est un testeur différent']], 'invitation'),
   ], 'Créer l\'invitation', async (v) => {
@@ -288,11 +309,14 @@ function releaseCard({ version_code: vc, release: r, installed, reaches, health:
   const set = (body, done) => act(() => api('releases/' + vc + '/rollout', body), done);
   return h('article', { class: 'card stack' },
     h('div', { class: 'row' }, h('h3', null, (r ? r.name + ' · ' : '') + vc), r ? [tag(...STATE[r.state]), tag(channel(r.channel))] : tag('Installée à la main')),
-    r && h('p', { class: 'small muted' }, size(r.size) + ' · ' + (r.groups.length ? 'groupes ' + r.groups.join(', ') : 'tous les groupes') + ' · ' + r.percent + ' % · atteint ' + num(reaches) + ' téléphone(s) · installée sur ' + num(installed)),
+    r && h('p', { class: 'small muted' }, size(r.size) + (r.channel === 'play' ? ' · distribuée par Google Play' : ' · ' + (r.groups.length ? 'groupes ' + r.groups.join(', ') : 'tous les groupes') + ' · ' + r.percent + ' % · atteint ' + num(reaches) + ' téléphone(s)') + ' · installée sur ' + num(installed)),
     r?.notes && h('details', null, h('summary', null, 'Nouveautés'), h('pre', null, r.notes)),
     s && h('p', { class: 'small' }, num(s.sessions) + ' sessions · ' + num(s.trips) + ' trajets · ' + num(s.km) + ' km · ' + pct(s.crash_free) + ' sans plantage · ' + num(s.anr) + ' blocage(s) · Android Auto : ' + num(s.aa_sessions) + ' sessions dont ' + num(s.aa_crashed) + ' avec plantage'),
     c.length > 0 && changes(c),
-    r && r.state !== 'withdrawn' && h('div', { class: 'row' },
+    r && r.channel === 'play' && r.state !== 'withdrawn' && h('div', { class: 'row' },
+      h('span', { class: 'small muted' }, 'Suspendre l\'envoi : Play Console, Test interne, Suspendre le canal. Puis, ici :'),
+      h('button', { class: 'danger', onclick: () => sure('Signaler la version ' + vc + ' ?', 'L\'application dira aux testeurs qui l\'ont de se mettre à jour dans Google Play. Publiez un correctif au numéro plus élevé.', 'Signaler', () => api('releases/' + vc + '/rollout', { state: 'withdrawn' }), 'Version signalée comme défectueuse.') }, 'Signaler comme défectueuse')),
+    r && r.channel !== 'play' && r.state !== 'withdrawn' && h('div', { class: 'row' },
       h('button', { class: r.state === 'paused' ? 'main' : null, onclick: () => rollout(vc, r, groups) }, r.state === 'paused' ? 'Ouvrir…' : 'Élargir ou réduire…'),
       r.state === 'active' && h('button', { onclick: set({ state: 'paused' }, 'Version suspendue.') }, 'Suspendre'),
       h('button', { class: 'danger', onclick: () => sure('Retirer la version ' + vc + ' ?', 'Elle ne sera plus jamais proposée. Les téléphones qui l\'ont déjà la gardent jusqu\'à un correctif au numéro plus élevé.', 'Retirer', () => api('releases/' + vc + '/rollout', { state: 'withdrawn' }), 'Version retirée.') }, 'Retirer')));

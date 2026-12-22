@@ -79,6 +79,17 @@ class Invitations(Base):
         for bad in ("", "0123-4567-89A", "0123-4567-89AU", None, 12, "x" * 100):
             self.assertIsNone(codes.normalize_code(bad))
 
+    def test_official_links_follow_the_invitation(self):
+        api = server.Api(self.store, TelemetryLink(None, None, None), play_url="https://play.google.com/apps/internaltest/1", ios_url="http://x")
+        ask = lambda **k: api.check({"code": self.store.create_invitation("A", **k)[1]})  # noqa: E731
+        self.assertEqual("https://play.google.com/apps/internaltest/1", ask(channel="play")["play"])
+        self.assertIsNone(ask()["play"])
+        self.assertIsNone(ask()["ios"])  # only https links are given out
+
+    def test_a_name_is_optional(self):
+        _, code = self.store.create_invitation("Camille")
+        self.assertEqual("Camille", self.store.enroll(code, str(uuid.uuid4()), None)[0]["name"])
+
     def test_code_is_never_stored(self):
         _, code = self.store.create_invitation("Camille")
         self.store.db().execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -172,6 +183,19 @@ class Releases(Base):
         self.release(201, channel="dev")
         self.assertFalse(self.store.offered(d, 201))
         self.assertTrue(self.store.device_may_download(d, "/maps/261220/France.mwm"))
+
+    def test_play_and_private_versions_never_mix(self):
+        self.store.put_release({"version_code": 300, "name": "Play", "channel": "play", "state": "active"})
+        self.store.put_release({"version_code": 200, "name": "Alpha", "channel": "alpha", "state": "active", "file": "VoltNav-200-x-arm64.apk"})
+        _, code = self.store.create_invitation("Camille", channel="play")
+        self.assertIsNone(self.store.apk_for(self.store.invitation(code)))
+        play, alpha = self.join(code)[0], self.join()[0]
+        self.assertEqual([200], self.store.held(play))
+        self.assertEqual([300], self.store.held(alpha))
+        self.assertFalse(self.store.device_may_download(play, "/updates/v1/apk/VoltNav-200-x-arm64.apk"))
+        self.assertEqual((300, 200), (self.store.newest(play["id"]), self.store.newest(alpha["id"])))
+        self.store.set_rollout(300, "withdrawn")  # the app then asks to update from Play
+        self.assertEqual([300, 200], self.store.held(play))
 
     def test_percentage_only_adds_devices(self):
         ids = ["d-%d" % i for i in range(2000)]
@@ -431,7 +455,7 @@ class Http(Base):
         e = self.enroll()
         self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "comment": "Secret words",
                                               "screenshot_b64": base64.b64encode(b"\xff\xd8\xff.").decode()}, self.basic(e))
-        for page in ("overview", "testers", "reports", "releases", "issues", "energy", "missions", "audit", "export"):
+        for page in ("overview", "testers", "reports", "releases", "issues", "equipment", "energy", "missions", "audit", "export"):
             s, r = self.call("GET", "/admin/api/" + page, headers=admin)
             self.assertEqual(200, s, page)
         self.assertEqual(200, self.call("GET", "/admin/api/export", headers=admin)[0])
@@ -456,10 +480,15 @@ class Http(Base):
         self.tel_call("POST", "/v1/me/consents", e["telemetry_token"], {"levels": ["tech", "nav"], "t": T0, "text_version": 2})
         self.tel_call("POST", "/v1/ingest", e["telemetry_token"], {"schema": 1, "events": [
             self.event("session_start", 1, version_code=200, app_version="5.1", device_model="S26", android_sdk=36),
-            self.event("route_built", 2, outcome="ready", route_ms=900), self.event("search_quality", 3, first_ms=120, results=0)]})
+            self.event("route_built", 2, outcome="ready", route_ms=900), self.event("search_quality", 3, first_ms=120, results=0),
+            self.event("search_quality", 4, first_ms=120, results=6, chosen_rank=1, reworded=True)]})
         admin, _ = self.login()
         latest = self.call("GET", "/admin/api/overview", headers=admin)[1]["latest"]
         self.assertEqual((1.0, 900, 120, 1), (latest["crash_free"], latest["route_p50_ms"], latest["search_p50_ms"], latest["search_empty"]))
+        self.assertEqual((1, 1, 1), (latest["search_first_rank"], latest["search_left"], latest["search_reworded"]))
+        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "display", "context": {"phone": "S26"}}, self.basic(e))
+        phones = self.call("GET", "/admin/api/equipment", headers=admin)[1]["phones"]
+        self.assertEqual([("S26", 1, 1)], [(p["name"], p["sessions"], p["reports"]) for p in phones])
 
     def test_odd_requests(self):
         for raw in (b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",

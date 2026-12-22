@@ -37,10 +37,10 @@ for d in range(9):
                ev(5, "route_built", outcome="ready", route_ms=rnd.randrange(700, 1500) if s > 2 else rnd.randrange(1200, 2600)),
                ev(6, "search_quality", first_ms=rnd.randrange(60, 240), results=rnd.randrange(0, 9)),
                ev(10, "trip_start", trip=trip, vehicle="v%d" % d, vehicle_profile=["peugeot_e208_2020", "hyundai_kona_48"][d % 2],
-                  usable_kwh=46.0, soc_start_pct=soc, soc_source="obd2", distance_m=61000),
+                  usable_kwh=46.0, soc_start_pct=soc, soc_source="MEASURED" if d % 3 else "MANUAL", distance_m=61000),
                ev(11, "energy_prediction", trip=trip, reason="initial", soc_pct=soc, soc_arrival_pct=pred, soc_arrival_prudent_pct=pred - 3),
                ev(12, "energy_contrib", trip=trip, reason="initial", predicted_wh=(soc - pred) * 460),
-               ev(2700, "trip_end", trip=trip, soc_end_pct=end, soc_source="obd2", distance_m=rnd.randrange(30000, 90000), duration_ms=2700000,
+               ev(2700, "trip_end", trip=trip, soc_end_pct=end, soc_source="MEASURED" if d % 3 else "MANUAL", distance_m=rnd.randrange(30000, 90000), duration_ms=2700000,
                   reason="arrived", prediction_comparable=True, driven_observed_kwh=10.2, driven_predicted_kwh=9.8 + rnd.random())]
         if d == 3 and s == 1:
             evs.append(ev(2800, "crash", exception="IllegalStateException", stack="fr.hexoria.volt.Demo.run(Demo.kt:1)", message="exemple"))
@@ -62,18 +62,19 @@ def main(folder, port):
         for vc, name, state, grp, pc in ((30520100, "Alpha 5.1 (démo)", "active", ["famille"], 50), (30512010, "Alpha 5 (démo)", "active", [], 100)):
             st.put_release({"version_code": vc, "name": name, "channel": "alpha", "state": state, "groups": grp, "percent": pc, "size": 190_000_000,
                             "sha256": "0" * 64, "file": "VoltNav-%d-demo-arm64.apk" % vc, "notes": "Exemple de notes\nRecherche plus rapide"})
+        st.put_release({"version_code": 30520110, "name": "Test Google Play (démo)", "channel": "play", "state": "active", "notes": "Exemple"})
         words = {"exit": ("Sortie annoncée trop tard sur l'autoroute", "Annonce de sortie"), "voice": ("La voix a coupé la musique sans la reprendre", "Voix et musique"),
                  "range": ("5 % de moins que prévu à l'arrivée", None), "charging": ("Borne indiquée libre, elle était en panne", "Borne en panne"),
                  "suggestion": ("Pouvoir enregistrer un trajet régulier", None)}
         for i, name in enumerate(("Camille", "Lou", "Sacha", "Alix", "Charlie", "Noa", "Maxime")):
-            _, code = st.create_invitation(name, "famille" if i < 3 else "amis")
+            _, code = st.create_invitation(name, "famille" if i < 3 else "amis", "play" if i > 4 else "alpha")
             d = api.enroll({"code": code, "install_id": str(uuid.uuid4()), "name": name, "version_code": 30520100 if i < 3 else 30512010})
             dev = st.device(d["device"])
             st.seen(dev, 30520100 if i < 3 else 30512010)
             for cat in rnd.sample(sorted(words), 2):
                 rid = str(uuid.uuid4())
                 st.add_report(dev, {"id": rid, "t": st.clock() - rnd.randrange(1, 9 * DAY_MS), "category": cat, "comment": words[cat][0],
-                                    "source": rnd.choice(["form", "marker", "trip"]), "context": {"route": {"distance_km": 61, "recalculs": 1}, "reseau": "4G"}})
+                                    "source": rnd.choice(["form", "marker", "trip"]), "context": {"phone": "Téléphone %d" % (i % 3), "vehicle": ["peugeot_e208_2020", "hyundai_kona_48"][i % 2], "route": {"distance_km": 61, "recalculs": 1}, "reseau": "4G"}})
                 st.update_report(dev["id"], rid, {"topic": words[cat][1], "status": rnd.choice(["new", "new", "confirmed", "in_progress"])})
         st.create_invitation("Dominique", "amis")
         st.create_mission({"kind": "search", "title": "Chercher un lieu avant de partir", "body": "À l'arrêt, cherchez un commerce que vous connaissez et dites s'il est au bon endroit."})

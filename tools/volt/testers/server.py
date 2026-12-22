@@ -25,7 +25,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import insights
-from store import Refused, Store
+from store import PLAY, Refused, Store
 from telemetry_link import TelemetryLink
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,9 +86,15 @@ class Limiter:
                 f[2] = now + self.ban_s
 
 
+def https(url):
+    return url if url and url.startswith("https://") else None
+
+
 class Api:
-    def __init__(self, store, telemetry, public_url="https://volt.hexoria.fr"):
+    def __init__(self, store, telemetry, public_url="https://volt.hexoria.fr", play_url=None, ios_url=None):
         self.store, self.telemetry, self.public_url = store, telemetry, public_url.rstrip("/")
+        # Official opt-in links, empty until the tests exist: Play Internal Testing, then TestFlight.
+        self.play_url, self.ios_url = https(play_url), https(ios_url)
 
     # ---- invitation page and first launch (no access yet) --------------------------------------------------------
     def check(self, body):
@@ -97,6 +103,7 @@ class Api:
         return {
             "label": inv["label"], "channel": inv["channel"], "expires_ms": inv["expires_ms"],
             "uses_left": max(0, inv["max_uses"] - inv["uses"]),
+            "play": self.play_url if inv["channel"] == PLAY else None, "ios": self.ios_url,
             "apk": apk and {
                 "name": apk["name"], "version_code": apk["version_code"], "size": apk["size"], "sha256": apk["sha256"],
                 "url": "%s/updates/v1/apk/%s?t=%s" % (self.public_url, apk["file"], self.store.ticket(apk["version_code"])),
@@ -188,6 +195,8 @@ class Api:
                 return insights.releases(st, self.telemetry)
             if parts == ["issues"]:
                 return insights.issues(st, self.telemetry)
+            if parts == ["equipment"]:
+                return insights.equipment(st, self.telemetry)
             if parts == ["energy"]:
                 return insights.energy(self.telemetry)
             if parts == ["missions"]:
@@ -200,7 +209,7 @@ class Api:
         if method == "POST":
             if parts == ["invitations"]:
                 inv, code = st.create_invitation(
-                    body.get("label"), body.get("group", "proches"), body.get("channel", "alpha"),
+                    body.get("label"), body.get("group", "proches"), body.get("channel", PLAY),
                     body.get("max_uses", 2), body.get("days", 30), body.get("tester"), body.get("kind", "invitation"))
                 act("invitation_created", inv["id"], "%s, %s, %d" % (inv["grp"], inv["channel"], inv["max_uses"]))
                 return {"invitation": inv["id"], "code": code, "link": "%s/invitation#%s" % (self.public_url, code)}
@@ -458,7 +467,7 @@ def main():
     env = os.environ.get
     store = Store(env("DB_PATH", "/data/testers.db"))
     link = TelemetryLink(env("TELEMETRY_URL"), secret_file("TELEMETRY_PROVISION_FILE"), secret_file("TELEMETRY_READER_FILE"))
-    api = Api(store, link, env("PUBLIC_URL", "https://volt.hexoria.fr"))
+    api = Api(store, link, env("PUBLIC_URL", "https://volt.hexoria.fr"), env("PLAY_TEST_URL"), env("IOS_TEST_URL"))
     threading.Thread(target=upkeep, args=(api,), daemon=True).start()
     host, port = env("LISTEN_HOST", "127.0.0.1"), int(env("PORT", "8091"))
     limiter = Limiter(int(env("RATE_PER_MIN", "120")))

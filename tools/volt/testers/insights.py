@@ -8,6 +8,9 @@ from collections import Counter
 from store import CATEGORIES, DAY_MS
 
 HEALTH = "/v1/analysis/release-health"
+# Per evidence too: an error against a level read in the car is not one against a level the driver typed.
+ENERGY = "/v1/analysis/prediction-errors?group=vehicle_profile,app_version,evidence"
+REPORT_KEYS = {"phones": "phone", "vehicles": "vehicle"}
 MIN_SESSIONS, MIN_ROUTES, MIN_TRIPS = 20, 20, 8
 # (key, sample key, minimum sample, higher is better, absolute change, relative change that is worth a look)
 CHECKS = (
@@ -36,6 +39,13 @@ def compare(new, old):
     return out
 
 
+def up_to_date(store, devices):
+    """Phones on the newest version their channel offers them, among those a version is known for."""
+    known = [(d["version_code"], store.newest(d["id"])) for d in devices]
+    known = [(v, n) for v, n in known if v and n]
+    return {"count": sum(1 for v, n in known if v >= n), "of": len(known)}
+
+
 def overview(store, telemetry):
     now = store.clock()
     testers, devices = store.testers(), []
@@ -51,6 +61,7 @@ def overview(store, telemetry):
                                 if not i["revoked_ms"] and i["expires_ms"] > now and i["uses"] < i["max_uses"]),
         "reports_new": sum(1 for r in reports if r["status"] == "new"),
         "reports_open": sum(1 for r in reports if r["status"] in ("new", "confirmed", "in_progress")),
+        "up_to_date": up_to_date(store, devices),
         "versions": [{"version_code": v, "devices": n} for v, n in
                      sorted(Counter(d["version_code"] or 0 for d in devices).items(), reverse=True)],
         "telemetry": health is not None,
@@ -103,8 +114,20 @@ def issues(store, telemetry):
             "crashes": telemetry.read("/v1/analysis/crash-groups")}
 
 
+def equipment(store, telemetry):
+    """Phone models and vehicles, side by side: is a problem general, or that of one device?"""
+    # The part of a report its author agreed to join: without it the report counts nowhere here.
+    said = [r["context"] for r in store.reports(limit=5000)]
+    out = {}
+    for name, key in (("phones", "phone_model"), ("vehicles", "vehicle_profile")):
+        rows = telemetry.read("/v1/analysis/health?group=" + key)
+        count = Counter(c.get(REPORT_KEYS[name]) for c in said if isinstance(c, dict))
+        out[name] = None if rows is None else [{**r, "name": r[key], "reports": count.get(r[key], 0)} for r in rows]
+    return out
+
+
 def energy(telemetry):
-    rows = telemetry.read("/v1/analysis/prediction-errors?group=vehicle_profile,app_version")
+    rows = telemetry.read(ENERGY)
     return {"telemetry": rows is not None, "min_trips": MIN_TRIPS, "rows": rows or []}
 
 
@@ -118,5 +141,5 @@ def export(store, telemetry):
         "categories": list(CATEGORIES),
         "versions": telemetry.read(HEALTH),
         "crashes": telemetry.read("/v1/analysis/crash-groups"),
-        "energy": telemetry.read("/v1/analysis/prediction-errors?group=vehicle_profile,app_version"),
+        "energy": telemetry.read(ENERGY),
     }

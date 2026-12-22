@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Tests of play_bundle.py on small bundles made here. Run: python3 tools/volt/play_bundle_test.py"""
 
-import hashlib
 import io
 import struct
 import unittest
 import zipfile
 
 import play_bundle
+import release_content
 
 ENGINE = "base/lib/arm64-v8a/liborganicmaps.so"
 TESTERS = "fr.hexoria.volt.app.testers.VoltTesterActivity"
@@ -40,6 +40,7 @@ def bundle(package="fr.hexoria.volt", code="200", extra=(TESTERS,), align=16384,
             z.writestr(play_bundle.META + "debugsymbols/" + engine[len("base/lib/"):] + ".dbg", note + symbols)
         if mapping:
             z.writestr(play_bundle.META + "obfuscation/proguard.map", "")
+        z.writestr("base/assets/copyright.html", b" ".join(release_content.CREDITS))
         for name, data in files:
             z.writestr(name, data)
     return zipfile.ZipFile(raw)
@@ -77,18 +78,8 @@ class PlayBundle(unittest.TestCase):
         self.refused("aligned on 4096", align=4096)
         self.refused("no arm64", engine="base/lib/arm64-v8a/libother.so")
 
-    def test_no_file_nor_server_of_organic_maps(self):
+    def test_the_content_is_checked_like_any_delivery(self):
         self.refused("World.mwm: origin", files=[("base/assets/World.mwm", b"theirs")])
-        self.refused("calls cdn-us1.organicmaps.app", files=[("base/dex/classes.dex", b"\0https://cdn-us1.organicmaps.app/")])
-        ours = play_bundle.origins("# comment\nWorld.mwm\t%s\tVoltNav\tODbL" % hashlib.sha256(b"ours").hexdigest())
-        for data, count in ((b"ours", 0), (b"theirs", 1)):
-            wrong, _ = play_bundle.problems(bundle(files=[("base/assets/World.mwm", data)]), previous=100, allowed=ours)
-            self.assertEqual(count, len(wrong), wrong)
-
-    def test_the_attribution_link_and_the_listed_data_stay(self):
-        files = [("base/dex/classes.dex", b"https://organicmaps.app/"), ("base/assets/drules_default.bin", b"x"),
-                 ("base/assets/categories.txt", b"x")]
-        self.assertEqual([], play_bundle.problems(bundle(files=files), previous=100)[0])
 
 
 if __name__ == "__main__":

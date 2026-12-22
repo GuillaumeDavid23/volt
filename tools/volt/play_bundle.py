@@ -6,14 +6,12 @@
 Refuses: another application ID, a debuggable build, the private updater or a development screen, the tester programme
 in a production bundle (or its absence in a test one), a 64-bit library not aligned on 16 KB, a versionCode that does
 not exceed the last one sent to Play, a crash that Android vitals could not read (C++ symbols, R8 mapping, commit:
-docs/volt/ANDROID_VITALS.md), no signature, or the public debug key; and, so that VoltNav depends on no file or
-server of the Organic Maps team, any binary data file whose origin is not in play_bundle_assets.tsv and any address of
-their servers in the code. Links to their site (attribution) are kept. Prints the figures to write down.
+docs/volt/ANDROID_VITALS.md), no signature, or the public debug key; and everything release_content.py refuses in any
+delivery (origin and licence of the files, servers of Organic Maps, credits). Prints the figures to write down.
 Nothing is sent anywhere. Python 3.9+; keytool (any JDK) reads the signature.
 """
 
 import argparse
-import fnmatch
 import hashlib
 import json
 import os
@@ -24,15 +22,13 @@ import sys
 import zipfile
 from pathlib import Path
 
+import release_content
+
 PACKAGE = "fr.hexoria.volt"
 # android/app/debug.keystore: a key everyone has, whose password is in the repository.
 PUBLIC_KEY = "96d62881"
 PAGE = 16 * 1024
 FORBIDDEN = ("fr.hexoria.volt.app.update.", "fr.hexoria.volt.app.telemetry.", "REQUEST_INSTALL_PACKAGES", "omaps.app", "ge0.me")
-# Map, terrain and settings servers of Organic Maps, not organicmaps.app itself (required attribution link).
-SERVERS = re.compile(rb"(?:meta|cdn[\w-]*)\.(?:organicmaps|omaps)\.(?:app|com)")
-ASSETS = "base/assets/"
-BINARY = (".mwm", ".twm", ".bin", ".dat", ".pack", ".sqlite", ".db", ".spv", ".onnx", ".zip", ".gz", ".mwm.diff", ".ttf", ".otf")
 META = "BUNDLE-METADATA/com.android.tools.build."
 VCS = "base/root/META-INF/version-control-info.textproto"
 BUILD_ID = re.compile(rb"\x04\0\0\0\x14\0\0\0\x03\0\0\0GNU\0(.{20})", re.S)  # GNU build id note, SHA-1
@@ -55,27 +51,6 @@ def attribute(manifest, name):
     """Text of a manifest attribute (XmlAttribute of the bundle's protobuf: name, then value, each length-prefixed)."""
     m = re.search(b"\x12" + bytes([len(name)]) + name.encode() + b"\x1a(.)", manifest, re.S)
     return manifest[m.end():m.end() + m.group(1)[0]].decode("utf-8", "replace") if m else None
-
-
-def origins(text=None):
-    """[(path pattern, sha256 or *)] of the binary data VoltNav may ship."""
-    lines = (Path(__file__).with_name("play_bundle_assets.tsv").read_text(encoding="utf-8") if text is None else text).splitlines()
-    return [tuple(line.split("\t")[:2]) for line in lines if line and not line.startswith("#")]
-
-
-def dependencies(bundle, allowed):
-    """Binary data of unknown origin, and servers of Organic Maps the code can call."""
-    wrong = []
-    for n in bundle.namelist():
-        if n.startswith(ASSETS) and n.endswith(BINARY):
-            sums = [s for pattern, s in allowed if fnmatch.fnmatchcase(n[len(ASSETS):], pattern)]
-            if not sums:
-                wrong.append("%s: origin and licence not in play_bundle_assets.tsv" % n)
-            elif "*" not in sums and hashlib.sha256(bundle.read(n)).hexdigest() not in sums:
-                wrong.append("%s: not the file recorded in play_bundle_assets.tsv" % n)
-        elif n.endswith((".dex", "/liborganicmaps.so")):
-            wrong += ["%s calls %s" % (n, h.decode()) for h in sorted(set(SERVERS.findall(bundle.read(n))))]
-    return wrong
 
 
 def readable_crashes(bundle):
@@ -120,7 +95,7 @@ def problems(bundle, production=False, previous=0, allowed=None):
             wrong.append("%s aligned on %d bytes" % (n, a))
     if not any("/arm64-v8a/liborganicmaps.so" in n for n in libs):
         wrong.append("no arm64 engine")
-    wrong += dependencies(bundle, origins() if allowed is None else allowed)
+    wrong += release_content.problems(bundle, allowed)
     unreadable, commit, build_ids = readable_crashes(bundle)
     wrong += unreadable
     return wrong, {"version_code": int(code) if (code or "").isdigit() else None, "version_name": attribute(manifest, "versionName"),

@@ -128,7 +128,7 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 
 **Avant le premier test interne**
 
-1. Fichiers et serveurs d'Organic Maps dans le bundle : en cours (fil Cartes). `tools/volt/play_bundle.py` refuse le bundle tant qu'il en reste.
+1. Fichiers et serveurs d'Organic Maps dans le bundle : en cours (fil Cartes). `tools/volt/play_bundle.py` refuse le bundle tant qu'il en reste. Les mêmes règles (origine et licence des fichiers, serveurs, mentions) valent pour toute livraison Android ou iOS : `tools/volt/release_content.py` et sa liste `release_content.tsv`.
 2. Politique en ligne contraire à `googlePlaytest`. Elle dit « il n'y a pas de compte », que la télémétrie et le service des testeurs n'existent « jamais dans la version distribuée par Google Play », et que rien d'autre que l'IP n'est envoyé aux services publics. **Faux dès que `googlePlaytest` est envoyée.** Elle doit distinguer les trois statuts (§1), pas le canal d'installation. La page des testeurs est encore en brouillon.
 3. Politique en ligne : cartes « d'Organic Maps ». À changer avec le nouveau serveur.
 

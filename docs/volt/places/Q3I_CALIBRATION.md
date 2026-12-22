@@ -108,3 +108,16 @@ de l'accès au pin (−2,6 par 100 m), route traversée (−0,8), pin dans un pa
 2. Geler le modèle (`model_all_c7`, coefficients dans `q3i_gain.json`) **avant** le corpus 8, puis juger sur le
    corpus 8 seulement.
 3. Ne rien activer ; un gain de 4 sites en développement n'est pas une performance.
+
+## 8. Rejeu Maps et gel du modèle (22/12)
+
+Rejeu de R par Maps avec les scores hors département (b60bc8e0, DESTINATIONS_AUTO_ETUDE §12.8). Au seuil 0,8, en
+choisissant le plus rapide : strict +2/−3, fonctionnel +3/−0, 4/4 +2/−3. En choisissant **la plus haute confiance
+puis le temps** : +2/−0 en strict, en fonctionnel et en 4/4. Aucune régression critique (84 arrivées critiques, comme
+avec le pin). À 0,7 : strict +8/−20, ce qui confirme qu'il ne faut pas baisser le seuil. +2 sur 316 n'est pas une
+preuve.
+
+Modèle **gelé** avant le corpus 8 : `voltplaces/data/q3i_model_c7.json` (entraîné sur tout C7). Le score
+s'applique avec `bench/q3i_score.py` à tous les accès d'une liste de sites, valides ou non, sans lire de vérité
+terrain. Copie gelée et empreintes : `/mnt/project-files/places/destinations/q3i-places/frozen-model/`
+(`SHA256SUMS.txt`). Règle à préenregistrer pour le corpus 8 : R à 0,8, plus haute confiance puis temps, sinon pin.

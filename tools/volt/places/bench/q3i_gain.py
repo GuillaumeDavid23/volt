@@ -33,6 +33,14 @@ def wil(k, n, z=1.96):
     return (round(mid - h, 2), round(mid + h, 2))
 
 
+def features(r, site, pin_road_m, in_lot, single_source, rb):
+    """Feature vector of one access (order = FEATURE_NAMES); only data available without ground truth."""
+    return [float(v) for v in [r["conf_bucket"] == b for b in BUCKETS] + [rb, r["use"] == "restreint",
+            r["dir"] == "sortie"] + [site["category"].startswith(f) for f in FAMILIES] + [
+            site.get("density") == "urbain", site.get("density") == "rural", in_lot, min(pin_road_m, 300) / 100,
+            single_source, min(int(r["dist_pin_m"]), 400) / 100]]
+
+
 def main():
     acc_p, plot_p, sites_p, decomp_p, good_p, conf_p, pkl, out = sys.argv[1:9]
     os.makedirs(out, exist_ok=True)
@@ -64,12 +72,9 @@ def main():
         g = r["aid"] in good
         pa = dec[s]["A"] == "1"
         rb = road_between(idx, pin, (float(r["lat"]), float(r["lon"])))
-        x = [r["conf_bucket"] == b for b in BUCKETS] + [rb, r["use"] == "restreint", r["dir"] == "sortie",
-             ] + [sites[s]["category"].startswith(f) for f in FAMILIES] + [
-             sites[s].get("density") == "urbain", sites[s].get("density") == "rural",
-             s in in_lot, min(pin_road[s], 300) / 100, npos.get(s, 1) <= 1, min(int(r["dist_pin_m"]), 400) / 100]
+        x = features(r, sites[s], pin_road[s], s in in_lot, npos.get(s, 1) <= 1, rb)
         rows.append(dict(sid=s, dept=sites[s]["dept"], aid=r["aid"], good=int(g), pin_A=int(pa),
-                         gain=int(g and not pa), x=[float(v) for v in x]))
+                         gain=int(g and not pa), x=x))
     X = np.array([r["x"] for r in rows])
     yg = np.array([r["gain"] for r in rows])
     yc = np.array([r["good"] for r in rows])

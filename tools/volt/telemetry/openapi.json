@@ -1306,6 +1306,47 @@
      }
     }
    }
+  },
+  "/v1/analysis/sheets": {
+   "get": {
+    "summary": "What given phones share, each on its own: only those whose owner accepted a named sheet, without any position",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "clients",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "client ids, separated by commas"
+     },
+     {
+      "name": "detail",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "1"
+       ]
+      },
+      "description": "adds the trips (by day) and the problems"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
   }
  }
 }

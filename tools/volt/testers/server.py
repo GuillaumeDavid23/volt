@@ -244,6 +244,11 @@ class Api:
                 return insights.overview(st, self.telemetry)
             if parts == ["testers"]:
                 return {"testers": st.testers(), "invitations": st.invitations()}
+            if parts == ["profiles"]:
+                return insights.profiles(st, self.telemetry)
+            if len(parts) == 2 and parts[0] == "profiles":
+                act("sheet_opened", parts[1])
+                return insights.profile(st, self.telemetry, parts[1])
             if parts == ["reports"]:
                 return st.reports((query.get("status") or [None])[0])
             if parts == ["releases"]:

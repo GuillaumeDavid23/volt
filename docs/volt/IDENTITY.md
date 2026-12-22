@@ -73,7 +73,9 @@ Garde-fous, demandés par Guillaume le même jour :
 - seulement les niveaux choisis : sans « Énergie », pas de trajet ;
 - chaque consultation d'une fiche est inscrite au journal des actions.
 
-Le texte de consentement actuel ne dit pas que les trajets se voient avec le pseudo. Il doit le dire, avec une nouvelle version du texte, **avant** que la fiche soit ouverte. Un accord donné sur l'ancien texte ne la permet pas.
+Le texte de consentement (version 2) dit que les trajets se voient avec le pseudo. Le serveur n'ouvre pas de fiche pour un accord donné sur la version 1, et l'application repose la question.
+
+Fait, non déployé : page « Fiches » de l'espace de suivi (`GET /admin/api/profiles`, `/profiles/{id}`), servie par `GET /v1/analysis/sheets` de la télémétrie. Un essai vérifie qu'aucune position n'en sort. Trajets au jour près, sans heure. Les litres consommés n'y sont pas : l'application ne les envoie pas encore. Un véhicule se reconnaît par (téléphone, `vehicle_id`), l'identifiant ancien n'étant unique que dans un garage.
 
 ## 6. Suppression et déclarations
 

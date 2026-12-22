@@ -22,6 +22,7 @@
   <string name="volt_testers_already">This phone already takes part in the test.</string>
   <string name="volt_testers_share_title">What do you want to share?</string>
   <string name="volt_testers_share_intro">Everything is off until you choose it. You can change your mind at any time, and take part without sharing anything.</string>
+  <string name="volt_testers_share_named">What you share is linked to your user name, or to the name given when joining: the VoltNav team can open a sheet with your vehicles, your trips (day, distance, duration, energy), errors and search quality. It shows no map and no position.</string>
   <string name="volt_testers_share_tech">How the app runs</string>
   <string name="volt_testers_share_tech_text">Crashes, freezes, smoothness, failed downloads, version and phone model. A crash report can hold the last lines of the app’s log.</string>
   <string name="volt_testers_share_nav">Navigation quality</string>

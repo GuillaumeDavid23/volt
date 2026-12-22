@@ -703,6 +703,10 @@ class Store:
             out.append(t)
         return out
 
+    def sharing_phones(self):
+        return self.all("""SELECT id,tester,platform,version_code,telemetry_client FROM devices
+                           WHERE revoked_ms IS NULL AND telemetry_client IS NOT NULL ORDER BY created_ms""")
+
     def invitations(self):
         return self.all("""SELECT id,hint,kind,label,tester,grp,channel,max_uses,uses,created_ms,expires_ms,revoked_ms
                            FROM invitations WHERE kind!='transfer' ORDER BY created_ms DESC""")

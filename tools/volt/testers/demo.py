@@ -20,10 +20,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEED = r"""
 import random, sys, time
 from store import Store
+clients = []
 st, rnd, now = Store(sys.argv[1]), random.Random(4), int(time.time() * 1000)
 _, prov = st.add_client("testers", "provisioner"); _, reader = st.add_client("back office", "reader")
 for d in range(9):
     cid, _ = st.add_client("demo-%d" % d, "device")
+    clients.append(cid)
     for s in range(6):
         vc, sid = (30520100 if s > 2 else 30512010), "demo%d-%d" % (d, s)
         t0, seq, trip = now - rnd.randrange(1, 12) * 86400000, 0, "t%d%d" % (d, s)
@@ -37,7 +39,7 @@ for d in range(9):
                ev(5, "route_built", outcome="ready", route_ms=rnd.randrange(700, 1500) if s > 2 else rnd.randrange(1200, 2600)),
                ev(6, "search_quality", first_ms=rnd.randrange(60, 240), results=rnd.randrange(0, 9)),
                ev(10, "trip_start", trip=trip, vehicle="v%d" % d, vehicle_profile=["peugeot_e208_2020", "hyundai_kona_48"][d % 2],
-                  usable_kwh=46.0, soc_start_pct=soc, soc_source="MEASURED" if d % 3 else "MANUAL", distance_m=61000),
+                  usable_kwh=46.0, powertrain="ELECTRIC", soc_start_pct=soc, soc_source="MEASURED" if d % 3 else "MANUAL", distance_m=61000),
                ev(11, "energy_prediction", trip=trip, reason="initial", soc_pct=soc, soc_arrival_pct=pred, soc_arrival_prudent_pct=pred - 3),
                ev(12, "energy_contrib", trip=trip, reason="initial", predicted_wh=(soc - pred) * 460),
                ev(2700, "trip_end", trip=trip, soc_end_pct=end, soc_source="MEASURED" if d % 3 else "MANUAL", distance_m=rnd.randrange(30000, 90000), duration_ms=2700000,
@@ -45,7 +47,9 @@ for d in range(9):
         if d == 3 and s == 1:
             evs.append(ev(2800, "crash", exception="IllegalStateException", stack="fr.hexoria.volt.Demo.run(Demo.kt:1)", message="exemple"))
         st.ingest(cid, {"schema": 1, "events": evs})
-print(prov); print(reader)
+    if d < 5:
+        st.set_consents(cid, {"levels": [["tech", "nav", "energy"], ["energy"], ["tech", "nav"]][d % 3], "t": now, "text_version": 2})
+print(prov); print(reader); print(",".join(clients))
 """
 
 
@@ -53,7 +57,7 @@ def main(folder, port):
     if os.listdir(folder):
         sys.exit("the folder must be empty")
     tel_dir, tel_db = os.path.join(HERE, "..", "telemetry"), os.path.join(folder, "telemetry.db")
-    prov, reader = subprocess.run([sys.executable, "-c", SEED, tel_db], cwd=tel_dir, check=True, capture_output=True, text=True).stdout.split()
+    prov, reader, clients = subprocess.run([sys.executable, "-c", SEED, tel_db], cwd=tel_dir, check=True, capture_output=True, text=True).stdout.split()
     tel = subprocess.Popen([sys.executable, "server.py"], cwd=tel_dir, env={**os.environ, "DB_PATH": tel_db, "PORT": str(port + 1), "LISTEN_HOST": "127.0.0.1"})
     try:
         time.sleep(1)
@@ -68,8 +72,9 @@ def main(folder, port):
                  "suggestion": ("Pouvoir enregistrer un trajet régulier", None)}
         for i, name in enumerate(("Camille", "Lou", "Sacha", "Alix", "Charlie", "Noa", "Maxime")):
             _, code = st.create_invitation(name, "famille" if i < 3 else "amis", "play" if i > 4 else "alpha")
-            d = api.enroll({"code": code, "install_id": str(uuid.uuid4()), "name": name, "version_code": 30520100 if i < 3 else 30512010})
+            d = api.enroll({"code": code, "install_id": str(uuid.uuid4()), "name": name, "platform": "ios" if i == 2 else "android", "version_code": 30520100 if i < 3 else 30512010})
             dev = st.device(d["device"])
+            st.set_telemetry_client(dev["id"], clients.split(",")[i])
             st.seen(dev, 30520100 if i < 3 else 30512010)
             for cat in rnd.sample(sorted(words), 2):
                 rid = str(uuid.uuid4())

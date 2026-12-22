@@ -4,6 +4,10 @@ before, and is one phone or one car worse than the others?"""
 import statistics
 
 GROUPS = ("version_code", "phone_model", "vehicle_profile")
+# The consent text that says « a sheet under your name, seen by the VoltNav team ». An agreement given on an older one
+# opens no sheet (ConsentLevels.TEXT_VERSION in the app).
+SHEET_TEXT = 2
+DAY_MS = 86_400_000
 TYPES = ["route_built", "search_quality", "app_exit", "crash", "download_error", "perf", "gfx_error", "obd_link"]
 
 
@@ -73,3 +77,61 @@ def _row(r):
         "obd_lost": sum(1 for e in kind("obd_link") if e["f"].get("state") == "lost" and e["f"].get("moving")),
         "aa_sessions": len(aa), "aa_crashed": sum(1 for s in aa if s["n_crashes"]),
     }
+
+
+SHEET = {
+    "tech": ("sessions_tech", "crash_free", "anr", "download_errors", "janky_share", "gfx_errors"),
+    "nav": ("routes", "route_p50_ms", "route_p95_ms", "route_failed", "searches", "search_p50_ms", "search_p95_ms", "search_empty",
+            "search_first_rank", "search_left", "search_reworded", "aa_sessions"),
+    "energy": ("trips", "km", "recalc_per_trip", "energy_trips", "energy_abs_error_pts", "energy_bias_pts", "energy_measured", "obd_lost"),
+}
+# Trips by day only, and no place: neither a map nor someone's hours.
+TRIP = ("vehicle_profile", "powertrain", "fuel", "app_version", "distance_m", "duration_ms", "soc_start_pct", "soc_end_pct", "soc_pred_end_pct",
+        "used_kwh", "wh_per_km", "error_energy_pts", "evidence", "end_reason", "charges", "n_recalc")
+PROBLEMS = ["crash", "app_exit", "error", "download_error", "gfx_error"]
+
+
+def sheet(store, client, detail=False):
+    """What one phone shares, for its owner's sheet in the back office; None without an agreement to it. Only the levels
+    chosen now, never a position, never a message (it could quote anything)."""
+    agreed = store.consents(client)
+    if not agreed or agreed[-1]["text_version"] < SHEET_TEXT or not agreed[-1]["levels"]:
+        return None
+    levels = agreed[-1]["levels"]
+    sessions = store.sessions(device=client, limit=1000)
+    trips = store.trips(device=client, limit=1000) if "energy" in levels else []
+    events = store.events(device=client, types=TYPES, limit=200000)
+    real = {s["sid"] for s in sessions}
+    last = sessions[0] if sessions else {}
+    out = {"client": client, "levels": levels, "sessions": len(sessions), "last_day": _day(last.get("last_ms")),
+           "app_version": last.get("app_version"), "version_code": last.get("version_code")}
+    if "tech" in levels:
+        out["phone_model"] = last.get("phone_model")
+    if "energy" in levels:
+        out["vehicles"] = sorted({t["vehicle_profile"] for t in trips if t["vehicle_profile"]}
+                                 | {s["vehicle_profile"] for s in sessions if s["vehicle_profile"]})
+        out["powertrains"] = sorted({t["powertrain"] for t in trips if t["powertrain"]})
+    if sessions:
+        row = _row({"sessions": sessions, "events": [e for e in events if e["sid"] in real], "trips": trips})
+        out.update({k: row[k] for level in levels for k in SHEET.get(level, ())})
+    if detail:
+        out["trip_list"] = [{"day": _day(t["start_ms"]), **{k: t.get(k) for k in TRIP}} for t in trips]
+        out["problems"] = _problems(store, client, real) if "tech" in levels else []
+    return out
+
+
+def _day(ms):
+    return ms and ms - ms % DAY_MS
+
+
+def _problems(store, client, real):
+    groups = {}
+    for e in store.events(device=client, types=PROBLEMS, limit=5000):
+        f = e["f"]
+        if e["sid"] not in real or (e["type"] == "app_exit" and not (f.get("crash") or f.get("reason") == "ANR")):
+            continue  # Android also ends an app for ordinary reasons
+        what = " ".join(str(f[k]) for k in ("exception", "reason", "component", "code") if isinstance(f.get(k), (str, int)))[:120]
+        g = groups.setdefault((e["type"], what), {"type": e["type"], "what": what, "count": 0, "last_day": 0})
+        g["count"] += 1
+        g["last_day"] = max(g["last_day"], _day(e["t"]))
+    return sorted(groups.values(), key=lambda g: -g["last_day"])

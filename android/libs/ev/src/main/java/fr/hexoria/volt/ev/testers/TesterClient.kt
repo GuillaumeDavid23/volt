@@ -20,19 +20,11 @@ sealed interface TesterReply {
 
 /** Calls to the tester server (tools/volt/testers). Blocking: background thread only. */
 class TesterClient(private val base: String = BASE, private val basic: (String) -> String) {
-    fun enroll(code: String, installId: String, name: String, email: String?, versionCode: Int): TesterReply = call(
+    fun enroll(code: String, name: String, email: String?, phone: Installation) = call(
         "POST",
         "enroll",
         null,
-        Json.write(
-            mapOf(
-                "code" to code,
-                "install_id" to installId,
-                "name" to name,
-                "email" to email?.ifBlank { null },
-                "version_code" to versionCode,
-            ),
-        ),
+        phone.json("code" to code, "name" to name, "email" to email?.ifBlank { null }),
     )
 
     /** Says which version runs and reads the profile. */

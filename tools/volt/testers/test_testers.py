@@ -501,6 +501,36 @@ class Http(HttpBase):
         phones = self.call("GET", "/admin/api/equipment", headers=admin)[1]["phones"]
         self.assertEqual([("S26", 1, 1)], [(p["name"], p["sessions"], p["reports"]) for p in phones])
 
+    def test_a_sheet_needs_an_agreement_and_shows_no_place(self):
+        e, old = self.enroll(), self.enroll()
+        for one, version in ((e, 2), (old, 1)):
+            tok, sid = self.opened(one), one["device"]
+            ev = lambda n, etype, **f: {**self.event(etype, n, **f), "id": "%s:%d" % (sid, n), "sid": sid}  # noqa: E731, B023
+            self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["energy", "trace"], "t": T0, "text_version": version})
+            r = self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [
+                ev(1, "session_start", version_code=200, location="PRECISE", vehicle="v", vehicle_profile="kona", device_model="S26"),
+                ev(2, "trip_start", trip=sid + "t", vehicle="v", vehicle_profile="kona", soc_start_pct=80, soc_source="MEASURED", powertrain="ELECTRIC", usable_kwh=46),
+                ev(3, "gps", lat=49.89412, lon=2.30211, speed_mps=20),
+                ev(4, "trip_end", trip=sid + "t", soc_end_pct=60, soc_source="MEASURED", distance_m=61000, duration_ms=3600000, reason="arrived")]})
+            self.assertEqual(4, r[1]["accepted"])
+        admin, _ = self.login()
+        got = self.call("GET", "/admin/api/profiles", headers=admin)[1]
+        self.assertEqual(([e["user_id"]], 1), ([p["id"] for p in got["rows"]], got["others"]))
+        phone = got["rows"][0]["phones"][0]
+        self.assertEqual((["kona"], ["ELECTRIC"], 1, 61), (phone["vehicles"], phone["powertrains"], phone["trips"], phone["km"]))
+        self.assertNotIn("crash_free", phone)  # the technical level was not chosen
+        self.assertNotIn("phone_model", phone)
+        s, sheet = self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=admin)
+        self.assertEqual(200, s)
+        trip = sheet["phones"][0]["trip_list"][0]
+        self.assertEqual((61000, "measured", 0), (trip["distance_m"], trip["evidence"], trip["day"] % 86_400_000))
+        for word in ("49.8", "2.30", '"lat"', "track"):
+            self.assertNotIn(word, json.dumps(sheet))
+        self.assertIn("sheet_opened", [a["action"] for a in self.call("GET", "/admin/api/audit", headers=admin)[1]])
+        self.assertEqual(409, self.call("GET", "/admin/api/profiles/" + old["user_id"], headers=admin)[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=self.basic(e))[0])
+        self.assertEqual(409, self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=admin)[0])
+
     def test_odd_requests(self):
         for raw in (b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
                     b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nContent-Length: -5\r\n\r\n"):

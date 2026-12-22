@@ -55,7 +55,7 @@ class TesterServerTest {
     }
 
     private fun enroll(code: String, install: String = UUID.randomUUID().toString()) =
-        client.enroll(TesterCode.normalize(code)!!, install, "Camille", "", 30520100)
+        client.enroll(TesterCode.normalize(code)!!, "Camille", "", phone(install))
 
     @Test
     fun fromInvitationToErasure() {
@@ -92,7 +92,7 @@ class TesterServerTest {
         assertEquals(TesterReply.Refused(401, "no_access"), client.sync(b.device, b.key, 1))
     }
 
-    private fun phone() = TesterClient.Installation(UUID.randomUUID().toString(), 30520100, "android")
+    private fun phone(id: String = UUID.randomUUID().toString()) = TesterClient.Installation(id, 30520100, "android")
 
     private fun access(r: TesterReply) = UserAccess.of((r as TesterReply.Ok).value)!!
 

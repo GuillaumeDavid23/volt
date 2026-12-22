@@ -267,6 +267,9 @@ class Api:
             sessions = st.sessions(since=one("since"), limit=1000, classes=classes)
             evs = st.events(types=health.TYPES, since=one("since"), limit=200000)
             return self.table(health.by_group(sessions, evs, trips(), key), fmt)
+        if parts == ["analysis", "sheets"]:
+            ids = [c for c in (one("clients") or "").split(",") if SID_RE.match(c)][:200]
+            return 200, [s for s in (health.sheet(st, c, one("detail") == "1") for c in ids) if s], None
         if parts == ["analysis", "versions"]:
             return self.table(analysis.versions(st.sessions(limit=1000, classes=classes), trips()), fmt)
         if parts == ["report.md"]:

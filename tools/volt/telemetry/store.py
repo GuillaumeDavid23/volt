@@ -113,8 +113,6 @@ MIGRATIONS = [
     ("trips", "dirty", "INTEGER NOT NULL DEFAULT 1"),
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
-SOC_RISE_PTS = 1.0     # a measured level rising by at least this between two readings counts as charging
-CHARGE_MIN_PTS = 2.0   # an episode adding less than this is noise, not a charge
 WINDOW_SLACK_MS = 60_000
 
 
@@ -536,8 +534,11 @@ class Store:
         s["trips"] = [dict(x) for x in self.db().execute("SELECT * FROM trips WHERE sid=? ORDER BY start_ms", (sid,))]
         return s
 
-    def events(self, sid=None, types=None, trip=None, since=None, until=None, limit=20000):
+    def events(self, sid=None, types=None, trip=None, since=None, until=None, limit=20000, device=None):
         q, args = "SELECT sid, seq, t, type, trip, f FROM events WHERE 1=1", []
+        if device:
+            q += " AND device=?"
+            args.append(device)
         if sid:
             q += " AND sid=?"
             args.append(sid)
@@ -562,9 +563,12 @@ class Store:
             out.append(d)
         return out
 
-    def trips(self, vehicle=None, engine=None, limit=500, classes=("real",)):
+    def trips(self, vehicle=None, engine=None, limit=500, classes=("real",), device=None):
         self.refresh_trips()
         q, args = "SELECT * FROM trips WHERE data_class IN %s" % _in(classes), list(classes)
+        if device:
+            q += " AND device=?"
+            args.append(device)
         if vehicle:
             q += " AND vehicle=?"
             args.append(vehicle)

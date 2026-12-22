@@ -18,7 +18,8 @@ function h(tag, attrs, ...children) {
 
 const ERRORS = {
   wrong_login: 'Identifiants ou code incorrects.', too_many: 'Trop d\'essais. Réessayez dans un quart d\'heure.',
-  telemetry_unreachable: 'La télémétrie ne répond pas : rien n\'a été supprimé, réessayez plus tard.',
+  telemetry_unreachable: 'La télémétrie ne répond pas : rien n\'a changé, réessayez plus tard.',
+  not_shared: 'Cette personne ne partage plus rien : il n\'y a pas de fiche.',
   withdrawn_is_final: 'Une version retirée ne peut pas être rouverte : publiez un correctif avec un numéro plus élevé.',
   fixed_in_required: 'Indiquez le numéro de la version qui corrige le problème.', bad_request: 'Une valeur n\'est pas valable.',
 };
@@ -101,7 +102,7 @@ const SOURCE = { form: 'formulaire', marker: 'repère posé en route', trip: 'fi
 const STATE = { active: ['Ouverte', 'good'], paused: ['En pause', 'warn'], withdrawn: ['Retirée', 'bad'] };
 const METRIC = { crash_free: ['Sessions sans plantage', pct], route_p95_ms: ['Calcul d\'itinéraire (95 %)', ms], search_p95_ms: ['Recherche (95 %)', ms], energy_abs_error_pts: ['Écart batterie à l\'arrivée', (v) => num(v, 1) + ' pt'], recalc_per_trip: ['Recalculs par trajet', (v) => num(v, 1)] };
 const VERDICT = { worse: ['▲ Moins bien', 'bad'], better: ['✓ Mieux', 'good'], same: ['Stable', ''], too_few: ['Trop peu de données', ''] };
-const EVIDENCE = { measured: ['Mesurée', 'good'], confirmed: ['Confirmée', ''], simulated: ['Simulée', 'warn'], unknown: ['Origine inconnue', 'warn'] };
+const EVIDENCE = { measured: ['Mesurée', 'good'], confirmed: ['Confirmée', ''], estimated: ['Estimée', 'warn'], simulated: ['Simulée', 'warn'], unknown: ['Origine inconnue', 'warn'] };
 const away = () => empty('La télémétrie ne répond pas. Les chiffres reviendront avec elle ; le reste fonctionne.');
 
 const changes = (list) => list.map((c) => h('div', { class: 'row small' }, tag(...VERDICT[c.verdict]),
@@ -114,7 +115,7 @@ const pages = {
     const o = await api('overview'), last = o.latest, most = Math.max(1, ...o.versions.map((v) => v.devices));
     badge(o.reports_new);
     return [
-      head('Vue d\'ensemble', 'Chiffres cumulés de tous ceux qui ont accepté de partager. Aucune position, aucun suivi individuel.'),
+      head('Vue d\'ensemble', 'Chiffres cumulés de tous ceux qui ont accepté de partager. Aucune position.'),
       h('div', { class: 'tiles' },
         tile(num(o.testers), 'Testeurs', num(o.invitations_open) + ' invitation(s) utilisable(s)'),
         tile(num(o.active_7d) + ' / ' + num(o.devices), 'Téléphones actifs', 'sur 7 jours'),
@@ -150,6 +151,45 @@ const pages = {
         { name: '', of: (i) => (state(i)[1] === 'warn' ? h('button', { class: 'danger', onclick: act(() => api('invitations/' + i.id + '/revoke', {}), 'Invitation révoquée.') }, 'Révoquer') : []) },
       ], invitations) : empty('Aucune invitation.'),
     ];
+  },
+
+  async profiles() {
+    const { rows, others, telemetry } = await api('profiles');
+    const title = head('Fiches', 'Seulement les testeurs qui ont accepté une fiche à leur nom. Trajets au jour près, sans carte ni position, 30 jours au plus. Chaque ouverture est inscrite au journal.');
+    if (!telemetry) return [title, away()];
+    const phones = rows.flatMap((p) => p.phones.map((d) => ({ ...d, person: p })));
+    const list = h('div', { class: 'stack' });
+    const draw = () => {
+      const kept = phones.filter((d) => FILTERS.every(([k, , of]) => !filter[k] || of(d).includes(filter[k])));
+      const sum = (k) => kept.reduce((n, d) => n + (d[k] || 0), 0);
+      const judged = sum('energy_trips'), tech = sum('sessions_tech');
+      list.replaceChildren(
+        h('div', { class: 'tiles' },
+          tile(num(new Set(kept.map((d) => d.person.id)).size), 'Testeurs', num(kept.length) + ' téléphone(s)'),
+          tile(num(sum('trips')), 'Trajets', num(sum('km')) + ' km'),
+          tile(judged ? num(kept.reduce((n, d) => n + (d.energy_abs_error_pts || 0) * (d.energy_trips || 0), 0) / judged, 1) + ' pt' : '–', 'Écart batterie', 'sur ' + num(judged) + ' trajet(s) jugeables'),
+          tile(tech ? pct(kept.reduce((n, d) => n + (d.crash_free || 0) * (d.sessions_tech || 0), 0) / tech) : '–', 'Sessions sans plantage', 'sur ' + num(tech))),
+        kept.length ? table([
+          { name: 'Testeur', of: (d) => h('button', { onclick: () => sheet(d.person.id) }, d.person.name) },
+          { name: 'Téléphone', of: (d) => [PLATFORM[d.platform], d.phone_model].filter(Boolean).join(', ') || '–' },
+          { name: 'Version', of: (d) => String(d.installed || d.version_code || '–') },
+          { name: 'Véhicules', of: (d) => (d.vehicles || []).join(', ') || '–' },
+          { name: 'Partage', of: (d) => d.levels.map((l) => LEVEL[l]).join(', ') },
+          { name: 'Trajets', num: true, of: (d) => num(d.trips) },
+          { name: 'Écart batterie', num: true, of: (d) => (d.energy_trips ? num(d.energy_abs_error_pts, 1) + ' pt' : '–') },
+          { name: 'Sans plantage', num: true, of: (d) => pct(d.crash_free) },
+          { name: 'Dernier jour', of: (d) => day(d.last_day) },
+        ], kept) : empty(phones.length ? 'Aucun téléphone pour ces filtres.' : 'Personne ne partage encore avec une fiche.'));
+    };
+    const pick = FILTERS.map(([k, label, of, name]) => {
+      const values = [...new Set(phones.flatMap(of))].sort();
+      if (!values.includes(filter[k])) filter[k] = '';
+      return h('label', null, label, h('select', { onchange: (ev) => { filter[k] = ev.target.value; draw(); } },
+        [['', 'Tous'], ...values.map((v) => [v, name?.[v] || v])].map(([v, t]) => h('option', { value: v, selected: v === filter[k] }, t))));
+    });
+    draw();
+    return [title, h('div', { class: 'filters' }, pick), list,
+      others > 0 && h('p', { class: 'small muted' }, num(others) + ' testeur(s) sans fiche : rien n\'est partagé, ou l\'accord date d\'avant les fiches.')];
   },
 
   async reports() {
@@ -247,7 +287,53 @@ const pages = {
         { name: 'Sur', of: (a) => a.target || '' }, { name: 'Détail', of: (a) => a.detail || '' }], rows)];
   },
 };
-const NAV = { overview: 'Ensemble', testers: 'Testeurs', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', equipment: 'Appareils', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
+const PLATFORM = { android: 'Android', ios: 'iPhone' };
+const POWER = { ELECTRIC: 'Électrique', PETROL: 'Essence', DIESEL: 'Diesel', HYBRID: 'Hybride', PLUG_IN_HYBRID: 'Hybride rechargeable' };
+const LEVEL = { tech: 'Stabilité', nav: 'Navigation', energy: 'Énergie', trace: 'Traces' };
+const PROBLEM = { crash: 'Plantage', app_exit: 'Arrêt anormal', error: 'Erreur', download_error: 'Téléchargement', gfx_error: 'Affichage' };
+const ENDED = { arrived: 'Arrivé', cancelled: 'Interrompu' };
+const FILTERS = [
+  ['power', 'Motorisation', (d) => d.powertrains || [], POWER], ['vehicle', 'Véhicule', (d) => d.vehicles || []],
+  ['phone', 'Appareil', (d) => (d.phone_model ? [d.phone_model] : [])], ['platform', 'Plateforme', (d) => (d.platform ? [d.platform] : []), PLATFORM],
+  ['version', 'Version', (d) => (d.installed || d.version_code ? [String(d.installed || d.version_code)] : [])]];
+const filter = {};
+
+/** One tester's sheet: only the levels chosen now, trips by day, no place. */
+async function sheet(id) {
+  let p;
+  try { p = await api('profiles/' + encodeURIComponent(id)); } catch (e) { toast(e.message); return; }
+  const line = (label, value) => h('div', { class: 'row small' }, h('span', { class: 'muted' }, label + ' :'), h('span', null, value));
+  const level = (a, b) => num(a) + ' → ' + num(b) + ' %';
+  dialog.classList.add('wide');
+  dialog.addEventListener('close', () => dialog.classList.remove('wide'), { once: true });
+  dialog.replaceChildren(h('div', { class: 'stack' },
+    h('div', { class: 'top' }, h('div', null, h('h2', null, p.name), h('p', { class: 'small muted' }, 'Groupe ' + p.group + '. 30 derniers jours au plus.')), h('button', { onclick: () => dialog.close() }, 'Fermer')),
+    p.phones.map((d) => h('section', { class: 'stack' },
+      h('div', { class: 'row' }, h('h3', null, [PLATFORM[d.platform], d.phone_model].filter(Boolean).join(', ') || 'Téléphone'), tag('version ' + (d.installed || d.version_code || 'inconnue')), d.levels.map((l) => tag(LEVEL[l], 'good'))),
+      d.vehicles?.length > 0 && line('Véhicules', d.vehicles.join(', ') + (d.powertrains.length ? ' (' + d.powertrains.map((x) => POWER[x] || x).join(', ') + ')' : '')),
+      d.levels.includes('nav') && line('Itinéraires', num(d.routes) + ' calculés, ' + num(d.route_failed) + ' échoués, 95 % en moins de ' + ms(d.route_p95_ms)),
+      d.levels.includes('nav') && line('Recherches', num(d.searches) + ', premier choix ' + num(d.search_first_rank) + ' fois, sans résultat ' + num(d.search_empty) + ', abandonnées ' + num(d.search_left)),
+      d.levels.includes('tech') && line('Stabilité', pct(d.crash_free) + ' des sessions sans plantage, ' + num(d.anr) + ' blocage(s)'),
+      d.levels.includes('energy') && line('Écart batterie', d.energy_trips ? num(d.energy_abs_error_pts, 1) + ' pt en moyenne sur ' + num(d.energy_trips) + ' trajet(s), dont ' + num(d.energy_measured) + ' mesuré(s) dans la voiture' : 'aucun trajet jugeable'),
+      d.trip_list.length > 0 && table([
+        { name: 'Jour', of: (t) => day(t.day) }, { name: 'Véhicule', of: (t) => t.vehicle_profile || '–' },
+        { name: 'Distance', num: true, of: (t) => (t.distance_m === null ? '–' : num(t.distance_m / 1000) + ' km') },
+        { name: 'Durée', num: true, of: (t) => (t.duration_ms === null ? '–' : num(t.duration_ms / 60000) + ' min') },
+        { name: 'Batterie', num: true, of: (t) => (t.evidence === 'engine' ? '–' : level(t.soc_start_pct, t.soc_end_pct)) },
+        { name: 'Consommation', num: true, of: (t) => (t.wh_per_km === null || t.evidence === 'engine' ? '–' : num(t.wh_per_km / 10, 1) + ' kWh/100 km') },
+        { name: 'Écart', num: true, of: (t) => (t.error_energy_pts === null ? '–' : num(t.error_energy_pts, 1) + ' pt') },
+        { name: 'Niveau', of: (t) => (EVIDENCE[t.evidence] ? tag(...EVIDENCE[t.evidence]) : '–') },
+        { name: 'Fin', of: (t) => ENDED[t.end_reason] || '–' },
+      ], d.trip_list),
+      d.problems.length > 0 && table([
+        { name: 'Problème', of: (x) => PROBLEM[x.type] || x.type }, { name: 'Détail', of: (x) => x.what || '–' },
+        { name: 'Nombre', num: true, of: (x) => num(x.count) }, { name: 'Dernier jour', of: (x) => day(x.last_day) }], d.problems))),
+    p.reports.length > 0 && h('h3', null, 'Signalements'),
+    p.reports.map((x) => h('p', { class: 'small' }, day(x.received_ms) + ' · ' + (CATEGORY[x.category] || x.category) + ' · ' + STATUS[x.status][0] + (x.comment ? ' : ' + x.comment : '')))));
+  dialog.showModal();
+}
+
+const NAV = { overview: 'Ensemble', testers: 'Testeurs', profiles: 'Fiches', reports: 'Signalements', releases: 'Versions', issues: 'Anomalies', equipment: 'Appareils', energy: 'Énergie', missions: 'Missions', audit: 'Journal' };
 
 function testerCard(t) {
   const change = (body, done) => act(() => api('testers/' + t.id, body), done);

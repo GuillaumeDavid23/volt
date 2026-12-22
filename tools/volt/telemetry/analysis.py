@@ -6,6 +6,8 @@ from store import with_errors
 
 GAP_MS = 45_000  # no power integration across a hole longer than this (app: MeasuredEnergyIntegrator.MAX_GAP_MS)
 PAIR_MS = 2_000  # a voltage and a current further apart than this are not multiplied
+SOC_RISE_PTS = 1.0     # a measured level rising by at least this between two readings counts as charging
+CHARGE_MIN_PTS = 2.0   # an episode adding less than this is noise, not a charge
 
 
 def _f(e, k):
@@ -243,7 +245,6 @@ def _measured_soc(events):
 def charges(soc):
     """Charging episodes in a measured level series: rises of at least SOC_RISE_PTS between readings, grouped while the
     level keeps rising; episodes under CHARGE_MIN_PTS are reading noise. Returns [(t_start, t_end, points)]."""
-    from store import CHARGE_MIN_PTS, SOC_RISE_PTS
     eps, cur = [], None
     for (t0, a), (t1, b) in zip(soc, soc[1:]):
         rise = b - a

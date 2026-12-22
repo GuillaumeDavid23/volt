@@ -52,6 +52,7 @@
     "driven_observed_kwh": "energy",
     "driven_predicted_kwh": "energy",
     "obd_paired": "energy",
+    "vehicle_id": "energy",
     "powertrain": "energy",
     "fuel": "energy"
   }

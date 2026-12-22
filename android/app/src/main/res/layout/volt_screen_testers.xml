@@ -133,6 +133,12 @@
         android:layout_marginTop="@dimen/volt_space_s"
         android:text="@string/volt_testers_share_intro"
         android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
+      <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/volt_space_s"
+        android:text="@string/volt_testers_share_named"
+        android:textAppearance="@style/Volt.TextAppearance.Body.Secondary" />
       <LinearLayout
         style="@style/Volt.Card"
         android:layout_marginTop="@dimen/volt_space_m">

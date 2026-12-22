@@ -22,6 +22,7 @@
   <string name="volt_testers_already">Ce téléphone participe déjà au test.</string>
   <string name="volt_testers_share_title">Que voulez-vous partager ?</string>
   <string name="volt_testers_share_intro">Tout est désactivé tant que vous ne l’avez pas choisi. Vous pouvez changer d’avis à tout moment, et participer au test sans rien partager.</string>
+  <string name="volt_testers_share_named">Ce que vous partagez est rattaché à votre pseudo, ou au nom donné à l’inscription : l’équipe VoltNav peut ouvrir une fiche avec vos véhicules, vos trajets (jour, distance, durée, énergie), les erreurs et la qualité de la recherche. Aucune carte ni position n’y figure.</string>
   <string name="volt_testers_share_tech">Stabilité de l’application</string>
   <string name="volt_testers_share_tech_text">Plantages, blocages, fluidité, échecs de téléchargement, version et modèle du téléphone. Un rapport de plantage peut contenir les dernières lignes du journal de l’application.</string>
   <string name="volt_testers_share_nav">Qualité de la navigation</string>

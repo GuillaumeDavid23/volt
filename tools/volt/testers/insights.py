@@ -1,11 +1,12 @@
 """Back-office figures: tester programme data joined with the aggregates of the telemetry service.
 
-Nothing here shows where someone drove, or one tester's trips: activity is summed over everyone who shares it.
+Nothing here shows where someone drove. Activity is summed over everyone who shares it, except in [profiles]: the
+sheet of a tester who accepted one by name, with trips by day and no place (docs/volt/IDENTITY.md §5).
 """
 
 from collections import Counter
 
-from store import CATEGORIES, DAY_MS
+from store import CATEGORIES, DAY_MS, Refused
 
 HEALTH = "/v1/analysis/release-health"
 # Per evidence too: an error against a level read in the car is not one against a level the driver typed.
@@ -69,6 +70,46 @@ def overview(store, telemetry):
         "latest": health[0] if health else None,
         "changes": compare(health[0], health[1]) if health and len(health) > 1 else [],
     }
+
+
+def _sheets(telemetry, clients, detail=False):
+    """{telemetry client: sheet}; None when the telemetry is away."""
+    if not clients:
+        return {}
+    rows = telemetry.read("/v1/analysis/sheets?clients=%s%s" % (",".join(sorted(clients)), "&detail=1" if detail else ""))
+    return None if rows is None else {r["client"]: r for r in rows}
+
+
+def _person(t, phones, sheets):
+    shown = [{"platform": p["platform"], "installed": p["version_code"],
+              **{k: v for k, v in sheets[p["telemetry_client"]].items() if k != "client"}} for p in phones if p["telemetry_client"] in sheets]
+    return shown and {"id": t["id"], "name": t["username"] or t["name"], "group": t["grp"], "phones": shown}
+
+
+def profiles(store, telemetry):
+    """Testers who agreed to a sheet by name. The others are only counted."""
+    phones = {}
+    for p in store.sharing_phones():
+        phones.setdefault(p["tester"], []).append(p)
+    sheets = _sheets(telemetry, [p["telemetry_client"] for ps in phones.values() for p in ps])
+    testers = [t for t in store.testers() if not t["disabled_ms"]]
+    rows = [p for p in (_person(t, phones.get(t["id"], []), sheets or {}) for t in testers) if p]
+    return {"telemetry": sheets is not None, "rows": rows, "others": len(testers) - len(rows)}
+
+
+def profile(store, telemetry, tid):
+    t = next((t for t in store.testers() if t["id"] == tid), None)
+    if not t:
+        raise Refused("not_found", 404)
+    phones = [p for p in store.sharing_phones() if p["tester"] == tid]
+    sheets = _sheets(telemetry, [p["telemetry_client"] for p in phones], detail=True)
+    if sheets is None:
+        raise Refused("telemetry_unreachable", 503)
+    person = _person(t, phones, sheets)
+    if not person:
+        raise Refused("not_shared", 409)
+    return {**person, "reports": [{k: r[k] for k in ("category", "status", "comment", "version_code", "received_ms")}
+                                  for r in store.reports() if r["tester"] == tid]}
 
 
 def releases(store, telemetry):

@@ -28,7 +28,7 @@ enum class ConsentLevel(val id: String) {
  */
 object ConsentLevels {
     /** Raise when the wording or the content of a level changes: the tester is asked again. */
-    const val TEXT_VERSION = 1
+    const val TEXT_VERSION = 2
 
     private val ANY = ConsentLevel.entries.toSet()
     private val TECH = setOf(ConsentLevel.TECH)
@@ -75,7 +75,7 @@ object ConsentLevels {
                 "vehicle", "vehicle_profile", "usable_kwh", "effective_kwh", "capacity_source", "soh_pct",
                 "applied_soh_pct", "heater", "soc_start_pct", "soc_end_pct", "est_soc_start_pct", "est_soc_end_pct",
                 "soc_source", "driven_observed_kwh", "driven_predicted_kwh", "obd_paired",
-                "powertrain", "fuel",
+                "vehicle_id", "powertrain", "fuel",
             ).associateWith { ConsentLevel.ENERGY }
 
     /** The tester's choice for the telemetry server; [erase] also deletes what the levels taken back sent. */

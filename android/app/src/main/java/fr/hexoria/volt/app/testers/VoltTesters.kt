@@ -74,9 +74,12 @@ object VoltTesters {
 
     // ---- enrolment -------------------------------------------------------------------------------------------------
 
+    private fun installation(context: Context) =
+        TesterClient.Installation(TesterStore(context).installId, BuildConfig.VERSION_CODE, "android")
+
     /** Exchanges an invitation for this phone's own access. Blocking. */
     fun enroll(context: Context, code: String, name: String, email: String?): TesterReply {
-        val reply = client.enroll(code, TesterStore(context).installId, name, email, BuildConfig.VERSION_CODE)
+        val reply = client.enroll(code, name, email, installation(context))
         val access = (reply as? TesterReply.Ok)?.let { TesterClient.access(it.value) }
         if (reply is TesterReply.Ok && access == null) return TesterReply.Unreachable
         access?.let { save(context, it) }

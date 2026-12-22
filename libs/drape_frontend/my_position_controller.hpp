@@ -113,6 +113,7 @@ public:
 
   void EnablePerspectiveInRouting(bool enablePerspective);
   void EnableAutoZoomInRouting(bool enableAutoZoom);
+  double GetAutoScale() const { return m_enablePerspectiveInRouting ? m_autoScale3d : m_autoScale2d; }
 
   void StopLocationFollow();
   void NextMode(ScreenBase const & screen);
@@ -149,6 +150,7 @@ private:
   void ChangeModelView(double autoScale, m2::PointD const & userPos, double azimuth, m2::PointD const & pxZero);
 
   void UpdateViewport(int zoomLevel);
+  void ResetAutoScale();
   bool UpdateViewportWithAutoZoom();
   m2::PointD GetRotationPixelCenter() const;
   m2::PointD GetRoutingRotationPixelCenter() const;

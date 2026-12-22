@@ -459,7 +459,8 @@ void MyPositionController::OnLocationUpdate(location::GpsInfo const & info, bool
   }
   else if (info.m_speed <= 0.0)
   {
-    m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+    ResetAutoScale();
+    m_lastAutoScaleTimestamp = info.m_timestamp;
   }
 
   // Sets direction based on GPS if:
@@ -595,9 +596,16 @@ void MyPositionController::OnCompassUpdate(location::CompassInfo const & info, S
   }
 }
 
+void MyPositionController::ResetAutoScale()
+{
+  // VoltNav: a stop at a light or a lost signal keeps the zoom, else the map jumps to a closer one on departure.
+  if (!m_isInRouting)
+    m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+}
+
 bool MyPositionController::UpdateViewportWithAutoZoom()
 {
-  double const autoScale = m_enablePerspectiveInRouting ? m_autoScale3d : m_autoScale2d;
+  double const autoScale = GetAutoScale();
   if (autoScale > 0.0 && m_mode == location::FollowAndRotate && m_isInRouting && m_enableAutoZoomInRouting &&
       !m_needBlockAutoZoom)
   {
@@ -948,7 +956,7 @@ void MyPositionController::CheckUpdateLocation()
     if (m_updateLocationTimer.ElapsedSeconds() >= kMaxUpdateLocationInvervalSec)
     {
       m_positionIsObsolete = true;
-      m_autoScale2d = m_autoScale3d = kUnknownAutoZoom;
+      ResetAutoScale();
     }
   }
 }

@@ -1,6 +1,7 @@
 package fr.hexoria.volt.ev.garage
 
 import fr.hexoria.volt.ev.VehicleProfile
+import fr.hexoria.volt.ev.obd.StandardObd
 import fr.hexoria.volt.ev.range.ConsumptionLearner
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
@@ -78,15 +79,19 @@ object ObdOwnership {
      * Whether the adapter at [adapterAddress], set up in the lab with the OBD2 profile [labProfileId], may be queried
      * while [active] is the selected vehicle. Reading one car's battery while another is selected, or with another
      * car's identifiers, would show a wrong level as measured, so the decision is the same for every make:
-     *  - the vehicle must have a traction battery and be associated with that very profile
-     *    ([GarageVehicle.obdProfileId], chosen by the driver or migrated when unambiguous, see ObdCompatibility);
+     *  - the vehicle must be associated with that very profile ([GarageVehicle.obdProfileId], chosen by the driver or
+     *    migrated when unambiguous, see ObdCompatibility);
+     *  - the standard profile is answered by nearly every car: it also needs this vehicle's own adapter, known;
      *  - an adapter paired with the vehicle ([GarageVehicle.obdAdapter]) is read for that vehicle only.
      * An empty garage ([active] null) keeps the pre-garage behaviour: the profile picked in the lab decides.
      */
     fun mayRead(active: GarageVehicle?, adapterAddress: String, labProfileId: String?): Boolean {
         if (active == null) return labProfileId != null
-        if (!active.powertrain.hasBattery || labProfileId == null) return false
+        if (labProfileId == null) return false
         val paired = active.obdAdapter
+        val standard = labProfileId == StandardObd.PROFILE.id
+        val readable = if (standard) paired != null && active.powertrain.burnsFuel else active.powertrain.hasBattery
+        if (!readable) return false
         if (paired != null && !paired.equals(adapterAddress, ignoreCase = true)) return false
         return active.obdProfileId == labProfileId
     }

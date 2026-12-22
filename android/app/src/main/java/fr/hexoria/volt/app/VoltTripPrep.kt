@@ -350,7 +350,7 @@ object VoltTripPrep {
             VoltRouteChoice.clear()
         }
         val battery = batteryInput(finish)
-        val key = VoltTripInputs.keyFor(ctx, battery)
+        val key = VoltTripInputs.keyFor(ctx, battery, corridor)
         val current = prep.state
         val settled = settledOn(current, corridor, hasAutoStops)
         if (key == prep.key && settled) {

@@ -54,6 +54,11 @@
     "obd_paired": "energy",
     "vehicle_id": "energy",
     "powertrain": "energy",
-    "fuel": "energy"
+    "fuel": "energy",
+    "fuel_pred_l": "energy",
+    "fuel_start_l": "energy",
+    "fuel_end_l": "energy",
+    "fuel_used_l": "energy",
+    "fuel_source": "energy"
   }
 }

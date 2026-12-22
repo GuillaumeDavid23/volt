@@ -1,6 +1,11 @@
 package fr.hexoria.volt.ev.telemetry
 
 import fr.hexoria.volt.ev.DataOrigin
+import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.GarageEntries
+import fr.hexoria.volt.ev.garage.Powertrain
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.obd.CurrentSign
 import fr.hexoria.volt.ev.obd.LinkEvent
 import fr.hexoria.volt.ev.obd.LinkLossKind
@@ -240,5 +245,52 @@ class EnergyTripTelemetryTest {
         trips.navigationStarted(9_000L, car)
         trips.tick(10_000L, TripSoc(54.0, DataOrigin.MANUAL), prediction(52.8, 52.6, 4_300.0))
         assertNull(of(TelemetryTypes.TRIP_START).last()["map_version"])
+    }
+
+    private var tank: Sourced<Double>? = null
+    private val petrol = TripVehicle(
+        "cd34",
+        "PETROL",
+        null,
+        null,
+        "energy-2.1",
+        garage = GarageEntries.manualFuel("p", "Clio", Powertrain.PETROL, FuelType.SP95_E10, null),
+        tank = TripTank({ tank }, { 4.2 }),
+    )
+
+    private fun petrolTrip(vararg levels: Sourced<Double>?): Map<String, Any?> {
+        trips.navigationStarted(0L, petrol)
+        levels.forEachIndexed { i, level ->
+            tank = level
+            trips.tick(5_000L + i * 60_000L, null, TripPrediction(null, null, 60_000.0 - i * 20_000))
+        }
+        trips.navigationStopped(3_600_000L, null, 60_000.0)
+        return of(TelemetryTypes.TRIP_END).last()
+    }
+
+    private fun liters(value: Double, from: Provenance, at: Long) = Sourced(value, from, asOfMs = at)
+
+    @Test
+    fun aPetrolCarSendsItsLitresAndNoBatteryFigure() {
+        val end = petrolTrip(liters(30.0, Provenance.MANUAL, 1), liters(25.5, Provenance.MEASURED, 2))
+        val start = of(TelemetryTypes.TRIP_START).single()
+        assertEquals(30.0, start["fuel_start_l"])
+        assertEquals(Provenance.MANUAL, start["fuel_source"])
+        assertEquals(4.2, start["fuel_pred_l"])
+        listOf("usable_kwh", "effective_kwh", "heater", "soc_start_pct").forEach { assertNull(it, start[it]) }
+        assertEquals(4.5, end["fuel_used_l"] as Double, 1e-9)
+        assertTrue(of(TelemetryTypes.ENERGY_PREDICTION).isEmpty())
+    }
+
+    @Test
+    fun litresBurntAreNeverTheModelsOwnNorAcrossARefuel() {
+        val read = liters(30.0, Provenance.MANUAL, 1)
+        assertNull(petrolTrip(read, liters(26.0, Provenance.ESTIMATED, 1))["fuel_used_l"])
+        assertNull(petrolTrip(read)["fuel_used_l"])
+        val low = liters(10.0, Provenance.MEASURED, 2)
+        assertNull(petrolTrip(read, low, liters(28.0, Provenance.MEASURED, 3))["fuel_used_l"])
+        val unknown = petrolTrip(null)
+        assertNull(unknown["fuel_end_l"])
+        assertNull(unknown["fuel_used_l"])
     }
 }

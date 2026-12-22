@@ -5,6 +5,9 @@ import fr.hexoria.volt.ev.energy.EnergyEnvironment
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
 import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.EnergyReport
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
+import fr.hexoria.volt.ev.energy.GaugeTrip
+import fr.hexoria.volt.ev.energy.GaugeWatch
 import fr.hexoria.volt.ev.energy.InTripEnergy
 import fr.hexoria.volt.ev.energy.InTripEstimate
 import fr.hexoria.volt.ev.energy.OutsideTemperature
@@ -73,6 +76,8 @@ object VoltVehicle {
             consumptionLearned = false
             setEnvironment(environment.copy(packReadingC = null))
             tripEnergy.reset()
+            tripEnergy.gauge = GaugeBehaviour()
+            gaugeWatch.finish()
             steadyArrival.reset()
         }
         provider = newProvider
@@ -110,6 +115,13 @@ object VoltVehicle {
     /** In-trip correction of the arrival ([InTripEnergy]); its meter hook is set by the OBD2 layer when available. */
     @JvmField
     val tripEnergy = InTripEnergy(ArrivalEstimate.LOW_ARRIVAL_SOC_PERCENT)
+
+    /** Judges the displayed level of the current vehicle on every measured trip; [onGaugeTrip] keeps the result. */
+    private val gaugeWatch = GaugeWatch()
+
+    @Volatile
+    @JvmStatic
+    var onGaugeTrip: ((GaugeTrip) -> Unit)? = null
 
     /** The arrival shown while navigating, held against sub-point wander ([SteadyArrival]). */
     private val steadyArrival = SteadyArrival()
@@ -186,6 +198,7 @@ object VoltVehicle {
     @JvmStatic
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
         navigating = active
+        gaugeWatch.finish()?.let { trip -> onGaugeTrip?.invoke(trip) }
         steadyArrival.reset()
         tripEnergy.reset()
         lastInTrip = null
@@ -427,6 +440,11 @@ object VoltVehicle {
     private fun arrivalSocFor(battery: BatteryState, remainingKm: Double, remainingS: Double, nowMs: Long): Double? =
         Model(profile, estimator, consumptionLearned, nowMs).arrivalSoc(battery, remainingKm, remainingS)
 
+    private fun watchGauge(battery: BatteryState) {
+        if (!navigating || battery.origin != DataOrigin.MEASURED) return
+        gaugeWatch.observe(battery.socPercent, battery.timestampMs, tripEnergy.meter?.observed())
+    }
+
     /** One vehicle model and its estimator, so every estimate of a snapshot uses the same car. */
     private class Model(
         val profile: VehicleProfile,
@@ -452,6 +470,7 @@ object VoltVehicle {
             val next = ahead?.firstOrNull() ?: flat
             tripEnergy.levelFactor = est.levelFactor(next)
             val bands = byBand(est, ahead)
+            watchGauge(battery)
             val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error, bands)
             lastInTrip = trip
             if (trip != null && trip.predictedKwh > 0) {

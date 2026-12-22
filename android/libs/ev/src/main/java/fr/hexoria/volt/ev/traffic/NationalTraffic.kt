@@ -142,13 +142,15 @@ object RoadEventRules {
  * An event near the route, at [routeM] metres from the start. [sameWay] compares the event's compass direction
  * (TPEG northBound, eastBound…) with the route's heading there: true when they agree within 60° or the event
  * concerns both ways, false when they are opposite, null when the file gives no usable direction (ALERT-C
- * positive/negative needs the location table) or the angle is in between.
+ * positive/negative needs the location table) or the angle is in between. [lengthM]: how much of the route lies between
+ * its points, null for an event reported at a single place.
  */
 data class RoadEventOnRoute(
     val event: RoadEvent,
     val routeM: Double,
     val offRouteM: Double,
     val sameWay: Boolean? = null,
+    val lengthM: Double? = null,
 )
 
 /**
@@ -168,8 +170,13 @@ class RoadEventsAlongRoute(private val route: List<GeoPoint>, private val corrid
             val near = hits.filter { it.off <= corridorM }
             when {
                 near.isEmpty() -> null
+
                 e.closed && near.size < hits.size -> null
-                else -> near.minBy { it.along }.let { RoadEventOnRoute(e, it.along, it.off, sameWay(e, it.headingDeg)) }
+
+                else -> near.minBy { it.along }.let { first ->
+                    val length = (near.maxOf { it.along } - first.along).takeIf { it > 0 }
+                    RoadEventOnRoute(e, first.along, first.off, sameWay(e, first.headingDeg), length)
+                }
             }
         }.sortedBy { it.routeM }
     }

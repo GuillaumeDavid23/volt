@@ -57,6 +57,6 @@ object VoltAppStart {
         VoltPlacesStore.loadInBackground(app)
         SpeedAssistCenter.disableCoreCameraWarnings(app)
         VoltTelemetryHost.onCoreReady(app)
-        fr.hexoria.volt.app.data.VoltLiveData.refreshFuelIfDue(app)
+        VoltFuelPrices.update(app)
     }
 }

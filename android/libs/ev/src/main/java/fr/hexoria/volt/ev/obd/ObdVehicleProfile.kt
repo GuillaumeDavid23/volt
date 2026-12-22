@@ -279,11 +279,12 @@ object ObdProfiles {
         fits = listOf(ObdFitment(listOf("Hyundai"), KONA_NAMES, 2023..OPEN_END)),
     )
 
+    /** Battery profiles, one family of cars each. [StandardObd.PROFILE] reads fuel and fits no make in particular. */
     @JvmField
     val ALL = listOf(PEUGEOT_E208_2020, PEUGEOT_E208_2023, HYUNDAI_KONA_EV_GEN2_48, HYUNDAI_KONA_EV_GEN1)
 
     @JvmStatic
-    fun byId(id: String?): ObdVehicleProfile? = ALL.firstOrNull { it.id == id }
+    fun byId(id: String?): ObdVehicleProfile? = (ALL + StandardObd.PROFILE).firstOrNull { it.id == id }
 
     /** Battery level: 10 s, reading it more often adds bus traffic for nothing. */
     const val POLL_FAST_MS = 10_000L

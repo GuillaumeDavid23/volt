@@ -24,7 +24,7 @@
   <string name="volt_fuel_price_today">prix de moins de 24 h</string>
   <string name="volt_fuel_price_unknown">prix inconnu</string>
   <string name="volt_fuel_detour">détour %1$s</string>
-  <string name="volt_fuel_saving">≈ %1$s d’économie sur %2$d l</string>
+  <string name="volt_fuel_saving">≈ %1$d € d’économie sur %2$d l</string>
   <string name="volt_fuel_hours_unknown">horaires inconnus</string>
   <string name="volt_fuel_no_station">Aucune station connue ne permet d’arriver avec une réserve. Faites le plein avant de partir.</string>
   <string name="volt_fuel_file">Prix actualisés le %1$s · %2$s</string>

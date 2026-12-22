@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a6_obd_success">Connecté. La voiture répond : réservoir à %1$d %%.</string>
+  <string name="volt_a6_obd_confirm">La jauge de carburant indique-t-elle aussi environ %1$d %% ?</string>
+  <string name="volt_a6_obd_no_level">La voiture répond, mais ne donne pas son niveau de carburant. Saisissez-le à la main : tout le reste fonctionne pareil.</string>
+  <string name="volt_obd_signal_fuel_level">Niveau de carburant</string>
+  <string name="volt_obd_signal_fuel_rate">Débit de carburant</string>
+  <string name="volt_obd_signal_fuel_type">Code du carburant</string>
+  <string name="volt_a6_vehicle_title">Mon véhicule</string>
+  <string name="volt_a6_fuel_liters">%1$s l</string>
+  <string name="volt_a6_fuel_set">Niveau de carburant à saisir</string>
+  <string name="volt_a6_fuel_edit_desc">Carburant : %1$s. Toucher pour modifier</string>
+  <string name="volt_a6_fuel_button">Saisir le niveau de carburant</string>
+  <string name="volt_a6_fuel_gauge">Que montre la jauge de carburant ?</string>
+  <string name="volt_a6_fuel_in_liters">En litres</string>
+  <string name="volt_a6_obd_summary">Lit le niveau de carburant quand la voiture le donne</string>
+  <string name="volt_a6_fuel_from_car">Lu sur la voiture</string>
+  <string name="volt_a6_fuel_from_driver">Indiqué par vous</string>
+  <string name="volt_a6_fuel_estimated">Estimé depuis le dernier niveau connu</string>
+  <string name="volt_a6_lab_traffic">Trafic signalé devant (non compté dans les chiffres) : %1$d événement(s), %2$s km, %3$d de longueur inconnue</string>
+  <string-array name="volt_a6_fuel_gauge_levels">
+    <item>Plein</item>
+    <item>Trois quarts</item>
+    <item>Moitié</item>
+    <item>Un quart</item>
+    <item>Presque vide</item>
+  </string-array>
+</resources>

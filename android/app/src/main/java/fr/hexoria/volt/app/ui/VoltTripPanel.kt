@@ -19,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltChargeAvailability
+import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
@@ -26,6 +27,7 @@ import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
+import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.Availability
@@ -115,6 +117,7 @@ object VoltTripPanel {
             weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
             topUp = ready?.plan?.topUp,
+            stay = VoltDestinationCharge.shown?.let { VoltStayDialog.line(ctx, it) },
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
@@ -158,6 +161,10 @@ object VoltTripPanel {
                 .setPositiveButton(go) { _, _ -> VoltTripPrep.chooseAlternative(option) }
                 .setNegativeButton(R.string.volt_trip_choice_keep, null)
                 .show()
+        }
+
+        override fun editStay() {
+            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
         }
 
         override fun askLevel() {
@@ -312,7 +319,7 @@ object VoltTripPanel {
         PrepState.Reason.ROUTE_FAILED -> ctx.getString(R.string.volt_trip_route_failed)
 
         else -> ctx.getString(R.string.volt_trip_unreachable) + "\n" +
-            ctx.getString(R.string.volt_trip_unreachable_hint)
+            (VoltUnknownArea.chargers(ctx) ?: ctx.getString(R.string.volt_trip_unreachable_hint))
     } + "\n" + ctx.getString(R.string.volt_trip_start_anyway)
 
     private fun ready(ctx: Context, state: PrepState.Ready): String? {
@@ -321,6 +328,8 @@ object VoltTripPanel {
         return listOfNotNull(
             lowFirst?.let { ctx.getString(R.string.volt_trip_low_first_leg, first!!.toInt()) },
             ctx.getString(R.string.volt_trip_tight).takeIf { state.check?.comfortable == false },
+            // A trip that needs no charge is not bothered with it.
+            state.plan?.takeIf { it.stops.isNotEmpty() }?.let { VoltUnknownArea.chargers(ctx) },
         ).joinToString("\n").ifEmpty { null }
     }
 

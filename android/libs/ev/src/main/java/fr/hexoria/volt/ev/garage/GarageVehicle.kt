@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.LearnedFuel
@@ -146,6 +147,8 @@ data class GarageVehicle(
     val heater: HeaterKind? = null,
     /** Fuel consumption learned on this vehicle, on top of [FuelSpec.consumptionL100km]. */
     val learnedFuel: LearnedFuel = LearnedFuel(),
+    /** How this vehicle's displayed battery level behaves, seen on its own trips only. */
+    val gauge: GaugeBehaviour = GaugeBehaviour(),
 ) {
     init {
         require(id.isNotBlank()) { "Vehicle id is blank" }

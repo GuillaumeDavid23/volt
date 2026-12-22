@@ -50,7 +50,7 @@ class ObdCompatibilityTest {
     fun unknownAndThermalCarsAreNeverGivenAProfile() {
         assertSame(ObdMatch.Unsupported, ObdCompatibility.forVehicle(zoe))
         val manual = GarageEntries.manualFuel("clio", "Clio", Powertrain.PETROL, FuelType.SP95_E10, null)
-        assertSame(ObdMatch.NotElectric, ObdCompatibility.forVehicle(manual))
+        assertSame(ObdMatch.Standard, ObdCompatibility.forVehicle(manual))
         assertSame(ObdMatch.Unsupported, ObdCompatibility.forVehicle(zoe.copy(make = null, model = null)))
     }
 

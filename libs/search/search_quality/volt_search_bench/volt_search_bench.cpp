@@ -68,6 +68,12 @@ DEFINE_bool(cancel_after_first_batch, false,
             "--keystroke_ms: the minimum life only holds until the running search has shown results (Alpha 5.1 study)");
 DEFINE_bool(keep_if_blank, false,
             "--keystroke_ms: the minimum life only holds while no list fitting the text is on screen (Alpha 5.1 study)");
+DEFINE_bool(explain_top, false,
+            "--typing without --keystroke_ms: for every prefix, who leads and where the expected place is (stability "
+            "study: identity, source, type, distances)");
+DEFINE_int32(max_wait_ms, -1,
+             "--keystroke_ms: a search starts at the latest this long after the first keystroke still waiting, even "
+             "if typing goes on (-1: the wait restarts at every keystroke, as the app does)");
 DEFINE_int32(delete_debounce_ms, -1, "--keystroke_ms: wait after a deletion (-1: as any keystroke)");
 DEFINE_int32(paste_debounce_ms, -1, "--keystroke_ms: wait after several characters at once (-1: as any keystroke)");
 DEFINE_bool(paste, false, "--keystroke_ms: the whole query arrives in one keystroke (paste, voice, history)");
@@ -432,7 +438,7 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
   auto const now = [&t0] { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0).count(); };
   std::vector<std::unique_ptr<KeystrokeRequest>> old;
   std::unique_ptr<KeystrokeRequest> running;
-  int64_t runningStart = 0, pendingAt = -1;
+  int64_t runningStart = 0, pendingAt = -1, pendingSince = -1;
   std::string runningText, text;
   std::string shownText;  // Text whose results are on screen (SearchFragment.mShownQuery), empty if none.
   size_t next = 0;
@@ -452,7 +458,14 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
         wait = FLAGS_delete_debounce_ms;
       else if (after > before + 1 && FLAGS_paste_debounce_ms >= 0)
         wait = FLAGS_paste_debounce_ms;
-      pendingAt = t + wait;
+      if (FLAGS_max_wait_ms >= 0)
+      {
+        if (pendingSince < 0)
+          pendingSince = t;
+        pendingAt = std::min(t + wait, pendingSince + FLAGS_max_wait_ms);
+      }
+      else
+        pendingAt = t + wait;
       if (!shownText.empty() && !ResultsFit(shownText, text))
         shownText.clear();
       if (FLAGS_cancel_on_keystroke && running && !running->Done())
@@ -462,7 +475,7 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
       }
       if (SignificantChars(text) < 2)
       {
-        pendingAt = -1;
+        pendingAt = pendingSince = -1;
         if (running && !running->Done())
         {
           running->Cancel();
@@ -495,6 +508,7 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
           old.push_back(std::move(running));
         running = std::make_unique<KeystrokeRequest>(engine, makeParams(text));
         running->m_submitMs = t;
+        pendingSince = -1;
         running->StartKeepingHandle();
         out.m_starts.push_back({t, text, running.get()});
         runningStart = t;
@@ -1061,7 +1075,36 @@ int main(int argc, char * argv[])
         previousTop = top;
         size_t const rank = FindExpected(s, results);
         std::cout << s.m_id << '\t' << s.m_query << '\t' << prefix << '\t' << std::lround(f) << '\t' << std::lround(t)
-                  << '\t' << (rank ? std::to_string(rank) : "-") << '\t' << top << '\n';
+                  << '\t' << (rank ? std::to_string(rank) : "-") << '\t' << top;
+        if (FLAGS_explain_top)
+        {
+          // Leader and expected place: identity, kind (f map feature, p Places pack), type, km from the user, m from
+          // the expected position, and the number of rows of the top 5 bearing the leader's name (duplicates).
+          auto const user = mercator::FromLatLon(s.m_userLat, s.m_userLon);
+          auto const expected = mercator::FromLatLon(s.m_expectedLat, s.m_expectedLon);
+          auto const describe = [&](Result const & r)
+          {
+            std::ostringstream o;
+            std::string type = r.GetResultType() == Result::Type::Feature
+                                   ? classif().GetReadableObjectName(r.GetFeatureType())
+                                   : r.GetLocalizedFeatureType();
+            o << ResultKey(r) << '\t' << type << '\t';
+            if (r.HasPoint())
+              o << std::setprecision(1) << std::fixed
+                << mercator::DistanceOnEarth(r.GetFeatureCenter(), user) / 1000 << '\t' << std::setprecision(0)
+                << mercator::DistanceOnEarth(r.GetFeatureCenter(), expected);
+            else
+              o << "-\t-";
+            return o.str();
+          };
+          size_t sameName = 0;
+          if (!results.empty())
+            for (size_t i = 0; i < results.size() && i < 5; ++i)
+              sameName += Normalize(results[i].GetString()) == Normalize(results[0].GetString());
+          std::cout << '\t' << (results.empty() ? "-\t-\t-\t-" : describe(results[0])) << '\t' << sameName << '\t'
+                    << (rank ? describe(results[rank - 1]) : "-\t-\t-\t-");
+        }
+        std::cout << '\n';
       }
     }
     auto const pct = [](std::vector<double> v, double p)

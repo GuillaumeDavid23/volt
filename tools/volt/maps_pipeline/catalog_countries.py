@@ -15,6 +15,9 @@ them to the Organic Maps CDN of that version, so that the app still checks their
   catalog_countries.py --base data/countries.json --stage staging/261220 --version 261220 \
       --out staging/261220/countries.json --fallback staging/261220/fallback.json
 
+With a --stage without .mwm, every region comes from the base version: the same version gives a mirror of
+the base (start of a test), a newer one a rollback to the base files (e.g. 261223 after 261220).
+
 Needs the blake3 module (present in the voltmaps image). Exit 1 on any inconsistency.
 """
 
@@ -50,7 +53,9 @@ def build(base, stage_dir, version, hasher=mwm_hash):
     """Returns (countries, fallback, problems)."""
     problems = []
     base_version = int(base["v"])
-    if version <= base_version:
+    staged = sorted(f[:-4] for f in os.listdir(stage_dir) if f.endswith(".mwm"))
+    # Same version as the base: only as a pure mirror (no region of ours), e.g. the starting point of a test.
+    if version < base_version or (version == base_version and staged):
         problems.append(f"version {version} is not newer than the base {base_version}")
     by_id = {leaf["id"]: leaf for leaf in leaves(base)}
     generated = {}
@@ -63,7 +68,6 @@ def build(base, stage_dir, version, hasher=mwm_hash):
             generated = {leaf["id"]: leaf for leaf in leaves(json.load(open(gen_path)))}
         except (ValueError, KeyError):
             generated = {}
-    staged = sorted(f[:-4] for f in os.listdir(stage_dir) if f.endswith(".mwm"))
     replaced = []
     for rid in staged:
         leaf = by_id.get(rid)

@@ -58,6 +58,16 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("France_A.mwm: differs from the generator", text)
 
 
+class MirrorTest(unittest.TestCase):
+    def test_mirror_and_rollback_without_regions(self):
+        empty = tempfile.mkdtemp()
+        for version in (261110, 261223):
+            out, fb, problems = cc.build(json.loads(json.dumps(BASE)), empty, version, fake_hash)
+            self.assertEqual(problems, [])
+            self.assertEqual((out["v"], fb["served"], len(fb["files"])), (version, 0, 4))
+        self.assertTrue(cc.build(json.loads(json.dumps(BASE)), empty, 261109, fake_hash)[2])
+
+
 class ServerTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="volt_a6_obd_success">Connected. The car answers: tank at %1$d %%.</string>
+  <string name="volt_a6_obd_confirm">Does the fuel gauge show about %1$d %% too?</string>
+  <string name="volt_a6_obd_no_level">The car answers, but does not give its fuel level. Type it by hand: everything else works the same.</string>
+  <string name="volt_obd_signal_fuel_level">Fuel level</string>
+  <string name="volt_obd_signal_fuel_rate">Fuel flow</string>
+  <string name="volt_obd_signal_fuel_type">Fuel type code</string>
+  <string name="volt_a6_vehicle_title">My vehicle</string>
+  <string name="volt_a6_fuel_liters">%1$s l</string>
+  <string name="volt_a6_fuel_set">Fuel level to enter</string>
+  <string name="volt_a6_fuel_edit_desc">Fuel: %1$s. Tap to change</string>
+  <string name="volt_a6_fuel_button">Enter the fuel level</string>
+  <string name="volt_a6_fuel_gauge">What does the fuel gauge show?</string>
+  <string name="volt_a6_fuel_in_liters">In litres</string>
+  <string name="volt_a6_obd_summary">Reads the fuel level when the car gives it</string>
+  <string name="volt_a6_fuel_from_car">Read on the car</string>
+  <string name="volt_a6_fuel_from_driver">Given by you</string>
+  <string name="volt_a6_fuel_estimated">Estimated since your last level</string>
+  <string name="volt_a6_lab_traffic">Traffic reported ahead (not used in the figures): %1$d event(s), %2$s km, %3$d without a known length</string>
+  <string-array name="volt_a6_fuel_gauge_levels">
+    <item>Full</item>
+    <item>Three quarters</item>
+    <item>Half</item>
+    <item>One quarter</item>
+    <item>Almost empty</item>
+  </string-array>
+</resources>

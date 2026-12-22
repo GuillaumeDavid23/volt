@@ -7,19 +7,23 @@ import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.SegmentConditions
 import fr.hexoria.volt.ev.energy.WeatherSource
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Provenance
+import fr.hexoria.volt.ev.garage.Sourced
 import fr.hexoria.volt.ev.obd.CurrentSign
 import fr.hexoria.volt.ev.obd.LinkEvent
 import fr.hexoria.volt.ev.obd.ObdReading
 import fr.hexoria.volt.ev.obd.PolarityEnergy
 import fr.hexoria.volt.ev.obd.PowerSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.traffic.TrafficExposure
 import fr.hexoria.volt.ev.trip.PlanArrivals
 
 /** The car at departure, as a trip record names it: a pseudonym, never the garage name. */
 data class TripVehicle(
     val pseudonym: String,
     val profileId: String?,
-    val usableKwh: Double,
+    /** Null without a traction battery, as every battery figure below. */
+    val usableKwh: Double?,
     val sohPercent: Double?,
     val engineVersion: String,
     /** [fr.hexoria.volt.ev.BatteryCapacity] the trip's figures use; null when the producer does not give it. */
@@ -28,7 +32,15 @@ data class TripVehicle(
     val heater: String? = null,
     /** The garage vehicle: only its random id, powertrain and fuel are written, never its name. */
     val garage: GarageVehicle? = null,
+    /** Tank of a car that burns fuel; null for the others. */
+    val tank: TripTank? = null,
 )
+
+/**
+ * Fuel left with its origin, and what the model gives for the route ahead, both read when needed. Unknown figures stay
+ * null, never 0.
+ */
+class TripTank(val level: () -> Sourced<Double>?, val predictedLiters: () -> Double?)
 
 /** A battery level with its origin: an estimated level is never written under a measured name. */
 data class TripSoc(val percent: Double, val origin: DataOrigin)
@@ -50,6 +62,11 @@ data class TripPrediction(
     val observedKwh: Double? = null,
     val predictedKwh: Double? = null,
     val planCentralPercent: Double? = null,
+    /** The model alone for the road ahead, and one point in kWh: what a replay of the trip needs. */
+    val remainingKwh: Double? = null,
+    val kwhPerPoint: Double? = null,
+    /** Traffic reported ahead when the prediction was made; it changes no figure. Null: not known. */
+    val traffic: TrafficExposure? = null,
 ) {
     val hasArrival: Boolean get() = centralPercent != null || prudentPercent != null || planCentralPercent != null
 }
@@ -98,6 +115,9 @@ class EnergyTripTelemetry(
     private var lastMeasured: TripSoc? = null
     private var lastMeasuredMs = 0L
     private var resumedFrom: String? = null
+    private var fuelStart: Sourced<Double>? = null
+    private var fuelLowest = Double.MAX_VALUE
+    private var refuelled = false
     private var context: Map<String, Any?> = emptyMap()
 
     /**
@@ -126,6 +146,9 @@ class EnergyTripTelemetry(
         lastMoveMs = nowMs
         lastMeasured = null
         lastMeasuredMs = 0L
+        fuelStart = null
+        fuelLowest = Double.MAX_VALUE
+        refuelled = false
         openTrip(tripId)
     }
 
@@ -137,6 +160,7 @@ class EnergyTripTelemetry(
     fun tick(nowMs: Long, soc: TripSoc?, prediction: TripPrediction?): Boolean {
         val trip = tripId ?: return false
         soc?.let { note(nowMs, it) }
+        vehicle?.tank?.level?.invoke()?.let(::noteFuel)
         prediction?.remainingM?.let { remaining(nowMs, it) }
         if (!startSent && (routeM ?: Double.MAX_VALUE) < MIN_ROUTE_M) {
             drop()
@@ -174,11 +198,21 @@ class EnergyTripTelemetry(
         }
     }
 
+    private fun noteFuel(level: Sourced<Double>) {
+        if (level.value > fuelLowest + REFUEL_L) refuelled = true
+        fuelLowest = minOf(fuelLowest, level.value)
+    }
+
     private fun waitForLevel(nowMs: Long, soc: TripSoc?): Boolean {
         val waited = nowMs - startedMs
         return when {
+            // A car without a traction battery never has one.
+            vehicle?.garage?.powertrain?.hasBattery == false -> false
+
             soc == null -> waited < START_WAIT_MS
+
             soc.origin == DataOrigin.ESTIMATED -> waited < MEASURED_WAIT_MS
+
             else -> false
         }
     }
@@ -254,9 +288,22 @@ class EnergyTripTelemetry(
         fields["prediction_comparable"] = arrived && !planChanged
         fields["driven_observed_kwh"] = lastDriven?.observedKwh
         fields["driven_predicted_kwh"] = lastDriven?.predictedKwh
+        val left = vehicle?.tank?.level?.invoke()?.also(::noteFuel)
+        fields["fuel_end_l"] = left?.value
+        fields["fuel_source"] = left?.provenance
+        fields["fuel_used_l"] = used(fuelStart, left)
         emit(TelemetryTypes.TRIP_END, fields)
         tripId = null
         openTrip(null)
+    }
+
+    /** Real litres of the trip: only between two levels somebody read, never from the model's own estimate. */
+    private fun used(start: Sourced<Double>?, end: Sourced<Double>?): Double? {
+        if (start == null || end == null) return null
+        if (refuelled || start.asOfMs == end.asOfMs) return null
+        val read = setOf(Provenance.MEASURED, Provenance.MANUAL)
+        if (start.provenance !in read || end.provenance !in read) return null
+        return (start.value - end.value).takeIf { it >= 0 }
     }
 
     private fun sendStart(trip: String, soc: TripSoc?) {
@@ -276,6 +323,10 @@ class EnergyTripTelemetry(
         fields["applied_soh_pct"] = v?.capacity?.appliedSohPercent
         fields["heater"] = v?.heater
         putSoc(fields, "soc_start", soc)
+        fuelStart = v?.tank?.level?.invoke()
+        fields["fuel_start_l"] = fuelStart?.value
+        fields["fuel_source"] = fuelStart?.provenance
+        fields["fuel_pred_l"] = v?.tank?.predictedLiters?.invoke()
         fields["distance_m"] = routeM
         fields["resumed_from"] = resumedFrom
         emit(TelemetryTypes.TRIP_START, fields)
@@ -297,6 +348,11 @@ class EnergyTripTelemetry(
         "observed_kwh" to p.observedKwh,
         "predicted_kwh" to p.predictedKwh,
         "plan_arrival_pct" to p.planCentralPercent,
+        "remaining_kwh" to p.remainingKwh,
+        "kwh_per_point" to p.kwhPerPoint,
+        "traffic_events" to p.traffic?.events,
+        "traffic_km" to p.traffic?.km,
+        "traffic_no_length" to p.traffic?.withoutLength,
     )
 
     /** `charge_plan` of the current trip: per-leg arrivals of a trip with charges ([EnergyTelemetryFields]). */
@@ -310,6 +366,9 @@ class EnergyTripTelemetry(
         const val REASON_INITIAL = "initial"
         const val REASON_PERIODIC = "periodic"
         const val REASON_RECALC = "recalc"
+
+        /** A tank that rises by this many litres was filled: what the trip burnt is then unknown. */
+        const val REFUEL_L = 3.0
 
         /** Longest wait for a battery level before `trip_start` goes without one. */
         const val START_WAIT_MS = 60_000L

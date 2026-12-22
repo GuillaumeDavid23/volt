@@ -2,20 +2,24 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import android.text.InputType
+import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import app.organicmaps.R
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltFuelPlan
 import fr.hexoria.volt.app.VoltFuelStops
+import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.refuel.RefuelPlanner
 import fr.hexoria.volt.ev.refuel.RefuelPrefs
@@ -47,7 +51,8 @@ internal object VoltFuelStopsDialog {
             )
         }
         if (!shown.plan.complete) {
-            form.addView(text(ctx, ctx.getString(R.string.volt_fuel_no_station), R.style.Volt_TextAppearance_Body))
+            val none = VoltUnknownArea.fuel(ctx) ?: ctx.getString(R.string.volt_fuel_no_station)
+            form.addView(text(ctx, none, R.style.Volt_TextAppearance_Body))
         }
         form.addView(source(ctx, shown.prices))
         dialog.show()
@@ -62,33 +67,30 @@ internal object VoltFuelStopsDialog {
             for (choice in stop.ranked(rank).take(SHOWN)) {
                 list.addView(
                     RadioButton(ctx).apply {
-                        id = android.view.View.generateViewId()
+                        id = View.generateViewId()
                         text = VoltFuelText.stop(ctx, choice)
                         isChecked = choice.stop.id == picked
                         minHeight = resources.getDimensionPixelSize(R.dimen.volt_finhome_row_min)
+                        val gap = resources.getDimensionPixelSize(R.dimen.volt_space_s)
+                        setPadding(paddingLeft, gap, paddingRight, gap)
                         setOnClickListener { picked = choice.stop.id }
                     },
                 )
             }
         }
-        val tabs = MaterialButtonToggleGroup(ctx).apply {
-            isSingleSelection = true
-            isSelectionRequired = true
-        }
-        val current = VoltFuelStops.prefs(ctx)
-        for (rank in RefuelRank.entries) {
-            val tab = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                id = android.view.View.generateViewId()
-                setText(label(rank))
-                isAllCaps = false
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        val ranks = RefuelRank.entries
+        val order = Spinner(ctx).apply {
+            adapter = VoltSelectors.adapter(ctx, ranks.map { ctx.getString(label(it)) }.toTypedArray())
+            setSelection(ranks.indexOf(VoltFuelStops.prefs(ctx).rank))
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) =
+                    fill(ranks[position])
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             }
-            tabs.addView(tab)
-            if (rank == current.rank) tabs.check(tab.id)
-            tab.setOnClickListener { fill(rank) }
         }
-        fill(current.rank)
-        form.addView(tabs)
+        form.addView(text(ctx, ctx.getString(R.string.volt_fuel_rank_title), R.style.Volt_TextAppearance_Label))
+        form.addView(order)
         form.addView(list)
         form.addView(source(ctx, prices))
         MaterialAlertDialogBuilder(ctx)
@@ -116,13 +118,14 @@ internal object VoltFuelStopsDialog {
         val e10 = MaterialCheckBox(ctx).apply {
             setText(R.string.volt_fuel_accepts_e10)
             isChecked = p.acceptsE10
+            buttonTintList = ContextCompat.getColorStateList(ctx, R.color.volt_brand)
         }
         form.addView(e10)
         val rank = RadioGroup(ctx)
         RefuelRank.entries.forEach { r ->
             rank.addView(
                 RadioButton(ctx).apply {
-                    id = android.view.View.generateViewId()
+                    id = View.generateViewId()
                     setText(label(r))
                     tag = r
                     isChecked = r == p.rank

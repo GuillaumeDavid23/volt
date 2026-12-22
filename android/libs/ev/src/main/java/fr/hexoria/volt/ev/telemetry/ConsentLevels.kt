@@ -76,6 +76,7 @@ object ConsentLevels {
                 "applied_soh_pct", "heater", "soc_start_pct", "soc_end_pct", "est_soc_start_pct", "est_soc_end_pct",
                 "soc_source", "driven_observed_kwh", "driven_predicted_kwh", "obd_paired",
                 "vehicle_id", "powertrain", "fuel",
+                "fuel_pred_l", "fuel_start_l", "fuel_end_l", "fuel_used_l", "fuel_source",
             ).associateWith { ConsentLevel.ENERGY }
 
     /** The tester's choice for the telemetry server; [erase] also deletes what the levels taken back sent. */

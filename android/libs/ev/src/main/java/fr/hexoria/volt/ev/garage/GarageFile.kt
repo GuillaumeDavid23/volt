@@ -7,6 +7,8 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.energy.EnergyEngine
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
+import fr.hexoria.volt.ev.energy.GaugeTrip
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.CalibrationSample
 import fr.hexoria.volt.ev.range.FuelSample
@@ -26,6 +28,7 @@ object GarageFile {
     const val FILE_NAME = "volt_garage.json"
     const val VERSION = 1
     private const val FUEL_SAMPLE_FIELDS = 3
+    private const val GAUGE_TRIP_FIELDS = 4
 
     fun read(file: File): Garage = if (file.isFile) parse(file.readText()) else Garage()
 
@@ -112,6 +115,12 @@ object GarageFile {
         if (v.learnedFuel.samples.isNotEmpty()) {
             val rows = v.learnedFuel.samples.map { "[${it.km},${it.realLiters},${it.modelLiters}]" }
             append(",\"learnedFuel\":").append(rows.joinToString(",", "[", "]"))
+        }
+        if (v.gauge.trips.isNotEmpty()) {
+            val rows = v.gauge.trips.map {
+                "[${it.hiddenPoints},${it.kwhPerPoint},${it.stepPoints},${it.changeEveryS}]"
+            }
+            append(",\"gauge\":").append(rows.joinToString(",", "[", "]"))
         }
         append('}')
     }
@@ -210,7 +219,13 @@ object GarageFile {
             chargeChoice = (m["chargeChoice"] as? Map<*, *>)?.let(::chargeChoice) ?: ChargeChoicePrefs(),
             heater = (m["heater"] as? String)?.let { enumOrNull<HeaterKind>(it) },
             learnedFuel = learnedFuel(m["learnedFuel"]),
+            gauge = gauge(m["gauge"]),
         )
+    }
+
+    private fun gauge(raw: Any?): GaugeBehaviour = (raw as? List<*>).orEmpty().fold(GaugeBehaviour()) { known, row ->
+        val v = (row as? List<*>)?.mapNotNull { n -> (n as? Double)?.takeIf { it.isFinite() } }
+        if (v?.size == GAUGE_TRIP_FIELDS) known.plus(GaugeTrip(v[0], v[1], v[2], v[3])) else known
     }
 
     private fun learnedFuel(raw: Any?) = LearnedFuel(

@@ -98,11 +98,10 @@ object VoltFuelText {
         )
     }
 
-    /** Only a saving worth a word, for the litres it was counted on. */
+    /** Only a saving worth a word, in whole euros, for the litres it was counted on. */
     private fun saving(ctx: Context, choice: RefuelChoice): String? =
         choice.netSavingEur?.takeIf { it >= SHOWN_SAVING_EUR }?.let {
-            val eur = VoltRouteCost.euros(ctx, it)
-            ctx.getString(R.string.volt_fuel_saving, eur, choice.liters.roundToInt())
+            ctx.getString(R.string.volt_fuel_saving, it.roundToInt(), choice.liters.roundToInt())
         }
 
     /** How old the file is, apart from each price, and who publishes it. */

@@ -44,6 +44,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyEngine
 import fr.hexoria.volt.ev.energy.EnergyLabViews
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
 import fr.hexoria.volt.ev.energy.MeasuredEnergySource
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -61,6 +62,7 @@ import fr.hexoria.volt.ev.obd.ObdTransport
 import fr.hexoria.volt.ev.obd.ObdVehicleDataProvider
 import fr.hexoria.volt.ev.obd.ObdVehicleProfile
 import fr.hexoria.volt.ev.obd.SimulatedElm327
+import fr.hexoria.volt.ev.obd.StandardObd
 import fr.hexoria.volt.ev.range.ConsumptionLearner
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.PackMeter
@@ -148,23 +150,24 @@ object VoltSetup {
         val legacy = selectedProfile(app)?.energyProfile ?: VehicleProfile.GENERIC_EV
         val energy = GarageEntries.energyProfile(VoltGarage.get(app), legacy)
         simulator = null
-        val obd = energy?.let { createObdProvider(app, profile) }
+        // Without a battery to read, the adapter only answers for the fuel ([VoltFuelObd]).
+        val obd = if (energy != null || profile == StandardObd.PROFILE) createObdProvider(app, profile) else null
         obd?.let {
             it.automatic = isObdAutomatic(app)
             it.navigationApproved = isApproved(app, it.profile)
             it.active = navigating || motion.driving
             it.givenHealth = GivenHealth(battery?.applicableHealthPercent, battery?.capacityIsCurrent == true)
-            installEnergyCheck(app, it, energy.usableCapacityKwh)
+            energy?.let { e -> installEnergyCheck(app, it, e.usableCapacityKwh) }
             // One meter per trip whatever the provider: the energy lab resets it when navigation starts.
             it.energyIntegrator = EnergyLabRecorder.integrator
-            it.measurementListener = VoltEnergyTelemetry.obdListener(adapterKind(app))
+            it.measurementListener = VoltFuelObd.around(app, VoltEnergyTelemetry.obdListener(adapterKind(app)), it)
         }
         // The in-trip correction counts the derived U × I energy once its current sign is known, the SoC drop before.
         VoltVehicle.tripEnergy.meter = obd?.let { MeasuredEnergySource(EnergyLabRecorder.integrator) }
         obd?.recorder = store::append
         obdProvider = obd
         paused = false
-        val provider = if (energy == null) null else providerOf(obd)
+        val provider = if (energy == null) obd else providerOf(obd)
         provider?.addListener { _, battery -> battery?.let(estimate::anchor) } // re-anchored by every reliable reading
         VoltVehicle.use(provider, energy ?: VoltVehicle.profile)
         startLearning(app)
@@ -209,6 +212,8 @@ object VoltSetup {
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
         val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)
         VoltVehicle.useEnergyModel(params, knowledge, vehicle?.battery?.dashboardWhKm)
+        VoltVehicle.tripEnergy.gauge = vehicle?.gauge ?: GaugeBehaviour()
+        VoltVehicle.onGaugeTrip = vehicle?.id?.let { id -> { trip -> recordGauge(app, id) { it.plus(trip) } } }
         // Saved once in the new format, the old factor kept in legacyFactor (start runs on the main thread).
         if (vehicle != null && knowledge != vehicle.learned) VoltGarage.recordLearning(app, vehicle.id, knowledge)
         VoltWeather.init(app)
@@ -228,7 +233,18 @@ object VoltSetup {
         val cleared = vehicle.learned.cleared()
         VoltGarage.recordLearning(app, vehicleId, cleared)
         if (learningFor == vehicleId) learner.reset(cleared)
+        recordGauge(app, vehicleId) { GaugeBehaviour() }
     }
+
+    /** Main thread, as navigation events are. */
+    private fun recordGauge(app: Context, vehicleId: String, change: (GaugeBehaviour) -> GaugeBehaviour) {
+        val vehicle = VoltGarage.get(app).vehicle(vehicleId) ?: return
+        val gauge = change(vehicle.gauge)
+        if (gauge == vehicle.gauge) return
+        VoltGarage.record(app, vehicle.copy(gauge = gauge))
+        if (learningFor == vehicleId) VoltVehicle.tripEnergy.gauge = gauge
+    }
+
     private var appContext: Context? = null
     private val learnedOnMain = Handler(Looper.getMainLooper())
 
@@ -345,7 +361,7 @@ object VoltSetup {
 
     private fun createObdProvider(app: Context, profile: ObdVehicleProfile): ObdVehicleDataProvider? {
         val prefs = PreferenceManager.getDefaultSharedPreferences(app)
-        val chosen = selectedProfile(app)
+        val chosen = profile.takeIf { it == StandardObd.PROFILE } ?: selectedProfile(app)
         val address = prefs.getString(KEY_OBD_ADDRESS, null)
         simulator = null
         return when {
@@ -438,8 +454,14 @@ object VoltSetup {
 
     /** The saved approval for [profile], whatever it covers, or null. */
     fun approval(context: Context, profile: ObdVehicleProfile): ObdApproval? = ObdApproval.decode(
-        PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_APPROVED_PREFIX + profile.id, null),
+        PreferenceManager.getDefaultSharedPreferences(context).getString(approvalKey(context, profile), null),
     )
+
+    /** A battery profile is one family of cars; the standard one is any car, so each vehicle has its own approval. */
+    private fun approvalKey(context: Context, profile: ObdVehicleProfile): String {
+        val vehicle = VoltGarage.selected(context)?.id.takeIf { profile == StandardObd.PROFILE }
+        return KEY_APPROVED_PREFIX + profile.id + vehicle?.let { "@$it" }.orEmpty()
+    }
 
     /**
      * Whether the driver's approval covers [profile] as it is now (same commands, formulas and decoder version) and
@@ -464,9 +486,9 @@ object VoltSetup {
             if (next !=
                 null
             ) {
-                putString(KEY_APPROVED_PREFIX + profile.id, next.encode())
+                putString(approvalKey(context, profile), next.encode())
             } else {
-                remove(KEY_APPROVED_PREFIX + profile.id)
+                remove(approvalKey(context, profile))
             }
         }
         val verb = if (next != null) "GRANTED" else "REVOKED"
@@ -699,10 +721,13 @@ object VoltSetup {
      * Profile for the simulator and the lab: the active vehicle's, else the one picked in the lab, else the first of
      * the list as a demonstration (simulated data only). A real car is only queried with [selectedProfile].
      */
-    fun profile(context: Context): ObdVehicleProfile =
-        VoltGarage.selected(context)?.obdProfileId?.let(ObdProfiles::byId)
+    fun profile(context: Context): ObdVehicleProfile {
+        val vehicle = VoltGarage.selected(context)
+        return vehicle?.obdProfileId?.let(ObdProfiles::byId)
+            ?: StandardObd.PROFILE.takeIf { vehicle?.powertrain?.hasBattery == false }
             ?: selectedProfile(context)
             ?: ObdProfiles.ALL.first()
+    }
 
     /** Profile explicitly picked by the driver in the lab, or null. */
     fun selectedProfile(context: Context): ObdVehicleProfile? =
@@ -810,6 +835,12 @@ object VoltSetup {
     }
 
     fun saveProfile(context: Context, profile: ObdVehicleProfile) {
+        if (profile == StandardObd.PROFILE) {
+            // Kept with the vehicle only: the profile picked for an electric car of the garage stays.
+            VoltGarage.update(context) { ObdCompatibility.associate(it, profile, navigating) { VoltGarage.newId() } }
+            start(context)
+            return
+        }
         val previous = selectedProfile(context)
         PreferenceManager.getDefaultSharedPreferences(context).edit {
             putString(KEY_PROFILE, profile.id)

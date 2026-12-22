@@ -1,11 +1,12 @@
 package fr.hexoria.volt.ev.traffic
 
-/** An event still ahead of the vehicle, [aheadM] metres along the route. [sameWay]: see [RoadEventOnRoute]. */
-data class RoadEventAhead(
+/** An event still ahead of the vehicle, [aheadM] metres along the route. The rest: see [RoadEventOnRoute]. */
+data class RoadEventAhead @JvmOverloads constructor(
     val event: RoadEvent,
     val shown: RoadEventShown,
     val aheadM: Double,
     val sameWay: Boolean? = null,
+    val lengthM: Double? = null,
 )
 
 /**
@@ -45,7 +46,7 @@ object RoadEventsAhead {
         when {
             aheadM < 0 || shown == RoadEventShown.HIDDEN -> null
             start != null && start > maxOf(nowS, arrivalS ?: Long.MAX_VALUE) -> null
-            else -> RoadEventAhead(found.event, shown, aheadM, found.sameWay)
+            else -> RoadEventAhead(found.event, shown, aheadM, found.sameWay, found.lengthM)
         }
     }.sortedBy { it.aheadM }
 }

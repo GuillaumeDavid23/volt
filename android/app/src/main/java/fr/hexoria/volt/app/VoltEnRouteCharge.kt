@@ -85,7 +85,7 @@ object VoltEnRouteCharge {
         voice.flush(now, speedMps(app), DriverAnnouncements::submit)
         VoltStopAdder.tick(app, now)
         if (VoltStopAdder.busy) return
-        val prefs = VoltChargeTariffs.plannerPrefs(app)
+        val prefs = VoltDestinationCharge.whileDriving(VoltChargeTariffs.plannerPrefs(app))
         val job = job(app, info, prefs, now)
         if (job == null) withdraw() else decide(app, job, prefs, now)
     }

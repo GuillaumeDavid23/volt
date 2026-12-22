@@ -18,7 +18,8 @@ import kotlin.math.roundToInt
 internal object VoltTripInputs {
     private const val TAG = "VoltTrip"
 
-    fun keyFor(ctx: Context, battery: BatteryInput): TripKey {
+    fun keyFor(ctx: Context, battery: BatteryInput, corridor: RouteCorridor): TripKey {
+        (battery as? BatteryInput.Use)?.let { VoltDestinationCharge.prepare(ctx, corridor, it.socPercent) }
         val points = Framework.nativeGetRoutePoints()
         val startPoint = points.first()
         val finish = points.last()
@@ -37,7 +38,8 @@ internal object VoltTripInputs {
             variant = variants.indexOfFirst { it.active }.coerceAtLeast(0),
             // Pricing and departure time are added when planning: they must not change the key.
             prefs = PlannerPreferences.of(vehicle?.chargeChoice ?: ChargeChoicePrefs())
-                .copy(keepLastTopUp = VoltTopUp.keeps(TripKey.place(finish.mLat, finish.mLon))),
+                .copy(keepLastTopUp = VoltTopUp.keeps(TripKey.place(finish.mLat, finish.mLon)))
+                .let { VoltDestinationCharge.applied(it, TripKey.place(finish.mLat, finish.mLon)) },
             stationsVersion = listOf(
                 VoltRouteCharging.packDate,
                 VoltChargeTariffs.generated,

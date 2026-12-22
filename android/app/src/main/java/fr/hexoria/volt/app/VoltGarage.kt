@@ -125,12 +125,17 @@ object VoltGarage {
      */
     @JvmStatic
     fun recordLearning(context: Context, vehicleId: String, learned: LearnedConsumption) {
-        val garage = get(context)
-        val vehicle = garage.vehicle(vehicleId) ?: return
-        val after = garage.put(vehicle.copy(learned = learned))
+        val vehicle = get(context).vehicle(vehicleId) ?: return
+        val after = record(context, vehicle.copy(learned = learned))
+        if (after.selectedId == vehicleId) VoltVehicle.restoreLearning(learned)
+    }
+
+    /** Saves [vehicle] with something learned on it, without restarting the data sources. */
+    internal fun record(context: Context, vehicle: GarageVehicle): Garage {
+        val after = get(context).put(vehicle)
         GarageFile.write(file(context), after)
         cached = after
-        if (after.selectedId == vehicleId) VoltVehicle.restoreLearning(learned)
+        return after
     }
 
     /**

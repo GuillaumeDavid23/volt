@@ -15,6 +15,9 @@ import app.organicmaps.sdk.bookmarks.data.MapObject
 import app.organicmaps.sdk.routing.RoutingController
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAvoidAreas
+import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.VoltUsualCharge
+import fr.hexoria.volt.app.ui.VoltStayDialog
 import fr.hexoria.volt.ev.places.PlaceShortcut
 import fr.hexoria.volt.ev.places.ShortcutDistance
 import fr.hexoria.volt.ev.places.ShortcutKind
@@ -115,16 +118,22 @@ object VoltPlaceShortcuts {
         MaterialAlertDialogBuilder(activity)
             .setTitle(title(activity, kind))
             .setItems(
-                arrayOf(activity.getString(R.string.volt_place_change), activity.getString(R.string.volt_place_clear)),
-            ) {
-                    _,
-                    which,
-                ->
-                if (which == 0) {
-                    choose(activity, kind, onChanged)
-                } else {
-                    VoltPlaceStore.clear(activity, kind)
-                    onChanged()
+                arrayOf(
+                    activity.getString(R.string.volt_place_change),
+                    activity.getString(R.string.volt_place_charge),
+                    activity.getString(R.string.volt_place_clear),
+                ),
+            ) { _, which ->
+                when (which) {
+                    0 -> choose(activity, kind, onChanged)
+
+                    1 -> askCharge(activity, kind)
+
+                    else -> {
+                        VoltPlaceStore.clear(activity, kind)
+                        VoltUsualCharge.set(activity, kind, null)
+                        onChanged()
+                    }
                 }
             }
             .show()
@@ -134,6 +143,22 @@ object VoltPlaceShortcuts {
         if (!PlaceShortcut.isValidPosition(lat, lon)) return
         VoltPlaceStore.set(context, PlaceShortcut(kind, name.ifBlank { title(context, kind) }, lat, lon))
         Toast.makeText(context, context.getString(R.string.volt_place_saved, title(context, kind)), Toast.LENGTH_SHORT)
+            .show()
+        if (VoltGarage.selected(context)?.toEnergyProfile() != null) askCharge(context, kind)
+    }
+
+    /** « Rechargez-vous la voiture ici ? »: how fast, or not at all. */
+    private fun askCharge(context: Context, kind: ShortcutKind) {
+        val now = VoltUsualCharge.kw(context, kind)
+        val names = listOf(context.getString(R.string.volt_place_charge_none)) +
+            CHARGE_KW.map { context.getString(R.string.volt_place_charge_kw, VoltStayDialog.kw(context, it)) }
+        MaterialAlertDialogBuilder(context)
+            .setTitle(context.getString(R.string.volt_place_charge_title, title(context, kind)))
+            .setSingleChoiceItems(names.toTypedArray(), CHARGE_KW.indexOfFirst { it == now?.toFloat() } + 1) { d, i ->
+                VoltUsualCharge.set(context, kind, CHARGE_KW.getOrNull(i - 1)?.toDouble())
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
@@ -175,6 +200,9 @@ object VoltPlaceShortcuts {
             }
         }
     }
+
+    /** Household socket, reinforced socket, then the common wall boxes. */
+    private val CHARGE_KW = listOf(2.3f, 3.7f, 7.4f, 11f, 22f)
 
     private const val LARGE_FONT = 1.3f
 

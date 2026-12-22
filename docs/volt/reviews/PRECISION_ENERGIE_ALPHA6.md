@@ -40,6 +40,8 @@ L'écart moyen ne baisse pas partout (a, c et e montent de 0,05 à 0,23 point) :
 
 Apprentissage : avec les trois trajets froids comme seul passé, la consommation attendue batterie tiède (20 °C) passe à environ 1,1 fois le modèle, pour 1,105 constaté (`ColdBatteryLearningTest`). C'est **un seul** trajet tiède : à confirmer.
 
+Depuis, le retard de jauge est appris voiture par voiture et ces trajets forment un corpus permanent : [étude](BATTERIE_PAR_VEHICULE.md).
+
 ## Pas encore prouvé
 
 - Rien de tout cela n'a roulé en voiture : ce sont des rejeux.

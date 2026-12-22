@@ -293,6 +293,42 @@ UNIT_CLASS_TEST(VisualParamsFixture, AnchorBeyondTheHorizonNeverGivesAnUnusableS
   }
 }
 
+UNIT_CLASS_TEST(VisualParamsFixture, AutoZoomDoesNotJumpAfterAStop)
+{
+  ScreenBase screen;
+  screen.OnSize(0, 0, 800, 600);
+  screen.SetFromRect(m2::AnyRectD(m2::RectD(2.0, 58.0, 2.1, 58.05)));
+  df::AnimationSystem animations;
+  df::MyPositionController controller({location::FollowAndRotate, 0.0, {}, true, true, {}}, nullptr, animations);
+  controller.OnUpdateScreen(screen);
+
+  location::GpsInfo fix;
+  fix.m_latitude = 49.9;
+  fix.m_longitude = 2.3;
+  fix.m_horizontalAccuracy = 5;
+  fix.m_timestamp = 1;
+  double previous = 0.0;
+  double maxStep = 0.0;
+  // 90 km/h, braking to a light, 20 s of stop, then departure. The routing session sends five positions per second.
+  double constexpr kPeriod = 0.2;
+  for (double t = 0; t < 90; t += kPeriod)
+  {
+    double const speed =
+        t < 20 ? 25 : (t < 28 ? 25 - 25 * (t - 20) / 8 : (t < 48 ? 0 : std::min(25.0, 1.5 * (t - 48))));
+    fix.m_speed = std::max(speed, 0.0);
+    fix.m_timestamp += kPeriod;
+    fix.m_latitude += fix.m_speed * kPeriod / 111000.0;
+    controller.OnLocationUpdate(fix, true /* isNavigable */, screen);
+    double const scale = controller.GetAutoScale();
+    TEST_GREATER(scale, 0.0, (t));
+    if (t > kPeriod)
+      maxStep = std::max(maxStep, std::abs(std::log2(scale / previous)));
+    previous = scale;
+  }
+  // In zoom levels per position.
+  TEST_LESS(maxStep, 0.2, ());
+}
+
 UNIT_TEST(SmoothAutoScale_NonFiniteNeverSticks)
 {
   double const nan = math::Nan();

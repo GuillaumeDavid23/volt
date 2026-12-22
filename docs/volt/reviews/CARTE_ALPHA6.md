@@ -43,81 +43,117 @@ Limites : à l'arrêt, la voiture dérive un peu plus qu'avant (14 m cumulés co
 surtout parce qu'elle finit sa correction après l'arrêt. L'écart maximal à la vraie position reste le même à 80 km/h
 (10,6 m contre 10,4 m).
 
-**Pas encore mesuré** : images par seconde réelles, images manquées, processeur, puce graphique, mémoire et chaleur.
-La télémétrie ne mesure que les images de l'interface Android, pas celles de la carte.
+**Zoom automatique** : à l'arrêt, le moteur oubliait son zoom. Au départ, la carte se rapprochait donc d'un coup, puis
+s'éloignait de nouveau. Le zoom est maintenant gardé pendant un arrêt ou une perte de signal. Sur un freinage depuis
+90 km/h suivi d'un arrêt de 20 s, le plus grand saut passe de 1,16 à 0,13 niveau de zoom (calcul ; le test
+`AutoZoomDoesNotJumpAfterAStop` en garde la limite à 0,2).
 
-## 3. Niveaux de qualité
+## 3. Qualité et fluidité
 
-Fait : `FollowFrameRate` choisit entre 60 et 30 images par seconde. Il descend à 30 quand les images sont en retard en
-moyenne sur 1,5 s au moins, car 30 régulières valent mieux que 45 irrégulières. Il réessaie après 10 s, puis attend deux
-fois plus longtemps à chaque échec, jusqu'à 10 minutes.
+`FollowFrameRate` surveille le temps de chaque image en suivi. Quand les images sont en retard, la carte perd d'abord ce
+qui se remarque le moins. Elle réessaie après 10 s, puis de moins en moins souvent, jusqu'à 10 minutes.
 
-| Niveau | Images par seconde | Bâtiments 3D | Perspective | État |
-|---|---|---|---|---|
-| Éco | 30 | non | oui | proposé ; le mode économie d'énergie du moteur coupe déjà les bâtiments 3D |
-| Équilibré | 60 | oui | oui | proposé |
-| Élevé | 60 | oui, avec les effets à venir | oui | proposé, inutile tant que ces effets n'existent pas |
-| Auto | 60 puis 30 | oui | oui | **codé, seul comportement actuel** |
-
-Conseil : ne montrer aucun réglage tant que la mesure sur téléphone n'en prouve pas le besoin.
-
-## 4. Style
-
-**Numéros de maison** : plus jamais dessinés, à aucun zoom. Les adresses restent dans les cartes : la recherche par
-numéro, l'adresse de destination et les numéros de route ne changent pas.
-
-**Retirés du style de conduite** : clôtures, murs, haies, glissières, mémoriaux, œuvres d'art, ruines, calvaires, bornes
-historiques, centres d'art, consignes à colis, horodateurs, location de motos. Cafés, restaurants, bars et restauration
-rapide n'apparaissent qu'au zoom le plus proche. Tout reste dans la recherche et dans le style de consultation.
-
-**Trois palettes** dans `tools/volt/map_style/palettes.py`, chacune de jour et de nuit :
-
-| Palette | Idée | Force | Faiblesse |
+| Étape | Images par seconde | Ombres | Bâtiments |
 |---|---|---|---|
-| **Atelier** (appliquée) | papier chaud, routes ambre | l'itinéraire est la seule ligne bleue | s'éloigne du bleu de l'interface |
-| Horizon | gris froid, verts et eau plus vifs | la plus proche de l'Alpha 5 | itinéraire bleu sur routes bleutées |
-| Relief | carte topographique, forêts marquées | la plus belle en campagne | la plus chargée, autoroutes corail proches du rouge du trafic |
+| 1 | 60 | oui | oui |
+| 2 | 60 | non | oui |
+| 3 | 30 | non | oui |
+| 4 | 30 | non | non |
 
-Changer de palette : `tools/volt/map_style/palettes.py horizon`, puis `tools/unix/generate_drules.sh`.
+Aucun réglage n'est montré : tant que la mesure sur téléphone n'en prouve pas le besoin, il ne ferait que déplacer la
+question vers le conducteur.
 
-![Avant et après](alpha6-carte/avant-apres.jpg)
-![Navigation](alpha6-carte/navigation.jpg)
-![Format Android Auto](alpha6-carte/android-auto.jpg)
-![Trois palettes](alpha6-carte/palettes.jpg)
-
-Les vues « Android Auto » sont le rendu du moteur au format 1280 × 720, pas une capture d'Android Auto.
-
-## 5. Ce que la 3D peut devenir
-
-Le moteur sait déjà extruder les bâtiments, incliner la vue et ombrer le relief. Une carte `.mwm` contient hauteur,
-hauteur minimale et niveaux des bâtiments, mais ni forme de toit ni arbre isolé (seulement les alignements d'arbres).
-
-| Idée | Coût | Avis |
+| Mesure sur ordinateur, navigation dans le centre d'Amiens | Alpha 5 | Maintenant |
 |---|---|---|
-| Couleurs, hiérarchie des routes, contours des bâtiments | styles seuls | fait |
-| Hauteur plausible quand elle manque, façades plus sombres que le toit | moteur, sans shader ni triangle en plus | fait ; hauteur **estimée**, à ne jamais afficher comme une donnée |
-| Apparition progressive des bâtiments au zoom | moteur, petit | prochain pas conseillé |
-| Ombre portée simple au sol (contour décalé, uni) | moteur, moyen, triangles en plus | bon effet, à mesurer d'abord |
-| Occlusion au pied des murs, lumière selon l'heure | shader OpenGL, Vulkan et Metal | à essayer après l'ombre |
-| Ponts surélevés et échangeurs en volume | moteur, important ; seules les couches relatives existent | étude séparée |
-| Vraies hauteurs (BD TOPO de l'IGN) | données en plus, cartes à régénérer | meilleur gain de réalisme, avec la prochaine génération |
-| Toits en pente, arbres stylisés | données en plus et moteur | plus tard |
-| Relief 3D sous les routes | moteur, très important | non pour l'instant |
-| Façades texturées, monuments modélisés, photoréalisme | disproportionné | écarté |
+| Mémoire maximale du programme | 514 Mo | 519 Mo |
+| Triangles des bâtiments | 100 % | 162 %, dont 62 % pour les ombres, retirées en premier |
 
-## 6. Vérifications
+**Pas encore mesuré**, car seul un téléphone peut le dire : images par seconde, images manquées, processeur, puce
+graphique, batterie et chaleur. La télémétrie ne mesure que les images de l'interface Android, pas celles de la carte.
 
-- `drape_frontend_tests` hors tests graphiques : verts. Tests ajoutés : numéros de maison, hauteurs, cadence.
-- `map_tests` : mouvement du véhicule et extrapolation verts.
-- Non fait : tests graphiques OpenGL/Vulkan, compilation Android et iOS, téléphone, Android Auto.
+## 4. Trois variantes
 
-Protocole court pour l'émulateur et le DHU :
+Les trois variantes ont le même moteur, les mêmes données et le même contenu. Seules les couleurs changent, dans
+`tools/volt/map_style/palettes.py`. Aucune carte n'est à régénérer.
+
+| Variante | Idée | Force | Faiblesse |
+|---|---|---|---|
+| **Clarté** (conseillée) | papier gris neutre, rues blanches, grands axes abricot ; nuit bleu nuit et ardoise | hiérarchie des routes immédiate, équilibre entre couleur et calme | la moins surprenante des trois |
+| **Graphite** | plus la route est importante, plus elle est foncée ; nuit ardoise, routes argentées | l'itinéraire et le trafic sont les seules couleurs vives | la nature se remarque peu, le jour est froid |
+| **Nature** | campagne verte, autoroutes corail, bâtiments terre cuite ; nuit indigo et sarcelle | la plus vivante, la campagne est belle | le corail est proche du rouge des événements routiers |
+
+![Variantes de jour](alpha6-carte/variantes-jour.jpg)
+![Variantes de nuit](alpha6-carte/variantes-nuit.jpg)
+![Format Android Auto](alpha6-carte/variantes-android-auto.jpg)
+
+Scènes, de gauche à droite : centre-ville (Amiens), campagne (Somme), autoroute (A16), rond-point (Amiens), échangeur
+(A1, Lille), arrivée au 12 rue des Jacobins (Amiens). Les événements de l'autoroute sont **fictifs**. La voiture n'est
+pas dessinée par l'outil de rendu. Le format Android Auto est le moteur en 1280 × 720, pas une capture d'Android Auto.
+
+## 5. Contenu selon le contexte
+
+| Situation | Ce que la carte montre |
+|---|---|
+| Exploration libre | tout, sauf les numéros de maison |
+| Navigation | rues, énergie utile et repères (hôpital, mairie, église, monument, stade, parc) ; ni boutique ni restaurant |
+| Autoroute, ou plus de 85 km/h pendant 8 s | seulement hôpitaux et énergie ; chemins et sentiers disparaissent ; retour sous 65 km/h |
+| À moins de 800 m de l'arrivée | commerces et services de retour ; numéros de la rue de destination si une adresse précise est demandée |
+| Véhicule électrique | stations-service masquées pendant la navigation |
+| Véhicule thermique ou hybride non rechargeable | bornes masquées pendant la navigation |
+
+Les numéros viennent des cartes. S'ils manquent dans une rue, rien n'est inventé. La recherche n'est jamais filtrée.
+
+## 6. Événements routiers
+
+Quatre états, différents par la forme et pas seulement par la couleur :
+
+| État | Dessin |
+|---|---|
+| Confirmé | disque rouge plein |
+| Non confirmé par la source | anneau rouge |
+| Prévu | anneau violet avec une horloge |
+| Périmé | petit disque gris |
+
+Pour ne pas surcharger la carte, une fermeture ou un accident confirmé apparaît dès le zoom 9, un bouchon au zoom 10, le
+reste au zoom 12. Un événement non confirmé attend un zoom de plus, un événement prévu ou périmé deux de plus. Sur
+l'itinéraire, tout apparaît trois zooms plus tôt. Un appui ouvre la fiche, avec le producteur et l'heure. Le moteur refuse
+un événement sans cette mention, que la licence impose.
+
+## 7. Bâtiments et 3D
+
+- **Hauteur** : réelle quand la carte la connaît, sinon **estimée** pour le dessin et jamais affichée comme une donnée.
+  La mesure des cartes est sévère : hauteur ou nombre d'étages connus pour 2 % des bâtiments du secteur de Lille, 1,5 %
+  dans le Pas-de-Calais et 0,2 % dans la Somme. Presque toute la 3D est donc une estimation.
+- **Monuments** : dessinés en plusieurs volumes quand OpenStreetMap les décrit ainsi. La cathédrale d'Amiens a environ
+  17 volumes, jusqu'à 99 m. Aucune forme n'est ajoutée à la main.
+- **Lumière** : cinq teintes de façade selon leur orientation, toit plus clair, ombre portée au sol. Le soleil est fixe,
+  au nord-ouest, comme sur une carte classique : ce n'est pas l'heure réelle. Pas d'ombre la nuit ni sur autoroute.
+- **Apparition progressive** : les bâtiments montent du sol quand on se rapproche.
+- **Relief dynamique** : le moteur sait ombrer un relief, mais le fichier de relief indépendant n'existe pas encore
+  (chantier Cartes). Rien n'est montré d'ici là.
+
+Pour plus de réalisme, le meilleur gain serait la hauteur réelle de la BD TOPO de l'IGN, à la prochaine génération des
+cartes. Toits en pente, ponts en volume et façades texturées restent écartés pour l'Alpha 6.
+
+## 8. Vérifications
+
+- `drape_frontend_tests` hors tests graphiques, et tests `map_tests` du contexte, des événements, de la rue de destination
+  et du mouvement : verts.
+- Kotlin : tests du trafic, ktlint et detekt (`ev` et `app`) verts.
+- **Non fait** : tests graphiques OpenGL et Vulkan, compilation native Android et iOS, émulateur, téléphone, Android Auto,
+  voiture.
+
+Protocole pour la campagne commune Alpha 6 (émulateur, puis DHU, puis téléphone) :
 
 1. Trajet simulé de 5 minutes en ville avec itinéraire, puis sans : la voiture ne s'arrête pas entre deux points GPS.
 2. Virage serré et rond-point : la carte tourne sans à-coup.
-3. Quitter l'itinéraire : le recalcul part aussi vite qu'avant.
-4. Commande `?debug-info` : relever les images par seconde en suivi, bâtiments 3D allumés puis éteints.
-5. Rechercher « 12 rue de Metz Amiens » : l'adresse est trouvée, aucun numéro n'est dessiné sur la carte.
-6. Mêmes points 1, 2 et 4 dans Android Auto (DHU), de jour puis de nuit.
+3. Freiner jusqu'à l'arrêt, attendre 20 s, repartir : la carte ne se rapproche pas d'un coup.
+4. Quitter l'itinéraire : le recalcul part aussi vite qu'avant.
+5. Autoroute simulée : les commerces et les chemins disparaissent, sans clignoter autour de 85 km/h.
+6. Itinéraire vers « 12 rue des Jacobins, Amiens » : les numéros de cette rue seule apparaissent à moins de 800 m.
+7. Passer d'un véhicule électrique à un thermique dans le garage : bornes et stations s'échangent en navigation.
+8. Événements routiers : les quatre états se distinguent de jour et de nuit, la fiche donne le producteur et l'heure.
+9. Commande `?debug-info` : relever les images par seconde en suivi, en centre-ville.
+10. Points 1 à 3, 5 et 8 dans Android Auto, de jour puis de nuit.
 
-En voiture ensuite : chaleur du téléphone sur 30 minutes, 60 images par seconde contre Alpha 5.
+En voiture ensuite : chaleur et batterie du téléphone sur 30 minutes, comparées à l'Alpha 5.

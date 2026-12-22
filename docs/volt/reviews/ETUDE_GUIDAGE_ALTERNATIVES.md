@@ -267,15 +267,19 @@ Le détail est dans `docs/volt/places/ROUTE_ALERTS_DATA.md`. Ce que Maps doit fo
 | Direct ou court dans les deux sens | 39 |
 | Non calculé, au moins une chaussée (accroche trop loin ou inatteignable) | 14 |
 
-**Écarts entre arrêts, dans le sens du trajet** (recalcul de Places : ROUTE_ALERTS_DATA §2 bis, 161775df, `alertes-trajet/ecarts_par_sens_A16_A1_A26.json`). Seuls comptent les arrêts « direct » ou « court » depuis une chaussée de même cap, à 45° près.
+**Écarts entre arrêts, dans le sens du trajet.** Recalcul de Places sur la v2 : ROUTE_ALERTS_DATA §2 bis (a4fd8646) et `alertes-trajet/ecarts_par_sens_A16_A1_A26.json`. Un arrêt compte s'il est direct ou court dans le sens du trajet. Chaque case donne le nombre d'arrêts et, entre parenthèses, le plus grand écart en km, pour le sens 1 puis le sens 2.
 
-| Constat | Valeur |
-|---|---|
-| A16, stations de carburant par sens | 11 et 9 (la géométrie seule donnait 2 et 8) |
-| A16, bornes CCS de 150 kW et plus en accès direct | 1 par sens ; les autres sont par une sortie |
-| Plus grand écart sans arrêt, sorties courtes comprises | 75 km sur l'A1, 86 km sur l'A16 |
-| Même écart avec les seuls arrêts directs | 95 à 129 km |
-| A26 | couverte en partie, à refaire sur les cartes du PC |
+| Axe (longueur) | Carburant | dont directs | CCS ≥ 150 kW | dont directes | Toilettes |
+|---|---|---|---|---|---|
+| A16 (313 km) | 13 (86) / 10 (86) | 4 (95) / 3 (37) | 13 (86) / 14 (86) | 1 / 2 (263) | 13 (61) / 10 (62) |
+| A1 (210 km) | 15 (54) / 17 (54) | 8 (75) / 10 (77) | 26 (52) / 30 (52) | 7 (94) / 8 (94) | 26 (35) / 30 (28) |
+| A26 (249 km) | 7 (59) / 6 (59) | 6 (117) / 5 (116) | 6 (60) / 8 (59) | 4 (117) / 5 (116) | 16 (35) / 21 (23) |
+
+À retenir :
+
+- Avec l'accès routier, l'A16 devient symétrique. La géométrie seule donnait 2 stations dans un sens et 8 dans l'autre.
+- Les bornes rapides de l'A16 sont presque toutes à une sortie.
+- En ne comptant que les arrêts directs, les écarts doublent presque. L'alerte « dernière borne avant » doit donc compter les arrêts courts et annoncer leur détour.
 
 **Limites.** C'est un diagnostic routier, pas une vérification sur le terrain. Les positions du flux carburants sont arrondies à environ 100 m. Places rattache les arrêts à une aire à 400 m, et ce rattachement est provisoire. Les seuils de 2 et 6 min ont été posés avant la mesure.
 

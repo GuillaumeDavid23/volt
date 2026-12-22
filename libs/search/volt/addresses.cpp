@@ -242,6 +242,17 @@ bool AddressPack::Load(std::string const & path)
     LOG(kind == "addresses" ? LWARNING : LDEBUG, ("Unsupported address pack", path, "schema", schema, "kind", kind));
     return false;
   }
+  // A pack without one of the tables that queries read would be accepted and then fail every search in silence
+  // (campaign of 22/12, a pack without its street table): refuse it at opening, as the import does.
+  for (char const * sql : {"SELECT id, rep FROM rep LIMIT 0", "SELECT rowid FROM fts LIMIT 0",
+                           "SELECT name, lieu_dit, city, old_city, postcode, lat, lon, nums, voie FROM street LIMIT 0"})
+  {
+    if (!AddressStatement(m_db, sql).Get())
+    {
+      LOG(LWARNING, ("Incomplete address pack", path, sql));
+      return false;
+    }
+  }
   m_reps.assign(1, std::string());
   AddressStatement st(m_db, "SELECT id, rep FROM rep ORDER BY id");
   while (st.Step())

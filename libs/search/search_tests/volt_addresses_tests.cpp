@@ -288,6 +288,17 @@ UNIT_TEST(VoltAddresses_AnAddressPackIsNotAPlacesPack)
   std::remove(path.c_str());
 }
 
+UNIT_TEST(VoltAddresses_APackWithoutItsStreetTableIsRefused)
+{
+  auto const path = MakeAddressPack();
+  sqlite3 * db = nullptr;
+  TEST_EQUAL(sqlite3_open(path.c_str(), &db), SQLITE_OK, ());
+  ExecSql(db, "DROP TABLE street;");
+  sqlite3_close(db);
+  TEST(!AddressPack::Open(path), ());
+  std::remove(path.c_str());
+}
+
 UNIT_TEST(VoltAddresses_LoadDirectoryKeepsOnlyAddressPacks)
 {
   auto const dir = base::JoinPath(GetPlatform().TmpDir(), "volt_addresses_dir");

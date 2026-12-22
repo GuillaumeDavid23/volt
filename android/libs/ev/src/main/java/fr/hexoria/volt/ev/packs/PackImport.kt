@@ -55,4 +55,11 @@ object PackLayers {
         coreBuild.orEmpty() != layerBuild.orEmpty() -> Problem.OTHER_BUILD
         else -> null
     }
+
+    /** What [problem] compares: meta.build, or for packs without it (up to q3g) their version and source date. */
+    fun identity(build: String?, version: String?, sourceDate: String?): String? = when {
+        build != null -> build
+        version == null && sourceDate == null -> null
+        else -> "version=${version.orEmpty()};source_date=${sourceDate.orEmpty()}"
+    }
 }

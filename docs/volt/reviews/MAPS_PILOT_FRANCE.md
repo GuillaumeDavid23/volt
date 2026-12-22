@@ -136,7 +136,7 @@ Code : `tools/volt/maps_pipeline/`. Python sans dépendance + `Dockerfile` + `co
 | Publication atomique | Envoi `rsync --partial --delay-updates` dans `<v>.partial`, vérification, renommage, puis bascule de `current` et de `data_version.json` par `rename(2)` | **Mesuré** (261217 puis 261218 activées) |
 | Retour automatique | Si la vérification échoue après bascule, retour à la version précédente valide ; `voltmaps rollback` saute les versions abîmées | **Mesuré** (261218 → 261217) |
 | Accès limité | Clé SSH dédiée avec commande forcée `voltmaps-ssh-gate` : `rrsync` dans le dossier de publication et les commandes `activate/rollback/list/verify` seulement | **Mesuré** : commande arbitraire refusée |
-| Service HTTP | `voltmaps.caddy` : fichiers statiques, cache « immutable » pour les cartes versionnées, `no-cache` pour `data_version.json`, fichiers cachés et `state/` refusés | Écrit, **à tester** sur le vrai VPS (Caddy = production, sur validation) |
+| Service HTTP | `voltnav-data.Caddyfile` : fichiers statiques, cache « immutable » pour les cartes versionnées, `no-cache` pour `data_version.json`, fichiers cachés et `state/` refusés | Écrit, **à tester** sur le vrai VPS (Caddy = production, sur validation) |
 | Archive NAS | `archive_target` (dossier monté ou `rsync`) après chaque publication | **Mesuré** sur un dossier local |
 | Place | ≈ 5 Go par version France, 3 versions gardées = 15 Go sur 240 | Estimé |
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local map server for an Android test of a VoltNav release (emulator: http://10.0.2.2:PORT/).
 
-Serves what the app's map storage asks for, like the VPS (vps/voltmaps.caddy), without copying the maps:
+Serves what the app's map storage asks for, like the VPS (vps/voltnav-data.Caddyfile), without copying the maps:
 
   /meta.json                       {"servers": [<this server>], "terrainServers": [Organic Maps CDN]}
   /data_version.json               [{"0": <newest --release version>}]

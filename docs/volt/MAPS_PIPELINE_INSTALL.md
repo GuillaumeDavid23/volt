@@ -151,8 +151,9 @@ La clé du PC ne peut que déposer des fichiers sous `/srv/voltmaps/publish` (vi
 `voltmaps-vps activate|rollback|list|verify`. Le VPS refuse toute version dont la signature ou un
 fichier ne correspond pas, et continue alors de servir la précédente.
 
-Service des fichiers : `vps/voltmaps.caddy` à ajouter au Caddy commun (monter `/srv/voltmaps/publish`
-en lecture seule dans son conteneur). **Modification de la production : à faire avec Guillaume.**
+Service des fichiers : conteneur `voltnav-data` (`vps/voltnav-data.Caddyfile`, `/srv/voltmaps/publish` en lecture
+seule) derrière le Caddy commun, qui ne reçoit qu'un `import` de `vps/voltnav-data.inc` (accès des testeurs) et
+un rechargement sans redémarrage : `docs/volt/reviews/VPS_DONNEES_RUNBOOK.md`.
 L'app lira `current.json`, puis les fichiers sous `releases/<version>/` (immuables, donc jamais un
 mélange de deux versions pendant une bascule).
 

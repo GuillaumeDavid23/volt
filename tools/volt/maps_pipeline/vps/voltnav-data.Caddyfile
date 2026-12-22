@@ -1,10 +1,6 @@
-# VoltNav data on volt.hexoria.fr (maps, packs, catalogue), private for the testers.
-# Import it INSIDE the existing volt.hexoria.fr { } block, next to /telemetrie and /updates, e.g.
-#   import /etc/caddy/sites/voltmaps.caddy
-# The site's catch-all (no matcher) stays last; nothing else in that block changes.
-# Mount /srv/voltmaps/publish read-only in the Caddy container at the same path.
-# Testers: one bcrypt line per tester ("user $2a$14$..."), the same list as /updates, in
-# /etc/caddy/sites/voltnav-testers.users (on the VPS only, never in Git; `caddy hash-password`).
+# Caddyfile of the voltnav-data container (caddy:2-alpine): static files of /srv/voltmaps/publish, read-only.
+# It has no port on the host: only the main Caddy reaches it (same Docker network), after the testers'
+# basic_auth (voltnav-data.inc). Runbook: docs/volt/reviews/VPS_DONNEES_RUNBOOK.md.
 #
 # Layout read by the app (libs/platform/downloader_utils.cpp, storage.cpp; DATA_CONTRACT.md §2),
 # with VOLT_MAPS_BASE_URL=https://volt.hexoria.fr/ :
@@ -15,17 +11,22 @@
 #                                   (fallback.json: other countries, World, WorldCoasts) is redirected to
 #                                   the Organic Maps CDN of the base version, the app checks its hash
 #   /catalog.json(.sig), /zones.json, /packs/<CC>/manifest.json(.sig), /packs/<CC>/<kind>/<file>
-@voltdata path /meta.json /data_version.json /zones.json /catalog.json /catalog.json.sig /maps/* /packs/*
-handle @voltdata {
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:80 {
+	root * /srv/voltmaps/publish
+	# One route: its directives run in this order (outside a route, Caddy would run respond after file_server).
 	route {
-		basic_auth {
-			import /etc/caddy/sites/voltnav-testers.users
-		}
-		root * /srv/voltmaps/publish
 		@hidden path */.* /state/* */.valid /maps/*/fallback.json
 		respond @hidden 404
 		@releases_dirs path_regexp ^/(packs/[A-Z]{2}|catalog)/releases/
 		respond @releases_dirs 404
+		@outside not path /meta.json /data_version.json /zones.json /catalog.json /catalog.json.sig /maps/* /packs/*
+		respond @outside 404
 		rewrite /zones.json /current/zones.json
 		rewrite /catalog.json /catalog/current/catalog.json
 		rewrite /catalog.json.sig /catalog/current/catalog.json.sig
@@ -41,11 +42,15 @@ handle @voltdata {
 			vars_regexp om {http.request.orig_uri} ^/maps/\d{6}/([^/?]+\.mwm)(\?|$)
 		}
 		redir @om https://cdn.organicmaps.app/maps/261110/{re.om.1} 302
-		@immutable path /releases/* /packs/*/addresses/* /packs/*/places/* /packs/*/chargers/*
+		@immutable path /releases/* /packs/*/addresses/* /packs/*/places/* /packs/*/places-osm/* /packs/*/chargers/*
 		header @immutable Cache-Control "private, max-age=31536000, immutable"
 		@small path /meta.json /data_version.json /current/zones.json /catalog/current/* /packs/*/current/*
 		header @small Cache-Control "private, no-cache"
 		header X-Robots-Tag "noindex, nofollow"
 		file_server
+	}
+	log {
+		output stdout
+		format console
 	}
 }

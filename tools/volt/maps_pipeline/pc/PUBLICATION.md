@@ -51,7 +51,7 @@ l'arborescence publiée et aux commandes `voltmaps-vps`).
 
 ## 3. Serveur
 
-Arborescence `/srv/voltmaps/publish` (Caddy : `vps/voltmaps.caddy`) : `releases/<AAMMJJ>/` + `current`,
+Arborescence `/srv/voltmaps/publish` (Caddy : `vps/voltnav-data.Caddyfile`) : `releases/<AAMMJJ>/` + `current`,
 `packs/<CC>/<kind>/<fichier>` + `packs/<CC>/releases/<id>/` + `current`, `catalog/releases/<id>/` + `current`,
 `data_version.json`, `zones.json`, `irve/`. Téléchargements en HTTP Range (reprise) servis par `file_server`
 (fichiers non recompressés). Conservation : 3 versions de cartes (`VOLTMAPS_KEEP`), 3 publications de packs

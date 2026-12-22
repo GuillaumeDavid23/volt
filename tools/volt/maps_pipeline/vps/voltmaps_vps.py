@@ -114,7 +114,7 @@ def url_to_path(root, base_url, url):
     rel = url[len(base_url):]
     if not rel or rel.startswith("/") or ".." in rel.split("/") or "\\" in rel:
         return None
-    if rel.startswith("maps/"):  # served from releases/ by the web server (voltmaps.caddy)
+    if rel.startswith("maps/"):  # served from releases/ by the web server (voltnav-data.Caddyfile)
         rel = "releases/" + rel[len("maps/"):]
     elif rel == "zones.json":
         rel = "current/zones.json"
@@ -268,7 +268,7 @@ class Server:
             json.dump({"version": version, "activated": now_iso(), "previous": previous}, f)
         os.replace(info, os.path.join(self.root, "current.json"))
         # What the app's Storage::RunCountriesCheckAsync reads (SERVER_DATAVERSION_FILE): then it fetches
-        # maps/<version>/countries.json and the regions under maps/<version>/ (see voltmaps.caddy).
+        # maps/<version>/countries.json and the regions under maps/<version>/ (see voltnav-data.Caddyfile).
         dv = os.path.join(self.root, ".data_version.json.tmp")
         with open(dv, "w") as f:
             json.dump([{"0": int(version)}], f)

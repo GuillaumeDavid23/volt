@@ -39,7 +39,10 @@ tous les autres pays, World et WorldCoasts**. Nos 89 régions couvrent la métro
    natif envoie l'identifiant du testeur, le même que celui de `/updates` (`VoltUpdates` login et mot de passe),
    en HTTP Basic, à toutes les URL sous `VOLT_MAPS_BASE_URL`, et à aucune autre. OkHttp le retire sur la
    redirection vers le CDN. Aucun secret dans le dépôt ni dans l'APK. Révocation par testeur côté Caddy.
-4. **Rien d'autre à changer dans le stockage.** La taille affichée vient de `s`, la reprise de `Range`/`.resume`,
+4. **Serveur** : conteneur statique `voltnav-data` (`vps/voltnav-data.Caddyfile`) derrière le Caddy principal,
+   qui ne porte que le `basic_auth` et un `reverse_proxy` (`vps/voltnav-data.inc`). Runbook :
+   `VPS_DONNEES_RUNBOOK.md`.
+5. **Rien d'autre à changer dans le stockage.** La taille affichée vient de `s`, la reprise de `Range`/`.resume`,
    le contrôle du BLAKE3 après téléchargement, et les mises à jour de `data_version.json`. Le relief reste sur
    le CDN d'Organic Maps (`terrainServers`).
 

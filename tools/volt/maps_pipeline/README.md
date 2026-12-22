@@ -63,7 +63,7 @@ Step by step, in French, for Windows 11 + WSL2 and for the VPS: `docs/volt/MAPS_
   (`Persistent=true`) and the Windows Task Scheduler task `VoltMaps-Daily.xml` (daily 02:30 and
   15 min after logon, "run as soon as possible after a missed start").
 - `vps/`: `voltmaps_vps.py` (activate / rollback / verify / list / prune), `voltmaps-ssh-gate`
-  (forced command: `rrsync` into the publish dir and those commands only), `voltmaps.caddy`
+  (forced command: `rrsync` into the publish dir and those commands only), `voltnav-data.Caddyfile`
   (static files, immutable cache for versioned maps), `irve_daily.py` (daily signed charging
   station packs, independent of the maps).
 - `assets/`: altitude tiles (IGN BD ALTI + Copernicus) and coastline, prepared once.

@@ -9,7 +9,7 @@ release made of it alone would remove every other country, World and WorldCoasts
 This tool keeps the tree of the app's countries.json (--base, the data/countries.json the APK is built
 with) and replaces "s" and "h" of every region whose .mwm is in --stage, computed from the files
 themselves. The other regions keep the base values: the server must answer for them with the base
-version's files (fallback.json lists them; see vps/voltmaps.caddy and pc/serve_maps.py, which send
+version's files (fallback.json lists them; see vps/voltnav-data.Caddyfile and pc/serve_maps.py, which send
 them to the Organic Maps CDN of that version, so that the app still checks their hash).
 
   catalog_countries.py --base data/countries.json --stage staging/261220 --version 261220 \

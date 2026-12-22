@@ -1,6 +1,7 @@
 """Coverage of on-route alert data along motorways (study « alertes intelligentes sur le trajet », 22/12).
 
-python3 route_alerts_coverage.py OUT.json FUEL_FLUX.json IRVE.csv REFS file.osm.pbf [...]
+python3 route_alerts_coverage.py [--stops=STOPS.tsv] OUT.json FUEL_FLUX.json IRVE.csv REFS file.osm.pbf [...]
+--stops writes every stop placed on a stretch (one line per source object, provisional area group within 400 m).
 REFS: comma list of motorway refs (A16,A1,BP for the Paris périphérique).
 For each ref, chains the one-way carriageways into directed stretches, then places on them, by nearest carriageway
 within 300 m: fuel stations of the prix-carburants flux (pop A = declared on a motorway), IRVE stations (max power,
@@ -92,6 +93,7 @@ def chains(ways):
 
 
 def main():
+    stops_p = sys.argv.pop(1)[8:] if sys.argv[1].startswith("--stops=") else None
     out_p, fuel_p, irve_p, refs = sys.argv[1:5]
     refs = refs.split(",")
     h = H(set(refs))
@@ -104,7 +106,7 @@ def main():
         if g.get("lat"):
             sv = json.loads(s["services"]).get("service", []) if s.get("services") else []
             sv = [sv] if isinstance(sv, str) else sv
-            poi.append(("fuel_" + s.get("pop", "R"), g["lat"], g["lon"], {"services": sv,
+            poi.append(("fuel_" + s.get("pop", "R"), g["lat"], g["lon"], {"id": s["id"], "services": sv,
                         "h24": "automate-24-24" in (s.get("horaires") or "") and '"1"' in (s.get("horaires") or "")}))
     st = {}
     for r in csv.DictReader(open(irve_p, encoding="utf-8")):
@@ -120,8 +122,9 @@ def main():
         e["kw"] = max(e["kw"], p); e["pdc"] += 1
         e["ccs"] |= r["prise_type_combo_ccs"].lower() in ("true", "1", "vrai")
     for i, e in st.items():
-        poi.append(("irve", e["lat"], e["lon"], e))
+        poi.append(("irve", e["lat"], e["lon"], dict(e, id=i)))
     res = {}
+    stops = []
     for ref in refs:
         ws = [w for w in h.ways if w[0] == ref and w[3]]
         cs = chains(ws)
@@ -150,10 +153,18 @@ def main():
                 if best is None or d < best[0]:
                     best = (d, ci, a0 + u * l)
             if best and best[0] <= 300 and best[1] in keep:
-                on[best[1]].append((best[2], k, t, round(best[0])))
+                on[best[1]].append((best[2], k, t, round(best[0]), la, lo))
         stretches = []
         for ci in keep:
             L = lens[ci]; v = sorted(on[ci], key=lambda x: x[0])
+            g, last = 0, None
+            for km, k, t, dm, la, lo in v:
+                if last is None or km - last > 400:
+                    g += 1
+                last = km
+                stops.append([ref, f"{ref}-s{keep.index(ci) + 1}-g{g}", round(km / 1000, 2), k, t.get("id", ""), round(la, 6), round(lo, 6),
+                              t.get("name", t.get("brand", "")), dm, ";".join(t.get("services", [])) if "services" in t
+                              else "", t.get("kw", ""), t.get("ccs", ""), t.get("acc", "")])
 
             def gap(sel):
                 c = sorted({round(x[0] / 1000, 1) for x in v if sel(x)})
@@ -177,6 +188,11 @@ def main():
         res[ref] = {"ways": len(ws), "stretches_ge_5km": len(keep), "km": round(sum(lens[i] for i in keep) / 1000),
                     "stretches": sorted(stretches, key=lambda s: -s["length_km"])}
     json.dump(res, open(out_p, "w"), ensure_ascii=False, indent=1)
+    if stops_p:
+        with open(stops_p, "w", encoding="utf-8") as f:
+            f.write("axis\tgroup\tkm\tkind\tsource_id\tlat\tlon\tname\tdist_carriageway_m\tservices\tkw\tccs\taccess_cond\n")
+            for r in stops:
+                f.write("\t".join(str(x).replace("\t", " ") for x in r) + "\n")
     for ref, r in res.items():
         print(ref, r["km"], "km", r["stretches_ge_5km"], "tronçons")
         for s in r["stretches"][:2]:

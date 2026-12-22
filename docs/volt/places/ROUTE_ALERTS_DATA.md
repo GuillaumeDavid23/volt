@@ -45,7 +45,7 @@ Ce que ces chiffres montrent :
    - côté de la route : bornes rapides avec puissance, prises, accès et classe de destination ;
    - licence par champ, avec les attributs ODbL dans une couche séparée, comme `places-osm` ;
    - aucune disponibilité stockée.
-2. **Accès (Maps, à la génération des cartes ou en direct).** Pour chaque arrêt près d'un grand axe : les sens depuis lesquels on l'atteint, le point d'accès, et le détour aller-retour. Sans accès connu, l'arrêt est affiché comme « accès à vérifier » et n'est jamais annoncé à la voix.
+2. **Accès (Maps, à la génération des cartes ou en direct).** Pour chaque arrêt près d'un grand axe : les sens depuis lesquels on l'atteint, le point d'accès, et le détour aller-retour. Tant que Maps n'a pas établi l'accès dans le sens du trajet, l'arrêt est affiché « accès à confirmer », jamais « accessible », y compris dans l'alerte « dernière borne avant », et il n'est jamais annoncé à la voix.
 3. **Sélection (`android/libs/ev`, Kotlin pur, portable sur iOS).** À partir de l'itinéraire, de ses distances cumulées et de la batterie prévue, le module retient les arrêts dont le détour est acceptable. Il les filtre selon le véhicule (prises, puissance utile) et les préférences (enseigne, prix, péage). Il produit :
    - la liste « prochains arrêts » ;
    - au plus une alerte de décision : « dernière borne compatible avant 60 km », « dernière station avant la sortie de l'autoroute » ;

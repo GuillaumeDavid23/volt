@@ -5,7 +5,7 @@ appId: fr.hexoria.volt.debug
 ---
 - repeat:
     while:
-      notVisible: "[0-9.]+ k?m"
+      notVisible: "[0-9.]+.k?m"
     times: 4
     commands:
       - runFlow:
@@ -13,12 +13,12 @@ appId: fr.hexoria.volt.debug
           env:
             QUERY: Amiens
       - extendedWaitUntil:
-          visible: "[0-9.]+ k?m"
+          visible: "[0-9.]+.k?m"
           timeout: 8000
           optional: true
       - runFlow:
           when:
-            notVisible: "[0-9.]+ k?m"
+            notVisible: "[0-9.]+.k?m"
           commands:
             - back
             - back
@@ -29,3 +29,11 @@ appId: fr.hexoria.volt.debug
                 visible: "__position_wait__"
                 timeout: 5000
                 optional: true
+# Leave the search sheet: the callers start from the home screen.
+- repeat:
+    while:
+      notVisible:
+        id: volt_home_search
+    times: 4
+    commands:
+      - back

@@ -238,15 +238,19 @@ object VoltPlacesStore {
         }
     }
 
-    /** meta.build of a pack, null when absent or unreadable. */
+    /**
+     * meta.build of a pack; packs up to q3g have none, so their version and source date stand in for it (a q3g
+     * core with an older layer is then refused too). Null when absent or unreadable.
+     */
     private fun metaBuild(file: File): String? = if (!file.exists()) {
         null
     } else {
         try {
             SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                db.rawQuery("SELECT value FROM meta WHERE key = 'build'", null).use {
+                fun meta(key: String) = db.rawQuery("SELECT value FROM meta WHERE key = ?", arrayOf(key)).use {
                     if (it.moveToFirst()) it.getString(0)?.trim('"')?.takeIf(String::isNotEmpty) else null
                 }
+                PackLayers.identity(meta("build"), meta("version"), meta("source_date"))
             }
         } catch (_: SQLiteException) {
             null

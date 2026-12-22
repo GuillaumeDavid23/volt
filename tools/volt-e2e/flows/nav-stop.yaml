@@ -1,0 +1,25 @@
+# Stop button of the opened guidance panel. Run after nav-start.yaml, navigation still running (tag reroute).
+appId: fr.hexoria.volt.debug
+name: Stop navigation from the guidance panel
+tags: [reroute]
+---
+- assertVisible:
+    id: nav_bottom_frame
+- tapOn:
+    id: volt_nav_more
+- extendedWaitUntil:
+    visible:
+      id: stop
+    timeout: 5000
+- takeScreenshot: navigation-panel-open
+- tapOn:
+    id: stop
+- extendedWaitUntil:
+    notVisible:
+      id: nav_bottom_frame
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: volt_home_search
+    timeout: 10000
+- takeScreenshot: navigation-stopped

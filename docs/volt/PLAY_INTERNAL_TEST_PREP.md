@@ -57,8 +57,13 @@ python3 ../tools/volt/play_bundle.py app/build/outputs/bundle/googlePlaytest/*.a
 ```
 
 Le contrôle refuse un mauvais identifiant, une version débogable, l'installateur privé, un numéro de version trop bas,
-une bibliothèque mal alignée (16 Ko), l'absence de signature ou la clé publique. Sans `secure.properties`, Gradle
-produit un bundle non signé, que Google refuserait : c'est le cas du nuage et de la CI.
+une bibliothèque mal alignée (16 Ko), l'absence de signature ou la clé publique. Il lance aussi `release_content.py`,
+commun à toutes les livraisons Android et iOS : origine et licence de chaque fichier binaire
+(`tools/volt/release_content.tsv`), aucun serveur de cartes d'Organic Maps, mentions obligatoires présentes.
+
+Gradle produit un bundle **non signé** ; ajouter `--unsigned` au contrôle à cette étape. Guillaume le signe sur son PC
+avec `Signer-Google-Play.ps1`, qui crée la clé d'envoi K2 au premier usage. Relancer ensuite le contrôle sans option.
+Sans `-Pvolt.mapsBaseUrl`, Gradle refuse la variante.
 
 `-Parm64` couvre les téléphones récents. Un proche sur un ancien téléphone 32 bits ne verrait pas l'application.
 
@@ -70,15 +75,18 @@ Ensuite : import à la main dans la Console, notes de version (§8), entrée dan
 
 ## 2. Licence et attributions
 
-**Bloquant avant d'inviter des proches (état du 22/12).** L'app embarque encore trois fichiers d'Organic Maps
-(`World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin`), et tout ce qui n'est pas dans nos 89 régions de France est
-redirigé vers leur serveur. Nos cartes de France (261220) ne règlent donc qu'une partie de la question. Les fichiers `.mwm`/`.bin` téléchargés depuis les serveurs Organic Maps relèvent de leur licence de données (DATA_LICENSE). Pour une app rebaptisée, il faut :
-- leur **accord écrit** ;
-- la mention « © OpenStreetMap and Organic Maps » avec liens, sur la carte, dans À propos et dans le menu.
+Guillaume a décidé le 22/12 que VoltNav ne dépend plus des fichiers ni des serveurs d'Organic Maps, et que rien n'est
+distribué sur Google Play avant cette conformité. Aucune demande d'accord n'est donc à envoyer. Le code reste sous
+Apache-2.0 : la mention d'Organic Maps et celle d'OpenStreetMap restent obligatoires.
 
-Cela vaut même pour 5 proches. Deux voies sont possibles :
-- demander l'accord (brouillon à valider par Guillaume, rien d'envoyé) ;
-- produire nos propres cartes (étude PR #36).
+| Point | État au 22/12 au soir |
+|---|---|
+| Serveurs de cartes et de réglages d'Organic Maps | Coupés dans les variantes Play et dans le code natif (`independence_check.py`) |
+| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | **Bloquant** : les nôtres sont attendus du fil Cartes |
+| Police `06_code2000.ttf` (partagiciel) | **Bloquant** : à retirer |
+| Dessins de `organic_maps_emoji.ttf` | Origine à confirmer |
+| Relief et courbes de niveau | Affichage coupé dans la première version Play. Énergie et itinéraires gardent leurs altitudes (IGN pour la France) |
+| Régions hors de nos cartes | Absentes de la liste, sans repli vers un autre serveur |
 
 Vérifié ou ajouté dans cette branche :
 
@@ -151,17 +159,11 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 1. **Compte Google Play Console** au nom d'Hexoria (organisation), 25 $. Vérifier d'abord si Hexoria a déjà un numéro
    D-U-N-S, sinon le demander : c'est l'étape dont le délai ne dépend pas de nous. Prévoir l'e-mail et le téléphone qui
    seront **publics**.
-2. **Licence Organic Maps** : envoyer la demande préparée (`demande-licence-organic-maps.md`), ou attendre que le fil
-   Maps produise les fichiers mondiaux. À régler avant d'inviter des proches.
+2. **Cartes** : rien à faire ni à envoyer à Organic Maps. Attendre que le contrôle accepte le bundle (§2).
 3. **Créer l'application** dans la Console : nom « VoltNav », français, application, gratuite. Accepter la signature
    d'application par Google (choix par défaut).
-4. **Clé d'envoi K2**, sur son PC, avec le même procédé que K1 :
-   ```powershell
-   keytool -genkeypair -v -storetype PKCS12 -keystore voltnav-play-upload.p12 -alias voltnav-upload `
-     -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=VoltNav Upload, O=Hexoria, C=FR"
-   ```
-   puis `android/app/secure.properties` (ignoré par git) : `ext { spropStoreFile='…' ; spropStorePassword='…' ;
-   spropKeyAlias='voltnav-upload' ; spropKeyPassword='…' }`. Le mot de passe reste sur le PC.
+4. **Clé d'envoi K2 et signature** : lancer `Signer-Google-Play.ps1` sur son PC avec le bundle contrôlé. Le script crée
+   la clé la première fois, signe et vérifie. La clé et le mot de passe restent sur le PC ; en faire une copie hors ligne.
 5. **Importer le premier bundle** dans Test > Test interne, et enregistrer sans aller plus loin que le test interne.
 6. **Liste des testeurs** : d'abord lui seul ; ensuite l'adresse Google de chaque proche.
 7. **Transmettre deux éléments non secrets** : le lien de participation (Testeurs > Copier le lien) et l'empreinte
@@ -172,7 +174,7 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 
 ## 7. Contrôles avant d'inviter un proche
 
-- [ ] Licence des fichiers Organic Maps réglée (§2).
+- [ ] Plus aucun point bloquant au §2.
 - [ ] Bundle accepté par `play_bundle.py`, installé depuis Play sur le S26.
 - [ ] Première ouverture : présentation, « Continuer sans invitation », puis inscription avec un code.
 - [ ] Téléchargement des cartes proches, dont une région voisine et, si besoin, l'autre côté de la frontière.
@@ -184,7 +186,7 @@ Dans cet ordre. Personne d'autre ne peut le faire à sa place : ce sont son iden
 
 ## 7 bis. Protocole émulateur (10 minutes, à grouper avec la campagne Alpha 6)
 
-Compiler `:app:assembleGooglePlaytest` pour l'architecture de l'émulateur. L'APK sort non signée : la signer avec une clé
+Compiler `:app:assembleGooglePlaytest` pour l'architecture de l'émulateur, avec `-Pvolt.mapsBaseUrl`. L'APK sort non signée : la signer avec une clé
 jetable créée pour l'essai, puis la supprimer. **Cette APK ne sort pas du PC.**
 
 1. Installer à côté de l'APK `.debug` : deux icônes, les favoris et le véhicule de `.debug` intacts.
@@ -196,7 +198,9 @@ jetable créée pour l'essai, puis la supprimer. **Cette APK ne sort pas du PC.*
 6. `adb shell dumpsys package fr.hexoria.volt | grep -i "REQUEST_INSTALL\|RECORD_AUDIO\|DEBUGGABLE"` ne trouve rien.
 7. Rechercher, calculer un itinéraire, lancer puis arrêter le guidage : c'est la première exécution du code réduit par
    R8, surveiller `NoSuchMethodError`, `ClassNotFoundException` et `UnsatisfiedLinkError` dans `logcat`.
-8. Installer par-dessus une seconde compilation au numéro plus élevé : véhicule, favoris et cartes conservés.
+8. Programme de testeurs, contre un serveur d'essai local : s'inscrire (aucun jeton de télémétrie demandé), choisir un
+   niveau (jeton demandé), « Supprimer seulement ma télémétrie », puis « Quitter le test et tout effacer ».
+9. Installer par-dessus une seconde compilation au numéro plus élevé : véhicule, favoris et cartes conservés.
 
 ## 8. Versions, défaut et notes
 

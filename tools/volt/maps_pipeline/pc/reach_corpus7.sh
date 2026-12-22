@@ -31,7 +31,9 @@ done < "$HERE/validation/access_corpus7/MWM_NEEDED.txt"
 [ $missing = 0 ] || exit 1
 
 mkdir -p "$OUT"
-(cd "$BASE/work/staging/$VERSION" && sha256sum $(grep -v '^#' "$HERE/validation/access_corpus7/MWM_NEEDED.txt")) > "$OUT/maps.sha256"
+# Map names contain spaces ("Pays de la Loire"): read them line by line.
+(cd "$BASE/work/staging/$VERSION" && grep -v '^#' "$HERE/validation/access_corpus7/MWM_NEEDED.txt" | while IFS= read -r m; do
+  sha256sum "$m"; done) > "$OUT/maps.sha256"
 chmod 777 "$OUT"
 t0=$(date +%s)
 # No faketime in the image: real clock. Every variant is measured in the same run, so the paired comparison holds;

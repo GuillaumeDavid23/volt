@@ -400,3 +400,102 @@ latitude (e8040b05, `validation/access_corpus7/PREREG_ADDENDUM_1.txt`).
 - C6, valeurs corrigées : C passe de 85 à 87, D de 96 à 97 et Rs de 94 à 95. Les arrivées critiques de C passent de 48 à 43 et ses régressions critiques de 35 à 30.
 
 Les conclusions du §10 et du §11 ne changent pas.
+
+## 12. Corpus 7 : mesure unique de décision (22/12, cartes France 261220)
+
+Mesure lancée une fois sur le PC : `pc/reach_corpus7.sh`, image voltmaps sha256:431c0a59…, 2 770 candidats, 1 217 s, rc=0. Résultats bruts dans `validation/access_corpus7/bench/results/`. L'analyse suit la procédure écrite avant la mesure (`bench/ANALYSE.md`, `c7_report.py`, addendum 1). Le rapport complet est `validation/access_corpus7/RESULTATS.md`.
+
+### 12.1 Décision
+
+B (couche q3h + règle R à 0,8) = A' = A sur les 316 sites valides : 0 perte, 0 gain. La règle s'abstient sur les 400 sites, car aucun accès q3h n'atteint 0,8. C'était attendu, et le seuil n'a pas été touché. Il n'y a aucune régression critique et aucun témoin perdu. **Le pin q3g reste la destination. Rien n'est proposé à l'activation.**
+
+### 12.2 Référence sur 400 sites, cartes France
+
+| Mesure | Résultat |
+|---|---|
+| Pin, critère strict | 240/316 sites valides, 75,9 % (IC 71-80 %) |
+| Pin, global | 240/400 |
+| Pin, 4/4 directions | 239 |
+| Pin, critère fonctionnel | 248 |
+| Pin, v2 | 247 |
+
+Répartition des 84 sites non valides :
+
+| Statut | Sites |
+|---|---|
+| pin faux | 28 |
+| non identifiable | 31 |
+| sans accueil client | 25 |
+
+Résultats du pin par type d'accès relevé :
+
+| Type d'accès | Pin |
+|---|---|
+| entrée sur rue | 95/103 |
+| accès client | 101/139 |
+| accès client? | 44/74 |
+
+Strates faibles : aires d'autoroute 13/23, grandes surfaces 14/22, centres commerciaux 15/23, et le département 52 avec 11/21.
+
+### 12.3 Potentiel (diagnostics, jamais un résultat de l'application)
+
+| Variante | Strict | Comparé à A | Régressions critiques |
+|---|---|---|---|
+| Dd, oracle sur les seules données q3h | 277 | +37, sans perte | – |
+| D, oracle avec accès relevés | 303 | – | – |
+| Rs, règle R sur les accès relevés | 296 (93,7 %) | +57 / −1 | 0 |
+| C, accès relevés, le plus rapide | 267 | +39 / −12 | 55 |
+| B fastest, accès q3h, le plus rapide | 113 | – | 76 |
+
+- Dd choisit a posteriori parmi environ 5 candidats par site. C'est une borne haute.
+- Rs montre ce que le moteur et la règle de fiabilité donneraient avec des accès fiables. C'est la meilleure preuve que le levier est la donnée, pas l'algorithme.
+- Choisir l'arrivée la plus rapide est dangereux, même avec des accès justes : C fait 55 régressions critiques et B fastest en fait 76. Ce choix reste écarté.
+
+### 12.4 Causes des 76 échecs du pin
+
+Les causes sont exclusives. 32 de ces échecs reposent sur une référence incertaine.
+
+| Cause | Sites | Détail |
+|---|---|---|
+| bon candidat q3h présent mais non retenu | 37 | tous sous le seuil : meilleure confiance 0,78 (9 cas), 0,49 (15), 0,30 et moins (13) |
+| aucun bon candidat dans les données | 26 | – |
+| voie absente du graphe | 7 | – |
+| mauvaise projection | 4 | – |
+| restriction ou barrière | 2 | – |
+| pin faux, position du commerce incorrecte | 28 | sites hors des valides |
+
+Les 76 échecs ont la même arrivée depuis les 4 directions. L'arrivée reste la projection la plus proche, quelle que soit la direction d'approche.
+
+### 12.5 Calibration C6 → C7, critère géométrique 30 m
+
+| Tranche | Confiance prévue | Observé par site | IC 95 % |
+|---|---|---|---|
+| osm_road_0.4 | 0,49 | 236/310 | 71-81 % |
+| osm_topo_lt50 | 0,78 | 61/82 | 64-83 % |
+| osm_parking_0.6 | 0,30 | 53/175 | 24-37 % |
+| osm_topo_50_100 | 0,07 | 33/111 | 22-39 % |
+| osm_topo_ge100 | 0,14 | 12/114 | 6-18 % |
+
+- osm_road_0.4 est sous-confiant.
+- osm_topo_lt50 est cohérent.
+- osm_topo_50_100 est sous-confiant.
+- Score de Brier 0,196 sur 1 574 accès.
+
+La calibration C6 se transpose dans l'ordre des familles, mais pas en niveau. Aucune famille n'atteint la précision qui justifierait un changement de destination.
+
+### 12.6 Limites
+
+- Relevé fait au bureau (orthophoto), sans vérification terrain. Double annotation des 200 sites complexes seulement (kappa 0,78).
+- 82 sites valides ont une confiance basse.
+- maps.sha256 ne couvre que 24 des 33 cartes : les noms avec espaces étaient mal lus par le script, corrigé depuis. La version 261220 et l'empreinte de l'image sont enregistrées.
+- La mémoire du banc n'a pas été mesurée.
+- Les itinéraires passant par la Suisse sont impossibles en Haute-Savoie.
+
+### 12.7 Clôture et suites
+
+Le corpus 7 est clos et rejoint les corpus de développement. Toute nouvelle règle se juge sur un corpus 8 inédit. Pistes pour q3i :
+
+1. **Discriminer parmi les candidats existants.** Les 37 sites récupérables sont dans les données. La confiance doit séparer ces bons candidats des mauvais, sans baisser le seuil. À faire en validation croisée par département sur C1 à C7, en comptant un parking comme une seule observation, avec les exclusions explicables de Q3I_BORNES_MAPS §1 et une confirmation indépendante.
+2. **Recalibrer la famille « route ».** Elle est sous-confiante (0,49 prévu, environ 0,7 observé).
+3. **Aires d'autoroute.** C (10/23) fait pire que le pin (13/23). Il faut d'abord étudier le côté et la chaussée, avec le corpus autoroutes v1.
+4. **Corpus 8 « recharge ».** Il est stratifié selon les classes de bornes de Places (CHARGER_DESTINATIONS.md).

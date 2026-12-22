@@ -64,7 +64,7 @@ class VoltA45SettingsTest {
     @Test
     fun telemetryRowFollowsTheBuild() {
         val row = open("volt_cat_privacy").findPreference<Preference>("volt_test_telemetry")
-        assertEquals(BuildConfig.VOLT_TELEMETRY_ALLOWED, row != null)
+        assertEquals(BuildConfig.VOLT_DEV_TOOLS, row != null)
     }
 
     @Test
@@ -75,7 +75,7 @@ class VoltA45SettingsTest {
     @Test
     fun testToolsSectionFollowsTheBuild() {
         val section = open("volt_cat_privacy").findPreference<Preference>(VoltSettings.KEY_TEST_TOOLS)
-        assertEquals(BuildConfig.VOLT_TELEMETRY_ALLOWED || BuildConfig.VOLT_UPDATES_ALLOWED, section != null)
+        assertEquals(BuildConfig.VOLT_TESTERS_ALLOWED, section != null)
     }
 
     @Test

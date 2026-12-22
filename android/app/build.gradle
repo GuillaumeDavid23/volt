@@ -96,6 +96,8 @@ android {
     // Volt: private updates from volt.hexoria.fr/updates (docs/volt/UPDATES.md §6), test builds only: a Play build must
     // never update itself (REQUEST_INSTALL_PACKAGES and the update screen are refused in public APKs).
     buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'false'
+    // Volt: private tester programme (docs/volt/TESTERS.md): invitation, chosen sharing, reports. Never in release.
+    buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'false'
     // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers.
     buildConfigField 'String', 'VOLT_MAPS_BASE_URL', "\"${findProperty('volt.mapsBaseUrl') ?: ''}\""
 
@@ -175,6 +177,7 @@ android {
       buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
       buildConfigField 'boolean', 'VOLT_DEV_TOOLS', 'true'
       buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'true'
+      buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'true'
     }
 
     release {
@@ -210,6 +213,20 @@ android {
           serviceCredentialsFile = "$projectDir/firebase-app-distribution.json"
         }
       }
+    }
+
+    // Volt: what Google Play Internal Testing receives (docs/volt/PLAY_INTERNAL_TEST_PREP.md). The release app, same
+    // application ID and upload key, plus the tester programme with its opt-in telemetry. Updated by Play only: no
+    // private updater, no development tool. Production is `release`, never a promoted playtest bundle.
+    playtest {
+      initWith release
+      versionNameSuffix '-test'
+      // Without the upload key (cloud, CI) the bundle stays unsigned: it can be checked, Play would refuse it.
+      signingConfig = file('secure.properties').exists() ? signingConfigs.release : null
+      matchingFallbacks = ['release']
+      buildConfigField 'boolean', 'VOLT_TELEMETRY_ALLOWED', 'true'
+      buildConfigField 'String', 'VOLT_TELEMETRY_DEFAULT_URL', '"https://volt.hexoria.fr/telemetrie"'
+      buildConfigField 'boolean', 'VOLT_TESTERS_ALLOWED', 'true'
     }
 
     // Release-like build for performance/battery profiling.

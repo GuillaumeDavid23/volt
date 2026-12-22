@@ -82,8 +82,8 @@ object VoltSettings {
             VoltWeather.onOnlineChanged(pref.context, on as Boolean)
             true
         }
-        // Test telemetry exists only in debug builds: elsewhere the row would only say it is unavailable.
-        if (!BuildConfig.VOLT_TELEMETRY_ALLOWED) remove(fragment, "volt_test_telemetry")
+        // The raw telemetry screen (server, token) is a development tool: only debug builds declare it.
+        if (!BuildConfig.VOLT_DEV_TOOLS) remove(fragment, "volt_test_telemetry")
         if (!VoltTesters.allowed) remove(fragment, "volt_testers")
         // An enrolled tester chooses what is shared, level by level, on the programme's own screen.
         if (VoltTesters.enrolled(context)) remove(fragment, "volt_test_telemetry")

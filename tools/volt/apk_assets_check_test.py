@@ -35,6 +35,17 @@ class ApkAssetsCheckTest(unittest.TestCase):
         self.assertTrue(any("a.json : n'est pas un fichier json" in p for p in problems))
         self.assertFalse(any("LICENSES" in p for p in problems))
 
+    def test_gz_name_opened_directly_in_the_code(self):
+        sources = {"volt/places-index-FR.sqlite.gz": b""}
+        bad = {"A.kt": 'val X = "volt/places-index-FR.sqlite.gz"\nGZIPInputStream(assets.open(X))'}
+        good = {"A.kt": 'val X = "volt/places-index-FR.sqlite.gz"\nPackedAsset.stream(X, assets::open)'}
+        self.assertEqual(1, len(c.code_problems(bad, sources)))
+        self.assertEqual([], c.code_problems(good, sources))
+
+    def test_the_app_code_of_the_repository_passes(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+        self.assertEqual([], c.code_problems(c.read_code(root), c.read_sources(root)))
+
     def test_the_repository_list_matches_the_sources(self):
         root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
         expected = c.expected_list(os.path.join(root, "tools", "volt", "apk_assets.tsv"))

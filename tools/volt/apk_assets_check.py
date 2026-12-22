@@ -10,6 +10,8 @@ index (emulator campaign of 22/12/2026). Three checks:
   2. Every file the app opens (tools/volt/apk_assets.tsv: APK path, then what it must be) is in the APK under that
      exact name and is what it says: sqlite (SQLite header), json (parses), gzip, text or any (not empty).
   3. A new asset in the sources that the list does not name is reported, so the list follows the app.
+  4. In the app code, a "volt/…" asset name with `.gz` must go through PackedAsset (plain name first): opened
+     directly, it fails in the APK whatever the list says. This is the check the 22/12 bug needed.
 
 Usage: apk_assets_check.py <apk> [--repo <root>]   exit 0 when everything passes, 1 otherwise.
 """
@@ -86,6 +88,28 @@ def check(apk_names, read, sources, expected):
     return problems
 
 
+def code_problems(code_files, sources):
+    """{path: text} of the app code -> literal asset names ending in .gz that are opened without PackedAsset."""
+    problems = []
+    gz_assets = {rel for rel in sources if rel.endswith(".gz")}
+    for path, text in sorted(code_files.items()):
+        for rel in sorted(gz_assets):
+            if '"%s"' % rel in text and "PackedAsset." not in text:
+                problems.append("%s : ouvre %s sans PackedAsset, absent de l'APK sous ce nom" % (path, rel))
+    return problems
+
+
+def read_code(root):
+    base = os.path.join(root, "android", "app", "src", "main", "java")
+    res = {}
+    for d, _, files in os.walk(base):
+        for f in files:
+            if f.endswith((".kt", ".java")):
+                with open(os.path.join(d, f), encoding="utf-8") as fh:
+                    res[os.path.relpath(os.path.join(d, f), root)] = fh.read()
+    return res
+
+
 def read_sources(root):
     base = os.path.join(root, "android", "app", "src", "main", "assets")
     res = {}
@@ -105,7 +129,8 @@ def main(argv=None):
     expected = expected_list(os.path.join(args.repo, "tools", "volt", "apk_assets.tsv"))
     with zipfile.ZipFile(args.apk) as z:
         names = set(z.namelist())
-        problems = check(names, z.read, read_sources(args.repo), expected)
+        sources = read_sources(args.repo)
+        problems = check(names, z.read, sources, expected) + code_problems(read_code(args.repo), sources)
         if "assets/countries.json" in names:
             print("catalogue des cartes embarqué : v%s" % json.loads(z.read("assets/countries.json")).get("v"))
     for p in problems:

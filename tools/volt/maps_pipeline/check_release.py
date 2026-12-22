@@ -29,6 +29,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "vps"))
 
 from catalog_countries import leaves, mwm_hash
+from set_mwm_date import read_date, yymmdd
 from voltmaps import REQUIRED_SECTIONS, mwm_sections
 
 OM_CDN = "https://cdn.organicmaps.app/maps/"
@@ -92,6 +93,16 @@ def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=Fal
         problems += [
             f"{rid}: section {t} missing or empty" for t in required if not sec.get(t)
         ]
+        if rid in WORLD and sec.get("version"):
+            # The app reads the version of the World it ships inside the file: another day than "v" shows it
+            # out of date at first start (set_mwm_date.py moves it).
+            with open(path, "rb") as f:
+                try:
+                    day = yymmdd(read_date(f.read())[0])
+                except (ValueError, IndexError) as e:
+                    day = f"unreadable ({e})"
+            if day != int(countries["v"]):
+                problems.append(f"{rid}: version section {day} != v {countries['v']}")
         if rid not in WORLD and sec.get("routing"):
             alt_shares.append((sec.get("altitudes", 0) / sec["routing"], rid))
     for rid, leaf in by_id.items():

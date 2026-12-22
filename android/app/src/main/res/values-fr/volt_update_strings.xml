@@ -20,6 +20,7 @@
   <string name="volt_update_wait_trip">Un trajet est en cours : installez-la une fois arrivé.</string>
   <string name="volt_update_settings">Réglages</string>
   <string name="volt_update_channel_title">Canal</string>
+  <string name="volt_update_channel_dev">Développement (dernières compilations, peu essayées)</string>
   <string name="volt_update_channel_alpha">Alpha (derniers essais, peut être instable)</string>
   <string name="volt_update_channel_beta">Bêta</string>
   <string name="volt_update_channel_stable">Stable</string>

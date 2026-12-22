@@ -8,7 +8,8 @@ import java.net.URL
 
 /** What came back from the tester server. */
 sealed interface TesterReply {
-    class Ok(val value: Any?) : TesterReply
+    /** [text] is the answer as received, for a person who asks for their data. */
+    class Ok(val value: Any?, val text: String = "") : TesterReply
 
     /** The server said no: [error] is one of its short codes (`unknown_code`, `expired`, `no_access`...). */
     data class Refused(val status: Int, val error: String) : TesterReply
@@ -93,7 +94,7 @@ class TesterClient(private val base: String = BASE, private val basic: (String) 
             )?.use { it.readBytes().toString(Charsets.UTF_8) }
         val value = runCatching { MiniJson.parse(text.orEmpty()) }.getOrNull()
         return when {
-            status == HttpURLConnection.HTTP_OK && value != null -> TesterReply.Ok(value)
+            status == HttpURLConnection.HTTP_OK && value != null -> TesterReply.Ok(value, text.orEmpty())
 
             // A portal page, a proxy or a server in trouble is not a refusal: keep the access and what is waiting.
             status >= HTTP_SERVER_ERROR || value !is Map<*, *> || value["error"] !is String -> TesterReply.Unreachable

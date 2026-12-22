@@ -141,6 +141,9 @@ object VoltTelemetry {
         breadcrumbsFile = null
     }
 
+    /** The levels a tester agreed to; null on a phone set up by hand, or when nothing runs. */
+    val levels: Set<ConsentLevel>? get() = consent.levels
+
     /** Whether records of [type] are wanted now: lets a caller skip building them. */
     fun wants(type: String): Boolean = active && allows(type)
 

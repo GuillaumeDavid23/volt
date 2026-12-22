@@ -1,0 +1,117 @@
+package fr.hexoria.volt.app.testers
+
+import android.content.Context
+import app.organicmaps.MwmApplication
+import fr.hexoria.volt.app.VoltAppStartTest
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.app.update.VoltUpdates
+import fr.hexoria.volt.ev.telemetry.ConsentLevel
+import fr.hexoria.volt.ev.telemetry.LocationPrecision
+import fr.hexoria.volt.ev.testers.TesterAccess
+import fr.hexoria.volt.ev.testers.TesterClient
+import fr.hexoria.volt.ev.testers.TesterProfile
+import fr.hexoria.volt.ev.testers.TesterReply
+import fr.hexoria.volt.ev.update.UpdateChannel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
+class VoltTestersTest {
+    private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
+    private val prefs get() = TelemetryPrefs(app)
+
+    private fun enrol(channel: String = "beta") = VoltTesters.save(
+        app,
+        TesterAccess("d-1", "key-1", "token-1", TesterProfile("Paul", channel, setOf(7L), emptyList())),
+    )
+
+    @Test
+    fun joiningSharesNothingByItself() {
+        // A phone that was set up by hand before: its old consent is not a consent for the programme.
+        prefs.consent = prefs.consent.copy(enabled = true, version = 1, location = LocationPrecision.PRECISE)
+        prefs.crashReports = true
+        enrol()
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        assertFalse(prefs.consent.enabled)
+        assertFalse(prefs.crashReports)
+        assertEquals("d-1", VoltUpdates.prefs(app).login)
+        assertEquals("key-1", VoltUpdates.prefs(app).password)
+        assertEquals(UpdateChannel.BETA, VoltUpdates.prefs(app).channel)
+        assertTrue(VoltTesters.enrolled(app))
+    }
+
+    @Test
+    fun eachLevelStandsAlone() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.ENERGY), 10L, erase = false)
+        assertTrue(prefs.consent.enabled)
+        assertEquals(LocationPrecision.NONE, prefs.consent.location)
+        assertFalse(prefs.crashReports)
+        prefs.setLevels(setOf(ConsentLevel.TECH), 20L, erase = false)
+        assertTrue(prefs.crashReports)
+        assertEquals(20L, prefs.crashReportsSinceMs)
+        prefs.setLevels(setOf(ConsentLevel.TECH, ConsentLevel.TRACE), 30L, erase = false)
+        assertEquals(20L, prefs.crashReportsSinceMs)
+        assertEquals(LocationPrecision.PRECISE, prefs.consent.location)
+    }
+
+    @Test
+    fun anErasureNotYetSentSurvivesALaterChoice() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.NAV), 10L, erase = false)
+        prefs.choiceSent(10L)
+        assertEquals(0L, prefs.choiceMs)
+        prefs.setLevels(emptySet(), 20L, erase = true)
+        prefs.setLevels(setOf(ConsentLevel.TECH), 30L, erase = false)
+        assertTrue(prefs.choice().contains("\"erase\":true"))
+        // The answer to an older choice does not hide the newer one.
+        prefs.choiceSent(20L)
+        assertEquals(30L, prefs.choiceMs)
+    }
+
+    @Test
+    fun aChoiceMadeForAnOlderTextIsAskedAgain() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        app.getSharedPreferences("volt_test_telemetry", Context.MODE_PRIVATE).edit()
+            .putInt("levels_text_version", 0).commit()
+        assertTrue(prefs.levelsOutdated)
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+        assertFalse(prefs.consent.enabled)
+    }
+
+    @Test
+    fun aRevokedPhoneStopsSharingAndKeepsItsLogin() {
+        enrol()
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        VoltTesters.call(app) { _, _ -> TesterReply.Unreachable }
+        assertTrue(VoltTesters.active(app))
+        VoltTesters.call(app) { _, _ -> TesterReply.Refused(401, "no_access") }
+        assertTrue(VoltTesters.enrolled(app))
+        assertFalse(VoltTesters.active(app))
+        assertEquals(emptySet<ConsentLevel>(), prefs.levels)
+    }
+
+    @Test
+    fun aHandMadeSetupKeepsItsOwnRules() {
+        assertNull(prefs.levels)
+        assertFalse(VoltTesters.enrolled(app))
+        prefs.crashReports = true
+        assertTrue(prefs.crashReports)
+    }
+
+    @Test
+    fun theProfileRemembersWhatIsHeld() {
+        enrol()
+        assertEquals(setOf(7L), TesterStore(app).profile?.held)
+        assertTrue(TesterClient.BASE.startsWith("https://"))
+    }
+}

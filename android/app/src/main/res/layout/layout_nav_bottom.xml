@@ -502,6 +502,15 @@
           android:text="@string/volt_nav_cmd_search"
           app:drawableTopCompat="@drawable/ic_volt_search"
           app:drawableTint="?iconTint" />
+
+        <!-- Testers of the private programme only (VoltTesterMarks). -->
+        <TextView
+          android:id="@+id/volt_nav_cmd_mark"
+          style="@style/Volt.NavCommand"
+          android:text="@string/volt_testers_mark"
+          android:visibility="gone"
+          app:drawableTopCompat="@drawable/ic_volt_flag"
+          app:drawableTint="?iconTint" />
       </fr.hexoria.volt.app.ui.VoltAdaptiveRow>
 
       <fr.hexoria.volt.app.ui.VoltAdaptiveRow

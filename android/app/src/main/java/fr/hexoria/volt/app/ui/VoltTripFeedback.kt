@@ -8,11 +8,14 @@ import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.edit
+import androidx.core.view.isVisible
 import androidx.preference.PreferenceManager
+import app.organicmaps.BuildConfig
 import app.organicmaps.MwmActivity
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
@@ -23,11 +26,19 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import fr.hexoria.volt.app.VoltChargeStore
 import fr.hexoria.volt.app.VoltGarage
+import fr.hexoria.volt.app.testers.TesterStore
+import fr.hexoria.volt.app.testers.VoltTesterActivity
+import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.ev.feedback.TripFeedback
 import fr.hexoria.volt.ev.feedback.TripFeedbackFile
+import fr.hexoria.volt.ev.feedback.TripPromptPolicy
 import fr.hexoria.volt.ev.feedback.TripRating
 import fr.hexoria.volt.ev.feedback.TripTopic
+import fr.hexoria.volt.ev.testers.ReportCategory
+import fr.hexoria.volt.ev.testers.ReportSource
+import fr.hexoria.volt.ev.testers.TesterReport
 import java.io.File
+import java.util.UUID
 import kotlin.math.roundToInt
 
 /**
@@ -36,6 +47,8 @@ import kotlin.math.roundToInt
  */
 object VoltTripFeedback {
     const val KEY_ASK = "volt_trip_feedback_ask"
+    private const val KEY_ASKED_MS = "volt_trip_feedback_asked_ms"
+    private const val KEY_IGNORED = "volt_trip_feedback_ignored"
     private const val DELAY_MS = 1500L
     private const val MS_PER_MIN = 60_000L
 
@@ -46,9 +59,14 @@ object VoltTripFeedback {
     private var routeKm: Double? = null
     private var pendingTrip: Trip? = null
 
+    /** Route changes since the start of the guidance. */
+    var recalculations = 0
+        private set
+
     @JvmStatic
     fun init(app: Application) {
         RoutingController.get().addNavigationStateListener { active -> onNavigation(app, active) }
+        RoutingController.get().addRouteBuiltListener { if (RoutingController.get().isNavigating) recalculations++ }
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 if (activity !is MwmActivity || pendingTrip == null) return
@@ -81,13 +99,56 @@ object VoltTripFeedback {
         val now = System.currentTimeMillis()
         if (active) {
             startedMs = now
+            recalculations = 0
             routeKm = Framework.nativeGetRouteSummary()?.get(0)?.div(1000.0)
             return
         }
         if (startedMs == 0L) return
         val guided = now - startedMs
-        if (TripFeedbackFile.worthAsking(guided) && asks(app)) pendingTrip = Trip(startedMs, now, routeKm)
+        val marks = markers(app, startedMs)
+        if (asks(app) &&
+            TripPromptPolicy.shouldAsk(promptState(app), now, guided, recalculations, marks)
+        ) {
+            pendingTrip =
+                Trip(startedMs, now, routeKm)
+        }
         startedMs = 0L
+    }
+
+    private fun markers(context: Context, sinceMs: Long) =
+        if (VoltTesters.active(context)) TesterStore(context).markers.count { it.timeMs >= sinceMs } else 0
+
+    private fun promptState(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).let {
+        TripPromptPolicy.State(it.getLong(KEY_ASKED_MS, 0L), it.getInt(KEY_IGNORED, 0))
+    }
+
+    private fun asked(context: Context, answered: Boolean) {
+        val s = TripPromptPolicy.asked(promptState(context), System.currentTimeMillis(), answered)
+        PreferenceManager.getDefaultSharedPreferences(context).edit {
+            putLong(KEY_ASKED_MS, s.lastAskedMs)
+            putInt(KEY_IGNORED, s.ignored)
+        }
+    }
+
+    /** A tester can also send the answer: the same words as on the phone, without any place. */
+    private fun send(context: Context, f: TripFeedback) {
+        val app = context.applicationContext
+        val topics = f.topics.joinToString { app.getString(topicLabel(it)) }
+        val report = TesterReport(
+            UUID.randomUUID().toString(),
+            f.timeMs,
+            ReportCategory.OTHER,
+            ReportSource.TRIP,
+            listOf(topics, f.comment).filter { it.isNotEmpty() }.joinToString("\n"),
+            mapOf(
+                "rating" to f.rating.name.lowercase(),
+                "trip_min" to f.durationMin,
+                "recalculations" to recalculations,
+            ) +
+                f.distanceKm?.let { mapOf("trip_km" to it.roundToInt()) }.orEmpty(),
+            BuildConfig.VERSION_CODE,
+        )
+        VoltTesters.background({ VoltTesters.report(app, report, null) }) { }
     }
 
     private fun maybeShow(activity: Activity) {
@@ -106,16 +167,12 @@ object VoltTripFeedback {
         view.findViewById<TextView>(R.id.volt_feedback_trip).text = trip.distanceKm
             ?.let { activity.getString(R.string.volt_feedback_trip_km, minutes, it.roundToInt()) }
             ?: activity.getString(R.string.volt_feedback_trip, minutes)
+        val tester = VoltTesters.active(activity)
+        val sendToo = view.findViewById<CompoundButton>(R.id.volt_feedback_send).apply { isVisible = tester }
+        bindMarkers(activity, view, dialog, trip.startMs)
+        var answered = false
         val topics = view.findViewById<ChipGroup>(R.id.volt_feedback_topics)
-        TripTopic.entries.forEach { topic ->
-            topics.addView(
-                Chip(activity).apply {
-                    text = activity.getString(topicLabel(topic))
-                    isCheckable = true
-                    tag = topic
-                },
-            )
-        }
+        TripTopic.entries.forEach { topics.addView(topicChip(activity, it)) }
         val rating = view.findViewById<MaterialButtonToggleGroup>(R.id.volt_feedback_rating)
         val save = view.findViewById<View>(R.id.volt_feedback_save)
         rating.addOnButtonCheckedListener { group, _, _ -> save.isEnabled = group.checkedButtonId != View.NO_ID }
@@ -128,8 +185,7 @@ object VoltTripFeedback {
             val picked = (0 until topics.childCount).map { topics.getChildAt(it) as Chip }
                 .filter { it.isChecked }.map { it.tag as TripTopic }.toSet()
             val comment = view.findViewById<EditText>(R.id.volt_feedback_comment).text.toString().trim()
-            record(
-                activity,
+            val feedback =
                 TripFeedback(
                     trip.endMs,
                     minutes,
@@ -139,8 +195,10 @@ object VoltTripFeedback {
                     picked,
                     comment,
                     VoltChargeStore.stops(activity).size,
-                ),
-            )
+                )
+            record(activity, feedback)
+            if (tester && sendToo.isChecked) send(activity, feedback)
+            answered = true
             Toast.makeText(activity, R.string.volt_feedback_thanks, Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
@@ -151,8 +209,30 @@ object VoltTripFeedback {
             dialog.dismiss()
         }
         // The trip is over either way: its charging stops no longer belong to the next one.
-        dialog.setOnDismissListener { VoltChargeStore.clearStops(activity) }
+        dialog.setOnDismissListener {
+            VoltChargeStore.clearStops(activity)
+            asked(activity, answered)
+        }
         dialog.show()
+    }
+
+    /** The moments marked while driving, to describe now that the car is stopped. */
+    private fun bindMarkers(activity: Activity, view: View, dialog: BottomSheetDialog, sinceMs: Long) {
+        val marks = markers(activity, sinceMs)
+        view.findViewById<TextView>(R.id.volt_feedback_markers).run {
+            isVisible = marks > 0
+            text = activity.getString(R.string.volt_testers_trip_markers, marks)
+            setOnClickListener {
+                activity.startActivity(VoltTesterActivity.intent(activity))
+                dialog.dismiss()
+            }
+        }
+    }
+
+    private fun topicChip(activity: Activity, topic: TripTopic) = Chip(activity).apply {
+        text = activity.getString(topicLabel(topic))
+        isCheckable = true
+        tag = topic
     }
 
     @JvmStatic

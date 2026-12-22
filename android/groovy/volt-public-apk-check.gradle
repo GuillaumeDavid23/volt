@@ -48,8 +48,8 @@ abstract class CheckVoltPublicApkManifest extends DefaultTask {
 
 ext.registerVoltPublicApkChecks = { Project project ->
   // Private updates (UPDATES.md §6) are test-only: Play forbids an app updating itself outside Play.
-  def forbidden = ['fr.hexoria.volt.app.telemetry.', 'omaps.app', 'ge0.me', 'fr.hexoria.volt.app.update.',
-                   'android.permission.REQUEST_INSTALL_PACKAGES']
+  def forbidden = ['fr.hexoria.volt.app.telemetry.', 'fr.hexoria.volt.app.testers.', 'omaps.app', 'ge0.me',
+                   'fr.hexoria.volt.app.update.', 'android.permission.REQUEST_INSTALL_PACKAGES']
   project.androidComponents.onVariants(project.androidComponents.selector().all()) { variant ->
     if (variant.buildType == 'debug')
       return

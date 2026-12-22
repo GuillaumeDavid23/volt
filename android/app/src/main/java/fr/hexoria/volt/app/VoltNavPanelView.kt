@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import app.organicmaps.R
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import fr.hexoria.volt.app.testers.VoltTesterMarks
 import fr.hexoria.volt.app.ui.VoltEnergyStripView
 import fr.hexoria.volt.ev.nav.NavDisplay
 
@@ -39,6 +40,7 @@ object VoltNavPanelView {
             toggle.run()
             VoltNavRoutes.reopen()
         }
+        VoltTesterMarks.bind(root.findViewById(R.id.volt_nav_cmd_mark)) { toggle.run() }
         root.findViewById<View>(R.id.volt_nav_cmd_search).setOnClickListener {
             toggle.run()
             // The map search button opens the along-route search (charging, parking, food, any place); a place found

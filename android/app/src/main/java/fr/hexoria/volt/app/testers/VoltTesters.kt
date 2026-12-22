@@ -1,0 +1,231 @@
+package fr.hexoria.volt.app.testers
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import app.organicmaps.BuildConfig
+import fr.hexoria.volt.app.telemetry.TelemetryPrefs
+import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
+import fr.hexoria.volt.app.update.VoltUpdates
+import fr.hexoria.volt.ev.telemetry.ConsentLevel
+import fr.hexoria.volt.ev.testers.ReportOutbox
+import fr.hexoria.volt.ev.testers.TesterAccess
+import fr.hexoria.volt.ev.testers.TesterClient
+import fr.hexoria.volt.ev.testers.TesterProfile
+import fr.hexoria.volt.ev.testers.TesterReply
+import fr.hexoria.volt.ev.testers.TesterReport
+import fr.hexoria.volt.ev.update.UpdateChannel
+import java.io.File
+import java.net.HttpURLConnection
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+/**
+ * The private tester programme on this phone (docs/volt/TESTERS.md). One invitation gives one access, for this phone
+ * only: it opens the private updates and maps, and carries the reports. Test builds only.
+ *
+ * Nothing here is needed to navigate: every call to the server runs in the background and its failure changes nothing
+ * on the map.
+ */
+@Suppress("TooManyFunctions")
+object VoltTesters {
+    private const val SYNC_WORK = "voltnav-testers-sync"
+    private const val SEND_WORK = "voltnav-testers-send"
+    private const val SYNC_HOURS = 24L
+
+    private val io = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "volt-testers").apply { isDaemon = true }
+    }
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+
+    /** Another server in tests. */
+    internal var client = TesterClient { Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) }
+
+    val allowed: Boolean get() = BuildConfig.VOLT_TELEMETRY_ALLOWED && BuildConfig.VOLT_UPDATES_ALLOWED
+
+    @JvmStatic
+    fun enrolled(context: Context): Boolean = allowed && TesterStore(context).device.isNotEmpty()
+
+    /** An enrolled phone whose access still exists. */
+    fun active(context: Context): Boolean = enrolled(context) && !TesterStore(context).accessEnded
+
+    private fun outbox(context: Context) = ReportOutbox(File(context.filesDir, "testers/outbox"))
+
+    /** Runs [work] on the tester thread, then [done] on the main one. */
+    fun <T> background(work: () -> T, done: (T) -> Unit) = io.execute {
+        val r = work()
+        main.post { done(r) }
+    }
+
+    // ---- enrolment -------------------------------------------------------------------------------------------------
+
+    /** Exchanges an invitation for this phone's own access. Blocking. */
+    fun enroll(context: Context, code: String, name: String, email: String?): TesterReply {
+        val reply = client.enroll(code, TesterStore(context).installId, name, email, BuildConfig.VERSION_CODE)
+        val access = (reply as? TesterReply.Ok)?.let { TesterClient.access(it.value) }
+        if (reply is TesterReply.Ok && access == null) return TesterReply.Unreachable
+        access?.let { save(context, it) }
+        if (access != null) {
+            main.post {
+                VoltTelemetryHost.apply()
+                VoltUpdates.applyMapsCredentials(context.applicationContext)
+                VoltUpdates.schedule(context.applicationContext)
+                schedule(context.applicationContext)
+            }
+        }
+        return reply
+    }
+
+    /** Keeps the access, encrypted, with nothing shared yet. */
+    internal fun save(context: Context, access: TesterAccess) {
+        VoltUpdates.prefs(context).run {
+            login = access.device
+            password = access.key
+            autoCheck = true
+            lastError = null
+        }
+        TelemetryPrefs(context).run {
+            access.telemetryToken?.let { deviceToken = it }
+            // A choice made for another access, or by hand before, is not a choice for this one.
+            setLevels(emptySet(), System.currentTimeMillis(), erase = false)
+        }
+        TesterStore(context).run {
+            device = access.device
+            accessEnded = false
+        }
+        keep(context, access.profile)
+    }
+
+    private fun keep(context: Context, profile: TesterProfile) {
+        val store = TesterStore(context)
+        UpdateChannel.of(profile.channel)?.takeIf { profile.channel != store.profile?.channel }
+            ?.let { VoltUpdates.prefs(context).channel = it }
+        store.profile = profile
+        store.lastSyncMs = System.currentTimeMillis()
+    }
+
+    // ---- consent ---------------------------------------------------------------------------------------------------
+
+    fun levels(context: Context): Set<ConsentLevel> = TelemetryPrefs(context).levels.orEmpty()
+
+    /**
+     * Applies the tester's choice at once on the phone (what waits is filtered, nothing withdrawn leaves any more),
+     * then tells the server as soon as it can be reached. [erase]: also delete there what the withdrawn levels sent.
+     */
+    fun setLevels(context: Context, levels: Set<ConsentLevel>, erase: Boolean) {
+        TelemetryPrefs(context).setLevels(levels, System.currentTimeMillis(), erase)
+        VoltTelemetryHost.apply()
+        send(context)
+    }
+
+    // ---- reports ---------------------------------------------------------------------------------------------------
+
+    /** Queues a report and sends it when there is a network. False when the phone cannot store it. Blocking. */
+    fun report(context: Context, report: TesterReport, screenshotBase64: String?): Boolean {
+        if (!outbox(context).add(report.id, report.json(screenshotBase64))) return false
+        send(context)
+        return true
+    }
+
+    fun waitingReports(context: Context): Int = outbox(context).pending().size
+
+    // ---- exchanges with the server ---------------------------------------------------------------------------------
+
+    /** One call with this phone's access. A refused access ends the participation until a new invitation. Blocking. */
+    fun <T : Any> call(context: Context, request: TesterClient.(login: String, key: String) -> T): T {
+        val p = VoltUpdates.prefs(context)
+        val reply = client.request(p.login, p.password)
+        if (reply is TesterReply.Refused && reply.status == HttpURLConnection.HTTP_UNAUTHORIZED) end(context)
+        return reply
+    }
+
+    /** Revoked: collection stops and nothing waiting is kept. Navigation, places and settings stay as they are. */
+    private fun end(context: Context) {
+        if (!enrolled(context) || TesterStore(context).accessEnded) return
+        TesterStore(context).accessEnded = true
+        TelemetryPrefs(context).setLevels(emptySet(), System.currentTimeMillis(), erase = false)
+        outbox(context).clear()
+        main.post { VoltTelemetryHost.apply() }
+    }
+
+    /** Reads the profile (held versions, missions) and sends what waits. Blocking; false when something remains. */
+    fun sync(context: Context): Boolean {
+        if (!active(context)) return true
+        val reply = call(context) { login, key -> sync(login, key, BuildConfig.VERSION_CODE) }
+        if (reply is TesterReply.Ok) {
+            val m = reply.value as? Map<*, *> ?: return false
+            keep(context, TesterProfile.of(m))
+            (m["telemetry_token"] as? String)?.let {
+                TelemetryPrefs(context).deviceToken = it
+                main.post { VoltTelemetryHost.apply() }
+            }
+        }
+        return reply is TesterReply.Ok && flush(context)
+    }
+
+    private fun flush(context: Context): Boolean {
+        val reports = outbox(context).flush { body -> call(context) { login, key -> report(login, key, body) } }
+        return VoltTelemetryHost.sendChoice(context) && reports
+    }
+
+    /** Leaves the programme on this phone: the access, the sharing and what waits are deleted. Main thread. */
+    fun leave(context: Context) {
+        val app = context.applicationContext
+        TelemetryPrefs(app).forgetTester()
+        VoltUpdates.prefs(app).run {
+            login = ""
+            password = ""
+            clearOffer()
+        }
+        VoltUpdates.applyMapsCredentials(app)
+        TesterStore(app).clear()
+        VoltTelemetryHost.apply()
+        workManager(app)?.cancelUniqueWork(SYNC_WORK)
+        io.execute { outbox(app).clear() }
+    }
+
+    /** Once a day with a network. Called at application start. */
+    fun schedule(context: Context) {
+        if (!active(context)) return
+        val request = PeriodicWorkRequestBuilder<SyncWorker>(
+            SYNC_HOURS,
+            TimeUnit.HOURS,
+        ).setConstraints(online()).build()
+        workManager(context)?.enqueueUniquePeriodicWork(SYNC_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    private fun send(context: Context) {
+        val request = OneTimeWorkRequestBuilder<SendWorker>().setConstraints(online()).build()
+        workManager(context)?.enqueueUniqueWork(SEND_WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    }
+
+    private fun online() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    /** Null when WorkManager is not ready (unit tests, a broken start-up provider): the next sync does the work. */
+    private fun workManager(context: Context): WorkManager? = try {
+        WorkManager.getInstance(context.applicationContext)
+    } catch (@Suppress("SwallowedException") e: IllegalStateException) {
+        null
+    }
+
+    class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+        override fun doWork(): Result = if (sync(applicationContext)) Result.success() else Result.retry()
+    }
+
+    class SendWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+        override fun doWork(): Result {
+            val done = !active(applicationContext) || flush(applicationContext)
+            return if (done) Result.success() else Result.retry()
+        }
+    }
+}

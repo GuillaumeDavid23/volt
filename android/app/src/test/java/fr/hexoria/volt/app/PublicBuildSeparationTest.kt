@@ -16,14 +16,17 @@ class PublicBuildSeparationTest {
     private fun text(path: String) = File(app, path).readText()
 
     @Test
-    fun telemetryScreenIsDeclaredInDebugOnly() {
-        val telemetry = "fr.hexoria.volt.app.telemetry."
-        assertFalse(text("src/main/AndroidManifest.xml").contains(telemetry))
-        for (type in listOf("release", "beta", "profileable")) {
-            val manifest = File(app, "src/$type/AndroidManifest.xml")
-            assertFalse(type, manifest.exists() && manifest.readText().contains(telemetry))
+    fun testScreensAreDeclaredInDebugOnly() {
+        for (screens in listOf("fr.hexoria.volt.app.telemetry.", "fr.hexoria.volt.app.testers.")) {
+            assertFalse(text("src/main/AndroidManifest.xml").contains(screens))
+            for (type in listOf("release", "beta", "profileable")) {
+                val manifest = File(app, "src/$type/AndroidManifest.xml")
+                assertFalse(type, manifest.exists() && manifest.readText().contains(screens))
+            }
         }
-        assertTrue(text("src/debug/AndroidManifest.xml").contains("${telemetry}VoltTelemetryActivity"))
+        val debug = text("src/debug/AndroidManifest.xml")
+        assertTrue(debug.contains("fr.hexoria.volt.app.telemetry.VoltTelemetryActivity"))
+        assertTrue(debug.contains("fr.hexoria.volt.app.testers.VoltTesterActivity"))
     }
 
     @Test

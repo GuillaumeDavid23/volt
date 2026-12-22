@@ -77,6 +77,18 @@ object ConsentLevels {
                 "soc_source", "driven_observed_kwh", "driven_predicted_kwh",
             ).associateWith { ConsentLevel.ENERGY }
 
+    /** The tester's choice for the telemetry server; [erase] also deletes what the levels taken back sent. */
+    fun choice(levels: Set<ConsentLevel>, atMs: Long, erase: Boolean): String = Json.write(
+        mapOf(
+            "levels" to levels.map {
+                it.id
+            },
+            "t" to atMs,
+            "text_version" to TEXT_VERSION,
+            "erase" to erase,
+        ),
+    )
+
     /** [fields] without what [levels] do not cover; null when the whole record must not exist. */
     fun keep(type: String, fields: Map<String, Any?>, levels: Set<ConsentLevel>): Map<String, Any?>? {
         if (TYPES[type].orEmpty().none { it in levels }) return null

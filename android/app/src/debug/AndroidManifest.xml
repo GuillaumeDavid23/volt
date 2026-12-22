@@ -25,6 +25,29 @@
         <data android:path="/inscription-mises-a-jour" />
       </intent-filter>
     </activity>
+    <!-- Exported for the invitation link or QR code only: the code is in the URL fragment, never sent to the server by
+      the browser, and joining stays the tester's decision (docs/volt/TESTERS.md). -->
+    <activity
+        android:name="fr.hexoria.volt.app.testers.VoltTesterActivity"
+        android:label="@string/volt_testers_title"
+        android:exported="true"
+        android:windowSoftInputMode="adjustResize"
+        android:parentActivityName="app.organicmaps.settings.SettingsActivity">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:host="volt.hexoria.fr" />
+        <data android:path="/invitation" />
+      </intent-filter>
+    </activity>
+    <activity
+        android:name="fr.hexoria.volt.app.testers.VoltReportActivity"
+        android:label="@string/volt_testers_report_title"
+        android:exported="false"
+        android:windowSoftInputMode="adjustResize"
+        android:parentActivityName="fr.hexoria.volt.app.testers.VoltTesterActivity" />
     <receiver
         android:name="fr.hexoria.volt.app.update.UpdateInstaller$StatusReceiver"
         android:exported="false" />

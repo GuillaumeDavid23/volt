@@ -3,6 +3,7 @@ package fr.hexoria.volt.app.telemetry
 import fr.hexoria.volt.ev.telemetry.TelemetryUploader.SendResult
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicLong
@@ -62,6 +63,22 @@ object TelemetryHttp {
         } catch (e: IOException) {
             -1
         }
+    }
+
+    /** Records the tester's choice of what is shared. Returns the HTTP status, or -1 without network. */
+    fun postChoice(baseUrl: String, token: String, body: String): Int =
+        if (validUrl(baseUrl) && token.isNotEmpty()) postJson("$baseUrl/v1/me/consents", token, body) else NO_NETWORK
+
+    /** Everything the server holds from this phone, copied to [out]; false when it is not complete. */
+    fun export(baseUrl: String, token: String, out: OutputStream): Boolean = try {
+        val c = open("$baseUrl/v1/me/export", "GET", token)
+        try {
+            (c.responseCode == HttpURLConnection.HTTP_OK).also { ok -> if (ok) c.inputStream.use { it.copyTo(out) } }
+        } finally {
+            c.disconnect()
+        }
+    } catch (@Suppress("SwallowedException") e: IOException) {
+        false
     }
 
     /** Checks the token: GET /v1/me. Returns the HTTP status, or -1 without network. */

@@ -243,3 +243,35 @@ Comparaison **locale** (rien n'est envoyé ; la télémétrie de test garde ses 
 - **Synthèse** sur les trajets comptés seulement : écart moyen, écart absolu moyen, part dans la fourchette.
 - **Stockage** : `files/volt/arrival_checks.jsonl`, une ligne JSON par trajet, 200 derniers trajets ; bouton de suppression dans le laboratoire. **Export** : ajouté à l'export CSV du laboratoire, anonymisé (ni destination ni position, heure de départ arrondie à l'heure).
 - Non couvert : la recharge réelle aux arrêts (comparaison par portion, §10) ; pas encore vérifié sur la voiture.
+
+## 12. Thermiques et hybrides (Alpha 6)
+
+`FuelModel` calcule des litres, pas des kWh convertis. Il partage avec l'électrique ce que la route demande (`RoadLoad` : roulement, air, relief, pluie, vent, relances) et rien d'autre. `TripEnergyPlanner` rend un résultat unique, `TripEnergyOutlook`, avec une partie batterie, une partie carburant, ou les deux pour un hybride rechargeable. **Aucun essai sur une vraie voiture thermique ou hybride à ce jour.**
+
+Moteur : litres = frottements du moteur (selon son régime et le temps passé) + litres par kWh utile × travail demandé, jamais sous zéro (coupure d'injection en descente). D'où une conduite lente coûteuse et un minimum vers 60 à 80 km/h. Le chauffage est gratuit (chaleur perdue), la climatisation non.
+
+| Grandeur | Valeur | Source |
+|---|---|---|
+| Carburant par kWh utile | essence 0,264 L, gazole 0,220 L | Commission européenne, [décision (UE) 2019/314](https://eur-lex.europa.eu/eli/dec_impl/2019/314/oj/eng), tableau 2 |
+| Rendement de l'alternateur | 67 % | même décision |
+| Ralenti à vide, 2,0 L | essence 0,16 gal/h, diesel 0,17 gal/h | [US DOE / Argonne](https://www.energy.gov/node/1017831) |
+| Énergie par litre | essence 32 MJ, gazole 36, E85 25, GPL 24 | directive (UE) 2018/2001, reprise par [prix-carburant.eu](https://prix-carburant.eu/article/equivalence-energetique-des-carburants) |
+| Écart réel / WLTP | essence +23,7 %, diesel +18,1 % | [Commission européenne, voitures de 2021](https://climate.ec.europa.eu/news-other-reads/news/first-commission-report-real-world-co2-emissions-cars-and-vans-using-data-board-fuel-consumption-2024-03-18_en) |
+| Distance de chauffe du moteur | 5,2 km | André et Joumard 2005, cités par [Reiter et Kockelman](http://caee.webhost.utexas.edu/prof/kockelman/public_html/TRB15coldstarts.pdf) |
+| Surconsommation à froid | 0,05 L à 25 °C, +0,0033 L par °C en dessous | **estimée** par VoltNav pour retrouver les pertes en ville de [fueleconomy.gov](https://fueleconomy.gov/Feg/coldweather.shtml) |
+| Régimes, transmission 0,92, hybride (réserve 0,6 kWh, récupération 60 %, moteur coupé sous 12 kW, pertes 25 %) | voir `FuelModel` | **estimés**, ordres de grandeur |
+
+Le niveau vient toujours de la consommation du véhicule : le modèle est mis à l'échelle pour qu'un trajet mixte de référence (15 km, départ à froid, 12 °C) la redonne. Celle du conducteur est prise telle quelle, celle du catalogue (WLTP) est relevée de l'écart réel ci-dessus. **Sans consommation connue, aucun chiffre n'est donné.** Pour un hybride rechargeable, la valeur officielle est refusée (elle suppose une recharge quotidienne) : il faut la consommation batterie vide.
+
+Le catalogue ADEME appelle « hybride » les hybrides légers aussi. `HybridKind` vient du conducteur, sinon du nom (« mild », « MHEV », « 48 V ») ; inconnu, le calcul prend la moyenne des deux.
+
+Vérifications (`FuelModelTest`) : hausse avec la vitesse à moins de 0,12 des mesures ORNL de 50 à 80 mph ([fait 772 du DOE](https://www.energy.gov/node/802681), 74 voitures) ; pertes par grand froid dans les fourchettes de fueleconomy.gov (essence 10 à 20 % en ville, hybride 20 à 40 %) ; 16 scénarios à 15 °C, moteur chaud, en L/100 km (kWh/100 km pour l'électrique) :
+
+| Véhicule | Ville 25 km/h | Campagne 70 | Autoroute 125 | Vallonné 70 |
+|---|---|---|---|---|
+| Essence, 6,5 en moyenne | 6,6 | 5,4 | 6,9 | 5,6 |
+| Diesel, 5,5 | 6,0 | 4,5 | 5,5 | 4,6 |
+| Hybride complet, 5,0 | 3,2 | 4,2 | 6,2 | 4,1 |
+| Électrique (e-208) | 14,5 | 14,6 | 23,3 | 17,2 |
+
+Apprentissage (`LearnedFuel`) : seulement des litres confirmés (lus sur la voiture ou plein à plein), par véhicule, actif après 100 km, médiane pondérée. Un niveau estimé par VoltNav n'y entre jamais.

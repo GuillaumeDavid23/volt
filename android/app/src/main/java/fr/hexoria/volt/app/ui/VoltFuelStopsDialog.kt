@@ -107,7 +107,7 @@ internal object VoltFuelStopsDialog {
     private fun prefs(ctx: Context, prices: FuelPrices, onChange: () -> Unit) {
         val p = VoltFuelStops.prefs(ctx)
         val form = column(ctx)
-        val brands = prices.stations.mapNotNull { it.probableBrand }.groupingBy { it }.eachCount()
+        val brands = prices.stations.mapNotNull { it.brand }.groupingBy { it }.eachCount()
             .entries.sortedByDescending { it.value }.take(BRANDS).map { it.key }
         val preferred = p.preferredBrands.toMutableSet()
         val avoided = p.avoidedBrands.toMutableSet()

@@ -9,7 +9,7 @@ The same rules for the two systems, on the built package and not on the sources:
   2. Network: no code names a map, terrain or settings server of the Organic Maps team.
   3. Credits: copyright.html is there, with OpenStreetMap, Organic Maps (Apache-2.0), the altitudes (IGN, Copernicus)
      and each file that asks for it.
-  4. Catalogue: countries.json describes the bundled world maps, and twm_grid.json offers no Organic Maps terrain.
+  4. Catalogue: countries.json describes the bundled world maps (size and version: a difference offers an update at once), and twm_grid.json offers no Organic Maps terrain.
 Links to the sites of OpenStreetMap and Organic Maps are credits and are kept. An address built at run time or a
 framework calling home is not seen here: only a network capture shows it. Exit 1 on a refusal. Python 3.9+.
 """
@@ -19,7 +19,9 @@ import fnmatch
 import hashlib
 import json
 import re
+import struct
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -69,17 +71,48 @@ def code(name, content):
     return name.endswith((".dex", ".so")) or content[:4] in MACH_O
 
 
+def map_version(mwm):
+    """YYMMDD written inside a map, as MwmVersion::GetVersion reads it; None for what is not a map."""
+    def number(at):
+        value = shift = 0
+        while True:
+            value |= (mwm[at] & 127) << shift
+            at, shift = at + 1, shift + 7
+            if mwm[at - 1] < 128:
+                return value, at
+
+    try:
+        count, at = number(struct.unpack_from("<Q", mwm)[0])
+        for _ in range(count):
+            size, at = number(at)
+            tag, at = mwm[at:at + size], at + size
+            offset, at = number(at)
+            _, at = number(at)
+            if tag == b"version" and mwm[offset:offset + 4] == b"MWM\0":
+                _, seconds = number(offset + 4)  # the format comes first
+                return int(time.strftime("%y%m%d", time.gmtime(number(seconds)[0])))
+    except (IndexError, struct.error):
+        pass
+    return None
+
+
 def catalogue(package, files):
     """What the lists of maps and of terrain promise that this package does not hold."""
     wrong = []
     if "twm_grid.json" in files and json.loads(package.read(files["twm_grid.json"])).get("blocks"):
         wrong.append("twm_grid.json offers the terrain of Organic Maps")
     if "countries.json" in files:
-        top = {c["id"]: c.get("s") for c in json.loads(package.read(files["countries.json"]))["g"]}
+        listed = json.loads(package.read(files["countries.json"]))
+        top = {c["id"]: c.get("s") for c in listed["g"]}
         for world in WORLD:
-            name = files.get(world + ".mwm")
-            if name and top.get(world) != len(package.read(name)):
+            content = package.read(files[world + ".mwm"]) if world + ".mwm" in files else None
+            if content is None:
+                continue
+            if top.get(world) != len(content):
                 wrong.append("countries.json describes another %s.mwm" % world)
+            version = map_version(content)
+            if version not in (None, listed["v"]):
+                wrong.append("%s.mwm is of %d, countries.json of %d: the app would offer an update at once" % (world, version, listed["v"]))
     return wrong
 
 

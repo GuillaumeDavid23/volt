@@ -16,6 +16,7 @@ on:
       - libs/**
       - xcode/**
       - tools/volt/compare_model_traces.py
+      - tools/volt/independence/**
       - tools/volt/places/make_test_pack.py
       - tools/volt/xcode_sources_check.py
       - '!**/*.md'
@@ -41,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: python3 tools/volt/xcode_sources_check.py
+      - run: python3 tools/volt/independence/independence_check.py
 
   app:
     name: App (${{ matrix.name }})

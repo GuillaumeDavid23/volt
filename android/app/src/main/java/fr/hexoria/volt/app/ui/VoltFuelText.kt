@@ -67,6 +67,8 @@ object VoltFuelText {
         val doubts = listOfNotNull(
             ctx.getString(R.string.volt_trip_access_to_confirm).takeIf { stop.accessToConfirm },
             ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { stop.open == null },
+            ctx.getString(R.string.volt_fuel_card_pump).takeIf { stop.cardPump24h },
+            ctx.getString(R.string.volt_fuel_brand_unsure).takeIf { stop.brand != null && !stop.brandSure },
             ctx.getString(R.string.volt_fuel_toll_unknown).takeIf { stop.tollUnknown },
         )
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, stop), km)

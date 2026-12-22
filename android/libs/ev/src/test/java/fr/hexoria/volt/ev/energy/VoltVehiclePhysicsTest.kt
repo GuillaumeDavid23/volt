@@ -9,7 +9,7 @@ import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.TelemetrySource
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyFixtures.E208
-import fr.hexoria.volt.ev.energy.EnergyFixtures.boufflersHesdin
+import fr.hexoria.volt.ev.energy.EnergyFixtures.winterTownTrip
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,11 +53,11 @@ class VoltVehiclePhysicsTest {
     @Test
     fun theArrivalFollowsTheRouteAheadWithItsClimbsAndHeating() {
         start(obd(37.0, soh = 90.56))
-        val route = boufflersHesdin()
+        val route = winterTownTrip()
         VoltVehicle.routeAhead = fr.hexoria.volt.ev.RouteAheadSource { route.segmentsAhead(it) }
         val t = VoltVehicle.snapshot(route.lengthKm, 920.0, false, nowMs = 0L)
         val arrival = t.arrival as ArrivalEstimate.Ok
-        // About 7 points by physics since 4.5.3 (BoufflersHesdinScenarioTest), against 3 with the Alpha 3 model.
+        // About 7 points by physics since 4.5.3 (WinterTownTripTest), against 3 with the Alpha 3 model.
         assertEquals(30.0, arrival.socPercent, 0.7)
         assertEquals(fr.hexoria.volt.ev.energy.EnergyEngine.VERSION, VoltVehicle.estimator.engineVersion)
         val report = VoltVehicle.energyReport(route.segments, route.hasAltitudes, nowMs = 0L)!!
@@ -67,7 +67,7 @@ class VoltVehiclePhysicsTest {
 
     @Test
     fun aDegradedBatteryLosesMorePointsForTheSameTrip() {
-        val route = boufflersHesdin()
+        val route = winterTownTrip()
         start(obd(60.0, soh = 100.0))
         val fresh = VoltVehicle.arrivalSocPercent(route.lengthKm, 920.0, 0L)!!
         start(obd(60.0, soh = 80.0))

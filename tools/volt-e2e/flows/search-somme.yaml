@@ -28,11 +28,11 @@ tags: [e2e, maps]
 - runFlow:
     file: sub/search.yaml
     env:
-      QUERY: Boufflers
+      QUERY: Saint-Riquier
 - extendedWaitUntil:
     visible: Village
     timeout: 20000
-- takeScreenshot: search-boufflers
+- takeScreenshot: search-village
 - runFlow:
     file: sub/search.yaml
     env:

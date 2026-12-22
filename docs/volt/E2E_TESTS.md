@@ -118,13 +118,13 @@ L'APK x86_64 se construit et démarre sans modification. L'APK de debug x86_64 p
 
 Après le niveau 1, `e2e.sh` place la position à Amiens (`gps.sh`), active le mode avion et lance tous les flows sauf la voix, qui télécharge son modèle. Chaque flow repasse par `flows/sub/locate.yaml`, qui attend une position connue (une distance affichée dans les résultats).
 
-- `flows/search-somme.yaml` : adresse (« 16 rue Pasteur Le Crotoy »), rue d'Abbeville, village (Boufflers), supermarché à Amiens, boulangerie, borne de recharge avec sa fiche IRVE et « Real-time availability unknown ».
+- `flows/search-somme.yaml` : adresse (« 16 rue Pasteur Le Crotoy »), rue d'Abbeville, village (Saint-Riquier), supermarché à Amiens, boulangerie, borne de recharge avec sa fiche IRVE et « Real-time availability unknown ».
 - `flows/ev-plan.yaml` : batterie saisie à 12 %, itinéraire vers Abbeville, arrêt de recharge annoncé sur le trajet.
 - `flows/route.yaml`, `flows/places.yaml`, `flows/experimental.yaml`, `flows/menu.yaml`, `flows/obd-sim.yaml` : voir le tableau plus bas.
 
 ### Mesure du calcul d'itinéraire (`routing.sh`)
 
-Six itinéraires ouverts par lien `om://route`, trois fois chacun : urbains (Amiens gare → CHU, Abbeville gare → hôpital), ruraux et départementales (Abbeville → Boufflers, Boufflers → Amiens), autoroutes (Amiens → Abbeville par l'A16, Amiens → Péronne par l'A29). Le script lit `Route found, elapsed seconds` dans le journal du moteur, écrit `routing-bench.tsv` et compare la médiane (premier passage exclu) à `routing-baseline.tsv`. Au-delà de 1,5 fois la référence, il signale un `WARN` sans faire échouer la suite : l'émulateur partage la machine et ses temps varient. `--runs N`, `VOLT_SKIP_BENCH=1`.
+Six itinéraires ouverts par lien `om://route`, trois fois chacun : urbains (Amiens gare → CHU, Abbeville gare → hôpital), ruraux et départementales (Abbeville → Crécy-en-Ponthieu, Crécy-en-Ponthieu → Amiens), autoroutes (Amiens → Abbeville par l'A16, Amiens → Péronne par l'A29). Le script lit `Route found, elapsed seconds` dans le journal du moteur, écrit `routing-bench.tsv` et compare la médiane (premier passage exclu) à `routing-baseline.tsv`. Au-delà de 1,5 fois la référence, il signale un `WARN` sans faire échouer la suite : l'émulateur partage la machine et ses temps varient. `--runs N`, `VOLT_SKIP_BENCH=1`.
 
 Référence du 16/12/2026 (émulateur x86-64 de Guigui-pc, APK de debug) : de 0,8 s (4 km en ville) à 3 s (60 km par l'A29). Ce sont des temps d'émulateur, pas de téléphone ; ils servent à comparer deux versions du moteur sur la même machine.
 

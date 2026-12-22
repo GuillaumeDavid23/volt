@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Departure error split of energy_decomposition.py on a synthetic trip shaped like trip 2 of 20/12."""
+"""Departure error split of energy_decomposition.py on a synthetic trip shaped like a real one."""
 import os
 import sys
 import unittest

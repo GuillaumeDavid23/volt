@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Boufflers → Amiens (Alpha 3 road test, e-208): the plan was made on the 75 km route without stops, the router built
+ * Rural start → Amiens (Alpha 3 road test, e-208): the plan was made on the 75 km route without stops, the router built
  * a 63 km route through the charger, and the check showed a stop arriving 29 %, leaving 29 %, 0 kWh, 0 €.
  * Synthetic routes of those lengths; the departure level is chosen so the long one needs a charge and the short one
  * does not.

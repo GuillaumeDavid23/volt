@@ -8,7 +8,7 @@ import org.junit.Test
 class EnergyLabViewsTest {
     @Test
     fun theViewCarriesTheReportFiguresUnchanged() {
-        val segments = EnergyFixtures.boufflersHesdin().segments
+        val segments = EnergyFixtures.winterTownTrip().segments
         val prediction = EnergyPrediction.of(EnergyFixtures.at(3.0, cabinCold = true), segments, false)!!
         val inTrip = InTripEstimate(30.5, 28.0, 1.2, 1.1, 0.9, fromMeter = true, belowReserve = false)
         val report = EnergyReport.of(0L, prediction, 37.0, SocSource.OBD2, 0.419, inTrip)

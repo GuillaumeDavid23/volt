@@ -1,6 +1,6 @@
 package fr.hexoria.volt.ev.energy
 
-import fr.hexoria.volt.ev.energy.EnergyFixtures.boufflersHesdin
+import fr.hexoria.volt.ev.energy.EnergyFixtures.winterTownTrip
 import fr.hexoria.volt.ev.energy.EnergyFixtures.straight
 import java.time.Instant
 import org.junit.Assert.assertEquals
@@ -79,7 +79,7 @@ class WeatherTest {
 
     @Test
     fun aFewSamplesAlongTheRouteNeverOnePerSegment() {
-        val short = RouteWeatherPlan.samples(boufflersHesdin().segments, 0L)
+        val short = RouteWeatherPlan.samples(winterTownTrip().segments, 0L)
         assertTrue(short.size in 1..2)
         val long = straight(700, 110.0)
         val samples = RouteWeatherPlan.samples(long.segments, 0L)
@@ -99,7 +99,7 @@ class WeatherTest {
 
     @Test
     fun withoutForecastTheEnvironmentSaysItUsesADefault() {
-        val segment = boufflersHesdin().segments.first()
+        val segment = winterTownTrip().segments.first()
         val (c, source) = EnergyEnvironment(departureMs = 0L).resolve(segment, fr.hexoria.volt.ev.TripConditions())
         assertEquals(WeatherSource.SEASONAL_DEFAULT, source)
         assertTrue(c.outsideTempC < 5)

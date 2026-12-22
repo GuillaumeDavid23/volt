@@ -5,8 +5,9 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * The permanent corpus of real trips (`energy-replay/`, format in its README): each trip is replayed and judged on four
- * figures kept apart, since improving one may spoil another.
+ * The permanent corpus (`energy-replay/`, format in its README), made from real trips but driven on a made-up road: each
+ * trip is replayed and judged on four figures kept apart, since improving one may spoil another. The real trips are
+ * replayed the same way by [PrivateBenchTest], outside the repository.
  */
 internal object EnergyCorpus {
     class Row(val s: Double, val remaining: Double, val level: Double, val meter: Double, val newRoute: Boolean)
@@ -29,13 +30,16 @@ internal object EnergyCorpus {
     /** What the car gives: [step] rounds the level down as a coarser gauge would show it (0: as read). */
     class Reading(val step: Double = 0.0, val meter: Boolean = false, val gauge: GaugeBehaviour = GaugeBehaviour())
 
-    fun trips(): List<Trip> = text("index.csv").map { (name, vehicle, kwhPerPoint) ->
+    fun trips(): List<Trip> = trips(::text)
+
+    /** [text] gives the lines of a file of the corpus, its header left out: the public one, or a private folder. */
+    fun trips(text: (String) -> List<List<String>>): List<Trip> = text("index.csv").map { c ->
         Trip(
-            name,
-            vehicle,
-            kwhPerPoint.toDouble(),
-            text("trip-$name.csv").map { c ->
-                Row(c[0].toDouble(), c[1].toDouble(), c[2].toDouble(), c[3].toDouble(), c[4] == "1")
+            c[0],
+            c[1],
+            c[2].toDouble(),
+            text("trip-${c[0]}.csv").map { r ->
+                Row(r[0].toDouble(), r[1].toDouble(), r[2].toDouble(), r[3].toDouble(), r[4] == "1")
             },
         )
     }
@@ -84,6 +88,13 @@ internal object EnergyCorpus {
             steady.steady(now.centralArrivalSocPercent, now.prudentArrivalSocPercent).first
         }
     }
+
+    /** A car read to the hundredth, one that shows whole points, and one whose energy is also counted. */
+    val READINGS = mapOf(
+        "fine" to Reading(),
+        "whole" to Reading(step = 1.0),
+        "whole+meter" to Reading(step = 1.0, meter = true),
+    )
 
     private const val EXTRA = 1.25
 }

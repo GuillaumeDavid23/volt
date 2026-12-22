@@ -4,7 +4,7 @@ Date : 18/12/2026. Code de référence : candidate Alpha 4.5, branche `origin/cl
 
 ## 1. Méthode
 
-1. **Documents du dépôt** lus sur la branche : `docs/volt/ROADMAP.md`, `CHANGELOG_ALPHA3.md`, `CHANGELOG_ALPHA4.md`, `CHANGELOG.md` (racine), `releases/RELEASES.json`, `releases/*.md`, `ENERGY_MODEL.md`, `OBD2.md`, `OBD2_COMPATIBILITY.md`, `ANDROID_AUTO.md`, `TEST_TELEMETRY.md`, `VEHICLE_CATALOG.md`, `PLAY_INTERNAL_TEST_PREP.md`, `USER_FEEDBACK.md`, `ROAD_TEST_17DEC.md`, `reviews/ALPHA2_FIELD_FEEDBACK.md`, `reviews/ALPHA4_ANDROID_AUTO.md`, `reviews/ALPHA4_OBD2_EXPORTS_16-18.md`, `reviews/ALPHA45_ENERGY_COLORING.md`, et l'audit Play `/mnt/project-files/audit-play/AUDIT_CONFIDENTIALITE_PLAY.md`.
+1. **Documents du dépôt** lus sur la branche : `docs/volt/ROADMAP.md`, `CHANGELOG_ALPHA3.md`, `CHANGELOG_ALPHA4.md`, `CHANGELOG.md` (racine), `releases/RELEASES.json`, `releases/*.md`, `ENERGY_MODEL.md`, `OBD2.md`, `OBD2_COMPATIBILITY.md`, `ANDROID_AUTO.md`, `TEST_TELEMETRY.md`, `VEHICLE_CATALOG.md`, `PLAY_INTERNAL_TEST_PREP.md`, `USER_FEEDBACK.md`, `ROAD_TEST_17DEC.md`, `reviews/ALPHA2_FIELD_FEEDBACK.md`, `reviews/ALPHA4_ANDROID_AUTO.md`, `reviews/ALPHA4_OBD2_EXPORTS.md`, `reviews/ALPHA45_ENERGY_COLORING.md`, et l'audit Play `/mnt/project-files/audit-play/AUDIT_CONFIDENTIALITE_PLAY.md`.
 2. **Contrôle dans le code** des affirmations reprises sur le site : valeurs par défaut des réglages (`getBoolean(…, défaut)` et classes de préférences), permissions du manifeste, règles de sauvegarde Android, catalogue embarqué (comptage du JSON), facteurs du moteur énergétique (`PhysicsEnergyModel.kt`, `VehicleEnergyParams.kt`), niveaux OBD2 (`ObdCompatibility.kt`, `ObdVehicleProfile.kt`), drapeau de télémétrie (`app/build.gradle`).
 3. **Règle de statut** :
    - `teste-reel` seulement si un document écrit atteste un usage sur le téléphone de test ou dans la voiture. Le détail dit ce qui a été vu, y compris les défauts ;
@@ -27,7 +27,7 @@ Source détaillée et preuves : `website/src/content/data/features.json` (champ 
 | Recherche | Utilisée ; défauts FB-009, FB-010, FB-024 ; corrections non revérifiées | `USER_FEEDBACK.md` |
 | Base des bornes et sa mise à jour | 9 essais réussis sur le S26 Ultra le 15/12 | `ROADMAP.md` Phase 3, `IRVE_REVIEW_REPORT.md` |
 | Consignes vocales (voix système) | Utilisées en essai ; annonces de rond-point en trop | `ALPHA2_FIELD_FEEDBACK.md` FB-026 |
-| Lecture OBD2 sur e-208 2020 | Session réelle du 17/12, Vgate iCar Pro en Bluetooth classique, 684 échanges, niveau comparé une fois au tableau de bord ; validation à 3 niveaux non faite ; décodeur v2 jamais connecté à la voiture | `reviews/ALPHA4_OBD2_EXPORTS_16-18.md` |
+| Lecture OBD2 sur e-208 2020 | Session réelle du 17/12, Vgate iCar Pro en Bluetooth classique, 684 échanges, niveau comparé une fois au tableau de bord ; validation à 3 niveaux non faite ; décodeur v2 jamais connecté à la voiture | `reviews/ALPHA4_OBD2_EXPORTS.md` |
 
 ### Présent dans la version de test, non validé en réel (`test-prive`)
 

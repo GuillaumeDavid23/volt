@@ -155,7 +155,7 @@ Rejeu 44ed4b43 : bouton correct (Ville-le-Marclet, A16), mais l'arrêt planifié
 et le plan retombait à 0 arrêt. Corrigé en 1925867b : un arrêt planifié sur une étape du conducteur s'y fait. Même
 commit : « Reprendre » relance le guidage dès que le trajet est prêt (il rouvrait la préparation). Rejeu en attente.
 
-Péages sur Boufflers → Royan : 11 gares lues (Roumois, Maresché, Tours, Chambray, Saintes), toutes non reconnues. C'est
+Péages sur départ rural → Royan : 11 gares lues (Roumois, Maresché, Tours, Chambray, Saintes), toutes non reconnues. C'est
 attendu : l'A28 et l'A10 sont exploitées par ALIS, Cofiroute et ASF, dont les grilles ne sont pas embarquées (seules
 APRR et AREA le sont). La fiche le dit désormais. Les gares en double (deux nœuds de carte pour une gare) étaient lues
 comme une entrée et une sortie : dédoublonnées, et « Péage du », « Péage d' » reconnus comme préfixes.

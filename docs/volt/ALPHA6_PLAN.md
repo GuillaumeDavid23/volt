@@ -49,7 +49,7 @@ mesurés. Retour arrière vers 261110 = publier une version plus récente (26122
 identifiant, reprise, fichier abîmé, suppression, redirection CDN sans fuite d'identifiant ; recherche (la ligne touchée
 ouvre son lieu) ; import de packs (même date refusée, abîmé refusé) ; accès réel des bornes (Lille 24/24, Paris 13/13,
 A16 3/3, A1 15/21, Royan avec « Accès à confirmer ») ; plantages Annecy et Royan corrigés.
-**Sur téléphone/voiture** : trajets du 22/12 Boufflers → Abbeville et Abbeville → Le Ponchel (S26, e-208, OBD2, AA) ;
+**Sur téléphone/voiture** : trajets réels (S26, e-208, OBD2, AA) ;
 routage naturel apprécié par Guillaume ; énergie : arrivée réelle 40,8 % pour 40,9 % prévus, mais estimation montée à
 44,1 % en route (voir §4).
 
@@ -166,10 +166,9 @@ français n'attendent ni l'Europe ni le relief.
 | Premier démarrage (5 écrans : profil, véhicule, cartes, testeurs, prêt ; reprise après fermeture ; clair/sombre ; Android et iOS) | Application (pilote, écrans) + Testeurs (profil, identifiants `user_id`/`installation_id`/`vehicle_id`/`trip_id`/`session_id`, consentement distinct, suppression authentifiée) + Énergie (catalogue véhicules, étude API immatriculation) + Cartes (régions voisines) + iPhone | maquettes https://claude.ai/artifact/GPa8Eo1Zcr5WUfobuo1Bze ; étapes communes `ev/onboarding/FirstRun.kt` (675bbb9a) ; profil `ev/testers` + `IDENTITY.md` (6xsel4) ; ne retarde pas le premier test interne |
 | Bison Futé B et C exploités (relais VPS, fichier national normalisé sans position, carte, itinéraire, AA, iOS ; trafic en parallèle sans changer le guidage, puis routage dynamique après essais) | Application (inventaire, relais, surveillance, lecture `libs/ev`) + Cartes (graphe, calcul parallèle, comparaison en direct) + Carte (couche) + AA + iPhone + Énergie | inventaire réel en cours sur le PC ; aucune archive d'événement (licence), attribution producteur + heure, règles anti-détour de traffic.md ; identifiants seulement sur le PC (DPAPI) et, avec accord, sur le VPS |
 
-## 4. Télémétrie des essais du 22/12 (transmise au chantier batterie)
+## 4. Télémétrie des essais réels (transmise au chantier batterie)
 
-Exports privés `/mnt/project-files/alpha6/telemetrie-essais-22dec/` (traces GPS : jamais dans le dépôt). Boufflers →
-Abbeville : 52,3 → 40,8 % mesurés OBD2, 25,9 km, 36 min, prévu au départ 40,9 %. L'arrivée affichée monte à 44,1 % à
+Exports privés, hors du dépôt. Un trajet d'une demi-heure : arrivée réelle 40,8 %, prévu au départ 40,9 %. L'arrivée affichée monte à 44,1 % à
 5,8 min (rapport en trajet 0,75 : 0,30 kWh observés contre 0,58 prévus, 23,2 km restants), revient à 41-42 % vers 9 min.
 Le rapport en trajet est appliqué tôt, sur peu de kilomètres : cela va dans le sens de l'hypothèse de Guillaume (début
 sur routes à 80 km/h extrapolé), à confirmer par le chantier batterie avant tout correctif.

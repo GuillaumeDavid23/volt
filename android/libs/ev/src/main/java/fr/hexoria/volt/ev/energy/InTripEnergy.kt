@@ -395,7 +395,7 @@ class InTripEnergy(
 
         /**
          * The meter is used only when its sampling uncertainty is under 10 % of what it counted (plus a small floor
-         * at the start): at the 20 s period of the Alpha 4 e-208 profile it was about 15 % (19/12/2026 trip).
+         * at the start): at the 20 s period of the Alpha 4 e-208 profile it was about 15 %.
          */
         const val MAX_METER_SIGMA_SHARE = 0.10
         const val METER_SIGMA_FLOOR_KWH = 0.05

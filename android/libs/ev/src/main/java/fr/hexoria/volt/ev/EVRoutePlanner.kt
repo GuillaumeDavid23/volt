@@ -34,7 +34,7 @@ data class PlannerPreferences(
     val stopOverheadS: Double = 5 * 60.0,
     /**
      * Perceived cost of one more stop, used to choose between plans but never added to the trip duration: a driver
-     * prefers four stops to five even when five are about ten minutes faster (Boufflers to Royan, e-208: +11 min).
+     * prefers four stops to five even when five are about ten minutes faster (Rural start to Royan, e-208: +11 min).
      */
     val extraStopPenaltyS: Double = 20 * 60.0,
     val detourSpeedKmh: Double = 50.0,
@@ -295,7 +295,7 @@ class EVRoutePlanner(private val profile: VehicleProfile, private val estimator:
     }
 
     /**
-     * A last stop that only adds a few points to keep the full arrival margin (Boufflers to Abbeville from 20 %:
+     * A last stop that only adds a few points to keep the full arrival margin (Rural start to Abbeville from 20 %:
      * 15 to 16 % two kilometres before arriving) is not worth stopping: it is dropped when the car still arrives
      * with the margin required at a charger. Within [TOP_UP_NEAR_ARRIVAL_KM] of the destination, the plan says both
      * outcomes ([ChargePlan.topUp]) and the driver may keep it; a strict reserve always keeps it.

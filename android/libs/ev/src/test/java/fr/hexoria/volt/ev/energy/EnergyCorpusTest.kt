@@ -10,18 +10,12 @@ import org.junit.Test
  * trades one for another on purpose, the new reference is printed by the failure and goes with that change.
  */
 class EnergyCorpusTest {
-    private val readings = mapOf(
-        "fine" to EnergyCorpus.Reading(),
-        "whole" to EnergyCorpus.Reading(step = 1.0),
-        "whole+meter" to EnergyCorpus.Reading(step = 1.0, meter = true),
-    )
-
     private fun current() = EnergyCorpus.trips().flatMap { trip ->
-        readings.map { (name, reading) -> Triple(trip.name, name, EnergyCorpus.scores(trip, reading)) }
+        EnergyCorpus.READINGS.map { (name, reading) -> Triple(trip.name, name, EnergyCorpus.scores(trip, reading)) }
     }
 
     @Test
-    fun noRealTripGetsWorse() {
+    fun noTripGetsWorse() {
         val reference = EnergyCorpus.text("reference.csv").associate { c ->
             (c[0] to c[1]) to EnergyCorpus.Scores(c[2].toDouble(), c[3].toDouble(), c[4].toDouble(), c[5].toDouble())
         }
@@ -38,10 +32,15 @@ class EnergyCorpusTest {
         }
     }
 
-    /** A steady display never hides a real loss of range: at half way most of what is burnt already shows. */
+    /**
+     * A steady display never hides a real loss of range: at half way most of what is burnt already shows. Under 2 kWh
+     * that loss is half a point, less than what the display keeps still on purpose ([SteadyArrival]).
+     */
     @Test
     fun aRealExtraConsumptionShowsOnEveryTrip() {
-        current().forEach { (trip, reading, s) -> assertTrue("$trip $reading ${s.detection}", s.detection > 0.4) }
+        val long = EnergyCorpus.trips().filter { it.rows.first().remaining >= 2 }.map { it.name }
+        assertEquals(4, long.size)
+        current().filter { it.first in long }.forEach { (trip, reading, s) -> assertTrue("$trip $reading ${s.detection}", s.detection > 0.4) }
     }
 
     /** The doubt on an unknown car, and what the trips of this one teach, must both keep the trips right. */
@@ -65,10 +64,31 @@ class EnergyCorpusTest {
         // Trip a is too short to judge a gauge.
         assertEquals(4, learned.size)
         assertTrue(learned.all { it.hiddenPoints in 0.5..1.5 })
-        assertEquals(1.08, learned.fold(GaugeBehaviour()) { known, trip -> known.plus(trip) }.lagPoints, 0.01)
+        assertEquals(1.0, learned.fold(GaugeBehaviour()) { known, trip -> known.plus(trip) }.lagPoints, 0.05)
+    }
+
+    /** The repository is public: a real series would print the road it was driven on (`public_trip.py` makes these). */
+    @Test
+    fun everyTripFollowsTheSameMadeUpRoad() {
+        val shares = EnergyCorpus.trips().map { trip ->
+            val first = trip.rows.first()
+            assertEquals(0.0, first.level % LEVEL_STEP, 0.0)
+            assertEquals(0.0, trip.rows.last().s % DURATION_STEP_S, 0.0)
+            // Route changes left out, every trip has used the same share of its energy at the same share of its time.
+            val used = trip.rows.zipWithNext { a, b -> if (b.newRoute) null else a.remaining - b.remaining }
+            val total = used.filterNotNull().sum()
+            List(TENTHS) { k -> used.take(used.size * k / TENTHS).filterNotNull().sum() / total }
+        }
+        shares.forEach { trip ->
+            trip.zip(shares.first()).forEach { (a, b) -> assertEquals(b, a, SAME_ROAD) }
+        }
     }
 
     private companion object {
+        const val LEVEL_STEP = 10.0
+        const val DURATION_STEP_S = 300.0
+        const val TENTHS = 10
+        const val SAME_ROAD = 0.03
         const val TOLERANCE = 0.1
         const val STABILITY_TOLERANCE = 0.5
     }

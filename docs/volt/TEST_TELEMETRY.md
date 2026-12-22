@@ -195,3 +195,13 @@ des accès, ne lit rien, et est refusé si la demande est passée par le proxy p
 
 `phone_model` n'arrivait jamais au serveur : « phone » fait partie des mots refusés par le filtre des champs.
 L'application envoie désormais `device_model` et `device_battery_pct`.
+
+### Alpha 6 (22/12, développé et testé automatiquement, non déployé)
+- `trip_start` porte la version des cartes (`map_version`), l'affichage sur l'écran de la voiture (`car_screen`) et la
+  présence d'un boîtier OBD2 (`obd_paired`, niveau énergie).
+- Chaque trajet a une nature de preuve : `measured` (OBD2), `confirmed` (batterie saisie par le conducteur), `estimated`,
+  `simulated` ou `unknown`. Seuls les trajets mesurés entrent dans la précision de la batterie ; une batterie saisie n'est
+  plus comptée comme mesurée, ni prise pour une recharge.
+- `/v1/analysis/health?group=version_code|phone_model|vehicle_profile` : plantages, blocages, fluidité, anomalies
+  graphiques, pertes OBD2, par version, téléphone ou véhicule. `prediction-errors` se regroupe aussi par `evidence`.
+- La télémétrie existe dans la version de test Google Play, éteinte tant que le testeur n'a rien choisi.

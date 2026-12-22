@@ -1,26 +1,37 @@
-# Programme de testeurs privés (Alpha 5.1)
+# Programme de testeurs privés (Alpha 6)
 
 Demandé par Guillaume le 22/12/2026. **État : prototype complet sur branche, rien de déployé, rien d'essayé sur un
 téléphone, en voiture ou dans Android Auto, aucune invitation envoyée.** L'APK Alpha 5 en cours d'essai n'est pas
 modifiée.
 
+## 0. Ce que l'Alpha 6 change (22/12)
+
+- **Les proches passent par le test interne de Google Play**, plus par une APK : [PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md).
+  Variante `googlePlaytest`, identifiant `fr.hexoria.volt`, non débogable, mises à jour par Play. L'APK privée reste
+  l'outil de développement de Guillaume. **K1 ne bloque donc plus les invitations.**
+- **Rien d'obligatoire** : VoltNav s'ouvre aussi « sans invitation », et le prénom est facultatif. Sans invitation, les
+  cartes détaillées ne se téléchargent pas, car elles viennent du serveur privé.
+- La page d'invitation distingue Android et iPhone. Le lien TestFlight reste vide tant qu'il n'existe pas : la page le
+  dit et n'invente pas de lien.
+- Une version défectueuse est signalée dans l'application ; Play, et lui seul, arrête sa distribution.
+
 ## 1. En bref
 
-Un testeur reçoit un lien, un QR code ou un code de 12 caractères. Il installe l'APK, donne un prénom ou un pseudonyme,
-choisit ce qu'il partage (rien par défaut), puis conduit. Aucun mot de passe. Chaque téléphone a son propre accès, que
+Un testeur reçoit un lien, un QR code ou un code de 12 caractères. Il installe VoltNav depuis Google Play, donne un
+pseudonyme s'il le veut, choisit ce qu'il partage (rien par défaut), puis conduit. Aucun mot de passe. Chaque téléphone a son propre accès, que
 l'on peut couper seul.
 
 | Brique | Choix | Pourquoi |
 |---|---|---|
 | Service `voltnav-testers` | Python standard + SQLite, conteneur séparé (`tools/volt/testers`) | Mêmes outils que la télémétrie, aucune dépendance, aucun abonnement |
 | Télémétrie | Service existant, base séparée, niveaux imposés aussi par le serveur | Le service des testeurs connaît les personnes, jamais les trajets ; la télémétrie connaît des mesures, jamais un nom |
-| Mises à jour | Manifeste signé existant ([UPDATES.md](UPDATES.md)) | Le serveur peut seulement **retenir** une version ; seule la signature faite sur le PC l'autorise |
+| Mises à jour | Google Play pour les proches ; pour le canal privé, manifeste signé existant ([UPDATES.md](UPDATES.md)) | Le serveur peut seulement **retenir** une version ; seule la signature faite sur le PC l'autorise |
 | Accès aux fichiers | `forward_auth` de Caddy à la place du mot de passe commun | L'application envoie déjà le même en-tête, rien à changer pour elle |
-| Application | Écran « Programme de testeurs », builds debug seulement | Les variantes publiques n'en contiennent aucun composant (contrôle `volt-public-apk-check.gradle`) |
+| Application | Écran « Programme de testeurs », `googlePlaytest` et debug | `googleRelease` n'en contiennent aucun composant (contrôle `volt-public-apk-check.gradle`) |
 | Site | `/testeurs` (publique), `/invitation`, `/testeurs-confidentialite` | Pages statiques du site existant |
 
 ```
-Invitation#CODE ──► page /invitation ──► APK (billet valable 1 h)
+Invitation#CODE ──► page /invitation ──► Google Play (ou APK privée, billet valable 1 h)
                          │
 Application ── code ──► voltnav-testers ── crée un appareil ──► voltnav-telemetry
      │                      ▲    │ forward_auth
@@ -36,8 +47,7 @@ Application ── code ──► voltnav-testers ── crée un appareil ─�
 - Le code est après le `#` du lien : le navigateur ne l'envoie pas en ouvrant la page, il n'est dans aucun journal.
 - Réglables : durée (1 à 365 jours, 30 par défaut), nombre d'utilisations (2 par défaut : installation, puis
   réinstallation), groupe, canal. Une invitation se révoque sans couper les téléphones déjà inscrits.
-- **Lien perdu pendant l'installation de l'APK** : c'est le cas normal, Android ne transmet rien à une APK installée à la
-  main. La page garde donc trois chemins : le bouton « Ouvrir VoltNav », rouvrir le lien, ou recopier le code.
+- **Lien perdu pendant l'installation** : c'est le cas normal, l'application ne reçoit pas le lien de la page. La page garde donc trois chemins : le bouton « Ouvrir VoltNav », rouvrir le lien, ou recopier le code.
 - Réinstallation : le même code tant qu'il lui reste une utilisation. Changement de téléphone : l'ancien affiche un code
   valable 15 minutes, et son accès est coupé quand le nouveau s'en sert. Téléphone perdu : « Nouveau téléphone » dans le
   back-office, puis révocation de l'ancien.
@@ -80,7 +90,9 @@ non retenu pour cette version ; le clavier vocal du téléphone rend déjà le s
 
 ## 5. Versions
 
-Canaux `dev` (développement), `alpha` (alpha privée), `beta`. Une version enregistrée arrive **suspendue**. Le back-office
+Canal `play` (test interne Google Play) pour les proches : le back-office suit la version et la signale comme défectueuse,
+Play la distribue et la suspend. Il ne se mélange jamais aux canaux privés : `dev` (développement), `alpha`, `beta`. Dans
+ceux-ci : Une version enregistrée arrive **suspendue**. Le back-office
 l'ouvre par groupes puis par pourcentage, la suspend ou la retire. Un téléphone qui l'a déjà téléchargée ne l'installera
 pas si elle est retenue à sa prochaine synchronisation. Une version défectueuse se corrige par une version plus haute :
 Android refuse de revenir en arrière. Vérification automatique, Wi-Fi par défaut, notes lisibles, confirmation Android,
@@ -105,7 +117,8 @@ Fait à ce jour : la reprise des secrets en clair est testée en JVM. Le reste n
 ## 6. Back-office
 
 `https://volt.hexoria.fr/testeurs/admin/` : vue d'ensemble, testeurs et invitations, signalements, versions, anomalies,
-énergie par véhicule, missions, journal des actions. Il n'y a **aucune carte** ni aucun suivi d'une personne : les chiffres
+appareils (téléphone, version, véhicule), énergie par véhicule, missions, journal des actions. Une valeur de batterie est
+toujours étiquetée **mesurée** (OBD2), **confirmée** (par le conducteur) ou **estimée** ; un trajet simulé ne compte pas. Il n'y a **aucune carte** ni aucun suivi d'une personne : les chiffres
 de télémétrie n'arrivent que cumulés. Une comparaison de versions ne s'affiche qu'à partir d'un nombre minimal de
 sessions ; en dessous, la page le dit. L'export technique ne contient ni nom, ni commentaire, ni position.
 
@@ -117,11 +130,11 @@ Connexion : mot de passe de 14 caractères au moins (scrypt), code à usage uniq
 
 | Constat | Gravité | Réponse |
 |---|---|---|
-| Toutes les APK livrées sont signées par K0, une clé publique : n'importe qui peut fabriquer une fausse mise à jour acceptée par Android | **Bloquant** avant tout proche | Bascule K1 ([UPDATES_KEYS.md](UPDATES_KEYS.md)) |
+| Toutes les APK livrées sont signées par K0, une clé publique : n'importe qui peut fabriquer une fausse mise à jour acceptée par Android | **Bloquant** pour donner cette APK à un proche | Les proches passent par Play ; bascule K1 pour l'app de développement ([UPDATES_KEYS.md](UPDATES_KEYS.md)) |
 | `/updates`, `/maps`, `/packs` partagent un mot de passe : le retirer à un testeur le retire à tous | Forte | Un accès par téléphone (`forward_auth`) |
 | Le lien `inscription-mises-a-jour` contient un mot de passe réutilisable sans fin | Forte | Remplacé par l'invitation ; à ne plus utiliser |
 | Accès et jeton de télémétrie en clair dans les préférences | Moyenne | Chiffrés par une clé du Keystore Android (`SecretBox`) |
-| L'APK distribuée est une variante debug : avec le téléphone déverrouillé et le débogage USB actif, ses données sont lisibles | Moyenne | À trancher : variante privée non débogable, proposée pour la suite |
+| L'APK distribuée est une variante debug : avec le téléphone déverrouillé et le débogage USB actif, ses données sont lisibles | Moyenne | Réglé pour les proches (`googlePlaytest`) ; reste vrai sur le téléphone de développement |
 | `phone_model` et `phone_battery_pct` refusés en silence par le filtre | Faible | Renommés |
 
 ### Principes
@@ -169,8 +182,10 @@ Avant de commencer, relevé du VPS en lecture seule, à lancer par Guillaume (le
 nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/voltnav* 2>/dev/null
 ```
 
-1. **Clé K1** : secrets recopiés hors du PC, version pont installée sur le S26, contrôle du §5.
-2. **Android 2027** : la [vérification des développeurs](https://developer.android.com/blog/posts/android-developer-verification-2027)
+1. **Google Play** : compte, clé d'envoi, premier bundle, essai de Guillaume seul
+   ([PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md) §6 et §7). Renseigner `PLAY_TEST_URL` dans `.env`. La bascule K1
+   se fait à part, sur le seul téléphone de Guillaume, avec les contrôles du §5.
+2. **Android 2027** (application de développement seulement, Play enregistre lui-même la sienne) : la [vérification des développeurs](https://developer.android.com/blog/posts/android-developer-verification-2027)
    s'étend au monde entier à partir de janvier 2027, progressivement. Le compte gratuit
    [à diffusion limitée](https://support.google.com/android-developer-console/answer/16561738) couvre 50 appareils ;
    au-delà, compte complet (25 $ une fois). Enregistrer `fr.hexoria.volt.debug` avec le certificat K1.
@@ -188,7 +203,7 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
    puis importer `voltnav-testers.inc`, `caddy validate`, `caddy reload`. Le mot de passe commun marche toujours.
 5. **Essai avec un seul téléphone** : invitation, inscription, partage, signalement, révocation, effacement.
 6. **Serveur, étape 2** : `voltnav-private-files.inc` à la place de `basic_auth`. Contrôler `/updates`, `/maps`, `/packs`.
-7. **Publication** : manifeste signé sur le PC, `manage.py release`, ouverture au groupe `famille`, puis aux autres.
+7. **Publication** : envoi du bundle dans le test interne, puis `manage.py release` avec le canal `play`.
 8. **Premières invitations** : 2 ou 3 personnes pendant une semaine, puis 10.
 
 **Retour arrière** : remettre le bloc `basic_auth` et recharger Caddy (étape 6) ; retirer l'import et arrêter

@@ -27,5 +27,5 @@ Un niveau estimé par VoltNav, une donnée absente, un plein en route ou moins d
 
 ## Limites
 
-- Le service qui prête les trajets n'est pas déployé : la voie `--api` n'est vérifiée que par des tests.
+- Le service qui prête les trajets (`tools/volt/telemetry/corpus.py`) n'est pas déployé : la voie `--api` n'est vérifiée que par des tests.
 - Côté carburant, aucun trajet réel n'a encore été rejoué.

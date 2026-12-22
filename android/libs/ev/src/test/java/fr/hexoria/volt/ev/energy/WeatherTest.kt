@@ -1,7 +1,7 @@
 package fr.hexoria.volt.ev.energy
 
-import fr.hexoria.volt.ev.energy.EnergyFixtures.winterTownTrip
 import fr.hexoria.volt.ev.energy.EnergyFixtures.straight
+import fr.hexoria.volt.ev.energy.EnergyFixtures.winterTownTrip
 import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

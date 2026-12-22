@@ -5,8 +5,8 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * The permanent corpus (`energy-replay/`, format in its README), made from real trips but driven on a made-up road: each
- * trip is replayed and judged on four figures kept apart, since improving one may spoil another. The real trips are
+ * The permanent corpus (`energy-replay/`, format in its README), made from real trips but driven on a made-up road:
+ * each trip is replayed and judged on four figures kept apart, since improving one may spoil another. The real trips are
  * replayed the same way by [PrivateBenchTest], outside the repository.
  */
 internal object EnergyCorpus {

@@ -40,7 +40,12 @@ class EnergyCorpusTest {
     fun aRealExtraConsumptionShowsOnEveryTrip() {
         val long = EnergyCorpus.trips().filter { it.rows.first().remaining >= 2 }.map { it.name }
         assertEquals(4, long.size)
-        current().filter { it.first in long }.forEach { (trip, reading, s) -> assertTrue("$trip $reading ${s.detection}", s.detection > 0.4) }
+        current().filter { it.first in long }.forEach { (trip, reading, s) ->
+            assertTrue(
+                "$trip $reading ${s.detection}",
+                s.detection > 0.4,
+            )
+        }
     }
 
     /** The doubt on an unknown car, and what the trips of this one teach, must both keep the trips right. */

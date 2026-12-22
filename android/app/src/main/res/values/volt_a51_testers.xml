@@ -28,7 +28,7 @@
   <string name="volt_testers_share_nav">Navigation quality</string>
   <string name="volt_testers_share_nav_text">Calculation times, recalculations, search duration and rank of the chosen result. Never the words you type nor your destinations.</string>
   <string name="volt_testers_share_energy">Energy and battery</string>
-  <string name="volt_testers_share_energy_text">Predicted and real battery, consumption, vehicle, altitude and OBD2 readings (read only), to improve the announced range. Without your position.</string>
+  <string name="volt_testers_share_energy_text">Predicted and real battery, consumption, vehicle, speed, altitude and OBD2 readings (read only), to improve the announced range. Without your position.</string>
   <string name="volt_testers_share_trace">Detailed traces of your trips</string>
   <string name="volt_testers_share_trace_text">Positions during guidance, to understand a route. Turn it on only if you want to help with this: it shows where you drive. The first and last 500 metres, and the surroundings of Home and Work, are hidden on the phone.</string>
   <string name="volt_testers_share_separate">Separate agreement</string>

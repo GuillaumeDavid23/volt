@@ -366,8 +366,6 @@ def allowedPermissions = [
     // Android Auto
     "name='androidx.car.app.NAVIGATION_TEMPLATES'",
     "name='androidx.car.app.ACCESS_SURFACE'",
-    // Volt: battery level and range reported by the car (Android Auto Help screen diagnostic)
-    "name='com.google.android.gms.permission.CAR_FUEL'",
     // storage
     "name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='22'",
     // internal permissions
@@ -382,10 +380,11 @@ def allowedPermissions = [
     ~/name='fr\.hexoria\.volt(\.web)?(\.debug|\.beta|\.profileable)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
 ]
 // Volt: private updates install the next test version themselves, and the car's Help screen can test the microphone
-// (debug builds only, refused in public APKs).
+// and show what the car reports (debug builds only, refused in public APKs).
 def debugOnlyPermissions = [
     "name='android.permission.REQUEST_INSTALL_PACKAGES'",
     "name='android.permission.RECORD_AUDIO'",
+    "name='com.google.android.gms.permission.CAR_FUEL'",
 ]
 registerCheckApkPermissionsTasks(project, allowedPermissions, debugOnlyPermissions)
 registerVoltPublicApkChecks(project)

@@ -154,7 +154,7 @@ Permissions de l'APK `googlePlaytest` (relues le 22/12 dans l'APK produite ; mê
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Bibliothèques AndroidX (JobIntentService, WorkManager) | Aucune |
 | `READ_EXTERNAL_STORAGE` (≤ API 22) | Amont, anciens appareils | Aucune |
 | `androidx.car.app.NAVIGATION_TEMPLATES`, `ACCESS_SURFACE` | Android Auto (catégorie NAVIGATION) | Opt-in Android Auto au premier envoi. Pas de revue en test interne. |
-| `com.google.android.gms.permission.CAR_FUEL` | Niveau de batterie rapporté par la voiture (diagnostic Android Auto) | Aucune |
+| `com.google.android.gms.permission.CAR_FUEL` | Absente (retirée le 22/12, après la relecture ci-dessus). Le diagnostic « Données fournies par la voiture » n'existe que dans la variante de développement ; `volt-public-apk-check.gradle` refuse une variante Play qui la contiendrait | Aucune |
 
 ## 6. Ce que Guillaume fait lui-même
 

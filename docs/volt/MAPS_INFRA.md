@@ -37,7 +37,7 @@ puis un catalogue qui pointe sur `v'`. Aucune mise à jour de l'app n'est néces
 | Besoin | Existe | Manque (qui) |
 |---|---|---|
 | Catalogue qui se met à jour | Catalogue signé lu par VoltDataManager ; `Storage::ApplyVerifiedCountries` (C++, commun) | les builds Play ne lisent aucun catalogue (`catalogUrl` vaut null hors debug) : lire `/play/catalog.json` (Application) |
-| Nouveaux pays sans nouvelle app | countries.json appliqué à chaud | **packed_polygons.bin téléchargé** : sur Android, `GetReader` cherche ce fichier d'abord dans l'APK (scope `rw`), et l'iPhone d'abord dans le dossier de l'app (`wrf`). Il faut le chercher partout d'abord dans le dossier de l'app, l'écrire avec countries.json, puis recharger CountryInfoGetter, au plus simple au prochain démarrage (Cartes : patch C++ commun dans libs/platform et libs/storage) |
+| Nouveaux pays sans nouvelle app | countries.json appliqué à chaud (Alpha 5) | **fait en patch** (gm7j0x a9d2a35c, `/mnt/project-files/maps-pilot/infra/0001-…patch`) : `Storage::StoreVerifiedCountriesWithBorders` écrit `packed_polygons-<v>.bin` puis countries.json dans le dossier de l'app, **pour le prochain démarrage seulement** (jamais pendant que l'app tourne : World, frontières et arbre en mémoire restent cohérents, iOS pouvant rester en veille plusieurs jours). Au démarrage, ces frontières ne sont lues qu'avec le countries.json stocké qui leur correspond, et seulement s'il est plus récent que celui de l'app (une app mise à jour depuis l'emporte). Test natif `StorageTest_StoreCountriesWithTheirBorders`. Reste : JNI et appel côté Android (Application), côté iOS (iPhone) |
 | Seulement le nécessaire | régions voisines (NearbyRegions, libs/ev) ; dialogue des cartes manquantes sur l'itinéraire | — |
 | Reprise | morceaux de 512 Ko en Range, `206` exigé ; iOS : téléchargements du système | un fichier n'est jamais remplacé à la même adresse (un dossier par version, ETag stable) : déjà le cas |
 | Intégrité, authenticité | BLAKE3 par carte ; manifeste signé vérifié par le VPS ; catalogue signé vérifié par l'app | vérifier le SHA-256 de packed_polygons.bin comme celui de countries.json (Application, iPhone) |
@@ -72,8 +72,7 @@ Le relief affiché (`.twm`) suit le même schéma, plus tard (fil carte).
 
 ## 5. Prochaines étapes
 
-1. Cartes : patch C++ commun pour packed_polygons.bin (chercher d'abord dans le dossier de l'app, l'écrire avec
-   countries.json, n'accepter que la paire) ; essai sur un banc natif.
+1. Cartes : patch C++ commun pour la paire (fait, a9d2a35c, test natif OK, à intégrer par Application).
 2. Application : lecture de `/play/catalog.json` dans les builds Play, vérification des SHA de la paire.
 3. iPhone : même lecture, par le même code C++.
 4. Cartes : Belgique + Luxembourg (version France + BE + LU), banc des frontières, puis une version d'essai déposée.

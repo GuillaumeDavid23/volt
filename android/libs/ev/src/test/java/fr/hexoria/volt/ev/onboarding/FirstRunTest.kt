@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.onboarding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,9 +32,11 @@ class FirstRunTest {
         assertEquals(4, s.laterInSettings.size)
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun readyCannotBeSkipped() {
-        FirstRunState(current = FirstRunStep.READY).skip(FirstRunStep.READY, none)
+        assertThrows(IllegalArgumentException::class.java) {
+            FirstRunState(current = FirstRunStep.READY).skip(FirstRunStep.READY, none)
+        }
     }
 
     @Test

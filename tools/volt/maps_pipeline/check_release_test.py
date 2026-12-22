@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Tests of check_release.py on a fake release (fake mwm sections, real BLAKE3 of the fake files)."""
+
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+import catalog_countries
+import check_release
+import voltmaps
+from voltmaps_test import fake_mwm
+
+
+def load(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def save(obj, path):
+    with open(path, "w") as f:
+        json.dump(obj, f)
+
+
+class CheckReleaseTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.base = os.path.join(self.dir, "base.json")
+        tree = {
+            "id": "Countries",
+            "v": 261110,
+            "g": [
+                {"id": "France_A", "s": 10, "h": "aaaa"},
+                {"id": "Belgium_B", "s": 20, "h": "bbbb"},
+            ],
+        }
+        save(tree, self.base)
+        self.rel = os.path.join(self.dir, "261220")
+        os.makedirs(self.rel)
+        secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS}
+        secs["version"] = 10
+        fake_mwm(os.path.join(self.rel, "France_A.mwm"), secs)
+        out, _, problems = catalog_countries.build(load(self.base), self.rel, 261220)
+        self.assertEqual(problems, [])
+        save(out, os.path.join(self.rel, "countries.json"))
+
+    def tearDown(self):
+        shutil.rmtree(self.dir)
+
+    def check(self):
+        return check_release.check(self.rel, self.base, log=lambda *_: None)
+
+    def test_good_release(self):
+        self.assertEqual(self.check(), [])
+
+    def test_changed_file_is_refused(self):
+        with open(os.path.join(self.rel, "France_A.mwm"), "r+b") as f:
+            f.seek(20)
+            f.write(b"y")
+        self.assertEqual(self.check(), ["France_A: BLAKE3 != h"])
+
+    def test_missing_altitudes(self):
+        secs = {t: 100 for t in voltmaps.REQUIRED_SECTIONS if t != "altitudes"}
+        secs["version"] = 10
+        fake_mwm(os.path.join(self.rel, "France_A.mwm"), secs)
+        out, _, _ = catalog_countries.build(load(self.base), self.rel, 261220)
+        save(out, os.path.join(self.rel, "countries.json"))
+        self.assertEqual(self.check(), ["France_A: section altitudes missing or empty"])
+
+    def test_fallback_must_keep_base_hash(self):
+        c = load(os.path.join(self.rel, "countries.json"))
+        c["g"][1]["h"] = "cccc"
+        save(c, os.path.join(self.rel, "countries.json"))
+        self.assertEqual(
+            self.check(), ["Belgium_B: not served here but s/h differ from the base"]
+        )
+
+    def test_version_must_match_directory(self):
+        os.rename(self.rel, os.path.join(self.dir, "261221"))
+        self.rel = os.path.join(self.dir, "261221")
+        self.assertIn("countries.json v 261220 != directory 261221", self.check())
+
+
+if __name__ == "__main__":
+    unittest.main()

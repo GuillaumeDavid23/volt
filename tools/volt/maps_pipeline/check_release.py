@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Checks a map release as the app will see it: integrity, versions, compatibility, relief.
+
+  check_release.py --release staging/261220 --base data/countries.json [--pubkey data.pub.pem] [--cdn]
+
+For every region the release serves (a .mwm next to countries.json):
+  - size "s" and truncated BLAKE3 "h" of countries.json match the file (what the app checks after download);
+  - the sections the app needs are present and not empty, including altitudes (relief for the energy model)
+    and cross_mwm (routes across region borders); the share of altitudes in the routing data is printed;
+  - the mwm has its "version" section (format and data version the app reads).
+For the regions it does not serve (fallback to the base version, 302 to the Organic Maps CDN):
+  - "s" and "h" are those of the base countries.json, so the app checks the CDN file against its own hash;
+  - with --cdn, the CDN answers 206 to a Range request with the expected total size.
+Also: countries.json "v" equals the directory name, no file outside countries.json, and, with --pubkey,
+the Ed25519 signature of manifest.json and the size + SHA-256 of every file it lists (vps/voltmaps_vps.py).
+
+Exit 1 on any problem. Reads files only; nothing is changed.
+"""
+
+import argparse
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "vps"))
+
+from catalog_countries import leaves, mwm_hash
+from voltmaps import REQUIRED_SECTIONS, mwm_sections
+
+OM_CDN = "https://cdn.organicmaps.app/maps/"
+# Leaves that are not regional maps: no routing sections to require.
+WORLD = {"World", "WorldCoasts"}
+
+
+def cdn_size(version, name):
+    url = f"{OM_CDN}{version}/{urllib.parse.quote(name)}.mwm"
+    req = urllib.request.Request(url, headers={"Range": "bytes=0-0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        if r.status != 206:
+            return None
+        return int(r.headers.get("Content-Range", "/0").rsplit("/", 1)[1])
+
+
+def check(release, base_path, pubkey=None, cdn=False, log=print):
+    problems = []
+    with open(os.path.join(release, "countries.json")) as f:
+        countries = json.load(f)
+    with open(base_path) as f:
+        base = json.load(f)
+    version = int(countries["v"])
+    if str(version) != os.path.basename(os.path.normpath(release)):
+        problems.append(
+            f"countries.json v {version} != directory {os.path.basename(os.path.normpath(release))}"
+        )
+    by_id = {leaf["id"]: leaf for leaf in leaves(countries)}
+    base_by_id = {leaf["id"]: leaf for leaf in leaves(base)}
+    if set(by_id) != set(base_by_id):
+        problems.append(
+            f"tree differs from the base: {len(set(by_id) ^ set(base_by_id))} leaves"
+        )
+    served = sorted(f[:-4] for f in os.listdir(release) if f.endswith(".mwm"))
+    alt_shares = []
+    for rid in served:
+        leaf = by_id.get(rid)
+        path = os.path.join(release, rid + ".mwm")
+        if leaf is None:
+            problems.append(f"{rid}.mwm: not in countries.json")
+            continue
+        if os.path.getsize(path) != leaf.get("s"):
+            problems.append(f"{rid}: size {os.path.getsize(path)} != s {leaf.get('s')}")
+        elif mwm_hash(path) != leaf.get("h"):
+            problems.append(f"{rid}: BLAKE3 != h")
+        try:
+            sec = mwm_sections(path)
+        except Exception as e:  # noqa: BLE001 — any parse error is a broken file
+            problems.append(f"{rid}: unreadable ({e})")
+            continue
+        required = (
+            ["header", "features", "version"]
+            if rid in WORLD
+            else REQUIRED_SECTIONS + ["version"]
+        )
+        problems += [
+            f"{rid}: section {t} missing or empty" for t in required if not sec.get(t)
+        ]
+        if rid not in WORLD and sec.get("routing"):
+            alt_shares.append((sec.get("altitudes", 0) / sec["routing"], rid))
+    for rid, leaf in by_id.items():
+        if rid in served:
+            continue
+        b = base_by_id.get(rid, {})
+        if (leaf.get("s"), leaf.get("h")) != (b.get("s"), b.get("h")):
+            problems.append(f"{rid}: not served here but s/h differ from the base")
+    if cdn:
+        fallback = [rid for rid in by_id if rid not in served]
+        bad = 0
+        for rid in fallback:
+            try:
+                size = cdn_size(int(base["v"]), rid)
+            except OSError as e:
+                size = f"error {e}"
+            if size != by_id[rid].get("s"):
+                bad += 1
+                problems.append(
+                    f"{rid}: CDN {base['v']} gives {size}, countries.json s {by_id[rid].get('s')}"
+                )
+        log(
+            f"CDN {base['v']}: {len(fallback) - bad}/{len(fallback)} fallback files with the expected size"
+        )
+    extra = {
+        f
+        for f in os.listdir(release)
+        if not f.startswith(".") and not f.endswith(".mwm")
+    }
+    extra -= {
+        "countries.json",
+        "countries.generated.json",
+        "fallback.json",
+        "zones.json",
+        "manifest.json",
+        "manifest.json.sig",
+    }
+    problems += [f"{f}: unexpected file" for f in sorted(extra)]
+    if pubkey:
+        from voltmaps_vps import verify_release
+
+        problems += [f"manifest: {p}" for p in verify_release(release, pubkey)]
+    alt_shares.sort()
+    log(
+        f"v{version}: {len(served)} regions served, {len(by_id) - len(served)} from v{base['v']}"
+    )
+    if alt_shares:
+        lo, hi = alt_shares[0], alt_shares[-1]
+        log(
+            f"altitudes / routing section size: min {lo[0]:.1%} ({lo[1]}), max {hi[0]:.1%} ({hi[1]})"
+        )
+    return problems
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument(
+        "--release",
+        required=True,
+        help="directory <version> with countries.json and the .mwm",
+    )
+    ap.add_argument(
+        "--base",
+        required=True,
+        help="countries.json the APK is built with (data/countries.json)",
+    )
+    ap.add_argument(
+        "--pubkey", help="public data key: also check manifest.json and its signature"
+    )
+    ap.add_argument(
+        "--cdn",
+        action="store_true",
+        help="also check every fallback file on the Organic Maps CDN",
+    )
+    args = ap.parse_args(argv)
+    problems = check(args.release, args.base, args.pubkey, args.cdn)
+    for p in problems:
+        print("ERROR", p)
+    print("OK" if not problems else f"{len(problems)} problem(s)")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

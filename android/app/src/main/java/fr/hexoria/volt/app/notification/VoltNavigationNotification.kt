@@ -69,7 +69,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         DrivingAlertCenter.onNavigationUpdate(context, info)
         VoltEnRouteCharge.onNavigationUpdate(context, info)
         SpeedAssistCenter.onNavigationUpdate(context, info)
-        TrafficCenter.onNavigationUpdate(context)
+        TrafficCenter.onNavigationUpdate(context, info.totalTimeInSeconds)
         val labels = AndroidLabels(context)
         val content = NavigationNotificationFormatter.format(info.toSnapshot(context), labels)
         val voice = VoiceAction.current()

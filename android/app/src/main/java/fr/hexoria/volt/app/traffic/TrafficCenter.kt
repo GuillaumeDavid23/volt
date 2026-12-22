@@ -21,7 +21,9 @@ import fr.hexoria.volt.ev.traffic.RoadEvent
 import fr.hexoria.volt.ev.traffic.RoadEventOnRoute
 import fr.hexoria.volt.ev.traffic.RoadEventRules
 import fr.hexoria.volt.ev.traffic.RoadEventShown
+import fr.hexoria.volt.ev.traffic.RoadEventsAhead
 import fr.hexoria.volt.ev.traffic.RoadEventsAlongRoute
+import fr.hexoria.volt.ev.traffic.RoadEventsBoard
 import fr.hexoria.volt.ev.traffic.TrafficAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficEventType
 import fr.hexoria.volt.ev.traffic.TrafficOnRoute
@@ -73,23 +75,18 @@ object TrafficCenter {
 
     @MainThread
     @JvmStatic
-    fun onNavigationUpdate(context: Context) {
+    fun onNavigationUpdate(context: Context, secondsLeft: Int = 0) {
         val app = context.applicationContext
         if (!isEnabled(app)) {
             placed = null
+            RoadEventsBoard.publish(emptyList())
             return
         }
         startListening()
         val now = System.currentTimeMillis()
         if (!refreshing && now >= nextRefreshMs) refresh(app, now)
         if (VoltLiveData.enabled()) {
-            val file = VoltLiveData.traffic?.file ?: return
-            if (routeChanged || nationalFor !== file) {
-                routeChanged = false
-                nationalFor = file
-                val profile = Framework.nativeGetRouteEnergyProfile() ?: return
-                executor.execute { national = placeNational(profile, file) }
-            }
+            onNationalUpdate(now, secondsLeft)
             return
         }
         val snap = snapshot ?: return
@@ -101,9 +98,28 @@ object TrafficCenter {
         }
     }
 
+    private fun onNationalUpdate(now: Long, secondsLeft: Int) {
+        val live = VoltLiveData.traffic ?: return
+        val file = live.file
+        national?.let { onRoute ->
+            // Android Auto reads the same selection (libs/car), with its own texts.
+            val nowS = now / MS_PER_S
+            val arrivalS = if (secondsLeft > 0) nowS + secondsLeft else null
+            val passed = Framework.nativeGetRouteDistanceFromBeginM()
+            RoadEventsBoard.publish(RoadEventsAhead.select(onRoute, passed, nowS, live.validUntilS, arrivalS))
+        }
+        if (routeChanged || nationalFor !== file) {
+            routeChanged = false
+            nationalFor = file
+            val profile = Framework.nativeGetRouteEnergyProfile() ?: return
+            executor.execute { national = placeNational(profile, file) }
+        }
+    }
+
     @MainThread
     @JvmStatic
     fun reset() {
+        RoadEventsBoard.publish(emptyList())
         placed = null
         placedFor = null
         national = null

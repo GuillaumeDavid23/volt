@@ -11,7 +11,7 @@ Rien ici n'a tourné sur un vrai iPhone, dans une voiture ou avec CarPlay.
 | Fichiers C++ VoltNav dans les projets Xcode | complets ; il manquait SQLite (packs Places et adresses), ajouté | `tools/volt/xcode_sources_check.py` |
 | Compilation de l'app pour iPhone (sans signature) | workflow prêt, **pas encore exécuté** | `.github/workflows/volt-ios.yaml` |
 | Démarrage dans le simulateur, captures | idem | idem |
-| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 885 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
+| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 895 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
 | Packs Places, adresses et index national : **mêmes fichiers** et même SQLite 3.55.0 qu'Android | branchés au démarrage ; pas encore exécutés sur iOS | `MWMPlacesPacks`, recherche contrôlée dans `volt-ios.yaml` |
 | Installation des packs : reprise, SHA-256, remplacement atomique | même code qu'Android, tests réussis en natif | `DataPackInstaller`, `DataPackTest` |
 | Mêmes entrées, mêmes résultats | 480 cas, 966 nombres identiques au dernier bit (JVM contre natif Linux) ; reste à faire sur le simulateur iOS | `tools/volt/compare_model_traces.py` |
@@ -93,13 +93,39 @@ Pour les proches : testeurs externes avec un lien, sans leur ouvrir le compte Ap
 ## 7. Première Alpha iPhone : ordre
 
 1. Compilation et démarrage dans le simulateur.
-2. Identité VoltNav : nom, identifiant et icône faits ; restent les couleurs, les textes et liens « Organic Maps », et le retrait de l'éditeur OpenStreetMap, comme sur Android.
+2. Identité VoltNav : nom, identifiant et icône faits ; textes, liens et éditeur OpenStreetMap retirés (§7 bis) ; restent les couleurs.
 3. Cartes et packs VoltNav (catalogue signé, identifiant testeur) à la place des serveurs d'Organic Maps.
 4. Véhicule et énergie selon la motorisation : batterie, ou carburant (litres, coût, autonomie). Jamais de batterie ni de recharge
    pour un thermique, sur l'iPhone comme dans CarPlay. Niveau saisi à la main, arrivée estimée sur l'itinéraire.
 5. Bornes et arrêts de recharge, ou stations-service.
 6. Télémétrie facultative et inscription (contrat du fil testeurs, PR 77).
 7. TestFlight.
+
+## 7 bis. Indépendance d'Organic Maps : inventaire iPhone (22/12/2026)
+
+Liste des fichiers copiés dans l'app, lue dans le projet Xcode. Rien n'a encore été vérifié sur une app compilée ; le
+contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android) le fera.
+
+| Élément | Origine et licence | État |
+|---|---|---|
+| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | fichiers d'Organic Maps, `DATA_LICENSE.txt` (pas de changement de marque sans accord écrit) | **bloquant**, remplacés par ceux du fil Cartes dans `data/`, l'iPhone en hérite |
+| `drules_*.bin` | calculés depuis les styles du dépôt, mais visés par la clause « autres .bin » | à régénérer par nous |
+| `fonts/06_code2000.ttf` | partagiciel (« Users are required to register ») | **bloquant**, à retirer sur Android et iPhone |
+| `fonts/organic_maps_emoji.ttf` | « Copyright 2025, david », licence non précisée | à clarifier ou remplacer |
+| autres polices | Noto, Jomolhari, Padauk : OFL ; Droid Sans Fallback, Roboto : Apache 2.0 ; DejaVu : libre ; Khmer OS : LGPL | conservées, mentions à garder |
+| `Alert 5.m4a` | origine et licence inconnues | remplacé par un son créé pour VoltNav |
+| logos de réseaux sociaux, dons, compte OpenStreetMap (`Images.xcassets`) | marques de tiers | plus affichés ; images encore dans l'app, à retirer |
+| `icudt78l.dat` | ICU, licence Unicode | conservé |
+
+Réseau : l'app n'a qu'un serveur de cartes, `VOLT_MAPS_BASE_URL` (`xcode/common.xcconfig`, donné à `xcodebuild`). Sans lui,
+l'adresse est un nom réservé qui n'existe pas : aucun téléchargement et aucun retour vers Organic Maps. L'identifiant du
+testeur n'est joint qu'aux adresses de ce serveur, y compris pour les téléchargements en arrière-plan d'iOS. HTTPS est
+obligatoire. **Reste** : `Platform::DefaultUrlsJSON` (commun, fil Cartes) garde le relief sur `cdn.organicmaps.app`. Le
+relief et les courbes de niveau passent par le même code et les mêmes fichiers qu'Android : aucune source propre à iOS.
+
+Liens : comptes sociaux, dons, actualités, courriel et éditeur OpenStreetMap d'Organic Maps ne sont plus proposés. Le nom
+est remplacé à la lecture des traductions (`L()`). La page des licences garde les mentions d'Organic Maps et
+d'OpenStreetMap.
 
 ## 8. Ce que Guillaume devra faire
 

@@ -6,10 +6,7 @@ name: Garage and vehicle catalogue
 tags: [e2e, alpha3]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
+- runFlow: sub/home.yaml
 - extendedWaitUntil:
     visible:
       id: volt_welcome_choose
@@ -32,7 +29,12 @@ tags: [e2e, alpha3]
           id: menu_button
       - tapOn: Settings
       - tapOn: My vehicles
-      - tapOn: Add a vehicle
+      # Below the fold from three vehicles on.
+      - scrollUntilVisible:
+          element:
+            id: volt_garage_add
+      - tapOn:
+          id: volt_garage_add
 - extendedWaitUntil:
     visible:
       id: volt_picker_query

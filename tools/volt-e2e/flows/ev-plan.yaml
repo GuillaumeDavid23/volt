@@ -6,10 +6,7 @@ name: EV route with a charging stop
 tags: [e2e, maps]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
+- runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 # Routes start from the simulated position (gps.sh feeds Amiens): wait until the app knows it.
 - runFlow: sub/locate.yaml
@@ -21,16 +18,43 @@ tags: [e2e, maps]
       id: volt_manual_level
 - tapOn:
     id: volt_manual_level
-- tapOn: 0-100
-- inputText: "12"
-- tapOn: OK
+# The slider has no node in the accessibility tree: reach 12 % with the minus and plus buttons.
+- repeat:
+    while:
+      visible:
+        id: volt_battery_picker_value
+        text: (1[3-9]|[2-9][0-9]|100).%
+    times: 90
+    commands:
+      - tapOn:
+          id: volt_battery_picker_minus
+          waitToSettleTimeoutMs: 50
+- repeat:
+    while:
+      visible:
+        id: volt_battery_picker_value
+        text: ([0-9]|1[01]).%
+    times: 12
+    commands:
+      - tapOn:
+          id: volt_battery_picker_plus
+          waitToSettleTimeoutMs: 50
+- assertVisible:
+    id: volt_battery_picker_value
+    text: 12.%
+- takeScreenshot: ev-plan-level
+- tapOn:
+    id: volt_battery_picker_ok
 - scrollUntilVisible:
     element:
       id: volt_soc
     direction: UP
 - assertVisible:
     id: volt_soc
-    text: 12 %
+    text: 12.%
+- assertVisible:
+    id: volt_soc_origin
+    text: Entered manually.*
 - back
 - runFlow:
     file: sub/search.yaml
@@ -42,20 +66,24 @@ tags: [e2e, maps]
 - tapOn:
     text: Abbeville
     index: 1
-- tapOn: Route to
+- tapOn: ^Route$
 - extendedWaitUntil:
-    visible:
-      id: time_vehicle
-      text: .*km
+    visible: To Abbeville
     timeout: 60000
 - extendedWaitUntil:
-    visible:
-      id: volt_route_ev_stops
-      text: \d+ charging stops? on the way
+    visible: (.|\n)*5[0-9].km(.|\n)*
+    timeout: 30000
+# The size notice only opens for a known restriction: without restriction data it must stay silent.
+- assertNotVisible: "Vehicle size: no data"
+- extendedWaitUntil:
+    visible: \d+.charging stops?.* of charging
     timeout: 30000
 - assertVisible:
-    id: volt_route_ev_battery
-    text: .*estimate.*|Charging stop planned on the way
+    id: volt_prep_first
+# Battery on arrival at and departure from the first charge.
+- assertVisible:
+    id: volt_prep_first_range
+    text: \d+ → \d+.%
 - takeScreenshot: ev-plan-charging-stop
 - tapOn:
     id: back

@@ -5,10 +5,7 @@ name: Charging stop and level confirmation
 tags: [e2e, alpha3]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
+- runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
@@ -23,8 +20,8 @@ tags: [e2e, alpha3]
       id: volt_charge_main
     timeout: 10000
 - assertVisible:
-    id: volt_charge_note
-    text: .*estimate.*
+    id: volt_charge_state
+    text: Not charging
 - takeScreenshot: charge-before
 - tapOn:
     id: volt_charge_main
@@ -42,8 +39,15 @@ tags: [e2e, alpha3]
       text: Charging.*
     timeout: 10000
 - assertVisible:
-    id: volt_charge_eta
+    id: volt_prep_charge_time
     text: .*min.*
+# The level and the time left are always labelled as estimates, never as measured.
+- assertVisible:
+    id: volt_prep_charge_time_label
+    text: .*estimate.*
+- assertVisible:
+    id: volt_prep_charge_basis
+    text: Estimated .*not measured.*
 - takeScreenshot: charge-running
 - tapOn:
     id: volt_charge_main
@@ -61,5 +65,8 @@ tags: [e2e, alpha3]
       text: Charging stop
     timeout: 10000
 - assertVisible:
-    id: volt_source
-    text: Dashboard level typed by you
+    id: volt_soc
+    text: \d+.%
+- assertVisible:
+    id: volt_soc_origin
+    text: Entered manually.*

@@ -12,6 +12,7 @@ import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.search.VoltCarSearchDiagnostics;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.OrganicMaps;
@@ -75,6 +76,13 @@ public class HelpScreen extends BaseMapScreen
                         .setTitle(getCarContext().getString(R.string.volt_car_data_title))
                         .addText(mCarData.modelText())
                         .addText(mCarData.energyText())
+                        .build());
+    // Volt: how far the last car search went, to tell a dictation Android Auto never delivered from an empty search.
+    builder.addItem(new Row.Builder()
+                        .setTitle(getCarContext().getString(R.string.volt_car_search_diag_title))
+                        .addText(VoltCarSearchDiagnostics.lastSearchText(getCarContext()))
+                        .addText(getCarContext().getString(R.string.volt_car_search_diag_installed_by,
+                                                           VoltCarSearchDiagnostics.installSource(getCarContext())))
                         .build());
     return new ListTemplate.Builder().setHeader(createHeader()).setSingleList(builder.build()).build();
   }

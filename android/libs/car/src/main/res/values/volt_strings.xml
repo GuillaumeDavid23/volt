@@ -37,4 +37,17 @@
   <string name="volt_aa_stop_message">Guidance goes on until you choose End.</string>
   <string name="volt_aa_stop_continue">Continue</string>
   <string name="volt_aa_stop_end">End</string>
+  <!-- Android Auto: voice search and its diagnostic (Help screen). -->
+  <string name="volt_car_voice_permission">Allow the microphone on the phone, then tap it again here</string>
+  <string name="volt_car_voice_not_understood">I did not understand. Tap the microphone to try again.</string>
+  <string name="volt_car_voice_no_microphone">The car microphone is not available</string>
+  <string name="volt_car_voice_network">Voice search needs the internet for this language</string>
+  <string name="volt_car_voice_unavailable">Voice search is not available right now</string>
+  <string name="volt_car_search_diag_title">Last car search</string>
+  <string name="volt_car_search_diag_never">none since VoltNav started</string>
+  <string name="volt_car_search_diag_no_text">no text received from Android Auto</string>
+  <string name="volt_car_search_diag_no_answer">text received, no answer from the search</string>
+  <string name="volt_car_search_diag_nothing_found">text received, nothing found</string>
+  <string name="volt_car_search_diag_results">text received, results found</string>
+  <string name="volt_car_search_diag_installed_by">VoltNav installed by %1$s</string>
 </resources>

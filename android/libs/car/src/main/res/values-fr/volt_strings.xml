@@ -34,4 +34,17 @@
   <string name="volt_aa_stop_message">Le guidage continue tant que vous ne choisissez pas Terminer.</string>
   <string name="volt_aa_stop_continue">Continuer</string>
   <string name="volt_aa_stop_end">Terminer</string>
+  <!-- Android Auto : recherche vocale et son diagnostic (écran Aide). -->
+  <string name="volt_car_voice_permission">Autorisez le micro sur le téléphone, puis touchez-le de nouveau ici</string>
+  <string name="volt_car_voice_not_understood">Je n’ai pas compris. Touchez le micro pour réessayer.</string>
+  <string name="volt_car_voice_no_microphone">Le micro de la voiture n’est pas disponible</string>
+  <string name="volt_car_voice_network">La recherche vocale a besoin d’Internet pour cette langue</string>
+  <string name="volt_car_voice_unavailable">La recherche vocale est indisponible pour le moment</string>
+  <string name="volt_car_search_diag_title">Dernière recherche en voiture</string>
+  <string name="volt_car_search_diag_never">aucune depuis le démarrage de VoltNav</string>
+  <string name="volt_car_search_diag_no_text">aucun texte reçu d’Android Auto</string>
+  <string name="volt_car_search_diag_no_answer">texte reçu, pas de réponse de la recherche</string>
+  <string name="volt_car_search_diag_nothing_found">texte reçu, aucun résultat</string>
+  <string name="volt_car_search_diag_results">texte reçu, résultats trouvés</string>
+  <string name="volt_car_search_diag_installed_by">VoltNav installée par %1$s</string>
 </resources>

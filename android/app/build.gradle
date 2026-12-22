@@ -344,6 +344,8 @@ def allowedPermissions = [
     "name='androidx.car.app.ACCESS_SURFACE'",
     // Volt: battery level and range reported by the car (Android Auto Help screen diagnostic)
     "name='com.google.android.gms.permission.CAR_FUEL'",
+    // Volt: voice search in Android Auto, asked at the first tap on the car microphone
+    "name='android.permission.RECORD_AUDIO'",
     // storage
     "name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='22'",
     // internal permissions

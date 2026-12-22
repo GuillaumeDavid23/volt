@@ -21,9 +21,11 @@ fr/hexoria/volt/ev/telemetry/EnergyTripTelemetryTest.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueueTest.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploaderTest.kt
 fr/hexoria/volt/ev/telemetry/VoltTelemetryTest.kt
-fr/hexoria/volt/ev/traffic/**
 fr/hexoria/volt/ev/traffic/Datex2ParserTest.kt
 fr/hexoria/volt/ev/traffic/TrafficEngineTest.kt
+fr/hexoria/volt/ev/traffic/FakeRoadGraph.kt
+fr/hexoria/volt/ev/traffic/TrafficAlongRouteTest.kt
+fr/hexoria/volt/ev/traffic/TrafficRoutingGateTest.kt
 fr/hexoria/volt/ev/ui/HumanTimeTest.kt
 fr/hexoria/volt/ev/update/**
 fr/hexoria/volt/ev/update/UpdateCheckTest.kt

@@ -322,6 +322,12 @@ int64_t LoadCountriesFromBuffer(std::string const & jsonBuffer, CountryTree & co
   return version;
 }
 
+// Has a linkage: glaze declares an external variable of this type, which the NDK compiler refuses otherwise.
+struct CountriesVersion
+{
+  int64_t v = -1;
+};
+
 namespace
 {
 std::unique_ptr<Reader> GetReaderImpl(Platform & pl, std::string const & file, std::string const & scope)
@@ -334,11 +340,6 @@ std::unique_ptr<Reader> GetReaderImpl(Platform & pl, std::string const & file, s
   {}
   return nullptr;
 }
-
-struct CountriesVersion
-{
-  int64_t v = -1;
-};
 
 int64_t ReadCountriesVersion(Platform & pl, std::string const & scope)
 {

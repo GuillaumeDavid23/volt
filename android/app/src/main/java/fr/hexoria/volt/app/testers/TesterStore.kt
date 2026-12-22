@@ -38,6 +38,11 @@ class TesterStore(context: Context) {
         get() = sp.getBoolean(KEY_ENDED, false)
         set(v) = sp.edit { putBoolean(KEY_ENDED, v) }
 
+    /** The last suspension, or answer to an appeal, already notified. */
+    var suspensionTold: String
+        get() = sp.getString(KEY_SUSPENSION, "").orEmpty()
+        set(v) = sp.edit { putString(KEY_SUSPENSION, v) }
+
     /** The steps after the enrolment (sharing, then vehicle and maps) were seen. */
     var welcomed: Boolean
         get() = sp.getBoolean(KEY_WELCOMED, false)
@@ -65,6 +70,7 @@ class TesterStore(context: Context) {
         const val KEY_PROFILE = "profile"
         const val KEY_USER = "user"
         const val KEY_ENDED = "access_ended"
+        const val KEY_SUSPENSION = "suspension_told"
         const val KEY_WELCOMED = "welcomed"
         const val KEY_SYNC = "last_sync_ms"
         const val KEY_MISSIONS = "answered_missions"

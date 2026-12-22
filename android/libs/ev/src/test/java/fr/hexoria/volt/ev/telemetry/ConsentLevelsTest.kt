@@ -39,6 +39,14 @@ class ConsentLevelsTest {
     }
 
     @Test
+    fun keptTripsNeedTheEnergyLevelAndSendNothingMore() {
+        assertEquals(emptySet<ConsentLevel>(), ConsentLevels.coherent(setOf(ConsentLevel.CORPUS)))
+        val both = setOf(ConsentLevel.ENERGY, ConsentLevel.CORPUS)
+        assertEquals(both, ConsentLevels.coherent(both))
+        ConsentLevels.TYPES.keys.forEach { assertNull(ConsentLevels.keep(it, emptyMap(), setOf(ConsentLevel.CORPUS))) }
+    }
+
+    @Test
     fun positionsNeedTheirOwnAgreement() {
         val fix = mapOf("lat" to 49.9, "lon" to 2.3, "speed_mps" to 20.0)
         assertEquals(mapOf("speed_mps" to 20.0), ConsentLevels.keep("gps", fix, setOf(ConsentLevel.ENERGY)))

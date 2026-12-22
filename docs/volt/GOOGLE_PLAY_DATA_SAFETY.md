@@ -56,7 +56,7 @@ Aucune n'est éphémère : elles sont enregistrées, ou peuvent l'être par le d
 | Autres contenus de l'utilisateur | Texte des signalements, réponses aux missions | Écrit par le testeur | Analyse, communications | 12 mois | `VoltReportActivity.kt`, `TesterClient.report` |
 | Journaux de plantage | Erreur, pile, dernières lignes du journal | Niveau « Stabilité » | Analyse | 30 jours | `VoltDiagnostics.kt`, `TelemetryHttp.postCrashReport` |
 | Diagnostics | Fluidité, mémoire, batterie du téléphone, modèle, version d'Android | Niveau « Stabilité » | Analyse | 30 jours | `consent_levels.json` (`tech`) |
-| Autres données de performance | Erreurs graphiques et de téléchargement, écart des prévisions d'énergie | Niveaux « Stabilité » et « Énergie » | Analyse | 30 jours | `event_schema.json` |
+| Autres données de performance | Erreurs graphiques et de téléchargement, écart des prévisions d'énergie | Niveaux « Stabilité » et « Énergie » | Analyse | 30 jours ; 12 mois pour le résumé des trajets, avec l'accord « Trajets gardés pour les essais » | `event_schema.json` |
 | Interactions avec l'application | Durée d'une recherche, nombre de caractères, rang choisi, recalculs. **Jamais les mots tapés** | Niveau « Navigation » | Analyse | 30 jours | `SearchQualityMeter.kt` |
 | Autres actions | Trajets (distance, durée, vitesse, altitude), véhicule, motorisation, consommation, mesures OBD2 | Niveau « Énergie » | Analyse | 30 jours | `EnergyTripTelemetry.kt`, `VoltEnergyTelemetry.kt` |
 
@@ -102,6 +102,7 @@ La réponse est donc **Non** aujourd'hui. Elle devient **Oui**, avec le lien, qu
 | Donnée | Durée | Vérifié ? |
 |---|---|---|
 | Télémétrie | 30 jours | Réglage lu sur le serveur en service. La purge passe chaque heure, mais n'a encore rien eu à supprimer : première suppression vers le 17/01 |
+| Résumés de trajets, accord « Trajets gardés pour les essais » | 12 mois, ou au retrait de l'accord | Code et essais automatiques seulement (`corpus.py`, `test_corpus.py`) ; **pas déployé** |
 | Accès retiré | 30 jours | Corrigé le 22/12 dans le code (avant : jamais effacé) ; **pas déployé** |
 | Accès sans connexion depuis 12 mois | Retiré, puis effacé 30 jours après | Même état |
 | Données effacées, dans le fichier de la base | Écrasées aussitôt, et au plus une heure après dans le journal d'écriture | Même état (`secure_delete`, `wal_checkpoint`) |

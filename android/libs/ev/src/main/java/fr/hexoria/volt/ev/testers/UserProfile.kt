@@ -16,6 +16,7 @@ data class UserProfile(
     val tester: Boolean,
     /** This phone may send measurements. What it sends stays decided by the levels chosen on it. */
     val telemetry: Boolean,
+    val suspension: Suspension? = null,
 ) {
     fun encode(): String = Json.write(
         mapOf(
@@ -24,6 +25,7 @@ data class UserProfile(
             "email" to email,
             "tester" to tester,
             "telemetry" to telemetry,
+            "suspension" to suspension?.fields(),
         ),
     )
 
@@ -39,6 +41,45 @@ data class UserProfile(
                 m["email"] as? String,
                 m["tester"] == true,
                 m["telemetry"] == true,
+                Suspension.of(m["suspension"]),
+            )
+        }
+    }
+}
+
+/**
+ * What the service gives (private versions, reports, missions) is withheld. Never the navigation, the maps, nor the
+ * rights over one's data: the server still answers export, correction and the three erasures.
+ */
+data class Suspension(
+    val sinceMs: Long,
+    /** `fraud`, `api_abuse`, `attack` or `terms`. */
+    val reason: String,
+    /** The facts, written by the team for this person. */
+    val message: String,
+    val appeal: String?,
+    val answer: String?,
+) {
+    /** One at a time: another may follow an answer. */
+    val canAppeal: Boolean get() = appeal == null || answer != null
+
+    internal fun fields() = mapOf(
+        "since_ms" to sinceMs,
+        "reason" to reason,
+        "message" to message,
+        "appeal" to appeal,
+        "answer" to answer,
+    )
+
+    companion object {
+        internal fun of(value: Any?): Suspension? {
+            val m = value as? Map<*, *> ?: return null
+            return Suspension(
+                (m["since_ms"] as? Number ?: return null).toLong(),
+                m["reason"] as? String ?: return null,
+                m["message"] as? String ?: return null,
+                m["appeal"] as? String,
+                m["answer"] as? String,
             )
         }
     }

@@ -25,7 +25,12 @@ après la dernière frappe, p95. Ce sont des mesures de banc, pas du téléphone
 À 300 ms/caractère la vie minimale de 800 ms domine : la recherche du préfixe
 précédent occupe le moteur quand la frappe suivante arrive.
 
-## 2. Temporisations et annulation (300 ms/caractère sauf mention)
+## 2. Temporisations et annulation
+
+> **Remplacé le 22/12** par EXPERIENCES_RECHERCHE_51.md. Ces chiffres mesurent la
+> 1re liste du moteur, pas l'écran. Rejoué comme l'écran l'affiche, l'annulation à
+> chaque frappe vide la liste pendant la frappe (FB-024). La conclusion ci-dessous
+> ne tient plus. (300 ms/caractère sauf mention)
 
 | Variante | 1re liste | pertinent | stable | CPU |
 |---|---|---|---|---|

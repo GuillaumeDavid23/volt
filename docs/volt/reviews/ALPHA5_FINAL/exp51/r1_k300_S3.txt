@@ -1,0 +1,27 @@
+KEYSTROKES every 300 ms backspace 0: 120 queries, 2618 keystrokes, 2281 searches started, 959 cancelled, 2121 lists shown before the final one, 0 never ended
+AFTER_LAST_KEYSTROKE ms  first n 120 p50 235 p95 297 p99 374  relevant_top5 n 105 p50 234 p95 297 p99 411  stable n 120 p50 460 p95 1645 p99 2449  end n 120 p50 488 p95 1899 p99 2659
+SCREEN ms after the last keystroke (n = queries counted, out of 120)
+  engine_first n 120 p50 235 p95 297 p99 373
+  shown_first n 120 p50 0 p95 0 p99 243
+  relevant_top5 n 119 p50 0 p95 228 p99 244
+  relevant_durable n 105 p50 0 p95 244 p99 373
+  top1_settled n 120 p50 208 p95 632 p99 1806
+  top5_settled n 120 p50 460 p95 1645 p99 2448
+  empty_after_last n 120 p50 0 p95 43 p99 243
+  empty_while_typing n 120 p50 242 p95 678 p99 1530
+  empty_while_typing total_s 38, changes of the 5 first rows 4248
+REACHED share of all 120 queries by:
+  100 ms  relevant_durable 70.8 %  top1_right_settled 46.7 %
+  200 ms  relevant_durable 70.8 %  top1_right_settled 46.7 %
+  300 ms  relevant_durable 85.8 %  top1_right_settled 62.5 %
+  500 ms  relevant_durable 86.7 %  top1_right_settled 70.0 %
+  700 ms  relevant_durable 87.5 %  top1_right_settled 75.0 %
+  1000 ms  relevant_durable 87.5 %  top1_right_settled 75.0 %
+  2000 ms  relevant_durable 87.5 %  top1_right_settled 75.0 %
+KEEP_LEADER (first row kept while it answers the text)  relevant_durable n 105 p50 0 p95 244 p99 373
+  top1_settled n 120 p50 0 p95 600 p99 1806
+  final first row right 92 (without: 90), changes of the 5 first rows 4248
+  300 ms  relevant_durable 85.8 %  top1_right_settled 65.8 %
+  700 ms  relevant_durable 87.5 %  top1_right_settled 76.7 %
+  1000 ms  relevant_durable 87.5 %  top1_right_settled 76.7 %
+RESOURCES max_rss_mb 465 cpu_s 578

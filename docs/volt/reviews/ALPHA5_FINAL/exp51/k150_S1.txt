@@ -1,0 +1,21 @@
+KEYSTROKES every 150 ms backspace 0: 120 queries, 2618 keystrokes, 120 searches started, 0 cancelled, 0 lists shown before the final one, 0 never ended
+AFTER_LAST_KEYSTROKE ms  first n 120 p50 251 p95 352 p99 419  relevant_top5 n 105 p50 250 p95 378 p99 458  stable n 120 p50 656 p95 2697 p99 3568  end n 120 p50 734 p95 2748 p99 4675
+SCREEN ms after the last keystroke (n = queries counted, out of 120)
+  engine_first n 120 p50 251 p95 352 p99 419
+  shown_first n 120 p50 251 p95 352 p99 419
+  relevant_top5 n 116 p50 250 p95 378 p99 458
+  relevant_durable n 105 p50 250 p95 378 p99 458
+  top1_settled n 120 p50 270 p95 1118 p99 2600
+  top5_settled n 120 p50 656 p95 2697 p99 3568
+  empty_after_last n 120 p50 251 p95 352 p99 419
+  empty_while_typing n 120 p50 3226 p95 6568 p99 7642
+  empty_while_typing total_s 387, changes of the 5 first rows 254
+REACHED share of all 120 queries by:
+  100 ms  relevant_durable 0.0 %  top1_right_settled 0.0 %
+  200 ms  relevant_durable 0.0 %  top1_right_settled 0.0 %
+  300 ms  relevant_durable 75.0 %  top1_right_settled 52.5 %
+  500 ms  relevant_durable 86.7 %  top1_right_settled 63.3 %
+  700 ms  relevant_durable 86.7 %  top1_right_settled 69.2 %
+  1000 ms  relevant_durable 87.5 %  top1_right_settled 74.2 %
+  2000 ms  relevant_durable 87.5 %  top1_right_settled 75.0 %
+RESOURCES max_rss_mb 371 cpu_s 108

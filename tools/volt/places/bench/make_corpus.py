@@ -20,7 +20,7 @@ from voltplaces.taxonomy import brands  # noqa: E402
 from voltplaces.text import fold  # noqa: E402
 from voltplaces.match import dist_m  # noqa: E402
 
-TOWNS = ["Boufflers", "Hesdin", "Abbeville", "Amiens", "Doullens", "Auxi-le-Château", "Berck", "Arras",
+TOWNS = ["Saint-Riquier", "Hesdin", "Abbeville", "Amiens", "Doullens", "Auxi-le-Château", "Berck", "Arras",
          "Le Touquet-Paris-Plage", "Montreuil-sur-Mer", "Crécy-en-Ponthieu", "Fort-Mahon-Plage", "Saint-Pol-sur-Ternoise",
          "Rue", "Frévent", "Albert", "Péronne", "Boulogne-sur-Mer", "Étaples", "Fruges"]
 CATS = [("boulangerie", "food.bakery"), ("pharmacie", "services.pharmacy"), ("restaurant", "food.restaurant"),

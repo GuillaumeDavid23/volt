@@ -59,8 +59,12 @@ Commande : `bench/run_bench.py O CORPUS [--core-only]`. Deux corpus :
 Ce qui reste faux dans le corpus manuel : « mcdo abbeville » (2e : un 2e McDonald's d'Overture à 1,5 km du pin
 OSM, existence non vérifiée), « auchan arras » (un établissement SIRENE « AUCHAN E-commerce France » passe
 devant), « intermarche doullens » (un doublon Foursquare périmé à 940 m passe devant, non fusionné exprès :
-on ne fusionne pas deux magasins sur la seule base de la marque), « supermarche » depuis Boufflers (une
+on ne fusionne pas deux magasins sur la seule base de la marque), « supermarche » depuis une petite commune (une
 épicerie au nom de son exploitant en tête).
+
+Les corpus de développement partent désormais de Saint-Riquier (`make_corpus.py`, `make_manual_corpus.py`) ;
+les mesures de ce document ont été prises avec l'ancien point de départ et quatre lignes P001-P004 de
+`corpus_osm.tsv` ont été retirées : elles seront refaites à la prochaine mesure.
 
 **Objectif p95 < 100 ms local** : atteint pour le corpus manuel cœur seul, pas pour les fautes de frappe
 (recherche trigrammes : 200-500 ms en Python). Le moteur du téléphone est le C++ natif (`libs/search/volt`),

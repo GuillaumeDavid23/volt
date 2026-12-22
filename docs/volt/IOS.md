@@ -112,9 +112,9 @@ contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android)
 |---|---|---|
 | `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | fichiers d'Organic Maps, `DATA_LICENSE.txt` (pas de changement de marque sans accord écrit) | **bloquant**, remplacés par ceux du fil Cartes dans `data/`, l'iPhone en hérite |
 | `drules_*.bin` | calculés depuis les styles du dépôt, mais visés par la clause « autres .bin » | à régénérer par nous |
-| `fonts/06_code2000.ttf` | partagiciel (« Users are required to register ») | **bloquant**, à retirer sur Android et iPhone |
+| Code2000 (partagiciel) et Khmer OS (LGPL) | retirées sur Android et iPhone | remplacées par des polices Noto (OFL) : khmer, tamoul, télougou, kannada, gujarati, gurmukhi, odia, éthiopien, mongol, thâna. Perdus : écritures rares (yi, cherokee, syllabaire canadien étendu, runes, syriaque) et chiffres cerclés ; latin, cyrillique, grec, arabe, hébreu et chinois/japonais/coréen inchangés |
 | `fonts/organic_maps_emoji.ttf` | « Copyright 2025, david », licence non précisée | à clarifier ou remplacer |
-| autres polices | Noto, Jomolhari, Padauk : OFL ; Droid Sans Fallback, Roboto : Apache 2.0 ; DejaVu : libre ; Khmer OS : LGPL | conservées, mentions à garder |
+| autres polices | Noto, Jomolhari, Padauk : OFL ; Droid Sans Fallback, Roboto : Apache 2.0 ; DejaVu : libre | conservées, mentions à garder |
 | `Alert 5.m4a` | origine et licence inconnues | remplacé par un son créé pour VoltNav |
 | logos de réseaux sociaux, dons, compte OpenStreetMap (`Images.xcassets`) | marques de tiers | plus affichés ; images encore dans l'app, à retirer |
 | `icudt78l.dat` | ICU, licence Unicode | conservé |

@@ -9,11 +9,19 @@ import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.data.VoltLiveData
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.traffic.BisonFuteDirProvider
 import fr.hexoria.volt.ev.traffic.FileTrafficStore
 import fr.hexoria.volt.ev.traffic.FreshnessPolicy
+import fr.hexoria.volt.ev.traffic.GeoPoint
+import fr.hexoria.volt.ev.traffic.NationalTrafficFile
 import fr.hexoria.volt.ev.traffic.RefreshStatus
+import fr.hexoria.volt.ev.traffic.RoadEvent
+import fr.hexoria.volt.ev.traffic.RoadEventOnRoute
+import fr.hexoria.volt.ev.traffic.RoadEventRules
+import fr.hexoria.volt.ev.traffic.RoadEventShown
+import fr.hexoria.volt.ev.traffic.RoadEventsAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficEventType
 import fr.hexoria.volt.ev.traffic.TrafficOnRoute
@@ -29,11 +37,16 @@ import java.util.concurrent.Executors
  * (Bison Futé / DIR, Licence Ouverte 2.0) reported near the route is shown in the navigation panel. It never
  * changes a route, and nothing is downloaded unless the setting is on. No position is sent: the whole national
  * file is downloaded and placed on the route on the phone.
+ *
+ * A build with a VoltNav server reads the server's national file instead (Bison Futé Action B and C plus the open
+ * feed, `tools/volt/traffic/relay`), through [VoltLiveData]; other builds keep reading the open feed directly.
  */
 object TrafficCenter {
     const val KEY_ENABLED = "volt_traffic_enabled"
 
     private const val REFRESH_MS = 6 * FreshnessPolicy.MINUTE
+    private const val NATIONAL_REFRESH_MS = 5 * FreshnessPolicy.MINUTE
+    private const val MS_PER_S = 1000L
     private const val RETRY_MS = FreshnessPolicy.MINUTE
     private const val SHOW_AHEAD_M = 30_000.0
     private const val METERS_PER_KM = 1000.0
@@ -49,6 +62,10 @@ object TrafficCenter {
     @Volatile private var placed: List<TrafficOnRoute>? = null
 
     @Volatile private var placedFor: TrafficSnapshot? = null
+
+    @Volatile private var national: List<RoadEventOnRoute>? = null
+
+    @Volatile private var nationalFor: NationalTrafficFile? = null
     private var nextRefreshMs = 0L
     private var refreshing = false
     private var routeChanged = true
@@ -65,6 +82,16 @@ object TrafficCenter {
         startListening()
         val now = System.currentTimeMillis()
         if (!refreshing && now >= nextRefreshMs) refresh(app, now)
+        if (VoltLiveData.enabled()) {
+            val file = VoltLiveData.traffic?.file ?: return
+            if (routeChanged || nationalFor !== file) {
+                routeChanged = false
+                nationalFor = file
+                val profile = Framework.nativeGetRouteEnergyProfile() ?: return
+                executor.execute { national = placeNational(profile, file) }
+            }
+            return
+        }
         val snap = snapshot ?: return
         if (routeChanged || placedFor !== snap) {
             routeChanged = false
@@ -79,6 +106,8 @@ object TrafficCenter {
     fun reset() {
         placed = null
         placedFor = null
+        national = null
+        nationalFor = null
         routeChanged = true
     }
 
@@ -86,6 +115,7 @@ object TrafficCenter {
     @JvmStatic
     fun banner(context: Context): String? {
         if (!isEnabled(context)) return null
+        if (VoltLiveData.enabled()) return nationalBanner(context)
         val snap = snapshot ?: return null
         val feed = snap.eventsFeed ?: return null
         val now = System.currentTimeMillis()
@@ -111,6 +141,16 @@ object TrafficCenter {
 
     private fun refresh(app: Context, now: Long) {
         refreshing = true
+        if (VoltLiveData.enabled()) {
+            executor.execute {
+                val ok = VoltLiveData.refresh(app, VoltLiveData.Feed.TRAFFIC) !is VoltLiveData.Outcome.Failed
+                main.post {
+                    nextRefreshMs = now + if (ok) NATIONAL_REFRESH_MS else RETRY_MS
+                    refreshing = false
+                }
+            }
+            return
+        }
         executor.execute {
             val update = runCatching {
                 provider.refresh(UrlConnectionHttpFetcher(), FileTrafficStore(File(app.cacheDir, "traffic")), now)
@@ -132,6 +172,64 @@ object TrafficCenter {
         if (points.size < 2) return emptyList()
         return TrafficAlongRoute(points).place(snap.events, now)
     }
+
+    private fun placeNational(profile: DoubleArray, file: NationalTrafficFile): List<RoadEventOnRoute> {
+        val points = (0 until profile.size / FIELDS_PER_POINT).map {
+            GeoPoint(profile[it * FIELDS_PER_POINT], profile[it * FIELDS_PER_POINT + 1])
+        }
+        return RoadEventsAlongRoute(points).find(file.events)
+    }
+
+    /** Stale or hidden events are not announced; an unconfirmed or planned one says so. */
+    private fun nationalBanner(context: Context): String? {
+        val live = VoltLiveData.traffic ?: return null
+        val nowS = System.currentTimeMillis() / MS_PER_S
+        val passed = Framework.nativeGetRouteDistanceFromBeginM()
+        val ahead = national.orEmpty().filter { it.routeM - passed in 0.0..SHOW_AHEAD_M }.mapNotNull { hit ->
+            when (RoadEventRules.shown(hit.event, nowS, live.validUntilS)) {
+                RoadEventShown.CONFIRMED -> hit to label(context, hit.event)
+
+                RoadEventShown.UNCONFIRMED ->
+                    hit to context.getString(R.string.volt_traffic_unconfirmed, label(context, hit.event))
+
+                RoadEventShown.PLANNED ->
+                    hit to context.getString(R.string.volt_traffic_planned, label(context, hit.event))
+
+                RoadEventShown.STALE, RoadEventShown.HIDDEN -> null
+            }
+        }
+        val (next, what) = ahead.firstOrNull() ?: return null
+        val km = String.format(Locale.getDefault(), "%.0f", ((next.routeM - passed) / METERS_PER_KM).coerceAtLeast(1.0))
+        val road = next.event.road.takeIf { it.isNotEmpty() }?.let { " · ${roadName(it)}" }.orEmpty()
+        val seen = next.event.observedS ?: live.file.producedS
+        val time = DateFormat.getTimeFormat(context).format(Date(seen * MS_PER_S))
+        val producer = next.event.producer.ifEmpty { "Bison Futé" }
+        val text = context.getString(R.string.volt_traffic_banner_by, what, km, road, producer, time)
+        return if (ahead.size > 1) context.getString(R.string.volt_traffic_banner_more, text, ahead.size - 1) else text
+    }
+
+    /** "A0016" -> "A16", "N0020" -> "N20". */
+    private fun roadName(ref: String): String = Regex("^([A-Z]+)0*(\\d+)$").find(ref)
+        ?.let { it.groupValues[1] + it.groupValues[2] } ?: ref
+
+    private fun label(context: Context, event: RoadEvent): String = context.getString(
+        when {
+            event.closed -> R.string.volt_traffic_closure
+
+            else -> when (event.category) {
+                "lanes" -> R.string.volt_traffic_lanes
+                "works" -> R.string.volt_traffic_roadworks
+                "accident" -> R.string.volt_traffic_accident
+                "obstruction" -> R.string.volt_traffic_obstruction
+                "queue" -> R.string.volt_traffic_queue
+                "speed" -> R.string.volt_traffic_speed
+                "weather", "conditions" -> R.string.volt_traffic_weather
+                "winter" -> R.string.volt_traffic_winter
+                "diversion" -> R.string.volt_traffic_diversion
+                else -> R.string.volt_traffic_other
+            }
+        },
+    )
 
     private fun label(context: Context, type: TrafficEventType): String = context.getString(
         when (type) {

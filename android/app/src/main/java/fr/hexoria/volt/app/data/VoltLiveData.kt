@@ -49,6 +49,26 @@ object VoltLiveData {
 
     fun enabled(): Boolean = BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty()
 
+    private const val FUEL_EVERY_MS = 60 * 60 * 1000L
+    private const val KEY_FUEL_CHECKED = "volt_live_fuel_checked_ms"
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "volt-live-data").apply { isDaemon = true }
+    }
+
+    /**
+     * Fuel prices at most once an hour, and only when the selected vehicle burns fuel: an electric car never
+     * downloads them. [done] runs on the worker thread.
+     */
+    fun refreshFuelIfDue(context: Context, done: (Outcome) -> Unit = {}) {
+        val app = context.applicationContext
+        if (!enabled() || fr.hexoria.volt.app.VoltGarage.selected(app)?.powertrain?.burnsFuel != true) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(KEY_FUEL_CHECKED, 0L) < FUEL_EVERY_MS) return
+        prefs.edit { putLong(KEY_FUEL_CHECKED, now) }
+        worker.execute { done(refresh(app, Feed.FUEL)) }
+    }
+
     /** Blocking: call it from a worker thread. */
     @Suppress("TooGenericExceptionCaught")
     fun refresh(context: Context, feed: Feed): Outcome {

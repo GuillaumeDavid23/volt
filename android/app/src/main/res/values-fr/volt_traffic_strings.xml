@@ -15,4 +15,11 @@
   <string name="volt_traffic_speed">Limitation temporaire</string>
   <string name="volt_traffic_weather">Alerte météo</string>
   <string name="volt_traffic_other">Événement trafic</string>
+  <!-- National file of the VoltNav server: 1 event, 2 km ahead, 3 " · road" or empty, 4 producer, 5 time -->
+  <string name="volt_traffic_banner_by">%1$s dans %2$s km%3$s · Information fournie par %4$s, %5$s</string>
+  <string name="volt_traffic_unconfirmed">%1$s (non confirmé)</string>
+  <string name="volt_traffic_planned">%1$s (prévu)</string>
+  <string name="volt_traffic_queue">Bouchon signalé</string>
+  <string name="volt_traffic_winter">Conditions hivernales</string>
+  <string name="volt_traffic_diversion">Déviation</string>
 </resources>

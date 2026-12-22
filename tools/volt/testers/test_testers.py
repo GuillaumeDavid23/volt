@@ -1,0 +1,717 @@
+"""python3 -m unittest discover -s tools/volt/testers. Real servers on local ports: tester programme and telemetry."""
+
+import base64
+import http.client
+import importlib
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import threading
+import unittest
+import uuid
+from http.server import ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import codes  # noqa: E402
+import insights  # noqa: E402
+import manage  # noqa: E402
+import server  # noqa: E402
+from store import DAY_MS, Refused, Store, bucket  # noqa: E402
+from telemetry_link import TelemetryLink  # noqa: E402
+
+
+def load_telemetry():
+    """The telemetry service has its own store.py and server.py: loaded under other names, then ours put back."""
+    ours = {n: sys.modules.pop(n) for n in ("store", "server", "manage") if n in sys.modules}
+    sys.path.insert(0, os.path.join(HERE, "..", "telemetry"))
+    try:
+        mods = importlib.import_module("server"), importlib.import_module("store")
+        importlib.import_module("crash_report")
+    finally:
+        sys.path.pop(0)
+        for n in ("store", "server", "manage"):
+            sys.modules.pop(n, None)
+        sys.modules.update(ours)
+    return mods
+
+
+TEL_SERVER, TEL_STORE = load_telemetry()
+PASSWORD = "correct horse battery"
+T0 = 1_798_000_000_000
+
+
+class Clock:
+    def __init__(self):
+        self.ms = T0
+
+    def __call__(self):
+        return self.ms
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.clock = Clock()
+        self.store = Store(os.path.join(self.dir.name, "t.db"), self.clock)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def join(self, code=None, **kw):
+        if code is None:
+            _, code = self.store.create_invitation("Camille", **kw)
+        return self.store.enroll(code, str(uuid.uuid4()), "Camille")
+
+    def refused(self, reason, f, *a, **k):
+        with self.assertRaises(Refused) as e:
+            f(*a, **k)
+        self.assertEqual(reason, e.exception.reason)
+
+
+class Invitations(Base):
+    def test_typed_code_is_forgiving(self):
+        code = "0123456789AB"
+        for typed in ("0123-4567-89ab", " o123 4567 89AB ", "OI23-4567-89AB", "0l23456789ab"):
+            self.assertEqual(code, codes.normalize_code(typed))
+        for bad in ("", "0123-4567-89A", "0123-4567-89AU", None, 12, "x" * 100):
+            self.assertIsNone(codes.normalize_code(bad))
+
+    def test_official_links_follow_the_invitation(self):
+        api = server.Api(self.store, TelemetryLink(None, None, None), play_url="https://play.google.com/apps/internaltest/1", ios_url="http://x")
+        ask = lambda **k: api.check({"code": self.store.create_invitation("A", **k)[1]})  # noqa: E731
+        self.assertEqual("https://play.google.com/apps/internaltest/1", ask(channel="play")["play"])
+        self.assertIsNone(ask()["play"])
+        self.assertIsNone(ask()["ios"])  # only https links are given out
+
+    def test_a_name_is_optional(self):
+        _, code = self.store.create_invitation("Camille")
+        self.assertEqual("Camille", self.store.enroll(code, str(uuid.uuid4()), None)[0]["name"])
+
+    def test_code_is_never_stored(self):
+        _, code = self.store.create_invitation("Camille")
+        self.store.db().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        with open(self.store.path, "rb") as f:
+            self.assertNotIn(code.encode(), f.read())
+
+    def test_expired_revoked_unknown_used_up(self):
+        inv, code = self.store.create_invitation("Camille", max_uses=1, days=1)
+        self.refused("unknown_code", self.store.invitation, "0000-0000-0000")
+        self.join(code)
+        self.refused("used_up", self.join, code)
+        self.clock.ms += DAY_MS
+        self.refused("expired", self.join, code)
+        inv, code = self.store.create_invitation("Paul")
+        self.assertTrue(self.store.revoke_invitation(inv["id"]))
+        self.refused("revoked", self.join, code)
+
+    def test_lost_answer_uses_nothing_and_cancels_the_first_key(self):
+        _, code = self.store.create_invitation("Camille", max_uses=1)
+        install = str(uuid.uuid4())
+        d1, k1, new1 = self.store.enroll(code, install, "Cam")
+        d2, k2, new2 = self.store.enroll(code, install, "Cam")
+        self.assertEqual((d1["id"], True, False), (d2["id"], new1, new2))
+        self.assertIsNone(self.store.authenticate(d1["id"], k1))
+        self.assertTrue(self.store.authenticate(d2["id"], k2))
+        self.assertEqual(1, self.store.invitations()[0]["uses"])
+
+    def test_reinstall_is_the_same_person_and_group_link_is_not(self):
+        _, code = self.store.create_invitation("Camille", max_uses=3)
+        self.assertEqual(self.join(code)[0]["tester"], self.join(code)[0]["tester"])
+        _, code = self.store.create_invitation("Club e-208", max_uses=3, kind="group")
+        self.assertNotEqual(self.join(code)[0]["tester"], self.join(code)[0]["tester"])
+
+    def test_three_phones_at_most(self):
+        _, code = self.store.create_invitation("Camille", max_uses=9)
+        first = [self.join(code) for _ in range(3)][0]
+        self.refused("too_many_devices", self.join, code)
+        self.assertEqual(3, self.store.invitations()[0]["uses"])
+        self.store.revoke_device(first[0]["id"])
+        self.join(code)
+
+    def test_transfer_moves_the_access(self):
+        d, key, _ = self.join()
+        _, code = self.store.create_invitation("x", kind="transfer", tester=d["tester"], from_device=d["id"], max_uses=1, ttl_ms=900_000)
+        n, nkey, _ = self.join(code)
+        self.assertEqual(d["tester"], n["tester"])
+        self.assertIsNone(self.store.authenticate(d["id"], key))
+        self.assertTrue(self.store.authenticate(n["id"], nkey))
+        self.refused("used_up", self.join, code)
+
+    def test_concurrent_enrolments_never_exceed_the_limit(self):
+        _, code = self.store.create_invitation("Club", max_uses=3, kind="group")
+        got = []
+
+        def one():
+            try:
+                got.append(self.join(code))
+            except Refused as e:
+                got.append(e.reason)
+        ts = [threading.Thread(target=one) for _ in range(12)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertEqual(9, got.count("used_up"))
+
+    def test_disabled_tester_loses_everything_and_can_come_back(self):
+        _, code = self.store.create_invitation("Camille", max_uses=3)
+        d, key, _ = self.join(code)
+        self.store.set_tester(d["tester"], disabled=True)
+        self.assertIsNone(self.store.authenticate(d["id"], key))
+        self.refused("revoked", self.join, code)
+        self.store.set_tester(d["tester"], disabled=False)
+        self.assertTrue(self.store.authenticate(d["id"], key))
+
+
+class Releases(Base):
+    def release(self, vc=200, **k):
+        return self.store.put_release({"version_code": vc, "name": "5.1", "channel": "alpha", "state": "active",
+                                       "file": "VoltNav-%d-abc-arm64.apk" % vc, "size": 1, "sha256": "0" * 64, **k})
+
+    def test_pause_groups_channel(self):
+        d, _, _ = self.join(grp="famille")
+        path = "/updates/v1/apk/VoltNav-200-abc-arm64.apk"
+        self.assertTrue(self.store.device_may_download(d, path))  # unknown here: the signed manifest decides
+        self.release(state="paused")
+        self.assertFalse(self.store.device_may_download(d, path))
+        self.assertEqual([200], self.store.held(d))
+        self.store.set_rollout(200, "active", ["amis"])
+        self.assertFalse(self.store.offered(d, 200))
+        self.store.set_rollout(200, groups_=["amis", "famille"])
+        self.assertTrue(self.store.offered(d, 200))
+        self.release(201, channel="dev")
+        self.assertFalse(self.store.offered(d, 201))
+        self.assertTrue(self.store.device_may_download(d, "/maps/261220/France.mwm"))
+
+    def test_play_and_private_versions_never_mix(self):
+        self.store.put_release({"version_code": 300, "name": "Play", "channel": "play", "state": "active"})
+        self.store.put_release({"version_code": 200, "name": "Alpha", "channel": "alpha", "state": "active", "file": "VoltNav-200-x-arm64.apk"})
+        _, code = self.store.create_invitation("Camille", channel="play")
+        self.assertIsNone(self.store.apk_for(self.store.invitation(code)))
+        play, alpha = self.join(code)[0], self.join()[0]
+        self.assertEqual([200], self.store.held(play))
+        self.assertEqual([300], self.store.held(alpha))
+        self.assertFalse(self.store.device_may_download(play, "/updates/v1/apk/VoltNav-200-x-arm64.apk"))
+        self.assertEqual((300, 200), (self.store.newest(play["id"]), self.store.newest(alpha["id"])))
+        self.store.set_rollout(300, "withdrawn")  # the app then asks to update from Play
+        self.assertEqual([300, 200], self.store.held(play))
+
+    def test_percentage_only_adds_devices(self):
+        ids = ["d-%d" % i for i in range(2000)]
+        at = lambda p: {i for i in ids if bucket(i, 200) < p}  # noqa: E731
+        self.assertTrue(at(10) < at(50) < at(100))
+        self.assertAlmostEqual(200, len(at(10)), delta=60)
+        self.assertEqual(2000, len(at(100)))
+
+    def test_withdrawn_is_final(self):
+        self.release()
+        self.store.set_rollout(200, "withdrawn")
+        self.refused("withdrawn_is_final", self.store.set_rollout, 200, "active")
+
+    def test_ticket_opens_one_apk_for_an_hour(self):
+        t = self.store.ticket(200)
+        self.assertTrue(self.store.ticket_allows(t, "/updates/v1/apk/VoltNav-200-abc-arm64.apk"))
+        self.assertFalse(self.store.ticket_allows(t, "/updates/v1/apk/VoltNav-201-abc-arm64.apk"))
+        self.assertFalse(self.store.ticket_allows(t, "/maps/261220/France.mwm"))
+        self.assertFalse(self.store.ticket_allows("guess", "/updates/v1/apk/VoltNav-200-abc-arm64.apk"))
+        self.clock.ms += 3_600_000
+        self.assertFalse(self.store.ticket_allows(t, "/updates/v1/apk/VoltNav-200-abc-arm64.apk"))
+
+    def test_manifest_versions_arrive_paused(self):
+        m = {"channel": "alpha", "releases": [{"version_code": 300, "version_name": "5.1", "size": 5, "sha256": "a" * 64,
+             "url": "https://volt.hexoria.fr/updates/v1/apk/VoltNav-300-x-arm64.apk", "notes": {"fr": {"title": "T", "highlights": ["a"]}}}]}
+        self.assertEqual([300], manage.register(self.store, m))
+        self.assertEqual("paused", self.store.release(300)["state"])
+        self.store.set_rollout(300, "active")
+        self.assertEqual([], manage.register(self.store, m))  # published again: the opening is kept
+        self.assertEqual("active", self.store.release(300)["state"])
+
+    def test_comparison_needs_a_sample(self):
+        old = {"crash_free": 1.0, "sessions_tech": 50, "route_p95_ms": 2000, "routes": 40}
+        self.assertEqual("worse", insights.compare({"crash_free": 0.9, "sessions_tech": 30}, old)[0]["verdict"])
+        self.assertEqual("too_few", insights.compare({"crash_free": 0.5, "sessions_tech": 4}, old)[0]["verdict"])
+        self.assertEqual("same", insights.compare({"route_p95_ms": 2300, "routes": 40}, old)[0]["verdict"])
+        self.assertEqual("better", insights.compare({"route_p95_ms": 1000, "routes": 40}, old)[0]["verdict"])
+
+
+class Reports(Base):
+    def report(self, **k):
+        return {"id": str(uuid.uuid4()), "t": self.clock(), "category": "route", "comment": "Sortie ratée", **k}
+
+    def test_stored_once_limited_and_followed(self):
+        d, _, _ = self.join()
+        r = self.report(context={"trip": "x", "version": 1})
+        self.assertTrue(self.store.add_report(d, r))
+        self.assertFalse(self.store.add_report(d, r))
+        self.refused("fixed_in_required", self.store.update_report, d["id"], r["id"], {"status": "fixed"})
+        self.store.update_report(d["id"], r["id"], {"status": "fixed", "fixed_in": 210, "topic": "Sortie A29", "answer": "Merci"})
+        mine = self.store.my_reports(d)[0]
+        self.assertEqual(("fixed", 210, "Merci"), (mine["status"], mine["fixed_in"], mine["answer"]))
+        for bad in ({"category": "x"}, {"id": "x"}, {"context": []}, {"t": "now"}):
+            self.refused("bad_request", self.store.add_report, d, self.report(**bad))
+        self.refused("bad_screenshot", self.store.add_report, d, self.report(), b"<svg onload=alert(1)>")
+        self.refused("too_large", self.store.add_report, d, self.report(context={"x": "y" * 20000}))
+        for _ in range(39):
+            self.store.add_report(d, self.report())
+        self.refused("too_many", self.store.add_report, d, self.report())
+
+    def test_problem_seen_again_after_its_fix(self):
+        d, _, _ = self.join()
+        away = TelemetryLink(None, None, None)
+        for vc in (200, 215):
+            r = self.report(version_code=vc)
+            self.store.add_report(d, r)
+            self.store.update_report(d["id"], r["id"], {"topic": "Sortie A29", "status": "fixed" if vc == 200 else "new",
+                                                        "fixed_in": 210 if vc == 200 else None})
+        topic = insights.issues(self.store, away)["topics"][0]
+        self.assertEqual((2, 1, True), (topic["count"], topic["open"], topic["back"]))
+
+    def test_retention(self):
+        d, _, _ = self.join()
+        r = self.report()
+        self.store.add_report(d, r, b"\xff\xd8\xff rest")
+        self.store.update_report(d["id"], r["id"], {"status": "closed"})
+        self.clock.ms += 91 * DAY_MS
+        self.store.purge()
+        self.assertIsNone(self.store.screenshot(d["id"], r["id"]))
+        self.assertEqual(1, len(self.store.reports()))
+        self.clock.ms += 300 * DAY_MS
+        self.store.purge()
+        self.assertEqual([], self.store.reports())
+
+
+class HttpBase(Base):
+    """Through real sockets, telemetry service included."""
+
+    def setUp(self):
+        super().setUp()
+        self.tel = TEL_STORE.Store(os.path.join(self.dir.name, "tel.db"))
+        self.tel_http = self.serve(ThreadingHTTPServer, TEL_SERVER.make_handler(TEL_SERVER.Api(self.tel, admin_http=False), None, True))
+        _, prov = self.tel.add_client("testers", "provisioner")
+        _, reader = self.tel.add_client("back office", "reader")
+        self.prov = prov
+        self.link = TelemetryLink("http://127.0.0.1:%d" % self.tel_http.server_port, prov, reader)
+        self.link.CACHE_S = 0
+        self.limiter = server.Limiter(1000)
+        self.http = self.serve(server.Server, server.make_handler(server.Api(self.store, self.link), self.limiter, True, True))
+
+    def serve(self, kind, handler):
+        s = kind(("127.0.0.1", 0), handler)
+        s.daemon_threads = True
+        threading.Thread(target=s.serve_forever, args=(0.02,), daemon=True).start()
+        self.addCleanup(s.server_close)
+        self.addCleanup(s.shutdown)
+        return s
+
+    def call(self, method, path, body=None, headers=None, port=None, addr="192.0.2.1"):
+        c = http.client.HTTPConnection("127.0.0.1", port or self.http.server_port, timeout=10)
+        h = {"X-Forwarded-For": addr, "Content-Type": "application/json", **(headers or {})}
+        c.request(method, path, None if body is None else json.dumps(body), h)
+        r = c.getresponse()
+        raw = r.read()
+        c.close()
+        self.headers = r.headers
+        try:
+            return r.status, json.loads(raw)
+        except ValueError:
+            return r.status, raw
+
+    @staticmethod
+    def basic(e):
+        return {"Authorization": "Basic " + base64.b64encode(("%s:%s" % (e["device"], e["key"])).encode()).decode()}
+
+    def enroll(self, **kw):
+        _, code = self.store.create_invitation("Camille", **kw)
+        s, e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille", "version_code": 200})
+        self.assertEqual(200, s)
+        return e
+
+    def tel_call(self, method, path, token, body=None, **h):
+        return self.call(method, path, body, {"Authorization": "Bearer " + token, **h}, self.tel_http.server_port)
+
+    def login(self):
+        secret = self.store.set_admin("guillaume", PASSWORD)
+        otp = codes.totp(secret, self.clock() // 30000)
+        s, r = self.call("POST", "/admin/api/login", {"login": "guillaume", "password": PASSWORD, "otp": otp})
+        self.assertEqual(200, s)
+        cookie = self.headers["Set-Cookie"]
+        for flag in ("HttpOnly", "Secure", "SameSite=Strict"):
+            self.assertIn(flag, cookie)
+        return {"Cookie": cookie.split(";")[0], "X-CSRF": r["csrf"]}, otp
+
+
+class Http(HttpBase):
+    def opened(self, e):
+        """The telemetry token, asked for as the app does once a level is chosen."""
+        return self.call("POST", "/api/v1/me/telemetry", {}, self.basic(e))[1]["telemetry_token"]
+
+    def test_invitation_to_private_files_and_revocation(self):
+        self.store.put_release({"version_code": 200, "name": "5.1", "channel": "alpha", "state": "active",
+                                "file": "VoltNav-200-a-arm64.apk", "size": 9, "sha256": "0" * 64})
+        _, code = self.store.create_invitation("Camille")
+        s, page = self.call("POST", "/api/v1/invitation", {"code": codes.show_code(code).lower()})
+        self.assertEqual((200, "Camille"), (s, page["label"]))
+        uri = page["apk"]["url"].replace("https://volt.hexoria.fr", "")
+        self.assertEqual(200, self.call("GET", "/internal/auth", headers={"X-Forwarded-Uri": uri})[0])
+        self.assertEqual(403, self.call("GET", "/internal/auth", headers={"X-Forwarded-Uri": uri + "x"})[0])
+        e = self.enroll()
+        maps = {"X-Forwarded-Uri": "/maps/261220/France_Hauts-de-France.mwm", "Range": "bytes=0-9"}
+        self.assertEqual(200, self.call("GET", "/internal/auth", headers={**maps, **self.basic(e)})[0])
+        self.assertEqual(401, self.call("GET", "/internal/auth", headers=maps)[0])
+        self.assertIn("Basic", self.headers["WWW-Authenticate"])
+        self.assertFalse(e["telemetry"])  # joining opens nothing
+        token = self.opened(e)
+        admin, _ = self.login()
+        self.assertEqual(200, self.call("POST", "/admin/api/devices/%s/revoke" % e["device"], {}, admin)[0])
+        self.assertEqual(401, self.call("GET", "/internal/auth", headers={**maps, **self.basic(e)})[0])
+        self.assertEqual(401, self.tel_call("GET", "/v1/me", token)[0])
+
+    def test_imported_access_keeps_working(self):
+        self.store.import_access("guillaume", "p" * 24, "Guillaume")
+        old = self.basic({"device": "guillaume", "key": "p" * 24})
+        self.assertEqual(200, self.call("GET", "/internal/auth", headers={"X-Forwarded-Uri": "/updates/v1/alpha.json", **old})[0])
+
+    def test_telemetry_away_does_not_block_enrolment(self):
+        real, self.link.base = self.link.base, "http://127.0.0.1:9"
+        e = self.enroll()
+        self.assertEqual(503, self.call("POST", "/api/v1/me/telemetry", {}, self.basic(e))[0])
+        self.link.base = real
+        self.assertEqual(200, self.tel_call("GET", "/v1/me", self.opened(e))[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=self.basic(e))[0])
+        me = self.call("POST", "/api/v1/me", {"version_code": 201}, self.basic(e))[1]
+        self.assertEqual((True, False), (me["tester"], me["telemetry"]))  # a sync does not open it again
+
+    def event(self, etype, seq, **f):
+        return {"id": "s1:%d" % seq, "sid": "s1", "seq": seq, "t": TEL_STORE.now_ms(), "type": etype, "f": f}
+
+    def test_nothing_is_stored_without_a_level_and_withdrawal_applies(self):
+        e = self.enroll()
+        tok = self.opened(e)
+        send = lambda *evs: self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": list(evs)})[1]  # noqa: E731
+        choose = lambda lv, **k: self.tel_call("POST", "/v1/me/consents", tok, {"levels": lv, "t": T0, "text_version": 2, **k})  # noqa: E731
+        crash = self.event("crash", 1, exception="X", stack="s")
+        self.assertEqual(1, send(crash)["rejected"])
+        choose(["tech"])
+        self.assertEqual(1, send(crash)["accepted"])
+        self.assertEqual(1, send(self.event("route_built", 2, outcome="ready"))["rejected"])
+        self.assertEqual(1, send(self.event("something_new", 3))["rejected"])
+        choose(["tech", "energy", "trace"])
+        send(self.event("session_start", 4, version_code=200, location="PRECISE", vehicle="v", device_model="S26", android_sdk=36),
+             self.event("gps", 5, lat=49.89412, lon=2.30211, bearing_deg=10, speed_mps=20))
+        self.assertEqual(49.89412, self.tel.events("s1", ["gps"])[0]["f"]["lat"])
+        self.assertEqual("S26", self.tel.session("s1")["phone_model"])
+        s, r = choose(["energy"], erase=True)
+        self.assertEqual({"speed_mps": 20}, self.tel.events("s1", ["gps"])[0]["f"])
+        self.assertEqual([], self.tel.events("s1", ["crash"]))
+        self.assertIsNone(self.tel.session("s1")["phone_model"])
+        send(self.event("gps", 6, lat=1.23456, lon=2.3, speed_mps=5, t=1))
+        self.assertNotIn("lat", self.tel.events("s1", ["gps"])[1]["f"])
+        self.assertEqual(3, len(self.tel_call("GET", "/v1/me/consents", tok)[1]["history"]))
+        s, out = self.tel_call("GET", "/v1/me/export", tok)
+        self.assertIn(b'"kind": "consents"', out)
+        self.assertEqual(400, choose(["everything"])[0])
+
+    def test_provisioner_reads_nothing_and_stays_inside(self):
+        c = lambda *a, **k: self.link._call(*a, **k)  # noqa: E731
+        phone, _ = self.tel.add_client("S26 of Guillaume", "device")
+        for method, path in (("GET", "/v1/sessions"), ("GET", "/v1/stats"), ("DELETE", "/v1/clients/" + phone)):
+            with self.assertRaises(OSError):
+                c(method, path, self.prov)
+        self.assertEqual(401, self.tel_call("POST", "/v1/clients", self.prov, {"label": "d-1"})[0])  # through the proxy
+        self.assertTrue(self.tel.authenticate(self.link.create("d-1")[1]))
+
+    def test_older_devices_are_not_filtered(self):
+        cid, tok = self.tel.add_client("S26", "device")
+        self.assertEqual(1, self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [self.event("something_new", 1)]})[1]["accepted"])
+
+    def test_erasure_reaches_both_databases(self):
+        e = self.enroll()
+        tok = self.opened(e)
+        self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["tech"], "t": T0, "text_version": 2})
+        self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [self.event("error", 1)]})
+        real, self.link.base = self.link.base, "http://127.0.0.1:9"
+        self.assertEqual(503, self.call("DELETE", "/api/v1/me", headers=self.basic(e))[0])
+        self.assertEqual(200, self.call("GET", "/api/v1/me", headers=self.basic(e))[0])  # nothing half erased
+        self.link.base = real
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=self.basic(e))[0])
+        self.assertEqual([], self.tel.events("s1"))
+        self.assertEqual([], [c for c in self.tel.clients() if c["role"] == "device"])
+        self.assertEqual([], self.store.testers())
+        self.assertNotIn("Camille", json.dumps(self.store.all("SELECT * FROM audit")))
+
+    def test_admin_login_is_strict(self):
+        admin, otp = self.login()
+        again = {"login": "guillaume", "password": PASSWORD, "otp": otp}
+        self.assertEqual(401, self.call("POST", "/admin/api/login", again)[0])  # a code works once
+        self.assertEqual(401, self.call("GET", "/admin/api/overview")[0])
+        self.assertEqual(200, self.call("GET", "/admin/api/overview", headers=admin)[0])
+        self.assertEqual(403, self.call("POST", "/admin/api/invitations", {"label": "x"}, {"Cookie": admin["Cookie"]})[0])
+        self.assertEqual(400, self.call("POST", "/admin/api/invitations", {"label": "x"}, {**admin, "Content-Type": "text/plain"})[0])
+        self.assertEqual(200, self.call("POST", "/admin/api/invitations", {"label": "x"}, admin)[0])
+        e = self.enroll()
+        self.assertEqual(401, self.call("GET", "/admin/api/overview", headers=self.basic(e))[0])  # a tester is no admin
+        self.clock.ms += 3 * 3_600_000
+        self.assertEqual(401, self.call("GET", "/admin/api/overview", headers=admin)[0])
+
+    def test_guessing_is_stopped_for_that_address_only(self):
+        for _ in range(10):
+            self.call("POST", "/api/v1/invitation", {"code": "0000-0000-0000"}, addr="2001:db8:1:2::%x" % _)
+        self.assertEqual(429, self.call("POST", "/api/v1/invitation", {"code": "x"}, addr="2001:db8:1:2::ffff")[0])
+        self.assertEqual(404, self.call("POST", "/api/v1/invitation", {"code": "x"}, addr="192.0.2.9")[0])
+
+    def test_every_admin_page_answers(self):
+        admin, _ = self.login()
+        e = self.enroll()
+        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "voice", "comment": "Secret words",
+                                              "screenshot_b64": base64.b64encode(b"\xff\xd8\xff.").decode()}, self.basic(e))
+        for page in ("overview", "testers", "reports", "releases", "issues", "equipment", "energy", "missions", "audit", "export"):
+            s, r = self.call("GET", "/admin/api/" + page, headers=admin)
+            self.assertEqual(200, s, page)
+        self.assertEqual(200, self.call("GET", "/admin/api/export", headers=admin)[0])
+        text = json.dumps(self.call("GET", "/admin/api/export", headers=admin)[1])
+        for private in ("Camille", "Secret words", e["device"]):
+            self.assertNotIn(private, text)
+        r = self.store.reports()[0]
+        self.assertEqual(200, self.call("GET", "/admin/api/reports/%s/%s/screenshot.jpg" % (r["device"], r["id"]), headers=admin)[0])
+        self.assertEqual("image/jpeg", self.headers["Content-Type"])
+
+    def test_missions(self):
+        admin, _ = self.login()
+        s, m = self.call("POST", "/admin/api/missions", {"kind": "search", "title": "Chercher", "body": "Un lieu", "groups": ["proches"]}, admin)
+        e, other = self.enroll(), self.enroll(grp="club")
+        self.assertEqual([], other["missions"])
+        self.assertEqual(m["id"], e["missions"][0]["id"])
+        self.assertEqual(200, self.call("POST", "/api/v1/missions/%s/answer" % m["id"], {"result": "done"}, self.basic(e))[0])
+        self.assertEqual([], self.call("GET", "/api/v1/me", headers=self.basic(e))[1]["missions"])
+
+    def test_release_health_reaches_the_back_office(self):
+        e = self.enroll()
+        tok = self.opened(e)
+        self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["tech", "nav"], "t": T0, "text_version": 2})
+        self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [
+            self.event("session_start", 1, version_code=200, app_version="5.1", device_model="S26", android_sdk=36),
+            self.event("route_built", 2, outcome="ready", route_ms=900), self.event("search_quality", 3, first_ms=120, results=0),
+            self.event("search_quality", 4, first_ms=120, results=6, chosen_rank=1, reworded=True)]})
+        admin, _ = self.login()
+        latest = self.call("GET", "/admin/api/overview", headers=admin)[1]["latest"]
+        self.assertEqual((1.0, 900, 120, 1), (latest["crash_free"], latest["route_p50_ms"], latest["search_p50_ms"], latest["search_empty"]))
+        self.assertEqual((1, 1, 1), (latest["search_first_rank"], latest["search_left"], latest["search_reworded"]))
+        self.call("POST", "/api/v1/reports", {"id": str(uuid.uuid4()), "t": T0, "category": "display", "context": {"phone": "S26"}}, self.basic(e))
+        phones = self.call("GET", "/admin/api/equipment", headers=admin)[1]["phones"]
+        self.assertEqual([("S26", 1, 1)], [(p["name"], p["sessions"], p["reports"]) for p in phones])
+
+    def test_a_sheet_needs_an_agreement_and_shows_no_place(self):
+        e, old = self.enroll(), self.enroll()
+        for one, version in ((e, 2), (old, 1)):
+            tok, sid = self.opened(one), one["device"]
+            ev = lambda n, etype, **f: {**self.event(etype, n, **f), "id": "%s:%d" % (sid, n), "sid": sid}  # noqa: E731, B023
+            self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["energy", "trace"], "t": T0, "text_version": version})
+            r = self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [
+                ev(1, "session_start", version_code=200, location="PRECISE", vehicle="v", vehicle_profile="kona", device_model="S26"),
+                ev(2, "trip_start", trip=sid + "t", vehicle="v", vehicle_profile="kona", soc_start_pct=80, soc_source="MEASURED", powertrain="ELECTRIC", usable_kwh=46),
+                ev(3, "gps", lat=49.89412, lon=2.30211, speed_mps=20),
+                ev(4, "trip_end", trip=sid + "t", soc_end_pct=60, soc_source="MEASURED", distance_m=61000, duration_ms=3600000, reason="arrived")]})
+            self.assertEqual(4, r[1]["accepted"])
+        admin, _ = self.login()
+        got = self.call("GET", "/admin/api/profiles", headers=admin)[1]
+        self.assertEqual(([e["user_id"]], 1), ([p["id"] for p in got["rows"]], got["others"]))
+        phone = got["rows"][0]["phones"][0]
+        self.assertEqual((["kona"], ["ELECTRIC"], 1, 61), (phone["vehicles"], phone["powertrains"], phone["trips"], phone["km"]))
+        self.assertNotIn("crash_free", phone)  # the technical level was not chosen
+        self.assertNotIn("phone_model", phone)
+        s, sheet = self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=admin)
+        self.assertEqual(200, s)
+        trip = sheet["phones"][0]["trip_list"][0]
+        self.assertEqual((61000, "measured", 0), (trip["distance_m"], trip["evidence"], trip["day"] % 86_400_000))
+        for word in ("49.8", "2.30", '"lat"', "track"):
+            self.assertNotIn(word, json.dumps(sheet))
+        self.assertIn("sheet_opened", [a["action"] for a in self.call("GET", "/admin/api/audit", headers=admin)[1]])
+        self.assertEqual(409, self.call("GET", "/admin/api/profiles/" + old["user_id"], headers=admin)[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=self.basic(e))[0])
+        self.assertEqual(409, self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=admin)[0])
+
+    def test_odd_requests(self):
+        for raw in (b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+                    b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nContent-Length: -5\r\n\r\n"):
+            import socket
+            with socket.create_connection(("127.0.0.1", self.http.server_port), timeout=5) as c:
+                c.sendall(raw)
+                self.assertIn(b" 400 ", c.recv(200))
+        for body in ([], "x", 5):
+            self.assertEqual(400, self.call("POST", "/api/v1/enroll", body)[0])
+        self.assertEqual(404, self.call("GET", "/admin/../store.py")[0])
+
+
+class Profiles(HttpBase):
+    """docs/volt/IDENTITY.md"""
+
+    def make(self, username="Zoé", **kw):
+        return self.call("POST", "/api/v1/profile", {"username": username, "install_id": str(uuid.uuid4()), "version_code": 200, "platform": "android", **kw})
+
+    def test_a_username_is_one_whatever_its_spelling(self):
+        self.assertEqual({"available": True, "reason": None}, self.call("POST", "/api/v1/username", {"username": "Zoé"})[1])
+        self.assertEqual(200, self.make()[0])
+        for name, why in (("zoe", "taken"), ("Z.o.E", "taken"), ("VoltNav", "reserved"), ("v.o.l.t", "reserved"), ("ab", "bad_username"),
+                          ("...", "bad_username"), ("a" * 21, "bad_username"), ("z\u043e\u0435x", "bad_username"), ("a b c", "bad_username"),
+                          (None, "bad_username"), (["zoe"], "bad_username")):
+            self.assertEqual({"available": False, "reason": why}, self.call("POST", "/api/v1/username", {"username": name})[1], name)
+        self.assertEqual((409, {"error": "taken"}), self.make("zoé"))
+        self.assertEqual(200, self.make("Straße")[0])
+        self.assertEqual(409, self.make("strasse")[0])
+        self.assertEqual((400, {"error": "bad_username"}), self.make(""))
+
+    def test_a_profile_opens_neither_the_telemetry_nor_the_private_files(self):
+        s, e = self.make(email="zoe@example.org")
+        self.assertEqual((200, "Zoé", False, False), (s, e["username"], e["telemetry"], e["tester"]))
+        self.assertEqual(4, uuid.UUID(e["user_id"]).version)
+        self.assertIsNone(self.store.device(e["device"])["telemetry_client"])
+        self.assertEqual(403, self.call("GET", "/internal/auth", headers={**self.basic(e), "X-Forwarded-Uri": "/updates/v1/x"})[0])
+        self.assertFalse(self.call("POST", "/api/v1/me", {"version_code": 201}, self.basic(e))[1]["telemetry"])
+        self.assertEqual([], self.store.testers())
+
+    def test_the_name_alone_opens_nothing(self):
+        _, e = self.make()
+        for login in ("Zoé", "zoe", e["user_id"], e["device"]):
+            self.assertEqual(401, self.call("GET", "/api/v1/me", headers=self.basic({"device": login, "key": "Zoé"}))[0])
+        for code in ("Zoé", "", None, "0" * 20):
+            self.assertEqual(404, self.call("POST", "/api/v1/recover", {"recovery_code": code, "install_id": str(uuid.uuid4())})[0])
+
+    def test_recovery_code_works_once_and_changes(self):
+        _, e = self.make()
+        s, back = self.call("POST", "/api/v1/recover", {"recovery_code": codes.show_code(e["recovery_code"]).lower(), "install_id": str(uuid.uuid4())})
+        self.assertEqual((200, e["user_id"], "Zoé"), (s, back["user_id"], back["username"]))
+        self.assertEqual(404, self.call("POST", "/api/v1/recover", {"recovery_code": e["recovery_code"], "install_id": str(uuid.uuid4())})[0])
+        _, new = self.call("POST", "/api/v1/me/recovery", {}, self.basic(back))
+        self.assertEqual(404, self.call("POST", "/api/v1/recover", {"recovery_code": back["recovery_code"], "install_id": str(uuid.uuid4())})[0])
+        for _ in range(3):  # a lost phone never locks its owner out: the oldest access leaves
+            s, new = self.call("POST", "/api/v1/recover", {"recovery_code": new["recovery_code"], "install_id": str(uuid.uuid4())})
+            self.assertEqual(200, s)
+        self.assertEqual(3, sum(1 for d in self.store.tester_devices(e["user_id"]) if not d["revoked_ms"]))
+        with open(self.store.path, "rb") as f:
+            self.assertNotIn(new["recovery_code"].encode(), f.read())
+
+    def test_name_and_email_change(self):
+        _, e = self.make(email="zoe@example.org")
+        self.make("Paul")
+        me = self.basic(e)
+        self.assertEqual(409, self.call("POST", "/api/v1/me/profile", {"username": "paul"}, me)[0])
+        s, p = self.call("POST", "/api/v1/me/profile", {"username": "Zoe_80", "email": ""}, me)
+        self.assertEqual((200, "Zoe_80", None, e["user_id"]), (s, p["username"], p["email"], p["user_id"]))
+        self.assertEqual(400, self.call("POST", "/api/v1/me/profile", {"email": "nope"}, me)[0])
+        self.assertEqual(200, self.make("zoe")[0])  # the old name is free
+
+    def test_account_telemetry_and_programme_end_apart(self):
+        _, e = self.make()
+        me = self.basic(e)
+        s, t = self.call("POST", "/api/v1/me/telemetry", {}, me)
+        self.assertEqual(200, s)
+        first = self.store.device(e["device"])["telemetry_client"]
+        _, code = self.store.create_invitation("Zoé")
+        s, p = self.call("POST", "/api/v1/me/join", {"code": code}, me)
+        self.assertEqual((200, True, e["user_id"]), (s, p["tester"], p["user_id"]))
+        s, p = self.call("DELETE", "/api/v1/me/programme", headers=me)
+        self.assertEqual((200, False, True, "Zoé"), (s, p["tester"], p["telemetry"], p["username"]))
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=me)[0])
+        self.assertNotIn(first, [c["id"] for c in self.tel.clients()])
+        s, p = self.call("GET", "/api/v1/me", headers=me)
+        self.assertEqual((200, False, "Zoé"), (s, p["telemetry"], p["username"]))
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=me)[0])
+        self.assertEqual(401, self.call("GET", "/api/v1/me", headers=me)[0])
+        self.assertIsNone(self.store.username_problem("Zoé"))
+
+    def test_a_volunteer_without_profile(self):
+        s, e = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "email": "kept@nowhere.fr"})
+        self.assertEqual((200, None, None, None, False), (s, e["username"], e["email"], e["recovery_code"], e["telemetry"]))
+        self.assertEqual(200, self.call("POST", "/api/v1/me/telemetry", {}, self.basic(e))[0])
+        self.assertEqual(409, self.call("POST", "/api/v1/me/recovery", {}, self.basic(e))[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=self.basic(e))[0])
+
+    def test_profiles_are_not_made_by_the_hundred(self):
+        got = [self.make("name%d" % i)[0] for i in range(8)]
+        self.assertEqual(({200, 429}, 5), (set(got), got.count(200)))
+
+    def test_a_restored_backup_keeps_an_erased_email_away(self):
+        _, e = self.make(email="zoe@example.org")
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
+        self.call("POST", "/api/v1/me/profile", {"email": ""}, self.basic(e))
+        os.replace(self.store.path + ".erasures", path + ".erasures")
+        self.assertIsNone(Store(path, self.clock).device(e["device"])["email"])
+
+
+class Backup(Base):
+    def test_backup_restores_a_working_service(self):
+        d, key, _ = self.join()
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
+        self.assertEqual(1, manage.check(path)["devices"])
+        self.store.erase_tester(d["tester"])
+        self.assertTrue(Store(path, self.clock).authenticate(d["id"], key))
+
+    def test_a_restored_backup_does_not_bring_back_what_was_erased(self):
+        inv, late_code = self.store.create_invitation("Paul")
+        gone, gone_key, _ = self.join()
+        cut, cut_key, _ = self.join()
+        off, off_key, _ = self.join()
+        back, back_key, _ = self.join()
+        kept, kept_key, _ = self.join()
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
+        late, _, _ = self.store.enroll(late_code, str(uuid.uuid4()), "Paul")
+        self.store.erase_tester(gone["tester"])
+        self.store.erase_tester(late["tester"])  # enrolled after the backup: only the invitation is in it, with the name
+        self.store.revoke_device(cut["id"])
+        self.store.set_tester(off["tester"], disabled=True)
+        self.store.set_tester(back["tester"], disabled=True)
+        self.store.set_tester(back["tester"], disabled=False)
+        os.replace(self.store.path + ".erasures", path + ".erasures")
+        st = Store(path, self.clock)
+        self.assertEqual([False, False, False, True, True], [bool(st.authenticate(d["id"], k)) for d, k in (
+            (gone, gone_key), (cut, cut_key), (off, off_key), (back, back_key), (kept, kept_key))])
+        self.assertNotIn(gone["tester"], [t["id"] for t in st.testers()])
+        self.assertNotIn(inv["id"], [i["id"] for i in st.invitations()])
+        with open(path + ".erasures", encoding="utf-8") as f:
+            self.assertNotIn("Camille", f.read())
+
+    def test_an_access_unused_for_a_year_leaves_with_its_tester(self):
+        d, key, _ = self.join()
+        self.store.set_telemetry_client(d["id"], "device-1")
+        self.clock.ms += 366 * DAY_MS
+        self.store.purge()
+        self.assertIsNone(self.store.authenticate(d["id"], key))
+        self.clock.ms += 31 * DAY_MS
+        self.store.purge()
+        self.assertEqual(1, len(self.store.testers()))  # the telemetry has not cut its side yet
+        self.store.set_telemetry_client(d["id"], None)
+        self.store.purge()
+        self.assertEqual([], self.store.testers())
+        self.assertEqual([], self.store.invitations())
+
+    def test_a_damaged_backup_is_seen(self):
+        self.join()
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
+        with open(path, "r+b") as f:
+            f.seek(4096)
+            f.write(b"\xff" * 4096)
+        with self.assertRaises((SystemExit, sqlite3.DatabaseError)):
+            manage.check(path)
+
+
+class Totp(unittest.TestCase):
+    def test_rfc_6238_vectors(self):
+        secret = base64.b32encode(b"12345678901234567890").decode()
+        for at, want in ((59, "287082"), (1111111109, "081804"), (20000000000, "353130")):
+            self.assertEqual(want, codes.totp(secret, at // 30))
+
+    def test_a_code_works_once(self):
+        s = codes.new_totp_secret()
+        step = codes.totp_step(s, codes.totp(s, 100), 0, 3000)
+        self.assertEqual(100, step)
+        self.assertIsNone(codes.totp_step(s, codes.totp(s, 100), step, 3000))
+        self.assertIsNone(codes.totp_step(s, codes.totp(s, 90), 0, 3000))
+
+
+if __name__ == "__main__":
+    unittest.main()

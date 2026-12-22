@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.voice.natural.MiniJson
 
 /** Update channels, from the most to the least adventurous. A device on a channel also reads the safer ones. */
 enum class UpdateChannel(val id: String) {
+    DEV("dev"),
     ALPHA("alpha"),
     BETA("beta"),
     STABLE("stable"),

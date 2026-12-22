@@ -431,3 +431,26 @@ Extensions possibles à terme : pauses café, toilettes, repos, animaux, bébé,
 - ⬜ Pause repas facultative (tous véhicules)
 - ⬜ Pause repas combinée à la recharge (électrique)
 - ⬜ Autres types de pauses
+
+## Alpha 5.1 : programme de testeurs privés (prototype sur branche)
+
+Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et mise en service : [`TESTERS.md`](TESTERS.md).
+
+| Point | État |
+|---|---|
+| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **non déployés** |
+| Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
+| Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
+| Bascule K1 et conservation des données entre versions | à faire sur le téléphone de Guillaume ; ne bloque plus les proches (Google Play) |
+
+## Alpha 6 : testeurs Android par Google Play, télémétrie
+
+Préparation et actions de Guillaume : [`PLAY_INTERNAL_TEST_PREP.md`](PLAY_INTERNAL_TEST_PREP.md).
+
+| Point | État |
+|---|---|
+| Variante `googlePlaytest` (`fr.hexoria.volt`, non débogable) | développée ; bundle arm64 compilé **non signé** et contrôlé ; **jamais installé** |
+| Première ouverture sans invitation, pseudonyme facultatif, page Android et iPhone | développées, tests automatiques ; **non essayées sur téléphone ni émulateur** |
+| Télémétrie : preuve de la batterie, écran de voiture, santé par version, téléphone et véhicule | développée, tests automatiques ; **non déployée** |
+| Compte Google Play, clé d'envoi, licence Organic Maps | **attendus de Guillaume** |
+| Android Auto en voiture depuis Google Play | **à valider sur matériel réel** |

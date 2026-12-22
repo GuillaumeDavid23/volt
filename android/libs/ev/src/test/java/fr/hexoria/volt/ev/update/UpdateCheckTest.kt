@@ -72,6 +72,24 @@ class UpdateCheckTest {
     }
 
     @Test
+    fun aHeldVersionLeavesTheOneBefore() {
+        val m = signed(manifest(releases = listOf(release(30507800), release(30507900))))
+        val held = check.decide(app, listOf(m), emptyMap(), now, setOf(30507900L)) as UpdateDecision.Available
+        assertEquals(30507800L, held.release.versionCode)
+        assertEquals(
+            UpdateDecision.UpToDate,
+            check.decide(app, listOf(m), emptyMap(), now, setOf(30507800L, 30507900L)),
+        )
+    }
+
+    @Test
+    fun onlyTheDevelopmentChannelReadsDevelopmentVersions() {
+        val dev = signed(manifest(channel = "dev"), UpdateChannel.DEV)
+        assertEquals(UpdateDecision.UpToDate, decide(dev, a = app.copy(channel = UpdateChannel.ALPHA)))
+        assertTrue(decide(dev, a = app.copy(channel = UpdateChannel.DEV)) is UpdateDecision.Available)
+    }
+
+    @Test
     fun nothingNewerIsUpToDate() {
         assertEquals(UpdateDecision.UpToDate, decide(signed(manifest(releases = listOf(release(30507718))))))
     }

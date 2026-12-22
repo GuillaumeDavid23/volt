@@ -272,6 +272,9 @@ Des captures réelles seront fournies avec le prototype. Pas de maquettes prése
 
 ## 7. Google Play
 
+- **Alpha 6 (22/12)** : la variante des proches est `googlePlaytest`, décrite dans
+  [PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md). Play met l'application à jour seul ; le point suivant est une
+  amélioration non développée.
 - **Mises à jour intégrées** (`googleRelease`) : `AppUpdateManager`, flux *flexible* par défaut (en
   arrière-plan, puis « Redémarrer pour installer » au repos), flux *immédiat* seulement si la version
   installée est révoquée. La même garde de conduite s'applique.
@@ -280,11 +283,11 @@ Des captures réelles seront fournies avec le prototype. Pas de maquettes prése
 | | Canal privé VPS | Test interne Play |
 |---|---|---|
 | Hébergement, deltas | À nous ; APK complète de 190 Mo | Google ; mises à jour delta |
-| Variante | Privée, avec télémétrie de test | `release` uniquement (la télémétrie est retirée du manifeste public, P5) |
+| Variante | Privée, avec télémétrie de test | `googlePlaytest` (Alpha 6) : programme de testeurs, partages choisis, aucun installateur |
 | Testeurs | Illimités (par identifiant) | 100 au maximum, compte Google requis |
 | Disponibilité | Immédiate | Quelques minutes, 48 h la première fois |
 | Préalables | Clé K1, VPS | Compte Play, fiche, Data safety, **licence des données Organic Maps (bloquant)** |
-| Signature | K1 | Play App Signing : incompatible avec les APK privées, il faut désinstaller pour passer de l'une à l'autre |
+| Signature | K1 | Play App Signing ; identifiant différent, donc les deux applications s'installent côte à côte sans échanger leurs données |
 
 Recommandation : les deux, chacun pour son public. Le canal privé sert à Guillaume et aux essais
 techniques (télémétrie, OBD2, builds rapprochés). Le test interne Play sert aux proches dès que la

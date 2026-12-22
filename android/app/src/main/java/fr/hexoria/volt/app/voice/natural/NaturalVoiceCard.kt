@@ -9,6 +9,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.fragment.app.Fragment
 import androidx.work.WorkInfo
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltDevTools
 import fr.hexoria.volt.app.voice.VoltNavVoice
 
 /**
@@ -30,8 +31,9 @@ class NaturalVoiceCard(private val fragment: Fragment, view: View, private val o
         if (!NaturalVoice.supported) {
             view.findViewById<View>(R.id.volt_natural_card).visibility = View.GONE
         }
-        view.findViewById<Button>(R.id.volt_voice_open_natural).setOnClickListener {
-            fragment.startActivity(Intent(ctx, NaturalLabActivity::class.java))
+        view.findViewById<Button>(R.id.volt_voice_open_natural).apply {
+            visibility = if (VoltDevTools.enabled) View.VISIBLE else View.GONE
+            setOnClickListener { fragment.startActivity(Intent(ctx, NaturalLabActivity::class.java)) }
         }
         action.setOnClickListener {
             if (isRunning()) NaturalInstallWorker.cancel(ctx) else NaturalInstallWorker.start(ctx)

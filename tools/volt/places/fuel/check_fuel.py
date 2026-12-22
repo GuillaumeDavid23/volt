@@ -4,6 +4,9 @@
     check_fuel.py --dir=DIR [--country=FR]                 on the server, reads the files
     check_fuel.py --url=https://…/packs/fuel/ [--country=FR] from outside, as an app would (HTTPS)
 
+    check_fuel.py --dir=DIR --alert-state=FILE --notify-cmd='mail -s "VoltNav carburants" admin@…'
+                                                       tells the administrator of a prolonged outage
+
 Basic auth for --url from the environment: VOLT_CHECK_USER and VOLT_CHECK_PASSWORD (never on the command line).
 Prints one JSON line per country and exits 0 (ok), 1 (warning) or 2 (failure), for cron and the existing
 endpoint checks. Python standard library only.
@@ -16,6 +19,7 @@ import base64
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.request
@@ -28,6 +32,9 @@ WARN_SOURCE_LAG_S = 6 * 3600
 FAIL_SOURCE_LAG_S = 48 * 3600
 WARN_FAILURES = 2
 FAIL_FAILURES = 6
+# Administrator alerts: only a failure (an outage of 6 h or more) is sent, never a warning; then one reminder a day
+# while it lasts, and one message when it ends.
+REMIND_S = 24 * 3600
 
 
 def _get(url: str) -> bytes:
@@ -75,12 +82,38 @@ def check(read, country: str, now: int) -> dict:
     return dict(report, level=level, problems=problems, warnings=warnings)
 
 
+def alert(state: dict, reports: list[dict], now: int) -> tuple[str | None, dict]:
+    """Message to send now (or None) and the new alert state. Pure: the caller sends, then saves the state."""
+    failing = [r for r in reports if r["level"] == "fail"]
+    if not failing:
+        if state.get("since"):
+            hours = (now - state["since"]) // 3600
+            return f"Carburants : collecte rétablie après environ {hours} h de panne.", {}
+        return None, {}
+    since = state.get("since") or now
+    if state.get("sent") and now - state["sent"] < REMIND_S:
+        return None, dict(state, since=since)
+    lines = ["Carburants : panne prolongée de la collecte" + (" (rappel)" if state.get("sent") else "") + "."]
+    for r in failing:
+        lines.append(f"{r['country']} : " + " ; ".join(r.get("problems", [])))
+    return "\n".join(lines), {"since": since, "sent": now}
+
+
+def _notify(cmd: str, message: str) -> bool:
+    try:
+        return subprocess.run(cmd, shell=True, input=message.encode("utf-8"), timeout=60).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--dir")
     src.add_argument("--url")
     ap.add_argument("--country", action="append", default=None)
+    ap.add_argument("--alert-state", help="JSON file remembering the last alert (with --notify-cmd)")
+    ap.add_argument("--notify-cmd", help="shell command reading the alert on stdin (mail, msmtp, a webhook…)")
     a = ap.parse_args(argv)
     if a.dir:
         def read(name):
@@ -91,11 +124,27 @@ def main(argv: list[str]) -> int:
 
         def read(name):
             return _get(base + name)
-    worst = 0
+    worst, reports, now = 0, [], int(time.time())
     for country in a.country or ["FR"]:
-        r = check(read, country, int(time.time()))
+        r = check(read, country, now)
+        reports.append(r)
         print(json.dumps(r, ensure_ascii=False))
         worst = max(worst, {"ok": 0, "warn": 1, "fail": 2}[r["level"]])
+    if a.notify_cmd and a.alert_state:
+        try:
+            with open(a.alert_state, encoding="utf-8") as f:
+                state = json.load(f)
+        except (OSError, ValueError):
+            state = {}
+        message, new_state = alert(state, reports, now)
+        if message and not _notify(a.notify_cmd, message):
+            # Not sent: keep the old state so that the next run tries again.
+            print("alert not sent", file=sys.stderr)
+            new_state = dict(state, since=new_state.get("since")) if new_state else state
+        tmp = a.alert_state + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(new_state, f)
+        os.replace(tmp, a.alert_state)
     return worst
 
 

@@ -141,16 +141,40 @@ Proposed (Application thread): `--dir` every hour after the collection, `--url` 
 (`vps/check_endpoints.sh`), and an alert on exit code 2 through the channel the server already uses. Nothing is
 installed yet.
 
-### 3.6 Probable brand
+### 3.6 Brand and its confidence (Guillaume, 22/12 21:23 Paris)
 
-The official flow has no brand or name, but Guillaume wants brand preferences. The server adds column 12, `brand`,
-from the national brands pack `places-brands-FR` (SIRENE and Overture, compatible licences; attribution added
-to the file): the brand of a known shop of an oil brand within 100 m, else of a supermarket brand within 150 m when
-no other supermarket group is within 300 m (`fuel/brands.py`). Measured on 22/12 on the stations of the 80 and
-62 packs whose name tells their brand: 149 right, 8 wrong, 31 without brand; 6,339 of 9,847 stations get one.
-It is therefore a probable brand (header `brand_src=position`, Kotlin `probableBrand`), to be used as a soft
-preference, never as a certainty. Where the places pack of the zone is installed, its name, linked by the official
-id, takes precedence. OpenStreetMap brands are not used, so the file stays outside the ODbL.
+The official flow has no brand or name. Two sources, in this order:
+
+1. **OpenStreetMap tags of the station** (`fuel/osm_stations.py` then `fuel/fuel_brands.py`): the `brand` tag,
+   else `operator`, else a known brand at the start of `name`. The OSM station is tied to the official one by its
+   `ref:FR:prix-carburants` tag when it has one, else by position (100 m, or 300 m for coordinates given to 2
+   decimals, with a single station in reach). Two OSM stations of different brands in reach: no brand.
+   This is ODbL data: it goes in a separate file, `fuel-brands-osm-<CC>-<date>.tsv.gz` (§3.8), never in the
+   Licence Ouverte prices file. The app joins both by station id.
+2. **Neighbouring shops** (`fuel/brands.py`, national pack `places-brands-FR`, SIRENE and Overture): an oil brand
+   within 100 m, else a supermarket brand within 150 m when no other supermarket group is within 300 m. Columns
+   12-14 of the prices file: `brand`, `brand_conf`, `supermarket`.
+
+Confidence levels, given before measuring (Kotlin `BrandConfidence`):
+
+| Level | Rule |
+|---|---|
+| HIGH | OSM `brand` tag, station tied by its official id or within 50 m |
+| MEDIUM | OSM `brand` tag at 50-100 m; OSM `operator` or `name`; oil brand of a neighbouring shop |
+| LOW | supermarket brand of a neighbouring shop; OSM `brand` tag outside the brand table |
+
+`supermarket` (1, 0, empty = unknown) comes from the brand table `fuel/brand_names.py` (one table for both sources,
+same display names and groups). The app takes the source of higher confidence, and the OSM one on a tie.
+The energy thread applies a preference only at HIGH or MEDIUM.
+
+**Independent national check, set before measuring (22/12):** reference = the brand published by the brands
+themselves, i.e. the AllThePlaces stations of Overture (CC0, store locators, independent of OSM tags), only where
+one reference group lies within 100 m. Sample: 400 official stations drawn with seed 20261222 among those with a
+reference, departments 80 and 62 excluded (the rule above was set on them). For the check, the neighbour rule
+uses an index rebuilt from Overture **without** AllThePlaces, so it is not judged on its own source. A brand counts
+as right when its group matches (TotalEnergies = Total Access = Elan). Targets: HIGH ≥ 97 %, MEDIUM ≥ 90 %, LOW ≥
+70 % right. A level that misses its target is moved down one step in the shipped table; no threshold is retuned
+on this sample. Script `bench/fuel_brands_eval.py`, results in §3.6.1.
 
 ### 3.7 Opening hours declared closed
 

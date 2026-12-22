@@ -25,7 +25,7 @@ import urllib.request
 
 SCHEMA = 2
 COLUMNS = ["id", "lat", "lon", "pos_m", "flags", "prices", "ruptures", "opening_hours", "services", "postcode",
-           "city", "brand"]
+           "city", "brand", "brand_conf", "supermarket"]
 # A new download must keep most stations of the previous one; a source whose newest price is older than this
 # has stopped updating, and its file must not be presented as current.
 MIN_KEPT_SHARE = 0.9
@@ -58,7 +58,8 @@ def line(r: dict) -> str:
     ruptures = ";".join(f"{c}:{t}:{at or ''}" for c, (t, at) in sorted(r["ruptures"].items()))
     f = [r["id"], f"{r['lat']}", f"{r['lon']}", str(precision_m(r["lat"], r["lon"])), flags, prices, ruptures,
          _clean(r["opening_hours"]), ",".join(r["services"]), _clean(r["postcode"]), _clean(r["city"]),
-         _clean(r.get("brand") or "")]
+         _clean(r.get("brand") or ""), r.get("brand_conf") or "",
+         "" if r.get("supermarket") is None else ("1" if r["supermarket"] else "0")]
     return "\t".join(f) + "\n"
 
 
@@ -66,7 +67,9 @@ def build(mod, raw: bytes, fetched: int, brands=None) -> tuple[bytes, dict]:
     rows = sorted(mod.parse(raw), key=lambda r: r["id"])
     if brands:
         for r in rows:
-            r["brand"] = brands.of(r["lat"], r["lon"])
+            b = brands.of(r["lat"], r["lon"])
+            if b:
+                r["brand"], r["brand_conf"], r["supermarket"] = b
     latest = max((at for r in rows for _, at in r["prices"].values()), default=0)
     version = dt.datetime.fromtimestamp(fetched, dt.timezone.utc).strftime("%Y%m%d%H%M")
     info = {"kind": "fuel-prices", "schema": SCHEMA, "country": mod.COUNTRY, "currency": mod.CURRENCY,

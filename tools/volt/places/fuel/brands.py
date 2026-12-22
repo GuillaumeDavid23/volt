@@ -9,7 +9,12 @@ So the brand is a probable one, written as such ("brand_src" = position), never 
 from __future__ import annotations
 
 import math
+import os
 import sqlite3
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import brand_names  # noqa: E402
 
 OIL = {"total", "esso", "bp", "shell", "avia", "agip", "dyneff", "elan"}
 SUPERMARKETS = {"auchan", "auchan supermarche", "carrefour", "carrefour market", "carrefour contact", "casino",
@@ -17,13 +22,6 @@ SUPERMARKETS = {"auchan", "auchan supermarche", "carrefour", "carrefour market",
 OIL_KM = 0.1
 SUPERMARKET_KM = 0.15
 ALONE_KM = 0.3
-# Display names of the brands pack's folded keys.
-DISPLAY = {"total": "TotalEnergies", "esso": "Esso", "bp": "BP", "shell": "Shell", "avia": "Avia", "agip": "Agip",
-           "dyneff": "Dyneff", "elan": "Elan", "auchan": "Auchan", "auchan supermarche": "Auchan",
-           "carrefour": "Carrefour", "carrefour market": "Carrefour", "carrefour contact": "Carrefour",
-           "casino": "Casino", "e leclerc": "E.Leclerc", "intermarche": "Intermarché", "netto": "Netto",
-           "super u": "Super U", "systeme u": "Système U", "hyper u": "Hyper U", "u express": "U Express"}
-
 
 def _group(b: str) -> str:
     return "u" if b in ("super u", "systeme u", "hyper u", "u express") else b.split()[0]
@@ -43,7 +41,8 @@ class Brands:
                 self.grid.setdefault((int(la * 100), int(lo * 100)), []).append((b, la, lo))
         con.close()
 
-    def of(self, lat: float, lon: float) -> str | None:
+    def of(self, lat: float, lon: float) -> tuple[str, str, bool] | None:
+        """(display brand, confidence, supermarket) or None. Never HIGH: a neighbouring shop is not the station."""
         near = []
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
@@ -54,8 +53,8 @@ class Brands:
         near.sort()
         oil = [b for d, b in near if b in OIL and d <= OIL_KM]
         if oil:
-            return DISPLAY[oil[0]]
+            return brand_names.lookup(oil[0])[0], "MEDIUM", False
         sup = [(d, b) for d, b in near if b in SUPERMARKETS]
         if sup and sup[0][0] <= SUPERMARKET_KM and len({_group(b) for _, b in sup}) == 1:
-            return DISPLAY[sup[0][1]]
+            return brand_names.lookup(sup[0][1])[0], "LOW", True
         return None

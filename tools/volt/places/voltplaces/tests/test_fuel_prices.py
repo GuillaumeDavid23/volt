@@ -154,10 +154,87 @@ def test_probable_brand_from_the_brands_pack(tmp_path):
     ])
     con.commit()
     b = Brands(str(db))
-    assert b.of(50.105, 1.835) == "TotalEnergies"
-    assert b.of(50.201, 1.835) == "E.Leclerc"
+    assert b.of(50.105, 1.835) == ("TotalEnergies", "MEDIUM", False)
+    assert b.of(50.201, 1.835) == ("E.Leclerc", "LOW", True)
     assert b.of(50.3005, 1.8355) is None
     assert b.of(50.4, 1.835) is None
     data, info = fp.build(fr, flow(1, geom={"lat": 50.105, "lon": 1.835}), NOW, b)
     assert info["brand_src"] == "position"
-    assert gzip.decompress(data).decode().splitlines()[4].split("\t")[11] == "TotalEnergies"
+    assert gzip.decompress(data).decode().splitlines()[4].split("\t")[11:] == ["TotalEnergies", "MEDIUM", "0"]
+
+
+OSM_HEAD = "osm\tlat\tlon\tbrand\tbrand:wikidata\toperator\tname\tref:FR:prix-carburants\tshop\topening_hours\n"
+
+
+def _osm(tmp_path, rows):
+    p = tmp_path / "osm.tsv"
+    p.write_text(OSM_HEAD + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8")
+    return str(p)
+
+
+def _prices(tmp_path, rows):
+    p = tmp_path / "prices.tsv.gz"
+    p.write_bytes(gzip.compress(("# kind=fuel-prices\n" + "".join(
+        f"{i}\t{la}\t{lo}\t{pm}\t\t\t\t\t\t\t\t\t\t\n" for i, la, lo, pm in rows)).encode()))
+    return str(p)
+
+
+def test_osm_brand_layer_trusts_ref_then_brand_then_operator_then_name(tmp_path):
+    import fuel_brands
+    osm = _osm(tmp_path, [
+        ("n1", "50.0", "2.0", "Total", "", "", "", "80000001", "", ""),         # far, but same official id
+        ("n2", "50.1003", "2.0", "Esso", "", "", "", "", "", ""),               # 33 m
+        ("n3", "50.2007", "2.0", "Shell", "", "", "", "", "", ""),              # 78 m
+        ("n4", "50.3", "2.0", "", "", "Carrefour Market", "", "", "", ""),     # operator only
+        ("n5", "50.4", "2.0", "", "", "", "Super U Rue", "", "", ""),           # name only
+        ("n6", "50.5", "2.0", "Garage Dupont", "", "", "", "", "", ""),         # unknown brand
+        ("n7", "50.6", "2.0", "Avia", "", "", "", "", "", ""),
+        ("n8", "50.6004", "2.0", "BP", "", "", "", "", "", ""),                 # two brands near: none
+        ("n9", "50.7", "2.0", "Avia", "", "", "", "80999999", "", ""),          # tied to another station
+    ])
+    prices = _prices(tmp_path, [("fr:80000001", 50.05, 2.0, 1), ("fr:80000002", 50.1, 2.0, 1),
+                                ("fr:80000003", 50.2, 2.0, 1), ("fr:80000004", 50.3, 2.0, 1),
+                                ("fr:80000005", 50.4, 2.0, 1), ("fr:80000006", 50.5, 2.0, 1),
+                                ("fr:80000007", 50.6002, 2.0, 1), ("fr:80000008", 50.7, 2.0, 1)])
+    data, info = fuel_brands.build(prices, osm, "FR", "2026-12-19")
+    rows = {r.split("\t")[0]: r.split("\t") for r in gzip.decompress(data).decode().splitlines()
+            if not r.startswith("#")}
+    assert info["license"] == "ODbL-1.0"
+    assert rows["fr:80000001"][1:6] == ["TotalEnergies", "totalenergies", "HIGH", "osm_brand", "0"]
+    assert rows["fr:80000002"][3] == "HIGH"
+    assert rows["fr:80000003"][3] == "MEDIUM"           # brand tag, but 78 m away without the id
+    assert rows["fr:80000004"][1:6] == ["Carrefour", "carrefour", "MEDIUM", "osm_operator", "1"]
+    assert rows["fr:80000005"][1:6] == ["Super U", "u", "MEDIUM", "osm_name", "1"]
+    assert rows["fr:80000006"][1:6] == ["Garage Dupont", "garage dupont", "LOW", "osm_brand_unknown", ""]
+    assert "fr:80000007" not in rows and "fr:80000008" not in rows
+
+
+
+def test_admin_alert_once_then_daily_then_recovered():
+    import check_fuel as cf
+    fail = [{"country": "FR", "level": "fail", "problems": ["published file is 800 min old"]}]
+    warn = [{"country": "FR", "level": "warn", "problems": []}]
+    t = 1_800_000_000
+    assert cf.alert({}, warn, t) == (None, {})                     # a warning never notifies
+    msg, st = cf.alert({}, fail, t)
+    assert "panne prolongée" in msg and "800 min" in msg and st == {"since": t, "sent": t}
+    assert cf.alert(st, fail, t + 3600)[0] is None                 # no repeat within a day
+    assert cf.alert(st, fail, t + 23 * 3600)[0] is None
+    msg, st2 = cf.alert(st, fail, t + 24 * 3600)
+    assert "rappel" in msg and st2["since"] == t
+    msg, st3 = cf.alert(st2, warn, t + 30 * 3600)
+    assert "rétablie après environ 30 h" in msg and st3 == {}
+    assert cf.alert(st3, warn, t + 31 * 3600) == (None, {})
+
+
+def test_admin_alert_is_retried_when_the_command_fails(tmp_path, monkeypatch):
+    import check_fuel as cf
+    d = tmp_path / "pub"
+    d.mkdir()
+    (d / "fuel-prices-FR.json").write_text('{"file": "x", "fetched": 0, "latest_price": 0}')
+    state = tmp_path / "alert.json"
+    assert cf.main(["--dir", str(d), "--alert-state", str(state), "--notify-cmd", "false"]) == 2
+    assert json.loads(state.read_text()).get("sent") is None
+    out = tmp_path / "sent.txt"
+    assert cf.main(["--dir", str(d), "--alert-state", str(state), "--notify-cmd", f"cat > {out}"]) == 2
+    assert "panne prolongée" in out.read_text() and json.loads(state.read_text())["sent"]

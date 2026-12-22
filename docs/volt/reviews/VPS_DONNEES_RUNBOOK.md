@@ -29,14 +29,17 @@ df -h / /srv 2> /dev/null | sudo tee "$B/df-avant.txt"
 # Caddyfile du conteneur, montages et API d'administration (le rechargement en a besoin)
 docker inspect -f '{{range .Mounts}}{{.Source}} -> {{.Destination}} {{.Mode}}{{"\n"}}{{end}}' $CADDY | sudo tee "$B/caddy-mounts.txt"
 docker exec $CADDY caddy version
-docker exec $CADDY sh -c 'wget -qO- http://localhost:2019/config/ > /dev/null && echo admin-ok || echo ADMIN-OFF'
+# 127.0.0.1 et non localhost : dans le conteneur, localhost résout vers ::1 (faux ADMIN-OFF).
+docker exec $CADDY sh -c 'wget -qO- http://127.0.0.1:2019/config/ > /dev/null && echo admin-ok || echo ADMIN-OFF'
 # Si ADMIN-OFF : STOP. Le rechargement serait un redémarrage, donc une coupure de tous les sites : à décider avec Guillaume.
 grep -n 'import' /opt/mana-metric/docker/caddy/Caddyfile.prod
 # Si un import est un motif (sites/*.caddy) : nos fichiers .inc et .users n'y entrent pas, c'est voulu.
-NET=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' voltnav-updates | awk '{print $1}'); echo "$NET"
+NET=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' voltnav-updates | awk '{print $1}'); echo "$NET"   # relevé du 22/12 : mana-metric_default
 # Le réseau doit aussi être celui du Caddy principal :
 docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' $CADDY
+# Les sites dont l'adresse est une variable ({$DOMAIN}) ne sont pas lus dans la configuration : les ajouter ici.
 printf '%s\n' https://volt.hexoria.fr/ https://volt.hexoria.fr/updates/v1/ https://volt.hexoria.fr/telemetrie/ \
+  https://mana-metric.hexoria.fr/ \
   | sudo tee "$B/extra-urls.txt" > /dev/null
 EXTRA_URLS_FILE=$B/extra-urls.txt bash $REPO/vps/check_endpoints.sh | sudo tee "$B/endpoints-avant.txt"
 ```
@@ -156,7 +159,7 @@ Puis contrôler :
 
 ```bash
 diff "$B/voltnav-telemetry.caddy.avant" "$F"    # une seule ligne ajoutée
-docker exec $CADDY caddy validate --config <Caddyfile dans le conteneur, cf. étape 0> --adapter caddyfile
+docker exec $CADDY caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
 RA : `sudo cp -a "$B/voltnav-telemetry.caddy.avant" "$F"` ; `sudo rm /opt/caddy-sites/voltnav-data.inc`.
@@ -164,7 +167,7 @@ RA : `sudo cp -a "$B/voltnav-telemetry.caddy.avant" "$F"` ; `sudo rm /opt/caddy-
 ## 7. Rechargement (sans redémarrage)
 
 ```bash
-docker exec $CADDY caddy reload --config <Caddyfile dans le conteneur> --adapter caddyfile
+docker exec $CADDY caddy reload --address 127.0.0.1:2019 --config /etc/caddy/Caddyfile --adapter caddyfile
 EXTRA_URLS_FILE=$B/extra-urls.txt bash $REPO/vps/check_endpoints.sh | sudo tee "$B/endpoints-apres.txt"
 diff "$B/endpoints-avant.txt" "$B/endpoints-apres.txt" && echo "AUCUN SITE CHANGÉ"
 curl -s -o /dev/null -w '%{http_code}\n' https://volt.hexoria.fr/data_version.json     # 401
@@ -173,7 +176,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -u '<testeur>' https://volt.hexoria.fr/
 
 Pour le second `curl`, le mot de passe est demandé au clavier : on ne le tape pas dans la ligne de commande.
 
-Si un site a changé, faire le RA de l'étape 6, puis le même `caddy reload` : l'ancienne configuration
+Si un site a changé, faire le RA de l'étape 6, puis le même `caddy reload` (avec `--address 127.0.0.1:2019`) : l'ancienne configuration
 revient sans redémarrage. Un `caddy reload` qui échoue laisse la configuration en cours intacte.
 
 ## 8. Publication depuis le PC (WSL, `~/volt` à jour sur ewlifn)

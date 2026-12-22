@@ -268,6 +268,16 @@ Le détail est dans `docs/volt/places/ROUTE_ALERTS_DATA.md`. Ce que Maps doit fo
 | Une chaussée non calculée : hors des cartes du cloud, ou point amont ou aval introuvable | 104 |
 | Aucune chaussée à moins de 800 m du centre du groupe | 86 |
 
+**Écarts entre arrêts, dans le sens du trajet** (recalcul de Places : ROUTE_ALERTS_DATA §2 bis, 161775df, `alertes-trajet/ecarts_par_sens_A16_A1_A26.json`). Seuls comptent les arrêts « direct » ou « court » depuis une chaussée de même cap, à 45° près.
+
+| Constat | Valeur |
+|---|---|
+| A16, stations de carburant par sens | 11 et 9 (la géométrie seule donnait 2 et 8) |
+| A16, bornes CCS de 150 kW et plus en accès direct | 1 par sens ; les autres sont par une sortie |
+| Plus grand écart sans arrêt, sorties courtes comprises | 75 km sur l'A1, 86 km sur l'A16 |
+| Même écart avec les seuls arrêts directs | 95 à 129 km |
+| A26 | couverte en partie, à refaire sur les cartes du PC |
+
 **Limites.** C'est un diagnostic routier, pas une vérification sur le terrain. Les positions du flux carburants sont arrondies à environ 100 m. Places rattache les arrêts à une aire à 400 m, et ce rattachement est provisoire. Les seuils de 2 et 6 min ont été posés avant la mesure.
 
 ## 8. Découpage proposé

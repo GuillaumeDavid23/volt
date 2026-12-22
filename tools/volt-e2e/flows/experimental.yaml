@@ -5,15 +5,12 @@ name: Experimental routing engine on and off
 tags: [e2e, maps]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
+- runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation$
+- tapOn: ^Navigation and voice$
 - assertVisible:
     text: Routing profile
     enabled: false
@@ -28,7 +25,7 @@ tags: [e2e, maps]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation$
+- tapOn: ^Navigation and voice$
 - tapOn: Experimental routing engine
 - assertVisible:
     text: Routing profile

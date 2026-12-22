@@ -4,10 +4,10 @@
   <string name="volt_testers_title">Tester programme</string>
   <string name="volt_testers_entry">Your participation, what you share, report a problem</string>
   <string name="volt_testers_join_title">Welcome to the VoltNav test</string>
-  <string name="volt_testers_join_intro">Your invitation is all you need: no account to create, no password to remember.</string>
+  <string name="volt_testers_join_intro">VoltNav guides you in an electric car: route, battery on arrival and charging stops, even offline. Your invitation is enough: no account to create, no password to remember.</string>
   <string name="volt_testers_code">Invitation code</string>
   <string name="volt_testers_code_help">12 characters, in your link or under the QR code</string>
-  <string name="volt_testers_name">First name or nickname</string>
+  <string name="volt_testers_name">First name or nickname (optional)</string>
   <string name="volt_testers_email">E-mail (optional)</string>
   <string name="volt_testers_email_help">Only to answer you about the test</string>
   <string name="volt_testers_join">Join the test</string>
@@ -18,7 +18,6 @@
   <string name="volt_testers_error_devices">You already have the maximum number of phones. Ask to remove the old one.</string>
   <string name="volt_testers_error_many">Too many tries. Try again in a few minutes.</string>
   <string name="volt_testers_error_network">The server does not answer. Check your connection and try again.</string>
-  <string name="volt_testers_error_name">Enter a first name or a nickname.</string>
   <string name="volt_testers_error_email">This address is not valid. You can also leave the field empty.</string>
   <string name="volt_testers_already">This phone already takes part in the test.</string>
   <string name="volt_testers_share_title">What do you want to share?</string>
@@ -76,6 +75,10 @@
   <string name="volt_testers_sharing_none">Nothing</string>
   <string name="volt_testers_updates">Updates</string>
   <string name="volt_testers_updates_text">Installed version, what is new, Wi-Fi</string>
+  <string name="volt_testers_updates_play">Google Play installs new versions</string>
+  <string name="volt_testers_updates_defective">This version has a known defect: install the update from Google Play</string>
+  <string name="volt_testers_skip">Continue without an invitation</string>
+  <string name="volt_testers_skip_note">Without an invitation the detailed maps cannot be downloaded: they come from the private test server. You can enter your code later in Settings, Tester programme.</string>
   <string name="volt_testers_transfer">Change phone</string>
   <string name="volt_testers_transfer_text">Get a code for the new phone</string>
   <string name="volt_testers_transfer_code">On the new phone, install VoltNav and enter this code within 15 minutes:
@@ -112,10 +115,10 @@ This phone will leave the test as soon as the other one has joined.</string>
   <string name="volt_testers_cat_route">Bad route</string>
   <string name="volt_testers_cat_exit">Wrong exit</string>
   <string name="volt_testers_cat_blocked_road">Closed road</string>
-  <string name="volt_testers_cat_destination">Wrong destination</string>
+  <string name="volt_testers_cat_destination">Address not found or wrong</string>
   <string name="volt_testers_cat_charging">Charging</string>
-  <string name="volt_testers_cat_range">Range</string>
-  <string name="volt_testers_cat_voice">Voice</string>
+  <string name="volt_testers_cat_range">Wrong battery level</string>
+  <string name="volt_testers_cat_voice">Voice and guidance</string>
   <string name="volt_testers_cat_display">Display</string>
   <string name="volt_testers_cat_suggestion">Idea</string>
   <string name="volt_testers_cat_other">Other</string>

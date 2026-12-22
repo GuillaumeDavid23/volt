@@ -28,6 +28,7 @@ import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.telemetry.TelemetryHttp
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.app.ui.VoltVehicleWelcome
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
 import fr.hexoria.volt.ev.telemetry.ConsentLevel
@@ -35,6 +36,7 @@ import fr.hexoria.volt.ev.testers.ReportMarker
 import fr.hexoria.volt.ev.testers.SentReport
 import fr.hexoria.volt.ev.testers.TesterCode
 import fr.hexoria.volt.ev.testers.TesterMission
+import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.TesterReply
 import java.io.File
 import java.io.IOException
@@ -74,6 +76,7 @@ class VoltTesterFragment : Fragment() {
         val ctx = requireContext()
         store = TesterStore(ctx)
         bindJoin(view)
+        bindSkip(view)
         bindShare(view)
         bindStart(view)
         bindHome(view)
@@ -149,6 +152,15 @@ class VoltTesterFragment : Fragment() {
         }
     }
 
+    /** No code yet: the vehicle and the first steps are offered all the same, the invitation can come later. */
+    private fun bindSkip(view: View) = view.findViewById<View>(R.id.volt_testers_skip).run {
+        val first = activity?.intent?.getBooleanExtra(VoltTesterWelcome.EXTRA_FIRST_START, false) == true
+        isVisible = first
+        view.findViewById<View>(R.id.volt_testers_skip_note).isVisible =
+            first && BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty()
+        setOnClickListener { show(view, Page.START) }
+    }
+
     private fun value(view: View, id: Int) = view.findViewById<TextView>(id).text.toString().trim()
 
     private fun join(view: View) {
@@ -156,9 +168,8 @@ class VoltTesterFragment : Fragment() {
         val name = value(view, R.id.volt_testers_name)
         val email = value(view, R.id.volt_testers_email)
         fieldError(view, R.id.volt_testers_code_box, R.string.volt_testers_error_code.takeIf { code == null })
-        fieldError(view, R.id.volt_testers_name_box, R.string.volt_testers_error_name.takeIf { name.isEmpty() })
         error(view, null)
-        if (code == null || name.isEmpty()) return
+        if (code == null) return
         val app = requireContext().applicationContext
         busy(view, true)
         VoltTesters.background({ VoltTesters.enroll(app, code, name, email) }) { reply ->
@@ -269,6 +280,7 @@ class VoltTesterFragment : Fragment() {
         ) { startActivity(VoltVehicleActivity.intent(it, VoltVehicleActivity.Section.OBD)) }
         view.findViewById<View>(R.id.volt_start_done).setOnClickListener {
             store.welcomed = true
+            VoltVehicleWelcome.markDone(it.context) // offered just above: the map does not ask again
             startActivity(
                 Intent(it.context, MwmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
             )
@@ -287,8 +299,8 @@ class VoltTesterFragment : Fragment() {
             view.findViewById(R.id.volt_home_updates),
             R.drawable.ic_volt_set_code,
             R.string.volt_testers_updates,
-            R.string.volt_testers_updates_text,
-        ) { startActivity(VoltUpdatesActivity.intent(it)) }
+            if (VoltUpdates.allowed) R.string.volt_testers_updates_text else R.string.volt_testers_updates_play,
+        ) { startActivity(if (VoltUpdates.allowed) VoltUpdatesActivity.intent(it) else playListing()) }
         row(
             view.findViewById(R.id.volt_home_transfer),
             R.drawable.ic_volt_set_link,
@@ -308,15 +320,32 @@ class VoltTesterFragment : Fragment() {
         }
     }
 
+    /** The listing where Google Play shows « Update » and the release notes; a browser opens it without Play. */
+    private fun playListing() = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"),
+    )
+
+    /** On Google Play the server can only say that the installed version is defective: Play installs the next one. */
+    private fun fillUpdates(view: View, profile: TesterProfile?) {
+        if (VoltUpdates.allowed) return
+        val defective = BuildConfig.VERSION_CODE.toLong() in profile?.held.orEmpty()
+        view.findViewById<View>(R.id.volt_home_updates).findViewById<TextView>(android.R.id.summary).setText(
+            if (defective) R.string.volt_testers_updates_defective else R.string.volt_testers_updates_play,
+        )
+    }
+
     private fun fillHome(view: View) {
         val ctx = view.context
         val profile = store.profile
         val ended = store.accessEnded
         view.findViewById<TextView>(R.id.volt_home_hello).text =
             getString(R.string.volt_testers_hello, profile?.name.orEmpty())
+        val channel = if (VoltUpdates.allowed) VoltUpdates.prefs(ctx).channel.id else "Google Play"
         view.findViewById<TextView>(R.id.volt_home_status).text =
-            getString(R.string.volt_testers_status, BuildConfig.VERSION_NAME, VoltUpdates.prefs(ctx).channel.id)
+            getString(R.string.volt_testers_status, BuildConfig.VERSION_NAME, channel)
         view.findViewById<View>(R.id.volt_home_ended).isVisible = ended
+        fillUpdates(view, profile)
         listOf(R.id.volt_home_report, R.id.volt_home_rows, R.id.volt_home_missions).forEach {
             view.findViewById<View>(it).isVisible = !ended
         }

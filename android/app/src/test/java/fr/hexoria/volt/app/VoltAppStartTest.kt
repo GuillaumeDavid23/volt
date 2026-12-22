@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = VoltAppStartTest.NoCoreApplication::class)
 class VoltAppStartTest {
     /** The application as Application.onCreate leaves it before the core: its Java helpers exist, no native code. */
-    class NoCoreApplication : MwmApplication() {
+    open class NoCoreApplication : MwmApplication() {
         private val location = mock(LocationHelper::class.java)
 
         override fun onCreate() = Unit // the real one loads the native library

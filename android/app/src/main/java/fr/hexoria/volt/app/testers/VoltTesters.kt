@@ -51,7 +51,7 @@ object VoltTesters {
     /** Another server in tests. */
     internal var client = TesterClient { Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) }
 
-    val allowed: Boolean get() = BuildConfig.VOLT_TELEMETRY_ALLOWED && BuildConfig.VOLT_UPDATES_ALLOWED
+    val allowed: Boolean get() = BuildConfig.VOLT_TESTERS_ALLOWED
 
     @JvmStatic
     fun enrolled(context: Context): Boolean = allowed && TesterStore(context).device.isNotEmpty()

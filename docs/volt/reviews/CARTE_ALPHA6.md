@@ -78,7 +78,7 @@ Les trois variantes ont le même moteur, les mêmes données et le même contenu
 
 | Variante | Idée | Force | Faiblesse |
 |---|---|---|---|
-| **Clarté** (conseillée) | papier gris neutre, rues blanches, grands axes abricot ; nuit bleu nuit et ardoise | hiérarchie des routes immédiate, équilibre entre couleur et calme | la moins surprenante des trois |
+| **Clarté** (choisie par Guillaume le 22/12, appliquée) | papier gris neutre, rues blanches, grands axes abricot ; nuit bleu nuit et ardoise | hiérarchie des routes immédiate, équilibre entre couleur et calme | la moins surprenante des trois |
 | **Graphite** | plus la route est importante, plus elle est foncée ; nuit ardoise, routes argentées | l'itinéraire et le trafic sont les seules couleurs vives | la nature se remarque peu, le jour est froid |
 | **Nature** | campagne verte, autoroutes corail, bâtiments terre cuite ; nuit indigo et sarcelle | la plus vivante, la campagne est belle | le corail est proche du rouge des événements routiers |
 

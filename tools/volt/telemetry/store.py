@@ -110,6 +110,12 @@ MIGRATIONS = [
     ("trips", "obd_paired", "INTEGER"),
     ("trips", "powertrain", "TEXT"),
     ("trips", "fuel", "TEXT"),
+    ("trips", "fuel_pred_l", "REAL"),
+    ("trips", "fuel_start_l", "REAL"),
+    ("trips", "fuel_start_source", "TEXT"),
+    ("trips", "fuel_end_l", "REAL"),
+    ("trips", "fuel_end_source", "TEXT"),
+    ("trips", "fuel_used_l", "REAL"),
     ("trips", "dirty", "INTEGER NOT NULL DEFAULT 1"),
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
@@ -434,14 +440,16 @@ class Store:
                         _num(f.get("temp_c")), trip))
             flag = lambda k: int(f[k]) if isinstance(f.get(k), bool) else None  # noqa: E731
             db.execute("UPDATE trips SET soc_start_source=?, map_version=?, car_screen=?, obd_paired=?, powertrain=?,"
-                       " fuel=? WHERE trip=?",
+                       " fuel=?, fuel_pred_l=?, fuel_start_l=?, fuel_start_source=? WHERE trip=?",
                        (_word(f.get("soc_source")), f.get("map_version") if type(f.get("map_version")) is int else None,
-                        flag("car_screen"), flag("obd_paired"), _word(f.get("powertrain")), _word(f.get("fuel")), trip))
+                        flag("car_screen"), flag("obd_paired"), _word(f.get("powertrain")), _word(f.get("fuel")),
+                        _num(f.get("fuel_pred_l")), _num(f.get("fuel_start_l")), _word(f.get("fuel_source")), trip))
         elif etype == "trip_end":
             db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=?,
-                          soc_end_source=? WHERE trip=?""",
+                          soc_end_source=?, fuel_end_l=?, fuel_end_source=?, fuel_used_l=? WHERE trip=?""",
                        (t, _num(f.get("soc_end_pct")), _num(f.get("distance_m")), f.get("duration_ms"),
-                        f.get("reason") if isinstance(f.get("reason"), str) else None, _word(f.get("soc_source")), trip))
+                        f.get("reason") if isinstance(f.get("reason"), str) else None, _word(f.get("soc_source")),
+                        _num(f.get("fuel_end_l")), _word(f.get("fuel_source")), _num(f.get("fuel_used_l")), trip))
         elif etype == "energy_prediction" and f.get("reason") == "initial":
             db.execute("""UPDATE trips SET soc_pred_end_pct=?, soc_pred_prudent_pct=?, charge_stops=?,
                           engine_version=coalesce(?, engine_version) WHERE trip=?""",

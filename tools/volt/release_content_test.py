@@ -36,7 +36,7 @@ class ReleaseContent(unittest.TestCase):
         ours = rc.origins("# comment\nWorld.mwm\t%s\tVoltNav\tODbL\t-" % hashlib.sha256(b"ours").hexdigest())
         for kind, root in ROOTS.items():
             self.assertEqual([], rc.problems(package(kind, [(root + "drules_default.bin", b"x"), (root + "icudt78l.dat", b"x")])))
-            self.refused("World.mwm: origin", package(kind, [(root + "World.mwm", b"theirs")]))
+            self.refused("World.mwm: not the file recorded", package(kind, [(root + "World.mwm", b"theirs")]))
             self.refused("06_code2000.ttf: origin", package(kind, [(root + "fonts/06_code2000.ttf", b"x")]))
             self.assertEqual([], rc.problems(package(kind, [(root + "World.mwm", b"ours")]), ours))
             self.refused("not the file recorded", package(kind, [(root + "World.mwm", b"theirs")]), allowed=ours)
@@ -56,6 +56,16 @@ class ReleaseContent(unittest.TestCase):
         self.assertEqual([], rc.problems(package("ipa", [(app, MACH_O + b"https://organicmaps.app/")])))
         self.assertEqual([], rc.problems(package("aab", [("BUNDLE-METADATA/x/liborganicmaps.so", b"meta.omaps.app")])))
 
+    def test_lists_of_maps_and_terrain_match_the_files(self):
+        ours = [("World.mwm", "*", "-")]
+        for kind, root in ROOTS.items():
+            def z(size, grid):
+                return package(kind, [(root + "World.mwm", b"ours"), (root + "twm_grid.json", grid),
+                                      (root + "countries.json", '{"v":1,"g":[{"id":"World","s":%d}]}' % size)])
+            self.assertEqual([], rc.problems(z(4, '{"v":1}'), ours))
+            self.refused("another World.mwm", z(5, '{"v":1}'), allowed=ours)
+            self.refused("terrain", z(4, '{"v":1,"blocks":[{"id":"N48E002"}]}'), allowed=ours)
+
     def test_every_ios_framework_and_extension_has_an_origin(self):
         root = ROOTS["ipa"] + "Frameworks/"
         known = [(root + "minizip.framework/minizip", MACH_O), (root + "minizip.framework/Info.plist", b"")]
@@ -69,7 +79,7 @@ class ReleaseContent(unittest.TestCase):
             (app / "copyright.html").write_bytes(PAGE)
             self.assertEqual([], rc.problems(rc.Folder(app)))
             (app / "World.mwm").write_bytes(b"theirs")
-            self.refused("World.mwm: origin", rc.Folder(app))
+            self.refused("World.mwm: not the file recorded", rc.Folder(app))
         raw = io.BytesIO()
         zipfile.ZipFile(raw, "w").close()
         self.refused("neither", zipfile.ZipFile(raw))

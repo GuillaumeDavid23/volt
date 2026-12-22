@@ -1266,11 +1266,18 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   size_t constexpr kMaxRefinedCandidates = 3;
   double constexpr kRefineMargin = 1.03;
   std::sort(estimates.begin(), estimates.end(), [](auto const & l, auto const & r) { return l.first < r.first; });
-  RoutingResultT result;
-  for (size_t k = 0; k < estimates.size() && k < kMaxRefinedCandidates; ++k)
+  size_t refinedCount = 1;
+  while (refinedCount < estimates.size() && refinedCount < kMaxRefinedCandidates &&
+         estimates[refinedCount].first.GetWeight() <= estimates[0].first.GetWeight() * kRefineMargin)
   {
-    if (k > 0 && estimates[k].first.GetWeight() > estimates[0].first.GetWeight() * kRefineMargin)
-      break;
+    ++refinedCount;
+  }
+  RoutingResultT result;
+  for (size_t k = 0; k < refinedCount; ++k)
+  {
+    // Each refined candidate gets its share of this stage: the progress must not pass kMaxPercent.
+    progress->AppendSubProgress(AStarSubProgress(1.0 / refinedCount));
+    SCOPE_GUARD(refineGuard, [&progress]() { progress->PushAndDropLastSubProgress(); });
     RoutingResultT refined;
     ProcessLeapsJoints(candidates[estimates[k].second].m_path, starter, progress, calculator, refined);
     if (!refined.Empty() && (result.Empty() || refined.m_distance < result.m_distance))

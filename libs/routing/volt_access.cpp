@@ -19,27 +19,27 @@
 
 namespace routing
 {
-RouterResultCode IndexRouter::CalculateVoltAccessLeg(m2::PointD const & from, Segment const * fromSegment,
-                                                     m2::PointD const & to, Segment const * toSegment,
-                                                     RouterDelegate const & delegate, double & meters, double & seconds)
+RouterResultCode IndexRouter::CalculateVoltAccessLeg(WorldGraph & graph, m2::PointD const & from,
+                                                     Segment const * fromSegment, m2::PointD const & to,
+                                                     Segment const * toSegment, RouterDelegate const & delegate,
+                                                     double & meters, double & seconds)
 {
-  std::unique_ptr<WorldGraph> graph = MakeWorldGraph();
-  PointsOnEdgesSnapping snapping(*this, *graph);
+  PointsOnEdgesSnapping snapping(*this, graph);
   snapping.SetOffMainRoads(true);  // The unpinned end is the station: never the carriageway passing by.
   FakeEnding startEnding, finishEnding;
   if (fromSegment)
     snapping.SetNextStartSegment(*fromSegment);
   if (toSegment)
-    finishEnding = MakeFakeEnding(std::vector<Segment>{*toSegment}, to, *graph);
+    finishEnding = MakeFakeEnding(std::vector<Segment>{*toSegment}, to, graph);
   bool codirectional = false;
   switch (snapping.Snap(from, to, m2::PointD::Zero(), startEnding, finishEnding, codirectional))
   {
   case 1: return RouterResultCode::StartPointNotFound;
   case 2: return RouterResultCode::EndPointNotFound;
   }
-  SetServiceEndings(startEnding, &finishEnding, *graph);
+  SetServiceEndings(startEnding, &finishEnding, graph);
   // A pinned start is driven forward only, as a car already on that carriageway.
-  IndexGraphStarter starter(startEnding, finishEnding, 0 /* fakeNumerationStart */, fromSegment != nullptr, *graph);
+  IndexGraphStarter starter(startEnding, finishEnding, 0 /* fakeNumerationStart */, fromSegment != nullptr, graph);
   Checkpoints const checkpoints(from, to);
   auto progress = std::make_shared<AStarProgress>();
   progress->AppendSubProgress(AStarSubProgress(mercator::ToLatLon(from), mercator::ToLatLon(to), 1.0));
@@ -124,6 +124,7 @@ std::vector<AccessResult> ComputeAccess(IndexRouter & router, Route const & rout
   if (rs.empty())
     return results;
 
+  std::unique_ptr<WorldGraph> graph;  // Made on the first routed query, then shared by all legs.
   for (size_t q = 0; q < queries.size(); ++q)
   {
     auto & r = results[q];
@@ -150,7 +151,9 @@ std::vector<AccessResult> ComputeAccess(IndexRouter & router, Route const & rout
     {
       RouterDelegate delegate;
       delegate.SetTimeout(params.m_queryTimeoutS);
-      return router.CalculateVoltAccessLeg(from, fromSeg, to, toSeg, delegate, meters, seconds);
+      if (!graph)
+        graph = router.MakeVoltAccessGraph();
+      return router.CalculateVoltAccessLeg(*graph, from, fromSeg, to, toSeg, delegate, meters, seconds);
     };
     Segment const segA = rs[a].GetSegment();
     Segment const segB = rs[b].GetSegment();

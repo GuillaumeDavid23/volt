@@ -94,11 +94,15 @@ public:
   /// VoltNav: car only, used from the next CalculateRoute() on (see volt_avoid.hpp).
   void SetVoltAvoidAreas(std::vector<volt::AvoidArea> areas) { m_voltAvoidAreas = std::move(areas); }
 
-  /// VoltNav: one leg of a charging-station access check (volt_access.cpp). A non-null |fromSegment| /
-  /// |toSegment| pins that end to this exact segment (the route's carriageway); otherwise the point is snapped.
-  RouterResultCode CalculateVoltAccessLeg(m2::PointD const & from, Segment const * fromSegment, m2::PointD const & to,
-                                          Segment const * toSegment, RouterDelegate const & delegate, double & meters,
-                                          double & seconds);
+  /// VoltNav: the road graph of a batch of charging-station access legs, loaded once for all of them.
+  std::unique_ptr<WorldGraph> MakeVoltAccessGraph() { return MakeWorldGraph(); }
+
+  /// VoltNav: one leg of a charging-station access check (volt_access.cpp), on |graph| from MakeVoltAccessGraph().
+  /// A non-null |fromSegment| / |toSegment| pins that end to this exact segment (the route's carriageway);
+  /// otherwise the point is snapped.
+  RouterResultCode CalculateVoltAccessLeg(WorldGraph & graph, m2::PointD const & from, Segment const * fromSegment,
+                                          m2::PointD const & to, Segment const * toSegment,
+                                          RouterDelegate const & delegate, double & meters, double & seconds);
 
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 

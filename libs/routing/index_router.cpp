@@ -1465,6 +1465,15 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
       return 1;
   }
 
+  // One of startEnding or finishEnding will be empty here.
+  if (startEnding.m_projections.empty())
+    startEnding = MakeFakeEnding(m_startSegments, start, m_graph);
+
+  // VoltNav: a finish given by the caller (guides, a charging-station access leg pinned on the route) is not
+  // searched again: off main roads, that search widens to 2 km around a motorway point for nothing.
+  if (!finishEnding.m_projections.empty())
+    return 0;
+
   // Re-fill the dead-ends cache for the finish neighbourhood: FindBestSegments(start) above leaves
   // m_deadEnds describing the *start* surroundings, but the finish snapping must vouch its own
   // dead-end candidates. Otherwise the finish snapping silently depends on where the start is
@@ -1477,13 +1486,7 @@ int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::Point
   if (!FindBestSegments(finish, {} /* direction */, false /* isOutgoing */, finishSegments, dummy))
     return 2;
 
-  // One of startEnding or finishEnding will be empty here.
-  if (startEnding.m_projections.empty())
-    startEnding = MakeFakeEnding(m_startSegments, start, m_graph);
-
-  if (finishEnding.m_projections.empty())
-    finishEnding = MakeFakeEnding(finishSegments, finish, m_graph);
-
+  finishEnding = MakeFakeEnding(finishSegments, finish, m_graph);
   return 0;
 }
 

@@ -13,9 +13,9 @@ import java.text.NumberFormat
 /** Words for an event of the national traffic file, the same on the phone and in the car. */
 class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words {
     override fun title(ahead: RoadEventAhead): String =
-        listOf(context.getString(label(ahead.event)), ahead.event.road).filter { it.isNotEmpty() }.joinToString(" · ")
+        listOf(label(context, ahead.event), RoadEventRules.roadName(ahead.event.road))
+            .filter { it.isNotEmpty() }.joinToString(" · ")
 
-    /** The file does not say which carriageway an event is on, so the direction is always said to be unchecked. */
     override fun state(ahead: RoadEventAhead): String {
         val km = NumberFormat.getIntegerInstance(context.resources.configuration.locales[0])
             .format((ahead.aheadM / METRES_PER_KM).coerceAtLeast(1.0))
@@ -30,7 +30,12 @@ class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words 
                 context.getString(R.string.volt_a6_event_unconfirmed)
         }
         val distance = context.getString(R.string.volt_a6_event_distance, km)
-        return listOf(distance, sure, context.getString(R.string.volt_a6_event_direction)).joinToString(" · ")
+        val direction = when (ahead.sameWay) {
+            true -> null
+            false -> context.getString(R.string.volt_a6_event_other_way)
+            null -> context.getString(R.string.volt_a6_event_direction)
+        }
+        return listOfNotNull(distance, sure, direction).joinToString(" · ")
     }
 
     override fun attribution(ahead: RoadEventAhead): String =
@@ -43,22 +48,27 @@ class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words 
         return DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_TIME or day)
     }
 
-    private fun label(event: RoadEvent): Int = when {
-        event.closed -> R.string.volt_traffic_closure
+    companion object {
+        private const val METRES_PER_KM = 1000.0
 
-        else -> when (event.category) {
-            "lanes" -> R.string.volt_traffic_lanes
-            "works" -> R.string.volt_traffic_roadworks
-            "accident" -> R.string.volt_traffic_accident
-            "obstruction" -> R.string.volt_traffic_obstruction
-            "queue" -> R.string.volt_traffic_congestion
-            "speed" -> R.string.volt_traffic_speed
-            "weather", "winter" -> R.string.volt_traffic_weather
-            else -> R.string.volt_traffic_other
-        }
-    }
+        /** What happens, in a few words. */
+        fun label(context: Context, event: RoadEvent): String = context.getString(
+            when {
+                event.closed -> R.string.volt_traffic_closure
 
-    private companion object {
-        const val METRES_PER_KM = 1000.0
+                else -> when (event.category) {
+                    "lanes" -> R.string.volt_traffic_lanes
+                    "works" -> R.string.volt_traffic_roadworks
+                    "accident" -> R.string.volt_traffic_accident
+                    "obstruction" -> R.string.volt_traffic_obstruction
+                    "queue" -> R.string.volt_traffic_queue
+                    "speed" -> R.string.volt_traffic_speed
+                    "weather", "conditions" -> R.string.volt_traffic_weather
+                    "winter" -> R.string.volt_traffic_winter
+                    "diversion" -> R.string.volt_traffic_diversion
+                    else -> R.string.volt_traffic_other
+                }
+            },
+        )
     }
 }

@@ -5,9 +5,11 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import androidx.annotation.MainThread
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.TrafficEventMark
 import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.data.VoltLiveData
 import fr.hexoria.volt.ev.RoutePoint
@@ -17,7 +19,7 @@ import fr.hexoria.volt.ev.traffic.FreshnessPolicy
 import fr.hexoria.volt.ev.traffic.GeoPoint
 import fr.hexoria.volt.ev.traffic.NationalTrafficFile
 import fr.hexoria.volt.ev.traffic.RefreshStatus
-import fr.hexoria.volt.ev.traffic.RoadEvent
+import fr.hexoria.volt.ev.traffic.RoadEventMark
 import fr.hexoria.volt.ev.traffic.RoadEventOnRoute
 import fr.hexoria.volt.ev.traffic.RoadEventRules
 import fr.hexoria.volt.ev.traffic.RoadEventShown
@@ -49,6 +51,7 @@ object TrafficCenter {
     private const val REFRESH_MS = 6 * FreshnessPolicy.MINUTE
     private const val NATIONAL_REFRESH_MS = 5 * FreshnessPolicy.MINUTE
     private const val MS_PER_S = 1000L
+    private const val MARKS_EVERY_MS = 60_000L
     private const val RETRY_MS = FreshnessPolicy.MINUTE
     private const val SHOW_AHEAD_M = 30_000.0
     private const val METERS_PER_KM = 1000.0
@@ -80,13 +83,14 @@ object TrafficCenter {
         if (!isEnabled(app)) {
             placed = null
             RoadEventsBoard.publish(emptyList())
+            clearMarks()
             return
         }
         startListening()
         val now = System.currentTimeMillis()
         if (!refreshing && now >= nextRefreshMs) refresh(app, now)
         if (VoltLiveData.enabled()) {
-            onNationalUpdate(now, secondsLeft)
+            onNationalUpdate(app, now, secondsLeft)
             return
         }
         val snap = snapshot ?: return
@@ -98,9 +102,52 @@ object TrafficCenter {
         }
     }
 
-    private fun onNationalUpdate(now: Long, secondsLeft: Int) {
+    @Volatile private var marksFor: List<RoadEventOnRoute>? = null
+    private var marksAtMs = 0L
+    private var marksShown = false
+
+    /**
+     * Draws the events on the map (engine of the map thread). Redone when the file or the route placement changes,
+     * and once a minute so an event turns planned → current → stale on time; the engine skips identical lists.
+     */
+    private fun drawMarks(context: Context, live: VoltLiveData.Traffic, now: Long) {
+        val onRoute = national
+        if (onRoute === marksFor && now - marksAtMs < MARKS_EVERY_MS) return
+        marksFor = onRoute
+        marksAtMs = now
+        val nowS = now / MS_PER_S
+        val ids = onRoute.orEmpty().mapTo(HashSet()) { it.event.id }
+        val time = DateFormat.getTimeFormat(context)
+        val marks = live.file.events.mapNotNull { e ->
+            val kind = RoadEventMark.of(e)?.code ?: return@mapNotNull null
+            val state =
+                RoadEventMark.stateCode(RoadEventRules.shown(e, nowS, live.validUntilS)) ?: return@mapNotNull null
+            val p = e.points.first()
+            val seen = time.format(Date((e.observedS ?: live.file.producedS) * MS_PER_S))
+            val title = listOf(VoltRoadEventText.label(context, e), RoadEventRules.roadName(e.road))
+                .filter { it.isNotEmpty() }.joinToString(" · ")
+            TrafficEventMark(p.lat, p.lon, kind, state, e.id in ids, title, RoadEventRules.attribution(e, seen))
+        }
+        Framework.nativeSetTrafficEvents(marks.toTypedArray())
+        marksShown = marks.isNotEmpty()
+    }
+
+    private fun clearMarks() {
+        if (!marksShown) return
+        Framework.nativeSetTrafficEvents(emptyArray())
+        marksShown = false
+        marksFor = null
+    }
+
+    private fun onNationalUpdate(context: Context, now: Long, secondsLeft: Int) {
         val live = VoltLiveData.traffic ?: return
+        drawMarks(context, live, now)
         val file = live.file
+        if (routeChanged) {
+            // Distances along the previous route say nothing about this one.
+            national = null
+            RoadEventsBoard.publish(emptyList())
+        }
         national?.let { onRoute ->
             // Android Auto reads the same selection (libs/car), with its own texts.
             val nowS = now / MS_PER_S
@@ -112,7 +159,10 @@ object TrafficCenter {
             routeChanged = false
             nationalFor = file
             val profile = Framework.nativeGetRouteEnergyProfile() ?: return
-            executor.execute { national = placeNational(profile, file) }
+            executor.execute {
+                val found = placeNational(profile, file)
+                main.post { if (nationalFor === file && !routeChanged) national = found }
+            }
         }
     }
 
@@ -120,6 +170,7 @@ object TrafficCenter {
     @JvmStatic
     fun reset() {
         RoadEventsBoard.publish(emptyList())
+        clearMarks()
         placed = null
         placedFor = null
         national = null
@@ -147,7 +198,17 @@ object TrafficCenter {
     }
 
     private fun isEnabled(context: Context) =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, false)
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, VoltLiveData.enabled())
+
+    /**
+     * Alpha 6: shown by default where the server's national file exists (Guillaume, 22/12), off elsewhere; a choice
+     * the person made is never changed. Written once so the settings switch shows the real state.
+     */
+    @JvmStatic
+    fun applyDefault(context: Context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (!prefs.contains(KEY_ENABLED)) prefs.edit { putBoolean(KEY_ENABLED, VoltLiveData.enabled()) }
+    }
 
     private fun startListening() {
         if (listening) return
@@ -201,51 +262,31 @@ object TrafficCenter {
         val live = VoltLiveData.traffic ?: return null
         val nowS = System.currentTimeMillis() / MS_PER_S
         val passed = Framework.nativeGetRouteDistanceFromBeginM()
-        val ahead = national.orEmpty().filter { it.routeM - passed in 0.0..SHOW_AHEAD_M }.mapNotNull { hit ->
+        // An event on the opposite carriageway is not announced; an unverified direction still is.
+        val near = national.orEmpty().filter { it.routeM - passed in 0.0..SHOW_AHEAD_M && it.sameWay != false }
+        val ahead = near.mapNotNull { hit ->
+            val what = VoltRoadEventText.label(context, hit.event)
             when (RoadEventRules.shown(hit.event, nowS, live.validUntilS)) {
-                RoadEventShown.CONFIRMED -> hit to label(context, hit.event)
+                RoadEventShown.CONFIRMED -> hit to what
 
                 RoadEventShown.UNCONFIRMED ->
-                    hit to context.getString(R.string.volt_traffic_unconfirmed, label(context, hit.event))
+                    hit to context.getString(R.string.volt_traffic_unconfirmed, what)
 
                 RoadEventShown.PLANNED ->
-                    hit to context.getString(R.string.volt_traffic_planned, label(context, hit.event))
+                    hit to context.getString(R.string.volt_traffic_planned, what)
 
                 RoadEventShown.STALE, RoadEventShown.HIDDEN -> null
             }
         }
         val (next, what) = ahead.firstOrNull() ?: return null
         val km = String.format(Locale.getDefault(), "%.0f", ((next.routeM - passed) / METERS_PER_KM).coerceAtLeast(1.0))
-        val road = next.event.road.takeIf { it.isNotEmpty() }?.let { " · ${roadName(it)}" }.orEmpty()
+        val road = next.event.road.takeIf { it.isNotEmpty() }?.let { " · ${RoadEventRules.roadName(it)}" }.orEmpty()
         val seen = next.event.observedS ?: live.file.producedS
         val time = DateFormat.getTimeFormat(context).format(Date(seen * MS_PER_S))
         val producer = next.event.producer.ifEmpty { "Bison Futé" }
         val text = context.getString(R.string.volt_traffic_banner_by, what, km, road, producer, time)
         return if (ahead.size > 1) context.getString(R.string.volt_traffic_banner_more, text, ahead.size - 1) else text
     }
-
-    /** "A0016" -> "A16", "N0020" -> "N20". */
-    private fun roadName(ref: String): String = Regex("^([A-Z]+)0*(\\d+)$").find(ref)
-        ?.let { it.groupValues[1] + it.groupValues[2] } ?: ref
-
-    private fun label(context: Context, event: RoadEvent): String = context.getString(
-        when {
-            event.closed -> R.string.volt_traffic_closure
-
-            else -> when (event.category) {
-                "lanes" -> R.string.volt_traffic_lanes
-                "works" -> R.string.volt_traffic_roadworks
-                "accident" -> R.string.volt_traffic_accident
-                "obstruction" -> R.string.volt_traffic_obstruction
-                "queue" -> R.string.volt_traffic_queue
-                "speed" -> R.string.volt_traffic_speed
-                "weather", "conditions" -> R.string.volt_traffic_weather
-                "winter" -> R.string.volt_traffic_winter
-                "diversion" -> R.string.volt_traffic_diversion
-                else -> R.string.volt_traffic_other
-            }
-        },
-    )
 
     private fun label(context: Context, type: TrafficEventType): String = context.getString(
         when (type) {

@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 class VoltRoadEventTextTest {
     private val text = VoltRoadEventText(ApplicationProvider.getApplicationContext())
 
-    private fun ahead(shown: RoadEventShown, closed: Boolean = false, road: String = "A16") = RoadEventAhead(
+    private fun ahead(shown: RoadEventShown, closed: Boolean = false, road: String = "A0016") = RoadEventAhead(
         RoadEvent(
             "a", 1, "C", "DIR Nord", "accident", "", closed, RoadEvent.Certainty.CERTAIN, RoadEvent.Status.ACTIVE,
             1_800_000_000, null, "", road, "", null, listOf(GeoPoint(50.0, 2.0)), null, "",
@@ -36,6 +36,9 @@ class VoltRoadEventTextTest {
             "dans 12 km · Confirmé · Sens de circulation non vérifié",
             text.state(ahead(RoadEventShown.CONFIRMED)),
         )
+        val sure = ahead(RoadEventShown.CONFIRMED)
+        assertEquals("dans 12 km · Confirmé", text.state(sure.copy(sameWay = true)))
+        assertEquals("dans 12 km · Confirmé · Sens opposé", text.state(sure.copy(sameWay = false)))
         assertTrue(text.state(ahead(RoadEventShown.UNCONFIRMED)).contains("Non confirmé"))
         assertTrue(text.state(ahead(RoadEventShown.STALE)).contains("Information ancienne"))
         assertTrue(text.state(ahead(RoadEventShown.PLANNED)).contains("Prévu à partir du 15/01/2027"))

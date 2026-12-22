@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drape_frontend/building_light.hpp"
 #include "drape_frontend/map_shape.hpp"
 #include "drape_frontend/shape_view_params.hpp"
 
@@ -8,6 +9,7 @@
 
 #include "geometry/point2d.hpp"
 
+#include <array>
 #include <vector>
 
 namespace df
@@ -44,6 +46,8 @@ public:
             ref_ptr<dp::TextureManager> textures) const override;
 
 private:
+  using WallUvs = std::array<m2::PointD, kWallShadesCount>;
+
   glsl::vec2 ToShapeVertex2(m2::PointD const & vertex) const
   {
     return glsl::ToVec2(ConvertToLocal(vertex, m_params.m_tileCenter, kShapeCoordScalar));
@@ -55,7 +59,9 @@ private:
   void DrawMwmBorderArea(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher, m2::PointD const & colorUv,
                          ref_ptr<dp::Texture> texture) const;
   void DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher, m2::PointD const & colorUv,
-                  m2::PointD const & outlineUv, ref_ptr<dp::Texture> texture) const;
+                  WallUvs const & wallUvs, m2::PointD const & outlineUv, ref_ptr<dp::Texture> texture) const;
+  void DrawShadow(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher, m2::PointD const & colorUv,
+                  ref_ptr<dp::Texture> texture) const;
   void DrawPatternArea(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher, m2::PointD const & colorUv,
                        ref_ptr<dp::Texture> texture, std::string_view patternKey) const;
 

@@ -31,4 +31,11 @@
   <string name="volt_a6_garage_health">Santé de la batterie (%), facultatif</string>
   <!-- Fuel left, then where the figure comes from. -->
   <string name="volt_car_fuel_level">%1$s l · %2$s</string>
+  <string name="volt_a6_ask_fuel">Plein conseillé · autonomie d’environ %1$d km</string>
+  <string name="volt_a6_ask_fuel_risk">Risque de panne sèche · autonomie d’environ %1$d km</string>
+  <string name="volt_a6_ask_no_fuel">Aucune station compatible connue à portée sur cet itinéraire. Ralentissez et cherchez une station.</string>
+  <string name="volt_a6_ask_filled">Avez-vous fait le plein ?</string>
+  <string name="volt_a6_say_fuel_comfort">Plein conseillé. Station à %1$d kilomètres.</string>
+  <string name="volt_a6_say_fuel_risk">Attention, risque de panne sèche. Station à %1$d kilomètres.</string>
+  <string name="volt_a6_say_fuel_risk_none">Attention, risque de panne sèche, et aucune station compatible n’est connue sur cet itinéraire.</string>
 </resources>

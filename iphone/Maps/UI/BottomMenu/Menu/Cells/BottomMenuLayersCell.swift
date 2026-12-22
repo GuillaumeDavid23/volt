@@ -73,6 +73,8 @@ class BottomMenuLayersCell: UITableViewCell {
   private func updateIsoLinesButton() {
     let enabled = MapOverlayManager.isoLinesEnabled()
     isoLinesButton.setLayerEnabled(enabled)
+    // VoltNav: no contour lines without terrain files from our own server, as VoltTerrain.kt on Android.
+    isoLinesButton.isHidden = true
   }
 
   private func updateOutdoorButton() {

@@ -1,0 +1,48 @@
+package fr.hexoria.volt.app
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.MainThread
+import fr.hexoria.volt.ev.fuel.FuelPrices
+import fr.hexoria.volt.ev.fuel.FuelPricesCache
+import java.io.File
+import java.util.concurrent.Executors
+
+/**
+ * The fuel prices kept on the phone, read once in the background. The download installs a new file in [cache] then
+ * calls [refresh]; without network the last valid file serves, with its age said on screen.
+ */
+object VoltFuelPrices {
+    private const val DIR = "fuel-prices"
+
+    /** The only country published so far (docs/volt/places/FUEL_DATA.md). */
+    private const val COUNTRY = "FR"
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var asked = false
+    private var prices: FuelPrices? = null
+
+    @JvmStatic
+    fun cache(context: Context) = FuelPricesCache(File(context.filesDir, DIR))
+
+    /** Null while the file is being read, and when none was ever installed. */
+    @MainThread
+    @JvmStatic
+    fun current(context: Context): FuelPrices? {
+        if (!asked) refresh(context)
+        return prices
+    }
+
+    /** Reads the installed file again. Any thread. */
+    @JvmStatic
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        asked = true
+        worker.execute {
+            val read = cache(app).load(COUNTRY)
+            main.post { prices = read ?: prices }
+        }
+    }
+}

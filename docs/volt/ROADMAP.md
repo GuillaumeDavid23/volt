@@ -202,6 +202,19 @@ algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
 | Android Auto : vue d'ensemble et itinéraires pendant le guidage | non fait |
 | Carte : coloration énergétique du tracé (expérimental, **éteinte par défaut**, trafic prioritaire, [revue](reviews/ALPHA45_ENERGY_COLORING.md)) | développée, tests JVM et C++, captures bureau avec bandes forcées ; **non essayée sur téléphone, en voiture ni sur Android Auto** |
 
+## Alpha 6 : carte fluide et moderne (en cours, branche `claude/project-thread-yymn07`)
+
+Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
+
+- 🟡 Mouvement continu de la voiture, avec ou sans itinéraire (simulation C++ ; ni téléphone ni voiture)
+- 🟡 Suivi à 60 images par seconde, repli automatique à 30 (tests C++ ; cadence réelle et chaleur à mesurer)
+- 🟡 Numéros de maison retirés de la carte, recherche par numéro inchangée
+- 🟡 Palette Atelier jour et nuit, style de conduite allégé (choix de Guillaume attendu entre trois palettes)
+- 🟡 Bâtiments 3D avec hauteur estimée et façades plus sombres
+- ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
+- ⬜ Apparition progressive des bâtiments, ombre portée simple
+- ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
+
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence
 
 Demandé par Guillaume le 17/12/2026. **Rien n'est développé** : architecture et feuille de route seulement, l'Alpha 3 n'est pas retardée. Seul ajout immédiat utile à la navigation existante : la détection des signaux réellement fournis par chaque voiture (`SignalAvailability`, Alpha 3) et l'association véhicule / profil OBD2 indépendante de la marque (`docs/volt/OBD2_COMPATIBILITY.md`).
@@ -287,10 +300,11 @@ Pistes :
 | Essai du micro dans l'Aide (diagnostic temporaire, versions debug, Android 13+) | développé ; non essayé, ni sur téléphone ni en voiture |
 | Écran véhicule et batterie en deux lignes (origine du niveau, correction à l'arrêt, choix du véhicule) | développé, tests Robolectric ; non essayé |
 | Écran adapté à la motorisation (ni batterie ni recharge en essence, diesel ou hybride simple) | développé, tests Robolectric ; non essayé  |
-| Ligne carburant (reste, autonomie ou plein à prévoir, litres et coût du trajet) | développé, tests Robolectric ; non essayé ; station proposée en route pas encore développée |
+| Ligne carburant (reste, autonomie ou plein à prévoir, litres et coût du trajet) | développé, tests Robolectric ; non essayé |
+| Station-service proposée en route, « Avez-vous fait le plein ? » | décision du fil énergie ; affichage commun avec les recharges, tests Robolectric ; non essayé |
 | Recharge proposée en route, répondue depuis la voiture (tableau de questions commun) | développé, tests Robolectric ; non essayé |
 | Une alerte par question, signe critique, résultat de l'ajout d'arrêt | développé, tests JVM et Robolectric ; non essayé |
-| Événements routiers le long de l'itinéraire (liste et alerte sans voix) | affichage développé, tests JVM et Robolectric ; **inactif** tant que l'app ne lit pas le fichier national ; non essayé |
+| Événements routiers le long de l'itinéraire (liste et alerte sans voix) | affichage développé, tests JVM et Robolectric ; branché sur le fichier national ; demande le relais en service et le réglage trafic allumé ; non essayé |
 | Guidage conservé à la déconnexion de la voiture | test automatique ; non essayé avec une vraie liaison |
 | Confirmation après pause, niveau après recharge, charge à destination | affichage prêt ; le fil énergie ne pose pas encore ces questions |
 

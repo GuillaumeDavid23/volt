@@ -656,8 +656,7 @@ bool MyPositionController::IsRouteFollowingActive() const
 
 bool MyPositionController::AlmostCurrentPosition(m2::PointD const & pos) const
 {
-  double constexpr kPositionEqualityDelta = 1e-5;
-  return pos.EqualDxDy(m_position, kPositionEqualityDelta);
+  return pos.EqualDxDy(m_position, kArrowPositionEps);
 }
 
 bool MyPositionController::AlmostCurrentAzimut(double azimut) const
@@ -837,7 +836,9 @@ void MyPositionController::AnimateArrow(ArrowPose const & oldPose, ScreenBase co
 {
   ArrowPose const target{AdjustPointForViewport(m_position, screen), m_drawDirection};
   m2::PointD const start(mercator::NearestWrapX(oldPose.m_position.x, target.m_position.x), oldPose.m_position.y);
-  double const moveDuration = GetMoveDuration(start, target.m_position, screen);
+  double moveDuration = GetMoveDuration(start, target.m_position, screen);
+  if (moveDuration > 0.0)
+    moveDuration = std::max(moveDuration, kFollowMoveTimeSec);
   double const rotateDuration = GetRotateDuration(oldPose.m_azimuth, target.m_azimuth);
   double const duration = std::max(moveDuration, rotateDuration);
   if (duration == 0.0 || duration > kMaxAnimationTimeSec)

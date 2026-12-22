@@ -1,7 +1,12 @@
 package fr.hexoria.volt.ev.traffic
 
-/** An event still ahead of the vehicle, [aheadM] metres along the route. */
-data class RoadEventAhead(val event: RoadEvent, val shown: RoadEventShown, val aheadM: Double)
+/** An event still ahead of the vehicle, [aheadM] metres along the route. [sameWay]: see [RoadEventOnRoute]. */
+data class RoadEventAhead(
+    val event: RoadEvent,
+    val shown: RoadEventShown,
+    val aheadM: Double,
+    val sameWay: Boolean? = null,
+)
 
 /**
  * The events ahead on the route followed, for every screen (phone, Android Auto, CarPlay). Whoever reads the national
@@ -40,14 +45,14 @@ object RoadEventsAhead {
         when {
             aheadM < 0 || shown == RoadEventShown.HIDDEN -> null
             start != null && start > maxOf(nowS, arrivalS ?: Long.MAX_VALUE) -> null
-            else -> RoadEventAhead(found.event, shown, aheadM)
+            else -> RoadEventAhead(found.event, shown, aheadM, found.sameWay)
         }
     }.sortedBy { it.aheadM }
 }
 
 /**
  * Which event may cover the map of a car screen for a moment: a confirmed one that can stop the driver, close enough
- * to matter, once. Everything else is only listed.
+ * to matter, once, and not reported for the other direction. Everything else is only listed.
  */
 class RoadEventAlert {
     /** Id to the time shown, and whether it was a closure then. */
@@ -62,7 +67,8 @@ class RoadEventAlert {
     }
 
     private fun RoadEventAhead.isAlert() =
-        shown == RoadEventShown.CONFIRMED && aheadM <= ALERT_AHEAD_M && (event.closed || event.category in BLOCKING)
+        shown == RoadEventShown.CONFIRMED && sameWay != false && aheadM <= ALERT_AHEAD_M &&
+            (event.closed || event.category in BLOCKING)
 
     private fun isNew(event: RoadEvent): Boolean {
         val last = told[event.id] ?: return true

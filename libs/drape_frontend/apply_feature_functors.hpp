@@ -82,9 +82,10 @@ class ApplyAreaFeature : public ApplyPointFeature
 
 public:
   ApplyAreaFeature(Params const & params, FeatureType & f, CaptionDescription const & captions, bool isBuilding,
-                   bool isMwmBorder, float minPosZ, float posZ, float areaOpacity)
+                   bool isMwmBorder, float minPosZ, float posZ, bool hasShadow, float areaOpacity)
     : TBase(params, f, captions)
     , m_minPosZ(minPosZ)
+    , m_hasShadow(hasShadow)
     , m_isBuilding(isBuilding)
     , m_isMwmBorder(isMwmBorder)
     , m_areaOpacity(areaOpacity)
@@ -143,6 +144,7 @@ private:
   /// @}
 
   float const m_minPosZ;
+  bool const m_hasShadow;
   bool const m_isBuilding;
   bool const m_isMwmBorder;
   // Multiplier applied to area-fill alpha. 1.0 means opaque (normal map); in Satellite mode it is the

@@ -2,9 +2,9 @@
 <!-- Volt: experimental traffic information (display only). Kept apart to avoid merge conflicts. -->
 <resources>
   <string name="volt_traffic_category">Traffic information (experimental)</string>
-  <string name="volt_traffic_intro">Official open data from Bison Futé (French state road directorates, DIR), under Licence Ouverte 2.0. It only covers national roads and toll-free motorways run by the State: not toll motorways (A1, A16, A26, A29…). Events reported near your route are shown in the navigation panel. Routes are never changed. Your position is never sent: the national file is downloaded (a few hundred kB every 6 minutes while navigating) and read on the phone. No event shown does not mean no traffic.</string>
+  <string name="volt_traffic_intro">Official information from Bison Futé and the State road directorates (DIR). Coverage depends on who runs each road: toll motorways may be missing. Events reported near your route are shown while navigating, with their source and time; unconfirmed, planned and outdated ones are marked as such. Routes are never changed. Your position and destination are never sent: the national file is downloaded every few minutes while navigating and read on the phone. No event shown does not mean no traffic.</string>
   <string name="volt_traffic_enabled">Show traffic information</string>
-  <string name="volt_traffic_enabled_summary">Off by default. Needs a data connection while navigating.</string>
+  <string name="volt_traffic_enabled_summary">Needs a data connection while navigating.</string>
   <!-- 1: event, 2: km ahead, 3: " · road" or empty, 4: time of the source data -->
   <string name="volt_traffic_banner">%1$s in %2$s km%3$s · Bison Futé %4$s</string>
   <string name="volt_traffic_banner_more">%1$s · +%2$d</string>

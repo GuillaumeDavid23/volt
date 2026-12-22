@@ -26,11 +26,11 @@ waterway-weir                                       # line z15-
 === 270
 
 barrier-city_wall                                   # line z15-
-barrier-fence                                       # line z17-
-barrier-guard_rail                                  # line z17-
-barrier-hedge                                       # line z18-
-barrier-jersey_barrier                              # line z17-
-barrier-wall                                        # line z17-
+barrier-fence                                       # WARNING: no style defined (the type will be not included into map data)
+barrier-guard_rail                                  # WARNING: no style defined (the type will be not included into map data)
+barrier-hedge                                       # WARNING: no style defined (the type will be not included into map data)
+barrier-jersey_barrier                              # WARNING: no style defined (the type will be not included into map data)
+barrier-wall                                        # WARNING: no style defined (the type will be not included into map data)
 railway-monorail                                    # line z14-
 railway-monorail-bridge                             # line z14- (also has line::bridgeblack z17-, line::bridgewhite z14-)
 railway-monorail-tunnel                             # line z14-

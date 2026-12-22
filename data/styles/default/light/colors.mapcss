@@ -26,7 +26,7 @@
 
 /* 1.BASEMAP */
 
-@background: #EEF1F6;
+@background: #F6F2EA;
 
 /* 2.BOUNDARY */
 
@@ -38,28 +38,28 @@
 /* 3.1 Main natural */
 
 @glacier: #FAFCFE;
-@water: #A8D0EA;
-@water_bad: #B8D3DF;
-@water_intermittent: #CFE6F2;
-@river: #5AAED6;
-@wetland: #CBDDE0;
-@beach: #EDE6CF;
-@barerock: #DDDDD8;
+@water: #8FCDEB;
+@water_bad: #A9CBD6;
+@water_intermittent: #C5E2EF;
+@river: #5FB5DD;
+@wetland: #CFE3DA;
+@beach: #F3DFAE;
+@barerock: #DEDAD2;
 @scree: #D6D6D2;
 @desert: #ECE6D2;
 
 /*3.2 Vegetation*/
 
-@green0: #DCE6D6;
-@green1: #D6E2CF;
-@green1b: #D2DFCB;
-@green2: #CEDCC6;
-@green3: #C9D8C0;
-@green4: #C5D5BB;
-@green5: #C7D6BD;
-@forest: #C6D8C2;
-@green6: #9CAE90;
-@flowers: #C9D8C0;
+@green0: #E4EDD3;
+@green1: #D9E8C4;
+@green1b: #D5E6BE;
+@green2: #CEE3B4;
+@green3: #C4DDA7;
+@green4: #BBD89C;
+@green5: #A9CD94;
+@forest: #B7D696;
+@green6: #7FA56E;
+@flowers: #C4DDA7;
 
 /* 4.LANDUSE */
 /*4.1 Main landuse*/
@@ -67,18 +67,18 @@
 @pedestrian_area: #E4E7EC;
 @pedestrian_area_light: #E9ECF0;
 @platform: #E2E5EA;
-@leisure: #E7ECE6;
+@leisure: #E3EBD6;
 @university: #EFE8DC;
 @hospital: #F2E1E3;
-@industrial: #E4E5EC;
-@sport0: #DCE6D6;
-@sport1: #D8E3D1;
-@sport2: #D4E0CD;
-@parking: #E6E9EE;
+@industrial: #EAE5DF;
+@sport0: #CFE6BC;
+@sport1: #CFE6BC;
+@sport2: #CFE6BC;
+@parking: #ECE7DE;
 @military: #E53935;
 @prison: #727272;
-@farmland: #E8EBDA;
-@farmyard: #E6E4D6;
+@farmland: #EFE9CE;
+@farmyard: #EFE5D0;
 
 /*4.2 Aerodrome*/
 
@@ -96,22 +96,22 @@
 
 /* 4.4 Buildings */
 
-@building0: #DDE2EA;
-@building1: #D6DCE5;
-@building_border0: #C3CAD6;
-@building_border1: #BCC4D1;
+@building0: #E6DACA;
+@building1: #E0D2BF;
+@building_border0: #CDBBA3;
+@building_border1: #C6B399;
 
 /* 5.ROADS */
 /* 5.1 All roads */
 
-@trunk0: #7C9FD3;
-@trunk1: #84A5D6;
-@primary0:  #A3B8E0;
-@primary1: #A8BCE2;
-@primary2: #AFC2E5;
-@secondary0: #D3DCEE;
-@secondary1: #DEE5F2;
-@tertiary: #FBFCFE;
+@trunk0: #EFA550;
+@trunk1: #F1AE60;
+@primary0:  #F7C868;
+@primary1: #F8CE77;
+@primary2: #F9D486;
+@secondary0: #FADE9B;
+@secondary1: #FBE3AA;
+@tertiary: #FFFDF7;
 @residential: #FFFFFF;
 @pedestrian: #FCFCFC;
 @footway: #FCFCFC;
@@ -124,16 +124,16 @@
 
 /* 5.2 Bridges */
 
-@bridge_background: #E6E9EE;
-@bridge_casing: #8E9AAE;
+@bridge_background: #EFE9DD;
+@bridge_casing: #A8967A;
 
 /* 5.3 Tunnels */
 
-@trunk_tunnel: #C3D2EA;
+@trunk_tunnel: #F6D9AF;
 @trunk_tunnel_casing: #9AA0A8;
-@primary_tunnel: #C9D6EC;
+@primary_tunnel: #FAE6BF;
 @primary_tunnel_casing: #9AA0A8;
-@secondary_tunnel: #E3E9F4;
+@secondary_tunnel: #FBF3DC;
 @secondary_tunnel_casing:  #9AA0A8;
 @tertiary_tunnel: #FFFFFF;
 @tertiary_tunnel_casing:  #9AA0A8;
@@ -164,28 +164,28 @@
 
 /* 6.LABELS COLORS */
 /* 6.1 Main labels */
-@label_dark: #18243A;
-@label_medium: #26334A;
-@label_light: #3A475E;
-@label_halo_medium: #F4F6FA;
+@label_dark: #2B2620;
+@label_medium: #3D362D;
+@label_light: #544B3F;
+@label_halo_medium: #FBF8F2;
 @label_halo_light: #FFFFFF;
 
 /* 6.2 Natural labels */
 
-@water_label: #4499Bb;
+@water_label: #2F86AE;
 @water_label_halo: #FFFFFF;
-@park_label: #3A7921;
+@park_label: #3F7A2C;
 @halo_park_label: #FFFFFF;
 
 /* 6.3 Place labels */
 
-@city_label: #2B3850;
+@city_label: #2E2820;
 @country_label: #8C8C8C;
 @state_label: #8C8C8C;
 @district_label: #7F7F7F;
 @housenumber: #65655E;
-@building_label: #61615A;
-@poi_label: #3A475E;
+@building_label: #5A5044;
+@poi_label: #5A5044;
 @subway_label: #333333;
 @indigenous_label: #6A512F;
 

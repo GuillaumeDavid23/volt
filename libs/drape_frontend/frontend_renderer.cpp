@@ -55,6 +55,7 @@ float constexpr kIsometryAngle = static_cast<float>(math::pi) * 76.0f / 180.0f;
 double constexpr kVSyncInterval = 0.06;
 // Metal/Vulkan rendering is fast, so we can decrease sync inverval.
 double constexpr kVSyncIntervalMetalVulkan = 0.03;
+double constexpr kMinMessagesTime = 0.004;
 
 std::string const kTransitBackgroundColor = "TransitBackground";
 
@@ -911,6 +912,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   case Message::Type::SetSimplifiedTrafficColors:
   case Message::Type::UpdateMetalines:
   case Message::Type::EnableIsolines:
+  case Message::Type::SetMapContext:
   {
     m_forceUpdateScene = true;
     break;
@@ -1520,6 +1522,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     RenderTileBackgroundLayer(modelView);
 
     Render2dLayer(modelView);
+    RenderBuildingShadows(modelView);
     RenderUserMarksLayer(modelView, DepthLayer::UserAreaLayer);
     RenderUserMarksLayer(modelView, DepthLayer::UserLineLayer);
     RenderUserMarksLayer(modelView, DepthLayer::SelectedUserLineLayer);
@@ -1648,6 +1651,35 @@ void FrontendRenderer::Render2dLayer(ScreenBase const & modelView)
     RenderSingleGroup(m_context, modelView, make_ref(group));
 }
 
+float FrontendRenderer::GetBuildingsGrowth(ScreenBase const & modelView) const
+{
+  // The buildings come out of the ground during a part of the first zoom level that has them.
+  double constexpr kGrowthZooms = 0.6;
+  int minZoom = GetCurrentZoom();
+  while (IsScaleAllowableIn3d(minZoom - 1))
+    --minZoom;
+  // The style zoom is the rounded one.
+  double const firstZoom = minZoom - 0.5;
+  auto const t =
+      static_cast<float>(math::Clamp((GetZoomLevel(modelView.GetScale()) - firstZoom) / kGrowthZooms, 0.05, 1.0));
+  return t * t * (3.0f - 2.0f * t);
+}
+
+void FrontendRenderer::RenderBuildingShadows(ScreenBase const & modelView)
+{
+  auto & layer = m_layers[static_cast<size_t>(DepthLayer::BuildingShadowLayer)];
+  // The shadows are as long as the buildings are high at the end of their growth.
+  if (layer.m_renderGroups.empty() || GetBuildingsGrowth(modelView) < 1.0f ||
+      (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasShadows()))
+    return;
+
+  TRACE_SECTION("[drape] RenderBuildingShadows");
+  DEBUG_LABEL(m_context, "Building Shadows");
+  layer.Sort(nullptr);
+  for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
+    RenderSingleGroup(m_context, modelView, make_ref(group));
+}
+
 void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] PreRender3dLayer");
@@ -1665,8 +1697,19 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
   m_viewport.Apply(m_context);
 
   layer.Sort(make_ref(m_overlayTree));
+  RenderBuildings(modelView, layer);
+}
+
+void FrontendRenderer::RenderBuildings(ScreenBase const & modelView, RenderLayer & layer)
+{
+  if (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasBuildings())
+    return;
+
+  auto const zScale = m_frameValues.m_zScale;
+  m_frameValues.m_zScale *= GetBuildingsGrowth(modelView);
   for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
     RenderSingleGroup(m_context, modelView, make_ref(group));
+  m_frameValues.m_zScale = zScale;
 }
 
 void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
@@ -1690,8 +1733,7 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
     m_context->Clear(dp::ClearBits::DepthBit, dp::kClearBitsStoreAll);
 
     layer.Sort(make_ref(m_overlayTree));
-    for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
-      RenderSingleGroup(m_context, modelView, make_ref(group));
+    RenderBuildings(modelView, layer);
   }
 }
 
@@ -2017,9 +2059,16 @@ void FrontendRenderer::RenderFrame()
   }
   else
   {
-    auto const syncInverval = (m_apiVersion == dp::ApiVersion::Metal || m_apiVersion == dp::ApiVersion::Vulkan)
-                                ? kVSyncIntervalMetalVulkan
-                                : kVSyncInterval;
+    bool const isFollowing = m_myPositionController->IsRouteFollowingActive();
+    auto syncInverval = (m_apiVersion == dp::ApiVersion::Metal || m_apiVersion == dp::ApiVersion::Vulkan)
+                          ? kVSyncIntervalMetalVulkan
+                          : kVSyncInterval;
+    // Messages must leave time to present this frame, but a slow frame still leaves some time to load tiles.
+    if (isFollowing)
+    {
+      syncInverval = std::min(syncInverval, std::max(0.75 * m_followFrameRate.GetFrameTime(),
+                                                     m_frameData.m_timer.ElapsedSeconds() + kMinMessagesTime));
+    }
 
     double availableTime;
     do
@@ -2044,12 +2093,12 @@ void FrontendRenderer::RenderFrame()
 #endif
 
   // Limit fps in following mode.
-  double constexpr kFrameTime = 1.0 / 30.0;
-  auto const ft = m_frameData.m_timer.ElapsedSeconds();
-  if (!canSuspend && ft < kFrameTime && m_myPositionController->IsRouteFollowingActive())
+  if (!canSuspend && m_myPositionController->IsRouteFollowingActive())
   {
-    auto const ms = static_cast<uint32_t>((kFrameTime - ft) * 1000);
-    std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+    auto const workTime = m_frameData.m_timer.ElapsedSeconds();
+    m_followFrameRate.OnFrame(workTime);
+    if (double const pause = m_followFrameRate.GetFrameTime() - workTime; pause > 0.0)
+      std::this_thread::sleep_for(std::chrono::duration<double>(pause));
   }
 
   m_frameData.m_frameTime = m_frameData.m_timer.ElapsedSeconds();

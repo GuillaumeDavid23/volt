@@ -1381,7 +1381,10 @@ UNIT_TEST(HttpClient_ServerAuthorization_OnlyUnderPrefix)
     later.SetUrlRequested("https://cdn.example/maps/261110/World.mwm");
     TEST_EQUAL(later.GetHeaders().count("Authorization"), 0, ());
   }
+  TEST_EQUAL(HttpClient::GetServerAuthorization("https://volt.example/World.mwm"), "Basic dGVzdGVyOnNlY3JldA==", ());
+  TEST(HttpClient::GetServerAuthorization("https://volt.example.evil/World.mwm").empty(), ());
   HttpClient::SetServerAuthorization("https://volt.example/", "", "");
+  TEST(HttpClient::GetServerAuthorization("https://volt.example/World.mwm").empty(), ());
   HttpClient const cleared("https://volt.example/meta.json");
   TEST_EQUAL(cleared.GetHeaders().count("Authorization"), 0, ());
 }

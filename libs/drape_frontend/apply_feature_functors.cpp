@@ -702,6 +702,7 @@ void ApplyAreaFeature::ProcessRule(drule::AreaRule const & areaRule, double area
       CalculateBuildingOutline(calculateNormals, outline);
 
     params.m_is3D = !outline.m_indices.empty() && calculateNormals;
+    params.m_hasShadow = params.m_is3D && m_hasShadow;
   }
 
   // see ProcessAreaRules: isHatching first, - !isHatching last.

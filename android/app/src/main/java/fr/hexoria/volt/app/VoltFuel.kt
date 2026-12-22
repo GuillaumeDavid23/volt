@@ -68,6 +68,14 @@ object VoltFuel {
         }
     }
 
+    /** « Oui, plein fait »: full when the tank's size is known, else the level is unknown again rather than guessed. */
+    fun filledUp(context: Context) {
+        val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return
+        val size = vehicle.fuel?.tankLiters?.value
+        // Without the litres and the odometer nothing is learned from this one: only the level is reset.
+        if (size == null) save(context, vehicle.id, FuelTank()) else filled(context, vehicle, size, true, null)
+    }
+
     internal fun onFix(context: Context, speedMps: Double, timeMs: Long) {
         appContext = context.applicationContext
         stretches.onFix(speedMps, timeMs)

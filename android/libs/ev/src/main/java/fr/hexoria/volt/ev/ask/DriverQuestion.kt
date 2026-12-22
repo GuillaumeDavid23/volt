@@ -2,6 +2,8 @@ package fr.hexoria.volt.ev.ask
 
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.refuel.FuelNeed
+import fr.hexoria.volt.ev.refuel.FuelProposal
 
 /**
  * One simple question VoltNav asks the driver, with the answers it takes. The logic decides when to ask and what an
@@ -26,6 +28,21 @@ sealed interface DriverQuestion {
         override val rank = if (proposal.need == ChargeNeed.BREAKDOWN) 0 else 2
         override val choices =
             listOfNotNull(DriverChoice.ADD_STOP.takeIf { proposal.first != null }, DriverChoice.GO_ON)
+    }
+
+    /** The same for a fuel station. An economy is never critical, whatever the price. */
+    data class AddFuel(val proposal: FuelProposal) : DriverQuestion {
+        override val id = "add-fuel"
+        override val rank = if (proposal.need == FuelNeed.BREAKDOWN) 0 else 2
+        override val choices =
+            listOfNotNull(DriverChoice.ADD_STOP.takeIf { proposal.choice != null }, DriverChoice.GO_ON)
+    }
+
+    /** « Avez-vous fait le plein ? », once past a fuel stop: nothing else tells what is in the tank now. */
+    data object FuelFilled : DriverQuestion {
+        override val id = "fuel-filled"
+        override val rank = 1
+        override val choices = listOf(DriverChoice.YES, DriverChoice.NO)
     }
 
     /** « Votre batterie est-elle toujours à 58 % ? »: [DriverAnswer.Yes], or the right [DriverAnswer.Level]. */

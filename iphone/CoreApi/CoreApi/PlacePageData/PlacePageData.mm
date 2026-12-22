@@ -91,11 +91,7 @@ static PlacePageRoadType convertRoadType(RoadWarningMarkType roadType)
     {
       _mapNodeAttributes = [[MWMStorage sharedStorage] attributesForCountry:@(rawData().GetCountryId().c_str())];
       [[MWMStorage sharedStorage] addObserver:self];
-      // Show the OSM contribution section only when the selected place has an associated country (hidden for oceans,
-      // etc.).
-      _osmContributionData =
-          [[PlacePageOSMContributionData alloc] initWithRawData:rawData()
-                                                      mapStatus:GetFramework().GetStorage().CountryStatusEx(countryId)];
+      // VoltNav: no OpenStreetMap editor, as on Android, so no contribution section (osmContributionData stays nil).
     }
 
     _objectType = [self objectTypeFromRawData];
@@ -177,10 +173,6 @@ static PlacePageRoadType convertRoadType(RoadWarningMarkType roadType)
   if ([countryId isEqualToString:self.mapNodeAttributes.countryId])
   {
     _mapNodeAttributes = [[MWMStorage sharedStorage] attributesForCountry:countryId];
-    if ([PlacePageData hasData])
-      _osmContributionData = [[PlacePageOSMContributionData alloc]
-          initWithRawData:rawData()
-                mapStatus:GetFramework().GetStorage().CountryStatusEx(countryId.UTF8String)];
     if (self.onMapNodeStatusUpdate != nil)
       self.onMapNodeStatusUpdate();
   }

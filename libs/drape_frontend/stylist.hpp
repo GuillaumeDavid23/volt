@@ -1,5 +1,7 @@
 #pragma once
 
+#include "drape_frontend/map_context.hpp"
+
 #include "indexer/drawing_rules.hpp"
 #include "indexer/ftypes_matcher.hpp"
 #include "indexer/map_style.hpp"
@@ -75,7 +77,8 @@ private:
 
 struct CaptionDescription
 {
-  void Init(FeatureType & f, int8_t deviceLang, int zoomLevel, feature::GeomType geomType, bool auxCaptionExists);
+  void Init(FeatureType & f, int8_t deviceLang, int zoomLevel, feature::GeomType geomType, bool auxCaptionExists,
+            bool showHouseNumber);
 
   std::string const & GetMainText() const { return m_mainText; }
   std::string const & GetAuxText() const { return m_auxText; }
@@ -120,7 +123,7 @@ public:
   CaptionDescription m_captionDescriptor;
 
   // Use the caller's style snapshot for both rule keys and their holder.
-  Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle style);
+  Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle style, MapContext const & mapContext = {});
 
 private:
   void ProcessKey(FeatureType & f, drule::Key const & key, drule::RulesHolder const & rules);

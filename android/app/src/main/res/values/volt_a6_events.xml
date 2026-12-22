@@ -8,4 +8,5 @@
   <string name="volt_a6_event_stale">Old information</string>
   <string name="volt_a6_event_distance">in %1$s km</string>
   <string name="volt_a6_event_no_time">time unknown</string>
+  <string name="volt_a6_event_other_way">Other direction</string>
 </resources>

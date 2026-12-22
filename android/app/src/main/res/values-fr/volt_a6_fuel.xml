@@ -17,4 +17,42 @@
   <string name="volt_fuel_filled_liters">Litres ajoutés</string>
   <string name="volt_fuel_filled_full">Plein complet</string>
   <string name="volt_fuel_filled_odometer">Compteur (km), facultatif : sert à apprendre la consommation réelle</string>
+  <string name="volt_fuel_station">Station-service</string>
+  <string name="volt_fuel_station_in">%1$s dans %2$s</string>
+  <string name="volt_fuel_advised">Plein conseillé : %1$s</string>
+  <string name="volt_fuel_price">%1$s €/l (%2$s), %3$s</string>
+  <string name="volt_fuel_price_today">prix de moins de 24 h</string>
+  <string name="volt_fuel_price_unknown">prix inconnu</string>
+  <string name="volt_fuel_detour">détour %1$s</string>
+  <string name="volt_fuel_saving">≈ %1$s d’économie sur %2$d l</string>
+  <string name="volt_fuel_hours_unknown">horaires inconnus</string>
+  <string name="volt_fuel_no_station">Aucune station connue ne permet d’arriver avec une réserve. Faites le plein avant de partir.</string>
+  <string name="volt_fuel_file">Prix actualisés le %1$s · %2$s</string>
+  <string name="volt_fuel_file_old">Prix anciens, actualisés le %1$s : à vérifier sur place · %2$s</string>
+  <string name="volt_fuel_other_stations">Autres stations</string>
+  <string name="volt_fuel_prefs">Préférences</string>
+  <string name="volt_fuel_setting">%1$s : %2$s</string>
+  <string name="volt_fuel_brands_preferred">Enseignes préférées</string>
+  <string name="volt_fuel_brands_avoided">Enseignes à éviter</string>
+  <string name="volt_fuel_max_detour">Détour maximal (min, facultatif)</string>
+  <string name="volt_fuel_usual_liters">Litres ajoutés d’habitude (facultatif, sinon plein complet)</string>
+  <string name="volt_fuel_accepts_e10">Ma voiture accepte aussi l’E10</string>
+  <string name="volt_fuel_rank_title">Afficher en premier</string>
+  <string name="volt_fuel_rank_recommended">Recommandé</string>
+  <string name="volt_fuel_rank_cheapest">Moins cher</string>
+  <string name="volt_fuel_rank_fastest">Plus rapide</string>
+  <string name="volt_fuel_name_diesel">Gazole</string>
+  <string name="volt_fuel_name_sp95">SP95</string>
+  <string name="volt_fuel_name_e10">SP95-E10</string>
+  <string name="volt_fuel_name_sp98">SP98</string>
+  <string name="volt_fuel_name_e85">E85</string>
+  <string name="volt_fuel_name_lpg">GPL</string>
+  <plurals name="volt_fuel_price_days">
+    <item quantity="one">prix d’il y a %1$d jour</item>
+    <item quantity="other">prix d’il y a %1$d jours</item>
+  </plurals>
+  <plurals name="volt_fuel_stops_title">
+    <item quantity="one">Arrêt carburant</item>
+    <item quantity="other">%1$d arrêts carburant</item>
+  </plurals>
 </resources>

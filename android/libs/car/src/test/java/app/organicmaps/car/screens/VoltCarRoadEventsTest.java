@@ -70,7 +70,7 @@ public class VoltCarRoadEventsTest
     final RoadEvent event =
         new RoadEvent(id, 1, "C", "DIR Nord", "accident", "", false, RoadEvent.Certainty.CERTAIN,
                       RoadEvent.Status.ACTIVE, null, null, "", "A16", "", null, List.of(new GeoPoint(50, 2)), null, "");
-    return new RoadEventAhead(event, shown, 5000);
+    return new RoadEventAhead(event, shown, 5000, null);
   }
 
   @After

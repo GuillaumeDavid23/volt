@@ -32,6 +32,7 @@ class VoltA45SettingsTest {
 
                     override fun set(value: String) = Unit
                 },
+                FakeMapTheme(),
             )
         }
     }

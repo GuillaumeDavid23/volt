@@ -28,7 +28,8 @@ PACKAGE = "fr.hexoria.volt"
 # android/app/debug.keystore: a key everyone has, whose password is in the repository.
 PUBLIC_KEY = "96d62881"
 PAGE = 16 * 1024
-FORBIDDEN = ("fr.hexoria.volt.app.update.", "fr.hexoria.volt.app.telemetry.", "REQUEST_INSTALL_PACKAGES", "omaps.app", "ge0.me")
+FORBIDDEN = ("fr.hexoria.volt.app.update.", "fr.hexoria.volt.app.telemetry.", "REQUEST_INSTALL_PACKAGES", "omaps.app", "ge0.me",
+             "permission.CAR_FUEL", "permission.RECORD_AUDIO")
 META = "BUNDLE-METADATA/com.android.tools.build."
 VCS = "base/root/META-INF/version-control-info.textproto"
 BUILD_ID = re.compile(rb"\x04\0\0\0\x14\0\0\0\x03\0\0\0GNU\0(.{20})", re.S)  # GNU build id note, SHA-1

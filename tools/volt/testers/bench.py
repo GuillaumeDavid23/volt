@@ -81,7 +81,7 @@ def main():
             for i in range(n):
                 if i % 100 == 0 and i:
                     _, code = st.create_invitation("x", kind="group", max_uses=100)
-                dev, key, _ = st.enroll(code, str(uuid.uuid4()), "t%d" % i)
+                dev, key, _ = st.enroll(code, str(uuid.uuid4()), "t%d" % i, age_15=True)
                 basics.append("Basic " + base64.b64encode(("%s:%s" % (dev["id"], key)).encode()).decode())
             env = {**os.environ, "RATE_PER_MIN": "100000000"}
             a = subprocess.Popen([sys.executable, "server.py"], cwd=HERE, env={**env, "DB_PATH": db, "PORT": str(port)}, stderr=subprocess.DEVNULL)

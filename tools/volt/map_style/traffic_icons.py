@@ -2,8 +2,9 @@
 """Draws the icons of the road events for the map, then run tools/unix/generate_symbols.sh.
 
 The state is visible without its colour: confirmed is a full disc, unconfirmed is a ring, planned is a ring
-with a clock, outdated is a smaller grey disc. The red is kept out of the map palettes (see palettes.py).
+with a clock, outdated is a smaller grey disc. The red is kept out of the map palettes (see signals.py).
 """
+import json
 from pathlib import Path
 
 STYLES = Path(__file__).resolve().parents[3] / 'data' / 'styles' / 'default'
@@ -23,10 +24,13 @@ GLYPHS = {
               '<circle cx="10" cy="16" r="1.8" fill="{ink}"/>',
 }
 
+SIGNALS = json.loads((Path(__file__).parent / 'signals.json').read_text())
 THEMES = {
-    'light': {'red': '#D81F3A', 'paper': '#FFFFFF', 'planned': '#8A3FD1', 'grey': '#7C8592'},
-    'dark': {'red': '#F04A5F', 'paper': '#FFFFFF', 'planned': '#D3A5FF', 'grey': '#66718A', 'night': '#141B2B'},
+    theme: {'red': SIGNALS['event_confirmed'][night], 'planned': SIGNALS['event_planned'][night],
+            'grey': SIGNALS['event_outdated'][night], 'paper': '#FFFFFF'}
+    for night, theme in enumerate(('light', 'dark'))
 }
+THEMES['dark']['night'] = '#141B2B'
 
 
 def icon(kind, state, theme):

@@ -78,21 +78,26 @@ uint32_t RulesHolder::GetColor(std::string_view name) const
 
 namespace
 {
-RulesHolder & rules(MapStyle mapStyle)
+RulesHolder & rules(MapStyle mapStyle, MapTheme theme)
 {
-  static RulesHolder h[MapStyleCount];
-  return h[mapStyle];
+  static RulesHolder h[kMapThemeCount][MapStyleCount];
+  return h[static_cast<size_t>(theme)][mapStyle];
 }
 }  // namespace
 
 RulesHolder & GetCurrentRules()
 {
-  return rules(GetStyleReader().GetCurrentStyle());
+  return GetRules(GetStyleReader().GetCurrentStyle());
 }
 
 RulesHolder & GetRules(MapStyle mapStyle)
 {
-  return rules(mapStyle);
+  return rules(mapStyle, GetStyleReader().GetCurrentTheme());
+}
+
+RulesHolder & GetRules(MapStyle mapStyle, MapTheme theme)
+{
+  return rules(mapStyle, theme);
 }
 
 // Builds one decoded family variant into the supplied rules holder and classificator tree.

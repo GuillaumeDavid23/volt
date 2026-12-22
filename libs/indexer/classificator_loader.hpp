@@ -13,6 +13,7 @@ void Load();
 
 // Loads mapStyle's family (light + dark, from one decode) if it isn't loaded yet; no-op otherwise.
 void EnsureStyleLoaded(MapStyle mapStyle);
+void EnsureStyleLoaded(MapStyle mapStyle, MapTheme theme);
 bool IsStyleLoaded(MapStyle mapStyle);
 
 // This method loads only classificator and types. It does not load and apply

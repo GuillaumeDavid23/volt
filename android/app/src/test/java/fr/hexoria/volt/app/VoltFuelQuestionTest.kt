@@ -74,6 +74,13 @@ class VoltFuelQuestionTest {
     }
 
     @Test
+    fun aCardPumpIsNotAnOpenStationAndADoubtfulBrandIsSaid() {
+        val pump = stop("A", 10.0, 60.0, 1.95).copy(open = true, cardPump24h = true, brand = "A", brandSure = false)
+        val text = clean(VoltQuestionText.detail(context, question(FuelNeed.COMFORT, pump)))!!
+        assertTrue(text.endsWith("automate 24 h/24 · enseigne à confirmer"))
+    }
+
+    @Test
     fun noPriceIsNeverZeroAndNoStationIsSaid() {
         val unknown = question(FuelNeed.BREAKDOWN, stop("A", 10.0, 60.0, null))
         assertTrue(unknown.critical)

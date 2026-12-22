@@ -47,13 +47,14 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | Appel | Accès | Corps | Réponse |
 |---|---|---|---|
 | `POST username` | non | `username` | `available`, `reason` (`taken`, `reserved`, `bad_username`) |
-| `POST profile` | non | `username`, `email`?, `install_id`, `version_code`, `platform` | `device`, `key`, `recovery_code`, profil |
-| `POST volunteer` | non | `install_id`, `version_code`, `platform` | Comme `profile`, sans pseudo : télémétrie volontaire sans profil |
+| `POST profile` | non | `username`, `email`?, `age_15`, `install_id`, `version_code`, `platform` | `device`, `key`, `recovery_code`, profil |
+| `POST volunteer` | non | `age_15`, `install_id`, `version_code`, `platform` | Comme `profile`, sans pseudo : télémétrie volontaire sans profil |
 | `POST recover` | non | `recovery_code`, `install_id`, `version_code`, `platform` | `device`, `key`, nouveau `recovery_code` |
-| `POST enroll` | non | `code` d'invitation ou de changement de téléphone… | Existant |
-| `GET me` | oui | | `user_id`, `username`, `email`, `tester`, `telemetry`… |
+| `POST enroll` | non | `code` d'invitation ou de changement de téléphone, `age_15` pour une nouvelle personne… | Existant |
+| `GET me` | oui | | `user_id`, `username`, `email`, `tester`, `telemetry`, `suspension`… |
 | `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil |
 | `POST me/recovery` | oui | | Nouveau `recovery_code` ; l'ancien ne vaut plus rien |
+| `POST me/appeal` | oui | `message` (2 000 caractères) | Profil. Seulement si le compte est suspendu ; `appeal_waiting` tant que la précédente n'a pas de réponse |
 | `POST me/join` | oui | `code` | Devient testeur |
 | `POST me/telemetry` | oui | | `telemetry_token`. **Appelé seulement après le consentement** ; ni l'inscription ni la synchronisation n'en donnent |
 | `DELETE me/programme` | oui | | Quitte le programme de testeurs (§6) |
@@ -96,9 +97,24 @@ Désactiver un niveau de partage n'est aucun des trois : l'envoi s'arrête, ce q
 - La demande par e-mail doit être vérifiée : répondre depuis l'adresse du profil, ou donner le code de récupération. **Un pseudo seul ne suffit pas**, sinon n'importe qui effacerait le profil d'un autre.
 - Google Play : le profil est un **compte** pour tous. Méthode « Autre », lien de suppression obligatoire. Le CSV et la politique changent avec la première version qui contient le profil, pas avant.
 - **Immatriculation** : ni enregistrée, ni journalisée, ni envoyée à la télémétrie. Un service externe qui la recevrait serait un partage à déclarer.
-- L'âge : pas demandé. La politique doit dire à qui VoltNav s'adresse.
+- **15 ans au moins** pour un profil, une inscription ou une télémétrie volontaire : `age_15: true`, sinon `age_required`. La personne coche une case, aucune date de naissance n'est demandée. Le serveur garde seulement le moment de la déclaration. Naviguer sans compte n'a pas d'âge minimal.
 
-## 7. Qui fait quoi
+## 7. Suspension
+
+Motifs, les seuls admis par le serveur : fraude (`fraud`), abus des API (`api_abuse`), attaque informatique (`attack`), violation grave des CGU (`terms`). Une personne de l'équipe la décide ; rien n'est automatique.
+
+| | Pendant la suspension |
+|---|---|
+| Arrêté | Versions privées, signalements, missions, changement de téléphone, nouvelle ouverture de la télémétrie (`403 suspended`) |
+| Conservé | Navigation, cartes et leur téléchargement ; export, rectification, code de récupération, et les trois suppressions |
+
+- **Notification** : `suspension` dans le profil (`reason`, `message`, `since_ms`, `appeal`, `answer`). L'application affiche une carte et une notification à la synchronisation suivante, au plus tard le lendemain avec du réseau. Aucun e-mail automatique : il n'y a pas de service d'envoi. L'équipe peut écrire à la main si une adresse est connue.
+- **Contestation** : depuis la carte (`POST me/appeal`) ou par contact@hexoria.fr. L'espace de suivi la signale ; la réponse revient par le même chemin, et une réponse peut être contestée à son tour.
+- **Levée** : tout revient, et le motif, le message et la contestation sont effacés. Le journal des actions garde qui, quand et le motif.
+- **Limites** : la télémétrie déjà choisie continue tant que la personne ne la coupe pas. Rien n'empêche de créer un autre profil : le reconnaître demanderait un identifiant durable du téléphone, écarté.
+- Une copie de secours restaurée peut ramener une suspension levée depuis, ou en perdre une : à revoir après une restauration.
+
+## 8. Qui fait quoi
 
 | Fil | Part |
 |---|---|

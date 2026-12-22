@@ -21,7 +21,7 @@ data class VoltFuelLevel(val liters: String?, val percent: Int?, val origin: Str
             val vehicle = fuelOnly(context) ?: return null
             val level = VoltFuel.level(context)
                 ?: return VoltFuelLevel(null, null, context.getString(R.string.volt_a6_fuel_set), null)
-            val number = NumberFormat.getNumberInstance(context.resources.configuration.locales[0])
+            val number = NumberFormat.getNumberInstance(uiLocale(context))
                 .apply { maximumFractionDigits = 0 }.format(level.value)
             return VoltFuelLevel(
                 context.getString(R.string.volt_a6_fuel_liters, number),

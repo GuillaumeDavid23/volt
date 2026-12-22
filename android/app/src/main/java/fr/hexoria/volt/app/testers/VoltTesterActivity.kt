@@ -81,6 +81,7 @@ class VoltTesterFragment : Fragment() {
         bindStart(view)
         bindHome(view)
         page = when {
+            store.user?.suspension != null -> Page.HOME
             !store.accessEnded && !VoltTesters.tester(ctx) -> Page.JOIN
             !store.welcomed || TelemetryPrefs(ctx).levelsOutdated -> Page.SHARE
             else -> Page.HOME
@@ -109,6 +110,7 @@ class VoltTesterFragment : Fragment() {
                 // The profile already says who it is.
                 view.findViewById<View>(R.id.volt_testers_name_box).isVisible = !known
                 view.findViewById<View>(R.id.volt_testers_email_box).isVisible = !known
+                view.findViewById<View>(R.id.volt_testers_age).isVisible = !known
             }
 
             Page.SHARE -> fillShare(view)
@@ -176,10 +178,16 @@ class VoltTesterFragment : Fragment() {
         fieldError(view, R.id.volt_testers_code_box, R.string.volt_testers_error_code.takeIf { code == null })
         error(view, null)
         if (code == null) return
+        val known = VoltTesters.active(requireContext())
+        val age15 = view.findViewById<CompoundButton>(R.id.volt_testers_age).isChecked
+        if (!known && !age15) {
+            error(view, R.string.volt_testers_error_age)
+            return
+        }
         val app = requireContext().applicationContext
         busy(view, true)
         VoltTesters.background({
-            if (VoltTesters.active(app)) VoltTesters.join(app, code) else VoltTesters.enroll(app, code, name, email)
+            if (known) VoltTesters.join(app, code) else VoltTesters.enroll(app, code, name, email, age15)
         }) { reply ->
             val v = this.view ?: return@background
             busy(v, false)
@@ -210,6 +218,8 @@ class VoltTesterFragment : Fragment() {
         "used_up", "revoked" -> R.string.volt_testers_error_used
         "too_many_devices" -> R.string.volt_testers_error_devices
         "too_many" -> R.string.volt_testers_error_many
+        "age_required" -> R.string.volt_testers_error_age
+        "suspended" -> R.string.volt_suspended_title
         "bad_email" -> R.string.volt_testers_error_email
         else -> R.string.volt_testers_error_code
     }
@@ -235,6 +245,15 @@ class VoltTesterFragment : Fragment() {
         SWITCHES.values.forEach { id ->
             view.findViewById<CompoundButton>(id).setOnCheckedChangeListener { _, _ -> saveLabel(view) }
         }
+        // The kept trips come from the energy level: one cannot be on without the other.
+        val energy = view.findViewById<CompoundButton>(R.id.volt_share_energy)
+        val corpus = view.findViewById<CompoundButton>(R.id.volt_share_corpus)
+        energy.setOnCheckedChangeListener { _, on ->
+            if (!on) corpus.isChecked = false
+            corpus.isEnabled = on
+            saveLabel(view)
+        }
+        corpus.isEnabled = energy.isChecked
         view.findViewById<View>(R.id.volt_share_save).setOnClickListener {
             val new = selected(view)
             if ((VoltTesters.levels(view.context) - new).isEmpty()) return@setOnClickListener share(view, new, false)
@@ -384,6 +403,7 @@ class VoltTesterFragment : Fragment() {
         val channel = if (VoltUpdates.allowed) VoltUpdates.prefs(ctx).channel.id else "Google Play"
         val status = when {
             ended -> R.string.volt_testers_status_ended
+            store.user?.suspension != null -> R.string.volt_suspended_title
             VoltTesters.levels(ctx).isEmpty() -> R.string.volt_testers_status_off
             else -> R.string.volt_testers_status_on
         }
@@ -394,6 +414,16 @@ class VoltTesterFragment : Fragment() {
         fillLeaving(view, ended)
         listOf(R.id.volt_home_report, R.id.volt_home_rows, R.id.volt_home_missions).forEach {
             view.findViewById<View>(it).isVisible = !ended
+        }
+        val suspension = store.user?.suspension?.takeIf { !ended }
+        VoltSuspension.fill(view.findViewById(R.id.volt_home_suspended), suspension) {
+            this.view?.takeIf { page == Page.HOME }?.let(::fillHome)
+        }
+        if (suspension != null) {
+            // Their data stays within reach; what the service gives does not.
+            listOf(R.id.volt_home_report, R.id.volt_home_transfer, R.id.volt_home_updates).forEach {
+                view.findViewById<View>(it).isVisible = false
+            }
         }
         val shared = VoltTesters.levels(ctx).joinToString { getString(TITLES.getValue(it)) }
         view.findViewById<View>(R.id.volt_home_sharing).run {
@@ -410,7 +440,7 @@ class VoltTesterFragment : Fragment() {
             isVisible = waiting > 0
             text = getString(R.string.volt_testers_waiting, waiting)
         }
-        fillMarkers(view, if (ended) emptyList() else store.markers)
+        fillMarkers(view, if (ended || suspension != null) emptyList() else store.markers)
         fillMissions(view, profile?.missions.orEmpty().filter { it.id !in store.answeredMissions })
     }
 
@@ -621,12 +651,14 @@ class VoltTesterFragment : Fragment() {
             ConsentLevel.NAV to R.id.volt_share_nav,
             ConsentLevel.ENERGY to R.id.volt_share_energy,
             ConsentLevel.TRACE to R.id.volt_share_trace,
+            ConsentLevel.CORPUS to R.id.volt_share_corpus,
         )
         val TITLES = mapOf(
             ConsentLevel.TECH to R.string.volt_testers_share_tech,
             ConsentLevel.NAV to R.string.volt_testers_share_nav,
             ConsentLevel.ENERGY to R.string.volt_testers_share_energy,
             ConsentLevel.TRACE to R.string.volt_testers_share_trace,
+            ConsentLevel.CORPUS to R.string.volt_testers_share_corpus,
         )
     }
 }

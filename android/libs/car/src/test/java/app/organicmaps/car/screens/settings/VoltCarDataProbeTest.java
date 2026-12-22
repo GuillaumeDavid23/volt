@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,6 +12,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.app.Application;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import androidx.car.app.hardware.common.CarValue;
 import androidx.car.app.hardware.common.OnCarDataAvailableListener;
 import androidx.car.app.hardware.info.CarInfo;
@@ -66,6 +69,23 @@ public class VoltCarDataProbeTest
   private static CarValue<Float> ok(float v)
   {
     return new CarValue<>(v, 0, CarValue.STATUS_SUCCESS);
+  }
+
+  @Test
+  public void aBuildWithoutThePermissionHasNoDiagnostic() throws Exception
+  {
+    declare();
+    assertFalse(VoltCarDataProbe.isAvailable(mContext));
+    declare(VoltCarDataProbe.PERMISSION_CAR_FUEL);
+    assertTrue(VoltCarDataProbe.isAvailable(mContext));
+  }
+
+  private void declare(String... permissions) throws Exception
+  {
+    final PackageInfo info =
+        mContext.getPackageManager().getPackageInfo(mContext.getPackageName(), PackageManager.GET_PERMISSIONS);
+    info.requestedPermissions = permissions;
+    Shadows.shadowOf(mContext.getPackageManager()).installPackage(info);
   }
 
   @Test

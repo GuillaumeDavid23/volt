@@ -2,8 +2,7 @@
  <title>museum-m</title>
  <g id="Page-2:-Night" transform="scale(1.5)" fill="none" fill-rule="evenodd" opacity="1">
   <g id="museum-m" fill-rule="nonzero">
-   <circle id="Oval" cx="8" cy="8" r="8" fill="#000" opacity=".6"/>
-   <circle cx="8" cy="8" r="7.3333" fill="#7f5933"/>
+   <rect x="0.56" y="0.56" width="14.88" height="14.88" rx="4.61" fill="#000" opacity=".6"/><rect x="1.18" y="1.18" width="13.64" height="13.64" rx="4.23" fill="#B08152"/>
    <path id="Shape" d="m3.4644 5.4802 4.5356-2.0158 4.5356 2.0158v1.0079h-1.0079v5.0396h1.0079v1.0079h-9.0712v-1.0079h1.0079v-5.0396h-1.0079zm2.419 1.0079v5.0396h1.4111v-5.0396zm2.9229 0v5.0396h1.4111v-5.0396z" fill="#000"/>
   </g>
  </g>

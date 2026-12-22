@@ -461,6 +461,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
       break;
 #endif
     ref_ptr<GpsInfoMessage> msg = message;
+    m_myPositionController->SetDistanceToManeuver(msg->GetRouteInfo().GetDistanceToManeuver());
     m_myPositionController->OnLocationUpdate(msg->GetInfo(), msg->IsNavigable(), m_userEventStream.GetCurrentScreen());
 
     location::RouteMatchingInfo const & info = msg->GetRouteInfo();
@@ -1528,21 +1529,19 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     RenderUserMarksLayer(modelView, DepthLayer::SelectedUserLineLayer);
 
     bool const hasTransitRouteData = HasTransitRouteData();
-    if (m_buildingsFramebuffer->IsSupported() && !m_routeRenderer->IsRulerRoute())
+    // Volt: the route is always above the buildings, so that none of them hides it.
+    if (m_buildingsFramebuffer->IsSupported())
     {
       RenderTrafficLayer(modelView);
-      if (!hasTransitRouteData)
-        RenderRouteLayer(modelView);
       Render3dLayer(modelView);
     }
     else
     {
       Render3dLayer(modelView);
-
       RenderTrafficLayer(modelView);
-      if (!hasTransitRouteData)
-        RenderRouteLayer(modelView);
     }
+    if (!hasTransitRouteData)
+      RenderRouteLayer(modelView);
     RenderMwmBorderLayer(modelView);
 
     m_context->Clear(dp::ClearBits::DepthBit, dp::kClearBitsStoreAll);
@@ -1707,6 +1706,9 @@ void FrontendRenderer::RenderBuildings(ScreenBase const & modelView, RenderLayer
 
   auto const zScale = m_frameValues.m_zScale;
   m_frameValues.m_zScale *= GetBuildingsGrowth(modelView);
+  // Volt: around a route, low blocks keep the shape of the streets without filling the view of the driver.
+  if (HasRouteData())
+    m_frameValues.m_zScale *= 0.6f;
   for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
     RenderSingleGroup(m_context, modelView, make_ref(group));
   m_frameValues.m_zScale = zScale;
@@ -1722,9 +1724,10 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
   DEBUG_LABEL(m_context, "3D Layer");
   if (m_buildingsFramebuffer->IsSupported())
   {
-    float const kOpacity = 0.7f;
+    // Volt: fainter around a route, to see the streets behind them.
+    float const opacity = HasRouteData() ? 0.45f : 0.7f;
     m_screenQuadRenderer->RenderTexture(m_context, make_ref(m_gpuProgramManager), m_buildingsFramebuffer->GetTexture(),
-                                        kOpacity);
+                                        opacity);
   }
   else
   {

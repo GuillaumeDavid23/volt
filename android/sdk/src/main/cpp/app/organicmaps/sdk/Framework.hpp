@@ -92,6 +92,9 @@ public:
   void MarkMapStyle(MapStyle mapStyle);
   MapStyle GetMapStyle() const;
 
+  void SetMapTheme(MapTheme theme, bool isRenderingActive);
+  MapTheme GetMapTheme() const;
+
   void SetupMeasurementSystem();
 
   RoutingManager & GetRoutingManager() { return m_work.GetRoutingManager(); }

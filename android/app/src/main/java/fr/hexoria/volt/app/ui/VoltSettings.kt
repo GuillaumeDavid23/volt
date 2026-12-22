@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -8,8 +9,10 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.BuildConfig
+import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.downloader.DownloaderActivity
+import app.organicmaps.sdk.MapTheme
 import app.organicmaps.sdk.util.Config
 import fr.hexoria.volt.app.VehicleAppearanceActivity
 import fr.hexoria.volt.app.VoltAvoidAreasActivity
@@ -44,9 +47,28 @@ object VoltSettings {
         override fun set(value: String) = Config.setVoltNavigationProfile(value)
     }
 
+    /** Where the colours of the map live: the setting of the native engine, or a fake in JVM tests. */
+    interface MapThemeSetting {
+        fun get(): MapTheme
+
+        fun set(value: MapTheme)
+    }
+
+    private class NativeMapTheme(private val context: Context) : MapThemeSetting {
+        override fun get(): MapTheme = MapTheme.get()
+
+        // The map of the phone is not drawn behind the settings, the one of the car is.
+        override fun set(value: MapTheme) =
+            MapTheme.set(value, MwmApplication.from(context).displayManager.isCarDisplayUsed)
+    }
+
     @JvmStatic
     @JvmOverloads
-    fun bind(fragment: PreferenceFragmentCompat, routingProfile: RoutingProfileSetting = NativeRoutingProfile) {
+    fun bind(
+        fragment: PreferenceFragmentCompat,
+        routingProfile: RoutingProfileSetting = NativeRoutingProfile,
+        mapTheme: MapThemeSetting = NativeMapTheme(fragment.requireContext()),
+    ) {
         val context = fragment.requireContext()
         val intents = mapOf(
             "volt_garage" to VoltGarageActivity.intent(context),
@@ -81,6 +103,7 @@ object VoltSettings {
             true
         }
         bindRoutingProfile(fragment, routingProfile)
+        bindMapTheme(fragment, mapTheme)
         bindDataDates(fragment)
         val weather = fragment.findPreference<SwitchPreferenceCompat>(VoltWeather.KEY_ONLINE)
         weather?.setOnPreferenceChangeListener { pref, on ->
@@ -150,6 +173,23 @@ object VoltSettings {
         }
         profile.setOnPreferenceChangeListener { _, value ->
             setting.set(value as String)
+            true
+        }
+    }
+
+    /** Colours of the map, whatever the day, night or automatic appearance chosen below. */
+    private fun bindMapTheme(fragment: PreferenceFragmentCompat, setting: MapThemeSetting) {
+        val row = fragment.findPreference<ListPreference>("volt_map_theme") ?: return
+        val names = mapOf(
+            MapTheme.Clarte to R.string.volt_map_theme_clarte,
+            MapTheme.Graphite to R.string.volt_map_theme_graphite,
+            MapTheme.Nature to R.string.volt_map_theme_nature,
+        )
+        row.entries = names.values.map(fragment::getString).toTypedArray()
+        row.entryValues = names.keys.map { it.name }.toTypedArray()
+        row.value = setting.get().name
+        row.setOnPreferenceChangeListener { _, value ->
+            setting.set(MapTheme.valueOf(value as String))
             true
         }
     }

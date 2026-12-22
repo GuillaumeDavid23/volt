@@ -419,6 +419,7 @@ private:
   FeatureID FindBuildingAtPoint(m2::PointD const & mercator) const;
 
   void UpdateMinBuildingsTapZoom();
+  void OnMapColorsChanged();
 
   int m_minBuildingsTapZoom;
 
@@ -505,6 +506,12 @@ public:
   void SetMapStyle(MapStyle mapStyle);
   void MarkMapStyle(MapStyle mapStyle);
   MapStyle GetMapStyle() const;
+
+  /// Volt: the colours of the map, kept in the settings and independent of the style and of day and night.
+  /// Mark is for a renderer that is created later, like for the styles.
+  void SetMapTheme(MapTheme theme);
+  void MarkMapTheme(MapTheme theme);
+  MapTheme GetMapTheme() const;
 
   void SetupMeasurementSystem();
 

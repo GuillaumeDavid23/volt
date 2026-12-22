@@ -38,6 +38,7 @@ MAX_COMMENT = 2000
 MAX_CONTEXT = 16 * 1024
 MAX_SCREENSHOT = 1_500_000
 MAX_REPORTS_PER_DAY = 40
+SUSPEND_REASONS = ("fraud", "api_abuse", "attack", "terms")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 GROUP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 LOGIN_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
@@ -47,7 +48,8 @@ APK_RE = re.compile(r"/VoltNav-(\d{1,10})-[^/]*\.apk$")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS testers(
   id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT, grp TEXT NOT NULL, channel TEXT NOT NULL, note TEXT,
-  created_ms INTEGER NOT NULL, disabled_ms INTEGER,
+  created_ms INTEGER NOT NULL, age_ms INTEGER,
+  suspended_ms INTEGER, suspend_reason TEXT, suspend_text TEXT, appeal_ms INTEGER, appeal_text TEXT, appeal_answer TEXT,
   username TEXT, username_key TEXT UNIQUE, recovery_hash TEXT UNIQUE, tester_ms INTEGER);
 CREATE TABLE IF NOT EXISTS invitations(
   id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, hint TEXT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL,
@@ -142,7 +144,7 @@ class Store:
         self._local = threading.local()
         with self.tx() as db:
             db.executescript(SCHEMA)
-            if "username" not in {r["name"] for r in db.execute("PRAGMA table_info(testers)")}:
+            if not {"username", "suspended_ms"} <= {r["name"] for r in db.execute("PRAGMA table_info(testers)")}:
                 raise RuntimeError("database made before the profiles (IDENTITY.md): never deployed, start from an empty one")
         self.erasures = Erasures(path)
         with self.tx() as db:
@@ -182,14 +184,17 @@ class Store:
             self.erasures.add(**e)
             return self._apply(db, e)
 
+    def _truncate_log(self):
+        """Otherwise the write-ahead log keeps the erased words until the next purge."""
+        if not self.db().in_transaction:
+            self.db().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
     def _apply(self, db, e):
         """Done when asked, and again on every start, in the same order."""
         act, t, key = e["act"], e["t"], e["id"]
         if act in ("revoke_device", "revoke_invitation"):
             table = "devices" if act == "revoke_device" else "invitations"
             return db.execute("UPDATE %s SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL" % table, (t, key)).rowcount > 0
-        if act == "disable":
-            return db.execute("UPDATE testers SET disabled_ms=? WHERE id=?", (t if e["on"] else None, key)).rowcount > 0
         if act == "forget_email":
             return db.execute("UPDATE testers SET email=NULL WHERE id=?", (key,)).rowcount > 0
         db.execute("DELETE FROM mission_answers WHERE device IN (SELECT id FROM devices WHERE tester=?)", (key,))
@@ -235,8 +240,8 @@ class Store:
         if inv["expires_ms"] <= self.clock():
             raise Refused("expired", 410)
         if inv["tester"]:
-            t = self.one("SELECT disabled_ms FROM testers WHERE id=?", inv["tester"])
-            if not t or t["disabled_ms"]:
+            t = self.one("SELECT suspended_ms FROM testers WHERE id=?", inv["tester"])
+            if not t:
                 raise Refused("revoked", 410)
         return inv
 
@@ -244,7 +249,7 @@ class Store:
         return self._erase("revoke_invitation", id=iid)
 
     # ---- devices -------------------------------------------------------------------------------------------------
-    def enroll(self, code, install_id, name, email=None, version_code=None, platform=None):
+    def enroll(self, code, install_id, name, email=None, version_code=None, platform=None, age_15=False):
         """Exchanges an invitation for an access of this device only. Returns (device row, key, is_new).
 
         The same installation asking again (answer lost, app killed) gets a new key and uses nothing up.
@@ -267,9 +272,10 @@ class Store:
                 raise Refused("used_up", 410)
             tester = inv["tester"]
             if tester is None:
+                self._age(age_15)
                 tester = str(uuid.uuid4())
-                db.execute("INSERT INTO testers(id,name,email,grp,channel,created_ms,tester_ms) VALUES(?,?,?,?,?,?,?)",
-                           (tester, name or inv["label"], email, inv["grp"], inv["channel"], now, now))
+                db.execute("INSERT INTO testers(id,name,email,grp,channel,created_ms,age_ms,tester_ms) VALUES(?,?,?,?,?,?,?,?)",
+                           (tester, name or inv["label"], email, inv["grp"], inv["channel"], now, now, now))
                 if inv["kind"] == "invitation":
                     # A personal invitation keeps leading to the same person: reinstalling, or a second phone.
                     db.execute("UPDATE invitations SET tester=? WHERE id=?", (tester, inv["id"]))
@@ -301,10 +307,11 @@ class Store:
         r = self.one("SELECT id FROM testers WHERE username_key=?", key)
         return "taken" if r and r["id"] != user else None
 
-    def register(self, username, install_id, email=None, version_code=None, platform=None):
+    def register(self, username, install_id, email=None, version_code=None, platform=None, age_15=False):
         """A profile, or without [username] an access that only serves a volunteer's telemetry: (device, key, recovery code)."""
         if not isinstance(install_id, str) or not UUID_RE.match(install_id):
             raise Refused("bad_request")
+        self._age(age_15)
         email = self._email(email)
         version_code = None if version_code is None else number(version_code, 1, 2 ** 31)
         user, key = str(uuid.uuid4()), codes.new_key("vtd")
@@ -313,9 +320,9 @@ class Store:
             problem = self.username_problem(username) if username is not None else None
             if problem:
                 raise Refused(problem, 409 if problem == "taken" else 400)
-            db.execute("""INSERT INTO testers(id,name,email,grp,channel,created_ms,username,username_key,recovery_hash)
-                          VALUES(?,?,?,?,?,?,?,?,?)""",
-                       (user, username or "", email, "public", PLAY, self.clock(), username,
+            db.execute("""INSERT INTO testers(id,name,email,grp,channel,created_ms,age_ms,username,username_key,recovery_hash)
+                          VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                       (user, username or "", email, "public", PLAY, self.clock(), self.clock(), username,
                         username and codes.username_key(username), recovery and codes.digest(recovery)))
             did = self._add_device(db, user, None, codes.digest(install_id), key, version_code, platform and one_of(platform, PLATFORMS))
         return self.device(did), key, recovery
@@ -327,7 +334,7 @@ class Store:
         version_code = None if version_code is None else number(version_code, 1, 2 ** 31)
         code, key, install = codes.normalize_code(code, codes.RECOVERY_CHARS), codes.new_key("vtd"), codes.digest(install_id)
         with self.tx() as db:
-            user = code and self.one("SELECT id FROM testers WHERE recovery_hash=? AND disabled_ms IS NULL", codes.digest(code))
+            user = code and self.one("SELECT id FROM testers WHERE recovery_hash=?", codes.digest(code))
             if not user:
                 raise Refused("unknown_code", 404)
             # The same installation again, or the phone being replaced: the oldest access gives its place up.
@@ -357,6 +364,7 @@ class Store:
                 self._erase("forget_email", id=user)
             elif "email" in change:
                 db.execute("UPDATE testers SET email=? WHERE id=?", (self._email(change["email"]), user))
+        self._truncate_log()
 
     def join(self, device, code):
         """An existing profile accepts an invitation: same user, same phone, now a tester."""
@@ -377,6 +385,12 @@ class Store:
         return self._erase("leave", id=user)
 
     @staticmethod
+    def _age(declared):
+        """Fifteen at least, declared with a tick: no date of birth is asked for, only when it was ticked is kept."""
+        if declared is not True:
+            raise Refused("age_required")
+
+    @staticmethod
     def _email(value):
         email = text(value, 254) or None
         if email and not EMAIL_RE.match(email):
@@ -395,15 +409,15 @@ class Store:
         return self.device(login)
 
     def device(self, did):
-        return self.one("""SELECT d.*, t.name, t.username, t.email, t.grp, t.channel, t.disabled_ms, t.tester_ms FROM devices d JOIN testers t ON t.id=d.tester
+        return self.one("""SELECT d.*, t.name, t.username, t.email, t.grp, t.channel, t.suspended_ms, t.tester_ms FROM devices d JOIN testers t ON t.id=d.tester
                            WHERE d.id=?""", did)
 
     def authenticate(self, login, key):
         """The active device [login] with [key], or None. Called for every private download: one indexed read."""
         if not login or not key:
             return None
-        d = self.one("""SELECT d.*, t.name, t.username, t.email, t.grp, t.channel, t.disabled_ms, t.tester_ms FROM devices d JOIN testers t ON t.id=d.tester
-                        WHERE d.key_hash=? AND d.id=? AND d.revoked_ms IS NULL AND t.disabled_ms IS NULL""",
+        d = self.one("""SELECT d.*, t.name, t.username, t.email, t.grp, t.channel, t.suspended_ms, t.tester_ms FROM devices d JOIN testers t ON t.id=d.tester
+                        WHERE d.key_hash=? AND d.id=? AND d.revoked_ms IS NULL""",
                      codes.digest(key), login)
         return d
 
@@ -423,12 +437,10 @@ class Store:
     def revoke_device(self, did):
         return self._erase("revoke_device", id=did)
 
-    def set_tester(self, tid, disabled=None, grp=None, channel=None, note=None):
+    def set_tester(self, tid, grp=None, channel=None, note=None):
         with self.tx() as db:
             if not self.one("SELECT id FROM testers WHERE id=?", tid):
                 raise Refused("unknown_tester", 404)
-            if disabled is not None:
-                self._erase("disable", id=tid, on=bool(disabled))
             if grp is not None:
                 if not GROUP_RE.match(grp):
                     raise Refused("bad_request")
@@ -438,6 +450,43 @@ class Store:
             if note is not None:
                 db.execute("UPDATE testers SET note=? WHERE id=?", (text(note, 500), tid))
 
+    # ---- suspension: what the service gives is withheld, never the map nor the rights over one's data --------------
+    def suspend(self, tid, reason, message):
+        """[message] is what the person reads: which facts, in plain words."""
+        reason, message = one_of(reason, SUSPEND_REASONS), text(message, 1000, required=True)
+        with self.tx() as db:
+            if not db.execute("""UPDATE testers SET suspended_ms=?, suspend_reason=?, suspend_text=?, appeal_ms=NULL,
+                                 appeal_text=NULL, appeal_answer=NULL WHERE id=? AND suspended_ms IS NULL""",
+                              (self.clock(), reason, message, tid)).rowcount:
+                raise Refused("unknown_tester", 404)
+
+    def appeal(self, tid, message):
+        """One at a time; another may follow an answer."""
+        message = text(message, 2000, required=True)
+        with self.tx() as db:
+            if not db.execute("""UPDATE testers SET appeal_ms=?, appeal_text=?, appeal_answer=NULL WHERE id=?
+                                 AND suspended_ms IS NOT NULL AND (appeal_ms IS NULL OR appeal_answer IS NOT NULL)""",
+                              (self.clock(), message, tid)).rowcount:
+                raise Refused("appeal_waiting", 409)
+
+    def answer_appeal(self, tid, message):
+        message = text(message, 1000, required=True)
+        with self.tx() as db:
+            if not db.execute("UPDATE testers SET appeal_answer=? WHERE id=? AND appeal_ms IS NOT NULL", (message, tid)).rowcount:
+                raise Refused("no_appeal", 404)
+
+    def lift(self, tid):
+        """Everything is given back, and nothing remains of the suspension but two lines of the audit."""
+        with self.tx() as db:
+            db.execute("""UPDATE testers SET suspended_ms=NULL, suspend_reason=NULL, suspend_text=NULL, appeal_ms=NULL,
+                          appeal_text=NULL, appeal_answer=NULL WHERE id=?""", (tid,))
+
+    def suspension(self, tid):
+        """What the person is told, or None."""
+        r = self.one("""SELECT suspended_ms AS since_ms, suspend_reason AS reason, suspend_text AS message, appeal_ms,
+                        appeal_text AS appeal, appeal_answer AS answer FROM testers WHERE id=?""", tid)
+        return r if r and r["since_ms"] else None
+
     def tester_devices(self, tid):
         return self.all("SELECT * FROM devices WHERE tester=? ORDER BY created_ms", tid)
 
@@ -445,12 +494,15 @@ class Store:
         """Right to erasure: the person, the devices, the reports and answers. The audit keeps ids, never names."""
         with self.tx() as db:
             own = db.execute("SELECT id FROM invitations WHERE tester=?", (tid,)).fetchall()
-            return self._erase("erase", id=tid, invitations=[r["id"] for r in own])
+            done = self._erase("erase", id=tid, invitations=[r["id"] for r in own])
+        self._truncate_log()
+        return done
 
     def export_tester(self, tid):
-        t = self.one("SELECT id,username,name,email,grp,channel,created_ms,tester_ms FROM testers WHERE id=?", tid)
+        t = self.one("SELECT id,username,name,email,grp,channel,created_ms,age_ms,tester_ms FROM testers WHERE id=?", tid)
         return {
             "tester": t,
+            "suspension": self.suspension(tid),
             "devices": self.all("SELECT id,platform,version_code,created_ms,last_seen_ms,revoked_ms FROM devices WHERE tester=?", tid),
             "reports": [self._report(r) for r in self.all("""SELECT id,t,category,source,comment,context,version_code,status,
                          answer,fixed_in,screenshot IS NOT NULL AS has_screenshot FROM reports WHERE tester=?""", tid)],
@@ -477,7 +529,7 @@ class Store:
         if not device["tester_ms"]:
             return False
         m = APK_RE.search(path)
-        return not m or device["channel"] != PLAY and self.offered(device, int(m.group(1)))
+        return not m or not device["suspended_ms"] and device["channel"] != PLAY and self.offered(device, int(m.group(1)))
 
     # ---- releases ------------------------------------------------------------------------------------------------
     def put_release(self, r):
@@ -696,7 +748,8 @@ class Store:
     # ---- overview and upkeep -------------------------------------------------------------------------------------
     def testers(self):
         out = []
-        for t in self.all("""SELECT id,username,name,email,grp,channel,note,created_ms,disabled_ms,tester_ms FROM testers
+        for t in self.all("""SELECT id,username,name,email,grp,channel,note,created_ms,suspended_ms,suspend_reason,suspend_text,
+                              appeal_ms,appeal_text,appeal_answer,tester_ms FROM testers
                              WHERE tester_ms IS NOT NULL ORDER BY created_ms DESC"""):
             t["devices"] = self.all("""SELECT id,platform,version_code,created_ms,last_seen_ms,revoked_ms,telemetry_client IS NOT NULL
                                        AS telemetry FROM devices WHERE tester=? ORDER BY created_ms""", t["id"])

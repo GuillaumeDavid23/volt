@@ -55,7 +55,7 @@ class TesterServerTest {
     }
 
     private fun enroll(code: String, install: String = UUID.randomUUID().toString()) =
-        client.enroll(TesterCode.normalize(code)!!, "Camille", "", phone(install))
+        client.enroll(TesterCode.normalize(code)!!, "Camille", "", true, phone(install))
 
     @Test
     fun fromInvitationToErasure() {
@@ -99,13 +99,13 @@ class TesterServerTest {
     @Test
     fun aProfileFromCreationToErasure() {
         assertEquals(true, ((client.username("Zoé") as TesterReply.Ok).value as Map<*, *>)["available"])
-        val a = access(client.register("Zoé", "zoe@example.org", phone()))
+        val a = access(client.register("Zoé", "zoe@example.org", true, phone()))
         assertEquals("Zoé" to "zoe@example.org", a.profile.username to a.profile.email)
         assertFalse(a.profile.tester || a.profile.telemetry)
         assertEquals(a.profile, UserProfile.decode(a.profile.encode()))
         assertFalse(a.toString().contains(a.key) || a.toString().contains(a.recoveryCode!!))
         assertEquals("taken", ((client.username("zoe") as TesterReply.Ok).value as Map<*, *>)["reason"])
-        assertEquals(TesterReply.Refused(409, "taken"), client.register("ZOE", null, phone()))
+        assertEquals(TesterReply.Refused(409, "taken"), client.register("ZOE", null, true, phone()))
 
         val renamed = client.updateProfile(a.device, a.key, username = "Zoé80", email = "") as TesterReply.Ok
         assertEquals(a.profile.copy(username = "Zoé80", email = null), UserProfile.of(renamed.value))
@@ -124,10 +124,34 @@ class TesterServerTest {
 
     @Test
     fun aVolunteerHasNoName() {
-        val v = access(client.volunteer(phone()))
+        val v = access(client.volunteer(true, phone()))
         assertEquals(null to null, v.profile.username to v.recoveryCode)
         assertTrue(client.leaveProgramme(v.device, v.key) is TesterReply.Ok)
         assertEquals(TesterReply.Refused(401, "no_access"), client.sync(v.device, v.key, 1))
+    }
+
+    @Test
+    fun underFifteenNothingIsCreated() {
+        val refused = TesterReply.Refused(400, "age_required")
+        assertEquals(refused, client.enroll(TesterCode.normalize(invite())!!, "Camille", null, false, phone()))
+        assertEquals(refused, client.register("Camille", null, false, phone()))
+        assertEquals(refused, client.volunteer(false, phone()))
+    }
+
+    @Test
+    fun aSuspensionIsReadContestedAndKept() {
+        val a = access(client.register("Zoé", null, true, phone()))
+        python("-c", SUSPEND, a.profile.userId)!!.waitFor()
+        val told = UserProfile.of((client.sync(a.device, a.key, 1) as TesterReply.Ok).value)!!
+        assertEquals("api_abuse" to "Trop de demandes.", told.suspension!!.reason to told.suspension!!.message)
+        assertTrue(told.suspension!!.canAppeal)
+        assertEquals(told, UserProfile.decode(told.encode()))
+        val after = UserProfile.of((client.appeal(a.device, a.key, "Une erreur.") as TesterReply.Ok).value)!!
+        assertEquals("Une erreur." to false, after.suspension!!.appeal to after.suspension!!.canAppeal)
+        assertEquals(TesterReply.Refused(409, "appeal_waiting"), client.appeal(a.device, a.key, "Encore"))
+        assertEquals(TesterReply.Refused(403, "suspended"), client.transfer(a.device, a.key))
+        assertTrue(client.export(a.device, a.key) is TesterReply.Ok)
+        assertTrue(client.erase(a.device, a.key) is TesterReply.Ok)
     }
 
     /** What the phone accepts while typing is what the server accepts (reserved and taken names aside). */
@@ -146,5 +170,10 @@ class TesterServerTest {
         assertEquals(TesterReply.Refused(404, "unknown_code"), enroll("0000-0000-0000"))
         stop()
         assertEquals(TesterReply.Unreachable, enroll("0000-0000-0000"))
+    }
+
+    private companion object {
+        const val SUSPEND = "import os, sys; from store import Store; " +
+            "Store(os.environ['DB_PATH']).suspend(sys.argv[1], 'api_abuse', 'Trop de demandes.')"
     }
 }

@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.refuel
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.fuel.FuelCode
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelStation
@@ -49,7 +50,7 @@ object FuelStops {
 
     private fun place(s: FuelStation) = ChargingStation(
         id = s.id,
-        name = s.probableBrand.orEmpty(),
+        name = s.brand.orEmpty(),
         lat = s.lat,
         lon = s.lon,
         maxPowerKw = 0.0,
@@ -62,7 +63,7 @@ object FuelStops {
      * @param drivenKm where the car is on the route.
      * @param nowS UTC, for the age of the prices.
      * @param toll null when the route is not to be checked for tolls.
-     * @param arrival local time after some km from the car, for the opening hours.
+     * @param arrival time at the station's clock after some km from the car, for the opening hours.
      */
     @JvmStatic
     @Suppress("LongParameterList")
@@ -85,7 +86,7 @@ object FuelStops {
     private fun stop(s: FuelStation, on: StationOnRoute, km: Double, nowS: Long, arrival: (Double) -> LocalTime) =
         FuelStop(
             id = s.id,
-            name = listOfNotNull(s.probableBrand, s.city.ifEmpty { null }).joinToString(", ").ifEmpty { null },
+            name = listOfNotNull(s.brand, s.city.ifEmpty { null }).joinToString(", ").ifEmpty { null },
             kmAhead = km,
             detourKm = on.detourKm,
             detourS = on.detourS(DETOUR_KMH),
@@ -93,7 +94,10 @@ object FuelStops {
             prices = pumps(s, nowS) { it in COMPARED },
             oldPrices = pumps(s, nowS) { it == PriceAge.OLD },
             open = if (s.payAtPump24h) true else s.openingHours?.let { OpeningHours.isOpen(it, arrival(km)) },
-            brand = s.probableBrand,
+            brand = s.brand,
+            brandSure = s.brandConfidence.let { it != null && it >= BrandConfidence.MEDIUM },
+            supermarket = s.supermarket,
+            cardPump24h = s.payAtPump24h,
             lat = s.lat,
             lon = s.lon,
             // The position is given to 100 m at best: the side of a motorway cannot be read from it.

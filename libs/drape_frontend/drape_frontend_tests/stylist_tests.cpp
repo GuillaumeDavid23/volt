@@ -138,20 +138,29 @@ UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_MapContext)
 
   std::vector<std::string> const shop{"shop", "supermarket"}, museum{"tourism", "museum"}, fuel{"amenity", "fuel"},
       charger{"amenity", "charging_station", "motorcar"}, hospital{"amenity", "hospital"},
-      footway{"highway", "footway"}, street{"highway", "residential"};
+      footway{"highway", "footway"}, track{"highway", "track"}, street{"highway", "residential"};
 
   df::MapContext const exploration{.m_energy = df::VehicleEnergy::Electric};
+  TEST(isVisible({"power", "substation"}, exploration), ());
   for (auto const & path : {shop, museum, fuel, charger, hospital})
     TEST(isVisible(path, exploration), (path));
 
   df::MapContext context{.m_isNavigating = true, .m_energy = df::VehicleEnergy::Electric};
   TEST(!isVisible(shop, context), ());
   TEST(!isVisible(fuel, context), ());
+  TEST(!isVisible({"power", "substation"}, context), ());
   for (auto const & path : {museum, charger, hospital})
     TEST(isVisible(path, context), (path));
-  TEST(isVisible(footway, context, feature::GeomType::Line), ());
+  TEST(!isVisible(footway, context, feature::GeomType::Line), ());
+  TEST(!isVisible(track, context, feature::GeomType::Line), ());
+  TEST(isVisible(footway, exploration, feature::GeomType::Line), ());
 
-  context.m_isFastRoad = true;
+  context.m_road = df::RoadContext::Country;
+  TEST(isVisible(museum, context), ());
+  TEST(isVisible(track, context, feature::GeomType::Line), ());
+
+  context.m_road = df::RoadContext::Fast;
+  TEST(!isVisible(track, context, feature::GeomType::Line), ());
   TEST(!isVisible(museum, context), ());
   TEST(!isVisible(footway, context, feature::GeomType::Line), ());
   TEST(isVisible(charger, context), ());
@@ -161,6 +170,7 @@ UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_MapContext)
   context.m_isNearDestination = true;
   TEST(isVisible(shop, context), ());
   TEST(!isVisible(fuel, context), ());
+  TEST(!isVisible({"power", "substation"}, context), ());
 
   context.m_energy = df::VehicleEnergy::Thermal;
   TEST(isVisible(fuel, context), ());

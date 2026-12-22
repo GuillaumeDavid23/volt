@@ -1,6 +1,7 @@
 package fr.hexoria.volt.app.testers
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Context
 import app.organicmaps.MwmApplication
 import fr.hexoria.volt.app.VoltAppStartTest
@@ -8,6 +9,7 @@ import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.telemetry.ConsentLevel
 import fr.hexoria.volt.ev.telemetry.LocationPrecision
+import fr.hexoria.volt.ev.testers.Suspension
 import fr.hexoria.volt.ev.testers.TesterAccess
 import fr.hexoria.volt.ev.testers.TesterClient
 import fr.hexoria.volt.ev.testers.TesterProfile
@@ -23,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -64,6 +67,25 @@ class VoltTestersTest {
     }
 
     /** Leaving, erasing the telemetry and deleting the profile are three acts: this one keeps profile and sharing. */
+    @Test
+    fun aSuspensionIsToldOnceAndTakesNothingFromTheNavigation() {
+        val nm = shadowOf(app.getSystemService(NotificationManager::class.java))
+        val s = Suspension(1L, "terms", "Raison", null, null)
+        val user = UserProfile("u", "Zoé", null, tester = true, telemetry = true, suspension = s)
+        enrol(user = user)
+        assertEquals(1, nm.size())
+        nm.allNotifications.clear()
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        VoltSuspension.tell(app, s)
+        assertEquals(0, nm.size())
+        VoltSuspension.tell(app, s.copy(appeal = "Non", answer = "Si"))
+        assertEquals(1, nm.size())
+        VoltSuspension.tell(app, null)
+        assertEquals(0, nm.size())
+        assertTrue(VoltTesters.active(app))
+        assertEquals("d-1", VoltUpdates.prefs(app).login) // still opens the maps
+    }
+
     @Test
     fun leavingTheProgrammeKeepsTheProfileAndTheSharing() {
         val user = UserProfile("u-1", "Zoé", null, tester = true, telemetry = true)

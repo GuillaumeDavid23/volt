@@ -19,13 +19,13 @@ double constexpr kKmPH = 1.0 / 3.6;
 
 // One fix per second. Returns how many times the context changed.
 size_t Drive(MapContextTracker & tracker, double & timeSec, double speedKmPH, bool isMotorway, double distanceToEndM,
-             size_t seconds)
+             size_t seconds, double speedLimitKmPH = 0.0)
 {
   size_t changes = 0;
   for (size_t i = 0; i < seconds; ++i)
   {
     auto const before = tracker.GetContext();
-    tracker.Update({timeSec, speedKmPH * kKmPH, isMotorway, distanceToEndM});
+    tracker.Update({timeSec, speedKmPH * kKmPH, isMotorway, speedLimitKmPH, distanceToEndM});
     changes += before == tracker.GetContext() ? 0 : 1;
     timeSec += 1.0;
   }
@@ -38,22 +38,44 @@ UNIT_TEST(MapContextTracker_FastRoad)
   double timeSec = 100.0;
   Drive(tracker, timeSec, 50.0, false, 50000.0, 30);
   TEST(tracker.GetContext().m_isNavigating, ());
-  TEST(!tracker.GetContext().m_isFastRoad, ());
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::City, ());
+  TEST_EQUAL(Drive(tracker, timeSec, 80.0, false, 50000.0, 30), 1, ());
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::Country, ());
 
   // Overtaking.
   TEST_EQUAL(Drive(tracker, timeSec, 90.0, false, 50000.0, 5), 0, ());
   TEST_EQUAL(Drive(tracker, timeSec, 80.0, false, 50000.0, 30), 0, ());
   TEST_EQUAL(Drive(tracker, timeSec, 90.0, false, 50000.0, 30), 1, ());
-  TEST(tracker.GetContext().m_isFastRoad, ());
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::Fast, ());
   // The limit is 80 km/h on most of the French roads: the context must not blink around it.
   TEST_EQUAL(Drive(tracker, timeSec, 78.0, false, 50000.0, 60), 0, ());
-  TEST_EQUAL(Drive(tracker, timeSec, 50.0, false, 50000.0, 30), 1, ());
-  TEST(!tracker.GetContext().m_isFastRoad, ());
+  TEST_EQUAL(Drive(tracker, timeSec, 55.0, false, 50000.0, 30), 1, ());
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::Country, ());
 
   // A traffic jam on a motorway.
   TEST_EQUAL(Drive(tracker, timeSec, 110.0, true, 50000.0, 30), 1, ());
   TEST_EQUAL(Drive(tracker, timeSec, 10.0, true, 50000.0, 300), 0, ());
-  TEST(tracker.GetContext().m_isFastRoad, ());
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::Fast, ());
+}
+
+UNIT_TEST(MapContextTracker_CityAndCountry)
+{
+  // The limit of the map wins over the speed.
+  MapContextTracker tracker;
+  double timeSec = 0.0;
+  TEST_EQUAL(Drive(tracker, timeSec, 30.0, false, 50000.0, 30, 80.0), 2, ("Navigation, then the country"));
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::Country, ());
+  TEST_EQUAL(Drive(tracker, timeSec, 0.0, false, 50000.0, 120, 80.0), 0, ("A stop in the country"));
+  TEST_EQUAL(Drive(tracker, timeSec, 55.0, false, 50000.0, 30, 50.0), 1, ());
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::City, ());
+
+  // Without a limit, a stop at a crossroads is not a town.
+  Drive(tracker, timeSec, 80.0, false, 50000.0, 30);
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::Country, ());
+  TEST_EQUAL(Drive(tracker, timeSec, 0.0, false, 50000.0, 20), 0, ());
+  TEST_EQUAL(Drive(tracker, timeSec, 80.0, false, 50000.0, 20), 0, ());
+  TEST_EQUAL(Drive(tracker, timeSec, 40.0, false, 50000.0, 30), 1, ());
+  TEST_EQUAL(tracker.GetContext().m_road, df::RoadContext::City, ());
 }
 
 UNIT_TEST(MapContextTracker_Destination)

@@ -108,6 +108,8 @@ public:
   void SetArrow3dColors(std::optional<dp::Color> color, std::optional<dp::Color> haloColor);
   void ResetRenderShape();
 
+  // Volt: along the route, before the location update that uses it.
+  void SetDistanceToManeuver(std::optional<double> distanceM) { m_distanceToManeuverM = distanceM; }
   void ActivateRouting(int zoomLevel, bool enableAutoZoom, bool isArrowGlued);
   void DeactivateRouting();
 
@@ -192,6 +194,7 @@ private:
   bool m_enableAutoZoomInRouting;
   double m_autoScale2d;
   double m_autoScale3d;
+  std::optional<double> m_distanceToManeuverM;
   double m_lastAutoScaleTimestamp = 0.0;  // VoltNav: GPS time of the last auto zoom update, for smoothing.
 
   base::Timer m_lastGPSBearingTimer;

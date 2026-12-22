@@ -71,19 +71,20 @@ question vers le conducteur.
 **Pas encore mesuré**, car seul un téléphone peut le dire : images par seconde, images manquées, processeur, puce
 graphique, batterie et chaleur. La télémétrie ne mesure que les images de l'interface Android, pas celles de la carte.
 
-## 4. Trois variantes
+## 4. Trois thèmes
 
-Les trois variantes ont le même moteur, les mêmes données et le même contenu. Seules les couleurs changent, dans
+Les trois thèmes sont sélectionnables dans Réglages, Apparence, « Thème de la carte », quel que soit le mode jour, nuit ou
+automatique ([MAP_THEMES.md](../MAP_THEMES.md)). Ils ont le même moteur, les mêmes données et le même contenu. Seules les couleurs changent, dans
 `tools/volt/map_style/palettes.py`. Aucune carte n'est à régénérer.
 
-| Variante | Idée | Force | Faiblesse |
+| Thème | Idée | Force | Faiblesse |
 |---|---|---|---|
-| **Clarté** (conseillée) | papier gris neutre, rues blanches, grands axes abricot ; nuit bleu nuit et ardoise | hiérarchie des routes immédiate, équilibre entre couleur et calme | la moins surprenante des trois |
+| **Clarté** (par défaut, choisie par Guillaume le 22/12) | papier gris neutre, rues blanches, grands axes abricot ; nuit bleu nuit et ardoise | hiérarchie des routes immédiate, équilibre entre couleur et calme | la moins surprenante des trois |
 | **Graphite** | plus la route est importante, plus elle est foncée ; nuit ardoise, routes argentées | l'itinéraire et le trafic sont les seules couleurs vives | la nature se remarque peu, le jour est froid |
-| **Nature** | campagne verte, autoroutes corail, bâtiments terre cuite ; nuit indigo et sarcelle | la plus vivante, la campagne est belle | le corail est proche du rouge des événements routiers |
+| **Nature** | campagne verte, autoroutes orangées, bâtiments terre cuite ; nuit indigo et sarcelle | la plus vivante, la campagne est belle | la plus colorée, donc la moins calme |
 
-![Variantes de jour](alpha6-carte/variantes-jour.jpg)
-![Variantes de nuit](alpha6-carte/variantes-nuit.jpg)
+![Thèmes de jour](alpha6-carte/variantes-jour.jpg)
+![Thèmes de nuit](alpha6-carte/variantes-nuit.jpg)
 ![Format Android Auto](alpha6-carte/variantes-android-auto.jpg)
 
 Scènes, de gauche à droite : centre-ville (Amiens), campagne (Somme), autoroute (A16), rond-point (Amiens), échangeur
@@ -95,11 +96,15 @@ pas dessinée par l'outil de rendu. Le format Android Auto est le moteur en 1280
 | Situation | Ce que la carte montre |
 |---|---|
 | Exploration libre | tout, sauf les numéros de maison |
-| Navigation | rues, énergie utile et repères (hôpital, mairie, église, monument, stade, parc) ; ni boutique ni restaurant |
+| Navigation en ville | rues, voies piétonnes et cyclables, énergie utile et repères (hôpital, mairie, église, monument, stade, parc) ; ni boutique, ni restaurant, ni arrêt de bus, ni transformateur électrique (son éclair se confond avec une borne), ni sentier |
+| Navigation à la campagne | comme en ville, avec les chemins agricoles, qui servent de repère, et sans piste cyclable |
 | Autoroute, ou plus de 85 km/h pendant 8 s | seulement hôpitaux et énergie ; chemins et sentiers disparaissent ; retour sous 65 km/h |
 | À moins de 800 m de l'arrivée | commerces et services de retour ; numéros de la rue de destination si une adresse précise est demandée |
 | Véhicule électrique | stations-service masquées pendant la navigation |
 | Véhicule thermique ou hybride non rechargeable | bornes masquées pendant la navigation |
+
+Ville ou campagne : la limite de vitesse de la carte décide (50 km/h ou moins, c'est la ville). Si elle est inconnue, la
+vitesse sert d'indice, avec un délai de 25 s pour qu'un arrêt à un carrefour ne compte pas comme une ville.
 
 Les numéros viennent des cartes. S'ils manquent dans une rue, rien n'est inventé. La recherche n'est jamais filtrée.
 
@@ -135,13 +140,36 @@ un événement sans cette mention, que la licence impose.
 Pour plus de réalisme, le meilleur gain serait la hauteur réelle de la BD TOPO de l'IGN, à la prochaine génération des
 cartes. Toits en pente, ponts en volume et façades texturées restent écartés pour l'Alpha 6.
 
-## 8. Vérifications
+## 8. Itinéraire, carrefours et caméra
 
-- `drape_frontend_tests` hors tests graphiques, et tests `map_tests` du contexte, des événements, de la rue de destination
-  et du mouvement : verts.
-- Kotlin : tests du trafic, ktlint et detekt (`ev` et `app`) verts.
+- **Bâtiments** : l'itinéraire est dessiné après eux, donc aucun ne peut le cacher. Autour d'un itinéraire, ils ont 60 %
+  de leur hauteur et sont plus transparents (45 % d'opacité au lieu de 70 %).
+- **Tracé** : contour bleu profond au lieu de presque noir, bleu de nuit moins éblouissant.
+- **Échangeurs** : les bretelles sont plus claires que l'axe principal et leur bord est plus net.
+- **Trafic** : le rouge et le violet sont réservés aux événements. Un contrôle automatique refuse une route d'une teinte
+  voisine, dans les trois thèmes. Les autoroutes de Nature sont passées du corail à l'orangé pour cette raison.
+- **Pictogrammes** : tuile arrondie de la couleur de la famille (restauration, commerce, service, culture, santé,
+  hébergement) et hexagone pour l'énergie, comme les bornes de l'application. Les dessins intérieurs viennent d'Organic
+  Maps ; arrêts, parkings et sports gardent leur forme d'origine.
+
+| Caméra | Règle |
+|---|---|
+| Vitesse | de 0,35 m par point à 20 km/h à 3,5 m à 130 km/h, sans palier |
+| Manœuvre | rapprochement progressif pendant les 18 dernières secondes (120 à 700 m), au plus deux fois plus près, sans jamais faire sortir la manœuvre de l'écran |
+| Inclinaison | 50° en ville et sur route, environ 30° sur autoroute (à plat auparavant), 40° au plus près d'une manœuvre pour en lire la forme |
+
+La caméra se rapproche des bifurcations, sorties et ronds-points, pas des simples « continuez tout droit ».
+
+## 9. Vérifications
+
+- C++ sur PC : `drape_frontend_tests` hors tests graphiques, `geometry_tests`, `style_tests`, et les tests d'`indexer_tests`
+  (styles) et de `map_tests` (contexte, événements, rue de destination, mouvement) : verts.
+- Contrôles des couleurs (`signals.py --check`) et des projets Xcode (`xcode_sources_check.py`) : verts.
+- Android : réglages testés avec Robolectric, compilation Java et Kotlin, ktlint et detekt (`ev` et `app`) : verts. Le JNI
+  passe la vérification de syntaxe du NDK arm64, sans compilation complète.
+- Les images ci-dessus viennent du moteur sur PC, avec les couleurs et les règles de cette version.
 - **Non fait** : tests graphiques OpenGL et Vulkan, compilation native Android et iOS, émulateur, téléphone, Android Auto,
-  voiture.
+  voiture. La fluidité, la chaleur et le confort de la caméra restent à juger sur téléphone.
 
 Protocole pour la campagne commune Alpha 6 (émulateur, puis DHU, puis téléphone) :
 
@@ -155,5 +183,9 @@ Protocole pour la campagne commune Alpha 6 (émulateur, puis DHU, puis télépho
 8. Événements routiers : les quatre états se distinguent de jour et de nuit, la fiche donne le producteur et l'heure.
 9. Commande `?debug-info` : relever les images par seconde en suivi, en centre-ville.
 10. Points 1 à 3, 5 et 8 dans Android Auto, de jour puis de nuit.
+11. Réglages, « Thème de la carte » : les trois thèmes, puis jour et nuit ; le choix reste après un redémarrage.
+12. Changer de thème sur le téléphone pendant qu'Android Auto affiche la carte.
+13. Rue étroite entre des immeubles : le tracé reste entièrement visible.
+14. Approche d'un rond-point et d'une sortie d'autoroute : la carte se rapproche sans à-coup, puis s'éloigne.
 
 En voiture ensuite : chaleur et batterie du téléphone sur 30 minutes, comparées à l'Alpha 5.

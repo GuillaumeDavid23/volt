@@ -91,6 +91,7 @@ Framework::FixedPosition::FixedPosition()
 namespace
 {
 std::string_view constexpr kMapStyleKey = "MapStyleKeyV1";
+std::string_view constexpr kMapThemeKey = "MapTheme";
 std::string_view constexpr kBgTilesEnabledKey = "BgTilesEnabled";          // custom raster tiles layer on/off
 std::string_view constexpr kBgTilesUrlKey = "BgTilesUrl";                  // custom raster tiles URL template
 std::string_view constexpr kBgTilesCacheSizeMBKey = "BgTilesCacheMB";      // custom raster tiles disk cache cap
@@ -351,6 +352,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   if (settings::Get(kMapStyleKey, mapStyleStr))
     mapStyle = MapStyleFromSettings(mapStyleStr);
   GetStyleReader().SetCurrentStyle(mapStyle);
+  std::string mapTheme;
+  if (settings::Get(kMapThemeKey, mapTheme))
+    GetStyleReader().SetCurrentTheme(MapThemeFromSettings(mapTheme));
   df::LoadTransitColors();
 
   // Init strings bundle.
@@ -2314,6 +2318,11 @@ void Framework::MarkMapStyle(MapStyle mapStyle)
 void Framework::SetMapStyle(MapStyle mapStyle)
 {
   MarkMapStyle(mapStyle);
+  OnMapColorsChanged();
+}
+
+void Framework::OnMapColorsChanged()
+{
   if (m_drapeEngine != nullptr)
     m_drapeEngine->UpdateMapStyle();
   InvalidateUserMarks();
@@ -2326,6 +2335,27 @@ void Framework::SetMapStyle(MapStyle mapStyle)
 MapStyle Framework::GetMapStyle() const
 {
   return GetStyleReader().GetCurrentStyle();
+}
+
+void Framework::MarkMapTheme(MapTheme theme)
+{
+  settings::Set(kMapThemeKey, DebugPrint(theme));
+  // The rules of the new theme are loaded before anybody can read them, see MarkMapStyle(). The outdoors ones are
+  // always resident, see classificator::Load().
+  classificator::EnsureStyleLoaded(GetMapStyle(), theme);
+  classificator::EnsureStyleLoaded(MapStyleOutdoorsLight, theme);
+  GetStyleReader().SetCurrentTheme(theme);
+}
+
+void Framework::SetMapTheme(MapTheme theme)
+{
+  MarkMapTheme(theme);
+  OnMapColorsChanged();
+}
+
+MapTheme Framework::GetMapTheme() const
+{
+  return GetStyleReader().GetCurrentTheme();
 }
 
 void Framework::SetupMeasurementSystem()

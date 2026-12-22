@@ -3,7 +3,7 @@
  "info": {
   "title": "VoltNav test telemetry",
   "version": "1",
-  "description": "Private test telemetry. Bearer tokens per client; roles device (ingest), reader (GET only), admin (GET + DELETE). Read-only access for agents = reader token. Details: docs/volt/TEST_TELEMETRY.md."
+  "description": "Private test telemetry. Bearer tokens per client; roles device (ingest), reader (GET only), admin (GET + DELETE), tests (GET /v1/corpus only). Read-only access for agents = reader token. Details: docs/volt/TEST_TELEMETRY.md."
  },
  "servers": [
   {
@@ -1332,6 +1332,27 @@
       "description": "adds the trips (by day) and the problems"
      }
     ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/corpus": {
+   "get": {
+    "summary": "Energy extracts of the trips whose drivers agreed to it, for the private test bench (corpus.py)",
+    "x-role": "tests",
+    "parameters": [],
     "responses": {
      "200": {
       "description": "OK",

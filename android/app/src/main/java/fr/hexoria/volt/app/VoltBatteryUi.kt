@@ -3,6 +3,7 @@ package fr.hexoria.volt.app
 import android.content.Context
 import app.organicmaps.R
 import fr.hexoria.volt.app.obd.ObdStatusUi
+import fr.hexoria.volt.app.ui.uiLocale
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.TelemetryStatus
 import fr.hexoria.volt.ev.VehicleTelemetry
@@ -159,7 +160,7 @@ object VoltBatteryUi {
             is HumanTime.Yesterday -> context.getString(R.string.volt_finhome_when_yesterday, time)
 
             is HumanTime.OnDate -> {
-                val locale = context.resources.configuration.locales[0]
+                val locale = uiLocale(context)
                 val skeleton = if (form.otherYear) "dMMMMyyyy" else "dMMMM"
                 val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
                 val day = java.text.SimpleDateFormat(pattern, locale).format(Date(atMs))

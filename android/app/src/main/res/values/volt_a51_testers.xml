@@ -31,10 +31,12 @@
   <string name="volt_testers_share_energy_text">Predicted and real battery or fuel, consumption, vehicle, speed, altitude, length of the slowdowns on the route and OBD2 readings (read only), to improve the announced range. Without your position.</string>
   <string name="volt_testers_share_trace">Detailed traces of your trips</string>
   <string name="volt_testers_share_trace_text">Positions during guidance, to understand a route. Turn it on only if you want to help with this: it shows where you drive. The first and last 500 metres, and the surroundings of Home and Work, are hidden on the phone.</string>
+  <string name="volt_testers_share_corpus">Trips kept for tests</string>
+  <string name="volt_testers_share_corpus_text">Keep a summary of your trips for 12 months, to check that a new version does not predict worse: vehicle, temperature, rounded distance, battery and energy over time, litres. Neither place, nor date, nor name; the summary stays linked to your access so that it can be erased. Even without a place, it could confirm a trip someone already knows of: so it stays private and is never published. If you withdraw this agreement, these summaries are deleted.</string>
   <string name="volt_testers_share_separate">Separate agreement</string>
   <string name="volt_testers_share_android">Android’s location permission is there to guide you. It is not an agreement to send your position.</string>
   <string name="volt_testers_share_wifi">Send over Wi-Fi only</string>
-  <string name="volt_testers_share_keep">Kept for %1$d days, then deleted automatically.</string>
+  <string name="volt_testers_share_keep">Kept for %1$d days, then deleted automatically. Trips kept for testing: 12 months.</string>
   <string name="volt_testers_share_save">Confirm my choices</string>
   <string name="volt_testers_share_none">Continue without sharing</string>
   <string name="volt_testers_withdraw_title">You are stopping a share</string>
@@ -159,4 +161,23 @@ This phone will leave the test as soon as the other one has joined.</string>
   <string name="volt_testers_trip_send">Also send it to the VoltNav team</string>
   <string name="volt_testers_trip_markers">Describe the marked moments (%1$d)</string>
   <string name="volt_testers_notice">Privacy of the test</string>
+  <string name="volt_testers_age">I am 15 or older</string>
+  <string name="volt_testers_error_age">You must be 15 or older to take part. You can use VoltNav without an account.</string>
+  <string name="volt_account_channel">Your VoltNav account</string>
+  <string name="volt_suspended_title">Your account is suspended</string>
+  <string name="volt_suspended_answered">Answer to your appeal</string>
+  <string name="volt_suspended_open">Open VoltNav to read the message and reply.</string>
+  <string name="volt_suspended_why">Since %1$s. Reason: %2$s.\n\n%3$s</string>
+  <string name="volt_suspended_fraud">fraud</string>
+  <string name="volt_suspended_api">abuse of the online services</string>
+  <string name="volt_suspended_attack">attack on the systems</string>
+  <string name="volt_suspended_terms">serious breach of the terms of use</string>
+  <string name="volt_suspended_keeps">Navigation, your maps and your places keep working. You can still get or delete your data.</string>
+  <string name="volt_suspended_appeal">Your appeal: %1$s\n\nOur answer: %2$s</string>
+  <string name="volt_suspended_waiting">not given yet.</string>
+  <string name="volt_suspended_contest">Appeal</string>
+  <string name="volt_suspended_hint">Explain your situation</string>
+  <string name="volt_suspended_help">You can also write to contact@hexoria.fr</string>
+  <string name="volt_suspended_send">Send</string>
+  <string name="volt_suspended_sent">Your appeal has been sent.</string>
 </resources>

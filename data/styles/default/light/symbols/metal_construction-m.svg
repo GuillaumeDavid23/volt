@@ -2,8 +2,7 @@
  <title>metal_construction-m</title>
  <g fill="none" fill-rule="evenodd">
   <g id="metal_construction-m" fill-rule="nonzero">
-   <circle id="Oval" cx="12" cy="12" r="12" fill="#fff" opacity=".6"/>
-   <circle id="Oval" cx="12" cy="12" r="11" fill="#8C5F93"/>
+   <rect x="0.84" y="0.84" width="22.32" height="22.32" rx="6.92" fill="#fff" opacity=".6"/><rect x="1.77" y="1.77" width="20.46" height="20.46" rx="6.34" fill="#4A63C8"/>
 <path
          id="path1575"
          style="fill:#ffffff;stroke-width:1.08707"

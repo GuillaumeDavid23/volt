@@ -57,13 +57,13 @@ named-colors:
   RouteMaskBicycle #80000000
   RouteMaskCar #B3000000
   RouteMaskPedestrian #80000000
-  RouteOutline #000B1D3A
+  RouteOutline #000A3F8F
   RoutePedestrian #331D339E
   RoutePreview #B3000000
   RouteRuler #1A66347F
-  RouteTrafficG0 #009B2300
-  RouteTrafficG1 #00E82705
-  RouteTrafficG2 #00E82705
+  RouteTrafficG0 #008F0F24
+  RouteTrafficG1 #00D81F3A
+  RouteTrafficG2 #00D81F3A
   RouteTrafficG3 #FFFFE500
   SearchmarkDefault #00249CF2
   Selection #660BB4E0
@@ -76,9 +76,9 @@ named-colors:
   TrackUnknownDistance #00616161
   TrafficArrowDark #00473635
   TrafficArrowLight #00FFFFFF
-  TrafficG0 #007E1712
-  TrafficG1 #00E42300
-  TrafficG2 #00E42300
+  TrafficG0 #008F0F24
+  TrafficG1 #00D81F3A
+  TrafficG2 #00D81F3A
   TrafficG3 #FFFCDE00
   TrafficG4 #0039962E
   TrafficG5 #0039962E

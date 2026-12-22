@@ -229,6 +229,11 @@
               android:summary="@string/volt_nav_appearance_summary"
               android:widgetLayout="@layout/volt_preference_chevron" />
             <ListPreference
+              android:key="volt_map_theme"
+              android:title="@string/volt_map_theme_title"
+              app:useSimpleSummaryProvider="true"
+              android:persistent="false" />
+            <ListPreference
               android:key="@string/pref_map_appearance"
               android:title="@string/pref_appearance_title"
               android:entries="@array/map_appearance" />

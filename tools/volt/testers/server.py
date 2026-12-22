@@ -87,6 +87,11 @@ class Limiter:
                 f[2] = now + self.ban_s
 
 
+# A suspended person keeps every right over their data (see, take, correct, erase, leave) and may contest.
+WHILE_SUSPENDED = {("GET", "me"), ("POST", "me"), ("DELETE", "me"), ("GET", "me/export"), ("POST", "me/profile"), ("POST", "me/recovery"),
+                   ("DELETE", "me/telemetry"), ("DELETE", "me/programme"), ("POST", "me/appeal")}
+
+
 def https(url):
     return url if url and url.startswith("https://") else None
 
@@ -113,7 +118,7 @@ class Api:
 
     def enroll(self, body):
         d, key, new = self.store.enroll(body.get("code"), body.get("install_id"), body.get("name"), body.get("email"),
-                                        body.get("version_code"), body.get("platform"))
+                                        body.get("version_code"), body.get("platform"), body.get("age_15"))
         if d["telemetry_client"]:
             self.telemetry.revoke(d["telemetry_client"])  # asked again: the lost token must not stay valid
             self.store.set_telemetry_client(d["id"], None)
@@ -128,7 +133,7 @@ class Api:
 
     def register(self, body, username):
         d, key, recovery = self.store.register(username, body.get("install_id"), body.get("email") if username else None,
-                                               body.get("version_code"), body.get("platform"))
+                                               body.get("version_code"), body.get("platform"), body.get("age_15"))
         self.store.audit(d["id"], "profile_created" if username else "volunteer", d["tester"])
         return {"device": d["id"], "key": key, "recovery_code": recovery, **self.profile(d)}
 
@@ -174,11 +179,17 @@ class Api:
     def profile(self, d):
         return {"user_id": d["tester"], "username": d["username"], "email": d["email"], "tester": bool(d["tester_ms"]),
                 "telemetry": bool(d["telemetry_client"]), "name": d["name"], "channel": d["channel"], "group": d["grp"], "held": self.store.held(d),
-                "missions": self.store.missions_for(d)}
+                "missions": [] if d["suspended_ms"] else self.store.missions_for(d), "suspension": self.store.suspension(d["tester"])}
 
     # ---- the app -------------------------------------------------------------------------------------------------
     def device(self, method, parts, d, body):
         st = self.store
+        if d["suspended_ms"] and (method, "/".join(parts)) not in WHILE_SUSPENDED:
+            raise Refused("suspended", 403)
+        if method == "POST" and parts == ["me", "appeal"]:
+            st.appeal(d["tester"], body.get("message"))
+            st.audit(d["id"], "appeal", d["tester"])
+            return self.profile(st.device(d["id"]))
         if parts == ["me"]:
             if method == "GET":
                 return self.profile(d)
@@ -283,8 +294,17 @@ class Api:
                 self.clean_revoked()
                 return {"revoked": done}
             if len(parts) == 2 and parts[0] == "testers":
-                st.set_tester(parts[1], body.get("disabled"), body.get("group"), body.get("channel"), body.get("note"))
-                act("tester_changed", parts[1], ", ".join(sorted(k for k in body if k in ("disabled", "group", "channel", "note"))))
+                st.set_tester(parts[1], body.get("group"), body.get("channel"), body.get("note"))
+                act("tester_changed", parts[1], ", ".join(sorted(k for k in body if k in ("group", "channel", "note"))))
+                return {"ok": True}
+            if len(parts) == 3 and parts[0] == "testers" and parts[2] in ("suspend", "answer", "lift"):
+                if parts[2] == "suspend":
+                    st.suspend(parts[1], body.get("reason"), body.get("message"))
+                elif parts[2] == "answer":
+                    st.answer_appeal(parts[1], body.get("message"))
+                else:
+                    st.lift(parts[1])
+                act("tester_" + parts[2], parts[1], body.get("reason") if parts[2] == "suspend" else None)
                 return {"ok": True}
             if len(parts) == 3 and parts[0] == "reports":
                 st.update_report(parts[1], parts[2], body)

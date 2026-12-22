@@ -1,8 +1,7 @@
 <svg version="1.1" viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
   <title>psychotherapist-m</title>
   <g>
-    <circle id="outer" r="12" cx="12" cy="12" fill="#000" opacity=".6"/>
-    <circle id="inner" r="11" cx="12" cy="12" fill="#c15746"/>
+    <rect x="0.84" y="0.84" width="22.32" height="22.32" rx="6.92" fill="#000" opacity=".6"/><rect x="1.77" y="1.77" width="20.46" height="20.46" rx="6.34" fill="#27A898"/>
     <g>
       <path id="body" style="fill:none;stroke:#000;stroke-width:1.89655;stroke-linecap:round;stroke-linejoin:round" d="m 5.97823,11.3506 4.88507,5.1778 3.8489,-2.5534 3.9605,2.6047"/>
       <circle id="head" r="1.8652495" cx="4.4898458" cy="8.5334015" style="fill:#000"/>

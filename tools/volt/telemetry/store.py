@@ -14,6 +14,7 @@ Data model (docs/volt/TEST_TELEMETRY.md):
 import hashlib
 import json
 import math
+import os
 import re
 import secrets
 import sqlite3
@@ -33,7 +34,11 @@ DENIED_WORDS = {
     "name", "firstname", "lastname", "username", "owner", "contact",
     "vin", "plate", "imei", "serial", "mac", "ssid", "bssid",
 }
-ROLES = ("device", "reader", "admin")
+ROLES = ("device", "reader", "admin", "provisioner")
+LEVELS = ("tech", "nav", "energy", "trace")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "consent_levels.json"), encoding="utf-8") as _f:
+    _TABLE = json.load(_f)
+TYPE_LEVELS, FIELD_LEVEL = _TABLE["types"], _TABLE["fields"]
 EARLIEST_MS = 1735689600000  # 2025-01-01: older timestamps are a wrong phone clock
 DAY_MS = 86400000
 
@@ -67,9 +72,16 @@ CREATE TABLE IF NOT EXISTS crash_reports(
   signature TEXT, app_version TEXT, version_code INTEGER, commit_sha TEXT, abort_message TEXT, report TEXT NOT NULL,
   tombstone BLOB, PRIMARY KEY(device, id)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS crash_reports_t ON crash_reports(exit_ms);
+CREATE TABLE IF NOT EXISTS consents(
+  device TEXT NOT NULL, t INTEGER NOT NULL, received_ms INTEGER NOT NULL, text_version INTEGER NOT NULL,
+  levels TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS consents_device ON consents(device, received_ms);
 """
 # Columns added after the first deployment: created on start when missing (ALTER TABLE ... ADD COLUMN).
 MIGRATIONS = [
+    ("clients", "levels", "TEXT"),       # JSON list; NULL = enrolled before the levels existed, not filtered
+    ("clients", "made_by", "TEXT"),      # provisioner that created it: it may only revoke its own
+    ("sessions", "version_code", "INTEGER"),
     ("sessions", "data_class", "TEXT NOT NULL DEFAULT 'real'"),
     ("trips", "data_class", "TEXT NOT NULL DEFAULT 'real'"),
     ("trips", "end_reason", "TEXT"),
@@ -129,6 +141,13 @@ def clean_fields(f, precise, depth=1):
     return out
 
 
+def keep_consented(etype, f, levels):
+    """The fields a device with these levels may send, or None when the whole record is refused."""
+    if not set(TYPE_LEVELS.get(etype, ())) & set(levels):
+        return None
+    return {k: v for k, v in f.items() if FIELD_LEVEL.get(k) is None or FIELD_LEVEL[k] in levels}
+
+
 def _num(v):
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
@@ -168,15 +187,16 @@ class Store:
         return conn
 
     # ---- clients -------------------------------------------------------------------------------------------------
-    def add_client(self, label, role):
+    def add_client(self, label, role, made_by=None):
         if role not in ROLES:
             raise ValueError("role must be one of %s" % (ROLES,))
         token = "vt_%s_%s" % (role[0], secrets.token_urlsafe(32))
         cid = "%s-%s" % (role, secrets.token_hex(4))
         with self._write:
             db = self.db()
-            db.execute("INSERT INTO clients(id,label,role,token_hash,created_ms) VALUES(?,?,?,?,?)",
-                       (cid, label, role, hash_token(token), now_ms()))
+            # A provisioned device starts with no level at all: nothing is stored before its owner has chosen.
+            db.execute("INSERT INTO clients(id,label,role,token_hash,created_ms,made_by,levels) VALUES(?,?,?,?,?,?,?)",
+                       (cid, label, role, hash_token(token), now_ms(), made_by, "[]" if made_by else None))
             db.commit()
         return cid, token
 
@@ -204,6 +224,73 @@ class Store:
             db.execute("UPDATE clients SET last_seen_ms=? WHERE id=?", (now_ms(), cid))
             db.commit()
 
+    def made_by(self, cid):
+        r = self.db().execute("SELECT made_by FROM clients WHERE id=? AND role='device'", (cid,)).fetchone()
+        return r["made_by"] if r else None
+
+    def levels(self, device):
+        r = self.db().execute("SELECT levels FROM clients WHERE id=?", (device,)).fetchone()
+        return json.loads(r["levels"]) if r and r["levels"] is not None else None
+
+    def set_consents(self, device, body):
+        """Records the owner's choice (kept as proof) and applies it to what arrives from now on.
+
+        With `erase`, what the levels taken back had sent is deleted too.
+        """
+        if not isinstance(body, dict):
+            raise BadRequest("an object is expected")
+        levels, t, version = body.get("levels"), body.get("t"), body.get("text_version")
+        if not isinstance(levels, list) or any(x not in LEVELS for x in levels):
+            raise BadRequest("levels must be among %s" % (LEVELS,))
+        if any(isinstance(x, bool) or not isinstance(x, int) for x in (t, version)):
+            raise BadRequest("t and text_version must be integers")
+        levels = [x for x in LEVELS if x in levels]
+        with self._write:
+            db = self.db()
+            before = self.levels(device)
+            db.execute("UPDATE clients SET levels=? WHERE id=?", (json.dumps(levels), device))
+            db.execute("INSERT INTO consents VALUES(?,?,?,?,?)", (device, t, now_ms(), version, json.dumps(levels)))
+            erased = 0
+            if body.get("erase") is True:
+                erased = self._erase_levels(db, device, levels, before)
+            db.commit()
+        return {"levels": levels, "erased": erased}
+
+    def _erase_levels(self, db, device, kept, before):
+        gone = [x for x in (LEVELS if before is None else before) if x not in kept]
+        n = 0
+        for etype, allowed in TYPE_LEVELS.items():
+            if set(allowed) & set(gone) and not set(allowed) & set(kept):
+                n += db.execute("DELETE FROM events WHERE device=? AND type=?", (device, etype)).rowcount
+        paths = ["$." + k for k, level in FIELD_LEVEL.items() if level in gone]
+        if paths:
+            db.execute("UPDATE events SET f=json_remove(f,%s) WHERE device=?" % ",".join("?" * len(paths)), (*paths, device))
+        if "tech" in gone:
+            db.execute("DELETE FROM crash_reports WHERE device=?", (device,))
+            db.execute("UPDATE sessions SET phone_model=NULL, android_sdk=NULL WHERE device=?", (device,))
+        if "energy" in gone:
+            db.execute("UPDATE sessions SET vehicle=NULL, vehicle_profile=NULL, usable_kwh=NULL WHERE device=?", (device,))
+            db.execute("DELETE FROM trips WHERE device=?", (device,))  # their figures are mostly battery levels
+        return n
+
+    def consents(self, device):
+        return [{**dict(r), "levels": json.loads(r["levels"])} for r in self.db().execute(
+            "SELECT t,received_ms,text_version,levels FROM consents WHERE device=? ORDER BY received_ms", (device,))]
+
+    def export_device(self, device):
+        """Everything held about a device, line by line (right of access)."""
+        db = self.db()
+        yield json.dumps({"kind": "consents", "list": self.consents(device)}, ensure_ascii=False)
+        for table in ("sessions", "trips"):
+            for r in db.execute("SELECT * FROM %s WHERE device=?" % table, (device,)):
+                yield json.dumps({"kind": table[:-1], **dict(r)}, ensure_ascii=False)
+        for r in db.execute("SELECT id,kind,exit_ms,app_version,report FROM crash_reports WHERE device=?", (device,)):
+            yield json.dumps({"kind": "crash_report", "id": r["id"], "exit_ms": r["exit_ms"], "app_version": r["app_version"],
+                              "report": json.loads(r["report"])}, ensure_ascii=False)
+        for r in db.execute("SELECT t,type,trip,f FROM events WHERE device=? ORDER BY t", (device,)):
+            yield json.dumps({"kind": "record", "t": r["t"], "type": r["type"], "trip": r["trip"], "f": json.loads(r["f"])},
+                             ensure_ascii=False)
+
     # ---- ingestion -----------------------------------------------------------------------------------------------
     def ingest(self, device, body):
         if not isinstance(body, dict) or body.get("schema") != SCHEMA_VERSION:
@@ -217,9 +304,10 @@ class Store:
         accepted = duplicates = rejected = 0
         with self._write:
             db = self.db()
+            levels = self.levels(device)
             try:
                 for e in events:
-                    r = self._ingest_one(db, device, e, received)
+                    r = self._ingest_one(db, device, e, received, levels)
                     if r == 1:
                         accepted += 1
                     elif r == 0:
@@ -232,7 +320,7 @@ class Store:
                 raise
         return {"accepted": accepted, "duplicates": duplicates, "rejected": rejected}
 
-    def _ingest_one(self, db, device, e, received):
+    def _ingest_one(self, db, device, e, received, levels=None):
         if not isinstance(e, dict):
             return -1
         eid, sid, seq, t, etype, f = e.get("id"), e.get("sid"), e.get("seq"), e.get("t"), e.get("type"), e.get("f", {})
@@ -246,6 +334,11 @@ class Store:
         if owner and owner["device"] != device:
             return -1  # a session id belongs to one device
         precise = (owner["location"] if owner else f.get("location")) == "PRECISE"
+        if levels is not None:
+            precise = "trace" in levels
+            f = keep_consented(etype, f, levels)
+            if f is None:
+                return -1
         f = clean_fields(f, precise)
         if t < EARLIEST_MS or t > received + DAY_MS:
             f["clock_suspect"] = True
@@ -269,9 +362,10 @@ class Store:
             db.execute("""UPDATE sessions SET app_version=?, commit_sha=?, build_type=?, engine_version=?, vehicle=?,
                           vehicle_profile=?, usable_kwh=?, phone_model=?, android_sdk=?, location=? WHERE sid=?""",
                        (f.get("app_version"), f.get("commit"), f.get("build_type"), f.get("engine_version"),
-                        f.get("vehicle"), f.get("vehicle_profile"), _num(f.get("usable_kwh")), f.get("phone_model"),
+                        f.get("vehicle"), f.get("vehicle_profile"), _num(f.get("usable_kwh")), f.get("device_model"),
                         f.get("android_sdk"), f.get("location"), sid))
-            db.execute("UPDATE sessions SET data_class=? WHERE sid=?", (data_class(f), sid))
+            db.execute("UPDATE sessions SET data_class=?, version_code=? WHERE sid=?",
+                       (data_class(f), f.get("version_code") if isinstance(f.get("version_code"), int) else None, sid))
         elif etype == "session_end":
             db.execute("UPDATE sessions SET ended_reason=? WHERE sid=?", (f.get("reason"), sid))
         elif etype in ("crash", "app_exit") and (etype == "crash" or f.get("crash")):
@@ -348,6 +442,16 @@ class Store:
             db.execute("DELETE FROM trips WHERE device=?", (device,))
             db.execute("DELETE FROM crash_reports WHERE device=?", (device,))
             db.execute("DELETE FROM sessions WHERE device=?", (device,))
+            db.commit()
+        return n
+
+    def forget_device(self, device):
+        """Erasure of a tester: the records, the consent journal and the client itself."""
+        n = self.delete_device_data(device)
+        with self._write:
+            db = self.db()
+            db.execute("DELETE FROM consents WHERE device=?", (device,))
+            db.execute("DELETE FROM clients WHERE id=? AND role='device'", (device,))
             db.commit()
         return n
 
@@ -491,6 +595,9 @@ class Store:
         reports = body.get("reports")
         if not isinstance(reports, list) or len(reports) > 20:
             raise BadRequest("reports must be a list of at most 20")
+        levels = self.levels(device)
+        if levels is not None and "tech" not in levels:
+            return {"accepted": 0, "duplicates": 0, "rejected": len(reports)}
         received = now_ms()
         accepted = duplicates = rejected = 0
         with self._write:

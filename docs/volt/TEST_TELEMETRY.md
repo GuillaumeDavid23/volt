@@ -185,3 +185,13 @@ Sauvegarde : `telemetry-data/telemetry.db` (SQLite, mode WAL ; copier à chaud a
 - Coût batterie / processeur / réseau : mesuré par l'enregistrement `queue` et affiché dans le dashboard (Performances), **aucune mesure réelle encore** ; la batterie n'est pas isolée (Android ne donne pas la part d'un fil).
 - Implémenté et testé automatiquement : tout ce qui précède. Validé sur émulateur, téléphone, voiture : **rien** à ce jour pour les ajouts du 17/12 soir.
 - Performances Android Auto : non mesurées (seuls connexion et déconnexion).
+
+## 10. Niveaux de partage des testeurs (Alpha 5.1, non déployé)
+Un appareil créé par le programme de testeurs ([TESTERS.md](TESTERS.md)) commence sans aucun niveau : le serveur refuse
+tout tant que le testeur n'a pas choisi, puis ne garde que ce que permet `consent_levels.json` (`tech`, `nav`, `energy`,
+`trace`). Chaque choix est conservé avec sa date et la version du texte (`GET /v1/me/consents`). Les appareils ajoutés
+avec `add-device` ne changent pas. `manage.py add-provisioner` crée le jeton du service des testeurs : il ouvre et ferme
+des accès, ne lit rien, et est refusé si la demande est passée par le proxy public.
+
+`phone_model` n'arrivait jamais au serveur : « phone » fait partie des mots refusés par le filtre des champs.
+L'application envoie désormais `device_model` et `device_battery_pct`.

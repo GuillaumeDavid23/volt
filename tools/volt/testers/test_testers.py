@@ -531,6 +531,19 @@ class Http(HttpBase):
         self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=self.basic(e))[0])
         self.assertEqual(409, self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=admin)[0])
 
+    def test_a_sheet_gives_the_litres_of_a_car_with_an_engine(self):
+        e = self.enroll()
+        tok, sid = self.opened(e), e["device"]
+        ev = lambda n, etype, **f: {**self.event(etype, n, **f), "id": "%s:%d" % (sid, n), "sid": sid}  # noqa: E731
+        self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["energy"], "t": T0, "text_version": 2})
+        self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [
+            ev(1, "session_start", version_code=200),
+            ev(2, "trip_start", trip="d", powertrain="DIESEL", fuel="DIESEL", fuel_start_l=40, fuel_pred_l=5.5, fuel_source="MANUAL"),
+            ev(3, "trip_end", trip="d", distance_m=100000, reason="arrived", fuel_end_l=34, fuel_used_l=6, fuel_source="MEASURED")]})
+        trip = self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=self.login()[0])[1]["phones"][0]["trip_list"][0]
+        self.assertEqual(("engine", "DIESEL", 5.5, 6.0, "MANUAL", "MEASURED", None),
+                         tuple(trip[k] for k in ("evidence", "fuel", "fuel_pred_l", "fuel_used_l", "fuel_start_source", "fuel_end_source", "wh_per_km")))
+
     def test_odd_requests(self):
         for raw in (b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
                     b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nContent-Length: -5\r\n\r\n"):

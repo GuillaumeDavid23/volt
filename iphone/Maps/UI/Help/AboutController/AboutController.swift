@@ -278,20 +278,9 @@ private extension AboutController {
     return socialMediaContent.map { [weak self] socialMedia in
       SocialMediaCollectionViewCellModel(image: socialMedia.image, didTapHandler: {
         switch socialMedia {
-        case .telegram: fallthrough
-        case .github: fallthrough
-        case .reddit: fallthrough
-        case .matrix: fallthrough
-        case .fosstodon: fallthrough
-        case .facebook: fallthrough
-        case .twitter: fallthrough
-        case .instagram: fallthrough
-        case .linkedin: fallthrough
-        case .tiktok: fallthrough
-        case .threads: fallthrough
-        case .bluesky:
+        case .github:
           self?.openUrl(socialMedia.link, externally: true)
-        case .organicMapsEmail:
+        case .email:
           MailComposer.sendEmail(toRecipients: [socialMedia.link])
         }
       })

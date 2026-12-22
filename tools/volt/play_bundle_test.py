@@ -79,7 +79,7 @@ class PlayBundle(unittest.TestCase):
         self.refused("no arm64", engine="base/lib/arm64-v8a/libother.so")
 
     def test_the_content_is_checked_like_any_delivery(self):
-        self.refused("World.mwm: origin", files=[("base/assets/World.mwm", b"theirs")])
+        self.refused("World.mwm: not the file recorded", files=[("base/assets/World.mwm", b"theirs")])
 
 
 if __name__ == "__main__":

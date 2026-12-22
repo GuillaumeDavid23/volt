@@ -87,7 +87,8 @@ SHEET = {
 }
 # Trips by day only, and no place: neither a map nor someone's hours.
 TRIP = ("vehicle_profile", "powertrain", "fuel", "app_version", "distance_m", "duration_ms", "soc_start_pct", "soc_end_pct", "soc_pred_end_pct",
-        "used_kwh", "wh_per_km", "error_energy_pts", "evidence", "end_reason", "charges", "n_recalc")
+        "used_kwh", "wh_per_km", "error_energy_pts", "evidence", "end_reason", "charges", "n_recalc", "fuel_pred_l", "fuel_used_l", "fuel_start_source",
+        "fuel_end_source")
 PROBLEMS = ["crash", "app_exit", "error", "download_error", "gfx_error"]
 
 

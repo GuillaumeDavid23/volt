@@ -82,7 +82,9 @@ Apache-2.0 : la mention d'Organic Maps et celle d'OpenStreetMap restent obligato
 | Point | État au 22/12 au soir |
 |---|---|
 | Serveurs de cartes et de réglages d'Organic Maps | Coupés dans les variantes Play et dans le code natif (`independence_check.py`) |
-| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | **Bloquant** : les nôtres sont attendus du fil Cartes |
+| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | Remplacés dans `googlePlaytest` par ceux de `data/volt-france` (`build_world_fr.sh`, OSM France du 17/12, ODbL, France seule). Rendu et démarrage sans carte régionale : **non essayés** |
+| `twm_grid.json` | Vide dans `data/volt-france` : aucun relief d'Organic Maps n'est proposé |
+| `countries.json` | Liste France de `data/volt-france`, version 261223 : 89 régions, World et WorldCoasts, toutes produites par nous (`publish.sh france-only`). **Les cartes ne se téléchargeront qu'une fois 261223 publiée sur le VPS**, avec l'accord de Guillaume |
 | Police `06_code2000.ttf` (partagiciel) | **Bloquant** : à retirer |
 | Dessins de `organic_maps_emoji.ttf` | Origine à confirmer |
 | Relief et courbes de niveau | Affichage coupé dans la première version Play. Énergie et itinéraires gardent leurs altitudes (IGN pour la France) |

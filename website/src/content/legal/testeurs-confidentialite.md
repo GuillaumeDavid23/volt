@@ -34,7 +34,7 @@ Aucun mot de passe n'est créé. Chaque téléphone reçoit son propre accès, c
 | --- | --- | --- |
 | Stabilité de l'application | Plantages, blocages, fluidité, échecs de téléchargement, version, modèle du téléphone. Un rapport de plantage peut contenir les dernières lignes du journal de l'application. | Votre position dans les mesures techniques |
 | Qualité de la navigation | Durées de calcul et de recherche, recalculs, rang du résultat choisi | Les mots tapés, vos destinations |
-| Énergie et batterie | Batterie prévue et réelle, consommation, véhicule, vitesse, altitude, mesures OBD2 en lecture seule | Votre position |
+| Énergie et batterie | Batterie ou carburant, prévus et réels, consommation, véhicule, vitesse, altitude, longueur des ralentissements sur l'itinéraire, mesures OBD2 en lecture seule | Votre position |
 | Traces détaillées | Positions pendant le guidage | Les 500 premiers et derniers mètres, les alentours de Domicile et Travail |
 
 Les traces détaillées font l'objet d'un accord séparé. Leur protection a une limite : un lieu privé que vous n'avez pas enregistré dans VoltNav, devant lequel vous passez au milieu d'un trajet, n'est pas masqué.

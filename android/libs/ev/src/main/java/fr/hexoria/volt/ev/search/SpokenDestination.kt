@@ -1,6 +1,6 @@
 package fr.hexoria.volt.ev.search
 
-/** Drivers dictate an order ("emmène-moi à Abbeville"), the search needs the place alone. */
+/** Drivers dictate an order ("emmène-moi à Chartres"), the search needs the place alone. */
 object SpokenDestination {
     private val ORDERS = listOf(
         // The article of "au", "à la"... may belong to the name, and the search does not need it.

@@ -65,7 +65,7 @@ Quatre choix indépendants, tous éteints au départ, modifiables à tout moment
 |---|---|---|
 | Stabilité de l'application | plantages, blocages, fluidité, échecs de téléchargement, version, modèle | position |
 | Qualité de la navigation | temps de calcul, recalculs, durée des recherches, rang du résultat choisi | mots tapés, destination |
-| Énergie et batterie | batterie prévue et réelle, consommation, véhicule, altitude, vitesse, OBD2 en lecture seule | latitude, longitude |
+| Énergie et batterie | batterie ou carburant (litres), prévus et réels, consommation, véhicule, altitude, vitesse, longueur des ralentissements annoncés sur l’itinéraire, OBD2 en lecture seule | latitude, longitude |
 | Traces détaillées (accord séparé) | positions pendant le guidage seulement | 500 premiers et derniers mètres, alentours de Domicile et Travail |
 
 - L'autorisation de localisation d'Android sert à guider. Elle ne vaut jamais accord d'envoi, et l'écran le dit.
@@ -75,6 +75,10 @@ Quatre choix indépendants, tous éteints au départ, modifiables à tout moment
   d'effacer aussi ce qui était déjà parti.
 - Le serveur refuse lui-même ce qu'un appareil n'a pas choisi, même si une application défectueuse l'envoyait.
 - Conservation : mesures 30 jours ; signalements 12 mois, captures 90 jours après clôture ; compte jusqu'au départ.
+- **Rien de ce qu'un testeur partage n'est publié.** Son accord couvre l'analyse par l'équipe, pas un fichier dans ce dépôt
+  public, même sans nom, position ni date (corpus `energy-replay`) : une courbe de trajet reste une donnée pseudonymisée,
+  et ce qui est publié ne peut plus être effacé. Il faudrait un accord séparé, demandé trajet par trajet, qui n'existe
+  pas aujourd'hui. En attendant, un tel fichier reste hors du dépôt et disparaît avec les 30 jours ou sur demande.
 - « Obtenir mes données » produit un fichier ; « Quitter le test et tout effacer » efface les deux services.
 
 ## 4. Signalements

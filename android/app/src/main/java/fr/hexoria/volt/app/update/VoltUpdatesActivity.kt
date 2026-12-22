@@ -103,6 +103,7 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
         findPreference<EditTextPreference>("login")?.text = invite.login
         findPreference<EditTextPreference>("password")?.text = invite.password
         findPreference<ListPreference>("channel")?.value = channel.id
+        VoltUpdates.applyMapsCredentials(requireContext().applicationContext)
         prefs.autoCheck = true
         findPreference<SwitchPreferenceCompat>("auto_check")?.isChecked = true
         prefs.lastError = null
@@ -199,6 +200,11 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
         setTitle(title)
         dialogTitle = getString(title)
         setOnBindEditTextListener { it.inputType = type }
+        // The map server takes the new login at once, not at the next start (once the value is saved).
+        setOnPreferenceChangeListener { _, _ ->
+            view?.post { VoltUpdates.applyMapsCredentials(ctx.applicationContext) }
+            true
+        }
         if (type and InputType.TYPE_TEXT_VARIATION_PASSWORD == 0) {
             summaryProvider = EditTextPreference.SimpleSummaryProvider.getInstance()
         }

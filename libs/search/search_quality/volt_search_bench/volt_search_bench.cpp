@@ -313,6 +313,10 @@ struct KeystrokeOutcome
   int64_t m_finalStartMs = 0;  // Since the last keystroke.
   size_t m_started = 0;
   size_t m_cancelled = 0;
+  // Batches of an older search delivered after it was cancelled, or after a newer search delivered its own: the
+  // list the app would show for a text the user has already changed (both must stay 0).
+  size_t m_lateAfterCancel = 0;
+  size_t m_outOfOrder = 0;
 };
 
 template <typename MakeParams>
@@ -324,7 +328,9 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
   auto const t0 = Clock::now();
   auto const now = [&t0] { return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t0).count(); };
   std::vector<std::unique_ptr<KeystrokeRequest>> old;
+  std::vector<std::pair<int64_t, int64_t>> oldTimes;  // Start and cancel (-1: not cancelled) of every old request.
   std::unique_ptr<KeystrokeRequest> running;
+  int64_t runningCancelledAt = -1;
   int64_t runningStart = 0, pendingAt = -1;
   std::string runningText, text;
   size_t next = 0;
@@ -343,6 +349,7 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
         if (running && !running->Done())
         {
           running->Cancel();
+          runningCancelledAt = t;
           ++out.m_cancelled;
         }
       }
@@ -358,10 +365,15 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
         if (running && !running->Done())
         {
           running->Cancel();
+          runningCancelledAt = t;
           ++out.m_cancelled;
         }
         if (running)
+        {
           old.push_back(std::move(running));
+          oldTimes.emplace_back(runningStart, runningCancelledAt);
+        }
+        runningCancelledAt = -1;
         running = std::make_unique<KeystrokeRequest>(engine, makeParams(text));
         running->StartKeepingHandle();
         runningStart = t;
@@ -376,6 +388,30 @@ KeystrokeOutcome TypeInRealTime(TestSearchEngine & engine, std::vector<std::stri
   }
   for (auto & r : old)
     r->Wait();
+  auto const toMs = [](auto d) { return std::chrono::duration_cast<std::chrono::milliseconds>(d).count(); };
+  auto const firstBatchAt = [&](KeystrokeRequest const & r, int64_t start)
+  { return r.Batches().empty() ? -1 : start + toMs(r.Batches().front().m_time); };
+  for (size_t i = 0; i < old.size(); ++i)
+  {
+    auto const [start, cancelledAt] = oldTimes[i];
+    // The first batch of the next request, whichever it is (the next old one, or the final one).
+    int64_t const nextFirst = i + 1 < old.size() ? firstBatchAt(*old[i + 1], oldTimes[i + 1].first)
+                                                 : (running ? firstBatchAt(*running, runningStart) : -1);
+    for (auto const & b : old[i]->Batches())
+    {
+      int64_t const at = start + toMs(b.m_time);
+      if (cancelledAt >= 0 && at > cancelledAt)
+      {
+        ++out.m_lateAfterCancel;
+        break;
+      }
+      if (nextFirst >= 0 && at > nextFirst)
+      {
+        ++out.m_outOfOrder;
+        break;
+      }
+    }
+  }
   out.m_finalStartMs = runningStart - lastKeystroke;
   out.m_final = std::move(running);
   return out;
@@ -447,7 +483,7 @@ int main(int argc, char * argv[])
   if (FLAGS_typing && FLAGS_keystroke_ms > 0)
   {
     std::vector<double> first, relevant, stable, end;
-    size_t started = 0, cancelled = 0, keystrokes = 0;
+    size_t started = 0, cancelled = 0, keystrokes = 0, lateAfterCancel = 0, outOfOrder = 0;
     auto const ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
     auto const top5 = [](std::vector<Result> const & rs)
     {
@@ -473,6 +509,8 @@ int main(int argc, char * argv[])
           TypeInRealTime(*engine, texts, FLAGS_keystroke_ms, [&](std::string const & q) { return makeParams(s, q); });
       started += out.m_started;
       cancelled += out.m_cancelled;
+      lateAfterCancel += out.m_lateAfterCancel;
+      outOfOrder += out.m_outOfOrder;
       auto const & req = *out.m_final;
       auto const & results = req.Results();
       double const start = out.m_finalStartMs;
@@ -525,6 +563,7 @@ int main(int argc, char * argv[])
     line("end", end);
     rusage usage{};
     getrusage(RUSAGE_SELF, &usage);
+    std::cout << "\nSTALE late_after_cancel " << lateAfterCancel << " out_of_order " << outOfOrder;
     std::cout << "\nRESOURCES max_rss_mb " << usage.ru_maxrss / 1024 << " cpu_s "
               << usage.ru_utime.tv_sec + usage.ru_stime.tv_sec << "\n";
     return 0;

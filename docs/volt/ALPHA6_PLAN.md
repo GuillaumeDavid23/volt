@@ -157,9 +157,12 @@ français n'attendent ni l'Europe ni le relief.
 | Mise à jour des cartes indépendante de l'app, dernière génération fonctionnelle conservée | Application + Cartes | catalogue signé déjà en place (`ApplyVerifiedCountries`) ; retour arrière à outiller |
 | Télémétrie volontaire pour toute installation (Play compris) : standard / testeur volontaire / testeur désactivé ; mise à jour privée coupée pour Play ; quitter le programme, supprimer ses données | Testeurs (pilote) + Application (app) + Site (page) | à faire ; page de suppression en brouillon, non publiée |
 | Serveur : effacement définitif de la base, purge des identifiants d'appareil, anciennes copies de la base, durée des sauvegardes, limite des journaux Docker ; restauration sans retour des données supprimées | Application (commande root fournie à Guillaume) + Testeurs | à faire ; aucune donnée d'autres projets touchée, `mana-metric-caddy-1` intouché |
-| `contact@volt.hexoria.fr` (création ou redirection, réception vérifiée) | Site + Guillaume | à faire |
+| Adresse de contact unique `contact@hexoria.fr` (existante ; aussi RGPD et suppression), plus aucune autre adresse | Site (site) + Application (app, docs) + iPhone + Testeurs (fiches stores) | app et docs faits ; site par le fil site |
 | Prix des carburants : collecte automatique côté serveur (horaire si la source le permet), même données Android/iOS, cache hors ligne, date affichée, prix anciens signalés, filtre par carburant, coût du détour, jamais de prix nul par défaut, extensible à l'Europe | Recherche (outil) + Énergie (détour, coût) + Application (app, mise en service serveur) | à faire ; aucun fichier statique déposé |
 | Banc recherche de bout en bout : p50/p95/p99, mémoire, annulation des recherches obsolètes | Recherche + Application | à lancer, dans la campagne commune |
+| Service public des cartes (sans compte, limites 429, reprise, suivi agrégé de la bande passante) | Application | préparé et testé en conteneur (`tools/volt/maps_server`, 4a34f231) ; **non ouvert** avant validation des licences |
+| Android Vitals : symboles natifs, fichier R8, lien crash → version et commit, ANR, batterie ; étude de l'API Play Developer Reporting ; limites des canaux de test | Testeurs (pilote) + Application (registre des livraisons) | `build_apk.sh` garde pour chaque APK la `.so` non dépouillée, le fichier R8 s'il existe et `<apk>.symbols.json` (commit, Build ID, SHA-256) ; `ndk.debugSymbolLevel full` déjà actif pour l'AAB ; aucun SDK tiers ; télémétrie métier inchangée |
+| Fluidité de la carte (60 images/s en suivi), numéros de maison, puis style et 3D (PR 80, tête 60ae6af9) | Carte | en file émulateur + DHU (protocole 6 points, `reviews/CARTE_ALPHA6.md`) ; chaleur à 60 i/s jugée en voiture seulement ; champ « images/s » à ajouter à la télémétrie avec Testeurs ; relief : encodeur .twm par le fil Carte avec les altitudes du fil Cartes |
 
 ## 4. Télémétrie des essais du 22/12 (transmise au chantier batterie)
 
@@ -177,7 +180,7 @@ une APK x86_64 unique et passe la campagne en une fois.
 | Ordre | Contenu | Condition |
 |---|---|---|
 | 1 | Alpha 5 : mot de passe faux, stockage plein | sur `alpha-5-ref`, avant toute remise aux testeurs |
-| 2 | Premier lot Alpha 6 : AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif ; scénarios essence/diesel/hybride/électrique et rejeu électrique de non-régression quand le modèle thermique est en JVM vert | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
+| 2 | Premier lot Alpha 6 (version consolidée sans fichiers Organic Maps, aussi en googlePlaytest : premier lancement R8, préalable au premier envoi Play) : carte PR 80 lot 1 (860c6c92, 15d1c825, 58bb12b1), AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif ; scénarios essence/diesel/hybride/électrique et rejeu électrique de non-régression quand le modèle thermique est en JVM vert | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
 | 3 | Testeurs : inscription et mise à jour | après accord de Guillaume sur la clé et la console |
 
 Règles : pas de compilation et d'émulateur en même temps sur le PC ; une campagne = un compte rendu horodaté dans

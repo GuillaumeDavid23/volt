@@ -156,7 +156,7 @@ tant que rien n'est hébergé ; Places produit selon le contrat sans toucher au 
 
 - ~~D3 / D5~~ : traités dans l'Alpha 5 (D3 : seule la marge en défaut est relevée, plafond 30 % ; D5 : au-delà de 5 km la réserve de destination fait foi, règle Hesdin inchangée en dessous). À confirmer par les rejeux.
 - Clé privée : créée sur son PC le 19/12 (secrets protégés DPAPI, sauvegarde AES-256 testée, copie NAS) ; il recopie les 4 secrets dans son gestionnaire à son retour (seule action physique), puis bascule par version pont. Accord de principe pour héberger les mises à jour sur le VPS (`/srv/voltnav-updates`).
-- Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@volt.hexoria.fr, empreintes de signature pour `assetlinks.json`.
+- Site : Kbis / RNE et entité IONOS (retirer « brouillon »), DPO, adresse contact@hexoria.fr, empreintes de signature pour `assetlinks.json`.
 - Play : formulaire Sécurité des données après la capture réseau ; bascule du partage vers les liens VoltNav après mise en ligne de `/l/`.
 - Licences Bison Futé Action B/C (trafic).
 

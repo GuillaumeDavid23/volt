@@ -17,6 +17,7 @@
   <string name="volt_a6_fuel_from_car">Lu sur la voiture</string>
   <string name="volt_a6_fuel_from_driver">Indiqué par vous</string>
   <string name="volt_a6_fuel_estimated">Estimé depuis le dernier niveau connu</string>
+  <string name="volt_a6_lab_traffic">Trafic signalé devant (non compté dans les chiffres) : %1$d événement(s), %2$s km, %3$d de longueur inconnue</string>
   <string-array name="volt_a6_fuel_gauge_levels">
     <item>Plein</item>
     <item>Trois quarts</item>

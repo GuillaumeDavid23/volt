@@ -28,6 +28,7 @@ import fr.hexoria.volt.ev.traffic.RoadEventsAlongRoute
 import fr.hexoria.volt.ev.traffic.RoadEventsBoard
 import fr.hexoria.volt.ev.traffic.TrafficAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficEventType
+import fr.hexoria.volt.ev.traffic.TrafficExposure
 import fr.hexoria.volt.ev.traffic.TrafficOnRoute
 import fr.hexoria.volt.ev.traffic.TrafficSnapshot
 import fr.hexoria.volt.ev.traffic.UrlConnectionHttpFetcher
@@ -164,6 +165,14 @@ object TrafficCenter {
                 main.post { if (nationalFor === file && !routeChanged) national = found }
             }
         }
+    }
+
+    /** Traffic reported on the route ahead; null when nothing recent enough says so, which is not « no traffic ». */
+    @MainThread
+    fun exposure(): TrafficExposure? {
+        val live = VoltLiveData.traffic?.takeIf { VoltLiveData.enabled() && national != null } ?: return null
+        val fresh = System.currentTimeMillis() / MS_PER_S <= live.validUntilS
+        return if (fresh) TrafficExposure.of(RoadEventsBoard.current) else null
     }
 
     @MainThread

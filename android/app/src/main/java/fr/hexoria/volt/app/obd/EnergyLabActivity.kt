@@ -18,6 +18,7 @@ import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltDevTools
 import fr.hexoria.volt.app.VoltSetup
+import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.VoltVehicle
@@ -265,6 +266,9 @@ class EnergyLabFragment : Fragment() {
             // The simulator feeds the OBD2 path: say so rather than show MEASURED_ENERGY bare.
             val energy = if (VoltSetup.simulator != null) "${it.energyBasis.name} (SIMULATED)" else it.energyBasis.name
             lines += getString(R.string.volt_energy_lab_range_basis, energy, it.consumptionBasis.name)
+        }
+        TrafficCenter.exposure()?.let {
+            lines += getString(R.string.volt_a6_lab_traffic, it.events, num(it.km, "%.1f"), it.withoutLength)
         }
         report?.sources?.forEach { lines += "· $it" }
         report?.fallbacks?.forEach { lines += getString(R.string.volt_energy_lab_fallback, it) }

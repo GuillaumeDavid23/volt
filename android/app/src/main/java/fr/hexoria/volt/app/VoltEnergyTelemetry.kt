@@ -12,6 +12,7 @@ import app.organicmaps.sdk.routing.RoutingController
 import fr.hexoria.volt.app.obd.EnergyLabRecorder
 import fr.hexoria.volt.app.telemetry.TelemetryPrefs
 import fr.hexoria.volt.app.telemetry.VoltTelemetryHost
+import fr.hexoria.volt.app.traffic.TrafficCenter
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.TripConditions
 import fr.hexoria.volt.ev.VoltVehicle
@@ -193,6 +194,7 @@ object VoltEnergyTelemetry {
                 soc = soc(),
                 chargeStops = stops,
                 planCentralPercent = arrivals?.finalCentralPercent,
+                traffic = TrafficCenter.exposure(),
             )
         }
         val range = VoltVehicle.arrivalRange(remainingKm, info.totalTimeInSeconds.toDouble())
@@ -208,6 +210,7 @@ object VoltEnergyTelemetry {
             fromMeter = inTrip?.fromMeter,
             observedKwh = inTrip?.observedKwh,
             predictedKwh = inTrip?.predictedKwh,
+            traffic = TrafficCenter.exposure(),
         )
     }
 

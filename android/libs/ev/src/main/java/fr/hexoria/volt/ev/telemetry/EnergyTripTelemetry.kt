@@ -15,6 +15,7 @@ import fr.hexoria.volt.ev.obd.ObdReading
 import fr.hexoria.volt.ev.obd.PolarityEnergy
 import fr.hexoria.volt.ev.obd.PowerSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.traffic.TrafficExposure
 import fr.hexoria.volt.ev.trip.PlanArrivals
 
 /** The car at departure, as a trip record names it: a pseudonym, never the garage name. */
@@ -61,6 +62,8 @@ data class TripPrediction(
     val observedKwh: Double? = null,
     val predictedKwh: Double? = null,
     val planCentralPercent: Double? = null,
+    /** Traffic reported ahead when the prediction was made; it changes no figure. Null: not known. */
+    val traffic: TrafficExposure? = null,
 ) {
     val hasArrival: Boolean get() = centralPercent != null || prudentPercent != null || planCentralPercent != null
 }
@@ -342,6 +345,9 @@ class EnergyTripTelemetry(
         "observed_kwh" to p.observedKwh,
         "predicted_kwh" to p.predictedKwh,
         "plan_arrival_pct" to p.planCentralPercent,
+        "traffic_events" to p.traffic?.events,
+        "traffic_km" to p.traffic?.km,
+        "traffic_no_length" to p.traffic?.withoutLength,
     )
 
     /** `charge_plan` of the current trip: per-leg arrivals of a trip with charges ([EnergyTelemetryFields]). */

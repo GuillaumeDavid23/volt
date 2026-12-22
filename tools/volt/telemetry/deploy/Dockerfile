@@ -2,7 +2,7 @@
 FROM mirror.gcr.io/library/python:3.12-alpine
 RUN apk add --no-cache tzdata && adduser -D -H -u 10002 telemetry && mkdir -p /data && chown telemetry /data
 WORKDIR /app
-COPY store.py analysis.py report.py server.py manage.py event_schema.json openapi.json ./
+COPY store.py analysis.py report.py server.py manage.py tombstone.py crash_report.py event_schema.json openapi.json ./
 COPY dashboard ./dashboard
 USER telemetry
 ENV PYTHONUNBUFFERED=1 TZ=Europe/Paris DB_PATH=/data/telemetry.db PORT=8090 LISTEN_HOST=127.0.0.1

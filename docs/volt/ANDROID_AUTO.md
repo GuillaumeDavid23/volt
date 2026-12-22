@@ -60,9 +60,29 @@ Côté VoltNav, l'audit a trouvé des défauts réels, corrigés (`SearchScreen`
 
 Au passage, une ligne touchée ouvre le lieu affiché et non celui qui occupe le même rang dans une liste plus récente.
 
-### Micro VoltNav (secours)
+### Ce qu'un autre projet a mesuré sur DHU (22/12)
 
-Bouton micro en haut de l'écran de recherche, indépendant de la dictée du champ : `VoltCarVoice` lit le micro de la voiture (`CarAudioRecord`) et donne le son au moteur de reconnaissance du téléphone, hors ligne si la langue y est installée, sinon le moteur par défaut du téléphone, qui peut utiliser Internet. Aucun fichier audio. Android 13 minimum, sinon le bouton est absent. Autorisation `RECORD_AUDIO`, **nouvelle**, demandée au premier appui, à l'arrêt, sur le téléphone. À déclarer dans la fiche Google Play si le bouton est conservé. Inconnu : le moteur du S26 accepte-t-il un son fourni par l'app (`EXTRA_AUDIO_SOURCE`) ? Le diagnostic le dira.
+[kalinjul/PowerTrip, pull request 231](https://github.com/kalinjul/PowerTrip/pull/231) a journalisé une vraie dictée Android Auto (Pixel 7, DHU). L'hôte vide le champ avant chaque texte partiel, **valide la dictée avant sa fin**, vide parfois le champ juste après, puis envoie le texte final comme une simple modification. Même symptôme que chez nous : texte reconnu, champ vide, aucun résultat. L'ancien écran VoltNav perdait bien le texte dans cet ordre ; `SearchScreenTest` le rejoue. C'est l'explication la plus probable, pas une preuve pour la e-208.
+
+Limite de l'hôte constatée par ce projet : quand Android Auto a vidé le champ, il ignore souvent le texte renvoyé par l'app. Les résultats sont justes mais le champ reste vide. VoltNav met donc aussi le texte entendu dans l'indication grise du champ (à vérifier sur DHU).
+
+Une phrase naturelle est comprise : « emmène-moi à Abbeville » cherche « Abbeville » (`SpokenDestination`, français et anglais).
+
+### Un seul micro ; essai du micro VoltNav dans l'Aide
+
+Décision de Guillaume (22/12) : une seule recherche vocale, celle d'Android Auto. Le micro VoltNav n'est plus dans la recherche. Il reste **temporairement** dans Paramètres > Aide > « Essai du micro (diagnostic) », à l'arrêt, versions de test (debug) seulement : `RECORD_AUDIO` n'est déclarée que dans `app/src/debug`, et une APK publique qui la déclarerait est refusée (`volt-public-apk-check.gradle`). À supprimer une fois la dictée d'Android Auto validée en voiture (`VoltCarVoice`, sa ligne dans `HelpScreen`, la permission).
+
+| Point | État |
+|---|---|
+| Règles Android Auto | L'API est officielle (`CarAudioRecord`) et suit la [page de Google](https://developer.android.com/training/cars/apps/library/car-microphone) : permission demandée à l'usage, focus audio avant d'enregistrer, arrêt à sa perte. |
+| Google Play | Rien à déclarer tant que le micro reste dans les versions debug. S'il devait être publié : fiche Sécurité des données et politique de confidentialité à compléter, car le moteur du téléphone peut envoyer le son sur Internet. |
+| Guidage | Une consigne ou un appel coupe l'essai (testé en JVM). L'essai ne coupe jamais une consigne à venir, mais une consigne en cours s'arrête au moment de l'appui. |
+| Musique | Focus exclusif et temporaire, rendu après un texte, une erreur, un silence du moteur ou la sortie de l'écran (testé en JVM). La reprise dépend ensuite de l'app de musique : à vérifier en voiture. |
+| Moteurs | Moteur hors ligne s'il annonce la langue, sinon moteur par défaut. Tous n'acceptent pas un son fourni par l'app (`EXTRA_AUDIO_SOURCE`) : un refus donne un message et un code dans le diagnostic, avec la liste des moteurs du téléphone. S26 inconnu. |
+| Sans Internet | Marche en principe si la langue est installée dans le moteur hors ligne d'Android ; sinon le message le dit. Non essayé. |
+| Téléphone verrouillé | **Inconnu.** Le micro est celui de la voiture, mais Android limite la permission micro aux apps au premier plan et peut refuser. Le diagnostic note « phone locked ». La permission elle-même se donne téléphone déverrouillé. |
+
+La dictée d'Android Auto ne dépend d'aucune de ces permissions : micro, musique, verrouillage et moteur y sont gérés par Google. Seuls les points 1 et 2 du protocole la concernent.
 
 ### Diagnostic
 
@@ -70,15 +90,20 @@ Paramètres > Aide sur l'écran de la voiture, ligne « Dernière recherche en v
 
 ### Véhicule et batterie
 
-Un appui sur la batterie ouvre : véhicule utilisé, niveau avec son origine et son âge, autonomie, « Corriger le niveau » (absent si l'OBD2 mesure en direct). Choisir un véhicule ou corriger le niveau n'est possible qu'à l'arrêt (`ParkedOnlyOnClickListener`), et changer de véhicule est refusé pendant un guidage. Les données sont celles du téléphone (`VoltGarage`, `VoltSetup.enterManual`). Confirmation après une pause, actualisation après une recharge, recharge à destination et recharge proposée : en attente de la logique commune du chantier batterie.
+Un appui sur la batterie ouvre deux lignes : le véhicule, et la batterie (niveau, origine et âge, autonomie). Toucher la batterie corrige le niveau par pas de 5 points (impossible si l'OBD2 mesure en direct) ; le niveau exact et tous les autres réglages restent sur le téléphone. Toucher le véhicule en change s'il y en a plusieurs. Les deux exigent l'arrêt (`ParkedOnlyOnClickListener`), et changer de véhicule est refusé pendant un guidage. Les données sont celles du téléphone (`VoltGarage`, `VoltSetup.enterManual`). Confirmation après une pause, actualisation après une recharge, recharge à destination et recharge proposée : la logique vient du chantier batterie (`libs/ev`), la voiture ne fera que l'afficher.
 
-### Protocole d'essai (voiture à l'arrêt, 5 minutes)
+### Protocole d'essai
 
-1. Recherche > micro **du champ** > dire « Abbeville ». Noter : texte affiché ? résultats ?
-2. Paramètres > Aide : relever la ligne « Dernière recherche en voiture ».
-3. Recherche > **bouton micro VoltNav** en haut. Au premier appui, autoriser le micro sur le téléphone, puis toucher de nouveau et dire « Abbeville ».
-4. Relever de nouveau la ligne d'Aide, puis partager le diagnostic depuis le téléphone.
-5. Batterie > Corriger le niveau, enregistrer, vérifier que le téléphone affiche la même valeur.
+DHU, dans la campagne Alpha 6 (fil Application) :
+
+1. Recherche > micro du champ > « Abbeville », puis « Emmène-moi à la gare d'Amiens ». Attendu : résultats, et texte visible dans le champ ou en gris.
+2. Aide > « Dernière recherche en voiture ». Attendu : « texte reçu, résultats trouvés ».
+3. Même dictée avec une musique en cours, puis pendant un guidage, puis téléphone verrouillé, puis en mode avion.
+4. Aide > « Essai du micro (diagnostic) » : permission, puis « Abbeville », mêmes quatre situations. Avec la commande DHU `mic reject on` : message clair, musique qui reprend.
+5. Batterie > corriger le niveau, enregistrer : même valeur sur le téléphone.
+6. APK release : `checkGoogleReleaseApkPermissions` et `checkGoogleReleasePublicApkManifest` passent, pas de ligne « Essai du micro ».
+
+Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 
 | Ligne d'Aide après l'étape 1 | Conclusion |
 |---|---|

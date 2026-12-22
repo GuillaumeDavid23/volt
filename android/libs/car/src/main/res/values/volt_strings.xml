@@ -38,8 +38,10 @@
   <string name="volt_aa_stop_continue">Continue</string>
   <string name="volt_aa_stop_end">End</string>
   <!-- Android Auto: voice search and its diagnostic (Help screen). -->
-  <string name="volt_car_voice_permission">Allow the microphone on the phone, then tap it again here</string>
-  <string name="volt_car_voice_not_understood">I did not understand. Tap the microphone to try again.</string>
+  <string name="volt_car_voice_test">Microphone test (diagnostic)</string>
+  <string name="volt_car_voice_test_text">Say a place, with the car parked</string>
+  <string name="volt_car_voice_permission">Allow the microphone on the phone, then start the test again</string>
+  <string name="volt_car_voice_not_understood">I did not understand. Start the test again.</string>
   <string name="volt_car_voice_no_microphone">The car microphone is not available</string>
   <string name="volt_car_voice_network">Voice search needs the internet for this language</string>
   <string name="volt_car_voice_unavailable">Voice search is not available right now</string>
@@ -62,9 +64,6 @@
   <string name="volt_car_battery_percent">%1$d\u00A0%%</string>
   <string name="volt_car_battery_correct">Correct the level</string>
   <string name="volt_car_battery_save">Save</string>
-  <string name="volt_car_battery_plus_10">+ 10 points</string>
-  <string name="volt_car_battery_plus_1">+ 1 point</string>
-  <string name="volt_car_battery_minus_1">− 1 point</string>
-  <string name="volt_car_battery_minus_10">− 10 points</string>
-  <string name="volt_car_range">Range</string>
+  <string name="volt_car_battery_plus">+ 5 points</string>
+  <string name="volt_car_battery_minus">− 5 points</string>
 </resources>

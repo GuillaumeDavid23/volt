@@ -15,6 +15,9 @@ class CarSearchInput @JvmOverloads constructor(
     var text: String = initialText
         private set
 
+    /** What to search: [text] without the spoken order around the place. */
+    val query: String get() = SpokenDestination.placeIn(text)
+
     private var typedAtMs: Long? = null
     private var submittedAtMs: Long? = null
 
@@ -24,7 +27,6 @@ class CarSearchInput @JvmOverloads constructor(
         if (newText.isBlank() && isEchoOfSubmit(nowMs)) return false
         text = newText
         typedAtMs = nowMs
-        submittedAtMs = null
         return true
     }
 
@@ -41,7 +43,10 @@ class CarSearchInput @JvmOverloads constructor(
         return (quietMs - (nowMs - typed)).coerceIn(0, quietMs)
     }
 
-    /** A host may empty its field right after a dictation: that is not the driver clearing the search. */
+    /**
+     * Android Auto submits a dictation before its end, may empty its field, then reports the final text as a mere
+     * change. A blank text just after a submit is therefore not the driver clearing the search.
+     */
     private fun isEchoOfSubmit(nowMs: Long): Boolean = submittedAtMs?.let { nowMs - it < echoMs } ?: false
 
     companion object {

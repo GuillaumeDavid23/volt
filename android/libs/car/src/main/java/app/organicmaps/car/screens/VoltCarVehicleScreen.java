@@ -33,6 +33,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   }
 
   private static final int DEFAULT_LEVEL = 50;
+  // The exact level is entered on the phone.
+  private static final int STEP = 5;
 
   @NonNull
   private final VoltCarVehicle.Source mSource;
@@ -99,18 +101,12 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
 
     final VoltCarVehicle.Battery battery = mSource.battery();
     final Row.Builder level = new Row.Builder().setTitle(getCarContext().getString(R.string.volt_car_battery));
-    if (battery.percent() != null)
-      level.addText(percent(battery.percent()));
-    level.addText(battery.stateText());
-    rows.addItem(level.build());
-    rows.addItem(new Row.Builder()
-                     .setTitle(getCarContext().getString(R.string.volt_car_range))
-                     .addText(VoltCarUi.rangeText(getCarContext()))
-                     .build());
-
+    level.addText(battery.percent() == null ? battery.stateText()
+                                            : percent(battery.percent()) + " · " + battery.stateText());
+    level.addText(VoltCarUi.rangeText(getCarContext()));
     if (!battery.measured())
-      rows.addItem(row(R.string.volt_car_battery_correct, () -> open(Page.LEVEL)).setBrowsable(true).build());
-    return rows.build();
+      level.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.LEVEL)));
+    return rows.addItem(level.build()).build();
   }
 
   @NonNull
@@ -135,10 +131,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   {
     return new ItemList.Builder()
         .addItem(row(R.string.volt_car_battery_save, this::save).addText(percent(mLevel)).build())
-        .addItem(row(R.string.volt_car_battery_plus_10, () -> change(10)).build())
-        .addItem(row(R.string.volt_car_battery_plus_1, () -> change(1)).build())
-        .addItem(row(R.string.volt_car_battery_minus_1, () -> change(-1)).build())
-        .addItem(row(R.string.volt_car_battery_minus_10, () -> change(-10)).build())
+        .addItem(row(R.string.volt_car_battery_plus, () -> change(STEP)).build())
+        .addItem(row(R.string.volt_car_battery_minus, () -> change(-STEP)).build())
         .build();
   }
 

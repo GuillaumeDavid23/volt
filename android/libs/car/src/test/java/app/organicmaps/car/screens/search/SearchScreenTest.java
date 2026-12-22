@@ -2,6 +2,7 @@ package app.organicmaps.car.screens.search;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -130,6 +131,42 @@ public class SearchScreenTest
     ShadowLooper.idleMainLooper(1100, TimeUnit.MILLISECONDS);
     assertEquals(1, redraws());
     assertEquals("Gare d'Amiens", firstRow());
+  }
+
+  /// The order Android Auto really used on the DHU, logged by another project (kalinjul/PowerTrip, pull request 231).
+  @Test
+  public void aDictationSubmittedBeforeItsEndSearchesTheFinalText()
+  {
+    mScreen.onSearchTextChanged("gare");
+    mScreen.onSearchTextChanged("");
+    mScreen.onSearchTextChanged("gare de");
+    mScreen.onSearchSubmitted("gare de");
+    mScreen.onSearchTextChanged("");
+    mScreen.onSearchTextChanged("gare de Lille");
+    mScreen.onSearchTextChanged("");
+    answer("Gare de Lille");
+    ShadowLooper.idleMainLooper(1100, TimeUnit.MILLISECONDS);
+    assertEquals("gare de Lille", sSearches.get(sSearches.size() - 1));
+    assertEquals("Gare de Lille", firstRow());
+    assertEquals("gare de Lille", template().getSearchHint());
+  }
+
+  @Test
+  public void aSpokenOrderSearchesItsPlaceAndStaysShown()
+  {
+    mScreen.onSearchSubmitted("Emmène-moi à Abbeville");
+    assertEquals(List.of("Abbeville"), sSearches);
+    assertEquals("Emmène-moi à Abbeville", template().getInitialSearchText());
+  }
+
+  /// One microphone only: the one of Android Auto.
+  @Test
+  public void theSearchHasNoMicrophoneOfItsOwn()
+  {
+    assertNull(template().getActionStrip());
+    mScreen.onSearchSubmitted("Abbeville");
+    answer("Abbeville");
+    assertEquals(1, template().getActionStrip().getActions().size());
   }
 
   @Test

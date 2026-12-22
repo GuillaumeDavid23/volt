@@ -1,6 +1,7 @@
 package app.organicmaps.car.screens;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -111,27 +112,28 @@ public class VoltCarVehicleScreenTest
   public void theLevelIsShownWithItsOrigin()
   {
     final Row battery = row(1);
-    assertEquals("62\u00A0%", battery.getTexts().get(0).toString());
-    assertEquals("Entered 5 min ago", battery.getTexts().get(1).toString());
+    assertEquals("62\u00A0% · Entered 5 min ago", battery.getTexts().get(0).toString());
+    assertEquals(2, rows().getItems().size());
   }
 
   @Test
   public void aCorrectedLevelReachesThePhoneOnlyOnceSaved()
   {
-    tap(3);
+    tap(1);
+    tap(1);
     tap(2);
-    tap(4);
-    assertEquals("53\u00A0%", row(0).getTexts().get(0).toString());
+    tap(2);
+    assertEquals("57\u00A0%", row(0).getTexts().get(0).toString());
     assertEquals(Integer.valueOf(62), mPhone.battery().percent());
     tap(0);
-    assertEquals(Integer.valueOf(53), mPhone.battery().percent());
-    assertEquals("53\u00A0%", row(1).getTexts().get(0).toString());
+    assertEquals(Integer.valueOf(57), mPhone.battery().percent());
+    assertEquals("57\u00A0% · Entered just now", row(1).getTexts().get(0).toString());
   }
 
   @Test
   public void theLevelStaysBetweenZeroAndAHundred()
   {
-    tap(3);
+    tap(1);
     for (int i = 0; i < 8; i++)
       tap(1);
     assertEquals("100\u00A0%", row(0).getTexts().get(0).toString());
@@ -141,14 +143,14 @@ public class VoltCarVehicleScreenTest
   public void aMeasuredLevelCannotBeCorrected()
   {
     mPhone.mBattery = new VoltCarVehicle.Battery(48, "OBD2 live", true);
-    assertEquals(3, rows().getItems().size());
+    assertNull(row(1).getOnClickDelegate());
   }
 
   @Test
   public void everyChangeNeedsTheCarToBeParked()
   {
     assertTrue(Objects.requireNonNull(row(0).getOnClickDelegate()).isParkedOnly());
-    assertTrue(Objects.requireNonNull(row(3).getOnClickDelegate()).isParkedOnly());
+    assertTrue(Objects.requireNonNull(row(1).getOnClickDelegate()).isParkedOnly());
   }
 
   @Test

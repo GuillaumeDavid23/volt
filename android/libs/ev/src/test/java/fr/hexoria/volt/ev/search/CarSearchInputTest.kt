@@ -37,6 +37,15 @@ class CarSearchInputTest {
     }
 
     @Test
+    fun `a final text sent after the submit survives the host emptying its field`() {
+        val input = CarSearchInput()
+        input.onSubmitted("gare de", 1000)
+        assertTrue(input.onTextChanged("gare de Lille", 1200))
+        assertFalse(input.onTextChanged("", 1300))
+        assertEquals("gare de Lille", input.text)
+    }
+
+    @Test
     fun `the driver can still clear the search`() {
         val input = CarSearchInput()
         input.onSubmitted("Abbeville", 1000)

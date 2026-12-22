@@ -2,6 +2,7 @@ package app.organicmaps.car.screens.search;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -15,6 +16,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionService;
 import android.speech.RecognitionSupport;
 import android.speech.RecognitionSupportCallback;
 import android.speech.RecognizerIntent;
@@ -27,11 +29,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
 import androidx.car.app.media.CarAudioRecord;
-import androidx.car.app.model.Action;
-import androidx.car.app.model.CarIcon;
-import androidx.car.app.model.ParkedOnlyOnClickListener;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.IconCompat;
 import app.organicmaps.car.R;
 import app.organicmaps.sdk.util.Language;
 import app.organicmaps.sdk.util.concurrency.UiThread;
@@ -40,12 +38,14 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
-/// Volt: voice search that does not depend on the dictation of the Android Auto search field. It records the car
+/// Volt, temporary diagnostic of the Help screen, never in the search itself: a dictation that does not depend on the
+/// one of Android Auto, to tell a host that sends no text from a car microphone that does not work. It records the car
 /// microphone (CarAudioRecord) after a tap and gives the sound to the phone's speech recognizer: the offline one when
 /// it knows the driver's language, else the phone's default one. Nothing is recorded to a file.
 /// Main thread, except the capture loop.
-final class VoltCarVoice
+public final class VoltCarVoice
 {
   private static final String TAG = VoltCarVoice.class.getSimpleName();
   private static final long MAX_LISTENING_MS = 12_000;
@@ -57,36 +57,49 @@ final class VoltCarVoice
   @NonNull
   private final Consumer<String> mOnText;
   @NonNull
-  private final Runnable mOnPermission;
-  @NonNull
   private final Handler mHandler = new Handler(Looper.getMainLooper());
   @Nullable
   private Attempt mAttempt;
 
-  VoltCarVoice(@NonNull CarContext carContext, @NonNull Consumer<String> onText, @NonNull Runnable onPermission)
+  public VoltCarVoice(@NonNull CarContext carContext, @NonNull Consumer<String> onText)
   {
     mCarContext = carContext;
     mOnText = onText;
-    mOnPermission = onPermission;
   }
 
-  /// @return null when the phone cannot recognize speech from the car microphone (Android 13 is needed).
-  @Nullable
-  Action createAction()
+  /// Only in builds that declare the microphone permission (debug), on phones that can recognize a given sound.
+  public static boolean isAvailable(@NonNull Context context)
   {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !SpeechRecognizer.isRecognitionAvailable(mCarContext))
-      return null;
-    final Action.Builder builder = new Action.Builder().setIcon(
-        new CarIcon.Builder(IconCompat.createWithResource(mCarContext, R.drawable.ic_volt_car_mic)).build());
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && declaresMicrophone(context)
+ && SpeechRecognizer.isRecognitionAvailable(context);
+  }
+
+  private static boolean declaresMicrophone(@NonNull Context context)
+  {
+    try
+    {
+      final String[] permissions = context.getPackageManager()
+                                       .getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS)
+                                       .requestedPermissions;
+      return permissions != null && List.of(permissions).contains(Manifest.permission.RECORD_AUDIO);
+    }
+    catch (PackageManager.NameNotFoundException e)
+    {
+      return false;
+    }
+  }
+
+  /// The car must be parked: the permission is asked on the phone screen.
+  public void onTap()
+  {
     if (hasPermission())
-      builder.setOnClickListener(this::start);
-    else // The permission is asked on the phone screen.
-      builder.setOnClickListener(ParkedOnlyOnClickListener.create(this::requestPermission));
-    return builder.build();
+      start();
+    else
+      requestPermission();
   }
 
   /// Stops listening without any search.
-  void cancel()
+  public void cancel()
   {
     if (mAttempt != null)
       mAttempt.finish();
@@ -100,15 +113,9 @@ final class VoltCarVoice
 
   private void requestPermission()
   {
-    if (hasPermission())
-    {
-      start();
-      return;
-    }
     toast(R.string.volt_car_voice_permission);
     mCarContext.requestPermissions(List.of(Manifest.permission.RECORD_AUDIO), (granted, rejected) -> {
       VoltCarSearchDiagnostics.TRACE.voice("permission " + (granted.isEmpty() ? "refused" : "granted"));
-      mOnPermission.run();
     });
   }
 
@@ -215,7 +222,8 @@ final class VoltCarVoice
 
     private void listen(boolean offline)
     {
-      VoltCarSearchDiagnostics.TRACE.voice("start, offline " + offline + ", " + mLanguage);
+      VoltCarSearchDiagnostics.TRACE.voice("start, offline " + offline + ", " + mLanguage + ", engines " + engines()
+                                           + ", phone locked " + isPhoneLocked());
       // The driver's music must stop, or it would be recorded.
       final AudioFocusRequest focus =
           new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
@@ -224,10 +232,11 @@ final class VoltCarVoice
                                       .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                                       .build())
               .setOnAudioFocusChangeListener(
+                  // Any other sound wins, even one that would only lower ours: a guidance instruction or a call.
                   change
                   -> {
-                    if (change == AudioManager.AUDIOFOCUS_LOSS)
-                      finish();
+                    if (change < 0)
+                      fail("interrupted by another sound", R.string.volt_car_voice_not_understood);
                   },
                   mHandler)
               .build();
@@ -261,6 +270,22 @@ final class VoltCarVoice
         return;
       }
       mHandler.postDelayed(mStopListening, MAX_LISTENING_MS);
+    }
+
+    /// The speech engines of the phone, the default one is not public.
+    @NonNull
+    private String engines()
+    {
+      return mCarContext.getPackageManager()
+          .queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0)
+          .stream()
+          .map(service -> service.serviceInfo.packageName)
+          .collect(Collectors.joining(" "));
+    }
+
+    private boolean isPhoneLocked()
+    {
+      return ((KeyguardManager) mCarContext.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked();
     }
 
     /// Capture thread: car microphone to recognizer, until the end of the speech or the driver closes the microphone.
@@ -345,9 +370,9 @@ final class VoltCarVoice
 
     private void stopListening()
     {
+      // The end of the sound is the recognizer's signal: Google's fails on stopListening() with a given sound.
       stopCapture();
-      if (mRecognizer != null)
-        mRecognizer.stopListening();
+      mHandler.removeCallbacks(mStopListening);
       mHandler.removeCallbacks(mGiveUp);
       mHandler.postDelayed(mGiveUp, MAX_FINAL_TEXT_MS);
     }

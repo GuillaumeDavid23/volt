@@ -51,8 +51,6 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   private final Handler mHandler = new Handler(Looper.getMainLooper());
   @NonNull
   private final Runnable mRefresh = this::refreshWhenQuiet;
-  @NonNull
-  private final VoltCarVoice mVoice;
 
   private SearchScreen(@NonNull Builder builder)
   {
@@ -63,7 +61,6 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     mLocale = builder.mLocale;
     // onStart() runs the search: results that come before it would be lost.
     mInput = new CarSearchInput(builder.mQuery);
-    mVoice = new VoltCarVoice(getCarContext(), this::onVoiceText, this::refreshWhenQuiet);
     VoltCarSearchDiagnostics.opened(getCarContext(), !builder.mQuery.isEmpty());
   }
 
@@ -81,16 +78,15 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
       if (!loadRecents())
         builder.setShowKeyboardByDefault(true);
     }
-    final ActionStrip actionStrip =
-        createActionStrip(!query.isEmpty() && mResults != null && !mResults.getItems().isEmpty());
-    if (actionStrip != null)
-      builder.setActionStrip(actionStrip);
+    if (!query.isEmpty() && mResults != null && !mResults.getItems().isEmpty())
+      builder.setActionStrip(createActionStrip());
     if (mResults == null)
       builder.setLoading(true);
     else
       builder.setItemList(mResults);
     builder.setInitialSearchText(query);
-    builder.setSearchHint(getCarContext().getString(R.string.search));
+    // Volt: a host may leave its field empty after a dictation and ignore the text above; the hint then shows it.
+    builder.setSearchHint(query.isEmpty() ? getCarContext().getString(R.string.search) : query);
     return builder.build();
   }
 
@@ -136,7 +132,7 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   /// the host may report the text while it is hidden: the search then waits for onStart().
   private void runSearch()
   {
-    final String query = mInput.getText();
+    final String query = mInput.getQuery();
     if (query.isEmpty() || query.equals(mSearchedQuery) || !getLifecycle().getCurrentState().isAtLeast(State.STARTED))
       return;
 
@@ -169,18 +165,6 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
       invalidate();
   }
 
-  /// Volt: a text heard by VoltNav's own microphone. A new screen shows it, because a host may keep its own field
-  /// when a template is only refreshed.
-  private void onVoiceText(@NonNull String text)
-  {
-    VoltCarSearchDiagnostics.TRACE.submitted(text.length(), "VoltNav voice");
-    if (getScreenManager().getTop() != this)
-      return;
-    getScreenManager().push(
-        new Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer()).setQuery(text).build());
-    getScreenManager().remove(this);
-  }
-
   @Override
   public void onStart(@NonNull LifecycleOwner owner)
   {
@@ -193,7 +177,6 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
   public void onStop(@NonNull LifecycleOwner owner)
   {
     super.onStop(owner);
-    mVoice.cancel();
     mHandler.removeCallbacks(mRefresh);
     SearchEngine.INSTANCE.removeListener(this);
     cancelSearch();
@@ -287,23 +270,8 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
     return recentsSize != 0;
   }
 
-  /// The template takes two actions at most.
-  @Nullable
-  private ActionStrip createActionStrip(boolean showOnMap)
-  {
-    final Action voice = mVoice.createAction();
-    if (voice == null && !showOnMap)
-      return null;
-    final ActionStrip.Builder builder = new ActionStrip.Builder();
-    if (voice != null)
-      builder.addAction(voice);
-    if (showOnMap)
-      builder.addAction(createShowOnMapAction());
-    return builder.build();
-  }
-
   @NonNull
-  private Action createShowOnMapAction()
+  private ActionStrip createActionStrip()
   {
     final Action.Builder builder = new Action.Builder();
     builder.setIcon(
@@ -312,10 +280,10 @@ public class SearchScreen extends BaseMapScreen implements SearchTemplate.Search
         ()
             -> getScreenManager().push(
                 new SearchOnMapScreen.Builder(getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())
-                    .setQuery(mInput.getText())
+                    .setQuery(mInput.getQuery())
                     .setLocale(mLocale)
                     .build()));
-    return builder.build();
+    return new ActionStrip.Builder().addAction(builder.build()).build();
   }
 
   /**

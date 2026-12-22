@@ -19,6 +19,7 @@ import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltFuelPlan
 import fr.hexoria.volt.app.VoltFuelStops
+import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.refuel.RefuelPlanner
 import fr.hexoria.volt.ev.refuel.RefuelPrefs
@@ -50,7 +51,8 @@ internal object VoltFuelStopsDialog {
             )
         }
         if (!shown.plan.complete) {
-            form.addView(text(ctx, ctx.getString(R.string.volt_fuel_no_station), R.style.Volt_TextAppearance_Body))
+            val none = VoltUnknownArea.fuel(ctx) ?: ctx.getString(R.string.volt_fuel_no_station)
+            form.addView(text(ctx, none, R.style.Volt_TextAppearance_Body))
         }
         form.addView(source(ctx, shown.prices))
         dialog.show()

@@ -27,6 +27,7 @@ import fr.hexoria.volt.app.VoltRouteCharging
 import fr.hexoria.volt.app.VoltRouteChoice
 import fr.hexoria.volt.app.VoltTopUp
 import fr.hexoria.volt.app.VoltTripPrep
+import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.app.VoltWeather
 import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.Availability
@@ -318,7 +319,7 @@ object VoltTripPanel {
         PrepState.Reason.ROUTE_FAILED -> ctx.getString(R.string.volt_trip_route_failed)
 
         else -> ctx.getString(R.string.volt_trip_unreachable) + "\n" +
-            ctx.getString(R.string.volt_trip_unreachable_hint)
+            (VoltUnknownArea.chargers(ctx) ?: ctx.getString(R.string.volt_trip_unreachable_hint))
     } + "\n" + ctx.getString(R.string.volt_trip_start_anyway)
 
     private fun ready(ctx: Context, state: PrepState.Ready): String? {
@@ -327,6 +328,8 @@ object VoltTripPanel {
         return listOfNotNull(
             lowFirst?.let { ctx.getString(R.string.volt_trip_low_first_leg, first!!.toInt()) },
             ctx.getString(R.string.volt_trip_tight).takeIf { state.check?.comfortable == false },
+            // A trip that needs no charge is not bothered with it.
+            state.plan?.takeIf { it.stops.isNotEmpty() }?.let { VoltUnknownArea.chargers(ctx) },
         ).joinToString("\n").ifEmpty { null }
     }
 

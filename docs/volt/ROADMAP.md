@@ -260,6 +260,11 @@ A4-0 (registre de capacités, provenance calculée, profil service 01 standard e
 |---|---|
 | Arrivée stable au départ (retard de la jauge) et part prolongée selon le type de route ([rapport](reviews/PRECISION_ENERGIE_ALPHA6.md)) | développé, tests JVM et rejeu de 5 trajets réels ; **non essayé en voiture** |
 | Consommation et effet de la batterie froide appris séparément | développé, tests JVM ; **non essayé en voiture** |
+| Comportement de la jauge appris par véhicule, corpus permanent de cinq trajets jugé sur quatre mesures ([étude](reviews/BATTERIE_PAR_VEHICULE.md)) | développé, tests JVM et rejeu ; une seule voiture réelle ; **non essayé en voiture** |
+| Thermiques et hybrides : consommation en litres, réservoir, autonomie, arrêts carburant, apprentissage par véhicule | développé, tests JVM ; écrans vérifiés par captures sur ordinateur ; **aucun véhicule réel** |
+| OBD2 standard (niveau, débit, type de carburant) pour les voitures sans batterie | développé, simulateur ; **aucune voiture réelle** |
+| Trafic signalé devant, noté à côté de chaque prévision sans changer les chiffres | développé, tests JVM ; **non essayé en route** |
+| Trajet hors de France : dit que les bornes ou stations y sont inconnues, au lieu de « aucune » | développé, tests JVM ; données de recharge et de carburant hors de France **à faire** |
 | Recharge proposée en route si la batterie baisse plus vite que prévu : une question (« Ajouter l'arrêt » / « Continuer »), refus respecté tant que la situation ne change pas, guidage conservé pendant le calcul | développé, tests JVM et `routing_tests` ; écran, voix et JNI compilés seulement ; **non essayé sur téléphone, en voiture ni dans Android Auto** |
 
 ## Alpha 5 (à l'étude, non développé)

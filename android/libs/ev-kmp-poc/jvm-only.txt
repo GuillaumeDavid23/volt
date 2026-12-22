@@ -8,7 +8,6 @@ fr/hexoria/volt/ev/nav/ArrivalMark.kt
 fr/hexoria/volt/ev/obd/ElmStream.kt
 fr/hexoria/volt/ev/obd/ObdLink.kt
 fr/hexoria/volt/ev/obd/ObdVehicleDataProvider.kt
-fr/hexoria/volt/ev/packs/DataPackInstaller.kt
 fr/hexoria/volt/ev/packs/Ed25519.kt
 fr/hexoria/volt/ev/search/OnlineSearch.kt
 fr/hexoria/volt/ev/telemetry/CrashReportFiles.kt

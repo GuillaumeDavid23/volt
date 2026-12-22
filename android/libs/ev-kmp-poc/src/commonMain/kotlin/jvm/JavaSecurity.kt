@@ -4,10 +4,33 @@ package java.security
 
 /** SHA-256 only (FIPS 180-4). */
 class MessageDigest private constructor() {
-    private var data = ByteArray(0)
+    private val h = INITIAL.copyOf()
+    private val w = IntArray(64)
+    private val block = ByteArray(BLOCK)
+    private var pending = 0
+    private var total = 0L
 
-    fun update(bytes: ByteArray) {
-        data += bytes
+    fun update(bytes: ByteArray) = update(bytes, 0, bytes.size)
+
+    fun update(bytes: ByteArray, offset: Int, length: Int) {
+        var at = offset
+        val end = offset + length
+        total += length
+        while (at < end) {
+            if (pending == 0 && end - at >= BLOCK) {
+                compress(bytes, at)
+                at += BLOCK
+                continue
+            }
+            val n = minOf(BLOCK - pending, end - at)
+            bytes.copyInto(block, pending, at, at + n)
+            pending += n
+            at += n
+            if (pending == BLOCK) {
+                compress(block, 0)
+                pending = 0
+            }
+        }
     }
 
     fun digest(bytes: ByteArray): ByteArray {
@@ -16,21 +39,20 @@ class MessageDigest private constructor() {
     }
 
     fun digest(): ByteArray {
-        val length = data.size
-        val padded = data.copyOf((length + 8) / 64 * 64 + 64)
-        padded[length] = 0x80.toByte()
-        val bits = length * 8L
-        for (i in 0..7) padded[padded.size - 1 - i] = (bits ushr (8 * i)).toByte()
-        val h = INITIAL.copyOf()
-        val w = IntArray(64)
-        for (block in padded.indices step 64) compress(padded, block, h, w)
-        data = ByteArray(0)
-        return ByteArray(32) { (h[it / 4] ushr (24 - 8 * (it % 4))).toByte() }
+        val bits = total * 8
+        val padding = ByteArray((if (pending < BLOCK - 8) BLOCK else 2 * BLOCK) - pending)
+        padding[0] = 0x80.toByte()
+        for (i in 0..7) padding[padding.size - 1 - i] = (bits ushr (8 * i)).toByte()
+        update(padding)
+        val result = ByteArray(32) { (h[it / 4] ushr (24 - 8 * (it % 4))).toByte() }
+        INITIAL.copyInto(h)
+        total = 0
+        return result
     }
 
-    private fun compress(p: ByteArray, block: Int, h: IntArray, w: IntArray) {
+    private fun compress(p: ByteArray, from: Int) {
         for (i in 0..15) {
-            w[i] = (0..3).fold(0) { acc, j -> (acc shl 8) or (p[block + 4 * i + j].toInt() and 0xFF) }
+            w[i] = (0..3).fold(0) { acc, j -> (acc shl 8) or (p[from + 4 * i + j].toInt() and 0xFF) }
         }
         for (i in 16..63) {
             val s0 = w[i - 15].rotateRight(7) xor w[i - 15].rotateRight(18) xor (w[i - 15] ushr 3)
@@ -51,6 +73,8 @@ class MessageDigest private constructor() {
     }
 
     companion object {
+        private const val BLOCK = 64
+
         fun getInstance(algorithm: String): MessageDigest {
             require(algorithm == "SHA-256") { "Unsupported digest $algorithm" }
             return MessageDigest()

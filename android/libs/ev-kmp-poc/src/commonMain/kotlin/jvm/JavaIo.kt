@@ -68,21 +68,23 @@ open class FilterInputStream(protected val `in`: InputStream) : InputStream() {
     override fun close() = `in`.close()
 }
 
-class ByteArrayInputStream(private val bytes: ByteArray) : InputStream() {
-    private var at = 0
+class ByteArrayInputStream(private val bytes: ByteArray, private var at: Int, length: Int) : InputStream() {
+    constructor(bytes: ByteArray) : this(bytes, 0, bytes.size)
 
-    override fun read(): Int = if (at < bytes.size) bytes[at++].toInt() and 0xFF else -1
+    private val end = min(at + length, bytes.size)
+
+    override fun read(): Int = if (at < end) bytes[at++].toInt() and 0xFF else -1
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
         if (len == 0) return 0
-        val n = min(len, bytes.size - at)
-        if (n == 0) return -1
+        val n = min(len, end - at)
+        if (n <= 0) return -1
         bytes.copyInto(b, off, at, at + n)
         at += n
         return n
     }
 
-    override fun available() = bytes.size - at
+    override fun available() = end - at
 }
 
 abstract class OutputStream : Closeable {

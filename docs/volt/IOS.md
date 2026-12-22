@@ -11,7 +11,9 @@ Rien ici n'a tourné sur un vrai iPhone, dans une voiture ou avec CarPlay.
 | Fichiers C++ VoltNav dans les projets Xcode | complets ; il manquait SQLite (packs Places et adresses), ajouté | `tools/volt/xcode_sources_check.py` |
 | Compilation de l'app pour iPhone (sans signature) | workflow prêt, **pas encore exécuté** | `.github/workflows/volt-ios.yaml` |
 | Démarrage dans le simulateur, captures | idem | idem |
-| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 873 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
+| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 885 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
+| Packs Places, adresses et index national : **mêmes fichiers** et même SQLite 3.55.0 qu'Android | branchés au démarrage ; pas encore exécutés sur iOS | `MWMPlacesPacks`, recherche contrôlée dans `volt-ios.yaml` |
+| Installation des packs : reprise, SHA-256, remplacement atomique | même code qu'Android, tests réussis en natif | `DataPackInstaller`, `DataPackTest` |
 | Mêmes entrées, mêmes résultats | 480 cas, 966 nombres identiques au dernier bit (JVM contre natif Linux) ; reste à faire sur le simulateur iOS | `tools/volt/compare_model_traces.py` |
 
 ## 2. Décision d'architecture : hybride
@@ -29,9 +31,12 @@ Android ne change pas : `libs/ev` reste compilé comme avant. Le module iOS lit 
 appels Java par des équivalents (`src/commonMain/kotlin/jvm`). Seule modification de `libs/ev` : `ObdTransport`, `ObdReading`
 et `ObdStats` sont sortis de `ObdVehicleDataProvider.kt` vers `ObdTransport.kt`.
 
-Pas encore partagés (`jvm-only.txt`) : lecture du pack de bornes IRVE et des tarifs (gzip et flux), boucle OBD2 et ses
-verrous (threads), file de télémétrie et installation des packs (fichiers), trafic, voix Natural, mises à jour privées
-(inutiles sur iPhone : TestFlight s'en charge). Les bornes sont la première à faire, l'Alpha iPhone en dépend.
+Bornes IRVE, tarifs, péages, catalogue de véhicules et garage : lus par le même code et depuis les mêmes fichiers.
+
+Pas encore partagés (`jvm-only.txt`) : boucle OBD2 et ses verrous (threads), file de télémétrie, trafic, voix Natural,
+mises à jour privées (inutiles sur iPhone : TestFlight s'en charge). La signature du catalogue (Ed25519) sera vérifiée par
+CryptoKit. La règle « pas de couche OSM sans son cœur » est encore dans l'app Android (`VoltPlacesStore`) : à descendre
+dans le code commun avant d'installer des packs sur iPhone.
 
 Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle le module depuis un seul thread.
 

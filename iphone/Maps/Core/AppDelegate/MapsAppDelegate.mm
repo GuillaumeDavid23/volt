@@ -21,6 +21,7 @@
 #import <CoreApi/AppInfo.h>
 #import <CoreApi/Framework.h>
 #import <CoreApi/MWMFrameworkHelper.h>
+#import <CoreApi/MWMPlacesPacks.h>
 
 #include "map/gps_tracker.hpp"
 
@@ -150,6 +151,7 @@ using namespace osm_auth_ios;
   [MWMThemeManager invalidate];
 
   [self commonInit];
+  [MWMPlacesPacks loadInBackground];
 
   if ([FirstSession isFirstSession])
     [self firstLaunchSetup];

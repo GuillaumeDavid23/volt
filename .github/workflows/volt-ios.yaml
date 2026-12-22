@@ -16,6 +16,7 @@ on:
       - libs/**
       - xcode/**
       - tools/volt/compare_model_traces.py
+      - tools/volt/places/make_test_pack.py
       - tools/volt/xcode_sources_check.py
       - '!**/*.md'
       - '!data/borders/**'
@@ -115,7 +116,12 @@ jobs:
           xcrun simctl install "$device" "$app"
           xcrun simctl privacy "$device" grant location "$id" || true
           xcrun simctl location "$device" set 50.1057,1.8337 || true
-          xcrun simctl launch "$device" "$id" | tee "$RUNNER_TEMP/out/launch.txt"
+          # The packs of Android, read by the SQLite of the app: a small places pack and the national index.
+          packs="$(xcrun simctl get_app_container "$device" "$id" data)/Library/Application Support/places"
+          python3 tools/volt/places/make_test_pack.py "$packs/places-FR-80.sqlite"
+          gunzip -c android/app/src/main/assets/volt/places-index-FR.sqlite.gz > "$packs/places-index-FR.sqlite"
+          SIMCTL_CHILD_VOLT_SEARCH_CHECK='my kebab house,my kebap hous,macdo' \
+            xcrun simctl launch "$device" "$id" | tee "$RUNNER_TEMP/out/launch.txt"
           pid=$(awk '{print $NF}' "$RUNNER_TEMP/out/launch.txt")
           for t in 15 45; do
             sleep "$t"
@@ -129,6 +135,12 @@ jobs:
           else
             echo "::error::The app stopped within 60 s of its start"; exit 1
           fi
+          grep -hoE '(Offline search packs loaded|Search check): .*' "$RUNNER_TEMP/out/app.log" \
+            | tee "$RUNNER_TEMP/out/packs.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q 'packs loaded: 2' "$RUNNER_TEMP/out/packs.txt"
+          for name in 'my kebab house -> My Kebab House' 'my kebap hous -> My Kebab House' "macdo -> McDonald's"; do
+            grep -qF "$name" "$RUNNER_TEMP/out/packs.txt" || { echo "::error::Not found: $name"; exit 1; }
+          done
 
       - name: Upload the log and the screenshots
         if: always()

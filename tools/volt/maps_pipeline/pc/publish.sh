@@ -3,7 +3,8 @@
 # (the VPS refuses a catalogue that does not match what it serves). Nothing is served before the VPS has checked
 # the signature and every file; the data key never leaves Windows (data_key.sh signs, DPAPI).
 #
-#   publish.sh maps <YYMMDD>          validated + complete version from $VOLTMAPS_HOME/work/staging/
+#   publish.sh maps <YYMMDD>          validated + complete version from $VOLTMAPS_HOME/work/staging/; its
+#                                     countries.json becomes the whole-world tree (catalog_countries.py)
 #   publish.sh packs <CC> <dir>       <dir>/manifest.json (schema 2) + files laid out as packs/<CC>/<kind>/<file>
 #   publish.sh catalog <catalog.json> signed then activated as catalog/releases/<id>
 # Env (same as night.sh): VOLTMAPS_HOME, VOLTMAPS_DIR; plus VPS_HOST (user@host), VPS_PORT (22),
@@ -32,6 +33,13 @@ dirs() {  # create directories on the VPS by sending an empty tree (rrsync allow
 }  # rrsync on the VPS confines paths to the publish tree
 vps() { "${SSH[@]}" "$VPS_HOST" "voltmaps-vps $*"; }
 
+REPO=$(cd "$HERE/../../.." && pwd)
+CC() {  # catalog_countries.py in the image (blake3); base = data/countries.json the APK is built with
+  VOLTMAPS_WORK=$W VOLTMAPS_PUBLISH=$BASE/publish VOLTMAPS_SECRETS=$BASE/secrets VOLTMAPS_ARCHIVE=$BASE/archive \
+    docker compose -f "$HERE/compose.yaml" run --rm --name voltmaps-countries --entrypoint python3 \
+    -v "$HERE":/p:ro -v "$REPO/data/countries.json":/base/countries.json:ro voltmaps /p/catalog_countries.py "$@"
+}
+
 VM() {  # voltmaps in its container: it never sees the private key nor the upload key
   VOLTMAPS_WORK=$W VOLTMAPS_PUBLISH=$BASE/publish VOLTMAPS_SECRETS=$BASE/secrets VOLTMAPS_ARCHIVE=$BASE/archive \
     docker compose -f "$HERE/compose.yaml" run --rm --name voltmaps-publish voltmaps "$@"
@@ -41,6 +49,9 @@ case "${1:-}" in
   maps)
     v=$2; [[ $v =~ ^[0-9]{6}$ ]] || { echo "version YYMMDD"; exit 2; }
     st=$W/staging/$v
+    # Whole-world countries.json (the app reads one tree, one version): our regions + the base version's others.
+    CC --base /base/countries.json --stage "/work/staging/$v" --version "$v" --out "/work/staging/$v/countries.json" \
+      --fallback "/work/staging/$v/fallback.json" || { log "maps $v: countries.json refused"; exit 4; }
     # Refused unless validate passed after the last map was written and every region is there.
     VM manifest --version "$v" > /dev/null || { log "maps $v: refused (not validated, incomplete or changed)"; exit 4; }
     t=$(mktemp -d); trap 'rm -rf "$t"' EXIT

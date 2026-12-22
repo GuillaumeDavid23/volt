@@ -1,37 +1,51 @@
-# /opt/caddy-sites/voltmaps.caddy (imported by the shared Caddy). Static files only, read-only.
-# Layout expected by the app's map storage (libs/platform/downloader_utils.cpp, defines.hpp):
-#   /data_version.json                 newest version            -> written by voltmaps-vps on each switch
-#   /maps/<version>/countries.json      region tree of a version
-#   /maps/<version>/<Region>.mwm       the maps
-#   /meta.json                         server list (METASERVER_URL), static: {"servers":["https://maps.example.fr/"]}
-#   /irve/current/...                  daily charging-station packs (irve_daily.py)
-#   /catalog.json(.sig)                signed catalogue -> catalog/current/ (voltmaps-vps activate-catalog)
-#   /packs/<CC>/manifest.json(.sig)    signed packs manifest -> packs/<CC>/current/ ; files immutable
-#   /zones.json                        ISO zones <-> map regions of the current version (docs/volt/DATA_CONTRACT.md)
-maps.example.fr {
-	root * /srv/voltmaps/publish
-	@hidden path */.* /state/* */.valid
-	respond @hidden 404
-	handle_path /maps/* {
-		root * /srv/voltmaps/publish/releases
-		header Cache-Control "public, max-age=31536000, immutable"
+# VoltNav data on volt.hexoria.fr (maps, packs, catalogue), private for the testers.
+# Import it INSIDE the existing volt.hexoria.fr { } block, next to /telemetrie and /updates, e.g.
+#   import /etc/caddy/sites/voltmaps.caddy
+# The site's catch-all (no matcher) stays last; nothing else in that block changes.
+# Mount /srv/voltmaps/publish read-only in the Caddy container at the same path.
+# Testers: one bcrypt line per tester ("user $2a$14$..."), the same list as /updates, in
+# /etc/caddy/sites/voltnav-testers.users (on the VPS only, never in Git; `caddy hash-password`).
+#
+# Layout read by the app (libs/platform/downloader_utils.cpp, storage.cpp; DATA_CONTRACT.md §2),
+# with VOLT_MAPS_BASE_URL=https://volt.hexoria.fr/ :
+#   /meta.json                      static: {"servers":["https://volt.hexoria.fr/"],"terrainServers":["https://cdn.organicmaps.app/"]}
+#   /data_version.json              [{"0": <version>}], written by voltmaps-vps on each switch
+#   /maps/<version>/countries.json  whole-world tree of a version (catalog_countries.py)
+#   /maps/<version>/<Region>.mwm    regions of the release; a region the release does not contain
+#                                   (fallback.json: other countries, World, WorldCoasts) is redirected to
+#                                   the Organic Maps CDN of the base version, the app checks its hash
+#   /catalog.json(.sig), /zones.json, /packs/<CC>/manifest.json(.sig), /packs/<CC>/<kind>/<file>
+@voltdata path /meta.json /data_version.json /zones.json /catalog.json /catalog.json.sig /maps/* /packs/*
+handle @voltdata {
+	route {
+		basic_auth {
+			import /etc/caddy/sites/voltnav-testers.users
+		}
+		root * /srv/voltmaps/publish
+		@hidden path */.* /state/* */.valid /maps/*/fallback.json
+		respond @hidden 404
+		@releases_dirs path_regexp ^/(packs/[A-Z]{2}|catalog)/releases/
+		respond @releases_dirs 404
+		rewrite /zones.json /current/zones.json
+		rewrite /catalog.json /catalog/current/catalog.json
+		rewrite /catalog.json.sig /catalog/current/catalog.json.sig
+		@packs_manifest path_regexp pm ^/packs/([A-Z]{2})/manifest\.json(\.sig)?$
+		rewrite @packs_manifest /packs/{re.pm.1}/current/manifest.json{re.pm.2}
+		@maps path_regexp mp ^/maps/(\d{6}/[^/]+)$
+		rewrite @maps /releases/{re.mp.1}
+		# Base version of the app's countries.json (fallback.json "fallback_version"): change it with the base.
+		# The name is taken from the request as sent (still percent-encoded: "Spain_Castile%20and%20Leon.mwm").
+		@om {
+			path_regexp ^/releases/\d{6}/[^/]+\.mwm$
+			not file
+			vars_regexp om {http.request.orig_uri} ^/maps/\d{6}/([^/?]+\.mwm)(\?|$)
+		}
+		redir @om https://cdn.organicmaps.app/maps/261110/{re.om.1} 302
+		@immutable path /releases/* /packs/*/addresses/* /packs/*/places/* /packs/*/chargers/*
+		header @immutable Cache-Control "private, max-age=31536000, immutable"
+		@small path /meta.json /data_version.json /current/zones.json /catalog/current/* /packs/*/current/*
+		header @small Cache-Control "private, no-cache"
+		header X-Robots-Tag "noindex, nofollow"
 		file_server
 	}
-	rewrite /zones.json /current/zones.json
-	rewrite /catalog.json /catalog/current/catalog.json
-	rewrite /catalog.json.sig /catalog/current/catalog.json.sig
-	@packs_manifest path_regexp pm ^/packs/([A-Z]{2})/manifest\.json(\.sig)?$
-	rewrite @packs_manifest /packs/{re.pm.1}/current/manifest.json{re.pm.2}
-	@packs_files path_regexp ^/packs/[A-Z]{2}/(addresses|places|chargers)/
-	header @packs_files Cache-Control "public, max-age=31536000, immutable"
-	@releases_dirs path_regexp ^/(packs/[A-Z]{2}|catalog)/releases/
-	respond @releases_dirs 404
-	header /zones.json Cache-Control "no-cache"
-	header /data_version.json Cache-Control "no-cache"
-	header /current.json Cache-Control "no-cache"
-	header /catalog.json* Cache-Control "no-cache"
-	header /packs/*/manifest.json* Cache-Control "no-cache"
-	header /irve/current.json Cache-Control "no-cache"
-	encode zstd gzip
-	file_server
 }

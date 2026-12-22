@@ -30,6 +30,9 @@ aucun coût ; clé Ed25519 « données » générée sur son PC, indépendante d
 1. `night.sh start` : génération puis `validate` (sections, taille ±15 %, `cross_mwm`, bancs, et **toutes les
    régions de `regions_france.txt`** présentes). Automatique, sans clé.
 2. `publish.sh maps <AAMMJJ>` :
+   - `catalog_countries.py` remplace le `countries.json` de la version par l'arbre mondial de l'APK, avec nos
+     régions (`s`/`h` recalculés) et les autres en version de base, listées dans `fallback.json` et renvoyées par
+     le serveur vers le CDN d'Organic Maps (`docs/volt/reviews/CARTES_261220_APK.md`) ;
    - `voltmaps manifest` refuse une version non validée, incomplète ou modifiée depuis la validation ;
    - signature par `data_key.sh` (seule étape qui touche la clé) ;
    - vérification locale identique à celle du VPS (signature + taille + SHA-256 de chaque fichier) ;

@@ -27,7 +27,19 @@ engine() {  # <commit> : worktree moteur avec bench.patch, volt_routing_bench co
   if [ ! -d "$dir" ]; then
     git -C "$REPO" worktree add --detach "$dir" "$c"
     git -C "$dir" submodule update --init --recursive --depth 1 -j 8
-    git -C "$dir" apply "$dir/website/tools/demo-pipeline/bench.patch"
+  fi
+  if [ ! -f "$dir/.bench-patched" ]; then
+    # Also repairs a worktree left by an earlier run whose patch failed: the bench is restored, then patched.
+    git -C "$dir" checkout -- libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp
+    rm -f "$dir/build-demo/volt_routing_bench"
+    # The website patch targets one version of the bench; a commit whose bench differs gets its own patch,
+    # chosen by the bench's blob (bench-patches/<blob>.patch). A patch that does not apply stops the replay.
+    local blob patch
+    blob=$(git -C "$dir" rev-parse "HEAD:libs/routing/routes_builder/volt_routing_bench/volt_routing_bench.cpp")
+    patch="$REPO/tools/volt/alpha5/bench-patches/${blob:0:8}.patch"
+    [ -f "$patch" ] || patch="$dir/website/tools/demo-pipeline/bench.patch"
+    git -C "$dir" apply "$patch"
+    touch "$dir/.bench-patched"
   fi
   if [ ! -x "$dir/build-demo/volt_routing_bench" ]; then
     cmake --preset release -S "$dir" -B "$dir/build-demo" -DSKIP_QT_GUI=ON -DBUILD_TESTING=OFF

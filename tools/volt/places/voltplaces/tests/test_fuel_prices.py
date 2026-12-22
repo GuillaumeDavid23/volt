@@ -97,3 +97,10 @@ def test_update_writes_new_versions_and_keeps_a_few(tmp_path):
     assert idx["size"] == len(data)
     # An older export than the published one is refused.
     assert run(tmp_path, flow(10, gazole_maj="2026-12-22T11:00:00"), NOW + 6 * 3600) == 4
+
+
+def test_the_server_copy_of_the_hours_parser_is_the_pipelines():
+    here = os.path.dirname(__file__)
+    a = open(os.path.join(here, "..", "hours.py"), encoding="utf-8").read()
+    b = open(os.path.join(here, "..", "..", "fuel", "hours.py"), encoding="utf-8").read()
+    assert a == b

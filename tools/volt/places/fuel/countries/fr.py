@@ -12,8 +12,9 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-from voltplaces import hours as hours_mod  # noqa: E402
+# fuel/ runs alone on the server: hours.py is a copy of voltplaces/hours.py (a test keeps them identical).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import hours as hours_mod  # noqa: E402
 
 COUNTRY = "FR"
 CURRENCY = "EUR"

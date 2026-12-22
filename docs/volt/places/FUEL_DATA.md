@@ -58,7 +58,7 @@ allowed and stays light (4.6 MB compressed per download).
 
 | Step | Where | Who |
 |---|---|---|
-| Hourly download, checks, immutable versioned file, index | `tools/volt/places/fuel/fuel_prices.py update --country=FR --out=DIR` (Python standard library, cron on the server) | Places wrote it; the Application thread runs it on the VPS |
+| Hourly download, checks, immutable versioned file, index | `tools/volt/places/fuel/fuel_prices.py update --country=FR --out=DIR` (Python 3.9+ standard library and the system time zones, self-contained folder, cron on the server) | Places wrote it; the Application thread runs it on the VPS |
 | Hosting | `/packs/` of the private VPS, beside the other packs | Application |
 | Reading, price age, rupture, fuel filter, stations near a point, offline cache | `android/libs/ev` package `fr.hexoria.volt.ev.fuel` (`FuelPrices`, `PriceAge`, `FuelPricesCache`), pure Kotlin, compiled for iOS with the rest of libs/ev | Places (gm7j0x patch 0004) |
 | When the app downloads, display | app | Application |

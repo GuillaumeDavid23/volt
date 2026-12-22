@@ -29,10 +29,6 @@ on:
   pull_request:
     paths: *ios-paths
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -52,6 +48,10 @@ jobs:
     # docs/volt/IOS.md). An Intel machine runs an x86_64 simulator app and still builds the arm64 app of the iPhone.
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
+    # A push replaces the simulator build. The device build takes over an hour: it finishes, then the newest one runs.
+    concurrency:
+      group: volt-ios-${{ matrix.name }}-${{ github.ref }}
+      cancel-in-progress: ${{ matrix.name == 'simulator' }}
     strategy:
       fail-fast: false
       matrix:
@@ -178,6 +178,9 @@ jobs:
     needs: sources
     runs-on: macos-26
     timeout-minutes: 45
+    concurrency:
+      group: volt-ios-kotlin-${{ github.ref }}
+      cancel-in-progress: true
     defaults:
       run:
         working-directory: android/libs/ev-kmp-poc

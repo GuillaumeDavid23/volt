@@ -1,15 +1,15 @@
 ---
 title: "Conditions générales d'utilisation"
 description: "Règles d'utilisation de VoltNav : sécurité au volant, limites des estimations et des bornes, OBD2 en lecture seule, licences."
-updated: 2026-12-20
-status: valide
+updated: 2026-12-22
+status: brouillon
 ---
 
 Ces conditions visent l'utilisation gratuite actuelle de VoltNav. Une offre payante ou un essai ferait l'objet de conditions de vente distinctes.
 
 ## 1. Objet
 
-Les présentes conditions encadrent l'utilisation de l'application Android VoltNav et du site web VoltNav, édités par HEXORIA, SASU, 6 rue Principale, 80150 Boufflers (RCS Amiens 989 103 247), ci-après « Hexoria ».
+Les présentes conditions encadrent l'utilisation de l'application VoltNav, du profil VoltNav facultatif, du programme de testeurs et du site web VoltNav, édités par HEXORIA, SASU, 6 rue Principale, 80150 Boufflers (RCS Amiens 989 103 247), ci-après « Hexoria ».
 
 VoltNav est une application de navigation pour véhicules électriques : cartes enregistrées dans le téléphone, guidage, estimation de la batterie à l'arrivée, planification des arrêts de recharge, et lecture facultative de données de la voiture par un adaptateur OBD2.
 
@@ -22,6 +22,28 @@ L'application est aujourd'hui distribuée gratuitement, en test privé, à un no
 Les versions de test sont **expérimentales**. Elles peuvent contenir des erreurs, planter, s'arrêter pendant un guidage, donner des estimations fausses ou changer sans préavis. Certaines fonctions sont marquées « expérimental » et éteintes par défaut. Une fonction présente dans l'application n'est pas pour autant validée en conditions réelles : l'état de chaque fonction est indiqué sur ce site.
 
 Hexoria peut suspendre ou arrêter une version de test à tout moment. L'accès suppose un téléphone Android compatible et, pour certaines fonctions, une connexion à Internet dont le coût reste à votre charge.
+
+## 2 bis. Profil VoltNav, télémétrie et programme de testeurs
+
+**Sans compte.** Toutes les fonctions de navigation, d'estimation et de cartes sont utilisables sans profil.
+
+**Profil.** Le profil est facultatif et gratuit. Vous choisissez un pseudo, unique et modifiable. Il ne doit ni imiter Hexoria, l'équipe VoltNav ou une autre personne, ni être injurieux ou contraire à la loi. Hexoria peut refuser un pseudo ou demander d'en changer. Le pseudo n'est pas une preuve d'identité.
+
+**Accès et récupération.** L'accès au profil est protégé par une clé gardée sur chacun de vos téléphones (trois au plus). Conservez le code de récupération si vous le notez : sans l'ancien téléphone et sans ce code, Hexoria ne peut pas vous rendre le profil, car elle n'aurait aucun moyen de vérifier la demande. L'adresse e-mail, facultative, ne sert pas à la récupération.
+
+**Télémétrie volontaire.** Partager des mesures est un choix séparé du profil, fait type par type et révocable à tout moment, sans perte de fonction (voir la [politique de confidentialité](/confidentialite), section 12).
+
+**Programme de testeurs.** Il se rejoint sur invitation. Il donne accès à des versions en avance et à des missions d'essai facultatives. Les versions de test sont soumises à la section 2. Vous pouvez quitter le programme à tout moment ; Hexoria peut y mettre fin, pour vous ou pour tous, à tout moment.
+
+**Âge.** Le profil, le programme de testeurs et la télémétrie volontaire sont réservés aux personnes de 15 ans ou plus, qui le déclarent en cochant une case. Aucune date de naissance n'est demandée. La navigation sans compte est ouverte à tous.
+
+**Consentement distinct.** Accepter ces conditions ne vaut pas accord pour la télémétrie : elle se choisit à part, et se retire à tout moment.
+
+**Fin.** Vous pouvez à tout moment supprimer la télémétrie, quitter le programme de testeurs ou supprimer votre profil : ce sont trois gestes distincts, depuis l'application ou sans elle ([Supprimer vos données](/suppression-donnees)).
+
+**Suspension.** Hexoria peut suspendre un profil en cas de fraude, d'abus des services en ligne de VoltNav (par exemple des requêtes automatisées en masse), d'attaque informatique ou de violation grave de ces conditions. La décision est prise par une personne, jamais de façon automatique. Le motif et les faits vous sont indiqués dans l'application, à la synchronisation suivante. Vous pouvez contester dans l'application ou en écrivant à contact@hexoria.fr ; la réponse vous est donnée au même endroit.
+
+Pendant une suspension, restent possibles : la navigation, les cartes et leur téléchargement, l'export et la rectification de vos données, et les trois suppressions. S'arrêtent : les versions de test privées, les signalements, les missions et le changement de téléphone. Les mesures que vous avez choisi de partager continuent d'être envoyées tant que vous ne les coupez pas. <mark data-validate>Codé et testé automatiquement, ni déployé ni essayé sur un téléphone.</mark>
 
 ## 3. Navigation et sécurité routière
 

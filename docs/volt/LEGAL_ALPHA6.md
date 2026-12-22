@@ -1,12 +1,12 @@
 # Version juridique Alpha 6 : matrice des engagements
 
 Demande de Guillaume du 22/12 (19h25 Paris). Les textes juridiques Alpha 6 (politique, CGU, page de suppression, déclarations Google Play et App Store) n'affirment rien qui ne soit **implémenté et vérifié** dans l'app ET sur le serveur.
-- Brouillons Alpha 6 : `website/docs/legal-alpha6/`. Ils sont hors build et ne sont pas publiés.
+- Textes Alpha 6 : intégrés dans `website/src/content/legal/` (22/12, pas en ligne). `npm run check:release` bloque la mise en ligne tant qu’il reste un brouillon ou un passage à vérifier.
 - Textes en ligne : `website/src/content/legal/`. Ils décrivent l'existant et ne changent qu'avec l'accord de Guillaume.
 - Contact unique : contact@hexoria.fr, pour toute demande, y compris RGPD et suppression.
 - Vocabulaire : les données liées à un pseudo ou à un identifiant sont **pseudonymisées**. Ne jamais écrire « anonyme ».
 
-Brouillons écrits le 22/12 : `website/docs/legal-alpha6/{confidentialite,cgu,suppression-donnees}.md`. Chaque passage non vérifié est surligné (`<mark data-validate>`). Sources : `docs/volt/IDENTITY.md` et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md` (branche 6xsel4, 74231e66), `docs/volt/ANDROID_VITALS.md` §5.
+Textes : `website/src/content/legal/{confidentialite,cgu,suppression-donnees}.md`. Chaque passage non vérifié est surligné (`<mark data-validate>`). Sources : `docs/volt/IDENTITY.md` et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md` (branche 6xsel4, 74231e66), `docs/volt/ANDROID_VITALS.md` §5.
 
 Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des tests), `déployé` (en production), `vérifié` (constaté en production ou sur l'APK réelle, avec une preuve).
 

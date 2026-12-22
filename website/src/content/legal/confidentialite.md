@@ -1,18 +1,19 @@
 ---
 title: "Politique de confidentialité"
 description: "Ce que VoltNav fait de vos données : ce qui reste sur votre téléphone, ce qui part vers des services tiers, vos droits."
-updated: 2026-12-20
-status: valide
+updated: 2026-12-22
+status: brouillon
 ---
 
 ## En bref
 
-- Il n'y a pas de compte VoltNav. L'application ne contient ni publicité, ni mesure d'audience, ni traceur publicitaire, ni outil d'analyse.
-- La navigation, les calculs d'énergie, vos lieux, vos véhicules, vos historiques et les mesures de votre voiture restent sur votre téléphone.
-- Hexoria ne reçoit aucune donnée d'utilisation de la version publique de l'application.
-- Pour la météo, VoltNav envoie des zones approximatives (environ 10 km) situées le long de votre trajet à l'institut météorologique norvégien. Ce service se coupe dans les réglages. Les autres connexions servent à télécharger des cartes ou des fichiers publics.
-- Toutes les connexions de l'application sont chiffrées (HTTPS) ; les connexions non chiffrées sont refusées.
-- Le site web VoltNav ne dépose aucun cookie et ne mesure pas l'audience.
+- VoltNav fonctionne en entier **sans compte et sans rien partager** : navigation, estimations d'énergie, cartes, lieux et véhicules.
+- Vous pouvez, si vous le voulez, créer un **profil** (un pseudo, une adresse e-mail facultative). Créer un profil n'active aucun envoi de mesures.
+- Vous pouvez, séparément, **participer à l'amélioration de VoltNav** en choisissant un par un les types de mesures envoyées à Hexoria. Tout est éteint au départ et se coupe à tout moment.
+- Ces données sont **pseudonymisées, pas anonymes** : Hexoria peut relier les mesures d'un téléphone à son profil.
+- Pour la météo, VoltNav envoie des zones approximatives (environ 10 km) le long de votre trajet à l'institut météorologique norvégien. Ce service se coupe dans les réglages.
+- Toutes les connexions sont chiffrées (HTTPS). Ni publicité, ni traceur publicitaire, ni revente de données.
+- Pour toute demande, y compris la suppression de vos données : contact@hexoria.fr, ou la page [Supprimer vos données](/suppression-donnees).
 
 ## 1. Qui est responsable
 
@@ -24,12 +25,15 @@ Hexoria n'a pas désigné de délégué à la protection des données : cette d�
 
 ## 2. Ce que couvre cette politique
 
-Elle couvre quatre choses distinctes :
+Elle couvre :
 
-1. **L'application Android VoltNav**, dans la version distribuée par Google Play (sections 3 à 9) ;
+1. **L'application VoltNav** pour Android, quelle que soit la façon dont vous l'avez installée (Google Play ou version de test) (sections 3 à 9) ;
 2. **Le site web VoltNav** (section 10) ;
-3. **La télémétrie de test**, un outil privé réservé à quelques testeurs volontaires, qui n'existe que dans les versions de test et jamais dans la version Google Play (section 11) ;
-4. **Les mises à jour privées des versions de test**, réservées aux mêmes testeurs (section 12).
+3. **Le profil VoltNav**, facultatif (section 11) ;
+4. **La télémétrie volontaire et le programme de testeurs**, facultatifs (section 12) ;
+5. **Les mises à jour privées**, réservées aux versions de test installées hors de Google Play (section 12 bis).
+
+Ce qui compte pour vos données n'est pas le canal d'installation, mais votre choix : **utilisateur sans partage** (le cas par défaut), **participant qui partage des mesures**, ou **participant qui a arrêté de partager**.
 
 VoltNav est construit à partir du code d'Organic Maps, un projet libre indépendant d'Hexoria. Cette politique ne concerne que VoltNav.
 
@@ -71,19 +75,19 @@ L'OBD2 est facultatif. Si vous branchez un adaptateur Bluetooth sur la prise de 
 - L'application mémorise l'adaptateur associé à chaque véhicule pour s'y reconnecter.
 - Vous pouvez exporter les journaux et relevés OBD2 : ce partage ne part que si vous le faites, vers l'application de votre choix.
 
-Si l'écran de votre voiture fournit des informations à Android Auto (modèle, niveau de batterie, autonomie), VoltNav peut les afficher dans un écran de diagnostic. Elles restent sur le téléphone et ne servent pas aux calculs.
 
 ## 6. Ce qui part vers des services tiers
 
-Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l'adresse IP de votre connexion et l'heure de la demande, et les traite selon sa propre politique. VoltNav n'ajoute à ces demandes ni identifiant d'appareil, ni identifiant publicitaire, ni compte.
+Chaque connexion se fait en HTTPS. Chaque service contacté reçoit au minimum l'adresse IP de votre connexion et l'heure de la demande, et les traite selon sa propre politique. VoltNav n'ajoute à ces demandes ni identifiant d'appareil, ni identifiant publicitaire, ni profil. L'en-tête technique des demandes indique seulement « VoltNav » et sa version <mark data-validate>(à vérifier sur la version distribuée)</mark>.
 
 | Service | Quand | Ce qui est transmis | Destinataire |
 |---|---|---|---|
 | Météo en ligne des estimations d'énergie | À chaque calcul ou nouveau calcul d'itinéraire, pour les zones absentes du cache ou dont la prévision date de plus de 2 heures, si le réglage « Météo en ligne » est allumé (il l'est par défaut) | Coordonnées du centre de zones d'environ 10 km le long du trajet (20 au plus), version de l'application ; aucun identifiant | MET Norway (institut météorologique norvégien), api.met.no |
-| Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées | Serveurs d'Organic Maps (meta.omaps.app, cdn*.organicmaps.app) |
+| Téléchargement et mise à jour des cartes | Quand vous téléchargez ou mettez à jour une carte | Version de l'application, nom des régions demandées ; aucun compte ni invitation n'est nécessaire | Serveur d'Hexoria (volt.hexoria.fr) <mark data-validate>(capture réseau de la version distribuée à faire)</mark> |
 | Base nationale des bornes | Quand vous lancez la mise à jour | Aucune donnée en dehors de l'adresse IP | transport.data.gouv.fr (État français) |
 | État des bornes en temps réel | Quand vous le demandez pour un trajet | Aucune donnée en dehors de l'adresse IP : le fichier national est téléchargé en entier | proxy.transport.data.gouv.fr (données QualiCharge) |
-| Infos trafic | Seulement si vous les activez (éteintes par défaut), toutes les 6 minutes pendant le guidage | Aucune donnée en dehors de l'adresse IP : fichier national, sans position | Bison Futé (ministère chargé des transports) |
+| Infos trafic | Pendant le guidage, toutes les 5 minutes, si « Afficher les informations trafic » est allumé (il l'est par défaut ; il se coupe dans les réglages) | Aucune position, destination ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr), qui relaie les données publiques de Bison Futé <mark data-validate>(relais pas encore en service)</mark> |
+| Prix des carburants | Au plus une fois par heure, seulement si le véhicule choisi consomme du carburant | Aucune position ni identifiant : fichier national | Serveur d'Hexoria (volt.hexoria.fr) |
 | Voix VoltNav Natural | Seulement si vous la téléchargez (éteinte par défaut) | Aucune donnée en dehors de l'adresse IP | GitHub et Hugging Face |
 | Fond satellite | Seulement si vous saisissez vous-même l'adresse d'un serveur | Coordonnées des tuiles de la zone affichée | Le serveur que vous avez choisi |
 
@@ -91,9 +95,9 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 
 **Météo en ligne.** Vous pouvez couper ce service dans Réglages, Confidentialité, « Météo en ligne ». Il n'est alors plus rien envoyé à MET Norway et les prévisions gardées sont effacées. Les estimations utilisent alors la dernière prévision gardée, sinon une moyenne de saison ; le volet du trajet indique la source utilisée. Les estimations d'énergie peuvent alors être moins précises.
 
-**Cartes.** Les fichiers de cartes viennent aujourd'hui des serveurs d'Organic Maps, un projet indépendant d'Hexoria. De la réponse de leur serveur, VoltNav n'utilise que la liste des serveurs de téléchargement ; aucun autre réglage envoyé par ce serveur n'est appliqué. Une infrastructure de cartes propre à VoltNav est à l'étude : si elle remplace ces serveurs, ce tableau changera.
+**Cartes.** Les versions de VoltNav ne contactent plus aucun serveur d'Organic Maps : cartes, trafic et prix des carburants viennent du serveur d'Hexoria. Ces demandes ne contiennent ni position, ni destination, ni identifiant ; seule une version de test installée hors de Google Play y ajoute l'accès de son testeur.
 
-**Pas de compte tiers.** L'application ne contient pas d'éditeur OpenStreetMap ni de connexion à un compte, qu'il soit VoltNav, OpenStreetMap ou autre.
+**Pas de compte tiers.** L'application ne contient pas d'éditeur OpenStreetMap ni de connexion à un compte tiers (Google, Apple, OpenStreetMap ou autre). Le seul compte possible est le profil VoltNav facultatif (section 11).
 
 ## 7. Pourquoi et sur quelle base
 
@@ -102,13 +106,16 @@ Les noms de régions de cartes peuvent révéler une zone qui vous intéresse ; 
 | Position et données locales | Faire fonctionner la carte, le guidage et les estimations que vous demandez | Exécution du service que vous utilisez (art. 6.1.b) ; ces données ne quittent pas votre téléphone |
 | Zone météo envoyée à MET Norway | Améliorer l'estimation de la batterie à l'arrivée | Intérêt légitime d'Hexoria à fournir des estimations fiables (art. 6.1.f) ; vous pouvez vous y opposer à tout moment en coupant « Météo en ligne ». |
 | Adresse IP reçue par les serveurs contactés | Acheminer la demande | Intérêt légitime (art. 6.1.f) ; chaque service est responsable de ses propres journaux |
-| Télémétrie de test (testeurs seulement) | Mesurer la précision des estimations et corriger des défauts | Consentement (art. 6.1.a), retirable à tout moment |
+| Profil (pseudo, e-mail facultatif, accès des téléphones) | Vous reconnaître d'un téléphone à l'autre, vous permettre de participer et de gérer vos données | Exécution du service que vous demandez en créant le profil (art. 6.1.b) |
+| Télémétrie volontaire et signalements | Mesurer la précision des estimations et corriger des défauts | Consentement (art. 6.1.a), donné type par type et retirable à tout moment |
 
 Aucune décision automatisée produisant des effets juridiques à votre égard n'est prise. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.
 
 ## 8. Plantages, diagnostics et partages volontaires
 
-En cas de plantage, l'application enregistre un rapport technique dans son stockage privé (30 fichiers au plus, les plus anciens supprimés). Rien n'est envoyé automatiquement dans la version Google Play : aucun service de collecte de plantages n'y est intégré.
+En cas de plantage, l'application enregistre un rapport technique dans son stockage privé (30 fichiers au plus, les plus anciens supprimés). Il n'est envoyé à Hexoria que si vous avez choisi de partager « Stabilité » (section 12). Aucun service tiers de collecte de plantages n'est intégré.
+
+**Android vitals.** Si vous avez accepté dans Android de partager l'usage et les diagnostics, Google Play transmet à Hexoria des statistiques techniques et des rapports de plantage sans votre identité. Ce réglage se change dans Android, pas dans VoltNav : couper la télémétrie de VoltNav n'agit pas dessus.
 
 Vous pouvez partager vous-même ces rapports, un retour de trajet, votre position, un lieu, une trace ou un journal OBD2. Un lieu partagé contient ses coordonnées, un lien openstreetmap.org et un lien « geo: », visibles par les destinataires. Le partage passe par le menu de partage d'Android, vers l'application et le destinataire que vous choisissez. Ce que devient alors le fichier dépend de ce destinataire. Si vous envoyez un rapport à Hexoria, il sert uniquement à corriger le défaut et il est supprimé dès que le défaut est corrigé, et au plus tard 12 mois après sa réception.
 
@@ -124,26 +131,54 @@ Le serveur du site n'enregistre pas de journal des visites. Seules les erreurs t
 
 Le serveur est hébergé par IONOS SARL (Sarreguemines, France), dans un centre de données situé en Espagne (Union européenne).
 
-## 11. Télémétrie de test (testeurs volontaires seulement)
+## 11. Le profil VoltNav (facultatif)
 
-Pendant la phase de test privé, Hexoria utilise un outil privé de télémétrie pour mesurer la précision des estimations et corriger les défauts. Il obéit aux règles suivantes :
+Vous pouvez utiliser VoltNav sans profil. Le profil sert seulement à vous reconnaître d'un téléphone à l'autre et à participer à l'amélioration de VoltNav.
 
-- il n'existe que dans les versions de test destinées aux testeurs, **jamais dans la version distribuée par Google Play** : l'écran et le code d'envoi sont absents des versions publiques, ce que vérifie un contrôle automatique à chaque compilation ;
-- il est éteint par défaut ; un testeur l'active lui-même après un écran de consentement, avec un jeton individuel, et peut l'éteindre à tout moment ;
-- il transmet des mesures de trajet (niveaux de batterie prévus et constatés, consommation, météo utilisée, liaison OBD2, performances, plantages si le testeur l'accepte séparément) et des positions arrondies à 0,01° (environ 1 km), sauf autorisation précise donnée à part ;
-- il ne transmet jamais le nom, les lieux enregistrés, les recherches, les adresses, les identifiants Bluetooth ni le numéro d'identification du véhicule ;
-- les données sont envoyées au serveur d'Hexoria (volt.hexoria.fr), protégées par jetons, et supprimées automatiquement après 30 jours ; le testeur peut les supprimer depuis l'application à tout moment, ou sans l'application en suivant la page [Supprimer vos données](/suppression-donnees).
+- **Ce que vous donnez** : un pseudo, unique et modifiable, et si vous le voulez une adresse e-mail. Le pseudo n'est jamais une preuve d'identité ni un moyen de connexion.
+- **Ce que crée le serveur** : un identifiant de profil tiré au sort, et pour chaque téléphone (trois au plus) un identifiant et une clé d'accès secrète. Le serveur ne garde qu'une empreinte de cette clé. Sur le téléphone, elle est protégée par le coffre de clés d'Android.
+- **Récupération** : vous pouvez noter un code de récupération de 20 caractères, affiché une seule fois. Pour changer de téléphone, vous pouvez aussi utiliser l'ancien. **Sans l'ancien téléphone et sans ce code, le profil ne peut pas être récupéré**, même avec l'adresse e-mail : celle-ci n'est pas vérifiée et ne sert pas à la récupération. Vos véhicules, lieux et réglages restent sur le téléphone et ne dépendent pas du profil.
+- **Ce que le profil ne fait pas** : il n'active aucun envoi de mesures. Il ne contient ni votre position, ni vos lieux, ni vos véhicules.
+- **Immatriculation** : si vous l'utilisez pour identifier votre véhicule, elle n'est ni enregistrée, ni journalisée, ni envoyée à la télémétrie. Aucun service d'identification par immatriculation n'est utilisé à ce jour.
+- **Compte** : pour Google Play, le profil comme l'inscription au programme de testeurs sont des comptes VoltNav. L'application reste entièrement utilisable sans.
+- **Où** : sur le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne. Les mesures de télémétrie sont gardées dans une base séparée, qui ne contient ni pseudo ni e-mail. <mark data-validate>À vérifier en production.</mark>
+- **Vous pouvez** voir et exporter ce que le serveur détient sur vous, modifier votre pseudo et votre e-mail, et supprimer votre profil (section 15).
 
-## 12. Mises à jour privées des versions de test (testeurs seulement)
+## 12. Télémétrie volontaire et programme de testeurs
 
-Les testeurs reçoivent les nouvelles versions de test par un service privé d'Hexoria (volt.hexoria.fr), et non par Google Play. Ce service **n'existe pas dans la version distribuée par Google Play** : l'écran, le code et l'autorisation d'installer des applications en sont absents, ce que vérifie un contrôle automatique à chaque compilation.
+Ce sont deux choix distincts du profil, et distincts entre eux. Vous pouvez partager des mesures avec ou sans profil. Le programme de testeurs se rejoint seulement sur invitation, pour recevoir des versions en avance et des missions d'essai.
 
-- **Identifiant individuel** : chaque testeur reçoit d'Hexoria un identifiant (un pseudonyme, pas son nom complet) et un mot de passe aléatoire, par un lien ou un QR code d'invitation remis en main propre ou par un canal privé. Le mot de passe est placé dans une partie du lien que le navigateur n'envoie jamais au serveur. L'application demande une seule confirmation, puis garde l'identifiant dans son stockage privé : le testeur n'a plus rien à saisir.
-- **Ce que garde le serveur** : l'identifiant et une empreinte irréversible du mot de passe (bcrypt), rien d'autre. Le mot de passe lui-même n'est conservé que sur le téléphone du testeur et dans le coffre chiffré d'Hexoria qui l'a créé.
-- **Ce que reçoit le serveur à chaque vérification** (environ deux fois par jour, et au téléchargement) : l'identifiant, l'adresse IP et le fichier demandé. Ces demandes ne sont pas journalisées ; seules les erreurs techniques le sont, comme pour le site (section 10). Le serveur ne reçoit ni la position, ni le modèle du téléphone, ni la liste des versions installées.
-- **Ce que garde l'application** : l'identifiant, le mot de passe, le canal choisi, la date de la dernière vérification et, le temps de l'installation, le fichier téléchargé. Ces données sont effacées en vidant les champs dans Réglages › Mises à jour ou en désinstallant l'application.
-- **Révocation** : Hexoria peut retirer un identifiant à tout moment ; l'accès est alors refusé dès la vérification suivante, sans effet sur l'application déjà installée ni sur vos données. Un testeur peut demander ce retrait à tout moment (section 15). Les identifiants sont retirés à la fin de la participation du testeur.
-- **Sécurité** : chaque version proposée est décrite dans une liste signée par une clé d'Hexoria ; l'application vérifie cette signature, l'empreinte du fichier et le certificat de l'application avant toute installation, et n'installe jamais rien sans l'accord du testeur ni pendant un guidage.
+**Ce que vous choisissez.** Quatre types de mesures, tous éteints au départ, choisis un par un :
+
+| Type | Ce qui est envoyé |
+|---|---|
+| Stabilité | Plantages et erreurs (erreur, pile d'appels, dernières lignes du journal), fluidité, mémoire, batterie du téléphone, modèle, version d'Android |
+| Navigation | Durée d'une recherche, nombre de caractères, rang du résultat choisi, nouveaux calculs d'itinéraire. **Jamais les mots tapés** |
+| Énergie | Trajets (distance, durée, vitesse, altitude), véhicule (identifiant tiré au sort, motorisation, carburant), consommation prévue et constatée, mesures OBD2. Aucune immatriculation |
+| Traces détaillées | La position pendant le guidage, précise. Les 500 premiers et derniers mètres de chaque trajet et les alentours de Domicile et Travail sont masqués avant l'envoi |
+
+Un cinquième partage, **« Trajets gardés pour les essais »**, demande un accord séparé et est éteint au départ. Il garde un résumé d'énergie de vos trajets, sans lieu, ni date, ni nom, mais relié à l'accès de votre téléphone (pseudonymisé, pas anonyme), pendant 12 mois au lieu de 30 jours, pour vérifier que les nouvelles versions de VoltNav ne dégradent pas les estimations. Il est supprimé quand vous retirez cet accord, quand vous supprimez la télémétrie ou votre compte. Il n'est jamais publié.
+
+Une position ne part qu'avec « Traces détaillées ». Ne sont jamais envoyés : vos lieux enregistrés, vos recherches, les adresses, les identifiants Bluetooth, le numéro d'identification du véhicule (VIN) ni l'immatriculation.
+
+**Signalements.** Vous pouvez écrire un signalement. Y joindre la position, la destination ou une capture d'écran est un choix séparé, case par case.
+
+**Pseudonymisation et fiche de suivi.** Les mesures sont rattachées à un identifiant de téléphone tiré au sort, pas à votre nom. Si vous avez un profil, elles sont rattachées à votre pseudo, ou au nom donné à l'inscription au programme : elles sont **pseudonymisées, pas anonymes**. Si vous l'acceptez dans le texte de consentement (version 2), l'équipe VoltNav peut ouvrir une fiche à votre nom de profil, avec vos véhicules, vos trajets (jour, distance, durée, énergie), les erreurs et la qualité de la recherche. Cette fiche ne contient ni carte ni position. Chaque ouverture d'une fiche est inscrite dans un journal gardé un an. Un accord donné sur un texte plus ancien n'ouvre pas de fiche : la question vous est reposée.
+
+**Positions.** Si vous choisissez « Traces détaillées », des positions sont bien envoyées au serveur et y restent 30 jours, même si elles n'apparaissent pas dans la fiche.
+
+**Rien ne part sans votre choix.** Créer un profil ou rejoindre le programme n'ouvre aucun droit d'envoi : le téléphone ne le demande qu'au moment où vous choisissez un premier type de mesures.
+
+**Arrêter.** Vous pouvez à tout moment décocher un type, ou tout arrêter, depuis l'application. Vous choisissez alors : arrêter seulement (ce qui est déjà parti est effacé sous 30 jours) ou arrêter et effacer tout de suite. VoltNav fonctionne exactement de la même façon ensuite.
+
+<mark data-validate>État : code écrit et testé, serveur non déployé, rien essayé sur un téléphone (22/12). Section à publier seulement une fois vérifiée.</mark>
+
+## 12 bis. Mises à jour privées (versions de test hors Google Play)
+
+Les versions de test installées hors de Google Play peuvent recevoir leurs mises à jour par un service privé d'Hexoria. **Ce service est absent des versions distribuées par Google Play**, qui se mettent à jour par Google Play.
+
+- Il utilise l'accès du téléphone décrit à la section 11. À chaque vérification (environ deux fois par jour), le serveur reçoit cet accès, l'adresse IP, le numéro de version installé et le fichier demandé. Ces demandes ne sont pas journalisées ; seules les erreurs techniques le sont.
+- Chaque version proposée est signée par Hexoria ; l'application vérifie la signature, l'empreinte du fichier et le certificat avant toute installation, et n'installe jamais rien sans votre accord ni pendant un guidage.
 
 ## 13. Durées de conservation
 
@@ -151,31 +186,44 @@ Les testeurs reçoivent les nouvelles versions de test par un service privé d'H
 |---|---|
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est gardé 14 jours (50 Mo au plus) et les relevés OBD2 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
-| Journaux d'erreur du serveur du site web | Environ 30 jours (rotation quotidienne, suppression automatique). |
-| Télémétrie de test et rapports de plantage envoyés par la télémétrie | 30 jours après leur réception (suppression automatique vérifiée toutes les heures), ou moins si le testeur les supprime. |
-| Identifiant d'appareil de télémétrie (un pseudonyme et l'empreinte du jeton) | Jusqu'à la fin de la participation du testeur ou sa demande de suppression. |
-| Identifiant de mises à jour privées (empreinte du mot de passe sur le serveur) | Jusqu'à la fin de la participation du testeur ou sa demande de retrait. |
-| Rapports techniques que vous envoyez à Hexoria (rapports de plantage, journaux, exports OBD2, retours de trajet) | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. |
-| Correspondance avec Hexoria (vos messages et nos réponses, sans les rapports techniques joints) | 3 ans après le dernier échange. |
+| Journaux d'erreur des serveurs d'Hexoria | <mark data-validate>Environ 30 jours (à vérifier en production)</mark> |
+| Profil (pseudo, e-mail, accès des téléphones) | Jusqu'à sa suppression. Un profil dont aucun téléphone ne s'est connecté depuis 12 mois perd son accès, puis est effacé 30 jours plus tard. <mark data-validate>À vérifier en production.</mark> |
+| Mesures de télémétrie volontaire | 30 jours après leur réception, ou moins si vous les effacez. |
+| Trajets gardés pour les essais (accord séparé) | 12 mois, ou jusqu'au retrait de l'accord. |
+| Déclaration d'âge (15 ans ou plus) | La date de la déclaration seulement, avec le profil ou l'accès. |
+| Signalements écrits | 12 mois. Captures jointes : 90 jours après la clôture du signalement. |
+| Copies de secours du serveur des profils | 14 jours. <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark> |
+| Journal des ouvertures de fiches de suivi | 1 an. |
+| Liste des suppressions (identifiants tirés au sort et dates, sans nom) | 60 jours. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître des données supprimées. |
+| Rapports que vous envoyez vous-même à Hexoria par e-mail | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. |
+| Correspondance avec Hexoria | 3 ans après le dernier échange. |
 
 ## 14. Destinataires et transferts hors de l'Union européenne
 
 Hexoria ne transmet vos données à personne. Les destinataires de la section 6 sont contactés directement par votre téléphone, chacun agissant comme responsable de ses propres traitements.
 
 - MET Norway est en Norvège, pays de l'Espace économique européen auquel le RGPD s'applique.
-- transport.data.gouv.fr et Bison Futé sont des services de l'État français.
+- transport.data.gouv.fr est un service de l'État français. Les infos trafic de Bison Futé (ministère chargé des transports) et les prix des carburants sont relayés par le serveur d'Hexoria, en Union européenne.
 - GitHub et Hugging Face, contactés seulement si vous téléchargez la voix VoltNav Natural, ont leurs serveurs aux États-Unis. Le seul élément qu'ils reçoivent est l'adresse IP, au moment d'un téléchargement que vous déclenchez. GitHub, Inc. est certifiée au cadre de protection des données UE–États-Unis (Data Privacy Framework). Hugging Face a son établissement européen en France (Hugging Face SAS, Paris) et ne mentionne pas ce cadre dans sa politique.
-- Les serveurs de téléchargement des cartes indiqués dans l'application sont situés aux Pays-Bas et au Royaume-Uni ; le Royaume-Uni bénéficie d'une décision d'adéquation de la Commission européenne.
+- Les cartes sont téléchargées depuis le serveur d'Hexoria (volt.hexoria.fr), hébergé par IONOS en Union européenne.
 
 ## 15. Vos droits
 
 Selon le RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, d'opposition, de limitation du traitement et de portabilité, et du droit de retirer votre consentement à tout moment quand il est la base du traitement.
 
-Comme Hexoria ne détient pas de données sur les utilisateurs de l'application publique, la plupart de ces droits s'exercent directement sur votre téléphone : effacer vos lieux, vos véhicules ou les données de l'application, exporter vos lieux, désactiver une fonction. Pour les données gardées par un service tiers (section 6), adressez-vous à ce service.
+Les données gardées sur votre téléphone se gèrent depuis l'application : effacer vos lieux, vos véhicules ou les données de l'application, exporter vos lieux, désactiver une fonction. Pour les données gardées par un service tiers (section 6), adressez-vous à ce service.
 
-Pour toute demande à Hexoria : contact (arobase) hexoria.fr ou par courrier à l'adresse de la section 1. Une réponse vous sera donnée dans un délai d'un mois.
+Pour ce qu'Hexoria détient, trois gestes distincts, depuis l'application ou sans elle :
 
-Pour demander la suppression de vos données (compte testeur, télémétrie de test, rapports ou messages envoyés), sans avoir besoin de l'application, suivez la procédure de la page [Supprimer vos données](/suppression-donnees).
+| Geste | Ce qui est effacé | Ce qui reste |
+|---|---|---|
+| **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements |
+| **Quitter le programme de testeurs** | Votre rôle de testeur et vos réponses aux missions | Votre profil, vos mesures choisies, vos signalements. Sans profil : tout est effacé |
+| **Supprimer le compte** | Profil, pseudo, e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) |
+
+Dans l'application : Réglages › Programme de testeurs (« Supprimer seulement ma télémétrie », « Quitter le programme de testeurs », « Supprimer mon profil et toutes mes données »), ou Réglages › Confidentialité › « Supprimer mes données ». <mark data-validate>Écrans pas encore essayés sur un téléphone.</mark> Sans l'application : la page [Supprimer vos données](/suppression-donnees).
+
+Pour toute demande à Hexoria, y compris l'accès à vos données ou leur suppression : contact@hexoria.fr, ou par courrier à l'adresse de la section 1. Une demande par e-mail doit venir de l'adresse enregistrée dans le profil, ou donner le code de récupération : **un pseudo seul ne suffit pas**, sinon n'importe qui pourrait effacer le profil d'un autre. Sans profil, la preuve est la clé gardée dans votre téléphone : la suppression se fait depuis l'application ; après une désinstallation, les mesures s'effacent à 30 jours et l'accès à 365 jours sans usage. Une réponse vous est donnée dans un délai d'un mois.
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes).
 
@@ -185,10 +233,10 @@ Toutes les connexions de l'application se font en HTTPS : la configuration rése
 
 ## 17. Mineurs
 
-VoltNav est une application d'aide à la conduite automobile. Elle ne s'adresse pas aux enfants et ne collecte sciemment aucune donnée les concernant.
+VoltNav est une application d'aide à la conduite automobile, destinée aux conducteurs. L'âge n'est pas demandé. Le profil et la télémétrie volontaire sont réservés aux personnes de 15 ans ou plus, qui le déclarent en cochant une case ; aucune date de naissance n'est demandée, seul le moment de la déclaration est gardé. La navigation sans compte reste ouverte à tous.
 
 ## 18. Modifications
 
 Cette politique sera mise à jour quand l'application ou ses services changent. La date de mise à jour figure en haut de la page. En cas de changement important, une information sera donnée dans l'application ou sur ce site.
 
-Dernière mise à jour : 19 décembre 2026.
+Dernière mise à jour : brouillon du 22 décembre 2026, non publié.

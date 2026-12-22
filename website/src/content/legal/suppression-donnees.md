@@ -1,58 +1,59 @@
 ---
 title: "Supprimer vos données"
-description: "Comment demander à Hexoria la suppression de vos données VoltNav (compte testeur, télémétrie de test, rapports envoyés), sans installer l'application."
+description: "Supprimer votre compte VoltNav, vos mesures de télémétrie ou quitter le programme de testeurs, depuis l'application ou sans elle."
 updated: 2026-12-22
 status: brouillon
 ---
 
 ## En bref
 
-- **Vous utilisez la version Google Play de VoltNav :** Hexoria ne détient aucune donnée sur vous. Tout est sur votre téléphone. Pour tout effacer, utilisez « Effacer les données » de VoltNav dans les réglages Android, ou désinstallez l'application.
-- **Vous êtes ou avez été testeur, ou vous avez écrit à Hexoria :** vous pouvez demander la suppression de tout ce qu'Hexoria garde sur vous. Vous n'avez pas besoin de l'application pour le faire. Il suffit d'écrire, comme expliqué ci-dessous.
-- Vous recevez une réponse dans un délai d'un mois au plus. Les données sont supprimées dès que la demande est traitée.
+- **Vous n'avez ni profil ni partage de mesures :** Hexoria ne détient aucune donnée sur vous. Tout est sur votre téléphone. Pour tout effacer, utilisez « Effacer les données » de VoltNav dans les réglages Android, ou désinstallez l'application.
+- **Vous avez un profil, partagez des mesures ou êtes testeur :** trois gestes distincts, décrits ci-dessous, depuis l'application ou sans elle.
+- Les données gardées par Hexoria sont **pseudonymisées, pas anonymes** : elles peuvent être reliées à votre profil.
+- Demandes sans l'application : **contact@hexoria.fr**. Réponse sous un mois au plus.
 
-## 1. Ce que Hexoria peut détenir sur vous
+## 1. Trois gestes, trois effets
 
-- **Version Google Play.** Aucune donnée. L'application n'envoie à Hexoria ni compte, ni télémétrie, ni rapport de plantage.
-- **Testeur ayant activé la télémétrie de test.** Les mesures de trajet, les positions arrondies à environ 1 km et les rapports de plantage envoyés par votre téléphone, rattachés à un identifiant d'appareil et non à votre nom. Ils sont supprimés automatiquement 30 jours après leur réception.
-- **Testeur.** Votre identifiant de testeur (un pseudonyme) et l'empreinte de son mot de passe, qui servent aux mises à jour privées. Ils sont gardés jusqu'à la fin de votre participation ou jusqu'à votre demande.
-- **Vous avez écrit à Hexoria ou envoyé un rapport.** Vos messages, nos réponses et les fichiers que vous avez joints (rapports de plantage, journaux, exports OBD2, retours de trajet). Les fichiers joints sont supprimés dès que le défaut est corrigé, au plus tard 12 mois après leur réception. Les messages sont gardés 3 ans après le dernier échange.
+| Geste | Ce qui est effacé | Ce qui reste | Dans l'application |
+|---|---|---|---|
+| **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements | Réglages › Programme de testeurs › « Supprimer seulement ma télémétrie », ou Réglages › Confidentialité › « Supprimer mes données » › « Télémétrie seule » |
+| **Quitter le programme de testeurs** | Votre rôle de testeur, vos réponses aux missions | Votre profil, vos signalements envoyés, les partages que vous avez choisis | Réglages › Programme de testeurs › « Quitter le programme de testeurs » (avec un profil seulement) |
+| **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) | Réglages › Programme de testeurs › « Supprimer mon profil et toutes mes données », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
 
-Le site volt.hexoria.fr ne dépose aucun cookie et ne garde aucun journal des visites (voir la [politique de confidentialité](/confidentialite)).
+Sans profil, il n'y a qu'un geste : « Quitter le test et tout effacer », qui efface tout ce que le serveur détient pour ce téléphone.
 
-## 2. Demander la suppression, sans l'application
+<mark data-validate>Écrans écrits et testés sur ordinateur, pas encore essayés sur un téléphone (22/12).</mark>
 
-Écrivez à Hexoria par l'un de ces moyens :
+Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, réglages, véhicules et cartes restent sur votre téléphone.
 
-- **Par e-mail** : contact (arobase) hexoria.fr, avec pour objet « Suppression de mes données VoltNav ».
-- **Si vous êtes testeur**, vous pouvez aussi répondre au message par lequel vous avez reçu votre invitation.
-- **Par courrier** : Hexoria, Suppression des données VoltNav, 6 rue Principale, 80150 Boufflers, France.
+**Arrêter de partager n'est pas supprimer.** Décocher un type de mesures arrête l'envoi. Vous choisissez alors : ce qui est déjà parti est effacé sous 30 jours, ou tout de suite.
 
-Indiquez dans votre demande :
+## 2. Sans l'application
 
-1. Ce que vous voulez supprimer : tout, ou seulement une partie (par exemple la télémétrie de test, en restant testeur).
-2. De quoi vous retrouver : votre identifiant de testeur si vous le connaissez, sinon l'adresse ou le nom sous lequel vous avez été invité, ou l'adresse depuis laquelle vous avez écrit.
+Écrivez à **contact@hexoria.fr**, avec pour objet « Suppression de mes données VoltNav », ou par courrier : Hexoria, Suppression des données VoltNav, 6 rue Principale, 80150 Boufflers, France.
 
-Ne joignez aucune pièce d'identité. Si un doute existe sur l'auteur de la demande, Hexoria vous demandera seulement de confirmer depuis l'adresse ou le canal par lequel vous avez reçu votre invitation ou écrit la première fois.
+Indiquez le geste voulu (supprimer la télémétrie, quitter le programme, supprimer le compte), et **de quoi prouver que le profil est le vôtre** :
 
-## 3. Ce qui est supprimé, et quand
+- écrire depuis l'adresse e-mail enregistrée dans le profil ;
+- ou donner votre code de récupération.
 
-Quand la demande est traitée, Hexoria :
+**Un pseudo seul ne suffit pas** : sinon n'importe qui pourrait faire effacer le profil d'un autre. Ne joignez aucune pièce d'identité.
 
-- supprime toute la télémétrie de test et tous les rapports de plantage envoyés par vos téléphones ;
-- retire votre identifiant de testeur : les mises à jour privées s'arrêtent, mais l'application déjà installée continue de fonctionner, avec les données gardées sur votre téléphone ;
-- supprime vos messages et les fichiers que vous avez envoyés.
+**Si vous partagez des mesures sans profil**, la seule preuve que l'accès est le vôtre est la clé gardée dans votre téléphone : supprimez vos données depuis l'application. Par e-mail, Hexoria ne peut pas relier une personne à ces mesures, qui ne portent aucun nom. Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone 365 jours après sa dernière utilisation.
 
-Vous recevez une confirmation de la suppression. <mark data-validate>Les copies de sauvegarde du serveur sont effacées au plus tard 14 jours après la suppression.</mark>
+Vous recevez une confirmation quand la suppression est faite.
 
-**Ce qui est gardé :** votre demande de suppression et notre réponse, pour prouver que la demande a été traitée. Elles sont gardées 3 ans, comme le reste de la correspondance, puis supprimées.
+## 3. Ce qui reste après une suppression, et pourquoi
 
-## 4. Depuis l'application, si vous êtes testeur
+- **La liste des suppressions**, 60 jours : des identifiants tirés au sort et des dates, sans nom. Elle est rejouée à chaque démarrage du serveur, pour qu'une restauration de copie de secours ne fasse pas réapparaître vos données.
+- **Les copies de secours**, 14 jours au plus. <mark data-validate>Durée des instantanés de disque IONOS à relever.</mark>
+- **Votre demande et notre réponse**, si vous avez écrit : 3 ans, comme le reste de la correspondance, pour prouver que la demande a été traitée.
 
-Si vous avez encore l'application de test, vous pouvez aussi supprimer vous-même, à tout moment, la télémétrie envoyée par votre téléphone, depuis l'écran de télémétrie de test. La suppression est immédiate sur le serveur.
+## 4. Autres données
 
-Les données gardées sur votre téléphone (lieux, véhicules, historiques, relevés OBD2) ne sont jamais envoyées à Hexoria. Vous les effacez depuis l'application, avec « Effacer les données » dans les réglages Android, ou en désinstallant l'application.
+- **Android vitals** : si vous avez accepté dans Android de partager l'usage et les diagnostics, Google Play transmet à Hexoria des statistiques techniques sans votre identité. Ce réglage se change dans Android, pas dans VoltNav.
+- **Services tiers** (météo, bornes, cartes) : ils ne reçoivent pas votre profil. Voir la section 6 de la [politique de confidentialité](/confidentialite).
 
 ## 5. Si vous n'êtes pas satisfait de la réponse
 
-Vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes). Vos autres droits (accès, rectification, opposition, portabilité) sont décrits dans la section « Vos droits » de la [politique de confidentialité](/confidentialite).
+Vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes). Vos autres droits (accès, export, rectification, opposition) sont décrits dans la section « Vos droits » de la [politique de confidentialité](/confidentialite).

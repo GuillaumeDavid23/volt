@@ -32,6 +32,8 @@ public:
   void SetPointCheckCallback(PointCheckCallback const & pointCallback);
 
   void SetTimeout(uint32_t timeoutSec);
+  /// VoltNav: an absolute deadline (sub-second budgets, a batch deadline shared by several searches).
+  void SetDeadline(std::chrono::steady_clock::time_point t) { m_cancellable.SetDeadline(t); }
 
   base::Cancellable const & GetCancellable() const { return m_cancellable; }
   void Reset() { return m_cancellable.Reset(); }

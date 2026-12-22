@@ -34,9 +34,9 @@ struct AccessParams
   double m_aroundM = 2000.0;
   /// Stations further than this (straight line) from the route point are not routed.
   double m_maxLegM = 5000.0;
-  /// Per query: a leg still running then is cancelled (result Timeout).
+  /// Per leg (to the station, then back): a leg still running then is cancelled (result Timeout).
   double m_queryTimeoutS = 2.0;
-  /// For the whole batch: queries not started by then are answered Timeout.
+  /// For the whole batch: no leg runs past it; queries not finished by then are answered Timeout.
   std::chrono::steady_clock::time_point m_deadline = std::chrono::steady_clock::time_point::max();
 };
 

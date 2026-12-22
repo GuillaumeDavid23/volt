@@ -211,7 +211,10 @@ Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 - 🟡 Numéros de maison retirés de la carte, sauf dans la rue de destination à l'approche d'une adresse précise (images de rendu PC)
 - 🟡 Contenu de la carte selon la vitesse, le type de route, la proximité de la destination et la motorisation (tests C++, images de rendu PC)
 - 🟡 Événements routiers sur la carte : confirmés, non confirmés, prévus, périmés (tests C++, images de rendu PC ; JNI jamais compilé ni essayé sur téléphone)
-- 🟡 Style de conduite allégé ; trois variantes jour et nuit : Clarté (choisie par Guillaume le 22/12), Graphite et Nature gardées dans le script
+- 🟡 Trois thèmes de carte sélectionnables, jour et nuit : Clarté (par défaut, choisie par Guillaume le 22/12), Graphite et Nature ([MAP_THEMES.md](MAP_THEMES.md)) ; réglage sur le téléphone (tests JVM et C++, images de rendu PC), à ajouter dans Android Auto et iOS par leurs chantiers
+- 🟡 Itinéraire toujours dessiné au-dessus des bâtiments, qui sont plus bas et plus pâles autour d'un itinéraire (images de rendu PC)
+- 🟡 Caméra : zoom selon la vitesse et la prochaine manœuvre, inclinaison conservée sur autoroute (tests C++ ; jamais essayé sur téléphone)
+- 🟡 Pictogrammes VoltNav par famille de lieux, couleurs du trafic séparées de celles des routes
 - 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes

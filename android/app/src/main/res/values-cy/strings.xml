@@ -547,7 +547,7 @@
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Mewngofnodwch i OpenStreetMap i uwchlwytho\'ch holl olygiadau map yn awtomatig. Dysgwch fwy <a href="https://github.com/organicmaps/organicmaps/issues/6144">yma</a>.</string>
     <string name="dialog_error_storage_title">Problem mynediad i\'r storfa</string>
-    <string name="dialog_error_storage_message">Nid yw\'r storfa allanol yn hygyrch. Efallai fod y cerdyn SD wedi\'i dynnu neu ei ddifrodi, neu fod y system ffeiliau\'n caniatáu darllen yn unig. Gwiriwch eich cerdyn SD neu cysylltwch â ni yn contact\@volt.hexoria.fr</string>
+    <string name="dialog_error_storage_message">Nid yw\'r storfa allanol yn hygyrch. Efallai fod y cerdyn SD wedi\'i dynnu neu ei ddifrodi, neu fod y system ffeiliau\'n caniatáu darllen yn unig. Gwiriwch eich cerdyn SD neu cysylltwch â ni yn contact\@hexoria.fr</string>
     <string name="setting_emulate_bad_storage">Efelychu storfa wael</string>
     <string name="error_enter_correct_name">Rhowch enw cywir</string>
     <string name="bookmark_lists">Rhestrau</string>

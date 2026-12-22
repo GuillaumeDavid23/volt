@@ -409,3 +409,14 @@ Extensions possibles à terme : pauses café, toilettes, repos, animaux, bébé,
 - ⬜ Pause repas facultative (tous véhicules)
 - ⬜ Pause repas combinée à la recharge (électrique)
 - ⬜ Autres types de pauses
+
+## Alpha 5.1 : programme de testeurs privés (prototype sur branche)
+
+Demandé par Guillaume le 22/12/2026, en parallèle de l'Alpha 5. Description et mise en service : [`TESTERS.md`](TESTERS.md).
+
+| Point | État |
+|---|---|
+| Serveur des testeurs, back-office, niveaux de partage dans la télémétrie | développés, tests automatiques ; **non déployés** |
+| Inscription, partages, signalements, missions, versions retenues dans l'application | développés, tests JVM et captures Robolectric ; **non essayés sur téléphone, en voiture ni dans Android Auto** |
+| Pages du programme et de l'invitation | développées ; **non publiées**, texte de confidentialité à valider |
+| Bascule K1 et conservation des données entre versions | **à faire avant toute invitation** |

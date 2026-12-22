@@ -41,7 +41,7 @@ Proposition : une seule règle, celle des cartes, tenue par Maps. Les packs suiv
 ## 6. Compatibilité Android et iPhone
 
 - Formats neutres : SQLite, gzip, manifeste JSON et SHA-256. Aucune dépendance à Android.
-- **Point bloquant pour iOS.** Les packs utilisent FTS5 avec `contentless_delete=1` (SQLite ≥ 3.43) et le tokenizer `trigram` (≥ 3.34). Sur Android, le moteur embarque `3party/sqlite`, en version 3.55.0 avec FTS5. Or ce fichier n'est dans aucun projet Xcode. Si l'iPhone se sert du SQLite du système, sa version dépend de celle d'iOS, et les packs risquent de ne pas s'ouvrir. Recommandation : ajouter `3party/sqlite` au projet Xcode avec les mêmes options (SQLITE_ENABLE_FTS5…), pour avoir la même version sur les deux plateformes.
+- **Point pour iOS (traité dans la PR 78 du fil iPhone, pas encore compilé sur macOS).** Les packs utilisent FTS5 avec `contentless_delete=1` (SQLite ≥ 3.43) et le tokenizer `trigram` (≥ 3.34). Sur Android, le moteur embarque `3party/sqlite`, en version 3.55.0 avec FTS5. Or ce fichier n'est dans aucun projet Xcode. Si l'iPhone se sert du SQLite du système, sa version dépend de celle d'iOS, et les packs risquent de ne pas s'ouvrir. Recommandation : ajouter `3party/sqlite` au projet Xcode avec les mêmes options (SQLITE_ENABLE_FTS5…), pour avoir la même version sur les deux plateformes.
 - Le SQLite embarqué n'a pas R*Tree. La table `geo` des packs ne doit donc être lue sur aucune des deux plateformes, et elle ne l'est pas aujourd'hui.
 
 ## 7. Mesurer la qualité des recherches à partir des retours des testeurs

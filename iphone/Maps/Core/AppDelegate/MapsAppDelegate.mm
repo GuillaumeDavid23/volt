@@ -196,9 +196,6 @@ using namespace osm_auth_ios;
   LOG(LINFO, ("applicationDidEnterBackground - begin"));
   [DeepLinkHandler.shared reset];
 
-  auto tasks = @[[[MWMBackgroundEditsUpload alloc] init]];
-  [self runBackgroundTasks:tasks completionHandler:nil];
-
   [MWMRouter saveRouteIfNeeded];
   LOG(LINFO, ("applicationDidEnterBackground - end"));
 }

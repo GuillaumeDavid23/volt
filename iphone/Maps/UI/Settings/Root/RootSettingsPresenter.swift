@@ -92,8 +92,7 @@ final class RootSettingsPresenter {
 
   private func buildSections(from state: RootSettingsState) -> [RootSettingsSectionViewModel] {
     [
-      SettingsSectionViewModel(section: .profile,
-                               items: [profileItem(state)]),
+      // VoltNav: no OpenStreetMap account, there is no editor.
       SettingsSectionViewModel(section: .general,
                                items: generalItems(state)),
       SettingsSectionViewModel(section: .map,
@@ -105,12 +104,6 @@ final class RootSettingsPresenter {
       SettingsSectionViewModel(section: .privacy,
                                items: privacyItems(state)),
     ]
-  }
-
-  private func profileItem(_ state: RootSettingsState) -> RootSettingsItemViewModel {
-    SettingsItemViewModel(setting: .profile,
-                          detail: state.osmUserName,
-                          kind: .link)
   }
 
   private func generalItems(_ state: RootSettingsState) -> [RootSettingsItemViewModel] {

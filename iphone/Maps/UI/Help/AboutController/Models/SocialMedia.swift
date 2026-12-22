@@ -13,12 +13,15 @@ enum SocialMedia: CaseIterable {
   case threads
   case bluesky
 
+  // VoltNav: the accounts of Organic Maps are not ours. Its credit stays in the copyright page.
+  static let allCases: [SocialMedia] = [.github, .organicMapsEmail]
+
   var link: String {
     switch self {
     case .telegram:
       return L("telegram_url")
     case .github:
-      return "https://github.com/organicmaps/organicmaps/"
+      return "https://github.com/GuillaumeDavid23/volt/"
     case .linkedin:
       return "https://www.linkedin.com/company/organic-maps/"
     case .organicMapsEmail:

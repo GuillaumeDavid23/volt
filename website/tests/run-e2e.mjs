@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const pw = require('@playwright/test');
 const engine = process.env.BROWSER ?? 'chromium';
 
-const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales', '/404'];
+const ROUTES = ['/', '/fonctionnalites', '/compatibilite', '/assistance', '/versions', '/confidentialite', '/cgu', '/mentions-legales', '/testeurs', '/invitation', '/testeurs-confidentialite', '/404'];
 const VIEWPORTS = [[360, 800], [390, 844], [412, 915], [768, 1024], [1366, 768], [1440, 900], [1920, 1080], [3440, 1440]];
 const shots = process.env.SHOTS_DIR;
 

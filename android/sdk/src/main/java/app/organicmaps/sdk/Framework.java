@@ -338,6 +338,18 @@ public class Framework
   public static native double[] nativeGetRouteEnergyProfile();
 
   /**
+   * Volt (Alpha 6): adds a stop while driving. Guidance follows the present route until the one through the stop is
+   * ready (a normal route-built event), and keeps it when there is none. Main thread.
+   * @param position place of the stop among the intermediate points still ahead
+   * @return false when it cannot even be tried
+   */
+  public static native boolean nativeVoltAddStopWhileFollowing(@NonNull String title, @NonNull String subtitle,
+                                                               double lat, double lon, int position);
+
+  /** Outcome of the last {@link #nativeVoltAddStopWhileFollowing}: 0 none, 1 building, 2 added, 3 failed. */
+  public static native int nativeVoltStopStatus();
+
+  /**
    * Volt (planner D1): asks the real road access from the active car route to charging stations given as flat
    * [lat, lon, routeM, ...]; the batch stops after budgetS. Main thread. Returns a request id, 0 without a car route.
    */
@@ -367,6 +379,16 @@ public class Framework
   // Volt: energy profile of the ordinal-th variant listed by nativeGetRouteVariants, null when out of range.
   @Nullable
   public static native double[] nativeGetRouteVariantEnergyProfile(int ordinal);
+
+  /**
+   * VoltNav: [kind, inCity] per point of {@link #nativeGetRouteEnergyProfile} (same order and length). kind is
+   * routing::volt::RoadKind (0 unknown, 1 motorway, 2 trunk, 3 primary, 4 secondary, 5 tertiary, 6 minor, 7 service,
+   * 8 other); inCity is 1 for a road the map marks as in a city or town. Main thread.
+   */
+  public static native int[] nativeGetRouteRoadProfile();
+
+  /** VoltNav: as {@link #nativeGetRouteRoadProfile}, for the variant of {@link #nativeGetRouteVariantEnergyProfile}. */
+  public static native int[] nativeGetRouteVariantRoadProfile(int ordinal);
 
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);

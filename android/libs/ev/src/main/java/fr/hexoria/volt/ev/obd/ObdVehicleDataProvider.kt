@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
+import fr.hexoria.volt.ev.GivenHealth
 import fr.hexoria.volt.ev.TelemetrySource
 import java.io.IOException
 import java.util.Locale
@@ -194,6 +195,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     @Volatile
     var stats = ObdStats()
         private set
+
+    @Volatile
+    var givenHealth: GivenHealth = GivenHealth()
 
     /**
      * Set when the driver confirmed in the OBD lab that this profile's battery level matches the dashboard.
@@ -814,7 +818,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
                 else -> DataTrust.APPROVED_BY_DRIVER
             },
             vehicleId = profile.vehicleId,
-        )
+            packTempReadingC = readingsMap[Signal.BATTERY_TEMP_AVG]
+                ?.takeIf { soc.timestampMs - it.timestampMs < PACK_TEMP_MAX_AGE_MS }?.value,
+        ).let(givenHealth::on)
     }
 
     private var jumpCandidate: Double? = null
@@ -883,6 +889,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         const val MIN_WAIT_MS = 200L
         const val MAX_CONSECUTIVE_FAILURES = 5
         private const val FRESH_IN_CYCLE_MS = 90_000L
+
+        /** A pack changes by a degree in several minutes, and is read less often than the level. */
+        private const val PACK_TEMP_MAX_AGE_MS = 10 * 60_000L
 
         /** A plausible answer this recent means the car is on: a silent request then says the car lacks it. */
         private const val AWAKE_WINDOW_MS = 2 * 60_000L

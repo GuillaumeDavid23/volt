@@ -1629,6 +1629,48 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantE
   return nullptr;
 }
 
+// Volt: flat [kind, inCity] per point of the energy profile (same order and length), for the energy models.
+// kind is routing::volt::RoadKind; inCity is 1 for a road of the mwm city_roads section. Main thread.
+static jintArray ToRoadProfile(JNIEnv * env, routing::Route const & route)
+{
+  auto const profile =
+      routing::volt::GetRouteEnergyProfile(route, routing::volt::MakeRoadInfoFn(frm()->GetDataSource()));
+  std::vector<jint> values;
+  values.reserve(profile.size() * 2);
+  for (auto const & p : profile)
+    values.insert(values.end(), {static_cast<jint>(p.m_road.m_kind), p.m_road.m_inCity ? 1 : 0});
+  jintArray array = env->NewIntArray(static_cast<jsize>(values.size()));
+  CHECK(array, ());
+  env->SetIntArrayRegion(array, 0, static_cast<jsize>(values.size()), values.data());
+  return array;
+}
+
+JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteRoadProfile(JNIEnv * env, jclass)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  if (!session.IsRouteValid())
+    return nullptr;
+  return ToRoadProfile(env, *session.GetRoute());
+}
+
+JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetRouteVariantRoadProfile(JNIEnv * env, jclass,
+                                                                                        jint ordinal)
+{
+  auto const & session = frm()->GetRoutingManager().RoutingSession();
+  auto const result = session.GetLastResult();
+  if (!session.IsRouteValid() || !result || !result->IsValid())
+    return nullptr;
+  jint valid = 0;
+  for (auto const & base : result->m_routes)
+  {
+    if (!base.IsValid())
+      continue;
+    if (valid++ == ordinal)
+      return ToRoadProfile(env, routing::Route(base));
+  }
+  return nullptr;
+}
+
 // Volt: makes the |ordinal|-th valid variant of the latest result the active route, as a tap on its line does.
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSelectRouteVariant(JNIEnv *, jclass, jint ordinal)
 {
@@ -1796,6 +1838,22 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeAddRoutePoint(JNIEnv
 
   bool const optimize = allowOptimization && routing::RoutingOptions::LoadRouteOptimizationFromSettings();
   return frm()->GetRoutingManager().AddRoutePoint(std::move(data), optimize);
+}
+
+// Volt (Alpha 6): a stop added while driving, the guidance going on meanwhile.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeVoltAddStopWhileFollowing(JNIEnv * env, jclass,
+                                                                                      jstring title, jstring subtitle,
+                                                                                      jdouble lat, jdouble lon,
+                                                                                      jint position)
+{
+  return frm()->GetRoutingManager().AddVoltStopWhileFollowing(
+      MakeRouteMarkData(env, title, subtitle, RouteMarkType::Intermediate, false /* isMyPosition */, lat, lon),
+      static_cast<size_t>(position));
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeVoltStopStatus(JNIEnv *, jclass)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().GetVoltStopStatus());
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeContinueRouteToPoint(JNIEnv * env, jclass, jstring title,

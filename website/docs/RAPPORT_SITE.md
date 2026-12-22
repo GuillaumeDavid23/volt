@@ -73,7 +73,7 @@ Aucune ressource de ces sites n'est utilisée.
 
 ## Second passage (18/12/2026, soir)
 
-Décisions de Guillaume (18h31 UTC) : site dans `website/` avec une CI/CD indépendante, démonstrateur public au départ d'Amiens (Boufflers réservé aux essais internes), adresse proposée `contact@volt.hexoria.fr` (pas encore opérationnelle).
+Décisions de Guillaume (18h31 UTC) : site dans `website/` avec une CI/CD indépendante, démonstrateur public au départ d'Amiens (Boufflers réservé aux essais internes), adresse de contact `contact@hexoria.fr` depuis le 22/12.
 
 - **Démonstrateur** : 7 trajets au départ de la gare d'Amiens (quotidien : Abbeville, Beauvais ; week-end : Saint-Valery-sur-Somme, Lille, Paris ; vacances : Royan, Annecy), moteur `1a628482`, 420 résultats dont 413 calculés et 7 indisponibles avec la raison du moteur. Le visiteur choisit un type de trajet puis une destination. Détail : `DEMO_PIPELINE.md`, `src/data/demo/SCHEMA.md`.
 - **Kona** : valeurs de classe dans le moteur, écarts chiffrés dans `KONA_PARAMETRES.md` ; chaque résultat Kona porte « paramètres génériques ».

@@ -70,7 +70,9 @@ object VoltRouteChanges {
             RouteStop(it.mLat, it.mLon, intermediate = it.mPointType == RouteMarkType.Intermediate)
         }
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) }
-        val kwh = corridor?.let { VoltVehicle.estimator.routeKwh(it.segments) }
+        // Energy is told in kWh: nothing to say for a vehicle that burns fuel.
+        val electric = appContext?.let { VoltGarage.selected(it) }?.powertrain?.burnsFuel != true
+        val kwh = corridor?.takeIf { electric }?.let { VoltVehicle.estimator.routeKwh(it.segments) }
         return RouteSnapshot(stops, summary[0], summary[1], summary[2], kwh)
     }
 

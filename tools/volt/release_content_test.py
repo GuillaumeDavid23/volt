@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Tests of release_content.py on small packages made here. Run: python3 tools/volt/release_content_test.py"""
+
+import hashlib
+import io
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+import release_content as rc
+
+PAGE = b" ".join(rc.CREDITS) + b" ICU Noto minizip"
+ROOTS = {"aab": "base/assets/", "apk": "assets/", "ipa": "Payload/VoltNav.app/"}
+MACH_O = b"\xcf\xfa\xed\xfe"
+
+
+def package(kind, files=(), page=PAGE):
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w") as z:
+        z.writestr(ROOTS[kind] + "categories.txt", "x")
+        if page is not None:
+            z.writestr(ROOTS[kind] + "copyright.html", page)
+        for name, content in files:
+            z.writestr(name, content)
+    return zipfile.ZipFile(raw)
+
+
+class ReleaseContent(unittest.TestCase):
+    def refused(self, text, z, **kw):
+        wrong = rc.problems(z, **kw)
+        self.assertEqual(1, len(wrong), wrong)
+        self.assertIn(text, wrong[0])
+
+    def test_same_rules_on_the_two_systems(self):
+        ours = rc.origins("# comment\nWorld.mwm\t%s\tVoltNav\tODbL\t-" % hashlib.sha256(b"ours").hexdigest())
+        for kind, root in ROOTS.items():
+            self.assertEqual([], rc.problems(package(kind, [(root + "drules_default.bin", b"x"), (root + "icudt78l.dat", b"x")])))
+            self.refused("World.mwm: origin", package(kind, [(root + "World.mwm", b"theirs")]))
+            self.refused("06_code2000.ttf: origin", package(kind, [(root + "fonts/06_code2000.ttf", b"x")]))
+            self.assertEqual([], rc.problems(package(kind, [(root + "World.mwm", b"ours")]), ours))
+            self.refused("not the file recorded", package(kind, [(root + "World.mwm", b"theirs")]), allowed=ours)
+
+    def test_credits_are_required(self):
+        self.refused("no copyright.html", package("ipa", page=None))
+        self.refused("ODbL", package("aab", page=PAGE.replace(b"ODbL", b"")))
+        noto = [("assets/fonts/00_NotoSansThai-Regular.ttf", b"x")]
+        self.refused("mention Noto", package("apk", noto, PAGE.replace(b"Noto", b"")))
+        self.assertEqual([], rc.problems(package("apk", noto)))
+
+    def test_servers_of_organic_maps(self):
+        app = ROOTS["ipa"] + "VoltNav"
+        self.refused("calls meta.omaps.app", package("ipa", [(app, MACH_O + b"https://meta.omaps.app/")]))
+        self.refused("calls 162.55.100.169", package("apk", [("lib/arm64-v8a/liborganicmaps.so", b"http://162.55.100.169/")]))
+        self.refused("calls cdn-us1.organicmaps.app", package("aab", [("base/dex/classes.dex", b"https://cdn-us1.organicmaps.app/")]))
+        self.assertEqual([], rc.problems(package("ipa", [(app, MACH_O + b"https://organicmaps.app/")])))
+        self.assertEqual([], rc.problems(package("aab", [("BUNDLE-METADATA/x/liborganicmaps.so", b"meta.omaps.app")])))
+
+    def test_every_ios_framework_and_extension_has_an_origin(self):
+        root = ROOTS["ipa"] + "Frameworks/"
+        known = [(root + "minizip.framework/minizip", MACH_O), (root + "minizip.framework/Info.plist", b"")]
+        self.assertEqual([], rc.problems(package("ipa", known)))
+        self.refused("Frameworks/Tracker.framework: origin", package("ipa", [(root + "Tracker.framework/Tracker", MACH_O)]))
+
+    def test_an_app_folder_and_an_unknown_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp, "VoltNav.app")
+            app.mkdir()
+            (app / "copyright.html").write_bytes(PAGE)
+            self.assertEqual([], rc.problems(rc.Folder(app)))
+            (app / "World.mwm").write_bytes(b"theirs")
+            self.refused("World.mwm: origin", rc.Folder(app))
+        raw = io.BytesIO()
+        zipfile.ZipFile(raw, "w").close()
+        self.refused("neither", zipfile.ZipFile(raw))
+
+    def test_the_real_page_credits_what_the_list_asks_for(self):
+        page = Path(__file__).resolve().parents[2].joinpath("data/copyright.html").read_bytes()
+        for words in [*rc.CREDITS, *(r[2].encode() for r in rc.origins() if r[2] != "-")]:
+            self.assertIn(words, page)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,5 +1,6 @@
 package fr.hexoria.volt.ev.garage
 
+import fr.hexoria.volt.ev.ChargingCurve
 import fr.hexoria.volt.ev.Connector
 import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.routing.MiniJson
@@ -28,9 +29,27 @@ data class CatalogEntry(
     val massKg: Double?,
     val heightMm: Double?,
     val source: String,
+    /** Last year the source lists it, [year] being the first; null when it knows one year only. */
+    val yearTo: Int? = null,
+    /** [liters100km] was measured on the NEDC cycle, before WLTP: lower than what WLTP would say. */
+    val nedc: Boolean = false,
+    /** Mean consumption published for the car, when the source has no WLTP range. */
+    val meanWhKm: Double? = null,
+    val connectors: Set<Connector> = emptySet(),
+    val dcCurve: ChargingCurve? = null,
+    /** The source says the car has no fast charging socket, which is not the same as an unknown power. */
+    val noDc: Boolean = false,
 ) {
-    /** Name shown in lists and given to the garage vehicle: "Peugeot e-208 (2023)". */
-    val title: String get() = "$make $model" + (year?.let { " ($it)" } ?: "")
+    /** Name shown in lists and given to the garage vehicle: "Peugeot e-208 (2023)", "Renault Clio (2013-2015)". */
+    val title: String get() = "$make $model" + (year?.let { " ($it${lastYear(it)})" } ?: "")
+
+    private fun lastYear(first: Int) = yearTo?.takeIf { it != first }?.let { "-$it" }.orEmpty()
+
+    /** Years between [wanted] and those the source lists, 0 when it is one of them; null when it gives no year. */
+    fun yearsFrom(wanted: Int): Int? = year?.let { first ->
+        val last = yearTo ?: first
+        maxOf(first - wanted, wanted - last, 0)
+    }
 }
 
 /** A search hit: a VoltNav profile with a known charging curve, or an open-catalogue entry. */
@@ -118,8 +137,21 @@ class VehicleCatalog(
                 massKg = d("massKg"),
                 heightMm = d("heightMm"),
                 source = m["source"] as? String ?: "?",
+                yearTo = d("yearTo")?.toInt(),
+                nedc = m["cycle"] == "NEDC",
+                meanWhKm = d("meanWhKm"),
+                connectors = (m["connectors"] as? List<*>).orEmpty().map { Connector.valueOf(it as String) }.toSet(),
+                dcCurve = (m["dcCurve"] as? List<*>)?.let(::curve),
+                noDc = m["noDc"] == true,
             )
         }
+
+        private fun curve(points: List<*>) = ChargingCurve(
+            points.map { p ->
+                val (soc, kw) = (p as List<*>).map { it as Double }
+                soc to kw
+            },
+        )
 
         /** Lower case, no accents, every non-alphanumeric run turned into one space. */
         @JvmStatic
@@ -131,33 +163,33 @@ class VehicleCatalog(
 
         /**
          * Garage vehicle prefilled from [entry]. Catalogue figures are [Provenance.PROVIDER] with the source cited;
-         * the consumption (from the WLTP range) and the charging curve (from the peak power) are estimates.
+         * the consumption (from the WLTP range) and the charging curve (from the peak power) are estimates. [year] is
+         * the one the driver chose, which the source may not list.
          */
         @JvmStatic
-        fun toVehicle(entry: CatalogEntry, id: String): GarageVehicle {
-            val source = when (entry.source) {
-                "openev" -> "OpenEV Data, ${entry.id.removePrefix("openev:")}"
-                "ademe" -> "ADEME Car Labelling"
-                else -> entry.source
-            }
+        @JvmOverloads
+        fun toVehicle(entry: CatalogEntry, id: String, year: Int? = null): GarageVehicle {
+            val source = sourceName(entry)
             fun <T : Any> provider(value: T) = Sourced(value, Provenance.PROVIDER, source)
             val battery = if (entry.powertrain.hasBattery) batteryOf(entry, source) else null
             val fuel = if (entry.powertrain.burnsFuel) {
                 FuelSpec(
                     fuel = entry.fuel ?: FuelType.SP95_E10,
-                    consumptionL100km = entry.liters100km?.let(::provider),
+                    consumptionL100km = entry.liters100km?.let {
+                        if (entry.nedc) fromNedc(it, entry, source) else provider(it)
+                    },
                 )
             } else {
                 null
             }
             return GarageVehicle(
                 id = id,
-                name = entry.title,
+                name = if (year == null) entry.title else "${entry.make} ${entry.model} ($year)",
                 powertrain = entry.powertrain,
                 kind = entry.kind,
                 make = entry.make,
                 model = entry.model,
-                year = entry.year,
+                year = year ?: entry.year,
                 variant = entry.variant,
                 catalogId = entry.id,
                 battery = battery,
@@ -165,6 +197,28 @@ class VehicleCatalog(
                 massKg = entry.massKg?.let(::provider),
                 size = VehicleSize(heightCm = entry.heightMm?.let { (it / MM_PER_CM).roundToInt() }),
             )
+        }
+
+        private fun sourceName(entry: CatalogEntry): String = when (entry.source) {
+            "openev" -> "OpenEV Data, ${entry.id.removePrefix("openev:")}"
+            "openev2020" -> "Open EV Data 2020"
+            "ademe" -> "ADEME Car Labelling"
+            "ademe-old" -> "ADEME 2012-2015"
+            else -> entry.source
+        }
+
+        /** ICCT, « On the way to real-world CO2 values », May 2020, p. 12: cars approved on both cycles in 2018. */
+        private const val WLTP_OVER_NEDC_PETROL = 1.19
+        private const val WLTP_OVER_NEDC_DIESEL = 1.24
+
+        private fun fromNedc(liters: Double, entry: CatalogEntry, source: String): Sourced<Double> {
+            val ratio = if (entry.fuel == FuelType.DIESEL) WLTP_OVER_NEDC_DIESEL else WLTP_OVER_NEDC_PETROL
+            return Sourced.estimated((liters * ratio * 10).roundToInt() / 10.0, "NEDC $liters x $ratio ($source)")
+        }
+
+        /** A car without a fast charging socket charges at its AC power wherever it stops. */
+        private fun acOnly(entry: CatalogEntry): Sourced<ChargingCurve>? = entry.maxAcKw?.takeIf { entry.noDc }?.let {
+            Sourced.estimated(ChargingCurve(listOf(0.0 to it, 100.0 to it)), "no fast charging socket")
         }
 
         private fun batteryOf(entry: CatalogEntry, source: String): BatterySpec {
@@ -176,15 +230,20 @@ class VehicleCatalog(
             // A missing figure of an electric car gets the same cautious default as a car typed by hand.
             val consumption =
                 wltpConsumption?.let { Sourced.estimated(it, "WLTP range x $WLTP_TO_REFERENCE ($source)") }
+                    ?: entry.meanWhKm?.let { Sourced.estimated(it, source) }
                     ?: Sourced.estimated(GarageEntries.DEFAULT_CONSUMPTION_WH_KM, GarageEntries.DEFAULT_SOURCE)
                         .takeIf { electric }
             val dc = entry.maxDcKw?.let(::provider)
-                ?: Sourced.estimated(GarageEntries.DEFAULT_DC_KW, GarageEntries.DEFAULT_SOURCE).takeIf { electric }
-            val connectors = if (electric) setOf(Connector.CCS, Connector.TYPE2) else setOf(Connector.TYPE2)
+                ?: Sourced.estimated(GarageEntries.DEFAULT_DC_KW, GarageEntries.DEFAULT_SOURCE)
+                    .takeIf { electric && !entry.noDc }
+            val connectors = entry.connectors.ifEmpty {
+                if (electric) setOf(Connector.CCS, Connector.TYPE2) else setOf(Connector.TYPE2)
+            }
             return BatterySpec(
                 usableKwh = entry.usableKwh?.let(::provider),
                 maxAcKw = entry.maxAcKw?.let(::provider),
                 maxDcKw = dc,
+                dcCurve = entry.dcCurve?.let { Sourced.estimated(it, source) } ?: acOnly(entry),
                 connectors = connectors,
                 manufacturerRangeKm = entry.wltpKm?.let(::provider),
                 consumptionWhKm = consumption,

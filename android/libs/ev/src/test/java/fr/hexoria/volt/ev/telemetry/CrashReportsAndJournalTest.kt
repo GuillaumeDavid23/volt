@@ -93,17 +93,18 @@ class CrashReportsAndJournalTest {
 
     @Test
     fun journalOfTheLastRecordsSurvivesAProcessDeathButNotACleanStop() {
-        var now = 1_000_000L
+        val clock = java.util.concurrent.atomic.AtomicLong(1_000_000L)
         val journal = File(tmp.newFolder(), "breadcrumbs.txt")
         val q = PersistentQueue(tmp.newFolder())
-        VoltTelemetry.start(q, TelemetryConsent(enabled = true), "s1", emptyMap(), journal) { now }
+        VoltTelemetry.start(q, TelemetryConsent(enabled = true), "s1", emptyMap(), journal, clock = clock::get)
         VoltTelemetry.emit(TelemetryTypes.ROUTE_RECALC, mapOf("reason" to "off_route"))
-        now += 3_000
         // The writer saves the journal at its next flush (every 2 s); allow for a slow, loaded test machine.
         val deadline = System.currentTimeMillis() + 15_000
         while (!(journal.exists() && journal.readText().contains("route_recalc")) &&
             System.currentTimeMillis() < deadline
         ) {
+            // Inside the loop: the writer thread may only start reading the clock now.
+            clock.addAndGet(3_000)
             Thread.sleep(200)
         }
         assertTrue(journal.exists() && journal.readText().contains("route_recalc"))
@@ -112,7 +113,7 @@ class CrashReportsAndJournalTest {
         VoltTelemetry.stop()
         assertFalse("a clean stop leaves no journal", journal.exists())
         journal.writeText(saved)
-        VoltTelemetry.start(q, TelemetryConsent(enabled = true), "s2", emptyMap(), journal) { now }
+        VoltTelemetry.start(q, TelemetryConsent(enabled = true), "s2", emptyMap(), journal, clock = clock::get)
         assertTrue(VoltTelemetry.previousBreadcrumbs!!.contains("route_recalc reason=off_route"))
         assertFalse(journal.exists())
     }

@@ -68,6 +68,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   private RoutingInfo mLastRoutingInfo;
   private final VoltCarTrip mVoltTrip = new VoltCarTrip();
   private final VoltCarSpeedAssist mVoltSpeedAssist = new VoltCarSpeedAssist();
+  private final VoltCarQuestion mVoltQuestion;
 
   // This value is used to decide whether to display the "trip finished" toast or not
   // False: trip is finished -> show toast
@@ -86,6 +87,8 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
     mRoutingController = RoutingController.get();
     mNavigationManager = builder.mCarContext.getCarService(NavigationManager.class);
     setMarker(MARKER);
+    mVoltQuestion = new VoltCarQuestion(
+        getCarContext(), question -> VoltCarVehicleScreen.askLevel(this, getSurfaceRenderer(), question));
   }
 
   @NonNull
@@ -202,6 +205,20 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
   }
 
   @Override
+  public void onStart(@NonNull LifecycleOwner owner)
+  {
+    super.onStart(owner);
+    mVoltQuestion.start();
+  }
+
+  @Override
+  public void onStop(@NonNull LifecycleOwner owner)
+  {
+    mVoltQuestion.stop();
+    super.onStop(owner);
+  }
+
+  @Override
   public void onResume(@NonNull LifecycleOwner owner)
   {
     super.onResume(owner);
@@ -274,7 +291,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
     final ActionStrip.Builder builder = new ActionStrip.Builder();
     // The host allows 4 actions: when the battery is known it takes the debug-only simulation slot.
-    final Action batteryAction = VoltCarUi.createBatteryAction(getCarContext(), mLastRoutingInfo);
+    final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), mLastRoutingInfo);
     if (batteryAction != null)
       builder.addAction(batteryAction);
     else if (mIsDebug)

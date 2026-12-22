@@ -34,4 +34,35 @@
   <string name="volt_aa_stop_message">Le guidage continue tant que vous ne choisissez pas Terminer.</string>
   <string name="volt_aa_stop_continue">Continuer</string>
   <string name="volt_aa_stop_end">Terminer</string>
+  <!-- Android Auto : recherche vocale et son diagnostic (écran Aide). -->
+  <string name="volt_car_voice_test">Essai du micro (diagnostic)</string>
+  <string name="volt_car_voice_test_text">Dites un lieu, voiture à l’arrêt</string>
+  <string name="volt_car_voice_permission">Autorisez le micro sur le téléphone, puis relancez l’essai</string>
+  <string name="volt_car_voice_not_understood">Je n’ai pas compris. Relancez l’essai.</string>
+  <string name="volt_car_voice_no_microphone">Le micro de la voiture n’est pas disponible</string>
+  <string name="volt_car_voice_network">La recherche vocale a besoin d’Internet pour cette langue</string>
+  <string name="volt_car_voice_unavailable">La recherche vocale est indisponible pour le moment</string>
+  <string name="volt_car_search_diag_title">Dernière recherche en voiture</string>
+  <string name="volt_car_search_diag_never">aucune depuis le démarrage de VoltNav</string>
+  <string name="volt_car_search_diag_no_text">aucun texte reçu d’Android Auto</string>
+  <string name="volt_car_search_diag_no_answer">texte reçu, pas de réponse de la recherche</string>
+  <string name="volt_car_search_diag_nothing_found">texte reçu, aucun résultat</string>
+  <string name="volt_car_search_diag_results">texte reçu, résultats trouvés</string>
+  <string name="volt_car_search_diag_installed_by">VoltNav installée par %1$s</string>
+  <!-- Android Auto : écran véhicule et batterie. -->
+  <string name="volt_car_question_answered">Déjà répondu</string>
+  <string name="volt_car_vehicle_title">Véhicule et batterie</string>
+  <string name="volt_car_vehicle_choose">Choisir le véhicule</string>
+  <string name="volt_car_vehicle">Véhicule</string>
+  <string name="volt_car_vehicle_none">aucun, ajoutez-en un sur le téléphone</string>
+  <string name="volt_car_vehicle_selected">Utilisé pour le trajet</string>
+  <string name="volt_car_vehicle_locked">Arrêtez le guidage pour changer de véhicule</string>
+  <string name="volt_car_fuel">Carburant</string>
+  <string name="volt_car_battery">Batterie</string>
+  <string name="volt_car_battery_unknown">Batterie ?</string>
+  <string name="volt_car_battery_percent">%1$d\u00A0%%</string>
+  <string name="volt_car_battery_correct">Corriger le niveau</string>
+  <string name="volt_car_battery_save">Enregistrer</string>
+  <string name="volt_car_battery_plus">+ 5 points</string>
+  <string name="volt_car_battery_minus">− 5 points</string>
 </resources>

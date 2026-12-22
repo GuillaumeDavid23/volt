@@ -102,6 +102,7 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
         // Through the preferences on screen, so that they show the new values at once.
         findPreference<EditTextPreference>("login")?.text = invite.login
         findPreference<EditTextPreference>("password")?.text = invite.password
+        prefs.password = invite.password
         findPreference<ListPreference>("channel")?.value = channel.id
         VoltUpdates.applyMapsCredentials(requireContext().applicationContext)
         prefs.autoCheck = true
@@ -113,6 +114,7 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
 
     private fun channelName(c: UpdateChannel): String = getString(
         when (c) {
+            UpdateChannel.DEV -> R.string.volt_update_channel_dev
             UpdateChannel.ALPHA -> R.string.volt_update_channel_alpha
             UpdateChannel.BETA -> R.string.volt_update_channel_beta
             UpdateChannel.STABLE -> R.string.volt_update_channel_stable
@@ -166,6 +168,14 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
                 R.string.volt_update_password,
                 InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
             ).apply {
+                // Kept encrypted (SecretBox), so never written by the preference itself.
+                isPersistent = false
+                text = prefs.password
+                setOnPreferenceChangeListener { _, value ->
+                    prefs.password = value as String
+                    VoltUpdates.applyMapsCredentials(ctx.applicationContext)
+                    true
+                }
                 summaryProvider = Preference.SummaryProvider<EditTextPreference> { p ->
                     val empty = p.text.isNullOrEmpty()
                     getString(if (empty) R.string.volt_update_password_empty else R.string.volt_update_password_set)
@@ -184,11 +194,7 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
         key = "channel"
         isIconSpaceReserved = false
         setTitle(R.string.volt_update_channel_title)
-        entries = arrayOf(
-            getString(R.string.volt_update_channel_alpha),
-            getString(R.string.volt_update_channel_beta),
-            getString(R.string.volt_update_channel_stable),
-        )
+        entries = UpdateChannel.entries.map { channelName(it) }.toTypedArray()
         entryValues = UpdateChannel.entries.map { it.id }.toTypedArray()
         setDefaultValue(UpdateChannel.ALPHA.id)
         summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()

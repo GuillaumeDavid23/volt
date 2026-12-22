@@ -141,14 +141,26 @@ object VoltTelemetry {
         breadcrumbsFile = null
     }
 
-    /** Publishes one record. See the class comment for the guarantees. */
-    fun emit(type: String, fields: Map<String, Any?> = emptyMap()) {
+    /** The levels a tester agreed to; null on a phone set up by hand, or when nothing runs. */
+    val levels: Set<ConsentLevel>? get() = consent.levels
+
+    /** Whether records of [type] are wanted now: lets a caller skip building them. */
+    fun wants(type: String): Boolean = active && allows(type)
+
+    private fun allows(type: String) = consent.levels.let { l ->
+        l == null ||
+            ConsentLevels.TYPES[type].orEmpty().any { it in l }
+    }
+
+    /** Publishes one record. See the class comment for the guarantees. [timeMs]: when it happened, if not now. */
+    fun emit(type: String, fields: Map<String, Any?> = emptyMap(), timeMs: Long? = null) {
         if (!active) return
         if (!TelemetryPolicy.validType(type)) {
             rejected.incrementAndGet()
             return
         }
-        val now = clock()
+        if (!allows(type)) return
+        val now = timeMs ?: clock()
         val min = TelemetryTypes.minIntervalMs(type)
         if (min > 0) {
             // Per signal when the record names one: an OBD2 cycle reads several PIDs within milliseconds.
@@ -248,7 +260,9 @@ object VoltTelemetry {
     private fun write(q: PersistentQueue, p: Pending) {
         @Suppress("TooGenericExceptionCaught", "SwallowedException")
         try {
-            val clean = TelemetryPolicy.sanitize(p.fields, consent.location)
+            val allowed = consent.levels.let { if (it == null) p.fields else ConsentLevels.keep(p.type, p.fields, it) }
+                ?: return
+            val clean = TelemetryPolicy.sanitize(allowed, consent.location)
             val record = LinkedHashMap<String, Any?>(clean.size + RECORD_HEADER)
             record["id"] = "$sessionId:${p.seq}"
             record["sid"] = sessionId

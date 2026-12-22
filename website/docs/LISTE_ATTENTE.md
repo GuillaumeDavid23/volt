@@ -17,7 +17,7 @@ phrase sur /assistance (#testeurs et FAQ « Comment devenir testeur ? ») annonc
 
 | Option | Comment | Données et transferts | Travail | Avis |
 |---|---|---|---|---|
-| A. Lien `mailto:` | Bouton « Écrire pour être prévenu » qui ouvre la messagerie avec un sujet prérempli vers `contact@volt.hexoria.fr` | Adresse e-mail et ce que la personne écrit, dans la boîte de l'éditeur (hébergeur de la messagerie à préciser ; le site, lui, est chez IONOS d'après les mentions légales) | Très faible : l'adresse doit d'abord fonctionner (point 4 de `SYNTHESE_JURIDIQUE.md`) | **Recommandé pour commencer** |
+| A. Lien `mailto:` | Bouton « Écrire pour être prévenu » qui ouvre la messagerie avec un sujet prérempli vers `contact@hexoria.fr` | Adresse e-mail et ce que la personne écrit, dans la boîte de l'éditeur (hébergeur de la messagerie à préciser ; le site, lui, est chez IONOS d'après les mentions légales) | Très faible : l'adresse doit d'abord fonctionner (point 4 de `SYNTHESE_JURIDIQUE.md`) | **Recommandé pour commencer** |
 | B. Point d'entrée minimal sur le VPS, double opt-in | Formulaire HTML sans JavaScript posté vers `/liste-attente` (même hôte), petit service (une centaine de lignes) qui écrit l'adresse en attente, envoie un lien de confirmation, ne garde que les adresses confirmées | E-mail, date du consentement, version du texte accepté ; serveur sous contrôle de l'éditeur | Moyen : service, base (SQLite suffit), envoi d'e-mails (SPF/DKIM pour ne pas finir en spam), sauvegarde, purge, supervision | Bon si l'option A déborde (plus de quelques dizaines de demandes) |
 | C. Test fermé Google Play par Google Group | La personne rejoint un Google Group (ou une liste d'adresses Gmail dans la Play Console), puis s'inscrit au test depuis le lien d'adhésion Play | Google traite l'adresse (compte Google obligatoire) ; l'éditeur voit la liste des membres | Faible, mais seulement **quand le test fermé existe** ; Google impose de toute façon 12 testeurs pendant 14 jours pour un nouveau compte développeur personnel avant la production (à vérifier sur la console au moment voulu) | Excellent pour le test fermé lui-même, pas pour une liste « en attendant » |
 | D. Services tiers de formulaires ou d'e-mailing (Google Forms, Typeform, Tally, Mailchimp, Brevo…) | Formulaire intégré ou lien externe | Données chez un sous-traitant, souvent hors UE, avec cookies et traceurs ; contrat de sous-traitance (art. 28) à signer | Faible au départ | **À éviter** (voir §3) |
@@ -76,7 +76,7 @@ d'identifiant d'appareil, pas de pixel de suivi dans les e-mails.
 >
 > Nous gardons votre adresse et la date de votre accord jusqu'à l'envoi de l'invitation, et au plus 12 mois. Vous
 > pouvez la faire supprimer à tout moment, par le lien présent dans chaque message ou en écrivant à
-> contact@volt.hexoria.fr. Vous disposez aussi d'un droit d'accès, de rectification et de réclamation auprès de la
+> contact@hexoria.fr. Vous disposez aussi d'un droit d'accès, de rectification et de réclamation auprès de la
 > CNIL (cnil.fr). Responsable du traitement : Hexoria, [adresse des mentions légales]. Détails : politique de
 > confidentialité, section « Liste d'attente ».
 
@@ -96,7 +96,7 @@ La politique de confidentialité (`src/content/legal/confidentialite.md`) devra 
 
 ## 7. À valider avant toute activation
 
-1. L'adresse `contact@volt.hexoria.fr` fonctionne (MX, envoi et réception testés) : prérequis de A, et utile à B.
+1. L'adresse `contact@hexoria.fr` fonctionne (MX, envoi et réception testés) : prérequis de A, et utile à B.
 2. Choix de l'option (A d'abord, B plus tard, C au moment du test fermé).
 3. Liste des données (minimale ou avec modèle de voiture et OBD2).
 4. Texte d'information (§5) et section ajoutée à la politique de confidentialité, relus par Guillaume.
@@ -110,7 +110,7 @@ La politique de confidentialité (`src/content/legal/confidentialite.md`) devra 
 ## 8. Recommandation
 
 1. **Maintenant** : rien de plus que la phrase actuelle du site.
-2. **Dès que `contact@volt.hexoria.fr` fonctionne** : option A, un lien `mailto:` avec le sujet « Liste d'attente
+2. **Dès que `contact@hexoria.fr` fonctionne** : option A, un lien `mailto:` avec le sujet « Liste d'attente
    VoltNav », le texte du §5 juste au-dessus, et la section de la politique de confidentialité. Coût quasi nul, aucune
    donnée sur le serveur du site, aucun tiers ajouté.
 3. **À l'ouverture du test fermé Google Play** : option C pour l'inscription au test lui-même ; on écrit une fois aux

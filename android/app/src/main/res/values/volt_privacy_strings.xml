@@ -13,4 +13,16 @@
   <string name="volt_privacy_policy_title">Privacy policy</string>
   <string name="volt_privacy_policy_summary">What VoltNav sends, to whom, and what stays on your phone</string>
   <string name="volt_privacy_policy_url" translatable="false">https://volt.hexoria.fr/confidentialite</string>
+  <string name="volt_delete_data_title">Delete my data</string>
+  <string name="volt_delete_data_summary">What a Hexoria server holds, and what is on this phone</string>
+  <string name="volt_delete_data_none">No data linked to this phone is stored on a Hexoria server: it does not take part in the tester programme.\n\nYour places, vehicles and settings are only on this phone. The Android settings can erase everything, maps included.</string>
+  <string name="volt_delete_data_ended">Your access to the tester programme was withdrawn. VoltNav can no longer ask for the deletion of what the server keeps: please ask on the web page.</string>
+  <string name="volt_delete_data_tester">Your access, your reports and the measurements you shared will be deleted from Hexoria’s servers, for all your phones, and your participation will end.\n\nBackup copies are erased after 14 days. Your places, settings and maps stay on this phone.</string>
+  <string name="volt_delete_data_telemetry">The measurements sent by this phone will be deleted from the test server. Sharing stays as it is set: turn it off too if you no longer want to send anything.</string>
+  <string name="volt_delete_data_accept">Delete everything</string>
+  <string name="volt_delete_data_telemetry_only">Telemetry only</string>
+  <string name="volt_delete_data_done">Your data was deleted from the servers.</string>
+  <string name="volt_delete_data_failed">The server did not confirm the deletion. Nothing changed: try again, or ask on the web page.</string>
+  <string name="volt_delete_data_page">Web page</string>
+  <string name="volt_delete_data_phone">Android settings</string>
 </resources>

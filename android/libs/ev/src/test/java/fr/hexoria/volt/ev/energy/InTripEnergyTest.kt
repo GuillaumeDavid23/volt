@@ -107,8 +107,8 @@ class InTripEnergyTest {
 
     /**
      * 4.5.3: an OBD2 level read to the hundredth is the evidence, not a meter sampled every 20 s. With the level, the
-     * arrival in points hardly depends on the capacity used to convert: only the prior's share keeps it (here 4 kWh of
-     * evidence against 0.5), so two capacities 15 % apart land within a tenth of a point.
+     * arrival in points hardly depends on the capacity used to convert: only the unexplained share keeps it, so two
+     * capacities 15 % apart land within a fifth of a point.
      */
     @Test
     fun aFineMeasuredLevelIsPreferredAndTheCapacityCancelsOut() {
@@ -125,7 +125,7 @@ class InTripEnergyTest {
         val a = drive(0.463)
         val b = drive(0.463 * 0.85)
         assertFalse(a.fromMeter)
-        assertEquals(a.centralArrivalSocPercent, b.centralArrivalSocPercent, 0.1)
+        assertEquals(a.centralArrivalSocPercent, b.centralArrivalSocPercent, 0.2)
         assertTrue("ratio ${a.ratio}", a.ratio > 1.2)
     }
 
@@ -142,5 +142,37 @@ class InTripEnergyTest {
         fine.observe(50.0, 4.0, perPoint, 0.0)
         net = 1.2
         assertTrue(fine.observe(49.0, 3.0, perPoint, 0.0)!!.fromMeter)
+    }
+
+    /** A frugal village start says little about the motorway ahead, and more about more villages. */
+    @Test
+    fun aBiasSeenOnOneKindOfRoadIsOnlyPartlyExtendedToAnother() {
+        fun ratio(ahead: DoubleArray, rest: DoubleArray): Double {
+            val trip = InTripEnergy(reservePercent = 15.0)
+            var e: InTripEstimate? = null
+            for (i in 0..60) {
+                val left = 3.0 * (1 - i / 60.0)
+                val bands = DoubleArray(4) { ahead[it] * left + rest[it] * 5.0 }
+                e = trip.observe(70.0 - 0.7 * 3.0 * i / 60.0 / 0.463, left + 5.0, 0.463, 0.0, bands)
+            }
+            return e!!.ratio
+        }
+        val town = doubleArrayOf(1.0, 0.0, 0.0, 0.0)
+        val same = ratio(town, town)
+        val other = ratio(town, doubleArrayOf(0.0, 0.0, 0.0, 1.0))
+        assertTrue("same $same other $other", same < other && other < 1.0)
+    }
+
+    /**
+     * What the gauge hides early is taken off the arrival instead of lifting it. A level that stands still for good
+     * (0.2 point for 0.6 kWh) still says something: at the ratio seen it would promise 13 points more.
+     */
+    @Test
+    fun aGaugeThatStandsStillAtTheStartDoesNotPromiseMore() {
+        val trip = InTripEnergy(reservePercent = 15.0)
+        val first = trip.observe(60.0, 8.0, 0.463, 0.0)!!.centralArrivalSocPercent
+        var last = first
+        for (i in 1..20) last = trip.observe(60.0 - 0.01 * i, 8.0 - 0.03 * i, 0.463, 0.0)!!.centralArrivalSocPercent
+        assertTrue("$first -> $last", last - first < 2.0)
     }
 }

@@ -5,7 +5,9 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.energy.HeaterKind
+import fr.hexoria.volt.ev.range.FuelSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.range.LearnedFuel
 import fr.hexoria.volt.ev.routing.VehicleSize
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
@@ -55,6 +57,15 @@ class GarageFileTest {
         assertEquals(kona.battery!!.consumptionWhKm, b.consumptionWhKm)
         assertEquals(kona.battery!!.connectors, b.connectors)
         assertEquals(kona.battery!!.dcCurve!!.value.points, b.dcCurve!!.value.points)
+    }
+
+    @Test
+    fun hybridKindAndLearnedFuelRoundTrip() {
+        val hybrid = van.copy(
+            fuel = van.fuel!!.copy(hybrid = HybridKind.FULL),
+            learnedFuel = LearnedFuel(listOf(FuelSample(300.0, 21.5, 20.0), FuelSample(120.0, 8.0, 8.5))),
+        )
+        assertEquals(hybrid, GarageFile.parse(GarageFile.toJson(Garage().put(hybrid))).vehicle("van"))
     }
 
     @Test

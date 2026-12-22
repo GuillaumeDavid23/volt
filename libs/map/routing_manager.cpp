@@ -1196,6 +1196,12 @@ void RoutingManager::ResetRoutingSession()
 
 void RoutingManager::CloseRouting(bool removeRoutePoints)
 {
+  // Volt: the reset below cancels the build of a stop being added.
+  if (m_voltStop)
+  {
+    m_voltStop.reset();
+    m_voltStopStatus = VoltStopStatus::Failed;
+  }
   m_extrapolator.Enable(false);
   m_mapContextTracker.StopNavigation();
   ApplyMapContext();
@@ -2005,12 +2011,68 @@ void RoutingManager::CheckLocationForRouting(location::GpsInfo const & info)
     HideTrackRouteMark(0);
   if (state == SessionState::RouteNeedRebuild && !IsFollowingTrack())
   {
+    // Volt: a plain rebuild would drop the stop being added.
+    if (m_voltStop && BuildThroughVoltStop())
+      return;
     m_routingSession.RebuildRoute(mercator::FromLatLon(info.m_latitude, info.m_longitude),
                                   [this](RoutesResult const & result, RouterResultCode code)
     { OnRebuildRouteReady(result, code); }, nullptr /* needMoreMapsCallback */, nullptr /* removeRouteCallback */,
                                   RouterDelegate::kNoTimeout, SessionState::RouteRebuilding,
                                   true /* adjustToPrevRoute */);
   }
+}
+
+bool RoutingManager::AddVoltStopWhileFollowing(RouteMarkData && stop, size_t position)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ("AddVoltStopWhileFollowing"));
+  if (!IsRoutingFollowing() || IsFollowingTrack())
+    return false;
+  stop.m_pointType = RouteMarkType::Intermediate;
+  stop.m_intermediateIndex = position;
+  m_voltStop = std::move(stop);
+  m_voltStopStatus = BuildThroughVoltStop() ? VoltStopStatus::Building : VoltStopStatus::Failed;
+  return m_voltStopStatus == VoltStopStatus::Building;
+}
+
+bool RoutingManager::BuildThroughVoltStop()
+{
+  auto const & myPosition = m_bmManager->MyPositionMark();
+  std::vector<m2::PointD> points = {myPosition.GetPivot()};
+  for (auto const & p : GetRoutePoints())
+    if (p.m_pointType != RouteMarkType::Start && !p.m_isPassed)
+      points.push_back(p.m_position);
+
+  // The stop goes after the position and before the destination.
+  if (!myPosition.HasPosition() || points.size() < 2 || points.size() >= RoutePointsLayout::kMaxRoutePointsCount)
+  {
+    m_voltStop.reset();
+    return false;
+  }
+  m_voltStop->m_intermediateIndex = std::min(m_voltStop->m_intermediateIndex, points.size() - 2);
+  points.insert(points.begin() + 1 + m_voltStop->m_intermediateIndex, m_voltStop->m_position);
+  m_routingSession.RebuildThrough(Checkpoints(std::move(points)),
+                                  [this](RoutesResult const & result, RouterResultCode code)
+  { OnVoltStopRouteReady(result, code); });
+  return true;
+}
+
+void RoutingManager::OnVoltStopRouteReady(RoutesResult const & result, RouterResultCode code)
+{
+  CHECK(m_voltStop, ());
+  auto stop = *std::exchange(m_voltStop, std::nullopt);
+  if (code != RouterResultCode::NoError)
+  {
+    m_voltStopStatus = VoltStopStatus::Failed;
+    return;
+  }
+  // The marks now match the points of the route just assigned: position, stops ahead, destination.
+  RemovePassedRoutePoints();
+  RoutePointsLayout(*m_bmManager).AddRoutePoint(std::move(stop));
+  HideRoutePoint(RouteMarkType::Start);
+  SetPointsFollowingMode(true /* enabled */);
+  SaveRoutePoints();
+  m_voltStopStatus = VoltStopStatus::Added;
+  OnRebuildRouteReady(result, code);
 }
 
 void RoutingManager::CallRouteBuilded(RouterResultCode code, storage::CountriesSet const & absentCountries)

@@ -300,10 +300,16 @@ UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
   TEST_EQUAL(dup.GetCount(), 1, ());
 }
 
+// Result::FromFeature asserts a live mwm (Debug).
+struct RegisteredMwmInfo : MwmInfo
+{
+  RegisteredMwmInfo() { SetStatus(STATUS_REGISTERED); }
+};
+
 UNIT_TEST(VoltPlaces_TownNamedAsTypedGoesFirst)
 {
   classificator::Load();
-  MwmSet::MwmId const mwm(std::make_shared<MwmInfo>());
+  MwmSet::MwmId const mwm(std::make_shared<RegisteredMwmInfo>());
   auto const town = classif().GetTypeByPath({"place", "town"});
   auto const village = classif().GetTypeByPath({"place", "village"});
   auto const shop = classif().GetTypeByPath({"shop", "car"});

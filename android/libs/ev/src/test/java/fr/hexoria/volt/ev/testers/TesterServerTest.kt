@@ -92,6 +92,54 @@ class TesterServerTest {
         assertEquals(TesterReply.Refused(401, "no_access"), client.sync(b.device, b.key, 1))
     }
 
+    private fun phone() = TesterClient.Installation(UUID.randomUUID().toString(), 30520100, "android")
+
+    private fun access(r: TesterReply) = UserAccess.of((r as TesterReply.Ok).value)!!
+
+    @Test
+    fun aProfileFromCreationToErasure() {
+        assertEquals(true, ((client.username("Zoé") as TesterReply.Ok).value as Map<*, *>)["available"])
+        val a = access(client.register("Zoé", "zoe@example.org", phone()))
+        assertEquals("Zoé" to "zoe@example.org", a.profile.username to a.profile.email)
+        assertFalse(a.profile.tester || a.profile.telemetry)
+        assertFalse(a.toString().contains(a.key) || a.toString().contains(a.recoveryCode!!))
+        assertEquals("taken", ((client.username("zoe") as TesterReply.Ok).value as Map<*, *>)["reason"])
+        assertEquals(TesterReply.Refused(409, "taken"), client.register("ZOE", null, phone()))
+
+        val renamed = client.updateProfile(a.device, a.key, username = "Zoé80", email = "") as TesterReply.Ok
+        assertEquals(a.profile.copy(username = "Zoé80", email = null), UserProfile.of(renamed.value))
+        val joined = client.join(a.device, a.key, TesterCode.normalize(invite())!!) as TesterReply.Ok
+        assertTrue(UserProfile.of(joined.value)!!.tester)
+        val left = client.leaveProgramme(a.device, a.key) as TesterReply.Ok
+        assertEquals(UserProfile.of(renamed.value), UserProfile.of(left.value))
+
+        val b = access(client.recover(RecoveryCode.normalize(RecoveryCode.show(a.recoveryCode!!))!!, phone()))
+        assertEquals(a.profile.userId, b.profile.userId)
+        assertEquals(TesterReply.Refused(404, "unknown_code"), client.recover(a.recoveryCode!!, phone()))
+        assertEquals(TesterReply.Unreachable, client.openTelemetry(b.device, b.key)) // no telemetry service here
+        assertTrue(client.erase(b.device, b.key) is TesterReply.Ok)
+        assertEquals(TesterReply.Refused(401, "no_access"), client.sync(a.device, a.key, 1))
+    }
+
+    @Test
+    fun aVolunteerHasNoName() {
+        val v = access(client.volunteer(phone()))
+        assertEquals(null to null, v.profile.username to v.recoveryCode)
+        assertTrue(client.leaveProgramme(v.device, v.key) is TesterReply.Ok)
+        assertEquals(TesterReply.Refused(401, "no_access"), client.sync(v.device, v.key, 1))
+    }
+
+    /** What the phone accepts while typing is what the server accepts (reserved and taken names aside). */
+    @Test
+    fun namesAreJudgedTheSameWay() {
+        val names = listOf("Zoé", "a.b", "a.b-c", "x_80", "ab", "...", "a b c", "zоe", "Straße", "€uro") +
+            listOf(UsernameRules.MAX, UsernameRules.MAX + 1).map { "a".repeat(it) }
+        names.forEach {
+            val answer = (client.username(it) as TesterReply.Ok).value as Map<*, *>
+            assertEquals(it, answer["reason"] != "bad_username", UsernameRules.wellFormed(it))
+        }
+    }
+
     @Test
     fun wrongCodeAndNoServerAreTwoDifferentThings() {
         assertEquals(TesterReply.Refused(404, "unknown_code"), enroll("0000-0000-0000"))

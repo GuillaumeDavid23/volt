@@ -56,6 +56,51 @@ class TesterClient(private val base: String = BASE, private val basic: (String) 
 
     fun erase(login: String, key: String) = call("DELETE", "me", login to key)
 
+    // Profile (docs/volt/IDENTITY.md §4). None of these sends a measurement or turns the telemetry on.
+
+    /** Ok with `available`, and `reason` when it is false: `taken`, `reserved` or `bad_username`. */
+    fun username(name: String) = call("POST", "username", null, Json.write(mapOf("username" to name)))
+
+    /** Ok holds a [UserAccess]. Refused `taken`: someone was faster than the check. */
+    fun register(username: String, email: String?, phone: Installation) =
+        call("POST", "profile", null, phone.json("username" to username, "email" to email?.ifBlank { null }))
+
+    /** For a volunteer's telemetry, without a name: only once a level is chosen. Ok holds a [UserAccess]. */
+    fun volunteer(phone: Installation) = call("POST", "volunteer", null, phone.json())
+
+    /** Ok holds a [UserAccess] with a **new** code: the one just used is worth nothing any more. */
+    fun recover(recoveryCode: String, phone: Installation) =
+        call("POST", "recover", null, phone.json("recovery_code" to recoveryCode))
+
+    /** Null leaves a field as it is; an empty [email] erases it. */
+    fun updateProfile(login: String, key: String, username: String? = null, email: String? = null) = call(
+        "POST",
+        "me/profile",
+        login to key,
+        Json.write(mapOf("username" to username, "email" to email).filterValues { it != null }),
+    )
+
+    fun newRecoveryCode(login: String, key: String) = call("POST", "me/recovery", login to key, "{}")
+
+    fun join(login: String, key: String, code: String) =
+        call("POST", "me/join", login to key, Json.write(mapOf("code" to code)))
+
+    /** Leaves the programme and keeps the profile; without a user name everything is erased (`erased`). */
+    fun leaveProgramme(login: String, key: String) = call("DELETE", "me/programme", login to key)
+
+    /** Ok holds `telemetry_token`. To be called after the consent, never before. */
+    fun openTelemetry(login: String, key: String) = call("POST", "me/telemetry", login to key, "{}")
+
+    /** Everything measured on all the phones of this user, and the right to send more. */
+    fun eraseTelemetry(login: String, key: String) = call("DELETE", "me/telemetry", login to key)
+
+    /** This installation, as the server must know it. [id] is a random UUID made on the phone. */
+    data class Installation(val id: String, val versionCode: Int, val platform: String) {
+        internal fun json(vararg more: Pair<String, Any?>): String = Json.write(
+            mapOf("install_id" to id, "version_code" to versionCode, "platform" to platform) + more,
+        )
+    }
+
     private fun call(method: String, path: String, access: Pair<String, String>?, body: String? = null): TesterReply =
         try {
             val c = URL("$base/$path").openConnection() as HttpURLConnection

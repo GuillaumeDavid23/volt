@@ -518,6 +518,8 @@ class Profiles(HttpBase):
                           (None, "bad_username"), (["zoe"], "bad_username")):
             self.assertEqual({"available": False, "reason": why}, self.call("POST", "/api/v1/username", {"username": name})[1], name)
         self.assertEqual((409, {"error": "taken"}), self.make("zoé"))
+        self.assertEqual(200, self.make("Straße")[0])
+        self.assertEqual(409, self.make("strasse")[0])
         self.assertEqual((400, {"error": "bad_username"}), self.make(""))
 
     def test_a_profile_opens_neither_the_telemetry_nor_the_private_files(self):

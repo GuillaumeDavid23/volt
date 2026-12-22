@@ -12,6 +12,7 @@ import unicodedata
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 RECOVERY_CHARS = 20  # 100 bits: it opens a profile on its own
 CODE_CHARS = 12  # 60 bits: guessing is hopeless even without the rate limit
+_LETTERS = str.maketrans({"œ": "oe", "æ": "ae", "ø": "o", "ł": "l", "đ": "d", "ı": "i"})
 _FIX = str.maketrans({"I": "1", "L": "1", "O": "0"})
 
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2 ** 15, 8, 1
@@ -38,13 +39,12 @@ def username_key(name):
     """What makes two user names the same (« Zoé », « zoe », « z.o.e »), or None when it is not one."""
     if not isinstance(name, str) or not 3 <= len(name) <= 20:
         return None
-    key = ""
-    for c in unicodedata.normalize("NFKD", name.lower()):
-        if "a" <= c <= "z" or "0" <= c <= "9":
-            key += c
-        elif c not in "._-" and not unicodedata.combining(c):
-            return None  # Latin letters only: no look-alike of another alphabet
-    return key if len(key) >= 3 else None
+    if not all(c in "._-" or c in "0123456789" or (c <= "\u024f" and c.isalpha()) for c in name):
+        return None  # Latin letters only: no look-alike of another alphabet
+    if sum(c not in "._-" for c in name) < 3:
+        return None
+    plain = unicodedata.normalize("NFKD", name.casefold()).translate(_LETTERS)
+    return "".join(c for c in plain if c not in "._-" and not unicodedata.combining(c))
 
 
 def digest(secret):

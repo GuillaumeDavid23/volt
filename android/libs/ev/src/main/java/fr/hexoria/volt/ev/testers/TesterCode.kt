@@ -12,11 +12,13 @@ object TesterCode {
     private const val GROUP = 4
 
     /** The code in [typed] (a code, or a whole link pasted in the field), or null. */
-    fun normalize(typed: String?): String? {
+    fun normalize(typed: String?): String? = normalize(typed, LENGTH)
+
+    internal fun normalize(typed: String?, length: Int): String? {
         val raw = typed?.trim()?.substringAfterLast('#') ?: return null
         val code = raw.uppercase().filter { it != ' ' && it != '-' }
             .replace('O', '0').replace('I', '1').replace('L', '1')
-        return code.takeIf { it.length == LENGTH && it.all { c -> c in ALPHABET } }
+        return code.takeIf { it.length == length && it.all { c -> c in ALPHABET } }
     }
 
     fun fromLink(scheme: String?, host: String?, path: String?, fragment: String?): String? =

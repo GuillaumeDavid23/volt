@@ -47,6 +47,7 @@ public class SearchScreenTest
 {
   private static final List<String> sSearches = new ArrayList<>();
   private static long sTimestamp;
+  private static boolean sStarts;
 
   private MockedStatic<Logger> mLogger;
   private SearchScreen mScreen;
@@ -56,6 +57,7 @@ public class SearchScreenTest
   public void openSearch()
   {
     sSearches.clear();
+    sStarts = true;
     mLogger = mockStatic(Logger.class);
     open("");
   }
@@ -209,6 +211,48 @@ public class SearchScreenTest
     assertFalse(template().isLoading());
   }
 
+  @Test
+  public void aSearchTheEngineRefusesClearsTheOldListAndCanBeSaidAgain()
+  {
+    mScreen.onSearchSubmitted("Chartres");
+    answer("Chartres");
+    sStarts = false;
+    mScreen.onSearchSubmitted("Orléans");
+    assertEquals(0, template().getItemList().getItems().size());
+    sStarts = true;
+    mScreen.onSearchSubmitted("Orléans");
+    assertEquals(List.of("Chartres", "Orléans", "Orléans"), sSearches);
+    answer("Orléans");
+    assertEquals("Orléans", firstRow());
+  }
+
+  /// A search cut by another one, such as on the phone, ends without any answer.
+  @Test
+  public void aSearchEndingWithoutAnswerClearsTheOldListAndCanBeSaidAgain()
+  {
+    mScreen.onSearchSubmitted("Chartres");
+    answer("Chartres");
+    mScreen.onSearchSubmitted("Orléans");
+    mScreen.onResultsEnd(sTimestamp);
+    assertEquals(0, template().getItemList().getItems().size());
+    mScreen.onSearchSubmitted("Orléans");
+    assertEquals(List.of("Chartres", "Orléans", "Orléans"), sSearches);
+  }
+
+  @Test
+  public void onlyASearchThatFoundNothingIsDoneAgain()
+  {
+    mScreen.onSearchSubmitted("Chartres");
+    mScreen.onResultsUpdate(new SearchResult[0], sTimestamp);
+    mScreen.onResultsEnd(sTimestamp);
+    mScreen.onSearchSubmitted("Chartres");
+    answer("Chartres");
+    mScreen.onResultsEnd(sTimestamp);
+    mScreen.onSearchSubmitted("Chartres");
+    assertEquals(List.of("Chartres", "Chartres"), sSearches);
+    assertEquals("Chartres", firstRow());
+  }
+
   private SearchTemplate template()
   {
     return (SearchTemplate) mScreen.onGetTemplate();
@@ -244,7 +288,7 @@ public class SearchScreenTest
     {
       sSearches.add(new String(query, StandardCharsets.UTF_8));
       sTimestamp = timestamp;
-      return true;
+      return sStarts;
     }
 
     @Implementation

@@ -37,6 +37,9 @@ gpu::Program PatternProgram(std::string_view key)
   CHECK(false, ("Unknown area pattern key:", key));
   return gpu::Program::Area;
 }
+
+// The shader alone darkens a wall by 20% at most, and light buildings lose their volume.
+float constexpr kWallBrightness = 0.84f;
 }  // namespace
 
 double CalcHatchingPhaseAnchor(double bboxMin, uint32_t maskSizePx, double baseGtoPScale)
@@ -70,7 +73,12 @@ void AreaShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> 
   if (m_params.m_depthLayer == DepthLayer::MwmBorderLayer)
     DrawMwmBorderArea(context, batcher, colorUv, region.GetTexture());
   else if (m_params.m_is3D)
-    DrawArea3D(context, batcher, colorUv, outlineUv, region.GetTexture());
+  {
+    dp::TextureManager::ColorRegion wallRegion;
+    textures->GetColorRegion(m_params.m_color * kWallBrightness, wallRegion);
+    ASSERT_EQUAL(region.GetTexture(), wallRegion.GetTexture(), ());
+    DrawArea3D(context, batcher, colorUv, m2::PointD(wallRegion.GetTexRect().Center()), outlineUv, region.GetTexture());
+  }
   else if (!m_params.m_areaPattern.empty())
     DrawPatternArea(context, batcher, colorUv, region.GetTexture(), m_params.m_areaPattern);
   else
@@ -179,12 +187,14 @@ void AreaShape::DrawPatternArea(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp
 }
 
 void AreaShape::DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher,
-                           m2::PointD const & colorUv, m2::PointD const & outlineUv, ref_ptr<dp::Texture> texture) const
+                           m2::PointD const & colorUv, m2::PointD const & wallUv, m2::PointD const & outlineUv,
+                           ref_ptr<dp::Texture> texture) const
 {
   CHECK(!m_buildingOutline.m_indices.empty(), ());
   CHECK_EQUAL(m_buildingOutline.m_normals.size() * 2, m_buildingOutline.m_indices.size(), ());
 
   glsl::vec2 const uv = glsl::ToVec2(colorUv);
+  glsl::vec2 const wuv = glsl::ToVec2(wallUv);
 
   gpu::VBReservedSizeT<gpu::Area3dVertex> vertexes;
   vertexes.reserve(m_vertexes.size() + m_buildingOutline.m_normals.size() * 6);
@@ -198,13 +208,13 @@ void AreaShape::DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
     glsl::vec2 const endPt = ToShapeVertex2(m_buildingOutline.m_vertices[endIndex]);
 
     glsl::vec3 normal(glsl::ToVec2(m_buildingOutline.m_normals[i]), 0.0f);
-    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_minPosZ), normal, uv);
-    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), normal, uv);
-    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_posZ), normal, uv);
+    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_minPosZ), normal, wuv);
+    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), normal, wuv);
+    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_posZ), normal, wuv);
 
-    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_posZ), normal, uv);
-    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), normal, uv);
-    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_posZ), normal, uv);
+    vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_posZ), normal, wuv);
+    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), normal, wuv);
+    vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_posZ), normal, wuv);
   }
 
   glsl::vec3 const normal(0.0f, 0.0f, -1.0f);

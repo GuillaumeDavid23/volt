@@ -25,6 +25,7 @@
 		452FE5C31EB2004F00EE470C /* screen_quad_renderer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 452FE5C11EB2004F00EE470C /* screen_quad_renderer.cpp */; };
 		452FE5C41EB2004F00EE470C /* screen_quad_renderer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 452FE5C21EB2004F00EE470C /* screen_quad_renderer.hpp */; };
 		453D67D82273225B00072ADB /* batcher_bucket.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 453D67D52273225A00072ADB /* batcher_bucket.hpp */; };
+		A602000000000000000000B1 /* building_height.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A602000000000000000000F1 /* building_height.hpp */; };
 		A602000000000000000000B2 /* follow_frame_rate.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A602000000000000000000F2 /* follow_frame_rate.hpp */; };
 		453D67D92273225B00072ADB /* selection_shape_generator.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 453D67D62273225A00072ADB /* selection_shape_generator.cpp */; };
 		453D67DA2273225B00072ADB /* selection_shape_generator.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 453D67D72273225B00072ADB /* selection_shape_generator.hpp */; };
@@ -230,6 +231,7 @@
 		452FE5C11EB2004F00EE470C /* screen_quad_renderer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = screen_quad_renderer.cpp; sourceTree = "<group>"; };
 		452FE5C21EB2004F00EE470C /* screen_quad_renderer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = screen_quad_renderer.hpp; sourceTree = "<group>"; };
 		453D67D52273225A00072ADB /* batcher_bucket.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = batcher_bucket.hpp; sourceTree = "<group>"; };
+		A602000000000000000000F1 /* building_height.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = building_height.hpp; sourceTree = "<group>"; };
 		A602000000000000000000F2 /* follow_frame_rate.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = follow_frame_rate.hpp; sourceTree = "<group>"; };
 		453D67D62273225A00072ADB /* selection_shape_generator.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = selection_shape_generator.cpp; sourceTree = "<group>"; };
 		453D67D72273225B00072ADB /* selection_shape_generator.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = selection_shape_generator.hpp; sourceTree = "<group>"; };
@@ -465,6 +467,7 @@
 				670947EF1BDF9BF5005014C0 /* base_renderer.hpp */,
 				670947EE1BDF9BF5005014C0 /* base_renderer.cpp */,
 				453D67D52273225A00072ADB /* batcher_bucket.hpp */,
+				A602000000000000000000F1 /* building_height.hpp */,
 				A602000000000000000000F2 /* follow_frame_rate.hpp */,
 				670947F11BDF9BF5005014C0 /* batchers_pool.hpp */,
 				451A2A811EE8464E003E05A4 /* circles_pack_shape.hpp */,
@@ -742,6 +745,7 @@
 				670947FD1BDF9BF5005014C0 /* base_renderer.hpp in Headers */,
 				BB59CED820BF6E46008A9ADF /* transit_scheme_builder.hpp in Headers */,
 				453D67D82273225B00072ADB /* batcher_bucket.hpp in Headers */,
+				A602000000000000000000B1 /* building_height.hpp in Headers */,
 				A602000000000000000000B2 /* follow_frame_rate.hpp in Headers */,
 				670947D51BDF9BE1005014C0 /* tile_utils.hpp in Headers */,
 				AC6DD3662E3ABE9E00197E8B /* relations_draw_info.hpp in Headers */,

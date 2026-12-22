@@ -55,7 +55,7 @@ private:
   void DrawMwmBorderArea(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher, m2::PointD const & colorUv,
                          ref_ptr<dp::Texture> texture) const;
   void DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher, m2::PointD const & colorUv,
-                  m2::PointD const & outlineUv, ref_ptr<dp::Texture> texture) const;
+                  m2::PointD const & wallUv, m2::PointD const & outlineUv, ref_ptr<dp::Texture> texture) const;
   void DrawPatternArea(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher, m2::PointD const & colorUv,
                        ref_ptr<dp::Texture> texture, std::string_view patternKey) const;
 

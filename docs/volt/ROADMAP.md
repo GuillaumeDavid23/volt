@@ -207,12 +207,13 @@ algorithme d'énergie, de recharge, de réserve, de trafic ou d'OBD2 modifié.
 Rapport : [`reviews/CARTE_ALPHA6.md`](reviews/CARTE_ALPHA6.md).
 
 - 🟡 Mouvement continu de la voiture, avec ou sans itinéraire (simulation C++ ; ni téléphone ni voiture)
-- 🟡 Suivi à 60 images par seconde, repli automatique à 30 (tests C++ ; cadence réelle et chaleur à mesurer)
-- 🟡 Numéros de maison retirés de la carte, recherche par numéro inchangée
-- 🟡 Palette Atelier jour et nuit, style de conduite allégé (choix de Guillaume attendu entre trois palettes)
-- 🟡 Bâtiments 3D avec hauteur estimée et façades plus sombres
+- 🟡 Suivi à 60 images par seconde ; en cas de retard, la carte retire d'abord les ombres, puis passe à 30, puis retire les bâtiments (tests C++ ; cadence réelle et chaleur à mesurer)
+- 🟡 Numéros de maison retirés de la carte, sauf dans la rue de destination à l'approche d'une adresse précise (images de rendu PC)
+- 🟡 Contenu de la carte selon la vitesse, le type de route, la proximité de la destination et la motorisation (tests C++, images de rendu PC)
+- 🟡 Événements routiers sur la carte : confirmés, non confirmés, prévus, périmés (tests C++, images de rendu PC ; JNI jamais compilé ni essayé sur téléphone)
+- 🟡 Style de conduite allégé ; trois variantes jour et nuit : Clarté, Graphite, Nature (choix de Guillaume attendu)
+- 🟡 Bâtiments 3D : hauteur réelle si la carte la connaît, sinon estimée ; façades éclairées, ombre portée, apparition progressive
 - ⬜ Mesure des images de la carte sur téléphone (images par seconde, images manquées, chaleur)
-- ⬜ Apparition progressive des bâtiments, ombre portée simple
 - ⬜ Relief et courbes de niveau sans serveur Organic Maps, avec le chantier Cartes
 
 ## Alpha 4 (étude) : VoltNav Vehicle Intelligence

@@ -62,6 +62,8 @@ DEFINE_string(profile, "fast", "VoltNav car profile: fast|intelligent|economic|c
 DEFINE_string(label, "", "Engine label written in each line.");
 DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
+DEFINE_double(access_budget_s, -1, "--access: deadline of the whole batch in seconds (< 0 = none), as the app sets it");
+DEFINE_double(access_leg_timeout_s, 2.0, "--access: timeout of each leg in seconds");
 DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
@@ -459,7 +461,13 @@ std::string AccessJson(IndexRouter & router, Route const & route)
     queries.push_back(q);
   }
   base::Timer timer;
-  auto const results = volt::ComputeAccess(router, route, queries, volt::AccessParams());
+  volt::AccessParams params;
+  params.m_queryTimeoutS = FLAGS_access_leg_timeout_s;
+  if (FLAGS_access_budget_s >= 0)
+    params.m_deadline =
+        std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                               std::chrono::duration<double>(FLAGS_access_budget_s));
+  auto const results = volt::ComputeAccess(router, route, queries, params);
   double const totalS = timer.ElapsedSeconds();
   std::ostringstream o;
   o.precision(6);

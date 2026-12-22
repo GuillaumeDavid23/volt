@@ -14,6 +14,8 @@
 #include "base/logging.hpp"
 #include "base/scope_guard.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 
@@ -149,8 +151,16 @@ std::vector<AccessResult> ComputeAccess(IndexRouter & router, Route const & rout
     auto leg = [&](m2::PointD const & from, Segment const * fromSeg, m2::PointD const & to, Segment const * toSeg,
                    double & meters, double & seconds)
     {
+      // Each leg gets m_queryTimeoutS, never past the batch deadline: the way back of the last station started
+      // before the deadline must not run a whole timeout after it.
+      auto const now = std::chrono::steady_clock::now();
+      auto const legDeadline =
+          std::min(params.m_deadline, now + std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                                                std::chrono::duration<double>(params.m_queryTimeoutS)));
+      if (legDeadline <= now)
+        return RouterResultCode::Cancelled;
       RouterDelegate delegate;
-      delegate.SetTimeout(params.m_queryTimeoutS);
+      delegate.SetDeadline(legDeadline);
       if (!graph)
         graph = router.MakeVoltAccessGraph();
       return router.CalculateVoltAccessLeg(*graph, from, fromSeg, to, toSeg, delegate, meters, seconds);

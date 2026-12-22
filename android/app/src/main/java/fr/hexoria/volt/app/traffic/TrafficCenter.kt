@@ -219,7 +219,9 @@ object TrafficCenter {
         val live = VoltLiveData.traffic ?: return null
         val nowS = System.currentTimeMillis() / MS_PER_S
         val passed = Framework.nativeGetRouteDistanceFromBeginM()
-        val ahead = national.orEmpty().filter { it.routeM - passed in 0.0..SHOW_AHEAD_M }.mapNotNull { hit ->
+        // An event on the opposite carriageway is not announced; an unverified direction still is.
+        val near = national.orEmpty().filter { it.routeM - passed in 0.0..SHOW_AHEAD_M && it.sameWay != false }
+        val ahead = near.mapNotNull { hit ->
             val what = VoltRoadEventText.label(context, hit.event)
             when (RoadEventRules.shown(hit.event, nowS, live.validUntilS)) {
                 RoadEventShown.CONFIRMED -> hit to what

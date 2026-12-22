@@ -449,26 +449,6 @@ area|z15-[building=construction],
 
 /* 8.3 Barriers, cliffs */
 
-line|z17-[barrier=fence],
-line|z17-[barrier=wall],
-{color: @fence; width: 1; opacity: 0.5;}
-line|z18-[barrier=fence],
-line|z18-[barrier=wall],
-{width: 1.3; opacity:0.6;}
-
-line|z17-[barrier=guard_rail],
-line|z17-[barrier=jersey_barrier],
-{color: @fence; width: 1; opacity: 0.3;}
-line|z18-[barrier=guard_rail],
-line|z18-[barrier=jersey_barrier],
-{width: 1.3; opacity:0.4;}
-
-line|z18-[barrier=hedge],
-{color: @hedge; width: 2; opacity: 0.3;}
-line|z19-[barrier=hedge],
-{width: 3; opacity: 0.4;}
-
-
 /*
   The triangles pattern uses "dashes: " parameter as a 4 values tuple:
   dash length (===), triangle base (tb), triangle height, base height / dash width.

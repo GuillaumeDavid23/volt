@@ -1,7 +1,10 @@
 #pragma once
 
+#include "map/extrapolation/vehicle_motion.hpp"
+
 #include "platform/location.hpp"
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -25,7 +28,7 @@ class Extrapolator
   static uint64_t constexpr kExtrapolationCounterUndefined = std::numeric_limits<uint64_t>::max();
 
 public:
-  using ExtrapolatedLocationUpdateFn = std::function<void(location::GpsInfo const &)>;
+  using ExtrapolatedLocationUpdateFn = std::function<void(location::GpsInfo const &, bool isNewFix)>;
 
   // |kMaxExtrapolationTimeMs| is time in milliseconds showing how long location will be
   // extrapolated after last location gotten from GPS.
@@ -47,12 +50,13 @@ public:
   // @TODO(bykoianko) Gyroscope information should be taken into account as well for calculation
   // extrapolated position.
 
+  // Predicts at any speed when enabled, or only for a driving vehicle otherwise: the map must also move evenly without
+  // a route.
   void Enable(bool enabled);
 
 private:
-  /// \returns true if there's enough information for extrapolation and extrapolation is enabled.
   /// \note This method should be called only when |m_mutex| is locked.
-  bool DoesExtrapolationWork() const;
+  bool CanPredict() const;
   void ExtrapolatedLocationUpdate(uint64_t locationUpdateCounter);
   void RunTaskOnBackgroundThread(bool delayed);
 
@@ -60,8 +64,7 @@ private:
 
   mutable std::mutex m_mutex;
   ExtrapolatedLocationUpdateFn m_extrapolatedLocationUpdate;
-  location::GpsInfo m_lastGpsInfo;
-  location::GpsInfo m_beforeLastGpsInfo;
+  FixPredictor m_predictor;
   uint64_t m_consecutiveRuns = kExtrapolationCounterUndefined;
   uint64_t m_locationUpdateCounter = 0;
   // Location loss invalidates measurements already queued for GUI delivery.

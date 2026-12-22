@@ -166,10 +166,7 @@ object VoltDataManager {
             return
         }
         cancelled = false
-        serverAuth = VoltUpdates.prefs(app).takeIf { it.login.isNotEmpty() }?.let { p ->
-            val pair = "${p.login}:${p.password}".toByteArray()
-            "Basic " + android.util.Base64.encodeToString(pair, android.util.Base64.NO_WRAP)
-        }
+        serverAuth = serverAuthorization(app)
         state = state.copy(running = true, lastError = null, lastCancelled = false)
         post(state)
         worker.execute { run(app, url, download) }
@@ -335,6 +332,13 @@ object VoltDataManager {
             c.disconnect()
         }
     }
+
+    /** Tester login of the private server, or null without one. */
+    internal fun serverAuthorization(context: Context): String? =
+        VoltUpdates.prefs(context).takeIf { it.login.isNotEmpty() }?.let { p ->
+            val pair = "${p.login}:${p.password}".toByteArray()
+            "Basic " + android.util.Base64.encodeToString(pair, android.util.Base64.NO_WRAP)
+        }
 
     private fun connect(url: String): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = CONNECT_TIMEOUT_MS

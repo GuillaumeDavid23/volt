@@ -129,7 +129,9 @@ Stage GetFollowStage(ScreenBase const & screen, m2::PointD const & userPos, m2::
 
   double const startScale = screen.GetScale();
   double const averageScale = isAutoZoom ? startScale : (startScale + endScale) / 2.0;
-  double const move = GetMoveDuration(stage.m_start.m_position.Length(userPos), screen.PixelRectIn3d(), averageScale);
+  double move = GetMoveDuration(stage.m_start.m_position.Length(userPos), screen.PixelRectIn3d(), averageScale);
+  if (move > 0.0)
+    move = std::max(move, kFollowMoveTimeSec);
   double const scale = GetScaleDuration(startScale, endScale, isAutoZoom);
   double const rotate = GetRotateDuration(screen.GetAngle(), endAngle);
   // The angle and the scale change until the end of the follow. An auto-zoom may take longer.

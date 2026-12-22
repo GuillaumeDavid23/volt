@@ -7,6 +7,7 @@ import java.io.FileNotFoundException
 import java.util.zip.GZIPOutputStream
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -37,9 +38,9 @@ class PackedAssetTest {
         assertArrayEquals(bytes, PackedAsset.stream("volt/places-index-FR.sqlite.gz", sources).readBytes())
     }
 
-    @Test(expected = FileNotFoundException::class)
+    @Test
     fun neitherIsThere() {
-        PackedAsset.reader("volt/missing.tsv", opener(emptyMap()))
+        assertThrows(FileNotFoundException::class.java) { PackedAsset.reader("volt/missing.tsv", opener(emptyMap())) }
     }
 
     @Test

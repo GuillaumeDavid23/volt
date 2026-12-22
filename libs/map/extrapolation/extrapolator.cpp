@@ -18,6 +18,13 @@ namespace
 double constexpr kMaxExtrapolationSpeedMPS = 75.0;
 double constexpr kMaxExtrapolationDistMeters = 100.0;
 double constexpr kMaxExtrapolationTimeSeconds = 2.1;
+// Slower than this without a route it may be a pedestrian, who turns at any moment.
+double constexpr kMinDrivingSpeedMPS = 4.0;
+
+double GetNowSec()
+{
+  return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 class LinearExtrapolator
 {
@@ -127,8 +134,7 @@ void Extrapolator::OnLocationUpdate(location::GpsInfo const & gpsInfo)
 {
   {
     std::lock_guard<std::mutex> guard(m_mutex);
-    m_beforeLastGpsInfo = m_lastGpsInfo;
-    m_lastGpsInfo = gpsInfo;
+    m_predictor.OnFix(gpsInfo, GetNowSec());
     m_consecutiveRuns = 0;
     // Canceling all background tasks which are put to the queue before the task run in this method.
     ++m_locationUpdateCounter;
@@ -139,14 +145,14 @@ void Extrapolator::OnLocationUpdate(location::GpsInfo const & gpsInfo)
 void Extrapolator::Reset()
 {
   std::lock_guard guard(m_mutex);
-  m_lastGpsInfo = {};
+  m_predictor.Reset();
   m_lastResetGeneration = ++m_locationUpdateCounter;
 }
 
 location::GpsInfo Extrapolator::GetLastGpsInfo() const
 {
   std::lock_guard<std::mutex> guard(m_mutex);
-  return m_lastGpsInfo;
+  return m_predictor.GetLastFix();
 }
 
 void Extrapolator::Enable(bool enabled)
@@ -158,30 +164,28 @@ void Extrapolator::Enable(bool enabled)
 void Extrapolator::ExtrapolatedLocationUpdate(uint64_t locationUpdateCounter)
 {
   location::GpsInfo gpsInfo;
+  bool isNewFix = false;
   {
     std::lock_guard<std::mutex> guard(m_mutex);
     if (locationUpdateCounter != m_locationUpdateCounter)
       return;
 
-    uint64_t const extrapolationTimeMs = kExtrapolationPeriodMs * m_consecutiveRuns;
-    if (extrapolationTimeMs < kMaxExtrapolationTimeMs && m_lastGpsInfo.IsValid())
-    {
-      if (DoesExtrapolationWork())
-        gpsInfo = LinearExtrapolation(m_beforeLastGpsInfo, m_lastGpsInfo, extrapolationTimeMs);
-      else
-        gpsInfo = m_lastGpsInfo;
-    }
+    // The real time since the fix: the delayed tasks come later than their period.
+    double const nowSec = GetNowSec();
+    if (m_predictor.GetSecondsSinceFix(nowSec) * 1000.0 < kMaxExtrapolationTimeMs)
+      gpsInfo = m_predictor.Predict(nowSec, CanPredict());
+    isNewFix = m_consecutiveRuns == 0;
   }
 
   if (gpsInfo.IsValid())
-    GetPlatform().RunTask(Platform::Thread::Gui, [this, gpsInfo, locationUpdateCounter]
+    GetPlatform().RunTask(Platform::Thread::Gui, [this, gpsInfo, isNewFix, locationUpdateCounter]
     {
       {
         std::lock_guard guard(m_mutex);
         if (locationUpdateCounter < m_lastResetGeneration)
           return;
       }
-      m_extrapolatedLocationUpdate(gpsInfo);
+      m_extrapolatedLocationUpdate(gpsInfo, isNewFix);
     });
 
   {
@@ -215,11 +219,10 @@ void Extrapolator::RunTaskOnBackgroundThread(bool delayed)
   }
 }
 
-bool Extrapolator::DoesExtrapolationWork() const
+bool Extrapolator::CanPredict() const
 {
-  if (!m_isEnabled || m_consecutiveRuns == kExtrapolationCounterUndefined)
+  if (m_consecutiveRuns == kExtrapolationCounterUndefined)
     return false;
-
-  return AreCoordsGoodForExtrapolation(m_beforeLastGpsInfo, m_lastGpsInfo);
+  return m_isEnabled || m_predictor.GetLastFix().m_speed >= kMinDrivingSpeedMPS;
 }
 }  // namespace extrapolation

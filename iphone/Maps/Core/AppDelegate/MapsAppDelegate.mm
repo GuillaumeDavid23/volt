@@ -21,6 +21,7 @@
 #import <CoreApi/AppInfo.h>
 #import <CoreApi/Framework.h>
 #import <CoreApi/MWMFrameworkHelper.h>
+#import <CoreApi/MWMPlacesPacks.h>
 
 #include "map/gps_tracker.hpp"
 
@@ -150,6 +151,10 @@ using namespace osm_auth_ios;
   [MWMThemeManager invalidate];
 
   [self commonInit];
+  [MWMPlacesPacks loadInBackground];
+  // VoltNav: the contour lines have no terrain files of ours yet, as VoltTerrain.kt on Android.
+  if ([MWMMapOverlayManager isoLinesEnabled])
+    [MWMMapOverlayManager setIsoLinesEnabled:NO];
 
   if ([FirstSession isFirstSession])
     [self firstLaunchSetup];
@@ -193,9 +198,6 @@ using namespace osm_auth_ios;
 {
   LOG(LINFO, ("applicationDidEnterBackground - begin"));
   [DeepLinkHandler.shared reset];
-
-  auto tasks = @[[[MWMBackgroundEditsUpload alloc] init]];
-  [self runBackgroundTasks:tasks completionHandler:nil];
 
   [MWMRouter saveRouteIfNeeded];
   LOG(LINFO, ("applicationDidEnterBackground - end"));

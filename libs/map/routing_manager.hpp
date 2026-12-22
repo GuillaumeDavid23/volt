@@ -3,6 +3,7 @@
 #include "map/bookmark_manager.hpp"
 #include "map/elevation_info.hpp"
 #include "map/extrapolation/extrapolator.hpp"
+#include "map/map_context_tracker.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track_follow_data.hpp"
 #include "map/track_statistics.hpp"
@@ -352,6 +353,8 @@ public:
     m_routingSession.SetTurnNotificationsUnits(units);
   }
   void SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAllowed);
+  // Volt: while navigating, the map shows only the chargers or the fuel stations that the vehicle can use.
+  void SetVehicleEnergy(df::VehicleEnergy energy);
 
   // Preview charts show the full source profile with elevation totals for the followed section.
   // Navigation charts use the active route.
@@ -494,7 +497,10 @@ private:
   std::vector<RouteMarkData> ReadAndDeleteSavedRoutePoints() const;
   std::vector<RouteMarkData> GetRoutePointsToSave() const;
 
-  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info);
+  void OnExtrapolatedLocationUpdate(location::GpsInfo const & info, bool isNewFix);
+  void UpdateMapContext(double speedMps, location::RouteMatchingInfo const & routeMatchingInfo);
+  void LoadDestinationHouseNumbers();
+  void ApplyMapContext();
 
   RouteBuildingCallback m_routingBuildingCallback;
   RouteSpeedCamShowCallback m_routeSpeedCamShowCallback;
@@ -508,7 +514,10 @@ private:
   Delegate & m_delegate;
 
   BookmarkManager * m_bmManager = nullptr;
+  extrapolation::DisplaySmoother m_displaySmoother;
   extrapolation::Extrapolator m_extrapolator;
+  MapContextTracker m_mapContextTracker;
+  df::MapContext m_appliedMapContext;
 
   struct FollowSession
   {

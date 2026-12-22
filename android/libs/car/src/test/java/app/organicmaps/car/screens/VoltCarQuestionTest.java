@@ -54,7 +54,7 @@ public class VoltCarQuestionTest
     @Override
     public String detail(DriverQuestion question)
     {
-      return null;
+      return question instanceof DriverQuestion.FuelFilled ? "Station\nPrice\nBackup" : null;
     }
 
     @Override

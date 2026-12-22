@@ -5,15 +5,27 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import androidx.annotation.MainThread
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.TrafficEventMark
 import app.organicmaps.sdk.routing.RoutingController
+import fr.hexoria.volt.app.data.VoltLiveData
 import fr.hexoria.volt.ev.RoutePoint
 import fr.hexoria.volt.ev.traffic.BisonFuteDirProvider
 import fr.hexoria.volt.ev.traffic.FileTrafficStore
 import fr.hexoria.volt.ev.traffic.FreshnessPolicy
+import fr.hexoria.volt.ev.traffic.GeoPoint
+import fr.hexoria.volt.ev.traffic.NationalTrafficFile
 import fr.hexoria.volt.ev.traffic.RefreshStatus
+import fr.hexoria.volt.ev.traffic.RoadEventMark
+import fr.hexoria.volt.ev.traffic.RoadEventOnRoute
+import fr.hexoria.volt.ev.traffic.RoadEventRules
+import fr.hexoria.volt.ev.traffic.RoadEventShown
+import fr.hexoria.volt.ev.traffic.RoadEventsAhead
+import fr.hexoria.volt.ev.traffic.RoadEventsAlongRoute
+import fr.hexoria.volt.ev.traffic.RoadEventsBoard
 import fr.hexoria.volt.ev.traffic.TrafficAlongRoute
 import fr.hexoria.volt.ev.traffic.TrafficEventType
 import fr.hexoria.volt.ev.traffic.TrafficOnRoute
@@ -29,11 +41,17 @@ import java.util.concurrent.Executors
  * (Bison Futé / DIR, Licence Ouverte 2.0) reported near the route is shown in the navigation panel. It never
  * changes a route, and nothing is downloaded unless the setting is on. No position is sent: the whole national
  * file is downloaded and placed on the route on the phone.
+ *
+ * A build with a VoltNav server reads the server's national file instead (Bison Futé Action B and C plus the open
+ * feed, `tools/volt/traffic/relay`), through [VoltLiveData]; other builds keep reading the open feed directly.
  */
 object TrafficCenter {
     const val KEY_ENABLED = "volt_traffic_enabled"
 
     private const val REFRESH_MS = 6 * FreshnessPolicy.MINUTE
+    private const val NATIONAL_REFRESH_MS = 5 * FreshnessPolicy.MINUTE
+    private const val MS_PER_S = 1000L
+    private const val MARKS_EVERY_MS = 60_000L
     private const val RETRY_MS = FreshnessPolicy.MINUTE
     private const val SHOW_AHEAD_M = 30_000.0
     private const val METERS_PER_KM = 1000.0
@@ -49,6 +67,10 @@ object TrafficCenter {
     @Volatile private var placed: List<TrafficOnRoute>? = null
 
     @Volatile private var placedFor: TrafficSnapshot? = null
+
+    @Volatile private var national: List<RoadEventOnRoute>? = null
+
+    @Volatile private var nationalFor: NationalTrafficFile? = null
     private var nextRefreshMs = 0L
     private var refreshing = false
     private var routeChanged = true
@@ -56,15 +78,21 @@ object TrafficCenter {
 
     @MainThread
     @JvmStatic
-    fun onNavigationUpdate(context: Context) {
+    fun onNavigationUpdate(context: Context, secondsLeft: Int = 0) {
         val app = context.applicationContext
         if (!isEnabled(app)) {
             placed = null
+            RoadEventsBoard.publish(emptyList())
+            clearMarks()
             return
         }
         startListening()
         val now = System.currentTimeMillis()
         if (!refreshing && now >= nextRefreshMs) refresh(app, now)
+        if (VoltLiveData.enabled()) {
+            onNationalUpdate(app, now, secondsLeft)
+            return
+        }
         val snap = snapshot ?: return
         if (routeChanged || placedFor !== snap) {
             routeChanged = false
@@ -74,11 +102,79 @@ object TrafficCenter {
         }
     }
 
+    @Volatile private var marksFor: List<RoadEventOnRoute>? = null
+    private var marksAtMs = 0L
+    private var marksShown = false
+
+    /**
+     * Draws the events on the map (engine of the map thread). Redone when the file or the route placement changes,
+     * and once a minute so an event turns planned → current → stale on time; the engine skips identical lists.
+     */
+    private fun drawMarks(context: Context, live: VoltLiveData.Traffic, now: Long) {
+        val onRoute = national
+        if (onRoute === marksFor && now - marksAtMs < MARKS_EVERY_MS) return
+        marksFor = onRoute
+        marksAtMs = now
+        val nowS = now / MS_PER_S
+        val ids = onRoute.orEmpty().mapTo(HashSet()) { it.event.id }
+        val time = DateFormat.getTimeFormat(context)
+        val marks = live.file.events.mapNotNull { e ->
+            val kind = RoadEventMark.of(e)?.code ?: return@mapNotNull null
+            val state =
+                RoadEventMark.stateCode(RoadEventRules.shown(e, nowS, live.validUntilS)) ?: return@mapNotNull null
+            val p = e.points.first()
+            val seen = time.format(Date((e.observedS ?: live.file.producedS) * MS_PER_S))
+            val title = listOf(VoltRoadEventText.label(context, e), RoadEventRules.roadName(e.road))
+                .filter { it.isNotEmpty() }.joinToString(" · ")
+            TrafficEventMark(p.lat, p.lon, kind, state, e.id in ids, title, RoadEventRules.attribution(e, seen))
+        }
+        Framework.nativeSetTrafficEvents(marks.toTypedArray())
+        marksShown = marks.isNotEmpty()
+    }
+
+    private fun clearMarks() {
+        if (!marksShown) return
+        Framework.nativeSetTrafficEvents(emptyArray())
+        marksShown = false
+        marksFor = null
+    }
+
+    private fun onNationalUpdate(context: Context, now: Long, secondsLeft: Int) {
+        val live = VoltLiveData.traffic ?: return
+        drawMarks(context, live, now)
+        val file = live.file
+        if (routeChanged) {
+            // Distances along the previous route say nothing about this one.
+            national = null
+            RoadEventsBoard.publish(emptyList())
+        }
+        national?.let { onRoute ->
+            // Android Auto reads the same selection (libs/car), with its own texts.
+            val nowS = now / MS_PER_S
+            val arrivalS = if (secondsLeft > 0) nowS + secondsLeft else null
+            val passed = Framework.nativeGetRouteDistanceFromBeginM()
+            RoadEventsBoard.publish(RoadEventsAhead.select(onRoute, passed, nowS, live.validUntilS, arrivalS))
+        }
+        if (routeChanged || nationalFor !== file) {
+            routeChanged = false
+            nationalFor = file
+            val profile = Framework.nativeGetRouteEnergyProfile() ?: return
+            executor.execute {
+                val found = placeNational(profile, file)
+                main.post { if (nationalFor === file && !routeChanged) national = found }
+            }
+        }
+    }
+
     @MainThread
     @JvmStatic
     fun reset() {
+        RoadEventsBoard.publish(emptyList())
+        clearMarks()
         placed = null
         placedFor = null
+        national = null
+        nationalFor = null
         routeChanged = true
     }
 
@@ -86,6 +182,7 @@ object TrafficCenter {
     @JvmStatic
     fun banner(context: Context): String? {
         if (!isEnabled(context)) return null
+        if (VoltLiveData.enabled()) return nationalBanner(context)
         val snap = snapshot ?: return null
         val feed = snap.eventsFeed ?: return null
         val now = System.currentTimeMillis()
@@ -101,7 +198,17 @@ object TrafficCenter {
     }
 
     private fun isEnabled(context: Context) =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, false)
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, VoltLiveData.enabled())
+
+    /**
+     * Alpha 6: shown by default where the server's national file exists (Guillaume, 22/12), off elsewhere; a choice
+     * the person made is never changed. Written once so the settings switch shows the real state.
+     */
+    @JvmStatic
+    fun applyDefault(context: Context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (!prefs.contains(KEY_ENABLED)) prefs.edit { putBoolean(KEY_ENABLED, VoltLiveData.enabled()) }
+    }
 
     private fun startListening() {
         if (listening) return
@@ -111,6 +218,16 @@ object TrafficCenter {
 
     private fun refresh(app: Context, now: Long) {
         refreshing = true
+        if (VoltLiveData.enabled()) {
+            executor.execute {
+                val ok = VoltLiveData.refresh(app, VoltLiveData.Feed.TRAFFIC) !is VoltLiveData.Outcome.Failed
+                main.post {
+                    nextRefreshMs = now + if (ok) NATIONAL_REFRESH_MS else RETRY_MS
+                    refreshing = false
+                }
+            }
+            return
+        }
         executor.execute {
             val update = runCatching {
                 provider.refresh(UrlConnectionHttpFetcher(), FileTrafficStore(File(app.cacheDir, "traffic")), now)
@@ -131,6 +248,44 @@ object TrafficCenter {
         }
         if (points.size < 2) return emptyList()
         return TrafficAlongRoute(points).place(snap.events, now)
+    }
+
+    private fun placeNational(profile: DoubleArray, file: NationalTrafficFile): List<RoadEventOnRoute> {
+        val points = (0 until profile.size / FIELDS_PER_POINT).map {
+            GeoPoint(profile[it * FIELDS_PER_POINT], profile[it * FIELDS_PER_POINT + 1])
+        }
+        return RoadEventsAlongRoute(points).find(file.events)
+    }
+
+    /** Stale or hidden events are not announced; an unconfirmed or planned one says so. */
+    private fun nationalBanner(context: Context): String? {
+        val live = VoltLiveData.traffic ?: return null
+        val nowS = System.currentTimeMillis() / MS_PER_S
+        val passed = Framework.nativeGetRouteDistanceFromBeginM()
+        // An event on the opposite carriageway is not announced; an unverified direction still is.
+        val near = national.orEmpty().filter { it.routeM - passed in 0.0..SHOW_AHEAD_M && it.sameWay != false }
+        val ahead = near.mapNotNull { hit ->
+            val what = VoltRoadEventText.label(context, hit.event)
+            when (RoadEventRules.shown(hit.event, nowS, live.validUntilS)) {
+                RoadEventShown.CONFIRMED -> hit to what
+
+                RoadEventShown.UNCONFIRMED ->
+                    hit to context.getString(R.string.volt_traffic_unconfirmed, what)
+
+                RoadEventShown.PLANNED ->
+                    hit to context.getString(R.string.volt_traffic_planned, what)
+
+                RoadEventShown.STALE, RoadEventShown.HIDDEN -> null
+            }
+        }
+        val (next, what) = ahead.firstOrNull() ?: return null
+        val km = String.format(Locale.getDefault(), "%.0f", ((next.routeM - passed) / METERS_PER_KM).coerceAtLeast(1.0))
+        val road = next.event.road.takeIf { it.isNotEmpty() }?.let { " · ${RoadEventRules.roadName(it)}" }.orEmpty()
+        val seen = next.event.observedS ?: live.file.producedS
+        val time = DateFormat.getTimeFormat(context).format(Date(seen * MS_PER_S))
+        val producer = next.event.producer.ifEmpty { "Bison Futé" }
+        val text = context.getString(R.string.volt_traffic_banner_by, what, km, road, producer, time)
+        return if (ahead.size > 1) context.getString(R.string.volt_traffic_banner_more, text, ahead.size - 1) else text
     }
 
     private fun label(context: Context, type: TrafficEventType): String = context.getString(

@@ -16,6 +16,11 @@ double constexpr kMaxAnimationTimeSec = 1.5;
 // kShortMoveTimeSec.
 double constexpr kShortMoveTimeSec = 0.2;
 double constexpr kMoveViewportsPerSec = 7.0;
+// Volt: a followed position changes about every 0.2 seconds. The arrow and the map that follow it take a longer time to
+// each new position, so they are still moving when the next one comes a bit late.
+double constexpr kFollowMoveTimeSec = 0.3;
+// Smaller changes of the position, in mercator units, don't move the arrow (about a centimeter).
+double constexpr kArrowPositionEps = 1e-7;
 // A zoom takes this time per unit of the ratio between the scales: x2 and x4 take 2 and 4 times as long.
 double constexpr kZoomTimeSecPerScaleRatio = 0.1;
 double constexpr kAutoZoomTimeSecPerScaleRatio = 0.6;

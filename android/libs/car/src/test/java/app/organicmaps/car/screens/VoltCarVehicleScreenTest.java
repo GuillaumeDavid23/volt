@@ -256,6 +256,16 @@ public class VoltCarVehicleScreenTest
   }
 
   @Test
+  public void aLongDetailKeepsAllItsLines()
+  {
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    DriverQuestions.board.ask(DriverQuestion.FuelFilled.INSTANCE, answer -> Unit.INSTANCE);
+    assertEquals("Station", row(0).getTexts().get(0).toString());
+    assertEquals("Price · Backup", row(0).getTexts().get(1).toString());
+    DriverQuestions.board.withdraw("fuel-filled");
+  }
+
+  @Test
   public void everyChangeNeedsTheCarToBeParked()
   {
     assertTrue(Objects.requireNonNull(row(0).getOnClickDelegate()).isParkedOnly());

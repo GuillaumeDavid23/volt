@@ -7,6 +7,11 @@
 #                                     countries.json becomes the whole-world tree (catalog_countries.py)
 #   publish.sh packs <CC> <dir>       <dir>/manifest.json (schema 2) + files laid out as packs/<CC>/<kind>/<file>
 #   publish.sh catalog <catalog.json> signed then activated as catalog/releases/<id>
+#   publish.sh make-catalog <YYMMDD> <packs/FR/manifest.json> <out dir>
+#                                     writes <out dir>/catalog.json from the signed maps manifest of the staging
+#                                     version (countries.json and zones.json hashes) and the pack manifest exactly
+#                                     as published; uses make_catalog.py of the app repository ($MAKE_CATALOG,
+#                                     default $VOLT_APP_REPO/tools/volt/packs/make_catalog.py)
 # Env (same as night.sh): VOLTMAPS_HOME, VOLTMAPS_DIR; plus VPS_HOST (user@host), VPS_PORT (22),
 # VPS_DIR (/srv/voltmaps/publish), VPS_SSH_KEY ($VOLTMAPS_HOME/secrets/voltmaps_publish: upload key, limited
 # by voltmaps-ssh-gate), VPS_KNOWN_HOSTS ($VOLTMAPS_HOME/secrets/known_hosts), DATA_KEY_NAME, DATA_PUBKEY
@@ -88,5 +93,18 @@ PY
     dirs catalog/releases
     up "$cat" "$cat.sig" "$VPS_HOST:catalog/releases/$rid.partial/"
     vps activate-catalog "$rid" && log "catalog $rid: verified and activated" ;;
-  *) sed -n 2,14p "$0"; exit 2 ;;
+  make-catalog)
+    v=$2; pm=$3; out=$4; st=$W/staging/$v
+    [[ $v =~ ^[0-9]{6}$ ]] && [ -f "$pm" ] && [ -n "$out" ] || { echo "usage: make-catalog YYMMDD manifest.json outdir"; exit 2; }
+    MC=${MAKE_CATALOG:-${VOLT_APP_REPO:?VOLT_APP_REPO=app checkout with tools/volt/packs}/tools/volt/packs/make_catalog.py}
+    # Only from the manifest that publish.sh maps signed: its hashes are those of the files the VPS serves.
+    verify "$st/manifest.json" || { log "make-catalog $v: maps manifest not signed (run publish.sh maps first)"; exit 4; }
+    python3 -c "import json,sys; f=json.load(open(sys.argv[1]))['files']; sys.exit(0 if 'zones.json' in f else 1)" \
+      "$st/manifest.json" || { log "make-catalog $v: zones.json missing from the maps release"; exit 4; }
+    verify "$pm" || { log "make-catalog $v: $pm is not the signed pack manifest"; exit 4; }
+    mkdir -p "$out"
+    python3 "$MC" --base-url https://volt.hexoria.fr/ --maps-manifest "$st/manifest.json" \
+      --pack-manifest "FR:France=$pm" --out "$out/catalog.json" > /dev/null
+    log "make-catalog $v: $out/catalog.json written, next: publish.sh catalog $out/catalog.json" ;;
+  *) sed -n 2,19p "$0"; exit 2 ;;
 esac

@@ -197,8 +197,10 @@ $P/publish.sh maps 261220
 ssh -i ~/voltmaps/secrets/voltmaps_publish voltmaps@<vps> voltmaps-vps list
 # 2. Packs (fil Application : dossier avec manifest.json schéma 2 de make_manifest.py)
 $P/publish.sh packs FR <dossier-packs>
-# 3. Catalogue en dernier : maps.version 261220,
-#    countries.url https://volt.hexoria.fr/maps/261220/countries.json et son sha256 (fichier fusionné de staging)
+# 3. Catalogue en dernier. zones.json part avec les cartes (voltmaps manifest le copie dans la version,
+#    servi en /zones.json par current/). make-catalog lit les empreintes du manifeste de cartes signé et
+#    du manifeste de packs signé à l'étape 2 (make_catalog.py du dépôt de l'app, gm7j0x).
+VOLT_APP_REPO=<clone gm7j0x> $P/publish.sh make-catalog 261220 <dossier-packs>/manifest.json <dossier>
 $P/publish.sh catalog <dossier>/catalog.json
 ```
 

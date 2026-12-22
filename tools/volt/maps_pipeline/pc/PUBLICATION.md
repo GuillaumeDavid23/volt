@@ -41,7 +41,9 @@ aucun coût ; clé Ed25519 « données » générée sur son PC, indépendante d
 3. `publish.sh packs FR <dossier>` (fil Application) : fichiers immuables envoyés avec `--ignore-existing`
    (un fichier déjà publié n'est jamais renvoyé ni réécrit), puis le manifeste signé ; `activate-packs` vérifie
    tout avant bascule et supprime les fichiers qu'aucune des versions gardées ne cite.
-4. `publish.sh catalog catalog.json` en dernier : le VPS refuse un catalogue qui ne correspond pas exactement à
+4. `publish.sh make-catalog 261220 <packs>/manifest.json <dossier>` écrit `catalog.json` depuis les deux manifestes
+   signés (`zones.json` voyage avec les cartes), avec `make_catalog.py` du dépôt de l'app (`VOLT_APP_REPO`).
+5. `publish.sh catalog catalog.json` en dernier : le VPS refuse un catalogue qui ne correspond pas exactement à
    ce qu'il sert (version de cartes courante, `zones.json`, manifeste courant de chaque pays).
 
 Automatisable : 1 tourne seul ; 2 à 4 s'enchaînent dans une tâche planifiée de la session Windows de Guillaume

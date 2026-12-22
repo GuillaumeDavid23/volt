@@ -82,6 +82,8 @@ data class BatteryState(
     val origin: DataOrigin,
     val energyKwh: Double? = null,
     val sohPercent: Double? = null,
+    /** [sohPercent] was given by the driver, not read on the car. */
+    val sohGiven: Boolean = false,
     val packVoltageV: Double? = null,
     val packCurrentA: Double? = null,
     val batteryTempC: Double? = null,

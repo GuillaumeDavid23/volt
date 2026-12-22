@@ -13,6 +13,7 @@ import fr.hexoria.volt.ev.energy.SocSource
 import fr.hexoria.volt.ev.energy.SteadyArrival
 import fr.hexoria.volt.ev.energy.VehicleEnergyParams
 import fr.hexoria.volt.ev.energy.WeatherField
+import fr.hexoria.volt.ev.range.DashboardFigures
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.RangeEstimate
 import fr.hexoria.volt.ev.range.RangeEstimator
@@ -66,6 +67,7 @@ object VoltVehicle {
         if (newProfile != profile) {
             // What was learned on another vehicle never carries over: the app restores this one's factor.
             profile = newProfile
+            dashboardPrior = 1.0
             energyParams = energyParams?.let { EnergyParamsCatalog.forProfile(newProfile) }
             estimator = build(null, 1.0)
             consumptionLearned = false
@@ -130,10 +132,18 @@ object VoltVehicle {
     fun remainingKm(displayedKm: Double, completionPercent: Double): Double =
         RemainingDistance.km(displayedKm, routeLengthKm?.invoke(), completionPercent)
 
-    /** Switches to the physics engine with [params] and what was [learned] on this vehicle (migrated if older). */
+    /** Starting correction from the driver's dashboard ([DashboardFigures]); 1.0 without. */
+    private var dashboardPrior = 1.0
+
+    /**
+     * Switches to the physics engine with [params] and what was [learned] on this vehicle (migrated if older).
+     * [dashboardWhKm] is the mean consumption its dashboard shows, when the driver gave it.
+     */
     @JvmStatic
-    fun useEnergyModel(params: VehicleEnergyParams, learned: LearnedConsumption) {
+    @JvmOverloads
+    fun useEnergyModel(params: VehicleEnergyParams, learned: LearnedConsumption, dashboardWhKm: Double? = null) {
         energyParams = params
+        dashboardPrior = DashboardFigures.prior(PhysicsEnergyModel(params), dashboardWhKm)
         val knowledge = learned.forEngine(EnergyEngine.VERSION)
         estimator = build(knowledge, knowledge.effectiveFactor)
         consumptionLearned = knowledge.active
@@ -155,6 +165,7 @@ object VoltVehicle {
     @JvmStatic
     fun useLegacyEnergyModel() {
         energyParams = null
+        dashboardPrior = 1.0
         environment = EnergyEnvironment()
         routeAhead = null
         tripEnergy.reset()
@@ -192,7 +203,8 @@ object VoltVehicle {
 
     private fun build(learned: LearnedConsumption?, factor: Double): EnergyConsumptionEstimator {
         val params = energyParams ?: return EnergyConsumptionEstimator(profile, factor)
-        return EnergyConsumptionEstimator(profile, factor, PhysicsEnergyModel(params), environment, learned)
+        val known = learned?.copy(prior = dashboardPrior)
+        return EnergyConsumptionEstimator(profile, factor, PhysicsEnergyModel(params), environment, known)
     }
 
     /**

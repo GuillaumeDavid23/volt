@@ -26,6 +26,8 @@ data class LearnedConsumption(
     val engineVersion: String = EnergyEngine.LEGACY_VERSION,
     val samples: List<CalibrationSample> = emptyList(),
     val legacyFactor: Double? = null,
+    /** Where the factor starts from, given by the driver's dashboard ([DashboardFigures]); never stored nor learned. */
+    val prior: Double = 1.0,
 ) {
     /** Whether the factor rests on enough driving to change estimates. */
     val active: Boolean get() = trips >= MIN_TRIPS && km >= MIN_KM
@@ -56,7 +58,13 @@ data class LearnedConsumption(
 
     /** Factor for driving at [speedKmh] and [tempC] (bands, else the global one); 1.0 until [active]. */
     fun factorFor(speedKmh: Double, tempC: Double?, wet: Boolean): Double =
-        if (active) EnergyCalibration.factor(consumption, factor, speedKmh, tempC, wet) else 1.0
+        if (active) EnergyCalibration.factor(consumption, factor, speedKmh, tempC, wet) * priorLeft() else prior
+
+    /** The share of [prior] that driving has not replaced yet, as the learned factor is shrunk towards 1.0. */
+    private fun priorLeft(): Double {
+        val km = EnergyCalibration.inliers(consumption).sumOf { it.km }
+        return 1 + (prior - 1) * EnergyCalibration.GLOBAL_PRIOR_KM / (km + EnergyCalibration.GLOBAL_PRIOR_KM)
+    }
 
     /** How much faster the level falls with the battery at [packTempC] ([EnergyCalibration.levelFactor]). */
     fun levelFactorFor(packTempC: Double?): Double =

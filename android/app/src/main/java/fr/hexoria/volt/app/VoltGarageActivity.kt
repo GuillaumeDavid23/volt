@@ -261,18 +261,7 @@ class VoltGarageFragment : Fragment() {
         }
         val name = field(form, getString(R.string.volt_garage_edit_name), vehicle.name, text = true)
         val b = vehicle.battery
-        val capacity = b?.let {
-            field(form, label(R.string.volt_garage_edit_battery, it.usableKwh), it.usableKwh?.value)
-        }
-        val consumption = b?.let {
-            field(
-                form,
-                label(R.string.volt_garage_edit_ev_consumption, it.consumptionWhKm),
-                it.consumptionWhKm?.value?.div(WH_KM_PER_KWH_100KM),
-            )
-        }
-        val dc = b?.let { field(form, label(R.string.volt_garage_edit_dc, it.maxDcKw), it.maxDcKw?.value) }
-        val ac = b?.let { field(form, label(R.string.volt_garage_edit_ac, it.maxAcKw), it.maxAcKw?.value) }
+        val battery = b?.let { VoltBatteryForm(form, it, vehicle.id, ::label, ::field) }
         val heater = b?.let { heater(form, vehicle) }
         if (b != null) learning(form, vehicle)
         val liters = vehicle.fuel?.let {
@@ -289,15 +278,10 @@ class VoltGarageFragment : Fragment() {
             .setPositiveButton(R.string.ok) { _, _ ->
                 val label = name.text.toString().trim().ifEmpty { vehicle.name }
                 val heating = if (heater == null) vehicle.heater else HEATER_CHOICES[heater.selectedItemPosition]
-                val fixed = vehicle.copy(name = label, heater = heating).corrected(
-                    usableKwh = capacity?.let(::decimal),
-                    consumptionWhKm = consumption?.let(::decimal)?.times(WH_KM_PER_KWH_100KM),
-                    maxDcKw = dc?.let(::decimal),
-                    maxAcKw = ac?.let(::decimal),
-                    liters100km = liters?.let(::decimal),
-                    tankLiters = fuel?.tank?.let(::decimal),
-                )
-                VoltGarage.update(ctx) { it.put(fuel?.applyTo(fixed) ?: fixed) }
+                val fixed = vehicle.copy(name = label, heater = heating)
+                    .corrected(liters100km = liters?.let(::decimal))
+                val charged = battery?.applyTo(fixed) ?: fixed
+                VoltGarage.update(ctx) { it.put(charged.let { v -> fuel?.applyTo(v) ?: v }) }
                 render()
             }
             .setNegativeButton(R.string.cancel, null)
@@ -429,7 +413,7 @@ class VoltGarageFragment : Fragment() {
         private const val MANUAL_ID = "vehicle"
 
         /** kWh per 100 km × 10 = Wh per km. */
-        private const val WH_KM_PER_KWH_100KM = 10.0
+        internal const val WH_KM_PER_KWH_100KM = 10.0
 
         /** Order of volt_garage_energy_entries. */
         private val ENERGIES = listOf(Powertrain.ELECTRIC, Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID)

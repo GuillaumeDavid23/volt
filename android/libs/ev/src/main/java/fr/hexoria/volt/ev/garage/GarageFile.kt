@@ -86,6 +86,7 @@ object GarageFile {
             sourced("maxDcKw", b.maxDcKw) { append(it) }
             sourced("manufacturerRangeKm", b.manufacturerRangeKm) { append(it) }
             sourced("consumptionWhKm", b.consumptionWhKm) { append(it) }
+            sourced("healthPercent", b.healthPercent) { append(it) }
             sourced("dcCurve", b.dcCurve) { curve ->
                 append(curve.points.joinToString(",", "[", "]") { (soc, kw) -> "[$soc,$kw]" })
             }
@@ -280,6 +281,7 @@ object GarageFile {
         manufacturerRangeKm = double(m["manufacturerRangeKm"]),
         consumptionWhKm = double(m["consumptionWhKm"]),
         referenceSpeedKmh = m["referenceSpeedKmh"] as? Double ?: BatterySpec.DEFAULT_REFERENCE_SPEED_KMH,
+        healthPercent = double(m["healthPercent"]),
     )
 
     private fun fuel(m: Map<*, *>): FuelSpec? {

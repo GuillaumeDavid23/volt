@@ -27,4 +27,6 @@
   <string name="volt_a6_say_risk_none">Caution, the battery may not last, and no suitable charger is known on this route.</string>
   <string name="volt_a6_stop_added">Stop added. Your destination has not changed.</string>
   <string name="volt_a6_stop_not_added">This stop could not be added. Your route goes on.</string>
+  <string name="volt_a6_garage_range">Range the car shows now (km), optional</string>
+  <string name="volt_a6_garage_health">Battery health (%), optional</string>
 </resources>

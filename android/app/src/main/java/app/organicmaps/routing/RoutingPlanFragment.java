@@ -126,6 +126,13 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mRoutingBottomContainer = view.findViewById(R.id.routing_bottom_container);
     // VoltNav: one preparation cycle for electric trips; Start and the panel follow its state.
     fr.hexoria.volt.app.VoltTripPrep.addListener(mVoltTripListener);
+    fr.hexoria.volt.app.VoltQuestionCard.install((androidx.appcompat.app.AppCompatActivity) requireActivity(),
+                                                 getViewLifecycleOwner(), mChartPanel);
+    // A question comes and goes on its own: the peek follows the height it gives the panel.
+    mChartPanel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+      if (b - t != ob - ot && getView() != null)
+        v.post(this::updateSheetLayout);
+    });
 
     mTransitStepsView = mChartPanel.findViewById(R.id.transit_recycler_view);
     mDrivingOptionsBadge = mChartPanel.findViewById(R.id.driving_options_badge);

@@ -21,7 +21,8 @@ class VoltFuelForm(
     private val field: (LinearLayout, String, Any?, Boolean) -> EditText,
 ) {
     private val ctx = form.context
-    val tank: EditText = field(form, ctx.getString(R.string.volt_fuel_tank), vehicle.fuel?.tankLiters?.value, false)
+    private val tank: EditText =
+        field(form, ctx.getString(R.string.volt_fuel_tank), vehicle.fuel?.tankLiters?.value, false)
     private val shown = VoltFuel.tank(ctx, vehicle.id).level()?.value
     private val level: EditText = field(form, ctx.getString(R.string.volt_fuel_level), shown, false)
     private val typedBefore = level.text.toString()
@@ -37,7 +38,8 @@ class VoltFuelForm(
     }
 
     /** Saves the level when the driver changed it, and gives [fixed] with the kind of hybrid chosen. */
-    fun applyTo(fixed: GarageVehicle): GarageVehicle {
+    fun applyTo(corrected: GarageVehicle): GarageVehicle {
+        val fixed = corrected.corrected(tankLiters = decimal(tank.text.toString()))
         val typed = level.text.toString()
         if (typed != typedBefore) decimal(typed)?.let { VoltFuel.typed(ctx, vehicle.id, it) }
         val kind = hybrid?.let { KINDS[it.selectedItemPosition] } ?: return fixed

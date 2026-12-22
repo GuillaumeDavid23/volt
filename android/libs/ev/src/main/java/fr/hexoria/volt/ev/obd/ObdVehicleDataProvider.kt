@@ -5,6 +5,7 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.ConnectionState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
+import fr.hexoria.volt.ev.GivenHealth
 import fr.hexoria.volt.ev.TelemetrySource
 import java.io.IOException
 import java.util.Locale
@@ -194,6 +195,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
     @Volatile
     var stats = ObdStats()
         private set
+
+    @Volatile
+    var givenHealth: GivenHealth = GivenHealth()
 
     /**
      * Set when the driver confirmed in the OBD lab that this profile's battery level matches the dashboard.
@@ -816,7 +820,7 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
             vehicleId = profile.vehicleId,
             packTempReadingC = readingsMap[Signal.BATTERY_TEMP_AVG]
                 ?.takeIf { soc.timestampMs - it.timestampMs < PACK_TEMP_MAX_AGE_MS }?.value,
-        )
+        ).let(givenHealth::on)
     }
 
     private var jumpCandidate: Double? = null

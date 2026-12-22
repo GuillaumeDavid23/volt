@@ -53,7 +53,18 @@ data class BatterySpec(
     /** Consumption in Wh/km at [referenceSpeedKmh]: catalogue, driver or learned value. */
     val consumptionWhKm: Sourced<Double>? = null,
     val referenceSpeedKmh: Double = DEFAULT_REFERENCE_SPEED_KMH,
+    /** Battery health the driver knows (dealer's certificate), %. */
+    val healthPercent: Sourced<Double>? = null,
 ) {
+    /** The driver gave today's real capacity: it already holds the ageing, no state of health applies on top. */
+    val capacityIsCurrent: Boolean get() = usableKwh?.provenance == Provenance.MANUAL
+
+    /** The health to apply to [usableKwh], never on top of a capacity that already includes it. */
+    val applicableHealthPercent: Double? get() = healthPercent?.value?.takeUnless { capacityIsCurrent }
+
+    /** The mean consumption read on the dashboard, only when the driver gave it. */
+    val dashboardWhKm: Double? get() = consumptionWhKm?.takeIf { it.provenance == Provenance.MANUAL }?.value
+
     /**
      * The curve the planner may use: the known one, or a cautious taper under [maxDcKw] marked as an estimate.
      * Null when even the peak power is unknown.
@@ -155,6 +166,7 @@ data class GarageVehicle(
         maxAcKw: Double? = null,
         liters100km: Double? = null,
         tankLiters: Double? = null,
+        healthPercent: Double? = null,
     ): GarageVehicle {
         fun fix(current: Sourced<Double>?, typed: Double?): Sourced<Double>? =
             if (typed == null || typed <= 0 || typed == current?.value) current else Sourced.manual(typed)
@@ -167,6 +179,7 @@ data class GarageVehicle(
                 maxDcKw = dc,
                 maxAcKw = fix(spec.maxAcKw, maxAcKw),
                 dcCurve = spec.dcCurve?.takeIf { keepCurve },
+                healthPercent = fix(spec.healthPercent, healthPercent?.takeIf { it in PLAUSIBLE_HEALTH }),
             )
         }
         val f = fuel?.let {
@@ -234,6 +247,9 @@ data class GarageVehicle(
 
     companion object {
         private val MILD_NAMES = Regex("mild|mhev|48 ?v|etsi", RegexOption.IGNORE_CASE)
+
+        /** Outside of it the driver typed something else. */
+        val PLAUSIBLE_HEALTH = 50.0..100.0
 
         const val CLASS_1_MAX_HEIGHT_CM = 200
         const val CLASS_2_MAX_HEIGHT_CM = 300

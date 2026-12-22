@@ -26,4 +26,6 @@
   <string name="volt_a6_say_risk_none">Attention, la batterie risque de ne pas suffire, et aucune borne compatible n’est connue sur cet itinéraire.</string>
   <string name="volt_a6_stop_added">Arrêt ajouté. Votre destination ne change pas.</string>
   <string name="volt_a6_stop_not_added">Cet arrêt n’a pas pu être ajouté. Votre itinéraire continue.</string>
+  <string name="volt_a6_garage_range">Autonomie affichée par la voiture maintenant (km), facultatif</string>
+  <string name="volt_a6_garage_health">Santé de la batterie (%), facultatif</string>
 </resources>

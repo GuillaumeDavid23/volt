@@ -16,12 +16,16 @@ import fr.hexoria.volt.ev.ask.DriverChoice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 
-/** Shows the question waiting in [DriverQuestions] in the guidance panel: a title, a detail, the buttons. */
+/** Shows the question waiting in [DriverQuestions], in the guidance panel or above the planned trip. */
 object VoltQuestionCard {
     @JvmStatic
-    fun install(activity: AppCompatActivity, root: View) {
+    fun install(activity: AppCompatActivity, root: View) = install(activity, activity, root)
+
+    /** @param owner the screen [root] lives in, when it does not last as long as the activity. */
+    @JvmStatic
+    fun install(activity: AppCompatActivity, owner: LifecycleOwner, root: View) {
         val bind = { bind(activity, root) }
-        activity.lifecycle.addObserver(
+        owner.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
                     DriverQuestions.board.addListener(bind)

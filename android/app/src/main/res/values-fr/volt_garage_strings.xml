@@ -61,7 +61,7 @@
   <string name="volt_garage_edit">Modifier</string>
   <string name="volt_garage_edit_name">Nom</string>
   <string name="volt_garage_edit_battery">Capacité utile de la batterie (kWh)</string>
-  <string name="volt_garage_edit_ev_consumption">Consommation à 90 km/⁠h (kWh/⁠100 km)</string>
+  <string name="volt_garage_edit_ev_consumption">Consommation moyenne affichée par la voiture (kWh/⁠100 km)</string>
   <string name="volt_garage_edit_dc">Puissance maximale en recharge rapide (kW)</string>
   <string name="volt_garage_edit_ac">Puissance maximale en recharge lente (kW)</string>
   <string name="volt_garage_edit_fuel_consumption">Consommation mixte (l/100 km)</string>

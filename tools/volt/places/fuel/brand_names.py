@@ -44,10 +44,11 @@ _add("Carrefour", "carrefour", True, "carrefour market", "carrefour contact", "c
 _add("Super U", "u", True, "systeme u", "hyper u", "u express", "station u", "u", "magasins u")
 _add("Auchan", "auchan", True, "auchan supermarche", "auchan hypermarche")
 _add("Casino", "casino", True, "geant casino", "geant", "supercasino")
-_add("Cora", "cora", True)
+# Carrefour bought Cora and Match in 2024 and rebranded every Cora in France from 1 October 2024.
+_add("Cora", "carrefour", True)
 _add("Netto", "netto", True)
 _add("Leader Price", "leader price", True)
-_add("Match", "match", True, "supermarche match")
+_add("Match", "carrefour", True, "supermarche match")
 _add("Spar", "spar", True)
 
 

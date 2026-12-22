@@ -176,6 +176,32 @@ as right when its group matches (TotalEnergies = Total Access = Elan). Targets: 
 70 % right. A level that misses its target is moved down one step in the shipped table; no threshold is retuned
 on this sample. Script `bench/fuel_brands_eval.py`, results in §3.6.1.
 
+#### 3.6.1 Result of the check (22/12, OSM extract of 19/12, prices of 22/12 17:55 UTC)
+
+2,412 official stations outside 80/62 have one reference group within 100 m; 400 drawn, 90 departments.
+
+| Rule (level given before measuring) | Right | Target | Shipped as |
+|---|---|---|---|
+| OSM `brand` tag, tied by id or ≤ 50 m (HIGH) | 375/390 = 96.2 % (95 % CI 93.8-97.7) | 97 % | **MEDIUM** |
+| OSM `operator` or `name` (MEDIUM) | 1/1 | 90 % | MEDIUM (too few to judge) |
+| OSM `brand` outside the table (LOW) | 0/4 | 70 % | **dropped**: no brand |
+| Oil brand of a neighbouring shop (MEDIUM) | 100/115 = 87.0 % (79.6-91.9) | 90 % | **LOW** |
+| Supermarket brand of a neighbouring shop (LOW) | 134/146 = 91.8 % (86.2-95.2) | 70 % | LOW |
+
+One correction was made after reading the disagreements, and only this one: 9 of the first 26 were Cora stations
+that the OSM tags call Carrefour. Carrefour rebranded every Cora in France from 1 October 2024 (and bought Match),
+so the brand table now puts Cora and Match in the Carrefour group; the reference was out of date, not OSM. Before
+it, the first rule scored 358/384 = 93.2 %. The other disagreements are spread over 15 pairs of brands (a neighbouring
+station of another brand within 100 m, or a change of brand), without a pattern to fix.
+
+So no rule earns HIGH. 93 % of the stations get a brand from OSM (9,018 at the first rule), MEDIUM once shipped.
+
+#### 3.6.2 Second rule for HIGH, set before measuring (22/12)
+
+HIGH = the OSM `brand` tag rule above **and** the neighbouring shops (§3.6, rule 2) give the same group. Measured on
+the next 400 stations of the same draw (ranks 401-800, none of the first sample), neighbours rebuilt without
+AllThePlaces as before. Target 97 %; if it misses, HIGH stays empty. Results in §3.6.3.
+
 ### 3.7 Opening hours declared closed
 
 1,148 stations declare every day closed while their prices are current (895 with a 24/7 card pump). The server
@@ -184,10 +210,8 @@ keeps their hours as unknown rather than "closed every day".
 ### 3.4 Other European countries
 
 One module per country in `tools/volt/places/fuel/countries/` (`fr.py` today) gives the source URL, licence,
-attribution, the station floor and a parser to the common rows; the file format and the app do not change. Official
-open sources exist for Germany (MTS-K), Italy (MIMIT), Spain (Geoportal Gasolineras) and Austria (E-Control),
-according to their publishers. Each one needs its licence checked before it is added. Nothing is fetched from
-them today.
+attribution, the station floor and a parser to the common rows; the file format and the app do not change. Nothing
+is fetched from these countries today; their terms as read on 22/12 are in §5.
 
 ## 4. Display rules proposed to the energy thread
 
@@ -205,3 +229,31 @@ The trip cost may use the national median of the fuel when the user gave no pric
 RECENT prices are compared with each other, OLD is shown with its date but never as a saving, TOO_OLD or missing is
 an unknown price, and a station out of the fuel is not suggested. For a low-tank alert, a station with an unknown
 price can still be suggested, saying the price is unknown.
+
+## 5. Reuse conditions and attributions (checked 22/12)
+
+What each source allows, as its publisher states it. "Shipped" means the data reaches the app.
+
+| Source | Use | Licence and conditions | Attribution shown | Shipped |
+|---|---|---|---|---|
+| Prix des carburants, flux instantané v2 ([data.gouv.fr](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree)) | prices, ruptures, hours, services | Licence Ouverte 2.0 (Etalab): commercial reuse allowed, source and date to be cited | « Ministère de l'Économie, prix des carburants (prix-carburants.gouv.fr), Licence Ouverte 2.0 » and the download time | yes, prices file |
+| OpenStreetMap (extract [download.openstreetmap.fr](https://download.openstreetmap.fr/extracts/europe/)) | brand, operator, name of stations | ODbL 1.0: attribution, and a derived database made public must stay ODbL (share-alike). Kept in its own file so the prices file stays Licence Ouverte | « © les contributeurs d'OpenStreetMap (ODbL 1.0) », link openstreetmap.org/copyright | yes, file `fuel-brands-osm` |
+| Overture Maps, places (via `places-brands-FR`) | neighbouring shops' brands | CDLA Permissive 2.0 (some rows also Apache 2.0 or CC0): reuse allowed, the licence text goes with redistributed data | « Overture Maps Foundation (CDLA Permissive 2.0) » | yes, column `brand` of the prices file |
+| INSEE SIRENE (via `places-brands-FR`) | neighbouring shops' brands | Licence Ouverte 2.0 | « INSEE SIRENE (Licence Ouverte 2.0) » | yes, same column |
+| AllThePlaces rows of Overture | reference of the brand check only | CC0 in Overture. Direct AllThePlaces import stays suspended (decision of 20/12) | none needed | no |
+| Référentiel des noms et enseignes de stations-service, Chiffrex ([data.gouv.fr](https://www.data.gouv.fr/datasets/6a0f63071a36d728807f9026/)) | not used | ODbL 1.0, built from OpenStreetMap plus user corrections; neither independent of OSM nor needed | — | no |
+
+The licence text of the ODbL and of the CDLA must be reachable from the app's credits; the prices file and the
+brands file each carry their attribution line (`# attribution=`), and `FuelPrices.withBrands` joins both. The
+display rule of §4 (source and date next to a price) is unchanged.
+
+Other European countries, for later (nothing fetched):
+
+| Country | Source | Terms read | Fits an hourly national file? |
+|---|---|---|---|
+| Italy | MIMIT, [prezzi praticati e anagrafica](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) | IODL 2.0; daily CSV (prices at 8:00 the day before), marked experimental | yes, daily only |
+| Spain | Ministerio, REST service listed on [datos.gob.es](https://datos.gob.es/en/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) | the catalogue page states no licence: to check on the service's own legal notice before any use | unknown |
+| Germany | MTS-K (Bundeskartellamt) direct, or [Tankerkönig](https://creativecommons.tankerkoenig.de) | MTS-K data is given to authorised consumer information services only. Tankerkönig's API is CC BY 4.0 but forbids bulk queries and periodic polling, and its historical files are NC | no, without an MTS-K authorisation (Guillaume's decision) |
+| Austria | E-Control Spritpreisrechner | by regulation, the five cheapest stations per query, no bulk export | no |
+
+A community survey on data.europa.eu (October 2026, unofficial) reaches the same verdicts for these four countries.

@@ -134,6 +134,8 @@ public:
   /// An attribute of a place by its stable id ("opening_hours"), empty when the pack has none.
   std::string GetAttribute(std::string const & stableId, std::string const & key) const;
   std::string const & GetGenerated() const { return m_generated; }
+  /// What pairs a core with its OpenStreetMap layer: meta.build, else version and source date; none up to q3g.
+  std::optional<std::string> GetIdentity() const;
   std::string const & GetAttribution() const { return m_attribution; }
   std::string const & GetUnverifiedLabel() const { return m_unverifiedLabel; }
   size_t GetPlacesCount() const { return m_placesCount; }
@@ -155,6 +157,9 @@ private:
   std::string m_path;
   std::string m_region;
   std::string m_kind;
+  std::string m_build;
+  std::string m_version;
+  std::string m_sourceDate;
   bool m_hasAttributes = false;
   std::string m_generated;
   std::string m_attribution;
@@ -173,7 +178,8 @@ public:
 
   // Loads a pack; a pack already loaded for the same region and kind is replaced. Returns false if unreadable.
   bool AddPack(std::string const & path);
-  // Loads every *.sqlite pack of |dir|. Returns the number of packs loaded.
+  // Loads every *.sqlite pack of |dir|; an OpenStreetMap layer only with the core of its region and build.
+  // Returns the number of packs loaded.
   size_t LoadDirectory(std::string const & dir);
   void Clear();
 
@@ -191,6 +197,8 @@ public:
 private:
   std::vector<ScoredPlace> SearchUncached(std::string const & query, std::optional<ms::LatLon> const & pivot,
                                           size_t maxResults) const;
+  // Replaces the pack of the same region and kind. Needs m_mutex.
+  void Insert(std::shared_ptr<Pack> pack);
 
   mutable std::mutex m_mutex;
   std::vector<std::shared_ptr<Pack>> m_packs;

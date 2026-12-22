@@ -332,6 +332,12 @@ bool Pack::Load(std::string const & path)
         m_unverifiedLabel = value;
       else if (key == "kind")
         kind = value;
+      else if (key == "build")
+        m_build = value;
+      else if (key == "version")
+        m_version = value;
+      else if (key == "source_date")
+        m_sourceDate = value;
     }
   }
   // An address pack (ADDRESS_PACK_FORMAT.md) shares the folder: skipped quietly. The OpenStreetMap layer has the
@@ -687,19 +693,60 @@ bool PlacesIndex::AddPack(std::string const & path)
     return false;
   std::lock_guard lock(m_mutex);
   m_cache.clear();
+  Insert(std::move(pack));
+  return true;
+}
+
+void PlacesIndex::Insert(std::shared_ptr<Pack> pack)
+{
   std::erase_if(m_packs,
                 [&](auto const & p) { return p->GetRegion() == pack->GetRegion() && p->GetKind() == pack->GetKind(); });
   m_packs.push_back(std::move(pack));
-  return true;
+}
+
+std::optional<std::string> Pack::GetIdentity() const
+{
+  if (!m_build.empty())
+    return m_build;
+  if (m_version.empty() && m_sourceDate.empty())
+    return {};
+  return "version=" + m_version + ";source_date=" + m_sourceDate;
 }
 
 size_t PlacesIndex::LoadDirectory(std::string const & dir)
 {
   Platform::FilesList files;
   Platform::GetFilesByExt(dir, ".sqlite", files);
-  size_t loaded = 0;
+  std::sort(files.begin(), files.end());
+  std::vector<std::shared_ptr<Pack>> cores, layers;
   for (auto const & f : files)
-    loaded += AddPack(base::JoinPath(dir, f)) ? 1 : 0;
+    if (std::shared_ptr<Pack> pack = Pack::Open(base::JoinPath(dir, f)))
+      (pack->GetKind() == "places-osm" ? layers : cores).push_back(std::move(pack));
+  // PACK_FORMAT §6: an OpenStreetMap layer is only used beside the core of its zone and of the same build (or, for
+  // packs without build up to q3g, the same version and source date). Same rule as PackLayers in android/libs/ev.
+  std::erase_if(layers, [&](auto const & layer)
+  {
+    auto const core =
+        std::find_if(cores.begin(), cores.end(), [&](auto const & c) { return c->GetRegion() == layer->GetRegion(); });
+    if (core == cores.end())
+    {
+      LOG(LWARNING, ("OpenStreetMap layer without its core, ignored", layer->GetPath()));
+      return true;
+    }
+    if ((*core)->GetIdentity() != layer->GetIdentity())
+    {
+      LOG(LWARNING, ("OpenStreetMap layer of another build than its core, ignored", layer->GetPath()));
+      return true;
+    }
+    return false;
+  });
+  size_t const loaded = cores.size() + layers.size();
+  std::lock_guard lock(m_mutex);
+  m_cache.clear();
+  for (auto & pack : cores)
+    Insert(std::move(pack));
+  for (auto & pack : layers)
+    Insert(std::move(pack));
   return loaded;
 }
 

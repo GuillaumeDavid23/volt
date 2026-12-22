@@ -1116,6 +1116,11 @@ extension CarPlayService: CPMapTemplateDelegate {
     updateVisibleViewPortState(.navigation)
   }
 
+  /// The car started its own guidance: Apple requires the app to stop at once (CarPlay Developer Guide, navigation).
+  func mapTemplateDidCancelNavigation(_: CPMapTemplate) {
+    cancelCurrentTrip()
+  }
+
   func mapTemplate(_: CPMapTemplate, displayStyleFor maneuver: CPManeuver) -> CPManeuverDisplayStyle {
     if let type = maneuver.userInfo as? String,
        type == CPConstants.Maneuvers.secondary {

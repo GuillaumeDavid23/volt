@@ -26,8 +26,9 @@ on:
       - '!data/test_data/**'
       - '!iphone/metadata/**'
   # pull_request, never pull_request_target: a proposed change runs without any secret.
-  # Drafts only check the source lists: a build holds an Intel machine for up to an hour and a few run at once. Add the
-  # label "ios-build" to build a draft.
+  # A build holds an Intel machine for up to an hour and a few run at once. A draft checks the source lists and the
+  # shared Kotlin on Linux; the label "ios-build" adds the simulator app, "ios-device" the iPhone app and the Kotlin
+  # tests on a Mac. A PR that is ready for review runs everything. A push of documentation only builds nothing.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
     paths: *ios-paths
@@ -39,20 +40,71 @@ jobs:
   sources:
     name: Xcode source lists
     runs-on: ubuntu-latest
+    outputs:
+      device: ${{ steps.plan.outputs.device }}
+      apps: ${{ steps.plan.outputs.apps }}
+      code: ${{ steps.plan.outputs.code }}
     steps:
       - uses: actions/checkout@v6
       - run: python3 tools/volt/xcode_sources_check.py
       - run: python3 tools/volt/independence/independence_check.py
+      - name: Choose the builds
+        id: plan
+        shell: bash
+        env:
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          LABEL: ${{ github.event.label.name }}
+          FULL: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+          SIMULATOR: ${{ contains(github.event.pull_request.labels.*.name, 'ios-build') }}
+          DEVICE: ${{ contains(github.event.pull_request.labels.*.name, 'ios-device') }}
+        run: |
+          code=true
+          if [ "$ACTION" = synchronize ] && git fetch -q --depth 1 origin "$BEFORE" "$AFTER"; then
+            git diff --name-only "$BEFORE" "$AFTER" | tee /dev/stderr | grep -qv '\.md$' || code=false
+          fi
+          simulator=false; device=false
+          if [ "$ACTION" = labeled ]; then  # only what the new label asks for
+            [ "$LABEL" != ios-build ] || simulator=true
+            [ "$LABEL" != ios-device ] || device=true
+            code=false
+          elif [ "$code" = true ]; then
+            [ "$FULL" != true ] && [ "$SIMULATOR" != true ] || simulator=true
+            [ "$FULL" != true ] && [ "$DEVICE" != true ] || device=true
+          fi
+          apps=
+          [ "$simulator" != true ] || apps='{"name":"simulator","arch":"x86_64","configuration":"Debug","destination":"generic/platform=iOS Simulator"}'
+          [ "$device" != true ] || apps="${apps:+$apps,}"'{"name":"device","arch":"arm64","configuration":"Release","destination":"generic/platform=iOS"}'
+          printf '%s\n' "code=$code" "device=$device" "apps=[$apps]" | tee -a "$GITHUB_OUTPUT"
+
+  # The tests of Android run natively on the code shared with iOS: free machines, no waiting for a Mac.
+  shared-kotlin-linux:
+    name: Shared Kotlin (native, Linux)
+    needs: sources
+    if: needs.sources.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: volt-ios-kotlin-linux-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Run the tests on Linux and compile for the iPhone
+        working-directory: android/libs/ev-kmp-poc
+        run: ../../gradlew -p . :linuxX64Test :compileKotlinIosArm64
 
   app:
     name: App (${{ matrix.name }})
     needs: sources
-    if: >-
-      github.event_name != 'pull_request' || !github.event.pull_request.draft ||
-      contains(github.event.pull_request.labels.*.name, 'ios-build')
+    if: needs.sources.outputs.apps != '[]'
     # Not xcode-27 nor macos-26: GitHub had no free arm64 machine on 22/12/2026 (jobs dropped after 15 min, see
     # docs/volt/IOS.md). An Intel machine runs an x86_64 simulator app and still builds the arm64 app of the iPhone.
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-26-intel
     timeout-minutes: 150
     # A push replaces the simulator build. The device build takes over an hour: it finishes, then the newest one runs.
     concurrency:
@@ -61,9 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: simulator, runner: macos-26-intel, arch: x86_64, configuration: Debug, destination: generic/platform=iOS Simulator }
-          - { name: device, runner: macos-26-intel, arch: arm64, configuration: Release, destination: generic/platform=iOS }
+        include: ${{ fromJSON(needs.sources.outputs.apps) }}
     env:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
@@ -86,6 +136,16 @@ jobs:
       - name: Fetch submodules
         run: git submodule update --depth 1 --init --recursive --jobs=20
 
+      # Xcode keeps the result of each compilation. One copy a day and per branch: Android shares the 10 GB.
+      - name: Choose the compilation cache of the day
+        run: echo "CACHE_DAY=$(date -u +%F)" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v6
+        id: cache
+        with:
+          path: ${{ runner.temp }}/cas
+          key: volt-ios-${{ matrix.name }}-${{ env.CACHE_DAY }}
+          restore-keys: volt-ios-${{ matrix.name }}-
+
       - name: Build without signing
         shell: bash
         run: |
@@ -99,6 +159,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=${{ matrix.arch }} COMPILER_INDEX_STORE_ENABLE=NO \
+            COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$RUNNER_TEMP/cas" \
             VOLT_EXCLUDED_SOURCES=${{ matrix.arch == 'x86_64' && 'blake3_neon.c' || '' }} \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
@@ -108,11 +169,24 @@ jobs:
           {
             echo "### ${{ matrix.name }} ${{ matrix.configuration }}: xcodebuild exit $status, $(( (SECONDS - start) / 60 )) min"
             find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' -exec du -sh {} + || true
+            du -sh "$RUNNER_TEMP/cas" || true
             df -h / | tail -1
           } | sed "s#$RUNNER_TEMP/dd/##" | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
-      # Report only for now: the world maps and one font are still those of Organic Maps, so the check refuses the app.
+      - name: Check the size of the compilation cache
+        id: size
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mb=$(du -sm "$RUNNER_TEMP/cas" 2>/dev/null | cut -f1)
+          [ "${mb:-0}" -gt 0 ] && [ "$mb" -lt 4000 ] && echo "keep=true" >> "$GITHUB_OUTPUT" || echo "Cache not kept: ${mb:-0} MB"
+      - uses: actions/cache/save@v6
+        if: always() && steps.size.outputs.keep == 'true'
+        with:
+          path: ${{ runner.temp }}/cas
+          key: volt-ios-${{ matrix.name }}-${{ env.CACHE_DAY }}
+
+      # Report only for now: the first app built with VoltNav's own maps has not been checked yet.
       # It must block the build before the first TestFlight delivery (docs/volt/IOS.md 7 bis).
       - name: Report the files, licences and servers of the app
         shell: bash
@@ -182,9 +256,7 @@ jobs:
   shared-kotlin:
     name: Shared Kotlin (Android JVM and iOS simulator)
     needs: sources
-    if: >-
-      github.event_name != 'pull_request' || !github.event.pull_request.draft ||
-      contains(github.event.pull_request.labels.*.name, 'ios-build')
+    if: needs.sources.outputs.device == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     concurrency:

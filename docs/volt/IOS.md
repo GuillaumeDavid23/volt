@@ -51,8 +51,10 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
   Elle n'a jamais démarré. `release_content.py` y refuse trois fichiers : World, WorldCoasts et packed_polygons.
 - Simulateur x86_64 (34 min) : seul échec, `blake3_neon.c`, réservé à arm64, exclu par `VOLT_EXCLUDED_SOURCES`.
 - Une poussée remplace la compilation du simulateur, mais laisse finir celle de l'iPhone.
-- Les PR brouillon ne compilent l'app que si elles portent l'étiquette `ios-build` ; sinon les compilations des branches
-  se bloquent entre elles (trois à la fois observées le 22/12).
+- Économie des Mac, tous gratuits mais peu nombreux. Une PR brouillon ne lance que les contrôles et les tests Kotlin natifs, sous
+  Linux. L'étiquette `ios-build` ajoute le simulateur, `ios-device` l'app iPhone et les tests Kotlin sur Mac. Une PR prête à
+  relire lance tout. Une poussée de documentation seule ne compile rien.
+- Cache de compilation de Xcode 26 gardé d'une exécution à l'autre (une copie par jour, 4 Go au plus) : gain à mesurer.
 - Une PR en conflit avec sa base ne lance aucune compilation, sans le dire : fusionner la base d'abord.
 - Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de
   disque annoncés). Les étiquettes `-large` et `-xlarge` sont payantes : ne jamais les utiliser.
@@ -95,12 +97,39 @@ Pour les proches : testeurs externes avec un lien, sans leur ouvrir le compte Ap
 
 - Présent dans Organic Maps : carte, tableau de bord, recherche, aperçu, guidage, vitesse, alertes. À ajouter : batterie,
   arrivée estimée, arrêts de recharge, bornes, choix entre itinéraires.
-- L'autorisation est donnée par Apple à un compte et une app : celle d'Organic Maps ne se transfère pas. Demande sur
-  <https://developer.apple.com/contact/carplay/>, après l'inscription. L'app iPhone n'en dépend pas.
+- `mapTemplateDidCancelNavigation` manquait dans le code d'Organic Maps : le guidage continuait quand la voiture lançait le
+  sien, ce qu'Apple interdit. Ajouté le 22/12, pas encore essayé.
 
-- Les catégories « navigation » et « recharge » ne se cumulent pas ([guide CarPlay](https://developer.apple.com/download/files/CarPlay-Developer-Guide.pdf)) :
-  VoltNav demandera **navigation** (`com.apple.developer.carplay-maps`) et montrera les bornes dans les listes et la carte
-  de navigation. Cinq écrans empilés au plus. Tester CarPlay demande un profil qui contient cette autorisation.
+### Autorisation d'Apple (vérifié le 22/12/2026)
+
+Sources : [guide CarPlay](https://developer.apple.com/download/files/CarPlay-Developer-Guide.pdf) (octobre 2026),
+[préparer son app](https://developer.apple.com/documentation/carplay/requesting-carplay-entitlements),
+[inscription](https://developer.apple.com/help/account/membership/program-enrollment/).
+
+- Demande gratuite sur <https://developer.apple.com/contact/carplay/>, connecté au compte Apple : présenter la société, choisir
+  la catégorie, accepter l'avenant CarPlay. Apple juge selon ses propres critères, sans les publier ni annoncer de délai.
+- L'autorisation est liée au compte : celle d'Organic Maps ne se transfère pas. L'app iPhone n'en dépend pas.
+- Catégorie **navigation** (`com.apple.developer.carplay-maps`). Elle ne se cumule pas avec « recharge » ni « carburant » : bornes
+  et stations vont dans les listes et sur la carte de navigation. L'app doit être d'abord une app de navigation.
+- Sans l'autorisation, CarPlay ne montre pas l'app, même dans CarPlay Simulator, qui exige un Mac et un vrai iPhone branché.
+  Le simulateur d'iPhone de nos machines hébergées ne suffit donc pas : sans Mac, l'essai se fait par TestFlight, en voiture.
+- La signature automatique ne convient pas : il faut un profil fait à la main avec l'autorisation (à prévoir au §3).
+
+| Règle d'Apple pour la navigation | VoltNav |
+|---|---|
+| Guidage étape par étape | présent |
+| La vue de base ne contient que la carte : ni panneau, ni alerte, ni voie dessinée dessus | à vérifier (vitesse, batterie) |
+| Bouton pour déplacer la carte | présent |
+| Arrêt immédiat du guidage si la voiture lance le sien | ajouté, à essayer |
+| Voix mêlée à la radio, session audio seulement pendant une annonce | à vérifier |
+| Jamais demander de prendre l'iPhone ; tout possible sans lui | à vérifier (boîtier OBD2, premier démarrage) |
+| Pas de réglage sans rapport avec la conduite | garage, compte et OBD2 restent sur l'iPhone |
+| Cinq écrans empilés au plus | à vérifier avec les bornes |
+
+Risque principal : le silence. Des développeurs disent sur le forum d'Apple n'avoir aucune réponse après
+[deux semaines](https://developer.apple.com/forums/thread/860940) ou [plusieurs mois](https://developer.apple.com/forums/thread/835329).
+Ces témoignages ne donnent pas de délai moyen. Donc : demander dès l'inscription, avec des captures de l'app, sans attendre
+que l'écran CarPlay soit fini, et ne rien faire dépendre de la réponse.
 
 ## 7. Première Alpha iPhone : ordre
 
@@ -170,10 +199,9 @@ La fiche App Store devra déclarer ces données comme liées à l'utilisateur d�
 
 | Quand | Action | Coût |
 |---|---|---|
-| Maintenant | Réactiver GitHub Actions dans les réglages du dépôt | 0 € |
 | Après une app qui démarre dans le simulateur | Inscrire la SASU Hexoria au programme Apple Developer | 99 USD par an |
 | Ensuite | Créer la clé App Store Connect et la déposer dans GitHub | 0 € |
-| Ensuite | Demander l'autorisation CarPlay | 0 € |
+| Le jour de l'inscription | Demander l'autorisation CarPlay, avec les captures (§6) | 0 € |
 
 Apple demande pour une société : compte Apple avec double authentification, dénomination légale, numéro D-U-N-S (gratuit
 dans la plupart des pays), site public et adresse e-mail au domaine de la société, pouvoir d'engager la société.

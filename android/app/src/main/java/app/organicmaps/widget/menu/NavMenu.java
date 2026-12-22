@@ -337,6 +337,7 @@ public class NavMenu implements DefaultLifecycleObserver
     mLastInfo = info;
     VoltChargeOffer.onRouteProgress(mActivity);
     fr.hexoria.volt.app.VoltEnRouteCharge.onNavigationUpdate(mActivity, info);
+    fr.hexoria.volt.app.VoltEnRouteFuel.onNavigationUpdate(mActivity, info);
     mBatteryRow.removeCallbacks(mBatteryRefresh);
     mBatteryRow.postDelayed(mBatteryRefresh, BATTERY_REFRESH_MS);
     VoltNavPanelView.bind(mBottomFrame, panel);

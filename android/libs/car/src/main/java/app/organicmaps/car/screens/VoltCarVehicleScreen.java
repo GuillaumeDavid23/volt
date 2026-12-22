@@ -186,8 +186,13 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     final VoltCarQuestion.Words words = Objects.requireNonNull(VoltCarQuestion.words());
     final Row.Builder row = new Row.Builder().setTitle(words.title(question));
     final String detail = words.detail(question);
-    if (detail != null)
-      row.addText(detail);
+    if (detail == null)
+      return row;
+    // A row takes two texts, and a longer one may be cut: the station first, then all its remarks.
+    final String[] lines = detail.split("\n", 2);
+    row.addText(lines[0]);
+    if (lines.length > 1)
+      row.addText(lines[1].replace("\n", " · "));
     return row;
   }
 

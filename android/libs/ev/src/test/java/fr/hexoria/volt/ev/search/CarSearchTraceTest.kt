@@ -33,7 +33,7 @@ class CarSearchTraceTest {
     }
 
     @Test
-    fun `typing logs one line, not one per letter`() {
+    fun `typing logs one line not one per letter`() {
         trace.opened(false, "gearhead")
         repeat(20) { trace.textChanged(it + 1) }
         trace.searchStarted(true)

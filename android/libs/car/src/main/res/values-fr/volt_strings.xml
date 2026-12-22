@@ -65,4 +65,7 @@
   <string name="volt_car_battery_save">Enregistrer</string>
   <string name="volt_car_battery_plus">+ 5 points</string>
   <string name="volt_car_battery_minus">− 5 points</string>
+  <!-- Android Auto: road events ahead. -->
+  <string name="volt_car_events">Événements sur l’itinéraire</string>
+  <string name="volt_car_events_none">Aucun événement signalé devant vous</string>
 </resources>

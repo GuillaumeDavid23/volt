@@ -41,6 +41,7 @@ object VoltAppStart {
         VoltNavVoice.init(app)
         // Android Auto reads Home and Work through libs/ev, without depending on the app module.
         PlaceShortcutProvider.source = PlaceShortcutSource { VoltPlaceStore.get(app, it) }
+        fr.hexoria.volt.app.traffic.TrafficCenter.applyDefault(app)
         VoltTesterWelcome.init(app)
         VoltTesters.schedule(app)
         VoltTelemetryHost.init(app) // before the crash handler, so a crash can carry the last events

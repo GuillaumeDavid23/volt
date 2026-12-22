@@ -8,8 +8,8 @@ final class AppConstants: NSObject {
   // The last 5% are left for validating and registering files, including applying diffs.
   static let maxProgress: Float = 0.95
   static let openStreetMapURL = "https://www.openstreetmap.org/"
-  static let omapsURL = "https://omaps.app"
-  static let contactEmail = "ios@organicmaps.app"
+  static let contactEmail = "contact@hexoria.fr"
+  static let siteURL = "https://volt.hexoria.fr/"
 }
 
 var isiPad: Bool {
@@ -19,7 +19,14 @@ var isiPad: Bool {
   return UIDevice.current.userInterfaceIdiom == .pad
 }
 
-func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+/// VoltNav: the translations are shared with Organic Maps and regenerated from its files, so they are renamed when read,
+/// as L() of MWMMacros.h does.
+private func voltNavName(_ text: String) -> String {
+  text.replacingOccurrences(of: "Organic Maps", with: "VoltNav")
+    .replacingOccurrences(of: "https://omaps.app/get?kmz", with: AppConstants.siteURL)
+}
+
+func L(_ key: String) -> String { voltNavName(NSLocalizedString(key, comment: "")) }
 
 func L(_ key: String, languageCode: String) -> String {
   guard let path = Bundle.main.path(forResource: languageCode, ofType: "lproj"),
@@ -28,7 +35,7 @@ func L(_ key: String, languageCode: String) -> String {
     LOG(.warning, "Localization bundle not found for language code: \(languageCode)")
     return L(key)
   }
-  return NSLocalizedString(key, bundle: bundle, comment: "")
+  return voltNavName(NSLocalizedString(key, bundle: bundle, comment: ""))
 }
 
 func alternative<T>(iPhone: T, iPad: T) -> T { isiPad ? iPad : iPhone }

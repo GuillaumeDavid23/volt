@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.traffic
 
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sqrt
 
@@ -126,13 +128,28 @@ object RoadEventRules {
         else -> RoadEventShown.UNCONFIRMED
     }
 
+    private val PADDED_ROAD = Regex("^([A-Z]+)0*(\\d+)$")
+
+    /** The road as on its signs: "A0016" -> "A16", "N0020" -> "N20". */
+    fun roadName(ref: String): String = PADDED_ROAD.find(ref)?.let { it.groupValues[1] + it.groupValues[2] } ?: ref
+
     /** Text the screens must show next to traffic information (Action B/C licences). */
     fun attribution(event: RoadEvent, observedText: String): String =
         "Information fournie par ${event.producer.ifEmpty { "Bison Futé" }} · $observedText"
 }
 
-/** An event near the route, at [routeM] metres from the start. */
-data class RoadEventOnRoute(val event: RoadEvent, val routeM: Double, val offRouteM: Double)
+/**
+ * An event near the route, at [routeM] metres from the start. [sameWay] compares the event's compass direction
+ * (TPEG northBound, eastBound…) with the route's heading there: true when they agree within 60° or the event
+ * concerns both ways, false when they are opposite, null when the file gives no usable direction (ALERT-C
+ * positive/negative needs the location table) or the angle is in between.
+ */
+data class RoadEventOnRoute(
+    val event: RoadEvent,
+    val routeM: Double,
+    val offRouteM: Double,
+    val sameWay: Boolean? = null,
+)
 
 /**
  * Projects events on a route polyline. An event is kept when one of its points lies within [corridorM] of the
@@ -148,19 +165,22 @@ class RoadEventsAlongRoute(private val route: List<GeoPoint>, private val corrid
         if (route.size < 2) return emptyList()
         return events.mapNotNull { e ->
             val hits = e.points.map(::project)
-            val near = hits.filter { it.second <= corridorM }
+            val near = hits.filter { it.off <= corridorM }
             when {
                 near.isEmpty() -> null
                 e.closed && near.size < hits.size -> null
-                else -> near.minBy { it.first }.let { RoadEventOnRoute(e, it.first, it.second) }
+                else -> near.minBy { it.along }.let { RoadEventOnRoute(e, it.along, it.off, sameWay(e, it.headingDeg)) }
             }
         }.sortedBy { it.routeM }
     }
 
-    /** (distance along the route, distance off the route) of the nearest point of the polyline. */
-    private fun project(p: GeoPoint): Pair<Double, Double> {
+    private data class Hit(val along: Double, val off: Double, val headingDeg: Double)
+
+    /** Nearest point of the polyline: distance along it, distance off it, heading of its segment (0 = north). */
+    private fun project(p: GeoPoint): Hit {
         var best = Double.MAX_VALUE
         var along = 0.0
+        var heading = 0.0
         val kx = M_PER_DEG * cos(p.lat * PI / 180)
         for (i in 1 until route.size) {
             val a = route[i - 1]
@@ -177,9 +197,21 @@ class RoadEventsAlongRoute(private val route: List<GeoPoint>, private val corrid
             if (d < best) {
                 best = d
                 along = cumulative[i - 1] + t * sqrt(len2)
+                heading = (atan2(dx, dy) * 180 / PI + FULL_TURN) % FULL_TURN
             }
         }
-        return along to best
+        return Hit(along, best, heading)
+    }
+
+    private fun sameWay(event: RoadEvent, headingDeg: Double): Boolean? {
+        if (event.direction == "bothWays") return true
+        val compass = COMPASS[event.direction] ?: return null
+        val diff = abs(((headingDeg - compass) % FULL_TURN + FULL_TURN + HALF_TURN) % FULL_TURN - HALF_TURN)
+        return when {
+            diff <= AGREE_DEG -> true
+            diff >= HALF_TURN - AGREE_DEG -> false
+            else -> null
+        }
     }
 
     private fun metres(a: GeoPoint, b: GeoPoint): Double {
@@ -191,6 +223,15 @@ class RoadEventsAlongRoute(private val route: List<GeoPoint>, private val corrid
 
     companion object {
         const val DEFAULT_CORRIDOR_M = 60.0
+        private const val FULL_TURN = 360.0
+        private const val HALF_TURN = 180.0
+        private const val AGREE_DEG = 60.0
+        private val COMPASS = mapOf(
+            "northBound" to 0.0,
+            "eastBound" to 90.0,
+            "southBound" to 180.0,
+            "westBound" to 270.0,
+        )
         private const val M_PER_DEG = 111_320.0
     }
 }

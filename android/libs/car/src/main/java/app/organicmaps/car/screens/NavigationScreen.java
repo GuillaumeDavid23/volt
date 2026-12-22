@@ -427,6 +427,9 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
                                     zoneText != null ? zoneText : mVoltTrip.createTripText(getCarContext(), info),
                                     info == null ? 0 : VoltCarTripSource.destinationSeconds(info));
     mVoltSpeedAssist.maybeAlert(getCarContext());
+    // Volt: an alert replaces the one on screen, and a question matters more.
+    if (!mVoltQuestion.isVisible())
+      VoltCarRoadEvents.maybeAlert(getCarContext());
     if (mHostNavigationActive)
       mNavigationManager.updateTrip(mTrip);
     updateSpeedLimit(info);

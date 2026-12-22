@@ -121,6 +121,11 @@ public final class VoltCarQuestion
     refresh();
   }
 
+  boolean isVisible()
+  {
+    return mVisible;
+  }
+
   void stop()
   {
     DriverQuestions.board.removeListener(mListener);

@@ -112,6 +112,8 @@ public:
   // On Android, OkHttp drops them on a redirect to another host (e.g. the Organic Maps CDN).
   static void SetServerAuthorization(std::string const & urlPrefix, std::string const & user,
                                      std::string const & password);
+  // The Authorization header of a URL of that server, empty for any other URL: for the downloads iOS runs itself.
+  static std::string GetServerAuthorization(std::string const & url);
 
   HttpClient(HttpClient const &) = delete;
   HttpClient & operator=(HttpClient const &) = delete;

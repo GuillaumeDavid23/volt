@@ -89,7 +89,11 @@ GCC_INLINES_ARE_PRIVATE_EXTERN = YES
 GCC_NO_COMMON_BLOCKS = YES
 // Preprocessor definitions shared in all configurations and projects.
 // Silence "Migrate from OpenGL to Metal" warnings.
-GCC_PREPROCESSOR_DEFINITIONS = $(inherited) COREVIDEO_SILENCE_GL_DEPRECATION GLES_SILENCE_DEPRECATION
+// VoltNav map server, given to xcodebuild for a private build. The default is a reserved name that never resolves:
+// without a server the app downloads no map, it never falls back to the servers of Organic Maps.
+// $() keeps the two slashes from starting a comment.
+VOLT_MAPS_BASE_URL = https:/$()/maps.invalid/
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) COREVIDEO_SILENCE_GL_DEPRECATION GLES_SILENCE_DEPRECATION VOLT_MAPS_BASE_URL=\"$(VOLT_MAPS_BASE_URL)\"
 GCC_SYMBOLS_PRIVATE_EXTERN = YES
 // Required to run test binaries on Mac.
 GENERATE_INFOPLIST_FILE = YES

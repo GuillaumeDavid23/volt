@@ -33,6 +33,12 @@ void HttpClient::SetServerAuthorization(string const & urlPrefix, string const &
   g_serverAuthHeader = enabled ? "Basic " + base64::Encode(user + ":" + password) : string();
 }
 
+string HttpClient::GetServerAuthorization(string const & url)
+{
+  std::lock_guard lock(g_serverAuthMutex);
+  return !g_serverAuthPrefix.empty() && url.starts_with(g_serverAuthPrefix) ? g_serverAuthHeader : string();
+}
+
 void HttpClient::AddServerAuthorization()
 {
   std::lock_guard lock(g_serverAuthMutex);

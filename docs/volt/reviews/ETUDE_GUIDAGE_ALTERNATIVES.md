@@ -212,6 +212,26 @@ Sur les 18 trajets calculés :
 - **Préférences gardées.** Éviter les péages et les zones à éviter (`volt_avoid`, dont « éviter Paris ») existe déjà. Éviter les petites routes passe par le profil intelligent, borné. Ces réglages filtrent les rôles avant le choix.
 - **Comparaison sur la carte.** Chaque route porte une étiquette avec durée, durée avec recharge, kWh, batterie à l'arrivée, péage (« oui », ou montant si une source existe) et part de petites routes. Les maquettes reviennent au fil Application.
 
+### 6.3 Mesure du critère de différence (18 trajets, sans rien changer à l'app)
+
+- **Règles actuelles du choix.** Le choix (`volt_route_choice`) exige déjà un recouvrement d'au plus 0,75 et une durée d'au plus 1,25 fois la meilleure. Pour la route à péage, il demande aussi un gain d'au moins 5 min et 5 %.
+- **Ce qui manque.** La deuxième route sans péage n'a pas à gagner quoi que ce soit sur son propre critère. Cas des 8 routes montrées comme « autre route sans péage » :
+
+| Trajet | Distance | kWh (modèle e-208, pas une mesure) | Avec la règle proposée |
+|---|---|---|---|
+| Périphérique La Chapelle → Bercy | −2 % | −5 % | masquée (+1 min pour 200 m de moins : alternative artificielle) |
+| A16 Abbeville → Boulogne | −2 % | −7 % | masquée |
+| A13 Paris → Rouen | −3 % | −10 % | « Économique » (−2,1 kWh, +10 min) |
+| A16 Amiens → Abbeville | −5 % | −13 % | « Économique » |
+| A1 Paris → Lille | −16 % | −32 % | « Économique » (+30 min) |
+| A3 Bagnolet → Aulnay | −16 % | −42 % | « Économique » |
+| A15 La Défense → Cergy | −24 % | −46 % | « Économique » |
+| A86 Créteil → Nanterre | −33 % | −52 % | « Économique » |
+
+- **Règle proposée.** La route est montrée comme « Économique » si elle gagne au moins 10 % de kWh, ou comme « Plus courte » si elle gagne au moins 10 % de distance. Sinon elle est masquée.
+- **Effet.** 6 routes sur 8 sont gardées avec une étiquette explicite, et les 2 alternatives artificielles disparaissent.
+- **Réserve.** Les seuils ont été posés avant la mesure. Ils restent à confirmer sur le banc des 244 trajets longs.
+
 Le coût d'un rôle de plus est d'environ 0,5 à 1 fois le calcul principal (commentaire de `IndexRouter`). Le rôle « économique » doit donc réutiliser les routes déjà calculées avant d'en lancer une autre.
 
 ## 7. Alertes sur le trajet (chantier 3, Places)

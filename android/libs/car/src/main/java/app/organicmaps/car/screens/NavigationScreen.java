@@ -274,7 +274,7 @@ public class NavigationScreen extends BaseMapScreen implements RoutingController
 
     final ActionStrip.Builder builder = new ActionStrip.Builder();
     // The host allows 4 actions: when the battery is known it takes the debug-only simulation slot.
-    final Action batteryAction = VoltCarUi.createBatteryAction(getCarContext(), mLastRoutingInfo);
+    final Action batteryAction = VoltCarUi.createBatteryAction(this, getSurfaceRenderer(), mLastRoutingInfo);
     if (batteryAction != null)
       builder.addAction(batteryAction);
     else if (mIsDebug)

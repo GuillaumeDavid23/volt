@@ -1,0 +1,194 @@
+package app.organicmaps.car.screens;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+
+import androidx.car.app.HandshakeInfo;
+import androidx.car.app.OnDoneCallback;
+import androidx.car.app.ScreenManager;
+import androidx.car.app.model.ItemList;
+import androidx.car.app.model.ListTemplate;
+import androidx.car.app.model.Row;
+import androidx.car.app.navigation.model.MapWithContentTemplate;
+import androidx.car.app.testing.ScreenController;
+import androidx.car.app.testing.TestCarContext;
+import androidx.car.app.versioning.CarAppApiLevels;
+import androidx.lifecycle.Lifecycle;
+import app.organicmaps.car.util.UiHelpers;
+import app.organicmaps.sdk.OrganicMaps;
+import app.organicmaps.sdk.car.renderer.Renderer;
+import app.organicmaps.sdk.util.log.Logger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.ArgumentMatchers;
+import org.mockito.MockedStatic;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowLooper;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(shadows = VoltCarVehicleScreenTest.Sdk.class)
+public class VoltCarVehicleScreenTest
+{
+  private static final class Phone implements VoltCarVehicle.Source
+  {
+    VoltCarVehicle.Battery mBattery = new VoltCarVehicle.Battery(62, "Entered 5 min ago", false);
+    boolean mGuiding;
+    String mSelected = "e208";
+
+    @Override
+    public List<VoltCarVehicle.Item> vehicles()
+    {
+      final List<VoltCarVehicle.Item> items = new ArrayList<>();
+      for (String id : List.of("e208", "kona"))
+        items.add(new VoltCarVehicle.Item(id, id, id.equals(mSelected)));
+      return items;
+    }
+
+    @Override
+    public boolean select(String id)
+    {
+      if (mGuiding)
+        return false;
+      mSelected = id;
+      return true;
+    }
+
+    @Override
+    public VoltCarVehicle.Battery battery()
+    {
+      return mBattery;
+    }
+
+    @Override
+    public void enterLevel(int percent)
+    {
+      mBattery = new VoltCarVehicle.Battery(percent, "Entered just now", false);
+    }
+  }
+
+  private final TestCarContext mContext = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
+  private final Phone mPhone = new Phone();
+  private MockedStatic<Logger> mLogger;
+  private MockedStatic<UiHelpers> mHelpers;
+  private ScreenManager mManager;
+
+  @Before
+  public void openScreen()
+  {
+    mLogger = mockStatic(Logger.class);
+    mHelpers = mockStatic(UiHelpers.class);
+    mHelpers
+        .when(
+            () -> UiHelpers.createMapController(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any()))
+        .thenReturn(new androidx.car.app.navigation.model.MapController.Builder().build());
+    mContext.updateHandshakeInfo(new HandshakeInfo("test", CarAppApiLevels.getLatest()));
+    mManager = mContext.getCarService(ScreenManager.class);
+    final VoltCarVehicleScreen screen =
+        new VoltCarVehicleScreen(mContext, mock(OrganicMaps.class), mock(Renderer.class), mPhone);
+    new ScreenController(screen).moveToState(Lifecycle.State.RESUMED);
+    mManager.push(screen);
+  }
+
+  @After
+  public void close()
+  {
+    mHelpers.close();
+    mLogger.close();
+  }
+
+  @Test
+  public void theLevelIsShownWithItsOrigin()
+  {
+    final Row battery = row(1);
+    assertEquals("62\u00A0%", battery.getTexts().get(0).toString());
+    assertEquals("Entered 5 min ago", battery.getTexts().get(1).toString());
+  }
+
+  @Test
+  public void aCorrectedLevelReachesThePhoneOnlyOnceSaved()
+  {
+    tap(3);
+    tap(2);
+    tap(4);
+    assertEquals("53\u00A0%", row(0).getTexts().get(0).toString());
+    assertEquals(Integer.valueOf(62), mPhone.battery().percent());
+    tap(0);
+    assertEquals(Integer.valueOf(53), mPhone.battery().percent());
+    assertEquals("53\u00A0%", row(1).getTexts().get(0).toString());
+  }
+
+  @Test
+  public void theLevelStaysBetweenZeroAndAHundred()
+  {
+    tap(3);
+    for (int i = 0; i < 8; i++)
+      tap(1);
+    assertEquals("100\u00A0%", row(0).getTexts().get(0).toString());
+  }
+
+  @Test
+  public void aMeasuredLevelCannotBeCorrected()
+  {
+    mPhone.mBattery = new VoltCarVehicle.Battery(48, "OBD2 live", true);
+    assertEquals(3, rows().getItems().size());
+  }
+
+  @Test
+  public void everyChangeNeedsTheCarToBeParked()
+  {
+    assertTrue(Objects.requireNonNull(row(0).getOnClickDelegate()).isParkedOnly());
+    assertTrue(Objects.requireNonNull(row(3).getOnClickDelegate()).isParkedOnly());
+  }
+
+  @Test
+  public void theVehicleChangesOnThePhoneTooButNotDuringGuidance()
+  {
+    tap(0);
+    mPhone.mGuiding = true;
+    tap(1);
+    assertEquals("e208", mPhone.mSelected);
+    mPhone.mGuiding = false;
+    tap(1);
+    assertEquals("kona", mPhone.mSelected);
+    assertEquals("kona", row(0).getTexts().get(0).toString());
+  }
+
+  private ItemList rows()
+  {
+    final MapWithContentTemplate template = (MapWithContentTemplate) mManager.getTop().onGetTemplate();
+    return Objects.requireNonNull(((ListTemplate) template.getContentTemplate()).getSingleList());
+  }
+
+  private Row row(int index)
+  {
+    return (Row) rows().getItems().get(index);
+  }
+
+  private void tap(int index)
+  {
+    Objects.requireNonNull(row(index).getOnClickDelegate()).sendClick(new OnDoneCallback() {});
+    ShadowLooper.idleMainLooper();
+    // The test context has no running session to start a screen just pushed.
+    if (!mManager.getTop().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
+      new ScreenController(mManager.getTop()).moveToState(Lifecycle.State.RESUMED);
+  }
+
+  @Implements(OrganicMaps.class)
+  public static class Sdk
+  {
+    @Implementation
+    protected static void __staticInitializer__()
+    {}
+  }
+}

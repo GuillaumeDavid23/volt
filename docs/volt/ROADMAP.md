@@ -271,6 +271,15 @@ Pistes :
 - ⬜ Étude des trois stratégies (valeurs, simulations, libellés)
 - ⬜ Étude de l'optimisation des quantités rechargées (prototype JVM, gain mesuré sur les scénarios)
 
+## Alpha 6 : Android Auto (section 9 du cahier du 22/12)
+
+| Sujet | État |
+|---|---|
+| Recherche vocale : défauts de l'écran de recherche corrigés, diagnostic sans texte recherché | développé, tests JVM et Robolectric ; cause en voiture **non prouvée**, non essayé sur DHU ni en voiture |
+| Micro VoltNav de secours (micro de la voiture, reconnaissance du téléphone, Android 13+) | développé ; non essayé, ni sur téléphone ni en voiture |
+| Écran véhicule et batterie (origine du niveau, correction à l'arrêt, choix du véhicule) | développé, tests Robolectric ; non essayé |
+| Confirmation après pause, actualisation après recharge, recharge à destination ou proposée | non fait, attend la logique du chantier batterie |
+
 ## Phase 1 : fondations
 
 - ✅ Clone, sous-modules, compilation d'Organic Maps sans modification (googleDebug arm64)

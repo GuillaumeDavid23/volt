@@ -20,7 +20,7 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 ## Ce que Volt affiche dans la voiture
 
 - Écran carte (Alpha 4) : tuiles « Domicile » et « Travail » avant Rechercher, Catégories, Favoris et Paramètres. Lieu défini : distance à vol d'oiseau (ou son nom sans position), un appui ouvre la préparation de l'itinéraire. Lieu non défini : « À définir », un appui rappelle de le choisir sur le téléphone (aucun formulaire dans la voiture). Si l'hôte limite la grille à moins de 6 tuiles, les lieux non définis disparaissent d'abord, puis Catégories, puis Favoris.
-- Écran carte : une action « 62 % » dans la barre d'actions quand une lecture batterie fraîche existe. Un appui affiche l'autonomie estimée.
+- Écran carte : une action « 62 % » dans la barre d'actions (« Batterie ? » sans niveau récent). Un appui ouvre « Véhicule et batterie » (Alpha 6, voir plus bas).
 - Navigation :
   - barre d'actions : « 62 % → ≈ 18 % » (ou « → ⚠ ≈ 8 % », « → ⚠ ≈ −12 % », « → ⚡ »), à la place du bouton de simulation des versions debug ;
   - à côté de l'heure d'arrivée (texte de trajet du `TravelEstimate`), en version longue et courte ; l'hôte choisit celle qui tient :
@@ -39,6 +39,54 @@ VoltNav garde l'intégration Android Auto d'Organic Maps telle quelle (service `
 - Données simulées : préfixe « SIM ». Lecture de plus de 2 minutes : rien n'est estimé (« ? » dans la barre d'actions, pas de texte près de l'heure d'arrivée). La batterie affichée vient uniquement de l'adaptateur OBD2 ou du simulateur. Android Auto prévoit un niveau de batterie fourni par la voiture (`CarInfo.addEnergyLevelListener`), mais sa présence dépend du constructeur : VoltNav l'affiche seulement dans le diagnostic ci-dessous.
 - Réglages > Aide > « Données fournies par la voiture » : ce que la voiture transmet elle-même à Android Auto (marque, modèle, année, batterie, autonomie). Une valeur n'est affichée que si elle est récente (moins de 2 minutes), numérique et plausible (batterie entre 0 et 100 %, autonomie positive ou nulle). Sinon le statut est affiché, chacun avec son libellé : « en attente », « non fournie par la voiture », « momentanément indisponible », « trop ancienne », « valeur invalide », « permission refusée », « non prise en charge par Android Auto ». C'est un diagnostic : ces valeurs ne servent ni à l'affichage batterie ni au planificateur tant qu'un essai n'a pas montré qu'elles sont fiables sur la e-208. Permission ajoutée : `com.google.android.gms.permission.CAR_FUEL`.
 - Catégories : « Borne de recharge » en premier. Les résultats viennent des données OpenStreetMap des cartes téléchargées, pas encore du pack IRVE. Leur disponibilité n'est pas connue.
+
+## Alpha 6 : recherche vocale (P0), micro VoltNav, véhicule et batterie
+
+État : développé et testé en JVM / Robolectric. **Rien vu sur DHU ni en voiture.**
+
+### Recherche vocale : ce qui est établi et ce qui ne l'est pas
+
+Constat de Guillaume : sur l'écran de recherche, le micro d'Android Auto écoute, puis ni texte ni résultat. Dans un `SearchTemplate`, c'est l'hôte (Android Auto) qui écoute et transcrit ; VoltNav ne reçoit que du texte par `onSearchTextChanged` et `onSearchSubmitted`. Deux familles de causes restent donc possibles : l'hôte n'envoie rien, ou VoltNav perd ce qu'il reçoit. **La cause en voiture n'est pas prouvée**, et rien ne démontre que King Installer soit en cause.
+
+Côté VoltNav, l'audit a trouvé des défauts réels, corrigés (`SearchScreen`, `CarSearchInput`) :
+
+| Défaut | Effet possible |
+|---|---|
+| Texte reçu pendant que la dictée masque l'écran : résultats arrivés sans personne pour les écouter | ni texte ni résultat |
+| Écran masqué puis repris : recherche annulée, jamais relancée, même en redisant le même texte | aucun résultat |
+| Champ vidé par l'hôte juste après la dictée, pris pour un effacement par le conducteur | texte et résultats effacés |
+| Écran renvoyé à l'hôte pendant que le conducteur parle (résultats partiels, changement de mode de position) | dictée interrompue (comportement de l'hôte non documenté par Google ; constaté par un autre projet avec le clavier) |
+| Recherche terminée sans réponse | attente sans fin |
+
+Au passage, une ligne touchée ouvre le lieu affiché et non celui qui occupe le même rang dans une liste plus récente.
+
+### Micro VoltNav (secours)
+
+Bouton micro en haut de l'écran de recherche, indépendant de la dictée du champ : `VoltCarVoice` lit le micro de la voiture (`CarAudioRecord`) et donne le son au moteur de reconnaissance du téléphone, hors ligne si la langue y est installée, sinon le moteur par défaut du téléphone, qui peut utiliser Internet. Aucun fichier audio. Android 13 minimum, sinon le bouton est absent. Autorisation `RECORD_AUDIO`, **nouvelle**, demandée au premier appui, à l'arrêt, sur le téléphone. À déclarer dans la fiche Google Play si le bouton est conservé. Inconnu : le moteur du S26 accepte-t-il un son fourni par l'app (`EXTRA_AUDIO_SOURCE`) ? Le diagnostic le dira.
+
+### Diagnostic
+
+Paramètres > Aide sur l'écran de la voiture, ligne « Dernière recherche en voiture » : aucun texte reçu d'Android Auto / texte reçu, pas de réponse / aucun résultat / résultats trouvés, et l'application qui a installé VoltNav. Le détail (`aa.search`, `aa.voice` : durées, longueurs, nombre d'envois, codes d'erreur, version de l'hôte) va dans le diagnostic local du téléphone. Le texte recherché n'est jamais enregistré.
+
+### Véhicule et batterie
+
+Un appui sur la batterie ouvre : véhicule utilisé, niveau avec son origine et son âge, autonomie, « Corriger le niveau » (absent si l'OBD2 mesure en direct). Choisir un véhicule ou corriger le niveau n'est possible qu'à l'arrêt (`ParkedOnlyOnClickListener`), et changer de véhicule est refusé pendant un guidage. Les données sont celles du téléphone (`VoltGarage`, `VoltSetup.enterManual`). Confirmation après une pause, actualisation après une recharge, recharge à destination et recharge proposée : en attente de la logique commune du chantier batterie.
+
+### Protocole d'essai (voiture à l'arrêt, 5 minutes)
+
+1. Recherche > micro **du champ** > dire « Abbeville ». Noter : texte affiché ? résultats ?
+2. Paramètres > Aide : relever la ligne « Dernière recherche en voiture ».
+3. Recherche > **bouton micro VoltNav** en haut. Au premier appui, autoriser le micro sur le téléphone, puis toucher de nouveau et dire « Abbeville ».
+4. Relever de nouveau la ligne d'Aide, puis partager le diagnostic depuis le téléphone.
+5. Batterie > Corriger le niveau, enregistrer, vérifier que le téléphone affiche la même valeur.
+
+| Ligne d'Aide après l'étape 1 | Conclusion |
+|---|---|
+| aucun texte reçu d'Android Auto | l'hôte n'a rien transmis : comparer avec la même révision installée par Google Play |
+| texte reçu, pas de réponse / aucun résultat | défaut côté VoltNav, à corriger avec le diagnostic |
+| texte reçu, résultats trouvés, mais écran vide | défaut d'affichage du template |
+
+Comparaison King Installer / Google Play : même commit, même téléphone, même voiture, étapes 1 et 2 seulement, une installation après l'autre. Google Play re-signe l'APK : l'installation précédente doit être désinstallée, donc exporter les données avant.
 
 ## Limites des templates (vérifiées dans `androidx.car.app` 1.8.0-alpha02)
 

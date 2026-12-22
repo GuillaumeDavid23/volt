@@ -10,6 +10,7 @@ import app.organicmaps.car.screens.ErrorScreen;
 import app.organicmaps.car.screens.MapPlaceholderScreen;
 import app.organicmaps.car.screens.MapScreen;
 import app.organicmaps.car.screens.VoltCarTripSource;
+import app.organicmaps.car.screens.VoltCarVehicle;
 import app.organicmaps.car.screens.download.DownloadMapsScreenBuilder;
 import app.organicmaps.car.screens.download.DownloaderHelpers;
 import app.organicmaps.car.screens.permissions.RequestPermissionsScreenBuilder;
@@ -46,6 +47,7 @@ public final class AndroidAutoSession extends CarAppSessionBase implements Displ
     app.organicmaps.sdk.util.log.DiagnosticSink.state("aa.session", "started");
     // Volt: Android Auto shows the phone's arrival, charging included (application context: process-wide).
     final Context appContext = getCarContext().getApplicationContext();
+    VoltCarVehicle.set(new fr.hexoria.volt.app.VoltCarVehicleSource(appContext));
     VoltCarTripSource.set(info -> VoltNavTrip.summary(appContext, info, System.currentTimeMillis()));
   }
 

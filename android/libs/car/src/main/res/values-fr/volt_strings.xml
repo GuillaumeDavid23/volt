@@ -47,4 +47,21 @@
   <string name="volt_car_search_diag_nothing_found">texte reçu, aucun résultat</string>
   <string name="volt_car_search_diag_results">texte reçu, résultats trouvés</string>
   <string name="volt_car_search_diag_installed_by">VoltNav installée par %1$s</string>
+  <!-- Android Auto : écran véhicule et batterie. -->
+  <string name="volt_car_vehicle_title">Véhicule et batterie</string>
+  <string name="volt_car_vehicle_choose">Choisir le véhicule</string>
+  <string name="volt_car_vehicle">Véhicule</string>
+  <string name="volt_car_vehicle_none">aucun, ajoutez-en un sur le téléphone</string>
+  <string name="volt_car_vehicle_selected">Utilisé pour le trajet</string>
+  <string name="volt_car_vehicle_locked">Arrêtez le guidage pour changer de véhicule</string>
+  <string name="volt_car_battery">Batterie</string>
+  <string name="volt_car_battery_unknown">Batterie ?</string>
+  <string name="volt_car_battery_percent">%1$d\u00A0%%</string>
+  <string name="volt_car_battery_correct">Corriger le niveau</string>
+  <string name="volt_car_battery_save">Enregistrer</string>
+  <string name="volt_car_battery_plus_10">+ 10 points</string>
+  <string name="volt_car_battery_plus_1">+ 1 point</string>
+  <string name="volt_car_battery_minus_1">− 1 point</string>
+  <string name="volt_car_battery_minus_10">− 10 points</string>
+  <string name="volt_car_range">Autonomie</string>
 </resources>

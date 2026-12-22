@@ -50,4 +50,21 @@
   <string name="volt_car_search_diag_nothing_found">text received, nothing found</string>
   <string name="volt_car_search_diag_results">text received, results found</string>
   <string name="volt_car_search_diag_installed_by">VoltNav installed by %1$s</string>
+  <!-- Android Auto: vehicle and battery screen. -->
+  <string name="volt_car_vehicle_title">Vehicle and battery</string>
+  <string name="volt_car_vehicle_choose">Choose the vehicle</string>
+  <string name="volt_car_vehicle">Vehicle</string>
+  <string name="volt_car_vehicle_none">none, add one on the phone</string>
+  <string name="volt_car_vehicle_selected">Used for the trip</string>
+  <string name="volt_car_vehicle_locked">Stop guidance before changing vehicle</string>
+  <string name="volt_car_battery">Battery</string>
+  <string name="volt_car_battery_unknown">Battery ?</string>
+  <string name="volt_car_battery_percent">%1$d\u00A0%%</string>
+  <string name="volt_car_battery_correct">Correct the level</string>
+  <string name="volt_car_battery_save">Save</string>
+  <string name="volt_car_battery_plus_10">+ 10 points</string>
+  <string name="volt_car_battery_plus_1">+ 1 point</string>
+  <string name="volt_car_battery_minus_1">− 1 point</string>
+  <string name="volt_car_battery_minus_10">− 10 points</string>
+  <string name="volt_car_range">Range</string>
 </resources>

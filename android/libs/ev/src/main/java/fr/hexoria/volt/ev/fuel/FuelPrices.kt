@@ -88,6 +88,12 @@ data class FuelStation(
     val services: Set<String>,
     val postcode: String,
     val city: String,
+    /**
+     * Probable brand ("TotalEnergies", "E.Leclerc"), found from the shops of known brands next to the station: the
+     * official flows have none. Right for 149 of 157 checked stations (FUEL_DATA.md §3.6); null when unknown.
+     * A places pack of the zone, linked by [officialId], gives a better name where it is installed.
+     */
+    val probableBrand: String? = null,
 ) {
     /** The official id without its country prefix, as the places packs store it. */
     val officialId: String get() = id.substringAfter(':')
@@ -108,7 +114,42 @@ data class FuelPricesInfo(
     /** Newest price of the file: older than the download when the source stalls. */
     val latestPriceEpochS: Long,
     val attribution: String,
-)
+) {
+    /** How long ago the server downloaded the source, to say how old an offline copy is. */
+    fun fileAge(nowEpochS: Long): FileAge {
+        val age = nowEpochS - fetchedEpochS
+        return when {
+            age <= CURRENT_S -> FileAge.CURRENT
+            age <= DAY_S -> FileAge.TODAY
+            age <= WEEK_S -> FileAge.THIS_WEEK
+            else -> FileAge.OLDER
+        }
+    }
+
+    private companion object {
+        const val CURRENT_S = 3 * 3600L
+        const val DAY_S = 86_400L
+        const val WEEK_S = 7 * DAY_S
+    }
+}
+
+/**
+ * Age of the whole file, apart from the age of each price ([PriceAge]): an offline copy says "prix actualisés il y
+ * a 2 jours" even when the stations declared their prices earlier.
+ */
+enum class FileAge {
+    /** Downloaded at most 3 hours ago (the server refreshes hourly). */
+    CURRENT,
+
+    /** At most 24 hours. */
+    TODAY,
+
+    /** At most 7 days. */
+    THIS_WEEK,
+
+    /** More than 7 days: every price is at least that old, whatever it says. */
+    OLDER,
+}
 
 /** One country's fuel prices, read from the common file. Pure Kotlin: shared with the iPhone app. */
 class FuelPrices(val info: FuelPricesInfo, val stations: List<FuelStation>) {
@@ -153,6 +194,7 @@ class FuelPrices(val info: FuelPricesInfo, val stations: List<FuelStation>) {
         private const val MIN_COS = 0.01
         private const val KEY_SHIFT = 32
         private const val COLUMNS = 11
+        private const val BRAND = 11
 
         private fun key(y: Long, x: Long) = (y shl KEY_SHIFT) xor (x and 0xffffffffL)
 
@@ -226,6 +268,7 @@ class FuelPrices(val info: FuelPricesInfo, val stations: List<FuelStation>) {
                 services = f[8].split(',').filter { it.isNotEmpty() }.toSet(),
                 postcode = f[9],
                 city = f[10],
+                probableBrand = f.getOrNull(BRAND)?.ifEmpty { null },
             )
         }
     }

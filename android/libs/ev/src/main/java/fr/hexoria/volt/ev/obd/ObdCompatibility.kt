@@ -45,8 +45,8 @@ enum class ObdSupportLevel {
 
 /** What VoltNav can say about one garage vehicle and OBD2. */
 sealed interface ObdMatch {
-    /** No traction battery: OBD2 battery reading does not apply. */
-    data object NotElectric : ObdMatch
+    /** Burns fuel: the standard parameters every car since about 2008 shares ([StandardObd]), not tried on it yet. */
+    data object Standard : ObdMatch
 
     /** The driver associated [profile] with this vehicle. [fit] says whether its make and model are covered. */
     data class Associated(val profile: ObdVehicleProfile, val fit: ObdFit, val level: ObdSupportLevel) : ObdMatch
@@ -65,6 +65,7 @@ sealed interface ObdMatch {
 object ObdCompatibility {
     @JvmStatic
     fun level(profile: ObdVehicleProfile): ObdSupportLevel {
+        if (profile == StandardObd.PROFILE) return ObdSupportLevel.SIMULATED
         val soc = profile.navigationSocConfidence ?: return ObdSupportLevel.UNSUPPORTED
         return when {
             soc.validatedOnVehicle -> ObdSupportLevel.PHYSICALLY_TESTED
@@ -102,14 +103,20 @@ object ObdCompatibility {
     @JvmStatic
     @JvmOverloads
     fun forVehicle(vehicle: GarageVehicle, profiles: List<ObdVehicleProfile> = ObdProfiles.ALL): ObdMatch {
-        if (!vehicle.powertrain.hasBattery) return ObdMatch.NotElectric
         vehicle.obdProfileId?.let { id ->
-            profiles.firstOrNull { it.id == id }?.let { return ObdMatch.Associated(it, fit(it, vehicle), level(it)) }
+            (profiles + StandardObd.PROFILE).firstOrNull {
+                it.id == id
+            }?.let { return ObdMatch.Associated(it, fit(it, vehicle), level(it)) }
         }
+        if (!vehicle.powertrain.hasBattery) return ObdMatch.Standard
         val candidates = profiles.map { it to fit(it, vehicle) }
             .filter { it.second != ObdFit.NONE }
             .sortedBy { it.second.ordinal }
-        return if (candidates.isEmpty()) ObdMatch.Unsupported else ObdMatch.Candidates(candidates)
+        return when {
+            candidates.isNotEmpty() -> ObdMatch.Candidates(candidates)
+            vehicle.powertrain.burnsFuel -> ObdMatch.Standard
+            else -> ObdMatch.Unsupported
+        }
     }
 
     /**
@@ -138,6 +145,10 @@ object ObdCompatibility {
     @JvmStatic
     fun associate(garage: Garage, profile: ObdVehicleProfile, navigating: Boolean, newId: () -> String): Garage {
         val active = garage.selected
+        if (profile == StandardObd.PROFILE) {
+            val burns = active?.powertrain?.burnsFuel == true
+            return if (burns) garage.put(active!!.copy(obdProfileId = profile.id)) else garage
+        }
         if (active != null && active.powertrain.hasBattery) {
             return garage.put(active.copy(obdProfileId = profile.id))
         }

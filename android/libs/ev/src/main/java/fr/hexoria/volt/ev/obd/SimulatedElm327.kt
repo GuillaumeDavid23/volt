@@ -2,6 +2,7 @@ package fr.hexoria.volt.ev.obd
 
 import java.io.IOException
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Fake ELM327 adapter plugged into a fake car, so the whole OBD chain (queue, parser, decoders, reconnection, lab)
@@ -41,6 +42,7 @@ class SimulatedElm327(
     }
 
     /** Values the fake car reports. Edit them from tests or let [drive] change them. */
+    @Suppress("LongParameterList") // One value per thing a car can report, all with a default.
     class State(
         @Volatile var socPercent: Double = 64.0,
         @Volatile var sohPercent: Double = 96.5,
@@ -48,6 +50,10 @@ class SimulatedElm327(
         @Volatile var packCurrentA: Double = 18.0,
         @Volatile var batteryTempC: Double = 17.0,
         @Volatile var usableKwh: Double = 46.3,
+        @Volatile var fuelPercent: Double = 62.0,
+        @Volatile var fuelLh: Double = 5.0,
+        /** Standard parameters the fake car declares; the others answer NO DATA, as a real one. */
+        @Volatile var pids: Set<Int> = setOf(StandardObd.PID_LEVEL, StandardObd.PID_FUEL_TYPE, StandardObd.PID_RATE),
     )
 
     val state = State(usableKwh = profile.energyProfile?.usableCapacityKwh ?: DEFAULT_USABLE_KWH)
@@ -98,11 +104,17 @@ class SimulatedElm327(
             drive((now - lastDriveMs) / 1000.0, driveKw)
             lastDriveMs = now
         }
-        val request = profile.requests.firstOrNull { cmd.startsWith("22" + it.did) } ?: return "NO DATA\r\r>"
-        val payload = intArrayOf(0x62, request.did.substring(0, 2).toInt(16), request.did.substring(2).toInt(16)) +
-            data(request)
-        val answer = frames(request.rxHeader, payload) + "\r>"
+        val answer = answer(cmd) ?: return "NO DATA\r\r>"
         return if (scenario == Scenario.LATE) late(answer, command) else answer
+    }
+
+    private fun answer(cmd: String): String? {
+        val request =
+            profile.requests.firstOrNull { cmd.startsWith(it.service.code + it.did) && has(it) } ?: return null
+        val standard = request.service == ObdRequest.Service.CURRENT_DATA
+        val payload = intArrayOf(request.service.answer) + request.did.chunked(2).map { it.toInt(16) } +
+            if (standard) standard(request.did.toInt(16)) else data(request)
+        return frames(request.rxHeader, payload) + "\r>"
     }
 
     /** [Scenario.LATE]: returns the answer left over from the previous command, keeps this one for later. */
@@ -138,7 +150,29 @@ class SimulatedElm327(
         return "OK\r\r>"
     }
 
-    /** Data bytes after "62 DID DID", inverse of the formulas in [ObdProfiles]. */
+    private fun standard(pid: Int): IntArray = when (pid) {
+        StandardObd.PID_LEVEL -> intArrayOf((state.fuelPercent * 255 / 100).roundToInt())
+        StandardObd.PID_FUEL_TYPE -> intArrayOf(StandardObd.CODE_PETROL)
+        StandardObd.PID_RATE -> u16((state.fuelLh * 20).roundToInt())
+        else -> pidMap(pid)
+    }
+
+    private fun has(request: ObdRequest): Boolean {
+        if (request.service != ObdRequest.Service.CURRENT_DATA) return true
+        val pid = request.did.toInt(16)
+        return pid == 0 || pid in state.pids || (pid % SupportedPids.BLOCK == 0 && state.pids.any { it > pid })
+    }
+
+    private fun pidMap(from: Int): IntArray {
+        var bits = 0L
+        val declared =
+            state.pids + setOf(SupportedPids.BLOCK, 2 * SupportedPids.BLOCK).filter { b -> state.pids.any { it > b } }
+        declared.filter { it in from + 1..from + SupportedPids.BLOCK }
+            .forEach { bits = bits or (1L shl (SupportedPids.BLOCK - (it - from))) }
+        return u32(bits)
+    }
+
+    /** Data bytes after the echoed identifier, inverse of the formulas in [ObdProfiles]. */
     private fun data(request: ObdRequest): IntArray = when (request.did) {
         "D410" -> u16((state.socPercent * 512).toInt())
 

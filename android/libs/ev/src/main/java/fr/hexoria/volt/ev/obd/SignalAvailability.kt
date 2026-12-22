@@ -23,6 +23,7 @@ class SignalAvailability(private val threshold: Int = MISSES_BEFORE_VERDICT) {
     private val valid = HashSet<Signal>()
     private val implausible = HashMap<Signal, Int>()
     private val silent = HashMap<Signal, Int>()
+    private val undeclared = HashSet<Signal>()
 
     /** The request answered and [signal] decoded to a plausible value ([ok]) or not. */
     @Synchronized
@@ -40,9 +41,16 @@ class SignalAvailability(private val threshold: Int = MISSES_BEFORE_VERDICT) {
         signals.forEach { silent[it] = (silent[it] ?: 0) + 1 }
     }
 
+    /** The car itself listed what it supports (service 01), and [signals] are not in it. */
+    @Synchronized
+    fun undeclared(signals: List<Signal>) {
+        undeclared += signals
+    }
+
     @Synchronized
     fun status(signal: Signal): SignalStatus = when {
         signal in valid -> SignalStatus.AVAILABLE
+        signal in undeclared -> SignalStatus.ABSENT
         (implausible[signal] ?: 0) >= threshold -> SignalStatus.IMPLAUSIBLE
         (silent[signal] ?: 0) >= threshold -> SignalStatus.ABSENT
         else -> SignalStatus.UNKNOWN

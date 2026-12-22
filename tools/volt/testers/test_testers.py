@@ -698,6 +698,13 @@ class Backup(Base):
         self.store.erase_tester(d["tester"])
         self.assertTrue(Store(path, self.clock).authenticate(d["id"], key))
 
+    def test_an_erased_person_leaves_the_disk_at_once(self):
+        d, _, _ = self.join()
+        self.store.erase_tester(d["tester"])
+        for f in os.listdir(self.dir.name):
+            with open(os.path.join(self.dir.name, f), "rb") as h:
+                self.assertNotIn(b"Camille", h.read(), f)
+
     def test_a_restored_backup_does_not_bring_back_what_was_erased(self):
         inv, late_code = self.store.create_invitation("Paul")
         gone, gone_key, _ = self.join()

@@ -246,6 +246,8 @@ class Store:
             db = self.db()
             n = self._apply(db, e, ALL_TIMES)
             db.commit()
+            if act not in ("revoke", "levels"):
+                db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # or the log keeps the erased records until the next purge
         return n
 
     def _apply(self, db, e, until):

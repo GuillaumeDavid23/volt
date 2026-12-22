@@ -184,6 +184,11 @@ class Store:
             self.erasures.add(**e)
             return self._apply(db, e)
 
+    def _truncate_log(self):
+        """Otherwise the write-ahead log keeps the erased words until the next purge."""
+        if not self.db().in_transaction:
+            self.db().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
     def _apply(self, db, e):
         """Done when asked, and again on every start, in the same order."""
         act, t, key = e["act"], e["t"], e["id"]
@@ -359,6 +364,7 @@ class Store:
                 self._erase("forget_email", id=user)
             elif "email" in change:
                 db.execute("UPDATE testers SET email=? WHERE id=?", (self._email(change["email"]), user))
+        self._truncate_log()
 
     def join(self, device, code):
         """An existing profile accepts an invitation: same user, same phone, now a tester."""
@@ -488,7 +494,9 @@ class Store:
         """Right to erasure: the person, the devices, the reports and answers. The audit keeps ids, never names."""
         with self.tx() as db:
             own = db.execute("SELECT id FROM invitations WHERE tester=?", (tid,)).fetchall()
-            return self._erase("erase", id=tid, invitations=[r["id"] for r in own])
+            done = self._erase("erase", id=tid, invitations=[r["id"] for r in own])
+        self._truncate_log()
+        return done
 
     def export_tester(self, tid):
         t = self.one("SELECT id,username,name,email,grp,channel,created_ms,age_ms,tester_ms FROM testers WHERE id=?", tid)

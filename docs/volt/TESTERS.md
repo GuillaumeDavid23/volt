@@ -219,6 +219,11 @@ nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/vo
 7. **Publication** : envoi du bundle dans le test interne, puis `manage.py release` avec le canal `play`.
 8. **Premières invitations** : 2 ou 3 personnes pendant une semaine, puis 10.
 
+**Répétition générale** : `python3 tools/volt/testers/deploy/rehearsal.py <version en service> <image du site>` rejoue sur un
+Docker vide les étapes 4 et 5, la vie complète d'un testeur, les trois effacements, une sauvegarde restaurée et le retour
+arrière, avec les vrais fichiers de déploiement et un vrai Caddy. Passée le 22/12 (47 contrôles) depuis la version en service
+e4ec4fa5. Elle ne remplace ni l'essai sur le VPS ni celui sur un téléphone.
+
 **Retour arrière** : remettre le bloc `basic_auth` et recharger Caddy (étape 6) ; retirer l'import et arrêter
 `voltnav-testers` (étape 4). Les cartes et la navigation déjà sur les téléphones continuent sans serveur. La base de
 télémétrie n'a que des colonnes et tables ajoutées : l'ancienne image la lit.

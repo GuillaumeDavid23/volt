@@ -38,7 +38,7 @@ Corpus 8 packs are used here only as load, never to tune or read results on thei
 (its targets are not drawn yet).
 
 Accept: no right first result lost between 2 and 25 packs; p95 to the first list ≤ 400 ms at 150 ms per
-character on one core (the target of the Alpha 5 search work); for `national`, the commune first in 38/40 or
+character on one core (proposed threshold: the Alpha 5 measurements were 285-768 ms p95 depending on the cancellation, see ALPHA5_FINAL/EXPERIENCES_RECHERCHE.md); for `national`, the commune first in 38/40 or
 better. A failure is reported with its row id, never by changing the corpus.
 
 ## 3. Grouped emulator campaign (Application thread's queue)

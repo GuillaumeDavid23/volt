@@ -12,6 +12,7 @@ import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.packs.BundledPack
 import fr.hexoria.volt.ev.packs.InstalledDataPack
 import fr.hexoria.volt.ev.packs.PackImport
+import fr.hexoria.volt.ev.packs.PackLayers
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
@@ -61,6 +62,9 @@ object VoltPlacesStore {
     private const val BUNDLED_INDEX_FILE = "places-index-FR.sqlite"
     private val REGION = Regex("[A-Z0-9-]{2,16}")
     private const val BUFFER = 64 * 1024
+    private const val CORE = "places"
+    private const val LAYER = "places-osm"
+    private const val INACTIVE = ".inactive"
 
     fun dir(context: Context): File = File(context.filesDir, "places").apply { mkdirs() }
 
@@ -115,6 +119,7 @@ object VoltPlacesStore {
 
     @Synchronized
     fun reload(context: Context) {
+        setAsideLayersWithoutCore(dir(context))
         PlacesPacks.nativeClear()
         if (isEnabled(context)) {
             PlacesPacks.nativeLoadDirectory(dir(context).absolutePath)
@@ -137,6 +142,10 @@ object VoltPlacesStore {
     /** The file is older than the installed pack of the same id ([installed] = its date): nothing changed. */
     class OlderThanInstalled(val installed: String) : IOException("older than the installed pack ($installed)")
 
+    /** An OSM layer (ODbL) whose places core is missing or of another build ([PackLayers]). */
+    class LayerWithoutCore(val problem: PackLayers.Problem) :
+        IOException("OSM layer without its places pack ($problem)")
+
     /** The file is a pack of a schema this app does not read yet. */
     class NeedsAppUpdate : IOException("pack made for a newer version of the app")
 
@@ -157,27 +166,68 @@ object VoltPlacesStore {
             val kind = info!!.kind
             // Same name as a downloaded copy (DataPackEntry.fileName): never two files for one pack.
             val target = File(dir(context), info.id.replace('/', '-') + ".sqlite")
-            val installed = target.takeIf { it.exists() }
-                ?.let { PlacesPacks.nativeInspect(it.absolutePath) }
-                ?.let(PlacesPackInfo::parse)
-            val outcome = PackImport.outcome(
-                info.generated,
-                sha256(tmp),
-                installed?.generated,
-                installed?.let { sha256(target) },
-            )
-            when (outcome) {
-                PackImport.Outcome.SAME -> return Imported(installed!!, outcome)
-                PackImport.Outcome.OLDER -> throw OlderThanInstalled(installed!!.generated)
-                else -> Unit
-            }
+            val outcome = checkAgainstInstalled(context, info, tmp, target)
+            if (outcome == PackImport.Outcome.SAME) return Imported(info.copy(path = target.absolutePath), outcome)
             dir(context).listFiles { f -> f.name == "$kind-${info.region}.sqlite" && f != target }
                 ?.forEach { it.delete() }
             checkIo(tmp.renameTo(target)) { "Cannot store the pack" }
+            File(target.path + INACTIVE).delete()
             reload(context)
             return Imported(info.copy(path = target.absolutePath), outcome)
         } finally {
             tmp.delete()
+        }
+    }
+
+    /** What [tmp] does to the installed pack [target]; throws when it must not replace it or lacks its core. */
+    private fun checkAgainstInstalled(
+        context: Context,
+        info: PlacesPackInfo,
+        tmp: File,
+        target: File,
+    ): PackImport.Outcome {
+        val installed = target.takeIf { it.exists() }
+            ?.let { PlacesPacks.nativeInspect(it.absolutePath) }
+            ?.let(PlacesPackInfo::parse)
+        val outcome =
+            PackImport.outcome(info.generated, sha256(tmp), installed?.generated, installed?.let { sha256(target) })
+        if (outcome == PackImport.Outcome.OLDER) throw OlderThanInstalled(installed!!.generated)
+        if (info.kind == LAYER && outcome != PackImport.Outcome.SAME) {
+            val core = File(dir(context), "$CORE-${info.region}.sqlite")
+            PackLayers.problem(core.exists(), metaBuild(core), metaBuild(tmp))?.let { throw LayerWithoutCore(it) }
+        }
+        return outcome
+    }
+
+    /**
+     * OSM layers whose core is missing or of another build (a core updated alone, files from an older app) are
+     * renamed `.inactive`, out of the native loader's `.sqlite` files, and logged; importing a matching layer
+     * replaces them. Never loads ODbL places without their core.
+     */
+    private fun setAsideLayersWithoutCore(dir: File) {
+        val layers = dir.listFiles { f -> f.name.startsWith("$LAYER-") && f.name.endsWith(".sqlite") }.orEmpty()
+        for (layer in layers) {
+            val region = layer.name.removePrefix("$LAYER-").removeSuffix(".sqlite")
+            val core = File(dir, "$CORE-$region.sqlite")
+            val problem = PackLayers.problem(core.exists(), metaBuild(core), metaBuild(layer)) ?: continue
+            val aside = File(dir, layer.name + INACTIVE)
+            aside.delete()
+            Logger.w(TAG, "OSM layer ${layer.name} set aside: $problem (moved=${layer.renameTo(aside)})")
+        }
+    }
+
+    /** meta.build of a pack, null when absent or unreadable. */
+    private fun metaBuild(file: File): String? = if (!file.exists()) {
+        null
+    } else {
+        try {
+            SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT value FROM meta WHERE key = 'build'", null).use {
+                    if (it.moveToFirst()) it.getString(0)?.trim('"')?.takeIf(String::isNotEmpty) else null
+                }
+            }
+        } catch (_: SQLiteException) {
+            null
         }
     }
 
@@ -210,6 +260,11 @@ object VoltPlacesStore {
     fun delete(context: Context, pack: PlacesPackInfo) {
         PlacesPacks.nativeClear()
         File(pack.path).delete()
+        // requires: the OSM layer of a zone goes with its places core.
+        if (pack.kind == CORE) {
+            File(dir(context), "$LAYER-${pack.region}.sqlite").delete()
+            File(dir(context), "$LAYER-${pack.region}.sqlite$INACTIVE").delete()
+        }
         reload(context)
     }
 

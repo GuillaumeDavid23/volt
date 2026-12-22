@@ -34,3 +34,18 @@ object PackImport {
         return schema != null && known.isNotEmpty() && schema > known.max()
     }
 }
+
+/**
+ * A places-osm layer (ODbL) is only used with the places core of its zone and of the same build (PACK_FORMAT §6,
+ * DATA_CONTRACT `requires`): campaign of 22/12, a layer without its core or of another build was loaded anyway.
+ */
+object PackLayers {
+    enum class Problem { NO_CORE, OTHER_BUILD }
+
+    /** Builds absent from both files (packs up to q3g) are compatible; absent from one only is not. */
+    fun problem(coreInstalled: Boolean, coreBuild: String?, layerBuild: String?): Problem? = when {
+        !coreInstalled -> Problem.NO_CORE
+        coreBuild.orEmpty() != layerBuild.orEmpty() -> Problem.OTHER_BUILD
+        else -> null
+    }
+}

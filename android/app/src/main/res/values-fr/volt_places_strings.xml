@@ -15,6 +15,9 @@
   <string name="volt_places_importing">Import en cours…</string>
   <string name="volt_places_imported">%1$s : %2$d lieux importés.</string>
   <string name="volt_places_import_failed">Échec de l’import : %1$s</string>
+  <string name="volt_places_import_layer_no_core">Non importé : cette couche OpenStreetMap demande le pack de lieux de son département. Importez d’abord ce pack.</string>
+  <string name="volt_places_import_layer_other_build">Non importé : cette couche OpenStreetMap ne correspond pas au pack de lieux installé (autre génération).</string>
+  <string name="volt_places_osm_row_title">%1$s · couche OpenStreetMap · %2$d lieux</string>
   <string name="volt_places_import_same">%1$s : ce pack est déjà installé.</string>
   <string name="volt_places_import_older">Non importé : le pack installé est plus récent (%1$s). Supprimez-le d’abord pour revenir à celui-ci.</string>
   <string name="volt_places_import_app_update">Non importé : ce pack demande une version plus récente de VoltNav.</string>

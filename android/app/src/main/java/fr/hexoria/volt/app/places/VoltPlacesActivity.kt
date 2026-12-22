@@ -26,6 +26,7 @@ import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.PackImport
+import fr.hexoria.volt.ev.packs.PackLayers
 import java.util.concurrent.Executors
 
 /**
@@ -209,7 +210,11 @@ class VoltPlacesFragment : Fragment() {
         for (pack in packs) {
             val row = inflater.inflate(R.layout.volt_places_row, list, false)
             row.findViewById<TextView>(R.id.volt_places_row_title).text = getString(
-                if (pack.isAddresses) R.string.volt_addresses_row_title else R.string.volt_places_row_title,
+                when {
+                    pack.isAddresses -> R.string.volt_addresses_row_title
+                    pack.kind == "places-osm" -> R.string.volt_places_osm_row_title
+                    else -> R.string.volt_places_row_title
+                },
                 regionName(pack.region),
                 pack.places,
             )
@@ -262,6 +267,14 @@ class VoltPlacesFragment : Fragment() {
                     }
                 } catch (e: VoltPlacesStore.OlderThanInstalled) {
                     app.getString(R.string.volt_places_import_older, e.installed.take(DATE_LENGTH))
+                } catch (e: VoltPlacesStore.LayerWithoutCore) {
+                    app.getString(
+                        if (e.problem == PackLayers.Problem.NO_CORE) {
+                            R.string.volt_places_import_layer_no_core
+                        } else {
+                            R.string.volt_places_import_layer_other_build
+                        },
+                    )
                 } catch (_: VoltPlacesStore.NeedsAppUpdate) {
                     app.getString(R.string.volt_places_import_app_update)
                 } catch (e: java.io.IOException) {

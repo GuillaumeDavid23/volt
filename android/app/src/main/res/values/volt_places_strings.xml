@@ -16,6 +16,9 @@
   <string name="volt_places_importing">Importing…</string>
   <string name="volt_places_imported">%1$s: %2$d places imported.</string>
   <string name="volt_places_import_failed">Import failed: %1$s</string>
+  <string name="volt_places_import_layer_no_core">Not imported: this OpenStreetMap layer needs the places pack of its department. Import that pack first.</string>
+  <string name="volt_places_import_layer_other_build">Not imported: this OpenStreetMap layer does not belong to the installed places pack (another build).</string>
+  <string name="volt_places_osm_row_title">%1$s · OpenStreetMap layer · %2$d places</string>
   <string name="volt_places_import_same">%1$s: this pack is already installed.</string>
   <string name="volt_places_import_older">Not imported: the installed pack is more recent (%1$s). Delete it first to go back to this one.</string>
   <string name="volt_places_import_app_update">Not imported: this pack needs a newer version of VoltNav.</string>

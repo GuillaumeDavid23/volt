@@ -29,3 +29,14 @@ class PackImportTest {
         assertFalse(PackImport.needsAppUpdate("places", null))
     }
 }
+
+class PackLayersTest {
+    @Test
+    fun aLayerNeedsItsCoreOfTheSameBuild() {
+        assertEquals(PackLayers.Problem.NO_CORE, PackLayers.problem(false, null, null))
+        assertEquals(null, PackLayers.problem(true, null, null))
+        assertEquals(null, PackLayers.problem(true, "q3h-1", "q3h-1"))
+        assertEquals(PackLayers.Problem.OTHER_BUILD, PackLayers.problem(true, "q3h-1", "q3h-2"))
+        assertEquals(PackLayers.Problem.OTHER_BUILD, PackLayers.problem(true, "q3h-1", null))
+    }
+}

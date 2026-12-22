@@ -10,3 +10,4 @@ assets/volt/vehicle_catalog.json	json
 # Core data of the maps (data/, linked from android/sdk/src/main/assets).
 assets/countries.json	json
 assets/packed_polygons.bin	any
+assets/volt/data-keys/data-ed25519-1.pub.pem	text

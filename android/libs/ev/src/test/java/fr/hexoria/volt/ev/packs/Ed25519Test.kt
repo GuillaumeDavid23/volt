@@ -1,5 +1,7 @@
 package fr.hexoria.volt.ev.packs
 
+import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,5 +46,13 @@ class Ed25519Test {
         val tampered = message.copyOf().also { it[2] = 'S'.code.toByte() }
         assertFalse(Ed25519.verify(key, tampered, sig))
         assertFalse(Ed25519.verify(key, message, sig.copyOf(63)))
+    }
+
+    @Test
+    fun theShippedDataKeysAreEd25519PublicKeys() {
+        val dir = File("../../app/src/main/assets/volt/data-keys").takeIf { it.isDirectory } ?: return
+        val keys = dir.listFiles { f -> f.name.endsWith(".pub.pem") }.orEmpty()
+        assertTrue("at most two keys (current and next)", keys.size <= 2)
+        for (k in keys) assertEquals(k.name, 32, Ed25519.publicKeyFromPem(k.readText()).size)
     }
 }

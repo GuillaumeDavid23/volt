@@ -51,9 +51,43 @@ class DestinationChargeTest {
         val shortWay = trip.copy(returnPercent = 20.0, withoutStopPercent = 5.0)
         assertEquals("charging anyway: enough for both ways", 35.0, advise(no, shortWay).arrivalPercent, 0.0)
         val easy = trip.copy(withoutStopPercent = 70.0, returnPercent = 25.0)
-        assertEquals(DestinationCharge.Advice(15.0, null, Return.COVERED), advise(no, easy))
+        assertEquals(DestinationCharge.Advice(15.0, null, Return.COVERED, 40.0), advise(no, easy))
         assertEquals("not knowing is not a yes", advise(no), advise(no.copy(charge = OnSiteCharge.UNKNOWN)))
         assertEquals(15.0, advise(no.copy(returnPlanned = false)).arrivalPercent, 0.0)
+    }
+
+    @Test
+    fun `a way back that cannot be judged is said`() {
+        assertEquals("a charger is no promise", Return.TO_CHECK, advise(yes).back)
+        assertEquals("no answer yet", Return.TO_CHECK, advise(DestinationStay(returnPlanned = true)).back)
+        assertEquals("unknown length", Return.TO_CHECK, advise(no, trip.copy(returnPercent = null)).back)
+        assertEquals(Return.NONE, advise(yes.copy(returnPlanned = false)).back)
+        val plenty = trip.copy(withoutStopPercent = 40.0, returnPercent = 24.0)
+        assertEquals("enough whatever the site gives", Return.COVERED, advise(yes, plenty).back)
+        assertEquals(
+            "a straight line is not a road",
+            Return.TO_CHECK,
+            advise(yes, plenty.copy(returnRough = true)).back,
+        )
+    }
+
+    @Test
+    fun `a way back counted on is watched and said once`() {
+        val shortWay = trip.copy(returnPercent = 20.0, withoutStopPercent = 5.0)
+        val needed = advise(no, shortWay).returnNeedsPercent!!
+        assertEquals(35.0, needed, 0.0)
+        val w = ReturnWatch()
+        fun drive(from: Int, percent: Double) = (from..from + 130).count { w.update(it * 1000L, percent, needed) }
+        assertEquals(0, drive(0, 34.0))
+        assertEquals(1, drive(200, 28.0))
+        assertEquals(0, drive(400, 20.0))
+    }
+
+    @Test
+    fun `the time spent there is that visit's only`() {
+        val stay = DestinationStay(OnSiteCharge.YES, 3.7, 120, true)
+        assertEquals(stay, stay.asOf(3_600_000L))
+        assertEquals(stay.copy(minutes = null), stay.asOf(7 * 86_400_000L))
     }
 
     @Test

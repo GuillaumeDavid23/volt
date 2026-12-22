@@ -8,6 +8,7 @@
   <string name="volt_stay_leaving">≈ %1$d %% en repartant</string>
   <string name="volt_stay_back_covered">assez d’énergie pour le retour</string>
   <string name="volt_stay_back_charge">recharge à prévoir au retour</string>
+  <string name="volt_stay_back_check">retour à vérifier</string>
   <string name="volt_stay_return">Je rentre ensuite</string>
   <string name="volt_stay_hours">Durée sur place (heures, facultatif)</string>
   <string name="volt_stay_kw">Puissance de recharge (kW, facultatif)</string>

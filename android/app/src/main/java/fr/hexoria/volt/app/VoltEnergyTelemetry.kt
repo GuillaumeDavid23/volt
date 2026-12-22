@@ -27,6 +27,7 @@ import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.telemetry.EnergyTelemetryFields
 import fr.hexoria.volt.ev.telemetry.EnergyTripTelemetry
 import fr.hexoria.volt.ev.telemetry.Pseudonym
+import fr.hexoria.volt.ev.telemetry.ScreenArrival
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.TripPrediction
 import fr.hexoria.volt.ev.telemetry.TripSoc
@@ -46,6 +47,7 @@ import java.util.UUID
 object VoltEnergyTelemetry {
     private const val TICK_MS = 15_000L
     private const val WEATHER_MS = 300_000L
+    private const val FRESH_TEMP_MS = 5 * 60_000L
     private const val M_PER_KM = 1000.0
     private const val SPEED_KMH = 50.0
 
@@ -213,7 +215,21 @@ object VoltEnergyTelemetry {
             remainingKwh = inTrip?.remainingKwh,
             kwhPerPoint = inTrip?.kwhPerPoint,
             traffic = TrafficCenter.exposure(),
+            screen = onScreen(),
         )
+    }
+
+    private fun onScreen(): ScreenArrival? {
+        val now = System.currentTimeMillis()
+        return VoltVehicle.shownArrival?.let {
+            ScreenArrival(
+                shown = it,
+                ageMs = now - it.atMs,
+                effectiveKwh = VoltVehicle.capacity(now).effectiveKwh,
+                batteryTempC = lastBatteryTemp?.takeIf { t -> now - t.timestampMs < FRESH_TEMP_MS }?.value,
+                chargeNeed = VoltEnRouteCharge.need?.name,
+            )
+        }
     }
 
     /** `energy_contrib` of the route still ahead, by the estimator the screens use. */

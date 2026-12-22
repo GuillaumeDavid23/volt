@@ -32,14 +32,17 @@ internal object VoltFuelStops {
     fun request(context: Context, vehicle: GarageVehicle, use: FuelUse, need: FuelNeed): RefuelAdvisor.Request {
         val prefs = prefs(context)
         val choice = vehicle.chargeChoice
+        val size = vehicle.fuel?.tankLiters?.value
+        val level = use.level?.value
         return RefuelAdvisor.Request(
             fuel = use.fuel,
             need = need,
             rangeKm = use.rangeKm ?: 0.0,
-            liters = RefuelAdvisor.litersToAdd(vehicle.fuel?.tankLiters?.value, use.level?.value, prefs.liters),
+            liters = RefuelAdvisor.litersToAdd(size, level, prefs.liters),
             l100km = prudentL100km(use),
             secondsPerEuro = choice.secondsPerEuro ?: choice.strategy.secondsPerEuro,
             prefs = prefs,
+            tank = if (size == null || level == null) null else RefuelAdvisor.TankNow(size, level),
         )
     }
 

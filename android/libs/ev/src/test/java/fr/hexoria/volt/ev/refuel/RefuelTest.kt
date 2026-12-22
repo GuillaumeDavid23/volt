@@ -1,7 +1,9 @@
 package fr.hexoria.volt.ev.refuel
 
+import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.garage.FuelType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -96,6 +98,9 @@ class RefuelTest {
         assertEquals(listOf(FuelType.E85), fuels(FuelType.E85))
         assertTrue(FuelType.SP95_E10 in fuels(FuelType.E85, FuelNeed.BREAKDOWN))
         assertEquals(listOf(FuelType.DIESEL), fuels(FuelType.DIESEL, FuelNeed.BREAKDOWN))
+        assertEquals("no risk makes it suitable", listOf(FuelType.SP98), fuels(FuelType.SP98, FuelNeed.BREAKDOWN))
+        assertFalse(FuelType.SP95_E10 in fuels(FuelType.LPG, FuelNeed.BREAKDOWN))
+        assertTrue(FuelType.SP95 in fuels(FuelType.LPG, FuelNeed.BREAKDOWN))
     }
 
     @Test
@@ -161,7 +166,7 @@ class RefuelTest {
         assertEquals("road", choose(same, false))
         assertEquals("cheap", choose(same, true))
         assertEquals("road", choose(same.copy(supermarket = null), true))
-        assertEquals("a doubtful brand is no reason", "road", choose(same.copy(brandSure = false), true))
+        assertEquals("a doubtful brand is no reason", "road", choose(same.copy(brandTrust = BrandConfidence.LOW), true))
         assertEquals("no long detour for it", "road", choose(same.copy(detourKm = 10.0, detourS = 900.0), true))
     }
 
@@ -195,6 +200,35 @@ class RefuelTest {
         assertEquals(20.0, RefuelAdvisor.litersToAdd(50.0, 12.0, 20.0), 0.0)
         assertEquals(38.0, RefuelAdvisor.litersToAdd(50.0, 12.0, 60.0), 0.0)
         assertEquals(RefuelAdvisor.DEFAULT_LITERS, RefuelAdvisor.litersToAdd(null, null, null), 0.0)
+        assertEquals("a full tank takes nothing", 0.0, RefuelAdvisor.litersToAdd(50.0, 50.0, null), 0.0)
+        assertEquals("nor more than its size", 25.0, RefuelAdvisor.litersToAdd(25.0, null, null), 0.0)
+    }
+
+    @Test
+    fun `the litres are those missing at each pump`() {
+        val full = request.copy(rangeKm = 900.0, tank = RefuelAdvisor.TankNow(50.0, 50.0))
+        val near = onRoad.copy(kmAhead = 100.0, detourKm = 0.0)
+        val far = cheap.copy(kmAhead = 500.0, detourKm = 0.0)
+        val byId = RefuelAdvisor.rank(listOf(near, far), full).associateBy { it.stop.id }
+        assertEquals(5.5, byId.getValue("road").liters, 0.001)
+        assertEquals(27.5, byId.getValue("cheap").liters, 0.001)
+        assertEquals(27.5 * 0.30, byId.getValue("cheap").netSavingEur!!, 0.001)
+        // More litres further on are not a dearer stop.
+        assertEquals("cheap", RefuelAdvisor.rank(listOf(near, far), full, RefuelRank.CHEAPEST).first().stop.id)
+    }
+
+    @Test
+    fun `a probable brand weighs less than a sure one and a doubtful one is not avoided`() {
+        val few = request.copy(liters = 20.0, prefs = RefuelPrefs(preferredBrands = setOf("Super")))
+        val same = cheap.copy(prices = price(1.90), brand = "Super", detourS = 120.0)
+        assertEquals("cheap", RefuelAdvisor.choose(listOf(onRoad, same), few)!!.stop.id)
+        val probable = same.copy(brandTrust = BrandConfidence.MEDIUM)
+        assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, probable), few)!!.stop.id)
+        val avoid = request.copy(prefs = RefuelPrefs(avoidedBrands = setOf("Super")))
+        fun ids(trust: BrandConfidence?) =
+            RefuelAdvisor.rank(listOf(onRoad, same.copy(brandTrust = trust)), avoid).map { it.stop.id }
+        assertEquals(listOf("road"), ids(BrandConfidence.MEDIUM))
+        assertTrue("cheap" in ids(BrandConfidence.LOW))
     }
 
     private fun price(eur: Double) = mapOf(FuelType.DIESEL to PumpPrice(eur, 0))

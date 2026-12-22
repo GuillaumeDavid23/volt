@@ -5,8 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.annotation.MainThread
 import app.organicmaps.MwmApplication
+import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
@@ -23,6 +25,7 @@ import fr.hexoria.volt.ev.announce.DriverAnnouncement
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.announce.PendingAnnouncement
 import fr.hexoria.volt.ev.ask.DriverAnswer
+import fr.hexoria.volt.ev.ask.DriverNotice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ArrivalNow
@@ -30,6 +33,8 @@ import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
 import fr.hexoria.volt.ev.charge.ChargeWatch
 import fr.hexoria.volt.ev.charge.EnRouteChargePlanner
+import fr.hexoria.volt.ev.trip.ReturnWatch
+import fr.hexoria.volt.ev.trip.TripPreparation
 import java.util.concurrent.Executors
 
 /**
@@ -70,6 +75,12 @@ object VoltEnRouteCharge {
     /** Stations that could not be added to the route: not proposed again on this trip. */
     private val failed = mutableSetOf<String>()
 
+    /** What the watch makes of the arrival; null outside an electric trip. */
+    internal val need: ChargeNeed? get() = watch?.need
+
+    /** The energy counted on for the way back, watched apart: never a breakdown. */
+    private var returnWatch: ReturnWatch? = null
+
     /** Level at the destination planned with the stops added while driving; null without any. */
     var plannedArrivalPercent: Double? = null
         private set
@@ -99,6 +110,8 @@ object VoltEnRouteCharge {
             generation++
             corridor = null
             search = null
+            // Its station was chosen for the route just left.
+            withdraw()
         }
     }
 
@@ -106,6 +119,7 @@ object VoltEnRouteCharge {
         generation++
         corridor = null
         watch = null
+        returnWatch = null
         search = null
         searchedAtMs = 0
         spokenNeed = ChargeNeed.NONE
@@ -164,7 +178,12 @@ object VoltEnRouteCharge {
     }
 
     private fun decide(context: Context, job: Job, prefs: PlannerPreferences, now: Long) {
-        val watch = watch ?: ChargeWatch(prefs.arrivalMinSocPercent, prefs.stationMinSocPercent).also { watch = it }
+        val watch = watch ?: ChargeWatch(
+            prefs.arrivalMinSocPercent,
+            prefs.stationMinSocPercent,
+            seenBeforeLeaving(job.corridor),
+        ).also { watch = it }
+        watchReturn(context, job.arrival)
         val found = search
         val driven = found?.let { it.remainingKm - job.arrival.remainingKm } ?: 0.0
         val lastStation = found?.lastStationKm?.minus(driven)?.takeIf { it > 0 }
@@ -179,6 +198,25 @@ object VoltEnRouteCharge {
         }
         val wanted = verdict == ChargeWatch.Verdict.SEARCH || verdict == ChargeWatch.Verdict.PROPOSE
         if (wanted && now - searchedAtMs > refreshMs(proposal)) search(job, now, watch.need)
+    }
+
+    /** The arrivals of the trip sheet, when it was made for this route with the real level. */
+    private fun seenBeforeLeaving(route: RouteCorridor): (Boolean) -> Double? {
+        val legs = VoltTripPrep.lastCheck?.legs.orEmpty()
+        val same = legs.isNotEmpty() && TripPreparation.sameRoute(legs.last().endKm, route.lengthKm)
+        if (!same || VoltTripPrep.isAssumingFull()) return { null }
+        return { atStop -> (if (atStop) legs.first() else legs.last()).socArrival }
+    }
+
+    /** Said once, without a question: the car arrives, but the way back was counted on more. */
+    private fun watchReturn(context: Context, arrival: ArrivalNow) {
+        if (arrival.atStop) return
+        val needed = VoltDestinationCharge.returnNeedsPercent() ?: return
+        val watch = returnWatch ?: ReturnWatch().also { returnWatch = it }
+        if (!watch.update(arrival.atMs, arrival.percent, needed)) return
+        Log.i(TAG, "Way back short: ${arrival.percent} % on arriving, $needed % counted on")
+        Toast.makeText(context, R.string.volt_a6_return_to_check, Toast.LENGTH_LONG).show()
+        DriverQuestions.board.tell(DriverNotice.RETURN_TO_CHECK)
     }
 
     /** A proposal on screen is only looked at again from time to time: it must not change under the driver's eyes. */
@@ -265,7 +303,11 @@ object VoltEnRouteCharge {
                 mark
             }
         }
-        VoltStopAdder.add(context, stops) { failedId ->
+        VoltStopAdder.add(context, stops) { failedId, addedCount ->
+            if (addedCount > 0 && failedId != null) {
+                watch?.restart()
+                proposal.arrivalWith(addedCount)?.let { plannedArrivalPercent = it }
+            }
             if (failedId == null) {
                 watch?.restart()
                 spokenNeed = ChargeNeed.NONE

@@ -3,6 +3,20 @@ package fr.hexoria.volt.ev.energy
 import kotlin.math.abs
 
 /**
+ * What a guidance screen was last given: the engine's own pair and the steadied one really shown, from one reading.
+ *
+ * @param socPercent the level it was worked out from.
+ */
+data class ShownArrival(
+    val atMs: Long,
+    val rawCentralPercent: Double,
+    val rawPrudentPercent: Double,
+    val centralPercent: Double,
+    val prudentPercent: Double,
+    val socPercent: Double,
+)
+
+/**
  * Keeps the arrival shown in guidance from flickering (Alpha 4.5.3): a new central or prudent figure replaces the
  * shown one only when it moved by at least [DEADBAND_POINTS]. The figures are shown to the point, and the evidence
  * read while driving (an OBD2 level to the hundredth, the route ahead cut in 1 km segments) makes them wander by a few

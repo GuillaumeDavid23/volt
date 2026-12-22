@@ -76,11 +76,15 @@ class ConsentLevelsTest {
         VoltTelemetry.start(q, TelemetryConsent.ofLevels(ConsentLevel.entries.toSet(), 1), "s", emptyMap())
         VoltTelemetry.emit(TelemetryTypes.GPS, mapOf("lat" to 49.123, "lon" to 2.456, "speed_mps" to 20.5))
         VoltTelemetry.emit(TelemetryTypes.ENERGY_SAMPLE, mapOf("soc_pct" to 57))
+        // The writer thread may still hold a record it took from the buffer: wait for the three lines.
+        val limit = System.nanoTime() + 5_000_000_000L
+        while (VoltTelemetry.breadcrumbs.snapshot().size < 3 && System.nanoTime() < limit) Thread.sleep(1)
         VoltTelemetry.crash("main", IllegalStateException("x"))
         VoltTelemetry.stop()
         val journal = (records(q).single { it["type"] == "crash" }["f"] as Map<*, *>)["breadcrumbs"] as String
         assertTrue("gps" in journal && "energy_sample" in journal)
-        listOf("49.12", "2.45", "20.5", "57").forEach { assertFalse(it, it in journal) }
+        // With the field name: the time of each line, in milliseconds, holds any two digits.
+        listOf("lat=", "lon=", "speed_mps=", "soc_pct=", "49.123").forEach { assertFalse(it, it in journal) }
     }
 
     @Test

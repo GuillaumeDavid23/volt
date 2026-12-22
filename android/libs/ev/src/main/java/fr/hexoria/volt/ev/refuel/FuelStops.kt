@@ -3,7 +3,6 @@ package fr.hexoria.volt.ev.refuel
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.StationOnRoute
-import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.fuel.FuelCode
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelStation
@@ -95,7 +94,7 @@ object FuelStops {
             oldPrices = pumps(s, nowS) { it == PriceAge.OLD },
             open = if (s.payAtPump24h) true else s.openingHours?.let { OpeningHours.isOpen(it, arrival(km)) },
             brand = s.brand,
-            brandSure = s.brandConfidence.let { it != null && it >= BrandConfidence.MEDIUM },
+            brandTrust = s.brandConfidence,
             supermarket = s.supermarket,
             cardPump24h = s.payAtPump24h,
             lat = s.lat,

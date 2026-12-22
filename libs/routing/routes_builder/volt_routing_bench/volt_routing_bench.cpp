@@ -68,6 +68,9 @@ DEFINE_double(access_leg_timeout_s, 2.0, "--access: timeout of each leg in secon
 DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
+DEFINE_string(profile_dir, "",
+              "If set, write the energy profile of every candidate as <dir>/<id>_<toll|notoll>_<n>.tsv "
+              "(n = 0 for the active route): lat, lon, dist_m, time_s, alt_m, road kind, in city.");
 
 namespace
 {
@@ -308,7 +311,8 @@ std::vector<volt::AvoidArea> ParseAvoid(std::string const & spec)
 }
 #endif
 
-RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scenario const & sc)
+RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scenario const & sc,
+                   std::string const & profileName = {})
 {
   RouteStats st;
 #ifndef VOLT_BASELINE
@@ -316,6 +320,19 @@ RouteStats Analyze(Bench & bench, RouteBase const & route, [[maybe_unused]] Scen
 #endif
   {
     auto const profile = volt::GetRouteEnergyProfile(Route(route), volt::MakeRoadInfoFn(bench.GetDataSource()));
+    if (!FLAGS_profile_dir.empty() && !profileName.empty())
+    {
+      std::ofstream out(FLAGS_profile_dir + "/" + profileName + ".tsv");
+      out << "lat\tlon\tdist_m\ttime_s\talt_m\tkind\tin_city\n";
+      out.precision(10);
+      for (auto const & p : profile)
+      {
+        out << p.m_latLon.m_lat << '\t' << p.m_latLon.m_lon << '\t' << p.m_distM << '\t' << p.m_timeS << '\t';
+        if (p.m_altM)
+          out << *p.m_altM;
+        out << '\t' << DebugPrint(p.m_road.m_kind) << '\t' << (p.m_road.m_inCity ? 1 : 0) << '\n';
+      }
+    }
     for (size_t i = 1; i < profile.size(); ++i)
     {
       double const len = profile[i].m_distM - profile[i - 1].m_distM;
@@ -535,16 +552,17 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
     if (i == 0 && routes.IsValid())
     {
       // Active route first, then the alternatives.
-      res.m_routes.push_back(Analyze(bench, routes.GetActive(), sc));
+      std::string const prefix = sc.m_id + (avoidToll ? "_notoll_" : "_toll_");
+      res.m_routes.push_back(Analyze(bench, routes.GetActive(), sc, prefix + "0"));
       if (!FLAGS_geojson_dir.empty())
         WriteGeoJson(bench, routes.GetActive(), sc, avoidToll);
 #ifndef VOLT_BASELINE
       if (!FLAGS_access.empty() && !avoidToll)
         res.m_accessJson = AccessJson(router, Route(routes.GetActive()));
 #endif
-      for (size_t r = 0; r < routes.m_routes.size(); ++r)
+      for (size_t r = 0, n = 1; r < routes.m_routes.size(); ++r)
         if (r != routes.m_activeIdx)
-          res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc));
+          res.m_routes.push_back(Analyze(bench, routes.m_routes[r], sc, prefix + std::to_string(n++)));
     }
     if (res.m_code != RouterResultCode::NoError && res.m_code != RouterResultCode::HasWarnings)
       break;

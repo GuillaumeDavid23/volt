@@ -119,10 +119,11 @@ object VoltTripPanel {
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
                 val along = step.stop.charge.stationOnRoute
-                listOfNotNull(
-                    availability(ctx, along.station.id, along.routeKm.roundToInt()),
-                    ctx.getString(R.string.volt_trip_access_to_confirm).takeIf { along.accessToConfirm },
-                ).joinToString(" · ")
+                availability(ctx, along.station.id, along.routeKm.roundToInt())
+            },
+            accessNote = { step ->
+                ctx.getString(R.string.volt_trip_access_to_confirm)
+                    .takeIf { step.stop.charge.stationOnRoute.accessToConfirm }
             },
         )
     }

@@ -1827,12 +1827,11 @@ void Storage::OnDownloadFinished(QueuedCountry const & queuedCountry, DownloadSt
       {
         if (lifetime.expired())
           return;
-        // Clean up and notify before error logging can abort a Debug build.
         fn(status);
         if (status == DownloadStatus::Completed)
           LOG(LDEBUG, ("Successful integrity check"));
-        else
-          LOG(LERROR, ("Integrity check error for", path, readError));
+        else  // VoltNav: a warning, not LERROR, which aborts the debug builds given to testers on a damaged download.
+          LOG(LWARNING, ("Integrity check error for", path, readError));
       });
     });
   }

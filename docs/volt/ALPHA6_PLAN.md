@@ -93,6 +93,10 @@ En cours entre fils (22/12 soir) :
 | Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | en cours, patch attendu dans `/mnt/project-files/alpha6/packs-atomic/` |
 | Banc de recherche de bout en bout (saisie → affichage) | Recherche (corpus) + Application (`volt_search_bench`, émulateur 2 cœurs) | testeurs | à faire |
 | SQLite dans le projet Xcode | iPhone + Recherche | — | à faire |
+| App iPhone (PR 78, `claude/project-thread-t1ioev`, base b458f0dd) : workflow de compilation, mêmes packs SQLite qu'Android, identité `fr.hexoria.volt` | iPhone | GitHub Actions (Guillaume) | développé, **jamais compilé sur Mac** ; 885 tests `libs/ev` en natif sous Linux ; touche peu Android (`ObdTransport.kt` extrait, 3 tests `libs/ev`) |
+| Règle « pas de couche OSM sans son cœur du même lot » commune | Application | iPhone | décision déjà dans `libs/ev` (`PackLayers.problem` + `identity`, 70558335) ; seule la lecture de `meta` reste côté plateforme |
+| Un résultat énergie unique par motorisation, lu par téléphone, AA, iPhone, CarPlay | Énergie | Application, AA, iPhone | à faire |
+| Contrat d'inscription et de télémétrie | Testeurs | iPhone | repris tel quel par iOS |
 
 Points de couplage à surveiller :
 

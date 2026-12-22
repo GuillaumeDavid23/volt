@@ -21,7 +21,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 | Sans OBD2 (8) | saisie manuelle partielle | à faire | — | — | — |
 | Android Auto (9) | écrans AA, voix | à faire | — | recherche vocale défaillante (Guillaume) | essai voiture |
 | Carte (10-11) | rendu OM, caméra | à faire | — | sauts du véhicule (Guillaume) | — |
-| iPhone (12-13) | `libs/ev` portable, étude PR 32 | à faire | — | — | compte Apple, Mac distant (dépense) |
+| iPhone (12-13) | `libs/ev` portable, étude PR 32 | PR 78 : workflow, packs SQLite, identité ; 885 tests `libs/ev` en natif Linux ; jamais compilé sur Mac | — | — | compte Apple, Mac distant (dépense) |
 | Cartes | 89 mwm 261220 sur le VPS | oui | appliquées et téléchargées à l'émulateur | Belgique 12/12 au banc | LU/DE/CH/IT/ES non mesurés ; retour 261223 jamais publié |
 
 Essais émulateur : file commune tenue par le fil principal ([`ALPHA6_PLAN.md`](ALPHA6_PLAN.md) §5). Une compilation ou un simulateur n'est jamais compté comme un essai réel.

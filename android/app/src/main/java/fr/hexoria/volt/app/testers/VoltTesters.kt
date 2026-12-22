@@ -178,6 +178,18 @@ object VoltTesters {
         return VoltTelemetryHost.sendChoice(context) && reports
     }
 
+    /**
+     * Deletes everything the servers hold about this tester, telemetry included, then leaves the programme here.
+     * [done], on the main thread: false when a server did not confirm, and then nothing changed.
+     */
+    fun eraseAll(context: Context, done: (Boolean) -> Unit) {
+        val app = context.applicationContext
+        background({ call(app) { login, key -> erase(login, key) } is TesterReply.Ok }) { erased ->
+            if (erased) leave(app)
+            done(erased)
+        }
+    }
+
     /** Leaves the programme on this phone: the access, the sharing and what waits are deleted. Main thread. */
     fun leave(context: Context) {
         val app = context.applicationContext

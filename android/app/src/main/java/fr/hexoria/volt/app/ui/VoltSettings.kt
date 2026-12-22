@@ -22,6 +22,7 @@ import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.maps.VoltNearbyMapsActivity
 import fr.hexoria.volt.app.places.VoltPlacesActivity
 import fr.hexoria.volt.app.telemetry.VoltTelemetryActivity
+import fr.hexoria.volt.app.testers.VoltDataDeletion
 import fr.hexoria.volt.app.testers.VoltTesterActivity
 import fr.hexoria.volt.app.testers.VoltTesters
 import fr.hexoria.volt.app.update.VoltUpdatesActivity
@@ -73,6 +74,10 @@ object VoltSettings {
         }
         fragment.findPreference<Preference>("volt_crash_reports")?.setOnPreferenceClickListener {
             VoltDiagnostics.share(fragment.requireActivity())
+            true
+        }
+        fragment.findPreference<Preference>("volt_delete_my_data")?.setOnPreferenceClickListener {
+            VoltDataDeletion.ask(fragment.requireActivity())
             true
         }
         bindRoutingProfile(fragment, routingProfile)

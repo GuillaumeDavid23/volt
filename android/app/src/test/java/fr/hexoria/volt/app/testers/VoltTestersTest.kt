@@ -1,5 +1,6 @@
 package fr.hexoria.volt.app.testers
 
+import android.app.Activity
 import android.content.Context
 import app.organicmaps.MwmApplication
 import fr.hexoria.volt.app.VoltAppStartTest
@@ -18,6 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -46,6 +48,18 @@ class VoltTestersTest {
         assertEquals("key-1", VoltUpdates.prefs(app).password)
         assertEquals(UpdateChannel.BETA, VoltUpdates.prefs(app).channel)
         assertTrue(VoltTesters.enrolled(app))
+    }
+
+    @Test
+    fun deletionSaysWhatTheServersReallyHold() {
+        val activity = Robolectric.buildActivity(Activity::class.java).get()
+        assertEquals(VoltDataDeletion.Case.NONE, VoltDataDeletion.case(activity))
+        prefs.deviceToken = "typed by hand"
+        assertEquals(VoltDataDeletion.Case.TELEMETRY, VoltDataDeletion.case(activity))
+        enrol()
+        assertEquals(VoltDataDeletion.Case.TESTER, VoltDataDeletion.case(activity))
+        TesterStore(app).accessEnded = true
+        assertEquals(VoltDataDeletion.Case.ENDED, VoltDataDeletion.case(activity))
     }
 
     @Test

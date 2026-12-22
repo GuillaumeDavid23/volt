@@ -533,12 +533,14 @@ class VoltTesterFragment : Fragment() {
 
     private fun leave() {
         val app = requireContext().applicationContext
-        val ended = store.accessEnded
-        VoltTesters.background({
-            // An access that ended has nothing left to call with: the phone only forgets it.
-            ended || VoltTesters.call(app) { login, key -> erase(login, key) } is TesterReply.Ok
-        }) { erased ->
-            if (erased) VoltTesters.leave(app)
+        if (store.accessEnded) {
+            // Nothing left to call the server with: the phone forgets the access, the web page asks for the rest.
+            VoltTesters.leave(app)
+            VoltDataDeletion.openPage(requireActivity())
+            activity?.finish()
+            return
+        }
+        VoltTesters.eraseAll(app) { erased ->
             Toast.makeText(
                 app,
                 if (erased) R.string.volt_testers_left else R.string.volt_testers_failed,

@@ -27,6 +27,7 @@ import fr.hexoria.volt.ev.announce.DriverAnnouncement
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.announce.PendingAnnouncement
 import fr.hexoria.volt.ev.ask.DriverAnswer
+import fr.hexoria.volt.ev.ask.DriverNotice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ArrivalNow
@@ -268,6 +269,7 @@ object VoltEnRouteCharge {
         addedArrival = proposal.arrivalPercent.takeUnless { proposal.atStop }
         adding = proposal.added
         voice.clear()
+        DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
         addNext(context, SystemClock.elapsedRealtime())
     }
 
@@ -304,6 +306,7 @@ object VoltEnRouteCharge {
                 if (adding.isEmpty()) {
                     addedArrival?.let { plannedArrivalPercent = it }
                     Toast.makeText(context, R.string.volt_a6_stop_added, Toast.LENGTH_LONG).show()
+                    DriverQuestions.board.tell(DriverNotice.STOP_ADDED)
                 } else {
                     addNext(context, now)
                 }
@@ -323,6 +326,7 @@ object VoltEnRouteCharge {
         search = null
         searchedAtMs = 0
         Toast.makeText(context, R.string.volt_a6_stop_not_added, Toast.LENGTH_LONG).show()
+        DriverQuestions.board.tell(DriverNotice.STOP_NOT_ADDED)
     }
 
     private fun speedMps(context: Context): Double? = MwmApplication.from(context).locationHelper.savedLocation

@@ -11,8 +11,11 @@ sealed interface DriverQuestion {
     /** Stable while the same thing is asked: a new version of the figures keeps the id. */
     val id: String
 
-    /** Lower first when several wait. */
+    /** Lower first when several wait; 0 only when the car may not arrive. */
     val rank: Int
+
+    /** The car may not arrive: never shown like a mere advice. */
+    val critical: Boolean get() = rank == 0
 
     /** The buttons, the main one first. */
     val choices: List<DriverChoice>
@@ -71,6 +74,9 @@ sealed interface DriverAnswer {
     data class Level(val percent: Double) : DriverAnswer
 }
 
+/** What becomes of a stop the driver accepted, told on every screen. */
+enum class DriverNotice { ADDING_STOP, STOP_ADDED, STOP_NOT_ADDED }
+
 /**
  * The question waiting for the driver, one at a time, shared by every screen: answered on one, it leaves the others.
  * Main thread only.
@@ -79,7 +85,9 @@ class DriverQuestionBoard {
     private class Waiting(val question: DriverQuestion, val onAnswer: (DriverAnswer) -> Unit)
 
     private val waiting = LinkedHashMap<String, Waiting>()
+    private val answers = HashMap<String, Int>()
     private val listeners = LinkedHashSet<() -> Unit>()
+    private val noticeListeners = LinkedHashSet<(DriverNotice) -> Unit>()
 
     /** What to show now, or null. */
     val current: DriverQuestion? get() = waiting.values.minByOrNull { it.question.rank }?.question
@@ -94,10 +102,16 @@ class DriverQuestionBoard {
     /** The driver answered the question [id]; false when it no longer waits (answered elsewhere, out of date). */
     fun answer(id: String, answer: DriverAnswer): Boolean {
         val asked = waiting.remove(id) ?: return false
+        answers[id] = answers(id) + 1
         changed()
         asked.onAnswer(answer)
         return true
     }
+
+    /** How many times the driver answered the question [id]: asked again after that, it is a new one. */
+    fun answers(id: String): Int = answers[id] ?: 0
+
+    fun tell(notice: DriverNotice) = noticeListeners.toList().forEach { it(notice) }
 
     /** The question [id] makes no sense any more. */
     fun withdraw(id: String) {
@@ -112,6 +126,14 @@ class DriverQuestionBoard {
         listeners -= l
     }
 
+    fun addNoticeListener(l: (DriverNotice) -> Unit) {
+        noticeListeners += l
+    }
+
+    fun removeNoticeListener(l: (DriverNotice) -> Unit) {
+        noticeListeners -= l
+    }
+
     private fun changed() = listeners.toList().forEach { it() }
 }
 
@@ -119,4 +141,10 @@ class DriverQuestionBoard {
 object DriverQuestions {
     @JvmField
     val board = DriverQuestionBoard()
+
+    /** One for every car screen: a car that connects again does not start over. */
+    @JvmField
+    val alert = QuestionAlert(board) { System.nanoTime() / NANOS_PER_MS }
+
+    private const val NANOS_PER_MS = 1_000_000
 }

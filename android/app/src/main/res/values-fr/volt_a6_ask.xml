@@ -24,8 +24,11 @@
   <string name="volt_a6_say_comfort_stop">Recharge conseillée avant le prochain arrêt. Borne à %1$d kilomètres.</string>
   <string name="volt_a6_say_risk">Attention, la batterie risque de ne pas suffire. Borne à %1$d kilomètres.</string>
   <string name="volt_a6_say_risk_none">Attention, la batterie risque de ne pas suffire, et aucune borne compatible n’est connue sur cet itinéraire.</string>
+  <string name="volt_a6_stop_adding">Ajout de l’arrêt en cours, continuez</string>
   <string name="volt_a6_stop_added">Arrêt ajouté. Votre destination ne change pas.</string>
   <string name="volt_a6_stop_not_added">Cet arrêt n’a pas pu être ajouté. Votre itinéraire continue.</string>
   <string name="volt_a6_garage_range">Autonomie affichée par la voiture maintenant (km), facultatif</string>
   <string name="volt_a6_garage_health">Santé de la batterie (%), facultatif</string>
+  <!-- Fuel left, then where the figure comes from. -->
+  <string name="volt_car_fuel_level">%1$s l · %2$s</string>
 </resources>

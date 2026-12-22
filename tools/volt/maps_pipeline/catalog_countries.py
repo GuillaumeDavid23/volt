@@ -18,6 +18,11 @@ them to the Organic Maps CDN of that version, so that the app still checks their
 With a --stage without .mwm, every region comes from the base version: the same version gives a mirror of
 the base (start of a test), a newer one a rollback to the base files (e.g. 261223 after 261220).
 
+--only_served (VoltNav independent of Organic Maps, Alpha 6) keeps only the regions of --stage: the other
+leaves and the groups left empty are removed, so the app neither shows nor downloads a region we do not
+host, and fallback.json lists no file. World and WorldCoasts must then be in --stage, and
+packed_polygons.bin must hold the borders of the same regions (build_world_fr.sh).
+
 Needs the blake3 module (present in the voltmaps image). Exit 1 on any inconsistency.
 """
 
@@ -49,7 +54,17 @@ def leaves(node):
         yield node
 
 
-def build(base, stage_dir, version, hasher=mwm_hash):
+def prune(node, keep):
+    """Removes the leaves not in keep, and the groups that end up empty. Returns None if nothing is left."""
+    if "g" not in node:
+        return node if node["id"] in keep else None
+    children = [c for c in (prune(child, keep) for child in node["g"]) if c is not None]
+    if not children:
+        return None
+    return dict(node, g=children)
+
+
+def build(base, stage_dir, version, hasher=mwm_hash, only_served=False):
     """Returns (countries, fallback, problems)."""
     problems = []
     base_version = int(base["v"])
@@ -87,6 +102,12 @@ def build(base, stage_dir, version, hasher=mwm_hash):
     kept = sorted(set(by_id) - set(replaced))
     fallback = {"version": version, "fallback_version": base_version, "fallback_url": f"{OM_CDN}{base_version}/",
                 "served": len(replaced), "files": [rid + ".mwm" for rid in kept]}
+    if only_served:
+        problems += [f"{w}.mwm: required with --only_served" for w in ("World", "WorldCoasts") if w not in replaced]
+        out = prune(out, set(replaced)) or {"id": base.get("id", "Countries"), "g": []}
+        out["v"] = version
+        fallback = {"version": version, "fallback_version": None, "fallback_url": None,
+                    "served": len(replaced), "files": [], "removed": len(kept)}
     return out, fallback, problems
 
 
@@ -97,12 +118,16 @@ def main(argv=None):
     ap.add_argument("--version", type=int, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--fallback", required=True, help="fallback.json: regions served from the base version")
+    ap.add_argument("--only_served", action="store_true",
+                    help="keep only the regions of --stage (no fallback to the base version's server)")
     ap.add_argument("--expect_prefix", default="France_",
                     help="report base regions with this prefix that the release does not contain")
     args = ap.parse_args(argv)
     base = json.load(open(args.base))
-    countries, fallback, problems = build(base, args.stage, args.version)
-    missing = [f for f in fallback["files"] if f.startswith(args.expect_prefix)]
+    countries, fallback, problems = build(base, args.stage, args.version, only_served=args.only_served)
+    staged = {leaf["id"] for leaf in leaves(countries)}
+    missing = [leaf["id"] + ".mwm" for leaf in leaves(base)
+               if leaf["id"].startswith(args.expect_prefix) and leaf["id"] not in staged]
     for p in problems:
         print("ERROR", p, file=sys.stderr)
     if problems:
@@ -115,8 +140,10 @@ def main(argv=None):
         json.dump(countries, f, ensure_ascii=False, separators=(",", ":"))
     with open(args.fallback, "w") as f:
         json.dump(fallback, f, ensure_ascii=False, indent=1)
-    print(f"v{args.version}: {fallback['served']} regions from the release, {len(fallback['files'])} from "
-          f"v{fallback['fallback_version']}; {len(missing)} {args.expect_prefix}* regions not in the release"
+    source = (f"{fallback['removed']} removed" if args.only_served
+              else f"{len(fallback['files'])} from v{fallback['fallback_version']}")
+    print(f"v{args.version}: {fallback['served']} regions from the release, {source}; "
+          f"{len(missing)} {args.expect_prefix}* regions not in the release"
           + (f": {', '.join(missing)}" if len(missing) <= 10 else ""))
     return 0
 

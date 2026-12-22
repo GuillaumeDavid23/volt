@@ -513,11 +513,13 @@ def validate_release(stage_dir, previous_dir, regions, max_change, min_cross_mwm
         except Exception as e:  # noqa: BLE001 — any parse error is a broken file
             problems.append(f"{r}: unreadable ({e})")
             continue
-        for tag in REQUIRED_SECTIONS:
+        # World and WorldCoasts (ours since Alpha 6, build_world_fr.sh) have no routing graph of their own.
+        world = r in ("World", "WorldCoasts")
+        for tag in ("features",) if world else REQUIRED_SECTIONS:
             if not sec.get(tag):
                 problems.append(f"{r}: section {tag} missing or empty")
         # A region cut at its own border has almost no transitions (see the Somme measurement).
-        if r not in cross_mwm_exempt and sec.get("cross_mwm", 0) < min_cross_mwm:
+        if not world and r not in cross_mwm_exempt and sec.get("cross_mwm", 0) < min_cross_mwm:
             problems.append(f"{r}: cross_mwm only {sec.get('cross_mwm', 0)} bytes")
         prev = os.path.join(previous_dir, r + ".mwm") if previous_dir else ""
         if prev and os.path.exists(prev):

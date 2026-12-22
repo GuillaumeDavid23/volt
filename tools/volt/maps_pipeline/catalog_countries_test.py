@@ -47,6 +47,24 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(fb["fallback_version"], 261110)
         self.assertEqual(sorted(fb["files"]), ["France_B.mwm", "Spain_Castile and Leon.mwm", "World.mwm"])
 
+    def test_only_served_drops_the_regions_we_do_not_host(self):
+        for w in ("World", "WorldCoasts"):
+            with open(os.path.join(self.dir, w + ".mwm"), "wb") as f:
+                f.write(b"w" * 7)
+        base = json.loads(json.dumps(BASE))
+        base["g"].append({"id": "WorldCoasts", "s": 50, "h": "omC"})
+        out, fb, problems = cc.build(base, self.dir, 261223, fake_hash, only_served=True)
+        self.assertEqual(problems, [])
+        self.assertEqual(out["v"], 261223)
+        self.assertEqual(sorted(leaf["id"] for leaf in cc.leaves(out)), ["France_A", "World", "WorldCoasts"])
+        self.assertEqual([g["id"] for g in out["g"]], ["France", "World", "WorldCoasts"])
+        self.assertEqual((fb["files"], fb["fallback_url"], fb["removed"]), ([], None, 2))
+        self.assertNotIn("omW", json.dumps(out))
+
+    def test_only_served_needs_our_world(self):
+        _, _, problems = cc.build(json.loads(json.dumps(BASE)), self.dir, 261223, fake_hash, only_served=True)
+        self.assertIn("World.mwm: required with --only_served", " ".join(problems))
+
     def test_refuses_unknown_region_old_version_and_changed_file(self):
         open(os.path.join(self.dir, "Nowhere.mwm"), "wb").close()
         with open(os.path.join(self.dir, "countries.json"), "w") as f:

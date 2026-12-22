@@ -45,7 +45,7 @@ def cdn_size(version, name):
         return int(r.headers.get("Content-Range", "/0").rsplit("/", 1)[1])
 
 
-def check(release, base_path, pubkey=None, cdn=False, log=print):
+def check(release, base_path, pubkey=None, cdn=False, log=print, only_served=False):
     problems = []
     with open(os.path.join(release, "countries.json")) as f:
         countries = json.load(f)
@@ -58,11 +58,16 @@ def check(release, base_path, pubkey=None, cdn=False, log=print):
         )
     by_id = {leaf["id"]: leaf for leaf in leaves(countries)}
     base_by_id = {leaf["id"]: leaf for leaf in leaves(base)}
-    if set(by_id) != set(base_by_id):
+    served = sorted(f[:-4] for f in os.listdir(release) if f.endswith(".mwm"))
+    if only_served:
+        # No fallback: every leaf is one of our files, a region of the base tree, and World is ours.
+        problems += [f"{rid}: in countries.json but not served" for rid in sorted(set(by_id) - set(served))]
+        problems += [f"{rid}: not a region of the base" for rid in sorted(set(by_id) - set(base_by_id))]
+        problems += [f"{w}.mwm: not served" for w in sorted(WORLD) if w not in served]
+    elif set(by_id) != set(base_by_id):
         problems.append(
             f"tree differs from the base: {len(set(by_id) ^ set(base_by_id))} leaves"
         )
-    served = sorted(f[:-4] for f in os.listdir(release) if f.endswith(".mwm"))
     alt_shares = []
     for rid in served:
         leaf = by_id.get(rid)
@@ -157,12 +162,17 @@ def main(argv=None):
         "--pubkey", help="public data key: also check manifest.json and its signature"
     )
     ap.add_argument(
+        "--only_served",
+        action="store_true",
+        help="release without fallback (catalog_countries.py --only_served)",
+    )
+    ap.add_argument(
         "--cdn",
         action="store_true",
         help="also check every fallback file on the Organic Maps CDN",
     )
     args = ap.parse_args(argv)
-    problems = check(args.release, args.base, args.pubkey, args.cdn)
+    problems = check(args.release, args.base, args.pubkey, args.cdn, only_served=args.only_served)
     for p in problems:
         print("ERROR", p)
     print("OK" if not problems else f"{len(problems)} problem(s)")

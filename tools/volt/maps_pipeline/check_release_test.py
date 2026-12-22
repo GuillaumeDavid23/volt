@@ -76,6 +76,25 @@ class CheckReleaseTest(unittest.TestCase):
             self.check(), ["Belgium_B: not served here but s/h differ from the base"]
         )
 
+    def test_only_served_release(self):
+        world = {"header": 1, "features": 1, "version": 1}
+        for w in ("World", "WorldCoasts"):
+            fake_mwm(os.path.join(self.rel, w + ".mwm"), world)
+        base = load(self.base)
+        base["g"] += [{"id": "World", "s": 1, "h": "w"}, {"id": "WorldCoasts", "s": 1, "h": "c"}]
+        save(base, self.base)
+        out, _, problems = catalog_countries.build(load(self.base), self.rel, 261220, only_served=True)
+        self.assertEqual(problems, [])
+        save(out, os.path.join(self.rel, "countries.json"))
+        ok = check_release.check(self.rel, self.base, log=lambda *_: None, only_served=True)
+        self.assertEqual(ok, [])
+        # Without --only_served the same release is a tree that lost Belgium_B.
+        self.assertIn("tree differs from the base: 1 leaves", self.check())
+        os.remove(os.path.join(self.rel, "WorldCoasts.mwm"))
+        bad = check_release.check(self.rel, self.base, log=lambda *_: None, only_served=True)
+        self.assertIn("WorldCoasts: in countries.json but not served", bad)
+        self.assertIn("WorldCoasts.mwm: not served", bad)
+
     def test_version_must_match_directory(self):
         os.rename(self.rel, os.path.join(self.dir, "261221"))
         self.rel = os.path.join(self.dir, "261221")

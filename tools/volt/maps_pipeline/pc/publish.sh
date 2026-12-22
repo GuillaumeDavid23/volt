@@ -4,7 +4,13 @@
 # the signature and every file; the data key never leaves Windows (data_key.sh signs, DPAPI).
 #
 #   publish.sh maps <YYMMDD>          validated + complete version from $VOLTMAPS_HOME/work/staging/; its
-#                                     countries.json becomes the whole-world tree (catalog_countries.py)
+#                                     countries.json becomes the whole-world tree (catalog_countries.py);
+#                                     ONLY_SERVED=1: only the regions of this version (no Organic Maps fallback)
+#   publish.sh france-only <from> <to> <dir>
+#                                     PREPARES (uploads nothing) version <to>: the .mwm of <from> hard-linked, plus
+#                                     World.mwm, WorldCoasts.mwm of <dir> (checked against <dir>/SHA256SUMS);
+#                                     countries.json of these regions only, validate, check_release.py. Then, with
+#                                     Guillaume's agreement: ONLY_SERVED=1 publish.sh maps <to>
 #   publish.sh packs <CC> <dir>       <dir>/manifest.json (schema 2) + files laid out as packs/<CC>/<kind>/<file>
 #   publish.sh catalog <catalog.json> signed then activated as catalog/releases/<id>
 #   publish.sh make-catalog <YYMMDD> <packs/FR/manifest.json> <out dir>
@@ -56,8 +62,10 @@ case "${1:-}" in
     v=$2; [[ $v =~ ^[0-9]{6}$ ]] || { echo "version YYMMDD"; exit 2; }
     st=$W/staging/$v
     # Whole-world countries.json (the app reads one tree, one version): our regions + the base version's others.
+    # ONLY_SERVED=1 (France only, no Organic Maps file; see france_only.sh): only the regions of this version.
     CC --base /base/countries.json --stage "/work/staging/$v" --version "$v" --out "/work/staging/$v/countries.json" \
-      --fallback "/work/staging/$v/fallback.json" || { log "maps $v: countries.json refused"; exit 4; }
+      --fallback "/work/staging/$v/fallback.json" ${ONLY_SERVED:+--only_served} \
+      || { log "maps $v: countries.json refused"; exit 4; }
     # Refused unless validate passed after the last map was written and every region is there.
     VM manifest --version "$v" > /dev/null || { log "maps $v: refused (not validated, incomplete or changed)"; exit 4; }
     t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
@@ -72,6 +80,22 @@ p = v('$st', '$PUB'); print('\n'.join(p)); sys.exit(1 if p else 0)" || { log "ma
     dirs releases
     up "$st/" "$VPS_HOST:releases/$v.partial/"
     vps activate "$v" && log "maps $v: uploaded, verified and activated by the VPS" ;;
+  france-only)
+    from=$2; v=$3; wd=$(cd "$4" && pwd)
+    [[ $from =~ ^[0-9]{6}$ && $v =~ ^[0-9]{6}$ && $v -gt $from ]] || { echo "usage: france-only <from> <newer to> <dir>"; exit 2; }
+    [ -d "$W/staging/$from" ] && [ ! -e "$W/staging/$v" ] || { echo "need staging/$from and no staging/$v"; exit 2; }
+    (cd "$wd" && grep -E ' (World|WorldCoasts)\.mwm$' SHA256SUMS | sha256sum -c -) || { log "france-only $v: World files changed"; exit 4; }
+    docker run --rm -v "$W/staging":/s -v "$wd":/w:ro mirror.gcr.io/library/busybox:latest sh -c \
+      "mkdir /s/$v && ln /s/$from/*.mwm /s/$v/ && cp /w/World.mwm /w/WorldCoasts.mwm /s/$v/ && chown -R 990:990 /s/$v"
+    CC --base /base/countries.json --stage "/work/staging/$v" --version "$v" --out "/work/staging/$v/countries.json" \
+      --fallback "/work/staging/$v/fallback.json" --only_served || { log "france-only $v: countries.json refused"; exit 4; }
+    VM validate --version "$v" || { log "france-only $v: validate failed"; exit 4; }
+    VOLTMAPS_WORK=$W VOLTMAPS_PUBLISH=$BASE/publish VOLTMAPS_SECRETS=$BASE/secrets VOLTMAPS_ARCHIVE=$BASE/archive \
+      docker compose -f "$HERE/compose.yaml" run --rm --name voltmaps-check --entrypoint python3 \
+      -v "$HERE":/p:ro -v "$REPO/data/countries.json":/base/countries.json:ro voltmaps /p/check_release.py \
+      --release "/work/staging/$v" --base /base/countries.json --only_served || { log "france-only $v: check failed"; exit 4; }
+    sha256sum "$W/staging/$v/countries.json"
+    log "france-only $v: prepared from $from, nothing uploaded (publish: ONLY_SERVED=1 publish.sh maps $v)" ;;
   packs)
     cc=$2; dir=$3; man=$dir/manifest.json
     [[ $cc =~ ^[A-Z]{2}$ ]] && [ -f "$man" ] || { echo "usage: packs CC dir"; exit 2; }

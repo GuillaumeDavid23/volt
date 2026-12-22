@@ -6,17 +6,19 @@ Demande de Guillaume du 22/12 (19h25 Paris). Les textes juridiques Alpha 6 (poli
 - Contact unique : contact@hexoria.fr, pour toute demande, y compris RGPD et suppression.
 - Vocabulaire : les données liées à un pseudo ou à un identifiant sont **pseudonymisées**. Ne jamais écrire « anonyme ».
 
+Brouillons écrits le 22/12 : `website/docs/legal-alpha6/{confidentialite,cgu,suppression-donnees}.md`. Chaque passage non vérifié est surligné (`<mark data-validate>`). Sources : `docs/volt/IDENTITY.md` et `docs/volt/GOOGLE_PLAY_DATA_SAFETY.md` (branche 6xsel4, 74231e66), `docs/volt/ANDROID_VITALS.md` §5.
+
 Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des tests), `déployé` (en production), `vérifié` (constaté en production ou sur l'APK réelle, avec une preuve).
 
 ## 1. Identité et profil
 
 | Engagement | Fil | App | Serveur | Statut | Preuve |
 |---|---|---|---|---|---|
-| VoltNav reste utilisable sans compte | Application | | | prévu | |
-| Le pseudo est unique et modifiable. Il ne sert jamais de clé ni d'authentification | Testeurs | | | prévu | |
-| L'e-mail est facultatif. Ses limites de récupération sont décrites | Testeurs | | | prévu | |
+| VoltNav reste utilisable sans compte | Application | | | codé (IDENTITY §1) | |
+| Le pseudo est unique et modifiable. Il ne sert jamais de clé ni d'authentification | Testeurs | | testers/server.py | codé, non déployé | |
+| L'e-mail est facultatif et ne sert pas à la récupération. Clé par téléphone, code de 20 caractères, profil perdu sans les deux | Testeurs | | | codé, non déployé | |
 | Identifiants : user_id, installation_id, vehicle_id, trip_id, session_id (où, qui, durée) | Testeurs | | | prévu | |
-| Créer un profil n'active jamais la télémétrie | Testeurs / Application | | | prévu | |
+| Créer un profil n'active jamais la télémétrie (me/telemetry appelé seulement après le consentement) | Testeurs / Application | | | codé côté serveur ; écrans à faire | |
 | L'immatriculation n'est pas gardée après l'identification (service tiers éventuel nommé) | Application | | | prévu | |
 
 ## 2. Télémétrie et programme de testeurs
@@ -34,9 +36,10 @@ Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des te
 
 | Action | Chemin dans l'app | Effet serveur | Hors app | Statut |
 |---|---|---|---|---|
-| Désactiver la télémétrie | Programme de testeurs | Arrêt ; effacement sous 30 j, ou tout de suite au choix | contact@hexoria.fr | codé (PR 77) |
-| Quitter le programme de testeurs | Réglages > Programme de testeurs > « Quitter le test et tout effacer » | Testeur, téléphones, télémétrie et signalements effacés ; l'usage normal reste | contact@hexoria.fr | codé (PR 77) |
-| Supprimer le compte (profil) | à définir | à définir | contact@hexoria.fr, /suppression-donnees | prévu |
+| Supprimer la télémétrie | **pas d'écran** | DELETE me/telemetry | contact@hexoria.fr | serveur codé |
+| Arrêter un niveau (pas une suppression) | Programme de testeurs | arrêt ; effacement sous 30 j ou immédiat | — | codé |
+| Quitter le programme de testeurs | **pas d'écran distinct** (« Quitter le test et tout effacer » efface tout) | DELETE me/programme : rôle et missions seulement | contact@hexoria.fr | serveur codé ; app à aligner |
+| Supprimer le compte (profil) | Réglages > Confidentialité > « Supprimer mes données » | DELETE me | contact@hexoria.fr + e-mail du profil ou code de récupération (pseudo seul refusé) | serveur codé ; app écrite, non essayée |
 
 ## 4. Conservation et purge effective
 
@@ -61,3 +64,10 @@ Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des te
 
 Attendus du fil Application : la liste par variante et une capture réseau réelle de l'APK Alpha 6.
 Déjà décidé : les cartes se téléchargent sans compte, sans invitation et sans télémétrie ; le serveur ne voit que l'adresse IP, pour la limite de débit.
+
+## 7. Points à trancher par Guillaume
+
+- L'âge minimal pour le profil et la télémétrie (brouillon : 15 ans).
+- La clause de suspension d'un profil dans les CGU (§2 bis).
+- Le service d'identification par immatriculation, s'il y en a un (partage à déclarer).
+- La fiche par pseudo dans le tableau de bord : elle demande un nouveau texte de consentement avant d'ouvrir.

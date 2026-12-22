@@ -88,7 +88,7 @@ En cours entre fils (22/12 soir) :
 
 | Travail | Qui | Vers | État |
 |---|---|---|---|
-| Recherche dictée AA (un seul micro, celui d'AA), écran Véhicule et batterie, rien de batterie pour un thermique | Android Auto | Application | 7d1b4ad6 (PR 79, remplace 987cc29f), JVM vert ; micro VoltNav = essai de l'Aide en debug seulement, `RECORD_AUDIO` absent des APK publiques ; protocole DHU 7 étapes (`ANDROID_AUTO.md` § Alpha 6), étape 7 sur APK release |
+| Recherche dictée AA (un seul micro, celui d'AA), écran Véhicule et batterie, rien de batterie pour un thermique | Android Auto | Application | f29221f3 (PR 79, remplace 7d1b4ad6 ; contient gm7j0x et énergie 282c6573, C++ compris, à recompiler), JVM vert ; micro VoltNav = essai de l'Aide en debug seulement, `RECORD_AUDIO` absent des APK publiques ; protocole DHU 10 étapes (9 : couper et reconnecter en guidage ; 10 : diesel) (`ANDROID_AUTO.md` § Alpha 6), étape 7 sur APK release |
 | Recharge proposée, charge à destination, confirmation du niveau ; consommation, litres, coût, stations (thermique) | Énergie | Android Auto (affichage seul) | à faire |
 | Couche OSM d'un autre lot refusée quand `meta.build` manque (q3g) | Application | — | fait (version + date de source) |
 | Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | fait : `DataPackTransaction` 575687fb (8 tests), branché e29dae17 (téléchargements groupés par cœur, reprise avant le premier chargement natif, échange sous le verrou de `VoltPlacesStore`) ; import manuel encore fichier par fichier ; non essayé à l'émulateur |
@@ -182,7 +182,7 @@ une APK x86_64 unique et passe la campagne en une fois.
 | Ordre | Contenu | Condition |
 |---|---|---|
 | 1 | Alpha 5 : mot de passe faux, stockage plein | sur `alpha-5-ref`, avant toute remise aux testeurs |
-| 2 | Premier lot Alpha 6 (version consolidée sans fichiers Organic Maps, aussi en googlePlaytest : premier lancement R8, préalable au premier envoi Play) : carte PR 80 lot 1 (860c6c92, 15d1c825, 58bb12b1), AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif ; scénarios essence/diesel/hybride/électrique et rejeu électrique de non-régression quand le modèle thermique est en JVM vert | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
+| 2 | Premier lot Alpha 6 (version consolidée sans fichiers Organic Maps, aussi en googlePlaytest : premier lancement R8, préalable au premier envoi Play) : carte PR 80 lot 1 (860c6c92, 15d1c825, 58bb12b1), AA f29221f3 (PR 79, base de la version consolidée car elle contient gm7j0x + énergie ; protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif ; scénarios essence/diesel/hybride/électrique et rejeu électrique de non-régression quand le modèle thermique est en JVM vert | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
 | 3 | Testeurs : inscription et mise à jour | après accord de Guillaume sur la clé et la console |
 
 Règles : pas de compilation et d'émulateur en même temps sur le PC ; une campagne = un compte rendu horodaté dans

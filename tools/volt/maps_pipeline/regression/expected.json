@@ -64,10 +64,18 @@
     "no_reversal": true
   },
   "z1-088": {
+    "_note": "France complète : A11/A81 par la Sarthe, 367 km sur 261220. Sans la carte de la Sarthe (jeu cloud de 23 cartes), détour par la Normandie, 449 km sur 261218.",
     "dist_km": [
-      440,
-      460
+      355,
+      385
     ],
+    "partial": {
+      "missing_map": "France_Pays de la Loire_Sarthe",
+      "dist_km": [
+        440,
+        460
+      ]
+    },
     "no_reversal": false
   },
   "lille-ramponneau": {

@@ -30,14 +30,18 @@ docker run --rm -v "$N":/n mirror.gcr.io/library/busybox:latest chown -R 990:990
 refmount=(); [ -n "$REF" ] && refmount=(-v "$REF":/ref:ro)
 # The image has no faketime: the checks run at the real clock (--clock ""); the conditional-access
 # cases (market days) may then differ from the expected values measured at a fixed Friday-night clock.
-docker run --rm --name voltmaps-checks --cpus 4 --entrypoint bash \
+# ONLY="regression bench108" reruns a subset (names: regression access reach france_trips bench108 abbeville).
+docker run --rm --name voltmaps-checks --cpus 4 --entrypoint bash -e ONLY="${ONLY:-}" \
   -v "$BASE/work/staging":/maps -v "$HERE":/p:ro -v "$OUT":/out "${refmount[@]}" "$IMAGE" -c '
-B=/opt/voltmaps/bin/volt_routing_bench; R=/opt/omim/data; cd /out
-python3 /p/regression/check_regression.py --bench $B --data /maps/ --resources $R --clock "" --out /out/regression > regression.txt 2>&1; echo "regression rc=$?" >> rc.txt
-python3 /p/regression/check_access.py --bench $B --data /maps/ --resources $R --clock "" > access.txt 2>&1; echo "access rc=$?" >> rc.txt
-python3 /p/regression/check_reach.py --bench $B --data /maps/ --resources $R --clock "" > reach.txt 2>&1; echo "reach rc=$?" >> rc.txt
+B=/opt/voltmaps/bin/volt_routing_bench; R=/opt/omim/data; cd /out; : > rc.txt
+want() { [ -z "$ONLY" ] || [[ " $ONLY " == *" $1 "* ]]; }
+check() { name=$1; shift; want $name || return 0; "$@" > $name.txt 2>&1; echo "$name rc=$?" >> rc.txt; }
+check regression python3 /p/regression/check_regression.py --bench $B --data /maps/ --resources $R --clock "" --out /out/regression
+check access python3 /p/regression/check_access.py --bench $B --data /maps/ --resources $R --clock ""
+check reach python3 /p/regression/check_reach.py --bench $B --data /maps/ --resources $R --clock ""
 for s in france_trips:/p/validation/france_trips.tsv bench108:/p/bench_routes_108.tsv abbeville:/p/validation/val_abbeville.tsv; do
   name=${s%%:*}; f=${s#*:}
+  want $name || continue
   $B --data_path=/maps/ --resources_path=$R --scenarios=$f --launches=3 --label=new > $name.new.jsonl 2> $name.new.err
   if [ -d /ref ]; then
     $B --data_path=/ref/ --resources_path=$R --scenarios=$f --launches=3 --label=ref > $name.ref.jsonl 2> $name.ref.err
@@ -48,11 +52,13 @@ for s in france_trips:/p/validation/france_trips.tsv bench108:/p/bench_routes_10
   echo "$name rc=$?" >> rc.txt
 done
 '
+# Hand the folder back to the host user (the container wrote it as uid 990), so SUMMARY.txt can be written.
+docker run --rm -v "$N":/n mirror.gcr.io/library/busybox:latest chown -R "$(id -u):$(id -g)" "/n/checks-$VERSION"
 {
   echo "Cartes $VERSION ($n mwm), contrôles du $(date -u +%FT%TZ), référence : ${REF:-aucune}"
   cat "$OUT/rc.txt"
-  for f in regression access reach; do echo "== $f"; tail -4 "$OUT/$f.txt"; done
-  for f in france_trips bench108 abbeville; do echo "== $f"; tail -3 "$OUT/$f.txt"; done
+  for f in regression access reach; do [ -f "$OUT/$f.txt" ] && { echo "== $f"; tail -4 "$OUT/$f.txt"; }; done
+  for f in france_trips bench108 abbeville; do [ -f "$OUT/$f.txt" ] && { echo "== $f"; tail -3 "$OUT/$f.txt"; }; done
 } > "$OUT/SUMMARY.txt"
 cat "$OUT/SUMMARY.txt"
 grep -q "rc=[1-9]" "$OUT/rc.txt" && exit 3 || exit 0

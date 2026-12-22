@@ -32,6 +32,7 @@ def main():
     out = args.out or tempfile.mkdtemp(prefix="volt_regression_")
     os.makedirs(out, exist_ok=True)
     expected = json.load(open(os.path.join(HERE, "expected.json")))
+    maps = {f[:-4] for _, _, files in os.walk(args.data) for f in files if f.endswith(".mwm")}
     cmd = clock_prefix(args.clock) + [args.bench, f"--data_path={args.data}", f"--resources_path={args.resources}",
            "--launches=1", "--label=reg", f"--scenarios={os.path.join(HERE, 'routes.tsv')}", f"--geojson_dir={out}"]
     res = subprocess.run(cmd, capture_output=True, text=True)
@@ -62,7 +63,9 @@ def main():
             problems.append("aucun itinéraire")
         else:
             km = t["routes"][0]["distance_m"] / 1000
-            lo, hi = exp["dist_km"]
+            # Some ranges depend on the map set (a missing region forces a detour).
+            part = exp.get("partial")
+            lo, hi = part["dist_km"] if part and part["missing_map"] not in maps else exp["dist_km"]
             if not lo <= km <= hi:
                 problems.append(f"distance {km:.1f} km hors de [{lo}, {hi}]")
             geo = os.path.join(out, f"reg_{r['id']}.geojson")

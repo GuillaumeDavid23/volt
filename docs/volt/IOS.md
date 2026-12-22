@@ -120,7 +120,7 @@ contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android)
 
 | Élément | Origine et licence | État |
 |---|---|---|
-| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | fichiers d'Organic Maps, `DATA_LICENSE.txt` (pas de changement de marque sans accord écrit) | **bloquant**, remplacés par ceux du fil Cartes dans `data/`, l'iPhone en hérite |
+| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin`, `countries.json` | produits par VoltNav, France seule (`data/volt-france/`, comme la version Google Play), ODbL | remplacés ; les quatre vont ensemble, `countries.json` décrit la taille des autres |
 | `twm_grid.json` | grille de relief qui désigne les fichiers d'Organic Maps | retirée de l'app, comme sur Android ; sans elle le moteur coupe le relief |
 | `drules_*.bin` | calculés depuis les styles du dépôt, mais visés par la clause « autres .bin » | à régénérer par nous |
 | Code2000 (partagiciel) et Khmer OS (LGPL) | retirées sur Android et iPhone | remplacées par des polices Noto (OFL) : khmer, tamoul, télougou, kannada, gujarati, gurmukhi, odia, éthiopien, mongol, thâna. Perdus : écritures rares (yi, cherokee, syllabaire canadien étendu, runes, syriaque) et chiffres cerclés ; latin, cyrillique, grec, arabe, hébreu et chinois/japonais/coréen inchangés |

@@ -42,17 +42,19 @@ Script : `bench/route_alerts_gaps_by_side.py`. Entrée : l'accès par sens de Ma
 
 | Axe, sens (km) | Carburant : stations (écart max, km) | Dont « direct » | Bornes CCS ≥ 150 kW | Dont « direct » | Toilettes |
 |---|---|---|---|---|---|
-| A16, sens 1 (313) | 11 (86) | 4 (95) | 12 (86) | 1 | 9 (61) |
-| A16, sens 2 (313) | 9 (86) | 3 (37) | 13 (86) | 1 | 8 (62) |
-| A1, sens 1 (210) | 14 (75) | 7 (129) | 17 (73) | 6 (94) | 21 (62) |
-| A1, sens 2 (210) | 14 (75) | 7 (96) | 23 (73) | 7 (94) | 23 (62) |
-| A26, sens 1 (249) | 4 (35) | 4 (35) | 4 (32) | 3 (35) | 7 (35) |
-| A26, sens 2 (248) | 4 (35) | 4 (35) | 5 (32) | 4 (35) | 12 (23) |
+| A16, sens 1 (313) | 13 (86) | 4 (95) | 13 (86) | 1 | 13 (61) |
+| A16, sens 2 (313) | 10 (86) | 3 (37) | 14 (86) | 2 (263) | 10 (62) |
+| A1, sens 1 (210) | 15 (54) | 8 (75) | 26 (52) | 7 (94) | 26 (35) |
+| A1, sens 2 (210) | 17 (54) | 10 (77) | 30 (52) | 8 (94) | 30 (28) |
+| A26, sens 1 (249) | 7 (59) | 6 (117) | 6 (60) | 4 (117) | 16 (35) |
+| A26, sens 2 (248) | 6 (59) | 5 (116) | 8 (59) | 5 (116) | 21 (23) |
 
-- **Avec l'accès routier, l'A16 redevient symétrique** : 11 et 9 stations, contre 2 et 8 par la géométrie seule. Les chiffres du §2 sur le côté de la route sont donc à remplacer par ceux-ci.
-- **Sur l'A16, presque toutes les bornes rapides sont « courtes » : on y accède par une sortie.** Une seule est « directe » dans chaque sens. Une alerte « dernière borne rapide » doit donc annoncer le détour, et non une aire.
-- **L'écart sans arrêt est plus grand que la géométrie ne le laissait croire** : environ 75 km sur l'A1 et 86 km sur l'A16, toutes sorties courtes comprises. Si l'on ne garde que les arrêts « directs », il atteint 95 à 129 km.
-- **Limites** : l'A26 n'est couverte qu'en partie, parce que l'Aisne est hors des cartes du cloud et que 104 arrêts n'ont pas été calculés dans un sens. 86 arrêts n'ont aucune chaussée à moins de 800 m du centre de leur groupe. C'est un diagnostic routier sur les cartes 261218, pas une vérification sur le terrain.
+Tableau calculé sur la v2 de l'accès de Maps (commit 281c4d0a de Maps), avec l'Aisne et l'Oise.
+
+- **Avec l'accès routier, l'A16 redevient à peu près symétrique** : 13 et 10 stations, contre 2 et 8 par la géométrie seule. Les chiffres du §2 sur le côté de la route sont donc à remplacer par ceux-ci.
+- **Sur l'A16, les bornes rapides sont presque toutes « courtes » : on y accède par une sortie.** Il y a 1 et 2 bornes « directes » par sens. Une alerte « dernière borne rapide » doit donc annoncer le détour, pas une aire.
+- **Écart sans arrêt, sorties courtes comprises** : environ 54 km sur l'A1, 59 km sur l'A26 et 86 km sur l'A16. Si l'on ne garde que les arrêts « directs », on monte à 75-77 km sur l'A1, environ 116 km sur l'A26, et jusqu'à 263 km pour les bornes rapides de l'A16.
+- **Limites** : 14 arrêts n'ont pas pu être calculés (accroche trop loin ou point inatteignable). La zone mesurée s'arrête aux Hauts-de-France et à l'Île-de-France. C'est un diagnostic routier sur les cartes 261218, pas une vérification sur le terrain.
 
 ## 3. Architecture proposée
 
@@ -87,4 +89,4 @@ Script : `bench/route_alerts_gaps_by_side.py`. Entrée : l'accès par sens de Ma
 
 1. Regrouper par aire les stations carburant et IRVE et les emprises OSM, sur le corpus autoroutes v1, puis mesurer les doublons et les aires vides.
 2. Mesurer la couverture des flux IRVE dynamiques sur les aires des Hauts-de-France : part des points de charge avec un état et fraîcheur de cet état.
-3. ~~Recommencer §2 avec les côtés de Maps~~ : fait, voir §2 bis. À étendre aux cartes du PC pour l'A26 et l'Aisne.
+3. ~~Recommencer §2 avec les côtés de Maps~~ : fait, voir §2 bis. À étendre aux autres axes, et à la Marne sur les cartes du PC.

@@ -82,42 +82,42 @@ public class SearchScreenTest
   @Test
   public void aDictatedTextIsSearchedAndShown()
   {
-    mScreen.onSearchSubmitted("Abbeville");
-    assertEquals(List.of("Abbeville"), sSearches);
-    answer("Abbeville");
-    assertEquals("Abbeville", template().getInitialSearchText());
-    assertEquals("Abbeville", firstRow());
+    mScreen.onSearchSubmitted("Chartres");
+    assertEquals(List.of("Chartres"), sSearches);
+    answer("Chartres");
+    assertEquals("Chartres", template().getInitialSearchText());
+    assertEquals("Chartres", firstRow());
   }
 
   @Test
   public void aTextReceivedWhileTheDictationHidesTheScreenIsSearchedOnReturn()
   {
     mController.moveToState(Lifecycle.State.CREATED);
-    mScreen.onSearchSubmitted("Abbeville");
+    mScreen.onSearchSubmitted("Chartres");
     assertEquals(List.of(), sSearches);
     mController.moveToState(Lifecycle.State.RESUMED);
-    assertEquals(List.of("Abbeville"), sSearches);
-    answer("Abbeville");
-    assertEquals("Abbeville", firstRow());
+    assertEquals(List.of("Chartres"), sSearches);
+    answer("Chartres");
+    assertEquals("Chartres", firstRow());
   }
 
   @Test
   public void aSearchCutByTheScreenBeingHiddenStartsAgain()
   {
-    mScreen.onSearchSubmitted("Abbeville");
+    mScreen.onSearchSubmitted("Chartres");
     mController.moveToState(Lifecycle.State.CREATED);
     mController.moveToState(Lifecycle.State.RESUMED);
-    assertEquals(List.of("Abbeville", "Abbeville"), sSearches);
+    assertEquals(List.of("Chartres", "Chartres"), sSearches);
   }
 
   @Test
   public void theHostEmptyingItsFieldAfterADictationKeepsTheSearch()
   {
-    mScreen.onSearchSubmitted("Abbeville");
+    mScreen.onSearchSubmitted("Chartres");
     mScreen.onSearchTextChanged("");
-    answer("Abbeville");
-    assertEquals("Abbeville", template().getInitialSearchText());
-    assertEquals("Abbeville", firstRow());
+    answer("Chartres");
+    assertEquals("Chartres", template().getInitialSearchText());
+    assertEquals("Chartres", firstRow());
   }
 
   @Test
@@ -125,12 +125,12 @@ public class SearchScreenTest
   {
     mScreen.onSearchTextChanged("gare");
     answer("Gare 1");
-    mScreen.onSearchTextChanged("gare d'Amiens");
-    answer("Gare d'Amiens");
+    mScreen.onSearchTextChanged("gare d'Orléans");
+    answer("Gare d'Orléans");
     assertEquals(0, redraws());
     ShadowLooper.idleMainLooper(1100, TimeUnit.MILLISECONDS);
     assertEquals(1, redraws());
-    assertEquals("Gare d'Amiens", firstRow());
+    assertEquals("Gare d'Orléans", firstRow());
   }
 
   /// The order Android Auto really used on the DHU, logged by another project (kalinjul/PowerTrip, pull request 231).
@@ -154,9 +154,9 @@ public class SearchScreenTest
   @Test
   public void aSpokenOrderSearchesItsPlaceAndStaysShown()
   {
-    mScreen.onSearchSubmitted("Emmène-moi à Abbeville");
-    assertEquals(List.of("Abbeville"), sSearches);
-    assertEquals("Emmène-moi à Abbeville", template().getInitialSearchText());
+    mScreen.onSearchSubmitted("Emmène-moi à Chartres");
+    assertEquals(List.of("Chartres"), sSearches);
+    assertEquals("Emmène-moi à Chartres", template().getInitialSearchText());
   }
 
   /// One microphone only: the one of Android Auto.
@@ -164,29 +164,29 @@ public class SearchScreenTest
   public void theSearchHasNoMicrophoneOfItsOwn()
   {
     assertNull(template().getActionStrip());
-    mScreen.onSearchSubmitted("Abbeville");
-    answer("Abbeville");
+    mScreen.onSearchSubmitted("Chartres");
+    answer("Chartres");
     assertEquals(1, template().getActionStrip().getActions().size());
   }
 
   @Test
   public void partialThenFinalTextRunsOneSearch()
   {
-    mScreen.onSearchTextChanged("Abbeville");
-    mScreen.onSearchSubmitted("Abbeville");
-    assertEquals(List.of("Abbeville"), sSearches);
+    mScreen.onSearchTextChanged("Chartres");
+    mScreen.onSearchSubmitted("Chartres");
+    assertEquals(List.of("Chartres"), sSearches);
     assertTrue(redraws() > 0);
   }
 
   @Test
   public void answersToAnOlderTextAreDropped()
   {
-    mScreen.onSearchSubmitted("Amiens");
+    mScreen.onSearchSubmitted("Orléans");
     final long older = sTimestamp;
-    mScreen.onSearchSubmitted("Abbeville");
-    mScreen.onResultsUpdate(new SearchResult[] {result("Amiens")}, older);
-    answer("Abbeville");
-    assertEquals("Abbeville", firstRow());
+    mScreen.onSearchSubmitted("Chartres");
+    mScreen.onResultsUpdate(new SearchResult[] {result("Orléans")}, older);
+    answer("Chartres");
+    assertEquals("Chartres", firstRow());
   }
 
   @Test
@@ -203,7 +203,7 @@ public class SearchScreenTest
   public void aSearchWithoutAnswerStopsLoading()
   {
     mController.moveToState(Lifecycle.State.DESTROYED);
-    open("Abbeville");
+    open("Chartres");
     assertTrue(template().isLoading());
     mScreen.onResultsEnd(sTimestamp);
     assertFalse(template().isLoading());

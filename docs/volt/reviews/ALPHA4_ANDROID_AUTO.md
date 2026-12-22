@@ -2,14 +2,14 @@
 
 Branche `alpha4/aa`, base `92c6aa55` (candidat Alpha 4). Aucune APK construite, aucun émulateur lancé : tests JVM et Robolectric seulement. Rien n'a été essayé dans la voiture.
 
-## Retour d'essai du 17/12 (S26 Ultra, Peugeot e-208, ~18 h 52)
+## Retour d'essai sur route (S26 Ultra, Peugeot e-208)
 
-« La carte est devenue toute noire et ça a crashé en pleine navigation ; l'interface ne permet pas de cliquer directement sur Domicile ou Travail. » Une photo prise juste avant montre un guidage normal (carte de manœuvre, « Arrivée ≈ 24 % », 11 min, 19:04 · 9,0 km, carte de nuit). On ne sait pas si l'APK installée était l'Alpha 3 finale ou le candidat Alpha 4. Pas de journal.
+« La carte est devenue toute noire et ça a crashé en pleine navigation ; l'interface ne permet pas de cliquer directement sur Domicile ou Travail. » Une photo prise juste avant montre un guidage normal (carte de manœuvre, « Arrivée ≈ 24 % », carte de nuit). On ne sait pas si l'APK installée était l'Alpha 3 finale ou le candidat Alpha 4. Pas de journal.
 
 ## 1. Domicile et Travail en un appui
 
 - Écran carte d'Android Auto (`MapScreen`) : deux tuiles **Domicile** et **Travail** en tête de la grille, avant Rechercher, Catégories, Favoris, Paramètres (6 tuiles, la taille minimale garantie par Android Auto pour une grille).
-- Lieu défini : texte = distance à vol d'oiseau depuis la dernière position (« 2,9 km »), ou le nom du lieu sans position. Un appui ouvre l'écran de préparation de l'itinéraire (`PlaceScreen`, même objet de carte que le raccourci du téléphone), avec le bouton « Démarrer » habituel. Les arrêts de recharge VoltNav s'ajoutent comme pour tout itinéraire.
+- Lieu défini : texte = distance à vol d'oiseau depuis la dernière position (« 3 km »), ou le nom du lieu sans position. Un appui ouvre l'écran de préparation de l'itinéraire (`PlaceScreen`, même objet de carte que le raccourci du téléphone), avec le bouton « Démarrer » habituel. Les arrêts de recharge VoltNav s'ajoutent comme pour tout itinéraire.
 - Lieu non défini : texte « À définir » ; un appui affiche un message court (« Domicile n'est pas défini. Sur le téléphone, ouvrez un lieu dans VoltNav et choisissez « Domicile ». »). Aucun formulaire dans la voiture.
 - Limite de l'hôte : lue par `ConstraintManager` (API voiture ≥ 2). Si l'hôte accepte moins de 6 tuiles, partent d'abord les lieux non définis, puis Catégories, puis Favoris, puis les lieux définis. Rechercher et Paramètres restent toujours.
 - Pas de « dernières destinations » : il n'y a plus de place dans la grille garantie, et un écran de liste supplémentaire est bloqué en roulant par l'hôte. À rediscuter après l'essai.
@@ -37,7 +37,7 @@ Tout reste sur le téléphone, dans `files/diagnostics/` (stockage privé de l'a
 - **Au démarrage** (Android 11+) : `ActivityManager.getHistoricalProcessExitReasons` pour VoltNav. Sont gardées les sorties anormales : `CRASH`, `CRASH_NATIVE`, `ANR`, `LOW_MEMORY`, `SIGNALED`, `EXCESSIVE_RESOURCE_USAGE`, `INITIALIZATION_FAILURE`, `DEPENDENCY_DIED`, `FREEZER`, `OTHER`, `UNKNOWN` (pas la fermeture par l'utilisateur, la mise à jour ou un changement de permission). Un fichier `exit-AAAAMMJJ-HHMMSS-RAISON.txt` (UTC) par sortie : heure, raison, code, description, importance (premier plan, service…), PSS/RSS, processus, version de l'app, appareil.
   - `ANR` : la trace des fils est ajoutée au fichier (256 Ko max).
   - `CRASH_NATIVE` : le `tombstone` brut d'Android est enregistré à côté (`….tombstone.pb`, protobuf, 256 Ko max), lisible avec les outils Android de décodage des tombstones.
-  - Dédoublonnage par horodatage : seule la sortie la plus récente déjà vue est mémorisée. Le **premier démarrage de cette version enregistre tout l'historique encore gardé par Android**, qui le conserve à travers les mises à jour de l'app : le plantage du 17/12 devrait donc apparaître après installation de l'Alpha 4, si Android l'a gardé (il garde un nombre limité de sorties par app, et pas après une désinstallation).
+  - Dédoublonnage par horodatage : seule la sortie la plus récente déjà vue est mémorisée. Le **premier démarrage de cette version enregistre tout l'historique encore gardé par Android**, qui le conserve à travers les mises à jour de l'app : ce plantage devrait donc apparaître après installation de l'Alpha 4, si Android l'a gardé (il garde un nombre limité de sorties par app, et pas après une désinstallation).
 - **Exception Java non rattrapée** : la pile complète est écrite dans `java-crash-AAAAMMJJ-HHMMSS.txt`, puis le gestionnaire précédent d'Android prend la main (l'app plante comme avant).
 - 30 fichiers au plus ; les plus anciens sont supprimés.
 
@@ -45,7 +45,7 @@ Tout reste sur le téléphone, dans `files/diagnostics/` (stockage privé de l'a
 
 Paramètres › Confidentialité › Diagnostic › **Partager les rapports de plantage** : feuille de partage Android avec tous les fichiers (e-mail, Drive, messagerie…). Sans fichier : « Aucun plantage enregistré sur ce téléphone. »
 
-À faire après installation de l'Alpha 4 : ouvrir VoltNav une fois, puis partager les rapports, même sans nouveau plantage, pour récupérer celui du 17/12.
+À faire après installation de l'Alpha 4 : ouvrir VoltNav une fois, puis partager les rapports, même sans nouveau plantage, pour récupérer celui de l'essai.
 
 ## 5. À valider dans la voiture (ou sur DHU)
 

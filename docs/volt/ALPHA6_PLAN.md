@@ -77,7 +77,7 @@ Android » le tient à jour et assemble **une seule version Android consolidée 
 | Créer l'app iPhone et CarPlay | §12-13 | P0 (1re compilation) | GitHub Actions (activé par Guillaume) ; **Guillaume** : compte Apple, Mac distant (dépense) | décision d'architecture, Alpha iPhone |
 | Produire les cartes et les itinéraires | cartes, routage | continu | — | correctifs moteur, frontières, retour 261223 |
 | Améliorer la recherche de lieux et d'adresses | Places, recherche | continu | — | q3h (Alpha 6), transaction d'installation des packs, banc de bout en bout |
-| Gérer le site web officiel | site | hors Alpha | — | — |
+| Gérer le site web officiel | site | procédure de suppression des données sans l'app | Testeurs | page de demande |
 
 Principes (Guillaume, 22/12) : un seul moteur énergétique Android/iOS à terme (`libs/ev`) ; une seule infrastructure
 cartes et recherche, mêmes packs de données sur Android et iPhone (SQLite, aucun format propre à Apple) ; logique
@@ -88,9 +88,14 @@ En cours entre fils (22/12 soir) :
 
 | Travail | Qui | Vers | État |
 |---|---|---|---|
-| Recherche dictée AA, écran Véhicule et batterie | Android Auto | Application | 987cc29f (PR 79), JVM vert ; en file émulateur + DHU ; ajoute `RECORD_AUDIO` (Sécurité des données Play, signalé au fil testeurs) |
+| Recherche dictée AA (un seul micro, celui d'AA), écran Véhicule et batterie, rien de batterie pour un thermique | Android Auto | Application | 7d1b4ad6 (PR 79, remplace 987cc29f), JVM vert ; micro VoltNav = essai de l'Aide en debug seulement, `RECORD_AUDIO` absent des APK publiques ; protocole DHU 7 étapes (`ANDROID_AUTO.md` § Alpha 6), étape 7 sur APK release |
+| Recharge proposée, charge à destination, confirmation du niveau ; consommation, litres, coût, stations (thermique) | Énergie | Android Auto (affichage seul) | à faire |
 | Couche OSM d'un autre lot refusée quand `meta.build` manque (q3g) | Application | — | fait (version + date de source) |
-| Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | en cours, patch attendu dans `/mnt/project-files/alpha6/packs-atomic/` |
+| Installation atomique cœur + couche (espace, journal, `.prev`, reprise au démarrage) | Recherche (libs/ev) puis Application (branchement) | Application | fait : `DataPackTransaction` 575687fb (8 tests), branché e29dae17 (téléchargements groupés par cœur, reprise avant le premier chargement natif, échange sous le verrou de `VoltPlacesStore`) ; import manuel encore fichier par fichier ; non essayé à l'émulateur |
+| Intégrité des cartes 261220 (`check_release.py`, ewlifn 94e53b4d) sur le vrai dossier publié | Cartes → Application (PC) | Cartes | lancé sur le PC le 22/12 soir |
+| Même règle de régions voisines pour cartes et packs (proposition 50 km en Wi-Fi) | Cartes + Recherche | Testeurs (décision produit) | proposé |
+| Profil économique selon la motorisation | Cartes ↔ Énergie | — | interface en cours |
+| Suppression des données personnelles et de télémétrie : écran Confidentialité de l'app + procédure sur volt.hexoria.fr sans l'app ; durées réelles et réponses du formulaire Sécurité des données Play | Testeurs (pilote) + Site + Application (relevé serveur) | Guillaume (commande root lecture seule pour journaux Caddy/Docker, sauvegardes IONOS) | serveur : rétention 30 j en service, purge horaire, `DELETE /v1/me/data` existant ; journaux d'accès, journaux Docker et sauvegardes non vérifiés |
 | Banc de recherche de bout en bout (saisie → affichage) | Recherche (corpus) + Application (`volt_search_bench`, émulateur 2 cœurs) | testeurs | à faire |
 | SQLite dans le projet Xcode | iPhone + Recherche | — | à faire |
 | App iPhone (PR 78, `claude/project-thread-t1ioev`, base b458f0dd) : workflow de compilation, mêmes packs SQLite qu'Android, identité `fr.hexoria.volt` | iPhone | GitHub Actions (Guillaume) | développé, **jamais compilé sur Mac** ; 885 tests `libs/ev` en natif sous Linux ; touche peu Android (`ObdTransport.kt` extrait, 3 tests `libs/ev`) |

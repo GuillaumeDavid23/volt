@@ -78,8 +78,12 @@ def build(mod, raw: bytes, fetched: int, brands=None) -> tuple[bytes, dict]:
     head = "# " + "\t".join(f"{k}={v}" for k, v in info.items()) + "\n"
     attribution = mod.ATTRIBUTION + (" ; enseignes : " + BRANDS_ATTRIBUTION if brands else "")
     head += f"# attribution={attribution}\n# source={mod.SOURCE_PAGE}\n# " + "\t".join(COLUMNS) + "\n"
-    body = (head + "".join(line(r) for r in rows)).encode("utf-8")
-    return gzip.compress(body, mtime=0), info
+    lines = "".join(line(r) for r in rows)
+    body = (head + lines).encode("utf-8")
+    # Digest of the station lines only (no download time): any change of price, rupture, hours, services,
+    # position or brand publishes a new version, even when the newest date and the count stay the same.
+    content = hashlib.sha256(lines.encode("utf-8")).hexdigest()
+    return gzip.compress(body, mtime=0), dict(info, content_sha256=content)
 
 
 def check(info: dict, previous: dict | None, mod) -> str | None:
@@ -151,7 +155,7 @@ def _update(mod, out: str, keep: int, raw_path: str | None, now: int, brands=Non
     why = check(info, previous, mod)
     if why:
         return 4, f"refused: {why}; previous file kept"
-    if previous and info["latest_price"] == previous["latest_price"] and info["stations"] == previous["stations"]:
+    if previous and info["content_sha256"] == previous.get("content_sha256"):
         return 0, "no new price"
     name = f"fuel-prices-{mod.COUNTRY}-{info['version']}.tsv.gz"
     _write_atomic(os.path.join(out, name), data)

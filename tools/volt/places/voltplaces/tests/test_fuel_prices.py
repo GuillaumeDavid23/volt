@@ -87,6 +87,40 @@ def test_update_publishes_then_refuses_what_would_mislead(tmp_path):
     assert run(tmp_path, flow(10), NOW + 3600) == 0 and index(tmp_path) == first
 
 
+def test_publish_rupture_even_if_national_latest_is_unchanged(tmp_path):
+    # Independent review of 22/12, §6: a change with the same newest date and count was not published.
+    raw = flow(10)
+    assert run(tmp_path, raw) == 0
+    before = index(tmp_path)
+    rows = json.loads(raw)
+    rows[0].update(gazole_prix=None, gazole_maj=None,
+                   gazole_rupture_type="temporaire",
+                   gazole_rupture_debut="2026-12-22T11:00:00")
+    assert fr.row(rows[0])["ruptures"]["B7"][0] == "T"
+    assert run(tmp_path, json.dumps(rows).encode(), NOW + 3600) == 0
+    after = index(tmp_path)
+    assert after["stations"] == before["stations"]
+    assert after["latest_price"] == before["latest_price"]
+    assert after["sha256"] != before["sha256"]
+
+    def station0(idx):
+        body = gzip.decompress((tmp_path / "out" / idx["file"]).read_bytes()).decode().splitlines()
+        return [ln for ln in body if not ln.startswith("#")][0].split("\t")
+
+    s = station0(after)
+    assert "B7:" not in s[5] and s[6].startswith("B7:T:")       # the old diesel price is no longer offered
+    # Sale resumes, then hours change, still with the same newest date and count: both are published.
+    assert run(tmp_path, raw, NOW + 7200) == 0
+    resumed = index(tmp_path)
+    assert resumed["sha256"] != after["sha256"] and "B7:" in station0(resumed)[5]
+    rows = json.loads(raw)
+    rows[0]["horaires_automate_24_24"] = "Non"
+    rows[0]["horaires"] = json.dumps({"jour": [{"@id": "1", "nom": "Lundi", "@ferme": "",
+                                               "horaire": {"@ouverture": "07.00", "@fermeture": "20.00"}}]})
+    assert run(tmp_path, json.dumps(rows).encode(), NOW + 3 * 3600) == 0
+    assert index(tmp_path)["sha256"] != resumed["sha256"]
+
+
 def test_update_writes_new_versions_and_keeps_a_few(tmp_path):
     for h in range(1, 5):
         assert run(tmp_path, flow(10, gazole_maj=f"2026-12-22T1{h}:00:00"), NOW + h * 3600) == 0

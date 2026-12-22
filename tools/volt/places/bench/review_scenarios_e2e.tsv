@@ -1,0 +1,8 @@
+# id	kind	query	user_lat	user_lon	expected_name	expected_lat	expected_lon	radius_m	note	expected_cat
+# Scénarios de la revue indépendante du 22/12 (§5), départ Saint-Riquier, packs 80/62 installés. Mesurer délai et rang dans les 3 premiers.
+R-01	commune	Lille	50.13250	1.94670	Lille	50.636500	3.063500	5000	hors packs : commune nationale	-
+R-02	commune	Abbeville	50.13250	1.94670	Abbeville	50.105400	1.833200	3000		-
+R-03	faute	Abeville	50.13250	1.94670	Abbeville	50.105400	1.833200	3000	correction explicite proposée	-
+R-04	adresse	12 rue francois de poilly abbeville	50.13250	1.94670	12 Rue Francois de Poilly	50.107924	1.831117	50	BAN	address
+R-05	enseigne	intermarche doullens	50.13250	1.94670	intermarch	50.157000	2.341000	4000	supermarché déplacé : un doublon périmé à 940 m ne doit pas passer devant	food.supermarket
+R-06	hors_zone	carrefour bordeaux	50.13250	1.94670	-				attendu : aucun lieu, message « hors données installées »	-

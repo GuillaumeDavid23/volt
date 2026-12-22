@@ -59,3 +59,15 @@ prefix is shown after a newer one (stale, must be 0), and the app's memory (`adb
 before the first search and after the last). Captures of 3 rows. The emulator is not a phone: results are labelled "émulateur 2 cœurs", and the
 testers' phones give the real figures through the `search_quality` event (first-result and total delays,
 no text).
+
+## Scénarios de la revue indépendante du 22/12
+
+`tools/volt/places/bench/review_scenarios_e2e.tsv` (6 lignes, à part du corpus de 151 lignes, dont l'empreinte ne
+change pas) : Lille (hors packs), Abbeville, « Abeville » (faute, correction explicite), une adresse numérotée BAN,
+l'Intermarché de Doullens (un doublon périmé à 940 m ne doit pas passer devant) et « carrefour bordeaux » (hors
+données installées : aucun lieu, message dédié). Pour chacun : délai jusqu'au premier résultat et rang de la cible
+dans les 3 premiers, en mode R1 (150 ms par caractère), dans la campagne commune.
+
+Couche interrompue : couper l'installation entre le cœur et la couche OSM (arrêt forcé de l'app), relancer :
+`DataPackTransaction.recover()` doit remettre la paire précédente, « Abbeville » doit rester trouvé et aucune couche
+d'une autre version que son cœur ne doit être chargée (règle `PlacesIndex::LoadDirectory`).

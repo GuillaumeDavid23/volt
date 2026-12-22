@@ -43,7 +43,7 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
 ## 3. Chaîne de compilation sans Mac
 
 - 22/12/2026 : aucune machine `xcode-27` attribuée (« not acquired by Runner », abandon après 15 min, panne signalée par d'autres
-  projets). Compilation passée sur `macos-26` et `macos-26-intel` (Xcode 26.6), aussi standard et gratuites.
+  projets). Les tâches utilisent donc `macos-26` et `macos-26-intel` (Xcode 26.6), aussi standard et gratuites.
 - Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de
   disque annoncés). Les étiquettes `-large` et `-xlarge` sont payantes : ne jamais les utiliser.
 - Trois tâches : app simulateur + démarrage + captures, app iPhone en Release, code Kotlin partagé.

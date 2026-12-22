@@ -1378,6 +1378,8 @@ UNIT_TEST(HttpClient_ServerAuthorization_OnlyUnderPrefix)
     HttpClient later;
     later.SetUrlRequested("https://volt.example/data_version.json");
     TEST_EQUAL(later.GetHeaders().count("Authorization"), 1, ());
+    later.SetUrlRequested("https://cdn.example/maps/261110/World.mwm");
+    TEST_EQUAL(later.GetHeaders().count("Authorization"), 0, ());
   }
   HttpClient::SetServerAuthorization("https://volt.example/", "", "");
   HttpClient const cleared("https://volt.example/meta.json");

@@ -90,6 +90,9 @@ class FileHttpRequest : public HttpRequest
       // of a partial response.
       client.SetReceivedFileSegment({m_downloadingPath, begRange, endRange - begRange + 1, m_progress.m_bytesTotal});
       client.LoadHeaders(true);
+      // A map server may send the regions it does not host to another mirror (302). The HTTP Basic
+      // login of SetServerAuthorization is never sent to another host on such a redirect.
+      client.SetFollowRedirects(true);
 
       auto alive = m_alive;
       auto handle = client.RunHttpRequestAsync([this, alive, begRange, endRange](platform::HttpClient::Result result)

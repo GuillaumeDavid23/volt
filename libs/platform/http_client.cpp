@@ -36,8 +36,11 @@ void HttpClient::SetServerAuthorization(string const & urlPrefix, string const &
 void HttpClient::AddServerAuthorization()
 {
   std::lock_guard lock(g_serverAuthMutex);
-  if (!g_serverAuthPrefix.empty() && m_urlRequested.starts_with(g_serverAuthPrefix))
+  bool const ours = !g_serverAuthPrefix.empty() && m_urlRequested.starts_with(g_serverAuthPrefix);
+  if (ours)
     m_headers["Authorization"] = g_serverAuthHeader;
+  else if (auto const it = m_headers.find("Authorization"); it != m_headers.end() && it->second == g_serverAuthHeader)
+    m_headers.erase(it);  // The same client sent to another host keeps no tester login.
 }
 
 HttpClient::HttpClient(string const & url) : m_urlRequested(url)

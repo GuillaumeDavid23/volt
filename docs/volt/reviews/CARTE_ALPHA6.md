@@ -162,11 +162,14 @@ La caméra se rapproche des bifurcations, sorties et ronds-points, pas des simpl
 
 ## 9. Vérifications
 
-- `drape_frontend_tests` hors tests graphiques, et tests `map_tests` du contexte, des événements, de la rue de destination
-  et du mouvement : verts.
-- Kotlin : tests du trafic, ktlint et detekt (`ev` et `app`) verts.
+- C++ sur PC : `drape_frontend_tests` hors tests graphiques, `geometry_tests`, `style_tests`, et les tests d'`indexer_tests`
+  (styles) et de `map_tests` (contexte, événements, rue de destination, mouvement) : verts.
+- Contrôles des couleurs (`signals.py --check`) et des projets Xcode (`xcode_sources_check.py`) : verts.
+- Android : réglages testés avec Robolectric, compilation Java et Kotlin, ktlint et detekt (`ev` et `app`) : verts. Le JNI
+  passe la vérification de syntaxe du NDK arm64, sans compilation complète.
+- Les images ci-dessus viennent du moteur sur PC, avec les couleurs et les règles de cette version.
 - **Non fait** : tests graphiques OpenGL et Vulkan, compilation native Android et iOS, émulateur, téléphone, Android Auto,
-  voiture.
+  voiture. La fluidité, la chaleur et le confort de la caméra restent à juger sur téléphone.
 
 Protocole pour la campagne commune Alpha 6 (émulateur, puis DHU, puis téléphone) :
 

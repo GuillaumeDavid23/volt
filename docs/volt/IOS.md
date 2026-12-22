@@ -133,6 +133,26 @@ Liens : comptes sociaux, dons, actualités, courriel et éditeur OpenStreetMap d
 est remplacé à la lecture des traductions (`L()`). La page des licences garde les mentions d'Organic Maps et
 d'OpenStreetMap.
 
+## 7 ter. Premier démarrage et profil : ce qu'iOS impose (22/12/2026)
+
+Le parcours, ses étapes et sa reprise sont une logique commune avec Android (`libs/ev`, fil Application) ; l'iPhone n'écrit
+que les écrans. Rien n'est encore codé. Règles lues le 22/12 dans les
+[App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (5.1.1, 5.1.2, 4.8) et la page
+[suppression de compte](https://developer.apple.com/support/offering-account-deletion-in-your-app/) :
+
+- naviguer sans compte ni donnée personnelle ; aucune fonction soumise à la télémétrie ou à la localisation ;
+- **supprimer le compte depuis l'app**, facile à trouver. Un e-mail à envoyer ne suffit pas ; une page web convient si l'app
+  ouvre directement celle où la suppression se termine. Un compte créé automatiquement doit aussi pouvoir l'être. Annoncer
+  le délai et confirmer la fin ; une simple désactivation est refusée ;
+- consentement avant toute donnée d'usage, même anonyme, et retrait facile ; lien vers la politique dans l'app ;
+- une connexion par Google ou Facebook obligerait à proposer un service équivalent respectueux de la vie privée. Notre
+  propre système de compte n'y oblige pas : ne pas en ajouter ;
+- refus de la localisation : proposer le choix manuel de la région.
+
+Choix proposés : le secret du profil dans le trousseau (Keychain), qui survit en pratique à une désinstallation ;
+`installation_id` hors du trousseau, pour rester propre à chaque installation ; ni identifiant publicitaire ni pistage.
+La fiche App Store devra déclarer ces données comme liées à l'utilisateur dès que des trajets sont rattachés à un pseudo.
+
 ## 8. Ce que Guillaume devra faire
 
 | Quand | Action | Coût |

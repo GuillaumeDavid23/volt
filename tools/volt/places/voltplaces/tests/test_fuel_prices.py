@@ -104,3 +104,60 @@ def test_the_server_copy_of_the_hours_parser_is_the_pipelines():
     a = open(os.path.join(here, "..", "hours.py"), encoding="utf-8").read()
     b = open(os.path.join(here, "..", "..", "fuel", "hours.py"), encoding="utf-8").read()
     assert a == b
+
+
+import check_fuel  # noqa: E402
+
+
+def reader(d):
+    def read(name):
+        with open(os.path.join(d, name), "rb") as f:
+            return f.read()
+    return read
+
+
+def test_monitor_levels(tmp_path):
+    out = tmp_path / "out"
+    assert check_fuel.check(reader(out), "FR", NOW)["level"] == "fail"  # nothing published
+    assert run(tmp_path, flow(10, gazole_maj="2026-12-22T18:50:00")) == 0
+    assert check_fuel.check(reader(out), "FR", NOW + 600)["level"] == "ok"
+    # The job stops: warning after 3 h, failure after 12 h.
+    assert check_fuel.check(reader(out), "FR", NOW + 4 * 3600)["level"] == "warn"
+    assert check_fuel.check(reader(out), "FR", NOW + 13 * 3600)["level"] == "fail"
+    # Failures in a row are counted by the job itself.
+    for _ in range(6):
+        assert run(tmp_path, flow(2), NOW + 1200) == 4
+    r = check_fuel.check(reader(out), "FR", NOW + 1800)
+    assert r["level"] == "fail" and r["consecutive_failures"] == 6
+    # A file that no longer matches its index.
+    idx = json.loads((out / "fuel-prices-FR.json").read_text())
+    (out / idx["file"]).write_bytes(b"x")
+    assert any("does not match" in p for p in check_fuel.check(reader(out), "FR", NOW + 600)["problems"])
+
+
+def test_every_day_closed_is_unknown_hours():
+    week = {"jour": [{"@id": str(i), "@ferme": "1"} for i in range(1, 8)]}
+    assert fr.row(dict(ROW, horaires=json.dumps(week)))["opening_hours"] == ""
+
+
+def test_probable_brand_from_the_brands_pack(tmp_path):
+    import sqlite3
+    from brands import Brands
+    db = tmp_path / "brands.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE brand_place(brand TEXT, code TEXT, lat INTEGER, lon INTEGER, name TEXT)")
+    con.executemany("INSERT INTO brand_place VALUES (?, '', ?, ?, NULL)", [
+        ("total", 5010500, 183500),       # 0 m from a station
+        ("e leclerc", 5020000, 183500),   # alone near another station, 110 m
+        ("e leclerc", 5030000, 183500), ("intermarche", 5030100, 183600),  # two groups: no brand
+        ("la poste", 5040000, 183500),
+    ])
+    con.commit()
+    b = Brands(str(db))
+    assert b.of(50.105, 1.835) == "TotalEnergies"
+    assert b.of(50.201, 1.835) == "E.Leclerc"
+    assert b.of(50.3005, 1.8355) is None
+    assert b.of(50.4, 1.835) is None
+    data, info = fp.build(fr, flow(1, geom={"lat": 50.105, "lon": 1.835}), NOW, b)
+    assert info["brand_src"] == "position"
+    assert gzip.decompress(data).decode().splitlines()[4].split("\t")[11] == "TotalEnergies"

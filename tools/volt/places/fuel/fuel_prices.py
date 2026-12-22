@@ -25,11 +25,12 @@ import urllib.request
 
 SCHEMA = 2
 COLUMNS = ["id", "lat", "lon", "pos_m", "flags", "prices", "ruptures", "opening_hours", "services", "postcode",
-           "city"]
+           "city", "brand"]
 # A new download must keep most stations of the previous one; a source whose newest price is older than this
 # has stopped updating, and its file must not be presented as current.
 MIN_KEPT_SHARE = 0.9
 MAX_SOURCE_LAG_S = 48 * 3600
+BRANDS_ATTRIBUTION = "INSEE SIRENE (Licence Ouverte 2.0), Overture Maps Foundation (CDLA Permissive 2.0)"
 
 
 def country(code: str):
@@ -56,19 +57,24 @@ def line(r: dict) -> str:
     prices = ";".join(f"{c}:{p:.3f}:{at}" for c, (p, at) in sorted(r["prices"].items()))
     ruptures = ";".join(f"{c}:{t}:{at or ''}" for c, (t, at) in sorted(r["ruptures"].items()))
     f = [r["id"], f"{r['lat']}", f"{r['lon']}", str(precision_m(r["lat"], r["lon"])), flags, prices, ruptures,
-         _clean(r["opening_hours"]), ",".join(r["services"]), _clean(r["postcode"]), _clean(r["city"])]
+         _clean(r["opening_hours"]), ",".join(r["services"]), _clean(r["postcode"]), _clean(r["city"]),
+         _clean(r.get("brand") or "")]
     return "\t".join(f) + "\n"
 
 
-def build(mod, raw: bytes, fetched: int) -> tuple[bytes, dict]:
+def build(mod, raw: bytes, fetched: int, brands=None) -> tuple[bytes, dict]:
     rows = sorted(mod.parse(raw), key=lambda r: r["id"])
+    if brands:
+        for r in rows:
+            r["brand"] = brands.of(r["lat"], r["lon"])
     latest = max((at for r in rows for _, at in r["prices"].values()), default=0)
     version = dt.datetime.fromtimestamp(fetched, dt.timezone.utc).strftime("%Y%m%d%H%M")
     info = {"kind": "fuel-prices", "schema": SCHEMA, "country": mod.COUNTRY, "currency": mod.CURRENCY,
             "version": version, "fetched": fetched, "latest_price": latest, "stations": len(rows),
-            "license": mod.LICENSE}
+            "license": mod.LICENSE, "brand_src": "position" if brands else "none"}
     head = "# " + "\t".join(f"{k}={v}" for k, v in info.items()) + "\n"
-    head += f"# attribution={mod.ATTRIBUTION}\n# source={mod.SOURCE_PAGE}\n# " + "\t".join(COLUMNS) + "\n"
+    attribution = mod.ATTRIBUTION + (" ; enseignes : " + BRANDS_ATTRIBUTION if brands else "")
+    head += f"# attribution={attribution}\n# source={mod.SOURCE_PAGE}\n# " + "\t".join(COLUMNS) + "\n"
     body = (head + "".join(line(r) for r in rows)).encode("utf-8")
     return gzip.compress(body, mtime=0), info
 
@@ -95,8 +101,26 @@ def _write_atomic(path: str, data: bytes) -> None:
     os.replace(tmp, path)
 
 
-def update(mod, out: str, keep: int, raw_path: str | None, now: int) -> int:
+def update(mod, out: str, keep: int, raw_path: str | None, now: int, brands=None) -> int:
+    """One collection; its outcome goes to fuel-prices-<CC>.status.json for check_fuel.py."""
     os.makedirs(out, exist_ok=True)
+    status_path = os.path.join(out, f"fuel-prices-{mod.COUNTRY}.status.json")
+    status = json.load(open(status_path, encoding="utf-8")) if os.path.exists(status_path) else {}
+    rc, message = _update(mod, out, keep, raw_path, now, brands)
+    status["last_attempt"] = now
+    status["last_code"] = rc
+    status["last_message"] = message
+    if rc == 0:
+        status["last_success"] = now
+        status["consecutive_failures"] = 0
+    else:
+        status["consecutive_failures"] = status.get("consecutive_failures", 0) + 1
+    _write_atomic(status_path, json.dumps(status, ensure_ascii=False, indent=1).encode("utf-8"))
+    print(message, file=sys.stdout if rc == 0 else sys.stderr)
+    return rc
+
+
+def _update(mod, out: str, keep: int, raw_path: str | None, now: int, brands=None) -> tuple[int, str]:
     index_path = os.path.join(out, f"fuel-prices-{mod.COUNTRY}.json")
     previous = json.load(open(index_path, encoding="utf-8")) if os.path.exists(index_path) else None
     if raw_path:
@@ -111,31 +135,26 @@ def update(mod, out: str, keep: int, raw_path: str | None, now: int) -> int:
                 etag = resp.headers.get("ETag")
         except urllib.error.HTTPError as e:
             if e.code == 304:
-                print("unchanged (304)")
-                return 0
-            print(f"download failed: HTTP {e.code}; previous file kept", file=sys.stderr)
-            return 2
+                return 0, "unchanged (304)"
+            return 2, f"download failed: HTTP {e.code}; previous file kept"
         except OSError as e:
-            print(f"download failed: {e}; previous file kept", file=sys.stderr)
-            return 2
+            return 2, f"download failed: {e}; previous file kept"
         if raw[:2] == b"\x1f\x8b":
             raw = gzip.decompress(raw)
     try:
-        data, info = build(mod, raw, now)
+        data, info = build(mod, raw, now, brands)
     except (ValueError, KeyError) as e:
-        print(f"unreadable source: {e}; previous file kept", file=sys.stderr)
-        return 3
+        return 3, f"unreadable source: {e}; previous file kept"
     why = check(info, previous, mod)
     if why:
-        print(f"refused: {why}; previous file kept", file=sys.stderr)
-        return 4
+        return 4, f"refused: {why}; previous file kept"
     if previous and info["latest_price"] == previous["latest_price"] and info["stations"] == previous["stations"]:
-        print("no new price")
-        return 0
+        return 0, "no new price"
     name = f"fuel-prices-{mod.COUNTRY}-{info['version']}.tsv.gz"
     _write_atomic(os.path.join(out, name), data)
     index = dict(info, file=name, size=len(data), sha256=hashlib.sha256(data).hexdigest(),
-                 attribution=mod.ATTRIBUTION, source=mod.SOURCE_PAGE)
+                 attribution=mod.ATTRIBUTION + (" ; enseignes : " + BRANDS_ATTRIBUTION if brands else ""),
+                 source=mod.SOURCE_PAGE)
     if not raw_path and etag:
         index["source_etag"] = etag
     # The index is written last: an app never sees an index naming a file that is not complete.
@@ -143,8 +162,7 @@ def update(mod, out: str, keep: int, raw_path: str | None, now: int) -> int:
     files = sorted(f for f in os.listdir(out) if f.startswith(f"fuel-prices-{mod.COUNTRY}-") and f.endswith(".tsv.gz"))
     for old in files[:-keep]:
         os.remove(os.path.join(out, old))
-    print(json.dumps({k: index[k] for k in ("file", "stations", "size", "latest_price")}))
-    return 0
+    return 0, json.dumps({k: index[k] for k in ("file", "stations", "size", "latest_price")})
 
 
 def main(argv: list[str]) -> int:
@@ -160,17 +178,23 @@ def main(argv: list[str]) -> int:
     u.add_argument("--out", required=True)
     u.add_argument("--keep", type=int, default=48, help="versions kept beside the current one (48 = two days)")
     u.add_argument("--raw", help="use this downloaded export instead of the network (tests)")
+    for x in (b, u):
+        x.add_argument("--brands", help="places-brands-<CC>.sqlite: probable brand of each station (brands.py)")
     a = ap.parse_args(argv)
     mod = country(a.country)
+    brands = None
+    if a.brands:
+        from brands import Brands
+        brands = Brands(a.brands)
     if a.cmd == "build":
         raw = open(a.raw, "rb").read()
         if raw[:2] == b"\x1f\x8b":
             raw = gzip.decompress(raw)
-        data, info = build(mod, raw, a.fetched or int(os.path.getmtime(a.raw)))
+        data, info = build(mod, raw, a.fetched or int(os.path.getmtime(a.raw)), brands)
         _write_atomic(a.out, data)
         print(json.dumps(dict(info, bytes_gz=len(data))))
         return 0
-    return update(mod, a.out, a.keep, a.raw, int(time.time()))
+    return update(mod, a.out, a.keep, a.raw, int(time.time()), brands)
 
 
 if __name__ == "__main__":

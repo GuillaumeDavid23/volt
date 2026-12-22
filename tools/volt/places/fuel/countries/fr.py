@@ -54,6 +54,13 @@ def _list(raw, key):
     return [v] if isinstance(v, (dict, str)) else list(v)
 
 
+def _hours(raw) -> str:
+    """Opening hours, or "" when unknown. 1 148 stations of 22/12 declare every day closed while their prices are
+    current (895 of them with a 24/7 card pump): that reads as a wrong declaration, so it is kept as unknown."""
+    oh = hours_mod.from_prix_carburants(raw) or ""
+    return "" if oh == "Mo-Su off" else oh
+
+
 def row(d: dict) -> dict | None:
     g = d.get("geom") or {}
     if g.get("lat") is None or g.get("lon") is None:
@@ -74,7 +81,7 @@ def row(d: dict) -> dict | None:
         "motorway": d.get("pop") == "A",
         "pay_24_7": d.get("horaires_automate_24_24") == "Oui",
         "prices": prices, "ruptures": ruptures,
-        "opening_hours": hours_mod.from_prix_carburants(d.get("horaires")) or "",
+        "opening_hours": _hours(d.get("horaires")),
         "services": sorted({SERVICES[x] for x in _list(d.get("services"), "service") if x in SERVICES}),
         "postcode": str(d.get("cp") or ""), "city": d.get("ville") or "",
     }

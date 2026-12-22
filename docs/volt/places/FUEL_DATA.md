@@ -59,6 +59,7 @@ allowed and stays light (4.6 MB compressed per download).
 | Step | Where | Who |
 |---|---|---|
 | Hourly download, checks, immutable versioned file, index | `tools/volt/places/fuel/fuel_prices.py update --country=FR --out=DIR` (Python 3.9+ standard library and the system time zones, self-contained folder, cron on the server) | Places wrote it; the Application thread runs it on the VPS |
+| Monitoring of freshness, failures and availability | `tools/volt/places/fuel/check_fuel.py` (§3.5) | Places wrote it; Application installs it |
 | Hosting | `/packs/` of the private VPS, beside the other packs | Application |
 | Reading, price age, rupture, fuel filter, stations near a point, offline cache | `android/libs/ev` package `fr.hexoria.volt.ev.fuel` (`FuelPrices`, `PriceAge`, `FuelPricesCache`), pure Kotlin, compiled for iOS with the rest of libs/ev | Places (gm7j0x patch 0004) |
 | When the app downloads, display | app | Application |
@@ -75,7 +76,7 @@ unreadable, has fewer than 8 000 stations or less than 90 % of the previous file
 `voltplaces/tests/test_fuel_prices.py`.
 
 Proposed cron (Application thread, after Guillaume's go for the VPS): `17 * * * * fuel_prices.py update
---country=FR --out=/srv/voltnav/packs/fuel/` (minute 17 to avoid the top of the hour).
+--country=FR --out=/srv/voltnav/packs/fuel/ --brands=places-brands-FR.sqlite && check_fuel.py --dir=…` (minute 17 to avoid the top of the hour).
 
 **Signature.** The data key never goes on the VPS, so an hourly file built there cannot carry the data key's
 signature. The file is protected by HTTPS, the testers' login, its SHA-256 in the index and the app's checks
@@ -106,7 +107,8 @@ fr:80100001	50.105	1.835	100	A24	B7:1.899:1797930497;E10:1.889:1797670497	E5_95:
   Codes from the EN 16942 pump labels: `B7` (gazole), `E5_95` (SP95), `E5_98` (SP98), `E10`, `E85`, `LPG` (GPLc);
   `CNG`, `H2`, `B10`, `XTL` will be added with the countries that sell them. `FuelCode.of(FuelType)` maps the garage.
 - A fuel absent from both lists is unknown. A price of 0 or unreadable is dropped by the reader, never kept as free.
-- National file: 9,847 stations, 542 KB compressed.
+- National file: 9,847 stations, 558 KB compressed with the brands.
+- Column 12 `brand` (§3.6) is optional: a reader of 11 columns still works.
 
 ### 3.3 App side (libs/ev, `fr.hexoria.volt.ev.fuel`)
 
@@ -120,6 +122,40 @@ fr:80100001	50.105	1.835	100	A24	B7:1.899:1797930497;E10:1.889:1797670497	E5_95:
   `fetchedEpochS` (« prix actualisés le 22/12 à 18 h 55 »), and `latestPriceEpochS` reveals a stalled source.
 - Proposed download policy (Application thread): the index (about 400 bytes) at most once an hour while a route is
   planned or driven, the file only when its `sha256` changed; never in the background otherwise.
+
+### 3.5 Monitoring (Guillaume, 22/12 19:24 Paris)
+
+Each run of `update` writes `fuel-prices-<CC>.status.json` (last attempt, last success, last code and message,
+failures in a row). `tools/volt/places/fuel/check_fuel.py` reads the published files, either on the server
+(`--dir`) or from outside over HTTPS as an app would (`--url`, testers' login from `VOLT_CHECK_USER` and
+`VOLT_CHECK_PASSWORD`). It prints one JSON line and exits 0, 1 (warning) or 2 (failure):
+
+| Check | Warning | Failure |
+|---|---|---|
+| Age of the published file (the job runs hourly) | > 3 h | > 12 h |
+| Newest declared price behind the download (source alive: 16-37 min on 22/12) | > 6 h | > 48 h |
+| Collections failed in a row | ≥ 2 | ≥ 6 |
+| Index readable, its file reachable with the right size and SHA-256 | | any failure |
+
+Proposed (Application thread): `--dir` every hour after the collection, `--url` from the existing endpoint checks
+(`vps/check_endpoints.sh`), and an alert on exit code 2 through the channel the server already uses. Nothing is
+installed yet.
+
+### 3.6 Probable brand
+
+The official flow has no brand or name, but Guillaume wants brand preferences. The server adds column 12, `brand`,
+from the national brands pack `places-brands-FR` (SIRENE and Overture, compatible licences; attribution added
+to the file): the brand of a known shop of an oil brand within 100 m, else of a supermarket brand within 150 m when
+no other supermarket group is within 300 m (`fuel/brands.py`). Measured on 22/12 on the stations of the 80 and
+62 packs whose name tells their brand: 149 right, 8 wrong, 31 without brand; 6,339 of 9,847 stations get one.
+It is therefore a probable brand (header `brand_src=position`, Kotlin `probableBrand`), to be used as a soft
+preference, never as a certainty. Where the places pack of the zone is installed, its name, linked by the official
+id, takes precedence. OpenStreetMap brands are not used, so the file stays outside the ODbL.
+
+### 3.7 Opening hours declared closed
+
+1,148 stations declare every day closed while their prices are current (895 with a 24/7 card pump). The server
+keeps their hours as unknown rather than "closed every day".
 
 ### 3.4 Other European countries
 

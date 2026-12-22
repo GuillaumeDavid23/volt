@@ -50,6 +50,7 @@ object VoltLiveData {
     fun enabled(): Boolean = BuildConfig.VOLT_MAPS_BASE_URL.isNotEmpty()
 
     private const val FUEL_EVERY_MS = 60 * 60 * 1000L
+    private const val FUEL_RETRY_MS = 5 * 60 * 1000L
     private const val KEY_FUEL_CHECKED = "volt_live_fuel_checked_ms"
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
         Thread(r, "volt-live-data").apply { isDaemon = true }
@@ -66,7 +67,12 @@ object VoltLiveData {
         val now = System.currentTimeMillis()
         if (now - prefs.getLong(KEY_FUEL_CHECKED, 0L) < FUEL_EVERY_MS) return
         prefs.edit { putLong(KEY_FUEL_CHECKED, now) }
-        worker.execute { done(refresh(app, Feed.FUEL)) }
+        worker.execute {
+            val outcome = refresh(app, Feed.FUEL)
+            // No network when the app started: not an hour without prices.
+            if (outcome is Outcome.Failed) prefs.edit { putLong(KEY_FUEL_CHECKED, now - FUEL_EVERY_MS + FUEL_RETRY_MS) }
+            done(outcome)
+        }
     }
 
     /** Blocking: call it from a worker thread. */

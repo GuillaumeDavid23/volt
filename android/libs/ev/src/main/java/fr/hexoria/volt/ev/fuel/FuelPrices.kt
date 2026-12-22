@@ -89,12 +89,21 @@ data class FuelStation(
     val postcode: String,
     val city: String,
     /**
-     * Probable brand ("TotalEnergies", "E.Leclerc"), found from the shops of known brands next to the station: the
-     * official flows have none. Right for 149 of 157 checked stations (FUEL_DATA.md §3.6); null when unknown.
-     * A places pack of the zone, linked by [officialId], gives a better name where it is installed.
+     * Brand ("TotalEnergies", "E.Leclerc") with its confidence and source, null when unknown: the official flows
+     * have none (FUEL_DATA.md §3.6). Never a certainty; a preference applies only at MEDIUM or HIGH.
      */
-    val probableBrand: String? = null,
+    val stationBrand: StationBrand? = null,
 ) {
+    val brand: String? get() = stationBrand?.brand
+    val brandConfidence: BrandConfidence? get() = stationBrand?.confidence
+    val brandSource: BrandSource? get() = stationBrand?.source
+
+    /** A supermarket station; null when unknown, never assumed false. */
+    val supermarket: Boolean? get() = stationBrand?.supermarket
+
+    @Deprecated("Use brand with brandConfidence", ReplaceWith("brand"))
+    val probableBrand: String? get() = brand
+
     /** The official id without its country prefix, as the places packs store it. */
     val officialId: String get() = id.substringAfter(':')
 
@@ -160,6 +169,20 @@ class FuelPrices(val info: FuelPricesInfo, val stations: List<FuelStation>) {
 
     private val grid: Map<Long, List<FuelStation>> = stations.groupBy { cell(it.lat, it.lon) }
 
+    /**
+     * The same prices with the OpenStreetMap brands of [osm] where they are at least as sure as the brand of the
+     * prices file. The attribution then names both sources.
+     */
+    fun withBrands(osm: FuelBrands): FuelPrices {
+        if (osm.country != country || osm.byId.isEmpty()) return this
+        val merged = stations.map { s ->
+            val b = osm.byId[s.id]
+            val current = s.stationBrand
+            if (b != null && (current == null || b.confidence >= current.confidence)) s.copy(stationBrand = b) else s
+        }
+        return FuelPrices(info.copy(attribution = info.attribution + " ; enseignes : " + osm.attribution), merged)
+    }
+
     /** Stations within [radiusKm] of a point that sell one of [fuels] (all when empty), nearest first. */
     fun stationsNear(
         lat: Double,
@@ -195,6 +218,8 @@ class FuelPrices(val info: FuelPricesInfo, val stations: List<FuelStation>) {
         private const val KEY_SHIFT = 32
         private const val COLUMNS = 11
         private const val BRAND = 11
+        private const val BRAND_CONF = 12
+        private const val SUPERMARKET = 13
 
         private fun key(y: Long, x: Long) = (y shl KEY_SHIFT) xor (x and 0xffffffffL)
 
@@ -268,7 +293,19 @@ class FuelPrices(val info: FuelPricesInfo, val stations: List<FuelStation>) {
                 services = f[8].split(',').filter { it.isNotEmpty() }.toSet(),
                 postcode = f[9],
                 city = f[10],
-                probableBrand = f.getOrNull(BRAND)?.ifEmpty { null },
+                stationBrand = brand(f),
+            )
+        }
+
+        /** Columns 12-14; a brand without a confidence (files before 22/12 21:00) is LOW. */
+        private fun brand(f: List<String>): StationBrand? {
+            val name = f.getOrNull(BRAND)?.ifEmpty { null } ?: return null
+            val conf = f.getOrNull(BRAND_CONF)?.let { c -> BrandConfidence.entries.firstOrNull { it.name == c } }
+            return StationBrand(
+                name,
+                conf ?: BrandConfidence.LOW,
+                BrandSource.NEIGHBOUR_SHOP,
+                FuelBrands.supermarket(f.getOrNull(SUPERMARKET)),
             )
         }
     }

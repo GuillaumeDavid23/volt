@@ -24,6 +24,7 @@ import fr.hexoria.volt.ev.refuel.RefuelChoice
 import fr.hexoria.volt.ev.refuel.RefuelPrefs
 import fr.hexoria.volt.ev.refuel.RefuelRank
 import java.util.Calendar
+import java.util.TimeZone
 
 /** What the trip preparation and the guidance share to choose a fuel station. */
 internal object VoltFuelStops {
@@ -71,6 +72,7 @@ internal object VoltFuelStops {
             liters = number(KEY_LITERS),
             rank = RefuelRank.entries.firstOrNull { it.name == p.getString(KEY_RANK, null) } ?: RefuelRank.RECOMMENDED,
             acceptsE10 = p.getBoolean(KEY_E10, false),
+            supermarkets = p.getBoolean(KEY_SUPERMARKETS, false),
         )
     }
 
@@ -81,6 +83,7 @@ internal object VoltFuelStops {
         putString(KEY_LITERS, prefs.liters?.toString())
         putString(KEY_RANK, prefs.rank.name)
         putBoolean(KEY_E10, prefs.acceptsE10)
+        putBoolean(KEY_SUPERMARKETS, prefs.supermarkets)
     }
 
     private const val M_PER_KM = 1000.0
@@ -90,6 +93,7 @@ internal object VoltFuelStops {
     private const val KEY_LITERS = "volt_fuel_usual_liters"
     private const val KEY_RANK = "volt_fuel_rank"
     private const val KEY_E10 = "volt_fuel_accepts_e10"
+    private const val KEY_SUPERMARKETS = "volt_fuel_supermarkets"
 }
 
 /**
@@ -109,11 +113,20 @@ internal class VoltFuelSearch(
     private val toll = FuelStops.TollCheck(corridor, tolledKm)
     private var along = FuelStops.along(corridor, prices, request).filter { it.routeKm > drivenKm }
     private val nowMs = System.currentTimeMillis()
-    private val now = Calendar.getInstance().let {
+    private val now = clock().let {
         LocalTime(
             (it[Calendar.DAY_OF_WEEK] + SUNDAY_LAST) % DAYS + 1,
             it[Calendar.HOUR_OF_DAY] * MIN + it[Calendar.MINUTE],
         )
+    }
+
+    /** The hours of the French file are Paris time, wherever the phone is set. */
+    private fun clock(): Calendar = if (prices.country ==
+        "FR"
+    ) {
+        Calendar.getInstance(TimeZone.getTimeZone("Europe/Paris"))
+    } else {
+        Calendar.getInstance()
     }
 
     private fun stops(): List<FuelStop> =

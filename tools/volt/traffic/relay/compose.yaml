@@ -1,0 +1,25 @@
+# VoltNav traffic relay. Not deployed without Guillaume's agreement (credentials go on the server then).
+# The credentials file (one line login:password, chmod 600, owner uid 65534) stays on the server only.
+services:
+  voltnav-traffic:
+    image: python:3.12-alpine
+    container_name: voltnav-traffic
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    command: ["python3", "-I", "/app/traffic_relay.py", "run", "--out", "/out", "--credentials",
+              "/run/secrets/bison_fute", "--open"]
+    volumes:
+      - ./traffic_relay.py:/app/traffic_relay.py:ro
+      - ${TRAFFIC_OUT:?}:/out
+    secrets: [bison_fute]
+    mem_limit: 128m
+    cpus: 0.5
+    logging: {driver: json-file, options: {max-size: "5m", max-file: "2"}}
+    healthcheck:
+      test: ["CMD", "python3", "-I", "/app/traffic_relay.py", "check", "--out", "/out"]
+      interval: 5m
+      start_period: 2m
+secrets:
+  bison_fute:
+    file: ${BISON_FUTE_CREDENTIALS:?}

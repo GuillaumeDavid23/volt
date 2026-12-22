@@ -11,7 +11,7 @@ Rien ici n'a tourné sur un vrai iPhone, dans une voiture ou avec CarPlay.
 | Fichiers C++ VoltNav dans les projets Xcode | complets ; il manquait SQLite (packs Places et adresses), ajouté | `tools/volt/xcode_sources_check.py` |
 | Compilation de l'app pour iPhone (sans signature) | workflow prêt, **pas encore exécuté** | `.github/workflows/volt-ios.yaml` |
 | Démarrage dans le simulateur, captures | idem | idem |
-| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 914 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
+| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 1 049 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
 | Packs Places, adresses et index national : **mêmes fichiers** et même SQLite 3.55.0 qu'Android | branchés au démarrage ; pas encore exécutés sur iOS | `MWMPlacesPacks`, recherche contrôlée dans `volt-ios.yaml` |
 | Installation des packs : reprise, SHA-256, remplacement atomique | même code qu'Android, tests réussis en natif | `DataPackInstaller`, `DataPackTest` |
 | Mêmes entrées, mêmes résultats | 480 cas, 966 nombres identiques au dernier bit (JVM contre natif Linux) ; reste à faire sur le simulateur iOS | `tools/volt/compare_model_traces.py` |
@@ -42,8 +42,12 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
 
 ## 3. Chaîne de compilation sans Mac
 
-- 22/12/2026 : aucune machine `xcode-27` attribuée (« not acquired by Runner », abandon après 15 min, panne signalée par d'autres
-  projets). Les tâches utilisent donc `macos-26` et `macos-26-intel` (Xcode 26.6), aussi standard et gratuites.
+- 22/12/2026 : aucune machine arm64 attribuée, ni `xcode-27` ni `macos-26` (« not acquired by Runner », abandon après
+  15 min, déjà signalé par d'autres projets). Les deux compilations de l'app passent donc sur `macos-26-intel` (Xcode 26.6),
+  standard et gratuite elle aussi, attribuée en 5 min et avec 132 Go libres. Les tests Kotlin exigent arm64 et attendent.
+- Premier essai réel (0a7bdb92) : arrêt après 6 min sur un `#include` manquant de la recherche, corrigé. xcodebuild continue
+  maintenant après une erreur, pour les voir toutes en une fois.
+- Une PR en conflit avec sa base ne lance aucune compilation, sans le dire : fusionner la base d'abord.
 - Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de
   disque annoncés). Les étiquettes `-large` et `-xlarge` sont payantes : ne jamais les utiliser.
 - Trois tâches : app simulateur + démarrage + captures, app iPhone en Release, code Kotlin partagé.

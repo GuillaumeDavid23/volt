@@ -94,12 +94,21 @@ Un appui sur la batterie ouvre deux lignes : le véhicule, et la batterie (nivea
 
 Questions au conducteur : la voiture affiche la question en attente du tableau commun (`DriverQuestions.board`, fil énergie), avec les mots du téléphone (`VoltQuestionText`), et n'a aucune règle à elle.
 
-- En guidage : une alerte de 30 s au plus avec deux boutons (`VoltCarQuestion`). Fermée ou expirée, elle ne répond rien et ne revient que si le risque s'aggrave.
+- En guidage : une alerte de 30 s au plus avec deux boutons (`VoltCarQuestion`). Fermée ou expirée, elle ne répond rien.
+- Une seule alerte par question (`QuestionAlert`, `libs/ev`, prévu aussi pour CarPlay) : ni de nouveaux chiffres, ni un itinéraire recalculé, ni une reconnexion ne la ramènent. Elle revient si le conducteur a répondu et que la logique énergie repose la question, si elle devient critique, ou après 10 minutes sans objet.
+- Critique (`DriverQuestion.critical` : le véhicule risque de ne pas arriver) : triangle rouge. Un conseil n'a pas de signe.
+- Ajout de l'arrêt : la voiture annonce « ajout en cours », puis « arrêt ajouté » ou « arrêt non ajouté, l'itinéraire continue ».
 - Ensuite : la question reste en haut de l'écran Véhicule et batterie, avec toutes ses réponses. Hors guidage, c'est son seul emplacement.
-- Une réponse donnée sur un écran la retire de l'autre. Entrer un niveau exige l'arrêt.
+- Une réponse donnée sur un écran la retire de l'autre, page ouverte comprise. Entrer un niveau exige l'arrêt.
 - Posée aujourd'hui : la recharge en route. La confirmation du niveau, le niveau après une recharge et la charge à destination sont prêtes à l'affichage, le fil énergie ne les pose pas encore.
 
-L'écran suit la motorisation du véhicule sélectionné (`Powertrain`). Essence, diesel, hybride simple : ni batterie ni recharge, le bouton de la carte devient « Véhicule », les catégories proposent le carburant au lieu des bornes, et rien n'est affiché sur la batterie pendant le guidage. Hybride rechargeable : bornes et carburant. Sans véhicule choisi : électrique, comme avant. Consommation prévue, litres, coût, autonomie et stations attendent le moteur du fil énergie.
+L'écran suit la motorisation du véhicule sélectionné (`Powertrain`). Essence, diesel, hybride simple : ni batterie ni recharge, le bouton de la carte devient « Véhicule », les catégories proposent le carburant au lieu des bornes, et rien n'est affiché sur la batterie pendant le guidage. Hybride rechargeable : bornes et carburant. Sans véhicule choisi : électrique, comme avant.
+
+Essence, diesel, hybrides : une ligne « Carburant » dit ce qui reste, d'où vient le chiffre (saisi, estimation), l'autonomie ou le plein à prévoir, puis les litres, la consommation et le coût du trajet (`VoltFuel`, `VoltFuelText`, fil énergie). Un chiffre manquant est demandé, un prix inconnu n'est pas affiché. Le niveau se saisit sur le téléphone. La proposition de station en route attend la question `AddFuel` du fil énergie ; elle passera par la même alerte.
+
+### Déconnexion et reconnexion
+
+Quand la session voiture se ferme, la bibliothèque `androidx.car.app` demande elle-même à l'app d'arrêter la navigation. VoltNav retire son rappel avant que cette demande n'arrive : l'itinéraire et le guidage restent sur le téléphone (`VoltCarDisconnectTest`, avec le vrai `NavigationManager`). À la reconnexion, l'écran de guidage reprend l'itinéraire en cours et la question en attente, sans rejouer une alerte déjà fermée. **Inconnu** : si Android Auto envoie un arrêt explicite avant de couper la liaison, VoltNav le suit et arrête le guidage, car rien ne le distingue d'un arrêt voulu. Étape 9 du protocole.
 
 ### Protocole d'essai
 
@@ -111,8 +120,10 @@ DHU, dans la campagne Alpha 6 (fil Application) :
 4. Aide > « Essai du micro (diagnostic) » : permission, puis « Abbeville », mêmes quatre situations. Avec la commande DHU `mic reject on` : message clair, musique qui reprend.
 5. Batterie > corriger le niveau, enregistrer : même valeur sur le téléphone.
 6. Véhicule essence sélectionné : aucune batterie sur la carte, en guidage ni dans l'écran véhicule ; catégorie carburant présente. Revenir à la e-208 : tout réapparaît.
-7. Guidage simulé avec une batterie trop basse : alerte de recharge, « Continuer » la retire du téléphone ; recommencer, répondre sur le téléphone ; recommencer, laisser expirer puis répondre depuis l'écran batterie ; « Ajouter l'arrêt » garde le guidage actif.
+7. Guidage simulé avec une batterie trop basse : alerte de recharge, « Continuer » la retire du téléphone ; recommencer, répondre sur le téléphone ; recommencer, laisser expirer puis répondre depuis l'écran batterie ; « Ajouter l'arrêt » garde le guidage actif, les étapes et la destination, et la voiture annonce le résultat. Conseil sans signe, risque de ne pas arriver avec triangle rouge. Après « Continuer », rien ne revient tant que l'arrivée prévue ne perd pas 3 points.
 8. APK release : `checkGoogleReleaseApkPermissions` et `checkGoogleReleasePublicApkManifest` passent, pas de ligne « Essai du micro ».
+9. Guidage avec une étape, question de recharge fermée : couper la DHU (fermer la fenêtre, puis débrancher le câble), attendre une minute, reconnecter. Attendu : guidage continu sur le téléphone, même étape et même destination dans la voiture, pas d'alerte rejouée, question toujours dans l'écran véhicule. Si le guidage s'arrête, garder le logcat (`onStopNavigation`).
+10. Véhicule diesel avec niveau saisi : ligne « Carburant » identique aux chiffres du téléphone.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

@@ -36,6 +36,10 @@ public final class VoltCarVehicle
     @NonNull
     Battery battery();
 
+    /// The fuel left and what the route burns, in the phone's words: two lines at most, empty when nothing is known.
+    @NonNull
+    List<String> fuelLines();
+
     /// Records a level read on the dashboard, as typed by the driver.
     void enterLevel(int percent);
   }

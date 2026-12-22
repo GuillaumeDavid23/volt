@@ -6,7 +6,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
+import androidx.car.app.AppManager;
 import androidx.car.app.HandshakeInfo;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.ScreenManager;
@@ -95,6 +98,12 @@ public class VoltCarVehicleScreenTest
     }
 
     @Override
+    public List<String> fuelLines()
+    {
+      return List.of("30 l · typed", "4.1 l");
+    }
+
+    @Override
     public void enterLevel(int percent)
     {
       mBattery = new VoltCarVehicle.Battery(percent, "Entered just now", false);
@@ -178,7 +187,9 @@ public class VoltCarVehicleScreenTest
     VoltCarVehicle.set(mPhone);
     assertEquals(List.of("charging"), energyCategories());
     mPhone.mElectric = false;
-    assertEquals(1, rows().getItems().size());
+    assertEquals(2, rows().getItems().size());
+    assertEquals("30 l · typed", row(1).getTexts().get(0).toString());
+    assertNull(row(1).getOnClickDelegate());
     assertEquals(List.of("fuel"), energyCategories());
     final BaseMapScreen screen = (BaseMapScreen) mManager.getTop();
     final String title = mContext.getString(R.string.volt_car_vehicle);
@@ -222,6 +233,26 @@ public class VoltCarVehicleScreenTest
     assertEquals(Integer.valueOf(57), mPhone.battery().percent());
     // Back on the question page: nothing left to answer.
     assertEquals(0, rows().getItems().size());
+  }
+
+  @Test
+  public void anAnswerOnThePhoneRedrawsTheScreenButNewFiguresWithTheSameTextDoNot()
+  {
+    VoltCarQuestion.setWords(new VoltCarQuestionTest.English());
+    final AppManager host = mock(AppManager.class);
+    mContext.overrideCarService(AppManager.class, host);
+    ask(62);
+    verify(host, times(1)).invalidate();
+    rows();
+    ask(61);
+    verify(host, times(1)).invalidate();
+    DriverQuestions.board.answer("confirm-level", DriverAnswer.Yes.INSTANCE);
+    verify(host, times(2)).invalidate();
+  }
+
+  private static void ask(int percent)
+  {
+    DriverQuestions.board.ask(new DriverQuestion.ConfirmLevel(percent), answer -> Unit.INSTANCE);
   }
 
   @Test

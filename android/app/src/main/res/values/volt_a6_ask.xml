@@ -28,4 +28,6 @@
   <string name="volt_a6_stop_adding">Adding the stop, keep driving</string>
   <string name="volt_a6_stop_added">Stop added. Your destination has not changed.</string>
   <string name="volt_a6_stop_not_added">This stop could not be added. Your route goes on.</string>
+  <!-- Fuel left, then where the figure comes from. -->
+  <string name="volt_car_fuel_level">%1$s l · %2$s</string>
 </resources>

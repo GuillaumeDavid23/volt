@@ -116,8 +116,8 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     final ListTemplate.Builder list = new ListTemplate.Builder();
     switch (mPage)
     {
-    case SUMMARY -> list.setHeader(header(R.string.volt_car_vehicle_title)).setSingleList(createSummary());
-    case QUESTION -> list.setHeader(header(R.string.volt_car_vehicle_title)).setSingleList(createQuestion());
+    case SUMMARY -> list.setHeader(header(summaryTitle())).setSingleList(createSummary());
+    case QUESTION -> list.setHeader(header(summaryTitle())).setSingleList(createQuestion());
     case VEHICLES -> list.setHeader(header(R.string.volt_car_vehicle_choose)).setSingleList(createVehicles());
     case LEVEL -> list.setHeader(header(R.string.volt_car_battery_correct)).setSingleList(createLevel());
     }
@@ -125,6 +125,12 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
         .setMapController(UiHelpers.createMapController(getCarContext(), getSurfaceRenderer(), getLocationHelper()))
         .setContentTemplate(list.build())
         .build();
+  }
+
+  @StringRes
+  private int summaryTitle()
+  {
+    return mSource.hasBattery() ? R.string.volt_car_vehicle_title : R.string.volt_car_vehicle;
   }
 
   @NonNull
@@ -153,6 +159,14 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     if (vehicles.size() > 1)
       vehicle.setBrowsable(true).setOnClickListener(whenParked(() -> open(Page.VEHICLES, null)));
     rows.addItem(vehicle.build());
+    // Entered on the phone, like the prices.
+    final List<String> fuelLines = mSource.burnsFuel() ? mSource.fuelLines() : List.of();
+    if (!fuelLines.isEmpty())
+    {
+      final Row.Builder fuel = new Row.Builder().setTitle(getCarContext().getString(R.string.volt_car_fuel));
+      fuelLines.forEach(fuel::addText);
+      rows.addItem(fuel.build());
+    }
     if (!mSource.hasBattery())
       return rows.build();
 

@@ -57,6 +57,7 @@
   <string name="volt_car_vehicle_none">aucun, ajoutez-en un sur le téléphone</string>
   <string name="volt_car_vehicle_selected">Utilisé pour le trajet</string>
   <string name="volt_car_vehicle_locked">Arrêtez le guidage pour changer de véhicule</string>
+  <string name="volt_car_fuel">Carburant</string>
   <string name="volt_car_battery">Batterie</string>
   <string name="volt_car_battery_unknown">Batterie ?</string>
   <string name="volt_car_battery_percent">%1$d\u00A0%%</string>

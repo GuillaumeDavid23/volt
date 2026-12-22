@@ -27,4 +27,6 @@
   <string name="volt_a6_stop_adding">Ajout de l’arrêt en cours, continuez</string>
   <string name="volt_a6_stop_added">Arrêt ajouté. Votre destination ne change pas.</string>
   <string name="volt_a6_stop_not_added">Cet arrêt n’a pas pu être ajouté. Votre itinéraire continue.</string>
+  <!-- Fuel left, then where the figure comes from. -->
+  <string name="volt_car_fuel_level">%1$s l · %2$s</string>
 </resources>

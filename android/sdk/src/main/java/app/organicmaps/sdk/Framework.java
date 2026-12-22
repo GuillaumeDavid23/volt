@@ -363,6 +363,16 @@ public class Framework
   @Nullable
   public static native double[] nativeGetRouteVariantEnergyProfile(int ordinal);
 
+  /**
+   * VoltNav: [kind, inCity] per point of {@link #nativeGetRouteEnergyProfile} (same order and length). kind is
+   * routing::volt::RoadKind (0 unknown, 1 motorway, 2 trunk, 3 primary, 4 secondary, 5 tertiary, 6 minor, 7 service,
+   * 8 other); inCity is 1 for a road the map marks as in a city or town. Main thread.
+   */
+  public static native int[] nativeGetRouteRoadProfile();
+
+  /** VoltNav: as {@link #nativeGetRouteRoadProfile}, for the variant of {@link #nativeGetRouteVariantEnergyProfile}. */
+  public static native int[] nativeGetRouteVariantRoadProfile(int ordinal);
+
   // Volt: makes the ordinal-th variant listed by nativeGetRouteVariants the active route.
   public static native boolean nativeSelectRouteVariant(int ordinal);
 

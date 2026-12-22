@@ -132,7 +132,7 @@ Pendant la phase de test privé, Hexoria utilise un outil privé de télémétri
 - il est éteint par défaut ; un testeur l'active lui-même après un écran de consentement, avec un jeton individuel, et peut l'éteindre à tout moment ;
 - il transmet des mesures de trajet (niveaux de batterie prévus et constatés, consommation, météo utilisée, liaison OBD2, performances, plantages si le testeur l'accepte séparément) et des positions arrondies à 0,01° (environ 1 km), sauf autorisation précise donnée à part ;
 - il ne transmet jamais le nom, les lieux enregistrés, les recherches, les adresses, les identifiants Bluetooth ni le numéro d'identification du véhicule ;
-- les données sont envoyées au serveur d'Hexoria (volt.hexoria.fr), protégées par jetons, et supprimées automatiquement après 30 jours ; le testeur peut les supprimer depuis l'application à tout moment.
+- les données sont envoyées au serveur d'Hexoria (volt.hexoria.fr), protégées par jetons, et supprimées automatiquement après 30 jours ; le testeur peut les supprimer depuis l'application à tout moment, ou sans l'application en suivant la page [Supprimer vos données](/suppression-donnees).
 
 ## 12. Mises à jour privées des versions de test (testeurs seulement)
 
@@ -152,7 +152,8 @@ Les testeurs reçoivent les nouvelles versions de test par un service privé d'H
 | Données gardées sur le téléphone | Jusqu'à ce que vous les effaciez ou désinstalliez l'application. Le cache météo efface les prévisions passées de plus de 6 heures. Le journal de diagnostic OBD2 est gardé 14 jours (50 Mo au plus) et les relevés OBD2 30 jours. |
 | Données transmises aux services tiers (section 6) | Selon la politique de chacun de ces services ; Hexoria ne les reçoit pas. |
 | Journaux d'erreur du serveur du site web | Environ 30 jours (rotation quotidienne, suppression automatique). |
-| Télémétrie de test | 30 jours, ou moins si le testeur les supprime. |
+| Télémétrie de test et rapports de plantage envoyés par la télémétrie | 30 jours après leur réception (suppression automatique vérifiée toutes les heures), ou moins si le testeur les supprime. |
+| Identifiant d'appareil de télémétrie (un pseudonyme et l'empreinte du jeton) | Jusqu'à la fin de la participation du testeur ou sa demande de suppression. |
 | Identifiant de mises à jour privées (empreinte du mot de passe sur le serveur) | Jusqu'à la fin de la participation du testeur ou sa demande de retrait. |
 | Rapports techniques que vous envoyez à Hexoria (rapports de plantage, journaux, exports OBD2, retours de trajet) | Supprimés dès que le défaut est corrigé, et au plus tard 12 mois après leur réception. |
 | Correspondance avec Hexoria (vos messages et nos réponses, sans les rapports techniques joints) | 3 ans après le dernier échange. |
@@ -173,6 +174,8 @@ Selon le RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement
 Comme Hexoria ne détient pas de données sur les utilisateurs de l'application publique, la plupart de ces droits s'exercent directement sur votre téléphone : effacer vos lieux, vos véhicules ou les données de l'application, exporter vos lieux, désactiver une fonction. Pour les données gardées par un service tiers (section 6), adressez-vous à ce service.
 
 Pour toute demande à Hexoria : contact (arobase) volt.hexoria.fr ou par courrier à l'adresse de la section 1. Une réponse vous sera donnée dans un délai d'un mois.
+
+Pour demander la suppression de vos données (compte testeur, télémétrie de test, rapports ou messages envoyés), sans avoir besoin de l'application, suivez la procédure de la page [Supprimer vos données](/suppression-donnees).
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes).
 

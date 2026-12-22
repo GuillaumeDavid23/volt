@@ -17,6 +17,7 @@ Niveaux de validation utilisés partout : **D** développé · **T** tests autom
 | Testeurs + télémétrie (3-4) | PR 77 prototype | prototype | non | non | clé d'envoi Play, console, invitations ; commande VPS lecture seule |
 | Énergie (5) | `energy-2.1` | à faire | — | arrivée 40,8 % pour 40,9 % prévus ; pic affiché 44,1 % à 5,8 min | — |
 | Recharge dynamique, destination, retour (6-7) | planificateur D1-D7 | à faire | — | — | — |
+| Thermiques et hybrides (Alpha 6, ALPHA6_PLAN §3 bis) | garage (motorisation, carburant), coût L/100 renseigné | modèle à faire | — | — | — |
 | Sans OBD2 (8) | saisie manuelle partielle | à faire | — | — | — |
 | Android Auto (9) | écrans AA, voix | à faire | — | recherche vocale défaillante (Guillaume) | essai voiture |
 | Carte (10-11) | rendu OM, caméra | à faire | — | sauts du véhicule (Guillaume) | — |

@@ -71,7 +71,7 @@ Android » le tient à jour et assemble **une seule version Android consolidée 
 |---|---|---|---|---|
 | Assembler et livrer l'app Android | intégration, APK, PC, VPS, file émulateur, suivi | P0 | tous | une APK par campagne |
 | Préparer les testeurs et Google Play | cahier §3-4 : distribution, inscription, télémétrie multi-utilisateur | P0 | Alpha 5 de référence ; **Guillaume** : clé d'envoi Play, console, invitations | testeurs, retours |
-| Fiabiliser batterie, autonomie et recharges | §5-8 | P0 (5), P1 (6-8) | télémétrie des essais (transmise le 22/12) | moteur énergie commun `libs/ev` |
+| Optimiser consommation, autonomie et énergie | §5-8 + toutes motorisations (§3 bis) | P0 (5), P1 (6-8) | télémétrie des essais (transmise le 22/12) | moteur énergie commun `libs/ev` |
 | Améliorer Android Auto et la voix | §9 | P0 | essai voiture de Guillaume | `libs/car` (PR 79 en file) |
 | Rendre la carte fluide et moderne | §10-11 | P0 (saccades), P1 (refonte) | — | `drape`, caméra, maquettes avant intégration |
 | Créer l'app iPhone et CarPlay | §12-13 | P0 (1re compilation) | GitHub Actions (activé par Guillaume) ; **Guillaume** : compte Apple, Mac distant (dépense) | décision d'architecture, Alpha iPhone |
@@ -104,6 +104,30 @@ Points de couplage à surveiller :
    rejoue aussi sur AA (émulateur DHU) avant livraison.
 4. **Batterie ↔ télémétrie.** Les nouveaux champs de télémétrie s'ajoutent sans modifier ni interrompre les existants.
 
+## 3 bis. Véhicules thermiques et hybrides dans l'Alpha 6 (Guillaume, 22/12 18h47)
+
+Périmètre Alpha 6, pas une évolution future : électrique, essence, diesel, hybride, hybride rechargeable, GPL et E85
+quand les données existent. Pilote : « Optimiser consommation, autonomie et énergie ». La distribution de l'Alpha 5
+aux premiers testeurs n'attend pas cette extension. Une fonction qui ne peut pas être validée est désactivée
+explicitement plutôt que de montrer une estimation trompeuse.
+
+**Existe déjà (lu le 22/12, à réutiliser, pas à refaire)** : `Powertrain` (électrique, thermique, `HYBRID`,
+`PLUG_IN_HYBRID`), `FuelType` (noms du flux « Prix des carburants »), `FuelSpec` dans le garage ; coût d'un trajet en
+carburant à partir d'une consommation L/100 km renseignée (`TripCostEngine.fuel`, coût inconnu si consommation
+inconnue) ; prix du litre dans les tarifs ; stations-service dans les packs Places (flux carburants : prix datés,
+services). Il n'existe pas de modèle de consommation thermique physique, ni d'interface adaptée à la motorisation.
+
+| Travail | Fil | Dépend de | Règle |
+|---|---|---|---|
+| Séparer dans `libs/ev` les données physiques communes (profil de route, dénivelé, vitesses, météo, masse, aéro, roulement, ralentissements) des modèles par motorisation ; modèle thermique (rendement, ralenti, démarrage à froid, clim, température, urbain/route/autoroute) ; hybride (récupération, ville) sans caractéristiques inventées ; apprentissage par véhicule sans mélange | Énergie | — | jamais de conversion kWh → litres ; fonctionne sans OBD2 |
+| Garage : motorisation, carburant, consommation réelle, réservoir, niveau, prix du litre ; préremplissage catalogue corrigeable ; avancé facultatif | Énergie (modèle), Testeurs (premier lancement) | modèle | aucune configuration avancée imposée |
+| Itinéraires : reclasser d'abord les candidats existants avec le modèle détaillé (temps, distance, consommation, coût, péages, confort) ; étudier `volt_weighting.cpp` ensuite seulement | Énergie + Cartes et itinéraires | modèle ; métriques par candidat exposées par Maps | routage naturel préservé : pas de petites routes pour quelques centimes |
+| Stations compatibles avec le carburant, prix, détour, autonomie ; alerte de ravitaillement si le niveau est connu | Recherche (données prix datés) + Énergie (autonomie) | packs Places | prix toujours datés, jamais présentés comme actuels sans date |
+| OBD2 : PID standard du service 01 (niveau, débit carburant, débit d'air, température moteur, vitesse) avec source citée dans `OBD2.md` ; détection des PID réellement supportés | Énergie | — | lecture seule, `Elm327.isAllowed` jamais élargi ; mesuré / estimé / saisi toujours distingués |
+| Interface adaptée : plus de batterie ni de puissance de recharge pour un thermique ; consommation, litres, coût, autonomie si connue, stations | Énergie (contenu) + Application (téléphone) + Android Auto + iPhone/CarPlay | modèle | même logique métier sur les trois écrans |
+| Télémétrie : champs carburant ajoutés sans toucher aux existants | Testeurs + Énergie | — | télémétrie existante intouchée |
+| Scénarios essence, diesel, hybride, électrique × urbain, rural, autoroute, vallonné ; non-régression du moteur électrique (rejeu des trajets réels) | Énergie (JVM) + Application (campagne) | modèle | dans la campagne globale Alpha 6 |
+
 ## 4. Télémétrie des essais du 22/12 (transmise au chantier batterie)
 
 Exports privés `/mnt/project-files/alpha6/telemetrie-essais-22dec/` (traces GPS : jamais dans le dépôt). Boufflers →
@@ -120,7 +144,7 @@ une APK x86_64 unique et passe la campagne en une fois.
 | Ordre | Contenu | Condition |
 |---|---|---|
 | 1 | Alpha 5 : mot de passe faux, stockage plein | sur `alpha-5-ref`, avant toute remise aux testeurs |
-| 2 | Premier lot Alpha 6 : AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
+| 2 | Premier lot Alpha 6 : AA (PR 79, protocole `ANDROID_AUTO.md` § Alpha 6, DHU), installation atomique des packs, recherche de bout en bout (2 cœurs), puis énergie et caméra dès qu'ils ont un correctif ; scénarios essence/diesel/hybride/électrique et rejeu électrique de non-régression quand le modèle thermique est en JVM vert | quand au moins deux chantiers ont un correctif testé en JVM/C++ |
 | 3 | Testeurs : inscription et mise à jour | après accord de Guillaume sur la clé et la console |
 
 Règles : pas de compilation et d'émulateur en même temps sur le PC ; une campagne = un compte rendu horodaté dans

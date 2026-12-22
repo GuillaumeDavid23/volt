@@ -3,6 +3,7 @@
 #include "routing/routing_tests/tools.hpp"
 
 #include "routing/car_directions.hpp"
+#include "routing/directions_engine.hpp"
 #include "routing/loaded_path_segment.hpp"
 #include "routing/route.hpp"
 #include "routing/routing_result_graph.hpp"
@@ -319,5 +320,13 @@ UNIT_TEST(GetNextRoutePointIndex)
   TEST(!GetNextRoutePointIndex(resultTest, RoutePointIndex({0 /* m_segmentIndex */, 0 /* m_pathIndex */}), NumMwmIds(),
                                false /* forward */, nextIndex),
        ());
+}
+UNIT_TEST(IsExitNumberLabel)
+{
+  for (auto const * label : {"2", "12", "152", "8.1", "2a", "14.1b"})
+    TEST(IsExitNumberLabel(label), (label));
+  // Road numbers, names and lists tagged on motorway_junction nodes are not exit numbers.
+  for (auto const * label : {"", "A 1", "N1", "Porte Maillot", "2a;2b", "1234", "8.", "E21.033P", "12 ab"})
+    TEST(!IsExitNumberLabel(label), (label));
 }
 }  // namespace turn_generator_test

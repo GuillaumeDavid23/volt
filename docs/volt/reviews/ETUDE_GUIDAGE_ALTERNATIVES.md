@@ -112,6 +112,18 @@ Pistes écartées :
 - **Reprendre le panneau d'une autre sortie.**
 - **Inventer des voies quand `turn:lanes` manque.** Le moteur ne le fait pas aujourd'hui, et c'est la bonne règle.
 
+### 3.1 Essai M1 (fait le 22/12, éteint par défaut)
+
+- **Mise en œuvre.** `routing::SetExitNumbersFromJunctionNodes` (`directions_engine.cpp`, option du banc `--exit_numbers_from_nodes`). Quand une bretelle n'a pas de `junction:ref`, on lit l'étiquette du nœud `motorway_junction` situé à son premier point (rayon de 3 m).
+- **Filtre.** L'étiquette n'est retenue que si elle a la forme d'un numéro de sortie (`IsExitNumberLabel` : « 12 », « 8.1 », « 2a »).
+  - Raison : le générateur range le `ref` du nœud dans son nom par défaut, et certains nœuds portent un numéro de route (« A 1 » : 58 nœuds en Île-de-France et Nord-Pas-de-Calais) ou un nom.
+  - Aucun nœud sans `ref` n'a de nom en forme de numéro, sur 7 757 nœuds dans OSM. Le filtre ne peut donc pas prendre un nom pour un numéro.
+- **Résultat sur les 19 trajets.** 5 manœuvres changent, toutes des sorties d'autoroute.
+  - Les 4 sorties attendues : A1 sortie 2, Lille sortie 2, A25 sortie 58, A23 sortie 11.
+  - Plus A13 sortie 22 (Oissel), que les extraits OSM disponibles ici ne couvrent pas. Ce numéro vient de la carte, mais n'a pas été recoupé.
+  - Les 26 sorties ont maintenant 13 numéros, contre 8 avant. Aucune autre manœuvre ne change.
+- **Test.** Unitaire : `IsExitNumberLabel` dans `routing_tests`. Coût : une recherche dans un rectangle de 3 m par bretelle de l'itinéraire.
+
 ## 4. Représentation proposée (inspirée de la signalisation française, dessin original)
 
 ### 4.1 Règles de couleur

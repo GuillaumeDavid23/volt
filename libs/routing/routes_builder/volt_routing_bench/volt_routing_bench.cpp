@@ -5,6 +5,7 @@
 // Built with -DVOLT_BASELINE against an unmodified Organic Maps tree, it measures the reference engine.
 
 #include "routing/checkpoints.hpp"
+#include "routing/directions_engine.hpp"
 #include "routing/index_router.hpp"
 #include "routing/route.hpp"
 #include "routing/router_delegate.hpp"
@@ -85,6 +86,8 @@ DEFINE_double(reach_snap_m, 150.0, "A candidate farther than this from the road 
 DEFINE_string(dump_regions, "",
               "Write every region of packed_polygons.bin to this TSV (id, rect, outlines in WGS84) and exit.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
+DEFINE_bool(exit_numbers_from_nodes, false,
+            "Experiment: exit number from the motorway_junction node when the link has no junction:ref.");
 DEFINE_string(turns_out, "",
               "If set, append one TSV line per announced turn of each active route: what the guidance shows "
               "(lanes, junction:ref, destination:ref, destination of the road after the turn).");
@@ -181,6 +184,7 @@ public:
   Bench()
   {
     classificator::Load();
+    routing::SetExitNumbersFromJunctionNodes(FLAGS_exit_numbers_from_nodes);
     std::vector<platform::LocalCountryFile> localFiles;
     platform::FindAllLocalMapsAndCleanup(std::numeric_limits<int64_t>::max(), localFiles);
     for (auto const & localFile : localFiles)

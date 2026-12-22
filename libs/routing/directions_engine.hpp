@@ -10,6 +10,8 @@
 #include "base/cancellable.hpp"
 
 #include <memory>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace routing
@@ -22,6 +24,12 @@ struct TurnItem;
 
 enum class RouterResultCode;
 class MwmDataSource;
+
+// VoltNav experiment, off by default: when an exit link has no junction:ref, take the exit number from the
+// highway=motorway_junction node where it leaves the main road (French tagging). Only a label shaped like an
+// exit number is used ("12", "8.1", "2a"); a road number or a name on the node is never shown as an exit.
+void SetExitNumbersFromJunctionNodes(bool enabled);
+bool IsExitNumberLabel(std::string_view label);
 
 class DirectionsEngine
 {
@@ -52,6 +60,7 @@ protected:
   virtual void FixupTurns(std::vector<RouteSegment> & routeSegments) = 0;
   std::unique_ptr<FeatureType> GetFeature(FeatureID const & featureId);
   void LoadPathAttributes(FeatureID const & featureId, LoadedPathSegment & pathSegment, bool isForward);
+  std::string GetJunctionNodeExitNumber(m2::PointD const & point);
   void GetSegmentRangeAndAdjacentEdges(IRoadGraph::EdgeListT const & outgoingEdges, Edge const & inEdge,
                                        uint32_t startSegId, uint32_t endSegId, SegmentRange & segmentRange,
                                        turns::TurnCandidates & outgoingTurns);

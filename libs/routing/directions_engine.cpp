@@ -8,6 +8,11 @@
 
 #include "indexer/ftypes_matcher.hpp"
 
+#include "geometry/mercator.hpp"
+
+#include <atomic>
+#include <cctype>
+
 namespace routing
 {
 using namespace ftypes;
@@ -15,6 +20,8 @@ using namespace routing::turns;
 
 namespace
 {
+std::atomic<bool> g_exitNumbersFromJunctionNodes = false;
+
 bool IsFakeFeature(uint32_t featureId)
 {
   return FakeFeatureIds::IsGuidesFeature(featureId) || FakeFeatureIds::IsTransitFeature(featureId);
@@ -35,6 +42,44 @@ void LoadLanes(LoadedPathSegment & pathSegment, FeatureType & ft, bool isForward
   pathSegment.m_lanes = lanes::ParseLanes(ft.GetMetadata(tag));
 }
 }  // namespace
+
+void SetExitNumbersFromJunctionNodes(bool enabled)
+{
+  g_exitNumbersFromJunctionNodes = enabled;
+}
+
+bool IsExitNumberLabel(std::string_view label)
+{
+  // 1 to 3 digits, an optional ".digit" (A86 "8.1"), an optional letter (2a).
+  size_t i = 0;
+  while (i < label.size() && i < 3 && std::isdigit(static_cast<unsigned char>(label[i])))
+    ++i;
+  if (i == 0)
+    return false;
+  if (i + 1 < label.size() && label[i] == '.' && std::isdigit(static_cast<unsigned char>(label[i + 1])))
+    i += 2;
+  if (i < label.size() && std::isalpha(static_cast<unsigned char>(label[i])))
+    ++i;
+  return i == label.size();
+}
+
+std::string DirectionsEngine::GetJunctionNodeExitNumber(m2::PointD const & point)
+{
+  // The node is the first point of the link: a few metres cover the coordinate quantization.
+  double constexpr kRadiusM = 3.0;
+  std::string exitNumber;
+  m_dataSource.ForEachStreet([&exitNumber](FeatureType & ft)
+  {
+    if (!exitNumber.empty() || ft.GetGeomType() != feature::GeomType::Point ||
+        !ftypes::IsMotorwayJunctionChecker::Instance()(ft))
+      return;
+    // The generator stores the node's ref as its default name (feature_builder.cpp).
+    auto const label = ft.GetDefaultName();
+    if (IsExitNumberLabel(label))
+      exitNumber = label;
+  }, mercator::RectByCenterXYAndSizeInMeters(point, kRadiusM));
+  return exitNumber;
+}
 
 DirectionsEngine::DirectionsEngine(MwmDataSource & dataSource, std::shared_ptr<NumMwmIds> numMwmIds)
   : m_dataSource(dataSource)
@@ -87,6 +132,10 @@ void DirectionsEngine::LoadPathAttributes(FeatureID const & featureId, LoadedPat
   /// @todo Should make some better parsing here (@see further use in GetFullRoadName).
   pathSegment.m_roadNameInfo.m_ref = ft->GetRef();
   pathSegment.m_roadNameInfo.m_name = ft->GetDefaultName();
+
+  if (g_exitNumbersFromJunctionNodes && pathSegment.m_isLink && pathSegment.m_roadNameInfo.m_junction_ref.empty() &&
+      !pathSegment.m_path.empty())
+    pathSegment.m_roadNameInfo.m_junction_ref = GetJunctionNodeExitNumber(pathSegment.m_path.front().GetPoint());
 }
 
 void DirectionsEngine::GetSegmentRangeAndAdjacentEdges(IRoadGraph::EdgeListT const & outgoingEdges, Edge const & inEdge,

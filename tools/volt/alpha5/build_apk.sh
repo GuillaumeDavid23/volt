@@ -3,6 +3,8 @@
 #
 # Usage : build_apk.sh <dossier de sortie> [x86_64]
 #   Sans argument : APK arm64 pour le S26. Avec x86_64 : APK de la campagne émulateur, même commit.
+#   VOLT_MAPS_BASE_URL=https://volt.hexoria.fr/ : APK de dev qui télécharge cartes et catalogue sur notre serveur
+#   (nom en -voltmaps) ; sans elle, serveurs Organic Maps comme avant.
 # Fait, dans l'ordre : vérifie l'arbre propre, contrôles Volt (tests, ktlint, detekt), natif recompilé de zéro
 # (l'Alpha 5 change du C++ : recherche, routage, drape), APK, release_guard, SHA-256, .so non dépouillée gardée.
 set -euo pipefail
@@ -19,15 +21,19 @@ cd android
   :libs:car:testDebugUnitTest :app:testGoogleDebugUnitTest
 # Natif de zéro (module sdk) : Build ID neuf, symboles exacts.
 rm -rf sdk/.cxx sdk/build/intermediates/cxx
-./gradlew assembleGoogleDebug -P"$ABI" -Pnjobs="${NJOBS:-8}"
+MAPS=()
+SUFFIX=
+if [ -n "${VOLT_MAPS_BASE_URL:-}" ]; then MAPS=(-Pvolt.mapsBaseUrl="$VOLT_MAPS_BASE_URL"); SUFFIX=-voltmaps; fi
+./gradlew assembleGoogleDebug -P"$ABI" -Pnjobs="${NJOBS:-8}" "${MAPS[@]}"
 APK=$(ls -t app/build/outputs/apk/google/debug/*.apk | head -1)
-NAME=VoltNav-ALPHA5-$COMMIT-$ABI.apk
+NAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX.apk
 cp "$APK" "$OUT/$NAME"
 # Contenu réel de l'APK (AGP renomme des fichiers) : bloque avant toute remise.
 python3 "$REPO/tools/volt/apk_assets_check.py" "$OUT/$NAME"
 python3 "$REPO/tools/volt/release_guard.py" --remote verify-apk "$OUT/$NAME"
 case $ABI in arm64) DIR=arm64-v8a ;; x86_64) DIR=x86_64 ;; *) DIR=$ABI ;; esac
 SO=$(find sdk/build/intermediates/cxx sdk/.cxx -path "*/$DIR/liborganicmaps.so" 2>/dev/null | head -1)
-cp "$SO" "$OUT/VoltNav-ALPHA5-$COMMIT-$ABI-liborganicmaps-nonstrippe.so"
-(cd "$OUT" && sha256sum "$NAME" "VoltNav-ALPHA5-$COMMIT-$ABI-liborganicmaps-nonstrippe.so" | tee -a SHA256SUMS)
+SONAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX-liborganicmaps-nonstrippe.so
+cp "$SO" "$OUT/$SONAME"
+(cd "$OUT" && sha256sum "$NAME" "$SONAME" | tee -a SHA256SUMS)
 echo "APK : $OUT/$NAME (commit $COMMIT)"

@@ -72,7 +72,7 @@ DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
 DEFINE_string(reach, "",
               "TSV of access candidates: id, category, dept, kind, rank, confidence, lat, lon[, start_lat, start_lon]. "
-              "Routes from the department's reference point to each candidate and prints one JSON line per "
+              "Routes from the department's reference point (or from the start columns) to each candidate, one JSON line per "
               "candidate. With --reach_compass_m, the optional start columns centre the 4 starts, so that two "
               "destinations of the same site share their starts.");
 DEFINE_string(reach_from,
@@ -701,6 +701,11 @@ int RunReach(Bench & bench)
                 {centre.m_lat, centre.m_lon + dLon},
                 {centre.m_lat - dLat, centre.m_lon},
                 {centre.m_lat, centre.m_lon - dLon}};
+    }
+    else if (f.size() >= 10 && !f[8].empty())
+    {
+      // An explicit start per candidate (e.g. upstream on one carriageway of a motorway).
+      starts.emplace_back(std::stod(f[8]), std::stod(f[9]));
     }
     else
     {

@@ -245,6 +245,31 @@ Le détail est dans `docs/volt/places/ROUTE_ALERTS_DATA.md`. Ce que Maps doit fo
 - **À faire ensuite :** l'A16, l'A1 et l'A26 dans les régions du cloud, comme Places le demande.
 - **Point de conflit à trancher :** l'alerte « dernière borne avant N km » dépend de l'accès dans le bon sens. Tant que ce sens n'est pas établi, l'arrêt est annoncé « accès à confirmer ». Il n'est jamais donné comme accessible.
 
+### 7.1 Accès par sens sur l'A16, l'A1 et l'A26 (mesure du 22/12)
+
+**Méthode.**
+
+- Entrée : les 601 arrêts de Places (`arrets_A16_A1_A26.tsv`).
+- Pour chaque groupe d'arrêts, on prend les deux chaussées d'autoroute à moins de 800 m. Sur chacune, on place un point 2,5 km en amont et un point 2,5 km en aval.
+- Détour aller-retour = L(amont → arrêt) + L(arrêt → aval) − L(amont → aval).
+- Classes de détour : direct (2 min au plus), court (6 min au plus), long (plus de 6 min, souvent l'autre sens ou une sortie éloignée).
+- Calcul : 2 115 trajets sur les cartes 261218.
+- Fichier : `/mnt/project-files/maps-pilot/guidage/acces_par_sens_A16_A1_A26.tsv`, une ligne par arrêt et par chaussée, avec le cap, le détour en m et en s, et le point d'arrivée.
+
+**Résultats par arrêt** (601 arrêts) :
+
+| Situation | Arrêts |
+|---|---|
+| Direct dans un sens, long dans l'autre (aire unilatérale) | 154 |
+| Court dans les deux sens (souvent hors autoroute, par une sortie) | 113 |
+| Long dans les deux sens | 65 |
+| Court dans un sens, long dans l'autre | 49 |
+| Direct ou court dans les deux sens | 30 |
+| Une chaussée non calculée : hors des cartes du cloud, ou point amont ou aval introuvable | 104 |
+| Aucune chaussée à moins de 800 m du centre du groupe | 86 |
+
+**Limites.** C'est un diagnostic routier, pas une vérification sur le terrain. Les positions du flux carburants sont arrondies à environ 100 m. Places rattache les arrêts à une aire à 400 m, et ce rattachement est provisoire. Les seuils de 2 et 6 min ont été posés avant la mesure.
+
 ## 8. Découpage proposé
 
 | Lot | Alpha 5.1 (sans régénération) | Alpha 6 |

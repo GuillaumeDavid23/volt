@@ -37,6 +37,7 @@ object VoltStayDialog {
         val back = when (shown.advice.back) {
             Return.COVERED -> R.string.volt_stay_back_covered
             Return.NEEDS_CHARGE -> R.string.volt_stay_back_charge
+            Return.TO_CHECK -> R.string.volt_stay_back_check
             Return.NONE -> null
         }?.let(ctx::getString)
         return listOfNotNull(ctx.getString(site), leaving, back).joinToString(" · ")

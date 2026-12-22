@@ -48,7 +48,13 @@ object VoltDestinationCharge {
         private set
     private var madeFor: List<Any?>? = null
 
-    /** Before each plan. The route through the chargers must not move the reserve: the trip counts, not its length. */
+    /** The road itself, looked at only while no charging stop is on it. */
+    private var roadFor: List<Any?>? = null
+
+    /**
+     * Before each plan. The route through the chargers must not move the reserve: the trip counts, not its length.
+     * Another variant without stops, or weather that changes what it takes, does.
+     */
     internal fun prepare(context: Context, corridor: RouteCorridor, socPercent: Double) {
         listen()
         val points = Framework.nativeGetRoutePoints()
@@ -57,6 +63,11 @@ object VoltDestinationCharge {
         val finish = TripKey.place(end.mLat, end.mLon)
         val stay = stay(context, finish, end)
         val vehicle = VoltGarage.selected(context) ?: return
+        val bare = points.none { VoltAutoStops.isChargingStop(it) }
+        if (bare || roadFor == null) {
+            val kwh = VoltVehicle.estimator.routeKwh(corridor.segments)
+            roadFor = listOf(corridor.lengthKm.roundToInt(), kwh.roundToInt())
+        }
         val inputs = listOf(
             TripKey.startPlace(start.mLat, start.mLon),
             finish,
@@ -65,6 +76,7 @@ object VoltDestinationCharge {
             vehicle.chargeChoice,
             stay,
             VoltRouteCharging.packDate,
+            roadFor,
         )
         if (inputs == madeFor) return
         madeFor = inputs
@@ -91,10 +103,17 @@ object VoltDestinationCharge {
         return prefs.copy(arrivalMinSocPercent = min(prefs.arrivalMinSocPercent, planned))
     }
 
+    /** Level on arriving the way back counts on, for the destination being driven to; null when it is not covered. */
+    internal fun returnNeedsPercent(): Double? {
+        val end = Framework.nativeGetRoutePoints().lastOrNull() ?: return null
+        return shown?.takeIf { it.finish == TripKey.place(end.mLat, end.mLon) }?.advice?.returnNeedsPercent
+    }
+
     /** The driver said more about the destination on screen. */
     fun set(context: Context, stay: DestinationStay) {
         val finish = shown?.finish ?: return
-        val kept = stays(context).filterNot { it.first == finish }.takeLast(MAX_STAYS - 1) + (finish to stay.encode())
+        val said = "${stay.encode()}|${System.currentTimeMillis()}"
+        val kept = stays(context).filterNot { it.first == finish }.takeLast(MAX_STAYS - 1) + (finish to said)
         prefs(context).edit { putString(KEY, kept.joinToString("\n") { "${it.first}|${it.second}" }) }
         VoltTripPrep.onInputsChanged()
     }
@@ -102,10 +121,16 @@ object VoltDestinationCharge {
     private fun stay(context: Context, finish: String, end: RouteMarkData): DestinationStay {
         val home = VoltPlaceStore.get(context, ShortcutKind.HOME)
         val kind = ShortcutKind.entries.firstOrNull { VoltPlaceStore.get(context, it)?.isAt(end) == true }
-        val said = stays(context).firstOrNull { it.first == finish }?.let { DestinationStay.decode(it.second) }
+        val said = stays(context).firstOrNull { it.first == finish }?.let { decode(it.second) }
             ?: DestinationStay(returnPlanned = home != null && kind != ShortcutKind.HOME)
         val usualKw = kind?.let { VoltUsualCharge.kw(context, it) } ?: return said
         return said.copy(charge = said.charge ?: OnSiteCharge.YES, kw = said.kw ?: usualKw)
+    }
+
+    /** « stay|when »; without a date it was said by an older version, for another visit. */
+    private fun decode(said: String): DestinationStay? {
+        val atMs = said.substringAfter('|', "").toLongOrNull() ?: 0L
+        return DestinationStay.decode(said.substringBefore('|'))?.asOf(System.currentTimeMillis() - atMs)
     }
 
     private fun trip(
@@ -122,7 +147,8 @@ object VoltDestinationCharge {
         val out = percent(estimator.routeKwh(corridor.segments))
         val perKm = out / corridor.lengthKm
         val home = VoltPlaceStore.get(context, ShortcutKind.HOME)
-        val back = if (home == null || home.straightLineKmFrom(start.mLat, start.mLon) <= SAME_START_KM) {
+        val sameRoad = home == null || home.straightLineKmFrom(start.mLat, start.mLon) <= SAME_START_KM
+        val back = if (home == null || sameRoad) {
             percent(estimator.routeKwh(DestinationCharge.reversed(corridor.segments)))
         } else {
             home.straightLineKmFrom(end.mLat, end.mLon) * ROAD_FACTOR * perKm
@@ -139,6 +165,7 @@ object VoltDestinationCharge {
             carAcKw = profile.maxAcKw,
             returnPercent = back,
             toPublicPercent = public?.let { it * ROAD_FACTOR * perKm },
+            returnRough = !sameRoad,
         )
     }
 

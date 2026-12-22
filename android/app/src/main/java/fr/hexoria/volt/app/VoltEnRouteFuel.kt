@@ -84,6 +84,8 @@ object VoltEnRouteFuel {
             generation++
             corridor = null
             search = null
+            // Its station was chosen for the route just left.
+            withdraw()
         }
     }
 
@@ -166,7 +168,7 @@ object VoltEnRouteFuel {
                 val stop = VoltStopAdder.Stop(choice.stop.id, choice.stop.lat, choice.stop.lon) {
                     VoltFuelStops.mark(context, choice)
                 }
-                VoltStopAdder.add(context, listOf(stop)) { failedId -> added(failedId) }
+                VoltStopAdder.add(context, listOf(stop)) { failedId, _ -> added(failedId) }
             } else {
                 Log.i(TAG, "Refuel declined with ${proposal.rangeKm} km left")
                 watch.refused(proposal.rangeKm)

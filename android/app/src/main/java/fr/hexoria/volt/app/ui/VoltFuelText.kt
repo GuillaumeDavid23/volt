@@ -3,16 +3,20 @@ package fr.hexoria.volt.app.ui
 import android.content.Context
 import app.organicmaps.R
 import fr.hexoria.volt.app.VoltNavTrip
+import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.ev.energy.FuelUse
 import fr.hexoria.volt.ev.energy.MissingFigure
 import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
+import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.fuel.FileAge
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.refuel.FuelStop
 import fr.hexoria.volt.ev.refuel.PumpPrice
 import fr.hexoria.volt.ev.refuel.RefuelChoice
+import fr.hexoria.volt.ev.refuel.RefuelPlanner
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -26,7 +30,9 @@ object VoltFuelText {
     fun trip(ctx: Context, outlook: TripEnergyOutlook): String? {
         val fuel = outlook.fuel ?: return null
         val use = ctx.getString(R.string.volt_fuel_trip, number(ctx, fuel.liters), number(ctx, fuel.averageL100km))
-        return listOfNotNull(use, advice(ctx, fuel)).joinToString("\n")
+        val batteryLeftOut = outlook.powertrain == Powertrain.PLUG_IN_HYBRID && outlook.battery == null
+        val hybrid = if (batteryLeftOut) ctx.getString(R.string.volt_fuel_plug_in_all_fuel) else null
+        return listOfNotNull(use, hybrid, advice(ctx, fuel)).joinToString("\n")
     }
 
     /** « Plein à prévoir d'ici 60 km environ », or how far the tank goes; null when the level is unknown. */
@@ -68,7 +74,7 @@ object VoltFuelText {
             ctx.getString(R.string.volt_trip_access_to_confirm).takeIf { stop.accessToConfirm },
             ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { stop.open == null },
             ctx.getString(R.string.volt_fuel_card_pump).takeIf { stop.cardPump24h },
-            ctx.getString(R.string.volt_fuel_brand_unsure).takeIf { stop.brand != null && !stop.brandSure },
+            brand(ctx, stop),
             ctx.getString(R.string.volt_fuel_toll_unknown).takeIf { stop.tollUnknown },
         )
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, stop), km)
@@ -76,13 +82,31 @@ object VoltFuelText {
             .filter { it.isNotEmpty() }.joinToString("\n")
     }
 
-    /** « Plein conseillé : TotalEnergies, Roye dans 42 km · ≈ 6 € d'économie ». */
+    /** A brand read from the map is said as sure as it is. */
+    private fun brand(ctx: Context, stop: FuelStop): String? = when {
+        stop.brand == null || stop.brandTrust == BrandConfidence.HIGH -> null
+        stop.brandSure -> ctx.getString(R.string.volt_fuel_brand_probable)
+        else -> ctx.getString(R.string.volt_fuel_brand_unsure)
+    }
+
+    /** What to tell of a plan that is not known to lead to the destination; null when it does. */
+    fun coverage(ctx: Context, plan: RefuelPlanner.Plan): String? = when (plan.coverage) {
+        RefuelPlanner.Coverage.COMPLETE -> null
+
+        RefuelPlanner.Coverage.INCOMPLETE ->
+            VoltUnknownArea.fuel(ctx) ?: ctx.getString(R.string.volt_fuel_no_station)
+
+        RefuelPlanner.Coverage.UNKNOWN -> ctx.getString(R.string.volt_fuel_tank_unknown)
+    }
+
+    /** « Plein conseillé : TotalEnergies, Roye dans 42 km · ≈ 6 € d'économie · péage éventuel non compris ». */
     fun advised(ctx: Context, choice: RefuelChoice): String {
         val km = ctx.getString(R.string.volt_nav_next_km, choice.stop.kmAhead.roundToInt().coerceAtLeast(1))
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, choice.stop), km)
         return listOfNotNull(
             ctx.getString(R.string.volt_fuel_advised, place),
             saving(ctx, choice),
+            ctx.getString(R.string.volt_fuel_toll_unknown).takeIf { choice.stop.tollUnknown },
             ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { choice.stop.open == null },
         ).joinToString(" · ")
     }

@@ -159,10 +159,18 @@ Connexion : mot de passe de 14 caractères au moins (scrypt), code à usage uniq
   40 signalements par jour et par téléphone.
 - `/testeurs/internal/` n'est jamais joignable de l'extérieur.
 
+- Chaque champ d'une mesure que plusieurs partages peuvent envoyer appartient à un partage, ou à la courte liste `shared` de
+  `consent_levels.json` ; un champ non déclaré n'est ni écrit par le téléphone, ni gardé par le serveur. Vitesse, accélération
+  et altitude relèvent de l'énergie. Toutes les combinaisons sont testées des deux côtés.
+- Les 500 derniers mètres sont masqués partout, borne comprise. Le journal joint à un plantage ne contient ni position, ni
+  donnée d'énergie d'un testeur.
+
 ### Limites connues
 
 - Le masquage des traces ne connaît que Domicile, Travail, le départ et l'arrivée. Un autre lieu privé où l'on passe sans
   s'arrêter n'est pas masqué.
+- Traces et énergie choisies ensemble : la vitesse continue d'être envoyée sur les 500 m masqués. Avec la dernière position
+  visible, elle donne la distance restante le long de la route, donc un indice sur l'arrivée.
 - Le niveau énergie envoie vitesse et altitude. Sans position, une altitude très particulière peut tout de même donner un
   indice ; c'est à dire au juriste.
 - Le journal joint à un plantage est filtré, mais reste du texte libre.

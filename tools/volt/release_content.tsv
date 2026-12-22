@@ -7,8 +7,8 @@
 drules_*.bin	*	compiled from data/styles (Organic Maps source code)	Apache-2.0	-
 symbols/*	*	compiled from data/styles (Organic Maps source code)	Apache-2.0	-
 vulkan_shaders/shaders_pack.spv	*	compiled from libs/shaders (Organic Maps source code)	Apache-2.0	-
-World.mwm	6ba56bf791c714e1d60aa2418740091eeab329c7c92f4d404d99824f5603e7e7	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-17	ODbL-1.0	ODbL
-WorldCoasts.mwm	82604df8dd973fcfcd71123de03130df19bca461f5362d9fe7ff8c008a2b28e0	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-17	ODbL-1.0	ODbL
+World.mwm	57d523965f088ff75fe4283b9f06f08a63abacafcce64d2b2a2068cb86b693fa	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-17	ODbL-1.0	ODbL
+WorldCoasts.mwm	e40352307f35c75830d3e94a1fec27b7121217b80b6aeb6b039b957603b8adbe	VoltNav, tools/volt/maps_pipeline/build_world_fr.sh, OpenStreetMap France 2026-12-17	ODbL-1.0	ODbL
 packed_polygons.bin	87effb82b6bfdec24a282881d18f3ed45f33a19a604585637430e7083b12fa24	VoltNav, generator_tool --generate_packed_borders on data/borders, France (89 regions)	ODbL-1.0	ODbL
 icudt78l.dat	*	ICU data, Unicode Inc.	Unicode-3.0	ICU
 volt/irve_stations.pack	*	tools/volt/irve_pack.py, transport.data.gouv.fr	Licence Ouverte 2.0	-

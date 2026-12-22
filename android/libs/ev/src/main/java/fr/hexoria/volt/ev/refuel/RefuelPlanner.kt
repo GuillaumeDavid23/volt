@@ -32,10 +32,20 @@ object RefuelPlanner {
 
     /**
      * @param stops in the order of the route, [FuelStop.kmAhead] from the departure.
-     * @param complete false when the last known station does not lead to the destination: the driver is told, and no
-     * stop is made up.
+     * @param coverage whether they lead to the destination: the driver is told when not, and no stop is made up.
      */
-    data class Plan(val stops: List<PlannedRefuel>, val complete: Boolean)
+    data class Plan(val stops: List<PlannedRefuel>, val coverage: Coverage)
+
+    enum class Coverage {
+        /** Down to the destination, with the reserve. */
+        COMPLETE,
+
+        /** The last known station does not lead there. */
+        INCOMPLETE,
+
+        /** The size of the tank is unknown: nothing tells how far the first stop leads. */
+        UNKNOWN,
+    }
 
     /**
      * @param r its litres are those of a first stop; without a volume of the driver's own, each stop fills the tank.
@@ -54,17 +64,20 @@ object RefuelPlanner {
         val leg = Leg(stops, tripKm + tank.reserveKm, tank, 0.0, r.rangeKm)
         while (!leg.reachesEnd && planned.size < MAX_STOPS) {
             val window = leg.window().map { it.copy(kmAhead = it.kmAhead - leg.at) }
-            val request = r.copy(rangeKm = leg.range, liters = leg.liters(window, r))
+            val request = r.copy(rangeKm = leg.range, tank = leg.tankNow(r.l100km))
             val ranked = RefuelAdvisor.rank(window, request)
             val best =
-                ranked.firstOrNull { it.stop.id in chosen } ?: ranked.firstOrNull() ?: return Plan(planned, false)
+                ranked.firstOrNull { it.stop.id in chosen } ?: ranked.firstOrNull()
+                    ?: return Plan(planned, Coverage.INCOMPLETE)
             planned += PlannedRefuel(best.movedBy(leg.at), leg.at, window, request)
-            val full = tank.fullRangeKm ?: return Plan(planned, true)
+            val full = tank.fullRangeKm ?: return Plan(planned, Coverage.UNKNOWN)
             val filled = if (r.prefs.liters == null) full else best.liters / r.l100km * PER_100_KM
-            leg.range = min(full, leg.range - best.stop.kmAhead + filled)
+            // Half of the detour empties the tank before the pump, the other half after it.
+            val branch = best.stop.detourKm / 2
+            leg.range = min(full, leg.range - best.stop.kmAhead - branch + filled) - branch
             leg.at += best.stop.kmAhead
         }
-        return Plan(planned, leg.reachesEnd)
+        return Plan(planned, if (leg.reachesEnd) Coverage.COMPLETE else Coverage.INCOMPLETE)
     }
 
     /** The way from [at], with [range] in the tank. */
@@ -96,11 +109,8 @@ object RefuelPlanner {
                 .ifEmpty { upTo(at + range) }
         }
 
-        fun liters(window: List<FuelStop>, r: RefuelAdvisor.Request): Double {
-            if (full == null || r.prefs.liters != null || window.isEmpty()) return r.liters
-            val left = range - window.sumOf { it.kmAhead } / window.size
-            return (full - left).coerceAtLeast(0.0) * r.l100km / PER_100_KM
-        }
+        fun tankNow(l100km: Double): RefuelAdvisor.TankNow? =
+            full?.let { RefuelAdvisor.TankNow(it * l100km / PER_100_KM, range * l100km / PER_100_KM) }
 
         private fun upTo(km: Double) = stops.filter { it.kmAhead > at && it.kmAhead + it.detourKm / 2 <= km }
     }

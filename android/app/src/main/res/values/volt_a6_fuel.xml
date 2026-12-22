@@ -29,6 +29,9 @@
   <string name="volt_fuel_toll_unknown">any toll not included</string>
   <string name="volt_fuel_card_pump">card pump 24/7</string>
   <string name="volt_fuel_brand_unsure">brand to confirm</string>
+  <string name="volt_fuel_brand_probable">probable brand</string>
+  <string name="volt_fuel_plug_in_all_fuel">Counted on fuel alone: the battery is not taken into account</string>
+  <string name="volt_fuel_tank_unknown">Tank size unknown: what comes after this stop is not checked. Add it in your garage.</string>
   <string name="volt_fuel_supermarkets">Prefer supermarket stations</string>
   <string name="volt_fuel_hours_unknown">opening hours unknown</string>
   <string name="volt_fuel_no_station">No known station leads to the destination with a reserve. Fill up before leaving.</string>

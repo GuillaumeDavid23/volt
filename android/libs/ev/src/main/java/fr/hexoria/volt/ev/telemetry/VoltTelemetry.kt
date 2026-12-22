@@ -271,12 +271,16 @@ object VoltTelemetry {
             record["type"] = p.type
             record["f"] = clean
             q.append(Json.write(record))
-            if (p.type != TelemetryTypes.CRASH) breadcrumbs.add(p.timeMs, p.type, summary(clean))
+            if (p.type != TelemetryTypes.CRASH) breadcrumbs.add(p.timeMs, p.type, summary(told(p.type, clean)))
         } catch (e: RuntimeException) {
             // A caller's odd value must never take the app down.
             rejected.incrementAndGet()
         }
     }
+
+    /** The journal leaves with a crash, under the technical level: of a tester it holds only what that level covers. */
+    private fun told(type: String, clean: Map<String, Any?>): Map<String, Any?> =
+        if (consent.levels == null) clean else ConsentLevels.keep(type, clean, setOf(ConsentLevel.TECH)).orEmpty()
 
     private fun summary(fields: Map<String, Any?>): String =
         fields.entries.take(SUMMARY_FIELDS).joinToString(" ") { "${it.key}=${it.value}" }

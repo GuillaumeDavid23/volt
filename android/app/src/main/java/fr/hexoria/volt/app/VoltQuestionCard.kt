@@ -1,9 +1,11 @@
 package fr.hexoria.volt.app
 
+import android.os.SystemClock
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -74,17 +76,29 @@ object VoltQuestionCard {
         val answer = choice.answer
         if (answer != null) {
             DriverQuestions.board.answer(id, answer)
-        } else if (!isMoving(activity)) {
+        } else if (isStopped(activity)) {
             VoltBatteryUi.askManualLevel(activity) {
                 VoltVehicle.freshBattery()?.let { DriverQuestions.board.answer(id, DriverAnswer.Level(it.socPercent)) }
             }
+        } else {
+            // Never a silent tap: the question stays and says why the form waits.
+            Toast.makeText(activity, R.string.volt_ask_level_when_stopped, Toast.LENGTH_LONG).show()
         }
     }
 
-    private fun isMoving(activity: AppCompatActivity): Boolean {
-        val location = MwmApplication.from(activity).locationHelper.savedLocation ?: return false
-        return location.hasSpeed() && location.speed >= MOVING_MPS
+    /**
+     * The typed level waits for a stop: a recent fix must report a low speed. A recent fix without speed cannot
+     * confirm a stop; no recent fix at all means the phone is not following the car (parked indoors), so the form
+     * opens.
+     */
+    private fun isStopped(activity: AppCompatActivity): Boolean {
+        val location = MwmApplication.from(activity).locationHelper.savedLocation ?: return true
+        val ageMs = (SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / NANOS_PER_MS
+        if (ageMs > RECENT_FIX_MS) return true
+        return location.hasSpeed() && location.speed < MOVING_MPS
     }
 
     private const val MOVING_MPS = 2f
+    private const val RECENT_FIX_MS = 30_000L
+    private const val NANOS_PER_MS = 1_000_000L
 }

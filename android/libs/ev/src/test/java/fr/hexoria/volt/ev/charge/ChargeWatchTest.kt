@@ -71,6 +71,17 @@ class ChargeWatchTest {
     }
 
     @Test
+    fun aDropBetweenTheSheetAndTheFirstEstimateWasNeverAccepted() {
+        fun first(planned: Double?): List<Verdict> {
+            val w = ChargeWatch(15.0, 10.0) { planned }
+            return (0..200).map { w.update(ArrivalNow(it * 1000L, 60 - it * 0.025, 12.0, 8.0), 40.0) }.distinct()
+        }
+        assertEquals(listOf(Verdict.SEARCH, Verdict.PROPOSE), first(19.0))
+        assertEquals("shown short before leaving", listOf(Verdict.NOTHING), first(13.0))
+        assertEquals("nothing was shown", listOf(Verdict.NOTHING), first(null))
+    }
+
+    @Test
     fun aRecoveredArrivalWithdrawsTheProposal() {
         drive(300, 19.0)
         drive(150, 13.0)

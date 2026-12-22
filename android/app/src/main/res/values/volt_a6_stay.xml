@@ -9,6 +9,7 @@
   <string name="volt_stay_leaving">about %1$d %% when you leave</string>
   <string name="volt_stay_back_covered">enough energy for the way back</string>
   <string name="volt_stay_back_charge">charge to plan on the way back</string>
+  <string name="volt_stay_back_check">way back to check</string>
   <string name="volt_stay_return">I drive back afterwards</string>
   <string name="volt_stay_hours">Time on site (hours, optional)</string>
   <string name="volt_stay_kw">Charging power (kW, optional)</string>

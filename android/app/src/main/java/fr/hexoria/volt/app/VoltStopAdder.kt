@@ -21,6 +21,7 @@ internal object VoltStopAdder {
     class Stop(val id: String, val lat: Double, val lon: Double, val mark: () -> MapObject)
 
     private var waiting: List<Stop> = emptyList()
+    private var asked = 0
     private var sinceMs = 0L
     private var onDone: (failedId: String?) -> Unit = {}
 
@@ -30,6 +31,7 @@ internal object VoltStopAdder {
     fun add(context: Context, stops: List<Stop>, onDone: (failedId: String?) -> Unit) {
         if (busy || stops.isEmpty()) return
         waiting = stops
+        asked = stops.size
         this.onDone = onDone
         DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
         addNext(context)
@@ -75,9 +77,15 @@ internal object VoltStopAdder {
     }
 
     private fun done(context: Context, failedId: String?) {
+        val added = asked - waiting.size
         waiting = emptyList()
-        if (failedId != null) Log.w(TAG, "Stop not added: the present route goes on")
-        val text = if (failedId == null) R.string.volt_a6_stop_added else R.string.volt_a6_stop_not_added
+        if (failedId != null) Log.w(TAG, "Stop not added after $added of $asked: the present route goes on")
+        // A partial result is said as such: the stops already added stay, and the arrival shown is recomputed on them.
+        val text = when {
+            failedId == null -> context.getString(R.string.volt_a6_stop_added)
+            added > 0 -> context.getString(R.string.volt_a6_stops_partly_added, added, asked)
+            else -> context.getString(R.string.volt_a6_stop_not_added)
+        }
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
         DriverQuestions.board.tell(if (failedId == null) DriverNotice.STOP_ADDED else DriverNotice.STOP_NOT_ADDED)
         onDone(failedId)

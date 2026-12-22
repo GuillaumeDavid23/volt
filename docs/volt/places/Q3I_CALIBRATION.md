@@ -1,0 +1,77 @@
+# q3i : confiance des entrées topologiques recalibrée sur C6 + C7 (22/12/2026, part Places)
+
+Corpus 7 mesuré et clos par Maps (e78ea36e), désormais corpus de développement. Toute règle issue d'ici sera jugée
+sur un corpus 8 inédit. q3g et q3h ne changent pas. Seuil de la règle R : 0,8, inchangé.
+
+Scripts : `bench/q3i_features.py` (variables par entrée), `bench/q3i_add_bdtopo.py` (route BD TOPO la plus proche,
+WFS IGN), `bench/q3i_analyse.py` (validation croisée par département). Données :
+`/mnt/project-files/places/destinations/q3i-places/` (`feat_all.tsv`, `calib_q3i.json`).
+
+## 1. Données
+
+Entrées topologiques OSM (`bench/topo_entrances.py`) des sites C6 qui ont un extrait OSM dans le cloud (12 dép.)
+et des 400 sites C7 (11 dép.) : 1 044 entrées, dont **710 sur 163 sites qui ont une entrée client relevée**
+(252 parkings), 234 justes à 30 m. 23 départements. Un parking compte pour **une** observation : chaque entrée est
+pondérée par 1 / (nombre d'entrées du parking).
+
+## 2. Confirmation BD TOPO : non discriminante (résultat négatif)
+
+Les 710 entrées étiquetées ont toutes une route BD TOPO à moins de 15 m (706 « Libre », 3 « ayants droit », 1
+« physiquement impossible »). C'est attendu : une entrée topologique est par construction une jonction avec une
+voie publique, que BD TOPO contient aussi. **La condition ne sépare rien** ; elle est écartée comme confirmation
+d'une confiance à 0,9 (réserve de Maps confirmée).
+
+## 3. Calibration en validation croisée (un département retiré à la fois)
+
+| Modèle | AUC | Brier |
+|---|---|---|
+| Règle D : exclusions (route publique traversée entre pin et entrée, sortie seule, restriction), puis tranche de distance au pin | 0,736 | 0,184 |
+| Logistique légère (tranches de distance, route traversée, restriction, sortie seule, nombre d'entrées, surface, pin dans le parking) | 0,827 | 0,146 |
+
+Taux observés par tranche de confiance prédite (effectif d'entrées ; parkings équivalents) :
+
+| Prédit | Règle D | Logistique |
+|---|---|---|
+| 0-0,2 | 0,17 (451 ; 145) | 0,08 (365 ; 117) |
+| 0,2-0,4 | 0,80 (29 ; 12) | 0,42 (146 ; 54) |
+| 0,4-0,6 | 0,30 (102 ; 39) | 0,28 (47 ; 15) |
+| 0,6-0,7 | — | 1,00 (10 ; 7) |
+| 0,7-0,8 | 0,78 (128 ; 56) | 0,79 (122 ; 52) |
+| 0,8-0,9 | — | 0,70 (20 ; 8) : **surestimé** |
+
+Coefficients (modèle complet, lisibles) : entrée à moins de 50 m du pin +1,65 ; à 100 m ou plus −1,47 ; route publique
+traversée −1,43 ; restriction −0,39 ; sortie seule −0,21 ; le reste faible. Cohérent avec Maps (AUC 0,78 sur C1-C6).
+
+## 4. Ce qui compte : le gain sur le pin, pas la justesse de l'entrée
+
+Sur les 280 sites avec entrée client relevée, le pin est déjà juste 153 fois. Choisir la meilleure entrée au-dessus
+d'un seuil :
+
+| Seuil | Sites changés | Entrée juste | Gains (pin faux → juste) | Pertes (pin juste → faux) | Net |
+|---|---|---|---|---|---|
+| D 0,7 | 71 | 55 (0,66-0,86) | 16 | 11 | +5 |
+| D 0,8 | 0 | — | 0 | 0 | 0 |
+| Logistique 0,7 | 72 | 55 | 15 | 10 | +5 |
+| Logistique 0,8 | 13 | 9 | 2 | 3 | **−1** |
+
+Même juste à 77 %, une entrée remplace souvent un pin **déjà bon** : l'essentiel des changements ne gagne rien et
+une perte sur trois environ fait reculer. Au seuil 0,8, aucune variante ne donne de gain net. Conclusion : la
+confiance d'une entrée n'est pas le bon objet. Pour q3i, il faut estimer **la probabilité de gain** : probabilité
+que l'entrée soit juste **et** que le pin soit faux. Cela demande des variables qui prédisent l'échec du pin
+(pin hors de tout parking, pin sur un bâtiment éloigné de toute voie, pin de source unique, catégorie grande
+surface ou borne en parking privé), et pas seulement la qualité de l'entrée.
+
+## 5. Recommandation pour q3i (à juger sur corpus 8)
+
+1. Exclusions explicables gardées : route publique traversée, sortie seule, restriction.
+2. Score de **gain** (entrée juste et pin faux), même validation croisée par département, un parking = une
+   observation, précision sélective par site, pertes comptées à part. R ne déplace le pin que si ce score dépasse
+   0,8.
+3. BD TOPO écarté comme confirmation ; ortho relevée = seule confirmation forte aujourd'hui.
+4. Rien n'est activé ; aucun seuil n'est baissé.
+
+## 6. Limites
+
+- 163 sites, 252 parkings : intervalles larges (par exemple 0,70 observé en 0,8-0,9 sur 8 parkings équivalents).
+- Critère géométrique 30 m ; le critère fonctionnel de Maps peut différer.
+- Les 7 départements C6 du lot national n'ont plus d'extrait OSM dans le cloud.

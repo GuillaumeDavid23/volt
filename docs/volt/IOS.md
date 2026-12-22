@@ -35,8 +35,8 @@ Bornes IRVE, tarifs, péages, catalogue de véhicules et garage : lus par le mê
 
 Pas encore partagés (`jvm-only.txt`) : boucle OBD2 et ses verrous (threads), file de télémétrie, trafic, voix Natural,
 mises à jour privées (inutiles sur iPhone : TestFlight s'en charge). La signature du catalogue (Ed25519) sera vérifiée par
-CryptoKit. La règle « pas de couche OSM sans son cœur » est encore dans l'app Android (`VoltPlacesStore`) : à descendre
-dans le code commun avant d'installer des packs sur iPhone.
+CryptoKit. La règle « pas de couche OSM sans son cœur » est commune (`PackLayers`) ; l'app iPhone doit
+encore lire `build`, `version` et `source_date` des packs et l'appeler avant d'en installer.
 
 Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle le module depuis un seul thread.
 

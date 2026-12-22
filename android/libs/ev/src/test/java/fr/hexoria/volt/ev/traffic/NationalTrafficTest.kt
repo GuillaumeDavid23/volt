@@ -84,6 +84,20 @@ class NationalTrafficTest {
     }
 
     @Test
+    fun directionComparedWithTheRouteHeading() {
+        val north = listOf(GeoPoint(50.0, 1.8), GeoPoint(50.1, 1.8))
+        fun way(direction: String): Boolean? {
+            val text = header + line("e", points = "50.05000,1.80010").replace("northBound", direction)
+            return RoadEventsAlongRoute(north).find(NationalTrafficFile.parse(text).events).single().sameWay
+        }
+        assertEquals(true, way("northBound"))
+        assertEquals(false, way("southBound"))
+        assertEquals(null, way("eastBound"))
+        assertEquals(true, way("bothWays"))
+        assertEquals(null, way("positive"))
+    }
+
+    @Test
     fun attributionNamesProducer() {
         val e = NationalTrafficFile.parse(header + line("a")).events.single()
         assertEquals("Information fournie par DIR Nord · 19:42", RoadEventRules.attribution(e, "19:42"))

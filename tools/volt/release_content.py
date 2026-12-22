@@ -7,7 +7,9 @@ The same rules for the two systems, on the built package and not on the sources:
   1. Origin and licence: every binary file is in release_content.tsv, with its sha256 when it is a fixed file. This
      refuses the files that the Organic Maps team makes (World, WorldCoasts, packed_polygons) and those without licence.
   2. Network: no code names a map, terrain or settings server of the Organic Maps team.
-  3. Credits: copyright.html is there, with OpenStreetMap, Organic Maps (Apache-2.0), the altitudes (IGN, Copernicus) and each file that asks for it.
+  3. Credits: copyright.html is there, with OpenStreetMap, Organic Maps (Apache-2.0), the altitudes (IGN, Copernicus)
+     and each file that asks for it.
+  4. Catalogue: countries.json describes the bundled world maps, and twm_grid.json offers no Organic Maps terrain.
 Links to the sites of OpenStreetMap and Organic Maps are credits and are kept. An address built at run time or a
 framework calling home is not seen here: only a network capture shows it. Exit 1 on a refusal. Python 3.9+.
 """
@@ -29,7 +31,9 @@ BINARY = (".mwm", ".twm", ".bin", ".dat", ".pack", ".sqlite", ".db", ".spv", ".o
 MACH_O = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 IOS_ROOT = re.compile(r"^(?:Payload/)?[^/]+\.app/")
 IOS_PART = re.compile(r"^(.*?\.(?:framework|appex|bundle))/")
-CREDITS = (b"https://www.openstreetmap.org/", b"ODbL", b"Organic Maps", b"Apache License", b"BD ALTI", b"Copernicus WorldDEM-30")
+CREDITS = (b"https://www.openstreetmap.org/", b"ODbL", b"Organic Maps", b"Apache License", b"BD ALTI",
+           b"Copernicus WorldDEM-30")
+WORLD = ("World", "WorldCoasts")
 
 
 class Folder:
@@ -65,6 +69,20 @@ def code(name, content):
     return name.endswith((".dex", ".so")) or content[:4] in MACH_O
 
 
+def catalogue(package, files):
+    """What the lists of maps and of terrain promise that this package does not hold."""
+    wrong = []
+    if "twm_grid.json" in files and json.loads(package.read(files["twm_grid.json"])).get("blocks"):
+        wrong.append("twm_grid.json offers the terrain of Organic Maps")
+    if "countries.json" in files:
+        top = {c["id"]: c.get("s") for c in json.loads(package.read(files["countries.json"]))["g"]}
+        for world in WORLD:
+            name = files.get(world + ".mwm")
+            if name and top.get(world) != len(package.read(name)):
+                wrong.append("countries.json describes another %s.mwm" % world)
+    return wrong
+
+
 def problems(package, allowed=None):
     """What must not leave in an open package: a zipfile.ZipFile or a Folder."""
     allowed, names = origins() if allowed is None else allowed, package.namelist()
@@ -88,6 +106,7 @@ def problems(package, allowed=None):
         elif "*" not in sums and hashlib.sha256(package.read(binaries[path])).hexdigest() not in sums:
             wrong.append("%s: not the file recorded in %s" % (path, LIST.name))
         credits.update(r[2] for r in rows if r[2] != "-")
+    wrong += catalogue(package, files)
     for name in names:
         if name.startswith("BUNDLE-METADATA/"):
             continue  # symbols for Google, not in the phone

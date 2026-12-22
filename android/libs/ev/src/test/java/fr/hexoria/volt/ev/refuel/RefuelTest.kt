@@ -153,6 +153,19 @@ class RefuelTest {
     }
 
     @Test
+    fun `supermarkets are preferred when sure and near enough`() {
+        val same = cheap.copy(prices = price(1.90), brand = "Super", detourS = 120.0, supermarket = true)
+        val few = request.copy(liters = 20.0)
+        fun choose(s: FuelStop, on: Boolean) =
+            RefuelAdvisor.choose(listOf(onRoad, s), few.copy(prefs = RefuelPrefs(supermarkets = on)))!!.stop.id
+        assertEquals("road", choose(same, false))
+        assertEquals("cheap", choose(same, true))
+        assertEquals("road", choose(same.copy(supermarket = null), true))
+        assertEquals("a doubtful brand is no reason", "road", choose(same.copy(brandSure = false), true))
+        assertEquals("no long detour for it", "road", choose(same.copy(detourKm = 10.0, detourS = 900.0), true))
+    }
+
+    @Test
     fun `a closed station is never proposed and unknown hours are not closed`() {
         val closed = cheap.copy(open = false)
         assertEquals(listOf("road"), RefuelAdvisor.rank(listOf(onRoad, closed), request).map { it.stop.id })

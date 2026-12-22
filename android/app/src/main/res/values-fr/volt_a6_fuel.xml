@@ -27,6 +27,9 @@
   <string name="volt_fuel_detour_km">détour %1$s, %2$d km</string>
   <string name="volt_fuel_saving">≈ %1$d € d’économie sur %2$d l, détour payé</string>
   <string name="volt_fuel_toll_unknown">péage éventuel non compris</string>
+  <string name="volt_fuel_card_pump">automate 24 h/24</string>
+  <string name="volt_fuel_brand_unsure">enseigne à confirmer</string>
+  <string name="volt_fuel_supermarkets">Privilégier les stations de supermarché</string>
   <string name="volt_fuel_hours_unknown">horaires inconnus</string>
   <string name="volt_fuel_no_station">Aucune station connue ne permet d’arriver avec une réserve. Faites le plein avant de partir.</string>
   <string name="volt_fuel_file">Fichier des prix du %1$s · %2$s</string>

@@ -12,6 +12,9 @@ data class VersionChoice(val choice: CatalogChoice, val exactYear: Boolean)
  */
 class VehicleChooser(catalog: VehicleCatalog, private val currentYear: Int) {
     private class Car(val make: String, val model: String, val powertrain: Powertrain, val choice: CatalogChoice) {
+        // Kept: each step compares it with every model of the make, and normalising is the slow part.
+        val modelKey = modelKey(model)
+
         fun yearsFrom(year: Int): Int? = when (choice) {
             is CatalogChoice.Open -> choice.entry.yearsFrom(year)
             is CatalogChoice.Curated -> known(choice.profile)?.years?.let { maxOf(it.first - year, year - it.last, 0) }
@@ -31,7 +34,7 @@ class VehicleChooser(catalog: VehicleCatalog, private val currentYear: Int) {
 
     val makes: List<String> = byMake.values.map(::makeLabel).sortedBy(VehicleCatalog::normalize)
 
-    fun models(make: String): List<String> = of(make).groupBy { modelKey(it.model) }.values
+    fun models(make: String): List<String> = of(make).groupBy { it.modelKey }.values
         .map { same -> same.last().model }.sortedBy(VehicleCatalog::normalize)
 
     /** Newest first, from the first year a source lists it to this year: the gaps between sources are filled. */
@@ -58,7 +61,7 @@ class VehicleChooser(catalog: VehicleCatalog, private val currentYear: Int) {
 
     private fun of(make: String) = byMake[VehicleCatalog.normalize(make)].orEmpty()
 
-    private fun of(make: String, model: String) = of(make).filter { modelKey(it.model) == modelKey(model) }
+    private fun of(make: String, model: String) = modelKey(model).let { key -> of(make).filter { it.modelKey == key } }
 
     private fun makeLabel(same: List<Car>) = same.first().make
 

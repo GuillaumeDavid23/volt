@@ -8,7 +8,9 @@ import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.convert
+import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.pointed
 import kotlinx.cinterop.ptr
@@ -33,6 +35,11 @@ import platform.posix.readdir
 import platform.posix.remove
 import platform.posix.rename
 import platform.posix.stat
+import platform.posix.timeval
+import platform.posix.utimes
+
+/** The name of this field of stat differs between Linux and Apple. */
+internal expect fun modifiedMs(path: String): Long
 
 class File(path: String) : Comparable<File> {
     constructor(parent: File?, child: String) : this(if (parent == null) child else "${parent.path}/$child")
@@ -57,6 +64,17 @@ class File(path: String) : Comparable<File> {
     fun exists(): Boolean = mode() != null
 
     fun length(): Long = memScoped { alloc<stat>().let { if (stat(path, it.ptr) == 0) it.st_size.convert() else 0L } }
+
+    fun lastModified(): Long = modifiedMs(path)
+
+    fun setLastModified(ms: Long): Boolean = memScoped {
+        val times = allocArray<timeval>(2)
+        for (i in 0..1) {
+            times[i].tv_sec = (ms / 1000).convert()
+            times[i].tv_usec = (ms % 1000 * 1000).convert()
+        }
+        utimes(path, times) == 0
+    }
 
     private fun mode(): Int? = memScoped {
         alloc<stat>().let { if (stat(path, it.ptr) == 0) it.st_mode.toInt() and S_IFMT.toInt() else null }

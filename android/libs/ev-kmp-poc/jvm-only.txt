@@ -15,6 +15,7 @@ fr/hexoria/volt/ev/telemetry/CrashSendOutcome.kt
 fr/hexoria/volt/ev/telemetry/PersistentQueue.kt
 fr/hexoria/volt/ev/telemetry/TelemetryUploader.kt
 fr/hexoria/volt/ev/telemetry/VoltTelemetry.kt
+fr/hexoria/volt/ev/testers/TesterClient.kt
 fr/hexoria/volt/ev/traffic/Datex2Parser.kt
 fr/hexoria/volt/ev/traffic/TrafficCache.kt
 fr/hexoria/volt/ev/traffic/TrafficModel.kt

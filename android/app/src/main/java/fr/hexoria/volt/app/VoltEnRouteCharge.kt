@@ -205,6 +205,7 @@ object VoltEnRouteCharge {
             } else {
                 Log.i(TAG, "Charge proposal declined at ${proposal.arrivalWithoutPercent}")
                 watch?.refused(proposal.arrivalWithoutPercent)
+                spokenNeed = ChargeNeed.NONE // asked again only when clearly worse: worth a word then
                 voice.clear()
             }
         }

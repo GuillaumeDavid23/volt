@@ -7,7 +7,7 @@ import org.junit.Test
 
 class LearnedFuelTest {
     @Test
-    fun `nothing changes before enough confirmed distance, then slowly`() {
+    fun `nothing changes before enough confirmed distance then slowly`() {
         val one = LearnedFuel().plus(FuelSample(80.0, 6.0, 5.0))
         assertEquals(1.0, one.effectiveFactor, 0.0)
         val some = one.plus(FuelSample(120.0, 9.6, 8.0))
@@ -17,7 +17,7 @@ class LearnedFuelTest {
     }
 
     @Test
-    fun `one odd refuel does not move it, a mistyped one is refused`() {
+    fun `one odd refuel does not move it a mistyped one is refused`() {
         val steady = (1..6).fold(LearnedFuel()) { l, _ -> l.plus(FuelSample(300.0, 18.0, 18.0)) }
         assertEquals(1.0, steady.plus(FuelSample(300.0, 27.0, 18.0)).effectiveFactor, 1e-9)
         assertSame(steady, steady.plus(FuelSample(300.0, 60.0, 18.0)))

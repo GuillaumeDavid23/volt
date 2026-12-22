@@ -174,7 +174,10 @@ class FuelModel internal constructor(
         private const val MOTORWAY_KMH = 130.0
 
         private const val WARM_C = 25.0
-        private const val WARM_UP_KM = 5.2
+
+        /** Distance over which a cold engine warms up. */
+        const val WARM_UP_KM = 5.2
+
         private const val COLD_START_LITERS = 0.05
         private const val COLD_START_PER_C = 0.0033
 

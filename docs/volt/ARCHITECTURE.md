@@ -201,4 +201,4 @@ Finition Alpha 4.5.1, guidage : les quatre `map_buttons_layout_navigation.xml` (
 
 - Altitudes des itinéraires voiture (19/12/2026) : `libs/map/routing_manager.cpp` (`SetRouterImpl`) charge les altitudes pour la voiture aussi, pour le modèle d'énergie (`routing::volt::GetRouteEnergyProfile`). Les poids voiture n'en dépendent pas (`GetCarClimbPenalty` = 1). Constat et mesures : [reviews/TERRAIN_ENERGIE_19DEC.md](reviews/TERRAIN_ENERGIE_19DEC.md).
 
-- iPhone (22/12/2026, `IOS.md`) : `xcode/common.xcconfig` (en-têtes SQLite) et `xcode/search/search.xcodeproj` (sources `libs/search/volt` et `3party/sqlite`), workflow `volt-ios.yaml`, module `android/libs/ev-kmp-poc`.
+- iPhone (22/12/2026, `IOS.md`) : `xcode/common.xcconfig` (en-têtes SQLite) et `xcode/search/search.xcodeproj` (sources `libs/search/volt` et `3party/sqlite`), `iphone/CoreApi` (`MWMPlacesPacks`), `MapsAppDelegate.mm` (chargement des packs), identité (`Maps.xcodeproj`, `OMaps.xcscheme`, `OMaps.plist`, `OMaps-*.entitlements`, icônes et `logo.imageset`), workflow `volt-ios.yaml`, module `android/libs/ev-kmp-poc`.

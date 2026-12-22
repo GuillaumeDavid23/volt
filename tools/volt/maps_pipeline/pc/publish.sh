@@ -28,7 +28,8 @@ SSH=(ssh -p "$PORT" -o BatchMode=yes -o IdentitiesOnly=yes -i "${VPS_SSH_KEY:-$B
      -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=${VPS_KNOWN_HOSTS:-$BASE/secrets/known_hosts}")
 LOG=$BASE/night/publish.log
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
-sign() { "$HERE/pc/data_key.sh" sign "$1" "$KEYNAME" | tee -a "$LOG"; }
+# data_key.sh works under umask 077: a signature is public, make it readable (rsync, the container, the VPS).
+sign() { "$HERE/pc/data_key.sh" sign "$1" "$KEYNAME" | tee -a "$LOG"; chmod 644 "$1.sig"; }
 verify() { openssl pkeyutl -verify -pubin -inkey "$PUB" -rawin -in "$1" -sigfile "$1.sig" > /dev/null; }
 up() { rsync -a --partial -e "${SSH[*]}" "$@"; }
 dirs() {  # create directories on the VPS by sending an empty tree (rrsync allows no remote mkdir)
@@ -64,7 +65,7 @@ case "${1:-}" in
     sign "$t/manifest.json"
     # The staging tree belongs to the container user: place the signature through Docker.
     docker run --rm -v "$t":/t:ro -v "$st":/s mirror.gcr.io/library/busybox:latest \
-      sh -c "cmp /t/manifest.json /s/manifest.json && cp /t/manifest.json.sig /s/ && chown 990:990 /s/manifest.json.sig"
+      sh -c "cmp /t/manifest.json /s/manifest.json && cp /t/manifest.json.sig /s/ && chown 990:990 /s/manifest.json.sig && chmod 644 /s/manifest.json.sig"
     # Same check as the VPS, before anything leaves the PC.
     python3 -c "import sys; sys.path.insert(0, '$HERE/vps'); from voltmaps_vps import verify_release as v
 p = v('$st', '$PUB'); print('\n'.join(p)); sys.exit(1 if p else 0)" || { log "maps $v: signature check failed"; exit 4; }

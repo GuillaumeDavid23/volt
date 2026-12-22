@@ -80,7 +80,8 @@ class ConsentLevelsTest {
         VoltTelemetry.stop()
         val journal = (records(q).single { it["type"] == "crash" }["f"] as Map<*, *>)["breadcrumbs"] as String
         assertTrue("gps" in journal && "energy_sample" in journal)
-        listOf("49.12", "2.45", "20.5", "57").forEach { assertFalse(it, it in journal) }
+        // With the field name: the time of each line, in milliseconds, holds any two digits.
+        listOf("lat=", "lon=", "speed_mps=", "soc_pct=", "49.123").forEach { assertFalse(it, it in journal) }
     }
 
     @Test

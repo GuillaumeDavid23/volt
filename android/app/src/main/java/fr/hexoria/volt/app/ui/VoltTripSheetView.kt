@@ -71,6 +71,8 @@ object VoltTripSheetView {
         val topUp: TopUpChoice? = null,
         /** The driver's reserve at the destination, the one [topUp] is about. */
         val reservePercent: Double = PlannerPreferences().arrivalMinSocPercent,
+        /** The charge at the destination and the way back; null without anything to say. */
+        val stay: String? = null,
     )
 
     /** What the driver can do from the sheet. */
@@ -97,6 +99,9 @@ object VoltTripSheetView {
 
         /** Keep ([keep]) or skip the short top-up just before arriving. */
         fun chooseTopUp(keep: Boolean) = Unit
+
+        /** Charge at the destination, way back. */
+        fun editStay() = Unit
     }
 
     /** Charges the driver opened, kept across the periodic rebinds. */
@@ -341,6 +346,11 @@ object VoltTripSheetView {
         if (!details.isVisible) return
         bindRoutes(details, input, actions)
         bindTimeline(details, input, actions)
+        details.findViewById<TextView>(R.id.volt_trip_stay)?.apply {
+            isVisible = input.stay != null
+            text = input.stay
+            setOnClickListener { actions.editStay() }
+        }
         val more = details.findViewById<TextView>(R.id.volt_trip_more)
         val body = details.findViewById<View>(R.id.volt_trip_more_body)
         fun showMore() {

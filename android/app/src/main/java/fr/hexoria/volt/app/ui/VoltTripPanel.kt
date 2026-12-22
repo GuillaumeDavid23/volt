@@ -19,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltBatteryUi
 import fr.hexoria.volt.app.VoltChargeAvailability
+import fr.hexoria.volt.app.VoltDestinationCharge
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltNavBattery
 import fr.hexoria.volt.app.VoltNavTrip
@@ -115,6 +116,7 @@ object VoltTripPanel {
             weatherNote = if (ready != null) VoltWeather.sourceNote(ctx, VoltTripPrep.planCorridor) else null,
             carMaxKw = VoltVehicle.profile.dcCurve.peakKw.roundToInt(),
             topUp = ready?.plan?.topUp,
+            stay = VoltDestinationCharge.shown?.let { VoltStayDialog.line(ctx, it) },
             reservePercent = VoltTripPrep.prep.configured.arrivalMinSocPercent,
             stopCost = { step -> stopCost(ctx, step) },
             availability = { step ->
@@ -158,6 +160,10 @@ object VoltTripPanel {
                 .setPositiveButton(go) { _, _ -> VoltTripPrep.chooseAlternative(option) }
                 .setNegativeButton(R.string.volt_trip_choice_keep, null)
                 .show()
+        }
+
+        override fun editStay() {
+            VoltDestinationCharge.shown?.let { VoltStayDialog.show(ctx, it.stay) }
         }
 
         override fun askLevel() {

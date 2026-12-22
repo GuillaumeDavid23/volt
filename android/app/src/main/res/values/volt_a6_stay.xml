@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Alpha 6, section 7: charge at the destination, way back, usual charge at home and at work. -->
+  <string name="volt_stay_title">At the destination</string>
+  <string name="volt_stay_yes">On site: you can charge</string>
+  <string name="volt_stay_no">On site: no charging</string>
+  <string name="volt_stay_unknown">On site: charging not certain</string>
+  <string name="volt_stay_unsaid">On site: can you charge? Tap to tell</string>
+  <string name="volt_stay_leaving">about %1$d %% when you leave</string>
+  <string name="volt_stay_back_covered">enough energy for the way back</string>
+  <string name="volt_stay_back_charge">charge to plan on the way back</string>
+  <string name="volt_stay_return">I drive back afterwards</string>
+  <string name="volt_stay_hours">Time on site (hours, optional)</string>
+  <string name="volt_stay_kw">Charging power (kW, optional)</string>
+  <string name="volt_place_charge">Charging at this place</string>
+  <string name="volt_place_charge_title">%1$s: do you charge the car here?</string>
+  <string name="volt_place_charge_none">No</string>
+  <string name="volt_place_charge_kw">Yes, %1$s kW</string>
+</resources>

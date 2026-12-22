@@ -14,6 +14,7 @@ import fr.hexoria.volt.ev.range.LearnedConsumption
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -85,6 +86,26 @@ class VoltVehiclePhysicsTest {
         // Same central figure; only the typed reading is flagged low (prudent under the 15 % reserve).
         assertEquals(measured!!.javaClass, ArrivalEstimate.Ok::class.java)
         assertTrue("$typed", typed is ArrivalEstimate.Low)
+    }
+
+    @Test
+    fun theArrivalShownInGuidanceIsKeptWithTheEngineFigureBehindIt() {
+        start(obd(60.0, outside = null))
+        VoltVehicle.arrivalEstimate(40.0, 2400.0, false, 0L)
+        assertNull("a preview is not guidance", VoltVehicle.shownArrival)
+        VoltVehicle.setNavigating(true, 0L)
+        VoltVehicle.arrivalEstimate(40.0, 2400.0, false, 0L)
+        val first = VoltVehicle.shownArrival!!
+        VoltVehicle.arrivalEstimate(39.0, 2340.0, false, 1_000L)
+        val second = VoltVehicle.shownArrival!!
+        assertEquals(1_000L, second.atMs)
+        assertEquals("steadied on the screen", first.centralPercent, second.centralPercent, 0.0)
+        val engine = VoltVehicle.arrivalRange(39.0, 2340.0, 1_000L)!!
+        assertEquals("the engine's own figure", engine.centralSocPercent, second.rawCentralPercent, 0.0)
+        assertEquals(engine.prudentSocPercent, second.rawPrudentPercent, 0.0)
+        VoltVehicle.routeChanged()
+        assertNull(VoltVehicle.shownArrival)
+        VoltVehicle.setNavigating(false, 0L)
     }
 
     /** 20/12 emulator: a typed 40 % held while driving made the arrival climb (18 → 26 %, then 18 → 20 %). */

@@ -12,6 +12,7 @@ import fr.hexoria.volt.ev.energy.InTripEnergy
 import fr.hexoria.volt.ev.energy.InTripEstimate
 import fr.hexoria.volt.ev.energy.OutsideTemperature
 import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
+import fr.hexoria.volt.ev.energy.ShownArrival
 import fr.hexoria.volt.ev.energy.SocSource
 import fr.hexoria.volt.ev.energy.SteadyArrival
 import fr.hexoria.volt.ev.energy.VehicleEnergyParams
@@ -78,7 +79,7 @@ object VoltVehicle {
             tripEnergy.reset()
             tripEnergy.gauge = GaugeBehaviour()
             gaugeWatch.finish()
-            steadyArrival.reset()
+            forgetArrival()
         }
         provider = newProvider
         newProvider?.start()
@@ -125,6 +126,17 @@ object VoltVehicle {
 
     /** The arrival shown while navigating, held against sub-point wander ([SteadyArrival]). */
     private val steadyArrival = SteadyArrival()
+
+    /** The arrival the guidance screens were last given; null before one, on a new route and outside guidance. */
+    @Volatile
+    @JvmStatic
+    var shownArrival: ShownArrival? = null
+        private set
+
+    private fun forgetArrival() {
+        steadyArrival.reset()
+        shownArrival = null
+    }
 
     @Volatile
     private var navigating = false
@@ -181,7 +193,7 @@ object VoltVehicle {
         environment = EnergyEnvironment()
         routeAhead = null
         tripEnergy.reset()
-        steadyArrival.reset()
+        forgetArrival()
         estimator = build(null, 1.0)
         consumptionLearned = false
     }
@@ -199,7 +211,7 @@ object VoltVehicle {
     fun setNavigating(active: Boolean, nowMs: Long = System.currentTimeMillis()) {
         navigating = active
         gaugeWatch.finish()?.let { trip -> onGaugeTrip?.invoke(trip) }
-        steadyArrival.reset()
+        forgetArrival()
         tripEnergy.reset()
         lastInTrip = null
         setEnvironment(environment.copy(cabinCold = !active, departureMs = nowMs))
@@ -257,7 +269,7 @@ object VoltVehicle {
     @JvmStatic
     fun routeChanged() {
         tripEnergy.routeChanged()
-        steadyArrival.reset()
+        forgetArrival()
     }
 
     /** [e] with the car's outside temperature when it is reliable and recent ([OutsideTemperature]). */
@@ -508,6 +520,9 @@ object VoltVehicle {
             val pair = arrivalPair(battery, remainingKm, remainingS) ?: return null
             // Guidance only: a route preview or a comparison is never held to another route's figure.
             val (arrival, prudent) = if (navigating) steadyArrival.steady(pair.first, pair.second) else pair
+            if (navigating) {
+                shownArrival = ShownArrival(nowMs, pair.first, pair.second, arrival, prudent, battery.socPercent)
+            }
             return ArrivalEstimate.of(arrival, battery.socPercent, simulated, prudent)
         }
 

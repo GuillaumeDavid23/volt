@@ -25,13 +25,21 @@ object VoltFuelPrices {
     private var asked = false
     private var prices: FuelPrices? = null
 
+    /** The screen that asked last, told once when the file read changes. */
+    private var waiting: (() -> Unit)? = null
+
     @JvmStatic
     fun cache(context: Context) = FuelPricesCache(File(context.filesDir, DIR))
 
-    /** Null while the file is being read, and when none was ever installed. */
+    /**
+     * Null while the file is being read, and when none was ever installed; [onChange] is then called once it is read,
+     * as when newer prices or brands replace it.
+     */
     @MainThread
     @JvmStatic
-    fun current(context: Context): FuelPrices? {
+    @JvmOverloads
+    fun current(context: Context, onChange: (() -> Unit)? = null): FuelPrices? {
+        if (onChange != null) waiting = onChange
         if (!asked) refresh(context)
         update(context)
         return prices
@@ -49,7 +57,11 @@ object VoltFuelPrices {
         asked = true
         worker.execute {
             val read = cache(app).load(COUNTRY)
-            main.post { prices = read ?: prices }
+            main.post {
+                if (read == null) return@post
+                prices = read
+                waiting.also { waiting = null }?.invoke()
+            }
         }
     }
 }

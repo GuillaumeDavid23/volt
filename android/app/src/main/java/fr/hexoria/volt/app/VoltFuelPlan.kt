@@ -41,13 +41,14 @@ internal object VoltFuelPlan {
     @MainThread
     fun current(context: Context, onReady: () -> Unit): Shown? {
         val vehicle = VoltGarage.selected(context)?.takeIf { it.powertrain.burnsFuel } ?: return null
-        val prices = VoltFuelPrices.current(context) ?: return null
+        val prices = VoltFuelPrices.current(context, onReady) ?: return null
         val summary = Framework.nativeGetRouteSummary()?.toList() ?: return null
         val level = VoltFuel.level(context)?.value ?: return null
         if (VoltFuelStops.onRoute().isNotEmpty()) return null
         if (summary != chosenOn) chosen = emptySet()
         chosenOn = summary
-        val wanted = listOf(summary, vehicle.id, level, VoltFuelStops.prefs(context), prices.fetchedEpochS, chosen)
+        // [prices] by identity: new brands with the same prices are another file.
+        val wanted = listOf(summary, vehicle.id, level, VoltFuelStops.prefs(context), prices, chosen)
         if (wanted == key) return shown
         key = wanted
         shown = null

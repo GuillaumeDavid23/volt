@@ -14,7 +14,6 @@ import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltTolls
 import fr.hexoria.volt.app.VoltTripPrep
-import fr.hexoria.volt.app.VoltUnknownArea
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
 import fr.hexoria.volt.ev.VoltVehicle
@@ -75,9 +74,7 @@ object VoltRouteCost {
             isVisible = shown != null
             if (shown == null) return
             val stops = shown.plan.stops.map { VoltFuelText.advised(ctx, it.choice) }
-            val none = if (shown.plan.complete) null else R.string.volt_fuel_no_station
-            text = (stops + listOfNotNull(none?.let { VoltUnknownArea.fuel(ctx) ?: ctx.getString(it) }))
-                .joinToString("\n")
+            text = (stops + listOfNotNull(VoltFuelText.coverage(ctx, shown.plan))).joinToString("\n")
             setOnClickListener { if (stops.isNotEmpty()) VoltFuelStopsDialog.show(ctx, shown) { again() } }
         }
     }

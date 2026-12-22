@@ -59,7 +59,7 @@ object VoltLiveData {
 
     /**
      * Fuel prices, then their OpenStreetMap brands, at most once an hour, and only when the selected vehicle burns
-     * fuel: an electric car never downloads them. [done] runs on the worker thread with the prices outcome.
+     * fuel: an electric car never downloads them. [done] runs on the worker thread: updated when either file is.
      */
     fun refreshFuelIfDue(context: Context, done: (Outcome) -> Unit = {}) {
         val app = context.applicationContext
@@ -71,10 +71,10 @@ object VoltLiveData {
         worker.execute {
             val outcome = refresh(app, Feed.FUEL)
             // OpenStreetMap brands (weekly on the server, unchanged most hours): prices still work without them.
-            if (outcome !is Outcome.Failed) refresh(app, Feed.FUEL_BRANDS)
+            val brands = if (outcome is Outcome.Failed) outcome else refresh(app, Feed.FUEL_BRANDS)
             // No network when the app started: not an hour without prices.
             if (outcome is Outcome.Failed) prefs.edit { putLong(KEY_FUEL_CHECKED, now - FUEL_EVERY_MS + FUEL_RETRY_MS) }
-            done(outcome)
+            done(brands as? Outcome.Updated ?: outcome)
         }
     }
 
@@ -88,7 +88,9 @@ object VoltLiveData {
         val auth = VoltDataManager.serverAuthorization(app)
         return try {
             val c = connect(base + feed.indexPath, auth)
-            prefs.getString(feed.etagKey, null)?.let { c.setRequestProperty("If-None-Match", it) }
+            // Without a readable copy « not modified » would leave none.
+            prefs.getString(feed.etagKey, null)?.takeIf { installed(app, feed) }
+                ?.let { c.setRequestProperty("If-None-Match", it) }
             val code = c.responseCode
             if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
                 c.disconnect()

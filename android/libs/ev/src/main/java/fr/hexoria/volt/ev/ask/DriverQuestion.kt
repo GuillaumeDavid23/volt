@@ -91,8 +91,8 @@ sealed interface DriverAnswer {
     data class Level(val percent: Double) : DriverAnswer
 }
 
-/** What becomes of a stop the driver accepted, told on every screen. */
-enum class DriverNotice { ADDING_STOP, STOP_ADDED, STOP_NOT_ADDED }
+/** Told on every screen, nothing to answer: what becomes of a stop the driver accepted, and a way back in doubt. */
+enum class DriverNotice { ADDING_STOP, STOP_ADDED, STOP_NOT_ADDED, STOP_PARTLY_ADDED, RETURN_TO_CHECK }
 
 /**
  * The question waiting for the driver, one at a time, shared by every screen: answered on one, it leaves the others.

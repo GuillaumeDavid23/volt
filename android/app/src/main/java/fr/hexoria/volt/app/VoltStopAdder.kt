@@ -22,13 +22,15 @@ internal object VoltStopAdder {
 
     private var waiting: List<Stop> = emptyList()
     private var sinceMs = 0L
-    private var onDone: (failedId: String?) -> Unit = {}
+    private var addedCount = 0
+    private var onDone: (failedId: String?, addedCount: Int) -> Unit = { _, _ -> }
 
     val busy: Boolean get() = waiting.isNotEmpty()
 
-    /** @param onDone null once all are added, else the one that could not be: those before it stay. */
-    fun add(context: Context, stops: List<Stop>, onDone: (failedId: String?) -> Unit) {
+    /** @param onDone null once all are added, else the one that could not be: those before it stay, and are counted. */
+    fun add(context: Context, stops: List<Stop>, onDone: (failedId: String?, addedCount: Int) -> Unit) {
         if (busy || stops.isEmpty()) return
+        addedCount = 0
         waiting = stops
         this.onDone = onDone
         DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
@@ -46,6 +48,7 @@ internal object VoltStopAdder {
             STOP_ADDED -> {
                 Log.i(TAG, "Stop added while driving")
                 waiting = waiting.drop(1)
+                addedCount++
                 if (busy) addNext(context) else done(context, null)
             }
 
@@ -77,10 +80,14 @@ internal object VoltStopAdder {
     private fun done(context: Context, failedId: String?) {
         waiting = emptyList()
         if (failedId != null) Log.w(TAG, "Stop not added: the present route goes on")
-        val text = if (failedId == null) R.string.volt_a6_stop_added else R.string.volt_a6_stop_not_added
+        val (text, notice) = when {
+            failedId == null -> R.string.volt_a6_stop_added to DriverNotice.STOP_ADDED
+            addedCount > 0 -> R.string.volt_a6_stop_partly_added to DriverNotice.STOP_PARTLY_ADDED
+            else -> R.string.volt_a6_stop_not_added to DriverNotice.STOP_NOT_ADDED
+        }
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-        DriverQuestions.board.tell(if (failedId == null) DriverNotice.STOP_ADDED else DriverNotice.STOP_NOT_ADDED)
-        onDone(failedId)
+        DriverQuestions.board.tell(notice)
+        onDone(failedId, addedCount)
     }
 
     private const val TAG = "VoltStopAdder"

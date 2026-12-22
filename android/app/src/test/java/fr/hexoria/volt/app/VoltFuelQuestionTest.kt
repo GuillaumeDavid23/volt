@@ -8,6 +8,7 @@ import app.organicmaps.R
 import fr.hexoria.volt.app.ui.VoltFuelStopsDialog
 import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.ev.ask.DriverQuestion
+import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelPricesInfo
 import fr.hexoria.volt.ev.garage.FuelType
@@ -71,13 +72,24 @@ class VoltFuelQuestionTest {
         val q = question(FuelNeed.COMFORT, stop("A", 10.0, 60.0, 1.95), exit)
         val text = clean(VoltQuestionText.detail(context, q))!!
         assertTrue(text.endsWith("horaires inconnus · péage éventuel non compris"))
+        assertTrue(
+            "the summary too",
+            "péage éventuel non compris" in VoltFuelText.advised(context, q.proposal.choice!!),
+        )
     }
 
     @Test
     fun aCardPumpIsNotAnOpenStationAndADoubtfulBrandIsSaid() {
-        val pump = stop("A", 10.0, 60.0, 1.95).copy(open = true, cardPump24h = true, brand = "A", brandSure = false)
+        val pump = stop(
+            "A",
+            10.0,
+            60.0,
+            1.95,
+        ).copy(open = true, cardPump24h = true, brand = "A", brandTrust = BrandConfidence.LOW)
         val text = clean(VoltQuestionText.detail(context, question(FuelNeed.COMFORT, pump)))!!
         assertTrue(text.endsWith("automate 24 h/24 · enseigne à confirmer"))
+        val medium = question(FuelNeed.COMFORT, pump.copy(brandTrust = BrandConfidence.MEDIUM))
+        assertTrue(VoltQuestionText.detail(context, medium)!!.endsWith("enseigne probable"))
     }
 
     @Test

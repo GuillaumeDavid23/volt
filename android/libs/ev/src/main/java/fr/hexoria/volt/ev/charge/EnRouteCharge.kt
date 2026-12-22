@@ -42,6 +42,10 @@ data class ChargeProposal(
 ) {
     val first: ChargeStop? get() = added.firstOrNull()
 
+    /** Estimated level at the destination with the first [count] stops only; null when it is not the one judged. */
+    fun arrivalWith(count: Int): Double? = arrivalWithoutPercent.takeUnless { atStop }
+        ?.plus(added.take(count).sumOf { it.departureSocPercent - it.arrivalSocPercent })
+
     /**
      * The same proposal [drivenKm] further, with the arrival estimated now; null once its station is too close to
      * turn to ([EnRouteChargePlanner.MIN_AHEAD_KM] is for new ones).
@@ -85,13 +89,22 @@ data class ArrivalNow(
  * when the last useful station is close ([Verdict.PROPOSE]).
  *
  * A trip started knowingly under the reserve (the driver saw it before leaving) is not questioned again unless it
- * gets worse. After « Continuer », only a clearly worse arrival or a real breakdown risk asks again.
+ * gets worse; a level the preparation did not show was never accepted. After « Continuer », only a clearly worse
+ * arrival or a real breakdown risk asks again.
+ *
+ * @param planned level the driver saw before leaving, at the next stop (true) or the destination (false); null when
+ * nothing was shown, and the first estimate then stands for it.
  */
-class ChargeWatch(private val reservePercent: Double, private val stopReservePercent: Double) {
+class ChargeWatch(
+    private val reservePercent: Double,
+    private val stopReservePercent: Double,
+    private val planned: (atStop: Boolean) -> Double? = { null },
+) {
     enum class Verdict { NOTHING, SEARCH, PROPOSE, WITHDRAW }
 
     private var startPercent = Double.NaN
     private var startAtStop = false
+    private var asPlanned = true
     private var shortSinceMs: Long? = null
     private var shortSinceKm = 0.0
     private var riskSinceMs: Long? = null
@@ -137,13 +150,14 @@ class ChargeWatch(private val reservePercent: Double, private val stopReservePer
     /** A stop was added, or the route changed: the next arrival is judged afresh. */
     fun restart() {
         startPercent = Double.NaN
+        asPlanned = false
         clear()
         refused = null
     }
 
     private fun noteStart(now: ArrivalNow) {
         if (startPercent.isFinite() && startAtStop == now.atStop) return
-        startPercent = now.percent
+        startPercent = (if (asPlanned) planned(now.atStop) else null) ?: now.percent
         startAtStop = now.atStop
     }
 

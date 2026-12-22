@@ -18,6 +18,7 @@ import androidx.preference.SwitchPreferenceCompat
 import app.organicmaps.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
+import fr.hexoria.volt.app.ui.uiLocale
 import fr.hexoria.volt.ev.update.UpdateChannel
 import fr.hexoria.volt.ev.update.UpdateInvite
 import java.io.File
@@ -270,7 +271,7 @@ class VoltUpdatesFragment : PreferenceFragmentCompat() {
         offer.isVisible = release != null
         action.isVisible = release != null
         if (release == null) return
-        val notes = release.notesFor(ctx.resources.configuration.locales[0].language)
+        val notes = release.notesFor(uiLocale(ctx).language)
         offer.title =
             getString(
                 if (prefs.offeredBecauseRevoked) R.string.volt_update_revoked else R.string.volt_update_new,

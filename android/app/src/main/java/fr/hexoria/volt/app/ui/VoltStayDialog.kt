@@ -98,7 +98,7 @@ object VoltStayDialog {
 
     /** « 7,4 » in the app's language. */
     fun kw(ctx: Context, value: Float): String =
-        NumberFormat.getNumberInstance(ctx.resources.configuration.locales[0]).format(value.toString().toDouble())
+        NumberFormat.getNumberInstance(uiLocale(ctx)).format(value.toString().toDouble())
 
     private fun number(form: LinearLayout, title: Int, value: Double?): EditText {
         form.addView(label(form.context, title))

@@ -12,6 +12,22 @@ plugins {
 val jvmOnly = file("jvm-only.txt").readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
 val jvmOnlyTests = file("jvm-only-tests.txt").readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
 
+// Native tests have no class path: the resources they read are compiled in.
+val embedTestResources = tasks.register("embedTestResources") {
+    val root = file("../ev/src/test/resources")
+    val inputs = fileTree(root) { include("energy/**", "energy-replay/**") }
+    val output = layout.buildDirectory.dir("generated/testResources")
+    this.inputs.files(inputs)
+    outputs.dir(output)
+    doLast {
+        val entries = inputs.files.sorted().joinToString("") { f ->
+            val lines = f.readText().chunked(4000) { it.toString().map { c -> "\\u%04x".format(c.code) }.joinToString("") }
+            "    \"${f.relativeTo(root).invariantSeparatorsPath}\" to\n        \"${lines.joinToString("\" +\n            \"")}\",\n"
+        }
+        output.get().file("TestResources.kt").asFile.writeText("package testresources\n\nval testResources: Map<String, String> = mapOf(\n$entries)\n")
+    }
+}
+
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach {
         it.binaries.framework {
@@ -35,7 +51,7 @@ kotlin {
             kotlin.exclude(jvmOnly)
         }
         commonTest {
-            kotlin.srcDirs("../ev/src/test/java", "trace")
+            kotlin.srcDirs("../ev/src/test/java", "trace", embedTestResources)
             kotlin.exclude(jvmOnlyTests)
             dependencies { implementation(kotlin("test")) }
         }

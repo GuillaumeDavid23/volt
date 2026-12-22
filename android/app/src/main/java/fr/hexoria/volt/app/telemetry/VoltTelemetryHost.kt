@@ -21,12 +21,10 @@ import android.util.Base64
 import android.view.Window
 import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
-import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.downloader.CountryItem
 import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.location.LocationListener
 import app.organicmaps.sdk.routing.RoutingController
-import fr.hexoria.volt.app.VoltAutoStops
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.diagnostics.VoltDiagnostics
 import fr.hexoria.volt.app.ui.home.VoltPlaceStore
@@ -122,7 +120,6 @@ object VoltTelemetryHost {
         if (!allowed) return
         MwmApplication.from(application).locationHelper.addListener(Gps)
         RoutingController.get().addNavigationStateListener { active -> trace(application, active) }
-        RoutingController.get().addRouteBuiltListener { if (isNavigating()) guard.plannedChargers(chargers()) }
         MapManager.nativeSubscribe(MapDownloads)
     }
 
@@ -433,6 +430,8 @@ object VoltTelemetryHost {
 
     /** Writes a position of a tester, without its coordinates when [TraceGuard] hides it. */
     private val guard = TraceGuard { p, visible ->
+        // Without the energy level nothing is left of a hidden position: not even its time is written.
+        if (!visible && VoltTelemetry.levels?.contains(ConsentLevel.ENERGY) == false) return@TraceGuard
         val place = if (visible) mapOf("lat" to p.lat, "lon" to p.lon) else emptyMap()
         VoltTelemetry.emit(TelemetryTypes.GPS, p.fields.filterKeys { visible || it != "bearing_deg" } + place, p.timeMs)
     }
@@ -440,11 +439,7 @@ object VoltTelemetryHost {
     private fun trace(context: Context, active: Boolean) {
         if (!active) return guard.finish()
         guard.begin(ShortcutKind.entries.mapNotNull { VoltPlaceStore.get(context, it) }.map { it.lat to it.lon })
-        guard.plannedChargers(chargers())
     }
-
-    private fun chargers() = Framework.nativeGetRoutePoints().orEmpty()
-        .filter { VoltAutoStops.isChargingStop(it) }.map { it.mLat to it.mLon }
 
     /** A map that could not be downloaded. The region is not said: it would tell where the tester is. */
     private object MapDownloads : MapManager.StorageCallback {

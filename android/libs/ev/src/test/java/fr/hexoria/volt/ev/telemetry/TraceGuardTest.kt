@@ -35,19 +35,12 @@ class TraceGuardTest {
     }
 
     @Test
-    fun reachingAPlannedChargerIsKeptUnlessItIsNearHome() {
-        val charger = at(50).lat to at(50).lon
+    fun theLastPositionsOfAnInterruptedTripAreHiddenToo() {
         guard.begin(emptyList())
-        guard.plannedChargers(listOf(charger))
         drive(0..50)
-        guard.finish()
-        assertEquals(50, visible().last())
-        seen.clear()
-        guard.begin(listOf(at(52).lat to at(52).lon))
-        guard.plannedChargers(listOf(charger))
-        drive(0..50)
-        guard.finish()
-        assertTrue(visible().last() < 47)
+        guard.begin(emptyList()) // guidance starts again without having been stopped
+        assertEquals(44, visible().last())
+        assertEquals(51, seen.size)
     }
 
     @Test

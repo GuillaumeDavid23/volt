@@ -115,7 +115,7 @@ La **configuration à distance** (O1) est à noter : la réponse du métaserveur
 
 - **Position GPS** : calculée sur le téléphone par Android ou par le Fused Location Provider de Google Play services (saveur `google`, interrupteur Réglages > Confidentialité > « Services Google Play »). VoltNav ne l'envoie à aucun serveur, sauf la maille météo V1. Google ne publie pas de fiche Data safety pour `play-services-location`. Ce qu'en fait Google Play services relève de Google : **point à confirmer** avant la soumission.
 - **OBD2** : Bluetooth local, en lecture seule. Les mesures, dont le VIN éventuel (service 09), restent sur le téléphone.
-- **Android Auto** : échanges locaux avec l'hôte AA (`androidx.car.app`, permission `CAR_FUEL` lue sur place).
+- **Android Auto** : échanges locaux avec l'hôte AA (`androidx.car.app`, permission `CAR_FUEL` lue sur place, version debug seulement).
 - **Reconnaissance vocale de la recherche** et **synthèse vocale** : moteurs du système (Google, Samsung…) appelés par intent, hors de l'app.
 - **Partages volontaires** : rapports de plantage (`VoltDiagnostics.share`), retour de trajet, partage de position, export de traces. L'utilisateur choisit l'app de destination, ce qui correspond à l'exemption « transfert initié par l'utilisateur ».
 - **Sauvegarde Android** (`allowBackup`) : `bookmarks/` (Mes lieux, donc éventuellement Domicile et Travail) et `settings.ini` partent dans la sauvegarde Google du compte de l'utilisateur. Le jeton OSM (SharedPreferences) n'en fait pas partie. Il n'y a pas de collecte par le développeur, mais il faut le mentionner dans la politique.

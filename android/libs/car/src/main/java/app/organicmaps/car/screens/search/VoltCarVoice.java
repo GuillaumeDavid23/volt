@@ -31,6 +31,7 @@ import androidx.car.app.CarToast;
 import androidx.car.app.media.CarAudioRecord;
 import androidx.core.content.ContextCompat;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltDeclaredPermissions;
 import app.organicmaps.sdk.util.Language;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
@@ -70,23 +71,9 @@ public final class VoltCarVoice
   /// Only in builds that declare the microphone permission (debug), on phones that can recognize a given sound.
   public static boolean isAvailable(@NonNull Context context)
   {
-    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && declaresMicrophone(context)
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+ && VoltDeclaredPermissions.contains(context, Manifest.permission.RECORD_AUDIO)
  && SpeechRecognizer.isRecognitionAvailable(context);
-  }
-
-  private static boolean declaresMicrophone(@NonNull Context context)
-  {
-    try
-    {
-      final String[] permissions = context.getPackageManager()
-                                       .getPackageInfo(context.getPackageName(), PackageManager.GET_PERMISSIONS)
-                                       .requestedPermissions;
-      return permissions != null && List.of(permissions).contains(Manifest.permission.RECORD_AUDIO);
-    }
-    catch (PackageManager.NameNotFoundException e)
-    {
-      return false;
-    }
   }
 
   /// The car must be parked: the permission is asked on the phone screen.

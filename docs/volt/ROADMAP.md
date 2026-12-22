@@ -247,6 +247,7 @@ A4-0 (registre de capacités, provenance calculée, profil service 01 standard e
 |---|---|
 | Arrivée stable au départ (retard de la jauge) et part prolongée selon le type de route ([rapport](reviews/PRECISION_ENERGIE_ALPHA6.md)) | développé, tests JVM et rejeu de 5 trajets réels ; **non essayé en voiture** |
 | Consommation et effet de la batterie froide appris séparément | développé, tests JVM ; **non essayé en voiture** |
+| Recharge proposée en route si la batterie baisse plus vite que prévu : une question (« Ajouter l'arrêt » / « Continuer »), refus respecté tant que la situation ne change pas, guidage conservé pendant le calcul | développé, tests JVM et `routing_tests` ; écran, voix et JNI compilés seulement ; **non essayé sur téléphone, en voiture ni dans Android Auto** |
 
 ## Alpha 5 (à l'étude, non développé)
 

@@ -339,7 +339,7 @@ object VoltTripPanel {
      * « signalée libre il y a 6 min » only for a recent report on a near stop (km at about 100 km/h); otherwise why
      * not: no status downloaded or published (« disponibilité inconnue »), report too old, or stop too far ahead.
      */
-    private fun availability(ctx: Context, stationId: String, km: Int): String =
+    internal fun availability(ctx: Context, stationId: String, km: Int): String =
         when (val s = VoltChargeAvailability.explain(stationId, km * SECONDS_PER_KM_AT_100)) {
             StatusShown.NotChecked, StatusShown.NoReport -> ctx.getString(R.string.volt_trip_availability_unknown)
 

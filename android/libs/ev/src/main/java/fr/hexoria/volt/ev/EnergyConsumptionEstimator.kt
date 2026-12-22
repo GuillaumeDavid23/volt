@@ -44,6 +44,7 @@ class EnergyConsumptionEstimator(
     val physics: PhysicsEnergyModel? = null,
     val environment: EnergyEnvironment = EnergyEnvironment(),
     val learned: LearnedConsumption? = null,
+    private val tripRatio: Double = 1.0,
 ) {
     var correctionFactor: Double = correctionFactor
         private set
@@ -53,7 +54,11 @@ class EnergyConsumptionEstimator(
 
     /** Same vehicle and learning in another environment (new forecast, new reading, trip started). */
     fun withEnvironment(env: EnergyEnvironment) =
-        EnergyConsumptionEstimator(profile, correctionFactor, physics, env, learned)
+        EnergyConsumptionEstimator(profile, correctionFactor, physics, env, learned, tripRatio)
+
+    /** The same with what the current trip showed so far ([fr.hexoria.volt.ev.energy.InTripEnergy]) on top. */
+    fun withTripRatio(ratio: Double) =
+        EnergyConsumptionEstimator(profile, correctionFactor, physics, environment, learned, ratio)
 
     /** Energy in kWh for a segment. Negative values are possible on long descents. */
     fun segmentKwh(segment: RouteSegment, conditions: TripConditions = TripConditions()): Double {
@@ -106,7 +111,7 @@ class EnergyConsumptionEstimator(
         val model = checkNotNull(physics) { "Contributions need the physics engine" }
         val resolved = environment.resolve(segment, conditions).first
         val raw = model.segment(segment, resolved)
-        val factor = factorFor(segment, resolved)
+        val factor = factorFor(segment, resolved) * tripRatio
         // A correction scales what the car spends, never what a descent gives back.
         val calibration = max(raw.totalWh, 0.0) * (factor - 1)
         return raw.copy(calibrationWh = calibration)

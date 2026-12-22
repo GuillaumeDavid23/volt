@@ -270,7 +270,8 @@ object VoltNavTrip {
     private fun destination(info: RoutingInfo, summary: NavTripSummary): Destination? {
         if (summary.stopsAhead > 0) {
             // With charging ahead the destination level depends on the charges: only the plan knows it.
-            val planned = VoltTripPrep.options.active?.takeIf { it.checked }?.arrivalSocPercent
+            val planned = VoltEnRouteCharge.plannedArrivalPercent
+                ?: VoltTripPrep.options.active?.takeIf { it.checked }?.arrivalSocPercent
                 ?: VoltTripPrep.lastCheck?.arrivalSocPercent ?: VoltTripPrep.lastPlan?.arrivalSocPercent
             return planned?.let { Destination(it, planned = true, level = levelOf(it)) }
         }

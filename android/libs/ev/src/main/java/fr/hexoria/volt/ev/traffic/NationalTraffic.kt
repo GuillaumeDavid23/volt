@@ -126,6 +126,11 @@ object RoadEventRules {
         else -> RoadEventShown.UNCONFIRMED
     }
 
+    private val PADDED_ROAD = Regex("^([A-Z]+)0*(\\d+)$")
+
+    /** The road as on its signs: "A0016" -> "A16", "N0020" -> "N20". */
+    fun roadName(ref: String): String = PADDED_ROAD.find(ref)?.let { it.groupValues[1] + it.groupValues[2] } ?: ref
+
     /** Text the screens must show next to traffic information (Action B/C licences). */
     fun attribution(event: RoadEvent, observedText: String): String =
         "Information fournie par ${event.producer.ifEmpty { "Bison Futé" }} · $observedText"

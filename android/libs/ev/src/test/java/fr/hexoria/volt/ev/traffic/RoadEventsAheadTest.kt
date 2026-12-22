@@ -64,4 +64,10 @@ class RoadEventsAheadTest {
         val closure = select(event("c", category = "lanes", closed = true) to 5_000.0)
         assertEquals("c", alert.next(closure, 1_000)?.event?.id)
     }
+
+    @Test
+    fun roadsAreNamedAsOnTheirSigns() = assertEquals(
+        listOf("A16", "N20", "D1001", "A16", "Rocade"),
+        listOf("A0016", "N0020", "D1001", "A16", "Rocade").map(RoadEventRules::roadName),
+    )
 }

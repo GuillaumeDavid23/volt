@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 class VoltRoadEventTextTest {
     private val text = VoltRoadEventText(ApplicationProvider.getApplicationContext())
 
-    private fun ahead(shown: RoadEventShown, closed: Boolean = false, road: String = "A16") = RoadEventAhead(
+    private fun ahead(shown: RoadEventShown, closed: Boolean = false, road: String = "A0016") = RoadEventAhead(
         RoadEvent(
             "a", 1, "C", "DIR Nord", "accident", "", closed, RoadEvent.Certainty.CERTAIN, RoadEvent.Status.ACTIVE,
             1_800_000_000, null, "", road, "", null, listOf(GeoPoint(50.0, 2.0)), null, "",

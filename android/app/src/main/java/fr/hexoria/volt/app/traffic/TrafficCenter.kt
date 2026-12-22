@@ -17,7 +17,6 @@ import fr.hexoria.volt.ev.traffic.FreshnessPolicy
 import fr.hexoria.volt.ev.traffic.GeoPoint
 import fr.hexoria.volt.ev.traffic.NationalTrafficFile
 import fr.hexoria.volt.ev.traffic.RefreshStatus
-import fr.hexoria.volt.ev.traffic.RoadEvent
 import fr.hexoria.volt.ev.traffic.RoadEventOnRoute
 import fr.hexoria.volt.ev.traffic.RoadEventRules
 import fr.hexoria.volt.ev.traffic.RoadEventShown
@@ -101,6 +100,11 @@ object TrafficCenter {
     private fun onNationalUpdate(now: Long, secondsLeft: Int) {
         val live = VoltLiveData.traffic ?: return
         val file = live.file
+        if (routeChanged) {
+            // Distances along the previous route say nothing about this one.
+            national = null
+            RoadEventsBoard.publish(emptyList())
+        }
         national?.let { onRoute ->
             // Android Auto reads the same selection (libs/car), with its own texts.
             val nowS = now / MS_PER_S
@@ -112,7 +116,10 @@ object TrafficCenter {
             routeChanged = false
             nationalFor = file
             val profile = Framework.nativeGetRouteEnergyProfile() ?: return
-            executor.execute { national = placeNational(profile, file) }
+            executor.execute {
+                val found = placeNational(profile, file)
+                main.post { if (nationalFor === file && !routeChanged) national = found }
+            }
         }
     }
 
@@ -202,50 +209,28 @@ object TrafficCenter {
         val nowS = System.currentTimeMillis() / MS_PER_S
         val passed = Framework.nativeGetRouteDistanceFromBeginM()
         val ahead = national.orEmpty().filter { it.routeM - passed in 0.0..SHOW_AHEAD_M }.mapNotNull { hit ->
+            val what = VoltRoadEventText.label(context, hit.event)
             when (RoadEventRules.shown(hit.event, nowS, live.validUntilS)) {
-                RoadEventShown.CONFIRMED -> hit to label(context, hit.event)
+                RoadEventShown.CONFIRMED -> hit to what
 
                 RoadEventShown.UNCONFIRMED ->
-                    hit to context.getString(R.string.volt_traffic_unconfirmed, label(context, hit.event))
+                    hit to context.getString(R.string.volt_traffic_unconfirmed, what)
 
                 RoadEventShown.PLANNED ->
-                    hit to context.getString(R.string.volt_traffic_planned, label(context, hit.event))
+                    hit to context.getString(R.string.volt_traffic_planned, what)
 
                 RoadEventShown.STALE, RoadEventShown.HIDDEN -> null
             }
         }
         val (next, what) = ahead.firstOrNull() ?: return null
         val km = String.format(Locale.getDefault(), "%.0f", ((next.routeM - passed) / METERS_PER_KM).coerceAtLeast(1.0))
-        val road = next.event.road.takeIf { it.isNotEmpty() }?.let { " · ${roadName(it)}" }.orEmpty()
+        val road = next.event.road.takeIf { it.isNotEmpty() }?.let { " · ${RoadEventRules.roadName(it)}" }.orEmpty()
         val seen = next.event.observedS ?: live.file.producedS
         val time = DateFormat.getTimeFormat(context).format(Date(seen * MS_PER_S))
         val producer = next.event.producer.ifEmpty { "Bison Futé" }
         val text = context.getString(R.string.volt_traffic_banner_by, what, km, road, producer, time)
         return if (ahead.size > 1) context.getString(R.string.volt_traffic_banner_more, text, ahead.size - 1) else text
     }
-
-    /** "A0016" -> "A16", "N0020" -> "N20". */
-    private fun roadName(ref: String): String = Regex("^([A-Z]+)0*(\\d+)$").find(ref)
-        ?.let { it.groupValues[1] + it.groupValues[2] } ?: ref
-
-    private fun label(context: Context, event: RoadEvent): String = context.getString(
-        when {
-            event.closed -> R.string.volt_traffic_closure
-
-            else -> when (event.category) {
-                "lanes" -> R.string.volt_traffic_lanes
-                "works" -> R.string.volt_traffic_roadworks
-                "accident" -> R.string.volt_traffic_accident
-                "obstruction" -> R.string.volt_traffic_obstruction
-                "queue" -> R.string.volt_traffic_queue
-                "speed" -> R.string.volt_traffic_speed
-                "weather", "conditions" -> R.string.volt_traffic_weather
-                "winter" -> R.string.volt_traffic_winter
-                "diversion" -> R.string.volt_traffic_diversion
-                else -> R.string.volt_traffic_other
-            }
-        },
-    )
 
     private fun label(context: Context, type: TrafficEventType): String = context.getString(
         when (type) {

@@ -108,7 +108,7 @@ Essence, diesel, hybrides : une ligne « Carburant » dit ce qui reste, d'où vi
 
 ### Événements routiers (Bison Futé)
 
-Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). Rien ne s'affiche tant que l'app ne publie pas d'événements dans `RoadEventsBoard` : le relais et le téléchargement sont portés par le fil Application.
+Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). `TrafficCenter` les publie pendant le guidage, si le réglage « Afficher les infos trafic » du téléphone est allumé (éteint par défaut) et si l'app connaît un serveur VoltNav qui fournit le fichier national.
 
 - Paramètres > « Événements sur l'itinéraire », en guidage et s'il y en a : les plus proches d'abord, avec distance, état (confirmé, non confirmé, prévu, ancien), producteur et heure. La ligne prend la place de la translittération, car l'hôte peut limiter la liste à 6 lignes.
 - Alerte de 10 s, sans voix, une fois par événement : seulement une fermeture, un accident, un obstacle ou un ralentissement **confirmé** à moins de 10 km, et jamais par-dessus une question au conducteur.
@@ -132,7 +132,7 @@ DHU, dans la campagne Alpha 6 (fil Application) :
 8. APK release : `checkGoogleReleaseApkPermissions` et `checkGoogleReleasePublicApkManifest` passent, pas de ligne « Essai du micro ».
 9. Guidage avec une étape, question de recharge fermée : couper la DHU (fermer la fenêtre, puis débrancher le câble), attendre une minute, reconnecter. Attendu : guidage continu sur le téléphone, même étape et même destination dans la voiture, pas d'alerte rejouée, question toujours dans l'écran véhicule. Si le guidage s'arrête, garder le logcat (`onStopNavigation`).
 10. Véhicule diesel avec niveau saisi : ligne « Carburant » identique aux chiffres du téléphone.
-11. Dès que l'app publie des événements : guidage simulé passant près d'un accident confirmé. Attendu : une alerte, sans voix, avec producteur et heure ; la même information dans Paramètres > « Événements sur l'itinéraire » ; rien après l'avoir dépassé.
+11. Réglage trafic allumé et serveur en service : guidage simulé passant près d'un accident confirmé. Attendu : une alerte, sans voix, avec producteur et heure ; la même information dans Paramètres > « Événements sur l'itinéraire » ; rien après l'avoir dépassé.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

@@ -9,6 +9,7 @@ import fr.hexoria.volt.ev.traffic.RoadEventAhead
 import fr.hexoria.volt.ev.traffic.RoadEventRules
 import fr.hexoria.volt.ev.traffic.RoadEventShown
 import java.text.NumberFormat
+import java.util.Locale
 
 /** Words for an event of the national traffic file, the same on the phone and in the car. */
 class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words {
@@ -17,7 +18,7 @@ class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words 
             .filter { it.isNotEmpty() }.joinToString(" · ")
 
     override fun state(ahead: RoadEventAhead): String {
-        val km = NumberFormat.getIntegerInstance(context.resources.configuration.locales[0])
+        val km = NumberFormat.getIntegerInstance(Locale.getDefault())
             .format((ahead.aheadM / METRES_PER_KM).coerceAtLeast(1.0))
         val sure = when (ahead.shown) {
             RoadEventShown.CONFIRMED -> context.getString(R.string.volt_a6_event_confirmed)

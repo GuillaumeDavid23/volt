@@ -2210,6 +2210,17 @@ int64_t Storage::ParseIndexAndGetDataVersion(std::string const & index) const
   }
 }
 
+bool Storage::ApplyVerifiedCountries(std::string const & countriesBuffer)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  Storage storage(7);
+  storage.m_currentVersion = LoadCountriesFromBuffer(countriesBuffer, storage.m_countries, storage.m_countriesInfo);
+  if (storage.m_currentVersion <= 0)
+    return false;
+  ApplyCountries(countriesBuffer, storage);
+  return m_currentVersion == storage.m_currentVersion;
+}
+
 void Storage::ApplyCountries(std::string const & countriesBuffer, Storage & storage)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());

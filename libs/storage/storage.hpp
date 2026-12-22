@@ -470,6 +470,10 @@ public:
   /// @return 0 If error.
   int64_t ParseIndexAndGetDataVersion(std::string const & index) const;
   void ApplyCountries(std::string const & countriesBuffer, Storage & storage);
+  /// VoltNav: applies a countries.json that the caller has checked against the signed catalog (sha256), instead
+  /// of RunCountriesCheckAsync, which trusts whatever the server sends. False if it does not parse, is not newer
+  /// than the current one, or a download is running (the caller retries later).
+  bool ApplyVerifiedCountries(std::string const & countriesBuffer);
   /// @}
 
   /// \brief Returns root country id of the country tree.

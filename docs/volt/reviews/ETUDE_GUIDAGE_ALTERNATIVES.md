@@ -253,7 +253,7 @@ Le détail est dans `docs/volt/places/ROUTE_ALERTS_DATA.md`. Ce que Maps doit fo
 - Pour chaque groupe d'arrêts, on prend les deux chaussées d'autoroute à moins de 800 m. Sur chacune, on place un point 2,5 km en amont et un point 2,5 km en aval.
 - Détour aller-retour = L(amont → arrêt) + L(arrêt → aval) − L(amont → aval).
 - Classes de détour : direct (2 min au plus), court (6 min au plus), long (plus de 6 min, souvent l'autre sens ou une sortie éloignée).
-- Calcul : 2 400 trajets sur les cartes 261218.
+- Calcul : 2 717 trajets sur les cartes 261218.
 - Fichier : `/mnt/project-files/maps-pilot/guidage/acces_par_sens_A16_A1_A26.tsv`, une ligne par arrêt et par chaussée, avec le cap, le détour en m et en s, et le point d'arrivée.
 
 **Résultats par arrêt** (601 arrêts). Version 2 : l'extrait d'autoroutes couvre maintenant l'Aisne et l'Oise. La v1 n'avait pas leurs chaussées, d'où ses 86 arrêts sans chaussée. Une autoroute qui finit (A1 à Lille) garde un point de départ d'au moins 1 km.

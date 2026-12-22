@@ -27,7 +27,7 @@ class FuelPricesTest {
         # attribution=Ministère de l'Économie, prix des carburants (prix-carburants.gouv.fr), Licence Ouverte 2.0
         # source=https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree
         # id	lat	lon	pos_m	flags	prices	ruptures	opening_hours	services	postcode	city
-        fr:80100001	50.105	1.835	100	A24	B7:1.899:$now;E10:1.889:${now - 3 * DAY};E5_98:1.949:${now - 40 * DAY}	E5_95:P:1669451422;E85:T:		atm,toilets	80100	Abbeville
+        fr:80100001	50.105	1.835	100	A24	B7:1.899:$now;E10:1.889:${now - 3 * DAY};E5_98:1.949:${now - 40 * DAY}	E5_95:P:1669451422;E85:T:		atm,toilets	80100	Abbeville	TotalEnergies
         fr:80100002	50.1101	1.8402	1		B7:1.859:${now - 10 * DAY};LPG:0:$now	B7:T:${now - DAY}	Mo-Su 06:00-22:00	shop	80100	Abbeville
         fr:62000001	50.723	1.613	100		E10:abc:$now;XX:1.5:$now				62200	Boulogne-sur-Mer
         broken line
@@ -47,6 +47,11 @@ class FuelPricesTest {
         assertEquals(FuelPrice(1.899, now), a.prices[FuelCode.B7])
         assertTrue(a.motorway && a.payAtPump24h)
         assertEquals(100, a.positionM)
+        assertEquals("TotalEnergies", a.probableBrand)
+        assertNull(p.stations[1].probableBrand)
+        assertEquals(FileAge.CURRENT, p.info.fileAge(now + 3600))
+        assertEquals(FileAge.TODAY, p.info.fileAge(now + 5 * 3600))
+        assertEquals(FileAge.OLDER, p.info.fileAge(now + 8 * DAY))
         // No price for E5_95 or E85 at all: absent, never 0.
         assertNull(a.prices[FuelCode.E5_95])
         assertNull(a.prices[FuelCode.E85])

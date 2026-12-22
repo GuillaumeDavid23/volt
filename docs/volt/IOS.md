@@ -120,7 +120,7 @@ contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android)
 | `fonts/organic_maps_emoji.ttf` | « Copyright 2025, david », licence non précisée | à clarifier ou remplacer |
 | autres polices | Noto, Jomolhari, Padauk : OFL ; Droid Sans Fallback, Roboto : Apache 2.0 ; DejaVu : libre | conservées, mentions à garder |
 | `Alert 5.m4a` | origine et licence inconnues | remplacé par un son créé pour VoltNav |
-| logos de réseaux sociaux, dons, compte OpenStreetMap (`Images.xcassets`) | marques de tiers | plus affichés ; images encore dans l'app, à retirer |
+| logos de réseaux sociaux et de connexion (`Images.xcassets`) | marques de tiers | 17 images retirées ; restent GitHub, Facebook et Google dans une alerte OpenStreetMap jamais affichée, à retirer avec l'éditeur |
 | `icudt78l.dat` | ICU, licence Unicode | conservé |
 
 Réseau : l'app n'a qu'un serveur de cartes, `VOLT_MAPS_BASE_URL` (`xcode/common.xcconfig`,

@@ -106,6 +106,14 @@ L'écran suit la motorisation du véhicule sélectionné (`Powertrain`). Essence
 
 Essence, diesel, hybrides : une ligne « Carburant » dit ce qui reste, d'où vient le chiffre (saisi, estimation), l'autonomie ou le plein à prévoir, puis les litres, la consommation et le coût du trajet (`VoltFuel`, `VoltFuelText`, fil énergie). Un chiffre manquant est demandé, un prix inconnu n'est pas affiché. Le niveau se saisit sur le téléphone. La proposition de station en route attend la question `AddFuel` du fil énergie ; elle passera par la même alerte.
 
+### Événements routiers (Bison Futé)
+
+Mêmes règles que le téléphone (`RoadEventsAlongRoute`, `RoadEventRules`, puis `RoadEventsAhead` et `RoadEventsBoard`, `libs/ev`). Rien ne s'affiche tant que l'app ne publie pas d'événements dans `RoadEventsBoard` : le relais et le téléchargement sont portés par le fil Application.
+
+- Paramètres > « Événements sur l'itinéraire », en guidage et s'il y en a : les plus proches d'abord, avec distance, état (confirmé, non confirmé, prévu, ancien), producteur et heure. La ligne prend la place de la translittération, car l'hôte peut limiter la liste à 6 lignes.
+- Alerte de 10 s, sans voix, une fois par événement : seulement une fermeture, un accident, un obstacle ou un ralentissement **confirmé** à moins de 10 km, et jamais par-dessus une question au conducteur.
+- « Sens de circulation non vérifié » est toujours affiché : le fichier ne dit pas de quel côté de la route se trouve l'événement. À retirer quand le raccordement au graphe le saura.
+
 ### Déconnexion et reconnexion
 
 Quand la session voiture se ferme, la bibliothèque `androidx.car.app` demande elle-même à l'app d'arrêter la navigation. VoltNav retire son rappel avant que cette demande n'arrive : l'itinéraire et le guidage restent sur le téléphone (`VoltCarDisconnectTest`, avec le vrai `NavigationManager`). À la reconnexion, l'écran de guidage reprend l'itinéraire en cours et la question en attente, sans rejouer une alerte déjà fermée. **Inconnu** : si Android Auto envoie un arrêt explicite avant de couper la liaison, VoltNav le suit et arrête le guidage, car rien ne le distingue d'un arrêt voulu. Étape 9 du protocole.
@@ -124,6 +132,7 @@ DHU, dans la campagne Alpha 6 (fil Application) :
 8. APK release : `checkGoogleReleaseApkPermissions` et `checkGoogleReleasePublicApkManifest` passent, pas de ligne « Essai du micro ».
 9. Guidage avec une étape, question de recharge fermée : couper la DHU (fermer la fenêtre, puis débrancher le câble), attendre une minute, reconnecter. Attendu : guidage continu sur le téléphone, même étape et même destination dans la voiture, pas d'alerte rejouée, question toujours dans l'écran véhicule. Si le guidage s'arrête, garder le logcat (`onStopNavigation`).
 10. Véhicule diesel avec niveau saisi : ligne « Carburant » identique aux chiffres du téléphone.
+11. Dès que l'app publie des événements : guidage simulé passant près d'un accident confirmé. Attendu : une alerte, sans voix, avec producteur et heure ; la même information dans Paramètres > « Événements sur l'itinéraire » ; rien après l'avoir dépassé.
 
 Voiture à l'arrêt (Guillaume, APK consolidée, 5 minutes) : étapes 1 et 2, puis 4 seulement si aucun texte n'arrive, puis 5. Finir par partager le diagnostic depuis le téléphone.
 

@@ -1,0 +1,64 @@
+package fr.hexoria.volt.app.traffic
+
+import android.content.Context
+import android.text.format.DateUtils
+import app.organicmaps.R
+import app.organicmaps.car.screens.VoltCarRoadEvents
+import fr.hexoria.volt.ev.traffic.RoadEvent
+import fr.hexoria.volt.ev.traffic.RoadEventAhead
+import fr.hexoria.volt.ev.traffic.RoadEventRules
+import fr.hexoria.volt.ev.traffic.RoadEventShown
+import java.text.NumberFormat
+
+/** Words for an event of the national traffic file, the same on the phone and in the car. */
+class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words {
+    override fun title(ahead: RoadEventAhead): String =
+        listOf(context.getString(label(ahead.event)), ahead.event.road).filter { it.isNotEmpty() }.joinToString(" · ")
+
+    /** The file does not say which carriageway an event is on, so the direction is always said to be unchecked. */
+    override fun state(ahead: RoadEventAhead): String {
+        val km = NumberFormat.getIntegerInstance(context.resources.configuration.locales[0])
+            .format((ahead.aheadM / METRES_PER_KM).coerceAtLeast(1.0))
+        val sure = when (ahead.shown) {
+            RoadEventShown.CONFIRMED -> context.getString(R.string.volt_a6_event_confirmed)
+
+            RoadEventShown.PLANNED -> context.getString(R.string.volt_a6_event_planned, time(ahead.event.startS))
+
+            RoadEventShown.STALE -> context.getString(R.string.volt_a6_event_stale)
+
+            RoadEventShown.UNCONFIRMED, RoadEventShown.HIDDEN ->
+                context.getString(R.string.volt_a6_event_unconfirmed)
+        }
+        val distance = context.getString(R.string.volt_a6_event_distance, km)
+        return listOf(distance, sure, context.getString(R.string.volt_a6_event_direction)).joinToString(" · ")
+    }
+
+    override fun attribution(ahead: RoadEventAhead): String =
+        RoadEventRules.attribution(ahead.event, time(ahead.event.observedS))
+
+    private fun time(seconds: Long?): String {
+        if (seconds == null) return context.getString(R.string.volt_a6_event_no_time)
+        val ms = seconds * DateUtils.SECOND_IN_MILLIS
+        val day = if (DateUtils.isToday(ms)) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NUMERIC_DATE
+        return DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_TIME or day)
+    }
+
+    private fun label(event: RoadEvent): Int = when {
+        event.closed -> R.string.volt_traffic_closure
+
+        else -> when (event.category) {
+            "lanes" -> R.string.volt_traffic_lanes
+            "works" -> R.string.volt_traffic_roadworks
+            "accident" -> R.string.volt_traffic_accident
+            "obstruction" -> R.string.volt_traffic_obstruction
+            "queue" -> R.string.volt_traffic_congestion
+            "speed" -> R.string.volt_traffic_speed
+            "weather", "winter" -> R.string.volt_traffic_weather
+            else -> R.string.volt_traffic_other
+        }
+    }
+
+    private companion object {
+        const val METRES_PER_KM = 1000.0
+    }
+}

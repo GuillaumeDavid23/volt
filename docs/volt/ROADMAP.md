@@ -290,6 +290,7 @@ Pistes :
 | Ligne carburant (reste, autonomie ou plein à prévoir, litres et coût du trajet) | développé, tests Robolectric ; non essayé ; station proposée en route pas encore développée |
 | Recharge proposée en route, répondue depuis la voiture (tableau de questions commun) | développé, tests Robolectric ; non essayé |
 | Une alerte par question, signe critique, résultat de l'ajout d'arrêt | développé, tests JVM et Robolectric ; non essayé |
+| Événements routiers le long de l'itinéraire (liste et alerte sans voix) | affichage développé, tests JVM et Robolectric ; **inactif** tant que l'app ne lit pas le fichier national ; non essayé |
 | Guidage conservé à la déconnexion de la voiture | test automatique ; non essayé avec une vraie liaison |
 | Confirmation après pause, niveau après recharge, charge à destination | affichage prêt ; le fil énergie ne pose pas encore ces questions |
 

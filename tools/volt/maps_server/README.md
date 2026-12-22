@@ -7,7 +7,7 @@ provenance validation of the distributed files** (Cartes thread).
 | Need | How |
 |---|---|
 | Same layout as today | `nginx.conf` reproduces the URL rewrites of the private `voltnav-data` container |
-| No fallback to another provider | a region we do not host is 404 (the private container redirected 1 072 of them to the Organic Maps CDN) |
+| No fallback, no redirect | a region we do not host is 404 (the private container redirected 1 072 of them to the Organic Maps CDN); the server never redirects a file to another host name, even one of ours: iOS background downloads always follow redirects and the iPhone app then refuses the file |
 | Resume | Range requests, 206 with `Content-Range`, stable `ETag` and `Last-Modified` (iOS background resume) |
 | Integrity | unchanged: the app checks size + hash from the signed catalogue; files are immutable per version |
 | Abuse, rate | per address: 30 req/s (burst 200), 8 connections, 1 MB/s per connection (~64 Mbit/s); over the limit = **429**, never a cut connection |

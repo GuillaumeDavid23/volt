@@ -13,12 +13,15 @@
 
 #include "geometry/mercator.hpp"
 
+#include "coding/internal/file_data.hpp"
+
 #include "base/file_name_utils.hpp"
 #include "base/scope_guard.hpp"
 #include "base/string_utils.hpp"
 
 #include "geometry/distance_on_sphere.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -162,6 +165,57 @@ UNIT_TEST(VoltPlaces_SearchExactTypoSynonymAbbreviation)
   TEST(index.Search("zzzz qqqq", kCrecy, 5).empty(), ());
 }
 
+// PACK_FORMAT §6 (22/12): an OpenStreetMap layer without its core, or of another build, is not searched.
+UNIT_TEST(VoltPlaces_LoadDirectoryPairsEachLayerWithItsCore)
+{
+  PlacesIndex::Instance().Clear();
+  std::string const dir = base::JoinPath(GetPlatform().TmpDir(), "volt_places_pairs");
+  Platform::RmDirRecursively(dir);
+  TEST_EQUAL(Platform::MkDir(dir), Platform::ERR_OK, ());
+  SCOPE_GUARD(remove, [&]
+  {
+    PlacesIndex::Instance().Clear();
+    Platform::RmDirRecursively(dir);
+  });
+  auto const make =
+      [&](std::string const & name, std::string const & region, std::string const & kind, std::string const & meta)
+  {
+    auto const tmp = MakePack(name, region, 2, kind);
+    sqlite3 * db = nullptr;
+    TEST_EQUAL(sqlite3_open(tmp.c_str(), &db), SQLITE_OK, ());
+    if (!meta.empty())
+      Exec(db, "INSERT INTO meta VALUES " + meta);
+    sqlite3_close(db);
+    TEST(base::RenameFileX(tmp, base::JoinPath(dir, name)), ());
+  };
+  // Same build: kept. Packs up to q3g have no build: same version and source date pair them.
+  make("places-FR-80.sqlite", "FR-80", "places", "('build', '\"b1\"')");
+  make("places-osm-FR-80.sqlite", "FR-80", "places-osm", "('build', '\"b1\"')");
+  make("places-FR-76.sqlite", "FR-76", "places", "('version', '\"2026-12-21\"'), ('source_date', '\"2026-12-16\"')");
+  make("places-osm-FR-76.sqlite", "FR-76", "places-osm",
+       "('version', '\"2026-12-21\"'), ('source_date', '\"2026-12-16\"')");
+  // Another build than its core, an older version, and a layer alone: ignored.
+  make("places-FR-59.sqlite", "FR-59", "places", "('build', '\"b2\"')");
+  make("places-osm-FR-59.sqlite", "FR-59", "places-osm", "('build', '\"b3\"')");
+  make("places-FR-60.sqlite", "FR-60", "places", "('version', '\"2026-12-21\"'), ('source_date', '\"2026-12-16\"')");
+  make("places-osm-FR-60.sqlite", "FR-60", "places-osm",
+       "('version', '\"2026-12-01\"'), ('source_date', '\"2026-11-20\"')");
+  make("places-osm-FR-62.sqlite", "FR-62", "places-osm", "('build', '\"b1\"')");
+  // Builds absent from both files are compatible; from one only, not.
+  make("places-FR-02.sqlite", "FR-02", "places", "");
+  make("places-osm-FR-02.sqlite", "FR-02", "places-osm", "");
+  make("places-FR-27.sqlite", "FR-27", "places", "");
+  make("places-osm-FR-27.sqlite", "FR-27", "places-osm", "('build', '\"b1\"')");
+
+  TEST_EQUAL(PlacesIndex::Instance().LoadDirectory(dir), 9, ());
+  std::vector<std::string> layers;
+  for (auto const & p : PlacesIndex::Instance().GetPacks())
+    if (p->GetKind() == "places-osm")
+      layers.push_back(p->GetRegion());
+  std::sort(layers.begin(), layers.end());
+  TEST_EQUAL(layers, (std::vector<std::string>{"FR-02", "FR-76", "FR-80"}), ());
+}
+
 UNIT_TEST(VoltPlaces_ReplacePackOfSameRegion)
 {
   PacksFixture f;
@@ -246,10 +300,16 @@ UNIT_TEST(VoltPlaces_MergeIntoNativeResults)
   TEST_EQUAL(dup.GetCount(), 1, ());
 }
 
+// Result::FromFeature asserts a live mwm (Debug).
+struct RegisteredMwmInfo : MwmInfo
+{
+  RegisteredMwmInfo() { SetStatus(STATUS_REGISTERED); }
+};
+
 UNIT_TEST(VoltPlaces_TownNamedAsTypedGoesFirst)
 {
   classificator::Load();
-  MwmSet::MwmId const mwm(std::make_shared<MwmInfo>());
+  MwmSet::MwmId const mwm(std::make_shared<RegisteredMwmInfo>());
   auto const town = classif().GetTypeByPath({"place", "town"});
   auto const village = classif().GetTypeByPath({"place", "village"});
   auto const shop = classif().GetTypeByPath({"shop", "car"});

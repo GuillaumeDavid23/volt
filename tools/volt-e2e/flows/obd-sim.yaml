@@ -5,33 +5,39 @@ name: OBD2 simulation on and off
 tags: [e2e, obd]
 ---
 - launchApp
-- extendedWaitUntil:
-    visible:
-      id: volt_home_search
-    timeout: 60000
+- runFlow: sub/home.yaml
 - runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
-- tapOn: Vehicle
+- tapOn: ^My garage$
 - assertVisible:
-    id: volt_source
-    text: (None|Dashboard level typed by you)
+    id: volt_state
+    text: Without OBD2
+- scrollUntilVisible:
+    element:
+      id: volt_simulation
 - tapOn:
     id: volt_simulation
+- scrollUntilVisible:
+    element:
+      id: volt_state
+    direction: UP
 - extendedWaitUntil:
     visible:
       id: volt_soc
       text: \d+ %
     timeout: 20000
 - assertVisible:
-    id: volt_source
+    id: volt_state
     text: Simulation
 - assertVisible:
     id: volt_soc_origin
-    text: .*SIMULATED.*
-- assertVisible:
-    id: volt_range
-    text: .*km
+    text: Simulated.*
+- assertVisible: ≈.*km
+- assertVisible: (.|\n)*estimated at a steady(.|\n)*
+# Simulated or estimated energy is never called measured (defect found on 36b94db2).
+- assertVisible: (.|\n)*(simulated \(OBD2 simulator\), not measured|estimated. level . capacity)(.|\n)*
+- assertNotVisible: (.|\n)*measured by the car(.|\n)*
 - takeScreenshot: obd-sim-vehicle
 - back
 - extendedWaitUntil:
@@ -41,12 +47,19 @@ tags: [e2e, obd]
 - takeScreenshot: obd-sim-map
 - tapOn:
     id: menu_button
-- tapOn: Vehicle
+- tapOn: ^My garage$
+- scrollUntilVisible:
+    element:
+      id: volt_simulation
 - tapOn:
     id: volt_simulation
+- scrollUntilVisible:
+    element:
+      id: volt_state
+    direction: UP
 - extendedWaitUntil:
     visible:
-      id: volt_source
-      text: (None|Dashboard level typed by you)
+      id: volt_state
+      text: Without OBD2
     timeout: 10000
 - back

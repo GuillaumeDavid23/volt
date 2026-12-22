@@ -158,8 +158,9 @@ std::string Platform::MetaServerUrl() const
 std::string Platform::DefaultUrlsJSON() const
 {
 #ifdef VOLT_MAPS_BASE_URL
-  // Terrain (.twm) stays on Organic Maps until VoltNav can encode its own: their encoder is not published.
-  return R"({"servers":[")" VOLT_MAPS_BASE_URL R"("],"terrainServers":["https://cdn.organicmaps.app/"]})";
+  // VoltNav builds use no Organic Maps server. Terrain (.twm) is only what our server hosts: none yet, so no
+  // contour lines until VoltNav produces its own (routing altitudes are inside the maps, unaffected).
+  return R"({"servers":[")" VOLT_MAPS_BASE_URL R"("],"terrainServers":[")" VOLT_MAPS_BASE_URL R"("]})";
 #else
   return DEFAULT_URLS_JSON;
 #endif

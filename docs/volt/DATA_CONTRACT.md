@@ -21,6 +21,12 @@ publié, n'est plus lu ; détails côté téléphone : [DATA_PACKS.md](DATA_PACK
   partagée par deux zones est listé une fois et téléchargé une fois (§4).
 - Un fichier couvre **une zone** par défaut. Un fichier multi-zone (ex. lot BAN `FR-80`+`FR-62`) est permis mais ne
   coexiste jamais avec des fichiers mono-zone du même type pour les mêmes zones.
+- **Régions voisines (une seule règle, cartes et packs)** : les régions de carte autour d'une position sont celles
+  qui contiennent des points échantillonnés dans le rayon choisi (`libs/ev` `fr.hexoria.volt.ev.maps` :
+  `NearbyRegions.samplePoints` puis `rank`, rayon `NearbyRadius`, lot `MapBatchPlan` ; écran
+  `VoltNearbyMapsActivity`). Un pack (lieux, adresses, prix des carburants régionaux) n'a pas de règle à lui : il suit
+  les régions retenues par son champ `mwm`. Le rayon par défaut (25 km, proposition 50 km en Wi-Fi) est une décision
+  produit du chantier testeurs ; iOS reprend la même règle depuis `libs/ev`.
 
 ## 2. Catalogue et serveur (statique, HTTPS, un seul serveur)
 

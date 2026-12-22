@@ -8,6 +8,7 @@
 #include "drape_frontend/gps_track_point.hpp"
 #include "drape_frontend/gui/layer_render.hpp"
 #include "drape_frontend/gui/skin.hpp"
+#include "drape_frontend/map_context.hpp"
 #include "drape_frontend/message.hpp"
 #include "drape_frontend/my_position.hpp"
 #include "drape_frontend/overlay_batcher.hpp"
@@ -1200,6 +1201,19 @@ public:
 
 private:
   bool m_isEnabled = false;
+};
+
+class SetMapContextMessage : public Message
+{
+public:
+  explicit SetMapContextMessage(MapContext mapContext = {}) : m_mapContext(std::move(mapContext)) {}
+
+  Type GetType() const override { return Type::SetMapContext; }
+
+  MapContext && AcceptMapContext() { return std::move(m_mapContext); }
+
+private:
+  MapContext m_mapContext;
 };
 
 class EnableTransitSchemeMessage : public Message

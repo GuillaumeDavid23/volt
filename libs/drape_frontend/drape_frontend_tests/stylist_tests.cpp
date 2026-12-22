@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -103,6 +104,72 @@ UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_NoHouseNumbers)
         TEST(!stylist.m_captionDescriptor.IsHouseNumberExists(), (style, zoom));
       }
     }
+  }
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_HouseNumbersOfDestinationStreet)
+{
+  auto constexpr kStyle = MapStyleVehicleLight;
+  GetStyleReader().SetCurrentStyle(kStyle);
+  SampleFeature object(classif().GetTypeByPath({"building", "address"}), feature::GeomType::Point);
+  auto feature = FeatureType::CreateFromMapObject(object);
+
+  df::MapContext context{.m_isNavigating = true, .m_isNearDestination = true};
+  context.m_houseNumbers = std::make_shared<std::vector<FeatureID> const>(1, feature->GetID());
+  int constexpr kZoom = 18;
+  TEST(df::Stylist(*feature, kZoom, StringUtf8Multilang::kEnglishCode, kStyle, context).m_houseNumberRule, ());
+  context.m_houseNumbers = std::make_shared<std::vector<FeatureID> const>();
+  TEST(!df::Stylist(*feature, kZoom, StringUtf8Multilang::kEnglishCode, kStyle, context).m_houseNumberRule, ());
+}
+
+UNIT_CLASS_TEST(StyleSnapshotFixture, Stylist_MapContext)
+{
+  auto const & cl = classif();
+  auto constexpr kStyle = MapStyleVehicleLight;
+  GetStyleReader().SetCurrentStyle(kStyle);
+  auto const isVisible = [&](std::vector<std::string> const & path, df::MapContext const & context,
+                             feature::GeomType geomType = feature::GeomType::Point)
+  {
+    SampleFeature object(cl.GetTypeByPath(path), geomType);
+    auto feature = FeatureType::CreateFromMapObject(object);
+    df::Stylist const s(*feature, 18, StringUtf8Multilang::kEnglishCode, kStyle, context);
+    return s.m_symbolRule || s.m_captionRule || !s.m_lineRules.empty();
+  };
+
+  std::vector<std::string> const shop{"shop", "supermarket"}, museum{"tourism", "museum"}, fuel{"amenity", "fuel"},
+      charger{"amenity", "charging_station", "motorcar"}, hospital{"amenity", "hospital"},
+      footway{"highway", "footway"}, street{"highway", "residential"};
+
+  df::MapContext const exploration{.m_energy = df::VehicleEnergy::Electric};
+  for (auto const & path : {shop, museum, fuel, charger, hospital})
+    TEST(isVisible(path, exploration), (path));
+
+  df::MapContext context{.m_isNavigating = true, .m_energy = df::VehicleEnergy::Electric};
+  TEST(!isVisible(shop, context), ());
+  TEST(!isVisible(fuel, context), ());
+  for (auto const & path : {museum, charger, hospital})
+    TEST(isVisible(path, context), (path));
+  TEST(isVisible(footway, context, feature::GeomType::Line), ());
+
+  context.m_isFastRoad = true;
+  TEST(!isVisible(museum, context), ());
+  TEST(!isVisible(footway, context, feature::GeomType::Line), ());
+  TEST(isVisible(charger, context), ());
+  TEST(isVisible(hospital, context), ());
+  TEST(isVisible(street, context, feature::GeomType::Line), ());
+
+  context.m_isNearDestination = true;
+  TEST(isVisible(shop, context), ());
+  TEST(!isVisible(fuel, context), ());
+
+  context.m_energy = df::VehicleEnergy::Thermal;
+  TEST(isVisible(fuel, context), ());
+  TEST(!isVisible(charger, context), ());
+  for (auto const energy : {df::VehicleEnergy::Hybrid, df::VehicleEnergy::Unknown})
+  {
+    context.m_energy = energy;
+    TEST(isVisible(fuel, context), ());
+    TEST(isVisible(charger, context), ());
   }
 }
 

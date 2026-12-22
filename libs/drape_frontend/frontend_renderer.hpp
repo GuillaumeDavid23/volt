@@ -195,9 +195,14 @@ private:
 
     void Sort(ref_ptr<dp::OverlayTree> overlayTree);
   };
+
+  void RenderBuildings(ScreenBase const & modelView, RenderLayer & layer);
   // Render part of scene
   void RenderTileBackgroundLayer(ScreenBase const & modelView);
   void Render2dLayer(ScreenBase const & modelView);
+  // From 0 to 1, how much of their height the buildings show.
+  float GetBuildingsGrowth(ScreenBase const & modelView) const;
+  void RenderBuildingShadows(ScreenBase const & modelView);
   void PreRender3dLayer(ScreenBase const & modelView);
   void Render3dLayer(ScreenBase const & modelView);
   void RenderMwmBorderLayer(ScreenBase const & modelView);

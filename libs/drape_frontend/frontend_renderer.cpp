@@ -912,6 +912,7 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   case Message::Type::SetSimplifiedTrafficColors:
   case Message::Type::UpdateMetalines:
   case Message::Type::EnableIsolines:
+  case Message::Type::SetMapContext:
   {
     m_forceUpdateScene = true;
     break;
@@ -1521,6 +1522,7 @@ bool FrontendRenderer::RenderScene(ScreenBase const & modelView, bool activeFram
     RenderTileBackgroundLayer(modelView);
 
     Render2dLayer(modelView);
+    RenderBuildingShadows(modelView);
     RenderUserMarksLayer(modelView, DepthLayer::UserAreaLayer);
     RenderUserMarksLayer(modelView, DepthLayer::UserLineLayer);
     RenderUserMarksLayer(modelView, DepthLayer::SelectedUserLineLayer);
@@ -1649,6 +1651,35 @@ void FrontendRenderer::Render2dLayer(ScreenBase const & modelView)
     RenderSingleGroup(m_context, modelView, make_ref(group));
 }
 
+float FrontendRenderer::GetBuildingsGrowth(ScreenBase const & modelView) const
+{
+  // The buildings come out of the ground during a part of the first zoom level that has them.
+  double constexpr kGrowthZooms = 0.6;
+  int minZoom = GetCurrentZoom();
+  while (IsScaleAllowableIn3d(minZoom - 1))
+    --minZoom;
+  // The style zoom is the rounded one.
+  double const firstZoom = minZoom - 0.5;
+  auto const t =
+      static_cast<float>(math::Clamp((GetZoomLevel(modelView.GetScale()) - firstZoom) / kGrowthZooms, 0.05, 1.0));
+  return t * t * (3.0f - 2.0f * t);
+}
+
+void FrontendRenderer::RenderBuildingShadows(ScreenBase const & modelView)
+{
+  auto & layer = m_layers[static_cast<size_t>(DepthLayer::BuildingShadowLayer)];
+  // The shadows are as long as the buildings are high at the end of their growth.
+  if (layer.m_renderGroups.empty() || GetBuildingsGrowth(modelView) < 1.0f ||
+      (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasShadows()))
+    return;
+
+  TRACE_SECTION("[drape] RenderBuildingShadows");
+  DEBUG_LABEL(m_context, "Building Shadows");
+  layer.Sort(nullptr);
+  for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
+    RenderSingleGroup(m_context, modelView, make_ref(group));
+}
+
 void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
 {
   TRACE_SECTION("[drape] PreRender3dLayer");
@@ -1666,8 +1697,19 @@ void FrontendRenderer::PreRender3dLayer(ScreenBase const & modelView)
   m_viewport.Apply(m_context);
 
   layer.Sort(make_ref(m_overlayTree));
+  RenderBuildings(modelView, layer);
+}
+
+void FrontendRenderer::RenderBuildings(ScreenBase const & modelView, RenderLayer & layer)
+{
+  if (m_myPositionController->IsRouteFollowingActive() && !m_followFrameRate.HasBuildings())
+    return;
+
+  auto const zScale = m_frameValues.m_zScale;
+  m_frameValues.m_zScale *= GetBuildingsGrowth(modelView);
   for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
     RenderSingleGroup(m_context, modelView, make_ref(group));
+  m_frameValues.m_zScale = zScale;
 }
 
 void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
@@ -1691,8 +1733,7 @@ void FrontendRenderer::Render3dLayer(ScreenBase const & modelView)
     m_context->Clear(dp::ClearBits::DepthBit, dp::kClearBitsStoreAll);
 
     layer.Sort(make_ref(m_overlayTree));
-    for (drape_ptr<RenderGroup> const & group : layer.m_renderGroups)
-      RenderSingleGroup(m_context, modelView, make_ref(group));
+    RenderBuildings(modelView, layer);
   }
 }
 

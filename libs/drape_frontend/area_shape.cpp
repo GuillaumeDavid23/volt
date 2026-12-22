@@ -3,6 +3,8 @@
 
 #include "shaders/programs.hpp"
 
+#include "indexer/drawing_rule_def.hpp"
+
 #include "drape/attribute_provider.hpp"
 #include "drape/batcher.hpp"
 #include "drape/hatching_decl.hpp"
@@ -38,8 +40,7 @@ gpu::Program PatternProgram(std::string_view key)
   return gpu::Program::Area;
 }
 
-// The shader alone darkens a wall by 20% at most, and light buildings lose their volume.
-float constexpr kWallBrightness = 0.84f;
+dp::Color constexpr kShadowColor(38, 50, 72, 46);
 }  // namespace
 
 double CalcHatchingPhaseAnchor(double bboxMin, uint32_t maskSizePx, double baseGtoPScale)
@@ -74,10 +75,22 @@ void AreaShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> 
     DrawMwmBorderArea(context, batcher, colorUv, region.GetTexture());
   else if (m_params.m_is3D)
   {
-    dp::TextureManager::ColorRegion wallRegion;
-    textures->GetColorRegion(m_params.m_color * kWallBrightness, wallRegion);
-    ASSERT_EQUAL(region.GetTexture(), wallRegion.GetTexture(), ());
-    DrawArea3D(context, batcher, colorUv, m2::PointD(wallRegion.GetTexRect().Center()), outlineUv, region.GetTexture());
+    WallUvs wallUvs;
+    for (size_t shade = 0; shade < kWallShadesCount; ++shade)
+    {
+      dp::TextureManager::ColorRegion wallRegion;
+      textures->GetColorRegion(m_params.m_color * GetWallBrightness(shade), wallRegion);
+      ASSERT_EQUAL(region.GetTexture(), wallRegion.GetTexture(), ());
+      wallUvs[shade] = m2::PointD(wallRegion.GetTexRect().Center());
+    }
+    DrawArea3D(context, batcher, colorUv, wallUvs, outlineUv, region.GetTexture());
+
+    if (m_params.m_hasShadow)
+    {
+      dp::TextureManager::ColorRegion shadowRegion;
+      textures->GetColorRegion(kShadowColor, shadowRegion);
+      DrawShadow(context, batcher, m2::PointD(shadowRegion.GetTexRect().Center()), shadowRegion.GetTexture());
+    }
   }
   else if (!m_params.m_areaPattern.empty())
     DrawPatternArea(context, batcher, colorUv, region.GetTexture(), m_params.m_areaPattern);
@@ -187,14 +200,13 @@ void AreaShape::DrawPatternArea(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp
 }
 
 void AreaShape::DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher,
-                           m2::PointD const & colorUv, m2::PointD const & wallUv, m2::PointD const & outlineUv,
+                           m2::PointD const & colorUv, WallUvs const & wallUvs, m2::PointD const & outlineUv,
                            ref_ptr<dp::Texture> texture) const
 {
   CHECK(!m_buildingOutline.m_indices.empty(), ());
   CHECK_EQUAL(m_buildingOutline.m_normals.size() * 2, m_buildingOutline.m_indices.size(), ());
 
   glsl::vec2 const uv = glsl::ToVec2(colorUv);
-  glsl::vec2 const wuv = glsl::ToVec2(wallUv);
 
   gpu::VBReservedSizeT<gpu::Area3dVertex> vertexes;
   vertexes.reserve(m_vertexes.size() + m_buildingOutline.m_normals.size() * 6);
@@ -208,6 +220,7 @@ void AreaShape::DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
     glsl::vec2 const endPt = ToShapeVertex2(m_buildingOutline.m_vertices[endIndex]);
 
     glsl::vec3 normal(glsl::ToVec2(m_buildingOutline.m_normals[i]), 0.0f);
+    glsl::vec2 const wuv = glsl::ToVec2(wallUvs[GetWallShade(m_buildingOutline.m_normals[i])]);
     vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_minPosZ), normal, wuv);
     vertexes.emplace_back(glsl::vec3(endPt, -m_params.m_minPosZ), normal, wuv);
     vertexes.emplace_back(glsl::vec3(startPt, -m_params.m_posZ), normal, wuv);
@@ -250,5 +263,47 @@ void AreaShape::DrawArea3D(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
     outlineProvider.InitStream(0, gpu::AreaVertex::GetBindingInfo(), make_ref(olVertexes.data()));
     batcher->InsertLineRaw(context, outlineState, make_ref(&outlineProvider), m_buildingOutline.m_indices);
   }
+}
+
+void AreaShape::DrawShadow(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Batcher> batcher,
+                           m2::PointD const & colorUv, ref_ptr<dp::Texture> texture) const
+{
+  // Under the roads, which stay readable, and above all the areas.
+  float constexpr kShadowDepth = drule::kBaseDepthFg - 1;
+  glsl::vec2 const uv = glsl::ToVec2(colorUv);
+  auto const startShift = GetShadowShift(m_params.m_minPosZ);
+  auto const endShift = GetShadowShift(m_params.m_posZ);
+
+  gpu::VBUnknownSizeT<gpu::AreaVertex> vertexes;
+  auto const addVertex = [&](m2::PointD const & point)
+  { vertexes.emplace_back(glsl::vec3(ToShapeVertex2(point), kShadowDepth), uv); };
+
+  for (m2::PointD const & vertex : m_vertexes)
+    addVertex(vertex + endShift);
+
+  // The shadow of the walls that are not lit joins the building with the shadow of its roof.
+  for (size_t i = 0; i < m_buildingOutline.m_normals.size(); i++)
+  {
+    if (m2::DotProduct(m_buildingOutline.m_normals[i], kLightDirection) >= 0.0)
+      continue;
+    auto const & start = m_buildingOutline.m_vertices[m_buildingOutline.m_indices[i * 2]];
+    auto const & end = m_buildingOutline.m_vertices[m_buildingOutline.m_indices[i * 2 + 1]];
+    addVertex(start + startShift);
+    addVertex(end + startShift);
+    addVertex(start + endShift);
+    addVertex(start + endShift);
+    addVertex(end + startShift);
+    addVertex(end + endShift);
+  }
+
+  auto state = CreateRenderState(gpu::Program::TransparentArea, DepthLayer::BuildingShadowLayer);
+  state.SetDepthTestEnabled(true);
+  // Two shadows do not make a darker one.
+  state.SetDepthFunction(dp::TestFunction::Less);
+  state.SetColorTexture(texture);
+
+  dp::AttributeProvider provider(1, static_cast<uint32_t>(vertexes.size()));
+  provider.InitStream(0, gpu::AreaVertex::GetBindingInfo(), make_ref(vertexes.data()));
+  batcher->InsertTriangleList(context, state, make_ref(&provider));
 }
 }  // namespace df

@@ -109,6 +109,7 @@ public:
     NotifyRenderThread,
     NotifyGraphicsReady,
     EnableIsolines,
+    SetMapContext,
     OnEnterBackground,
     Arrow3dRecache,
     UpdateArrow3dColors,

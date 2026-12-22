@@ -321,8 +321,12 @@ void RuleDrawer::ProcessAreaAndPointStyle(FeatureType & f, Stylist const & s)
   float const areaOpacity =
       m_context->GetBackgroundMode() == dp::BackgroundMode::Satellite ? m_context->GetAreaOpacity() : 1.0f;
 
+  // A dark map has no sun, and a motorway shows too many buildings for too short a time.
+  bool const hasShadow =
+      is3dBuilding && !MapStyleIsDark(m_mapStyle) && areaOpacity == 1.0f && !m_context->GetMapContext().m_isFastRoad;
+
   ApplyAreaFeature apply(m_applyParams, f, s.m_captionDescriptor, isBuilding, m_isMwmBorder(types),
-                         areaMinHeight /* minPosZ */, areaHeight /* posZ */, areaOpacity);
+                         areaMinHeight /* minPosZ */, areaHeight /* posZ */, hasShadow, areaOpacity);
 
   if (areaOpacity > 0.0f && !skipTriangles && (s.m_areaRule || s.m_hatchingRule))
   {
@@ -456,7 +460,7 @@ void RuleDrawer::operator()(FeatureType & f)
       style = MapStyleIsDark(m_mapStyle) ? MapStyleOutdoorsDark : MapStyleOutdoorsLight;
   }
 
-  Stylist const s(f, m_zoomLevel, m_deviceLang, style);
+  Stylist const s(f, m_zoomLevel, m_deviceLang, style, m_context->GetMapContext());
 
   // No drawing rules.
   if (!s.m_symbolRule && !s.m_captionRule && !s.m_houseNumberRule && s.m_lineRules.empty() && !s.m_areaRule &&

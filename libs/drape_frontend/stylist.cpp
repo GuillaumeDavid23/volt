@@ -91,7 +91,7 @@ std::string_view IsAreaPatternChecker::GetPattern(feature::TypesHolder const & t
 }
 
 void CaptionDescription::Init(FeatureType & f, int8_t deviceLang, int zoomLevel, feature::GeomType geomType,
-                              bool auxCaptionExists)
+                              bool auxCaptionExists, bool showHouseNumber)
 {
   if (auto const & info = f.GetID().m_mwmId.GetInfo())
     m_mwmRegionLang = feature::GetRegionLang(info->GetRegionData());
@@ -152,9 +152,10 @@ void CaptionDescription::Init(FeatureType & f, int8_t deviceLang, int zoomLevel,
       m_mainText.clear();
       m_mainTextLang = StringUtf8Multilang::kUnsupportedLanguageCode;
     }
-    // Volt: the numbers are only read above, to hide the names that repeat them. The map never shows them; the search
-    // and the place page take them from the feature.
-    m_houseNumberText.clear();
+    // Volt: the numbers are read above to hide the names that repeat them, and drawn only along the destination street.
+    // The search and the place page take them from the feature.
+    if (!showHouseNumber)
+      m_houseNumberText.clear();
   }
 }
 
@@ -213,7 +214,7 @@ void Stylist::ProcessKey(FeatureType & f, drule::Key const & key, drule::RulesHo
   }
 }
 
-Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle style)
+Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle style, MapContext const & mapContext)
 {
   ASSERT(classificator::IsStyleLoaded(style), ("Drawing rules for the style are not loaded", style));
   auto const & rules = drule::GetRules(style);
@@ -247,6 +248,9 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
   // two without changing its drawing depth.
   int constexpr kIntermittentWaterSelectionBoost = 25;
   auto const geomType = types.GetGeomType();
+  if (geomType == feature::GeomType::Line && IsLineHidden(mapContext, types))
+    return;
+  bool const isLabelHidden = geomType != feature::GeomType::Line && IsLabelHidden(mapContext, mainOverlayType);
 
   drule::KeysT keys;
   for (uint32_t t : types)
@@ -257,6 +261,9 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
 
     for (auto & k : typeKeys)
     {
+      if (isLabelHidden && (k.m_type == drule::caption || k.m_type == drule::symbol))
+        continue;
+
       // The intermittent fill wins on the same feature, while separate permanent-water polygons draw above it.
       if (types.Size() > 1 && k.m_type == drule::area && areaPatternChecker.IsIntermittentWater(t))
         k.m_priority += kIntermittentWaterSelectionBoost;
@@ -287,7 +294,7 @@ Stylist::Stylist(FeatureType & f, uint8_t zoomLevel, int8_t deviceLang, MapStyle
   {
     bool const auxExists = (m_captionRule && m_captionRule->secondary.has_value()) ||
                            (m_pathtextRule && m_pathtextRule->secondary.has_value());
-    m_captionDescriptor.Init(f, deviceLang, zoomLevel, geomType, auxExists);
+    m_captionDescriptor.Init(f, deviceLang, zoomLevel, geomType, auxExists, mapContext.ShowsHouseNumber(f.GetID()));
 
     if (m_captionDescriptor.IsHouseNumberExists())
     {

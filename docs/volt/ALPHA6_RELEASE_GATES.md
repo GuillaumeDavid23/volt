@@ -10,7 +10,7 @@ Relevé du 22/12/2026, 21 h UTC. Bundle `googlePlaytest` arm64 compilé dans le 
 
 | N° | Blocage | Constaté | Qui |
 |---|---|---|---|
-| A1 | Branche commune non compilable pour Android (`country_tree.cpp`, 1ad268d1) | Oui, le 22/12. **Corrigé en 8b5b3a82**, bundle compilé | PR 89 à fusionner |
+| A1 | Branche commune non compilable pour Android (`country_tree.cpp`, 1ad268d1) | **Levé** : corrigé en 8b5b3a82, fusionné avec la PR 89 | — |
 | A2 | Jamais lancée : R8 peut casser une version qui se compile | Aucun essai | Application, dès l'accord écrit de Guillaume pour la clé jetable |
 | A3 | Cartes inaccessibles : `/maps/` demande un mot de passe (401) et `261223` n'est pas publiée. L'application n'aurait que la carte du monde | Oui | Application, avec l'accord de Guillaume |
 | A4 | Bundle définitif à refaire depuis la branche d'intégration figée. `30512389` est dépassé | Oui | Application |
@@ -66,7 +66,7 @@ Lu dans le bundle, **pas mesuré par une capture**. Toutes les adresses sont en 
   (éditeur retiré), `faq.html` (écran d'aide sans entrée).
 - Le fichier du trafic n'existe pas encore sur le serveur (404) alors que le réglage est allumé : l'application doit dire « indisponible »,
   jamais « rien à signaler ». À voir à l'émulateur.
-- Autorisations relues : ni micro, ni position en arrière-plan, ni installation d'applications.
+- Autorisations relues : ni micro, ni données de la voiture (retirées en 35628bfe, après ce bundle), ni position en arrière-plan, ni installation d'applications.
 - Les brouillons Alpha 6 du site (PR 75) sont la base de la correction. Rien n'est publié avant que A3 et B2 soient en service.
 
 ## 4. État du chantier Testeurs et Google Play
@@ -80,13 +80,13 @@ Niveaux : C codé, I intégré dans `gm7j0x`, B compilé dans le bundle, S dépl
 | Profil : pseudo, code de récupération (serveur et client) | oui | oui | oui | non | non | non |
 | Profil : écran de création | non | non | non | non | non | non |
 | Espace de suivi des testeurs | oui | oui | sans objet | non | sans objet | sans objet |
-| 15 ans, suspension contestable, corpus d'essais | oui | PR 89 | oui | non | non | non |
+| 15 ans, suspension contestable, corpus d'essais | oui | oui | oui | non | non | non |
 | Déclaration Google Play (CSV) | oui | oui | sans objet | sans objet | sans objet | sans objet |
 | Télémétrie : effacement complet, liste des suppressions | oui | oui | sans objet | non | non | non |
 
 ## 5. Ordre proposé
 
-1. Fusionner PR 89 (sans elle, rien ne se compile), puis figer la branche d'intégration.
+1. Figer la branche d'intégration.
 2. Émulateur en `googlePlaytest` (A2), avec capture réseau dans la même séance.
 3. Accord de Guillaume, puis publication de `261223` sans mot de passe (A3).
 4. Bundle final, contrôle, signature, envoi, essai de Guillaume seul (A4, A5).

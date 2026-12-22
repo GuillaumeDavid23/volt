@@ -4,7 +4,7 @@ name: VoltNav iOS
 on:
   workflow_dispatch:
   push:
-    branches: ['integration/**', 'claude/project-thread-t1ioev']
+    branches: ['integration/**']
     paths: &ios-paths
       - .github/workflows/volt-ios.yaml
       - .gitmodules
@@ -21,6 +21,9 @@ on:
       - '!data/strings/**'
       - '!data/test_data/**'
       - '!iphone/metadata/**'
+  # pull_request, never pull_request_target: a proposed change runs without any secret.
+  pull_request:
+    paths: *ios-paths
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

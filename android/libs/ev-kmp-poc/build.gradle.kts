@@ -1,35 +1,41 @@
-// Proof of concept (docs/volt/reviews/KMP_POC.md): compiles existing libs/ev algorithms, unchanged and without
-// copies, for the JVM (Android) and for iOS with Kotlin Multiplatform. Not used by the app.
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
+// Compiles the sources and the tests of libs/ev for iOS, in place and unchanged (docs/volt/KMP.md).
+// Android keeps building libs/ev as before; this build is never part of the app.
 plugins {
     kotlin("multiplatform") version "2.5.0"
 }
 
-// The files below are read from libs/ev directly: this proves they are shareable as they are.
-val sharedFiles = listOf(
-    "fr/hexoria/volt/ev/ChargingCurve.kt",
-    "fr/hexoria/volt/ev/EnergyConsumptionEstimator.kt",
-    "fr/hexoria/volt/ev/VehicleProfile.kt",
-)
+// Files that need more of the JDK than src/commonMain/kotlin/jvm provides (files, gzip, XML, signatures, time
+// zones), with the files that depend on them. Shorten this list, never add a rule of the model to it.
+val jvmOnly = file("jvm-only.txt").readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+val jvmOnlyTests = file("jvm-only-tests.txt").readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
 
 kotlin {
-    // Same bytecode level as the Android modules (Java 17); runs on whatever JDK Gradle uses.
-    jvm {
-        compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-    // iOS: the klibs compile on Linux; linking the framework and running the iOS tests need macOS + Xcode.
     listOf(iosArm64(), iosSimulatorArm64()).forEach {
         it.binaries.framework {
             baseName = "VoltEvCore"
+            isStatic = true
         }
+    }
+    // Same native compiler and shims as iOS: lets a Linux machine run the tests before a Mac does.
+    linuxX64()
+
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    compilerOptions {
+        // The shims stand in for names that the JVM imports by default (System, Math, String.format).
+        freeCompilerArgs.addAll("-Xallow-kotlin-package", "-Xexpect-actual-classes")
     }
 
     sourceSets {
         commonMain {
             kotlin.srcDir("../ev/src/main/java")
-            kotlin.include(sharedFiles)
+            kotlin.exclude(jvmOnly)
         }
-        commonTest.dependencies {
-            implementation(kotlin("test"))
+        commonTest {
+            kotlin.srcDir("../ev/src/test/java")
+            kotlin.exclude(jvmOnlyTests)
+            dependencies { implementation(kotlin("test")) }
         }
     }
 }

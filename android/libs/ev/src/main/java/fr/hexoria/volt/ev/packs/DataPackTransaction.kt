@@ -18,6 +18,8 @@ import java.io.IOException
  *
  * @param freeBytes free space of the folder's volume.
  * @param validate opens the switched-in files the way the app will use them; false rolls everything back.
+ * @param switchLock held while files are renamed, validated or recovered (the downloads run outside it): the app
+ *   passes the object that guards its loading of the folder, so a reload never sees a half-switched folder.
  */
 class DataPackTransaction(
     private val dir: File,
@@ -25,6 +27,7 @@ class DataPackTransaction(
     private val freeBytes: () -> Long,
     private val validate: (List<File>) -> Boolean,
     private val rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+    private val switchLock: Any = Any(),
 ) {
     class NotEnoughSpace(val needed: Long, val free: Long) :
         IOException("Not enough space for the update: $needed bytes needed, $free free")
@@ -45,6 +48,10 @@ class DataPackTransaction(
         }
         recover()
         val staged = stage(entries, opener, isCancelled)
+        return synchronized(switchLock) { switchIn(entries, staged) }
+    }
+
+    private fun switchIn(entries: List<DataPackEntry>, staged: List<File>): List<File> {
         val targets = entries.map { File(dir, it.fileName) }
         writeJournal(SWITCHING, targets.map { it.name to it.exists() })
         for ((from, to) in staged.zip(targets)) {
@@ -96,7 +103,9 @@ class DataPackTransaction(
      * version (a file that had none is removed); after validation, only the `.prev` copies are removed.
      * Returns true when a transaction was found.
      */
-    fun recover(): Boolean {
+    fun recover(): Boolean = synchronized(switchLock) { recoverLocked() }
+
+    private fun recoverLocked(): Boolean {
         val journal = journalFile()
         File(dir, "$JOURNAL.tmp").delete()
         if (!journal.exists()) {

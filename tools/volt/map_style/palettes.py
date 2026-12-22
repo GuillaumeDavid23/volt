@@ -3,7 +3,7 @@
 
 Usage: palettes.py <atelier|horizon|relief> [styles directory]
 
-Only the colours change. Run tools/unix/generate_drules.sh afterwards. The outdoors style takes its labels and roads from the default one.
+Only the colours change. Run tools/unix/generate_drules.sh afterwards. The outdoors style imports the default colours, so it changes too.
 """
 import re
 import sys

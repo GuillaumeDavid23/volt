@@ -25,6 +25,7 @@
 #include "storage/country_parent_getter.hpp"
 #include "storage/routing_helpers.hpp"
 
+#include "defines.hpp"
 #include "indexer/classificator.hpp"
 #include "indexer/classificator_loader.hpp"
 #include "indexer/data_source.hpp"
@@ -184,6 +185,10 @@ public:
     {
       auto const & countryFile = localFile.GetCountryFile();
       if (!m_cpg->GetStorageForTesting().IsLeaf(countryFile.GetName()))
+        continue;
+      // World and WorldCoasts have no routing graph; registered as routing mwms they break inter-mwm routes
+      // (Paris -> Lille: RouteNotFound with the World of Organic Maps as with ours). The app routes on regions.
+      if (countryFile.GetName() == WORLD_FILE_NAME || countryFile.GetName() == WORLD_COASTS_FILE_NAME)
         continue;
       m_numMwmIds->RegisterFile(countryFile);
       auto const result = m_dataSource.RegisterMap(localFile);

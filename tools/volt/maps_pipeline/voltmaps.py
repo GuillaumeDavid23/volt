@@ -540,7 +540,7 @@ def run_benches(cfg, stage_dir):
         if not os.path.exists(os.path.join(res, "packed_polygons.bin")):
             # volt_routing_bench would stop on a CHECK (country_info_getter) and report 0 routes.
             return problems + [f"bench_resources {res}: packed_polygons.bin missing (use /opt/omim/data/ in the image)"]
-        out = os.path.join(stage_dir, "..", "bench_routing.jsonl")
+        out = os.path.join(stage_dir, "..", f"bench_routing-{os.path.basename(stage_dir)}.jsonl")
         data_root = os.path.dirname(stage_dir)
         with open(out, "w") as f:
             rc = subprocess.call([os.path.join(cfg["build_path"], "volt_routing_bench"), "--data_path=" + data_root,

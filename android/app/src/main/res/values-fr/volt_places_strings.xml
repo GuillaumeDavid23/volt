@@ -15,6 +15,9 @@
   <string name="volt_places_importing">Import en cours…</string>
   <string name="volt_places_imported">%1$s : %2$d lieux importés.</string>
   <string name="volt_places_import_failed">Échec de l’import : %1$s</string>
+  <string name="volt_places_import_same">%1$s : ce pack est déjà installé.</string>
+  <string name="volt_places_import_older">Non importé : le pack installé est plus récent (%1$s). Supprimez-le d’abord pour revenir à celui-ci.</string>
+  <string name="volt_places_import_app_update">Non importé : ce pack demande une version plus récente de VoltNav.</string>
   <string name="volt_places_delete_title">Supprimer le pack %1$s ?</string>
   <string name="volt_places_delete">Supprimer</string>
   <string name="volt_places_hint">Les lieux viennent d’Overture Maps et du répertoire SIRENE ; les horaires et certains lieux viennent d’une couche OpenStreetMap séparée (© contributeurs OpenStreetMap, ODbL) et de La Poste. Un lieu déjà sur la carte n’apparaît pas deux fois. Les lieux non confirmés par SIRENE sont marqués « à vérifier ». Les adresses viennent de la Base Adresse Nationale ; la date affichée est celle du lot BAN, pas une vérification sur le terrain. Un numéro absent du pack n’est jamais présenté comme l’adresse. Pas encore de serveur de téléchargement : les packs s’importent depuis un fichier du téléphone.</string>

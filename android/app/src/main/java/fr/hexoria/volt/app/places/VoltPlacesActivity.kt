@@ -25,6 +25,7 @@ import fr.hexoria.volt.app.data.VoltDataManager
 import fr.hexoria.volt.app.search.VoltOnlineSearch
 import fr.hexoria.volt.app.ui.VoltToolbarActivity
 import fr.hexoria.volt.ev.packs.DataPackAction
+import fr.hexoria.volt.ev.packs.PackImport
 import java.util.concurrent.Executors
 
 /**
@@ -46,6 +47,11 @@ class VoltPlacesFragment : Fragment() {
     private lateinit var enabled: SwitchCompat
     private lateinit var status: TextView
     private lateinit var list: LinearLayout
+
+    private companion object {
+        /** YYYY-MM-DD of an ISO date. */
+        const val DATE_LENGTH = 10
+    }
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -244,12 +250,20 @@ class VoltPlacesFragment : Fragment() {
         worker.execute {
             val messages = uris.map { uri ->
                 try {
-                    val info = VoltPlacesStore.import(app, uri)
-                    app.getString(
-                        if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
-                        regionName(info.region),
-                        info.places,
-                    )
+                    val (info, outcome) = VoltPlacesStore.import(app, uri)
+                    if (outcome == PackImport.Outcome.SAME) {
+                        app.getString(R.string.volt_places_import_same, regionName(info.region))
+                    } else {
+                        app.getString(
+                            if (info.isAddresses) R.string.volt_addresses_imported else R.string.volt_places_imported,
+                            regionName(info.region),
+                            info.places,
+                        )
+                    }
+                } catch (e: VoltPlacesStore.OlderThanInstalled) {
+                    app.getString(R.string.volt_places_import_older, e.installed.take(DATE_LENGTH))
+                } catch (_: VoltPlacesStore.NeedsAppUpdate) {
+                    app.getString(R.string.volt_places_import_app_update)
                 } catch (e: java.io.IOException) {
                     app.getString(R.string.volt_places_import_failed, e.message ?: "")
                 }

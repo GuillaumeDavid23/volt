@@ -16,6 +16,9 @@
   <string name="volt_places_importing">Importing…</string>
   <string name="volt_places_imported">%1$s: %2$d places imported.</string>
   <string name="volt_places_import_failed">Import failed: %1$s</string>
+  <string name="volt_places_import_same">%1$s: this pack is already installed.</string>
+  <string name="volt_places_import_older">Not imported: the installed pack is more recent (%1$s). Delete it first to go back to this one.</string>
+  <string name="volt_places_import_app_update">Not imported: this pack needs a newer version of VoltNav.</string>
   <string name="volt_places_delete_title">Delete the %1$s pack?</string>
   <string name="volt_places_delete">Delete</string>
   <string name="volt_places_hint">Places come from Overture Maps and the SIRENE register; opening hours and some places come from a separate OpenStreetMap layer (© OpenStreetMap contributors, ODbL) and La Poste. A place already on the map is not shown twice. Places not confirmed by SIRENE are marked “to check”. Addresses come from the Base Adresse Nationale; the date shown is the date of the BAN batch, not a field check. A street number missing from the pack is never shown as the address. No download server yet: packs are imported from a file on the phone.</string>

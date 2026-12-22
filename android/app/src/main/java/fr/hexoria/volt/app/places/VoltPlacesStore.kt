@@ -1,6 +1,8 @@
 package fr.hexoria.volt.app.places
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
@@ -9,10 +11,12 @@ import app.organicmaps.sdk.util.log.Logger
 import fr.hexoria.volt.ev.PackedAsset
 import fr.hexoria.volt.ev.packs.BundledPack
 import fr.hexoria.volt.ev.packs.InstalledDataPack
+import fr.hexoria.volt.ev.packs.PackImport
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
 /**
@@ -56,6 +60,7 @@ object VoltPlacesStore {
     private const val BUNDLED_INDEX_VERSION = "volt/places-index-FR.version"
     private const val BUNDLED_INDEX_FILE = "places-index-FR.sqlite"
     private val REGION = Regex("[A-Z0-9-]{2,16}")
+    private const val BUFFER = 64 * 1024
 
     fun dir(context: Context): File = File(context.filesDir, "places").apply { mkdirs() }
 
@@ -126,27 +131,79 @@ object VoltPlacesStore {
             .mapNotNull { f -> PlacesPacks.nativeInspect(f.absolutePath)?.let(PlacesPackInfo::parse) }
             .sortedWith(compareBy({ it.isAddresses }, { it.region }))
 
-    /** Copies a pack chosen by the user, checks it, and replaces the pack of the same region. */
+    /** A pack imported by hand and what it did to the pack of the same id ([PackImport.Outcome]). */
+    data class Imported(val info: PlacesPackInfo, val outcome: PackImport.Outcome)
+
+    /** The file is older than the installed pack of the same id ([installed] = its date): nothing changed. */
+    class OlderThanInstalled(val installed: String) : IOException("older than the installed pack ($installed)")
+
+    /** The file is a pack of a schema this app does not read yet. */
+    class NeedsAppUpdate : IOException("pack made for a newer version of the app")
+
+    /**
+     * Copies a pack chosen by the user, checks it, and replaces the pack of the same id unless it is the same file
+     * (nothing to do) or an older one (refused: delete the installed pack first to go back).
+     */
     @Synchronized
-    fun import(context: Context, uri: Uri): PlacesPackInfo {
+    fun import(context: Context, uri: Uri): Imported {
         val tmp = File(dir(context), "import.tmp")
         try {
             val input = context.contentResolver.openInputStream(uri)
             checkIo(input != null) { "Cannot open $uri" }
             unzipIfNeeded(input!!).use { src -> tmp.outputStream().use { src.copyTo(it) } }
             val info = PlacesPacks.nativeInspect(tmp.absolutePath)?.let(PlacesPackInfo::parse)
+            if (info == null && declaresNewerSchema(tmp)) throw NeedsAppUpdate()
             checkIo(info != null && REGION.matches(info.region)) { "Not a VoltNav pack" }
             val kind = info!!.kind
             // Same name as a downloaded copy (DataPackEntry.fileName): never two files for one pack.
             val target = File(dir(context), info.id.replace('/', '-') + ".sqlite")
+            val installed = target.takeIf { it.exists() }
+                ?.let { PlacesPacks.nativeInspect(it.absolutePath) }
+                ?.let(PlacesPackInfo::parse)
+            val outcome = PackImport.outcome(
+                info.generated,
+                sha256(tmp),
+                installed?.generated,
+                installed?.let { sha256(target) },
+            )
+            when (outcome) {
+                PackImport.Outcome.SAME -> return Imported(installed!!, outcome)
+                PackImport.Outcome.OLDER -> throw OlderThanInstalled(installed!!.generated)
+                else -> Unit
+            }
             dir(context).listFiles { f -> f.name == "$kind-${info.region}.sqlite" && f != target }
                 ?.forEach { it.delete() }
             checkIo(tmp.renameTo(target)) { "Cannot store the pack" }
             reload(context)
-            return info.copy(path = target.absolutePath)
+            return Imported(info.copy(path = target.absolutePath), outcome)
         } finally {
             tmp.delete()
         }
+    }
+
+    /** A database with a meta table whose schema is newer than this app reads ([PackImport.needsAppUpdate]). */
+    private fun declaresNewerSchema(file: File): Boolean = try {
+        SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            fun meta(key: String) = db.rawQuery("SELECT value FROM meta WHERE key = ?", arrayOf(key)).use {
+                if (it.moveToFirst()) it.getString(0)?.trim('"') else null
+            }
+            PackImport.needsAppUpdate(meta("kind") ?: "places", meta("schema")?.toLongOrNull())
+        }
+    } catch (_: SQLiteException) {
+        false
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(BUFFER)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     @Synchronized

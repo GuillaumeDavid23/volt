@@ -62,7 +62,7 @@ enum class RefuelRank {
 
 /**
  * @param price null when unknown.
- * @param netSavingEur money really kept against the station with the shortest detour: the difference on [liters],
+ * @param netSavingEur money really kept against the shortest detour with a known price: the difference on [liters],
  * less the fuel of the longer detour. Time is not in it, [extraS] says it. Negative when this stop costs more; null
  * when either price is unknown.
  * @param extraS time this stop takes over that same station.
@@ -92,6 +92,9 @@ object RefuelAdvisor {
 
     /** What a station of a preferred brand is worth to the driver, in the ranking only, never in the saving shown. */
     private const val BRAND_EUR = 1.5
+
+    /** Detours this close are the same to a driver. */
+    private const val SAME_DETOUR_S = 180.0
 
     /** Put in when neither the tank nor the driver says: about half of a common tank. */
     const val DEFAULT_LITERS = 30.0
@@ -130,8 +133,8 @@ object RefuelAdvisor {
     fun rank(stops: List<FuelStop>, r: Request, by: RefuelRank = r.prefs.rank): List<RefuelChoice> {
         val fuels = accepted(r)
         val usable = usable(stops, r, fuels).sortedWith(compareBy({ it.detourS }, { it.kmAhead }))
-        val easiest = usable.firstOrNull() ?: return emptyList()
-        val all = usable.map { choice(it, easiest, fuels, r) }
+        val reference = usable.firstOrNull { priced(it, fuels) != null } ?: usable.firstOrNull() ?: return emptyList()
+        val all = usable.map { choice(it, reference, fuels, r) }
         return when {
             by == RefuelRank.FASTEST || r.need == FuelNeed.BREAKDOWN -> all
             by == RefuelRank.CHEAPEST -> all.sortedBy { c -> c.price?.let { money(c.stop, it, r) } ?: Double.MAX_VALUE }
@@ -141,7 +144,9 @@ object RefuelAdvisor {
 
     /** By price and time together, but the easiest first as long as nothing beats it by enough. */
     private fun recommended(all: List<RefuelChoice>, r: Request): List<RefuelChoice> {
-        val easiest = all.first()
+        val priced = all.firstOrNull { it.price != null }
+        // Hardly longer and its price is known: better than a blind stop.
+        val easiest = priced?.takeIf { it.stop.detourS - all.first().stop.detourS <= SAME_DETOUR_S } ?: all.first()
         val sorted = all.sortedBy { total(it, r) }
         val best = sorted.first()
         val floor = if (best.price?.fresh == true) MIN_SAVING_EUR else MIN_SAVING_OLDER_EUR
@@ -193,11 +198,11 @@ object RefuelAdvisor {
         stops.filter { it.kmAhead >= MIN_AHEAD_KM && it.kmAhead + it.detourKm / 2 + REACH_MARGIN_KM <= r.rangeKm }
             .ifEmpty { stops.filter { it.kmAhead >= MIN_AHEAD_KM && it.kmAhead + it.detourKm / 2 <= r.rangeKm } }
 
-    private fun choice(s: FuelStop, easiest: FuelStop, fuels: List<FuelType>, r: Request): RefuelChoice {
+    private fun choice(s: FuelStop, from: FuelStop, fuels: List<FuelType>, r: Request): RefuelChoice {
         val (fuel, price) = priced(s, fuels) ?: (fuels.first { it in s.sold } to null)
-        val reference = priced(easiest, fuels)?.second
-        val saving = if (price == null || reference == null) null else money(easiest, reference, r) - money(s, price, r)
-        return RefuelChoice(s, fuel, price, r.liters, saving, s.detourS - easiest.detourS)
+        val reference = priced(from, fuels)?.second
+        val saving = if (price == null || reference == null) null else money(from, reference, r) - money(s, price, r)
+        return RefuelChoice(s, fuel, price, r.liters, saving, s.detourS - from.detourS)
     }
 
     private fun priced(s: FuelStop, fuels: List<FuelType>): Pair<FuelType, PumpPrice>? =

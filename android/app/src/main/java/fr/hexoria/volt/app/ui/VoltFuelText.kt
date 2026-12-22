@@ -2,12 +2,22 @@ package fr.hexoria.volt.app.ui
 
 import android.content.Context
 import app.organicmaps.R
+import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.ev.energy.FuelUse
 import fr.hexoria.volt.ev.energy.MissingFigure
 import fr.hexoria.volt.ev.energy.RefuelNeed
 import fr.hexoria.volt.ev.energy.TripEnergyOutlook
+import fr.hexoria.volt.ev.fuel.FileAge
+import fr.hexoria.volt.ev.fuel.FuelPrices
+import fr.hexoria.volt.ev.garage.FuelType
+import fr.hexoria.volt.ev.refuel.FuelStop
+import fr.hexoria.volt.ev.refuel.PumpPrice
+import fr.hexoria.volt.ev.refuel.RefuelChoice
+import java.text.DateFormat
 import java.text.NumberFormat
+import java.util.Date
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /** Words for the fuel side of a trip, the same on the phone and in the car. */
 object VoltFuelText {
@@ -40,6 +50,86 @@ object VoltFuelText {
         else -> null
     }
 
+    fun station(ctx: Context, stop: FuelStop): String = stop.name ?: ctx.getString(R.string.volt_fuel_station)
+
+    /**
+     * « TotalEnergies, Roye dans 42 km », then « 1,729 €/l (Gazole), prix de moins de 24 h · détour 4 min » and the
+     * saving when there is one, then what is not certain.
+     */
+    fun stop(ctx: Context, choice: RefuelChoice): String {
+        val stop = choice.stop
+        val km = ctx.getString(R.string.volt_nav_next_km, stop.kmAhead.roundToInt().coerceAtLeast(1))
+        val facts = listOfNotNull(
+            price(ctx, choice),
+            ctx.getString(R.string.volt_fuel_detour, VoltNavTrip.duration(ctx, stop.detourS.roundToLong())),
+            saving(ctx, choice),
+        )
+        val doubts = listOfNotNull(
+            ctx.getString(R.string.volt_trip_access_to_confirm).takeIf { stop.accessToConfirm },
+            ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { stop.open == null },
+        )
+        val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, stop), km)
+        return listOf(place, facts.joinToString(" · "), doubts.joinToString(" · "))
+            .filter { it.isNotEmpty() }.joinToString("\n")
+    }
+
+    /** « Plein conseillé : TotalEnergies, Roye dans 42 km · ≈ 6 € d'économie ». */
+    fun advised(ctx: Context, choice: RefuelChoice): String {
+        val km = ctx.getString(R.string.volt_nav_next_km, choice.stop.kmAhead.roundToInt().coerceAtLeast(1))
+        val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, choice.stop), km)
+        return listOfNotNull(ctx.getString(R.string.volt_fuel_advised, place), saving(ctx, choice)).joinToString(" · ")
+    }
+
+    /** With the day the station declared it; an old price is shown as such, an unknown one is said. */
+    fun price(ctx: Context, choice: RefuelChoice): String {
+        val price: PumpPrice = choice.price ?: choice.stop.oldPrices[choice.fuel]
+            ?: return ctx.getString(R.string.volt_fuel_price_unknown)
+        val days = ((System.currentTimeMillis() / MS_PER_S - price.atS) / S_PER_DAY).toInt()
+        val age = if (days < 1) {
+            ctx.getString(R.string.volt_fuel_price_today)
+        } else {
+            ctx.resources.getQuantityString(R.plurals.volt_fuel_price_days, days, days)
+        }
+        return ctx.getString(
+            R.string.volt_fuel_price,
+            perLiter(ctx, price.eurPerLiter),
+            ctx.getString(name(choice.fuel)),
+            age,
+        )
+    }
+
+    /** Only a saving worth a word, for the litres it was counted on. */
+    private fun saving(ctx: Context, choice: RefuelChoice): String? =
+        choice.netSavingEur?.takeIf { it >= SHOWN_SAVING_EUR }?.let {
+            val eur = VoltRouteCost.euros(ctx, it)
+            ctx.getString(R.string.volt_fuel_saving, eur, choice.liters.roundToInt())
+        }
+
+    /** How old the file is, apart from each price, and who publishes it. */
+    fun source(ctx: Context, prices: FuelPrices): String {
+        val at = Date(prices.fetchedEpochS * MS_PER_S)
+        val locale = ctx.resources.configuration.locales[0]
+        val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(at)
+        val old = prices.info.fileAge(System.currentTimeMillis() / MS_PER_S) == FileAge.OLDER
+        val text = if (old) R.string.volt_fuel_file_old else R.string.volt_fuel_file
+        return ctx.getString(text, date, prices.attribution)
+    }
+
+    fun name(fuel: FuelType): Int = when (fuel) {
+        FuelType.DIESEL -> R.string.volt_fuel_name_diesel
+        FuelType.SP95 -> R.string.volt_fuel_name_sp95
+        FuelType.SP95_E10 -> R.string.volt_fuel_name_e10
+        FuelType.SP98 -> R.string.volt_fuel_name_sp98
+        FuelType.E85 -> R.string.volt_fuel_name_e85
+        FuelType.LPG -> R.string.volt_fuel_name_lpg
+    }
+
+    private fun perLiter(ctx: Context, eur: Double): String =
+        NumberFormat.getNumberInstance(ctx.resources.configuration.locales[0]).apply {
+            minimumFractionDigits = PUMP_DIGITS
+            maximumFractionDigits = PUMP_DIGITS
+        }.format(eur)
+
     /** An estimate is not good to the kilometre: 10 km steps, on the prudent side. */
     private fun roundedDown(km: Double): Int = (km / STEP_KM).toInt() * STEP_KM.roundToInt()
 
@@ -48,4 +138,8 @@ object VoltFuelText {
             .apply { maximumFractionDigits = 1 }.format(value)
 
     private const val STEP_KM = 10.0
+    private const val SHOWN_SAVING_EUR = 1.0
+    private const val PUMP_DIGITS = 3
+    private const val MS_PER_S = 1000L
+    private const val S_PER_DAY = 86_400L
 }

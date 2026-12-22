@@ -73,6 +73,12 @@ class RefuelTest {
     }
 
     @Test
+    fun `a known price is preferred to a blind stop as easy`() {
+        val blind = onRoad.copy(id = "blind", detourS = 20.0, prices = emptyMap())
+        assertEquals("road", RefuelAdvisor.choose(listOf(blind, onRoad), request)!!.stop.id)
+    }
+
+    @Test
     fun `near empty the easiest station wins whatever its price`() {
         val urgent = request.copy(need = FuelNeed.BREAKDOWN, rangeKm = 35.0)
         assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, cheap), urgent)!!.stop.id)

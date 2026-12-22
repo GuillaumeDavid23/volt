@@ -9,6 +9,7 @@ import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.app.VoltChargeOffer
 import fr.hexoria.volt.app.VoltFuel
+import fr.hexoria.volt.app.VoltFuelPlan
 import fr.hexoria.volt.app.VoltGarage
 import fr.hexoria.volt.app.VoltGarageActivity
 import fr.hexoria.volt.app.VoltTolls
@@ -59,7 +60,25 @@ object VoltRouteCost {
             isVisible = line != null
             text = line
         }
+        bindFuelStop(row, anchor)
         row.setOnClickListener { editPrices(ctx) { bind(anchor, true) } }
+    }
+
+    /** The fuel stops advised on the way; a tap shows the other stations. */
+    private fun bindFuelStop(row: View, anchor: View) {
+        val ctx = anchor.context
+        // The search ends after the panel may be gone.
+        val again = { if (row.isAttachedToWindow && row.isVisible) bind(anchor, true) }
+        val shown = VoltFuelPlan.current(ctx) { again() }
+        row.findViewById<TextView>(R.id.volt_route_cost_fuel).apply {
+            isVisible = shown != null
+            if (shown == null) return
+            val stops = shown.plan.stops.map { VoltFuelText.advised(ctx, it.choice) }
+            val lines =
+                stops + listOfNotNull(ctx.getString(R.string.volt_fuel_no_station).takeIf { !shown.plan.complete })
+            text = lines.joinToString("\n")
+            setOnClickListener { if (stops.isNotEmpty()) VoltFuelStopsDialog.show(ctx, shown) { again() } }
+        }
     }
 
     /**

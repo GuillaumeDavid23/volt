@@ -33,8 +33,9 @@ object FuelStops {
     const val DETOUR_KMH = 50.0
 
     /**
-     * Stations selling a fuel the vehicle of [r] runs on, near the route, placed on it. They travel as [StationOnRoute] so that the router
-     * checks their real access exactly as it does for a charger ([fr.hexoria.volt.ev.StationAccess]).
+     * Stations selling a fuel the vehicle of [r] runs on, near the route, placed on it. They travel as
+     * [StationOnRoute] so that the router checks their real access exactly as it does for a charger
+     * ([fr.hexoria.volt.ev.StationAccess]).
      */
     @JvmStatic
     fun along(corridor: RouteCorridor, prices: FuelPrices, r: RefuelAdvisor.Request): List<StationOnRoute> {

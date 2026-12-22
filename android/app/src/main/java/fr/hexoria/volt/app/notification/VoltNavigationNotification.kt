@@ -22,6 +22,7 @@ import app.organicmaps.sdk.util.Distance
 import app.organicmaps.sdk.util.Graphics
 import fr.hexoria.volt.app.VoltArrival
 import fr.hexoria.volt.app.VoltEnRouteCharge
+import fr.hexoria.volt.app.VoltEnRouteFuel
 import fr.hexoria.volt.app.VoltNavTrip
 import fr.hexoria.volt.app.alerts.DrivingAlertCenter
 import fr.hexoria.volt.app.radar.SpeedAssistCenter
@@ -68,6 +69,7 @@ class VoltNavigationNotification private constructor() : NavigationService.Notif
         // Driving alerts share this tick so they follow the same navigation lifecycle (no-op when disabled).
         DrivingAlertCenter.onNavigationUpdate(context, info)
         VoltEnRouteCharge.onNavigationUpdate(context, info)
+        VoltEnRouteFuel.onNavigationUpdate(context, info)
         SpeedAssistCenter.onNavigationUpdate(context, info)
         TrafficCenter.onNavigationUpdate(context)
         val labels = AndroidLabels(context)

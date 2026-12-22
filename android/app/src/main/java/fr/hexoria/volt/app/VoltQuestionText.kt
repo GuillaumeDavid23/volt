@@ -2,6 +2,7 @@ package fr.hexoria.volt.app
 
 import android.content.Context
 import app.organicmaps.R
+import fr.hexoria.volt.app.ui.VoltFuelText
 import fr.hexoria.volt.app.ui.VoltTripPanel
 import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.ChargerNames
@@ -12,6 +13,8 @@ import fr.hexoria.volt.ev.ask.DriverChoice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.charge.ChargeNeed
 import fr.hexoria.volt.ev.charge.ChargeProposal
+import fr.hexoria.volt.ev.refuel.FuelNeed
+import fr.hexoria.volt.ev.refuel.FuelProposal
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -20,6 +23,10 @@ object VoltQuestionText {
     @JvmStatic
     fun title(context: Context, question: DriverQuestion): String = when (question) {
         is DriverQuestion.AddCharge -> title(context, question.proposal)
+
+        is DriverQuestion.AddFuel -> title(context, question.proposal)
+
+        is DriverQuestion.FuelFilled -> context.getString(R.string.volt_a6_ask_filled)
 
         is DriverQuestion.ConfirmLevel -> context.getString(R.string.volt_a6_ask_level, question.percent)
 
@@ -32,8 +39,14 @@ object VoltQuestionText {
 
     /** What helps to answer, or null. */
     @JvmStatic
-    fun detail(context: Context, question: DriverQuestion): String? =
-        (question as? DriverQuestion.AddCharge)?.let { detail(context, it.proposal) }
+    fun detail(context: Context, question: DriverQuestion): String? = when (question) {
+        is DriverQuestion.AddCharge -> detail(context, question.proposal)
+
+        is DriverQuestion.AddFuel -> question.proposal.choice?.let { VoltFuelText.stop(context, it) }
+            ?: context.getString(R.string.volt_a6_ask_no_fuel)
+
+        else -> null
+    }
 
     @JvmStatic
     fun button(context: Context, question: DriverQuestion, choice: DriverChoice): String = context.getString(
@@ -68,6 +81,21 @@ object VoltQuestionText {
             else -> context.getString(R.string.volt_a6_say_comfort, p.arrivalWithoutPercent.roundToInt(), km)
         }
     }
+
+    fun spoken(context: Context, p: FuelProposal): String {
+        val km = p.choice?.stop?.kmAhead?.roundToInt()?.coerceAtLeast(1)
+        return when {
+            km == null -> context.getString(R.string.volt_a6_say_fuel_risk_none)
+            p.need == FuelNeed.BREAKDOWN -> context.getString(R.string.volt_a6_say_fuel_risk, km)
+            else -> context.getString(R.string.volt_a6_say_fuel_comfort, km)
+        }
+    }
+
+    /** In steps of 10 km, on the prudent side: an estimate is no better. */
+    private fun title(context: Context, p: FuelProposal): String = context.getString(
+        if (p.need == FuelNeed.BREAKDOWN) R.string.volt_a6_ask_fuel_risk else R.string.volt_a6_ask_fuel,
+        (p.rangeKm / RANGE_STEP_KM).toInt() * RANGE_STEP_KM,
+    )
 
     private fun title(context: Context, p: ChargeProposal): String {
         val tag = if (VoltVehicle.telemetryStatus() == TelemetryStatus.LIVE_SIMULATED) {
@@ -115,4 +143,6 @@ object VoltQuestionText {
 
     private fun km(context: Context, s: StationOnRoute): String =
         context.getString(R.string.volt_nav_next_km, s.routeKm.roundToInt().coerceAtLeast(1))
+
+    private const val RANGE_STEP_KM = 10
 }

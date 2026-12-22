@@ -17,4 +17,42 @@
   <string name="volt_fuel_filled_liters">Litres added</string>
   <string name="volt_fuel_filled_full">Full tank</string>
   <string name="volt_fuel_filled_odometer">Odometer (km), optional: learns the real consumption</string>
+  <string name="volt_fuel_station">Fuel station</string>
+  <string name="volt_fuel_station_in">%1$s in %2$s</string>
+  <string name="volt_fuel_advised">Refuel advised: %1$s</string>
+  <string name="volt_fuel_price">%1$s €/l (%2$s), %3$s</string>
+  <string name="volt_fuel_price_today">price less than 24 h old</string>
+  <string name="volt_fuel_price_unknown">price unknown</string>
+  <string name="volt_fuel_detour">%1$s detour</string>
+  <string name="volt_fuel_saving">saves about %1$s on %2$d l</string>
+  <string name="volt_fuel_hours_unknown">opening hours unknown</string>
+  <string name="volt_fuel_no_station">No known station leads to the destination with a reserve. Fill up before leaving.</string>
+  <string name="volt_fuel_file">Prices updated %1$s · %2$s</string>
+  <string name="volt_fuel_file_old">Old prices, updated %1$s: check at the station · %2$s</string>
+  <string name="volt_fuel_other_stations">Other stations</string>
+  <string name="volt_fuel_prefs">Preferences</string>
+  <string name="volt_fuel_setting">%1$s: %2$s</string>
+  <string name="volt_fuel_brands_preferred">Preferred brands</string>
+  <string name="volt_fuel_brands_avoided">Brands to avoid</string>
+  <string name="volt_fuel_max_detour">Longest detour (min, optional)</string>
+  <string name="volt_fuel_usual_liters">Litres you usually add (optional, full tank otherwise)</string>
+  <string name="volt_fuel_accepts_e10">My car also accepts E10</string>
+  <string name="volt_fuel_rank_title">Show first</string>
+  <string name="volt_fuel_rank_recommended">Recommended</string>
+  <string name="volt_fuel_rank_cheapest">Cheapest</string>
+  <string name="volt_fuel_rank_fastest">Fastest</string>
+  <string name="volt_fuel_name_diesel">Diesel</string>
+  <string name="volt_fuel_name_sp95">SP95</string>
+  <string name="volt_fuel_name_e10">E10</string>
+  <string name="volt_fuel_name_sp98">SP98</string>
+  <string name="volt_fuel_name_e85">E85</string>
+  <string name="volt_fuel_name_lpg">LPG</string>
+  <plurals name="volt_fuel_price_days">
+    <item quantity="one">price %1$d day old</item>
+    <item quantity="other">price %1$d days old</item>
+  </plurals>
+  <plurals name="volt_fuel_stops_title">
+    <item quantity="one">Fuel stop</item>
+    <item quantity="other">%1$d fuel stops</item>
+  </plurals>
 </resources>

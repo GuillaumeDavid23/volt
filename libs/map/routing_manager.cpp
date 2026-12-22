@@ -1,5 +1,6 @@
 #include "routing_manager.hpp"
 
+#include "map/destination_street.hpp"
 #include "map/road_warning_spans.hpp"
 #include "map/routing_mark.hpp"
 #include "map/track.hpp"
@@ -1196,6 +1197,8 @@ void RoutingManager::ResetRoutingSession()
 void RoutingManager::CloseRouting(bool removeRoutePoints)
 {
   m_extrapolator.Enable(false);
+  m_mapContextTracker.StopNavigation();
+  ApplyMapContext();
   // Hide preview.
   HidePreviewSegments();
 
@@ -1985,6 +1988,8 @@ bool RoutingManager::DisableFollowMode()
   {
     m_transitReadManager->BlockTransitSchemeMode(false /* isBlocked */);
     m_drapeEngine.SafeCall(&df::DrapeEngine::DeactivateRouteFollowing);
+    m_mapContextTracker.StopNavigation();
+    ApplyMapContext();
   }
   return disabled;
 }
@@ -2040,6 +2045,9 @@ void RoutingManager::SetDrapeEngine(ref_ptr<df::DrapeEngine> engine, bool is3dAl
   m_drapeEngine.Set(engine);
   if (engine == nullptr)
     return;
+
+  m_appliedMapContext = {};
+  ApplyMapContext();
 
   // Apply gps info which was set before drape engine creation.
   if (m_gpsInfoCache != nullptr)
@@ -2372,6 +2380,8 @@ void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info
     m_gpsInfoCache = std::make_unique<location::GpsInfo>(gpsInfo);
 
   auto routeMatchingInfo = GetRouteMatchingInfo(gpsInfo);
+  if (isNewFix)
+    UpdateMapContext(gpsInfo.m_speed, routeMatchingInfo);
 
   // Volt: the route following above gets the predicted location at once, only the map shows a smoothed one.
   auto const target = mercator::FromLatLon(gpsInfo.GetLatLon());
@@ -2390,6 +2400,74 @@ void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info
                           std::max(0.0, routeMatchingInfo.GetDistanceFromBegin() + ahead));
   }
   m_drapeEngine.SafeCall(&df::DrapeEngine::SetGpsInfo, gpsInfo, m_routingSession.IsNavigable(), routeMatchingInfo);
+}
+
+void RoutingManager::SetVehicleEnergy(df::VehicleEnergy energy)
+{
+  m_mapContextTracker.SetEnergy(energy);
+  ApplyMapContext();
+}
+
+void RoutingManager::UpdateMapContext(double speedMps, location::RouteMatchingInfo const & routeMatchingInfo)
+{
+  auto const * route = m_routingSession.IsFollowing() ? m_routingSession.GetRoute() : nullptr;
+  if (!route || !route->IsValid())
+  {
+    m_mapContextTracker.StopNavigation();
+    ApplyMapContext();
+    return;
+  }
+
+  MapContextTracker::Sample sample;
+  sample.m_timeSec = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  sample.m_speedMps = speedMps;
+  sample.m_distanceToEndM = route->GetCurrentDistanceToEndMeters();
+  auto const & segments = route->GetRouteSegments();
+  sample.m_isMotorway =
+      routeMatchingInfo.IsMatched() && routeMatchingInfo.GetIndexInRoute() < segments.size() &&
+      segments[routeMatchingInfo.GetIndexInRoute()].GetRoadTypes().Has(RoutingOptions::Road::Motorway);
+
+  bool const wasNearDestination = m_mapContextTracker.GetContext().m_isNearDestination;
+  m_mapContextTracker.Update(sample);
+  bool const isNearDestination = m_mapContextTracker.GetContext().m_isNearDestination;
+  if (isNearDestination && !wasNearDestination)
+    LoadDestinationHouseNumbers();
+  else if (!isNearDestination)
+    m_mapContextTracker.SetHouseNumbers(nullptr);
+  ApplyMapContext();
+}
+
+void RoutingManager::LoadDestinationHouseNumbers()
+{
+  auto const points = GetRoutePoints();
+  auto const finish = std::ranges::find(points, RouteMarkType::Finish, &RouteMarkData::m_pointType);
+  if (finish == points.end())
+    return;
+
+  GetPlatform().RunTask(Platform::Thread::Background,
+                        [this, &dataSource = m_callbacks.m_dataSourceGetter(), position = finish->m_position,
+                         address = finish->m_title + "\n" + finish->m_subTitle]()
+  {
+    auto ids = destination_street::FindHouseNumbers(dataSource, position, address);
+    if (ids.empty())
+      return;
+    GetPlatform().RunTask(Platform::Thread::Gui, [this, ids = std::move(ids)]() mutable
+    {
+      if (!m_mapContextTracker.GetContext().m_isNearDestination)
+        return;
+      m_mapContextTracker.SetHouseNumbers(std::make_shared<std::vector<FeatureID> const>(std::move(ids)));
+      ApplyMapContext();
+    });
+  });
+}
+
+void RoutingManager::ApplyMapContext()
+{
+  auto const & context = m_mapContextTracker.GetContext();
+  if (!m_drapeEngine || context == m_appliedMapContext)
+    return;
+  m_appliedMapContext = context;
+  m_drapeEngine.SafeCall(&df::DrapeEngine::SetMapContext, context);
 }
 
 void RoutingManager::DeleteSavedRoutePoints()

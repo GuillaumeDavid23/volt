@@ -3,11 +3,13 @@ package fr.hexoria.volt.app
 import android.content.Context
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import app.organicmaps.sdk.Framework
 import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.garage.Garage
 import fr.hexoria.volt.ev.garage.GarageFile
 import fr.hexoria.volt.ev.garage.GarageMigration
 import fr.hexoria.volt.ev.garage.GarageVehicle
+import fr.hexoria.volt.ev.garage.Powertrain
 import fr.hexoria.volt.ev.obd.ObdCompatibility
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.routing.VehicleSize
@@ -21,6 +23,7 @@ object VoltGarage {
     private const val KEY_SIZE_ADOPTED = "volt_garage_size_adopted"
 
     private var cached: Garage? = null
+    private var coreReady = false
 
     private fun file(context: Context) = File(context.applicationContext.filesDir, GarageFile.FILE_NAME)
 
@@ -78,6 +81,7 @@ object VoltGarage {
             vehicleChanged -> VoltSetup.onVehicleChanged(context, clearBattery = true, before.selectedId)
             energyChanged -> VoltSetup.onVehicleChanged(context, clearBattery = false)
         }
+        if (coreReady) applyEnergyToMap(after.selected)
         // Vehicle or charging choices: the interrupted trip is saved with them at once.
         VoltTripResume.onTripChanged()
     }
@@ -88,6 +92,8 @@ object VoltGarage {
      */
     @JvmStatic
     fun onCoreReady(context: Context) {
+        coreReady = true
+        applyEnergyToMap(selected(context))
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         if (prefs.getBoolean(KEY_SIZE_ADOPTED, false)) return
         val size = VoltVehicleSize.loadLegacy()
@@ -121,6 +127,18 @@ object VoltGarage {
     fun newId(garage: Garage, base: String): String {
         if (garage.vehicle(base) == null) return base
         return generateSequence(2) { it + 1 }.map { "$base-$it" }.first { garage.vehicle(it) == null }
+    }
+
+    /** While navigating, the map hides the chargers or the fuel stations that the vehicle cannot use. */
+    private fun applyEnergyToMap(vehicle: GarageVehicle?) {
+        Framework.nativeSetVehicleEnergy(
+            when (vehicle?.powertrain) {
+                null -> Framework.VEHICLE_ENERGY_UNKNOWN
+                Powertrain.ELECTRIC -> Framework.VEHICLE_ENERGY_ELECTRIC
+                Powertrain.PLUG_IN_HYBRID -> Framework.VEHICLE_ENERGY_HYBRID
+                Powertrain.PETROL, Powertrain.DIESEL, Powertrain.HYBRID -> Framework.VEHICLE_ENERGY_THERMAL
+            },
+        )
     }
 
     /** Tests only: forget the cached garage. */

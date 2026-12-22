@@ -316,6 +316,23 @@ public class Framework
    */
   public static native void nativeSetVehicleMarker(boolean car, @NonNull String carTexture, int color, int haloColor);
 
+  /** Volt: energy of the vehicle for {@link #nativeSetVehicleEnergy}, in the order of df::VehicleEnergy. */
+  public static final int VEHICLE_ENERGY_UNKNOWN = 0;
+  public static final int VEHICLE_ENERGY_ELECTRIC = 1;
+  public static final int VEHICLE_ENERGY_THERMAL = 2;
+  public static final int VEHICLE_ENERGY_HYBRID = 3;
+
+  /**
+   * Volt: while navigating, the map shows only the chargers or the fuel stations that the vehicle can use.
+   * Both are shown with {@link #VEHICLE_ENERGY_UNKNOWN}, {@link #VEHICLE_ENERGY_HYBRID} and out of navigation.
+   */
+  public static native void nativeSetVehicleEnergy(int energy);
+
+  /**
+   * Volt: replaces the road events shown on the map. An empty array removes them.
+   */
+  public static native void nativeSetTrafficEvents(@NonNull TrafficEventMark[] events);
+
   /** Volt: flat [lat, lon, distM, timeS, altM] per route point (altM NaN when unknown), or null without a route. */
   @Nullable
   public static native double[] nativeGetRouteEnergyProfile();

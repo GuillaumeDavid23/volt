@@ -1453,6 +1453,41 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleMarker(JNIEnv 
   frm()->SetCustomArrow3d(std::move(decl));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetVehicleEnergy(JNIEnv *, jclass, jint energy)
+{
+  frm()->GetRoutingManager().SetVehicleEnergy(static_cast<df::VehicleEnergy>(energy));
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrafficEvents(JNIEnv * env, jclass, jobjectArray events)
+{
+  std::vector<TrafficEvent> result;
+  jsize const count = env->GetArrayLength(events);
+  result.reserve(count);
+  for (jsize i = 0; i < count; ++i)
+  {
+    jni::TScopedLocalRef const event(env, env->GetObjectArrayElement(events, i));
+    static jmethodID const lat = jni::GetMethodID(env, event.get(), "lat", "()D");
+    static jmethodID const lon = jni::GetMethodID(env, event.get(), "lon", "()D");
+    static jmethodID const kind = jni::GetMethodID(env, event.get(), "kind", "()I");
+    static jmethodID const state = jni::GetMethodID(env, event.get(), "state", "()I");
+    static jmethodID const isOnRoute = jni::GetMethodID(env, event.get(), "isOnRoute", "()Z");
+    static jmethodID const title = jni::GetMethodID(env, event.get(), "title", "()Ljava/lang/String;");
+    static jmethodID const subtitle = jni::GetMethodID(env, event.get(), "subtitle", "()Ljava/lang/String;");
+
+    auto const getString = [env, &event](jmethodID method)
+    {
+      jni::TScopedLocalRef const value(env, env->CallObjectMethod(event.get(), method));
+      return jni::ToNativeString(env, static_cast<jstring>(value.get()));
+    };
+    result.push_back(
+        {mercator::FromLatLon(env->CallDoubleMethod(event.get(), lat), env->CallDoubleMethod(event.get(), lon)),
+         static_cast<TrafficEvent::Kind>(env->CallIntMethod(event.get(), kind)),
+         static_cast<TrafficEvent::State>(env->CallIntMethod(event.get(), state)),
+         env->CallBooleanMethod(event.get(), isOnRoute) == JNI_TRUE, getString(title), getString(subtitle)});
+  }
+  frm()->SetTrafficEvents(std::move(result));
+}
+
 // Volt: flat [lat, lon, distM, timeS, altM] per route point, for the EV energy model. altM is NaN when unknown.
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRouteEnergyProfile(JNIEnv * env, jclass)
 {

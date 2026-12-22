@@ -36,6 +36,9 @@ public:
     RoadWarningFirstLiftGate,
     RoadWarningFirstDifficultTrail,
     RoadWarningFirstExpertTrail,
+    TrafficOther,
+    TrafficConfirmed,
+    TrafficClosure,
   };
 
   enum Type : uint32_t
@@ -54,6 +57,7 @@ public:
     COLORED,
     ROUTE_ALT,    // ETA balloon attached to a route variant (active or alternative).
     TRACK_ROUTE,  // Display-only checkpoints of the followed track.
+    TRAFFIC_EVENT,
     USER_MARK_TYPES_COUNT,
     USER_MARK_TYPES_COUNT_MAX = 1000,
   };

@@ -291,7 +291,7 @@ object ObdProfiles {
 
     /**
      * Pack voltage and current, read back to back (one request each on the e-CMP), so the energy meter integrates
-     * U × I finely: read every 20 s, a 26 min trip's energy was uncertain by about ±15 % (19/12/2026). Two short
+     * U × I finely: read every 20 s, a 26 min trip's energy was uncertain by about ±15 %. Two short
      * read-only requests every 2 s keep most of the link free.
      */
     const val POLL_ENERGY_MS = 2_000L

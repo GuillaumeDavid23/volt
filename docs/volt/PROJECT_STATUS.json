@@ -1089,7 +1089,7 @@
           ]
         },
         {
-          "name": "Boufflers → Royan à 20 %",
+          "name": "départ rural → Royan à 20 %",
           "where": "emulator",
           "blocking": true,
           "results": [
@@ -1154,7 +1154,7 @@
           "blocking": false
         },
         {
-          "name": "Boufflers → Royan à 96 %",
+          "name": "départ rural → Royan à 96 %",
           "where": "emulator",
           "blocking": false,
           "results": [

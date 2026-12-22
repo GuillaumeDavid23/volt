@@ -266,6 +266,10 @@ A4-0 (registre de capacités, provenance calculée, profil service 01 standard e
 | Consommation et effet de la batterie froide appris séparément | développé, tests JVM ; **non essayé en voiture** |
 | Comportement de la jauge appris par véhicule, corpus permanent de cinq trajets jugé sur quatre mesures ([étude](reviews/BATTERIE_PAR_VEHICULE.md)) | développé, tests JVM et rejeu ; une seule voiture réelle ; **non essayé en voiture** |
 | Thermiques et hybrides : consommation en litres, réservoir, autonomie, arrêts carburant, apprentissage par véhicule | développé, tests JVM ; écrans vérifiés par captures sur ordinateur ; **aucun véhicule réel** |
+| Rentabilité d'un détour carburant : litres achetés, carburant et temps du détour, sortie d'une autoroute à péage signalée (prix du péage **inconnu, non compté**) | développé, tests JVM et Robolectric ; **jamais essayé sur téléphone ni en voiture** |
+| Stations de supermarché et enseignes préférées, suivies seulement si l’enseigne est assez sûre, jamais au prix d’un long détour ; automate 24 h/24 et enseigne à confirmer signalés | développé, tests JVM et Robolectric ; **jamais essayé sur téléphone ni en voiture** ; attend le nouveau fichier des enseignes |
+| Rejeu privé des trajets réels (`tools/volt/energy_bench`) | essayé sur cinq trajets électriques ; service de prêt des testeurs **non déployé** ; aucun trajet essence, diesel ou hybride |
+| Itinéraire économique selon le véhicule | développé, tests JVM ; sur [six trajets types](reviews/ITINERAIRE_ECONOMIQUE_6CAS.md) il garde toujours l'itinéraire recommandé ; **non essayé en route** |
 | OBD2 standard (niveau, débit, type de carburant) pour les voitures sans batterie | développé, simulateur ; **aucune voiture réelle** |
 | Trafic signalé devant, noté à côté de chaque prévision sans changer les chiffres | développé, tests JVM ; **non essayé en route** |
 | Trajet hors de France : dit que les bornes ou stations y sont inconnues, au lieu de « aucune » | développé, tests JVM ; données de recharge et de carburant hors de France **à faire** |

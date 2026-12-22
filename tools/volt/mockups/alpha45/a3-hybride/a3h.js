@@ -177,9 +177,9 @@ function strip(nodes, opts) {
 }
 
 // ---------- données ----------
-const BOUFFLERS = [2.0206519, 50.2615709], AMIENS = [2.2956951, 49.8941708], VLM = [2.0883920, 50.0229432];
+const START = [2.046791, 50.255115], AMIENS = [2.2956951, 49.8941708], VLM = [2.0883920, 50.0229432];
 const ROYAN = [
-  { k: 'start', t: '05:01', n: 'Boufflers', sub: 'Départ', soc: '95 %', note: '±5 points, niveau non mesuré' },
+  { k: 'start', t: '05:01', n: 'Village', sub: 'Départ', soc: '95 %', note: '±5 points, niveau non mesuré' },
   { k: 'charge', t: '06:46', t2: '07:42', n: 'Lidl', sub: '161 km · Abbeville', a: 15, b: 90, d: '56 min', c: '17,46 €' },
   { k: 'charge', t: '08:53', t2: '09:08', n: 'Relais la Dentelle', sub: '286 km · Alençon', a: 14, b: 42, d: '15 min', c: '8,36 €' },
   { k: 'charge', t: '09:43', t2: '10:03', n: 'Tesla Supercharger', sub: '336 km · Le Mans', a: 10, b: 79, d: '20 min', c: 'tarif inconnu', interp: true },
@@ -193,7 +193,7 @@ const RNODES = [{ p: 0, k: 'start', v: '95 %', l: 'départ' }, { p: 161 / 697, k
 const scenes = {};
 
 scenes.home = () => {
-  makeMap({}, { center: [2.035, 50.255], zoom: 13.6 }, (m) => addMk(m, carMarker(46), BOUFFLERS));
+  makeMap({}, { center: [2.035, 50.255], zoom: 13.6 }, (m) => addMk(m, carMarker(46), START));
   ui.innerHTML = statusBar('08:12') + `
   <div class="fab" style="right:16px;top:${H - 452}px">${ic('layers')}</div>
   <div class="fab" style="right:16px;top:${H - 392}px;color:var(--cy)">${ic('locate')}</div>
@@ -354,7 +354,7 @@ scenes.timeline = () => {
   // Le bas de liste est dégagé : marge = hauteur de la barre Démarrer + navigation système, plus un fondu.
   ui.innerHTML = statusBar('04:58') + `
   <div style="position:absolute;top:32px;left:0;right:0;height:64px;display:flex;align-items:center;gap:6px;padding:0 8px">
-    <div class="ib" style="color:var(--on)">${ic('back', 24)}</div><div style="flex:1;min-width:0"><div style="font-size:${px(18)};font-weight:750" class="ellip">Boufflers → ${LONG ? ROYAN[6].n : 'Royan'}</div><div style="font-size:${px(13)};color:var(--on2)">10 h 14 · 697 km · 5 recharges · ≈ 70 €</div></div>
+    <div class="ib" style="color:var(--on)">${ic('back', 24)}</div><div style="flex:1;min-width:0"><div style="font-size:${px(18)};font-weight:750" class="ellip">Village → ${LONG ? ROYAN[6].n : 'Royan'}</div><div style="font-size:${px(13)};color:var(--on2)">10 h 14 · 697 km · 5 recharges · ≈ 70 €</div></div>
   </div>
   <div style="position:absolute;top:96px;left:20px;right:20px">${strip(RNODES, { noLabels: true })}</div>
   <div id="tl" style="position:absolute;top:140px;left:12px;right:20px;bottom:0;overflow:hidden">

@@ -4,6 +4,7 @@
   add-reader LABEL      read-only token (dashboard, development agents)
   add-admin LABEL       dashboard + deletions
   add-provisioner LABEL token of the tester programme (creates and ends device accesses, reads nothing)
+  add-tests LABEL       token of the private energy test bench (GET /v1/corpus, nothing else)
   list                  clients (never the tokens: only their hash is stored)
   revoke ID             revoke a token at once
   delete-session SID    delete one session
@@ -25,7 +26,7 @@ def main(argv):
         sys.exit(__doc__)
     st = Store(os.environ.get("DB_PATH", "/data/telemetry.db"), int(os.environ.get("RETENTION_DAYS", "30")))
     cmd, args = argv[1], argv[2:]
-    if cmd in ("add-device", "add-reader", "add-admin", "add-provisioner") and args:
+    if cmd in ("add-device", "add-reader", "add-admin", "add-provisioner", "add-tests") and args:
         cid, token = st.add_client(" ".join(args), cmd[4:])
         print("id:    %s\ntoken: %s\n(shown once; store it in a password manager)" % (cid, token))
     elif cmd == "list":

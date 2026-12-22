@@ -24,6 +24,7 @@ import fr.hexoria.volt.ev.refuel.RefuelChoice
 import fr.hexoria.volt.ev.refuel.RefuelPrefs
 import fr.hexoria.volt.ev.refuel.RefuelRank
 import java.util.Calendar
+import java.util.TimeZone
 
 /** What the trip preparation and the guidance share to choose a fuel station. */
 internal object VoltFuelStops {
@@ -44,6 +45,10 @@ internal object VoltFuelStops {
 
     fun prudentL100km(use: FuelUse): Double =
         if (use.liters > 0) use.averageL100km * use.prudentLiters / use.liters else use.averageL100km
+
+    /** Tolled length of a [Framework.nativeGetRouteSummary]; null when the map does not say. */
+    fun tolledKm(summary: List<Double>?): Double? =
+        summary?.getOrNull(2)?.takeIf { it.isFinite() && it >= 0 }?.div(M_PER_KM)
 
     /** VoltNav's fuel stops on the route, passed or not. */
     fun onRoute(): List<RouteMarkData> = Framework.nativeGetRoutePoints()
@@ -67,6 +72,7 @@ internal object VoltFuelStops {
             liters = number(KEY_LITERS),
             rank = RefuelRank.entries.firstOrNull { it.name == p.getString(KEY_RANK, null) } ?: RefuelRank.RECOMMENDED,
             acceptsE10 = p.getBoolean(KEY_E10, false),
+            supermarkets = p.getBoolean(KEY_SUPERMARKETS, false),
         )
     }
 
@@ -77,20 +83,24 @@ internal object VoltFuelStops {
         putString(KEY_LITERS, prefs.liters?.toString())
         putString(KEY_RANK, prefs.rank.name)
         putBoolean(KEY_E10, prefs.acceptsE10)
+        putBoolean(KEY_SUPERMARKETS, prefs.supermarkets)
     }
 
+    private const val M_PER_KM = 1000.0
     private const val KEY_PREFERRED = "volt_fuel_brands_preferred"
     private const val KEY_AVOIDED = "volt_fuel_brands_avoided"
     private const val KEY_DETOUR = "volt_fuel_max_detour"
     private const val KEY_LITERS = "volt_fuel_usual_liters"
     private const val KEY_RANK = "volt_fuel_rank"
     private const val KEY_E10 = "volt_fuel_accepts_e10"
+    private const val KEY_SUPERMARKETS = "volt_fuel_supermarkets"
 }
 
 /**
  * The stations ahead on [corridor], for one search in the background.
  *
  * @param secondsPerKm mean pace left on the route: opening hours are read at the time the car gets there.
+ * @param tolledKm of the whole route, null when unknown.
  */
 internal class VoltFuelSearch(
     corridor: RouteCorridor,
@@ -98,18 +108,29 @@ internal class VoltFuelSearch(
     private val prices: FuelPrices,
     request: RefuelAdvisor.Request,
     private val secondsPerKm: Double,
+    tolledKm: Double?,
 ) {
+    private val toll = FuelStops.TollCheck(corridor, tolledKm)
     private var along = FuelStops.along(corridor, prices, request).filter { it.routeKm > drivenKm }
     private val nowMs = System.currentTimeMillis()
-    private val now = Calendar.getInstance().let {
+    private val now = clock().let {
         LocalTime(
             (it[Calendar.DAY_OF_WEEK] + SUNDAY_LAST) % DAYS + 1,
             it[Calendar.HOUR_OF_DAY] * MIN + it[Calendar.MINUTE],
         )
     }
 
+    /** The hours of the French file are Paris time, wherever the phone is set. */
+    private fun clock(): Calendar = if (prices.country ==
+        "FR"
+    ) {
+        Calendar.getInstance(TimeZone.getTimeZone("Europe/Paris"))
+    } else {
+        Calendar.getInstance()
+    }
+
     private fun stops(): List<FuelStop> =
-        FuelStops.of(along, prices, drivenKm, nowMs / MS_PER_S) { km -> now.plusSeconds(km * secondsPerKm) }
+        FuelStops.of(along, prices, drivenKm, nowMs / MS_PER_S, toll) { km -> now.plusSeconds(km * secondsPerKm) }
 
     /**
      * What [pick] makes of the stations, made again with the real detour of those it would show ([idsOf]): the router

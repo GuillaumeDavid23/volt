@@ -15,6 +15,7 @@ import androidx.car.app.hardware.info.EnergyLevel;
 import androidx.car.app.hardware.info.Model;
 import androidx.core.content.ContextCompat;
 import app.organicmaps.car.R;
+import app.organicmaps.car.util.VoltDeclaredPermissions;
 import app.organicmaps.sdk.util.log.Logger;
 import fr.hexoria.volt.ev.CarReportedEnergy;
 import fr.hexoria.volt.ev.CarReportedEnergy.RawStatus;
@@ -82,6 +83,12 @@ final class VoltCarDataProbe
     mOnChange = onChange;
     mEnergyListener = this::onEnergy;
     mModelListener = this::onModel;
+  }
+
+  /// Only in builds that declare the permission (debug): public ones must not ask for a diagnostic's data.
+  static boolean isAvailable(@NonNull Context context)
+  {
+    return VoltDeclaredPermissions.contains(context, PERMISSION_CAR_FUEL);
   }
 
   void start()

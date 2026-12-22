@@ -2220,6 +2220,37 @@ bool Storage::ApplyVerifiedCountries(std::string const & countriesBuffer)
   return m_currentVersion == storage.m_currentVersion;
 }
 
+bool Storage::StoreVerifiedCountriesWithBorders(std::string const & countriesBuffer, std::string const & bordersBuffer)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  CountryTree countries;
+  CountriesInfo countriesInfo;
+  int64_t const version = LoadCountriesFromBuffer(countriesBuffer, countries, countriesInfo);
+  if (version <= 0 || version <= m_currentVersion || bordersBuffer.empty())
+    return false;
+
+  auto const & pl = GetPlatform();
+  auto const write = [&pl](std::string const & name, std::string const & buffer)
+  {
+    std::string const path = base::JoinPath(pl.WritableDir(), name);
+    std::string const tmp = path + EXTENSION_TMP;
+    {
+      FileWriter writer(tmp);
+      writer.Write(buffer.data(), buffer.size());
+    }
+    return base::RenameFileX(tmp, path);
+  };
+
+  std::string const previousBorders = PackedPolygonsFileToRead();
+  // Borders first: until countries.json is replaced, the stored list still picks its own borders.
+  if (!write(PackedPolygonsFileName(version), bordersBuffer) || !write(COUNTRIES_FILE, countriesBuffer))
+    return false;
+  if (previousBorders != PACKED_POLYGONS_FILE && previousBorders != PackedPolygonsFileName(version))
+    base::DeleteFileX(base::JoinPath(pl.WritableDir(), previousBorders));
+  LOG(LINFO, ("Version", version, "and its borders are stored for the next start"));
+  return true;
+}
+
 void Storage::ApplyCountries(std::string const & countriesBuffer, Storage & storage)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());

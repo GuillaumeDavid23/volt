@@ -3,6 +3,7 @@ package fr.hexoria.volt.ev.refuel
 import fr.hexoria.volt.ev.ChargingStation
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.StationOnRoute
+import fr.hexoria.volt.ev.fuel.BrandConfidence
 import fr.hexoria.volt.ev.fuel.FuelCode
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelStation
@@ -49,7 +50,7 @@ object FuelStops {
 
     private fun place(s: FuelStation) = ChargingStation(
         id = s.id,
-        name = s.probableBrand.orEmpty(),
+        name = s.brand.orEmpty(),
         lat = s.lat,
         lon = s.lon,
         maxPowerKw = 0.0,
@@ -61,26 +62,31 @@ object FuelStops {
     /**
      * @param drivenKm where the car is on the route.
      * @param nowS UTC, for the age of the prices.
-     * @param arrival local time after some km from the car, for the opening hours.
+     * @param toll null when the route is not to be checked for tolls.
+     * @param arrival time at the station's clock after some km from the car, for the opening hours.
      */
     @JvmStatic
+    @Suppress("LongParameterList")
     fun of(
         along: List<StationOnRoute>,
         prices: FuelPrices,
         drivenKm: Double,
         nowS: Long,
+        toll: TollCheck? = null,
         arrival: (Double) -> LocalTime,
     ): List<FuelStop> {
         val byId = prices.stations.associateBy { it.id }
         return along.filter { it.routeKm > drivenKm }.mapNotNull { on ->
-            byId[on.station.id]?.let { stop(it, on, on.routeKm - drivenKm, nowS, arrival) }
+            byId[on.station.id]?.let { s ->
+                stop(s, on, on.routeKm - drivenKm, nowS, arrival).copy(tollUnknown = toll?.mayPay(s, on) == true)
+            }
         }
     }
 
     private fun stop(s: FuelStation, on: StationOnRoute, km: Double, nowS: Long, arrival: (Double) -> LocalTime) =
         FuelStop(
             id = s.id,
-            name = listOfNotNull(s.probableBrand, s.city.ifEmpty { null }).joinToString(", ").ifEmpty { null },
+            name = listOfNotNull(s.brand, s.city.ifEmpty { null }).joinToString(", ").ifEmpty { null },
             kmAhead = km,
             detourKm = on.detourKm,
             detourS = on.detourS(DETOUR_KMH),
@@ -88,12 +94,38 @@ object FuelStops {
             prices = pumps(s, nowS) { it in COMPARED },
             oldPrices = pumps(s, nowS) { it == PriceAge.OLD },
             open = if (s.payAtPump24h) true else s.openingHours?.let { OpeningHours.isOpen(it, arrival(km)) },
-            brand = s.probableBrand,
+            brand = s.brand,
+            brandSure = s.brandConfidence.let { it != null && it >= BrandConfidence.MEDIUM },
+            supermarket = s.supermarket,
+            cardPump24h = s.payAtPump24h,
             lat = s.lat,
             lon = s.lon,
             // The position is given to 100 m at best: the side of a motorway cannot be read from it.
             accessToConfirm = on.accessToConfirm || on.farSide,
         )
+
+    /**
+     * Whether a stop means leaving a tolled motorway. The map gives the tolled length of a route, not where it is: a
+     * stretch driven at motorway speed on such a route is taken as tolled, and what the exit changes is unknown.
+     *
+     * @param tolledKm of the whole route; null when the map says nothing, which is not "none".
+     */
+    class TollCheck(private val corridor: RouteCorridor, private val tolledKm: Double?) {
+        internal fun mayPay(s: FuelStation, on: StationOnRoute): Boolean =
+            tolledKm != 0.0 && !s.motorway && speedAt(on.routeKm) >= MOTORWAY_KMH
+
+        private fun speedAt(km: Double): Double {
+            var end = 0.0
+            return corridor.segments.firstOrNull { s ->
+                end += s.lengthKm
+                end >= km
+            }?.speedKmh ?: 0.0
+        }
+
+        private companion object {
+            const val MOTORWAY_KMH = 100.0
+        }
+    }
 
     private val COMPARED = setOf(PriceAge.FRESH, PriceAge.RECENT)
 

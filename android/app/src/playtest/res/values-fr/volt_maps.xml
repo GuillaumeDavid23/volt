@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Replaces the one of volt_a45_garage.xml: this version only carries VoltNav's own map files. -->
+  <string name="volt_garage_a45_about_attribution">Données cartographiques : © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>, licence ODbL. Altitudes : IGN – BD ALTI, Copernicus. Fichiers de cartes : VoltNav, produits avec le logiciel d’<a href="https://organicmaps.app/">Organic Maps</a>.</string>
+</resources>

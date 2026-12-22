@@ -102,6 +102,9 @@ PRODUCT_NAME = $(TARGET_NAME)
 SKIP_INSTALL = YES
 SWIFT_VERSION = 5.5
 TARGETED_DEVICE_FAMILY = 1,2
+// VoltNav: the x86_64 simulator build of the CI passes blake3_neon.c here, an arm64-only file (docs/volt/IOS.md).
+EXCLUDED_SOURCE_FILE_NAMES = $(VOLT_EXCLUDED_SOURCES)
+
 VALID_ARCHS = arm64
 VALID_ARCHS[sdk=iphonesimulator*] = x86_64 arm64
 VALID_ARCHS[sdk=macosx*] = x86_64 arm64

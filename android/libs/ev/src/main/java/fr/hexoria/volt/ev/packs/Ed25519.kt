@@ -12,8 +12,8 @@ object Ed25519 {
     private val P = BigInteger.ONE.shiftLeft(255).subtract(BigInteger.valueOf(19))
     private val L = BigInteger.ONE.shiftLeft(252).add(BigInteger("27742317777372353535851937790883648493"))
     private val D = BigInteger.valueOf(-121665).multiply(BigInteger.valueOf(121666).modInverse(P)).mod(P)
-    private val I = BigInteger.TWO.modPow(P.subtract(BigInteger.ONE).divide(BigInteger.valueOf(4)), P)
-    private val TWO = BigInteger.TWO
+    private val I = BigInteger.valueOf(2).modPow(P.subtract(BigInteger.ONE).divide(BigInteger.valueOf(4)), P)
+    private val TWO = BigInteger.valueOf(2)
 
     private class Point(val x: BigInteger, val y: BigInteger, val z: BigInteger, val t: BigInteger)
 

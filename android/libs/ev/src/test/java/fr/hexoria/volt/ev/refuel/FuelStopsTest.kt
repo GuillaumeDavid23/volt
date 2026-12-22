@@ -1,12 +1,15 @@
 package fr.hexoria.volt.ev.refuel
 
 import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.fuel.BrandConfidence
+import fr.hexoria.volt.ev.fuel.BrandSource
 import fr.hexoria.volt.ev.fuel.FuelCode
 import fr.hexoria.volt.ev.fuel.FuelPrice
 import fr.hexoria.volt.ev.fuel.FuelPrices
 import fr.hexoria.volt.ev.fuel.FuelPricesInfo
 import fr.hexoria.volt.ev.fuel.FuelRupture
 import fr.hexoria.volt.ev.fuel.FuelStation
+import fr.hexoria.volt.ev.fuel.StationBrand
 import fr.hexoria.volt.ev.garage.FuelType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,5 +81,42 @@ class FuelStopsTest {
         val s = stops(drivenKm = 15.0)
         assertFalse("near" in s)
         assertEquals(22.3 - 15, s.getValue("week").kmAhead, 1.5)
+    }
+
+    @Test
+    fun `leaving a tolled motorway is said and a free one is not suspected`() {
+        fun corridorAt(mps: Double) = RouteCorridor.fromFlat(
+            (0..100).flatMap { i -> listOf(45.0 + i / 100.0, 0.0, i * 1113.2, i * 1113.2 / mps, Double.NaN) }
+                .toDoubleArray(),
+        )!!
+        fun suspected(road: RouteCorridor, tolledKm: Double?, from: FuelPrices = prices) = FuelStops.of(
+            FuelStops.along(road, from, request),
+            from,
+            0.0,
+            now,
+            FuelStops.TollCheck(road, tolledKm),
+        ) { LocalTime(1, 600) }.any { it.tollUnknown }
+        val motorway = corridorAt(33.0)
+        assertTrue(suspected(motorway, 80.0))
+        assertTrue("an unknown toll is not a free road", suspected(motorway, null))
+        assertFalse(suspected(motorway, 0.0))
+        assertFalse(suspected(corridorAt(22.0), 80.0))
+        val area = FuelPrices(prices.info, prices.stations.map { it.copy(motorway = true) })
+        assertFalse(suspected(motorway, 80.0, area))
+    }
+
+    @Test
+    fun `brands are sure from medium and a card pump is told apart`() {
+        fun one(confidence: BrandConfidence?, pump: Boolean = false): FuelStop {
+            val brand = confidence?.let { StationBrand("Super", it, BrandSource.OSM_TAGS, true) }
+            val shut = station("a", 45.2, 0, hours = "Mo-Su 08:00-09:00")
+            val file = FuelPrices(prices.info, listOf(shut.copy(stationBrand = brand, payAtPump24h = pump)))
+            return FuelStops.of(FuelStops.along(corridor, file, request), file, 0.0, now) { LocalTime(1, 600) }.single()
+        }
+        assertFalse(one(BrandConfidence.LOW).brandSure)
+        assertTrue(one(BrandConfidence.MEDIUM).run { brandSure && supermarket == true })
+        assertFalse(one(null).brandSure)
+        assertEquals(false, one(null).open)
+        assertTrue(one(null, pump = true).run { cardPump24h && open == true })
     }
 }

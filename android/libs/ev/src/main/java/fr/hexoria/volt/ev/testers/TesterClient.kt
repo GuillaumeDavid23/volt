@@ -8,11 +8,12 @@ import java.net.URL
 
 /** Calls to the tester server (tools/volt/testers). Blocking: background thread only. */
 class TesterClient(private val base: String = BASE, private val basic: (String) -> String) {
-    fun enroll(code: String, name: String, email: String?, phone: Installation) = call(
+    /** [age15]: the person ticked that they are at least fifteen. Without it a new user is refused, `age_required`. */
+    fun enroll(code: String, name: String, email: String?, age15: Boolean, phone: Installation) = call(
         "POST",
         "enroll",
         null,
-        phone.json("code" to code, "name" to name, "email" to email?.ifBlank { null }),
+        phone.json("code" to code, "name" to name, "email" to email?.ifBlank { null }, "age_15" to age15),
     )
 
     /** Says which version runs and reads the profile. */
@@ -42,11 +43,15 @@ class TesterClient(private val base: String = BASE, private val basic: (String) 
     fun username(name: String) = call("POST", "username", null, Json.write(mapOf("username" to name)))
 
     /** Ok holds a [UserAccess]. Refused `taken`: someone was faster than the check. */
-    fun register(username: String, email: String?, phone: Installation) =
-        call("POST", "profile", null, phone.json("username" to username, "email" to email?.ifBlank { null }))
+    fun register(username: String, email: String?, age15: Boolean, phone: Installation) = call(
+        "POST",
+        "profile",
+        null,
+        phone.json("username" to username, "email" to email?.ifBlank { null }, "age_15" to age15),
+    )
 
     /** For a volunteer's telemetry, without a name: only once a level is chosen. Ok holds a [UserAccess]. */
-    fun volunteer(phone: Installation) = call("POST", "volunteer", null, phone.json())
+    fun volunteer(age15: Boolean, phone: Installation) = call("POST", "volunteer", null, phone.json("age_15" to age15))
 
     /** Ok holds a [UserAccess] with a **new** code: the one just used is worth nothing any more. */
     fun recover(recoveryCode: String, phone: Installation) =
@@ -61,6 +66,10 @@ class TesterClient(private val base: String = BASE, private val basic: (String) 
     )
 
     fun newRecoveryCode(login: String, key: String) = call("POST", "me/recovery", login to key, "{}")
+
+    /** Contests a [Suspension]; Ok holds the profile. Refused `appeal_waiting` until the last one is answered. */
+    fun appeal(login: String, key: String, message: String) =
+        call("POST", "me/appeal", login to key, Json.write(mapOf("message" to message)))
 
     fun join(login: String, key: String, code: String) =
         call("POST", "me/join", login to key, Json.write(mapOf("code" to code)))

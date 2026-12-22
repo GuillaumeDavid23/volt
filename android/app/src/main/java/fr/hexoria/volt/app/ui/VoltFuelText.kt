@@ -61,12 +61,15 @@ object VoltFuelText {
         val km = ctx.getString(R.string.volt_nav_next_km, stop.kmAhead.roundToInt().coerceAtLeast(1))
         val facts = listOfNotNull(
             price(ctx, choice),
-            ctx.getString(R.string.volt_fuel_detour, VoltNavTrip.duration(ctx, stop.detourS.roundToLong())),
+            detour(ctx, stop),
             saving(ctx, choice),
         )
         val doubts = listOfNotNull(
             ctx.getString(R.string.volt_trip_access_to_confirm).takeIf { stop.accessToConfirm },
             ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { stop.open == null },
+            ctx.getString(R.string.volt_fuel_card_pump).takeIf { stop.cardPump24h },
+            ctx.getString(R.string.volt_fuel_brand_unsure).takeIf { stop.brand != null && !stop.brandSure },
+            ctx.getString(R.string.volt_fuel_toll_unknown).takeIf { stop.tollUnknown },
         )
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, stop), km)
         return listOf(place, facts.joinToString(" · "), doubts.joinToString(" · "))
@@ -77,7 +80,22 @@ object VoltFuelText {
     fun advised(ctx: Context, choice: RefuelChoice): String {
         val km = ctx.getString(R.string.volt_nav_next_km, choice.stop.kmAhead.roundToInt().coerceAtLeast(1))
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, choice.stop), km)
-        return listOfNotNull(ctx.getString(R.string.volt_fuel_advised, place), saving(ctx, choice)).joinToString(" · ")
+        return listOfNotNull(
+            ctx.getString(R.string.volt_fuel_advised, place),
+            saving(ctx, choice),
+            ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { choice.stop.open == null },
+        ).joinToString(" · ")
+    }
+
+    /** « détour 4 min, 3 km »: under a kilometre only the time is worth reading. */
+    private fun detour(ctx: Context, stop: FuelStop): String {
+        val time = VoltNavTrip.duration(ctx, stop.detourS.roundToLong())
+        val km = stop.detourKm.roundToInt()
+        return if (km < 1) {
+            ctx.getString(R.string.volt_fuel_detour, time)
+        } else {
+            ctx.getString(R.string.volt_fuel_detour_km, time, km)
+        }
     }
 
     /** With the day the station declared it; an old price is shown as such, an unknown one is said. */
@@ -98,7 +116,7 @@ object VoltFuelText {
         )
     }
 
-    /** Only a saving worth a word, in whole euros, for the litres it was counted on. */
+    /** Only a saving worth a word, in whole euros, the fuel of the detour paid, for the litres it was counted on. */
     private fun saving(ctx: Context, choice: RefuelChoice): String? =
         choice.netSavingEur?.takeIf { it >= SHOWN_SAVING_EUR }?.let {
             ctx.getString(R.string.volt_fuel_saving, it.roundToInt(), choice.liters.roundToInt())
@@ -107,7 +125,7 @@ object VoltFuelText {
     /** How old the file is, apart from each price, and who publishes it. */
     fun source(ctx: Context, prices: FuelPrices): String {
         val at = Date(prices.fetchedEpochS * MS_PER_S)
-        val locale = ctx.resources.configuration.locales[0]
+        val locale = uiLocale(ctx)
         val date = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale).format(at)
         val old = prices.info.fileAge(System.currentTimeMillis() / MS_PER_S) == FileAge.OLDER
         val text = if (old) R.string.volt_fuel_file_old else R.string.volt_fuel_file
@@ -123,18 +141,16 @@ object VoltFuelText {
         FuelType.LPG -> R.string.volt_fuel_name_lpg
     }
 
-    private fun perLiter(ctx: Context, eur: Double): String =
-        NumberFormat.getNumberInstance(ctx.resources.configuration.locales[0]).apply {
-            minimumFractionDigits = PUMP_DIGITS
-            maximumFractionDigits = PUMP_DIGITS
-        }.format(eur)
+    private fun perLiter(ctx: Context, eur: Double): String = NumberFormat.getNumberInstance(uiLocale(ctx)).apply {
+        minimumFractionDigits = PUMP_DIGITS
+        maximumFractionDigits = PUMP_DIGITS
+    }.format(eur)
 
     /** An estimate is not good to the kilometre: 10 km steps, on the prudent side. */
     private fun roundedDown(km: Double): Int = (km / STEP_KM).toInt() * STEP_KM.roundToInt()
 
-    private fun number(ctx: Context, value: Double): String =
-        NumberFormat.getNumberInstance(ctx.resources.configuration.locales[0])
-            .apply { maximumFractionDigits = 1 }.format(value)
+    private fun number(ctx: Context, value: Double): String = NumberFormat.getNumberInstance(uiLocale(ctx))
+        .apply { maximumFractionDigits = 1 }.format(value)
 
     private const val STEP_KM = 10.0
     private const val SHOWN_SAVING_EUR = 1.0

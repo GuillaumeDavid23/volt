@@ -1,5 +1,5 @@
 // VoltNav privacy audit (P5, P6): a public APK (every build type except debug) must not declare the private
-// test telemetry screen, the private updater, the car microphone test, nor claim Organic Maps web domains.
+// test telemetry screen, the private updater, the car diagnostics (microphone, battery), nor claim Organic Maps web domains.
 // `playtest`, the bundle of Google Play Internal Testing, may declare the tester programme and nothing
 // else of these. Reads the manifest really packaged in the APK.
 import org.gradle.api.DefaultTask
@@ -53,7 +53,8 @@ ext.registerVoltPublicApkChecks = { Project project ->
   def testers = ['fr.hexoria.volt.app.testers.']
   def forbidden = testers + ['fr.hexoria.volt.app.telemetry.', 'omaps.app', 'ge0.me',
                    'fr.hexoria.volt.app.update.', 'android.permission.REQUEST_INSTALL_PACKAGES',
-                   'android.permission.RECORD_AUDIO']
+                   'android.permission.RECORD_AUDIO',
+                   'com.google.android.gms.permission.CAR_FUEL']
   project.androidComponents.onVariants(project.androidComponents.selector().all()) { variant ->
     if (variant.buildType == 'debug')
       return

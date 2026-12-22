@@ -26,12 +26,11 @@ on:
       - '!data/test_data/**'
       - '!iphone/metadata/**'
   # pull_request, never pull_request_target: a proposed change runs without any secret.
+  # Drafts only check the source lists: a build holds an Intel machine for up to an hour and a few run at once. Add the
+  # label "ios-build" to build a draft on its next push.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: *ios-paths
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -48,10 +47,17 @@ jobs:
   app:
     name: App (${{ matrix.name }})
     needs: sources
+    if: >-
+      github.event_name != 'pull_request' || !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'ios-build')
     # Not xcode-27 nor macos-26: GitHub had no free arm64 machine on 22/12/2026 (jobs dropped after 15 min, see
     # docs/volt/IOS.md). An Intel machine runs an x86_64 simulator app and still builds the arm64 app of the iPhone.
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
+    # A push replaces the simulator build. The device build takes over an hour: it finishes, then the newest one runs.
+    concurrency:
+      group: volt-ios-${{ matrix.name }}-${{ github.ref }}
+      cancel-in-progress: ${{ matrix.name == 'simulator' }}
     strategy:
       fail-fast: false
       matrix:
@@ -93,6 +99,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=${{ matrix.arch }} COMPILER_INDEX_STORE_ENABLE=NO \
+            VOLT_EXCLUDED_SOURCES=${{ matrix.arch == 'x86_64' && 'blake3_neon.c' || '' }} \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
           grep -E '(^|[^-])(error|fatal error):|Undefined symbols|ld: |BUILD (SUCCEEDED|FAILED)' \
@@ -175,8 +182,14 @@ jobs:
   shared-kotlin:
     name: Shared Kotlin (Android JVM and iOS simulator)
     needs: sources
+    if: >-
+      github.event_name != 'pull_request' || !github.event.pull_request.draft ||
+      contains(github.event.pull_request.labels.*.name, 'ios-build')
     runs-on: macos-26
     timeout-minutes: 45
+    concurrency:
+      group: volt-ios-kotlin-${{ github.ref }}
+      cancel-in-progress: true
     defaults:
       run:
         working-directory: android/libs/ev-kmp-poc

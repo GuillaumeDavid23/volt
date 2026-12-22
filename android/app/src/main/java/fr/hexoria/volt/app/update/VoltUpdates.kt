@@ -28,6 +28,7 @@ import app.organicmaps.sdk.downloader.MapManager
 import fr.hexoria.volt.app.testers.SecretBox
 import fr.hexoria.volt.app.testers.TesterStore
 import fr.hexoria.volt.app.testers.VoltTesters
+import fr.hexoria.volt.app.ui.uiLocale
 import fr.hexoria.volt.ev.telemetry.TelemetryTypes
 import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import fr.hexoria.volt.ev.update.ApkFacts
@@ -265,7 +266,7 @@ object VoltUpdates {
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(app.organicmaps.branding.R.drawable.ic_volt_notification)
             .setContentTitle(context.getString(title, release.versionName))
-            .setContentText(release.notesFor(context.resources.configuration.locales[0].language)?.title.orEmpty())
+            .setContentText(release.notesFor(uiLocale(context).language)?.title.orEmpty())
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

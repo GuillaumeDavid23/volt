@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import analysis
+import corpus
 import health
 import report
 import tombstone
@@ -119,6 +120,10 @@ class Api:
             return 200, "".join(x + "\n" for x in self.store.export_device(client["id"])), "application/x-ndjson"
         if role == "provisioner":
             return self.provision(method, parts, query, client, body)
+        if method == "GET" and parts == ["corpus"]:
+            if role not in ("tests", "admin"):
+                return 403, {"error": "tests token required"}, None
+            return 200, corpus.read(self.store), None
         if method == "GET" and parts == ["me"]:
             return 200, {"id": client["id"], "label": client["label"], "role": role,
                          "retention_days": self.store.retention_days}, None

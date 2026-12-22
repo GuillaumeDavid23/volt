@@ -5,9 +5,9 @@ défaut est corrigé ; aucun n'a encore été revu sur le S26 ni en voiture.
 
 | # | Défaut | Origine | Correctif | Preuve |
 |---|---|---|---|---|
-| 1 | Plantage natif en roulant (guidage + Android Auto, 20/12 13h43) : écran de caméra NaN → abandon Debug dans `ScaleInto` | Télémétrie, tombstone symbolisé | 882af5cf : écran non fini refusé, zoom automatique sans NaN | `drape_frontend_tests` bureau (218 tests non GPU) ; déclencheur non reproduit |
+| 1 | Plantage natif en roulant (guidage + Android Auto) : écran de caméra NaN → abandon Debug dans `ScaleInto` | Télémétrie, tombstone symbolisé | 882af5cf : écran non fini refusé, zoom automatique sans NaN | `drape_frontend_tests` bureau (218 tests non GPU) ; déclencheur non reproduit |
 | 2 | Rapport de plantage sans lien avec la trace, état de la trace inconnu | Analyse du 20/12 | e35d24b4, 05d40e14 | Tests |
-| 3 | Télémétrie des trajets : reprise mal comptée, trajet ouvert si garé avant l'arrivée, niveau de fin manquant | Trajets du 20/12 | 7b328b73 | Tests ; pas encore dans une APK |
+| 3 | Télémétrie des trajets : reprise mal comptée, trajet ouvert si garé avant l'arrivée, niveau de fin manquant | Trajets réels | 7b328b73 | Tests ; pas encore dans une APK |
 | 4 | Niveau batterie affiché « Ancien » alors qu'il venait d'être lu | Retour Guillaume | 60624f87 : heure de la lecture source | Tests |
 | 5 | Planificateur : trajet abandonné quand une borne est injoignable (5 `ROUTE_FAILED`) | Audit PLANNER_AUDIT D4 | 6997a51d | Tests ; cas réels à rejouer au PC |
 | 6 | Planificateur : marges relevées sur le mauvais itinéraire (Annecy 6 arrêts, arrivée 35-42 %) | D7 | 49ee7ed8 | Banc moteur réel Annecy : relèvements 15 → 1, arrivées > 20 % avec recharge 6 → 0 |

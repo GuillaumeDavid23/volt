@@ -3,6 +3,8 @@
 Mis à jour le 22/12/2026 pour l'Alpha 6, sur la base de l'Alpha 5 de référence (`b458f0dd`). **Rien n'est envoyé à
 Google, aucune clé réelle n'existe pour Play, rien n'a été essayé depuis Play sur un téléphone ou dans une voiture.**
 
+**Ce qui bloque aujourd'hui, étape par étape : [ALPHA6_RELEASE_GATES.md](ALPHA6_RELEASE_GATES.md).**
+
 ## 1. Décision : trois applications qui ne se gênent pas
 
 | | Développement (Guillaume) | Test (proches) | Production |
@@ -82,8 +84,10 @@ Apache-2.0 : la mention d'Organic Maps et celle d'OpenStreetMap restent obligato
 | Point | État au 22/12 au soir |
 |---|---|
 | Serveurs de cartes et de réglages d'Organic Maps | Coupés dans les variantes Play et dans le code natif (`independence_check.py`) |
-| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | **Bloquant** : les nôtres sont attendus du fil Cartes |
-| Police `06_code2000.ttf` (partagiciel) | **Bloquant** : à retirer |
+| `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | Remplacés dans `googlePlaytest` par ceux de `data/volt-france` (`build_world_fr.sh`, OSM France du 17/12, ODbL, France seule). Rendu et démarrage sans carte régionale : **non essayés** |
+| `twm_grid.json` | Vide dans `data/volt-france` : aucun relief d'Organic Maps n'est proposé |
+| `countries.json` | Liste France de `data/volt-france`, version 261223 : 89 régions, World et WorldCoasts, toutes produites par nous (`publish.sh france-only`). **Les cartes ne se téléchargeront qu'une fois 261223 publiée sur le VPS**, avec l'accord de Guillaume |
+| Police `06_code2000.ttf` (partagiciel) | Retirée ; `release_content.py` la refuse |
 | Dessins de `organic_maps_emoji.ttf` | Origine à confirmer |
 | Relief et courbes de niveau | Affichage coupé dans la première version Play. Énergie et itinéraires gardent leurs altitudes (IGN pour la France) |
 | Régions hors de nos cartes | Absentes de la liste, sans repli vers un autre serveur |
@@ -150,7 +154,7 @@ Permissions de l'APK `googlePlaytest` (relues le 22/12 dans l'APK produite ; mê
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Bibliothèques AndroidX (JobIntentService, WorkManager) | Aucune |
 | `READ_EXTERNAL_STORAGE` (≤ API 22) | Amont, anciens appareils | Aucune |
 | `androidx.car.app.NAVIGATION_TEMPLATES`, `ACCESS_SURFACE` | Android Auto (catégorie NAVIGATION) | Opt-in Android Auto au premier envoi. Pas de revue en test interne. |
-| `com.google.android.gms.permission.CAR_FUEL` | Niveau de batterie rapporté par la voiture (diagnostic Android Auto) | Aucune |
+| `com.google.android.gms.permission.CAR_FUEL` | Absente (retirée le 22/12, après la relecture ci-dessus). Le diagnostic « Données fournies par la voiture » n'existe que dans la variante de développement ; `volt-public-apk-check.gradle` refuse une variante Play qui la contiendrait | Aucune |
 
 ## 6. Ce que Guillaume fait lui-même
 

@@ -11,7 +11,7 @@ Rien ici n'a tourné sur un vrai iPhone, dans une voiture ou avec CarPlay.
 | Fichiers C++ VoltNav dans les projets Xcode | complets ; il manquait SQLite (packs Places et adresses), ajouté | `tools/volt/xcode_sources_check.py` |
 | Compilation de l'app pour iPhone (sans signature) | workflow prêt, **pas encore exécuté** | `.github/workflows/volt-ios.yaml` |
 | Démarrage dans le simulateur, captures | idem | idem |
-| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 914 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
+| Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 1 049 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
 | Packs Places, adresses et index national : **mêmes fichiers** et même SQLite 3.55.0 qu'Android | branchés au démarrage ; pas encore exécutés sur iOS | `MWMPlacesPacks`, recherche contrôlée dans `volt-ios.yaml` |
 | Installation des packs : reprise, SHA-256, remplacement atomique | même code qu'Android, tests réussis en natif | `DataPackInstaller`, `DataPackTest` |
 | Mêmes entrées, mêmes résultats | 480 cas, 966 nombres identiques au dernier bit (JVM contre natif Linux) ; reste à faire sur le simulateur iOS | `tools/volt/compare_model_traces.py` |
@@ -42,14 +42,24 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
 
 ## 3. Chaîne de compilation sans Mac
 
-- 22/12/2026 : aucune machine `xcode-27` attribuée (« not acquired by Runner », abandon après 15 min, panne signalée par d'autres
-  projets). Les tâches utilisent donc `macos-26` et `macos-26-intel` (Xcode 26.6), aussi standard et gratuites.
+- 22/12/2026 : aucune machine arm64 attribuée, ni `xcode-27` ni `macos-26` (« not acquired by Runner », abandon après
+  15 min, déjà signalé par d'autres projets). Les deux compilations de l'app passent donc sur `macos-26-intel` (Xcode 26.6),
+  standard et gratuite elle aussi, attribuée en 5 min et avec 132 Go libres. Les tests Kotlin exigent arm64 et attendent.
+- Premier essai réel (0a7bdb92) : arrêt après 6 min sur un `#include` manquant de la recherche, corrigé. xcodebuild continue
+  maintenant après une erreur, pour les voir toutes en une fois.
+- **Première app compilée le 22/12** (d2e5781d, run 51144810355) : iPhone, Release arm64, sans signature, 55 min, 142 Mo.
+  Elle n'a jamais démarré. `release_content.py` y refuse trois fichiers : World, WorldCoasts et packed_polygons.
+- Simulateur x86_64 (34 min) : seul échec, `blake3_neon.c`, réservé à arm64, exclu par `VOLT_EXCLUDED_SOURCES`.
+- Une poussée remplace la compilation du simulateur, mais laisse finir celle de l'iPhone.
+- Les PR brouillon ne compilent l'app que si elles portent l'étiquette `ios-build` ; sinon les compilations des branches
+  se bloquent entre elles (trois à la fois observées le 22/12).
+- Une PR en conflit avec sa base ne lance aucune compilation, sans le dire : fusionner la base d'abord.
 - Machines `xcode-27` de GitHub : standard, donc **gratuites et sans quota** sur un dépôt public (3 cœurs, 7 Go, 14 Go de
   disque annoncés). Les étiquettes `-large` et `-xlarge` sont payantes : ne jamais les utiliser.
 - Trois tâches : app simulateur + démarrage + captures, app iPhone en Release, code Kotlin partagé.
 - Aucun secret, permission `contents: read`, événement `pull_request` (jamais `pull_request_target`) : le code d'une
   proposition extérieure ne peut rien lire.
-- Durée, disque et besoin d'un cache : à mesurer sur la première exécution. Le cache du dépôt (10 Go) est partagé avec Android.
+- Un cache raccourcirait ces durées, mais celui du dépôt (10 Go) est partagé avec Android.
 
 ### Signature et TestFlight (plus tard, après le compte Apple)
 
@@ -111,12 +121,13 @@ contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android)
 | Élément | Origine et licence | État |
 |---|---|---|
 | `World.mwm`, `WorldCoasts.mwm`, `packed_polygons.bin` | fichiers d'Organic Maps, `DATA_LICENSE.txt` (pas de changement de marque sans accord écrit) | **bloquant**, remplacés par ceux du fil Cartes dans `data/`, l'iPhone en hérite |
+| `twm_grid.json` | grille de relief qui désigne les fichiers d'Organic Maps | retirée de l'app, comme sur Android ; sans elle le moteur coupe le relief |
 | `drules_*.bin` | calculés depuis les styles du dépôt, mais visés par la clause « autres .bin » | à régénérer par nous |
 | Code2000 (partagiciel) et Khmer OS (LGPL) | retirées sur Android et iPhone | remplacées par des polices Noto (OFL) : khmer, tamoul, télougou, kannada, gujarati, gurmukhi, odia, éthiopien, mongol, thâna. Perdus : écritures rares (yi, cherokee, syllabaire canadien étendu, runes, syriaque) et chiffres cerclés ; latin, cyrillique, grec, arabe, hébreu et chinois/japonais/coréen inchangés |
-| `fonts/organic_maps_emoji.ttf` | « Copyright 2025, david », licence non précisée | à clarifier ou remplacer |
+| `fonts/organic_maps_emoji.ttf` | dessins du dépôt, Apache 2.0 (`.reuse/dep5`, verdict du fil Cartes) | conservée, Organic Maps cité |
 | autres polices | Noto, Jomolhari, Padauk : OFL ; Droid Sans Fallback, Roboto : Apache 2.0 ; DejaVu : libre | conservées, mentions à garder |
 | `Alert 5.m4a` | origine et licence inconnues | remplacé par un son créé pour VoltNav |
-| logos de réseaux sociaux, dons, compte OpenStreetMap (`Images.xcassets`) | marques de tiers | plus affichés ; images encore dans l'app, à retirer |
+| logos de réseaux sociaux et de connexion (`Images.xcassets`) | marques de tiers | 17 images retirées ; restent GitHub, Facebook et Google dans une alerte OpenStreetMap jamais affichée, à retirer avec l'éditeur |
 | `icudt78l.dat` | ICU, licence Unicode | conservé |
 
 Réseau : l'app n'a qu'un serveur de cartes, `VOLT_MAPS_BASE_URL` (`xcode/common.xcconfig`,

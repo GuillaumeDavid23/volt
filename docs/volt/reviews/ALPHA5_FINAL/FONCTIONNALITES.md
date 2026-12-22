@@ -73,8 +73,8 @@ Les 5 anciens `ROUTE_FAILED` et l'avant/après sur les autres destinations atten
 
 | Fonction | Commit | D | T | Données réelles | Voit |
 |---|---|---|---|---|---|
-| Télémétrie des trajets : niveaux, garé avant l'arrivée, lien avec un plantage | 7b328b73 | oui | oui | conçu sur les trajets du 20/12 | non |
-| Décomposition de l'écart d'énergie par cause | 455200bb | outil + doc | oui | trajets du 20/12 | — |
+| Télémétrie des trajets : niveaux, garé avant l'arrivée, lien avec un plantage | 7b328b73 | oui | oui | conçu sur les trajets réels | non |
+| Décomposition de l'écart d'énergie par cause | 455200bb | outil + doc | oui | trajets réels | — |
 | Réexamen Hesdin et Abbeville | ce dossier | analyse | — | oui | — |
 
 Le moteur lui-même (`energy-2.1`) est celui de la 4.5.3 : aucun changement de calcul dans l'Alpha 5

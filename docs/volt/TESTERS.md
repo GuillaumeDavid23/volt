@@ -58,14 +58,15 @@ Application ── code ──► voltnav-testers ── crée un appareil ─�
 
 ## 3. Ce qui est partagé
 
-Quatre choix indépendants, tous éteints au départ, modifiables à tout moment. La table unique est
+Cinq choix, tous éteints au départ, modifiables à tout moment. La table unique est
 `tools/volt/telemetry/consent_levels.json` ; un test vérifie que l'application applique la même.
 
 | Niveau | Contenu | Jamais |
 |---|---|---|
 | Stabilité de l'application | plantages, blocages, fluidité, échecs de téléchargement, version, modèle | position |
 | Qualité de la navigation | temps de calcul, recalculs, durée des recherches, rang du résultat choisi | mots tapés, destination |
-| Énergie et batterie | batterie prévue et réelle, consommation, véhicule, altitude, vitesse, OBD2 en lecture seule | latitude, longitude |
+| Énergie et batterie | batterie ou carburant (litres), prévus et réels, consommation, véhicule, altitude, vitesse, longueur des ralentissements annoncés sur l’itinéraire, OBD2 en lecture seule | latitude, longitude |
+| Trajets gardés pour les essais (accord séparé, demande « Énergie ») | 12 mois : un résumé par trajet, véhicule, température, distance arrondie, batterie et énergie au fil du trajet, litres | lieu, date, nom |
 | Traces détaillées (accord séparé) | positions pendant le guidage seulement | 500 premiers et derniers mètres, alentours de Domicile et Travail |
 
 - L'autorisation de localisation d'Android sert à guider. Elle ne vaut jamais accord d'envoi, et l'écran le dit.
@@ -75,6 +76,15 @@ Quatre choix indépendants, tous éteints au départ, modifiables à tout moment
   d'effacer aussi ce qui était déjà parti.
 - Le serveur refuse lui-même ce qu'un appareil n'a pas choisi, même si une application défectueuse l'envoyait.
 - Conservation : mesures 30 jours ; signalements 12 mois, captures 90 jours après clôture ; compte jusqu'au départ.
+- **Rien de ce qu'un testeur partage n'est publié**, même sans nom, position ni date : une courbe d'énergie peut confirmer un
+  trajet que quelqu'un soupçonne déjà, et ce qui est publié ne s'efface plus. Aucun fichier de testeur dans ce dépôt, ses
+  commits, ses PR ou ses journaux de CI.
+- **Essais sur données réelles** : le niveau `corpus` garde côté télémétrie un extrait (`corpus.py`) dans une table à part.
+  `GET /v1/corpus` ne s'ouvre qu'avec un jeton `tests` (`manage.py add-tests`), qui ne lit rien d'autre. L'extrait reste
+  relié à l'accès du téléphone, dans la base seulement, pour être effacé : retrait du niveau, effacement de la
+  télémétrie, suppression du compte, ou 12 mois. Un trajet n'est extrait que si l'accord existait avant son départ.
+- **15 ans au moins** pour s'inscrire, créer un profil ou devenir volontaire : une case à cocher, vérifiée par le serveur
+  (`age_required`). Aucune date de naissance ; seul le moment de la déclaration est gardé.
 - « Obtenir mes données » produit un fichier ; « Quitter le test et tout effacer » efface les deux services.
 
 ## 4. Signalements
@@ -225,10 +235,10 @@ complet du disque le ramène aussi en arrière : remettre alors la version la pl
 ## 10. À faire valider juridiquement
 
 1. Responsable, adresse de contact (contact@hexoria.fr) et exercice des droits.
-2. Base légale de chaque traitement : consentement pour les quatre partages, exécution du programme pour le compte.
+2. Base légale de chaque traitement : consentement pour les cinq partages, exécution du programme pour le compte.
 3. Durées : 30 jours, 12 mois, 90 jours, sauvegardes 14 jours, accès inutilisé effacé après 13 mois.
 4. Hébergeur, lieu des serveurs, contrat de sous-traitance IONOS.
-5. Âge minimum (18 ans proposé) et cas d'un véhicule conduit par plusieurs personnes.
+5. Âge minimum (15 ans, décidé le 22/12) et cas d'un véhicule conduit par plusieurs personnes.
 6. Besoin d'une analyse d'impact pour les traces détaillées.
 7. Conditions du test : version d'essai, responsabilité pendant la conduite, fin du programme.
 8. Licence des données cartographiques avant une diffusion plus large ([PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md)).

@@ -141,16 +141,105 @@ Proposed (Application thread): `--dir` every hour after the collection, `--url` 
 (`vps/check_endpoints.sh`), and an alert on exit code 2 through the channel the server already uses. Nothing is
 installed yet.
 
-### 3.6 Probable brand
+### 3.6 Brand and its confidence (Guillaume, 22/12 21:23 Paris)
 
-The official flow has no brand or name, but Guillaume wants brand preferences. The server adds column 12, `brand`,
-from the national brands pack `places-brands-FR` (SIRENE and Overture, compatible licences; attribution added
-to the file): the brand of a known shop of an oil brand within 100 m, else of a supermarket brand within 150 m when
-no other supermarket group is within 300 m (`fuel/brands.py`). Measured on 22/12 on the stations of the 80 and
-62 packs whose name tells their brand: 149 right, 8 wrong, 31 without brand; 6,339 of 9,847 stations get one.
-It is therefore a probable brand (header `brand_src=position`, Kotlin `probableBrand`), to be used as a soft
-preference, never as a certainty. Where the places pack of the zone is installed, its name, linked by the official
-id, takes precedence. OpenStreetMap brands are not used, so the file stays outside the ODbL.
+The official flow has no brand or name. Two sources, in this order:
+
+1. **OpenStreetMap tags of the station** (`fuel/osm_stations.py` then `fuel/fuel_brands.py`): the `brand` tag,
+   else `operator`, else a known brand at the start of `name`. The OSM station is tied to the official one by its
+   `ref:FR:prix-carburants` tag when it has one, else by position (100 m, or 300 m for coordinates given to 2
+   decimals, with a single station in reach). Two OSM stations of different brands in reach: no brand.
+   This is ODbL data: it goes in a separate file, `fuel-brands-osm-<CC>-<date>.tsv.gz` (§3.8), never in the
+   Licence Ouverte prices file. The app joins both by station id.
+2. **Neighbouring shops** (`fuel/brands.py`, national pack `places-brands-FR`, SIRENE and Overture): an oil brand
+   within 100 m, else a supermarket brand within 150 m when no other supermarket group is within 300 m. Columns
+   12-14 of the prices file: `brand`, `brand_conf`, `supermarket`.
+
+Confidence levels, given before measuring (Kotlin `BrandConfidence`):
+
+| Level | Rule |
+|---|---|
+| HIGH | OSM `brand` tag, station tied by its official id or within 50 m |
+| MEDIUM | OSM `brand` tag at 50-100 m; OSM `operator` or `name`; oil brand of a neighbouring shop |
+| LOW | supermarket brand of a neighbouring shop; OSM `brand` tag outside the brand table |
+
+`supermarket` (1, 0, empty = unknown) comes from the brand table `fuel/brand_names.py` (one table for both sources,
+same display names and groups). The app takes the source of higher confidence, and the OSM one on a tie.
+The energy thread applies a preference only at HIGH or MEDIUM.
+
+**Independent national check, set before measuring (22/12):** reference = the brand published by the brands
+themselves, i.e. the AllThePlaces stations of Overture (CC0, store locators, independent of OSM tags), only where
+one reference group lies within 100 m. Sample: 400 official stations drawn with seed 20261222 among those with a
+reference, departments 80 and 62 excluded (the rule above was set on them). For the check, the neighbour rule
+uses an index rebuilt from Overture **without** AllThePlaces, so it is not judged on its own source. A brand counts
+as right when its group matches (TotalEnergies = Total Access = Elan). Targets: HIGH ≥ 97 %, MEDIUM ≥ 90 %, LOW ≥
+70 % right. A level that misses its target is moved down one step in the shipped table; no threshold is retuned
+on this sample. Script `bench/fuel_brands_eval.py`, results in §3.6.1.
+
+#### 3.6.1 Result of the check (22/12, OSM extract of 19/12, prices of 22/12 17:55 UTC)
+
+2,412 official stations outside 80/62 have one reference group within 100 m; 400 drawn, 90 departments.
+
+| Rule (level given before measuring) | Right | Target | Shipped as |
+|---|---|---|---|
+| OSM `brand` tag, tied by id or ≤ 50 m (HIGH) | 375/390 = 96.2 % (95 % CI 93.8-97.7) | 97 % | **MEDIUM** |
+| OSM `operator` or `name` (MEDIUM) | 1/1 | 90 % | MEDIUM (too few to judge) |
+| OSM `brand` outside the table (LOW) | 0/4 | 70 % | **dropped**: no brand |
+| Oil brand of a neighbouring shop (MEDIUM) | 100/115 = 87.0 % (79.6-91.9) | 90 % | **LOW** |
+| Supermarket brand of a neighbouring shop (LOW) | 134/146 = 91.8 % (86.2-95.2) | 70 % | LOW |
+
+One correction was made after reading the disagreements, and only this one: 9 of the first 26 were Cora stations
+that the OSM tags call Carrefour. Carrefour rebranded every Cora in France from 1 October 2024 (and bought Match),
+so the brand table now puts Cora and Match in the Carrefour group; the reference was out of date, not OSM. Before
+it, the first rule scored 358/384 = 93.2 %. The other disagreements are spread over 15 pairs of brands (a neighbouring
+station of another brand within 100 m, or a change of brand), without a pattern to fix.
+
+So no rule earns HIGH. 9,018 of the 9,847 stations (92 %) get a brand from the first rule, MEDIUM once shipped.
+
+#### 3.6.2 Second rule for HIGH, set before measuring (22/12)
+
+HIGH = the OSM `brand` tag rule above **and** the neighbouring shops (§3.6, rule 2) give the same group. Measured on
+the next 400 stations of the same draw (ranks 401-800, none of the first sample), neighbours rebuilt without
+AllThePlaces as before. Target 97 %; if it misses, HIGH stays empty. Results in §3.6.3.
+
+#### 3.6.3 Result and levels shipped (22/12)
+
+Ranks 401-800, 87 departments: tag and neighbours agree 227/234 = **97.0 %** (95 % CI 94.0-98.5), target met by
+the smallest margin; the other tagged stations (tag alone) 142/152 = 93.4 %. On the same 400, the tag rule alone
+scores 369/386 = 95.6 %, which confirms the first sample. Levels now shipped:
+
+| Level | Rule | Measured | France (prices 22/12 20:45 UTC) |
+|---|---|---|---|
+| HIGH | OSM `brand` tag (id or ≤ 50 m) and neighbouring shops agree | 97.0 % | 5,575 stations |
+| MEDIUM | OSM `brand` tag alone, or `operator`/`name` | 93.4 % | 3,608 |
+| LOW | neighbouring shop only (oil 87 %, supermarket 92 %) | 87-92 % | 184 |
+| none | OSM brand outside the table, two brands in reach, nothing near | | 480 of 9,847 |
+
+On the server the neighbours come from `places-brands-FR`, which also holds AllThePlaces rows (CC0 via Overture):
+more neighbours can agree than in the check, which excluded them. The reference covers chains only, so the share of
+independent stations wrongly given a chain brand is not measured; an independent station rarely carries a table
+brand in OSM. A HIGH brand is still not a certainty: about 3 in 100 are wrong.
+
+### 3.8 OpenStreetMap brands file, schema 1 (`fuel-brands-osm-<CC>-<YYYYMMDD>.tsv.gz`, ODbL)
+
+Built weekly (OSM changes slowly), never mixed into the prices file:
+
+```
+osmium tags-filter -O -o fuel.osm.pbf france-latest.osm.pbf nwr/amenity=fuel      # 3.5 min, 4 cores
+python3 osm_stations.py fuel.osm.pbf osm-fuel-FR.tsv
+python3 fuel_brands.py --country=FR --source-date=<extract date> --neighbours=places-brands-FR.sqlite \
+    <current prices file> osm-fuel-FR.tsv <dir>/fuel-brands-osm-FR-<date>.tsv.gz
+```
+
+The France extract (`download.openstreetmap.fr/extracts/europe/france-latest.osm.pbf`, 5.9 GB on 19/12) is
+deleted after filtering; the filtered file is 1.2 MB, 12,541 stations, 10,147 of them with
+`ref:FR:prix-carburants`. The index `fuel-brands-osm-<CC>.json` (file, size, sha256, source_date, licence,
+attribution) is written last. Header `# kind=fuel-brands schema=1 country= source_date= stations= license=ODbL-1.0`,
+then `# attribution=`, columns `id brand group conf src supermarket osm match`. 96 KB for France.
+
+App side: `FuelPricesCache.installBrands(country, stream, sha256)` (at most daily, older extract ignored) and
+`load()` returns the prices with `withBrands` applied. Station fields: `brand`, `brandConfidence`, `brandSource`,
+`supermarket` (null = unknown). Without the brands file the app keeps the LOW neighbour brands.
 
 ### 3.7 Opening hours declared closed
 
@@ -160,10 +249,8 @@ keeps their hours as unknown rather than "closed every day".
 ### 3.4 Other European countries
 
 One module per country in `tools/volt/places/fuel/countries/` (`fr.py` today) gives the source URL, licence,
-attribution, the station floor and a parser to the common rows; the file format and the app do not change. Official
-open sources exist for Germany (MTS-K), Italy (MIMIT), Spain (Geoportal Gasolineras) and Austria (E-Control),
-according to their publishers. Each one needs its licence checked before it is added. Nothing is fetched from
-them today.
+attribution, the station floor and a parser to the common rows; the file format and the app do not change. Nothing
+is fetched from these countries today; their terms as read on 22/12 are in §5.
 
 ## 4. Display rules proposed to the energy thread
 
@@ -181,3 +268,46 @@ The trip cost may use the national median of the fuel when the user gave no pric
 RECENT prices are compared with each other, OLD is shown with its date but never as a saving, TOO_OLD or missing is
 an unknown price, and a station out of the fuel is not suggested. For a low-tank alert, a station with an unknown
 price can still be suggested, saying the price is unknown.
+
+Two ages, never merged (Guillaume, 22/12 21:23 Paris):
+
+- **Age of the national file** (`FuelPricesInfo.fileAge`, from `fetched`): one line for the whole list,
+  « Prix officiels actualisés il y a 2 h » or, offline, « Hors ligne : prix actualisés il y a 3 jours ». Above 7
+  days (OLDER), every price is shown as old, whatever its own date.
+- **Age of each price** (`PriceAge`, from the date the station declared): next to the price, « 1,899 € le 18/12 ».
+  A file refreshed an hour ago can hold a price declared 20 days ago; the file's freshness never makes it fresh.
+
+Opening hours: only `OpeningHours.isOpen` (ev.refuel) decides, and an unknown or unreadable text gives null, shown
+« horaires inconnus », never « ouvert ». A 24/24 card pump (`payAtPump24h`) is « automate 24 h/24 », not an open
+shop. Hours are local time of the station.
+
+Brand: the name is followed by nothing at HIGH, « probablement » at MEDIUM or LOW (« probablement Intermarché »),
+and the attribution of its source in the credits. A brand or supermarket preference applies at HIGH or MEDIUM only.
+
+## 5. Reuse conditions and attributions (checked 22/12)
+
+What each source allows, as its publisher states it. "Shipped" means the data reaches the app.
+
+| Source | Use | Licence and conditions | Attribution shown | Shipped |
+|---|---|---|---|---|
+| Prix des carburants, flux instantané v2 ([data.gouv.fr](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree)) | prices, ruptures, hours, services | Licence Ouverte 2.0 (Etalab): commercial reuse allowed, source and date to be cited | « Ministère de l'Économie, prix des carburants (prix-carburants.gouv.fr), Licence Ouverte 2.0 » and the download time | yes, prices file |
+| OpenStreetMap (extract [download.openstreetmap.fr](https://download.openstreetmap.fr/extracts/europe/)) | brand, operator, name of stations | ODbL 1.0: attribution, and a derived database made public must stay ODbL (share-alike). Kept in its own file so the prices file stays Licence Ouverte | « © les contributeurs d'OpenStreetMap (ODbL 1.0) », link openstreetmap.org/copyright | yes, file `fuel-brands-osm` |
+| Overture Maps, places (via `places-brands-FR`) | neighbouring shops' brands | CDLA Permissive 2.0 (some rows also Apache 2.0 or CC0): reuse allowed, the licence text goes with redistributed data | « Overture Maps Foundation (CDLA Permissive 2.0) » | yes, column `brand` of the prices file |
+| INSEE SIRENE (via `places-brands-FR`) | neighbouring shops' brands | Licence Ouverte 2.0 | « INSEE SIRENE (Licence Ouverte 2.0) » | yes, same column |
+| AllThePlaces rows of Overture | reference of the brand check only | CC0 in Overture. Direct AllThePlaces import stays suspended (decision of 20/12) | none needed | no |
+| Référentiel des noms et enseignes de stations-service, Chiffrex ([data.gouv.fr](https://www.data.gouv.fr/datasets/6a0f63071a36d728807f9026/)) | not used | ODbL 1.0, built from OpenStreetMap plus user corrections; neither independent of OSM nor needed | — | no |
+
+The licence text of the ODbL and of the CDLA must be reachable from the app's credits; the prices file and the
+brands file each carry their attribution line (`# attribution=`), and `FuelPrices.withBrands` joins both. The
+display rule of §4 (source and date next to a price) is unchanged.
+
+Other European countries, for later (nothing fetched):
+
+| Country | Source | Terms read | Fits an hourly national file? |
+|---|---|---|---|
+| Italy | MIMIT, [prezzi praticati e anagrafica](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) | IODL 2.0; daily CSV (prices at 8:00 the day before), marked experimental | yes, daily only |
+| Spain | Ministerio, REST service listed on [datos.gob.es](https://datos.gob.es/en/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) | the catalogue page states no licence: to check on the service's own legal notice before any use | unknown |
+| Germany | MTS-K (Bundeskartellamt) direct, or [Tankerkönig](https://creativecommons.tankerkoenig.de) | MTS-K data is given to authorised consumer information services only. Tankerkönig's API is CC BY 4.0 but forbids bulk queries and periodic polling, and its historical files are NC | no, without an MTS-K authorisation (Guillaume's decision) |
+| Austria | E-Control Spritpreisrechner | by regulation, the five cheapest stations per query, no bulk export | no |
+
+A community survey on data.europa.eu (October 2026, unofficial) reaches the same verdicts for these four countries.

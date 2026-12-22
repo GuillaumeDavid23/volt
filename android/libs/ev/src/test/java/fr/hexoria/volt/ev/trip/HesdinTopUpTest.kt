@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Boufflers → Hesdin from 20 % at 2 °C (18/12, docs site/moteur/ANOMALIES_HESDIN_ROYAN.md §1): the planner dropped
+ * Rural start → next town from 20 % at 2 °C (18/12, docs site/moteur/ANOMALIES_HESDIN_ROYAN.md §1): the planner dropped
  * a last top-up two kilometres before arriving (arrival at the charger margin), the route check wanted the
  * destination margin, and two retries with raised margins brought back a longer stop (14 → 22 %, 7 min) at the
  * same place. SYNTHETIC flat route of 17 km, e-208 2020 physics at 2 °C.
@@ -60,7 +60,7 @@ class HesdinTopUpTest {
         val prep = TripPreparation()
         val gen = prep.request(
             TripKey(
-                TripKey.startPlace(50.258, 2.019),
+                TripKey.startPlace(50.250, 2.040),
                 "50.3740,2.0360",
                 emptyList(),
                 "car-1",

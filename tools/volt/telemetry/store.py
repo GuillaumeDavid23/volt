@@ -8,9 +8,11 @@ Data model (docs/volt/TEST_TELEMETRY.md):
   need several events (charges, measured energy, conditions) are computed again when a trip changed (`dirty`).
 - data_class: `real` (a phone in a car or in the hand), `emulator`, `synthetic` (demo_data, tests). Every list and
   analysis shows `real` only unless asked: synthetic records can never pass for a road test.
+- corpus: extracts of trips kept a year for the private test bench, with their own agreement (corpus.py).
 - crash_reports: native crash reports (tombstone summaries) sent with their own consent, see crash_report.py.
 """
 
+import contextlib
 import hashlib
 import json
 import math
@@ -21,6 +23,7 @@ import sqlite3
 import threading
 import time
 
+import corpus
 from erasures import Erasures
 
 SCHEMA_VERSION = 1
@@ -36,8 +39,8 @@ DENIED_WORDS = {
     "name", "firstname", "lastname", "username", "owner", "contact",
     "vin", "plate", "imei", "serial", "mac", "ssid", "bssid",
 }
-ROLES = ("device", "reader", "admin", "provisioner")
-LEVELS = ("tech", "nav", "energy", "trace")
+ROLES = ("device", "reader", "admin", "provisioner", "tests")
+LEVELS = ("tech", "nav", "energy", "trace", "corpus")
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "consent_levels.json"), encoding="utf-8") as _f:
     _TABLE = json.load(_f)
 TYPE_LEVELS, FIELD_LEVEL = _TABLE["types"], _TABLE["fields"]
@@ -80,6 +83,9 @@ CREATE TABLE IF NOT EXISTS consents(
   device TEXT NOT NULL, t INTEGER NOT NULL, received_ms INTEGER NOT NULL, text_version INTEGER NOT NULL,
   levels TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS consents_device ON consents(device, received_ms);
+CREATE TABLE IF NOT EXISTS corpus(
+  id TEXT PRIMARY KEY, device TEXT NOT NULL, sid TEXT NOT NULL, made_ms INTEGER NOT NULL, body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS corpus_device ON corpus(device);
 """
 # Columns added after the first deployment: created on start when missing (ALTER TABLE ... ADD COLUMN).
 MIGRATIONS = [
@@ -110,6 +116,13 @@ MIGRATIONS = [
     ("trips", "obd_paired", "INTEGER"),
     ("trips", "powertrain", "TEXT"),
     ("trips", "fuel", "TEXT"),
+    ("trips", "fuel_pred_l", "REAL"),
+    ("trips", "fuel_start_l", "REAL"),
+    ("trips", "fuel_start_source", "TEXT"),
+    ("trips", "fuel_end_l", "REAL"),
+    ("trips", "fuel_end_source", "TEXT"),
+    ("trips", "fuel_used_l", "REAL"),
+    ("trips", "corpus_seen", "INTEGER"),
     ("trips", "dirty", "INTEGER NOT NULL DEFAULT 1"),
 ]
 DATA_CLASSES = ("real", "emulator", "synthetic")
@@ -203,6 +216,11 @@ class Store:
             self._local.conn = conn
         return conn
 
+    @contextlib.contextmanager
+    def writing(self):
+        with self._write, self.db() as db:
+            yield db
+
     # ---- clients -------------------------------------------------------------------------------------------------
     def add_client(self, label, role, made_by=None):
         if role not in ROLES:
@@ -243,9 +261,12 @@ class Store:
             if not db.execute("UPDATE clients SET levels=? WHERE id=?", (row[4], key)).rowcount:
                 return 0
             db.execute("INSERT INTO consents VALUES(?,?,?,?,?)", row)
+            if "corpus" not in e["levels"]:
+                db.execute("DELETE FROM corpus WHERE device=? AND made_ms<=?", (key, until))
             return self._erase_levels(db, key, e["levels"], before) if e["erase"] else 0
         col = "sid" if act == "session" else "device"
         n = db.execute("DELETE FROM events WHERE %s=? AND received_ms<=?" % col, (key, until)).rowcount
+        db.execute("DELETE FROM corpus WHERE %s=? AND made_ms<=?" % col, (key, until))
         db.execute("DELETE FROM crash_reports WHERE %s=? AND received_ms<=?" % col, (key, until))
         db.execute("DELETE FROM sessions WHERE %s=? AND received_ms<=?" % col, (key, until))
         db.execute("DELETE FROM trips WHERE %s=? AND sid NOT IN (SELECT sid FROM sessions)" % col, (key,))
@@ -291,7 +312,7 @@ class Store:
             raise BadRequest("levels must be among %s" % (LEVELS,))
         if any(isinstance(x, bool) or not isinstance(x, int) for x in (t, version)):
             raise BadRequest("t and text_version must be integers")
-        levels = [x for x in LEVELS if x in levels]
+        levels = [x for x in LEVELS if x in levels and (x != "corpus" or "energy" in levels)]
         erased = self._erase("levels", id=device, levels=levels, chosen=t, text_version=version, erase=body.get("erase") is True)
         return {"levels": levels, "erased": erased}
 
@@ -323,6 +344,8 @@ class Store:
         for table in ("sessions", "trips"):
             for r in db.execute("SELECT * FROM %s WHERE device=?" % table, (device,)):
                 yield json.dumps({"kind": table[:-1], **dict(r)}, ensure_ascii=False)
+        for r in db.execute("SELECT id,made_ms,body FROM corpus WHERE device=?", (device,)):
+            yield json.dumps({"kind": "corpus_trip", "id": r["id"], "made_ms": r["made_ms"], **json.loads(r["body"])}, ensure_ascii=False)
         for r in db.execute("SELECT id,kind,exit_ms,app_version,report FROM crash_reports WHERE device=?", (device,)):
             yield json.dumps({"kind": "crash_report", "id": r["id"], "exit_ms": r["exit_ms"], "app_version": r["app_version"],
                               "report": json.loads(r["report"])}, ensure_ascii=False)
@@ -434,14 +457,16 @@ class Store:
                         _num(f.get("temp_c")), trip))
             flag = lambda k: int(f[k]) if isinstance(f.get(k), bool) else None  # noqa: E731
             db.execute("UPDATE trips SET soc_start_source=?, map_version=?, car_screen=?, obd_paired=?, powertrain=?,"
-                       " fuel=? WHERE trip=?",
+                       " fuel=?, fuel_pred_l=?, fuel_start_l=?, fuel_start_source=? WHERE trip=?",
                        (_word(f.get("soc_source")), f.get("map_version") if type(f.get("map_version")) is int else None,
-                        flag("car_screen"), flag("obd_paired"), _word(f.get("powertrain")), _word(f.get("fuel")), trip))
+                        flag("car_screen"), flag("obd_paired"), _word(f.get("powertrain")), _word(f.get("fuel")),
+                        _num(f.get("fuel_pred_l")), _num(f.get("fuel_start_l")), _word(f.get("fuel_source")), trip))
         elif etype == "trip_end":
             db.execute("""UPDATE trips SET end_ms=?, soc_end_pct=?, distance_m=?, duration_ms=?, end_reason=?,
-                          soc_end_source=? WHERE trip=?""",
+                          soc_end_source=?, fuel_end_l=?, fuel_end_source=?, fuel_used_l=? WHERE trip=?""",
                        (t, _num(f.get("soc_end_pct")), _num(f.get("distance_m")), f.get("duration_ms"),
-                        f.get("reason") if isinstance(f.get("reason"), str) else None, _word(f.get("soc_source")), trip))
+                        f.get("reason") if isinstance(f.get("reason"), str) else None, _word(f.get("soc_source")),
+                        _num(f.get("fuel_end_l")), _word(f.get("fuel_source")), _num(f.get("fuel_used_l")), trip))
         elif etype == "energy_prediction" and f.get("reason") == "initial":
             db.execute("""UPDATE trips SET soc_pred_end_pct=?, soc_pred_prudent_pct=?, charge_stops=?,
                           engine_version=coalesce(?, engine_version) WHERE trip=?""",
@@ -459,6 +484,7 @@ class Store:
     def purge(self, now=None):
         """Deletes everything received more than retention_days ago. Returns the number of events deleted."""
         now = now or now_ms()
+        corpus.collect(self, now)
         cutoff = now - self.retention_days * DAY_MS
         with self._write:
             db = self.db()
@@ -472,6 +498,9 @@ class Store:
             gone = "SELECT id FROM clients WHERE role='device' AND revoked_ms < ? AND id NOT IN (SELECT device FROM sessions)"
             db.execute("DELETE FROM consents WHERE device IN (%s)" % gone, (cutoff,))
             db.execute("DELETE FROM clients WHERE id IN (%s)" % gone, (cutoff,))
+            # A year at most, and never longer than the access through which its owner can erase it.
+            db.execute("DELETE FROM corpus WHERE made_ms < ? OR device NOT IN (SELECT id FROM clients)",
+                       (now - corpus.CORPUS_DAYS * DAY_MS,))
             db.commit()
             db.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # the write-ahead log still has the pages as they were
             self.erasures.trim(now)

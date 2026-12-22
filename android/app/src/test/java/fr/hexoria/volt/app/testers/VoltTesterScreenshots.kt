@@ -20,10 +20,12 @@ import fr.hexoria.volt.ev.telemetry.ConsentLevel
 import fr.hexoria.volt.ev.testers.ReportCategory
 import fr.hexoria.volt.ev.testers.ReportMarker
 import fr.hexoria.volt.ev.testers.SentReport
+import fr.hexoria.volt.ev.testers.Suspension
 import fr.hexoria.volt.ev.testers.TesterAccess
 import fr.hexoria.volt.ev.testers.TesterCode
 import fr.hexoria.volt.ev.testers.TesterMission
 import fr.hexoria.volt.ev.testers.TesterProfile
+import fr.hexoria.volt.ev.testers.UserProfile
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -88,13 +90,13 @@ class VoltTesterScreenshots {
         }
     }
 
-    private fun enrol(a: AppCompatActivity, welcomed: Boolean) {
-        VoltTesters.save(a, TesterAccess("d-1", "k", TesterProfile("Camille", "alpha", emptySet(), MISSIONS), null))
+    private fun enrol(a: AppCompatActivity, welcomed: Boolean, user: UserProfile? = null) {
+        VoltTesters.save(a, TesterAccess("d-1", "k", TesterProfile("Camille", "alpha", emptySet(), MISSIONS), user))
         TelemetryPrefs(a).setLevels(setOf(ConsentLevel.TECH, ConsentLevel.ENERGY), 1L, erase = false)
         TesterStore(a).welcomed = welcomed
     }
 
-    private fun page(a: AppCompatActivity, change: (VoltTesterFragment, View) -> Unit): Bitmap {
+    private fun page(a: AppCompatActivity, change: (VoltTesterFragment, View) -> Unit = NO_REPORT): Bitmap {
         val f = VoltTesterFragment()
         VoltScreenshots.fragmentScreen(a, R.string.volt_testers_title, f).recycle()
         change(f, f.requireView())
@@ -113,14 +115,7 @@ class VoltTesterScreenshots {
             TelemetryPrefs(a).setLevels(emptySet(), 1L, erase = false)
             page(a) { _, v ->
                 // Nothing may be on before the tester touches it.
-                val on = listOf(
-                    R.id.volt_share_tech,
-                    R.id.volt_share_nav,
-                    R.id.volt_share_energy,
-                    R.id.volt_share_trace,
-                )
-                    .count { v.findViewById<CompoundButton>(it).isChecked }
-                assertEquals(0, on)
+                assertEquals(0, SHARES.count { v.findViewById<CompoundButton>(it).isChecked })
             }
         },
         "3-premiers-pas" to { a ->
@@ -135,7 +130,11 @@ class VoltTesterScreenshots {
         "5-acces-termine" to { a ->
             enrol(a, welcomed = true)
             TesterStore(a).accessEnded = true
-            page(a) { f, v -> f.fillReports(v, emptyList()) }
+            page(a)
+        },
+        "8-suspendu" to { a ->
+            enrol(a, welcomed = true, SUSPENDED)
+            page(a)
         },
         "6-signaler" to { a ->
             enrol(a, welcomed = true)
@@ -159,6 +158,28 @@ class VoltTesterScreenshots {
     )
 
     private companion object {
+        val SHARES = listOf(
+            R.id.volt_share_tech,
+            R.id.volt_share_nav,
+            R.id.volt_share_energy,
+            R.id.volt_share_trace,
+            R.id.volt_share_corpus,
+        )
+        val NO_REPORT = { f: VoltTesterFragment, v: View -> f.fillReports(v, emptyList()) }
+        val SUSPENDED = UserProfile(
+            "u",
+            "Camille",
+            null,
+            tester = true,
+            telemetry = true,
+            suspension = Suspension(
+                1_797_000_000_000L,
+                "api_abuse",
+                "Votre accès a demandé dix mille fois la même carte en une heure.",
+                "C’était un essai de ma part, il est arrêté.",
+                "Merci, nous vérifions et rétablissons l’accès cette semaine.",
+            ),
+        )
         val MISSIONS = listOf(
             TesterMission(
                 "m1",

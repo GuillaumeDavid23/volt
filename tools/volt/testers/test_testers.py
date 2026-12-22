@@ -63,7 +63,7 @@ class Base(unittest.TestCase):
     def join(self, code=None, **kw):
         if code is None:
             _, code = self.store.create_invitation("Camille", **kw)
-        return self.store.enroll(code, str(uuid.uuid4()), "Camille")
+        return self.store.enroll(code, str(uuid.uuid4()), "Camille", age_15=True)
 
     def refused(self, reason, f, *a, **k):
         with self.assertRaises(Refused) as e:
@@ -88,7 +88,7 @@ class Invitations(Base):
 
     def test_a_name_is_optional(self):
         _, code = self.store.create_invitation("Camille")
-        self.assertEqual("Camille", self.store.enroll(code, str(uuid.uuid4()), None)[0]["name"])
+        self.assertEqual("Camille", self.store.enroll(code, str(uuid.uuid4()), None, age_15=True)[0]["name"])
 
     def test_code_is_never_stored(self):
         _, code = self.store.create_invitation("Camille")
@@ -110,8 +110,8 @@ class Invitations(Base):
     def test_lost_answer_uses_nothing_and_cancels_the_first_key(self):
         _, code = self.store.create_invitation("Camille", max_uses=1)
         install = str(uuid.uuid4())
-        d1, k1, new1 = self.store.enroll(code, install, "Cam")
-        d2, k2, new2 = self.store.enroll(code, install, "Cam")
+        d1, k1, new1 = self.store.enroll(code, install, "Cam", age_15=True)
+        d2, k2, new2 = self.store.enroll(code, install, "Cam", age_15=True)
         self.assertEqual((d1["id"], True, False), (d2["id"], new1, new2))
         self.assertIsNone(self.store.authenticate(d1["id"], k1))
         self.assertTrue(self.store.authenticate(d2["id"], k2))
@@ -154,13 +154,29 @@ class Invitations(Base):
         [t.join() for t in ts]
         self.assertEqual(9, got.count("used_up"))
 
-    def test_disabled_tester_loses_everything_and_can_come_back(self):
-        _, code = self.store.create_invitation("Camille", max_uses=3)
-        d, key, _ = self.join(code)
-        self.store.set_tester(d["tester"], disabled=True)
-        self.assertIsNone(self.store.authenticate(d["id"], key))
-        self.refused("revoked", self.join, code)
-        self.store.set_tester(d["tester"], disabled=False)
+    def test_fifteen_at_least_and_no_date_of_birth(self):
+        _, code = self.store.create_invitation("Camille")
+        for said in (False, None, "true", 1, 15):
+            self.refused("age_required", self.store.enroll, code, str(uuid.uuid4()), "Camille", age_15=said)
+            self.refused("age_required", self.store.register, "zoe", str(uuid.uuid4()), age_15=said)
+            self.refused("age_required", self.store.register, None, str(uuid.uuid4()), age_15=said)
+        self.assertEqual([], self.store.testers())
+
+    def test_a_suspension_can_be_contested_and_lifted(self):
+        d, key, _ = self.join()
+        self.refused("bad_request", self.store.suspend, d["tester"], "mood", "x")
+        self.refused("bad_request", self.store.suspend, d["tester"], "terms", " ")
+        self.refused("appeal_waiting", self.store.appeal, d["tester"], "not suspended")
+        self.store.suspend(d["tester"], "api_abuse", "10 000 appels en une heure.")
+        self.assertEqual(("api_abuse", "10 000 appels en une heure.", None),
+                         tuple(self.store.suspension(d["tester"])[k] for k in ("reason", "message", "appeal")))
+        self.store.appeal(d["tester"], "C'était un essai.")
+        self.refused("appeal_waiting", self.store.appeal, d["tester"], "Encore")
+        self.store.answer_appeal(d["tester"], "Nous vérifions.")
+        self.store.appeal(d["tester"], "Voici la preuve.")
+        self.assertIsNone(self.store.suspension(d["tester"])["answer"])
+        self.store.lift(d["tester"])
+        self.assertIsNone(self.store.suspension(d["tester"]))
         self.assertTrue(self.store.authenticate(d["id"], key))
 
 
@@ -323,7 +339,7 @@ class HttpBase(Base):
 
     def enroll(self, **kw):
         _, code = self.store.create_invitation("Camille", **kw)
-        s, e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille", "version_code": 200})
+        s, e = self.call("POST", "/api/v1/enroll", {"code": code, "install_id": str(uuid.uuid4()), "name": "Camille", "version_code": 200, "age_15": True})
         self.assertEqual(200, s)
         return e
 
@@ -531,6 +547,39 @@ class Http(HttpBase):
         self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=self.basic(e))[0])
         self.assertEqual(409, self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=admin)[0])
 
+    def test_a_sheet_gives_the_litres_of_a_car_with_an_engine(self):
+        e = self.enroll()
+        tok, sid = self.opened(e), e["device"]
+        ev = lambda n, etype, **f: {**self.event(etype, n, **f), "id": "%s:%d" % (sid, n), "sid": sid}  # noqa: E731
+        self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["energy"], "t": T0, "text_version": 2})
+        self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [
+            ev(1, "session_start", version_code=200),
+            ev(2, "trip_start", trip="d", powertrain="DIESEL", fuel="DIESEL", fuel_start_l=40, fuel_pred_l=5.5, fuel_source="MANUAL"),
+            ev(3, "trip_end", trip="d", distance_m=100000, reason="arrived", fuel_end_l=34, fuel_used_l=6, fuel_source="MEASURED")]})
+        trip = self.call("GET", "/admin/api/profiles/" + e["user_id"], headers=self.login()[0])[1]["phones"][0]["trip_list"][0]
+        self.assertEqual(("engine", "DIESEL", 5.5, 6.0, "MANUAL", "MEASURED", None),
+                         tuple(trip[k] for k in ("evidence", "fuel", "fuel_pred_l", "fuel_used_l", "fuel_start_source", "fuel_end_source", "wh_per_km")))
+
+    def test_a_suspended_person_keeps_the_maps_and_every_right(self):
+        e = self.enroll()
+        me = self.basic(e)
+        self.opened(e)
+        admin, _ = self.login()
+        self.assertEqual(200, self.call("POST", "/admin/api/testers/%s/suspend" % e["user_id"], {"reason": "attack", "message": "Balayage du serveur."}, admin)[0])
+        s, m = self.call("POST", "/api/v1/me", {"version_code": 200}, me)
+        self.assertEqual((200, "attack", "Balayage du serveur.", []), (s, m["suspension"]["reason"], m["suspension"]["message"], m["missions"]))
+        for method, path in (("GET", "reports"), ("POST", "reports"), ("POST", "transfer"), ("POST", "me/telemetry"), ("POST", "me/join")):
+            self.assertEqual((403, {"error": "suspended"}), self.call(method, "/api/v1/" + path, {} if method == "POST" else None, me), path)
+        self.assertEqual("Balayage du serveur.", self.call("GET", "/api/v1/me/export", headers=me)[1]["suspension"]["message"])
+        self.assertEqual(200, self.call("GET", "/internal/auth", headers={**me, "X-Forwarded-Uri": "/maps/261223/World.mwm"})[0])
+        self.assertEqual(403, self.call("GET", "/internal/auth", headers={**me, "X-Forwarded-Uri": "/updates/v1/apk/VoltNav-200-abc-arm64.apk"})[0])
+        self.assertEqual("Erreur.", self.call("POST", "/api/v1/me/appeal", {"message": "Erreur."}, me)[1]["suspension"]["appeal"])
+        self.assertEqual(200, self.call("POST", "/admin/api/testers/%s/answer" % e["user_id"], {"message": "Maintenue."}, admin)[0])
+        self.assertEqual("Maintenue.", self.call("GET", "/api/v1/me", headers=me)[1]["suspension"]["answer"])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=me)[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=me)[0])
+        self.assertNotIn("Balayage", json.dumps(self.call("GET", "/admin/api/audit", headers=admin)[1]))
+
     def test_odd_requests(self):
         for raw in (b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
                     b"POST /api/v1/enroll HTTP/1.1\r\nHost: x\r\nContent-Length: -5\r\n\r\n"):
@@ -547,7 +596,7 @@ class Profiles(HttpBase):
     """docs/volt/IDENTITY.md"""
 
     def make(self, username="Zoé", **kw):
-        return self.call("POST", "/api/v1/profile", {"username": username, "install_id": str(uuid.uuid4()), "version_code": 200, "platform": "android", **kw})
+        return self.call("POST", "/api/v1/profile", {"username": username, "install_id": str(uuid.uuid4()), "version_code": 200, "platform": "android", "age_15": True, **kw})
 
     def test_a_username_is_one_whatever_its_spelling(self):
         self.assertEqual({"available": True, "reason": None}, self.call("POST", "/api/v1/username", {"username": "Zoé"})[1])
@@ -621,7 +670,7 @@ class Profiles(HttpBase):
         self.assertIsNone(self.store.username_problem("Zoé"))
 
     def test_a_volunteer_without_profile(self):
-        s, e = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "email": "kept@nowhere.fr"})
+        s, e = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "email": "kept@nowhere.fr", "age_15": True})
         self.assertEqual((200, None, None, None, False), (s, e["username"], e["email"], e["recovery_code"], e["telemetry"]))
         self.assertEqual(200, self.call("POST", "/api/v1/me/telemetry", {}, self.basic(e))[0])
         self.assertEqual(409, self.call("POST", "/api/v1/me/recovery", {}, self.basic(e))[0])
@@ -653,22 +702,17 @@ class Backup(Base):
         inv, late_code = self.store.create_invitation("Paul")
         gone, gone_key, _ = self.join()
         cut, cut_key, _ = self.join()
-        off, off_key, _ = self.join()
-        back, back_key, _ = self.join()
         kept, kept_key, _ = self.join()
         path = os.path.join(self.dir.name, "copy.db")
         self.store.backup(path)
-        late, _, _ = self.store.enroll(late_code, str(uuid.uuid4()), "Paul")
+        late, _, _ = self.store.enroll(late_code, str(uuid.uuid4()), "Paul", age_15=True)
         self.store.erase_tester(gone["tester"])
         self.store.erase_tester(late["tester"])  # enrolled after the backup: only the invitation is in it, with the name
         self.store.revoke_device(cut["id"])
-        self.store.set_tester(off["tester"], disabled=True)
-        self.store.set_tester(back["tester"], disabled=True)
-        self.store.set_tester(back["tester"], disabled=False)
         os.replace(self.store.path + ".erasures", path + ".erasures")
         st = Store(path, self.clock)
-        self.assertEqual([False, False, False, True, True], [bool(st.authenticate(d["id"], k)) for d, k in (
-            (gone, gone_key), (cut, cut_key), (off, off_key), (back, back_key), (kept, kept_key))])
+        self.assertEqual([False, False, True], [bool(st.authenticate(d["id"], k)) for d, k in (
+            (gone, gone_key), (cut, cut_key), (kept, kept_key))])
         self.assertNotIn(gone["tester"], [t["id"] for t in st.testers()])
         self.assertNotIn(inv["id"], [i["id"] for i in st.invitations()])
         with open(path + ".erasures", encoding="utf-8") as f:

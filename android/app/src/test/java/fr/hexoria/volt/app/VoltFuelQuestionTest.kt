@@ -59,10 +59,25 @@ class VoltFuelQuestionTest {
         val lines = clean(VoltQuestionText.detail(context, q))!!.lines()
         assertEquals("Station B dans 42 km", lines[0])
         assertEquals(
-            "1,750 €/l (Gazole), prix d’il y a 3 jours · détour 4 min · ≈ 8 € d’économie sur 40 l",
+            "1,750 €/l (Gazole), prix d’il y a 3 jours · détour 4 min, 2 km · ≈ 8 € d’économie sur 40 l, détour payé",
             lines[1],
         )
         assertEquals("horaires inconnus", lines[2])
+    }
+
+    @Test
+    fun anExitOfATolledMotorwaySaysItsTollIsNotCounted() {
+        val exit = stop("B", 42.0, 240.0, 1.75).copy(tollUnknown = true)
+        val q = question(FuelNeed.COMFORT, stop("A", 10.0, 60.0, 1.95), exit)
+        val text = clean(VoltQuestionText.detail(context, q))!!
+        assertTrue(text.endsWith("horaires inconnus · péage éventuel non compris"))
+    }
+
+    @Test
+    fun aCardPumpIsNotAnOpenStationAndADoubtfulBrandIsSaid() {
+        val pump = stop("A", 10.0, 60.0, 1.95).copy(open = true, cardPump24h = true, brand = "A", brandSure = false)
+        val text = clean(VoltQuestionText.detail(context, question(FuelNeed.COMFORT, pump)))!!
+        assertTrue(text.endsWith("automate 24 h/24 · enseigne à confirmer"))
     }
 
     @Test
@@ -87,7 +102,7 @@ class VoltFuelQuestionTest {
                 FuelPricesInfo("FR", "EUR", "1", nowS - 10 * 86_400L, nowS, "data.economie.gouv.fr"),
                 emptyList(),
             )
-        assertTrue(VoltFuelText.source(context, prices).startsWith("Prix anciens"))
+        assertTrue(VoltFuelText.source(context, prices).startsWith("Fichier des prix ancien"))
         val themed = ContextThemeWrapper(context, R.style.MwmTheme)
         VoltFuelStopsDialog.show(themed, VoltFuelPlan.Shown(plan, prices)) {}
         val title = ShadowDialog.getLatestDialog().findViewById<TextView>(androidx.appcompat.R.id.alertTitle)

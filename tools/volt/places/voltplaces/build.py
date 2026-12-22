@@ -531,9 +531,14 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
         communes = [c for c in commune_names if f"FR-{c['dep']}" == z]
         # Aliases of this zone's places only (q3f carried every zone's aliases in each pack); those found through
         # OSM matching go to the ODbL layer.
-        core_aliases = [a for a in reg.aliases() if a[1].startswith(f"vn:{z}:")]
+        # An alias whose target is not in this generation (place gone since) is dropped: a favourite then falls back
+        # to its name and position instead of resolving to nothing.
+        core_sids = {p["vid"] for p in zp + stale}
+        core_aliases = [a for a in reg.aliases() if a[1] in core_sids]
+        stats_dead = sum(1 for a in reg.aliases() if a[1].startswith(f"vn:{z}:") and a[1] not in core_sids)
         stats[z] = pack.write_core(core, z, ZONE_MWM.get(z, []), zp + stale, irve, core_aliases, day, source_date,
                                    communes, profile_meta, build=build_id)
+        stats[z]["aliases_dead_target_dropped"] = stats_dead
         if osm_data is not None:
             zextra = [o for o, zz in zip(osm_extra, ozone) if zz == z]
             for o in zextra:
@@ -569,7 +574,8 @@ def run(work: str, out: str, zones: list[str], day: str, source_date: str, osm_p
                                                    ZONE_MWM.get(z, []), zextra + lp_extra,
                                                    {v: o for v, o in osm_matched.items() if v in present}, acc,
                                                    day, source_date, lp_attrs, profile_meta,
-                                                   [a for a in reg.aliases(osm=True) if a[1].startswith(f"vn:{z}:")],
+                                                   [a for a in reg.aliases(osm=True)
+                                                    if a[1] in core_sids or a[1] in {o["vid"] for o in zextra + lp_extra}],
                                                    build=build_id)
     reg.commit()
     stats["t_total_s"] = round(time.time() - t0, 1)

@@ -18,6 +18,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.preference.PreferenceManager
+import app.organicmaps.BuildConfig
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.routing.RoutingController
@@ -785,9 +786,12 @@ object VoltSetup {
         start(context)
     }
 
-    /** Whether every OBD2 exchange is also written to disk for the road tests, on by default in this alpha. */
+    /**
+     * Whether every OBD2 exchange is also written to disk: a diagnostic the driver chooses in the OBD2 lab, on by
+     * default only in debug builds (road tests), off in the Play and release builds.
+     */
     fun isDiagnosticJournal(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_DIAGNOSTIC, true)
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_OBD_DIAGNOSTIC, BuildConfig.DEBUG)
 
     fun setDiagnosticJournal(context: Context, on: Boolean) {
         PreferenceManager.getDefaultSharedPreferences(context).edit { putBoolean(KEY_OBD_DIAGNOSTIC, on) }

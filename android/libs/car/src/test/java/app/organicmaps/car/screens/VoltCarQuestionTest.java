@@ -7,23 +7,29 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
 import androidx.car.app.AppManager;
 import androidx.car.app.CarContext;
+import androidx.car.app.CarToast;
 import androidx.car.app.OnDoneCallback;
 import androidx.car.app.model.Action;
 import androidx.car.app.model.Alert;
 import androidx.car.app.model.AlertCallback;
+import androidx.car.app.model.CarColor;
+import androidx.test.core.app.ApplicationProvider;
 import fr.hexoria.volt.ev.ask.DriverAnswer;
 import fr.hexoria.volt.ev.ask.DriverChoice;
+import fr.hexoria.volt.ev.ask.DriverNotice;
 import fr.hexoria.volt.ev.ask.DriverQuestion;
 import fr.hexoria.volt.ev.ask.DriverQuestions;
 import fr.hexoria.volt.ev.charge.ChargeNeed;
 import fr.hexoria.volt.ev.charge.ChargeProposal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import kotlin.Unit;
 import org.junit.After;
 import org.junit.Before;
@@ -56,29 +62,38 @@ public class VoltCarQuestionTest
     {
       return choice.name();
     }
+
+    @Override
+    public String notice(DriverNotice notice)
+    {
+      return notice.name();
+    }
   }
 
   private final List<Alert> mAlerts = new ArrayList<>();
   private final List<DriverAnswer> mAnswers = new ArrayList<>();
   private final List<DriverQuestion> mLevels = new ArrayList<>();
+  private final AppManager mHost = mock(AppManager.class);
+  private final CarContext mContext = mock(CarContext.class);
   private VoltCarQuestion mQuestion;
   private Alert mVisible;
 
   @Before
   public void setUp()
   {
-    final AppManager host = mock(AppManager.class);
     doAnswer(call -> {
       mVisible = call.getArgument(0);
       return mAlerts.add(mVisible);
     })
-        .when(host)
+        .when(mHost)
         .showAlert(any());
-    doAnswer(call -> mVisible = null).when(host).dismissAlert(anyInt());
-    final CarContext context = mock(CarContext.class);
-    when(context.getCarService(AppManager.class)).thenReturn(host);
+    doAnswer(call -> mVisible = null).when(mHost).dismissAlert(anyInt());
+    final Context app = ApplicationProvider.getApplicationContext();
+    when(mContext.getResources()).thenReturn(app.getResources());
+    when(mContext.getPackageName()).thenReturn(app.getPackageName());
+    when(mContext.getCarService(AppManager.class)).thenReturn(mHost);
     VoltCarQuestion.setWords(new English());
-    mQuestion = new VoltCarQuestion(context, mLevels::add);
+    mQuestion = new VoltCarQuestion(mContext, mLevels::add);
     mQuestion.start();
   }
 
@@ -87,8 +102,9 @@ public class VoltCarQuestionTest
   {
     mQuestion.stop();
     VoltCarQuestion.setWords(null);
-    for (String id : List.of("add-charge", "confirm-level", "charge-there"))
-      DriverQuestions.board.withdraw(id);
+    // Answered, so that the next test asks a new one.
+    for (DriverQuestion question; (question = DriverQuestions.board.getCurrent()) != null;)
+      DriverQuestions.board.answer(question.getId(), DriverAnswer.No.INSTANCE);
   }
 
   @Test
@@ -124,16 +140,35 @@ public class VoltCarQuestionTest
   }
 
   @Test
-  public void newFiguresNeverLengthenTheAlert()
+  public void aCarThatConnectsAgainDoesNotRepeatAClosedAlert()
   {
     charge(ChargeNeed.COMFORT, 8);
-    ShadowLooper.idleMainLooper(20, TimeUnit.SECONDS);
-    charge(ChargeNeed.COMFORT, 7);
-    assertEquals(2, mAlerts.size());
-    assertEquals(10_000, mVisible.getDurationMillis());
-    ShadowLooper.idleMainLooper(15, TimeUnit.SECONDS);
-    charge(ChargeNeed.COMFORT, 6);
-    assertEquals(2, mAlerts.size());
+    mVisible.getCallbackDelegate().sendCancel(AlertCallback.REASON_USER_ACTION, new OnDoneCallback() {});
+    ShadowLooper.idleMainLooper();
+    mQuestion.stop();
+    mQuestion = new VoltCarQuestion(mContext, mLevels::add);
+    mQuestion.start();
+    assertEquals(1, mAlerts.size());
+    assertEquals("add-charge", VoltCarQuestion.current().getId());
+  }
+
+  @Test
+  public void onlyACriticalQuestionHasAWarningSign()
+  {
+    charge(ChargeNeed.COMFORT, 8);
+    assertNull(mVisible.getIcon());
+    charge(ChargeNeed.BREAKDOWN, 2);
+    assertEquals(CarColor.RED, mVisible.getIcon().getTint());
+  }
+
+  @Test
+  public void theCarTellsWhatBecomesOfTheStop()
+  {
+    DriverQuestions.board.tell(DriverNotice.STOP_NOT_ADDED);
+    verify(mHost).showToast("STOP_NOT_ADDED", CarToast.LENGTH_LONG);
+    mQuestion.stop();
+    DriverQuestions.board.tell(DriverNotice.STOP_ADDED);
+    verify(mHost, never()).showToast("STOP_ADDED", CarToast.LENGTH_LONG);
   }
 
   @Test

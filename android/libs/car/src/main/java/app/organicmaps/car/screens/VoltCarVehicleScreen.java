@@ -15,6 +15,7 @@ import androidx.car.app.model.ParkedOnlyOnClickListener;
 import androidx.car.app.model.Row;
 import androidx.car.app.model.Template;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
+import androidx.lifecycle.LifecycleOwner;
 import app.organicmaps.car.R;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.OrganicMaps;
@@ -26,6 +27,8 @@ import fr.hexoria.volt.ev.ask.DriverQuestion;
 import fr.hexoria.volt.ev.ask.DriverQuestions;
 import java.util.List;
 import java.util.Objects;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function0;
 
 /// Volt: the vehicle used for the trip and its battery level, with where the level comes from. Reading is always
 /// possible; every change needs the car to be parked (the host refuses the tap otherwise).
@@ -48,6 +51,10 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
   @NonNull
   private final Page mPage;
   private int mLevel;
+  @NonNull
+  private final Function0<Unit> mQuestionListener = this::onQuestionChanged;
+  @Nullable
+  private String mShownQuestion;
   // The question the entered level answers.
   @Nullable
   private final DriverQuestion mAsked;
@@ -70,10 +77,42 @@ public final class VoltCarVehicleScreen extends BaseMapScreen
     mLevel = known == null ? DEFAULT_LEVEL : known;
   }
 
+  /// The question can change or be answered on the phone. Its figures move all the time: only a new text redraws.
+  private Unit onQuestionChanged()
+  {
+    if (!Objects.equals(questionText(), mShownQuestion))
+      invalidate();
+    return Unit.INSTANCE;
+  }
+
+  @Nullable
+  private static String questionText()
+  {
+    final DriverQuestion question = VoltCarQuestion.current();
+    final VoltCarQuestion.Words words = VoltCarQuestion.words();
+    return question == null || words == null ? null : words.title(question) + '\n' + words.detail(question);
+  }
+
+  @Override
+  public void onStart(@NonNull LifecycleOwner owner)
+  {
+    super.onStart(owner);
+    DriverQuestions.board.addListener(mQuestionListener);
+    onQuestionChanged();
+  }
+
+  @Override
+  public void onStop(@NonNull LifecycleOwner owner)
+  {
+    DriverQuestions.board.removeListener(mQuestionListener);
+    super.onStop(owner);
+  }
+
   @NonNull
   @Override
   protected Template onGetTemplateImpl()
   {
+    mShownQuestion = questionText();
     final ListTemplate.Builder list = new ListTemplate.Builder();
     switch (mPage)
     {

@@ -1,8 +1,10 @@
 package fr.hexoria.volt.app
 
 import android.content.Context
+import app.organicmaps.R
 import app.organicmaps.car.screens.VoltCarQuestion
 import fr.hexoria.volt.ev.ask.DriverChoice
+import fr.hexoria.volt.ev.ask.DriverNotice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 
 /** The phone's words for the questions shown in the car. */
@@ -13,4 +15,12 @@ class VoltCarWords(private val context: Context) : VoltCarQuestion.Words {
 
     override fun button(question: DriverQuestion, choice: DriverChoice) =
         VoltQuestionText.button(context, question, choice)
+
+    override fun notice(notice: DriverNotice): String = context.getString(
+        when (notice) {
+            DriverNotice.ADDING_STOP -> R.string.volt_a6_stop_adding
+            DriverNotice.STOP_ADDED -> R.string.volt_a6_stop_added
+            DriverNotice.STOP_NOT_ADDED -> R.string.volt_a6_stop_not_added
+        },
+    )
 }

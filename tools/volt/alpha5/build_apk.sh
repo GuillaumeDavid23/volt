@@ -37,5 +37,13 @@ SO=$(find sdk/build/intermediates/cxx sdk/.cxx -path "*/$DIR/liborganicmaps.so" 
 [ -n "$SO" ] || { echo "liborganicmaps.so $DIR introuvable" >&2; exit 1; }
 SONAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX-liborganicmaps-nonstrippe.so
 cp "$SO" "$OUT/$SONAME"
-(cd "$OUT" && sha256sum "$NAME" "$SONAME" | tee -a SHA256SUMS)
+# Crash reading (Android Vitals, our reports): Build ID of the unstripped library, R8 mapping of a minified build.
+MAPPING=$(ls -t app/build/outputs/mapping/*/mapping.txt 2>/dev/null | head -1 || true)
+MAPNAME=
+if [ -n "$MAPPING" ] && [ "$MAPPING" -nt "$APK" -o "$MAPPING" -ot "$APK" ]; then
+  MAPNAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX-r8-mapping.txt
+  cp "$MAPPING" "$OUT/$MAPNAME"
+fi
+python3 "$REPO/tools/volt/alpha5/symbols_record.py" "$OUT/$NAME" "$OUT/$SONAME" "$COMMIT" ${MAPNAME:+"$OUT/$MAPNAME"}
+(cd "$OUT" && sha256sum "$NAME" "$SONAME" ${MAPNAME:+"$MAPNAME"} "$NAME.symbols.json" | tee -a SHA256SUMS)
 echo "APK : $OUT/$NAME (commit $COMMIT)"

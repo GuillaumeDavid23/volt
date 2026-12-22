@@ -41,7 +41,7 @@ diffusion publique (fil Application).
   construction World seule, et `world_roads_builder` ignore les routes coupées par le bord de l'extrait.
 - Résultat : World 905 Ko (celui d'OM fait 65 Mo pour le monde entier), WorldCoasts 95 Ko, avec le graphe
   `routing_world`.
-- Recherche sur World seul, 21 villes depuis Boufflers : les 18 villes françaises et Genève sont trouvées en tête ;
+- Recherche sur World seul, 21 villes depuis un point de la Somme : les 18 villes françaises et Genève sont trouvées en tête ;
   Bruxelles et Madrid ne le sont pas, ce qui est normal ici. OM trouve 20 des 21 villes : il manque Royan.
 - packed_polygons.bin France (89 polygones, ceux de countries.json 261220) : 1 min. La version monde produite de la même
   façon donne la même région qu'OM sur 99,9 % de 40 000 points tirés au hasard (écarts au bord des frontières,

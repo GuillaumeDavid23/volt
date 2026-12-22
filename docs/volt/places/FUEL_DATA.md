@@ -1,0 +1,183 @@
+# Fuel stations and official prices (Alpha 6, thermal and hybrid vehicles)
+
+Guillaume's brief of 22/12, §6: suggest stations that sell the selected fuel, with price, detour and the remaining
+range. The energy thread owns the vehicle model and the refuelling choice. Places provides the data described
+here. Measured on the flow downloaded on 22/12 at 17:55 UTC.
+
+## 1. Source
+
+| | |
+|---|---|
+| Dataset | « Prix des carburants en France - Flux instantané - v2 », [data.gouv.fr](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), harvested from data.economie.gouv.fr |
+| Producer | Ministère de l'Économie (DGCCRF). Stations listed on prix-carburants.gouv.fr (order of 12/12/2006) |
+| Licence | Licence Ouverte 2.0 (Etalab): reuse allowed, commercial use included, with attribution and the date of the data |
+| Refresh | The source updates every 10 minutes; data.gouv.fr harvests every 15 minutes |
+| Download | `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/exports/json` (gzip, 4.6 MB, 29 MB once decompressed) |
+
+No scraping and no other price source. A price discrepancy is reported by the user on prix-carburants.gouv.fr.
+
+## 2. What the flow holds (22/12, 17:55 UTC)
+
+9,850 stations, 436 of them declared on a motorway (`pop` = A). 134 have no price at all.
+
+| Fuel (flow → file) | Stations with a price | Median age | Older than 7 days | Older than 30 days | Temporary ruptures | National median |
+|---|---|---|---|---|---|---|
+| Gazole → `diesel` | 9,606 | 1.3 days | 13 % | 1 % | 201 | 1.907 €/l |
+| E10 → `e10` | 7,699 | 1.2 days | 14 % | 1 % | 331 | 1.879 €/l |
+| SP98 → `sp98` | 7,935 | 1.4 days | 22 % | 2 % | 415 | 1.989 €/l |
+| SP95 → `sp95` | 2,852 | 5.0 days | 35 % | 5 % | 637 | 1.958 €/l |
+| E85 → `e85` | 4,015 | 4.2 days | 39 % | 9 % | 414 | 0.858 €/l |
+| GPLc → `lpg` | 1,315 | 4.5 days | 43 % | 27 % | 740 | 1.077 €/l |
+
+Limits measured:
+
+- **A price is only what the station last declared.** Diesel and E10 are fresh; SP95, E85 and above all LPG are
+  often old (LPG p90: 102 days). The date is shown with every price, and the energy thread must not rank on a stale
+  price as if it were current (§4).
+- **Positions:** 5,915 of 9,850 stations have only 3 decimals (about 100 m). Enough to place a station on a route,
+  not to tell which side of a motorway it is on: the side and access come from Maps' graph
+  (ROUTE_ALERTS_DATA.md §2 bis).
+- **No brand, no name** in the flow. The places packs carry them: every station of the flow is linked to its place
+  by `ref(ns='fuel', id=<id of the flow>)`. Checked on q3g FR-80: 111/111 stations of today's flow are linked, none
+  new, none gone.
+- **Outliers are real or wrong, we cannot tell:** 17 prices are more than 40 % above or 30 % below the national
+  median of their fuel (islands, central Paris, a few E85 at 1.99-2.25 €/l). They are kept as declared; the UI
+  may say « prix inhabituel ».
+- Price timestamps are published with a « +00:00 » suffix but carry the station's clock time (same digits as
+  the `@maj` field). The file keeps them without a zone rather than claim one; the difference (one hour at most)
+  does not change the age shown in days.
+- Services (toilets, shop, food, EV charging, car wash…) are declared by the operator and not verified.
+
+## 3. Automated chain (Guillaume, 22/12 19:10 Paris)
+
+Guillaume asked for an automated infrastructure rather than a static file: official French prices, refreshed on
+the server every hour if the source allows it, shared by Android and iOS, cached for offline use, with the date of
+the last refresh, old or missing prices flagged, stations filtered by fuel, the detour cost counted, a missing price
+never taken as zero, and room for other European countries. The source refreshes every 10 minutes, so hourly is
+allowed and stays light (4.6 MB compressed per download).
+
+| Step | Where | Who |
+|---|---|---|
+| Hourly download, checks, immutable versioned file, index | `tools/volt/places/fuel/fuel_prices.py update --country=FR --out=DIR` (Python 3.9+ standard library and the system time zones, self-contained folder, cron on the server) | Places wrote it; the Application thread runs it on the VPS |
+| Monitoring of freshness, failures and availability | `tools/volt/places/fuel/check_fuel.py` (§3.5) | Places wrote it; Application installs it |
+| Hosting | `/packs/` of the private VPS, beside the other packs | Application |
+| Reading, price age, rupture, fuel filter, stations near a point, offline cache | `android/libs/ev` package `fr.hexoria.volt.ev.fuel` (`FuelPrices`, `PriceAge`, `FuelPricesCache`), pure Kotlin, compiled for iOS with the rest of libs/ev | Places (gm7j0x patch 0004) |
+| When the app downloads, display | app | Application |
+| Choice of the station, detour cost, low-tank alert | `fr.hexoria.volt.ev.refuel` | energy thread |
+
+### 3.1 Server job
+
+`update` sends `If-None-Match` with the source's last ETag, then publishes nothing when the download fails, is
+unreadable, has fewer than 8 000 stations or less than 90 % of the previous file, has a newest price older than
+48 h (the source stopped), or is older than the published file. Otherwise it writes
+`fuel-prices-FR-<YYYYMMDDHHMM>.tsv.gz` (never rewritten) and then, last, the index `fuel-prices-FR.json`
+(`file`, `size`, `sha256`, `fetched`, `latest_price`, `stations`, licence and attribution). It keeps the last
+48 versions. Exit codes: 0 published or unchanged, 2 download, 3 unreadable, 4 refused. Tests:
+`voltplaces/tests/test_fuel_prices.py`.
+
+Proposed cron (Application thread, after Guillaume's go for the VPS): `17 * * * * fuel_prices.py update
+--country=FR --out=/srv/voltnav/packs/fuel/ --brands=places-brands-FR.sqlite && check_fuel.py --dir=…` (minute 17 to avoid the top of the hour).
+
+**Signature.** The data key never goes on the VPS, so an hourly file built there cannot carry the data key's
+signature. The file is protected by HTTPS, the testers' login, its SHA-256 in the index and the app's checks
+(§3.3). Whether that is enough, or whether a separate key limited to prices should live on the server, is
+left for later: on 22/12 the file ships unsigned (reversible, no key on the VPS). Room is kept for a signature:
+the index may gain a `signature` field (detached signature of the file's bytes, with the id of its key) and a
+reader that knows no such field ignores it, so adding one later changes neither the file nor the older apps.
+
+### 3.2 File format, schema 2 (`fuel-prices-<CC>-<version>.tsv.gz`)
+
+Tab-separated like the other Volt data files, so the Kotlin and native readers need no JSON library.
+
+```
+# kind=fuel-prices	schema=2	country=FR	currency=EUR	version=202612221755	fetched=1797962128	latest_price=1797959883	stations=9847	license=etalab-2.0
+# attribution=Ministère de l'Économie, prix des carburants (prix-carburants.gouv.fr), Licence Ouverte 2.0
+# source=https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree
+# id	lat	lon	pos_m	flags	prices	ruptures	opening_hours	services	postcode	city
+fr:80100001	50.105	1.835	100	A24	B7:1.899:1797930497;E10:1.889:1797670497	E5_95:P:1669451422;E85:T:		atm,toilets	80100	Abbeville
+```
+
+- `id`: country prefix and the official id. The places packs link the same official id (`ref` ns `fuel`), which
+  gives the station's name and brand where the user installed the zone. Elsewhere the flow has no name: the app
+  shows the city ("Station, Abbeville").
+- Times are UTC epoch seconds. The French flow writes the Paris clock with a « +00:00 » suffix (on 22/12 at
+  17:55 UTC its newest price was stamped 18:18): the server converts it with the Europe/Paris zone.
+- `flags`: `A` motorway, `24` card payment at the pump around the clock.
+- `prices`: `CODE:price:time`; `ruptures`: `CODE:T|P:time` (temporary or permanent, time empty when not given).
+  Codes from the EN 16942 pump labels: `B7` (gazole), `E5_95` (SP95), `E5_98` (SP98), `E10`, `E85`, `LPG` (GPLc);
+  `CNG`, `H2`, `B10`, `XTL` will be added with the countries that sell them. `FuelCode.of(FuelType)` maps the garage.
+- A fuel absent from both lists is unknown. A price of 0 or unreadable is dropped by the reader, never kept as free.
+- National file: 9,847 stations, 558 KB compressed with the brands.
+- Column 12 `brand` (§3.6) is optional: a reader of 11 columns still works.
+
+### 3.3 App side (libs/ev, `fr.hexoria.volt.ev.fuel`)
+
+- `FuelPrices.parse` refuses another kind or schema and skips a line it cannot read.
+- `PriceAge.of(price, now)`: `FRESH` ≤ 2 days, `RECENT` ≤ 7, `OLD` ≤ 30, `TOO_OLD` beyond.
+- `FuelStation.sells(code)` (a price, or a temporary rupture), `isOutOf(code)`, `prices` (all fuels of the
+  station: the energy thread applies the vehicle's compatibility, for instance E10 cars accepting SP95 and SP98).
+- `FuelPrices.stationsNear(lat, lon, radiusKm, fuels)`, nearest first, on a 0.1° grid.
+- `FuelPricesCache(dir)`: `load(country)` gives the last good file offline; `install(country, stream, sha256)`
+  replaces it only when complete, matching the index, of the right country and not older. The time to show is
+  `fetchedEpochS` (« prix actualisés le 22/12 à 18 h 55 »), and `latestPriceEpochS` reveals a stalled source.
+- Proposed download policy (Application thread): the index (about 400 bytes) at most once an hour while a route is
+  planned or driven, the file only when its `sha256` changed; never in the background otherwise.
+
+### 3.5 Monitoring (Guillaume, 22/12 19:24 Paris)
+
+Each run of `update` writes `fuel-prices-<CC>.status.json` (last attempt, last success, last code and message,
+failures in a row). `tools/volt/places/fuel/check_fuel.py` reads the published files, either on the server
+(`--dir`) or from outside over HTTPS as an app would (`--url`, testers' login from `VOLT_CHECK_USER` and
+`VOLT_CHECK_PASSWORD`). It prints one JSON line and exits 0, 1 (warning) or 2 (failure):
+
+| Check | Warning | Failure |
+|---|---|---|
+| Age of the published file (the job runs hourly) | > 3 h | > 12 h |
+| Newest declared price behind the download (source alive: 16-37 min on 22/12) | > 6 h | > 48 h |
+| Collections failed in a row | ≥ 2 | ≥ 6 |
+| Index readable, its file reachable with the right size and SHA-256 | | any failure |
+
+Proposed (Application thread): `--dir` every hour after the collection, `--url` from the existing endpoint checks
+(`vps/check_endpoints.sh`), and an alert on exit code 2 through the channel the server already uses. Nothing is
+installed yet.
+
+### 3.6 Probable brand
+
+The official flow has no brand or name, but Guillaume wants brand preferences. The server adds column 12, `brand`,
+from the national brands pack `places-brands-FR` (SIRENE and Overture, compatible licences; attribution added
+to the file): the brand of a known shop of an oil brand within 100 m, else of a supermarket brand within 150 m when
+no other supermarket group is within 300 m (`fuel/brands.py`). Measured on 22/12 on the stations of the 80 and
+62 packs whose name tells their brand: 149 right, 8 wrong, 31 without brand; 6,339 of 9,847 stations get one.
+It is therefore a probable brand (header `brand_src=position`, Kotlin `probableBrand`), to be used as a soft
+preference, never as a certainty. Where the places pack of the zone is installed, its name, linked by the official
+id, takes precedence. OpenStreetMap brands are not used, so the file stays outside the ODbL.
+
+### 3.7 Opening hours declared closed
+
+1,148 stations declare every day closed while their prices are current (895 with a 24/7 card pump). The server
+keeps their hours as unknown rather than "closed every day".
+
+### 3.4 Other European countries
+
+One module per country in `tools/volt/places/fuel/countries/` (`fr.py` today) gives the source URL, licence,
+attribution, the station floor and a parser to the common rows; the file format and the app do not change. Official
+open sources exist for Germany (MTS-K), Italy (MIMIT), Spain (Geoportal Gasolineras) and Austria (E-Control),
+according to their publishers. Each one needs its licence checked before it is added. Nothing is fetched from
+them today.
+
+## 4. Display rules proposed to the energy thread
+
+| Age of the price | Use |
+|---|---|
+| ≤ 2 days | Shown with its date (« 1,899 € le 18/12 »), used for the trip cost and to compare stations |
+| 2-7 days | Shown with its date, used, marked « prix du 15/12 » |
+| 7-30 days | Shown as « prix ancien (date) », not used to rank stations against fresher ones |
+| > 30 days | Not shown as a price; the station stays as « carburant vendu, prix inconnu » |
+| Temporary rupture | The station is not suggested for that fuel; « rupture déclarée le … » |
+
+Availability on arrival is never certain: the rupture field is what the station declared, not a live stock.
+The trip cost may use the national median of the fuel when the user gave no price, labelled as such
+(« estimation, prix moyen national du 22/12 »). The energy thread keeps these rules in `ev.refuel`: FRESH and
+RECENT prices are compared with each other, OLD is shown with its date but never as a saving, TOO_OLD or missing is
+an unknown price, and a station out of the fuel is not suggested. For a low-tank alert, a station with an unknown
+price can still be suggested, saying the price is unknown.

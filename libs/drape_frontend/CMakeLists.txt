@@ -59,6 +59,8 @@ set(SRC
   drape_measurer.hpp
   engine_context.cpp
   engine_context.hpp
+  drive_camera.cpp
+  drive_camera.hpp
   follow_frame_rate.hpp
   frame_values.hpp
   frontend_renderer.cpp

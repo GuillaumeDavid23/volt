@@ -14,6 +14,7 @@ public:
     double m_timeSec = 0.0;  // Monotonic.
     double m_speedMps = -1.0;
     bool m_isMotorway = false;
+    double m_speedLimitKmPH = 0.0;  // Not positive when unknown.
     double m_distanceToEndM = 0.0;
   };
 
@@ -27,6 +28,9 @@ public:
 
 private:
   df::MapContext m_context;
-  // Since when the vehicle asks for the other value of m_isFastRoad.
+  df::RoadContext GetWantedRoad(Sample const & sample) const;
+
+  // Since when the vehicle asks for m_wantedRoad instead of the current one.
   std::optional<double> m_roadChangeSinceSec;
+  df::RoadContext m_wantedRoad = df::RoadContext::City;
 };

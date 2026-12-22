@@ -5,6 +5,7 @@ set(SRC
   building_height_tests.cpp
   building_light_tests.cpp
   clip_splines_builder_tests.cpp
+  drive_camera_tests.cpp
   follow_frame_rate_tests.cpp
   frame_values_tests.cpp
   line_shape_helper_tests.cpp

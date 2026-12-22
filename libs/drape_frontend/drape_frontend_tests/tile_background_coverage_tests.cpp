@@ -86,8 +86,8 @@ public:
     int const bgZoom = df::GetTileBackgroundZoom(drawZoom, screen.isPerspective());
     TEST_EQUAL(bgZoom, df::ClipTileZoomByMaxDataZoom(drawZoom), ());
     auto const coverage = df::CalcTilesCoverage(rect, bgZoom, nullptr /* processTile */);
-    // The uncapped HiDPI grid requests 529 tiles for this expanded viewport.
-    TEST_EQUAL(coverage.GetTilesCount(), 42, ());
+    // Depends on the tilt at this scale. The uncapped HiDPI grid requests about twelve times more.
+    TEST_EQUAL(coverage.GetTilesCount(), 16, ());
 
     m_renderer.OnUpdateViewport(make_ref<dp::GraphicsContext>(&m_context), coverage, bgZoom);
     TEST_EQUAL(m_reads.size(), coverage.GetTilesCount(), ());

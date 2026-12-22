@@ -2444,6 +2444,15 @@ void RoutingManager::OnExtrapolatedLocationUpdate(location::GpsInfo const & info
   auto routeMatchingInfo = GetRouteMatchingInfo(gpsInfo);
   if (isNewFix)
     UpdateMapContext(gpsInfo.m_speed, routeMatchingInfo);
+  if (auto const route = m_routingSession.IsFollowing() ? m_routingSession.GetRoute() : nullptr;
+      route && route->IsValid())
+  {
+    double distance;
+    routing::turns::TurnItem turn;
+    route->GetNearestTurn(distance, turn);
+    if (turn.m_turn != routing::turns::CarDirection::None && turn.m_turn != routing::turns::CarDirection::GoStraight)
+      routeMatchingInfo.SetDistanceToManeuver(distance);
+  }
 
   // Volt: the route following above gets the predicted location at once, only the map shows a smoothed one.
   auto const target = mercator::FromLatLon(gpsInfo.GetLatLon());
@@ -2488,6 +2497,8 @@ void RoutingManager::UpdateMapContext(double speedMps, location::RouteMatchingIn
   sample.m_isMotorway =
       routeMatchingInfo.IsMatched() && routeMatchingInfo.GetIndexInRoute() < segments.size() &&
       segments[routeMatchingInfo.GetIndexInRoute()].GetRoadTypes().Has(RoutingOptions::Road::Motorway);
+  if (auto const limit = route->GetCurrentSpeedLimit(); limit.IsNumeric())
+    sample.m_speedLimitKmPH = limit.GetSpeedKmPH();
 
   bool const wasNearDestination = m_mapContextTracker.GetContext().m_isNearDestination;
   m_mapContextTracker.Update(sample);

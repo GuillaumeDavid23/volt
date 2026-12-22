@@ -13,8 +13,14 @@ object PackImport {
         /** The very same file is installed: nothing to do. */
         SAME,
 
-        /** Replaces an older or equally dated, different file. */
+        /** Replaces an older file. */
         REPLACES,
+
+        /**
+         * Another file of the same date (campaign of 22/12: a small test file silently replaced the full pack of the
+         * same date): refused, the user deletes the installed one first.
+         */
+        SAME_DATE,
 
         /** Older than the installed pack: refused, the user deletes the installed one first to go back. */
         OLDER,
@@ -25,6 +31,7 @@ object PackImport {
             installedSha256 == null -> Outcome.NEW
             sha256.equals(installedSha256, ignoreCase = true) -> Outcome.SAME
             installedGenerated != null && generated < installedGenerated -> Outcome.OLDER
+            installedGenerated != null && generated == installedGenerated -> Outcome.SAME_DATE
             else -> Outcome.REPLACES
         }
 

@@ -15,7 +15,8 @@ class PackImportTest {
         assertEquals(Outcome.NEW, PackImport.outcome(newer, "aa", null, null))
         assertEquals(Outcome.SAME, PackImport.outcome(newer, "AA", newer, "aa"))
         assertEquals(Outcome.REPLACES, PackImport.outcome(newer, "bb", older, "aa"))
-        assertEquals(Outcome.REPLACES, PackImport.outcome(newer, "bb", newer, "aa"))
+        assertEquals(Outcome.SAME_DATE, PackImport.outcome(newer, "bb", newer, "aa"))
+        assertEquals(Outcome.REPLACES, PackImport.outcome(newer, "bb", null, "aa"))
         // Campaign case 04: an older file never replaces a newer one silently.
         assertEquals(Outcome.OLDER, PackImport.outcome(older, "bb", newer, "aa"))
     }

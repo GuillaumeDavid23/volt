@@ -142,6 +142,12 @@ object VoltPlacesStore {
     /** The file is older than the installed pack of the same id ([installed] = its date): nothing changed. */
     class OlderThanInstalled(val installed: String) : IOException("older than the installed pack ($installed)")
 
+    /** Another file of the same date as the installed pack ([installed]): nothing changed. */
+    class SameDateAsInstalled(val installed: String) : IOException("same date as the installed pack ($installed)")
+
+    /** The file could not be read to the end (truncated or damaged download). */
+    class Damaged(cause: Throwable) : IOException("damaged or incomplete file", cause)
+
     /** An OSM layer (ODbL) whose places core is missing or of another build ([PackLayers]). */
     class LayerWithoutCore(val problem: PackLayers.Problem) :
         IOException("OSM layer without its places pack ($problem)")
@@ -159,7 +165,7 @@ object VoltPlacesStore {
         try {
             val input = context.contentResolver.openInputStream(uri)
             checkIo(input != null) { "Cannot open $uri" }
-            unzipIfNeeded(input!!).use { src -> tmp.outputStream().use { src.copyTo(it) } }
+            copyPack(input!!, tmp)
             val info = PlacesPacks.nativeInspect(tmp.absolutePath)?.let(PlacesPackInfo::parse)
             if (info == null && declaresNewerSchema(tmp)) throw NeedsAppUpdate()
             checkIo(info != null && REGION.matches(info.region)) { "Not a VoltNav pack" }
@@ -179,6 +185,17 @@ object VoltPlacesStore {
         }
     }
 
+    /** Unzips when needed; a truncated or damaged file becomes [Damaged], not a raw zlib message. */
+    private fun copyPack(input: java.io.InputStream, tmp: File) {
+        try {
+            unzipIfNeeded(input).use { src -> tmp.outputStream().use { src.copyTo(it) } }
+        } catch (e: java.util.zip.ZipException) {
+            throw Damaged(e)
+        } catch (e: java.io.EOFException) {
+            throw Damaged(e)
+        }
+    }
+
     /** What [tmp] does to the installed pack [target]; throws when it must not replace it or lacks its core. */
     private fun checkAgainstInstalled(
         context: Context,
@@ -191,7 +208,12 @@ object VoltPlacesStore {
             ?.let(PlacesPackInfo::parse)
         val outcome =
             PackImport.outcome(info.generated, sha256(tmp), installed?.generated, installed?.let { sha256(target) })
-        if (outcome == PackImport.Outcome.OLDER) throw OlderThanInstalled(installed!!.generated)
+        val refusal = when (outcome) {
+            PackImport.Outcome.OLDER -> OlderThanInstalled(installed!!.generated)
+            PackImport.Outcome.SAME_DATE -> SameDateAsInstalled(installed!!.generated)
+            else -> null
+        }
+        if (refusal != null) throw refusal
         if (info.kind == LAYER && outcome != PackImport.Outcome.SAME) {
             val core = File(dir(context), "$CORE-${info.region}.sqlite")
             PackLayers.problem(core.exists(), metaBuild(core), metaBuild(tmp))?.let { throw LayerWithoutCore(it) }

@@ -267,6 +267,10 @@ class VoltPlacesFragment : Fragment() {
                     }
                 } catch (e: VoltPlacesStore.OlderThanInstalled) {
                     app.getString(R.string.volt_places_import_older, e.installed.take(DATE_LENGTH))
+                } catch (e: VoltPlacesStore.SameDateAsInstalled) {
+                    app.getString(R.string.volt_places_import_same_date, e.installed.take(DATE_LENGTH))
+                } catch (_: VoltPlacesStore.Damaged) {
+                    app.getString(R.string.volt_places_import_damaged)
                 } catch (e: VoltPlacesStore.LayerWithoutCore) {
                     app.getString(
                         if (e.problem == PackLayers.Problem.NO_CORE) {
@@ -282,8 +286,16 @@ class VoltPlacesFragment : Fragment() {
                 }
             }
             main.post {
-                Toast.makeText(app, messages.joinToString("\n"), Toast.LENGTH_LONG).show()
-                if (isAdded) refresh()
+                // A dialog, not a toast: a toast cut the longer messages of the campaign of 22/12.
+                if (isAdded) {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setMessage(messages.joinToString("\n\n"))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
+                    refresh()
+                } else {
+                    Toast.makeText(app, messages.joinToString("\n"), Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

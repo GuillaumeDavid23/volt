@@ -290,7 +290,8 @@ def main():
             **{"reg" + v: creg[v] for v in VARIANTS if v != "A"},
             "dirs": f"{len(computable)}/{n}",
             "causeA": cause("A"), "causeB": cause("B"), "causeR": cause("R"), "sel_reasonR": sel_reason,
-            "best_good_data_conf": best_conf if best_conf == "" else f"{best_conf:.2f}", "uncertain": int(uncertain and st == "entree"),
+            "best_good_data_conf": best_conf if best_conf == "" else f"{best_conf:.2f}",
+            "good_data_ranks": ",".join(str(L[ci].get("rank", "")) for ci in good_data), "uncertain": int(uncertain and st == "entree"),
             "same_arrival": int(len(arr_pin) >= 3 and spread <= 5), "pin_entrance_m": "" if ent_m is None else
             f"{ent_m:.0f}", "pin_road": ";".join(sorted({x.get("road", "") for x in arr_pin})),
             "road_at_entrance": int(road_at_entrance), "pin_findings": ",".join(pin_f)})

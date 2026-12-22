@@ -74,7 +74,7 @@ android {
     // VoltNav: no support address yet. Bug reports open the share sheet without a recipient, so they never
     // reach the Organic Maps team's mailboxes.
     // Volt: single VoltNav domain (decided 18/12); the mailbox is created by Guillaume.
-    buildConfigField 'String', 'SUPPORT_MAIL', '"contact@volt.hexoria.fr"'
+    buildConfigField 'String', 'SUPPORT_MAIL', '"contact@hexoria.fr"'
     testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'

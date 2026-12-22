@@ -119,7 +119,18 @@ class EnergyConsumptionEstimator(
     private fun factorFor(segment: RouteSegment, c: SegmentConditions): Double {
         val knowledge = learned ?: return correctionFactor
         if (knowledge.engineVersion != EnergyEngine.VERSION) return 1.0
-        return knowledge.factorFor(segment.speedKmh, c.outsideTempC, c.precipitationMmH > 0)
+        return knowledge.factorFor(segment.speedKmh, c.outsideTempC, c.precipitationMmH > 0) *
+            knowledge.levelFactorFor(c.packTempC)
+    }
+
+    /**
+     * How much faster the level falls than the energy leaves the battery at [segment], learned on this vehicle
+     * ([LearnedConsumption.levelFactorFor]). It is in every energy of this class, which are counted in points of the
+     * level × catalogue kWh: an energy measured on the car takes it too before the two are compared.
+     */
+    fun levelFactor(segment: RouteSegment, conditions: TripConditions = TripConditions()): Double {
+        val knowledge = learned?.takeIf { physics != null && it.engineVersion == EnergyEngine.VERSION } ?: return 1.0
+        return knowledge.levelFactorFor(environment.resolve(segment, conditions).first.packTempC)
     }
 
     private fun learnedKm(): Double =

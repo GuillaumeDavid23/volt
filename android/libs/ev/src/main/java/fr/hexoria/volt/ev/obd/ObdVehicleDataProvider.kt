@@ -814,6 +814,8 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
                 else -> DataTrust.APPROVED_BY_DRIVER
             },
             vehicleId = profile.vehicleId,
+            packTempReadingC = readingsMap[Signal.BATTERY_TEMP_AVG]
+                ?.takeIf { soc.timestampMs - it.timestampMs < PACK_TEMP_MAX_AGE_MS }?.value,
         )
     }
 
@@ -883,6 +885,9 @@ class ObdVehicleDataProvider @JvmOverloads constructor(
         const val MIN_WAIT_MS = 200L
         const val MAX_CONSECUTIVE_FAILURES = 5
         private const val FRESH_IN_CYCLE_MS = 90_000L
+
+        /** A pack changes by a degree in several minutes, and is read less often than the level. */
+        private const val PACK_TEMP_MAX_AGE_MS = 10 * 60_000L
 
         /** A plausible answer this recent means the car is on: a silent request then says the car lacks it. */
         private const val AWAKE_WINDOW_MS = 2 * 60_000L

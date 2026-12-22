@@ -16,6 +16,7 @@ import fr.hexoria.volt.ev.energy.WeatherField
 import fr.hexoria.volt.ev.range.LearnedConsumption
 import fr.hexoria.volt.ev.range.RangeEstimate
 import fr.hexoria.volt.ev.range.RangeEstimator
+import fr.hexoria.volt.ev.range.SpeedBand
 import kotlin.math.roundToInt
 
 /** See [VoltVehicle.telemetryStatus]. */
@@ -68,6 +69,7 @@ object VoltVehicle {
             energyParams = energyParams?.let { EnergyParamsCatalog.forProfile(newProfile) }
             estimator = build(null, 1.0)
             consumptionLearned = false
+            setEnvironment(environment.copy(packReadingC = null))
             tripEnergy.reset()
             steadyArrival.reset()
         }
@@ -289,7 +291,16 @@ object VoltVehicle {
     fun freshBattery(nowMs: Long = System.currentTimeMillis()): BatteryState? {
         val source = provider ?: return null
         source.refresh()
-        return source.lastBattery?.takeIf { it.usableAt(nowMs) }
+        return source.lastBattery?.takeIf { it.usableAt(nowMs) }?.also(::notePackTemperature)
+    }
+
+    /** Keeps the last battery temperature read on the car for every estimate, plans included. */
+    private fun notePackTemperature(battery: BatteryState) {
+        val temp = battery.packTempReadingC?.takeIf { battery.origin == DataOrigin.MEASURED } ?: return
+        val env = environment
+        val recent = battery.timestampMs - env.packReadingAtMs < PACK_NOTE_MS
+        if (recent && env.packReadingC == temp) return
+        setEnvironment(env.copy(packReadingC = temp, packReadingAtMs = battery.timestampMs))
     }
 
     /**
@@ -325,6 +336,7 @@ object VoltVehicle {
             ?: TelemetrySnapshot(source.connectionState, source.lastBattery)
         val battery = read.battery
         val usable = battery?.usableAt(nowMs) == true
+        if (usable) battery?.let(::notePackTemperature)
         val status = when {
             battery == null || !battery.source.usableForCalculations -> TelemetryStatus.WAITING
             battery.isStale(nowMs) -> TelemetryStatus.STALE
@@ -425,7 +437,10 @@ object VoltVehicle {
             val central = (battery.socPercent - kwh / capacity * PERCENT).takeIf { it.isFinite() } ?: return null
             if (est.physics == null) return central to central
             val error = readingErrorPoints(battery)
-            val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error)
+            val next = ahead?.firstOrNull() ?: flat
+            tripEnergy.levelFactor = est.levelFactor(next)
+            val bands = byBand(est, ahead)
+            val trip = tripEnergy.observe(battery.socPercent, kwh, capacity / PERCENT, error, bands)
             lastInTrip = trip
             if (trip != null && trip.predictedKwh > 0) {
                 return trip.centralArrivalSocPercent to trip.prudentArrivalSocPercent
@@ -433,8 +448,16 @@ object VoltVehicle {
             // No evidence yet (or a typed level still held): the in-trip figure is counted from the level's last
             // change, so it does not climb while the level does not move; the model's share stays.
             val shown = trip?.centralArrivalSocPercent?.takeIf { it.isFinite() } ?: central
-            val share = est.planningShare(ahead?.firstOrNull() ?: flat) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
+            val share = est.planningShare(next) * if (ahead == null) NO_ROUTE_WIDENING else 1.0
             return shown to shown - kwh.coerceAtLeast(0.0) * share / capacity * PERCENT - error
+        }
+
+        /** Energy of [segments] by [SpeedBand], which stands for the kind of road; null without a route. */
+        private fun byBand(est: EnergyConsumptionEstimator, segments: List<RouteSegment>?): DoubleArray? {
+            if (segments == null) return null
+            val kwh = DoubleArray(SpeedBand.entries.size)
+            segments.forEach { s -> SpeedBand.of(s.speedKmh)?.let { kwh[it.ordinal] += est.segmentKwh(s) } }
+            return kwh
         }
 
         /** The estimator with the outside temperature of this reading, when reliable and recent. */
@@ -521,6 +544,7 @@ object VoltVehicle {
     private fun isUsable(value: Double) = value.isFinite() && value >= 0
 
     private const val PERCENT = 100.0
+    private const val PACK_NOTE_MS = 10 * 60_000L
     private const val S_PER_H = 3600.0
 
     /** A typed level is read on a rounded gauge: about 2 points either way. */

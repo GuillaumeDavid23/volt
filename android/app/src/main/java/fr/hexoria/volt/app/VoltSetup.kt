@@ -62,6 +62,7 @@ import fr.hexoria.volt.ev.obd.ObdVehicleProfile
 import fr.hexoria.volt.ev.obd.SimulatedElm327
 import fr.hexoria.volt.ev.range.ConsumptionLearner
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.range.PackMeter
 
 /**
  * Chooses the vehicle data source from saved settings. Called at app start and after a settings change.
@@ -228,9 +229,11 @@ object VoltSetup {
     private val learnedOnMain = Handler(Looper.getMainLooper())
 
     /** Fed by [estimate] with each stretch between two reliable levels. */
-    private val learner = ConsumptionLearner({
-        VoltVehicle.profile.usableCapacityKwh
-    }, VoltWeather::windowWeather) { learned ->
+    private val learner = ConsumptionLearner(
+        { VoltVehicle.profile.usableCapacityKwh },
+        VoltWeather::windowWeather,
+        { EnergyLabRecorder.integrator.let { PackMeter(it.snapshot(), it.sign) } },
+    ) { learned ->
         val id = learningFor ?: return@ConsumptionLearner
         learnedOnMain.post {
             appContext?.let { VoltGarage.recordLearning(it, id, learned) }

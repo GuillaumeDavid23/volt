@@ -36,6 +36,7 @@
 #include "geometry/mercator.hpp"
 
 #include "base/logging.hpp"
+#include "base/string_utils.hpp"
 #include "base/timer.hpp"
 
 #include <sys/resource.h>
@@ -62,6 +63,7 @@ DEFINE_string(profile, "fast", "VoltNav car profile: fast|intelligent|economic|c
 DEFINE_string(label, "", "Engine label written in each line.");
 DEFINE_int32(launches, 3, "Builds per route; the median build time is kept.");
 DEFINE_string(only, "", "Run only the scenario with this id.");
+DEFINE_string(avoid, "", "Roads avoided in every run, comma separated: motorway, toll, ferry, dirty.");
 DEFINE_string(access, "",
               "Charging stations \"lat,lon;lat,lon\": access legs from/to the active route (tolls allowed).");
 DEFINE_string(reach, "",
@@ -499,6 +501,19 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
   RoutingOptions options;
   if (avoidToll)
     options.Add(RoutingOptions::Road::Toll);
+  for (auto const & road : strings::Tokenize(FLAGS_avoid, ","))
+  {
+    if (road == "motorway")
+      options.Add(RoutingOptions::Road::Motorway);
+    else if (road == "toll")
+      options.Add(RoutingOptions::Road::Toll);
+    else if (road == "ferry")
+      options.Add(RoutingOptions::Road::Ferry);
+    else if (road == "dirty")
+      options.Add(RoutingOptions::Road::Dirty);
+    else
+      CHECK(false, ("Unknown --avoid road", road));
+  }
   RouterDelegate delegate(options);
   delegate.SetTimeout(10 * 60);
 

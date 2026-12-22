@@ -9,6 +9,7 @@ Run from the repository root: python3 tools/volt/independence/independence_check
 The content of a built APK/AAB (embedded files, licences) is checked by the Play tooling, not here.
 """
 import pathlib
+import os
 import re
 import sys
 
@@ -61,8 +62,14 @@ def check_no_redirects():
     return []
 
 
+def check_no_terrain_grid():
+    """The Organic Maps relief grid points at their terrain files: not shipped until we host our own."""
+    asset = ROOT / "android/sdk/src/main/assets/twm_grid.json"
+    return ["twm_grid.json is still packaged in the Android assets"] if os.path.lexists(asset) else []
+
+
 def main():
-    errors = check_servers() + check_terrain_isolation() + check_no_redirects()
+    errors = check_servers() + check_terrain_isolation() + check_no_redirects() + check_no_terrain_grid()
     for e in errors:
         print("FAIL", e)
     print("independence: %s" % ("OK" if not errors else "%d problem(s)" % len(errors)))

@@ -113,9 +113,11 @@ line|z9[highway=motorway]
 
 line|z10-[highway=trunk],
 line|z10-[highway=motorway],
+{color: @trunk0;}
+/* Volt: the ramps are lighter than the main road, which shows where it goes through an interchange. */
 line|z10-[highway=motorway_link],
 line|z10-[highway=trunk_link],
-{color: @trunk0;}
+{color: @trunk1; casing-opacity: 1;}
 
 line|z10[highway=trunk],
 line|z10[highway=motorway]

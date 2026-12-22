@@ -2,8 +2,7 @@
  <title>kiosk-m</title>
  <g fill="none" fill-rule="evenodd">
   <g id="kiosk-m" fill-rule="nonzero">
-   <circle id="Oval" cx="12" cy="12" r="12" fill="#fff" opacity=".6"/>
-   <circle id="Oval" cx="12" cy="12" r="11" fill="#8C5F93"/>
+   <rect x="0.84" y="0.84" width="22.32" height="22.32" rx="6.92" fill="#fff" opacity=".6"/><rect x="1.77" y="1.77" width="20.46" height="20.46" rx="6.34" fill="#4A63C8"/>
    <path id="Shape" d="m5 6v1.8462h14v-1.8462h-14zm1.8667 12h10.267v-8.3077h-10.267v8.3077zm5.6-6.4615h2.8v4.6154h-2.8v-4.6154zm-3.7333 0h2.8v4.6154h-2.8v-4.6154z" fill="#fff"/>
   </g>
  </g>

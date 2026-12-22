@@ -3,7 +3,8 @@
 Guillaume, 22/12: measure the whole time from the user's typing to the results shown, with several regions
 installed, searches of 2-3 characters, rapid typing, typos, national searches, low-resource phones and the
 cancellation of stale searches. This file gives the corpus and the runs. The Application thread runs them
-(volt_search_bench, then the grouped emulator campaign). Nothing here is a measurement yet.
+(volt_search_bench, then the grouped emulator campaign). Nothing here is a measurement yet. Protocol validated
+by Guillaume on 22/12 at 19:10 Paris, with p50/p95/p99, memory and the check of stale-search cancellation added.
 
 ## 1. Corpus
 
@@ -27,26 +28,34 @@ Same binary and the same cartes for every run; packs from `/mnt/project-files/pl
 
 | Run | Packs | Options | Reported |
 |---|---|---|---|
-| R1 base | 80 + 62 | `--typing --keystroke_ms=150` on dev + e2e | p50/p95 first list and final list, right first result |
+| R1 base | 80 + 62 | `--typing --keystroke_ms=150` on dev + e2e | p50/p95/p99 of the first list, the right result in the top 5, the stable list and the end; right first result; `RESOURCES max_rss_mb`; `STALE` |
 | R2 rapid typing | 80 + 62 | `--keystroke_ms=80`, then `=300` | same; 80 ms is a fast typist, 300 ms a slow one |
 | R3 correction | 80 + 62 | `--keystroke_ms=150 --backspace=3` | time to the list after the last deletion; stale lists shown |
 | R4 paste | 80 + 62 | `--keystroke_ms=150 --paste` | one-shot query (history, voice) |
 | R5 cold | 80 + 62 | `--typing` without `--warm`, first run after start | first search after opening |
 | R6 several regions | 80 + 62 + the 11 of corpus 7 + the 12 of corpus 8 (25 packs) | R1 options | slope from 2 to 25 packs; the targets stay in 80 and 62 |
 
+Every run reports, on the lines the bench already prints: `AFTER_LAST_KEYSTROKE` p50/p95/p99 (first, relevant_top5,
+stable, end), `RESOURCES max_rss_mb` (peak memory of the process, maps and packs included: compare R1 and R6 for the
+cost of the packs) and, since gm7j0x patch 0003 (`/mnt/project-files/alpha6/packs-atomic/`), `STALE
+late_after_cancel N out_of_order N`: batches an older search delivered after its cancellation, or after the next
+search delivered its own. Those are lists the app would show for a text already changed; both must be 0, and the
+cancellations are counted on the `KEYSTROKES` line.
+
 Corpus 8 packs are used here only as load, never to tune or read results on their departments
 (its targets are not drawn yet).
 
-Accept: no right first result lost between 2 and 25 packs; p95 to the first list ≤ 400 ms at 150 ms per
+Accept: `STALE` 0 and 0 in every run; peak memory of R6 at most R1 + 150 MB (proposed); no right first result lost between 2 and 25 packs; p95 to the first list ≤ 400 ms at 150 ms per
 character on one core (proposed threshold: the Alpha 5 measurements were 285-768 ms p95 depending on the cancellation, see ALPHA5_FINAL/EXPERIENCES_RECHERCHE.md); for `national`, the commune first in 38/40 or
 better. A failure is reported with its row id, never by changing the corpus.
 
-## 3. Grouped emulator campaign (Application thread's queue)
+## 3. Grouped emulator campaign (Application thread's queue, no extra campaign)
 
 One AVD with 2 cores and 2 GB of RAM (Android 14, x86_64), the Alpha 6 APK, packs 80 + 62 imported through the
 normal import, then the 25 packs. On the search screen, 20 rows of the corpus (5 per family) typed by
 `adb shell input text` one character at a time at 150 ms, then 80 ms. Measured from the app's log: time from the
-last keystroke to the first list displayed, and whether a list from an older prefix is shown after a newer one
-(stale). Captures of 3 rows. The emulator is not a phone: results are labelled "émulateur 2 cœurs", and the
+last keystroke to the first list displayed (p50/p95/p99 over the 40 typed rows), whether a list from an older
+prefix is shown after a newer one (stale, must be 0), and the app's memory (`adb shell dumpsys meminfo` total PSS
+before the first search and after the last). Captures of 3 rows. The emulator is not a phone: results are labelled "émulateur 2 cœurs", and the
 testers' phones give the real figures through the `search_quality` event (first-result and total delays,
 no text).

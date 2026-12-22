@@ -152,6 +152,9 @@ using namespace osm_auth_ios;
 
   [self commonInit];
   [MWMPlacesPacks loadInBackground];
+  // VoltNav: the contour lines have no terrain files of ours yet, as VoltTerrain.kt on Android.
+  if ([MWMMapOverlayManager isoLinesEnabled])
+    [MWMMapOverlayManager setIsoLinesEnabled:NO];
 
   if ([FirstSession isFirstSession])
     [self firstLaunchSetup];

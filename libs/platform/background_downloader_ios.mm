@@ -315,6 +315,13 @@ NSErrorDomain const BackgroundDownloaderHttpErrorDomain = @"app.omaps.http";
     error = [[NSError alloc] initWithDomain:BackgroundDownloaderHttpErrorDomain code:statusCode userInfo:nil];
     [[NSFileManager defaultManager] removeItemAtURL:location.filePathURL error:nil];
   }
+  else if (![downloadTask.response.URL.host isEqualToString:downloadTask.originalRequest.URL.host])
+  {
+    // VoltNav: a background session always follows redirects, so a file from another provider is refused here.
+    LOG(LWARNING, ("Refused a redirect to", downloadTask.response.URL.host));
+    error = [[NSError alloc] initWithDomain:BackgroundDownloaderHttpErrorDomain code:302 userInfo:nil];
+    [[NSFileManager defaultManager] removeItemAtURL:location.filePathURL error:nil];
+  }
   else
   {
     error = [self saveDownloadedFile:location forTask:downloadTask];

@@ -117,12 +117,14 @@ contrôle avant livraison (`tools/volt/release_content.py`, commun avec Android)
 | logos de réseaux sociaux, dons, compte OpenStreetMap (`Images.xcassets`) | marques de tiers | plus affichés ; images encore dans l'app, à retirer |
 | `icudt78l.dat` | ICU, licence Unicode | conservé |
 
-Réseau : l'app n'a qu'un serveur de cartes, `VOLT_MAPS_BASE_URL` (`xcode/common.xcconfig`, donné à `xcodebuild`). Sans lui,
-l'adresse est un nom réservé qui n'existe pas : aucun téléchargement et aucun retour vers Organic Maps. L'identifiant du
+Réseau : l'app n'a qu'un serveur de cartes, `VOLT_MAPS_BASE_URL` (`xcode/common.xcconfig`,
+https://volt.hexoria.fr/, comme Android). Tant que ce service est fermé, l'app reçoit une erreur 401 et ne télécharge rien.
+Un fichier obtenu par redirection vers un autre fournisseur est refusé. L'identifiant du
 testeur n'est joint qu'aux adresses de ce serveur, y compris pour les téléchargements en arrière-plan d'iOS. HTTPS est
 obligatoire. Décision du 22/12 : le téléchargement des cartes sera ouvert sans compte ni invitation, par le même service
-que pour Android (fil Application), après validation des licences. **Reste** : `Platform::DefaultUrlsJSON` (commun, fil Cartes) garde le relief sur `cdn.organicmaps.app`. Le
-relief et les courbes de niveau passent par le même code et les mêmes fichiers qu'Android : aucune source propre à iOS.
+que pour Android (fil Application), après validation des licences. Le relief n'est demandé qu'à
+ce serveur, qui n'en a pas encore : la couche des courbes de niveau est masquée, comme sur Android, jusqu'aux fichiers
+produits par VoltNav, communs aux deux systèmes. Les altitudes du calcul d'énergie sont dans les cartes, non concernées.
 
 Contact : contact@hexoria.fr est l'adresse officielle dans l'app (`AppConstants.contactEmail`), et celle à déclarer dans
 la fiche App Store (assistance, confidentialité, demandes RGPD et suppression des données).

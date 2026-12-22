@@ -89,10 +89,9 @@ GCC_INLINES_ARE_PRIVATE_EXTERN = YES
 GCC_NO_COMMON_BLOCKS = YES
 // Preprocessor definitions shared in all configurations and projects.
 // Silence "Migrate from OpenGL to Metal" warnings.
-// VoltNav map server, given to xcodebuild for a private build. The default is a reserved name that never resolves:
-// without a server the app downloads no map, it never falls back to the servers of Organic Maps.
+// VoltNav map server, the only one the app uses (the same as Android): it never falls back to Organic Maps.
 // $() keeps the two slashes from starting a comment.
-VOLT_MAPS_BASE_URL = https:/$()/maps.invalid/
+VOLT_MAPS_BASE_URL = https:/$()/volt.hexoria.fr/
 GCC_PREPROCESSOR_DEFINITIONS = $(inherited) COREVIDEO_SILENCE_GL_DEPRECATION GLES_SILENCE_DEPRECATION VOLT_MAPS_BASE_URL=\"$(VOLT_MAPS_BASE_URL)\"
 GCC_SYMBOLS_PRIVATE_EXTERN = YES
 // Required to run test binaries on Mac.

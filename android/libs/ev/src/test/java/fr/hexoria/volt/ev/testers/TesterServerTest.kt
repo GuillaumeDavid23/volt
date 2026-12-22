@@ -102,6 +102,7 @@ class TesterServerTest {
         val a = access(client.register("Zoé", "zoe@example.org", phone()))
         assertEquals("Zoé" to "zoe@example.org", a.profile.username to a.profile.email)
         assertFalse(a.profile.tester || a.profile.telemetry)
+        assertEquals(a.profile, UserProfile.decode(a.profile.encode()))
         assertFalse(a.toString().contains(a.key) || a.toString().contains(a.recoveryCode!!))
         assertEquals("taken", ((client.username("zoe") as TesterReply.Ok).value as Map<*, *>)["reason"])
         assertEquals(TesterReply.Refused(409, "taken"), client.register("ZOE", null, phone()))

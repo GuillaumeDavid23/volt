@@ -55,7 +55,7 @@ Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<cod
 | `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil |
 | `POST me/recovery` | oui | | Nouveau `recovery_code` ; l'ancien ne vaut plus rien |
 | `POST me/join` | oui | `code` | Devient testeur |
-| `POST me/telemetry` | oui | | `telemetry_token`. **Appelé seulement après le consentement** |
+| `POST me/telemetry` | oui | | `telemetry_token`. **Appelé seulement après le consentement** ; ni l'inscription ni la synchronisation n'en donnent |
 | `DELETE me/programme` | oui | | Quitte le programme de testeurs (§6) |
 | `DELETE me/telemetry` | oui | | Coupe et efface la télémétrie de tous ses téléphones |
 | `GET me/export` | oui | | Tout ce que le service détient |
@@ -87,7 +87,9 @@ Trois gestes distincts :
 
 Désactiver un niveau de partage n'est aucun des trois : l'envoi s'arrête, ce qui est parti s'efface sous 30 jours ou tout de suite, au choix.
 
-- Dans l'application : Réglages > Confidentialité > « Supprimer mes données ». Sur le web : `/suppression-donnees`, par contact@hexoria.fr.
+- Dans l'application, Réglages > Programme de testeurs : « Supprimer seulement ma télémétrie », « Quitter le programme de testeurs » (seulement avec un pseudo) et « Supprimer mon profil et toutes mes données ». Sans pseudo, la dernière ligne dit « Quitter le test et tout effacer », car c'est ce que fait le serveur. Réglages > Confidentialité > « Supprimer mes données » propose « Tout supprimer » ou « Télémétrie seule ».
+- Un volontaire **sans profil** exerce ses droits depuis l'application : la clé de son téléphone est sa preuve. Par e-mail, rien ne permet de relier une personne à ses mesures ; aucun identifiant n'est affiché, car le recopier ne prouverait rien. Application désinstallée : les mesures partent au bout de 30 jours, l'accès au bout de 365 jours sans usage.
+- Autres voies pour un profil : Sur le web : `/suppression-donnees`, par contact@hexoria.fr.
 - Ces données sont **pseudonymisées, jamais anonymes** : le service des testeurs peut relier un téléphone à un profil.
 - La demande par e-mail doit être vérifiée : répondre depuis l'adresse du profil, ou donner le code de récupération. **Un pseudo seul ne suffit pas**, sinon n'importe qui effacerait le profil d'un autre.
 - Google Play : le profil est un **compte** pour tous. Méthode « Autre », lien de suppression obligatoire. Le CSV et la politique changent avec la première version qui contient le profil, pas avant.

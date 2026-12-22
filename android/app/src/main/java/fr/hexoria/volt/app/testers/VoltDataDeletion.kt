@@ -43,6 +43,11 @@ object VoltDataDeletion {
         MaterialAlertDialogBuilder(activity).setTitle(R.string.volt_delete_data_title).setMessage(message).apply {
             if (case == Case.TESTER || case == Case.TELEMETRY) {
                 setPositiveButton(R.string.volt_delete_data_accept) { _, _ -> erase(activity, case) }
+                if (case == Case.TESTER) {
+                    setNeutralButton(R.string.volt_delete_data_telemetry_only) { _, _ ->
+                        VoltTesters.eraseTelemetry(activity) { finished(activity, it) }
+                    }
+                }
             } else {
                 setPositiveButton(R.string.volt_delete_data_page) { _, _ -> openPage(activity) }
                 setNeutralButton(R.string.volt_delete_data_phone) { _, _ -> openAndroidSettings(activity) }

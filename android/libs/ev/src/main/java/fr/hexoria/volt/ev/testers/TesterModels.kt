@@ -44,8 +44,8 @@ data class TesterProfile(
     }
 }
 
-/** The access of one phone, given once at enrolment. [key] and [telemetryToken] must be stored encrypted. */
-class TesterAccess(val device: String, val key: String, val telemetryToken: String?, val profile: TesterProfile) {
+/** The access of one phone, given once at enrolment; it opens no telemetry. [key] must be stored encrypted. */
+class TesterAccess(val device: String, val key: String, val profile: TesterProfile, val user: UserProfile?) {
     /** Never the secrets, even in a log. */
     override fun toString(): String = "TesterAccess(device=$device)"
 }

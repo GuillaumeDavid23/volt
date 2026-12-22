@@ -89,7 +89,7 @@ class VoltTesterScreenshots {
     }
 
     private fun enrol(a: AppCompatActivity, welcomed: Boolean) {
-        VoltTesters.save(a, TesterAccess("d-1", "k", "t", TesterProfile("Camille", "alpha", emptySet(), MISSIONS)))
+        VoltTesters.save(a, TesterAccess("d-1", "k", TesterProfile("Camille", "alpha", emptySet(), MISSIONS), null))
         TelemetryPrefs(a).setLevels(setOf(ConsentLevel.TECH, ConsentLevel.ENERGY), 1L, erase = false)
         TesterStore(a).welcomed = welcomed
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.content.edit
 import fr.hexoria.volt.ev.testers.ReportMarker
 import fr.hexoria.volt.ev.testers.TesterProfile
+import fr.hexoria.volt.ev.testers.UserProfile
 import java.util.UUID
 
 /**
@@ -26,6 +27,11 @@ class TesterStore(context: Context) {
     var profile: TesterProfile?
         get() = TesterProfile.decode(sp.getString(KEY_PROFILE, null))
         set(v) = sp.edit { putString(KEY_PROFILE, v?.encode()) }
+
+    /** Who the phone belongs to; null before the first answer that says it. */
+    var user: UserProfile?
+        get() = UserProfile.decode(sp.getString(KEY_USER, null))
+        set(v) = sp.edit { putString(KEY_USER, v?.encode()) }
 
     /** The server answered that this access no longer exists. */
     var accessEnded: Boolean
@@ -57,6 +63,7 @@ class TesterStore(context: Context) {
         const val KEY_INSTALL = "install_id"
         const val KEY_DEVICE = "device"
         const val KEY_PROFILE = "profile"
+        const val KEY_USER = "user"
         const val KEY_ENDED = "access_ended"
         const val KEY_WELCOMED = "welcomed"
         const val KEY_SYNC = "last_sync_ms"

@@ -116,7 +116,7 @@ object VoltTripFeedback {
     }
 
     private fun markers(context: Context, sinceMs: Long) =
-        if (VoltTesters.active(context)) TesterStore(context).markers.count { it.timeMs >= sinceMs } else 0
+        if (VoltTesters.tester(context)) TesterStore(context).markers.count { it.timeMs >= sinceMs } else 0
 
     private fun promptState(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).let {
         TripPromptPolicy.State(it.getLong(KEY_ASKED_MS, 0L), it.getInt(KEY_IGNORED, 0))
@@ -167,7 +167,7 @@ object VoltTripFeedback {
         view.findViewById<TextView>(R.id.volt_feedback_trip).text = trip.distanceKm
             ?.let { activity.getString(R.string.volt_feedback_trip_km, minutes, it.roundToInt()) }
             ?: activity.getString(R.string.volt_feedback_trip, minutes)
-        val tester = VoltTesters.active(activity)
+        val tester = VoltTesters.tester(activity)
         val sendToo = view.findViewById<CompoundButton>(R.id.volt_feedback_send).apply { isVisible = tester }
         bindMarkers(activity, view, dialog, trip.startMs)
         var answered = false

@@ -21,7 +21,7 @@ object VoltTesterMarks {
 
     /** The navigation command, for testers only. */
     fun bind(command: View, done: () -> Unit) {
-        command.visibility = if (VoltTesters.active(command.context)) View.VISIBLE else View.GONE
+        command.visibility = if (VoltTesters.tester(command.context)) View.VISIBLE else View.GONE
         command.setOnClickListener {
             mark(it.context)
             done()

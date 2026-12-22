@@ -81,7 +81,7 @@ class VoltTesterFragment : Fragment() {
         bindStart(view)
         bindHome(view)
         page = when {
-            !VoltTesters.enrolled(ctx) -> Page.JOIN
+            !store.accessEnded && !VoltTesters.tester(ctx) -> Page.JOIN
             !store.welcomed || TelemetryPrefs(ctx).levelsOutdated -> Page.SHARE
             else -> Page.HOME
         }
@@ -105,6 +105,12 @@ class VoltTesterFragment : Fragment() {
         Page.entries.forEach { view.findViewById<View>(it.id).isVisible = it == p }
         (view as ScrollView).scrollTo(0, 0)
         when (p) {
+            Page.JOIN -> VoltTesters.active(view.context).let { known ->
+                // The profile already says who it is.
+                view.findViewById<View>(R.id.volt_testers_name_box).isVisible = !known
+                view.findViewById<View>(R.id.volt_testers_email_box).isVisible = !known
+            }
+
             Page.SHARE -> fillShare(view)
 
             Page.HOME -> {
@@ -124,7 +130,7 @@ class VoltTesterFragment : Fragment() {
         val link = a.intent?.data ?: return
         // Read once: going back or rotating does not bring the code again.
         a.intent = Intent(a.intent).setData(null)
-        if (VoltTesters.active(a)) {
+        if (VoltTesters.tester(a)) {
             toast(R.string.volt_testers_already)
             return
         }
@@ -172,7 +178,9 @@ class VoltTesterFragment : Fragment() {
         if (code == null) return
         val app = requireContext().applicationContext
         busy(view, true)
-        VoltTesters.background({ VoltTesters.enroll(app, code, name, email) }) { reply ->
+        VoltTesters.background({
+            if (VoltTesters.active(app)) VoltTesters.join(app, code) else VoltTesters.enroll(app, code, name, email)
+        }) { reply ->
             val v = this.view ?: return@background
             busy(v, false)
             when (reply) {
@@ -313,10 +321,42 @@ class VoltTesterFragment : Fragment() {
             R.string.volt_testers_export,
             R.string.volt_testers_export_text,
         ) { export(it) }
+        row(
+            view.findViewById(R.id.volt_home_erase_telemetry),
+            R.drawable.ic_volt_p2ui_close,
+            R.string.volt_testers_erase_telemetry,
+            R.string.volt_testers_erase_telemetry_summary,
+        ) {
+            confirm(R.string.volt_testers_erase_telemetry, R.string.volt_testers_erase_telemetry_text) { app ->
+                VoltTesters.eraseTelemetry(app) { finished(app, it, R.string.volt_testers_telemetry_erased) }
+            }
+        }
+        row(
+            view.findViewById(R.id.volt_home_quit),
+            R.drawable.ic_volt_p2ui_close,
+            R.string.volt_testers_quit,
+            R.string.volt_testers_quit_summary,
+        ) {
+            confirm(R.string.volt_testers_quit, R.string.volt_testers_quit_text) { app ->
+                VoltTesters.leaveProgramme(app) { left ->
+                    finished(app, left, R.string.volt_testers_left)
+                    if (left) activity?.finish()
+                }
+            }
+        }
+    }
+
+    /** Leaving alone exists only for who has a profile to keep; else the last row says that everything goes. */
+    private fun fillLeaving(view: View, ended: Boolean) {
+        val named = store.user?.username != null
+        view.findViewById<View>(R.id.volt_home_quit).isVisible = named && !ended
+        view.findViewById<View>(R.id.volt_home_erase_telemetry).isVisible = !ended
+        val title = if (named) R.string.volt_testers_delete_profile else R.string.volt_testers_leave
+        val text = if (named) R.string.volt_testers_delete_profile_text else R.string.volt_testers_leave_text
         view.findViewById<View>(R.id.volt_home_leave).run {
-            fillRow(this, R.drawable.ic_volt_p2ui_close, getString(R.string.volt_testers_leave), "")
+            fillRow(this, R.drawable.ic_volt_p2ui_close, getString(title), "")
             findViewById<View>(android.R.id.summary).isVisible = false
-            setOnClickListener { confirmLeave() }
+            setOnClickListener { confirm(title, text) { leave() } }
         }
     }
 
@@ -351,6 +391,7 @@ class VoltTesterFragment : Fragment() {
             getString(R.string.volt_testers_status, BuildConfig.VERSION_NAME, channel, getString(status))
         view.findViewById<View>(R.id.volt_home_ended).isVisible = ended
         fillUpdates(view, profile)
+        fillLeaving(view, ended)
         listOf(R.id.volt_home_report, R.id.volt_home_rows, R.id.volt_home_missions).forEach {
             view.findViewById<View>(it).isVisible = !ended
         }
@@ -527,13 +568,19 @@ class VoltTesterFragment : Fragment() {
         null
     }
 
-    private fun confirmLeave() {
+    private fun confirm(title: Int, text: Int, action: (Context) -> Unit) {
+        val app = requireContext().applicationContext
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.volt_testers_leave)
-            .setMessage(R.string.volt_testers_leave_text)
-            .setPositiveButton(R.string.volt_testers_leave) { _, _ -> leave() }
+            .setTitle(title)
+            .setMessage(text)
+            .setPositiveButton(title) { _, _ -> action(app) }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun finished(app: Context, ok: Boolean, text: Int) {
+        Toast.makeText(app, if (ok) text else R.string.volt_testers_failed, Toast.LENGTH_LONG).show()
+        view?.takeIf { page == Page.HOME }?.let(::fillHome)
     }
 
     private fun leave() {

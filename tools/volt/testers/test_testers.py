@@ -342,6 +342,10 @@ class HttpBase(Base):
 
 
 class Http(HttpBase):
+    def opened(self, e):
+        """The telemetry token, asked for as the app does once a level is chosen."""
+        return self.call("POST", "/api/v1/me/telemetry", {}, self.basic(e))[1]["telemetry_token"]
+
     def test_invitation_to_private_files_and_revocation(self):
         self.store.put_release({"version_code": 200, "name": "5.1", "channel": "alpha", "state": "active",
                                 "file": "VoltNav-200-a-arm64.apk", "size": 9, "sha256": "0" * 64})
@@ -356,10 +360,12 @@ class Http(HttpBase):
         self.assertEqual(200, self.call("GET", "/internal/auth", headers={**maps, **self.basic(e)})[0])
         self.assertEqual(401, self.call("GET", "/internal/auth", headers=maps)[0])
         self.assertIn("Basic", self.headers["WWW-Authenticate"])
+        self.assertFalse(e["telemetry"])  # joining opens nothing
+        token = self.opened(e)
         admin, _ = self.login()
         self.assertEqual(200, self.call("POST", "/admin/api/devices/%s/revoke" % e["device"], {}, admin)[0])
         self.assertEqual(401, self.call("GET", "/internal/auth", headers={**maps, **self.basic(e)})[0])
-        self.assertEqual(401, self.tel_call("GET", "/v1/me", e["telemetry_token"])[0])
+        self.assertEqual(401, self.tel_call("GET", "/v1/me", token)[0])
 
     def test_imported_access_keeps_working(self):
         self.store.import_access("guillaume", "p" * 24, "Guillaume")
@@ -369,18 +375,19 @@ class Http(HttpBase):
     def test_telemetry_away_does_not_block_enrolment(self):
         real, self.link.base = self.link.base, "http://127.0.0.1:9"
         e = self.enroll()
-        self.assertIsNone(e["telemetry_token"])
+        self.assertEqual(503, self.call("POST", "/api/v1/me/telemetry", {}, self.basic(e))[0])
         self.link.base = real
-        s, me = self.call("POST", "/api/v1/me", {"version_code": 201}, self.basic(e))
-        self.assertEqual(200, self.tel_call("GET", "/v1/me", me["telemetry_token"])[0])
-        self.assertNotIn("telemetry_token", self.call("POST", "/api/v1/me", {}, self.basic(e))[1])
+        self.assertEqual(200, self.tel_call("GET", "/v1/me", self.opened(e))[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=self.basic(e))[0])
+        me = self.call("POST", "/api/v1/me", {"version_code": 201}, self.basic(e))[1]
+        self.assertEqual((True, False), (me["tester"], me["telemetry"]))  # a sync does not open it again
 
     def event(self, etype, seq, **f):
         return {"id": "s1:%d" % seq, "sid": "s1", "seq": seq, "t": TEL_STORE.now_ms(), "type": etype, "f": f}
 
     def test_nothing_is_stored_without_a_level_and_withdrawal_applies(self):
         e = self.enroll()
-        tok = e["telemetry_token"]
+        tok = self.opened(e)
         send = lambda *evs: self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": list(evs)})[1]  # noqa: E731
         choose = lambda lv, **k: self.tel_call("POST", "/v1/me/consents", tok, {"levels": lv, "t": T0, "text_version": 2, **k})  # noqa: E731
         crash = self.event("crash", 1, exception="X", stack="s")
@@ -420,8 +427,9 @@ class Http(HttpBase):
 
     def test_erasure_reaches_both_databases(self):
         e = self.enroll()
-        self.tel_call("POST", "/v1/me/consents", e["telemetry_token"], {"levels": ["tech"], "t": T0, "text_version": 2})
-        self.tel_call("POST", "/v1/ingest", e["telemetry_token"], {"schema": 1, "events": [self.event("error", 1)]})
+        tok = self.opened(e)
+        self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["tech"], "t": T0, "text_version": 2})
+        self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [self.event("error", 1)]})
         real, self.link.base = self.link.base, "http://127.0.0.1:9"
         self.assertEqual(503, self.call("DELETE", "/api/v1/me", headers=self.basic(e))[0])
         self.assertEqual(200, self.call("GET", "/api/v1/me", headers=self.basic(e))[0])  # nothing half erased
@@ -479,8 +487,9 @@ class Http(HttpBase):
 
     def test_release_health_reaches_the_back_office(self):
         e = self.enroll()
-        self.tel_call("POST", "/v1/me/consents", e["telemetry_token"], {"levels": ["tech", "nav"], "t": T0, "text_version": 2})
-        self.tel_call("POST", "/v1/ingest", e["telemetry_token"], {"schema": 1, "events": [
+        tok = self.opened(e)
+        self.tel_call("POST", "/v1/me/consents", tok, {"levels": ["tech", "nav"], "t": T0, "text_version": 2})
+        self.tel_call("POST", "/v1/ingest", tok, {"schema": 1, "events": [
             self.event("session_start", 1, version_code=200, app_version="5.1", device_model="S26", android_sdk=36),
             self.event("route_built", 2, outcome="ready", route_ms=900), self.event("search_quality", 3, first_ms=120, results=0),
             self.event("search_quality", 4, first_ms=120, results=6, chosen_rank=1, reworded=True)]})

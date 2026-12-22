@@ -160,8 +160,8 @@ class TesterClient(private val base: String = BASE, private val basic: (String) 
             return TesterAccess(
                 m["device"] as? String ?: return null,
                 m["key"] as? String ?: return null,
-                m["telemetry_token"] as? String,
                 TesterProfile.of(m),
+                UserProfile.of(m),
             )
         }
     }

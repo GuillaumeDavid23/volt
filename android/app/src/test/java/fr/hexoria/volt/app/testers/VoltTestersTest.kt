@@ -12,6 +12,7 @@ import fr.hexoria.volt.ev.testers.TesterAccess
 import fr.hexoria.volt.ev.testers.TesterClient
 import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.TesterReply
+import fr.hexoria.volt.ev.testers.UserProfile
 import fr.hexoria.volt.ev.update.UpdateChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,9 +31,9 @@ class VoltTestersTest {
     private val app: MwmApplication get() = RuntimeEnvironment.getApplication() as MwmApplication
     private val prefs get() = TelemetryPrefs(app)
 
-    private fun enrol(channel: String = "beta") = VoltTesters.save(
+    private fun enrol(channel: String = "beta", user: UserProfile? = null) = VoltTesters.save(
         app,
-        TesterAccess("d-1", "key-1", "token-1", TesterProfile("Paul", channel, setOf(7L), emptyList())),
+        TesterAccess("d-1", "key-1", TesterProfile("Paul", channel, setOf(7L), emptyList()), user),
     )
 
     @Test
@@ -60,6 +61,27 @@ class VoltTestersTest {
         assertEquals(VoltDataDeletion.Case.TESTER, VoltDataDeletion.case(activity))
         TesterStore(app).accessEnded = true
         assertEquals(VoltDataDeletion.Case.ENDED, VoltDataDeletion.case(activity))
+    }
+
+    /** Leaving, erasing the telemetry and deleting the profile are three acts: this one keeps profile and sharing. */
+    @Test
+    fun leavingTheProgrammeKeepsTheProfileAndTheSharing() {
+        val user = UserProfile("u-1", "Zoé", null, tester = true, telemetry = true)
+        enrol(user = user)
+        prefs.setLevels(setOf(ConsentLevel.TECH), 10L, erase = false)
+        assertTrue(VoltTesters.tester(app))
+        VoltTesters.left(app, mapOf("user_id" to "u-1", "username" to "Zoé", "tester" to false, "telemetry" to true))
+        assertFalse(VoltTesters.tester(app))
+        assertTrue(VoltTesters.active(app))
+        assertEquals(user.copy(tester = false), TesterStore(app).user)
+        assertEquals(setOf(ConsentLevel.TECH), prefs.levels)
+    }
+
+    @Test
+    fun joiningAsksForNoTelemetryToken() {
+        prefs.deviceToken = "typed by hand"
+        enrol()
+        assertEquals("", prefs.deviceToken)
     }
 
     @Test

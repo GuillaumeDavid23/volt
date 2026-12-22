@@ -374,6 +374,12 @@
           android:id="@+id/volt_home_export"
           layout="@layout/volt_preference" />
         <include
+          android:id="@+id/volt_home_erase_telemetry"
+          layout="@layout/volt_preference" />
+        <include
+          android:id="@+id/volt_home_quit"
+          layout="@layout/volt_preference" />
+        <include
           android:id="@+id/volt_home_leave"
           layout="@layout/volt_preference" />
       </LinearLayout>

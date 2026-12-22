@@ -1,5 +1,8 @@
 package fr.hexoria.volt.ev.testers
 
+import fr.hexoria.volt.ev.telemetry.Json
+import fr.hexoria.volt.ev.voice.natural.MiniJson
+
 /**
  * What the server says about the user of this phone (docs/volt/IDENTITY.md). The profile, the telemetry and the tester
  * programme are three separate things: none opens another.
@@ -14,7 +17,19 @@ data class UserProfile(
     /** This phone may send measurements. What it sends stays decided by the levels chosen on it. */
     val telemetry: Boolean,
 ) {
+    fun encode(): String = Json.write(
+        mapOf(
+            "user_id" to userId,
+            "username" to username,
+            "email" to email,
+            "tester" to tester,
+            "telemetry" to telemetry,
+        ),
+    )
+
     companion object {
+        fun decode(s: String?): UserProfile? = runCatching { of(MiniJson.parse(s.orEmpty())) }.getOrNull()
+
         /** Null when the answer is not a profile. */
         fun of(value: Any?): UserProfile? {
             val m = value as? Map<*, *> ?: return null

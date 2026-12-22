@@ -92,6 +92,15 @@ Ce téléphone-ci quittera le test dès que l’autre sera inscrit.</string>
   <string name="volt_testers_export">Obtenir mes données</string>
   <string name="volt_testers_export_text">Un fichier avec tout ce que le test a enregistré sur vous</string>
   <string name="volt_testers_export_done">Partager le fichier</string>
+  <string name="volt_testers_erase_telemetry">Supprimer seulement ma télémétrie</string>
+  <string name="volt_testers_erase_telemetry_summary">Les mesures de tous vos téléphones ; le reste est conservé</string>
+  <string name="volt_testers_erase_telemetry_text">Le partage s’arrête et les mesures envoyées par tous vos téléphones sont supprimées du serveur. Votre accès, vos signalements et votre participation au test sont conservés.</string>
+  <string name="volt_testers_telemetry_erased">Vos mesures ont été supprimées et le partage est coupé.</string>
+  <string name="volt_testers_quit">Quitter le programme de testeurs</string>
+  <string name="volt_testers_quit_summary">Votre profil est conservé</string>
+  <string name="volt_testers_quit_text">Vous ne recevrez plus les versions privées ni les missions. Votre profil et les signalements déjà envoyés sont conservés.\n\nVos partages ne s’arrêtent pas avec ce choix : coupez-les dans « Ce que je partage », ou supprimez votre télémétrie.</string>
+  <string name="volt_testers_delete_profile">Supprimer mon profil et toutes mes données</string>
+  <string name="volt_testers_delete_profile_text">Votre profil, votre accès, vos signalements et vos mesures seront supprimés du serveur, pour tous vos téléphones, et votre participation prendra fin. Vos lieux, réglages et cartes restent sur ce téléphone.</string>
   <string name="volt_testers_leave">Quitter le test et tout effacer</string>
   <string name="volt_testers_leave_text">Votre accès, vos signalements et vos données partagées seront supprimés du serveur, pour tous vos téléphones. Vos lieux, réglages et cartes restent sur ce téléphone.</string>
   <string name="volt_testers_left">Vous avez quitté le test. Merci pour votre aide.</string>

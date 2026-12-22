@@ -92,6 +92,15 @@ This phone will leave the test as soon as the other one has joined.</string>
   <string name="volt_testers_export">Get my data</string>
   <string name="volt_testers_export_text">A file with everything the test recorded about you</string>
   <string name="volt_testers_export_done">Share the file</string>
+  <string name="volt_testers_erase_telemetry">Delete my telemetry only</string>
+  <string name="volt_testers_erase_telemetry_summary">The measurements of all your phones; the rest stays</string>
+  <string name="volt_testers_erase_telemetry_text">Sharing stops, and the measurements sent by all your phones are deleted from the server. Your access, your reports and your part in the test stay.</string>
+  <string name="volt_testers_telemetry_erased">Your measurements were deleted and sharing is off.</string>
+  <string name="volt_testers_quit">Leave the tester programme</string>
+  <string name="volt_testers_quit_summary">Your profile stays</string>
+  <string name="volt_testers_quit_text">You will no longer receive private versions or missions. Your profile and the reports you sent stay.\n\nWhat you share does not stop with this: turn it off under “What I share”, or delete your telemetry.</string>
+  <string name="volt_testers_delete_profile">Delete my profile and all my data</string>
+  <string name="volt_testers_delete_profile_text">Your profile, your access, your reports and your measurements will be deleted from the server, for all your phones, and your participation will end. Your places, settings and maps stay on this phone.</string>
   <string name="volt_testers_leave">Leave the test and erase everything</string>
   <string name="volt_testers_leave_text">Your access, your reports and the data you shared will be deleted from the server, for all your phones. Your places, settings and maps stay on this phone.</string>
   <string name="volt_testers_left">You left the test. Thank you for your help.</string>

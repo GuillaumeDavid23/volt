@@ -20,6 +20,7 @@
   <string name="volt_delete_data_tester">Your access, your reports and the measurements you shared will be deleted from Hexoria’s servers, for all your phones, and your participation will end.\n\nBackup copies are erased after 14 days. Your places, settings and maps stay on this phone.</string>
   <string name="volt_delete_data_telemetry">The measurements sent by this phone will be deleted from the test server. Sharing stays as it is set: turn it off too if you no longer want to send anything.</string>
   <string name="volt_delete_data_accept">Delete everything</string>
+  <string name="volt_delete_data_telemetry_only">Telemetry only</string>
   <string name="volt_delete_data_done">Your data was deleted from the servers.</string>
   <string name="volt_delete_data_failed">The server did not confirm the deletion. Nothing changed: try again, or ask on the web page.</string>
   <string name="volt_delete_data_page">Web page</string>

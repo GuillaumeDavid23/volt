@@ -18,6 +18,7 @@
   <string name="volt_delete_data_tester">Votre accès, vos signalements et vos mesures partagées seront supprimés des serveurs d’Hexoria, pour tous vos téléphones, et votre participation prendra fin.\n\nLes copies de secours sont effacées au bout de 14 jours. Vos lieux, réglages et cartes restent sur ce téléphone.</string>
   <string name="volt_delete_data_telemetry">Les mesures envoyées par ce téléphone seront supprimées du serveur de test. Le partage reste réglé comme il est : coupez-le aussi si vous ne voulez plus rien envoyer.</string>
   <string name="volt_delete_data_accept">Tout supprimer</string>
+  <string name="volt_delete_data_telemetry_only">Télémétrie seule</string>
   <string name="volt_delete_data_done">Vos données ont été supprimées des serveurs.</string>
   <string name="volt_delete_data_failed">Le serveur n’a pas confirmé la suppression. Rien n’a été modifié : réessayez, ou faites la demande sur la page web.</string>
   <string name="volt_delete_data_page">Page web</string>

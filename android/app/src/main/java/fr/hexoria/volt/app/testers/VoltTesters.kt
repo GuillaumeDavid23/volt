@@ -24,6 +24,7 @@ import fr.hexoria.volt.ev.testers.TesterClient
 import fr.hexoria.volt.ev.testers.TesterProfile
 import fr.hexoria.volt.ev.testers.TesterReply
 import fr.hexoria.volt.ev.testers.TesterReport
+import fr.hexoria.volt.ev.testers.UserProfile
 import fr.hexoria.volt.ev.update.UpdateChannel
 import java.io.File
 import java.net.HttpURLConnection
@@ -53,11 +54,15 @@ object VoltTesters {
 
     val allowed: Boolean get() = BuildConfig.VOLT_TESTERS_ALLOWED
 
+    /** This phone has an access, as a tester or only as a user with a profile. */
     @JvmStatic
     fun enrolled(context: Context): Boolean = allowed && TesterStore(context).device.isNotEmpty()
 
     /** An enrolled phone whose access still exists. */
     fun active(context: Context): Boolean = enrolled(context) && !TesterStore(context).accessEnded
+
+    /** Takes part in the programme: reports, missions, private versions. */
+    fun tester(context: Context): Boolean = active(context) && TesterStore(context).user?.tester != false
 
     private fun outbox(context: Context) = ReportOutbox(File(context.filesDir, "testers/outbox"))
 
@@ -86,6 +91,10 @@ object VoltTesters {
         return reply
     }
 
+    /** The same invitation, for a phone that already has a profile: nothing else changes. Blocking. */
+    fun join(context: Context, code: String): TesterReply = call(context) { login, key -> join(login, key, code) }
+        .also { reply -> ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.let { keep(context, it) } }
+
     /** Keeps the access, encrypted, with nothing shared yet. */
     internal fun save(context: Context, access: TesterAccess) {
         VoltUpdates.prefs(context).run {
@@ -95,7 +104,7 @@ object VoltTesters {
             lastError = null
         }
         TelemetryPrefs(context).run {
-            access.telemetryToken?.let { deviceToken = it }
+            deviceToken = "" // asked for with the first level chosen, see [openTelemetry]
             // A choice made for another access, or by hand before, is not a choice for this one.
             setLevels(emptySet(), System.currentTimeMillis(), erase = false)
         }
@@ -103,14 +112,17 @@ object VoltTesters {
             device = access.device
             accessEnded = false
         }
-        keep(context, access.profile)
+        keep(context, access.profile, access.user)
     }
 
-    private fun keep(context: Context, profile: TesterProfile) {
+    private fun keep(context: Context, m: Map<*, *>) = keep(context, TesterProfile.of(m), UserProfile.of(m))
+
+    private fun keep(context: Context, profile: TesterProfile, user: UserProfile?) {
         val store = TesterStore(context)
         UpdateChannel.of(profile.channel)?.takeIf { profile.channel != store.profile?.channel }
             ?.let { VoltUpdates.prefs(context).channel = it }
         store.profile = profile
+        store.user = user
         store.lastSyncMs = System.currentTimeMillis()
     }
 
@@ -164,18 +176,66 @@ object VoltTesters {
         val reply = call(context) { login, key -> sync(login, key, BuildConfig.VERSION_CODE) }
         if (reply is TesterReply.Ok) {
             val m = reply.value as? Map<*, *> ?: return false
-            keep(context, TesterProfile.of(m))
-            (m["telemetry_token"] as? String)?.let {
-                TelemetryPrefs(context).deviceToken = it
-                main.post { VoltTelemetryHost.apply() }
-            }
+            keep(context, m)
+            // Erased from another phone of the same user: nothing more leaves this one either.
+            if (m["telemetry"] == false && TelemetryPrefs(context).deviceToken.isNotEmpty()) telemetryErased(context)
         }
         return reply is TesterReply.Ok && flush(context)
     }
 
     private fun flush(context: Context): Boolean {
         val reports = outbox(context).flush { body -> call(context) { login, key -> report(login, key, body) } }
-        return VoltTelemetryHost.sendChoice(context) && reports
+        return openTelemetry(context) && VoltTelemetryHost.sendChoice(context) && reports
+    }
+
+    /** The right to send measurements, asked for only once a level is chosen. Blocking. */
+    private fun openTelemetry(context: Context): Boolean {
+        val prefs = TelemetryPrefs(context)
+        if (prefs.levels.isNullOrEmpty() || prefs.deviceToken.isNotEmpty()) return true
+        val reply = call(context) { login, key -> openTelemetry(login, key) }
+        val token = ((reply as? TesterReply.Ok)?.value as? Map<*, *>)?.get("telemetry_token") as? String
+        token?.let { prefs.deviceToken = it }
+        return token != null
+    }
+
+    private fun telemetryErased(context: Context) {
+        TelemetryPrefs(context).run {
+            setLevels(emptySet(), System.currentTimeMillis(), erase = false)
+            deviceToken = ""
+            resetSalt()
+        }
+        main.post { VoltTelemetryHost.apply() }
+    }
+
+    /** Deletes the measurements of all this user's phones and stops the sharing; the rest stays. See [eraseAll]. */
+    fun eraseTelemetry(context: Context, done: (Boolean) -> Unit) {
+        val app = context.applicationContext
+        background({
+            (call(app) { login, key -> eraseTelemetry(login, key) } is TesterReply.Ok)
+                .also { if (it) telemetryErased(app) }
+        }, done)
+    }
+
+    /**
+     * Leaves the programme and keeps the profile. Only for a user who has a name: for anyone else the server erases
+     * everything, which is what [eraseAll] says it does.
+     */
+    fun leaveProgramme(context: Context, done: (Boolean) -> Unit) {
+        val app = context.applicationContext
+        background({
+            val m = (call(app) { login, key -> leaveProgramme(login, key) } as? TesterReply.Ok)?.value as? Map<*, *>
+            m?.let { left(app, it) }
+            m != null
+        }, done)
+    }
+
+    internal fun left(context: Context, answer: Map<*, *>) {
+        keep(context, answer)
+        outbox(context).clear()
+        TesterStore(context).run {
+            markers = emptyList()
+            answeredMissions = emptySet()
+        }
     }
 
     /**

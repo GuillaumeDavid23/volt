@@ -117,14 +117,11 @@ class Api:
         if d["telemetry_client"]:
             self.telemetry.revoke(d["telemetry_client"])  # asked again: the lost token must not stay valid
             self.store.set_telemetry_client(d["id"], None)
-        made = self.telemetry.create(d["id"])
-        if made:
-            self.store.set_telemetry_client(d["id"], made[0])
         self.store.audit(d["id"], "enrolled" if new else "enrolled_again", d["tester"])
         self.clean_revoked()
-        return {"device": d["id"], "key": key, "telemetry_token": made[1] if made else None, **self.profile(d)}
+        return {"device": d["id"], "key": key, **self.profile(self.store.device(d["id"]))}
 
-    # ---- profiles (docs/volt/IDENTITY.md): none of these opens the telemetry -------------------------------------
+    # ---- profiles (docs/volt/IDENTITY.md): the telemetry is opened by me/telemetry only -------------------------------------
     def username(self, body):
         why = self.store.username_problem(body.get("username"))
         return {"available": why is None, "reason": why}
@@ -188,13 +185,7 @@ class Api:
             if method == "POST":
                 vc = body.get("version_code")
                 st.seen(d, vc if isinstance(vc, int) and not isinstance(vc, bool) and 0 < vc < 2 ** 31 else None)
-                fresh = st.device(d["id"])
-                if fresh["telemetry_client"] is None and fresh["tester_ms"]:  # telemetry away when the phone enrolled
-                    made = self.telemetry.create(d["id"])
-                    if made:
-                        st.set_telemetry_client(d["id"], made[0])
-                        return {**self.profile(fresh), "telemetry_token": made[1]}
-                return self.profile(fresh)
+                return self.profile(st.device(d["id"]))
             if method == "DELETE":
                 return self.erase(d["tester"], d["id"])
         if method == "POST" and parts == ["me", "profile"]:

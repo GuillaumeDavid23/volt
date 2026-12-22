@@ -51,7 +51,7 @@ internal object VoltFuelPlan {
         if (wanted == key) return shown
         key = wanted
         shown = null
-        search(context, vehicle, prices, summary[1]) { found ->
+        search(context, vehicle, prices, summary) { found ->
             if (key == wanted) {
                 shown = Shown(found, prices)
                 onReady()
@@ -64,7 +64,7 @@ internal object VoltFuelPlan {
         context: Context,
         vehicle: GarageVehicle,
         prices: FuelPrices,
-        driveS: Double,
+        summary: List<Double>,
         onFound: (RefuelPlanner.Plan) -> Unit,
     ) {
         val corridor = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return
@@ -76,7 +76,8 @@ internal object VoltFuelPlan {
         val picked = chosen
         worker.execute {
             runCatching {
-                VoltFuelSearch(corridor, 0.0, prices, request, driveS / corridor.lengthKm).checked(
+                val pace = summary[1] / corridor.lengthKm
+                VoltFuelSearch(corridor, 0.0, prices, request, pace, VoltFuelStops.tolledKm(summary)).checked(
                     pick = { RefuelPlanner.plan(it, request, corridor.lengthKm, tank, picked) },
                     idsOf = { plan -> plan.stops.map { it.choice.stop.id }.toSet() },
                 )

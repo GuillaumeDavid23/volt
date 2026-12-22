@@ -38,6 +38,7 @@ object VoltEnRouteFuel {
         val now: FuelNow,
         val request: RefuelAdvisor.Request,
         val secondsPerKm: Double,
+        val tolledKm: Double?,
     )
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -118,6 +119,7 @@ object VoltEnRouteFuel {
             FuelNow(nowMs, remainingKm, rangeKm, use.refuelWithinKm),
             VoltFuelStops.request(context, vehicle, use, watch.need),
             info.totalTimeInSeconds / remainingKm,
+            VoltFuelStops.tolledKm(Framework.nativeGetRouteSummary()?.toList()),
         )
     }
 
@@ -213,6 +215,7 @@ object VoltEnRouteFuel {
                     prices,
                     request,
                     job.secondsPerKm,
+                    job.tolledKm,
                 )
                 from.checked(
                     pick = { all ->

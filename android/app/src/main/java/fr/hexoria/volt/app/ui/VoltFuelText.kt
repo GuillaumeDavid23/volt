@@ -61,12 +61,13 @@ object VoltFuelText {
         val km = ctx.getString(R.string.volt_nav_next_km, stop.kmAhead.roundToInt().coerceAtLeast(1))
         val facts = listOfNotNull(
             price(ctx, choice),
-            ctx.getString(R.string.volt_fuel_detour, VoltNavTrip.duration(ctx, stop.detourS.roundToLong())),
+            detour(ctx, stop),
             saving(ctx, choice),
         )
         val doubts = listOfNotNull(
             ctx.getString(R.string.volt_trip_access_to_confirm).takeIf { stop.accessToConfirm },
             ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { stop.open == null },
+            ctx.getString(R.string.volt_fuel_toll_unknown).takeIf { stop.tollUnknown },
         )
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, stop), km)
         return listOf(place, facts.joinToString(" · "), doubts.joinToString(" · "))
@@ -77,7 +78,22 @@ object VoltFuelText {
     fun advised(ctx: Context, choice: RefuelChoice): String {
         val km = ctx.getString(R.string.volt_nav_next_km, choice.stop.kmAhead.roundToInt().coerceAtLeast(1))
         val place = ctx.getString(R.string.volt_fuel_station_in, station(ctx, choice.stop), km)
-        return listOfNotNull(ctx.getString(R.string.volt_fuel_advised, place), saving(ctx, choice)).joinToString(" · ")
+        return listOfNotNull(
+            ctx.getString(R.string.volt_fuel_advised, place),
+            saving(ctx, choice),
+            ctx.getString(R.string.volt_fuel_hours_unknown).takeIf { choice.stop.open == null },
+        ).joinToString(" · ")
+    }
+
+    /** « détour 4 min, 3 km »: under a kilometre only the time is worth reading. */
+    private fun detour(ctx: Context, stop: FuelStop): String {
+        val time = VoltNavTrip.duration(ctx, stop.detourS.roundToLong())
+        val km = stop.detourKm.roundToInt()
+        return if (km < 1) {
+            ctx.getString(R.string.volt_fuel_detour, time)
+        } else {
+            ctx.getString(R.string.volt_fuel_detour_km, time, km)
+        }
     }
 
     /** With the day the station declared it; an old price is shown as such, an unknown one is said. */
@@ -98,7 +114,7 @@ object VoltFuelText {
         )
     }
 
-    /** Only a saving worth a word, in whole euros, for the litres it was counted on. */
+    /** Only a saving worth a word, in whole euros, the fuel of the detour paid, for the litres it was counted on. */
     private fun saving(ctx: Context, choice: RefuelChoice): String? =
         choice.netSavingEur?.takeIf { it >= SHOWN_SAVING_EUR }?.let {
             ctx.getString(R.string.volt_fuel_saving, it.roundToInt(), choice.liters.roundToInt())

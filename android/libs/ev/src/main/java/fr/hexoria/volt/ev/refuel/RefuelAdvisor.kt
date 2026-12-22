@@ -20,6 +20,8 @@ data class PumpPrice(val eurPerLiter: Double, val atS: Long, val fresh: Boolean 
  * @param oldPrices declared too long ago to be compared: shown with their date only.
  * @param open at the time the car gets there; null when its hours are unknown.
  * @param brand probable only: a preference may follow it, no promise may.
+ * @param tollUnknown reaching it means leaving a tolled motorway and coming back: that toll may differ and VoltNav has
+ * no price for it. Said to the driver, never counted as free.
  */
 data class FuelStop(
     val id: String,
@@ -35,6 +37,7 @@ data class FuelStop(
     val lat: Double = 0.0,
     val lon: Double = 0.0,
     val accessToConfirm: Boolean = false,
+    val tollUnknown: Boolean = false,
 )
 
 /** What the driver prefers; all of it gives way when the tank may run dry. */
@@ -63,8 +66,8 @@ enum class RefuelRank {
 /**
  * @param price null when unknown.
  * @param netSavingEur money really kept against the shortest detour with a known price: the difference on [liters],
- * less the fuel of the longer detour. Time is not in it, [extraS] says it. Negative when this stop costs more; null
- * when either price is unknown.
+ * less the fuel of the longer detour. Time is not in it, [extraS] says it, nor a toll when [FuelStop.tollUnknown].
+ * Negative when this stop costs more; null when either price is unknown.
  * @param extraS time this stop takes over that same station.
  */
 data class RefuelChoice(
@@ -87,8 +90,8 @@ object RefuelAdvisor {
     /** Under this a cheaper station is not worth leaving the road for longer. */
     const val MIN_SAVING_EUR = 1.0
 
-    /** A price two days old or more may have moved: the saving must be larger. VoltNav's choice. */
-    const val MIN_SAVING_OLDER_EUR = 2.0
+    /** A price two days old may have moved, a toll may come on top: the saving must be larger. VoltNav's choice. */
+    const val MIN_SAVING_UNSURE_EUR = 2.0
 
     /** What a station of a preferred brand is worth to the driver, in the ranking only, never in the saving shown. */
     private const val BRAND_EUR = 1.5
@@ -149,7 +152,8 @@ object RefuelAdvisor {
         val easiest = priced?.takeIf { it.stop.detourS - all.first().stop.detourS <= SAME_DETOUR_S } ?: all.first()
         val sorted = all.sortedBy { total(it, r) }
         val best = sorted.first()
-        val floor = if (best.price?.fresh == true) MIN_SAVING_EUR else MIN_SAVING_OLDER_EUR
+        val sure = best.price?.fresh == true && (!best.stop.tollUnknown || easiest.stop.tollUnknown)
+        val floor = if (sure) MIN_SAVING_EUR else MIN_SAVING_UNSURE_EUR
         // The easiest stop has no usable price: nothing shows that another is cheaper.
         val better = easiest.price != null && best.price != null && total(easiest, r) - total(best, r) >= floor
         return if (better) sorted else listOf(easiest) + (sorted - easiest)

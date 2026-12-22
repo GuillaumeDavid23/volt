@@ -162,6 +162,8 @@ Une position ne part qu'avec « Traces détaillées ». Ne sont jamais envoyés 
 
 **Pseudonymisation.** Les mesures sont rattachées à un identifiant de téléphone, pas à votre nom. Si vous avez un profil, Hexoria peut relier ces mesures à votre pseudo : elles sont **pseudonymisées, pas anonymes**. <mark data-validate>Une fiche par pseudo dans le tableau de bord d'Hexoria (trajets 30 jours, sans carte ni position ni adresse, chaque consultation journalisée) ne sera ouverte qu'avec un nouveau texte de consentement : à décrire ici à ce moment-là.</mark>
 
+**Rien ne part sans votre choix.** Créer un profil ou rejoindre le programme n'ouvre aucun droit d'envoi : le téléphone ne le demande qu'au moment où vous choisissez un premier type de mesures.
+
 **Arrêter.** Vous pouvez à tout moment décocher un type, ou tout arrêter, depuis l'application. Vous choisissez alors : arrêter seulement (ce qui est déjà parti est effacé sous 30 jours) ou arrêter et effacer tout de suite. VoltNav fonctionne exactement de la même façon ensuite.
 
 <mark data-validate>État : code écrit et testé, serveur non déployé, rien essayé sur un téléphone (22/12). Section à publier seulement une fois vérifiée.</mark>
@@ -211,9 +213,9 @@ Pour ce qu'Hexoria détient, trois gestes distincts, depuis l'application ou san
 | **Quitter le programme de testeurs** | Votre rôle de testeur et vos réponses aux missions | Votre profil, vos mesures choisies, vos signalements. Sans profil : tout est effacé |
 | **Supprimer le compte** | Profil, pseudo, e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) |
 
-Dans l'application : Réglages, Confidentialité, « Supprimer mes données ». <mark data-validate>Chemins des deux autres gestes à confirmer dans l'application.</mark> Sans l'application : la page [Supprimer vos données](/suppression-donnees).
+Dans l'application : Réglages › Programme de testeurs (« Supprimer seulement ma télémétrie », « Quitter le programme de testeurs », « Supprimer mon profil et toutes mes données »), ou Réglages › Confidentialité › « Supprimer mes données ». <mark data-validate>Écrans pas encore essayés sur un téléphone.</mark> Sans l'application : la page [Supprimer vos données](/suppression-donnees).
 
-Pour toute demande à Hexoria, y compris l'accès à vos données ou leur suppression : contact@hexoria.fr, ou par courrier à l'adresse de la section 1. Une demande par e-mail doit venir de l'adresse enregistrée dans le profil, ou donner le code de récupération : **un pseudo seul ne suffit pas**, sinon n'importe qui pourrait effacer le profil d'un autre. Une réponse vous est donnée dans un délai d'un mois.
+Pour toute demande à Hexoria, y compris l'accès à vos données ou leur suppression : contact@hexoria.fr, ou par courrier à l'adresse de la section 1. Une demande par e-mail doit venir de l'adresse enregistrée dans le profil, ou donner le code de récupération : **un pseudo seul ne suffit pas**, sinon n'importe qui pourrait effacer le profil d'un autre. Sans profil, la preuve est la clé gardée dans votre téléphone : la suppression se fait depuis l'application ; après une désinstallation, les mesures s'effacent à 30 jours et l'accès à 365 jours sans usage. Une réponse vous est donnée dans un délai d'un mois.
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez adresser une réclamation à la CNIL : [www.cnil.fr/plaintes](https://www.cnil.fr/fr/plaintes).
 

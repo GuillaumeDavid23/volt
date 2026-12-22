@@ -16,9 +16,13 @@ status: brouillon
 
 | Geste | Ce qui est effacé | Ce qui reste | Dans l'application |
 |---|---|---|---|
-| **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements | <mark data-validate>Chemin à confirmer</mark> |
-| **Quitter le programme de testeurs** | Votre rôle de testeur, vos réponses aux missions | Votre profil, vos mesures choisies, vos signalements. Sans profil, tout est effacé | Réglages › Programme de testeurs › « Quitter le test et tout effacer » <mark data-validate>(aujourd'hui, ce bouton efface tout : à aligner)</mark> |
-| **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) | Réglages › Confidentialité › « Supprimer mes données » |
+| **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements | Réglages › Programme de testeurs › « Supprimer seulement ma télémétrie », ou Réglages › Confidentialité › « Supprimer mes données » › « Télémétrie seule » |
+| **Quitter le programme de testeurs** | Votre rôle de testeur, vos réponses aux missions | Votre profil, vos signalements envoyés, les partages que vous avez choisis | Réglages › Programme de testeurs › « Quitter le programme de testeurs » (avec un profil seulement) |
+| **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) | Réglages › Programme de testeurs › « Supprimer mon profil et toutes mes données », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
+
+Sans profil, il n'y a qu'un geste : « Quitter le test et tout effacer », qui efface tout ce que le serveur détient pour ce téléphone.
+
+<mark data-validate>Écrans écrits et testés sur ordinateur, pas encore essayés sur un téléphone (22/12).</mark>
 
 Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, réglages, véhicules et cartes restent sur votre téléphone.
 
@@ -35,7 +39,7 @@ Indiquez le geste voulu (supprimer la télémétrie, quitter le programme, suppr
 
 **Un pseudo seul ne suffit pas** : sinon n'importe qui pourrait faire effacer le profil d'un autre. Ne joignez aucune pièce d'identité.
 
-Si vous partagiez des mesures sans profil, indiquez-le : Hexoria vous dira comment retrouver l'identifiant de votre téléphone. <mark data-validate>Procédure à confirmer avec le service des testeurs.</mark>
+**Si vous partagez des mesures sans profil**, la seule preuve que l'accès est le vôtre est la clé gardée dans votre téléphone : supprimez vos données depuis l'application. Par e-mail, Hexoria ne peut pas relier une personne à ces mesures, qui ne portent aucun nom. Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone 365 jours après sa dernière utilisation.
 
 Vous recevez une confirmation quand la suppression est faite.
 

@@ -36,10 +36,10 @@ Statuts : `prévu` (décidé, pas codé), `codé` (dans une branche, avec des te
 
 | Action | Chemin dans l'app | Effet serveur | Hors app | Statut |
 |---|---|---|---|---|
-| Supprimer la télémétrie | **pas d'écran** | DELETE me/telemetry | contact@hexoria.fr | serveur codé |
+| Supprimer la télémétrie | Programme de testeurs > « Supprimer seulement ma télémétrie » ; Confidentialité > « Télémétrie seule » | DELETE me/telemetry | contact@hexoria.fr (profil) | codé app + serveur, non essayé sur téléphone |
 | Arrêter un niveau (pas une suppression) | Programme de testeurs | arrêt ; effacement sous 30 j ou immédiat | — | codé |
-| Quitter le programme de testeurs | **pas d'écran distinct** (« Quitter le test et tout effacer » efface tout) | DELETE me/programme : rôle et missions seulement | contact@hexoria.fr | serveur codé ; app à aligner |
-| Supprimer le compte (profil) | Réglages > Confidentialité > « Supprimer mes données » | DELETE me | contact@hexoria.fr + e-mail du profil ou code de récupération (pseudo seul refusé) | serveur codé ; app écrite, non essayée |
+| Quitter le programme de testeurs | Programme de testeurs > « Quitter le programme de testeurs » (avec pseudo) ; sans pseudo « Quitter le test et tout effacer » = tout | DELETE me/programme | contact@hexoria.fr (profil) | codé app + serveur, non essayé sur téléphone |
+| Supprimer le compte (profil) | Programme de testeurs > « Supprimer mon profil et toutes mes données » ; Confidentialité > « Tout supprimer » | DELETE me | contact@hexoria.fr + e-mail du profil ou code de récupération (pseudo seul refusé) | codé app + serveur, non essayé sur téléphone |
 
 ## 4. Conservation et purge effective
 
@@ -71,3 +71,5 @@ Déjà décidé : les cartes se téléchargent sans compte, sans invitation et s
 - La clause de suspension d'un profil dans les CGU (§2 bis).
 - Le service d'identification par immatriculation, s'il y en a un (partage à déclarer).
 - La fiche par pseudo dans le tableau de bord : elle demande un nouveau texte de consentement avant d'ouvrir.
+- Volontaire sans profil : suppression depuis l'app seulement (clé du téléphone) ; par e-mail impossible à relier ; mesures 30 j, accès 365 j sans usage (IDENTITY §6).
+- S'inscrire ou rejoindre n'ouvre aucun droit d'envoi : demandé au premier niveau choisi.

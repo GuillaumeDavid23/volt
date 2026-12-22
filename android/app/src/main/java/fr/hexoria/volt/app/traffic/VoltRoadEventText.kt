@@ -16,7 +16,6 @@ class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words 
         listOf(label(context, ahead.event), RoadEventRules.roadName(ahead.event.road))
             .filter { it.isNotEmpty() }.joinToString(" · ")
 
-    /** The file does not say which carriageway an event is on, so the direction is always said to be unchecked. */
     override fun state(ahead: RoadEventAhead): String {
         val km = NumberFormat.getIntegerInstance(context.resources.configuration.locales[0])
             .format((ahead.aheadM / METRES_PER_KM).coerceAtLeast(1.0))
@@ -31,7 +30,12 @@ class VoltRoadEventText(private val context: Context) : VoltCarRoadEvents.Words 
                 context.getString(R.string.volt_a6_event_unconfirmed)
         }
         val distance = context.getString(R.string.volt_a6_event_distance, km)
-        return listOf(distance, sure, context.getString(R.string.volt_a6_event_direction)).joinToString(" · ")
+        val direction = when (ahead.sameWay) {
+            true -> null
+            false -> context.getString(R.string.volt_a6_event_other_way)
+            null -> context.getString(R.string.volt_a6_event_direction)
+        }
+        return listOfNotNull(distance, sure, direction).joinToString(" · ")
     }
 
     override fun attribution(ahead: RoadEventAhead): String =

@@ -7,7 +7,8 @@ tags: [reroute]
     id: nav_bottom_frame
 - takeScreenshot: navigation-after-detour
 - back
-- tapOn: ^Stop navigation$
+# Dialog "Stop navigation?": End stops, Stop and keep the destination keeps it.
+- tapOn: ^End$
 - extendedWaitUntil:
     notVisible:
       id: nav_bottom_frame

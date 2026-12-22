@@ -21,7 +21,8 @@ appId: fr.hexoria.volt.debug
               id: nav_bottom_frame
           commands:
             - back
-            - tapOn: ^Stop navigation$
+            # Dialog "Stop navigation?": End stops, Stop and keep the destination keeps it.
+            - tapOn: ^End$
       - tapOn:
           id: back
           optional: true

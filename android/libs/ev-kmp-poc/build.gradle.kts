@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 // Android keeps building libs/ev as before; this build is never part of the app.
 plugins {
     kotlin("multiplatform") version "2.5.0"
+    kotlin("jvm") version "2.5.0" apply false
 }
 
 // Files that need more of the JDK than src/commonMain/kotlin/jvm provides (files, gzip, XML, signatures, time
@@ -25,6 +26,7 @@ kotlin {
     compilerOptions {
         // The shims stand in for names that the JVM imports by default (System, Math, String.format).
         freeCompilerArgs.addAll("-Xallow-kotlin-package", "-Xexpect-actual-classes")
+        optIn.add("kotlin.experimental.ExperimentalNativeApi") // assert() in the shared tests
     }
 
     sourceSets {
@@ -33,7 +35,7 @@ kotlin {
             kotlin.exclude(jvmOnly)
         }
         commonTest {
-            kotlin.srcDir("../ev/src/test/java")
+            kotlin.srcDirs("../ev/src/test/java", "trace")
             kotlin.exclude(jvmOnlyTests)
             dependencies { implementation(kotlin("test")) }
         }

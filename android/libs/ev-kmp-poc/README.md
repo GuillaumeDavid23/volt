@@ -1,17 +1,17 @@
-# ev-kmp-poc : preuve de concept Kotlin Multiplatform
+# ev-kmp-poc : libs/ev compilé pour l'iPhone
 
-Compile des algorithmes **existants** de `android/libs/ev`, sans les copier ni les modifier, pour la JVM (Android) et pour iOS. Contexte, résultats et étapes suivantes : `docs/volt/KMP.md`.
+Compile les sources **et les tests** de `android/libs/ev`, en place et sans copie, avec Kotlin/Native. Contexte et décision : `docs/volt/IOS.md`, `docs/volt/KMP.md`.
 
-- Build Gradle **autonome** : pas inclus dans `android/settings.gradle`, donc sans effet sur l'app, l'APK ni la CI.
-- Sources : `ChargingCurve.kt`, `EnergyConsumptionEstimator.kt`, `VehicleProfile.kt`, lues dans `../ev/src/main/java` (liste `sharedFiles` de `build.gradle.kts`).
-- Cibles : `jvm`, `iosArm64` (iPhone), `iosSimulatorArm64` (simulateur sur Mac Apple Silicon). Framework iOS : `VoltEvCore`.
-- Tests : `src/commonTest` (kotlin.test), exécutés sur chaque cible.
+- Build Gradle **autonome** : pas inclus dans `android/settings.gradle`, sans effet sur l'app Android ni sa CI.
+- `src/commonMain/kotlin/jvm` : équivalents des quelques noms Java que `libs/ev` utilise (`System`, `Math`, `String.format`, `Locale`, SHA-256…).
+- `jvm-only.txt`, `jvm-only-tests.txt` : fichiers pas encore partagés. À raccourcir, jamais à allonger avec une règle du modèle.
+- `trace/` + `jvm/` : mêmes entrées sur la JVM et en natif, comparées par `tools/volt/compare_model_traces.py`.
 
 ```bash
 cd android/libs/ev-kmp-poc
-../../gradlew -p . compileKotlinJvm compileKotlinIosArm64 compileKotlinIosSimulatorArm64 jvmTest
-# Sur un Mac avec Xcode seulement :
-../../gradlew -p . linkDebugFrameworkIosSimulatorArm64 iosSimulatorArm64Test
+../../gradlew -p . :linuxX64Test                 # Linux : tests partagés
+../../gradlew -p . :iosSimulatorArm64Test        # Mac : les mêmes dans le simulateur iOS
+../../gradlew -q -p . :jvm:run > /tmp/jvm.txt    # référence Android
+python3 ../../../tools/volt/compare_model_traces.py /tmp/jvm.txt \
+  build/test-results/linuxX64Test/TEST-linuxX64Test.fr.hexoria.volt.ev.PrintModelTrace.xml
 ```
-
-Sur Linux (cloud, CI ubuntu), les bibliothèques iOS (klib) se compilent. L'édition de liens du framework et les tests sur le simulateur iOS demandent macOS et Xcode : Gradle les saute.

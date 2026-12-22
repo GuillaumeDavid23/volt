@@ -9,12 +9,13 @@ on:
       - .github/workflows/volt-ios.yaml
       - .gitmodules
       - 3party/**
-      - android/libs/ev/src/main/**
+      - android/libs/ev/src/**
       - android/libs/ev-kmp-poc/**
       - data/**
       - iphone/**
       - libs/**
       - xcode/**
+      - tools/volt/compare_model_traces.py
       - tools/volt/xcode_sources_check.py
       - '!**/*.md'
       - '!data/borders/**'
@@ -140,18 +141,30 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # The shared Kotlin (energy model) linked as an iOS framework, same tests on the JVM and in the iOS simulator.
+  # libs/ev (energy model, charging planner, OBD2 decoding) compiled for iOS from the sources Android uses, with the
+  # tests of Android run in the iOS simulator, then the same inputs compared between the JVM and iOS.
   shared-kotlin:
-    name: Shared Kotlin (JVM and iOS simulator)
+    name: Shared Kotlin (Android JVM and iOS simulator)
     needs: sources
     runs-on: xcode-27
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android/libs/ev-kmp-poc
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-      - name: Link the framework and run the tests on both platforms
-        working-directory: android/libs/ev-kmp-poc
-        run: ../../gradlew -p . --no-daemon jvmTest linkDebugFrameworkIosSimulatorArm64 linkReleaseFrameworkIosArm64 iosSimulatorArm64Test
+      - name: Run the shared tests in the iOS simulator
+        run: ../../gradlew -p . :iosSimulatorArm64Test
+      - name: Compare the results of Android and iOS on the same inputs
+        shell: bash
+        run: |
+          ../../gradlew -q -p . :jvm:run > "$RUNNER_TEMP/jvm.txt"
+          python3 ../../../tools/volt/compare_model_traces.py "$RUNNER_TEMP/jvm.txt" \
+            build/test-results/iosSimulatorArm64Test/TEST-iosSimulatorArm64Test.fr.hexoria.volt.ev.PrintModelTrace.xml \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Link the framework for the iPhone
+        run: ../../gradlew -p . :linkReleaseFrameworkIosArm64

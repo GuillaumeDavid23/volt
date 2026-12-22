@@ -14,6 +14,8 @@
   android:visibility="gone"
   tools:visibility="visible">
 
+  <include layout="@layout/volt_question_card" />
+
   <!-- Charges and their time, with « Compare · 3 » when the router offers other routes. -->
   <fr.hexoria.volt.app.ui.VoltAdaptiveRow
     android:layout_width="match_parent"

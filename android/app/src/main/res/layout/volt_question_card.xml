@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Volt (Alpha 6): one question at a time to the driver, filled by VoltQuestionCard, while guiding or planning. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/volt_nav_question"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:layout_marginStart="@dimen/volt_space_l"
+  android:layout_marginEnd="@dimen/volt_space_l"
+  android:layout_marginBottom="@dimen/volt_space_m"
+  android:background="@drawable/bg_volt_notice_warning"
+  android:orientation="vertical"
+  android:paddingStart="@dimen/volt_space_l"
+  android:paddingTop="@dimen/volt_space_s"
+  android:paddingEnd="@dimen/volt_space_s"
+  android:visibility="gone"
+  tools:visibility="visible">
+
+  <TextView
+    android:id="@+id/volt_nav_question_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxLines="2"
+    android:ellipsize="end"
+    android:textAppearance="@style/Volt.TextAppearance.Battery"
+    android:accessibilityLiveRegion="polite"
+    tools:text="Charge advised · 12 % at arrival" />
+
+  <TextView
+    android:id="@+id/volt_nav_question_detail"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:maxLines="3"
+    android:ellipsize="end"
+    android:textAppearance="@style/Volt.TextAppearance.Label"
+    tools:text="Charger in 8 km · 3 min detour · 9 min charge · 24 % at arrival" />
+
+  <fr.hexoria.volt.app.ui.VoltFlowRow
+    android:id="@+id/volt_nav_question_buttons"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content" />
+</LinearLayout>

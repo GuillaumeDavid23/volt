@@ -25,6 +25,11 @@ import androidx.work.WorkerParameters
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
 import app.organicmaps.sdk.downloader.MapManager
+import fr.hexoria.volt.app.testers.SecretBox
+import fr.hexoria.volt.app.testers.TesterStore
+import fr.hexoria.volt.app.testers.VoltTesters
+import fr.hexoria.volt.ev.telemetry.TelemetryTypes
+import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import fr.hexoria.volt.ev.update.ApkFacts
 import fr.hexoria.volt.ev.update.ApkProblem
 import fr.hexoria.volt.ev.update.DownloadedApkCheck
@@ -113,6 +118,8 @@ object VoltUpdates {
 
     /** Downloads the channel manifests and decides. Network thread only. */
     fun check(context: Context): UpdateDecision {
+        // First what the server holds back for this phone: a suspended version is not offered.
+        VoltTesters.sync(context)
         val p = prefs(context)
         val app = InstalledApp(
             context.packageName,
@@ -134,7 +141,7 @@ object VoltUpdates {
             }
         }
         val checker = UpdateCheck(UpdateKeys.production())
-        val decision = checker.decide(app, manifests, p.sequences(), System.currentTimeMillis())
+        val decision = checker.decide(app, manifests, p.sequences(), System.currentTimeMillis(), held(context))
         checker.accepted.forEach { (channel, m) -> p.setSequence(channel, m.sequence) }
         p.lastCheckMs = System.currentTimeMillis()
         when (decision) {
@@ -152,6 +159,9 @@ object VoltUpdates {
         }
         return decision
     }
+
+    private fun held(context: Context): Set<Long> =
+        if (VoltTesters.enrolled(context)) TesterStore(context).profile?.held.orEmpty() else emptySet()
 
     /** Downloads [release] into the private files with resume, then checks it. Returns the file or null. */
     fun download(context: Context, release: UpdateRelease, stopped: () -> Boolean): File? {
@@ -291,9 +301,15 @@ object VoltUpdates {
     class DownloadWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
         override fun doWork(): Result {
             val release = prefs(applicationContext).offered() ?: return Result.success()
-            val file =
-                download(applicationContext, release) { isStopped }
-                    ?: return if (isStopped) Result.retry() else Result.failure()
+            val file = download(applicationContext, release) { isStopped }
+            if (file == null) {
+                if (isStopped) return Result.retry()
+                VoltTelemetry.emit(
+                    TelemetryTypes.DOWNLOAD_ERROR,
+                    mapOf("kind" to "update", "reason" to prefs(applicationContext).lastError),
+                )
+                return Result.failure()
+            }
             notify(applicationContext, release, ready = file.isFile)
             return Result.success()
         }
@@ -315,8 +331,8 @@ class UpdatePrefs(private val sp: SharedPreferences) {
         get() = sp.getString(KEY_LOGIN, "").orEmpty()
         set(v) = sp.edit().putString(KEY_LOGIN, v.trim()).apply()
     var password: String
-        get() = sp.getString(KEY_PASSWORD, "").orEmpty()
-        set(v) = sp.edit().putString(KEY_PASSWORD, v).apply()
+        get() = SecretBox.read(sp, KEY_PASSWORD)
+        set(v) = SecretBox.write(sp, KEY_PASSWORD, v)
     var lastCheckMs: Long
         get() = sp.getLong(KEY_LAST_CHECK, 0)
         set(v) = sp.edit().putLong(KEY_LAST_CHECK, v).apply()

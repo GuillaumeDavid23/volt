@@ -11,6 +11,10 @@ class ManualVehicleDataProvider(private val clock: () -> Long = System::currentT
     @Volatile
     private var drivingBudgetMs: Long? = null
 
+    /** Battery health the driver gave for this vehicle, %: carried by every typed level, null when unknown. */
+    @Volatile
+    var healthPercent: Double? = null
+
     override fun start() {
         publish(if (lastBattery != null) ConnectionState.CONNECTED else ConnectionState.DISCONNECTED)
     }
@@ -61,6 +65,8 @@ class ManualVehicleDataProvider(private val clock: () -> Long = System::currentT
         source = TelemetrySource.MANUAL,
         validUntilMs = validUntil,
         trust = DataTrust.TYPED_BY_DRIVER,
+        sohPercent = healthPercent,
+        sohGiven = healthPercent != null,
     )
 
     companion object {

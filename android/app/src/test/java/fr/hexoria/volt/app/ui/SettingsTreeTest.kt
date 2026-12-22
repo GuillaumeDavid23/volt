@@ -138,7 +138,8 @@ class SettingsTreeTest {
             "volt_cat_navigation" to listOf("volt_nav_voice", "volt_nav_alerts", "volt_avoid_areas"),
             "volt_cat_charging" to listOf("volt_energy_prices", "volt_charging"),
             "volt_cat_display" to listOf("volt_nearby_maps", "volt_places", "volt_manage_maps", "volt_nav_appearance"),
-            "volt_cat_privacy" to listOf("volt_privacy_policy", "volt_weather_online", "volt_test_telemetry"),
+            "volt_cat_privacy" to
+                listOf("volt_privacy_policy", "volt_delete_my_data", "volt_weather_online", "volt_test_telemetry"),
             "volt_cat_about" to listOf("volt_about", "volt_crash_reports"),
         ).forEach { (screenKey, keys) ->
             val screen = tree.findPreference<PreferenceScreen>(screenKey)!!

@@ -22,6 +22,8 @@ import fr.hexoria.volt.ev.packs.DataPackManifest
 import fr.hexoria.volt.ev.packs.DataPackPlan
 import fr.hexoria.volt.ev.packs.Ed25519
 import fr.hexoria.volt.ev.packs.InstalledDataPack
+import fr.hexoria.volt.ev.telemetry.TelemetryTypes
+import fr.hexoria.volt.ev.telemetry.VoltTelemetry
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -183,6 +185,12 @@ object VoltDataManager {
         } catch (e: Throwable) {
             // Network, bad manifest, full disk: the run must end and the screen must know; installed packs stay.
             Log.w(TAG, "Data packs: ${e.message}", e)
+            if (!cancelled) {
+                VoltTelemetry.emit(
+                    TelemetryTypes.DOWNLOAD_ERROR,
+                    mapOf("kind" to if (download) "pack" else "catalog", "reason" to e.javaClass.simpleName),
+                )
+            }
             result = state.copy(lastError = e.message ?: e.javaClass.simpleName, lastCancelled = cancelled)
         }
         post(result.copy(running = false, current = null))

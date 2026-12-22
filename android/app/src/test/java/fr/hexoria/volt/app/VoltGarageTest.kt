@@ -60,6 +60,7 @@ class VoltGarageTest {
         VoltGarage.update(app) { it.put(clio).select("clio") }
         assertNull(VoltVehicle.provider)
         assertNull(VoltSetup.manual.lastBattery)
+        assertEquals("PETROL", VoltGarage.telemetryProfile(app, "peugeot-e208-2020"))
     }
 
     @Test

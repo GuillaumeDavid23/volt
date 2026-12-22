@@ -1095,6 +1095,258 @@
      }
     ]
    }
+  },
+  "/v1/me/consents": {
+   "get": {
+    "summary": "Levels chosen on this phone, with their history",
+    "x-role": "device",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   },
+   "post": {
+    "summary": "Choose what this phone may send (tech, nav, energy, trace). With erase, data of the levels taken back is deleted.",
+    "x-role": "device",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "levels",
+         "t",
+         "text_version"
+        ],
+        "properties": {
+         "levels": {
+          "type": "array",
+          "items": {
+           "enum": [
+            "tech",
+            "nav",
+            "energy",
+            "trace"
+           ]
+          }
+         },
+         "t": {
+          "type": "integer"
+         },
+         "text_version": {
+          "type": "integer"
+         },
+         "erase": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/me/export": {
+   "get": {
+    "summary": "Everything this device sent, one JSON object per line",
+    "x-role": "device",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/clients": {
+   "post": {
+    "summary": "Create the access of a tester's device (inside the server's network only)",
+    "x-role": "provisioner",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/clients/{id}": {
+   "delete": {
+    "summary": "End an access this provisioner created, with its data when erase=1 (inside the server's network only)",
+    "x-role": "provisioner",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "erase",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/analysis/release-health": {
+   "get": {
+    "summary": "Health per version code: crash-free sessions, ANR, route and search times, energy error, Android Auto",
+    "x-role": "reader",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/analysis/health": {
+   "get": {
+    "summary": "Same figures per group: version_code, phone_model or vehicle_profile",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "group",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "version_code",
+        "phone_model",
+        "vehicle_profile"
+       ]
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
+  },
+  "/v1/analysis/sheets": {
+   "get": {
+    "summary": "What given phones share, each on its own: only those whose owner accepted a named sheet, without any position",
+    "x-role": "reader",
+    "parameters": [
+     {
+      "name": "clients",
+      "in": "query",
+      "schema": {
+       "type": "string"
+      },
+      "description": "client ids, separated by commas"
+     },
+     {
+      "name": "detail",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "1"
+       ]
+      },
+      "description": "adds the trips (by day) and the problems"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {}
+      }
+     },
+     "401": {
+      "description": "missing or invalid token"
+     },
+     "403": {
+      "description": "role not allowed"
+     }
+    }
+   }
   }
  }
 }

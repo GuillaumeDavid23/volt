@@ -48,14 +48,15 @@ jobs:
   app:
     name: App (${{ matrix.name }})
     needs: sources
-    runs-on: xcode-27
+    # Not xcode-27: GitHub had no free machine for it on 22/12/2026 (jobs dropped after 15 min, see docs/volt/IOS.md).
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: simulator, configuration: Debug, destination: generic/platform=iOS Simulator }
-          - { name: device, configuration: Release, destination: generic/platform=iOS }
+          - { name: simulator, runner: macos-26, configuration: Debug, destination: generic/platform=iOS Simulator }
+          - { name: device, runner: macos-26-intel, configuration: Release, destination: generic/platform=iOS }
     env:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
@@ -172,7 +173,7 @@ jobs:
   shared-kotlin:
     name: Shared Kotlin (Android JVM and iOS simulator)
     needs: sources
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:

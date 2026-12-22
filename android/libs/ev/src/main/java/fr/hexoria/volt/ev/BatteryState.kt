@@ -73,6 +73,8 @@ enum class TelemetrySource(val usableForCalculations: Boolean, val maxAgeMs: Lon
  * points keep the same kWh value ([BatteryCapacity.of]). Never a measure of its own.
  * @param sourceAtMs estimates only: time of the reliable reading the value was carried from. [timestampMs] is when
  * the estimate was computed; reading it again from a cache never makes the level newer ([sourceTimeMs]).
+ * @param packTempReadingC battery temperature as the car answers it, even when its decoding is not validated
+ * ([batteryTempC] is): only good to compare trips of the same car, never shown as a checked measure.
  */
 data class BatteryState(
     val socPercent: Double,
@@ -80,6 +82,8 @@ data class BatteryState(
     val origin: DataOrigin,
     val energyKwh: Double? = null,
     val sohPercent: Double? = null,
+    /** [sohPercent] was given by the driver, not read on the car. */
+    val sohGiven: Boolean = false,
     val packVoltageV: Double? = null,
     val packCurrentA: Double? = null,
     val batteryTempC: Double? = null,
@@ -91,6 +95,7 @@ data class BatteryState(
     val uncertaintyPoints: Double? = null,
     val capacity: BatteryCapacity? = null,
     val sourceAtMs: Long? = null,
+    val packTempReadingC: Double? = null,
 ) {
     init {
         require(socPercent in 0.0..100.0) { "SoC out of range: $socPercent" }

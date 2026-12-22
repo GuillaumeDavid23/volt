@@ -35,6 +35,9 @@ object TelemetryTypes {
     const val ROUTE_RECALC = "route_recalc"
     const val CHARGE_PLAN = "charge_plan"
 
+    /** One search: how long, how many results, which rank was chosen. Never the words typed. */
+    const val SEARCH_QUALITY = "search_quality"
+
     // Android Auto
     const val AA_CONNECT = "aa_connect"
     const val AA_DISCONNECT = "aa_disconnect"
@@ -47,6 +50,9 @@ object TelemetryTypes {
     const val CRASH = "crash"
     const val APP_EXIT = "app_exit"
     const val QUEUE = "queue"
+
+    /** A map, a pack or an update that failed to download: what and why, never where the driver is. */
+    const val DOWNLOAD_ERROR = "download_error"
 
     /** Minimum interval between two events of a type (ms); 0 = every event. Faster events are dropped and counted. */
     val MIN_INTERVAL_MS: Map<String, Long> = mapOf(

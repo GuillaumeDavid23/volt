@@ -67,7 +67,7 @@
   <string name="volt_garage_edit">Edit</string>
   <string name="volt_garage_edit_name">Name</string>
   <string name="volt_garage_edit_battery">Usable battery capacity (kWh)</string>
-  <string name="volt_garage_edit_ev_consumption">Consumption at 90 km/⁠h (kWh/⁠100 km)</string>
+  <string name="volt_garage_edit_ev_consumption">Mean consumption shown by the car (kWh/⁠100 km)</string>
   <string name="volt_garage_edit_dc">Maximum fast charging power (kW)</string>
   <string name="volt_garage_edit_ac">Maximum AC charging power (kW)</string>
   <string name="volt_garage_edit_fuel_consumption">Mixed consumption (l/100 km)</string>

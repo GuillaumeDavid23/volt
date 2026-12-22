@@ -110,14 +110,18 @@ class CalibrationTest {
             km = 60.0,
             measured = false,
             engineVersion = EnergyEngine.VERSION,
-            samples = listOf(s(1.1), s(1.05, speed = Double.NaN, temp = null, wet = true)),
+            samples = listOf(
+                s(1.1).copy(energyRatio = 1.02, packTempC = 9.0),
+                s(1.05, speed = Double.NaN, temp = null, wet = true),
+            ),
             legacyFactor = 1.4,
         )
         val vehicle = GarageVehicle.fromProfile(EnergyFixtures.E208).copy(learned = learned)
         val back = GarageFile.parse(GarageFile.toJson(Garage(listOf(vehicle), vehicle.id))).vehicle(vehicle.id)!!
         assertEquals(learned.copy(samples = emptyList()), back.learned.copy(samples = emptyList()))
         assertEquals(2, back.learned.samples.size)
-        assertEquals(1.1, back.learned.samples[0].ratio, 0.0)
+        assertEquals(learned.samples[0], back.learned.samples[0])
+        assertNull(back.learned.samples[1].energyRatio)
         assertTrue(back.learned.samples[1].speedKmh.isNaN() && back.learned.samples[1].wet)
         // A file written before energy-2.0: no engine, the factor belongs to the old model.
         val old = GarageFile.toJson(

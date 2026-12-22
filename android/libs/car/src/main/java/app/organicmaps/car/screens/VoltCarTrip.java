@@ -46,7 +46,7 @@ final class VoltCarTrip
   @Nullable
   CarText createTripText(@NonNull CarContext context, @Nullable RoutingInfo info)
   {
-    if (info == null || info.distToTarget == null || !info.distToTarget.isValid())
+    if (info == null || info.distToTarget == null || !info.distToTarget.isValid() || !VoltCarVehicle.hasBattery())
       return null;
     // Precise distance (the displayed one is rounded to the km): the arrival must not jump every kilometre.
     final double remainingKm = VoltVehicle.remainingKm(VoltCarUi.toKm(info.distToTarget), info.completionPercent);
@@ -100,8 +100,8 @@ final class VoltCarTrip
     {
       final Long km = ((CarTripText.ChargingStop) text).getKm();
       if (next != null)
-        longText = context.getString(R.string.volt_car_step_line,
-                                     NavDisplay.stepLine(next, new StepLabels(context), false));
+        longText =
+            context.getString(R.string.volt_car_step_line, NavDisplay.stepLine(next, new StepLabels(context), false));
       else
         longText = km == null ? context.getString(R.string.volt_car_charging_planned)
                               : context.getString(R.string.volt_car_next_charging_stop, km);

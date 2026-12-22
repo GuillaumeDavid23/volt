@@ -1,6 +1,8 @@
 package fr.hexoria.volt.ev.range
 
+import fr.hexoria.volt.ev.energy.PhysicsEnergyModel
 import kotlin.math.abs
+import kotlin.math.exp
 
 /**
  * One learning window: real energy over the model's raw prediction (before any learned correction), with what the
@@ -8,6 +10,9 @@ import kotlin.math.abs
  *
  * @param speedKmh average driving speed of the window (distance over time while moving), NaN when unknown.
  * @param tempC outside temperature during the window, null when unknown.
+ * @param energyRatio the part of [ratio] that is consumption: energy measured by voltage × current over the model's
+ * prediction. Null without a usable meter; the rest of [ratio] is how fast the level falls for that energy.
+ * @param packTempC battery temperature read during the window, null when unknown.
  */
 data class CalibrationSample(
     val ratio: Double,
@@ -16,7 +21,15 @@ data class CalibrationSample(
     val tempC: Double? = null,
     val wet: Boolean = false,
     val measured: Boolean = false,
-)
+    val energyRatio: Double? = null,
+    val packTempC: Double? = null,
+) {
+    /** Level lost over energy measured, 1.0 when a point is worth its catalogue kWh; null without a meter. */
+    val levelPerEnergy: Double? get() = energyRatio?.let { ratio / it }
+
+    /** The battery temperature of the window: read, else what a parked battery has in that weather. */
+    val batteryTempC: Double? get() = packTempC ?: tempC?.let { it + PhysicsEnergyModel.PARKED_BATTERY_OFFSET_C }
+}
 
 /** Speed bands, which stand for the road type (the route carries no road class). */
 enum class SpeedBand(val maxKmh: Double) {
@@ -55,7 +68,9 @@ enum class TempBand(val maxC: Double) {
  *    so 20 km teach little and 300 km a lot;
  *  - bands (speed, temperature, rain) adjust the global factor the same way with their own, stronger prior
  *    ([BAND_PRIOR_KM]), and only with [MIN_BAND_KM] of driving in the band; each kind of band is fitted on what the
- *    previous ones leave (speed, then temperature, then rain), so correlated bands are not counted twice.
+ *    previous ones leave (speed, then temperature, then rain), so correlated bands are not counted twice;
+ *  - how fast the level falls for the energy used is learned apart, by battery temperature ([levelFactor]): a cold
+ *    battery empties faster on the gauge at the same consumption, and that says nothing about a warm one (Alpha 6).
  */
 object EnergyCalibration {
     const val GLOBAL_PRIOR_KM = 100.0
@@ -64,6 +79,47 @@ object EnergyCalibration {
     const val OUTLIER_MADS = 3.0
     const val MIN_MAD = 0.05
     const val MIN_FOR_OUTLIERS = 4
+
+    /** Windows driven with a battery within about this many degrees say something about each other. */
+    const val PACK_TEMP_SIGMA_C = 6.0
+
+    /** Kilometres at the same battery temperature that carry half of [levelFactor]: a direct measure, little noise. */
+    const val LEVEL_PRIOR_KM = 30.0
+    const val MIN_LEVEL_FACTOR = 0.8
+    const val MAX_LEVEL_FACTOR = 1.5
+
+    /**
+     * How much faster than its catalogue kWh the level falls with the battery at [packTempC], learned from the
+     * windows where the energy was measured apart ([CalibrationSample.levelPerEnergy]); 1.0 when none is close.
+     */
+    @JvmStatic
+    fun levelFactor(samples: List<CalibrationSample>, packTempC: Double?): Double {
+        if (packTempC == null || !packTempC.isFinite()) return 1.0
+        var weight = 0.0
+        var sum = 0.0
+        val split = samples.filter { it.levelPerEnergy != null && it.batteryTempC != null }
+        for (s in split) {
+            val level = s.levelPerEnergy ?: 1.0
+            val gap = ((s.batteryTempC ?: packTempC) - packTempC) / PACK_TEMP_SIGMA_C
+            val w = s.km * exp(-gap * gap / 2)
+            weight += w
+            sum += w * (level - 1)
+        }
+        return (1 + sum / (weight + LEVEL_PRIOR_KM)).coerceIn(MIN_LEVEL_FACTOR, MAX_LEVEL_FACTOR)
+    }
+
+    /**
+     * [samples] with [CalibrationSample.ratio] reduced to the consumption: the measured energy when known, else the
+     * level's figure without [levelFactor] at the window's battery temperature (older windows, no meter), so the
+     * same extra is never in both factors.
+     */
+    @JvmStatic
+    fun consumptionOnly(samples: List<CalibrationSample>): List<CalibrationSample> =
+        if (samples.none { it.energyRatio != null }) {
+            samples
+        } else {
+            samples.map { it.copy(ratio = it.energyRatio ?: (it.ratio / levelFactor(samples, it.batteryTempC))) }
+        }
 
     @JvmStatic
     fun inliers(samples: List<CalibrationSample>): List<CalibrationSample> {

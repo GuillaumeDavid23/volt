@@ -47,8 +47,7 @@ internal object VoltFuelPlan {
         if (VoltFuelStops.onRoute().isNotEmpty()) return null
         if (summary != chosenOn) chosen = emptySet()
         chosenOn = summary
-        // [prices] by identity: new brands with the same prices are another file.
-        val wanted = listOf(summary, vehicle.id, level, VoltFuelStops.prefs(context), prices, chosen)
+        val wanted = listOf(summary, vehicle.id, level, VoltFuelStops.prefs(context), VoltFuelPrices.version, chosen)
         if (wanted == key) return shown
         key = wanted
         shown = null

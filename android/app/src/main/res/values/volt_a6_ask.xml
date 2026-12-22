@@ -43,4 +43,6 @@
   <string name="volt_a6_say_fuel_risk_none">Warning, you may run out of fuel, and no suitable station is known on this route.</string>
   <string name="volt_a6_unknown_chargers">VoltNav does not know the chargers outside France yet (%1$d km of this trip). Pick one before you leave.</string>
   <string name="volt_a6_unknown_fuel">VoltNav does not know the fuel stations outside France yet (%1$d km of this trip). Fill up before the border.</string>
+    <string name="volt_ask_level_when_stopped">Enter the level once the car is stopped. VoltNav cannot tell yet whether you are stopped.</string>
+    <string name="volt_a6_stops_partly_added">Only %1$d of %2$d stops could be added. Your route goes through them; check the arrival level.</string>
 </resources>

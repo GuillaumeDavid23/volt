@@ -24,28 +24,31 @@ object VoltFuelPrices {
     private val main = Handler(Looper.getMainLooper())
     private var asked = false
     private var prices: FuelPrices? = null
+    private val waiting = mutableListOf<() -> Unit>()
 
-    /** The screen that asked last, told once when the file read changes. */
-    private var waiting: (() -> Unit)? = null
+    /** Changes each time a prices or brands file is read again: plans built on an older one are redone. */
+    @Volatile
+    var version = 0
+        private set
 
     @JvmStatic
     fun cache(context: Context) = FuelPricesCache(File(context.filesDir, DIR))
 
     /**
-     * Null while the file is being read, and when none was ever installed; [onChange] is then called once it is read,
-     * as when newer prices or brands replace it.
+     * Null while the file is being read, and when none was ever installed. [onLoaded] runs once on the main thread
+     * when a read finishes while null was returned, so an open screen shows the prices as soon as they are there.
      */
     @MainThread
     @JvmStatic
     @JvmOverloads
-    fun current(context: Context, onChange: (() -> Unit)? = null): FuelPrices? {
-        if (onChange != null) waiting = onChange
+    fun current(context: Context, onLoaded: (() -> Unit)? = null): FuelPrices? {
         if (!asked) refresh(context)
         update(context)
+        if (prices == null && onLoaded != null) waiting += onLoaded
         return prices
     }
 
-    /** Downloads newer prices when they are due, then uses them at once. */
+    /** Downloads newer prices or brands when they are due, then uses them at once. */
     fun update(context: Context) = VoltLiveData.refreshFuelIfDue(context) { outcome ->
         if (outcome is VoltLiveData.Outcome.Updated) refresh(context)
     }
@@ -58,9 +61,13 @@ object VoltFuelPrices {
         worker.execute {
             val read = cache(app).load(COUNTRY)
             main.post {
-                if (read == null) return@post
-                prices = read
-                waiting.also { waiting = null }?.invoke()
+                prices = read ?: prices
+                version++
+                if (prices != null) {
+                    val ready = waiting.toList()
+                    waiting.clear()
+                    ready.forEach { it() }
+                }
             }
         }
     }

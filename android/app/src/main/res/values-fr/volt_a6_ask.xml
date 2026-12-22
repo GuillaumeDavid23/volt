@@ -42,4 +42,6 @@
   <string name="volt_a6_say_fuel_risk_none">Attention, risque de panne sèche, et aucune station compatible n’est connue sur cet itinéraire.</string>
   <string name="volt_a6_unknown_chargers">VoltNav ne connaît pas encore les bornes hors de France (%1$d km de ce trajet). Repérez-en une avant de partir.</string>
   <string name="volt_a6_unknown_fuel">VoltNav ne connaît pas encore les stations hors de France (%1$d km de ce trajet). Faites le plein avant la frontière.</string>
+    <string name="volt_ask_level_when_stopped">Saisissez le niveau une fois la voiture à l\'arrêt. VoltNav ne peut pas encore confirmer l\'arrêt.</string>
+    <string name="volt_a6_stops_partly_added">Seuls %1$d arrêts sur %2$d ont pu être ajoutés. L’itinéraire passe par eux ; vérifiez le niveau à l’arrivée.</string>
 </resources>

@@ -11,15 +11,13 @@ data class TracePoint(val timeMs: Long, val lat: Double, val lon: Double, val fi
  * - A position within [radiusKm] of a private place (Home, Work) never carries coordinates.
  * - Nor do those before the car is [radiusKm] away from the start, whatever that place is.
  * - The last ones wait in memory until the car is [radiusKm] further: at the end of the trip those still waiting lose
- *   their coordinates. Only when the trip ends at a planned public charger are they kept: reaching chargers is what
- *   the trace is for.
+ *   their coordinates, at a charger as anywhere else: the choice screen promises it without exception.
  *
  * Every position is given to [out], with or without its coordinates: speeds stay useful for the energy.
  * Not covered: a private place never saved in VoltNav and passed by in the middle of a trip.
  */
 class TraceGuard(private val radiusKm: Double = RADIUS_KM, private val out: (TracePoint, visible: Boolean) -> Unit) {
     private var hidden: List<Pair<Double, Double>> = emptyList()
-    private var chargers: List<Pair<Double, Double>> = emptyList()
     private var start: Pair<Double, Double>? = null
     private var leftStart = false
     private val waiting = ArrayDeque<TracePoint>()
@@ -27,14 +25,8 @@ class TraceGuard(private val radiusKm: Double = RADIUS_KM, private val out: (Tra
     fun begin(privatePlaces: List<Pair<Double, Double>>) {
         finish()
         hidden = privatePlaces
-        chargers = emptyList()
         start = null
         leftStart = false
-    }
-
-    /** Chargers of the current plan; they can change on the way. */
-    fun plannedChargers(places: List<Pair<Double, Double>>) {
-        chargers = places
     }
 
     fun add(p: TracePoint) {
@@ -50,9 +42,7 @@ class TraceGuard(private val radiusKm: Double = RADIUS_KM, private val out: (Tra
     }
 
     fun finish() {
-        val last = waiting.lastOrNull() ?: return
-        val atCharger = chargers.any { Geo.distanceKm(last.lat, last.lon, it.first, it.second) <= AT_CHARGER_KM }
-        waiting.forEach { out(it, atCharger) }
+        waiting.forEach { out(it, false) }
         waiting.clear()
     }
 
@@ -63,7 +53,6 @@ class TraceGuard(private val radiusKm: Double = RADIUS_KM, private val out: (Tra
 
     companion object {
         const val RADIUS_KM = 0.5
-        const val AT_CHARGER_KM = 0.15
 
         /** An hour at one position a second: a long stop in a jam must not grow without limit. */
         const val MAX_WAITING = 3_600

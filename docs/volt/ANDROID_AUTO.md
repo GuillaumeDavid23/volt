@@ -122,7 +122,7 @@ Quand la session voiture se ferme, la bibliothèque `androidx.car.app` demande e
 
 DHU, dans la campagne Alpha 6 (fil Application) :
 
-1. Recherche > micro du champ > « Chartres », puis « Emmène-moi à la gare d'Orléans ». Attendu : résultats, et texte visible dans le champ ou en gris.
+1. Recherche > micro du champ > « Chartres », puis « Emmène-moi à la gare d'Orléans ». Attendu : résultats, et texte visible dans le champ ou en gris. Puis « Zorblax » deux fois de suite, puis « Chartres » : « Zorblax » vide l'ancienne liste, la seconde demande cherche de nouveau (`aa.search` dans le journal), et « Chartres » revient.
 2. Aide > « Dernière recherche en voiture ». Attendu : « texte reçu, résultats trouvés ».
 3. Même dictée avec une musique en cours, puis pendant un guidage, puis téléphone verrouillé, puis en mode avion.
 4. Aide > « Essai du micro (diagnostic) » : permission, puis « Chartres », mêmes quatre situations. Avec la commande DHU `mic reject on` : message clair, musique qui reprend.

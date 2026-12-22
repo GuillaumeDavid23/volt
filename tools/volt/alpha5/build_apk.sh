@@ -24,6 +24,8 @@ APK=$(ls -t app/build/outputs/apk/google/debug/*.apk | head -1)
 NAME=VoltNav-ALPHA5-$COMMIT-$ABI.apk
 cp "$APK" "$OUT/$NAME"
 python3 "$REPO/tools/volt/release_guard.py" --remote verify-apk "$OUT/$NAME"
+# Contenu réel de l'APK (AGP renomme des fichiers) : bloque avant toute remise.
+python3 "$REPO/tools/volt/apk_assets_check.py" "$OUT/$NAME"
 case $ABI in arm64) DIR=arm64-v8a ;; x86_64) DIR=x86_64 ;; *) DIR=$ABI ;; esac
 SO=$(find sdk/build/intermediates/cxx sdk/.cxx -path "*/$DIR/liborganicmaps.so" 2>/dev/null | head -1)
 cp "$SO" "$OUT/VoltNav-ALPHA5-$COMMIT-$ABI-liborganicmaps-nonstrippe.so"

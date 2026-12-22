@@ -1,0 +1,12 @@
+# Data files the app opens in the APK (tools/volt/apk_assets_check.py): exact APK path, then what it must be
+# (sqlite, json, gzip, text, any). AGP gunzips .gz assets and drops the extension: list the name in the APK.
+assets/volt/charge_points.tsv	text
+assets/volt/charge_tariffs.tsv	text
+assets/volt/irve_stations.pack	any
+assets/volt/places-index-FR.sqlite	sqlite
+assets/volt/places-index-FR.version	text
+assets/volt/toll_tariffs.json	json
+assets/volt/vehicle_catalog.json	json
+# Core data of the maps (data/, linked from android/sdk/src/main/assets).
+assets/countries.json	json
+assets/packed_polygons.bin	any

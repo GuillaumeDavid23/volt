@@ -4,8 +4,9 @@ import fr.hexoria.volt.ev.range.EnergySegment
 
 /**
  * Keeps a battery level between two reliable readings, with or without navigation: the last level that was usable
- * (OBD2 measure validated, simulator or typed value), minus the energy of the distance driven since, from GPS fixes
+ * (OBD2 measure validated or typed value), minus the energy of the distance driven since, from GPS fixes
  * and the consumption model. Tagged [DataOrigin.ESTIMATED] / [DataTrust.ESTIMATED], never shown as a measure.
+ * Simulator readings never anchor it: once the simulator stops, its level would come back as a real estimate.
  *
  * Confidence falls as data ages: the uncertainty starts from the anchor's, grows with the energy used
  * ([MODEL_ERROR]), with time without GPS ([UNKNOWN_POINTS_PER_MIN]: the car may be moving unseen) and slowly while
@@ -61,7 +62,7 @@ class SocEstimator(
     // Listeners (the priority hub) run outside this object's lock: each public call computes under the lock, then
     // publishes, so a hub calling back into [anchor] cannot deadlock with a GPS fix arriving at the same time.
 
-    /** Restarts from a reliable [reading]. Estimates, stale or display-only readings are ignored. */
+    /** Restarts from a reliable [reading]. Estimates, simulated, stale or display-only readings are ignored. */
     fun anchor(reading: BatteryState) {
         var segment: EnergySegment? = null
         val published = synchronized(this) {
@@ -112,7 +113,8 @@ class SocEstimator(
 
     private fun anchorLocked(reading: BatteryState): BatteryState? {
         val now = clock()
-        if (reading.origin == DataOrigin.ESTIMATED || !reading.usableAt(now)) return null
+        val carried = reading.origin == DataOrigin.ESTIMATED || reading.origin == DataOrigin.SIMULATED
+        if (carried || !reading.usableAt(now)) return null
         if (anchorSoc.isFinite() && reading.timestampMs <= anchorMs) return null
         lastUsedKwh = usedKwh
         lastRawKwh = rawKwh
@@ -124,7 +126,7 @@ class SocEstimator(
         anchorCapacity = BatteryCapacity.of(capacityKwh(), reading)
         anchorSoc = reading.socPercent
         anchorUncertainty = when (reading.trust) {
-            DataTrust.VALIDATED_ON_VEHICLE, DataTrust.SIMULATED -> MEASURED_POINTS
+            DataTrust.VALIDATED_ON_VEHICLE -> MEASURED_POINTS
             DataTrust.APPROVED_BY_DRIVER -> APPROVED_POINTS
             else -> TYPED_POINTS
         }

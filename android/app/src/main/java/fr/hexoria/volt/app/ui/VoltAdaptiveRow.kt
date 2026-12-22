@@ -31,6 +31,28 @@ class VoltAdaptiveRow @JvmOverloads constructor(context: Context, attrs: Attribu
         array.recycle()
     }
 
+    /**
+     * A TextView whose new text keeps its height asks for no new layout: the row would keep a decision made for the
+     * old text, and « Peug/eot » showed in 320 dp at 200 %. Each text change of a child makes the row decide again.
+     */
+    private val relayout = object : android.text.TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
+        override fun afterTextChanged(s: android.text.Editable?) = requestLayout()
+    }
+
+    override fun onViewAdded(child: View) {
+        super.onViewAdded(child)
+        (child as? TextView)?.addTextChangedListener(relayout)
+    }
+
+    override fun onViewRemoved(child: View) {
+        super.onViewRemoved(child)
+        (child as? TextView)?.removeTextChangedListener(relayout)
+    }
+
     override fun requestLayout() {
         if (!deciding) decidedWidth = -1
         super.requestLayout()

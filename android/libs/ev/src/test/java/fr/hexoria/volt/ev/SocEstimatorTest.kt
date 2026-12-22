@@ -47,6 +47,27 @@ class SocEstimatorTest {
     }
 
     @Test
+    fun aSimulatedLevelNeverComesBackAsAnEstimate() {
+        val e = estimator()
+        e.anchor(obd(25.0))
+        val simulated = BatteryState(
+            64.0,
+            now,
+            DataOrigin.SIMULATED,
+            source = TelemetrySource.SIMULATOR,
+            trust = DataTrust.SIMULATED,
+        )
+        e.anchor(simulated)
+        e.onFix(0.0, now)
+        e.drive(1.0)
+        assertEquals(25.0 - 0.15 / 46 * 100, e.lastBattery!!.socPercent, 0.1)
+        assertEquals(DataOrigin.ESTIMATED, e.lastBattery!!.origin)
+        val fresh = estimator()
+        fresh.anchor(simulated)
+        assertNull(fresh.lastBattery)
+    }
+
+    @Test
     fun aNewMeasureRecalibratesAtOnce() {
         val e = estimator()
         e.anchor(obd(60.0))

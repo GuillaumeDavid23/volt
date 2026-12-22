@@ -18,6 +18,7 @@ import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +74,27 @@ class VoltA45P2SweepScreenshots {
         measure(WIDE_PX)
         assertEquals(android.widget.LinearLayout.HORIZONTAL, row.orientation)
         assertEquals(0, (label.layoutParams as android.widget.LinearLayout.LayoutParams).width)
+    }
+
+    @Test
+    fun adaptiveRowDecidesAgainWhenATextChanges() {
+        val a = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        val row = VoltAdaptiveRow(a)
+        val label = TextView(a).apply {
+            text = "Renault Mégane"
+            maxLines = 2
+        }
+        row.addView(label, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(TextView(a).apply { text = "Sans OBD2" })
+        row.measure(
+            View.MeasureSpec.makeMeasureSpec(WIDE_PX, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        row.layout(0, 0, row.measuredWidth, row.measuredHeight)
+        assertFalse(row.isLayoutRequested)
+        // Same height, so TextView itself asks for no new layout: the row must, or the new text may break a word.
+        label.text = "Peugeot e-208"
+        assertTrue(row.isLayoutRequested)
     }
 
     @Test

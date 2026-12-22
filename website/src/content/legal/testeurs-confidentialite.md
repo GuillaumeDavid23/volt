@@ -8,14 +8,14 @@ status: brouillon
 ## En bref
 
 - Participer ne vous oblige à rien partager : tout est désactivé tant que vous ne l'avez pas choisi.
-- Vous choisissez séparément quatre partages : stabilité de l'application, qualité de la navigation, énergie, traces détaillées.
+- Vous choisissez séparément cinq partages : stabilité de l'application, qualité de la navigation, énergie, trajets gardés pour les essais, traces détaillées.
 - Vous pouvez arrêter un partage à tout moment, et demander en même temps la suppression de ce qu'il avait envoyé.
 - Personne ne peut vous suivre sur une carte : l'espace d'administration n'en contient pas.
 - Rien n'est vendu, ni transmis à un annonceur.
 
 ## 1. Qui est responsable
 
-HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. <mark data-validate>Adresse électronique de contact du programme</mark>.
+HEXORIA, SASU, 6 rue Principale, 80150 Boufflers, éditrice de VoltNav. Contact : [contact@hexoria.fr](mailto:contact@hexoria.fr).
 
 ## 2. Ce que le programme connaît de vous
 
@@ -35,15 +35,18 @@ Aucun mot de passe n'est créé. Chaque téléphone reçoit son propre accès, c
 | Stabilité de l'application | Plantages, blocages, fluidité, échecs de téléchargement, version, modèle du téléphone. Un rapport de plantage peut contenir les dernières lignes du journal de l'application. | Votre position dans les mesures techniques |
 | Qualité de la navigation | Durées de calcul et de recherche, recalculs, rang du résultat choisi | Les mots tapés, vos destinations |
 | Énergie et batterie | Batterie ou carburant, prévus et réels, consommation, véhicule, vitesse, altitude, longueur des ralentissements sur l'itinéraire, mesures OBD2 en lecture seule | Votre position |
+| Trajets gardés pour les essais | Un résumé de chaque trajet, gardé 12 mois : véhicule, température, distance arrondie, batterie et énergie au fil du trajet, litres. Il sert à vérifier qu'une nouvelle version ne prévoit pas moins bien. | Lieu, date, nom |
 | Traces détaillées | Positions pendant le guidage | Les 500 premiers et derniers mètres, les alentours de Domicile et Travail |
 
-Les traces détaillées font l'objet d'un accord séparé. Leur protection a une limite : un lieu privé que vous n'avez pas enregistré dans VoltNav, devant lequel vous passez au milieu d'un trajet, n'est pas masqué.
+Les trajets gardés pour les essais et les traces détaillées font chacun l'objet d'un accord séparé. Même sans lieu, un résumé de trajet pourrait confirmer un trajet que quelqu'un connaît déjà : il reste privé et n'est jamais publié. Si vous retirez votre accord, vos résumés sont supprimés.
+
+La protection des traces a une limite : un lieu privé que vous n'avez pas enregistré dans VoltNav, devant lequel vous passez au milieu d'un trajet, n'est pas masqué.
 
 L'autorisation de localisation d'Android sert à vous guider. Elle ne vaut pas accord pour envoyer votre position.
 
 ## 4. Où vont ces données, et combien de temps
 
-Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, <mark data-validate>situé dans l'Union européenne</mark>. Les mesures sont séparées de votre prénom : elles portent un identifiant tiré au sort. Elles sont supprimées automatiquement après 30 jours. Des copies de secours du programme sont gardées 14 jours : une suppression y devient complète au bout de ce délai.
+Elles sont enregistrées sur un serveur loué par Hexoria chez IONOS, <mark data-validate>situé dans l'Union européenne</mark>. Les mesures sont séparées de votre prénom : elles portent un identifiant tiré au sort. Elles sont supprimées automatiquement après 30 jours, sauf les résumés de trajets, gardés 12 mois si vous l'avez accepté. Des copies de secours du programme sont gardées 14 jours : une suppression y devient complète au bout de ce délai.
 
 ## 5. Vos droits
 
@@ -57,4 +60,8 @@ Vous pouvez aussi écrire à Hexoria pour exercer vos droits d'accès, de rectif
 
 ## 6. Fondement
 
-<mark data-validate>Votre consentement pour chacun des quatre partages ; l'exécution du programme de test auquel vous avez demandé à participer pour l'accès et les signalements.</mark> <mark data-validate>Âge minimum des participants : 18 ans.</mark>
+<mark data-validate>Votre consentement pour chacun des cinq partages ; l'exécution du programme de test auquel vous avez demandé à participer pour l'accès et les signalements.</mark> Il faut avoir 15 ans ou plus pour participer. Aucune date de naissance n'est demandée.
+
+## 7. Suspension d'un accès
+
+Un accès peut être suspendu pour fraude, abus des services en ligne, attaque informatique ou violation grave des conditions d'utilisation. VoltNav vous affiche le motif et les faits, et vous pouvez contester dans l'application ou par écrit. La navigation et vos cartes continuent de fonctionner, et vous gardez tous vos droits sur vos données.

@@ -118,13 +118,13 @@ Le code source de l'application dérive d'Organic Maps et reste disponible sous 
 |---|---|---|
 | Code de l'application (dérivé d'Organic Maps) | Contributeurs d'Organic Maps, Hexoria | Apache 2.0 |
 | Données cartographiques | Contributeurs d'OpenStreetMap | Open Database License (ODbL) 1.0 |
-| Fichiers de cartes | Organic Maps | Licence de données d'Organic Maps, mention « © OpenStreetMap and Organic Maps » |
+| Fichiers de cartes | Hexoria, à partir des données OpenStreetMap | <mark data-validate>Licence et mention des fichiers de cartes VoltNav à confirmer avec le fil Cartes</mark> |
 | Base des bornes (IRVE consolidée) et données QualiCharge | transport.data.gouv.fr, Direction générale de l'énergie et du climat | Licence Ouverte 2.0 (Etalab) |
 | Tarifs de péage APRR et AREA | Jeu de données publié sur data.gouv.fr, extrait des grilles officielles par un particulier | Licence Ouverte 2.0 (données non officielles) |
 | Catalogue des véhicules électriques | OpenEV Data | CDLA-Permissive-2.0 |
 | Catalogue des véhicules thermiques et hybrides | ADEME, Car Labelling | Licence Ouverte 2.0 |
 | Prévisions météo | MET Norway | CC BY 4.0 |
-| Infos trafic | Bison Futé, ministère chargé des transports | Conditions de réutilisation publiées par le producteur des données |
+| Infos trafic | Bison Futé, ministère chargé des transports | Licences de réutilisation Bison Futé (actions B et C) : chaque information est affichée avec la mention « Information fournie par » suivie de son producteur et sa date de mise à jour, sans altération ; son droit d'usage est limité à la durée de l'événement ; elle n'engage aucune caution officielle |
 | Définitions de certaines requêtes OBD2 | Projet OBDb | Creative Commons BY-SA |
 | Voix VoltNav Natural (modèles) | Kyutai | CC BY 4.0 ; voix « Estelle » CC0 selon Kyutai |
 | ONNX Runtime | Microsoft | MIT |

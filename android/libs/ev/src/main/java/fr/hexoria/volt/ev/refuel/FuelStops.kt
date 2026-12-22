@@ -49,7 +49,7 @@ object FuelStops {
 
     private fun place(s: FuelStation) = ChargingStation(
         id = s.id,
-        name = s.probableBrand.orEmpty(),
+        name = s.brand.orEmpty(),
         lat = s.lat,
         lon = s.lon,
         maxPowerKw = 0.0,
@@ -85,7 +85,7 @@ object FuelStops {
     private fun stop(s: FuelStation, on: StationOnRoute, km: Double, nowS: Long, arrival: (Double) -> LocalTime) =
         FuelStop(
             id = s.id,
-            name = listOfNotNull(s.probableBrand, s.city.ifEmpty { null }).joinToString(", ").ifEmpty { null },
+            name = listOfNotNull(s.brand, s.city.ifEmpty { null }).joinToString(", ").ifEmpty { null },
             kmAhead = km,
             detourKm = on.detourKm,
             detourS = on.detourS(DETOUR_KMH),
@@ -93,7 +93,7 @@ object FuelStops {
             prices = pumps(s, nowS) { it in COMPARED },
             oldPrices = pumps(s, nowS) { it == PriceAge.OLD },
             open = if (s.payAtPump24h) true else s.openingHours?.let { OpeningHours.isOpen(it, arrival(km)) },
-            brand = s.probableBrand,
+            brand = s.brand,
             lat = s.lat,
             lon = s.lon,
             // The position is given to 100 m at best: the side of a motorway cannot be read from it.

@@ -47,8 +47,13 @@ class FuelPricesTest {
         assertEquals(FuelPrice(1.899, now), a.prices[FuelCode.B7])
         assertTrue(a.motorway && a.payAtPump24h)
         assertEquals(100, a.positionM)
-        assertEquals("TotalEnergies", a.probableBrand)
-        assertNull(p.stations[1].probableBrand)
+        // A brand written before the confidence column existed is LOW and its supermarket status unknown.
+        assertEquals(
+            StationBrand("TotalEnergies", BrandConfidence.LOW, BrandSource.NEIGHBOUR_SHOP, null),
+            a.stationBrand,
+        )
+        assertNull(p.stations[1].brand)
+        assertNull(p.stations[1].supermarket)
         assertEquals(FileAge.CURRENT, p.info.fileAge(now + 3600))
         assertEquals(FileAge.TODAY, p.info.fileAge(now + 5 * 3600))
         assertEquals(FileAge.OLDER, p.info.fileAge(now + 8 * DAY))
@@ -132,6 +137,57 @@ class FuelPricesTest {
         assertEquals(now, cache.install("FR", ByteArrayInputStream(older), sha(older)).latestPriceEpochS)
         assertEquals(now, cache.load("FR")!!.latestPriceEpochS)
         assertEquals(listOf("fuel-prices-FR.tsv.gz"), tmp.root.list()!!.toList())
+    }
+
+    private fun brands(country: String = "FR", date: String = "2026-12-19") = """
+        # kind=fuel-brands	schema=1	country=$country	source_date=$date	stations=3	license=ODbL-1.0
+        # attribution=© les contributeurs d'OpenStreetMap (ODbL 1.0), openstreetmap.org/copyright
+        # id	brand	group	conf	src	supermarket	osm	match
+        fr:80100001	Esso	esso	LOW	osm_brand_unknown		n1	position:20
+        fr:80100002	Intermarché	intermarche	HIGH	osm_brand	1	n2	ref
+        fr:62000001	Total Access	totalenergies	MAYBE	osm_brand	0	n3	ref
+    """.trimIndent() + "\n"
+
+    @Test
+    fun osmBrandsReplaceOnlyLessSureBrands() {
+        val withConf = file().replace(
+            "Abbeville	TotalEnergies",
+            "Abbeville	TotalEnergies	MEDIUM	0",
+        )
+        val p = parse(withConf).withBrands(FuelBrands.parse(brands().reader().buffered()))
+        // MEDIUM from the neighbours beats a LOW OSM brand; HIGH OSM fills an unknown one; an unknown level is skipped.
+        assertEquals(
+            StationBrand("TotalEnergies", BrandConfidence.MEDIUM, BrandSource.NEIGHBOUR_SHOP, false),
+            p.stations[0].stationBrand,
+        )
+        assertEquals(
+            StationBrand("Intermarché", BrandConfidence.HIGH, BrandSource.OSM_TAGS, true),
+            p.stations[1].stationBrand,
+        )
+        assertNull(p.stations[2].brand)
+        assertTrue(p.attribution.contains("Licence Ouverte") && p.attribution.contains("OpenStreetMap"))
+        // Brands of another country are not applied.
+        val de = parse(withConf).withBrands(FuelBrands.parse(brands(country = "DE").reader().buffered()))
+        assertNull(de.stations[1].brand)
+    }
+
+    @Test
+    fun theCacheJoinsTheBrandsFileAndKeepsItApart() {
+        val cache = FuelPricesCache(tmp.root)
+        val prices = gz(file())
+        cache.install("FR", ByteArrayInputStream(prices), sha(prices))
+        val b = gz(brands())
+        assertEquals(2, cache.installBrands("FR", ByteArrayInputStream(b), sha(b)).byId.size)
+        assertEquals("Intermarché", cache.load("FR")!!.stations[1].brand)
+        // Older OSM extract, corrupted or not a brands file: the installed one stays.
+        val older = gz(brands(date = "2026-12-01"))
+        assertEquals("2026-12-19", cache.installBrands("FR", ByteArrayInputStream(older), sha(older)).sourceDate)
+        assertThrows { cache.installBrands("FR", ByteArrayInputStream(b.copyOf(b.size - 3)), sha(b)) }
+        assertThrows { cache.installBrands("FR", ByteArrayInputStream(prices), sha(prices)) }
+        // A new prices file keeps the brands.
+        val newer = gz(file(latest = now + 60))
+        assertEquals("Intermarché", cache.install("FR", ByteArrayInputStream(newer), sha(newer)).stations[1].brand)
+        assertEquals(setOf("fuel-prices-FR.tsv.gz", "fuel-brands-osm-FR.tsv.gz"), tmp.root.list()!!.toSet())
     }
 
     private fun assertThrows(block: () -> Any?) {

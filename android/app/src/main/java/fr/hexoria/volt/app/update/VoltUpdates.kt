@@ -24,6 +24,7 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import app.organicmaps.BuildConfig
 import app.organicmaps.R
+import app.organicmaps.sdk.downloader.MapManager
 import fr.hexoria.volt.ev.update.ApkFacts
 import fr.hexoria.volt.ev.update.ApkProblem
 import fr.hexoria.volt.ev.update.DownloadedApkCheck
@@ -62,6 +63,15 @@ object VoltUpdates {
     val allowed: Boolean get() = BuildConfig.VOLT_UPDATES_ALLOWED
 
     fun prefs(context: Context): UpdatePrefs = UpdatePrefs(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
+
+    /**
+     * The tester's login also opens the private map server of the build (-Pvolt.mapsBaseUrl, same HTTP Basic users
+     * as the updates). Called once before the native framework starts; a changed login applies at the next start.
+     */
+    fun applyMapsCredentials(context: Context) {
+        val p = prefs(context)
+        MapManager.nativeSetServerCredentials(p.login, p.password)
+    }
 
     /**
      * Periodic check, every 12 h with a network. Does nothing on builds without private updates. Called at application

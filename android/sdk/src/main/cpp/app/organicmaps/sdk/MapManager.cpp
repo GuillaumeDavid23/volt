@@ -9,11 +9,13 @@
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "base/macros.hpp"
 #include "base/stl_helpers.hpp"
 #include "base/thread_checker.hpp"
 
 #include "platform/downloader_defines.hpp"
 #include "platform/downloader_utils.hpp"
+#include "platform/http_client.hpp"
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
 
@@ -575,6 +577,20 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsDownlo
 JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeEnableDownloadOn3g(JNIEnv * env, jclass clazz)
 {
   g_framework->EnableDownloadOn3g();
+}
+
+// static void nativeSetServerCredentials(@NonNull String user, @NonNull String password);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeSetServerCredentials(JNIEnv * env, jclass,
+                                                                                         jstring user, jstring password)
+{
+#ifdef VOLT_MAPS_BASE_URL
+  platform::HttpClient::SetServerAuthorization(VOLT_MAPS_BASE_URL, jni::ToNativeString(env, user),
+                                               jni::ToNativeString(env, password));
+#else
+  UNUSED_VALUE(env);
+  UNUSED_VALUE(user);
+  UNUSED_VALUE(password);
+#endif
 }
 
 // static @Nullable String nativeGetSelectedCountry();

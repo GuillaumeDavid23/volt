@@ -364,6 +364,14 @@ public final class MapManager
   public static native void nativeEnableDownloadOn3g();
 
   /**
+   * VoltNav: HTTP Basic credentials sent with every request to the map server of the build
+   * (-Pvolt.mapsBaseUrl), never to another host. Empty user = none. Call it before the framework is
+   * initialized so that the data_version.json check at startup is authorized; a later call applies
+   * to the following requests. Does nothing in a build without a VoltNav map server.
+   */
+  public static native void nativeSetServerCredentials(@NonNull String user, @NonNull String password);
+
+  /**
    * Returns country ID which the current PP object points to, or {@code null}.
    */
   public static native @Nullable String nativeGetSelectedCountry();

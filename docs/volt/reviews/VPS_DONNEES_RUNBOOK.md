@@ -113,11 +113,14 @@ docker run --rm -v /opt/voltnav-data/Caddyfile:/etc/caddy/Caddyfile:ro caddy:2.1
 docker run -d --name voltnav-data --network "$NET" --restart unless-stopped \
   --read-only --tmpfs /data --tmpfs /config --cap-drop ALL --cap-add NET_BIND_SERVICE \
   --memory 128m --cpus 0.5 --pids-limit 100 \
+  --log-opt max-size=1m --log-opt max-file=2 \
   -v /srv/voltmaps/publish:/srv/voltmaps/publish:ro -v /opt/voltnav-data/Caddyfile:/etc/caddy/Caddyfile:ro \
   caddy:2.11.4-alpine
 docker exec $CADDY wget -qSO- http://voltnav-data/meta.json 2>&1 | head -3        # 200 + meta.json
 docker exec $CADDY wget -qSO- http://voltnav-data/state/x 2>&1 | grep HTTP        # 404
 ```
+
+Pas de journal d'accès (il garderait les IP des testeurs) ; les erreurs restent bornées à 2 × 1 Mo.
 
 Si l'étiquette `2.11.4-alpine` n'existe pas, prendre `caddy:2-alpine` et noter son empreinte
 (`docker image inspect -f '{{.Id}}'`).

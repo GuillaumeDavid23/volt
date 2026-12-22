@@ -49,8 +49,6 @@
 		header X-Robots-Tag "noindex, nofollow"
 		file_server
 	}
-	log {
-		output stdout
-		format console
-	}
+	# No access log: it would keep the testers' IP addresses (forwarded headers). Only errors reach
+	# the container's output, bounded by the docker log options of the runbook.
 }

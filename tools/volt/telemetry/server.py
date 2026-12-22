@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import analysis
+import health
 import report
 import tombstone
 from store import DATA_CLASSES, BadRequest, Store
@@ -106,6 +107,18 @@ class Api:
             if role != "device":
                 return 403, {"error": "device token required"}, None
             return 200, {"deleted_events": self.store.delete_device_data(client["id"])}, None
+        if parts == ["me", "consents"] and method in ("GET", "POST"):
+            if role != "device":
+                return 403, {"error": "device token required"}, None
+            if method == "POST":
+                return 200, self.store.set_consents(client["id"], body), None
+            return 200, {"levels": self.store.levels(client["id"]), "history": self.store.consents(client["id"])}, None
+        if method == "GET" and parts == ["me", "export"]:
+            if role != "device":
+                return 403, {"error": "device token required"}, None
+            return 200, "".join(x + "\n" for x in self.store.export_device(client["id"])), "application/x-ndjson"
+        if role == "provisioner":
+            return self.provision(method, parts, query, client, body)
         if method == "GET" and parts == ["me"]:
             return 200, {"id": client["id"], "label": client["label"], "role": role,
                          "retention_days": self.store.retention_days}, None
@@ -124,6 +137,22 @@ class Api:
         if role not in READ_ROLES:
             return 403, {"error": "reader or admin token required"}, None
         return self.get(parts, query)
+
+    def provision(self, method, parts, query, client, body):
+        """The tester programme creates and ends device accesses. It can neither read a record nor touch another's."""
+        if method == "POST" and parts == ["clients"]:
+            label = body.get("label") if isinstance(body, dict) else None
+            if not isinstance(label, str) or not SID_RE.match(label):
+                raise BadRequest("label must be a device id")
+            cid, token = self.store.add_client(label, "device", made_by=client["id"])
+            return 200, {"id": cid, "token": token}, None
+        if method == "DELETE" and len(parts) == 2 and parts[0] == "clients":
+            if self.store.made_by(parts[1]) != client["id"]:
+                return 404, {"error": "unknown client"}, None
+            self.store.revoke_client(parts[1])
+            erased = self.store.forget_device(parts[1]) if (query.get("erase") or [""])[0] == "1" else 0
+            return 200, {"revoked": True, "deleted_events": erased}, None
+        return 403, {"error": "not allowed for a provisioner"}, None
 
     def get(self, parts, q):
         st = self.store
@@ -211,7 +240,7 @@ class Api:
         trips = lambda: st.trips(limit=5000, classes=classes)  # noqa: E731
         if parts == ["analysis", "prediction-errors"]:
             group = tuple(g for g in (one("group", "vehicle,engine_version")).split(",")
-                          if g in ("vehicle", "vehicle_profile", "engine_version", "app_version"))
+                          if g in ("vehicle", "vehicle_profile", "engine_version", "app_version", "evidence"))
             return self.table(analysis.prediction_errors(trips(), group or ("vehicle",)), fmt)
         if parts == ["analysis", "error-trend"]:
             return self.table(analysis.error_trend(trips()), fmt)
@@ -231,6 +260,16 @@ class Api:
             return self.table(analysis.performance(evs), fmt)
         if parts == ["analysis", "obd"]:
             return 200, analysis.obd(self.with_version(["obd_link", "obd_sample"], one("since"), classes)), None
+        if parts in (["analysis", "release-health"], ["analysis", "health"]):
+            key = "version_code" if parts[1] == "release-health" else one("group", "version_code")
+            if key not in health.GROUPS:
+                return 400, {"error": "unknown group"}, None
+            sessions = st.sessions(since=one("since"), limit=1000, classes=classes)
+            evs = st.events(types=health.TYPES, since=one("since"), limit=200000)
+            return self.table(health.by_group(sessions, evs, trips(), key), fmt)
+        if parts == ["analysis", "sheets"]:
+            ids = [c for c in (one("clients") or "").split(",") if SID_RE.match(c)][:200]
+            return 200, [s for s in (health.sheet(st, c, one("detail") == "1") for c in ids) if s], None
         if parts == ["analysis", "versions"]:
             return self.table(analysis.versions(st.sessions(limit=1000, classes=classes), trips()), fmt)
         if parts == ["report.md"]:
@@ -376,6 +415,8 @@ def make_handler(api, limiter=None, trust_proxy=False):
                     with open(os.path.join(DASHBOARD, name), "rb") as f:
                         return self.send(200, f.read(), ctype)
                 c = self.client()
+                if c and c["role"] == "provisioner" and self.headers.get("X-Forwarded-For"):
+                    c = None  # only from the private Docker network, never through the public proxy
                 if not c:
                     if limiter:
                         limiter.failed_auth(addr)

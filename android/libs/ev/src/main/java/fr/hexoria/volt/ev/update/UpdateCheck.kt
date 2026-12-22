@@ -64,6 +64,8 @@ class UpdateCheck(
         manifests: List<SignedManifest>,
         lastSequences: Map<UpdateChannel, Long>,
         nowMs: Long,
+        /** Versions the tester server holds back for this phone (staged rollout): it can withhold, never impose. */
+        held: Set<Long> = emptySet(),
     ): UpdateDecision {
         val readable = app.channel.readable()
         val ok = mutableMapOf<UpdateChannel, UpdateManifest>()
@@ -83,7 +85,7 @@ class UpdateCheck(
         val installedRevoked = revoked.firstOrNull { it.versionCode == app.versionCode }
         val best = ok.entries
             .flatMap { (channel, m) -> m.releases.map { it to channel } }
-            .filter { (r, _) -> r.versionCode !in revokedCodes && fits(app, r) }
+            .filter { (r, _) -> r.versionCode !in revokedCodes && r.versionCode !in held && fits(app, r) }
             .maxByOrNull { (r, _) -> r.versionCode }
         return when {
             best != null -> UpdateDecision.Available(best.first, best.second, installedRevoked)

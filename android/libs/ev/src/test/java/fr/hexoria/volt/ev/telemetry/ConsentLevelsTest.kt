@@ -1,0 +1,105 @@
+package fr.hexoria.volt.ev.telemetry
+
+import fr.hexoria.volt.ev.voice.natural.MiniJson
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ConsentLevelsTest {
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private fun records(q: PersistentQueue): List<Map<*, *>> {
+        q.roll()
+        return q.closedSegments().flatMap { PersistentQueue.readSegment(it) }.map { MiniJson.parse(it) as Map<*, *> }
+            .sortedBy { it["seq"] as Long }
+    }
+
+    @Test
+    fun sameTableAsTheServer() {
+        val root = generateSequence(File(".").absoluteFile) {
+            it.parentFile
+        }.first { File(it, "tools/volt").isDirectory }
+        val json = MiniJson.parse(File(root, "tools/volt/telemetry/consent_levels.json").readText()) as Map<*, *>
+        val types = (json["types"] as Map<*, *>).mapValues { (_, v) -> (v as List<*>).toSet() }
+        assertEquals(types, ConsentLevels.TYPES.mapValues { (_, v) -> v.map { it.id }.toSet() })
+        assertEquals(json["fields"], ConsentLevels.FIELDS.mapValues { it.value.id })
+    }
+
+    @Test
+    fun noLevelMeansNothingAtAll() {
+        assertFalse(TelemetryConsent.ofLevels(emptySet(), 1).enabled)
+        ConsentLevels.TYPES.keys.forEach { assertNull(ConsentLevels.keep(it, mapOf("x" to 1), emptySet())) }
+        assertNull(ConsentLevels.keep("a_new_type", emptyMap(), ConsentLevel.entries.toSet()))
+    }
+
+    @Test
+    fun positionsNeedTheirOwnAgreement() {
+        val fix = mapOf("lat" to 49.9, "lon" to 2.3, "speed_mps" to 20.0)
+        assertEquals(mapOf("speed_mps" to 20.0), ConsentLevels.keep("gps", fix, setOf(ConsentLevel.ENERGY)))
+        assertEquals(fix, ConsentLevels.keep("gps", fix, setOf(ConsentLevel.TRACE)))
+        assertEquals(LocationPrecision.NONE, TelemetryConsent.ofLevels(setOf(ConsentLevel.ENERGY), 1).location)
+    }
+
+    @Test
+    fun onlyTheChosenLevelsReachTheDisk() {
+        val q = PersistentQueue(tmp.root)
+        VoltTelemetry.start(
+            q,
+            TelemetryConsent.ofLevels(setOf(ConsentLevel.NAV), 1),
+            "s",
+            mapOf(
+                "device_model" to "S26",
+                "app_version" to "5.1",
+            ),
+        )
+        assertFalse(VoltTelemetry.wants(TelemetryTypes.ENERGY_SAMPLE))
+        assertTrue(VoltTelemetry.wants(TelemetryTypes.SEARCH_QUALITY))
+        VoltTelemetry.emit(TelemetryTypes.ENERGY_SAMPLE, mapOf("soc_pct" to 50))
+        VoltTelemetry.emit(TelemetryTypes.SEARCH_QUALITY, mapOf("first_ms" to 80, "query" to "rue secrète"))
+        VoltTelemetry.crash("main", IllegalStateException("x"))
+        VoltTelemetry.stop()
+        val all = records(q)
+        assertEquals(listOf("session_start", "search_quality", "session_end"), all.map { it["type"] })
+        val start = all[0]["f"] as Map<*, *>
+        assertFalse("device_model" in start)
+        assertEquals("5.1", start["app_version"])
+        assertEquals(mapOf("first_ms" to 80L), all[1]["f"])
+    }
+
+    @Test
+    fun withdrawingALevelCleansWhatWaits() {
+        val q = PersistentQueue(tmp.root)
+        VoltTelemetry.start(
+            q,
+            TelemetryConsent.ofLevels(ConsentLevel.entries.toSet(), 1),
+            "s",
+            mapOf("vehicle" to "p1"),
+        )
+        VoltTelemetry.emit(TelemetryTypes.GPS, mapOf("lat" to 49.9, "lon" to 2.3, "speed_mps" to 20.5))
+        VoltTelemetry.emit(TelemetryTypes.ROUTE_BUILT, mapOf("route_ms" to 900))
+        VoltTelemetry.stop()
+        q.rewrite { ConsentLevels.refilter(it, setOf(ConsentLevel.ENERGY)) }
+        val all = records(q)
+        assertEquals(listOf("session_start", "gps", "session_end"), all.map { it["type"] })
+        assertEquals(mapOf("speed_mps" to 20.5), all[1]["f"])
+        assertEquals("s:2", all[1]["id"])
+        q.rewrite { ConsentLevels.refilter(it, emptySet()) }
+        assertEquals(0L, q.pendingBytes())
+        assertNull(ConsentLevels.refilter("{broken", ConsentLevel.entries.toSet()))
+    }
+
+    @Test
+    fun aPhoneSetUpByHandKeepsSendingEverything() {
+        val q = PersistentQueue(tmp.root)
+        VoltTelemetry.start(q, TelemetryConsent(enabled = true), "s", emptyMap())
+        VoltTelemetry.emit("a_new_type", mapOf("x" to 1))
+        VoltTelemetry.stop()
+        assertTrue(records(q).any { it["type"] == "a_new_type" })
+    }
+}

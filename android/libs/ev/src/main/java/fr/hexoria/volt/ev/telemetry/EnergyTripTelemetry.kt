@@ -6,6 +6,7 @@ import fr.hexoria.volt.ev.energy.CalibrationState
 import fr.hexoria.volt.ev.energy.EnergyPrediction
 import fr.hexoria.volt.ev.energy.SegmentConditions
 import fr.hexoria.volt.ev.energy.WeatherSource
+import fr.hexoria.volt.ev.garage.GarageVehicle
 import fr.hexoria.volt.ev.obd.CurrentSign
 import fr.hexoria.volt.ev.obd.LinkEvent
 import fr.hexoria.volt.ev.obd.ObdReading
@@ -17,7 +18,7 @@ import fr.hexoria.volt.ev.trip.PlanArrivals
 /** The car at departure, as a trip record names it: a pseudonym, never the garage name. */
 data class TripVehicle(
     val pseudonym: String,
-    val profileId: String,
+    val profileId: String?,
     val usableKwh: Double,
     val sohPercent: Double?,
     val engineVersion: String,
@@ -25,6 +26,8 @@ data class TripVehicle(
     val capacity: BatteryCapacity? = null,
     /** Cabin heating the energy model uses ([fr.hexoria.volt.ev.energy.HeaterKind] name), null without the model. */
     val heater: String? = null,
+    /** The garage vehicle: only its random id, powertrain and fuel are written, never its name. */
+    val garage: GarageVehicle? = null,
 )
 
 /** A battery level with its origin: an estimated level is never written under a measured name. */
@@ -95,12 +98,22 @@ class EnergyTripTelemetry(
     private var lastMeasured: TripSoc? = null
     private var lastMeasuredMs = 0L
     private var resumedFrom: String? = null
+    private var context: Map<String, Any?> = emptyMap()
 
-    /** Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. */
+    /**
+     * Navigation started: a new trip id; nothing is emitted before a level or [START_WAIT_MS]. [context]: how the trip
+     * is driven (map version, car screen, OBD2 adapter), added to `trip_start`.
+     */
     @Synchronized
-    fun navigationStarted(nowMs: Long, vehicle: TripVehicle, resumedFrom: String? = null) {
+    fun navigationStarted(
+        nowMs: Long,
+        vehicle: TripVehicle,
+        resumedFrom: String? = null,
+        context: Map<String, Any?> = emptyMap(),
+    ) {
         tripId = newTripId()
         this.resumedFrom = resumedFrom
+        this.context = context
         this.vehicle = vehicle
         startedMs = nowMs
         startSent = false
@@ -248,11 +261,14 @@ class EnergyTripTelemetry(
 
     private fun sendStart(trip: String, soc: TripSoc?) {
         val v = vehicle
-        val fields = LinkedHashMap<String, Any?>()
+        val fields = LinkedHashMap<String, Any?>(context)
         fields["trip"] = trip
         fields["engine_version"] = v?.engineVersion
         fields["vehicle"] = v?.pseudonym
         fields["vehicle_profile"] = v?.profileId
+        fields["vehicle_id"] = v?.garage?.id
+        fields["powertrain"] = v?.garage?.powertrain?.name
+        fields["fuel"] = v?.garage?.fuel?.fuel?.name
         fields["usable_kwh"] = v?.usableKwh
         fields["soh_pct"] = v?.sohPercent
         fields["effective_kwh"] = v?.capacity?.effectiveKwh

@@ -29,6 +29,7 @@ import fr.hexoria.volt.ev.BatteryState
 import fr.hexoria.volt.ev.DataOrigin
 import fr.hexoria.volt.ev.DataTrust
 import fr.hexoria.volt.ev.DrivingDetector
+import fr.hexoria.volt.ev.GivenHealth
 import fr.hexoria.volt.ev.ManualVehicleDataProvider
 import fr.hexoria.volt.ev.PriorityVehicleDataProvider
 import fr.hexoria.volt.ev.RouteAheadSource
@@ -137,6 +138,8 @@ object VoltSetup {
         val app = context.applicationContext
         followVehicleAdapter(app)
         val profile = profile(app)
+        val battery = VoltGarage.selected(app)?.battery
+        manual.healthPercent = battery?.applicableHealthPercent
         restoreManual(app)
         val store = readings ?: ObdReadingsStore(app).also { readings = it }
         obdLog.sink = if (isDiagnosticJournal(app)) diagnosticJournal(app)::append else null
@@ -150,6 +153,7 @@ object VoltSetup {
             it.automatic = isObdAutomatic(app)
             it.navigationApproved = isApproved(app, it.profile)
             it.active = navigating || motion.driving
+            it.givenHealth = GivenHealth(battery?.applicableHealthPercent, battery?.capacityIsCurrent == true)
             installEnergyCheck(app, it, energy.usableCapacityKwh)
             // One meter per trip whatever the provider: the energy lab resets it when navigation starts.
             it.energyIntegrator = EnergyLabRecorder.integrator
@@ -204,7 +208,7 @@ object VoltSetup {
         // (LearnedConsumption.forEngine), the empty garage's Alpha 2 factor is not applied either.
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
         val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)
-        VoltVehicle.useEnergyModel(params, knowledge)
+        VoltVehicle.useEnergyModel(params, knowledge, vehicle?.battery?.dashboardWhKm)
         // Saved once in the new format, the old factor kept in legacyFactor (start runs on the main thread).
         if (vehicle != null && knowledge != vehicle.learned) VoltGarage.recordLearning(app, vehicle.id, knowledge)
         VoltWeather.init(app)
@@ -373,6 +377,10 @@ object VoltSetup {
         VoltTripResume.onTripChanged()
     }
 
+    /** « Toujours à 58 % ? Oui »: the driver saw the same level on the dashboard; nothing is learned from it. */
+    internal fun confirmLevel(context: Context, socPercent: Double) =
+        estimate.agree { enterManual(context, socPercent) }
+
     /** Whether the driver ever typed a battery level (the garage migration keeps their vehicle then). */
     fun hasTypedLevel(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).contains(KEY_MANUAL_SOC)
@@ -394,6 +402,7 @@ object VoltSetup {
             prefs.edit { putString(KEY_MANUAL_LEVELS, levels.encode(now)) }
             manual.clear()
             estimate.clear()
+            VoltLevelQuestions.reset(context)
             when {
                 back == null -> Unit
                 back.estimated -> estimate.resume(back.asEstimate())
@@ -550,6 +559,7 @@ object VoltSetup {
                 // Monotonic time: a clock change cannot create or erase distance.
                 val t = location.elapsedRealtimeNanos / NANOS_PER_MS
                 estimate.onFix(location.speed.toDouble(), t)
+                VoltLevelQuestions.onFix(app, location)
                 VoltFuel.onFix(app, location.speed.toDouble(), t)
                 if (motion.onFix(location.speed.toDouble(), t)) updateDriving(app)
             }
@@ -811,7 +821,7 @@ object VoltSetup {
         }
         // The profile picked in the lab is the active car's OBD2 profile (ObdCompatibility.associate).
         VoltGarage.update(context) { garage ->
-            ObdCompatibility.associate(garage, profile, navigating) { VoltGarage.newId(garage, it) }
+            ObdCompatibility.associate(garage, profile, navigating) { VoltGarage.newId() }
         }
         if (previous != null && previous.energyProfile != profile.energyProfile) {
             manual.clear()

@@ -20,6 +20,7 @@
   <string name="volt_update_wait_trip">A trip is in progress: install it once you have arrived.</string>
   <string name="volt_update_settings">Settings</string>
   <string name="volt_update_channel_title">Channel</string>
+  <string name="volt_update_channel_dev">Development (newest builds, little tested)</string>
   <string name="volt_update_channel_alpha">Alpha (latest tests, may be unstable)</string>
   <string name="volt_update_channel_beta">Beta</string>
   <string name="volt_update_channel_stable">Stable</string>

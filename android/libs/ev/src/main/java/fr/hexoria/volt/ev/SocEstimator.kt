@@ -91,6 +91,26 @@ class SocEstimator(
     private var lastKm = 0.0
     private var lastUnknownMs = 0L
 
+    /**
+     * The driver agreed with an estimate (« toujours à 58 % ? Oui »): [publish] anchors on it, as sure as a typed
+     * level, but it started as VoltNav's own figure, so nothing is learned from the stretches before and after it.
+     */
+    fun agree(publish: () -> Unit) {
+        synchronized(this) { anchorReading = null }
+        publish()
+        synchronized(this) { anchorReading = null }
+    }
+
+    /** The level may have changed unseen (a probable charge nobody confirmed): shown, no longer used. */
+    fun doubt() = emit(
+        synchronized(this) {
+            if (!anchorSoc.isFinite()) return@synchronized null
+            anchorReading = null
+            anchorUncertainty = MAX_REPORTED_POINTS
+            update(clock())
+        },
+    )
+
     /** One GPS fix. Gaps longer than [MAX_FIX_GAP_MS] add uncertainty instead of distance. */
     fun onFix(speedMps: Double, timeMs: Long) = emit(synchronized(this) { fixLocked(speedMps, timeMs) })
 

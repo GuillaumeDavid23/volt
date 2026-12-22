@@ -197,6 +197,13 @@ class VoltTelemetryFragment : PreferenceFragmentCompat() {
                     it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
                     it.setText("")
                 }
+                // Kept encrypted (SecretBox), so never written by the preference itself.
+                isPersistent = false
+                text = prefs.deviceToken
+                setOnPreferenceChangeListener { _, value ->
+                    prefs.deviceToken = value as String
+                    true
+                }
                 isIconSpaceReserved = false
             },
         )

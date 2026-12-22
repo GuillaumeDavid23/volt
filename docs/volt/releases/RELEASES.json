@@ -6,7 +6,8 @@
     "main": {"branch": "main", "base": null},
     "alpha-2": {"branch": "integration/alpha-2", "base": null},
     "alpha-3": {"branch": "integration/alpha-3", "base": "alpha-2"},
-    "alpha-4": {"branch": "integration/alpha-4", "base": "alpha-3"}
+    "alpha-4": {"branch": "integration/alpha-4", "base": "alpha-3"},
+    "play-internal": {"branch": "claude/project-thread-gm7j0x", "base": null}
   },
   "apks": [
     {

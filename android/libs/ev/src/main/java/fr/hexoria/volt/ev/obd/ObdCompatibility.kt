@@ -136,7 +136,7 @@ object ObdCompatibility {
      * vehicle. Other vehicles keep their own profile.
      */
     @JvmStatic
-    fun associate(garage: Garage, profile: ObdVehicleProfile, navigating: Boolean, newId: (String) -> String): Garage {
+    fun associate(garage: Garage, profile: ObdVehicleProfile, navigating: Boolean, newId: () -> String): Garage {
         val active = garage.selected
         if (active != null && active.powertrain.hasBattery) {
             return garage.put(active.copy(obdProfileId = profile.id))
@@ -144,7 +144,7 @@ object ObdCompatibility {
         val energy = profile.energyProfile
         val existing = garage.vehicles.firstOrNull { it.obdProfileId == profile.id }
             ?: garage.vehicles.firstOrNull { energy != null && it.catalogId == energy.id }
-        val vehicle = existing ?: energy?.let { GarageVehicle.fromProfile(it, newId(it.id)) } ?: return garage
+        val vehicle = existing ?: energy?.let { GarageVehicle.fromProfile(it, newId()) } ?: return garage
         return garage.put(vehicle.copy(obdProfileId = profile.id)).select(vehicle.id, navigating)
     }
 }

@@ -16,29 +16,51 @@ class PublicBuildSeparationTest {
     private fun text(path: String) = File(app, path).readText()
 
     @Test
-    fun telemetryScreenIsDeclaredInDebugOnly() {
-        val telemetry = "fr.hexoria.volt.app.telemetry."
-        assertFalse(text("src/main/AndroidManifest.xml").contains(telemetry))
-        for (type in listOf("release", "beta", "profileable")) {
-            val manifest = File(app, "src/$type/AndroidManifest.xml")
-            assertFalse(type, manifest.exists() && manifest.readText().contains(telemetry))
+    fun testScreensAreDeclaredInDebugOnly() {
+        for (screens in listOf("fr.hexoria.volt.app.telemetry.", "fr.hexoria.volt.app.testers.")) {
+            assertFalse(text("src/main/AndroidManifest.xml").contains(screens))
+            for (type in listOf("release", "beta", "profileable")) {
+                val manifest = File(app, "src/$type/AndroidManifest.xml")
+                assertFalse(type, manifest.exists() && manifest.readText().contains(screens))
+            }
         }
-        assertTrue(text("src/debug/AndroidManifest.xml").contains("${telemetry}VoltTelemetryActivity"))
+        val debug = text("src/debug/AndroidManifest.xml")
+        assertTrue(debug.contains("fr.hexoria.volt.app.telemetry.VoltTelemetryActivity"))
+        assertTrue(debug.contains("fr.hexoria.volt.app.testers.VoltTesterActivity"))
+    }
+
+    /** The build types that set [flag] to true; every other one keeps the default, false. */
+    private fun allowing(flag: String): List<String> {
+        val lines = text("build.gradle").lines()
+        assertTrue(lines.any { "'$flag', 'false'" in it })
+        return lines.indices.filter { "'$flag', 'true'" in lines[it] }.map { at ->
+            (at downTo 0).map { lines[it] }.first { Regex("^ {4}[a-z]+ *\\{").containsMatchIn(it) }
+                .trim().removeSuffix("{").trim()
+        }
     }
 
     @Test
-    fun telemetryIsAllowedInTheDebugBuildTypeOnly() {
-        val lines = text("build.gradle").lines()
-        val allowed = lines.indices.filter { "'VOLT_TELEMETRY_ALLOWED', 'true'" in lines[it] }
-        assertEquals(1, allowed.size)
-        val block = (allowed[0] downTo 0).map { lines[it] }.first { Regex("^ {4}[a-z]+ *\\{").containsMatchIn(it) }
-        assertEquals("debug", block.trim().removeSuffix("{").trim())
-        assertTrue(lines.any { "'VOLT_TELEMETRY_ALLOWED', 'false'" in it })
+    fun eachTestFeatureStaysInItsBuildTypes() {
+        assertEquals(listOf("debug", "playtest"), allowing("VOLT_TELEMETRY_ALLOWED"))
+        assertEquals(listOf("debug", "playtest"), allowing("VOLT_TESTERS_ALLOWED"))
+        assertEquals(listOf("debug"), allowing("VOLT_DEV_TOOLS"))
+        // Google Play forbids an app that updates itself.
+        assertEquals(listOf("debug"), allowing("VOLT_UPDATES_ALLOWED"))
+    }
+
+    @Test
+    fun playTestHasTheTesterProgrammeAndNoUpdater() {
+        val manifest = text("src/playtest/AndroidManifest.xml")
+        assertTrue(manifest.contains("fr.hexoria.volt.app.testers.VoltTesterActivity"))
+        assertTrue(manifest.contains("fr.hexoria.volt.app.testers.VoltReportActivity"))
+        for (kept in listOf("app.update.", "app.telemetry.", "REQUEST_INSTALL_PACKAGES")) {
+            assertFalse(kept, manifest.contains(kept))
+        }
     }
 
     @Test
     fun noOrganicMapsDomainIsClaimed() {
-        for (type in listOf("main", "debug", "release", "beta", "profileable", "google")) {
+        for (type in listOf("main", "debug", "playtest", "release", "beta", "profileable", "google")) {
             val manifest = File(app, "src/$type/AndroidManifest.xml")
             if (!manifest.exists()) continue
             val xml = manifest.readText()

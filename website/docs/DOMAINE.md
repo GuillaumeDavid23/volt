@@ -14,7 +14,7 @@ Décision de Guillaume (18/12/2026, 21 h 31 puis confirmation à 21 h 44, heure 
 | `/.well-known/assetlinks.json` | Vérification Android App Links | Gabarit fait (liste d'empreintes VIDE : aucune app vérifiée tant qu'elle n'est pas remplie), empreinte de la clé Play à ajouter | site (fichier statique, `application/json`, sans redirection) |
 | `/cartes/`, `/packs/` | Réservés : cartes VoltNav et packs de lieux, si l'infrastructure de cartes est hébergée ici | Rien | futur bloc Caddy **avant** le bloc du site |
 
-Adresse de contact proposée : `contact@volt.hexoria.fr` (Guillaume la crée ; enregistrement MX à ajouter pour `volt.hexoria.fr`).
+Adresse de contact : `contact@hexoria.fr` (décision de Guillaume du 22/12).
 
 Règle d'ordre dans Caddy : les blocs `handle` précis (`/telemetrie`, puis plus tard `/cartes/`, `/packs/`) passent avant le `handle` final du site. Le site ne sert jamais `/telemetrie` (son nginx répond 404 en défense) ; `/cartes/` et `/packs/` y répondent 404 tant qu'aucun service n'existe.
 

@@ -91,6 +91,7 @@ jobs:
             -configuration ${{ matrix.configuration }} \
             -destination '${{ matrix.destination }}' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
             ARCHS=${{ matrix.arch }} COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?

@@ -1,5 +1,8 @@
 #include "search/volt/national_index.hpp"
 
+#include "geometry/distance_on_sphere.hpp"
+#include "geometry/latlon.hpp"
+
 #include "platform/platform.hpp"
 
 #include "base/file_name_utils.hpp"

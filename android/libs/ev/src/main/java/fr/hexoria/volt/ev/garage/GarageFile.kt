@@ -9,7 +9,9 @@ import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.energy.EnergyEngine
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.CalibrationSample
+import fr.hexoria.volt.ev.range.FuelSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.range.LearnedFuel
 import fr.hexoria.volt.ev.routing.MiniJson
 import fr.hexoria.volt.ev.routing.VehicleSize
 import fr.hexoria.volt.ev.routing.VehicleSizeFile
@@ -23,6 +25,7 @@ import java.io.File
 object GarageFile {
     const val FILE_NAME = "volt_garage.json"
     const val VERSION = 1
+    private const val FUEL_SAMPLE_FIELDS = 3
 
     fun read(file: File): Garage = if (file.isFile) parse(file.readText()) else Garage()
 
@@ -93,6 +96,7 @@ object GarageFile {
             append(",\"fuel\":{\"type\":").append(MiniJson.quote(f.fuel.name))
             sourced("tankLiters", f.tankLiters) { append(it) }
             sourced("consumptionL100km", f.consumptionL100km) { append(it) }
+            field("hybrid", f.hybrid?.name)
             append('}')
         }
         sourced("massKg", v.massKg) { append(it) }
@@ -104,6 +108,10 @@ object GarageFile {
         field("heater", v.heater?.name)
         if (v.chargeChoice != ChargeChoicePrefs()) chargeChoiceJson(v.chargeChoice)
         if (v.learned.trips > 0 || v.learned.legacyFactor != null) learnedJson(v.learned)
+        if (v.learnedFuel.samples.isNotEmpty()) {
+            val rows = v.learnedFuel.samples.map { "[${it.km},${it.realLiters},${it.modelLiters}]" }
+            append(",\"learnedFuel\":").append(rows.joinToString(",", "[", "]"))
+        }
         append('}')
     }
 
@@ -200,8 +208,16 @@ object GarageFile {
             learned = (m["learned"] as? Map<*, *>)?.let(::learned) ?: LearnedConsumption(),
             chargeChoice = (m["chargeChoice"] as? Map<*, *>)?.let(::chargeChoice) ?: ChargeChoicePrefs(),
             heater = (m["heater"] as? String)?.let { enumOrNull<HeaterKind>(it) },
+            learnedFuel = learnedFuel(m["learnedFuel"]),
         )
     }
+
+    private fun learnedFuel(raw: Any?) = LearnedFuel(
+        (raw as? List<*>).orEmpty().mapNotNull { row ->
+            val v = (row as? List<*>)?.mapNotNull { n -> (n as? Double)?.takeIf { it.isFinite() && it > 0 } }
+            v?.takeIf { it.size == FUEL_SAMPLE_FIELDS }?.let { (km, real, model) -> FuelSample(km, real, model) }
+        },
+    )
 
     private fun chargeChoice(m: Map<*, *>): ChargeChoicePrefs {
         fun names(raw: Any?) = (raw as? List<*>)?.filterIsInstance<String>()?.toSet().orEmpty()
@@ -268,7 +284,8 @@ object GarageFile {
 
     private fun fuel(m: Map<*, *>): FuelSpec? {
         val type = enumOrNull<FuelType>(m["type"]) ?: return null
-        return FuelSpec(type, double(m["tankLiters"]), double(m["consumptionL100km"]))
+        val hybrid = enumOrNull<HybridKind>(m["hybrid"])
+        return FuelSpec(type, double(m["tankLiters"]), double(m["consumptionL100km"]), hybrid)
     }
 
     private fun tariffs(m: Map<*, *>) = EnergyTariffs(

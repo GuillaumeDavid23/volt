@@ -7,6 +7,7 @@ import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.cost.EnergyTariffs
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.LearnedConsumption
+import fr.hexoria.volt.ev.range.LearnedFuel
 import fr.hexoria.volt.ev.routing.VehicleSize
 
 enum class VehicleKind { CAR, VAN, CAMPER }
@@ -20,6 +21,9 @@ enum class Powertrain(val hasBattery: Boolean, val burnsFuel: Boolean) {
     HYBRID(false, true),
     PLUG_IN_HYBRID(true, true),
 }
+
+/** [MILD] only assists its engine, [FULL] can drive with it stopped: they burn very differently in town. */
+enum class HybridKind { MILD, FULL, UNKNOWN }
 
 /** Fuels as named by the French price feed (data.gouv.fr « Prix des carburants », Licence Ouverte 2.0). */
 enum class FuelType(val feedName: String) {
@@ -84,6 +88,8 @@ data class FuelSpec(
     val tankLiters: Sourced<Double>? = null,
     /** Litres per 100 km in mixed driving: catalogue, driver or learned value. */
     val consumptionL100km: Sourced<Double>? = null,
+    /** [Powertrain.HYBRID] only: which kind, as the driver said; null: guessed from the name ([GarageVehicle]). */
+    val hybrid: HybridKind? = null,
 )
 
 /**
@@ -127,6 +133,8 @@ data class GarageVehicle(
      * ([fr.hexoria.volt.ev.energy.EnergyParamsCatalog]) stays, UNKNOWN for a model sold with and without one.
      */
     val heater: HeaterKind? = null,
+    /** Fuel consumption learned on this vehicle, on top of [FuelSpec.consumptionL100km]. */
+    val learnedFuel: LearnedFuel = LearnedFuel(),
 ) {
     init {
         require(id.isNotBlank()) { "Vehicle id is blank" }
@@ -139,12 +147,14 @@ data class GarageVehicle(
      * [Provenance.MANUAL]; null or unchanged values keep their value and provenance. Values that do not apply to the
      * powertrain are ignored. A corrected peak power drops a cautious curve but keeps a published one.
      */
+    @Suppress("LongParameterList") // One optional correction per field, all named at the call site.
     fun corrected(
         usableKwh: Double? = null,
         consumptionWhKm: Double? = null,
         maxDcKw: Double? = null,
         maxAcKw: Double? = null,
         liters100km: Double? = null,
+        tankLiters: Double? = null,
     ): GarageVehicle {
         fun fix(current: Sourced<Double>?, typed: Double?): Sourced<Double>? =
             if (typed == null || typed <= 0 || typed == current?.value) current else Sourced.manual(typed)
@@ -159,9 +169,21 @@ data class GarageVehicle(
                 dcCurve = spec.dcCurve?.takeIf { keepCurve },
             )
         }
-        val f = fuel?.let { it.copy(consumptionL100km = fix(it.consumptionL100km, liters100km)) }
+        val f = fuel?.let {
+            it.copy(
+                consumptionL100km = fix(it.consumptionL100km, liters100km),
+                tankLiters = fix(it.tankLiters, tankLiters),
+            )
+        }
         return copy(battery = b, fuel = f)
     }
+
+    /**
+     * The driver's answer, else what the commercial name says: the official catalogue calls a mild hybrid « hybrid »
+     * too. [HybridKind.UNKNOWN] when the name says nothing.
+     */
+    fun hybridKind(): HybridKind = fuel?.hybrid
+        ?: if (MILD_NAMES.containsMatchIn("$name ${variant.orEmpty()}")) HybridKind.MILD else HybridKind.UNKNOWN
 
     /**
      * Toll class to use: the one set by the driver or a catalogue, else derived from the size when the rules leave
@@ -209,6 +231,8 @@ data class GarageVehicle(
     }
 
     companion object {
+        private val MILD_NAMES = Regex("mild|mhev|48 ?v|etsi", RegexOption.IGNORE_CASE)
+
         const val CLASS_1_MAX_HEIGHT_CM = 200
         const val CLASS_2_MAX_HEIGHT_CM = 300
         const val LIGHT_MAX_WEIGHT_KG = 3500

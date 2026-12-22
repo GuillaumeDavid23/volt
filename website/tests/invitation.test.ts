@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalize, openLink, refusal, show } from '../src/lib/invitation.ts';
+import { device, normalize, openLink, refusal, show } from '../src/lib/invitation.ts';
 
 test('reads a code, a pasted link and look-alike letters', () => {
   assert.equal(normalize('7k2m-q8xw-p4rd'), '7K2MQ8XWP4RD');
@@ -11,7 +11,16 @@ test('reads a code, a pasted link and look-alike letters', () => {
 
 test('shows groups of four and hands the code to the app beside its link', () => {
   assert.equal(show('7K2MQ8XWP4RD'), '7K2M-Q8XW-P4RD');
-  assert.match(openLink('7K2MQ8XWP4RD'), /^intent:\/\/volt\.hexoria\.fr\/invitation#Intent;.*;S\.code=7K2MQ8XWP4RD;end$/);
+  assert.match(openLink('7K2MQ8XWP4RD', true), /;package=fr\.hexoria\.volt;/);
+  assert.match(openLink('7K2MQ8XWP4RD', false), /;package=fr\.hexoria\.volt\.debug;/);
+  assert.match(openLink('7K2MQ8XWP4RD', true), /^intent:\/\/volt\.hexoria\.fr\/invitation#Intent;.*;S\.code=7K2MQ8XWP4RD;end$/);
+});
+
+test('the page knows an iPad that says it is a Mac', () => {
+  assert.equal(device('Mozilla/5.0 (Linux; Android 16; SM-S948B)'), 'android');
+  assert.equal(device('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)'), 'ios');
+  assert.equal(device('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5), 'ios');
+  assert.equal(device('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0), 'computer');
 });
 
 test('an unknown refusal is not blamed on the invitation', () => {

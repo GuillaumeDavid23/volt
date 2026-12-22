@@ -12,8 +12,15 @@ export const show = (code: string) => code.replace(/(.{4})(?=.)/g, '$1-');
 export const size = (bytes: number) => `${Math.round(bytes / 1_000_000)} Mo`;
 
 /** An intent link cannot carry a fragment of its own: the code goes to the app as an extra, never to a server. */
-export const openLink = (code: string) =>
-  `intent://volt.hexoria.fr/invitation#Intent;scheme=https;package=fr.hexoria.volt.debug;S.code=${code};end`;
+export const openLink = (code: string, play: boolean) =>
+  `intent://volt.hexoria.fr/invitation#Intent;scheme=https;package=${play ? 'fr.hexoria.volt' : 'fr.hexoria.volt.debug'};S.code=${code};end`;
+
+/** What the reader holds. An iPad says it is a Mac, with a touch screen. */
+export function device(userAgent: string, touchPoints = 0): 'android' | 'ios' | 'computer' {
+  if (/Android/i.test(userAgent)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(userAgent) || (/Macintosh/i.test(userAgent) && touchPoints > 1)) return 'ios';
+  return 'computer';
+}
 
 export function refusal(error: unknown): string {
   switch (error) {

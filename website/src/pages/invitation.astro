@@ -1,6 +1,7 @@
 ---
 // A tester's invitation: https://volt.hexoria.fr/invitation#CODE. The code is in the fragment, which browsers never
-// send: only this page's script reads it, and gives it to the tester server to learn which version to download.
+// send: only this page's script reads it, and gives it to the tester server to learn where to install from: Google Play
+// Internal Testing, TestFlight once it exists, or a private APK.
 // Nothing is stored. After the installation the app takes the code from the « Ouvrir VoltNav » button or by hand.
 import Base from '../layouts/Base.astro';
 ---
@@ -22,15 +23,31 @@ import Base from '../layouts/Base.astro';
         <p id="aide" class="muted small">12 caractères, sous le QR code ou dans le message reçu.</p>
       </form>
 
+      <div id="iphone" class="panel" hidden>
+        <h2>VoltNav sur iPhone</h2>
+        <p id="iphone-attente">La version iPhone est en préparation. Gardez ce lien : votre invitation servira aussi quand elle sera prête, si elle n’a pas expiré.</p>
+        <p id="iphone-pret" hidden>Apple propose la version de test dans son application TestFlight, à installer d’abord. <a id="testflight" class="btn btn-primary" rel="noreferrer">Ouvrir TestFlight</a></p>
+      </div>
+
       <ol id="etapes" class="steps" role="list" hidden>
-        <li>
+        <li id="play" hidden>
+          <h2>Installez VoltNav depuis Google Play</h2>
+          <p class="ordinateur" hidden>Vous pouvez accepter ici, puis installer VoltNav sur votre téléphone Android. Le plus simple est d’ouvrir ce lien sur le téléphone.</p>
+          <p><a id="play-lien" class="btn btn-primary" target="_blank" rel="noreferrer">Rejoindre le test sur Google Play</a></p>
+          <p>Touchez « Accepter l’invitation », puis « Télécharger ». Les nouvelles versions arriveront ensuite toutes seules.</p>
+          <details>
+            <summary>Google Play dit que l’application n’est pas disponible</summary>
+            <p>Utilisez le compte Google dont vous avez donné l’adresse à la personne qui vous invite : le test n’est ouvert qu’à ces comptes. Juste après votre ajout, Google peut mettre quelques heures à l’ouvrir.</p>
+          </details>
+        </li>
+        <li id="prive">
           <h2>Installez VoltNav</h2>
-          <p id="ordinateur" hidden>Ouvrez cette page sur votre téléphone Android : renvoyez-vous le lien, ou scannez le QR code de l’invitation.</p>
+          <p class="ordinateur" hidden>Ouvrez cette page sur votre téléphone Android : renvoyez-vous le lien, ou scannez le QR code de l’invitation.</p>
           <p><a id="apk" class="btn btn-primary" rel="noreferrer">Télécharger VoltNav</a></p>
           <p id="apk-info" class="muted small"></p>
           <details>
             <summary>Android me demande une autorisation</summary>
-            <p>VoltNav n’est pas encore sur Google Play. À l’ouverture du fichier, Android demande d’autoriser votre navigateur à installer des applications : acceptez, puis touchez Installer. Vous pourrez retirer cette autorisation ensuite.</p>
+            <p>Cette version de développement ne vient pas de Google Play. À l’ouverture du fichier, Android demande d’autoriser votre navigateur à installer des applications : acceptez, puis touchez Installer. Vous pourrez retirer cette autorisation ensuite.</p>
           </details>
           <details>
             <summary>Vérifier le fichier téléchargé</summary>
@@ -40,7 +57,7 @@ import Base from '../layouts/Base.astro';
         <li>
           <h2>Ouvrez VoltNav avec votre invitation</h2>
           <p><a id="ouvrir" class="btn btn-ghost">Ouvrir VoltNav</a></p>
-          <p>Si rien ne s’ouvre, lancez VoltNav, puis Réglages, Connectivité et OBD2, Programme de testeurs, et saisissez ce code :</p>
+          <p>Si rien ne s’ouvre, lancez VoltNav et saisissez ce code quand il vous est demandé. Plus tard, il se saisit dans Réglages, Connectivité et OBD2, Programme de testeurs :</p>
           <p class="line"><output id="montre" class="code"></output><button id="copier" class="btn btn-ghost" type="button">Copier</button></p>
         </li>
         <li>
@@ -58,7 +75,7 @@ import Base from '../layouts/Base.astro';
   .panel, .steps > li { background: var(--night-700); border-radius: 1rem; padding: var(--space-5); }
   .panel { max-width: 34rem; }
   .steps { display: grid; gap: var(--space-4); max-width: 46rem; counter-reset: etape; }
-  .steps[hidden], .panel[hidden] { display: none; }
+  .steps[hidden], .steps > li[hidden], .panel[hidden] { display: none; }
   .steps > li { counter-increment: etape; display: grid; gap: var(--space-3); }
   .steps h2 { font-size: var(--step-1); }
   .steps h2::before { content: counter(etape) '. '; color: var(--cyan); }
@@ -70,7 +87,7 @@ import Base from '../layouts/Base.astro';
   summary { cursor: pointer; padding-block: var(--space-2); }
 </style>
 <script>
-  import { normalize, show, refusal, size, openLink } from '../lib/invitation';
+  import { device, normalize, show, refusal, size, openLink } from '../lib/invitation';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const state = $('etat');
@@ -78,6 +95,7 @@ import Base from '../layouts/Base.astro';
   function ask(message: string) {
     state.textContent = message;
     $('etapes').hidden = true;
+    $('iphone').hidden = true;
     $('saisie').hidden = false;
   }
 
@@ -99,11 +117,28 @@ import Base from '../layouts/Base.astro';
     }
     if (!answer.ok) return ask(refusal(body.error));
     $('saisie').hidden = true;
+    const holds = device(navigator.userAgent, navigator.maxTouchPoints);
+    if (holds === 'ios') {
+      state.textContent = 'Votre invitation est valable.';
+      $('iphone').hidden = false;
+      $('etapes').hidden = true;
+      if (body.ios) {
+        $<HTMLAnchorElement>('testflight').href = body.ios;
+        $('iphone-attente').hidden = true;
+        $('iphone-pret').hidden = false;
+      }
+      return;
+    }
+    $('iphone').hidden = true;
     $('etapes').hidden = false;
+    const fromPlay = body.channel === 'play';
+    $('play').hidden = !(fromPlay && body.play);
+    $('prive').hidden = fromPlay && !!body.play;
+    if (body.play) $<HTMLAnchorElement>('play-lien').href = body.play;
     state.textContent = 'Trois étapes, environ deux minutes. Les cartes se téléchargent ensuite, de préférence en Wi-Fi.';
     $('montre').textContent = show(code);
-    $<HTMLAnchorElement>('ouvrir').href = openLink(code);
-    $('ordinateur').hidden = /Android/i.test(navigator.userAgent);
+    $<HTMLAnchorElement>('ouvrir').href = openLink(code, fromPlay);
+    document.querySelectorAll<HTMLElement>('.ordinateur').forEach((e) => (e.hidden = holds === 'android'));
     const apk = $<HTMLAnchorElement>('apk');
     if (body.apk) {
       apk.href = body.apk.url;

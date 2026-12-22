@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Real screens of the iPhone app in the simulator, in French, to review the interface (docs/volt/IOS.md).
+# Usage: ios_screens.sh <simulator udid> <bundle id> <region> <latitude,longitude inside the region> <output folder>
+# The map comes from VoltNav's own server, into the app of the simulator, as a download by the app would leave it.
+set -euo pipefail
+
+device=$1 id=$2 region=$3 here=$4 out=$5
+root=$(cd "$(dirname "$0")/../.." && pwd)
+mkdir -p "$out"
+read -r version size < <(python3 - "$root/data/volt-france/countries.json" "$region" <<'PY'
+import json, sys
+tree = json.load(open(sys.argv[1]))
+def find(node):
+    if node["id"] == sys.argv[2]:
+        return node["s"]
+    return next(filter(None, map(find, node.get("g", []))), None)
+print(tree["v"], find(tree))
+PY
+)
+maps="$(xcrun simctl get_app_container "$device" "$id" data)/Documents/$version"
+mkdir -p "$maps"
+curl -fsS --retry 3 -o "$maps/$region.mwm" "https://volt.hexoria.fr/maps/$version/$region.mwm"
+[ "$(wc -c < "$maps/$region.mwm" | tr -d ' ')" = "$size" ] || { echo "::error::$region: not the size of the list"; exit 1; }
+xcrun simctl location "$device" set "$here"
+xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+
+shot() {  # name, link opened at start (may be empty)
+  SIMCTL_CHILD_VOLT_OPEN_URL="$2" xcrun simctl launch --terminate-running-process "$device" "$id" \
+    -AppleLanguages '(fr)' -AppleLocale fr_FR >/dev/null
+  sleep 20
+  xcrun simctl io "$device" screenshot "$out/$1.png"
+}
+
+lat=${here%,*} lon=${here#*,}
+there=$(python3 -c "print('%.5f,%.5f' % ($lat + 0.008, $lon + 0.012))")
+for look in light dark; do
+  xcrun simctl ui "$device" appearance "$look"
+  shot "$look-1-carte" ''
+  shot "$look-2-recherche" "om://search?query=restaurant&cll=$here&locale=fr"
+  shot "$look-3-lieu" "om://map?ll=$there&n=Destination&z=15"
+  shot "$look-4-itineraire" "om://route?sll=$here&saddr=D%C3%A9part&dll=$there&daddr=Arriv%C3%A9e&type=vehicle"
+  shot "$look-5-menu" 'om://menu'
+  shot "$look-6-reglages" 'om://settings'
+done
+xcrun simctl ui "$device" appearance light

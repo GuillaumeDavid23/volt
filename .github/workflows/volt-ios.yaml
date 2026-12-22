@@ -17,6 +17,7 @@ on:
       - xcode/**
       - tools/volt/compare_model_traces.py
       - tools/volt/independence/**
+      - tools/volt/ios_screens.sh
       - tools/volt/release_content.*
       - tools/volt/places/make_test_pack.py
       - tools/volt/xcode_sources_check.py
@@ -189,6 +190,7 @@ jobs:
       # Report only for now: the first app built with VoltNav's own maps has not been checked yet.
       # It must block the build before the first TestFlight delivery (docs/volt/IOS.md 7 bis).
       - name: Report the files, licences and servers of the app
+        if: matrix.name == 'device'  # Xcode adds its own debug libraries to a Debug app
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/out"
@@ -227,7 +229,7 @@ jobs:
           done
           xcrun simctl spawn "$device" log show --last 3m --style compact \
             --predicate "processID == $pid" > "$RUNNER_TEMP/out/app.log" 2>/dev/null || true
-          cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/out/" 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/VoltNav*.ips "$RUNNER_TEMP/out/" 2>/dev/null || true
           if kill -0 "$pid"; then
             echo "Still running after 60 s in the simulator" | tee -a "$GITHUB_STEP_SUMMARY"
           else
@@ -239,6 +241,12 @@ jobs:
           for name in 'my kebab house -> My Kebab House' 'my kebap hous -> My Kebab House' "macdo -> McDonald's"; do
             grep -qF "$name" "$RUNNER_TEMP/out/packs.txt" || { echo "::error::Not found: $name"; exit 1; }
           done
+          echo "DEVICE=$device" >> "$GITHUB_ENV"; echo "BUNDLE=$id" >> "$GITHUB_ENV"
+
+      - name: Photograph the screens
+        if: matrix.name == 'simulator'
+        timeout-minutes: 20
+        run: tools/volt/ios_screens.sh "$DEVICE" "$BUNDLE" France_Ile-de-France_Paris 48.8606,2.3376 "$RUNNER_TEMP/out/screens"
 
       - name: Upload the log and the screenshots
         if: always()

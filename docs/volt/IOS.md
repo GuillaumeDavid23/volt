@@ -10,9 +10,9 @@ Rien ici n'a tourné sur un vrai iPhone, dans une voiture ou avec CarPlay.
 | Socle iOS d'Organic Maps (`iphone/`, `xcode/`, CarPlay) | présent, presque intact dans le fork | `git diff` avec `upstream/master` |
 | Fichiers C++ VoltNav dans les projets Xcode | complets ; il manquait SQLite (packs Places et adresses), ajouté | `tools/volt/xcode_sources_check.py` |
 | Compilation de l'app pour iPhone (sans signature) | workflow prêt, **pas encore exécuté** | `.github/workflows/volt-ios.yaml` |
-| Démarrage dans le simulateur, captures | idem | idem |
+| Démarrage dans le simulateur, captures | démarre et tient 60 s (22/12) ; jamais sur un vrai iPhone | `volt-ios.yaml`, écrans : `tools/volt/ios_screens.sh` |
 | Modèle énergétique, planificateur, courbes de charge, décodage OBD2 en code natif | 1 049 tests d'Android réussis en natif sous Linux ; bibliothèques iPhone compilées | `android/libs/ev-kmp-poc` |
-| Packs Places, adresses et index national : **mêmes fichiers** et même SQLite 3.55.0 qu'Android | branchés au démarrage ; pas encore exécutés sur iOS | `MWMPlacesPacks`, recherche contrôlée dans `volt-ios.yaml` |
+| Packs Places, adresses et index national : **mêmes fichiers** et même SQLite 3.55.0 qu'Android | lus dans le simulateur le 22/12, trois lieux trouvés ; jamais sur un vrai iPhone | `MWMPlacesPacks`, recherche contrôlée dans `volt-ios.yaml` |
 | Installation des packs : reprise, SHA-256, remplacement atomique | même code qu'Android, tests réussis en natif | `DataPackInstaller`, `DataPackTest` |
 | Mêmes entrées, mêmes résultats | 480 cas, 966 nombres identiques au dernier bit (JVM contre natif Linux) ; reste à faire sur le simulateur iOS | `tools/volt/compare_model_traces.py` |
 
@@ -48,7 +48,7 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
 - Premier essai réel (0a7bdb92) : arrêt après 6 min sur un `#include` manquant de la recherche, corrigé. xcodebuild continue
   maintenant après une erreur, pour les voir toutes en une fois.
 - **Première app compilée le 22/12** (d2e5781d, run 51144810355) : iPhone, Release arm64, sans signature, 55 min, 142 Mo.
-  Elle n'a jamais démarré. `release_content.py` y refuse trois fichiers : World, WorldCoasts et packed_polygons.
+  Elle n'a jamais démarré sur un iPhone. `release_content.py` y refuse trois fichiers : World, WorldCoasts et packed_polygons.
 - Simulateur x86_64 (34 min) : seul échec, `blake3_neon.c`, réservé à arm64, exclu par `VOLT_EXCLUDED_SOURCES`.
 - Une poussée remplace la compilation du simulateur, mais laisse finir celle de l'iPhone.
 - Économie des Mac, tous gratuits mais peu nombreux. Une PR brouillon ne lance que les contrôles et les tests Kotlin natifs, sous

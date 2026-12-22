@@ -44,6 +44,12 @@ final class MainSceneDelegate: UIResponder, UIWindowSceneDelegate {
         DeepLinkHandler.shared.prepareForColdLaunch(universalLink: url)
       }
     }
+    #if DEBUG
+      // The iOS workflow opens the screens it photographs this way (tools/volt/ios_screens.sh).
+      if let link = ProcessInfo.processInfo.environment["VOLT_OPEN_URL"], let url = URL(string: link), !link.isEmpty {
+        DeepLinkHandler.shared.prepareForColdLaunch(url: url)
+      }
+    #endif
     // The launch-time invalidation runs before an app window exists, so refresh again to apply its style.
     ThemeManager.invalidate()
     sceneWindow.makeKeyAndVisible()

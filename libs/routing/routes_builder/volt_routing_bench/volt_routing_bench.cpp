@@ -85,6 +85,9 @@ DEFINE_double(reach_snap_m, 150.0, "A candidate farther than this from the road 
 DEFINE_string(dump_regions, "",
               "Write every region of packed_polygons.bin to this TSV (id, rect, outlines in WGS84) and exit.");
 DEFINE_string(geojson_dir, "", "If set, write each active route as <dir>/<label>_<id>[_notoll].geojson.");
+DEFINE_string(turns_out, "",
+              "If set, append one TSV line per announced turn of each active route: what the guidance shows "
+              "(lanes, junction:ref, destination:ref, destination of the road after the turn).");
 
 namespace
 {
@@ -459,6 +462,42 @@ void WriteGeoJson(Bench & bench, RouteBase const & route, Scenario const & sc, b
   out << "]}\n";
 }
 
+// Tabs and newlines of OSM values would break the TSV.
+std::string Field(std::string s)
+{
+  std::replace_if(s.begin(), s.end(), [](char c) { return c == '\t' || c == '\n'; }, ' ');
+  return s;
+}
+
+void WriteTurns(Bench & bench, Route const & route, Scenario const & sc, bool avoidToll)
+{
+  static std::ofstream out = []
+  {
+    std::ofstream o(FLAGS_turns_out, std::ios::app);
+    o << "id\tnotoll\tidx\tdist_m\tlat\tlon\tturn\tlanes\tin_type\tout_type\tout_link\tjunction_ref"
+         "\tdestination_ref\tdestination\tref\tname\n";
+    return o;
+  }();
+  auto const & segs = route.GetRouteSegments();
+  for (size_t i = 0; i < segs.size(); ++i)
+  {
+    auto const & turn = segs[i].GetTurn();
+    if (turn.m_turn == turns::CarDirection::None)
+      continue;
+    // Road after the turn, as the guidance names it (Route::GetNextTurnStreetName).
+    RouteSegment::RoadNameInfo road;
+    route.GetClosestStreetNameAfterIdx(turn.m_index, road);
+    auto const ll = segs[i].GetJunction().ToLatLon();
+    std::string const outType = i + 1 < segs.size() ? bench.GetType(segs[i + 1].GetSegment()) : "";
+    out << sc.m_id << '\t' << avoidToll << '\t' << i << '\t' << std::fixed << std::setprecision(0)
+        << segs[i].GetDistFromBeginningMeters() << '\t' << std::setprecision(6) << ll.m_lat << '\t' << ll.m_lon << '\t'
+        << DebugPrint(turn.m_turn) << '\t' << Field(turn.m_lanes.empty() ? "" : DebugPrint(turn.m_lanes)) << '\t'
+        << bench.GetType(segs[i].GetSegment()) << '\t' << outType << '\t' << road.m_isLink << '\t'
+        << Field(road.m_junction_ref) << '\t' << Field(road.m_destination_ref) << '\t' << Field(road.m_destination)
+        << '\t' << Field(road.m_ref) << '\t' << Field(road.m_name) << '\n';
+  }
+}
+
 #ifndef VOLT_BASELINE
 std::string AccessJson(IndexRouter & router, Route const & route)
 {
@@ -541,6 +580,8 @@ RunResult Run(Bench & bench, Scenario const & sc, bool avoidToll)
       res.m_routes.push_back(Analyze(bench, routes.GetActive(), sc));
       if (!FLAGS_geojson_dir.empty())
         WriteGeoJson(bench, routes.GetActive(), sc, avoidToll);
+      if (!FLAGS_turns_out.empty())
+        WriteTurns(bench, Route(routes.GetActive()), sc, avoidToll);
 #ifndef VOLT_BASELINE
       if (!FLAGS_access.empty() && !avoidToll)
         res.m_accessJson = AccessJson(router, Route(routes.GetActive()));

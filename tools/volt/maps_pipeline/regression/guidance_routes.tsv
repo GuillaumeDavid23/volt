@@ -1,0 +1,19 @@
+periph-bagnolet-maillot	periph	car	48.8638	2.4135	48.8780	2.2830	A3 → périphérique intérieur → Porte Maillot
+periph-orleans-chapelle	periph	car	48.8230	2.3250	48.8985	2.3590	périphérique côté ouest
+periph-chapelle-bercy	periph	car	48.8985	2.3590	48.8335	2.3880	périphérique côté est
+a1-paris-lille	a1	car	48.8985	2.3590	50.6290	3.0570	Porte de la Chapelle → Lille
+a3-bagnolet-aulnay	a3	car	48.8638	2.4135	48.9380	2.4950	A3
+a4-bercy-marne	a4	car	48.8335	2.3880	48.8710	2.7800	A4 Marne-la-Vallée
+a6-italie-evry	a6	car	48.8190	2.3600	48.6290	2.4400	A6
+a13-auteuil-rouen	a13	car	48.8470	2.2570	49.4430	1.0990	A13
+a15-defense-cergy	a15	car	48.8920	2.2380	49.0380	2.0760	A15
+a16-isleadam-amiens	a16	car	49.1100	2.2200	49.8940	2.2950	A16 sud
+a16-amiens-abbeville	a16	car	49.8940	2.2950	50.1050	1.8350	Amiens → Abbeville
+a16-abbeville-boulogne	a16	car	50.1050	1.8350	50.7260	1.6130	A16 nord
+a86-creteil-nanterre	a86	car	48.7900	2.4550	48.8920	2.2060	A86
+lille-lesquin-roubaix	lille	car	50.5700	3.1000	50.6900	3.1750	échangeurs de Lille
+lille-dunkerque	lille	car	50.6290	3.0570	51.0340	2.3770	A25
+lille-valenciennes	lille	car	50.6290	3.0570	50.3580	3.5230	A23
+amiens-saintquentin	amiens	car	49.8940	2.2950	49.8470	3.2870	A29
+abbeville-rouen	abbeville	car	50.1050	1.8350	49.4430	1.0990	A28
+abbeville-centre	abbeville	car	50.1180	1.8150	50.1050	1.8350	rocade d'Abbeville

@@ -50,6 +50,7 @@ Règle à tenir : `@Synchronized` ne protège rien sur iOS. L'app iPhone appelle
 - **Première app compilée le 22/12** (d2e5781d, run 51144810355) : iPhone, Release arm64, sans signature, 55 min, 142 Mo.
   Elle n'a jamais démarré sur un iPhone. `release_content.py` y refuse trois fichiers : World, WorldCoasts et packed_polygons.
 - Simulateur x86_64 (34 min) : seul échec, `blake3_neon.c`, réservé à arm64, exclu par `VOLT_EXCLUDED_SOURCES`.
+- Cache de compilation mesuré le 22/12 sur le simulateur : 35 min sans cache, 5 min avec ; tâche entière 50 puis 29 min.
 - Une poussée remplace la compilation du simulateur, mais laisse finir celle de l'iPhone.
 - Économie des Mac, tous gratuits mais peu nombreux. Une PR brouillon ne lance que les contrôles et les tests Kotlin natifs, sous
   Linux. L'étiquette `ios-build` ajoute le simulateur, `ios-device` l'app iPhone et les tests Kotlin sur Mac. Une PR prête à

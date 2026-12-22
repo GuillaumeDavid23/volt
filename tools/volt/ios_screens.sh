@@ -27,7 +27,7 @@ xcrun simctl status_bar "$device" override --time 9:41 --batteryState charged --
 shot() {  # name, link opened at start (may be empty), seconds to wait
   SIMCTL_CHILD_VOLT_OPEN_URL="$2" xcrun simctl launch --terminate-running-process "$device" "$id" \
     -AppleLanguages '(fr)' -AppleLocale fr_FR >/dev/null
-  sleep "${3:-20}"
+  sleep "${3:-35}"
   xcrun simctl io "$device" screenshot "$out/$1.png"
 }
 

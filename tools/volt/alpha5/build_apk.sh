@@ -32,7 +32,9 @@ cp "$APK" "$OUT/$NAME"
 python3 "$REPO/tools/volt/apk_assets_check.py" "$OUT/$NAME"
 python3 "$REPO/tools/volt/release_guard.py" --remote verify-apk "$OUT/$NAME"
 case $ABI in arm64) DIR=arm64-v8a ;; x86_64) DIR=x86_64 ;; *) DIR=$ABI ;; esac
-SO=$(find sdk/build/intermediates/cxx sdk/.cxx -path "*/$DIR/liborganicmaps.so" 2>/dev/null | head -1)
+# sdk/.cxx may not exist after the clean build: find then exits 1, which set -e + pipefail turned into a failure.
+SO=$(find sdk/build/intermediates/cxx sdk/.cxx -path "*/$DIR/liborganicmaps.so" 2>/dev/null | head -1 || true)
+[ -n "$SO" ] || { echo "liborganicmaps.so $DIR introuvable" >&2; exit 1; }
 SONAME=VoltNav-ALPHA5-$COMMIT-$ABI$SUFFIX-liborganicmaps-nonstrippe.so
 cp "$SO" "$OUT/$SONAME"
 (cd "$OUT" && sha256sum "$NAME" "$SONAME" | tee -a SHA256SUMS)

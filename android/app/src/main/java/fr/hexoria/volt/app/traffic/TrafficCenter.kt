@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
 import androidx.annotation.MainThread
+import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
@@ -147,7 +148,17 @@ object TrafficCenter {
     }
 
     private fun isEnabled(context: Context) =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, false)
+        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_ENABLED, VoltLiveData.enabled())
+
+    /**
+     * Alpha 6: shown by default where the server's national file exists (Guillaume, 22/12), off elsewhere; a choice
+     * the person made is never changed. Written once so the settings switch shows the real state.
+     */
+    @JvmStatic
+    fun applyDefault(context: Context) {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        if (!prefs.contains(KEY_ENABLED)) prefs.edit { putBoolean(KEY_ENABLED, VoltLiveData.enabled()) }
+    }
 
     private fun startListening() {
         if (listening) return

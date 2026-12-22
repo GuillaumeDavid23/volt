@@ -516,3 +516,47 @@ Places a fourni des scores par accès (`destinations/q3i-places/scores_access_go
 - Pour le corpus 8, à préenregistrer : modèle gelé, R à 0,8 avec sélection par confiance, scores calculés sur tous les sites.
 
 Modèle gelé par Places (model_all_c7, 8fea5ece) et appliqué aux 400 sites, sites non valides compris (`--r_select confidence`) : strict +1 / −0, fonctionnel +1 / −1, 4/4 +1 / −0. Aucune régression critique, y compris sur les 84 sites non valides (13 arrivées critiques, autant qu'avec le pin). Le modèle a été ajusté sur C7 : ce résultat n'est qu'un contrôle de cohérence. Corpus 8 : départements tirés dans `validation/access_corpus8/DEPARTEMENTS.txt`.
+
+## 13. Suites du 22/12 : arrivées critiques du pin et sites sans bon candidat (C7, développement)
+
+Tout ce qui suit est un diagnostic sur C7, devenu corpus de développement. Aucun seuil n'a été changé et rien n'est activé. Les départements du corpus 8 n'ont pas été lus.
+
+### 13.1 Les 84 arrivées critiques du pin
+
+Le détecteur du PREREG cherche les défauts autour de l'arrivée (barrière, voie privée, voie rapide, contresens). Il regarde à la fois l'arête d'arrivée et les arêtes voisines. En ne gardant que les arêtes **réellement parcourues** par l'itinéraire (`campaign2.py`, queue suivie), on passe de 84 directions critiques sur 25 sites à **64 directions sur 16 sites**. Les 20 directions et 9 sites retirés sont des faux positifs : le défaut est à côté de l'itinéraire, pas dessus.
+
+| Classe | Sites (dont valides) | Exemples | Entrée stricte atteinte malgré tout |
+|---|---|---|---|
+| G1 voie rapide ou bretelle à l'arrivée | 4 (2) | Picoty et BP Annecy (pins faux), Bagnolet, Gazol'In City | 0 |
+| G2 voie privée ou piste à l'arrivée | 5 (4) | Fnac Blagnac, Olmeta, CEMEX Gudmont, Manosque ; station Muret (non cliente) | 1 (Manosque) |
+| G3 entrée de livraison | 1 (1) | Leclerc Aire-sur-l'Adour | 0 |
+| G4 barrière sur la fin du trajet | 6 (6) | hotelF1 Villemomble et Saint-Cergues, Salomon, Chausson, Doy_doys, Vuillemin | 4 |
+
+- Sur les 13 sites valides, 5 sont comptés comme des **réussites strictes** alors que le trajet finit derrière une barrière ou sur une voie privée. Le critère strict à 30 m ne voit pas ce risque, d'où l'intérêt de garder la métrique « critique » à côté.
+- Les causes sont toujours les quatre mêmes directions d'un site. L'arrivée ne dépend pas de la direction (projection sur l'arête la plus proche, §11).
+
+### 13.2 Correctifs génériques
+
+- **G1, ne jamais finir sur une autoroute** (46d89df9, `IndexRouter::SetFinishOffMotorways`, éteint par défaut). Mesuré sur C2 à C6 (335 pins, 1 340 arrivées) : 4 arrivées changées sur un seul site (Relais Bosc Mesnil, pin faux), bretelle → chemin, aucun changement de statut. Mémoire de pointe 224 Mo dans les deux cas, durée 2 min 42 s contre 2 min 51 s. Effet sur C7 non mesuré : il faut les mwm 261220, qui sont sur le PC.
+- **G4, barrières.** Le profil voiture d'OM traverse `barrier=gate` sans `access`. Piste à mesurer : quand une barrière sans accès explicite sépare l'arrivée de la rue, arrêter l'arrivée avant la barrière. Ce n'est pas codé.
+- **G2 et G3.** Le pin est sur une voie privée ou de livraison. C'est un problème de donnée Places (pin de l'établissement, pas de l'entrée client). Il doit être traité par la table d'accès, pas par le moteur.
+
+### 13.3 Les 26 sites sans bon candidat
+
+- **Le graphe n'est pas en cause.** Sur les 26 sites, l'oracle D atteint l'entrée relevée (D = 1) : l'entrée est joignable légalement en voiture. Rs vaut 1 sur 22 d'entre eux.
+- **Il manque un candidat.** Un générateur « façade » (pour chaque voie carrossable non rapide à moins de R du pin, regroupée par nom, le point le plus proche du pin) donne une **borne géométrique** de couverture (candidat à moins de 30 m de l'entrée relevée) :
+
+| Groupe | Sites | R = 80 m : façade / données / union | R = 150 m : façade / union |
+|---|---|---|---|
+| sans bon candidat | 26 | 11 / 2 / 13 | 13 / 14 |
+| bon candidat non retenu | 37 | 22 / 36 / 36 | 25 / 37 |
+| pin réussi (A) | 240 | 189 / 230 / 235 | 191 / 236 |
+| autres échecs | 13 | 5 / 4 / 6 | 5 / 6 |
+
+- C'est un plafond, pas un gain : il coûte une médiane de 5 candidats par site (p90 15) à 80 m, et 13 (p90 31) à 150 m. Il faudrait ensuite les **choisir**, et sur les 37 sites où le bon candidat existe déjà, il perd face au plus proche du pin dans 26 cas sur 26 (Places, Q3I §9). Cinq sites n'ont aucune voie à moins de 80 m.
+- Conclusion : ajouter des candidats façade ne vaut la peine que si un score de sélection les départage. Sans cela, au mieux +11 sur 26 en plafond, et un risque de pertes sur les 240 réussites. Pas de mesure routée ni de corpus 8 tant que la sélection n'a pas montré un gain net en validation croisée géographique sur C1 à C7.
+
+### 13.4 Traçabilité et mémoire
+
+- Les bancs du PC enregistrent maintenant durée et mémoire de pointe (`regression/peak_rss.py`, branché dans `pc/reach_corpus7.sh` et `pc/validate_france.sh`).
+- Empreintes : 24 des 33 mwm C7 sont dans le rapport. Les 9 manquantes ont été demandées au fil Application.

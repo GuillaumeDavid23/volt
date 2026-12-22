@@ -13,6 +13,7 @@ import androidx.car.app.model.Template;
 import androidx.car.app.model.Toggle;
 import androidx.car.app.navigation.model.MapWithContentTemplate;
 import app.organicmaps.car.R;
+import app.organicmaps.car.screens.VoltCarRoadEvents;
 import app.organicmaps.car.util.ThemeUtils;
 import app.organicmaps.car.util.UiHelpers;
 import app.organicmaps.sdk.Framework;
@@ -62,14 +63,31 @@ public class SettingsScreen extends BaseMapScreen
   private ListTemplate createSettingsListTemplate()
   {
     final ItemList.Builder builder = new ItemList.Builder();
+    // Volt: the host may allow no more than 6 rows, so the road events take the place of the transliteration.
+    final boolean events = VoltCarRoadEvents.hasEvents();
+    if (events)
+      builder.addItem(createRoadEventsItem());
     builder.addItem(createThemeItem());
     builder.addItem(createRoutingOptionsItem());
     builder.addItem(create3dBuildingsItem());
     builder.addItem(createSharedPrefsToggle(R.string.big_font, Config::isLargeFontsSize, Config::setLargeFontsSize));
-    builder.addItem(
-        createSharedPrefsToggle(R.string.transliteration_title, Config::isTransliteration, Config::setTransliteration));
+    if (!events)
+      builder.addItem(createSharedPrefsToggle(R.string.transliteration_title, Config::isTransliteration,
+                                              Config::setTransliteration));
     builder.addItem(createHelpItem());
     return new ListTemplate.Builder().setHeader(createHeader()).setSingleList(builder.build()).build();
+  }
+
+  @NonNull
+  private Item createRoadEventsItem()
+  {
+    return new Row.Builder()
+        .setTitle(getCarContext().getString(R.string.volt_car_events))
+        .setOnClickListener(()
+                                -> getScreenManager().push(new VoltCarRoadEvents(
+                                    getCarContext(), getOrganicMapsContext(), getSurfaceRenderer())))
+        .setBrowsable(true)
+        .build();
   }
 
   @NonNull

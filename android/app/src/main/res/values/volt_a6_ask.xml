@@ -32,4 +32,11 @@
   <string name="volt_a6_garage_health">Battery health (%), optional</string>
   <!-- Fuel left, then where the figure comes from. -->
   <string name="volt_car_fuel_level">%1$s l · %2$s</string>
+  <string name="volt_a6_ask_fuel">Refuel advised · range about %1$d km</string>
+  <string name="volt_a6_ask_fuel_risk">You may run out of fuel · range about %1$d km</string>
+  <string name="volt_a6_ask_no_fuel">No suitable fuel station known within reach on this route. Slow down and look for one.</string>
+  <string name="volt_a6_ask_filled">Did you fill the tank?</string>
+  <string name="volt_a6_say_fuel_comfort">Refuel advised. Station in %1$d kilometres.</string>
+  <string name="volt_a6_say_fuel_risk">Warning, you may run out of fuel. Station in %1$d kilometres.</string>
+  <string name="volt_a6_say_fuel_risk_none">Warning, you may run out of fuel, and no suitable station is known on this route.</string>
 </resources>

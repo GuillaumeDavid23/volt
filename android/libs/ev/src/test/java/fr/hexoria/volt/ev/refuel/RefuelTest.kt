@@ -8,8 +8,9 @@ import org.junit.Test
 
 class RefuelTest {
     private val diesel = setOf(FuelType.DIESEL)
-    private val onRoad = FuelStop("road", "Aire", 20.0, 0.2, 30.0, diesel, mapOf(FuelType.DIESEL to 1.95))
-    private val cheap = FuelStop("cheap", "Super", 15.0, 3.0, 300.0, diesel, mapOf(FuelType.DIESEL to 1.65))
+    private val onRoad = FuelStop("road", "Aire", 20.0, 0.2, 30.0, diesel, mapOf(FuelType.DIESEL to PumpPrice(1.95, 0)))
+    private val cheap =
+        FuelStop("cheap", "Super", 15.0, 3.0, 300.0, diesel, mapOf(FuelType.DIESEL to PumpPrice(1.65, 0)))
     private val request = RefuelAdvisor.Request(FuelType.DIESEL, FuelNeed.COMFORT, 90.0, 40.0, 5.5, 120.0)
 
     private fun now(range: Double, toReserve: Double? = range - 50, remaining: Double = 300.0) =
@@ -49,7 +50,9 @@ class RefuelTest {
     fun `a cheaper station wins only once its detour is paid`() {
         val best = RefuelAdvisor.choose(listOf(onRoad, cheap), request)!!
         assertEquals("cheap", best.stop.id)
-        assertTrue("${best.savingEur}", best.savingEur!! in 9.0..10.0)
+        // 40 l x 0.30 less 0.17 l of detour: the 270 s are said beside, not hidden in the euros.
+        assertEquals(11.75, best.netSavingEur!!, 0.02)
+        assertEquals(270.0, best.extraS, 0.0)
         val far = cheap.copy(detourKm = 12.0, detourS = 1500.0)
         assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, far), request)!!.stop.id)
         val few = request.copy(liters = 5.0)
@@ -61,12 +64,18 @@ class RefuelTest {
         val unknown = cheap.copy(prices = emptyMap())
         val best = RefuelAdvisor.choose(listOf(onRoad, unknown), request)!!
         assertEquals("road", best.stop.id)
-        val zero = cheap.copy(prices = mapOf(FuelType.DIESEL to 0.0))
+        val zero = cheap.copy(prices = mapOf(FuelType.DIESEL to PumpPrice(0.0, 0)))
         assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, zero), request)!!.stop.id)
         val noReference = RefuelAdvisor.choose(listOf(onRoad.copy(prices = emptyMap()), cheap), request)!!
         assertEquals("road", noReference.stop.id)
-        assertNull(noReference.eurPerLiter)
-        assertNull(noReference.savingEur)
+        assertNull(noReference.price)
+        assertNull(noReference.netSavingEur)
+    }
+
+    @Test
+    fun `a known price is preferred to a blind stop as easy`() {
+        val blind = onRoad.copy(id = "blind", detourS = 20.0, prices = emptyMap())
+        assertEquals("road", RefuelAdvisor.choose(listOf(blind, onRoad), request)!!.stop.id)
     }
 
     @Test
@@ -79,7 +88,7 @@ class RefuelTest {
     @Test
     fun `only fuels the vehicle takes`() {
         fun fuels(f: FuelType, need: FuelNeed = FuelNeed.COMFORT, e10: Boolean = false) =
-            RefuelAdvisor.accepted(request.copy(fuel = f, need = need, acceptsE10 = e10))
+            RefuelAdvisor.accepted(request.copy(fuel = f, need = need, prefs = RefuelPrefs(acceptsE10 = e10)))
         assertNull(RefuelAdvisor.choose(listOf(onRoad), request.copy(fuel = FuelType.SP95_E10)))
         assertTrue(FuelType.SP95 in fuels(FuelType.SP95_E10))
         assertTrue(FuelType.SP95_E10 !in fuels(FuelType.SP95))
@@ -88,4 +97,76 @@ class RefuelTest {
         assertTrue(FuelType.SP95_E10 in fuels(FuelType.E85, FuelNeed.BREAKDOWN))
         assertEquals(listOf(FuelType.DIESEL), fuels(FuelType.DIESEL, FuelNeed.BREAKDOWN))
     }
+
+    @Test
+    fun `a low tank near home is no alarm and a good station is asked in time`() {
+        val home = RefuelWatch()
+        assertEquals(RefuelWatch.Verdict.PROPOSE, home.update(FuelNow(0, 5.0, 35.0, 0.0), 3.0))
+        assertEquals(FuelNeed.COMFORT, home.need)
+        val far = FuelNow(0, 400.0, 260.0, 210.0)
+        assertEquals(RefuelWatch.Verdict.SEARCH, RefuelWatch().update(far, 250.0, chosenKm = 60.0))
+        assertEquals(RefuelWatch.Verdict.PROPOSE, RefuelWatch().update(far, 250.0, chosenKm = 12.0))
+    }
+
+    @Test
+    fun `three rankings of the same stations`() {
+        val far = cheap.copy(id = "far", detourKm = 12.0, detourS = 1500.0, prices = price(1.60))
+        val stops = listOf(far, cheap, onRoad)
+        fun ids(by: RefuelRank) = RefuelAdvisor.rank(stops, request, by).map { it.stop.id }
+        assertEquals(listOf("cheap", "far", "road"), ids(RefuelRank.RECOMMENDED))
+        assertEquals("far", ids(RefuelRank.CHEAPEST).first())
+        assertEquals("road", ids(RefuelRank.FASTEST).first())
+    }
+
+    @Test
+    fun `a few cents never make a detour`() {
+        val cents = cheap.copy(prices = price(1.93))
+        assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, cents), request)!!.stop.id)
+        // Listed as the cheapest, it says what it really saves.
+        val listed = RefuelAdvisor.rank(listOf(onRoad, cents), request, RefuelRank.CHEAPEST)
+        assertTrue(listed.all { it.netSavingEur!! < 1.0 })
+    }
+
+    @Test
+    fun `an older price must save more`() {
+        // About 1.4 EUR better once the time is paid.
+        val fresh = cheap.copy(prices = price(1.853))
+        val older = cheap.copy(prices = mapOf(FuelType.DIESEL to PumpPrice(1.853, 0, fresh = false)))
+        assertEquals("cheap", RefuelAdvisor.choose(listOf(onRoad, fresh), request)!!.stop.id)
+        assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, older), request)!!.stop.id)
+    }
+
+    @Test
+    fun `a closed station is never proposed and unknown hours are not closed`() {
+        val closed = cheap.copy(open = false)
+        assertEquals(listOf("road"), RefuelAdvisor.rank(listOf(onRoad, closed), request).map { it.stop.id })
+        assertEquals("cheap", RefuelAdvisor.choose(listOf(onRoad, cheap.copy(open = null)), request)!!.stop.id)
+    }
+
+    @Test
+    fun `preferences hold until they leave nothing or the tank runs dry`() {
+        fun choose(p: RefuelPrefs, need: FuelNeed = FuelNeed.COMFORT) = RefuelAdvisor.choose(
+            listOf(onRoad, cheap.copy(brand = "Super")),
+            request.copy(need = need, prefs = p),
+        )!!.stop.id
+        assertEquals("road", choose(RefuelPrefs(avoidedBrands = setOf("super"))))
+        assertEquals("road", choose(RefuelPrefs(maxDetourMin = 3.0)))
+        val onlyAvoided = listOf(cheap.copy(brand = "Super"))
+        val prefs = RefuelPrefs(avoidedBrands = setOf("Super"))
+        assertEquals("cheap", RefuelAdvisor.choose(onlyAvoided, request.copy(prefs = prefs))!!.stop.id)
+        val same = cheap.copy(prices = price(1.90), brand = "Super", detourS = 120.0)
+        val liked = request.copy(prefs = RefuelPrefs(preferredBrands = setOf("Super")))
+        assertEquals("road", RefuelAdvisor.choose(listOf(onRoad, same), request.copy(liters = 20.0))!!.stop.id)
+        assertEquals("cheap", RefuelAdvisor.choose(listOf(onRoad, same), liked.copy(liters = 20.0))!!.stop.id)
+    }
+
+    @Test
+    fun `the volume is what the driver puts in and what the tank takes`() {
+        assertEquals(38.0, RefuelAdvisor.litersToAdd(50.0, 12.0, null), 0.0)
+        assertEquals(20.0, RefuelAdvisor.litersToAdd(50.0, 12.0, 20.0), 0.0)
+        assertEquals(38.0, RefuelAdvisor.litersToAdd(50.0, 12.0, 60.0), 0.0)
+        assertEquals(RefuelAdvisor.DEFAULT_LITERS, RefuelAdvisor.litersToAdd(null, null, null), 0.0)
+    }
+
+    private fun price(eur: Double) = mapOf(FuelType.DIESEL to PumpPrice(eur, 0))
 }

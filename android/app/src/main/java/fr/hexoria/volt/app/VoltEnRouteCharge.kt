@@ -5,17 +5,13 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
-import android.widget.Toast
 import androidx.annotation.MainThread
 import app.organicmaps.MwmApplication
-import app.organicmaps.R
 import app.organicmaps.sdk.Framework
-import app.organicmaps.sdk.routing.RouteMarkType
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
 import fr.hexoria.volt.ev.AccessCheck
 import fr.hexoria.volt.ev.ArrivalEstimate
-import fr.hexoria.volt.ev.ChargeStop
 import fr.hexoria.volt.ev.PlannerPreferences
 import fr.hexoria.volt.ev.RouteCorridor
 import fr.hexoria.volt.ev.RouteSegment
@@ -27,7 +23,6 @@ import fr.hexoria.volt.ev.announce.DriverAnnouncement
 import fr.hexoria.volt.ev.announce.DriverAnnouncements
 import fr.hexoria.volt.ev.announce.PendingAnnouncement
 import fr.hexoria.volt.ev.ask.DriverAnswer
-import fr.hexoria.volt.ev.ask.DriverNotice
 import fr.hexoria.volt.ev.ask.DriverQuestion
 import fr.hexoria.volt.ev.ask.DriverQuestions
 import fr.hexoria.volt.ev.charge.ArrivalNow
@@ -75,10 +70,6 @@ object VoltEnRouteCharge {
     /** Stations that could not be added to the route: not proposed again on this trip. */
     private val failed = mutableSetOf<String>()
 
-    private var adding: List<ChargeStop> = emptyList()
-    private var addingSinceMs = 0L
-    private var addedArrival: Double? = null
-
     /** Level at the destination planned with the stops added while driving; null without any. */
     var plannedArrivalPercent: Double? = null
         private set
@@ -92,10 +83,8 @@ object VoltEnRouteCharge {
         listen()
         val app = context.applicationContext
         voice.flush(now, speedMps(app), DriverAnnouncements::submit)
-        if (adding.isNotEmpty()) {
-            followAdding(app, now)
-            return
-        }
+        VoltStopAdder.tick(app, now)
+        if (VoltStopAdder.busy) return
         val prefs = VoltChargeTariffs.plannerPrefs(app)
         val job = job(app, info, prefs, now)
         if (job == null) withdraw() else decide(app, job, prefs, now)
@@ -121,7 +110,7 @@ object VoltEnRouteCharge {
         searchedAtMs = 0
         spokenNeed = ChargeNeed.NONE
         failed.clear()
-        adding = emptyList()
+        VoltStopAdder.cancel()
         plannedArrivalPercent = null
         voice.clear()
         withdraw()
@@ -266,67 +255,27 @@ object VoltEnRouteCharge {
     }
 
     private fun accept(context: Context, proposal: ChargeProposal) {
-        addedArrival = proposal.arrivalPercent.takeUnless { proposal.atStop }
-        adding = proposal.added
         voice.clear()
-        DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
-        addNext(context, SystemClock.elapsedRealtime())
-    }
-
-    private fun addNext(context: Context, now: Long) {
-        val stop = adding.firstOrNull() ?: return
-        addingSinceMs = now
-        val station = stop.stationOnRoute.station
-        val mark = VoltStopObjects.of(context, stop)
-        // Known before the route is rebuilt: every screen that reads it then shows a charging stop.
-        VoltAutoStops.put(mark.lat, mark.lon, VoltAutoStops.Entry(station.id, stop, 0))
-        val place = place(station.lat, station.lon)
-        val asked =
-            Framework.nativeVoltAddStopWhileFollowing(mark.title, mark.subtitle, mark.lat, mark.lon, place)
-        if (!asked) addingFailed(context)
-    }
-
-    /** Place of a new stop among the intermediate points still ahead, by distance along the route. */
-    private fun place(lat: Double, lon: Double): Int {
-        val route = corridor ?: return 0
-        val remaining = Framework.nativeGetRouteFollowingInfo()?.let(VoltNavBattery::remainingKm) ?: return 0
-        val km = route.kmAhead(lat, lon, remaining) ?: return 0
-        return Framework.nativeGetRoutePoints()
-            .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
-            .count { p -> route.kmAhead(p.mLat, p.mLon, remaining)?.let { it < km } == true }
-    }
-
-    private fun followAdding(context: Context, now: Long) {
-        when (Framework.nativeVoltStopStatus()) {
-            STOP_ADDED -> {
-                Log.i(TAG, "Charging stop added while driving")
-                adding = adding.drop(1)
+        val stops = proposal.added.map { stop ->
+            val station = stop.stationOnRoute.station
+            VoltStopAdder.Stop(station.id, station.lat, station.lon) {
+                val mark = VoltStopObjects.of(context, stop)
+                // Known before the route is rebuilt: every screen that reads it then shows a charging stop.
+                VoltAutoStops.put(mark.lat, mark.lon, VoltAutoStops.Entry(station.id, stop, 0))
+                mark
+            }
+        }
+        VoltStopAdder.add(context, stops) { failedId ->
+            if (failedId == null) {
                 watch?.restart()
                 spokenNeed = ChargeNeed.NONE
-                if (adding.isEmpty()) {
-                    addedArrival?.let { plannedArrivalPercent = it }
-                    Toast.makeText(context, R.string.volt_a6_stop_added, Toast.LENGTH_LONG).show()
-                    DriverQuestions.board.tell(DriverNotice.STOP_ADDED)
-                } else {
-                    addNext(context, now)
-                }
+                proposal.arrivalPercent.takeUnless { proposal.atStop }?.let { plannedArrivalPercent = it }
+            } else {
+                failed += failedId
+                search = null
+                searchedAtMs = 0
             }
-
-            STOP_BUILDING -> if (now - addingSinceMs > ADD_TIMEOUT_MS) addingFailed(context)
-
-            else -> addingFailed(context)
         }
-    }
-
-    /** The present route goes on; another station is looked for. */
-    private fun addingFailed(context: Context) {
-        adding.firstOrNull()?.let { failed += it.stationOnRoute.station.id }
-        Log.w(TAG, "Charging stop not added: the present route goes on")
-        adding = emptyList()
-        search = null
-        searchedAtMs = 0
-        Toast.makeText(context, R.string.volt_a6_stop_not_added, Toast.LENGTH_LONG).show()
-        DriverQuestions.board.tell(DriverNotice.STOP_NOT_ADDED)
     }
 
     private fun speedMps(context: Context): Double? = MwmApplication.from(context).locationHelper.savedLocation
@@ -341,11 +290,4 @@ object VoltEnRouteCharge {
     private const val REFRESH_MS = 180_000L
     private const val EMPTY_REFRESH_MS = 60_000L
     private const val MAX_ACCESS_CHECKS = 3
-
-    /** The longest routes take the router over a minute; the car keeps its present guidance meanwhile. */
-    private const val ADD_TIMEOUT_MS = 150_000L
-
-    // RoutingManager::VoltStopStatus.
-    private const val STOP_BUILDING = 1
-    private const val STOP_ADDED = 2
 }

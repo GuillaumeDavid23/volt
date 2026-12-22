@@ -1,0 +1,94 @@
+package fr.hexoria.volt.app
+
+import android.content.Context
+import android.os.SystemClock
+import android.util.Log
+import android.widget.Toast
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.routing.RouteMarkType
+import fr.hexoria.volt.ev.RouteCorridor
+import fr.hexoria.volt.ev.ask.DriverNotice
+import fr.hexoria.volt.ev.ask.DriverQuestions
+
+/**
+ * Adds the stops the driver accepted, one after the other, without leaving the guidance: a charger or a fuel station.
+ * The present route goes on until the one through the stop is ready, and stays when there is none. Main thread.
+ */
+internal object VoltStopAdder {
+    /** @param mark made just before the route is asked. */
+    class Stop(val id: String, val lat: Double, val lon: Double, val mark: () -> MapObject)
+
+    private var waiting: List<Stop> = emptyList()
+    private var sinceMs = 0L
+    private var onDone: (failedId: String?) -> Unit = {}
+
+    val busy: Boolean get() = waiting.isNotEmpty()
+
+    /** @param onDone null once all are added, else the one that could not be: those before it stay. */
+    fun add(context: Context, stops: List<Stop>, onDone: (failedId: String?) -> Unit) {
+        if (busy || stops.isEmpty()) return
+        waiting = stops
+        this.onDone = onDone
+        DriverQuestions.board.tell(DriverNotice.ADDING_STOP)
+        addNext(context)
+    }
+
+    fun cancel() {
+        waiting = emptyList()
+    }
+
+    /** Called on every guidance update. */
+    fun tick(context: Context, now: Long) {
+        if (!busy) return
+        when (Framework.nativeVoltStopStatus()) {
+            STOP_ADDED -> {
+                Log.i(TAG, "Stop added while driving")
+                waiting = waiting.drop(1)
+                if (busy) addNext(context) else done(context, null)
+            }
+
+            STOP_BUILDING -> if (now - sinceMs > TIMEOUT_MS) done(context, waiting.first().id)
+
+            else -> done(context, waiting.first().id)
+        }
+    }
+
+    private fun addNext(context: Context) {
+        val stop = waiting.first()
+        sinceMs = SystemClock.elapsedRealtime()
+        val mark = stop.mark()
+        val place = place(stop.lat, stop.lon)
+        val asked = Framework.nativeVoltAddStopWhileFollowing(mark.title, mark.subtitle, mark.lat, mark.lon, place)
+        if (!asked) done(context, stop.id)
+    }
+
+    /** Place of a new stop among the intermediate points still ahead, by distance along the present route. */
+    private fun place(lat: Double, lon: Double): Int {
+        val route = Framework.nativeGetRouteEnergyProfile()?.let { RouteCorridor.fromFlat(it) } ?: return 0
+        val remaining = Framework.nativeGetRouteFollowingInfo()?.let(VoltNavBattery::remainingKm) ?: return 0
+        val km = route.kmAhead(lat, lon, remaining) ?: return 0
+        return Framework.nativeGetRoutePoints()
+            .filter { it.mPointType == RouteMarkType.Intermediate && !it.mIsPassed }
+            .count { p -> route.kmAhead(p.mLat, p.mLon, remaining)?.let { it < km } == true }
+    }
+
+    private fun done(context: Context, failedId: String?) {
+        waiting = emptyList()
+        if (failedId != null) Log.w(TAG, "Stop not added: the present route goes on")
+        val text = if (failedId == null) R.string.volt_a6_stop_added else R.string.volt_a6_stop_not_added
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        DriverQuestions.board.tell(if (failedId == null) DriverNotice.STOP_ADDED else DriverNotice.STOP_NOT_ADDED)
+        onDone(failedId)
+    }
+
+    private const val TAG = "VoltStopAdder"
+
+    /** The longest routes take the router over a minute; the car keeps its present guidance meanwhile. */
+    private const val TIMEOUT_MS = 150_000L
+
+    // RoutingManager::VoltStopStatus.
+    private const val STOP_BUILDING = 1
+    private const val STOP_ADDED = 2
+}

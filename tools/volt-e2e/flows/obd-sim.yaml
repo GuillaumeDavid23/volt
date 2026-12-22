@@ -9,7 +9,7 @@ tags: [e2e, obd]
 - runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
-- tapOn: Vehicle
+- tapOn: ^My garage$
 - assertVisible:
     id: volt_state
     text: Without OBD2
@@ -47,7 +47,7 @@ tags: [e2e, obd]
 - takeScreenshot: obd-sim-map
 - tapOn:
     id: menu_button
-- tapOn: Vehicle
+- tapOn: ^My garage$
 - scrollUntilVisible:
     element:
       id: volt_simulation

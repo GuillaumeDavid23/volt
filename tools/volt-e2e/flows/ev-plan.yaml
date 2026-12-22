@@ -12,7 +12,7 @@ tags: [e2e, maps]
 - runFlow: sub/locate.yaml
 - tapOn:
     id: menu_button
-- tapOn: Vehicle
+- tapOn: ^My garage$
 - scrollUntilVisible:
     element:
       id: volt_manual_level

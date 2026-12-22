@@ -9,18 +9,21 @@ tags: [e2e]
       id: volt_home_search
     timeout: 60000
 - runFlow: sub/welcome.yaml
+# Home sheet since Alpha 5, no longer in the menu.
+- assertVisible: Maps around you
 - tapOn:
     id: menu_button
-- assertVisible: Download Maps
-- assertVisible: Maps around you
+- assertVisible: Offline maps
 - assertVisible: Areas to avoid
-- assertVisible: Vehicle
+- assertVisible: My garage
 - tapOn: Settings
+- tapOn: ^My garage$
 - assertVisible: Electric vehicle
 - tapOn: Electric vehicle
 - takeScreenshot: settings-ev
 - back
-- tapOn: Voice and announcements
+- back
+- tapOn: ^Navigation and voice$
 - takeScreenshot: settings-voice
 - back
 - back

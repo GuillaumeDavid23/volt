@@ -1,6 +1,6 @@
 # Alpha 3 (J1, J2): first-launch vehicle offer when still due, catalogue search, garage. Emulator in English.
 # No clearState: e2e.sh copies the maps into the app data. When another flow already answered the offer
-# (sub/welcome.yaml), the vehicle is added from Settings > My vehicles instead.
+# (sub/welcome.yaml), the vehicle is added from Settings > My garage > My vehicles instead.
 appId: fr.hexoria.volt.debug
 name: Garage and vehicle catalogue
 tags: [e2e, alpha3]
@@ -28,6 +28,7 @@ tags: [e2e, alpha3]
       - tapOn:
           id: menu_button
       - tapOn: Settings
+      - tapOn: ^My garage$
       - tapOn: My vehicles
       # Below the fold from three vehicles on.
       - scrollUntilVisible:
@@ -58,9 +59,11 @@ tags: [e2e, alpha3]
       - tapOn:
           id: menu_button
       - tapOn: Settings
+      - tapOn: ^My garage$
       - tapOn: My vehicles
 - assertVisible: "Hyundai Kona Electric \\(2024\\)"
 - assertVisible: ".*data source.*"
 - takeScreenshot: garage-list
+- back
 - back
 - back

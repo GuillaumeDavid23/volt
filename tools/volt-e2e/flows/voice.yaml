@@ -13,7 +13,9 @@ tags: [e2e, voice]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: Voice and announcements
+- tapOn: ^Navigation and voice$
+- scrollUntilVisible:
+    element: Navigation voice \(experimental\)
 - tapOn: Navigation voice (experimental)
 - assertVisible:
     id: volt_natural_status

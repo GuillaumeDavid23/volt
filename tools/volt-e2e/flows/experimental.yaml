@@ -10,7 +10,7 @@ tags: [e2e, maps]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation$
+- tapOn: ^Navigation and voice$
 - assertVisible:
     text: Routing profile
     enabled: false
@@ -25,7 +25,7 @@ tags: [e2e, maps]
 - tapOn:
     id: menu_button
 - tapOn: Settings
-- tapOn: ^Navigation$
+- tapOn: ^Navigation and voice$
 - tapOn: Experimental routing engine
 - assertVisible:
     text: Routing profile

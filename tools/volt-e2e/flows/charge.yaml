@@ -9,7 +9,7 @@ tags: [e2e, alpha3]
 - runFlow: sub/welcome.yaml
 - tapOn:
     id: menu_button
-- tapOn: Vehicle
+- tapOn: ^My garage$
 - scrollUntilVisible:
     element:
       id: volt_start_charge

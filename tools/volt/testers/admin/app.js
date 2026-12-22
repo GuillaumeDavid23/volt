@@ -303,6 +303,9 @@ async function sheet(id) {
   let p;
   try { p = await api('profiles/' + encodeURIComponent(id)); } catch (e) { toast(e.message); return; }
   const line = (label, value) => h('div', { class: 'row small' }, h('span', { class: 'muted' }, label + ' :'), h('span', null, value));
+  // Litres exist only between two known levels without a refuel: "read" by the car at both ends, or typed by the driver.
+  const litres = (t) => (t.fuel_used_l === null || !(t.distance_m >= 1000) ? '–' : num(t.fuel_used_l / t.distance_m * 100000, 1) + ' L/100 km'
+    + (t.fuel_start_source === 'MEASURED' && t.fuel_end_source === 'MEASURED' ? '' : ' (non mesuré)'));
   const level = (a, b) => num(a) + ' → ' + num(b) + ' %';
   dialog.classList.add('wide');
   dialog.addEventListener('close', () => dialog.classList.remove('wide'), { once: true });
@@ -320,7 +323,7 @@ async function sheet(id) {
         { name: 'Distance', num: true, of: (t) => (t.distance_m === null ? '–' : num(t.distance_m / 1000) + ' km') },
         { name: 'Durée', num: true, of: (t) => (t.duration_ms === null ? '–' : num(t.duration_ms / 60000) + ' min') },
         { name: 'Batterie', num: true, of: (t) => (t.evidence === 'engine' ? '–' : level(t.soc_start_pct, t.soc_end_pct)) },
-        { name: 'Consommation', num: true, of: (t) => (t.wh_per_km === null || t.evidence === 'engine' ? '–' : num(t.wh_per_km / 10, 1) + ' kWh/100 km') },
+        { name: 'Consommation', num: true, of: (t) => (t.evidence === 'engine' ? litres(t) : t.wh_per_km === null ? '–' : num(t.wh_per_km / 10, 1) + ' kWh/100 km') },
         { name: 'Écart', num: true, of: (t) => (t.error_energy_pts === null ? '–' : num(t.error_energy_pts, 1) + ' pt') },
         { name: 'Niveau', of: (t) => (EVIDENCE[t.evidence] ? tag(...EVIDENCE[t.evidence]) : '–') },
         { name: 'Fin', of: (t) => ENDED[t.end_reason] || '–' },

@@ -28,7 +28,7 @@
   <string name="volt_testers_share_nav">Qualité de la navigation</string>
   <string name="volt_testers_share_nav_text">Temps de calcul, recalculs, durée des recherches et rang du résultat choisi. Jamais les mots tapés ni vos destinations.</string>
   <string name="volt_testers_share_energy">Énergie et batterie</string>
-  <string name="volt_testers_share_energy_text">Batterie prévue et réelle, consommation, véhicule, vitesse, altitude et mesures OBD2 (lecture seule), pour améliorer l’autonomie annoncée. Sans votre position.</string>
+  <string name="volt_testers_share_energy_text">Batterie ou carburant, prévus et réels, consommation, véhicule, vitesse, altitude, longueur des ralentissements sur l’itinéraire et mesures OBD2 (lecture seule), pour améliorer l’autonomie annoncée. Sans votre position.</string>
   <string name="volt_testers_share_trace">Traces détaillées de vos trajets</string>
   <string name="volt_testers_share_trace_text">Positions pendant le guidage, pour comprendre un itinéraire. À n’activer que si vous voulez aider sur ce point : elles montrent où vous roulez. Les 500 premiers et derniers mètres, et les alentours de Domicile et Travail, sont masqués sur le téléphone.</string>
   <string name="volt_testers_share_separate">Accord séparé</string>

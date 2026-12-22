@@ -62,6 +62,9 @@ data class TripPrediction(
     val observedKwh: Double? = null,
     val predictedKwh: Double? = null,
     val planCentralPercent: Double? = null,
+    /** The model alone for the road ahead, and one point in kWh: what a replay of the trip needs. */
+    val remainingKwh: Double? = null,
+    val kwhPerPoint: Double? = null,
     /** Traffic reported ahead when the prediction was made; it changes no figure. Null: not known. */
     val traffic: TrafficExposure? = null,
 ) {
@@ -345,6 +348,8 @@ class EnergyTripTelemetry(
         "observed_kwh" to p.observedKwh,
         "predicted_kwh" to p.predictedKwh,
         "plan_arrival_pct" to p.planCentralPercent,
+        "remaining_kwh" to p.remainingKwh,
+        "kwh_per_point" to p.kwhPerPoint,
         "traffic_events" to p.traffic?.events,
         "traffic_km" to p.traffic?.km,
         "traffic_no_length" to p.traffic?.withoutLength,

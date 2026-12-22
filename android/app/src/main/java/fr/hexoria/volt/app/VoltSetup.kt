@@ -44,6 +44,7 @@ import fr.hexoria.volt.ev.VoltVehicle
 import fr.hexoria.volt.ev.energy.EnergyEngine
 import fr.hexoria.volt.ev.energy.EnergyLabViews
 import fr.hexoria.volt.ev.energy.EnergyParamsCatalog
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
 import fr.hexoria.volt.ev.energy.MeasuredEnergySource
 import fr.hexoria.volt.ev.garage.GarageEntries
 import fr.hexoria.volt.ev.garage.GarageVehicle
@@ -211,6 +212,8 @@ object VoltSetup {
         val knowledge = (vehicle?.learned ?: LearnedConsumption()).forEngine(EnergyEngine.VERSION)
         val params = EnergyParamsCatalog.forProfile(VoltVehicle.profile, vehicle?.catalogId, vehicle?.heater)
         VoltVehicle.useEnergyModel(params, knowledge, vehicle?.battery?.dashboardWhKm)
+        VoltVehicle.tripEnergy.gauge = vehicle?.gauge ?: GaugeBehaviour()
+        VoltVehicle.onGaugeTrip = vehicle?.id?.let { id -> { trip -> recordGauge(app, id) { it.plus(trip) } } }
         // Saved once in the new format, the old factor kept in legacyFactor (start runs on the main thread).
         if (vehicle != null && knowledge != vehicle.learned) VoltGarage.recordLearning(app, vehicle.id, knowledge)
         VoltWeather.init(app)
@@ -230,7 +233,18 @@ object VoltSetup {
         val cleared = vehicle.learned.cleared()
         VoltGarage.recordLearning(app, vehicleId, cleared)
         if (learningFor == vehicleId) learner.reset(cleared)
+        recordGauge(app, vehicleId) { GaugeBehaviour() }
     }
+
+    /** Main thread, as navigation events are. */
+    private fun recordGauge(app: Context, vehicleId: String, change: (GaugeBehaviour) -> GaugeBehaviour) {
+        val vehicle = VoltGarage.get(app).vehicle(vehicleId) ?: return
+        val gauge = change(vehicle.gauge)
+        if (gauge == vehicle.gauge) return
+        VoltGarage.record(app, vehicle.copy(gauge = gauge))
+        if (learningFor == vehicleId) VoltVehicle.tripEnergy.gauge = gauge
+    }
+
     private var appContext: Context? = null
     private val learnedOnMain = Handler(Looper.getMainLooper())
 

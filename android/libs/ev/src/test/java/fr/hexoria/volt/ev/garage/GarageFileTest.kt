@@ -4,6 +4,8 @@ import fr.hexoria.volt.ev.VehicleProfile
 import fr.hexoria.volt.ev.charge.ChargeChoicePrefs
 import fr.hexoria.volt.ev.charge.ChargeStrategy
 import fr.hexoria.volt.ev.cost.EnergyTariffs
+import fr.hexoria.volt.ev.energy.GaugeBehaviour
+import fr.hexoria.volt.ev.energy.GaugeTrip
 import fr.hexoria.volt.ev.energy.HeaterKind
 import fr.hexoria.volt.ev.range.FuelSample
 import fr.hexoria.volt.ev.range.LearnedConsumption
@@ -64,6 +66,7 @@ class GarageFileTest {
         val hybrid = van.copy(
             fuel = van.fuel!!.copy(hybrid = HybridKind.FULL),
             learnedFuel = LearnedFuel(listOf(FuelSample(300.0, 21.5, 20.0), FuelSample(120.0, 8.0, 8.5))),
+            gauge = GaugeBehaviour(listOf(GaugeTrip(-0.4, 0.46, 1.0, 95.0))),
         )
         assertEquals(hybrid, GarageFile.parse(GarageFile.toJson(Garage().put(hybrid))).vehicle("van"))
     }

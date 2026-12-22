@@ -210,6 +210,8 @@ object VoltEnergyTelemetry {
             fromMeter = inTrip?.fromMeter,
             observedKwh = inTrip?.observedKwh,
             predictedKwh = inTrip?.predictedKwh,
+            remainingKwh = inTrip?.remainingKwh,
+            kwhPerPoint = inTrip?.kwhPerPoint,
             traffic = TrafficCenter.exposure(),
         )
     }

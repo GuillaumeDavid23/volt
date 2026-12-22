@@ -37,6 +37,9 @@ data class InTripEstimate(
     val predictedKwh: Double,
     val fromMeter: Boolean,
     val belowReserve: Boolean,
+    /** What the model alone still expects, and the energy of one point: with them a trip can be replayed. */
+    val remainingKwh: Double? = null,
+    val kwhPerPoint: Double? = null,
 )
 
 /**
@@ -49,9 +52,9 @@ data class InTripEstimate(
  *  - a lasting bias of the prediction ([BIAS_SIGMA] of it): the only part extrapolated to the rest of the route, less
  *    so when the road ahead is not the kind already driven ([transfer]: town, road, expressway, motorway);
  *  - local ups and downs ([LOCAL_SIGMA_KWH] per square root of kWh): they are in the battery, they do not repeat;
- *  - the gauge itself ([GAUGE_LAG_KWH]): the e-208's displayed level falls too slowly in the first kilometres and
- *    catches up later (up to 1.5 points on five real trips, checked against voltage × current). What it hides is
- *    still taken off the arrival, instead of being read as a frugal start.
+ *  - the gauge itself ([gauge]): a displayed level may fall too slowly in the first kilometres and catch up later. How
+ *    much is a property of each car, learned on it ([GaugeBehaviour]), not of the model nor of VoltNav. What it hides
+ *    is still taken off the arrival, instead of being read as a frugal start.
  *
  * The evidence is chosen by its real noise (4.5.3):
  *  - a measured SoC read to the hundredth (no reading error, and steps under [FINE_STEP_POINTS] seen: the e-208's
@@ -70,6 +73,10 @@ class InTripEnergy(
     private val baseShare: Double = EnergyUncertainty.PUBLISHED_PARAMS,
     @Volatile var meter: ObservedEnergySource? = null,
 ) {
+    /** How far this vehicle's displayed level strays from the energy used after a rest. */
+    @Volatile
+    var gauge: GaugeBehaviour = GaugeBehaviour()
+
     private var startSoc = Double.NaN
     private var startRemainingKwh = Double.NaN
     private var startMeterKwh: Double? = null
@@ -162,28 +169,28 @@ class InTripEnergy(
         val evidence = Evidence.of(
             observed = observed,
             predicted = predicted.coerceAtLeast(0.0),
-            gaugeKwh = if (fromMeter) 0.0 else GAUGE_LAG_KWH,
+            gaugeKwh = if (fromMeter) 0.0 else gauge.lagPoints * kwhPerPoint,
             readingKwh = if (fromMeter || denseSoc) 0.0 else (COARSE_READING_POINTS + socErrorPoints) * kwhPerPoint,
+            decayKwh = GaugeBehaviour.DECAY_POINTS * kwhPerPoint,
         )
         val transfer = transfer(aheadByBand)
         val ratio = (1 + evidence.bias * transfer).coerceIn(MIN_RATIO, MAX_RATIO)
         // The level is true when it was read changing, not later: between two changes (or for a typed level held for
         // kilometres) the car keeps using energy the level does not show yet. The arrival is counted from the last
         // change, with the energy that was still to drive then, so it neither drifts up nor wanders between readings.
-        val (anchorSoc, anchorRemaining) = when {
-            fromMeter -> socPercent to remainingKwh
-            edgeSoc.isFinite() -> edgeSoc to edgeRemaining
-            else -> startSoc to startRemainingKwh
-        }
+        // The energy meter changes nothing to that: it says how much is used, not where the battery stands.
+        val (anchorSoc, anchorRemaining) =
+            if (edgeSoc.isFinite()) edgeSoc to edgeRemaining else startSoc to startRemainingKwh
         val left = anchorRemaining.coerceAtLeast(0.0)
         // The gauge catches up on the way: what it still hides (negative) is paid before the arrival.
-        val catchUp = evidence.gaugeKwh * (1 - exp(-left / GAUGE_DECAY_KWH))
+        val catchUp = evidence.gaugeKwh * (1 - exp(-left / (GaugeBehaviour.DECAY_POINTS * kwhPerPoint)))
         val ahead = left * ratio
         val central = anchorSoc - (ahead - catchUp) / kwhPerPoint
         // Evidence narrows the model part of the uncertainty, never below the floor.
         val share = (baseShare * sqrt(1 - evidence.weight * transfer)).coerceAtLeast(MIN_SHARE)
         val prudent = central - (ahead * share) / kwhPerPoint - socErrorPoints
-        return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, prudent < reservePercent)
+        val low = prudent < reservePercent
+        return InTripEstimate(central, prudent, ratio, observed, predicted, fromMeter, low, remainingKwh, kwhPerPoint)
     }
 
     /**
@@ -341,9 +348,15 @@ class InTripEnergy(
      */
     private class Evidence(val bias: Double, val gaugeKwh: Double, val weight: Double) {
         companion object {
-            fun of(observed: Double, predicted: Double, gaugeKwh: Double, readingKwh: Double): Evidence {
+            fun of(
+                observed: Double,
+                predicted: Double,
+                gaugeKwh: Double,
+                readingKwh: Double,
+                decayKwh: Double,
+            ): Evidence {
                 val biasVar = BIAS_SIGMA * BIAS_SIGMA * predicted * predicted
-                val lag = gaugeKwh * exp(-predicted / GAUGE_DECAY_KWH)
+                val lag = gaugeKwh * exp(-predicted / decayKwh)
                 val gaugeVar = lag * lag
                 val total =
                     biasVar + LOCAL_SIGMA_KWH * LOCAL_SIGMA_KWH * predicted + gaugeVar + readingKwh * readingKwh
@@ -373,10 +386,6 @@ class InTripEnergy(
 
         /** Local error of the prediction (junctions, speed at the reading, a climb cut in 1 km pieces): 1 sigma. */
         const val LOCAL_SIGMA_KWH = 0.20
-
-        /** Energy the displayed level may hide after a rest (about 1 point), fading as the trip goes on. */
-        const val GAUGE_LAG_KWH = 0.5
-        const val GAUGE_DECAY_KWH = 1.5
 
         /** Whole or half points: noise of a drop read on them, on top of the reading's own error. */
         const val COARSE_READING_POINTS = 0.5

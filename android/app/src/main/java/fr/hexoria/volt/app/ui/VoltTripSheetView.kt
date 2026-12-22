@@ -65,6 +65,8 @@ object VoltTripSheetView {
         val carMaxKw: Int? = null,
         val stopCost: (TripSheet.Step.Charge) -> String? = { null },
         val availability: (TripSheet.Step.Charge) -> String? = { null },
+        /** "Access to confirm" on the folded row: a station whose access the router did not verify (22/12). */
+        val accessNote: (TripSheet.Step.Charge) -> String? = { null },
         /** A short top-up just before arriving the driver may skip or keep ([fr.hexoria.volt.ev.ChargePlan.topUp]). */
         val topUp: TopUpChoice? = null,
         /** The driver's reserve at the destination, the one [topUp] is about. */
@@ -707,6 +709,7 @@ object VoltTripSheetView {
                 listOfNotNull(
                     ctx.getString(R.string.volt_trip_charge_time, duration(ctx, step.chargeS)),
                     input.stopCost(step),
+                    input.accessNote(step),
                 ).joinToString(SEP)
             }
         }

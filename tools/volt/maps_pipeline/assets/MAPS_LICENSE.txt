@@ -1,0 +1,25 @@
+VoltNav map files (.mwm) - licence and sources
+
+The map files served under /maps/<version>/ (regions of France, World.mwm, WorldCoasts.mwm) and the
+packed_polygons.bin shipped with the VoltNav app are databases derived from OpenStreetMap. They are made
+available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+Any rights in individual contents of the database are licensed under the Database Contents License:
+https://opendatacommons.org/licenses/dbcl/1-0/
+
+Attribution required:
+  Map data (c) OpenStreetMap contributors - https://www.openstreetmap.org/copyright
+
+Sources:
+  - OpenStreetMap (ODbL 1.0). Version 261220: extract of France of 17 December 2026; World and WorldCoasts:
+    the same extract filtered to world-scale features, and the OpenStreetMap coastline of France.
+  - Region borders: data/borders of the Organic Maps source repository (OpenStreetMap, ODbL 1.0).
+  - Altitudes in France: IGN - BD ALTI 25 m, editions 2019-2023, Licence Ouverte 2.0
+    (https://www.etalab.gouv.fr/licence-ouverte-open-licence).
+  - Altitudes outside France at the border of the tiles: Copernicus DEM GLO-30. Produced using Copernicus
+    WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under
+    COPERNICUS by the European Union and ESA; all rights reserved.
+
+How these files are made: the generator of the Organic Maps project (Apache-2.0) and the VoltNav map
+pipeline (tools/volt/maps_pipeline in the VoltNav source repository), from the sources above only. They
+contain no file produced by Organic Maps. Each version is listed with the size and hash of every file in
+its signed manifest.json.

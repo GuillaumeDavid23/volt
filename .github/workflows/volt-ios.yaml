@@ -41,7 +41,7 @@ jobs:
     name: App (${{ matrix.name }})
     needs: sources
     runs-on: xcode-27
-    timeout-minutes: 180
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:

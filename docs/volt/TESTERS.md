@@ -164,6 +164,11 @@ déploiement par pourcentage et 14 jours pour les traces. Le trafic inclus dans 
 
 Chaque étape demande l'accord de Guillaume. Aucune ne recrée le conteneur Caddy commun (cela couperait ses autres sites).
 
+Avant de commencer, relevé du VPS en lecture seule, à lancer par Guillaume (les chiffres du §8 datent du dernier relevé) :
+```
+nproc; free -m; df -h /; docker stats --no-stream; du -sh /opt/voltnav/* /srv/voltnav* 2>/dev/null
+```
+
 1. **Clé K1** : secrets recopiés hors du PC, version pont installée sur le S26, contrôle du §5.
 2. **Android 2027** : la [vérification des développeurs](https://developer.android.com/blog/posts/android-developer-verification-2027)
    s'étend au monde entier à partir de janvier 2027, progressivement. Le compte gratuit

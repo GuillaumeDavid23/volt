@@ -198,7 +198,7 @@ const pages = {
       !telemetry ? away() : rows.length ? table([
         { name: 'Véhicule', of: (r) => r.vehicle_profile }, { name: 'Version', of: (r) => r.app_version },
         { name: 'Trajets', num: true, of: (r) => num(r.trips) },
-        { name: 'Écart moyen', num: true, of: (r) => num(r.mean_abs_error_energy_pts, 1) + ' pt' },
+        { name: 'Écart moyen', num: true, of: (r) => (r.mean_abs_error_energy_pts === null ? '–' : num(r.mean_abs_error_energy_pts, 1) + ' pt') },
         { name: 'Tendance', of: (r) => (r.mean_error_energy_pts === null ? '–' : (r.mean_error_energy_pts > 0 ? '+' : '') + num(r.mean_error_energy_pts, 1) + ' pt') },
         { name: 'Borne prudente tenue', num: true, of: (r) => pct(r.prudent_held_share) },
         { name: '', of: (r) => (r.trips < least ? tag('Trop peu de trajets') : []) },

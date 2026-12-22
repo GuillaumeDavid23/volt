@@ -37,7 +37,9 @@ for d in range(9):
                ev(5, "route_built", outcome="ready", route_ms=rnd.randrange(700, 1500) if s > 2 else rnd.randrange(1200, 2600)),
                ev(6, "search_quality", first_ms=rnd.randrange(60, 240), results=rnd.randrange(0, 9)),
                ev(10, "trip_start", trip=trip, vehicle="v%d" % d, vehicle_profile=["peugeot_e208_2020", "hyundai_kona_48"][d % 2],
-                  usable_kwh=46.0, soc_start_pct=soc, soc_source="obd2", soc_pred_end_pct=pred, distance_m=61000),
+                  usable_kwh=46.0, soc_start_pct=soc, soc_source="obd2", distance_m=61000),
+               ev(11, "energy_prediction", trip=trip, reason="initial", soc_pct=soc, soc_arrival_pct=pred, soc_arrival_prudent_pct=pred - 3),
+               ev(12, "energy_contrib", trip=trip, reason="initial", predicted_wh=(soc - pred) * 460),
                ev(2700, "trip_end", trip=trip, soc_end_pct=end, soc_source="obd2", distance_m=rnd.randrange(30000, 90000), duration_ms=2700000,
                   reason="arrived", prediction_comparable=True, driven_observed_kwh=10.2, driven_predicted_kwh=9.8 + rnd.random())]
         if d == 3 and s == 1:

@@ -773,7 +773,10 @@ public class SearchFragment extends Fragment implements SearchListener, Categori
       VoltOnlineSearch.show(result);
       return;
     }
-    SearchEngine.INSTANCE.selectResult(resultIndex);
+    // VoltNav: never another place than the row touched. The list can be older than the engine's last results
+    // (typing corrections, narrowed rows): select by identity, else show the row's own place.
+    if (!SearchEngine.INSTANCE.selectShownResult(resultIndex, result) && (result.lat != 0 || result.lon != 0))
+      VoltOnlineSearch.show(result);
   }
 
   // VoltNav (A5): the result goes into the route as a stop; the controller then closes the search.

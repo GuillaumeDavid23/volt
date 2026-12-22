@@ -348,6 +348,32 @@ JNIEXPORT void Java_app_organicmaps_sdk_search_SearchEngine_nativeSelectResult(J
   g_framework->NativeFramework()->SelectSearchResult(g_results[index], true /* animation */);
 }
 
+// VoltNav: the row the driver touched may come from an older result list than g_results (a newer search answered
+// while the list kept its rows). Select the result only if it is the one shown: same name, same point (the row was
+// built from these very values); else the same result elsewhere in the list; else nothing.
+JNIEXPORT jboolean Java_app_organicmaps_sdk_search_SearchEngine_nativeSelectShownResult(JNIEnv * env, jclass,
+                                                                                        jint index, jstring jname,
+                                                                                        jdouble lat, jdouble lon)
+{
+  std::string const name = jni::ToNativeString(env, jname);
+  auto const isShown = [&](search::Result const & r)
+  {
+    if (r.IsSuggest() || r.GetString() != name)
+      return false;
+    ms::LatLon const ll = r.HasPoint() ? mercator::ToLatLon(r.GetFeatureCenter()) : ms::LatLon::Zero();
+    return ll.m_lat == lat && ll.m_lon == lon;
+  };
+  auto const count = static_cast<jint>(g_results.GetCount());
+  jint found = (index >= 0 && index < count && isShown(g_results[index])) ? index : -1;
+  for (jint i = 0; found < 0 && i < count; ++i)
+    if (isShown(g_results[i]))
+      found = i;
+  if (found < 0)
+    return JNI_FALSE;
+  g_framework->NativeFramework()->SelectSearchResult(g_results[found], true /* animation */);
+  return JNI_TRUE;
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_search_SearchEngine_nativeUpdateViewportWithLastResults(JNIEnv * env,
                                                                                                 jclass clazz)
 {

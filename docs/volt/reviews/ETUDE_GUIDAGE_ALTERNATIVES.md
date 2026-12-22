@@ -119,10 +119,32 @@ Pistes écartées :
   - Raison : le générateur range le `ref` du nœud dans son nom par défaut, et certains nœuds portent un numéro de route (« A 1 » : 58 nœuds en Île-de-France et Nord-Pas-de-Calais) ou un nom.
   - Aucun nœud sans `ref` n'a de nom en forme de numéro, sur 7 757 nœuds dans OSM. Le filtre ne peut donc pas prendre un nom pour un numéro.
 - **Résultat sur les 19 trajets.** 5 manœuvres changent, toutes des sorties d'autoroute.
-  - Les 4 sorties attendues : A1 sortie 2, Lille sortie 2, A25 sortie 58, A23 sortie 11.
-  - Plus A13 sortie 22 (Oissel), que les extraits OSM disponibles ici ne couvrent pas. Ce numéro vient de la carte, mais n'a pas été recoupé.
+  - Les sorties attendues : A25 sortie 2 (Lille-Moulins), A22 sortie 2 (Villeneuve-d'Ascq, trajet Lesquin → Roubaix), A16 sortie 58, A23 sortie 11, et la sortie 34 de la rocade d'Amiens (Longueau, trajet sans péage). Les routes sont corrigées d'après les voies OSM du nœud ; elles étaient mal nommées dans la première version de ce paragraphe.
+  - Plus A13 sortie 22 (Oissel), que les extraits OSM disponibles ici ne couvrent pas. Recoupée depuis, voir § 3.2.
   - Les 26 sorties ont maintenant 13 numéros, contre 8 avant. Aucune autre manœuvre ne change.
 - **Test.** Unitaire : `IsExitNumberLabel` dans `routing_tests`. Coût : une recherche dans un rectangle de 3 m par bretelle de l'itinéraire.
+
+### 3.2 Vérification indépendante des numéros de M1 (contre-expertise du 22/12)
+
+On compare les 6 numéros ajoutés par M1 à une source qui n'est pas OSM : tableaux de sorties de Wikipédia et d'AARoads, et une carte DDE de la Somme. Ces sources servent à vérifier, aucune donnée n'en est reprise.
+
+| Sortie ajoutée par M1 | Voie OSM du nœud | Source indépendante | Verdict |
+|---|---|---|---|
+| A13 sortie 22, Oissel | A13 | Wikipédia : « 22 : Oissel », vers Oissel, Saint-Étienne-du-Rouvray, Rouen-Est | confirmée |
+| A16 sortie 58, Saint-Pol-sur-Mer, Petite-Synthe | A16 | AARoads : « 58 : RD2020V Petite-Synthe, Saint-Pol-sur-Mer » | confirmée |
+| A23 sortie 11, Anzin, Saint-Waast | A23 | Wikipédia : « 11 : Valenciennes-Nord », vers Saint-Waast, Anzin | confirmée |
+| A25 sortie 2, Lille-Moulins | A25 (périphérique sud) | aucun tableau trouvé (Wikipédia A25 n'a pas de liste) | non confirmée |
+| Sortie 2 vers Villeneuve-d'Ascq | A22 près de l'échangeur de Ronchin | Wikipédia A22 numérote à partir de 8 ; les sorties 2a et 2b voisines sont dans OSM | non confirmée, numérotation à éclaircir |
+| Rocade d'Amiens sortie 34, Longueau | rocade | carte DDE de 1998 : « Longueau » à côté de « 32 », mise en page peu lisible | non confirmée, doute |
+
+- **Bilan.** 3 sur 6 sont confirmées, aucune n'est démentie de façon certaine, et Longueau est douteuse.
+- **Pour l'Alpha 5.1.** Le numéro de M1 a la même origine que le `junction:ref` déjà affiché : une valeur OSM. Il n'est pas plus sûr. On ne fait pas de liste d'exceptions par sortie (règle de Guillaume : corriger la cause générale).
+- **Recommandation.**
+  - Garder M1 éteint par défaut.
+  - Avant de l'allumer, tirer au sort 30 sorties sur toute la France, préenregistrées, et les comparer aux sources des exploitants (Sanef, APRR, Vinci, DIR).
+  - L'allumer seulement si au moins 28 concordent et qu'aucune ne désigne une autre sortie.
+  - Les erreurs trouvées sont signalées, sans modifier OSM sans preuve terrain.
+- Sources : [Wikipédia A13](https://en.wikipedia.org/wiki/A13_autoroute), [Wikipédia A23](https://en.wikipedia.org/wiki/A23_autoroute), [AARoads A16](https://wiki.aaroads.com/wiki/A16_(France)), [Wikiwand A22](https://wikiwand.com/en/A22_autoroute), [Wikiwand A25](https://wikiwand.com/EN/A25_autoroute), [DDE Somme, accès aux rocades](https://www.hauts-de-france.developpement-durable.gouv.fr/IMG/pdf/picardie_Acces_rocades_cle035d97.pdf).
 
 ## 4. Représentation proposée (inspirée de la signalisation française, dessin original)
 
@@ -231,6 +253,29 @@ Sur les 18 trajets calculés :
 - **Règle proposée.** La route est montrée comme « Économique » si elle gagne au moins 10 % de kWh, ou comme « Plus courte » si elle gagne au moins 10 % de distance. Sinon elle est masquée.
 - **Effet.** 6 routes sur 8 sont gardées avec une étiquette explicite, et les 2 alternatives artificielles disparaissent.
 - **Réserve.** Les seuils ont été posés avant la mesure. Ils restent à confirmer sur le banc des 244 trajets longs.
+
+### 6.4 Règle révisée : le seuil de 10 % ne sert qu'aux deux étiquettes (contre-expertise du 22/12)
+
+Une alternative assez différente (recouvrement ≤ 0,75, durée ≤ 1,25 fois la meilleure) est montrée dès qu'elle a **au moins un avantage**. Chaque avantage devient son étiquette :
+
+| Avantage | Condition | Donnée disponible |
+|---|---|---|
+| Sans péage | la route recommandée a du péage, celle-ci n'en a pas | oui (`toll_m`) |
+| Évite une zone | elle évite une zone de `volt_avoid` (« éviter Paris ») que la recommandée traverse | oui |
+| Une recharge de moins | le planificateur lui donne moins d'arrêts | planificateur par route (Alpha 6, § 8) |
+| Plus de marge | batterie à l'arrivée plus haute d'au moins 5 points, ou la recommandée passe sous la réserve | planificateur par route |
+| Meilleur accès | elle arrive par un accès « direct » ou « court » là où la recommandée exige un accès « long » ou « à confirmer » (§ 7.1) | oui sur les axes mesurés |
+| Plus confortable | au moins 30 % de petites routes et de manœuvres en moins | oui (`minor_m`, manœuvres) |
+| Économique | au moins 10 % de kWh en moins | oui |
+| Plus courte | au moins 10 % de distance en moins | oui |
+
+- Sans aucun avantage, elle est masquée. Le seuil de 10 % ne masque donc plus une route qui a un avantage fonctionnel.
+- **Rejeu sur les 2 routes que la règle du § 6.3 masquait.** Toutes deux restent masquées :
+  - Périphérique La Chapelle → Bercy : aucune des deux routes n'a de péage, les petites routes sont identiques (496 m), elle a 2 manœuvres de plus et 3 min de plus pour 283 m de moins.
+  - A16 Abbeville → Boulogne : la recommandée et l'alternative sont toutes deux sans péage. L'alternative a 9,6 km de petites routes contre 0,8 km, 65 manœuvres contre 47, et 0,8 kWh de moins (modèle e-208), soit moins de 2 points de batterie : sous le seuil de « plus de marge ».
+- Les 6 autres routes gardent leur étiquette « Économique ». Aucune ne gagne d'avantage fonctionnel en plus.
+- Les avantages « recharge » et « marge » attendent la durée avec recharge par route (planificateur, Alpha 6). En 5.1, ils ne sont pas évalués et ne masquent rien.
+- **Réserve.** Ces seuils (5 points, 30 %) sont posés avant toute mesure. Ils sont à confirmer sur le banc des 244 trajets longs, sans les régler sur ces 8 trajets.
 
 Le coût d'un rôle de plus est d'environ 0,5 à 1 fois le calcul principal (commentaire de `IndexRouter`). Le rôle « économique » doit donc réutiliser les routes déjà calculées avant d'en lancer une autre.
 

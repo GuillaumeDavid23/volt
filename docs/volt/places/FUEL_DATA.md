@@ -80,7 +80,9 @@ Proposed cron (Application thread, after Guillaume's go for the VPS): `17 * * * 
 **Signature.** The data key never goes on the VPS, so an hourly file built there cannot carry the data key's
 signature. The file is protected by HTTPS, the testers' login, its SHA-256 in the index and the app's checks
 (§3.3). Whether that is enough, or whether a separate key limited to prices should live on the server, is
-Guillaume's decision (asked on 22/12).
+left for later: on 22/12 the file ships unsigned (reversible, no key on the VPS). Room is kept for a signature:
+the index may gain a `signature` field (detached signature of the file's bytes, with the id of its key) and a
+reader that knows no such field ignores it, so adding one later changes neither the file nor the older apps.
 
 ### 3.2 File format, schema 2 (`fuel-prices-<CC>-<version>.tsv.gz`)
 

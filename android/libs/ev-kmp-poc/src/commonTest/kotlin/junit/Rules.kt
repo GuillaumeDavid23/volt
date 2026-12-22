@@ -9,5 +9,7 @@ import java.nio.file.Files
 class TemporaryFolder {
     val root: File by lazy { Files.createTempDirectory("volt").toFile() }
 
+    fun newFolder(): File = Files.createTempDirectory("volt").toFile()
+
     fun newFolder(name: String): File = File(root, name).also { check(it.mkdirs()) { "Cannot create $it" } }
 }

@@ -48,15 +48,16 @@ jobs:
   app:
     name: App (${{ matrix.name }})
     needs: sources
-    # Not xcode-27: GitHub had no free machine for it on 22/12/2026 (jobs dropped after 15 min, see docs/volt/IOS.md).
+    # Not xcode-27 nor macos-26: GitHub had no free arm64 machine on 22/12/2026 (jobs dropped after 15 min, see
+    # docs/volt/IOS.md). An Intel machine runs an x86_64 simulator app and still builds the arm64 app of the iPhone.
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: simulator, runner: macos-26, configuration: Debug, destination: generic/platform=iOS Simulator }
-          - { name: device, runner: macos-26-intel, configuration: Release, destination: generic/platform=iOS }
+          - { name: simulator, runner: macos-26-intel, arch: x86_64, configuration: Debug, destination: generic/platform=iOS Simulator }
+          - { name: device, runner: macos-26-intel, arch: arm64, configuration: Release, destination: generic/platform=iOS }
     env:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
@@ -90,7 +91,7 @@ jobs:
             -configuration ${{ matrix.configuration }} \
             -destination '${{ matrix.destination }}' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO \
+            ARCHS=${{ matrix.arch }} COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
           grep -E '(^|[^-])(error|fatal error):|Undefined symbols|ld: |BUILD (SUCCEEDED|FAILED)' \

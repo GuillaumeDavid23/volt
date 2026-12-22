@@ -514,3 +514,5 @@ Places a fourni des scores par accès (`destinations/q3i-places/scores_access_go
 - Choisir par fiabilité avant le temps respecte l'ordre demandé par Guillaume : fiabilité, puis accessibilité, puis temps.
 - **Ce n'est pas une preuve.** L'effet est de +2 sur 316, non significatif. Il a été mesuré sur C7, qui a servi à concevoir le modèle, même si les scores sont calculés hors département. Les sites non valides n'ont pas de score, donc leurs éventuelles arrivées critiques ne sont pas évaluées.
 - Pour le corpus 8, à préenregistrer : modèle gelé, R à 0,8 avec sélection par confiance, scores calculés sur tous les sites.
+
+Modèle gelé par Places (model_all_c7, 8fea5ece) et appliqué aux 400 sites, sites non valides compris (`--r_select confidence`) : strict +1 / −0, fonctionnel +1 / −1, 4/4 +1 / −0. Aucune régression critique, y compris sur les 84 sites non valides (13 arrivées critiques, autant qu'avec le pin). Le modèle a été ajusté sur C7 : ce résultat n'est qu'un contrôle de cohérence. Corpus 8 : départements tirés dans `validation/access_corpus8/DEPARTEMENTS.txt`.

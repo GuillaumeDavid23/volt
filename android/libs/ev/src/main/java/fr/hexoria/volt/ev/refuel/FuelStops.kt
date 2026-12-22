@@ -33,12 +33,13 @@ object FuelStops {
     const val DETOUR_KMH = 50.0
 
     /**
-     * Stations selling one of [fuels] near the route, placed on it. They travel as [StationOnRoute] so that the router
+     * Stations selling a fuel the vehicle of [r] runs on, near the route, placed on it. They travel as [StationOnRoute] so that the router
      * checks their real access exactly as it does for a charger ([fr.hexoria.volt.ev.StationAccess]).
      */
     @JvmStatic
-    fun along(corridor: RouteCorridor, prices: FuelPrices, fuels: Set<FuelType>): List<StationOnRoute> {
-        val codes = fuels.map { FuelCode.of(it) }.toSet()
+    fun along(corridor: RouteCorridor, prices: FuelPrices, r: RefuelAdvisor.Request): List<StationOnRoute> {
+        val codes = RefuelAdvisor.accepted(r.copy(need = FuelNeed.BREAKDOWN))
+            .map { FuelCode.of(it) }.toSet()
         return corridor.stationsAlong(
             { lat, lon, radius -> prices.stationsNear(lat, lon, radius, codes).map(::place) },
             CORRIDOR_KM,
@@ -83,7 +84,8 @@ object FuelStops {
             detourKm = on.detourKm,
             detourS = on.detourS(DETOUR_KMH),
             sold = FuelType.entries.filter { f -> FuelCode.of(f).let { s.sells(it) && !s.isOutOf(it) } }.toSet(),
-            prices = FuelType.entries.mapNotNull { f -> pump(s, f, nowS)?.let { f to it } }.toMap(),
+            prices = pumps(s, nowS) { it in COMPARED },
+            oldPrices = pumps(s, nowS) { it == PriceAge.OLD },
             open = if (s.payAtPump24h) true else s.openingHours?.let { OpeningHours.isOpen(it, arrival(km)) },
             brand = s.probableBrand,
             lat = s.lat,
@@ -92,14 +94,14 @@ object FuelStops {
             accessToConfirm = on.accessToConfirm || on.farSide,
         )
 
-    private fun pump(s: FuelStation, fuel: FuelType, nowS: Long): PumpPrice? {
-        val price = s.prices[FuelCode.of(fuel)] ?: return null
-        return when (PriceAge.of(price, nowS)) {
-            PriceAge.FRESH -> PumpPrice(price.perLitre, price.updatedEpochS, fresh = true)
-            PriceAge.RECENT -> PumpPrice(price.perLitre, price.updatedEpochS, fresh = false)
-            PriceAge.OLD, PriceAge.TOO_OLD -> null
-        }
-    }
+    private val COMPARED = setOf(PriceAge.FRESH, PriceAge.RECENT)
+
+    private fun pumps(s: FuelStation, nowS: Long, keep: (PriceAge) -> Boolean): Map<FuelType, PumpPrice> =
+        FuelType.entries.mapNotNull { f ->
+            val price = s.prices[FuelCode.of(f)] ?: return@mapNotNull null
+            val age = PriceAge.of(price, nowS)
+            if (keep(age)) f to PumpPrice(price.perLitre, price.updatedEpochS, age == PriceAge.FRESH) else null
+        }.toMap()
 }
 
 /** The opening hours of the price file: « Mo-Fr 06:00-12:00,14:00-19:00; Sa 08:00-12:00; Su off » or « 24/7 ». */

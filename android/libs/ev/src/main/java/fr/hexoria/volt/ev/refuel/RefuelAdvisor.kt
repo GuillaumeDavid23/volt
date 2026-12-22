@@ -17,6 +17,7 @@ data class PumpPrice(val eurPerLiter: Double, val atS: Long, val fresh: Boolean 
  * @param detourKm there and back, or what the changed route adds.
  * @param sold fuels it has now: one it is out of is left out. A fuel sold at an unknown or old price is here and not
  * in [prices]: unknown is never cheap.
+ * @param oldPrices declared too long ago to be compared: shown with their date only.
  * @param open at the time the car gets there; null when its hours are unknown.
  * @param brand probable only: a preference may follow it, no promise may.
  */
@@ -28,6 +29,7 @@ data class FuelStop(
     val detourS: Double,
     val sold: Set<FuelType>,
     val prices: Map<FuelType, PumpPrice> = emptyMap(),
+    val oldPrices: Map<FuelType, PumpPrice> = emptyMap(),
     val open: Boolean? = null,
     val brand: String? = null,
     val lat: Double = 0.0,

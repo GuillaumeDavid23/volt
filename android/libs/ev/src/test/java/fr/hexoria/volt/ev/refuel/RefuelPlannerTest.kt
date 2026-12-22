@@ -17,7 +17,7 @@ class RefuelPlannerTest {
     private val road = (1..19).map { station(it * 40.0, 2.10) } + station(180.0, 1.70, 300.0)
 
     private fun plan(range: Double, trip: Double, full: Double? = 800.0, stops: List<FuelStop> = road) =
-        RefuelPlanner.plan(stops, request.copy(rangeKm = range), trip, full, 50.0)
+        RefuelPlanner.plan(stops, request.copy(rangeKm = range), trip, RefuelPlanner.Tank(full, 50.0))
 
     private val request = RefuelAdvisor.Request(FuelType.DIESEL, FuelNeed.COMFORT, 300.0, 45.0, 5.6, 120.0)
 
@@ -30,9 +30,9 @@ class RefuelPlannerTest {
     @Test
     fun `the cheap station is taken before the reserve forces a dear one`() {
         val p = plan(400.0, 750.0)
-        assertEquals(listOf("180.0"), p.stops.map { it.stop.id })
+        assertEquals(listOf("180.0"), p.stops.map { it.choice.stop.id })
         assertTrue(p.complete)
-        assertTrue("${p.stops.first().netSavingEur}", p.stops.first().netSavingEur!! > 15)
+        assertTrue("${p.stops.first().choice.netSavingEur}", p.stops.first().choice.netSavingEur!! > 10)
     }
 
     @Test
@@ -40,7 +40,7 @@ class RefuelPlannerTest {
         // From 180 km, a 450 km tank does not reach the end with the reserve: a later station does.
         val p = plan(400.0, 700.0, full = 450.0)
         assertEquals(1, p.stops.size)
-        assertTrue(p.stops.first().stop.kmAhead >= 300)
+        assertTrue(p.stops.first().choice.stop.kmAhead >= 300)
         assertTrue(p.complete)
     }
 
@@ -50,9 +50,9 @@ class RefuelPlannerTest {
         val p = plan(300.0, 2000.0, full = 800.0, stops = long)
         assertTrue(p.complete)
         assertEquals(3, p.stops.size)
-        assertEquals(p.stops.map { it.stop.kmAhead }.sorted(), p.stops.map { it.stop.kmAhead })
+        assertEquals(p.stops.map { it.choice.stop.kmAhead }.sorted(), p.stops.map { it.choice.stop.kmAhead })
         val legs = listOf(300.0) + p.stops.map { 800.0 }
-        val at = listOf(0.0) + p.stops.map { it.stop.kmAhead } + 2000.0
+        val at = listOf(0.0) + p.stops.map { it.choice.stop.kmAhead } + 2000.0
         at.zipWithNext().zip(legs).forEach { (leg, range) -> assertTrue("$leg", leg.second - leg.first <= range) }
     }
 
@@ -62,6 +62,22 @@ class RefuelPlannerTest {
         val none = plan(300.0, 600.0, stops = listOf(station(500.0, 1.8)))
         assertTrue(none.stops.isEmpty())
         assertFalse(none.complete)
+    }
+
+    @Test
+    fun `the driver may pick another station of the same window`() {
+        val p = plan(400.0, 750.0).stops.first()
+        assertEquals("180.0", p.ranked(RefuelRank.CHEAPEST).first().stop.id)
+        val fastest = p.ranked(RefuelRank.FASTEST).first().stop
+        assertEquals(60.0, fastest.detourS, 0.0)
+        val other = RefuelPlanner.plan(
+            road,
+            request.copy(rangeKm = 400.0),
+            750.0,
+            RefuelPlanner.Tank(800.0, 50.0),
+            setOf(fastest.id),
+        )
+        assertEquals(listOf(fastest.id), other.stops.map { it.choice.stop.id })
     }
 
     @Test

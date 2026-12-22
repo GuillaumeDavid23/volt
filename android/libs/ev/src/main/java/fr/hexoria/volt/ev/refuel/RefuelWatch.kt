@@ -33,22 +33,31 @@ class RefuelWatch {
     var need: FuelNeed = FuelNeed.NONE
         private set
 
-    /** @param lastStationKm distance to the last station within reach, null when unknown. */
-    fun update(now: FuelNow, lastStationKm: Double?): Verdict {
+    /**
+     * @param lastStationKm distance to the last station within reach, null when unknown.
+     * @param chosenKm distance to the station worth stopping at: asked in time for it, even far from the reserve.
+     */
+    fun update(now: FuelNow, lastStationKm: Double?, chosenKm: Double? = null): Verdict {
         val toReserve = now.toReserveKm
-        need = when {
-            now.rangeKm < DRY_KM || (toReserve != null && lastStationKm != null && lastStationKm <= LAST_CHANCE_KM) ->
-                FuelNeed.BREAKDOWN
-
-            toReserve != null -> FuelNeed.COMFORT
-
-            else -> FuelNeed.NONE
-        }
+        need = needOf(now, lastStationKm)
         if (need == FuelNeed.NONE) proposed = false
         if (need == FuelNeed.NONE || !worthAsking(now)) return Verdict.NOTHING
         // Once asked, the question stays: an estimate moving by a few kilometres must not make it blink.
-        proposed = proposed || need == FuelNeed.BREAKDOWN || (toReserve ?: 0.0) <= ASK_BEFORE_RESERVE_KM
+        proposed = proposed || need == FuelNeed.BREAKDOWN || (toReserve ?: 0.0) <= ASK_BEFORE_RESERVE_KM ||
+            (chosenKm != null && chosenKm <= ASK_BEFORE_STATION_KM)
         return if (proposed) Verdict.PROPOSE else Verdict.SEARCH
+    }
+
+    private fun needOf(now: FuelNow, lastStationKm: Double?): FuelNeed {
+        val dry = now.rangeKm < DRY_KM
+        // Close to the destination a low tank is worth a stop, not an alarm: the car gets there.
+        val mayRunOut = now.rangeKm < now.remainingKm + ARRIVAL_MARGIN_KM
+        val lastChance = lastStationKm != null && lastStationKm <= LAST_CHANCE_KM
+        return when {
+            mayRunOut && (dry || lastChance) -> FuelNeed.BREAKDOWN
+            dry || now.toReserveKm != null -> FuelNeed.COMFORT
+            else -> FuelNeed.NONE
+        }
     }
 
     fun refused(rangeKm: Double) {
@@ -69,11 +78,17 @@ class RefuelWatch {
     }
 
     companion object {
-        /** Under this range every station passed counts, whatever the destination. */
+        /** Under this range every station passed counts, unless the destination comes well before. */
         const val DRY_KM = 40.0
 
         /** About a quarter of an hour of road to choose a station before the reserve. */
         const val ASK_BEFORE_RESERVE_KM = 25.0
         const val LAST_CHANCE_KM = 8.0
+
+        /** Time to read, answer and see the route change before the station. */
+        const val ASK_BEFORE_STATION_KM = 15.0
+
+        /** The range is prudent, but a destination this near its end is still a risk. */
+        const val ARRIVAL_MARGIN_KM = 10.0
     }
 }

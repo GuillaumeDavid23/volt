@@ -93,6 +93,16 @@ class RefuelTest {
     }
 
     @Test
+    fun `a low tank near home is no alarm and a good station is asked in time`() {
+        val home = RefuelWatch()
+        assertEquals(RefuelWatch.Verdict.PROPOSE, home.update(FuelNow(0, 5.0, 35.0, 0.0), 3.0))
+        assertEquals(FuelNeed.COMFORT, home.need)
+        val far = FuelNow(0, 400.0, 260.0, 210.0)
+        assertEquals(RefuelWatch.Verdict.SEARCH, RefuelWatch().update(far, 250.0, chosenKm = 60.0))
+        assertEquals(RefuelWatch.Verdict.PROPOSE, RefuelWatch().update(far, 250.0, chosenKm = 12.0))
+    }
+
+    @Test
     fun `three rankings of the same stations`() {
         val far = cheap.copy(id = "far", detourKm = 12.0, detourS = 1500.0, prices = price(1.60))
         val stops = listOf(far, cheap, onRoad)

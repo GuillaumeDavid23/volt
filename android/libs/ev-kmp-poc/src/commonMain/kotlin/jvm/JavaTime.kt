@@ -3,6 +3,8 @@
 
 package java.time
 
+import java.time.format.DateTimeFormatter
+
 class Instant private constructor(private val epochMs: Long) {
     fun toEpochMilli() = epochMs
 
@@ -20,7 +22,7 @@ object ZoneOffset {
 }
 
 /** Civil date of an instant in UTC (algorithm of Howard Hinnant, days_from_civil). */
-class OffsetDateTime(epochMs: Long) {
+class OffsetDateTime(private val epochMs: Long) {
     val year: Int
     val monthValue: Int
     val dayOfMonth: Int
@@ -46,9 +48,20 @@ class OffsetDateTime(epochMs: Long) {
         minute = (ms / 60_000 % 60).toInt()
     }
 
-    private companion object {
-        const val DAY_MS = 86_400_000L
-        val CUMULATED = intArrayOf(0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
+    fun toInstant() = Instant.ofEpochMilli(epochMs)
+
+    companion object {
+        private const val DAY_MS = 86_400_000L
+        private val CUMULATED = intArrayOf(0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
+
+        private val REPORT = Regex("(\\d{4}-\\d\\d-\\d\\d) (\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,9})?)([+-]\\d\\d:\\d\\d)")
+
+        /** Only the format of the charge point reports. */
+        fun parse(text: String, formatter: DateTimeFormatter): OffsetDateTime {
+            require(formatter.pattern == "yyyy-MM-dd HH:mm:ss[.S]xxx") { "Unsupported format ${formatter.pattern}" }
+            val (date, time, offset) = requireNotNull(REPORT.matchEntire(text)) { "Not a date: $text" }.destructured
+            return OffsetDateTime(Instant.parse("${date}T$time$offset").toEpochMilli())
+        }
     }
 }
 

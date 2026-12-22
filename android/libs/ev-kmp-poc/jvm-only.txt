@@ -1,10 +1,5 @@
-fr/hexoria/volt/ev/CsvReader.kt
 fr/hexoria/volt/ev/IrveCsv.kt
 fr/hexoria/volt/ev/IrvePackUpdate.kt
-fr/hexoria/volt/ev/IrveStations.kt
-fr/hexoria/volt/ev/PackedAsset.kt
-fr/hexoria/volt/ev/charge/ChargeAvailability.kt
-fr/hexoria/volt/ev/charge/ChargeTariffPack.kt
 fr/hexoria/volt/ev/diagnostics/Breadcrumbs.kt
 fr/hexoria/volt/ev/diagnostics/DiagnosticFiles.kt
 fr/hexoria/volt/ev/diagnostics/ExitRecords.kt

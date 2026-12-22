@@ -19,7 +19,13 @@ class Locale(val language: String, val country: String = "") {
         val FRANCE = Locale("fr", "FR")
         val GERMANY = Locale("de", "DE")
 
-        fun getDefault(): Locale = ROOT
+        private var default = ROOT
+
+        fun getDefault(): Locale = default
+
+        fun setDefault(locale: Locale) {
+            default = locale
+        }
     }
 }
 

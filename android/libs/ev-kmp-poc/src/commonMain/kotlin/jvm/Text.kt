@@ -98,3 +98,7 @@ object Charsets {
 }
 
 fun String.toByteArray(charset: Charsets = Charsets.UTF_8): ByteArray = encodeToByteArray()
+
+fun String.reader(): java.io.StringReader = java.io.StringReader(this)
+
+fun String.byteInputStream(): java.io.ByteArrayInputStream = java.io.ByteArrayInputStream(encodeToByteArray())

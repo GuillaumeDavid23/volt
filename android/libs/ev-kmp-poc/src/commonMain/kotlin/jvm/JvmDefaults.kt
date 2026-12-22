@@ -1,15 +1,20 @@
 // Names that Kotlin/JVM imports by default and libs/ev uses, for the native targets.
 @file:Suppress("unused")
+@file:OptIn(ExperimentalForeignApi::class)
 
 package kotlin
 
 import kotlin.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.toKString
 
 object System {
     private val start = TimeSource.Monotonic.markNow()
 
     fun currentTimeMillis(): Long = Clock.System.now().toEpochMilliseconds()
+
+    fun getenv(name: String): String? = platform.posix.getenv(name)?.toKString()
 
     fun nanoTime(): Long = start.elapsedNow().inWholeNanoseconds
 
@@ -75,3 +80,5 @@ class Thread(@Suppress("UNUSED_PARAMETER") target: () -> Unit, val name: String)
 }
 
 class InterruptedException(message: String? = null) : Exception(message)
+
+fun ByteArray.inputStream(): java.io.ByteArrayInputStream = java.io.ByteArrayInputStream(this)

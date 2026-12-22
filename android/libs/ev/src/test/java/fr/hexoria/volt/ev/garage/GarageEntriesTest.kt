@@ -4,6 +4,7 @@ import fr.hexoria.volt.ev.VehicleProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class GarageEntriesTest {
@@ -39,8 +40,10 @@ class GarageEntriesTest {
         assertEquals(150.0, car.toEnergyProfile()!!.referenceConsumptionWhKm, 0.0)
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun plugInHybridIsNotAFuelOnlyEntry() {
-        GarageEntries.manualFuel("p", "PHEV", Powertrain.PLUG_IN_HYBRID, FuelType.SP98)
+        assertThrows(IllegalArgumentException::class.java) {
+            GarageEntries.manualFuel("p", "PHEV", Powertrain.PLUG_IN_HYBRID, FuelType.SP98)
+        }
     }
 }

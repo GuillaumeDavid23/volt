@@ -8,7 +8,19 @@ typealias Before = kotlin.test.BeforeTest
 typealias After = kotlin.test.AfterTest
 typealias Ignore = kotlin.test.Ignore
 
+object Assume {
+    /** Unlike JUnit, a missing file fails: every native run has the whole repository. */
+    fun assumeTrue(message: String, condition: Boolean) = kotlin.test.assertTrue(condition, message)
+
+    fun assumeTrue(condition: Boolean) = kotlin.test.assertTrue(condition)
+}
+
 object Assert {
+    fun assertThrows(expected: TestClass, block: () -> Unit) {
+        val thrown = runCatching(block).exceptionOrNull() ?: kotlin.test.fail("Nothing thrown")
+        kotlin.test.assertTrue(expected.type.isInstance(thrown), "$thrown")
+    }
+
     fun assertEquals(expected: Any?, actual: Any?) = kotlin.test.assertEquals(expected, actual)
 
     fun assertEquals(expected: Long, actual: Long) = kotlin.test.assertEquals(expected, actual)

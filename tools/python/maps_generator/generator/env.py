@@ -532,7 +532,7 @@ class Env:
         # The affiliation index gives a whole grid cell to the only polygon it touches, so without
         # the neighbour a region swallows the band past its border, and its cross-mwm transitions
         # no longer match the neighbour's, built in another run.
-        if countries and os.environ.get("VOLT_ALL_BORDERS"):
+        if os.environ.get("VOLT_ALL_BORDERS"):
             countries = [f[: -len(".poly")] for f in os.listdir(borders) if f.endswith(".poly")]
         for x in countries:
             poly = f"{x}.poly"

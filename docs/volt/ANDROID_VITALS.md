@@ -39,7 +39,7 @@ Seuils : [Android vitals](https://developer.android.com/google/play/vitals), év
 Écrit par Google :
 
 - seulement les appareils **certifiés**, l'application **installée depuis Google Play** et les personnes qui ont accepté, dans Android, de partager l'usage et les diagnostics. Une APK installée à la main n'apparaît jamais ;
-- rien ne s'affiche sans assez de données pour rester anonyme. Le seuil n'est pas publié ;
+- rien ne s'affiche sans assez de données, pour protéger les personnes. Le seuil n'est pas publié ;
 - mise à jour quotidienne ; 90 jours dans la Console, 3 ans par l'API ([aide](https://support.google.com/googleplay/android-developer/answer/9844486?hl=en-GB)) ;
 - l'API sait isoler les testeurs (`userCohort: APP_TESTERS`, « utilisateurs inscrits comme testeurs ») ([référence](https://developers.google.com/play/developer/reporting/reference/rest/v1beta1/vitals.crashrate/query)).
 

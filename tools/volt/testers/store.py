@@ -28,6 +28,8 @@ RELEASE_STATES = ("active", "paused", "withdrawn")
 MISSION_KINDS = ("search", "destination", "android_auto", "battery", "charge", "toll_free", "other")
 MISSION_RESULTS = ("done", "problem", "skipped")
 MAX_DEVICES = 3
+PLATFORMS = ("android", "ios")
+RESERVED = ("volt", "hexoria", "admin", "support", "moderat", "official", "officiel")  # would pass for the team
 INACTIVE_DAYS = 365
 REVOKED_DAYS = 30
 TRANSFER_MS = 15 * 60_000
@@ -45,14 +47,15 @@ APK_RE = re.compile(r"/VoltNav-(\d{1,10})-[^/]*\.apk$")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS testers(
   id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT, grp TEXT NOT NULL, channel TEXT NOT NULL, note TEXT,
-  created_ms INTEGER NOT NULL, disabled_ms INTEGER);
+  created_ms INTEGER NOT NULL, disabled_ms INTEGER,
+  username TEXT, username_key TEXT UNIQUE, recovery_hash TEXT UNIQUE, tester_ms INTEGER);
 CREATE TABLE IF NOT EXISTS invitations(
   id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, hint TEXT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL,
   tester TEXT, grp TEXT NOT NULL, channel TEXT NOT NULL, max_uses INTEGER NOT NULL, uses INTEGER NOT NULL DEFAULT 0,
   created_ms INTEGER NOT NULL, expires_ms INTEGER NOT NULL, revoked_ms INTEGER, from_device TEXT);
 CREATE TABLE IF NOT EXISTS devices(
   id TEXT PRIMARY KEY, tester TEXT NOT NULL, invitation TEXT, install_hash TEXT, key_hash TEXT NOT NULL UNIQUE,
-  telemetry_client TEXT, version_code INTEGER, created_ms INTEGER NOT NULL, last_seen_ms INTEGER, revoked_ms INTEGER);
+  telemetry_client TEXT, version_code INTEGER, created_ms INTEGER NOT NULL, last_seen_ms INTEGER, revoked_ms INTEGER, platform TEXT);
 CREATE INDEX IF NOT EXISTS devices_tester ON devices(tester);
 CREATE TABLE IF NOT EXISTS tickets(hash TEXT PRIMARY KEY, version_code INTEGER NOT NULL, expires_ms INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS reports(
@@ -139,6 +142,8 @@ class Store:
         self._local = threading.local()
         with self.tx() as db:
             db.executescript(SCHEMA)
+            if "username" not in {r["name"] for r in db.execute("PRAGMA table_info(testers)")}:
+                raise RuntimeError("database made before the profiles (IDENTITY.md): never deployed, start from an empty one")
         self.erasures = Erasures(path)
         with self.tx() as db:
             for e in self.erasures.read():
@@ -185,7 +190,12 @@ class Store:
             return db.execute("UPDATE %s SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL" % table, (t, key)).rowcount > 0
         if act == "disable":
             return db.execute("UPDATE testers SET disabled_ms=? WHERE id=?", (t if e["on"] else None, key)).rowcount > 0
+        if act == "forget_email":
+            return db.execute("UPDATE testers SET email=NULL WHERE id=?", (key,)).rowcount > 0
         db.execute("DELETE FROM mission_answers WHERE device IN (SELECT id FROM devices WHERE tester=?)", (key,))
+        if act == "leave":
+            return db.execute("UPDATE testers SET tester_ms=NULL, grp='public', channel=? WHERE id=? AND tester_ms<=?",
+                              (PLAY, key, t)).rowcount > 0
         db.execute("DELETE FROM reports WHERE tester=?", (key,))
         db.execute("DELETE FROM devices WHERE tester=?", (key,))
         db.execute("DELETE FROM invitations WHERE tester=?", (key,))
@@ -234,7 +244,7 @@ class Store:
         return self._erase("revoke_invitation", id=iid)
 
     # ---- devices -------------------------------------------------------------------------------------------------
-    def enroll(self, code, install_id, name, email=None, version_code=None):
+    def enroll(self, code, install_id, name, email=None, version_code=None, platform=None):
         """Exchanges an invitation for an access of this device only. Returns (device row, key, is_new).
 
         The same installation asking again (answer lost, app killed) gets a new key and uses nothing up.
@@ -242,9 +252,7 @@ class Store:
         if not isinstance(install_id, str) or not UUID_RE.match(install_id):
             raise Refused("bad_request")
         name = text(name, 40)
-        email = text(email, 254) or None
-        if email and not EMAIL_RE.match(email):
-            raise Refused("bad_email")
+        email = self._email(email)
         version_code = None if version_code is None else number(version_code, 1, 2 ** 31)
         now, key, install = self.clock(), codes.new_key("vtd"), codes.digest(install_id)
         with self.tx() as db:
@@ -259,9 +267,9 @@ class Store:
                 raise Refused("used_up", 410)
             tester = inv["tester"]
             if tester is None:
-                tester = "t-" + uuid.uuid4().hex[:8]
-                db.execute("INSERT INTO testers(id,name,email,grp,channel,created_ms) VALUES(?,?,?,?,?,?)",
-                           (tester, name or inv["label"], email, inv["grp"], inv["channel"], now))
+                tester = str(uuid.uuid4())
+                db.execute("INSERT INTO testers(id,name,email,grp,channel,created_ms,tester_ms) VALUES(?,?,?,?,?,?,?)",
+                           (tester, name or inv["label"], email, inv["grp"], inv["channel"], now, now))
                 if inv["kind"] == "invitation":
                     # A personal invitation keeps leading to the same person: reinstalling, or a second phone.
                     db.execute("UPDATE invitations SET tester=? WHERE id=?", (tester, inv["id"]))
@@ -270,35 +278,131 @@ class Store:
                            (name, email, tester))
             if inv["kind"] == "transfer":
                 db.execute("UPDATE devices SET revoked_ms=? WHERE id=? AND revoked_ms IS NULL", (now, inv["from_device"]))
-            active = db.execute("SELECT count(*) FROM devices WHERE tester=? AND revoked_ms IS NULL", (tester,)).fetchone()[0]
-            if active >= MAX_DEVICES:
-                raise Refused("too_many_devices", 409)
-            did = "d-" + uuid.uuid4().hex[:12]
-            db.execute("""INSERT INTO devices(id,tester,invitation,install_hash,key_hash,version_code,created_ms,last_seen_ms)
-                          VALUES(?,?,?,?,?,?,?,?)""", (did, tester, inv["id"], install, codes.digest(key), version_code, now, now))
+            did = self._add_device(db, tester, inv["id"], install, key, version_code, platform and one_of(platform, PLATFORMS))
             db.execute("UPDATE invitations SET uses=uses+1 WHERE id=?", (inv["id"],))
         return self.device(did), key, True
+
+    def _add_device(self, db, user, invitation, install, key, version_code, platform):
+        if self.one("SELECT count(*) AS n FROM devices WHERE tester=? AND revoked_ms IS NULL", user)["n"] >= MAX_DEVICES:
+            raise Refused("too_many_devices", 409)
+        did, now = "d-" + uuid.uuid4().hex[:12], self.clock()
+        db.execute("""INSERT INTO devices(id,tester,invitation,install_hash,key_hash,version_code,platform,created_ms,last_seen_ms)
+                      VALUES(?,?,?,?,?,?,?,?,?)""", (did, user, invitation, install, codes.digest(key), version_code, platform, now, now))
+        return did
+
+    # ---- profiles (docs/volt/IDENTITY.md): a user is a row of `testers`, a tester once tester_ms is set ----------
+    def username_problem(self, name, user=None):
+        """None when [name] is free (or already the one of [user]), else a short reason."""
+        key = codes.username_key(name)
+        if key is None:
+            return "bad_username"
+        if any(w in key for w in RESERVED):
+            return "reserved"
+        r = self.one("SELECT id FROM testers WHERE username_key=?", key)
+        return "taken" if r and r["id"] != user else None
+
+    def register(self, username, install_id, email=None, version_code=None, platform=None):
+        """A profile, or without [username] an access that only serves a volunteer's telemetry: (device, key, recovery code)."""
+        if not isinstance(install_id, str) or not UUID_RE.match(install_id):
+            raise Refused("bad_request")
+        email = self._email(email)
+        version_code = None if version_code is None else number(version_code, 1, 2 ** 31)
+        user, key = str(uuid.uuid4()), codes.new_key("vtd")
+        recovery = codes.new_code(codes.RECOVERY_CHARS) if username is not None else None
+        with self.tx() as db:
+            problem = self.username_problem(username) if username is not None else None
+            if problem:
+                raise Refused(problem, 409 if problem == "taken" else 400)
+            db.execute("""INSERT INTO testers(id,name,email,grp,channel,created_ms,username,username_key,recovery_hash)
+                          VALUES(?,?,?,?,?,?,?,?,?)""",
+                       (user, username or "", email, "public", PLAY, self.clock(), username,
+                        username and codes.username_key(username), recovery and codes.digest(recovery)))
+            did = self._add_device(db, user, None, codes.digest(install_id), key, version_code, platform and one_of(platform, PLATFORMS))
+        return self.device(did), key, recovery
+
+    def recover(self, code, install_id, version_code=None, platform=None):
+        """A new access of the profile whose recovery code this is; the code is replaced."""
+        if not isinstance(install_id, str) or not UUID_RE.match(install_id):
+            raise Refused("bad_request")
+        version_code = None if version_code is None else number(version_code, 1, 2 ** 31)
+        code, key, install = codes.normalize_code(code, codes.RECOVERY_CHARS), codes.new_key("vtd"), codes.digest(install_id)
+        with self.tx() as db:
+            user = code and self.one("SELECT id FROM testers WHERE recovery_hash=? AND disabled_ms IS NULL", codes.digest(code))
+            if not user:
+                raise Refused("unknown_code", 404)
+            # The same installation again, or the phone being replaced: the oldest access gives its place up.
+            mine = self.all("""SELECT id FROM devices WHERE tester=? AND revoked_ms IS NULL
+                               ORDER BY install_hash=? DESC, last_seen_ms""", user["id"], install)
+            again = self.one("SELECT id FROM devices WHERE tester=? AND install_hash=? AND revoked_ms IS NULL", user["id"], install)
+            if again or len(mine) >= MAX_DEVICES:
+                self.revoke_device(mine[0]["id"])
+            did = self._add_device(db, user["id"], None, install, key, version_code, platform and one_of(platform, PLATFORMS))
+            return self.device(did), key, self.new_recovery(user["id"])
+
+    def new_recovery(self, user):
+        code = codes.new_code(codes.RECOVERY_CHARS)
+        with self.tx() as db:
+            db.execute("UPDATE testers SET recovery_hash=? WHERE id=?", (codes.digest(code), user))
+        return code
+
+    def set_profile(self, user, change):
+        with self.tx() as db:
+            if "username" in change:
+                problem = self.username_problem(change["username"], user)
+                if problem:
+                    raise Refused(problem, 409 if problem == "taken" else 400)
+                db.execute("UPDATE testers SET username=?, username_key=?, name=? WHERE id=?",
+                           (change["username"], codes.username_key(change["username"]), change["username"], user))
+            if "email" in change and not change["email"]:
+                self._erase("forget_email", id=user)
+            elif "email" in change:
+                db.execute("UPDATE testers SET email=? WHERE id=?", (self._email(change["email"]), user))
+
+    def join(self, device, code):
+        """An existing profile accepts an invitation: same user, same phone, now a tester."""
+        with self.tx() as db:
+            inv = self.invitation(code)
+            if inv["kind"] != "invitation" or inv["tester"] not in (None, device["tester"]):
+                raise Refused("unknown_code", 404)
+            if inv["tester"] is None:
+                if inv["uses"] >= inv["max_uses"]:
+                    raise Refused("used_up", 410)
+                db.execute("UPDATE invitations SET uses=uses+1, tester=? WHERE id=?", (device["tester"], inv["id"]))
+            db.execute("UPDATE testers SET grp=?, channel=?, tester_ms=coalesce(tester_ms,?) WHERE id=?",
+                       (inv["grp"], inv["channel"], self.clock(), device["tester"]))
+        return self.device(device["id"])
+
+    def leave(self, user):
+        """Out of the tester programme; the profile, its telemetry and its reports stay."""
+        return self._erase("leave", id=user)
+
+    @staticmethod
+    def _email(value):
+        email = text(value, 254) or None
+        if email and not EMAIL_RE.match(email):
+            raise Refused("bad_email")
+        return email
 
     def import_access(self, login, password, name):
         """An access that exists already in Caddy's basic_auth, so that a phone enrolled before keeps working."""
         if not LOGIN_RE.match(login) or len(password) < 16:
             raise Refused("bad_request")
-        now, tid = self.clock(), "t-" + uuid.uuid4().hex[:8]
+        now, tid = self.clock(), str(uuid.uuid4())
         with self.tx() as db:
-            db.execute("INSERT INTO testers(id,name,grp,channel,created_ms) VALUES(?,?,?,?,?)", (tid, name, "dev", "dev", now))
+            db.execute("INSERT INTO testers(id,name,grp,channel,created_ms,tester_ms) VALUES(?,?,?,?,?,?)", (tid, name, "dev", "dev", now, now))
             db.execute("INSERT INTO devices(id,tester,key_hash,created_ms) VALUES(?,?,?,?)",
                        (login, tid, codes.digest(password), now))
         return self.device(login)
 
     def device(self, did):
-        return self.one("""SELECT d.*, t.name, t.grp, t.channel, t.disabled_ms FROM devices d JOIN testers t ON t.id=d.tester
+        return self.one("""SELECT d.*, t.name, t.username, t.email, t.grp, t.channel, t.disabled_ms, t.tester_ms FROM devices d JOIN testers t ON t.id=d.tester
                            WHERE d.id=?""", did)
 
     def authenticate(self, login, key):
         """The active device [login] with [key], or None. Called for every private download: one indexed read."""
         if not login or not key:
             return None
-        d = self.one("""SELECT d.*, t.name, t.grp, t.channel, t.disabled_ms FROM devices d JOIN testers t ON t.id=d.tester
+        d = self.one("""SELECT d.*, t.name, t.username, t.email, t.grp, t.channel, t.disabled_ms, t.tester_ms FROM devices d JOIN testers t ON t.id=d.tester
                         WHERE d.key_hash=? AND d.id=? AND d.revoked_ms IS NULL AND t.disabled_ms IS NULL""",
                      codes.digest(key), login)
         return d
@@ -344,10 +448,10 @@ class Store:
             return self._erase("erase", id=tid, invitations=[r["id"] for r in own])
 
     def export_tester(self, tid):
-        t = self.one("SELECT id,name,email,grp,channel,created_ms FROM testers WHERE id=?", tid)
+        t = self.one("SELECT id,username,name,email,grp,channel,created_ms,tester_ms FROM testers WHERE id=?", tid)
         return {
             "tester": t,
-            "devices": self.all("SELECT id,version_code,created_ms,last_seen_ms,revoked_ms FROM devices WHERE tester=?", tid),
+            "devices": self.all("SELECT id,platform,version_code,created_ms,last_seen_ms,revoked_ms FROM devices WHERE tester=?", tid),
             "reports": [self._report(r) for r in self.all("""SELECT id,t,category,source,comment,context,version_code,status,
                          answer,fixed_in,screenshot IS NOT NULL AS has_screenshot FROM reports WHERE tester=?""", tid)],
             "missions": self.all("""SELECT a.mission,a.result,a.comment,a.t FROM mission_answers a JOIN devices d
@@ -369,7 +473,9 @@ class Store:
         return bool(t and t["expires_ms"] > self.clock() and t["version_code"] == int(m.group(1)))
 
     def device_may_download(self, device, path):
-        """Any file, except the APK of a version held back from this device."""
+        """Any private file for a tester, except the APK of a version held back from this device."""
+        if not device["tester_ms"]:
+            return False
         m = APK_RE.search(path)
         return not m or device["channel"] != PLAY and self.offered(device, int(m.group(1)))
 
@@ -530,6 +636,8 @@ class Store:
     def missions_for(self, device):
         """Open missions this phone has not answered. Nothing says who else got them, or that they were not done."""
         now, out = self.clock(), []
+        if not device["tester_ms"]:
+            return out
         done = {r["mission"] for r in self.all("SELECT mission FROM mission_answers WHERE device=?", device["id"])}
         for m in self.all("SELECT * FROM missions WHERE closed_ms IS NULL AND ends_ms>? ORDER BY created_ms", now):
             g = json.loads(m["groups"])
@@ -588,8 +696,9 @@ class Store:
     # ---- overview and upkeep -------------------------------------------------------------------------------------
     def testers(self):
         out = []
-        for t in self.all("SELECT * FROM testers ORDER BY created_ms DESC"):
-            t["devices"] = self.all("""SELECT id,version_code,created_ms,last_seen_ms,revoked_ms,telemetry_client IS NOT NULL
+        for t in self.all("""SELECT id,username,name,email,grp,channel,note,created_ms,disabled_ms,tester_ms FROM testers
+                             WHERE tester_ms IS NOT NULL ORDER BY created_ms DESC"""):
+            t["devices"] = self.all("""SELECT id,platform,version_code,created_ms,last_seen_ms,revoked_ms,telemetry_client IS NOT NULL
                                        AS telemetry FROM devices WHERE tester=? ORDER BY created_ms""", t["id"])
             out.append(t)
         return out

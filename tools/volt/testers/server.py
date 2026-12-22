@@ -35,6 +35,7 @@ STATIC = {"/admin/": ("index.html", "text/html; charset=utf-8"), "/admin/app.js"
 MAX_BODY = 3 * 1024 * 1024
 MAX_INFLATED = 4 * 1024 * 1024
 COOKIE = "volt_admin"
+NEW_PER_MIN = 5
 
 
 class Limiter:
@@ -112,7 +113,7 @@ class Api:
 
     def enroll(self, body):
         d, key, new = self.store.enroll(body.get("code"), body.get("install_id"), body.get("name"), body.get("email"),
-                                        body.get("version_code"))
+                                        body.get("version_code"), body.get("platform"))
         if d["telemetry_client"]:
             self.telemetry.revoke(d["telemetry_client"])  # asked again: the lost token must not stay valid
             self.store.set_telemetry_client(d["id"], None)
@@ -123,6 +124,50 @@ class Api:
         self.clean_revoked()
         return {"device": d["id"], "key": key, "telemetry_token": made[1] if made else None, **self.profile(d)}
 
+    # ---- profiles (docs/volt/IDENTITY.md): none of these opens the telemetry -------------------------------------
+    def username(self, body):
+        why = self.store.username_problem(body.get("username"))
+        return {"available": why is None, "reason": why}
+
+    def register(self, body, username):
+        d, key, recovery = self.store.register(username, body.get("install_id"), body.get("email") if username else None,
+                                               body.get("version_code"), body.get("platform"))
+        self.store.audit(d["id"], "profile_created" if username else "volunteer", d["tester"])
+        return {"device": d["id"], "key": key, "recovery_code": recovery, **self.profile(d)}
+
+    def recover(self, body):
+        d, key, recovery = self.store.recover(body.get("recovery_code"), body.get("install_id"), body.get("version_code"), body.get("platform"))
+        self.store.audit(d["id"], "recovered", d["tester"])
+        self.clean_revoked()
+        return {"device": d["id"], "key": key, "recovery_code": recovery, **self.profile(d)}
+
+    def open_telemetry(self, d):
+        """A fresh token for this phone, asked for once its owner has chosen a level."""
+        if d["telemetry_client"] and not self.telemetry.revoke(d["telemetry_client"]):
+            raise Refused("telemetry_unreachable", 503)
+        made = self.telemetry.create(d["id"])
+        if not made:
+            raise Refused("telemetry_unreachable", 503)
+        self.store.set_telemetry_client(d["id"], made[0])
+        return {"telemetry_token": made[1]}
+
+    def erase_telemetry(self, user):
+        """Everything measured on all the phones of a user, and their right to send more. The profile stays."""
+        for dev in self.store.tester_devices(user):
+            if not self.telemetry.revoke(dev["telemetry_client"], erase=True):
+                raise Refused("telemetry_unreachable", 503)
+            self.store.set_telemetry_client(dev["id"], None)
+        self.store.audit(user, "telemetry_erased", user)
+        return {"erased": True}
+
+    def leave(self, d):
+        """Out of the programme. Without a user name nothing would be left but figures nobody can reach: all goes."""
+        if not d["username"]:
+            return self.erase(d["tester"], d["id"])
+        self.store.leave(d["tester"])
+        self.store.audit(d["id"], "left_programme", d["tester"])
+        return self.profile(self.store.device(d["id"]))
+
     def clean_revoked(self):
         """Telemetry accesses of revoked devices that could not be cut at once (service away)."""
         for d in self.store.all("SELECT id,telemetry_client FROM devices WHERE revoked_ms IS NOT NULL AND telemetry_client IS NOT NULL"):
@@ -130,7 +175,8 @@ class Api:
                 self.store.set_telemetry_client(d["id"], None)
 
     def profile(self, d):
-        return {"name": d["name"], "channel": d["channel"], "group": d["grp"], "held": self.store.held(d),
+        return {"user_id": d["tester"], "username": d["username"], "email": d["email"], "tester": bool(d["tester_ms"]),
+                "telemetry": bool(d["telemetry_client"]), "name": d["name"], "channel": d["channel"], "group": d["grp"], "held": self.store.held(d),
                 "missions": self.store.missions_for(d)}
 
     # ---- the app -------------------------------------------------------------------------------------------------
@@ -143,7 +189,7 @@ class Api:
                 vc = body.get("version_code")
                 st.seen(d, vc if isinstance(vc, int) and not isinstance(vc, bool) and 0 < vc < 2 ** 31 else None)
                 fresh = st.device(d["id"])
-                if fresh["telemetry_client"] is None:  # telemetry away when the phone enrolled
+                if fresh["telemetry_client"] is None and fresh["tester_ms"]:  # telemetry away when the phone enrolled
                     made = self.telemetry.create(d["id"])
                     if made:
                         st.set_telemetry_client(d["id"], made[0])
@@ -151,6 +197,24 @@ class Api:
                 return self.profile(fresh)
             if method == "DELETE":
                 return self.erase(d["tester"], d["id"])
+        if method == "POST" and parts == ["me", "profile"]:
+            if d["username"] is None:
+                raise Refused("no_profile", 409)
+            st.set_profile(d["tester"], {k: body[k] for k in ("username", "email") if k in body})
+            return self.profile(st.device(d["id"]))
+        if method == "POST" and parts == ["me", "recovery"]:
+            if d["username"] is None:
+                raise Refused("no_profile", 409)
+            st.audit(d["id"], "recovery_code_replaced", d["tester"])
+            return {"recovery_code": st.new_recovery(d["tester"])}
+        if method == "POST" and parts == ["me", "join"]:
+            fresh = st.join(d, body.get("code"))
+            st.audit(d["id"], "joined_programme", d["tester"])
+            return self.profile(fresh)
+        if method == "DELETE" and parts == ["me", "programme"]:
+            return self.leave(d)
+        if parts == ["me", "telemetry"] and method in ("POST", "DELETE"):
+            return self.open_telemetry(d) if method == "POST" else self.erase_telemetry(d["tester"])
         if parts == ["me", "export"] and method == "GET":
             return st.export_tester(d["tester"])
         if parts == ["reports"] and method == "GET":
@@ -249,6 +313,8 @@ class Api:
 
 
 def make_handler(api, limiter, trust_proxy=False, cookie_secure=True):
+    newcomers = Limiter(NEW_PER_MIN)  # anyone may create a profile: a family behind one address, not a script
+
     class Handler(BaseHTTPRequestHandler):
         server_version, sys_version = "VoltNav", ""
         protocol_version = "HTTP/1.1"
@@ -372,10 +438,15 @@ def make_handler(api, limiter, trust_proxy=False, cookie_secure=True):
             return self.reply(200)
 
         def api(self, method, parts, addr):
-            if method == "POST" and parts in (["invitation"], ["enroll"]):
+            public = {"invitation": api.check, "enroll": api.enroll, "username": api.username, "recover": api.recover,
+                      "profile": lambda b: api.register(b, b.get("username") or ""),
+                      "volunteer": lambda b: api.register(b, None)}
+            if method == "POST" and len(parts) == 1 and parts[0] in public:
                 body = self.body()
+                if parts[0] in ("profile", "volunteer") and not newcomers.allow(addr):
+                    raise Refused("too_many", 429)
                 try:
-                    return self.reply(200, api.check(body) if parts == ["invitation"] else api.enroll(body))
+                    return self.reply(200, public[parts[0]](body))
                 except Refused as e:
                     if e.reason == "unknown_code":
                         limiter.failed(addr)
@@ -383,7 +454,13 @@ def make_handler(api, limiter, trust_proxy=False, cookie_secure=True):
             d = api.store.authenticate(*self.credentials())
             if not d:
                 raise Refused("no_access", 401)
-            return self.reply(200, api.device(method, parts, d, self.body() if method == "POST" else {}))
+            body = self.body() if method == "POST" else {}
+            try:
+                return self.reply(200, api.device(method, parts, d, body))
+            except Refused as e:
+                if e.reason == "unknown_code":
+                    limiter.failed(addr)
+                raise
 
         def admin(self, method, url, addr):
             if url.path == "/admin":

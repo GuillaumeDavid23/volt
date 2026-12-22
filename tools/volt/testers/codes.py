@@ -6,9 +6,11 @@ import hmac
 import secrets
 import struct
 import time
+import unicodedata
 
 # Crockford base 32: no I, L, O, U, so a code read aloud or typed from paper has one spelling.
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+RECOVERY_CHARS = 20  # 100 bits: it opens a profile on its own
 CODE_CHARS = 12  # 60 bits: guessing is hopeless even without the rate limit
 _FIX = str.maketrans({"I": "1", "L": "1", "O": "0"})
 
@@ -16,20 +18,33 @@ SCRYPT_N, SCRYPT_R, SCRYPT_P = 2 ** 15, 8, 1
 TOTP_STEP_S = 30
 
 
-def new_code():
-    return "".join(secrets.choice(ALPHABET) for _ in range(CODE_CHARS))
+def new_code(chars=CODE_CHARS):
+    return "".join(secrets.choice(ALPHABET) for _ in range(chars))
 
 
 def show_code(code):
     return "-".join(code[i:i + 4] for i in range(0, len(code), 4))
 
 
-def normalize_code(text):
+def normalize_code(text, chars=CODE_CHARS):
     """The code as stored, from what a person typed or pasted; None when it cannot be one."""
     if not isinstance(text, str) or len(text) > 64:
         return None
     code = "".join(c for c in text.upper() if c not in " -\t\n").translate(_FIX)
-    return code if len(code) == CODE_CHARS and all(c in ALPHABET for c in code) else None
+    return code if len(code) == chars and all(c in ALPHABET for c in code) else None
+
+
+def username_key(name):
+    """What makes two user names the same (« Zoé », « zoe », « z.o.e »), or None when it is not one."""
+    if not isinstance(name, str) or not 3 <= len(name) <= 20:
+        return None
+    key = ""
+    for c in unicodedata.normalize("NFKD", name.lower()):
+        if "a" <= c <= "z" or "0" <= c <= "9":
+            key += c
+        elif c not in "._-" and not unicodedata.combining(c):
+            return None  # Latin letters only: no look-alike of another alphabet
+    return key if len(key) >= 3 else None
 
 
 def digest(secret):

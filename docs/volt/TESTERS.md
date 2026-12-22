@@ -1,5 +1,7 @@
 # Programme de testeurs privés (Alpha 6)
 
+Profils, identifiants et suppressions : [IDENTITY.md](IDENTITY.md).
+
 Demandé par Guillaume le 22/12/2026. **État : prototype complet sur branche, rien de déployé, rien d'essayé sur un
 téléphone, en voiture ou dans Android Auto, aucune invitation envoyée.** L'APK Alpha 5 en cours d'essai n'est pas
 modifiée.
@@ -9,8 +11,9 @@ modifiée.
 - **Les proches passent par le test interne de Google Play**, plus par une APK : [PLAY_INTERNAL_TEST_PREP.md](PLAY_INTERNAL_TEST_PREP.md).
   Variante `googlePlaytest`, identifiant `fr.hexoria.volt`, non débogable, mises à jour par Play. L'APK privée reste
   l'outil de développement de Guillaume. **K1 ne bloque donc plus les invitations.**
-- **Rien d'obligatoire** : VoltNav s'ouvre aussi « sans invitation », et le prénom est facultatif. Sans invitation, les
-  cartes détaillées ne se téléchargent pas, car elles viennent du serveur privé.
+- **Rien d'obligatoire** : VoltNav s'ouvre aussi « sans invitation », et le prénom est facultatif. Les cartes se
+  téléchargeront sans invitation, sans compte et sans télémétrie (Guillaume, 22/12), une fois les licences validées.
+  D'ici là, le serveur reste fermé.
 - La page d'invitation distingue Android et iPhone. Le lien TestFlight reste vide tant qu'il n'existe pas : la page le
   dit et n'invente pas de lien.
 - Une version défectueuse est signalée dans l'application ; Play, et lui seul, arrête sa distribution.

@@ -281,7 +281,7 @@ class Reports(Base):
         self.assertEqual([], self.store.reports())
 
 
-class Http(Base):
+class HttpBase(Base):
     """Through real sockets, telemetry service included."""
 
     def setUp(self):
@@ -340,6 +340,8 @@ class Http(Base):
             self.assertIn(flag, cookie)
         return {"Cookie": cookie.split(";")[0], "X-CSRF": r["csrf"]}, otp
 
+
+class Http(HttpBase):
     def test_invitation_to_private_files_and_revocation(self):
         self.store.put_release({"version_code": 200, "name": "5.1", "channel": "alpha", "state": "active",
                                 "file": "VoltNav-200-a-arm64.apk", "size": 9, "sha256": "0" * 64})
@@ -500,6 +502,101 @@ class Http(Base):
         for body in ([], "x", 5):
             self.assertEqual(400, self.call("POST", "/api/v1/enroll", body)[0])
         self.assertEqual(404, self.call("GET", "/admin/../store.py")[0])
+
+
+class Profiles(HttpBase):
+    """docs/volt/IDENTITY.md"""
+
+    def make(self, username="Zoé", **kw):
+        return self.call("POST", "/api/v1/profile", {"username": username, "install_id": str(uuid.uuid4()), "version_code": 200, "platform": "android", **kw})
+
+    def test_a_username_is_one_whatever_its_spelling(self):
+        self.assertEqual({"available": True, "reason": None}, self.call("POST", "/api/v1/username", {"username": "Zoé"})[1])
+        self.assertEqual(200, self.make()[0])
+        for name, why in (("zoe", "taken"), ("Z.o.E", "taken"), ("VoltNav", "reserved"), ("v.o.l.t", "reserved"), ("ab", "bad_username"),
+                          ("...", "bad_username"), ("a" * 21, "bad_username"), ("z\u043e\u0435x", "bad_username"), ("a b c", "bad_username"),
+                          (None, "bad_username"), (["zoe"], "bad_username")):
+            self.assertEqual({"available": False, "reason": why}, self.call("POST", "/api/v1/username", {"username": name})[1], name)
+        self.assertEqual((409, {"error": "taken"}), self.make("zoé"))
+        self.assertEqual((400, {"error": "bad_username"}), self.make(""))
+
+    def test_a_profile_opens_neither_the_telemetry_nor_the_private_files(self):
+        s, e = self.make(email="zoe@example.org")
+        self.assertEqual((200, "Zoé", False, False), (s, e["username"], e["telemetry"], e["tester"]))
+        self.assertEqual(4, uuid.UUID(e["user_id"]).version)
+        self.assertIsNone(self.store.device(e["device"])["telemetry_client"])
+        self.assertEqual(403, self.call("GET", "/internal/auth", headers={**self.basic(e), "X-Forwarded-Uri": "/updates/v1/x"})[0])
+        self.assertFalse(self.call("POST", "/api/v1/me", {"version_code": 201}, self.basic(e))[1]["telemetry"])
+        self.assertEqual([], self.store.testers())
+
+    def test_the_name_alone_opens_nothing(self):
+        _, e = self.make()
+        for login in ("Zoé", "zoe", e["user_id"], e["device"]):
+            self.assertEqual(401, self.call("GET", "/api/v1/me", headers=self.basic({"device": login, "key": "Zoé"}))[0])
+        for code in ("Zoé", "", None, "0" * 20):
+            self.assertEqual(404, self.call("POST", "/api/v1/recover", {"recovery_code": code, "install_id": str(uuid.uuid4())})[0])
+
+    def test_recovery_code_works_once_and_changes(self):
+        _, e = self.make()
+        s, back = self.call("POST", "/api/v1/recover", {"recovery_code": codes.show_code(e["recovery_code"]).lower(), "install_id": str(uuid.uuid4())})
+        self.assertEqual((200, e["user_id"], "Zoé"), (s, back["user_id"], back["username"]))
+        self.assertEqual(404, self.call("POST", "/api/v1/recover", {"recovery_code": e["recovery_code"], "install_id": str(uuid.uuid4())})[0])
+        _, new = self.call("POST", "/api/v1/me/recovery", {}, self.basic(back))
+        self.assertEqual(404, self.call("POST", "/api/v1/recover", {"recovery_code": back["recovery_code"], "install_id": str(uuid.uuid4())})[0])
+        for _ in range(3):  # a lost phone never locks its owner out: the oldest access leaves
+            s, new = self.call("POST", "/api/v1/recover", {"recovery_code": new["recovery_code"], "install_id": str(uuid.uuid4())})
+            self.assertEqual(200, s)
+        self.assertEqual(3, sum(1 for d in self.store.tester_devices(e["user_id"]) if not d["revoked_ms"]))
+        with open(self.store.path, "rb") as f:
+            self.assertNotIn(new["recovery_code"].encode(), f.read())
+
+    def test_name_and_email_change(self):
+        _, e = self.make(email="zoe@example.org")
+        self.make("Paul")
+        me = self.basic(e)
+        self.assertEqual(409, self.call("POST", "/api/v1/me/profile", {"username": "paul"}, me)[0])
+        s, p = self.call("POST", "/api/v1/me/profile", {"username": "Zoe_80", "email": ""}, me)
+        self.assertEqual((200, "Zoe_80", None, e["user_id"]), (s, p["username"], p["email"], p["user_id"]))
+        self.assertEqual(400, self.call("POST", "/api/v1/me/profile", {"email": "nope"}, me)[0])
+        self.assertEqual(200, self.make("zoe")[0])  # the old name is free
+
+    def test_account_telemetry_and_programme_end_apart(self):
+        _, e = self.make()
+        me = self.basic(e)
+        s, t = self.call("POST", "/api/v1/me/telemetry", {}, me)
+        self.assertEqual(200, s)
+        first = self.store.device(e["device"])["telemetry_client"]
+        _, code = self.store.create_invitation("Zoé")
+        s, p = self.call("POST", "/api/v1/me/join", {"code": code}, me)
+        self.assertEqual((200, True, e["user_id"]), (s, p["tester"], p["user_id"]))
+        s, p = self.call("DELETE", "/api/v1/me/programme", headers=me)
+        self.assertEqual((200, False, True, "Zoé"), (s, p["tester"], p["telemetry"], p["username"]))
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me/telemetry", headers=me)[0])
+        self.assertNotIn(first, [c["id"] for c in self.tel.clients()])
+        s, p = self.call("GET", "/api/v1/me", headers=me)
+        self.assertEqual((200, False, "Zoé"), (s, p["telemetry"], p["username"]))
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=me)[0])
+        self.assertEqual(401, self.call("GET", "/api/v1/me", headers=me)[0])
+        self.assertIsNone(self.store.username_problem("Zoé"))
+
+    def test_a_volunteer_without_profile(self):
+        s, e = self.call("POST", "/api/v1/volunteer", {"install_id": str(uuid.uuid4()), "email": "kept@nowhere.fr"})
+        self.assertEqual((200, None, None, None, False), (s, e["username"], e["email"], e["recovery_code"], e["telemetry"]))
+        self.assertEqual(200, self.call("POST", "/api/v1/me/telemetry", {}, self.basic(e))[0])
+        self.assertEqual(409, self.call("POST", "/api/v1/me/recovery", {}, self.basic(e))[0])
+        self.assertEqual(200, self.call("DELETE", "/api/v1/me", headers=self.basic(e))[0])
+
+    def test_profiles_are_not_made_by_the_hundred(self):
+        got = [self.make("name%d" % i)[0] for i in range(8)]
+        self.assertEqual(({200, 429}, 5), (set(got), got.count(200)))
+
+    def test_a_restored_backup_keeps_an_erased_email_away(self):
+        _, e = self.make(email="zoe@example.org")
+        path = os.path.join(self.dir.name, "copy.db")
+        self.store.backup(path)
+        self.call("POST", "/api/v1/me/profile", {"email": ""}, self.basic(e))
+        os.replace(self.store.path + ".erasures", path + ".erasures")
+        self.assertIsNone(Store(path, self.clock).device(e["device"])["email"])
 
 
 class Backup(Base):

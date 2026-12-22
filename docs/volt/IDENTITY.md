@@ -1,0 +1,105 @@
+# Profil utilisateur et identifiants
+
+Contrat commun Android et iOS, 22/12/2026. Il fait évoluer le service des testeurs (`tools/volt/testers`, [TESTERS.md](TESTERS.md)) : **pas de second système**. Rien n'est déployé. Le premier test interne n'attend pas ce chantier.
+
+## 1. Trois choses séparées
+
+| | Ce que c'est | Sans elle |
+|---|---|---|
+| **Profil** | Un pseudo réservé et un accès par téléphone | VoltNav fonctionne en entier, cartes comprises |
+| **Télémétrie** | Niveaux choisis un par un, éteints au départ, avec ou sans profil | Rien ne part |
+| **Programme de testeurs** | Invitation : versions en avance, missions | Aucune différence pour naviguer |
+
+Créer un profil n'allume jamais la télémétrie. Le canal (Google Play, TestFlight, version privée) ne décide d'aucune des trois.
+
+## 2. Identifiants
+
+| Nom | Créé par | Forme | Durée de vie |
+|---|---|---|---|
+| `user_id` | Serveur | UUID v4 | Le profil. Seule clé des autres tables |
+| `username` | La personne | 3 à 20 caractères, unique, modifiable | Libéré à la suppression ou au changement |
+| `installation_id` | Téléphone | UUID v4 | Une installation. Le serveur n'en garde que l'empreinte et lui associe `device` (`d-…`), l'identifiant à afficher |
+| `vehicle_id` | Téléphone (garage) | UUID v4 | Le véhicule dans le garage. **Jamais** dérivé de l'immatriculation ni du VIN |
+| `trip_id` | Téléphone | UUID v4 (champ `trip` actuel) | Un trajet |
+| `session_id` | Téléphone | Champ `sid` actuel | Un lancement de l'application |
+
+La télémétrie ne reçoit ni `user_id`, ni pseudo, ni e-mail. Elle connaît un client `device-…` par installation ; le service des testeurs garde la correspondance. Une fuite d'une seule base ne relie donc pas un trajet à un pseudo. `vehicle_id` s'ajoute aux événements `session_start` et `trip_start`.
+
+**Pseudo** : lettres (accents compris), chiffres, `.`, `_`, `-`. « Zoé », « zoe » et « z.o.e » sont le même pseudo. Les noms qui imitent l'équipe sont refusés. Ce n'est **jamais** une preuve d'identité.
+
+## 3. Authentification sans mot de passe
+
+1. À la création, le serveur tire une clé de 256 bits pour ce téléphone. Il n'en garde que l'empreinte. Le téléphone la chiffre avec le Keystore (Android) ou la garde dans le trousseau (iOS). La personne ne voit rien.
+2. Elle peut noter un **code de récupération** de 20 caractères. Affiché une fois, remplacé à chaque usage.
+3. Changer de téléphone, l'ancien en main : code valable 15 minutes, l'ancien accès est coupé.
+4. Un téléphone perdu se coupe seul, sans toucher aux autres. Trois téléphones au plus.
+
+**Ce qui n'est pas récupérable.** Sans l'ancien téléphone **et** sans le code, le profil est perdu. Personne ne peut le rendre, l'équipe non plus : elle n'aurait aucun moyen de vérifier la demande. Véhicules, lieux et réglages restent sur le téléphone et ne dépendent pas du profil. L'application le dit avant de fermer l'écran du code.
+
+**E-mail.** Facultatif, non vérifié et **sans pouvoir de récupération** pour l'instant : il faudrait un service d'envoi et une vérification. L'application ne doit pas laisser croire le contraire.
+
+**Étude, plus tard : clés d'accès (passkeys).** Même geste sur Android et iOS, récupération par le compte Google ou Apple, sans mot de passe. Demande une bibliothèque de vérification côté serveur et `assetlinks.json` définitif. C'est la bonne suite, pas un préalable.
+
+## 4. API (`https://volt.hexoria.fr/testeurs/api/v1/`)
+
+Accès : HTTP Basic, `device` et sa clé. Corps JSON. Erreurs : `{"error": "<code>"}`.
+
+| Appel | Accès | Corps | Réponse |
+|---|---|---|---|
+| `POST username` | non | `username` | `available`, `reason` (`taken`, `reserved`, `bad_username`) |
+| `POST profile` | non | `username`, `email`?, `install_id`, `version_code`, `platform` | `device`, `key`, `recovery_code`, profil |
+| `POST volunteer` | non | `install_id`, `version_code`, `platform` | Comme `profile`, sans pseudo : télémétrie volontaire sans profil |
+| `POST recover` | non | `recovery_code`, `install_id`, `version_code`, `platform` | `device`, `key`, nouveau `recovery_code` |
+| `POST enroll` | non | `code` d'invitation ou de changement de téléphone… | Existant |
+| `GET me` | oui | | `user_id`, `username`, `email`, `tester`, `telemetry`… |
+| `POST me/profile` | oui | `username`?, `email`? (vide : l'effacer) | Profil |
+| `POST me/recovery` | oui | | Nouveau `recovery_code` ; l'ancien ne vaut plus rien |
+| `POST me/join` | oui | `code` | Devient testeur |
+| `POST me/telemetry` | oui | | `telemetry_token`. **Appelé seulement après le consentement** |
+| `DELETE me/programme` | oui | | Quitte le programme de testeurs (§6) |
+| `DELETE me/telemetry` | oui | | Coupe et efface la télémétrie de tous ses téléphones |
+| `GET me/export` | oui | | Tout ce que le service détient |
+| `DELETE me` | oui | | Efface profil, téléphones, signalements et télémétrie |
+
+L'application appelle `username` après une pause de frappe. `profile` peut encore répondre `taken` : c'est lui qui fait foi. Hors réseau, l'étape se passe et se retrouve dans Réglages.
+
+## 5. Tableau de bord
+
+Une fiche par profil **qui partage** : pseudo, téléphones, plateforme, version, véhicules, trajets (date, distance, durée, énergie prévue et réelle), erreurs et plantages, précision, qualité de recherche et de navigation. Filtres : motorisation, véhicule, appareil, plateforme, version.
+
+Garde-fous, demandés par Guillaume le même jour :
+- **ni carte, ni position, ni adresse de départ ou d'arrivée** dans la fiche, même si « Traces détaillées » est choisi ;
+- 30 jours au plus, comme la télémétrie ; rien n'est recopié dans le service des testeurs ;
+- seulement les niveaux choisis : sans « Énergie », pas de trajet ;
+- chaque consultation d'une fiche est inscrite au journal des actions.
+
+Le texte de consentement actuel ne dit pas que les trajets se voient avec le pseudo. Il doit le dire, avec une nouvelle version du texte, **avant** que la fiche soit ouverte. Un accord donné sur l'ancien texte ne la permet pas.
+
+## 6. Suppression et déclarations
+
+Trois gestes distincts :
+
+| Geste | Appel | Ce qui part | Ce qui reste |
+|---|---|---|---|
+| **Quitter le programme** | `DELETE me/programme` | Le rôle de testeur, les réponses aux missions | Profil, télémétrie choisie, signalements. Un testeur **sans pseudo** : tout est effacé |
+| **Supprimer la télémétrie** | `DELETE me/telemetry` | Toutes les mesures de tous ses téléphones, et leur droit d'en envoyer | Profil, programme, signalements |
+| **Supprimer le compte** | `DELETE me` | Profil, téléphones, e-mail, pseudo, signalements, captures, télémétrie | Rien côté serveur, sauf la liste des suppressions (60 jours) et les copies de secours (14 jours) |
+
+Désactiver un niveau de partage n'est aucun des trois : l'envoi s'arrête, ce qui est parti s'efface sous 30 jours ou tout de suite, au choix.
+
+- Dans l'application : Réglages > Confidentialité > « Supprimer mes données ». Sur le web : `/suppression-donnees`, par contact@hexoria.fr.
+- Ces données sont **pseudonymisées, jamais anonymes** : le service des testeurs peut relier un téléphone à un profil.
+- La demande par e-mail doit être vérifiée : répondre depuis l'adresse du profil, ou donner le code de récupération. **Un pseudo seul ne suffit pas**, sinon n'importe qui effacerait le profil d'un autre.
+- Google Play : le profil est un **compte** pour tous. Méthode « Autre », lien de suppression obligatoire. Le CSV et la politique changent avec la première version qui contient le profil, pas avant.
+- **Immatriculation** : ni enregistrée, ni journalisée, ni envoyée à la télémétrie. Un service externe qui la recevrait serait un partage à déclarer.
+- L'âge : pas demandé. La politique doit dire à qui VoltNav s'adresse.
+
+## 7. Qui fait quoi
+
+| Fil | Part |
+|---|---|
+| Testeurs | Ce contrat, serveur, client commun dans `libs/ev`, tableau de bord, CSV |
+| Application | Écrans du premier démarrage, reprise, cartes proposées ; déploiement |
+| Énergie | Véhicule, `vehicle_id` en UUID, `vehicle_id` et motorisation dans la télémétrie |
+| iPhone | Mêmes appels, clé dans le trousseau, mêmes textes |
+| Site | Politique, page de suppression : profil, vérification de la demande |

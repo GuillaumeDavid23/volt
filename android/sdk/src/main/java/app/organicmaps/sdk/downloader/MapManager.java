@@ -369,6 +369,15 @@ public final class MapManager
    * initialized so that the data_version.json check at startup is authorized; a later call applies
    * to the following requests. Does nothing in a build without a VoltNav map server.
    */
+  /** Version (YYMMDD) of the map catalogue in use. Main thread. */
+  public static native long nativeGetDataVersion();
+
+  /**
+   * VoltNav: installs a countries.json whose SHA-256 the caller checked against the signed data catalog. Main thread.
+   * False if it does not parse, is not newer than the one in use, or a download is running.
+   */
+  public static native boolean nativeApplyVerifiedCountries(@NonNull String countries);
+
   public static native void nativeSetServerCredentials(@NonNull String user, @NonNull String password);
 
   /**

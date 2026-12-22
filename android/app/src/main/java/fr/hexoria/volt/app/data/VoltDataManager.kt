@@ -9,8 +9,10 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import app.organicmaps.BuildConfig
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.downloader.MapManager
 import app.organicmaps.sdk.search.PlacesPacks
 import fr.hexoria.volt.app.places.VoltPlacesStore
+import fr.hexoria.volt.app.update.VoltUpdates
 import fr.hexoria.volt.ev.packs.DataCatalog
 import fr.hexoria.volt.ev.packs.DataPackAction
 import fr.hexoria.volt.ev.packs.DataPackDevice
@@ -25,7 +27,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * The one download manager of the offline data packs (docs/volt/DATA_CONTRACT.md): reads the catalog, the
@@ -45,6 +49,7 @@ object VoltDataManager {
     private const val MAX_MANIFEST_BYTES = 4L * 1024 * 1024
     private val MAP_VERSION_DIR = Regex("^\\d{6}$")
     private const val KEYS_DIR = "volt/data-keys"
+    private const val MAIN_WAIT_S = 10L
 
     /** Snapshot delivered on the main thread. */
     data class State(
@@ -74,6 +79,11 @@ object VoltDataManager {
     @Volatile
     private var cancelled = false
 
+    /** HTTP Basic header for the private data server, read at the start of each run. */
+    @Volatile
+    private var serverAuth: String? = null
+    private var checkedAtStart = false
+
     /** Main thread only. */
     var state = State()
         private set
@@ -94,7 +104,9 @@ object VoltDataManager {
 
     fun catalogUrl(context: Context): String? {
         if (!BuildConfig.DEBUG) return null
+        val base = BuildConfig.VOLT_MAPS_BASE_URL
         val url = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CATALOG_URL, "").orEmpty()
+            .ifBlank { if (base.isEmpty()) "" else "${base}catalog.json" }
         return url.trim().takeIf { it.startsWith("https://") || it.startsWith("http://10.0.2.2:") }
     }
 
@@ -125,6 +137,16 @@ object VoltDataManager {
     /** Main thread. Reads the catalog and plans, downloading nothing. */
     fun check(context: Context) = start(context, download = false)
 
+    /**
+     * Main thread, once per process, on builds with a private map server: the signed catalog is the only way new maps
+     * reach the core (the native data_version.json check, which nothing signs, is off on those builds).
+     */
+    fun checkAtStart(context: Context) {
+        if (checkedAtStart || BuildConfig.VOLT_MAPS_BASE_URL.isEmpty()) return
+        checkedAtStart = true
+        check(context)
+    }
+
     /** Main thread. Reads the catalog again and installs every planned pack. */
     fun downloadAll(context: Context) = start(context, download = true)
 
@@ -141,6 +163,10 @@ object VoltDataManager {
             return
         }
         cancelled = false
+        serverAuth = VoltUpdates.prefs(app).takeIf { it.login.isNotEmpty() }?.let { p ->
+            val pair = "${p.login}:${p.password}".toByteArray()
+            "Basic " + android.util.Base64.encodeToString(pair, android.util.Base64.NO_WRAP)
+        }
         state = state.copy(running = true, lastError = null, lastCancelled = false)
         post(state)
         worker.execute { run(app, url, download) }
@@ -166,6 +192,11 @@ object VoltDataManager {
         val catalogBytes = fetch(url, null)
         val unsigned = !checkSignature(catalogBytes, url, keys)
         val catalog = DataCatalog.parse(String(catalogBytes, Charsets.UTF_8), BuildConfig.DEBUG)
+        // A map release that cannot be applied must not stop the packs: logged, tried again at the next check.
+        val maps = catalog.maps
+        if (!unsigned && maps != null) {
+            runCatching { applyMaps(maps) }.onFailure { e -> Log.w(TAG, "Maps: ${e.message}") }
+        }
         val regions = mapRegions()
         val manifests = catalog.manifestsFor(regions).map {
             val bytes = fetch(it.url, it.sha256)
@@ -186,6 +217,32 @@ object VoltDataManager {
             unused = DataPackPlan.unused(manifests, regions, installed),
             unsigned = unsigned,
         )
+    }
+
+    /**
+     * Hands the core the countries.json of a newer map release, after checking it against the SHA-256 of the signed
+     * catalog: that file fixes the size and BLAKE3 of every map the core downloads. Worker thread.
+     */
+    private fun applyMaps(maps: DataCatalog.MapsRelease) {
+        val current = onMain { MapManager.nativeGetDataVersion() }
+        if (maps.version <= current) return
+        val countries = String(fetch(maps.countriesUrl, maps.sha256), Charsets.UTF_8)
+        val applied = onMain {
+            MapManager.nativeApplyVerifiedCountries(countries) && MapManager.nativeGetDataVersion() == maps.version
+        }
+        val outcome = if (applied) "applied" else "not applied (download running or bad file)"
+        Log.i(TAG, "Maps $current -> ${maps.version}: $outcome")
+    }
+
+    private fun <T> onMain(block: () -> T): T {
+        var result: Result<T>? = null
+        val done = CountDownLatch(1)
+        main.post {
+            result = runCatching(block)
+            done.countDown()
+        }
+        ensure(done.await(MAIN_WAIT_S, TimeUnit.SECONDS)) { "main thread busy" }
+        return requireNotNull(result).getOrThrow()
     }
 
     /** Public data keys shipped in the app (assets/volt/data-keys, one PEM file each): the current one and the next. */
@@ -273,6 +330,12 @@ object VoltDataManager {
         connectTimeout = CONNECT_TIMEOUT_MS
         readTimeout = READ_TIMEOUT_MS
         instanceFollowRedirects = false
+        // The tester login goes only to the private server of this build, never to a catalog URL typed elsewhere.
+        val auth = serverAuth
+        val base = BuildConfig.VOLT_MAPS_BASE_URL
+        if (auth != null && base.isNotEmpty() && url.startsWith(base)) {
+            setRequestProperty("Authorization", auth)
+        }
     }
 
     private inline fun ensure(condition: Boolean, message: () -> String) {

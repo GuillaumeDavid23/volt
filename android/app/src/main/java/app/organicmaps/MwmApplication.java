@@ -179,6 +179,8 @@ public class MwmApplication extends Application implements Application.ActivityL
     // VoltNav: before the framework, whose first request checks data_version.json on the map server.
     VoltUpdates.INSTANCE.applyMapsCredentials(this);
     mOrganicMaps.init();
+    // VoltNav: new maps only through the signed data catalog on builds with a private map server.
+    fr.hexoria.volt.app.data.VoltDataManager.INSTANCE.checkAtStart(this);
   }
 
   private final LifecycleObserver mProcessLifecycleObserver = new DefaultLifecycleObserver() {

@@ -579,6 +579,19 @@ JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeEnableDownlo
   g_framework->EnableDownloadOn3g();
 }
 
+// static long nativeGetDataVersion();
+JNIEXPORT jlong Java_app_organicmaps_sdk_downloader_MapManager_nativeGetDataVersion(JNIEnv *, jclass)
+{
+  return static_cast<jlong>(GetStorage().GetCurrentDataVersion());
+}
+
+// static boolean nativeApplyVerifiedCountries(@NonNull String countries);
+JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeApplyVerifiedCountries(JNIEnv * env, jclass,
+                                                                                                jstring countries)
+{
+  return GetStorage().ApplyVerifiedCountries(jni::ToNativeString(env, countries));
+}
+
 // static void nativeSetServerCredentials(@NonNull String user, @NonNull String password);
 JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeSetServerCredentials(JNIEnv * env, jclass,
                                                                                          jstring user, jstring password)

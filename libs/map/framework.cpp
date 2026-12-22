@@ -421,10 +421,9 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
   m_storage.Subscribe([this](storage::CountryId const &) { InvalidateIsolines(); }, {});
 
   m_storage.SetDownloadingPolicy(&m_storageDownloadingPolicy);
-#ifdef VOLT_MAPS_BASE_URL
-  // VoltNav: our server publishes data_version.json, so new maps arrive without an app update.
-  m_storage.RunCountriesCheckAsync();
-#endif
+  // VoltNav: RunCountriesCheckAsync is not started on builds with a private map server: nothing ties its
+  // data_version.json and countries.json to the signed data catalog. VoltDataManager checks countries.json against
+  // the catalog and calls Storage::ApplyVerifiedCountries.
   m_storage.SetStartDownloadingCallback([this]()
   {
     // Don't call UpdatePlacePageInfoForCurrentSelection -> BuildPlacePageInfo, just need to update UI.

@@ -96,6 +96,8 @@ android {
     // Volt: private updates from volt.hexoria.fr/updates (docs/volt/UPDATES.md §6), test builds only: a Play build must
     // never update itself (REQUEST_INSTALL_PACKAGES and the update screen are refused in public APKs).
     buildConfigField 'boolean', 'VOLT_UPDATES_ALLOWED', 'false'
+    // Volt: private map and data server (-Pvolt.mapsBaseUrl, as in sdk/build.gradle); empty = Organic Maps servers.
+    buildConfigField 'String', 'VOLT_MAPS_BASE_URL', "\"${findProperty('volt.mapsBaseUrl') ?: ''}\""
 
     ndk.debugSymbolLevel = 'full'
     // Volt: ONNX Runtime (VoltNav Natural) ships 4 ABIs. Keep only those liborganicmaps.so is built for,

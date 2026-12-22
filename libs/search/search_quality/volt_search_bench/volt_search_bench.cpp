@@ -565,6 +565,22 @@ std::vector<std::string> FoldedTokens(std::string const & s)
   return out;
 }
 
+bool RowMatches(std::vector<std::string> const & words, Result const & r)
+{
+  std::vector<std::string> tw;
+  for (auto const * t : {&r.GetString(), &r.GetAddress()})
+    for (auto & w : FoldedTokens(*t))
+      tw.push_back(std::move(w));
+  if (r.IsSuggest())
+    for (auto & w : FoldedTokens(r.GetSuggestionString()))
+      tw.push_back(std::move(w));
+  if (r.GetResultType() == Result::Type::Feature || r.GetResultType() == Result::Type::VoltPlace)
+    for (auto & w : FoldedTokens(r.GetLocalizedFeatureType()))
+      tw.push_back(std::move(w));
+  return std::all_of(words.begin(), words.end(), [&](std::string const & w)
+  { return std::any_of(tw.begin(), tw.end(), [&](std::string const & x) { return x.starts_with(w); }); });
+}
+
 /// SearchRefine.keep (SearchAdapter.narrowTo): the rows whose name, type or address still begin every word typed;
 /// all of them when none would (the list never empties while the engine works).
 std::vector<Result> NarrowTo(std::string const & query, std::vector<Result> const & rows)
@@ -574,23 +590,38 @@ std::vector<Result> NarrowTo(std::string const & query, std::vector<Result> cons
     return rows;
   std::vector<Result> kept;
   for (auto const & r : rows)
-  {
-    std::vector<std::string> tw;
-    for (auto const * t : {&r.GetString(), &r.GetAddress()})
-      for (auto & w : FoldedTokens(*t))
-        tw.push_back(std::move(w));
-    if (r.IsSuggest())
-      for (auto & w : FoldedTokens(r.GetSuggestionString()))
-        tw.push_back(std::move(w));
-    if (r.GetResultType() == Result::Type::Feature || r.GetResultType() == Result::Type::VoltPlace)
-      for (auto & w : FoldedTokens(r.GetLocalizedFeatureType()))
-        tw.push_back(std::move(w));
-    bool const all = std::all_of(words.begin(), words.end(), [&](std::string const & w)
-    { return std::any_of(tw.begin(), tw.end(), [&](std::string const & x) { return x.starts_with(w); }); });
-    if (all)
+    if (RowMatches(words, r))
       kept.push_back(r);
-  }
   return kept.empty() ? rows : kept;
+}
+
+/// Whether the name of |r| alone begins every word typed (a leader that answers the whole text).
+bool NameCovers(std::vector<std::string> const & words, Result const & r)
+{
+  auto const tw = FoldedTokens(r.GetString());
+  return !words.empty() && std::all_of(words.begin(), words.end(), [&](std::string const & w)
+  { return std::any_of(tw.begin(), tw.end(), [&](std::string const & x) { return x.starts_with(w); }); });
+}
+
+/// Alpha 5.1 study: the first row shown stays first while still answering the text, unless the engine's new leader
+/// is clearly better (its name answers every word and the kept one's does not) or it fell below the 3rd row.
+void KeepLeader(std::string const & field, std::vector<Result> const & shown, std::vector<Result> & rows)
+{
+  if (shown.empty() || rows.empty())
+    return;
+  auto const key = ResultKey(shown[0]);
+  if (ResultKey(rows[0]) == key)
+    return;
+  auto const words = FoldedTokens(field);
+  for (size_t k = 1; k < rows.size() && k < 3; ++k)
+  {
+    if (ResultKey(rows[k]) != key)
+      continue;
+    if (!RowMatches(words, rows[k]) || (NameCovers(words, rows[0]) && !NameCovers(words, rows[k])))
+      return;
+    std::rotate(rows.begin(), rows.begin() + k, rows.begin() + k + 1);
+    return;
+  }
 }
 
 /// What the person sees, replayed from the keystrokes and the batches of every search as SearchFragment handles
@@ -612,7 +643,7 @@ struct Screen
   std::string m_top;
 };
 
-Screen ReplayScreen(Scenario const & s, KeystrokeOutcome const & out)
+Screen ReplayScreen(Scenario const & s, KeystrokeOutcome const & out, bool keepLeader = false)
 {
   struct Event
   {
@@ -723,6 +754,8 @@ Screen ReplayScreen(Scenario const & s, KeystrokeOutcome const & out)
       shownQuery = runningQuery;
       hasShown = true;
       engineRows = *e.m_results;
+      if (keepLeader)
+        KeepLeader(field, shown, engineRows);
       setShown(e.m_t, engineRows);  // refreshData: the engine's rows as they are, not narrowed.
     }
   }
@@ -839,6 +872,8 @@ int main(int argc, char * argv[])
     std::vector<double> first, relevant, stable, end;
     std::vector<double> engineFirst, shownFirst, scrRelevant, durable, top1Settled, top5Settled, emptyAfter, emptyTotal;
     std::vector<double> durableAll, top1RightAll;  // Every query: -1 when never.
+    std::vector<double> klDurable, klTop1, klDurableAll, klTop1RightAll;  // Same, the first row kept (KeepLeader).
+    size_t klRight = 0, scRight = 0, klChanges = 0;
     size_t started = 0, cancelled = 0, keystrokes = 0, shownBefore = 0, neverEnded = 0, changes = 0;
     std::vector<std::unique_ptr<KeystrokeRequest>> leaked;
     auto const ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
@@ -905,6 +940,15 @@ int main(int argc, char * argv[])
       if (st >= 0)
         stable.push_back(st);
       auto const sc = ReplayScreen(s, out);
+      auto const kl = ReplayScreen(s, out, true /* keepLeader */);
+      if (kl.m_durable >= 0)
+        klDurable.push_back(kl.m_durable);
+      klTop1.push_back(kl.m_top1Settled);
+      klDurableAll.push_back(kl.m_durable);
+      klTop1RightAll.push_back(kl.m_finalRank == 1 ? kl.m_top1Settled : -1);
+      klRight += kl.m_finalRank == 1;
+      scRight += sc.m_finalRank == 1;
+      klChanges += kl.m_changes;
       auto const add = [](std::vector<double> & v, double x)
       {
         if (x >= 0)
@@ -983,6 +1027,16 @@ int main(int argc, char * argv[])
     for (int const t : {100, 200, 300, 500, 700, 1000, 2000})
       std::cout << "\n  " << t << " ms  relevant_durable " << share(durableAll, t) << " %  top1_right_settled "
                 << share(top1RightAll, t) << " %";
+    std::cout << std::setprecision(0) << "\nKEEP_LEADER (first row kept while it answers the text)";
+    line("relevant_durable", klDurable);
+    std::cout << '\n';
+    line("top1_settled", klTop1);
+    std::cout << "\n  final first row right " << klRight << " (without: " << scRight << "), changes of the 5 first rows "
+              << klChanges;
+    std::cout << std::setprecision(1);
+    for (int const t : {300, 700, 1000})
+      std::cout << "\n  " << t << " ms  relevant_durable " << share(klDurableAll, t) << " %  top1_right_settled "
+                << share(klTop1RightAll, t) << " %";
     std::cout << std::setprecision(0);
     rusage usage{};
     getrusage(RUSAGE_SELF, &usage);

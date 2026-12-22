@@ -77,3 +77,8 @@ Déjà décidé : les cartes se téléchargent sans compte, sans invitation et s
 
 - Volontaire sans profil : suppression depuis l'app seulement (clé du téléphone) ; par e-mail impossible à relier ; mesures 30 j, accès 365 j sans usage (IDENTITY §6).
 - S'inscrire ou rejoindre n'ouvre aucun droit d'envoi : demandé au premier niveau choisi.
+
+## 8. Version distribuée vs profil (22/12, 22h30 Paris)
+
+Revue indépendante (fil testeurs) : aucun écran Android ne crée encore de profil à pseudo. Les textes publiés décrivent donc **l'inscription au programme de testeurs** (nom, e-mail facultatif). Sans profil, il y a **deux** gestes : supprimer la télémétrie, et quitter le programme en effaçant tout. Les textes avec le profil et les trois gestes sont gardés dans `website/docs/legal-next/`. Il faut le signaler à Guillaume, qui a demandé trois gestes distincts : le troisième n'existera qu'avec le profil.
+Autres corrections : journal OBD2 éteint par défaut (cfb50adb) ; traces sans vitesse ni altitude (PR 93), avec une limite si « Énergie » est aussi choisi ; licence Bison Futé B/C dans les CGU.

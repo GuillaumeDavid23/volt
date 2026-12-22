@@ -1,28 +1,25 @@
 ---
 title: "Supprimer vos données"
-description: "Supprimer votre compte VoltNav, vos mesures de télémétrie ou quitter le programme de testeurs, depuis l'application ou sans elle."
+description: "Supprimer vos mesures de télémétrie ou quitter le programme de testeurs de VoltNav, depuis l'application ou sans elle."
 updated: 2026-12-22
 status: brouillon
 ---
 
 ## En bref
 
-- **Vous n'avez ni profil ni partage de mesures :** Hexoria ne détient aucune donnée sur vous. Tout est sur votre téléphone. Pour tout effacer, utilisez « Effacer les données » de VoltNav dans les réglages Android, ou désinstallez l'application.
-- **Vous avez un profil, partagez des mesures ou êtes testeur :** trois gestes distincts, décrits ci-dessous, depuis l'application ou sans elle.
-- Les données gardées par Hexoria sont **pseudonymisées, pas anonymes** : elles peuvent être reliées à votre profil.
+- **Vous n'êtes pas testeur et ne partagez aucune mesure :** Hexoria ne détient aucune donnée sur vous. Tout est sur votre téléphone. Pour tout effacer, utilisez « Effacer les données » de VoltNav dans les réglages Android, ou désinstallez l'application.
+- **Vous êtes testeur :** deux gestes distincts, décrits ci-dessous, depuis l'application ou sans elle.
+- Les données gardées par Hexoria sont **pseudonymisées, pas anonymes** : elles peuvent être reliées à votre inscription.
 - Demandes sans l'application : **contact@hexoria.fr**. Réponse sous un mois au plus.
 
-## 1. Trois gestes, trois effets
+## 1. Deux gestes, deux effets
 
 | Geste | Ce qui est effacé | Ce qui reste | Dans l'application |
 |---|---|---|---|
-| **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre profil, votre place dans le programme, vos signalements | Réglages › Programme de testeurs › « Supprimer seulement ma télémétrie », ou Réglages › Confidentialité › « Supprimer mes données » › « Télémétrie seule » |
-| **Quitter le programme de testeurs** | Votre rôle de testeur, vos réponses aux missions | Votre profil, vos signalements envoyés, les partages que vous avez choisis | Réglages › Programme de testeurs › « Quitter le programme de testeurs » (avec un profil seulement) |
-| **Supprimer le compte** | Profil, pseudo, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) | Réglages › Programme de testeurs › « Supprimer mon profil et toutes mes données », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
+| **Supprimer la télémétrie** | Toutes les mesures envoyées par vos téléphones, et leur droit d'en envoyer | Votre inscription, vos signalements | Réglages › Programme de testeurs › « Supprimer seulement ma télémétrie », ou Réglages › Confidentialité › « Supprimer mes données » › « Télémétrie seule » |
+| **Quitter le programme de testeurs** | Tout : inscription, nom, adresse e-mail, téléphones, signalements, captures, mesures | Côté serveur, seulement la liste des suppressions (60 jours) et les copies de secours (14 jours au plus) | Réglages › Programme de testeurs › « Quitter le test et tout effacer », ou Réglages › Confidentialité › « Supprimer mes données » › « Tout supprimer » |
 
-Sans profil, il n'y a qu'un geste : « Quitter le test et tout effacer », qui efface tout ce que le serveur détient pour ce téléphone.
-
-<mark data-validate>Écrans écrits et testés sur ordinateur, pas encore essayés sur un téléphone (22/12).</mark>
+<mark data-validate>Écrans écrits et testés sur ordinateur, pas encore essayés sur un téléphone.</mark>
 
 Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, réglages, véhicules et cartes restent sur votre téléphone.
 
@@ -32,14 +29,9 @@ Dans tous les cas, VoltNav continue de fonctionner normalement. Vos lieux, régl
 
 Écrivez à **contact@hexoria.fr**, avec pour objet « Suppression de mes données VoltNav », ou par courrier : Hexoria, Suppression des données VoltNav, 6 rue Principale, 80150 Boufflers, France.
 
-Indiquez le geste voulu (supprimer la télémétrie, quitter le programme, supprimer le compte), et **de quoi prouver que le profil est le vôtre** :
+Indiquez le geste voulu (supprimer la télémétrie ou quitter le programme). Pour qu'Hexoria sache que l'inscription est la vôtre, **écrivez depuis l'adresse e-mail donnée à l'inscription**. Un nom seul ne suffit pas : sinon n'importe qui pourrait faire effacer les données d'un autre. Ne joignez aucune pièce d'identité.
 
-- écrire depuis l'adresse e-mail enregistrée dans le profil ;
-- ou donner votre code de récupération.
-
-**Un pseudo seul ne suffit pas** : sinon n'importe qui pourrait faire effacer le profil d'un autre. Ne joignez aucune pièce d'identité.
-
-**Si vous partagez des mesures sans profil**, la seule preuve que l'accès est le vôtre est la clé gardée dans votre téléphone : supprimez vos données depuis l'application. Par e-mail, Hexoria ne peut pas relier une personne à ces mesures, qui ne portent aucun nom. Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone 365 jours après sa dernière utilisation.
+Si vous n'avez pas donné d'adresse e-mail, la seule preuve est la clé gardée dans votre téléphone : supprimez vos données depuis l'application. <mark data-validate>Preuve pour un testeur sans e-mail : à confirmer.</mark> Si vous avez désinstallé l'application, vos mesures sont effacées automatiquement 30 jours après leur réception, et l'accès de votre téléphone 12 mois après sa dernière utilisation.
 
 Vous recevez une confirmation quand la suppression est faite.
 
@@ -52,7 +44,7 @@ Vous recevez une confirmation quand la suppression est faite.
 ## 4. Autres données
 
 - **Android vitals** : si vous avez accepté dans Android de partager l'usage et les diagnostics, Google Play transmet à Hexoria des statistiques techniques sans votre identité. Ce réglage se change dans Android, pas dans VoltNav.
-- **Services tiers** (météo, bornes, cartes) : ils ne reçoivent pas votre profil. Voir la section 6 de la [politique de confidentialité](/confidentialite).
+- **Services tiers** (météo, bornes) : ils ne reçoivent pas votre inscription. Voir la section 6 de la [politique de confidentialité](/confidentialite).
 
 ## 5. Si vous n'êtes pas satisfait de la réponse
 
